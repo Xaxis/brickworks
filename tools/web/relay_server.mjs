@@ -21,7 +21,9 @@
 // (api/people.js), an LDraw set's /library/<id> with its pictures, file,
 // parts and scene, and every set's /library/set/<n> with its pictures, so
 // the library's pages are seen here with every picture they have live.
-// Other files in web/ are served as they are.
+// Other files in web/ are served as they are. Its functions read the parts
+// bucket through this machine's copy of it (storage_mirror.mjs), each object
+// once; --real-store reads the bucket itself.
 //
 // No client address is passed on, so api/otp.js's per-address limit has
 // nothing to count here; its per-email limit, the one a probe checks, does.
@@ -387,6 +389,20 @@ if (egress) {
     return reply;
   };
 }
+
+// The parts bucket (PARTS_URL: set and minifigure pictures, part geometry,
+// set files) as this machine's copy of it serves it (storage_mirror.mjs),
+// for the functions here as for the browsers our scripts start: each object
+// read from Supabase once, not once a request, as a deployment's CDN keeps
+// them for its visitors. --egress (which counts what the bucket sends each
+// op) and --real-store read the bucket itself. The copy's tally is said when
+// the relay ends, stopped by a signal too.
+if (!egress && !process.argv.includes("--real-store")) {
+  const { serve } = await import("./storage_mirror.mjs");
+  const at = await serve();
+  if (at) process.env.PARTS_URL = at;
+}
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
 
 http.createServer(async (incoming, outgoing) => {
   const url = new URL(incoming.url, "http://127.0.0.1");

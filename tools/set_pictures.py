@@ -86,6 +86,9 @@ def use_figs() -> None:
     TRIED = HERE / "tried.json"
     WEBP = HERE / "cut"
     LIST = ROOT / "assets" / "generated" / "fig_pictures.json"
+    # The site serves these by number with a year's immutable cache
+    # (api/share.js FIG_PICTURE_CACHE): a new cut goes to a new folder, and
+    # fig_photo reads that folder, never over the old one's names.
     STORED = "figs-cut"
     NUMBER_COLUMN = "fig_num"
     CUTOUT = True

@@ -241,3 +241,43 @@ console.log(JSON.stringify({ had, none, set }));""")
     assert 'data-keep-want aria-pressed="true"' in had and 'data-keep-main aria-pressed="true"' in had
     assert "data-had" not in none and "data-keep-count hidden" in none and 'data-keep-want aria-pressed="false"' in none
     assert "data-had" in card and 'data-keep-want aria-pressed="false"' in card
+
+
+@needs_node
+def test_a_minifigure_s_picture_is_kept_by_the_cdn_a_year_and_read_once_from_storage() -> None:
+    # Storage egress stopped the organisation on 2026-11-12: a picture named by
+    # its number is kept by the CDN a year and never asked again (immutable), so
+    # Storage is read once a region; its page a week, as a set's.
+    got = node(f"""
+Object.assign(process.env, {{ SUPABASE_URL: "https://db.test", SUPABASE_SECRET_KEY: "secret",
+  SUPABASE_PUBLISHABLE_KEY: "public", PARTS_URL: "https://store.test/parts/" }});
+const S = await import("./api/_sets.js");
+const F = await import("./api/_figs.js");
+F.useFigs({json.dumps(FIGS)}, S.useCatalog({json.dumps(SETS)}));
+const webp = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBPVP8 "), Buffer.alloc(20)]);
+const asked = [];
+globalThis.fetch = async (url) => {{
+  asked.push(String(url));
+  return /\\/figs-cut\\/(card|page)\\/fig-000144\\.webp$/.test(String(url)) ? new Response(webp) : new Response("", {{ status: 404 }});
+}};
+const {{ default: handler }} = await import("./api/share.js");
+async function call(query) {{
+  const said = {{}};
+  let status = 200;
+  const response = {{ setHeader(k, v) {{ said[k.toLowerCase()] = v; return this; }}, status(s) {{ status = s; return this; }},
+    json() {{ return this; }}, end() {{ return this; }}, send() {{ return this; }} }};
+  await handler({{ method: "GET", query, headers: {{ host: "brickworks.test", "x-forwarded-proto": "https" }} }}, response);
+  return [status, said["cache-control"] || ""];
+}}
+console.log(JSON.stringify({{ card: await call({{ op: "fig_photo", fig: "fig-000144", as: "card" }}),
+  page: await call({{ op: "fig_photo", fig: "fig-000144", as: "page" }}),
+  nosuch: await call({{ op: "fig_photo", fig: "fig-999999", as: "card" }}),
+  html: await call({{ op: "catalog_fig", fig: "fig-000144" }}),
+  asked: asked.filter((one) => one.includes("/figs")) }}));""")
+    year = "public, max-age=604800, s-maxage=31536000, immutable"
+    assert got["card"] == [200, year] and got["page"] == [200, year]
+    assert got["nosuch"] == [404, "no-store"]
+    assert got["html"] == [200, "public, max-age=300, s-maxage=604800, stale-while-revalidate=2592000"]
+    # Read from our storage's cut pictures by number, and a number not in the catalogue never reaches it.
+    assert got["asked"] == ["https://store.test/parts/figs-cut/card/fig-000144.webp",
+                            "https://store.test/parts/figs-cut/page/fig-000144.webp"]

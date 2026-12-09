@@ -3286,8 +3286,15 @@ function figPageAnswer(response, origin, number, lang = "en") {
     return html(response, 404, gonePage(origin, number.slice(0, 40), false));
   }
   return html(response, 200, inLanguage(lang, words, () => figPage({ origin, entry, chrome: siteChrome(lang), cardHtml, lang, words })),
-    { cache: CATALOG_CACHE });
+    { cache: SET_PAGE_CACHE });
 }
+
+/// A minifigure's picture, named by its number: the CDN keeps it a year and
+/// never asks again (immutable), so Storage is read once a region, not once
+/// a visitor (the egress that stopped the organization on 2026-11-12). Its
+/// bytes change only with tools/set_pictures.py --figs, which stores a new
+/// cut under a new folder (figs/ then figs-cut/), not over an old one.
+const FIG_PICTURE_CACHE = "public, max-age=604800, s-maxage=31536000, immutable";
 
 /// /library/fig/N.webp and N.page.webp: its picture from our storage
 /// (tools/set_pictures.py --figs: the figure cut from its photo's ground onto
@@ -3301,7 +3308,7 @@ async function figPhoto(response, number, as) {
   if (!bytes || !bytes.subarray(0, 4).equals(RIFF) || !bytes.subarray(8, 12).equals(WEBP)) return none();
   response.setHeader("Content-Type", "image/webp");
   response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-  response.setHeader("Cache-Control", PICTURE_CACHE);
+  response.setHeader("Cache-Control", FIG_PICTURE_CACHE);
   return response.status(200).end(bytes);
 }
 
