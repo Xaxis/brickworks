@@ -271,6 +271,9 @@ const SUBMENUS: Dictionary = {
 	"tabs": ["new_tab", "-", "next_tab", "previous_tab", "-", "reopen_tab"],
 	# The instructions are File's own row, Print instructions… (LAYOUT.md).
 	"export": ["export_ldraw", "export_io", "export_3d", "export_picture",
+		"-",
+		# The parts as lists, in Buy or export's words (ShopMenu.WORDS).
+		"export_csv",
 		"export_bricklink",
 		"export_rebrickable",
 		"export_pickabrick",
@@ -659,6 +662,7 @@ const SYNONYMS: Dictionary = {
 	"import_ldraw": ["ldr", "mpd"], "import_lxf": ["ldd"],
 	"export_bricklink": ["wanted list", "xml", "buy"], "export_rebrickable": ["csv", "buy"],
 	"export_pickabrick": ["csv", "buy", "lego shop"],
+	"export_csv": ["csv", "spreadsheet", "parts list", "buy"],
 	"ortho": ["orthographic", "perspective", "projection"], "xray": ["transparent", "see through"],
 	"full_screen": ["fullscreen", "maximise", "maximize"], "grid": ["snap grid"],
 	"theme_system": ["theme", "appearance", "automatic", "auto"],

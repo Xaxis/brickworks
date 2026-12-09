@@ -740,7 +740,7 @@ const SLOW_FROM: Dictionary = {
 	"select_alike": 2000, "select_inverse": 2000, "parts_list": 2000,
 	"reseat": 2000,
 	"export_bricklink": 3000, "export_rebrickable": 3000, "pose": 3000,
-	"export_pickabrick": 3000,
+	"export_pickabrick": 3000, "export_csv": 3000,
 	# New first asks whether the model on the baseplate is saved as it is.
 	"new": 2000,
 	# And the rest command_probe found holding a frame a fifth of a second or
@@ -766,6 +766,7 @@ const DOING: Dictionary = {
 	"export_bricklink": "Exporting the BrickLink wanted list…",
 	"export_rebrickable": "Exporting the parts list…",
 	"export_pickabrick": "Exporting the Pick a Brick list…",
+	"export_csv": "Exporting the parts list…",
 	"render": "Opening Render…", "pose": "Opening Motions…",
 	"instructions": "Making the instructions…", "share": "Opening Share…",
 	"undo": "Undoing…", "redo": "Redoing…", "history": "Going back…",
@@ -1086,18 +1087,23 @@ func _define() -> void:
 		"The model as a 3D file for Blender, AR or a 3D printer")
 	_add("export_picture", "Picture of the model (.png)", 0,
 		func() -> void: await app.get("_exports").take_picture(true), something)
-	_add("export_bricklink", "BrickLink wanted list (.xml)", 0,
+	# The lists a shop or a spreadsheet takes, in the words the parts list's
+	# and What do I need?'s Buy or export use (ShopMenu.WORDS, uxaudit5 #6).
+	_add("export_csv", ShopMenu.WORDS["csv"], 0,
+		func() -> void: await app.get("_exports").shop_list("csv", {}, true),
+		something, ShopMenu.TIPS["csv"])
+	_add("export_bricklink", ShopMenu.WORDS["bricklink"], 0,
 		func() -> void: await app.get("_exports").shop_list("bricklink", {}, true),
 		something)
 	_add("export_all", "All my models (.zip)", 0,
 		func() -> void: await app.get("_exports").all_models(true),
 		func() -> bool: return ModelStore.any_saved(),
 		"Every model saved here, as LDraw files in one .zip: a copy of your own")
-	_add("export_rebrickable", "Rebrickable parts list (.csv)", 0,
+	_add("export_rebrickable", ShopMenu.WORDS["rebrickable"], 0,
 		func() -> void: await app.get("_exports").shop_list("rebrickable", {}, true),
 		something)
 	# picklist: LEGO's own shop (src/ui/exports.gd, ShopLists.pick_a_brick).
-	_add("export_pickabrick", "LEGO® Pick a Brick list (.csv)", 0,
+	_add("export_pickabrick", ShopMenu.WORDS["pickabrick"], 0,
 		func() -> void: await app.get("_exports").shop_list("pickabrick", {}, true),
 		something, "LEGO® element numbers and how many of each, to upload at LEGO® Pick a "
 			+ "Brick, 400 to a file; the parts with no number known are named")

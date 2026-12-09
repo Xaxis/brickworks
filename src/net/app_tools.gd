@@ -68,7 +68,7 @@ const COMMANDS: Dictionary = {
 	"export_all": "export_model",
 	"export_ldraw": "export_model", "export_io": "export_model", "export_3d": "export_model",
 	"export_picture": "export_model", "export_bricklink": "export_model",
-	"export_rebrickable": "export_model", "instructions": "export_model",
+	"export_rebrickable": "export_model", "instructions": "export_model", "export_csv": "export_model",
 	"render": "render_model",
 	"render_queue": "render_queue",
 	"undo": "undo", "redo": "undo",

@@ -13,16 +13,19 @@ My collection is the sets and loose parts you own. With it, Brickworks says what
 
 ## Add your sets {#my-collection}
 
-![My collection, empty, on What I own: a box for set numbers with Add sets and Photo…, Rebrickable CSV… and BrickLink XML…, your Rebrickable key or username with Fetch, and the Loose parts row; What do I need? and What can I build? along the top.](/docs/img/collection-dialog.webp "File › My collection…")
+![My collection on What I own: one field to add a set with I have it and Bring in from…, the sets as picture cards each saying how many you own, a minifigure's card, and the loose parts in the parts table; What do I need? and What can I build? along the top.](/docs/img/collection-dialog.webp "File › My collection…")
 
-On the **What I own** page, any of these:
+On the **What I own** page your sets are cards, as a set site shows them: the set's picture, its name, number, pieces and year, and how many you own, with **+** to add another copy. Under that, **Built**, **Missing parts…**, **Build from it** and **Remove**. Minifigures have cards of their own, and your loose parts are listed in the same parts table the parts list uses.
 
-- Type set numbers (*10237-1, 6020*) and press **Add sets**.
-- **Photo…** finds a set from a photo of its box, its booklet's cover or a minifigure, and offers the three it thinks most likely. The photo goes to Brickognize, a third party, and Brickworks says so the first time. A minifigure is kept by its BrickLink number, its parts not counted.
-- **Rebrickable CSV…** or **BrickLink XML…** reads a list you exported there.
-- From your Rebrickable account: your own **Rebrickable API key** and **User token** (or username and password), then **Fetch**. The key goes only to Rebrickable and is not kept. Fetching again replaces what came from Rebrickable before. A set's missing parts stay marked, as far as the copies Rebrickable lists hold them; Brickworks says if any could not be.
+To add a set:
 
-**Save sets as CSV** and **Save sets as XML** save your sets as a Rebrickable sets list and a BrickLink XML, each saying which you keep built. The XML does not say which sets' spare parts you kept; the CSV does. Read back into Brickworks, a file adds to what is there, as every file does: to restore your collection from one, read it into an empty collection (**Start over** first).
+- Type its number or a few words of its name (*10237*, *Tower of Orthanc*) in the one field at the top. The sets it matches show as cards under it: press **I have it** on yours. Set numbers typed (*10237-1, 6020*) and Enter add those.
+- **Bring in from…** holds every other way in:
+  - **Rebrickable account…** asks for your own Rebrickable API key and user token (or username and password), then **Fetch**. The key goes only to Rebrickable and is not kept. Fetching again replaces what came from Rebrickable before. A set's missing parts stay marked, as far as the copies Rebrickable lists hold them; Brickworks says if any could not be.
+  - **Rebrickable export (.csv)…** or **BrickLink XML (.xml)…** reads a list you exported there.
+  - **Photo of a set…** finds a set from a photo of its box, its booklet's cover or a minifigure, and offers the three it thinks most likely. The photo goes to Brickognize, a third party, and Brickworks says so the first time. A minifigure is kept by its BrickLink number, its parts not counted.
+
+**Save my sets (.csv)** and **Save my sets (.xml)**, in the same menu, save your sets as a Rebrickable sets list and a BrickLink XML, each saying which you keep built. The XML does not say which sets' spare parts you kept; the CSV does. Read back into Brickworks, a file adds to what is there, as every file does: to restore your collection from one, read it into an empty collection (**Start over…**, the menu's last row, first).
 
 Each set is counted out into its parts.
 
@@ -90,9 +93,9 @@ ui:where each part is kept
 
 ## What do I need? {#need}
 
-![The car's parts list, 61 pieces in 32 lots: each with how many, its picture, number, name and colour; along the top What do I need?, Save as CSV, and the BrickLink, Rebrickable and LEGO® Pick a Brick lists.](/docs/img/collection-parts-list.webp "Build › Parts list (P).")
+![The house's parts list, 71 pieces in 22 lots, in the parts table under its head (Count, Part, Number, Colour): each with its picture; along the top What do I need? and Buy or export.](/docs/img/collection-parts-list.webp "Build › Parts list (P).")
 
-**Build › What do I need?…** (or **What do I need?** on the parts list, [[P]]) lists what the model uses that you do not own, and what you own that could stand in. Export what is left as a shopping list: see [Buy the parts](/docs/exports#shop-lists).
+**Build › What do I need?…** (or **What do I need?** on the parts list, [[P]]) lists what the model uses that you do not own, in the same parts table as the parts list, its **Short of** column saying how many of each are short, and under a row what you own that could stand in. **Buy or export** writes what is short as a **Parts list (.csv)**, a **BrickLink wanted list (.xml)**, a **Rebrickable parts list (.csv)** or a **LEGO® Pick a Brick list (.csv)**, the same four the parts list and **File › Export** write: see [Buy the parts](/docs/exports#shop-lists).
 
 ## Make a model easier to buy {#rare}
 
@@ -112,7 +115,7 @@ ui:a model rebuilt from what you own
 
 ## What can I build? {#build}
 
-**File › What can I build?…** opens on **Real sets**: every LEGO® set Rebrickable lists, the one you could build most of first. Each says how much of it you have in its colours (*92%*), how many pieces are short, and how much you have in any colour; the sets you own are left out. Your sets' parts and your loose parts all count, and another moulding of a part stands in, as What do I need? counts them.
+**File › What can I build?…** opens on **Real sets**: every LEGO® set Rebrickable lists, as cards with its picture, the one you could build most of first. Each says how much of it is yours in its colours (*92% yours*), how many pieces are short, and how much you have in any colour; the sets you own are left out. Your sets' parts and your loose parts all count, and another moulding of a part stands in, as What do I need? counts them.
 
 - **What do I need?** beside a set lists the parts you are short of for it, to find or to [buy](/docs/exports#shop-lists).
 - **Open** puts a set's official LDraw model on the baseplate, where one exists (**See it** on the website).
