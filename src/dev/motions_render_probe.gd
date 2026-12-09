@@ -284,7 +284,12 @@ func _open_dialog() -> void:
 	var scroll: ScrollContainer = named["render_choices"] as ScrollContainer
 	scroll.ensure_control_visible(named["render_camera_moves"])
 	await _frames(6)
-	var inside: Rect2 = _dialog.get_global_rect()
+	# Inside the dialog's face (BwDialog's %Panel), its foot with Render
+	# included: Render's own body is the part above the foot, and only a body
+	# taller than its scroll (680 units, before the workspace) reached over it.
+	var held: BwPanel = BwPanel.of(_dialog)
+	var face: Control = held.dialog.get_node(^"%Panel") as Control if held != null else _dialog
+	var inside: Rect2 = face.get_global_rect()
 	var out := PackedStringArray()
 	for key: String in ["render_motion", "render_camera_seen", "render_camera_moves",
 			"render_kind_animation", "render_kind_turntable", "render_kind_picture", "render_go"]:
