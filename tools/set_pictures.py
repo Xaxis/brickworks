@@ -157,22 +157,41 @@ def ground_alpha(picture):
 
 # The side a photo's ground is found at (ground_alpha).
 CUT_SIDE = 480
+# Thinner than this, at CUT_SIDE, a mark between the border and the figure
+# is a line on the photo, not the figure (odd: a filter's width); a thin
+# mark within NEAR_ROUNDS * 2 pixels of the figure is the figure's.
+LINE_WIDTH = 7
+NEAR_ROUNDS = 5
 
 
 def ground_alpha_at(picture):
     """ground_alpha at [picture]'s own size."""
-    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
     w, h = picture.size
     band = max(2, min(w, h) // 50)
     strips = [picture.crop((0, 0, w, band)), picture.crop((0, h - band, w, h)),
               picture.crop((0, 0, band, h)), picture.crop((w - band, 0, w, h))]
-    medians = [ImageStat.Stat(strip).median for strip in strips]
-    ground = tuple(sorted(m[c] for m in medians)[len(medians) // 2] for c in range(3))
+    # The colour the border is most: its pixels in bins of 8 levels, the
+    # fullest bin's mean. Not the strips' median: a figure standing the
+    # photo's whole height fills the middle of the top and bottom strips,
+    # and a shadow darkens one side.
+    bins = {}
+    for strip in strips:
+        for pixel in strip.getdata():
+            bins.setdefault((pixel[0] >> 3, pixel[1] >> 3, pixel[2] >> 3), []).append(pixel)
+    most = max(bins.values(), key=len)
+    ground = tuple(round(sum(pixel[c] for pixel in most) / len(most)) for c in range(3))
     differs = ImageChops.difference(picture, Image.new("RGB", picture.size, ground))
     far = ImageChops.lighter(ImageChops.lighter(differs.getchannel(0), differs.getchannel(1)), differs.getchannel(2))
     # Ground 0, anything else 255; then the ground the border reaches made 128.
-    mask = far.point(lambda v: 255 if v > GROUND_LEVELS else 0)
+    marked = far.point(lambda v: 255 if v > GROUND_LEVELS else 0)
+    # A line thinner than LINE_WIDTH is not the figure: the edge of the card
+    # the figure was photographed on, laid on a page, which kept the ground
+    # beyond it from the border and left a faint frame round the figure.
+    # The ground is filled past such lines; what is thin but touches the
+    # figure (an arm, an antenna, a droid's legs) is the figure's, kept below.
+    mask = marked.filter(ImageFilter.MinFilter(LINE_WIDTH)).filter(ImageFilter.MaxFilter(LINE_WIDTH))
     step = max(1, min(w, h) // 64)
     for x in range(0, w, step):
         for y in (0, h - 1):
@@ -182,7 +201,12 @@ def ground_alpha_at(picture):
         for x in (0, w - 1):
             if mask.getpixel((x, y)) == 0:
                 ImageDraw.floodfill(mask, (x, y), 128)
-    return ground, mask.point(lambda v: 0 if v == 128 else 255).filter(ImageFilter.GaussianBlur(EDGE_BLUR))
+    kept = mask.point(lambda v: 0 if v == 128 else 255)
+    near = mask.point(lambda v: 255 if v == 255 else 0)
+    for _ in range(NEAR_ROUNDS):
+        near = near.filter(ImageFilter.MaxFilter(5))
+    kept = ImageChops.lighter(kept, ImageChops.multiply(marked, near))
+    return ground, kept.filter(ImageFilter.GaussianBlur(EDGE_BLUR))
 
 # Their CDN, asked no faster than this, by this many at once.
 PER_SECOND = 4

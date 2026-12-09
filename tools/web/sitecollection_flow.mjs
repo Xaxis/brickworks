@@ -204,8 +204,8 @@ try {
       `the minifigures ${tag}`, 60);
     await page.waitForTimeout(800);
     await shot(page, `browse_${tag}.png`);
-    if (width < 600 && !dark) {
-      // A phone: the shown tab inside its strip, the box's words inside the box, two cards a row.
+    if (!dark) {
+      // The box's words inside the box; on a phone the shown tab inside its strip, two cards a row.
       const phone = await page.evaluate(() => {
         const tab = document.querySelector('[data-tab][aria-current="page"]');
         let scroller = tab?.parentElement;
@@ -228,9 +228,12 @@ try {
         line.remove();
         return said;
       });
-      check(`on a 390 phone the shown tab is in view: ${phone.tab}`, phone.tab === "Minifigures" && phone.inside);
-      check(`and the search box's words fit it: "${phone.placeholder}"`, phone.fits && phone.placeholder === "Search minifigures");
-      check("and two cards stand side by side", phone.two);
+      check(`at ${width} the search box's words fit it whole: "${phone.placeholder}"`, phone.fits
+        && phone.placeholder === (width < 600 ? "Search minifigures" : phone.placeholder));
+      if (width < 600) {
+        check(`on a 390 phone the shown tab is in view: ${phone.tab}`, phone.tab === "Minifigures" && phone.inside);
+        check("and two cards stand side by side", phone.two);
+      }
     }
     if (width < 600) {
       await page.evaluate(() => scrollTo(0, 420));

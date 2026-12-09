@@ -72,9 +72,18 @@ import { collectionsList } from "/collections.js";
   const lists = [models, setsList(page), figsList(page), buildsList(page), collectionsList(page)];
   // The language's prefix, /de, of the page's own address.
   const at = langAt();
-  // A phone's width: the search box says the short words there.
-  const NARROW = matchMedia("(width < 600px)");
-  NARROW.addEventListener?.("change", () => { if (on) drawHead(); });
+  // The search box says the tab's long words where they fit it whole, else
+  // its short ones ("Search minifigures"): measured, as the words differ by
+  // language and the box by window (the long ones were cut at 1280 too).
+  const measure = document.createElement("canvas").getContext("2d");
+  function sayInBox() {
+    const words = on.search();
+    const style = getComputedStyle(q);
+    measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const room = q.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    q.placeholder = words.short && room > 0 && measure.measureText(words.placeholder).width > room ? words.short : words.placeholder;
+  }
+  new ResizeObserver(() => { if (on) sayInBox(); }).observe(q);
 
   /// The list an address is: by its path, in the page's language or not
   /// (each list's page, its own path's name: "builds" for /builds).
@@ -95,8 +104,7 @@ import { collectionsList } from "/collections.js";
       link.href = `${SITE}${code === "en" || code === "x-default" ? "" : `/${code}`}${path}`;
     }
     const words = on.search();
-    // A phone's box holds the short words ("Search sets"), whole.
-    q.placeholder = words.short && NARROW.matches ? words.short : words.placeholder;
+    sayInBox();
     $("q-said").textContent = words.label;
     $("finder").action = `${at}${path}`;
     const nav = document.querySelector('[data-pager="models"]');
