@@ -185,6 +185,9 @@ func _presence(look: String) -> void:
 		if view != null and inspector != null:
 			_check("...the model beside it, not under it",
 				not view.get_global_rect().intersects(inspector.get_global_rect().grow(-1.0)))
+		if inspector != null and inspector.has_method("model_split"):
+			_check("...in the Inspector's split's place, the split put by",
+				not (inspector.call("model_split") as Control).is_visible_in_tree())
 		# A part selected while the session goes on: the column stays on the
 		# session's tab, and the Inspector's tab takes it back.
 		await _shot("tab_" + look)
@@ -193,6 +196,12 @@ func _presence(look: String) -> void:
 			await _frames(20)
 			_check("Inspector takes the column back, the session going on",
 				not dialog.is_visible_in_tree() and _together.live and faces.is_visible_in_tree())
+			# The Inspector is a split (selection over the model's facts,
+			# splitpanel): whole again under its tab, its grip there.
+			var split: Control = inspector.call("model_split") if inspector.has_method("model_split") else null
+			_check("...the Inspector's split whole again, its grip in reach",
+				split == null or (split.is_visible_in_tree() and _inside(split, inspector)
+				and (inspector.call("controls_by_name") as Dictionary).has("fold_inspector_model")))
 		if look == "dark":
 			await _simple_and_back()
 	else:
