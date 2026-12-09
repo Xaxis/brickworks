@@ -60,9 +60,11 @@ func body_across() -> float:
 	return room_size().x - sides
 
 
-## A sheet is a finger's, whatever the layout says.
+## A sheet is a finger's, whatever the layout says; drawn by the point whole,
+## as every floating surface is, with its pictures at their own size
+## (BwTheme.surface_form): drawn by the point again, its × was 30 points.
 func _theme() -> Theme:
-	return BwTheme.theme(BwTheme.dark, true)
+	return BwTheme.surface_form(BwTheme.theme(BwTheme.dark, true))
 
 
 func _grip_height() -> float:

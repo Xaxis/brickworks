@@ -51,7 +51,7 @@ static var surface_touch: bool = false
 
 ## The theme a dialog, a sheet or a toast is dressed in now.
 static func surface_theme() -> Theme:
-	return _pictures_in_units(theme(dark, touch or surface_touch))
+	return surface_form(theme(dark, touch or surface_touch))
 
 
 ## Copies of the themes for the floating surfaces, by theme and scale.
@@ -63,7 +63,7 @@ static var _in_units: Dictionary = {}
 ## larger whole, so a picture drawn by the point already ([method
 ## icons_by_the_point]) would be that much again, a dialog's × twice the
 ## desk's. Its boxes and everything else are [param from]'s own.
-static func _pictures_in_units(from: Theme) -> Theme:
+static func surface_form(from: Theme) -> Theme:
 	if is_equal_approx(icon_scale, 1.0) or from == null:
 		return from
 	var key: String = "%d@%f" % [from.get_instance_id(), icon_scale]
