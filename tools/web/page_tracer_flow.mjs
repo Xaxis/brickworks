@@ -206,7 +206,7 @@ async function tracedPart() {
   for (const end = Date.now() + minutes * 60000; Date.now() < end; polls++) {
     seen = await state(page);
     if (seen.working === "picture" && seen.words) said.add(seen.words);
-    if (seen.working === "picture" && seen.samples > 0 && /^setting up/.test(seen.words || "")) {
+    if (seen.working === "picture" && seen.samples > 0 && /^setting up/i.test(seen.words || "")) {
       staleWords = `${seen.words} at ${seen.samples} samples`;
     }
     // The picture's own samples, not the metering's before them: Finish now
@@ -259,7 +259,7 @@ async function tracedPart() {
   check(`its samples climb while the dialog shows it (${[...counts].slice(0, 12).join(", ")})`, counts.size >= 2);
   const words = [...said];
   check(`the dialog says what it waits on, then counts the picture's samples (${words.slice(0, 8).join(" / ")})`,
-    words.includes("metering the light") && words.some((w) => SAMPLES.test(w)) && !staleWords);
+    words.includes("Metering the light") &&words.some((w) => SAMPLES.test(w)) && !staleWords);
   check(`while its trace is grainier, the dialog says it traces behind the picture it shows`,
     words.some((w) => /^Path tracing behind this picture: /.test(w)));
   check(`the page measures the grain behind the frames (left ${measured ? measured.left.toFixed(3) : "none"} at ${measured ? measured.samples : 0} samples)`,

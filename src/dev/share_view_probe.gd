@@ -357,7 +357,7 @@ func _run() -> void:
 	print("\nthe booklet")
 	var said_booklet: String = await _main.call("_export_booklet", OUT_DIR + "booklet.html")
 	var booklet: String = FileAccess.get_file_as_string(OUT_DIR + "booklet.html")
-	_ok(said_booklet.begins_with("wrote") and booklet.contains("Probe House"),
+	_ok(said_booklet.begins_with("Wrote") and booklet.contains("Probe House"),
 		"the booklet is made from the viewer: %s" % said_booklet)
 
 	# New work's naming (ModelStore.begin) names and writes nothing: the

@@ -303,7 +303,7 @@ func render_for(kind: String, chosen: RenderSettings, job: Working.Job = null,
 	if job != null:
 		job.cancel_wanted.disconnect(_cancel)
 	_job = null
-	return "; ".join(lines) if not lines.is_empty() else _status.text
+	return " · ".join(lines) if not lines.is_empty() else _status.text
 
 
 ## The Working job a render from outside reports to, while it lasts.
@@ -1381,7 +1381,7 @@ func _draft() -> void:
 	_working = ""
 	if image != null and visible:
 		_show(image)
-		if _status.text.begins_with("setting up") or _status.text.is_empty():
+		if _status.text.begins_with("Setting up") or _status.text.is_empty():
 			_status.text = "A quick draft. Render draws it properly."
 	_progress.value = 0.0
 
@@ -1517,12 +1517,12 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 		_progress.value = 0.0
 		return lines
 	if lines.is_empty():
-		_status.text = "Cancelled." if not (_status.text.begins_with("could not")
+		_status.text = "Cancelled." if not (_status.text.begins_with("Could not")
 			or _status.text.begins_with("Nothing to draw")) else _status.text
 		_progress.value = 0.0
 		return lines
 	_progress.value = 1.0
-	_status.text = "%s — %.0f s." % ["; ".join(lines), seconds]
+	_status.text = "%s — %.0f s." % [" · ".join(lines), seconds]
 	_again_button.visible = true
 	_again_button.text = "Download again" if OS.has_feature("web") else "Show in folder"
 	return lines
@@ -1688,7 +1688,7 @@ func _again() -> void:
 
 func _on_progress(fraction: float, words: String) -> void:
 	if not is_rendering():
-		if words.begins_with("setting up"):
+		if words.begins_with("Setting up"):
 			_status.text = "%s…" % words
 		return
 	_fraction = fraction
@@ -1699,8 +1699,7 @@ func _on_progress(fraction: float, words: String) -> void:
 	if _job != null and _working == "picture":
 		_job.percent = true
 		_job.count(roundi(fraction * 100.0), 100)
-	var said: String = words.substr(0, 1).to_upper() + words.substr(1)
-	_meter.share(fraction, said)
+	_meter.share(fraction, words)
 
 
 ## A finished piece of a picture drawn in pieces, shown as it comes.

@@ -3105,7 +3105,7 @@ func _ready() -> void:
 	if not booklet.is_empty():
 		var said: String = await _export_booklet(booklet)
 		print("booklet %s" % said)
-		get_tree().quit(0 if said.begins_with("wrote") else 1)
+		get_tree().quit(0 if said.begins_with("Wrote") else 1)
 
 
 ## Write the baseplate out every time something is stood up on it.
@@ -11028,7 +11028,7 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 		if not _world.bricks().any(func(brick: BrickWorld.Brick) -> bool:
 				return not leave.has(brick.id)):
 			_bar.say("Nothing to write instructions for")
-			return "nothing to write instructions for"
+			return "Nothing to write instructions for"
 		# How the booklet draws the model's plastic, built while the dialog
 		# is up (BookletMaker.warm): built in its first picture, it was a
 		# second of a frame on a first start.
@@ -11116,8 +11116,8 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 	if job.cancelled or made.is_empty():
 		_booklet_out.finish(false)
 		job.end()
-		var why: String = "stopped drawing the booklet" if job.cancelled \
-			else "nothing to write instructions for"
+		var why: String = "Stopped drawing the booklet" if job.cancelled \
+			else "Nothing to write instructions for"
 		_bar.say(why)
 		return why
 	job.say("Opening the booklet…")
@@ -11127,10 +11127,10 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 	var note: String
 	if not to.is_empty():
 		if not written:
-			note = "could not write %s" % to
+			note = Download.NOT_WRITTEN % to
 		else:
 			SaveTo.wrote(to)
-			note = "wrote %s, %d steps" % [to, steps]
+			note = "Wrote %s, %d steps" % [to, steps]
 			# And a PDF of it beside it, which Show in folder then shows: the
 			# web's booklet saves one, and the desktop saved only the page
 			# (walk256 D9, 2026-10-25). A session's or a command line's
@@ -11151,7 +11151,7 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 			elif not pdf_to.is_empty():
 				note = _booklet_pdf_said(pdf, pdf_to, steps)
 	elif _booklet_out.shown:
-		note = "the booklet is open in a new tab, %d steps" % steps
+		note = "The booklet is open in a new tab, %d steps" % steps
 	else:
 		note = Download.give(_booklet_out.kept(), file_name, "text/html")
 	# A picture behind the pages the model's file names and does not carry
@@ -11178,11 +11178,11 @@ const BOOKLET_PAGES := "user://booklets"
 ## PDF, opened in the reader the system has for one, or where it is.
 func _booklet_pdf_said(pdf: String, wanted: String, steps: int) -> String:
 	if pdf.is_empty():
-		return "could not write the PDF %s" % wanted
+		return "Could not write the PDF %s" % wanted
 	if Later.script(&"BookletMaker").open_when_written and SaveTo.open(pdf):
-		return "the instructions are saved as a PDF and open in your PDF reader, %d steps: %s%s" % [
+		return "The instructions are saved as a PDF and open in your PDF reader, %d steps: %s%s" % [
 			steps, pdf, _pdf_missed]
-	return "the instructions are saved as a PDF, %d steps: %s%s" % [steps, pdf, _pdf_missed]
+	return "The instructions are saved as a PDF, %d steps: %s%s" % [steps, pdf, _pdf_missed]
 
 
 ## BookletMaker.warm, its script compiled on a worker first, the frames
@@ -11204,9 +11204,9 @@ func _save_booklet(kind: String, reply: Callable) -> void:
 
 func save_booklet_as(kind: String, to: String = "") -> String:
 	if not is_instance_valid(_booklet_out) or _booklet_out.source() == null:
-		return "the booklet is not there to save: make the instructions again"
+		return "The booklet is not there to save: make the instructions again"
 	if _booklet_writing:
-		return "already saving the booklet…"
+		return "Already saving the booklet…"
 	if kind.begins_with("html"):
 		return await _save_booklet_html(kind, to)
 	var pdf: bool = kind != "png"
@@ -11218,7 +11218,7 @@ func save_booklet_as(kind: String, to: String = "") -> String:
 		to = await SaveTo.ask(name, "", "Save the instructions as a PDF" if pdf
 			else "Save the instructions' pages as pictures")
 		if to.is_empty():
-			return "not saved"
+			return "Not saved"
 	_booklet_writing = true
 	var started: int = Time.get_ticks_msec()
 	var job: Working.Job = Working.begin("Writing the PDF…" if pdf else "Drawing the pages…")
@@ -11264,15 +11264,15 @@ func save_booklet_as(kind: String, to: String = "") -> String:
 	var seconds: float = (Time.get_ticks_msec() - started) / 1000.0
 	if web:
 		DirAccess.remove_absolute(part)
-		var said: String = ("downloaded %s, %d pages%s" % [name, pages, _pdf_missed]) if ok \
-			else "could not save the booklet"
+		var said: String = ("Downloaded %s, %d pages%s" % [name, pages, _pdf_missed]) if ok \
+			else "Could not save the booklet"
 		_bar.say(said)
 		return said
 	if not ok:
-		_bar.say("Could not write %s" % written)
-		return "could not write %s" % written
+		_bar.say(Download.NOT_WRITTEN % written)
+		return Download.NOT_WRITTEN % written
 	SaveTo.wrote(written)
-	var line: String = "wrote %s, %d pages in %.1f s: %s%s" % [written.get_file(), pages, seconds,
+	var line: String = "Wrote %s, %d pages in %.1f s: %s%s" % [written.get_file(), pages, seconds,
 		written, _pdf_missed]
 	_bar.say(line)
 	return line
@@ -11295,7 +11295,7 @@ func _save_booklet_html(kind: String, to: String) -> String:
 		to = await SaveTo.ask(name, "", "Save the instructions as a web page" if long
 			else "Save the instructions as a web page a step")
 		if to.is_empty():
-			return "not saved"
+			return "Not saved"
 	_booklet_writing = true
 	var job: Working.Job = Working.begin("Writing the web page…")
 	var written: String = to if not web else "user://" + name
@@ -11314,12 +11314,12 @@ func _save_booklet_html(kind: String, to: String) -> String:
 	_booklet_writing = false
 	var said: String
 	if not ok:
-		said = "could not save the booklet as a web page" if web else "could not write %s" % written
+		said = "Could not save the booklet as a web page" if web else Download.NOT_WRITTEN % written
 	elif web:
-		said = "downloaded %s, %d steps" % [name, steps]
+		said = "Downloaded %s, %d steps" % [name, steps]
 	else:
 		SaveTo.wrote(written)
-		said = "wrote %s, %d steps: %s" % [written.get_file(), steps, written]
+		said = "Wrote %s, %d steps: %s" % [written.get_file(), steps, written]
 	_bar.say(said)
 	return said
 
@@ -11376,10 +11376,10 @@ static func _into_place(part: String, to: String, whole: bool) -> bool:
 func _open_booklet(path: String, steps: int, out: Node, pdf: String = "") -> String:
 	if out.shown or out.url().is_empty() and SaveTo.open(path):
 		if not pdf.is_empty():
-			return "the booklet is open in your browser, %d steps, and saved beside it as a PDF: %s" \
+			return "The booklet is open in your browser, %d steps, and saved beside it as a PDF: %s" \
 				% [steps, pdf]
-		return "the booklet is open in your browser, %d steps: %s" % [steps, path]
-	return "no browser could open the booklet: it is saved in %s, %d steps%s" % [path, steps,
+		return "The booklet is open in your browser, %d steps: %s" % [steps, path]
+	return "No browser could open the booklet: it is saved in %s, %d steps%s" % [path, steps,
 		(", and as a PDF in %s" % pdf) if not pdf.is_empty() else ""]
 
 

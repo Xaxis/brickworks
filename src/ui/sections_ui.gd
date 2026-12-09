@@ -550,7 +550,7 @@ func write_list(kind: String, asking: bool = false) -> String:
 		var made: Dictionary = ShopLists.bricklink_xml(stock, shell.library)
 		var given: String = exports._give(str(made["text"]), to.get_file(), "application/xml",
 			to.get_base_dir())
-		if given.begins_with("wrote ") or given.begins_with("downloaded "):
+		if Download.handed(given):
 			if not ShopLists.stand_in_words(made).is_empty():
 				given += " — " + ShopLists.stand_in_words(made)
 		return given

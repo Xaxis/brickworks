@@ -286,7 +286,7 @@ func _over_mcp() -> void:
 	_print(answer)
 	var took: float = float(Time.get_ticks_msec() - began) / 1000.0
 	var webp: String = ""
-	var found: RegExMatch = RegEx.create_from_string("wrote (\\S+\\.webp)").search(answer)
+	var found: RegExMatch = RegEx.create_from_string("Wrote (\\S+\\.webp)").search(answer)
 	if found != null:
 		webp = found.get_string(1)
 	_check("in %d call and its job, %.0f s: %s" % [calls, took, _text(started).left(40)],

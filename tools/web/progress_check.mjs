@@ -653,7 +653,7 @@ try {
     if (wanted("export")) {
       await fromMenu(page, "menu_file", ["Export", "LDraw"]);
       await measure(page, "export", () => page.keyboard.press("Enter"),
-      async (s) => idle(s) && said(/downloaded|stopped|could not/)(s),
+      async (s) => idle(s) && said(/downloaded|stopped|could not/i)(s),
       async (s) => said(/export/i)(s), 600);
       await h.quiet(3000, 120000);
     }

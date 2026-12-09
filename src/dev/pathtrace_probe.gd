@@ -531,7 +531,7 @@ func _queue() -> void:
 		queue.items.all(func(item: RenderQueue.Item) -> bool:
 			return item.traced and item.samples == 128))
 	said = str(await tools.run("render_queue", {"action": "list"}))
-	_check("render_queue lists all three, done", said.count("wrote") == 3)
+	_check("render_queue lists all three, done", said.count("Wrote") == 3)
 	var shown: Variant = await tools.run("render_queue", {"action": "list", "number": 3})
 	_check("render_queue number=3 shows the picture", shown is Array
 		and str((shown as Array)[1].get("type", "")) == "image")

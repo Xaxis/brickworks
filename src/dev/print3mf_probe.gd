@@ -132,7 +132,7 @@ func _from_the_menu() -> String:
 	var status: Label = bar.get("_status")
 	_check("Export wrote %s in %d ms: \"%s\"" % [path.get_file(), Time.get_ticks_msec() - began,
 		status.text], writing and FileAccess.file_exists(path)
-		and status.text.begins_with("wrote " + path) and status.text.contains("colours, an object each"))
+		and status.text.begins_with("Wrote " + path) and status.text.contains("colours, an object each"))
 	return path if FileAccess.file_exists(path) else ""
 
 
