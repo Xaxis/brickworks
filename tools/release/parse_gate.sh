@@ -22,6 +22,8 @@ for f in $GONE; do
   [ -n "$class" ] || continue
   FILES=$(printf '%s\n%s\n' "$FILES" "$(git grep -lw "$class" -- '*.gd' 2>/dev/null)" | awk 'NF && !seen[$0]++')
 done
+# PARSE_GATE_LIST=1: the scripts it would read, a line each; nothing runs.
+[ -n "${PARSE_GATE_LIST:-}" ] && { awk 'NF' <<< "$FILES"; exit 0; }
 # A call to a method that is not there parses: Godot's check passed
 # `builder._lift_on_top()` on a typed member and `_builder.call("_lift_on_top")`
 # after handkeep2 took the method out, and six probes went red on the train

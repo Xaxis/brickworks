@@ -100,7 +100,12 @@ cd "$W" || exit 1
 if [ -e "$(git rev-parse --git-dir)/merging" ]; then echo "SHIP: a merge in $W is still running its gates"; exit 1; fi
 SHA=$(git rev-parse --short HEAD)
 git -C $R merge-base --is-ancestor main "$SHA" || { echo "SHIP: $SHA does not contain main"; exit 1; }
-unwired=$(unwired_flows main)
+# What the release changes, it changes from what is live: the build
+# brickworks.diy serves, else origin/main (live_base.sh). The main checkout's
+# own `main` lags while releases go live by hand: rel-m410's parse gate read
+# every script changed since rel-m387, 506, not rel-m409's 137 (2026-12-09).
+LIVE_BASE=$("$HERE/live_base.sh" "$R") || { echo "SHIP: held, no commit to compare with (live_base.sh)"; exit 1; }
+unwired=$(unwired_flows "$LIVE_BASE")
 [ -z "$unwired" ] || { echo "SHIP: held, a new flow no check runs:$unwired (name it in preview_checks.sh, or mark it there '# local only: NAME')"; exit 1; }
 # Every download the page and the changelog link to answers, in seconds: a
 # file that 404s fails only the person who clicked it. A manifest naming a
@@ -191,10 +196,10 @@ ci_held() {
 if [ -z "$URL" ] && [ ${#DEPLOY_DIR[@]} -eq 0 ]; then
   import_here || { echo "SHIP: held, the import did not finish (tools/fresh_import.sh)"; exit 1; }
   # The merge gates, here under the release's priority: every GDScript file
-  # changed since main parses, and the tool list is the app's. Run per merge
+  # changed since what is live parses, and the tool list is the app's. Run per merge
   # without priority, each waited 30 to 70 minutes for a slot at load 50 on
   # 2026-10-16, before the release waited again (MERGE_GATES=ship).
-  "$HERE/parse_gate.sh" "$W" main; code=$?
+  "$HERE/parse_gate.sh" "$W" "$LIVE_BASE"; code=$?
   [ "$code" = 2 ] && { echo "SHIP: held, the parse gate NEVER RAN to its end (above)"; exit 1; }
   [ "$code" = 0 ] || { echo "SHIP: held, a script does not parse"; exit 1; }
   # Watched inside heavy (tools/probe_watch.py): a script error then quiet ends in 120 s, not 1200.

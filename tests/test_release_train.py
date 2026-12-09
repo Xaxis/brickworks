@@ -267,7 +267,7 @@ class Yard:
         self.git(where, "init", "-q", "--initial-branch=main", str(self.r))
         for name in ("train.sh", "retire_wt.sh", "ship.sh", "preview_lib.sh", "deploy_reads.sh", "flows_for.py",
                      "live_ab.sh", "timing_judge.py", "live_export.sh", "live_db.sh", "live_db_lib.sh", "queue_wrap.sh",
-                     "lean.py"):
+                     "lean.py", "live_base.sh"):
             self.put("tools/release/" + name, (ROOT / "tools" / "release" / name).read_text())
         # ship.sh runs its tool-list check inside the watchdog, as every Godot run is.
         self.put("tools/probe_watch.py", (ROOT / "tools" / "probe_watch.py").read_text())
