@@ -21325,6 +21325,18 @@ msgstr "Pas tout à fait sur la lueur : touchez %s pour la reprendre."
 msgid "Not quite where the glow is: click %s to take it back."
 msgstr "Pas tout à fait sur la lueur : cliquez sur %s pour la reprendre."
 
+msgid "That spot isn't the glow: tap the glowing brick."
+msgstr "Ce n'est pas là que ça brille : touchez la brique lumineuse."
+
+msgid "That spot isn't the glow: click the glowing brick."
+msgstr "Ce n'est pas là que ça brille : cliquez sur la brique lumineuse."
+
+msgid "That spot isn't the glow: tap the glowing slope."
+msgstr "Ce n'est pas là que ça brille : touchez la pente lumineuse."
+
+msgid "That spot isn't the glow: click the glowing slope."
+msgstr "Ce n'est pas là que ça brille : cliquez sur la pente lumineuse."
+
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez %s, puis %s, puis %s."
 

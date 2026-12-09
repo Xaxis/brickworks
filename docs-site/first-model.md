@@ -14,16 +14,16 @@ This walks through one small model, from an empty baseplate to a link you can se
 
 Came from somebody's model? **Open in the studio** on its page brings you here with that model as your own copy, and offers **Recolour a part**, **Add a part** and **Build it** to start with ([a copy to change](/docs/model-pages#open)); the steps below work on it the same way.
 
-![The Brickworks window with Build your first model under way on an empty baseplate. Numbered outlines mark 1, the menus and the model's tab along the top; 2, the tool bar; 3, Parts on the left, with Brick 2 x 4 ringed; 4, the view cube; 5, the status line, which says the next step.](/docs/img/first-model-window.webp "The window: 1 menus and tabs, 2 tool bar, 3 Parts, 4 view cube, 5 the status line, where Build your first model says what to do next.")
+![The Brickworks window with Build your first model under way on an empty baseplate. Numbered outlines mark 1, the menus and the model's tab along the top; 2, the tool bar; 3, Parts on the left, with Brick 2 x 4 ringed; 4, the view cube; 5, a card beside the brick's glowing place on the baseplate, which says the next step.](/docs/img/first-model-window.webp "The window: 1 menus and tabs, 2 tool bar, 3 Parts, 4 view cube, 5 the card by the glow, where Build your first model says what to do next.")
 
 > [!TIP]
 > Lost? Press [[Ctrl+K]] (**Help › Search commands and parts**) and type what you want to do: *save*, *mirror*, *steps*. Each row says its key and its menu, and [[Enter]] runs it.
 
 ## 1. Take the tour, or skip it {#tour}
 
-**Build your first model** builds a small house with you, eight parts, in Simple or Full, by mouse or by finger. Nothing covers the model: the **status line** at the foot of the window says the one next thing to do, the control it names is ringed in yellow where it lives (a part's tile in **Parts**, a colour under the parts, **Rotate**, **Undo**, the dot on the model's tab that saves it), and the place the part goes glows on the baseplate. Each step moves on when the app sees it done, whichever way you do it: take a brick from Parts, make it white, put it down where it glows, turn one to lie across, take one back with **Undo**, put a red roof on, and save your house. With a part in hand, **Rotate** on the tool bar turns it, as [[R]] does.
+**Build your first model** builds a small house with you, eight parts, in Simple or Full, by mouse or by finger. The place the part goes glows on the baseplate, and a small card beside the glow says the one next thing to do, the same card on a phone as at a desk; the control it names is ringed in yellow where it lives (a part's tile in **Parts**, a colour under the parts, **Rotate**, **Undo**, the dot on the model's tab that saves it). Each step moves on when the app sees it done, whichever way you do it: take a brick from Parts, make it white, put it down where it glows, turn one to lie across, take one back with **Undo**, put a red roof on, and save your house. With a part in hand, **Rotate** on the tool bar turns it, as [[R]] does. Near the glow is near enough: the brick in hand jumps onto it. A brick put down anywhere else is not kept: it stays in your hand, and the card says where it goes.
 
-**Skip** on the status line ends it at any step, and it is not offered again; **Help › Take the tour** brings it back, on a baseplate of its own (**File › New model** asks first if your model is not saved). A link to [/app?tour](/app?tour) starts it too.
+**Skip** on the card ends it at any step, and it is not offered again; **Help › Take the tour** brings it back, on a baseplate of its own (**File › New model** asks first if your model is not saved). A link to [/app?tour](/app?tour) starts it too.
 
 <!-- covers
 ui:tour

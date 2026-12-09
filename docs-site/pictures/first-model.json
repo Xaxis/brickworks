@@ -31,10 +31,10 @@
     {"at": "_frame.tool_bar", "n": "2", "side": "right"},
     {"at": "_frame.left", "n": "3", "side": "right"},
     {"at": "_gizmo", "n": "4", "side": "right"},
-    {"at": "_shell.status", "n": "5", "side": "right"}
+    {"at": "_shell.first_build._callout", "n": "5", "side": "right"}
    ],
-   "alt": "The Brickworks window with Build your first model under way on an empty baseplate. Numbered outlines mark 1, the menus and the model's tab along the top; 2, the tool bar; 3, Parts on the left, with Brick 2 x 4 ringed; 4, the view cube; 5, the status line, which says the next step.",
-   "caption": "The window: 1 menus and tabs, 2 tool bar, 3 Parts, 4 view cube, 5 the status line, where Build your first model says what to do next.",
+   "alt": "The Brickworks window with Build your first model under way on an empty baseplate. Numbered outlines mark 1, the menus and the model's tab along the top; 2, the tool bar; 3, Parts on the left, with Brick 2 x 4 ringed; 4, the view cube; 5, a card beside the brick's glowing place on the baseplate, which says the next step.",
+   "caption": "The window: 1 menus and tabs, 2 tool bar, 3 Parts, 4 view cube, 5 the card by the glow, where Build your first model says what to do next.",
    "features": ["ui:menus and toolbar", "ui:parts browser", "ui:view cube", "ui:tour"],
    "first_visit": true
   },

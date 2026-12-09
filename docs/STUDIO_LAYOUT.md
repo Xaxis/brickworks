@@ -11,7 +11,7 @@ zones and never float controls over the model; neither do we.
 | App bar | 44 high | logo; menus File Edit View Build Tools Help; document tabs (name, unsaved dot, close, +); command search (300 wide, "Search commands and parts", Ctrl K); Undo, Redo; Simple / Full; Share (the one yellow button); notices bell; account |
 | Tool bar | 56 high | Select Place Move Rotate Hinge Connect, then Paint Clone Hide Delete, then Snap and Turn pickers; at its right end Steps, Stability, Booklet, Render. Icon above label, 58 wide. The tool on: raised fill and a yellow underline |
 | Left panel | 288 wide (240-420 by dragging its edge) | tabs Parts, Model (the tree), Steps (the step list). Parts: search; kind chips that wrap, never cut; a heading with the count; a 3-across grid of tiles (picture, name, number); the colour palette docked at its foot |
-| Viewport | the rest | the model, the view cube at its top right, the gizmos in the scene. NOTHING else: no rail, no floating tool groups, no banners, no toasts, no bars at the selection |
+| Viewport | the rest | the model, the view cube at its top right, the gizmos in the scene. NOTHING else: no rail, no floating tool groups, no banners, no toasts, no bars at the selection. One label belongs to the scene as a gizmo's does: Build your first model's card beside the part's glowing place (the step, its one line, Skip), its tail on the glow, inside the viewport's room, the same card at every size (uxaudit5 item 3); while it shows, the status bar says no hint of its own |
 | Inspector | 300 wide (260-420) | nothing selected: the model's facts. One part: its card (picture, name, number, colour, step), Colour, Position, Rotation, Connection, then Clone Hide Delete. Several: their count, shared colour, the same actions |
 | Status bar | 28 high | left: what the tool on does, or the last action said for 4 s ("Placed Brick 2 x 4"); right: bricks and weight, snap and turn, saved state |
 
@@ -83,7 +83,9 @@ The viewport. The status line, 28, over the dock (along the foot beside the rail
 just done for 4 s, else what a finger does now, else the facts, the desk's status bar on a touch screen; the model's
 name never gives way to it. A dock of 64 at the foot: Parts, Colour, Move, Rotate, Delete, More. Parts, Model, Steps
 and the inspector are sheets that rise over the viewport with a grab handle, standing on the status line. Targets 44
-or more. Nothing over the model: no pill, no Fit in its corner, no words at its top (uxaudit3, 12-08).
+or more. Nothing over the model: no pill, no Fit in its corner, no words at its top (uxaudit3, 12-08); Build your
+first model's card by the glow is the scene's, as at a desk, under a sheet risen over it, and the status line keeps to
+the facts while it shows (one instruction at a time).
 
 ## Simple
 The same frame. Its tool bar holds Simple's few tools; the left panel is Parts with its colours; no Model or Steps

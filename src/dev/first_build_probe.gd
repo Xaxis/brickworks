@@ -8,12 +8,11 @@
 ##       across; three doors, Build your first model first, each whole in the
 ##       window and a fingertip tall on touch; no AI on it;
 ##   (b) Simple chosen at its foot (--simple) switches at once, the welcome up;
-##   (c) Build your first model pressed: the car off, the house's plate, the
-##       status line saying the one next thing to do, its Skip;
+##   (c) Build your first model pressed: the car off, the house's plate, a
+##       card beside the glow saying the one next thing to do, its Skip;
 ##   (d) each step: the control it names ringed where it lives, in a zone of
-##       the frame; nothing of the guide over the model (the ring and the line
-##       clear of the model's room); a picture of the window;
-##   (e) the house finished by pressing what the line names and the glowing
+##       the frame, the ring clear of the model's room; a picture of the window;
+##   (e) the house finished by pressing what the card names and the glowing
 ##       ghost alone, in 40 presses or fewer: every part standing, saved as the
 ##       person's own by their press of Save, Done on the line, and it is kept
 ##       as done;
@@ -21,6 +20,11 @@
 ##       the tour brings it back.
 ##   (g) --car: Help, Take the tour over the example car untouched: the car
 ##       off, the house begun, and its tab names it.
+##   (h) a part put down 4.5 studs off the glow is refused gently: nothing on
+##       the plate, the part still in hand, the card saying the way back; and
+##       at every step the card stands in the model's room beside the glow,
+##       never on it, with no hint of the status line's own under it (uxaudit5
+##       item 3).
 ##
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR
 ##   PROBE_SIZE=390x844 tools/probe.sh first_build_probe -- --pictures=DIR      a phone
@@ -149,9 +153,12 @@ func _run() -> void:
 	await _a_while(20)
 	_check(guide.is_running() and not bool(welcome.call("is_open")) and not bool(_main.call("car_untouched")),
 		"(c) Build your first model pressed: the welcome away, the house begun")
-	var line: Control = shell.status.guide
-	_check(line != null and line.is_visible_in_tree() and shell.status.get_global_rect().encloses(line.get_global_rect()),
-		"...its line in the status line (%s in %s)" % [_rect(line), _rect(shell.status)])
+	var card: Rect2 = guide.said().get("card", Rect2())
+	var model_room: Rect2 = _main.call("_model_rect")
+	_check(card.has_area() and model_room.grow(1.0).encloses(card),
+		"...its card on the plate beside the glow, inside the model's room (%s in %s, %s)"
+		% [card, model_room, guide.said().get("side")])
+	_one_instruction(shell, "(c)")
 	await _the_name_shown(shell)
 	if skip:
 		await _skip_and_back(guide, shell)
@@ -223,7 +230,7 @@ func _skip_and_back(guide: FirstBuild, shell: Shell) -> void:
 	await _press_now(guide.controls_by_name()["first_build_skip"])
 	await _a_while(10)
 	_check(not guide.is_running() and str(ShellPrefs.value("first_build")) == "skipped"
-		and not shell.status.guide.visible,
+		and not (guide.get("_callout") as Control).visible,
 		"(f) Skip ends it in one press, kept as skipped (%s)" % ShellPrefs.value("first_build"))
 	shell.run("tour")
 	await _a_while(60)
@@ -237,6 +244,10 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	var seen: Dictionary = {}
 	var over: PackedStringArray = []
 	var unnamed: PackedStringArray = []
+	var off_room: PackedStringArray = []
+	var on_glow: PackedStringArray = []
+	var unseen: PackedStringArray = []
+	var refused_once: bool = false
 	while presses < MOST_PRESSES:
 		await _a_while(16)
 		var said: Dictionary = guide.said()
@@ -258,16 +269,28 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 		if ring.visible and not in_sheet and model.grow(-4.0).intersects(Rect2(
 				ring.get_global_rect().position + ring.get("rect").position, ring.get("rect").size)):
 			over.append("%s ring %s" % [lesson, ring.get("rect")])
-		var line: Control = shell.status.guide
-		if line.is_visible_in_tree() and model.grow(-1.0).intersects(line.get_global_rect()):
-			over.append("%s line" % lesson)
+		# The card: inside the model's room, beside the glow and never on it.
+		var card: Rect2 = said.get("card", Rect2())
+		var glow: Rect2 = said.get("glow", Rect2())
+		if card.has_area() and not model.grow(1.0).encloses(card):
+			off_room.append("%s card %s" % [lesson, card])
+		if card.has_area() and glow.has_area() and lesson not in ["save", "end", "undo"] \
+				and card.grow(-2.0).intersects(glow):
+			on_glow.append("%s card %s glow %s" % [lesson, card, glow])
+		if not card.has_area():
+			unseen.append(lesson)
 		var key: String = "%s_%d" % [lesson, guide.step_index()]
 		if not seen.has(key):
 			seen[key] = true
 			await _settle()
 			await _picture("%s_%02d_%s.png" % [_tag, seen.size() + 2, key])
 			print("     step %s: \"%s\" ringed %s" % [key, said.get("words"), said.get("lit")])
-		if lesson in ["put", "again", "across", "same", "roof", "round", "back"]:
+			_one_instruction(shell, "...at %s" % key)
+		if lesson == "put" and not refused_once:
+			refused_once = true
+			await _refused_off_the_glow(guide, camera)
+			continue
+		if lesson in ["put", "again", "across", "same", "roof", "round", "back", "refused"]:
 			var box: AABB = guide.target(guide.step_index()).get("box", AABB())
 			var at: Vector2 = camera.unproject_position(box.get_center() + Vector3(0, box.size.y * 0.3, 0))
 			await _click_at(at)
@@ -282,7 +305,13 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 			await _press_now(lit)
 		presses += 1
 		await _a_while(12)
-	_check(over.is_empty(), "(d) nothing of the guide over the model (%s)" % (", ".join(over) if not over.is_empty() else "none"))
+	_check(over.is_empty(), "(d) no ring over the model (%s)" % (", ".join(over) if not over.is_empty() else "none"))
+	_check(off_room.is_empty() and unseen.is_empty(),
+		"...the card in the model's room at every step (outside: %s; not shown: %s)"
+		% [", ".join(off_room) if not off_room.is_empty() else "none", ", ".join(unseen) if not unseen.is_empty() else "none"])
+	_check(on_glow.is_empty(), "...beside the glow, never over it (%s)"
+		% (", ".join(on_glow) if not on_glow.is_empty() else "none"))
+	_check(refused_once, "(h) a place off the glow was tried")
 	_check(unnamed.is_empty(), "...every step's control ringed where it lives (%s)" % (
 		", ".join(unnamed) if not unnamed.is_empty() else "all"))
 	var store: ModelStore = _main.get("_store")
@@ -299,7 +328,73 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	if done != null:
 		await _press_now(done)
 		await _a_while(10)
-	_check(not guide.is_running() and not shell.status.guide.visible, "...Done puts the line away")
+	_check(not guide.is_running() and not (guide.get("_callout") as Control).visible, "...Done puts the card away")
+
+
+## One instruction at a time: while the card says the step, the status line
+## says no hint of its own (the desk's bar hides it; a phone's line, and
+## Simple's, keep to what was just said and the facts).
+func _one_instruction(shell: Shell, where: String) -> void:
+	var phone: Node = _main.get("_phone")
+	var line: String = ""
+	if phone != null:
+		line = str(phone.call("status_words"))
+	else:
+		var hint: Label = shell.status.get("_hint") as Label
+		line = hint.text if hint != null and hint.is_visible_in_tree() else ""
+		# The facts at its right say no "what to do first" either.
+		var counts: Label = _main.get("_counts") as Label
+		if counts != null and counts.is_visible_in_tree() and counts.text.begins_with("Nothing built yet"):
+			line += counts.text
+	var hints: Array = ["Parts to pick one", "tap a part", "Tap to put", "Tap where it goes", "Drag a brick",
+		"click the baseplate", "pick a part", "Click to put", "Tap it to put"]
+	var found: Array = hints.filter(func(h: String) -> bool: return line.to_lower().contains(h.to_lower()))
+	if phone == null:
+		_check(line.is_empty(), "%s one instruction: the status bar's hint is put away (\"%s\")" % [where, line])
+	else:
+		_check(found.is_empty(), "%s one instruction: the status line keeps to the facts (\"%s\")" % [where, line])
+
+
+## (h) A part put down off the glow is refused gently: nothing goes down, the
+## part stays in hand, the card says the way back and shakes; the next press
+## on the glow puts it there.
+func _refused_off_the_glow(guide: FirstBuild, camera: Camera3D) -> void:
+	var world: BrickWorld = _main.get("_world")
+	var before: int = world.brick_count()
+	var refused: int = guide.refusals
+	var box: AABB = guide.target(guide.step_index()).get("box", AABB())
+	var room: Rect2 = (_main.call("_model_rect") as Rect2).grow(-24.0)
+	var top: float = box.position.y + 4.0
+	var away: float = 4.5 * 20.0
+	var at: Vector2 = Vector2(-1, -1)
+	for spot: Vector3 in [Vector3(box.end.x + away, top, box.get_center().z),
+			Vector3(box.position.x - away, top, box.get_center().z),
+			Vector3(box.get_center().x, top, box.end.z + away),
+			Vector3(box.get_center().x, top, box.position.z - away)]:
+		var on_screen: Vector2 = camera.unproject_position(spot)
+		# Not where the glow draws the hand onto it (FirstBuild.PULL).
+		var part: String = str(guide.target(guide.step_index()).get("part"))
+		if not camera.is_position_behind(spot) and room.has_point(on_screen) \
+				and not guide.catches(on_screen, part):
+			at = on_screen
+			break
+	_check(at.x >= 0.0, "(h) a spot on the plate 4.5 studs off the glow is in sight (%s)" % at)
+	if at.x < 0.0:
+		return
+	# A finger's first tap shows the ghost there, its second puts it down.
+	for _n: int in (2 if _touch else 1):
+		await _click_at(at)
+		await _a_while(10)
+	var said: Dictionary = guide.said()
+	_check(world.brick_count() == before and guide.refusals > refused,
+		"(h) put down off the glow: refused, nothing on the plate (%d parts, was %d; refusals %d)"
+		% [world.brick_count(), before, guide.refusals])
+	_check(str(said.get("lesson")) == "refused" and str(said.get("words")).contains("glow"),
+		"...the card says the way back in one line (%s: \"%s\")" % [said.get("lesson"), said.get("words")])
+	_check(str(guide.call("_held")) == str(guide.target(guide.step_index()).get("part")),
+		"...and the part stays in hand (%s)" % guide.call("_held"))
+	await _settle()
+	await _picture("%s_02b_refused.png" % _tag)
 
 
 ## A click at [param at] in the window, the pointer moved there first so the
