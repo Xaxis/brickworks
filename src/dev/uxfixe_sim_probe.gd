@@ -180,8 +180,12 @@ func _head(panel: SimulatePanel) -> void:
 		str(panel.said()["driver"]).contains("#"))
 	var screen: Rect2 = root.get_visible_rect()
 	var out: Array = []
+	# In the right column's Simulate tab (uxfixK) the close is the tab's ×.
+	var tab_close: Variant = (_main.call("_page_controls") as Dictionary).get("panel_tab_tool_close")
 	for name: String in ["_play", "_speed", "_scrub", "_at", "_close"]:
 		var control: Control = panel.get(name)
+		if name == "_close" and tab_close is Control and (tab_close as Control).is_visible_in_tree():
+			control = tab_close
 		if control == null or not control.is_visible_in_tree() or not screen.encloses(control.get_global_rect()):
 			out.append(name)
 	_check("Play, the speed, the slider, where it is and the close in sight at its head (%s)" % (
