@@ -728,9 +728,13 @@ export function figCardHtml(model, { eager = false } = {}) {
   const short = full.split(",")[0].trim() || full;
   const picture = typeof fig.picture === "string" && /^\/library\/fig\/fig-[0-9]{6}(\.page)?\.webp$/.test(fig.picture) ? fig.picture : "";
   const page = `${langAt()}/library/fig/${number}`;
-  // One line: "Star Wars · 2008 · 8 parts".
-  const said = [fig.theme && themeSaid(fig.theme), Number(fig.year) ? String(Number(fig.year)) : "",
-    Number(model.parts) > 0 ? counted(model.parts, "part").replace(" ", "\u00a0") : ""].filter(Boolean).join(" · ");
+  // One line: "Star Wars · 2008 · 8 parts"; a card too narrow for it puts
+  // the theme on a line of its own (web/site.css .model.fig .by), never a
+  // part count or a dot alone.
+  const theme = fig.theme ? escapeHtml(themeSaid(fig.theme)) : "";
+  const rest = [Number(fig.year) ? String(Number(fig.year)) : "", Number(model.parts) > 0 ? counted(model.parts, "part") : ""]
+    .filter(Boolean).map((one) => `<span class="fig-fact">${escapeHtml(one)}</span>`).join(" · ");
+  const said = theme && rest ? `<span class="fig-theme">${theme}</span><span class="fig-sep"> · </span>${rest}` : theme || rest;
   const sets = Number(fig.sets) || 0;
   return `<article class="model fig" data-id="${escapeHtml(number)}" data-fig="${escapeHtml(number)}">`
     + `<div class="frame fig-frame${picture ? "" : " none"}">${picture
@@ -738,7 +742,7 @@ export function figCardHtml(model, { eager = false } = {}) {
         ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
       : `<span class="fig-none" aria-hidden="true"></span><span class="visually-hidden">${escapeHtml(say("No picture"))}</span>`}</div>`
     + `<div class="words"><a class="open" href="${escapeHtml(page)}"><b title="${escapeHtml(full)}">${escapeHtml(short)}</b></a>`
-    + `${said ? `<span class="by"><span class="meta">${escapeHtml(said)}</span></span>` : ""}`
+    + `${said ? `<span class="by"><span class="meta">${said}</span></span>` : ""}`
     + `${sets ? `<small class="set">${escapeHtml(say("In {sets}", { sets: counted(sets, "set") }))}</small>` : ""}`
     + `${number ? haveHtml(`fig:${number}`, short, { lists: false, had: Number(model.owned_qty) || 0, wanted: model.wanted === true }) : ""}</div></article>`;
 }

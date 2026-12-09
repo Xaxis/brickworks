@@ -132,7 +132,12 @@ console.log(JSON.stringify({ card, html, setHtml, page, han }));""")
     assert 'data-keep="fig:fig-000144"' in html and "data-keep-main" in html and "data-keep-want" in html
     assert "data-keep-count" in html and "data-keep-more" not in html
     assert 'aria-label="I have Luke Skywalker"' in html and 'aria-label="I want Luke Skywalker"' in html
-    assert 'href="/library/fig/fig-000144"' in html and "Star Wars · 2007" in html
+    assert 'href="/library/fig/fig-000144"' in html
+    # Its facts read as one line, "Star Wars · 2007 · 4 parts", the theme a span a narrow card puts on its own line.
+    import re
+    meta = re.search(r'<span class="meta">(.*?)</span></span>', html).group(1)
+    assert re.sub(r"<[^>]+>", "", meta) == "Star Wars · 2007 · 4 parts"
+    assert '<span class="fig-theme">Star Wars</span><span class="fig-sep"> · </span>' in meta
     # One with no picture of its own is drawn, never asked of anywhere else.
     assert "fig-none" in got["han"] and "rebrickable.com" not in got["han"]
     # A set's card: the same row at its foot, and its lists.
