@@ -580,6 +580,7 @@ cat > .vercel/output/config.json <<EOF
   "routes": [
     { "src": "/index[.]html", "status": 308, "headers": { "Location": "/" } },
     { "src": "/authorize[.]html", "status": 308, "headers": { "Location": "/oauth/authorize" } },
+    { "src": "/sets/?", "status": 308, "headers": { "Location": "/library" } },
     { "src": "/($langs)/oauth/authorize[.]html", "status": 308, "headers": { "Location": "/\$1/oauth/authorize" } },
     { "src": "/challenges/?", "status": 308, "headers": { "Location": "/challenge" } },
     { "src": "/pricing([.]html|/)?", "status": 308, "headers": { "Location": "/plans" } },
