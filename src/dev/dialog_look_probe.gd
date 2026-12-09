@@ -440,8 +440,13 @@ func _in_the_look(window: Window, what: String) -> void:
 	_names.append(what)
 	await _frames(5)
 	var picture: Image = await _picture()
-	var corner := Vector2(window.position)
-	var body: Color = _at(picture, corner + Vector2(3, window.size.y * 0.5))
+	# Where it is drawn: since menus2 (12-07) a menu's or a popup's window
+	# holds the room for its panel's shadow round its face, 28 to the left,
+	# so a point 3 in from the window's edge read the shadow over whatever
+	# was behind (BwMenu.face_of; nothing taken off for a dialog).
+	var face: Rect2 = BwMenu.face_of(window)
+	var corner: Vector2 = face.position
+	var body: Color = _at(picture, corner + Vector2(3, face.size.y * 0.5))
 	if window is AcceptDialog:
 		var title: float = float(window.get_theme_constant("title_height"))
 		var bar: Color = _at(picture, corner + Vector2(10, -title * 0.5))
