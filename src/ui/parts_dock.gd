@@ -104,9 +104,13 @@ const PLACES: Array[String] = [ALL, RECENT, FAVOURITES, FITS]
 const PLACE_WORDS: Dictionary = {ALL: "All", RECENT: "Recent", FAVOURITES: "Favourites", FITS: "Fits",
 	TECHNIQUES: "Techniques", NEW: "New parts"}
 ## The kinds of part that lead the strip, when the catalogue has them; the
-## rest follow by how many parts each holds. Never reordered by use.
-const LEADING: Array[String] = ["Brick", "Plate", "Tile", "Slope", "Technic", "Wedge", "Bracket",
-	"Arch", "Hinge", "Panel", "Window", "Door", "Minifig", "Plant", "Animal"]
+## rest follow by how many parts each holds. Never reordered by use. A
+## person's own first, once they have any (Make a part…, Print…), as the bin
+## had them: the browser had dropped them to the end of More…, after kinds of
+## thousands, where a part just made was hard to find again (polish4, from
+## element_probe's "Custom has its own button").
+const LEADING: Array[String] = ["My prints", "My stickers", "Custom", "Brick", "Plate", "Tile", "Slope",
+	"Technic", "Wedge", "Bracket", "Arch", "Hinge", "Panel", "Window", "Door", "Minifig", "Plant", "Animal"]
 ## How many kinds the strip shows before "More".
 const KINDS_SHOWN := 12
 ## At a desk, the kinds wrapping under the places before More… (studio2).

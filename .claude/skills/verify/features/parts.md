@@ -36,7 +36,9 @@ geometry in front of them.
   role DockFoot) with every colour it comes in by `PartLibrary.colour_sets_of`,
   each swatch's tooltip `PartsBin.swatch_tip` ("3001 comes in it, in 1,011
   sets", "rare in this colour"), a press taking it; a made part shown under
-  its kind (`show_made`); and the colour popover by the swatch about the
+  its kind (`show_made`), a person's own kinds (My prints, My stickers,
+  Custom) first on the strip once they have any (`PartsDock.LEADING`,
+  polish4; check: element_probe "Custom has its own button"); and the colour popover by the swatch about the
   part in hand (`PartsBin.about_part`). Named for checks by the bin's names
   too: "techniques", "technique <name>", "photo search", "photo choose",
   "parts list", "tile picture N", "new parts". `dockfill probe`
