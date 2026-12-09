@@ -61,6 +61,13 @@ if [ $merged = 0 ]; then
   for f in $(git diff --name-only --diff-filter=U | grep -E '\.md$'); do
     out=$(python3 "$HERE/resolve_docs.py" "$f") && { echo "$out" | grep DOUBLED; git add "$f"; }
   done
+  # The site pictures' stamp (tools/site/shots.stamp) names the docs/STUDIO_LAYOUT.md the pictures were taken
+  # at: two units that each restamp it conflict there every time (uxfixI3 and uxfixI, 2026-12-09). Either side,
+  # then stamped again from the layout just merged above.
+  if git diff --name-only --diff-filter=U | grep -qx tools/site/shots.stamp; then
+    git checkout --ours tools/site/shots.stamp && python3 tools/site/site_shots.py --stamp >/dev/null \
+      && git add tools/site/shots.stamp
+  fi
   # The languages' word lists: each unit appends its block at the end, so two units
   # conflict there every time (quiet, then whatsthis, 2026-11-06). Both blocks are
   # kept when no entry is then twice (resolve_po.py); otherwise it stays a conflict.
