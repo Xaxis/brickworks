@@ -51,7 +51,40 @@ static var surface_touch: bool = false
 
 ## The theme a dialog, a sheet or a toast is dressed in now.
 static func surface_theme() -> Theme:
-	return theme(dark, touch or surface_touch)
+	return _pictures_in_units(theme(dark, touch or surface_touch))
+
+
+## Copies of the themes for the floating surfaces, by theme and scale.
+static var _in_units: Dictionary = {}
+
+
+## [param from] with its pictures at their own size in units: a floating
+## surface (a dialog, a sheet, a toast) is drawn [member surface_scale] times
+## larger whole, so a picture drawn by the point already ([method
+## icons_by_the_point]) would be that much again, a dialog's × twice the
+## desk's. Its boxes and everything else are [param from]'s own.
+static func _pictures_in_units(from: Theme) -> Theme:
+	if is_equal_approx(icon_scale, 1.0) or from == null:
+		return from
+	var key: String = "%d@%f" % [from.get_instance_id(), icon_scale]
+	var made: Theme = _in_units.get(key) as Theme
+	if made != null:
+		return made
+	made = from.duplicate() as Theme
+	var copies: Dictionary = {}
+	for type: StringName in made.get_icon_type_list():
+		for icon_name: StringName in made.get_icon_list(type):
+			var picture := made.get_icon(icon_name, type) as DPITexture
+			if picture == null or not picture.has_meta(&"bw_base_scale"):
+				continue
+			var own: DPITexture = copies.get(picture.get_instance_id())
+			if own == null:
+				own = picture.duplicate() as DPITexture
+				own.base_scale = float(picture.get_meta(&"bw_base_scale"))
+				copies[picture.get_instance_id()] = own
+			made.set_icon(icon_name, type, own)
+	_in_units[key] = made
+	return made
 
 
 ## [member surface_scale] as the app has it now.
@@ -68,7 +101,18 @@ static var reduce_override: int = -1
 ## (every target a finger's 44 units: the phone's and a tablet's layouts
 ## take it), loaded once and kept.
 static func theme(is_dark: bool = dark, is_touch: bool = touch) -> Theme:
-	return load(path(is_dark, is_touch)) as Theme
+	var at: String = path(is_dark, is_touch)
+	var made: Theme = _held.get(at) as Theme
+	if made == null:
+		made = load(at) as Theme
+		_held[at] = made
+	return made
+
+
+## Each theme loaded, held: one nothing held was freed and loaded again
+## fresh, its pictures back at their own size after [method
+## icons_by_the_point] (the light theme on a phone, uxfixL).
+static var _held: Dictionary = {}
 
 
 ## Where that theme is: brickworks_light, _dark, _light_touch, _dark_touch.

@@ -495,6 +495,22 @@ func _phone_sheet(theme: String) -> void:
 	var points: float = clear.get_width() / k if clear != null else 0.0
 	_check("the search's clear × is the desk's size, %.1f points (the desk's 12 units)" % points,
 		absf(points - 12.0) <= 1.0)
+	# The sheet's own × too; and a dialog, drawn by the point whole, keeps its
+	# × the desk's 16, never that size twice.
+	var sheet_close: Button = (phone.get("_parts") as Control).find_child("*Close*", true, false) as Button
+	var asked: BwDialog = BwDialog.create(_main, "Check", "A question's words", "OK")
+	asked.ask()
+	await _settle()
+	var dialog_close: Button = asked.close_button()
+	var dialog_points: float = dialog_close.icon.get_width() * BwTheme.surface_scale_now() / k \
+		if dialog_close != null and dialog_close.icon != null else 0.0
+	var sheet_points: float = sheet_close.icon.get_width() / k if sheet_close != null and sheet_close.icon != null \
+		else -1.0
+	_check("a dialog's × is the desk's size, %.1f points (16), the sheet's %.1f" % [dialog_points, sheet_points],
+		absf(dialog_points - 16.0) <= 1.5)
+	await _shot(theme + "_2_dialog_close")
+	asked.close(BwDialog.Result.SECONDARY)
+	await _settle()
 	await _shot(theme + "_2_sheet_2x4")
 	dock.search_for("")
 	await _settle()
