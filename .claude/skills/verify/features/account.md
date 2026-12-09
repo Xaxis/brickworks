@@ -10,6 +10,12 @@ they have. A Claude connector belongs to the account that switched it on.
 
 - `sign-in screen` (`src/ui/sign_in_gate.gd`, with `src/ui/sign_in_form.gd`):
   over the whole window, the builder dimmed behind, until `Account.lets_in()`.
+  Drawn by the system's theme of the moment (polish6): the gate takes
+  `BwTheme.surface_theme()` and follows a turn (`BwTheme.FOLLOWS`, `retheme`),
+  its card the theme's `Dialog` over the `Scrim`, the Brickworks cube
+  (`ModelBar.MARK`) beside the name, one short paragraph over the address and
+  Email me a code the `PrimaryButton`; `polish6_probe --signin` checks the card
+  is light in light and the mark is there, with pictures in both themes.
   **Not up at all for a returning visitor** (2026-10-25, walk256's A17: about
   18 s on "Signing you in…" at every web load): a session kept on the device,
   with whose it is, lets them in at once, their model in front of them, and is
