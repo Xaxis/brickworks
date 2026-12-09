@@ -113,7 +113,7 @@ static func _fit(popup: Window) -> void:
 	if label == null or not popup.is_embedded():
 		return
 	var room: Rect2 = popup.get_tree().root.get_visible_rect()
-	var widest: float = minf(WIDEST, room.size.x - 2.0 * EDGE - (popup.size.x - label.size.x))
+	var widest: float = minf(WIDEST, room.size.x - 2.0 * EDGE - (BwMenu.face_of(popup).size.x - label.size.x))
 	var font: Font = label.get_theme_font("font")
 	var font_size: int = label.get_theme_font_size("font_size")
 	var longest: float = 0.0
@@ -135,24 +135,33 @@ static func _fit(popup: Window) -> void:
 
 ## [param popup] moved inside [param room], its edges kept clear, and never
 ## over the pointer: one over it is the pointer's, and Godot takes it away.
+## Placed by its face, the panel it draws (BwMenu.face_of): its window
+## reaches past that by its shadow's room, and kept inside by the window a
+## tooltip at the screen's edge stood its shadow's width further in.
 static func _inside(popup: Window, room: Rect2) -> void:
 	if not is_instance_valid(popup) or not popup.visible:
 		return
-	var size := Vector2(popup.size)
-	var at: Vector2 = _clamped(Vector2(popup.position), size, room)
+	var face: Rect2 = BwMenu.face_of(popup)
+	var lip: Vector2 = face.position - Vector2(popup.position)
+	var size: Vector2 = face.size
+	var at: Vector2 = _clamped(face.position, size, room)
 	var pointer: Vector2 = popup.get_tree().root.get_mouse_position()
-	if Rect2(at, size).grow(2.0).has_point(pointer):
+	# Its whole window kept off the pointer, its shadow's room too: the
+	# window is what the pointer comes over.
+	var whole: Vector2 = Vector2(popup.size)
+	if Rect2(at - lip, whole).grow(2.0).has_point(pointer):
 		# Above the pointer, as Godot puts it below; else beside it.
-		var above: Vector2 = _clamped(Vector2(at.x, pointer.y - size.y - EDGE * 2.0), size, room)
-		var beside: Vector2 = _clamped(Vector2(pointer.x + EDGE * 2.0, at.y), size, room)
-		if not Rect2(above, size).grow(2.0).has_point(pointer):
+		var above: Vector2 = _clamped(Vector2(at.x, pointer.y - whole.y + lip.y - EDGE * 2.0), size, room)
+		var beside: Vector2 = _clamped(Vector2(pointer.x + lip.x + EDGE * 2.0, at.y), size, room)
+		if not Rect2(above - lip, whole).grow(2.0).has_point(pointer):
 			at = above
-		elif not Rect2(beside, size).grow(2.0).has_point(pointer):
+		elif not Rect2(beside - lip, whole).grow(2.0).has_point(pointer):
 			at = beside
 		else:
-			at = _clamped(Vector2(pointer.x - size.x - EDGE * 2.0, at.y), size, room)
-	if Vector2i(at.round()) != popup.position:
-		popup.position = Vector2i(at.round())
+			at = _clamped(Vector2(pointer.x - whole.x + lip.x - EDGE * 2.0, at.y), size, room)
+	var place := Vector2i((at - lip).round())
+	if place != popup.position:
+		popup.position = place
 
 
 static func _clamped(at: Vector2, size: Vector2, room: Rect2) -> Vector2:

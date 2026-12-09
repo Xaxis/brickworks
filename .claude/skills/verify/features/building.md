@@ -734,6 +734,18 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   menu on a part and on empty space, the search and the list in dark and
   light, and checks every menu is 300 wide with 30-unit rows, every command
   in exactly one of the six menus, and a notice's act and replace.
+  A menu is placed by its face, the panel it draws (`BwMenu.face_of`), never
+  by its window, which the engine grows round the face by the e3 shadow's
+  room (28 left and right, 14 above, 42 below): TouchSizing lays a finger's
+  menus by the face, and the face, not the window, stays inside the screen
+  (loose410). `menuface probe` (windowed, `tools/probe.sh menuface_probe
+  --pictures=DIR`, 1280 x 800) and `menuface_phone probe` (390 x 844, a
+  phone's layout) open the app's menu, File, the tool bar's Snap choices,
+  a right click at four places and, on a phone, File's Open by a pointer and
+  by a finger, dark then light, each face at its opener's foot or where
+  `TouchSizing.beside` puts a menu its size; on pre261 1c768d071 the mark's
+  menu stood 4 right at a desk (BwMenu pushed its window in) and a phone's
+  menus placed at a point 28 right and 14 down.
   Errors take one pattern (uxfixE, `ModelBar.trouble`): a sentence of what
   went wrong and the way on, kept in the bell (by id, with its action), on
   the status line for 30 s, and inline where it happened: a model link that
