@@ -3273,7 +3273,11 @@ func _tell_left_alone() -> void:
 			alone += 1
 	if alone == 0 or not _up():
 		return
-	_say(atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy): Full changes them")
+	# What Full does first, and why after a " · ": a phone's status line is
+	# one line and drops a line's last " · " parts where they do not fit
+	# (PhoneShell._lay_strip). Said as one sentence, a 390 phone cut it at
+	# "(in sub-assemblies, locked, tilted…", Full changes them never read.
+	_say(atr("Simple leaves %d parts alone: Full changes them · in sub-assemblies, locked, tilted or bendy")
 		% alone, 6000)
 
 

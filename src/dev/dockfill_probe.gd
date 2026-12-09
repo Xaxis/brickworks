@@ -181,10 +181,16 @@ func _window() -> void:
 	var red: BaseButton = hand.get("parts_hand_colour4")
 	var swatches: int = hand.keys().filter(func(key: String) -> bool:
 		return key.begins_with("parts_hand_colour")).size()
-	var said: String = red.tooltip_text if red != null else ""
-	_check("3001 in hand: the foot's palette shows %d colours, Red's lit and saying \"%s\""
-		% [swatches, said], red != null and red.is_visible_in_tree() and red.button_pressed
-		and swatches >= (5 if _phone else 8) and said == PartsDock.colour_said(library.color(4)))
+	# Red's one name to a reader, and its tip that name first, then in how many
+	# sets the part in hand comes in it (PartsDock._tip_hand, 448d6f94d:
+	# "Red, solid / 3001 comes in it, in 1,011 sets").
+	var red_name: String = PartsDock.colour_said(library.color(4))
+	var said: String = red.accessibility_name if red != null else ""
+	var tip: String = red.tooltip_text if red != null else ""
+	_check("3001 in hand: the foot's palette shows %d colours, Red's lit and saying \"%s\" (\"%s\")"
+		% [swatches, said, tip.replace("\n", " / ")], red != null and red.is_visible_in_tree()
+		and red.button_pressed and swatches >= (5 if _phone else 8) and said == red_name
+		and tip.begins_with(red_name) and tip.contains("\n3001 comes in it"))
 	await _wait_pictures(dock)
 	await _shot(tag + "_7_in_hand")
 	var blue: BaseButton = hand.get("parts_hand_colour1")
