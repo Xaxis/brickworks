@@ -375,7 +375,14 @@ func _phone_walk() -> void:
 		await _picture("light", "phone_%s_steps" % model.get_file().get_basename())
 		BwTheme.set_dark(self, true)
 		await _frames(20)
-		(tabs.get("Parts") as Button).pressed.emit()
+		# Light or dark makes the phone's bars and sheets again (PhoneShell
+		# .retheme): its tabs are new ones.
+		phone = _main.get("_phone") as PhoneShell
+		parts = phone.get("_parts")
+		tabs = parts.get("tabs")
+		var back: Variant = tabs.get("Parts")
+		if is_instance_valid(back):
+			(back as Button).pressed.emit()
 		parts.call("close")
 		await _frames(20)
 
