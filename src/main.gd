@@ -9727,10 +9727,16 @@ func _build_ui() -> void:
 		# (toolcolumn, 12-07: no tool could be reached by keys).
 		_shell.focus_guard.zones = _keyboard_zones
 		_shell.focus_guard.bars = func() -> Array: return [_shell.bar, _frame.tool_bar]
+		# F6 from region to region, and the model's room one of Tab's stops,
+		# ringed while it has the keys by Tab or F6 (uxaudit6 #4).
+		_shell.focus_guard.regions = _keyboard_regions
+		_shell.focus_guard.model_rect = _model_rect
+		_over_model.set_meta(FocusGuard.MODEL_STOP, true)
 	_counts = _shell.status.counts
 
 	# The ruler, made as it is first taken out.
 	_verbs.make_measure = _make_measure
+	_verbs.aimed_by_keys = func() -> bool: return _aim_by_keys
 
 	# Make, Cable, hose or chain…: src/ui/flex_tool.gd, its panel in the
 	# column beside the model's, as Simulate's is.
@@ -11854,8 +11860,6 @@ var _columns: String = ""
 ## Set while the window, not a person, opens and folds the columns: what
 ## it does is not the person's layout to keep.
 var _arranging: bool = false
-## The columns Tab put away, to bring back.
-var _tabbed: Array = []
 ## Under the frame where the columns take turns: the left panel folded for
 ## the inspector or the assistant, to come back when that folds.
 var _frame_folded_left: bool = false
@@ -13155,30 +13159,6 @@ func _bring_out_bin() -> void:
 	_bin_dock.set_open(true)
 
 
-## Tab: both columns away, for looking at the model, and back as they were.
-## Under the studio's frame, Focus the model (panelfold): the timeline and a
-## tool's panel with them, each to its rail.
-func _tab_columns() -> void:
-	if _left_rail != null:
-		focus_model()
-		return
-	var docks: Array[SideDock] = _docks()
-	if docks.any(func(dock: SideDock) -> bool: return dock.is_open()):
-		_tabbed = docks.filter(func(dock: SideDock) -> bool: return dock.is_open())
-		for dock: SideDock in docks:
-			dock.set_open(false)
-		return
-	var back: Array = _tabbed
-	if back.is_empty():
-		back = [_bin_dock]
-		if _columns == "wide":
-			back.append(_props_dock if _props_dock != null else _chat_dock)
-	_tabbed = []
-	for dock: SideDock in back:
-		if dock != null and dock.visible:
-			dock.set_open(true)
-
-
 # -- panelfold: every side panel folds to its edge, one pattern (12-07) ----------
 #
 # The owner, 12-07: every side panel folds away to its side, as the pro CAD
@@ -13188,7 +13168,8 @@ func _tab_columns() -> void:
 # (Parts, Model, Steps), the right column (the inspector, the assistant), a
 # tool's panel beside the model (to the left rail, the side it stands on) and
 # the timeline (to a bar of its step). Ctrl+[, Ctrl+] and View › Panels; Focus
-# the model (Ctrl+\, and Tab) folds them all and brings them back. Kept in
+# the model (Ctrl+\) folds them all and brings them back; Tab moves the keys'
+# ring and never folds (uxaudit6 #4). Kept in
 # ShellPrefs as the columns always were (parts_open, frame_inspector,
 # assistant_open, narrow_side; timeline_folded). Desktop and tablet frames
 # only: a phone's panels are sheets.
@@ -13212,9 +13193,21 @@ var _focus_kept: Dictionary = {}
 ## as they are drawn: the app bar, the tool bar, the left rail and panel, the
 ## tools' column, the model's own controls (the view cube), the right column
 ## and its rail, the timeline under them.
+## The model's room is one of them (FocusGuard.MODEL_STOP): Tab there gives
+## the keys back to the model, its ring round the view, and the next Tab goes
+## on to the view cube (uxaudit6 #4).
 func _keyboard_zones() -> Array:
-	return [_shell.bar, _frame.tool_bar, _left_rail, _bin_dock, _tool_column, _gizmo, _props_dock, _chat_dock,
-		_right_rail, _steps]
+	return [_shell.bar, _frame.tool_bar, _left_rail, _bin_dock, _tool_column, _over_model, _gizmo,
+		_props_dock, _chat_dock, _right_rail, _steps]
+
+
+## The frame's regions in the order F6 walks them (FocusGuard.regions): the
+## app bar, the tool bar, the left panel, the right column, the timeline and
+## the model with its view cube, last, so F6 from the model goes to the app
+## bar first, as it always did.
+func _keyboard_regions() -> Array:
+	return [[_shell.bar], [_frame.tool_bar], [_left_rail, _bin_dock, _tool_column],
+		[_props_dock, _chat_dock, _right_rail], [_steps], [_over_model, _gizmo]]
 
 
 ## The two rails, at the row's ends: the left one before the left panel, the
@@ -13493,7 +13486,7 @@ func _fold_tools(fold: bool) -> void:
 
 
 ## Every panel folded to its rail, the model in the whole frame; again, every
-## one that was open back as it was (View › Panels, Ctrl+\, Tab). Figma's
+## one that was open back as it was (View › Panels, Ctrl+\). Figma's
 ## Ctrl+\ shows and hides its panels so.
 func focus_model() -> void:
 	if not focused():
@@ -18653,8 +18646,6 @@ func _key_pressed(key: InputEventKey) -> void:
 					_camera.key_slide(way)
 				else:
 					_camera.key_turn(way)
-		KEY_TAB:
-			_tab_columns()
 		KEY_Z:
 			# The same undo as Edit's, which says what it took back.
 			if key.ctrl_pressed or key.meta_pressed:
