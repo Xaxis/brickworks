@@ -79,6 +79,12 @@ const ID = /^[A-Za-z0-9]{10}$/;
 // quiet (the owner, 12-06): its tab stood before every visitor (uxaudit5), as
 // With your Claude did on a model's page (uxaudit4).
 const WAYS = assistantOn() ? ["hand", "assistant"] : ["hand"];
+// How it works says each group where both are shown, and speaks of one, with
+// nothing of the assistant, where one is (data-groups="each" / "one"): it
+// said "once in each group" beside the one group shown (themefaces).
+for (const words of document.querySelectorAll("[data-groups]")) {
+  words.hidden = words.dataset.groups !== (WAYS.length === 1 ? "one" : "each");
+}
 const params = new URLSearchParams(location.search);
 const tests = params.get("tests") === "1";
 // One challenge of the past (or the next) by its number, else the one shown now.

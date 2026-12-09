@@ -243,21 +243,24 @@
 		<section id="how" class="challenge-part" aria-labelledby="how-h" hidden>
 			<h2 class="visually-hidden" id="how-h">Comment ça marche</h2>
 			<ol class="steps">
-				<li><h3>Construisez-le</h3><p>Construisez selon la consigne dans l’application, à la main ou avec l’assistant, en respectant les règles.</p></li>
+				<li><h3>Construisez-le</h3><p data-groups="each">Construisez selon la consigne dans l’application, à la main ou avec l’assistant, en respectant les règles.</p><p data-groups="one" hidden>Construisez selon la consigne dans l’application, en respectant les règles.</p></li>
 				<li><h3>Partagez-le dans la galerie</h3><p>Partagez-le avec votre nom et la case « Afficher dans la galerie » cochée.</p></li>
-				<li><h3>Participer</h3><p>Appuyez sur « Inscrire un modèle », choisissez-le et dites comment vous l’avez construit. Jusqu’à trois des vôtres.</p></li>
+				<li><h3>Participer</h3><p data-groups="each">Appuyez sur « Inscrire un modèle », choisissez-le et dites comment vous l’avez construit. Jusqu’à trois des vôtres.</p><p data-groups="one" hidden>Appuyez sur « Inscrire un modèle » et choisissez-le. Jusqu’à trois des vôtres.</p></li>
 			</ol>
 			<details class="qa">
 				<summary>Comment fonctionne le vote</summary>
 				<div>
-					<p>Les personnes connectées de 13 ans ou plus votent, une fois dans chaque groupe, et jamais pour un modèle à elles. Un vote ne peut plus être déplacé une fois donné.</p>
-					<p>Les votes restent cachés jusqu’à la fin du défi, pour que personne ne suive la foule. Ils sont alors comptés, et la participation la plus votée de chaque groupe gagne ; en cas d’égalité, celle inscrite en premier.</p>
+					<p data-groups="each">Les personnes connectées de 13 ans ou plus votent, une fois dans chaque groupe, et jamais pour un modèle à elles. Un vote ne peut plus être déplacé une fois donné.</p>
+					<p data-groups="one" hidden>Les personnes connectées de 13 ans ou plus votent une fois, et jamais pour un modèle à elles. Un vote ne peut plus être déplacé une fois donné.</p>
+					<p data-groups="each">Les votes restent cachés jusqu’à la fin du défi, pour que personne ne suive la foule. Ils sont alors comptés, et la participation la plus votée de chaque groupe gagne ; en cas d’égalité, celle inscrite en premier.</p>
+					<p data-groups="one" hidden>Les votes restent cachés jusqu’à la fin du défi, pour que personne ne suive la foule. Ils sont alors comptés, et la participation la plus votée gagne ; en cas d’égalité, celle inscrite en premier.</p>
 				</div>
 			</details>
 			<details class="qa">
 				<summary>Comment se passe le jugement</summary>
 				<div>
-					<p>Certains défis se déroulent en manches. Les participations arrivent d’abord. Puis le jury, Brickworks ou un juré invité nommé sur la page, choisit une sélection de cinq au plus dans chaque groupe. Ensuite, chacun vote une fois dans chaque groupe, pour la sélection seule.</p>
+					<p data-groups="each">Certains défis se déroulent en manches. Les participations arrivent d’abord. Puis le jury, Brickworks ou un juré invité nommé sur la page, choisit une sélection de cinq au plus dans chaque groupe. Ensuite, chacun vote une fois dans chaque groupe, pour la sélection seule.</p>
+					<p data-groups="one" hidden>Certains défis se déroulent en manches. Les participations arrivent d’abord. Puis le jury, Brickworks ou un juré invité nommé sur la page, choisit une sélection de cinq au plus. Ensuite, chacun vote une fois, pour la sélection seule.</p>
 					<p>Les gagnants sont le choix de la semaine dans la galerie la semaine suivante, et chacun affiche la victoire sur son profil.</p>
 				</div>
 			</details>
