@@ -13330,7 +13330,9 @@ func _give_fold(panel: Control) -> void:
 		column.move_child(head, at)
 		title.reparent(head, false)
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var fold: Button = FoldRailScript.fold_button("left", "Hide %s to the left rail" % (title.text
+	# Hide and the panel's name, as every fold says it (uxaudit6 #9): "to
+	# the left rail" was where, which the chevron's way shows.
+	var fold: Button = FoldRailScript.fold_button("left", "Hide %s" % (title.text
 		if not title.text.is_empty() else "this panel"), fold_side.bind("tools"))
 	head.add_child(fold)
 	head.move_child(fold, 0)

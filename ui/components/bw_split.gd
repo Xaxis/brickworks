@@ -208,8 +208,9 @@ func _show_fold() -> void:
 		return
 	_fold.icon = get_theme_icon(&"chevron_right" if _folded else &"chevron_down", &"BwIcons") \
 		if is_inside_tree() else null
-	# The panels' own words for it (BwDock's): "Collapse Colours".
-	_fold.tooltip_text = (tr("Expand %s") if _folded else tr("Collapse %s")) % title
+	# One verb for folding, the panels' chevrons' (FoldRail): "Hide Colours",
+	# "Show Colours"; it was Collapse here and Hide beside it (uxaudit6 #9).
+	_fold.tooltip_text = (tr("Show %s") if _folded else tr("Hide %s")) % title
 	_fold.accessibility_name = _fold.tooltip_text
 
 

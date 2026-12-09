@@ -25,6 +25,23 @@ static var _textures: Dictionary = {}   ## "path@height" -> ImageTexture
 static var _images: Dictionary = {}
 
 
+## [param button] shows the tool picture [param picture] (assets/ui/tools,
+## "close" or "plus") in place of a glyph as its words, and is named
+## [param said]: a screen reader reads a button's words after its name, so
+## "×" or "+" as words was heard ("Close Car: ×", "New tab: +"), and a
+## button with only a glyph was named by it (uxaudit6 #9). [param tall]
+## units high, drawn at the window's density once it is in the window.
+static func glyph_button(button: Button, picture: String, said: String, tall: float = 12.0) -> void:
+	button.text = ""
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.accessibility_name = said
+	var path: String = "res://assets/ui/tools/%s.svg" % picture
+	if button.is_inside_tree():
+		button.icon = icon_for(path, tall, density(button))
+	else:
+		button.ready.connect(func() -> void: button.icon = icon_for(path, tall, density(button)))
+
+
 ## The SVG itself, read once.
 static func source(path: String) -> String:
 	if not _sources.has(path):

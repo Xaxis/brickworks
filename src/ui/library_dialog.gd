@@ -346,12 +346,13 @@ func _build() -> void:
 	foot.add_theme_constant_override("v_separation", 4)
 	column.add_child(foot)
 	_foot = foot
-	_previous = _button(foot, "‹ Previous", func() -> void: _turn(-1), "library_previous")
+	# Words alone: a screen reader read the arrows as glyphs (uxaudit6 #9).
+	_previous = _button(foot, "Previous", func() -> void: _turn(-1), "library_previous")
 	_page_words = Label.new()
 	_page_words.add_theme_font_size_override("font_size", 12)
 	_page_words.modulate = Color(1, 1, 1, 0.7)
 	foot.add_child(_page_words)
-	_next = _button(foot, "Next ›", func() -> void: _turn(1), "library_next")
+	_next = _button(foot, "Next", func() -> void: _turn(1), "library_next")
 	# Under the pages' row, as wide as the panel: beside it, on a phone, it
 	# was a column a third of the width wrapped to six lines, and the cards
 	# above lost that height (ux12, the fan's walk at 390).

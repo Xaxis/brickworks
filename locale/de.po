@@ -22171,3 +22171,126 @@ msgstr "Konten und Konnektoren (Admin)"
 
 msgid "laid out as the booklet chooses"
 msgstr "so angelegt, wie die Anleitung es wählt"
+
+msgid "Hide %s"
+msgstr "%s ausblenden"
+
+msgid "Show %s"
+msgstr "%s zeigen"
+
+msgid "Hide the left panel"
+msgstr "Linken Bereich ausblenden"
+
+msgid "Show the left panel"
+msgstr "Linken Bereich zeigen"
+
+msgid "Hide the inspector"
+msgstr "Inspektor ausblenden"
+
+msgid "Show the right panel"
+msgstr "Rechten Bereich zeigen"
+
+msgid "Hide the timeline"
+msgstr "Zeitleiste ausblenden"
+
+msgid "%s (not saved)"
+msgstr "%s (nicht gespeichert)"
+
+msgid "%s, %s. Set its key"
+msgstr "%s, %s. Taste festlegen"
+
+msgid "%s, a set's number"
+msgstr "%s, die Nummer eines Sets"
+
+msgid "A, what you have"
+msgstr "A, was du hast"
+
+msgid "B, what you want to build"
+msgstr "B, was du bauen willst"
+
+msgid "In all, the selection counted"
+msgstr "Insgesamt, die Auswahl mitgezählt"
+
+msgid "Steps: drag the selection onto one to move it there"
+msgstr "Schritte: Ziehe die Auswahl auf einen, um sie dorthin zu verschieben"
+
+msgid "Previous"
+msgstr "Zurück"
+
+msgid "Back to one view"
+msgstr "Zurück zu einer Ansicht"
+
+msgid "The whole model again"
+msgstr "Wieder das ganze Modell"
+
+msgid "turn the other way"
+msgstr "in die andere Richtung drehen"
+
+msgid "tip it back"
+msgstr "zurückkippen"
+
+msgid "swing it back"
+msgstr "zurückschwenken"
+
+msgid "the colour before"
+msgstr "die vorige Farbe"
+
+msgid "the colour after"
+msgstr "die nächste Farbe"
+
+msgid "take the part under the pointer into hand"
+msgstr "das Teil unter dem Zeiger in die Hand nehmen"
+
+msgid "lift the part under the pointer, or the selection, to move it"
+msgstr "das Teil unter dem Zeiger oder die Auswahl anheben, um es zu bewegen"
+
+msgid "move the selection away; with none, slide the view"
+msgstr "die Auswahl wegschieben; ohne Auswahl die Ansicht verschieben"
+
+msgid "move the selection left; with none, slide the view"
+msgstr "die Auswahl nach links schieben; ohne Auswahl die Ansicht verschieben"
+
+msgid "move the selection nearer; with none, slide the view"
+msgstr "die Auswahl heranholen; ohne Auswahl die Ansicht verschieben"
+
+msgid "move the selection right; with none, slide the view"
+msgstr "die Auswahl nach rechts schieben; ohne Auswahl die Ansicht verschieben"
+
+msgid "move the selection away; with none, tilt the view"
+msgstr "die Auswahl wegschieben; ohne Auswahl die Ansicht neigen"
+
+msgid "move the selection nearer; with none, tilt the view"
+msgstr "die Auswahl heranholen; ohne Auswahl die Ansicht neigen"
+
+msgid "move the selection left; with none, turn the view"
+msgstr "die Auswahl nach links schieben; ohne Auswahl die Ansicht drehen"
+
+msgid "move the selection right; with none, turn the view"
+msgstr "die Auswahl nach rechts schieben; ohne Auswahl die Ansicht drehen"
+
+msgid "raise the selection; with none, zoom in"
+msgstr "die Auswahl anheben; ohne Auswahl hineinzoomen"
+
+msgid "lower the selection; with none, zoom out"
+msgstr "die Auswahl absenken; ohne Auswahl herauszoomen"
+
+msgid "turn the part in hand, or the selection, left"
+msgstr "das Teil in der Hand oder die Auswahl nach links drehen"
+
+msgid "turn the part in hand, or the selection, right"
+msgstr "das Teil in der Hand oder die Auswahl nach rechts drehen"
+
+msgid "tip the part in hand, or the selection, forward"
+msgstr "das Teil in der Hand oder die Auswahl nach vorn kippen"
+
+msgid "tip the part in hand, or the selection, back"
+msgstr "das Teil in der Hand oder die Auswahl nach hinten kippen"
+
+msgid "turn the selection 45° left"
+msgstr "die Auswahl um 45° nach links drehen"
+
+msgid "turn the selection 45° right"
+msgstr "die Auswahl um 45° nach rechts drehen"
+
+msgid "select the same colour, the same part, both, or all joined, in turn"
+msgstr "nacheinander dieselbe Farbe, dasselbe Teil, beides oder alles Verbundene auswählen"
