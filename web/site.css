@@ -199,6 +199,10 @@
 	/* The header's height (.bar's 60 px and its line), which main fills the
 	   window under. */
 	--head-h: 61px;
+	/* A way in's mark, orangecheck's and Google's and GitHub's alike: 20 px,
+	   10 px from its words (web/oc-button.css reads these; ocbutton). */
+	--oc-mark-size: 20px;
+	--oc-mark-gap: 10px;
 	color-scheme: dark;
 }
 /* The light set, twice: chosen (data-theme="light"), and the system's
@@ -721,7 +725,6 @@ html:has(.site-head :focus) { scroll-padding-top: 0; }
    than run out of a phone's dialog in French; and while its window is
    open it says "Signing in…" with a ring turning after the words. */
 [data-oc-sign-in] {
-	--oc-mark-size: 20px; --oc-mark-gap: 10px;
 	white-space: normal; max-inline-size: 100%; text-wrap: balance; text-align: center;
 }
 .cta[data-oc-sign-in], .cta.way-in { gap: 10px; }
@@ -3153,7 +3156,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 .steps-top h1 { margin: var(--s-1) 0 var(--s-1); font-size: var(--t-h2); line-height: 1.15; }
 .steps-said { margin: 0 0 var(--s-4); color: var(--ink-soft); font-size: var(--t-small); }
 .steps-back { display: inline-flex; align-items: center; min-height: var(--control-h); color: var(--ink-soft); font-size: var(--t-small); }
-.steps-back::before { content: "‹"; margin-right: var(--s-2); font-size: 1.3em; line-height: 1; }
+.steps-back::before { content: "‹"; margin-right: var(--s-2); font-size: var(--t-h3); line-height: 1; }
 .steps-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: var(--s-5); align-items: start; }
 .steps-stage { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius); background: var(--picture-ground); }
 .steps-page .view3d, .steps-page .view3d.shown { aspect-ratio: auto; height: 100%; border-color: var(--line); background: var(--picture-ground); }
@@ -3162,10 +3165,10 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 .steps-new { margin: 0; color: var(--ink-soft); font-size: var(--t-small); }
 .steps-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); max-height: min(52vh, 460px); overflow: auto; }
 .steps-part { display: grid; grid-template-columns: 48px auto minmax(0, 1fr); align-items: center; gap: var(--s-3); padding: var(--s-1); border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
-.steps-part .pic { width: 48px; height: 48px; border-radius: calc(var(--radius) - 2px); background: var(--swatch, #999); display: grid; place-items: center; overflow: hidden; }
+.steps-part .pic { width: 48px; height: 48px; border-radius: var(--r-2); background: var(--swatch, #999); display: grid; place-items: center; overflow: hidden; }
 .steps-part .pic[data-picture="drawn"] { background: transparent; }
 .steps-part .pic canvas { width: 48px; height: 48px; }
-.steps-count { font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.steps-count { font-size: var(--t-h3); font-variant-numeric: tabular-nums; }
 .steps-name { display: grid; min-width: 0; line-height: 1.25; }
 /* A part's name is never cut: it wraps, and its row grows with it. */
 .steps-name > span { overflow-wrap: anywhere; }

@@ -330,7 +330,7 @@
   .picked { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
   .picked:empty { display: none; }
   .picked li { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 2px 2px 2px 12px;
-    border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--t-small); }
+    border: 1px solid var(--line-strong); border-radius: var(--r-pill); font-size: var(--t-small); }
   .picked li small { color: var(--ink-faint); }
   .picked li button { width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); }
   .picked li button:hover { background: var(--panel-hi); color: var(--ink); }
@@ -359,7 +359,7 @@
   .mail-frame { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--ground-light); }
   .mail-frame.dark { background: var(--ground-dark); }
   .mail-frame iframe { display: block; border: 0; transform-origin: 0 0; background: transparent; }
-  .mail-frame.phone { width: 390px; max-width: 100%; margin: 0 auto; border-radius: 28px; border-width: 6px; border-color: var(--line-strong); }
+  .mail-frame.phone { width: 390px; max-width: 100%; margin: 0 auto; border-radius: var(--r-4); border-width: 6px; border-color: var(--line-strong); }
   .announce-shown[hidden], .mail-view[hidden] { display: none; }
   .mail-view { display: grid; gap: var(--s-3); min-width: 0; }
   /* A link in a row or a sheet's facts, by finger: as tall as a button. */
