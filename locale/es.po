@@ -22115,11 +22115,6 @@ msgstr "Se usa una vez para crear un token y no se guarda"
 msgid "No inventory known for this set"
 msgstr "No se conoce el inventario de este set"
 
-msgid "%d owned"
-msgid_plural "%d owned"
-msgstr[0] "%d tuyo"
-msgstr[1] "%d tuyos"
-
 msgid "%d minifigure"
 msgid_plural "%d minifigures"
 msgstr[0] "%d minifigura"

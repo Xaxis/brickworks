@@ -22116,11 +22116,6 @@ msgstr "Einmal für ein Token verwendet und nicht gespeichert"
 msgid "No inventory known for this set"
 msgstr "Für dieses Set ist kein Inventar bekannt"
 
-msgid "%d owned"
-msgid_plural "%d owned"
-msgstr[0] "%d im Besitz"
-msgstr[1] "%d im Besitz"
-
 msgid "%d minifigure"
 msgid_plural "%d minifigures"
 msgstr[0] "%d Minifigur"

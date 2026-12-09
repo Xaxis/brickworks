@@ -879,7 +879,7 @@ func _fill_own() -> void:
 		column.add_child(owned)
 		var counted := Label.new()
 		counted.name = "Owned"
-		counted.text = Language.count(int(entry["qty"]), "%d owned", "%d owned") % int(entry["qty"])
+		counted.text = Counted.of(int(entry["qty"]), "copy", "copies")
 		counted.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		owned.add_child(counted)
 		var more: Button = _button(owned, "+", func() -> void:
@@ -2817,7 +2817,7 @@ func _fig_rows(mine: Collection) -> void:
 		column.add_child(owned)
 		var counted := Label.new()
 		counted.name = "Owned"
-		counted.text = Language.count(int(entry["qty"]), "%d owned", "%d owned") % int(entry["qty"])
+		counted.text = Counted.of(int(entry["qty"]), "copy", "copies")
 		counted.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		owned.add_child(counted)
 		# Remove in the card's ••• menu, as a set's card has it.

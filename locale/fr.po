@@ -22115,11 +22115,6 @@ msgstr "Utilisé une fois pour créer un jeton, et non conservé"
 msgid "No inventory known for this set"
 msgstr "Aucun inventaire connu pour ce set"
 
-msgid "%d owned"
-msgid_plural "%d owned"
-msgstr[0] "%d possédé"
-msgstr[1] "%d possédés"
-
 msgid "%d minifigure"
 msgid_plural "%d minifigures"
 msgstr[0] "%d minifigurine"
