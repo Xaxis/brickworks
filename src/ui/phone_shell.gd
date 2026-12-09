@@ -2272,13 +2272,27 @@ func _lay_beside(free: Rect2) -> void:
 		# units past a 1024-point tablet's edge, the browser's warning's
 		# Download my models and Got it and the busy line's Cancel with it
 		# (dialogs_1024, uifix).
-		var face: StyleBoxFlat = notices.get_theme_stylebox("panel") as StyleBoxFlat
 		var strip: Rect2 = notices.get_global_rect()
 		var left: float = maxf(free.position.x - strip.position.x, 0.0)
 		var right: float = maxf(minf(strip.end.x, get_viewport().get_visible_rect().size.x)
 			- free.end.x, 0.0)
-		if face != null:
-			BwTheme.room(face, SIDE_LEFT, left, SIDE_RIGHT, right)
+		# Its own copy of its role's box (FrameNotices), made again when the
+		# theme's is another (a turn of light and dark): the role's box is
+		# the theme's, shared, and a room set on it would be every theme's.
+		var role: StyleBoxFlat = null
+		if notices.theme != null:
+			role = notices.theme.get_stylebox(&"panel", notices.theme_type_variation) as StyleBoxFlat
+		if role == null:
+			return
+		var face: StyleBoxFlat = notices.get_meta(&"own_face") as StyleBoxFlat \
+			if notices.has_meta(&"own_face") else null
+		if face == null or not face.has_meta(&"of") or face.get_meta(&"of") != role:
+			face = role.duplicate() as StyleBoxFlat
+			face.set_meta(&"of", role)
+			notices.set_meta(&"own_face", face)
+			notices.add_theme_stylebox_override(&"panel", face)
+		BwTheme.room(face, SIDE_LEFT, role.content_margin_left + left, SIDE_RIGHT,
+			role.content_margin_right + right)
 
 
 ## Show everything's top: under the notices strip while it shows, on a

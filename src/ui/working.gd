@@ -472,8 +472,11 @@ func _ready() -> void:
 	_bar.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_bar)
 	# The status line's words and a chip for Cancel, the theme's of the
-	# moment (themefaces): white at 92% and a white face read nothing on the
-	# light status line.
+	# moment, wherever the line is put (a phone's foot row has no theme of
+	# its own), following a turn (themefaces): white at 92% and a white face
+	# read nothing on the light status line.
+	theme = BwTheme.theme()
+	BwTheme.follows(self)
 	_words = Label.new()
 	_words.theme_type_variation = &"StatusText"
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

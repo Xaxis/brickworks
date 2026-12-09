@@ -9131,6 +9131,9 @@ func _build_ui() -> void:
 	_notices = PanelContainer.new()
 	_notices.theme = BwTheme.theme()
 	_notices.theme_type_variation = &"FrameNotices"
+	# A tablet's and a phone's layout has no frame to redress it: it follows
+	# a turn itself, its lines with it.
+	BwTheme.follows(_notices)
 	_notices.visible = false
 	var notes := VBoxContainer.new()
 	notes.add_theme_constant_override("separation", 4)

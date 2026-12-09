@@ -168,6 +168,7 @@ func _ready() -> void:
 	# dark card of its own, which stood dark over a light studio on every
 	# return visit (themefaces).
 	theme = BwTheme.surface_theme()
+	BwTheme.follows(self)
 	_scrim = Panel.new()
 	_scrim.theme_type_variation = &"Scrim"
 	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

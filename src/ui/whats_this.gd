@@ -87,6 +87,7 @@ func _ready() -> void:
 	# of its own, dark in light (themefaces).
 	_bubble.theme = BwTheme.theme()
 	_bubble.theme_type_variation = &"Tooltip"
+	BwTheme.follows(_bubble)
 	add_child(_bubble)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
