@@ -86,6 +86,6 @@ With several tabs open, start the chat from the one you want: **New chat for thi
 - **Added it before?** Connect the Brickworks already in {called} rather than adding it again: adding it again sets up a new one, with its tool permissions to choose again.
 - **A new Brickworks tool is missing.** Start a new chat. Still missing, connect Brickworks again in {called}.
 - **It built in the wrong tab.** Start each chat from its tab, as above: a chat stays in the tab it chose.
-- **To stop it,** press **Disconnect** beside it in your [Settings](/settings), under *Assistants*. Connecting again asks you to Allow again.
+- **To stop it,** press **Disconnect** beside it in your [Settings](/settings), under *Assistant*, *Connected AI apps*. Connecting again asks you to Allow again.
 
 More in [Troubleshooting](/docs/troubleshooting).

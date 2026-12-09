@@ -62,7 +62,7 @@ func _run() -> void:
 		await _click(look.get_global_rect().get_center())
 		await _frames(6)
 	# Asked by name, so this runs on a build without it and fails there.
-	var box: CheckBox = settings.get("reduce_motion") as CheckBox if settings != null else null
+	var box: CheckButton = settings.get("reduce_motion") as CheckButton if settings != null else null
 	_check("Settings has Reduce motion (%s)" % (box.text if box != null else "none"),
 		box != null and box.is_visible_in_tree())
 	if box == null:

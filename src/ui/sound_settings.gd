@@ -34,7 +34,9 @@ var _touch_part: Control
 
 
 func _ready() -> void:
-	theme = BwTheme.theme(true, Phone.on())
+	# No theme of its own: Settings' (BwDialog.retheme), light or dark and a
+	# desk's or a finger's as the app is. Its own was the dark one always,
+	# its words white on a light Settings.
 	theme_type_variation = &"DialogColumn"
 	sound = _switch(self, "Sound", "Every sound of building, on or off at once")
 	sound.toggled.connect(func(on: bool) -> void:
@@ -125,8 +127,11 @@ func _sample(event: StringName) -> void:
 	FeelAudio.sample(event)
 
 
+## Its words where Volume's start and its switch where the slider's line
+## ends, as every Settings page's rows (SettingSwitch).
 func _switch(into: Control, words: String, why: String) -> CheckButton:
 	var made := CheckButton.new()
+	made.theme_type_variation = &"SettingSwitch"
 	made.text = words
 	made.tooltip_text = why
 	made.alignment = HORIZONTAL_ALIGNMENT_LEFT

@@ -1368,6 +1368,10 @@ func _follow_enter() -> void:
 	var passes: bool = bool(challenge_line.call("passes"))
 	_enter.disabled = not passes or state in ["publishing", "unpublishing"] or not entering.is_empty()
 	_way.disabled = _enter.disabled
+	# Built with the assistant is a choice only where the assistant is on, or
+	# laid these parts: off, the model is built by hand and nothing says AI
+	# (12-06: AI quiet and opt-in).
+	_way.visible = ShellPrefs.assistant_shown() or (store != null and store.made_with == "assistant")
 	if not failed.is_empty():
 		_say_enter("Not yet: %s" % failed)
 	elif not passes:

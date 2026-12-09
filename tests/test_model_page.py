@@ -121,6 +121,11 @@ def test_the_action_bar_says_each_name_and_count_and_never_a_count_of_none() -> 
         assert '>Build it</a>' in html and ">Open in the studio</a>" in html
         more = re.search(r'<div class="menu-list">([\s\S]*?)</div>', html[html.index('id="marks"'):]).group(1)
         assert re.match(r'<a href="/m/[A-Za-z0-9]{10}\.mpd" download[^>]*>Download</a>', more), more[:200]
+        # The Claude way is More's, drawn hidden (shown only with the assistant
+        # on, web/model-page.js), never half of Open in the studio nor a line
+        # under it (the owner's rule, 12-06; uxfixF).
+        assert re.search(r'<button type="button" data-open-claude [^>]*hidden>Change it with your Claude</button>', more), more[:400]
+        assert 'class="open-split"' not in html and "claude-line" not in html and "With your Claude" not in html
         # Share opens its sheet: the link and the embed code, each with Copy.
         assert 'aria-controls="share-sheet"' in html
         sheet = re.search(r'<dialog class="share-sheet" id="share-sheet"[\s\S]*?</dialog>', html).group(0)

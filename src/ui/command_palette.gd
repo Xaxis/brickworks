@@ -4,8 +4,9 @@
 ## is in, in English and in the interface's language (Language: "speichern"
 ## finds Save); each row says its key and where it lives, and Enter runs it as
 ## its menu row would (Shell.run). A command that cannot be used now is
-## shown greyed with what it waits for, never left out. The ones run from
-## here last come first. A part's number or name lists the part too, under
+## shown greyed with what would let it run, never left out, after every one
+## that can run now; in each, the ones run from here last come first. A
+## part's number or name lists the part too, under
 ## the commands: "3001" and Return take a brick into the hand.
 ##
 ## Figma's Actions, Blender's F3 and Onshape's tool search do this. Here 71
@@ -208,7 +209,8 @@ func choose(row: int) -> void:
 		(shell.app.get("_bin") as PartsBin).part_chosen.emit(chosen.trim_prefix(PART))
 		return
 	if not shell.can(chosen):
-		_foot.text = "%s: %s." % [_words(chosen), shell.why_not(chosen)]
+		# A sentence: "Lay out the page: Choose a step on the timeline first."
+		_foot.text = "%s: %s." % [_words(chosen).trim_suffix("…"), shell.why_not(chosen)]
 		return
 	recent.erase(chosen)
 	recent.push_front(chosen)
@@ -220,8 +222,13 @@ func choose(row: int) -> void:
 
 ## The commands for [param asked], best first: every word typed must begin
 ## a word of the command's name or of its menu's, or be inside its name, or
-## at three letters begin a word of its tooltip. A name that begins with
-## what was typed, and one that can be used now, go first; then the recent
+## at three letters begin a word of its tooltip. A command named by what was
+## typed comes before one only found by its tooltip or inside a word
+## ([method names_it]): "save" finds Save first, greyed or not, with what
+## would let it run. Of those as well named, the ones that can be used now
+## come first, then the greyed ones (uxaudit4 item 8: "parts list" on an
+## empty model listed nine greyed rows before the one that could run); in
+## each, a name that begins with what was typed first, then the recent
 ## ones, then the menus' order.
 func matches(asked: String) -> Array[String]:
 	var typed: PackedStringArray = words_of(asked)
@@ -239,40 +246,44 @@ func matches(asked: String) -> Array[String]:
 			continue
 		var was: int = recent.find(named)
 		var lately: int = RECENT_KEPT - was if was >= 0 else 0
-		# Nothing typed: the recent ones first, greyed or not.
-		var score: int = 100 + lately if typed.is_empty() else _score(typed, named)
+		var score: int = _score(typed, named)
 		if score <= 0:
 			continue
-		scored.append([score, shell.can(named), lately, -at, named])
+		scored.append([names_it(typed, score), shell.can(named), score, lately, -at, named])
 	scored.sort_custom(func(a: Array, b: Array) -> bool:
-		for n: int in 4:
+		for n: int in 5:
 			if a[n] != b[n]:
 				return a[n] > b[n]
 		return false)
 	var out: Array[String] = []
 	for row: Array in scored:
-		out.append(str(row[4]))
+		out.append(str(row[5]))
 	return out
 
 
+## Whether a command [param score]d for [param typed] is named by it: every
+## word typed began a word of its name, its menu's or another program's
+## name for it (_score_in: 2 a word at least), not only a word of its
+## tooltip or the inside of one (1).
+static func names_it(typed: PackedStringArray, score: int) -> bool:
+	return score >= 2 * maxi(typed.size(), 1)
+
+
 ## Every command with nothing typed, in the order the scores above give it,
-## without scoring and sorting 235: the recent ones first, the latest first,
-## greyed or not; then the menus' order, the ones that can be used now
-## before the rest. Sorted by a comparison a pair at a time, it was a fifth
+## without scoring and sorting 235: those that can be used now, then the
+## greyed ones; in each the recent ones first, the latest first, then the
+## menus' order. Sorted by a comparison a pair at a time, it was a fifth
 ## of an open (cmdregistry, command_parity_probe).
 func _unasked(shown: Dictionary) -> Array[String]:
 	var out: Array[String] = []
-	for named: String in recent:
-		if shown.has(named) and not out.has(named):
-			out.append(named)
 	var greyed: Array[String] = []
+	for named: String in recent:
+		if shown.has(named) and not out.has(named) and not greyed.has(named):
+			(out if shell.can(named) else greyed).append(named)
 	for named: String in _order:
 		if not shown.has(named) or recent.has(named):
 			continue
-		if shell.can(named):
-			out.append(named)
-		else:
-			greyed.append(named)
+		(out if shell.can(named) else greyed).append(named)
 	out.append_array(greyed)
 	return out
 

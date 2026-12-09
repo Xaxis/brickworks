@@ -109,6 +109,11 @@ func _claude_as_before() -> void:
 	_check("the assistant's column has Claude's model row and the key form, as before",
 		(_chat.get("_settings") as Control).visible and not _chat.designing_elsewhere()
 		and (_chat.get("_key_form") as Control).visible == not OwnKey.has_key())
+	# Who designs is the assistant's, shown in Settings only while it is on
+	# (uxfixF: the owner's AI opt-in); a probe is a first visit, so it is
+	# turned on here as a person turns it on.
+	_main.call("set_assistant", true)
+	await _frames(4)
 	(_main.get("_shell") as Shell).run("settings")
 	await _frames(10)
 	# Its Assistant section, picked in Settings' list (panels, 12-06).

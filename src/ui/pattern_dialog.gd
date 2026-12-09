@@ -429,7 +429,7 @@ func _put() -> void:
 	var made: PackedInt64Array = pattern.put(_ids, laid, ("a grid of %d copies" if kind == "grid"
 		else "a pattern of %d copies") % laid.size())
 	if made.is_empty():
-		say.call("no room for them all: %s" % pattern.refusal(_ids, laid, places()))
+		say.call("No room for them all: %s" % pattern.refusal(_ids, laid, places()))
 		return
 	edited.call()
 	say.call(Keymap.filled("%s — one {undo} takes them all back") % said)

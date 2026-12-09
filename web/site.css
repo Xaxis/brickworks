@@ -445,6 +445,22 @@ a:focus-visible { border-radius: var(--r-1); }
 .account-menu[open] .account-btn .avatar, .menu[open] .account-btn .avatar { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-edge); }
 .site-head .account-btn .count { position: absolute; top: -1px; right: -3px; }
 .account-menu .menu-list { min-width: 240px; }
+/* The bell (web/follow.js drawBell, uxfixF): what is new for you, its
+   count over its corner, just before your avatar, and on a phone just
+   before Menu; the avatar carries no count. Open, the newest five, All
+   notifications under them, and Your feed while something is new there. */
+.site-head .bell-menu { margin-left: 10px; }
+.site-head .bell-menu + .account-menu { margin-left: 0; }
+.site-head .bell-btn { position: relative; padding: 0; border-color: transparent; }
+.site-head .bell-btn .icon { width: 22px; height: 22px; }
+.site-head .bell-btn .count { position: absolute; top: -1px; right: -3px; }
+.site-head .bell-menu[open] > .bell-btn { border-color: var(--accent-edge); }
+.bell-menu .menu-list { min-width: 280px; }
+.bell-part > .menu-latest:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.bell-places { display: grid; }
+.bell-part > .menu-latest + .bell-places { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.bell-places a { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+@media (width < 600px) { .site-head .bell-menu { margin-left: 0; } }
 .menu-who { display: flex; align-items: center; gap: var(--s-3); margin: 0; padding: 8px 12px 10px; }
 .menu-who span { display: grid; min-width: 0; }
 .menu-who b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

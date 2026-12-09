@@ -534,9 +534,9 @@ try {
     // Settings: Reduce motion changed, and changed back.
     if (step("settings")) {
       await more("settings");
-      // Its sections listed (panels, 12-06): Look's, where these two are. On
-      // a phone's sheet the section is pushed over the list, the title
-      // naming it ("Settings: Look").
+      // Its sections listed (panels, 12-06): Appearance's (settings_section_look),
+      // where these two are. On a phone's sheet the section is pushed over the
+      // list, the title naming it ("Settings: Appearance").
       if (await where("settings_section_look", 8)) await press("settings_section_look", 5);
       const told = await audit("settings", /ControlsDialog|^Settings(: .+)?$/, ["reduce_motion", "interface_size", "settings_done"]);
       const box = await where("reduce_motion", 5);

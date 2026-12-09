@@ -1318,28 +1318,18 @@ function nextRow(key, title, cards, all = "") {
     + `<div class="models scroller" role="group" aria-labelledby="${key}-h">${cards.map((card) => cardHtml(card)).join("")}</div></section>`;
 }
 
-/// Open in Brickworks' second choice, With your Claude (claudelink,
-/// docs/MASTERPLAN.md "What only Brickworks can do" 6): the other half of
-/// the one control, which opens claudePanel under the row. Drawn hidden, and
-/// shown by web/model-page.js, which is what makes it work. Not a .cta: a
-/// half with square corners on its start is the control's, not a button of
-/// its own (design_flow compares every .cta's corners).
-function claudeButton() {
-  const name = asText(say("Change it with your Claude"));
-  return `<button type="button" class="open-claude" data-open-claude aria-expanded="false" aria-controls="claude-panel" `
-    + `aria-label="${name}" title="${asText(say("Or have your own Claude open a copy and change it as you ask"))}" hidden>`
-    + `${iconHtml("spark")}<span class="word wide" aria-hidden="true">${asText(say("With your Claude"))}</span>`
-    + `<span class="word narrow" aria-hidden="true">Claude</span>${iconHtml("down")}</button>`;
-}
-
-/// What With your Claude does, in one line under the buttons (onecta,
-/// 2026-12-06): uxplan13 found "With your Claude ▾" beside the studio's
-/// button with no word of what it does, what it costs or what it needs.
-/// Drawn hidden, and shown by web/model-page.js with the button.
-function claudeLine() {
-  // One line on a phone too: two pushed the Like row past a 390 x 844
-  // phone's first screen (model_page_flow).
-  return `<p class="note claude-line" data-claude-line hidden>${asText(say("Your own Claude changes a copy, free."))}</p>`;
+/// Change it with your Claude (claudelink, docs/MASTERPLAN.md "What only
+/// Brickworks can do" 6): an item in More, which opens claudePanel under the
+/// buttons. The owner's rule (12-06): AI is opt-in, quiet and off by
+/// default, never a button in the default UI. So it is drawn hidden, and
+/// web/model-page.js shows it only where this browser turned the assistant
+/// on (Settings > Assistant, the localStorage key brickworks.assistant,
+/// which the studio shares). uxaudit4: "With your Claude" was half of the
+/// studio's button, with its line under it, for every visitor.
+function claudeItem() {
+  return `<button type="button" data-open-claude aria-expanded="false" aria-controls="claude-panel" `
+    + `title="${asText(say("Have your own Claude open a copy and change it as you ask"))}" hidden>`
+    + `${asText(say("Change it with your Claude"))}</button>`;
 }
 
 /// Change it with your Claude: what should it change (optional), and Copy
@@ -1400,7 +1390,7 @@ function actionBar(origin, id, model, url = links(origin, id).url, file = "") {
     + iconButtonHtml({ icon: "share", name: say("Share"),
       attrs: `data-share aria-haspopup="dialog" aria-controls="share-sheet" title="${asText(say("Share it: its link, and the code to embed it"))}"` })
     + `<details class="more-menu end" id="more"><summary class="icon-btn" aria-label="${more}" title="${more}">`
-      + `${iconHtml("more")}</summary><div class="menu-list">${download}`
+      + `${iconHtml("more")}</summary><div class="menu-list">${download}${claudeItem()}`
       + `<button type="button" data-report="${asText(say("this model"))}" data-report-model="${id}" hidden>${asText(say("Report it"))}</button>`
       + `<a href="${langAt()}/takedown">${asText(say("Takedown requests"))}</a></div></details>`
     + `</div>`
@@ -1657,9 +1647,9 @@ ${header}
         ${stepsLink(`${at}/library/${id}/steps`)}`
     : `<a class="cta" href="${escapeHtml(`${viewer}&build`)}" title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}</a>
         ${stepsCounted && stepsCounted.steps > 1 ? stepsLink(`${at}/m/${id}/steps`) : ""}
-        <span class="open-split"><a class="cta ghost" href="${escapeHtml(copyLink)}" title="${asText(say("Copy it into your own models, to change and make yours"))}">${asText(say("Open in the studio"))}</a>${claudeButton()}</span>`}
+        <a class="cta ghost" href="${escapeHtml(copyLink)}" data-open-copy title="${asText(say("Copy it into your own models, to change and make yours"))}">${asText(say("Open in the studio"))}</a>`}
       </div>
-      ${set ? "" : `${claudeLine()}${claudePanel(origin, id, model)}`}
+      ${set ? "" : claudePanel(origin, id, model)}
       ${actionBar(origin, id, model, old ? `${origin}${at}/m/${id}/v/${version.n}` : at ? own : links(origin, id).url, `${fileAt}.mpd`)}
       ${set || old ? "" : postFacts(origin, id, shownModel, about)}
       <ul class="facts pills">${mark ? `<li class="tested">${testedMark(mark, stepsCounted)}</li>` : ""}${facts}</ul>

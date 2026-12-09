@@ -186,10 +186,10 @@ func set_cut(on: bool) -> void:
 	if not on:
 		_end_cut()
 		world.cut_kept = {}
-		say.call("the whole model again")
+		say.call("The whole model again")
 		return
 	if _model_box().size == Vector3.ZERO:
-		say.call("there is nothing to cut through yet")
+		say.call("There is nothing to cut through yet")
 		return
 	if shape != CutShape.PLANE:
 		cut_by(shape)
@@ -197,7 +197,7 @@ func set_cut(on: bool) -> void:
 	cutting = true
 	_generation = world.generation()
 	cut_along(axis)
-	say.call(Keymap.filled("cut along %s — drag the slider to move it, {cut|puts the model back}") % AXES[axis])
+	say.call(Keymap.filled("Cut along %s — drag the slider to move it, {cut|puts the model back}") % AXES[axis])
 
 
 ## Cut along an axis, through the middle of the model, from the eye's side.
@@ -247,11 +247,11 @@ func flip() -> void:
 		set_cut(true)
 		return
 	if shape != CutShape.PLANE:
-		say.call("a %s cuts away what is inside it; Flip turns a plane" % CutShape.KINDS[shape])
+		say.call("A %s cuts away what is inside it; Flip turns a plane" % CutShape.KINDS[shape])
 		return
 	cuts_positive = not cuts_positive
 	_apply_cut()
-	say.call("cutting away the other side")
+	say.call("Cutting away the other side")
 
 
 ## Leave what is cut away as a faint ghost of itself, or take it away.
@@ -280,7 +280,7 @@ func cut_by(kind: int) -> void:
 		cut_along(axis)
 		return
 	if not cutting and _model_box().size == Vector3.ZERO:
-		say.call("there is nothing to cut through yet")
+		say.call("There is nothing to cut through yet")
 		return
 	var placed: bool = cutting and shape != CutShape.PLANE
 	shape = kind
@@ -289,7 +289,7 @@ func cut_by(kind: int) -> void:
 		cutting = true
 		_generation = world.generation()
 	_apply_cut()
-	say.call(Keymap.filled("cut away by %s — drag a knob to push or pull its face a plate at a time, {cut|puts the model back}") % SHAPE_WORDS[shape])
+	say.call(Keymap.filled("Cut away by %s — drag a knob to move a face, {cut|puts the model back}") % SHAPE_WORDS[shape])
 
 
 ## Whether a box, a sphere or a cylinder is cutting.
@@ -326,7 +326,7 @@ func grow(plates: int) -> void:
 		box.size[n] = size
 	room = _fitted(box, -1)
 	_apply_cut()
-	say.call(("grown to %s" if plates > 0 else "shrunk to %s") % _size_words())
+	say.call(("Grown to %s" if plates > 0 else "Shrunk to %s") % _size_words())
 
 
 static func _pushed(box: AABB, face: int, plates: int) -> AABB:
@@ -796,7 +796,7 @@ func _input(event: InputEvent) -> void:
 			_apply_cut()
 			_drag = {}
 			_press = {}
-			say.call("put back as it was")
+			say.call("Put back as it was")
 			get_viewport().set_input_as_handled()
 		return
 	var moved: InputEventMouseMotion = event as InputEventMouseMotion
@@ -817,7 +817,7 @@ func _input(event: InputEvent) -> void:
 		if not _drag.is_empty():
 			room = _drag["room"]
 			_apply_cut()
-			say.call("put back as it was")
+			say.call("Put back as it was")
 		_drag = {}
 		_press = {}
 		return
@@ -827,7 +827,7 @@ func _input(event: InputEvent) -> void:
 	_drag = {}
 	_press = {}
 	if was.is_empty():
-		say.call("drag a knob to push or pull its face a plate at a time; Shift drags the whole %s"
+		say.call("Drag a knob to move its face a plate at a time; Shift drags the whole %s"
 			% CutShape.KINDS[shape])
 	else:
 		say.call(_size_words())
@@ -891,7 +891,7 @@ func set_xray(on: bool) -> bool:
 			seeing_through = false
 			world.set_xray({})
 			builder.lattice.see_through = {}
-			say.call("x-ray off")
+			say.call("X-ray off")
 		return true
 	var keep: Dictionary = {}
 	if assemblies != null and not assemblies.entered.is_empty():
@@ -902,12 +902,12 @@ func set_xray(on: bool) -> bool:
 		_xray_path = ""
 		keep = builder.selection.duplicate()
 	else:
-		say.call(Keymap.filled("select what to see, or edit inside a sub-assembly, then x-ray ({xray})"))
+		say.call(Keymap.filled("Select what to see, or edit inside a sub-assembly, then x-ray ({xray})"))
 		return false
 	seeing_through = true
 	_generation = world.generation()
 	_see_through_all_but(keep)
-	say.call(Keymap.filled("x-ray: everything but %s is see-through — {xray|again to end it}") % (
+	say.call(Keymap.filled("X-ray: everything but %s is see-through — {xray|again to end it}") % (
 		"the sub-assembly" if not _xray_path.is_empty() else "the selection"))
 	return true
 

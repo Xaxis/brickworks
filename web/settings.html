@@ -3,7 +3,7 @@
   Your settings, at /settings: everything about the account that is not
   your profile itself (docs/SOCIAL.md U6, D9). Appearance (the theme),
   Notifications (on this device, and what Brickworks emails you), Privacy (your age answer, whom your
-  profile shows you follow, whether it shows the models you liked), Assistants (the AI apps that may work in your tabs),
+  profile shows you follow, whether it shows the models you liked), Assistant (Show the assistant, off by default, and the AI apps that may work in your tabs),
   Sign out and Delete account; and a way back to your profile, where
   Edit profile changes what it shows. These were the foot of the account
   page until 2026-10-22, the same rows and the same controls.
@@ -182,10 +182,11 @@
 				<li><a href="#ways-part">How you sign in</a></li>
 				<li id="beta-toc" hidden><a href="#beta-part">Beta</a></li>
 				<li><a href="#theme-part">Appearance</a></li>
+				<li><a href="#studio-part">In the studio</a></li>
 				<li><a href="#email-part">Notifications</a></li>
 				<li><a href="#privacy-part">Privacy</a></li>
 				<li><a href="#blocked-part">Blocked people</a></li>
-				<li><a href="#claude-part">Assistants</a></li>
+				<li><a href="#claude-part">Assistant</a></li>
 				<li><a href="#feedback">Your reports</a></li>
 				<li><a href="#sign-out-part">Sign out</a></li>
 				<li><a href="#delete-part">Delete account</a></li>
@@ -218,6 +219,17 @@
 							<p>Brickworks is in open beta. Its bar at the top of every page has Report a bug and the way to join. Chosen for this browser.</p>
 							<label class="choice"><input type="checkbox" data-beta-bar-show checked>
 								Show the beta bar on every page</label>
+						</div>
+					</div>
+				</div>
+				<!-- Signed out too: the assistant is this browser's choice. -->
+				<div class="settings" id="assistant-out">
+					<div class="setting">
+						<div class="wide">
+							<h2>Assistant</h2>
+							<p data-assistant-said>Off, nothing of AI shows: no Claude on model pages or in the studio. Kept in this browser.</p>
+							<label class="choice"><input type="checkbox" data-assistant-show>
+								Show the assistant</label>
 						</div>
 					</div>
 				</div>
@@ -271,6 +283,17 @@
 						</div>
 					</div>
 
+					<!-- One settings vocabulary, each side linking the other: what
+					     only the studio has is set there (the app opens its
+					     Settings at General from /app?settings=general). -->
+					<div class="setting" id="studio-part">
+						<div>
+							<h2>In the studio</h2>
+							<p>The studio’s own settings, its keys, how you move round a model and its sound, are set in the studio.</p>
+						</div>
+						<a class="cta ghost" href="/app?settings=general" id="studio-settings">Studio settings</a>
+					</div>
+
 					<!-- What Brickworks tells you, and where: on this device, as its
 					     own notifications (web/push.js, api/_push.js; homescreen,
 					     2026-11-22), and by email. The device's choice is this
@@ -303,7 +326,7 @@
 						<div class="wide" id="kinds-part">
 							<h3>What you hear of, and where</h3>
 							<p id="who"></p>
-							<p>Here is the bell at the top of every page and your Notifications. Push is each device you
+							<p>Here is the bell beside your picture at the top of every page, and your Notifications. Push is each device you
 								turned on above. Email is one email a day at most, from the address sign-in codes come from.</p>
 							<div class="kinds-wrap">
 							<table class="kinds" id="kinds">
@@ -458,9 +481,21 @@
 						</div>
 					</div>
 
+					<!-- Show the assistant (the owner's rule, 12-06: AI is opt-in,
+					     quiet and off by default): one choice for this browser,
+					     the site's and the studio's (localStorage
+					     brickworks.assistant, web/kit.js assistantOn). Off, no
+					     Claude shows on a model page or in the studio. Signed out,
+					     the same choice is a row of its own (#assistant-out). -->
 					<div class="setting" id="claude-part">
+						<div class="wide">
+							<h2>Assistant</h2>
+							<p data-assistant-said>Off, nothing of AI shows: no Claude on model pages or in the studio. Kept in this browser.</p>
+							<label class="choice"><input type="checkbox" data-assistant-show>
+								Show the assistant</label>
+						</div>
 						<div>
-							<h2>Assistants</h2>
+							<h3>Connected AI apps</h3>
 							<p id="claude-said">The AI apps that can work in your Brickworks tabs.</p>
 							<ul class="connections" id="connections"></ul>
 						</div>

@@ -121,7 +121,7 @@ func is_open() -> bool:
 func open_with(saved: ModelVersions.Version) -> bool:
 	var text: String = ModelVersions.read(saved.path)
 	if text.is_empty():
-		say.call("could not read that save of %s" % store.title)
+		say.call("Could not read that save of %s" % store.title)
 		return false
 	if is_open() and mode != SAVE:
 		close()

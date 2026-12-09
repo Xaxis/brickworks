@@ -322,10 +322,10 @@ for (const model of models) {
     row.move = await act("move", () => page.keyboard.press("d"), 4000);
     await quiet(2000, 120000);
     row.undo_move = await actUntil("undo_move", () => page.keyboard.press("Control+z"),
-      (x) => /^undid/.test(String(x.said || "")), 300);
+      (x) => /^Undid/.test(String(x.said || "")), 300);
     await quiet(2000, 120000);
     row.redo_move = await actUntil("redo_move", () => page.keyboard.press("Control+Shift+z"),
-      (x) => /^redid/.test(String(x.said || "")), 300);
+      (x) => /^Redid/.test(String(x.said || "")), 300);
     await quiet(2000, 60000);
   }
   if (wanted("delete")) {

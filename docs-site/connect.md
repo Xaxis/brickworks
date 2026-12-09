@@ -2,7 +2,7 @@
 ai: The ways to have an AI design in Brickworks, every one of them the person's own: the AI app they already use (Claude, ChatGPT, Gemini, Claude Code, Cursor and the others below) through the connector, each with a page saying how it adds Brickworks; Claude on their own Anthropic key in the assistant panel; or another AI on their own key (OpenAI, Google Gemini, OpenRouter, Mistral and others, or a model on their own computer), chosen in Settings, Assistant, AI. All of them work in the web app. The assistant must be switched on first (Settings, Assistant, Show the assistant).
 rules:
   - The connector's address is https://brickworks.diy/api/mcp, the same for every account and every AI app.
-  - With Build by hand only, the assistant's panel, its commands and the connector are gone from the window.
+  - With Show the assistant off (building by hand only), the assistant's panel, its commands and the connector are gone from the window.
   - A key is checked with its provider before it is kept, and is sent only to that provider.
   - Brickworks has no AI and no provider key of its own; whatever AI designs is the person's, billed by its maker.
 generated: assistants
@@ -16,7 +16,7 @@ Brickworks has no AI of its own: you bring yours, so it is never limited and Bri
 
 ## Turn the assistant on {#assistant-on}
 
-**Tools › Settings…** ([[,]]), then **Assistant**, and choose **Show the assistant**, or [open the app with it on](/app?assistant=on). A first visit builds by hand, and with **Build by hand only** chosen the assistant's panel, its menu commands and the connector are all gone from the window.
+**Tools › Settings…** ([[,]]), then **Assistant**, and switch on **Show the assistant**, or [open the app with it on](/app?assistant=on). A first visit builds by hand, and with the switch off the assistant's panel, its menu commands and the connector are all gone from the window. In a browser the site and the app share the one choice.
 
 <!-- covers
 ui:assistant on or off
@@ -48,7 +48,7 @@ ui:connect your AI
 
 ## Change a model with your Claude {#with-your-claude}
 
-Every model's page has **With your Claude** beside **Open in the studio** ([A model's page](/docs/model-pages#with-your-claude)): say what to change, press **Copy for Claude**, and paste the message into a chat with Claude. It opens a copy in your models and changes it; publish the copy and its page credits the model it came from.
+With the assistant on (**Show the assistant**, under **Assistant** in [your settings](/settings#claude-part)), every model's page has **Change it with your Claude** in its **More** (**…**) ([A model's page](/docs/model-pages#with-your-claude)): say what to change, press **Copy for Claude**, and paste the message into a chat with Claude. It opens a copy in your models and changes it; publish the copy and its page credits the model it came from.
 
 Came here from a model's page with **Connect Claude**? Your message is waiting at the top of this page: connect Claude [as above](#in-the-app), then press **Copy it** and paste it into a new chat there.
 

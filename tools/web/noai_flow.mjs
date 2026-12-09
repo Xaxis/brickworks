@@ -25,8 +25,8 @@
 // selection opens nothing.
 // Then Settings, Assistant, chosen on by the person: its rail, Ask Claude in the
 // menus and on a part, and Design with Claude, all back. Then Settings (the
-// comma key), "Build by hand only", Settings saying Claude connections are
-// off with it, and the connector off. Then a short build with it off: three
+// comma key), Show the assistant switched off, Settings saying you build by
+// hand only, and the connector off. Then a short build with it off: three
 // bricks taken from the bin by number and put down by clicks, one made a step
 // of its own (Shift+N), the booklet opened in its tab and the LDraw model
 // downloaded, neither with a word of AI in it. Last, the page opened again:
@@ -270,11 +270,12 @@ console.log("\nSettings, Assistant (AI): off again");
 await key("Comma", 2000);
 // Settings' Assistant section, by its row (panels, 12-06).
 await click("settings_section_assistant");
-ok(await click("assistant_off"), "Build by hand only, clicked");
+// One switch, Show the assistant (uxfixF): named assistant_off while on.
+ok(await click("assistant_off"), "Show the assistant, switched off");
 await wait(1500);
 all = await words() || [];
-ok(all.some((w) => w.includes("Claude connections are off while the assistant is off")),
-  "Settings says Claude connections are off while the assistant is off");
+ok(all.some((w) => w.includes("you build by hand only")),
+  "Settings says that off, you build by hand only");
 await shot("settings_off");
 await click("settings_done");
 await wait(1500);

@@ -236,7 +236,7 @@ func _carried() -> void:
 		carried == 4)
 	if not _finger:
 		_check("...and the bar says so: \"%s\"" % words,
-			words == "moving 1 part and the 3 parts resting on it — Shift moves it alone")
+			words == "Moving 1 part and the 3 parts resting on it — Shift moves it alone")
 	await _drag_to(from.lerp(to, 0.5), to, false, 12)
 	await _release(to)
 	await _shot("3_after")
@@ -267,7 +267,7 @@ func _alone_from_the_start() -> void:
 	await _shot("4_shift_mid_drag")
 	_check("Shift held: 1 part in hand (%d)" % carried, carried == 1)
 	_check("...and the bar says how to carry them: \"%s\"" % words,
-		words == "moving 1 part alone — let go of Shift for the 3 parts on it too")
+		words == "Moving 1 part alone — let go of Shift for the 3 parts on it too")
 	await _drag_to(from.lerp(to, 0.5), to, true, 12)
 	await _release(to, true)
 	var after: Dictionary = _where()

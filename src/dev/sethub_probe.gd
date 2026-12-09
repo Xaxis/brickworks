@@ -101,7 +101,7 @@ func _run() -> void:
 	await _main.call("_maybe_open_library")
 	await _frames(10)
 	_check("said, nothing opened, no timeline: %s" % bar.status_text(),
-		bar.status_text() == "could not open it: The library has no model omr-99999-1." and not steps.is_playing_back())
+		bar.status_text() == "Could not open it: The library has no model omr-99999-1." and not steps.is_playing_back())
 
 	print("\nThe library's index read off the frame")
 	var models: Array = []

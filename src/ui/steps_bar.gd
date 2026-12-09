@@ -3715,12 +3715,12 @@ func ask_step_to() -> void:
 		return
 	var ids: Array = shell.builder.selection.keys()
 	if ids.is_empty():
-		shell.bar.say("select the parts first")
+		shell.bar.say("Select the parts first")
 		return
 	var steps: Array[Instructions.Step] = _steps if visible and _row.visible \
 		else Instructions.plan(shell.world, shell.library, shell.store.scenery, {}, true)
 	if steps.is_empty():
-		shell.bar.say("there is nothing built to have steps")
+		shell.bar.say("There is nothing built to have steps")
 		return
 	if _ask != null:
 		return
@@ -3761,7 +3761,7 @@ func _move_asked() -> void:
 		if step.number == number and (at == null or step.callout_step == 0):
 			at = step
 	if at == null:
-		shell.bar.say("there is no step %d: the steps run 1 to %d" % [number, _ask_steps[-1].number])
+		shell.bar.say("There is no step %d: the steps run 1 to %d" % [number, _ask_steps[-1].number])
 		return
 	shell.bar.say(shell.change_steps("to", _ask_ids, at))
 
@@ -3792,7 +3792,7 @@ func ask_step_name(at: Instructions.Step = null) -> void:
 	if at == null:
 		at = current_step()
 	if at == null:
-		shell.bar.say("go to a step on the timeline first")
+		shell.bar.say("Go to a step on the timeline first")
 		return
 	if _naming_question != null:
 		return

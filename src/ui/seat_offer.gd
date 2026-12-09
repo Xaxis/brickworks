@@ -70,7 +70,7 @@ func seat() -> int:
 	_close()
 	if moved > 0:
 		edited.call()
-		say.call(Keymap.filled("seated %d %s on %s studs — {undo|takes it back}") % [moved,
+		say.call(Keymap.filled("Seated %d %s on %s studs — {undo|takes it back}") % [moved,
 			"part" if moved == 1 else "parts", "its" if moved == 1 else "their"])
 	return moved
 

@@ -190,7 +190,11 @@ func _one(name: String, tag: String) -> void:
 		var words: String = (button.text + " " + button.tooltip_text + " " + str(button.accessibility_name)).to_lower()
 		return words.strip_edges() in ["close", "done"] or button.text in ["Close", "Done"] \
 			or (button.text.is_empty() and str(button.tooltip_text) == "Close"))
-	_check("%s has one close control (%d)" % [name, closes.size()], closes.size() == 1)
+	# A menu (Account on the face, uxfixF) has none: a press beside it, its
+	# face again, or Escape shuts it, as every menu.
+	var menu: bool = surface.theme_type_variation == &"Popover"
+	_check("%s has %s close control (%d)" % [name, "no" if menu else "one", closes.size()],
+		closes.size() == (0 if menu else 1))
 	var primaries: Array = _buttons(surface, func(button: Button) -> bool:
 		return button.theme_type_variation in [&"PrimaryButton", &"DefaultButton", &"DangerButton"])
 	_check("%s has at most one primary button (%d)" % [name, primaries.size()], primaries.size() <= 1)
@@ -275,7 +279,7 @@ func _panel(name: String) -> Control:
 func _surface(panel: Control) -> Control:
 	var node: Node = panel
 	while node != null:
-		if node is PanelContainer and (node as Control).theme_type_variation in [&"Dialog", &"Sheet"]:
+		if node is PanelContainer and (node as Control).theme_type_variation in [&"Dialog", &"Sheet", &"Popover"]:
 			return node as Control
 		node = node.get_parent()
 	return panel

@@ -467,7 +467,7 @@ func save_now(name: String) -> String:
 	world.saved_views = views
 	Language.keep_name(called)
 	changed.call()
-	var words: String = "kept the view “%s” with the model" % called
+	var words: String = "Kept the view “%s” with the model" % called
 	if at < KEYED:
 		words += Keymap.filled(" — {%s%d|looks from it again}" % [COMMAND, at + 1])
 	say.call(words)
@@ -483,7 +483,7 @@ func go(index: int) -> bool:
 		return false
 	var view: Dictionary = world.saved_views[index]
 	look_from(camera, view)
-	say.call("the view “%s”" % str(view["name"]))
+	say.call("The view “%s”" % str(view["name"]))
 	return true
 
 
@@ -498,7 +498,7 @@ func remove(name: String) -> bool:
 	views.remove_at(at)
 	world.saved_views = views
 	changed.call()
-	say.call("took the view “%s” out of the model%s" % [called,
+	say.call("Took the view “%s” out of the model%s" % [called,
 		"; those after it each have the key before" if at < views.size() and at < KEYED else ""])
 	if _list != null:
 		_fill()

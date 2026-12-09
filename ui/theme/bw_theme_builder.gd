@@ -41,6 +41,10 @@ const ROLES: Dictionary = {
 	"FieldSpin": "SpinBox",
 	"SectionHeader": "Label",
 	"ListRow": "Button",
+	# A setting's on or off in a row of Settings: its words where the rows'
+	# labels start and its switch where their fields end (no room across,
+	# no ground under the pointer), as tall as a CheckButton.
+	"SettingSwitch": "CheckButton",
 	"Popover": "PanelContainer",
 	"Menu": "PopupMenu",
 	"Toast": "PanelContainer",
@@ -211,7 +215,7 @@ const DESK_HEIGHT: Dictionary = {
 	"Chip": 24, "Segmented": 28, "SegmentedInTrack": 28, "ListRow": 28, "DocTab": 28, "ToastAction": 28,
 	"CardButton": 40,
 	"FieldOption": 32, "Field": 32, "FieldHover": 32, "FieldInvalid": 32, "FieldSpinText": 32, "LineEdit": 32,
-	"CheckBox": 28, "CheckButton": 28, "TabBar": 28, "TabContainer": 28,
+	"CheckBox": 28, "CheckButton": 28, "SettingSwitch": 28, "TabBar": 28, "TabContainer": 28,
 	# The studio frame's (studio2): came after this list and were left at a
 	# desk's height in touch. A tool is its picture over its word.
 	"FramePicker": 32, "PanelTab": 40, "FlatButton": 28, "FlatMenuButton": 28,
@@ -1210,6 +1214,15 @@ func _engine_types() -> void:
 		theme.set_color("font_disabled_color", type, _c("ink_faint"))
 		theme.set_constant("h_separation", type, 8)
 		_font(type, "text", "small")
+	# A setting's switch (SettingSwitch): a CheckButton with no room across
+	# and no ground under the pointer, so in a Settings page its words start
+	# where a row's label does and its switch ends where a row's field does
+	# (the CheckButton's 6 either side stood them 6 in). Its colours, marks
+	# and type the CheckButton's.
+	var flush: StyleBoxFlat = _box("SettingSwitch", Color.TRANSPARENT, r["r1"], 0, 5)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		theme.set_stylebox(state, "SettingSwitch", flush)
+	theme.set_stylebox("focus", "SettingSwitch", _ring("SettingSwitch_focus", r["r1"]))
 
 
 # -- lists and trees (the model tree, the parts list) ---------------------------

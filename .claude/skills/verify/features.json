@@ -7750,7 +7750,7 @@
       "id": "ui:assistant on or off",
       "kind": "ui",
       "entry": "src/ui/controls_dialog.gd",
-      "reach": "godot --path .  (Tools, Settings\u2026, Assistant (AI): Build by hand only, or Show the assistant; a first visit builds by hand)",
+      "reach": "godot --path .  (Tools, Settings\u2026, Assistant: the Show the assistant switch, off building by hand only; a first visit builds by hand; in a browser the site's brickworks.assistant too)",
       "area": "building",
       "tests": []
     },
@@ -9843,7 +9843,7 @@
       "id": "ui:the app's Account count",
       "kind": "ui",
       "entry": "src/ui/account_panel.gd",
-      "reach": "/app signed in: Account on the bar says \"Account \u00b7 N\", and its panel N new in your feed with Open your feed (brickworksState.feed)",
+      "reach": "/app signed in: the bell says \"Notices \u00b7 N\", and its list N new in your feed with Open (notice_act_feed; brickworksState.feed); Account is a menu on the face (profile, models, Settings, Sign out)",
       "area": "web",
       "tests": []
     },

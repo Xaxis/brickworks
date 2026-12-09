@@ -111,10 +111,10 @@ func set_on(value: bool) -> void:
 	_painted_for = []
 	if on:
 		_paint()
-		say.call("stud directions: each part coloured by where its studs point")
+		say.call("Stud directions: each part coloured by where its studs point")
 	else:
 		world.set_painted({})
-		say.call("stud directions off")
+		say.call("Stud directions off")
 	legend.visible = on
 
 

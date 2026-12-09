@@ -7030,7 +7030,7 @@ func _rename_palette() -> void:
 		_shelf_name.text = was
 		return
 	if PartShelf.rename_palette(_shelf_open, _shelf_name.text):
-		_say("palette renamed “%s”" % str(PartShelf.palette(_shelf_open)["name"]))
+		_say("Palette renamed “%s”" % str(PartShelf.palette(_shelf_open)["name"]))
 
 
 ## A sub-assembly chosen: held whole once its parts' shapes are here, as an
@@ -7140,26 +7140,26 @@ func _on_add(id: int) -> void:
 		ADD_HELD:
 			var pair: Array = _held_pair()
 			if pair.is_empty():
-				_say("choose a part in the bin first")
+				_say("Choose a part in the bin first")
 				return
 			var added: int = PartShelf.keep_parts(_shelf_open, [pair])
 			var info: PartLibrary.PartInfo = library.parts.get(str(pair[0]))
 			var what: String = tile_name(info) if info != null else str(pair[0])
-			_say(("kept %s in “%s”" if added > 0 else "%s is in “%s” already") % [what, name])
+			_say(("Kept %s in “%s”" if added > 0 else "%s is in “%s” already") % [what, name])
 		ADD_PARTS:
 			var pairs: Array = []
 			for brick: BrickWorld.Brick in _selected_bricks():
 				pairs.append([brick.part_id, brick.color_code])
 			if pairs.is_empty():
-				_say("select parts in the model first")
+				_say("Select parts in the model first")
 				return
 			var added: int = PartShelf.keep_parts(_shelf_open, pairs)
-			_say("kept %s in “%s”, each in its colour" % [Counted.of(added, "part"), name] if added > 0
-				else "every part selected is in “%s” already" % name)
+			_say("Kept %s in “%s”, each in its colour" % [Counted.of(added, "part"), name] if added > 0
+				else "Every part selected is in “%s” already" % name)
 		ADD_ASSEMBLY:
 			var bricks: Array[BrickWorld.Brick] = _selected_bricks()
 			if bricks.is_empty():
-				_say("select parts in the model first")
+				_say("Select parts in the model first")
 				return
 			var ids: Array = bricks.map(func(brick: BrickWorld.Brick) -> int: return brick.id)
 			# As built: a section broken out is kept as it goes in the model.
@@ -7179,7 +7179,7 @@ func _on_add(id: int) -> void:
 					if PartShelf.keep_assembly(palette_id, given, ldraw, held.size(),
 							made).is_empty():
 						return
-					_say("kept the sub-assembly “%s”, %s, in “%s”" % [PartShelf.clean_name(given)
+					_say("Kept the sub-assembly “%s”, %s, in “%s”" % [PartShelf.clean_name(given)
 						if not PartShelf.clean_name(given).is_empty() else "Sub-assembly",
 						Counted.of(held.size(), "part"), name])
 					_redraw_palettes(), palette_id)
@@ -7223,7 +7223,7 @@ func _on_more(id: int) -> void:
 			if not chosen.has("ldraw"):
 				PartShelf.take_out(palette_id, entry_id)
 				_shelf_chosen = ""
-				_say("took it out of “%s”" % str(one["name"]))
+				_say("Took it out of “%s”" % str(one["name"]))
 				_redraw_palettes()
 				return
 			# A sub-assembly is kept nowhere else: asked first.
@@ -7243,7 +7243,7 @@ func _on_more(id: int) -> void:
 			_ask("Delete this palette?", "“%s” and the %s in it go. Models built with them keep their parts." % [
 				str(one["name"]), palette_counts(one)], "Delete", func() -> void:
 					PartShelf.delete_palette(palette_id)
-					_say("deleted the palette “%s”" % str(one["name"]))
+					_say("Deleted the palette “%s”" % str(one["name"]))
 					_shelf_open = ""
 					_redraw_palettes())
 
