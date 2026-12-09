@@ -239,8 +239,8 @@ func _right_clicks() -> void:
 	saves.clear()
 	saves.add_item("From a file…", 9001)
 	saves.add_separator()
-	saves.add_item("Car — 61 bricks, yesterday", 1)
-	saves.add_item("Lighthouse — 212 bricks, today", 2)
+	saves.add_item("Car — 61 parts, yesterday", 1)
+	saves.add_item("Lighthouse — 212 parts, today", 2)
 	for spot: String in spots:
 		var at: Vector2 = spots[spot]
 		await _beside_case("Open by a pointer at the " + spot, at, false, func() -> PopupMenu:

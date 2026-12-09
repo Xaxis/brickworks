@@ -252,7 +252,7 @@ try {
         && (tools.own === "render" || tools.ground === tools.pictureGround));
     check(`${label}: its tools named: ${tools.named.join(", ")}; and ${tools.app}`,
       JSON.stringify(tools.named) === JSON.stringify(["Zoom out", "Zoom in", "Reset the view", "Full screen", "Back to the picture"])
-        && tools.app === `Open in the app ${base}/app?view=${id}`);
+        && tools.app === `Open in the studio ${base}/app?view=${id}`);
     if (open.state !== "ready") { await context.close(); continue; }
     const home = open.angle;
     if (theme === "light") {
@@ -283,7 +283,7 @@ try {
       const back = await state(frame);
       check(`${label}: and back in the frame as it was (${back.shell})`, !back.full && JSON.stringify(back.shell) === JSON.stringify(was.picture));
       const tab = await appTab(page, frame, ".view3d-app");
-      check(`${label}: Open in the app opens ${tab.url} in a tab of its own, the frame still the embed`,
+      check(`${label}: Open in the studio opens ${tab.url} in a tab of its own, the frame still the embed`,
         tab.url === `/app?view=${id}` && tab.stayed);
       await frame.click('.view3d-tools [data-act="close"]');
       await frame.waitForTimeout(200);
@@ -357,9 +357,9 @@ try {
     const asked = await state(frame);
     await shot(page, "light_390_big.png");
     check(`${label}: it asks first, as the page does ("${asked.said}")`, asked.state === "big"
-      && /more than this device turns smoothly/.test(asked.said) && /Turn it anyway/.test(asked.said) && /Open in the app/.test(asked.said));
+      && /more than this device turns smoothly/.test(asked.said) && /Turn it anyway/.test(asked.said) && /Open in the studio/.test(asked.said));
     const tab = await appTab(page, frame, ".view3d-said a.cta");
-    check(`${label}: its Open in the app opens ${tab.url} in a tab of its own, the frame still the embed`,
+    check(`${label}: its Open in the studio opens ${tab.url} in a tab of its own, the frame still the embed`,
       tab.url === `/app?view=${id}` && tab.stayed);
     await frame.tap(".view3d-said button");
     const came = await drawn(frame);

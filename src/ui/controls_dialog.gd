@@ -551,6 +551,11 @@ func _say(text: String) -> void:
 	_said.text = text[0].to_upper() + text.substr(1) + "."
 
 
+## [param words] with a capital first, as a row and its name say them.
+static func _sentence(words: String) -> String:
+	return words.left(1).to_upper() + words.substr(1)
+
+
 ## A key's chip on the sheet that a click (or Return, from the keys) sets:
 ## the next key pressed is [param action]'s.
 func _settable(drawn: Control, action: String, key: String) -> Control:
@@ -570,8 +575,17 @@ func _settable(drawn: Control, action: String, key: String) -> Control:
 	# finger's drag begun on it, and the sheet did not scroll (uifix).
 	chip.mouse_filter = Control.MOUSE_FILTER_PASS
 	chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	chip.accessibility_name = "%s: %s. Set its key" % [Keymap.words(action),
-		key if key != ControlsHint.NO_KEY else "no key"]
+	# Said as every control says its key, "Undo, Ctrl+Z" (Keymap.spoken),
+	# the row's words as the row shows them, a capital first (uxaudit6 #9).
+	# Said in the window's language as the row is made, each piece found on
+	# its own, and kept as it is: a row's words that are two in one ("move
+	# the selection away; with none, tilt the view") cannot stand in a
+	# pattern's place, so the whole was found in no language.
+	var key_said: String = Keymap.written(action) if key != ControlsHint.NO_KEY else ""
+	var said: String = tr("%s, %s. Set its key") % [tr(_sentence(Keymap.words(action))),
+		key_said if not key_said.is_empty() else tr("no key")]
+	Language.keep_name(said)
+	chip.accessibility_name = said
 	chip.set_meta("action", action)
 	chip.focus_entered.connect(func() -> void: chip.add_theme_stylebox_override("panel", lit))
 	chip.focus_exited.connect(func() -> void:
@@ -864,7 +878,10 @@ func _row(binding: ControlsHint.Binding, density: float) -> Control:
 	line.add_child(pointer)
 
 	var verb := Label.new()
-	verb.text = binding.verb
+	# A row a sentence, a capital first: half the list began lowercase, the
+	# keys' own actions' words ("turn the other way"), which the hint strip
+	# says in grey after its key (uxaudit6 #9).
+	verb.text = _sentence(binding.verb)
 	verb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	verb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	verb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

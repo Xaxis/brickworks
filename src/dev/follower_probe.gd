@@ -363,7 +363,7 @@ func _build_it() -> void:
 			str(bar.get("pictures_named", "")).contains(" × ") and not str(bar.get("line", "")).contains(" × "))
 		if _layout == "phone":
 			var blue: Array = _blue_of_five()
-			_check("one blue of the phone's five, Next (%s)" % ", ".join(blue), blue == ["steps_next"])
+			_check("one primary of the phone's five, Next (%s)" % ", ".join(blue), blue == ["steps_next"])
 	if _new and _layout != "phone":
 		var where: String = str((_steps.get("_where") as Label).text)
 		var strip: Control = _steps.controls_by_name().get("steps_strip")
@@ -539,7 +539,9 @@ func _list(values: Array) -> String:
 	return ", ".join(values.map(func(value: Variant) -> String: return str(value)))
 
 
-## Which of the phone's five are drawn blue as they stand (pressed or not).
+## Which of the phone's five are drawn as the app's primary as they stand
+## (pressed or not): its accent face, the one yellow (uxaudit6 #3: Next was
+## the only blue button in the app).
 func _blue_of_five() -> Array:
 	var blue: Array = []
 	var named: Dictionary = _steps.controls_by_name()
@@ -548,7 +550,7 @@ func _blue_of_five() -> Array:
 		if button == null:
 			continue
 		var face := button.get_theme_stylebox("pressed" if button.button_pressed else "normal") as StyleBoxFlat
-		if face != null and face.bg_color == Look.STRONG:
+		if face != null and face.bg_color.is_equal_approx(BwTokens.colour("accent", BwTheme.dark)):
 			blue.append(name)
 	return blue
 

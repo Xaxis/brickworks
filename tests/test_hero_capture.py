@@ -39,7 +39,7 @@ def recorded(folder: Path, words: list[list]) -> Path:
 
 
 CLEAN = [[0, "Label", "Placing Brick 2 x 4: click to put it down"], [0, "placeholder", "Search 28,507 parts…"],
-         [2, "Button", "Recent 4"], [5, "Label", "2 bricks · stands up"]]
+         [2, "Button", "Recent 4"], [5, "Label", "2 parts · stands up"]]
 
 
 def test_a_clean_cut_passes(tmp_path):

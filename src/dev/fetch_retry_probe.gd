@@ -205,7 +205,7 @@ func _run() -> void:
 		world.brick_count() == PARTS - 2 and _has(world, "3709b") and _count(world, "3673") == 5)
 	var told: PackedStringArray = _matching("could not be loaded")
 	_check("the bar said it once: %s" % [told],
-		told.size() == 1 and told[0] == "27 bricks — 2 parts could not be loaded, and are kept in the file")
+		told.size() == 1 and told[0] == "27 parts — 2 parts could not be loaded, and are kept in the file")
 
 	# Saved: the file whole.
 	var saved: String = ModelStore.SAVE_DIR + "fetch_retry.ldr"
@@ -244,7 +244,7 @@ func _run() -> void:
 	told = _matching("could not be loaded")
 	_check("the app's own file: %d bricks, and the bar said once %s" % [world.brick_count(), told],
 		world.brick_count() == PARTS - 1 and told.size() == 1
-		and told[0] == "28 bricks — 1 part could not be loaded, and is kept in the file")
+		and told[0] == "28 parts — 1 part could not be loaded, and is kept in the file")
 	var own_saved: String = _saved_text(store, saved)
 	written = _lines_in(own_saved)
 	_check("the app's own file saved whole: %d parts, 4519 among them, where it was" % _total(written),

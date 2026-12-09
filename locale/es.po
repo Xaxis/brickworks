@@ -4079,7 +4079,7 @@ msgstr "«%s» tal como se guardó %s"
 msgid "kept “%s” — nothing opened"
 msgstr "«%s» conservado — no se ha abierto nada"
 
-msgid "opened %s — %d bricks"
+msgid "opened %s — %d parts"
 msgstr "%s abierto — %d piezas"
 
 msgid "Opening %s…"
@@ -7204,7 +7204,7 @@ msgstr "Volver al modelo completo"
 msgid "Step %d of %d"
 msgstr "Paso %d de %d"
 
-msgid "%d of %d bricks"
+msgid "%d of %d parts"
 msgstr "%d de %d piezas"
 
 msgid "%s, %d of %d"
@@ -7213,8 +7213,8 @@ msgstr "%s, %d de %d"
 msgid "%s, put on"
 msgstr "%s, colocado"
 
-msgid "As made: the order the bricks standing were placed in"
-msgstr "Tal como se hizo: el orden en que se colocaron los ladrillos en pie"
+msgid "As made: the order the parts standing were placed in"
+msgstr "Tal como se hizo: el orden en que se colocaron las piezas en pie"
 
 msgid "then put it on"
 msgstr "luego colócalo"
@@ -21091,10 +21091,10 @@ msgid "The change was for the model open before this one; nothing was changed."
 msgstr "La modificación era para el modelo abierto antes que este; no se cambió nada."
 
 # questions (2026-12-06): one name question, the app's own dialogs and toasts
-msgid "Opened %s · %s bricks"
+msgid "Opened %s · %s parts"
 msgstr "%s abierto · %s piezas"
 
-msgid "Opened %s · 1 brick"
+msgid "Opened %s · 1 part"
 msgstr "%s abierto · 1 pieza"
 
 msgid "Rules"
@@ -22445,3 +22445,150 @@ msgstr "Cuentas y conectores (admin)"
 
 msgid "laid out as the booklet chooses"
 msgstr "maquetado como lo elija el folleto"
+
+msgid "the next control, the one before"
+msgstr "el control siguiente, el anterior"
+
+msgid "the next part of the window: the bars, the panels, the timeline, the model"
+msgstr "la siguiente parte de la ventana: las barras, los paneles, la línea de tiempo, el modelo"
+
+msgid "Placing %s: Enter puts one down"
+msgstr "Colocando %s: Intro coloca una"
+
+msgid "the arrows turn the view under it, with Shift slide it"
+msgstr "las flechas giran la vista debajo, con Mayús la desplazan"
+
+msgid "Select the parts for the new step first; Next step (%s) ends this step here"
+msgstr "Selecciona primero las piezas del paso nuevo; Paso siguiente (%s) termina este paso aquí"
+
+msgid "Right-click for the step's edits; double-click to name it"
+msgstr "Clic derecho para editar el paso; doble clic para ponerle nombre"
+
+msgid "Name this step"
+msgstr "Pon nombre a este paso"
+
+msgid "The name of step %d"
+msgstr "El nombre del paso %d"
+
+msgid "Hide %s"
+msgstr "Ocultar %s"
+
+msgid "Show %s"
+msgstr "Mostrar %s"
+
+msgid "Hide the left panel"
+msgstr "Ocultar el panel izquierdo"
+
+msgid "Show the left panel"
+msgstr "Mostrar el panel izquierdo"
+
+msgid "Hide the inspector"
+msgstr "Ocultar el inspector"
+
+msgid "Show the right panel"
+msgstr "Mostrar el panel derecho"
+
+msgid "Hide the timeline"
+msgstr "Ocultar la línea de tiempo"
+
+msgid "%s (not saved)"
+msgstr "%s (no guardado)"
+
+msgid "%s, %s. Set its key"
+msgstr "%s, %s. Asignar su tecla"
+
+msgid "%s, a set's number"
+msgstr "%s, el número de un set"
+
+msgid "A, what you have"
+msgstr "A, lo que tienes"
+
+msgid "B, what you want to build"
+msgstr "B, lo que quieres construir"
+
+msgid "In all, the selection counted"
+msgstr "En total, contando la selección"
+
+msgid "Steps: drag the selection onto one to move it there"
+msgstr "Pasos: arrastra la selección a uno para moverla allí"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Back to one view"
+msgstr "Volver a una sola vista"
+
+msgid "The whole model again"
+msgstr "De nuevo el modelo entero"
+
+msgid "turn the other way"
+msgstr "girar en el otro sentido"
+
+msgid "tip it back"
+msgstr "inclinarla de vuelta"
+
+msgid "swing it back"
+msgstr "girarla de vuelta"
+
+msgid "the colour before"
+msgstr "el color anterior"
+
+msgid "the colour after"
+msgstr "el color siguiente"
+
+msgid "take the part under the pointer into hand"
+msgstr "tomar en la mano la pieza bajo el puntero"
+
+msgid "lift the part under the pointer, or the selection, to move it"
+msgstr "levantar la pieza bajo el puntero, o la selección, para moverla"
+
+msgid "move the selection away; with none, slide the view"
+msgstr "alejar la selección; sin selección, desplazar la vista"
+
+msgid "move the selection left; with none, slide the view"
+msgstr "mover la selección a la izquierda; sin selección, desplazar la vista"
+
+msgid "move the selection nearer; with none, slide the view"
+msgstr "acercar la selección; sin selección, desplazar la vista"
+
+msgid "move the selection right; with none, slide the view"
+msgstr "mover la selección a la derecha; sin selección, desplazar la vista"
+
+msgid "move the selection away; with none, tilt the view"
+msgstr "alejar la selección; sin selección, inclinar la vista"
+
+msgid "move the selection nearer; with none, tilt the view"
+msgstr "acercar la selección; sin selección, inclinar la vista"
+
+msgid "move the selection left; with none, turn the view"
+msgstr "mover la selección a la izquierda; sin selección, girar la vista"
+
+msgid "move the selection right; with none, turn the view"
+msgstr "mover la selección a la derecha; sin selección, girar la vista"
+
+msgid "raise the selection; with none, zoom in"
+msgstr "subir la selección; sin selección, acercar el zoom"
+
+msgid "lower the selection; with none, zoom out"
+msgstr "bajar la selección; sin selección, alejar el zoom"
+
+msgid "turn the part in hand, or the selection, left"
+msgstr "girar la pieza en la mano, o la selección, a la izquierda"
+
+msgid "turn the part in hand, or the selection, right"
+msgstr "girar la pieza en la mano, o la selección, a la derecha"
+
+msgid "tip the part in hand, or the selection, forward"
+msgstr "inclinar la pieza en la mano, o la selección, hacia delante"
+
+msgid "tip the part in hand, or the selection, back"
+msgstr "inclinar la pieza en la mano, o la selección, hacia atrás"
+
+msgid "turn the selection 45° left"
+msgstr "girar la selección 45° a la izquierda"
+
+msgid "turn the selection 45° right"
+msgstr "girar la selección 45° a la derecha"
+
+msgid "select the same colour, the same part, both, or all joined, in turn"
+msgstr "seleccionar por turnos el mismo color, la misma pieza, ambos o todo lo unido"

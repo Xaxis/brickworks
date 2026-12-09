@@ -41,6 +41,12 @@ const CLEAR_ON_ESCAPE := &"clear_on_escape"
 ## Marks a row or a grid whose Left and Right walk its controls in order,
 ## round from the last to the first ([method along]).
 const ALONG := &"keys_along"
+## Marks the model's room among the frame's zones (Main._over_model): a stop
+## of Tab and F6 like any control's, where the keys go back to the model
+## (nothing focused, its keys the view's and the selection's) and the ring is
+## drawn round the model instead (uxaudit6 #4: "Tab and Shift+Tab move a
+## visible ring through the app bar, tools, parts, model and inspector").
+const MODEL_STOP := &"keys_model_stop"
 
 
 ## [param container]'s controls walked by Left and Right in their order,
@@ -59,14 +65,20 @@ static func by_keyboard(control: Control) -> void:
 
 
 ## The ring round a control the keys are on, drawn only when Tab or the
-## arrows put them there (a control a click reached draws no focus).
+## arrows put them there (a control a click reached draws no focus): the
+## design system's (BwThemeBuilder._ring), the focus colour of light or dark
+## standing FOCUS_OFFSET outside it, as every themed control and dialog draws
+## it. It was the accent's light blue an edge's width out, which on the light
+## ground hardly showed (uxaudit6 #4).
 static func ring(corner: int = 5) -> StyleBoxFlat:
 	var ring := StyleBoxFlat.new()
 	ring.draw_center = false
-	ring.border_color = Look.ACCENT
-	ring.set_border_width_all(2)
-	ring.set_corner_radius_all(corner)
-	ring.set_expand_margin_all(1)
+	ring.border_color = BwTokens.colour("focus", BwTheme.dark)
+	ring.set_border_width_all(BwTokens.FOCUS_WIDTH)
+	var out: int = BwTokens.FOCUS_OFFSET + BwTokens.FOCUS_WIDTH
+	ring.set_expand_margin_all(out)
+	ring.set_corner_radius_all(corner + out)
+	ring.corner_detail = 8
 	return ring
 
 
@@ -84,6 +96,95 @@ var _before: Dictionary = {}     ## instance id -> String
 
 func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus)
+	# The ring the keys are drawn by where a control does not draw its own
+	# (FocusRing): over the frame, under the dialogs' layer.
+	var layer := CanvasLayer.new()
+	layer.name = "FocusRingLayer"
+	layer.layer = BwTheme.OVERLAY_LAYER - 1
+	add_child(layer)
+	_ring_view = FocusRing.new()
+	_ring_view.name = "FocusRing"
+	layer.add_child(_ring_view)
+
+
+func _process(_delta: float) -> void:
+	if _ring_view != null:
+		_ring_view.show_at(_ring_target())
+
+
+## Where the ring is drawn this frame, in the window's units, with its corner;
+## an empty rect for none. A control the keys were moved to (its focus shown,
+## not by a click) that does not draw a ring of its own; the model's room
+## while Tab or F6 gave it the keys; nothing over a dialog, which rings its
+## own.
+func _ring_target() -> Array:
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused != null:
+		if not focused.has_focus(true) or _over(focused) != null or draws_own_ring(focused) \
+				or not focused.is_visible_in_tree():
+			return [Rect2(), 0]
+		var at: Transform2D = focused.get_global_transform_with_canvas()
+		return [Rect2(at.origin, focused.size * at.get_scale()), 4]
+	if model_keyed and model_rect.is_valid() and _showing_over() == null:
+		var room: Rect2 = model_rect.call()
+		# Inside the model's room, whose edges meet the panels'.
+		return [room.grow(-(BwTokens.FOCUS_OFFSET + BwTokens.FOCUS_WIDTH + 2)), 8]
+	return [Rect2(), 0]
+
+
+## Whether [param control] draws the keys' ring itself: a button, a field, a
+## list or a tree with a focus box that shows, or a control given its own
+## (FocusGuard.ring). Any other (a tile drawn by hand, a bare TextureButton, a
+## row whose theme draws its focus as nothing) is ringed by FocusRing.
+static func draws_own_ring(control: Control) -> bool:
+	if control.has_theme_stylebox_override(&"focus"):
+		return true
+	if control is Button or control is LineEdit or control is TextEdit or control is ItemList \
+			or control is Tree:
+		var box: StyleBox = control.get_theme_stylebox(&"focus")
+		return box != null and not box is StyleBoxEmpty
+	return false
+
+
+## Set while Tab or F6 gave the keys to the model (its ring drawn); a press of
+## the pointer, or the keys going to a control, ends it.
+var model_keyed: bool = false
+## The model's room, the window's rect the ring goes round (Main._model_rect).
+var model_rect: Callable = Callable()
+## The frame's regions in the order F6 walks them (Main gives them): each an
+## Array of the zones it is made of; the model's is the one whose first is
+## marked [constant MODEL_STOP].
+var regions: Callable = Callable()
+var _ring_view: FocusRing
+
+
+## The ring itself: one control over the frame drawing the design system's
+## focus ring (BwThemeBuilder._ring, [method FocusGuard.ring]) round a rect.
+class FocusRing extends Control:
+	var _rect: Rect2 = Rect2()
+	var _corner: int = 0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		focus_mode = Control.FOCUS_NONE
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	func show_at(target: Array) -> void:
+		var rect: Rect2 = target[0]
+		if rect == _rect and int(target[1]) == _corner:
+			return
+		_rect = rect
+		_corner = int(target[1])
+		queue_redraw()
+
+	## Where it is drawn, for a check: an empty rect for nowhere.
+	func drawn_at() -> Rect2:
+		return _rect
+
+	func _draw() -> void:
+		if _rect.size.x <= 0.0 or _rect.size.y <= 0.0:
+			return
+		draw_style_box(FocusGuard.ring(_corner), _rect)
 
 
 ## A keyboard control a click gave the keys to, to give them back to the
@@ -95,6 +196,7 @@ var _clicked: Control
 
 
 func _on_focus(control: Control) -> void:
+	model_keyed = false
 	# Taken by a click (its focus hidden), a keyboard control lets go again
 	# when the button comes up.
 	if control.has_meta(BY_KEYBOARD) and not control.has_focus(true):
@@ -156,15 +258,19 @@ func _input(event: InputEvent) -> void:
 	if up != null and not up.pressed and is_instance_valid(_clicked):
 		_let_go.call_deferred(_clicked)
 		_clicked = null
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		model_keyed = false
 	var focused: Control = get_viewport().gui_get_focus_owner()
+	if _region_key(focused, event):
+		return
 	if focused == null:
 		_tab_in(event)
 		return
 	if _walk(focused, event):
 		return
-	# F6, the key every desktop app and browser moves between its panes
-	# with: from a control the keys go back to the model, and the next F6
-	# comes back to where they were.
+	# F6 over a dialog, or where the frame gives no regions (a phone, Simple):
+	# from a control the keys go back to the model, and the next F6 comes back
+	# to where they were.
 	var key_pressed: InputEventKey = event as InputEventKey
 	if key_pressed != null and key_pressed.pressed and not key_pressed.echo \
 			and key_pressed.keycode == KEY_F6 \
@@ -216,6 +322,8 @@ func _input(event: InputEvent) -> void:
 			if focused is LineEdit and _over(focused) == null:
 				_left = focused
 				focused.release_focus()
+				# The model has the keys, and its ring says so.
+				model_keyed = regions.is_valid()
 				get_viewport().set_input_as_handled()
 
 
@@ -224,13 +332,12 @@ func _input(event: InputEvent) -> void:
 ## from the control the keys last left. The window's own Tab starts from a
 ## control at its top, and the app's top is the 3D scene, so it did nothing.
 ##
-## F6 does it always. Tab does it while a screen reader is running
-## (AccessKit active), and while a dialog shows over the frame, whose
-## controls are the only place the keys can go: otherwise Tab is the app's
-## own key while the model has the keys, the panels folded and brought back
-## (Main._tab_columns, Focus the model). Tab on a control moves on from it,
-## the window's own, and never reaches the panels (stepsbar, 12-07: a Tab
-## in a dialog with nothing focused folded the panels behind it).
+## Tab and F6 do it always, as in every desktop app. Tab was the app's own
+## key while the model had the keys, both panels folded and brought back
+## (Main._tab_columns), unless a screen reader ran: fourteen Tabs showed
+## nothing and the next hid every panel (uxaudit6 #4). Folding is Ctrl+[,
+## Ctrl+] and Focus the model's Ctrl+\. Where the frame's order reaches the
+## model's room ([constant MODEL_STOP]) the keys stay with the model, ringed.
 func _tab_in(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		_left = null
@@ -240,8 +347,7 @@ func _tab_in(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo \
 			or key.ctrl_pressed or key.alt_pressed or key.meta_pressed:
 		return
-	if not (key.keycode == KEY_F6 or (key.keycode == KEY_TAB
-			and (get_tree().is_accessibility_enabled() or _showing_over() != null))):
+	if not (key.keycode == KEY_F6 or key.keycode == KEY_TAB):
 		return
 	var back: Control = _back_to if is_instance_valid(_back_to) else null
 	_back_to = null
@@ -260,8 +366,78 @@ func _tab_in(event: InputEvent) -> void:
 		return
 	var next: Control = _next_from(from, key.shift_pressed)
 	if next != null:
-		next.grab_focus()
+		_go(next, null)
 		get_viewport().set_input_as_handled()
+
+
+## The keys to [param stop]: a control's focus, or the model's room's (the
+## keys back to the model from [param from], the next Tab going on from the
+## room, its ring drawn).
+func _go(stop: Control, from: Control) -> void:
+	if not stop.has_meta(MODEL_STOP):
+		stop.grab_focus()
+		return
+	if from != null and from.has_focus():
+		from.release_focus()
+	_left = stop
+	model_keyed = true
+
+
+## F6 and Shift+F6 from region to region of the frame (Main's [member
+## regions]): the app bar, the tool bar, the left panel, the right column,
+## the timeline and the model, each region's first control, the model's keys
+## its own. In a browser, which keeps F6 for its address bar, Ctrl+F6; a
+## desktop takes both. Over a dialog, or where there are no regions, F6 is
+## as it was ([method _tab_in]): whether it was done.
+func _region_key(focused: Control, event: InputEvent) -> bool:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo or key.keycode != KEY_F6 \
+			or key.alt_pressed or key.meta_pressed:
+		return false
+	if OS.has_feature("web") and not key.ctrl_pressed:
+		return false
+	if not regions.is_valid() or _showing_over() != null \
+			or (focused != null and _over(focused) != null):
+		return false
+	var all: Array = regions.call()
+	var at: int = -1
+	var model: int = -1
+	for index: int in all.size():
+		var region: Array = all[index]
+		if _is_model(region):
+			model = index
+		if focused != null and _holds(region, focused):
+			at = index
+	if focused == null:
+		at = model
+	var step: int = -1 if key.shift_pressed else 1
+	for n: int in range(1, all.size() + 1):
+		var region: Array = all[posmod(at + step * n, all.size())]
+		if _is_model(region):
+			_go(region[0], focused)
+			get_viewport().set_input_as_handled()
+			return true
+		var stops: Array[Control] = stops_of(region)
+		if not stops.is_empty():
+			stops[0].grab_focus()
+			_left = null
+			get_viewport().set_input_as_handled()
+			return true
+	return false
+
+
+## Whether one of [param region]'s zones is [param control] or holds it.
+static func _holds(region: Array, control: Control) -> bool:
+	for zone: Variant in region:
+		if zone is Control and is_instance_valid(zone) \
+				and ((zone as Control) == control or (zone as Control).is_ancestor_of(control)):
+			return true
+	return false
+
+
+static func _is_model(region: Array) -> bool:
+	return not region.is_empty() and region[0] is Control and is_instance_valid(region[0]) \
+		and (region[0] as Control).has_meta(MODEL_STOP)
 
 
 ## The frame's zones in the order Tab walks them, as they are drawn: the app
@@ -310,7 +486,10 @@ func _walk(focused: Control, event: InputEvent) -> bool:
 	if at < 0:
 		return false
 	var next: Control = stops[posmod(at + step, stops.size())]
-	next.grab_focus()
+	# Left and Right along a bar never reach the model's room.
+	if next.has_meta(MODEL_STOP) and key.keycode != KEY_TAB:
+		return false
+	_go(next, focused)
 	get_viewport().set_input_as_handled()
 	return true
 
@@ -347,6 +526,12 @@ func _gather(node: Node, out: Array[Control], seen: Dictionary, reader: bool) ->
 	if node is Window or (node is CanvasItem and not (node as CanvasItem).visible):
 		return
 	var control: Control = node as Control
+	# The model's room: one stop, the keys the model's there ([method _go]).
+	if control != null and control.has_meta(MODEL_STOP):
+		if not seen.has(control):
+			seen[control] = true
+			out.append(control)
+		return
 	if control != null and not seen.has(control) and (control.focus_mode == Control.FOCUS_ALL
 			or reader and control.focus_mode == Control.FOCUS_ACCESSIBILITY) \
 			and not (control is BaseButton and (control as BaseButton).disabled):

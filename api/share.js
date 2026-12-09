@@ -1645,7 +1645,7 @@ ${header}
       <h1 class="obj-title"${model.name.length > 48 ? ` title="${escapeHtml(model.name)}"` : ""}>${escapeHtml(model.name)}</h1>
       ${designerRow(model)}
       <div class="actions">
-        ${set ? `<a class="cta" href="${escapeHtml(viewer)}" title="${asText(say("Open it in Brickworks in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
+        ${set ? `<a class="cta" href="${escapeHtml(viewer)}" title="${asText(say("Opens it in the studio in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
         ${stepsLink(`${at}/library/${id}/steps`)}`
     : `<a class="cta" href="${escapeHtml(`${viewer}&build`)}" title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}</a>
         ${stepsCounted && stepsCounted.steps > 1 ? stepsLink(`${at}/m/${id}/steps`) : ""}
@@ -1679,7 +1679,7 @@ ${header}
         + (unlisted ? `<p class="note">${asText(say(listedRemixes.length ? "And {remixes} shared by link, not in the gallery."
           : "{remixes} shared by link, not in the gallery.", { remixes: counted(unlisted, "remix", "remixes") }))}</p>` : "")
       : `<p class="obj-empty none">${sayHtml("Nobody has remixed it yet. {open} to make a copy of your own to change; share that, "
-        + "and it shows here.", { open: `<a href="${escapeHtml(copyLink)}">${asText(say("Open it in Brickworks"))}</a>` })}</p>`}`}
+        + "and it shows here.", { open: `<a href="${escapeHtml(copyLink)}">${asText(say("Open in the studio"))}</a>` })}</p>`}`}
   </section>`}
   ${versionsSection(id, versions, version, at, model)}
   </div>

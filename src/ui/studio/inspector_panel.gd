@@ -331,7 +331,7 @@ func show_state() -> void:
 		if value != null and value.visible == hidden:
 			value.visible = not hidden
 			_facts.get_child(value.get_index() - 1).visible = not hidden
-	_fact(&"Parts", Language.count(0, "%s brick", "%s bricks") % "0" if empty
+	_fact(&"Parts", Language.count(0, "%s part", "%s parts") % "0" if empty
 		else counts[0] if counts.size() > 0 else "")
 	var stands: String = counts[1] if counts.size() > 1 and not counts[1].ends_with(" g") else ""
 	# The status line's verdict ("stands up") said in the language, then

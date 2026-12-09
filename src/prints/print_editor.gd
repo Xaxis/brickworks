@@ -790,6 +790,10 @@ func _button(row: Container, text: String, action: Callable, tip: String) -> But
 	button.tooltip_text = tip
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 12)
+	# A glyph is a picture named by its tooltip, never words a screen
+	# reader reads as "+" or "×" (uxaudit6 #9).
+	if text in ["+", "×"]:
+		Icons.glyph_button(button, "plus" if text == "+" else "close", tip, 12.0)
 	button.pressed.connect(action)
 	row.add_child(button)
 	return button

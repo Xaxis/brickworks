@@ -773,7 +773,7 @@ class Words extends Translation:
 			any = any or not own.is_empty()
 			if own.is_empty() and _letter.search(said) != null:
 				left.append(said)
-				# A title or a part's name in "opened %s — %d bricks" is what
+				# A title or a part's name in "opened %s — %d parts" is what
 				# the code put there; in "%s as %s" it may be any sentence's.
 				if bool(pattern[7]) and not _holds(said):
 					return [taken, left, any, across, true]

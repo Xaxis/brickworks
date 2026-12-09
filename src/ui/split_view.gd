@@ -188,9 +188,10 @@ func _ready() -> void:
 	_header.add_child(fit_button)
 	_sides["fit"] = fit_button
 	var close := Button.new()
-	close.text = "×"
 	close.focus_mode = Control.FOCUS_NONE
+	Icons.glyph_button(close, "close", "")
 	Keymap.tell(close, "Back to one view ({split_view})")
+	Keymap.tell(close, "Back to one view ({split_view})", &"accessibility_name")
 	close.pressed.connect(set_on.bind(false))
 	_header.add_child(close)
 	_sides["close"] = close

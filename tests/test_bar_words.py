@@ -275,16 +275,22 @@ RETURNS = {
                                     "_gif", "_mp4"],
     "src/main.gd": ["_export_booklet", "_booklet_pdf_said", "save_booklet_as",
                     "_save_booklet_html", "_open_booklet"],
-    # The booklet's page commands, the page editor and edit_booklet say what
-    # Shell.change_look answers (reds6): its refusals, and the history's words
-    # raised at its last return (test_booklet_lines_are_raised_once_recorded).
-    "src/ui/shell.gd": ["_change_look_now", "_held_refusal", "_steps_wait"],
+    # A step edit's answer, said by Shell.edit_steps and the timeline as a
+    # value: "made a new step of 1 part; now in step 21" and "step 20 is done:
+    # the next part starts step 21" came this way (uxaudit6 #0). And what the
+    # booklet's page commands, the page editor and edit_booklet say of
+    # Shell.change_look (reds6): its refusals, and the history's words raised
+    # at its last return (test_booklet_lines_are_raised_once_recorded).
+    "src/ui/shell.gd": ["_change_steps_now", "_close_step", "_plan_again", "_steps_wait",
+                        "_held_apart", "_apart", "_stays", "_change_look_now", "_held_refusal"],
+    "src/assembly/author_steps.gd": ["blocked_swap"],
     "src/assembly/booklet_looks.gd": ["name_refused"],
 }
 # A file's own constants that are said as they are (Download.DOWNLOADED); None
 # for every one.
 CONSTANTS = {"src/net/download.gd": None,
-             "src/render/studio_render.gd": ["TRACING_BEHIND", "STILL_REFINING"]}
+             "src/render/studio_render.gd": ["TRACING_BEHIND", "STILL_REFINING"],
+             "src/ui/shell.gd": ["AS_THEY_WERE"]}
 # The progress line Render, the queue and a session's job show: the words of
 # each call here, at the argument given.
 PROGRESS = {
