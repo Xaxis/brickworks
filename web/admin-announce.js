@@ -1177,16 +1177,10 @@ async function review() {
 /// The owner's press on [row] (now, or at [at]): the hash and version they
 /// saw, sent with it.
 async function press(row, at, note) {
+  let done;
   try {
-    const done = await adminJson({ op: "announce_send" }, { method: "POST", body: { id: row.id, hash: row.hash, changed_at: row.changed_at,
+    done = await adminJson({ op: "announce_send" }, { method: "POST", body: { id: row.id, hash: row.hash, changed_at: row.changed_at,
       ...(at ? { at } : {}) } });
-    closeSheet();
-    startNew();
-    await reread();
-    say("announce-note", done.outcome === "scheduled" ? `Scheduled for ${when(done.announcement.send_at)}: under Sent and scheduled.`
-      : `Sent to ${count(done.reach)} ${done.reach === 1 ? "person" : "people"}${done.mail?.sent ? `, ${count(done.mail.sent)} emailed so far` : ""}.`);
-    $("announce-review").focus();
-    return true;
   } catch (problem) {
     say(note, problem.message, true);
     await reread().catch(() => null);
@@ -1194,6 +1188,15 @@ async function press(row, at, note) {
     // this sheet; a time refused is chosen again.
     return !at;
   }
+  // It went: said at once, whatever the lists' read after it answers (a
+  // slow or failed read never hides a send that happened).
+  closeSheet();
+  startNew();
+  say("announce-note", done.outcome === "scheduled" ? `Scheduled for ${when(done.announcement.send_at)}: under Sent and scheduled.`
+    : `Sent to ${count(done.reach)} ${done.reach === 1 ? "person" : "people"}${done.mail?.sent ? `, ${count(done.mail.sent)} emailed so far` : ""}.`);
+  $("announce-review").focus();
+  await reread().catch(() => null);
+  return true;
 }
 
 // ---------------------------------------------------------------------------

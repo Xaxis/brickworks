@@ -306,7 +306,8 @@
   /* The mail desk (mailer1, admin-announce.js): who it is for, the people picked, the email's blocks, and the
      preview of exactly what is sent, desktop or phone, light or dark. */
   /* The form, then the preview under it across the column, so the email shows at its true sizes. */
-  [data-section="announcements"] .desk { display: grid; gap: var(--s-4); align-items: start; margin-top: var(--s-4); }
+  [data-section="announcements"] .desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start;
+    margin-top: var(--s-4); }
   .desk > .console-form { margin-top: 0; max-width: 760px; }
   .desk fieldset { display: grid; gap: var(--s-3); min-width: 0; margin: 0; padding: var(--s-4) 0 0; border: 0; border-top: 1px solid var(--line); }
   .desk fieldset.mail-design > legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--s-1); font-weight: 650; }
@@ -357,7 +358,8 @@
   /* The email at its true sizes, never scaled: a desktop's mail app (624 px: the 600 px column and its margins) beside a
      phone (375 px), on the ground a mail app puts it on, light or dark, whatever the console's own theme. Where the
      column is too narrow for both side by side, the phone goes under the desktop, still at its size. */
-  .mail-frames { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: flex-start; }
+  /* min-width 0: the frames' own widths never widen the column (a phone scrolls each frame in its place). */
+  .mail-frames { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: flex-start; min-width: 0; }
   /* On a screen narrower than a frame (the console on a phone), the frame scrolls in its own place, still at its size. */
   .mail-size { display: grid; gap: var(--s-2); margin: 0; min-width: 0; max-width: 100%; overflow-x: auto; }
   .mail-size > figcaption { font-size: var(--t-small); color: var(--ink-soft); }
