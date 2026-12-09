@@ -14,9 +14,12 @@
 ##   godot --path . --resolution 390x844 --script src/dev/wide150_probe.gd -- [--phone] [--w150langs=en,de] [--w150sizes=1.0,1.5] [--pictures=DIR]
 ##
 ## The window's size is the run's (PROBE_SIZE=320x700 tools/probe.sh
-## wide150_probe): Xvfb has no window manager to resize it. --phone lays the
-## studio out for a finger, as a browser on a phone gets it; a window 600 or
-## more across is a tablet's, laid out wide. The language and the interface
+## wide150_probe): Xvfb has no window manager to resize it. A window a phone's
+## size (390 x 844, 320 x 700) is laid out as a browser lays it out, a
+## phone's (Phone._wanted); --phone lays a bigger one out for a finger, as a
+## browser on a tablet gets it, 600 or more across laid out wide. The
+## desktop's frame is laid out from 760 x 560 (docs/STUDIO_LAYOUT.md), and a
+## smaller window without --phone is skipped. The language and the interface
 ## size are changed as Settings changes them, so one run covers all eight.
 ## --pictures= keeps a picture of each, viewport-clipped, inside the
 ## sub-assembly with Redo offered: the widest the chrome is asked to be.
@@ -79,6 +82,21 @@ func _run() -> void:
 		elif argument.begins_with("--pictures="):
 			_pictures = argument.trim_prefix("--pictures=")
 	var window_px: Vector2i = DisplayServer.window_get_size()
+	# Laid out as a browser lays a window this size out (Phone._wanted): a
+	# phone's, whatever points at it, where its short side is under NARROW
+	# and its long one under PHONE_LONG. The desktop's frame is laid out from
+	# 760 x 560 (docs/STUDIO_LAYOUT.md, Narrow windows): no browser gives a
+	# 390 x 844 window the desktop, and since the frame (studio2, narrowfit)
+	# this run laid the desktop out there with the app bar 300 units off the
+	# window, a size no person meets (reds5).
+	var short: float = minf(window_px.x, window_px.y)
+	if not _phone and short < Phone.NARROW and maxf(window_px.x, window_px.y) < Phone.PHONE_LONG:
+		_phone = true
+	if not _phone and (window_px.x < 760 or window_px.y < 560):
+		print("wide150: SKIPPED: the desktop's frame is laid out from 760 x 560, not %dx%d (--phone for a tablet's)"
+			% [window_px.x, window_px.y])
+		quit(3)
+		return
 	if _phone:
 		# As a browser on a phone or a tablet lays it out (Phone._wanted):
 		# a short side under 600 points is a phone's, more a tablet's.
@@ -168,7 +186,9 @@ func _one(lang: String, size: float, layout: String, window_px: Vector2i) -> voi
 	# A part in hand, put down and undone on the ground: the room one height.
 	_heights.clear()
 	_room_watch = true
-	_bin._on_part("3023")
+	# Plate 1 x 2 by its number now: "3023" is LDraw's stub for it, "~Moved
+	# to 3023b", which no person picks.
+	_bin._on_part("3023b")
 	await _frames(10)
 	_doing = "a part in hand"
 	await _move(_screen(Vector3(60, 0, 60)))
@@ -204,7 +224,7 @@ func _one(lang: String, size: float, layout: String, window_px: Vector2i) -> voi
 	# leaves Redo offered.
 	_verbs.assemblies.enter("Wing#1")
 	await _frames(10)
-	_bin._on_part("3023")
+	_bin._on_part("3023b")
 	await _frames(10)
 	var inside: Vector2 = _screen(Vector3(-60, 8, -40))
 	_doing = "put inside the wing"
