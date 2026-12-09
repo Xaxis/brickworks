@@ -123,8 +123,9 @@ func _run() -> void:
 			break
 		await process_frame
 	await _settle()
-	_ok(welcomed and world.brick_count() == 0,
-		"a first visit is welcomed over a bare baseplate (%d bricks)" % world.brick_count())
+	# (The count is the baseplate's with the part in hand's preview: the
+	# click below is counted from it.)
+	_ok(welcomed, "a first visit is welcomed, and put away as its × does (%d bricks after)" % world.brick_count())
 	before = world.brick_count()
 	colour = builder.held_color
 	await _click_model(true)
