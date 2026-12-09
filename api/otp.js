@@ -40,6 +40,7 @@ import { afterAnswer } from "./_after.js";
 import { reach } from "./_db.js";
 import { raiseSignup } from "./_notify.js";
 import { scopeOf } from "./_settings.js";
+import { mailOf, siteOrigin } from "./_mail_template.js";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const TTL_MINUTES = 10;
@@ -87,20 +88,23 @@ export async function mint(email, told = null) {
   return body.email_otp || body.properties?.email_otp || null;
 }
 
-function letter(code) {
-  return `<!doctype html>
-<div style="font:16px/1.6 ui-sans-serif,-apple-system,'Segoe UI',Roboto,sans-serif;
-            color:#14181d;max-width:460px;margin:0 auto;padding:28px 22px">
-  <p style="margin:0 0 20px;font-size:15px;color:#5b6472">Brickworks</p>
-  <p style="margin:0 0 8px">Your sign-in code:</p>
-  <p style="margin:0 0 20px;font-size:34px;font-weight:700;letter-spacing:.14em;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace">${code}</p>
-  <p style="margin:0 0 18px;color:#5b6472;font-size:14px">
-    It works once and expires in ${TTL_MINUTES} minutes.</p>
-  <p style="margin:0;color:#97a0ae;font-size:13px">
-    If you did not ask for this, nothing has happened to your account and
-    you can ignore it.</p>
-</div>`;
+/// The sign-in code's mail in the site's one template (api/_mail_template.js):
+/// the code big, alone on its line, copied as typed; the subject and the
+/// line a mail list shows say it too, so it can be read without opening.
+export function letterOf(code, origin = siteOrigin()) {
+  return mailOf({
+    subject: `${code} is your Brickworks sign-in code`,
+    preheader: `Your code is ${code}. It works once and expires in ${TTL_MINUTES} minutes.`,
+    label: "Sign in",
+    origin,
+    blocks: [
+      { type: "heading", text: "Sign in to Brickworks" },
+      { type: "paragraph", text: "Type this code where you asked for it." },
+      { type: "code", code, label: "Your sign-in code" },
+      { type: "paragraph", text: `It works once and expires in ${TTL_MINUTES} minutes.` },
+      { type: "note", text: "If you did not ask for this, nothing has happened to your account and you can ignore it." },
+    ],
+  });
 }
 
 /// Where sign-in codes come from.
@@ -124,16 +128,16 @@ const SENDER = "Brickworks <noreply@brickworks.diy>";
 let borrowed = null;
 
 async function post(key, from, email, code) {
+  const mail = letterOf(code);
   return reach("Resend POST emails", 10, "https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
       from,
       to: [email],
-      subject: `${code} is your Brickworks sign-in code`,
-      html: letter(code),
-      text: `Your Brickworks sign-in code is ${code}. `
-        + `It works once and expires in ${TTL_MINUTES} minutes.`,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
       // What kind of mail it is, in Resend's word of it (/admin#mail).
       tags: [{ name: "kind", value: "sign_in_code" }],
     }),

@@ -31,6 +31,9 @@ const TILE = "#14181e";
 // side, or [width, height].
 const WANTED = [
   ["web/favicon-32.png", 32, "none"],
+  // The head of every mail (api/_mail_template.js): the mark alone, drawn at
+  // 28 px, so 84 px for a phone's 3x. A mail client shows no SVG.
+  ["web/mail-mark.png", 84, "none"],
   ["web/favicon-180.png", 180, "bleed"],
   ["web/favicon-192.png", 192, "tile"],
   ["web/favicon-512.png", 512, "bleed"],
