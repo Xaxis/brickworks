@@ -2729,8 +2729,6 @@ func _build() -> void:
 	# Its choices go on to a second line where the column is narrow (the
 	# right column's 300, uxfixK): one row, they held it 435 wide.
 	var rendering := HFlowContainer.new()
-	rendering.add_theme_constant_override("h_separation", 6)
-	rendering.add_theme_constant_override("v_separation", 6)
 	foot.add_child(rendering)
 	_render = _button(rendering, "Render animation", func() -> void: render_animation(),
 		"Draw the chosen motion and keep it: an animated WebP, and on the desktop the frames and an MP4")
@@ -2996,7 +2994,7 @@ func _build_camera(into: Control) -> void:
 	_camera_fold.pressed.connect(func() -> void: _open_camera(not _camera_body.visible))
 	into.add_child(_camera_fold)
 	_camera_body = VBoxContainer.new()
-	_camera_body.add_theme_constant_override("separation", 4)
+	_camera_body.theme_type_variation = &"FieldColumn"
 	_camera_body.visible = false
 	into.add_child(_camera_body)
 	_camera_fold.theme_changed.connect(func() -> void: _open_camera(_camera_body.visible))

@@ -50,7 +50,7 @@ func _ready() -> void:
 	column.add_child(head)
 	_title = Label.new()
 	_title.text = "Comments"
-	_title.add_theme_font_size_override("font_size", 14)
+	_title.theme_type_variation = &"PanelTitle"
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
 	_close = BwDialog.close_control(close, "Put the comments away: they stay on their parts")
@@ -172,7 +172,7 @@ func fill() -> void:
 
 func _row(pin: PinnedComments.Pin, number: int, why: String) -> Control:
 	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	row.theme_type_variation = &"FieldColumn"
 	var words := Label.new()
 	words.text = "%d.  %s%s" % [number, (pin.by + ": ") if not pin.by.is_empty() else "", pin.text]
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

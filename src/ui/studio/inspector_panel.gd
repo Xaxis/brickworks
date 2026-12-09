@@ -136,7 +136,7 @@ func _ready() -> void:
 			# pair, the × close against the words.
 			var pair := HBoxContainer.new()
 			pair.name = "ToolTab"
-			pair.add_theme_constant_override("separation", 0)
+			pair.theme_type_variation = &"FrameRow"
 			_tabs_row.add_child(pair)
 			pair.add_child(tab)
 			tab.visible = true
