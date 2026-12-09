@@ -74,6 +74,12 @@ function listen(page, who) {
 const shot = async (page, name) => {
   await page.waitForFunction(() => document.getAnimations().every((one) => one.playState !== "running"
     || one.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => null);
+  // Every picture in view drawn first: a card's picture still on its way
+  // (the store slow to answer) is a blank frame in the picture, not a fault.
+  await page.waitForFunction(() => [...document.images].filter((one) => {
+    const box = one.getBoundingClientRect();
+    return box.bottom > 0 && box.top < innerHeight && box.width > 0;
+  }).every((one) => one.complete), null, { timeout: 20000 }).catch(() => null);
   await page.screenshot({ path: path.join(out, name), timeout: 90000 })
     .catch((trouble) => console.log(`  --    no picture ${name}: ${String(trouble).split("\n")[0]}`));
 };
