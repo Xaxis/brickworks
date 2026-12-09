@@ -106,6 +106,9 @@ const GROUPS: Array = [
 const COLOURS: Array[int] = [4, 25, 14, 10, 2, 1, 15, 19, 70, 71, 72, 0]
 ## Sizes in points.
 const SWATCH := 44.0
+## The least a swatch is in the left panel on a desk, where a pointer, not a
+## fingertip, presses it.
+const SWATCH_LEAST := 30.0
 const SWATCH_ROW := 48.0
 const TAB := 44.0
 const TILE := 64.0
@@ -186,6 +189,9 @@ var _parts_row: Container
 var _tiles: Array[Control] = []
 var _pictures: Array[ThumbTile] = []
 var _swatches: Array[Button] = []
+## A swatch's side now, in points: [constant SWATCH], or less in the left
+## panel, where every colour of the row and More share its two rows.
+var _swatch_side: float = SWATCH
 var _undo: Button
 var _redo: Button
 var _turn: Button
@@ -950,8 +956,20 @@ func _build() -> void:
 			_line_beside = _tight and view.call(0) < stack + GAP + 48.0 + GAP + Phone.TARGET + GAP
 	_row_colours = [] if _colours_folded else colour_row()
 	var per_row: int = 1
+	_swatch_side = SWATCH
 	if _colours_folded:
 		colour_rows = 0
+	elif framed():
+		# The left panel on a desk: every colour of the row and More on its
+		# two rows, each swatch its share of the width, as small as a pointer
+		# needs and no larger than a fingertip's. Six of 44 a row in its 288
+		# left the twelfth, Black, off the row (lostfeat). A panel too narrow
+		# even so takes a third row rather than lose a colour.
+		per_row = ceili((_row_colours.size() + 1) / float(colour_rows))
+		if inner / per_row < SWATCH_LEAST:
+			per_row = maxi(2, floori(inner / SWATCH_LEAST))
+		_swatch_side = clampf(floorf(inner / per_row), SWATCH_LEAST, SWATCH)
+		colour_rows = ceili((_row_colours.size() + 1) / float(per_row))
 	else:
 		per_row = mini(ceili((_row_colours.size() + 1) / float(colour_rows)), maxi(2, floori(inner / SWATCH)))
 		if per_row * colour_rows < _row_colours.size() + 1:
@@ -1302,7 +1320,7 @@ func _swatch(called: String, said: String) -> Button:
 	swatch.name = called
 	swatch.theme_type_variation = &"SwatchButton"
 	swatch.toggle_mode = true
-	swatch.custom_minimum_size = Vector2(p(SWATCH), p(SWATCH))
+	swatch.custom_minimum_size = Vector2(p(_swatch_side), p(_swatch_side))
 	swatch.focus_mode = Control.FOCUS_NONE
 	swatch.accessibility_name = said
 	swatch.tooltip_text = said
@@ -3340,7 +3358,7 @@ func _paint_swatches() -> void:
 		# The colour is the swatch's picture, its dot (PartsDock.swatch_icon);
 		# the chosen one pressed, on the accent's edge (SwatchButton). Made
 		# once a colour and size (PartsDock keeps them), so asked each time.
-		swatch.icon = _colour_dot(code, SWATCH - 10.0)
+		swatch.icon = _colour_dot(code, _swatch_side - 10.0)
 		swatch.set_pressed_no_signal(code == _colour)
 	_paint_well()
 
@@ -5400,7 +5418,7 @@ func _dress_more() -> void:
 func _paint_well() -> void:
 	if not _colours_folded or _more_colours == null:
 		return
-	_more_colours.icon = _colour_dot(_colour, SWATCH - 10.0)
+	_more_colours.icon = _colour_dot(_colour, _swatch_side - 10.0)
 	_more_colours.set_pressed_no_signal(true)
 	_more_colours.accessibility_name = "%s: %s" % [atr(SimpleMore.title_of(SimpleMore.COLOUR_SHEET)),
 		_colour_name(_colour)]

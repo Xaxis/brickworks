@@ -299,6 +299,12 @@ func _touch_sizes() -> void:
 		for item: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
 			var grabber := theme.get_stylebox(item, type) as StyleBoxFlat
 			grabber.set_content_margin_all(6)
+		# Wider, as the grabber is: the track is what makes a bar thick.
+		for item: String in ["scroll", "scroll_focus"]:
+			var track: StyleBox = theme.get_stylebox(item, type)
+			var across: Array = [SIDE_LEFT, SIDE_RIGHT] if type == "VScrollBar" else [SIDE_TOP, SIDE_BOTTOM]
+			for side: int in across:
+				track.set_content_margin(side, BAR_TOUCH / 2.0)
 
 
 ## The studio's frame and its parts (studioshell, cmdregistry, radialmenu).
@@ -1116,6 +1122,9 @@ func _menus() -> void:
 ## menus 7% taller than menu.png's (redprobes, 12-07).
 const MENU_ROW := 30
 const MENU_LINE := 16
+## A scroll bar's thickness at a desk, and under a finger.
+const BAR := 6.0
+const BAR_TOUCH := 10.0
 
 
 ## A menu's lit row: in dark the faintest lift (menu.png's, one step over the
@@ -1154,9 +1163,19 @@ func _engine_types() -> void:
 	theme.set_icon("close", "Window", theme.get_icon("close", "BwIcons"))
 	theme.set_icon("close_pressed", "Window", theme.get_icon("close", "BwIcons"))
 	theme.set_stylebox("panel", "AcceptDialog", _box("AcceptDialog", _c("panel"), 0, 16, 16))
+	# A bar's thickness is its track's (the engine sizes a ScrollBar by its
+	# "scroll" style and its arrows, never by its grabber): an empty track
+	# with no room made every bar 0 wide, so a list longer than its room
+	# never said so. Render's choices hid Lighting, Lights in the model, the
+	# stage, Camera and the moving renders under Background (lostfeat). The
+	# grabber fills the track, a pill BAR units thick.
 	for type: String in ["VScrollBar", "HScrollBar"]:
-		theme.set_stylebox("scroll", type, _empty(type + "_scroll"))
-		theme.set_stylebox("scroll_focus", type, _empty(type + "_scroll_focus"))
+		for item: String in ["scroll", "scroll_focus"]:
+			var track: StyleBoxEmpty = _empty(type + "_" + item)
+			var across: Array = [SIDE_LEFT, SIDE_RIGHT] if type == "VScrollBar" else [SIDE_TOP, SIDE_BOTTOM]
+			for side: int in across:
+				track.set_content_margin(side, BAR / 2.0)
+			theme.set_stylebox(item, type, track)
 		theme.set_stylebox("grabber", type, _box(type + "_grabber", _c("line_strong"), r["pill"], 3, 3))
 		theme.set_stylebox("grabber_highlight", type, _box(type + "_grabber_highlight", _c("field_edge"), r["pill"], 3, 3))
 		theme.set_stylebox("grabber_pressed", type, _box(type + "_grabber_pressed", _c("ink_faint"), r["pill"], 3, 3))

@@ -2467,6 +2467,14 @@
       "tests": []
     },
     {
+      "id": "cli:lostfeat probe",
+      "kind": "cli",
+      "entry": "src/dev/lostfeat_probe.gd",
+      "reach": "tools/probe.sh lostfeat_probe --pictures=DIR   (windowed, 1280 x 800: Render's choices show their scroll bar inside the dialog; Lighting's Dark, Lights in the model's Add \u203a Bulb and Remove, and On a wooden table each scrolled to and pressed by the pointer; Simple in the frame with its twelve colours, Black among them, and More on two rows inside the left panel, each 30 points or more; pictures of each)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "cli:m3review probe",
       "kind": "cli",
       "entry": "src/dev/m3review_probe.gd",

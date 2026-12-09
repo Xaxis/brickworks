@@ -8319,6 +8319,13 @@
       "entry": "src/dev/uxfixc_probe.gd",
       "reach": "PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe -- --pictures=DIR   (View › Theme and Settings › Look's System, Light and Dark, System following the computer; the feed's count on the bell, none on Account; the cube's four icon buttons apart on one panel; a name question with no error before an edit; Versions and a short Parts list hugging what they hold)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "lostfeat probe",
+      "entry": "src/dev/lostfeat_probe.gd",
+      "reach": "tools/probe.sh lostfeat_probe --pictures=DIR   (windowed, 1280 x 800: Render's choices show their scroll bar inside the dialog; Lighting's Dark, Lights in the model's Add › Bulb and Remove, and On a wooden table each scrolled to and pressed by the pointer; Simple in the frame with its twelve colours, Black among them, and More on two rows inside the left panel, each 30 points or more; pictures of each)",
+      "area": "view"
     }
   ]
 }
