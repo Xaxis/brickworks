@@ -26,9 +26,10 @@
 //   5. Fit: the model framed beside the panel; six bricks tapped down there.
 //   6. A door searched for and tapped down; a roof slope likewise.
 //   7. Select, then a brick tapped: selected. Colour: a panel of big
-//      swatches; blue, scrolled to by a finger where the panel cuts it off,
-//      tapped paints it (the part's colour read from the page).
-//   8. Undo: the paint undone.
+//      swatches; blue in sight as it opens, nothing scrolled, tapped paints
+//      it (the part's colour read from the page).
+//   8. Undo: the paint undone. Dark Blue, further down, scrolled to by a
+//      finger dragged on the panel, tapped paints it; Undo again.
 //   9. A finger held on a part: its actions, the desktop's right-click menu.
 //  10. Two fingers dragged across the model turn the view, its tilt kept;
 //      spread, they zoom.
@@ -377,9 +378,14 @@ try {
       await press("phone_colour");
       phone = await sheetNow();
       check(`Colour: the swatch panel (${phone.sheet})`, phone.sheet === "Colour");
-      const blue = await reach("phone_swatch_1");
+      // Blue in sight as the panel opens, nothing scrolled: the colours a
+      // builder reaches for lead it (ColourPicker.common). At rel-m410 it
+      // lay ten rows under the panel's foot, off the screen (tabpaint).
+      const blue = await where("phone_swatch_1", 5);
       await audit("colours");
-      if (check("a blue swatch to tap", Boolean(blue))) {
+      const shown = Boolean(blue) && !blue.clipped && blue.y - blue.h / 2 >= 0 && blue.y + blue.h / 2 <= height;
+      if (check(`a blue swatch in sight as the panel opens, nothing scrolled (${blue
+        ? `at ${blue.x}, ${blue.y}${blue.clipped ? ", cut off by its list" : ""}` : "none"})`, shown)) {
         await tap(blue);
         const painted = await until((now) => (now.selected_colours || []).includes(1), 6);
         check(`blue tapped: the selected brick is blue (${JSON.stringify(painted.selected_colours)})`,
@@ -391,6 +397,25 @@ try {
       check(`Undo: the paint undone (${JSON.stringify(s.selected_colours)})`,
         !(s.selected_colours || []).includes(1));
       await audit("undone");
+      // A colour far down the panel, Dark Blue, scrolled to by a finger
+      // dragged on the list as a person does, tapped, and undone.
+      if (!(await open()).includes("Colour")) await press("phone_colour");
+      const far = await reach("phone_swatch_272");
+      if (check(`Dark Blue, further down, scrolled to by a finger (${far ? `at ${far.x}, ${far.y}` : "never whole"})`,
+        Boolean(far))) {
+        await tap(far);
+        const painted = await until((now) => (now.selected_colours || []).includes(272), 6);
+        check(`Dark Blue tapped: the selected brick is Dark Blue (${JSON.stringify(painted.selected_colours)})`,
+          (painted.selected_colours || []).includes(272));
+        await press("phone_undo");
+        s = await until((now) => !(now.selected_colours || []).includes(272), 6);
+        check(`Undo: that paint undone too (${JSON.stringify(s.selected_colours)})`,
+          !(s.selected_colours || []).includes(272));
+      }
+      if ((await open()).includes("Colour")) {
+        const done = await where("phone_sheet_colour_done", 3);
+        if (done) await tap(done);
+      }
 
       // 9. A finger held on it: its actions. Held as a person holds: still,
       // until something comes (a drawn frame on SwiftShader under load can
