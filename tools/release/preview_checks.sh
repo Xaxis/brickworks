@@ -40,6 +40,12 @@ declare -A CMD=(
   [arrival]="tools/web/arrival_check.mjs --url=$P/app"
   [idle]="tools/web/idle_check.mjs --url=$P/app"
   [cursor]="tools/web/cursor_check.mjs --url=$P/app $B"
+  # The wheel and the trackpad as each device sends them (a notch of 100,
+  # 120, Firefox's lines, a Mac's 4.0002, a fine wheel, two fingers, a
+  # pinch) at the model's middle, edges and the cube, Full and Simple: a
+  # notch and a pinch zoom, as far as they went, two fingers turn, a
+  # panel's list keeps its own (zoomfix, 2026-12-09).
+  [wheel]="tools/web/wheel_flow.mjs --url=$P/app $B --sizes=1440x900 --layers=full,simple --out=$S/${TAG}_wheel"
   [share_flow]="tools/web/share_flow.mjs --url=$P/app --out=$S/${TAG}_share_web"
   [versions]="tools/web/versions_flow.mjs --url=$P --out=$S/${TAG}_versions"
   [age]="tools/web/age_flow.mjs --url=$P --out=$S/${TAG}_age"

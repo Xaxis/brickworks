@@ -9940,6 +9940,7 @@ func _build_ui() -> void:
 	# A wheel, a swipe or a button over a panel is the panel's. See
 	# CadCamera._begins_over_interface.
 	_camera.over_interface = _over_interface
+	_camera.wheel_kept = _wheel_kept
 	_built = true
 	# Shown, the assistant's panel comes as the window's first frame is drawn:
 	# its code is the biggest the app has, and before that frame it held
@@ -17681,6 +17682,66 @@ func _over_interface(point: Vector2) -> bool:
 	if over != null and (_cursors == null or not _cursors.is_shield(over)):
 		return true
 	return _over_panel_at(point)
+
+
+## Whether the interface keeps a wheel, a swipe or a pinch at a point
+## (CadCamera.wheel_kept). Beside the model, as for a press: a panel's.
+## Over the model's room, only what scrolls keeps it, or a dialog, a drawer
+## or an overlay laid over the room: the view cube, the notices and
+## Simple's round buttons and lines float there and let it through. The
+## cube kept every wheel and pinch (any control under the pointer did), so
+## a zoom with the pointer drifted onto it did nothing (zoomfix, 12-09).
+func _wheel_kept(point: Vector2) -> bool:
+	if not BwDialog.open_now().is_empty():
+		return true
+	if _over_model == null or not _model_rect().has_point(point):
+		return _over_interface(point)
+	var front: Control = _front_at(point)
+	if front != null and _scrolls(front):
+		return true
+	return _over_panel_at(point) and not _floats_at(point)
+
+
+## Whether a point is on something that floats over the model's room and
+## does not scroll ([method _wheel_kept]).
+func _floats_at(point: Vector2) -> bool:
+	if _layer == &"simple":
+		var more: Control = _simple.get("_more") as Control
+		if more != null and more.is_visible_in_tree() and bool(more.call("covers", point)):
+			return false
+		return _simple.covers(point)
+	var floating: Array[Control] = [_gizmo, _notices]
+	# The sub-assembly's banner and See inside's bar, over the room's top.
+	if _shell != null:
+		floating.append(_shell.banner)
+		if _shell.see_inside != null:
+			floating.append(_shell.see_inside.bar)
+	for float_over: Control in floating:
+		if float_over != null and float_over.is_visible_in_tree() \
+				and float_over.get_global_rect().has_point(point):
+			return true
+	return false
+
+
+## Whether a wheel at [param control] scrolls it or something it is in: a
+## list, a text, a slider, or a scrolled box with more than it shows.
+static func _scrolls(control: Control) -> bool:
+	var at: Node = control
+	while at is Control:
+		if at is ItemList or at is Tree or at is TextEdit or at is GraphEdit \
+				or at is ScrollBar or at is Slider or at is SpinBox:
+			return true
+		if at is ScrollContainer:
+			var box: ScrollContainer = at
+			if box.get_v_scroll_bar().visible or box.get_h_scroll_bar().visible:
+				return true
+		if at is RichTextLabel and (at as RichTextLabel).scroll_active \
+				and (at as RichTextLabel).get_v_scroll_bar().visible:
+			return true
+		if (at as Control).is_set_as_top_level():
+			break
+		at = at.get_parent()
+	return false
 
 
 func _over_panel_at(point: Vector2) -> bool:

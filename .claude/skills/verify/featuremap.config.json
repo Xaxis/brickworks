@@ -180,6 +180,13 @@
       "area": "view"
     },
     {
+      "kind": "cli",
+      "label": "the wheel and trackpad in a browser",
+      "entry": "tools/web/wheel_flow.mjs",
+      "reach": "node --env-file=.env tools/web/wheel_flow.mjs --url=http://127.0.0.1:PORT/index.html [--table]   (WheelKind's reading: python3 tools/minitest.py tests/test_wheel_kind.py)",
+      "area": "view"
+    },
+    {
       "kind": "ui",
       "label": "controls panel and hint",
       "entry": "src/ui/controls_hint.gd",
