@@ -296,6 +296,8 @@ func _ready() -> void:
 	shell.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: refresh())
 	if shell.inspector != null:
 		shell.inspector.steps_planned.connect(_on_steps_planned)
+	# A step edit moves no part: the step is asked again (Shell.steps_edited).
+	shell.steps_edited.connect(_on_steps_planned)
 	visibility_changed.connect(refresh)
 	if fit_tall:
 		size_flags_vertical = Control.SIZE_FILL

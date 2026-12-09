@@ -12,6 +12,13 @@
 class_name Shell
 extends Node
 
+## A step edit or a step's look went through [method change_steps] or
+## [method change_look], whether or not it changed anything: what shows a
+## part's step (SelectionCard's "Step 3 of 21") asks again. A step edit
+## moves no part, so nothing rebuilt said so, and the card kept the number
+## from before the edit (uxfixM).
+signal steps_edited
+
 ## The app (main.gd), for the things only it can do: turning the model,
 ## the timeline, the parts list, the minifigure builder.
 var app: Node
@@ -3485,6 +3492,7 @@ func change_steps(op: String, ids: Array, at: Instructions.Step, ask: bool = fal
 	# builder's verbs are its parts': the keys, the timeline, the menu and a
 	# session's edit_steps alike.
 	var said: Variant = ModelDocument.edit_world(world, "steps", _change_steps_now.bind(op, ids, at, ask))
+	steps_edited.emit()
 	return str(said) if said != null else ModelDocument.last_refusal
 
 
@@ -3899,6 +3907,7 @@ func change_look(op: String, at: Instructions.Step, fields: Dictionary = {}) -> 
 	# One edit of the model (ModelDocument.edit): the first look on a model
 	# with no steps of its own gives it its steps.
 	var said: Variant = ModelDocument.edit_world(world, "steps", _change_look_now.bind(op, at, fields))
+	steps_edited.emit()
 	return str(said) if said != null else ModelDocument.last_refusal
 
 

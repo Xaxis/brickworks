@@ -354,6 +354,19 @@ func _at_a_desk(again: bool = false) -> void:
 		var said_new: String = str(shell.bar.get("_status").text)
 		_check("New step on a part: the line a sentence (\"%s\")" % said_new,
 			said_new.begins_with("Made a new step of 1 part; now in step"))
+		# The inspector's card says the part's new step, as the line does: it
+		# kept "Step 1 of 20" after the edit (no part moved, nothing rebuilt).
+		var card: Control = _main.get("_selection_card")
+		var now_in: String = said_new.get_slice("now in step ", 1).strip_edges()
+		var card_step: String = ""
+		for _n: int in 600:
+			if card != null and (card.get("_stepper") as Control).is_visible_in_tree():
+				card_step = (card.get("_step") as Label).text
+				if card_step.begins_with("Step %s of " % now_in):
+					break
+			await process_frame
+		_check("...and the inspector's card says the part's new step (\"%s\", the line says step %s)"
+			% [card_step, now_in], card_step.begins_with("Step %s of " % now_in))
 		await _shot("7_step_line_new")
 		if builder.history_depth() > depth:
 			shell.run("undo")
