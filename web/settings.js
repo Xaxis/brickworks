@@ -758,7 +758,7 @@ async function load() {
   const ocOnly = madeUp(email());
   $("who").textContent = ocOnly
     ? say("Signed in with orangecheck. Brickworks has an id for you, not an email address, so it emails you nothing.")
-    : say("Signed in as {email}. Only you see the address; the gallery shows your profile’s name.", { email: email() });
+    : say("Email goes to {email}, which only you see.", { email: email() });
   $("delete-confirm").placeholder = ocOnly ? "" : email();
   $("delete-confirm").required = !ocOnly;
   $("delete-confirm").closest("label").hidden = ocOnly;
@@ -831,8 +831,46 @@ async function load() {
   }
   // Back from Stripe to #plan, which was not on the page until now.
   if (plan && location.hash === "#plan") $("plan")?.scrollIntoView({ block: "start" });
+  showSection();
   document.documentElement.dataset.settings = "ready";
 }
+
+// ---------------------------------------------------------------------------
+// Its sections a click apart (uxaudit5: one 3,600 px page): the list beside
+// the panel (.page-toc) names them, and the panel shows one at a time, as the
+// address's # says (#notifications). An older address's # (#email-part,
+// #delete-part, a mail's link) opens the section that holds that row, at
+// the row. The Beta section only while the beta is open; anything else,
+// Account.
+const SECTIONS = ["account", "appearance", "notifications", "privacy", "assistant", "beta", "reports"];
+
+function showSection() {
+  const asked = decodeURIComponent(location.hash.slice(1));
+  const row = !SECTIONS.includes(asked) && asked ? document.getElementById(asked) : null;
+  let section = SECTIONS.includes(asked) ? asked : row?.closest("[data-section]")?.dataset.section || "account";
+  if (section === "beta" && $("beta-part").hidden) section = "account";
+  for (const one of document.querySelectorAll(".settings .setting[data-section]")) {
+    one.classList.toggle("elsewhere", one.dataset.section !== section);
+  }
+  for (const link of document.querySelectorAll(".page-toc a[data-section]")) {
+    if (link.dataset.section !== section) {
+      link.removeAttribute("aria-current");
+      continue;
+    }
+    link.setAttribute("aria-current", "true");
+    // A phone's row of pills: the one shown in sight, never past the edge.
+    const row = link.closest("ul");
+    if (row && row.scrollWidth > row.clientWidth) {
+      row.scrollLeft += link.getBoundingClientRect().left - row.getBoundingClientRect().left
+        - (row.clientWidth - link.offsetWidth) / 2;
+    }
+  }
+  document.documentElement.dataset.section = section;
+  if (row && !row.classList.contains("elsewhere")) row.scrollIntoView({ block: "start" });
+}
+
+window.addEventListener("hashchange", showSection);
+showSection();
 
 // ---------------------------------------------------------------------------
 // This device's notifications (homescreen, 2026-11-22): on or off for this

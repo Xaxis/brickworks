@@ -15,13 +15,12 @@
 // at once.
 //
 // Your account in the header (2026-10-22, docs/SOCIAL.md U7, D10): Sign in
-// (a[data-account]) until you are, and then your avatar, carrying how many
-// new things there are for you, which opens the account menu: who you
-// are, Your profile, Notifications and Your feed (each with what is new in
-// it), Your lists, Saved, Settings, Send feedback (and for a beta tester the beta
-// hub; while the beta is open Report a bug, for everyone, whether its bar
-// is shown or not), the theme, for the site's owner alone Admin (the
-// console, /admin), and Sign out. On a phone the header has
+// (a[data-account]) until you are, and then your avatar, which opens the
+// account menu, row for row the studio's (uxfixJ, src/ui/account_panel.gd):
+// who you are, Your profile, Your models, Settings (and for a beta tester
+// the beta hub; while the beta is open Report a bug, for everyone, whether
+// its bar is shown or not), for the site's owner alone Admin (the console,
+// /admin), and Sign out. What is new is the bell's. On a phone the header has
 // no room for a fifth thing, so Menu becomes your avatar and holds the
 // same. Which of the two it is is known in this browser at once
 // (account.js keeps the session), and who you are and the counts from the
@@ -46,7 +45,7 @@
 import { askToSignIn, call, email, madeUp, say, signOut, signedIn, tellFeedCount, warmSignIn } from "/account.js";
 import { earlyOn } from "/early.js";
 import { alikeHtml, langAt } from "/card.js";
-import { avatarHtml, iconHtml, number } from "/kit.js";
+import { avatarHtml, avatarTone, iconHtml, number } from "/kit.js";
 import { blockPerson, drawBlockItem } from "/block.js";
 import { freshForOwner } from "/fresh.js";
 // The header's search, on every page this is (headsearch).
@@ -380,13 +379,25 @@ function badge(n, label = "") {
 // up (account.js madeUp), never to be shown as theirs.
 const addressOf = (state) => (madeUp(state.email) ? "" : state.email || "");
 
-/// Your avatar: your profile's, the address's letter only for an account
-/// with no profile, and a blank circle until the server has said which.
+/// Your avatar: your profile's, the address's letter on its colour for an
+/// account with no profile, and a blank circle until the server has said
+/// which. The letter is the studio's too (BwFace: the first letter of the
+/// address on avatarTone's colour of it, lower case). Handed to avatarHtml
+/// as a name, the address became the minifigure made from it (uxaudit5:
+/// the same account wore a minifigure here and a "D" in the studio): no
+/// minifigure is theirs until a handle is.
 function avatarOf(state, size) {
   const { me } = state;
+  const address = addressOf(state);
+  if (me === null && address) {
+    const face = document.createElement("span");
+    face.className = ["avatar", size, `c${avatarTone(address)}`].filter(Boolean).join(" ");
+    face.setAttribute("aria-hidden", "true");
+    face.textContent = address.charAt(0).toUpperCase();
+    return face;
+  }
   const made = document.createElement("template");
-  made.innerHTML = avatarHtml(me === undefined ? {} : me ? { handle: me.handle, name: me.name, picture: me.picture }
-    : { name: addressOf(state) }, { size });
+  made.innerHTML = avatarHtml(me ? { handle: me.handle, name: me.name, picture: me.picture } : {}, { size });
   return made.content.firstElementChild;
 }
 
@@ -397,10 +408,9 @@ function bone(kind) {
   return bar;
 }
 
-/// What the account menu holds: who you are, your places with their
-/// counts, and (once, at its end) the theme and Sign out. [menu]: on a
-/// phone's Menu, whose own links hold Plans and Desktop app already.
-function accountPart(state, { menu = false } = {}) {
+/// What the account menu holds: who you are and your places, the same on
+/// a laptop's avatar and in a phone's Menu (Admin and Sign out after it).
+function accountPart(state) {
   const part = document.createElement("div");
   part.className = "account-part";
   const whoIs = document.createElement("p");
@@ -419,37 +429,25 @@ function accountPart(state, { menu = false } = {}) {
   whoIs.append(avatarOf(state, ""), words);
   const places = document.createElement("nav");
   places.setAttribute("aria-label", say("Your account"));
-  const counted = { notifications: state.notifications, feed: state.feed };
   // Each place in the page's language: its copy (/de/feed).
   const at = langAt();
-  // Your profile, Your models, ... Settings, as the studio's account menu
-  // has them (uxfixF): Your models the profile's Models tab.
+  // One account menu, the studio's rows (src/ui/account_panel.gd): Your
+  // profile, Your models (the profile's Models tab) and Settings; then only
+  // what applies (the beta's rows, Admin) and Sign out (uxaudit5: eight
+  // rows here, four in the studio). Notifications and Your feed are the
+  // bell's, Saved and Your lists the profile's tabs, Plans, Desktop app,
+  // Send feedback and the theme the footer's.
   for (const [href, words, data] of [[`${at}/profile`, say("Your profile"), "profile"],
-    [`${at}/profile?tab=models`, say("Your models"), "models"],
-    [`${at}/notifications`, say("Notifications"), "notifications"], [`${at}/feed`, say("Your feed"), "feed"],
-    [`${at}/lists`, say("Your lists"), "lists"],
-    [`${at}/profile?tab=saved`, say("Saved"), "saved"], [`${at}/settings`, say("Settings"), "settings"],
-    // Your plan and the desktop app, where an account's menu keeps them
-    // since the header gave their links to the community (landing, 2026-11-22).
-    ...(menu ? [] : [[`${at}/plans`, say("Plans"), "plans"], [`${at}/download`, say("Desktop app"), "download"]])]) {
+    [`${at}/profile?tab=models`, say("Your models"), "models"], [`${at}/settings`, say("Settings"), "settings"]]) {
     const link = document.createElement("a");
     link.href = href;
     link.dataset.place = data;
     link.append(words);
-    const n = Number(counted[data]) || 0;
-    if (n > 0) link.append(" ", badge(n, say("{n} new", { n })));
     if (location.pathname + location.search === href || (location.pathname === href && !location.search)) link.setAttribute("aria-current", "page");
     places.append(link);
   }
-  // Send feedback (web/feedback.js, opened below), and for a beta tester
-  // the beta hub (an early feature: web/early.js), the beta's page since
-  // betahome, added once the server has said.
-  const feedback = document.createElement("a");
-  feedback.href = `${at}/feedback`;
-  feedback.dataset.feedback = "";
-  feedback.dataset.place = "feedback";
-  feedback.append(say("Send feedback"));
-  places.append(feedback);
+  // For a beta tester the beta hub (an early feature: web/early.js), the
+  // beta's page since betahome, added once the server has said.
   earlyOn("beta_hub").then((on) => {
     if (!on || places.querySelector('[data-place="beta-hub"]')) return;
     const hub = document.createElement("a");
@@ -457,7 +455,9 @@ function accountPart(state, { menu = false } = {}) {
     hub.dataset.place = "beta-hub";
     hub.append(say("Beta hub"));
     if (location.pathname === hub.getAttribute("href")) hub.setAttribute("aria-current", "page");
-    feedback.before(hub);
+    const report = places.querySelector('[data-place="report-bug"]');
+    if (report) report.before(hub);
+    else places.append(hub);
   }).catch(() => null);
   // Report a bug while the beta is open, for everyone, tester or not, and
   // there whether its bar is shown or hidden (bugbar, 2026-11-13): its
@@ -471,7 +471,7 @@ function accountPart(state, { menu = false } = {}) {
       report.dataset.place = "report-bug";
       report.dataset.reportBug = "";
       report.append(say("Report a bug"));
-      feedback.after(report);
+      places.append(report);
     }).catch(() => null);
   }
   part.append(whoIs, places);
@@ -661,18 +661,6 @@ function signOutButton() {
   return button;
 }
 
-/// The theme's three buttons, as the footer has them, pressed as chosen.
-function themeChoice() {
-  const footer = document.querySelector(".site-foot .theme-choice");
-  if (!footer) return null;
-  const copy = footer.cloneNode(true);
-  const chosen = window.brickworksTheme?.chosen?.() || "system";
-  for (const button of copy.querySelectorAll("[data-theme-choice]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.themeChoice === chosen));
-  }
-  return copy;
-}
-
 function drawSignedOut() {
   for (const link of document.querySelectorAll(".site-head a[data-account]")) {
     link.hidden = false;
@@ -718,7 +706,7 @@ function drawSignedIn(state) {
     list.className = "menu-list";
     const place = list.contains(document.activeElement) ? document.activeElement : null;
     const again = place && (place.dataset.place || (place.classList.contains("sign-out") ? "sign-out" : ""));
-    list.replaceChildren(accountPart(state), ...[themeChoice()].filter(Boolean), ...adminPart(state), signOutButton());
+    list.replaceChildren(accountPart(state), ...adminPart(state), signOutButton());
     if (again) (list.querySelector(`[data-place="${again}"]`) || (again === "sign-out" ? list.querySelector(".sign-out") : null))
       ?.focus({ preventScroll: true });
   }
@@ -732,7 +720,7 @@ function drawSignedIn(state) {
     list.querySelector(".account-part")?.remove();
     list.querySelector(".menu-owner")?.remove();
     list.querySelector(".sign-out")?.remove();
-    list.querySelector("nav")?.after(accountPart(state, { menu: true }));
+    list.querySelector("nav")?.after(accountPart(state));
     list.append(...adminPart(state), signOutButton());
   }
 }

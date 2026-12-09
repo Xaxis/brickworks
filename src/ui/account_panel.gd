@@ -164,7 +164,8 @@ func setup(with_account: Account) -> void:
 	# What applies to this account alone, under a line of its own.
 	_extras = _rule()
 	column.add_child(_extras)
-	_admin = _row(column, "Accounts and connectors (admin)", "", func() -> void:
+	# "Admin", the site's menu's word for the same row (web/follow.js adminPart).
+	_admin = _row(column, "Admin", "Accounts and connectors, in your browser", func() -> void:
 		Outside.open_link(Origin.here() + "/admin"))
 	# The beta's testers: one row while the beta is open (_follow), what a
 	# press said under it.

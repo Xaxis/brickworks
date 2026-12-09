@@ -1278,6 +1278,16 @@ plan with Claude as the client.
   only what changed, and redraws the page with no reload.
 - `your settings page` (`web/settings.html`, `web/settings.js`):
   `/settings`, noindex (the account page's settings until 2026-10-22).
+  Its sections a click apart (uxfixJ, uxaudit5: one 3,600 px page): the
+  `.page-toc` names Account, Appearance, Notifications, Privacy,
+  Assistant, Beta (while open) and Your reports (`a[data-section]`, the
+  current one `aria-current="true"`); every `.setting[data-section]` not of
+  the address's `#section` is `.elsewhere` (display none; `showSection`, on
+  load and `hashchange`; `documentElement.dataset.section` says which), an
+  older `#row-id` (`#email-part`, `#delete-part`) opens its row's section at
+  the row, anything else Account. Each row one line of words; an on/off
+  choice is `input[type=checkbox].switch` (site.css), the grid of what you
+  hear of keeps its boxes.
   Signed out: Sign in. Signed in, one `.settings` panel: Profile (`#profile-line`,
   Edit profile to `/profile?edit=1`), Appearance (`#theme-part`), Email
   (`#who`, `#mail-comments` and `#mail-kinds`), Privacy (`#age-said`,
@@ -1939,7 +1949,12 @@ plan with Claude as the client.
   Since sitepolish (2026-11-23, docs/DESIGN_SYSTEM.md "Width", "Empty",
   "Gate", "Own, Want and Save"): every page keeps `--gutter` from the
   window's edge (16, 24 from 600 px, 32 from 1200 px); `.state` is a quiet
-  panel, centred; Settings and Notifications signed out are a `.gate`
+  panel, centred, its line solid (uxfixJ); a list with nothing in it is
+  the one empty state, `.state.empty` (`web/card.js` `emptyHtml`, or the same
+  markup in a page: `.state-pic` with the list's icon, one line, at most one
+  `.cta` way on): Notifications' inbox, Done and a kind with none, the feed
+  following nobody and quiet, a list of yours, a search that found nothing,
+  a challenge's quick build with no entries; Settings and Notifications signed out are a `.gate`
   panel; a card's Save shows with a mouse only on the card's hover or
   focus, or while kept (always on touch), and only its icon in a phone's
   two-up grid; the feed is `--page` wide as Notifications is. Seen by eye:
@@ -2505,16 +2520,23 @@ plan with Claude as the client.
   is new: notifications and the feed together, as `?op=feed_count`'s
   `count`), labelled "Your account, N new"; its `.menu-list` holds
   `.account-part` (`.menu-who`: avatar, name, @handle; then `nav` links
-  `data-place` profile, notifications, feed, saved, settings, the two
-  with their own `.count`; Send feedback; while the beta is open Report a
-  bug, `a[data-report-bug]`, for everyone), the footer's theme choice,
+  `data-place` profile, models, settings, row for row the studio's
+  account menu (`src/ui/account_panel.gd`; uxfixJ, uxaudit5: eight rows
+  here, four there): for a beta tester `beta-hub`, while the beta is open
+  Report a bug, `a[data-report-bug]`, for everyone; notifications and the
+  feed are the bell's, Saved and lists the profile's, the theme, Plans,
+  Desktop app and Send feedback the footer's),
   for the site's owner alone `.menu-owner` (Admin, the gauge icon, to
   /admin: drawn only from `?op=feed_count`'s `admin: true`, which no other
   answer has, not even false, and kept with who you are; bugbar,
   2026-11-13; `tests/test_menu_admin.py`, console browser flow's section
   11) and `button.sign-out`. Under 600 px (860 and under before 2026-10-26) the avatar menu is hidden and
   `details.menu`'s summary becomes the avatar (`.account-btn`), its list
-  the site's links, the same `.account-part`, the theme and Sign out. Open,
+  the site's links, the same `.account-part`, the theme and Sign out. An
+  account with no profile wears its address's first letter on
+  `avatarTone(address)`'s colour (`avatarOf`), as the studio's BwFace does;
+  before uxfixJ it wore `minifigOf(address)`, a minifigure the studio never
+  showed. Open,
   a header menu is over the beta bar and at most the window's height,
   scrolling in itself past it: Sign out in the window and nothing over it
   at 390x844 and 375x667 with the bar shown (betahome browser flow, back;

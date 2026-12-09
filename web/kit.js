@@ -7,7 +7,7 @@
 // functions, so a server page draws them as a browser does: passed on from
 // here, so a page asks the kit for the whole kit. And every scroller on the
 // page (web/scroller.js), and the page's words in its language (say).
-export { ICONS, avatarHtml, avatarTone, awardsHtml, iconButtonHtml, iconHtml, number, say } from "./card.js";
+export { ICONS, avatarHtml, avatarTone, awardsHtml, emptyHtml, iconButtonHtml, iconHtml, number, say } from "./card.js";
 import { say } from "./card.js";
 import { toastRegion } from "./toast.js";
 import "./scroller.js";

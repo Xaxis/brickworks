@@ -157,11 +157,13 @@ ui:mute a model's notifications
 
 ## The account menu {#account-menu}
 
-Signed in, your avatar at the top right of every page opens your name and handle, **Your profile**, **Your models** (your profile's Models tab), **Notifications** and **Your feed** with their counts, **Saved**, **Settings**, **Beta hub** (for a [beta tester](/docs/beta)), **Send feedback** ([feedback](/docs/feedback)), the theme (**System**, **Light**, **Dark**) and **Sign out**, as the studio's account menu has them. On a phone the same avatar holds the site's menu too.
+Signed in, your avatar at the top right of every page opens your name and handle (or your address, before you make a profile), **Your profile**, **Your models** (your profile's Models tab), **Settings**, **Beta hub** (for a [beta tester](/docs/beta)) and **Report a bug** while the beta is open, and **Sign out**: the same rows as the studio's account menu, under the same face. Your saved models and your lists are tabs of your profile; the theme, **Send feedback**, Plans and the desktop app are in every page's footer. On a phone the same avatar holds the site's menu too.
+
+Before you make a profile your face is the first letter of your address on a colour of its own, in the studio and on the site alike; once you have a handle it is the minifigure made from it, or the picture you choose on Edit profile.
 
 The bell just left of your avatar (beside it on a phone too) carries what is new for you, as the studio's does: your avatar carries no count. It opens **Newest**, your five newest [notifications](#notifications), each with its picture, the first five of the page: one opens its place, the comment or the photo itself. Looking at them there does not count them as seen. Under them, **All notifications**, and **Your feed** while something is new in it.
 
-![The account menu open under the avatar: your name and handle, Your profile, Notifications and Your feed with their counts, Your lists, Saved, Settings, Plans, Desktop app, Send feedback, the newest five notifications with their pictures, the theme as System, Light and Dark, and Sign out.](/docs/img/profile-menu.webp "The account menu.")
+![The account menu open under the avatar: your name and handle, Your profile, Your models, Settings and Sign out, the studio's rows.](/docs/img/profile-menu.webp "The account menu, the same as the studio's.")
 
 <!-- covers
 ui:the account menu
@@ -170,9 +172,9 @@ ui:the account menu's newest five
 
 ## Settings {#settings}
 
-[brickworks.diy/settings](/settings), from the account menu:
+[brickworks.diy/settings](/settings), from the account menu, is in sections a click apart: **Account**, **Appearance**, **Notifications**, **Privacy**, **Assistant**, **Beta** (while it is open) and **Your reports**, listed down the side (a row of tabs on a phone), one shown at a time, each setting a line of words beside its control. Something on or off is a switch. An address ending in a section's name (`/settings#notifications`) opens that section.
 
-- **Profile**: **Edit profile**.
+- **Account**: **Profile** (**Edit profile**), how you sign in, **Sign out** and **Delete account**.
 - **Appearance**: **System**, **Light** or **Dark**, kept in this browser and with your account.
 - **Notifications**: **On this device**, **Notify me on this device** shows what you choose to have pushed (below) as this device's own notification within the minute: at first replies to your comments and mentions of you. Your browser asks whether to allow it only once you tick it, and each device you use is chosen on its own; signing out there, from any page, stops it there, and so does that sign-in ending any other way. **Turn off on every device** stops it everywhere at once, a phone left somewhere included. Several notifications about one model, or one thread of Talk, within three minutes come as one, which says how many more. On an iPhone or iPad (iOS 16.4 or later), [add Brickworks to your Home Screen](/docs/web-and-desktop#install) first and turn it on there: it opens in the studio, so open its menu, **Back to brickworks.diy**, then **Menu › Settings**. **Install Brickworks** is here too while your browser offers it.
   **What you hear of, and where**: a row for each kind (comments on your models, replies to your comments, mentions of you, photos of builds of your models, remixes, likes, new posts in Talk threads you follow, challenges, who won one you entered or voted in, levels of achievements, news from Brickworks) and a box for each place: **Here** (the bell, and your [notifications](#notifications)), **Push** (each device you turned on) and **Email** (one email a day at most, from the address sign-in codes come from). Everything comes here until you untick it; push is replies and mentions until you tick more; email is off until you tick it. Untick a kind everywhere and you do not hear of it at all. Each box says what it did under the grid.
@@ -186,13 +188,13 @@ ui:the account menu's newest five
 - **Privacy**: your age answer, **Show on my profile whom I follow**, and **Show on my profile the models I liked** (the Likes tab).
 - **Assistants**: the AI apps that can work in your Brickworks tabs ([the connector](/docs/connector)).
 - **Your reports**: **Send feedback**, and each report you sent with where it stands and our answer ([feedback](/docs/feedback#yours)).
-- **Sign out** and **Delete account** ([your account](/docs/account#delete)).
+- **Sign out** and **Delete account**, under Account ([your account](/docs/account#delete)).
 
-While the [beta](/docs/beta) is open, **Beta** comes after Profile.
+While the [beta](/docs/beta) is open, **Beta** comes after Assistant.
 
-![Settings: the contents list down the side, and Profile, Appearance with System, Light and Dark, and Notifications with this device's and the grid of what you hear of, and where.](/docs/img/settings-page.webp "brickworks.diy/settings.")
+![Settings: its sections down the side, Account, Appearance, Notifications, Privacy, Assistant and Your reports, and Account open: Profile with Edit profile, How you sign in, Sign out and Delete this account, a line each.](/docs/img/settings-page.webp "brickworks.diy/settings: one section at a time.")
 
-![Settings › Notifications: On this device with Notify me on this device, then What you hear of, and where: a row for each of the eleven kinds, from comments on your models to news from Brickworks, each with a box for Here, Push and Email, then Your feed by email and Muted models with the boat and its Unmute.](/docs/img/settings-kinds.webp "Settings › Notifications: each kind here, by push, by email, or not at all.")
+![Settings › Notifications: Notify me on this device as a switch, then What you hear of, and where: a row for each of the eleven kinds, from comments on your models to news from Brickworks, each with a box for Here, Push and Email, then Your feed by email's switches and Muted models with the boat and its Unmute.](/docs/img/settings-kinds.webp "Settings › Notifications: each kind here, by push, by email, or not at all.")
 
 ![The same grid on a phone: each kind's words, and its three boxes, each a finger's size.](/docs/img/settings-kinds-phone.webp "On a phone, at 390 px.")
 

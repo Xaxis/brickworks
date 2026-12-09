@@ -4933,8 +4933,11 @@ msgstr "Deinen Feed öffnen"
 msgid "New models from people you follow, and photos, comments and remixes of yours, on brickworks.diy"
 msgstr "Neue Modelle von Leuten, denen du folgst, und Fotos, Kommentare und Remixe deiner Modelle, auf brickworks.diy"
 
-msgid "Accounts and connectors (admin)"
-msgstr "Konten und Konnektoren (Admin)"
+msgid "Admin"
+msgstr "Verwaltung"
+
+msgid "Accounts and connectors, in your browser"
+msgstr "Konten und Konnektoren, in deinem Browser"
 
 msgid "Sign out"
 msgstr "Abmelden"

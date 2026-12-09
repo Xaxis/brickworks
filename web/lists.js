@@ -24,7 +24,7 @@
 // Every word a person typed (a list's name and description) goes on the
 // page as text, never markup.
 import { askToSignIn, call, signedIn, token } from "/account.js";
-import { counted, iconHtml, langAt, modelCard, number, say, told } from "/card.js";
+import { counted, emptyHtml, iconHtml, langAt, modelCard, number, say, told } from "/card.js";
 import { forget } from "/keep.js";
 import { kindOf, setNumbersIn } from "/set_numbers.js";
 import { toast } from "/kit.js";
@@ -302,12 +302,13 @@ function drawItems() {
   const empty = $("empty");
   empty.hidden = items.length > 0;
   if (!items.length) {
+    // The one empty state (web/card.js emptyHtml): the list's picture, its
+    // line and its one way on.
     const [words, [href, label]] = emptySaid();
-    const link = make("a", "cta ghost", label);
-    link.href = href;
-    const actions = make("div", "actions");
-    actions.append(link);
-    empty.replaceChildren(make("p", "", words), actions);
+    const made = document.createElement("template");
+    made.innerHTML = emptyHtml({ icon: current === "saved" ? "save" : "library", line: words, action: label, href });
+    empty.className = "state empty";
+    empty.replaceChildren(...made.content.firstElementChild.childNodes);
   }
   $("select").hidden = !items.length && !selecting;
 }
