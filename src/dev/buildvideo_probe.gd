@@ -109,11 +109,14 @@ func _by_hand() -> void:
 	_shell().run("render")
 	actions += 1
 	await _frames(20)
+	# Building is a tab at Render's head (uxaudit5 #2), its 20 s the length it
+	# starts at: Render, Building, Return.
 	var choices: ScrollContainer = _named("render_choices")
-	choices.ensure_control_visible(_named("render_length_%d" % SECONDS))
-	await _frames(6)
-	await _click(_named("render_length_%d" % SECONDS))
+	await _click(_named("render_kind_building"))
 	actions += 1
+	_check("Building's length is its own choice, %d s chosen" % SECONDS,
+		(_named("render_length_%d" % SECONDS) as Button).is_visible_in_tree()
+		and (_named("render_length_%d" % SECONDS) as Button).button_pressed)
 	# The choices at their foot for the picture: Building's words under its lengths.
 	choices.scroll_vertical = int(choices.get_v_scroll_bar().max_value)
 	await _shot("dialog_building")
@@ -131,6 +134,10 @@ func _by_hand() -> void:
 	_check("in %d actions from the model (Render, Building's %d s, Return): %s, %.0f s" % [actions,
 		SECONDS, last.get("kind", "nothing"), took], actions <= 3 and last.get("kind", "") == "building")
 	await _shot("dialog_built")
+	# Looked at, then kept: Return again is Save, the primary now.
+	await _key(KEY_ENTER)
+	await _frames(6)
+	last = _dialog._last
 	var frames: int = SECONDS * 24
 	var webp: String = _path_of(last, ".webp")
 	_files(webp, frames, "the dialog's")
@@ -168,7 +175,7 @@ func _timeline_order() -> PackedInt64Array:
 func _watch(order: PackedInt64Array) -> void:
 	_watched = order
 	_seen.clear()
-	var said := RegEx.create_from_string("^frame (\\d+) of (\\d+)$")
+	var said := RegEx.create_from_string("^Frame (\\d+) of (\\d+)$")
 	_dialog.renderer.progress.connect(func(_fraction: float, words: String) -> void:
 		var found: RegExMatch = said.search(words)
 		if found == null:

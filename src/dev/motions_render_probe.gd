@@ -279,7 +279,9 @@ func _open_dialog() -> void:
 	await _frames(20)
 	_check("File, Render opens the dialog", _dialog.visible)
 	var named: Dictionary = _dialog.controls_by_name()
-	var scroll: ScrollContainer = (named["render_motion"] as Control).get_parent().get_parent()
+	# Animation is a tab at Render's head, its choices its own (uxaudit5 #2).
+	await _click(named["render_kind_animation"])
+	var scroll: ScrollContainer = named["render_choices"] as ScrollContainer
 	scroll.ensure_control_visible(named["render_camera_moves"])
 	await _frames(6)
 	var inside: Rect2 = _dialog.get_global_rect()
@@ -328,6 +330,7 @@ func _select_camera(key: String) -> void:
 	var was: bool = _dialog.visible
 	if not was:
 		await _open_dialog()
+	await _click(_dialog.controls_by_name()["render_kind_animation"])
 	await _click(_dialog.controls_by_name()[key])
 	if not was:
 		_dialog.close()
@@ -338,8 +341,9 @@ func _select_camera(key: String) -> void:
 ## as a person does; what came of it once it is done.
 func _render(name: String, camera: String) -> Dictionary:
 	_select(name)
-	await _click(_dialog.controls_by_name()[camera])
+	# The camera is the Animation tab's own choice (uxaudit5 #2): the tab first.
 	await _click(_dialog.controls_by_name()["render_kind_animation"])
+	await _click(_dialog.controls_by_name()[camera])
 	await _click(_dialog.controls_by_name()["render_go"])
 	for _n: int in 20000:
 		await process_frame
