@@ -146,9 +146,10 @@ func _sets_in_window() -> void:
 	# File › Compare holds the compares (subexport), Compare with the set last
 	# (setcheck).
 	var compare_rows: Array = Shell.SUBMENUS.get("compares", [])
-	_check("File › Compare lists it after Compare with… (%s)" % Keymap.menu_row("compare_sets"),
+	# Tools › Compare since menus2 (12-06), as keys3 reads it.
+	_check("Tools › Compare lists it after Compare with… (%s)" % Keymap.menu_row("compare_sets"),
 		compare_rows == ["compare", "compare_sets", "compare_set"]
-		and Keymap.menu_row("compare_sets") == "File › Compare › Compare two sets or models")
+		and Keymap.menu_row("compare_sets") == "Tools › Compare › Compare two sets or models")
 	var command: Shell.Command = _shell.command("compare_sets")
 	_check("its row reads \"%s\"" % (command.words if command != null else "(none)"),
 		command != null and command.words == "Compare two sets or models…")
@@ -241,7 +242,7 @@ func _car_from_7140() -> void:
 	var placed: int = _store.open("res://models/car.ldr")
 	_bar.opened.emit(placed)
 	await _frames(30)
-	_check("another model opened closes the comparison", not _compare.visible)
+	_check("another model opened closes the comparison", not _compare.call("is_open"))
 	# What the car needs beyond 7140, by Collection's own sums: the car as What
 	# do I need? counts it, the set's rows in the same spelling.
 	var stock: Inventory = Inventory.of(_world, _library, _store.scenery)
@@ -483,9 +484,13 @@ func _names_shown() -> void:
 		name != null and not name.text.is_empty() and width >= 120.0)
 
 
-## The sheet inside the window, and each of its controls inside it.
+## The sheet inside the window, and each of its controls inside it. The sheet
+## is the system's dialog holding the parts (uxfixE): its face, where it is
+## drawn, its layer's scale and all.
 func _placed() -> void:
-	var sheet: Rect2 = _compare.get_global_rect()
+	var held: BwPanel = _compare.get("_parts_panel")
+	var face: Control = held.dialog.get("_panel") if held != null else _compare
+	var sheet: Rect2 = _drawn(face)
 	# In the UI's own units, as the sheet's rect is (the window is scaled).
 	var window: Rect2 = root.get_visible_rect()
 	var outside: Array = []
@@ -493,11 +498,17 @@ func _placed() -> void:
 		var control: Control = _controls()[name]
 		if control == null or not control.is_visible_in_tree():
 			continue
-		if not sheet.grow(0.5).encloses(control.get_global_rect()):
-			outside.append("%s %s" % [name, control.get_global_rect()])
+		if not sheet.grow(0.5).encloses(_drawn(control)):
+			outside.append("%s %s" % [name, _drawn(control)])
 	_check("the sheet (%s) inside the %s window, every control inside it (%s)" % [sheet, _size,
 		"all" if outside.is_empty() else ", ".join(outside)],
 		window.grow(0.5).encloses(sheet) and outside.is_empty() and sheet.size.x >= 300.0)
+
+
+## [param control]'s rect where it is drawn, its layer's transform included.
+func _drawn(control: Control) -> Rect2:
+	var t: Transform2D = control.get_global_transform_with_canvas()
+	return Rect2(t.origin, control.size * t.get_scale())
 
 
 ## A Pick a Brick CSV: "rows" element -> quantity, and "faults", each a way it

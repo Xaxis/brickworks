@@ -111,8 +111,9 @@ func retheme() -> void:
 	BwTheme.redress(self)
 
 
+## Open in any mode: the side panel shown, or the parts dialog up.
 func is_open() -> bool:
-	return visible
+	return visible or _parts_up
 
 
 ## Compare the model on the baseplate with [param saved], one of its saves.
@@ -122,7 +123,7 @@ func open_with(saved: ModelVersions.Version) -> bool:
 	if text.is_empty():
 		say.call("could not read that save of %s" % store.title)
 		return false
-	if visible and mode != SAVE:
+	if is_open() and mode != SAVE:
 		close()
 	_show_mode(SAVE)
 	if not visible:
@@ -146,16 +147,21 @@ func open_with(saved: ModelVersions.Version) -> bool:
 ## back if it was on, and with [param restore_view] the camera where it was
 ## (not when another model has replaced this one).
 func close(restore_view: bool = true) -> void:
-	if not visible:
+	if not is_open():
 		return
-	visible = false
 	set_process(false)
 	if mode == PARTS:
+		_parts_up = false
+		# Its dialog put away too, when anything but its own × or Escape
+		# closed it (another model opened, Stress asked for).
+		if _parts_column != null and _parts_column.visible:
+			_parts_column.visible = false
 		if thumbnails != null:
 			thumbnails.watch(self, [])
 		_asked += 1
 		closed.emit()
 		return
+	visible = false
 	world.set_stress(false)
 	_drop_ghosts()
 	if _stress_was and stress != null:
@@ -566,7 +572,7 @@ func fields() -> Dictionary:
 
 ## Where each control is, for a probe or a browser test to press.
 func controls_by_name() -> Dictionary:
-	if not visible:
+	if not is_open():
 		return {}
 	if mode == PARTS:
 		return _parts_controls()
@@ -579,11 +585,13 @@ func controls_by_name() -> Dictionary:
 
 ## Which the panel shows: one of the model's saves drawn on it ([constant
 ## SAVE]), or the parts of any two of a set, a saved model and the model open
-## now ([constant PARTS]), a sheet over the model as the parts list is.
+## now ([constant PARTS]), the system's dialog over the window (BwPanel; a
+## sheet on a phone), as the parts list is.
 const SAVE := "save"
 const PARTS := "parts"
-## The parts sheet's largest size; inset 14 px in a smaller model area.
-const PARTS_SIZE := Vector2(780, 620)
+## The parts dialog's largest size, in the surfaces' units; a smaller window
+## gives it what it has (BwDialog).
+const PARTS_SIZE := Vector2(780, 640)
 ## A row's height, its picture's side, as the parts list's.
 const ROW := 30
 ## What each list is, by its tab.
@@ -606,9 +614,14 @@ var lists: Array = []
 
 var _save_column: VBoxContainer
 var _parts_column: VBoxContainer = null
+## The system's dialog holding the parts column, and whether it is up: the
+## side panel's own place is the save's and the set's, never this one's.
+## Placed by hand over the model area, it stood under the inspector with its
+## × covered and never closed by a click (uxaudit4 #2).
+var _parts_panel: BwPanel = null
+var _parts_up: bool = false
 ## Where Shell put the panel for a save, put back when one is compared again.
 var _side_place: Dictionary = {}
-var _parts_close: Button
 var _swap: Button
 var _go: Button
 var _pick: Array[OptionButton] = []
@@ -634,14 +647,16 @@ var comparing: bool = false
 ## time, or a set to type for A and the model open now for B; compared at once
 ## when both are there.
 func open_parts() -> void:
-	if visible and mode != PARTS:
+	if is_open() and mode != PARTS:
 		close()
 	_show_mode(PARTS)
 	_fill_picks()
 	_buy_note.visible = false
 	comparing = false
 	_go.disabled = false
-	visible = true
+	_parts_up = true
+	# Shown, its column opens the system's dialog round it (BwPanel).
+	_parts_column.visible = true
 	set_process(true)
 	if thumbnails != null:
 		_list_sight.forget()
@@ -705,16 +720,18 @@ func _show_mode(which: String) -> void:
 		_build_parts()
 	if which == SET and _set_column == null:
 		_build_set()
-	if which != SAVE and _side_place.is_empty():
+	if which == SET and _side_place.is_empty():
 		_side_place = {"anchors": [anchor_left, anchor_top, anchor_right, anchor_bottom],
 			"offsets": [offset_left, offset_top, offset_right, offset_bottom],
 			"grow": [grow_horizontal, grow_vertical]}
 	mode = which
 	_save_column.visible = which == SAVE
-	if _parts_column != null:
-		_parts_column.visible = which == PARTS
 	if _set_column != null:
 		_set_column.visible = which == SET
+	# The parts are the dialog's (open_parts shows them): the side panel is
+	# left where it is, hidden.
+	if which == PARTS:
+		return
 	custom_minimum_size.x = SET_WIDE if which == SET else WIDE
 	# For a finger it is placed and sized as Main's panels are, whatever it
 	# shows (TouchSizing, Shell._make_compare): placed as on a desktop, a
@@ -723,9 +740,7 @@ func _show_mode(which: String) -> void:
 		if which == SET:
 			_place_set()
 		return
-	if which == PARTS:
-		_place_parts()
-	elif not _side_place.is_empty():
+	if not _side_place.is_empty():
 		_set_place(_side_place["anchors"], _side_place["offsets"])
 		grow_horizontal = _side_place["grow"][0]
 		grow_vertical = _side_place["grow"][1]
@@ -747,91 +762,49 @@ func _set_place(anchors: Array, offsets: Array) -> void:
 		set_offset(side, float(offsets[side]))
 
 
-## Centred over the model, as large as [constant PARTS_SIZE] where there is
-## room and inset 14 px from its edges where there is not.
-func _place_parts() -> void:
-	if is_in_group(TouchSizing.GROUP):
-		return
-	var area: Vector2 = (get_parent() as Control).size if get_parent() is Control \
-		else get_viewport_rect().size
-	var room: Vector2 = (area - Vector2(28.0, 28.0)).max(Vector2(WIDE, 240.0))
-	var wanted := Vector2(minf(PARTS_SIZE.x, room.x), minf(PARTS_SIZE.y, room.y))
-	_set_place([0.5, 0.5, 0.5, 0.5], [-wanted.x / 2.0, -wanted.y / 2.0, wanted.x / 2.0,
-		wanted.y / 2.0])
-	grow_horizontal = Control.GROW_DIRECTION_BOTH
-	grow_vertical = Control.GROW_DIRECTION_BOTH
-	# A wrapping label is as tall as its words at the width it has, and before
-	# its first layout it has none: one word a line, a sheet taller than the
-	# window. Each is given the width it will have.
-	var inside: float = wanted.x - get_theme_stylebox("panel").get_minimum_size().x
-	_sides.custom_minimum_size.x = maxf(120.0, inside - _go.get_combined_minimum_size().x - 8.0)
-	_buy.custom_minimum_size.x = inside
-	_buy_note.custom_minimum_size.x = inside
-
-
+## The parts column, held by the system's dialog (BwPanel: centred over the
+## window, a sheet on a phone), titled by it and closed by its × and Escape.
+## Every word and control in it takes the theme's role, as every dialog's do.
 func _build_parts() -> void:
 	_parts_column = VBoxContainer.new()
-	_parts_column.add_theme_constant_override("separation", 8)
-	_parts_column.visible = false
-	add_child(_parts_column)
-	if get_parent() is Control:
-		(get_parent() as Control).resized.connect(func() -> void:
-			if visible and mode == PARTS:
-				_place_parts())
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 8)
-	_parts_column.add_child(header)
-	var title := Label.new()
-	title.text = "Compare two sets or models"
-	title.add_theme_font_size_override("font_size", 14)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.clip_text = true
-	header.add_child(title)
-	_swap = _button(header, "Swap", _swap_sides,
-		"A in B's place and B in A's: what to buy to build the other")
-	_parts_close = BwDialog.close_control(func() -> void: close(), "Stop comparing (Esc)")
-	header.add_child(_parts_close)
+	_parts_column.name = "CompareParts"
+	_parts_column.theme_type_variation = &"DialogColumn"
 	for n: int in 2:
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
 		_parts_column.add_child(row)
 		var letter := Label.new()
 		letter.text = ["A", "B"][n]
-		letter.custom_minimum_size = Vector2(14, 0)
-		letter.add_theme_font_size_override("font_size", 13)
+		letter.theme_type_variation = &"FieldLabel"
+		letter.custom_minimum_size = Vector2(16, 0)
+		letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(letter)
 		var pick := OptionButton.new()
+		pick.theme_type_variation = &"FieldOption"
 		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pick.clip_text = true
-		pick.add_theme_font_size_override("font_size", 12)
+		pick.fit_to_longest_item = false
 		pick.tooltip_text = ["What you have: a set, a saved model or the model open now",
 			"What you want to build: a set, a saved model or the model open now"][n]
+		pick.accessibility_name = ["A, what you have", "B, what you want to build"][n]
 		pick.item_selected.connect(func(_index: int) -> void: _picked(n))
 		row.add_child(pick)
 		var number := LineEdit.new()
+		number.theme_type_variation = &"Field"
 		number.placeholder_text = "Set number, as 7140"
-		number.custom_minimum_size = Vector2(150, 0)
-		number.add_theme_font_size_override("font_size", 12)
+		number.custom_minimum_size = Vector2(180, 0)
 		number.tooltip_text = "A set's number, as on its box: 7140 or 7140-1"
+		number.accessibility_name = "%s, a set's number" % ["A", "B"][n]
 		number.text_submitted.connect(func(_text: String) -> void: compare_parts())
 		row.add_child(number)
 		_pick.append(pick)
 		_number.append(number)
-	var summary := HBoxContainer.new()
-	summary.add_theme_constant_override("separation", 8)
-	_parts_column.add_child(summary)
 	_sides = Label.new()
+	_sides.theme_type_variation = &"DialogBody"
 	_sides.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sides.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sides.add_theme_font_size_override("font_size", 12)
-	_sides.modulate = Color(1, 1, 1, 0.85)
-	summary.add_child(_sides)
-	_go = _button(summary, "Compare", compare_parts,
-		"The parts in both, in only one, and what to buy to build B from A")
-	_go.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_parts_column.add_child(_sides)
 	_tabs = TabBar.new()
 	_tabs.clip_tabs = true
-	_tabs.add_theme_font_size_override("font_size", 12)
 	for words: String in ["In both", "Only in A", "Only in B"]:
 		_tabs.add_tab(words)
 	_tabs.tab_changed.connect(func(_tab: int) -> void: _show_list())
@@ -839,22 +812,24 @@ func _build_parts() -> void:
 	_list_scroll = ScrollContainer.new()
 	_list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Four rows at the least, however short the window: the list is what it
+	# is for, and the dialog's body scrolls round it below that.
+	_list_scroll.custom_minimum_size = Vector2(0, ROW * 4 + 6)
 	_parts_column.add_child(_list_scroll)
 	_list_rows = GridContainer.new()
 	_list_rows.columns = 1
 	_list_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_rows.add_theme_constant_override("v_separation", 2)
 	_list_scroll.add_child(_list_rows)
 	_list_sight = ThumbTile.Sight.new(_list_scroll, _list_rows)
 	_parts_column.add_child(HSeparator.new())
 	_buy = Label.new()
+	_buy.theme_type_variation = &"DialogBody"
 	_buy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_buy.add_theme_font_size_override("font_size", 12)
+	_buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_parts_column.add_child(_buy)
 	# The parts list's three shops, as its own buttons offer the model's.
 	var shops := HFlowContainer.new()
-	shops.add_theme_constant_override("h_separation", 8)
-	shops.add_theme_constant_override("v_separation", 6)
+	shops.theme_type_variation = &"ButtonFlow"
 	_parts_column.add_child(shops)
 	for shop: Array in [
 			["bricklink", "BrickLink", "A BrickLink wanted list (.xml) of these, to upload under Wanted › Upload"],
@@ -862,10 +837,49 @@ func _build_parts() -> void:
 			["pickabrick", "LEGO® Pick a Brick",
 				"A list of LEGO® element numbers (.csv) of these, to upload at LEGO® Pick a Brick: the parts it has no number for are named"]]:
 		var kind: String = shop[0]
-		_shops[kind] = _button(shops, shop[1], func() -> void: await buy_from(kind), shop[2])
-	_buy_note = _words(_parts_column, 12, 0.8)
+		_shops[kind] = _act(shops, shop[1], func() -> void: await buy_from(kind), shop[2],
+			&"SecondaryButton")
+	_buy_note = Label.new()
+	_buy_note.theme_type_variation = &"FieldHelp"
+	_buy_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_buy_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_buy_note.visible = false
+	_parts_column.add_child(_buy_note)
+	# Its answers at its foot, as every dialog's: the secondary, then the
+	# primary, at the right.
+	var foot := HBoxContainer.new()
+	foot.theme_type_variation = &"ButtonRow"
+	_parts_column.add_child(foot)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_child(gap)
+	_swap = _act(foot, "Swap", _swap_sides,
+		"A in B's place and B in A's: what to buy to build the other", &"SecondaryButton")
+	_go = _act(foot, "Compare", compare_parts,
+		"The parts in both, in only one, and what to buy to build B from A", &"PrimaryButton")
 	_fill_lists()
+	_parts_panel = BwPanel.hold(self, "Compare two sets or models", _parts_column,
+		PARTS_SIZE.x, PARTS_SIZE.y)
+	# Its × or Escape hides the column (BwPanel): the comparison stops as
+	# close() stops it, the state reset.
+	_parts_column.visibility_changed.connect(func() -> void:
+		if not _parts_column.visible and _parts_up and mode == PARTS:
+			close())
+
+
+## A button of the parts dialog in [param role], reached by Tab as a
+## dialog's controls are.
+func _act(into: Control, words_on_it: String, action: Callable, tip: String,
+		role: StringName) -> Button:
+	var button := Button.new()
+	button.text = words_on_it
+	button.tooltip_text = tip
+	button.theme_type_variation = role
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.pressed.connect(action)
+	into.add_child(button)
+	return button
 
 
 ## Each picker's rows: the model open now, a set by its number, then the
@@ -1008,8 +1022,7 @@ func _show_list() -> void:
 		var none := Label.new()
 		none.text = ["Nothing in both.", "Nothing only in %s." % parts.a.short,
 			"Nothing only in %s." % parts.b.short][tab]
-		none.add_theme_font_size_override("font_size", 12)
-		none.modulate = Color(1, 1, 1, 0.7)
+		none.theme_type_variation = &"DialogBody"
 		_list_rows.add_child(none)
 		return
 	for lot: Inventory.Lot in stock.lots:
@@ -1021,13 +1034,12 @@ func _lot_row(lot: Inventory.Lot, note: String) -> Control:
 	var row := HBoxContainer.new()
 	row.custom_minimum_size = Vector2(0, ROW)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 9)
+	row.theme_type_variation = &"ButtonRow"
 	var count := Label.new()
 	count.text = "%d ×" % lot.count
 	count.custom_minimum_size = Vector2(44, 0)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	count.add_theme_font_size_override("font_size", 12)
 	row.add_child(count)
 	var tile := ThumbTile.new(lot.part_id, lot.color_code)
 	tile.custom_minimum_size = Vector2(ROW, ROW)
@@ -1050,16 +1062,16 @@ func _lot_row(lot: Inventory.Lot, note: String) -> Control:
 		style.border_color = Color(colour.rgb, 1.0).darkened(0.4)
 	swatch.add_theme_stylebox_override("panel", style)
 	row.add_child(swatch)
-	for cell: Array in [[lot.part_id, 74.0, 0.55, false], [lot.name + note, 0.0, 1.0, true],
-			[lot.color_name, 150.0, 0.6, false]]:
+	# Its number and colour quieter than its name, by the theme's roles.
+	for cell: Array in [[lot.part_id, 74.0, &"PanelNote", false], [lot.name + note, 0.0, &"", true],
+			[lot.color_name, 150.0, &"PanelNote", false]]:
 		var label := Label.new()
 		label.text = cell[0]
 		label.custom_minimum_size = Vector2(cell[1], 0)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if cell[3] else Control.SIZE_FILL
 		label.clip_text = true
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 12)
-		label.modulate = Color(1, 1, 1, cell[2])
+		label.theme_type_variation = cell[2]
 		row.add_child(label)
 	return row
 
@@ -1091,14 +1103,15 @@ func parts_fields() -> Dictionary:
 	for n: int in 2:
 		picked.append(_pick[n].get_item_text(_pick[n].selected) + (" " + _number[n].text
 			if _number[n].visible else ""))
-	return {"open": visible and mode == PARTS, "mode": mode, "a": picked[0], "b": picked[1],
+	return {"open": _parts_up and mode == PARTS, "mode": mode, "a": picked[0], "b": picked[1],
 		"sides": _sides.text, "tabs": tabs, "tab": _tabs.current_tab, "rows": rows,
 		"buy": _buy.text, "note": _buy_note.text if _buy_note.visible else "",
 		"comparing": comparing}
 
 
 func _parts_controls() -> Dictionary:
-	var named: Dictionary = {"compare_close": _parts_close, "compare_swap": _swap,
+	# Its close is its dialog's × (BwPanel), by the name a check pressed it by.
+	var named: Dictionary = {"compare_close": _parts_panel.dialog.close_button(), "compare_swap": _swap,
 		"compare_go": _go, "compare_a": _pick[0], "compare_b": _pick[1], "compare_tabs": _tabs,
 		"compare_list": _list_scroll}
 	for n: int in 2:
@@ -1148,7 +1161,7 @@ var _set_buttons: Array[Button] = []
 ## [param number] names, or against the set it was opened from, or the one
 ## typed last. Checked at once when there is one; else its number is asked.
 func open_set(number: String = "") -> void:
-	if visible and mode != SET:
+	if is_open() and mode != SET:
 		close()
 	_show_mode(SET)
 	if not visible:
