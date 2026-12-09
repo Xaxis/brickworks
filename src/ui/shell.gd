@@ -551,7 +551,7 @@ func run_key(action: String) -> void:
 	elif not run(action) and _commands.has(action):
 		var why: String = why_not(action)
 		if not why.is_empty():
-			bar.say(why[0].to_lower() + why.substr(1))
+			bar.say(why)
 
 
 ## Studio's Cycle Select Mode (Shift-V under its keys): from the parts
@@ -573,8 +573,7 @@ func cycle_select() -> void:
 		_cycle_at = -1
 	_cycle_from = _cycle_from.filter(func(id: int) -> bool: return world.get_brick(id) != null)
 	if _cycle_from.is_empty():
-		bar.say("select a part first: then each press selects its colour, its part, both, "
-			+ "or all joined to it")
+		bar.say("Select a part first: each press then selects more like it")
 		return
 	_cycle_at = (_cycle_at + 1) % (CYCLE.size() + 1)
 	verbs.select_found(_cycle_from)
@@ -672,9 +671,11 @@ const ON_THE_SELECTION: Array[String] = ["mirror", "replace", "duplicate", "patt
 func doing(name: String) -> String:
 	if DOING.has(name):
 		return str(DOING[name])
-	var found: Command = _commands.get(name)
-	var words: String = found.words.trim_suffix("…") if found != null else name
-	return "Working on %s…" % words.to_lower()
+	# One with no words here: never its name lowered into a template
+	# ("Working on about brickworks…", uxaudit4 item 8). Every command
+	# known to be slow or to load its feature has its own sentence
+	# (test_bar_words).
+	return "Working…"
 
 
 ## The commands a browser lets do what they do only inside the press
@@ -801,6 +802,13 @@ const DOING: Dictionary = {
 	"step_earlier": "Moving the step…",
 	"step_later": "Moving the step…", "step_merge": "Merging the steps…",
 	"step_delete": "Taking out the step…", "step_to": "Reading the steps…",
+	"step_prev": "Moving to the previous step…", "step_next": "Moving to the next step…",
+	"pattern": "Making the pattern…", "hidden_colours": "Opening Colour the hidden parts…",
+	"printed_versions": "Opening Printed versions…", "sticker": "Opening stickers…",
+	"part_maker": "Opening Make a part…", "sound_settings": "Opening Sound and touch…",
+	"ask_claude": "Asking Claude…", "brace": "Asking Claude to brace it…",
+	"panel_assistant": "Opening the assistant…", "connector": "Opening Connect your AI…",
+	"together": "Opening Build together…", "comments": "Opening comments…",
 }
 
 
@@ -1851,8 +1859,8 @@ func _replace() -> void:
 	var finder: Control = app.call("parts_finder")
 	if finder != null and finder != bin:
 		finder.call("show_place", "Like this")
-	bar.say("Choose the part to put in its place: a click on one in Like this swaps it"
-		if phone == null else "Choose the part to put in its place: a tap on one in Like this swaps it")
+	bar.say("Choose the part to put in its place: click one in Like this"
+		if phone == null else "Choose the part to put in its place: tap one in Like this")
 
 
 ## The right-click menu for [param kind] at a point on the screen: on a part
@@ -2418,8 +2426,8 @@ func render_saved_views() -> void:
 	var queue: Node = (load("res://src/ui/render_queue.gd") as GDScript).call("of", app)
 	var added: Array = queue.call("add_views")
 	queue.call("open")
-	bar.say(("queued a picture from each of the %d saved views" % added.size()) if not added.is_empty()
-		else str(queue.get("last_refusal")).to_lower().trim_suffix("."))
+	bar.say(("Queued a picture from each of the %d saved views" % added.size()) if not added.is_empty()
+		else str(queue.get("last_refusal")).trim_suffix("."))
 
 
 var _recent: Array[ModelStore.Entry] = []
@@ -2776,14 +2784,14 @@ func _reseat() -> void:
 			if risk.kind == Stability.FLOATS and world.get_brick(risk.brick_id) != null:
 				floating.append(risk)
 	if floating.is_empty():
-		bar.say("every part is on its studs")
+		bar.say("Every part is on its studs")
 		return
 	builder.selection.clear()
 	for risk: Stability.Risk in floating:
 		builder.selection[risk.brick_id] = true
 	builder.selection_changed.emit(builder.selection.size())
-	bar.say(("every part near its studs is on them; %s, selected: move it by hand" if floating.size() == 1
-		else "every part near its studs is on them; %s, selected: move them by hand")
+	bar.say(("Every part near its studs is on them; %s, selected: move it by hand" if floating.size() == 1
+		else "Every part near its studs is on them; %s, selected: move them by hand")
 		% Stability.floating_words(floating))
 
 
@@ -4235,7 +4243,7 @@ var _page_setup_dialog: Node = null
 
 func open_page_setup() -> void:
 	if read_only:
-		bar.say("this model is open to look at, not to change")
+		bar.say("This model is open to look at, not to change")
 		return
 	if _page_setup_dialog == null:
 		_page_setup_dialog = Later.make(&"PageSetupDialog")

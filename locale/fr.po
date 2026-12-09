@@ -236,11 +236,11 @@ msgstr "Peindre la sélection"
 msgid "Replace…"
 msgstr "Remplacer…"
 
-msgid "Choose the part to put in its place: a click on one in Like this swaps it"
-msgstr "Choisissez la pièce à mettre à sa place : un clic sur l'une dans Similaires la remplace"
+msgid "Choose the part to put in its place: click one in Like this"
+msgstr "Choisissez la pièce à mettre à sa place : cliquez sur l'une dans Similaires"
 
-msgid "Choose the part to put in its place: a tap on one in Like this swaps it"
-msgstr "Choisissez la pièce à mettre à sa place : un toucher sur l'une dans Similaires la remplace"
+msgid "Choose the part to put in its place: tap one in Like this"
+msgstr "Choisissez la pièce à mettre à sa place : touchez l'une dans Similaires"
 
 msgid "Mirror"
 msgstr "Miroir"
@@ -17290,8 +17290,8 @@ msgstr "Sa page : la consigne, ce que d'autres ont construit, et comment partici
 msgid "Bringing “%s” from your account…"
 msgstr "« %s » arrive depuis votre compte…"
 
-msgid "“%s” could not be brought from your account just now: try File › Open in a moment"
-msgstr "« %s » n'a pas pu être récupéré depuis votre compte : réessayez dans un instant avec Fichier › Ouvrir"
+msgid "“%s” could not be brought from your account: try again in a moment"
+msgstr "« %s » n'a pas pu être récupéré depuis votre compte : réessayez dans un instant"
 
 # Building now: a Build together session opened to watchers (buildlive).
 msgid "%s asks to build with you. Give them a seat in Build together."
@@ -17363,8 +17363,8 @@ msgstr "1 personne l’a regardé"
 msgid "%d people watched it"
 msgstr "%d personnes l’ont regardé"
 
-msgid "%s. Share progress keeps where it got to as a version in the model's log."
-msgstr "%s. Partager l’avancement garde où il en est comme une version dans l’historique du modèle."
+msgid "%s. Share progress keeps it as a version in the model's log."
+msgstr "%s. Partager l’avancement le garde comme une version dans l’historique du modèle."
 
 msgid "%s. Sharing its progress as a version in the model's log."
 msgstr "%s. Son avancement est partagé comme une version dans l’historique du modèle."
@@ -19030,8 +19030,8 @@ msgstr "gardée — les proportions seront mesurées dessus"
 msgid "could not read that picture"
 msgstr "impossible de lire cette image"
 
-msgid "“%s” was deleted in another browser or on another device. The one on the baseplate is kept: Save keeps it again."
-msgstr "« %s » a été supprimé dans un autre navigateur ou sur un autre appareil. Celui sur la plaque de base est gardé : Enregistrer le garde à nouveau."
+msgid "“%s” was deleted elsewhere. Save keeps the one here."
+msgstr "« %s » a été supprimé ailleurs. Enregistrer garde celui d’ici."
 
 msgid "could not save the booklet"
 msgstr "impossible d'enregistrer le livret"

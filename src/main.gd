@@ -4214,7 +4214,7 @@ func _keep_watched(watched: Dictionary) -> void:
 	var seen: String = "Nobody watched it" if peak == 0 else "1 person watched it" if peak == 1 \
 		else "%d people watched it" % peak
 	if _store.share_id.is_empty() or not _viewing.is_empty() or not _built:
-		_bar.say("%s. Share progress keeps where it got to as a version in the model's log." % seen)
+		_bar.say("%s. Share progress keeps it as a version in the model's log." % seen)
 		return
 	_share_panel.open()
 	_bar.say("%s. Sharing its progress as a version in the model's log." % seen)
@@ -6051,11 +6051,11 @@ func _maybe_copy() -> void:
 		return
 	var name: String = _store.title
 	if not _asked_open:
-		_bar.say("copying the shared model…")
+		_bar.say("Copying the shared model…")
 		var answer: Dictionary = await _shared.fetch(_copying, _viewing_version)
 		if int(answer["code"]) != 200 or not answer["body"] is Dictionary:
 			_set_address("")
-			_bar.say("could not copy it: " + SharedModels.trouble(answer, "Brickworks did not answer"))
+			_bar.say("Could not copy it: " + SharedModels.trouble(answer, "Brickworks did not answer"))
 			return
 		var shared: Dictionary = answer["body"]
 		# Its lots' pictures for the studio's step bar, as the viewer's
@@ -6085,7 +6085,7 @@ func _maybe_copy() -> void:
 	var since: int = Time.get_ticks_msec()
 	while not _store.awaited.is_empty() and Time.get_ticks_msec() - since < 120000 \
 			and _store.model_now() == copy:
-		_bar.say("copying “%s” — %d parts on their way…" % [name, _store.awaited.size()])
+		_bar.say("Copying “%s” — %d parts on their way…" % [name, _store.awaited.size()])
 		await get_tree().create_timer(0.3).timeout
 	if _store.model_now() != copy:
 		_bar.say("“%s” was not copied into your models: another model was opened" % name)
@@ -6104,7 +6104,7 @@ func _maybe_copy() -> void:
 		return
 	var kept: String = _store.unused_name(name)
 	if not _store.save_as(kept):
-		_bar.say("could not save “%s” into your models: File › Save as… keeps it" % kept)
+		_bar.say("Could not save “%s” into your models: File › Save as… keeps it" % kept)
 		return
 	_asked_open = false
 	_copy_made = kept
@@ -6114,7 +6114,7 @@ func _maybe_copy() -> void:
 	_camera.frame(_built_bounds())
 	if _offer != null:
 		_offer.visible = false
-	_bar.say("“%s” is in your models now, yours to change — the shared one stays as it was; %s"
+	_bar.say("“%s” is in your models now, yours to change — %s"
 		% [kept, ModelBar.credit_words(_store.credit)])
 	await _offer_first_acts(kept, person)
 
@@ -6145,7 +6145,7 @@ func _not_copied(shared: Dictionary, name: String, result: Dictionary) -> void:
 	# own work on the baseplate stays as it was.
 	if car_untouched():
 		clear_model()
-	_bar.say("could not copy “%s”" % name)
+	_bar.say("Could not copy “%s”" % name)
 	if _restore_notice != null:
 		_restore_notice.tell(said)
 
@@ -6353,11 +6353,11 @@ func _maybe_fill_bin() -> void:
 	_set_address("")
 	var shown: int = await _bin.build_from(PackedStringArray([number]))
 	if shown == 0:
-		_bar.say("could not find set %s's parts: %s" % [number, _bin.trouble])
+		_bar.say("Could not find set %s's parts: %s" % [number, _bin.trouble])
 		return
 	if _bin_dock != null and not _bin_dock.is_open():
 		_bin_dock.set_open(true)
-	_bar.say("building from the parts of %s: %d kinds of part" % [_bin.set_showing(), shown])
+	_bar.say("Building from the parts of %s: %d kinds of part" % [_bin.set_showing(), shown])
 
 
 ## A model of the library opened in this tab (?library=<id>, from
@@ -6388,12 +6388,12 @@ func _maybe_open_library() -> void:
 	# again, or ask again what the person said no to.
 	if entry.is_empty():
 		_set_address("")
-		_bar.say("could not open it: %s" % _model_library.trouble)
+		_bar.say("Could not open it: %s" % _model_library.trouble)
 		return
 	var title: String = ModelLibrary.title_of(entry)
 	if not str(got["error"]).is_empty():
 		_set_address("")
-		_bar.say("could not open %s: %s" % [title, got["error"]])
+		_bar.say("Could not open %s: %s" % [title, got["error"]])
 		return
 	if not await _bar.ask_to_replace("“%s”" % title, by):
 		_set_address("")
@@ -6407,14 +6407,14 @@ func _maybe_open_library() -> void:
 	# those on their way may be the last model's.
 	if not str(result["error"]).is_empty():
 		_set_address("")
-		_bar.say("could not open %s: %s" % [title, result["error"]])
+		_bar.say("Could not open %s: %s" % [title, result["error"]])
 		return
 	_store.credit = ModelLibrary.credit_of(entry)
 	_store.touch()
 	# Opened, the address lets it go only once this tab's storage holds it.
 	_address_once_kept("")
 	_bar.opened.emit(placed)
-	_bar.say("opened %s — %s%s%s" % [title, ModelBar.credit_words(_store.credit),
+	_bar.say("Opened %s — %s%s%s" % [title, ModelBar.credit_words(_store.credit),
 		ModelBar.left_out_words(result, false), ModelBar.looks_words(_store)])
 	# An official set, as it is: only a part with no file is asked about.
 	_bar.offer_moved(false)
@@ -8412,7 +8412,7 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		else:
 			_camera.put_state(view.camera)
 	if text.is_empty() and _bar != null:
-		_bar.say("could not bring back “%s”: its work was not kept" % str(entry.get("title", ModelStore.UNTITLED)))
+		_bar.say("Could not bring back “%s”: its work was not kept" % str(entry.get("title", ModelStore.UNTITLED)))
 	_show_tabs()
 	return placed
 
@@ -8480,7 +8480,7 @@ func _drop_view(view: DocView) -> void:
 		_docs.show_view(next)
 		_docs.remove(view, home)
 	_show_tabs()
-	_bar.say("closed “%s”" % title)
+	_bar.say("Closed “%s”" % title)
 
 
 ## [param view], shown, about to close: its work as it stands written to a
@@ -8508,7 +8508,7 @@ func _remember_closed(view: DocView) -> void:
 ## its file, its camera.
 func reopen_closed() -> void:
 	if _closed.is_empty():
-		_bar.say("no closed tab to reopen")
+		_bar.say("No closed tab to reopen")
 		return
 	# Once an open under way in the tab shown has landed (show_tab).
 	await _bar.until_landed()
@@ -8516,7 +8516,7 @@ func reopen_closed() -> void:
 		return
 	var entry: Dictionary = _closed.pop_back()
 	if not _journal_ours(str(entry.get("journal", ""))):
-		_bar.say("could not reopen “%s”: its work was not kept" % str(entry.get("title", "")))
+		_bar.say("Could not reopen “%s”: its work was not kept" % str(entry.get("title", "")))
 		_keep_tabs()
 		return
 	_document_for_open()
@@ -8525,7 +8525,7 @@ func reopen_closed() -> void:
 	view.doc.restoring = true
 	_show_tabs()
 	await _load_journal(view, entry)
-	_bar.say("reopened “%s”" % _title_of(view))
+	_bar.say("Reopened “%s”" % _title_of(view))
 
 
 ## The tab [param step] along from the one shown (1 the next, -1 the one
@@ -8549,7 +8549,7 @@ func show_tab(view: DocView) -> void:
 		if _tab_wanted == null:
 			_tab_wanted_at = Time.get_ticks_msec()
 		_tab_wanted = view
-		_bar.say("showing “%s” once this model is open" % _title_of(view))
+		_bar.say("Showing “%s” once this model is open" % _title_of(view))
 		return
 	_tab_wanted = null
 	_docs.show_view(view)
@@ -8881,7 +8881,7 @@ func _build_ui() -> void:
 	_builder.picked.connect(func(part_id: String, color_code: int) -> void:
 		_bin.show_held(part_id, color_code)
 		_refresh_preview()
-		_bar.say("picked %s" % _part_said(part_id)))
+		_bar.say("Picked %s" % _part_said(part_id)))
 
 	_bin.part_chosen.connect(_on_part_chosen)
 	_bin.chose_by_keyboard.connect(_on_part_chosen_by_keys)
@@ -9348,9 +9348,9 @@ func _build_ui() -> void:
 		if _picking_reference:
 			if _assistant.remember_reference(image):
 				_chat.references_are(_assistant.references.size())
-				_bar.say("kept — the proportions will be measured off it")
+				_bar.say("Kept — the proportions will be measured off it")
 			else:
-				_bar.say("could not read that picture")
+				_bar.say("Could not read that picture")
 			return
 		_mosaic_source = image
 		# make_art's picture: the assistant is given it as it is made.
@@ -9784,8 +9784,7 @@ func _build_ui() -> void:
 	_store.renamed_save.connect(_called_now)
 	_cloud.deleted_elsewhere.connect(func(name: String) -> void:
 		if _store.title == name and not _store.example:
-			_bar.say(("“%s” was deleted in another browser or on another device. The one on "
-				+ "the baseplate is kept: Save keeps it again.") % name))
+			_bar.say("“%s” was deleted elsewhere. Save keeps the one here." % name))
 	add_child(_cloud)
 	# File, Open, Rename or delete saved models… (src/ui/saved_models_dialog.gd),
 	# and the offer of it when the account is full (src/ui/account_full_offer.gd).
@@ -10032,7 +10031,7 @@ func _make_assistant() -> void:
 		# over the connector did. Only the app's own designs go up.
 		if not _driven and not _out_of_view and not _session_at_work() \
 				and _playback.play_new(_assistant.fresh_ids):
-			_bar.say("building…"))
+			_bar.say("Building…"))
 	# A draft appears as it is; it is about to be replaced, so animating
 	# it would be an assembly that never finishes.
 	_assistant_made.sketched.connect(func(count: int) -> void:
@@ -10043,7 +10042,7 @@ func _make_assistant() -> void:
 		_watch_view()
 		if _out_of_view:
 			_camera.frame(_built_bounds())
-		_bar.say("working — %d bricks so far" % count))
+		_bar.say("Working — %d bricks so far" % count))
 	# What the slow frames were busy with, on the web (_watch_own_frames).
 	if OS.has_feature("web"):
 		_assistant_made.progress.connect(func(note: String) -> void:
@@ -10441,7 +10440,7 @@ func _make_elements() -> void:
 			_parts_dock.call("show_made", part_id)
 		_on_part_chosen(part_id)
 		var info: PartLibrary.PartInfo = _library.parts.get(part_id)
-		_bar.say("made %s — it is in the parts bin under Custom" % (
+		_bar.say("Made %s — it is in the parts bin under Custom" % (
 			PartWords.english(info.name) if info != null else part_id)))
 
 
@@ -10985,7 +10984,7 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 		var leave: Dictionary = skip if skip is Dictionary else _store.scenery
 		if not _world.bricks().any(func(brick: BrickWorld.Brick) -> bool:
 				return not leave.has(brick.id)):
-			_bar.say("nothing to write instructions for")
+			_bar.say("Nothing to write instructions for")
 			return "nothing to write instructions for"
 		# How the booklet draws the model's plastic, built while the dialog
 		# is up (BookletMaker.warm): built in its first picture, it was a
@@ -11227,7 +11226,7 @@ func save_booklet_as(kind: String, to: String = "") -> String:
 		_bar.say(said)
 		return said
 	if not ok:
-		_bar.say("could not write %s" % written)
+		_bar.say("Could not write %s" % written)
 		return "could not write %s" % written
 	SaveTo.wrote(written)
 	var line: String = "wrote %s, %d pages in %.1f s: %s%s" % [written.get_file(), pages, seconds,
@@ -11367,7 +11366,7 @@ func _brickify_booklet(path: String, title: String) -> void:
 ## The Instructions button, on the toolbar and on the timeline.
 func _booklet_wanted() -> void:
 	if _booklet_busy():
-		_bar.say("already drawing the booklet…")
+		_bar.say("Already drawing the booklet…")
 		return
 	# A shared model's booklet is of the model as it was built.
 	if _share_view != null and _share_view.played:
@@ -11444,7 +11443,7 @@ func _build_mosaic(options: Mosaic.Options) -> void:
 	# Laid as the intent that asked for it, past its waits (Builder.carry):
 	# in another model opened meanwhile nothing of it runs.
 	var by: Builder.Intent = Builder.carry()
-	_bar.say("laying it out…")
+	_bar.say("Laying it out…")
 	await get_tree().process_frame
 
 	# What the dialog worked out for these choices, rather than the same
@@ -11453,7 +11452,7 @@ func _build_mosaic(options: Mosaic.Options) -> void:
 	if laid == null:
 		laid = Mosaic.make(_mosaic_source, options, _library)
 	if laid.plates.is_empty():
-		_bar.say("nothing to lay out")
+		_bar.say("Nothing to lay out")
 		return
 	# On the web the larger plates may be fetched rather than shipped.
 	await Mosaic.fetch(laid, _library)
@@ -11513,7 +11512,7 @@ func _build_art(options: RefCounted) -> void:
 		art = Later.script(&"MosaicArt").make(_mosaic_source, options, _library)
 	if art.placements.is_empty():
 		job.end()
-		_bar.say("nothing to lay out")
+		_bar.say("Nothing to lay out")
 		return
 	# On the web most of these parts are fetched rather than shipped. Those
 	# shipped are read a kind at a time first, the frame given back between:
@@ -13426,7 +13425,7 @@ func _toggle_parts() -> void:
 		return
 	_inventory_held()
 	if not _inventory.show_for(_world, _library, _store.scenery, _bar.model_name()):
-		_bar.say("nothing to list yet")
+		_bar.say("Nothing to list yet")
 
 
 ## The parts list with its find to type into: Edit, Select by, Part number
@@ -13434,7 +13433,7 @@ func _toggle_parts() -> void:
 func _find_parts() -> void:
 	_inventory_held()
 	if not _inventory.show_finding(_world, _library, _store.scenery, _bar.model_name()):
-		_bar.say("nothing to find yet")
+		_bar.say("Nothing to find yet")
 
 
 # -- swapfind (APP_UX8 #9): Edit › Find and replace… -----------------------------
@@ -13550,7 +13549,7 @@ func _inventory_held() -> void:
 ## is seen between them.
 func _show_weak(ids: Array, around: Array) -> void:
 	if _verbs.select_found(ids) == 0:
-		_bar.say(Keymap.filled("it is hidden or locked — {show_all|shows everything}, {unlock|unlocks it}"))
+		_bar.say(Keymap.filled("Hidden or locked — {show_all|shows everything}, {unlock|unlocks it}"))
 		return
 	var box: AABB = _selection_bounds()
 	for id: Variant in around:
@@ -13577,13 +13576,13 @@ func _show_found(ids: PackedInt64Array, what: String) -> void:
 	var count: int = _verbs.select_found(Array(ids))
 	var left: int = ids.size() - count
 	if count == 0:
-		_bar.say(Keymap.filled("%s: %s hidden or locked — {show_all|shows everything}, {unlock|unlocks it}") % [
-			what, "it is" if left == 1 else "all %d are" % left])
+		_bar.say(Keymap.filled("%s hidden or locked — {show_all|shows everything}, {unlock|unlocks it}") % [
+			"It is" if left == 1 else "All %d are" % left])
 		return
 	_camera.frame(_selection_bounds())
 	# One part buried in a building is selected and still out of sight:
 	# x-ray is the way to see it.
-	_bar.say("selected %d: %s%s — I sees through to %s" % [count, what,
+	_bar.say("Selected %d: %s%s — I sees through to %s" % [count, what,
 		"" if left == 0 else " (%d more hidden or locked)" % left,
 		"it" if count == 1 else "them"])
 
@@ -13712,7 +13711,7 @@ func _show_put_unseen() -> void:
 	if last == null:
 		return
 	_steps.refresh(last.number, last.callout_step if last.callout > 0 else 0, _steps.steps())
-	_bar.say("moved %s to step %d" % [Builder._many(ids.size()), last.number])
+	_bar.say("Moved %s to step %d" % [Builder._many(ids.size()), last.number])
 
 
 ## The last step that holds any of [param ids], where some of them are past
@@ -13777,7 +13776,7 @@ func open_flex() -> void:
 func reshape_flex() -> void:
 	var path: String = _flex.selected_item()
 	if path.is_empty() or not _flex.reshape(path):
-		_bar.say("select a hose, a tube or a chain first")
+		_bar.say("Select a hose, a tube or a chain first")
 
 
 func can_reshape_flex() -> bool:
@@ -13972,7 +13971,7 @@ func _hold_figure(figure: Minifig) -> void:
 	for part_id: String in figure.part_ids():
 		if not _library.is_resident(part_id) and _library.request_mesh(part_id, true):
 			fetching += 1
-	_bar.say(Keymap.filled("placing %s — point at a stud, {rotate_held|to turn}, click to stand it there, Esc to stop%s")
+	_bar.say(Keymap.filled("Placing %s — click a stud, {rotate_held|turns it}, Esc stops%s")
 		% [figure.name, " (fetching %d parts…)" % fetching if fetching > 0 else ""])
 	_refresh_preview()
 
@@ -14005,7 +14004,7 @@ func _on_part_chosen(part_id: String) -> void:
 		# does nothing, which reads as the app being broken rather than
 		# as the app waiting — and on a slow connection that is several
 		# seconds of it.
-		_bar.say("fetching %s…" % _part_said(part_id))
+		_bar.say("Fetching %s…" % _part_said(part_id))
 	_refresh_preview()
 
 
@@ -14128,7 +14127,7 @@ func _on_part_failed(part_id: String, why: String) -> void:
 	# Said out loud when it is the part someone is holding, because
 	# otherwise clicking does nothing and nothing explains why.
 	if _builder != null and _builder.held_part == part_id:
-		_bar.say("could not load %s — %s" % [part_id, why])
+		_bar.say("Could not load %s — %s" % [part_id, why])
 	# And a model's parts that did not come, once, when nothing else of it is
 	# on its way: the model looked whole and was not.
 	var lost: int = _store.not_coming(part_id) if _store != null else 0
@@ -14234,7 +14233,7 @@ func _open(path: String) -> int:
 		_bar.say("%d bricks — fetching %d more…%s" % [placed, _store.awaited.size(),
 			ModelBar.unshown_words(_store)])
 	elif not ModelBar.unshown_words(_store).is_empty():
-		_bar.say("opened %s%s" % [_store.title, ModelBar.unshown_words(_store)])
+		_bar.say("Opened %s%s" % [_store.title, ModelBar.unshown_words(_store)])
 	return placed
 
 
@@ -14251,7 +14250,7 @@ func _open_given(path: String) -> int:
 	if str(made["error"]).is_empty():
 		result = await _store.open_text_fetched(Builder.carry(), str(made["text"]), path.get_file().get_basename())
 	if not str(result["error"]).is_empty():
-		_bar.say("could not open %s: %s" % [path.get_file(), result["error"]])
+		_bar.say("Could not open %s: %s" % [path.get_file(), result["error"]])
 		printerr("could not open %s: %s" % [path, result["error"]])
 		return 0
 	var said: String = "opened %d parts" % int(result["placed"]) + ModelBar.left_out_words(result) \
@@ -14516,7 +14515,7 @@ func floor_part_of_model(part: bool) -> void:
 	if plates == 0:
 		return
 	_on_model_edited()
-	_bar.say(("The baseplate is part of the model: counted, saved and step 1 of the booklet."
+	_bar.say(("The baseplate is part of the model: counted, saved, in step 1."
 		if part else "The baseplate is the floor again: not counted, not saved."))
 
 
@@ -16024,7 +16023,7 @@ func _studio_start_now() -> Control:
 			_bar.say("Bringing “%s” from your account…" % path.get_file().get_basename())
 			await _cloud.looked
 			if not FileAccess.file_exists(path):
-				_bar.say("“%s” could not be brought from your account just now: try File › Open in a moment"
+				_bar.say("“%s” could not be brought from your account: try again in a moment"
 					% path.get_file().get_basename())
 				return
 		# Over work not saved, asked first as File › Open asks.
@@ -16612,7 +16611,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var unit: Variant = _verbs.assemblies.unit_path_of(_verbs.brick_at(button.position))
 			if unit != null and not str(unit).is_empty():
 				_verbs.assemblies.enter(str(unit))
-				_bar.say("editing %s — Esc when done" % Assemblies.label(str(unit)))
+				_bar.say("Editing %s — Esc when done" %Assemblies.label(str(unit)))
 		return
 
 	# A drag is never a placement.
@@ -16766,11 +16765,11 @@ func _on_touch_tool(what: String) -> void:
 		"rotate":
 			_builder.rotate_held(1)
 			_refresh_preview()
-			_bar.say("turned a quarter")
+			_bar.say("Turned a quarter")
 		"tip":
 			_builder.tip_held(1)
 			_refresh_preview()
-			_bar.say("on its %s" % _builder.held_face)
+			_bar.say("On its %s" % _builder.held_face)
 		"undo":
 			# The press, carried past the panel's own undo (Builder.carry): in
 			# another model opened meanwhile it undoes nothing, not even that open.
@@ -16786,7 +16785,7 @@ func _on_touch_tool(what: String) -> void:
 				_refresh_preview()
 				_on_model_edited()
 			elif not await _bar.reopen(true):
-				_bar.say("nothing to redo")
+				_bar.say("Nothing to redo")
 
 
 ## The room the phone's bars take along the top and the foot, kept clear by
@@ -17478,12 +17477,12 @@ func _nudge_by(cells: Vector3i) -> void:
 		_on_model_edited()
 		# At a step, the sub-assembly whole: said, its later parts too.
 		if _builder.riding_later > 0:
-			_bar.say("moved %s — %s" % [EditVerbs._parts(moved), _builder.riding_said()])
+			_bar.say("Moved %s — %s" % [EditVerbs._parts(moved), _builder.riding_said()])
 	else:
 		# A place a section out keeps said, and what is in the way lit, as a
 		# turn with no room lights it (EditVerbs.turn_by).
 		var why: String = _builder.refused_words()
-		_bar.say(why if not why.is_empty() else "no room that way")
+		_bar.say(why if not why.is_empty() else "No room that way")
 		if not why.is_empty() and not _builder.refused_by.is_empty() and _verbs != null:
 			_verbs.call("_flash", _builder.refused_by)
 
@@ -17517,7 +17516,7 @@ func _finish_box(add: bool) -> void:
 	var took: int = _builder.select_in(_marquee.box(),
 		_brick_on_screen.bind(_box_view), _marquee.takes_touching(), add)
 	_marquee.finish()
-	_bar.say("took %d" % took if took > 0 else "nothing in there")
+	_bar.say("Took %d" % took if took > 0 else "Nothing in there")
 
 
 ## Whether a point is over the interface, by the interface's own
@@ -17981,7 +17980,7 @@ func _key_pressed(key: InputEventKey) -> void:
 			# Straight-on and back (O is the Orbit tool now). A CAD drawing
 			# is read square on; a model on a table is seen in perspective.
 			_camera.square_on(not _camera.is_square_on())
-			_bar.say("square on" if _camera.is_square_on() else "in perspective")
+			_bar.say("Square on" if _camera.is_square_on() else "In perspective")
 		KEY_R:
 			_builder.rotate_held(-1 if key.shift_pressed else 1)
 			_refresh_preview()
@@ -18052,11 +18051,11 @@ func _key_pressed(key: InputEventKey) -> void:
 				var painted: int = _builder.paint_selection(_builder.held_color)
 				if painted > 0:
 					_on_model_edited()
-					_bar.say("painted %d" % painted)
+					_bar.say("Painted %d" % painted)
 			elif not key.echo:
 				var tool: String = Keymap.listed("mode_paint")
-				_bar.say("select parts to paint them%s" % (", or click parts with the Paint tool (%s)"
-					% tool if not tool.is_empty() else ", or click parts with the Paint tool"))
+				_bar.say("Select parts to paint them, or click them with Paint (%s)" % tool
+					if not tool.is_empty() else "Select parts to paint them, or click them with Paint")
 		KEY_DELETE, KEY_BACKSPACE:
 			await _delete_selection()
 		KEY_G:
@@ -18078,7 +18077,7 @@ func _key_pressed(key: InputEventKey) -> void:
 					_camera.ray_normal(_pointer())):
 				_verbs.set_mode("place")
 				_on_model_changed()
-				_bar.say("lifted — click to put it down")
+				_bar.say("Lifted — click to put it down")
 				_refresh_preview()
 			elif lifting != 0 and not _builder.refused_lock.is_empty():
 				# Its twin in another copy is locked (Builder.lift_hovered).
@@ -18188,13 +18187,13 @@ func _key_pressed(key: InputEventKey) -> void:
 			# A figure lifted off the model goes back where it stood, as a
 			# carried selection does (figreview2 F2).
 			if _builder.is_holding_figure():
-				_bar.say("put back where it was" if _builder.drop_figure() else "")
+				_bar.say("Put back where it was" if _builder.drop_figure() else "")
 				_refresh_preview()
 				return
 			# So does a part lifted by X, whatever tool is on.
 			if _builder.holds_lifted_part():
 				_builder.put_hand_back()
-				_bar.say("put back where it was")
+				_bar.say("Put back where it was")
 				if _verbs != null:
 					_verbs.set_mode("select")
 				_refresh_preview()
@@ -18243,7 +18242,7 @@ func _touch_undo() -> void:
 		_refresh_preview()
 		_on_model_edited()
 	elif not await _bar.reopen():
-		_bar.say("nothing to undo")
+		_bar.say("Nothing to undo")
 
 
 ## Delete or Backspace: the selection taken off, said first when it is a
@@ -18258,7 +18257,7 @@ func _delete_selection() -> void:
 	var gone: int = removed if removed is int else 0
 	if gone > 0:
 		_on_model_edited()
-		_bar.say("removed %d" % gone)
+		_bar.say("Removed %d" % gone)
 	if job != null:
 		job.end()
 

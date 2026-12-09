@@ -292,7 +292,7 @@ func press(name: String, person: bool = true) -> void:
 	if person and name == "undo" and mode == "connect" and connect_tool.holds() \
 			and not connect_tool.from_hand():
 		set_mode("select")
-		say.call("put back where it was")
+		say.call("Put back where it was")
 		return
 	# So is Undo with parts lifted off the model in hand, the lift the newest
 	# thing done (Builder.lift_newest): they go back where they were and are
@@ -304,7 +304,7 @@ func press(name: String, person: bool = true) -> void:
 			put_away()
 		elif builder.drop_figure() or builder.put_hand_back() > 0:
 			aim_again.call()
-			say.call("put back where it was")
+			say.call("Put back where it was")
 		return
 	# And with a copy in hand (a paste, a copy with no room beside it), not a
 	# clone's run of them: the copy is put away, as Esc does, and the model
@@ -1822,6 +1822,25 @@ static func held_key() -> String:
 func hint_wants_room() -> bool:
 	return mode == "place" and builder != null \
 		and (builder.tracks.on_end or builder.is_on_joint())
+
+
+## [method hint] as the status bar's line shows it: one phrase, the tool and
+## what a click or drag does ("Move: drag an arrow to slide it"); the rest
+## of the how-to is the line's tooltip ([method hint] whole) and the Keys
+## sheet's. The whole ran 200 characters and was cut at "…" (uxaudit4
+## item 8). The ruler's readout and a part on a joint or a track's end
+## ([method hint_wants_room]) are lines to read, and stay whole.
+func hint_phrase() -> String:
+	var whole: String = hint()
+	if hint_wants_room() or (measure != null and measure.active):
+		return whole
+	for cut: String in [" · ", " — ", "; ", ", "]:
+		if whole.length() <= 60:
+			break
+		var at: int = whole.find(cut)
+		if at > 0:
+			whole = whole.left(at)
+	return whole
 
 
 ## What the mouse will do now, in one line, for the status bar: the tool,

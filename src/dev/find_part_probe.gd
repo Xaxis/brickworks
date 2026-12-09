@@ -152,7 +152,7 @@ func _hotel() -> void:
 	_check("...and puts the list away", not _list.visible)
 	var said: String = _bar._status.text
 	print("     the bar: %s" % said)
-	_check("...and says how many and what", said.begins_with("selected %d: Plate 1 x 2 in Light Nougat"
+	_check("...and says how many and what", said.begins_with("Selected %d: Plate 1 x 2 in Light Nougat"
 		% lot.count))
 	await _frames(90)
 	var box: AABB = _main.call("_selection_bounds")

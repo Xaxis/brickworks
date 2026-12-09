@@ -278,7 +278,7 @@ func _process(_delta: float) -> void:
 	if WhatsThis.is_asking():
 		said = WhatsThis.ASKING
 	var line: String = said if not said.is_empty() else (idle_words if not idle_words.is_empty() \
-		else shell.verbs.hint())
+		else shell.verbs.hint_phrase())
 	_wants_room = not said.is_empty() or shell.verbs.hint_wants_room()
 	var showable: bool = not busy and SaveTo.names(said)
 	if show_folder.visible != showable:
@@ -291,9 +291,11 @@ func _process(_delta: float) -> void:
 			_hint_asked_us = Time.get_ticks_usec()
 		if not said.is_empty() or PointerPace.now((Time.get_ticks_usec() - _hint_asked_us) / 1000.0):
 			_hint.text = line
-			# The whole line under the pointer, the tool's hint too: cut at
-			# a word where the bar is narrow, the rest was nowhere (ux16).
-			_hint.tooltip_text = line
+			# The whole line under the pointer, the tool's whole hint too: cut
+			# at a word where the bar is narrow, the rest was nowhere (ux16);
+			# a tool's hint is shown as its phrase (EditVerbs.hint_phrase).
+			_hint.tooltip_text = line if not said.is_empty() or not idle_words.is_empty() \
+				else shell.verbs.hint()
 			_hint.modulate.a = 1.0 if not said.is_empty() else 0.62
 			_hint_asked_us = -1
 	else:

@@ -276,8 +276,8 @@ func _case_full6(shots: bool) -> void:
 	else:
 		await _outcome("Full drag with no room", was, false, "")
 		if _walk6():
-			_check("Full drag: \"put back where it was\" said (\"%s\")" % _bar_said(),
-				_bar_said().ends_with("put back where it was"))
+			_check("Full drag: \"Put back where it was\" said (\"%s\")" % _bar_said(),
+				_bar_said().ends_with("Put back where it was"))
 	if shots:
 		await _shot("w6_full_refused")
 

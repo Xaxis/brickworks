@@ -343,7 +343,7 @@ func _with_a_part_in_hand() -> void:
 			_lines(before), _lines(one["text"]), _lines(one["after_tap"])])
 	var tap: Dictionary = by["tap"]
 	_check("parts lifted and carried (%s), a two-finger tap takes the lift back, saying so (\"%s\"), and lets go of them"
-		% [tap["carried"], tap["said"]], tap["carried"] and not tap["held"] and tap["said"] == "put back where it was")
+		% [tap["carried"], tap["said"]], tap["carried"] and not tap["held"] and tap["said"] == "Put back where it was")
 	_check("...the model byte for byte as before the lift (%d parts), its steps as they were (%d, was %d)"
 		% [_lines(tap["text"]), tap["depth"], tap["depth_before"]],
 		tap["text"] == tap["before"] and tap["depth"] == tap["depth_before"])

@@ -236,11 +236,11 @@ msgstr "Auswahl einfärben"
 msgid "Replace…"
 msgstr "Ersetzen…"
 
-msgid "Choose the part to put in its place: a click on one in Like this swaps it"
-msgstr "Wähle das Teil, das an seine Stelle kommt: ein Klick auf eines unter Ähnliche tauscht es"
+msgid "Choose the part to put in its place: click one in Like this"
+msgstr "Wähle das Teil, das an seine Stelle kommt: klicke eines unter Ähnliche an"
 
-msgid "Choose the part to put in its place: a tap on one in Like this swaps it"
-msgstr "Wähle das Teil, das an seine Stelle kommt: ein Tippen auf eines unter Ähnliche tauscht es"
+msgid "Choose the part to put in its place: tap one in Like this"
+msgstr "Wähle das Teil, das an seine Stelle kommt: tippe eines unter Ähnliche an"
 
 msgid "Mirror"
 msgstr "Spiegeln"
@@ -17290,8 +17290,8 @@ msgstr "Ihre Seite: die Aufgabe, was andere gebaut haben, und wie du teilnimmst"
 msgid "Bringing “%s” from your account…"
 msgstr "„%s“ kommt aus deinem Konto…"
 
-msgid "“%s” could not be brought from your account just now: try File › Open in a moment"
-msgstr "„%s“ konnte gerade nicht aus deinem Konto geholt werden: Versuche es gleich über Datei › Öffnen"
+msgid "“%s” could not be brought from your account: try again in a moment"
+msgstr "„%s“ konnte nicht aus deinem Konto geholt werden: Versuche es gleich noch einmal"
 
 # Building now: a Build together session opened to watchers (buildlive).
 msgid "%s asks to build with you. Give them a seat in Build together."
@@ -17363,8 +17363,8 @@ msgstr "1 Person hat zugeschaut"
 msgid "%d people watched it"
 msgstr "%d Personen haben zugeschaut"
 
-msgid "%s. Share progress keeps where it got to as a version in the model's log."
-msgstr "%s. Fortschritt teilen hält fest, wie weit es ist, als Version im Verlauf des Modells."
+msgid "%s. Share progress keeps it as a version in the model's log."
+msgstr "%s. Fortschritt teilen hält es als Version im Verlauf des Modells fest."
 
 msgid "%s. Sharing its progress as a version in the model's log."
 msgstr "%s. Der Fortschritt wird als Version im Verlauf des Modells geteilt."
@@ -19030,8 +19030,8 @@ msgstr "behalten — die Proportionen werden daran gemessen"
 msgid "could not read that picture"
 msgstr "dieses Bild konnte nicht gelesen werden"
 
-msgid "“%s” was deleted in another browser or on another device. The one on the baseplate is kept: Save keeps it again."
-msgstr "„%s“ wurde in einem anderen Browser oder auf einem anderen Gerät gelöscht. Das Modell auf der Grundplatte bleibt erhalten: Speichern speichert es wieder."
+msgid "“%s” was deleted elsewhere. Save keeps the one here."
+msgstr "„%s“ wurde anderswo gelöscht. Speichern behält das Modell hier."
 
 msgid "could not save the booklet"
 msgstr "die Anleitung konnte nicht gespeichert werden"

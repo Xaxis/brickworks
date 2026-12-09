@@ -255,6 +255,7 @@ static func attend(name: String, doing: String, run: Callable, in_press: bool = 
 		await said.shown()
 	var begun_before: int = _begun
 	var asks_before: int = asked
+	var dialogs_before: int = BwDialog.asked_count
 	var from: int = Time.get_ticks_usec()
 	# Only what it does before its first await is inside it: a command
 	# pressed while this one waits on a frame is a command of its own.
@@ -273,8 +274,12 @@ static func attend(name: String, doing: String, run: Callable, in_press: bool = 
 			if going.finished:
 				break
 		# Unless it began a job of its own: that says what it does. Or it
-		# is asking where to save: then the person is the one working.
-		if not going.finished and not _has_job_since(begun_before) and asking == 0:
+		# is asking where to save, or put a dialog up that is up still
+		# (About, a question): then the person is the one working, and a
+		# progress bar under About said "Working on about brickworks…"
+		# for as long as it was open (uxaudit4 item 8).
+		if not going.finished and not _has_job_since(begun_before) and asking == 0 \
+				and not (BwDialog.asked_count != dialogs_before and BwDialog.newest() != null):
 			said = begin(doing)
 	if not going.finished:
 		await going.ended
@@ -282,8 +287,12 @@ static func attend(name: String, doing: String, run: Callable, in_press: bool = 
 	# whatever it set going.
 	if _frame_end != null and is_instance_valid(_frame_end):
 		await _frame_end.ended
-	# A command that asked where to save took the person's time, not its own.
-	if asked == asks_before and asking == 0 and not first_use:
+	# A command that asked where to save took the person's time, not its own;
+	# so did one that put a dialog up, and what was kept of it before was
+	# that time too (About open a minute, then said first every time).
+	if BwDialog.asked_count != dialogs_before:
+		_forget(name)
+	elif asked == asks_before and asking == 0 and not first_use:
 		_remember(name, parts, (Time.get_ticks_usec() - from) / 1000.0)
 	if said != null:
 		said.end()
@@ -339,6 +348,21 @@ static func _remember(name: String, parts: int, ms: float) -> void:
 	costs[key] = [snappedf(average, 0.1), snappedf(ms, 0.1)]
 	# Kept for the next visit only when it changes what is said first.
 	if before != (minf(average, ms) >= SAY_FIRST_MS) and not _probing():
+		var file: FileAccess = FileAccess.open(COSTS_PATH, FileAccess.WRITE)
+		if file != null:
+			file.store_string(JSON.stringify(costs))
+			file.close()
+
+
+## What was kept of [param name]'s cost at every size let go.
+static func _forget(name: String) -> void:
+	_read_costs()
+	var gone: bool = false
+	for key: String in costs.keys():
+		if key.begins_with(name + "@"):
+			costs.erase(key)
+			gone = true
+	if gone and not _probing():
 		var file: FileAccess = FileAccess.open(COSTS_PATH, FileAccess.WRITE)
 		if file != null:
 			file.store_string(JSON.stringify(costs))
