@@ -51,4 +51,6 @@
 <symbol id="lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></symbol>
 <!-- uxfixF: the header's bell, what is new for you, beside your avatar (web/follow.js bellMenu). -->
 <symbol id="bell" viewBox="0 0 24 24"><path d="M6.2 16.5V11a5.8 5.8 0 0 1 11.6 0v5.5l1.7 1.8h-15z"/><path d="M10 20.3a2.1 2.1 0 0 0 4 0"/></symbol>
+<!-- uxfixM: a phone's header Menu, three lines, as the app draws its menu (web/_shell.html; it said "Menu" in a box). -->
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></symbol>
 </svg>

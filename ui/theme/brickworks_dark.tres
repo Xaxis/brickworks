@@ -410,8 +410,11 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\">
 [sub_resource type="DPITexture" id="icon_close"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><path d=\"M4 4l8 8M12 4l-8 8\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" fill=\"none\"/></svg>"
 
+[sub_resource type="DPITexture" id="icon_close_field"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\"><path d=\"M3.75 3.75l7.5 7.5M11.25 3.75l-7.5 7.5\" stroke=\"#fff\" stroke-width=\"1.5\" stroke-linecap=\"round\" fill=\"none\"/></svg>"
+
 [sub_resource type="DPITexture" id="icon_close_small"]
-_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><path d=\"M3.5 3.5l5 5M8.5 3.5l-5 5\" stroke=\"#fff\" stroke-width=\"1.4\" stroke-linecap=\"round\" fill=\"none\"/></svg>"
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><path d=\"M3 3l6 6M9 3l-6 6\" stroke=\"#fff\" stroke-width=\"1.2\" stroke-linecap=\"round\" fill=\"none\"/></svg>"
 
 [sub_resource type="DPITexture" id="icon_dot"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><circle cx=\"6\" cy=\"6\" r=\"3.5\" fill=\"#fff\"/></svg>"
@@ -3421,7 +3424,7 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [sub_resource type="DPITexture" id="TabBar_close"]
-_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><path d=\"M3.5 3.5l5 5M8.5 3.5l-5 5\" stroke=\"#fff\" stroke-width=\"1.4\" stroke-linecap=\"round\" fill=\"none\"/></svg>"
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><path d=\"M3 3l6 6M9 3l-6 6\" stroke=\"#fff\" stroke-width=\"1.2\" stroke-linecap=\"round\" fill=\"none\"/></svg>"
 color_map = {
 Color(1, 1, 1, 1): Color(0.7058824, 0.7254902, 0.7607843, 1)
 }
@@ -4469,6 +4472,7 @@ BwIcons/icons/chevron_left = SubResource("icon_chevron_left")
 BwIcons/icons/chevron_right = SubResource("icon_chevron_right")
 BwIcons/icons/chevron_up = SubResource("icon_chevron_up")
 BwIcons/icons/close = SubResource("icon_close")
+BwIcons/icons/close_field = SubResource("icon_close_field")
 BwIcons/icons/close_small = SubResource("icon_close_small")
 BwIcons/icons/dot = SubResource("icon_dot")
 BwIcons/icons/more = SubResource("icon_more")
@@ -4736,7 +4740,7 @@ Field/colors/selection_color = Color(0.4862745, 0.72156864, 1, 0.35)
 Field/constants/caret_width = 2
 Field/font_sizes/font_size = 13
 Field/fonts/font = SubResource("font_text")
-Field/icons/clear = SubResource("icon_close_small")
+Field/icons/clear = SubResource("icon_close_field")
 Field/styles/focus = SubResource("Field_focus")
 Field/styles/normal = SubResource("Field_normal")
 Field/styles/read_only = SubResource("Field_read_only")
@@ -4762,7 +4766,7 @@ FieldHover/colors/selection_color = Color(0.4862745, 0.72156864, 1, 0.35)
 FieldHover/constants/caret_width = 2
 FieldHover/font_sizes/font_size = 13
 FieldHover/fonts/font = SubResource("font_text")
-FieldHover/icons/clear = SubResource("icon_close_small")
+FieldHover/icons/clear = SubResource("icon_close_field")
 FieldHover/styles/focus = SubResource("FieldHover_focus")
 FieldHover/styles/normal = SubResource("FieldHover_normal")
 FieldHover/styles/read_only = SubResource("FieldHover_read_only")
@@ -4778,7 +4782,7 @@ FieldInvalid/colors/selection_color = Color(0.4862745, 0.72156864, 1, 0.35)
 FieldInvalid/constants/caret_width = 2
 FieldInvalid/font_sizes/font_size = 13
 FieldInvalid/fonts/font = SubResource("font_text")
-FieldInvalid/icons/clear = SubResource("icon_close_small")
+FieldInvalid/icons/clear = SubResource("icon_close_field")
 FieldInvalid/styles/focus = SubResource("FieldInvalid_focus")
 FieldInvalid/styles/normal = SubResource("FieldInvalid_normal")
 FieldInvalid/styles/read_only = SubResource("FieldInvalid_read_only")
@@ -5075,7 +5079,7 @@ LineEdit/colors/selection_color = Color(0.4862745, 0.72156864, 1, 0.35)
 LineEdit/constants/caret_width = 2
 LineEdit/font_sizes/font_size = 13
 LineEdit/fonts/font = SubResource("font_text")
-LineEdit/icons/clear = SubResource("icon_close_small")
+LineEdit/icons/clear = SubResource("icon_close_field")
 LineEdit/styles/focus = SubResource("LineEdit_focus")
 LineEdit/styles/normal = SubResource("LineEdit_normal")
 LineEdit/styles/read_only = SubResource("LineEdit_read_only")

@@ -137,7 +137,10 @@ func _read(panel: Control, drawn: bool) -> void:
 
 func _folds_in(at: Node, out: Array[Control]) -> void:
 	for child: Node in at.get_children():
-		if child is Button and str((child as Button).tooltip_text).ends_with("to the left rail"):
+		# The panel's fold (Main's FoldRail.fold_button, named Fold), "Hide
+		# Stress" as every fold says it (uxfixM; it was "Hide Stress to the
+		# left rail").
+		if child is Button and child.name == &"Fold" and str((child as Button).tooltip_text).begins_with("Hide "):
 			out.append(child as Control)
 		_folds_in(child, out)
 

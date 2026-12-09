@@ -176,19 +176,14 @@ func _walk(theme: String) -> void:
 	await _wait(4500)
 	_check("%s: the line says what a finger does after it (\"%s\")" % [theme, _phone.state().get("status")],
 		str(_phone.state().get("said")).is_empty() and str(_phone.state().get("status")).to_lower() != "saved")
-	# The part's colours: the browser's All colours; on its side, where the
-	# panel leaves its foot out, the rail's Colour.
-	if sideways:
-		await _tap(_phone.controls_by_name().get("phone_colour"))
-	else:
-		await _tap(button)
-		await _frames(20)
-		await _tap(browser.call("controls_by_name").get("parts_all_colours"))
+	# The part's colours: the dock's (or the rail's) Colour, the phone's sheet
+	# leaving the browser's foot out upright too (phone.png; uxaudit6 item 2).
+	await _tap(_phone.controls_by_name().get("phone_colour"))
 	await _frames(20)
 	var named: Dictionary = _phone.controls_by_name()
 	var own: Array = named.keys().filter(func(key: String) -> bool: return key.begins_with("phone_part_colour_"))
-	_check("%s: %s opens the Colour sheet (%s), 3001's own colours first (%d of them)" % [theme,
-		"Colour" if sideways else "All colours", _phone.state().get("sheet"), own.size()],
+	_check("%s: Colour opens the Colour sheet (%s), 3001's own colours first (%d of them)" % [theme,
+		_phone.state().get("sheet"), own.size()],
 		str(_phone.state().get("sheet")) == "Colour" and own.size() > 0)
 	await _picture(theme, "part_colours")
 	for sheet: Control in _phone.get("_sheets"):

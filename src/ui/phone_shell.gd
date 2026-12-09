@@ -405,6 +405,9 @@ func _sideways() -> bool:
 
 func _build() -> void:
 	_k = Phone.per_point(get_viewport())
+	# The themes' pictures by the point too, as the words and targets are:
+	# the search's clear was a dot (BwTheme.icons_by_the_point).
+	BwTheme.icons_by_the_point(_k)
 	wide = Phone.wide()
 	side = _sideways()
 	_name = (app.get("_bar") as ModelBar).get("_name")
@@ -983,9 +986,13 @@ func _mount_browser() -> void:
 	# On a phone's side the panel is 329 points tall: the foot left its tiles
 	# no whole row. The Colour button on the rail opens the same colours, the
 	# part in hand's first (_fill_colours).
+	# Upright too (phone.png): the dock's Colour is the colour in hand, its
+	# dot in it, and the sheet's half stop shows two rows of parts where the
+	# foot, the count line and tall tiles left one (uxaudit6 item 2).
 	var foot: Control = browser.find_child("Palette", true, false) as Control
 	if foot != null:
-		foot.visible = not side
+		foot.visible = wide
+	browser.set("compact", not wide)
 	# And its chips folded into one button beside the search, the count line
 	# with them: they took 100 of the 330 points, and four parts showed
 	# (uxaudit5 item 5).
@@ -1005,6 +1012,12 @@ func _mount_browser() -> void:
 func _colours_for_part(_from: Control = null) -> void:
 	if not _colours.is_open():
 		_chose("colour")
+
+
+## The Colour sheet up: Paint the selection with its colour in hand already
+## (Main._paint_picker), a colour taken there painting it.
+func open_colours() -> void:
+	_colours_for_part()
 
 
 func _parts_rows_resized() -> void:

@@ -621,7 +621,10 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   for a quieter part (a handle). A row of them is `ul.pills` or
   `div.pills`; `.pills.scroller` keeps them on one line, a Scroller (the
   gallery's kinds, the library's themes), and a chosen button pill is
-  `aria-pressed="true"`, edged in `--accent-edge`. The one pill: a model's facts and tags, its Tested mark,
+  `aria-pressed="true"`, edged in `--accent-edge`. A choice of one as pills
+  is `label.pill`s each holding a real radio (`.visually-hidden`), the
+  checked one edged the same and the focus ring round the pill (Start a
+  thread's board, uxfixM). The one pill: a model's facts and tags, its Tested mark,
   the gallery's tag filter, a comment's Designer and its step, the feed's New,
   whom you follow on your account. There were seven copies.
 - **Tabs**: `.tabs`, a row of links or buttons, the one shown
