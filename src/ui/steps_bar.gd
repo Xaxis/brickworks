@@ -2110,21 +2110,29 @@ func _lay_pictures() -> void:
 		cell.mouse_filter = Control.MOUSE_FILTER_PASS
 		cell.tooltip_text = "%d × %s, %s" % [int(lot["count"]), lot["name"], lot["colour_name"]]
 		var tile := ThumbTile.new(str(lot["part"]), int(lot["colour"]))
-		tile.custom_minimum_size = Vector2.ONE * PICTURE * pt
+		# The picture and its ground (_picture_ground) PICTURE points square.
+		tile.custom_minimum_size = Vector2.ONE * (PICTURE - 6.0) * pt
 		tile.mouse_filter = Control.MOUSE_FILTER_PASS
 		var ready: Texture2D = thumbnails.peek(tile.part_id, tile.color_code) if thumbnails != null else null
 		if ready != null:
 			tile.show_picture(ready, false)
 		else:
 			ThumbTile.sketch_for(tile, thumbnails)
-		cell.add_child(tile)
+		# Each picture on a booklet callout's pale card, as Build it's parts
+		# are: on the bar's near-black a black part was not seen at all
+		# (instructions-follow, captions 12-08), in the light theme a white one.
+		var well := PanelContainer.new()
+		well.mouse_filter = Control.MOUSE_FILTER_PASS
+		well.add_theme_stylebox_override("panel", _picture_ground(pt))
+		well.add_child(tile)
+		cell.add_child(well)
 		var count := Label.new()
 		count.text = "%dx" % int(lot["count"])
 		count.add_theme_font_size_override("font_size", roundi(15.0 * pt))
 		count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		cell.add_child(count)
 		# Sized here in points, not grown again as the bar's desktop sizes are.
-		for sized: Control in [cell, tile, count]:
+		for sized: Control in [cell, well, tile, count]:
 			sized.set_meta(&"for_a_finger", true)
 		_strip.add_child(cell)
 		_tiles.append(tile)
@@ -2140,6 +2148,19 @@ func _lay_pictures() -> void:
 		_strip_slide.custom_minimum_size.x = minf(cell_wide, room) if room > 0.0 else cell_wide
 	if thumbnails != null:
 		_watch_tiles()
+
+
+## A part picture's ground on the bar, [param pt] window units to the point:
+## Build it's callout card (BwTheme.CALLOUT_GROUND), round each picture.
+static func _picture_ground(pt: float) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = BwTheme.CALLOUT_GROUND
+	box.border_color = BwTheme.CALLOUT_EDGE
+	box.set_border_width_all(maxi(1, roundi(pt)))
+	box.set_corner_radius_all(roundi(6.0 * pt))
+	# Its line inside the room round the picture: 3 points each side.
+	box.set_content_margin_all(roundi(3.0 * pt))
+	return box
 
 
 ## The pictures asked for once the step itself is drawn, as Build it's are.
