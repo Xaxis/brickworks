@@ -22009,3 +22009,6 @@ msgstr "contraintes : le rouge porte plus qu'il ne peut, l'orange plus de la moi
 
 msgid "Drag to resize, double-click for the usual size"
 msgstr "Faites glisser pour redimensionner, double-cliquez pour la taille habituelle"
+
+msgid "Search colours"
+msgstr "Rechercher des couleurs"

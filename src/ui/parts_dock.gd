@@ -2086,6 +2086,13 @@ func _make_picker() -> void:
 		dress_picker.call(_docked)
 	_docked.picked.connect(_palette_pressed)
 	_hand_stack().add_child(_docked)
+	# Words that fit the panel, as the parts' search has (desk.png): "Find a
+	# colour by name or number" was cut at "num" in 260; it is the tooltip.
+	var field: LineEdit = _docked.search_field()
+	if field != null:
+		field.tooltip_text = field.placeholder_text
+		field.accessibility_name = field.placeholder_text
+		field.placeholder_text = tr("Search colours")
 	if builder != null:
 		builder.selection_changed.connect(func(_count: int) -> void:
 			if _picker_on:

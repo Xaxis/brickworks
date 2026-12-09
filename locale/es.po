@@ -22009,3 +22009,6 @@ msgstr "esfuerzos: el rojo carga más de lo que puede, el ámbar más de la mita
 
 msgid "Drag to resize, double-click for the usual size"
 msgstr "Arrastra para cambiar el tamaño, doble clic para el tamaño habitual"
+
+msgid "Search colours"
+msgstr "Buscar colores"

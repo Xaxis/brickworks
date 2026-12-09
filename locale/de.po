@@ -22010,3 +22010,6 @@ msgstr "Belastung: Rot trägt mehr, als es kann, Gelb über die Hälfte davon �
 
 msgid "Drag to resize, double-click for the usual size"
 msgstr "Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"
+
+msgid "Search colours"
+msgstr "Farben suchen"
