@@ -21551,3 +21551,6 @@ msgstr "Un point marque les %d couleurs de la pièce qu'elle remplace."
 
 msgid "A dot marks the 1 colour of the part it stands in for."
 msgstr "Un point marque la seule couleur de la pièce qu'elle remplace."
+
+msgid "Also made in"
+msgstr "Existe aussi en"

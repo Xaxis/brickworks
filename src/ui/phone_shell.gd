@@ -2622,44 +2622,63 @@ func _part_colours(library: PartLibrary, chosen: int) -> void:
 		sets[int(one[0])] = int(one[1])
 	if codes.is_empty():
 		return
-	_colours.add_heading(tr("%s comes in") % PartsBin.said_name(info))
+	# As the desktop's All colours has them (PartsBin._add_part_colours): the
+	# colours sets have it in, each with its count, then under "Also made in"
+	# those no set inventory has, with none; together while counts come.
 	var flow := HFlowContainer.new()
 	flow.name = "PartColours"
-	flow.add_theme_constant_override("h_separation", 6)
-	flow.add_theme_constant_override("v_separation", 8)
+	var also := HFlowContainer.new()
+	also.name = "PartColoursAlso"
+	for grid: HFlowContainer in [flow, also]:
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 8)
 	for code: int in codes:
-		var color: PartLibrary.BrickColor = library.colors[code]
-		var cell := VBoxContainer.new()
-		cell.name = "part_colour_%d" % code
-		cell.set_meta(&"part_code", code)
-		cell.add_theme_constant_override("separation", 2)
-		cell.mouse_filter = Control.MOUSE_FILTER_PASS
-		var swatch := PartsBin.Swatch.new(color)
-		swatch.custom_minimum_size = Vector2(Phone.TARGET + 6.0, Phone.TARGET)
-		swatch.set_pressed_no_signal(code == chosen)
-		swatch.mouse_filter = Control.MOUSE_FILTER_PASS
-		swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, int(sets[code]))
-		swatch.accessibility_description = swatch.tooltip_text.get_slice("\n", 1)
-		swatch.pressed.connect(func() -> void:
-			bin.choose_colour(code)
-			_colours.close())
-		cell.add_child(swatch)
-		# Its count under it, as the desktop's All colours says it (every
-		# swatch its count, "0 sets" too), and "rare" under that at three
-		# sets or fewer.
 		var many: int = int(sets[code])
-		cell.add_child(PartsBin.sets_count(many, counts == null))
-		var rare := Label.new()
-		rare.text = "rare"
-		rare.visible = many > 0 and many <= PartLibrary.RARE_IN
-		rare.theme_type_variation = &"StatusText"
-		rare.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rare.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cell.add_child(rare)
-		# The accent's ink, readable on light as on dark.
-		rare.add_theme_color_override("font_color", BwTokens.colour("accent_edge", BwTheme.dark))
-		flow.add_child(cell)
+		var in_sets: bool = counts == null or many > 0
+		(flow if in_sets else also).add_child(_part_colour(library, info, code, many, counts == null, in_sets, chosen))
+	_colours.add_heading(tr("%s comes in") % PartsBin.said_name(info))
 	_colours.add_control(flow)
+	if also.get_child_count() > 0:
+		_colours.add_heading(tr("Also made in"))
+		_colours.add_control(also)
+	else:
+		also.free()
+
+
+## One of the part in hand's own colours on the Colour sheet: its swatch, and
+## under it, where [param counted], in how many sets the part comes in it and
+## "rare" at three sets or fewer.
+func _part_colour(library: PartLibrary, info: PartLibrary.PartInfo, code: int, many: int, coming: bool,
+		counted: bool, chosen: int) -> Control:
+	var color: PartLibrary.BrickColor = library.colors[code]
+	var cell := VBoxContainer.new()
+	cell.name = "part_colour_%d" % code
+	cell.set_meta(&"part_code", code)
+	cell.add_theme_constant_override("separation", 2)
+	cell.mouse_filter = Control.MOUSE_FILTER_PASS
+	var swatch := PartsBin.Swatch.new(color)
+	swatch.custom_minimum_size = Vector2(Phone.TARGET + 6.0, Phone.TARGET)
+	swatch.set_pressed_no_signal(code == chosen)
+	swatch.mouse_filter = Control.MOUSE_FILTER_PASS
+	swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, many)
+	swatch.accessibility_description = swatch.tooltip_text.get_slice("\n", 1)
+	swatch.pressed.connect(func() -> void:
+		bin.choose_colour(code)
+		_colours.close())
+	cell.add_child(swatch)
+	if not counted:
+		return cell
+	cell.add_child(PartsBin.sets_count(many, coming))
+	var rare := Label.new()
+	rare.text = "rare"
+	rare.visible = many > 0 and many <= PartLibrary.RARE_IN
+	rare.theme_type_variation = &"StatusText"
+	rare.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rare.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cell.add_child(rare)
+	# The accent's ink, readable on light as on dark.
+	rare.add_theme_color_override("font_color", BwTokens.colour("accent_edge", BwTheme.dark))
+	return cell
 
 
 func _colours_came() -> void:
@@ -2718,10 +2737,11 @@ func controls_by_name() -> Dictionary:
 		for swatch: Control in sheet.swatches():
 			out["phone_swatch_%d" % int(swatch.get_meta("code"))] = swatch
 		# The part in hand's own colours at the Colour sheet's top.
-		var own: Node = sheet.find_child("PartColours", true, false)
-		if own != null:
-			for cell: Node in own.get_children():
-				out["phone_part_colour_%d" % int(cell.get_meta(&"part_code"))] = cell.get_child(0)
+		for grid: String in ["PartColours", "PartColoursAlso"]:
+			var own: Node = sheet.find_child(grid, true, false)
+			if own != null:
+				for cell: Node in own.get_children():
+					out["phone_part_colour_%d" % int(cell.get_meta(&"part_code"))] = cell.get_child(0)
 	return out
 
 

@@ -1488,44 +1488,67 @@ func _add_part_colours() -> void:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD
 	LaidOut.hold_a_word(title)
 	_palette.add_child(title)
+	# The colours sets have it in, each with its count; then, under "Also made
+	# in", those its catalogue lists that no set inventory has, with none (a
+	# row of "0 sets" under them read as a fault, polish4). Together while the
+	# counts are still on their way.
 	var flow := HFlowContainer.new()
 	flow.name = "PartColours"
+	var also := HFlowContainer.new()
+	also.name = "PartColoursAlso"
 	for pair: Array in listed:
-		var code: int = int(pair[0])
 		var many: int = int(pair[1])
-		var color: PartLibrary.BrickColor = library.colors[code]
-		# Each as wide as the widest count, "1,114 sets", so they stand in
-		# columns with room between them: as wide as their words they ran
-		# together ("1,114 sets 1,093 sets").
-		var cell := VBoxContainer.new()
-		cell.name = "part_colour_%d" % code
-		cell.custom_minimum_size.x = PART_CELL
-		cell.alignment = BoxContainer.ALIGNMENT_CENTER
-		var swatch := Swatch.new(color)
-		swatch.custom_minimum_size = Vector2(PART_SWATCH.x, PART_SWATCH.y)
-		swatch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		swatch.made_in = 1
-		swatch.set_pressed_no_signal(code == _selected_color)
-		swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, many)
-		swatch.accessibility_description = swatch.tooltip_text.trim_prefix(color.name).strip_edges()
-		swatch.pressed.connect(func() -> void:
-			_on_colour(code)
-			swatch_pressed.emit(code))
-		_part_swatches[code] = swatch
-		cell.add_child(swatch)
-		cell.add_child(sets_count(many, counts_coming))
-		flow.add_child(cell)
+		var in_sets: bool = counts_coming or many > 0
+		(flow if in_sets else also).add_child(_part_colour(info, int(pair[0]), many, counts_coming, in_sets))
 	_palette.add_child(flow)
+	if also.get_child_count() > 0:
+		var also_title := Label.new()
+		also_title.name = "PartColoursAlsoTitle"
+		also_title.theme_type_variation = &"SectionHeader"
+		also_title.text = tr("Also made in")
+		_palette.add_child(also_title)
+		_palette.add_child(also)
+	else:
+		also.free()
 	var line := HSeparator.new()
 	_palette.add_child(line)
 
 
+## One of the part's own colours: its swatch, and under it, where
+## [param counted], in how many sets the part comes in it.
+func _part_colour(info: PartLibrary.PartInfo, code: int, many: int, coming: bool, counted: bool) -> Control:
+	var color: PartLibrary.BrickColor = library.colors[code]
+	# Each as wide as the widest count, "1,114 sets", so they stand in
+	# columns with room between them: as wide as their words they ran
+	# together ("1,114 sets 1,093 sets").
+	var cell := VBoxContainer.new()
+	cell.name = "part_colour_%d" % code
+	cell.custom_minimum_size.x = PART_CELL
+	cell.alignment = BoxContainer.ALIGNMENT_CENTER
+	var swatch := Swatch.new(color)
+	swatch.custom_minimum_size = Vector2(PART_SWATCH.x, PART_SWATCH.y)
+	swatch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	swatch.made_in = 1
+	swatch.set_pressed_no_signal(code == _selected_color)
+	swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, many)
+	swatch.accessibility_description = swatch.tooltip_text.trim_prefix(color.name).strip_edges()
+	swatch.pressed.connect(func() -> void:
+		_on_colour(code)
+		swatch_pressed.emit(code))
+	_part_swatches[code] = swatch
+	cell.add_child(swatch)
+	if counted:
+		cell.add_child(sets_count(many, coming))
+	return cell
+
+
 ## The count under a swatch of a part's own colours, here and on the phone's
-## Colour sheet: in how many sets the part comes in it, "0 sets" too, for a
-## colour its catalogue lists that no set inventory has (Trans-Clear and
-## Pearl Gold for a 2x4 brick). That one said nothing under it, among
-## neighbours that each said their count, and read as broken (polish4). While
-## the counts are still on their way, a line's bone in its place.
+## Colour sheet: in how many sets the part comes in it. A colour its catalogue
+## lists that no set inventory has (Trans-Clear for a 2x4 brick) said nothing
+## under it among neighbours that each said their count, and read as broken
+## (polish4): those stand apart now, under "Also made in", every swatch of
+## the counted grid with its count. While the counts are still on their way,
+## a line's bone in its place.
 static func sets_count(many: int, coming: bool) -> Label:
 	var counted := Label.new()
 	counted.name = "Sets"

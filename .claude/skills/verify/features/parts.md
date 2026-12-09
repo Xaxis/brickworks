@@ -582,8 +582,10 @@ geometry in front of them.
   flecked; the palette's and the phone sheet's `PartsBin.Swatch`, the
   inspector's and the dock's `SelectionCard.swatch_picture`, Simple's dots
   `PartsDock.swatch_icon`); a part's own colours each say their count under
-  them, "0 sets" too (`PartsBin.sets_count`; polish4, check: allcolours_probe
-  and phoneparts_probe pictures); its name, finish and status are on hover, and
+  them (`PartsBin.sets_count`), and those its catalogue lists that no set has
+  stand apart under "Also made in" with none, on the desktop and the phone
+  alike (polish4, check: allcolours_probe "every colour there says its count",
+  phoneparts_probe pictures); its name, finish and status are on hover, and
   the colour in hand is named under the palette, in a note always two lines
   tall (the rest on its tooltip): it grew from one line to two when a part was
   chosen and moved the palette 19 px under the pointer. With parts selected,

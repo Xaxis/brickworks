@@ -244,6 +244,25 @@ func _judge(how: String, anchor: Control, picture: String, part: String, code: i
 			", ".join(counts.slice(0, 4))], heading != null and heading.text == tr("%s comes in") % part
 			and flow != null and flow.get_index() == heading.get_index() + 1 and heading.get_index() == 0
 			and not counts.is_empty() and counts[0].ends_with(" sets"))
+		# Every swatch of that grid with its count, and the colours no set has
+		# under "Also made in" with none: a blank among counts read as a fault,
+		# and so did a row of "0 sets" (polish4).
+		var uncounted: Array[String] = []
+		var zero: Array[String] = []
+		for cell: Node in flow.get_children() if flow != null else []:
+			var said: Label = cell.find_child("Sets", true, false) as Label
+			if said == null or said.text.strip_edges().is_empty():
+				uncounted.append(str(cell.name))
+			elif said.text.begins_with("0 "):
+				zero.append(str(cell.name))
+		var also: Control = panel.find_child("PartColoursAlso", true, false) as Control
+		var also_counted: int = 0
+		for cell: Node in also.get_children() if also != null else []:
+			also_counted += 1 if cell.find_child("Sets", true, false) != null else 0
+		_check("  every colour there says its count (%d of %d), none \"0 sets\"; %d more under Also made in, none counted"
+			% [flow.get_child_count() - uncounted.size() if flow != null else 0,
+			flow.get_child_count() if flow != null else 0, also.get_child_count() if also != null else 0],
+			flow != null and uncounted.is_empty() and zero.is_empty() and also_counted == 0)
 	# Lit wherever it is (the part's row and its group), and nothing else lit.
 	var lit: int = bin.selected_color()
 	var marked: int = 0
