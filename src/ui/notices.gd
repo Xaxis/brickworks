@@ -11,7 +11,9 @@
 ##
 ## A notice has an id: posted again, it replaces its old self (an update's
 ## progress, the challenge's days left), never repeats. The newest first;
-## each with at most one action, which runs and takes the notice away. The
+## each with one action, or a few equal choices (a copy's first acts:
+## Recolour a part, Add a part, Build it), any of which runs and takes the
+## notice away: one beside its words, several in a row under them. The
 ## list's look is the menus' (BwPopover in the Menu role's face, the line
 ## pictures, the muted ink for when and what more). Errors that need an
 ## answer are a BwDialog, never a notice. The frame (studio2) owns the bell
@@ -46,12 +48,13 @@ static func board() -> Notices:
 ## and the line picture [param icon] (BwLineIcons; the bell's when "").
 ## [param read]: listed as seen, no yellow dot for it (what is said again at
 ## every start, as the month's challenge, after its first telling).
+## [param more]: the choices after the first, each [words, Callable].
 static func post(id: String, words: String, act_words: String = "", act: Callable = Callable(),
-		detail: String = "", icon: String = "", read: bool = false) -> void:
+		detail: String = "", icon: String = "", read: bool = false, more: Array = []) -> void:
 	var list: Notices = board()
 	list._remove(id)
 	list._items.push_front({"id": id, "words": words, "detail": detail, "act_words": act_words,
-		"act": act, "at_ms": Time.get_ticks_msec(), "read": read, "icon": icon})
+		"act": act, "more": more.duplicate(), "at_ms": Time.get_ticks_msec(), "read": read, "icon": icon})
 	while list._items.size() > MOST:
 		list._items.pop_back()
 	list.changed.emit()
@@ -63,14 +66,25 @@ static func drop(id: String) -> void:
 		board().changed.emit()
 
 
-## Every notice, the newest first: {id, words, detail, act_words, at_ms, read}.
+## Every notice, the newest first: {id, words, detail, act_words, at_ms,
+## read, acts}, acts every choice's words in order (act_words the first's).
 static func items() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for item: Dictionary in board()._items:
 		var copy: Dictionary = item.duplicate()
 		copy.erase("act")
+		copy.erase("more")
+		copy["acts"] = _acts_of(item).map(func(choice: Array) -> String: return str(choice[0]))
 		out.append(copy)
 	return out
+
+
+## [param item]'s choices in order, each [words, Callable]: none when it has
+## no action.
+static func _acts_of(item: Dictionary) -> Array:
+	if str(item["act_words"]).is_empty():
+		return []
+	return [[item["act_words"], item["act"]]] + (item.get("more", []) as Array)
 
 
 ## Whether notice [param id] is listed and has been seen in the list.
@@ -100,12 +114,15 @@ static func mark_read() -> void:
 		board().changed.emit()
 
 
-## Notice [param id]'s action run, as its button in the list does, and the
-## notice taken away. False when there is no such notice or it has none.
-static func act(id: String) -> bool:
+## Notice [param id]'s action run, its first or its [param which]th choice,
+## as its button in the list does, and the notice taken away. False when
+## there is no such notice or it has no such choice.
+static func act(id: String, which: int = 0) -> bool:
 	for item: Dictionary in board()._items:
 		if str(item["id"]) == id:
-			var run: Callable = item["act"]
+			var choices: Array = _acts_of(item)
+			var run: Callable = (choices[which] as Array)[1] if which >= 0 and which < choices.size() \
+				else Callable()
 			drop(id)
 			if run.is_valid():
 				run.call()
@@ -133,10 +150,10 @@ static func open_list(bell: Control) -> BwPopover:
 	# value a variable had when it was made.
 	var opened: Array[BwPopover] = [null]
 	for item: Dictionary in shown:
-		column.add_child(_row(item, func() -> void:
+		column.add_child(_row(item, func(which: int) -> void:
 			if is_instance_valid(opened[0]):
 				opened[0].close()
-			act(str(item["id"]))))
+			act(str(item["id"]), which)))
 	opened[0] = BwPopover.open_at(bell, column, "Notices")
 	board()._open = column
 	mark_read()
@@ -144,21 +161,21 @@ static func open_list(bell: Control) -> BwPopover:
 
 
 ## The open list's actions by the name a browser check presses them by,
-## "notice_act_<id>" (reload_flow presses the update's); {} while it is shut.
+## "notice_act_<id>" (reload_flow presses the update's), a choice after the
+## first "notice_act_<id>_<n>" from 2; {} while it is shut.
 static func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	var shown: Control = board()._open
 	if not is_instance_valid(shown) or not shown.is_visible_in_tree():
 		return out
-	for row: Node in shown.get_children():
-		for child: Node in row.get_children():
-			if child is Button and str(child.name).begins_with("notice_act_"):
-				out[str(child.name)] = child
+	for button: Node in shown.find_children("notice_act_*", "Button", true, false):
+		out[str(button.name)] = button
 	return out
 
 
 ## One notice's row: its picture, its words over when and what more, and its
-## action at the right.
+## action at the right; several choices in a row under the words, the words
+## the list's whole width. [param pressed] takes which choice.
 static func _row(item: Dictionary, pressed: Callable) -> Control:
 	var row := HBoxContainer.new()
 	row.name = "notice_" + str(item["id"])
@@ -174,9 +191,10 @@ static func _row(item: Dictionary, pressed: Callable) -> Control:
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.theme_type_variation = &"FieldColumn"
+	var choices: Array = _acts_of(item)
 	# Words that wrap are measured at a width they are given: with none, a
 	# line of them was a letter wide and the list as tall as the window.
-	words.custom_minimum_size.x = WORDS_WIDE if str(item["act_words"]).is_empty() else WORDS_BESIDE_ACT
+	words.custom_minimum_size.x = WORDS_BESIDE_ACT if choices.size() == 1 else WORDS_WIDE
 	row.add_child(words)
 	var said := Label.new()
 	said.text = str(item["words"])
@@ -191,14 +209,22 @@ static func _row(item: Dictionary, pressed: Callable) -> Control:
 	more.theme_type_variation = &"FieldHelp"
 	more.custom_minimum_size.x = words.custom_minimum_size.x
 	words.add_child(more)
-	if not str(item["act_words"]).is_empty():
+	# One choice beside the words; several in a row of their own under them,
+	# as wide as the words, each its own button.
+	var acts: HBoxContainer = null
+	if choices.size() > 1:
+		acts = HBoxContainer.new()
+		acts.name = "notice_acts"
+		acts.theme_type_variation = &"ActionRow"
+		words.add_child(acts)
+	for which: int in choices.size():
 		var button := Button.new()
-		button.name = "notice_act_" + str(item["id"])
-		button.text = str(item["act_words"])
+		button.name = "notice_act_" + str(item["id"]) + ("" if which == 0 else "_%d" % (which + 1))
+		button.text = str((choices[which] as Array)[0])
 		button.theme_type_variation = &"SecondaryButton"
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		button.pressed.connect(pressed)
-		row.add_child(button)
+		button.pressed.connect(pressed.bind(which))
+		(acts if acts != null else row).add_child(button)
 	return row
 
 

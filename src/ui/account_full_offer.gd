@@ -100,3 +100,13 @@ func controls_by_name() -> Dictionary:
 	if _pro.visible:
 		named["room_see_pro"] = _pro
 	return named
+
+
+## Delete old models… and, where it is offered, See Pro as choices of its
+## line in the bell's list (Main._notes_to_bell), which kept only the first.
+## Not now is the line's own going.
+func bell_acts() -> Array[Button]:
+	var out: Array[Button] = [_room]
+	if _pro.visible:
+		out.append(_pro)
+	return out

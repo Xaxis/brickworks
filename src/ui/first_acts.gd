@@ -39,6 +39,11 @@ var _buttons: Dictionary = {}
 var _close: Button
 
 
+func _init() -> void:
+	# The bell's line for it is "strip:FirstActs" (Main._notes_to_bell).
+	name = "FirstActs"
+
+
 func _ready() -> void:
 	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
 	set_meta(&"notice_title", "Your copy")
@@ -152,6 +157,18 @@ func _fit() -> void:
 	# A phone held upright has room for the three acts and × alone.
 	if _words != null:
 		_words.visible = get_viewport_rect().size.x >= NARROW and not (Phone.on() and not Phone.wide())
+
+
+## The three acts, each a choice of its line in the bell's list where the
+## studio's frame keeps the strip down (Main._notes_to_bell): the bell kept
+## only a line's first button, so a stranger's copy offered Recolour a part
+## alone, and Add a part and Build it were nowhere (reds4, 12-09). × is the
+## line's own going, not a choice.
+func bell_acts() -> Array[Button]:
+	var out: Array[Button] = []
+	for act: String in ACTS:
+		out.append(_buttons[act])
+	return out
 
 
 ## Each act's button while it shows, for the page to find
