@@ -10494,9 +10494,11 @@ func _make_brickify() -> void:
 	brickify.world = _world
 	brickify.builder = _builder
 	brickify.scenery = _store.scenery
-	_add_to_hud(brickify)
-	_inset(brickify, 400.0, 690.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(brickify, 400.0, 690.0))
+	# A dialog over the model (a sheet on a phone): the dim, its title and ×,
+	# its choices scrolling and Cancel and Brickify in its foot (uxaudit5 #9).
+	# Once the build is down it stands aside under the bar's right end.
+	BwPanel.hold(self, "Brickify", brickify, 460.0)
+	brickify.stand_beside = func() -> Control: return _bar.account_button() if _bar != null else null
 	brickify.said.connect(func(text: String) -> void: _bar.say(text))
 	brickify.placing.connect(func(name: String) -> void:
 		if _shell != null:
