@@ -4301,7 +4301,16 @@ func _offer_share(name: String) -> void:
 		return
 	if _shell.first_build != null and _shell.first_build.is_running():
 		return
-	Notices.post("share_offer", tr("“%s” is saved. Share it with a link?") % name, tr("Share it"), share_it,
+	# The model it names, kept with it: pressed once another model is open
+	# (another tab, File, Open), it shares nothing and says so, never the
+	# model open then under this one's offer.
+	var offered: int = _store.model_now()
+	Notices.post("share_offer", tr("“%s” is saved. Share it with a link?") % name, tr("Share it"),
+		func() -> void:
+			if _store.model_now() != offered:
+				_bar.say(tr("“%s” is not the model open now: open it, then Share.") % name)
+				return
+			share_it(),
 		tr("Anyone can open the link, with no account."), "share")
 
 

@@ -431,6 +431,20 @@ func _share_the_house(guide: FirstBuild, store: ModelStore, shot: int) -> void:
 	await _a_while(6)
 	_check(not Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "share_offer"),
 		"...and its next save offers nothing")
+	# (k) An offer pressed once another model is open shares nothing, and says so.
+	store.begin("Probe Barn")
+	await _a_while(6)
+	store.save_as("Probe Barn")
+	await _a_while(6)
+	_main.call("_open", "res://models/car.ldr")
+	await _a_while(60)
+	var sent_before: int = publishing.published.size()
+	Notices.act("share_offer")
+	await _a_while(30)
+	var said: String = (_main.get("_bar") as ModelBar).status_text()
+	_check(publishing.published.size() == sent_before and said.contains("Probe Barn") and said.contains("not the model open"),
+		"(k) the offer pressed with another model open publishes nothing (%d sent; the line: \"%s\")" % [
+			publishing.published.size() - sent_before, said])
 
 
 ## The link's answer as api/share.js gives a first publish.

@@ -22619,3 +22619,6 @@ msgstr "« %s » est enregistré. Le partager avec un lien ?"
 
 msgid "Anyone can open the link, with no account."
 msgstr "Tout le monde peut ouvrir le lien, sans compte."
+
+msgid "“%s” is not the model open now: open it, then Share."
+msgstr "« %s » n'est pas le modèle ouvert : ouvrez-le, puis Partager."

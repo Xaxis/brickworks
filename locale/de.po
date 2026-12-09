@@ -22620,3 +22620,6 @@ msgstr "„%s“ ist gespeichert. Mit einem Link teilen?"
 
 msgid "Anyone can open the link, with no account."
 msgstr "Jeder kann den Link öffnen, ohne Konto."
+
+msgid "“%s” is not the model open now: open it, then Share."
+msgstr "„%s“ ist nicht das Modell, das gerade offen ist: Öffne es, dann Teilen."
