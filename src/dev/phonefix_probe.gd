@@ -29,7 +29,7 @@ var _pictures: String = ""
 var _size_was: float = 1.0
 
 const LONG_NAME := "Touch 390×844 66176 harbour lighthouse with a long name"
-const LONG_ROW := LONG_NAME + " — 61 bricks, today at 13:53:07"
+const LONG_ROW := LONG_NAME + " — 61 parts, today at 13:53:07"
 
 
 func _initialize() -> void:
@@ -207,7 +207,7 @@ func _open_menu() -> void:
 	menu.add_item("From a file…", 9001)
 	menu.add_separator()
 	menu.add_item(LONG_ROW, 0)
-	menu.add_item("Car — 61 bricks, yesterday", 1)
+	menu.add_item("Car — 61 parts, yesterday", 1)
 	TouchSizing.popup_beside(menu, Vector2(12, 80), false)
 	await _frames(30)
 	var across: float = root.get_visible_rect().size.x
@@ -217,10 +217,10 @@ func _open_menu() -> void:
 	var face: Rect2 = BwMenu.face_of(menu)
 	_check("Open inside the window: %.0f across at %.0f of %.0f" % [face.size.x, face.position.x, across],
 		face.position.x >= -0.5 and face.end.x <= across + 0.5)
-	_check("the long name cut with \"…\", its bricks and time kept: \"%s\"" % row,
-		row.contains("…") and row.ends_with(" — 61 bricks, today at 13:53:07") and row.begins_with("Touch 3"))
+	_check("the long name cut with \"…\", its parts and time kept: \"%s\"" % row,
+		row.contains("…") and row.ends_with(" — 61 parts, today at 13:53:07") and row.begins_with("Touch 3"))
 	_check("the whole name its tooltip", menu.get_item_tooltip(2) == LONG_ROW)
-	_check("a short row as it was", menu.get_item_text(3) == "Car — 61 bricks, yesterday")
+	_check("a short row as it was", menu.get_item_text(3) == "Car — 61 parts, yesterday")
 	await _picture("open_menu")
 	menu.hide()
 	await _frames(10)

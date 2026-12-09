@@ -273,7 +273,7 @@ func _part_of_the_model() -> void:
 	pieces = Inventory.pieces_in(_world, _library, _store.scenery)
 	_check("...counted: %d pieces" % pieces, pieces == 4)
 	_check("...and the status bar says so at once (%s)" % _main.get("_counts_base"),
-		str(_main.get("_counts_base")) == "4 bricks")
+		str(_main.get("_counts_base")) == "4 parts")
 	var stock: Inventory = Inventory.of(_world, _library, _store.scenery)
 	var listed: bool = false
 	for lot: Inventory.Lot in stock.lots:
@@ -299,7 +299,7 @@ func _part_of_the_model() -> void:
 	_main.call("floor_part_of_model", false)
 	await _frames(2)
 	_check("...the status bar back to 3 (%s)" % _main.get("_counts_base"),
-		str(_main.get("_counts_base")) == "3 bricks")
+		str(_main.get("_counts_base")) == "3 parts")
 	_check("made the floor again in one step: %s, %d pieces" % [_store.model_floor.words(),
 		Inventory.pieces_in(_world, _library, _store.scenery)],
 		_builder.history_depth() == depth + 1 and _store.scenery.size() == 1

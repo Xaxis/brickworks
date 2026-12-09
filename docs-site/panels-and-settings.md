@@ -46,7 +46,7 @@ ui:what the app is busy with
 
 ## Size and weight {#size}
 
-The status bar says how many parts the model has, whether it stands, its weight, and its size in studs, plates and centimetres, as "61 bricks · stands up · 52 g · 4.5 × 10.8 studs, 15 plates high · 3.60 × 8.64 × 4.96 cm". The baseplate is left out. Select some parts and it says their size instead. With a part in hand it says where a click would put it: "x 3, z 1 studs · 6 plates up".
+The status bar says how many parts the model has, whether it stands, its weight, and its size in studs, plates and centimetres, as "61 parts · stands up · 52 g · 4.5 × 10.8 studs, 15 plates high · 3.60 × 8.64 × 4.96 cm". The baseplate is left out. Select some parts and it says their size instead. With a part in hand it says where a click would put it: "x 3, z 1 studs · 6 plates up".
 
 <!-- covers
 ui:model size and weight

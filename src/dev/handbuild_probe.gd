@@ -665,7 +665,7 @@ func _the_shell() -> void:
 	# The status bar.
 	var fields: Dictionary = shell.status.fields()
 	_check("the status bar counts the parts (%s)" % fields["counts"],
-		str(fields["counts"]).begins_with("3 bricks"))
+		str(fields["counts"]).begins_with("3 parts"))
 	_check("...what is selected (%s)" % fields["selected"], fields["selected"] == "2 selected")
 	_check("...the snap and the turn step (%s)" % fields["settings"],
 		fields["settings"] == "snap stud · turn 90°")
