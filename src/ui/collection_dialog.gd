@@ -2818,9 +2818,20 @@ func _fig_rows(mine: Collection) -> void:
 		counted.text = Language.count(int(entry["qty"]), "%d owned", "%d owned") % int(entry["qty"])
 		counted.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		owned.add_child(counted)
-		var drop: Button = _small(_button(owned, "Remove", _remove_set.bind(entry), "",
-			"Take this minifigure out of your collection"))
-		drop.theme_type_variation = &"QuietButton"
+		# Remove in the card's ••• menu, as a set's card has it.
+		var opens := Button.new()
+		opens.name = "More"
+		opens.text = "•••"
+		opens.theme_type_variation = &"StepperButton"
+		opens.tooltip_text = "Remove"
+		opens.focus_mode = Control.FOCUS_NONE
+		owned.add_child(opens)
+		var acts := MenuRows.new()
+		opens.add_child(acts)
+		var title: String = str(entry.get("name", number))
+		opens.pressed.connect(func() -> void: acts.open_at(opens, title))
+		_small(_button(acts, "Remove", _remove_set.bind(entry), "", "Take this minifigure out of your collection"))
+		_as_menu_rows(acts)
 		grid.add_child(card)
 
 
