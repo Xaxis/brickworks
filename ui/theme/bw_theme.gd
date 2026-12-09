@@ -77,6 +77,46 @@ static func path(is_dark: bool, is_touch: bool = false) -> String:
 	return base.replace(".tres", "_touch.tres") if is_touch else base
 
 
+## How many times their own size the themes' pictures are drawn ([method
+## icons_by_the_point]).
+static var icon_scale: float = 1.0
+
+
+## Every picture of the themes (a field's clear ×, a sheet's close, a
+## choice's arrow, a box's tick, a switch) drawn [param per_point] times its
+## size in units, as a phone's or a tablet's controls are laid out in points
+## (Phone.per_point units to the point, PhoneShell): their words and targets
+## were the desk's size and their pictures, made in units, half of it, the
+## search's clear a dot beside its camera, a sheet's × and a choice's arrow
+## specks (the lead, 12-09, uxfixL and uxfixK's phone sheets). The desk's are
+## 1. Each picture keeps its own first scale (a slider's knob is 1.5 on
+## touch); the themes then say they changed, so every control takes the new
+## size. The default theme shares the desk theme's pictures (dress_window).
+static func icons_by_the_point(per_point: float) -> void:
+	var factor: float = maxf(per_point, 0.25)
+	if is_equal_approx(factor, icon_scale):
+		return
+	icon_scale = factor
+	var themes: Array[Theme] = []
+	for is_dark: bool in [true, false]:
+		for is_touch: bool in [false, true]:
+			if ResourceLoader.exists(path(is_dark, is_touch)):
+				themes.append(theme(is_dark, is_touch))
+	themes.append(ThemeDB.get_default_theme())
+	var done: Dictionary = {}
+	for each: Theme in themes:
+		for type: StringName in each.get_icon_type_list():
+			for icon_name: StringName in each.get_icon_list(type):
+				var picture := each.get_icon(icon_name, type) as DPITexture
+				if picture == null or done.has(picture.get_instance_id()):
+					continue
+				done[picture.get_instance_id()] = true
+				if not picture.has_meta(&"bw_base_scale"):
+					picture.set_meta(&"bw_base_scale", picture.base_scale)
+				picture.base_scale = float(picture.get_meta(&"bw_base_scale")) * factor
+		each.emit_changed()
+
+
 ## What follows light and dark: each node in it has a method retheme(),
 ## called as [method set_dark] changes them (the studio's frame, the parts
 ## browser, Simple, the radial menu).

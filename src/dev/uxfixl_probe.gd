@@ -487,6 +487,14 @@ func _phone_sheet(theme: String) -> void:
 			% [rows, columns, foot.is_visible_in_tree() if foot != null else false], rows >= 2
 			and (foot == null or not foot.is_visible_in_tree()))
 	_judge_names(dock, "under a finger, \"2x4\"")
+	# The theme's pictures by the point, as the words are: the search's clear
+	# was a dot a quarter of the desk's × (BwTheme.icons_by_the_point).
+	var search: LineEdit = dock.get("_search")
+	var clear: Texture2D = search.get_theme_icon(&"clear") if search != null else null
+	var k: float = Phone.per_point(root)
+	var points: float = clear.get_width() / k if clear != null else 0.0
+	_check("the search's clear × is the desk's size, %.1f points (the desk's 12 units)" % points,
+		absf(points - 12.0) <= 1.0)
 	await _shot(theme + "_2_sheet_2x4")
 	dock.search_for("")
 	await _settle()

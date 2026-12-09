@@ -405,6 +405,9 @@ func _sideways() -> bool:
 
 func _build() -> void:
 	_k = Phone.per_point(get_viewport())
+	# The themes' pictures by the point too, as the words and targets are:
+	# the search's clear was a dot (BwTheme.icons_by_the_point).
+	BwTheme.icons_by_the_point(_k)
 	wide = Phone.wide()
 	side = _sideways()
 	_name = (app.get("_bar") as ModelBar).get("_name")
