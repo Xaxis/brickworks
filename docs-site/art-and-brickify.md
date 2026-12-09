@@ -45,7 +45,7 @@ ui:LEGO Art designed by Claude
 
 ## Brickify a 3D model {#brickify}
 
-![The Brickify panel for a fox model: the model turning in its preview, Size 24 studs, Scale, Up, what it comes to in studs, bricks and centimetres, Hollow, A stand where it needs one, Surface, Colour and Brickify.](/docs/img/art-brickify.webp "Make › Brickify a 3D model… (Ctrl+I): its choices, and what they come to.")
+![The Brickify dialog for a fox model: the model turning in its preview, Size 24 studs, Scale, Up, what it comes to in studs, bricks and centimetres, Hollow, A stand where it needs one, Surface and Colour, with Cancel and Brickify at its foot.](/docs/img/art-brickify.webp "Make › Brickify a 3D model… (Ctrl+I): its choices, and what they come to.")
 
 1. **Build › Make › Brickify a 3D model…** ([[Ctrl+I]]) or **File › Import › 3D model to brickify**, and choose a sculpt, a scan or any 3D file: OBJ, STL, PLY, 3MF, VOX, FBX, glTF or GLB, of up to 96 MB (32 MB in a browser).
 2. Set its **Size**, 6 to 64 studs along its longest side, and which way is **Up** if it lies on its side. The panel says what it comes to in studs, bricks and centimetres.
