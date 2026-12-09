@@ -412,10 +412,7 @@ func _build() -> void:
 	# Its height the header's, the row centred in it, whatever its tallest
 	# control: a margin round a fingertip's row made it 64 points, the
 	# buttons 48 with their faces, where every other mode's is 61.
-	var ground: StyleBoxFlat = AppHeader.ground(p(1.0), AppHeader.GUTTER_NARROW)
-	ground.bg_color = _tone("panel")
-	ground.border_color = _tone("line")
-	_top.add_theme_stylebox_override("panel", ground)
+	_top.add_theme_stylebox_override("panel", AppHeader.ground(p(1.0), AppHeader.GUTTER_NARROW))
 	_pin(_top, 0.0, 0.0, 1.0, 0.0, Rect2(0, 0, 0, p(TOP)))
 	add_child(_top)
 	var top_row := HBoxContainer.new()

@@ -9103,14 +9103,12 @@ func _build_ui() -> void:
 	# while. The banner for a sub-assembly being edited and the offer to
 	# seat old parts lay over its top middle, where a click meant for a
 	# part landed on them. Shown only while something in it is.
+	# In the theme of the moment as the frame's bars are (the frame's
+	# retheme redresses it with the app): it drew a dark ground of its own,
+	# which crossed the top of a light studio (themefaces).
 	_notices = PanelContainer.new()
-	var strip := StyleBoxFlat.new()
-	strip.bg_color = Color(0.11, 0.12, 0.14, 0.94)
-	strip.border_color = Color(1, 1, 1, 0.08)
-	strip.border_width_bottom = 1
-	strip.content_margin_top = 4
-	strip.content_margin_bottom = 4
-	_notices.add_theme_stylebox_override("panel", strip)
+	_notices.theme = BwTheme.theme()
+	_notices.theme_type_variation = &"FrameNotices"
 	_notices.visible = false
 	var notes := VBoxContainer.new()
 	notes.add_theme_constant_override("separation", 4)
@@ -11898,16 +11896,9 @@ func _make_chips(notes: Control) -> void:
 	_chips_count.focus_mode = Control.FOCUS_NONE
 	_chips_count.visible = false
 	_chips_count.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_chips_count.add_theme_font_size_override("font_size", 13)
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(1, 1, 1, {"normal": 0.08, "hover": 0.12, "pressed": 0.18}[state])
-		face.border_color = Color(1, 1, 1, 0.3)
-		face.set_border_width_all(1)
-		face.set_corner_radius_all(8)
-		face.content_margin_left = 14
-		face.content_margin_right = 14
-		_chips_count.add_theme_stylebox_override(state, face)
+	# The theme's Chip, from the strip's theme of the moment: it was white
+	# at 8% on the strip, which a light strip did not show (themefaces).
+	_chips_count.theme_type_variation = &"Chip"
 	_chips_count.pressed.connect(func() -> void:
 		_chips_open = not _chips_open
 		_lay_chips())
@@ -12027,9 +12018,9 @@ func _lay_chips() -> void:
 	if key == _chips_key and _chips.visible == not shown.is_empty():
 		return
 	_chips_key = key
-	var strip: StyleBoxFlat = _notices.get_theme_stylebox("panel") as StyleBoxFlat
-	if strip != null:
-		BwTheme.room(strip, SIDE_TOP, 1.5 * per_point, SIDE_BOTTOM, 1.5 * per_point)
+	# The strip's room above and below is its theme role's (FrameNotices),
+	# never set here: its box is the theme's, shared, and a change to it
+	# would be every theme's.
 	_chips.visible = not shown.is_empty()
 	_chips_how = ""
 	# The model framed clear of a chip opened over it, and back as it shuts.

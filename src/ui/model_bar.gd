@@ -930,13 +930,9 @@ func _fit_header() -> void:
 		pt = minf(pt, maxf(fits, 0.5))
 	points = pt
 	var density: float = Icons.density(brand)
-	var ground: StyleBoxFlat = AppHeader.ground(pt, gutter)
-	# Under the studio's frame the bar is the frame's, light or dark as every
-	# zone is (studio3): it stayed the site's dark in the light theme.
-	if framed:
-		ground.bg_color = BwTokens.colour("panel", BwTheme.dark)
-		ground.border_color = BwTokens.colour("line", BwTheme.dark)
-	add_theme_stylebox_override("panel", ground)
+	# The frame's bars' ground, light or dark as every zone is (studio3):
+	# it stayed the site's dark in the light theme.
+	add_theme_stylebox_override("panel", AppHeader.ground(pt, gutter))
 	custom_minimum_size.y = ((AppHeader.TALL if Phone.on() else AppHeader.SLIM) + AppHeader.LINE) * pt
 	AppHeader.dress_mark(brand, pt)
 	brand.accessibility_name = NAME

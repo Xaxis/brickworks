@@ -35,27 +35,19 @@ func _ready() -> void:
 	set_meta(&"notice_title", "Update")
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.12, 0.14, 0.18, 0.96)
-	backing.border_color = Color(0.56, 0.74, 1.0, 0.55)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(8)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 10
-	backing.content_margin_top = 6
-	backing.content_margin_bottom = 6
-	add_theme_stylebox_override("panel", backing)
+	# A line of the strip in the theme's Notice role, light or dark as the
+	# app is (themefaces): it drew a dark blue face of its own, dark in light.
+	theme = BwTheme.theme()
+	theme_type_variation = &"Notice"
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.theme_type_variation = &"PopoverColumn"
 	add_child(column)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.theme_type_variation = &"ButtonRow"
 	column.add_child(row)
 	_words = Label.new()
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.add_theme_font_size_override("font_size", 13)
-	_words.add_theme_color_override("font_color", Color(0.9, 0.92, 0.96))
 	row.add_child(_words)
 	_new = Look.link("What's new", 13)
 	_new.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -71,15 +63,15 @@ func _ready() -> void:
 	row.add_child(_later)
 
 	_notes_row = HBoxContainer.new()
-	_notes_row.add_theme_constant_override("separation", 10)
+	_notes_row.theme_type_variation = &"ButtonRow"
 	_notes_row.visible = false
 	column.add_child(_notes_row)
+	# The release's words quieter than the line's: the status words' ink.
 	_notes = Label.new()
+	_notes.theme_type_variation = &"StatusText"
 	_notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notes.custom_minimum_size = Vector2(360, 0)
 	_notes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_notes.add_theme_font_size_override("font_size", 12)
-	_notes.add_theme_color_override("font_color", Color(0.78, 0.81, 0.88))
 	# The release's own words, as they were written.
 	_notes.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_notes_row.add_child(_notes)

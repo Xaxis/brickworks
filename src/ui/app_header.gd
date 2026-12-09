@@ -53,8 +53,7 @@ static func target() -> float:
 ## The gaps: the site's 16 px gutter on a phone, 24 on a wider page.
 const GUTTER_NARROW := 16.0
 const GUTTER := 24.0
-## The site's --bg (#0b0c0e), the bar's own ground there, and --line.
-const GROUND := Color(0.0431, 0.0471, 0.0549, 0.98)
+## The site's --line, the edge of the site header's dark switch.
 const EDGE := Color(1, 1, 1, 0.08)
 ## --ink and --ink-soft.
 const INK := Color(0.953, 0.957, 0.965)
@@ -76,14 +75,16 @@ static func points(control: Control) -> float:
 	return control.get_viewport().get_visible_rect().size.x / across * ShellPrefs.interface_size()
 
 
-## The header's ground: the site's, a line along its foot, the gutters at
+## The header's ground: the frame's bars' (the theme's panel, light or dark
+## as every zone is, studio3), the line role along its foot, the gutters at
 ## the sides. Its height is the header's minimum (TALL and LINE), the row
 ## centred in it: margins round the row made it as tall as its tallest
-## control and 16 points more (a phone's 48-point buttons made 64).
+## control and 16 points more (a phone's 48-point buttons made 64). It was
+## the site's dark, which the desk's bar and the phone's each painted over.
 static func ground(pt: float, gutter: float) -> StyleBoxFlat:
 	var face := StyleBoxFlat.new()
-	face.bg_color = GROUND
-	face.border_color = EDGE
+	face.bg_color = BwTokens.colour("panel", BwTheme.dark)
+	face.border_color = BwTokens.colour("line", BwTheme.dark)
 	face.border_width_bottom = maxi(1, roundi(LINE * pt))
 	face.content_margin_left = gutter * pt
 	face.content_margin_right = gutter * pt

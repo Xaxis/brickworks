@@ -16,31 +16,21 @@ func _ready() -> void:
 	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
 	set_meta(&"notice_title", "Sub-assembly")
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.13, 0.2, 0.33, 0.95)
-	backing.border_color = Color(0.56, 0.74, 1.0, 0.8)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(8)
-	backing.content_margin_left = 12
-	backing.content_margin_right = 8
-	backing.content_margin_top = 5
-	backing.content_margin_bottom = 5
-	add_theme_stylebox_override("panel", backing)
+	# A line of the strip in the theme's Notice role, light or dark as the
+	# app is, its Done the system's (themefaces): it drew a blue face of
+	# its own, dark in light, and Done was the engine's grey.
+	theme = BwTheme.theme()
+	theme_type_variation = &"Notice"
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.theme_type_variation = &"ButtonRow"
 	add_child(row)
 	_words = Label.new()
-	_words.add_theme_font_size_override("font_size", 13)
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_words.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(_words)
-	_done = Button.new()
-	_done.text = "Done"
+	_done = Look.strip_button("Done", false)
 	_done.tooltip_text = "Stop editing inside it   Esc"
-	_done.focus_mode = Control.FOCUS_NONE
-	_done.add_theme_font_size_override("font_size", 13)
-	_done.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_done.pressed.connect(func() -> void: assemblies.leave())
 	row.add_child(_done)
 	assemblies.entered_changed.connect(_show)

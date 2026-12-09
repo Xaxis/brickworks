@@ -80,6 +80,11 @@ const ROLES: Dictionary = {
 	"FrameStatus": "PanelContainer",
 	"FrameTimeline": "PanelContainer",
 	"FramePage": "PanelContainer",
+	# The strip above the model (Main's notices) and a line in it: a model
+	# kept, an update, parts moved, a sub-assembly being edited, the browser
+	# that may clear the models (themefaces, 12-09).
+	"FrameNotices": "PanelContainer",
+	"Notice": "PanelContainer",
 	# A panel of the tool column beside the model (Motions, Simulate,
 	# Stress, the hose tool, Colour the hidden parts; uxaudit): flat on the
 	# column's ground, as the inspector's sections are.
@@ -458,6 +463,18 @@ func _frame() -> void:
 	status.border_color = _c("line")
 	status.border_width_top = 1
 	theme.set_stylebox("panel", "FrameStatus", status)
+	# The strip above the model, shown while a line is in it: the bars'
+	# ground with its line on the model's side and a little room round its
+	# lines; a line the raised ground of a card, slim, its words in the ink
+	# and its buttons the system's. Each line drew a dark or an amber face of
+	# its own and the strip a dark one, so in light a dark bar crossed the
+	# top of a light studio (themefaces, 12-09).
+	var notices: StyleBoxFlat = _box("FrameNotices", _c("panel"), 0, 10, 6)
+	notices.border_color = _c("line")
+	notices.border_width_bottom = 1
+	theme.set_stylebox("panel", "FrameNotices", notices)
+	theme.set_stylebox("panel", "Notice",
+		_box("Notice", _c("panel_hi"), BwTokens.radius("r2"), 12, 6, _c("line"), 1))
 	# The timeline's zone, under the model (the steps bar; uxaudit C3): the
 	# bars' ground with a line on the model's side, edge to edge between the
 	# side panels, over their 6-unit grips (SideDock.DockGrip.WIDE). It was a
