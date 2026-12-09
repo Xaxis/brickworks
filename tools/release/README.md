@@ -241,10 +241,11 @@ before main moves (the checks under way end as they would; none more
 begins). One after the other, rel-m226's 35 probes took 50 minutes and its
 ship an hour more, while the GPU the probes wait for sat idle through the
 ship (2026-10-30). The ship promotes the very preview its checks passed.
-A check that fails on the preview, and alone after it, runs on
-brickworks.diy as it is, after the preview's battery and as a unit's check
-would (`ship.sh`, `SHIP_STALE`: no release's priority at the lock or for a
-slot), and `status` says which already fail there: people, stale since
+A check that fails on the preview runs on brickworks.diy as it is, begun
+beside its run alone here at the release's priority (`ship.sh`,
+`SHIP_STALE`): after them, rel-m410's two took 12 minutes alone and 11 more
+there (trainfast, 2026-12-09). What passes alone is not read there, its run
+stopped. `status` says which already fail there: people, stale since
 achievements, held rel-m226 two hours on. Every check named used to run
 there from the moment the train was staged, beside the preview's battery:
 rel-m249's 74 there ran 10 hours of checks at load 43 on 24 cores, four of
@@ -404,7 +405,10 @@ What each one guards against, all learned the hard way on 2026-10-13:
   `.godot/import.lock`) and refuses (exit 2) when an import cannot fix it;
   the parse gate imports whenever it is behind, not only when it is missing.
 - `preview_checks.sh` runs the named browser checks, `PC_AT_ONCE` at a
-  time (3). Timing
+  time (3), the longest first: each by the middle of its last five passes
+  here, one never timed first (`TAG_order.log`; `PC_KEEP_ORDER=1` keeps the
+  caller's, as nightly.sh's). rel-m410's dialogs_1024, a quarter of its
+  battery, was named last and began 10.5 minutes in (2026-12-09). Timing
   checks (idle, arrival, progress, cursor) run alone: beside a heavy flow,
   idle drew 4 frames for 7 moves, against 16 alone. An unknown name fails,
   where it used to run bare node and "pass". The script runs from a copy

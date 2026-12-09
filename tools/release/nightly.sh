@@ -332,7 +332,7 @@ say "the battery: $(forecast "$BOUNDS" "$SOLO")"
 # The battery: the paired checks, the longest first, then the timing ones,
 # each alone (preview_checks.sh's own order, PC_CALM held meanwhile).
 say "the checks by $(date -u -d "@$PAIRED_BY" +%H:%MZ), the timing ones by $(date -u -d "@$TIMED_BY" +%H:%MZ), the reruns by $(date -u -d "@$DEADLINE" +%H:%MZ)"
-PC_DEADLINE=$PAIRED_BY PC_SOLO_DEADLINE=$TIMED_BY BOX_HEAVY_SOLO_WAIT=$SOLO_WAIT PC_AT_ONCE=$AT_ONCE \
+PC_DEADLINE=$PAIRED_BY PC_SOLO_DEADLINE=$TIMED_BY BOX_HEAVY_SOLO_WAIT=$SOLO_WAIT PC_AT_ONCE=$AT_ONCE PC_KEEP_ORDER=1 \
   run_checks "$URL" "${TAG}_pv" "${PAIRED[@]}" "${TIMED[@]}" > /dev/null 2>&1
 # Passed as passed() reads a line: " exit=0 " alone counted "exit=0 fails=2"
 # among the passes and left it out of the reruns (forev2 G5).

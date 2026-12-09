@@ -236,6 +236,46 @@ probes_failed && exit 1
 # Both answers are kept: TAG_pv.out keeps the first, and TAG_alone_NAME.out
 # the second.
 TIMING=" frames play progress placing grab "
+# Each runs on brickworks.diy as it is (SHIP_STALE, below) beside its run
+# alone here, not after them all: rel-m410's tablet and site ran alone one
+# after the other, 12 minutes, and only then there, 11 more (trainfast,
+# 2026-12-09). The two answers of a check are then had under the same load.
+# At the release's priority, for a slot and at the live database's lock, as
+# its runs alone here are: as a unit's it waited for the train's own mark,
+# which goes only after them. What passes alone needs no answer there, and
+# its run there is stopped. Never a timing check (by turns, below) or one
+# that cannot run there (NEVER_LIVE, lean.py never-live: the lead's), and
+# none while one of those failed unjudged: failing alone too, it holds the
+# release with no run there of the rest (below).
+NEVER_LIVE=" console console3 discovery "
+STALE_PID=""
+if [ -n "${SHIP_STALE:-}" ]; then
+  early=""
+  for name in "$@"; do
+    case "$TIMING" in *" $name "*) continue ;; esac
+    line_passed "$(grep -m1 "^$name exit=" $S/${TAG}_pv.out)" || early="$early $name"
+  done
+  # shellcheck disable=SC2086
+  refused=" $(python3 "$HERE/lean.py" never-live --tree "$W" $early 2>/dev/null) "
+  there=""; unjudged=""
+  for name in $early; do
+    case "$NEVER_LIVE$refused" in
+      *" $name "*) awk -F'\t' -v n="$name" '$1 == n && $2 != "" {f = 1} END {exit !f}' "${SHIP_ACCEPT:-/dev/null}" 2>/dev/null \
+                     || unjudged="$unjudged $name" ;;
+      *) there="$there $name" ;;
+    esac
+  done
+  rm -f $S/${TAG}_stale.{out,failing,asked}
+  if [ -n "$there" ] && [ -z "$unjudged" ]; then
+    echo "SHIP: failed beside others:$there; each runs on brickworks.diy now, beside its run alone here"
+    echo "${there# }" > $S/${TAG}_stale.asked
+    # shellcheck disable=SC2086
+    setsid "$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_stale $there >/dev/null 2>&1 &
+    STALE_PID=$!
+    end_beside() { local p; for p in $CI_PID $STALE_PID; do kill -TERM -- "-$p" 2>/dev/null; done; }
+    trap end_beside EXIT
+  fi
+fi
 still=""; again=""
 for name in "$@"; do
   line=$(grep -m1 "^$name exit=" $S/${TAG}_pv.out)
@@ -255,6 +295,14 @@ for name in "$@"; do
   passed $S/${TAG}_alone_$name.out 1 || still="$still $name"
 done
 [ -n "$again" ] && [ -z "$still" ] && echo "SHIP: every check that failed beside others passed alone"
+if [ -n "$STALE_PID" ]; then
+  needed=""
+  for name in $still; do case "$TIMING" in *" $name "*) ;; *) needed=1 ;; esac; done
+  if [ -z "$needed" ]; then
+    kill -TERM -- "-$STALE_PID" 2>/dev/null; wait "$STALE_PID" 2>/dev/null; STALE_PID=""
+    rm -f $S/${TAG}_stale.{out,asked}
+  fi
+fi
 # What passed here, as proof: a reship, or the release after this one,
 # runs a check again only where its change since reaches it (lean.py).
 # The build's commit and the commit whose checks ran, which differ on a
@@ -270,9 +318,8 @@ ci_held && exit 1
 # of the sixteen from rel-m247's staging on, and 13 of their checks gave up
 # after an hour each (2026-11-02).
 [ -n "${SHIP_LIVE_MARK:-}" ] && rm -f "$SHIP_LIVE_MARK"
-# What still fails here runs on brickworks.diy as it is, as a unit's check
-# would: no release's priority at the lock or for a slot. A train staged
-# runs it (SHIP_STALE). Every check named used to run there from the
+# What still fails here runs on brickworks.diy as it is, begun beside its
+# run alone (above). A train staged runs it (SHIP_STALE). Every check named used to run there from the
 # train's staging, beside the preview's battery: rel-m249's 74, ten hours
 # of checks, at load 43 on 24 cores, and its preview's checks waited three
 # hours for the lock behind them, to say which of the five that failed on
@@ -299,7 +346,8 @@ if [ -n "$still" ] && [ -n "${SHIP_STALE:-}" ]; then
   rm -f $S/${TAG}_ab.asked
   if [ -n "$other" ]; then
     echo "SHIP: failed here: $other; each runs on brickworks.diy as it is now"
-    rm -f $S/${TAG}_stale.{out,failing}
+    [ -n "$STALE_PID" ] || rm -f $S/${TAG}_stale.out
+    rm -f $S/${TAG}_stale.failing
     echo "$other" > $S/${TAG}_stale.asked
     built=$(curl -s --max-time 20 https://brickworks.diy/app | grep -oE '/b/[0-9a-f]{7,40}/' | head -1)
     echo "$built" > $S/${TAG}_stale.build; built=${built#/b/}; built=${built%/}
@@ -319,8 +367,7 @@ if [ -n "$still" ] && [ -n "${SHIP_STALE:-}" ]; then
     # minutes for a run there that could only exit 2 (2026-11-23). Either
     # kind is the lead's to judge: one named in SHIP_ACCEPT ships past, as
     # the lead said why; any other holds the release at once, with no run
-    # there of the rest, as nothing they say could ship it.
-    NEVER_LIVE=" console console3 discovery "
+    # there of the rest, as nothing they say could ship it (NEVER_LIVE, above).
     refused=" $(python3 "$HERE/lean.py" never-live --tree "$W" $other 2>/dev/null) "
     ran=""; never=""; unjudged=""
     for name in $other; do
@@ -336,7 +383,9 @@ if [ -n "$still" ] && [ -n "${SHIP_STALE:-}" ]; then
       echo "SHIP: held, failed on the preview:$unjudged, which cannot run on brickworks.diy: the lead judges it (train.sh reship $TAG --accept NAME \"why\")"
       exit 1
     fi
-    if [ -n "$ran" ]; then
+    if [ -n "$STALE_PID" ]; then
+      wait "$STALE_PID"; STALE_PID=""
+    elif [ -n "$ran" ]; then
       env -u BOX_HEAVY_PRIORITY "$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_stale $ran >/dev/null 2>&1
     else
       echo "done" > $S/${TAG}_stale.out
