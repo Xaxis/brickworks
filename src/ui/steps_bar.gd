@@ -3338,10 +3338,10 @@ func _show(count: int) -> void:
 	_slider.set_value_no_signal(_shown)
 	_say_folded.call_deferred()
 
-	var of: String = "%d of %d bricks" % [_shown, _order.size()]
+	var of: String = "%d of %d parts" % [_shown, _order.size()]
 	if _mode == 1 or _step_ends.is_empty():
 		_caption.text = of
-		_pieces_said = "As made: the order the bricks standing were placed in" \
+		_pieces_said = "As made: the order the parts standing were placed in" \
 			if _mode == 1 else ""
 		_pieces_aside = _pieces_said
 	else:

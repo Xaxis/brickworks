@@ -4079,7 +4079,7 @@ msgstr "«%s» tal como se guardó %s"
 msgid "kept “%s” — nothing opened"
 msgstr "«%s» conservado — no se ha abierto nada"
 
-msgid "opened %s — %d bricks"
+msgid "opened %s — %d parts"
 msgstr "%s abierto — %d piezas"
 
 msgid "Opening %s…"
@@ -7204,7 +7204,7 @@ msgstr "Volver al modelo completo"
 msgid "Step %d of %d"
 msgstr "Paso %d de %d"
 
-msgid "%d of %d bricks"
+msgid "%d of %d parts"
 msgstr "%d de %d piezas"
 
 msgid "%s, %d of %d"
@@ -7213,8 +7213,8 @@ msgstr "%s, %d de %d"
 msgid "%s, put on"
 msgstr "%s, colocado"
 
-msgid "As made: the order the bricks standing were placed in"
-msgstr "Tal como se hizo: el orden en que se colocaron los ladrillos en pie"
+msgid "As made: the order the parts standing were placed in"
+msgstr "Tal como se hizo: el orden en que se colocaron las piezas en pie"
 
 msgid "then put it on"
 msgstr "luego colócalo"
@@ -21054,10 +21054,10 @@ msgid "The change was for the model open before this one; nothing was changed."
 msgstr "La modificación era para el modelo abierto antes que este; no se cambió nada."
 
 # questions (2026-12-06): one name question, the app's own dialogs and toasts
-msgid "Opened %s · %s bricks"
+msgid "Opened %s · %s parts"
 msgstr "%s abierto · %s piezas"
 
-msgid "Opened %s · 1 brick"
+msgid "Opened %s · 1 part"
 msgstr "%s abierto · 1 pieza"
 
 msgid "Rules"

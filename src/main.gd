@@ -10151,7 +10151,7 @@ func _make_assistant() -> void:
 		_watch_view()
 		if _out_of_view:
 			_camera.frame(_built_bounds())
-		_bar.say("Working — %d bricks so far" % count))
+		_bar.say("Working — %d parts so far" % count))
 	# What the slow frames were busy with, on the web (_watch_own_frames).
 	if OS.has_feature("web"):
 		_assistant_made.progress.connect(func(note: String) -> void:
@@ -14518,7 +14518,7 @@ func _in_hand(part_id: String) -> bool:
 func _on_landed() -> void:
 	_on_model_changed()
 	if _store.awaited.is_empty():
-		_bar.say("%d bricks" % Inventory.pieces_in(_world, _library, _store.scenery))
+		_bar.say("%d parts" % Inventory.pieces_in(_world, _library, _store.scenery))
 		# Framed again on the parts as they are, where nobody has turned the
 		# view since the open framed it on where they were coming.
 		if _opened_aim.size() == 2 and int(_opened_aim[0]) == _world.generation() \
@@ -14555,7 +14555,7 @@ func _on_part_failed(part_id: String, why: String) -> void:
 		# The model's, not the baseplate it stands on.
 		var down: int = _world.brick_count() - _store.scenery.size()
 		_bar.say("%d %s — %d %s could not be loaded, and %s kept in the file"
-			% [down, "brick" if down == 1 else "bricks", lost, "part" if lost == 1 else "parts",
+			% [down, "part" if down == 1 else "parts", lost, "part" if lost == 1 else "parts",
 				"is" if lost == 1 else "are"])
 
 
@@ -14650,7 +14650,7 @@ func _open(path: String) -> int:
 	# (_build_ui); the car's own opens set it again after (_ready, _maybe_start).
 	var placed: int = _store.open(path)
 	if not _store.awaited.is_empty():
-		_bar.say("%d bricks — fetching %d more…%s" % [placed, _store.awaited.size(),
+		_bar.say("%d parts — fetching %d more…%s" % [placed, _store.awaited.size(),
 			ModelBar.unshown_words(_store)])
 	elif not ModelBar.unshown_words(_store).is_empty():
 		_bar.say("Opened %s%s" % [_store.title, ModelBar.unshown_words(_store)])
@@ -15016,13 +15016,15 @@ func _on_rebuilt(brick_count: int, batch_count: int, triangle_count: int) -> voi
 	if own > 0 and _library != null:
 		own = Inventory.pieces_of_model(_world, _library, scenery)
 	if _stats_shown:
-		_counts_base = "%s bricks · %d batches · %s triangles · %s parts" % [
+		_counts_base = "%s parts · %d batches · %s triangles · %s in the catalogue" % [
 			_comma(brick_count), batch_count, _comma(triangle_count),
 			_comma(_placeable_parts())]
 	elif own == 0:
 		_counts_base = Outliner.empty_words(_store != null and _store.model_floor.is_plate())
 	else:
-		_counts_base = Language.count(own, "%s brick", "%s bricks") % _comma(own)
+		# "Parts", as the site, the parts list and the Model tab count them
+		# (uxaudit6 #10: "57 bricks" here beside "498 parts" on the site).
+		_counts_base = Language.count(own, "%s part", "%s parts") % _comma(own)
 	_weigh()
 	# Nothing to stand up, whenever the last check was; and the first
 	# brick placed is weighed at once rather than up to a second later.
