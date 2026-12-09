@@ -18,6 +18,7 @@
 //      My collection keeps a figure ({set: "fig-…", fig: true, name, qty 2})
 //      and the set; written to DIR/collection.json for the app's reader
 //      (src/dev/collect1_probe.gd).
+//   And the Minifigures tab at 1280 light and 390 dark, signed in.
 //   4. The profile's Collection tab: its totals (a set, its minifigures and
 //      the one had), the cards by theme with the same controls, I want with
 //      the set wanted; at 1280 and 390, dark and light.
@@ -189,6 +190,24 @@ try {
       }));
       check("on a 390 phone every card's controls are inside the card", fits);
       await shot(page, `add_fig_${tag}.png`);
+    }
+    await made.close();
+  }
+
+  // The Minifigures tab, signed in, in the other theme at each width.
+  for (const [width, height, dark, tag] of [[1280, 860, false, "1280_light"], [390, 844, true, "390_dark"]]) {
+    const made = await context({ as: session, width, height, dark });
+    const page = await made.newPage();
+    listen(page, `browse ${tag}`);
+    await page.goto(`${site}/minifigures?theme=Star%20Wars`, { waitUntil: "domcontentloaded" });
+    await until(page, () => document.documentElement.dataset.figs === "ready" && document.querySelector("#models .model.fig .keep.have"),
+      `the minifigures ${tag}`, 60);
+    await page.waitForTimeout(800);
+    await shot(page, `browse_${tag}.png`);
+    if (width < 600) {
+      await page.evaluate(() => scrollTo(0, 420));
+      await page.waitForTimeout(400);
+      await shot(page, `browse_${tag}_2.png`);
     }
     await made.close();
   }
