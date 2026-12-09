@@ -38,7 +38,7 @@ replaced or deleted.
 And every minifigure's (collect1, 2026-12-09), the gallery's Minifigures:
 the same steps with --figs, from Rebrickable's minifigs table (fig_num,
 img_url) into vendor/rebrickable/fig_pictures/, each figure cut from its ground into
-fig_pictures/cut/ (cut_out) and <PARTS_URL>figs-cut/card|page/
+fig_pictures/cut2/ (cut_out) and <PARTS_URL>figs-cut2/card|page/
 and assets/generated/fig_pictures.json, served at /library/fig/<fig>.webp.
 
     tools/set_pictures.py --figs     all of it, for the minifigures not done yet
@@ -84,12 +84,12 @@ def use_figs() -> None:
     SETS = VENDOR / "minifigs.csv.gz"
     HERE = VENDOR / "fig_pictures"
     TRIED = HERE / "tried.json"
-    WEBP = HERE / "cut"
+    WEBP = HERE / "cut2"
     LIST = ROOT / "assets" / "generated" / "fig_pictures.json"
     # The site serves these by number with a year's immutable cache
     # (api/share.js FIG_PICTURE_CACHE): a new cut goes to a new folder, and
     # fig_photo reads that folder, never over the old one's names.
-    STORED = "figs-cut"
+    STORED = "figs-cut2"
     NUMBER_COLUMN = "fig_num"
     CUTOUT = True
 

@@ -61,7 +61,7 @@ const SOURCES = [
   [/^[0-9a-f]+\.bwx$/, (name) => `assets/generated/exact/${name}`],
   [/^ldraw\/parts\//, (name) => `vendor/${name}`],
   [/^sets\/(card|page)\//, (name) => `vendor/rebrickable/set_pictures/webp/${name.slice(5)}`],
-  [/^figs-cut\/(card|page)\//, (name) => `vendor/rebrickable/fig_pictures/cut/${name.slice(9)}`],
+  [/^figs-cut2\/(card|page)\//, (name) => `vendor/rebrickable/fig_pictures/cut2/${name.slice(10)}`],
   [/^library\//, (name) => `bench/results/library-2026-10-26/${name}`],
 ];
 // Kept from the bucket's answer and given again with the object.

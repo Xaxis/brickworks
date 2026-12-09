@@ -3293,18 +3293,19 @@ function figPageAnswer(response, origin, number, lang = "en") {
 /// never asks again (immutable), so Storage is read once a region, not once
 /// a visitor (the egress that stopped the organization on 2026-11-12). Its
 /// bytes change only with tools/set_pictures.py --figs, which stores a new
-/// cut under a new folder (figs/ then figs-cut/), not over an old one.
+/// cut under a new folder (figs/, figs-cut/, then figs-cut2/), never over
+/// an old one.
 const FIG_PICTURE_CACHE = "public, max-age=604800, s-maxage=31536000, immutable";
 
 /// /library/fig/N.webp and N.page.webp: its picture from our storage
 /// (tools/set_pictures.py --figs: the figure cut from its photo's ground onto
-/// one surface, figs-cut/card|page/), as a set's own is (catalogPhoto).
+/// one surface, figs-cut2/card|page/), as a set's own is (catalogPhoto).
 async function figPhoto(response, number, as) {
   const entry = catalogFig(number);
   const folder = SET_PHOTOS[as];
   const none = () => response.status(404).setHeader("Cache-Control", "no-store").end("");
   if (!entry || !storeRoot() || !folder) return none();
-  const bytes = await storeBytes(`figs-cut/${folder}/${encodeURIComponent(entry.fig)}.webp`);
+  const bytes = await storeBytes(`figs-cut2/${folder}/${encodeURIComponent(entry.fig)}.webp`);
   if (!bytes || !bytes.subarray(0, 4).equals(RIFF) || !bytes.subarray(8, 12).equals(WEBP)) return none();
   response.setHeader("Content-Type", "image/webp");
   response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");

@@ -258,7 +258,7 @@ const webp = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("W
 const asked = [];
 globalThis.fetch = async (url) => {{
   asked.push(String(url));
-  return /\\/figs-cut\\/(card|page)\\/fig-000144\\.webp$/.test(String(url)) ? new Response(webp) : new Response("", {{ status: 404 }});
+  return /\\/figs-cut2\\/(card|page)\\/fig-000144\\.webp$/.test(String(url)) ? new Response(webp) : new Response("", {{ status: 404 }});
 }};
 const {{ default: handler }} = await import("./api/share.js");
 async function call(query) {{
@@ -279,5 +279,5 @@ console.log(JSON.stringify({{ card: await call({{ op: "fig_photo", fig: "fig-000
     assert got["nosuch"] == [404, "no-store"]
     assert got["html"] == [200, "public, max-age=300, s-maxage=604800, stale-while-revalidate=2592000"]
     # Read from our storage's cut pictures by number, and a number not in the catalogue never reaches it.
-    assert got["asked"] == ["https://store.test/parts/figs-cut/card/fig-000144.webp",
-                            "https://store.test/parts/figs-cut/page/fig-000144.webp"]
+    assert got["asked"] == ["https://store.test/parts/figs-cut2/card/fig-000144.webp",
+                            "https://store.test/parts/figs-cut2/page/fig-000144.webp"]
