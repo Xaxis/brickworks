@@ -2106,6 +2106,12 @@ func _page_controls() -> Dictionary:
 		# The model tree and the properties: down the right, or on a phone
 		# in the parts bin's drawer.
 		named["properties_rail"] = (_props_dock if _props_dock != null else _bin_dock).rail()
+	# The frame's rails (FoldRail), each icon by the name a check presses it
+	# by ("rail_right_together"): a session's tab folded where the columns
+	# take turns is reached by its icon there, as a person reaches it.
+	for rail: Control in [_left_rail, _right_rail]:
+		if rail != null and rail.is_visible_in_tree():
+			named.merge(rail.call("controls_by_name"))
 	# The way in. While the sign-in screen is up nothing else can be
 	# pressed, so nothing else is said to be there.
 	if _gate != null and _gate.visible:
@@ -14589,6 +14595,9 @@ func _make_together_dialog() -> void:
 		_together_dialog = Later.make(&"TogetherDialog")
 		_together_dialog.together = _together
 		add_child(_together_dialog)
+		_together_dialog.connect("name_given", _save_together_name)
+		_together_dialog.connect("name_declined", _together_name_done)
+		_together_dialog.set("ask_name", _together_name_wanted)
 	if _together_docks():
 		# Up in its dialog still (opened in Simple, then Full chosen): it
 		# stays that dialog until it is shut, and docks the next time.
@@ -14648,6 +14657,8 @@ func _show_together() -> void:
 		return
 	var live: bool = bool(_together_made.get("live"))
 	_bar.show_builders(_together_made.get("people") as Array, _together_made, live)
+	if live:
+		_check_together_name()
 	# A session joined by its link, at a desk: its tab beside the Inspector
 	# from the start, the Inspector still shown.
 	if live and _together_dialog == null and _together_docks():
@@ -14661,6 +14672,128 @@ func _show_together() -> void:
 		elif not live and str(inspector.call("chosen")) != "Together":
 			inspector.call("lend_together", null)
 	_show_rails()
+
+
+## Somebody in a live session with no name of their own (no profile) was
+## shown to the others as "Builder 2" or "The owner" (uxaudit7; the lead's
+## call, 12-10): asked once, in Build together's panel, "What should the
+## others call you?", and what they type saved as their profile's name by
+## api/people.js's own save, its rules and all (_save_together_name). Never
+## for one under 13 (no profile is theirs to make), never with a name, and
+## once an account on this device: saved or "Not now". Nothing of their email
+## is shown or used.
+var _together_name_wanted: bool = false
+## The session (its link) whose name was looked into: once a session, not at
+## each of its changes (a pointer moving is one).
+var _together_name_for: String = ""
+
+
+func _check_together_name() -> void:
+	if _together_name_wanted or _account == null or not _account.signed_in() or _account.over_13 != true:
+		return
+	var session: String = str(_together_made.get("link"))
+	if session == _together_name_for:
+		return
+	_together_name_for = session
+	var asked: Array = ShellPrefs.value("together_name_asked") as Array
+	if asked.has(_account.user_id):
+		return
+	var asked_for: String = _account.user_id
+	var named: Variant = await _own_profile_name()
+	if named is String and not (named as String).is_empty():
+		# A name already: never asked.
+		_together_name_done()
+		return
+	# No word on it, or it changed hands meanwhile: nothing asked this time.
+	if named == null or _account.user_id != asked_for or _together_made == null \
+			or not bool(_together_made.get("live")):
+		return
+	_together_name_wanted = true
+	if _together_dialog != null:
+		_together_dialog.set("ask_name", true)
+	# Its tab folded (where the columns take turns): said where it is.
+	if _props_dock == null or not _props_dock.is_open():
+		_bar.say(tr("Tell the others your name: Build together, on the right."))
+
+
+## The signed-in account's own profile name as the deployment says it ("" for
+## none), or null when it could not be asked.
+func _own_profile_name() -> Variant:
+	var token: String = await _account.access_token()
+	if token.is_empty():
+		return null
+	var result: Array = await PageFetch.ask(self, Deployment.api_base() + "/api/people?op=feed_count",
+		PackedStringArray(["authorization: Bearer " + token]), HTTPClient.METHOD_GET, "", 20.0)
+	if int(result[0]) != HTTPRequest.RESULT_SUCCESS or int(result[1]) != 200:
+		return null
+	var said: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8())
+	if not said is Dictionary:
+		return null
+	var me: Variant = (said as Dictionary).get("me")
+	return str((me as Dictionary).get("name", "")).strip_edges() if me is Dictionary else ""
+
+
+## Asked once: saved, or "Not now".
+func _together_name_done() -> void:
+	_together_name_wanted = false
+	if _together_dialog != null:
+		_together_dialog.set("ask_name", false)
+	if _account == null or _account.user_id.is_empty():
+		return
+	var asked: Array = (ShellPrefs.value("together_name_asked") as Array).duplicate()
+	if not asked.has(_account.user_id):
+		asked.append(_account.user_id)
+		ShellPrefs.put("together_name_asked", asked)
+
+
+## [param called] saved as the profile's name. A profile needs a handle too:
+## made from the name itself (letters and digits, a number after it), a
+## taken one tried again with another number. What the deployment refuses of
+## the name is said under the field.
+func _save_together_name(called: String) -> void:
+	var token: String = await _account.access_token()
+	var trouble: String = tr("Could not save just now. Try again in a minute.")
+	for attempt: int in 5:
+		if token.is_empty():
+			break
+		var handle: String = _handle_from(called if attempt < 4 else "")
+		var result: Array = await PageFetch.ask(self, Deployment.api_base() + "/api/people?op=profile",
+			PackedStringArray(["authorization: Bearer " + token, "content-type: application/json"]),
+			HTTPClient.METHOD_POST, JSON.stringify({"handle": handle, "name": called}), 20.0)
+		var status: int = int(result[1]) if int(result[0]) == HTTPRequest.RESULT_SUCCESS else 0
+		var said: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8()) \
+			if status > 0 else null
+		var error: String = str((said as Dictionary).get("error", "")) if said is Dictionary else ""
+		if status == 200:
+			_together_name_done()
+			_bar.say(tr("The others see you as %s.") % str((said as Dictionary).get("name", called)))
+			if _account_panel != null:
+				_account_panel.ask_feed(true)
+			return
+		# The handle made from it taken (or not to be had): another number.
+		if status == 409:
+			continue
+		if status in [400, 422] and not error.is_empty():
+			trouble = error.left(1).to_upper() + error.substr(1) + ("" if error.ends_with(".") else ".")
+		break
+	if _together_dialog != null:
+		_together_dialog.call("name_refused", trouble)
+
+
+## A handle for [param called]: its letters and digits, a hyphen for the rest,
+## at most 18, and a number after them; "builder" and a number for a name with
+## too few of either.
+static func _handle_from(called: String) -> String:
+	var plain: String = ""
+	for letter: String in called.to_lower():
+		var code: int = letter.unicode_at(0)
+		plain += letter if (code >= 97 and code <= 122) or (code >= 48 and code <= 57) else "-"
+	while plain.contains("--"):
+		plain = plain.replace("--", "-")
+	plain = plain.lstrip("-").rstrip("-").left(18).rstrip("-")
+	if plain.length() < 3:
+		plain = "builder"
+	return "%s-%d" % [plain, randi_range(100, 9999)]
 
 
 ## Tools, Comments… and a part's Comment on this part: the comments pinned to

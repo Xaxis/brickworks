@@ -22852,3 +22852,21 @@ msgstr "Mientras tanto se abrió otro modelo: púlsalo de nuevo en el modelo que
 
 msgid "You're in: what you put down shows for all. Chat is on the right."
 msgstr "Ya estás: lo que pones se ve para todos. El chat está a la derecha."
+
+msgid "What should the others call you?"
+msgstr "¿Cómo deben llamarte los demás?"
+
+msgid "Your name"
+msgstr "Tu nombre"
+
+msgid "Saved as your profile's name. Change it any time in your account."
+msgstr "Se guarda como el nombre de tu perfil. Cámbialo cuando quieras en tu cuenta."
+
+msgid "The others see you as %s."
+msgstr "Los demás te ven como %s."
+
+msgid "Could not save just now. Try again in a minute."
+msgstr "No se pudo guardar ahora. Inténtalo de nuevo en un minuto."
+
+msgid "Tell the others your name: Build together, on the right."
+msgstr "Di tu nombre a los demás: Construir juntos, a la derecha."
