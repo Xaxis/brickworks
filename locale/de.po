@@ -23389,3 +23389,12 @@ msgstr "keine Verkäufe"
 
 msgid "not sold"
 msgstr "nicht verkauft"
+
+msgid "Register a consumer, then an access token. Give the token the address 0.0.0.0 (and mask 0.0.0.0) so it works wherever you build: a browser reaches BrickLink through Brickworks' relay, whose address changes."
+msgstr "Einen Consumer registrieren, dann ein Access Token. Dem Token die Adresse 0.0.0.0 (und die Maske 0.0.0.0) geben, damit es überall funktioniert, wo du baust: Ein Browser erreicht BrickLink über das Relay von Brickworks, dessen Adresse wechselt."
+
+msgid "Keep them on this device, and clear the fields"
+msgstr "Auf diesem Gerät behalten und die Felder leeren"
+
+msgid "Your own BrickLink keys, to price your models' parts"
+msgstr "Deine eigenen BrickLink-Schlüssel, um die Teile deiner Modelle zu bepreisen"

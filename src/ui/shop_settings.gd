@@ -97,7 +97,7 @@ func _ready() -> void:
 	said.visible = false
 	add_child(said)
 
-	_heading("Prices")
+	var prices_heading: Label = _heading("Prices")
 	currency = OptionButton.new()
 	for code: String in ShopPrices.CURRENCIES:
 		currency.add_item(code)
@@ -134,9 +134,10 @@ func _ready() -> void:
 		ShopPrices.of(get_tree()).forget_prices()
 		_say("The prices kept on this device are gone: each is asked again when shown."))
 	add_child(forget_prices)
-	_note(self, ("Prices asked with your keys are yours, by BrickLink's terms: kept on this device only, for a "
-		+ "week, and never sent to Brickworks or shown to anyone else. BrickLink allows 5,000 lookups a day."))
-	for control: Control in [check, forget, currency, used, hide_unsold, forget_prices]:
+	var terms: Label = _note(self, ("Prices asked with your keys are yours, by BrickLink's terms: kept on this "
+		+ "device only, for a week, and never sent to Brickworks or shown to anyone else. BrickLink allows 5,000 "
+		+ "lookups a day."))
+	for control: Control in [check, forget, prices_heading, currency, used, hide_unsold, forget_prices, terms]:
 		_with_keys.append(control)
 	_show()
 
@@ -213,19 +214,21 @@ func _row(words: String, control: Control, tip: String) -> void:
 	add_child(row)
 
 
-func _heading(words: String) -> void:
+func _heading(words: String) -> Label:
 	var made := Label.new()
 	made.text = words
 	made.theme_type_variation = &"SectionHeader"
 	add_child(made)
+	return made
 
 
-func _note(into: Control, words: String) -> void:
+func _note(into: Control, words: String) -> Label:
 	var made := Label.new()
 	made.text = words
 	made.theme_type_variation = &"FieldHelp"
 	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	into.add_child(made)
+	return made
 
 
 ## Its controls, for a flow and a check to find.
