@@ -361,6 +361,7 @@
         "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
+        "tests/test_invite_page.py",
         "tests/test_late_tickets.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py",
@@ -5815,6 +5816,7 @@
         "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
+        "tests/test_invite_page.py",
         "tests/test_late_tickets.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py",
@@ -10834,6 +10836,7 @@
         "tests/test_billing_pay.py",
         "tests/test_console2.py",
         "tests/test_insights.py",
+        "tests/test_invite_page.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py"
       ]
