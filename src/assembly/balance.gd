@@ -680,8 +680,24 @@ var _floor_y: float = 0.0
 ## build); worked out here otherwise.
 func measure(bricks: Array, poses: Array = [], links: Variant = null,
 		contacts: Dictionary = {}) -> Report:
+	return _measured(poses, prepare(bricks, links, contacts))
+
+
+## [method measure] as it stands, its reading a slice a frame
+## ([method prepare_paced]), from [param contacts] the caller read: the weigh's
+## margins where there are no threads (Stability.check_stepped), in one frame
+## 2 to 3 s of Orthanc's Check stability and Stress (paceweigh).
+func measure_paced(bricks: Array, contacts: Dictionary, paced: FramePace) -> Report:
+	pace = paced
+	var ready: bool = await _prepare(bricks, null, contacts)
+	pace = null
+	return _measured([], ready)
+
+
+## [method measure] once its reading is done ([param ready]: whether there is
+## anything to stand), as it stands and in [param poses].
+func _measured(poses: Array, ready: bool) -> Report:
 	var report := Report.new()
-	var ready: bool = prepare(bricks, links, contacts)
 	report.grams = _weight()
 	if not ready:
 		return report
@@ -815,7 +831,7 @@ func _prepare(bricks: Array, links: Variant, contacts: Dictionary) -> bool:
 			# What rests on what a part at a time (Stability.Contacts), as
 			# Stability.contacts reads it in one go.
 			var read: Stability.Contacts = Stability.Contacts.new(judge, model)
-			while not read.step(Time.get_ticks_usec() + Stability.STEP_US):
+			while not read.step(Time.get_ticks_usec() + Stability.step_us()):
 				if await _paused():
 					return false
 			graph = read.graph()

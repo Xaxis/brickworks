@@ -132,6 +132,20 @@ func _over_frames(name: String, world: BrickWorld, builder: Builder, floor: Dict
 		print("  ok    " + line + ", the report one go's")
 	else:
 		_fail(line + ": %s" % ("null" if stepped == null else "a report of its own"))
+	# With margins (Stress, Check stability): Balance weighs them a slice a
+	# frame too (Balance.measure_paced), every margin the one go's and the
+	# Stability of before's.
+	var was: String = _said(_check_before(builder, floor, true, world))
+	frames[0] = 0
+	process_frame.connect(counting)
+	began = Time.get_ticks_msec()
+	var margined: Stability.Report = await _judge(builder, floor, true).check_stepped(world)
+	took = Time.get_ticks_msec() - began
+	process_frame.disconnect(counting)
+	_say(margined != null and _said(margined) == _said(_judge(builder, floor, true).check(world))
+		and _said(margined) == was and frames[0] > 1 and not margined.margins.is_empty(),
+		"%s with margins by check_stepped: %d frames, %d ms, %d margins, before's and one go's" % [
+		name, frames[0], took, margined.margins.size() if margined != null else -1])
 	# Each slice timed, as the frames give them, three times: on a box at a
 	# load of 80 a slice is sometimes put off the processor for tens of ms
 	# (brickworks-measuring-speed), so the bar is the least of the three
@@ -240,7 +254,7 @@ func _joints_read() -> void:
 		process_frame.connect(counting)
 		var stop := WorkerTasks.Stop.new()
 		var sliced: Array = await GrabDrag._read_all_paced(world, _library, builder.lattice, floor, {},
-			stop, GrabDrag.ReadPace.new(world, builder.lattice, stop))
+			stop, ModelPace.new(world, builder.lattice, stop, &"grab.read"))
 		process_frame.disconnect(counting)
 		FramePace.slice_us_for_probe = 0
 		var said: String = _read_said(whole)
@@ -252,7 +266,7 @@ func _joints_read() -> void:
 		if path.ends_with("corner_shop.ldr"):
 			stop = WorkerTasks.Stop.new()
 			var reading: Array = [null]
-			var pace := GrabDrag.ReadPace.new(world, builder.lattice, stop)
+			var pace := ModelPace.new(world, builder.lattice, stop, &"grab.read")
 			var reader: Callable = func() -> void:
 				reading[0] = await GrabDrag._read_all_paced(world, _library, builder.lattice, floor,
 					{}, stop, pace)
@@ -289,7 +303,7 @@ func _joints_over_frames(name: String, world: BrickWorld, builder: Builder, floo
 	var stop := WorkerTasks.Stop.new()
 	at[0] = Time.get_ticks_usec()
 	var read: Array = await GrabDrag._read_all_paced(world, _library, builder.lattice, floor, {},
-		stop, GrabDrag.ReadPace.new(world, builder.lattice, stop))
+		stop, ModelPace.new(world, builder.lattice, stop, &"grab.read"))
 	process_frame.disconnect(timing)
 	print("  %s: read in %d frames of 8 ms slices, the longest frame %.1f ms" % [name, longest[1],
 		longest[0] / 1000.0])

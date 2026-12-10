@@ -1949,7 +1949,7 @@ func _read_paced() -> void:
 	var stop := WorkerTasks.Stop.new()
 	_pacing = stop
 	var revision: int = world.revision
-	var pace := ReadPace.new(world, builder.lattice, stop)
+	var pace := ModelPace.new(world, builder.lattice, stop, &"grab.read")
 	var started: int = Time.get_ticks_msec()
 	var part_ids: Dictionary = {}
 	for brick: BrickWorld.Brick in world.bricks():
@@ -1957,7 +1957,7 @@ func _read_paced() -> void:
 	var unread: Dictionary = _unknown_shapes(part_ids.keys())
 	var read: Array = await GrabDrag._read_all_paced(world, library, builder.lattice, scenery,
 		builder.locked.duplicate(), stop, pace)
-	FrameLaps.add(&"grab.read", pace.slice_began)
+	pace.ended()
 	if _pacing == stop:
 		_pacing = null
 	if stop.asked() or read[0] == null or not is_instance_valid(world) or world.revision != revision:
@@ -1966,39 +1966,6 @@ func _read_paced() -> void:
 	unread_shapes = unread
 	ready_off_thread = false
 	_read_shapes_ahead(part_ids.keys())
-
-
-## [method _read_paced]'s slices: Stability.STEP_US each, a frame between,
-## and the reading asked to stop after any frame in which the model, its
-## lattice or the model open changed, before it reads anything of it again.
-class ReadPace extends FramePace:
-	var _world: BrickWorld
-	var _lattice: BrickLattice
-	var _stop: WorkerTasks.Stop
-	var _revision: int
-	var _lattice_revision: int
-	var _generation: int
-
-	## When this slice began: each slice is the frame's "grab.read" (FrameLaps).
-	var slice_began: int = 0
-
-	func _init(world: BrickWorld, lattice: BrickLattice, stop: WorkerTasks.Stop) -> void:
-		super(Stability.STEP_US, 0)
-		_world = world
-		_lattice = lattice
-		_stop = stop
-		_revision = world.revision
-		_lattice_revision = lattice.revision
-		_generation = world.generation()
-		slice_began = Time.get_ticks_usec()
-
-	func next() -> void:
-		FrameLaps.add(&"grab.read", slice_began)
-		await super.next()
-		slice_began = Time.get_ticks_usec()
-		if not is_instance_valid(_world) or _world.revision != _revision \
-				or _world.generation() != _generation or _lattice.revision != _lattice_revision:
-			_stop.ask()
 
 
 ## The reading on a worker taken in once it is done, kept when it is of the

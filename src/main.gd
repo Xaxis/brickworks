@@ -16279,7 +16279,9 @@ func _process_main(_delta: float) -> void:
 	_answering = Wake.take_heard()
 	if _budget != null:
 		_budget.lighten(_finger_moving())
+	var lap: int = Time.get_ticks_usec()
 	_render_when_idle()
+	FrameLaps.add(&"main.render_when_idle", lap)
 	_watch_view()
 	_steer_from_keys(_delta)
 	# Aimed from the keyboard: the ghost keeps to the middle of the view as
@@ -16292,6 +16294,7 @@ func _process_main(_delta: float) -> void:
 		_press_hold.saw()
 	if _touch_index != -1:
 		_touch_hold.saw()
+	lap = Time.get_ticks_usec()
 	if not _viewing.is_empty():
 		_view_hover()
 		_play_frame()
@@ -16303,6 +16306,7 @@ func _process_main(_delta: float) -> void:
 	# every frame there at a quarter speed (idleframes).
 	if _cursors != null and (_mouse_seen or not DisplayServer.is_touchscreen_available()):
 		_cursors.show_for(_cursor_state())
+	FrameLaps.add(&"main.hover", lap)
 	# A box whose ending went somewhere else.
 	#
 	# Letting go over a button hands the release to that button, which
@@ -16348,8 +16352,10 @@ func _process_main(_delta: float) -> void:
 	# at every two seconds, written only when it says something new.
 	if Time.get_ticks_msec() - _tabs_looked_at >= 2000:
 		_tabs_looked_at = Time.get_ticks_msec()
+		lap = Time.get_ticks_usec()
 		_redot_hidden()
 		_keep_tabs()
+		FrameLaps.add(&"main.keep_tabs", lap)
 	# A tab pressed while the model shown was being opened, shown now it is in
 	# (show_tab).
 	if _tab_wanted != null and (not _bar.is_opening()

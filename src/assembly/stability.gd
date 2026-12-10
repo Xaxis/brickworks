@@ -278,9 +278,19 @@ func check(world: BrickWorld) -> Report:
 	return weighing.report
 
 
-## How long a slice of [method check_stepped] runs, usec: half a frame at
-## sixty, however slow the frames are.
+## How long a slice of [method check_stepped] runs at the least, usec: half a
+## frame at sixty.
 const STEP_US := 8000
+## ...and an eighth of the frame where frames are slow, up to FramePace's
+## 50 ms: at 8 ms a frame, a WebKit drawing Orthanc in software (frames of
+## 0.66 s) took two minutes to answer (paceweigh).
+const STEP_SHARE := 8
+
+
+## A slice of [method check_stepped] (and of ModelPace's work) as the frames
+## run now, usec.
+static func step_us() -> int:
+	return FramePace._slice(STEP_US, STEP_SHARE)
 
 
 ## [method check] a slice a frame on the window's own thread, for an engine
@@ -301,10 +311,21 @@ func check_stepped(world: BrickWorld) -> Report:
 	judge.lattice = lattice
 	judge.floor_ids = floor_ids.duplicate()
 	judge.with_margins = with_margins
-	judge.stop = stop
+	# A stop of its own, asked when the model changes under its margins: one
+	# shared stays asked for every check after it.
+	judge.stop = WorkerTasks.Stop.new()
 	var weighing := Weighing.new(judge, world, true)
+	weighing.margins_paced = true
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	while not weighing.step(Time.get_ticks_usec() + maxi(STEP_US, FramePace.light_us())):
+	while not weighing.step(Time.get_ticks_usec() + step_us()):
+		if weighing.margins_due():
+			# Stress's and Check stability's margins (Balance.measure) a slice
+			# a frame too: in one go, 2 to 3 s of one frame on Orthanc.
+			var pace := ModelPace.new(world, judge.lattice, judge.stop, &"weigh.margins")
+			await judge._weigh_margins_paced(weighing.bricks(), weighing.graph(), weighing.report, pace)
+			pace.ended()
+			weighing.margins_weighed()
+			continue
 		# Work going on, though nothing is drawn until it is done: frames at
 		# full rate, not a model standing still's.
 		IdleDraw.keep_awake()
@@ -355,6 +376,25 @@ class Weighing extends RefCounted:
 	var _points := PackedVector2Array()
 	## Paced, what it read, emptied a slice at a time once it is answered.
 	var _letting: Array = []
+	## Whether the margins are weighed by the caller, a slice a frame
+	## (check_stepped), rather than in one step here.
+	var margins_paced: bool = false
+	var _margins_done: bool = false
+
+	## Whether it waits for its margins to be weighed (margins_paced).
+	func margins_due() -> bool:
+		return margins_paced and not done and _phase == 5 and _judge.with_margins and not _margins_done
+
+	## Its margins weighed into [member report] by the caller.
+	func margins_weighed() -> void:
+		_margins_done = true
+
+	## The parts it weighs, and what rests on what, for its margins.
+	func bricks() -> Array:
+		return _bricks
+
+	func graph() -> Dictionary:
+		return _graph
 
 	func _init(judge: Stability, world: BrickWorld, watched: bool = false) -> void:
 		_judge = judge
@@ -440,7 +480,12 @@ class Weighing extends RefCounted:
 				return _tipping(until)
 			5:
 				if _judge.with_margins:
-					_judge._weigh_margins(_bricks, _graph, report)
+					# Paced, weighed a slice a frame by check_stepped, which
+					# says when (margins_weighed).
+					if margins_paced and not _margins_done:
+						return false
+					if not margins_paced:
+						_judge._weigh_margins(_bricks, _graph, report)
 					if _judge.stopped:
 						return _end(false)
 				return true
@@ -575,12 +620,30 @@ class Weighing extends RefCounted:
 ## weighs: a stud pressed on holds whatever presses it, and a joint fails by
 ## being levered or pulled off.
 func _weigh_margins(bricks: Array, graph: Dictionary, report: Report) -> void:
+	_margins_from(_weigher().measure(bricks, [], null, graph), bricks, graph, report)
+
+
+## [method _weigh_margins] a slice a frame (Balance.measure_paced): what
+## [method check_stepped] weighs Stress's and Check stability's margins with.
+func _weigh_margins_paced(bricks: Array, graph: Dictionary, report: Report, pace: FramePace) -> void:
+	var weighed: Balance.Report = await _weigher().measure_paced(bricks, graph, pace)
+	if not stopped:
+		_margins_from(weighed, bricks, graph, report)
+
+
+## The Balance [method _weigh_margins] weighs with, set as this judge is.
+func _weigher() -> Balance:
 	var weigher := Balance.new()
 	weigher.library = library
 	weigher.lattice = lattice
 	weigher.floor_ids = floor_ids
 	weigher.stop = stop
-	var weighed: Balance.Report = weigher.measure(bricks, [], null, graph)
+	return weigher
+
+
+## Each joint's margin from [param weighed] into [param report], with what is
+## weak, what tips off a touch and what floats.
+func _margins_from(weighed: Balance.Report, bricks: Array, graph: Dictionary, report: Report) -> void:
 	for one: Balance.JointLoad in weighed.joints:
 		report.margins[one.beyond] = one
 		if one.ratio <= 1.0 or floor_ids.has(one.beyond):
