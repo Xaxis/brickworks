@@ -33,6 +33,8 @@ const OFFER_MS := 300
 const FRAME_MS := 62
 ## Runs timed, the least of them kept.
 const RUNS := 3
+## One part's reading past a paced frame, as paceweigh_probe's OVER_BY_US.
+const OVER_BY_MS := 12
 
 var _failures: int = 0
 var _library: PartLibrary
@@ -225,12 +227,16 @@ func _timed(path: String, bar: bool) -> void:
 		_ok(fix != null and ms <= OFFER_MS, line + " (bar %d ms)" % OFFER_MS)
 	else:
 		_ok(fix != null, line)
-	# Paced, as with no threads: the longest frame while it looks.
+	# Paced, as with no threads: the longest frame while it looks, each run
+	# paired at the same moment with the weigh's own (_weigh_worst), so the
+	# box's load is the same for both.
 	var worsts := PackedFloat64Array()
+	var weighs := PackedFloat64Array()
 	var slow: Strengthen.Fix = null
 	var frames: int = 0
 	var all_ms: float = 0.0
 	for _run: int in RUNS:
+		weighs.append(await _weigh_worst())
 		var paced: Strengthen = _fixer()
 		paced.paced = true
 		var gaps: Array = [0, Time.get_ticks_usec(), 0]
@@ -250,34 +256,34 @@ func _timed(path: String, bar: bool) -> void:
 	var worst: float = Array(worsts).min()
 	var same: bool = fix != null and slow != null and slow.reason == fix.reason \
 		and _parts_key(slow.parts) == _parts_key(fix.parts)
-	# The bar: FRAME_MS, or the weigh's own worst frame a slice a frame
-	# (Stability.check_stepped with margins, what the app runs after every
-	# edit without threads) where that is longer: Fix it's look adds no frame
-	# longer than the weigh it follows.
-	var weigh: float = await _weigh_worst()
-	var bar_ms: float = maxf(FRAME_MS, weigh)
+	# The bar: FRAME_MS, or where it is longer the weigh's own worst frame a
+	# slice a frame (Stability.check_stepped with margins, what the app runs
+	# after every edit without threads) and one part's reading over it, as
+	# paceweigh_probe allows its own slices (OVER_BY_MS): Fix it's look adds
+	# no frame longer than the weigh it follows. Orthanc's worst, in both, is
+	# Balance's weighing of every joint in one frame once its reading is done.
+	var weigh: float = Array(weighs).min()
+	var bar_ms: float = maxf(FRAME_MS, weigh + OVER_BY_MS)
 	_ok(slow != null and same and worst <= bar_ms and frames > 1,
-		"%s looked for a slice a frame: %d frames, %.0f ms in all, the worst frame %.1f ms (the least of %s; bar %.0f: %d, or the weigh's own a slice a frame, %.1f), the same fix: %s"
+		"%s looked for a slice a frame: %d frames, %.0f ms in all, the worst frame %.1f ms (the least of %s; bar %.0f: %d, or the weigh's own a slice a frame, the least of %s, and %d), the same fix: %s"
 		% [name, frames, all_ms, worst, ", ".join(Array(worsts).map(func(t: float) -> String:
-			return "%.1f" % t)), bar_ms, FRAME_MS, weigh, same])
+			return "%.1f" % t)), bar_ms, FRAME_MS, ", ".join(Array(weighs).map(func(t: float) -> String:
+			return "%.1f" % t)), OVER_BY_MS, same])
 
 
-## The worst frame of the weigh with margins a slice a frame
-## (Stability.check_stepped), the least of [constant RUNS], ms.
+## The worst frame of one weigh with margins a slice a frame
+## (Stability.check_stepped), ms.
 func _weigh_worst() -> float:
-	var worsts := PackedFloat64Array()
-	for _run: int in RUNS:
-		var gaps: Array = [0, Time.get_ticks_usec()]
-		var watch: Callable = func() -> void:
-			var now: int = Time.get_ticks_usec()
-			gaps[0] = maxi(int(gaps[0]), now - int(gaps[1]))
-			gaps[1] = now
-		process_frame.connect(watch)
-		gaps[1] = Time.get_ticks_usec()
-		await _judge().check_stepped(_world)
-		process_frame.disconnect(watch)
-		worsts.append(int(gaps[0]) / 1000.0)
-	return Array(worsts).min()
+	var gaps: Array = [0, Time.get_ticks_usec()]
+	var watch: Callable = func() -> void:
+		var now: int = Time.get_ticks_usec()
+		gaps[0] = maxi(int(gaps[0]), now - int(gaps[1]))
+		gaps[1] = now
+	process_frame.connect(watch)
+	gaps[1] = Time.get_ticks_usec()
+	await _judge().check_stepped(_world)
+	process_frame.disconnect(watch)
+	return int(gaps[0]) / 1000.0
 
 
 ## Fix it's offer for the model as [param report] weighs it, or with

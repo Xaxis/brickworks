@@ -106,6 +106,13 @@ func _reading_copy() -> BrickWorld.ReadingCopy:
 		await tree.process_frame
 	_copy = copy
 	_copy_revision = world.revision
+	# The weighing that follows begins a slice of its own in the next frame,
+	# not a second slice in the copy's last.
+	IdleDraw.keep_awake()
+	await tree.process_frame
+	if copy.dropped or world.revision != _copy_revision:
+		_drop_copy()
+		return null
 	return copy
 
 
