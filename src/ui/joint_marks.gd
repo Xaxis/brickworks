@@ -480,7 +480,11 @@ func _follow_model() -> void:
 	if same and not _moved(near, focus, under, held):
 		return
 	if moving:
-		# Awake the next frame, to find them once it stands.
+		# None shown meanwhile: the marks found where the hand was are not
+		# the ones round it now. Awake the next frame, to find them once it
+		# stands.
+		if _model.visible:
+			_model.visible = false
 		_waiting_still = true
 		return
 	var began: int = Time.get_ticks_usec()

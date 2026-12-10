@@ -391,16 +391,23 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   ghost and JointMarks on `HandFreeze.HAND_LAYER`, the pivot mark on `SplitView.MAIN_ONLY`)
   into a transparent one every frame, laid over it on a CanvasLayer under the interface
   with the window's own 3D off (`Viewport.disable_3d`). Drawn whole again when the view
-  moves, the model's revision or the window or the cuts change, and at the let-go; the
-  hand shows in front of the model meanwhile. The page's `freeze` says `{frozen, stills}`.
+  moves, the model's revision or the window or the cuts change, and at the let-go. While
+  the pointer moves the hand shows in front of the model; once it rests
+  `HandFreeze.REST_MS` (120 ms, from the input events, not the window's pointer) the model
+  is drawn whole, the hand behind the walls in front of it, and the picture kept is shown
+  again when it moves on. The page's `freeze` says `{frozen, stills, rests}`.
   Carry tells its ghost's transform and fit only when they change (`Carry._show_at`), so a
   pointer moving within a stud draws nothing. With parts carried, JointMarks finds the marks
-  round the hand again only once it stands a frame (`_carried_at`, `_waiting_still`), and
+  round the hand again only once it stands a frame (`_carried_at`, `_waiting_still`),
+  showing none of the old ones while it moves, and
   `BrickLattice.rise_footing` reads each column bucket highest top first, sorted once a
   revision (`_column_by_top`), stopping where nothing can lift it more (perfdrag `--cross`
   holds every aim to the old answer). Probe: `handfreeze_probe` (windowed,
-  `HandFreeze.always`; `PROBE_COMPAT=1` on the web's renderer), pictures `normal.png`,
-  `frozen.png`, `difference.png`.
+  `HandFreeze.always`; `PROBE_COMPAT=1` on the web's renderer), pictures `normal_`,
+  `frozen_`, `difference_`, and `behind_frozen_`/`behind_rested_` (the hand stood beside
+  the shop, the view turned to look through the shop at it: over the walls frozen,
+  behind them rested). `cad_frames.mjs --only=drag` also times a steady drag (a move
+  every 40 ms, never resting: `steady_frame_ms`).
 - `select by colour part or connection` (`src/assembly/select_by.gd`): the
   toolbar's Select by (and Edit, Select by) takes the same colour, the same part, both, everything
   joined by studs (a brick beside another is not joined; a sideways part is

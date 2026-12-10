@@ -13,12 +13,15 @@
 ## The window's own 3D is off meanwhile, and the two pictures stand in its
 ## place under the interface, the hand's laid over the model's.
 ##
-## What it gives up: the hand is drawn over the model, not behind a wall in
-## front of it (its ghost was translucent there anyway). The model is drawn
-## again whole when the view moves, when the model changes under the hand (a
-## session's or a builder's part), when the window or what FrameBudget cuts
-## changes, and once the hand is put down or back, so nothing it shows is
-## ever older than the frame it is drawn in.
+## What it gives up while the hand moves: the hand is drawn over the model,
+## not behind a wall in front of it. So the moment the pointer rests
+## ([member rest_ms]) the model is drawn whole again, the hand behind what is
+## in front of it, and frozen again once the pointer moves on: the picture a
+## builder stops to look at is right. The model is drawn whole again too when
+## the view moves, when the model changes under the hand (a session's or a
+## builder's part), when the window or what FrameBudget cuts changes, and once
+## the hand is put down or back, so nothing it shows is ever older than the
+## frame it is drawn in.
 ##
 ## Only where FrameBudget has judged the device slow (it cut something): a
 ## device that draws a frame in time draws it as it always did, so a
@@ -33,8 +36,18 @@ const HAND_LAYER := 1 << 17
 ## The layers the main view's camera sees.
 const ALL_LAYERS := 0xFFFFF
 
+## How long the pointer rests, ms, before the model is drawn whole under the
+## hand (the class note).
+const REST_MS := 120
+
 ## Frozen whatever the device: a check's switch.
 static var always: bool = false
+## [constant REST_MS], or longer for a check that holds the frozen picture.
+var rest_ms: int = REST_MS
+## How many times a rest drew the model whole (the page's state).
+var rests: int = 0
+## When the pointer (or a finger) last moved.
+var _moved_ms: int = 0
 
 var camera: Camera3D
 var world: BrickWorld
@@ -61,6 +74,13 @@ var _drawn_for: Array = []
 var _last_pose: Array = []
 
 
+func _input(event: InputEvent) -> void:
+	# From the events, not the window's pointer: a check's moves are events,
+	# and a finger has no pointer.
+	if event is InputEventMouseMotion or event is InputEventScreenDrag:
+		_moved_ms = Time.get_ticks_msec()
+
+
 func _process(_delta: float) -> void:
 	if not _wanted():
 		if frozen:
@@ -76,8 +96,17 @@ func _process(_delta: float) -> void:
 			_thaw()
 		return
 	var wanted: Array = pose + [world.revision, budget.cuts.size() if budget != null else 0]
-	if not frozen or wanted != _drawn_for:
+	if Time.get_ticks_msec() - _moved_ms >= rest_ms:
+		# The pointer resting: drawn whole, the hand behind what is in front
+		# of it, the model's picture kept for when it moves on.
+		if frozen:
+			rests += 1
+			_show(false)
+		return
+	if wanted != _drawn_for:
 		_freeze(wanted)
+	elif not frozen:
+		_show(true)
 
 
 ## Whether the model should be a picture now: a section lifted off it is in
@@ -115,26 +144,31 @@ func _freeze(drawn_for: Array) -> void:
 	# Drawn once, before the window's frame that shows it (a viewport is
 	# drawn before the one it is shown in).
 	_still.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_live.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var rect: Vector2 = root.get_visible_rect().size
 	for picture: TextureRect in [_still_picture, _live_picture]:
 		picture.position = Vector2.ZERO
 		picture.size = rect
-	_sheet.visible = true
-	root.disable_3d = true
 	_drawn_for = drawn_for
-	frozen = true
 	stills += 1
+	_show(true)
+
+
+## The model's picture and the hand's over it, or the window's own 3D:
+## the picture kept either way (UPDATE_ONCE leaves it drawn).
+func _show(pictured: bool) -> void:
+	frozen = pictured
+	get_viewport().disable_3d = pictured
+	if _sheet != null:
+		_sheet.visible = pictured
+		_live.render_target_update_mode = SubViewport.UPDATE_ALWAYS if pictured \
+			else SubViewport.UPDATE_DISABLED
 
 
 func _thaw() -> void:
-	frozen = false
 	_drawn_for = []
-	get_viewport().disable_3d = false
-	if _sheet != null:
-		_sheet.visible = false
+	_show(false)
+	if _still != null:
 		_still.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		_live.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 ## [param eye] where the view's camera is, seeing [param layers].
@@ -216,4 +250,4 @@ func _exit_tree() -> void:
 ## For the page (Main's state): whether a drag draws the model as a picture,
 ## and how many times it has drawn it so.
 func page_state() -> Dictionary:
-	return {"frozen": frozen, "stills": stills}
+	return {"frozen": frozen, "stills": stills, "rests": rests}

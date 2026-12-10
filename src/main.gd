@@ -3060,12 +3060,13 @@ func _ready() -> void:
 	# The first part picked finds its ghost's and its marks' shaders made.
 	if OS.has_feature("web") and _renders_when_idle:
 		_warm_first_pick()
-	else:
-		# Off the web too, what the first part lifted runs, compiled on a
+	elif not OS.has_feature("web"):
+		# On the desktop too, what the first part lifted runs, compiled on a
 		# worker now rather than in that frame: the marks round the hand, and
 		# Select by's reading of what rests on a section dragged (Carry.riders).
 		# They were 0.32 and 0.26 s of the first drag's frame on the corner
-		# shop (bigdrag).
+		# shop (bigdrag). Never on the web, where _warm_first_pick does it a
+		# frame at a time and there may be no threads.
 		Later.script_in_background(&"JointMarks", null)
 		Later.script_in_background(&"SelectBy", null)
 	_warm_panels()

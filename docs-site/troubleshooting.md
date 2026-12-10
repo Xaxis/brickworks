@@ -40,7 +40,7 @@ Parts are fetched the first time they are used. If the network fails, each is as
 
 ## The app is slow on my computer {#slow}
 
-On a slow computer the app draws a lighter look while you move and the full look when you stop. While you drag parts across a big model there, it draws the model once and moves only the parts in your hand over it, so they follow the pointer; they show in front of the model until you let go. Close other tabs with Brickworks in them: each one is a whole app.
+On a slow computer the app draws a lighter look while you move and the full look when you stop. While you drag parts across a big model there, it draws the model once and moves only the parts in your hand over it, so they follow the pointer; they show in front of the model while you move, and behind the walls in front of them as soon as you stop. Close other tabs with Brickworks in them: each one is a whole app.
 
 ## My model will not stand {#stand}
 

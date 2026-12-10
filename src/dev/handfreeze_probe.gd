@@ -18,11 +18,15 @@
 ##      frame), the window's own 3D off meanwhile;
 ##   3. the view turned a little while the hand is held: drawn whole that
 ##      frame, and the model's picture drawn again once it stands still;
-##   4. let go: drawn whole again, the window's 3D back on, and the drag one
+##   4. the hand taken behind the building: frozen it is drawn over the walls;
+##      the pointer resting (HandFreeze.REST_MS) draws the model whole, the
+##      hand behind them, and moving on freezes it again;
+##   5. let go: drawn whole again, the window's 3D back on, and the drag one
 ##      step that undoes to the model as it was;
-##   5. not frozen when HandFreeze.always is off and no cut is made (a
+##   6. not frozen when HandFreeze.always is off and no cut is made (a
 ##      graphics card's frames are not changed).
-## Writes DIR/normal_WxH_THEME.png, frozen_ and difference_ beside it; --light
+## Writes DIR/normal_WxH_THEME.png, frozen_, difference_ and behind_ (frozen,
+## rested, difference) beside it; --light
 ## takes them in the light theme (dark by default). PROBE_SIZE=390x844 for a
 ## phone's.
 extends SceneTree
@@ -111,7 +115,7 @@ func _run() -> void:
 	var before: String = _store.to_text(_store.title).sha256_text()
 	var depth: int = _builder.history_depth()
 
-	# 5 first: no cut and not always, so not frozen whatever is held.
+	# 6 first: no cut and not always, so not frozen whatever is held.
 	HandFreeze.always = false
 	_input(_button(at, true))
 	await _frames(2)
@@ -128,8 +132,10 @@ func _run() -> void:
 	_check(not _freeze.frozen and not root.disable_3d,
 		"not frozen on a device nothing was cut for (frozen %s)" % _freeze.frozen)
 
-	# 1. The same place drawn as always and frozen.
+	# 1. The same place drawn as always and frozen: held frozen with the
+	# pointer still for the pictures (a rest draws it whole: 4).
 	var normal: Image = await _shot()
+	_freeze.rest_ms = 1 << 30
 	HandFreeze.always = true
 	await _frames(4)
 	_check(_freeze.frozen and root.disable_3d, "frozen with a section in hand (frozen %s, the window's 3D off %s)"
@@ -169,7 +175,66 @@ func _run() -> void:
 	_check(thawed and _freeze.frozen and _freeze.stills > stills,
 		"the view turned: drawn whole (%s), then a new picture of the model (%d)" % [thawed, _freeze.stills - stills])
 
-	# 4. Let go.
+	# 4. The hand behind the building: stood on the ground beside it, then
+	# the view turned to look from the building's far side with the pointer
+	# still (a builder turning the view with a section in hand), so the
+	# walls stand between the eye and the hand. Frozen the hand is drawn over
+	# them; the pointer resting draws the model whole, the hand behind them;
+	# moving on freezes it again without drawing the model's picture again.
+	var beside := Vector2(view.position.x + view.size.x * 0.1, view.position.y + view.size.y * 0.7)
+	for k: int in 8:
+		var p: Vector2 = last.lerp(beside, (k + 1) / 8.0)
+		_input(_motion(p, p - last))
+		last = p
+		await _frames(2)
+	await _frames(4)
+	var held: Transform3D = _builder.carrying.moved()
+	var hand_at: Vector3 = _builder.carrying.bounds_moved(held).get_center()
+	var focus: Vector3 = camera.focus_now()
+	var away := Vector3(focus.x - hand_at.x, 0.0, focus.z - hand_at.z).normalized()
+	camera.look_from(away + Vector3(0.0, 0.3, 0.0))
+	for _n: int in 120:
+		await process_frame
+		if not camera.is_moving():
+			break
+	await _frames(6)
+	var stayed: bool = _builder.carrying.moved().origin.is_equal_approx(held.origin)
+	var stills_before: int = _freeze.stills
+	var rests: int = _freeze.rests
+	var in_front: Image = await _shot()
+	var was_frozen: bool = _freeze.frozen
+	_freeze.rest_ms = HandFreeze.REST_MS
+	var began: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - began < 2000 and _freeze.frozen:
+		await process_frame
+	var waited: int = Time.get_ticks_msec() - began
+	await _frames(2)
+	var rested: Image = await _shot()
+	_check(was_frozen and not _freeze.frozen and not root.disable_3d and _freeze.rests == rests + 1,
+		"the pointer resting %d ms more draws the model whole under the hand (frozen before %s, %d rest, the window's 3D on %s)"
+		% [waited, was_frozen, _freeze.rests - rests, not root.disable_3d])
+	_freeze.rest_ms = 1 << 30
+	var hidden: Array = _differ(in_front, rested, view)
+	var behind_share: float = hidden[0] * hidden[1]
+	print("handfreeze: behind the building, %.2f%% of the view's pixels differ frozen and rested, %.1f%% of those within the hand's box"
+		% [hidden[0] * 100.0, hidden[1] * 100.0])
+	_check(stayed and behind_share > 0.002,
+		"rested, the hand (where it stood, %s) is behind the walls it was drawn over frozen (%.2f%% of the view, within the hand's box, differs; over 0.2%%)"
+		% [stayed, behind_share * 100.0])
+	if not _pictures.is_empty():
+		var named: String = "%dx%d_%s" % [root.get_visible_rect().size.x, root.get_visible_rect().size.y, _theme]
+		in_front.save_png(_pictures.path_join("behind_frozen_%s.png" % named))
+		rested.save_png(_pictures.path_join("behind_rested_%s.png" % named))
+		(hidden[2] as Image).save_png(_pictures.path_join("behind_difference_%s.png" % named))
+	var on: Vector2 = last + Vector2(20.0, 0.0)
+	_input(_motion(on, on - last))
+	last = on
+	await _frames(3)
+	_check(_freeze.frozen and _freeze.stills == stills_before,
+		"moving on freezes it again, the model's picture drawn %d times more (0), frozen %s"
+		% [_freeze.stills - stills_before, _freeze.frozen])
+
+	# 5. Let go.
 	_input(_motion(last, Vector2.ZERO))
 	await _frames(2)
 	_input(_button(last, false))
