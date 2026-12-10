@@ -619,11 +619,14 @@ export const THUMB_WIDTH = 480;
 /// makes (modelCard) chooses its picture before it is in the page, so
 /// Chrome read "auto" as the whole window and took the whole thumb for every
 /// lazy card of the gallery (seo2's look at 1280 px). The gallery's one, two,
-/// three and then four across (web/gallery.html .feed):
-export const FEED_SIZES = "(min-width: 1200px) 25vw, (min-width: 900px) 34vw, (min-width: 600px) 50vw, 100vw";
+/// three and then four across (web/gallery.html .feed), one on a phone the
+/// window less its 16 px gutters:
+export const FEED_SIZES = "(min-width: 1200px) 25vw, (min-width: 900px) 34vw, (min-width: 600px) 50vw, calc(100vw - 32px)";
 /// .models' two, three and then four across (web/site.css), a profile's
-/// at least 220 px each from 900 px (web/directory.css .obj-main .models).
-export const GRID_SIZES = "(min-width: 900px) 25vw, (min-width: 600px) 34vw, 50vw";
+/// at least 220 px each from 900 px (web/directory.css .obj-main .models);
+/// on a phone two in the window less its gutters and the 16 px gap between
+/// (171 at 390 px: as 50vw, Chrome took the whole thumb at 1.75 DPR).
+export const GRID_SIZES = "(min-width: 900px) 25vw, (min-width: 600px) 34vw, calc(50vw - 24px)";
 
 /// [picture] (pictureOf) as a card's <img> asks for it: its src, and, where
 /// the page says how wide its grid draws the card ([sizes], FEED_SIZES or
