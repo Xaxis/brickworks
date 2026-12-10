@@ -127,7 +127,7 @@ func _own_keys() -> void:
 	await _press(KEY_C)
 	var said: String = _said()
 	_check("C with nothing selected paints nothing (%s) and says what to do: \"%s\""
-		% [str(_colours()), said], _colours() == colours and said.contains("select parts"))
+		% [str(_colours()), said], _colours() == colours and said.to_lower().contains("select parts"))
 	_select(_ids()[0])
 	await _press(KEY_C)
 	_check("...and with a part selected, paints it (%s)" % str(_colours()),
@@ -154,10 +154,13 @@ func _studio() -> void:
 	await _press(KEY_ENTER)
 	await _frames(6)
 	_check("Keys like: BrickLink Studio (%s)" % Keymap.preset(), Keymap.preset() == "studio")
-	var rows: String = _sheet_words()
+	# Each row a sentence since uxaudit6 #9 ("C The Clone tool: ..."), and the
+	# status line's words since a017de829 ("Select parts to paint them"):
+	# matched in either case, the key and the tool being what is checked.
+	var rows: String = _sheet_words().to_lower()
 	_check("the sheet says Studio's C, H and L: the Clone, Hinge and Hide tools",
-		rows.contains("C the Clone tool") and rows.contains("H the Hinge tool")
-		and rows.contains("L the Hide tool"))
+		rows.contains("c the clone tool") and rows.contains("h the hinge tool")
+		and rows.contains("l the hide tool"))
 	await _shot("sheet_studio")
 	await _press(KEY_ESCAPE)
 	await _frames(4)

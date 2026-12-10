@@ -193,6 +193,30 @@ func _steps_up() -> bool:
 	return up
 
 
+## Simple asks once a model whether to open in Full when it can change none of
+## it (uxaudit6 item 5, a9d18351a): five of the six sets are all sub-assemblies.
+## A person answers it, Stay in Simple, before pressing Next; unanswered, the
+## first press landed beside the question, which closes it, and Next never
+## heard it. Pressed as a person presses it, through the window.
+func _stay_in_simple() -> void:
+	var question: BwDialog = null
+	for _n: int in 180:
+		question = BwDialog.newest()
+		if question != null and question.is_shown() and question.title == tr("Simple can't change this model"):
+			break
+		question = null
+		await process_frame
+	if question == null:
+		return
+	await _frames(10)
+	var stay: Button = question.secondary_button()
+	await _click(stay.get_screen_transform() * (stay.size * 0.5))
+	# Freed once it has closed: a freed capture reads as null.
+	await _until(func() -> bool: return question == null or not question.is_shown(), 120)
+	_check("...Simple's question answered by Stay in Simple, and gone",
+		not is_instance_valid(question) or not question.is_shown())
+
+
 func _at() -> int:
 	var at: Instructions.Step = _steps.current_step()
 	return at.number if at != null else 0
@@ -220,6 +244,7 @@ func _sets_at_step_one() -> void:
 			continue
 		if not _check("...its step bar up", await _steps_up()):
 			continue
+		await _stay_in_simple()
 		saved = _store.saved_text()
 		var depth: int = _builder.history_depth()
 		opened_at.append("%s %d/%d" % [row[1], _at(), _last()])
