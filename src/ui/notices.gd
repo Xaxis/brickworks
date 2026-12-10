@@ -159,6 +159,12 @@ static func open_list(bell: Control) -> BwPopover:
 				opened[0].close()
 			act(str(item["id"]), which)))
 	opened[0] = BwPopover.open_at(bell, column, "Notices")
+	# A line's height is known once it has its width (NoticeRows): measured
+	# before it, a copy's three acts stood one under another and the list
+	# kept that height, empty under the row once laid (reds4, 12-09).
+	column.minimum_size_changed.connect(func() -> void:
+		if is_instance_valid(opened[0]):
+			opened[0].refit(), CONNECT_DEFERRED)
 	board()._open = column
 	mark_read()
 	return opened[0]
