@@ -46,6 +46,9 @@ import { appAt, counted, iconButtonHtml, langAt, likeName, modelCard, number, sa
 import { toast } from "/kit.js";
 // The pick's picture turning in 3D under a resting mouse.
 import { turnOnHover } from "/turn3d.js";
+// How much of each card's model they own, where an answer drew it without
+// (the pick, a shelf asked before the sign-in came): canbuild.
+import "/owned.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 // A set of the LDraw library's (api/_library.js SET_ID).
@@ -78,6 +81,10 @@ export function modelsList(page) {
   const instructions = $("instructions");
   const technic = $("technic");
   const tested = $("tested");
+  // I can build now (canbuild): 90% of its parts or more in their
+  // collection, the most complete first; offered once the list says they
+  // have one (its answer's mine).
+  const can = $("can");
   const shelves = $("shelves");
   // What the front's shelves are, once asked: null until then.
   let front = null;
@@ -173,7 +180,7 @@ export function modelsList(page) {
   /// Whether anything is asked beyond which models and their order.
   function searching() {
     return Boolean(q.value.trim() || kind || tag || chosen(size) || chosen(made)
-      || instructions.checked || technic.checked || tested.checked);
+      || instructions.checked || technic.checked || tested.checked || can.checked);
   }
 
   /// The front: Top over all time, everybody's, nothing asked.
@@ -196,6 +203,7 @@ export function modelsList(page) {
     if (instructions.checked) asked.set("instructions", "1");
     if (technic.checked) asked.set("technic", "1");
     if (tested.checked) asked.set("tested", "1");
+    if (can.checked) asked.set("can", "1");
     if (at.tag) asked.set("tag", at.tag);
     if (at.following) asked.set("following", "1");
     if (!address || at.sort !== "top") asked.set("sort", at.sort);
@@ -278,7 +286,8 @@ export function modelsList(page) {
   /// to let go of: the tag, an order other than the tabs', a size, how it
   /// was made and each box ticked; Clear all once there are two.
   function sayFilters() {
-    let on = [chosen(size), chosen(made), instructions.checked, technic.checked, tested.checked, windowFiltered()].filter(Boolean).length;
+    let on = [chosen(size), chosen(made), instructions.checked, technic.checked, tested.checked, can.checked,
+      windowFiltered()].filter(Boolean).length;
     if (!["top", "newest"].includes(order())) on += 1;
     const n = $("filters-said");
     n.textContent = on ? String(on) : "";
@@ -306,7 +315,7 @@ export function modelsList(page) {
       if (words) chip(words, say("Stop filtering by {what}: {words}", { what, words }), () => { select.value = ""; page.ask(); });
     }
     for (const [box, words] of [[instructions, say("Has instructions")], [technic, say("Technic or mechanism")],
-      [tested, say("Tested only")]]) {
+      [tested, say("Tested only")], [can, say("I can build now")]]) {
       if (box.checked) chip(words, say("Stop filtering by {words}", { words }), () => { box.checked = false; page.ask(); });
     }
     if (chips.children.length > 1) {
@@ -317,7 +326,7 @@ export function modelsList(page) {
       all.addEventListener("click", () => {
         for (const select of [size, made]) select.value = "";
         if (!["top", "newest"].includes(sort.value)) sort.value = "top";
-        instructions.checked = technic.checked = tested.checked = false;
+        instructions.checked = technic.checked = tested.checked = can.checked = false;
         tag = "";
         page.ask();
       });
@@ -604,6 +613,9 @@ export function modelsList(page) {
       }
     }
     if (data.score) weights = data.score;
+    // I can build now: only for somebody whose collection the list counted
+    // (its answer's mine); ticked by an address, it stays to be let go of.
+    $("can-label").hidden = !(data.mine || can.checked);
     sayNone();
     if (fresh) {
       $("found").textContent = grid.children.length
@@ -627,7 +639,7 @@ export function modelsList(page) {
     if (!(trouble instanceof Unknown)) return false;
     for (const select of [size, sort, made, windowed]) select.dataset.wanted = "";
     q.value = "";
-    instructions.checked = technic.checked = tested.checked = false;
+    instructions.checked = technic.checked = tested.checked = can.checked = false;
     kind = tag = "";
     following = false;
     page.ask();
@@ -699,7 +711,7 @@ export function modelsList(page) {
     kind = pill.dataset.kind;
     page.ask();
   });
-  for (const control of [sort, size, made, windowed, instructions, technic, tested]) control.addEventListener("change", () => page.ask());
+  for (const control of [sort, size, made, windowed, instructions, technic, tested, can]) control.addEventListener("change", () => page.ask());
   placeWindow();
   phone.addEventListener("change", () => {
     placeWindow();
@@ -709,7 +721,7 @@ export function modelsList(page) {
     if (windowFiltered()) windowed.value = "";
     for (const select of [size, made]) select.value = "";
     if (!["top", "newest"].includes(sort.value)) sort.value = "top";
-    instructions.checked = technic.checked = tested.checked = false;
+    instructions.checked = technic.checked = tested.checked = can.checked = false;
     page.ask();
   });
 
@@ -731,6 +743,7 @@ export function modelsList(page) {
       instructions.checked = given.get("instructions") === "1";
       technic.checked = given.get("technic") === "1";
       tested.checked = given.get("tested") === "1";
+      can.checked = given.get("can") === "1";
       kind = (given.get("kind") || "").slice(0, 24);
       tag = (given.get("tag") || "").slice(0, 24);
       following = given.get("following") === "1";
@@ -768,7 +781,7 @@ export function modelsList(page) {
     searching,
     clear() {
       for (const select of [size, made]) select.value = "";
-      instructions.checked = technic.checked = tested.checked = false;
+      instructions.checked = technic.checked = tested.checked = can.checked = false;
       kind = tag = "";
     },
     /// The sign-in kept in this browser (web/account.js), or null.

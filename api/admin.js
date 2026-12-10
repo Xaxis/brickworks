@@ -246,7 +246,7 @@ import { heldFromFeaturing, heldSaid } from "./_showcase.js";
 import { BuildRefusal, photoFileForAdmin, photosReported, removePhoto } from "./_builds.js";
 import { AvatarRefusal, removeAvatar } from "./_avatars.js";
 import { facesOf, pictureAt } from "./_faces.js";
-import { keyed, readShard, shardOf } from "./_owned.js";
+import { readShard, setHolds, shardOf } from "./_owned.js";
 import { originOf } from "./_oauth.js";
 import { betaDecide, betaGrant, betaQueue, betaSwitchRoute, betaTesters, betaWaitlist } from "./_beta.js";
 import { audited, auditRoute, overview, people, person, switches } from "./_console.js";
@@ -900,8 +900,9 @@ async function setChallenge(request, response) {
       return response.status(422).json({ error: `No inventory here knows set ${asked.set_number}: check its number.` });
     }
     setName = String(record.n || asked.set_number).slice(0, 200);
-    // Its spares too: they come in the box.
-    setParts = keyed([...(record.p || []), ...(record.s || [])]);
+    // Its spares too: they come in the box. Counted as every set's box is
+    // (api/_owned.js setHolds).
+    setParts = setHolds(record, { spares: true });
   }
   const tests = String(request.query?.tests || "") === "1";
   let made;

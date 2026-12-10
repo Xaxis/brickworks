@@ -12,6 +12,8 @@
 // Had or wanted from a card here, it is asked again a moment later.
 import { call } from "/account.js";
 import { counted, langAt, modelCard, number, say, themeSaid } from "/card.js";
+// How much of each listed model they own (canbuild).
+import "/owned.js";
 
 /// A theme's cards shown before its Show all.
 export const THEME_SHOWN = 8;

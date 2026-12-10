@@ -8501,6 +8501,27 @@
       "entry": "src/ui/together_dialog.gd",
       "reach": "a signed-in account 13 or over with no profile name, in a live session (joined or started): Build together's tab shows \"What should the others call you?\" over who is in it (together_name_field, together_name_save, together_name_later), once a device (ShellPrefs together_name_asked); Save posts /api/people?op=profile {handle made from the name, name} (Main._save_together_name), and the others' poll names them by it; refusals said under the field. Proven by tools/web/invite_flow.mjs step 3 at 1024 x 768 (rail_right_together, then the field): Ann's session names B as typed, never Builder 2",
       "area": "together"
+    },
+    {
+      "kind": "lib",
+      "label": "what you own of every model",
+      "entry": "web/owned.js",
+      "reach": "signed in with a collection, every model card and feed post on a page that imports it (home, gallery, /feed, a profile, a set's page, a list, a challenge, a model's page) says You have N% · Build it from half up, asked in one batch (/api/share?op=owned&ids=..., api/share.js ownedShares; supabase/canbuild.sql owned_shares_of, kept per person and model until the pool's or the needs' time moves; tools/canbuild_try.sql in the dry run); a model's page says You have N% of its parts (M% in any colour) · Missing K parts under Build it (web/model-page.js sayOwned, #owned-line, html[data-owned-line]); the gallery's I can build now (?can=1, 90% and up, api/_directory.js CAN_BUILD). Local proof: tools/web/canbuild_flow.mjs over a relay with --hold=owned_shares (tools/web/canbuild_stand_in.mjs) until the SQL is applied (canbuild)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "canbuild probe",
+      "entry": "src/dev/canbuild_probe.gd",
+      "reach": "tools/probe.sh canbuild_probe   (the site's count of 20 LDraw set models and 23 sets for a three-set collection, from tools/web/canbuild_counts.mjs, equal to Collection.coverage and SetRanking.rank's)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "canbuild browser flow",
+      "entry": "tools/web/canbuild_flow.mjs",
+      "reach": "PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js node --env-file=.env tools/web/canbuild_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--api]   (a relay with --hold=owned_shares until canbuild.sql is applied; local only in preview_checks.sh)",
+      "area": "web"
     }
   ]
 }

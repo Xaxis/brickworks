@@ -116,8 +116,11 @@ const inventory = (set) => {
 async function ownedRaw(account) {
   const [row] = await rows("select sets, parts from public.collections where owner = $1", [account]);
   const own = new Map();
+  // Spelled as a pool is: a set's 3008b, a moulding the catalogue does not
+  // name, is the 3008 it stands in for (canbuild).
+  const spell = (part, colour) => ownedKey(part, colour, undefined, { moulds: true });
   const add = (part, colour, n) => {
-    const key = ownedKey(part, colour);
+    const key = spell(part, colour);
     if (key && n > 0) own.set(key, (own.get(key) || 0) + n);
   };
   const bySet = new Map();
@@ -134,9 +137,9 @@ async function ownedRaw(account) {
     const record = inventory(set);
     if (!record) continue;
     const gone = new Map();
-    for (const lot of held.missing) gone.set(ownedKey(lot.part, lot.colour), (gone.get(ownedKey(lot.part, lot.colour)) || 0) + lot.qty);
+    for (const lot of held.missing) gone.set(spell(lot.part, lot.colour), (gone.get(spell(lot.part, lot.colour)) || 0) + lot.qty);
     for (const [part, colour, qty] of record.p || []) {
-      const key = ownedKey(part, colour);
+      const key = spell(part, colour);
       const count = qty * (held.copies - held.built);
       const taken = Math.min(count, gone.get(key) || 0);
       if (taken) gone.set(key, gone.get(key) - taken);
@@ -363,7 +366,8 @@ try {
       await until(page, () => document.documentElement.dataset.gallery === "ready", `the gallery, ${width} px`);
       await page.waitForTimeout(1500);
       const cards = await page.evaluate(() => [...document.querySelectorAll("#models .model[data-id]")].map((card) => ({
-        id: card.dataset.id, owned: card.dataset.owned || "", line: card.querySelector("small.owned")?.textContent || "" })));
+        // The line's words, before its "· Build it" (canbuild).
+        id: card.dataset.id, owned: card.dataset.owned || "", line: card.querySelector("small.owned > span")?.textContent || "" })));
       const expected = new Map(findings.cards.filter((one) => one.who === "bo").map((one) => [one.id, one.line]));
       const drawnWrong = cards.filter((card) => expected.has(card.id) && card.line !== expected.get(card.id));
       // An ask for one card is the cost a page must not pay per card. The

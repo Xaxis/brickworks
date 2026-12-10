@@ -26,6 +26,8 @@ import { askToSignIn, call, signOut, signedIn } from "/account.js";
 import { followsSent, personRow, showFeedCount, showTabCounts } from "/follow.js";
 import { ago, avatarHtml } from "/kit.js";
 import { FIRST_SCREEN, escapeHtml, langAt, modelCard, say, setPhoto, sharpPhotos, told } from "/card.js";
+// How much of each model they own (canbuild).
+import "/owned.js";
 
 const $ = (id) => document.getElementById(id);
 // The language the server says each post's line in.
