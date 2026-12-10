@@ -128,7 +128,8 @@ func _show(path: String) -> void:
 ## The path inside its room, every level shown whole: where the levels do
 ## not all fit, those nearest the model give way to "…" at its start, a way
 ## back to the level above the first one shown (as a file path or a
-## breadcrumb is cut). Scrolled to its end instead, the room's edge fell
+## breadcrumb is cut), and with no room for that, the level being edited
+## stands alone. Scrolled to its end instead, the room's edge fell
 ## inside a level: at 150% on a phone only a sliver of the "›" after the
 ## model's name stood before "Wing", and the model's way back was out of
 ## sight (wide150, reds7). Decided from the levels' least widths and the
@@ -150,18 +151,27 @@ func _fit_path() -> void:
 		widths.append(control.get_combined_minimum_size().x)
 		whole += widths[-1] + gap
 	# Hide the first [hidden] levels: what is left starts with the "›"
-	# after the last of them, after "…".
+	# after the last of them, after "…". Where even "… › Wing" has no room
+	# (a phone at 150%, beside "its copy follows" and Done: 2 units shown of
+	# the "›"), the level being edited stands alone; Done goes back up.
 	var hidden: int = 0
+	var alone: bool = false
 	var shown: float = whole
 	var more_wide: float = _more.get_combined_minimum_size().x + gap
-	while shown > room + 0.5 and hidden < _levels.size() - 1:
-		hidden += 1
-		shown = more_wide - gap
-		for n: int in range(2 * hidden - 1, drawn.size()):
-			shown += widths[n] + gap
+	while shown > room + 0.5 and not alone:
+		if hidden < _levels.size() - 1:
+			hidden += 1
+			shown = more_wide - gap
+			for n: int in range(2 * hidden - 1, drawn.size()):
+				shown += widths[n] + gap
+		else:
+			alone = true
 	for n: int in drawn.size():
-		drawn[n].visible = n >= 2 * hidden - 1 if hidden > 0 else true
-	_more.visible = hidden > 0
+		if alone:
+			drawn[n].visible = n == drawn.size() - 1
+		else:
+			drawn[n].visible = n >= 2 * hidden - 1 if hidden > 0 else true
+	_more.visible = hidden > 0 and not alone
 	if hidden > 0:
 		_more_to = _levels[hidden - 1]
 		var above: String = Assemblies.label(_more_to) if not _more_to.is_empty() \

@@ -2749,7 +2749,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   it — a banner above the model says which (`AssemblyBanner`: the path from
   the model, each level above a way back, then Done; where the levels do not
   all fit, those nearest the model give way to "…", back to the level above
-  the first shown, never a level cut at the room's edge: `_fit_path`,
+  the first shown, or with no room for that the level being edited alone,
+  never a level cut at the room's edge: `_fit_path`,
   `wide150_probe` inside the wing at 150%, reds7), the model staying where it was
   under the pointer, so a second double-click there goes a level deeper
   (view.md's `centred on the model's column`), a click takes one part, a part put
