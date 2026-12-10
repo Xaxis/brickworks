@@ -194,10 +194,17 @@ static func _scale_icons(themes: Array) -> void:
 				if not picture.has_meta(&"bw_base_scale"):
 					picture.set_meta(&"bw_base_scale", picture.base_scale)
 				# Drawn again only at a new size: one shared with a theme drawn
-				# at this scale already is left as it is.
+				# at this scale already is left as it is. Saying nothing itself:
+				# a theme that merged these pictures into its own (the parts
+				# browser's, PartsDockLook) told each of its controls once for
+				# every picture, a frame later, 28,875 times in a phone's turn
+				# with the browser put away (turnframe's --whence). The theme
+				# told below tells every control.
 				var want: float = float(picture.get_meta(&"bw_base_scale")) * icon_scale
 				if not is_equal_approx(picture.base_scale, want):
+					picture.set_block_signals(true)
 					picture.base_scale = want
+					picture.set_block_signals(false)
 		# A button's picture is held to its role's icon_max_width, in units
 		# too: the phone's Share, its picture made 18 points, was held to 18
 		# units, half its word's height (the lead, 12-09).
