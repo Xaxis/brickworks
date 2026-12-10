@@ -1140,6 +1140,10 @@ var _party_join_row: HBoxContainer
 var _party_code: LineEdit
 var _party_join: Button
 var _party_seats: VBoxContainer
+## Each seat row's words, held as made: a phone's sheet lets a row too wide
+## for it flow (TouchSizing), and a row read by position then had no words
+## where they had been (reds6, as Settings did).
+var _party_seat_words: Array[Label] = []
 var _party_deal: Button
 var _party_back: Button
 var _party_leave: Button
@@ -1316,6 +1320,7 @@ func _say_party() -> void:
 	for child: Node in _party_seats.get_children():
 		_party_seats.remove_child(child)
 		child.queue_free()
+	_party_seat_words.clear()
 	_party_seats.visible = live
 	for one: Variant in seats:
 		var row := HBoxContainer.new()
@@ -1338,6 +1343,7 @@ func _say_party() -> void:
 		words.add_theme_font_size_override("font_size", roundi((15.0 if _narrow else 13.0) * _party_pt))
 		row.add_child(words)
 		_party_seats.add_child(row)
+		_party_seat_words.append(words)
 	_fit_party()
 
 
@@ -1432,8 +1438,8 @@ func _party_controls(named: Dictionary) -> void:
 
 func _party_state() -> Dictionary:
 	var names: Array = []
-	for row: Node in _party_seats.get_children():
-		names.append((row.get_child(1) as Label).text)
+	for words: Label in _party_seat_words:
+		names.append(words.text)
 	return {"shown": _party_card.visible, "title": _party_title.text if _party_card.visible else "",
 		"says": _party_words.text if _party_card.visible else "", "seats": names,
 		"trouble": _party_trouble.text if _party_trouble.visible else "", "busy": _party_busy,
