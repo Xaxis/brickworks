@@ -169,4 +169,14 @@ caps. Gable walls are built up under each course. Joints are staggered course to
 - Sideways parts stand on side studs: 32952 columns for vertical tiles (studs every 20 LDU), bricks with side
   studs for horizontal tiles (the stud 14 over the brick's foot).
 - Copy a group from the official file whose parts sit in each other (a pane in its frame) rather than placing
-  them by box.
+  them by box. Never a mirrored part: the app's joints do not seat one.
+- A part with no studs on top (a 2 x 2 x 2 crate) carries nothing; a curved 4 x 1 double slope seats a plate
+  lower than its box says (it hovers over a flat strip); bricks with studs on four sides cannot stand side by
+  side (their inner studs meet).
+
+## Proof (2026-12-10, bench/results/techlib-2026-12-10/)
+- `audit/a6.log`: all twelve demos `AUDIT PASS` (held, no intersections, roofs seated, stands, one piece).
+- `renders/v8_*/answers.txt`: each opened in the app, `check_design` says "One piece" and "stands".
+- `contact_sheet.jpg`: each demo's Best render beside the reference photograph (`refs/`).
+- `timing/TIMING.txt`: a 2,232-part and a 3,111-part file open in 1-2 s, check in 5-6 s and save in under a
+  second; the gate's audit with Tested's stands takes 7.5 s on the first.

@@ -855,8 +855,10 @@ def conifer(m: Model, x: int, y: int, z: int, tiers: int = 5, seed: int = 1,
             greens=((DARK_GREEN, 4), (GREEN, 1))) -> dict:
     """A fir: tiers of slopes round a core, each on a 4 x 4 plate, overhanging the tier below like whorls of
     branches: wide 33-degree tiers at the foot (3 x 2 slopes, 3 x 3 double-convex corners), 45-degree tiers above
-    (2 x 2 slopes, 2 x 2 double-convex corners), turned a quarter each tier so the corners never line up, and a
-    cone on top. An 8 x 8 footprint at (x, z) on the surface at y; the trunk shows below the first tier."""
+    (2 x 2 slopes, 2 x 2 double-convex corners), and a cone on top. An 8 x 8 footprint at (x, z) on the surface
+    at y; the trunk shows below the first tier and between some tiers. (Tried and dropped: a pinwheel of 4 x 3
+    leaves between tiers, hidden under the slopes; tiers of 6 x 5 leaves drawn in toward the middle, which made a
+    flat mushroom, not a cone: a 6 x 5 leaf reaches 2.5 studs behind its stud.)"""
     rng = random.Random(seed)
     gm = mix(*greens)
 
