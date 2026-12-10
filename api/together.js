@@ -31,6 +31,10 @@
 //                                  from then on, by the same link too
 //   ?op=link    {s, off}           the owner turns the link off (nobody new
 //                                  joins by it) or on again (togetherguest)
+//   ?op=member  {s, pass}          a guest who signed in since they joined
+//                                  (reds10): their account in it from now on,
+//                                  never joined again; with no pass, an
+//                                  account in it asks its chat words again
 //
 // And with no sign-in, somebody sent the link joins with a name alone
 // (togetherguest, GUEST_OPS below):
@@ -819,6 +823,53 @@ async function guestJoin(request) {
     throw new Refusal(status, words);
   }
   return { ...await joinedAs(request, token, session, `gc:${client}`), guest: { pass, client, name } };
+}
+
+// ?op=member {s, pass}, signed in (reds10): somebody in the session as a guest
+// who signed in since, by the pass the guest was given, their account a
+// member of it from now on without joining again: in as a join puts an
+// account in (not one the owner took out: inSession), even with the link
+// turned off since, as they were in already. The guest they were has left,
+// and their parts stay named as the guest's (authorOf, by the guest's
+// client). Answered with who is in it and the account's chat words
+// (chatTrouble: chat opens once the account answered the age question, 13
+// or over). With no pass, an account in it asks its chat words again: the
+// app asks once the age question is answered, which no poll tells it.
+async function member(request, me) {
+  const body = request.body || {};
+  const id = idOf(secretOf(body));
+  const session = await inSession(id, me, { joining: true });
+  const pass = String(body.pass ?? "");
+  const [mine] = await db(`together_people?session=eq.${id}&account=eq.${me}&select=account`) || [];
+  if (pass) {
+    if (!TOKEN.test(pass)) throw new Refusal(400, "which guest pass?");
+    let rows;
+    try {
+      rows = await db(`together_guests?session=eq.${id}&guest=eq.${idOf(pass)}&select=client,removed_at`);
+    } catch (trouble) {
+      if (notMade(trouble)) throw new Refusal(503, GUEST_MISSING);
+      throw trouble;
+    }
+    const [guest] = rows || [];
+    if (!guest) throw new Refusal(401, "that guest pass is not this session's: join again by its link");
+    if (guest.removed_at) throw new Refusal(403, "the owner has taken you out of this session");
+    const now = new Date().toISOString();
+    // Their profile's name, as a join names an account (a poll names it so
+    // again within seconds); with none, the app offers the guest's name to
+    // keep as their profile's (Build together's name field).
+    const name = await shownName(me);
+    if (mine) {
+      await db(`together_people?session=eq.${id}&account=eq.${me}`, {
+        method: "PATCH", body: { seen_at: now, left_at: null, name } });
+    } else {
+      await db("together_people", { method: "POST", body: { session: id, account: me, name } });
+    }
+    await db(`together_guests?session=eq.${id}&client=eq.${guest.client}`, { method: "PATCH", body: { left_at: now } });
+  } else if (!mine && session.owner !== me) {
+    throw new Refusal(403, "join the session by its link first");
+  }
+  const people = peopleOut(id, session, await everyoneRows(id), me);
+  return { people, seen: signatureOf(people), chat: (await chatTrouble(me)) || "", owner: session.owner === me };
 }
 
 // ?op=link {s, off}: the owner turns the session's link off (nobody new joins
@@ -2144,7 +2195,8 @@ const WATCH_SIGNED_OPS = { watch_me: watchMe, watch_say: watchSay, watch_ask: wa
 // -- end of Watching ---------------------------------------------------------
 
 const OPS = { start, join, send, poll, end, leave, remove, point, upload, snapshot: snapshotPart,
-  watch_open: watchOpen, watch_close: watchClose, watch_count: watchCount, seat, link: linkSwitch, ...WATCH_SIGNED_OPS };
+  watch_open: watchOpen, watch_close: watchClose, watch_count: watchCount, seat, link: linkSwitch, member,
+  ...WATCH_SIGNED_OPS };
 const LINES = "application/x-ndjson";
 
 async function handler(request, response) {

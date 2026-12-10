@@ -162,8 +162,10 @@ func _round(held: bool) -> void:
 	var more_button: Button = phone.call("controls_by_name").get("phone_more")
 	more_button.pressed.emit()
 	await _settle()
-	var row: Button = (phone.get("_more") as Node).find_child("head_account", true, false) as Button
-	if not _check(row != null and row.find_child("account_face", false, false) != null,
+	# More's Account is a tile of its grid (phonemore, bd58e69a0: it was a
+	# row, head_account, of the menus' tree), the face in its column.
+	var row: Button = (phone.get("_more") as Node).find_child("tile_account", true, false) as Button
+	if not _check(row != null and row.find_child("account_face", true, false) != null,
 			"More's Account row wears her face"):
 		return
 	row.pressed.emit()
@@ -179,12 +181,16 @@ func _round(held: bool) -> void:
 		if not account.signed_in():
 			break
 	_check(not account.signed_in(), "Sign out pressed: signed out")
+	# Signed out, the studio stays theirs to build in: since the studio is
+	# anybody's (trystudio, 1b6e8074f) no sign-in screen comes up at Sign out,
+	# only where an act asks for the account (Account.ask).
 	for _n: int in 120:
 		await process_frame
-		if bool(_main.call("_gated")):
+		if account.state == Account.State.SIGNED_OUT:
 			break
-	_check(bool(_main.call("_gated")) and account.state == Account.State.SIGNED_OUT,
-		"the sign-in screen up (%s)" % Account.State.keys()[account.state])
+	_check(account.state == Account.State.SIGNED_OUT and not bool(_main.call("_gated")),
+		"signed out (%s), the studio still open to build in, no sign-in screen over it"
+		% Account.State.keys()[account.state])
 	if held:
 		_pictures.hold = false
 	# What the page asks twice a second, and a check's Phone ask, every frame.
@@ -236,8 +242,8 @@ func _sign_in(account: Account) -> void:
 	account._access = "probe.signout.token"
 	account._expires_at = Time.get_unix_time_from_system() + 3600.0
 	account.over_13 = true
-	# An accounts server, so Sign out ends SIGNED_OUT with the sign-in screen
-	# up, as on a deployment (its logout asks a port nobody answers).
+	# An accounts server, so Sign out ends SIGNED_OUT, as on a deployment (its
+	# logout asks a port nobody answers).
 	account._url = "http://127.0.0.1:9"
 	account._key = "probe.signout.key"
 	account.state = Account.State.SIGNED_IN

@@ -58,6 +58,7 @@ var _chat_row: HBoxContainer
 var _chat_field: LineEdit
 var _chat_send: Button
 var _chat_note: Label
+var _chat_sign_in: Button
 ## Building now (buildlive): the owner's session opened to watchers, its page
 ## and how many watch it, and each watcher who asked to build with Give a seat.
 var _watch_box: VBoxContainer
@@ -228,6 +229,19 @@ func _ready() -> void:
 	_chat_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_chat_note.custom_minimum_size = Vector2(WIDTH, 0)
 	_chat_box.add_child(_chat_note)
+	# In as a guest (reds10): Sign in under why chat is off, the door that
+	# keeps them in the build as themselves (Main._become_together_member).
+	_chat_sign_in = Button.new()
+	_chat_sign_in.name = "together_chat_sign_in"
+	_chat_sign_in.text = "Sign in to chat"
+	_chat_sign_in.tooltip_text = "You stay in this build, with every part you put down still yours"
+	_chat_sign_in.focus_mode = Control.FOCUS_NONE
+	_chat_sign_in.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_chat_sign_in.visible = false
+	_chat_sign_in.pressed.connect(func() -> void:
+		if together.account != null:
+			together.account.ask_for("chat"))
+	_chat_box.add_child(_chat_sign_in)
 	column.add_child(_chat_box)
 	_end = Button.new()
 	_end.focus_mode = Control.FOCUS_NONE
@@ -292,6 +306,10 @@ var ask_name: bool = false:
 		if _name_box != null:
 			_name_save.disabled = false
 			_name_said.text = NAME_HELP
+			# In as a guest before signing in (reds10): the name they were
+			# called by, theirs to keep with a press.
+			if value and _name_field.text.strip_edges().is_empty() and together != null:
+				_name_field.text = together.was_guest
 			if visible:
 				fill()
 const NAME_HELP := "Saved as your profile's name. Change it any time in your account."
@@ -766,8 +784,8 @@ func fill() -> void:
 	if not live:
 		_note.text = ("Build this model with someone else, live, each in your own browser or the "
 			+ "app. Start a session and send them its link: it shows them the model, and they join "
-			+ "once signed in. Each of you sees the other's parts as they go down, and your Undo "
-			+ "takes back only your own.")
+			+ "with just a name, no account needed. Each of you sees the other's parts as they go "
+			+ "down, and your Undo takes back only your own.")
 		if not together.ended_words.is_empty():
 			_note.text = together.ended_words + "\n\n" + _note.text
 		return
@@ -902,6 +920,7 @@ func _fill_chat() -> void:
 	_chat_row.visible = allowed
 	_chat_note.visible = not allowed
 	_chat_note.text = together.chat_words
+	_chat_sign_in.visible = not allowed and together.live and not together.guest.is_empty()
 
 
 func _on_chat() -> void:
@@ -952,6 +971,19 @@ func _on_start() -> void:
 	if not trouble.is_empty():
 		together.said.emit(trouble)
 	fill()
+
+
+## A session started and its link put on the clipboard (the first build's
+## Build it with a friend, reds10): one press from the house to a link to
+## send, said on the status line; Copy link beside it copies it again.
+func start_and_copy() -> void:
+	if not together.live:
+		await _on_start()
+	if not together.live or together.link.is_empty():
+		return
+	DisplayServer.clipboard_set(together.link)
+	_copy.text = "Copied"
+	together.said.emit(String(tr("The link is copied: send it to a friend, and you build this together, live.")))
 
 
 func _on_join() -> void:
@@ -1009,6 +1041,8 @@ func controls_by_name() -> Dictionary:
 	if _chat_row.is_visible_in_tree():
 		out["together_chat_field"] = _chat_field
 		out["together_chat_send"] = _chat_send
+	if _chat_sign_in.is_visible_in_tree():
+		out["together_chat_sign_in"] = _chat_sign_in
 	if _name_box.is_visible_in_tree():
 		out["together_name_field"] = _name_field
 		out["together_name_save"] = _name_save

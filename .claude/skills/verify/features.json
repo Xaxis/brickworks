@@ -7687,6 +7687,23 @@
       ]
     },
     {
+      "id": "ui:a guest signs in mid-session",
+      "kind": "ui",
+      "entry": "src/net/together.gd",
+      "reach": "in a Build together session as a guest (a link opened signed out, a name typed): Sign in to chat (together_chat_sign_in) under the chat's note puts up the door (Account.DOORS.chat); once signed in and the age question answered, Together.become_member asks POST /api/together?op=member {s, pass} with the account's sign-in and this side goes on in the same session as the account (never joined again: the model kept, the guest's parts still named as theirs, a client of the account's from then on), chat open at 13 or over (window.brickworksTogether.guest \"\", .was_guest the name). Proven by tests/test_together_guest.py (member) and tools/web/invite_flow.mjs 3m (Kit at 1280: a part as a guest, Sign in to chat, the code, in with the account in place, a line reaching Ann)",
+      "area": "together",
+      "tests": [
+        "tests/test_commands.py",
+        "tests/test_flow_models.py",
+        "tests/test_flows_for.py",
+        "tests/test_invite_page.py",
+        "tests/test_late_tickets.py",
+        "tests/test_release_train.py",
+        "tests/test_start_abba.py",
+        "tests/test_steps_score.py"
+      ]
+    },
+    {
       "id": "ui:a kit to post a model elsewhere",
       "kind": "ui",
       "entry": "web/post-kit.js",
@@ -8101,6 +8118,14 @@
       "entry": "src/ui/build_mode.gd",
       "reach": "https://brickworks.diy/m/<id>, then Build it on the viewer's bar  (a phone or a tablet; the desktop too)",
       "area": "web",
+      "tests": []
+    },
+    {
+      "id": "ui:build it with a friend",
+      "kind": "ui",
+      "entry": "src/ui/first_build.gd",
+      "reach": "the first build's end card (Build your first model, finished and saved): Build it with a friend (first_build_friend) beside Share it puts the card away as done, opens Build together, starts a session on the house (the account asked in place first) and copies its invite link, said on the status line (Main.build_with_friend, TogetherDialog.start_and_copy). Proven by tools/probe.sh first_build_probe (the three answers whole inside the card) and PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --friend --together-api=http://127.0.0.1:PORT against a relay holding the together tables (a session started, its link on the clipboard)",
+      "area": "together",
       "tests": []
     },
     {

@@ -141,3 +141,40 @@ def test_a_guests_name_stays_in_the_session_and_nothing_else_is_kept_of_them():
     assert private["stored"] == ("address,client,device,guest,joined_at,left_at,name,pointer,pointer_at,"
                                  "removed_at,seen_at,session")
     assert private["address_kept"] is False
+
+
+def test_a_guest_who_signs_in_mid_session_becomes_a_member_without_joining_again():
+    member = _run()["member"]
+    # In as the account from then on, shown by its profile's name, and the
+    # guest they were gone (left), their part still named as the guest's.
+    assert member["status"] == 200 and member["me"] == {"guest": False, "name": "Kit Ray"}
+    assert member["guest_left"] is True and member["part_still_guests"] is True
+    assert member["joined_again"] == 1
+
+
+def test_chat_opens_for_the_new_member_once_the_age_question_is_answered():
+    member = _run()["member"]
+    assert member["chat"].startswith("Brickworks asks everyone one question first")
+    assert member["chat_before_age"]["status"] == 422
+    # Asked again with no pass once answered: chat on, and a line goes.
+    assert member["again"] == {"status": 200, "chat": ""}
+    assert member["chat_after_age"]["status"] == 200
+
+
+def test_becoming_a_member_takes_only_this_sessions_live_guest_pass_and_an_account():
+    member = _run()["member"]
+    assert member["forged"]["status"] == 401
+    assert member["removed_pass"]["status"] == 403 and "taken you out" in member["removed_pass"]["error"]
+    assert member["not_in"]["status"] == 403
+    assert member["as_guest"]["status"] == 403
+    assert member["bad_pass"]["status"] == 400
+
+
+def test_a_new_member_with_no_profile_is_named_as_a_join_names_an_account():
+    member = _run()["member"]
+    # The session's own word, never the guest's name (a poll would undo it);
+    # the app offers that name to keep as the profile's.
+    assert member["unnamed"].startswith("Builder ")
+    assert member["not_asked_age"].startswith("Builder ")
+    # Kept as "" (the column is not null), never null.
+    assert member["stored_names"] == ["", ""]
