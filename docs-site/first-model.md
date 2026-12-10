@@ -8,7 +8,7 @@ nav: Your first model
 description: Put parts down, colour and turn them, make a step, save the model and share it, in about ten minutes.
 ---
 
-This walks through one small model, from an empty baseplate to a link you can send, in about ten minutes. Open [brickworks.diy/app](/app) and sign in. A first visit is welcomed with three ways in: **Build your first model**, **Start from a blank plate** and **Open a file**, with **Simple** or **Full** to build with at its foot.
+This walks through one small model, from an empty baseplate to a link you can send, in about ten minutes. Open [brickworks.diy/app](/app): no account is needed to start. A first visit is welcomed with three ways in: **Build your first model**, **Start from a blank plate** and **Open a file**, with **Simple** or **Full** to build with at its foot.
 
 ![A first visit's welcome over the dimmed studio: three choices, Build your first model, Start from a blank plate and Open a file, and Build with Simple or Full at its foot.](/docs/img/first-model-welcome.webp "A first visit's welcome: build your first model, start on a blank plate, or open a file.")
 
@@ -50,7 +50,7 @@ Press [[E]] when a stage is done: everything put down since the last step become
 
 ## 5. Save it {#save}
 
-Press [[Ctrl+S]]. The first save asks what to call the model. It is kept in this browser and with your account, so **File › Open** finds it anywhere you sign in. **File › Versions…** keeps its last 20 saves.
+Press [[Ctrl+S]]. The first save asks what to call the model. It is kept in this browser, and signed in, with your account too, so **File › Open** finds it anywhere you sign in. Not signed in, your first save offers it once in the bell: **Sign in** keeps what you saved here on every device. **File › Versions…** keeps its last 20 saves.
 
 ## 6. Check it holds {#check}
 

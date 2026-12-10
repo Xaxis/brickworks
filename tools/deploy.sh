@@ -405,6 +405,10 @@ for page in .vercel/output/static/*.html; do
   overrides="$overrides${overrides:+,}\"$name.html\": { \"path\": \"$name\", \"contentType\": \"text/html; charset=utf-8\" }"
 done
 echo "deploy: pages at /${pages//|/, /}"
+# So a route that rewrites to one of these pages names its bare address
+# (/live, /de/together): its .html file is found at nothing else, and a dest
+# of /live.html answered every watch page with the site's 404 until
+# invitepage found it (2026-12-09; tests/test_invite_page.py).
 # The landing page and the download page in German, French and Spanish
 # (tools/site_lang.py): /de is de/index.html, /de/download de/download.html,
 # each .html address and a trailing slash redirected below. A folder of
@@ -531,6 +535,15 @@ csp="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' ${in
 # needs those, and a page claude.ai opens must not cut itself off from the
 # window that opened it, which Cross-Origin-Opener-Policy would.
 authorize_csp="default-src 'self'; script-src 'self'; connect-src 'self' ${signin_origin}; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+# A Build together link's own page (/together/<secret>, web/together.html;
+# invitepage, 2026-12-09) has the session's secret in its address: never
+# kept by the browser or a cache, never listed by a search engine, and the
+# address never sent on to wherever a link on it goes. The rest is every
+# site page's (the catch-all below, which a route that answers does not reach).
+invite_headers="{ \"Cache-Control\": \"no-store\", \"X-Robots-Tag\": \"noindex, nofollow\",
+        \"Referrer-Policy\": \"no-referrer\", \"X-Content-Type-Options\": \"nosniff\",
+        \"Cross-Origin-Opener-Policy\": \"same-origin-allow-popups\", \"Cross-Origin-Embedder-Policy\": \"require-corp\",
+        \"Cross-Origin-Resource-Policy\": \"same-origin\", \"Content-Security-Policy\": \"$site_csp\" }"
 
 # The site's other pages may open a window that answers them: orangecheck's
 # sign-in window hands the page its token through window.opener, which
@@ -658,7 +671,9 @@ $docs_moved
     { "src": "/oembed/?", "dest": "/api/share?op=oembed" },
     { "src": "/u/([a-z0-9-]{3,24})/?", "dest": "/api/people?op=page&handle=\$1" },
     { "src": "/c/([A-Za-z0-9]{10})/?", "dest": "/api/people?op=list_page&id=\$1" },
-    { "src": "/live/[A-Za-z0-9]{12}/?", "dest": "/live.html" },
+    { "src": "/live/[A-Za-z0-9]{12}/?", "dest": "/live" },
+    { "src": "/together/[A-Za-z0-9_-]{32}/?", "dest": "/together",
+      "headers": $invite_headers },
     { "src": "/library/fig/(fig-[0-9]{6})[.]page[.]webp", "dest": "/api/share?op=fig_photo&fig=\$1&as=page" },
     { "src": "/library/fig/(fig-[0-9]{6})[.]webp", "dest": "/api/share?op=fig_photo&fig=\$1&as=card" },
     { "src": "/library/fig/(fig-[0-9]{6})/?", "dest": "/api/share?op=catalog_fig&fig=\$1" },
@@ -677,7 +692,9 @@ $docs_moved
     { "src": "/($langs)/u/([a-z0-9-]{3,24})/?", "dest": "/api/people?op=page&handle=\$2&lang=\$1" },
     { "src": "/($langs)/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})/?", "dest": "/api/share?op=set&id=\$2&lang=\$1" },
     { "src": "/($langs)/c/([A-Za-z0-9]{10})/?", "dest": "/api/people?op=list_page&id=\$2&lang=\$1" },
-    { "src": "/($langs)/live/[A-Za-z0-9]{12}/?", "dest": "/\$1/live.html" },
+    { "src": "/($langs)/live/[A-Za-z0-9]{12}/?", "dest": "/\$1/live" },
+    { "src": "/($langs)/together/[A-Za-z0-9_-]{32}/?", "dest": "/\$1/together",
+      "headers": $invite_headers },
     { "src": "/talk/?", "dest": "/api/people?op=talk_page" },
     { "src": "/talk[.]rss", "dest": "/api/people?op=talk_rss" },
     { "src": "/talk/new/?", "dest": "/api/people?op=talk_page&new=1" },

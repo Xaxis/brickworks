@@ -150,7 +150,7 @@ func _ready() -> void:
 	_start.text = "Start a session"
 	_start.focus_mode = Control.FOCUS_NONE
 	_start.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_start.tooltip_text = "Make a link for this model that someone signed in can open to build it with you"
+	_start.tooltip_text = "Make a link for this model: whoever opens it sees the build, and joins you once signed in"
 	_start.pressed.connect(_on_start)
 	column.add_child(_start)
 	_join_row = HBoxContainer.new()
@@ -556,8 +556,9 @@ func fill() -> void:
 	_chat_rule.visible = docked
 	if not live:
 		_note.text = ("Build this model with someone else, live, each in your own browser or the "
-			+ "app. Start a session and send them its link; they sign in and join. Each of you "
-			+ "sees the other's parts as they go down, and your Undo takes back only your own.")
+			+ "app. Start a session and send them its link: it shows them the model, and they join "
+			+ "once signed in. Each of you sees the other's parts as they go down, and your Undo "
+			+ "takes back only your own.")
 		if not together.ended_words.is_empty():
 			_note.text = together.ended_words + "\n\n" + _note.text
 		return
@@ -569,9 +570,12 @@ func fill() -> void:
 			others += 1
 	if together.owns:
 		# Docked, a line: the column is 300 wide, and no panel holds prose.
-		_note.text = "Anyone signed in who has this link can build with you." if docked \
-			else ("Send this link to whoever you are building with. Anyone signed in who has it "
-			+ "can join until you end the session; the model stays yours and saves as usual.")
+		# The link opens its own page (invitepage): the model and who invites,
+		# and Join the build, which asks for a sign-in only then.
+		_note.text = "Anyone with this link sees the build and can sign in to join you." if docked \
+			else ("Send this link to whoever you are building with. It shows them the model and who "
+			+ "invites them, and they join once signed in, until you end the session. The model "
+			+ "stays yours and saves as usual.")
 		_end.text = "End the session"
 	else:
 		_note.text = ("You are building “%s” with %s. Your Undo takes back only your own changes.") \
@@ -690,10 +694,38 @@ func _on_chat() -> void:
 		together.said.emit(trouble)
 
 
+## Said when another model was opened while the door was up: the press was
+## for the one open then, and nothing is started or joined on this one.
+const LATE := "Another model was opened meanwhile: press it again on the model you want."
+
+
+## Signed out, the door for [param act] first (Account.ask_for: what building
+## together with an account gives), this panel put away under it, one
+## surface at a time, and back once they are in or say Not now. True when
+## somebody is signed in.
+func _door(act: String) -> bool:
+	var account: Account = together.account
+	if account == null or account.signed_in() or account.ask_wanted.get_connections().is_empty():
+		return true
+	var was_docked: bool = docked
+	if not was_docked:
+		close()
+	var yes: bool = await account.ask_for(act)
+	if not was_docked and not is_up():
+		open()
+	return yes
+
+
 func _on_start() -> void:
+	# The model the press was made on, carried past the door's wait: the
+	# session starts on it or not at all (test_late_tickets).
+	var by: Builder.Intent = Builder.carry()
+	if not await _door("together"):
+		return
 	_busy = true
 	fill()
-	var trouble: String = await together.start()
+	var said: Variant = await Builder.on_wait(by, together.start)
+	var trouble: String = str(said) if said != null else LATE
 	_busy = false
 	if not trouble.is_empty():
 		together.said.emit(trouble)
@@ -707,10 +739,14 @@ func _on_join() -> void:
 		if not _join_field.text.strip_edges().is_empty():
 			_note.text = "That is not a Build together link. Paste the whole link you were sent."
 		return
+	var by: Builder.Intent = Builder.carry()
+	if not await _door("join"):
+		return
 	_busy = true
 	fill()
 	close()
-	var trouble: String = await together.join(_join_field.text)
+	var said: Variant = await Builder.on_wait(by, together.join.bind(_join_field.text))
+	var trouble: String = str(said) if said != null else LATE
 	_busy = false
 	if not trouble.is_empty():
 		together.said.emit(trouble)

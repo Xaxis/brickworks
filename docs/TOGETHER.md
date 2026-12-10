@@ -7,9 +7,14 @@ desktop app. Started 2026-10-24 (unit together233).
 
 1. The owner of a model opens **File, Build together…** and presses
    **Start a session**. The panel shows a link and **Copy link**.
-2. They send the link. Anyone signed in who opens it joins: in a browser the
-   link opens the app and joins (`/app?together=<secret>`); in the desktop
-   app they paste it into the same panel and press **Join**. If the model on
+2. They send the link. In a browser it opens **the link's own page**
+   (`/together/<secret>`, invitepage 2026-12-09, below): the model in 3D as
+   the session began, its title and part count, who invites (the owner's shown
+   name, or "a builder"), and **Join the build**, which opens the studio on
+   the session (`/app?together=<secret>`). Signed out, the studio's way in
+   says what it is for, "Sign in to join Ann's build of “Kingfisher Lock”",
+   and the join goes ahead the moment they are in. In the desktop app they
+   paste the link into the same panel and press **Join**. If the model on
    their baseplate has changes not saved, they are asked first, as opening
    any model asks.
 3. Each sees the other's parts go down, move, change colour and come off as
@@ -334,6 +339,30 @@ and 4.0 s on the preview with another browser check beside it.
   account that never joined is refused (403) for reading and writing; one
   the owner removed is refused from then on, the same link too.
 - The owner alone ends a session or removes someone.
+- **The link's own page** (invitepage, 2026-12-09): `web/together.html` and
+  `web/together-invite.js` at `/together/<secret>` (`tools/deploy.sh`,
+  beside `/live/`), told by `api/together.js` `op=invite` (POST `{s}`, no
+  sign-in needed) the title and the model the session began with, never
+  what was built since (one the owner removed can open the link signed
+  out): its part count and its parts as the watch page draws them (part,
+  colour and place only: no uid, comment, chat line or made part's files),
+  and the owner's name a visitor may be shown, "" for
+  one under 13 or taken out of the gallery, which the page says as "a
+  builder". Nothing about who else is in it. A link nobody made is 404 and
+  an ended session 410, each said on the page in place of Join; with the
+  page's sign-in, one the owner removed is 403 ("This link no longer lets
+  you in"), the owner is told it is theirs and one already in it gets Back
+  to the build. The secret is in the page's address, so the route answers
+  `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow` and
+  `Referrer-Policy: no-referrer` (and the page says noindex and no-referrer
+  itself), the analytics script leaves `/together/**` out, and the visit
+  counter names it `/other`. The page counts `together.invite_open` and
+  `together.invite_join`, the studio `run together_joined` when somebody
+  is in a session they do not own (`api/_loop.js`). The studio's way in
+  for a signed-out visitor is `Main._together_door`: the sign-in screen's
+  purpose, `TogetherLink.door_words`, with `door_reason` under it. The
+  studio's own `/app?together=` links keep working; a watcher given a seat
+  is still sent straight there.
 - **Under 13** (`supabase/trust.sql`): an account under 13 builds together
   like anyone, as it shares a model by link like anyone. Its name is never
   shown: everyone appears by their profile's name only when a visitor may
@@ -463,7 +492,15 @@ checked each message's signature as a page does:
 
 ## Proof
 
-- `tools/web/together_probe.mjs`: the server's half from three accounts.
+- `tools/web/together_probe.mjs`: the server's half from three accounts
+  (and the link's page: what `op=invite` tells anybody, the owner, one
+  removed, one under 13's invitation, a made-up link and an ended one).
+- `tools/web/invite_flow.mjs`: the link's page signed out at 390 and 1280,
+  dark and light (title, inviter, part count, Join, the model in 3D, the
+  act counted; on a deployment its no-store, noindex and no-referrer); Join
+  the build into the studio's way in, which names the inviter and the
+  build; signed in by the code, in the session with every part; then
+  removed, under 13, made up and ended.
 - `src/dev/together_probe.gd`: two desktop copies in one process (60 edits,
   the same part moved by both, each undo its own, the end); the others'
   selection outlined in their colour, the pointer timed over 20 moves,

@@ -188,8 +188,8 @@ try {
   }, "the car whole", 180);
 
   console.log(`\n1. Together: sends asked in a frame ${BUSY} ms longer`);
-  const panel = await menu(page, "file", "Build tog", "together_start");
-  if (!panel) throw new Error("no Build together in the File menu");
+  const panel = await menu(page, "tools", "Build tog", "together_start");
+  if (!panel) throw new Error("no Build together in the Tools menu");
   await clickStill(page, "together_start", { seconds: 60, after: 400 });
   await until(async () => {
     const now = await together(page);

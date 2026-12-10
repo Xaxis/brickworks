@@ -112,7 +112,7 @@ func _run() -> void:
 ## Through the sign-in screen, as a person: a throwaway account.
 func _sign_in() -> void:
 	var gate: Control = _main.get("_gate")
-	_check("the sign-in screen is up before anyone is in", gate != null and gate.visible)
+	_check("no sign-in screen before anyone is in: the studio is anybody's", gate != null and not gate.visible)
 	_email = SignInHelper.throwaway("bugrep")
 	var why: String = await SignInHelper.sign_in(_account, _email, root)
 	for _n: int in 900:

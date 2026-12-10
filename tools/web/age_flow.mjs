@@ -384,13 +384,21 @@ try {
   const appKept = await kept(app);
   check(`the browser keeps that it was told ("${appKept.flag}"), and no sign-in (${appKept.session ? "one left" : "none"})`,
     appKept.flag === "1" && !appKept.session);
-  // A retry: the app opened again here says so at once.
+  // A retry: the app opened again here is the studio anybody may build in
+  // (trystudio), and its door says so at once when asked.
   await app.reload({ waitUntil: "load", timeout: 120000 });
+  const studio = await until(() => {
+    const a = window.brickworksAccount || {};
+    return a.state === "signed_out" && a.refused === true ? a : null;
+  }, "the studio, signed out and told", 240);
+  check(`opened again, the studio comes up with no screen, the device told (refused ${studio.refused}, gated ${studio.gated})`,
+    studio.refused === true && studio.gated === false);
+  await press("account");
   const retry = await until(() => {
     const a = window.brickworksAccount || {};
     return a.state === "signed_out" && a.refused === true && a.gated ? a : null;
-  }, "the way in, told at once", 240);
-  check(`opened again, the way in says so at once (refused ${retry.refused}, the account just deleted ${retry.refused_now})`,
+  }, "the door, told at once", 120);
+  check(`Account asked, the door says so at once (refused ${retry.refused}, the account just deleted ${retry.refused_now})`,
     retry.refused === true && retry.refused_now === false);
   await shot(app, "4_app_retry.png");
   // And a new account signed in here is not asked, but deleted the same way.

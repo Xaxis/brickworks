@@ -4736,8 +4736,8 @@ msgstr "Construir juntos"
 msgid "Start a session"
 msgstr "Iniciar una sesión"
 
-msgid "Make a link for this model that someone signed in can open to build it with you"
-msgstr "Crear un enlace a este modelo que alguien con sesión iniciada pueda abrir para construirlo contigo"
+msgid "Make a link for this model: whoever opens it sees the build, and joins you once signed in"
+msgstr "Crear un enlace a este modelo: quien lo abra ve la construcción y se une a ti al iniciar sesión"
 
 msgid "Or paste a link someone sent you"
 msgstr "O pega un enlace que alguien te haya enviado"
@@ -4754,11 +4754,11 @@ msgstr "Di algo a los demás"
 msgid "Send"
 msgstr "Enviar"
 
-msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link; they sign in and join. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
-msgstr "Construye este modelo con otra persona, en directo, cada uno en su propio navegador o en la aplicación. Inicia una sesión y envíale su enlace; la otra persona inicia sesión y se une. Cada uno ve las piezas del otro a medida que se colocan, y tu Deshacer solo deshace las tuyas."
+msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link: it shows them the model, and they join once signed in. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
+msgstr "Construye este modelo con otra persona, en directo, cada uno en su propio navegador o en la aplicación. Inicia una sesión y envíale su enlace: le muestra el modelo, y se une al iniciar sesión. Cada uno ve las piezas del otro a medida que se colocan, y tu Deshacer solo deshace las tuyas."
 
-msgid "Send this link to whoever you are building with. Anyone signed in who has it can join until you end the session; the model stays yours and saves as usual."
-msgstr "Envía este enlace a quien construya contigo. Cualquiera con sesión iniciada que lo tenga puede unirse hasta que termines la sesión; el modelo sigue siendo tuyo y se guarda como siempre."
+msgid "Send this link to whoever you are building with. It shows them the model and who invites them, and they join once signed in, until you end the session. The model stays yours and saves as usual."
+msgstr "Envía este enlace a quien construya contigo. Le muestra el modelo y quién lo invita, y se une al iniciar sesión, hasta que termines la sesión. El modelo sigue siendo tuyo y se guarda como siempre."
 
 msgid "End the session"
 msgstr "Terminar la sesión"
@@ -4772,8 +4772,8 @@ msgstr "Lo seleccionado, o los datos del modelo"
 msgid "Who is building with you, and the chat"
 msgstr "Quién construye contigo, y el chat"
 
-msgid "Anyone signed in who has this link can build with you."
-msgstr "Cualquiera con sesión iniciada que tenga este enlace puede construir contigo."
+msgid "Anyone with this link sees the build and can sign in to join you."
+msgstr "Quien tenga este enlace ve la construcción y puede iniciar sesión para unirse."
 
 msgid "here"
 msgstr "aquí"
@@ -22768,3 +22768,72 @@ msgstr "Cualquiera puede abrir el enlace, sin cuenta."
 
 msgid "“%s” is not the model open now: open it, then Share."
 msgstr "«%s» no es el modelo abierto ahora: ábrelo y luego Compartir."
+
+msgid "Sign in to join %s’s build of “%s”"
+msgstr "Inicia sesión para unirte a la construcción de %s, «%s»"
+
+msgid "Sign in to join %s’s build"
+msgstr "Inicia sesión para unirte a la construcción de %s"
+
+msgid "Sign in to join the build of “%s”"
+msgstr "Inicia sesión para unirte a la construcción «%s»"
+
+msgid "Sign in to join the build"
+msgstr "Inicia sesión para unirte a la construcción"
+
+msgid "You join as soon as you are in: every part either of you puts down shows for both."
+msgstr "Te unes en cuanto inicias sesión: cada pieza que pone cualquiera de los dos aparece para ambos."
+
+msgid "Sign in to Brickworks"
+msgstr "Inicia sesión en Brickworks"
+
+msgid "Keep your models on every device you sign in on, share them with a link and build with friends. Building needs no account."
+msgstr "Guarda tus modelos en cada dispositivo en el que inicies sesión, compártelos con un enlace y construye con amigos. Para construir no hace falta cuenta."
+
+msgid "Keep your models with an account"
+msgstr "Guarda tus modelos con una cuenta"
+
+msgid "What you saved on this device goes up to your account and opens wherever you sign in. Nothing here is lost."
+msgstr "Lo que guardaste en este dispositivo pasa a tu cuenta y se abre dondequiera que inicies sesión. No se pierde nada."
+
+msgid "A link anyone can open, with your name on it."
+msgstr "Un enlace que cualquiera puede abrir, con tu nombre."
+
+msgid "Sign in to build together"
+msgstr "Inicia sesión para construir juntos"
+
+msgid "Build this model live with someone else, each on your own device, and see their parts go down as they place them."
+msgstr "Construye este modelo en directo con otra persona, cada uno en su dispositivo, y ve sus piezas aparecer a medida que las colocan."
+
+msgid "Someone sent you a link to build with them, live. You join as soon as you are in."
+msgstr "Alguien te envió un enlace para construir en directo. Te unes en cuanto inicies sesión."
+
+msgid "Sign in to ask the builders"
+msgstr "Inicia sesión para preguntar a los constructores"
+
+msgid "Your question goes to Talk's Help with your name on it, and the answers come to your bell."
+msgstr "Tu pregunta va a la Ayuda de Talk con tu nombre, y las respuestas llegan a tu campana."
+
+msgid "Sign in to connect Claude"
+msgstr "Inicia sesión para conectar Claude"
+
+msgid "A Claude connector belongs to an account: Claude builds in this tab while you are signed in."
+msgstr "Un conector de Claude pertenece a una cuenta: Claude construye en esta pestaña mientras tengas la sesión iniciada."
+
+msgid "Saved on this device. Sign in to keep it on every device and share it."
+msgstr "Guardado en este dispositivo. Inicia sesión para tenerlo en cada dispositivo y compartirlo."
+
+msgid "Building needs no account: nothing here is lost if you never do."
+msgstr "Para construir no hace falta cuenta: no se pierde nada si nunca lo haces."
+
+msgid "Sign in: keep your models on every device and share them"
+msgstr "Inicia sesión: guarda tus modelos en cada dispositivo y compártelos"
+
+msgid "Sign in to comment"
+msgstr "Inicia sesión para comentar"
+
+msgid "Your comment goes on the model's page with your name, and replies come to your bell."
+msgstr "Tu comentario va a la página del modelo con tu nombre, y las respuestas llegan a tu campana."
+
+msgid "Another model was opened meanwhile: press it again on the model you want."
+msgstr "Mientras tanto se abrió otro modelo: púlsalo de nuevo en el modelo que quieras."

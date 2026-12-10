@@ -69,6 +69,10 @@ func _run() -> void:
 	if off:
 		await _beta_off(account, gate)
 	else:
+		# The studio is anybody's (trystudio): the form is the door's, put up
+		# as Account on the bar puts it up signed out.
+		(func() -> void: await account.ask_for("account")).call()
+		await _settle()
 		await _new_account_joins(account, gate)
 		await _new_account_not_now(account, gate)
 	var gone: int = await SignInHelper.delete_accounts("delivered+bwbetajoin", root)

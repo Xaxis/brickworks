@@ -10,7 +10,7 @@
 //
 // Two browser contexts, each a person with their own account (throwaway
 // ones at Resend's test addresses, deleted at the end), at 1280 x 720 (or
-// --size=WxH). The owner opens the car, File, Build together…, Start a
+// --size=WxH). The owner opens the car, Tools, Build together…, Start a
 // session; the other opens the link and is in.
 //
 //   1. 20 times, the owner puts the pointer on a part (one of those the page
@@ -375,9 +375,9 @@ try {
     const now = await state(owner.page);
     return now.bricks > 0 && now.awaited === 0;
   }, "the car whole", 180);
-  const panel = await menu(owner.page, "file", "Build tog", "together_start");
-  check("File, Build together… opens its panel", Boolean(panel));
-  if (!panel) throw new Error("no Build together in the File menu");
+  const panel = await menu(owner.page, "tools", "Build tog", "together_start");
+  check("Tools, Build together… opens its panel", Boolean(panel));
+  if (!panel) throw new Error("no Build together in the Tools menu");
   await clickStill(owner.page, "together_start", { seconds: 60, after: 400 });
   const started = await until(async () => {
     const now = await together(owner.page);

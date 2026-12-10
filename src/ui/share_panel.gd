@@ -174,9 +174,8 @@ const LICENCES: Array = [
 ]
 
 var account: Account
-## Brings up signing in (Main: Account…), for Sign in… while signed out.
-var sign_in: Callable = Callable()
-## Sign in…, shown while nobody is: Share said "Sign in to Brickworks to
+## Sign in to publish, shown while nobody is: the door (Account.ask_for),
+## saying what the account gives. Share said "Sign in to Brickworks to
 ## share a model" and gave nothing to press (ux13's walk, left 5).
 var _sign_in: Button
 var store: ModelStore
@@ -633,12 +632,10 @@ func setup() -> void:
 	_sign_in.theme_type_variation = &"PrimaryButton"
 	_sign_in.tooltip_text = "Sign in or make an account with your email: a link needs one, a look at it does not"
 	_sign_in.visible = false
-	# The sign-in screen is the app's, under this dialog: the panel goes
-	# first, one surface at a time.
-	_sign_in.pressed.connect(func() -> void:
-		visible = false
-		if sign_in.is_valid():
-			sign_in.call())
+	# The door is the app's (Account.ask), under this dialog: the panel goes
+	# first, one surface at a time, and comes back once they are in, Publish
+	# where Sign in to publish was.
+	_sign_in.pressed.connect(func() -> void: _door("publish"))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1706,10 +1703,23 @@ func _waiting_words() -> String:
 	return ""
 
 
-## Whether nobody is signed in, nor being signed in again, and the app can
-## take the person to sign in.
+## Whether nobody is signed in, nor being signed in again, on a deployment
+## with accounts to sign in to.
 func _wants_sign_in() -> bool:
-	return not account.renewing and not account.signed_in() and sign_in.is_valid()
+	return not account.renewing and not account.signed_in() and account.state != Account.State.NOT_NEEDED
+
+
+## The account asked for [param act] (Account.ask_for, the one door), the
+## panel put away under it, one surface at a time, and back as it was once
+## they are in or say Not now. True signed in.
+func _door(act: String) -> bool:
+	if account.signed_in():
+		return true
+	visible = false
+	var yes: bool = await account.ask_for(act)
+	if not visible:
+		open()
+	return yes
 
 
 ## Signed out ([param out]): one act, Sign in to publish, the one primary,
@@ -1831,7 +1841,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		return ""
 	if token.is_empty():
 		_fail("Sign in to Brickworks to share a model.")
-		_signed_out(sign_in.is_valid())
+		_signed_out(_wants_sign_in())
 		return ""
 	if as_wip and _author.text.strip_edges().is_empty():
 		await _suggest_author()
@@ -2143,6 +2153,10 @@ func title_of(question: String) -> String:
 ## starts one. The status line says where it went, or the server's words.
 func ask_builders() -> void:
 	if ask_state == "asking" or state in ["publishing", "unpublishing"]:
+		return
+	# Signed out, the door first, saying what asking with an account gives;
+	# the question typed is kept, and asked once they are in.
+	if _wants_sign_in() and not await _door("ask"):
 		return
 	# The model asked about, with its step and parts: one opened while the
 	# question waits is never published, nor asked about, in its place.
@@ -2456,6 +2470,9 @@ func controls_by_name() -> Dictionary:
 			named_controls["share_unpublish"] = _unpublish
 	if _more_button.is_visible_in_tree():
 		named_controls["share_more"] = _more_button
+	# Signed out, the door (trystudio): pressed by name as a person presses it.
+	if _sign_in.is_visible_in_tree():
+		named_controls["share_sign_in"] = _sign_in
 	# Only what it shows, Simple's or Full's few, so nothing pressed by name
 	# presses a control put away behind More options.
 	for name: String in named_controls.keys():
@@ -2475,8 +2492,6 @@ func controls_shown() -> PackedStringArray:
 		if (named_controls[name] as Control).is_visible_in_tree() and name != "share_more" \
 				and name != "share_guidelines" and not named_controls[name] is LinkButton:
 			shown.append(name)
-	if _sign_in.is_visible_in_tree():
-		shown.append("share_sign_in")
 	return shown
 
 
