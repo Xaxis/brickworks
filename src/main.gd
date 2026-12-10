@@ -4743,11 +4743,14 @@ func step_box(at: Instructions.Step) -> AABB:
 		var cut: AABB = (brick.transform * part.bounds).abs().intersection(near)
 		if cut.has_volume():
 			box = box.merge(cut)
-	# Low on the model, it stands on the floor (the model's plate, or the
-	# studio's): the patch of floor round the new parts is framed with them.
-	if fresh.position.y - whole.position.y <= ON_THE_FLOOR:
-		box = box.merge(AABB(Vector3(near.position.x, whole.position.y, near.position.z),
-			Vector3(near.size.x, 0.0, near.size.z)))
+	# Never tighter across than that reach, at the step's foot: what it stands
+	# on may not be up yet (the corner shop's first step is a 1×1 that comes
+	# before its plate), and the ground round it says where it goes. Low on
+	# the model, down to the floor.
+	var foot: float = whole.position.y if fresh.position.y - whole.position.y <= ON_THE_FLOOR \
+		else box.position.y
+	box = box.merge(AABB(Vector3(near.position.x, foot, near.position.z),
+		Vector3(near.size.x, 0.0, near.size.z)))
 	return box
 
 
@@ -4755,8 +4758,8 @@ func step_box(at: Instructions.Step) -> AABB:
 ## parts' own size ([method step_box]).
 const STEP_ROOM := 3.0
 ## How far over the model's foot a step's new parts may begin and still stand
-## on its floor, in LDU: a brick's height.
-const ON_THE_FLOOR := 24.0
+## on its floor, in LDU: two bricks' height.
+const ON_THE_FLOOR := 48.0
 
 
 ## The timeline's bricks on screen as a count of its order (StepsBar.
