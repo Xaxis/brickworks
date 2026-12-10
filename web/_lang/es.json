@@ -1225,7 +1225,18 @@
   "The sets and minifigures you have and want, the models you saved, and lists of your own.": "Los sets y minifiguras que tienes y quieres, los modelos que guardaste y tus propias listas.",
   "Sign in to keep the sets and minifigures you have and want, the models you save and lists of your own. We email you a code: no password.": "Inicia sesión para guardar los sets y minifiguras que tienes y quieres, los modelos que guardas y tus propias listas. Te enviamos un código por correo: sin contraseña.",
   "Then Share your entry: the people you share it with cheer for it, and the most cheered lead the entries.": "Luego Comparte tu participación: quienes la reciben la animan, y las más animadas van primero.",
-  "A cheer is a like, shown to everyone while the challenge runs. Cheers order the entries and are never counted as votes.": "Un ánimo es un me gusta, visible para todos mientras dura el desafío. Los ánimos ordenan las participaciones y nunca cuentan como votos."
+  "A cheer is a like, shown to everyone while the challenge runs. Cheers order the entries and are never counted as votes.": "Un ánimo es un me gusta, visible para todos mientras dura el desafío. Los ánimos ordenan las participaciones y nunca cuentan como votos.",
+  "Build together · Brickworks": "Construir juntos · Brickworks",
+  "Opening the invitation…": "Abriendo la invitación…",
+  "Build together": "Construir juntos",
+  "An invitation to build": "Una invitación a construir",
+  "Live now": "En directo",
+  "Join the build": "Unirse a la construcción",
+  "You sign in with your email, no password. Then you are in the studio with them: every part either of you puts down shows for both, as it goes down. <a href=\"/docs/build-together\">How building together works</a>": "Inicias sesión con tu correo, sin contraseña. Luego estás en el estudio con ellos: cada pieza que pone cualquiera de los dos aparece para ambos, en cuanto se coloca. <a href=\"/docs/build-together\">Cómo funciona construir juntos</a>",
+  "You are invited to build a LEGO® model together on Brickworks, live: every part either of you puts down shows for both.": "Te invitan a construir juntos un modelo LEGO® en Brickworks, en directo: cada pieza que pone cualquiera de los dos aparece para ambos.",
+  "Build with me on Brickworks": "Construye conmigo en Brickworks",
+  "You are invited to build a LEGO® model together, live: every part either of you puts down shows for both.": "Te invitan a construir juntos un modelo LEGO®, en directo: cada pieza que pone cualquiera de los dos aparece para ambos.",
+  "The model, as the build began": "El modelo, tal como empezó la construcción"
  },
  "scripts": {
   "{name}: step-by-step instructions": "{name}: instrucciones paso a paso",
@@ -4724,6 +4735,24 @@
   "Sign in to cheer for this entry: we email you a code, no password.": "Inicia sesión para animar esta participación: te enviamos un código por correo, sin contraseña.",
   "Entered in {challenge}": "Participa en {challenge}",
   "Cheer for it: a like the challenge shows. Cheers are not votes.": "Anímala: un me gusta que el desafío muestra. Un ánimo no es un voto.",
-  "{name}, an entry in {challenge} on Brickworks: cheer for it": "{name}, una participación en {challenge} en Brickworks: anímala"
+  "{name}, an entry in {challenge} on Brickworks: cheer for it": "{name}, una participación en {challenge} en Brickworks: anímala",
+  "A builder invites you to build it with them, live.": "Un constructor te invita a construirlo juntos, en directo.",
+  "{name} invites you to build it with them, live.": "{name} te invita a construirlo juntos, en directo.",
+  "Nothing on the baseplate yet: join, and put the first part down together.": "Aún no hay nada en la placa: únete y poned juntos la primera pieza.",
+  "Too big to show here: join, and it opens in the studio.": "Demasiado grande para mostrarlo aquí: únete y se abrirá en el estudio.",
+  "This browser could not load the 3D view.": "Este navegador no pudo cargar la vista 3D.",
+  "This browser cannot draw in 3D.": "Este navegador no puede dibujar en 3D.",
+  "This link opens no build": "Este enlace no abre ninguna construcción",
+  "Check that the whole link was copied, or ask whoever sent it for a new one.": "Comprueba que se copió el enlace entero, o pide uno nuevo a quien lo envió.",
+  "The designer ended the session, so its link opens nothing now. Ask them for a new one.": "El diseñador terminó la sesión, así que su enlace ya no abre nada. Pídele uno nuevo.",
+  "This link no longer lets you in": "Este enlace ya no te deja entrar",
+  "An invitation to build": "Una invitación a construir",
+  "The build could not be shown just now. Join the build still opens it in the studio.": "Ahora mismo no se pudo mostrar la construcción. Unirse a la construcción la abre igualmente en el estudio.",
+  "Join the build": "Unirse a la construcción",
+  "An untitled build": "Una construcción sin título",
+  "Build together": "Construir juntos",
+  "It is your build. Send this page’s link to whoever you want to build it with.": "Es tu construcción. Envía el enlace de esta página a quien quieras para construirla juntos.",
+  "Back to the build": "Volver a la construcción",
+  "You are in this build already.": "Ya estás en esta construcción."
  }
 }

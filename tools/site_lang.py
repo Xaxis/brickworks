@@ -111,14 +111,16 @@ PAGES = {"index.html": "", "download.html": "download", "plans.html": "plans", "
          "feedback.html": "feedback", "share-model.html": "share-model", "beta.html": "beta", "terms.html": "terms",
          "privacy.html": "privacy", "counting.html": "counting", "guidelines.html": "guidelines", "takedown.html": "takedown",
          "changelog.html": "changelog", "404.html": "404", "authorize.html": "oauth/authorize",
-         "offline.html": "offline", "live.html": "live", "search.html": "search"}
+         "offline.html": "offline", "live.html": "live", "search.html": "search", "together.html": "together"}
 # The page not found has no address of its own: it answers every address
 # there is nothing at, its copy any such address in the language (/de/<it>,
 # web/theme.js); and the connector's consent page is only ever opened by an
 # app asking. Neither is a page a search engine lists (no canonical).
 # The offline page is shown only by the site's service worker, in place of
-# a page it could not reach (web/sw.js), and never listed either.
-UNLISTED = {"404.html", "authorize.html", "offline.html", "live.html", "search.html"}
+# a page it could not reach (web/sw.js), and never listed either. A Build
+# together link's own page has the session's secret in its address
+# (/together/<secret>, invitepage): never listed.
+UNLISTED = {"404.html", "authorize.html", "offline.html", "live.html", "search.html", "together.html"}
 # The site's rules, each copy opening with one line in its language: the
 # English text binds, and a link to it (?lang=en keeps it English,
 # web/theme.js). Every heading, list, link and date is the English's.
@@ -215,6 +217,8 @@ SAID_ALL = {"web/account.js": (), "web/sign-in.js": (), "web/first-steps.js": ()
             "api/_steps_page.js": ("stepsPage",), "web/steps.js": (),
             # Building now: a build's watch page, and its listing (buildlive).
             "web/live.js": (), "web/live-now.js": (),
+            # A Build together link's own page (invitepage).
+            "web/together-invite.js": (),
             # What a remix changed, under its credit and in its Remixes tab (remixdiff).
             "api/_remix.js": ("changedLineHtml", "nodeLine", "nodeHtml", "treeHtml"), "api/_remix_changes.js": ("changeLine",),
             # In your room (APP_UX5 #13, arview).

@@ -69,6 +69,11 @@ export const LOOP = [
   // model by link in the press (Main.share_it).
   ["shared", "studio", "press", "first_build_share"],
   ["shared", "studio", "press", "notice_act_share_offer"],
+  // invitepage (2026-12-09, growth1's PLAN § 3): a Build together link's own
+  // page shown on a live invitation (web/together-invite.js), and somebody
+  // in a session that is not theirs (web/tally.js, the studio).
+  ["discovered", "site", "act", "together.invite_open"],
+  ["opened", "studio", "run", "together_joined"],
   // cheers (2026-12-09, growth1's PLAN § 4): Share your entry, pressed once a
   // model is entered in a challenge, its link's words asking for cheers
   // (web/share-sheet.js saidAct). A cheer itself is a like (people.like),

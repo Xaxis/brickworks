@@ -8445,6 +8445,20 @@
       "entry": "src/dev/openframe_probe.gd",
       "reach": "PROBE_SIZE=1440x900 tools/probe.sh openframe_probe --pictures=DIR (the house, the go-kart and the orrery opened in turn by File > Open's cards, dark and light: each whole in the model's room and framed as Fit the model frames it, none keeping the zoom of the model before)",
       "area": "view"
+    },
+    {
+      "kind": "ui",
+      "label": "a Build together link's page",
+      "entry": "web/together-invite.js",
+      "reach": "<deployment>/together/<secret>   (invitepage: the link Start a session gives; POST /api/together?op=invite {s} tells title, parts, the parts to draw and the inviter's shown name (\"\" under 13: \"A builder\"); 404 made up, 410 ended, 403 removed (with the page's sign-in); Join the build opens /app?together=<secret>, whose way in says \"Sign in to join Ann’s build of “…”\" (Main._together_door, TogetherLink.door_words); deploy.sh's route answers no-store, noindex, no-referrer; web/together.html, the 3D view web/live3d.js)",
+      "area": "together"
+    },
+    {
+      "kind": "cli",
+      "label": "invite flow",
+      "entry": "tools/web/invite_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 15571 --static=build/web --hold=together_sessions,together_ops,together_people,together_snapshot_parts & node tools/web/invite_flow.mjs --url=http://127.0.0.1:15571 --out=DIR [--studio=no]   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>, which also checks the page's no-store, noindex and no-referrer: three throwaways; the page signed out at 390 and 1280, dark and light; Join the build into the studio's way in naming the inviter and the build, the code typed, in the session with every part; then removed, under 13, made up and ended)",
+      "area": "together"
     }
   ]
 }

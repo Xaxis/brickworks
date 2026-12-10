@@ -111,6 +111,10 @@ export function sitePages({ remote = "" } = {}) {
     // is: its page says no count of none ("0 remixes").
     { name: "model-quiet", path: "/m/DesignFox1", local: true },
     { name: "embed", path: `/m/${stand.MODEL_ID}/embed` },
+    // A Build together link's own page (invitepage), on the stand-in's one
+    // live link: the build, who invites and Join the build.
+    { name: "together", path: `/together/${stand.INVITE_SECRET}`, local: true,
+      ready: (page) => until(page, () => (window.brickworksInvite || {}).state === "invited") },
     // Judged once More like (web/follow.js) has asked who is alike, drawn
     // or not; a profile with no model in the gallery has no such section.
     { name: "person", path: `/u/${stand.HANDLE}`,
