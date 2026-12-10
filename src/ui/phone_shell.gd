@@ -3222,6 +3222,9 @@ class Sheet extends Control:
 
 	var _pad: MarginContainer
 	var _grip: CenterContainer
+	## How it stood from the foot as a turn took it to a side: so it opens
+	## there again as the phone turns back ([method open]).
+	var _foot_how: String = "half"
 
 	## Turned to come from [param to] (foot, left or right) as the phone
 	## turns, all it holds kept: made again for each turn, the Parts sheet's
@@ -3230,6 +3233,8 @@ class Sheet extends Control:
 	func set_edge(to: String) -> void:
 		if to == edge:
 			return
+		if edge == "foot" and is_open():
+			_foot_how = state
 		edge = to
 		_dress_edge()
 
@@ -3387,9 +3392,12 @@ class Sheet extends Control:
 
 	func open(how: String = "half") -> void:
 		# Opened again from the foot after a panel beside the model (a phone
-		# turned upright, PhoneShell._rebuild): half, as a tap opens it.
+		# turned upright, PhoneShell._rebuild): as it stood from the foot
+		# before the turn, half where it never did, as a tap opens Parts.
+		# Made again at each turn, More opened whole came back half
+		# (turnframe_probe's pictures, pre261's too).
 		if edge == "foot" and how == "side":
-			how = "half"
+			how = _foot_how
 		if how == "half" and not _halves():
 			how = "full"
 		state = how if edge == "foot" else "side"
