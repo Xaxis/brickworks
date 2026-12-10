@@ -171,11 +171,11 @@ ui:change a model with your Claude
 
 ## Open in the studio: a copy to change {#open}
 
-**Open in the studio** opens the studio with this model on the baseplate, never the example car. Signed out, it asks you to sign in right there on the page, before the studio loads, [any way you sign in](/docs/sign-in) (a new account answers the age question first), and the studio opens with your copy. Close it and you stay on the page. A link to the studio from elsewhere asks the same, on the studio's own sign-in. Signed in, the copy is saved in your models under the model's name, credited to this page (its page says *Remixed from* once you [share it](/docs/sharing#remix)), and framed whole. The page you came from stays as it was.
+**Open in the studio** opens the studio with this model on the baseplate, never the example car, with no account needed. The copy is saved in your models under the model's name, credited to this page (its page says *Remixed from* once you [share it](/docs/sharing#remix)), and framed whole. Signed out, it is kept on this device; [sign in](/docs/sign-in) later and it goes to your account with the rest of your models, to open on any device from **File › Open**. The page you came from stays as it was.
 
-The first time, three things to do with it are offered along the top of the model: **Recolour a part** takes the Paint tool, so a colour and then a part paints it; **Add a part** opens the parts with their search ready; **Build it** plays the timeline from the first step. Your first change, [[Esc]] or **×** puts that line away, and it is not offered again.
+The first time, three things to do with it are offered: **Recolour a part** takes the Paint tool, so a colour and then a part paints it; **Add a part** opens the parts with their search ready; **Build it** plays the timeline from the first step. On a computer they are a bar at the top of the model's view, under the tool bar, each with its tool's picture; on a phone, a line above the model. Your first change, [[Esc]] or **×** puts it away, and it is not offered again.
 
-Pressed again a moment later, in the same tab after a reload or in a second tab, Open in the studio opens the copy you made rather than making another. Signed in to the site in another tab while the studio waits at its sign-in, the studio carries on by itself.
+Pressed again a moment later, in the same tab after a reload or in a second tab, Open in the studio opens the copy you made rather than making another.
 
 <!-- covers
 ui:open in brickworks for a stranger

@@ -118,6 +118,7 @@ async function contextAt(width) {
 const look = (page) => page.evaluate(() => ({
   account: window.brickworksAccount || {}, share: window.brickworksShare || {},
   bricks: (window.brickworksState || {}).bricks, history: (window.brickworksState || {}).history,
+  mode: (window.brickworksState || {}).mode,
   selected: (window.brickworksState || {}).selected, colours: (window.brickworksState || {}).selected_colours,
   said: (window.brickworksState || {}).said, url: location.pathname + location.search,
   writes: (() => { try { return JSON.parse(localStorage.getItem("fm.writes") || "[]"); } catch { return []; } })(),
