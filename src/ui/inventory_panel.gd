@@ -1172,6 +1172,10 @@ func _swap_row(lot: RefCounted) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var box := CheckBox.new()
+	# Held by the row itself, never found as its first child: a phone's sheet
+	# lets a row too wide for it flow (TouchSizing moves its children into a
+	# flow inside it), and the first child is then the flow (reds6).
+	row.set_meta(&"box", box)
 	box.focus_mode = Control.FOCUS_NONE
 	box.button_pressed = bool(lot.get("picked"))
 	box.disabled = not bool(lot.call("offered"))
@@ -1275,9 +1279,9 @@ func _swatch(code: int) -> Panel:
 func _swap_boxes() -> Array:
 	var out: Array = []
 	for row: Node in _swaps.get_children():
-		if row.is_queued_for_deletion() or row.get_child_count() == 0:
+		if row.is_queued_for_deletion() or not row.has_meta(&"box"):
 			continue
-		out.append(row.get_child(0))
+		out.append(row.get_meta(&"box"))
 	return out
 
 
