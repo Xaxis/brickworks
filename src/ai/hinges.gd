@@ -71,10 +71,16 @@ static func off_travel(kind: String, angle: float) -> String:
 	var turn: float = wrapf(angle, -180.0, 180.0)
 	var most: float = float(travel[0])
 	if absf(turn) > most + 0.01:
+		# The tilting hinge's 95 is its own top meeting its base, sold as a right
+		# angle; a lid that opens further hangs on a clip on a bar, which turned
+		# a plate on a plate to 120 in swing_probe. The apiary's roof was asked
+		# for 120 and 150 on tilting hinges and told only the 95 (ideas2, 12-09).
+		var further: String = ("; or hang it on hinge \"clip\" (a clip on a bar), which turns "
+			+ "on past %s until the plates on it meet" % _num(most)) if kind == TILTING else ""
 		return ("a %s hinge turns at most %s degrees either way from where it rests (%s), so it "
 			% [kind, _num(most), KINDS[kind][2]] + "cannot stand at %s: its top would fold into "
 			% _num(turn) + "its base. Give it %s or less, or carry the rest of the angle on a "
-			% _num(signf(turn) * most) + "second hinge (a section within this one)")
+			% _num(signf(turn) * most) + "second hinge (a section within this one)" + further)
 	var step: float = float(travel[1])
 	if step > 0.0:
 		var clicks: float = turn / step
