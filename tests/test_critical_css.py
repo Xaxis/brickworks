@@ -98,10 +98,16 @@ def test_what_the_page_s_scripts_draw_is_in_its_first_css_and_their_own_names_ar
     if shutil.which("node") is None:
         return
     script = ("// .absent is only said in a comment\nconst drawnLater = 1;\n"
-              "export const card = () => `<p class=\"drawn-later\">${drawnLater}</p>`;")
-    css = re.search(r"<style data-critical>([\s\S]*?)</style>", kept(SHEET, PAGE, {"/page.js": script})).group(1)
+              "export const card = () => `<p class=\"drawn-later\">${drawnLater}</p>`;\n"
+              "export const go = (way) => `icon-btn go-${way}`;\n"
+              "export const state = (name) => `${name}-open`;")
+    sheet = SHEET + ".go-back { left: 0; }\n.go { right: 0; }\n.menu-open { top: 0; }\n.gone { top: 1px; }\n"
+    css = re.search(r"<style data-critical>([\s\S]*?)</style>", kept(sheet, PAGE, {"/page.js": script})).group(1)
     assert ".drawn-later{color: teal;}" in css
     assert ".absent" not in css
+    # A name a template makes ("go-${way}", "${name}-open") is had; one it cannot make is not.
+    assert ".go-back{left: 0;}" in css and ".menu-open{top: 0;}" in css
+    assert ".go{" not in css and ".gone" not in css
 
 
 def test_the_sheets_are_named_so_that_none_is_waited_for_in_their_own_place() -> None:

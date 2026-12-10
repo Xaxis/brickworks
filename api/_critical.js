@@ -170,7 +170,20 @@ export function askedBy(selector) {
 /// Whether a style rule's selector could draw something on a page that has
 /// [has] (a Set of names): one of its selectors asks for nothing it lacks.
 export function wanted(selector, has) {
-  return splitTop(selector).some((one) => askedBy(one).every((name) => has.has(name)));
+  return splitTop(selector).some((one) => askedBy(one).every((name) => has.has(name) || madeHas(has, name)));
+}
+
+// Each Set of names' templates (scriptWords: "scroller-*", "*-open"), once.
+const templates = new WeakMap();
+/// Whether a template [has] holds can make [name].
+function madeHas(has, name) {
+  if (!templates.has(has)) {
+    const made = [...has].filter((one) => one.length > 2 && (one.endsWith("*") || one.startsWith("*")));
+    templates.set(has, { starts: made.filter((one) => one.endsWith("*")).map((one) => one.slice(0, -1)),
+      ends: made.filter((one) => one.startsWith("*")).map((one) => one.slice(1)) });
+  }
+  const { starts, ends } = templates.get(has);
+  return starts.some((start) => name.startsWith(start)) || ends.some((end) => name.endsWith(end));
 }
 
 /// The rules of [rules] (parseCss) a page with [has] could be drawn with,
@@ -220,6 +233,10 @@ export function scriptWords(source) {
       words.add(word);
       words.add(word.toLowerCase());
     }
+    // A name made in a template, `scroller-${way}`: every name it can
+    // begin with ("scroller-*") or end with ("*-open"), as a name had.
+    for (const [, start] of said.matchAll(/([A-Za-z_][-\w]*[-_])\$\{/g)) words.add(`${start}*`);
+    for (const [, end] of said.matchAll(/\}([-_][-\w]*[A-Za-z0-9])/g)) words.add(`*${end}`);
   };
   for (let at = 0; at < text.length; at += 1) {
     const c = text[at];
