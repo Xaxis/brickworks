@@ -315,6 +315,8 @@ func _booklet() -> void:
 				pictured_at[number] = ms
 		if pictured_ms < 0 and not steps.is_empty() and pictured.size() >= steps.size():
 			pictured_ms = ms
+			if drawn.size() < steps.size():
+				await _shot("booklet_quick")
 		for at: int in shots:
 			if not shots[at] and ms >= at:
 				shots[at] = true
