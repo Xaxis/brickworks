@@ -3806,7 +3806,8 @@ sideways under bargeboards turned to the pitch (`boards=`, `gable='snot'`, `snot
 into hinged limbs (`branching_tree`, orchard / big / young); demos `gable_slate`, `gable_thatch`,
 `gable_pantile`, `tree_orchard`, `tree_big`. ideas4 read four more from 21325's and 21318's own files: `beam_roof`
 (halves under a level ridge beam on the gables' posts, a cap of 45-degree slopes, a ridge board between the
-halves, brick-and-tile bargeboards on the halves' edge studs), the apple crowns (`branching_tree` sizes `apple`,
+halves, brick-and-tile bargeboards on the halves' edge studs, finials; `gable='slope'` / `slope_gable` fills the
+gable studs up in courses ending in slopes under the roof), the apple crowns (`branching_tree` sizes `apple`,
 `apple_small`, `young_dense`: a leaf plate on every free leaf stud, apples hung out, a round trunk) and a base's
 edge (`edge_rings`, `edge_course`: pebble ledge, embossed stone kerb, grass rolling over it).
 `tools/designlib/TECHNIQUES.md` says which official set each comes from;

@@ -445,6 +445,11 @@ def test_beam_roof_halves_meet_a_ridge_beam_under_bargeboards(depth: int) -> Non
                                                                          "4477", "3710", "3623", "3069b",
                                                                          "3070b", "2431", "6636", "4162",
                                                                          "63864"} & {p["part"] for p in cap})
+    # a short finial (a round brick under a cone) on each end of the ridge, over the apex
+    cones = [p for p in m.parts if p["note"] == "ridge finial" and p["part"] == "4589"]
+    assert {round(p["lo"][0] / lib2.STUD) for p in cones} == {-1, 10}
+    mid = (first + rows / 2) * lib2.STUD
+    assert all(abs((p["lo"][2] + p["hi"][2]) / 2 - mid) < 0.5 for p in cones)
     # the gables' middle rows built up to the beam's underside: posts under it at both ends
     posts = [p for p in m.parts if p["note"] == "gable column" and abs(p["hi"][1] - kb * lib2.PLATE) < 0.5]
     assert {round(p["lo"][0] / lib2.STUD) for p in posts} == {0, 9}
@@ -455,30 +460,28 @@ def test_beam_roof_halves_meet_a_ridge_beam_under_bargeboards(depth: int) -> Non
     for lean in (True, False):
         half = [p for p in panels if (p["M"][2][1] > 0) == lean]
         assert min(_box_gap(b, p) for b in board for p in half) <= 2.0
-    # the bargeboards: plates and tiles (board_rise 1) on both verges of both halves, one colour, tilted with their
-    # half, no brick
+    # the bargeboards: 21325's brick and tiles (board_rise 3) on both verges of both halves, one colour, tilted
+    # with their half
     boards = [p for p in m.parts if p["note"] == "bargeboard"]
     assert {p["colour"] for p in boards} == {lib2.DARK_BROWN}
     assert {round(p["lo"][0] / lib2.STUD) for p in boards} == {-1, 10}
     assert {p["M"][2][1] > 0 for p in boards} == {True, False}
     kinds = {p["part"] for p in boards}
-    assert kinds & set(lib2.PLATE1.values()) and kinds & set(lib2.TILE1.values())
-    assert not kinds & set(lib2.BRICK1.values())
+    assert kinds & set(lib2.BRICK1.values()) and kinds & set(lib2.TILE1.values())
     assert _clashes(m) == []
     again = lib2.Model("again")
     lib2.beam_roof(again, 0, 10, 0, 10, depth, "slate", seed=3)
     assert again.ldr_lines() == m.ldr_lines()
-    # 21325's brick (board_rise 3), and a verge two studs out at the high end: a brick hung under its panel and a
-    # ridge-board brick under the beam's end, closing the apex; the low end, one stud out, hangs nothing
-    deep = lib2.Model("deep")
-    lib2.beam_roof(deep, 0, 10, 0, 10, depth, "slate", seed=3, board_rise=3, gable_overhang=(1, 2))
-    assert deep.problems == []
-    bricks = [p for p in deep.parts if p["note"] == "bargeboard" and p["part"] in lib2.BRICK1.values()]
-    hung = [p for p in bricks if p["lo"][0] >= 11 * lib2.STUD - 1 and p["hi"][1] < kb * lib2.PLATE]
-    assert {round(p["lo"][0] / lib2.STUD) for p in bricks} == {-1, 11} and hung
-    ends = [p for p in deep.parts if p["note"] == "ridge board" and round(p["lo"][0] / lib2.STUD) == 11]
-    assert ends and not [p for p in deep.parts if p["note"] == "ridge board" and round(p["lo"][0] / lib2.STUD) < 1]
-    assert _clashes(deep) == []
+    # a thin board (board_rise 1: a plate under the tiles), and a verge two studs out at the high end, which hangs a
+    # brick under its panel; the low end, one stud out, hangs nothing
+    thin = lib2.Model("thin")
+    lib2.beam_roof(thin, 0, 10, 0, 10, depth, "slate", seed=3, board_rise=1, gable_overhang=(1, 2))
+    assert thin.problems == []
+    kinds = {p["part"] for p in thin.parts if p["note"] == "bargeboard"}
+    assert kinds & set(lib2.PLATE1.values()) and kinds & set(lib2.TILE1.values())
+    hung = [p for p in thin.parts if p["note"] == "bargeboard" and p["part"] in lib2.BRICK1.values()]
+    assert hung and {round(p["lo"][0] / lib2.STUD) for p in hung} == {11}
+    assert _clashes(thin) == []
 
 
 @pytest.mark.parametrize("size", ["apple", "apple_small", "young_dense"])
@@ -525,3 +528,29 @@ def test_edge_course_steps_from_pebbles_to_stone_to_grass() -> None:
     lips = [p for p in m.parts if p["note"] == "edge grass lip"]
     assert len(kerb) // 2 <= len(lips) < len(kerb), "the grass rolls over most of the kerb, not all"
     assert _clashes(m) == []
+
+
+@pytest.mark.parametrize("depth", [9, 10, 13])
+def test_slope_gable_fills_the_triangle_up_to_the_roof_in_slopes(depth: int) -> None:
+    # 21325's gable infill, studs up (ideas4): courses of bricks as wide as the roof over them allows, each end a
+    # 33 or 45-degree slope running down and out under the roof, the middle rows the ridge beam's posts
+    m = lib2.Model("slope gable")
+    out = lib2.beam_roof(m, 0, 10, 0, 10, depth, "slate", seed=3, gable="slope")
+    assert m.problems == [], m.problems[:3]
+    kb = out["beam"][0]
+    for g in out["gables"]:
+        assert g["courses"] >= 4 and g["slopes"] >= 2
+        assert g["cells"] == set(range(1, depth - 1)), g["cells"]       # every row between the eave walls
+    slopes = [p for p in m.parts if p["note"] == "gable slope"]
+    assert {p["part"] for p in slopes} <= {"3040b", "4286"} and {p["colour"] for p in slopes} == {lib2.WHITE}
+    # both gable walls, studs up (no SNOT here), the posts reaching the beam's underside
+    face = [p for p in m.parts if p["note"] in ("gable plaster", "gable post", "gable slope")]
+    assert {round(p["lo"][0] / lib2.STUD) for p in face} == {0, 9}
+    assert all(abs(p["M"][1][1] - 1) < 1e-9 for p in face)
+    assert {p["colour"] for p in face if p["note"] == "gable post"} == {lib2.DARK_BROWN}
+    tops = [p for p in m.parts if p["note"] in ("gable column", "gable plaster", "gable post")
+            and abs(p["hi"][1] - kb * lib2.PLATE) < 0.5]
+    assert {round(p["lo"][0] / lib2.STUD) for p in tops} == {0, 9}
+    # nothing runs into anything but a slope's box under the roof (a slope's lattice box is its whole brick; the
+    # audit judges its sloped shape, and passed these)
+    assert [c for c in _clashes(m) if "gable slope" not in (c[1], c[3])] == []
