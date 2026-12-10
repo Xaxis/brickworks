@@ -342,7 +342,7 @@ import { freshPool, heldOf, keyed, missingOf, ownedKey, poolOf, readShard, shard
 import {
   CREDIT as SETS_CREDIT, PER_PAGE as CATALOG_PER_PAGE, SETS_SORTS, askSets, catalogCard, catalogSet, modelsBySet, ownedOf,
   searchCatalog, setCatalog, setPage as catalogPage, setsBeside as catalogBeside, sitemapSets, themeTree, titleOf,
-  yearsOf, libraryLink, SITEMAP_SETS,
+  yearsOf, libraryLink, SITEMAP_SETS, BUY_SAID, buyHtml,
 } from "./_sets.js";
 // Every minifigure, a card and a page each (collect1).
 import {
@@ -1842,11 +1842,12 @@ function partsSection(at, parts) {
     + `<div class="parts-bar"><div class="segmented" role="group" aria-label="${asText(say("Group them by"))}">`
     + `<button type="button" data-group="colour" aria-pressed="true">${asText(say("Colour"))}</button>`
     + `<button type="button" data-group="kind" aria-pressed="false">${asText(say("Kind"))}</button></div>`
-    // The shops' lists together: beside Colour and Kind where they fit, on
-    // a row of their own where not, so a phone's rows read shop by shop.
-    + `<div class="parts-shops"><a class="cta ghost small" href="${at}/parts.xml" download>BrickLink XML</a>`
-    + `<a class="cta ghost small" href="${at}/parts.csv" download>Rebrickable CSV</a>${pickABrickLinks(at, pab)}</div></div>`
-    + pickABrickNote(pab)
+    // Buying them first, in one press (uxaudit8 #4), beside Colour and Kind
+    // where it fits and on a row of its own where not; the shops' files
+    // under More lists, with what Pick a Brick's leaves off.
+    + buyHtml(`${at}/parts.xml`, `<a class="cta ghost small" href="${at}/parts.xml" download>BrickLink XML</a>`
+      + `<a class="cta ghost small" href="${at}/parts.csv" download>Rebrickable CSV</a>${pickABrickLinks(at, pab)}`, pickABrickNote(pab))
+    + `</div>${BUY_SAID}`
     // A skeleton row for each row it will show first, a lot's shape in
     // bones (its picture, its name, how many), breathing in the room kept,
     // so the list's place never stands empty while it comes (web/directory.css

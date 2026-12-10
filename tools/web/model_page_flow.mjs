@@ -497,6 +497,26 @@ async function partsChecks(page, label, seen, one) {
   const buy = await page.evaluate(() => [...document.querySelectorAll("#parts a, #parts button")]
     .map((a) => (a.textContent || "").trim()).filter((t) => /wanted list|buy/i.test(t)));
   check(`${label}: its parts are offered to buy in a visitor's words (${buy.join(" | ") || "only the files"})`, buy.length > 0);
+  // And one press does it (web/buy-parts.js): the wanted list copied,
+  // BrickLink's upload page opened in a tab (answered here: nothing goes to
+  // BrickLink), and the line under the bar says how many lots it copied.
+  if (buy.length) {
+    const context = page.context();
+    const bricklink = /^https:\/\/www\.bricklink\.com\//;
+    await context.route(bricklink, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "bricklink" }));
+    const [tab] = await Promise.all([context.waitForEvent("page", { timeout: 15000 }).catch(() => null),
+      page.click('#parts [data-buy="bricklink"]')]);
+    await until(page, () => Boolean(document.documentElement.dataset.bought), null, 15000);
+    const said = await page.evaluate(() => ({ how: document.documentElement.dataset.bought || "",
+      line: document.querySelector("#parts .buy-said")?.textContent || "" }));
+    const lots = got.xml.items.length.toLocaleString("en-US");
+    check(`${label}: Add to a BrickLink wanted list opens BrickLink's upload page and says what it copied (${tab ? tab.url() : "no tab"}; ${said.how}: "${said.line}")`,
+      Boolean(tab) && /bricklink\.com\/v2\/wanted\/upload\.page$/.test(tab.url()) && said.how === "opened"
+        && new RegExp(`Copied ${lots} lots? for BrickLink, and its upload page opened`).test(said.line));
+    if (tab) await tab.close();
+    await context.unroute(bricklink);
+    await page.bringToFront();
+  }
   check(`${label}: Download is the stored file byte for byte, signed out (${got.file.length} bytes, ${got.file.named})`,
     got.file.status === 200 && got.file.same && got.file.length > 0 && /attachment; filename="[a-z0-9-]+(-v\d+)?\.mpd"/.test(got.file.named));
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));

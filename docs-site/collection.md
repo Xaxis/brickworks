@@ -108,6 +108,8 @@ Prices need your own BrickLink API keys, as AI needs your own AI. In **Settings 
 - **Make it cheaper…** lists the lots that cost the most, each with a colour of the same finish, or the plain part under a print, that costs less, and how much it saves. Only a close colour starts ticked. **Make it cheaper** puts the ticked ones in as one undo step.
 - the colours of the part in hand carry $, $$ or $$$, by which third of its colours' prices each is in, and **Hide colours with no sales** leaves out those nobody bought.
 
+**Build › My collection** has **Make it cheaper…** and **Shops and prices…** too, and [Search commands and parts](/docs/menus#find-a-command) finds them by what you would type: *shops*, *prices*, *bricklink keys* or *make it cheaper*. Make it cheaper… opens the parts list and lists its swaps once the lots are priced; without your keys it opens Settings › Shops and says why. *Parts list*, *price* and *cost* find the parts list itself.
+
 Your keys stay on your device. Brickworks signs each call there, so the two secrets never leave it; in a browser the signed call passes through Brickworks only because BrickLink answers no web page directly, and nothing of it is kept or logged. The prices are yours, by BrickLink's terms: kept on this device for a week, never sent to Brickworks or shown to anyone else. **Forget the keys** and **Forget the prices kept here** remove them. BrickLink allows a key 5,000 lookups a day; the corner shop's 180 lots take 180.
 
 <!-- covers
