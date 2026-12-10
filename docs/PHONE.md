@@ -430,12 +430,24 @@ every phase before and after).
   visitor's return pays. `start_phases` now launches with `keepCache`.
 - **Start building finds the engine here.** The home page prefetches the
   engine and its pack on intent, on a computer's connection
-  (`web/landing.js` `studioAhead`): 9.7 MB, the 5 s a desktop first visit
+  (`web/studio-ahead.js` `studioAhead`): 9.7 MB, the 5 s a desktop first visit
   spent on the files. Intent is a member signed in (at idle after the
   load), or the pointer within 200 px of a link into the studio, its focus
   or a press, or the hero band scrolled past. Every visit at idle cost the site 9.7 MB per visitor who
   never pressed Start. Not on a phone's width, a cellular, slow or
-  Save-Data connection, nor an iPhone or iPad.
+  Save-Data connection, nor an iPhone or iPad. A model's and a set's page
+  do the same for their Build it and Open in Brickworks, on the pointer,
+  focus or a press only (prestart, 2026-12-10).
+- **Not prerendered.** A prerendered `/app` (Speculation Rules) keeps its
+  cross-origin isolation, shared memory and WebGL2, but Chrome 153 starts
+  no worker in it until it is shown, and the threaded engine waits for its
+  workers before its start; nor does it draw a frame, its Web Locks (the
+  tab's claim) wait for the click, and `navigator.getGamepads`, which the
+  engine samples every frame, cancels the prerender. Prerendered 40 s, the
+  studio still began its start at the click: controls 21.3 s after it,
+  against 22.4 s cold (prestart's probe, `bench/results/prestart-2026-12-10/`).
+  Only the engine without threads could start in a prerender, which waits
+  on the weigh in frames (below).
 - **Not the car's parts.** Asked for as soon as the catalogue is read,
   they were read in the open and the time from the first part to working
   did not shrink: tried and taken out.
