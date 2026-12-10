@@ -781,6 +781,25 @@ func answer_age(month: int, year: int) -> String:
 	return "Brickworks could not take that just now (%d). Try again in a minute." % code
 
 
+## Brickworks' news by email, on or off (POST /api/people?op=news), as
+## Settings › Email's News from Brickworks keeps it: what the box beside the
+## age question asks at sign-up (weekly, 2026-12-09), only once the answer
+## let them in. Empty when it was taken, or something to show.
+func choose_news(on: bool) -> String:
+	var token: String = await access_token()
+	if token.is_empty():
+		return "Sign in again to carry on."
+	var reply: Dictionary = await _fetch(Deployment.api_base() + "/api/people?op=news",
+		PackedStringArray(["content-type: application/json", "authorization: Bearer " + token]),
+		HTTPClient.METHOD_POST, JSON.stringify({"news": on}))
+	var body: Variant = reply.get("body")
+	if int(reply.get("code", 0)) == 200:
+		return ""
+	if body is Dictionary and (body as Dictionary).has("error"):
+		return str((body as Dictionary)["error"])
+	return "Brickworks could not take that just now (%d). Try again in Settings." % int(reply.get("code", 0))
+
+
 ## A new account signed in on a device told before: deleted on the
 ## deployment without the question, and signed out here, as after an answer
 ## under 13. Anything else (the deployment out of reach) leaves it asked.

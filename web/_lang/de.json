@@ -1237,6 +1237,8 @@
   "The model, as the build began": "Das Modell, wie der Bau begann"
  },
  "scripts": {
+  "Tell me about challenges and new builds, once a week": "Erzähl mir einmal pro Woche von Wettbewerben und neuen Modellen",
+  "At most one email a week. Stop it from any of them, or in Settings.": "Höchstens eine E-Mail pro Woche. Abbestellen in jeder davon oder in den Einstellungen.",
   "{name}: step-by-step instructions": "{name}: Bauanleitung Schritt für Schritt",
   "Build {name} step by step, in 3D: {steps}, {parts}, no app to install.": "Baue {name} Schritt für Schritt in 3D: {steps}, {parts}, ohne eine App zu installieren.",
   "Step {n} of {steps}": "Schritt {n} von {steps}",

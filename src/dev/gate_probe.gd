@@ -196,6 +196,22 @@ func _under_13(account: Account, gate: SignInGate) -> void:
 	account.changed.emit()
 	await _settle()
 	_ok(gate.visible and gate.controls_by_name().has("age_go"), "a new account is asked its age")
+	# Beside the question, news once a week (weekly, 2026-12-09): there,
+	# unticked until they tick it, in its words; kept only once the answer
+	# lets them in (Account.choose_news). Not for an orangecheck address.
+	var news: CheckBox = gate.controls_by_name().get("age_news") as CheckBox
+	_ok(news != null and news.is_visible_in_tree() and not news.button_pressed
+		and news.text == "Tell me about challenges and new builds, once a week",
+		"beside it, the box for news once a week, unticked")
+	_save("age_news.png")
+	account.email = "probe@oc.brickworks.diy"
+	account.changed.emit()
+	await _settle()
+	_ok(news != null and not news.is_visible_in_tree() and gate.controls_by_name().has("age_go"),
+		"an orangecheck address, which takes no mail, is not offered it")
+	account.email = "probe@example.com"
+	account.changed.emit()
+	await _settle()
 	# What answer_age does with the deployment's 403 {deleted: true}.
 	account._refused_now()
 	await _settle()
