@@ -369,7 +369,9 @@ const SUBMENU_WORDS: Dictionary = {"recent": "Open recent", "import": "Import", 
 	# subexport.
 	"compares": "Compare",
 	# menus2.
-	"change": "Change parts", "overlays": "Overlays", "collection": "My sets",
+	# One name with the dialog it opens and the site's Collection: the phone's
+	# More said "My sets" where the desk's dialog said "My collection" (uxaudit7).
+	"change": "Change parts", "overlays": "Overlays", "collection": "My collection",
 	"assembly": "Sub-assembly", "sections": "Sections", "make": "Make", "tool": "Tool"}
 
 ## Commands for a browser alone, in no menu elsewhere.
@@ -557,7 +559,7 @@ const MORE_FEATURES: Array = [
 	["booklet", "Booklet", "book", ["instructions", ">booklet"]],
 	["render", "Render", "camera", ["render", "render_queue", "render_views"]],
 	["parts_list", "Parts list", "list", ["parts_list"]],
-	["collection", "My sets", "boxes", [">collection"]],
+	["collection", "My collection", "boxes", [">collection"]],
 	["together", "Build together", "users", ["together", "together_point", "comments"]],
 	["export", "Share & export", "share", ["share", ">export"]],
 	["edit", "Edit", "copy", ["undo", "redo", "history", "-", "cut_parts", "copy", "paste", "duplicate",

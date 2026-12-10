@@ -1401,7 +1401,12 @@ func _tell_page_now() -> void:
 		# tools/web/browser.mjs).
 		"columns": {"parts": _bin_dock.is_open(), "assistant": _chat_dock.is_open(),
 			"properties": _props_dock.is_open() if _props_dock != null else _bin_dock.is_open(),
-			"share": _columns},
+			"share": _columns,
+			# Build together's tab in the right column, and on its rail while
+			# that is folded (tools/web/invite_flow.mjs, uxaudit7 #6).
+			"together": _frame != null and _frame.inspector != null \
+				and bool(_frame.inspector.call("together_lent")),
+			"rail_right": _right_rail != null and _right_rail.visible},
 		# Settings, Assistant (AI): whether the assistant is in the window at
 		# all (tools/web/noai_flow.mjs), and the first visit's line offering it.
 		"assistant": _shell.assistant_shown if _shell != null else false,
@@ -14982,7 +14987,30 @@ func _maybe_join_together() -> void:
 	if secret == kept:
 		_bar.say("Back in the session: %s" % _store.title)
 		return
+	# Where the columns take turns (under SIDES_BOTH_FROM: a tablet, a small
+	# laptop), the session's tab opened would fold the parts to their rail,
+	# and the guest came in with no parts, no search and no colours
+	# (uxaudit7 #6). They land on Parts; who is here is the app bar's faces,
+	# and the session's tab is on the right rail, a press away.
+	if _columns == "turns" and _together_docks():
+		_land_joined_on_parts()
+		return
 	open_together()
+
+
+## A guest just in, where the columns take turns: Parts open beside the model,
+## Build together's tab lent to the right column (on its rail while that is
+## folded), and the status line saying where each is.
+func _land_joined_on_parts() -> void:
+	_make_together_dialog()
+	_frame.inspector.call("lend_together", _together_dialog)
+	_together_dialog.visible = true
+	if _frame.left != null:
+		_frame.left.call("choose", "Parts")
+	if not _bin_dock.is_open():
+		_bin_dock.set_open(true)
+	_show_rails()
+	_bar.say(tr("You're in: what you put down shows for all. Chat is on the right."))
 
 
 ## The link the door was last put up for ([method _together_door]): once a link.

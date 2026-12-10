@@ -208,6 +208,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_gatefix.py",
+        "tests/test_home_shelf.py",
         "tests/test_loop.py",
         "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
@@ -1619,7 +1620,8 @@
         "tests/test_bench.py",
         "tests/test_ideas.py",
         "tests/test_pick_pairs.py",
-        "tests/test_realset.py"
+        "tests/test_realset.py",
+        "tests/test_sets.py"
       ]
     },
     {
@@ -7585,6 +7587,7 @@
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
+        "tests/test_home_shelf.py",
         "tests/test_loop.py",
         "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
@@ -7825,6 +7828,7 @@
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
+        "tests/test_home_shelf.py",
         "tests/test_loop.py",
         "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
@@ -9211,7 +9215,7 @@
       "id": "ui:own want and save",
       "kind": "ui",
       "entry": "web/keep.js",
-      "reach": "https://brickworks.diy/library (each set card's Own and its chevron), /library/set/6080-1 (the bar: Own, Want, Add to a list), /gallery (each model card's Save and its chevron), /m/<id> (the model page's Save beside Like: the card's control, one panel, since lists2a): the panel (I own it with How many, I want it, Saved, each list, New list\u2026), a sheet under 600 px; the toast's Undo; signed out it asks to sign in, then carries on (web/card.js keepHtml, api/_sets.js keepBarHtml)",
+      "reach": "https://brickworks.diy/library (each set card's Own and its chevron), /library/set/6080-1 (the row under Build it and Instructions: I have it, I want it, and its More with Add to a list, Make your own version, Open its parts in the studio), /gallery (each model card's Save and its chevron), /m/<id> (the model page's Save beside Like: the card's control, one panel, since lists2a): the panel (I own it with How many, I want it, Saved, each list, New list\u2026), a sheet under 600 px; the toast's Undo; signed out it asks to sign in, then carries on (web/card.js keepHtml, api/_sets.js keepBarHtml)",
       "area": "web",
       "tests": [
         "tests/test_alike.py",
@@ -9424,6 +9428,7 @@
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
+        "tests/test_home_shelf.py",
         "tests/test_loop.py",
         "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
@@ -10621,6 +10626,7 @@
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
+        "tests/test_home_shelf.py",
         "tests/test_loop.py",
         "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",

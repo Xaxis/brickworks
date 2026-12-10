@@ -51,7 +51,8 @@ Each set has a page at `brickworks.diy/library/set/<number>`, such as [10497-1](
 - its number, name, year, theme, part count, minifigures and any sets packed inside it;
 - its whole parts list, by colour or by kind, each part drawn from LDraw's geometry, as a BrickLink XML or a Rebrickable CSV;
 - signed in, with sets in [My collection](/docs/collection), **Parts you own: N of M**, and what you are missing as a BrickLink wanted list or a Rebrickable CSV;
-- **Open its parts in Brickworks**: the app with the set's parts in the parts browser, the most used first (`/app?parts=<number>` does the same);
+- one way in first, as a model's page has it: **Build it** where LDraw has a model of it, with **Instructions** under it, else **Open its parts in the studio**; then **I have it** and **I want it**, and **More** (**⋯**) beside them with **Add to a list**, **Make your own version** and **Open its parts in the studio**;
+- **Open its parts in the studio**: the app with the set's parts in the parts browser, the most used first (`/app?parts=<number>` does the same);
 - **Design with these parts**: the app with the assistant on and a brief naming the set's parts, for your own AI to design from when you send it;
 - where LDraw has a model of it, **Build it**: Brickworks opens that model at its first step, in the timeline (**B**), to build it step by step with [Back, Next and the step's parts](/docs/instructions#following); and that model's own page at `brickworks.diy/library/<id>`: who modelled it and under which licence, **Share**, and **Open in Brickworks**, which opens it as File › Library… does;
 - where LDraw has a model of it, **Make your own version**: Brickworks opens a copy of that model, credited to whoever modelled it for LDraw. Change it as you like and [publish it](/docs/sharing); it keeps the credit, says it was changed, and is listed on the set's page under **Versions of this set**, within a minute;

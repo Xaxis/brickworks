@@ -152,12 +152,51 @@ def test_talk_once_applied_is_in_the_first_screen_with_its_latest_reply():
     items, page = written(given)
     assert [one["kind"] for one in items][:6].count("talk") == 1
     posts = feed(page)
-    post = re.search(r'<article class="post talk" data-kind="talk" data-thread="7".*?</article>', posts, re.S).group(0)
+    post = re.search(r'<article class="post talk[^"]*" data-kind="talk" data-thread="7".*?</article>', posts, re.S).group(0)
     assert '<a href="/talk/t/7/my-lighthouse">My lighthouse, with a light that turns</a>' in post
     # The latest reply as a said line, its writer a link to them; Reply
     # opens the composer in the post, the thread's box its address.
     assert "The gears are lovely." in post and '<a class="who" href="/u/bea-bricks">Bea</a>' in post
     assert 'href="/talk/t/7/my-lighthouse#reply" data-reply-thread="7"' in post
+
+
+def test_text_posts_carry_something_to_look_at():
+    """uxaudit7 #9: the challenge, a thread and Builders to follow were blank boxes the height of a
+    build's. A thread shows the picture talk_latest gives it and never its title twice; a thread
+    with none is marked bare (site.css: as tall as its words); each builder shows one model of
+    theirs the feed was given; a challenge with no entries says so in the site's empty state."""
+    script = """
+import { compose, talkPostHtml, peoplePostHtml, challengePostHtml } from "./web/home-feed.js";
+const by = { handle: "brickmanbill", name: "BrickManBill" };
+const thread = { id: 152, board: "help", by, title: "How should I build this?", said: "How should I build this?",
+  path: "/talk/t/152/how-should-i-build-this", picture: "/m/2nnLwPoVtQ.webp?v=mwz2912o" };
+const model = { id: "oEnn3DevTk", name: "Foxglove", by, thumb: "https://x/m/oEnn3DevTk.webp?v=abc", listed_at: "2026-12-09T00:00:00Z" };
+const given = { newest: { models: [model] }, top: { models: [] }, latest: { designers: [
+  { ...by, models: [{ id: "Nope000000", name: "Gone" }, { id: "oEnn3DevTk", name: "Foxglove" }] },
+  { handle: "brickworks", name: "Brickworks", models: [{ id: "Other00000", name: "Unknown" }] }] } };
+const people = compose(given).find((one) => one.kind === "people");
+console.log(JSON.stringify({
+  pictured: talkPostHtml(thread), bad: talkPostHtml({ ...thread, picture: "javascript:alert(1)" }),
+  other: talkPostHtml({ ...thread, id: 9, title: "What next?", said: "Tell us.", picture: "" }),
+  people: peoplePostHtml(people.designers), names: peoplePostHtml([by]),
+  none: challengePostHtml({ title: "Winter village", starts_on: "2026-12-01", ends_on: "2026-12-31" }, []),
+}));
+"""
+    done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr[-2000:]
+    said = json.loads(done.stdout.strip().splitlines()[-1])
+    assert '<article class="post talk" data-kind="talk"' in said["pictured"]
+    assert '<div class="post-pic"><a class="pic" href="/talk/t/152/how-should-i-build-this"' in said["pictured"]
+    assert '<img src="/m/2nnLwPoVtQ.webp?v=mwz2912o"' in said["pictured"]
+    assert "post-text" not in said["pictured"], "the title said once, not again as its first words"
+    assert "javascript:" not in said["bad"] and 'class="post talk bare"' in said["bad"] and "post-pic" not in said["bad"]
+    assert '<p class="post-text">Tell us.</p>' in said["other"] and 'class="post talk bare"' in said["other"]
+    assert '<ul class="post-people pictured">' in said["people"]
+    assert '<a class="people-pic" href="/m/oEnn3DevTk"' in said["people"] and 'src="/m/oEnn3DevTk.webp?v=abc"' in said["people"]
+    assert said["people"].count("<li>") == 2 and 'people-pic none' in said["people"], "a builder with no model known keeps a row"
+    assert 'class="post-people">' in said["names"] and "people-pic" not in said["names"], "none known: the rows alone"
+    assert '<div class="post-entries none"><span class="state-pic">' in said["none"]
+    assert "No entries yet: yours could be the first." in said["none"]
 
 
 def test_words_typed_never_become_the_page():

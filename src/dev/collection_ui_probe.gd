@@ -97,8 +97,9 @@ func _run() -> void:
 		and not parts_list.visible)
 	var heading: String = dialog._need_heading.text
 	print("     %s" % heading)
-	_check("it says what is short: %d pieces in %d lots" % [expected_short, expected.size()],
-		heading.contains("Short: %s pieces in %d lots" % [CollectionDialog._comma(expected_short),
+	# In parts, as the model's own count says them (uxaudit7).
+	_check("it says what is short: %d parts in %d lots" % [expected_short, expected.size()],
+		heading.contains("Short: %s parts in %d lots" % [CollectionDialog._comma(expected_short),
 			expected.size()]))
 	_check("one row per short lot (%d)" % dialog._need_rows.get_child_count(),
 		dialog._need_rows.get_child_count() == mini(expected.size(), CollectionDialog.MOST_ROWS))

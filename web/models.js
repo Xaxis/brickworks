@@ -140,6 +140,19 @@ export function modelsList(page) {
     return line ? line[0].toUpperCase() + line.slice(1) : "";
   }
 
+  /// What the pick is, in one quiet line under its words: its kind as the
+  /// kinds' pills name it, its steps, and what moves ("Town and buildings ·
+  /// 81 steps · Moves: doors"); "" for none of them.
+  function pickFacts(model) {
+    const said = [];
+    const kind = document.querySelector(`#kinds [data-kind="${CSS.escape(String(model.kind || ""))}"]`);
+    if (model.kind && kind) said.push(kind.textContent.trim());
+    if (Number(model.steps) > 1) said.push(counted(Number(model.steps), "step"));
+    const moves = Array.isArray(model.moves) ? model.moves.filter((one) => typeof one === "string" && one) : [];
+    if (moves.length) said.push(`${say("Moves:")} ${moves.slice(0, 2).map((one) => say(one)).join(", ")}`);
+    return said.join(" · ");
+  }
+
   /// Why today's featured model is featured, as api/_featured.js
   /// featuredSaid says it (FEATURED_DAYS, 30), but from its numbers here, so
   /// it is in the page's language; with none, the API's own few words.
@@ -345,6 +358,14 @@ export function modelsList(page) {
       why.className = "why";
       why.textContent = whyPicked(pick);
       picked.querySelector(".by").after(why);
+      // Its own words and what it is, so its half of the row says something
+      // (uxaudit7: half of it was blank under the why): its description as
+      // its builder wrote it, a few lines, then its kind, steps and what
+      // moves in one quiet line.
+      const words = String(pick.model.description || "").trim();
+      const facts = pickFacts(pick.model);
+      if (words) why.after(Object.assign(document.createElement("p"), { className: "pick-about", textContent: words }));
+      if (facts) (picked.querySelector(".pick-about") || why).after(Object.assign(document.createElement("p"), { className: "pick-facts", textContent: facts }));
       // Featured across the grid's width (sitebold, 2026-11-23): its picture
       // large, turning in 3D under a resting mouse, and the ways into the
       // studio beside it: Build it from step 1, or a copy of your own, in the
@@ -359,7 +380,15 @@ export function modelsList(page) {
       const open = Object.assign(document.createElement("a"), { className: "cta ghost", href: appAt(`copy=${id}`),
         textContent: say("Open in the studio") });
       open.title = say("Copy it into your own models, to change and make yours");
-      go.append(build, open);
+      // Instructions between the two, as its page lays them (api/share.js
+      // stepsLink): its steps on a page of their own, where it has steps.
+      if (Number(pick.model.steps) > 1) {
+        const steps = Object.assign(document.createElement("a"), { className: "cta ghost", href: `${langAt()}/m/${id}/steps`,
+          textContent: say("Instructions") });
+        steps.title = say("Follow its steps in 3D on a page of their own: no app to install");
+        steps.dataset.stepsPage = "";
+        go.append(build, steps, open);
+      } else go.append(build, open);
       picked.querySelector(".words").append(go);
       turnOnHover(picked, frame, { id, name: String(pick.model.name || "") });
       holder.append(picked);
