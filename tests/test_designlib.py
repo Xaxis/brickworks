@@ -309,17 +309,21 @@ def test_a_window_group_keeps_its_set_offsets() -> None:
 # techlib2: the closed ridge, the gable built sideways under bargeboards, the branching tree
 
 
-def _clashes(m: lib2.Model, by_design=({"3937", "3938"}, {"3937", "30136"}, {"3937", "3832"}, {"3937", "2445"},
-                                        {"3937", "3034"}, {"60594", "60607"})) -> list:
+def _clashes(m: lib2.Model, by_design=({"3937", "3938"}, {"3937", "30136"}, {"60594", "60607"})) -> list:
     """Pairs of parts whose lattice bodies, as oriented boxes, run into each other by more than 1 LDU (a hinge's
-    halves, a hinge base under its half's panel or limb, and a pane in its frame sit in each other by design)."""
+    halves, a hinge base under its limb or under its half's panel, and a pane in its frame sit in each other by
+    design). The panel by its note, not its plates' lengths: the woven panel's split picks them (pre261's split
+    fallback chose 2 x 3s where the list named the 2 x 8, 2 x 10 and 2 x 12 it had picked before)."""
     obs = [lib2._obb_of(p["part"], p["M"], p["origin"]) for p in m.parts]
     out = []
     for i in range(len(obs)):
         for j in range(i + 1, len(obs)):
             if any(abs(obs[i][0][k] - obs[j][0][k]) > sum(obs[i][2]) + sum(obs[j][2]) for k in range(3)):
                 continue
-            if {m.parts[i]["part"], m.parts[j]["part"]} in by_design:
+            a, b = m.parts[i], m.parts[j]
+            if {a["part"], b["part"]} in by_design:
+                continue
+            if {a["part"], b["part"]} & {"3937"} and (a["note"].endswith(" panel") or b["note"].endswith(" panel")):
                 continue
             if lib2._obb_hit(obs[i], obs[j]):
                 out.append((m.parts[i]["part"], m.parts[i]["note"], m.parts[j]["part"], m.parts[j]["note"]))
