@@ -86,8 +86,10 @@ function rawShort(inventory, sets, parts) {
     if (key) need.set(key, (need.get(key) || 0) + lot.count);
   }
   const own = new Map();
+  // What a person has is spelled as a pool is: a set's 3008b, a moulding
+  // the catalogue does not name, is the 3008 it stands in for (canbuild).
   const add = (part, colour, n) => {
-    const key = ownedKey(part, colour);
+    const key = ownedKey(part, colour, undefined, { moulds: true });
     if (key) own.set(key, (own.get(key) || 0) + n);
   };
   for (const [set, qty] of sets) for (const [part, colour, n] of inventoryRows(set).p) add(part, colour, n * qty);

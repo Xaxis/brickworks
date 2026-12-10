@@ -113,8 +113,10 @@ const inventory = (set) => {
 async function ownedRaw(account) {
   const [row] = await rows("select sets, parts from public.collections where owner = $1", [account]);
   const own = new Map();
+  // Spelled as a pool is (api/_owned.js poolOf): a set's 3001a, a moulding
+  // the catalogue does not name, is the 3001 it stands in for.
   const add = (part, colour, n) => {
-    const key = ownedKey(part, colour);
+    const key = ownedKey(part, colour, undefined, { moulds: true });
     if (key && n > 0) own.set(key, (own.get(key) || 0) + n);
   };
   for (const one of row?.sets || []) {

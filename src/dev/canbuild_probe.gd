@@ -74,11 +74,19 @@ func _run() -> void:
 			SetInventories.ROOT + "%03d.json" % SetInventories.shard_of(number)))
 		records[number] = ((shard as Dictionary).get("sets", {}) as Dictionary).get(number, {})
 	var pool: Dictionary = mine.pool(records, library)
+	# What anybody can own on their own (Collection.ownable), a moulding the
+	# library does not name (3001a) as its part: the site keeps no other.
 	var pieces_held: int = 0
+	var unnamed: int = 0
 	for key: String in pool:
-		pieces_held += int(pool[key])
+		var part: String = Collection.part_of(key)
+		if Collection.ownable(part, library) or Collection.ownable(Collection.family_of(part), library):
+			pieces_held += int(pool[key])
+		else:
+			unnamed += int(pool[key])
 	_ok(pieces_held == int((said["pool"] as Dictionary)["pieces"]),
-		"the pool of %s: %d pieces here, %d on the site" % [", ".join(SETS), pieces_held, int((said["pool"] as Dictionary)["pieces"])])
+		"the pool of %s: %d pieces anybody can own here (and %d no model needs), %d on the site"
+		% [", ".join(SETS), pieces_held, unnamed, int((said["pool"] as Dictionary)["pieces"])])
 
 	print("\n1. twenty models: Collection.coverage against the site's share")
 	var models: Array = said["models"]
