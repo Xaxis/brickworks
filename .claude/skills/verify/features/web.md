@@ -3290,7 +3290,8 @@ plan with Claude as the client.
   it opens Share with the entry's `/m/<id>` and words naming the challenge
   (`sheetFor` on /challenge; the page's own sheet re-worded by
   `web/share-sheet.js` `sheetWords` on the model's page) and says the act
-  `share.entry` (`saidAct`, `web/tally.js` SAID_ACTS, `api/_loop.js`). The
+  `share.entry` (`saidAct` pushes it to `window.brickworksActs`, `web/tally.js`
+  PAGE_ACTS, `api/_loop.js`). The
   entry's page: `api/_challenges.js` `enteredIn(id, tests)` reads
   `challenge_page` (the model's own test flag), `api/share.js` `enteredLine`
   draws `#entered[data-challenge][data-ends]` under the designer row

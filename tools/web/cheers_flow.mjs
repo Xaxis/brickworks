@@ -135,9 +135,21 @@ const entryOnPage = () => {
   const line = document.getElementById("entered");
   const like = document.querySelector('#marks [data-mark="like"]');
   const inFirst = (el) => Boolean(el) && el.getBoundingClientRect().bottom <= innerHeight && el.getBoundingClientRect().top >= 0;
-  // The words shown: a count of none is in the line, hidden.
-  const shown = line ? [...line.children].filter((one) => one.tagName === "SPAN" && !one.hidden).map((one) => one.textContent).join("") : "";
-  return { line: shown.replace(/\s+/g, " ").trim(), href: line?.querySelector("a")?.getAttribute("href") || "",
+  // The words shown, each part after its dot (drawn, not words): a count of
+  // none is in the line, hidden.
+  const parts = line ? [...line.children].filter((one) => one.tagName === "SPAN" && !one.hidden) : [];
+  const shown = parts.map((one) => one.textContent.replace(/\s+/g, " ").trim()).join(" · ");
+  // Where it wraps: each line's first part starts at the row's own left,
+  // its dot in the strip the row cuts off (clip-path's left inset past
+  // the dot's 16 px box less its 3 px for a focus ring), so no line starts
+  // with a dot, and none ends with one, a dot being only ever before a part.
+  const row = line?.getBoundingClientRect();
+  const tops = [...new Set(parts.map((one) => Math.round(one.getBoundingClientRect().top)))];
+  const starts = tops.map((top) => parts.filter((one) => Math.round(one.getBoundingClientRect().top) === top)
+    .map((one) => one.getBoundingClientRect().left).reduce((a, b) => Math.min(a, b), Infinity));
+  const cut = line ? Number((/inset\(\S+ \S+ \S+ (\d+)px\)/.exec(getComputedStyle(line).clipPath) || [])[1] || 0) : 0;
+  return { line: shown, href: line?.querySelector("a")?.getAttribute("href") || "", lines: tops.length,
+    dotsCut: Boolean(row) && cut >= 10 && starts.every((left) => Math.abs(left - row.left) < 1),
     lineFirst: inFirst(line), word: like?.querySelector(".word")?.textContent || "", label: like?.getAttribute("aria-label") || "",
     likeFirst: inFirst(like), pressed: like?.getAttribute("aria-pressed") || "" };
 };
@@ -227,7 +239,7 @@ try {
     check(`the house at ${width} (${dark ? "dark" : "light"}): ${JSON.stringify(seen)}`,
       new RegExp(`^Entered in ${TITLE} · (\\d+ days left|Last day)$`).test(seen.line)
       && seen.href === `/challenge?id=${ids.challenge}&tests=1` && seen.lineFirst && seen.likeFirst
-      && seen.word === "Cheer" && seen.label === "Cheer");
+      && seen.word === "Cheer" && seen.label === "Cheer" && seen.dotsCut);
     check(`nothing sideways at ${width} px`, !(await sideways(page)));
     await shot(page, `3_entry_line-${width}-${dark ? "dark" : "light"}.png`);
     if (width === 390 && dark) {
@@ -267,6 +279,23 @@ try {
     await until(page, () => document.getElementById("entered"), "the shed read anew");
     const again = await page.evaluate(entryOnPage);
     check(`read anew: ${JSON.stringify(again)}`, / · 1 cheer · /.test(again.line) && again.label === "Cheer, 1 cheer");
+    await ctx.close();
+  }
+  // The shed's line, three parts, on a phone: where it wraps, no line
+  // starts with a dot (the lead, at 390: "· 22 days left" led a line).
+  for (const dark of [true, false]) {
+    const ctx = await context({ width: 390, height: 844, phone: true, dark });
+    const page = await ctx.newPage();
+    listen(page, "a stranger at the shed, 390");
+    await answerAsks(page);
+    await page.goto(`${site}/m/${ids.shed}`, { waitUntil: "load" });
+    await until(page, () => document.getElementById("entered"), "the shed's entry line at 390");
+    await page.waitForTimeout(600);
+    const seen = await page.evaluate(entryOnPage);
+    check(`the shed at 390 (${dark ? "dark" : "light"}), ${seen.lines} line(s): ${JSON.stringify(seen)}`,
+      / · 1 cheer · /.test(seen.line) && seen.dotsCut && seen.lineFirst && seen.likeFirst && seen.label === "Cheer, 1 cheer");
+    await page.locator("#entered").scrollIntoViewIfNeeded().catch(() => {});
+    await shot(page, `5_shed_line-390-${dark ? "dark" : "light"}.png`);
     await ctx.close();
   }
 
