@@ -161,6 +161,69 @@
     "ui:connect by a point"
    ],
    "pad": 180
+  },
+  {
+   "id": "placing-parts-wall-roof",
+   "source": "app",
+   "setup": [
+    {"run": "new", "after": 30},
+    {"run": "mode_wall", "after": 10},
+    {"call": "_house.draw_room", "args": [-8, -6, 7, 5]},
+    {"frames": 90},
+    {"call": "_house.open_at", "args": [1, 1]},
+    {"frames": 60},
+    {"call": "_house.open_at", "args": [0, 4]},
+    {"frames": 60},
+    {"call": "_house.open_at", "args": [2, 4]},
+    {"frames": 60},
+    {"call": "_house.open_at", "args": [0, 8]},
+    {"frames": 60},
+    {"call": "_house.open_at", "args": [2, 8]},
+    {"frames": 60},
+    {"run": "mode_roof", "after": 10},
+    {"call": "_house.roof_room"},
+    {"frames": 120}
+   ],
+   "settle": 60,
+   "crop": "window",
+   "width": 1200,
+   "alt": "A two-storey red brick house on a stone plinth, a green door and four latticed windows in its front under white lintels, its pantile roof overhanging the walls; Wall and Roof on the tool bar beside Place.",
+   "caption": "Wall and Roof: a house in nine actions, in the colour picked.",
+   "features": [
+    "ui:wall and roof tools"
+   ]
+  },
+  {
+   "id": "placing-parts-hinged-roof",
+   "source": "app",
+   "setup": [
+    {"run": "new", "after": 30},
+    {"run": "mode_wall", "after": 10},
+    {"call": "_house.choose_look", "args": ["brick"]},
+    {"call": "_house.draw_room", "args": [-8, -6, 7, 5]},
+    {"frames": 90},
+    {"run": "mode_roof", "after": 10},
+    {"call": "_house.choose_roof", "args": ["slate"]},
+    {"call": "_house.roof_room"},
+    {"frames": 120},
+    {"run": "mode_wall", "after": 10},
+    {"call": "_house.choose_look", "args": ["timber"]},
+    {"call": "_house.draw_room", "args": [-6, 10, 1, 17]},
+    {"frames": 90},
+    {"run": "mode_roof", "after": 10},
+    {"call": "_house.roof_room"},
+    {"frames": 120},
+    {"call": "_house.choose_roof", "args": ["thatch"]},
+    {"frames": 120}
+   ],
+   "settle": 60,
+   "crop": "window",
+   "width": 1200,
+   "alt": "A timber-framed house under a thatched roof of two panels tipped on hinges to meet at the ridge, beside the red brick house now under slate; their gables framed with a dark rafter over each step.",
+   "caption": "Slate and Thatch: two panels on hinges, as official sets build their roofs.",
+   "features": [
+    "ui:wall and roof tools"
+   ]
   }
  ]
 }

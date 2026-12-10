@@ -18211,6 +18211,15 @@ msgstr "Weitere auswählen"
 msgid "Tap a part to paint it"
 msgstr "Ein Teil antippen, um es einzufärben"
 
+msgid "Drag on the plate for a wall"
+msgstr "Auf der Platte ziehen, um eine Wand zu zeichnen"
+
+msgid "Drag on the plate for a wall · round a corner for an L · tap a wall for a window"
+msgstr "Auf der Platte ziehen, um eine Wand zu zeichnen · um eine Ecke für ein L · eine Wand antippen für ein Fenster"
+
+msgid "Tap a room's wall to lay its roof"
+msgstr "Die Wand eines Raums antippen, um sein Dach zu legen"
+
 msgid "Parts to pick one · tap a part to select · drag turns the view · pinch zooms"
 msgstr "Teile, um eines zu nehmen · ein Teil antippen zum Auswählen · Ziehen dreht die Ansicht · zwei Finger zoomen"
 
@@ -22916,3 +22925,188 @@ msgstr "Konnte gerade nicht speichern. Versuch es in einer Minute noch einmal."
 
 msgid "Tell the others your name: Build together, on the right."
 msgstr "Sag den anderen deinen Namen: Gemeinsam bauen, rechts."
+msgid "Wall"
+msgstr "Wand"
+
+msgid "Roof"
+msgstr "Dach"
+
+msgid "Wall tool"
+msgstr "Wand-Werkzeug"
+
+msgid "Roof tool"
+msgstr "Dach-Werkzeug"
+
+msgid "Drag on the plate to draw a wall, round a corner for an L, Shift-drag for a room; click a wall for a window, low down for a door"
+msgstr "Zieh auf der Platte, um eine Wand zu zeichnen, um eine Ecke für ein L, mit Umschalt für einen Raum; klick eine Wand für ein Fenster, weit unten für eine Tür"
+
+msgid "Click a room's wall to lay a roof over it, or drag a box over the tops of walls"
+msgstr "Klick die Wand eines Raums, um ein Dach darauf zu legen, oder zieh einen Rahmen über die Oberkanten von Wänden"
+
+msgid "Drag on the plate to draw a wall; round a corner for an L, Shift-drag for a room. Click a wall for a window in that bay, low down for a door. The wheel or a number sets its height."
+msgstr "Zieh auf der Platte, um eine Wand zu zeichnen; um eine Ecke für ein L, mit Umschalt für einen Raum. Klick eine Wand für ein Fenster in diesem Feld, weit unten für eine Tür. Das Mausrad oder eine Zahl stellt ihre Höhe ein."
+
+msgid "Click a room's wall to lay a roof over it, or drag a box over the tops of walls. Choose its tiles and pitch here: the roof just laid takes them."
+msgstr "Klick die Wand eines Raums, um ein Dach darauf zu legen, oder zieh einen Rahmen über die Oberkanten von Wänden. Wähle hier Ziegel und Neigung: Das gerade gelegte Dach übernimmt sie."
+
+msgid "Height: %s…"
+msgstr "Höhe: %s…"
+
+msgid "Roof over %d x %d studs: let go to lay it"
+msgstr "Dach über %d x %d Noppen: loslassen, um es zu legen"
+
+msgid "Wall %s studs, %d bricks high: let go to lay it. Shift for a room; the wheel or a number for its height"
+msgstr "Wand %s Noppen, %d Steine hoch: loslassen, um sie zu legen. Umschalt für einen Raum; Mausrad oder eine Zahl für ihre Höhe"
+
+msgid "A roof goes over a room: carry the wall round to where it began first"
+msgstr "Ein Dach gehört über einen Raum: Führ die Wand zuerst ganz herum bis zu ihrem Anfang"
+
+msgid "Click a room's wall laid with the Wall tool, or drag a box over the tops of walls"
+msgstr "Klick die Wand eines Raums, die mit dem Wand-Werkzeug gelegt wurde, oder zieh einen Rahmen über die Oberkanten von Wänden"
+
+msgid "Click a wall laid with the Wall tool to put a window or door in it"
+msgstr "Klick eine mit dem Wand-Werkzeug gelegte Wand, um ein Fenster oder eine Tür einzusetzen"
+
+msgid "No %s here: %s"
+msgstr "Hier kein(e) %s: %s"
+
+msgid "No %s here: a %s is there already"
+msgstr "Hier kein(e) %s: Dort ist schon ein(e) %s"
+
+msgctxt "opening"
+msgid "window"
+msgstr "Fenster"
+
+msgctxt "opening"
+msgid "door"
+msgstr "Tür"
+
+msgid "Drag further to draw a wall"
+msgstr "Zieh weiter, um eine Wand zu zeichnen"
+
+msgid "Could not fetch the parts for it; try again"
+msgstr "Die Teile dafür konnten nicht geladen werden; versuch es noch einmal"
+
+msgid "%s: %d parts, %d bricks high"
+msgstr "%s: %d Teile, %d Steine hoch"
+
+msgid "%s: %d parts"
+msgstr "%s: %d Teile"
+
+msgid "No roof fits there"
+msgstr "Dort passt kein Dach"
+
+msgid "%s has no shape here"
+msgstr "%s hat hier keine Form"
+
+msgid "Not laid: %s is in the way"
+msgstr "Nicht gelegt: %s ist im Weg"
+
+msgid "the ground or what it lays"
+msgstr "der Boden oder was es selbst legt"
+
+msgid "Fetching %d parts…"
+msgstr "%d Teile werden geladen…"
+
+msgid "Walls %d bricks high"
+msgstr "Wände %d Steine hoch"
+
+msgid "%d bricks high"
+msgstr "%d Steine hoch"
+
+msgid "Height"
+msgstr "Höhe"
+
+msgctxt "roof"
+msgid "Tiles"
+msgstr "Ziegel"
+
+msgid "Pitch"
+msgstr "Neigung"
+
+msgid "A brick lower"
+msgstr "Einen Stein niedriger"
+
+msgid "A brick higher"
+msgstr "Einen Stein höher"
+
+msgid "put in a %s"
+msgstr "%s eingesetzt"
+
+msgid "took out a %s"
+msgstr "%s herausgenommen"
+
+msgid "put in a window"
+msgstr "Fenster eingesetzt"
+
+msgid "put in a door"
+msgstr "Tür eingesetzt"
+
+msgid "took out a window"
+msgstr "Fenster herausgenommen"
+
+msgid "took out a door"
+msgstr "Tür herausgenommen"
+
+msgid "drew a room"
+msgstr "Raum gezeichnet"
+
+msgid "drew a wall"
+msgstr "Wand gezeichnet"
+
+msgid "laid a roof"
+msgstr "Dach gelegt"
+
+msgid "laid the roof again"
+msgstr "Dach neu gelegt"
+
+msgid "the wall is %d bricks high: a %s needs %d, and a course over it"
+msgstr "die Wand ist %d Steine hoch: ein(e) %s braucht %d und eine Lage darüber"
+
+msgid "this bay is %d studs wide: a %s needs %d"
+msgstr "dieses Feld ist %d Noppen breit: ein(e) %s braucht %d"
+
+msgid "this wall is %d studs long: a %s needs %d and a stud each side"
+msgstr "diese Wand ist %d Noppen lang: ein(e) %s braucht %d und eine Noppe auf jeder Seite"
+
+msgid "that is not on a wall"
+msgstr "das ist auf keiner Wand"
+
+msgid "a roof goes over walls at least 4 studs each way (these are %d x %d)"
+msgstr "ein Dach gehört über Wände von mindestens 4 Noppen in jede Richtung (diese sind %d x %d)"
+
+msgid "a roof needs an even number of studs across its ridge: these walls are %d x %d"
+msgstr "ein Dach braucht quer zum First eine gerade Zahl Noppen: diese Wände sind %d x %d"
+
+msgid "Timber frame"
+msgstr "Fachwerk"
+
+msgid "Stone"
+msgstr "Stein"
+
+msgid "Pantile"
+msgstr "Hohlziegel"
+
+msgid "Slate"
+msgstr "Schiefer"
+
+msgid "Thatch"
+msgstr "Reet"
+
+msgid "Low"
+msgstr "Flach"
+
+msgid "Medium"
+msgstr "Mittel"
+
+msgid "Steep"
+msgstr "Steil"
+
+msgid "Wall and roof"
+msgstr "Wand und Dach"
+
+msgid "Draw walls and lay roofs"
+msgstr "Wände zeichnen und Dächer legen"
+
+msgid "no pitch lets the two halves meet over walls %d studs apart"
+msgstr "bei keiner Neigung treffen sich die beiden Hälften über Wänden mit %d Noppen Abstand"

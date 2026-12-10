@@ -304,7 +304,7 @@ const SUBMENUS: Dictionary = {
 	"make": ["minifig", "mosaic", "brickify", "reference", "-", "flex", "reshape_flex", "-",
 		"part_maker", "print_part", "sticker"],
 	# The tools the tool bar holds, by their keys, and the part in hand.
-	"tool": ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
+	"tool": ["mode_select", "mode_place", "mode_wall", "mode_roof", "mode_move", "mode_rotate", "mode_hinge",
 		"mode_connect", "-", "mode_paint", "mode_clone", "mode_hide", "mode_delete", "-",
 		"mode_orbit", "mode_pan", "mode_zoom", "-", "rotate_held", "tip_held"],
 	"viewpoint": ["view_default", "view_front", "view_back", "view_left", "view_right",
@@ -406,7 +406,8 @@ const TOOLBAR: Array = [
 	# reads (ToolRail): Select, Place, Move, Turn, Hinge, Connect, Paint,
 	# Clone, then Hide and Delete (the lead, 12-06).
 	["Select", 10, [["mode_select", "pointer"], [">select_by", "select"]]],
-	["Place", 10, [["mode_place", "build"]]],
+	# Wall and Roof put down many parts at once, as Place puts one (wallroof).
+	["Place", 10, [["mode_place", "build"], ["mode_wall", "wall"], ["mode_roof", "roof"]]],
 	["Transform", 10, [["mode_move", "move"], ["mode_rotate", "rotate"], ["mode_hinge", "swing"],
 		["mode_connect", "connect"], ["mirror", "mirror"]]],
 	# What a part snaps to and how far a turn goes: wide choosers, folded
@@ -822,6 +823,8 @@ const SYNONYMS: Dictionary = {
 	"mode_select": ["arrow", "pointer"], "mode_place": ["add", "build", "brick"],
 	"mode_move": ["translate", "drag"], "mode_rotate": ["turn", "spin"],
 	"mode_hinge": ["swing", "bend"], "mode_connect": ["snap", "attach"],
+	"mode_wall": ["house", "room", "building", "draw wall", "window", "door"],
+	"mode_roof": ["house", "gable", "pitched roof", "tiles", "pantile", "thatch", "slate"],
 	"mode_clone": ["copy", "duplicate"], "mode_paint": ["color", "colour", "brush"],
 	"mode_hide": ["conceal"], "mode_delete": ["remove", "erase"],
 	"mode_orbit": ["turn view", "rotate view"], "mode_pan": ["slide view", "move view"],
