@@ -4,6 +4,9 @@
 //   POST   /api/collection   one change: an import, or an op
 //   DELETE /api/collection   all of it gone (an older app's Start over)
 //   PUT    /api/collection   refused: an older app's whole collection
+//   POST   /api/collection?op=shops
+//                            a builder's own BrickLink calls, signed on their
+//                            device, forwarded and kept nowhere (api/_shops.js)
 //
 // Every change is one op, made on the row as it is in the database and
 // written only if the row is still that row (mybricks2, 2026-11-06). A
@@ -215,6 +218,7 @@ import { originOf } from "./_oauth.js";
 import { builtCount, plainColour, readShard, resolvePart, shardOf } from "./_owned.js";
 import { catalogSet, setCatalog } from "./_sets.js";
 import { catalogFig } from "./_figs.js";
+import { shopsAnswer } from "./_shops.js";
 
 export const MAX_BYTES = 1_000_000;
 /// Keep them and Take back name every lot a session added, up to MAX_LOTS.
@@ -1837,6 +1841,9 @@ async function handler(request, response) {
       .setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
       .end();
   }
+  // A builder's own BrickLink keys pricing a model (api/_shops.js): signed on
+  // their device, forwarded here, kept nowhere; signed in or not.
+  if (request.query?.op === "shops") return shopsAnswer(request, response);
   // Somebody's own things: never kept by anything in between.
   response.setHeader("Cache-Control", "private, no-store");
 

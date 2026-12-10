@@ -631,7 +631,7 @@ func swap(rare: Array, finder: FindReplace) -> Dictionary:
 			lots += 1
 		if not str(done.get("stayed", "")).is_empty():
 			stayed.append("%s: %s" % [lot.name, str(done["stayed"])])
-	var words: String = swapped_words(lots, changed)
+	var words: String = _step_words(rare, lots, changed)
 	builder.fold_since(depth, words, by.actor)
 	if builder.history_depth() == depth + 1:
 		builder.name_newest(words)
@@ -645,6 +645,12 @@ func swap(rare: Array, finder: FindReplace) -> Dictionary:
 static func refused_out() -> Dictionary:
 	return {"lots": 0, "changed": 0, "stayed": PackedStringArray([ModelDocument.last_refusal]),
 		"words": "", "put_back": 0, "refused": true}
+
+
+## The undo step's words for [method swap] of [param rare]: [method
+## swapped_words]'s here, a cheaper swap's its own (CheapSwap).
+func _step_words(_rare: Array, lots: int, parts: int) -> String:
+	return swapped_words(lots, parts)
 
 
 ## "swapped 3 rare lots for common ones, 9 parts": the undo step's words.

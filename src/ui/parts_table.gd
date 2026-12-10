@@ -11,6 +11,8 @@
 ##   Colour               the colour as a colour (ColourFace) and its name
 ##   Short of             only where it applies: how many are short
 ##   Kept in              only where the person keeps places (partplaces)
+##   Price                only with the builder's own BrickLink keys
+##                        (ShopPrices): what the lot costs there
 ##
 ##   var head: HBoxContainer = PartsTable.head(true)
 ##   var row: HBoxContainer = PartsTable.row(part, colour, "4", library, thumbnails, "2")
@@ -26,15 +28,17 @@ const NUMBER := 74.0
 const COLOUR := 170.0
 const SHORT := 92.0
 const PLACE := 110.0
+const PRICE := 76.0
 ## The head's words, in order (the picture's column has none).
 const HEADS := ["Count", "Part", "Number", "Colour"]
 const SHORT_HEAD := "Short of"
 const PLACE_HEAD := "Kept in"
+const PRICE_HEAD := "Price"
 
 
 ## The table's head: its columns' names, sentence case, in the quiet ink of
-## a field's help; Short of and Kept in only where asked.
-static func head(short: bool, place: bool = false) -> HBoxContainer:
+## a field's help; Short of, Kept in and Price only where asked.
+static func head(short: bool, place: bool = false, price: bool = false) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "PartsHead"
 	row.theme_type_variation = &"ButtonRow"
@@ -56,6 +60,10 @@ static func head(short: bool, place: bool = false) -> HBoxContainer:
 		row.add_child(short_head)
 	if place:
 		row.add_child(_cell(PLACE_HEAD, PLACE, &"FieldHelp"))
+	if price:
+		var price_head: Label = _cell(PRICE_HEAD, PRICE, &"FieldHelp", HORIZONTAL_ALIGNMENT_RIGHT)
+		price_head.name = "PriceHead"
+		row.add_child(price_head)
 	return row
 
 
@@ -65,7 +73,7 @@ static func head(short: bool, place: bool = false) -> HBoxContainer:
 ## when given ([method tiles] lists them for PartThumbnails.watch).
 static func row(part: String, colour: int, count: String, library: PartLibrary,
 		thumbnails: PartThumbnails = null, short: Variant = null, named: String = "",
-		place: Variant = null) -> HBoxContainer:
+		place: Variant = null, price: Variant = null) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	line.theme_type_variation = &"ButtonRow"
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -110,6 +118,10 @@ static func row(part: String, colour: int, count: String, library: PartLibrary,
 		var kept: Label = _cell(str(place), PLACE, &"PanelNote")
 		kept.name = "Place"
 		line.add_child(kept)
+	if price != null:
+		var cost: Label = _cell(str(price), PRICE, &"", HORIZONTAL_ALIGNMENT_RIGHT)
+		cost.name = "Price"
+		line.add_child(cost)
 	return line
 
 

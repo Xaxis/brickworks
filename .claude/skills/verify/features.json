@@ -36,6 +36,14 @@
       ]
     },
     {
+      "id": "api:/api/collection?op=shops",
+      "kind": "api",
+      "entry": "api/_shops.js",
+      "reach": "curl -s -X POST 'https://brickworks.diy/api/collection?op=shops' -d '{}'   (400: a request to the shops is {shop, calls}; python3 tools/minitest.py tests/test_shops_relay.py)",
+      "area": "collection",
+      "tests": []
+    },
+    {
       "id": "api:/api/models",
       "kind": "api",
       "entry": "api/models.js",
@@ -1185,6 +1193,14 @@
       "tests": []
     },
     {
+      "id": "cli:buyparts probe",
+      "kind": "cli",
+      "entry": "src/dev/buyparts_probe.gd",
+      "reach": "tools/probe.sh buyparts_probe --no-pictures   (headless; --pictures=@out in a window, PROBE_SIZE=390x844 with --phone)",
+      "area": "collection",
+      "tests": []
+    },
+    {
       "id": "cli:cad task frames",
       "kind": "cli",
       "entry": "src/dev/cadtask_frames.gd",
@@ -1778,6 +1794,7 @@
       "reach": "tools/brick.py search_parts '{\"query\":\"wedge\"}' --port=8795",
       "area": "mcp",
       "tests": [
+        "tests/test_designlib.py",
         "tests/test_elements.py",
         "tests/test_pck_split.py",
         "tests/test_sets.py"
@@ -4230,6 +4247,22 @@
       "entry": "src/dev/sharesimple_probe.gd",
       "reach": "godot --path . --resolution 1280x800 --script src/dev/sharesimple_probe.gd -- --pictures=DIR   (and PROBE_SIZE=390x844 tools/probe.sh sharesimple_probe: Simple's Share at 5 controls or fewer, the link copied in 1 tap, More options = Full's form and the same body published, Ask's box empty with its hint and a typed question whole, the line about it after a recolour)",
       "area": "account",
+      "tests": []
+    },
+    {
+      "id": "cli:shops relay test",
+      "kind": "cli",
+      "entry": "tests/test_shops_relay.py",
+      "reach": "python3 tools/minitest.py tests/test_shops_relay.py   (the relay's secret checks against the stand-in)",
+      "area": "collection",
+      "tests": []
+    },
+    {
+      "id": "cli:shops stand-in",
+      "kind": "cli",
+      "entry": "tools/web/shops_stand_in.mjs",
+      "reach": "node tools/web/shops_stand_in.mjs --port=15871 --relay   (BrickLink's price guide with made-up keys; GET /stats)",
+      "area": "collection",
       "tests": []
     },
     {
@@ -6758,6 +6791,14 @@
       "tests": []
     },
     {
+      "id": "lib:shop prices",
+      "kind": "lib",
+      "entry": "src/collection/shop_prices.gd",
+      "reach": "tools/probe.sh buyparts_probe --no-pictures   (keys in KeyStore, calls signed on the device, 10 a second, kept in user://shop_prices.json a week)",
+      "area": "collection",
+      "tests": []
+    },
+    {
       "id": "lib:sideways building",
       "kind": "lib",
       "entry": "src/assembly/lattice.gd",
@@ -8982,6 +9023,14 @@
       "tests": []
     },
     {
+      "id": "ui:make it cheaper",
+      "kind": "ui",
+      "entry": "src/collection/cheap_swap.gd",
+      "reach": "tools/probe.sh buyparts_probe --no-pictures   (by hand, with keys: P, Make it cheaper\u2026, tick, Make N lots cheaper, Undo)",
+      "area": "collection",
+      "tests": []
+    },
+    {
       "id": "ui:measure",
       "kind": "ui",
       "entry": "src/ui/measure.gd",
@@ -9516,6 +9565,14 @@
       "tests": []
     },
     {
+      "id": "ui:prices with your own keys",
+      "kind": "ui",
+      "entry": "src/ui/inventory_panel.gd",
+      "reach": "tools/probe.sh buyparts_probe --no-pictures   (by hand: Settings \u203a Shops with BrickLink keys, then P: the Price column, the cost row and each sub-model and step; the colours' $ marks; against the stand-in, tools/web/shops_stand_in.mjs)",
+      "area": "collection",
+      "tests": []
+    },
+    {
       "id": "ui:print designer",
       "kind": "ui",
       "entry": "src/prints/print_editor.gd",
@@ -9862,6 +9919,14 @@
       "entry": "web/admin-challenges.js",
       "reach": "<deployment>/admin#gallery/challenges as MASTER_EMAIL: Kind, Weekly quick build: a title, a brief, its days and a template link or the house's plate; listed under the month's with End it now (POST /api/admin?op=challenge {kind: prompt})",
       "area": "account",
+      "tests": []
+    },
+    {
+      "id": "ui:settings shops",
+      "kind": "ui",
+      "entry": "src/ui/shop_settings.gd",
+      "reach": "godot --path .  (Settings \u203a Shops: four keys, Keep the keys, Check them, Currency, Prices of, Hide colours with no sales; tools/probe.sh buyparts_probe --no-pictures)",
+      "area": "collection",
       "tests": []
     },
     {

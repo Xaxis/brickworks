@@ -83,6 +83,8 @@ func stock_list(shop: String, stock: Inventory, named_as: String = "", asking: b
 		wants: ShopLists.Wants = null) -> String:
 	if shop == "pickabrick":
 		return await _pick_a_brick(stock, asking, named_as)
+	if shop == "bricklink_add":
+		return _to_bricklink(stock, wants)
 	# The parts list itself (ShopMenu's "Parts list (.csv)"), as the parts
 	# list's Buy or export writes it: a spreadsheet, or a shop's bulk-add box.
 	if shop == "csv":
@@ -95,11 +97,13 @@ func stock_list(shop: String, stock: Inventory, named_as: String = "", asking: b
 	var made: Dictionary
 	var file_name: String
 	var mime: String
-	if shop == "bricklink":
+	if shop == "bricklink" or shop == "brickowl":
 		if wants == null:
 			wants = ShopLists.Wants.kept()
+		# Brick Owl's wishlist import reads BrickLink's XML: one list, two
+		# shops, the file named for the one it is for.
 		made = ShopLists.bricklink_xml(stock, library, wants)
-		file_name = _file("xml", "_bricklink", named_as)
+		file_name = _file("xml", "_" + shop, named_as)
 		mime = "application/xml"
 	else:
 		made = ShopLists.rebrickable_csv(stock)
@@ -113,7 +117,48 @@ func stock_list(shop: String, stock: Inventory, named_as: String = "", asking: b
 		line += " — " + wants.words()
 	if int(made["left_out"]) > 0:
 		line += " — %d of %s left off: %s" % [int(made["left_out"]), Counted.of(stock.lots.size(), "lot"),
-			ShopLists.why_left_off(made, shop)]
+			ShopLists.why_left_off(made, "rebrickable" if shop == "rebrickable" else "bricklink")]
+	if not ShopLists.stand_in_words(made).is_empty():
+		line += " — " + ShopLists.stand_in_words(made)
+	if shop == "brickowl" and Download.handed(line):
+		Outside.open_link(BRICKOWL_WISHLISTS)
+		line += " — Brick Owl's wishlists opened: Import, and choose this file"
+	say.call(line)
+	return line
+
+
+## Where a builder pastes a BrickLink wanted list's XML (Wanted › Upload),
+## and where Brick Owl keeps a person's wishlists, whose Import reads it.
+const BRICKLINK_UPLOAD := "https://www.bricklink.com/v2/wanted/upload.page"
+const BRICKOWL_WISHLISTS := "https://www.brickowl.com/wishlist"
+## What the last one-press wanted list put on the clipboard, for a check: a
+## window under Xvfb has no clipboard of its own to read it back from.
+static var copied: String = ""
+
+
+## Studio's Add to Wanted List, in one press and with no key (buyparts): the
+## wanted list's XML (ShopLists.bricklink_xml, as the file is written) put
+## on the clipboard and BrickLink's upload page opened, where Upload
+## BrickLink XML format takes it pasted. What it says names what was left
+## off, as the file's line does.
+func _to_bricklink(stock: Inventory, wants: ShopLists.Wants) -> String:
+	if wants == null:
+		wants = ShopLists.Wants.kept()
+	var made: Dictionary = ShopLists.bricklink_xml(stock, library, wants)
+	if int(made["lots"]) == 0:
+		var none: String = "No lot has a BrickLink number: nothing to put on a wanted list"
+		say.call(none)
+		return none
+	DisplayServer.clipboard_set(str(made["text"]))
+	copied = str(made["text"])
+	Outside.open_link(BRICKLINK_UPLOAD)
+	var line: String = ("Copied %s for BrickLink, and its upload page opened: choose Upload BrickLink XML format, "
+		+ "paste, and Proceed") % Counted.of(int(made["lots"]), "lot")
+	if not wants.words().is_empty():
+		line += " — " + wants.words()
+	if int(made["left_out"]) > 0:
+		line += " — %d of %s left off: %s" % [int(made["left_out"]), Counted.of(stock.lots.size(), "lot"),
+			ShopLists.why_left_off(made, "bricklink")]
 	if not ShopLists.stand_in_words(made).is_empty():
 		line += " — " + ShopLists.stand_in_words(made)
 	say.call(line)
