@@ -8,21 +8,6 @@ document.addEventListener("load", (event) => {
   if (sheet instanceof HTMLLinkElement && sheet.hasAttribute("data-later")) sheet.media = "all";
 }, true);
 
-// The gallery's pick as the page was served (tools/web/home_shelf.mjs) is the
-// front's: an address that asks anything else (another order or tab, a
-// search, a filter, a later page: web/models.js takes it away by the same
-// list) has it out of the first frame, not once the scripts have come, so
-// nothing a reader sees is taken from under them. The scripts' own pick is
-// never marked served, so this asks nothing of it (seo2).
-{
-  const ASKED = ["following", "window", "q", "kind", "tag", "size", "made", "instructions", "technic", "tested", "can"];
-  const asked = [...new URLSearchParams(location.search)].some(([key, value]) => (key === "sort" ? value !== "top"
-    : key === "page" ? Number(value) > 1 : ASKED.includes(key)));
-  if (asked && /^\/(?:(?:de|fr|es)\/)?gallery\/?$/.test(location.pathname)) {
-    document.head.append(Object.assign(document.createElement("style"), { textContent: "#pick:has(.pick-card[data-served]){display:none}" }));
-  }
-}
-
 // The theme a person chose (System, Light or Dark), set before the page is
 // drawn: a plain script in every page's <head> (docs/DESIGN_SYSTEM.md,
 // "Themes"). Kept in this browser, followed by every open tab, and signed

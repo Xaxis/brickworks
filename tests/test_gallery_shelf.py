@@ -125,15 +125,3 @@ def test_a_deploy_serves_the_pick_on_the_gallery_alone(tmp_path):
         card = served((tmp_path / code / "gallery.html").read_text(encoding="utf-8"))
         assert f'data-served data-id="{pick["model"]["id"]}"' in card
     assert (tmp_path / "library.html").read_text(encoding="utf-8") == (ROOT / "web/library.html").read_text(encoding="utf-8")
-
-
-def test_an_address_that_asks_else_hides_the_served_pick_from_the_first_frame():
-    """web/theme.js hides the served pick before the first frame on the addresses web/models.js takes it from."""
-    theme = (ROOT / "web/theme.js").read_text(encoding="utf-8")
-    models = (ROOT / "web/models.js").read_text(encoding="utf-8")
-    listed = lambda text: re.findall(r'"([a-z]+)"', text)
-    hides = re.search(r"const ASKED = \[([^\]]*)\]", theme)
-    takes = re.search(r'\? value !== "top" : key === "page" \? Number\(value\) > 1\s*: \[([^\]]*)\]\.includes\(key\)', models)
-    assert hides and takes, "the two lists of what an address asks are where these read them"
-    assert listed(hides.group(1)) == listed(takes.group(1))
-    assert "#pick:has(.pick-card[data-served]){display:none}" in theme
