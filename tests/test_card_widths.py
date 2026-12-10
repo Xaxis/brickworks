@@ -3,9 +3,9 @@ small picture is 480 px wide, and a grid of four at 1280 px draws it 290,
 so the gallery carried 260 KB and a profile 185 KB of picture nobody saw.
 
 - a card in a grid the page names (web/card.js FEED_SIZES, GRID_SIZES) offers
-  its thumb at 240 and 320 px as well as whole, with sizes that begin "auto"
-  for a lazy card and not for an eager one; a card drawn anywhere else, and
-  a set's or a picture with no version, keeps the one picture;
+  its thumb at 240 and 320 px as well as whole, with the grid's sizes (never
+  "auto"); a card drawn anywhere else, and a set's or a picture with no
+  version, keeps the one picture;
 - a profile's grid draws its cards so, its pinned row does not;
 - /m/X.webp?v=V&w=W makes the copy from the thumb as this deployment serves
   it (never the bucket), W wide, kept a day and filed with its page; a width
@@ -54,8 +54,9 @@ def test_a_grid_card_offers_its_thumb_at_the_widths_it_is_drawn_and_nothing_else
     src = "/m/DesignAbc1.webp?v=abc12"
     srcset = f'srcset="{src}&amp;w=240 240w, {src}&amp;w=320 320w, {src} 480w"'
     assert f'src="{src}"' in got["lazy"] and srcset in got["lazy"]
-    assert f'sizes="auto, {got["feed"]}"' in got["lazy"] and 'loading="lazy"' in got["lazy"]
-    # Chrome reads an eager card's "auto" as the whole window: its sizes are the grid's alone.
+    # Never "auto": a card a script makes chooses before it is in the page,
+    # and Chrome read it as the whole window.
+    assert f'sizes="{got["feed"]}"' in got["lazy"] and 'loading="lazy"' in got["lazy"]
     assert srcset in got["eager"] and f'sizes="{got["grid"]}"' in got["eager"] and 'loading="eager"' in got["eager"]
     for one in ("none", "unversioned", "set"):
         assert "srcset" not in got[one] and "sizes" not in got[one], one

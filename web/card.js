@@ -614,11 +614,12 @@ export function pictureOf(model) {
 export const THUMB_WIDTHS = [240, 320];
 /// The thumb's own width, the widest a card is offered.
 export const THUMB_WIDTH = 480;
-/// How wide a card's picture is drawn in a grid, never narrower than it is
-/// (a browser that reads these takes a copy at least that wide): where it
-/// cannot measure the card (an eager one, whose "auto" Chrome reads as the
-/// whole window; Safari and Firefox, which have no "auto"). The gallery's
-/// one, two, three and then four across (web/gallery.html .feed):
+/// How wide a grid draws a card's picture, never narrower than it is, so a
+/// browser takes a copy at least that wide. Never "auto": a card a script
+/// makes (modelCard) chooses its picture before it is in the page, so
+/// Chrome read "auto" as the whole window and took the whole thumb for every
+/// lazy card of the gallery (seo2's look at 1280 px). The gallery's one, two,
+/// three and then four across (web/gallery.html .feed):
 export const FEED_SIZES = "(min-width: 1200px) 25vw, (min-width: 900px) 34vw, (min-width: 600px) 50vw, 100vw";
 /// .models' two, three and then four across (web/site.css), a profile's
 /// at least 220 px each from 900 px (web/directory.css .obj-main .models).
@@ -628,15 +629,15 @@ export const GRID_SIZES = "(min-width: 900px) 25vw, (min-width: 600px) 34vw, 50v
 /// the page says how wide its grid draws the card ([sizes], FEED_SIZES or
 /// GRID_SIZES) and the picture is a model's small one at an address that
 /// says its version, a srcset of the narrower copies and that sizes, so a
-/// browser takes the one its card is drawn at. A lazy card's sizes begin
-/// "auto", the box as laid out. A card drawn anywhere else (a feed's row,
-/// the week's pick across most of a row) says no sizes and keeps the whole
-/// thumb, as a guess too narrow would draw it soft. Escaped, for the tag.
-export function thumbAttrs(picture, { eager = false, sizes = "" } = {}) {
+/// browser takes the one its card is drawn at. A card drawn anywhere else
+/// (a feed's row, the week's pick across most of a row) says no sizes and
+/// keeps the whole thumb, as a guess too narrow would draw it soft.
+/// Escaped, for the tag.
+export function thumbAttrs(picture, { sizes = "" } = {}) {
   const src = `src="${escapeHtml(picture)}"`;
   if (!sizes || !/^\/m\/[A-Za-z0-9]{10}\.webp\?v=[a-z0-9]+$/.test(picture)) return src;
   const set = [...THUMB_WIDTHS.map((w) => `${picture}&w=${w} ${w}w`), `${picture} ${THUMB_WIDTH}w`].join(", ");
-  return `${src} srcset="${escapeHtml(set)}" sizes="${escapeHtml(eager ? sizes : `auto, ${sizes}`)}"`;
+  return `${src} srcset="${escapeHtml(set)}" sizes="${escapeHtml(sizes)}"`;
 }
 
 /// Whether a card is a set of the LDraw library (api/_library.js setCard):
@@ -992,7 +993,7 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
   if (owned) lines.push(haveHtml(`set:${owned}`, model.name, { had: Number(model.owned_qty) || 0, wanted: model.wanted === true }));
   return `<article class="model" ${data.join(" ")}>`
     + `<div class="frame${picture ? "" : " none"}">${picture
-      ? `<img ${thumbAttrs(picture, { eager, sizes })} alt="${name}" width="1200" height="630" ${eager
+      ? `<img ${thumbAttrs(picture, { sizes })} alt="${name}" width="1200" height="630" ${eager
         ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
       : escapeHtml(say("No picture"))}${marks.length ? `<div class="marks">${marks.join("")}</div>` : ""}${kept}</div>`
     + `<div class="words"><a class="open" href="${escapeHtml(set ? setPageOf(model, id) : `${langAt()}/m/${id}`)}"><b title="${name}">${name}</b></a>`

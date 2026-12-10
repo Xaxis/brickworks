@@ -1186,7 +1186,17 @@ plan with Claude as the client.
   own fetch from this site (`sec-fetch-site: same-origin`) whose user agent
   is not a robot's, a link preview's, a command line's or a headless
   browser's; it answers `{counted}` and nothing else. `/m/<id>.webp`
-  (`op=thumb`) is the small picture.
+  (`op=thumb`) is the small picture (480 x 360). `/m/<id>.webp?v=V&w=240|320`
+  is a card's narrower copy (seo2, `thumbCopy`): made from the thumb as this
+  deployment serves it (its own address, through the CDN; never the bucket),
+  kept a day (`CUTOUT_CACHE`) and tagged `m-<id>`; any other `w`, or no `v`,
+  is a 400; a thumb it cannot read, or a host not ours, is a 302 to the
+  whole thumb. A card in the gallery's grid (`FEED_SIZES`) or a profile's or
+  list's `.models` grid (`GRID_SIZES`) names them in its `srcset` with that
+  grid's `sizes`, never `auto` (a script-made card chose before it was in the
+  page, so Chrome read `auto` as the whole window; `web/card.js
+  thumbAttrs`); every other card keeps the one picture. Check: `tests/test_card_widths.py`; in a browser,
+  each grid card's `naturalWidth` is at most ~1.25x its drawn width x DPR.
 - `GET/POST /api/people` (`api/people.js`, `supabase/people.sql`, applied to
   the live project 2026-10-13 with `tools/apply_sql.mjs`, dry-run first; the
   first dry run found `public.profiles` already there — schema.sql's, a row
