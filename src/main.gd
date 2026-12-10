@@ -1220,6 +1220,11 @@ func _tell_page_now() -> void:
 	lap = _lap(laps, "before_state", lap)
 	JavaScriptBridge.eval("window.brickworksState = %s" % JSON.stringify({
 		"bricks": _world.brick_count() - _store.scenery.size(),
+		# The model's revision now and when it changed to it, and the one
+		# the status bar's weighing last answered for and when (ticks, ms):
+		# a browser check times the weigh's answer after an edit
+		# (cad_frames, paceweigh).
+		"weigh": [_world.revision, _changed_at, _said_revision, _said_at],
 		# The controls over the model, "full" or "simple" (use_controls).
 		"controls": String(_layer),
 		# Parts of a model just opened still on their way over the network
@@ -16037,6 +16042,11 @@ func _weigh() -> void:
 	# only the work), and weighing a big model copied it whole first.
 	if not _viewing.is_empty():
 		return
+	# When the model last changed, for the page's "weigh": how long its
+	# answer took.
+	if _world != null and _world.revision != _changed_revision:
+		_changed_revision = _world.revision
+		_changed_at = Time.get_ticks_msec()
 	if _world != null and _world.generation() != _stability_generation:
 		_stability_generation = _world.generation()
 		_stability_text = ""
@@ -16078,10 +16088,14 @@ func _weigh() -> void:
 		# was copied: weighed again.
 		_stability_revision = -1
 		return
+	var began: int = Time.get_ticks_usec()
 	_stability_text = report.summary()
 	if margins:
 		stress.show_report(report)
 	_tint_weak(report)
+	_said_revision = revision
+	_said_at = Time.get_ticks_msec()
+	FrameLaps.add(&"weigh.said", began)
 
 
 ## The weighing of the model as it stands now, or null when the model has
@@ -16170,10 +16184,17 @@ func weigh_joints(margins: bool = true) -> Stability.Report:
 			floor_grams += Stability.grams(info)
 	var report: Stability.Report
 	if OS.has_feature("nothreads"):
-		_stability.floor_ids = scenery
-		_stability.with_margins = margins
-		report = _stability.check(_world)
-		_stability.with_margins = true
+		# A slice a frame on this thread (Stability.check_stepped), the edit
+		# drawn meanwhile: in one frame it held the window after every edit,
+		# Orthanc's 10,101 parts 2.3 s (paceweigh). Its own judge, as a
+		# worker's is, so Check stability's meanwhile weighs with margins.
+		# A change before it is done supersedes it: null, weighed again.
+		var judge := Stability.new()
+		judge.library = _library
+		judge.lattice = _builder.lattice
+		judge.floor_ids = scenery
+		judge.with_margins = margins
+		report = await judge.check_stepped(_world)
 	else:
 		# The model and its lattice copied a slice a frame, and let go of on
 		# a worker after: copied and freed each in one frame, Orthanc's 10,119
@@ -16327,6 +16348,9 @@ func _watch_own_frames() -> void:
 			var shots: GDScript = Later.script(&"ModelShot")
 			waited += shots.gpu_wait_us / 1000.0
 			shots.gpu_wait_us = 0
+		# What the frame's work was spent on, by name (FrameLaps): a check
+		# says which function held a slow frame.
+		var laps: Dictionary = FrameLaps.take()
 		if spent - waited > BUSY_FRAME_MS:
 			_busy_frames.append([Time.get_ticks_msec(), snappedf(spent - waited, 0.1)])
 			if _busy_frames.size() > BUSY_FRAMES:
@@ -16336,7 +16360,7 @@ func _watch_own_frames() -> void:
 			# slow frames of a timeline or a booklet say which part of it.
 			var doing: String = Working.current().line() if Working.is_busy() else _doing
 			_slow_frames.append([Time.get_ticks_msec(),
-				roundi(maxf(spent - waited, 0.0)), roundi(waited), doing])
+				roundi(maxf(spent - waited, 0.0)), roundi(waited), doing, laps])
 			if _slow_frames.size() > SLOW_FRAMES:
 				_slow_frames = _slow_frames.slice(-SLOW_FRAMES))
 
@@ -16561,9 +16585,17 @@ func _process(_delta: float) -> void:
 		_bars_aside = false
 		_bars_after_ring()
 	_main_process_us = Time.get_ticks_usec() - began
+	FrameLaps.add(&"main.process", began)
 
 
 var _main_process_us: int = 0
+## The revision the status bar's weighing last said whether it stands for,
+## and when (ticks, ms): the page's "weigh".
+var _said_revision: int = -1
+var _said_at: int = 0
+## The model's revision as _weigh last saw it change, and when (ticks, ms).
+var _changed_revision: int = -1
+var _changed_at: int = 0
 ## What the last telling of the page took, piece by piece, in ms.
 var _told_laps: Dictionary = {}
 var _weighed_us: int = 0
@@ -16577,7 +16609,9 @@ func _process_main(_delta: float) -> void:
 	_answering = Wake.take_heard()
 	if _budget != null:
 		_budget.lighten(_finger_moving())
+	var lap: int = Time.get_ticks_usec()
 	_render_when_idle()
+	FrameLaps.add(&"main.render_when_idle", lap)
 	_watch_view()
 	_steer_from_keys(_delta)
 	# Aimed from the keyboard: the ghost keeps to the middle of the view as
@@ -16590,6 +16624,7 @@ func _process_main(_delta: float) -> void:
 		_press_hold.saw()
 	if _touch_index != -1:
 		_touch_hold.saw()
+	lap = Time.get_ticks_usec()
 	if not _viewing.is_empty():
 		_view_hover()
 		_play_frame()
@@ -16601,6 +16636,7 @@ func _process_main(_delta: float) -> void:
 	# every frame there at a quarter speed (idleframes).
 	if _cursors != null and (_mouse_seen or not DisplayServer.is_touchscreen_available()):
 		_cursors.show_for(_cursor_state())
+	FrameLaps.add(&"main.hover", lap)
 	# A box whose ending went somewhere else.
 	#
 	# Letting go over a button hands the release to that button, which
@@ -16631,7 +16667,9 @@ func _process_main(_delta: float) -> void:
 			_drop_dragged(_pointer())
 	_follow_unseen_move()
 	if _store != null:
+		var ticking: int = Time.get_ticks_usec()
 		_store.tick()
+		FrameLaps.add(&"main.store_tick", ticking)
 		_watch_other_tabs()
 	# The window's other documents keep their work too, shown or not: one an
 	# actor builds in while another is shown is written to its own journal.
@@ -16644,8 +16682,10 @@ func _process_main(_delta: float) -> void:
 	# at every two seconds, written only when it says something new.
 	if Time.get_ticks_msec() - _tabs_looked_at >= 2000:
 		_tabs_looked_at = Time.get_ticks_msec()
+		lap = Time.get_ticks_usec()
 		_redot_hidden()
 		_keep_tabs()
+		FrameLaps.add(&"main.keep_tabs", lap)
 	# A tab pressed while the model shown was being opened, shown now it is in
 	# (show_tab).
 	if _tab_wanted != null and (not _bar.is_opening()
@@ -16663,9 +16703,11 @@ func _process_main(_delta: float) -> void:
 	var weighing: int = Time.get_ticks_usec()
 	_weigh()
 	_weighed_us = Time.get_ticks_usec() - weighing
+	FrameLaps.add(&"main.weigh", weighing)
 	var telling: int = Time.get_ticks_usec()
 	_tell_page()
 	_told_this_frame_us = Time.get_ticks_usec() - telling
+	FrameLaps.add(&"main.tell_page", telling)
 	if _counts == null:
 		return
 	# Frame time belongs beside the counts: the whole point of batching is
