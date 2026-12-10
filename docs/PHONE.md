@@ -552,19 +552,23 @@ bigger half of each stall. Measured by `cad_frames.mjs` (FrameLaps names what
 held each slow frame; bench/results/paceweigh-2026-12-10/, `pair.sh` runs the
 two engines at the same moment, `iphone.sh` WebKit as an iPhone 13):
 
-| No threads, Chromium in software | Before | After |
+| No threads, Chromium in software (four runs, load 22-65) | Before | After |
 |---|---|---|
-| Corner shop (797), worst frame of the app's own work, move / undo / redo | 788 / 904 / 706 ms | 74-554 / 97-325 / 79-93 ms |
-| Corner shop, the weigh's answer after an edit | in that frame | 0.29-0.50 s |
-| Orthanc (10,101), worst frame, move / undo / redo | 2.6 / 5.9 / 7.6 s | 0.13-0.18 / 0.04-0.05 / 0.9-1.0 s |
-| Orthanc, the weigh's answer | in that frame | 8-14 s (threads at the same moment: 8-21 s) |
+| Corner shop (797), worst frame of the app's own work, move / undo / redo | 788 / 904 / 706 ms | 74-101 / 97-325 / 79-159 ms |
+| Corner shop, the weigh's answer after an edit | in that frame | 0.29-0.54 s |
+| Corner shop, the open's worst frame | 873 ms | 178-235 ms |
+| Orthanc (10,101), worst frame, move / undo / redo | 2.6 / 5.9 / 7.6 s | 0.13-0.18 / 0.04-0.05 / 0.05-0.96 s |
+| Orthanc, the weigh's answer | in that frame | 8-14 s (threads at the same moment: 8-22 s) |
+| Orthanc, the open's worst frame | 10.2 s | 1.8-2.2 s (the autosave's file) |
+| WebKit as an iPhone 13: the shop, worst frame move / undo / redo; the weigh's answer | | 132 / 210 / 240 ms; 1.0-1.4 s |
+| WebKit as an iPhone 13: Orthanc, the weigh's answer | | 117-137 s: WebKit draws each frame in software here, 0.7-2 s a frame, and a slice is at most 50 ms of one |
 
 What still holds a frame without threads: the autosave's file on Orthanc
-(1.7-2.3 s), the edit itself on 10,000 parts (an undo or redo 0.5-0.8 s, with
-threads too), an open's `loaded` handlers (0.3-0.6 s on Orthanc, with threads
-too), and on the shop now and then a frame of Main's own of 0.3-0.5 s whose
-work FrameLaps does not yet name. The switch waits on those and a real
-iPhone. The rest of the pool tasks found by grep (parts_bin, model_store,
+(1.7-2.3 s); the edit itself on 10,000 parts (an undo or redo 0.5-0.8 s, with
+threads too); an open's `loaded` handlers (0.3-0.6 s on Orthanc, with threads
+too); and once a session, three seconds into idleness, Render's warm-up
+(`Main._render_when_idle`: 1.5 s, 0.6 s with threads). The switch waits on
+those and a real iPhone. The rest of the pool tasks found by grep (parts_bin, model_store,
 strengthen, tested, the rest) run where they ask too; the walk below drives
 the ones a phone reaches.
 
