@@ -900,7 +900,9 @@ func _match_screen_density() -> void:
 	# folds different at one width going narrower and wider (foldsfix,
 	# tabfit's sweep at 1173, 1298, 1299 and 1307).
 	if not is_equal_approx(get_window().content_scale_factor, factor):
+		var began: int = Time.get_ticks_usec()
 		get_window().content_scale_factor = factor
+		FrameLaps.add(&"main.density", began)
 
 
 ## Where the ghost stands, in whole LDU, or null while there is none.
@@ -18838,6 +18840,12 @@ func _size_for_a_finger() -> void:
 ## 233 px between them (APP_UX6 timelinefit). Back beside it when the
 ## drawer goes. Nothing the person opened is put away for the room.
 func _place_tool_column() -> void:
+	var began: int = Time.get_ticks_usec()
+	_place_tool_column_now()
+	FrameLaps.add(&"main.tool_column", began)
+
+
+func _place_tool_column_now() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var under: bool = screen.y > screen.x or Phone.wide() and _tool_crowds_model()
 	# Beside the model it ends above the foot's row of tools, as the drawers

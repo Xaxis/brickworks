@@ -286,6 +286,7 @@ func _sized_again() -> void:
 	var k: float = Phone.per_point(get_viewport())
 	if _sized_at <= 0.0 or absf(k - _sized_at) < 0.01 * k:
 		return
+	var began: int = Time.get_ticks_usec()
 	_sized_at = k
 	for panel: Node in get_tree().get_nodes_in_group(SIZED):
 		if panel is Control and is_instance_valid(panel):
@@ -302,6 +303,7 @@ func _sized_again() -> void:
 			_size_window(held as Window)
 		size_tree(held as Node)
 		_place_later(held as Node)
+	FrameLaps.add(&"touch.sized_again", began)
 
 
 ## One of those made to fit across the room it has, as a dialog is, or

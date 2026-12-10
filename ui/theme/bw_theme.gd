@@ -149,6 +149,7 @@ static func icons_by_the_point(per_point: float) -> void:
 	var factor: float = maxf(per_point, 0.25)
 	if is_equal_approx(factor, icon_scale):
 		return
+	var began: int = Time.get_ticks_usec()
 	icon_scale = factor
 	var themes: Array[Theme] = []
 	for is_dark: bool in [true, false]:
@@ -184,6 +185,7 @@ static func icons_by_the_point(per_point: float) -> void:
 	for each: Theme in themes:
 		each.set_block_signals(false)
 		each.emit_changed()
+	FrameLaps.add(&"theme.icons", began)
 
 
 ## Each role's own icon_max_width in [param of], as the theme was made: kept
@@ -522,9 +524,11 @@ static func smooth_themes(themes: Array, dense: float, thin: float = -1.0) -> vo
 					due.append(flat)
 	if due.is_empty():
 		return
+	var began: int = Time.get_ticks_usec()
 	as_one(due, func() -> void:
 		for flat: StyleBoxFlat in due:
 			smooth(flat, dense, thin))
+	FrameLaps.add(&"smooth.themes", began)
 
 
 ## [param change] made to the resources [param things] (a theme's boxes, its
@@ -772,6 +776,7 @@ class Smoother extends Node:
 		var least: float = window * minf(BwTheme.surface_scale, 1.0)
 		if is_equal_approx(most, dense) and is_equal_approx(least, thin):
 			return
+		var began: int = Time.get_ticks_usec()
 		dense = most
 		thin = least
 		_themes.clear()
@@ -794,6 +799,7 @@ class Smoother extends Node:
 				_follow_control(node as Control)
 				_soon[node.get_instance_id()] = node
 		_drain()
+		FrameLaps.add(&"smooth.check", began)
 
 	## Each theme a control holds (the frame's, Simple's at its scale, the
 	## parts browser's) smoothed once at this density, by its id.
@@ -868,6 +874,7 @@ class Smoother extends Node:
 		if _draining:
 			return  # the drain under way takes what was queued
 		_draining = true
+		var began: int = Time.get_ticks_usec()
 		_done.clear()
 		var left_changing: Dictionary = {}
 		while not _soon.is_empty():
@@ -891,6 +898,7 @@ class Smoother extends Node:
 		_now_id = 0
 		_draining = false
 		_done.clear()
+		FrameLaps.add(&"smooth.drain", began)
 		# A control that is still changing after eight settles in eight frames
 		# has a writer that never comes to rest: said once, as the 44,020
 		# stack overflows should have been said once, and still followed.

@@ -343,6 +343,7 @@ func _rebuild() -> void:
 		if _rail != rail_was:
 			laid_out.emit()
 		return
+	var began: int = Time.get_ticks_usec()
 	# The browser and the bin are Main's: taken out before their sheet and
 	# holder are freed, and put in the new ones; so is the model tree, which
 	# the Model page has lent (_show_page).
@@ -373,6 +374,7 @@ func _rebuild() -> void:
 			_fill_more()
 		_make_room(sheet)
 		sheet.open(str(one[1]))
+	FrameLaps.add(&"phone.rebuild", began)
 
 
 ## Light or dark changed (BwTheme.set_dark): the bars made again in the
