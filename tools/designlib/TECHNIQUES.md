@@ -99,18 +99,20 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   - The verge trim: each course ends a stud short of the verge, the end stud a 1 x 1 plate and tile in the
     boards' colour, standing a plate over the courses: the roof's edge is a clean raised band, not the courses'
     teeth (the back half's top row, which bears the front's underside, keeps its trim no prouder than its cap).
-    The panel under the courses takes the boards' colour too (timber sarking): its ends at the verge read with
-    the trim and the boards as one frame, where a grey panel end showed as a band between them.
+    The panel under the courses keeps the roof's colour: in the boards' colour, roof, trim and frame read as one
+    brown mass (the second critic), and the slates as "a tray" inside a brown box.
   - The face: a dark sill plate, then in every row a column of 32952s turned out (two side studs each 20 LDU
     apart), each column on its own 0-4 plates so its top comes within 8 LDU of the roof; tiles stand on end up
     the columns (smooth plaster, two dark posts symmetric about the middle); the eave corners, too low for a
     32952, are plates up to the roof so no dark gap shows the hinges.
-  - The bargeboards: on each side a 2-wide plate (2 x 4 to 2 x 12) with tiles on it, its upper row in the boards'
-    colour and its lower row in the plaster's (it reads as a board a stud deep), turned in the gable's plane to
-    the roof's pitch about one stud of the face (a 1 x 1 plate, or a jumper over two cells for a half-stud
-    place, instead of a tile there). The pivot is chosen so the board's top edge runs 1-4 LDU under the roof all
-    along and its end stops nearest where it must: the front board at the apex, the back board against the
-    front board's lower edge (a carpenter's butt joint); its lower end no lower than the wall's top.
+  - The bargeboards: on each side a 2-wide plate (2 x 4 to 2 x 12) tiled smooth in the boards' colour, turned in
+    the gable's plane to the roof's pitch about one stud of the face (a 1 x 1 plate, or a jumper over two cells
+    for a half-stud place, instead of a tile there). The pivot is chosen so the board's top edge runs 1-4 LDU
+    under the roof all along and its end stops nearest where it must: the front board at the apex, the back
+    board against the front board's lower edge (a carpenter's butt joint); the lower end reaches the eave.
+    (A lower row in the plaster's colour read as "loose white tiles turned 45 degrees" to the critic.) It stands
+    16 LDU proud of the face, 4 past the roof's verge: a chimney set just clear of the verge meets its tiles
+    (Pippin leaves those tiles off; the plate behind is hidden by the stack).
 - One plane with the roof's own trim, the boards hide the face's stepped top; at depth 8 a small gable has few
   pivot cells and the boards can stop 7-10 LDU short of the apex (depth 9: 2, depth 13: 0.8).
 
@@ -126,9 +128,9 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   upright) in its own direction; at its end a cluster: a 6 x 5 leaf on a hub plate, then tiers of leaves each
   seated on a stud of a leaf below (2-3 plates up, toward the limb's outward side), small leaf tufts on free
   studs, red and dark red round plates (apples), one or two, on the hub leaf under the tiers above. Leaves by
-  tier: dark green on the hub, green over it, a little bright green on top; the top tier's leaves turned up to
-  25 degrees off the quarter turns on their one stud (after the first critic: "four greens read as noise",
-  "flat parallel plates", "apples on top like studs"). The open centre
+  tier: dark green on the hub, green over it, a little bright green on top (after the first critic: "four greens
+  read as noise", "apples on top like studs"). Leaves turned off the quarter turns on their one stud put two
+  6 x 5s 1.4 LDU into each other in the audit: they stay on quarter turns. The open centre
   is capped with a tile (an apple tree is pruned to an open centre). 'orchard': 4 limbs on 2 forks, about 12
   studs across; 'big': 5 limbs on 3 forks, the last nearly upright, about 18 across; 'young': 4 short limbs, a
   4 x 3 leaf and a tier each, no root buttresses.

@@ -684,10 +684,6 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
     LDU the front's end stands off the back's top line (closed), 'under': a function z (LDU) -> the lowest
     underside of the halves there (LDU)}."""
     st = ROOF_STYLES[style]
-    if boards is not None and made_in('3024', boards):
-        # the panel under the courses in the boards' colour (timber sarking): its ends at the verge then read with
-        # the trim and the gable's boards as one timber frame, not a grey band between them
-        st = dict(st, under=boards)
     rng = random.Random(seed)
     if pitch is None:
         pitch = 45.0 if closed else 40.0
@@ -955,10 +951,6 @@ def snot_gable(m: Model, gx: int, y: int, z: int, depth: int, face: str, under, 
                         # the eave end: the top edge's t over the gable's outer edge, reached by k2 cells below
                         tE = (edge_z - Q[0]) / d[0]
                         k2 = max(0, math.ceil((tP - 10 - tE) / 20))
-                        # but its lower corner (40 under the top edge) no lower than the wall's top: the wall
-                        # under a gable may stand proud of it (a jettied loft over stone)
-                        t_low = (y * PLATE - Q[1] - 40 * n[1]) / d[1]
-                        k2 = max(0, min(k2, math.floor((tP - 10 - t_low) / 20)))
                         N = j + 1 + k2
                         score = gap + (0 if pp == p else 0.5)
                         if N <= 12 and (best is None or score < best[0]):
@@ -1022,9 +1014,9 @@ def snot_gable(m: Model, gx: int, y: int, z: int, depth: int, face: str, under, 
             z_lo, y_lo = zc - 10 - 20 * below, yc - 10 - 20 * info['rp']
             local = Model('board')
             local.add_face(PL[N], board, face, (xp, y_lo, z_lo), 1, note='bargeboard', check=False)
-            # tiled in two rows: the upper (under the roof's edge) the board's colour, the lower the plaster's,
-            # so it reads as a board a stud deep framing the gable (10350's), the plate a backing
-            for row, col in ((1, board), (0, colour)):
+            # tiled smooth in the board's colour, both rows: one board two studs deep from the eave to the apex
+            # (21325's thick bargeboards); a lower row in the plaster's colour read as loose white tiles
+            for row, col in ((1, board), (0, board)):
                 col = col if all(made_in(TILE1[q], col) for q in (1, 2, 4)) else board
                 pieces = split(N, lengths(TILE1, col), rng)
                 at = 0
@@ -1362,18 +1354,15 @@ def deciduous_tree(m: Model, x: int, y: int, z: int, species: str = 'oak', seed:
 
 
 def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list, colour_of, per_tier: int = 6,
-                 gaps=(2,), rng: random.Random | None = None, arc: tuple | None = None, jitter: float = 0.0):
+                 gaps=(2,), rng: random.Random | None = None, arc: tuple | None = None):
     """Tiers of 6 x 5 leaves above a first tier (tiers[0]): each leaf on a stud of a leaf of the tier below,
     chosen nearest a point on the tier's circle (radii[t - 1] studs from (cx, cz)) in each of per_tier
     directions, facing out, where its box touches no other part. gaps: how many plates over the leaf below each
     leaf stands, drawn per leaf: 2 is a round plate seat (the clusters overlap closely); 3 or more a branch of
     reddish brown round bricks and plates showing between the clusters, so the crown opens into separate
-    clumps at different heights. jitter: the top tier's leaves each turned up to that many degrees off the
-    quarter turns on their one stud (nothing stands on them), so the crown's top does not read as parallel
-    plates."""
+    clumps at different heights."""
     for t in range(1, len(radii) + 1):
         radius = radii[t - 1]
-        turn = (lambda: rng.uniform(-jitter, jitter)) if jitter and t == len(radii) else (lambda: 0.0)
         tiers.append([])
         below = tiers[t - 1]
         if arc:
@@ -1385,7 +1374,6 @@ def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list
         targets = [(math.cos(math.radians(a)) * radius, math.sin(math.radians(a)) * radius) for a in angs]
         for (tx, tz) in targets:
             gap = gaps[0] if len(gaps) == 1 else rng.choice(gaps)
-            off = turn()
             best = None
             for li in below:
                 hb = round(m.parts[li]['lo'][1] / PLATE)
@@ -1396,7 +1384,7 @@ def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list
                         lx, lz = sx + 0.5 + f[0] / STUD - cx, sz + 0.5 + f[2] / STUD - cz
                         out = (lx * tx + lz * tz) / (math.hypot(lx, lz) * math.hypot(tx, tz) + 1e-6)
                         d = math.hypot(lx - tx, lz - tz) - 0.6 * out
-                        if (best is None or d < best[0]) and _fits_leaf(m, sx, ht, sz, rot, off) \
+                        if (best is None or d < best[0]) and _fits_leaf(m, sx, ht, sz, rot) \
                                 and _column_clear(m, sx, hb + 1, ht - 1, sz):
                             best = (d, sx, sz, rot, hb, ht)
             if best is None:
@@ -1410,10 +1398,7 @@ def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list
                 m.on_stud('6141', REDDISH_BROWN, sx, yy, sz, note='branch')
                 yy += 1
             m.on_stud('6141', GREEN if gap == 2 else REDDISH_BROWN, sx, ht - 1, sz, note='leaf seat')
-            if off:
-                tiers[t].append(m.on_stud('2417', colour_of(t), sx, ht, sz, 90 * rot + off, note=f'leaves {t}'))
-            else:
-                tiers[t].append(_leaf(m, '2417', colour_of(t), sx, ht, sz, rot, f'leaves {t}'))
+            tiers[t].append(_leaf(m, '2417', colour_of(t), sx, ht, sz, rot, f'leaves {t}'))
     return tiers
 
 
@@ -1443,10 +1428,9 @@ def _leaf_studs(m: Model, idx: int) -> list:
     return out
 
 
-def _fits_leaf(m: Model, sx: int, ht: float, sz: int, rot: int, off: float = 0.0) -> bool:
-    """Would a 6 x 5 leaf at stud (sx, sz), height ht, turned rot (and off degrees more), on a round plate a plate
-    below, touch nothing?"""
-    M = yaw(90 * rot + off) if off else rot_y(rot)
+def _fits_leaf(m: Model, sx: int, ht: float, sz: int, rot: int) -> bool:
+    """Would a 6 x 5 leaf at stud (sx, sz), height ht, turned rot, on a round plate a plate below, touch nothing?"""
+    M = rot_y(rot)
     lo, hi = box_of('2417', M, (sx * STUD + 10, ht * PLATE + 8, sz * STUD + 10))
     lo = (lo[0], lo[1] - PLATE, lo[2])       # its seat too, and room over the studs below it
     for j in m._near(lo, hi):
@@ -1592,8 +1576,10 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
         def tier_colour(t):
             c = tier_mix(t)(rng)
             return c if made_in('2417', c) else GREEN           # (olive is a 4 x 3's colour, never a 6 x 5's)
+        # (leaves turned off the quarter turns on their one stud put two 6 x 5s 1.4 LDU into each other in the
+        # audit, a lattice box's turn being no bound on the moulding's: they stay on quarter turns)
         _crown_tiers(local, hx + 1, hz + 1, hy + 1, tiers, list(radii), tier_colour, per_tier=per,
-                     gaps=(2, 3), rng=rng, arc=(35, 145), jitter=25.0 if len(radii) > 0 else 0.0)
+                     gaps=(2, 3), rng=rng, arc=(35, 145))
         if fr and hub == '2417':
             # the fruit on the hub leaf only, a stud or two with room under the leaves above: among the leaves,
             # not on top of them (the critic: "apples sitting on top like studs"); a 4 x 3 hub carries none (its
