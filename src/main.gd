@@ -2107,6 +2107,8 @@ func _page_controls() -> Dictionary:
 		named = _gate.controls_by_name()
 	elif _make_gate != null and _make_gate.visible:
 		named = _make_gate.controls_by_name()
+	elif _comment_gate != null and _comment_gate.visible:
+		named = _comment_gate.controls_by_name()
 	return named
 
 
@@ -4061,7 +4063,8 @@ func _gate_wanted() -> bool:
 
 ## Whether the sign-in screen is up, so nothing behind it moves.
 func _gated() -> bool:
-	return (_gate != null and _gate.visible) or (_make_gate != null and _make_gate.visible)
+	return (_gate != null and _gate.visible) or (_make_gate != null and _make_gate.visible) \
+		or (_comment_gate != null and _comment_gate.visible)
 
 
 ## Somebody signed in, or out. The connector belongs to an account: put
@@ -5029,6 +5032,33 @@ func _visitor_account() -> Account:
 	return _comment_account
 
 
+## The viewer's door for a comment: the visitor's own account (the viewer's,
+## as Show your build's) asked in place through the one door
+## (Account.ask_for "comment"), its screen made the first time. True once
+## somebody is signed in; false at Not now, or for a run nobody sits at.
+func _comment_door() -> bool:
+	var account: Account = _visitor_account()
+	if account == null or account.state == Account.State.NOT_NEEDED:
+		return false
+	if account.signed_in():
+		return true
+	if _comment_gate == null:
+		_comment_gate = SignInGate.new()
+		_comment_gate.setup(account)
+		$HUD.add_child(_comment_gate)
+		account.ask_wanted.connect(func(purpose: String, gives: String) -> void:
+			# Over every panel, the step player's too.
+			_comment_gate.move_to_front()
+			_comment_gate.ask(purpose, gives))
+		_comment_gate.let_in.connect(account.answer.bind(true))
+		_comment_gate.dismissed.connect(account.answer.bind(false))
+	return await account.ask_for("comment")
+
+
+## The viewer's door for comments (_comment_door), made when first asked.
+var _comment_gate: SignInGate
+
+
 func _make_visitor_account() -> void:
 	_comment_account = Account.new()
 	_comment_account.deployment = _deployment
@@ -5040,6 +5070,13 @@ func _make_visitor_account() -> void:
 ## and put it in the list both places show.
 func _send_comment(step: int, body: String, view: StepComments) -> void:
 	var token: String = await _comment_token()
+	# Nobody signed in, and nothing that says why not (an account under 13
+	# says its own): the door in place (Account.ask_for, trystudio), and the
+	# comment sent once they are in, the words as they typed them.
+	if token.is_empty() and not (_comments_answer.get("you") is Dictionary
+			and not str((_comments_answer["you"] as Dictionary).get("why_not", "")).is_empty()):
+		if await _comment_door():
+			token = await _comment_token()
 	if token.is_empty():
 		var you: Dictionary = _comments_answer["you"] if _comments_answer.get("you") is Dictionary else {}
 		view.refused(str(you.get("why_not", "")) if not str(you.get("why_not", "")).is_empty()

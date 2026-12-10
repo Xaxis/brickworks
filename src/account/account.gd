@@ -280,6 +280,8 @@ const DOORS := {
 		+ "the answers come to your bell."],
 	"connector": ["Sign in to connect Claude", "A Claude connector belongs to an account: Claude builds in "
 		+ "this tab while you are signed in."],
+	"comment": ["Sign in to comment", "Your comment goes on the model's page with your name, and replies "
+		+ "come to your bell."],
 }
 
 

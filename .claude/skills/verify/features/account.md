@@ -25,8 +25,9 @@ account that switched it on.
   and the beta's welcome coming for a sign-in made anywhere): Share's Sign in
   to publish and Ask in Talk (`SharePanel._door`), Build together's Start and
   Join (`TogetherDialog._door`), a `?together=` link opened signed out
-  (`_maybe_join_together`), the connector's switch (`ConnectorForm`), and
-  Account on the bar signed out. A guest's first save offers the account once,
+  (`_maybe_join_together`), the connector's switch (`ConnectorForm`),
+  Account on the bar signed out, and a comment sent in a shared model's
+  viewer (`Main._comment_door`, the visitor's own account, its own screen). A guest's first save offers the account once,
   in the bell (`Main._offer_keep`, notice `keep_offer`, pref `keep_offered`),
   never Share it, which needs an account; signed in, the offer goes and
   CloudModels sends what was saved here as new. The page is told

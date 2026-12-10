@@ -22778,3 +22778,9 @@ msgstr "Para construir no hace falta cuenta: no se pierde nada si nunca lo haces
 
 msgid "Sign in: keep your models on every device and share them"
 msgstr "Inicia sesión: guarda tus modelos en cada dispositivo y compártelos"
+
+msgid "Sign in to comment"
+msgstr "Inicia sesión para comentar"
+
+msgid "Your comment goes on the model's page with your name, and replies come to your bell."
+msgstr "Tu comentario va a la página del modelo con tu nombre, y las respuestas llegan a tu campana."
