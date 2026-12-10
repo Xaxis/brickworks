@@ -133,10 +133,12 @@ def test_the_sheets_are_named_so_that_none_is_waited_for_in_their_own_place() ->
 
 def test_theme_js_applies_each_sheet_as_it_loads_before_anything_else() -> None:
     theme = (ROOT / "web/theme.js").read_text(encoding="utf-8")
-    first = theme.index('document.addEventListener("load"')
+    first = theme.index('addEventListener("load"')
     assert first < theme.index("(() => {"), "the listener must run before anything that could stop the script"
-    assert 'hasAttribute("data-later")' in theme[first:first + 300] and 'e.target.media = "all"' in theme[first:first + 300]
-    assert "}, true);" in theme[first:first + 300], "a capture listener: a link's load does not bubble"
+    # On the window's load, not each sheet's: a sheet's restyle as it came
+    # held up the first screen's picture (Lighthouse: home's LCP 0.6 s later).
+    assert theme[first - 1] == "\n", "the window's load, not the document's"
+    assert 'querySelectorAll("link[data-later]")' in theme[first:first + 200] and 's.media = "all"' in theme[first:first + 200]
 
 
 def test_the_home_and_the_gallery_are_written_so_in_every_language() -> None:

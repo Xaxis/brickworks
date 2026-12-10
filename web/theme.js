@@ -1,7 +1,8 @@
-// Each sheet named data-later applies where it is, once loaded (api/_critical.js).
-document.addEventListener("load", (e) => {
-  if (e.target instanceof HTMLLinkElement && e.target.hasAttribute("data-later")) e.target.media = "all";
-}, true);
+// Each sheet named data-later applies where it is once the page has loaded
+// (api/_critical.js): its restyle never holds up the first screen's picture.
+addEventListener("load", () => {
+  for (const s of document.querySelectorAll("link[data-later]")) s.media = "all";
+});
 
 // The theme a person chose (System, Light or Dark), set before the page is
 // drawn: a plain script in every page's <head> (docs/DESIGN_SYSTEM.md,
