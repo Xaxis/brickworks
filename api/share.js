@@ -1103,6 +1103,8 @@ function structured(origin, id, model, { own = "", at = "", clip = null } = {}) 
   const sharer = model.by?.name || (modelledByOf(model.modelled_by) ? "" : creditName(model));
   const crumbs = [[say("Gallery"), `${origin}${at}/gallery`],
     ...(handle && sharer ? [[sharer, `${origin}${at}/u/${handle}`]] : []), [model.name, page]];
+  // A block each, the model's first: what reads the page's first block as
+  // the model (site_check, the release's checks) reads it as before.
   const data = [work, { "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: crumbs.map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) }];
   if (clip) {
@@ -1111,7 +1113,7 @@ function structured(origin, id, model, { own = "", at = "", clip = null } = {}) 
       contentUrl: clip.url, embedUrl: clip.player, encodingFormat: clip.type,
       ...(clip.ms ? { duration: `PT${Math.max(1, Math.round(clip.ms / 1000))}S` } : {}) });
   }
-  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+  return data.map((one) => `<script type="application/ld+json">${JSON.stringify(one).replace(/</g, "\\u003c")}</script>`).join("");
 }
 
 /// The model itself as schema.org's CreativeWork, for structured().

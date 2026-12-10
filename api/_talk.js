@@ -86,7 +86,7 @@ import {
   ASK_EVERY_S, LIBRARY, NOT_YET as ASKS_NOT_YET, SET, SET_NOT_YET, askHtml, askOf, askPicture, askRefused, asksOn, asksReady,
   pinLineHtml, placesAsked, placesOnAsk, setAsksReady, setDrawing, withAsks,
 } from "./_asks.js";
-import { byTime } from "./_time_order.js";
+import { byTime, compareTimes } from "./_time_order.js";
 
 export const BOARDS = ["show", "help", "ideas", "challenges", "news"];
 export const MOST_CHARACTERS = 4000;
@@ -1806,13 +1806,15 @@ export async function talkSitemap(response, origin) {
     threads.push(...all.filter((one) => !one.hidden && !threads.some((kept) => kept.id === one.id)));
     // The next page is everything active before the oldest of this one
     // (the pinned thread leads only the first page, whatever its age).
-    const oldest = all.filter((one) => !one.pinned).map((one) => one.last_at).filter(Boolean).sort().shift();
+    const oldest = all.filter((one) => !one.pinned).map((one) => one.last_at).filter(Boolean)
+      .reduce((least, one) => (!least || compareTimes(one, least) < 0 ? one : least), "");
     if (!listed.more || !oldest) break;
     before = oldest;
   }
   const row = (path, when, often, rank) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
     + `${when ? `<lastmod>${String(when).slice(0, 10)}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>`);
-  const newest = threads.map((one) => one.last_at || one.at).filter(Boolean).sort().pop() || "";
+  const newest = threads.map((one) => one.last_at || one.at).filter(Boolean)
+    .reduce((most, one) => (!most || compareTimes(one, most) > 0 ? one : most), "");
   const rows = [...row("/talk", newest, "hourly", "0.7"), ...BOARDS.flatMap((board) => row(`/talk/b/${board}`, "", "daily", "0.5")),
     ...threads.flatMap((one) => row(threadPath(one), one.last_at || one.at, "weekly", "0.5"))];
   response.setHeader("Content-Type", "application/xml; charset=utf-8");

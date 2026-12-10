@@ -229,11 +229,10 @@ def test_the_page_credits_who_modelled_it_with_its_ldraw_page_and_licence() -> N
     assert 'href="https://creativecommons.org/licenses/by/2.0/" rel="license"' in licence
     # Whoever shares it is not who to credit.
     assert "@design-tester" not in licence
-    # The model's CreativeWork, beside the way to it (seoaudit: a BreadcrumbList).
-    blocks = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.S)[1])
-    data = next(one for one in blocks if one["@type"] == "CreativeWork")
+    data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.S)[1])
     assert data["author"] == {"@type": "Person", "name": "Stefan Frenz", "url": "https://library.ldraw.org/omr/sets/1034"}
-    # The way to it is through the page that lists it: whoever shares it.
+    # The way to it, a block of its own (seoaudit), is through the page that lists it: whoever shares it.
+    blocks = [json.loads(one) for one in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.S)]
     trail = next(one for one in blocks if one["@type"] == "BreadcrumbList")
     assert [one["name"] for one in trail["itemListElement"]] == ["Gallery", "Robin Castell", "Riverside Watchtower"]
     assert data["license"] == "https://creativecommons.org/licenses/by/2.0/"

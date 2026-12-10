@@ -95,6 +95,9 @@ console.log(JSON.stringify({ plain: plain.html, german: german.html, clipped: cl
     assert video["embedUrl"] == "http://design.test/m/DesignAbc1/embed?autoplay=1" and video["description"]
     # The model itself is still the one CreativeWork it was.
     assert [one["@type"] for one in blocks(said["clipped"])] == ["CreativeWork", "BreadcrumbList", "VideoObject"]
+    # A block each, the model's first, as site_check and the release's checks read it.
+    assert said["clipped"].count('<script type="application/ld+json">') == 3
+    assert json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', said["plain"])[1])["@type"] == "CreativeWork"
 
 
 @needs_node
