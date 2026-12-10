@@ -156,7 +156,11 @@
 //                            sets' own (op=sitemap_sets&n=K,
 //                            /sitemaps/sets-K.xml), and the models' copies
 //                            in each language (op=sitemap_models&lang=de,
-//                            /sitemaps/models-de.xml)
+//                            /sitemaps/models-de.xml), the minifigures'
+//                            (op=sitemap_figs&n=K, /sitemaps/figs-K.xml,
+//                            /sitemaps/figs-de-K.xml), Talk's
+//                            (/sitemaps/talk.xml, api/people.js) and the
+//                            docs' (/sitemaps/docs.xml, a file)
 //   GET  ?op=set&id=X        /library/X: a set's page, made as a model's
 //                            page is; op=set_cover (/library/X.webp) its
 //                            card's picture, with as=cutout
@@ -338,10 +342,12 @@ import { freshPool, heldOf, keyed, missingOf, ownedKey, poolOf, readShard, shard
 import {
   CREDIT as SETS_CREDIT, PER_PAGE as CATALOG_PER_PAGE, SETS_SORTS, askSets, catalogCard, catalogSet, modelsBySet, ownedOf,
   searchCatalog, setCatalog, setPage as catalogPage, setsBeside as catalogBeside, sitemapSets, themeTree, titleOf,
-  yearsOf, libraryLink,
+  yearsOf, libraryLink, SITEMAP_SETS,
 } from "./_sets.js";
 // Every minifigure, a card and a page each (collect1).
-import { FIGS_PER_PAGE, FIG_SORTS, askFigs, catalogFig, figCard, figCatalog, figDecades, figPage, figThemes, searchFigs } from "./_figs.js";
+import {
+  FIGS_PER_PAGE, FIG_SORTS, askFigs, catalogFig, figCard, figCatalog, figDecades, figPage, figPageOf, figThemes, searchFigs,
+} from "./_figs.js";
 // A model's or a set's steps on a page of their own (pagesteps).
 import { askedStep, stepsOf, stepsPage } from "./_steps_page.js";
 import { drawModel, flatLayJpeg, pngOf } from "./_flatlay.js";
@@ -1080,7 +1086,38 @@ function setFacts(set, parts) {
 /// with its maker as credited, its licence, and what it was remixed from.
 /// A data block, never run, so the page's policy has nothing to allow; its
 /// "<" written as \u003c, so nothing typed can end the block.
-function structured(origin, id, model) {
+///
+/// Beside it (seoaudit): the way to it as a BreadcrumbList (the gallery,
+/// its builder's page, the model), so a result shows where it sits; and,
+/// with a [clip] (clipShown), the model turning as a VideoObject, which
+/// Google's video results need (name, thumbnailUrl, uploadDate, contentUrl).
+/// [own] the page's address in its language, [at] that language's part of
+/// an address ("/de").
+function structured(origin, id, model, { own = "", at = "", clip = null } = {}) {
+  const page = own || links(origin, id).url;
+  const work = structuredWork(origin, id, model);
+  // The page it is on in the site: its sharer's, under their own name (a
+  // model credited to whoever modelled it, an LDraw modeller, is still
+  // listed on its sharer's page).
+  const handle = model.by?.handle;
+  const sharer = model.by?.name || (modelledByOf(model.modelled_by) ? "" : creditName(model));
+  const crumbs = [[say("Gallery"), `${origin}${at}/gallery`],
+    ...(handle && sharer ? [[sharer, `${origin}${at}/u/${handle}`]] : []), [model.name, page]];
+  // A block each, the model's first: what reads the page's first block as
+  // the model (site_check, the release's checks) reads it as before.
+  const data = [work, { "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) }];
+  if (clip) {
+    data.push({ "@context": "https://schema.org", "@type": "VideoObject", name: model.name, description: work.description,
+      thumbnailUrl: work.image || `${origin}/share.png`, uploadDate: clip.made || model.listed_at || undefined,
+      contentUrl: clip.url, embedUrl: clip.player, encodingFormat: clip.type,
+      ...(clip.ms ? { duration: `PT${Math.max(1, Math.round(clip.ms / 1000))}S` } : {}) });
+  }
+  return data.map((one) => `<script type="application/ld+json">${JSON.stringify(one).replace(/</g, "\\u003c")}</script>`).join("");
+}
+
+/// The model itself as schema.org's CreativeWork, for structured().
+function structuredWork(origin, id, model) {
   const url = links(origin, id).url;
   const parent = (model.from || [])[0];
   // The model it remixes, and what else it credits (api/_bases.js).
@@ -1099,7 +1136,7 @@ function structured(origin, id, model) {
       { "@type": "InteractionCounter", interactionType: "https://schema.org/LikeAction", userInteractionCount: Number(model.likes) || 0 },
     ],
   };
-  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+  return data;
 }
 
 /// /sitemap.xml: the site's own pages (web/sitemap.xml, beside this file
@@ -1529,8 +1566,12 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
   // link is what a search should find.
   const old = version.n !== newest;
   const at = lang === "en" ? "" : `/${lang}`;
+  // Its builder in its title (seoaudit): what makes the page its own in a
+  // result, where two people's "Castle" read the same.
+  const builder = set ? null : creditName(model);
   const title = set ? say("{name}, LEGO® set {set} — from the LDraw library", { name: model.name, set: set.set })
     : old ? say("{name}, version {n} — a Brickworks model", { name: model.name, n: version.n })
+    : builder ? say("{name} by {builder} — a Brickworks model", { name: model.name, builder })
     : say("{name} — a Brickworks model", { name: model.name });
   // A set is looked at in the app itself, opened as the app's Library opens
   // one; there is no copy to make of it, so Open in Brickworks is the same.
@@ -1656,7 +1697,7 @@ ${old ? '<meta name="robots" content="noindex">\n' : ""}${scriptWords}${head}
 <script src="/model-page.js" type="module"></script>
 <script src="/report.js" type="module"></script>
 <script src="/follow.js" type="module"></script>
-${structured(origin, id, model)}
+${structured(origin, id, model, { own, at, clip: old ? null : clip })}
 </head>
 <body data-viewer="${escapeHtml(viewer)}" data-id="${id}" data-version="${version.n}" data-newest="${newest}"${quiet ? ` data-quiet="${quiet}"` : ""}>
 <a class="skip" href="#main">${asText(say("Skip to content"))}</a>
@@ -2733,6 +2774,7 @@ async function read(request, response) {
   if (op === "sitemap_index") return sitemapIndex(response, origin);
   if (op === "sitemap_models") return sitemapOfModels(response, origin, String(request.query?.lang || ""));
   if (op === "sitemap_sets") return sitemapOfSets(response, origin, String(request.query?.n || ""), String(request.query?.lang || "en"));
+  if (op === "sitemap_figs") return sitemapOfFigs(response, origin, String(request.query?.n || ""), String(request.query?.lang || "en"));
   if (op === "set") return setPage(response, origin, id, testsAsked(request.query || {}), String(request.query?.lang || "en"));
   if (op === "set_cover") return setCover(response, id, String(request.query?.as || "card"), testsAsked(request.query || {}));
   if (op === "set_file") return setFile(response, id, testsAsked(request.query || {}));
@@ -3578,13 +3620,46 @@ function sitemapIndex(response, origin) {
   const named = ["", ...SITE_LANGS.map((code) => `${code}-`)]
     .flatMap((lang) => Array.from({ length: files }, (_, k) => `${origin}/sitemaps/sets-${lang}${k + 1}.xml`));
   const models = SITE_LANGS.map((code) => `${origin}/sitemaps/models-${code}.xml`);
-  const rows = [`${origin}/sitemap.xml`, ...named, ...models].map((loc) => `  <sitemap><loc>${escapeHtml(loc)}</loc></sitemap>`);
+  // And what no sitemap named (seoaudit): every minifigure's page and its
+  // copies, Talk's boards and threads, and the documentation (a file
+  // tools/docs_site.py writes beside the site's pages).
+  const figs = ["", ...SITE_LANGS.map((code) => `${code}-`)]
+    .flatMap((lang) => Array.from({ length: figSitemaps(origin).length }, (_, k) => `${origin}/sitemaps/figs-${lang}${k + 1}.xml`));
+  const rows = [`${origin}/sitemap.xml`, ...named, ...models, ...figs, `${origin}/sitemaps/talk.xml`, `${origin}/sitemaps/docs.xml`]
+    .map((loc) => `  <sitemap><loc>${escapeHtml(loc)}</loc></sitemap>`);
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=3600");
   return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${rows.join("\n")}
 </sitemapindex>
+`);
+}
+
+/// The sitemap files of the minifigures' pages (/library/fig/<n>), a
+/// set's sitemap's size each, in [lang]'s copies for one of SITE_LANGS.
+function figSitemaps(origin, lang = "en") {
+  const figs = figCatalog();
+  const at = SITE_LANGS.includes(lang) ? `/${lang}` : "";
+  const pages = figs ? figs.figs.map((entry) => `${origin}${at}${figPageOf(entry)}`) : [];
+  const files = [];
+  for (let from = 0; from < pages.length; from += SITEMAP_SETS) files.push(pages.slice(from, from + SITEMAP_SETS));
+  return files;
+}
+
+/// /sitemaps/figs-K.xml (and /sitemaps/figs-de-K.xml): the K-th file of the
+/// minifigures' pages, in [lang]'s copies for a language of the site.
+function sitemapOfFigs(response, origin, n, lang = "en") {
+  if (lang !== "en" && !SITE_LANGS.includes(lang)) return response.status(404).setHeader("Cache-Control", "no-store").end("");
+  const files = figSitemaps(origin, lang);
+  const k = /^[1-9][0-9]{0,2}$/.test(n) ? Number(n) : 0;
+  if (!k || k > files.length) return response.status(404).setHeader("Cache-Control", "no-store").end("");
+  response.setHeader("Content-Type", "application/xml; charset=utf-8");
+  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=3600");
+  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${files[k - 1].map((loc) => `  <url><loc>${escapeHtml(loc)}</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`).join("\n")}
+</urlset>
 `);
 }
 
@@ -4739,7 +4814,7 @@ const clipUrl = (origin, id, clip) => `${origin}${clipPath(id, clip)}`;
 function clipShown(origin, id, clip, newest, at = "") {
   if (!clipCurrent(clip, newest)) return null;
   return { url: clipUrl(origin, id, clip), path: clipPath(id, clip), type: CLIP_TYPES[clip.kind], width: clip.width,
-    height: clip.height, player: `${origin}${at}/m/${id}/embed?autoplay=1` };
+    height: clip.height, player: `${origin}${at}/m/${id}/embed?autoplay=1`, made: clip.made_at || "", ms: Number(clip.ms) || 0 };
 }
 
 // Kept by the CDN ten minutes at its own address (clipPath), and every

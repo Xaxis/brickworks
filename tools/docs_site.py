@@ -1209,6 +1209,15 @@ def search_index(pages: list[Page]) -> list[dict]:
     return rows
 
 
+def docs_sitemap(pages: list[Page]) -> str:
+    """/sitemaps/docs.xml: each docs page at its address on brickworks.diy, the index first."""
+    rows = [f"  <url><loc>{html.escape(SITE + page.url)}</loc><changefreq>monthly</changefreq>"
+            f"<priority>{'0.6' if page.name == 'index' else '0.4'}</priority></url>"
+            for page in sorted(pages, key=lambda one: (one.name != "index", one.url))]
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "\n".join(rows) + "\n</urlset>\n")
+
+
 def build(out: Path) -> int:
     nav, pages = load()
     by_name = {p.name: p for p in pages}
@@ -1220,6 +1229,11 @@ def build(out: Path) -> int:
     (docs / "search.json").write_text(json.dumps(search_index(pages), ensure_ascii=False, separators=(",", ":")),
                                       encoding="utf-8")
     (docs / "llms.txt").write_text(llms_txt(nav, pages), encoding="utf-8")
+    # Every docs page for a search engine (seoaudit: none of them was in any
+    # sitemap), named by /sitemaps/index.xml (api/share.js sitemapIndex) and
+    # served as the file it is.
+    (out / "sitemaps").mkdir(exist_ok=True)
+    (out / "sitemaps" / "docs.xml").write_text(docs_sitemap(pages), encoding="utf-8")
     pictures = docs / "img"
     pictures.mkdir(exist_ok=True)
     for picture in sorted(SHOTS.glob("*.webp")):

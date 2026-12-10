@@ -287,7 +287,8 @@ async function main() {
 
   r = await call(`/m/${id}`);
   check(r.status === 200 && r.headers.get("content-type")?.startsWith("text/html"), `the link's page: 200 HTML (${r.status})`);
-  check(r.text.includes('<meta property="og:title" content="Probe Tower — a Brickworks model">'), "its og:title names the model");
+  check(r.text.includes('<meta property="og:title" content="Probe Tower by Probe Builder — a Brickworks model">'),
+    "its og:title names the model and its builder");
   check(r.text.includes(`<meta property="og:image" content="${base}/m/${id}.png">`), "its og:image is the model's picture");
   check(r.text.includes('<li class="pill">9 parts</li>') && r.text.includes("<b>Probe Builder</b>"),
     "it says the part count and who made it");

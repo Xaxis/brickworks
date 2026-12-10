@@ -28,9 +28,9 @@
 // but for the catalogue's read: tests/test_figs.py drives it.
 
 import { existsSync, readFileSync } from "node:fs";
-import { STYLES, asText, escapeHtml, sayHtml } from "./_directory.js";
+import { SITE_LANGS, STYLES, asText, escapeHtml, sayHtml } from "./_directory.js";
 import { counted, iconHtml, say, themeSaid } from "./_card.js";
-import { setCatalog, catalogSet, catalogCard, CREDIT } from "./_sets.js";
+import { setCatalog, catalogSet, catalogCard, CREDIT, markedName } from "./_sets.js";
 import { byKey, search } from "./_search.js";
 
 /// A minifigure's number as Rebrickable writes it: what a page's address holds.
@@ -225,8 +225,12 @@ export function figPage({ origin, entry, chrome, cardHtml, lang = "en", words = 
   const at = lang === "en" ? "" : `/${lang}`;
   const picture = figPictureOf(entry, "page");
   const themeLine = entry.theme.map(themeSaid).join(" › ");
-  const title = say("{name}, LEGO® minifigure — Brickworks", { name: shortName(entry) });
-  const description = `${entry.name}: ${say("a LEGO® minifigure of {parts}", { parts: counted(entry.parts, "part") })}`
+  // Its number in its head (seoaudit): 12,022 of 17,405 minifigures share
+  // their short name ("Woman") with another, and every one of those pages
+  // had another's title.
+  const title = say("{name}, LEGO® minifigure {fig} — Brickworks", { name: markedName(shortName(entry)), fig: entry.fig });
+  const description = `${markedName(entry.name)} (${[entry.fig, entry.year].filter(Boolean).join(", ")}): `
+    + `${say("a LEGO® minifigure of {parts}", { parts: counted(entry.parts, "part") })}`
     + `${entry.sets.length ? `, ${say("in {sets}", { sets: counted(entry.sets.length, "set") })}` : ""}. `
     + say("Keep the ones you have and want in your collection on Brickworks.");
   const url = `${origin}${at}${figPageOf(entry)}`;
@@ -243,6 +247,22 @@ export function figPage({ origin, entry, chrome, cardHtml, lang = "en", words = 
   const facts = [entry.year ? say("From {year}", { year: entry.year }) : "", counted(entry.parts, "part"),
     sets.length ? counted(sets.length, "set") : ""].filter(Boolean).map((one) => `<li class="pill">${escapeHtml(one)}</li>`).join("");
   const scriptWords = words ? `<script type="application/json" id="site-words">${JSON.stringify(words).replace(/</g, "\\u003c")}</script>\n` : "";
+  // Its copies in each language, each naming the others, and what it is as
+  // schema.org says it, with the way to it (seoaudit: a minifigure's page
+  // had neither, where a set's had both).
+  const alternates = [["en", ""], ...SITE_LANGS.map((code) => [code, `/${code}`]), ["x-default", ""]]
+    .map(([code, where]) => `<link rel="alternate" hreflang="${code}" href="${escapeHtml(`${origin}${where}${figPageOf(entry)}`)}">`).join("\n");
+  const trail = [[say("Gallery"), `${origin}${at}/gallery`], [say("Minifigures"), `${origin}${at}/minifigures`],
+    ...(entry.theme[0] ? [[themeSaid(entry.theme[0]), `${origin}${at}/minifigures?theme=${encodeURIComponent(entry.theme[0])}`]] : []),
+    [shortName(entry), url]];
+  const data = [{
+    "@context": "https://schema.org", "@type": "CreativeWork", name: say("LEGO® minifigure {name}", { name: markedName(entry.name) }), url,
+    identifier: entry.fig, description, image: picture ? image : undefined,
+    dateCreated: entry.year ? String(entry.year) : undefined, genre: themeLine || undefined, isAccessibleForFree: true,
+  }, {
+    "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: trail.map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })),
+  }];
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -251,6 +271,8 @@ export function figPage({ origin, entry, chrome, cardHtml, lang = "en", words = 
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="canonical" href="${escapeHtml(url)}">
+${alternates}
+<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brickworks">
 <meta property="og:title" content="${escapeHtml(title)}">

@@ -125,7 +125,8 @@ export function stepsPage(given) {
   made.at.forEach((s, i) => { if (s <= shown && firstMeshes.size < 24) firstMeshes.add(bricks.mesh[i]); });
   const preloads = [...firstMeshes].map((m) => made.scene.meshes[m]?.[1]).filter((hash) => /^[0-9a-f]{8,64}$/.test(String(hash || "")))
     .map((hash) => `<link rel="preload" as="fetch" crossorigin="anonymous" href="${escapeHtml(`${made.scene.root}${hash}.lbm`)}">`).join("\n");
-  const alternates = ["en", "de", "fr", "es"].map((code) => `<link rel="alternate" hreflang="${code}" href="${escapeHtml(`${origin}${code === "en" ? "" : `/${code}`}${own}`)}">`).join("\n");
+  // And x-default, the English (seoaudit: every other page's copies name one).
+  const alternates = ["en", "de", "fr", "es", "x-default"].map((code) => `<link rel="alternate" hreflang="${code}" href="${escapeHtml(`${origin}${["en", "x-default"].includes(code) ? "" : `/${code}`}${own}`)}">`).join("\n");
   const stepWords = sayHtml("Step {n} of {steps}", { n: `<span data-step-n>${number(shown)}</span>`, steps: `<span data-step-of>${number(made.steps)}</span>` });
   return `<!doctype html>
 <html lang="${lang}">

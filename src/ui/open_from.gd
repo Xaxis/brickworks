@@ -10,6 +10,7 @@
 ##            where the person's model files are; else Documents
 ##   mesh     Downloads: a 3D model to brickify is most often downloaded
 ##   list     Downloads: a shop's list (Rebrickable, BrickLink) is too
+##   hdr      Downloads: a panorama to light a render by (Render's own .hdr)
 ##
 ## Choosers of one kind share it (ShellPrefs open_folders).
 class_name OpenFrom
@@ -21,6 +22,7 @@ const FIRST: Dictionary = {
 	"model": OS.SYSTEM_DIR_DOCUMENTS,
 	"mesh": OS.SYSTEM_DIR_DOWNLOADS,
 	"list": OS.SYSTEM_DIR_DOWNLOADS,
+	"hdr": OS.SYSTEM_DIR_DOWNLOADS,
 }
 
 

@@ -27,16 +27,33 @@ ui:photo-real render
 lib:studio renderer
 -->
 
+### The Hero picture {#hero}
+
+![The car as Render's Hero draws it: the Product look from three quarters, lit soft, on white paper, standing on a floor that faintly mirrors it.](/docs/img/render-hero.webp "Hero: one press to a picture worth posting.")
+
+**Hero**, first among a picture's choices, is one press to a picture worth posting. It sets every choice below for it and draws it: **Best** in the **Product** look, from three quarters above as a box's front shows a set, through a 70 mm lens so a long model's near end is not drawn bigger than its far one, with room round the model (it fills about 70% of the picture), lit soft by the studio's key, fill and rim, standing on a floor that mirrors it and fades away. It is 4K in the desktop app and 1080p in a browser. Beside it choose what is behind the model:
+
+- **Light**: white paper, as a product photograph is taken on. Judged blind beside photographs of real sets, this is called a photograph more often than Best on white was.
+- **Dark**: a dark backdrop with a pool of light under the model, the floor's reflection plain in it.
+- **Clear**: nothing behind the model, its soft shadow kept, to put on a page of your own.
+
+The choices it set stay yours to change before you press **Render picture** again. A Hero is the model's picture to share: Share uses it for the link's card until the model changes (see [Share](/docs/sharing)). On this computer's graphics card a Hero of the 797-part corner shop takes about 20 seconds at 1080p.
+
+<!-- covers
+ui:hero picture
+-->
+
 ### The choices {#choices}
 
 | Choice | What there is |
 |---|---|
+| Hero picture | **Hero**, one press that sets every choice for a picture worth posting and draws it, on **Light**, **Dark** or **Clear** ([above](#hero)) |
 | Preset | Your choices kept by a name on this device: **Save…** names them, choosing the name puts them all back on any model, **Remove** forgets one |
 | Quality | **Quick**, **Good**, or **Best** (below) |
 | Look | **As in the window**, **Product**, **Line art** or **Comic** (below) |
 | Size | 720p, 1080p, 4K, Square, or Custom |
 | Background | White, Gradient, Grey, Dark, a Colour, or None (transparent); a contact shadow if you like; and what the model [stands on](#stage) |
-| Lighting | Three lights, as in the window; a photographed studio, window light or daylight; or **Dark**, only the [model's own lights](#lights). **Light from** turns it round. |
+| Lighting | Three lights, as in the window; a photographed studio, window light or daylight; **Dark**, only the [model's own lights](#lights); or [your own .hdr](#own-light). **Light from** turns it round. |
 | Camera | Three-quarter like the box, the view you are looking at, front, side, back three-quarter, low looking up, from above, or a [view saved with the model](/docs/the-view#saved-views); and the **Lens**, 18 to 200 mm. The view you are looking at keeps its direction and fits the whole model to the picture's shape, so a tall phone's view still fills a wide picture; zoomed in on a detail, it keeps the detail. |
 | Depth of field | Off, or f/16 to f/2, at Best |
 
@@ -95,6 +112,16 @@ Wherever Best is not path traced, a staged picture is drawn on the stage's colou
 <!-- covers
 lib:staged product photographs
 lib:a large source on a table
+-->
+
+### Your own light {#own-light}
+
+Under **Lighting**, **Your own .hdr…** lights the model with a panorama of your own: a Radiance `.hdr`, as Poly Haven and most HDRI sites give them, twice as wide as it is tall. Or drop one on Render while it is open. It is listed under its name (**loft (yours)**) and lights the model as the photographed places do, its brightest light the key, until you close the app.
+
+It is read on your device and never leaves it: nothing of it is sent anywhere, saved with the model or shared with it. Before anything reads it, it is checked: at most 32 MB and 4096 pixels across, a real Radiance header, and every row of its pictures whole. A file that is not one says why, and nothing changes.
+
+<!-- covers
+ui:your own hdr light
 -->
 
 ### Line art and Comic {#line-art}

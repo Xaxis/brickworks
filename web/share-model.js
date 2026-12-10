@@ -1,4 +1,4 @@
-// Share a model you made, from its file (bringyours, 2026-11-20,
+// Upload a model file (bringyours, 2026-11-20,
 // docs/SOCIAL.md round 8): /share-model, the gallery's Share yours. A
 // builder whose model was made in BrickLink Studio, LDCad, MLCad or any
 // other LDraw program chooses its file, and it has its own page (/m/<id>)

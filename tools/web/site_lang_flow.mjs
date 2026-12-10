@@ -426,6 +426,7 @@ async function modelSaid(browser, code, width, at) {
       `${where}: opens ${own} in ${code} (at ${new URL(tab.url()).pathname})`);
     const said = await tab.evaluate(() => ({
       name: document.querySelector("h1")?.textContent.trim() || "",
+      builder: document.querySelector(".shared-by .names b")?.textContent.trim() || "",
       title: document.title,
       crumbs: [...document.querySelectorAll(".crumbs a")].map((a) => [a.textContent.trim(), new URL(a.href).pathname]),
       alternates: Object.fromEntries([...document.querySelectorAll('link[rel="alternate"][hreflang]')]
@@ -437,7 +438,9 @@ async function modelSaid(browser, code, width, at) {
       more: [...document.querySelectorAll("#more .menu-list > a")].map((a) => a.textContent.trim()),
       heads: [...document.querySelectorAll(".rest section > h2")].map((h) => h.textContent.trim()),
     }));
-    check(said.title === script(code, "{name} — a Brickworks model", { name: said.name }), `${where}: its title says "${said.title}"`);
+    // Its builder in its title, where it credits one (seoaudit).
+    check(said.title === (said.builder ? script(code, "{name} by {builder} — a Brickworks model", { name: said.name, builder: said.builder })
+      : script(code, "{name} — a Brickworks model", { name: said.name })), `${where}: its title says "${said.title}"`);
     const want = { en: at, de: `/de${at}`, fr: `/fr${at}`, es: `/es${at}`, "x-default": at };
     check(JSON.stringify(said.alternates) === JSON.stringify(want) && said.canonical === own && said.url === own,
       `${where}: ${Object.keys(said.alternates).length} alternates, canonical and og:url ${said.canonical}`);

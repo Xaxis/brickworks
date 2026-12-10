@@ -13,8 +13,8 @@ Sharing gives a model a link anyone can open with no account: the model in 3D, i
 
 ## Share a model {#share}
 
-1. Turn the view to show the model as you want it seen: its pictures are taken from where the view is looking. Its card in the gallery is drawn as a photograph of it on a desk just after it is shared, so sharing waits for nothing; from a phone, Brickworks draws that photograph later.
-2. **File › Share…** (or **Share** on the toolbar). Share opens over the model with a picture of it at the top, as the link will show it, and its few controls: the name, **List it in the gallery**, the link and **Copy link** once it has one, and **Publish** at its foot, under the line that says publishing means you agree to the guidelines. **More options** opens the rest of the form, in Full as in Simple: who made it, About it, Tags, Kind, Licence, **Share progress**, **Enter** while [a challenge](/docs/challenges) is open, and [**Ask the builders**](/docs/talk#ask); and **Fewer options** puts it away again; what you set there is kept and sent either way. **Escape** or its **×** closes it.
+1. Turn the view to show the model as you want it seen: its pictures are taken from where the view is looking. Its card in the gallery is drawn as a photograph of it on a desk just after it is shared, so sharing waits for nothing; from a phone, Brickworks draws that photograph later. A model shared with its Hero (step 2) has the Hero as its card instead.
+2. **File › Share…** (or **Share** on the toolbar). Share opens over the model with a picture of it at the top, as the link will show it. When you have drawn the model's [Hero](/docs/render#hero) since you last changed it, that is the picture, and the card the link unfurls with. With none, **Use a Hero picture** under the picture draws one there in a few seconds (in a browser, on your own graphics card) and the link goes with it. Below it are its few controls: the name, **List it in the gallery**, the link and **Copy link** once it has one, and **Publish** at its foot, under the line that says publishing means you agree to the guidelines. **More options** opens the rest of the form, in Full as in Simple: who made it, About it, Tags, Kind, Licence, **Share progress**, **Enter** while [a challenge](/docs/challenges) is open, and [**Ask the builders**](/docs/talk#ask); and **Fewer options** puts it away again; what you set there is kept and sent either way. **Escape** or its **×** closes it.
 3. Give it a **Name**: the model's own, or, for one never named that is a single minifigure or sub-assembly, that one's.
 4. Under **More options**, tick **Show who made it** to put a name on its page: **The name to credit** is your profile's name when you have one.
 5. Tick **List it in the gallery** to put it in [the gallery](/docs/gallery) as well. Unticked, only people you send the link to find it. Ticking it ticks **Show who made it** too, so the build is on your profile and in your followers' feeds; untick that after if you want it in the gallery with no name. Listed with no name, a line under the two says so: it will not be on your profile or in your followers' feeds (it is still in [your own feed](/docs/profiles#feed)).
@@ -86,9 +86,9 @@ On a phone, **Share the files** hands the kit to your phone's own share sheet, w
 ui:a kit to post a model elsewhere
 -->
 
-## Share a model's file from the site {#from-a-file}
+## Upload a model file {#from-a-file}
 
-A model made in BrickLink Studio, LDCad, MLCad or another LDraw program can be shared without opening it in the app: **Share yours** in [the gallery](/docs/gallery) opens [brickworks.diy/share-model](/share-model).
+A model made in BrickLink Studio, LDCad, MLCad or another LDraw program can be shared without opening it in the app: **Upload a model file**, beside **Share a build** on the home page once you are signed in and at the foot of [the gallery](/docs/gallery), or **Share yours** by the gallery's title, opens [brickworks.diy/share-model](/share-model), **Upload a model file**.
 
 1. **Choose a file**, or drop it on the page: an LDraw file (`.ldr`, `.mpd` or `.dat`) or a BrickLink Studio file (`.io`). It is read in your browser, and nothing is sent until you share it. A file that is no model is refused, saying why.
 2. Its **Name** is read from the file; change it if you like. **What it is**, the **Licence** and **List it in the gallery** are as in the app.

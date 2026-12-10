@@ -526,12 +526,12 @@ ROOF_STYLES = {
     # rise: plates per stud up the pitch; top: what dresses each course's front row.
     'thatch': dict(rise=2, under=DARK_TAN, top=('54200', '2412b', '6141', None), top_w=(13, 3, 2, 1),
                    colours=((TAN, 5), (DARK_TAN, 5), (OLIVE_GREEN, 1)), moss=None, ridge='30367b',
-                   ridge_colour=DARK_TAN, eave='3665b'),
-    'slate': dict(rise=2, under=DBG, top=('85984',), top_w=(1,), colours=((DBG, 12), (BLACK, 1)), moss=None,
-                  ridge='3044b', ridge_colour=DBG, eave=None),
+                   ridge_colour=DARK_TAN, eave='3665b', cap_colour=DARK_TAN),
+    'slate': dict(rise=2, under=DBG, top=('85984',), top_w=(1,), colours=((LBG, 2), (DBG, 1)), moss=None,
+                  ridge='3044b', ridge_colour=DBG, eave=None, cap_colour=DBG),
     'pantile': dict(rise=2, under=REDDISH_BROWN, top=('98138', '54200'), top_w=(1, 1),
                     colours=((DARK_ORANGE, 6), (REDDISH_BROWN, 3), (MEDIUM_NOUGAT, 1)), ridge='3044b',
-                    ridge_colour=DARK_ORANGE, eave=None),
+                    ridge_colour=DARK_ORANGE, eave=None, cap_colour=REDDISH_BROWN),
 }
 
 
@@ -612,57 +612,147 @@ def _rx(a: float) -> tuple:
     return ((1, 0, 0), (0, c, -s), (0, s, c))
 
 
+def _obb_of(part: str, M: tuple, origin: tuple) -> tuple:
+    """A part's lattice body as an oriented box: centre, its three axes (unit, world) and half sizes, LDU."""
+    x0, y0, z0, x1, y1, z1 = body(part)
+    c = apply(M, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
+    return (tuple(c[i] + origin[i] for i in range(3)), [tuple(M[i][j] for i in range(3)) for j in range(3)],
+            ((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2))
+
+
+def _box_obb(lo: tuple, hi: tuple) -> tuple:
+    return (tuple((lo[i] + hi[i]) / 2 for i in range(3)), [(1, 0, 0), (0, 1, 0), (0, 0, 1)],
+            tuple((hi[i] - lo[i]) / 2 for i in range(3)))
+
+
+def _obb_hit(a: tuple, b: tuple, tol: float = 1.0) -> bool:
+    """Do two oriented boxes run into each other by more than tol LDU (separating axes: their faces' 6 and the
+    9 crossings)? Exact for turned and tipped parts, where the lattice boxes of Model.add are only a bound."""
+    ca, A, ha = a
+    cb, B, hb = b
+    d = tuple(cb[i] - ca[i] for i in range(3))
+
+    def dot(u, v):
+        return u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+    axes = list(A) + list(B)
+    for u in A:
+        for v in B:
+            cr = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+            n = math.sqrt(dot(cr, cr))
+            if n > 1e-6:
+                axes.append(tuple(t / n for t in cr))
+    for L in axes:
+        ra = sum(ha[i] * abs(dot(A[i], L)) for i in range(3))
+        rb = sum(hb[i] * abs(dot(B[i], L)) for i in range(3))
+        if abs(dot(d, L)) >= ra + rb - tol:
+            return False
+    return True
+
+
+def _hits_any(ob: tuple, others: list, tol: float = 1.0) -> bool:
+    return any(_obb_hit(ob, o, tol) for o in others)
+
+
+def _solve_pitch(D: float, nb: int, T0: float, TOP: float):
+    """The pitch (radians, 15-45 degrees) at which a back half nb rows long, tipped on its eave pin, touches with
+    its dressed top edge the underside of the front half tipped the other way on a pin D LDU off: or None."""
+    s_end = STUD * (nb - 1) + 10
+
+    def f(a):
+        return -D * math.sin(a) + s_end * math.sin(2 * a) + TOP * math.cos(2 * a) - (T0 - 0.5)
+    lo, hi = math.radians(15), math.radians(45)
+    if f(lo) * f(hi) > 0:
+        return None
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if f(lo) * f(mid) <= 0:
+            hi = mid
+        else:
+            lo = mid
+    return (lo + hi) / 2
+
+
 def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str = 'thatch', seed: int = 1,
-                pitch: float = 40.0, overhang: int = 1, gable_colour=WHITE) -> dict:
+                pitch: float | None = None, overhang: int = 1, gable_colour=WHITE, closed: bool = False,
+                boards=None, gable: str = 'stepped', timber=DARK_BROWN, ridge_colour=None) -> dict:
     """A pitched roof as 21325 and 21343 build theirs: two halves tipped on tilting hinges (3937 on the eave
     walls, 3938 under each half), ridge along x. Each half is a panel of two plates woven across each other
     (one piece whatever is on it) dressed in the style's courses as on a flat (thatch bands of grilles and
     cheese lips, a slate bond), tipped as one. The back half's top edge stands under the front half's underside
-    by half an LDU, the front running a stud on past it as the ridge's cap; the pitch is the one nearest
-    `pitch` (and at most 45 degrees) at which they meet so. Gables: plates stepped up the gable walls to just
-    under the halves.
+    by half an LDU, the front running on past it as the ridge's cap; the pitch is the one nearest `pitch` (and
+    at most 45 degrees) at which they meet so.
+
+    closed (techlib2, the critic's "the halves do not meet, the ridge steps"): a closed ridge. The front half
+    ends where its end face lies on the line of the back half's dressed top (at 45 degrees a square end and the
+    other half's face are one plane), so from the back the back's courses run on into the front's end with no
+    step; both halves' top courses are the ridge colour, a cap of tiles meeting at the apex from both sides, and
+    the pitch the nearest 45 at which the front's rows end within a few LDU of that line. No studs or holes show.
+    boards: a colour: a verge trim (each course's end studs flat tiles in that colour, so the roof's edge is a
+    clean band, not the courses' teeth) and, with gable='snot', bargeboards on the gables (21325's).
+    gable: 'stepped' (plates up the gable walls, half-timbered), 'snot' (snot_gable: smooth plaster tiles on the
+    side studs of 1 x 1 x 1 2/3 columns, posts, and bargeboards turned to the pitch over its stepped top) or None.
 
     x, y, z: the outer corner of the walls' tops (y plates up); length studs along the ridge (gable wall to gable
-    wall), depth eave wall to eave wall. Returns {'top': the ridge's top in plates, 'pitch': degrees}."""
+    wall), depth eave wall to eave wall. Returns {'top': the ridge's top in plates, 'pitch': degrees, 'step': the
+    LDU the front's end stands off the back's top line (closed), 'under': a function z (LDU) -> the lowest
+    underside of the halves there (LDU)}."""
     st = ROOF_STYLES[style]
     rng = random.Random(seed)
+    if pitch is None:
+        pitch = 45.0 if closed else 40.0
     zf, zb = z + depth - 1, z                           # the eave walls' rows: front (+z) and back
     pin_y = y * PLATE + 14                              # a tilting hinge's pin: 14 LDU over its base's foot
     pf, pb = zf * STUD + 10, zb * STUD + 10
     D = pf - pb
     T0, T1, TOP = 10, 26, 34                            # a panel's underside, top, dressed top over its pin
     best = None
-    for nb in range(2, 24):
-        s_end = STUD * (nb - 1) + 10
-
-        def f(a):
-            return -D * math.sin(a) + s_end * math.sin(2 * a) + TOP * math.cos(2 * a) - (T0 - 0.5)
-        lo, hi = math.radians(15), math.radians(45)
-        if f(lo) * f(hi) > 0:
+    # closed, the back half's top course may stand on one or two plates (a raised ridge course): three more
+    # pitches a depth, so the front's rows can end nearer the contact
+    for nb, raise_ in ((nb, r) for nb in range(2, 24) for r in ((0, 1, 2) if closed else (0,))):
+        topb = TOP + PLATE * raise_
+        a = _solve_pitch(D, nb, T0, topb)
+        if a is None:
             continue
-        for _ in range(60):
-            mid = (lo + hi) / 2
-            if f(lo) * f(mid) <= 0:
-                hi = mid
-            else:
-                lo = mid
-        a = (lo + hi) / 2
-        if best is None or abs(math.degrees(a) - pitch) < abs(math.degrees(best[1]) - pitch):
-            best = (nb, a)
+        sa, ca = math.sin(a), math.cos(a)
+        s_end = STUD * (nb - 1) + 10
+        # the contact point C (the back half's dressed top edge), in the front half's slope distance
+        cy = pin_y + s_end * sa + topb * ca
+        cz = pb + s_end * ca - topb * sa
+        s_c = (cy - pin_y) * sa - (cz - pf) * ca
+        if closed:
+            # the front's rows end at or just past C: its end face then stands off the back's top line by
+            # step * sin 2a (a negative step leaves the halves that far apart: at most 1.5, the audit's ridge gap)
+            nf = max(2, math.ceil((s_c - 10 - 1.5) / STUD) + 1)
+            step = STUD * (nf - 1) + 10 - s_c
+            score = abs(math.degrees(a) - pitch) + 2.0 * abs(step)
+        else:
+            nf = math.ceil(s_c / STUD) + 1
+            step = STUD * (nf - 1) + 10 - s_c
+            score = abs(math.degrees(a) - pitch)
+        if best is None or score < best[0]:
+            best = (score, nb, a, nf, s_c, step, raise_)
     if best is None:
         m.problems.append(f'hinged_roof: no pitch meets over a depth of {depth}')
         return {'top': y, 'pitch': 0}
-    nb, a = best
-    s_end = STUD * (nb - 1) + 10
+    _, nb, a, nf, s_c, step, raise_ = best
     sa, ca = math.sin(a), math.cos(a)
-    # the contact point C (the back half's dressed top edge), in the front half's slope distance
-    cy = pin_y + s_end * sa + TOP * ca
-    cz = pb + s_end * ca - TOP * sa
-    s_c = (cy - pin_y) * sa - (cz - pf) * ca
-    nf = math.ceil(s_c / STUD) + 1
+    cy = pin_y + (STUD * (nb - 1) + 10) * sa + (TOP + PLATE * raise_) * ca
     x0, L = x - 1, length + 2
     topmix = mix(*st['colours'])
+    rc = ridge_colour if ridge_colour is not None else st['ridge_colour']
     hinge_xs = list(range(x + 1, x + length - 2, 3))
+    placed = {True: [], False: []}                      # each half's parts in the world: (part, colour, o, M, note)
+
+    def tip(front: bool, local: Model) -> list:
+        R = _rx(a if front else -a)
+        pin = (0.0, pin_y, pf if front else pb)
+        out = []
+        for p in local.parts:
+            o = p['origin']
+            w = apply(R, (o[0] - pin[0], o[1] - pin[1], o[2] - pin[2]))
+            out.append((p['part'], p['colour'], (w[0] + pin[0], w[1] + pin[1], w[2] + pin[2]), mul(R, p['M']),
+                        p['note']))
+        return out
 
     def half(front: bool):
         n = nf if front else nb
@@ -682,20 +772,38 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
             up = (row - r) if front else (r - row)      # courses above the hinge row
             if (not front and up == n - 1) or (front and STUD * up + 10 > s_c - 10):
                 # the cap: one continuous ridge along the top, grille tiles for thatch (a bound roll of
-                # straw), plain tiles for the rest
+                # straw), plain tiles for the rest; closed, both halves' top courses in the ridge colour
                 cap = GRILLE1 if style == 'thatch' else TILE1
-                run(local, cap, st['ridge_colour'] if front else topmix, x0, y + 5, r, L, 'x', rng,
+                # closed, the front's top row is the ridge's cap: two plates up, a plate over every course (a
+                # slate or cheese lip is two plates), in the style's darker cap colour, so it sits on the ridge
+                # its whole length, seen from the front and the side (the lead's look: "a cap row that clearly
+                # sits on top of the ridge"). Its end runs on along its normal past the back's top edge: under 45
+                # degrees that is steeper than the back's face, so it stands clear of it
+                lift = (2 if closed else 0) if front else raise_
+                cc = st['cap_colour'] if (closed and front and ridge_colour is None) else rc
+                xs, n_x = (x0 + 1, L - 2) if boards is not None else (x0, L)
+                for q in range(lift):
+                    run(local, PLATE1, cc if made_in('3024', cc) else st['under'], xs, y + 5 + q, r, n_x, 'x',
+                        rng, note=f'{style} ridge course')
+                run(local, cap, cc if (front or closed) else topmix, xs, y + 5 + lift, r, n_x, 'x', rng,
                     note=f'{style} {"cap" if front else "top"}')
+                if boards is not None:
+                    # the back's top row bears the front's underside: its verge studs no prouder than its cap;
+                    # the closed front's cap and its verge one height
+                    for vx in (x0, x0 + L - 1):
+                        _verge(local, boards, vx, y + 5, r,
+                               lift if (closed and front) else lift + (1 if front else 0), style)
+                continue
+            if boards is not None:
+                # a verge trim: the courses end a stud in from each verge, the end studs a plate and a tile in the
+                # boards' colour standing a plate over the courses, so the roof's edge is a clean raised band
+                # (21325's verge boards), not the courses' teeth
+                _dress(local, st, style, x0 + 1, L - 2, y + 5, r, 1 if front else 0, rng, topmix, k)
+                for vx in (x0, x0 + L - 1):
+                    _verge(local, boards, vx, y + 5, r, 1, style)
                 continue
             _dress(local, st, style, x0, L, y + 5, r, 1 if front else 0, rng, topmix, k)
-        R = _rx(a if front else -a)
-        pin = (0.0, pin_y, pf if front else pb)
-        for p in local.parts:
-            o = p['origin']
-            rel = (o[0] - pin[0], o[1] - pin[1], o[2] - pin[2])
-            w = apply(R, rel)
-            m.add_at(p['part'], p['colour'], (w[0] + pin[0], w[1] + pin[1], w[2] + pin[2]), mul(R, p['M']),
-                     note=p['note'], check=False)
+        placed[front] = tip(front, local)
         m.problems.extend(local.problems)
 
     for hx in hinge_xs:
@@ -703,6 +811,28 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
         m.add('3937', DBG, hx, y, zb, 2, note=f'{style} hinge base')
     half(False)
     half(True)
+    for front in (False, True):
+        for (part, colour, o, M, note) in placed[front]:
+            m.add_at(part, colour, o, M, note=note, check=False)
+
+    def under(zz: float):
+        """The lowest underside of the halves over z (LDU), where a half reaches over it, else None."""
+        hs = []
+        for (front, pz, n) in ((True, pf, nf), (False, pb, nb)):
+            s = (((pz - zz) if front else (zz - pz)) + T0 * sa) / ca
+            if -(10 + STUD * overhang) <= s <= STUD * (n - 1) + 10:
+                hs.append(pin_y + s * sa + T0 * ca)
+        return min(hs) if hs else None
+    info = {'top': math.ceil((cy + 26) / PLATE), 'pitch': round(math.degrees(a), 1), 'step': round(step, 1),
+            'under': under}
+    if gable == 'snot':
+        lines = {'a': a, 'pin_y': pin_y, 'pf': pf, 'pb': pb, 'T0': T0}
+        info['gables'] = [snot_gable(m, gx, y, z, depth, face, under, rng, colour=gable_colour, timber=timber,
+                                     board=boards, lines=lines if boards is not None else None)
+                          for gx, face in ((x, '-x'), (x + length - 1, '+x'))]
+        return info
+    if gable is None:
+        return info
     # gables: plates up each gable wall to just under the halves (their undersides, studs and all, clear): the
     # lowest a half's underside comes over the cell, where the half reaches over it (from its eave overhang to
     # its top edge)
@@ -727,8 +857,211 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                     _column(m, DARK_BROWN if post else gable_colour, gx, y, zz, plates - 1, rng,
                             note=f'{style} gable')
                 m.add('3024', DARK_BROWN, gx, y + plates - 1, zz, note=f'{style} gable rafter')
-    ridge_top = (cy + 26) / PLATE
-    return {'top': math.ceil(ridge_top), 'pitch': round(math.degrees(a), 1)}
+    return info
+
+
+def _verge(m: Model, colour, x: int, y: int, r: int, plates: int, style: str):
+    """A roof's verge stud: plates under a tile, standing a plate over the course beside it."""
+    for q in range(plates):
+        m.add('3024', colour, x, y + q, r, note=f'{style} verge')
+    m.add('3070b', colour, x, y + plates, r, note=f'{style} verge')
+
+
+def snot_gable(m: Model, gx: int, y: int, z: int, depth: int, face: str, under, rng: random.Random,
+               colour=WHITE, timber=DARK_BROWN, board=REDDISH_BROWN, lines=None, posts: bool = True) -> dict:
+    """A gable built sideways under a pitched roof (10350 Tudor Corner's plaster gables, 21325's bargeboards).
+
+    On the gable wall's top (column gx, rows z .. z + depth - 1, y plates up): a dark sill plate, then in every
+    row a column of 1 x 1 x 1 2/3 bricks with two side studs (32952) turned out toward face ('-x' or '+x'), each
+    column on its own few plates so its top comes within 8 LDU of the roof over it (under: z in LDU -> the
+    roof's underside there, or None); on their side studs a face of tiles standing on end: smooth plaster with
+    two dark posts symmetric about the middle, no studs and no plate seams. Over the face's stepped top, on each
+    side, a bargeboard: a 2-wide plate tiled smooth, turned in the gable's plane to the roof's pitch on one stud
+    of the face (a 1 x 1 plate there instead of a tile, the pivot), its top edge 1-4 LDU under the roof all
+    along, so no stair-step shows: the front's board runs to the apex, the back's stops against it. (A 1-wide
+    board grips only along its middle, which a face cell's middle never brings nearer than about 15 LDU under
+    the roof, square to it: tried, it found no board at depth 9 or 18 and stopped 15-19 LDU short at others.)
+    lines: the roof's geometry (hinged_roof passes it): {'a', 'pin_y', 'pf', 'pb', 'T0'}; without it, no boards.
+    Returns {'columns', 'cells', 'boards': [(side, plate, LDU under the roof, LDU short of its stop)]}."""
+    rot = 3 if face == '-x' else 1                      # 32952's side studs face +z at rot 0
+    xt = gx * STUD - 8 if face == '-x' else (gx + 1) * STUD   # the face tiles' low x
+    # the sill: a dark plate run along the wall's top
+    run(m, PLATE1, timber, gx, y, z, depth, 'z', rng, note='gable sill')
+    base = (y + 1) * PLATE
+    col_of = {}                                         # column -> (plates under its 32952s, 32952s)
+    U = {}
+    for i in range(depth):
+        z0 = (z + i) * STUD
+        us = [under(z0 + t) for t in range(0, 21, 2)]
+        if any(u is None for u in us):
+            continue
+        U[i] = min(us)
+        best = None
+        for p in range(5):
+            n = int((U[i] - 1 - base - PLATE * p) // 40)
+            if n >= 1 and (best is None or PLATE * p + 40 * n > PLATE * best[0] + 40 * best[1]):
+                best = (p, n)
+        if best:
+            col_of[i] = best
+
+    def cell_y(i, k):
+        p, _n = col_of[i]
+        return base + PLATE * p + 20 * k                # the cell's foot
+
+    # the boards' pivots: a face cell whose middle stands 11-14 LDU under the roof's underside line, measured
+    # square to it (the board's upper row then sits on it, its top edge 1-4 LDU under the roof), chosen so the
+    # board's end comes nearest where it must stop
+    boards = []
+    pivots = {}
+    if lines and board is not None:
+        a = lines['a']
+        sa, ca = math.sin(a), math.cos(a)
+        T0, pin_y = lines['T0'], lines['pin_y']
+        # (z, y) points: each side's underside line, a point on it, its direction toward the apex, its normal down
+        F0, dF, nF = (lines['pf'] + T0 * sa, pin_y + T0 * ca), (-ca, sa), (-sa, -ca)
+        B0, dB, nB = (lines['pb'] - T0 * sa, pin_y + T0 * ca), (ca, sa), (sa, -ca)
+
+        def dot(u, v):
+            return u[0] * v[0] + u[1] * v[1]
+
+        def sub(u, v):
+            return (u[0] - v[0], u[1] - v[1])
+
+        def meet(p0, d0, p1, d1):
+            # where p0 + t d0 meets p1 + s d1: t
+            det = d0[0] * (-d1[1]) - d0[1] * (-d1[0])
+            r = sub(p1, p0)
+            return (r[0] * (-d1[1]) - r[1] * (-d1[0])) / det
+        sides = []
+        for side, P0, d, n, edge_z in (('front', F0, dF, nF, (z + depth) * STUD), ('back', B0, dB, nB, z * STUD)):
+            sides.append((side, P0, d, n, edge_z))
+        chosen = {}
+        for side, P0, d, n, edge_z in sides:
+            best = None
+            for i, (p, nn) in col_of.items():
+                for pp in range(5):
+                    n2 = int((U[i] - 1 - base - PLATE * pp) // 40)
+                    if n2 < 1:
+                        continue
+                    # the pivot a 1 x 1 plate on cell k's stud, or a jumper over cells k and k + 1 (its stud half
+                    # a cell higher: twice the places a board can sit)
+                    for k, rp, jump in ((k, rp, jump) for k in range(2 * n2) for rp in (0, 1) for jump in (0, 1)
+                                        if k + jump < 2 * n2):
+                        c = ((z + i) * STUD + 10, base + PLATE * pp + 20 * k + (20 if jump else 10))
+                        dist = dot(sub(c, P0), n)
+                        # the pivot under the board's lower row (30 LDU under its top edge) or upper row (10)
+                        g = dist - (10 if rp else 30)
+                        if not 1.0 <= g <= 4.0:
+                            continue
+                        # the board's top edge: the underside line moved g down; where the board must stop
+                        Q = (P0[0] + g * n[0], P0[1] + g * n[1])
+                        tP = dot(sub(c, Q), d)
+                        if side == 'front':
+                            # the apex: where the top edge meets the back half's underside, 2 LDU short
+                            tA = meet(Q, d, B0, dB) - 2
+                        else:
+                            fr = chosen.get('front')
+                            if fr is None:
+                                continue
+                            # against the front board's lower edge (40 under its top edge), 2 LDU short
+                            gF = fr['g']
+                            QF = (F0[0] + (gF + 40) * nF[0], F0[1] + (gF + 40) * nF[1])
+                            tA = meet(Q, d, QF, dF) - 2
+                        j = math.floor((tA - tP - 10) / 20)
+                        if j < 0:
+                            continue
+                        gap = tA - (tP + 10 + 20 * j)
+                        # the eave end: the top edge's t over the gable's outer edge, reached by k2 cells below
+                        tE = (edge_z - Q[0]) / d[0]
+                        k2 = max(0, math.ceil((tP - 10 - tE) / 20))
+                        N = j + 1 + k2
+                        score = gap + (0 if pp == p else 0.5)
+                        if N <= 12 and (best is None or score < best[0]):
+                            best = (score, dict(i=i, p=pp, k=k, g=g, j=j, k2=k2, N=N, gap=gap, c=c, rp=rp,
+                                                jump=jump))
+            if best:
+                chosen[side] = best[1]
+        for side, info in chosen.items():
+            col_of[info['i']] = (info['p'], int((U[info['i']] - 1 - base - PLATE * info['p']) // 40))
+            pivots[(info['i'], info['k'])] = side
+            if info['jump']:
+                pivots[(info['i'], info['k'] + 1)] = side + ' upper'
+    # the eave corners, too low for a 32952: plates up to just under the roof (else a dark gap shows the hinges)
+    for i in sorted(set(U) - set(col_of)):
+        for t in range(int((U[i] - 1 - base) // PLATE)):
+            m.add('3024', colour if made_in('3024', colour) else WHITE, gx, y + 1 + t, z + i, note='gable corner')
+    # the core: plates then 32952s in each column
+    for i, (p, n) in sorted(col_of.items()):
+        for t in range(p):
+            m.add('3024', colour if made_in('3024', colour) else WHITE, gx, y + 1 + t, z + i, note='gable column')
+        for j in range(n):
+            lo, _hi = box_of('32952', rot_y(rot), (0, 0, 0))
+            o = (gx * STUD - lo[0], base + PLATE * p + 40 * j - lo[1], (z + i) * STUD - lo[2])
+            m.add_at('32952', colour if made_in('32952', colour) else WHITE, o, rot_y(rot), note='gable column')
+    # the face: tiles on end up each column, the posts dark, the pivots 1 x 1 plates
+    mid = depth / 2
+    post_cols = {i for i in range(depth) if abs(i + 0.5 - mid) in (1.5, 2.0)} if posts else set()
+    cells = set()
+    for i, (p, n) in sorted(col_of.items()):
+        col = timber if i in post_cols else colour
+        ks = [k for k in range(2 * n) if (i, k) not in pivots]
+        cells |= {(i, k) for k in range(2 * n)}
+        for k in [k for k in range(2 * n) if (i, k) in pivots and 'upper' not in pivots[(i, k)]]:
+            jump = chosen[pivots[(i, k)]]['jump']
+            m.add_face('3794b' if jump else '3024', board, face, (xt, cell_y(i, k), (z + i) * STUD), 0,
+                       note='bargeboard pivot')
+        for seg in _segments(ks):
+            pieces = split(len(seg), lengths(TILE1, col), rng)
+            at = seg[0]
+            for q in pieces:
+                m.add_face(TILE1[q], col, face, (xt, cell_y(i, at), (z + i) * STUD), 0,
+                           note='gable post' if i in post_cols else 'gable plaster')
+                at += q
+    # the boards: a 2-wide plate on the pivot, smooth tiles on it, turned to the pitch about the pivot's stud. The
+    # plate is hidden under the tiles but for its edge: where the board's colour has no plate that long (dark brown
+    # stops at 2 x 6), the nearest dark one that has it (round 3 dropped a depth-13 house's boards without a word:
+    # its stepped gable showed bare, "jagged plaster")
+    def carrier(p):
+        return next((c for c in (board, BLACK, DARK_BROWN, REDDISH_BROWN) if made_in(p, c)), None)
+    if pivots:
+        PL = {k: p for k, p in PLATE2.items() if carrier(p) is not None}
+        xp = xt - 8 if face == '-x' else xt + 8          # the board plate's low x, on the face
+        xtile = xt - 16 if face == '-x' else xt + 16
+        for (i, k), side in pivots.items():
+            if 'upper' in side:
+                continue
+            info = chosen[side]
+            N = min((n for n in PL if n >= info['N']), default=None)
+            if N is None:
+                m.problems.append(f'snot_gable: no 2-wide plate {info["N"]} long for the {side} board')
+                continue
+            extra = N - info['N']
+            zc, yc = info['c']
+            # unturned, the board lies along z with the pivot in its upper row; the front board's -z end is its
+            # apex end, the back board's +z end
+            below = info['j'] if side == 'front' else info['k2'] + extra
+            z_lo, y_lo = zc - 10 - 20 * below, yc - 10 - 20 * info['rp']
+            local = Model('board')
+            local.add_face(PL[N], carrier(PL[N]), face, (xp, y_lo, z_lo), 1, note='bargeboard', check=False)
+            # tiled smooth in the board's colour, both rows: one board two studs deep from the eave to the apex
+            # (21325's thick bargeboards); a lower row in the plaster's colour read as loose white tiles
+            for row, col in ((1, board), (0, board)):
+                col = col if all(made_in(TILE1[q], col) for q in (1, 2, 4)) else board
+                pieces = split(N, lengths(TILE1, col), rng)
+                at = 0
+                for q in pieces:
+                    local.add_face(TILE1[q], col, face, (xtile, y_lo + 20 * row, z_lo + 20 * at), 1,
+                                   note='bargeboard', check=False)
+                    at += q
+            th = a if side == 'front' else -a
+            R = _rx(th)
+            for prt in local.parts:
+                o = prt['origin']
+                w = apply(R, (0.0, o[1] - yc, o[2] - zc))
+                m.add_at(prt['part'], prt['colour'], (o[0], w[1] + yc, w[2] + zc), mul(R, prt['M']),
+                         note=prt['note'], check=False)
+            boards.append((side, PL[N], round(info['g'], 1), round(info['gap'], 1)))
+    return {'columns': sum(n for (_p, n) in col_of.values()), 'cells': cells, 'boards': boards}
 
 
 def _row_course(zz, z, depth, overhang, rows):
@@ -769,13 +1102,15 @@ def _dress(m, st, style, x0, L, y, r, side, rng, topmix, k):
         return
     if style == 'slate':
         # 1 x 2 slates in a running bond: every second course starts with a half slate, so each joint sits over
-        # the middle of the slate below and the courses read as courses; the eave course doubled in black
+        # the middle of the slate below and the courses read as courses; two greys by course, light with every
+        # third dark, the eave course dark (the lead: "the scattered black tiles are back: two greys in courses")
+        tone = DBG if k % 3 == 0 else LBG
         at = 0
         if k % 2:
-            m.add('54200', topmix(rng), x0, y, r, rot, note=f'slate {k}')
+            m.add('54200', tone, x0, y, r, rot, note=f'slate {k}')
             at = 1
         while at < L:
-            c = BLACK if k == 0 else topmix(rng)
+            c = tone
             if at + 2 <= L:
                 m.add('85984', c, x0 + at, y, r, rot, note=f'slate {k}')
                 at += 2
@@ -899,12 +1234,21 @@ def bark_trunk(m: Model, x: int, y: int, z: int, layers: int, rng: random.Random
 def roots(m: Model, x: int, y: int, z: int, rng: random.Random, colours=((REDDISH_BROWN, 3), (DARK_BROWN, 2)),
           note='roots'):
     """Root buttresses round a 2 x 2 trunk at (x, z): slopes running down and out on every side, long and short,
-    and double-convex corners."""
+    and double-convex corners. A root yields to what already stands where it would run (a wall, a path's edge):
+    it is left off, the others as they were."""
     cm = mix(*colours)
 
-    def col(part):
-        c = cm(rng)
-        return c if made_in(part, c) else REDDISH_BROWN
+    def lay(part, cx, cz, rot):
+        c = cm(rng)                      # drawn first, so a root left off changes none of the others
+        c = c if made_in(part, c) else REDDISH_BROWN
+        M = rot_y(rot)
+        lo0, _ = box_of(part, M, (0, 0, 0))
+        lo, hi = box_of(part, M, (cx * STUD - lo0[0], y * PLATE - lo0[1], cz * STUD - lo0[2]))
+        for k in m._near(lo, hi):
+            o = m.parts[k]
+            if all(min(hi[i], o['hi'][i]) - max(lo[i], o['lo'][i]) > 1.0 for i in range(3)):
+                return
+        m.add(part, c, cx, y, cz, rot, note=note)
 
     sides = [('-z', 2, lambda i: (x + i, z - 2), lambda i: (x + i, z - 3)),
              ('+z', 0, lambda i: (x + i, z + 2), lambda i: (x + i, z + 2)),
@@ -915,19 +1259,19 @@ def roots(m: Model, x: int, y: int, z: int, rng: random.Random, colours=((REDDIS
             pick = rng.random()
             if pick < 0.35:
                 cx, cz = three(i)
-                m.add('4286', col('4286'), cx, y, cz, rot, note=note)
+                lay('4286', cx, cz, rot)
             elif pick < 0.85:
                 cx, cz = two(i)
-                m.add('3040b', col('3040b'), cx, y, cz, rot, note=note)
+                lay('3040b', cx, cz, rot)
             else:
                 cx, cz = two(i)
                 # a short root: a cheese slope against the trunk
                 hx, hz = {0: (cx, cz), 1: (cx, cz), 2: (cx, cz + 1), 3: (cx + 1, cz)}[rot]
-                m.add('54200', col('54200'), hx, y, hz, rot, note=note)
+                lay('54200', hx, hz, rot)
     # corners: a double convex slope with its high corner against the trunk's corner
     for (cx, cz, rot) in ((x - 2, z - 2, 2), (x + 2, z - 2, 1), (x + 2, z + 2, 0), (x - 2, z + 2, 3)):
         if rng.random() < 0.75:
-            m.add('3045', col('3045'), cx, y, cz, rot, note=note)
+            lay('3045', cx, cz, rot)
 
 
 def _leaf(m: Model, part: str, colour: int, sx: int, sy: float, sz: int, rot: int, note: str):
@@ -1050,7 +1394,7 @@ def deciduous_tree(m: Model, x: int, y: int, z: int, species: str = 'oak', seed:
 
 
 def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list, colour_of, per_tier: int = 6,
-                 gaps=(2,), rng: random.Random | None = None):
+                 gaps=(2,), rng: random.Random | None = None, arc: tuple | None = None):
     """Tiers of 6 x 5 leaves above a first tier (tiers[0]): each leaf on a stud of a leaf of the tier below,
     chosen nearest a point on the tier's circle (radii[t - 1] studs from (cx, cz)) in each of per_tier
     directions, facing out, where its box touches no other part. gaps: how many plates over the leaf below each
@@ -1061,8 +1405,13 @@ def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list
         radius = radii[t - 1]
         tiers.append([])
         below = tiers[t - 1]
-        targets = [(math.cos(a) * radius, math.sin(a) * radius)
-                   for a in [math.radians(30 * t + 360 / per_tier * i) for i in range(per_tier)]]
+        if arc:
+            # only toward one side (a limb's cluster reaches out, not back over the trunk): spread over the arc,
+            # degrees from +x toward +z
+            angs = [arc[0] + (arc[1] - arc[0]) * (i + 0.5 + 0.25 * (t % 2)) / per_tier for i in range(per_tier)]
+        else:
+            angs = [30 * t + 360 / per_tier * i for i in range(per_tier)]
+        targets = [(math.cos(math.radians(a)) * radius, math.sin(math.radians(a)) * radius) for a in angs]
         for (tx, tz) in targets:
             gap = gaps[0] if len(gaps) == 1 else rng.choice(gaps)
             best = None
@@ -1178,6 +1527,283 @@ def conifer(m: Model, x: int, y: int, z: int, seed: int = 1, snow: bool = False)
     m.add('4589', DARK_GREEN if made_in('4589', DARK_GREEN) else GREEN, mid[0] - 0.5, h, mid[1] - 0.5,
           note='fir tip')
     return {'top': h + 3}
+
+
+# A branching tree's sizes. trunk: bark layers; forks: the limbs out of each fork, (direction, tilt degrees, log
+# bricks); a fork's limbs leave its ledge on the sides named (0 +z, 1 +x, 2 -z, 3 -x); between forks the trunk
+# climbs on in 2 x 2 round bricks; leader: the trunk's round bricks over the top fork; cluster and top: a limb's
+# and the leader's leaves, as (radii of the tiers over the hub leaf, leaves a tier).
+BRANCHING = {
+    # an apple tree pruned to an open centre: four scaffold limbs on two forks, no leader
+    'orchard': dict(trunk=2, between=1, forks=[[(0, 38, 1), (2, 30, 1)], [(1, 44, 1), (3, 34, 2)]],
+                    cluster='full', tufts=2),
+    # the orchard tree's limbs nearer upright (16-24 degrees): a crown about half as wide and higher, for a tree
+    # that must stand within a base's edge (Pippin's front tree, 44-degree limbs, reached 11 studs out)
+    'upright': dict(trunk=2, between=1, forks=[[(0, 20, 1), (2, 16, 1)], [(1, 24, 1), (3, 18, 2)]],
+                    cluster='full', tufts=2),
+    # five limbs on three forks, the last nearly upright and longest, over the others
+    'big': dict(trunk=4, between=2, forks=[[(0, 36, 2), (2, 44, 3)], [(1, 40, 3), (3, 30, 2)], [(0, 12, 4)]],
+                cluster='full', tufts=2),
+    # a young tree: short limbs, two leaves on each (four ways, so a tree against a wall keeps two or three)
+    'young': dict(trunk=1, between=1, forks=[[(0, 22, 1), (2, 26, 1)], [(1, 20, 1), (3, 24, 1)]],
+                  cluster='hub', tufts=1, roots=False, fruit=False),
+}
+FRUIT = {'apple': ('6141', ((RED, 3), (DARK_RED, 1))), 'blossom': ('33291', ((WHITE, 2), (BRIGHT_PINK, 3))),
+         None: None}
+
+
+def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', fruit: str | None = 'apple',
+                   seed: int = 1, leaves=None, away=(), clear: list = ()) -> dict:
+    """A tree whose trunk forks into limbs, as 21318 Tree House builds its crown on hinged arms: flared roots and
+    a bark-dressed 2 x 2 trunk (x, z its corner cell) on the surface at y; at each fork a 2 x 4 plate across the
+    trunk carries tilting hinges (3937/3938, the roof's hinge) on its ends, and on each hinge a limb of log
+    bricks (30136) leans out at its own angle (24-44 degrees off upright) in its own direction; each limb ends in
+    a cluster of 6 x 5 and 4 x 3 leaves stepped up round a hub on twigs of round plates, at the limb's lean, so
+    the clusters face every way at different heights with the limbs showing between them; the trunk climbs on
+    between forks in round bricks to a leader's level crown; fruit (red round plates) or blossom tucked on the
+    lower leaves' studs, under the leaves above. size: 'orchard' (4 limbs, about 12 studs across, 26 plates
+    tall), 'big' (5 limbs on three forks, about 18 across, 45 tall) or 'young' (3 short limbs). away: sides
+    (0 +z, 1 +x, 2 -z, 3 -x) no limb grows toward (a wall stands there). Each limb's lean is its own, or the
+    nearest that keeps its parts, as oriented boxes, off the limbs already laid and off clear (oriented boxes of
+    what stands near: a house, another tree). Returns {'top', 'limbs', 'leaves'}."""
+    sp = BRANCHING[size]
+    rng = random.Random(seed)
+    # leaves by tier (the critic: "four greens mixed read as noise"): dark green on the hub leaves (inside and
+    # under), green over them, a little bright green on top where the light falls; or one mix given
+    tiered = (((DARK_GREEN, 1),), ((GREEN, 3), (DARK_GREEN, 1)), ((GREEN, 2), (BRIGHT_GREEN, 1)))
+
+    def tier_mix(t):
+        return mix(*leaves) if leaves else mix(*tiered[min(t, len(tiered) - 1)])
+    fr = FRUIT[fruit]
+    if sp.get('roots', True):
+        roots(m, x, y, z, rng)
+    bark_trunk(m, x, y, z, sp['trunk'], rng)
+    h = y + 3 * sp['trunk']
+    C = ((x + 1) * STUD, 0.0, (z + 1) * STUD)          # the trunk's axis
+    tree: list = list(clear)                            # oriented boxes the crown keeps off, and what it lays
+
+    def moved(parts, R=None, pin=None, k=0) -> list:
+        """Parts [(part, colour, origin, M, note)] of a +z limb on the lattice, tipped by R about the pin, then
+        turned k quarter turns about the trunk's axis."""
+        Ry = rot_y(k)
+        out = []
+        for (part, colour, o, M, note) in parts:
+            if R is not None:
+                w = apply(R, (o[0] - pin[0], o[1] - pin[1], o[2] - pin[2]))
+                o, M = (w[0] + pin[0], w[1] + pin[1], w[2] + pin[2]), mul(R, M)
+            w = apply(Ry, (o[0] - C[0], o[1], o[2] - C[2]))
+            out.append((part, colour, (w[0] + C[0], w[1], w[2] + C[2]), mul(Ry, M), note))
+        return out
+
+    # what the trunk lays after each fork (its round bricks, the next forks' ledges, the sawn top), as oriented
+    # boxes by the fork before them: a limb's crown keeps off them too, laid later or not
+    ahead = []
+    hh = h
+    for f, fork in enumerate(sp['forks']):
+        if f:
+            lo, _hi = box_of('3941', FACE['up'], (0, 0, 0))
+            for _ in range(sp['between']):
+                ahead.append((f, _obb_of('3941', FACE['up'], (x * STUD - lo[0], hh * PLATE - lo[1],
+                                                              z * STUD - lo[2]))))
+                hh += 3
+            along = fork[0][0] % 2 == 0
+            M3795 = rot_y(1 if along else 0)
+            lo, _hi = box_of('3795', M3795, (0, 0, 0))
+            o = ((x if along else x - 2) * STUD - lo[0], hh * PLATE - lo[1], (z - 2 if along else z) * STUD - lo[2])
+            ahead.append((f, _obb_of('3795', M3795, o)))
+        hh += 1
+    lo, _hi = box_of('3068b', FACE['up'], (0, 0, 0))
+    ahead.append((len(sp['forks']), _obb_of('3068b', FACE['up'],
+                                            (x * STUD - lo[0], hh * PLATE - lo[1], z * STUD - lo[2]))))
+    fork_now = [0]
+
+    def clashes(parts) -> int:
+        # a leaf's moulding droops a little past its lattice body: keep 1 LDU clear, not just touching
+        later = [ob for (f, ob) in ahead if f > fork_now[0]]
+        return sum(1 for (p, _c, o, M, _n) in parts if _hits_any(_obb_of(p, M, o), tree + later, tol=-1.0))
+
+    def lay(parts) -> int:
+        for (p, c, o, M, note) in parts:
+            m.add_at(p, c, o, M, note=note, check=False)
+            tree.append(_obb_of(p, M, o))
+        return sum(1 for (p, *_r) in parts if p in ('2417', '2423'))
+
+    def leaf_colour(t):
+        c = tier_mix(t)(rng)
+        return c if made_in('2423', c) else GREEN
+
+    def fits(local: Model, part, origin, M, skip=()):
+        ob = _obb_of(part, M, origin)
+        return not _hits_any(ob, [_obb_of(p['part'], p['M'], p['origin'])
+                                  for i, p in enumerate(local.parts) if i not in skip], tol=0.5)
+
+    def seat(local: Model, host: int, part, colour, dx, dz, deg, note):
+        """part on the host's top stud at (dx, dz) in the host's own frame, turned deg more; None if it would
+        meet what is laid."""
+        h = local.parts[host]
+        w = apply(h['M'], (dx, 0, dz))
+        o = (h['origin'][0] + w[0], h['origin'][1] + PLATE, h['origin'][2] + w[2])
+        M = mul(h['M'], yaw(deg))
+        if not fits(local, part, o, M, skip=(host,)):
+            return None
+        return local.add_at(part, colour, o, M, note=note, check=False)
+
+    def cluster(local: Model, hx: int, hy: int, hz: int, spec, turn0: int, tag: str):
+        """A crown of small leaves at the limb's end, as 21325's apple tree: many 4 x 3 leaves and three-leaf
+        plates, not big fans (the lead's look: "the 8-point fan clusters read as plastic stars"). On a 4 x 4
+        hub centred on the limb, a 4 x 3 leaf on each corner stud points out from its corner (corners 60 LDU
+        apart, so no leaf covers another's twig), the four climbing a plate apart on twigs of round plates (a
+        spiral) and turned up to 15 degrees off square; over them a centre twig of round bricks carries a leaf
+        pointing out along the limb. Lime three-leaf plates on each leaf's two tip studs: densest at the outer
+        crown. Apples on the hub's inner studs, under the leaves. Dark green low, green over, lime at the tips.
+        spec: 'full', 'half' (the two outward corners) or 'hub' (one leaf)."""
+        top = hy + 1
+        if spec == 'hub':
+            # the smallest: a 2 x 2 hub, a leaf on a stud pointing out and a second on that leaf's own middle stud,
+            # turned half a right angle (a 4 x 3 on one stud covers the hub's others: no twig rises beside it)
+            local.add('3022', REDDISH_BROWN, hx, hy, hz, note=f'{tag} hub')
+            a = local.on_stud('2423', leaf_colour(0), hx, top, hz + 1, -12 + rng.uniform(-10, 10),
+                              note=f'{tag} leaves', check=False)
+            b = seat(local, a, '2423', leaf_colour(1), 0, 0, 50 if rng.random() < 0.5 else -50, f'{tag} leaves')
+            corners = []
+            laid = [a] + ([b] if b is not None else [])
+        else:
+            local.add('3031', REDDISH_BROWN, hx - 1, hy, hz - 1, note=f'{tag} hub')
+            # bottom to top, fanned forward along the limb (0 is out along it): the inner corners 35 degrees off
+            # it, the outer 12, so the crown is no wider than a limb's reach (leaves turned square across it met
+            # the other fork's limbs) and none points back toward the trunk, where the forks above climb
+            corners = [((0, 0), -35), ((3, 0), 35), ((0, 3), -12), ((3, 3), 12)]
+            if spec == 'half':
+                corners = corners[2:]
+            laid = []
+        if spec == 'full':
+            # the centre twig, two round bricks over the corners' leaves and their tips, and its leaf outward
+            for q in range(2):
+                local.add('3062b', REDDISH_BROWN, hx, top + 3 * q, hz + 1, note=f'{tag} twig', check=False)
+            laid.append(local.on_stud('2423', leaf_colour(1), hx, top + 6, hz + 1, rng.uniform(-15, 15),
+                                      note=f'{tag} leaves', check=False))
+        for lvl, ((i, j), deg) in enumerate(corners):
+            cx, cz = hx - 1 + i, hz - 1 + j
+            _x, y6, *_ = body('6141')
+            twigs = [(cx * STUD + STUD / 2, (top + q) * PLATE - y6, cz * STUD + STUD / 2) for q in range(lvl)]
+            if not all(fits(local, '6141', o6, yaw(0)) for o6 in twigs):
+                continue                         # a lower leaf lies over this corner: no twig through it
+            for o6 in twigs:
+                local.add_at('6141', REDDISH_BROWN, o6, yaw(0), note=f'{tag} twig', check=False)
+            x0b, y0b, *_ = body('2423')
+            o = (cx * STUD + STUD / 2, (top + lvl) * PLATE - y0b, cz * STUD + STUD / 2)
+            twig = len(local.parts) - 1 if lvl else -1
+            for d in (deg + rng.uniform(-10, 10), deg):
+                if fits(local, '2423', o, yaw(d), skip=(twig,)):
+                    laid.append(local.add_at('2423', leaf_colour(0 if lvl < 2 else 1), o, yaw(d),
+                                             note=f'{tag} leaves', check=False))
+                    break
+        # tips: a three-leaf plate on each leaf's tip stud and on an outer one, turned out (its leaves reach 18 LDU
+        # past its cell, toward its own +x +z: the side one turned half round). A 4 x 3's studs, from its file:
+        # (0, 0), (+-20, 20), (+-20, 40), (0, 60) (round 3's first guess, (+-20, 60), left every tuft in the air)
+        for li in laid:
+            for (dx, dz, deg) in ((0, 60, 0), (-20, 40, 180))[:sp.get('tufts', 2)]:
+                c = LIME if rng.random() < 0.7 else GREEN
+                seat(local, li, '32607', c if made_in('32607', c) else GREEN, dx, dz, deg, f'{tag} tuft')
+        # the apples on the hub's inner studs, under the leaves
+        if fr and sp.get('fruit', True) and spec != 'hub':
+            spots = [(1, 1), (2, 1), (2, 2), (1, 2)]
+            rng.shuffle(spots)
+            n = 0
+            for (i, j) in spots:
+                if n >= 2:
+                    break
+                col = mix(*fr[1])(rng)
+                col = col if made_in(fr[0], col) else RED
+                x0b, y0b, *_ = body(fr[0])
+                o = ((hx - 1 + i) * STUD + STUD / 2, top * PLATE - y0b, (hz - 1 + j) * STUD + STUD / 2)
+                if fits(local, fr[0], o, yaw(0)):
+                    local.add_at(fr[0], col, o, yaw(0), note=f'{tag} fruit', check=False)
+                    n += 1
+        if spec != 'hub':
+            # the hub's open studs: dark green round tiles, so the hub never shows as a bare brown platform of
+            # studs (v29's orchard tree, seen from the hero). (Three-leaf plates there reached under the corner
+            # leaves: the audit found one 1.2 LDU into a leaf.)
+            _x, y98, *_ = body('98138')
+            for i in range(4):
+                for j in range(4):
+                    o = ((hx - 1 + i) * STUD + STUD / 2, top * PLATE - y98, (hz - 1 + j) * STUD + STUD / 2)
+                    if fits(local, '98138', o, yaw(0)):
+                        local.add_at('98138', DARK_GREEN, o, yaw(0), note=f'{tag} hub leaf', check=False)
+
+    def items(local: Model) -> list:
+        return [(p['part'], p['colour'], p['origin'], p['M'], p['note']) for p in local.parts]
+
+    limbs = leaves_laid = 0
+    for f, fork in enumerate(sp['forks']):
+        fork_now[0] = f
+        if f:
+            # the trunk climbs on to the next fork in round bricks
+            for _ in range(sp['between']):
+                m.add('3941', REDDISH_BROWN, x, h, z, note='trunk')
+                tree.append(_obb_of('3941', FACE['up'], m.parts[-1]['origin']))
+                h += 3
+        # the fork's ledge: a 2 x 6 across the trunk toward the sides its limbs leave by, the hinges on its end
+        # rows a stud clear of the trunk climbing on between them (a tipped hinge's foot swings in 2 LDU)
+        along_z = fork[0][0] % 2 == 0
+        m.add('3795', REDDISH_BROWN, x if along_z else x - 2, h, z - 2 if along_z else z, 1 if along_z else 0,
+              note='fork')
+        tree.append(_obb_of('3795', m.parts[-1]['M'], m.parts[-1]['origin']))
+        h += 1
+        for (k, tilt, logs) in fork:
+            if k in away:
+                continue
+            # the +z limb: its hinge on the ledge's +z end row, then turned k quarter turns about the axis
+            base = Model('hinge')
+            base.add('3937', REDDISH_BROWN, x, h, z + 3, 0, note='limb hinge')
+            pin = (0.0, h * PLATE + 14, (z + 3) * STUD + 10)
+            hy = h + 3 + 3 * logs
+            # the limb's own lean, or the nearest that keeps its parts off what is laid; failing every lean, a
+            # smaller cluster (its first tier, then the hub leaf alone); failing that, the limb is left off
+            best = None
+            specs = ('full', 'half', 'hub')
+            for spec in specs[specs.index(sp['cluster']):]:
+                local = Model('limb')
+                local.add('3938', REDDISH_BROWN, x, h + 1, z + 3, 0, note='limb hinge')
+                for j in range(logs):
+                    local.add('30136', REDDISH_BROWN, x, h + 3 + 3 * j, z + 3, 0, note='limb')
+                cluster(local, x, hy, z + 3, spec, 0, f'limb {f}{k}')
+                for d in (0, 6, -6, 12, -12, 18, -18, 24, -24, 30):
+                    cand = moved(items(local), _rx(math.radians(max(8, min(55, tilt + d)))), pin, k)
+                    n = clashes(cand)
+                    if best is None or n < best[0]:
+                        best = (n, cand, local.problems)
+                    if n == 0:
+                        break
+                if best[0] == 0:
+                    break
+            if best[0]:
+                m.problems.append(f'branching_tree: limb {f}{k} left off: it meets {best[0]} laid parts at '
+                                  f'every lean')
+                continue
+            m.problems.extend(best[2])
+            lay(moved(items(base), k=k))
+            leaves_laid += lay(best[1])
+            limbs += 1
+    # the open centre: the top fork's middle capped smooth, the trunk's sawn top
+    m.add('3068b', REDDISH_BROWN, x, h, z, note='trunk top')
+    top = max(p['hi'][1] for p in m.parts) / PLATE
+    return {'top': math.ceil(top), 'limbs': limbs, 'leaves': leaves_laid}
+
+
+def _leaf_studs_any(m: Model, idx: int) -> list:
+    """The cells of a leaf's top studs (6 x 5 or 4 x 3), on the lattice."""
+    leaf = m.parts[idx]
+    # a 4 x 3's studs from its LDraw file (z turned to this frame): (0, 0), (+-20, 20), (+-20, 40), (0, 60)
+    studs = LEAF_STUDS if leaf['part'] == '2417' else [(0, 0), (20, 20), (-20, 20), (20, 40), (-20, 40), (0, 60)]
+    ox, _, oz = leaf['origin']
+    out = []
+    for (dx, dz) in studs:
+        wx, _, wz = apply(leaf['M'], (dx, 0, dz))
+        sx, sz = (ox + wx - 10) / STUD, (oz + wz - 10) / STUD
+        if abs(sx - round(sx)) < 0.01 and abs(sz - round(sz)) < 0.01:
+            out.append((round(sx), round(sz)))
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1583,10 +2209,12 @@ def place_model(dst: Model, src: Model, x: float, y: float, z: float, rot: int =
 
 
 def cottage(m: Model, x: int, y: int, z: int, w: int = 11, d: int = 8, roof: str = 'slate', seed: int = 1,
-            units: int = 2, pitched: bool = False, door: bool = False) -> dict:
+            units: int = 2, pitched: bool = False, door: bool = False, closed: bool = False, boards=None,
+            gable: str = 'stepped', ridge_colour=None) -> dict:
     """A cottage w x d on the surface at y: four half-timbered walls on a stone plinth (timber_wall, turned to
     face out on every side; a latticed window and flower box in the front, +z), gables of plaster, and a
-    stepped_roof of the style asked over them, ridge along x."""
+    stepped_roof of the style asked over them, ridge along x. pitched: a hinged_roof instead, with closed, boards
+    and gable passed to it (techlib2: closed=True, boards=REDDISH_BROWN, gable='snot')."""
     rng = random.Random(seed)
     front = Model('front')
     top = timber_wall(front, 0, 0, 0, w, units=units, bays=2, seed=seed, door_bay=0 if door else None)['top']
@@ -1607,8 +2235,9 @@ def cottage(m: Model, x: int, y: int, z: int, w: int = 11, d: int = 8, roof: str
         # halves tipped on hinges (21325, 21343), dressed as the style's courses
         # thatch overhangs deeper: two studs past the eave walls
         out = hinged_roof(m, x, y + top, z, w, d, roof, seed=seed + 4, gable_colour=WHITE,
-                          overhang=2 if roof == 'thatch' else 1)
-        return {'top': out['top'], 'walls': y + top, 'pitch': out['pitch']}
+                          overhang=2 if roof == 'thatch' else 1, closed=closed, boards=boards, gable=gable,
+                          ridge_colour=ridge_colour)
+        return {'top': out['top'], 'walls': y + top, 'pitch': out['pitch'], 'step': out.get('step')}
     # an eaved roof (thatch) overhangs two studs on two layers of inverted slopes
     eaved = bool(ROOF_STYLES[roof].get('eave'))
     over = 2 if eaved else 1
