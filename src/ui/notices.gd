@@ -48,12 +48,17 @@ static func board() -> Notices:
 ## every start, as the month's challenge, after its first telling).
 ## [param as_written]: [param detail] drawn as given, in no language (a
 ## release's own notes).
+## [param also_words] running [param also]: a second, quieter way, a link
+## under the words (a guest's save offer's Download a copy, trystudio); it
+## leaves the notice listed, as its main action does not.
 static func post(id: String, words: String, act_words: String = "", act: Callable = Callable(),
-		detail: String = "", icon: String = "", read: bool = false, as_written: bool = false) -> void:
+		detail: String = "", icon: String = "", read: bool = false, as_written: bool = false,
+		also_words: String = "", also: Callable = Callable()) -> void:
 	var list: Notices = board()
 	list._remove(id)
 	list._items.push_front({"id": id, "words": words, "detail": detail, "act_words": act_words,
-		"act": act, "at_ms": Time.get_ticks_msec(), "read": read, "icon": icon, "as_written": as_written})
+		"act": act, "at_ms": Time.get_ticks_msec(), "read": read, "icon": icon, "as_written": as_written,
+		"also_words": also_words, "also": also})
 	while list._items.size() > MOST:
 		list._items.pop_back()
 	list.changed.emit()
@@ -71,6 +76,7 @@ static func items() -> Array[Dictionary]:
 	for item: Dictionary in board()._items:
 		var copy: Dictionary = item.duplicate()
 		copy.erase("act")
+		copy.erase("also")
 		out.append(copy)
 	return out
 
@@ -138,7 +144,12 @@ static func open_list(bell: Control) -> BwPopover:
 		column.add_child(_row(item, func() -> void:
 			if is_instance_valid(opened[0]):
 				opened[0].close()
-			act(str(item["id"]))))
+			act(str(item["id"])), func() -> void:
+			if is_instance_valid(opened[0]):
+				opened[0].close()
+			var also: Callable = item.get("also", Callable())
+			if also.is_valid():
+				also.call()))
 	opened[0] = BwPopover.open_at(bell, column, "Notices")
 	board()._open = column
 	mark_read()
@@ -153,15 +164,15 @@ static func controls_by_name() -> Dictionary:
 	if not is_instance_valid(shown) or not shown.is_visible_in_tree():
 		return out
 	for row: Node in shown.get_children():
-		for child: Node in row.get_children():
-			if child is Button and str(child.name).begins_with("notice_act_"):
+		for child: Node in row.find_children("notice_*", "BaseButton", true, false):
+			if str(child.name).begins_with("notice_act_") or str(child.name).begins_with("notice_also_"):
 				out[str(child.name)] = child
 	return out
 
 
 ## One notice's row: its picture, its words over when and what more, and its
 ## action at the right.
-static func _row(item: Dictionary, pressed: Callable) -> Control:
+static func _row(item: Dictionary, pressed: Callable, also_pressed: Callable = Callable()) -> Control:
 	var row := HBoxContainer.new()
 	row.name = "notice_" + str(item["id"])
 	row.theme_type_variation = &"TitleRow"
@@ -199,6 +210,14 @@ static func _row(item: Dictionary, pressed: Callable) -> Control:
 	more.theme_type_variation = &"FieldHelp"
 	more.custom_minimum_size.x = words.custom_minimum_size.x
 	words.add_child(more)
+	# The second, quieter way, a link under the words ([method post]'s also).
+	if not str(item.get("also_words", "")).is_empty():
+		var also: LinkButton = Look.link(str(item["also_words"]), 13)
+		also.name = "notice_also_" + str(item["id"])
+		also.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if also_pressed.is_valid():
+			also.pressed.connect(also_pressed)
+		words.add_child(also)
 	if not str(item["act_words"]).is_empty():
 		var button := Button.new()
 		button.name = "notice_act_" + str(item["id"])

@@ -22826,8 +22826,14 @@ msgstr "Inicia sesión para conectar Claude"
 msgid "A Claude connector belongs to an account: Claude builds in this tab while you are signed in."
 msgstr "Un conector de Claude pertenece a una cuenta: Claude construye en esta pestaña mientras tengas la sesión iniciada."
 
-msgid "Saved on this device. Sign in to keep it on every device and share it."
-msgstr "Guardado en este dispositivo. Inicia sesión para tenerlo en cada dispositivo y compartirlo."
+msgid "Saved on this device. Sign in to keep it on every device"
+msgstr "Guardado en este dispositivo. Inicia sesión para tenerlo en cada dispositivo"
+
+msgid "This browser may clear it when it runs short of space."
+msgstr "Este navegador puede borrarlo cuando se quede sin espacio."
+
+msgid "Download a copy"
+msgstr "Descargar una copia"
 
 msgid "Building needs no account: nothing here is lost if you never do."
 msgstr "Para construir no hace falta cuenta: no se pierde nada si nunca lo haces."
