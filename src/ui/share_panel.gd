@@ -1711,9 +1711,10 @@ func _wants_sign_in() -> bool:
 
 ## The account asked for [param act] (Account.ask_for, the one door), the
 ## panel put away under it, one surface at a time, and back as it was once
-## they are in or say Not now. True signed in.
+## they are wholly in (the age question answered: Account.wholly_in) or say
+## Not now. True signed in.
 func _door(act: String) -> bool:
-	if account.signed_in():
+	if account.wholly_in():
 		return true
 	visible = false
 	var yes: bool = await account.ask_for(act)

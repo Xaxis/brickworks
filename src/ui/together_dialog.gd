@@ -712,7 +712,9 @@ const LATE := "Another model was opened meanwhile: press it again on the model y
 ## somebody is signed in.
 func _door(act: String) -> bool:
 	var account: Account = together.account
-	if account == null or account.signed_in() or account.ask_wanted.get_connections().is_empty():
+	# Wholly in: the age question answered too (Account.wholly_in), or the
+	# session went on over it (uxaudit7 #1).
+	if account == null or account.wholly_in() or account.ask_wanted.get_connections().is_empty():
 		return true
 	var was_docked: bool = docked
 	if not was_docked:

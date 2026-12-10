@@ -14,7 +14,10 @@
 ## Shown together, dark then light, as a person turns the theme in Settings:
 ## the strip in the FrameNotices role and each line in the Notice role, its
 ## ground light in light and dark in dark, its words at least 4.5:1 on it,
-## and the same in dark again after the turn back. And the app's header on
+## and the same in dark again after the turn back. The sub-assembly's line is
+## a path bar (uxfixL): its crumbs each in a text role of the theme's and
+## 4.5:1 on it, and a crumb its role drew in the ground's colour is caught.
+## And the app's header on
 ## the bars' ground of the moment (studio3).
 ## Pictures of the window, dark then light, with --pictures=DIR.
 ##
@@ -28,8 +31,11 @@ const SAID := {
 	"full": "Your account is full: 500 models. Delete old ones to keep saving here.",
 	"moved": "3 parts of this model use numbers LDraw has moved. They are drawn right.",
 	"update": "Brickworks 0.18.0 is ready",
-	"banner": "Editing Gatepost  ·  what you put down goes into it",
 }
+## The sub-assembly edited, two levels down: the path bar's crumbs are the
+## model's and Gate's ways back, then Gatepost in words (uxfixL: the banner's
+## one line of words became this path).
+const EDITING := "Gate/Gatepost"
 
 var _main: Node
 var _failures: int = 0
@@ -144,6 +150,14 @@ func _one_layout(faces: Dictionary, theme: String) -> void:
 			continue
 		var face: Control = faces[name][0]
 		widths.append(roundi(face.size.x))
+		if name == "banner":
+			# The path bar's one row: the path, then Done at its right edge.
+			var done: Control = face.find_child("AssemblyDone", true, false) as Control
+			var bar: Control = done.get_parent() as Control if done != null else null
+			if done == null or not done.is_visible_in_tree() or absf(done.position.x + done.size.x - bar.size.x) >= 1.5:
+				rows_ok.append("banner: Done %s" % ("missing" if done == null else "at %.0f of %.0f" % [
+					done.position.x + done.size.x, bar.size.x]))
+			continue
 		var rows: Array = face.find_children("*", "NoticeRows", true, false)
 		if rows.is_empty():
 			rows_ok.append("%s: no NoticeRows" % name)
@@ -224,11 +238,11 @@ func _show_every_line() -> Dictionary:
 	var full: Control = _main.get("_full_offer")
 	full.call("tell", SAID["full"])
 	out["full"] = [full, full.get("_words")]
-	# The two that show only where they apply (a browser that may clear, a
-	# model with moved numbers, the desktop's updater, a sub-assembly
-	# entered): their words set and shown as they show them.
+	# The ones that show only where they apply (a browser that may clear, a
+	# model with moved numbers, the desktop's updater): their words set and
+	# shown as they show them.
 	for pair: Array in [["storage", _main.get("_storage_offer")], ["moved", shell.moved_offer],
-			["update", _main.get("_update_notice")], ["banner", shell.banner]]:
+			["update", _main.get("_update_notice")]]:
 		var face: Control = pair[1]
 		if face == null:
 			continue
@@ -236,7 +250,41 @@ func _show_every_line() -> Dictionary:
 		words.text = SAID[pair[0]]
 		face.visible = true
 		out[pair[0]] = [face, words]
+	# A sub-assembly entered: the path bar shows its path as entering does.
+	# Its words are its crumbs, read when checked ([method _crumbs]).
+	if shell.banner != null:
+		shell.banner.call("_show", EDITING)
+		out["banner"] = [shell.banner, null]
 	return out
+
+
+## The path bar's words as they are drawn: each level (a way back, or the
+## one edited) and the "›" between, those shown.
+func _crumbs(banner: Control) -> Array[Control]:
+	var out: Array[Control] = []
+	var path: Node = banner.find_child("AssemblyPath", true, false)
+	if path == null:
+		return out
+	for child: Node in path.get_children():
+		if (child is Label or child is Button) and (child as Control).is_visible_in_tree() \
+				and not child.is_queued_for_deletion():
+			out.append(child as Control)
+	return out
+
+
+## What is wrong with [param crumbs]' words on [param ground]: each in a role
+## of the theme's (a type of its own, no colour set on it here) and at least
+## 4.5:1 on it. Empty when all read.
+func _crumb_faults(crumbs: Array[Control], ground: Color) -> PackedStringArray:
+	var faults := PackedStringArray()
+	for crumb: Control in crumbs:
+		var said: String = (crumb as Label).text if crumb is Label else (crumb as Button).text
+		var ink: Color = crumb.get_theme_color("font_color")
+		var contrast: float = _ratio(ground.blend(ink), ground)
+		if crumb.theme_type_variation.is_empty() or crumb.has_theme_color_override("font_color") \
+				or contrast < 4.5:
+			faults.append("\"%s\" %s %.1f:1 (%s)" % [said, crumb.theme_type_variation, contrast, ink.to_html()])
+	return faults
 
 
 ## Each face's ground on the theme's side, its role the theme's, its words
@@ -281,6 +329,27 @@ func _faces_follow(faces: Dictionary, dark: bool, theme: String) -> void:
 			var ink: Color = words.get_theme_color("font_color")
 			var contrast: float = _ratio(ground.blend(ink), ground)
 			_check("%s, %s: its words %.1f:1 on it (%s)" % [theme, name, contrast, ink.to_html()], contrast >= 4.5)
+		elif name == "banner":
+			var crumbs: Array[Control] = _crumbs(face)
+			var faults: PackedStringArray = _crumb_faults(crumbs, ground)
+			_check("%s, banner: its crumbs (%s) each in the theme's text role, 4.5:1 or more on it%s" % [theme,
+				" › ".join(crumbs.filter(func(one: Control) -> bool: return not (one is Label
+					and (one as Label).text == "›")).map(func(one: Control) -> String: return one.get("text"))),
+				"" if faults.is_empty() else ": " + ", ".join(faults)],
+				crumbs.size() >= 5 and faults.is_empty())
+			# And a wrong colour is caught, as a role drawing dark words on dark
+			# would be: the crumb being edited given the ground's colour by a
+			# theme of its own (no override, so only its reading catches it),
+			# then put back.
+			if theme == "dark_again" and not crumbs.is_empty():
+				var here: Control = crumbs[crumbs.size() - 1]
+				var wrong := Theme.new()
+				wrong.set_color("font_color", here.theme_type_variation, ground)
+				here.theme = wrong
+				var caught: PackedStringArray = _crumb_faults(crumbs, ground)
+				here.theme = null
+				_check("%s, banner: a crumb its role draws in the ground's own colour is caught (%s)" % [theme,
+					", ".join(caught)], caught.size() == 1 and _crumb_faults(crumbs, ground).is_empty())
 
 
 ## The app's header on the frame's bars' ground of the moment, a line along

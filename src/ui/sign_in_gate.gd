@@ -129,6 +129,9 @@ var _owed: bool = false
 
 const MONTHS: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
 	"Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+## The months' grid: six across at a desk, four on a phone ([method _fit]),
+## where six finger-sized months stood the card past the screen's right edge.
+var _month_grid: GridContainer
 
 
 func setup(with_account: Account) -> void:
@@ -287,6 +290,7 @@ func _build_age(column: VBoxContainer) -> void:
 	_age.add_child(_line("When were you born?", 15, 0.95))
 	var grid := GridContainer.new()
 	grid.columns = 6
+	_month_grid = grid
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	_age.add_child(grid)
@@ -545,6 +549,12 @@ func controls_by_name() -> Dictionary:
 			for at: int in _months.size():
 				asked_for["age_month_%d" % (at + 1)] = _months[at]
 		asked_for["signin_not_now"] = _put_off
+		# Asked with nowhere to sign in, Try again is on the screen above Not
+		# now: the page is told of it too. Since every way in is asked for
+		# (trystudio), this branch is the main door's, and it left Try again
+		# out, so a check could not press it.
+		if _unreachable.visible:
+			asked_for["signin_retry"] = _retry
 		return asked_for
 	if _age.visible:
 		var asked: Dictionary = {"age_year": _year, "age_go": _age_go, "age_news": _news}
@@ -591,6 +601,8 @@ func _line(text: String, size: int, alpha: float) -> Label:
 
 func _fit() -> void:
 	var room: Vector2 = get_viewport_rect().size
+	if _month_grid != null:
+		_month_grid.columns = 4 if Phone.on() else 6
 	# In the layout for a finger, as wide in points as the desktop's card,
 	# and the screen's width less a gutter each side at the most: in units
 	# it was 227 points of a phone's 390, with its words grown to points
