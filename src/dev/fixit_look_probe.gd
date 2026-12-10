@@ -140,7 +140,10 @@ func _simple(theme: String) -> void:
 	# On a phone Simple folds the strip to its line's title; pressed, it opens.
 	var folded: Control = simple.get("_notice_line") if simple != null else null
 	if folded != null and folded.is_visible_in_tree() and not line.is_visible_in_tree():
-		_check("on a phone it is folded to one line, \"%s\"" % _words(folded), _words(folded).contains("Fix it"))
+		# Its title is drawn by Simple's line itself (SimpleLayer.NOTICE_TITLE),
+		# beside a Show button: the line's own title is what it says.
+		_check("on a phone it is folded to one line titled \"%s\" (%s)" % [str(line.get_meta(&"notice_title",
+			"")), _words(folded)], str(line.get_meta(&"notice_title", "")) == "Fix it")
 		await _shot("simple_%s_folded" % theme)
 		await _click(folded)
 		await _settle()
