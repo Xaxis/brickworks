@@ -88,6 +88,24 @@ try {
     && !JSON.stringify(heard.value.ops || []).includes("Welcome") && /Chat opens/.test(heard.value.chat || ""));
   check("...and no email reaches a guest", !JSON.stringify(heard.value).includes("@"));
 
+  // Nor publish, comment or read anybody's account anywhere else: a pass is
+  // no sign-in to any of the site's APIs.
+  for (const [what, path, body] of [
+    ["publish a model", "/api/share", { name: "Mine now", text: "0 x\r\n" }],
+    ["comment on a model", "/api/people?op=comment", { id: "AAAAAAAAAA", text: "hi" }],
+    ["read who they are", "/api/account", undefined],
+  ]) {
+    const reply = await fetch(`${site}${path}`, { method: body === undefined ? "GET" : "POST",
+      headers: { "content-type": "application/json", authorization: `Guest ${pass}` },
+      body: body === undefined ? undefined : JSON.stringify(body) });
+    const text = await reply.text();
+    // /api/account answers anybody the sign-in's public settings: never an
+    // account, an email or a session for a pass.
+    const ok = body === undefined ? !text.includes("@") && !/"(email|user_id|session|access_token)"/.test(text)
+      : reply.status === 401;
+    check(`a guest's pass cannot ${what} (${reply.status})`, ok, text.slice(0, 80));
+  }
+
   console.log("\nO. what a guest's pass never does");
   for (const [op, body] of [["start", { title: "x", snapshot: { text: "", bricks: [] } }], ["end", { s }],
     ["remove", { s, who: "00000000" }], ["link", { s, off: true }], ["watch_open", { s }], ["seat", { s, who: "00000000" }],
@@ -112,10 +130,13 @@ try {
   check(`the 9th guest in a session at once is refused (${here.join(",")})`,
     here.slice(0, 8).every((one) => one === 200) && here[8] === 409);
   const fromOne = [];
+  // An address of this run's own: a relay keeps what earlier runs joined for
+  // the window, and they would count here.
+  const crowdAddress = `198.18.${randomBytes(1)[0]}.${1 + (randomBytes(1)[0] % 250)}`;
   for (let round = 0; round < 3; round += 1) {
     const room = await start();
     for (let n = 0; n < 7 && fromOne.length < 21; n += 1) {
-      const got = await api("guest_join", { s: room, name: `Pupil ${fromOne.length + 1}` }, { from: "203.0.113.99" });
+      const got = await api("guest_join", { s: room, name: `Pupil ${fromOne.length + 1}` }, { from: crowdAddress });
       fromOne.push(got.status);
       if (got.status === 200) await api("leave", { s: room }, { pass: got.value.guest.pass });
     }

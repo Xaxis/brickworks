@@ -353,7 +353,6 @@ func _make_name_box(column: VBoxContainer) -> void:
 ## The owner's: the link turned off (nobody new joins by it) and on again; and
 ## once somebody is out, their parts' fate, a press away (togetherguest).
 var _link_switch: Button
-var _link_said: Label
 var _removed_row: HBoxContainer
 var _removed_said: Label
 var _take_away: Button
@@ -362,15 +361,10 @@ var _removed_who: String = ""
 
 
 func _make_link_switch(column: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	row.name = "TogetherLinkSwitch"
-	row.theme_type_variation = &"ButtonRow"
-	_link_said = Label.new()
-	_link_said.theme_type_variation = &"PanelNote"
-	_link_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_link_said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_link_said)
+	# Beside Copy link, in the link's own row: a row of its own grew the panel
+	# past a tablet's window once it was open to watchers (together_fit).
 	_link_switch = Button.new()
+	_link_switch.name = "TogetherLinkSwitch"
 	_link_switch.theme_type_variation = &"QuietButton"
 	_link_switch.focus_mode = Control.FOCUS_NONE
 	_link_switch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -381,8 +375,7 @@ func _make_link_switch(column: VBoxContainer) -> void:
 		if not trouble.is_empty():
 			together.said.emit(trouble)
 		fill())
-	row.add_child(_link_switch)
-	column.add_child(row)
+	_link_row.add_child(_link_switch)
 	_removed_row = HBoxContainer.new()
 	_removed_row.name = "TogetherRemoved"
 	_removed_row.theme_type_variation = &"ButtonRow"
@@ -420,15 +413,14 @@ func offer_take_away(who: String, name: String, parts: int) -> void:
 
 func _fill_link_switch(live: bool) -> void:
 	var mine: bool = live and together.owns
-	_link_switch.get_parent().visible = mine
+	_link_switch.visible = mine
 	if not mine:
 		_removed_row.visible = false
 		return
-	_link_switch.text = "Turn the link on" if together.link_off else "Turn the link off"
-	_link_switch.tooltip_text = ("Let people join by this link again" if together.link_off
-		else "Nobody new joins by this link; whoever is in builds on")
-	_link_said.text = "The link is off: nobody new can join." if together.link_off \
-		else "Anyone with the link can join, with an account or just a name."
+	_link_switch.text = "Turn on" if together.link_off else "Turn off"
+	_link_switch.tooltip_text = ("Turn the link on: let people join by it again" if together.link_off
+		else "Turn the link off: nobody new joins by it; whoever is in builds on")
+	_link_switch.accessibility_name = "Turn the link on" if together.link_off else "Turn the link off"
 
 
 ## Asking a guest's name (togetherguest): the field's words and its buttons'.
@@ -793,6 +785,9 @@ func fill() -> void:
 			else ("Send this link to whoever you are building with. It shows them the model and who "
 			+ "invites them, and they join with just a name or signed in, until you end the session or "
 			+ "turn the link off. The model stays yours and saves as usual.")
+		# Turned off beside Copy link: said here, where the link is spoken of.
+		if together.link_off:
+			_note.text = "The link is off: nobody new can join until you turn it on."
 		_end.text = "End the session"
 	else:
 		_note.text = ("You are building “%s” with %s. Your Undo takes back only your own changes.") \

@@ -41,7 +41,7 @@ ui:Build together asks a nameless builder's name
 2. **Copy link**, and send it to whoever you are building with. It opens a page of its own (`/together/<secret>`): your model in 3D as the session began, its name and how many parts, who invites them, and **Join the build**. They join with just a name, or signed in, until you end the session.
 3. The tab lists who is in, each with their face in their colour, *here* or *away*, and how many parts each has put down. Someone in with a name alone is marked *(guest)*, and when a guest's first part lands the status line says so. Beside each, the eye follows their view and × removes them.
 
-**Take someone out** with their ×: one press, and the link no longer lets them in, nor a guest from the same device or address. What they put down stays, named as theirs; **Take their parts away**, under the link, takes it all off in one step your Undo puts back. **Turn the link off** under the link stops anyone new joining by it, with an account or without; whoever is in builds on, and **Turn the link on** opens it again. The link's page says when it is off.
+**Take someone out** with their ×: one press, and the link no longer lets them in, nor a guest from the same device or address. What they put down stays, named as theirs; **Take their parts away**, under the link, takes it all off in one step your Undo puts back. **Turn off**, beside **Copy link**, stops anyone new joining by the link, with an account or without; whoever is in builds on, and **Turn on** opens it again. The tab and the link's page say when it is off.
 
 <!-- covers
 ui:a guest joins with just a name

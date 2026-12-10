@@ -278,6 +278,23 @@ try {
       console.log(`  --    ${JSON.stringify({ width, total: Number(total.toFixed(1)), own: Number(own.toFixed(1)) })}`);
       await caughtUp(tab).catch(() => 0);
       await shot(tab, `3g_${width}_put.png`);
+      if (!phone) {
+        // Share, as a guest: the way in asks them to sign in first (the
+        // studio's door, which every act that needs an account goes through);
+        // Not now leaves them building, still in the session.
+        await clickStill(tab, "share", { seconds: 30 });
+        const door = await until(() => tab.evaluate(() => {
+          const c = window.brickworksControls || {};
+          return c.signin_email ? (window.brickworksAccount || {}).door || {} : null;
+        }), "the way in", 60).catch(() => null);
+        check(`${width}: Share asks ${name} to sign in first ("${door?.title}")`, Boolean(door));
+        await caughtUp(tab).catch(() => 0);
+        await shot(tab, `3g_${width}_share_sign_in.png`);
+        await clickStill(tab, "signin_not_now", { seconds: 30, optional: true });
+        const still = await until(() => tab.evaluate(() => ((window.brickworksTogether || {}).live ? true : null)),
+          "still in", 30).catch(() => false);
+        check(`${width}: Not now, and ${name} builds on in the session`, still === true);
+      }
     }
     // What Ann sees: the session's tab, each guest named so, with their parts.
     const rows = await until(async () => {

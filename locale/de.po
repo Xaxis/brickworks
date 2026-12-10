@@ -22938,17 +22938,20 @@ msgstr "Link einschalten"
 msgid "Turn the link off"
 msgstr "Link ausschalten"
 
-msgid "Let people join by this link again"
-msgstr "Wieder Beitritte über diesen Link erlauben"
+msgid "Turn off"
+msgstr "Ausschalten"
 
-msgid "Nobody new joins by this link; whoever is in builds on"
-msgstr "Niemand Neues tritt über diesen Link bei; wer dabei ist, baut weiter"
+msgid "Turn on"
+msgstr "Einschalten"
 
-msgid "The link is off: nobody new can join."
-msgstr "Der Link ist aus: Niemand Neues kann beitreten."
+msgid "Turn the link on: let people join by it again"
+msgstr "Link einschalten: Wieder Beitritte darüber erlauben"
 
-msgid "Anyone with the link can join, with an account or just a name."
-msgstr "Wer den Link hat, kann beitreten, mit Konto oder nur mit einem Namen."
+msgid "Turn the link off: nobody new joins by it; whoever is in builds on"
+msgstr "Link ausschalten: Niemand Neues tritt darüber bei; wer dabei ist, baut weiter"
+
+msgid "The link is off: nobody new can join until you turn it on."
+msgstr "Der Link ist aus: Niemand Neues kann beitreten, bis du ihn einschaltest."
 
 msgid "%s is out. What they put down stays, named as theirs."
 msgstr "%s ist raus. Was diese Person gesetzt hat, bleibt, mit ihrem Namen."
