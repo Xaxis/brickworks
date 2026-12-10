@@ -35,6 +35,15 @@ const TABLE: Array = [
 	# their keys keep them; at 933 x 600 at 2x the bar ran the Render button
 	# and the app bar's account off the window.
 	[&"house_tools", &"tools", 960.0],
+	# Under the frame's least width (a desktop window or a browser narrowed
+	# to a phone's 390 or 360), the groups after the six tools fold into More
+	# at the bar's right end, its menu under it: Steps, Stability, Booklet and
+	# Render; then Paint, Clone, Hide and Delete; then Snap and Turn, each its
+	# choices. The bar stood 702 wide in a 390 window, and the window's column
+	# with it: app bar, room and status bar ran off the right edge (walkfix).
+	[&"making_more", &"tools", 700.0],
+	[&"edits_more", &"tools", 580.0],
+	[&"pickers_more", &"tools", 440.0],
 	# The app bar: the search 200 wide saying "Search" (the History's chevron
 	# goes, the arrows' hold opening it); the search its picture; Simple |
 	# Full one control; Share its picture; the menus in one Menu.
