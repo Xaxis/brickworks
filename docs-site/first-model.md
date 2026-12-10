@@ -27,6 +27,7 @@ Came from somebody's model? **Open in the studio** on its page brings you here w
 
 <!-- covers
 ui:tour
+ui:build it with a friend
 -->
 
 ## 2. Put a part down {#place}

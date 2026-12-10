@@ -45,6 +45,7 @@ ui:Build together asks a nameless builder's name
 
 <!-- covers
 ui:a guest joins with just a name
+ui:a guest signs in mid-session
 -->
 
 ![A stranger's studio, opened from the link signed out: Build together's tab asks "What should the others call you?" over who invites them to build what, with Join the build and Sign in instead.](/docs/img/together-guest.webp "Joining with just a name")
