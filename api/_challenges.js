@@ -450,9 +450,9 @@ export async function enteredIn(id, tests = false) {
     if (missing(trouble)) return null;
     throw trouble;
   }
-  // Past its last day it is open no more, counted or not.
-  const today = new Date().toISOString().slice(0, 10);
-  if (!page || page.state !== "open" || !page.id || !DATE.test(String(page.ends_on || "")) || String(page.ends_on) < today) return null;
+  // Open is the database's word, by its days (challenge_today); a page kept
+  // past its last day drops the line in the browser (web/model-page.js).
+  if (!page || page.state !== "open" || !page.id || !DATE.test(String(page.ends_on || ""))) return null;
   const entry = (page.entries || []).find((one) => one && one.model === id);
   if (!entry) return null;
   return { id: n(page.id), title: String(page.title), ends_on: String(page.ends_on), test: page.test === true,
