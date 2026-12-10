@@ -331,6 +331,16 @@ func _run() -> void:
 	var marks: Array = _marks(picker)
 	_check("the part's colours carry $, $$ and $$$ (%d marked: %s)" % [marks.size(), str(marks.slice(0, 8))],
 		marks.has("$") and marks.has("$$") and marks.has("$$$"))
+	# Its own colours in sight for the picture, as a person scrolls to them.
+	var title: Control = picker.find_child("PartColoursTitle", true, false) as Control
+	var scroller: Node = title.get_parent() if title != null else null
+	while scroller != null and not scroller is ScrollContainer:
+		scroller = scroller.get_parent()
+	if scroller != null:
+		(scroller as ScrollContainer).ensure_control_visible(title)
+		await _frames(4)
+		(scroller as ScrollContainer).scroll_vertical = int(title.get_global_rect().position.y
+			- (scroller as Control).get_global_rect().position.y) + (scroller as ScrollContainer).scroll_vertical
 	await _shot("colours_priced")
 	var shown_before: int = _part_tiles(picker)
 	ShellPrefs.put("hide_unsold_colours", true)
