@@ -140,7 +140,8 @@ func _colour() -> void:
 	popovers = _popovers
 	(_main.get("_shell") as Shell).run("paint")
 	await _settle()
-	var picker: ColourPicker = _main.get("_colour_picker")
+	var found: Variant = _main.get("_colour_picker")
+	var picker: ColourPicker = found as ColourPicker if is_instance_valid(found) else null
 	_check("Paint on a blue selection with blue in hand opens the picker (%d)" % (_popovers - popovers),
 		_popovers - popovers == 1 and picker != null and picker.is_visible_in_tree())
 	if picker != null and picker.is_visible_in_tree():
@@ -282,7 +283,8 @@ func _booklet() -> void:
 		for maker: Variant in makers:
 			if is_instance_valid(maker):
 				laps[maker] = (maker as BookletMaker).laps.duplicate()
-		var editor: Control = _main.get("_page_editor_made")
+		# The page in the view's zone (Main._show_booklet_page), a PageEditor.
+		var editor: Control = _main.get("_booklet_page")
 		var state: Dictionary = editor.call("page_state") if editor != null else {}
 		if open_ms < 0 and editor != null and editor.is_visible_in_tree():
 			open_ms = ms
