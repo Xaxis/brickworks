@@ -37,6 +37,10 @@ const FORMER_DEFAULTS: Dictionary = {
 ## Every setting and what a first visit gets.
 const DEFAULTS: Dictionary = {
 	"parts_open": true,
+	# The accounts on this device already asked what the others in a Build
+	# together session should call them (Main._check_together_name): saved
+	# or "Not now", never asked again.
+	"together_name_asked": [],
 	# Folded to its rail until asked for: a first visit opens on the CAD
 	# itself, the parts bin and the model.
 	"assistant_open": false,

@@ -8494,6 +8494,13 @@
       "entry": "web/sign-in.js",
       "reach": "a new account's age question on the site (One question first) and in the app's door (src/ui/sign_in_gate.gd, control age_news): the box 'Tell me about challenges and new builds, once a week', unticked; ticked, POST /api/people?op=news once the answer lets them in (13 or over), never for an account it ends; not offered to an orangecheck address. Settings › Email shows it as News from Brickworks. tests/test_weekly.py (the audience), the age browser flow",
       "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "Build together asks a nameless builder's name",
+      "entry": "src/ui/together_dialog.gd",
+      "reach": "a signed-in account 13 or over with no profile name, in a live session (joined or started): Build together's tab shows \"What should the others call you?\" over who is in it (together_name_field, together_name_save, together_name_later), once a device (ShellPrefs together_name_asked); Save posts /api/people?op=profile {handle made from the name, name} (Main._save_together_name), and the others' poll names them by it; refusals said under the field. Proven by tools/web/invite_flow.mjs step 3 at 1024 x 768 (rail_right_together, then the field): Ann's session names B as typed, never Builder 2",
+      "area": "together"
     }
   ]
 }

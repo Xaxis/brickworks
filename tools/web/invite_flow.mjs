@@ -59,6 +59,9 @@ const emails = {
 // Plain names, as a person's pictures would have them (the docs' picture is
 // this flow's): a profile's name and a session's title need not be unique.
 const ANN = "Ann";
+// What B, with no profile, types when the session asks what the others
+// should call them (uxaudit7): never anything of B's address.
+const GUEST = "Robin Vale";
 
 let failed = 0;
 const check = (what, ok, more = "") => {
@@ -272,6 +275,32 @@ try {
       landed.columns.share === "turns" && landed.columns.parts === true && landed.search);
     check("...and Build together is the right column's tab, on its rail, a press away",
       landed.columns.together === true && landed.columns.rail_right === true && landed.columns.properties === false);
+    // B has no profile, so no name: the others saw "Builder 2". Asked once,
+    // in Build together's tab, in one field; what B types is B's profile's
+    // name, and Ann's session names B by it (uxaudit7, the lead's call).
+    const before = await api("join", { s }, people.ann.access_token);
+    const unnamed = (before.value?.people || []).find((one) => !one.owner) || {};
+    check(`before, Ann's session names B "${unnamed.name}", as nobody chose`, /^Builder \d+$/.test(String(unnamed.name)));
+    await clickStill(tab, "rail_right_together", { seconds: 60 });
+    const field = await clickStill(tab, "together_name_field", { seconds: 90, optional: true });
+    check("B's tab asks what the others should call B, in one field", Boolean(field));
+    await caughtUp(tab).catch(() => 0);
+    await shot(tab, "3_name_asked.png");
+    if (field) {
+      await tab.keyboard.type(GUEST, { delay: 20 });
+      await clickStill(tab, "together_name_save", { seconds: 30 });
+    }
+    const named = await until(async () => {
+      const now = await api("join", { s }, people.ann.access_token);
+      const them = (now.value?.people || []).find((one) => !one.owner) || {};
+      return them.name === GUEST ? them.name : null;
+    }, "Ann's session naming B", 60).catch(() => null);
+    check(`Ann's session names B "${GUEST}", as B typed it, never "Builder 2"`, named === GUEST);
+    const gone = await until(() => tab.evaluate(() => !(window.brickworksControls || {}).together_name_field),
+      "the question put away", 30).catch(() => false);
+    check("...and the question is put away once answered", gone);
+    await caughtUp(tab).catch(() => 0);
+    await shot(tab, "3_named.png");
 
     console.log("\n4. Ann takes B out");
     const ann = await api("join", { s }, people.ann.access_token);
