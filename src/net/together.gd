@@ -938,6 +938,8 @@ func _reset() -> void:
 	_who_of_client.clear()
 	_names_seen.clear()
 	_first_part_said.clear()
+	_made_by_at = []
+	_made_by_kept = {}
 	watch = {}
 	asks = []
 	people = []
@@ -3677,16 +3679,21 @@ func _tell_page() -> void:
 ## Each part another put down, by uid, named as theirs: what a check reads.
 ## Worked out again only when a change came in (seq), not every frame.
 var _made_by_kept: Dictionary = {}
-var _made_by_at: int = -1
+var _made_by_at: Array = []
 
 
 func _made_by_words() -> Dictionary:
-	if _made_by_at == seq:
+	# Again when a change came in, a part was put down or taken off here, or
+	# a name was heard: a part's change and its person's name can come apart.
+	var now: Array = [seq, _ids.size(), _who_of_client.size(), _names_seen.size()]
+	if _made_by_at == now:
 		return _made_by_kept
-	_made_by_at = seq
+	_made_by_at = now
 	var out: Dictionary = {}
 	_made_by_kept = out
-	if _who_of_client.size() <= 1:
+	# Nobody else's change heard yet (this side's own client is learnt only
+	# once one of its own comes back): nothing of anybody else's to name.
+	if _who_of_client.is_empty():
 		return out
 	for uid: String in _ids:
 		var client: String = uid.get_slice(".", 0)

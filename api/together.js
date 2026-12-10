@@ -626,6 +626,29 @@ function guestName(said) {
   return text;
 }
 
+// What a guest's changes say in words besides chat (refused above): the
+// model's title, which is never a web address, and the names of its
+// sub-models and its made parts, each passing what a name the gallery shows
+// must. A guest is nobody's account, so nothing they write may be what an
+// account's comment could not say.
+function guestWords(ops) {
+  const said = [];
+  for (const op of ops) {
+    for (const [key, value] of Object.entries(op.changes)) {
+      if (key === "~title") {
+        const title = String(value ?? "");
+        if (LINKISH.test(title)) throw new Refusal(422, "A model's name is never a web address or an email");
+        said.push(title);
+      } else if (SUBLINES.test(key)) said.push(key.slice(10));
+      else if (MADE_PART.test(key)) said.push(key.slice(6));
+      else if (!key.startsWith("~") && Array.isArray(value)) said.push(String(value[3] || ""), String(value[4] || ""));
+    }
+  }
+  const words = [...new Set(said.filter(Boolean))].join("\n");
+  const trouble = words ? namesTrouble({ "What you put in the model": [words, "words"] }) : "";
+  if (trouble) throw new Refusal(422, trouble);
+}
+
 // The address a request came from, keyed (Vercel writes x-forwarded-for
 // itself), or "" for none: never the address.
 function addressOf(request) {
@@ -864,6 +887,7 @@ async function send(request, me) {
   }
   const talks = checkOps(body.ops);
   if (guest && body.ops.some((op) => Object.keys(op.changes).some(wordsKey))) throw new Refusal(403, CHAT_WORDS.guest);
+  if (guest) guestWords(body.ops);
   if (talks) {
     // Words to the others, a chat line or a comment pinned to a part:
     // comments' rule, and the words filtered.

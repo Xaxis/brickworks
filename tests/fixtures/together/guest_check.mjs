@@ -137,6 +137,16 @@ const guestPoll = keep(await ask("poll", { s, after: 0, seen: "" }, { pass }));
 out.hear = { owner_said: ownerChat.status, ops: guestPoll.body?.ops?.length,
   words_heard: JSON.stringify(guestPoll.body?.ops || []).includes("Welcome!"), chat: guestPoll.body?.chat };
 
+// 4b. What a guest's changes say in words: the model's name never a web
+// address, and no name the gallery does not show for it or a sub-model.
+out.model_words = {
+  title_link: said(await ask("send", { s, client, ops: [{ cid: 1, changes: { "~title": "visit bricks.com now" } }] }, { pass })),
+  title_rude: said(await ask("send", { s, client, ops: [{ cid: 1, changes: { "~title": "fuck this" } }] }, { pass })),
+  group_rude: said(await ask("send", { s, client, ops: [{ cid: 1,
+    changes: { [`${client}.9`]: ["3001", 4, [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -48, 0], "fuck", "", 0] } }] }, { pass })),
+  title_fine: said(await ask("send", { s, client, ops: [{ cid: 1, changes: { "~title": "Lighthouse with a pier" } }] }, { pass })),
+};
+
 // 5. Forged and borrowed passes, a guest's pass for what is not a guest's,
 // and clients that are not one's own.
 const forged = "x".repeat(32);

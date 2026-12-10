@@ -76,6 +76,14 @@ def test_a_guest_never_chats_pins_or_unpins_a_comment():
         assert out[what]["status"] == 403 and out[what]["error"] == GUEST_WORDS, (what, out[what])
 
 
+def test_what_a_guest_puts_in_the_model_says_nothing_a_comment_could_not():
+    words = _run()["model_words"]
+    assert words["title_link"]["status"] == 422 and "web address" in words["title_link"]["error"]
+    for what in ("title_rude", "group_rude"):
+        assert words[what]["status"] == 422 and "does not show" in words[what]["error"], (what, words[what])
+    assert words["title_fine"]["status"] == 200
+
+
 def test_a_guest_is_sent_none_of_the_others_words():
     hear = _run()["hear"]
     assert hear["owner_said"] == 200 and hear["ops"] == 2
@@ -111,7 +119,8 @@ def test_a_removed_guest_stays_out_by_pass_device_and_address_and_their_parts_st
     removed = out["removed"]
     for what in ("send", "poll", "join", "same_device", "same_address"):
         assert removed[what]["status"] == 403 and "taken you out" in removed[what]["error"], (what, removed[what])
-    assert removed["parts_kept"] == 2
+    # Their changes stay in the session's log: two parts and the model's name.
+    assert removed["parts_kept"] == 3
 
 
 def test_joins_are_limited_per_link_per_address_and_per_session():

@@ -289,10 +289,17 @@ try {
       (rows || []).map((one) => one.name).sort().join() === "Robin,Sam");
     await caughtUp(ann).catch(() => 0);
     await shot(ann, "3g_ann_named.png");
-    // Ann takes Robin out, in one press, then takes Robin's part away.
+    // Ann takes Robin out, in one press, then takes Robin's part away: the
+    // session's tab first, on the right column's rail where the columns take
+    // turns, as Ann reaches it.
     const others = ((await annNow()).people || []).filter((one) => !one.me);
     const at = others.findIndex((one) => one.name === "Robin");
     const bricksBefore = (await ann.evaluate(() => window.brickworksState || {})).bricks || 0;
+    if (!(await ann.evaluate((n) => Boolean((window.brickworksControls || {})[n]), `together_remove_${at + 1}`))) {
+      await clickStill(ann, "rail_right_together", { seconds: 30, optional: true });
+    }
+    await caughtUp(ann).catch(() => 0);
+    await shot(ann, "3g_ann_tab.png");
     await clickStill(ann, `together_remove_${at + 1}`, { seconds: 60 });
     const told = await until(() => tabs.Robin.evaluate(() => {
       const t = window.brickworksTogether || {};

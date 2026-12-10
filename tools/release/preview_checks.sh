@@ -672,6 +672,7 @@ declare -A CMD=(
   # studio, timed; one taken out, their part taken away, refused back; the
   # link off and on. With together's: needs supabase/togetherguest.sql.
   [invite]="tools/web/invite_flow.mjs --url=$P --out=$S/${TAG}_invite"
+  # local only: guest_attack.mjs. The attacks on joining by name alone (forged passes, a guest's words, past each rate limit, a removed guest back) over a local relay's own wire, where x-forwarded-for can be set per request: a deployment's is Vercel's, so its per-address limit would spend the box's one address for every other check; tests/test_together_guest.py holds the same on every merge.
   # pointat (APP_UX8 #17): a part pointed out by Alt+W in a room of two
   # tabs, drawn in the other within 500 ms (p95 of 20) with the pointer's
   # name, gone after 5 s or on the pointer's Esc, put away by the other's

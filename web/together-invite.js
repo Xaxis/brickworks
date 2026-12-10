@@ -19,6 +19,7 @@
 // was told, and whether the model was drawn.
 import { call } from "/account.js";
 import { appAt, counted, langAt, say } from "/card.js";
+import { studioAhead } from "/studio-ahead.js";
 
 const S = /\/together\/([A-Za-z0-9_-]{32})\/?$/.exec(location.pathname)?.[1] || "";
 const API = "/api/together";
@@ -187,6 +188,11 @@ async function open() {
 $("invite-join").addEventListener("click", () => {
   if (state.state === "invited") acted("together.invite_join");
 });
+
+// The studio fetched ahead as the visitor goes for Join the build (prestart's
+// web/studio-ahead.js): an invitation is the strongest sign there is that they
+// will go on, and a guest's first part is timed from the link (togetherguest).
+studioAhead();
 
 open().catch((trouble) => {
   state.errors.push(String(trouble?.message || trouble));
