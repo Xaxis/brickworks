@@ -1,7 +1,6 @@
 ## A copy just made by Open in Brickworks (Main._maybe_copy): three first
-## things to do with it, offered once along the top of the model, in the
-## look of the other lines there (FirstBuild's offer): Recolour a part, Add
-## a part and Build it, and × to put it away (firstminute, 2026-11-23).
+## things to do with it, offered once: Recolour a part, Add a part and
+## Build it, and × to put it away (firstminute, 2026-11-23).
 ##
 ## The walk behind docs/MASTERPLAN.md's row 11 found a stranger who pressed
 ## Open in Brickworks on a model, signed in, and was left in a full CAD with
@@ -9,6 +8,17 @@
 ## down and none saved. Each act is one press to the tool a first change
 ## takes, and does what the app's own commands do (EditVerbs, the parts,
 ## the timeline), so nothing here is a second way of doing anything.
+##
+## Where it stands: at a desk, a bar of the studio's frame at the head of the
+## model's column, as a sub-assembly's path is ([method as_bar]): its words,
+## the three acts beside them and × at the row's end, one row in the strip's
+## FrameNotices role, quiet (no accent: Share is the one yellow button), above
+## the model's room and never over the model. It was a line of the notices'
+## strip, which the frame keeps down, its notes the bell's (studio2), so a
+## stranger at 1280 saw nothing to do with the copy unless they opened the
+## bell (trystudio's walk, firstminute_probe red on pre261; firstacts,
+## 12-10). On a phone and a tablet it is a line of the strip, in the theme's
+## Notice role, as every line there is (themefaces).
 ##
 ## Gone at the person's first change to the model, however it was made (Main
 ## ._on_model_edited), at Escape, at ×, and when another model is opened. It
@@ -18,6 +28,8 @@
 class_name FirstActs
 extends PanelContainer
 
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
 ## The acts, in order, and their words.
 const ACTS: Array[String] = ["recolour", "add", "build"]
 const WORDS: Dictionary = {"recolour": "Recolour a part", "add": "Add a part", "build": "Build it"}
@@ -26,8 +38,14 @@ const TIPS: Dictionary = {
 	"recolour": "The Paint tool: pick a colour, then click a part to paint it",
 	"add": "The parts: pick one, then click where it goes",
 	"build": "The timeline: the model step by step, as its booklet builds it"}
-## Under this much room across, the line goes without its words.
+## Each act's picture at a desk: the tool bar's own for the tool it takes
+## (Paint, Place, Steps), so the press is seen to lead there.
+const PICTURES: Dictionary = {"recolour": "paint", "add": "build", "build": "timeline"}
+## Under this much room across, a strip's line goes without its words.
 const NARROW := 560.0
+## Its words at a desk give way (an ellipsis, then none) before the acts do:
+## under this many units of room they are not shown.
+const LEAST_WORDS := 96.0
 ## How many people this device remembers were offered it.
 const KEPT := 40
 
@@ -37,11 +55,10 @@ var acts: Dictionary = {}
 var _words: Label
 var _buttons: Dictionary = {}
 var _close: Button
-
-
-func _init() -> void:
-	# The bell's line for it is "strip:FirstActs" (Main._notes_to_bell).
-	name = "FirstActs"
+var _row: HBoxContainer
+## The room between the acts and × in a bar ([method as_bar]).
+var _gap: Control
+var _bar: bool = false
 
 
 func _ready() -> void:
@@ -50,61 +67,68 @@ func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.12, 0.14, 0.18, 0.96)
-	backing.border_color = Color(Look.ACCENT, 0.55)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(8)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 10
-	backing.content_margin_top = 6
-	backing.content_margin_bottom = 6
-	add_theme_stylebox_override("panel", backing)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	add_child(row)
+	# A line of the strip in the theme's Notice role, light or dark as the
+	# app is (themefaces): it drew a dark face of its own and a blue first
+	# button, dark in a light studio.
+	theme = BwTheme.theme()
+	theme_type_variation = &"FrameNotices" if _bar else &"Notice"
+	_row = HBoxContainer.new()
+	_row.theme_type_variation = &"ButtonRow"
+	add_child(_row)
 	_words = Label.new()
-	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_words.custom_minimum_size = Vector2(120, 0)
-	_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.add_theme_font_size_override("font_size", 13)
-	_words.add_theme_color_override("font_color", Color(0.9, 0.92, 0.96))
-	row.add_child(_words)
+	# Said with the copy's name in it, in the person's language.
+	_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_words.mouse_filter = Control.MOUSE_FILTER_PASS
+	_row.add_child(_words)
 	for act: String in ACTS:
-		var button: Button = _button(str(WORDS[act]), act == "recolour")
+		var button: Button = Look.strip_button(str(WORDS[act]), false)
+		button.name = "first_" + act
 		button.tooltip_text = str(TIPS[act])
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.pressed.connect(_do.bind(act))
-		row.add_child(button)
+		_row.add_child(button)
 		_buttons[act] = button
-	# The system's one close, the × in its IconButton role (uxaudit): it
-	# was a "×" typed at 16, off the type scale.
+	_gap = Control.new()
+	_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_row.add_child(_gap)
+	# The system's one close, the × in its IconButton role (uxaudit).
 	_close = BwDialog.close_control(dismiss, "Not now")
-	row.add_child(_close)
+	_row.add_child(_close)
+	_lay()
 	get_viewport().size_changed.connect(_fit)
 
 
-## The same look as the other lines over the model (FirstBuild._button).
-func _button(words: String, main: bool) -> Button:
-	var button := Button.new()
-	button.text = words
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 13)
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := StyleBoxFlat.new()
-		var base: Color = Color(0.29, 0.5, 0.92) if main else Color(1, 1, 1, 0.08)
-		face.bg_color = base.lightened(0.12) if state == "hover" else (
-			base.darkened(0.12) if state == "pressed" else base)
-		face.set_corner_radius_all(6)
-		face.content_margin_left = 12
-		face.content_margin_right = 12
-		face.content_margin_top = 4
-		face.content_margin_bottom = 4
-		button.add_theme_stylebox_override(state, face)
-	button.add_theme_color_override("font_color", Color.WHITE)
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	return button
+## A bar of the studio's frame at the head of the model's column, in the
+## notices strip's own role (FrameNotices), not a card in it: its words and
+## the acts at the left, each act with its tool's picture, × at the row's end.
+func as_bar() -> void:
+	_bar = true
+	if _row != null:
+		theme_type_variation = &"FrameNotices"
+		_lay()
+
+
+func _lay() -> void:
+	# In a strip's card the words take the room and the buttons stand at the
+	# card's right, as every line of the strip lays them (NoticeRows); in a
+	# bar the acts follow the words, as the sentence goes on into them.
+	_words.autowrap_mode = TextServer.AUTOWRAP_OFF if _bar else TextServer.AUTOWRAP_WORD_SMART
+	_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if _bar else TextServer.OVERRUN_NO_TRIMMING
+	_words.clip_text = _bar
+	_words.size_flags_horizontal = Control.SIZE_FILL if _bar else Control.SIZE_EXPAND_FILL
+	_words.custom_minimum_size = Vector2.ZERO if _bar else Vector2(120, 0)
+	_gap.visible = _bar
+	# A phone held upright has the three acts and × on one line only with a
+	# tool row's room between them (4, where a desk's buttons have 8): with
+	# 8 its × went alone onto a second line at 390 (Main._words_over_buttons
+	# takes this room for the row it wraps).
+	_row.theme_type_variation = &"ButtonRow" if _bar else &"ToolRow"
+	for act: String in ACTS:
+		var button: Button = _buttons[act]
+		button.icon = StudioLook.icon(str(PICTURES[act]), 16.0, self) if _bar else null
+	_fit()
 
 
 ## Offered for the copy [param name] to [param person] (the account's id, or
@@ -114,9 +138,9 @@ func offer(name: String, person: String) -> bool:
 	if person.is_empty() or offered_before(person):
 		return false
 	_keep(person)
-	_words.text = "“%s” is yours to change:" % name
-	_fit()
+	_words.text = tr("“%s” is yours to change:") % name
 	visible = true
+	_fit()
 	return true
 
 
@@ -153,22 +177,49 @@ func _input(event: InputEvent) -> void:
 		dismiss()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _bar:
+		_fit_words.call_deferred()
+
+
 func _fit() -> void:
+	if _words == null:
+		return
+	if _bar:
+		_fit_words.call_deferred()
+		return
 	# A phone held upright has room for the three acts and × alone.
-	if _words != null:
-		_words.visible = get_viewport_rect().size.x >= NARROW and not (Phone.on() and not Phone.wide())
+	_words.visible = get_viewport_rect().size.x >= NARROW and not (Phone.on() and not Phone.wide())
 
 
-## The three acts, each a choice of its line in the bell's list where the
-## studio's frame keeps the strip down (Main._notes_to_bell): the bell kept
-## only a line's first button, so a stranger's copy offered Recolour a part
-## alone, and Add a part and Build it were nowhere (reds4, 12-09). × is the
-## line's own going, not a choice.
-func bell_acts() -> Array[Button]:
-	var out: Array[Button] = []
+## In a bar, the words as wide as they are where the column has the room,
+## trimmed to it where not, and gone under [constant LEAST_WORDS]: never what
+## holds the model's column wide (a clipped label asks for no width of its
+## own, so its width is given here, from the room the rest of the row leaves).
+func _fit_words() -> void:
+	if _words == null or not _bar or not is_inside_tree() or not is_instance_valid(_row):
+		return
+	var room: float = size.x
+	var box: StyleBox = get_theme_stylebox(&"panel")
+	if box != null:
+		room -= box.get_minimum_size().x
+	var gap: float = float(_row.get_theme_constant(&"separation"))
 	for act: String in ACTS:
-		out.append(_buttons[act])
-	return out
+		room -= (_buttons[act] as Control).get_combined_minimum_size().x + gap
+	room -= _close.get_combined_minimum_size().x + gap
+	var font: Font = _words.get_theme_font(&"font")
+	var wide: float = ceilf(font.get_string_size(_words.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		_words.get_theme_font_size(&"font_size")).x) + 2.0
+	var given: float = minf(wide, room - gap)
+	_words.visible = given >= LEAST_WORDS
+	var least := Vector2(maxf(given, 0.0) if _words.visible else 0.0, 0.0)
+	if not _words.custom_minimum_size.is_equal_approx(least):
+		_words.custom_minimum_size = least
+
+
+## Whether it is a bar of the frame ([method as_bar]) rather than a strip's line.
+func is_bar() -> bool:
+	return _bar
 
 
 ## Each act's button while it shows, for the page to find
@@ -182,6 +233,10 @@ func controls_by_name() -> Dictionary:
 	return named
 
 
+## Offered ([code]shown[/code]); in sight ([code]in_sight[/code]: a line of a
+## strip held down is offered and seen by nobody); and where: "bar" at a
+## desk, "strip" on a phone or a tablet.
 func page_state() -> Dictionary:
-	return {"shown": visible, "acts": ACTS.duplicate() if visible else [],
+	return {"shown": visible, "in_sight": is_visible_in_tree(), "where": "bar" if _bar else "strip",
+		"acts": ACTS.duplicate() if visible else [],
 		"words": _words.text if _words != null else ""}

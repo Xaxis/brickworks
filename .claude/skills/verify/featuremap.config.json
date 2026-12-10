@@ -4236,7 +4236,7 @@
       "kind": "cli",
       "label": "first build probe",
       "entry": "src/dev/first_build_probe.gd",
-      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card)",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card; its end's Share it publishes the house by link in the press, the link with Copy link and See its page in 2 presses, 3 on a phone; another model's first save offers Share it once in the bell, firstshare)",
       "area": "building"
     },
     {
@@ -5608,7 +5608,7 @@
       "kind": "lib",
       "label": "the counter's route and its reads",
       "entry": "api/_analytics.js",
-      "reach": "python3 tools/minitest.py tests/test_insights.py   (POST /api/plans?op=tally always 204: DNT, GPC, the EU/UK without a yes, a junk body kept nowhere; rows test unless sent to brickworks.diy or www by a person's account (a preview's host, a check's, an @resend.dev account's); the account only from a bearer that verifies, kept as HMAC(VIEW_SECRET), a beacon's who ignored; only names api/_insights_names.js has (python3 tools/insights_names.py --check), each kind at its most a beacon; one address's bucket; GET /api/admin?op=analytics 401 signed out, 404 to anybody else, ranges and filters, every list bounded (at most 113 kB); the cron /api/plans/tally-daily a day a call, insights_gone deleting a deleted account's rows unless the listing failed; an account's rows gone when it is deleted (api/_erase.js); Claude's tool calls counted in api/mcp.js with no account, refused, failed and relayed ones too; supabase/analytics.sql then analytics2.sql in a Postgres of its own: no role reaches a table, the caps, sampling past the soft cap, a read writes nothing, the rollup equal to the held rows, a person on two devices one visitor, 30 days kept; tests/fixtures/insights/attacks_check.mjs the review's attacks [--big times a flooded day]; dry run tools/analytics2_try.sql; docs/ANALYTICS.md)",
+      "reach": "python3 tools/minitest.py tests/test_insights.py   (POST /api/plans?op=tally always 204: DNT, GPC, the EU/UK without a yes, a junk body kept nowhere; rows test unless sent to brickworks.diy or www by a person's account (a preview's host, a check's, an @resend.dev account's); the account only from a bearer that verifies, kept as HMAC(VIEW_SECRET), a beacon's who ignored; only names api/_insights_names.js has (python3 tools/insights_names.py --check), each kind at its most a beacon; one address's bucket; GET /api/admin?op=analytics 401 signed out, 404 to anybody else, ranges and filters, every list bounded (at most 113 kB); the cron /api/plans/tally-daily a day a call, insights_gone deleting a deleted account's rows unless the listing failed; an account's rows gone when it is deleted (api/_erase.js); Claude's tool calls counted in api/mcp.js with no account, refused, failed and relayed ones too; a person's Save in the studio counted as save and first_save from what it tells the page (ModelStore.SAVED_JS, tests/fixtures/insights/save_check.mjs), a write under models/ none; supabase/analytics.sql then analytics2.sql in a Postgres of its own: no role reaches a table, the caps, sampling past the soft cap, a read writes nothing, the rollup equal to the held rows, a person on two devices one visitor, 30 days kept; tests/fixtures/insights/attacks_check.mjs the review's attacks [--big times a flooded day]; dry run tools/analytics2_try.sql; docs/ANALYTICS.md)",
       "area": "web"
     },
     {
@@ -7036,7 +7036,7 @@
       "kind": "ui",
       "label": "a copy's first acts",
       "entry": "src/ui/first_acts.gd",
-      "reach": "a copy just made by Open in Brickworks: Recolour a part (the Paint tool), Add a part (the parts, search ready) and Build it (the timeline from step 1) as one line of the bell's list under the studio's frame (along the top of the model on a phone), once a person on a device; gone at the first edit, Escape or ×",
+      "reach": "a copy just made by Open in Brickworks: Recolour a part (the Paint tool), Add a part (the parts, search ready) and Build it (the timeline from step 1): at a desk a bar of the studio's frame at the head of the model's column, on a phone a line of the notices' strip; once a person on a device; gone at the first edit, Escape or ×",
       "area": "building"
     },
     {
@@ -7051,6 +7051,20 @@
       "label": "firstminute probe",
       "entry": "src/dev/firstminute_probe.gd",
       "reach": "tools/probe.sh firstminute_probe   (windowed: the asked-for model behind the sign-in screen, its copy saved once signed in, the three acts and what each does, put away by an edit and Escape, no second copy, a reload mid sign-in; pictures in shots/firstminute/)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "guestkeep browser flow",
+      "entry": "tools/web/guestkeep_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; BW_BYPASS=$VERCEL_BYPASS [PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js] node tools/web/guestkeep_flow.mjs --url=<preview> --out=DIR [--id=<model id>] [--keep]   (a guest's copy saved on the device signed out, the account's code typed in the same tab, the copy in the account: its rows rise by one to it, read-only SQL with PG_MODULE, GET /api/models, File › Open there and in a second browser; a throwaway account, deleted after)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "firstacts probe",
+      "entry": "src/dev/firstacts_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh firstacts_probe --pictures=DIR   (windowed: a stranger's copy at 1280x800 and 1440x900, dark and light: the first acts a bar of the studio's frame at the head of the model's column, one row, never over the model, in the theme, not a bell line too; ×, Recolour a part and Escape put it away; PROBE_SIZE=390x844 ... --phone a line of the strip)",
       "area": "web"
     },
     {
@@ -7184,6 +7198,20 @@
       "label": "watching a build live",
       "entry": "web/live.js",
       "reach": "<deployment>/live/<watch>   (a Build together session its designer opened to watchers: GET /api/together?op=watching&w=, each change on the show's Realtime channel signed by the relay (Ed25519), a gap read back by POST ?op=watch_ops; signed in: POST ?op=watch_say, watch_ask, watch_seat; web/live.html, the 3D view web/live3d.js from tools/viewer/live.js)",
+      "area": "together"
+    },
+    {
+      "kind": "ui",
+      "label": "a Build together link's page",
+      "entry": "web/together-invite.js",
+      "reach": "<deployment>/together/<secret>   (invitepage: the link Start a session gives; POST /api/together?op=invite {s} tells title, parts, the parts to draw and the inviter's shown name (\"\" under 13: \"A builder\"); 404 made up, 410 ended, 403 removed (with the page's sign-in); Join the build opens /app?together=<secret>, whose way in says \"Sign in to join Ann’s build of “…”\" (Main._together_door, TogetherLink.door_words); deploy.sh's route answers no-store, noindex, no-referrer; web/together.html, the 3D view web/live3d.js)",
+      "area": "together"
+    },
+    {
+      "kind": "cli",
+      "label": "invite flow",
+      "entry": "tools/web/invite_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 15571 --static=build/web --hold=together_sessions,together_ops,together_people,together_snapshot_parts & node tools/web/invite_flow.mjs --url=http://127.0.0.1:15571 --out=DIR [--studio=no]   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>, which also checks the page's no-store, noindex and no-referrer: three throwaways; the page signed out at 390 and 1280, dark and light; Join the build into the studio's way in naming the inviter and the build, the code typed, in the session with every part; then removed, under 13, made up and ended)",
       "area": "together"
     },
     {
@@ -8424,6 +8452,41 @@
       "entry": "src/dev/toolslot_probe.gd",
       "reach": "PROBE_SIZE=1440x900 tools/probe.sh toolslot_probe --pictures=DIR (and PROBE_SIZE=390x844 ... --phone): Simulate, Motions, Stress and Comments each the right column's tab named for the tool with its x, the parts still open, the model at least 780 of 1440, one column width for every tool, their words plain first, Comments beside the model with Post; on a phone each a Sheet with its grip (uxfixK)",
       "area": "design-system"
+    },
+    {
+      "kind": "cli",
+      "label": "openframe probe",
+      "entry": "src/dev/openframe_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh openframe_probe --pictures=DIR (the house, the go-kart and the orrery opened in turn by File > Open's cards, dark and light: each whole in the model's room and framed as Fit the model frames it, none keeping the zoom of the model before)",
+      "area": "view"
+    },
+    {
+      "kind": "ui",
+      "label": "Share your entry and cheers",
+      "entry": "web/challenge.js",
+      "reach": "https://brickworks.diy/challenge, Enter a model: once in, Share your entry opens Share with the entry's /m/<id> and words naming the challenge; the entry's page (api/share.js enteredLine) says Entered in <challenge> · N cheers · N days left under its designer and its Like reads Cheer (signed out: Sign in to cheer for <name>'s entry); /challenge lists entries Most cheered first while open",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "cheers browser flow",
+      "entry": "tools/web/cheers_flow.mjs",
+      "reach": "MASTER_EMAIL=delivered+bw-cheers-owner@resend.dev node --env-file=.env tools/web/cheers_flow.mjs --url=<a local relay run with the same MASTER_EMAIL> --out=DIR   (under live_db.sh --alone; a test challenge, two entries, Share your entry, the entry line and Cheer at 390/1280 dark/light, the sign-in's words, a cheer counted, Most cheered; refuses any other owner or a deployment)",
+      "area": "web"
+    },
+    {
+      "kind": "lib",
+      "label": "this week's Monday draft",
+      "entry": "api/_weekly.js",
+      "reach": "GET /api/plans/weekly-draft with CRON_SECRET (Vercel's cron, Mondays 06:07 UTC; /admin#site's Run now)   (the week's builds listed, shown only with their own picture, never the share card, the rest counted on the one button; the open challenge's entries and days left; Talk's busiest threads a line each; two buttons in all; drafted under /admin#announcements to {kind: news} for the owner's press, never sent; once a week; a quiet week drafts nothing; supabase/weekly.sql adds the news audience. python3 tools/minitest.py tests/test_weekly.py; node tools/apply_sql.mjs supabase/weekly.sql --dry --try=tools/weekly_try.sql; in a browser: tools/web/weekly_flow.mjs over a local relay --hold=announce)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "news asked at sign-up",
+      "entry": "web/sign-in.js",
+      "reach": "a new account's age question on the site (One question first) and in the app's door (src/ui/sign_in_gate.gd, control age_news): the box 'Tell me about challenges and new builds, once a week', unticked; ticked, POST /api/people?op=news once the answer lets them in (13 or over), never for an account it ends; not offered to an orangecheck address. Settings › Email shows it as News from Brickworks. tests/test_weekly.py (the audience), the age browser flow",
+      "area": "web"
     }
   ]
 }

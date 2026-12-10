@@ -968,8 +968,8 @@ func _show_mesh(mesh: Lbm.PartMesh) -> void:
 		holder.mesh = mesh.surfaces[n]
 		var surface: ShaderMaterial = _material.duplicate()
 		if color != null:
-			surface.set_shader_parameter("tint_override", color.shown)
-			surface.set_shader_parameter("finish_override", color.instance_custom)
+			surface.set_shader_parameter("tint_override", BrickWorld.shader_colour(color.shown))
+			surface.set_shader_parameter("finish_override", BrickWorld.shader_colour(color.instance_custom))
 		holder.material_override = surface
 		# Turned about its own middle, not its origin on the top face.
 		holder.position = -mesh.bounds.get_center()

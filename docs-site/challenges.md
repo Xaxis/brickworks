@@ -51,6 +51,20 @@ Brickworks checks the rules on the model as you shared it. If it breaks one, it 
 
 It is checked again while the challenge runs: an entry whose newer version breaks a rule says so, and is not counted. **Take it out**, beside the line saying it is in, takes your entry out while the challenge is open; its votes go with it.
 
+## Share your entry for cheers {#cheers}
+
+Once it is in, the card says so and offers **Share your entry**, on the challenge's page and on your model's page alike. It opens Share with your entry's own link, and the words a post of it carries name the challenge: *Harbour tug, my entry in Ships and harbours on Brickworks: cheer for it*.
+
+While the challenge is open, your entry's page says so in its first screen, under your name: *Entered in Ships and harbours · 23 cheers · 8 days left*, the challenge a link to its page. Its **Like** reads **Cheer**. A cheer is a like: anybody signed in can cheer, and someone who is not is asked to sign in first, with your entry named (*Sign in to cheer for Ann's entry*).
+
+![An entry's page beside its picture: its name and designer, then Entered in Ships and harbours with its cheers and its days left, Build it, Instructions and Open in the studio, and the bar of Cheer with its count, Save, Share and More.](/docs/img/challenge-cheer.webp "An entry in the challenge open now: its line, and Cheer for Like.")
+
+On the challenge's page the entries are listed **Most cheered** first while it runs, beside **Newest** and **Oldest**, and its numbers say how many cheers they have. Cheers are never votes: the vote, or the judges and then the vote, still chooses the winners, and the votes stay hidden until it ends.
+
+<!-- covers
+ui:Share your entry and cheers
+-->
+
 ## Vote {#vote}
 
 Signed in and 13 or over, press **Vote for it** on the entry you like best in each group: one vote for **Built by hand** and, where the assistant is turned on, one for **Built with the assistant**. A vote cannot be changed; your pick then says *Your vote*, and the others in that group *You voted in this group*. You cannot vote for your own entry, or for one that breaks a rule. The votes are counted when it ends, and only then shown.

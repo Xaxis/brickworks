@@ -67,6 +67,8 @@ declare -A CMD=(
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: mail_desk_flow.mjs. Only over a local relay holding announcements and supabase/mail_desk.sql (--hold=announce) with MASTER_EMAIL a resend.dev throwaway: a preview's console is the owner's own (mailer1); announce on previews keeps the Write tab's own checks.
+  # local only: weekly_flow.mjs. Only over a local relay holding announcements with supabase/weekly.sql (--hold=announce), MASTER_EMAIL a resend.dev throwaway and the relay's own made-up CRON_SECRET: it runs the Monday cron and presses Send, which a preview shares with live; tests/test_weekly.py holds the same on every merge.
+  # local only: cheers_flow.mjs. Only over a local relay whose MASTER_EMAIL is a resend.dev throwaway, which sets its own test challenge: a preview's console is the owner's own (cheers); challenges keeps the blind vote and the rules on previews.
   # local only: sweepfast_flow.mjs. A timing of Simulate's stop check on a local web export of the orrery (sweepfast); sweepfast_probe and showcase_turns hold what it finds on every build.
   # local only: simopen_flow.mjs. A timing of opening Simulate on the orrery on a local web export (simopen); simopen_probe holds the readout under 1 s and no frame past 50 ms on every build.
   # local only: simplestart_flow.mjs. Its design is answered in the page by a stand-in for api.anthropic.com with a key typed into the shared test account's browser, and it pictures each step on a local export (simplestart6); simplestart5_probe holds Simple's empty plate at four sizes.
@@ -125,6 +127,11 @@ declare -A CMD=(
   # through the sign-in; throwaway accounts, deleted after.
   [makes]="tools/web/makes_flow.mjs --url=$P --out=$S/${TAG}_makes"
   [firstminute]="tools/web/firstminute_flow.mjs --url=$P --out=$S/${TAG}_firstminute"
+  # A guest's model kept by the account they sign in to (firstacts): a gallery
+  # model's copy saved on the device signed out, the account's code typed in
+  # the same tab, the copy in the account (its rows rise by one, to it) and in
+  # File › Open in a second browser; a throwaway account, deleted after.
+  [guestkeep]="tools/web/guestkeep_flow.mjs --url=$P --out=$S/${TAG}_guestkeep"
   [sethub]="tools/web/sethub_flow.mjs --url=$P --out=$S/${TAG}_sethub"
   [studiostart]="tools/web/studiostart_flow.mjs --url=$P --out=$S/${TAG}_studiostart"
   # A return visit (startcut, APP_UX13 returnvisit): Continue's newest tile, a model of parts the build does
@@ -654,6 +661,12 @@ declare -A CMD=(
   # said so: "the API's database needs supabase/together_big.sql").
   [together_probe]="tools/web/together_probe.mjs --url=$P"
   [together]="tools/web/together_flow.mjs --url=$P --out=$S/${TAG}_together"
+  # A Build together link's own page (invitepage): signed out at 390 and 1280
+  # in both themes, whose build of what with Join the build, the model in 3D;
+  # its no-store, noindex and no-referrer; Join into the studio's way in
+  # naming the inviter and the build, signed in by the code and in the
+  # session with every part; removed, under 13, made up and ended said so.
+  [invite]="tools/web/invite_flow.mjs --url=$P --out=$S/${TAG}_invite"
   # pointat (APP_UX8 #17): a part pointed out by Alt+W in a room of two
   # tabs, drawn in the other within 500 ms (p95 of 20) with the pointer's
   # name, gone after 5 s or on the pointer's Esc, put away by the other's

@@ -281,9 +281,13 @@ func _judge(how: String, anchor: Control, picture: String, part: String, code: i
 			for cell: Node in flow.get_children():
 				if not str(cell.get("sub")).is_empty():
 					counts.append(str(cell.get("sub")))
-		_check("  \"%s\" first, each colour with its count (%s)" % [heading.text if heading != null else "",
-			", ".join(counts.slice(0, 4))], heading != null and heading.text == tr("%s comes in") % part
-			and flow != null and flow.get_index() == heading.get_index() + 1 and heading.get_index() == 0
+		# First after the app's Common colours, which every picker leads with
+		# (uxaudit6 item 8, uxfixL; uxfixd_probe reads it so too).
+		var common: Label = panel.find_child("CommonTitle", true, false) as Label
+		_check("  \"%s\" first after Common, each colour with its count (%s)" % [
+			heading.text if heading != null else "", ", ".join(counts.slice(0, 4))], heading != null
+			and heading.text == tr("%s comes in") % part and common != null and common.get_index() == 0
+			and flow != null and flow.get_index() == heading.get_index() + 1 and heading.get_index() == 2
 			and not counts.is_empty() and counts[0].ends_with(" sets"))
 		# Every swatch of that grid with its count, and the colours no set has
 		# under "Also made in" with none: a blank among counts read as a fault,

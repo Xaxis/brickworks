@@ -462,12 +462,15 @@ func refresh() -> void:
 	var first: BrickWorld.Brick = bricks[0]
 	var one: bool = ids.size() == 1
 	var codes: Array = [] if one else _selection_colours()
-	# A sub-assembly selected whole is named as the model tree names it, as
-	# the properties before the studio's frame named it (Inspector
-	# ._show_assembly): under the frame it read "1 part" or "12 parts".
-	var group: String = shell.assemblies.selected_assembly() if shell.assemblies != null else ""
+	# A whole sub-assembly taken by a click is named as one: "Wing", a
+	# sub-assembly of 3 parts, as Properties named it before the frame. Its
+	# card said "3 parts", so nothing on the screen but a passing status
+	# line said a wing was what had been taken (reds6, assembly_probe). One
+	# of a single part too, as the model tree names it: its card read the
+	# part's name (reds4, languages_probe's "Probe group").
+	var unit: String = shell.assemblies.selected_assembly() if shell.assemblies != null else ""
 	var key: String = "%s|%d|%d|%s|%s|%s" % [str(ids.size()), first.id, first.color_code, str(first.transform),
-		str(codes), group]
+		str(codes), unit]
 	if key == _shown_for:
 		return
 	_shown_for = key
@@ -487,19 +490,18 @@ func refresh() -> void:
 		if ready != null:
 			_picture.show_picture(ready, false)
 		thumbnails.watch(self, [_picture] as Array[ThumbTile])
-	_title.text = (PartWords.shown(info.name, info.id) if info != null else first.part_id) if one \
+	_title.text = Assemblies.label(unit) if not unit.is_empty() \
+		else (PartWords.shown(info.name, info.id) if info != null else first.part_id) if one \
 		else Counted.of(ids.size(), "part")
+	# Its builder's name, drawn as it is in any language (Language).
+	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if not unit.is_empty() \
+		else Node.AUTO_TRANSLATE_MODE_INHERIT
 	# "3032 · 4 × 6 studs, 1 plate high": its number and its size.
 	var size: String = ModelSize.of_bricks([first], library).studs_words() if one else ""
-	_number.text = (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) \
-		if one else ""
-	# The group's name is its builder's, drawn as it is in any language.
-	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT if group.is_empty() \
-		else Node.AUTO_TRANSLATE_MODE_DISABLED
-	if not group.is_empty():
-		_title.text = Assemblies.label(group)
-		_number.text = "Sub-assembly of 1 part" if ids.size() == 1 \
-			else "Sub-assembly of %d parts" % ids.size()
+	_number.text = ("Sub-assembly of 1 part" if one else "Sub-assembly of %d parts" % ids.size()) \
+		if not unit.is_empty() \
+		else (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) if one \
+		else ""
 	_show_colour(first, codes)
 	for row: Control in [_place, _turn, _place_head, _turn_head]:
 		row.visible = one
@@ -522,7 +524,10 @@ func _show_step(brick_id: int) -> void:
 	var numbers: PackedStringArray = said.trim_prefix("Step ").trim_suffix(" in the instructions").split(" of ")
 	var known: bool = numbers.size() == 2 and numbers[0].is_valid_int() and numbers[1].is_valid_int()
 	if known:
-		_step.text = tr("Step %d of %d") % [int(numbers[0]), int(numbers[1])]
+		# In English, drawn in the language: given through tr() it had no
+		# entry ("Étape 6 sur 6") and stayed in the language it was set in,
+		# as the step bar's did (reds5; studio_words at History's rows, reds7).
+		_step.text = "Step %d of %d" % [int(numbers[0]), int(numbers[1])]
 	_stepper.visible = known
 
 

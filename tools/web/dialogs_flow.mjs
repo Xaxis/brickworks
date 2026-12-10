@@ -857,12 +857,25 @@ try {
         check(`Sign out: the panel put away (${JSON.stringify(after?.dialogs)})`,
           !(after?.dialogs || []).some((d) => /AccountPanel|^Your account$/.test(d)));
         if (signed.state === "signed_in") {
+          // Signed out, the studio stays theirs (trystudio): no sign-in screen,
+          // and the top bar's quiet Sign in is the door back in, as More's
+          // Account tile is (rel-m418 at 1024 found no way to sign in in sight).
+          check(`signed out (${signed.state} to ${now.state}), no sign-in screen over the studio`,
+            now.state === "signed_out" && !now.gated);
+          const signIn = await where("phone_sign_in", 20);
+          check(`the top bar has Sign in (${signIn ? `${signIn.w}x${signIn.h}` : "none"})`, Boolean(signIn));
+          await press("phone_sign_in", 10);
           const way = await where("signin_email", 20);
-          check(`signed out (${signed.state} to ${now.state}), the sign-in screen up `
-            + `(${way ? `its address ${way.w}x${way.h}` : "none"})`,
-          now.state === "signed_out" && now.gated && Boolean(way));
+          check(`Sign in puts up the door (${way ? `its address ${way.w}x${way.h}` : "none"})`, Boolean(way));
           // The way back in, by finger as the rest: its address was 199 x 20.
           await audit("signed_out", /SignInGate/, ["signin_email", "signin_send", "signin_orangecheck"]);
+          if (await press("signin_not_now", 10)) {
+            await page.waitForTimeout(800);
+            await more("account");
+            const again = await where("signin_email", 20);
+            check(`More's Account opens the same door (${again ? "its address shown" : "none"})`, Boolean(again));
+            await press("signin_not_now", 10);
+          }
         } else {
           say(`not signed in here (${signed.state}): signing out is proved on a deployment`);
         }

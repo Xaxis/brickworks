@@ -103,6 +103,8 @@ var _fit: Button
 var _top_gap: Control
 ## Share at the top bar's right end (phone.png).
 var _share: Button
+## Signed out, Sign in on the top bar (show_sign_in, trystudio).
+var _sign_in: Button
 var _mark: Button
 ## The model's unsaved dot beside its name (studio3).
 var _dirty: TextureRect
@@ -564,6 +566,23 @@ func _build() -> void:
 	# across that opened in Full had Full cut off at its edge.
 	_switch.minimum_size_changed.connect(_share_top, CONNECT_DEFERRED)
 	_switch.item_rect_changed.connect(func() -> void: header_moved.emit())
+	# Signed out, a quiet Sign in where a signed-in person's account is
+	# reached (trystudio): the door, saying what an account gives (Account,
+	# More's Account tile, the same). A tablet and a phone had no way to sign
+	# in in sight. Its word gives way to its picture where the bar has no
+	# room (_share_top); shown only while it applies (show_sign_in).
+	_sign_in = Button.new()
+	_sign_in.name = "phone_sign_in"
+	StudioLook.dress_header(_sign_in, &"QuietButton")
+	_sign_in.focus_mode = Control.FOCUS_NONE
+	_sign_in.add_theme_font_size_override("font_size", ceili(p(15)))
+	_sign_in.custom_minimum_size = Vector2(0, p(Phone.TARGET))
+	_sign_in.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sign_in.accessibility_name = "Sign in"
+	_sign_in.pressed.connect(func() -> void: shell.run("account"))
+	_sign_in.visible = false
+	_sign_in_worded(true)
+	top_row.add_child(_sign_in)
 	_share = Button.new()
 	_share.name = "phone_share"
 	StudioLook.dress_header(_share, &"PrimaryButton")
@@ -1476,8 +1495,9 @@ func _share_top() -> void:
 	var row: HBoxContainer = _name.get_parent() as HBoxContainer
 	var gap: float = row.get_theme_constant("separation")
 	# Share with its word, unless that word is what the assistant's button
-	# needs (below).
+	# needs (below); Sign in with its word, unless that is the name's.
 	_share_worded(true)
+	_sign_in_worded(true)
 	var inside: float = get_viewport().get_visible_rect().size.x - p(AppHeader.GUTTER_NARROW) * 2.0
 	# Everything but the name, Redo and Fit shown, each with its gap before
 	# it, and a unit each for the box rounding its children's places:
@@ -1522,6 +1542,12 @@ func _share_top() -> void:
 		_fit.visible = not _phone_bar() and room >= p(WIDE_NAME if wide else NAME)
 		if not _fit.visible:
 			room += _fit.get_combined_minimum_size().x + gap + 1.0
+	# Then Sign in's word (a guest's, trystudio), its picture kept, before
+	# Redo: at 390 the word took Redo off the bar and the name to "Guest H…".
+	if room < p(NAME_LEAST) and _sign_in != null and _sign_in.visible:
+		var said: float = _sign_in.get_combined_minimum_size().x
+		_sign_in_worded(false)
+		room += said - _sign_in.get_combined_minimum_size().x
 	redo.visible = room >= p(NAME_LEAST)
 	if not redo.visible:
 		room += redo.get_combined_minimum_size().x + gap
@@ -1618,6 +1644,26 @@ func _switch_compact_width() -> float:
 
 ## Share on the top bar with its word, or its picture alone, a fingertip
 ## square, named in its tooltip and to a screen reader.
+## Sign in shown or not (Main: a guest on a deployment with accounts), the
+## bar shared again for it.
+func show_sign_in(on: bool) -> void:
+	if _sign_in == null or _sign_in.visible == on:
+		return
+	_sign_in.visible = on
+	_share_top()
+
+
+## Sign in with its word, or its picture alone (the account's), said by its
+## word all the same.
+func _sign_in_worded(worded: bool) -> void:
+	if _sign_in == null:
+		return
+	_sign_in.text = "Sign in" if worded else ""
+	_sign_in.icon = null if worded else StudioLook.icon("user", p(20), self)
+	_sign_in.tooltip_text = "" if worded else "Sign in"
+	_sign_in.custom_minimum_size.x = 0.0 if worded else p(Phone.TARGET)
+
+
 func _share_worded(worded: bool) -> void:
 	if _share == null:
 		return
@@ -2286,39 +2332,49 @@ func _show_recent() -> void:
 	_recent.open("fit")
 
 
-## A tablet's notices strip kept in the model's room: what it says in the
-## middle of the room rather than under a panel.
+## A tablet's notices strip and its busy line kept in the model's room: what
+## they say in the middle of the room rather than under a panel. The busy
+## line ran the whole column under the open parts panel, its words starting
+## mid-sentence at the panel's edge ("…35 again from every side", phone390).
 func _lay_beside(free: Rect2) -> void:
-	var notices: Control = app.get("_notices")
-	if notices != null:
-		# Kept from the room's edges where the strip runs past them: in from
-		# its own edges, not the window's. The tools' column beside the model
-		# was taken off the strip's left twice, once by where the strip
-		# starts and again by its margin, and the strip held the layout 28
-		# units past a 1024-point tablet's edge, the browser's warning's
-		# Download my models and Got it and the busy line's Cancel with it
-		# (dialogs_1024, uifix).
-		var strip: Rect2 = notices.get_global_rect()
-		var left: float = maxf(free.position.x - strip.position.x, 0.0)
-		var right: float = maxf(minf(strip.end.x, get_viewport().get_visible_rect().size.x)
-			- free.end.x, 0.0)
-		# Its own copy of its role's box (FrameNotices), made again when the
-		# theme's is another (a turn of light and dark): the role's box is
-		# the theme's, shared, and a room set on it would be every theme's.
-		var role: StyleBoxFlat = null
-		if notices.theme != null:
-			role = notices.theme.get_stylebox(&"panel", notices.theme_type_variation) as StyleBoxFlat
-		if role == null:
-			return
-		var face: StyleBoxFlat = notices.get_meta(&"own_face") as StyleBoxFlat \
-			if notices.has_meta(&"own_face") else null
-		if face == null or not face.has_meta(&"of") or face.get_meta(&"of") != role:
-			face = role.duplicate() as StyleBoxFlat
-			face.set_meta(&"of", role)
-			notices.set_meta(&"own_face", face)
-			notices.add_theme_stylebox_override(&"panel", face)
-		BwTheme.room(face, SIDE_LEFT, role.content_margin_left + left, SIDE_RIGHT,
-			role.content_margin_right + right)
+	_keep_in_room(app.get("_notices") as Control, free)
+	var shell: Variant = app.get("_shell")
+	if shell is Object:
+		_keep_in_room((shell as Object).get("status") as Control, free)
+
+
+## [param holder] (a panel over the model's whole column) given margins that
+## keep what it holds inside [param free]. Kept from the room's edges where
+## it runs past them: in from its own edges, not the window's. The tools'
+## column beside the model was taken off the strip's left twice, once by
+## where the strip starts and again by its margin, and the strip held the
+## layout 28 units past a 1024-point tablet's edge, the browser's warning's
+## Download my models and Got it and the busy line's Cancel with it
+## (dialogs_1024, uifix).
+func _keep_in_room(holder: Control, free: Rect2) -> void:
+	if holder == null or not is_instance_valid(holder):
+		return
+	var across: Rect2 = holder.get_global_rect()
+	var left: float = maxf(free.position.x - across.position.x, 0.0)
+	var right: float = maxf(minf(across.end.x, get_viewport().get_visible_rect().size.x)
+		- free.end.x, 0.0)
+	# Its own copy of its role's box (FrameNotices, StatusBar), made again
+	# when the theme's is another (a turn of light and dark): the role's box
+	# is the theme's, shared, and a room set on it would be every theme's.
+	var role: StyleBoxFlat = null
+	if holder.theme != null:
+		role = holder.theme.get_stylebox(&"panel", holder.theme_type_variation) as StyleBoxFlat
+	if role == null:
+		return
+	var face: StyleBoxFlat = holder.get_meta(&"own_face") as StyleBoxFlat \
+		if holder.has_meta(&"own_face") else null
+	if face == null or not face.has_meta(&"of") or face.get_meta(&"of") != role:
+		face = role.duplicate() as StyleBoxFlat
+		face.set_meta(&"of", role)
+		holder.set_meta(&"own_face", face)
+		holder.add_theme_stylebox_override(&"panel", face)
+	BwTheme.room(face, SIDE_LEFT, role.content_margin_left + left, SIDE_RIGHT,
+		role.content_margin_right + right)
 
 
 ## Show everything's top: under the notices strip while it shows, on a
@@ -2753,6 +2809,8 @@ func controls_by_name() -> Dictionary:
 	for what: String in _tool_buttons:
 		out["phone_" + what] = _tool_buttons[what]
 	out["phone_fit"] = _fit
+	if _sign_in != null and _sign_in.is_visible_in_tree():
+		out["phone_sign_in"] = _sign_in
 	if _show_all != null and _show_all.is_visible_in_tree():
 		out["phone_show_all"] = _show_all
 	out["phone_name"] = _name

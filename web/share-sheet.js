@@ -11,7 +11,7 @@
 // a modal dialog hides from a screen reader too. The link is selected as it
 // opens, so a keyboard's copy takes it. Escape and Close close it, the
 // browser putting the focus back on Share.
-import { say, shareSheetHtml } from "/card.js";
+import { say, shareSheetHtml, shareTargets } from "/card.js";
 
 /// [text] on the clipboard: the browser's clipboard where the page may use
 /// it (a secure page), else the older way, through a selection. Whether it
@@ -100,6 +100,31 @@ export function wireShare(button, sheet) {
   button.hidden = false;
   button.addEventListener("click", () => openShare(sheet));
 }
+
+/// [sheet], a page's own, saying [text] where its link is posted (each
+/// network's link made again, shareTargets, its picture kept) and to the
+/// phone's own share sheet, and [about] as its line: a model's page whose
+/// designer has just entered it in a challenge (cheers), its embed code and
+/// post kits kept as they are.
+export function sheetWords(sheet, { text, about = "" }) {
+  const url = sheet.querySelector("#share-link")?.value || location.href;
+  const pin = sheet.querySelector('a[data-to="pinterest"]');
+  const image = pin ? new URL(pin.href).searchParams.get("media") || "" : "";
+  const hrefs = new Map(shareTargets({ url, text, image }).map(([key, , href]) => [key, href]));
+  for (const to of sheet.querySelectorAll("a[data-to]")) {
+    if (hrefs.has(to.dataset.to)) to.href = hrefs.get(to.dataset.to);
+  }
+  sheet.dataset.title = text;
+  const line = sheet.querySelector("h2 + p");
+  if (about && line) line.textContent = about;
+}
+
+/// The act of a page's own that no request of the API's says (web/tally.js
+/// PAGE_ACTS): [name], counted where the counter is on, kept until it loads.
+export const saidAct = (name) => {
+  window.brickworksActs = window.brickworksActs || [];
+  window.brickworksActs.push(name);
+};
 
 /// The sheet for a page that draws itself, made from what shareSheetHtml
 /// takes and put at the end of the page, in place of one made before.

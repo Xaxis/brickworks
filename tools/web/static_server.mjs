@@ -32,6 +32,9 @@ export async function serveDir(dir) {
     // A watch page's address is its one file, as deploy.sh routes it (buildlive).
     const watch = /^(\/(?:de|fr|es))?\/live\/[A-Za-z0-9]{12}\/?$/.exec(path);
     if (watch) path = `${watch[1] || ""}/live.html`;
+    // And a Build together link's own page (invitepage).
+    const invite = /^(\/(?:de|fr|es))?\/together\/[A-Za-z0-9_-]{32}\/?$/.exec(path);
+    if (invite) path = `${invite[1] || ""}/together.html`;
     const file = normalize(join(root, path));
     if (!file.startsWith(root)) { response.writeHead(403).end(); return; }
     for (const candidate of [file, file + ".html"]) {

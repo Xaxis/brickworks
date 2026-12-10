@@ -787,8 +787,8 @@ func _open_dialog(name: String) -> void:
 				print("    %s: not run (%s)" % [name, _shell.why_not(name)])
 
 
-## The way in, which a probe's window never shows (Main._gate_wanted): made
-## on the app's own account for each of its faces, as the account's state
+## The door to an account, which a probe's window never makes
+## (Main._gate_wanted): made on the app's own account for each of its faces, as the account's state
 ## would show it, the state put back at once so that nothing else follows
 ## it. Mistakes the form answers itself are made, the field left empty.
 var _gate: SignInGate
@@ -807,6 +807,8 @@ func _open_sign_in(name: String) -> void:
 	# Under 13: the account just deleted, said with the way in.
 	account.refused = name == "sign_in_refused"
 	account.refused_now = name == "sign_in_refused"
+	# Asked for an act, as every way to it is now (Account.ask, trystudio).
+	_gate.asking = true
 	_gate.call("_follow")
 	account.state = was[0]
 	account.age_ask = was[1]

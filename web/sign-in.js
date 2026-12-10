@@ -441,7 +441,10 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
     said.className = "lead";
     // A page's reason, said by it or here: on a page with no copy, its
     // English is the key to the visitor's language.
-    said.textContent = why ? say(why) : say("Sign in with your email address: we send you a code, no password.");
+    // Building in the studio needs no account (trystudio, 2026-12-09): said
+    // where nothing more particular is asked for.
+    said.textContent = why ? say(why)
+      : say("Sign in with your email address: we send you a code, no password. Building in the studio needs no account.");
     // Told here before: said at once, for whoever signs in next.
     const refused = refusedHere() ? tooYoung() : [];
 
@@ -991,6 +994,23 @@ export async function askAge() {
     const when = document.createElement("div");
     when.className = "when";
     when.append(monthLabel, yearLabel);
+    // The one other thing a new account is asked (weekly, growth1's PLAN §
+    // 5): news once a week, unticked until they tick it. Kept (Settings ›
+    // Email's News from Brickworks) only once the answer lets them in, never
+    // for an account the answer ends; not offered to an orangecheck address,
+    // which takes no mail.
+    const news = document.createElement("label");
+    news.className = "choice news-choice";
+    const newsBox = document.createElement("input");
+    newsBox.type = "checkbox";
+    newsBox.id = "age-news";
+    newsBox.checked = false;
+    const newsWords = document.createElement("span");
+    const newsSmall = document.createElement("small");
+    newsSmall.textContent = say("At most one email a week. Stop it from any of them, or in Settings.");
+    newsWords.append(say("Tell me about challenges and new builds, once a week"), newsSmall);
+    news.append(newsBox, newsWords);
+    news.hidden = /@oc\.brickworks\.diy$/i.test(email() || "");
     const note = document.createElement("p");
     note.className = "said";
     note.setAttribute("role", "status");
@@ -1005,7 +1025,7 @@ export async function askAge() {
     const quiet = document.createElement("p");
     quiet.className = "note";
     quiet.textContent = say("Brickworks asks everyone this once. The date itself is not kept.");
-    form.append(when, row, note, quiet);
+    form.append(when, news, row, note, quiet);
     dialog.append(title, said, form);
     document.body.append(dialog);
     let finished = false;
@@ -1037,6 +1057,10 @@ export async function askAge() {
         note.textContent = answer.status === 422 && answer.body.error ? say(answer.body.error)
           : say("That did not go just now. Try again in a minute.");
         return;
+      }
+      // Let in, with the box ticked: their news by email, as Settings keeps it.
+      if (answer.body.age.over_13 === true && newsBox.checked && !news.hidden) {
+        await call("/api/people?op=news", { method: "POST", body: { news: true } }).catch(() => null);
       }
       end(answer.body.age);
     });

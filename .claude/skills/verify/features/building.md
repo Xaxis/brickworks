@@ -411,7 +411,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   card (`selection_card.gd`: picture, name, number, colour swatches, X Y Z Turn Tilt Roll,
   step, note; several parts in more than one colour say "3 colours", their names on rest,
   no swatch ringed, from `SelectionFacts` once whole: docshots2, `studio3_probe`
-  `_several_colours`; under Rotation the Hinge row, θ and Meet, where they apply),
+  `_several_colours`; a whole sub-assembly taken by a click named as one, "Wing" over
+  "Sub-assembly of 3 parts" (`Assemblies.selected_assembly`, reds6: `assembly_probe`, the
+  right column opened by its rail at 1100); under Rotation the Hinge row, θ and Meet, where they apply),
   `inspect_duplicate`, `inspect_hide`, `inspect_delete`, and the model's parts,
   size, weight and whether it stands, read off the status line's own facts. The status line
   (28): what was said for a while, else what the tool does; the counts, weight, snap and
@@ -2744,7 +2746,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   tap turns, only its own line, "hold, then Edit inside"; `PROBE_SIZE=1280x720
   tools/probe.sh grabselect_probe` section 4, and at 390x844 by a tap; appwalk: a set's house taken
   whole at its fifth step was said as "149 selected — … C paints"). A double-click (or `Enter`) edits inside
-  it — a banner above the model says which, the model staying where it was
+  it — a banner above the model says which (`AssemblyBanner`: the path from
+  the model, each level above a way back, then Done; where the levels do not
+  all fit, those nearest the model give way to "…", back to the level above
+  the first shown, or with no room for that the level being edited alone,
+  never a level cut at the room's edge: `_fit_path`,
+  `wide150_probe` inside the wing at 150%, reds7), the model staying where it was
   under the pointer, so a second double-click there goes a level deeper
   (view.md's `centred on the model's column`), a click takes one part, a part put
   down goes into it — and `Esc` steps out a level. The parts bin searched for a

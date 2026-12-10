@@ -6,48 +6,34 @@
 //   node tools/web/firstminute_flow.mjs --url=http://127.0.0.1:11520 --out=DIR   (relay_server --static)
 //
 // From a gallery model's page (/m/<id>), Open in Brickworks, signed out, as
-// a stranger comes: what the studio shows behind its sign-in, the way in,
-// and what is on the baseplate once they are in, at 1280 × 800 and at
-// 390 × 844 by finger. Each way in with a throwaway address of its own
-// (delivered+bw-firstminute-…@resend.dev, deleted after), the code minted
-// with the admin API and typed as a person types the one emailed:
+// a stranger comes, at 1280 × 800 and at 390 × 844 by finger. The studio is
+// anybody's (trystudio, 2026-12-09): no account is asked anywhere, on the
+// page or in the studio, and the copy is made on the device at once. Before,
+// every way in signed in first (the site's ask, the studio's own sign-in by
+// code, orangecheck, a second tab), and 34 of 49 studio visits left without
+// putting a part down (growth1).
 //
-//   site       the press on the model's page: the site asks at once, over
-//              the page (web/follow.js, sitewalk3: the studio had loaded
-//              for 23 to 31 s to ask the same), and signed in there the
-//              studio opens with the copy
-//
-// The other ways come by the studio's own link (/app?copy=…, as from a new
-// tab or another site), to its own sign-in:
-//
-//   code       a new account by the studio's own sign-in: the code, the age
-//              question, the beta's welcome (Not now), as a stranger meets them
-//   returning  an account made before (password grant), by the code
-//   reload     a new account, the page reloaded with the code typed and the
-//              age question up
-//   profile    the studio's own sign-in screen sends them to the site
-//              (/profile?then=/app?copy=…&with=orangecheck, as its orangecheck
-//              button does); signed in there by email, since orangecheck
-//              finishes only on brickworks.diy, and back to the studio
-//   tab2       signed in on the model's page in a second tab while the first
-//              waits behind the sign-in screen, then back to the first
+//   site       the press on the model's page: straight to the studio with
+//              the copy, no sign-in asked over the page
+//   link       the studio's own link (/app?copy=…, as from a new tab or
+//              another site)
 //
 // Then, for each: the asked-for model on the baseplate (its name, credited
-// to the model it came from), never the example car at any moment after the
-// sign-in, framed, the three first acts offered (Recolour a part, Add a
-// part, Build it), a change made and saved, timed from the press of Open in
-// Brickworks (the bar: 180 s). Once per size the copy reloaded and opened
-// again in a second tab: no second copy. And the acts gone after the edit
-// and after Escape, and not offered to that account again.
+// to the model it came from) with no sign-in screen over it, never the
+// example car at any moment, framed, the three first acts offered (Recolour
+// a part, Add a part, Build it) and in sight (at a desk a bar of the studio's
+// frame, on a phone a line of the strip: firstacts, 12-10), a change made
+// (at a desk by Recolour a part, pressed where it is drawn) and saved, timed from the
+// press of Open in Brickworks (the bar: 180 s). Once per size the copy
+// reloaded and opened again in a second tab: no second copy. And the acts
+// gone after the edit and not offered again.
 //
 // Pictures: <size>-<way>-<n>-<what>.png in --out; results in results.json.
 // --ways=code,returning (default all), --sizes=1280,390, --id=<model id>
 // (default: the gallery's first model under 400 parts), --before (an older
 // build: the acts are not looked for, only recorded).
 import { clickStill, launch } from "./browser.mjs";
-import { deleteAccount, mintCode, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { randomBytes } from "node:crypto";
 import path from "node:path";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -58,7 +44,7 @@ const site = new URL(String(args.url || "http://127.0.0.1:11520")).origin;
 const out = path.resolve(String(args.out || "shots/firstminute"));
 const bypass = process.env.BW_BYPASS || "";
 const SIZES = String(args.sizes || "1280,390").split(",").map(Number).filter(Boolean);
-const WAYS = String(args.ways || "site,code,returning,reload,profile,tab2").split(",").filter(Boolean);
+const WAYS = String(args.ways || "site,link").split(",").filter(Boolean);
 const before = Boolean(args.before);
 const BAR_S = 180;
 const SAMPLE = "Car";
@@ -72,9 +58,6 @@ const check = (what, ok) => {
   if (!ok) failed += 1;
   return ok;
 };
-const rand = randomBytes(3).toString("hex");
-const made = [];
-const address = (tag) => `delivered+bw-firstminute-${tag}-${rand}@resend.dev`;
 
 async function api(pathname) {
   const reply = await fetch(`${site}${pathname}`, { headers });
@@ -135,6 +118,7 @@ async function contextAt(width) {
 const look = (page) => page.evaluate(() => ({
   account: window.brickworksAccount || {}, share: window.brickworksShare || {},
   bricks: (window.brickworksState || {}).bricks, history: (window.brickworksState || {}).history,
+  mode: (window.brickworksState || {}).mode,
   selected: (window.brickworksState || {}).selected, colours: (window.brickworksState || {}).selected_colours,
   said: (window.brickworksState || {}).said, url: location.pathname + location.search,
   writes: (() => { try { return JSON.parse(localStorage.getItem("fm.writes") || "[]"); } catch { return []; } })(),
@@ -155,141 +139,9 @@ function presser(page, phone) {
   return (name, seconds = 60, optional = false) => clickStill(page, name, { seconds, optional, act, after: 400 });
 }
 
-async function typeInto(page, press, name, text) {
-  await press(name);
-  await page.keyboard.press("Control+A").catch(() => {});
-  await page.keyboard.type(text, { delay: 25 });
-}
-
-// The studio's own sign-in: the address, Email me a code, the code typed.
-async function codeInStudio(page, press, email) {
-  await typeInto(page, press, "signin_email", email);
-  await press("signin_send");
-  await clickStill(page, "signin_code", { seconds: 60, act: () => Promise.resolve(), optional: true });
-  const code = await mintCode(email, { welcome: false });
-  await typeInto(page, press, "signin_code", code);
-  // Goes by itself once full; Sign in pressed if it is still there.
-  await page.waitForTimeout(1500);
-  await press("signin_go", 3, true);
-}
-
-// When the deployment last said who this is to the studio (GET
-// /api/account with its token: Account._ask_who), since the page last
-// loaded. The age question and the beta's welcome come from that answer,
-// so they can follow the studio saying it is signed in and ungated: a
-// sign-in heard from another tab lets it in at once and asks who after
-// (tab2, nightly 2026-11-24: the age question came over the copy after
-// answerStudio had returned, and no change could be made).
-const whoHeard = new WeakMap();
-function hearWho(page) {
-  if (whoHeard.has(page)) return;
-  whoHeard.set(page, 0);
-  // A new document asked for (a load, a reload), not a change of address
-  // within one: the studio writes its own address as it goes.
-  page.on("request", (asked) => {
-    if (asked.isNavigationRequest() && asked.frame() === page.mainFrame()) whoHeard.set(page, 0);
-  });
-  page.on("requestfinished", async (asked) => {
-    const at = new URL(asked.url());
-    if (at.pathname !== "/api/account" || at.search || asked.method() !== "GET") return;
-    const told = await asked.allHeaders().catch(() => ({}));
-    if (/^Bearer /.test(told.authorization || "")) whoHeard.set(page, Date.now());
-  });
-}
-
-// [n] of the studio's tellings to the page (a new window.brickworksAccount
-// each), or 5 s for each that does not come.
-async function tellings(page, n) {
-  for (let k = 0; k < n; k++) {
-    await page.evaluate(() => { window.fmToldBefore = window.brickworksAccount; }).catch(() => {});
-    await page.waitForFunction(() => window.brickworksAccount !== window.fmToldBefore, null, { timeout: 5000, polling: 100 })
-      .catch(() => {});
-  }
-}
-
-// The age question and the beta's welcome, in the studio, as a stranger
-// answers them: born in 1990, and Not now. Answered once the studio is in,
-// ungated and asks nothing, three tellings after it heard who this is.
-async function answerStudio(page, press) {
-  hearWho(page);
-  const end = Date.now() + 120000;
-  while (Date.now() < end) {
-    const s = await look(page);
-    const named = await page.evaluate(() => window.brickworksControls || {}).catch(() => ({}));
-    const asks = named.age_go || named.beta_not_now || named.beta_start;
-    if (s.account.state === "signed_in" && !s.account.gated && !asks && whoHeard.get(page)) {
-      const heard = whoHeard.get(page);
-      await tellings(page, 3);
-      const after = await look(page);
-      if (after.account.state === "signed_in" && !after.account.gated && whoHeard.get(page) === heard) return true;
-      continue;
-    }
-    if (named.age_go) {
-      // Read again if it goes before it is answered, as a person answers
-      // what is shown: at 1280 after a reload mid-check (the code still
-      // Checking at 60 s) the question was told once and then the beta's
-      // welcome stood there instead, and a press that waited a minute for
-      // the month failed the way (nightreds unit preview, 2026-11-24).
-      // Never answerable, the loop still ends unanswered at two minutes.
-      if (!await press("age_month_3", 10, true)) {
-        console.log("  --    the age question went before it was answered; read again");
-        continue;
-      }
-      await typeInto(page, press, "age_year", "1990");
-      await press("age_go");
-    } else if (named.beta_not_now || named.beta_start) {
-      // The same for the beta's welcome: at 390 back from the site's sign-in
-      // it was told once and then gone, the studio signed in and let in
-      // (nightreds unit preview 2, 2026-11-24).
-      const name = named.beta_not_now ? "beta_not_now" : "beta_start";
-      if (!await press(name, 10, true)) console.log(`  --    ${name} went before it was pressed; read again`);
-    }
-    await page.waitForTimeout(800);
-  }
-  return false;
-}
-
-// The site's sign-in dialog, by email, and whatever a new account is asked
-// after it there (the age question, the beta's welcome, First steps).
-// [leaves]: the press goes on from the model's page once all that is
-// answered (the site way), so a moment with no dialog between the sign-in's
-// and the age question's is not the end: done only when the page has left
-// /m/ (its first unit preview, 2026-11-26, read that moment as done and
-// left the age question open over the page for 60 s).
-async function codeOnSite(page, email, { leaves = false } = {}) {
-  await page.locator("dialog.sign-in[open]").waitFor({ state: "visible", timeout: 30000 });
-  await page.fill("dialog.sign-in input[type=email], dialog.sign-in input", email);
-  await page.click('dialog.sign-in button[type="submit"]');
-  await page.waitForFunction(() => document.querySelector("dialog.sign-in .code-boxes input")?.checkVisibility(), null, { timeout: 30000 });
-  const code = await mintCode(email, { welcome: false });
-  await page.fill("dialog.sign-in .code-boxes input:first-child", code);
-  const end = Date.now() + 90000;
-  while (Date.now() < end) {
-    if (!page.url().includes("/profile") && !page.url().includes("/m/")) return true;
-    const open = await page.evaluate(() => (document.querySelector("dialog.age[open]") ? "age"
-      : document.querySelector("dialog.beta-welcome[open]") ? "welcome"
-        : document.querySelector("dialog.first-steps[open]") ? "steps"
-          : document.querySelector("dialog.sign-in[open]") ? "signin" : "")).catch(() => "");
-    if (open === "age") {
-      await page.selectOption("#age-month", { index: 3 }).catch(() => {});
-      await page.selectOption("#age-year", "1990").catch(() => {});
-      await page.click("#age-go").catch(() => {});
-    } else if (open === "welcome") {
-      await page.click("#beta-not-now").catch(() => {});
-    } else if (open === "steps") {
-      // Skipped to the end, as a person in a hurry to get back does.
-      const skip = page.locator("dialog.first-steps[open] button", { hasText: /Skip|Not now|Done|Close|Back to/i }).last();
-      await skip.click().catch(() => page.keyboard.press("Escape"));
-    } else if (!open && page.url().includes("/m/") && !leaves) {
-      return true;
-    }
-    await page.waitForTimeout(700);
-  }
-  return false;
-}
-
-// The first moment after the sign-in that the baseplate holds the asked-for
-// model, watching every look in between for the example car.
+// The first moment after the press that the baseplate holds the asked-for
+// model with no sign-in screen over it, watching every look in between for
+// the example car.
 // [madeBefore]: the copy was made, and its acts offered, before a reload: the
 // page after it has the copy open with nothing of this run's making to say
 // so (copied.made is the tab's), so the copy is known by its name and the
@@ -301,7 +153,7 @@ async function watchCopy(page, seconds, madeBefore = false) {
   while (Date.now() < end) {
     const s = await look(page);
     last = s;
-    if (s.account.state === "signed_in" && !s.account.gated) {
+    if (s.account.state !== "checking" && !s.account.gated) {
       if (s.share.title === SAMPLE) car += 1;
       const named = String(s.share.title || "");
       if (named && named !== SAMPLE && (named === modelName || named.startsWith(`${modelName} (`))
@@ -318,7 +170,9 @@ async function watchCopy(page, seconds, madeBefore = false) {
 // A change, as a person makes one: a part selected and recoloured (the
 // first act's way), or one taken off when every part tried is the colour in
 // hand; then saved (Save on the toolbar, or More's Save on a phone).
-async function changeAndSave(page, press, phone) {
+// [painting]: the Paint tool is on (Recolour a part pressed), so a click on
+// a part not of the colour in hand paints it.
+async function changeAndSave(page, press, phone, painting = false) {
   const box = await page.evaluate(() => {
     const c = document.querySelector("canvas");
     const r = c ? c.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
@@ -342,6 +196,13 @@ async function changeAndSave(page, press, phone) {
     else await page.mouse.click(at.x, at.y);
     await page.waitForTimeout(900);
     const s = await look(page);
+    if (painting) {
+      if ((s.history || [0])[0] > history0) {
+        changed = true;
+        break;
+      }
+      continue;
+    }
     if (!s.selected) continue;
     const red = (s.colours || []).includes(4);
     if (phone) {
@@ -382,16 +243,9 @@ const copiesOf = (writes) => new Set(writes.filter((p) => /\/models\//.test(p)
 async function walk(width, way) {
   const tag = `${width}-${way}`;
   console.log(`\n${tag}`);
-  // The whole way's name: by its first letter, returning and reload shared
-  // one account, so reload's copy met returning's Garden shed in the cloud
-  // and was kept beside it as "Garden shed 2" (nightly 2026-11-24).
-  const email = address(`${way}${width}`);
-  made.push(email);
-  if (way === "returning") await mintSession(email, { age: true, welcome: true });
   const { context, phone } = await contextAt(width);
   const press = (page) => presser(page, phone);
   const page = await context.newPage();
-  hearWho(page);
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
   let n = 0;
@@ -400,99 +254,27 @@ async function walk(width, way) {
     await p.screenshot({ path: path.join(out, `${tag}-${String(n).padStart(2, "0")}-${what}.png`), timeout: 90000 })
       .catch((e) => console.log(`  --    no picture ${what}: ${String(e).split("\n")[0]}`));
   };
-  const result = { width, way, email: email.replace(/\+.*@/, "+…@") };
+  const result = { width, way };
   try {
     await page.goto(`${site}/m/${id}`, { waitUntil: "load", timeout: 120000 });
     await shot(page, "model-page");
     const open = page.locator(`a.cta[href*="/app?copy=${id}"]`).first();
     const t0 = Date.now();
     if (way === "site") {
-      // Pressed on the page, signed out: the site asks at once, over the
-      // model's page (web/follow.js, sitewalk3), where the studio used to
-      // load for 23 to 31 s to ask the same; signed in there, the press goes
-      // on to the studio with the copy.
+      // Pressed on the page, signed out: straight to the studio with the
+      // copy, no account asked anywhere (trystudio, 2026-12-09: the site
+      // asked first since sitewalk3, and the studio before that).
       if (phone) await open.tap();
       else await open.click();
-      const asked = await page.locator("dialog.sign-in[open]").waitFor({ state: "visible", timeout: 10000 })
-        .then(() => Date.now() - t0, () => null);
-      result.ask_ms = asked;
-      const lead = await page.locator("dialog.sign-in[open] .lead").textContent().catch(() => "");
-      check(`${tag}: Open in the studio asks on the page in ${asked} ms, the page still the model's (${new URL(page.url()).pathname}): "${lead}"`,
-        asked !== null && asked < 2000 && new URL(page.url()).pathname === `/m/${id}` && /own copy in the studio/.test(lead || ""));
-      await shot(page, "site-asks");
-      result.answered = await codeOnSite(page, email, { leaves: true });
-      await page.locator("dialog[open] button", { hasText: /Open it anyway/ }).click({ timeout: 4000 }).catch(() => {});
       await page.waitForURL(/\/app\?/, { timeout: 60000 }).catch(() => {});
-      check(`${tag}: signed in, on to the studio with the copy (${new URL(page.url()).pathname}${new URL(page.url()).search})`,
-        page.url().includes(`/app?copy=${id}`) || page.url().includes("/app"));
-      result.gate_s = Math.round((Date.now() - t0) / 1000);
+      const asked = await page.locator("dialog.sign-in[open]").count().catch(() => 0);
+      check(`${tag}: Open in the studio goes to the studio, nothing asked on the page (${new URL(page.url()).pathname}${new URL(page.url()).search})`,
+        page.url().includes("/app") && asked === 0);
     } else {
-      // The studio's own sign-in, for a stranger who comes by the studio's
-      // link itself (a new tab, a link from elsewhere): the press on the
-      // page asks there first since sitewalk3, so the link is opened.
+      // By the studio's link itself (a new tab, a link from elsewhere).
       await page.goto(`${site}/app?copy=${id}`, { waitUntil: "domcontentloaded", timeout: 120000 });
     }
-    const gated = way === "site" ? true : await until(page, () => (window.brickworksAccount || {}).gated === true, 240);
-    if (way !== "site") {
-      result.gate_s = Math.round((Date.now() - t0) / 1000);
-      const behind = await look(page);
-      result.behind = behind.share.title || "";
-      check(`the sign-in screen, ${result.gate_s} s after the press, over "${result.behind}"`, Boolean(gated));
-      await page.waitForTimeout(2500);
-      await shot(page, "sign-in");
-      if (!before) check(`behind it, the model asked for, not the example car: "${(await look(page)).share.title}"`,
-        (await look(page)).share.title === modelName);
-    }
-    const p = press(page);
     const into = page;
-    if (way === "site") {
-      result.answered_studio = await answerStudio(page, p);
-    } else if (way === "code" || way === "returning") {
-      await codeInStudio(page, p, email);
-      await shot(page, "code-typed");
-      result.answered = await answerStudio(page, p);
-    } else if (way === "reload") {
-      await codeInStudio(page, p, email);
-      result.age_asked = Boolean(await until(page, () => (window.brickworksControls || {}).age_go, 60));
-      await shot(page, "age-question");
-      // No age question asked (an account the admin API mints is not), the
-      // copy is made and its acts offered before the reload: after it they
-      // are not offered again, the copy open as it was (fmfin, 2026-11-23).
-      const pre = await look(page);
-      result.made_before_reload = Boolean(pre.share.copied?.made);
-      result.acts_before_reload = Boolean(pre.share.acts?.shown);
-      await page.reload({ waitUntil: "domcontentloaded" });
-      result.after_reload = (await look(page)).url;
-      result.answered = await answerStudio(page, p);
-    } else if (way === "profile") {
-      await p("signin_orangecheck", 60);
-      await page.waitForURL(/\/profile\?then=/, { timeout: 60000 });
-      const then = new URL(page.url()).searchParams.get("then") || "";
-      result.then = then;
-      check(`to the site's sign-in with the model kept: then=${then}`, then.includes(`copy=${id}`));
-      await shot(page, "profile-sign-in");
-      result.answered = await codeOnSite(page, email);
-      await page.waitForURL(/\/app\?/, { timeout: 60000 }).catch(() => {});
-      check(`back to the studio: ${new URL(page.url()).pathname}${new URL(page.url()).search}`, page.url().includes("/app"));
-      // And what the studio asks a new account there, the beta's welcome
-      // over the copy: never answered, no change could be made (nightly
-      // 2026-11-24, 1280-profile-05).
-      result.answered_studio = await answerStudio(page, p);
-    } else if (way === "tab2") {
-      const second = await context.newPage();
-      await second.goto(`${site}/m/${id}`, { waitUntil: "load", timeout: 120000 });
-      await second.locator("header a, header button", { hasText: /^Sign in$/ }).first().click({ timeout: 20000 })
-        .catch(() => second.goto(`${site}/profile?sign-in`, { waitUntil: "load" }));
-      result.answered = await codeOnSite(second, email);
-      await shot(second, "second-tab-signed-in");
-      await second.close();
-      await page.bringToFront();
-      // The first tab hears the sign-in; on an older build it needs a reload.
-      const heard = await until(page, () => (window.brickworksAccount || {}).state === "signed_in", 30);
-      result.heard_without_reload = Boolean(heard);
-      if (!heard) await page.reload({ waitUntil: "domcontentloaded" });
-      await answerStudio(page, p);
-    }
     const t1 = Date.now();
     const got = await watchCopy(into, 240, Boolean(result.made_before_reload));
     result.copy_s = Math.round((Date.now() - t0) / 1000);
@@ -501,7 +283,7 @@ async function walk(width, way) {
     result.cars_after_signin = got.car;
     result.copied = got.s?.share?.copied || null;
     check(`${tag}: the asked-for model on the baseplate, "${result.title}", ${result.copy_s} s from the press`, got.ok);
-    check(`${tag}: never the example car after the sign-in (${got.car} looks)`, got.car === 0);
+    check(`${tag}: never the example car on the way (${got.car} looks)`, got.car === 0);
     await into.waitForTimeout(1500);
     await shot(into, "copy");
     if (!before) {
@@ -511,10 +293,28 @@ async function walk(width, way) {
         check(`${tag}: the acts offered before the reload, and not again after it: ${JSON.stringify(acts?.acts || [])}`, !acts);
       } else {
         check(`${tag}: the three first acts offered: ${JSON.stringify(acts?.acts || [])}`, Boolean(acts) && acts.acts?.length === 3);
+        // Seen, not only offered: under the studio's frame the strip it was
+        // a line of stays down, its notes the bell's, and a stranger at a
+        // desk saw nothing (firstacts, 12-10). At a desk a bar of the frame,
+        // on a phone a line of the strip.
+        const where = phone ? "strip" : "bar";
+        check(`${tag}: ...in sight, ${phone ? "a line of the strip" : "a bar of the frame"} (${acts?.where}, in sight ${acts?.in_sight})`,
+          Boolean(acts) && acts.in_sight === true && acts.where === where);
       }
       check(`${tag}: credited to the original (${got.s?.share?.copied?.from})`, got.s?.share?.copied?.from === id);
     }
-    const change = await changeAndSave(into, press(into), phone);
+    // At a desk the change is the first act's own: Recolour a part pressed
+    // where it is drawn, then a part painted with the colour in hand.
+    let painting = false;
+    if (!before && !phone && !result.acts_before_reload && result.acts?.in_sight) {
+      const pressed = await press(into)("first_recolour", 20, true);
+      await into.waitForTimeout(800);
+      const s = await look(into);
+      painting = Boolean(pressed) && s.mode === "paint" && !s.share.acts?.shown;
+      check(`${tag}: Recolour a part, pressed where it is drawn, takes the Paint tool and goes (${s.mode}, offered ${Boolean(s.share.acts?.shown)})`,
+        painting);
+    }
+    const change = await changeAndSave(into, press(into), phone, painting);
     result.changed = change.changed;
     result.saved = change.saved;
     result.saved_s = Math.round((Date.now() - t0) / 1000);
@@ -526,13 +326,13 @@ async function walk(width, way) {
       check(`${tag}: the acts gone after the edit`, !gone.share.acts?.shown);
     }
     // Once a size: the copy again by reload and by a second tab: never a second.
-    if (way === "code") {
+    if (way === "site") {
       await into.goto(`${site}/app?copy=${id}`, { waitUntil: "domcontentloaded" });
-      await until(into, () => (window.brickworksAccount || {}).state === "signed_in" && !location.search.includes("copy="), 180);
+      await until(into, () => (window.brickworksAccount || {}).state !== "checking" && !location.search.includes("copy="), 180);
       await into.waitForTimeout(8000);
       const third = await context.newPage();
       await third.goto(`${site}/app?copy=${id}`, { waitUntil: "domcontentloaded" });
-      await until(third, () => (window.brickworksAccount || {}).state === "signed_in" && !location.search.includes("copy="), 180);
+      await until(third, () => (window.brickworksAccount || {}).state !== "checking" && !location.search.includes("copy="), 180);
       await third.waitForTimeout(8000);
       const s = await look(third);
       result.copies = copiesOf(s.writes);
@@ -556,7 +356,6 @@ try {
     for (const way of WAYS) await walk(width, way);
   }
 } finally {
-  for (const email of made) await deleteAccount(email).catch(() => {});
   await browser.close().catch(() => {});
 }
 const asked = results.filter((r) => r.title && (r.title === modelName || String(r.title).startsWith(`${modelName} (`))).length;

@@ -8,7 +8,7 @@ nav: Your first model
 description: Put parts down, colour and turn them, make a step, save the model and share it, in about ten minutes.
 ---
 
-This walks through one small model, from an empty baseplate to a link you can send, in about ten minutes. Open [brickworks.diy/app](/app) and sign in. A first visit is welcomed with three ways in: **Build your first model**, **Start from a blank plate** and **Open a file**, with **Simple** or **Full** to build with at its foot.
+This walks through one small model, from an empty baseplate to a link you can send, in about ten minutes. Open [brickworks.diy/app](/app): no account is needed to start. A first visit is welcomed with three ways in: **Build your first model**, **Start from a blank plate** and **Open a file**, with **Simple** or **Full** to build with at its foot.
 
 ![A first visit's welcome over the dimmed studio: three choices, Build your first model, Start from a blank plate and Open a file, and Build with Simple or Full at its foot.](/docs/img/first-model-welcome.webp "A first visit's welcome: build your first model, start on a blank plate, or open a file.")
 
@@ -21,7 +21,7 @@ Came from somebody's model? **Open in the studio** on its page brings you here w
 
 ## 1. Take the tour, or skip it {#tour}
 
-**Build your first model** builds a small house with you, eight parts, in Simple or Full, by mouse or by finger. The place the part goes glows on the baseplate, and a small card beside the glow says the one next thing to do, the same card on a phone as at a desk; the control it names is ringed in yellow where it lives (a part's tile in **Parts**, a colour under the parts, **Rotate**, **Undo**, the dot on the model's tab that saves it). Each step moves on when the app sees it done, whichever way you do it: take a brick from Parts, make it white, put it down where it glows, turn one to lie across, take one back with **Undo**, put a red roof on, and save your house. With a part in hand, **Rotate** on the tool bar turns it, as [[R]] does. Near the glow is near enough: the brick in hand jumps onto it. A brick put down anywhere else is not kept: it stays in your hand, and the card says where it goes.
+**Build your first model** builds a small house with you, eight parts, in Simple or Full, by mouse or by finger. The place the part goes glows on the baseplate, and a small card beside the glow says the one next thing to do, the same card on a phone as at a desk; the control it names is ringed in yellow where it lives (a part's tile in **Parts**, a colour under the parts, **Rotate**, **Undo**, the dot on the model's tab that saves it). Each step moves on when the app sees it done, whichever way you do it: take a brick from Parts, make it white, put it down where it glows, turn one to lie across, take one back with **Undo**, put a red roof on, and save your house. With a part in hand, **Rotate** on the tool bar turns it, as [[R]] does. Near the glow is near enough: the brick in hand jumps onto it. A brick put down anywhere else is not kept: it stays in your hand, and the card says where it goes. Once your house is saved the card offers **Share it** beside **Keep building**: **Share it** gives you a link to it in one press, which anyone can open with no account (see [Share it in one press](/docs/sharing#share-it)).
 
 **Skip** on the card ends it at any step, and it is not offered again; **Help › Take the tour** brings it back, on a baseplate of its own (**File › New model** asks first if your model is not saved). A link to [/app?tour](/app?tour) starts it too.
 
@@ -50,7 +50,7 @@ Press [[E]] when a stage is done: everything put down since the last step become
 
 ## 5. Save it {#save}
 
-Press [[Ctrl+S]]. The first save asks what to call the model. It is kept in this browser and with your account, so **File › Open** finds it anywhere you sign in. **File › Versions…** keeps its last 20 saves.
+Press [[Ctrl+S]]. The first save asks what to call the model. It is kept in this browser, and signed in, with your account too, so **File › Open** finds it anywhere you sign in. Not signed in, your first save offers it once in the bell: **Sign in** keeps what you saved here on every device. **File › Versions…** keeps its last 20 saves.
 
 ## 6. Check it holds {#check}
 

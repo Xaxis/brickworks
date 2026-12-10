@@ -206,6 +206,8 @@ func _sign_in_screen() -> void:
 		await account.changed
 	account.state = Account.State.SIGNED_OUT
 	account.changed.emit()
+	# The door, as Account on the bar puts it up signed out (trystudio).
+	(func() -> void: await account.ask_for("account")).call()
 	await _settle()
 	for theme: String in ["dark", "light"]:
 		ThemeChoice.choose(theme)

@@ -109,9 +109,25 @@ func _run() -> void:
 	_finish()
 
 
+## [param model] opened as a person opens it: File › Open… and its card
+## (Main._open_chose, ModelBar._on_pick), so the view frames it as every
+## person's open does. ModelBar.open_with_progress alone emits no opened and
+## frames nothing: the go-kart opened after the orrery stood tiny in its
+## corner (openframe_probe).
 func _open(model: String) -> void:
 	var bar: Node = _main.get("_bar")
-	await bar.call("open_with_progress", "res://models/%s.ldr" % model)
+	bar.call("_on_open")
+	await _settle()
+	var entries: Array = bar.get("_entries")
+	for n: int in entries.size():
+		if str((entries[n] as Object).get("path")).ends_with("/%s.ldr" % model):
+			_main.call("_open_chose", n)
+			break
+	var store: ModelStore = _main.get("_store")
+	for _n: int in 600:
+		await process_frame
+		if store.title.to_lower().contains(model.substr(0, 4)):
+			break
 	await _settle()
 	await _settle()
 
@@ -247,10 +263,6 @@ func _close_by_tab(tab: String, panel: Control) -> void:
 func _framing() -> void:
 	print("\nframing: the model as a tool takes the right column")
 	await _open("kart")
-	var camera: Node = _main.get("_camera")
-	if camera.has_method("frame"):
-		camera.call("frame", _main.call("_built_bounds"))
-	await _settle()
 	var before: Rect2 = _model_box()
 	await _shot("dark_kart_before_simulate")
 	await _main.call("open_simulate")

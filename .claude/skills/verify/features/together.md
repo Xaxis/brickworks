@@ -3,7 +3,7 @@
 Two people build one model at once, live, each in a browser or the desktop
 app, joined by a link (docs/TOGETHER.md).
 
-<!-- covers: ui:build together, lib:building together, api:POST /api/together, cli:together probe, cli:together browser flow, cli:together desktop probe, cli:together timing, ui:watching a build live, ui:building now listed, cli:live flow -->
+<!-- covers: ui:build together, lib:building together, api:POST /api/together, cli:together probe, cli:together browser flow, cli:together desktop probe, cli:together timing, ui:watching a build live, ui:building now listed, cli:live flow, ui:a Build together link's page, cli:invite flow -->
 
 ## Sub-features
 
@@ -31,7 +31,10 @@ app, joined by a link (docs/TOGETHER.md).
   **Remove** beside the others), and **End the session** (owner) or
   **Leave**, and a short chat (`together_chat_field`, `together_chat_send`;
   for an account under 13 or not yet asked its age, a line saying why
-  instead). A browser opened at `/app?together=<secret>` (the shell maps it
+  instead). The chat's field keeps the keys after Enter, so the next line is
+  typed straight on (`keep_focus_on_enter`; let go, its letters were the
+  studio's keys and opened the Minifigure dialog over the model: together_flow
+  5d "five more lines … each in the chat", reds7). A browser opened at `/app?together=<secret>` (the shell maps it
   to `--together=`) joins once signed in and the first model is down
   (`Main._maybe_join_together`), then shows the panel. Controls for checks:
   `together_start`, `together_join_field`, `together_join`, `together_copy`,
@@ -206,6 +209,9 @@ app, joined by a link (docs/TOGETHER.md).
   the parts, and the app takes none from the parts). Not drawn when `ModelStore.read_only`
   (a shared link's viewer). Controls: `pins_field`, `pins_pin`,
   `pins_close`, `pins_resolve_N`, `pin_mark_N`, `pin_resolve` (the card's).
+  The field keeps the keys after Enter, as the chat's and a step's comments
+  box do (`FocusGuard.KEEP_ON_ENTER`, reds7); one-shot fields (Ask the
+  builders, the Inspector's note, Share's name) still let go.
 - Changes on their way when a page goes: each send a kept-alive fetch
   (`KEPT_ALIVE_SEND`), and kept as queued with the tab's session
   (localStorage `brickworks.together_pending.<TabSession id>` on the web,
@@ -244,6 +250,26 @@ app, joined by a link (docs/TOGETHER.md).
   secret sealed AES-GCM in a `~seat` op, read back only by its own asker
   through `watch_seat`). `window.brickworksLive`: `heard[seq] {at, via}`,
   `drawn[seq]`, `bricks`, `channel`, `verified`, `dropped`, `ended`.
+- `a Build together link's page` (invitepage, 2026-12-09; `web/together.html`
+  and `web/together-invite.js` at `/together/<secret>` and
+  `/<lang>/together/<secret>`): the link `op=start` and `op=join` answer
+  (a seat's, `watch_seat`, is still `/app?together=`). The page asks
+  `op=invite {s}` (POST, the page's sign-in if it has one): `{title, parts,
+  by, you, bricks, meshes, colours, root}`, each brick `[part, colour, 12
+  numbers]` with no uid; `by` "" for an owner a visitor may not be shown
+  (under 13: the page says "A builder"); 404 made up, 410 ended, 403 for a
+  signed-in person the owner removed; `you` "owner" or "in". Join the build
+  is `/app?together=<secret>` in the page's language (`appAt`); signed out,
+  the studio's way in says `TogetherLink.door_words` ("Sign in to join
+  Ann’s build of “…”") with `door_reason` under it (`Main._together_door`,
+  the gate's `ask_for`; `window.brickworksAccount.door {title, line}`), and
+  `_maybe_join_together` joins once they are in. `window.brickworksInvite`:
+  `state` (loading, invited, owner, in, unknown, ended, removed, unread),
+  `title`, `by`, `parts`, `drawn`, `shapes`. Acts: `together.invite_open`,
+  `together.invite_join` (pushed to `window.brickworksActs`, web/tally.js
+  PAGE_ACTS) and the studio's `run together_joined`. The route answers
+  no-store, noindex, no-referrer (deploy.sh `invite_headers`): only a
+  deployment shows them, which the flow checks there.
 - `building now listed` (`web/live-now.js`, `[data-live-now]` in
   `web/index.html` before the feed's head and in the profile's head,
   `api/people.js`): `op=live[&handle=]`, builds open to watchers whose
@@ -443,6 +469,17 @@ signed in as someone else.
   to the project, and the flow's section 8 (a model sent in parts)
   supabase/together_big.sql.
 
+- The link's page, about 6 minutes: `invite flow` (feature map; `--studio=no`
+  without a web export, 2 minutes). Expect `all passed`: the link is
+  `/together/<secret>`; at 390 and 1280 in both themes the title, the
+  inviter by name, the part count and Join the build (inside the phone's
+  first screen), the model's shapes drawn, `together.invite_open` said; the
+  studio's way in "Sign in to join <name>’s build of “<title>”", signed in by
+  the code, in the session with every part; removed (page and API 403),
+  under 13 ("A builder"), made up and ended. Pictures `390_dark.png` …
+  `1280_light.png`, `3_door.png`, `3_in_the_session.png`, `4_removed.png`,
+  `5_under_13.png`, `6_made_up.png`, `6_ended.png`. On a preview it also
+  checks the page's no-store, noindex and no-referrer.
 - Watching, end to end, about 4 minutes: `live flow` (feature map),
   with `--hold=...,together_watch,together_watchers` until
   `supabase/together_watch.sql` is applied and `--egress` for what the

@@ -24,6 +24,12 @@ var _path: HBoxContainer
 var _path_view: ScrollContainer
 var _copies: Label
 var _done: Button
+## "…" at the path's start where the levels nearest the model have no room:
+## a way back to the level above the first one shown ([method _fit_path]).
+var _more: Button
+## Each level's path, the model's "" first, as the path shows them.
+var _levels: PackedStringArray = []
+var _more_to: String = ""
 
 
 func _ready() -> void:
@@ -52,8 +58,16 @@ func _ready() -> void:
 	_path = HBoxContainer.new()
 	_path.name = "AssemblyPath"
 	_path.theme_type_variation = &"ButtonRow"
-	_path.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# The row's height, its levels' words centred in it beside the copies'
+	# line and Done, each way-back button at its own height in the middle. A
+	# scroller lays a child that does not expand at its top: with the
+	# levels' buttons gone behind "…", "Wing" alone stood high (reds7).
+	_path.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_path_view.add_child(_path)
+	# Its room is the row's less Done and the copies' words, whatever the
+	# path holds (a scroller takes no width from what it scrolls), so fitting
+	# the path to it never changes it.
+	_path_view.resized.connect(_fit_path)
 	_copies = Label.new()
 	_copies.theme_type_variation = &"StatusText"
 	_copies.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -86,11 +100,24 @@ func _show(path: String) -> void:
 	for child: Node in _path.get_children():
 		_path.remove_child(child)
 		child.queue_free()
+	_more = Button.new()
+	_more.name = "AssemblyMore"
+	_more.theme_type_variation = &"QuietButton"
+	_more.text = "…"
+	_more.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_more.focus_mode = Control.FOCUS_ACCESSIBILITY
+	_more.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_more.visible = false
+	_more.pressed.connect(func() -> void: assemblies.leave_to(_more_to))
+	_path.add_child(_more)
+	_levels = [""]
 	var top: String = str(model_name.call()).strip_edges()
 	_step(top if not top.is_empty() else tr("Model"), "", false)
 	var at: String = ""
 	for segment: String in Assemblies.segments(path):
 		at = Assemblies.join(at, segment)
+		_levels.append(at)
 		_divider()
 		_step(Assemblies.label(at), at, at == path)
 	var copies: int = assemblies.copies_of(path).size()
@@ -100,6 +127,61 @@ func _show(path: String) -> void:
 	tooltip_text = ("What you put down goes into it, and a click takes one part of it. "
 		+ "Every other copy is changed with it, mirrored where it is mirrored. "
 		+ "Esc or Done when finished.")
+	_fit_path.call_deferred()
+
+
+## The path inside its room, every level shown whole: where the levels do
+## not all fit, those nearest the model give way to "…" at its start, a way
+## back to the level above the first one shown (as a file path or a
+## breadcrumb is cut), and with no room for that, the level being edited
+## stands alone. Scrolled to its end instead, the room's edge fell
+## inside a level: at 150% on a phone only a sliver of the "›" after the
+## model's name stood before "Wing", and the model's way back was out of
+## sight (wide150, reds7). Decided from the levels' least widths and the
+## room, which hiding a level never changes, so it settles at once.
+func _fit_path() -> void:
+	if _path == null or not is_instance_valid(_more) or _path_view.size.x <= 0.0:
+		return
+	var room: float = _path_view.size.x
+	var gap: float = float(_path.get_theme_constant(&"separation"))
+	# The levels and the "›" before each, as _show laid them: [level, "›",
+	# level, …], after "…".
+	var drawn: Array[Control] = []
+	for child: Node in _path.get_children():
+		if child != _more and not child.is_queued_for_deletion():
+			drawn.append(child as Control)
+	var widths: Array[float] = []
+	var whole: float = -gap
+	for control: Control in drawn:
+		widths.append(control.get_combined_minimum_size().x)
+		whole += widths[-1] + gap
+	# Hide the first [hidden] levels: what is left starts with the "›"
+	# after the last of them, after "…". Where even "… › Wing" has no room
+	# (a phone at 150%, beside "its copy follows" and Done: 2 units shown of
+	# the "›"), the level being edited stands alone; Done goes back up.
+	var hidden: int = 0
+	var alone: bool = false
+	var shown: float = whole
+	var more_wide: float = _more.get_combined_minimum_size().x + gap
+	while shown > room + 0.5 and not alone:
+		if hidden < _levels.size() - 1:
+			hidden += 1
+			shown = more_wide - gap
+			for n: int in range(2 * hidden - 1, drawn.size()):
+				shown += widths[n] + gap
+		else:
+			alone = true
+	for n: int in drawn.size():
+		if alone:
+			drawn[n].visible = n == drawn.size() - 1
+		else:
+			drawn[n].visible = n >= 2 * hidden - 1 if hidden > 0 else true
+	_more.visible = hidden > 0 and not alone
+	if hidden > 0:
+		_more_to = _levels[hidden - 1]
+		var above: String = Assemblies.label(_more_to) if not _more_to.is_empty() \
+			else str(model_name.call()).strip_edges()
+		_more.tooltip_text = tr("Back to %s") % (above if not above.is_empty() else tr("Model"))
 	_to_end.call_deferred()
 
 
@@ -132,6 +214,7 @@ func _step(words: String, to: String, here: bool) -> void:
 	back.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	back.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	back.clip_text = true
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back.focus_mode = Control.FOCUS_ACCESSIBILITY
 	back.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	back.tooltip_text = tr("Back to %s") % words
@@ -167,7 +250,7 @@ func path_words() -> PackedStringArray:
 	if _path == null:
 		return out
 	for child: Node in _path.get_children():
-		if child.is_queued_for_deletion():
+		if child.is_queued_for_deletion() or child == _more:
 			continue
 		if child is Button:
 			out.append((child as Button).text)
@@ -179,9 +262,14 @@ func path_words() -> PackedStringArray:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
-	# Done, the model's step and the level just above the one being edited.
+	# Done, the model's step and the level just above the one being edited;
+	# "…" where the levels nearest the model gave way to it (_fit_path).
 	var out: Dictionary = {"assembly_done": _done}
 	for child: Node in _path.get_children():
-		if child is Button and not child.is_queued_for_deletion():
+		if not child is Button or child.is_queued_for_deletion() or not (child as Button).visible:
+			continue
+		if child == _more:
+			out["assembly_more"] = child
+		else:
 			out["assembly_back" if child.name == &"AssemblyBack" else "assembly_up"] = child
 	return out

@@ -120,3 +120,4 @@ talk_asks.sql	talk_ask_as	set_asks.sql	'library', t.ask_library
 talk_asks.sql	talk_pin_reply	set_asks.sql	t.ask_set is not null
 way_links.sql	way_set	way_grants.sql	g.way = way_set.way
 challenge_prompts.sql	prompt_list	prompt_list_listed.sql	gallery_shows(m, prompt_list.tests)
+mail_desk.sql	announce_audience	weekly.sql	when 'news' then exists

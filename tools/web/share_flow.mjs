@@ -520,15 +520,7 @@ try {
 
   // --- 3. Open in Brickworks
   console.log("Open in Brickworks");
-  await press(visitor, "view_copy");
-  await until(visitor, () => (window.brickworksAccount || {}).gated === true, "the sign-in screen", 180);
-  check(`it asks the visitor to sign in first (${visitor.url().replace(site, "")})`, visitor.url().includes(`copy=${id}`));
-  await shot(visitor, "8_sign_in_to_copy.png");
-  // Signed in as a returning visitor would be: the session where the app
-  // keeps one, and the same address again.
-  madeCopier = true;
-  await keepSession(visitorContext, copier);
-  // And every file the app writes, so the save into their models is seen.
+  // Every file the app writes, so the save into their models is seen.
   await visitorContext.addInitScript(() => {
     let inner;
     window.__writes = [];
@@ -538,22 +530,37 @@ try {
       set(v) { inner = v; },
     });
   });
-  await visitor.reload({ waitUntil: "domcontentloaded" });
+  // The studio is anybody's (trystudio): signed out, the copy is made at
+  // once on the device, no sign-in asked.
+  await press(visitor, "view_copy");
   const copied = await until(visitor, (want) => {
     const s = window.brickworksShare || {};
     const st = window.brickworksState || {};
-    return (window.brickworksAccount || {}).state === "signed_in" && s.title && s.title.startsWith("Share Flow Car")
+    const a = window.brickworksAccount || {};
+    return a.state !== "signed_in" && !a.gated && s.title && s.title.startsWith("Share Flow Car")
       && !location.search.includes("copy=") && st.bricks === want
       ? { title: s.title, bricks: st.bricks, search: location.search } : null;
-  }, "the copy", 300, bricks);
+  }, "the copy, signed out", 300, bricks);
   // Saved once its parts are all in: the bar says so.
   await visitor.waitForTimeout(4000);
   const copiedNow = await visitor.evaluate(() => ({ bricks: window.brickworksState.bricks, writes: window.__writes || [],
     gated: window.brickworksAccount.gated, viewing: window.brickworksShare.viewing, read_only: window.brickworksShare.read_only }));
-  check(`copied into their models as "${copied.title}", ${copiedNow.bricks} parts, editable`,
+  check(`copied into their models as "${copied.title}" with no sign-in asked, ${copiedNow.bricks} parts, editable`,
     copiedNow.bricks === bricks && !copiedNow.read_only && copiedNow.viewing === "" && !copiedNow.gated);
   const kept = copiedNow.writes.find((w) => /models\/Share Flow Car/.test(w)) || "";
   check(`...and saved there (${kept || copiedNow.writes.join(", ") || "nothing written"})`, Boolean(kept));
+  await shot(visitor, "8_copied_signed_out.png");
+  // Signed in as a returning visitor would be: the session where the app
+  // keeps one. The copy is theirs, opened again, never made twice.
+  madeCopier = true;
+  await keepSession(visitorContext, copier);
+  await visitor.reload({ waitUntil: "domcontentloaded" });
+  const mine = await until(visitor, (want) => {
+    const s = window.brickworksShare || {};
+    const st = window.brickworksState || {};
+    return (window.brickworksAccount || {}).state === "signed_in" && s.title === want ? { title: s.title } : null;
+  }, "the copy, signed in", 300, copied.title);
+  check(`signed in, the same copy is theirs: "${mine.title}"`, mine.title === copied.title);
   await shot(visitor, "9_copied.png");
 
   console.log("the copy, shared by the one who copied it");

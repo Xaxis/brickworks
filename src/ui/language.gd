@@ -584,6 +584,12 @@ class Words extends Translation:
 			var named: String = PartWords.said(text, locale)
 			if not named.is_empty():
 				return named
+			# LDraw's name of a number it moved ("~Moved to 3023b") is a
+			# part's name, said by the glossary or not at all: lowered, it was
+			# read as the sentence "moved %s" and drawn "To 3023b verschoben"
+			# (reds7).
+			if PartWords.MOVED.search(text) != null:
+				return ""
 		# Then each way below in turn, the first that leaves nothing in
 		# English, else the one that leaves the fewest letters in it: "%s
 		# parts" takes "outline new parts", which the keys sheet's lowered row
@@ -634,10 +640,15 @@ class Words extends Translation:
 					var lowered: String = first.to_lower() + text.substr(1)
 					var found: String = String(_source.get_message(lowered))
 					if found.is_empty():
-						found = _matched(lowered, depth + 1, true, kept)
-					return found.left(1).to_upper() + found.substr(1) if not found.is_empty() else ""
+						# Raised by the pattern, as a pattern raises it
+						# (_matched): never a name its place kept.
+						return _matched(lowered, depth + 1, true, kept, true)
+					return found.left(1).to_upper() + found.substr(1)
 				var raised: String = _find(first.to_upper() + text.substr(1), depth + 1, kept)
-				if raised.is_empty() or capitals:
+				# Lowered back only where it begins with its own words: "opened
+				# Car — 61 parts" was "car ouvert — 61 pièces", the model's name
+				# lowered with the sentence (reds7, as "Car.png geschrieben").
+				if raised.is_empty() or capitals or _begins_with_name(raised, kept):
 					return raised
 				return raised.left(1).to_lower() + raised.substr(1)
 			3:
@@ -689,16 +700,33 @@ class Words extends Translation:
 		return out
 
 	## [param text] as one of the patterns, those with words of their own
-	## ([param worded]) or those without.
-	func _matched(text: String, depth: int, worded: bool, kept: Array) -> String:
+	## ([param worded]) or those without; [param raised] where [param text]
+	## is a sentence's start lowered, to be raised again as it is said.
+	func _matched(text: String, depth: int, worded: bool, kept: Array, raised: bool = false) -> String:
 		var first: String = text.get_slice(" ", 0)
 		var partial: String = ""
 		var partial_kept: Array = []
-		for key: String in [first, ""]:
+		# The patterns that begin with the line's first word, then those that
+		# begin with a place. And between them, a sentence raised at its start
+		# ("Undid: moved 1 part") as its lowered entry ("undid: %s"), raised
+		# again: before any pattern that begins with a place, which took the
+		# whole sentence into its place ("%s part" over "Undid: moved 1") and
+		# drew "Rückgängig gemacht: 1 verschoben Teil" (reds5). A line's own
+		# head is the longest whole phrase it begins with; what follows it is
+		# said inside it.
+		var heads: Array = [[first, text, raised]]
+		var lowered: String = text.left(1).to_lower() + text.substr(1)
+		if worded and lowered != text:
+			heads.append([lowered.get_slice(" ", 0), lowered, true])
+		heads.append(["", text, raised])
+		for head: Array in heads:
+			var key: String = head[0]
+			var line: String = head[1]
+			var raise: bool = head[2]
 			for pattern: Array in _patterns.get(key, []):
 				if bool(pattern[3]) != worded:
 					continue
-				var found: RegExMatch = (pattern[0] as RegEx).search(text)
+				var found: RegExMatch = (pattern[0] as RegEx).search(line)
 				if found == null:
 					continue
 				var first_way: Array[String] = []
@@ -707,10 +735,11 @@ class Words extends Translation:
 				var ways: Array = [first_way]
 				var tried: int = 0
 				while tried < ways.size():
-					var placed: Array = _placed(pattern, ways[tried], depth, worded)
+					var values: Array[String] = ways[tried]
+					var placed: Array = _placed(pattern, values, depth, worded, raise)
 					var taken: Array[String] = placed[0]
 					var left: Array = placed[1]
-					var form: String = _form(pattern, ways[tried])
+					var form: String = _form(pattern, values)
 					tried += 1
 					# One with no words of its own only where it has words of the
 					# interface in it: "Brick 1448", but not a part's name,
@@ -723,10 +752,13 @@ class Words extends Translation:
 						continue
 					if not refused:
 						# The first that leaves nothing in English, else the first.
+						var said: String = _filled(form, taken)
+						if raise and not _starts_kept(form, values, taken):
+							said = said.left(1).to_upper() + said.substr(1)
 						if left.is_empty():
-							return _filled(form, taken)
+							return said
 						if partial.is_empty():
-							partial = _filled(form, taken)
+							partial = said
 							partial_kept = left
 					# Its places split where the line allows another way, a
 					# place's words having the pattern's own in them: "with %s
@@ -737,7 +769,7 @@ class Words extends Translation:
 					# name may stand: "the %s in %s" over "the Hat with Hair in
 					# Braid in red" first reads "Braid in red" as the colour.
 					if tried == 1 and worded and depth < 2 and (pattern[5] as PackedStringArray).size() > 2:
-						for way: Array[String] in _splits(text, pattern[5], pattern[6], 12):
+						for way: Array[String] in _splits(line, pattern[5], pattern[6], 12):
 							if way != first_way:
 								ways.append(way)
 		kept.append_array(partial_kept)
@@ -747,8 +779,10 @@ class Words extends Translation:
 	## what it left in English, whether any was found, whether one took a
 	## line's parts, whether one is the interface's English found nowhere in
 	## a pattern whose own words name no sentence, which its places hold only
-	## as nobody translates them (_holds)].
-	func _placed(pattern: Array, values: Array[String], depth: int, worded: bool) -> Array:
+	## as nobody translates them (_holds)]. [param raised]: the line's first
+	## letter was lowered to find the pattern (_matched).
+	func _placed(pattern: Array, values: Array[String], depth: int, worded: bool,
+			raised: bool = false) -> Array:
 		var taken: Array[String] = []
 		var left: Array = []
 		var any: bool = false
@@ -776,6 +810,15 @@ class Words extends Translation:
 				# A title or a part's name in "opened %s — %d parts" is what
 				# the code put there; in "%s as %s" it may be any sentence's.
 				if bool(pattern[7]) and not _holds(said):
+					return [taken, left, any, across, true]
+				# Nor where the line's capital was lowered to find the entry
+				# ("Opened …" as "opened %s"): what follows a sentence's first
+				# word, in lower case and the interface's own English, is the
+				# rest of that sentence, not a title (a title, a part's or a
+				# model's name, begins with a capital or is a name kept, a
+				# file's holds): "Opened as read-only: it is in use in another
+				# window." was drawn "As read-only: … geöffnet" (reds7).
+				if raised and said.left(1) != said.left(1).to_upper() and not _holds(said):
 					return [taken, left, any, across, true]
 			# Said through another pattern, a place of a bare connective is said
 			# only as far as that pattern's own places are: "the %s in %s" took
@@ -820,6 +863,36 @@ class Words extends Translation:
 				more.append(value)
 				_split_from(text, pieces, counts, end + next.length(), more, out, most)
 			end = text.find(next, end + 1)
+
+	## Whether [param form], filled with [param taken] from the line's
+	## [param values], begins with a place that kept its value as it is (a
+	## name, a file's, what was quoted): its case is the name's, never raised
+	## with the sentence. "Wrote car.png" is "car.png geschrieben", not
+	## "Car.png geschrieben", and "Opened my first car" keeps "my first car"
+	## (reds7).
+	func _starts_kept(form: String, values: Array[String], taken: Array[String]) -> bool:
+		var place: RegExMatch = _places.search(form)
+		if place == null or place.get_start() != 0:
+			return false
+		var which: int = int(place.get_string(1)) - 1 if not place.get_string(1).is_empty() else 0
+		return which >= 0 and which < values.size() and which < taken.size() and taken[which] == values[which]
+
+	## Whether [param said] begins with a name, a word for word: one a person
+	## gave (Language.keep_name) or what its finding [param kept] in English,
+	## so its first letter is the name's, not the sentence's.
+	func _begins_with_name(said: String, kept: Array) -> bool:
+		var names: Array = kept.duplicate()
+		Language._names_lock.lock()
+		names.append_array(Language._names.keys())
+		Language._names_lock.unlock()
+		for name: Variant in names:
+			var words: String = str(name)
+			if words.is_empty() or not said.begins_with(words):
+				continue
+			var after: String = said.substr(words.length(), 1)
+			if after.is_empty() or _letter.search(after) == null:
+				return true
+		return false
 
 	## [param translated] with what was taken in its places: in order, or
 	## where "%2$s" names one.

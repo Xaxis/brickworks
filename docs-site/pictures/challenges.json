@@ -87,6 +87,54 @@
    ]
   },
   {
+   "id": "challenge-cheer",
+   "source": "site",
+   "route": "/m/DocsSprt01",
+   "viewport": [
+    1280,
+    860
+   ],
+   "themes": [
+    "dark",
+    "light"
+   ],
+   "use": [
+    "test-account"
+   ],
+   "now": "2026-11-23T12:00:00Z",
+   "db": {
+    "rest/v1/rpc/challenge_page": {
+     "id": 7,
+     "title": "Ships and harbours",
+     "brief": "A boat, a quay or a whole harbour.",
+     "starts_on": "2026-11-01",
+     "ends_on": "2026-11-30",
+     "state": "open",
+     "test": false,
+     "settled": false,
+     "winners": [],
+     "entries": [
+      {
+       "model": "DocsSprt01",
+       "way": "hand",
+       "at": "2026-11-10T10:00:00Z",
+       "keeps": true,
+       "votes": null,
+       "card": null
+      }
+     ]
+    }
+   },
+   "wait": "#entered",
+   "crop": ".model-page .side",
+   "pad": 12,
+   "alt": "An entry's page beside its picture: its name and designer, then Entered in Ships and harbours with its cheers and its days left, Build it, Instructions and Open in the studio, and the bar of Cheer with its count, Save, Share and More.",
+   "caption": "An entry in the challenge open now: its line, and Cheer for Like.",
+   "features": [
+    "ui:Share your entry and cheers"
+   ]
+  },
+  {
    "id": "challenge-studio",
    "source": "app",
    "answers": {

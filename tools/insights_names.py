@@ -87,6 +87,8 @@ def acts() -> set[str]:
     out = {"account.signed_in"}
     # The acts a page says itself (a kit to post a model elsewhere, taken).
     out.update(re.findall(r'"(share\.kit_[a-z]+)"', re.search(r"const KIT_ACTS = \[([^\]]+)\]", src).group(1)))
+    # And those a page pushes to window.brickworksActs (invitepage, cheers).
+    out.update(re.findall(r'"([a-z]+\.[a-z_]+)"', re.search(r"const PAGE_ACTS = \[([^\]]+)\]", src).group(1)))
     for fn in fns:
         files = [ROOT / "api" / f"{fn}.js"]
         text = "\n".join(f.read_text(encoding="utf-8") for f in files if f.exists())
@@ -145,6 +147,11 @@ def controls() -> tuple[set[str], dict[str, int], list[list[str]]]:
     files: list[list[str]] = []
     for path in sorted((ROOT / "src").rglob("*.gd")):
         text = path.read_text(encoding="utf-8")
+        # A notice's act in the bell's list, told as "notice_act_" and its id
+        # (src/ui/notices.gd controls_by_name): each id a Notices.post names
+        # (firstshare: the first save's Share it, api/_loop.js).
+        if path.parent.name != "dev":
+            exact.update("notice_act_" + n for n in re.findall(r'Notices\.post\(\s*"([a-z0-9_]+)"', text))
         # Main's _page_controls names some of its own, and a body that
         # merges a helper's names (named.merge(_palette_controls())) has
         # that helper's too.
@@ -238,8 +245,12 @@ def build() -> dict:
             "panel": sorted(panels()),
             "press": sorted(press),
             "command": sorted(command_names),
-            "run": sorted({"simulate", "render", "booklet", "together", "pin_resolved"} | {f"render_{k}" for k in render_kinds}),
+            "run": sorted({"simulate", "render", "booklet", "together", "together_joined", "pin_resolved"}
+                          | {f"render_{k}" for k in render_kinds}),
             "milestone": ["first_part", "first_save", "studio"],
+            # Somebody signed out putting a part down and saving on the device
+            # (web/tally.js, trystudio: the studio is anybody's).
+            "act": ["studio.guest_kept", "studio.guest_part"],
             "part": ["placed"],
             "save": ["model"],
             "load": sorted(f"studio_{m}" for m in ["compiled", "made", "ready", "data", "catalogue", "ui", "ttfb"]),

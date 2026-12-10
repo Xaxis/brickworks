@@ -49,16 +49,20 @@ static func board() -> Notices:
 ## [param read]: listed as seen, no yellow dot for it (what is said again at
 ## every start, as the month's challenge, after its first telling).
 ## [param as_written]: [param detail] drawn as given, in no language (a
-## release's own notes). [param more]: the choices after the first, each
-## [words, Callable].
+## release's own notes).
+## [param also_words] running [param also]: a second, quieter way, a link
+## under the words (a guest's save offer's Download a copy, trystudio); it
+## leaves the notice listed, as its main action does not.
+## [param more]: equal choices after the first, each [words, Callable], in
+## the row with it (the storage offer's two downloads).
 static func post(id: String, words: String, act_words: String = "", act: Callable = Callable(),
 		detail: String = "", icon: String = "", read: bool = false, as_written: bool = false,
-		more: Array = []) -> void:
+		also_words: String = "", also: Callable = Callable(), more: Array = []) -> void:
 	var list: Notices = board()
 	list._remove(id)
 	list._items.push_front({"id": id, "words": words, "detail": detail, "act_words": act_words,
 		"act": act, "more": more.duplicate(), "at_ms": Time.get_ticks_msec(), "read": read, "icon": icon,
-		"as_written": as_written})
+		"as_written": as_written, "also_words": also_words, "also": also})
 	while list._items.size() > MOST:
 		list._items.pop_back()
 	list.changed.emit()
@@ -78,6 +82,7 @@ static func items() -> Array[Dictionary]:
 		var copy: Dictionary = item.duplicate()
 		copy.erase("act")
 		copy.erase("more")
+		copy.erase("also")
 		copy["acts"] = _acts_of(item).map(func(choice: Array) -> String: return str(choice[0]))
 		out.append(copy)
 	return out
@@ -157,7 +162,12 @@ static func open_list(bell: Control) -> BwPopover:
 		column.add_child(_row(item, func(which: int) -> void:
 			if is_instance_valid(opened[0]):
 				opened[0].close()
-			act(str(item["id"]), which)))
+			act(str(item["id"]), which), func() -> void:
+			if is_instance_valid(opened[0]):
+				opened[0].close()
+			var also: Callable = item.get("also", Callable())
+			if also.is_valid():
+				also.call()))
 	opened[0] = BwPopover.open_at(bell, column, "Notices")
 	# A line's height is known once it has its width (NoticeRows): measured
 	# before it, a copy's three acts stood one under another and the list
@@ -178,14 +188,16 @@ static func controls_by_name() -> Dictionary:
 	var shown: Control = board()._open
 	if not is_instance_valid(shown) or not shown.is_visible_in_tree():
 		return out
-	for button: Node in shown.find_children("notice_act_*", "Button", true, false):
-		out[str(button.name)] = button
+	for button: Node in shown.find_children("notice_*", "BaseButton", true, false):
+		if str(button.name).begins_with("notice_act_") or str(button.name).begins_with("notice_also_"):
+			out[str(button.name)] = button
 	return out
 
 
 ## One notice's row: its picture, then its words and its choices in one
-## NoticeRows over when and what more. [param pressed] takes which choice.
-static func _row(item: Dictionary, pressed: Callable) -> Control:
+## NoticeRows over when and what more, and the quieter way's link under
+## them. [param pressed] takes which choice.
+static func _row(item: Dictionary, pressed: Callable, also_pressed: Callable = Callable()) -> Control:
 	var row := HBoxContainer.new()
 	row.name = "notice_" + str(item["id"])
 	row.theme_type_variation = &"TitleRow"
@@ -231,6 +243,14 @@ static func _row(item: Dictionary, pressed: Callable) -> Control:
 	more.theme_type_variation = &"FieldHelp"
 	more.custom_minimum_size.x = words.custom_minimum_size.x
 	words.add_child(more)
+	# The second, quieter way, a link under the words ([method post]'s also).
+	if not str(item.get("also_words", "")).is_empty():
+		var also: LinkButton = Look.link(str(item["also_words"]), 13)
+		also.name = "notice_also_" + str(item["id"])
+		also.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if also_pressed.is_valid():
+			also.pressed.connect(also_pressed)
+		words.add_child(also)
 	for which: int in choices.size():
 		var button := Button.new()
 		button.name = "notice_act_" + str(item["id"]) + ("" if which == 0 else "_%d" % (which + 1))

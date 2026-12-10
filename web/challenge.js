@@ -45,7 +45,7 @@ import { askToSignIn, call, signedIn } from "/account.js";
 import { assistantOn } from "/kit.js";
 import { appAt, brokenSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, number, rulesSaid, say, told } from "/card.js";
 import { PAGE_SIZE, pageAsked, pager } from "/pager.js";
-import { openShare, sheetFor } from "/share-sheet.js";
+import { openShare, saidAct, sheetFor } from "/share-sheet.js";
 import { startTabs } from "/tabs.js";
 
 const $ = (id) => document.getElementById(id);
@@ -118,7 +118,7 @@ const votable = (c, entry) => voting(c) && (!c.rounds || entry.shortlisted === t
 let state = null;
 // The tab shown and the order, from the address until a press changes them.
 let group = WAYS.includes(params.get("group")) ? params.get("group") : null;
-let sort = ["newest", "oldest", "votes"].includes(params.get("sort")) ? params.get("sort") : null;
+let sort = ["cheers", "newest", "oldest", "votes"].includes(params.get("sort")) ? params.get("sort") : null;
 // The group shown two at a time, while it may be (pairable), from the address.
 let pairWay = WAYS.includes(params.get("pair")) ? params.get("pair") : null;
 // Each group's pair as it stands, by its way: the order the entries come
@@ -222,8 +222,11 @@ function numbers(c) {
   const entries = all(c);
   const designers = new Set(entries.map((one) => one.by?.handle || one.author || one.id)).size;
   const votes = entries.reduce((sum, one) => sum + (Number(one.votes) || 0), 0);
+  // While it is open, the cheers its entries have (their likes): never votes.
+  const cheers = c.state === "open" ? entries.reduce((sum, one) => sum + (Number(one.likes) || 0), 0) : 0;
   const list = $("numbers");
   const items = [[entries.length, "entry", "entries", "entries"], [designers, "designer", "designers", "designers"],
+    [cheers, "cheer", "cheers", "cheers"],
     [c.state === "ended" ? votes : 0, "vote", "votes", "votes"]].filter(([n]) => n > 0).map(([n, one, many, what]) => {
     const item = el("li");
     item.dataset.number = what;
@@ -484,7 +487,7 @@ function enterDialog(c, models) {
       }
       group = way;
       await load();
-      const done = el("button", "cta", say("Close"));
+      const done = el("button", "cta ghost", say("Close"));
       done.type = "button";
       done.addEventListener("click", end);
       form.remove();
@@ -493,8 +496,27 @@ function enterDialog(c, models) {
         : say("It is in, built by hand. Once entries close, the judges choose the shortlist that everyone votes for."))
         : way === "assistant" ? say("It is in, built with the assistant. People signed in vote until the challenge ends.")
           : say("It is in, built by hand. People signed in vote until the challenge ends.");
-      dialog.append(done);
-      done.focus();
+      // Share your entry (cheers): its own page's link, the words naming
+      // the challenge, so the people it is shared with come to cheer.
+      const ask = el("p", "", say("Share your entry: the people you share it with can cheer for it, and the challenge’s page shows its cheers."));
+      const chosen = models.find((one) => one.id === model);
+      const share = el("button", "cta", say("Share your entry"));
+      share.type = "button";
+      share.dataset.shareEntry = model;
+      share.addEventListener("click", () => {
+        end();
+        const name = chosen?.name || "";
+        openShare(sheetFor({ url: `${location.origin}${langAt()}/m/${model}`, name,
+          text: say("{name}, my entry in {challenge} on Brickworks: cheer for it", { name, challenge: c.title }),
+          about: say("Its link opens your entry’s page, where anybody can turn it in 3D and cheer for it."),
+          image: chosen?.picture ? `${location.origin}/m/${model}.png` : "" }));
+        saidAct("share.entry");
+      });
+      const after = el("div", "actions");
+      after.append(share, done);
+      lede.after(ask);
+      dialog.append(after);
+      share.focus();
       root.dataset.challengeEntered = model;
     });
   }
@@ -621,6 +643,15 @@ function entryCard(c, entry) {
   const card = modelCard({ ...entry, won: (entry.won || []).filter((win) => win.challenge !== c.id) });
   card.dataset.entry = entry.id;
   card.dataset.way = entry.way || "";
+  // While it is open its likes are cheers (Most cheered), said so on hover
+  // and to a screen reader.
+  const liked = c.state === "open" ? card.querySelector('.tally:has(use[href$="#like"])') : null;
+  if (liked && Number(entry.likes)) {
+    const words = counted(entry.likes, "cheer");
+    liked.title = words;
+    const unseen = liked.querySelector(".visually-hidden");
+    if (unseen) unseen.textContent = words.slice(words.indexOf(" "));
+  }
   const line = voteLine(c, entry);
   if (line.childElementCount) card.querySelector(".words").append(line);
   if (line.querySelector(".voted")) card.classList.add("voted");
@@ -630,13 +661,16 @@ function entryCard(c, entry) {
   return card;
 }
 
-/// The order asked for, or the one that suits the challenge: the newest
-/// first while it runs, the most voted once it ended.
+/// The order asked for, or the one that suits the challenge: the most
+/// cheered first while it is open (cheers: an entry's likes, which its page's
+/// Cheer adds to; the newest first among the same), the most voted once it
+/// ended. Cheers order the cards and are never votes.
 function orderOf(c) {
   const ended = c.state === "ended";
   if (sort === "votes" && ended) return "votes";
+  if (sort === "cheers" && !ended) return "cheers";
   if (sort === "newest" || sort === "oldest") return sort;
-  return ended ? "votes" : "newest";
+  return ended ? "votes" : c.state === "open" ? "cheers" : "newest";
 }
 
 /// [entries] in [order]; in a challenge whose shortlist is out
@@ -645,7 +679,8 @@ function sorted(entries, order, shortlisted = false) {
   const at = (one) => Date.parse(one.entered_at || "") || 0;
   const listed = (one) => (shortlisted && one.shortlisted ? 0 : 1);
   return [...entries].sort((a, b) => listed(a) - listed(b) || (order === "votes" ? (Number(b.votes) || 0) - (Number(a.votes) || 0) || at(a) - at(b)
-    : order === "oldest" ? at(a) - at(b) : at(b) - at(a)) || (a.id < b.id ? -1 : 1));
+    : order === "cheers" ? (Number(b.likes) || 0) - (Number(a.likes) || 0) || at(b) - at(a)
+      : order === "oldest" ? at(a) - at(b) : at(b) - at(a)) || (a.id < b.id ? -1 : 1));
 }
 
 /// Which group to show: the one asked for, else the first with entries.
@@ -932,10 +967,12 @@ function drawEntries(c, focus = "") {
   tabs.hidden = tabs.childElementCount < 2;
   if (focused) tabs.querySelector('[aria-selected="true"]')?.focus();
 
-  // The order: the newest or the oldest first while it runs, the most
-  // voted or the newest once it ended; only where there are two to order.
+  // The order: the most cheered, the newest or the oldest first while it
+  // runs, the most voted or the newest once it ended; only where there are
+  // two to order.
   const sorts = c.state === "ended" ? [["votes", say("Most votes")], ["newest", say("Newest")]]
-    : [["newest", say("Newest")], ["oldest", say("Oldest")]];
+    : [["cheers", say("Most cheered")], ["newest", say("Newest")], ["oldest", say("Oldest")]];
+  const usual = c.state === "ended" ? "votes" : c.state === "open" ? "cheers" : "newest";
   const sortBox = $("sort");
   sortBox.replaceChildren(...sorts.map(([value, words]) => {
     const button = el("button", "", words);
@@ -945,7 +982,7 @@ function drawEntries(c, focus = "") {
     button.addEventListener("click", () => {
       if (value === order) return;
       sort = value;
-      address({ sort: value === (c.state === "ended" ? "votes" : "newest") ? null : value, "hand-page": null, "assistant-page": null });
+      address({ sort: value === usual ? null : value, "hand-page": null, "assistant-page": null });
       pagers.clear();
       drawEntries(c);
       $("sort").querySelector(`[data-sort="${value}"]`)?.focus();

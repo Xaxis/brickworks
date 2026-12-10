@@ -31,9 +31,9 @@ On a phone it rises from the foot of the screen, every row and tick box a finger
 ui:share panel
 -->
 
-Its link is `brickworks.diy/m/<id>`. Once it is published the panel shows the link with **Copy link**, and under **More options** **Copy embed code** (a frame to paste into a page of your own; see [the embed](/docs/model-pages#actions)), **Open** and **Unpublish**; the line under Publish says what was shared: *Shared at this link, 187 parts*, and whether it is listed in the gallery and marked Tested.
+Its link is `brickworks.diy/m/<id>`. Once it is published the panel shows the link with **Copy link**, and **See its page** under it, which opens the model's page in a new tab as anyone with the link sees it; under **More options** are **Copy embed code** (a frame to paste into a page of your own; see [the embed](/docs/model-pages#actions)) and **Unpublish**. The line under Publish says what was shared: *Shared at this link, 187 parts*, and whether it is listed in the gallery and marked Tested.
 
-![The Share panel once published: Publish now reading Update the link beside Share progress, then the line Shared at this link and listed in the gallery with its Tested mark, the link, Copy link, Copy embed code and Open, and Unpublish.](/docs/img/sharing-published.webp "The panel once the model is published.")
+![The Share panel once published: Publish now reading Update the link beside Share progress, then the line Shared at this link and listed in the gallery with its Tested mark, the link with Copy link, See its page under it, then Copy embed code and Unpublish.](/docs/img/sharing-published.webp "The panel once the model is published: the link, Copy link and See its page.")
 
 A big model's steps and tests take a while, and you can open another model meanwhile. What is published is always the model you pressed **Publish** on. Opened before it is sent, nothing is published: the line says so by its name, *“Castle” was not published: another model was opened.* Opened while Brickworks answers, the first model is published and its link is said in the line, and the model now open keeps its own link. **Enter**, **Ask in Talk** and **Unpublish** are the same: the line names the model you pressed them on and says what became of it (*“Castle” was published at … but not entered*), never mixed with the words of the model now open. However the press ends, the panel then shows the model now open, with none of the first one's words, tags or link.
 
@@ -41,7 +41,7 @@ Anyone with the link can download the model's file itself. An email address in i
 
 Its build steps, its booklet's layout, its motions and what moves in it go with it, so whoever opens the link can step through it, read its booklet and play it. A model with motions of its own has **Opens** in the link box: **Still**, or **Playing** one of its motions, and the link then [opens with that motion playing](/docs/model-pages#play).
 
-The first time you open your model's page after publishing, signed in, your browser records the model turning once round while the page is open: four seconds, a seamless loop, drawn as the page's 3D view draws it, without slowing the page. Its link then turns where it is pasted: Discord, Slack and other sites that play a link's video play the clip where they showed the picture (X keeps its large picture), and the embed plays it too when its address ends in `?autoplay=1`, with **Pause** and **Play** in its corner. Update the link and your next visit records the new version; until then the link shows the picture. The clip is deleted when you unpublish the model or delete your account.
+The first time you open your model's page after publishing, signed in (**See its page** in the panel does it), your browser records the model turning once round while the page is open: four seconds, a seamless loop, drawn as the page's 3D view draws it, without slowing the page. Its link then turns where it is pasted: Discord, Slack and other sites that play a link's video play the clip where they showed the picture (X keeps its large picture), and the embed plays it too when its address ends in `?autoplay=1`, with **Pause** and **Play** in its corner. Update the link and your next visit records the new version; until then the link shows the picture. The clip is deleted when you unpublish the model or delete your account.
 
 <!-- covers
 lib:steps carried with a shared model
@@ -49,6 +49,10 @@ lib:what moves in a model
 lib:build pages
 ui:the model turning in its link's preview
 -->
+
+## Share it in one press {#share-it}
+
+When [your first model](/docs/first-model#tour) is built and saved, its card offers **Share it** beside **Keep building**. **Share it** opens Share and publishes the house by link in the same press, not in the gallery, so the link is there at once with **Copy link** and **See its page**. Later, the first time you save any new model, the bell at the top right offers **Share it** for it once, the same way. Both are offers: leave them and nothing is shared. Signed out, Share asks you to sign in first and says why.
 
 ## Post it elsewhere {#post-elsewhere}
 

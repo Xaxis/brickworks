@@ -11,7 +11,7 @@
 // is proven against the real database by its file's dry run
 // (tools/apply_sql.mjs --dry --try=FILE), which rolls back.
 //
-// Only what the functions ask of these tables: eq., gt., gte. and lt. (a time), in., is. and not.is.null filters, a HEAD count, select
+// Only what the functions ask of these tables: eq., gt., gte. and lt. (a time), in., is. and not.is.null filters, and or=(…) of them, a HEAD count, select
 // of named columns, order by one column, limit; insert of one row or
 // several, with the table's own refusals (TABLES below); update and delete
 // by filter. Kept for the life of the process.
@@ -59,6 +59,50 @@ const TESTS = ["stands", "steps", "parts", "whole"];
 
 const jsonReply = (status, value) => new Response(value === undefined ? null : JSON.stringify(value),
   { status, headers: { "content-type": "application/json" } });
+
+/// [column]'s filter [said] ("eq.x", "lt.<time>"…) as a test of a row, or
+/// null for one this stand-in does not know.
+function filterOf(column, said) {
+  const eq = /^eq\.(.*)$/.exec(said);
+  const among = /^in\.\((.*)\)$/.exec(said);
+  const is = /^is\.(null|true|false)$/.exec(said);
+  const above = /^gt\.(-?\d+)$/.exec(said);
+  // gt. a time, as a show's watchers are counted (together_watch.sql).
+  const after = /^gt\.(\d{4}-\d\d-\d\dT[\d:.]+Z)$/.exec(said);
+  // gte. and lt. on a time, as social_visits' hour is read: ISO times compare as text.
+  const since = /^gte\.(\d{4}-\d\d-\d\dT[\d:.]+Z)$/.exec(said);
+  const until = /^lt\.(\d{4}-\d\d-\d\dT[\d:.]+Z)$/.exec(said);
+  if (above) return (row) => Number(row[column]) > Number(above[1]);
+  if (after) return (row) => String(row[column] ?? "") > after[1];
+  if (since) return (row) => String(row[column] ?? "") >= since[1];
+  if (until) return (row) => row[column] !== null && row[column] !== undefined && String(row[column]) < until[1];
+  if (said === "not.is.null") return (row) => row[column] !== null && row[column] !== undefined;
+  if (eq) return (row) => String(row[column]) === eq[1];
+  if (among) return (row) => among[1].split(",").includes(String(row[column]));
+  if (is) return (row) => (is[1] === "null" ? row[column] === null || row[column] === undefined
+    : row[column] === (is[1] === "true"));
+  return null;
+}
+
+/// An or=(…) list's filters, split at its commas outside quotes and brackets.
+function splitOr(list) {
+  const out = [];
+  let depth = 0;
+  let quoted = false;
+  let at = 0;
+  for (let n = 0; n < list.length; n++) {
+    const c = list[n];
+    if (c === "\"") quoted = !quoted;
+    else if (!quoted && c === "(") depth += 1;
+    else if (!quoted && c === ")") depth -= 1;
+    else if (!quoted && depth === 0 && c === ",") {
+      out.push(list.slice(at, n));
+      at = n + 1;
+    }
+  }
+  if (list.length > 0) out.push(list.slice(at));
+  return out;
+}
 
 /// How many devices built [id], as model_stats.builds would say.
 const buildsOf = (rows, id) => rows.filter((row) => row.model === id).length;
@@ -677,26 +721,24 @@ async function answer(real, base, url, init = {}) {
   const filters = [];
   for (const [column, said] of params) {
     if (["select", "order", "limit", "on_conflict"].includes(column)) continue;
-    const eq = /^eq\.(.*)$/.exec(said);
-    const among = /^in\.\((.*)\)$/.exec(said);
-    const is = /^is\.(null|true|false)$/.exec(said);
-    const above = /^gt\.(-?\d+)$/.exec(said);
-    // gt. a time, as a show's watchers are counted (together_watch.sql).
-    const after = /^gt\.(\d{4}-\d\d-\d\dT[\d:.]+Z)$/.exec(said);
-    // gte. and lt. on a time, as social_visits' hour is read: ISO times compare as text.
-    const since = /^gte\.(\d{4}-\d\d-\d\dT[\d:.]+Z)$/.exec(said);
-    const until = /^lt\.(\d{4}-\d\d-\d\dT[\d:.]+Z)$/.exec(said);
-    const there = said === "not.is.null";
-    if (above) filters.push((row) => Number(row[column]) > Number(above[1]));
-    else if (after) filters.push((row) => String(row[column] ?? "") > after[1]);
-    else if (since) filters.push((row) => String(row[column] ?? "") >= since[1]);
-    else if (until) filters.push((row) => row[column] !== null && row[column] !== undefined && String(row[column]) < until[1]);
-    else if (there) filters.push((row) => row[column] !== null && row[column] !== undefined);
-    else if (eq) filters.push((row) => String(row[column]) === eq[1]);
-    else if (among) filters.push((row) => among[1].split(",").includes(String(row[column])));
-    else if (is) filters.push((row) => (is[1] === "null" ? row[column] === null || row[column] === undefined
-      : row[column] === (is[1] === "true")));
-    else return json(400, { message: `held table: no filter like ${said}` });
+    // or=(a.is.null,a.lt."<time>"), as a pointer is kept only over an older
+    // one (api/together.js point): any of its filters, each as alone. It was
+    // refused, so with together_people held every point was a 500 and
+    // together_probe's "where the second is working reaches the owner" read
+    // null (reds7).
+    const any = column === "or" ? /^\((.*)\)$/.exec(said) : null;
+    if (any) {
+      const tests = splitOr(any[1]).map((one) => {
+        const [, inner, rest] = /^([^.]+)\.(.*)$/.exec(one) || [];
+        return inner ? filterOf(inner, rest.replace(/"([^"]*)"/g, "$1")) : null;
+      });
+      if (tests.length === 0 || tests.includes(null)) return json(400, { message: `held table: no filter like or=${said}` });
+      filters.push((row) => tests.some((test) => test(row)));
+      continue;
+    }
+    const test = filterOf(column, said);
+    if (!test) return json(400, { message: `held table: no filter like ${said}` });
+    filters.push(test);
   }
   const chosen = () => rows.filter((row) => filters.every((test) => test(row)));
 

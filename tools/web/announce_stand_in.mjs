@@ -83,6 +83,10 @@ async function real(name, body) {
 export async function hold() {
   if (inner) return;
   db = await announceWorld();
+  // This week's audience (weekly, supabase/weekly.sql): those who asked for
+  // news, as the project will have it once the file is applied.
+  const { readFileSync } = await import("node:fs");
+  await db.q(readFileSync(new URL("../../supabase/weekly.sql", import.meta.url), "utf8"));
   inner = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     const where = String(url);

@@ -305,6 +305,13 @@ const NOT_ACTS = new Set(["tally", "social_visit", "notice", "feed_count", "seen
 // to post a model elsewhere, taken, for each place (web/post-kit.js).
 const KIT_ACTS = ["share.kit_legomoc", "share.kit_lego", "share.kit_instagram", "share.kit_ideas", "share.kit_rebrickable",
   "share.kit_flickr"];
+// And these, each said by a page pushing its name to window.brickworksActs,
+// kept there until this has loaded (invitepage): a Build together link's own
+// page shown on a live invitation, and its Join the build pressed
+// (web/together-invite.js); and Share your entry, pressed once a model is
+// entered in a challenge (cheers, web/share-sheet.js saidAct).
+// tools/insights_names.py reads PAGE_ACTS.
+const PAGE_ACTS = ["together.invite_open", "together.invite_join", "share.entry"];
 
 /// The page's own fetch, watched for writes to the site's API: their name
 /// and op, whether they went, never what they sent or got; and the bearer
@@ -416,19 +423,25 @@ function watchStudio() {
   // A part put down or a model saved: counted, the first timed from when
   // the studio came up.
   const firstOf = (what) => one("milestone", `first_${what}`, performance.now() - since);
-  const wrote = window.brickworksWrote;
-  if (typeof wrote === "function" && !wrote.brickworksTally) {
-    const watching = function (path) {
-      if (/^user:\/\/models\//.test(String(path || ""))) {
-        count("save", "model");
-        acted("save", "model");
-        if (saves++ === 0) firstOf("save");
-      }
-      return wrote.apply(this, arguments);
-    };
-    watching.brickworksTally = true;
-    window.brickworksWrote = watching;
-  }
+  // The person's Save or Save as, as the studio says it (ModelStore.SAVED_JS):
+  // never a write under models/, which the account's own downloads and the
+  // versions also make.
+  addEventListener("brickworks:saved", () => {
+    count("save", "model");
+    acted("save", "model");
+    if (saves++ === 0) firstOf("save");
+    // The studio is anybody's (trystudio): a save by somebody signed out,
+    // kept on the device, counted once a visit.
+    if (guest() && !guestKept) {
+      guestKept = true;
+      count("act", "studio.guest_kept");
+    }
+  });
+  // Whether nobody is signed in to the studio (window.brickworksAccount, as
+  // Main tells the page): signed out or unreachable, never still checking.
+  const guest = () => ["signed_out", "unreachable"].includes(window.brickworksAccount?.state);
+  let guestPart = false;
+  let guestKept = false;
 
   const tick = () => {
     const s = window.brickworksState;
@@ -461,6 +474,12 @@ function watchStudio() {
       count("part", "placed");
       acted("part", "placed");
       if (parts++ === 0) firstOf("part");
+      // A part put down by somebody signed out, once a visit: the studio
+      // open to all is measured by these (growth1's PLAN § 1).
+      if (guest() && !guestPart) {
+        guestPart = true;
+        count("act", "studio.guest_part");
+      }
     }
     // Runs: how long, and whether they went.
     const sim = window.brickworksSimulate;
@@ -487,6 +506,9 @@ function watchStudio() {
     if (room?.live && !together) {
       together = now;
       acted("run", "together");
+      // Somebody else's build joined, by its link (invitepage: the link's
+      // page's together.invite_open, then this).
+      if (room.owner === false) one("run", "together_joined", 0, true);
     } else if (together && !room?.live) {
       one("run", "together", now - together, true);
       together = null;
@@ -655,6 +677,16 @@ function start() {
       count("act", name, { ok: true });
       acted("act", name);
     });
+    // An act a page says itself (PAGE_ACTS): those said before this loaded,
+    // then each as it is said, by either route.
+    const said = (name) => {
+      if (!PAGE_ACTS.includes(String(name))) return;
+      count("act", String(name), { ok: true });
+      acted("act", String(name));
+    };
+    const early = Array.isArray(window.brickworksActs) ? window.brickworksActs : [];
+    window.brickworksActs = { push: said };
+    early.forEach(said);
   }
   setInterval(() => {
     if (queue.size || singles.length || seenNew.length || lastAct !== lastSent) send(false);

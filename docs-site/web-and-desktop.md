@@ -48,7 +48,7 @@ lib:the site's service worker
 
 ## Sign in {#sign-in}
 
-The first time it opens, the app asks everyone to sign in, with no password: a code by email, Google, GitHub or orangecheck, as on the site ([Signing in](/docs/sign-in)). A new account is asked its month and year of birth once.
+Building needs no account: the studio opens for anyone, and what you save is kept in that browser. The app asks you to sign in only for what needs an account (publishing a model, Build together, asking the builders, connecting Claude), saying what it is for, or when you press **Account** at the top right (on a tablet or a phone, **Sign in** at the top, or **More › Account**); your first save offers it once, in the bell, to keep your models on every device, with **Download a copy** where the browser would not agree to keep them. Signing in has no password: a code by email, Google, GitHub or orangecheck, as on the site ([Signing in](/docs/sign-in)). What you saved before signing in goes up to your account then. A new account is asked its month and year of birth once.
 
 <!-- covers
 ui:sign-in screen
