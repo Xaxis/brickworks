@@ -1261,6 +1261,10 @@ func _tell_page_now() -> void:
 		# each one's title, dot and camera, the one shown, the close question
 		# while it is up, and each open or closed tab's saved file by its bytes.
 		"tabs": tabs_state(),
+		# Build your first model: its step, its card's words and where its
+		# glow is (tools/web/first_build_flow.mjs puts each part on the glow).
+		"guide": _shell.first_build.page_state(to_window, per_css) \
+			if _shell != null and _shell.first_build != null else {},
 		# ...or a minifigure, and the one on the Minifigure builder's bench
 		# while it is open, part by slot (tools/web/dialogs_flow.mjs builds
 		# one by finger and stands it in the model).

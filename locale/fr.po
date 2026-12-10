@@ -1831,6 +1831,9 @@ msgstr "Passer"
 msgid "End it here. Help, Take the tour brings it back."
 msgstr "L'arrêter ici. Aide, Faire la visite le relance."
 
+msgid "The guide ended here: Help, Take the tour brings it back."
+msgstr "Le guide s'arrête ici : Aide, Faire la visite le relance."
+
 msgid "Click a part to select it, then press %s, %s, %s or %s to move it."
 msgstr "Cliquez sur une pièce pour la sélectionner, puis appuyez sur %s, %s, %s ou %s pour la déplacer."
 

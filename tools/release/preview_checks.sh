@@ -703,6 +703,12 @@ declare -A CMD=(
   # 1280 and 1440, and as a returning visitor whose settings file says
   # doc_tabs=false (rel-m396/m397's). The pool's account.
   [newtab]="tools/web/newtab_flow.mjs --url=$P/app --out=$S/${TAG}_newtab"
+  # Build your first model as a stranger meets it (uxfixR, uxaudit8 #1): a
+  # first visit to /app?start signed out at 1024 light and 1440 dark, the
+  # welcome's first door, each part put down on the glow's middle where the
+  # app says it is drawn (brickworksState.guide), and within 10 s the card
+  # says the next part beside its glow. Every other flow pressed its Skip.
+  [first_build]="tools/web/first_build_flow.mjs --url=$P $B --out=$S/${TAG}_first_build"
   # Copied in one tab, pasted in another: the newest copy in any of the
   # site's tabs, kept in its localStorage (EditVerbs.SHARED_COPY, appwalk).
   [tabpaste]="tools/web/tabpaste_flow.mjs --url=$P/app --out=$S/${TAG}_tabpaste"

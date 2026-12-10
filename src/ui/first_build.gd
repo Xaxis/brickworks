@@ -496,7 +496,7 @@ func _ready() -> void:
 	_keep.pressed.connect(func() -> void: stop("done"))
 	_callout.foot.add_child(_keep)
 	_skip = _button("Skip", "End it here. Help, Take the tour brings it back.")
-	_skip.pressed.connect(func() -> void: stop("skipped"))
+	_skip.pressed.connect(_skipped)
 	_callout.hold(_skip)
 	shell.app.get_node("HUD").add_child(_callout)
 	_ring = Ring.new()
@@ -596,6 +596,18 @@ func stop(how: String = "skipped") -> void:
 	if is_running():
 		_put_away()
 	ShellPrefs.put("first_build", how)
+
+
+## Skip pressed: ended in that press, and the status line says so and the
+## way back, where the card stood a moment before. uxaudit8's walk put its
+## first brick down with a click 20 px left of Skip's word, inside its box:
+## the card, ring and glow went with nothing said, and it read as the guide
+## vanishing after one brick (uxaudit8 #1). A person who mis-clicks it is
+## told the same.
+func _skipped() -> void:
+	stop("skipped")
+	if shell.bar != null:
+		shell.bar.say(atr("The guide ended here: Help, Take the tour brings it back."))
 
 
 ## Share it, at the end: the card put away as done, and the house shared
@@ -737,6 +749,27 @@ func said() -> Dictionary:
 	return {"step": _tag.text, "words": _words.text, "lesson": lesson,
 		"lit": str(lit.name) if lit != null else "", "card": _callout.drawn_rect(),
 		"side": _callout.side, "squeezed": _callout.squeezed, "glow": _glow_box}
+
+
+## Where it is, for a browser check (window.brickworksState.guide; the canvas
+## has no card a page can read): {step (1 to 8 a part, 9 Save, 10 the end, 0
+## not running), of (8), lesson, words (the card's), away (on another tab),
+## kept (ShellPrefs' "first_build": "", "skipped" or "done"), glow and card
+## (each {x, y, w, h} on the page, {} while not drawn)}. A check puts a part
+## on the glow's middle, as a person aims at it, never round the card,
+## whose Skip ended it in one press (uxaudit8 #1, its walk's own click).
+func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
+	var on_page: Callable = func(box: Rect2) -> Dictionary:
+		if box.size == Vector2.ZERO:
+			return {}
+		var shown: Rect2 = to_window * box
+		return {"x": roundi(shown.get_center().x / per_css), "y": roundi(shown.get_center().y / per_css),
+			"w": roundi(shown.size.x / per_css), "h": roundi(shown.size.y / per_css)}
+	var drawn: bool = is_running() and not _away
+	return {"step": _at + 1 if is_running() else 0, "of": HOUSE.size(), "lesson": lesson if is_running() else "",
+		"words": _words.text if drawn else "", "away": _away, "kept": str(ShellPrefs.value("first_build")),
+		"glow": on_page.call(_glow_box) if drawn and _ghost.visible else {},
+		"card": on_page.call(_callout.drawn_rect()) if drawn and _callout.visible else {}}
 
 
 ## Every line it can say, for a check of its words: each lesson with a

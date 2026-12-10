@@ -1,0 +1,199 @@
+// Build your first model in a real browser, as a stranger meets it (uxaudit8 #1, uxfixR): a first visit to
+// /app?start, signed out; Welcome, Build your first model; then what the card says, part by part: the part's
+// tile in Parts, white, and the part put down by a click on the glow's middle, where the app says the glow is
+// drawn (window.brickworksState.guide.glow), as a person aims at it. No browser check walked the guided build
+// before: newtab, doctabs and devicewalk press its Skip, first_build_probe walks it in Godot's own window.
+//
+//   tools/export.sh web
+//   set -a; . ./.env; set +a
+//   node tools/web/relay_server.mjs PORT --static=build/web &
+//   node tools/web/first_build_flow.mjs --url=http://127.0.0.1:PORT --out=DIR
+//   ... --sizes=1024x768:light,1440x900:dark   (the default: uxaudit8's stranger at 1024 light, and 1440)
+//   ... --parts=2                              parts put down at each size (the default)
+//   ... --walk                                 first, uxaudit8's walk's own presses, for the record (below)
+//
+// At each size, in a browser of its own with nothing kept:
+//   1. the welcome's first door: the card says "Part 1 of 8", its glow drawn on the plate;
+//   2. each part: the tile its card names pressed until the hand holds it, white when it asks, then the
+//      glow's middle clicked: the part goes down there and, within 10 s, the card says the next part
+//      ("Part 2 of 8") with its glow drawn, the guide running (never ended, never skipped);
+//   3. Skip pressed: ended in one press, kept as skipped, and the status line says "The guide ended here:
+//      Help, Take the tour brings it back." (FirstBuild._skipped), where nothing was said before;
+//   4. pictures of each step in --out.
+// --walk (1024 x 768, light): before the checks, the presses uxaudit8's walk made to put part 1 down, round a
+// point 130 px left of Skip (110 px left, then right, then under...). Which press did what is said, and
+// whether the guide ended there as skipped: that walk's second press, 20 px left of Skip's middle, is on
+// Skip, and its "the card goes with the first brick" was its own press. Not a check: the record.
+//
+// Exits 1 on any FAIL.
+import { askApp, framesDrawn, launch } from "./browser.mjs";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+
+const args = Object.fromEntries(process.argv.slice(2).map((a) => {
+  const [k, ...rest] = a.replace(/^--/, "").split("=");
+  return [k, rest.join("=") || true];
+}));
+const site = String(args.url || "http://127.0.0.1:15970").replace(/\/+$/, "").replace(/\/(app|index\.html)$/, "");
+if (/(^|\.)brickworks\.diy$/i.test(new URL(site).hostname)) throw new Error("first_build_flow: never against brickworks.diy");
+const out = path.resolve(String(args.out || "shots/first_build"));
+mkdirSync(out, { recursive: true });
+const bypass = String(args.bypass || process.env.BW_BYPASS || "");
+const headers = bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
+const SIZES = String(args.sizes || "1024x768:light,1440x900:dark").split(",");
+const PARTS = Math.max(1, Math.min(6, Number(args.parts || 2)));
+const NEXT_S = 10;
+
+let failed = 0;
+const t0 = Date.now();
+function check(what, ok, detail = "") {
+  console.log(`  ${ok ? "ok  " : "FAIL"}  ${what}${!ok && detail ? `  (${detail})` : ""}  [${Math.round((Date.now() - t0) / 1000)}s]`);
+  if (!ok) failed += 1;
+  return ok;
+}
+
+const browser = await launch({ signedOut: true });
+
+// A first visit at [width] x [height] in [theme]: the studio up, the welcome's doors drawn.
+async function firstVisit(width, height, theme, tag) {
+  const context = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers,
+    colorScheme: theme === "light" ? "light" : "dark" });
+  await context.addInitScript((t) => { try { localStorage.setItem("brickworks.theme", t); } catch (e) { /* */ } }, theme);
+  const page = await context.newPage();
+  page.on("pageerror", (e) => console.log(`  [${tag}] pageerror ${String(e).slice(0, 160)}`));
+  // A driven browser keeps the studio's first screen away unless the address asks (?start).
+  await page.goto(`${site}/app?start`, { waitUntil: "domcontentloaded", timeout: 180000 });
+  const controls = async () => (await page.evaluate(() => window.brickworksControls || {}).catch(() => ({}))) || {};
+  const state = async () => (await page.evaluate(() => window.brickworksState || {}).catch(() => ({}))) || {};
+  const guide = async () => (await state()).guide || {};
+  const until = async (read, test, seconds) => {
+    const end = Date.now() + seconds * 1000;
+    for (;;) {
+      const now = await read();
+      if (test(now)) return now;
+      if (Date.now() > end) return null;
+      await page.waitForTimeout(250);
+    }
+  };
+  const where = (name, seconds = 30) => until(controls, (c) => c[name], seconds).then((c) => (c ? c[name] : null));
+  // The pointer brought over it, then a click where it is drawn now.
+  const pressAt = async (at) => {
+    await page.mouse.move(at.x - 12, at.y + 8);
+    await page.mouse.move(at.x, at.y, { steps: 4 });
+    await framesDrawn(page, 3);
+    await page.mouse.click(at.x, at.y);
+    await framesDrawn(page, 4);
+  };
+  const press = async (name, seconds = 30) => {
+    const at = await where(name, seconds);
+    if (!at) return false;
+    await pressAt((await controls())[name] || at);
+    return true;
+  };
+  let n = 0;
+  const shot = async (what) => {
+    n += 1;
+    await framesDrawn(page, 3).catch(() => {});
+    await page.screenshot({ path: path.join(out, `${tag}_${String(n).padStart(2, "0")}_${what}.png`), timeout: 300000 }).catch(() => {});
+  };
+  const door = await where("welcome_guide", 300);
+  return { context, page, controls, state, guide, until, where, press, pressAt, shot, door };
+}
+
+// The hand ready for part [k]'s step as the card asks: the part from its tile, then white.
+async function ready(v, k) {
+  const g = await v.guide();
+  const want = /Slope/i.test(g.words || "") ? "3039" : "3001";
+  for (let tries = 0; tries < 4; tries++) {
+    const now = await v.guide();
+    if (!/Parts|tile/i.test(now.words || "") || now.lesson !== "pick") break;
+    await v.press(`parts_tile_${want}`, 10);
+    await v.until(v.guide, (s) => s.lesson !== "pick", 6);
+  }
+  for (let tries = 0; tries < 3; tries++) {
+    const now = await v.guide();
+    if (now.lesson !== "colour") break;
+    await v.press(/red/i.test(now.words || "") ? "parts_hand_colour4" : "parts_hand_colour15", 10);
+    await v.until(v.guide, (s) => s.lesson !== "colour", 6);
+  }
+  return v.guide();
+}
+
+if (args.walk) {
+  console.log("\n== the record: uxaudit8's walk's presses round the card, 1024 x 768 light");
+  const v = await firstVisit(1024, 768, "light", "walk_1024_light");
+  if (v.door && await v.press("welcome_guide")) {
+    await v.until(v.guide, (g) => g.step === 1 && g.glow && g.glow.w, 60);
+    const g = await ready(v, 1);
+    const skip = (await v.controls()).first_build_skip;
+    console.log(`  --    the card says "${g.words}"; Skip at ${skip ? `${skip.x}, ${skip.y} (${skip.w} x ${skip.h})` : "none"}; the glow at ${g.glow ? `${g.glow.x}, ${g.glow.y}` : "none"}`);
+    if (skip) {
+      const cx = skip.x - 130;
+      for (const [r, a] of [[110, Math.PI], [110, 0], [110, Math.PI / 2]]) {
+        const p = { x: Math.round(cx + r * Math.cos(a)), y: Math.round(skip.y + r * Math.sin(a)) };
+        const b0 = (await v.state()).bricks || 0;
+        await v.page.mouse.move(p.x, p.y, { steps: 3 });
+        await v.page.waitForTimeout(200);
+        await v.page.mouse.click(p.x, p.y);
+        await v.page.waitForTimeout(1500);
+        const s = await v.state();
+        const onSkip = Math.abs(p.x - skip.x) <= skip.w / 2 && Math.abs(p.y - skip.y) <= skip.h / 2;
+        console.log(`  --    press at ${p.x}, ${p.y}${onSkip ? " (inside Skip's box)" : ""}: parts ${b0} -> ${s.bricks || 0}, `
+          + `guide step ${(s.guide || {}).step}, kept "${(s.guide || {}).kept}"`);
+        if ((s.bricks || 0) > b0) break;
+      }
+      await v.shot("after_the_walks_presses");
+    }
+  } else console.log("  --    no welcome door");
+  await v.context.close().catch(() => {});
+}
+
+for (const spec of SIZES) {
+  const [size, theme = "dark"] = spec.split(":");
+  const [width, height] = size.split("x").map(Number);
+  const tag = `${width}_${theme}`;
+  console.log(`\n== ${width} x ${height}, ${theme}, a stranger's first visit`);
+  const v = await firstVisit(width, height, theme, tag);
+  if (!check(`${tag}: the welcome offers Build your first model`, Boolean(v.door))) {
+    await v.shot("no_welcome");
+    await v.context.close().catch(() => {});
+    continue;
+  }
+  await v.shot("welcome");
+  await v.press("welcome_guide");
+  const first = await v.until(v.guide, (g) => g.step === 1 && g.glow && g.glow.w > 0 && g.card && g.card.w > 0, 60);
+  check(`${tag}: its card says Part 1 of 8 beside the glow`, Boolean(first), JSON.stringify(await v.guide()));
+  await v.shot("part_1");
+  for (let k = 1; first && k <= PARTS; k++) {
+    const g = await ready(v, k);
+    if (!check(`${tag}: part ${k}: the hand ready as the card asked, the glow drawn ("${g.words}")`,
+      g.step === k && g.lesson !== "pick" && g.lesson !== "colour" && g.glow && g.glow.w > 0, JSON.stringify(g))) break;
+    await v.shot(`part_${k}_ready`);
+    const b0 = (await v.state()).bricks || 0;
+    await v.pressAt({ x: g.glow.x, y: g.glow.y });
+    const down = await v.until(v.state, (s) => (s.bricks || 0) > b0, 10);
+    check(`${tag}: part ${k} goes down on the glow's middle (${b0} -> ${down ? down.bricks : b0} parts)`, Boolean(down));
+    const began = Date.now();
+    const next = await v.until(v.guide, (s) => s.step === k + 1 && s.glow && s.glow.w > 0 && s.card && s.card.w > 0, NEXT_S);
+    const now = next || await v.guide();
+    check(`${tag}: within ${NEXT_S} s the card says Part ${k + 1} of 8 beside its glow (${((Date.now() - began) / 1000).toFixed(1)} s: `
+      + `step ${now.step}, "${now.words}", kept "${now.kept}")`, Boolean(next), JSON.stringify(now));
+    await v.shot(`part_${k + 1}`);
+    if (!next) break;
+  }
+  // Skip pressed: ended in one press, and the status line says so and the way back, where nothing was said
+  // when uxaudit8's walk pressed it by mistake.
+  if (first && await v.press("first_build_skip", 10)) {
+    const ended = await v.until(v.guide, (g) => g.step === 0, 10) || await v.guide();
+    const words = (await askApp(v.page, "Words", { seconds: 8, tellings: 10 }).catch(() => null)) || [];
+    const said = words.find((w) => /Take the tour/.test(String(w))) || "";
+    check(`${tag}: Skip ends it in one press, kept as skipped, and the status line says the way back ("${said}")`,
+      ended.step === 0 && ended.kept === "skipped" && /guide ended here/i.test(said), JSON.stringify(ended));
+    await v.shot("skipped");
+  }
+  await v.context.close().catch(() => {});
+}
+
+await browser.close().catch(() => {});
+console.log(`\nfirst_build_flow: ${failed ? `${failed} FAIL` : "0 FAIL"} (pictures in ${out})`);
+process.exit(failed ? 1 : 0);
