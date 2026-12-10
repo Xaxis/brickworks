@@ -33,6 +33,7 @@
 //   node tools/web/cad_frames.mjs --url=URL/app --bypass=X --gate --arrive=300 \
 //     --only=orbit,select_all,step --out=DIR vendor/omr/files/75969-1.mpd
 import { launch, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
+import { devices } from "playwright";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 
@@ -97,8 +98,14 @@ function instrument() {
 // --engine=webkit: Playwright's WebKit, the engine of every iPhone and iPad
 // browser; on the export without threads, each pool task runs in the frame
 // that asks for it (nothreads, 2026-11-19).
-const browser = await launch(args.engine === "webkit" ? { engine: "webkit" } : {});
-const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+// --iphone: WebKit as an iPhone 13 (390 x 844, touch, its user agent), as
+// phonespeed_flow.mjs makes one: the engine without threads on a phone
+// (paceweigh). Implies --engine=webkit.
+const { defaultBrowserType: _b, viewport: _v, screen: _s, ...iphone } = devices["iPhone 13"];
+const browser = await launch(args.engine === "webkit" || args.iphone ? { engine: "webkit" } : {});
+const context = await browser.newContext(args.iphone
+  ? { ...iphone, viewport: { width: 390, height: 844 } }
+  : { viewport: { width: 1400, height: 900 } });
 await context.addInitScript(instrument);
 const page = await context.newPage();
 const choosers = [];

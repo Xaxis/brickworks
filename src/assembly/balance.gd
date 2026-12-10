@@ -876,8 +876,10 @@ func _prepare(bricks: Array, links: Variant, contacts: Dictionary) -> bool:
 	if pace != null and pace.due() and await _paused():
 		return false
 	began = Time.get_ticks_usec()
-	_stand_on_touches(boxes)
+	await _stand_on_touches(boxes)
 	FrameLaps.add(&"balance.touches", began)
+	if _stopping():
+		return false
 	if pace != null and pace.due() and await _paused():
 		return false
 	began = Time.get_ticks_usec()
@@ -1364,6 +1366,10 @@ func _stand_on_touches(boxes: Dictionary) -> void:
 		var middle: Vector3 = _rest[n] * _middle[n]
 		weighted.append(Vector2(middle.x, middle.z) * _mass[n])
 	for _round: int in 16:
+		# Paced (prepare_paced), the frame given back between rounds and in
+		# their longest loops: Orthanc's rounds were 0.5 s natively.
+		if pace != null and pace.due() and await _paused():
+			return
 		# What is past each part in the tree, and where, as it stands; and
 		# where each part comes in the tree's order, its own past it after it.
 		var mass := PackedFloat64Array()
@@ -1403,7 +1409,11 @@ func _stand_on_touches(boxes: Dictionary) -> void:
 			var p: int = _parent[v]
 			nearest[v] = v if past_joint.has(v) else (nearest[p] if p >= 0 and p < count else -1)
 		var carries: Dictionary = {}     ## such node -> the touches under its far side
+		if pace != null and pace.due() and await _paused():
+			return
 		for t: int in under.size():
+			if pace != null and pace.due() and await _paused():
+				return
 			var high: int = under[t][0]
 			var low: int = under[t][1]
 			if pos[high] < 0 or pos[low] < 0:
@@ -1417,6 +1427,8 @@ func _stand_on_touches(boxes: Dictionary) -> void:
 				child = nearest[p] if p >= 0 and p < count else -1
 		var taken: Dictionary = {}       ## index in under -> true
 		for child: int in carries:
+			if pace != null and pace.due() and await _paused():
+				return
 			var corners := PackedVector2Array()
 			for t: int in carries[child]:
 				corners.append_array(_patch(under[t]))
@@ -1426,6 +1438,8 @@ func _stand_on_touches(boxes: Dictionary) -> void:
 		# And each piece the tree does not reach from the floor.
 		var by_upper: Dictionary = _by_upper(under)
 		for piece: Array in _unreached():
+			if pace != null and pace.due() and await _paused():
+				return
 			var standing: Array = _standing_on(piece, under, weighted, by_upper)
 			if not (standing[0] as Array).is_empty() and float(standing[1]) >= -1.0:
 				for t: int in standing[0]:

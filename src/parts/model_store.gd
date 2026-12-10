@@ -3586,6 +3586,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	var by: Builder.Intent = Builder.carry()
 	open_phases = {}
 	_phase_at = Time.get_ticks_usec()
+	_phase_frame = Engine.get_process_frames()
 	var bom: bool = text.begins_with(LdrModel.bom())
 	text = text.substr(1) if bom else text
 	var model: LdrModel = parsed if parsed != null else LdrModel.parse(text, name)
@@ -3593,6 +3594,11 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	if model == null:
 		out.append({"placed": 0, "missing": 0, "error": "that is not an LDraw file"})
 		return
+	# Opened by a person, the frame given back between the reading's steps
+	# whenever its slice is spent: where there are no threads each was in
+	# one frame with the next, Orthanc's first frame 0.8 s (paceweigh). The
+	# model on the baseplate is not touched until it is cleared, below.
+	await _between_phases(job)
 	# A part made in the app it carries as other text than this library's
 	# part of its name is someone else's: opened, kept and saved under a name
 	# of its own, the person's own untouched (CustomParts.own_names). The
@@ -3614,9 +3620,11 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	for problem: String in carried["problems"]:
 		push_warning("could not build a part the file carries: " + problem)
 	_phase("carried")
+	await _between_phases(job)
 
 	var flattened: Array = model.flatten(library.parts)
 	_phase("flatten")
+	await _between_phases(job)
 	# The steps the file carries go on to every part: an author's, and the
 	# app's own saved ones, kept as they were saved and still no one's
 	# (LdrModel.steps_are_saved, BrickWorld.steps_own). Worked out afresh
@@ -3678,6 +3686,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 		MovedParts.own_lines(model))
 
 	_phase("known")
+	await _between_phases(job)
 	# Why each part the file carries that is not here could not be drawn.
 	var unbuilt: Dictionary = {}
 	for id: String in carried["unbuilt"]:
@@ -4610,7 +4619,27 @@ var renamed: Dictionary = {}
 func _phase(name: String) -> void:
 	var now: int = Time.get_ticks_usec()
 	open_phases[name] = (now - _phase_at) / 1000.0
+	# A frame's share of it (FrameLaps), where the phase began this frame:
+	# one that waited for frames is not one frame's work.
+	if Engine.get_process_frames() == _phase_frame:
+		FrameLaps.add(StringName("open." + name), _phase_at)
 	_phase_at = now
+	_phase_frame = Engine.get_process_frames()
+
+
+## The frame [member _phase_at] was taken in.
+var _phase_frame: int = -1
+
+
+## An open's frame given back between two of its phases whenever [param
+## job]'s slice is spent (none without a job), the next phase timed from
+## the frame it begins in.
+func _between_phases(job: Working.Job) -> void:
+	if job == null or not job.due():
+		return
+	await job.next()
+	_phase_at = Time.get_ticks_usec()
+	_phase_frame = Engine.get_process_frames()
 
 
 ## Part numbers and how many of each, as a person reads them: "3626cpr9
