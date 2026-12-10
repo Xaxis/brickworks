@@ -125,11 +125,26 @@ static func apply(viewport: Viewport) -> void:
 	if absf(density - _drawn_at) < 0.01:
 		return
 	_drawn_at = density
+	var began: int = Time.get_ticks_usec()
 	var theme: Theme = ThemeDB.get_default_theme()
-	# The theme and its pictures as one change (BwTheme.as_one): each picture
-	# redrawn said so twice, and the theme told every control with no theme
-	# above it each time, 62 times at each new density (startcost, 12-08).
-	BwTheme.as_one([theme] + _textures.values(), func() -> void: _draw_pictures(theme, density))
+	if _textures.size() == PICTURES.size():
+		# Drawn again in place, each the size in units it was: nothing laid
+		# out moves, and the window draws the new pixels. Told, the default
+		# theme told every control in the app it had changed, at once, at
+		# each turn of a phone (turnframe).
+		var drawn: Array = _textures.values()
+		for texture: ImageTexture in drawn:
+			texture.set_block_signals(true)
+		_draw_pictures(theme, density)
+		for texture: ImageTexture in drawn:
+			texture.set_block_signals(false)
+	else:
+		# The theme and its pictures as one change (BwTheme.as_one): each
+		# picture redrawn said so twice, and the theme told every control with
+		# no theme above it each time, 62 times at each new density
+		# (startcost, 12-08).
+		BwTheme.as_one([theme] + _textures.values(), func() -> void: _draw_pictures(theme, density))
+	FrameLaps.add(&"look.apply", began)
 
 
 static func _draw_pictures(theme: Theme, density: float) -> void:

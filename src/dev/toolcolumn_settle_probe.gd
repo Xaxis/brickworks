@@ -177,9 +177,12 @@ func _where() -> String:
 
 
 ## The tools' panel the column shows.
+## The tool panel shown in the column: never the grip at a sheet's top middle
+## (Main._tool_grip, uxfixK), which shows under the model and was taken for the
+## panel, its close called on it (turnframe: red on b4464e47b and since uxfixK).
 func _shown_panel() -> Control:
 	for child: Node in (_main.get("_tool_panels") as Node).get_children():
-		if child is Control and (child as Control).visible:
+		if child is Control and (child as Control).visible and child.name != "SheetGrip":
 			return child
 	return null
 

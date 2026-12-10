@@ -900,7 +900,9 @@ func _match_screen_density() -> void:
 	# folds different at one width going narrower and wider (foldsfix,
 	# tabfit's sweep at 1173, 1298, 1299 and 1307).
 	if not is_equal_approx(get_window().content_scale_factor, factor):
+		var began: int = Time.get_ticks_usec()
 		get_window().content_scale_factor = factor
+		FrameLaps.add(&"main.density", began)
 
 
 ## Where the ghost stands, in whole LDU, or null while there is none.
@@ -18665,6 +18667,9 @@ func _dress_for_phone() -> void:
 	_shell.status.reparent(_hint_area.get_parent(), false)
 	_hint_area.get_parent().move_child(_shell.status, _hint_area.get_index())
 	_gizmo.visible = false
+	# Its face its own copy of its role's, made again as light and dark turn
+	# its theme (_dress_tool_column).
+	_tool_column.theme_changed.connect(_dress_tool_column)
 	_place_tool_column()
 	get_viewport().size_changed.connect(_place_tool_column)
 	# And as a drawer, the parts or the column itself comes and goes beside
@@ -18896,15 +18901,45 @@ func _size_for_a_finger() -> void:
 ## 233 px between them (APP_UX6 timelinefit). Back beside it when the
 ## drawer goes. Nothing the person opened is put away for the room.
 func _place_tool_column() -> void:
+	var began: int = Time.get_ticks_usec()
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var under: bool = screen.y > screen.x or Phone.wide() and _tool_crowds_model()
-	# Beside the model it ends above the foot's row of tools, as the drawers
-	# do (SideDock.set_phone_rail): behind it, the panel's last lines were.
-	(_tool_column.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_bottom = \
-		0.0 if under else float(_phone.foot_height())
-	if under == _tool_sheet:
-		_size_tool_sheet()
+	if under != _tool_sheet:
+		_move_tool_column(under)
+	_dress_tool_column()
+	_size_tool_sheet()
+	FrameLaps.add(&"main.tool_column", began)
+
+
+## The tools' column's face: its role's (the Sheet's under the model,
+## FrameLeft's beside it), with no room at its foot under the model and,
+## beside it, the room the foot's row of tools takes, so it ends above the
+## row as the drawers do (SideDock.set_phone_rail): behind it, the panel's
+## last lines were. A copy of its own: the room was written into the role's
+## face, which its theme shares (the studio's left panel, every Sheet), and
+## each write told every control drawn in that theme that it had changed,
+## four times in a turn's frame, whether the room moved or not (reds11).
+## Made again only when its role, its theme (light or dark) or its room is
+## another: it follows the column's theme_changed (_dress_for_phone).
+func _dress_tool_column() -> void:
+	var theme: Theme = _tool_column.theme if _tool_column.theme != null else ThemeDB.get_default_theme()
+	var role := theme.get_stylebox(&"panel", &"Sheet" if _tool_sheet else &"FrameLeft") as StyleBoxFlat
+	if role == null:
 		return
+	var foot: float = 0.0 if _tool_sheet else float(_phone.foot_height())
+	var own: StyleBoxFlat = null
+	if _tool_column.has_theme_stylebox_override(&"panel"):
+		own = _tool_column.get_theme_stylebox(&"panel") as StyleBoxFlat
+	if own != null and own.get_meta(&"tool_face_of", null) == role and is_equal_approx(own.content_margin_bottom, foot):
+		return
+	own = role.duplicate() as StyleBoxFlat
+	own.content_margin_bottom = foot
+	own.set_meta(&"tool_face_of", role)
+	_tool_column.add_theme_stylebox_override(&"panel", own)
+
+
+## The tools' column moved [param under] the model or beside it.
+func _move_tool_column(under: bool) -> void:
 	# Moved once this frame already: where that move leaves the model is
 	# seen next frame. Asked again by the room's own resize in the same run
 	# of deferred calls, Colour the hidden parts on a 1024 tablet went under
@@ -18933,7 +18968,6 @@ func _place_tool_column() -> void:
 	_tool_column.theme_type_variation = &"Sheet" if under else &"FrameLeft"
 	_tool_grip().visible = under
 	_finger_closes()
-	_size_tool_sheet()
 
 
 ## Each tool panel's × a fingertip square on a touch screen, as a sheet's own
