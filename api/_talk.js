@@ -913,6 +913,18 @@ export function sortsHtml({ board = null, q = "", sort = "latest", period = null
     + `${SORTS.map((one) => pill(one)).join("")}${pill("unread", sort === "unread" ? " data-unread" : " data-unread hidden")}</ul></nav>${periods}</div>`;
 }
 
+/// The way to a thread as schema.org's BreadcrumbList (seoaudit): Talk, its
+/// board, the thread at [url]; [at] the page's language's part of an
+/// address ("/de"). Escaped for a <script> block, as threadSchema is.
+export function threadTrail(thread, origin, at, url) {
+  const crumbs = [[say("Talk"), `${origin}${at}/talk`],
+    ...(BOARDS.includes(thread?.board) ? [[boardSaid(thread.board).name, `${origin}${at}/talk/b/${thread.board}`]] : []),
+    [thread?.title || "Talk", url]];
+  return JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) })
+    .replace(/</g, "\\u003c");
+}
+
 /// A thread's schema.org data (Google's forum results): a Help question
 /// with a marked answer is a QAPage, its Question's accepted answer the one
 /// marked; any other thread a DiscussionForumPosting, its headline, first
@@ -1238,7 +1250,7 @@ function sendPage(request, response, status, body, tests) {
 }
 
 /// A page of Talk in [lang]: the site's header and footer, its head, [main].
-function talkShell(origin, { title, about, path, lang, words, robots = "", main, image = "", schema = "", rss = "", links = "" }) {
+function talkShell(origin, { title, about, path, lang, words, robots = "", main, image = "", schema = "", trail = "", rss = "", links = "" }) {
   const { footer, head } = siteChrome(lang);
   // Talk marked in the header's links as the page it is in, as the
   // gallery's page marks Gallery (sitepolish: on Talk none was).
@@ -1271,7 +1283,7 @@ ${rss ? `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(rs
 <meta name="twitter:image" content="${escapeHtml(picture)}">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-${schema ? `<script type="application/ld+json">${schema}</script>\n` : ""}${scriptWords}${head}
+${schema ? `<script type="application/ld+json">${schema}</script>\n` : ""}${trail ? `<script type="application/ld+json">${trail}</script>\n` : ""}${scriptWords}${head}
 <link rel="stylesheet" href="${STYLES.site}">
 <link rel="stylesheet" href="${STYLES.directory}">
 <link rel="stylesheet" href="/talk.css">
@@ -1587,7 +1599,7 @@ export async function talkPage(request, response, { origin }) {
       about: summary(first?.body || page.thread.title, 200), path, lang, words, image,
       robots: tests || page.thread.hidden ? "noindex" : "",
       links: pagerLinks({ at: shownPage, more: shownPage < pages, href: (n) => `${at}${threadPagePath(page.thread, n, tests)}` }),
-      schema: threadSchema(page, origin, `${origin}${at}${path}`),
+      schema: threadSchema(page, origin, `${origin}${at}${path}`), trail: threadTrail(page.thread, origin, at, `${origin}${at}${path}`),
       rss: { title: say("Brickworks Talk: {board}", { board: boardSaid(page.thread.board).name }), href: `/talk/b/${page.thread.board}.rss` },
       main: threadPageHtml({ page, found, hosts, tests, now }) })), tests);
   }
@@ -1775,6 +1787,41 @@ export async function talkRss(request, response, { origin }) {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : "public, max-age=0, s-maxage=300, stale-while-revalidate=300");
   return response.status(200).end(inLanguage(lang, lang === "en" ? null : siteWords(lang), () => rssOf(threads, { origin, board, lang })));
+}
+
+/// /sitemaps/talk.xml (GET ?op=talk_sitemap): Talk, its boards and every
+/// thread a visitor may see (talk_threads_of with nobody signed in, so a
+/// hidden thread or a test one is never named), in English and in each
+/// language's copy, each with when it last changed. Read a page of 50 at a
+/// time by last activity, at most 40 pages. None of Talk was in any sitemap
+/// (seoaudit), so a thread was found only through the lists' links. Kept
+/// by the CDN an hour, as /sitemap.xml is.
+export async function talkSitemap(response, origin) {
+  const threads = [];
+  let before = null;
+  for (let page = 0; page < 40; page++) {
+    const listed = await call("talk_threads_of", { p_board: null, p_tests: false, viewer: null, p_before: before, p_limit: 50, p_q: null },
+      () => ({ threads: [] }));
+    const all = (listed.threads || []).filter((one) => one && one.id);
+    threads.push(...all.filter((one) => !one.hidden && !threads.some((kept) => kept.id === one.id)));
+    // The next page is everything active before the oldest of this one
+    // (the pinned thread leads only the first page, whatever its age).
+    const oldest = all.filter((one) => !one.pinned).map((one) => one.last_at).filter(Boolean).sort().shift();
+    if (!listed.more || !oldest) break;
+    before = oldest;
+  }
+  const row = (path, when, often, rank) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
+    + `${when ? `<lastmod>${String(when).slice(0, 10)}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>`);
+  const newest = threads.map((one) => one.last_at || one.at).filter(Boolean).sort().pop() || "";
+  const rows = [...row("/talk", newest, "hourly", "0.7"), ...BOARDS.flatMap((board) => row(`/talk/b/${board}`, "", "daily", "0.5")),
+    ...threads.flatMap((one) => row(threadPath(one), one.last_at || one.at, "weekly", "0.5"))];
+  response.setHeader("Content-Type", "application/xml; charset=utf-8");
+  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${rows.join("\n")}
+</urlset>
+`);
 }
 
 /// GET ?op=talk_model&id=X: model X's Show and tell thread, or null.

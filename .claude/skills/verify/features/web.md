@@ -10047,6 +10047,41 @@ byte pre261's; 27 of 31 fail on pre261's api/), 39 of 39 on the relay
 languages); rdflib read the blocks as 22 and 134 schema.org triples with no
 unknown term.
 
+### The whole site in search: seo_audit
+
+seoaudit (2026-12-10, `bench/results/seoaudit-2026-12-10/AUDIT.md`).
+`tools/web/seo_audit.mjs` reads every kind of page as a crawler does, from
+a running site (never brickworks.diy): every sitemap the index names
+(`/sitemaps/index.xml`: the site's, the sets', the minifigures'
+`/sitemaps/figs-K.xml` and `figs-de-K.xml`, the models' copies, Talk's
+`/sitemaps/talk.xml` from `api/_talk.js talkSitemap`, and the docs'
+`/sitemaps/docs.xml`, a file `tools/docs_site.py` writes), `--sets` sets
+and a fifth as many minifigures in four languages, and every page within two
+clicks of the home. It fails on what an index cannot use: a sitemap address
+that does not answer 200 or names another canonical, a duplicate title in
+one language, structured data that is not schema.org (`tools/web/
+schema_org.mjs`, shared with seo_check) or lacks what Google's rich result
+needs (BreadcrumbList, VideoObject, DiscussionForumPosting, ProfilePage,
+FAQPage, SoftwareApplication, Dataset), hreflang that does not return or
+names no x-default, a 200 for an address that names nothing, the LEGO® mark
+written wrong (`tools/trademarks.py`). It notes the rest (descriptions,
+long titles, pictures with no alt or size, clicks from the home):
+
+```sh
+python3 tools/site.py /tmp/site && node tools/web/relay_server.mjs 15850 --static=/tmp/site &   # .env sourced
+node tools/web/home_shelf.mjs /tmp/site --from=http://127.0.0.1:15850
+node tools/web/seo_audit.mjs --url=http://127.0.0.1:15850 --sets=500 --out=/tmp/seo   # summary.json, pages.json
+BW_BYPASS=$VERCEL_BYPASS node tools/web/seo_audit.mjs --url=<preview>
+```
+
+A model's page now says its builder in its title ("X by Y — a Brickworks
+model", in each language), the way to it as a BreadcrumbList (the gallery,
+its sharer's page, the model) and its clip as a VideoObject; a minifigure's
+page names its copies (hreflang) and its number in its title, with a
+CreativeWork and a BreadcrumbList; a thread's page a BreadcrumbList (Talk,
+its board, the thread); `/challenge?id=N` of no challenge answers 404 with
+noindex. `tests/test_seo.py` holds each.
+
 ### Your account as your profile (/profile, /settings)
 
 docs/SOCIAL.md U6. Throwaway accounts on the site's live project, deleted
