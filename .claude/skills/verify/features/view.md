@@ -1505,6 +1505,22 @@ picture the assistant is shown.
   the same camera that took the picture. A render says what was built and not
   where it is, so a number read off the image is the number to write in a
   placement.
+- `a step framed` (`Main._frame_step`, `Main.step_box`; uxfixO 12-10, uxaudit7
+  #7): the studio's timeline opened on a step, or stepped to one (Next, Back, a
+  step's cell, a step found), frames the view on what the step adds and what it
+  stands on: the parts up within a fifth of the whole model across of the new
+  ones, the plate under them too, from the way the view looks (the viewer turns
+  as the booklet does, `_light_step`). Play and a drag leave the view be; shut,
+  the whole model is framed again (`_frame_whole_after_steps`). Before, step 1
+  of the corner shop was a 1×1 a speck on its 32×32 plate. The Steps tab's row
+  pictures land from the top: the first alone, in a browser one at a time
+  (`StepPictures._process`). Check: `tools/probe.sh uxfixo_probe
+  --pictures=DIR` (the new part 4% of the view or more; `PROBE_SIZE=390x844`).
+- `the Booklet's close` (`StepsBar.close_booklet`, uxfixO, uxaudit7 #3): the ×
+  or the tool bar's Booklet again puts back what the Booklet found: the
+  timeline at the step it stood at, and shut with the whole model up when the
+  Booklet opened it (it left the corner shop cut at step 16 of 104). The
+  timeline's own Done shuts both, as before. Check: uxfixo_probe.
 - `the timeline`: `StepsBar` (`src/ui/steps_bar.gd`), opened by B (Left and Right
   step it, listed in the controls since 2026-10-16), the toolbar's
   Timeline or a design's Build steps. Opening it works the steps out a slice
