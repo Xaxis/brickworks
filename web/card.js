@@ -502,7 +502,7 @@ export function shareSheetHtml({ url, name, about = "", text = name, image = "",
       + `<textarea id="share-embed" rows="4" readonly spellcheck="false">${escapeHtml(embed)}</textarea></label>`
       + `<button type="button" class="cta ghost" data-copy="share-embed">${escapeHtml(say("Copy code"))}</button></div>` : "")
     + `<p class="said" role="status"></p>`
-    + `<div class="actions"><button type="button" class="cta ghost" data-share-app hidden>${escapeHtml(say("Share with another app"))}</button>`
+    + `<div class="actions"><button type="button" class="cta ghost" data-share-app hidden>${iconHtml("share")}${escapeHtml(say("More ways to share"))}</button>`
     + `<button class="cta ghost" value="close">${escapeHtml(say("Close"))}</button></div>`
     + `</form></dialog>`;
 }

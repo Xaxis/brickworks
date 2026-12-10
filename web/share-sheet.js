@@ -44,7 +44,8 @@ export async function copy(text) {
 const COPIED = { "share-link": [say("Link copied"), "copied"], "share-embed": [say("Embed code copied: paste it into your page"), "embed"] };
 
 /// The sheet's own buttons, made to work once: Copy for each field, the
-/// networks (said in the sheet as each opens), and Share with another app.
+/// networks (said in the sheet as each opens), and More ways to share (the
+/// device's own share sheet).
 function prepare(sheet) {
   if (sheet.dataset.ready) return;
   sheet.dataset.ready = "1";

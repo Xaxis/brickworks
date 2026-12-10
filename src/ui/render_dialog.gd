@@ -44,6 +44,10 @@ class_name RenderDialog
 extends PanelContainer
 
 signal closed()
+## heroshot: a Hero picture of the model was drawn ([method hero], or
+## [method hero_picture] for Share's card): the model has a picture worth
+## posting, which Share uses until the model changes.
+signal hero_drawn(picture: Image)
 
 var world: BrickWorld
 var library: PartLibrary
@@ -115,6 +119,19 @@ var _focus: HSlider
 var _lens_note: Label
 var _samples: OptionButton
 ## A preset: these choices kept by a name, for any model (RenderSettings.presets).
+## heroshot: the Hero's press, its backdrops and its words.
+var _hero_button: Button
+var _hero_backdrops: Array[Button] = []
+var _hero_note: Label
+var _hero_backdrop: String = "light"
+const HERO_TIP := "One press to a picture worth posting: every choice below set for it, and drawn"
+const HERO_BACKDROP_TIPS: Array[String] = [
+	"White paper, as a product photograph is taken on",
+	"A dark sweep with a pool of light under the model",
+	"Nothing behind the model, its shadow kept: to put it on a page of your own",
+]
+const HERO_WORDS := ("Best in the Product look from three quarters, lit soft by a key, a fill and "
+	+ "a rim, standing on a floor that mirrors it, at %s.")
 var _preset: OptionButton
 var _preset_save: Button
 var _preset_remove: Button
@@ -219,6 +236,15 @@ func _ready() -> void:
 			_put_away())
 	get_tree().root.window_input.connect(func(_event: InputEvent) -> void:
 		_touched_ms = Time.get_ticks_msec())
+	# heroshot: an .hdr dropped on the window while Render is open lights the
+	# model (a browser hands the file over as the desktop does).
+	get_window().files_dropped.connect(func(paths: PackedStringArray) -> void:
+		if not _is_open:
+			return
+		for path: String in paths:
+			if path.get_extension().to_lower() == "hdr":
+				_own_file().read(path)
+				return)
 
 
 ## When anything last reached the window, and when it last drew a frame: the
@@ -380,7 +406,7 @@ func _put_away() -> void:
 
 
 func is_rendering() -> bool:
-	return _working in ["picture", "turntable", "animation", "building"]
+	return _working in ["picture", "turntable", "animation", "building", "hero"]
 
 
 ## Where the render being drawn goes, while it is.
@@ -604,9 +630,28 @@ func _build() -> void:
 	_queue_box.visible = false
 	body.add_child(_queue_box)
 
+	# heroshot: the Hero, a picture worth posting in one press, first in the
+	# column. Its backdrop beside it, Light the one chosen; the press sets
+	# every choice below for it (RenderSettings.use_hero), shows them, and
+	# draws the picture.
+	var right: VBoxContainer = _section(choices, "hero")
+	_heading(right, "Hero picture")
+	# The press a row of its own, its backdrops a row under it: beside it the
+	# three stood stacked, and the press stretched three rows tall.
+	_hero_button = _button(right, "Hero", func() -> void: hero(), HERO_TIP)
+	_hero_button.name = "HeroButton"
+	_hero_button.theme_type_variation = &"SecondaryButton"
+	var hero_names: Array = RenderSettings.HERO_BACKDROPS.values()
+	_hero_backdrops = _segments(right, hero_names, 0, func(n: int) -> void:
+		_pick_hero(str(RenderSettings.HERO_BACKDROPS.keys()[n])))
+	for n: int in _hero_backdrops.size():
+		_hero_backdrops[n].tooltip_text = HERO_BACKDROP_TIPS[n]
+	_hero_note = _note(right)
+	_hero_note.text = HERO_WORDS % ("1080p" if OS.has_feature("web") else "4K")
+
 	# savedviews: these choices kept by a name and chosen again in two
 	# actions, the list and the name, on any model (RenderSettings.presets).
-	var right: VBoxContainer = _section(choices, "preset")
+	right = _section(choices, "preset")
 	_heading(right, "Preset")
 	var preset_row := HBoxContainer.new()
 	preset_row.theme_type_variation = &"ButtonRow"
@@ -728,8 +773,17 @@ func _build() -> void:
 	# glowing plastics all there is.
 	_light.add_item("Dark: only the model's own lights")
 	_light.set_item_metadata(_light.item_count - 1, "dark")
+	# heroshot: a place of the person's own, their .hdr read on this device;
+	# chosen again once read, under its file's name.
+	_light.add_item("Your own .hdr…")
+	_light.set_item_metadata(_light.item_count - 1, OWN_PICK)
+	_light.set_item_tooltip(_light.item_count - 1, OWN_TIP)
 	_light.item_selected.connect(func(index: int) -> void:
-		settings.lighting = str(_light.get_item_metadata(index))
+		var chosen: String = str(_light.get_item_metadata(index))
+		if chosen == OWN_PICK:
+			_ask_own_light()
+			return
+		settings.lighting = chosen
 		_show_lamp()
 		_ask_preview())
 	right.add_child(_light)
@@ -1042,7 +1096,7 @@ func _fit_sections() -> void:
 	var lines: bool = LineArt.drawn_in_lines(settings.look)
 	var best: bool = settings.quality == RenderSettings.Quality.BEST
 	var shown: Dictionary = {
-		"preset": true, "quality": not lines, "look": true,
+		"hero": _default == "picture", "preset": true, "quality": not lines, "look": true,
 		"plastic": not lines and settings.look == "product",
 		"size": true, "background": true, "lighting": true, "camera": true,
 		"lens": not lines and best, "samples": not lines and best,
@@ -1559,6 +1613,123 @@ func _remove_preset() -> void:
 	_status.text = "Forgot the preset “%s”." % name
 
 
+# -- the Hero (heroshot) -----------------------------------------------------------
+
+## The Hero, Render's one press: every choice set for it on [param backdrop]
+## (one of RenderSettings.HERO_BACKDROPS, or the one chosen beside the
+## button), shown as the choices below, and the picture drawn. Render's
+## lines, as [method _start] gives them.
+func hero(backdrop: String = "") -> PackedStringArray:
+	if RenderSettings.HERO_BACKDROPS.has(backdrop):
+		_hero_backdrop = backdrop
+	settings.use_hero(_hero_backdrop)
+	_show_hero()
+	_show_choices()
+	_describe()
+	_make_default("picture")
+	return await _start("picture")
+
+
+## A Hero backdrop chosen beside the button: every choice set for the Hero
+## on it and the draft drawn; the picture is the press's.
+func _pick_hero(backdrop: String) -> void:
+	_hero_backdrop = backdrop
+	settings.use_hero(backdrop)
+	_show_hero()
+	_show_choices()
+	_describe()
+	_ask_preview(0)
+
+
+func _show_hero() -> void:
+	var at: int = RenderSettings.HERO_BACKDROPS.keys().find(_hero_backdrop)
+	for n: int in _hero_backdrops.size():
+		_hero_backdrops[n].set_pressed_no_signal(n == at)
+
+
+## Lighting's Your own .hdr…: the picker, and what it reads.
+const OWN_PICK := "own_pick"
+const OWN_TIP := ("A panorama of your own (a Radiance .hdr, up to 32 MB and 4096 pixels across) "
+	+ "to light the model by: read here, and never sent anywhere or kept with the model. "
+	+ "Or drop one on Render.")
+var _hdr: HdrFile = null
+
+
+func _own_file() -> HdrFile:
+	if _hdr == null:
+		_hdr = HdrFile.new()
+		add_child(_hdr)
+		_hdr.picked.connect(own_light)
+		_hdr.failed.connect(func(why: String) -> void:
+			# Each begins with the file's own name, as it is written, or a capital.
+			_status.text = why + "."
+			_show_lighting())
+	return _hdr
+
+
+func _ask_own_light() -> void:
+	# The list shows the lighting in use until the file is read.
+	_show_lighting()
+	_own_file().ask()
+
+
+## [param place], a person's own panorama read on this device, called
+## [param called], the light the model is lit by: listed under its name,
+## chosen, and the draft drawn.
+func own_light(place: StudioPanorama, called: String) -> void:
+	StudioRender.own_light = place
+	StudioRender.own_name = called
+	var at: int = -1
+	for n: int in _light.item_count:
+		if str(_light.get_item_metadata(n)) == StudioRender.OWN:
+			at = n
+	var words: String = tr("%s (yours)") % called.get_basename()
+	if at < 0:
+		_light.add_item(words)
+		at = _light.item_count - 1
+		_light.set_item_metadata(at, StudioRender.OWN)
+	else:
+		_light.set_item_text(at, words)
+	_light.set_item_tooltip(at, called)
+	settings.lighting = StudioRender.OWN
+	_show_lighting()
+	_show_lamp()
+	_status.text = "Lit by %s, read on this device." % called
+	_ask_preview(0)
+
+
+## The Lighting list on the lighting in use.
+func _show_lighting() -> void:
+	for n: int in _light.item_count:
+		if str(_light.get_item_metadata(n)) == settings.lighting:
+			_light.select(n)
+
+
+## A Hero picture of the model open at [param size], drawn without the
+## panel and kept nowhere: Share's card when the model has none
+## (SharePanel's Use a Hero picture). null when it could not be drawn: a
+## render already under way, nothing built, or another model opened.
+func hero_picture(size: Vector2i, backdrop: String = "light") -> Image:
+	if world == null or is_rendering() or world.brick_count() - scenery.size() <= 0:
+		return null
+	_make_renderer()
+	if renderer.is_busy():
+		renderer.cancel()
+		while renderer.is_busy():
+			await get_tree().process_frame
+	var chosen := RenderSettings.new()
+	chosen.use_hero(backdrop)
+	chosen.size = size
+	var of: int = world.generation()
+	_working = "hero"
+	var image: Image = await renderer.render(world, chosen)
+	_working = ""
+	if image == null or world.generation() != of:
+		return null
+	hero_drawn.emit(image)
+	return image
+
+
 ## Every control as these settings have it, as a preset leaves them.
 func _show_choices() -> void:
 	for n: int in _quality.size():
@@ -1783,6 +1954,9 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 			_preview.texture = before
 		if image != null:
 			_show_scaled(image)
+			# heroshot: the model now has its Hero, which Share's card uses.
+			if not chosen.hero_backdrop().is_empty():
+				hero_drawn.emit(image)
 			if not output.holding:
 				_status.text = "Saving…"
 			lines.append(await output.keep_picture(image, model))
@@ -1991,7 +2165,8 @@ func _set_working(on: bool) -> void:
 	_finish_button.visible = on and _working == "picture" and settings.traced_here()
 	_finish_button.disabled = false
 	_again_button.visible = false if on else _again_button.visible
-	for button: Button in _quality + _sizes + _backgrounds + _frames + _cameras + _lengths + _kept_as:
+	for button: Button in _quality + _sizes + _backgrounds + _frames + _cameras + _lengths + _kept_as \
+			+ _hero_backdrops + [_hero_button]:
 		button.disabled = on
 	_list_motions()
 
@@ -2147,6 +2322,10 @@ func controls_by_name() -> Dictionary:
 	named_controls["render_stage"] = _stage
 	named_controls["render_view"] = _view
 	named_controls["render_preset"] = _preset
+	# heroshot: the Hero's press and its backdrops.
+	named_controls["render_hero"] = _hero_button
+	for n: int in _hero_backdrops.size():
+		named_controls["render_hero_" + str(RenderSettings.HERO_BACKDROPS.keys()[n])] = _hero_backdrops[n]
 	named_controls["render_preset_save"] = _preset_save
 	named_controls["render_preset_remove"] = _preset_remove
 	named_controls["render_choices"] = _choices

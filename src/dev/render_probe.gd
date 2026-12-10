@@ -32,6 +32,8 @@
 ##   -- --model=models/castle.ldr --quality=best --size=1920x1080
 ##      --lighting=softbox --view=hero --picture=shots/render/castle_best.png
 ##      --look=product --backdrop=#0f1013 --gradient=1
+## or the Hero, Render's one press (RenderSettings.use_hero), at a size:
+##   -- --model=models/corner_shop.ldr --hero=light --size=1920x1080
 ## (--picture, not --out: the app itself reads --out as "write the model
 ## there and quit")
 extends SceneTree
@@ -761,21 +763,73 @@ func _showcase() -> void:
 	settings.transparent = _argument("--transparent") == "1"
 	settings.backdrop_gradient = _argument("--gradient") == "1"
 	settings.no_shadows = _argument("--no_shadows") == "1"
-	var out: String = _argument("--picture")
-	if out.is_empty():
-		out = OUT + "showcase.png"
-	var started: int = Time.get_ticks_msec()
+	# heroshot: --hero=light|dark|clear is Render's Hero press, then any size
+	# or samples asked for over it.
+	var hero: String = _argument("--hero")
+	if not hero.is_empty():
+		settings.use_hero(hero)
+		if not size.is_empty():
+			settings.size = Vector2i(size.get_slice("x", 0).to_int(), size.get_slice("x", 1).to_int())
+		if not samples.is_empty():
+			settings.samples = samples.to_int()
+	for key: String in ["framing"]:
+		var said: String = _argument("--" + key)
+		if not said.is_empty():
+			settings.set(key, said.to_float())
+	var seed: String = _argument("--seed")
+	if not seed.is_empty():
+		settings.seed = seed.to_int()
 	_render.progress.connect(func(fraction: float, words: String) -> void:
 		if int(fraction * 100.0) % 10 == 0:
 			print("    %3d%%  %s" % [int(fraction * 100.0), words]))
+	# heroshot's blind judging: --arms=best,hero --seeds=1,2 --bench_shot=set_6532
+	# (not --shot, which the app reads as "take a picture of the window and quit")
+	# --pictures=DIR draws today's Best (Product, white, the three-quarter
+	# view) and the Hero (light) at --size for each seed, into
+	# DIR/<arm>_d<seed>/<shot>.png, for tools/bench/photoreal.py solo.
+	var arms: String = _argument("--arms")
+	if not arms.is_empty():
+		var into: String = _argument("--pictures")
+		for arm: String in arms.split(","):
+			for each: String in _argument("--seeds").split(",", false):
+				var chosen := RenderSettings.new()
+				if arm.begins_with("hero"):
+					chosen.use_hero("light")
+					# One-factor arms: the Hero on white paper, or framed and
+					# through the lens as Best is.
+					if arm == "hero_white":
+						chosen.use_backdrop("white")
+					elif arm == "hero_fill":
+						chosen.framing = -1.0
+						chosen.focal_mm = 50.0
+				else:
+					chosen.quality = RenderSettings.Quality.BEST
+					chosen.look = "product"
+					chosen.view = "hero"
+				chosen.size = settings.size
+				chosen.seed = each.to_int()
+				var folder: String = "%s/%s_d%s" % [into, arm, each]
+				DirAccess.make_dir_recursive_absolute(folder)
+				await _draw_one(chosen, "%s/%s.png" % [folder, _argument("--bench_shot")])
+		return
+	var out: String = _argument("--picture")
+	if out.is_empty():
+		out = OUT + "showcase.png"
+	await _draw_one(settings, out)
+
+
+func _draw_one(settings: RenderSettings, out: String) -> void:
+	var started: int = Time.get_ticks_msec()
 	var image: Image = await _render.render(_world, settings)
 	if image == null:
-		print("  FAIL  no picture")
+		_say("drew a picture for %s" % out.get_file(), false)
 		return
 	image.save_png(out)
 	print("  wrote %s %dx%d, %d samples, %d tiles, %d ms" % [out, image.get_width(),
 		image.get_height(), _render.last_samples, _render.last_tiles,
 		Time.get_ticks_msec() - started])
+	_say("drew %s at %dx%d" % [out.get_file(), image.get_width(), image.get_height()],
+		image.get_size() == settings.size)
 
 
 func _say(what: String, ok: bool) -> void:

@@ -2993,7 +2993,8 @@ plan with Claude as the client.
   `[data-copy]`, `.share-to` `a[data-to]` reddit, bluesky, pinterest (only
   with a picture), x, facebook, email (each the network's own share page
   with the link, a new tab, `noopener`), `#share-embed` where the page has
-  one (a model's), `[data-share-app]` where `navigator.share` is;
+  one (a model's), `[data-share-app]` (More ways to share, with the share
+  icon) where `navigator.share` is;
   `html[data-shared]` `open`, `copied`, `embed`, `sheet`, a network's key
   or `failed`. The server's pages draw it in their markup, `/profile` and
   `/challenge` with `sheetFor`. The embed `/m/X/embed` loads
@@ -7016,8 +7017,8 @@ plan with Claude as the client.
   (see `the home page's feed`), the first just under the fold; Show more
   (`#feed-more`). Signed in: the band is `.home-acts` alone, `form#find`
   with `#find-q` (a combobox whose `#find-list` lists models, builders and
-  sets as it is typed) with Share a build and Share a file from another
-  program (`.mine`) beside it, and the tabs. The band's foot: `--s-7`
+  sets as it is typed) with Share a build and Upload a model file
+  (`.mine`) beside it, and the tabs. The band's foot: `--s-7`
   under its last line and over the feed's heading, `--s-5` on a phone
   (landing_check's "room", each at least 24 px, the two within 8 px;
   homefix, 2026-11-23). Then `#beta`, `#why` (the studio, `#sets-models`
@@ -10047,6 +10048,41 @@ byte pre261's; 27 of 31 fail on pre261's api/), 39 of 39 on the relay
 languages); rdflib read the blocks as 22 and 134 schema.org triples with no
 unknown term.
 
+### The whole site in search: seo_audit
+
+seoaudit (2026-12-10, `bench/results/seoaudit-2026-12-10/AUDIT.md`).
+`tools/web/seo_audit.mjs` reads every kind of page as a crawler does, from
+a running site (never brickworks.diy): every sitemap the index names
+(`/sitemaps/index.xml`: the site's, the sets', the minifigures'
+`/sitemaps/figs-K.xml` and `figs-de-K.xml`, the models' copies, Talk's
+`/sitemaps/talk.xml` from `api/_talk.js talkSitemap`, and the docs'
+`/sitemaps/docs.xml`, a file `tools/docs_site.py` writes), `--sets` sets
+and a fifth as many minifigures in four languages, and every page within two
+clicks of the home. It fails on what an index cannot use: a sitemap address
+that does not answer 200 or names another canonical, a duplicate title in
+one language, structured data that is not schema.org (`tools/web/
+schema_org.mjs`, shared with seo_check) or lacks what Google's rich result
+needs (BreadcrumbList, VideoObject, DiscussionForumPosting, ProfilePage,
+FAQPage, SoftwareApplication, Dataset), hreflang that does not return or
+names no x-default, a 200 for an address that names nothing, the LEGO® mark
+written wrong (`tools/trademarks.py`). It notes the rest (descriptions,
+long titles, pictures with no alt or size, clicks from the home):
+
+```sh
+python3 tools/site.py /tmp/site && node tools/web/relay_server.mjs 15850 --static=/tmp/site &   # .env sourced
+node tools/web/home_shelf.mjs /tmp/site --from=http://127.0.0.1:15850
+node tools/web/seo_audit.mjs --url=http://127.0.0.1:15850 --sets=500 --out=/tmp/seo   # summary.json, pages.json
+BW_BYPASS=$VERCEL_BYPASS node tools/web/seo_audit.mjs --url=<preview>
+```
+
+A model's page now says its builder in its title ("X by Y — a Brickworks
+model", in each language), the way to it as a BreadcrumbList (the gallery,
+its sharer's page, the model) and its clip as a VideoObject; a minifigure's
+page names its copies (hreflang) and its number in its title, with a
+CreativeWork and a BreadcrumbList; a thread's page a BreadcrumbList (Talk,
+its board, the thread); `/challenge?id=N` of no challenge answers 404 with
+noindex. `tests/test_seo.py` holds each.
+
 ### Your account as your profile (/profile, /settings)
 
 docs/SOCIAL.md U6. Throwaway accounts on the site's live project, deleted
@@ -10168,7 +10204,7 @@ each card's comments. Pictures `gallery_<width>_<theme>[_fold].png` and
 each step's. `design_flow` judges `gallery` for controls, the scale and
 zeros.
 
-### Share a model you made (/share-model), from its file
+### Upload a model file (/share-model)
 
 docs/SOCIAL.md round 8. A model made in BrickLink Studio or any LDraw
 program shared from the site: the file read in the browser

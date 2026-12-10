@@ -7026,6 +7026,20 @@
       "area": "view"
     },
     {
+      "kind": "ui",
+      "label": "hero picture",
+      "entry": "src/ui/render_dialog.gd",
+      "reach": "tools/probe.sh hero_probe -- --pictures=DIR  (heroshot, beatall AHEAD #7: Render's Hero, first in Picture's choices, Light/Dark/Clear beside it; one press sets RenderSettings.use_hero and draws; Main.hero_of_model; Share's Use a Hero picture, SharePanel._use_hero and _pictures)  /  tools/probe.sh render_probe -- --model=models/corner_shop.ldr --hero=light --size=1920x1080 --picture=FILE",
+      "area": "view"
+    },
+    {
+      "kind": "ui",
+      "label": "your own hdr light",
+      "entry": "src/ui/hdr_file.gd",
+      "reach": "tools/probe.sh hero_probe -- --pictures=DIR  (heroshot: Render's Lighting, Your own .hdr…, or an .hdr dropped on Render; StudioPanorama.radiance_size checks size, header and every scanline before Godot's reader; StudioPanorama.own, StudioRender.OWN and own_light; read on the device, never sent)",
+      "area": "view"
+    },
+    {
       "kind": "cli",
       "label": "set3d browser flow",
       "entry": "tools/web/set3d_flow.mjs",

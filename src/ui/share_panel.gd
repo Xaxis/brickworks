@@ -186,6 +186,16 @@ var moves_of: Callable = Callable()
 ## What the last publish sent of it.
 var moves: PackedStringArray = PackedStringArray()
 var picture: Picture
+## heroshot: the model's Hero picture as it is now, or null (main's
+## hero_of_model): the link's picture when there is one. And one drawn now,
+## at a size (main's draw_hero), for Use a Hero picture when there is none.
+var hero_of: Callable = Callable()
+var draw_hero: Callable = Callable()
+## The Hero the link goes with, or null for the window's picture (Picture).
+var _hero_used: Image = null
+var _hero_button: Button
+## The Hero is drawn at the card's shape, this much bigger than the card.
+const HERO_OVER := 1.6
 ## The window's environment and its Sun, Fill and Rim (main's), for the card
 ## drawn as a photograph (CardPhoto).
 var look: Environment
@@ -461,6 +471,19 @@ func setup() -> void:
 	_shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_shot.accessibility_name = "The model as the link shows it"
 	_shot_card.add_child(_shot)
+	# heroshot: a picture worth posting for the link, when the model has no
+	# Hero of its own: Render's Hero drawn here, in place of the window's.
+	_hero_button = Button.new()
+	_hero_button.name = "UseHero"
+	_hero_button.text = "Use a Hero picture"
+	_hero_button.theme_type_variation = &"SecondaryButton"
+	_hero_button.tooltip_text = HERO_TIP
+	_hero_button.focus_mode = Control.FOCUS_NONE
+	_hero_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_hero_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_hero_button.visible = false
+	_hero_button.pressed.connect(_use_hero)
+	column.add_child(_hero_button)
 	_intro = _line(INTRO_SIMPLE, 13, 1.0)
 	_intro.tooltip_text = INTRO
 	_intro.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1057,6 +1080,7 @@ func _lay_out() -> void:
 	_copy_simple.visible = _compact
 	_copy_link.visible = not _compact
 	_copy_row.visible = not simple_few
+	_offer_hero()
 	_said_or_not()
 	_dress()
 	relaid.emit()
@@ -1103,9 +1127,11 @@ func squeeze_for_keyboard(on: bool) -> void:
 	if on:
 		_shot_squeezed = _shot_card.visible
 		_shot_card.visible = false
+		_hero_button.visible = false
 	elif _shot_squeezed:
 		_shot_card.visible = true
 		_shot_squeezed = false
+		_offer_hero()
 
 
 var _shot_squeezed: bool = false
@@ -1123,8 +1149,18 @@ func _on_phone() -> bool:
 func _show_picture() -> void:
 	if picture == null or store == null or store.world == null or not Picture.possible():
 		_shot_card.visible = false
+		_hero_button.visible = false
 		return
 	_shot_card.visible = true
+	# heroshot: the model's Hero, when it has one, is what the link shows.
+	var kept: Image = hero_of.call() as Image if hero_of.is_valid() else null
+	if kept != null:
+		_show_hero(kept)
+		return
+	_hero_used = null
+	_hero_button.disabled = false
+	_hero_button.text = "Use a Hero picture"
+	_offer_hero()
 	var revision: int = store.world.revision
 	if revision == _shot_for and _shot.texture != null:
 		return
@@ -1150,6 +1186,75 @@ func _show_picture() -> void:
 		_shot.texture = ImageTexture.create_from_image(shot)
 		if fresh:
 			BwSkeleton.reveal(_shot)
+
+
+const HERO_TIP := ("Render's Hero, drawn now for the link: the Product look from three quarters, "
+	+ "lit soft, on a floor that mirrors it")
+
+
+## Use a Hero picture offered while the model has none and its picture is
+## shown, in Full and behind Simple's More options: Simple's few controls
+## stay its few (sharesimple).
+func _offer_hero() -> void:
+	if _hero_button == null:
+		return
+	_hero_button.visible = _hero_used == null and draw_hero.is_valid() and _shot_card.visible \
+		and not (_compact and not _more)
+
+
+## [param hero] as the link's picture, at the top in place of the window's.
+func _show_hero(hero: Image) -> void:
+	_hero_used = hero
+	_hero_button.visible = false
+	_shot_for = -1
+	BwSkeleton.clear(_shot_card)
+	var fresh: bool = _shot.texture == null
+	_shot.texture = ImageTexture.create_from_image(hero)
+	if fresh:
+		BwSkeleton.reveal(_shot)
+
+
+## Use a Hero picture: Render's Hero drawn now at the card's shape, without
+## its panel, and the link's picture from then on (and the model's Hero).
+func _use_hero() -> void:
+	if not draw_hero.is_valid() or store == null or store.world == null:
+		return
+	var revision: int = store.world.revision
+	_hero_button.disabled = true
+	_hero_button.text = "Drawing a Hero picture…"
+	BwSkeleton.cover(_shot_card)
+	var size := Vector2i(roundi(CARD.x * HERO_OVER), roundi(CARD.y * HERO_OVER))
+	var drawn: Image = await draw_hero.call(size) as Image
+	if not is_instance_valid(_shot_card):
+		return
+	BwSkeleton.clear(_shot_card)
+	if drawn == null or drawn.is_empty() or store.world.revision != revision:
+		_hero_button.disabled = false
+		_hero_button.text = "Use a Hero picture"
+		_status.text = "The Hero picture could not be drawn: is a render being drawn?" \
+			if drawn == null else "The model changed while its Hero was drawn: press again."
+		_said_or_not()
+		return
+	_show_hero(drawn)
+
+
+## [param image] cut to [param size]'s shape round its middle and scaled
+## to it, as a card's picture is filled.
+static func _covered(image: Image, size: Vector2i) -> Image:
+	var out: Image = image.duplicate()
+	var wide: float = float(size.x) / float(size.y)
+	var w: int = out.get_width()
+	var h: int = out.get_height()
+	var cut := Rect2i(0, 0, w, h)
+	if float(w) / float(h) > wide:
+		cut.size.x = roundi(h * wide)
+		cut.position.x = (w - cut.size.x) / 2
+	else:
+		cut.size.y = roundi(w / wide)
+		cut.position.y = (h - cut.size.y) / 2
+	out = out.get_region(cut)
+	out.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	return out
 
 
 ## The status line only while it says something: empty, it stood as a blank
@@ -1993,8 +2098,9 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		return up
 	store.share_id = str(said.get("id", ""))
 	# Its card a photograph, drawn now the publish has answered (_card_after):
-	# not waited for.
-	_card_after(token, store.share_id, revision, Time.get_ticks_msec())
+	# not waited for. A Hero's card is its own photograph already (heroshot).
+	if not bool(pictures.get("hero", false)):
+		_card_after(token, store.share_id, revision, Time.get_ticks_msec())
 	# Kept with the model, so the next Publish updates this link.
 	store.touch()
 	# What was said stays in the boxes, as the link now has it: the credit
@@ -2368,6 +2474,17 @@ func _pictures() -> Dictionary:
 		return none
 	shot.convert(Image.FORMAT_RGBA8)
 	var card: Image = Picture.on_ground(shot)
+	# heroshot: the model's Hero is the link's picture and its card's: a
+	# photograph already, opaque on its own sweep (a Clear one on the ground).
+	var hero: Image = _hero_used if _hero_used != null and hero_of.is_valid() \
+		and hero_of.call() == _hero_used else null
+	if hero != null:
+		var filled: Image = _covered(hero, CARD)
+		filled.convert(Image.FORMAT_RGBA8)
+		card = Picture.on_ground(filled)
+		var png_hero: PackedByteArray = _png_under(card)
+		var thumb_hero: PackedByteArray = _card_bytes(_covered(card, THUMB * 2), true)
+		return {"png": png_hero, "cutout": _png_under(shot), "thumb": thumb_hero, "hero": true}
 	var png: PackedByteArray = _png_under(card)
 	var cutout: PackedByteArray = _png_under(shot)
 	var thumb: PackedByteArray = _card_bytes(await picture.take(THUMB * 2), false)
@@ -2442,6 +2559,9 @@ func controls_by_name() -> Dictionary:
 		"share_about": _about, "share_tags": _tags, "share_kind": _kind,
 		"share_licence": _licence, "share_list": _list, "share_publish": _publish, "share_progress": _progress,
 		"share_guidelines": _guidelines, "share_question": _question, "share_ask": _ask}
+	# heroshot: Use a Hero picture, while the model has none.
+	if _hero_button != null and _hero_button.is_visible_in_tree():
+		named_controls["share_hero"] = _hero_button
 	# Its close is its dialog's ×, by the name a check pressed its Close by.
 	var close: Control = _close_control()
 	if close != null:

@@ -326,6 +326,13 @@ export function catalogCard(entry, models = new Map()) {
 /// "10497-1 Galaxy Explorer".
 export const titleOf = (entry) => `${entry.set} ${entry.name}`;
 
+/// A catalogue name ("LEGO Truck", "Lego Mursten", as Rebrickable spells
+/// them) as the head of a page says it, the mark in capitals with its ® but
+/// in the company's name (docs/TRADEMARKS.md, tools/trademarks.py): what a
+/// search result shows. The page's own heading keeps the name as it is
+/// catalogued (seoaudit).
+export const markedName = (name) => String(name).replace(/\b(?:LEGO|Lego)\b(?!®| Group| Gruppe)/g, "LEGO®");
+
 /// The sets a set's page ends with: its theme's (as deep as it goes), the
 /// nearest in years first.
 export function setsBeside(sets, entry, most = NEXT_MOST) {
@@ -420,11 +427,14 @@ function structured(origin, entry, picture, description, at) {
     [themeSaid(name), `${origin}${at}/library?theme=${encodeURIComponent(entry.theme.slice(0, n + 1).join(" > "))}`]),
   [entry.name, url]];
   const data = [{
-    "@context": "https://schema.org", "@type": "CreativeWork", name: say("LEGO® set {title}", { title: titleOf(entry) }), url,
+    "@context": "https://schema.org", "@type": "CreativeWork", name: say("LEGO® set {title}", { title: markedName(titleOf(entry)) }), url,
     identifier: entry.set, description, image: picture ? `${origin}${picture}` : undefined,
     dateCreated: entry.year ? String(entry.year) : undefined, genre: themeWords(entry) || undefined,
     isAccessibleForFree: true,
-    citation: { "@type": "Dataset", name: "Rebrickable set and inventory data", url: CREDIT.url },
+    // A Dataset needs its description to be one (Google's, 50 characters
+    // or more; seoaudit).
+    citation: { "@type": "Dataset", name: "Rebrickable set and inventory data", url: CREDIT.url,
+      description: say("Rebrickable’s catalogue of LEGO® sets, their parts and minifigures, from which this page’s parts list is made.") },
   }, {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: crumbs.map(([name, item], at) => ({ "@type": "ListItem", position: at + 1, name, item })),
@@ -494,10 +504,10 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
   const said = [entry.year ? String(entry.year) : "", themeWords(entry)].filter(Boolean).join(", ");
   const parts = entry.lots ? say("{parts} in {lots}", { parts: counted(entry.parts, "part"), lots: counted(entry.lots, "lot") })
     : counted(entry.parts, "part");
-  const description = `${say("LEGO® set {title}", { title: titleOf(entry) })}${said ? ` (${said})` : ""}: `
+  const description = `${say("LEGO® set {title}", { title: markedName(titleOf(entry)) })}${said ? ` (${said})` : ""}: `
     + `${entry.figs ? say("{parts} and {figs}", { parts, figs: counted(entry.figs, "minifigure") }) : parts}. `
     + say("See every part, check what you own, and build with them in Brickworks.");
-  const title = say("{name}, LEGO® set {set}: every part — Brickworks", { name: entry.name, set: entry.set });
+  const title = say("{name}, LEGO® set {set}: every part — Brickworks", { name: markedName(entry.name), set: entry.set });
   const url = `${origin}${at}${pageOf(entry)}`;
   const image = small ? `${origin}${small}` : `${origin}/share.png`;
   // The page in each language, each naming the others; English for any other.
