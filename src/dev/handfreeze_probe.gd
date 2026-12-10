@@ -22,7 +22,9 @@
 ##      step that undoes to the model as it was;
 ##   5. not frozen when HandFreeze.always is off and no cut is made (a
 ##      graphics card's frames are not changed).
-## Writes DIR/normal.png, DIR/frozen.png and DIR/difference.png.
+## Writes DIR/normal_WxH_THEME.png, frozen_ and difference_ beside it; --light
+## takes them in the light theme (dark by default). PROBE_SIZE=390x844 for a
+## phone's.
 extends SceneTree
 
 const SECTION := 50
@@ -36,6 +38,7 @@ var _verbs: EditVerbs
 var _freeze: HandFreeze
 var _failures: int = 0
 var _pictures: String = ""
+var _theme: String = "dark"
 
 
 func _initialize() -> void:
@@ -43,15 +46,22 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var light: bool = false
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--pictures="):
 			_pictures = argument.trim_prefix("--pictures=")
+		elif argument == "--light":
+			light = true
 	if not _pictures.is_empty():
 		DirAccess.make_dir_recursive_absolute(_pictures)
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
 	for _n: int in 150:
 		await process_frame
+	if light:
+		BwTheme.set_dark(self, false)
+		await _frames(10)
+	_theme = "light" if light else "dark"
 	var playback: BuildPlayback = _main.get("_playback")
 	if playback != null:
 		playback.stop()
@@ -131,9 +141,10 @@ func _run() -> void:
 	_check(differ[0] < 0.03, "frozen, the picture is the window's own but where the hand is (%.2f%% differ)"
 		% (differ[0] * 100.0))
 	if not _pictures.is_empty():
-		normal.save_png(_pictures.path_join("normal.png"))
-		frozen.save_png(_pictures.path_join("frozen.png"))
-		(differ[2] as Image).save_png(_pictures.path_join("difference.png"))
+		var size: String = "%dx%d" % [root.get_visible_rect().size.x, root.get_visible_rect().size.y]
+		normal.save_png(_pictures.path_join("normal_%s_%s.png" % [size, _theme]))
+		frozen.save_png(_pictures.path_join("frozen_%s_%s.png" % [size, _theme]))
+		(differ[2] as Image).save_png(_pictures.path_join("difference_%s_%s.png" % [size, _theme]))
 
 	# 2. Six moves: the model's picture drawn once.
 	var stills: int = _freeze.stills

@@ -16284,8 +16284,10 @@ func _tint_weak(report: Stability.Report) -> void:
 ## without margins unless Stress is on, and is not asked to weigh twice.
 func weighed_now(meanwhile: Callable = Callable()) -> Stability.Report:
 	for attempt: int in 2:
+		# Without threads the status bar's own weighing answers, but not
+		# while parts lifted off the model are in hand (_weigh): asked then.
 		if not _weighing and _weighed_revision != _world.revision \
-				and not OS.has_feature("nothreads"):
+				and (not OS.has_feature("nothreads") or not _world.hand().is_empty()):
 			_stability_at = 0
 			_weigh(true)
 		if attempt == 0 and meanwhile.is_valid():
