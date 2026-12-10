@@ -248,6 +248,9 @@ def build() -> dict:
             "run": sorted({"simulate", "render", "booklet", "together", "together_joined", "pin_resolved"}
                           | {f"render_{k}" for k in render_kinds}),
             "milestone": ["first_part", "first_save", "studio"],
+            # Somebody signed out putting a part down and saving on the device
+            # (web/tally.js, trystudio: the studio is anybody's).
+            "act": ["studio.guest_kept", "studio.guest_part"],
             "part": ["placed"],
             "save": ["model"],
             "load": sorted(f"studio_{m}" for m in ["compiled", "made", "ready", "data", "catalogue", "ui", "ttfb"]),

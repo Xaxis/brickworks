@@ -1981,7 +1981,7 @@
 "Sign in with orangecheck to delete": "Iniciar sesión con orangecheck para eliminarla",
 "Sign in with orangecheck: its button opens its window, then you go back to the app, signed in.": "Inicia sesión con orangecheck: su botón abre su ventana y luego vuelves a la aplicación con la sesión iniciada.",
 "Sign in with the account your beta application was approved for.": "Inicia sesión con la cuenta para la que se aprobó tu solicitud de la beta.",
-"Sign in with your email address: we send you a code, no password.": "Inicia sesión con tu dirección de correo: te enviamos un código, sin contraseña.",
+"Sign in with your email address: we send you a code, no password. Building in the studio needs no account.": "Inicia sesión con tu dirección de correo: te enviamos un código, sin contraseña. Para construir en el estudio no hace falta cuenta.",
 "Sign in with your email or with orangecheck, and you go back to the app signed in.": "Inicia sesión con tu correo o con orangecheck y volverás a la aplicación con la sesión iniciada.",
 "Sign out": "Cerrar sesión",
 "Sign-in didn't finish. Try again.": "El inicio de sesión no terminó. Vuelve a intentarlo.",

@@ -553,7 +553,7 @@ func _way_in() -> bool:
 		if account.state != Account.State.CHECKING:
 			break
 		await process_frame
-	_check("the sign-in screen is over the app as it opens", gate != null and gate.visible)
+	_check("no sign-in screen as it opens: the studio is anybody's", gate != null and not gate.visible)
 	_email = SignInHelper.throwaway("mcpreach")
 	var password: String = "Probe-%d-%d-Aa1" % [randi(), Time.get_ticks_usec()]
 	var made: Dictionary = await SignInHelper.admin(root, HTTPClient.METHOD_POST,
