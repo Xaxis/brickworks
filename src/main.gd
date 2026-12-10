@@ -11448,6 +11448,9 @@ func booklet_to(kind: String) -> void:
 		return
 	if _share_view != null and _share_view.played:
 		_play_reset()
+	if kind == "seller" and not OS.has_feature("web"):
+		await seller_pack()
+		return
 	if not OS.has_feature("web"):
 		await _export_booklet()
 		return
@@ -11734,6 +11737,8 @@ func save_booklet_as(kind: String, to: String = "") -> String:
 		return "Already saving the booklet…"
 	if kind.begins_with("html"):
 		return await _save_booklet_html(kind, to)
+	if kind == "seller":
+		return await _save_seller_pack(to)
 	var pdf: bool = kind != "png"
 	var name: String = _booklet_out.base_name() + (".pdf" if pdf else "_pages.zip")
 	var web: bool = OS.has_feature("web")
@@ -11861,6 +11866,122 @@ var _pdf_missed: String = ""
 ## with a frame every eight pages, the car's held one for 155 to 215 ms of
 ## its own in the 0.15.0 download (bookletwarm, 2026-11-04). Its pages; -1
 ## when it could not be written, and then nothing of it is left.
+## Seller's pack for Rebrickable…, pressed in the Booklet's More on the
+## desktop (booklet_to "seller"): where the pack goes asked first (SaveTo),
+## then the booklet drawn into the app's own folder (BOOKLET_PAGES), no
+## browser opened, and the pack written from it ([method _save_seller_pack]).
+## One press for what Studio takes three exports and a screenshot to make.
+## [param to] for a probe or a session, where no dialog asks.
+func seller_pack(to: String = "") -> String:
+	if to.is_empty():
+		to = await SaveTo.ask(SubmodelFile.titled(_bar.model_name(), "_rebrickable.zip"), "",
+			"Save the seller's pack: the instructions as a PDF, the Rebrickable parts list and a cover")
+		if to.is_empty():
+			return "Not saved"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(BOOKLET_PAGES))
+	var page: String = ProjectSettings.globalize_path(BOOKLET_PAGES).path_join(
+		to.get_file().get_basename() + ".html")
+	var made: String = await _export_booklet(page)
+	if not made.begins_with("Wrote ") or not is_instance_valid(_booklet_out) \
+			or _booklet_out.source() == null:
+		return made
+	return await save_booklet_as("seller", to)
+
+
+## The cover picture's dots an inch in the seller's pack: a listing's picture,
+## not a print (1,589 x 1,175 px for the booklet's own page).
+const SELLER_COVER_DPI := 150.0
+
+
+## The seller's pack, from the booklet as drawn: one zip of what Rebrickable
+## asks of instructions sold there (its MOC upload: a PDF of the
+## instructions, a parts list its import reads, a picture). NAME.pdf, read
+## from the booklet page by page as Save as PDF reads it (BookletPdf); its
+## first page, the cover, drawn as Save pages as PNG draws a page
+## (BookletPng) into NAME_cover.png in the same pass; NAME_rebrickable.csv,
+## the model's parts as Rebrickable's import reads them (ShopLists
+## .rebrickable_csv); and NAME_check.txt, when there is anything to check
+## before the list is uploaded: a lot left off it, one listed in the colour
+## it stands in as, a printed part numbered as LDraw numbers it. On the
+## desktop where the person chose ([param to]); on the web, a download.
+func _save_seller_pack(to: String) -> String:
+	var stem: String = _booklet_out.base_name().trim_suffix("_rebrickable").trim_suffix("_instructions")
+	var name: String = stem + "_rebrickable.zip"
+	var web: bool = OS.has_feature("web")
+	if to.is_empty() and not web:
+		to = await SaveTo.ask(name, "", "Save the seller's pack for Rebrickable")
+		if to.is_empty():
+			return "Not saved"
+	_booklet_writing = true
+	var started: int = Time.get_ticks_msec()
+	var job: Working.Job = Working.begin("Writing the seller's pack…")
+	var written: String = to if not web else "user://" + name
+	var part: String = written + ".part"
+	if web and not WebPacks.here(WebPacks.FONTS):
+		job.say("Fetching the booklet's type…")
+		await WebPacks.need(WebPacks.FONTS)
+		job.say("Writing the seller's pack…")
+	var read: RefCounted = Later.make(&"BookletRead")
+	var pdf: RefCounted = Later.make(&"BookletPdf")
+	var drawer: Node = Later.make(&"BookletPng")
+	add_child(drawer)
+	# Each page into the PDF, and the first drawn as the cover as it goes by.
+	var cover: Array = [null]
+	var pages: int = -1
+	if pdf.begin("", read):
+		pages = await read.read_all(_booklet_out.source(), func(page: RefCounted) -> void:
+			if cover[0] == null:
+				cover[0] = drawer.one_page(page, SELLER_COVER_DPI / 25.4)
+			pdf.page(page), 0 if web else 8)
+	var bytes: PackedByteArray = pdf.finish(read.title) if pages > 0 else PackedByteArray()
+	_pdf_missed = pdf.missed_said()
+	drawer.done()
+	drawer.queue_free()
+	var stock: Inventory = Inventory.of(_world, _library, _store.scenery)
+	var listed: Dictionary = ShopLists.rebrickable_csv(stock)
+	var check: String = ShopLists.rebrickable_check(stock)
+	var files: Array = [[stem + ".pdf", bytes]]
+	if cover[0] is Image:
+		files.append([stem + "_cover.png", BookletPng.with_dpi((cover[0] as Image).save_png_to_buffer(),
+			SELLER_COVER_DPI / 25.4)])
+	files.append([stem + "_rebrickable.csv", str(listed["text"]).to_utf8_buffer()])
+	if not check.is_empty():
+		files.append([stem + "_check.txt", check.to_utf8_buffer()])
+	var ok: bool = pages > 0 and pdf.ok() and cover[0] is Image
+	var zip := ZIPPacker.new()
+	if ok and zip.open(part) == OK:
+		for file: Array in files:
+			zip.start_file(str(file[0]))
+			zip.write_file(file[1])
+			zip.close_file()
+		zip.close()
+	else:
+		ok = false
+	if web and ok:
+		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(part), name, "application/zip")
+		DirAccess.remove_absolute(part)
+	elif not web:
+		ok = _into_place(part, written, ok)
+	job.end()
+	_booklet_writing = false
+	if not ok:
+		var failed: String = "Could not write the seller's pack" if web else Download.NOT_WRITTEN % written
+		_bar.say(failed)
+		return failed
+	var lots: int = int(listed["lots"])
+	var said: String = "%s: the instructions as a PDF, %d pages; the Rebrickable parts list, %s; and a cover picture" % [
+		("Downloaded " + name) if web else ("Wrote " + written.get_file()), pages,
+		Language.count(lots, "%d lot", "%d lots") % lots]
+	if not check.is_empty():
+		said += "; %s_check.txt says what to look at before uploading the list" % stem
+	if not web:
+		SaveTo.wrote(written)
+		said += " (%.1f s): %s" % [(Time.get_ticks_msec() - started) / 1000.0, written]
+	said += _pdf_missed
+	_bar.say(said)
+	return said
+
+
 func _pdf_file(from: String, to: String) -> int:
 	# The type, fetched the first time on the web, before a worker reads it.
 	await WebPacks.need(WebPacks.FONTS)

@@ -4402,6 +4402,14 @@ func page_setup(fields: Dictionary) -> String:
 	var sheet: BookletSheet = BookletSheet.of(world)
 	var pictures: Dictionary = BookletLooks.images(world).duplicate()
 	var given: Dictionary = fields.duplicate()
+	# Never set up, it shows the style chosen for new booklets
+	# (BookletSheet.for_new): that style is given first, its pictures with
+	# it, so what changes is the page it showed and the model keeps it.
+	var own_page: Variant = BookletLooks.booklet(world).get("sheet")
+	if not bool(given.get("usual", false)) and not given.has("style") \
+			and not (own_page is Dictionary and not (own_page as Dictionary).is_empty()) \
+			and BookletSheet.for_new() != null:
+		given["style"] = BookletSheet.for_new_name()
 	var words: String = ""
 	if bool(given.get("usual", false)):
 		# The booklet's own look; the model's own title and the line under

@@ -213,6 +213,56 @@ static func rebrickable_csv(stock: Inventory) -> Dictionary:
 		"lots": stock.lots.size() - left, "stand_ins": stand_ins}
 
 
+## A part number undecorated, as both LDraw and Rebrickable number a plain
+## part (tools/rebrickable.py PLAIN): 3001, 3069b, 43722a, 11293c01. One
+## with a print code after it (973p4m, 3626cp7c) is LDraw's own spelling,
+## which Rebrickable's numbers for prints (973pr…, 3626cpr…) are not.
+const PLAIN_PART := "^[ux]?\\d+[a-z]?(c\\d+)?$"
+
+
+## What a seller looks at before uploading [method rebrickable_csv]'s list
+## (the seller's pack's NAME_check.txt), or "" when there is nothing: the
+## lots it leaves off, those listed in the colour they stand in as, and the
+## printed parts it numbers as LDraw does because LDraw records no
+## Rebrickable number for them, each with BrickLink's number where LDraw
+## records that. Rebrickable's import names a number it does not know, and
+## a seller's list must import with none (its MOC sales rules); this says
+## which to match by hand there, rather than guessing one.
+static func rebrickable_check(stock: Inventory) -> String:
+	var plain := RegEx.create_from_string(PLAIN_PART)
+	var left := PackedStringArray()
+	var stood := PackedStringArray()
+	var printed := PackedStringArray()
+	for lot: Inventory.Lot in stock.lots:
+		var line: String = "  %dx %s %s, %s" % [lot.count, lot.part_id, lot.name, lot.color_name]
+		var colour: int = lot.stand_in_rebrickable if lot.stand_in >= 0 else lot.rebrickable_colour
+		if lot.custom or colour < 0:
+			left.append(line)
+			continue
+		if lot.stand_in >= 0:
+			stood.append(line + " (listed as %s)" % lot.stand_in_name)
+		if lot.rebrickable_id == lot.part_id and plain.search(lot.part_id.to_lower()) == null:
+			printed.append(line + ((" (BrickLink %s)" % lot.bricklink_id)
+				if lot.bricklink_id != lot.part_id else ""))
+	if left.is_empty() and stood.is_empty() and printed.is_empty():
+		return ""
+	var out := PackedStringArray(["Before uploading the parts list (the _rebrickable.csv beside this) to Rebrickable:", ""])
+	if not left.is_empty():
+		out.append("Left off the list: a part made in Brickworks, or a colour Rebrickable has no number for.")
+		out.append_array(left)
+		out.append("")
+	if not stood.is_empty():
+		out.append("Listed in the nearest colour still made, as no shop sells the direct colour it is drawn in.")
+		out.append_array(stood)
+		out.append("")
+	if not printed.is_empty():
+		out.append("Printed parts listed by LDraw's number, as LDraw records no Rebrickable number for them.")
+		out.append("Rebrickable's import names each number it does not know: match these there by hand.")
+		out.append_array(printed)
+		out.append("")
+	return "\n".join(out)
+
+
 ## LEGO's Pick a Brick list: `elementId,quantity`, as LEGO's own template
 ## writes it (line ends and all), a line an element, in files of
 ## [constant PICK_A_BRICK_LINES] lines. A lot with no element number known

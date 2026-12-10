@@ -76,6 +76,8 @@ Each line of words holds 120 letters; longer is cut, and Brickworks says so.
 
 **Use it on another model:** type a name under the tabs and press **Save style**, then on the other model choose it under **Style**. A style never carries the title or the line under it.
 
+**Use it on every booklet:** choose the style under **New booklets**. Every model whose page you have never set up is then laid out on it, its PDF and its seller's pack too, with nothing to choose for each one; change anything in its Page setup and the model keeps the style with your change, one Undo. The choice is kept on this computer or in this browser, not in a model, so it changes no model you share. Choose **The booklet's own page** to stop.
+
 > [!NOTE]
 > The desktop app up to 0.19.0 leaves the page setup out when it saves a model: save such a model on the web.
 

@@ -5551,3 +5551,40 @@ take, which is what made a design run give up on looking at itself.
 - `_ground_for_the_model` must not be called inside the `built` signal — it
   rebuilds the ground from inside the signal that says the ground changed, and the
   run hangs with no output. `call_deferred` it.
+
+## The seller's booklet and pack (sellerbook, 12-10)
+
+<!-- covers: ui:the seller's booklet and pack -->
+
+- Turn and flip signs: `BookletMaker._sign` marks a step whose view turns 60°
+  or more round (`TURN_ROUND`, `>=` since sellerbook), more than 45° up or
+  down, or whose picture's up turns 60° or more; one turned upside down
+  (`_flipped_between`: the picture's up more than 90° from the step before's,
+  OVER or an author's ROTSTEP roll) gets `Booklet._flip_sign` (`<g
+  class="flip-sign">`: a level axis and one upright ring) instead of the turn
+  sign. The page editor draws it plainly; its Put back takes either off
+  (BookletLooks "sign").
+- The parts list at the back (`Booklet.parts_pages`, `_parts_page`): every
+  lot by colour then size; under each `Booklet.lot_label`: the LEGO element
+  number, else "BL " and BrickLink's number where LDraw records one
+  (`PartLibrary.shop_part`, the shop's name in any case since sellerbook:
+  8,704 parts say "Bricklink"), else the part number. Its first page says
+  "N lots, M pieces". tools/rebrickable.py joins a print by LDraw's own
+  "Rebrickable N" keyword (tests/test_rebrickable_elements.py); the shared
+  elements.json takes it only at the next tools/refresh_catalogue.py.
+- Seller's pack: Booklet's More › Seller's pack for Rebrickable… (`booklet_to
+  "seller"`; desktop `Main.seller_pack` asks for NAME_rebrickable.zip, draws
+  the booklet into user://booklets with no browser, then
+  `_save_seller_pack`; web: the frame, then a download). One read of the
+  booklet into the PDF and the first page as the cover (`BookletPng.one_page`
+  at 150 dpi), ShopLists.rebrickable_csv and `ShopLists.rebrickable_check`
+  (NAME_check.txt: lots left off, stand-in colours, prints by LDraw's number).
+- New booklets (Page setup, under the styles): `BookletSheet.choose_for_new`
+  (ShellPrefs `booklet_style`); `BookletSheet.of` gives a model with no page
+  of its own that style (`for_new`, cached under a lock); `Shell.page_setup`
+  gives it the style first on its first change, one undo.
+- Proof: `tools/probe.sh sellerbook_probe --pictures=DIR` (1280 x 800): the
+  corner shop's marks at every turn, its 180 lots and 797 pieces each under a
+  number, one press for the zip, its CSV checked against
+  vendor/rebrickable/parts.csv.gz, New booklets on the car; pictures of the
+  pages, the zip and the menus, dark and light.

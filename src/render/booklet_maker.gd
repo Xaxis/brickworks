@@ -544,6 +544,9 @@ func _part_pictures(stock: Inventory) -> Dictionary:
 		made.name = lot.name
 		made.colour = lot.color_name
 		made.element = lot.element
+		# BrickLink's number where LDraw records one; LDraw's own is no
+		# BrickLink number for a print (973p12).
+		made.bricklink = lot.bricklink_id if not lot.custom and lot.bricklink_id != lot.part_id else ""
 		made.count = lot.count
 		# Where the person keeps it (partplaces), unless they turned it off.
 		if bool(ShellPrefs.value("booklet_places")) and not lot.custom:
@@ -1187,7 +1190,8 @@ func _callout(attach: Instructions.Step, built: Array[Instructions.Step],
 		# model's pages.
 		entry.sign_off = not bool(BookletLooks.of(_world, built[at].authored_in,
 			built[at].authored_step).get("sign", true))
-		_sign(entry, at > 0 and _turned_between(callout.steps[at - 1], entry))
+		_sign(entry, at > 0 and _turned_between(callout.steps[at - 1], entry),
+			at > 0 and _flipped_between(callout.steps[at - 1], entry))
 		callout.steps.append(entry)
 	_callouts[callout] = [stage, spans]
 	return callout
@@ -1229,7 +1233,8 @@ func _choose_views(entries: Array[Booklet.Entry], from: int, upto: int) -> void:
 			if not entry.fixed:
 				entry.from = BookletStudio.FRONT
 				entry.turn = OVER if _over_of.has(entry) else Basis.IDENTITY
-			_sign(entry, index > 0 and _turned_from_before(entry))
+			_sign(entry, index > 0 and _turned_from_before(entry),
+				index > 0 and _flipped_from_before(entry))
 			_before = entry.from
 			_before_turn = entry.turn
 		return
@@ -1276,7 +1281,8 @@ func _choose_views(entries: Array[Booklet.Entry], from: int, upto: int) -> void:
 		if _over_of.has(entry):
 			entry.from = BookletStudio.FRONT
 			entry.turn = OVER
-			_sign(entry, index > 0 and _turned_from_before(entry))
+			_sign(entry, index > 0 and _turned_from_before(entry),
+				index > 0 and _flipped_from_before(entry))
 			_before = entry.from
 			_before_turn = entry.turn
 			measured.append({"what": "view of step %d" % entry.number, "seen": -1.0,
@@ -1286,7 +1292,8 @@ func _choose_views(entries: Array[Booklet.Entry], from: int, upto: int) -> void:
 		# than a glance round from the step before.
 		if entry.fixed:
 			# The first step is where the reader starts: nothing to turn from.
-			_sign(entry, index > 0 and _turned_from_before(entry))
+			_sign(entry, index > 0 and _turned_from_before(entry),
+				index > 0 and _flipped_from_before(entry))
 			_before = entry.from
 			_before_turn = entry.turn
 			_turned_to = BookletStudio.FRONT
@@ -1311,7 +1318,7 @@ func _choose_views(entries: Array[Booklet.Entry], from: int, upto: int) -> void:
 		if turn:
 			_turned_to = other
 		entry.from = _turned_to
-		_sign(entry, turn or _turned_from_before(entry))
+		_sign(entry, turn or _turned_from_before(entry), _flipped_from_before(entry))
 		_before = entry.from
 		_before_turn = entry.turn
 
@@ -1460,23 +1467,28 @@ var _prefixes: Dictionary = {}
 ## designer took it off (BookletLooks "sign"); [member Booklet.Entry
 ## .sign_off] then says it was due and is off, for the page editor to offer
 ## it back.
-static func _sign(entry: Booklet.Entry, due: bool) -> void:
+static func _sign(entry: Booklet.Entry, due: bool, over: bool = false) -> void:
 	var off: bool = entry.sign_off
 	entry.turned = due and not off
 	entry.sign_off = due and off
 	if not due:
 		entry.sign_off = false
+	# Turned over rather than round: the flip sign (Booklet._flip_sign).
+	entry.flipped = entry.turned and over
 
 
 ## How far round, and how far up or down, the view may move from one step
-## to the next before the builder is told to turn the model: past these, a
-## LEGO booklet shows its turn sign, and so does this one.
+## to the next before the builder is told to turn the model: from these on,
+## a LEGO booklet shows its turn sign, and so does this one (60° or more
+## round, the seller's rule Studio's flip indicator keeps; sellerbook 12-10).
 const TURN_ROUND := 60.0
 const TURN_OVER := 45.0
+## A hair under a whole degree's worth, so 60° worked out as 59.99999 is 60.
+const ANGLE_SLACK := 1.0e-4
 
 
 ## Whether a step seen from [param to] after one seen from [param from] is
-## the model turned: more than TURN_ROUND degrees round, or more than
+## the model turned: TURN_ROUND degrees round or more, or more than
 ## TURN_OVER degrees up or down (turned over, to work underneath).
 static func _round_from(from: Vector3, to: Vector3) -> bool:
 	var a := Vector2(from.x, from.z)
@@ -1489,7 +1501,27 @@ static func _round_from(from: Vector3, to: Vector3) -> bool:
 		return true
 	if a.length() < 0.01 or b.length() < 0.01:
 		return false
-	return absf(a.angle_to(b)) > deg_to_rad(TURN_ROUND)
+	return absf(a.angle_to(b)) >= deg_to_rad(TURN_ROUND) - ANGLE_SLACK
+
+
+## Whether [param now] is drawn upside down from [param was]: which way is up
+## in the picture, on the model as it stands, more than a right angle from
+## the step before's. The model rolled over (OVER, an author's ROTSTEP
+## roll): the flip sign, not the turn sign.
+static func _flipped_between(was: Booklet.Entry, now: Booklet.Entry) -> bool:
+	if was.turn == now.turn:
+		return false
+	var a: Basis = BookletStudio.basis_for(was.from, was.turn)
+	var b: Basis = BookletStudio.basis_for(now.from, now.turn)
+	return a.y.angle_to(b.y) > PI * 0.5
+
+
+## [method _flipped_between] the step before, as [method _turned_from_before].
+func _flipped_from_before(entry: Booklet.Entry) -> bool:
+	var before := Booklet.Entry.new()
+	before.from = _before
+	before.turn = _before_turn
+	return _flipped_between(before, entry)
 
 
 ## Whether [param entry] is drawn turned from the step before it, seen
@@ -1512,7 +1544,7 @@ static func _turned_between(was: Booklet.Entry, now: Booklet.Entry) -> bool:
 	# it stands.
 	var a: Basis = BookletStudio.basis_for(was.from, was.turn)
 	var b: Basis = BookletStudio.basis_for(now.from, now.turn)
-	return _round_from(a.z, b.z) or a.y.angle_to(b.y) > deg_to_rad(TURN_ROUND)
+	return _round_from(a.z, b.z) or a.y.angle_to(b.y) >= deg_to_rad(TURN_ROUND) - ANGLE_SLACK
 
 
 ## The stage a step is drawn on and its new parts' ranks there: [stage,

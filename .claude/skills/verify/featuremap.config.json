@@ -985,6 +985,13 @@
       "area": "view"
     },
     {
+      "kind": "ui",
+      "label": "the seller's booklet and pack",
+      "entry": "src/assembly/shop_lists.gd",
+      "reach": "tools/probe.sh sellerbook_probe --pictures=DIR   (by hand: the corner shop, Booklet on the tool bar, More, Seller's pack for Rebrickable…: one zip of the PDF, the cover PNG, the Rebrickable CSV and a _check.txt; Page setup, New booklets: a kept style on every model never set up; Booklet.lot_label, BookletMaker._flipped_between, BookletSheet.for_new, Main._save_seller_pack)",
+      "area": "view"
+    },
+    {
       "kind": "lib",
       "label": "a big check on a worker",
       "entry": "src/ai/assistant.gd",
