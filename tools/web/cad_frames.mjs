@@ -32,7 +32,22 @@
 // --engine=webkit times them in WebKit instead.
 //   node tools/web/cad_frames.mjs --url=URL/app --bypass=X --gate --arrive=300 \
 //     --only=orbit,select_all,step --out=DIR vendor/omr/files/75969-1.mpd
-import { clickStill, framesDrawn, launch, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
+//
+// The drag act (bigdrag, --only=drag): a section of the model dragged as a
+// person moves a roof. A box drawn right to left with Ctrl round the highest
+// part a click finds (brickworksLayout.targets) takes what it touches; that
+// part is pressed and moved past the slop; then --drag-moves moves (12) go
+// across the view. Each is timed from the move until a fence after its frame
+// passes: what a move takes to be seen, which in software GL is the frame's
+// drawing. Then a steady drag for --drag-steady ms (6000), a move every 16 ms
+// sent without waiting on the page, as a mouse sends them, until the last is
+// drawn: steady_frame_ms is that time over the frames drawn meanwhile. Then
+// it is let go and undone. --size=WxH gives the window
+// (1400x900), and --drag-shot=NAME writes the view mid-drag as
+// OUT/NAME.png.
+//   node tools/web/cad_frames.mjs --url=URL --only=drag --size=1280x800 \
+//     --drag-shot=drag_1280 --out=DIR models/corner_shop.ldr
+import { clickStill, fenced, framesDrawn, launch, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
 import { devices } from "playwright";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
@@ -56,7 +71,14 @@ mkdirSync(out, { recursive: true });
 // --only=step,undo: those acts alone, each model opened first, written over
 // the same acts of an earlier run's web_frames.json and the rest kept.
 const only = args.only ? String(args.only).split(",") : null;
-const wanted = (name) => !only || only.includes(name);
+// The drag is asked for by name (--only=drag): the other acts' runs and the
+// release's gate are as they were.
+const wanted = (name) => (!only ? name !== "drag" : only.includes(name));
+// "1280x800" as Playwright's viewport.
+function size(words) {
+  const [width, height] = String(words).split("x").map(Number);
+  return { width, height };
+}
 
 // In the page before the engine starts: every engine frame timed, with the
 // time it spent inside WebGL (progress_check.mjs's instrument, frames only).
@@ -105,7 +127,7 @@ const { defaultBrowserType: _b, viewport: _v, screen: _s, ...iphone } = devices[
 const browser = await launch(args.engine === "webkit" || args.iphone ? { engine: "webkit" } : {});
 const context = await browser.newContext(args.iphone
   ? { ...iphone, viewport: { width: 390, height: 844 } }
-  : { viewport: { width: 1400, height: 900 } });
+  : { viewport: size(args.size || "1400x900") });
 await context.addInitScript(instrument);
 const page = await context.newPage();
 const choosers = [];
@@ -263,6 +285,115 @@ async function actUntil(name, doing, done, seconds = 300) {
   return row;
 }
 
+// The drag act (the header's): a section boxed, pressed and dragged across
+// [view], each move timed to its frame drawn, let go and undone.
+async function dragSection(view) {
+  await page.evaluate(() => { window.brickworksAskLayout = true; });
+  let layout = null;
+  for (let n = 0; n < 120 && !layout; n++) {
+    await page.waitForTimeout(500);
+    layout = await page.evaluate(() => (window.brickworksAskLayout === false && window.brickworksLayout) || null);
+  }
+  const targets = (layout && layout.targets) || [];
+  if (!targets.length) return { error: "no part a click finds" };
+  // The highest on the page of the parts a click finds: the top of the model.
+  const top = targets.slice().sort((a, b) => a.y - b.y)[0];
+  const w = Number(args["drag-box"] || 50);
+  await page.mouse.move(top.x + w, top.y - w / 2);
+  await page.keyboard.down("Control");
+  await page.mouse.down();
+  await page.mouse.move(top.x - w, top.y + w / 2, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.up("Control");
+  const picked = await until((x) => (x.selected || 0) > 0, 120);
+  const got = { at: [Math.round(top.x), Math.round(top.y)], selected: picked.selected || 0 };
+  await quiet(2000, 120000);
+  const history = ((await state()).history || [0])[0];
+  const pressed = await now();
+  await page.mouse.move(top.x, top.y);
+  await page.mouse.down();
+  await page.mouse.move(top.x + 8, top.y, { steps: 2 });
+  const lifted = await until((x) => x.carrying === true, 120);
+  got.carrying = lifted.carrying === true;
+  got.said = String(lifted.said || "").slice(0, 100);
+  await framesDrawn(page, 2);
+  await fenced(page);
+  got.pickup_ms = Math.round((await now()) - pressed);
+  // Across the view and back, a stud or so a move, each move's frame drawn
+  // before the next: the time it takes is what the move costs to be seen.
+  const moves = Number(args["drag-moves"] || 12);
+  const each = [];
+  const engineFrom = await engineNow();
+  const from = await now();
+  for (let k = 1; k <= moves; k++) {
+    const x = top.x + 8 + (view.x - top.x) * Math.min(1, k / 4) + 120 * Math.sin(k * 0.45);
+    const y = top.y + (view.y - top.y) * Math.min(1, k / 4) + 40 * Math.sin(k * 0.3);
+    const t0 = await now();
+    await page.mouse.move(x, y);
+    await framesDrawn(page, 2);
+    await fenced(page);
+    each.push(Math.round((await now()) - t0));
+    if (k === Math.ceil(moves / 2) && args["drag-shot"]) {
+      await page.screenshot({ path: `${out}/${args["drag-shot"]}.png` }).catch(() => {});
+    }
+  }
+  // Whether the model was drawn as a picture under the hand (HandFreeze), and
+  // how many times: null on a build without it.
+  got.freeze = (await state()).freeze || null;
+  const sorted = each.slice().sort((a, b) => a - b);
+  got.move_ms = each;
+  got.move_median_ms = sorted[Math.floor(sorted.length / 2)];
+  got.move_p95_ms = sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)];
+  Object.assign(got, stats(await since(from)), await scripts(engineFrom));
+  // Then a steady drag, as a hand moves a mouse: for --drag-steady ms (6000)
+  // a move every 16 ms, sent as a mouse sends them, whether or not the page
+  // has taken the last (each one awaited would hold the next until the page
+  // is free, a move to every other frame), then until the last is drawn. Its
+  // frame is that time over the frames drawn (WebGL called) meanwhile: what
+  // a person dragging sees.
+  const steadyFor = Number(args["drag-steady"] || 6000);
+  const steadyFrom = await now();
+  const sent = [];
+  for (let t = 0; t < steadyFor; t += 16) {
+    sent.push(page.mouse.move(view.x + 120 * Math.sin(t / 900), view.y + 30 * Math.sin(t / 1400)).catch(() => {}));
+    await page.waitForTimeout(16);
+  }
+  await Promise.all(sent);
+  await framesDrawn(page, 2);
+  await fenced(page);
+  got.steady_ms = Math.round((await now()) - steadyFrom);
+  got.steady_moves = sent.length;
+  const steadyDrawn = (await since(steadyFrom)).filter(([, , g]) => g > 1);
+  got.steady_drawn = steadyDrawn.length;
+  got.steady_frame_ms = Math.round(got.steady_ms / Math.max(1, got.steady_drawn));
+  // ...and the time from each drawn frame to the next while the moves came:
+  // how often the picture moved.
+  const gaps = [];
+  for (let k = 1; k < steadyDrawn.length; k++) {
+    if (steadyDrawn[k][0] - steadyFrom <= steadyFor) gaps.push(steadyDrawn[k][0] - steadyDrawn[k - 1][0]);
+  }
+  gaps.sort((a, b) => a - b);
+  got.steady_gap_median_ms = gaps.length ? Math.round(gaps[Math.floor(gaps.length / 2)]) : null;
+  got.steady_gap_p95_ms = gaps.length ? Math.round(gaps[Math.min(gaps.length - 1, Math.ceil(gaps.length * 0.95) - 1)]) : null;
+  got.freeze_after = (await state()).freeze || null;
+  const letGo = await now();
+  await page.mouse.up();
+  await until((x) => x.carrying !== true, 120);
+  await framesDrawn(page, 2);
+  await fenced(page);
+  got.drop_ms = Math.round((await now()) - letGo);
+  got.put_down = (((await state()).history || [0])[0]) !== history;
+  await quiet(2000, 120000);
+  if (got.put_down) {
+    await page.keyboard.press("Control+z");
+    await until((x) => ((x.history || [0])[0]) === history, 120);
+    await quiet(2000, 120000);
+  }
+  got.undone = (((await state()).history || [0])[0]) === history;
+  await page.keyboard.press("Escape");
+  return got;
+}
+
 await where("model_name");
 await page.waitForTimeout(5000);
 await quiet(3000, 180000);
@@ -354,6 +485,12 @@ for (const model of models) {
     await page.keyboard.press("Escape");
     await page.mouse.move(view.x, view.y);
     await quiet(2000, 60000);
+  }
+  if (wanted("drag")) {
+    row.drag = await dragSection(view);
+    console.log(`  drag: ${JSON.stringify(row.drag)}`);
+    await page.mouse.move(view.x, view.y);
+    await quiet(2000, 120000);
   }
   const all = (await state()).bricks;
   if (wanted("select_all")) {
