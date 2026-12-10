@@ -3,7 +3,11 @@
 // real shop, and none holds a key of anyone's: the stand-in's keys are made
 // up here (KEYS) and only the stand-in knows them.
 //
-//   node tools/web/shops_stand_in.mjs --port=15871 [--latency=250]
+//   node tools/web/shops_stand_in.mjs --port=15871 [--latency=250] [--relay]
+//     --relay: POST /api/collection?op=shops answered by api/_shops.js too,
+//     forwarding here, as a browser's app asks it; GET /stats: how many
+//     calls, how many refused (429), the most in any second, how many
+//     relayed and how many badly signed
 //   import { shopsStandIn } from "./shops_stand_in.mjs";
 //   const shop = await shopsStandIn({ port: 0, latency: 250 });  // shop.url, shop.seen, shop.close()
 //
@@ -73,15 +77,36 @@ export function guideOf(no, colour, used) {
   return [cents / 100, 20 + (h % 900)];
 }
 
-export async function shopsStandIn({ port = 0, latency = 250 } = {}) {
+export async function shopsStandIn({ port = 0, latency = 250, relay = false } = {}) {
   const seen = [];
   const times = [];
+  const stats = { calls: 0, refused: 0, most_in_a_second: 0, relayed: 0, unsigned: 0 };
   let day = 0;
-  const server = http.createServer((request, response) => {
+  // With [relay], this deployment's own relay too (api/_shops.js), as a
+  // browser's app asks it, forwarding to this stand-in.
+  const shops = relay ? await import("../../api/_shops.js") : null;
+  const server = http.createServer(async (request, response) => {
     const url = `http://${request.headers.host}${request.url}`;
     const address = new URL(url);
     const now = Date.now();
+    if (address.pathname === "/stats") {
+      response.writeHead(200, { "content-type": "application/json" });
+      return response.end(JSON.stringify(stats));
+    }
+    if (shops && address.pathname === "/api/collection" && address.searchParams.get("op") === "shops") {
+      stats.relayed += 1;
+      let text = "";
+      for await (const chunk of request) text += chunk;
+      const out = { headers: {} };
+      const fake = { setHeader(k, v) { out.headers[k] = v; return fake; }, status(s) { out.status = s; return fake; },
+        json(j) { out.json = j; return fake; } };
+      await shops.shopsAnswer({ method: request.method, headers: request.headers, body: text }, fake,
+        { origin: `http://${request.headers.host}` });
+      response.writeHead(out.status, { "content-type": "application/json", ...out.headers });
+      return response.end(JSON.stringify(out.json));
+    }
     seen.push({ path: address.pathname + address.search, at: now, auth: Boolean(request.headers.authorization) });
+    stats.calls += 1;
     const answer = (status, meta, data) => {
       const wait = latency > 0 ? latency * (2 / 3 + Math.random() * 2 / 3) : 0;
       setTimeout(() => {
@@ -91,8 +116,10 @@ export async function shopsStandIn({ port = 0, latency = 250 } = {}) {
     };
     while (times.length && now - times[0] >= 1000) times.shift();
     times.push(now);
+    stats.most_in_a_second = Math.max(stats.most_in_a_second, times.length);
     day += 1;
     if (times.length > PER_SECOND || day > PER_DAY) {
+      stats.refused += 1;
       return answer(429, { code: 429, message: "TOO_MANY_REQUESTS", description: "API call limit exceeded" }, {});
     }
     const m = address.pathname.match(/^\/api\/store\/v1\/items\/(PART|MINIFIG|GEAR)\/([^/]+)\/price$/);
@@ -102,6 +129,7 @@ export async function shopsStandIn({ port = 0, latency = 250 } = {}) {
     // Signed for BrickLink's own address, as the app signs every call
     // wherever it is sent (the relay, or a check's stand-in).
     if (!signedRight("GET", SIGNED_FOR + request.url, request.headers.authorization)) {
+      stats.unsigned += 1;
       return answer(401, { code: 401, message: "BAD_OAUTH_REQUEST", description: "signature invalid" }, {});
     }
     const no = decodeURIComponent(m[2]);
@@ -125,6 +153,7 @@ export async function shopsStandIn({ port = 0, latency = 250 } = {}) {
   return {
     url: `http://127.0.0.1:${server.address().port}`,
     seen,
+    stats,
     close: () => new Promise((done) => { server.closeAllConnections?.(); server.close(done); }),
   };
 }
@@ -134,7 +163,8 @@ if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
     const found = process.argv.find((a) => a.startsWith(`--${name}=`));
     return found ? found.slice(name.length + 3) : fallback;
   };
-  const shop = await shopsStandIn({ port: Number(arg("port", "15871")), latency: Number(arg("latency", "250")) });
+  const shop = await shopsStandIn({ port: Number(arg("port", "15871")), latency: Number(arg("latency", "250")),
+    relay: process.argv.includes("--relay") });
   process.stdout.write(`shops stand-in at ${shop.url}\n`);
   const quit = async () => { await shop.close(); process.exit(0); };
   process.on("SIGTERM", quit);

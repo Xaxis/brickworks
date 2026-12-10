@@ -931,3 +931,64 @@ My collection itself: a set or minifigure had on the site is in the app.
   flow's captured answer): the minifigure as a figure with its name and count
   2, named in an op by number and source, left out of exports; the set as the
   set.
+
+## What it costs and where to buy it (buyparts, 2026-12-10)
+
+Studio's buying loop with the builder's own BrickLink keys: prices only with
+keys, and on the device that asked; the wanted lists for everyone.
+
+<!-- covers: ui:prices with your own keys, ui:settings shops, ui:make it cheaper, lib:shop prices, api:/api/collection?op=shops, cli:shops relay test, cli:shops stand-in, cli:buyparts probe -->
+
+- `settings shops` (`src/ui/shop_settings.gd`, Settings' `shops` section in
+  `src/ui/controls_dialog.gd` SECTIONS): four fields (consumer key and secret,
+  token value and secret; the secrets masked), Keep the keys (`shops_keep`,
+  shape checked, `ShopPrices.KEY_SHAPE`, then the fields cleared), Check them
+  (`shops_check`: one price, 3001 in Black), Forget the keys, Currency,
+  Prices of (new or used parts), Hide colours with no sales, Forget the prices
+  kept here. Without keys only the fields and what keys would do.
+- `shop prices` (`src/collection/shop_prices.gd`, `ShopPrices.of(tree)`):
+  keys in `KeyStore` (`user://shop-bricklink.key`, the keychain where one
+  answers); each call signed here (OAuth 1.0 HMAC-SHA1, `ShopPrices.signed`),
+  so the secrets never leave the device; desktop asks BrickLink itself, a
+  browser through the relay; ten a second at most (`PER_SECOND`, one relay
+  request a second), 5,000 a day counted (`PER_DAY`); each answer kept in
+  `user://shop_prices.json` by shop, item, colour, condition and currency with
+  its day, fresh for 7 days. `ShopPrices.origin_for_checks` and
+  `relay_for_checks` point a probe at the stand-in; nothing in the app sets them.
+- `prices with your own keys` (`src/ui/inventory_panel.gd` `_take_prices`,
+  `show_costs`, `src/ui/parts_table.gd` Price column, `src/ui/colour_picker.gd`
+  `_price_marks`): each row's Price (count × the six-month average, "no
+  sales", "not sold"), the row over the list with the model's total
+  (`parts_cost`), pressed: each sub-model (its wanted list
+  `parts_costs_list_N`) and each step (`Instructions.plan_paced`, the
+  author's steps); a part's colours $, $$, $$$ by third of its priced colours.
+- `make it cheaper` (`src/collection/cheap_swap.gd`, a `RareSwap`):
+  the 20 dearest lots, each its three nearest colours of the same finish and
+  a print's plain part priced, the cheapest that saves 10% offered, only a
+  close colour picked; `parts_cheaper`, then `parts_cheaper_now`, one undo
+  step ("made N lots cheaper, … saving $X").
+- the wanted lists, no key (`src/ui/exports.gd` `_to_bricklink`, rows
+  `parts_bricklink_add` and `parts_brickowl` of `src/ui/shop_menu.gd`): the
+  XML on the clipboard and https://www.bricklink.com/v2/wanted/upload.page
+  opened; the same XML as `NAME_brickowl.xml` and Brick Owl's wishlists opened.
+- `/api/collection?op=shops` (`api/_shops.js`, routed in `api/collection.js`
+  before sign-in): POST {shop: "bricklink", calls: [{path, auth}]}, 1 to 20;
+  only the price guide's path, only BrickLink's API host, each header part
+  checked, nothing kept or logged, answers trimmed to the guide's summary,
+  `Cache-Control: private, no-store`.
+- `shops stand-in` (`tools/web/shops_stand_in.mjs`): BrickLink's price guide
+  with its own made-up keys (`KEYS`), checking each signature by its own code,
+  429 past 10 a second or 5,000 a day, 250 ms ± a third a call; `--relay`
+  answers the relay too; `GET /stats`.
+
+```sh
+python3 tools/minitest.py tests/test_shops_relay.py     # the relay's secret checks, against the stand-in
+tools/probe.sh buyparts_probe --no-pictures              # headless: keys, cold/warm/relay timing, costs, cheaper, lists
+tools/probe.sh buyparts_probe --pictures=@out             # in a 1280 x 800 window, the pictures too
+PROBE_SIZE=390x844 tools/probe.sh buyparts_probe --phone --pictures=@out
+```
+
+Gotchas: the probe starts the stand-in on 15871 itself (node on PATH) and
+kills it at the end; a run killed early leaves it, so kill that port's node
+before another. The real shop is never asked by any check: a live check with a
+real key is the owner's (bench/results/buyparts-2026-12-10/FOLLOWUP.txt).

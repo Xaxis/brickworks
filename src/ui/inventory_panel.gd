@@ -148,7 +148,7 @@ signal chosen(ids: PackedInt64Array, what: String)
 ## The parts against the person's collection: CollectionDialog.
 signal need_wanted
 ## A shop's list was asked for: "bricklink", "rebrickable" or "pickabrick".
-signal shop_wanted(shop: String)
+signal shop_wanted(shop: String, skip: Dictionary)
 ## Where the CSV went, for the status bar too, with its Show in folder.
 signal said(line: String)
 
@@ -160,7 +160,7 @@ func _head_again() -> void:
 	var parent: Node = _table_head.get_parent()
 	parent.remove_child(_table_head)
 	_table_head.queue_free()
-	_table_head = PartsTable.head(true, not _places.is_empty())
+	_table_head = PartsTable.head(true, not _places.is_empty(), ShopPrices.has_keys())
 	_table_head.visible = not (Phone.on() and not Phone.wide())
 	parent.add_child(_table_head)
 	parent.move_child(_table_head, at)
@@ -212,6 +212,15 @@ func controls_by_name() -> Dictionary:
 		named["parts_rare"] = _rare_row
 	if _own_row.visible:
 		named["parts_own"] = _own_row
+	# buyparts: what it costs and Make it cheaper, with the builder's keys.
+	if _cost_row.visible:
+		named["parts_cost"] = _cost_row
+	if _cheaper_row.visible:
+		named["parts_cheaper"] = _cheaper_row
+	if _listing_cheap and _swaps_scroll.visible:
+		named["parts_cheaper_now"] = _swap_now
+	for at: int in _costs_lists.size():
+		named["parts_costs_list_%d" % at] = _costs_lists[at]
 	if _swaps_scroll.visible:
 		named["parts_use_own" if _listing_own else "parts_swap"] = _swap_now
 		named["parts_swap_back"] = _swap_back
@@ -268,14 +277,18 @@ func _build() -> void:
 	# parts, and a shared model's viewer has no File menu at all. The
 	# BrickLink wanted list's choices (condition, which list, an email) are
 	# its row after it; the list itself is written as they were last chosen.
-	_shops = ShopMenu.made(["csv", "bricklink", "bricklink_wants", "rebrickable", "pickabrick"], "parts")
+	# One press to BrickLink's own wanted list first (buyparts): the list
+	# copied and its upload page opened, as Studio's Add to Wanted List; and
+	# Brick Owl's wishlist beside BrickLink's file.
+	_shops = ShopMenu.made(["bricklink_add", "csv", "bricklink", "bricklink_wants", "brickowl", "rebrickable",
+		"pickabrick"], "parts")
 	_shops.chosen.connect(func(shop: String) -> void:
 		if shop == "csv":
 			_on_csv()
 		elif shop == "bricklink_wants":
 			ask_bricklink()
 		else:
-			shop_wanted.emit(shop))
+			shop_wanted.emit(shop, {}))
 	header.add_child(_shops)
 
 	# Its close is its dialog's x (BwPanel), at the title row's right.
@@ -309,6 +322,7 @@ func _build() -> void:
 	finding.add_child(_sort)
 	_build_rare(column)
 	_build_own(column)
+	_build_costs(column)
 	# The one table's head (PartsTable), as What do I need? draws it; made
 	# again when the list is filled, with Kept in while places are kept.
 	_table_head = PartsTable.head(true)
@@ -521,6 +535,7 @@ func _fill(world: BrickWorld, from_library: PartLibrary,
 	# smalls12i1).
 	_tag_rare()
 	_tag_own()
+	_take_prices()
 	for child: Node in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
@@ -591,6 +606,7 @@ func hide_list() -> void:
 	_was_at = _scroll.scroll_vertical
 	_swapped_words = ""
 	_own_words = ""
+	_cheaper_words = ""
 	if _find.has_focus():
 		_find.release_focus()
 	visible = false
@@ -774,7 +790,8 @@ func _row(lot: Inventory.Lot) -> Button:
 		# Its Short of cell empty until the collection or a set's bin says
 		# what is short (_tag_own, _over_said).
 		var line: HBoxContainer = PartsTable.row(lot.part_id, lot.color_code, str(lot.count), library,
-			thumbnails, "", _named(lot), place if not _places.is_empty() else null)
+			thumbnails, "", _named(lot), place if not _places.is_empty() else null,
+			"" if ShopPrices.has_keys() else null)
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		button.add_child(line)
 		# Its picture, in its colour: the parts bin's, drawn when it comes
@@ -928,7 +945,7 @@ func ask_bricklink() -> void:
 	wants.wanted_list = _wanted_list.text.strip_edges().lstrip("0")
 	wants.notify = _notify.button_pressed
 	wants.keep()
-	shop_wanted.emit("bricklink")
+	shop_wanted.emit("bricklink", {})
 
 
 func _on_csv() -> void:
@@ -1014,9 +1031,9 @@ func _colour_sets_came() -> void:
 	# A fill going on counts them at its end.
 	if not visible or _stock == null or _swapping or _filling:
 		return
-	# The person's own swaps shown: the rare counts taken again, kept for the
-	# rows, and the list left as it is (ownswap).
-	if _listing_own and _swaps_scroll.visible:
+	# The person's own swaps shown, or the cheaper ones: the rare counts taken
+	# again, kept for the rows, and the list left as it is (ownswap).
+	if (_listing_own or _listing_cheap or _costs_shown) and _swaps_scroll.visible:
 		if _rare_waiting > 0:
 			_take_rare()
 			_tag_rare()
@@ -1101,10 +1118,14 @@ func _show_rows() -> void:
 	_swap_bar.visible = false
 	_scroll.visible = true
 	(_find.get_parent() as Control).visible = true
+	_listing_cheap = false
+	_costs_shown = false
+	_swap_now.visible = true
 	if _stock != null:
 		_heading.text = _counts()
 	_say_rare()
 	_say_own()
+	_say_costs()
 
 
 ## The rare lots' swaps, in the rows' place: each with what it is, what it
@@ -1124,6 +1145,7 @@ func show_swaps(again: bool = false) -> void:
 	if not again:
 		_own_picks.clear()
 	_listing_own = false
+	_listing_cheap = false
 	_swapping = true
 	_own_row.visible = false
 	_scroll.visible = false
@@ -1291,7 +1313,10 @@ func _say_picked() -> void:
 	for lot: RefCounted in _listed():
 		if bool(lot.get("picked")) and bool(lot.call("offered")):
 			picked += 1
-	if _listing_own:
+	if _listing_cheap:
+		_swap_now.text = "Make %s cheaper: save %s" % [Counted.of(picked, "lot"),
+			ShopPrices.money(_cheap.picked_saving(_cheap_lots))]
+	elif _listing_own:
 		_swap_now.text = "Use what I own: 1 lot" if picked == 1 else "Use what I own: %d lots" % picked
 	else:
 		_swap_now.text = "Swap 1 lot" if picked == 1 else "Swap %d lots" % picked
@@ -1303,6 +1328,8 @@ func _say_picked() -> void:
 ## status bar, and the list taken again: its row says what changed and how
 ## many lots are still rare. {} when nothing was picked.
 func swap_picked() -> Dictionary:
+	if _listing_cheap:
+		return await use_cheaper()
 	if _listing_own:
 		return await use_own()
 	if _swapping or _rare.is_empty() or not can_swap():
@@ -1351,11 +1378,11 @@ func _build_own(column: Container) -> void:
 
 ## The swaps' lots and their words: the person's own while those are listed.
 func _listed() -> Array:
-	return _own if _listing_own else _rare
+	return _cheap_lots if _listing_cheap else _own if _listing_own else _rare
 
 
 func _lister() -> RefCounted:
-	return _own_swapper if _listing_own else _swapper
+	return _cheap if _listing_cheap else _own_swapper if _listing_own else _swapper
 
 
 ## What the person owns, by part and colour (CollectionStore.on_hand): {} when
@@ -1474,6 +1501,7 @@ func show_own() -> void:
 	if _finder == null:
 		_finder = FindReplace.new(app)
 	_listing_own = true
+	_listing_cheap = false
 	_swapping = true
 	_scroll.visible = false
 	(_find.get_parent() as Control).visible = false
@@ -1556,3 +1584,366 @@ func use_own() -> Dictionary:
 	_say_own()
 	return done
 # end ownswap
+
+
+# -- buyparts (12-10): what it costs at BrickLink, with the builder's own keys ------
+#
+# Only with keys (ShopPrices, Settings › Shops): without them none of this is
+# made visible, and the list is as it was. With them each row's Price cell
+# says what its lot costs (count × BrickLink's six-month average), "no sales"
+# where none sold, and the row over the list what the model comes to,
+# pressed for the cost of each sub-model and step (each sub-model's wanted
+# list a press away); Make it cheaper lists the dearest lots' cheaper swaps
+# (CheapSwap) as the rare lots' are listed, put in as one undo step. Lots
+# not priced yet are asked as the list is shown, a second's worth at a time,
+# the row counting them.
+
+var _cost_row: Button
+var _cheaper_row: Button
+var _cheap: CheapSwap = null
+var _cheap_lots: Array = []
+var _listing_cheap: bool = false
+## The breakdown of costs shown in the swaps' place.
+var _costs_shown: bool = false
+## Each sub-model's wanted list's button in the breakdown, for a check.
+var _costs_lists: Array = []
+## ShopPrices.priced_stock of the stock shown.
+var _priced: Dictionary = {}
+var _pricing: bool = false
+var _pricing_done: int = 0
+var _pricing_of: int = 0
+var _prices_hooked: bool = false
+## What the last Make it cheaper did, said on the row.
+var _cheaper_words: String = ""
+
+
+func _build_costs(column: Container) -> void:
+	_cost_row = Button.new()
+	_cost_row.theme_type_variation = &"FlatButton"
+	_cost_row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_cost_row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cost_row.focus_mode = Control.FOCUS_NONE
+	_cost_row.visible = false
+	_cost_row.tooltip_text = ("BrickLink's average over the last six months, asked with your own keys and kept "
+		+ "on this device. Pressed: the cost of each sub-model and step")
+	_cost_row.pressed.connect(func() -> void: await show_costs())
+	column.add_child(_cost_row)
+	_cheaper_row = Button.new()
+	_cheaper_row.theme_type_variation = &"FlatButton"
+	_cheaper_row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_cheaper_row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cheaper_row.focus_mode = Control.FOCUS_NONE
+	_cheaper_row.add_theme_color_override("font_color", Look.ACCENT)
+	_cheaper_row.visible = false
+	_cheaper_row.tooltip_text = ("The lots that cost the most, each with a colour of the same finish or the "
+		+ "plain part under a print that costs less, and the saving; only close colours start picked")
+	_cheaper_row.pressed.connect(func() -> void: await show_cheaper())
+	column.add_child(_cheaper_row)
+
+
+## The stock shown priced from what this device keeps, each row's Price
+## said, and the lots not asked yet asked. Nothing at all without keys.
+func _take_prices() -> void:
+	var on: bool = ShopPrices.has_keys() and _stock != null
+	_cost_row.visible = on
+	_cheaper_row.visible = false
+	if not on:
+		_priced = {}
+		return
+	var prices: ShopPrices = ShopPrices.of(get_tree())
+	if not _prices_hooked:
+		_prices_hooked = true
+		prices.priced.connect(func() -> void:
+			if visible and not _filling and _stock != null:
+				_show_prices.call_deferred())
+	_show_prices()
+	if int(_priced.get("unpriced", 0)) > 0 and not _pricing:
+		_ask_prices()
+
+
+func _show_prices() -> void:
+	if _stock == null or not ShopPrices.has_keys():
+		return
+	var prices: ShopPrices = ShopPrices.of(get_tree())
+	_priced = prices.priced_stock(_stock, library)
+	var per_lot: Dictionary = _priced["per_lot"]
+	for pair: Array in _made:
+		var lot: Inventory.Lot = pair[0]
+		var button: Button = pair[1]
+		var line: Node = button.get_child(0)
+		var cell: Label = line.get_node_or_null(^"Price") as Label
+		if cell == null:
+			# A phone's two-line row: the price after its words.
+			cell = button.get_meta("price_tag") if button.has_meta("price_tag") else null
+			if cell == null:
+				cell = Label.new()
+				cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				cell.theme_type_variation = &"PanelNote"
+				_tag_into(line as HBoxContainer, cell)
+				button.set_meta("price_tag", cell)
+		var key: String = "%s/%d" % [lot.part_id, lot.color_code]
+		if per_lot.has(key):
+			var cost: float = float(per_lot[key])
+			cell.text = ShopPrices.money(cost) if cost >= 0.0 else "no sales"
+			cell.modulate = Color(1, 1, 1, 1.0 if cost >= 0.0 else 0.6)
+		elif ShopPrices.item_of(lot, library).is_empty():
+			cell.text = "not sold"
+			cell.modulate = Color(1, 1, 1, 0.6)
+			cell.tooltip_text = "BrickLink has no number for it: a part made here, or a colour it does not list"
+		else:
+			cell.text = "…"
+	var head: Label = _table_head.get_node_or_null(^"PriceHead") as Label
+	if head != null:
+		head.tooltip_text = "Each lot at BrickLink: how many × the average of the last six months, %s, %s" % [
+			"used" if ShopPrices.condition() == "U" else "new", ShopPrices.currency()]
+	_say_costs()
+
+
+## The row's words: what it all comes to, or how far the asking is.
+func _say_costs() -> void:
+	if _cost_row == null or _priced.is_empty() or not ShopPrices.has_keys() or _swaps_scroll.visible:
+		if _cost_row != null and _swaps_scroll.visible:
+			_cost_row.visible = false
+			_cheaper_row.visible = false
+		return
+	_cost_row.visible = true
+	var lots: int = _stock.lots.size()
+	var known: int = int(_priced["priced"]) + int(_priced["none"]) + int(_priced["cannot"])
+	var words: String = "%s at BrickLink" % ShopPrices.money(float(_priced["total"]))
+	if _pricing or int(_priced["unpriced"]) > 0:
+		words = "Pricing at BrickLink… %d of %s, %s so far" % [known, Counted.of(lots, "lot"),
+			ShopPrices.money(float(_priced["total"]))]
+	else:
+		var notes := PackedStringArray()
+		if int(_priced["none"]) > 0:
+			notes.append("%s with no sales" % Counted.of(int(_priced["none"]), "lot"))
+		if int(_priced["cannot"]) > 0:
+			notes.append("%s BrickLink has no number for" % Counted.of(int(_priced["cannot"]), "lot"))
+		words += ", %s average of six months" % ("used," if ShopPrices.condition() == "U" else "new,")
+		if not notes.is_empty():
+			words += " (%s)" % ", ".join(notes)
+		words += ". Each sub-model and step…"
+	_cost_row.text = words
+	_cost_row.disabled = _pricing
+	var can_cheaper: bool = not _pricing and int(_priced["priced"]) > 0 and can_swap()
+	_cheaper_row.visible = can_cheaper
+	_cheaper_row.text = (_cheaper_words + ". " if not _cheaper_words.is_empty() else "") + "Make it cheaper…"
+
+
+## The lots not priced yet asked of BrickLink, the row counting them.
+func _ask_prices() -> void:
+	var prices: ShopPrices = ShopPrices.of(get_tree())
+	var items: Array = []
+	for lot: Inventory.Lot in _stock.lots:
+		var item: Array = ShopPrices.item_of(lot, library)
+		if not item.is_empty() and prices.price(str(item[0]), int(item[1])).is_empty():
+			items.append(item)
+	if items.is_empty():
+		return
+	_pricing = true
+	_say_costs()
+	var said: Dictionary = await prices.ask(items)
+	_pricing = false
+	if not is_inside_tree():
+		return
+	_show_prices()
+	if not str(said.get("why", "")).is_empty():
+		tell(str(said["why"]))
+	elif int(said.get("failed", 0)) > 0:
+		tell("%s could not be priced just now: BrickLink did not answer. Open the list again to ask again."
+			% Counted.of(int(said["failed"]), "lot"))
+
+
+## What the model costs, sub-model by sub-model and step by step, in the
+## swaps' place: each sub-model with its wanted list a press away.
+func show_costs() -> void:
+	if _priced.is_empty() or _swapping or _filling or _pricing:
+		return
+	_costs_shown = true
+	_listing_cheap = false
+	_listing_own = false
+	_scroll.visible = false
+	(_find.get_parent() as Control).visible = false
+	_rare_row.visible = false
+	_own_row.visible = false
+	_cost_row.visible = false
+	_cheaper_row.visible = false
+	_swaps_scroll.visible = true
+	_swap_bar.visible = true
+	_swap_now.visible = false
+	_heading.text = "%s at BrickLink, part by part" % ShopPrices.money(float(_priced["total"]))
+	for child: Node in _swaps.get_children():
+		_swaps.remove_child(child)
+		child.queue_free()
+	_costs_lists.clear()
+	_swap_note.text = "Laying out the steps to price each…"
+	var per_lot: Dictionary = _priced["per_lot"]
+	var each: Dictionary = {}           ## lot key -> the price of one
+	for lot: Inventory.Lot in _stock.lots:
+		var key: String = "%s/%d" % [lot.part_id, lot.color_code]
+		if float(per_lot.get(key, -1.0)) > 0.0:
+			each[key] = float(per_lot[key]) / lot.count
+	# Sub-models: each brick's group, "" for the model's own.
+	var groups: Dictionary = {}         ## group -> [cost, pieces, brick ids]
+	var key_of: Dictionary = {}         ## brick id -> its lot key
+	for lot: Inventory.Lot in _stock.lots:
+		for id: int in lot.bricks:
+			key_of[id] = "%s/%d" % [lot.part_id, lot.color_code]
+	for id: int in key_of:
+		var brick: BrickWorld.Brick = _world.get_brick(id)
+		if brick == null:
+			continue
+		var group: String = brick.group
+		var row: Array = groups.get_or_add(group, [0.0, 0, {}])
+		row[0] = float(row[0]) + float(each.get(key_of[id], 0.0))
+		row[1] = int(row[1]) + 1
+		(row[2] as Dictionary)[id] = true
+	_swaps.add_child(_costs_heading("Sub-models"))
+	var names: Array = groups.keys()
+	names.sort()
+	for group: String in names:
+		var row: Array = groups[group]
+		var line: HBoxContainer = _cost_line(group if not group.is_empty() else "%s itself" % _title,
+			Counted.of(int(row[1]), "piece"), float(row[0]))
+		if groups.size() > 1:
+			var list := Button.new()
+			list.text = "Wanted list"
+			list.theme_type_variation = &"QuietButton"
+			list.focus_mode = Control.FOCUS_NONE
+			list.tooltip_text = "This sub-model's parts as a BrickLink wanted list: copied, and BrickLink's upload page opened"
+			var keep: Dictionary = row[2]
+			list.pressed.connect(func() -> void:
+				var skip: Dictionary = {}
+				for id: int in key_of:
+					if not keep.has(id):
+						skip[id] = true
+				shop_wanted.emit("bricklink_add", skip))
+			line.add_child(list)
+			_costs_lists.append(list)
+		_swaps.add_child(line)
+	# Steps, as the booklet lays them out (the author's where the model has them).
+	var job: Working.Job = Working.begin("Pricing each step…")
+	var steps: Array[Instructions.Step] = await Instructions.plan_paced(_world, library, _scenery, {}, job, true)
+	job.end()
+	if not _costs_shown or not _swaps_scroll.visible:
+		return
+	if not steps.is_empty():
+		_swaps.add_child(_costs_heading("Steps"))
+		var pace := FramePace.new()
+		for step: Instructions.Step in steps:
+			var cost: float = 0.0
+			for id: int in step.brick_ids:
+				cost += float(each.get(key_of.get(id, ""), 0.0))
+			_swaps.add_child(_cost_line("Step %d" % step.number if step.number > 0 else "Step %d" % (step.index + 1),
+				Counted.of(step.brick_ids.size(), "piece"), cost))
+			if pace.due():
+				await pace.next()
+				if not _costs_shown or not _swaps_scroll.visible:
+					return
+	_swap_note.text = ("Each at BrickLink's average of six months, %s. A lot with no sales counts nothing."
+		% ("used" if ShopPrices.condition() == "U" else "new"))
+
+
+func _costs_heading(words: String) -> Label:
+	var heading := Label.new()
+	heading.text = words
+	heading.theme_type_variation = &"SectionHeader"
+	return heading
+
+
+func _cost_line(words: String, note: String, cost: float) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	line.theme_type_variation = &"ButtonRow"
+	var named := Label.new()
+	named.text = words
+	named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	named.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	line.add_child(named)
+	var counted := Label.new()
+	counted.text = note
+	counted.theme_type_variation = &"PanelNote"
+	line.add_child(counted)
+	var price := Label.new()
+	price.text = ShopPrices.money(cost)
+	price.custom_minimum_size.x = PartsTable.PRICE
+	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_child(price)
+	return line
+
+
+## Make it cheaper: the dearest lots' cheaper swaps in the rows' place,
+## worked out once their swaps are priced (CheapSwap.cheaper_of).
+func show_cheaper() -> void:
+	if _priced.is_empty() or not can_swap() or _swapping or _filling or _pricing:
+		return
+	if _finder == null:
+		_finder = FindReplace.new(app)
+	if _cheap == null:
+		_cheap = CheapSwap.new(library, ShopPrices.of(get_tree()))
+	_cheap.library = library
+	_listing_cheap = true
+	_listing_own = false
+	_costs_shown = false
+	_swapping = true
+	_scroll.visible = false
+	(_find.get_parent() as Control).visible = false
+	_rare_row.visible = false
+	_own_row.visible = false
+	_cost_row.visible = false
+	_cheaper_row.visible = false
+	_swaps_scroll.visible = true
+	_swap_bar.visible = true
+	_swap_now.visible = true
+	_heading.text = "Make it cheaper"
+	for child: Node in _swaps.get_children():
+		_swaps.remove_child(child)
+		child.queue_free()
+	_swap_note.text = "Pricing the colours each costly lot comes in…"
+	_swap_now.disabled = true
+	_offering = true
+	var made: Dictionary = await _cheap.cheaper_of(_stock, _priced["per_lot"], func(done: int, of: int) -> void:
+		if _listing_cheap:
+			_swap_note.text = "Pricing the colours each costly lot comes in… %d of %d" % [done, of])
+	_cheap_lots = made["lots"]
+	var pace := FramePace.new()
+	for lot: RefCounted in _cheap_lots:
+		if not _swaps_scroll.visible or not _listing_cheap:
+			break
+		_swaps.add_child(_swap_row(lot))
+		if pace.due():
+			await pace.next()
+	_offering = false
+	_swapping = false
+	if not _swaps_scroll.visible or not _listing_cheap:
+		return
+	var most: float = _cheap.most_saving(_cheap_lots)
+	_heading.text = "Make it cheaper: up to %s off %s" % [ShopPrices.money(most),
+		ShopPrices.money(float(_priced["total"]))] if most > 0.0 else "Make it cheaper"
+	_swap_note.text = ("The %s that cost the most, each with a colour of its finish or the plain part under its "
+		+ "print that costs less at BrickLink. Only a close colour starts picked: pick any other yourself%s") % [
+		Counted.of(_cheap_lots.size(), "lot"), (". " + str(made["why"])) if not str(made["why"]).is_empty() else ""]
+	_say_picked()
+
+
+## The picked cheaper swaps put in as one undo step, and the list taken
+## again: its row says what it saved.
+func use_cheaper() -> Dictionary:
+	if _swapping or _cheap_lots.is_empty() or not can_swap():
+		return {}
+	_swapping = true
+	_swap_now.disabled = true
+	var saving: float = _cheap.picked_saving(_cheap_lots)
+	var done: Dictionary = await _cheap.swap(_cheap_lots, _finder)
+	_swapping = false
+	var stayed: PackedStringArray = done["stayed"]
+	if int(done["changed"]) == 0:
+		said.emit("Nothing swapped" + (": " + "; ".join(stayed) if not stayed.is_empty() else ""))
+		_show_rows()
+		return done
+	said.emit(Keymap.filled("%s — {undo|takes it back}") % (str(done["words"])
+		+ ("" if stayed.is_empty() else "; stayed: " + "; ".join(stayed))))
+	_cheaper_words = "Saved %s" % ShopPrices.money(saving)
+	var picked_at: int = _was_at
+	await fill_for(_world, library, _scenery, _title)
+	_was_at = picked_at
+	return done

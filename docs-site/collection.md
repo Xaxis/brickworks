@@ -97,6 +97,23 @@ ui:where each part is kept
 
 **Build › What do I need?…** (or **What do I need?** on the parts list, [[P]]) lists what the model uses that you do not own, in the same parts table as the parts list, its **Short of** column saying how many of each are short, and under a row what you own that could stand in. **Buy or export** writes what is short as a **Parts list (.csv)**, a **BrickLink wanted list (.xml)**, a **Rebrickable parts list (.csv)** or a **LEGO® Pick a Brick list (.csv)**, the same four the parts list and **File › Export** write: see [Buy the parts](/docs/exports#shop-lists).
 
+## What it costs, with your own BrickLink keys {#prices}
+
+The parts list's **Buy or export** starts with **Add to a BrickLink wanted list**: one press copies the whole model's wanted list and opens BrickLink's upload page, where **Upload BrickLink XML format** takes it pasted. **Brick Owl wishlist (.xml)** writes the same list for Brick Owl's wishlist import and opens your wishlists there. Neither needs an account or a key.
+
+Prices need your own BrickLink API keys, as AI needs your own AI. In **Settings › Shops**, paste the four values BrickLink's API page gives you (a consumer key and secret, and an access token and its secret; give the token the address 0.0.0.0 so it works wherever you build) and press **Keep the keys**. Without them Brickworks shows no price anywhere. With them:
+
+- the parts list has a **Price** column: each lot at BrickLink's average of the last six months, new or used, in your currency, or *no sales*, or *not sold* for a part made in Brickworks or a colour BrickLink has no number for. The line over the rows says what the whole model comes to. Lots not priced yet are asked as the list opens, ten a second.
+- press that line for the cost of each sub-model and each step, with each sub-model's own wanted list a press away.
+- **Make it cheaper…** lists the lots that cost the most, each with a colour of the same finish, or the plain part under a print, that costs less, and how much it saves. Only a close colour starts ticked. **Make it cheaper** puts the ticked ones in as one undo step.
+- the colours of the part in hand carry $, $$ or $$$, by which third of its colours' prices each is in, and **Hide colours with no sales** leaves out those nobody bought.
+
+Your keys stay on your device. Brickworks signs each call there, so the two secrets never leave it; in a browser the signed call passes through Brickworks only because BrickLink answers no web page directly, and nothing of it is kept or logged. The prices are yours, by BrickLink's terms: kept on this device for a week, never sent to Brickworks or shown to anyone else. **Forget the keys** and **Forget the prices kept here** remove them. BrickLink allows a key 5,000 lookups a day; the corner shop's 180 lots take 180.
+
+<!-- covers
+ui:prices with your own keys
+-->
+
 ## Make a model easier to buy {#rare}
 
 A part in a colour that comes in three sets or fewer is one few sellers have. The parts list ([[P]]) says over its rows how many of the model's lots are like that, by Rebrickable's set inventories, and marks each such row "rare: in 2 sets". Press that line and each rare lot is shown with a swap that comes in 20 sets or more: the same shape in its own colour (another mould of the part that holds every connection the old one did, or a print's own plain part where it is still made), or else the nearest colour of the same finish and see-through-ness that its part comes in, its ΔE said. The lots of one colour go to one colour where their parts allow, so a fox stays one orange. Only a swap that keeps the look starts ticked: the same shape in its colour, or a close colour (ΔE 10 or under) of the same finish. Every other says what it changes ("a different colour", "not see-through", "loses its chrome") and waits for you to tick it; a print keeps its print unless you tick it, and a part no colour of which comes in 20 sets says so and has no box. A touch anywhere on a row ticks it. Then **Swap**: a part in your hand goes back where it was first, as Escape puts it, every copy of a sub-model changes with it, a locked part stays, and the whole swap is one undo step. The line then says what changed and what is still rare. Your Claude does the same with replace_parts rare=true, in one call: it swaps those that keep the look, and the others only where it names them with lots=.

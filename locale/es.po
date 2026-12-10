@@ -23306,3 +23306,85 @@ msgstr "Fija %s con un pasador en una segunda línea: entonces ya no puede girar
 
 msgid "Puts a foot under the side it tips toward: then it stands, %s studs inside"
 msgstr "Pone un pie bajo el lado hacia el que se vuelca: entonces se sostiene, %s espigas hacia dentro"
+# Prices with the builder's own BrickLink keys (buyparts): src/ui/shop_settings.gd,
+# src/ui/inventory_panel.gd, src/ui/shop_menu.gd.
+msgid "Shops"
+msgstr "Tiendas"
+
+msgid "BrickLink keys"
+msgstr "Claves de BrickLink"
+
+msgid "Consumer key"
+msgstr "Clave de consumidor (Consumer key)"
+
+msgid "Consumer secret"
+msgstr "Secreto de consumidor (Consumer secret)"
+
+msgid "Token value"
+msgstr "Valor del token (Token value)"
+
+msgid "Token secret"
+msgstr "Secreto del token (Token secret)"
+
+msgid "Keep the keys"
+msgstr "Guardar las claves"
+
+msgid "Check them"
+msgstr "Comprobarlas"
+
+msgid "Forget the keys"
+msgstr "Olvidar las claves"
+
+msgid "Prices"
+msgstr "Precios"
+
+msgid "Currency"
+msgstr "Moneda"
+
+msgid "Prices of"
+msgstr "Precios de"
+
+msgid "Used parts"
+msgstr "Piezas usadas"
+
+msgid "Hide colours with no sales"
+msgstr "Ocultar los colores sin ventas"
+
+msgid "Forget the prices kept here"
+msgstr "Olvidar los precios guardados aquí"
+
+msgid "Get keys from BrickLink (My account › API)"
+msgstr "Obtener claves en BrickLink (My account › API)"
+
+msgid "Price your models' parts at BrickLink with your own API keys: each lot's average over the last six months, in the parts list, the colours and Make it cheaper. Without keys Brickworks shows no prices, and Buy or export still makes BrickLink and Brick Owl lists for anyone."
+msgstr "Pon precio a las piezas de tus modelos en BrickLink con tus propias claves de API: la media de cada lote en los últimos seis meses, en la lista de piezas, los colores y Abaratarlo. Sin claves, Brickworks no muestra precios, y Comprar o exportar sigue haciendo listas de BrickLink y Brick Owl para cualquiera."
+
+msgid "Prices asked with your keys are yours, by BrickLink's terms: kept on this device only, for a week, and never sent to Brickworks or shown to anyone else. BrickLink allows 5,000 lookups a day."
+msgstr "Los precios pedidos con tus claves son tuyos, según las condiciones de BrickLink: guardados solo en este dispositivo, una semana, y nunca enviados a Brickworks ni mostrados a nadie más. BrickLink permite 5.000 consultas al día."
+
+msgid "No keys kept. Paste all four, then Keep."
+msgstr "No hay claves guardadas. Pega las cuatro y luego Guardar."
+
+msgid "Add to a BrickLink wanted list"
+msgstr "Añadir a una lista de deseos de BrickLink"
+
+msgid "Brick Owl wishlist (.xml)"
+msgstr "Lista de deseos de Brick Owl (.xml)"
+
+msgid "Price"
+msgstr "Precio"
+
+msgid "Make it cheaper…"
+msgstr "Abaratarlo…"
+
+msgid "Make it cheaper"
+msgstr "Abaratarlo"
+
+msgid "Sub-models"
+msgstr "Submodelos"
+
+msgid "no sales"
+msgstr "sin ventas"
+
+msgid "not sold"
+msgstr "no se vende"

@@ -293,7 +293,13 @@ func _part_colours() -> void:
 	if in_sets.is_empty():
 		in_sets = also
 		also = []
+	var marks: Dictionary = _price_marks(info, in_sets + also)
 	for pair: Array in [[tr("%s comes in") % PartsBin.said_name(info), in_sets], [tr("Also made in"), also]]:
+		# Hide colours with no sales (Settings › Shops): those BrickLink sold
+		# none of in six months, with the builder's own keys.
+		if bool(ShellPrefs.value("hide_unsold_colours")):
+			pair[1] = (pair[1] as Array).filter(func(each: Array) -> bool:
+				return str(marks.get((each[0] as PartLibrary.BrickColor).code, [""])[0]) != "-")
 		if (pair[1] as Array).is_empty():
 			continue
 		var first: bool = pair[1] == in_sets
@@ -308,8 +314,65 @@ func _part_colours() -> void:
 				tile.sub = TranslationServer.translate_plural("%s set", "%s sets", many) % Working.comma(many)
 				tile.rare = many <= PartLibrary.RARE_IN
 			tile.tooltip_text = PartsBin.swatch_tip(library, colour, info, 1, many if counts != null else -1)
+			if marks.has(colour.code):
+				var mark: Array = marks[colour.code]
+				tile.price_mark = str(mark[0]) if str(mark[0]) != "-" else ""
+				tile.tooltip_text += "\n" + str(mark[1])
 			flow.add_child(tile)
 		_body.add_child(flow)
+
+
+## With the builder's own BrickLink keys (ShopPrices, Settings › Shops),
+## each of [param colours]' ([colour, sets]) price for [param info]: code ->
+## [mark, words], the mark "$", "$$" or "$$$" by which third of the part's
+## priced colours it is in, "-" for no sales. The colours not priced yet are
+## asked (a second's worth at a time) and the picker filled again as they
+## come. {} without keys: no price anywhere.
+func _price_marks(info: PartLibrary.PartInfo, colours: Array) -> Dictionary:
+	if not ShopPrices.has_keys() or not is_inside_tree():
+		return {}
+	var prices: ShopPrices = ShopPrices.of(get_tree())
+	var item: String = library.by_shop(info.id)
+	if item.is_empty():
+		item = info.id
+	var out: Dictionary = {}
+	var each: Array = []
+	var asked: Array = []
+	for pair: Array in colours:
+		var colour: PartLibrary.BrickColor = pair[0]
+		var bricklink: int = library.bricklink_colour(colour.code)
+		if bricklink < 0:
+			continue
+		var found: Dictionary = prices.price(item, bricklink)
+		if found.is_empty():
+			asked.append([item, bricklink])
+		elif found.has("missing") or int(found["sold"]) == 0:
+			out[colour.code] = ["-", "BrickLink: no sales in six months"]
+		else:
+			out[colour.code] = ["", "BrickLink: %s each, the average of %d sold in six months" % [
+				ShopPrices.money(float(found["each"])), int(found["sold"])]]
+			each.append([colour.code, float(found["each"])])
+	each.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) < float(b[1]))
+	for at: int in each.size():
+		var third: int = mini(2, at * 3 / maxi(1, each.size()))
+		(out[each[at][0]] as Array)[0] = "$".repeat(third + 1)
+	if not asked.is_empty() and _price_asking != info.id:
+		_price_asking = info.id
+		_ask_prices(prices, asked, info.id)
+	return out
+
+
+## The part whose colours' prices are being asked, so a fill meanwhile asks
+## them once.
+var _price_asking: String = ""
+
+
+func _ask_prices(prices: ShopPrices, asked: Array, of_part: String) -> void:
+	await prices.ask(asked)
+	if _price_asking == of_part:
+		_price_asking = ""
+	if is_inside_tree() and part == of_part:
+		fill()
 
 
 func _counts_came() -> void:
@@ -462,6 +525,9 @@ class Tile extends Button:
 	var lit: bool = false
 	var sub: String = ""
 	var rare: bool = false
+	## "$", "$$" or "$$$": what the part costs in it at BrickLink, against its
+	## other colours (ColourPicker._price_marks); "" without the builder's keys.
+	var price_mark: String = ""
 	var _words: TextParagraph
 	var _words_for: String = ""
 	## The lines its name is given (two at least).
@@ -532,6 +598,11 @@ class Tile extends Button:
 		_frame(box, 1.0, BwTokens.SWATCH_EDGE)
 		if lit:
 			_frame(box.grow(4.0), 2.0, BwTokens.colour("accent_edge", dark))
+		if not price_mark.is_empty():
+			# At the face's top right, in the quiet ink of a tile's sets line.
+			var small: int = maxi(9, _font_size() - 1)
+			draw_string(_font(), Vector2(box.end.x + 2.0, box.position.y + _font().get_ascent(small)), price_mark,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, small, get_theme_color("font_color", &"StatusText"))
 		var width: float = size.x - 4.0
 		var key: String = "%s|%d|%d" % [accessibility_name, width, _font_size()]
 		if key != _words_for:
