@@ -357,6 +357,19 @@ static func _linearise_colors() -> bool:
 	return RenderingServer.get_current_rendering_method() != "gl_compatibility"
 
 
+## [param colour] as the plastic shader's tint_override or finish_override
+## takes it: four numbers, not a Color. Handed a Color, Forward+ took it from
+## sRGB to linear on its way into the uniform, and the shader (linearise)
+## took it again: a part drawn alone (the parts' pictures, the element
+## dialog, the print designer) came out as its colour converted twice, Dark
+## Bluish Grey's top 51 on the desktop against 143 on the web, its colour
+## lit by a white ambient at 1 its linear value (32 of LDraw's 100), where
+## the web's was 100 (reds6, src/dev/thumb_light_probe.gd). A Vector4 goes
+## in as it is on both renderers.
+static func shader_colour(colour: Color) -> Vector4:
+	return Vector4(colour.r, colour.g, colour.b, colour.a)
+
+
 ## How strong a light should be under this renderer, given its strength
 ## under Forward+.
 ##

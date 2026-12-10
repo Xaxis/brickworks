@@ -18133,6 +18133,9 @@ msgstr "déplacement de %s de %s LDU"
 msgid "mirrored %s"
 msgstr "mise en miroir de %s"
 
+msgid "mirrored a copy of %s"
+msgstr "mise en miroir d'une copie de %s"
+
 msgid "unlocked %s"
 msgstr "déverrouillage de %s"
 
@@ -19104,6 +19107,41 @@ msgstr "son axe n'est ni parallèle ni perpendiculaire à l'axe de celui-ci"
 
 msgid "no place along this one's axle meshes them"
 msgstr "aucune position le long de l'axe de celui-ci ne les fait s'engrener"
+
+# The gear in hand on an axle, what it meshes (Builder._mesh_words), said
+# after where it is: read by langpat's builder lines (reds5)
+msgid "in mesh with %s"
+msgstr "engrène avec %s"
+
+msgid "meshing %s"
+msgstr "engrène avec %s"
+
+msgid "%s beside it"
+msgstr "%s à côté"
+
+msgid "%d teeth to %d"
+msgstr "%d dents pour %d"
+
+msgid "%d teeth to a worm"
+msgstr "%d dents pour une vis sans fin"
+
+msgid "a worm to %d teeth"
+msgstr "une vis sans fin pour %d dents"
+
+msgid "%s, once it is slid along its axle: %s"
+msgstr "%s, une fois glissé le long de son axe : %s"
+
+msgid "%s does not mesh: %s"
+msgstr "%s n'engrène pas : %s"
+
+msgid "%s meshes it only past the axle's end"
+msgstr "%s n'engrène qu'au-delà du bout de l'axe"
+
+msgid "%s meshes it where %s is in the way"
+msgstr "%s engrène là où %s gêne"
+
+msgid "meshing nothing here: it meshes %s %s studs along the axle"
+msgstr "n'engrène rien ici : il engrène avec %s %s tenons plus loin sur l'axe"
 
 msgid "their axles are %s LDU apart where %s and %s mesh at %s, %s LDU too %s"
 msgstr "leurs axes sont à %s LDU l'un de l'autre là où %s et %s s'engrènent à %s, %s LDU trop %s"
@@ -22700,3 +22738,33 @@ msgstr "tourner la sélection de 45° à droite"
 
 msgid "select the same colour, the same part, both, or all joined, in turn"
 msgstr "sélectionner tour à tour la même couleur, la même pièce, les deux, ou tout ce qui est relié"
+
+msgid "Share it"
+msgstr "Le partager"
+
+msgid "Keep building"
+msgstr "Continuer à construire"
+
+msgid "End the first model here: it is yours to build on"
+msgstr "Terminer le premier modèle ici : il est à vous, à faire grandir"
+
+msgid "A link to your house that anyone can open, with no account"
+msgstr "Un lien vers votre maison que tout le monde peut ouvrir, sans compte"
+
+msgid "Saved as yours. Share it with a link anyone can open, or keep building."
+msgstr "Enregistrée comme la vôtre. Partagez-la avec un lien que tout le monde peut ouvrir, ou continuez à construire."
+
+msgid "See its page"
+msgstr "Voir sa page"
+
+msgid "Open the model's page in a new tab, as anyone with the link sees it"
+msgstr "Ouvrir la page du modèle dans un nouvel onglet, telle que la voit quiconque a le lien"
+
+msgid "“%s” is saved. Share it with a link?"
+msgstr "« %s » est enregistré. Le partager avec un lien ?"
+
+msgid "Anyone can open the link, with no account."
+msgstr "Tout le monde peut ouvrir le lien, sans compte."
+
+msgid "“%s” is not the model open now: open it, then Share."
+msgstr "« %s » n'est pas le modèle ouvert : ouvrez-le, puis Partager."

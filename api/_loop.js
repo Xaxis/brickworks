@@ -64,6 +64,11 @@ export const LOOP = [
   ["shared", "site", "act", "people.talk_start"],
   ["shared", "site", "act", "people.talk_reply"],
   ["shared", "site", "act", "people.enter"],
+  // firstshare (2026-12-09, growth1's PLAN § 2): Share it at the end of the
+  // first build, and in the bell at a model's first save, each publishing the
+  // model by link in the press (Main.share_it).
+  ["shared", "studio", "press", "first_build_share"],
+  ["shared", "studio", "press", "notice_act_share_offer"],
   // cheers (2026-12-09, growth1's PLAN § 4): Share your entry, pressed once a
   // model is entered in a challenge, its link's words asking for cheers
   // (web/share-sheet.js saidAct). A cheer itself is a like (people.like),
