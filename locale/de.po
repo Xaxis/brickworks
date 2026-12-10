@@ -23179,3 +23179,35 @@ msgstr "Dieser Link zum gemeinsamen Bauen öffnet nichts."
 
 msgid "You're in as %s. What you put down shows for everyone, named as yours."
 msgstr "Du bist dabei als %s. Was du setzt, sehen alle, mit deinem Namen."
+
+# fixit: Fix it, the fix for a model that would not stand, in one line with
+# its reason (src/ui/fix_offer.gd, Strengthen.offer).
+msgid "Fix it"
+msgstr "Reparieren"
+
+msgid "Fixed: %s"
+msgstr "Repariert: %s"
+
+msgid "Fix it adds %s"
+msgstr "Reparieren setzt %s"
+
+msgid "The model changed: check its stability again"
+msgstr "Das Modell hat sich geändert: prüfe seine Stabilität noch einmal"
+
+msgid "Ties the %s to the %s: then it holds %sx the load"
+msgstr "Verbindet %s mit %s: dann hält es das %s-Fache der Last"
+
+msgid "Ties the %s to the %s: then nothing levers it"
+msgstr "Verbindet %s mit %s: dann hebelt es nichts mehr ab"
+
+msgid "Props the %s from below: then it holds %sx the load"
+msgstr "Stützt %s von unten: dann hält es das %s-Fache der Last"
+
+msgid "Props the %s from below: then nothing levers it"
+msgstr "Stützt %s von unten: dann hebelt es nichts mehr ab"
+
+msgid "Pins the %s on a second line: then it cannot turn"
+msgstr "Pinnt %s in einer zweiten Reihe: dann kann es sich nicht mehr drehen"
+
+msgid "Puts a foot under the side it tips toward: then it stands, %s studs inside"
+msgstr "Setzt einen Fuß unter die Seite, zu der es kippt: dann steht es, %s Noppen innerhalb"
