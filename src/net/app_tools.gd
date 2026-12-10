@@ -7936,8 +7936,8 @@ func _brickify(input: Dictionary, work: Working.Job = null) -> String:
 		if not dialog.last_stock.is_empty():
 			said += (" parts_list which=need says what their collection is short of, with "
 				+ "what could stand in.")
-		said += (" No price: BrickLink's price guide needs a seller's API keys, which this "
-			+ "app does not have.")
+		said += (" Prices: the person's own BrickLink keys in Settings › Shops price each lot "
+			+ "in their parts list, on their device; without them there is no price.")
 	return said
 
 

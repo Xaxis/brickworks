@@ -284,6 +284,12 @@ func _build() -> void:
 	sound_open.tooltip_text = "Each sound of building on or off, how loud, and a phone's buzz"
 	_say_sound()
 	FeelEvents.hub().changed.connect(_say_sound)
+	# Settings › Shops: the builder's own BrickLink keys, which alone bring
+	# prices into the app (ShopSettings).
+	shops = ShopSettings.new()
+	shops.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	(_section_pages["shops"] as Control).add_child(shops)
+	(_section_rows["shops"] as Button).tooltip_text = "Your own BrickLink keys, to price your models' parts"
 	_show_section("general")
 	_show_face("settings")
 
@@ -306,7 +312,7 @@ var section_shown: String = "general"
 ## The sections, in the list's order: id, name. Appearance is the site's
 ## word for it; its id stays "look", which checks and links name it by.
 const SECTIONS: Array = [["general", "General"], ["navigation", "Navigation"], ["look", "Appearance"],
-	["sound", "Sound and touch"], ["assistant", "Assistant"], ["updates", "Updates"]]
+	["sound", "Sound and touch"], ["shops", "Shops"], ["assistant", "Assistant"], ["updates", "Updates"]]
 ## Other words a link or a check may name a section by (/app?settings=).
 const SECTION_WORDS: Dictionary = {"appearance": "look", "sound-and-touch": "sound"}
 ## The site's Settings, beside the list's foot.
@@ -1128,6 +1134,8 @@ func _done_note_choice(column: VBoxContainer) -> void:
 ## Settings, Sound and touch: its row in the list, its section's page.
 var sound_open: Button
 var sound: SoundSettings
+## Settings › Shops: the builder's own BrickLink keys (buyparts).
+var shops: ShopSettings
 var _sound_page: VBoxContainer
 
 
@@ -1576,4 +1584,7 @@ func controls_by_name() -> Dictionary:
 		named.merge(sound.controls_by_name())
 		if _page_back.visible:
 			named["sound_back"] = _page_back
+	named["shops_settings"] = _section_rows["shops"]
+	if shops != null and shops.is_visible_in_tree():
+		named.merge(shops.controls_by_name())
 	return named

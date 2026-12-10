@@ -18,15 +18,19 @@ extends Button
 
 ## Each list, as every place names it.
 const WORDS: Dictionary = {
+	"bricklink_add": "Add to a BrickLink wanted list",
 	"csv": "Parts list (.csv)",
 	"bricklink": "BrickLink wanted list (.xml)",
+	"brickowl": "Brick Owl wishlist (.xml)",
 	"rebrickable": "Rebrickable parts list (.csv)",
 	"pickabrick": "LEGO® Pick a Brick list (.csv)",
 }
 ## What each is for, its row's tooltip.
 const TIPS: Dictionary = {
+	"bricklink_add": "The wanted list copied, and BrickLink's upload page opened: paste it under Upload BrickLink XML format",
 	"csv": "A spreadsheet of the parts, or a shop's bulk-add box",
 	"bricklink": "A BrickLink wanted list, to upload under Wanted › Upload",
+	"brickowl": "The parts in BrickLink's XML, which Brick Owl's wishlist import reads, and your Brick Owl wishlists opened",
 	"rebrickable": "A Rebrickable parts list, to import into a list of your own",
 	"pickabrick": "LEGO® element numbers and how many of each, to upload at LEGO® Pick a Brick: the parts "
 		+ "it has no number for are named",
