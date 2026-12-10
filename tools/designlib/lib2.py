@@ -529,6 +529,10 @@ ROOF_STYLES = {
                    ridge_colour=DARK_TAN, eave='3665b', cap_colour=DARK_TAN),
     'slate': dict(rise=2, under=DBG, top=('85984',), top_w=(1,), colours=((LBG, 2), (DBG, 1)), moss=None,
                   ridge='3044b', ridge_colour=DBG, eave=None, cap_colour=DBG),
+    # ideas4: flat 1 x 2 tiles in a running bond on a hinged panel (beam_roof), the slates' stepped courses
+    # smoothed away (the critic, i12: "cover it in staggered 1x2 tiles... so nothing stepped shows")
+    'tile': dict(rise=2, under=DBG, top=('3069b',), top_w=(1,), colours=((DBG, 14), (LBG, 2), (SAND_GREEN, 1)),
+                 moss=None, ridge='3044b', ridge_colour=DBG, eave=None, cap_colour=DBG),
     'pantile': dict(rise=2, under=REDDISH_BROWN, top=('98138', '54200'), top_w=(1, 1),
                     colours=((DARK_ORANGE, 6), (REDDISH_BROWN, 3), (MEDIUM_NOUGAT, 1)), ridge='3044b',
                     ridge_colour=DARK_ORANGE, eave=None, cap_colour=REDDISH_BROWN),
@@ -1444,6 +1448,21 @@ def _dress(m, st, style, x0, L, y, r, side, rng, topmix, k):
             if not made_in(part, c):
                 c = DARK_ORANGE
             m.add(part, c, x0 + i, y, r, 0 if part == '98138' else rot, note=f'pantile {k}')
+        return
+    if style == 'tile':
+        # flat 1 x 2 tiles in a running bond, every second course starting with a 1 x 1, each tile's tone its own
+        # (dark grey mostly, light grey, now and then a sand green): one smooth plane with its joints showing
+        at = 0
+        if k % 2:
+            m.add('3070b', topmix(rng), x0, y, r, note=f'tile {k}')
+            at = 1
+        while at < L:
+            if at + 2 <= L:
+                m.add('3069b', topmix(rng), x0 + at, y, r, 0, note=f'tile {k}')
+                at += 2
+            else:
+                m.add('3070b', topmix(rng), x0 + at, y, r, note=f'tile {k}')
+                at += 1
         return
     if style == 'slate':
         # 1 x 2 slates in a running bond: every second course starts with a half slate, so each joint sits over
@@ -2949,18 +2968,18 @@ def edge_rings(cells: set, skip: set = frozenset()) -> tuple:
 
 def edge_course(m: Model, cells: set, ledge: set, kerb: set, y: int, rng: random.Random,
                 bank=((DARK_TAN, 7), (DBG, 1)), turf=OLIVE_GREEN, earth=DARK_TAN) -> dict:
-    """A base's edge as 21325 Medieval Blacksmith and 21318 Tree House end their ground (ideas4): no border, an
-    outline that moves in and out, every top flush. On the earth at y (plates), round the outer ring (ledge) in
-    patches of three to seven studs, the ground runs out to the very edge (depth 0), stops a stud short (1) or two
-    (2), one step at a time from patch to patch; within two studs of a corner it always stops two short, so the
-    corners are cut. Where the ground reaches, the ring is built a brick up in earth (a grey stone now and then on
-    a face that shows) under flush grass tiles; where it stops short, earth tiles a plate high, the corner itself a
-    round tile. kerb: the ring inside the ledge. (ideas4's first three, a pebble ring and a dry-stone kerb all round,
-    then a stud-deep edge of cheese slopes and scattered round tiles, read to the fresh critics as "a display
-    border", "a framed, striped rectangle, layered like a cake" and "a sawtooth of olive-green slopes at uneven
-    heights, sprinkled with single tan round plates"; the critic of the third: "move the edge in and out by 2 to 4
-    studs, finish the top flush with tiles, keep the sides as calm layers of dark tan".) cells: the whole base
-    (for which side is out). Returns {'top': the ground's level in plates, 'depth': {ledge cell: 0-2}}."""
+    """A base's edge as 21325 Medieval Blacksmith and 21318 Tree House end their ground (ideas4): no border, the
+    ground stepping down a plate at a time, every top flush in tiles. On the earth at y (plates), round the outer
+    ring (ledge) in patches of four to nine studs, the grass reaches the very edge (depth 0) or stops a stud short
+    over an earth step a plate below it (1); beside each corner always a step, and the corner itself a plate lower
+    again, rounded. Where the grass reaches, the ring is built a brick up in earth (a grey stone now and then on a
+    face that shows) under flush grass tiles; the kerb (the ring inside the ledge) always is. (ideas4's earlier
+    edges, a pebble ring and a dry-stone kerb all round, a stud-deep edge of cheese slopes and scattered round
+    tiles, then an outline cut in and out by two studs a brick at a time, read to the fresh critics as "a display
+    border", "a framed, striped rectangle, layered like a cake", "a sawtooth of olive-green slopes" and "square
+    stair-steps like pixel terrain"; i12: "step down one plate at a time, and finish the edge with tiles".) cells:
+    the whole base (for which side is out). Returns {'top': the ground's level in plates, 'depth': {ledge cell:
+    0 or 1}}."""
     bm = mix(*bank)
     tc = turf if made_in('3070b', turf) and made_in('3069b', turf) else GREEN
     ec = earth if made_in('3070b', earth) and made_in('3069b', earth) else DARK_TAN
@@ -2975,33 +2994,23 @@ def edge_course(m: Model, cells: set, ledge: set, kerb: set, y: int, rng: random
         return (1, 0)
 
     corners = {c for c in ledge if len(outs(c)) >= 2}
-    near_corner = {c for c in ledge if any(abs(c[0] - k[0]) + abs(c[1] - k[1]) <= 2 for k in corners)}
+    near_corner = {c for c in ledge if any(abs(c[0] - k[0]) + abs(c[1] - k[1]) <= 1 for k in corners)}
     cx = sum(c[0] for c in cells) / len(cells)
     cz = sum(c[1] for c in cells) / len(cells)
     ring = sorted(ledge, key=lambda c: math.atan2(c[1] + 0.5 - cz, c[0] + 0.5 - cx))
-    # start the walk at a corner, so its forced depth meets the patches without a jump
-    k0 = next((i for i, c in enumerate(ring) if c in near_corner), 0)
-    ring = ring[k0:] + ring[:k0]
-    depth, d, left = {}, 2, 0
+    # round the ring in patches of four to nine studs: the ground to the edge (0), or a step a plate down (1);
+    # always a step by the corners
+    depth, d, left = {}, 1, 0
     for c in ring:
         if c in near_corner:
-            depth[c], d, left = 2, 2, 0
+            depth[c] = 1
             continue
         if left == 0:
-            d = max(0, min(2, d + rng.choice((-1, 1)))) if d != 2 else 1
-            left = rng.randint(3, 7)
+            d, left = 1 - d, rng.randint(4, 9)
         left -= 1
         depth[c] = d
-    # beside a corner's zone at least a stud short, so the outline steps a stud at a time all round (the walk's
-    # ends meet there)
-    for c in ledge - near_corner:
-        if any((c[0] + a, c[1] + b) in near_corner for a, b in NB4):
-            depth[c] = max(depth[c], 1)
-    # the ring inside: as deep as the deepest ledge cell beside it
-    kd = {k: max([depth[(k[0] + a, k[1] + b)] for a, b in NB4 if (k[0] + a, k[1] + b) in depth] or [0])
-          for k in kerb}
-    up = {c for c in ledge if depth[c] == 0} | {k for k in kerb if kd[k] <= 1}
-    low = (ledge | kerb) - up
+    up = {c for c in ledge if depth[c] == 0} | set(kerb)
+    step = (ledge - up) - corners
 
     def lay(cs, yy, one, two, colour_of, note):
         # 1 x 2s along the ring where two neighbours share a colour, else 1 x 1s
@@ -3019,15 +3028,19 @@ def edge_course(m: Model, cells: set, ledge: set, kerb: set, y: int, rng: random
                 m.add(one, col, c[0], yy, c[1], note=note)
                 used.add(c)
 
-    # a face shows where the cell outside it is low (or off the base): there a grey stone now and then
-    face = {c for c in up if any((c[0] + a, c[1] + b) not in cells or (c[0] + a, c[1] + b) in low
+    # the ground: an earth brick under flush grass tiles, a grey stone now and then on a face that shows
+    face = {c for c in up if any((c[0] + a, c[1] + b) not in cells or (c[0] + a, c[1] + b) in ledge - up
                                  for a, b in NB4)}
     stone = {c: bm(rng) if c in face else earth for c in up}
     lay(up, y, '3005', '3004', lambda c: stone[c], 'edge bank')
     lay(up, y + 3, '3070b', '3069b', lambda c: tc, 'edge grass')
-    for c in sorted(low & corners):
-        m.add('98138', ec, c[0], y, c[1], note='edge earth')            # the base's corner, rounded
-    lay(low - corners, y, '3070b', '3069b', lambda c: ec, 'edge earth')
+    # the step a plate down: two earth plates under an earth tile; the corner a plate lower again, rounded
+    lay(step, y, '3024', '3023b', lambda c: earth, 'edge step')
+    lay(step, y + 1, '3024', '3023b', lambda c: earth, 'edge step')
+    lay(step, y + 2, '3070b', '3069b', lambda c: ec, 'edge earth')
+    for c in sorted(corners):
+        m.add('3024', earth, c[0], y, c[1], note='edge step')
+        m.add('98138', ec, c[0], y + 1, c[1], note='edge earth')
     return {'top': y + 3, 'depth': depth}
 
 

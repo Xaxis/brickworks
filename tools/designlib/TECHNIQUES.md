@@ -406,13 +406,26 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
   eave. A verge two studs out (`gable_overhang` 2, or a pair for the low and high ends) also hangs a 1-wide brick
   under the panel (not under the top two rows, where the halves' hung bricks would meet). The gable under it is
   best `gable='slope'` (below), which needs no hung brick to hide a stepped top.
-- The audit: with the brick (board_rise 3) every Pippin round and module passed; with a plate (board_rise 1) on a
-  verge two studs out the audit found a "ridge gap" on Pippin (p6, p7) and on the test roofs (mod/a5), with or
-  without a ridge-board brick hung under the beam's end (tried to close the apex; dropped).
+- The audit: with the brick (board_rise 3) the modules and Pippin pass (p14: 0 faults); with a plate (board_rise
+  1) it finds a "ridge gap" between the halves (22-31 LDU, nothing over it), on a verge two studs out (p6, p7,
+  mod/a5) and one stud out alike (p14t; mod t1_9, t1_13 under the flat 'tile' dress), with or without a ridge-board
+  brick hung under the beam's end. The critics keep asking for a board "one plate thick"; it fails the audit.
+- The audit reads any group of parts turned off the grid as a roof half: a tree's limb leaning exactly opposite a
+  roof's half within about two studs of it (Pippin's young tree's -x limb before the apple store's right half, 15
+  LDU by the audit's measure, nearer than the store's own other half) is paired with it as a ridge and failed as
+  "ridge gap" (p10-p13). Keep limbs that lean along the same axis as a roof's halves out of its reach (`away=`).
 - Tried and dropped, after fresh critics: two plates and a tile over the panel with the hung brick and a kicked
   foot past the eave (i2: "thick, stepped stacks of plates that fan out like the pages of a book", "a curled
   hook"); 21325's brick and tile with a curved slope easing the eave end (i4: "thick separate slabs", "they kink
   partway down, they flare out at the bottom": the curved slope stands a plate over the tiles).
+
+### Flat slates on the halves (`beam_roof(..., style='tile')`)
+- Here: each course of a half dressed in flat 1 x 2 tiles in a running bond (every second course starts with a
+  1 x 1), each tile's tone drawn on its own: dark grey mostly, light grey one in eight, sand green now and then. One
+  smooth plane with its joints showing, where the 'slate' style's rows of 30-degree 1 x 2 slopes read to the
+  critics as stairs (i12: "each slate course is a plate stacked one step back from the one below, so every roof
+  face looks like a staircase"; "cover it in staggered 1x2 and 1x3 tiles... so nothing stepped shows"). An even
+  mix of the three tones (6:3:1) read as a camouflage patchwork in the hero.
 
 ### A ridge beam over both halves (`beam_roof`)
 - Source: 21325 "Steps 150 to 309", "Step 308": the halves stop about four studs apart; across the gables a level
@@ -477,13 +490,15 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
 - Source: 21325's base (the main model's ground): low, its edge of earth-toned round tiles (19 dark tan 98138),
   sand green and olive plates and lime leaves at the rim, no tall skirt; 21318: the turf rolling over the edge in
   slopes facing out.
-- Here: an outline that moves, no border, every top flush. Round the outer ring, in patches of three to seven
-  studs, the ground reaches the very edge, stops a stud short or two, one step at a time from patch to patch;
-  within two studs of a corner it always stops two short, so the corners are cut and the outline never reads as a
-  rectangle. Where the ground reaches, the two outer rings are built a brick up in earth (a grey stone now and then
-  on a face that shows) under flush grass tiles (1 x 2 where they can); where it stops short, earth tiles a plate
-  high; the base's corner itself a round tile. The earth under it all is the base's own colour (dark tan).
-- Tried and dropped, after fresh critics: a stud-deep ragged edge of cheese slopes rolled over earth banks with a
+- Here: no border; the ground steps down a plate at a time and every top is flush in tiles. Round the outer ring,
+  in patches of four to nine studs, the grass reaches the very edge (an earth brick under a grass tile) or stops a
+  stud short over an earth step a plate below it (two earth plates under an earth tile); beside each corner always
+  the step, and the corner itself a plate lower again under a round tile. The ring inside is always the grass's.
+  Tiles are 1 x 2 where two neighbours share a colour; a grey stone now and then on a face that shows. The earth
+  under it all is the base's own colour (dark tan).
+- Tried and dropped, after fresh critics: the outline cut in and out by up to two studs a brick at a time, the
+  corners cut two deep (i12: "square stair-steps like pixel terrain... step down one plate at a time, and finish
+  the edge with tiles"); a stud-deep ragged edge of cheese slopes rolled over earth banks with a
   round pebble one cell in four (i10: "a sawtooth of olive-green slopes at uneven heights, sprinkled with single
   tan round plates... take the upward-pointing slopes off the rim"); a pebble ledge and a dry-stone kerb of grey
   embossed bricks all round

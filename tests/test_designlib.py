@@ -515,9 +515,9 @@ def test_apple_crowns_are_clouded_with_small_leaves_and_hung_apples(size: str) -
 
 
 @pytest.mark.parametrize("seed", [4, 7, 11])
-def test_edge_course_moves_the_outline_in_and_out_with_flush_tops(seed: int) -> None:
-    # 21325's and 21318's base edges (ideas4): the ground reaches the edge in places and stops one or two studs
-    # short in others, a step at a time; the corners cut; every top flush (tiles, no slopes), no scattered round tiles
+def test_edge_course_steps_the_ground_down_a_plate_at_a_time(seed: int) -> None:
+    # 21325's and 21318's base edges (ideas4): the grass reaches the edge in places and stops a stud short over an
+    # earth step a plate down in others; the corners a plate lower again and rounded; every top flush in tiles
     m = lib2.Model("edge")
     rng = random.Random(seed)
     w, d = 24, 16
@@ -530,30 +530,31 @@ def test_edge_course_moves_the_outline_in_and_out_with_flush_tops(seed: int) -> 
     assert out["top"] == 5
     assert m.problems == [] and m.floating() == []
     depth = out["depth"]
-    assert set(depth) == ledge and set(depth.values()) <= {0, 1, 2}
-    # the outline moves: both a reach to the edge and a stop short; neighbours differ by a stud at most
-    assert 0 in depth.values() and len(set(depth.values())) == 3
-    for c in ledge:
-        for a, b in ((1, 0), (0, 1)):
-            n = (c[0] + a, c[1] + b)
-            if n in depth:
-                assert abs(depth[c] - depth[n]) <= 1, (c, n)
-    # the corners cut: two studs short within two of each corner
+    assert set(depth) == ledge and set(depth.values()) == {0, 1}
+    # the grass reaches the edge over some of the ring, in patches, never beside a corner
+    reach = {c for c in ledge if depth[c] == 0}
+    assert 0.2 * len(ledge) <= len(reach) <= 0.7 * len(ledge)
     corners = {(0, 0), (w - 1, 0), (0, d - 1), (w - 1, d - 1)}
-    assert all(depth[c] == 2 for c in ledge if any(abs(c[0] - k[0]) + abs(c[1] - k[1]) <= 2 for k in corners))
+    assert all(depth[c] == 1 for c in ledge if any(abs(c[0] - k[0]) + abs(c[1] - k[1]) <= 1 for k in corners))
     edge = [p for p in m.parts if p["note"].startswith("edge")]
-    # flush tops: tiles over the reaching cells at the ground's level, earth tiles where it stops short; no slope,
-    # and round tiles only on the four corners
-    assert {p["part"] for p in edge} <= {"3005", "3004", "3070b", "3069b", "98138"}
-    assert sorted((round(p["lo"][0] / lib2.STUD), round(p["lo"][2] / lib2.STUD)) for p in edge
-                  if p["part"] == "98138") == sorted(corners)
-    grass = [p for p in edge if p["note"] == "edge grass"]
-    assert grass and all(round(p["lo"][1] / lib2.PLATE) == 5 and p["colour"] == lib2.OLIVE_GREEN for p in grass)
-    earth = [p for p in edge if p["note"] == "edge earth"]
-    assert all(round(p["lo"][1] / lib2.PLATE) == 2 and p["colour"] == lib2.DARK_TAN for p in earth)
-    # every ring cell covered once: a bank brick under grass, or earth
-    covered = sum(2 if p["part"] in ("3004", "3069b") else 1 for p in edge if p["note"] in ("edge grass", "edge earth"))
-    assert covered == len(ledge) + len(kerb)
+    # flush tops in tiles, no slope: the grass at the ground's level (5 plates up), the step's earth a plate under
+    # it (4), the corners' rounds a plate lower again (3)
+    assert {p["part"] for p in edge} <= {"3005", "3004", "3024", "3023b", "3070b", "3069b", "98138"}
+    tops = {}
+    for p in edge:
+        if p["note"] in ("edge grass", "edge earth"):
+            for i in range(round((p["hi"][0] - p["lo"][0]) / lib2.STUD)):
+                for k in range(round((p["hi"][2] - p["lo"][2]) / lib2.STUD)):
+                    c = (round(p["lo"][0] / lib2.STUD) + i, round(p["lo"][2] / lib2.STUD) + k)
+                    assert c not in tops, c
+                    tops[c] = (round(p["lo"][1] / lib2.PLATE), p["part"], p["colour"])
+    assert set(tops) == ledge | kerb, "every ring cell covered once"
+    for c in kerb | reach:
+        assert tops[c][0] == 5 and tops[c][2] == lib2.OLIVE_GREEN, c
+    for c in ledge - reach - corners:
+        assert tops[c][0] == 4 and tops[c][2] == lib2.DARK_TAN, c
+    for c in corners:
+        assert tops[c] == (3, "98138", lib2.DARK_TAN)
     bank = [p for p in edge if p["note"] == "edge bank"]
     assert sum(p["colour"] == lib2.DARK_TAN for p in bank) >= 0.75 * len(bank)
     assert _clashes(m) == []
@@ -582,4 +583,29 @@ def test_slope_gable_fills_the_triangle_up_to_the_roof_in_slopes(depth: int) -> 
     assert {round(p["lo"][0] / lib2.STUD) for p in tops} == {0, 9}
     # nothing runs into anything but a slope's box under the roof (a slope's lattice box is its whole brick; the
     # audit judges its sloped shape, and passed these)
+    assert [c for c in _clashes(m) if "gable slope" not in (c[1], c[3])] == []
+
+
+def test_tile_roof_lays_flat_tiles_in_a_running_bond() -> None:
+    # ideas4: the 'tile' style dresses each course in flat 1 x 2 tiles, every second course starting with a 1 x 1
+    # (a running bond), mostly dark grey: one smooth plane, no stepped slates
+    m = lib2.Model("tile roof")
+    lib2.beam_roof(m, 0, 10, 0, 12, 11, "tile", seed=3, gable="slope")
+    assert m.problems == [], m.problems[:3]
+    courses = {}
+    for p in m.parts:
+        if p["note"].startswith("tile ") and p["note"].split()[1].isdigit():
+            courses.setdefault(p["note"], []).append(p)
+    assert len(courses) >= 4
+    assert {p["part"] for ps in courses.values() for p in ps} == {"3069b", "3070b"}
+    assert not [p for p in m.parts if p["part"] == "85984"]
+    tones = [p["colour"] for ps in courses.values() for p in ps]
+    assert tones.count(lib2.DBG) >= 0.6 * len(tones) and set(tones) <= {lib2.DBG, lib2.LBG, lib2.SAND_GREEN}
+    # a running bond: the odd courses start with a 1 x 1, the even ones with a 1 x 2
+    for note, ps in courses.items():
+        k = int(note.split()[1])
+        for lean in (True, False):
+            half = sorted((p for p in ps if (p["M"][2][1] > 0) == lean), key=lambda p: p["lo"][0])
+            if half:
+                assert half[0]["part"] == ("3070b" if k % 2 else "3069b"), (note, lean)
     assert [c for c in _clashes(m) if "gable slope" not in (c[1], c[3])] == []
