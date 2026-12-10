@@ -2976,6 +2976,15 @@ func _ready() -> void:
 		if placed == 0 and not empty and not _start_bare and link_missed:
 			_store.begin(ModelStore.UNTITLED)
 			empty = true
+		# A Build together link (?together=), nothing of theirs here: an empty
+		# plate under the session's question, which says whose build of what
+		# they are asked to (_together_guest_ask), never a model of the
+		# studio's own. The example car stood there, "Opened Car · 61 parts",
+		# for somebody the link's page had just shown a house (uxaudit8 #3).
+		# Joining lays the session's model on it, as on any untouched tab.
+		if placed == 0 and not empty and not _start_bare and not _together_wanted.is_empty():
+			_store.begin(ModelStore.UNTITLED)
+			empty = true
 		if placed == 0 and not empty and not _start_bare:
 			placed = _open(SAMPLE_MODEL)
 			_sample_untouched = placed > 0
