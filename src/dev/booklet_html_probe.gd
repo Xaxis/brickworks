@@ -205,7 +205,7 @@ func _by_hand() -> void:
 			return not (step["callout"] as Array).has(_picture(250)) and step["picture"] != _picture(250)))
 	_check("...the cover, the finished model, both parts and the credits", read.get("cover") == _picture(200)
 		and read.get("finished") == _picture(210) and (read.get("inventory") as Array).size() == 2
-		and str(read.get("credits")).begins_with("Part geometry") and str(read.get("counts")) == "12 pieces · 4 steps")
+		and str(read.get("credits")).begins_with("Part geometry") and str(read.get("counts")) == "12 parts · 4 steps")
 
 	for theme: String in ["light", "dark"]:
 		var long: String = read.call("long_page", theme)
