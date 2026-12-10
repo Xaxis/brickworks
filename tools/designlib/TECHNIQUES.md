@@ -69,7 +69,9 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   ribs), then tipped as one about the hinges' pins. The back half's dressed top edge stands half an LDU under
   the front half's underside, the front running on past it as the ridge's cap; the pitch is solved for each
   length of the back half and the one nearest 40 degrees (at most 45) is laid, 37.9 on an 8-deep cottage.
-  Gables: plates stepped up the gable walls to just under both halves, studs clear. The thatch and slate demos
+  Gables: plates stepped up the gable walls to just under both halves, studs clear, half-timbered (white
+  plaster, a dark brown post every third row, each column's top plate dark brown, so a rafter line follows
+  the roof and the steps read as timber, as the lead asked). The thatch and slate demos
   and the vignette's cottage use it; the pantiles keep their stepped courses (approved).
 - The weave's joints keep off the other layer's pair lines: a panel whose two layers broke on one line came
   apart in two pieces in the audit.
