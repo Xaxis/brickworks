@@ -242,8 +242,8 @@ func _framing(steps: StepsBar) -> void:
 	var box: AABB = _main.call("step_box", first)
 	var whole: Rect2 = _on_screen(box)
 	var room: Rect2 = (_main.get("_camera") as CadCamera).seen_rect()
-	_check("step 1's new part is no speck: %.1f%% of the view (it was about 1%%)" % (share * 100.0),
-		share >= 0.04)
+	_check("step 1's new part is no speck, nor the whole view: %.1f%% of it (it was about 1%%)"
+		% (share * 100.0), share >= 0.04 and share <= 0.5)
 	_check("framed with what it stands on, which takes the view (%.0f%% across, %.0f%% down)"
 		% [whole.size.x / room.size.x * 100.0, whole.size.y / room.size.y * 100.0],
 		maxf(whole.size.x / room.size.x, whole.size.y / room.size.y) >= 0.5)
@@ -254,8 +254,8 @@ func _framing(steps: StepsBar) -> void:
 	await create_timer(1.5).timeout
 	var later: Instructions.Step = steps.current_step()
 	share = _share_of_view(later)
-	_check("Next on to step %d: its new parts %.1f%% of the view" % [later.number, share * 100.0],
-		share >= 0.04)
+	_check("Next on to step %d: its new parts %.1f%% of the view, with what is round them"
+		% [later.number, share * 100.0], share >= 0.04 and share <= 0.6)
 	await _shot("steps_next")
 	await _main.call("_toggle_steps")
 	await _settle(steps)

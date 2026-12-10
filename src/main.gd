@@ -4725,7 +4725,11 @@ func step_box(at: Instructions.Step) -> AABB:
 		var mesh: Lbm.PartMesh = _library.mesh_for(plate.part_id) if plate != null else null
 		if mesh != null:
 			whole = whole.merge((plate.transform * mesh.bounds).abs())
-	var reach: float = whole.size.length() * BuildSteps.CLOSE_BELOW
+	# A fifth of the model across, and never less than the new parts' own
+	# size again on each side: framed on them alone, step 1 was its 1×1
+	# filling the view with nothing round it to say where it goes.
+	var reach: float = maxf(whole.size.length() * BuildSteps.CLOSE_BELOW,
+		fresh.size.length() * STEP_ROOM)
 	var near: AABB = fresh.grow(maxf(reach - fresh.size.length(), 0.0) * 0.5)
 	# What is up on the timeline inside that reach: what the step stands on
 	# and beside, not the empty air where later steps go.
@@ -4739,7 +4743,20 @@ func step_box(at: Instructions.Step) -> AABB:
 		var cut: AABB = (brick.transform * part.bounds).abs().intersection(near)
 		if cut.has_volume():
 			box = box.merge(cut)
+	# Low on the model, it stands on the floor (the model's plate, or the
+	# studio's): the patch of floor round the new parts is framed with them.
+	if fresh.position.y - whole.position.y <= ON_THE_FLOOR:
+		box = box.merge(AABB(Vector3(near.position.x, whole.position.y, near.position.z),
+			Vector3(near.size.x, 0.0, near.size.z)))
 	return box
+
+
+## How far across a step's frame reaches at least, as a share of its new
+## parts' own size ([method step_box]).
+const STEP_ROOM := 3.0
+## How far over the model's foot a step's new parts may begin and still stand
+## on its floor, in LDU: a brick's height.
+const ON_THE_FLOOR := 24.0
 
 
 ## The timeline's bricks on screen as a count of its order (StepsBar.
