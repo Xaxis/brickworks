@@ -168,3 +168,10 @@ def test_becoming_a_member_takes_only_this_sessions_live_guest_pass_and_an_accou
     assert member["not_in"]["status"] == 403
     assert member["as_guest"]["status"] == 403
     assert member["bad_pass"]["status"] == 400
+
+
+def test_a_new_member_with_no_profile_keeps_the_name_the_others_knew_unless_not_asked_its_age():
+    member = _run()["member"]
+    assert member["unnamed_keeps"] == "Pip"
+    # Not yet asked its age: no name of theirs is shown, the session's own word.
+    assert member["not_asked_age"].startswith("Builder ")

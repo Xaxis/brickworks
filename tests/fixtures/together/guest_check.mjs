@@ -22,6 +22,8 @@ const STRANGER = "33333333-3333-4333-8333-333333333333";
 // it has: NEWBIE_AGE.over_13 set true below.
 const NEWBIE = "44444444-4444-4444-8444-444444444444";
 const NEWBIE_AGE = { ask: true, over_13: null };
+// An account with no profile, not yet asked its age.
+const UNASKED = "55555555-5555-4555-8555-555555555555";
 const NAMES = { [OWNER]: "Ann", [MEMBER]: "Bo", [NEWBIE]: "Kit Ray" };
 
 const pair = await webcrypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
@@ -36,7 +38,7 @@ async function tokenOf(sub) {
   return `${head}.${claims}.${b64(signature)}`;
 }
 const tokens = { [OWNER]: await tokenOf(OWNER), [MEMBER]: await tokenOf(MEMBER), [STRANGER]: await tokenOf(STRANGER),
-  [NEWBIE]: await tokenOf(NEWBIE) };
+  [NEWBIE]: await tokenOf(NEWBIE), [UNASKED]: await tokenOf(UNASKED) };
 
 // The project besides the held tables: the sign-in's keys, the age question
 // (everyone 13 or over), nobody barred, and Ann's and Bo's profile names.
@@ -48,7 +50,7 @@ globalThis.fetch = async (url, options = {}) => {
   if (where.pathname === "/realtime/v1/api/broadcast") return new Response("", { status: 202 });
   const table = where.pathname.replace("/rest/v1/", "");
   const body = options.body ? JSON.parse(options.body) : {};
-  if (table === "rpc/age_of") return json(body.account === NEWBIE ? NEWBIE_AGE : { ask: false, over_13: true });
+  if (table === "rpc/age_of") return json(body.account === NEWBIE ? NEWBIE_AGE : body.account === UNASKED ? { ask: true, over_13: null } : { ask: false, over_13: true });
   if (table === "rpc/is_barred") return json(false);
   if (table === "rpc/shown_publicly") return json(Boolean(NAMES[body.account]));
   if (table === "rpc/together_sweep") return json(0);
@@ -281,4 +283,12 @@ out.member = {
   as_guest: said(await ask("member", { s: party, pass: kitPass }, { pass: kitPass })),
   bad_pass: said(await ask("member", { s: party, pass: "short" }, { who: MEMBER })),
 };
+// An account with no profile name is shown by the name the others knew the
+// guest by; one not yet asked its age by none.
+const pip = await guestIn(party, "Pip", { device: "devpip0001" }, "198.51.100.151");
+const pipMember = await ask("member", { s: party, pass: pip.body?.guest?.pass || "" }, { who: STRANGER });
+out.member.unnamed_keeps = pipMember.body?.people?.find((one) => one.me)?.name;
+const lou = await guestIn(party, "Lou", { device: "devlou0001" }, "198.51.100.152");
+const louMember = await ask("member", { s: party, pass: lou.body?.guest?.pass || "" }, { who: UNASKED });
+out.member.not_asked_age = louMember.body?.people?.find((one) => one.me)?.name;
 console.log(JSON.stringify(out));

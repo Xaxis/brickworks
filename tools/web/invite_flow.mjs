@@ -422,10 +422,10 @@ try {
       const t = await kt();
       return t.live && t.guest === "Kit" && (await kst()).awaited === 0 ? t : null;
     }, "Kit in as a guest", 120).catch(() => null);
-    const offered = await clickStill(kit, "together_chat_sign_in", { seconds: 60, optional: true, act: async () => {} });
-    check(`3m: Kit in as a guest, chat a note with Sign in to chat under it ("${asGuest?.chat_words}")`,
-      Boolean(asGuest) && Boolean(offered));
-    // A part down by hand, as a guest: Parts, its search, 3001, the model.
+    check(`3m: Kit in as a guest, chat a note ("${asGuest?.chat_words}")`, Boolean(asGuest)
+      && /Chat opens once you sign in/.test(asGuest?.chat_words || ""));
+    // A part down by hand, as a guest: Parts (where a guest lands at a desk
+    // whose columns take turns), its search, 3001, the model.
     const before = (await kst()).bricks || 0;
     const known = new Set(Object.keys((await annNow()).made_by || {}));
     await clickStill(kit, "part search", { seconds: 60 });
@@ -453,8 +453,17 @@ try {
     await kit.keyboard.press("Escape");
     await caughtUp(kit).catch(() => 0);
     await shot(kit, "3m_guest.png");
-    // Sign in to chat: the door, in place, saying what signing in keeps.
+    // The session's tab from the right rail, as Kit reaches it: Sign in to
+    // chat under the chat's note; pressed, the door, in place, saying what
+    // signing in keeps.
     const bricks = (await kst()).bricks || 0;
+    if (!(await kit.evaluate(() => Boolean((window.brickworksControls || {}).together_chat_sign_in)))) {
+      await clickStill(kit, "rail_right_together", { seconds: 30, optional: true });
+    }
+    const offered = await clickStill(kit, "together_chat_sign_in", { seconds: 60, optional: true, act: async () => {} });
+    check("3m: the session's tab offers Kit Sign in to chat under the chat's note", Boolean(offered));
+    await caughtUp(kit).catch(() => 0);
+    await shot(kit, "3m_tab.png");
     await clickStill(kit, "together_chat_sign_in", { seconds: 60 });
     const door = await until(() => kit.evaluate(() => {
       const d = (window.brickworksAccount || {}).door || {};
