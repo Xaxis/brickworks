@@ -389,6 +389,17 @@ func forget() -> void:
 	show_person(null)
 
 
+## Somebody signed in while it is up. Since the studio is anybody's (BUILD
+## FIRST, 12-09) it can open before anybody is known: asked then as nobody
+## ("away"), it showed no week's build, nothing that came back and no pins,
+## and nothing asked again once the account said who it was.
+func signed_in() -> void:
+	if not visible or account == null or not account.signed_in() or asked == "asking" or asked == "ok":
+		return
+	_ask()
+	_ask_mine()
+
+
 ## Welcomed back by name, as the account's profile says it ({name, handle},
 ## AccountPanel.person): "Welcome back, Ann". With none, "Welcome back".
 func show_person(person: Variant) -> void:

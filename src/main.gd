@@ -4101,7 +4101,8 @@ func _on_account_changed() -> void:
 	# the state is UNREACHABLE, not SIGNED_OUT, and a test of SIGNED_OUT
 	# alone left the part in hand there (uprightfit_probe).
 	var signed_in_now: bool = _account.signed_in()
-	if _was_signed_in and not signed_in_now and _verbs != null and _builder != null:
+	var signed_out_now: bool = _was_signed_in and not signed_in_now
+	if signed_out_now and _verbs != null and _builder != null:
 		if _builder.is_carrying():
 			_verbs.put_away()
 		_builder.drop_figure()
@@ -4121,11 +4122,17 @@ func _on_account_changed() -> void:
 	_maybe_open_settings()
 	_maybe_join_together()
 	# Signed out: what the first screen asked as them goes with it, the pins
-	# asked ahead of its rows too.
-	if not _account.signed_in():
+	# asked ahead of its rows too. Only on the way out: the first screen opens
+	# for a guest too (the studio is anybody's), and the account telling it is
+	# signed out, as it comes to be known, closed a guest's Welcome back.
+	if not signed_in_now:
 		_pins_ahead.clear()
-		if _studio_start != null:
+		if signed_out_now and _studio_start != null:
 			_studio_start.call("forget")
+	# Signed in while it is up, opened before the account was known: what came
+	# back, the week's build and the pins asked again, as them.
+	elif _studio_start != null:
+		_studio_start.call("signed_in")
 	_maybe_start()
 	_tell_connector_who()
 
