@@ -11272,7 +11272,7 @@ BW_BYPASS=$VERCEL_BYPASS heavy node tools/web/pagecache_probe.mjs --url=<preview
 
 ### The first screen drawn by the page's own CSS (seo2)
 
-The home and the gallery (every language; `tools/web/critical_css.mjs OUT`,
+The gallery (every language; `tools/web/critical_css.mjs OUT`,
 which `tools/deploy.sh` runs as the LAST step that writes a page, after
 `home_shelf.mjs`), and a model's, an LDraw set's and a catalogue set's page
 (`api/share.js` `firstScreenHere`), carry one `<style data-critical>` where
@@ -11281,8 +11281,11 @@ and `view3d.css` one of whose selectors asks only for names the page's HTML
 or its scripts' strings have (`api/_critical.js`: states and `:not()`'s
 insides never asked for; `@media print` and `@page` left to the sheet). Each
 sheet is then named `media="print" data-later` in its own place, turned to
-`all` as it loads by `web/theme.js`'s first lines (a capture listener on the
-document), with a `<noscript>` naming them plainly. The function reads the
+`all` on the window's load by `web/theme.js`'s first lines, with a `<noscript>`
+naming them plainly, and the page's first `fetchpriority="high"` picture (or
+its `<picture>`'s sources) is preloaded ahead of the inline CSS
+(`firstPicture`). Not the home: inline, its poster came 0.4-0.7 s later on
+Lighthouse's phone, so it waits for site.css as before. The function reads the
 sheets as `_css_<name>.css` and the scripts' words as `_script_words.json`
 beside it (`tools/package_api.sh`), web/'s in a checkout; a failure gives the
 page as it was. Breaks as: a page drawn unstyled until its sheets come (a
@@ -11291,7 +11294,7 @@ a sheet never applied (theme.js not before the links).
 
 ```sh
 python3 tools/minitest.py tests/test_critical_css.py                       # the extractor, the pages' heads, theme.js, the packaging
-python3 tools/site.py /tmp/s && node tools/web/critical_css.mjs /tmp/s      # "index.html: N bytes of its sheets inline", each page and language
+python3 tools/site.py /tmp/s && node tools/web/critical_css.mjs /tmp/s      # "gallery.html: N bytes of its sheets inline", each language
 heavy node <unit>/shots.mjs BEFORE AFTER OUT                                # (seo2's, untracked) loaded before vs after, and the inline CSS alone, at 1280/390 light/dark
 ```
 

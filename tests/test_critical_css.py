@@ -141,7 +141,7 @@ def test_theme_js_applies_each_sheet_as_it_loads_before_anything_else() -> None:
     assert 'querySelectorAll("link[data-later]")' in theme[first:first + 200] and 's.media = "all"' in theme[first:first + 200]
 
 
-def test_the_home_and_the_gallery_are_written_so_in_every_language() -> None:
+def test_the_gallery_is_written_so_in_every_language_and_the_home_is_not() -> None:
     if shutil.which("node") is None:
         return
     with tempfile.TemporaryDirectory() as tmp:
@@ -159,7 +159,9 @@ def test_the_home_and_the_gallery_are_written_so_in_every_language() -> None:
         assert done.returncode == 0, done.stdout + done.stderr
         names = site_tool.style_names()
         for lang in ("", "de", "fr", "es"):
-            for page in ("index.html", "gallery.html"):
+            # The home waits for its sheets as before: inline, its poster came later on a phone.
+            assert "data-critical" not in (out / lang / "index.html").read_text(encoding="utf-8"), lang
+            for page in ("gallery.html",):
                 html = (out / lang / page).read_text(encoding="utf-8")
                 head = html[: html.index("</head>")]
                 assert head.count("<style data-critical>") == 1, (lang, page)

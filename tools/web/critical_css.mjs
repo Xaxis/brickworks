@@ -22,8 +22,12 @@ import { fileURLToPath } from "node:url";
 import { PAGE_SCRIPTS, SHEETS, firstScreen, importsOf, scriptTableOf, scriptWords, scriptsOf } from "../../api/_critical.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-/// The pages drawn so, in English and in each language's copy.
-export const PAGES = ["index.html", "gallery.html"];
+/// The pages drawn so, in English and in each language's copy. Not the
+/// home: its first screen is the studio's poster, and with its 99 KB of
+/// rules inline Lighthouse's phone put that picture 0.4-0.7 s later in each
+/// of nine runs against three before it (seo2), the sheets asked late or
+/// not; it waits for site.css as before.
+export const PAGES = ["gallery.html"];
 const LANGS = ["", "de", "fr", "es"];
 
 /// [out]'s file at the site's address [src], or null.
@@ -85,7 +89,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`critical_css: ${one.page}: ${one.inline ? `${one.inline} bytes of its sheets inline` : "left as it was"}`);
   }
   if (!done.length) {
-    console.error("critical_css: no page to draw (index.html, gallery.html)");
+    console.error("critical_css: no page to draw (gallery.html)");
     process.exit(1);
   }
 }
