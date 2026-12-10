@@ -15779,7 +15779,7 @@ func _on_swatch_pressed(color_code: int) -> void:
 	# 08_painted_red.png; walkfix).
 	if not _builder.paints_any(color_code) and _shell.can("paint"):
 		var colour: PartLibrary.BrickColor = _library.color(color_code)
-		_bar.say("The selection is %s already" % (PartsDock.colour_said(colour) if colour != null
+		_bar.say("The selection is %s already" % (PartWords.colour_shown(colour) if colour != null
 			else str(color_code)))
 		return
 	_shell.run("paint")
