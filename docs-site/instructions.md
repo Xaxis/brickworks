@@ -198,6 +198,10 @@ ui:find a step by what it places
 
 **Print** at the foot of the **Booklet**'s panel (the tool bar's **Booklet**), or **File › Print instructions…** ([[Ctrl+P]]), lays the booklet out from the steps and opens it at once in a tab of its own: the cover first, then each page as it is drawn, so you can read the first steps while the last are drawn. Once it is whole, your browser's print opens over it. Brickworks keeps working meanwhile: it draws the pages in the moments you are not doing something, so a key or a click is answered at once. If your browser blocks the tab, the booklet is drawn inside Brickworks and printed from there. **Save as PDF** beside it saves the same pages as a PDF. In the desktop app both first ask where to save it, a PDF first: name it `.pdf` and the PDF is written there and opens in your PDF reader; choose **Web page** as the type and the booklet opens in your browser, to print or save as a PDF there.
 
+Where a step is seen from a side turned 60° or more from the step before, its number has the turn sign under it, as a set's booklet has; where the model is turned over, to build on its underside, the flip sign: a level line with one ring round it. Both are put in for you, and a sign you do not want is taken off its page in the page editor ([Booklet layout](/docs/booklet-layout)).
+
+The parts list at the back has every part of the model, by colour and then by size, each with how many and the number to order it by: its LEGO® element number, or, for a printed part with none known, BrickLink's number for it ("BL 973pb0538"). Its first page says how many lots and pieces there are, to count a bag of parts against.
+
 A big model's booklet takes a while to draw. Open another model, or change this one, before it is done and it stops: nothing is written, and the status bar says **Instructions stopped: the model changed**. Press it again for the model as it is now.
 
 To change how a step is printed, the paper, the cover or the layout of a page, see [Booklet layout](/docs/booklet-layout).
@@ -210,6 +214,7 @@ At the foot of the Booklet's panel, and under its **More**:
 - **Save as PDF** saves it as one PDF, its type in the file, so it reads and prints the same on any computer. Its words are words, so a reader can find and copy a step number or a part's element number.
 - **Save pages as PNG** (under **More**) saves a .zip of a picture a page, at 300 dots an inch.
 - **Save as a web page** (under **More**) saves it as one long page, or a page a step; **Open in a new tab** shows it in a tab of its own to read on screen.
+- **Seller's pack for Rebrickable…** (under **More**) saves one .zip of what selling the instructions on Rebrickable asks for, in one press: the booklet as a PDF, its cover as a picture (a PNG at 150 dots an inch), and the parts list Rebrickable's import reads (`Part,Color,Quantity`). Where there is something to look at before you upload the list, a `_check.txt` beside them names it: a part left off it, a part listed in the nearest colour still made, or a printed part LDraw records no Rebrickable number for, to match by hand when Rebrickable's import asks.
 
 The booklet's own page is 269 x 199 mm on its side, which fits A4 and US Letter turned on their side with a margin to spare, so one PDF prints on both.
 
@@ -217,6 +222,7 @@ The PDF prints Latin, Cyrillic, Greek, Hebrew and Arabic letters as you typed th
 
 <!-- covers
 ui:the booklet as a PDF and as PNG pages
+ui:the seller's booklet and pack
 -->
 
 ## On the website {#web}

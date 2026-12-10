@@ -22871,5 +22871,30 @@ msgstr "„%s“ öffnen und weiterbauen: Veröffentlichen aktualisiert seinen L
 
 msgid "“%s” is on this device now: Publish updates its link"
 msgstr "„%s“ ist jetzt auf diesem Gerät: Veröffentlichen aktualisiert seinen Link"
+
+msgid "Seller's pack for Rebrickable…"
+msgstr "Verkaufspaket für Rebrickable…"
+
+msgid "One zip: the instructions as a PDF, the parts list Rebrickable imports, and a cover picture"
+msgstr "Eine ZIP-Datei: die Bauanleitung als PDF, die Teileliste, die Rebrickable importiert, und ein Titelbild"
+
+msgid "Save the seller's pack: the instructions as a PDF, the Rebrickable parts list and a cover"
+msgstr "Verkaufspaket speichern: die Bauanleitung als PDF, die Rebrickable-Teileliste und ein Titelbild"
+
+msgid "New booklets"
+msgstr "Neue Bauanleitungen"
+
+msgid "The booklet's own page"
+msgstr "Die eigene Seite der Bauanleitung"
+
+msgid "The page every booklet is laid out on until its own page is set up: the booklet's own, or a style kept here"
+msgstr "Die Seite, auf der jede Bauanleitung gesetzt wird, bis ihre eigene Seite eingerichtet ist: die eigene der Bauanleitung oder ein hier gespeicherter Stil"
+
+msgid "New booklets are laid out on the page style “%s”"
+msgstr "Neue Bauanleitungen werden im Seitenstil „%s“ gesetzt"
+
+msgid "New booklets are laid out on the booklet's own page"
+msgstr "Neue Bauanleitungen werden auf der eigenen Seite der Bauanleitung gesetzt"
+
 msgid "You're in: what you put down shows for all. Chat is on the right."
 msgstr "Du bist dabei: Was du hinsetzt, sehen alle. Der Chat ist rechts."

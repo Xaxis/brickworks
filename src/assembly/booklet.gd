@@ -94,6 +94,11 @@ class Lot extends RefCounted:
 	var colour: String = ""
 	var element: String = ""
 	var part_id: String = ""
+	## BrickLink's number for the part (Inventory.Lot.bricklink_id): what the
+	## parts list at the end prints for a part with no LEGO® element number
+	## known, a printed head or torso, so every lot names something a shop
+	## sells it by.
+	var bricklink: String = ""
 	## Where the person keeps it (partplaces, CollectionStore.places), "" for
 	## nowhere: said under its count, "from drawer 3".
 	var place: String = ""
@@ -112,6 +117,10 @@ class Entry extends RefCounted:
 	var turn: Basis = Basis.IDENTITY
 	## Drawn from the other side to the step before: the turn sign.
 	var turned: bool = false
+	## Turned and upside down from the step before (the model rolled onto
+	## its back, to work underneath): the flip sign in the turn sign's place,
+	## as a LEGO® booklet tells turning over from turning round.
+	var flipped: bool = false
 	var awkward: bool = false
 	var section: String = ""
 	## An attach step's sub-assembly.
@@ -1380,6 +1389,14 @@ static func parts_pages(lots: Array[Lot], first_page: int,
 		y += height
 	if not page.cells.is_empty():
 		pages.append(page)
+	# What the list holds, at its head: what a seller's buyer counts their
+	# bag against, and a check that nothing was left off.
+	var pieces: int = 0
+	for lot: Lot in lots:
+		pieces += lot.count
+	if not pages.is_empty():
+		pages[0].name = "%d %s, %d %s" % [lots.size(), "lot" if lots.size() == 1 else "lots", pieces,
+			"piece" if pieces == 1 else "pieces"]
 	for index: int in pages.size():
 		pages[index].number = first_page + index
 		pages[index].progress = 1.0
@@ -1827,7 +1844,7 @@ static func _entry(entry: Entry, document: Document, out: PackedStringArray,
 			out.append(_text(named.position + Vector2(0.0, index * NAME_SIZE * NAME_LINE),
 				NAME_SIZE, _escape(lines[index]), "q nm"))
 	if entry.turned:
-		svg.append(_turn_sign(sign_rect(entry)))
+		svg.append(_flip_sign(sign_rect(entry)) if entry.flipped else _turn_sign(sign_rect(entry)))
 	for pointer: Array in entry.pointers:
 		svg.append(_arrow(pointer[0], pointer[1], "#d01012", 0.9, 2.6))
 	if not entry.note.is_empty():
@@ -2058,6 +2075,9 @@ static func cover_area(sheet: BookletSheet) -> Rect2:
 static func _parts_page(page: Page, document: Document, out: PackedStringArray) -> void:
 	var margin: float = document.sheet.margin
 	out.append(_text(Vector2(margin, margin), 6.0, "Parts", "n"))
+	if not page.name.is_empty():
+		out.append(_text(Vector2(margin + Helvetica.text_width("Parts", 6.0, true) + 3.0, margin + 2.4),
+			3.0, _escape(page.name), "e"))
 	for cell: Array in page.cells:
 		var lot: Lot = cell[0]
 		var at: Rect2 = cell[1]
@@ -2066,8 +2086,7 @@ static func _parts_page(page: Page, document: Document, out: PackedStringArray) 
 			out.append(_text(at.position - Vector2(0.0, 4.4), 2.5, _escape(heading), "e"))
 		out.append(_part(at, lot, document))
 		out.append(_text(Vector2(at.position.x, at.end.y + 0.8), 3.0, "%dx" % lot.count, "q"))
-		var label: String = lot.element if not lot.element.is_empty() else lot.part_id
-		out.append(_text(Vector2(at.position.x, at.end.y + 4.4), 2.5, _escape(label), "e"))
+		out.append(_text(Vector2(at.position.x, at.end.y + 4.4), 2.5, _escape(lot_label(lot)), "e"))
 	var foot: float = document.sheet.size().y - margin - 4.0 \
 		- (FOOTER_ROOM if not document.sheet.footer.is_empty() else 0.0)
 	var lines: int = credit_lines(document.credits, document.sheet)
@@ -2102,6 +2121,19 @@ static func credit_lines(credits: String, sheet: BookletSheet) -> int:
 		else:
 			line = longer
 	return lines
+
+
+## What the parts list prints under a part to order it by: its LEGO® element
+## number, as LEGO's own lists do; for a part with none known (a printed
+## head or torso), BrickLink's number for it, said so ("BL 973pb0538"), as
+## Studio's list prints BrickLink's; the part's own number only when neither
+## is known.
+static func lot_label(lot: Lot) -> String:
+	if not lot.element.is_empty():
+		return lot.element
+	if not lot.bricklink.is_empty():
+		return "BL " + lot.bricklink
+	return lot.part_id
 
 
 static func _part(at: Rect2, lot: Lot, document: Document) -> String:
@@ -2259,6 +2291,33 @@ static func _turn_sign(at: Rect2) -> String:
 		heads.append(drawn[1])
 	# The heads over both rings.
 	out.append("".join(heads))
+	out.append("</g>")
+	return "".join(out)
+
+
+## Turn the model over: the sign put in the turn sign's place where the step
+## is seen with the model upside down from the step before (Entry.flipped).
+## The same white rounded square, a level line across it for the axis the
+## model rolls about, and one upright ring round that axis with its head
+## coming over the top towards the reader: a turn over, never read as the
+## turn sign's turn round, whose rings cross.
+static func _flip_sign(at: Rect2) -> String:
+	var s: float = at.size.x
+	var stroke: float = s * 0.055
+	var c: Vector2 = at.get_center()
+	var out := PackedStringArray()
+	out.append("<g class=\"flip-sign\">")
+	out.append("<rect x=\"%s\" y=\"%s\" width=\"%s\" height=\"%s\" rx=\"%s\" fill=\"#fff\" stroke=\"#15191e\" stroke-width=\".35\"/>"
+		% [_n(at.position.x), _n(at.position.y), _n(s), _n(at.size.y), _n(s * 0.16)])
+	# The axis, level, past the ring on both sides.
+	out.append("<path d=\"M%s %s L%s %s\" fill=\"none\" stroke=\"#15191e\" stroke-width=\"%s\"/>"
+		% [_n3(at.position.x + s * 0.1), _n3(c.y), _n3(at.end.x - s * 0.1), _n3(c.y), _n3(stroke * 0.8)])
+	# The ring about it, from low on the left up over the top and down the
+	# right, its head low on the right pointing down: over the top and
+	# towards the reader, on a white edge so it reads over the axis.
+	var drawn: Array = _ring_arrow(c, Vector2(0.24, 0.37) * s, 130.0, 410.0, stroke, s * 0.17, true)
+	out.append(drawn[0])
+	out.append(drawn[1])
 	out.append("</g>")
 	return "".join(out)
 

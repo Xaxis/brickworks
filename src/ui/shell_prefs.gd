@@ -106,6 +106,10 @@ const DEFAULTS: Dictionary = {
 	# ("from drawer 3"), from My collection's places. Turned off on Where
 	# it's kept, for a booklet made for somebody else.
 	"booklet_places": true,
+	# sellerbook: the page style every booklet is laid out on until its own
+	# page is set up (BookletSheet.of), a style kept by its name; "" for the
+	# booklet's own page. Studio's Global Style Preset, chosen once.
+	"booklet_style": "",
 	# The parts list by where each part is kept, while there are places.
 	"parts_by_place": false,
 	# Whether the warning that this browser may clear the person's models

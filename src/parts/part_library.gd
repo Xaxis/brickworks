@@ -244,13 +244,17 @@ func bricklink_colour(code: int) -> int:
 ## The number [param shop] ("BrickLink" or "Rebrickable") lists a part
 ## under: the one LDraw records for it ("BrickLink 78c09", a ribbed hose
 ## 9L that LDraw numbers 71917), else LDraw's own, less a formed shape's
-## "-f1", which is the same part to a shop.
+## "-f1", which is the same part to a shop. The shop's name in any case, as
+## LDraw's authors write it: 8,704 parts say "Bricklink 3010pb029" and 5,564
+## "BrickLink", and up to sellerbook (12-10) only the second was read, so a
+## printed brick went on a wanted list by LDraw's number, which BrickLink
+## does not know (by_shop always read both).
 func shop_part(part_id: String, shop: String) -> String:
 	var info: PartInfo = parts.get(part_id)
 	if info != null:
-		var prefix: String = shop + " "
+		var prefix: String = shop.to_lower() + " "
 		for word: String in info.keywords:
-			if word.begins_with(prefix) and word.get_slice_count(" ") == 2:
+			if word.to_lower().begins_with(prefix) and word.get_slice_count(" ") == 2:
 				return word.get_slice(" ", 1)
 	var formed: int = part_id.rfind("-f")
 	if formed > 0 and part_id.substr(formed + 2).is_valid_int():
