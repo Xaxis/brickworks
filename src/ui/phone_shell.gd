@@ -2176,6 +2176,10 @@ func hint() -> String:
 			return _line("Tap a part to take it off", "Delete again when done")
 		"paint":
 			return _line("Tap a part to paint it")
+		"wall":
+			return _line("Drag on the plate for a wall", "round a corner for an L · tap a wall for a window")
+		"roof":
+			return _line("Tap a room's wall to lay its roof")
 	if verbs.adding and verbs.mode == "select":
 		var many: int = builder.selection.size()
 		return _line("%d selected" % many, "tap parts to add or take out · tap nothing when done") \

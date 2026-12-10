@@ -18211,6 +18211,15 @@ msgstr "Sélectionner d'autres"
 msgid "Tap a part to paint it"
 msgstr "Touchez une pièce pour la peindre"
 
+msgid "Drag on the plate for a wall"
+msgstr "Glissez sur la plaque pour tracer un mur"
+
+msgid "Drag on the plate for a wall · round a corner for an L · tap a wall for a window"
+msgstr "Glissez sur la plaque pour tracer un mur · passez un coin pour un L · touchez un mur pour une fenêtre"
+
+msgid "Tap a room's wall to lay its roof"
+msgstr "Touchez le mur d'une pièce pour poser son toit"
+
 msgid "Parts to pick one · tap a part to select · drag turns the view · pinch zooms"
 msgstr "Pièces pour en prendre une · touchez une pièce pour la sélectionner · glisser tourne la vue · pincer zoome"
 

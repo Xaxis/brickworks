@@ -18211,6 +18211,15 @@ msgstr "Weitere auswählen"
 msgid "Tap a part to paint it"
 msgstr "Ein Teil antippen, um es einzufärben"
 
+msgid "Drag on the plate for a wall"
+msgstr "Auf der Platte ziehen, um eine Wand zu zeichnen"
+
+msgid "Drag on the plate for a wall · round a corner for an L · tap a wall for a window"
+msgstr "Auf der Platte ziehen, um eine Wand zu zeichnen · um eine Ecke für ein L · eine Wand antippen für ein Fenster"
+
+msgid "Tap a room's wall to lay its roof"
+msgstr "Die Wand eines Raums antippen, um sein Dach zu legen"
+
 msgid "Parts to pick one · tap a part to select · drag turns the view · pinch zooms"
 msgstr "Teile, um eines zu nehmen · ein Teil antippen zum Auswählen · Ziehen dreht die Ansicht · zwei Finger zoomen"
 

@@ -261,7 +261,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   stacked. Wall (tool bar, Shift-W, EditVerbs mode "wall"): a drag on the plate
   (or a top) lays a 1-stud wall along the line, an L round a corner, a room on a
   Shift-drag; a drag from the end of the wall just drawn carries it on (laid again
-  whole, one undo), and one back to its start closes it. Height in bricks by the
+  whole, one undo; begun on the wall standing there, HouseTool._end_held), and one
+  back to its start closes it. On a phone (More, Tools, Wall) a finger draws the
+  same, two drags round a corner each for a room; the tool keeps the finger, so a
+  drag is no phone hold (main._tool_has_the_finger, as for the ruler and Flex),
+  and the phone's line says what Wall and Roof do. Height in bricks by the
   wheel while dragging, typed digits or the panel's stepper (11, two storeys, at
   first). HouseKit.wall lays 1 x N bricks in a running bond off the course
   below's joints, every corner woven (a corner cell one leg's on a course, the
@@ -291,8 +295,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   800 by the mouse; `-- --by-tool` headless, the suite's): 16 x 12 two-storey
   room, a door and 4 windows, a roof, in 9 actions; brick in the colour in hand,
   bond, weave, lintels, overhang, ridge, framed gables, Undo/Redo, Steep, slate
-  and thatch on hinges, a timber room beside it, refusal, Tested;
+  and thatch on hinges, a timber room beside it drawn as an L and carried round,
+  a roof run into its neighbour's refused, refusal, Tested;
   `--pantile-file=`, `--slate-file=`, `--house-file=` for `roof_audit --gate`.
+  In the browser: `tools/web/house_flow.mjs` (preview check `house`), by the
+  mouse at 1280 (10 actions or fewer, 3 minutes or less) and `--phone` by the
+  finger at 390 x 844 (15 or fewer).
 - `patterns` (`src/assembly/pattern.gd`, `src/ui/pattern_dialog.gd`; APP_UX B6):
   copies laid out at once. Straight after a `Ctrl-D` or Clone copy is put down,
   `11x` (or `11*`, `*11`) makes it one of 11 in the row, each the same move

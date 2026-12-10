@@ -161,6 +161,7 @@ func takes(event: InputEvent) -> bool:
 		if _press_at != Vector2.INF:
 			if not _dragging and _press_at.distance_to(moved.position) >= CLICK_SLOP:
 				_dragging = true
+				_press = _end_held(_press)
 			if _dragging:
 				_shift = moved.shift_pressed
 				_drag_to(moved.position)
@@ -353,6 +354,24 @@ func _carried(path: Array, base: int) -> Array:
 	var whole: Array = (chain["path"] as Array).duplicate()
 	whole.append_array(path.slice(1))
 	return [_tidy(whole), chain]
+
+
+## A drag begun on the open end of a wall this tool laid begins at that end,
+## on the wall's own level, so it carries the wall on (_chain_from). The
+## press's ray meets the wall standing there, its top or its side, not the
+## plate under it: a drag from an L's end began a new wall up its side, and
+## was refused with the plinth in the way (house_flow, an L carried round on
+## a phone). A click there is still a click on the wall.
+func _end_held(press: Dictionary) -> Dictionary:
+	if tool != "wall" or int(press.get("brick", 0)) == 0:
+		return press
+	var record: Dictionary = record_of(int(press["brick"]))
+	if record.is_empty() or str(record["kind"]) != "wall" or HouseKit.closed(record["path"]):
+		return press
+	var path: Array = record["path"]
+	if press["cell"] != path[path.size() - 1]:
+		return press
+	return {"cell": press["cell"], "base": int(record["base"]), "brick": 0, "point": press["point"]}
 
 
 ## The wall a drag from [param start] carries on: the newest open one ending
@@ -742,6 +761,7 @@ func page_state() -> Dictionary:
 	var parts: int = 0
 	var openings: int = 0
 	var newest_wall: bool = false
+	var closed: bool = false
 	for i: int in range(laid.size() - 1, -1, -1):
 		var one: Dictionary = laid[i]
 		if not _standing(one):
@@ -753,11 +773,12 @@ func page_state() -> Dictionary:
 			newest_wall = true
 			walls += 1
 			openings = (one["openings"] as Array).size()
+			closed = HouseKit.closed(one["path"])
 		else:
 			roofs += 1
 		parts += (one["ids"] as PackedInt64Array).size()
-	return {"tool": tool, "walls": walls, "roofs": roofs, "openings": openings, "parts": parts,
-		"refused": refused, "courses": courses, "busy": _busy}
+	return {"tool": tool, "walls": walls, "closed": closed, "roofs": roofs, "openings": openings,
+		"parts": parts, "refused": refused, "courses": courses, "busy": _busy}
 
 
 ## Where a browser check's pointer goes, as it asks (window.brickworksAskHouse):

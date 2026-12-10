@@ -236,12 +236,19 @@ func _run() -> void:
 	_house.choose_look("timber")
 	_ok(ShellPrefs.value(HouseTool.KEPT_STYLE) == "timber", "the style chosen is kept for the next wall", "")
 	# In front of the house, nearer the eye, so the plate there is in sight;
-	# four studs clear of it, room for both roofs' eaves.
-	await _drag(Vector2i(-6, 10), Vector2i(1, 17), true)
+	# four studs clear of it, room for both roofs' eaves. An L, then a drag
+	# from its end (on the wall standing there) carries it round and closes it.
+	await _drag_through([Vector2i(-6, 10), Vector2i(1, 10), Vector2i(1, 17)], false)
+	await _settle()
+	var ell: Dictionary = _newest("wall")
+	_ok(not ell.is_empty() and not HouseKit.closed(ell["path"]) and (ell["path"] as Array).size() == 3,
+		"an L by one drag round a corner (%s)" % _house.refused, _house.refused)
+	await _drag_through([Vector2i(1, 17), Vector2i(-6, 17), Vector2i(-6, 10)], false)
 	await _settle()
 	var timbered: Dictionary = _newest("wall")
 	_ok(str(timbered.get("look", "")) == "timber" and HouseKit.closed(timbered.get("path", [])),
-		"a timber-framed room 8 x 8 (%s)" % _house.refused, _house.refused)
+		"a drag from the L's end carries it round: a timber-framed room 8 x 8 (%s)" % _house.refused,
+		_house.refused)
 	if not timbered.is_empty():
 		_check_bond(timbered)
 		await _press_tool("mode_roof")
@@ -587,13 +594,21 @@ func _on_plate(cell: Vector2i) -> Vector2:
 
 
 func _drag(from: Vector2i, to: Vector2i, shift: bool) -> void:
-	var a: Vector2 = _on_plate(from)
-	var b: Vector2 = _on_plate(to)
+	await _drag_through([from, to], shift)
+
+
+## One drag through [param cells] on the plate, the button held all the way.
+func _drag_through(cells: Array, shift: bool) -> void:
+	var a: Vector2 = _on_plate(cells[0])
 	await _move(a, shift, false)
 	_button(a, true, shift)
 	await _frames(2)
-	for n: int in range(1, 13):
-		await _move(a.lerp(b, n / 12.0), shift, true)
+	var b: Vector2 = a
+	for i: int in range(1, cells.size()):
+		a = _on_plate(cells[i - 1])
+		b = _on_plate(cells[i])
+		for n: int in range(1, 13):
+			await _move(a.lerp(b, n / 12.0), shift, true)
 	_button(b, false, shift)
 	_actions += 1
 	await _frames(3)

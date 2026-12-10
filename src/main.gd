@@ -17490,14 +17490,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _store.laying:
 		return
 	# The ruler, while it is out, has the left button and the pointer.
-	if _measure != null and _measure.takes(event):
+	if (_measure != null and _measure.takes(event)) or (_flex != null and _flex.takes(event)) \
+			or (_house != null and _house.takes(event)):
 		_builder.hide_preview()
-		return
-	if _flex != null and _flex.takes(event):
-		_builder.hide_preview()
-		return
-	if _house != null and _house.takes(event):
-		_builder.hide_preview()
+		_tool_has_the_finger()
 		return
 	# Touch handles only what a mouse has no gesture for: holding a
 	# finger down to take a brick off, which is what a second button
@@ -18398,6 +18394,19 @@ func _fit_tool_panel(panel: Control) -> void:
 	(func() -> void:
 		panel.remove_meta(&"tool_fitting")
 		_touch.fit_panel(panel, across)).call_deferred()
+
+
+## A press a tool took (the ruler, Flex, Wall and Roof) is that tool's, the
+## finger with it: held still it is not a phone's hold, the part's actions
+## (_on_phone_hold), nor a touch screen's hold that takes a part off. The
+## tool keeps the moves that stop those, so a Wall drag on a phone had the
+## Select tool put back in hand 480 ms in, and laid nothing.
+func _tool_has_the_finger() -> void:
+	if _touch_index == -1:
+		return
+	_touch_index = -1
+	if _phone_hold != null:
+		_phone_hold.stop()
 
 
 ## A finger held still on the model, on a phone: what a right click does
