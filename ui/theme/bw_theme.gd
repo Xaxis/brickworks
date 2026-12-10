@@ -156,6 +156,14 @@ static func icons_by_the_point(per_point: float) -> void:
 			if ResourceLoader.exists(path(is_dark, is_touch)):
 				themes.append(theme(is_dark, is_touch))
 	themes.append(ThemeDB.get_default_theme())
+	# One change a theme, said once everything is set: each picture's scale
+	# and each role's width set was a theme change of its own, told to every
+	# control, several hundred in one frame, and a control that does work on
+	# each (SignInForm's faces) did it several hundred times (reds11). A
+	# picture is shared by more than one theme, so all of them hold their
+	# word until the last is set.
+	for each: Theme in themes:
+		each.set_block_signals(true)
 	var done: Dictionary = {}
 	for each: Theme in themes:
 		for type: StringName in each.get_icon_type_list():
@@ -173,6 +181,8 @@ static func icons_by_the_point(per_point: float) -> void:
 		var widths: Dictionary = _icon_widths(each)
 		for type: StringName in widths:
 			each.set_constant(&"icon_max_width", type, roundi(int(widths[type]) * factor))
+	for each: Theme in themes:
+		each.set_block_signals(false)
 		each.emit_changed()
 
 

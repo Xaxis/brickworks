@@ -370,15 +370,21 @@ func _notification(what: int) -> void:
 
 ## GitHub's mark is drawn white (github-mark-white.svg): in the words' own
 ## ink, so it is dark on a light button and white on a dark one, as the
-## site's is (polish6: the form follows light and dark now).
+## site's is (polish6: the form follows light and dark now). Set only when
+## the ink is another: each override set is a theme change of the button's.
 func _ink_github() -> void:
 	var button: Button = _ways.get("github")
 	if button == null:
 		return
-	var ink: Color = button.get_theme_color(&"font_color", &"Button")
+	var ink: Color = _role_item(button, &"font_color", false)
 	for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color",
 			&"icon_focus_color", &"icon_hover_pressed_color"]:
-		button.add_theme_color_override(state, ink)
+		if not button.has_theme_color_override(state) or button.get_theme_color(state) != ink:
+			button.add_theme_color_override(state, ink)
+
+
+## The faces a way in wears, each inset ([method _inset_marks]).
+const INSET_FACES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]
 
 
 ## Each way in with a mark, its mark [constant MARK_INSET] in from its start:
@@ -390,19 +396,54 @@ func _ink_github() -> void:
 ## so a form made dark and turned light kept the dark faces under the light
 ## theme's near-black words (uxaudit7 #1: Sign in with orangecheck on a light
 ## phone).
+## The theme's face is read through the form ([method _role_item]), never by
+## taking the button's own off, and a face is put on only when it is another:
+## each face taken off and put back was two theme changes of the button, each
+## a resize, at every theme change the form heard. A phone's shell drawing
+## the pictures by the point said hundreds in one frame, and each way in was
+## resized 100 times in it (reds11: the settle guard ended docs_shots'
+## phone picture of Share).
 func _inset_marks() -> void:
 	var marked: Array = _ways.values()
 	if _orangecheck != null:
 		marked.append(_orangecheck)
 	for button: Button in marked:
-		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-			button.remove_theme_stylebox_override(state)
-			var face: StyleBox = button.get_theme_stylebox(state)
+		for state: StringName in INSET_FACES:
+			var face: StyleBox = _role_item(button, state, true)
 			if face == null:
 				continue
 			var inset := face.duplicate() as StyleBox
 			inset.content_margin_left = MARK_INSET
-			button.add_theme_stylebox_override(state, inset)
+			if not button.has_theme_stylebox_override(state) \
+					or not _same_box(button.get_theme_stylebox(state), inset):
+				button.add_theme_stylebox_override(state, inset)
+
+
+## [param button]'s face [param item] ([param is_face]) or colour as the
+## theme draws it for the button's role now, read through the form: not the
+## button's own override (an inset face, the ink), and not the button's own
+## reading, which is still the old theme's while the form hears a change (a
+## change is told to the form before its buttons). The role's chain as the
+## engine walks it: the role, the role it is a variation of, the engine's
+## Button.
+func _role_item(button: Button, item: StringName, is_face: bool) -> Variant:
+	var type: StringName = button.theme_type_variation
+	var bases: Theme = ThemeDB.get_default_theme()
+	while type != &"" and not (has_theme_stylebox(item, type) if is_face else has_theme_color(item, type)):
+		type = bases.get_type_variation_base(type)
+	if type == &"":
+		type = &"Button"
+	return get_theme_stylebox(item, type) if is_face else get_theme_color(item, type)
+
+
+## Whether [param a] and [param b] are the same face, field by field.
+static func _same_box(a: StyleBox, b: StyleBox) -> bool:
+	if a == null or b == null or a.get_class() != b.get_class():
+		return false
+	for property: Dictionary in b.get_property_list():
+		if int(property["usage"]) & PROPERTY_USAGE_STORAGE and a.get(property["name"]) != b.get(property["name"]):
+			return false
+	return true
 
 
 ## Whether this deployment signs people in with [param name].

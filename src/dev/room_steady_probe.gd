@@ -341,8 +341,11 @@ func _select_only(ids: Array) -> void:
 	_builder.selection_changed.emit(_builder.selection.size())
 
 
+## The studio's tool bar's [param name] pressed where it is drawn. Shell.toolbar
+## is the registry's old row, made out of sight (buildlazy): pressed there, a
+## click landed on nothing (reds11).
 func _click_tool(name: String) -> void:
-	var button: Button = _shell.toolbar._buttons[name]
+	var button: Button = ((_main.get("_frame") as Node).get("tool_bar").get("buttons") as Dictionary)[name]
 	await _click(button.get_global_rect().get_center())
 
 
