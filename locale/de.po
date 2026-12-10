@@ -6993,13 +6993,13 @@ msgstr "nicht in der Bibliothek"
 msgid "There is nothing on the baseplate yet to check against your collection."
 msgstr "Auf der Grundplatte ist noch nichts, das mit deiner Sammlung abgeglichen werden kann."
 
-msgid "%s needs %s pieces. Your collection is empty, so all of it is short — add what you own on the first page."
+msgid "%s needs %s parts. Your collection is empty, so all of it is short — add what you own on the first page."
 msgstr "%s braucht %s Teile. Deine Sammlung ist leer, also fehlt alles — füge auf der ersten Seite hinzu, was du besitzt."
 
 msgid "This model"
 msgstr "Dieses Modell"
 
-msgid "%s: you own all %s pieces it needs."
+msgid "%s: you own all %s parts it needs."
 msgstr "%s: Du besitzt alle %s Teile, die es braucht."
 
 msgid "%s: %s pieces"
@@ -7035,7 +7035,7 @@ msgstr "noch %d zu finden"
 msgid "nothing is short, so there is nothing to order"
 msgstr "es fehlt nichts, also gibt es nichts zu bestellen"
 
-msgid "%s: %d pieces in %d lots"
+msgid "%s: %d parts in %d lots"
 msgstr "%s: %d Teile in %d Posten"
 
 msgid "%d lots left off: %s"
@@ -22871,3 +22871,5 @@ msgstr "„%s“ öffnen und weiterbauen: Veröffentlichen aktualisiert seinen L
 
 msgid "“%s” is on this device now: Publish updates its link"
 msgstr "„%s“ ist jetzt auf diesem Gerät: Veröffentlichen aktualisiert seinen Link"
+msgid "You're in: what you put down shows for all. Chat is on the right."
+msgstr "Du bist dabei: Was du hinsetzt, sehen alle. Der Chat ist rechts."

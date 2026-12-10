@@ -272,8 +272,24 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     # version (the model opened as a credited copy: sethub), its page, and
     # both models listed.
     assert 'href="/app?new=1&amp;library=omr-10179-1&amp;build" data-build3d' in falcon
-    assert '<a class="cta ghost" href="/app?new=1&amp;library=omr-10179-1" data-version' in falcon
+    assert '<a href="/app?new=1&amp;library=omr-10179-1" data-version' in falcon
     assert ">Make your own version</a>" in falcon and ">Build it</a>" in falcon
+    # One way in first, as a model's page has it (uxaudit7: seven buttons of one weight): Build it
+    # the one yellow, then Instructions; I have it and I want it small toggles in a row whose More
+    # holds Add to a list, Make your own version and Open its parts in the studio, each keeping its
+    # words and its tooltip.
+    acts = re.search(r'<div class="actions">(.*?)</div>', falcon, re.S).group(1)
+    assert re.findall(r"data-(build3d|steps-page|version|bin|design)\b", acts) == ["build3d", "steps-page"]
+    assert acts.count('class="cta"') == 1 and acts.index('class="cta"') < acts.index('class="cta ghost"')
+    bar = re.search(r'<div class="keep-bar action-bar" data-keep="set:10179-1".*?</details></div>', falcon, re.S).group(0)
+    assert re.search(r'<button type="button" class="cta ghost small" data-keep-main aria-pressed="false">.*?I have it', bar)
+    assert re.search(r'<button type="button" class="cta ghost small" data-keep-want aria-pressed="false">.*?I want it', bar)
+    menu = re.search(r'<details class="more-menu end set-more"><summary class="icon-btn" aria-label="More" title="More">.*?'
+                     r'<div class="menu-list">(.*?)</div></details>', bar, re.S).group(1)
+    assert re.findall(r"data-(keep-more|version|bin|design)\b", menu) == ["keep-more", "version", "bin", "design"]
+    assert ">Add to a list</span></button>" in menu and ">Open its parts in the studio</a>" in menu
+    assert 'title="Open the studio with this set&#39;s parts in its parts bin"' in menu or "this set's parts in its parts bin" in menu
+    assert "credited to whoever modelled it: change it, publish it, and it is listed on this page" in menu
     assert 'href="/library/omr-10179-1">a page of its own' in falcon and "/library/omr-10179-1_B" in falcon
     # Who modelled it heads its credit, linked to LDraw's page of it (sitebold), by the
     # minifigure made from their name, as every avatar is since avatarkit (a8ddbf0be).
@@ -297,7 +313,7 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     # No model: its picture drawn from its parts, its parts into the app, and a brief to design with them.
     assert 'src="/library/set/10497-1.jpg"' in explorer and "data-build3d" not in explorer
     assert "data-version" not in explorer
-    assert 'href="/app?new=1&amp;parts=10497-1" data-bin' in explorer
+    assert '<a class="cta" href="/app?new=1&amp;parts=10497-1" data-bin' in explorer, "its one way in where there is nothing to build"
     assert "/app?new=1&amp;assistant=on&amp;parts=10497-1&amp;brief=Design%20something%20new" in explorer
     assert 'data-parts="/library/set/10497-1/parts.json"' in explorer and 'id="owned" data-set="10497-1"' in explorer
     assert said["brief"].startswith("Design something new of your own with the parts of LEGO® set 10497-1 Galaxy Explorer")

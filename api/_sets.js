@@ -435,22 +435,29 @@ function structured(origin, entry, picture, description, at) {
 /// A set's page (/library/set/X). [chrome] the site's head, header and
 /// footer (api/_directory.js siteChrome); [held] LDraw's models of it
 /// (modelsBySet); [inside] the sets packed in it that the catalogue has;
-/// Own, Want and the lists, under a set's name on its page (lists1,
-/// web/keep.js, docs/LISTS.md): drawn the same for everybody, as the page
-/// is kept by the CDN; the person's own is asked by web/keep.js and
-/// pressed there. Each button says its own name (a toggle's stays), the
-/// group the set's.
-export function keepBarHtml(entry) {
+/// Own, Want and the rest, under a set's ways in on its page (lists1,
+/// web/keep.js, docs/LISTS.md), as a model's page lays its action bar
+/// (api/share.js actionBar; uxaudit7: seven buttons of one weight, two
+/// opening the studio with nothing to tell them apart, Build it fourth on a
+/// phone): I have it and I want it, small toggles, then More at the row's
+/// end with Add to a list and [more] (the page's other ways into the studio,
+/// markup). Drawn the same for everybody, as the page is kept by the CDN;
+/// the person's own is asked by web/keep.js and pressed there, the whole
+/// row its [data-keep], so Add to a list in More is still the set's. Each
+/// button says its own name (a toggle's stays), the group the set's.
+export function keepBarHtml(entry, { more = "" } = {}) {
   const key = `set:${String(entry.set).toLowerCase()}`;
-  return `<div class="keep-bar" data-keep="${escapeHtml(key)}" data-name="${escapeHtml(entry.name)}" role="group" `
+  const said = asText(say("More"));
+  return `<div class="keep-bar action-bar" data-keep="${escapeHtml(key)}" data-name="${escapeHtml(entry.name)}" role="group" `
     + `aria-label="${asText(say("{name} in your sets and lists", { name: entry.name }))}">`
-    + `<button type="button" class="cta ghost" data-keep-main aria-pressed="false">`
+    + `<button type="button" class="cta ghost small" data-keep-main aria-pressed="false">`
     + `<span class="off">${iconHtml("plus")}</span><span class="on">${iconHtml("check")}</span>`
     + `<span class="word">${asText(say("I have it"))}</span><span class="n" aria-hidden="true" hidden></span></button>`
-    + `<button type="button" class="cta ghost" data-keep-want aria-pressed="false">${iconHtml("like")}`
+    + `<button type="button" class="cta ghost small" data-keep-want aria-pressed="false">${iconHtml("like")}`
     + `<span class="word">${asText(say("I want it"))}</span></button>`
-    + `<button type="button" class="cta ghost" data-keep-more aria-haspopup="dialog" aria-expanded="false">`
-    + `<span class="word">${asText(say("Add to a list"))}</span>${iconHtml("down")}</button></div>`;
+    + `<details class="more-menu end set-more"><summary class="icon-btn" aria-label="${said}" title="${said}">${iconHtml("more")}</summary>`
+    + `<div class="menu-list"><button type="button" data-keep-more aria-haspopup="dialog" aria-expanded="false">`
+    + `<span class="word">${asText(say("Add to a list"))}</span></button>${more}</div></details></div>`;
 }
 
 /// How many of the set they own, to change in place (ownedparts): You own
@@ -503,6 +510,10 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
       `<a href="${at}/library?theme=${encodeURIComponent(entry.theme.slice(0, n + 1).join(" > "))}">${escapeHtml(themeSaid(name))}</a>`)]
     .join(' <span aria-hidden="true">›</span> ');
   const viewer = model ? libraryLink(model) : "";
+  // Open its parts in the studio: the page's way in where LDraw modelled no
+  // set to build ([kind] "cta"), else an item of More ("").
+  const binHtml = (kind) => `<a${kind ? ` class="${kind}"` : ""} href="${escapeHtml(binLink(entry))}" data-bin `
+    + `title="${asText(say("Open the studio with this set's parts in its parts bin"))}">${asText(say("Open its parts in the studio"))}</a>`;
   const alt = model ? say("LDraw's 3D model of {name}", { name: entry.name })
     : photo ? say("{name}, LEGO® set {set}", { name: entry.name, set: entry.set })
     : say("Some of the parts of {name}, drawn by Brickworks", { name: entry.name });
@@ -611,14 +622,13 @@ ${chrome.header}
       <p class="modelled">${escapeHtml(entry.year ? say("LEGO® set {set}, from {year}", { set: entry.set, year: entry.year })
         : say("LEGO® set {set}", { set: entry.set }))}</p>
       ${model ? modellerHtml(model, at) : ""}
-      ${keepBarHtml(entry)}
       <div class="actions">
         ${model ? `<a class="cta" href="${escapeHtml(libraryLink(model, true))}" data-build3d title="${asText(say("Open LDraw's 3D model of it in Brickworks at its first step, and build it step by step"))}">${asText(say("Build it"))}</a>
-        <a class="cta ghost" href="${escapeHtml(`${at}/library/${model.id}/steps`)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Instructions"))}</a>
-        <a class="cta ghost" href="${escapeHtml(viewer)}" data-version title="${asText(say("Open a copy of it in Brickworks, credited to whoever modelled it: change it, publish it, and it is listed on this page"))}">${asText(say("Make your own version"))}</a>` : ""}
-        ${entry.lots ? `<a class="cta${model ? " ghost" : ""}" href="${escapeHtml(binLink(entry))}" data-bin title="${asText(say("Open the studio with this set's parts in its parts bin"))}">${asText(say("Open its parts in the studio"))}</a>
-        <a class="cta ghost" href="${escapeHtml(designLink(entry, lots))}" data-design hidden title="${asText(say("Open the studio with the assistant on and a brief naming these parts, for your own AI to design with"))}">${asText(say("Design with these parts"))}</a>` : ""}
+        <a class="cta ghost" href="${escapeHtml(`${at}/library/${model.id}/steps`)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Instructions"))}</a>`
+    : entry.lots ? binHtml("cta") : ""}
       </div>
+      ${keepBarHtml(entry, { more: `${model ? `<a href="${escapeHtml(viewer)}" data-version title="${asText(say("Open a copy of it in Brickworks, credited to whoever modelled it: change it, publish it, and it is listed on this page"))}">${asText(say("Make your own version"))}</a>`
+        + (entry.lots ? binHtml("") : "") : ""}${entry.lots ? `<a href="${escapeHtml(designLink(entry, lots))}" data-design hidden title="${asText(say("Open the studio with the assistant on and a brief naming these parts, for your own AI to design with"))}">${asText(say("Design with these parts"))}</a>` : ""}` })}
       <ul class="facts pills">${facts(entry, model, at)}</ul>
     </div>
     <div class="rest">

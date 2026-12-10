@@ -202,7 +202,9 @@ try {
 
   if (withStudio) {
     console.log("\n3. Join the build: the studio's way in, then in the session");
-    const { page: tab } = await invitePage(page, { width: 1280, height: 860 });
+    // At a tablet's 1024 x 768, light, where the side columns take turns: the
+    // guest came in with the parts folded to a rail (uxaudit7 #6).
+    const { page: tab } = await invitePage(page, { width: 1024, height: 768, dark: false });
     // Pressed as a person presses it, where it is drawn.
     const join = await tab.locator("#invite-join").boundingBox();
     await tab.evaluate(() => { window.addEventListener("pagehide", () => {
@@ -246,10 +248,30 @@ try {
     }), "in Ann's session", 240).catch(() => null);
     check(`signed in, B is in Ann's session, not its owner, in ${((Date.now() - signedAt) / 1000).toFixed(1)} s`,
       Boolean(joined?.live) && joined.owner === false);
+    // Its parts as they settle: the page's state is written a frame at a
+    // time, and one read between two had 61 of 84 with nothing awaited.
+    if (joined && joined.bricks !== model.bricks.length) {
+      joined.bricks = await until(() => tab.evaluate((want) => {
+        const st = window.brickworksState || {};
+        return st.bricks === want ? st.bricks : null;
+      }, model.bricks.length), "every part of Ann's", 60).catch(async () =>
+        tab.evaluate(() => (window.brickworksState || {}).bricks ?? 0));
+    }
     check(`...with every part of Ann's: ${joined?.bricks ?? 0} of ${model.bricks.length}`, joined?.bricks === model.bricks.length);
     await wait(2000);
     await caughtUp(tab).catch(() => 0);
     await shot(tab, "3_in_the_session.png");
+    // Where the columns take turns, B lands on Parts, its search in reach, and
+    // the session a press away on the right rail (uxaudit7 #6).
+    const landed = await tab.evaluate(() => {
+      const st = window.brickworksState || {};
+      const named = window.brickworksControls || {};
+      return { columns: st.columns || {}, search: Boolean(named.parts_search) };
+    });
+    check(`at 1024, B lands on Parts with its search (${JSON.stringify(landed.columns)})`,
+      landed.columns.share === "turns" && landed.columns.parts === true && landed.search);
+    check("...and Build together is the right column's tab, on its rail, a press away",
+      landed.columns.together === true && landed.columns.rail_right === true && landed.columns.properties === false);
 
     console.log("\n4. Ann takes B out");
     const ann = await api("join", { s }, people.ann.access_token);

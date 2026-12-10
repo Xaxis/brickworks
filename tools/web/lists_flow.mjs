@@ -256,6 +256,8 @@ try {
   check(`Want: pressed ${await pressed(page, `${bar} [data-keep-want]`)}, on her wishlist ${wanted ? `(${wanted})` : "not"}`,
     (await pressed(page, `${bar} [data-keep-want]`)) === "true" && Boolean(wanted));
   await shot(page, "03_set-page-own-want-1280-light.png");
+  // Add to a list is in the row's More (uxfixP: one primary, the rest there).
+  await page.click(`${bar} .set-more > summary`);
   await page.click(`${bar} [data-keep-more]`);
   await page.waitForSelector("dialog.keep-panel[open]", { timeout: 15000 });
   const rows = await page.evaluate(() => [...document.querySelectorAll("dialog.keep-panel .keep-row")]
@@ -276,7 +278,8 @@ try {
   await shot(page, "04_set-page-panel-new-list-1280-light.png");
   await page.keyboard.press("Escape");
   const closed = await page.evaluate(() => !document.querySelector("dialog.keep-panel[open]"));
-  const focus = await page.evaluate(() => document.activeElement?.matches("[data-keep-more]") || false);
+  // Back on the More it was opened from (uxfixP: Add to a list is in the row's More, which closes as it opens).
+  const focus = await page.evaluate(() => document.activeElement?.matches("[data-keep-more], .set-more > summary") || false);
   check(`Escape closes it${focus ? ", the keyboard back on its button" : ""}`, closed && focus);
 
   // --- 4. A gallery model into the same list -----------------------------------
@@ -615,6 +618,7 @@ try {
     [`/lists?list=${listId}`, "15_lists-1280-dark.png"], [`/u/${ADA}?tab=sets&tests=1`, "16_profile-sets-1280-dark.png"]]) {
     await visit(dark, where);
     if (where.startsWith("/library/set/")) {
+      await dark.click(`${bar} .set-more > summary`);
       await dark.click(`${bar} [data-keep-more]`);
       await dark.waitForSelector("dialog.keep-panel[open]");
     }

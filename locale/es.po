@@ -6993,13 +6993,13 @@ msgstr "no está en la biblioteca"
 msgid "There is nothing on the baseplate yet to check against your collection."
 msgstr "Aún no hay nada en la placa base para comparar con tu colección."
 
-msgid "%s needs %s pieces. Your collection is empty, so all of it is short — add what you own on the first page."
+msgid "%s needs %s parts. Your collection is empty, so all of it is short — add what you own on the first page."
 msgstr "%s necesita %s piezas. Tu colección está vacía, así que falta todo: añade lo que tienes en la primera página."
 
 msgid "This model"
 msgstr "Este modelo"
 
-msgid "%s: you own all %s pieces it needs."
+msgid "%s: you own all %s parts it needs."
 msgstr "%s: tienes las %s piezas que necesita."
 
 msgid "%s: %s pieces"
@@ -7035,7 +7035,7 @@ msgstr "aún faltan %d por encontrar"
 msgid "nothing is short, so there is nothing to order"
 msgstr "no falta nada, así que no hay nada que pedir"
 
-msgid "%s: %d pieces in %d lots"
+msgid "%s: %d parts in %d lots"
 msgstr "%s: %d piezas en %d lotes"
 
 msgid "%d lots left off: %s"
@@ -22870,3 +22870,5 @@ msgstr "Abrir «%s» para seguir construyendo: Publicar actualiza su enlace"
 
 msgid "“%s” is on this device now: Publish updates its link"
 msgstr "«%s» ya está en este dispositivo: Publicar actualiza su enlace"
+msgid "You're in: what you put down shows for all. Chat is on the right."
+msgstr "Ya estás: lo que pones se ve para todos. El chat está a la derecha."
