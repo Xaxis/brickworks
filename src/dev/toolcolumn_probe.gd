@@ -166,8 +166,13 @@ func _look() -> void:
 			for child: Node in panels.get_children():
 				if child is Control and (child as Control).visible:
 					panel = child
-			if not _check("%s %s: open in the tool column beside the left panel" % [theme_name, name],
-					panel != null and column.is_visible_in_tree() and left.is_visible_in_tree()):
+			# The Booklet is a workspace (bookletws, 12-09): it folds the parts
+			# and the inspector to their rails and stands beside the page, so
+			# the left panel is out of sight while it is open, by design.
+			var workspace: bool = name == "booklet"
+			if not _check("%s %s: open in the tool column %s" % [theme_name, name,
+					"with the left panel folded to its rail" if workspace else "beside the left panel"],
+					panel != null and column.is_visible_in_tree() and left.is_visible_in_tree() != workspace):
 				await (entry[2] as Callable).call()
 				await _settle()
 				continue
@@ -256,6 +261,11 @@ func _faint_words(panel: Control) -> Array[String]:
 			fade *= (at as CanvasItem).modulate
 			at = at.get_parent()
 		fade *= control.self_modulate
+		# Words never drawn are no faint words: the Booklet's head keeps its
+		# "Step 1 of 19" at no alpha for the tooltip's sake (bookletws), the
+		# page over the view saying the same.
+		if fade.a <= 0.0:
+			continue
 		var ground: Color = _ground_of(control)
 		var seen: Color = ground.blend(ink * fade)
 		var ratio: float = _contrast(seen, ground)

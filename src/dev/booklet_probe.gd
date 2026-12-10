@@ -238,35 +238,55 @@ func _wall_and_yard(yard_z: float) -> BrickWorld:
 	return world
 
 
-## The app's own toolbar: Instructions sits after Timeline, and pressing
-## it writes the booklet of what is on the baseplate to Downloads, where
-## the desktop opens it (not here: open_when_written is off).
+## The app's own tool bar, the studio frame's (studioshell, 12-07): Booklet
+## sits among the making tools after Steps (the timeline), it opens the
+## Booklet beside the model, and the Booklet's Print writes the booklet of
+## what is on the baseplate to Downloads, where the desktop opens it (not
+## here: open_when_written is off). This read the registry's old bar of
+## pictures (Shell.toolbar) until reds9 (12-10): the frame makes that bar out
+## of sight, so "the toolbar has it" failed on every run since, while its
+## Instructions, pressed by a probe, still wrote the booklet.
 func _the_button() -> void:
-	print("\n  the app's Instructions button")
+	print("\n  the tool bar's Booklet, and its Print")
 	BookletMaker.open_when_written = false
 	var main: Node = load("res://src/main.tscn").instantiate()
 	root.add_child(main)
 	var bar: Node = null
-	var shell: Shell = null
+	var frame: Node = null
 	for _n: int in 400:
 		await process_frame
 		bar = main.get("_bar")
-		shell = main.get("_shell")
-		if bar != null and shell != null and shell.toolbar != null \
+		frame = main.get("_frame")
+		if bar != null and frame != null and frame.get("tool_bar") != null \
+				and main.get("_steps") != null \
 				and (main.get("_world") as BrickWorld).brick_count() > 1:
 			break
-	# The CAD toolbar's (Shell), the one the browser flows press as
-	# "instructions"; File > Export > Instructions runs the same command.
-	var tools: Dictionary = shell.toolbar.controls_by_name() if shell != null else {}
-	var button: Button = tools.get("instructions")
-	_assert("the toolbar has it", is_instance_valid(button) and button.is_visible_in_tree())
+	var tool_bar: Node = frame.get("tool_bar") if frame != null else null
+	var tools: Dictionary = tool_bar.call("controls_by_name") if tool_bar != null else {}
+	var button: Button = tools.get("booklet")
+	_assert("the tool bar has it", is_instance_valid(button) and button.is_visible_in_tree())
 	if not is_instance_valid(button):
 		main.queue_free()
 		return
-	var row: Node = button.get_parent()
-	var before: Node = row.get_child(button.get_index() - 1)
-	_assert("...after Timeline (%s)" % (before as Button).tooltip_text if before is Button else "?",
-		before != null and before == tools.get("tool_timeline"))
+	var steps_tool: Button = tools.get("tool_timeline")
+	_assert("...among the making tools after Steps (%s, then %s)" % [
+		steps_tool.get_meta("words", "?") if steps_tool != null else "none", button.get_meta("words", "?")],
+		steps_tool != null and steps_tool.is_visible_in_tree()
+		and steps_tool.get_parent() == button.get_parent()
+		and steps_tool.get_index() < button.get_index())
+	var steps: StepsBar = main.get("_steps") as StepsBar
+	button.pressed.emit()
+	for _n: int in 600:
+		await process_frame
+		if steps.booklet_open():
+			break
+	_assert("pressed, it opens the Booklet", steps.booklet_open())
+	var print_it: Button = steps.controls_by_name().get("booklet_print") as Button
+	_assert("...with Print in it", is_instance_valid(print_it) and print_it.is_visible_in_tree())
+	if not is_instance_valid(print_it):
+		main.queue_free()
+		return
+	button = print_it
 	# The example car, or whatever a first run puts on the baseplate.
 	var title: String = (bar as ModelBar).model_name()
 	# Into a folder of the probe's own (Download.folder), never the person's
