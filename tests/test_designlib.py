@@ -88,7 +88,7 @@ def test_thatch_has_bulk_texture_and_a_rolled_ridge() -> None:
     assert hist["3665b"] == 2 * (8 + 2), "an inverted slope under every overhang stud, both eaves"
     assert hist["30367b"] == 5, "the ridge rolled in a row of 2 x 2 domes"
     assert hist["93273"] == 0, "a curved 4 x 1 double slope only rests on a ridge strip (the audit: hovers 8 LDU)"
-    assert hist["2412b"] and hist["6141"], "grilles and studs break the straw's surface"
+    assert hist["2412b"] and not hist["6141"], "grille bands, no round-plate dots (noise, the lead's look at w8)"
     colours = Counter(p["colour"] for p in m.parts if p["part"] in ("54200", "85984"))
     assert colours[lib2.TAN] and colours[lib2.DARK_TAN]
     verge = [p for p in m.parts if p["part"] == "54200" and p["M"] in (lib2.rot_y(1), lib2.rot_y(3))]
@@ -113,6 +113,22 @@ def test_hinged_roof_tips_two_halves_on_tilting_hinges() -> None:
     assert {p["part"] for p in tipped} >= {"3938", "2412b", "54200"}, "the halves are dressed as thatch"
     # the gables are built up under the halves
     assert sum(p["note"] == "thatch gable" for p in m.parts) > 4
+
+
+def test_cottage_door_and_a_figure_at_it() -> None:
+    m = lib2.Model("door")
+    lib2.plinth(m, 0, 0, 16, 16)
+    lib2.cottage(m, 2, 1, 3, 11, 8, "thatch", seed=2, pitched=True, door=True)
+    parts = Counter(p["part"] for p in m.parts)
+    assert parts["60596"] == 1 and parts["60623"] == 1, "a door in its frame"
+    assert sum(p["note"] == "door lintel" for p in m.parts) == 1
+    ids = lib2.minifig(m, 4, 1, 12, 0)
+    fig = [m.parts[i] for i in ids]
+    assert [p["part"] for p in fig][:3] == ["3816c", "3817c", "3815b"] and len(fig) == 10
+    # the feet's middle stands between the two studs of the cells it was given, on the surface
+    legs = fig[0]
+    assert abs(legs["origin"][0] - 5 * lib2.STUD) < 1e-6 and abs(legs["origin"][1] - (8 + 28)) < 1e-6
+    assert m.problems == []
 
 
 def test_slate_courses_run_in_a_bond() -> None:
@@ -240,11 +256,11 @@ def test_props_yard_has_each_prop() -> None:
     lib2.props_yard(m, 2, 1, 0, seed=2)
     assert m.problems == []
     parts = Counter(p["part"] for p in m.parts)
-    for part in ("30055", "4740", "3062b", "30367b"):
+    for part in ("30055", "4740", "3062b", "30367b", "2489"):
         assert parts[part], part
     notes = Counter(p["note"] for p in m.parts)
-    assert notes["barrel hoop"] >= 5 and notes["barrel staves"] >= 3, "the barrels are banded"
-    assert notes["crate slats"] == 3 * 4, "three slatted crates, one stacked"
+    assert notes["barrel hoop"] == 4 and notes["barrel staves"] == 2, "two short banded casks beside the barrel"
+    assert notes["crate slats"] == 4, "one slatted crate, nothing stacked"
     hoops = [p for p in m.parts if p["note"] == "barrel hoop"]
     staves = [p for p in m.parts if p["note"] == "barrel staves"]
     assert {p["colour"] for p in hoops}.isdisjoint({p["colour"] for p in staves}), "hoops show against the staves"
