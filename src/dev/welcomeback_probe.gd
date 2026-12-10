@@ -31,25 +31,45 @@ extends "res://src/dev/studio_start_probe.gd"
 const PERSON := "Ann Probe"
 const MINE_ONE := "Pr0beMine1"
 const MINE_TWO := "Pr0beMine2"
+const MINE_THREE := "Pr0beMine3"
 
 var _tag: String = ""
 
 
-## SharedModels as api/share.js answers the account's own links.
+## SharedModels as api/share.js answers the account's own links: one with its
+## pictures (has_image, its card's .webp and its page's .png), one published
+## with none, and one that says it has a picture none of whose addresses
+## answers.
 class MineShared extends FakeShared:
 	func mine(_token: String) -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
+		var at: String = Deployment.api_base()
 		return {"code": 200, "body": {"shared": [
-			{"id": MINE_ONE, "name": "Harbour Crane", "parts": 212, "published": true,
-				"updated_at": "2026-12-08T10:00:00Z"},
-			{"id": MINE_TWO, "name": "Tiny Lighthouse", "parts": 64, "published": true,
-				"updated_at": "2026-12-01T10:00:00Z"}]}}
+			{"id": MINE_ONE, "name": "Harbour Crane", "parts": 212, "published": true, "has_image": true,
+				"image": "%s/m/%s.png" % [at, MINE_ONE], "updated_at": "2026-12-08T10:00:00Z"},
+			{"id": MINE_TWO, "name": "Tiny Lighthouse", "parts": 64, "published": true, "has_image": false,
+				"image": "%s/m/%s.png" % [at, MINE_TWO], "updated_at": "2026-12-01T10:00:00Z"},
+			{"id": MINE_THREE, "name": "Canal Barge", "parts": 120, "published": true, "has_image": true,
+				"image": "%s/m/%s.png" % [at, MINE_THREE], "updated_at": "2026-11-20T10:00:00Z"}]}}
 
 	# A link of theirs as api/share.js ?op=fetch answers it, named as listed.
 	func fetch(id: String, _version: int = 0) -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		return {"code": 200, "body": {"id": id, "name": "Harbour Crane" if id == MINE_ONE else "Tiny Lighthouse",
 			"author": "Ann Probe", "licence": "CC-BY-4.0", "parts": 25, "model": model_text, "version": 1}}
+
+
+## The pictures as the deployment serves them: Harbour Crane's card picture
+## (a photograph from the fixtures), nothing for any other.
+class MinePictures extends ModelLibrary:
+	var asked: PackedStringArray = PackedStringArray()
+
+	func fetch(url: String, _most: int, _job: Working.Job = null, _headers := PackedStringArray()) -> Dictionary:
+		asked.append(url)
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		if url.contains(MINE_ONE) and url.ends_with(".webp"):
+			return {"code": 200, "bytes": FileAccess.get_file_as_bytes("res://tests/fixtures/photos/3001.jpg")}
+		return {"code": 404, "bytes": PackedByteArray()}
 
 
 func _run() -> void:
@@ -135,13 +155,35 @@ func _run() -> void:
 	# The token as a renewed session has it, then the account's links asked.
 	account._access = TOKEN
 	account._expires_at = Time.get_unix_time_from_system() + 3600.0
+	var served := MinePictures.new()
+	start.set("pictures", served)
 	await start.call("_ask_mine")
+	# Each tile's picture landed, or its mark: at most 10 s.
+	var shown: Array = []
+	for _n: int in 600:
+		await process_frame
+		shown = _shared_pictures(start)
+		if shown.size() == 3 and shown.all(func(rect: TextureRect) -> bool: return rect.texture != null):
+			break
 	await _a_while(10)
 	await _settle()
 	named = start.call("controls_by_name")
 	said = _text_on(start)
-	_check(said.contains("Shared by you") and named.has("start_shared_0") and named.has("start_shared_1"),
-		"Shared by you lists the account's two links: %s" % said.contains("Harbour Crane"))
+	_check(said.contains("Shared by you") and named.has("start_shared_0") and named.has("start_shared_2"),
+		"Shared by you lists the account's three links: %s" % said.contains("Harbour Crane"))
+	var whole: bool = shown.size() == 3 and (shown[0] as TextureRect).texture != null \
+		and not (shown[0] as TextureRect).has_meta("mark") and (shown[0] as TextureRect).texture.get_width() > 64
+	_check(whole, "Harbour Crane's tile shows its picture, the card's as the gallery shows it (%s)"
+		% (", ".join(served.asked.slice(0, 1)) if not served.asked.is_empty() else "none asked"))
+	var marked: bool = shown.size() == 3 and (shown[1] as TextureRect).has_meta("mark") \
+		and (shown[1] as TextureRect).texture != null
+	_check(marked and not Array(served.asked).any(func(url: String) -> bool: return url.contains(MINE_TWO)),
+		"Tiny Lighthouse, shared with no picture, wears the brick mark and asks for none")
+	var fell: bool = shown.size() == 3 and (shown[2] as TextureRect).has_meta("mark") \
+		and served.asked.has("%s/m/%s.png" % [Deployment.api_base(), MINE_THREE])
+	_check(fell, "Canal Barge, whose card and page pictures do not come, tried both and wears the mark")
+	_check(shown.size() == 3 and shown.all(func(rect: TextureRect) -> bool: return rect.texture != null),
+		"no tile is an empty box")
 	await _picture("%s_2_shared_by_you.png" % _tag)
 
 	print("\n(d) Open…")
@@ -175,6 +217,17 @@ func _run() -> void:
 	_check(store.title.begins_with("Harbour Crane"), "...named as it was shared: %s" % store.title)
 	await _picture("%s_4_own_link_open.png" % _tag)
 	_finish()
+
+
+## The picture of each Shared by you tile, in order.
+func _shared_pictures(start: Control) -> Array:
+	var out: Array = []
+	var named: Dictionary = start.call("controls_by_name")
+	for n: int in 3:
+		var tile: Control = named.get("start_shared_%d" % n)
+		if tile != null:
+			out.append(tile.find_child("Shown", true, false) as TextureRect)
+	return out
 
 
 ## Every Label's and Button's words now shown under [param node].

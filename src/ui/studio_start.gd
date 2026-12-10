@@ -435,7 +435,8 @@ func _fill_mine() -> void:
 		var parts: Variant = one.get("parts")
 		var facts: String = "%s · %s" % [_parts_words(int(parts) if parts is float or parts is int else 0),
 			_ago_iso(str(one.get("updated_at", "")))]
-		var tile: Button = _tile(str(one.get("name", "")), facts, _picture_of(id), PICTURE)
+		var tile: Button = _tile(str(one.get("name", "")), facts, "", PICTURE)
+		_shared_picture(tile.find_child("Shown", true, false) as TextureRect, one)
 		tile.tooltip_text = tr("Open “%s” to build on it: Publish updates its link") % str(one.get("name", ""))
 		tile.pressed.connect(func() -> void:
 			_chose({"what": "shared", "id": id})
@@ -446,6 +447,51 @@ func _fill_mine() -> void:
 		n += 1
 	_counted()
 	_lay()
+
+
+## A share's own picture on its Shared by you tile, as the gallery's card and
+## its page show it: its card's (/m/<id>.webp), else its page's (the row's
+## image, /m/<id>.png); one with no picture at all, or none to be had, wears
+## the quiet brick mark on the card's ground ([method _mark_into]), never an
+## empty box (the lead, 12-10: the tiles stood as blank grey boxes).
+func _shared_picture(shown: TextureRect, one: Dictionary) -> void:
+	if shown == null:
+		return
+	if one.get("has_image") == false:
+		_mark_into(shown)
+		return
+	BwSkeleton.cover(shown.get_parent() as Control, 1, 6.0)
+	var page: String = str(one.get("image", "")) if one.get("image") is String else ""
+	if page.begins_with("/"):
+		page = Deployment.api_base() + page
+	_picture_into(shown, _picture_of(str(one.get("id", ""))), func() -> void:
+		if page.begins_with("http"):
+			_picture_into(shown, page, _mark_into.bind(shown))
+		else:
+			_mark_into(shown))
+
+
+## How tall the brick mark stands on a tile with no picture, in units.
+const MARK_TALL := 40.0
+
+
+## [param shown]'s tile given the quiet brick mark (BwLineIcons' brick, the
+## status words' ink) at its own size in the middle of the card's ground,
+## drawn at the window's pixels: a model with no picture to show.
+func _mark_into(shown: TextureRect) -> void:
+	if not is_instance_valid(shown):
+		return
+	BwSkeleton.clear(shown.get_parent() as Control)
+	var pixels: int = maxi(roundi(MARK_TALL * Icons.density(self)), 1)
+	var drawn := Image.new()
+	if drawn.load_svg_from_string(BwLineIcons.svg("brick", 24), float(pixels) / 24.0) != OK:
+		return
+	var mark := ImageTexture.create_from_image(drawn)
+	mark.set_size_override(Vector2i(roundi(MARK_TALL), roundi(MARK_TALL)))
+	shown.texture = mark
+	shown.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	shown.self_modulate = Color(BwTokens.colour("ink_soft", BwTheme.dark), 0.7)
+	shown.set_meta("mark", true)
 
 
 ## Continue from the account's list (CloudModels.listed), newest first,
