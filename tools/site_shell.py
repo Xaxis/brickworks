@@ -135,8 +135,13 @@ def main(argv: list[str]) -> int:
     check = "--check" in argv
     head, header, footer = shell()
     differ = []
-    for path in pages():
-        want, have = stamped(path, head, header, footer), path.read_text(encoding="utf-8")
+    # And the design kit (never served; design_flow's /_kit) shows the footer
+    # as every page has it: its own copy had fallen three links behind.
+    kit = WEB / "_kit.html"
+    wanted = [(path, stamped(path, head, header, footer)) for path in pages()]
+    wanted.append((kit, FOOTER.sub(lambda _: footer, kit.read_text(encoding="utf-8"), count=1)))
+    for path, want in wanted:
+        have = path.read_text(encoding="utf-8")
         # A page written last year is the shell's all the same: what is
         # served is dated as it is built.
         if want == have or (check and dated(want, "") == dated(have, "")):

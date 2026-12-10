@@ -170,20 +170,13 @@ main > section.specimen { display: grid; gap: var(--s-3); padding: var(--s-6) 0;
 			<div class="foot-brand">
 				<a class="mark" href="/"><span class="chip" aria-hidden="true"></span>Brickworks</a>
 				<p>A CAD for LEGO® models.</p>
-				<div class="theme-choice"><span aria-hidden="true">Theme</span>
-					<div class="segmented" role="group" aria-label="Theme">
-						<button type="button" data-theme-choice="system" aria-pressed="true">System</button>
-						<button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
-						<button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
-					</div>
-				</div>
 			</div>
 			<nav class="foot-links" aria-label="More">
 				<div>
 					<p class="foot-h" id="foot-product">Product</p>
 					<ul aria-labelledby="foot-product">
 						<li><a href="/app">Open the studio</a></li>
-						<li><a href="/download">Download</a></li>
+						<li><a href="/download">Desktop app</a></li>
 						<li><a href="/plans">Plans</a></li>
 						<li><a href="/changelog">Changelog</a></li>
 					</ul>
@@ -192,8 +185,9 @@ main > section.specimen { display: grid; gap: var(--s-3); padding: var(--s-6) 0;
 					<p class="foot-h" id="foot-community">Community</p>
 					<ul aria-labelledby="foot-community">
 						<li><a href="/gallery">Gallery</a></li>
-						<li><a href="/library">LDraw library</a></li>
-						<li><a href="/challenge">Challenge</a></li>
+						<li><a href="/talk">Talk</a></li>
+						<li><a href="/library">Sets</a></li>
+						<li><a href="/challenge">Challenges</a></li>
 						<li><a href="/gallery-lists">Lists</a></li>
 					</ul>
 				</div>
@@ -204,6 +198,7 @@ main > section.specimen { display: grid; gap: var(--s-3); padding: var(--s-6) 0;
 						<li><a href="/faq">FAQ</a></li>
 						<li><a href="/compare">Compare</a></li>
 						<li><a href="/guidelines">Guidelines</a></li>
+						<li><a href="/feedback" data-feedback>Send feedback</a></li>
 					</ul>
 				</div>
 				<div>
@@ -212,12 +207,31 @@ main > section.specimen { display: grid; gap: var(--s-3); padding: var(--s-6) 0;
 						<li><a href="/privacy">Privacy</a></li>
 						<li><a href="/terms">Terms</a></li>
 						<li><a href="/takedown">Takedown</a></li>
+						<li><a href="/terms#notices">Notices</a></li>
 					</ul>
 				</div>
 			</nav>
 		</div>
+		<div class="foot-bar">
+			<p class="foot-copy" translate="no">©&nbsp;<span class="foot-years">2026</span> Brickworks</p>
+			<div class="foot-prefs">
+				<div class="segmented" role="group" aria-label="Theme">
+					<button type="button" data-theme-choice="system" aria-pressed="true">System</button>
+					<button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+					<button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+				</div>
+				<label class="foot-lang"><span class="visually-hidden">Language</span><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#globe"></use></svg>
+					<select data-lang-choice translate="no">
+						<option value="en" lang="en">English</option>
+						<option value="de" lang="de">Deutsch</option>
+						<option value="fr" lang="fr">Français</option>
+						<option value="es" lang="es">Español</option>
+					</select>
+				</label>
+			</div>
+		</div>
 		<div class="legal">
-			<p>LEGO® is a trademark of the LEGO Group of companies which does not sponsor, authorize or endorse this site. LEGO® Art, Technic, the Minifigure and the Brick and Knob configurations are also trademarks of the LEGO Group. Parts from the LDraw™ library (CC BY). <a href="/terms#notices">Notices</a></p>
+			<p>LEGO® is a trademark of the LEGO Group of companies which does not sponsor, authorize or endorse this site. LEGO® Art, Technic, the Minifigure and the Brick and Knob configurations are also trademarks of the LEGO Group. Parts from the LDraw™ library (CC BY).</p>
 		</div>
 	</div>
 </footer>
