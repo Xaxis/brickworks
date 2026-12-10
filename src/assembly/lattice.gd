@@ -1689,6 +1689,41 @@ func _column_top_at(column: Vector2i) -> int:
 	return top
 
 
+## Each column bucket's bricks, the highest top first (a brick with no bound
+## first of all), worked out once a [member revision] ([method rise_footing]):
+## a drag over a tower's columns read every brick of each at every move, 8 to
+## 21 ms of a move on Orthanc (bigdrag).
+var _by_top: Dictionary = {}
+var _by_top_revision: int = -1
+
+
+func _column_by_top(column: Vector2i) -> PackedInt64Array:
+	if _by_top_revision != revision:
+		_by_top.clear()
+		_by_top_revision = revision
+	var known: Variant = _by_top.get(column)
+	if known != null:
+		return known
+	var out := PackedInt64Array()
+	var here: Variant = _column_bucket.get(column)
+	if here != null:
+		var ids: PackedInt64Array = here
+		# Sorted natively: each key the depth under the highest top, over its
+		# place in the column.
+		var keys := PackedInt64Array()
+		keys.resize(ids.size())
+		for n: int in ids.size():
+			var bound: PackedInt32Array = _bounds.get(ids[n], PackedInt32Array())
+			var top: int = bound[4] if bound.size() == 6 else 1 << 29
+			keys[n] = (((1 << 30) - top) << 24) | n
+		keys.sort()
+		out.resize(ids.size())
+		for n: int in keys.size():
+			out[n] = ids[keys[n] & ((1 << 24) - 1)]
+	_by_top[column] = out
+	return out
+
+
 ## Whether anything's bound reaches up into [param box] from the columns
 ## under it: false where every column bucket its x and z reach tops out at
 ## or under its bottom, so that [method near_bounds] would find nothing.
@@ -3222,16 +3257,17 @@ func rise_footing(footing: Footing, floor_cell: int, by_x: int, by_z: int) -> in
 		if (order[k] >> 24) - (1 << 30) <= rise:
 			break
 		var i: int = (order[k] & ((1 << 24) - 1)) * 3
-		var here: Variant = _column_bucket.get(Vector2i(reached[i] + qx, reached[i + 1] + qz))
-		if here == null:
-			continue
-		for brick_id: int in here:
+		# Highest top first: once one cannot reach over the rise found, none
+		# after it can, and the rest of the column is left unread.
+		for brick_id: int in _column_by_top(Vector2i(reached[i] + qx, reached[i + 1] + qz)):
+			var bound: PackedInt32Array = _bounds.get(brick_id, PackedInt32Array())
+			if bound.size() == 6 and bound[4] - low <= rise:
+				break
 			if seen.has(brick_id):
 				continue
 			seen[brick_id] = true
-			var bound: PackedInt32Array = _bounds.get(brick_id, PackedInt32Array())
-			if bound.size() == 6 and (bound[4] - low <= rise or bound[0] >= hi_x
-					or lo_x >= bound[3] or bound[2] >= hi_z or lo_z >= bound[5]):
+			if bound.size() == 6 and (bound[0] >= hi_x or lo_x >= bound[3] or bound[2] >= hi_z
+					or lo_z >= bound[5]):
 				continue
 			var theirs: PackedInt32Array = _boxes.get(brick_id, PackedInt32Array())
 			var m: int = 0

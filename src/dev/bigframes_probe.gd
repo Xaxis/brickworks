@@ -437,6 +437,14 @@ func _drag(name: String) -> void:
 	# Let go where it last stood clear, as a person brings it back there.
 	var end: Vector2 = last_clear if last_clear.x >= 0.0 else at
 	await _feed(_motion(end, end - last))
+	# Held still there: the marks round the hand found again (JointMarks waits
+	# for the hand to stand while parts carried move).
+	var marks: Node = _shell.joint_marks if _shell != null else null
+	if marks != null and bool(marks.get("on")):
+		var worked: int = int(marks.get("worked"))
+		await _frames(4)
+		_check(int(marks.get("worked")) > worked, "%s: the marks round the hand found once it stands (%d)"
+			% [name, int(marks.get("worked")) - worked])
 	_tag = "let go"
 	await _feed(_button(end, false))
 	await _frames(3)
@@ -550,6 +558,18 @@ func _said_frames(model: String, tag: String, said: String) -> Dictionary:
 	var after: Dictionary = _centiles(engine)
 	print("      %-58s %8.2f %8.2f %8.2f" % ["(not the frame's: the engine's sleep and drawing after)",
 		after["p50"], after["p95"], after["most"]])
+	# The slowest few, each whole: what the 95th centile is made of.
+	var slowest: Array = _timed.filter(func(frame: Dictionary) -> bool:
+		return str(frame["tag"]) == tag and not frame.has("held") and frame.has("end"))
+	slowest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["end"]) - int(a["begin"]) > int(b["end"]) - int(b["begin"]))
+	for frame: Dictionary in slowest.slice(0, 4):
+		var laps: Array = (frame["laps"] as Dictionary).keys().filter(func(lap: String) -> bool:
+			return float(frame["laps"][lap]) >= 0.5).map(func(lap: String) -> String:
+				return "%s %.1f" % [lap, float(frame["laps"][lap])])
+		print("      slow: %.2f ms (input %.2f, nodes %.2f); laps (the clock's) %s"
+			% [(int(frame["end"]) - int(frame["begin"])) / 1000.0, int(frame.get("input", 0)) / 1000.0,
+			(int(frame.get("last", 0)) - int(frame.get("first", 0))) / 1000.0, ", ".join(laps)])
 	return stats
 
 
