@@ -324,6 +324,12 @@ func _apply_folds() -> void:
 				var button: BwToolButton = each[command]
 				button.word = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
 				button.custom_minimum_size = TOOL if worded == 1 else (TOOL_TIGHT if tight else TOOL_NARROW)
+	# Wall and Roof, in the Tools menu's Tool and by their keys, where the bar
+	# has no room for them (Folds house_tools).
+	var house: bool = not Folds.on(&"house_tools")
+	for command: String in ["mode_wall", "mode_roof"]:
+		if buttons.has(command) and (buttons[command] as Control).visible != house:
+			(buttons[command] as Control).visible = house
 	# Snap's and Turn's words, their name and their choice: the picture and
 	# the chevron stay, the choice in the tooltip and on the status line.
 	var named: bool = not Folds.on(&"picker_words")

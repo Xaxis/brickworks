@@ -123,6 +123,8 @@ const PRESET_KEYS: Dictionary = {
 		"mode_move": SHIFT | KEY_X, "mode_rotate": SHIFT | KEY_O, "mode_hinge": SHIFT | KEY_I,
 		"mode_clone": SHIFT | KEY_V, "mode_paint": SHIFT | KEY_P, "mode_hide": SHIFT | KEY_G,
 		"mode_delete": SHIFT | KEY_DELETE,
+		# wallroof: Wall beside W, Roof on U (R and its Shift turn a part).
+		"mode_wall": SHIFT | KEY_W, "mode_roof": SHIFT | KEY_U,
 		"select_colour": ALT | KEY_C, "select_part": ALT | KEY_P,
 		"select_connected": ALT | KEY_J, "select_inverse": ALT | KEY_I,
 		# The step showing moved, merged and taken out, Alt beside the keys

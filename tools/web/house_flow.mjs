@@ -1,14 +1,17 @@
-// The ten-minute house, by the mouse in the browser (wallroof, 12-10;
-// bench/results/beatall-2026-12-10/AHEAD.md change 3): from a blank studio at
-// 1280 x 800, the tool bar's Wall, one Shift-drag across the plate for a
-// 16 x 12 room two storeys high, a click low on its front wall for a door and
-// four higher for windows, the tool bar's Roof and a click on the wall. Each
-// act is read back off the app (brickworksState.house: walls, openings, roofs,
-// parts, why not) and counted; the bar is 10 actions or fewer and 3 minutes or
-// less, every act one step to undo, and the roof standing on the walls.
+// The ten-minute house in the browser (wallroof, 12-10; bench/results/
+// beatall-2026-12-10/AHEAD.md change 3), as a person does it, every act
+// counted. At 1280 x 800 by the mouse: the tool bar's Wall, one Shift-drag
+// across the plate for a 16 x 12 room two storeys high, a click low on its
+// front wall for a door and four higher for windows, the tool bar's Roof and a
+// click on the wall: the bar is 10 actions or fewer and 3 minutes or less.
+// On a phone (--phone, 390 x 844 at 3x, touch) by the finger: More, Tools and
+// Wall tool; two drags, each round a corner, the second closing the room
+// where the first began (a finger has no Shift); five taps; More, Tools, Roof
+// tool and a tap: the bar is 15 or fewer. Each act is read back off the app
+// (brickworksState.house: walls, openings, roofs, parts, why not).
 //
 //   python3 tools/web/serve.py build/web PORT &
-//   node --env-file=.env tools/web/house_flow.mjs --url=http://127.0.0.1:PORT/index.html --out=DIR
+//   node --env-file=.env tools/web/house_flow.mjs --url=http://127.0.0.1:PORT/index.html --out=DIR [--phone]
 //
 // Where the pointer goes is asked of the app (window.brickworksAskHouse): the
 // middle of a plate cell, and a stud and course on the face of the wall most
@@ -27,12 +30,18 @@ const first = args.bypass
   ? `${url}${url.includes("?") ? "&" : "?"}x-vercel-protection-bypass=${args.bypass}&x-vercel-set-bypass-cookie=true`
   : url;
 const out = resolve(String(args.out || "shots/house"));
-const W = 1280;
-const H = 800;
+const PHONE = Boolean(args.phone);
+const W = PHONE ? 390 : 1280;
+const H = PHONE ? 844 : 800;
+const MOST = PHONE ? 15 : 10;
 mkdirSync(out, { recursive: true });
 
 const browser = await launch();
-const page = await browser.newPage({ viewport: { width: W, height: H } });
+const context = await browser.newContext(PHONE
+  ? { viewport: { width: W, height: H }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+  : { viewport: { width: W, height: H } });
+const page = await context.newPage();
+const cdp = PHONE ? await context.newCDPSession(page) : null;
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
 const said = [];
@@ -47,9 +56,10 @@ function check(what, ok, detail = "") {
 }
 const state = async () => (await page.evaluate(() => window.brickworksState || {})) || {};
 const house = async () => (await state()).house || {};
+const controls = async () => (await page.evaluate(() => window.brickworksControls || {})) || {};
 async function where(name, seconds = 240) {
   for (let n = 0; n < seconds * 2; n++) {
-    const at = (await page.evaluate(() => window.brickworksControls || {}))[name];
+    const at = (await controls())[name];
     if (at) return at;
     await page.waitForTimeout(500);
   }
@@ -68,7 +78,7 @@ async function until(test, seconds = 60) {
 let shot = 0;
 async function picture(name) {
   shot += 1;
-  await page.screenshot({ path: `${out}/${String(shot).padStart(2, "0")}_${name}.png` }).catch(() => {});
+  await page.screenshot({ path: `${out}/${W}_${String(shot).padStart(2, "0")}_${name}.png` }).catch(() => {});
 }
 // Where the app says the pointer goes, asked as a check asks it.
 async function spots(ask) {
@@ -80,12 +90,88 @@ async function spots(ask) {
   }
   throw new Error(`the app never said where ${JSON.stringify(ask)} is`);
 }
-// New's question answered as clearing the model (placing_flow's).
-async function clearedByNew() {
+
+let actions = 0;
+let began = 0;
+// A press, by the mouse or a fingertip.
+async function tap(at) {
+  if (PHONE) await page.touchscreen.tap(at.x ?? at[0], at.y ?? at[1]);
+  else await page.mouse.click(at.x ?? at[0], at.y ?? at[1]);
+  actions += 1;
+  await page.waitForTimeout(PHONE ? 450 : 250);
+}
+// A drag through [points] ([x, y] each), the button or the finger held.
+async function drag(points, shift = false) {
+  const steps = [];
+  for (let i = 1; i < points.length; i++) {
+    for (let n = 1; n <= 10; n++) {
+      steps.push([points[i - 1][0] + (points[i][0] - points[i - 1][0]) * n / 10,
+        points[i - 1][1] + (points[i][1] - points[i - 1][1]) * n / 10]);
+    }
+  }
+  if (PHONE) {
+    const touch = (type, at) => cdp.send("Input.dispatchTouchEvent", { type,
+      touchPoints: at ? [{ x: at[0], y: at[1], id: 1, radiusX: 4, radiusY: 4, force: 1 }] : [] });
+    await touch("touchStart", points[0]);
+    for (const at of steps) {
+      await touch("touchMove", at);
+      await page.waitForTimeout(40);
+    }
+    await touch("touchEnd", null);
+  } else {
+    await page.mouse.move(points[0][0], points[0][1]);
+    if (shift) await page.keyboard.down("Shift");
+    await page.mouse.down();
+    for (const at of steps) {
+      await page.mouse.move(at[0], at[1]);
+      await page.waitForTimeout(40);
+    }
+    await page.mouse.up();
+    if (shift) await page.keyboard.up("Shift");
+  }
+  actions += 1;
+  await page.waitForTimeout(300);
+}
+// One act's end: the tools not busy and the house as [test] says.
+async function acted(test, seconds = 120) {
+  return until((s) => !(s.house || {}).busy && test(s.house || {}, s), seconds);
+}
+// A tool chosen as a person chooses it: the tool bar's button, or on a phone
+// More, its Tools and the tool's row.
+async function chooseTool(command) {
+  if (!PHONE) {
+    await tap(await where(`tool_${command}`, 60));
+    return;
+  }
+  await tap(await where("phone_more", 60));
+  await tap(await where("phone_tile_tools", 30));
+  await tap(await where(`phone_row_${command}`, 30));
+  // A sheet still over the model is one more tap to put away.
+  const named = await controls();
+  if (named.phone_sheet_more_done) await tap(named.phone_sheet_more_done);
+}
+// New's question answered as clearing the model (placing_flow's); a phone's New
+// is More, Open's row. Not counted: the bar starts at a blank studio.
+async function blank() {
+  if (PHONE) {
+    const more = await where("phone_more", 60);
+    await page.touchscreen.tap(more.x, more.y);
+    await page.waitForTimeout(600);
+    const open = await where("phone_tile_open", 30);
+    await page.touchscreen.tap(open.x, open.y);
+    await page.waitForTimeout(600);
+    const fresh = await where("phone_row_new", 30);
+    await page.touchscreen.tap(fresh.x, fresh.y);
+  } else {
+    const fresh = await where("new");
+    await page.mouse.click(fresh.x, fresh.y);
+  }
+  await page.waitForTimeout(1500);
   for (let n = 0; n < 40 && (await state()).bricks > 0; n++) {
-    const shown = await page.evaluate(() => window.brickworksControls || {});
+    const shown = await controls();
     if (shown.new_discard) {
-      await page.mouse.click(shown.new_discard.x, shown.new_discard.y);
+      if (PHONE) await page.touchscreen.tap(shown.new_discard.x, shown.new_discard.y);
+      else await page.mouse.click(shown.new_discard.x, shown.new_discard.y);
       await page.waitForTimeout(1500);
     } else {
       await page.waitForTimeout(500);
@@ -93,58 +179,42 @@ async function clearedByNew() {
   }
 }
 
-let actions = 0;
-let began = 0;
-// The tool bar's button for [command], pressed as a person presses it.
-async function press(command) {
-  const at = await where(`tool_${command}`, 60);
-  await page.mouse.click(at.x, at.y);
-  actions += 1;
-  await page.waitForTimeout(400);
-}
-// One act's end: the history one step deeper, the house as [test] says.
-async function acted(test, seconds = 120) {
-  return until((s) => !(s.house || {}).busy && test(s.house || {}, s), seconds);
-}
-
 try {
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
-  await where("model_name", Number(args.wait || 400));
+  await where(PHONE ? "phone_more" : "model_name", Number(args.wait || 400));
   await page.waitForTimeout(8000);
-  const fresh_ = await where("new");
-  await page.mouse.click(fresh_.x, fresh_.y);
-  await page.waitForTimeout(1500);
-  await clearedByNew();
+  await blank();
   await askApp(page, "Layout");
-  log(`a blank studio: ${(await state()).bricks} parts`);
+  log(`a blank studio at ${W} x ${H}${PHONE ? ", a phone" : ""}: ${(await state()).bricks} parts`);
   await picture("blank");
 
   began = Date.now();
-  log("\n1. the tool bar's Wall");
-  await press("mode_wall");
+  log("\n1. the Wall tool");
+  await chooseTool("mode_wall");
   let s = await until((now) => (now.house || {}).tool === "wall", 20);
-  check("Wall is on", (s.house || {}).tool === "wall", JSON.stringify(s.house));
+  check(`Wall is on (${actions} actions)`, (s.house || {}).tool === "wall", JSON.stringify(s.house));
   await picture("wall_tool");
 
-  log("\n2. a Shift-drag across the plate: a room 16 x 12");
-  const plate = await spots({ cells: [[-8, -6], [7, 5]] });
-  const [a, b] = plate.cells;
-  await page.mouse.move(a[0], a[1]);
-  await page.keyboard.down("Shift");
-  await page.mouse.down();
-  for (let n = 1; n <= 16; n++) {
-    await page.mouse.move(a[0] + (b[0] - a[0]) * n / 16, a[1] + (b[1] - a[1]) * n / 16);
-    await page.waitForTimeout(60);
+  log("\n2. a room 16 x 12 across the plate");
+  const plate = await spots({ cells: [[-8, -6], [7, -6], [7, 5], [-8, 5]] });
+  const [a, b, c, d] = plate.cells;
+  if (PHONE) {
+    // Round one corner and on to the opposite one; then on round the other
+    // two, back to where it began.
+    await drag([a, b, c]);
+    s = await acted((h) => h.walls >= 1);
+    check(`an L was laid: ${(s.house || {}).parts} parts`, (s.house || {}).walls === 1, JSON.stringify(s.house));
+    await picture("l_wall");
+    await drag([c, d, a]);
+  } else {
+    await drag([a, c], true);
   }
-  await page.mouse.up();
-  await page.keyboard.up("Shift");
-  actions += 1;
-  s = await acted((h) => h.walls >= 1);
-  check(`a room was laid: ${(s.house || {}).parts} parts`, (s.house || {}).walls === 1 && (s.house || {}).parts > 100,
-    JSON.stringify(s.house));
+  s = await acted((h) => h.walls >= 1 && h.parts > 150);
+  check(`a room was laid: ${(s.house || {}).parts} parts (${actions} actions)`,
+    (s.house || {}).walls === 1 && (s.house || {}).parts > 150, JSON.stringify(s.house));
   await picture("room");
 
-  log("\n3. a door and four windows, a click each");
+  log("\n3. a door and four windows, a press each");
   const front = await spots({ faces: [] });
   const posts = front.posts || [];
   const middles = posts.slice(0, -1).map((p, i) => Math.floor((p + posts[i + 1]) / 2));
@@ -154,21 +224,19 @@ try {
   for (const [along, course, kind] of asks) {
     const before = (await house()).openings || 0;
     const face = (await spots({ faces: [[along, course]] })).faces[0];
-    await page.mouse.click(face[0], face[1]);
-    actions += 1;
+    await tap(face);
     s = await acted((h) => (h.openings || 0) > before || String(h.refused || "").length > 0, 60);
     check(`a ${kind} at stud ${along}, course ${course}: ${(s.house || {}).openings} openings`,
       ((s.house || {}).openings || 0) === before + 1, (s.house || {}).refused || JSON.stringify(s.house));
     await picture(`${kind}_${along}_${course}`);
   }
 
-  log("\n4. the tool bar's Roof, and a click on the wall");
-  await press("mode_roof");
+  log("\n4. the Roof tool, and a press on the wall");
+  await chooseTool("mode_roof");
   s = await until((now) => (now.house || {}).tool === "roof", 20);
   check("Roof is on", (s.house || {}).tool === "roof", JSON.stringify(s.house));
   const top = (await spots({ faces: [[middles[1], 10]] })).faces[0];
-  await page.mouse.click(top[0], top[1]);
-  actions += 1;
+  await tap(top);
   s = await acted((h) => (h.roofs || 0) >= 1 || String(h.refused || "").length > 0, 120);
   check(`a roof was laid: ${(s.house || {}).parts} parts in the house`, (s.house || {}).roofs === 1,
     (s.house || {}).refused || JSON.stringify(s.house));
@@ -176,8 +244,8 @@ try {
   await picture("roof");
 
   log("\n5. the bar");
-  check(`a 16 x 12 two-storey house, a door, 4 windows and a roof in ${actions} actions (10 or fewer)`,
-    actions <= 10 && (s.house || {}).openings === 5 && (s.house || {}).roofs === 1);
+  check(`a 16 x 12 two-storey house, a door, 4 windows and a roof in ${actions} actions (${MOST} or fewer)`,
+    actions <= MOST && (s.house || {}).openings === 5 && (s.house || {}).roofs === 1);
   check(`in ${seconds.toFixed(1)} s (3 minutes or less), in software GL on this box`, seconds <= 180);
   check("no page errors", errors.length === 0, errors.join("\n        "));
 } catch (error) {
@@ -185,8 +253,8 @@ try {
   await picture("stopped");
 }
 
-writeFileSync(`${out}/house_flow.json`, JSON.stringify({ when: new Date().toISOString(), url, actions,
-  seconds: began ? (Date.now() - began) / 1000 : null, results, errors }, null, 2));
+writeFileSync(`${out}/house_flow_${W}.json`, JSON.stringify({ when: new Date().toISOString(), url, phone: PHONE,
+  actions, seconds: began ? (Date.now() - began) / 1000 : null, results, errors }, null, 2));
 log(`\nhouse_flow: ${results.length - failed} PASS, ${failed} FAIL (${actions} actions)`);
 await browser.close();
 process.exit(failed ? 1 : 0);
