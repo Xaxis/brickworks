@@ -1482,7 +1482,7 @@
 				},
 				{
 					"submenu": "collection",
-					"words": "My sets",
+					"words": "My collection",
 					"items": [
 						{
 							"name": "collection",
