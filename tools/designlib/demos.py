@@ -35,26 +35,24 @@ def _walls(m: Model, x, y, z, w, d, h, colour, seed=0, note='wall'):
             lib2.run(m, lib2.BRICK1, colour, x + 1, yy, z + d - 1, w - 2, 'x', rng, note=note)
 
 
-MEADOW = lib2.mix((lib2.DARK_GREEN, 4), (lib2.GREEN, 3), (lib2.OLIVE_GREEN, 1))
-
-
-def _cottage_demo(name, roof, seed) -> Model:
+def _cottage_demo(name, roof, seed, pitched=False) -> Model:
     """A roof shown on a cottage of the library's own half-timbered walls (the roof is the technique; the
     walls show it where it belongs)."""
     m = Model(name)
     footprint = {(2 + i, 3 + k) for i in range(11) for k in range(8)}
     ground = lib2.landscaped_base(m, 0, 0, 0, 16, 16, seed=seed + 10, path=[(6.5, 17.0), (6.0, 12.0)],
-                                  terrace=False, reserve=footprint)
-    lib2.cottage(m, 2, ground['top'], 3, 11, 8, roof, seed=seed)
+                                  terrace=False, reserve=footprint, pond_at=0.8)
+    lib2.cottage(m, 2, ground['top'], 3, 11, 8, roof, seed=seed, pitched=pitched)
     return m
 
 
 def demo_thatch() -> Model:
-    return _cottage_demo('Thatched roof', 'thatch', 2)
+    # pitched on hinges, as 21343's straw roof: the critic read the stepped courses as a staircase
+    return _cottage_demo('Thatched roof', 'thatch', 2, pitched=True)
 
 
 def demo_slate() -> Model:
-    return _cottage_demo('Slate roof', 'slate', 3)
+    return _cottage_demo('Slate roof', 'slate', 3, pitched=True)
 
 
 def demo_pantile() -> Model:
@@ -72,7 +70,7 @@ def _tree_demo(name, species, seed) -> Model:
             for i in range(int(p['lo'][0] // 20), int((p['hi'][0] - 0.01) // 20) + 1):
                 for k in range(int(p['lo'][2] // 20), int((p['hi'][2] - 0.01) // 20) + 1):
                     taken.add((i, k))
-    lib2._turf(m, {(i, k) for i in range(16) for k in range(16)} - taken, 1, MEADOW, rng)
+    lib2._turf(m, {(i, k) for i in range(16) for k in range(16)} - taken, 1, rng)
     return m
 
 
@@ -88,10 +86,22 @@ def demo_fir() -> Model:
     m = Model('Fir tree')
     lib2.plinth(m, 0, 0, 8, 8)
     rng = random.Random(7)
-    lib2.conifer(m, 0, 1, 0, tiers=5, seed=3)
-    lib2._turf(m, {(i, k) for i in range(8) for k in range(8)} - {(3, 3), (4, 3), (3, 4), (4, 4)}, 1,
-               lib2.mix((lib2.DARK_GREEN, 3), (lib2.OLIVE_GREEN, 1), (lib2.DARK_TAN, 1)), rng)
+    lib2.conifer(m, 0, 1, 0, seed=3)
+    lib2._turf(m, {(i, k) for i in range(8) for k in range(8)} - _ground_taken(m), 1, rng,
+               main=lib2.DARK_GREEN, second=lib2.GREEN)
     return m
+
+
+def _ground_taken(m: Model, level: int = 1) -> set:
+    """Cells something already stands in at the ground's top (level plates up): the turf goes round them."""
+    taken = set()
+    y = level * lib2.PLATE
+    for p in m.parts:
+        if p['lo'][1] <= y + 1 and p['hi'][1] > y:
+            for i in range(int(p['lo'][0] // 20), int((p['hi'][0] - 0.01) // 20) + 1):
+                for k in range(int(p['lo'][2] // 20), int((p['hi'][2] - 0.01) // 20) + 1):
+                    taken.add((i, k))
+    return taken
 
 
 def demo_rock() -> Model:
@@ -99,22 +109,24 @@ def demo_rock() -> Model:
     lib2.plinth(m, 0, 0, 16, 16)
     out = lib2.rockwork(m, 1, 1, 1, 14, 14, layers=6, seed=11)
     rng = random.Random(3)
-    lib2._turf(m, {(i, k) for i in range(16) for k in range(16)} - set(out['H']), 1,
-               lib2.mix((lib2.DARK_TAN, 2), (lib2.DARK_GREEN, 2), (lib2.OLIVE_GREEN, 1)), rng)
+    lib2._turf(m, {(i, k) for i in range(16) for k in range(16)} - set(out['H']), 1, rng,
+               main=lib2.DARK_GREEN, second=lib2.GREEN)
     return m
 
 
 def demo_stream() -> Model:
     m = Model('Stream')
     lib2.plinth(m, 0, 0, 16, 16)
-    lib2.stream(m, 0, 1, 0, 16, 16, [(-1, 5.5), (5, 7.5), (10, 6.5), (17, 10.5)], width=2.2, seed=4)
+    # it runs from the back toward the viewer, so the camera looks down its sunk bed between the banks
+    lib2.stream(m, 0, 1, 0, 16, 16, [(4.5, -1), (6.5, 5), (9.5, 9.5), (8.5, 17)], width=2.4, seed=4)
     return m
 
 
 def demo_waterfall() -> Model:
     m = Model('Waterfall')
     lib2.plinth(m, 0, 0, 16, 16)
-    lib2.waterfall(m, 0, 1, 0, 16, 16, height=6, seed=2)
+    # a wide, low fall: six studs wide, about three and a half tall
+    lib2.waterfall(m, 0, 1, 0, 16, 16, height=4, seed=2, fall_w=6)
     return m
 
 
@@ -127,14 +139,64 @@ def demo_timber() -> Model:
 
 def demo_base() -> Model:
     m = Model('Landscaped base')
-    lib2.landscaped_base(m, 0, 0, 0, 16, 12, seed=5)
+    lib2.landscaped_base(m, 0, 0, 0, 16, 14, seed=5, path=[(11.5, 15.0), (9.5, 10.0), (11.5, 7.0), (10.0, 4.5)])
     return m
 
 
 def demo_props() -> Model:
     m = Model('Yard props')
     lib2.plinth(m, 0, 0, 16, 8)
-    lib2.props_yard(m, 2, 1, 0, seed=2)
+    lib2.props_yard(m, 0, 1, 0, seed=2, w=16)
+    return m
+
+
+def demo_vignette() -> Model:
+    """The techniques composed as a set's scene (the lead's look at w8: a focal point, a height change behind, a
+    path leading in from a corner, empty ground round it): a thatched cottage on hinged roof halves, its door
+    the focal point, the miller at it and a visitor coming up the path, grain sacks and a barrel by the door; a
+    rock outcrop rising behind on the left; an oak behind on the right, a fir in front of it; the path bending
+    in from the front right corner to the door; a pond at the front left; open grass between."""
+    m = Model('Thatched cottage vignette')
+    W, D = 36, 24
+    TOP = 5                                          # the base's ground top, in plates (two plates and a brick)
+    cottage = (8, 6, 11, 8)                          # x, z, w, d: its front wall the row z + d - 1 = 13
+    door_x = cottage[0] + 1                          # the door's four cells (bay 0)
+    front = cottage[1] + cottage[3]                  # the first row in front of the wall
+    rock = (2, 2, 5, 11)                             # left of the cottage and behind it, rising to the back
+    oak = (27, 5)                                    # the trunk's corner cell
+    fir = (26, 15)                                   # its 8 x 8 footprint's corner
+
+    def place(mm, top):
+        """Everything that stands on the ground: built once in a scratch model to find the cells it takes,
+        then on the base."""
+        lib2.cottage(mm, cottage[0], top, cottage[1], cottage[2], cottage[3], 'thatch', seed=5, pitched=True,
+                     door=True)
+        # a clear height change: six layers at the back stepping down unevenly to one at the front
+        hr = random.Random(13)
+        heights = {(i, k): max(1, min(6, round(6.4 - 0.5 * k - (1 if i in (0, rock[2] - 1) else 0)
+                                              + hr.uniform(-0.6, 0.6))))
+                   for i in range(rock[2]) for k in range(rock[3])}
+        lib2.rockwork(mm, rock[0], top, rock[1], rock[2], rock[3], layers=6, seed=13, heights=heights)
+        lib2.deciduous_tree(mm, oak[0], top, oak[1], 'oak', seed=4)
+        lib2.conifer(mm, fir[0], top, fir[1], seed=6)
+        rng = random.Random(8)
+        # the miller at the door, facing out down the path; a visitor on the path, facing the door
+        lib2.minifig(mm, door_x + 1, top, front + 1, 0, torso=lib2.WHITE, legs=lib2.DARK_TAN,
+                     hair=lib2.REDDISH_BROWN, note='miller')
+        lib2.minifig(mm, door_x + 6, top, front + 5, 2, torso=lib2.DARK_GREEN, legs=lib2.DARK_BROWN,
+                     hair=lib2.BLACK, note='visitor')
+        # his grain sacks and a barrel by the door, under the window
+        mm.add('2489', lib2.REDDISH_BROWN, door_x + 5, top, front + 1, note='barrel')
+        lib2.sacks(mm, door_x + 7, top, front + 1, rng)
+    scratch = Model('footprint')
+    place(scratch, TOP)
+    reserve = _ground_taken(scratch, TOP)
+    # the path from the front right corner, bending, to the door
+    path = [(33.0, 25.0), (25.0, 21.5), (16.0, 20.0), (door_x + 2.0, front + 1.5)]
+    ground = lib2.landscaped_base(m, 0, 0, 0, W, D, seed=21, path=path, terrace=False, reserve=reserve,
+                                  pond_at=0.2, planting=0.35)
+    assert ground['top'] == TOP
+    place(m, TOP)
     return m
 
 

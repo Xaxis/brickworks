@@ -3697,8 +3697,14 @@ plan with Claude as the client.
   `canPlayType` says so), faded in on `playing` (`.hero-loop.live`); none
   under prefers-reduced-motion or `navigator.connection.saveData`.
   `<html data-hero>`: poster, still, loading, playing, paused,
-  kept-failed. The studio fetched ahead (webstart14, `web/landing.js`
-  `studioAhead`), on intent only: for a member signed in, 3 s after the
+  kept-failed. The studio fetched ahead (webstart14, `web/studio-ahead.js`
+  `studioAhead`, which `web/landing.js` calls with `{ member: true, band:
+  #home }` and, since prestart, `web/model-page.js` with nothing: a model's
+  and a set's page fetch on the pointer near their Build it or Open in
+  Brickworks, focus or a press only, never for being signed in or
+  scrolling; `tools/web/studio_ahead_flow.mjs` proves both pages on the
+  design stand-in with a made-up placed `/app`, its three files counted, a
+  phone skipped, 0 FAIL, against 9 on pre261's pages), on intent only: for a member signed in, 3 s after the
   load at idle; for anyone else once the mouse comes within 200 px of a
   link into the studio (an `href` of `/app`, bare or with a query: Start
   building, Open the app, a post's Open in the studio), one takes the
@@ -3714,7 +3720,14 @@ plan with Claude as the client.
   `<html data-studio-ahead>`: waiting (for intent), fetching, fetched,
   failed, `skipped <why>` (save-data, slow, cellular, phone, apple,
   unplaced); `data-studio-ahead-by`: member, near, focus, press,
-  scrolled. Proven by
+  scrolled. Timed from the click by `tools/web/load_check.mjs --from=/`
+  (each cold load reads the page `--from-wait` s, brings the pointer to
+  its first link into the studio, holds it `--hover` ms and clicks; the
+  attribute at the click is said) against `tools/web/serve.py --site web
+  --app /b/<sha>/index.html` on a folder `place_build.py` placed: the home
+  sent `same-origin-allow-popups`, the studio `same-origin`, as deployed.
+  Not prerendered: a prerendered `/app` starts no worker before the click
+  (docs/PHONE.md, prestart). Proven by
   `the start by phase` with `--from=/` (the visit comes from the home page,
   signed in as the checks' pool account, so a member's; the attribute at
   the click is in its table), and the bytes of a home visit with and
@@ -10925,8 +10938,24 @@ the model saved last opens under it once the account answers), Continue,
 this week's quick build, what came back on their models
 (`GET /api/people?op=studio_start`, nothing marked read) and the gallery. A
 check's browser (`navigator.webdriver`) gets it only with `/app?start`, so
-every other flow still starts on the example car. In a window, with a
-stand-in server:
+every other flow still starts on the example car.
+**Signed in is always Welcome back** (uxfixN, 12-10, uxaudit7 #8): with
+nothing saved on the device and nothing kept with the account, a signed-in
+builder still gets it (`Main._welcome_back`), never the first visit's card
+(FirstWelcome, for nobody signed in only): titled by their name ("Welcome
+back, Ann", `StudioStart.show_person` from `AccountPanel.person`), New model
+and Open… at its head (`start_new`, `start_open` -> File, Open), Continue's
+"Nothing saved yet…" line, and **Shared by you**: the account's links
+(`GET /api/share?op=mine`, `StudioStart._ask_mine`, tiles `start_shared_N`),
+each with its share's picture as the gallery shows it (`/m/<id>.webp`, else
+the row's `image`, its page's `.png`; `StudioStart._shared_picture`) and,
+with none to be had or `has_image` false, the quiet brick mark on the card's
+ground (`_mark_into`, meta `mark`), never an empty box; each opened as their own at its link (`Main._start_copy(id, true)`: its
+`share_id` kept, no remix credit, so Publish updates it).
+`welcomeback_probe -- --signed-in` (windowed; `--signed-in` makes the window
+read the session kept, a file of the probe's own, as a person's does; the
+face kept for it, FakeShared's `mine`; PROBE_SIZE 1440x900, 390x844
+`--light`) checks it. In a window, with a stand-in server:
 
 ```sh
 tools/probe.sh studio_start_probe -- --pictures=shots/studio_start

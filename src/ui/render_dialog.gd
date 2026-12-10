@@ -309,6 +309,7 @@ func _make_renderer() -> void:
 		add_child(renderer)
 		renderer.progress.connect(_on_progress)
 		renderer.piece_done.connect(_on_piece)
+		renderer.frame_landed.connect(_on_frame)
 	renderer.library = library
 	renderer.scenery = scenery
 	renderer.eye = eye
@@ -1657,12 +1658,17 @@ func _draft() -> void:
 		wide = roundi(float(tall) * aspect)
 	draft.size = Vector2i(maxi(wide, 16), maxi(tall, 16))
 	var image: Image = await renderer.render(world, draft)
-	_working = ""
+	# Render pressed meanwhile waits for this draft (_start) and is working
+	# now: the draft is shown, and the rest is the render's.
+	var rendering: bool = is_rendering()
+	if not rendering:
+		_working = ""
 	if image != null and visible:
 		_show(image)
-		if _status.text.begins_with("Setting up") or _status.text.is_empty():
+		if not rendering and (_status.text.begins_with("Setting up") or _status.text.is_empty()):
 			_status.text = "A quick draft. Render draws it properly."
-	_progress.value = 0.0
+	if not rendering:
+		_progress.value = 0.0
 
 
 func _show(image: Image) -> void:
@@ -1700,18 +1706,39 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 	if kind == "animation" and _order_of(chosen_motion()).is_empty():
 		_status.text = "Keep a motion first: Build, Motions… makes them."
 		return PackedStringArray()
-	if renderer.is_busy():
+	_cancel_asked = false
+	if renderer.is_busy() and _working == "draft":
+		# The draft being drawn is let finish and shown, not thrown away: the
+		# model it is setting up is the render's too (StudioRender._stage_model),
+		# and cancelled half set up, the corner shop's render set it up again
+		# from nothing, the panel black for the whole of it (uxaudit7 #4).
+		# Working from the press: Cancel stops the draft and the render with it.
+		_working = kind
+		_preview_due = -1
+		_set_working(true)
+		while renderer.is_busy():
+			await get_tree().process_frame
+		if _cancel_asked:
+			_working = ""
+			_set_working(false)
+			_status.text = "Cancelled."
+			return PackedStringArray()
+	elif renderer.is_busy():
 		renderer.cancel()
 		while renderer.is_busy():
 			await get_tree().process_frame
 	# Cancelled from outside while the draft stopped: the renderer, not yet
 	# busy with this, would not have heard it.
 	if _job != null and _job.cancelled:
+		if _working == kind:
+			_working = ""
+			_set_working(false)
 		return PackedStringArray()
 	_working = kind
 	_preview_due = -1
 	_loop.clear()
 	_loop_fps = settings.fps
+	frames_shown = 0
 	_set_working(true)
 	var started: int = Time.get_ticks_msec()
 	var chosen: RenderSettings = given if given != null else settings.copy()
@@ -1742,10 +1769,18 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 			chosen.frames = _build_seconds * chosen.fps
 		lines = await _building(chosen, output, model)
 	elif kind == "picture":
+		# The draft stays up until the first frame lands (_on_frame), and is
+		# back if none is kept: a cancelled render's last frame is the card's,
+		# drawn over by the next draft.
+		var before: Texture2D = _preview.texture
 		_shown = null
+		renderer.shows_frames = not _for_session
 		var image: Image = await renderer.render(world, chosen)
+		renderer.shows_frames = false
 		if image != null and world.generation() != of:
 			image = null
+		if image == null and _preview.texture is AtlasTexture:
+			_preview.texture = before
 		if image != null:
 			_show_scaled(image)
 			if not output.holding:
@@ -1961,7 +1996,13 @@ func _set_working(on: bool) -> void:
 	_list_motions()
 
 
+## Cancel was pressed: a render waiting on the draft before it starts
+## ([method _start]) does not start.
+var _cancel_asked: bool = false
+
+
 func _cancel() -> void:
+	_cancel_asked = true
 	if _planning != null:
 		_planning.cancelled = true
 		_status.text = "Cancelling…"
@@ -2005,6 +2046,22 @@ func _on_progress(fraction: float, words: String) -> void:
 		_job.percent = true
 		_job.count(roundi(fraction * 100.0), 100)
 	_meter.share(fraction, words)
+
+
+## A frame of the picture drawn: the picture as it stands shown at once, on
+## the card (StudioRender.frame_landed), so what is being made is in sight
+## from its first frame rather than a black or grey box until its last
+## (uxaudit7 #4). The finished picture takes its place (_show_scaled).
+func _on_frame(shown: Texture2D, n: int, _of: int) -> void:
+	if _working != "picture" or not visible:
+		return
+	_preview.texture = shown
+	frames_shown = n
+
+
+## How many frames of the picture being drawn have been shown as they landed
+## ([method _on_frame]), for a check.
+var frames_shown: int = 0
 
 
 ## A finished piece of a picture drawn in pieces, shown as it comes.

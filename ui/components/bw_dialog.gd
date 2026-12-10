@@ -861,6 +861,12 @@ func _trap_focus() -> void:
 	var last: Control = stops[stops.size() - 1]
 	last.focus_next = last.get_path_to(first)
 	first.focus_previous = first.get_path_to(last)
+	# The keys go into it only while it is the panel on top: opened under the
+	# sign-in screen (its own layer, over every dialog), it took them from the
+	# screen, and Tab and F6 walked the first visit's Welcome under the door
+	# an invite link had put up (reds8, uxfixN).
+	if not _on_top():
+		return
 	var field: Control = null
 	for stop: Control in stops:
 		if (stop is LineEdit or stop is TextEdit) and field == null:
@@ -877,6 +883,16 @@ func _trap_focus() -> void:
 		_secondary.grab_focus(true)
 	elif _primary.visible:
 		_primary.grab_focus(true)
+
+
+## Whether it is the panel drawn on top of all that lies over the frame
+## (FocusGuard.top_over): nothing on a higher layer, the sign-in screen's,
+## shows over it.
+func _on_top() -> bool:
+	if not is_inside_tree():
+		return false
+	var top: Control = FocusGuard.top_over(get_tree())
+	return top == null or top == _root or is_ancestor_of(top)
 
 
 func _submitted(_text: String) -> void:
@@ -924,7 +940,9 @@ func _on_outside(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if _closing or _open.is_empty() or _open.back() != self:
 		return
-	if event.is_action_pressed(&"ui_cancel", false, true):
+	# Escape is the panel's on top: under the sign-in screen it put this
+	# dialog away unseen.
+	if event.is_action_pressed(&"ui_cancel", false, true) and _on_top():
 		get_viewport().set_input_as_handled()
 		if Engine.get_process_frames() - _up_frame >= ESCAPE_AFTER_FRAMES:
 			close(Result.DISMISSED)

@@ -22850,3 +22850,24 @@ msgstr "Dein Kommentar erscheint mit deinem Namen auf der Seite des Modells, und
 
 msgid "Another model was opened meanwhile: press it again on the model you want."
 msgstr "Inzwischen wurde ein anderes Modell geöffnet: Drück es noch einmal beim gewünschten Modell."
+
+msgid "Nothing to save yet: put a part on the baseplate first"
+msgstr "Noch nichts zu speichern: Setz zuerst ein Teil auf die Grundplatte"
+
+msgid "Nothing to share yet: put a part on the baseplate first"
+msgstr "Noch nichts zu teilen: Setz zuerst ein Teil auf die Grundplatte"
+
+msgid "Welcome back, %s"
+msgstr "Willkommen zurück, %s"
+
+msgid "A model saved here, or a file"
+msgstr "Ein hier gespeichertes Modell oder eine Datei"
+
+msgid "Shared by you"
+msgstr "Von dir geteilt"
+
+msgid "Open “%s” to build on it: Publish updates its link"
+msgstr "„%s“ öffnen und weiterbauen: Veröffentlichen aktualisiert seinen Link"
+
+msgid "“%s” is on this device now: Publish updates its link"
+msgstr "„%s“ ist jetzt auf diesem Gerät: Veröffentlichen aktualisiert seinen Link"

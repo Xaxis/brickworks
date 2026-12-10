@@ -223,8 +223,14 @@ account that switched it on.
   `?together=` join (`_maybe_join_together`) wait on `wholly_in` too. The
   sign-in screens are on a layer of their own over every dialog
   (`BwTheme.GATE_LAYER`, `Main._over_dialogs`), and Tab and F6 go into the
-  one drawn on top (`FocusGuard._showing_over`: highest canvas layer, then
-  tree order). Sign in with orangecheck, Google and GitHub are the theme's
+  one drawn on top (`FocusGuard._showing_over` / `FocusGuard.top_over`:
+  highest canvas layer, then tree order). The screen takes the keys as it
+  shows, not once at the start (`SignInGate._follow`: the form's field at a
+  desk; on a phone only what lies under it lets go, no keyboard unasked); a
+  BwDialog under it neither takes the keys nor answers Escape
+  (`BwDialog._on_top`), so an invite link's door over the first visit's
+  Welcome keeps Tab, Shift+Tab and F6 (`doorfocus_probe`, reds8's follow-up).
+  Sign in with orangecheck, Google and GitHub are the theme's
   `SecondaryButton`, their inset faces taken afresh from the theme at each
   turn (`SignInForm._inset_marks`: a dark face was kept under light words).
   Proof: `firstshare_probe` (windowed; a stand-in deployment and Supabase on

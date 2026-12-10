@@ -36,7 +36,16 @@ var history_button: Button
 const HISTORY_WIDE := 18.0
 ## The arrows' tooltips' second line.
 const HOLD_FOR_HISTORY := "Hold, or right-click, for the History"
+## What Save and Share say on a model with nothing of the person's in it
+## (uxaudit7 #2): Save kept an empty model under a name it asked for without a
+## word, and Share stood greyed with no reason, or on a phone lit and doing
+## nothing when pressed.
+const NOTHING_TO_SAVE := "Nothing to save yet: put a part on the baseplate first"
+const NOTHING_TO_SHARE := "Nothing to share yet: put a part on the baseplate first"
 var share_button: Button
+## Share's tooltip with its key (tell_tips), the reason it waits added under
+## it while it is greyed (show_unsaved).
+var _share_tip: String = ""
 ## The faces of who is building with you, before Share, while a Build
 ## together session is live (TogetherFaces); pressed, the session's tab.
 var builders: TogetherFaces
@@ -405,6 +414,7 @@ func _build() -> void:
 	builders.pressed.connect(func() -> void: builders_pressed.emit())
 	row.add_child(builders)
 	share_button = _studio_button(row, "share", "Share", "share", &"PrimaryButton", "share")
+	share_button.gui_input.connect(_share_waits)
 	# In a browser the app's menu, Menu, before Account: the site's phone
 	# header has its Menu there, and your account last at the far right.
 	if home != null:
@@ -624,6 +634,10 @@ func tell_tips(tip: Callable) -> void:
 	for button: Button in [undo_button, redo_button]:
 		if button != null:
 			button.tooltip_text += "\n" + HOLD_FOR_HISTORY
+	# Share's own words, the reason it waits put under them while it does.
+	if share_button != null:
+		_share_tip = share_button.tooltip_text
+		show_unsaved()
 	# The tab's dot, "Save (Ctrl+S)" with this keyboard's key.
 	if tabs != null:
 		var said: PackedStringArray = str(tip.call("save")).split("   ", false)
@@ -789,6 +803,22 @@ func show_unsaved() -> void:
 			var button: Button = pair[0]
 			if button != null:
 				button.disabled = not bool(can_command.call(str(pair[1])))
+	# Share greyed says why, under its own words.
+	if share_button != null:
+		if _share_tip.is_empty():
+			_share_tip = share_button.tooltip_text
+		var waits: String = ("\n" + tr(NOTHING_TO_SHARE)) if share_button.disabled else ""
+		if share_button.tooltip_text != _share_tip + waits:
+			share_button.tooltip_text = _share_tip + waits
+
+
+## Share pressed while it is greyed, which a disabled button answers with
+## nothing: why it waits, said as the bar says everything (a phone's Share
+## the same: PhoneShell._share_waits).
+func _share_waits(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if share_button.disabled and press != null and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
+		_say(NOTHING_TO_SHARE)
 
 
 ## Whether [method show_unsaved] is asked for already ([method _unsaved_soon]).
@@ -1845,8 +1875,11 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 	# as "another model was opened" (editrev5 F5).
 	var s: ModelStore = store
 	var known: FileBinding = disk
-	if s.world.brick_count() == 0:
-		_say("Nothing to save")
+	# Nothing of the person's on the plate, whose baseplate is not theirs:
+	# said, and no name asked. Counting the baseplate, it asked a name and
+	# kept an empty "Tiny house" without a word (uxaudit7 #2).
+	if not s.has_parts() and s.reference.is_empty():
+		_say(NOTHING_TO_SAVE)
 		return false
 	# The model the press was made on ([param press], or now): one opened or
 	# begun while the save asks or writes is never written under this one's

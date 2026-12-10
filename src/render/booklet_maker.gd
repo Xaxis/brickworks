@@ -1393,6 +1393,7 @@ func _seen_from(entry: Booklet.Entry, from: Vector3) -> float:
 func _measure(asks: Array, keys: Array, seen: Dictionary) -> void:
 	const AT_ONCE := 48
 	for from: int in range(0, asks.size(), AT_ONCE):
+		await _idle_turn()
 		if _stopped():
 			return
 		var some: Array = await _studio.measure_all(asks.slice(from, from + AT_ONCE))
@@ -2031,6 +2032,7 @@ var _going: Array = []
 ## done with it put in place. No work, only the waiting: [code]_soon(
 ## Callable(), 1)[/code] is until all of it is done.
 func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
+	await _idle_turn()
 	while true:
 		while not _going.is_empty() and bool(_going[0]["done"]):
 			_pending.append_array(_going.pop_front()["later"])
@@ -2038,7 +2040,7 @@ func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
 		for one: Dictionary in _going:
 			if not bool(one["done"]):
 				busy += 1
-		if busy < most:
+		if busy < _lanes_now(most):
 			break
 		await get_tree().process_frame
 	await _keep_up()
@@ -2047,6 +2049,41 @@ func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
 	var one: Dictionary = {"done": false, "later": []}
 	_going.append(one)
 	_run_soon.call(work, one)
+
+
+## The whole booklet is drawn in the studio's idle time (uxaudit7 #5): while
+## the person acts (Wake.acting: a key, a click, a drag in the last moment)
+## no picture starts and none is put in, those under way finishing, so their
+## act gets its frames; Ctrl+K took 80 s to open while the corner shop's
+## steps were drawn. A render being drawn (StudioRender.drawing) is waited
+## for the same way. A page laid out by hand ([member only]) is what the
+## person is looking at, and is drawn at once.
+func _idle_turn() -> void:
+	while only.is_empty() and (Wake.acting() or StudioRender.drawing > 0) and not _stopped():
+		await get_tree().process_frame
+
+
+## How many pictures may be under way at once, of [param most]: one while the
+## window's frames are over [constant FRAME_BUDGET_MS] and the person acted in
+## the last [constant SETTLING_MS], so their next act waits for the one frame a
+## picture's drawing costs, not for four (a browser drawing in software takes
+## seconds over a frame of four). Left alone longer, the booklet has them all.
+func _lanes_now(most: int) -> int:
+	var lately: bool = Wake.acted_ms > 0 and Time.get_ticks_msec() - Wake.acted_ms < SETTLING_MS
+	return 1 if only.is_empty() and lately and _frame_ms > FRAME_BUDGET_MS else most
+
+
+## The longest frame, in ms, the booklet's drawing leaves the window while the
+## person is about ([method _lanes_now]).
+const FRAME_BUDGET_MS := 100.0
+## How long after an act the person counts as about, in ms.
+const SETTLING_MS := 8000
+## How long the last frame took, in ms.
+var _frame_ms: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_frame_ms = delta * 1000.0
 
 
 func _run_soon(work: Callable, one: Dictionary) -> void:
@@ -2061,15 +2098,28 @@ func _soon_then(then: Callable) -> void:
 
 ## Put in place what the workers have done, oldest first, until no more than
 ## [param most] are left: a castle's pictures drawn ahead of their workers
-## are megabytes each, so only so many are let wait.
+## are megabytes each, so only so many are let wait. What is done already at
+## the front goes in at once, whatever is left: a page waited behind a dozen
+## pictures for its turn, and Print's tab showed the corner shop's cover alone
+## for most of a minute (uxaudit7 #5).
 func _keep_up(most: int = -1) -> void:
 	if most < 0:
 		most = maxi(4, OS.get_processor_count())
-	while _pending.size() > most:
+	while not _pending.is_empty() and (_pending.size() > most or _all_done(_pending[0][0])):
 		var next: Array = _pending.pop_front()
 		for shot: BookletStudio.Shot in next[0]:
 			await _studio.finished(shot)
 		(next[1] as Callable).call()
+
+
+## Whether every one of [param shots] is finished on its worker: put in, it
+## waits for nothing. A build without threads does the work when it is
+## waited for, so nothing there is finished ahead.
+static func _all_done(shots: Array) -> bool:
+	for shot: BookletStudio.Shot in shots:
+		if shot.task >= 0 and not (OS.has_feature("threads") and WorkerThreadPool.is_task_completed(shot.task)):
+			return false
+	return true
 
 
 ## What a worker made of [param shot]: its data URI, or "" for a picture
