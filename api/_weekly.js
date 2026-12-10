@@ -29,7 +29,6 @@ import { siteOrigin } from "./_mail_template.js";
 import { scopeOf } from "./_settings.js";
 import { designOf } from "./_mail_desk.js";
 import { NEWS_NOT_YET, testsOf, wordsOf } from "./_announce.js";
-import { threadPath } from "./_talk.js";
 
 const DAY = 864e5;
 /// The week looked back over, and how much of each part a mail shows.
@@ -86,12 +85,15 @@ async function challengeOf(tests, now) {
 }
 
 /// Talk's busiest threads begun in the week: the most replies, then views;
-/// only those somebody answered.
+/// only those somebody answered. Each linked by its number, which its page
+/// answers with or without the title's words (deploy.sh's /talk/t/ route):
+/// api/_talk.js's threadPath would bring the parts' table into this
+/// function's package (tests/test_packaged_facts.py).
 async function threadsOf(tests) {
   const listed = await db("rpc/talk2_list", { method: "POST", body: { p_board: null, p_tests: tests, viewer: null, p_sort: "top",
     p_page: 1, p_per: WEEK_THREADS, p_q: null, p_in: "week" } });
   return (listed?.threads || []).filter((one) => Number(one?.replies) > 0)
-    .map((one) => ({ id: Number(one.id), title: String(one.title || ""), replies: Number(one.replies) || 0, path: threadPath(one) }));
+    .map((one) => ({ id: Number(one.id), title: String(one.title || ""), replies: Number(one.replies) || 0, path: `/talk/t/${Number(one.id)}` }));
 }
 
 /// What happened in the week before [now]: {builds, challenge, threads,

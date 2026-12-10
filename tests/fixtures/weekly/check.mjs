@@ -192,7 +192,7 @@ try {
     && kept.sent_at === null && sent.length === 0, kept);
   const words = JSON.stringify(kept?.mail || {});
   check("cron: the challenge's entries (two of them this week) and Talk's answered threads only",
-    /3 entries\*\* so far, 2 of them this week/.test(words) && /Joining plates\]\(\/talk\/t\/12\/joining-plates\): 3 replies/.test(words)
+    /3 entries\*\* so far, 2 of them this week/.test(words) && /Joining plates\]\(\/talk\/t\/12\): 3 replies/.test(words)
     && !/Nobody answered/.test(words), words.slice(0, 1500));
   const again = await askPlans({ query: { op: "weekly_draft" }, headers: cron });
   check("cron: run again the same week, it finds its draft and makes none", again.json?.outcome === "had" && again.json.id === id
