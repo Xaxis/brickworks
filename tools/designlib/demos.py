@@ -38,28 +38,25 @@ def _walls(m: Model, x, y, z, w, d, h, colour, seed=0, note='wall'):
 MEADOW = lib2.mix((lib2.DARK_GREEN, 4), (lib2.GREEN, 3), (lib2.OLIVE_GREEN, 1))
 
 
-def demo_thatch() -> Model:
-    m = Model('Thatched roof')
-    lib2.plinth(m, 0, 0, 16, 8)
-    _walls(m, 3, 1, 1, 10, 6, 9, lib2.mix((lib2.WHITE, 6), (lib2.TAN, 1)), seed=1)
-    lib2.stepped_roof(m, 3, 13, 1, 10, 6, 'thatch', seed=2)
+def _cottage_demo(name, roof, seed) -> Model:
+    """A roof shown on a cottage of the library's own half-timbered walls (the roof is the technique; the
+    walls show it where it belongs)."""
+    m = Model(name)
+    lib2.plinth(m, 0, 0, 16, 16)
+    lib2.cottage(m, 2, 1, 4, 11, 8, roof, seed=seed)
     return m
+
+
+def demo_thatch() -> Model:
+    return _cottage_demo('Thatched roof', 'thatch', 2)
 
 
 def demo_slate() -> Model:
-    m = Model('Slate roof')
-    lib2.plinth(m, 0, 0, 16, 8)
-    _walls(m, 3, 1, 1, 10, 6, 9, lib2.mix((lib2.LBG, 3), (lib2.DBG, 1)), seed=1)
-    lib2.stepped_roof(m, 3, 10, 1, 10, 6, 'slate', seed=3, gable_colour=lib2.LBG)
-    return m
+    return _cottage_demo('Slate roof', 'slate', 3)
 
 
 def demo_pantile() -> Model:
-    m = Model('Pantile roof')
-    lib2.plinth(m, 0, 0, 16, 8)
-    _walls(m, 3, 1, 1, 10, 6, 9, lib2.mix((lib2.TAN, 3), (lib2.WHITE, 1)), seed=1)
-    lib2.stepped_roof(m, 3, 10, 1, 10, 6, 'pantile', seed=4, gable_colour=lib2.TAN)
-    return m
+    return _cottage_demo('Pantile roof', 'pantile', 4)
 
 
 def _tree_demo(name, species, seed) -> Model:

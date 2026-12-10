@@ -37,17 +37,24 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   tile and grille parts in tan, dark tan, nougat, yellow and browns). Built from 2a's staggered courses in
   thatch colours, with what photographs of thatched sets and MOCs show: a thick, rounded eave and a rolled
   ridge.
-- Here: cheese slopes in tan and dark tan (5:4), olive moss low down; the eave thickened by inverted 45-degree
-  slopes (3665b) standing on the eave walls a brick below the roof and running out under the overhang; the
-  ridge rolled with curved 4 x 1 double slopes (93273) laid across it, lapping a course down each side.
+- Here: cheese slopes in tan and dark tan (5:4), a little olive moss low down; the eave thickened by inverted
+  45-degree slopes (3665b) standing on the eave walls a brick below the roof and running out under the
+  overhang; the ridge capped with 2 x 1 double slopes in tan. (A rolled ridge of curved 4 x 1 double slopes,
+  93273, was tried: the audit found each hovering 8 LDU over the strip's studs, held by nothing, as its
+  underside's pin sits a plate up.)
 
 ### Clay pantiles (`style='pantile'`)
 - Source: 75980's hip roof (no tilted pantile roof exists in the OMR): 45-degree slopes studs up in dark
   orange and dark red, every course a different mix of widths so no two line up, a red double slope at each
   hip, cheese 1 x 2s along the ridge, grey patches; the whole top tilted 2.6 degrees for age.
 - Here: each course alternates round 1 x 1 tiles (98138) and cheese slopes, in columns, so the round tiles
-  run down the roof as barrel ribs over troughs; dark orange, reddish brown and red; the ridge rolled in
-  curved 4 x 1 double slopes.
+  run down the roof as barrel ribs over troughs; dark orange, reddish brown, a little dark red; the ridge
+  capped with dark orange 2 x 1 double slopes.
+
+### Shown on a cottage (`cottage`)
+- The three roofs' demos stand on a cottage of the library's own walls: four `timber_wall`s turned to face out
+  on every side (`place_model` turns and places a part list built along x), the front with the window and
+  flower box, plaster gables built up under the courses. A roof's technique reads where it belongs.
 
 ## Trees
 
@@ -120,6 +127,9 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   mid rail and a head beam of tiles on side-stud courses; posts and beams dark brown.
 
 ## Windows and doors
+- Note: the set's right-hand pane is the left one mirrored (a matrix that turns the part inside out); the app's
+  joints do not read a mirrored pane as seated in its frame, and the audit finds it held by nothing. The
+  library lays the left pane only: the casement stands open on the right.
 - Source: 21325 Step 50: a 1 x 4 x 3 window (60594) with two latticed panes (60607) set in it (offsets copied
   from the file), sill and lintel of door-rail plates (32028) standing proud. 10243: French windows with
   shutters of 1 x 3 and 1 x 2 bricks on door-rail jambs; a flower box of a 1 x 10 ledge, cheese end caps, a
@@ -145,8 +155,9 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   studs out, rows nesting in each other's gaps; a lantern of a trans yellow round brick under black; the anvil
   of five black parts (98100, 47905, 59900, 60897, 54200). 10243: spindled fence sections (30055) every 80 LDU
   following the edge.
-- Here: barrels with round lids, 2 x 2 x 2 crates stacked with a tile lid, 1 x 2 log bricks in crossed courses
-  of two browns, a street lamp (a round foot, a post of black round bricks, a trans yellow round brick under an
+- Here: barrels with round lids, 2 x 2 x 2 crates side by side (a crate has no studs on top: one stacked on
+  another, or a lid, is held by nothing), firewood of round bricks stood on end with tan round tiles for the
+  cut faces, a street lamp (a round foot, a post of black round bricks, a trans yellow round brick under an
   inverted dish hat, a cone), spindled fences, a bench on round-brick legs, on cobbles of tiles and round tiles
   in greys and tans.
 

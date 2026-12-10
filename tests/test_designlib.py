@@ -79,12 +79,13 @@ def test_roof_courses_climb_the_pitch(style: str) -> None:
     assert m.problems == []
 
 
-def test_thatch_has_a_thick_eave_and_a_rolled_ridge() -> None:
+def test_thatch_has_a_thick_eave_and_a_capped_ridge() -> None:
     m = lib2.Model("thatch")
     lib2.stepped_roof(m, 0, 13, 0, 8, 6, "thatch", seed=2)
     hist = Counter(p["part"] for p in m.parts)
     assert hist["3665b"] == 2 * (8 + 2), "an inverted slope under every overhang stud, both eaves"
-    assert hist["93273"] == 8 + 2, "the ridge rolled in curved double slopes"
+    assert hist["3044b"] == 8 + 2, "the ridge capped along its length"
+    assert hist["93273"] == 0, "a curved 4 x 1 double slope only rests on a ridge strip (the audit: hovers 8 LDU)"
     colours = Counter(p["colour"] for p in m.parts if p["part"] in ("54200", "85984"))
     assert colours[lib2.TAN] and colours[lib2.DARK_TAN]
 
@@ -189,8 +190,14 @@ def test_props_yard_has_each_prop() -> None:
 def test_a_window_group_keeps_its_set_offsets() -> None:
     m = lib2.Model("window")
     idx = lib2.place_group(m, lib2.WINDOW_1x4x3, 3, 2, 1)
-    frame, left, right = (m.parts[i] for i in idx)
-    # the panes sit where 21325 puts them in the frame: 32 LDU either side of its middle, 4 down, 4 in
-    assert round(left["origin"][0] - frame["origin"][0]) == -32
-    assert round(right["origin"][0] - frame["origin"][0]) == 32
-    assert round(left["origin"][1] - frame["origin"][1]) == -4
+    frame, pane = (m.parts[i] for i in idx)
+    # the pane sits where 21325 puts it in the frame: 32 LDU from its middle, 4 down, 4 in
+    assert abs(round(pane["origin"][0] - frame["origin"][0])) == 32
+    assert round(pane["origin"][1] - frame["origin"][1]) == -4
+    # never a mirrored part: the app's joints do not read one as seated (the audit found the set's second pane
+    # held by nothing)
+    for i in idx:
+        M = m.parts[i]["M"]
+        det = (M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0])
+               + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]))
+        assert det == 1
