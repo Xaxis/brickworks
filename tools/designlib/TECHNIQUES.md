@@ -208,7 +208,10 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   the back behind a course of embossed stone with a coping; flowers in clumps of one colour; tufts. The
   earth is two plates woven across each other (`woven`: 2-wide runs along x below, along z above), so the
   base is one piece whatever stands on it: two greedy fills of big plates left an edge column one stud wide
-  in both layers, an island the audit lifted off.
+  in both layers, an island the audit lifted off. A run's joints keep off the other layer's pair lines
+  (`split`'s avoid): 18 studs with every even joint barred needs an odd piece first (3 + 12 + 3), which the
+  longest-three tries never pick, so `split` then takes the fewest pieces that bar none. Without it a hinged
+  roof 16 long broke both layers on one line, half of it held by nothing (wallroof, 12-10).
 
 ## Props (`barrel`, `crate`, `sacks`, `lamp_post`, `log_pile`, `fence`, `props_yard`)
 - Source: 21325: barrels (2489) upright with a lid tile, or lying with a tap; firewood of round bricks lying
