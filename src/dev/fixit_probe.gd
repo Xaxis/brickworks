@@ -35,8 +35,9 @@ const FRAME_MS := 62
 const RUNS := 3
 ## One part's reading past a paced frame, as paceweigh_probe's OVER_BY_US.
 const OVER_BY_MS := 12
-## A frame that is a freeze, ms: Orthanc's paced look is held under it.
-const FREEZE_MS := 1000
+## How far Orthanc's paced look's worst frame may pass the weigh's worst
+## frame of the same run, as a ratio (the lead, 12-10).
+const OVER_WEIGH := 1.25
 
 var _failures: int = 0
 var _library: PartLibrary
@@ -264,15 +265,21 @@ func _timed(path: String, bar: bool) -> void:
 	# over it, as paceweigh_probe allows its own slices (OVER_BY_MS). On
 	# Orthanc the worst of both is Balance's weighing of every joint in one
 	# frame once its reading is done, and the look's ran 10 to 20 ms past the
-	# weigh's own over three reruns (fixit, 12-10): said beside it, and held
-	# under a freeze (FREEZE_MS), where before paceweigh one weigh was 7.6 s.
+	# weigh's own over three reruns (fixit, 12-10; FOLLOWUP.txt in its
+	# results): held to OVER_WEIGH times the weigh's worst frame of the same
+	# run, the best of the three pairs, so a 4x regression still fails.
 	var weigh: float = Array(weighs).min()
-	var bar_ms: float = maxf(FRAME_MS, weigh + OVER_BY_MS) if bar else float(FREEZE_MS)
-	_ok(slow != null and same and worst <= bar_ms and frames > 1,
-		"%s looked for a slice a frame: %d frames, %.0f ms in all, the worst frame %.1f ms (the least of %s; bar %.0f), the weigh's own a slice a frame the least of %s, the same fix: %s"
-		% [name, frames, all_ms, worst, ", ".join(Array(worsts).map(func(t: float) -> String:
-			return "%.1f" % t)), bar_ms, ", ".join(Array(weighs).map(func(t: float) -> String:
-			return "%.1f" % t)), same])
+	var ratio: float = INF
+	var pairs := PackedStringArray()
+	for n: int in worsts.size():
+		ratio = minf(ratio, worsts[n] / maxf(weighs[n], 0.001))
+		pairs.append("%.1f/%.1f" % [worsts[n], weighs[n]])
+	var bar_ms: float = maxf(FRAME_MS, weigh + OVER_BY_MS)
+	var held: bool = worst <= bar_ms if bar else ratio <= OVER_WEIGH
+	_ok(slow != null and same and held and frames > 1,
+		"%s looked for a slice a frame: %d frames, %.0f ms in all, the worst frame %.1f ms beside the weigh's own %.1f (look/weigh by run: %s; best ratio %.2f; bar %s), the same fix: %s"
+		% [name, frames, all_ms, worst, weigh, ", ".join(pairs), ratio,
+			"%.0f ms" % bar_ms if bar else "%.2f x the weigh's" % OVER_WEIGH, same])
 
 
 ## The worst frame of one weigh with margins a slice a frame
