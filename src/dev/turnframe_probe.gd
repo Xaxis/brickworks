@@ -39,6 +39,9 @@ const NEXT := 10
 ## Frames let pass after a turn before a picture: the turn's own deferred
 ## sizing and placing done.
 const SETTLE := 40
+## TouchSizing.SIZE_OWED by name: the probe runs on the commits before it too
+## (turnframe's table).
+const OWED := &"touch_size_owed"
 
 var _failures: int = 0
 var _bar: bool = false
@@ -179,7 +182,10 @@ func _run() -> void:
 		phone.call("_chose", sheet[0])
 		await _frames(SETTLE)
 
-	print("\n5. dark, the sign-in screen up for Share: on its side and upright")
+	print("\n5. a panel put away at a turn is sized for a finger as it is next shown")
+	await _owed_panels()
+
+	print("\n6. dark, the sign-in screen up for Share: on its side and upright")
 	_gate.call("ask", "share", "")
 	await _frames(SETTLE)
 	_check(_gate.visible, "the sign-in screen is up")
@@ -242,6 +248,58 @@ func _turn(to: Vector2i, label: String) -> void:
 		_check(most < NEXT_MS, "%s: each of the %d frames after it under %.0f ms (most %.0f)" % [label, NEXT, NEXT_MS,
 			most])
 	await _frames(SETTLE)
+
+
+## TouchSizing sizes the panels laid out for a finger that are shown when the
+## points to the unit change, and each other one as it is next shown: after
+## the turns, none shown is still owed its sizing, and the model tree's
+## drawer, opened, is sized at the points of the moment (sized again, nothing
+## in it changes) with nothing owed.
+func _owed_panels() -> void:
+	var owed_shown: int = 0
+	var owed_hidden: int = 0
+	for panel: Node in get_nodes_in_group(TouchSizing.SIZED):
+		if panel is Control and panel.has_meta(OWED):
+			if (panel as Control).is_visible_in_tree():
+				owed_shown += 1
+			else:
+				owed_hidden += 1
+	_check(owed_shown == 0, "after the turns, no panel shown is still owed its sizing (%d put away are)" % owed_hidden)
+	var dock: SideDock = _main.get("_bin_dock")
+	var stack: Control = _main.get("_stack")
+	if dock == null or stack == null:
+		_check(false, "the model tree's drawer and its panels are there")
+		return
+	dock.set_open(true, false)
+	await _frames(SETTLE)
+	var sizes: Array = _sizes(stack)
+	var touch: TouchSizing = get_first_node_in_group(TouchSizing.SELF)
+	touch.size_tree(stack)
+	await _frames(2)
+	var again: Array = _sizes(stack)
+	var moved: int = 0
+	for n: int in mini(sizes.size(), again.size()):
+		if sizes[n] != again[n]:
+			moved += 1
+	_check(stack.is_visible_in_tree() and not stack.has_meta(OWED) and moved == 0 \
+			and sizes.size() == again.size(),
+		"the model tree's drawer opened after the turns: shown, owing nothing, and sized again %d of its %d controls change"
+		% [moved, sizes.size()])
+	dock.set_open(false, false)
+	await _frames(SETTLE)
+
+
+## Each control under [param root]: its words' size and its least size.
+func _sizes(root: Node) -> Array:
+	var out: Array = []
+	var walk: Array[Node] = [root]
+	while not walk.is_empty():
+		var node: Node = walk.pop_back()
+		for n: int in node.get_child_count(true):
+			walk.append(node.get_child(n, true))
+		if node is Control:
+			out.append([(node as Control).get_theme_font_size(&"font_size"), (node as Control).custom_minimum_size])
+	return out
 
 
 ## Each control heard once, however often it enters the tree (a turn moves
