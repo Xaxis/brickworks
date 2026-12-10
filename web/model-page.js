@@ -72,6 +72,11 @@ const id = marks && marks.dataset.id;
 // stands; once its last day is over the line goes and Cheer is Like again.
 const entered = document.getElementById("entered");
 const likeButton = () => marks?.querySelector('[data-mark="like"]');
+// A like or cheer pressed here: its own answer is the count from then on,
+// not the comments' (asked as the page came, and answered after a quick
+// press, they drew the count back to before it: cheers' flow, a cheer of 1
+// shown as none).
+let likedHere = false;
 const cheering = () => Boolean(likeButton()?.hasAttribute("data-cheer"));
 
 /// The like's count [n], as Cheer's while it is one: on the button, and in
@@ -1242,7 +1247,7 @@ function startComments(section) {
     state = answer.body;
     // Its likes and builds as they are now, over what the kept page said.
     if (state.counts) {
-      likeCount(state.counts.likes);
+      if (!likedHere) likeCount(state.counts.likes);
       const builds = document.querySelector('#page-tabs a[data-tab="builds"]');
       if (builds) tabCount(builds, state.counts.builds);
     }
@@ -2329,6 +2334,7 @@ function start() {
   like.addEventListener("click", async () => {
     if (!(await ready(why()))) return;
     asked += 1;
+    likedHere = true;
     const was = Boolean(state.liked);
     const count = Number(like.querySelector(".n")?.textContent.replace(/\D/g, "")) || 0;
     state.liked = !was;

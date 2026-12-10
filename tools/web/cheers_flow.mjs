@@ -135,7 +135,9 @@ const entryOnPage = () => {
   const line = document.getElementById("entered");
   const like = document.querySelector('#marks [data-mark="like"]');
   const inFirst = (el) => Boolean(el) && el.getBoundingClientRect().bottom <= innerHeight && el.getBoundingClientRect().top >= 0;
-  return { line: line ? line.textContent.replace(/\s+/g, " ").trim() : "", href: line?.querySelector("a")?.getAttribute("href") || "",
+  // The words shown: a count of none is in the line, hidden.
+  const shown = line ? [...line.children].filter((one) => one.tagName === "SPAN" && !one.hidden).map((one) => one.textContent).join("") : "";
+  return { line: shown.replace(/\s+/g, " ").trim(), href: line?.querySelector("a")?.getAttribute("href") || "",
     lineFirst: inFirst(line), word: like?.querySelector(".word")?.textContent || "", label: like?.getAttribute("aria-label") || "",
     likeFirst: inFirst(like), pressed: like?.getAttribute("aria-pressed") || "" };
 };
@@ -244,13 +246,19 @@ try {
     const page = await ctx.newPage();
     listen(page, "Ed cheering");
     await answerAsks(page);
+    // Its state read for Ed (op=marks) and its comments with its counts
+    // (op=comments) before the press, as a person reading it would have.
+    const read = Promise.all([page.waitForResponse((reply) => /op=marks/.test(reply.url()), { timeout: 30000 }).catch(() => {}),
+      page.waitForResponse((reply) => /op=comments/.test(reply.url()), { timeout: 30000 }).catch(() => {})]);
     await page.goto(`${site}/m/${ids.shed}`, { waitUntil: "load" });
     await until(page, () => document.getElementById("entered"), "the shed's entry line");
-    // Its state read for Ed (op=marks) before the press, as a person's would be.
-    await page.waitForResponse((reply) => /op=marks/.test(reply.url()), { timeout: 30000 }).catch(() => {});
+    await read;
+    await page.waitForTimeout(300);
     const liked = page.waitForResponse((reply) => /op=like/.test(reply.url()) && reply.request().method() === "POST", { timeout: 30000 });
     await page.click('#marks [data-mark="like"]');
     const answer = await liked.then((reply) => reply.status()).catch(() => 0);
+    // The page's own answer to it drawn.
+    await until(page, () => document.querySelector('#marks [data-mark="like"]')?.disabled === false, "the cheer answered", 10).catch(() => {});
     const now = await page.evaluate(entryOnPage);
     check(`Ed cheers the shed: ${answer}, ${JSON.stringify(now)}`, answer === 200 && now.pressed === "true"
       && now.label === "Cheer, 1 cheer" && / · 1 cheer · /.test(now.line));
