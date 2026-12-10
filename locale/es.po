@@ -4736,8 +4736,8 @@ msgstr "Construir juntos"
 msgid "Start a session"
 msgstr "Iniciar una sesión"
 
-msgid "Make a link for this model that someone signed in can open to build it with you"
-msgstr "Crear un enlace a este modelo que alguien con sesión iniciada pueda abrir para construirlo contigo"
+msgid "Make a link for this model: whoever opens it sees the build, and joins you once signed in"
+msgstr "Crear un enlace a este modelo: quien lo abra ve la construcción y se une a ti al iniciar sesión"
 
 msgid "Or paste a link someone sent you"
 msgstr "O pega un enlace que alguien te haya enviado"
@@ -4754,11 +4754,11 @@ msgstr "Di algo a los demás"
 msgid "Send"
 msgstr "Enviar"
 
-msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link; they sign in and join. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
-msgstr "Construye este modelo con otra persona, en directo, cada uno en su propio navegador o en la aplicación. Inicia una sesión y envíale su enlace; la otra persona inicia sesión y se une. Cada uno ve las piezas del otro a medida que se colocan, y tu Deshacer solo deshace las tuyas."
+msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link: it shows them the model, and they join once signed in. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
+msgstr "Construye este modelo con otra persona, en directo, cada uno en su propio navegador o en la aplicación. Inicia una sesión y envíale su enlace: le muestra el modelo, y se une al iniciar sesión. Cada uno ve las piezas del otro a medida que se colocan, y tu Deshacer solo deshace las tuyas."
 
-msgid "Send this link to whoever you are building with. Anyone signed in who has it can join until you end the session; the model stays yours and saves as usual."
-msgstr "Envía este enlace a quien construya contigo. Cualquiera con sesión iniciada que lo tenga puede unirse hasta que termines la sesión; el modelo sigue siendo tuyo y se guarda como siempre."
+msgid "Send this link to whoever you are building with. It shows them the model and who invites them, and they join once signed in, until you end the session. The model stays yours and saves as usual."
+msgstr "Envía este enlace a quien construya contigo. Le muestra el modelo y quién lo invita, y se une al iniciar sesión, hasta que termines la sesión. El modelo sigue siendo tuyo y se guarda como siempre."
 
 msgid "End the session"
 msgstr "Terminar la sesión"
@@ -4772,8 +4772,8 @@ msgstr "Lo seleccionado, o los datos del modelo"
 msgid "Who is building with you, and the chat"
 msgstr "Quién construye contigo, y el chat"
 
-msgid "Anyone signed in who has this link can build with you."
-msgstr "Cualquiera con sesión iniciada que tenga este enlace puede construir contigo."
+msgid "Anyone with this link sees the build and can sign in to join you."
+msgstr "Quien tenga este enlace ve la construcción y puede iniciar sesión para unirse."
 
 msgid "here"
 msgstr "aquí"
@@ -18133,6 +18133,9 @@ msgstr "desplazamiento de %s de %s LDU"
 msgid "mirrored %s"
 msgstr "reflejo de %s"
 
+msgid "mirrored a copy of %s"
+msgstr "reflejo de una copia de %s"
+
 msgid "unlocked %s"
 msgstr "desbloqueo de %s"
 
@@ -19104,6 +19107,41 @@ msgstr "su eje no es ni paralelo ni perpendicular al de este"
 
 msgid "no place along this one's axle meshes them"
 msgstr "ningún punto a lo largo del eje de este los hace engranar"
+
+# The gear in hand on an axle, what it meshes (Builder._mesh_words), said
+# after where it is: read by langpat's builder lines (reds5)
+msgid "in mesh with %s"
+msgstr "engrana con %s"
+
+msgid "meshing %s"
+msgstr "engrana con %s"
+
+msgid "%s beside it"
+msgstr "%s al lado"
+
+msgid "%d teeth to %d"
+msgstr "%d dientes a %d"
+
+msgid "%d teeth to a worm"
+msgstr "%d dientes a un tornillo sin fin"
+
+msgid "a worm to %d teeth"
+msgstr "un tornillo sin fin a %d dientes"
+
+msgid "%s, once it is slid along its axle: %s"
+msgstr "%s, una vez deslizado a lo largo de su eje: %s"
+
+msgid "%s does not mesh: %s"
+msgstr "%s no engrana: %s"
+
+msgid "%s meshes it only past the axle's end"
+msgstr "%s solo engrana más allá del extremo del eje"
+
+msgid "%s meshes it where %s is in the way"
+msgstr "%s engrana donde %s estorba"
+
+msgid "meshing nothing here: it meshes %s %s studs along the axle"
+msgstr "no engrana nada aquí: engrana con %s %s espigas más allá a lo largo del eje"
 
 msgid "their axles are %s LDU apart where %s and %s mesh at %s, %s LDU too %s"
 msgstr "sus ejes están a %s LDU uno del otro donde %s y %s engranan a %s, %s LDU demasiado %s"
@@ -22731,6 +22769,21 @@ msgstr "Cualquiera puede abrir el enlace, sin cuenta."
 msgid "“%s” is not the model open now: open it, then Share."
 msgstr "«%s» no es el modelo abierto ahora: ábrelo y luego Compartir."
 
+msgid "Sign in to join %s’s build of “%s”"
+msgstr "Inicia sesión para unirte a la construcción de %s, «%s»"
+
+msgid "Sign in to join %s’s build"
+msgstr "Inicia sesión para unirte a la construcción de %s"
+
+msgid "Sign in to join the build of “%s”"
+msgstr "Inicia sesión para unirte a la construcción «%s»"
+
+msgid "Sign in to join the build"
+msgstr "Inicia sesión para unirte a la construcción"
+
+msgid "You join as soon as you are in: every part either of you puts down shows for both."
+msgstr "Te unes en cuanto inicias sesión: cada pieza que pone cualquiera de los dos aparece para ambos."
+
 msgid "Sign in to Brickworks"
 msgstr "Inicia sesión en Brickworks"
 
@@ -22751,9 +22804,6 @@ msgstr "Inicia sesión para construir juntos"
 
 msgid "Build this model live with someone else, each on your own device, and see their parts go down as they place them."
 msgstr "Construye este modelo en directo con otra persona, cada uno en su dispositivo, y ve sus piezas aparecer a medida que las colocan."
-
-msgid "Sign in to join the build"
-msgstr "Inicia sesión para unirte a la construcción"
 
 msgid "Someone sent you a link to build with them, live. You join as soon as you are in."
 msgstr "Alguien te envió un enlace para construir en directo. Te unes en cuanto inicies sesión."

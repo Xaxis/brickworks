@@ -765,7 +765,7 @@ func _review_copies() -> void:
 	var said: String = _shell.change_look("name", fourth, {"name": "Second wing plate"}) \
 		if fourth != null else "no step 4"
 	_check("named on the timeline at step 4, the second copy's: \"%s\"" % said,
-		said == "step 4 named \"Second wing plate\", in each of the 2 copies of the wing")
+		said == "Step 4 named \"Second wing plate\", in each of the 2 copies of the wing")
 	_shell.run("undo")
 	await _settled()
 	# sncheck F8: the main model's step 2 has no step of its own, and its

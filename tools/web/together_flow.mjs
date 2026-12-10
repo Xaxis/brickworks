@@ -14,7 +14,9 @@
 //
 //   1. The owner opens the car, and File, Build together… (the menu typed
 //      to, as a person does), and presses Start a session: a link.
-//   2. The second person opens the link, signed in: they join, and have the
+//   2. The second person opens the link, signed in: its own page (invitepage,
+//      /together/<secret>; signed out it is invite_flow.mjs's), whose Join
+//      the build opens the studio on the session: they join, and have the
 //      car byte for byte; each sees who is in it ("Builder 2", never an
 //      email), and opens on the owner's view, as the owner turned and
 //      zoomed it. The owner makes a profile then, mid-session: both
@@ -291,10 +293,23 @@ async function opened(who, query) {
     return now.bricks > 0 && now.awaited === 0;
   }, "the model whole", 180);
 }
+// The link opens its own page (invitepage): its Join the build, or Back to
+// the build for one already in it, opens the studio on the session, pressed
+// where it is drawn.
+async function throughPage(page, link) {
+  await page.goto(link, { waitUntil: "domcontentloaded", timeout: 180000 });
+  if (!/\/together\/[A-Za-z0-9_-]{32}\/?$/.test(new URL(link).pathname)) return;
+  const at = await until(async () => {
+    const told = await page.evaluate(() => (window.brickworksInvite || {}).state);
+    return ["invited", "in", "owner"].includes(told) ? page.locator("#invite-join").boundingBox() : null;
+  }, "the link's page", 60);
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await page.waitForURL(/\/app\?/, { timeout: 30000 });
+}
 // A page joins by a link as a person does: the link opened, and Don't save
 // pressed if the model it had is asked about; then in, the model whole.
 async function joinBy(page, link) {
-  await page.goto(link, { waitUntil: "domcontentloaded", timeout: 180000 });
+  await throughPage(page, link);
   return until(async () => {
     const asked = (await controls(page)).replace_discard;
     if (asked) await page.mouse.click(asked.x, asked.y);
@@ -769,12 +784,12 @@ try {
     const now = await together(owner.page);
     return now.live && now.link ? now : null;
   }, "the session's link", 60);
-  check("Start a session gives a link", /\/app\?together=[A-Za-z0-9_-]{32}$/.test(started.link), started.link);
+  check("Start a session gives a link to its own page", /\/together\/[A-Za-z0-9_-]{32}$/.test(started.link), started.link);
   await until(async () => (await controls(owner.page)).together_copy, "the link in the panel", 20);
   await shot(owner.page, "1_link.png");
 
   console.log("\n2. the other person joins by the link, and the desktop");
-  await guest.page.goto(started.link, { waitUntil: "domcontentloaded", timeout: 180000 });
+  await throughPage(guest.page, started.link);
   const joined = await until(async () => {
     const now = await together(guest.page);
     return now.live ? now : null;
@@ -1415,7 +1430,7 @@ try {
   await until(async () => (await controls(people.stranger.page)).model_name, "the stranger's app", 300);
   await wait(6000);
   check("a made-up link joins nobody", !(await together(people.stranger.page)).live);
-  const secret = started.link.split("together=")[1];
+  const secret = /(?:together=|\/together\/)([A-Za-z0-9_-]{32})/.exec(started.link)?.[1] || "";
   const refused = await fetch(`${site}/api/together?op=poll`, { method: "POST",
     headers: { ...headers, "content-type": "application/json", authorization: `Bearer ${people.stranger.token}` },
     body: JSON.stringify({ s: secret, after: 0 }) });

@@ -11,17 +11,65 @@ extends RefCounted
 const KEPT_FILE := "together.txt"
 
 
-## The secret from a Build together link (…/app?together=SECRET), or the
-## secret itself; "" when it is neither.
+## The secret from a Build together link (its page, …/together/SECRET, or the
+## studio's, …/app?together=SECRET), or the secret itself; "" when it is
+## none of them.
 static func secret_in(address: String) -> String:
 	var said: String = address.strip_edges()
-	var at: int = said.find("together=")
-	if at >= 0:
-		said = said.substr(at + 9)
-		for stop: String in ["&", "#", " "]:
-			if said.find(stop) >= 0:
-				said = said.substr(0, said.find(stop))
+	for mark: String in ["together=", "/together/"]:
+		var at: int = said.find(mark)
+		if at >= 0:
+			said = said.substr(at + mark.length())
+			for stop: String in ["&", "#", " ", "?", "/"]:
+				if said.find(stop) >= 0:
+					said = said.substr(0, said.find(stop))
+			break
 	return said if RegEx.create_from_string("^[A-Za-z0-9_-]{32}$").search(said) != null else ""
+
+
+## What a link's own page is told of its session, asked by somebody not
+## signed in yet (api/together.js op=invite, invitepage 2026-12-09):
+## {code, title, by, parts}. [code] the answer's status (200, 404 for a
+## link nobody made, 410 for an ended session), 0 when nothing answered;
+## [by] the designer's shown name, "" for one a visitor may not be shown.
+static func invitation(host: Node, base_url: String, secret: String) -> Dictionary:
+	var out: Dictionary = {"code": 0, "title": "", "by": "", "parts": 0}
+	if secret_in(secret).is_empty():
+		return out
+	var got: Array = await PageFetch.ask(host, "%s/api/together?op=invite" % base_url,
+		PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST,
+		JSON.stringify({"s": secret}), 20.0)
+	out["code"] = int(got[1]) if int(got[0]) == HTTPRequest.RESULT_SUCCESS else 0
+	var body: Variant = JSON.parse_string((got[3] as PackedByteArray).get_string_from_utf8()) \
+		if out["code"] == 200 else null
+	if body is Dictionary:
+		out["title"] = str((body as Dictionary).get("title", "")).strip_edges().left(120)
+		out["by"] = str((body as Dictionary).get("by", "")).strip_edges().left(40)
+		out["parts"] = int((body as Dictionary).get("parts", 0))
+	return out
+
+
+## What the way in says to somebody signed out who opened a Build together
+## link (Main._together_door): whose build of what, in the app's language;
+## the parts of it the page was not told left out.
+static func door_words(by: String, title: String) -> String:
+	if not by.is_empty() and not title.is_empty():
+		return _said("Sign in to join %s’s build of “%s”") % [by, title]
+	if not by.is_empty():
+		return _said("Sign in to join %s’s build") % by
+	if not title.is_empty():
+		return _said("Sign in to join the build of “%s”") % title
+	return _said("Sign in to join the build")
+
+
+## The line under [method door_words]: what signing in then does.
+static func door_reason() -> String:
+	return _said("You join as soon as you are in: every part either of you puts down shows for both.")
+
+
+## [param english] in the app's language (no lambda in a static: TreeKept).
+static func _said(english: String) -> String:
+	return String(TranslationServer.translate(english))
 
 
 ## Where a browser keeps this tab's changes on their way: by its session's

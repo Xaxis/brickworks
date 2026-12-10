@@ -31,10 +31,11 @@ func _initialize() -> void:
 	_run()
 
 
-func _check(what: String, ok: bool) -> void:
+func _check(what: String, ok: bool) -> bool:
 	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
 	if not ok:
 		_failures += 1
+	return ok
 
 
 func _run() -> void:
@@ -123,8 +124,30 @@ func _make_and_name() -> void:
 	await _click(_on(wing[1]))
 	_check("a click with the Select tool takes the whole wing (%d)" % _builder.selection.size(),
 		_builder.selection.size() == 3)
-	_check("...and the properties say so (%s)" % _shell.inspector._title.text,
-		_shell.inspector._title.text.begins_with("Wing"))
+	# What is selected is said down the right, in the inspector's card (the
+	# studio frame's; the old Properties panel is put away under it). At a
+	# window this narrow the sides take turns and the right column waits on
+	# its rail: opened by the rail's Inspector, as a person opens it, and
+	# the left panel brought back by its rail after.
+	var right_rail: Control = _main.get("_right_rail")
+	var folded: bool = right_rail != null and right_rail.is_visible_in_tree()
+	if folded:
+		await _click((right_rail.call("controls_by_name") as Dictionary)["rail_right_inspector"]
+			.get_global_rect().get_center())
+		await _settle_sides()
+	var card: Control = _main.get("_selection_card")
+	var title: Label = card.get("_title") if card != null else null
+	var named: String = title.text if title != null and title.is_visible_in_tree() else ""
+	var under: String = (card.get("_number") as Label).text if card != null else ""
+	_check("...and the inspector says so (%s, %s%s)" % [named, under, ", opened by its rail" if folded else ""],
+		named.begins_with("Wing") and under.contains("3"))
+	if folded:
+		await _shot("wing_inspector")
+		var left_rail: Control = _main.get("_left_rail")
+		if left_rail != null and left_rail.is_visible_in_tree():
+			await _click((left_rail.call("controls_by_name") as Dictionary)["rail_left_parts"]
+				.get_global_rect().get_center())
+			await _settle_sides()
 	var before: Vector3 = _world.get_brick(wing[0]).transform.origin
 	await _key(KEY_LEFT)
 	var moved: Vector3 = _world.get_brick(wing[0]).transform.origin - before
@@ -376,20 +399,17 @@ func _saved_and_read_back() -> void:
 func _the_model_tree() -> void:
 	print("  the model tree")
 	var outliner: Outliner = _shell.outliner
-	# Over the properties in the right-hand column: opened as a person opens
-	# it, by its rail if the column is folded and then by its name.
-	var column: SideDock = SideDock.of(outliner)
-	if not column.is_open():
-		await _click(column.rail().get_global_rect().get_center())
-		await _frames(30)
-	if not outliner.is_open():
-		await _frames(5)
-		await _click(outliner._header.get_global_rect().get_center())
-		await _frames(10)
-	_check("the model tree is open in the column beside the model (%s in %s)"
-		% [str(outliner.get_global_rect()), str(column.get_global_rect())],
-		outliner.is_open() and outliner._tree.is_visible_in_tree()
-		and column.get_global_rect().encloses(outliner.get_global_rect()))
+	# The left panel's Model tab, beside the model (the studio frame,
+	# docs/STUDIO_LAYOUT.md): opened as a person opens it, by a click on the
+	# tab. It was the right-hand column's lower section before the frame.
+	var left: Control = (_main.get("_frame") as Node).get("left")
+	var tab: Button = (left.get("tabs") as Dictionary).get("Model")
+	await _click(tab.get_global_rect().get_center())
+	await _frames(10)
+	_check("the model tree is open in the left panel's Model tab beside the model (%s, %s in %s)"
+		% [left.call("chosen"), str(outliner.get_global_rect()), str(left.get_global_rect())],
+		left.call("chosen") == "Model" and outliner.is_open() and outliner._tree.is_visible_in_tree()
+		and left.get_global_rect().encloses(outliner.get_global_rect()))
 	var still: Dictionary = _main.call("model_cover")
 	_check("...with nothing over the model (%d points covered)" % (still["covered"] as Array).size(),
 		(still["covered"] as Array).is_empty())
@@ -399,7 +419,10 @@ func _the_model_tree() -> void:
 	_check("it lists the model, the plane and its wings (%s)" % ", ".join(rows),
 		rows.size() == 4 and rows[1].begins_with("Plane") and rows[2].begins_with("Wing"))
 	# A row selects its parts.
-	var wing_row: TreeItem = outliner._find(outliner._tree.get_root(), "Plane#1/Wing#1")
+	var wing_row: TreeItem = outliner._find(outliner._tree.get_root(), "Plane#1/Wing#1") \
+		if outliner._tree.get_root() != null else null
+	if not _check("...the wing's row among them", wing_row != null):
+		return
 	# The wing is in the plane, a level down: choosing it enters the plane,
 	# which draws the tree again. Not while the tree's own signal is still
 	# walking its rows, which freed them under it and crashed this probe.
@@ -553,9 +576,16 @@ func _clear_spot(places: Array) -> Vector2:
 	return _screen(places[0])
 
 
+## A tool chosen by a click on its button in the studio frame's tool bar,
+## where a person finds it. The shell's old toolbar is made but out of sight
+## under the frame: a click at its rect landed on whatever was drawn there,
+## so Place was never chosen and nothing was put down inside the wing.
 func _click_tool(name: String) -> void:
-	var button: Button = _shell.toolbar._buttons[name]
+	var bar: Control = (_main.get("_frame") as Node).get("tool_bar")
+	var button: Button = (bar.get("buttons") as Dictionary).get(name)
 	await _click(button.get_global_rect().get_center())
+	_check("the tool bar's %s is chosen by a click (%s)" % [name, _verbs.mode],
+		button.is_visible_in_tree() and _verbs.mode == name.trim_prefix("mode_"))
 
 
 func _put(part: String, colour: int, at: Vector3) -> void:
@@ -587,6 +617,13 @@ func _screen(point: Vector3) -> Vector2:
 func _frames(count: int) -> void:
 	for _n: int in count:
 		await process_frame
+
+
+## The side panels done sliding after a rail's click (their slide is timed,
+## not counted in frames).
+func _settle_sides() -> void:
+	await create_timer(0.6).timeout
+	await _frames(10)
 
 
 ## A frame as slow as a weak device draws (slow_frames_probe): slow in its

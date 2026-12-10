@@ -65,8 +65,9 @@ signal dismissed
 
 ## What it is asked for, in its title ("Sign in to publish").
 var purpose: String = "Sign in to Brickworks"
-## What the account gives for it, the line under the title ("A link anyone
-## can open, with your name on it"); "" for none.
+## What the account gives for it, or what signing in then does, the line
+## under the title ("A link anyone can open, with your name on it"; a Build
+## together link's TogetherLink.door_reason, invitepage); "" for none.
 var gives: String = ""
 ## Asked for [member purpose], and not answered yet.
 var asking: bool = false
@@ -269,6 +270,7 @@ func ask(what: String = "", gave: String = "") -> void:
 		gives = gave
 	asking = true
 	_follow()
+
 
 
 ## The age question, and what an answer under 13 means, said after it.
@@ -539,6 +541,13 @@ func controls_by_name() -> Dictionary:
 	var named: Dictionary = _form.controls_by_name()
 	named["signin_retry"] = _retry
 	return named
+
+
+## What the screen says now, its title and the line under it, for a check to
+## read off the page (Main's window.brickworksAccount "door", invitepage).
+func said() -> Dictionary:
+	return {"title": _title.text if _title != null else "",
+		"line": _gives_line.text if _gives_line != null and _gives_line.visible else ""}
 
 
 ## What an account is and where the models are kept, true in every way

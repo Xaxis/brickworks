@@ -504,6 +504,12 @@ async function inSession(id, me, { joining = false } = {}) {
   return session;
 }
 
+// The link a session is sent by (invitepage, 2026-12-09): its own page,
+// which shows whose build of what before anybody signs in, and opens the
+// studio on /app?together=<s> from Join the build. A watcher given a seat is
+// sent straight to the studio (watchSeat): they have seen the build.
+const inviteLink = (request, token) => `${originOf(request)}/together/${token}`;
+
 function originOf(request) {
   const host = String(request.headers?.["x-forwarded-host"] || request.headers?.host || "brickworks.diy");
   const local = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host);
@@ -565,7 +571,7 @@ async function start(request, me) {
   });
   await db("together_people", { method: "POST", body: { session: id, account: me, name: await shownName(me) } });
   if (Math.random() < 0.1) await db("rpc/together_sweep", { method: "POST", body: {} }).catch(() => null);
-  return { s: token, link: `${originOf(request)}/app?together=${token}`,
+  return { s: token, link: inviteLink(request, token),
     ...(trouble ? { chat: trouble } : {}), ...(held.length > 0 ? { held } : {}) };
 }
 
@@ -592,7 +598,7 @@ async function join(request, me) {
     title: session.title, owner: session.owner === me,
     snapshot: (hidden ? pinsOut(whole?.snapshot) : whole?.snapshot) || null,
     after: 0, seq: session.last_seq, people, seen: signatureOf(people), chat,
-    link: `${originOf(request)}/app?together=${token}`,
+    link: inviteLink(request, token),
   };
 }
 
@@ -1620,7 +1626,8 @@ async function live(request, response) {
 // The model of session [id] as it stands, every change applied to the
 // parts it began with: {bricks: Map uid -> [part, colour, 12 numbers],
 // title, seq, chat, asks, seats}.
-async function standing(id, session) {
+// The parts session [id] began with: Map uid -> [part, colour, 12 numbers].
+async function startedWith(id) {
   const [whole] = await db(`together_sessions?id=eq.${id}&select=snapshot`) || [];
   let snapshot = whole?.snapshot || {};
   if (snapshot.stored !== undefined) {
@@ -1633,6 +1640,11 @@ async function standing(id, session) {
       bricks.set(entry[0], entry.slice(1, 4));
     }
   }
+  return bricks;
+}
+
+async function standing(id, session) {
+  const bricks = await startedWith(id);
   let title = session.title || "";
   const chat = [];
   const asks = [];
@@ -1812,6 +1824,66 @@ async function watchSeat(request, me) {
   return { seated: true, who, link: `${originOf(request)}/app?together=${token}` };
 }
 
+// -- A link's own page ---------------------------------------------------------
+//
+// ?op=invite {s}   anybody, signed in or not (invitepage, 2026-12-09): what
+//                  the page a Build together link opens (/together/<s>,
+//                  web/together.html) shows of the session before anybody
+//                  joins: its title, and the model it began with (never what
+//                  was built since): how many parts, and the parts as the
+//                  watch page draws them (each [part, colour, 12 numbers], no
+//                  uid, never a comment, a chat line or a made part's files), and
+//                  who invites: the owner by the name a visitor may be shown
+//                  (shownName: never one under 13), else "" for "a builder".
+//                  Nothing else: not who else is in it, nor any account. A link
+//                  nobody made is 404 and an ended session 410, as join says
+//                  them. With a sign-in (the site's pages send theirs), one the
+//                  owner took out is 403, as join refuses them, and the owner
+//                  and one already in it are told so ({you: "owner" | "in"}).
+//
+// The page asks by POST, the secret in its body: the secret is already in the
+// page's own address, which is never sent on (no-referrer, deploy.sh).
+
+// A model bigger than this is told by its count alone: the page shows no 3D.
+const INVITE_PARTS_MOST = 6_000;
+
+// The account a request's bearer names, or "" signed out or not readable: a
+// page's sign-in that lapsed still shows the invitation.
+async function signedInOrNot(request) {
+  const token = bearer(request);
+  if (!token || !authConfigured()) return "";
+  try {
+    const me = String((await verify(token, request)).sub || "");
+    return /^[0-9a-f-]{36}$/i.test(me) ? me : "";
+  } catch {
+    return "";
+  }
+}
+
+async function invite(request) {
+  const id = idOf(secretOf(request.body));
+  const session = await sessionRow(id);
+  if (!session) throw new Refusal(404, "no such session");
+  if (session.ended_at) throw new Refusal(410, "the owner has ended this session");
+  const me = await signedInOrNot(request);
+  let you = "";
+  if (me === session.owner) you = "owner";
+  else if (me) {
+    const [mine] = await db(`together_people?session=eq.${id}&account=eq.${me}&select=removed_at`) || [];
+    if (mine?.removed_at) throw new Refusal(403, "the owner has taken you out of this session");
+    if (mine) you = "in";
+  }
+  // The model as the session began, never as it stands: one the owner took
+  // out, opening the link signed out, sees nothing built since.
+  const [began, by] = await Promise.all([startedWith(id), shownName(session.owner)]);
+  const bricks = [...began.values()];
+  const drawn = bricks.length > 0 && bricks.length <= INVITE_PARTS_MOST;
+  const { meshes, colours } = drawn ? await meshesOf([{ changes: Object.fromEntries(began) }])
+    : { meshes: {}, colours: {} };
+  return { title: session.title || "", parts: bricks.length, by, you,
+    ...(drawn ? { bricks, meshes, colours, root: storeRoot() } : {}) };
+}
+
 // Signed in or not, by GET or POST: the show and the listing. Signed in:
 // the rest.
 const WATCH_OPEN_OPS = { live, watching, watch_ops: watchOps };
@@ -1844,6 +1916,12 @@ async function handler(request, response) {
       if (!dbConfigured()) throw new Refusal(503, "watching is not configured here");
       if (request.method !== "POST" && request.method !== "GET") throw new Refusal(405, "GET or POST");
       return response.status(200).json(await open(request, response));
+    }
+    // A link's own page: for anybody, a sign-in read if it is sent (invite).
+    if (String(request.query?.op || "") === "invite") {
+      if (!dbConfigured()) throw new Refusal(503, "building together is not configured here");
+      if (request.method !== "POST") throw new Refusal(405, "POST only");
+      return response.status(200).json(await invite(request));
     }
     if (!authConfigured() || !dbConfigured()) throw new Refusal(503, "building together is not configured here");
     if (request.method !== "POST") throw new Refusal(405, "POST only");

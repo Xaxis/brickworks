@@ -1011,7 +1011,10 @@ static func _count_box(row: HBoxContainer, box: SpinBox) -> void:
 ## The SpinBox a lot's or a set lot's row is counted in, for a probe to set
 ## as a person does.
 static func count_of(row: Control) -> SpinBox:
-	return row.get_node_or_null(^"Count") as SpinBox
+	# Found inside it, not as its own child: a phone's sheet lets a row too
+	# wide for it flow, its children moved into a flow inside it (TouchSizing,
+	# reds6).
+	return row.find_child("Count", true, false) as SpinBox
 
 
 ## A loose lot on What I own: how many (changed in place), its part and

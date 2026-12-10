@@ -157,9 +157,6 @@ var _pins_view: PinsView
 var _together_wanted: String = ""
 ## Whether the session this tab was in before a reload has been gone back to.
 var _together_tried: bool = false
-## Whether the door was put up for a session's link opened signed out
-## (_maybe_join_together): asked once.
-var _together_door_asked: bool = false
 ## Where the pointer was last looked for (mouse, view, model) and what it found.
 var _pointer_key: Array = []
 var _pointer_found: Variant = null
@@ -1498,6 +1495,9 @@ func _tell_page_now() -> void:
 			# not: the studio is anybody's, and a sign-in screen up means an
 			# act asked for the account.
 			"asked": _account.asked_for,
+			# What the door says while it is up: its title and the line
+			# under it ("Sign in to join Ann’s build of “…”", invitepage).
+			"door": _gate.said() if _gate != null and _gate.visible else {},
 			# The age question (supabase/trust.sql): whether it is asked,
 			# and the answer as the deployment keeps it.
 			"age_ask": _account.age_ask,
@@ -9264,16 +9264,12 @@ func _build_ui() -> void:
 	# a turn itself, its lines with it.
 	BwTheme.follows(_notices)
 	_notices.visible = false
-	var notes := VBoxContainer.new()
-	notes.add_theme_constant_override("separation", 4)
-	# Every line of the strip one width, centred: the strip's own, up to
-	# NOTICE_WIDE (_fit_notices). Each was as wide as its words made it,
-	# the update's wider than the rest (the lead, 12-09).
-	notes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# Every line of the strip one width, centred: the strip's room, up to
+	# NoticeLines.WIDE. Each was as wide as its words made it, the update's
+	# wider than the rest (the lead, 12-09); then the width given held the
+	# strip, and the layout, past a tablet's edge (phone390).
+	var notes := NoticeLines.new()
 	_notices.add_child(notes)
-	_notices.resized.connect(_fit_notices)
-	_notices.visibility_changed.connect(_notices_shown)
-	get_tree().root.size_changed.connect(_let_notices_go)
 	# A note enters the tree again when the strip is lent to Simple's layer
 	# and back (use_controls): connected once.
 	# The offers that ask (Reload, an update, seating parts) are plain nodes
@@ -13965,55 +13961,6 @@ func _keep_timeline_fold() -> void:
 			_steps.set_folded(kept))
 
 
-## The widest a line of the strip is: a card a person reads at a glance, not
-## a tablet's whole width.
-const NOTICE_WIDE := 600.0
-
-
-## Every line of the strip the same width: the strip's room inside its
-## margins, NOTICE_WIDE at most, its lines filling it (each NoticeRows wraps
-## its words and moves its row of buttons under them as the width asks).
-func _fit_notices() -> void:
-	# A hidden strip keeps the size it was last given: it is fitted as it
-	# shows (_notices_shown).
-	if _notices == null or _notices.get_child_count() == 0 or not _notices.is_visible_in_tree():
-		return
-	_fit_notices_to(_notices.size.x)
-
-
-## The strip's lines for a strip [param across] units wide.
-func _fit_notices_to(across: float) -> void:
-	var notes := _notices.get_child(0) as Control
-	var box: StyleBox = _notices.get_theme_stylebox(&"panel")
-	var room: float = across - (box.get_minimum_size().x if box != null else 0.0)
-	var wide: float = floorf(clampf(room, 0.0, NOTICE_WIDE))
-	if absf(notes.custom_minimum_size.x - wide) > 0.5:
-		notes.custom_minimum_size.x = wide
-
-
-## The strip shown: fitted to the room its column has now, before its lines'
-## last width holds the column to it. Hidden through a change of Interface
-## size, it came back 389 wide on a phone 260 across (wide150, reds5).
-func _notices_shown() -> void:
-	if _notices == null or _notices.get_child_count() == 0 or not _notices.is_visible_in_tree():
-		return
-	var column := _notices.get_parent() as Control
-	if column != null:
-		_fit_notices_to(column.size.x)
-
-
-## The window changed: the lines' width let go, and fitted again a frame
-## later to the room the strip is given then. Their width is the strip's
-## least, so read from the strip's own size it could grow and never shrink: a
-## phone at Interface size 150% (390 points, 260 units) kept the strip 389
-## wide, Done off the screen and the whole column with it (wide150, reds5).
-func _let_notices_go() -> void:
-	if _notices == null or _notices.get_child_count() == 0:
-		return
-	(_notices.get_child(0) as Control).custom_minimum_size.x = 0.0
-	if not get_tree().process_frame.is_connected(_fit_notices):
-		get_tree().process_frame.connect(_fit_notices, CONNECT_ONE_SHOT)
-
 
 ## The strip over the model shows while something in it does.
 func _show_notices() -> void:
@@ -14678,17 +14625,14 @@ func open_pins() -> void:
 ## A Build together link opened: joined once whatever was here is back and
 ## somebody is signed in (_on_account_changed asks again then).
 func _maybe_join_together() -> void:
-	# A link to a session, opened signed out: the door says what it is for,
-	# once (Account.ask_for); once they are in, the change of account asks
-	# here again and the join goes ahead. Not now leaves them building alone,
-	# the studio theirs as anybody's (trystudio).
-	if _first_open_done and _account != null and _account.known() and not _account.signed_in() \
-			and not _together_wanted.is_empty() and not _together_door_asked:
-		_together_door_asked = true
-		_account.ask_for("join")
+	if not _first_open_done or _account == null or (_together_made != null and _together_made.live):
 		return
-	if not _first_open_done or _account == null or not _account.signed_in() \
-			or (_together_made != null and _together_made.live):
+	if not _account.signed_in():
+		# Signed out: the door says what the link is for, once a link. Not
+		# while the session kept here is still being looked at (CHECKING).
+		# Not now leaves them building alone, the studio theirs (trystudio).
+		if _account.state == Account.State.SIGNED_OUT:
+			_together_door()
 		return
 	# The session this tab was in before a reload or a restart, gone back
 	# into by itself: its model is the session's, so nothing is asked.
@@ -14708,6 +14652,31 @@ func _maybe_join_together() -> void:
 		_bar.say("Back in the session: %s" % _store.title)
 		return
 	open_together()
+
+
+## The link the door was last put up for ([method _together_door]): once a link.
+var _together_door_for: String = ""
+
+
+## A Build together link opened by somebody signed out (invitepage,
+## 2026-12-09): the door (Account.ask, the one every act that needs an
+## account goes through, trystudio) says whose build of what they are
+## joining, from what the link's own page is told (TogetherLink.invitation),
+## "Sign in to join Ann’s build of “Kingfisher Lock”", and what signing in
+## then does under it. Once they are in, _on_account_changed joins them
+## (_maybe_join_together). A link that opens nothing (404) or a build that
+## ended (410) asks nothing: the studio is theirs to build in, and the join
+## says why once they are in. Not now leaves them building.
+func _together_door() -> void:
+	if _gate == null or _together_wanted.is_empty() or _together_door_for == _together_wanted:
+		return
+	var secret: String = _together_wanted
+	_together_door_for = secret
+	var told: Dictionary = await TogetherLink.invitation(self, Deployment.api_base(), secret)
+	# In meanwhile, or another link asked for since: nothing to say for this one.
+	if _account.signed_in() or _together_wanted != secret or int(told["code"]) in [404, 410]:
+		return
+	_account.ask(TogetherLink.door_words(str(told["by"]), str(told["title"])), TogetherLink.door_reason())
 
 
 ## Export's picture and shop lists (Exports), made the first time something

@@ -150,7 +150,7 @@ func _ready() -> void:
 	_start.text = "Start a session"
 	_start.focus_mode = Control.FOCUS_NONE
 	_start.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_start.tooltip_text = "Make a link for this model that someone signed in can open to build it with you"
+	_start.tooltip_text = "Make a link for this model: whoever opens it sees the build, and joins you once signed in"
 	_start.pressed.connect(_on_start)
 	column.add_child(_start)
 	_join_row = HBoxContainer.new()
@@ -556,8 +556,9 @@ func fill() -> void:
 	_chat_rule.visible = docked
 	if not live:
 		_note.text = ("Build this model with someone else, live, each in your own browser or the "
-			+ "app. Start a session and send them its link; they sign in and join. Each of you "
-			+ "sees the other's parts as they go down, and your Undo takes back only your own.")
+			+ "app. Start a session and send them its link: it shows them the model, and they join "
+			+ "once signed in. Each of you sees the other's parts as they go down, and your Undo "
+			+ "takes back only your own.")
 		if not together.ended_words.is_empty():
 			_note.text = together.ended_words + "\n\n" + _note.text
 		return
@@ -569,9 +570,12 @@ func fill() -> void:
 			others += 1
 	if together.owns:
 		# Docked, a line: the column is 300 wide, and no panel holds prose.
-		_note.text = "Anyone signed in who has this link can build with you." if docked \
-			else ("Send this link to whoever you are building with. Anyone signed in who has it "
-			+ "can join until you end the session; the model stays yours and saves as usual.")
+		# The link opens its own page (invitepage): the model and who invites,
+		# and Join the build, which asks for a sign-in only then.
+		_note.text = "Anyone with this link sees the build and can sign in to join you." if docked \
+			else ("Send this link to whoever you are building with. It shows them the model and who "
+			+ "invites them, and they join once signed in, until you end the session. The model "
+			+ "stays yours and saves as usual.")
 		_end.text = "End the session"
 	else:
 		_note.text = ("You are building “%s” with %s. Your Undo takes back only your own changes.") \
