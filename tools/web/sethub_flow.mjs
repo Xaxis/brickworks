@@ -590,6 +590,8 @@ async function strip(browser) {
   let lifted = null;
   try {
     await page.goto(`${site}/library/set/${set}`, { waitUntil: "load", timeout: 120000 });
+    // In the row's More, as a person finds it (uxfixP: one primary, the rest there).
+    await page.locator(".set-more > summary").first().click({ timeout: 60000 });
     const link = page.locator("[data-version]").first();
     await link.waitFor({ timeout: 60000 });
     await link.evaluate((one) => one.addEventListener("click", () => {
