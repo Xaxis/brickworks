@@ -305,13 +305,12 @@ const NOT_ACTS = new Set(["tally", "social_visit", "notice", "feed_count", "seen
 // to post a model elsewhere, taken, for each place (web/post-kit.js).
 const KIT_ACTS = ["share.kit_legomoc", "share.kit_lego", "share.kit_instagram", "share.kit_ideas", "share.kit_rebrickable",
   "share.kit_flickr"];
-// And these, each said by a page itself (invitepage, cheers): a Build together
-// link's own page shown on a live invitation and its Join the build pressed
-// (web/together-invite.js), and Share your entry once a model is entered in a
-// challenge (web/share-sheet.js saidAct). A page pushes the name to
-// window.brickworksActs (kept until this has loaded) or dispatches a
-// brickworks:act event; both land in said(). tools/insights_names.py reads
-// PAGE_ACTS.
+// And these, each said by a page pushing its name to window.brickworksActs,
+// kept there until this has loaded (invitepage): a Build together link's own
+// page shown on a live invitation, and its Join the build pressed
+// (web/together-invite.js); and Share your entry, pressed once a model is
+// entered in a challenge (cheers, web/share-sheet.js saidAct).
+// tools/insights_names.py reads PAGE_ACTS.
 const PAGE_ACTS = ["together.invite_open", "together.invite_join", "share.entry"];
 
 /// The page's own fetch, watched for writes to the site's API: their name
@@ -431,7 +430,18 @@ function watchStudio() {
     count("save", "model");
     acted("save", "model");
     if (saves++ === 0) firstOf("save");
+    // The studio is anybody's (trystudio): a save by somebody signed out,
+    // kept on the device, counted once a visit.
+    if (guest() && !guestKept) {
+      guestKept = true;
+      count("act", "studio.guest_kept");
+    }
   });
+  // Whether nobody is signed in to the studio (window.brickworksAccount, as
+  // Main tells the page): signed out or unreachable, never still checking.
+  const guest = () => ["signed_out", "unreachable"].includes(window.brickworksAccount?.state);
+  let guestPart = false;
+  let guestKept = false;
 
   const tick = () => {
     const s = window.brickworksState;
@@ -464,6 +474,12 @@ function watchStudio() {
       count("part", "placed");
       acted("part", "placed");
       if (parts++ === 0) firstOf("part");
+      // A part put down by somebody signed out, once a visit: the studio
+      // open to all is measured by these (growth1's PLAN § 1).
+      if (guest() && !guestPart) {
+        guestPart = true;
+        count("act", "studio.guest_part");
+      }
     }
     // Runs: how long, and whether they went.
     const sim = window.brickworksSimulate;
@@ -671,7 +687,6 @@ function start() {
     const early = Array.isArray(window.brickworksActs) ? window.brickworksActs : [];
     window.brickworksActs = { push: said };
     early.forEach(said);
-    addEventListener("brickworks:act", (event) => said(String(event.detail?.name || "")));
   }
   setInterval(() => {
     if (queue.size || singles.length || seenNew.length || lastAct !== lastSent) send(false);

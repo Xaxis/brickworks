@@ -132,10 +132,18 @@ func setup(with: Node) -> void:
 	_here.focus_mode = Control.FOCUS_NONE
 	_here.tooltip_text = "Let your AI build in this tab, or stop it"
 	_here.toggled.connect(func(on: bool) -> void:
-		if on:
-			connector.start()
-		else:
-			connector.stop(true))
+		if not on:
+			connector.stop(true)
+			return
+		# Signed out, the door first (Account.ask_for): a connector belongs
+		# to an account. Not now leaves it off, the switch with it.
+		var account: Account = connector.account
+		if account != null and not account.signed_in() and not account.renewing \
+				and not account.ask_wanted.get_connections().is_empty():
+			if not await account.ask_for("connector"):
+				_here.set_pressed_no_signal(false)
+				return
+		connector.start())
 	head.add_child(_here)
 
 	_intro = _line("No key needed: connect the AI app you use to your "

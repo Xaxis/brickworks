@@ -11,7 +11,7 @@ nav: Saving and files
 description: Save a model, find it again, get an earlier save back, and bring in files from other programs.
 ---
 
-Every model you save is kept in this browser and with your account, so it opens on any computer you sign in on, and the last 20 saves of each are kept too. It is all in the **File** menu.
+Every model you save is kept in this browser and, signed in, with your account, so it opens on any computer you sign in on, and the last 20 saves of each are kept too. It is all in the **File** menu. Building and saving need no account; models saved before you sign in go up to your account when you do.
 
 ## Save {#save}
 

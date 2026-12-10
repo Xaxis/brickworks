@@ -10,10 +10,11 @@
 ## Signed out, the studio's way in says whose build of what they are
 ## joining (TogetherLink.door_words): with the inviter's shown name and the
 ## build's title, either one alone, or neither; in German too, a name and
-## title in their places. The sign-in screen asked for it (SignInGate.ask_for)
-## is up with those words as its title, the line under it, the form and Not
-## now; signing in lets the visitor in (let_in), and put back with "" it is
-## the plain way in again, "Sign in to start building", no line under it.
+## title in their places. The studio is anybody's (trystudio), so no screen
+## is up until an act asks; asked through the one door (Account.ask, the
+## screen's SignInGate.ask), it is up with those words as its title, the
+## line under it, the form and Not now; signing in lets the visitor in
+## (let_in), and signed out again nothing is up.
 extends SceneTree
 
 const SECRET := "wv5o99Qwfl4hqfTR8LtPSRVz36un66No"
@@ -71,12 +72,13 @@ func _run() -> void:
 	gate.setup(account)
 	root.add_child(gate)
 	await process_frame
-	_check("signed out, the way in is up: \"%s\"" % gate.said()["title"],
-		gate.visible and gate.said()["title"] == "Sign in to start building")
+	_check("signed out, no screen until an act asks (the studio is anybody's, trystudio)",
+		not gate.visible)
 	var let_in: Array = [0]
 	gate.let_in.connect(func() -> void: let_in[0] += 1)
 	var words: String = TogetherLink.door_words("Ann", "Kingfisher Lock")
-	gate.ask_for(words, TogetherLink.door_reason())
+	# The one door's ask (Account.ask), as Main._together_door puts it up.
+	gate.ask(words, TogetherLink.door_reason())
 	await process_frame
 	var named: Dictionary = gate.controls_by_name()
 	_check("asked: its title is the link's words, the line under it says what joining does",
@@ -89,11 +91,8 @@ func _run() -> void:
 	_check("signed in: let in, the screen down", let_in[0] == 1 and not gate.visible)
 	account.state = Account.State.SIGNED_OUT
 	account.changed.emit()
-	gate.ask_for("")
 	await process_frame
-	_check("put back: the plain way in, no line under it: \"%s\"" % gate.said()["title"],
-		gate.visible and gate.said()["title"] == "Sign in to start building" and str(gate.said()["line"]).is_empty()
-		and not gate.controls_by_name().has("signin_not_now"))
+	_check("signed out again: no screen, nothing asked", not gate.visible)
 
 	print("")
 	print("invitedoor: %s" % ("all checks passed" if _failures == 0 else "%d check(s) FAILED" % _failures))

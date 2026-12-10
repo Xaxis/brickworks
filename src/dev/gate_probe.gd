@@ -1,17 +1,20 @@
-## The sign-in screen in the real window: nothing in the builder can be
-## used until someone is signed in.
+## The door to an account in the real window: the studio is anybody's
+## (trystudio, 2026-12-09), and the sign-in screen comes up only when an act
+## asks for the account (Account.ask_for), saying what it gives.
 ##
 ##   godot --path . --resolution 1400x900 --script src/dev/gate_probe.gd
 ##   BRICKWORKS_API=http://127.0.0.1:8790 \
 ##     godot --path . --resolution 1400x900 --script src/dev/gate_probe.gd -- live
 ##
 ## Offline (in the suite): the deployment is pointed at a port nobody
-## answers, so there is nowhere to sign in. The screen is up and says it
-## cannot reach Brickworks, with Try again; a click on the model places
-## nothing and a key changes nothing. Then the account lets somebody in, as signing in
-## does, and the screen goes: a first visit's welcome over a bare baseplate,
-## put away as its × does, then the same click places a brick, the same key
-## picks the next colour.
+## answers, so there is nowhere to sign in. No screen is up: a first visit's
+## welcome over a bare baseplate, put away as its × does, then a click
+## places a brick and a key picks the next colour, signed out. Account asked
+## puts the door up with what an account gives, saying it cannot reach
+## Brickworks, with Try again and Not now; Not now puts it away, the ask
+## answered no. Publish asked, then the account letting somebody in as
+## signing in does: the screen goes and the ask is answered yes; signed in,
+## an act asks nothing. Signed out again, the studio stays theirs.
 ##
 ## Live (by hand, with tools/web/relay_server.mjs running and .env): the
 ## real form against the real functions — an address typed, Email me a
@@ -79,41 +82,12 @@ func _run() -> void:
 		_finish()
 		return
 
-	print("\nnowhere to sign in")
+	print("\nthe studio is anybody's (trystudio)")
 	_ok(account.state == Account.State.UNREACHABLE, "the deployment cannot be reached")
-	_ok(gate.visible, "the sign-in screen is up")
-	_ok(_text_on(gate).contains("Cannot reach Brickworks"),
-		"...and says it cannot reach Brickworks")
-	_ok(gate.controls_by_name().has("signin_retry"), "...with Try again")
-	_save("offline.png")
-
-	var before: int = world.brick_count()
-	await _click_model(false)
-	_ok(world.brick_count() == before,
-		"a click on the model places nothing (%d bricks, %d before)" % [world.brick_count(), before])
-	var colour: int = builder.held_color
-	await _key(KEY_BRACKETRIGHT)
-	_ok(builder.held_color == colour, "a key changes nothing: still colour %d" % colour)
-
-	print("\nsigned in")
-	# What a sign-in does to the account, without anywhere to sign in: an
-	# address and a session that needs no renewing. Signing in asks the
-	# deployment (a port nothing listens on, here) for the account's Claude
-	# connections with that session; with none, the account took itself
-	# for signed out again and the screen came back.
-	account.email = "probe@example.com"
-	account._access = "probe.signed.in"
-	account._expires_at = Time.get_unix_time_from_system() + 3600.0
-	account.state = Account.State.SIGNED_IN
-	account.changed.emit()
-	await _settle()
-	_ok(not gate.visible, "the screen goes once somebody is signed in")
-	_save("let_in.png")
-	# A first visit is welcomed over a bare baseplate: the car the start
-	# opened behind the sign-in screen was nobody's and comes off (Main.
-	# _maybe_start, firstbuild4; the lead, 12-07). The welcome took the click
-	# and the key below, and the car's 61 bricks were gone. Put away as its
-	# × does, the baseplate is theirs.
+	_ok(not gate.visible, "no sign-in screen over the studio: building needs no account")
+	# A first visit, signed out, is welcomed over a bare baseplate (Main.
+	# _maybe_start), never the example car. Put away as its × does, the
+	# baseplate is theirs.
 	var welcomed: bool = false
 	for _n: int in 240:
 		var welcome: RefCounted = _main.get("_welcome_shown")
@@ -123,16 +97,57 @@ func _run() -> void:
 			break
 		await process_frame
 	await _settle()
+	_ok(welcomed, "a stranger's first visit is welcomed, signed out, and put away as its × does")
 	# (The count is the baseplate's with the part in hand's preview: the
 	# click below is counted from it.)
-	_ok(welcomed, "a first visit is welcomed, and put away as its × does (%d bricks after)" % world.brick_count())
-	before = world.brick_count()
-	colour = builder.held_color
+	var before: int = world.brick_count()
+	var colour: int = builder.held_color
 	await _click_model(true)
 	_ok(world.brick_count() == before + 1,
-		"the same click places a brick (%d, %d before)" % [world.brick_count(), before])
+		"a click places a brick, signed out (%d, %d before)" % [world.brick_count(), before])
 	await _key(KEY_BRACKETRIGHT)
-	_ok(builder.held_color != colour, "the same key picks the next colour: %d" % builder.held_color)
+	_ok(builder.held_color != colour, "a key picks the next colour: %d" % builder.held_color)
+	_save("guest.png")
+
+	print("\nthe door, asked for an act")
+	var answers: Array = []
+	var asking: Callable = func(act: String) -> void: answers.append(await account.ask_for(act))
+	asking.call("account")
+	await _settle()
+	var said: String = _text_on(gate)
+	_ok(gate.visible and said.contains("Sign in to Brickworks") and said.contains("Building needs no account"),
+		"Account asks with what an account gives: %s" % said.get_slice("\n", 1))
+	_ok(said.contains("Cannot reach Brickworks") and gate.controls_by_name().has("signin_retry"),
+		"...and, with nowhere to sign in, says it cannot reach Brickworks, with Try again")
+	_ok(gate.controls_by_name().has("signin_not_now"), "...and Not now")
+	_save("offline.png")
+	await _click_control(gate.controls_by_name()["signin_not_now"])
+	await _settle()
+	_ok(not gate.visible and answers == [false], "Not now puts it away, the act not done: %s" % [answers])
+	before = world.brick_count()
+	await _click_model(true)
+	_ok(world.brick_count() == before + 1, "...and the builder is theirs again")
+
+	print("\nsigned in from the door")
+	# What a sign-in does to the account, without anywhere to sign in: an
+	# address and a session that needs no renewing.
+	asking.call("publish")
+	await _settle()
+	_ok(gate.visible and _text_on(gate).contains("Sign in to publish")
+		and _text_on(gate).contains("A link anyone can open"), "Publish asks for the account, saying what for")
+	account.email = "probe@example.com"
+	account._access = "probe.signed.in"
+	account._expires_at = Time.get_unix_time_from_system() + 3600.0
+	account.state = Account.State.SIGNED_IN
+	account.changed.emit()
+	await _settle()
+	_ok(not gate.visible and answers == [false, true], "the screen goes once they are in, the act let on: %s"
+		% [answers])
+	_save("let_in.png")
+	answers.clear()
+	asking.call("together")
+	await _settle()
+	_ok(not gate.visible and answers == [true], "signed in, an act asks nothing")
 	# As a deployment offering orangecheck to everybody says it, but not yet
 	# where the desktop opens it.
 	if account.deployment != null:
@@ -140,8 +155,12 @@ func _run() -> void:
 	account.state = Account.State.SIGNED_OUT
 	account.changed.emit()
 	await _settle()
+	_ok(not gate.visible, "signed out, the studio stays theirs: no screen")
+	account._url = "http://127.0.0.1:9"
+	asking.call("account")
+	await _settle()
 	_ok(gate.visible and _text_on(gate).contains("Your email address is your account"),
-		"signed out, the screen is back, asking for an address")
+		"asked again, the door asks for an address")
 	var named: Dictionary = gate.controls_by_name()
 	var oc: Button = named.get("signin_orangecheck")
 	_ok(oc != null and not oc.is_visible_in_tree(),
@@ -196,6 +215,22 @@ func _under_13(account: Account, gate: SignInGate) -> void:
 	account.changed.emit()
 	await _settle()
 	_ok(gate.visible and gate.controls_by_name().has("age_go"), "a new account is asked its age")
+	# Beside the question, news once a week (weekly, 2026-12-09): there,
+	# unticked until they tick it, in its words; kept only once the answer
+	# lets them in (Account.choose_news). Not for an orangecheck address.
+	var news: CheckBox = gate.controls_by_name().get("age_news") as CheckBox
+	_ok(news != null and news.is_visible_in_tree() and not news.button_pressed
+		and news.text == "Tell me about challenges and new builds, once a week",
+		"beside it, the box for news once a week, unticked")
+	_save("age_news.png")
+	account.email = "probe@oc.brickworks.diy"
+	account.changed.emit()
+	await _settle()
+	_ok(news != null and not news.is_visible_in_tree() and gate.controls_by_name().has("age_go"),
+		"an orangecheck address, which takes no mail, is not offered it")
+	account.email = "probe@example.com"
+	account.changed.emit()
+	await _settle()
 	# What answer_age does with the deployment's 403 {deleted: true}.
 	account._refused_now()
 	await _settle()
@@ -237,8 +272,12 @@ func _under_13(account: Account, gate: SignInGate) -> void:
 func _live_sign_in(account: Account, gate: SignInGate, world: BrickWorld,
 		builder: Builder) -> void:
 	print("\nthe real form, against %s" % Deployment.api_base())
-	_ok(account.state == Account.State.SIGNED_OUT and gate.visible,
-		"signed out, the screen is up with the form")
+	_ok(account.state == Account.State.SIGNED_OUT and not gate.visible,
+		"signed out, the studio is theirs with no screen")
+	# Account on the bar, signed out: the door.
+	await _click_control((_main.get("_bar") as ModelBar).controls_by_name()["account"])
+	await _settle()
+	_ok(gate.visible, "Account pressed signed out puts the door up with the form")
 	# Sign in with orangecheck on the desktop (on since m167), exactly where
 	# the deployment offers it: wherever orangecheck takes a token, never
 	# where it has not the project's keys.
@@ -309,10 +348,10 @@ func _live_sign_in(account: Account, gate: SignInGate, world: BrickWorld,
 	await _click_control(panel.controls_by_name()["sign_out"])
 	for _n: int in 600:
 		await process_frame
-		if gate.visible:
+		if not account.signed_in():
 			break
 	await _settle()
-	_ok(gate.visible and not account.signed_in(), "Sign out brings the screen back")
+	_ok(not gate.visible and not account.signed_in(), "Sign out leaves the studio theirs, with no screen")
 	_save("6_signed_out.png")
 	var gone: int = await SignInHelper.delete_accounts("delivered+bwgate", root)
 	print("  (removed %d throwaway account(s))" % gone)

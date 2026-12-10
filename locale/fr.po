@@ -8880,6 +8880,12 @@ msgstr "Année"
 msgid "Carry on"
 msgstr "Continuer"
 
+msgid "Tell me about challenges and new builds, once a week"
+msgstr "Me parler des défis et des nouvelles créations, une fois par semaine"
+
+msgid "At most one email a week. Stop it from any of them, or in Settings."
+msgstr "Un e-mail par semaine au plus. Arrêtez-les depuis n'importe lequel, ou dans les Réglages."
+
 msgid "Choose the month, and type the year as four digits."
 msgstr "Choisissez le mois et saisissez l'année en quatre chiffres."
 
@@ -22783,3 +22789,57 @@ msgstr "Connectez-vous pour rejoindre la construction"
 
 msgid "You join as soon as you are in: every part either of you puts down shows for both."
 msgstr "Vous la rejoignez dès que vous êtes connecté : chaque pièce posée par l'un de vous apparaît pour les deux."
+
+msgid "Sign in to Brickworks"
+msgstr "Se connecter à Brickworks"
+
+msgid "Keep your models on every device you sign in on, share them with a link and build with friends. Building needs no account."
+msgstr "Gardez vos modèles sur chaque appareil où vous vous connectez, partagez-les par un lien et construisez avec des amis. Construire ne demande aucun compte."
+
+msgid "Keep your models with an account"
+msgstr "Gardez vos modèles avec un compte"
+
+msgid "What you saved on this device goes up to your account and opens wherever you sign in. Nothing here is lost."
+msgstr "Ce que vous avez enregistré sur cet appareil va dans votre compte et s'ouvre partout où vous vous connectez. Rien n'est perdu."
+
+msgid "A link anyone can open, with your name on it."
+msgstr "Un lien que tout le monde peut ouvrir, avec votre nom."
+
+msgid "Sign in to build together"
+msgstr "Se connecter pour construire ensemble"
+
+msgid "Build this model live with someone else, each on your own device, and see their parts go down as they place them."
+msgstr "Construisez ce modèle en direct avec quelqu'un d'autre, chacun sur son appareil, et voyez ses pièces se poser au fur et à mesure."
+
+msgid "Someone sent you a link to build with them, live. You join as soon as you are in."
+msgstr "Quelqu'un vous a envoyé un lien pour construire avec lui, en direct. Vous le rejoignez dès que vous êtes connecté."
+
+msgid "Sign in to ask the builders"
+msgstr "Se connecter pour demander aux constructeurs"
+
+msgid "Your question goes to Talk's Help with your name on it, and the answers come to your bell."
+msgstr "Votre question va dans l'Aide de Talk avec votre nom, et les réponses arrivent dans votre cloche."
+
+msgid "Sign in to connect Claude"
+msgstr "Se connecter pour connecter Claude"
+
+msgid "A Claude connector belongs to an account: Claude builds in this tab while you are signed in."
+msgstr "Un connecteur Claude appartient à un compte : Claude construit dans cet onglet tant que vous êtes connecté."
+
+msgid "Saved on this device. Sign in to keep it on every device and share it."
+msgstr "Enregistré sur cet appareil. Connectez-vous pour le garder sur chaque appareil et le partager."
+
+msgid "Building needs no account: nothing here is lost if you never do."
+msgstr "Construire ne demande aucun compte : rien n'est perdu si vous ne le faites jamais."
+
+msgid "Sign in: keep your models on every device and share them"
+msgstr "Se connecter : gardez vos modèles sur chaque appareil et partagez-les"
+
+msgid "Sign in to comment"
+msgstr "Se connecter pour commenter"
+
+msgid "Your comment goes on the model's page with your name, and replies come to your bell."
+msgstr "Votre commentaire va sur la page du modèle avec votre nom, et les réponses arrivent dans votre cloche."
+
+msgid "Another model was opened meanwhile: press it again on the model you want."
+msgstr "Un autre modèle a été ouvert entre-temps : appuyez à nouveau sur le modèle voulu."

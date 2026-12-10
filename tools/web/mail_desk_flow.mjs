@@ -165,7 +165,7 @@ try {
       const doc = document.querySelector("#announce-mail-frame iframe")?.contentDocument;
       return /rebuilt from the ground up/.test(document.getElementById("announce-inbox-subject")?.textContent || "")
         && doc && /Open the studio/.test(doc.body?.innerText || "") && doc.querySelector("strong")?.textContent === "parts browser"
-        && /See it on Brickworks/.test(doc.body.innerText);
+        && [...doc.querySelectorAll("a")].some((a) => /\/m\/[A-Za-z0-9]{10}$/.test(a.href) && a.textContent.trim().length > 0);
     }, null, 30000), (await frameText(page)).slice(0, 300));
   const light = await page.evaluate(() => getComputedStyle(document.querySelector("#announce-mail-frame iframe").contentDocument.querySelector(".bw-card")).backgroundColor);
   await page.click('#announce-scheme [data-scheme="dark"]');

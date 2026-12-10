@@ -795,7 +795,7 @@ func _way_in() -> bool:
 		if account.state != Account.State.CHECKING:
 			break
 		await process_frame
-	if not _check("the sign-in screen is over the app as it opens", gate != null and gate.visible):
+	if not _check("no sign-in screen as it opens: the studio is anybody's", gate != null and not gate.visible):
 		return false
 	await _frames(6)
 	_walk_all("the sign-in screen")

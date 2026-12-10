@@ -7,7 +7,7 @@ nav: Signing in
 description: Sign in with a code by email, Google, GitHub or orangecheck, the orangecheck account signing in makes and how to claim it, and the age question.
 ---
 
-Signing in keeps your models, your collection and your profile with you, on the site and in the app: a browser signed in to one is signed in to the other. There is no password. On the site it is **Sign in** at the top right; the app asks the first time it opens.
+Signing in keeps your models, your collection and your profile with you, on the site and in the app: a browser signed in to one is signed in to the other. There is no password. Building in the studio needs no account: the app asks only for what needs one (publishing, Build together, asking the builders, connecting Claude), saying what it is for, and what you saved before signing in goes up to your account then. On the site it is **Sign in** at the top right; in the app, **Account** at the top right.
 
 ## Sign in {#sign-in}
 
@@ -70,7 +70,10 @@ api:POST /api/account?op=claim
 
 A new account is asked its month and year of birth, once, and the date itself is not kept. Brickworks accounts are for people 13 and over. An answer under 13 deletes the account just made, with its email address, and says to ask a parent or guardian to sign in with their own email and build with you. The browser or computer keeps only that it was told, so it says so at once the next time.
 
+Beside the question is one box, **Tell me about challenges and new builds, once a week**. It is unticked until you tick it. Ticked, you get **This week on Brickworks** by email: the week's new builds, the challenge and how long is left to enter, and what Talk talked about, at most once a week. It is the same choice as **Email me Brickworks news** in [Settings](/docs/profiles#settings), where you can change it any time, and every one of those emails has an **Unsubscribe** link. Nothing is kept from the box unless the answer lets you in.
+
 <!-- covers
+ui:news asked at sign-up
 ui:age question
 api:POST /api/account?op=age
 -->

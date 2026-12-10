@@ -129,8 +129,8 @@ func _run() -> void:
 
 
 func _steps() -> void:
-	print("\n1. the sign-in screen covers the app")
-	_check("the sign-in screen is up, nobody signed in", _gate != null and _gate.visible and not _account.signed_in())
+	print("\n1. nobody signed in: the studio is anybody's (trystudio)")
+	_check("no sign-in screen, nobody signed in", _gate != null and not _gate.visible and not _account.signed_in())
 	_check("...and no collection is held: %d sets, %d lots, %d sets marked" % [_kept()["sets"].size(),
 		_kept()["parts"].size(), _marks().size()],
 		(_store.get("collection") as Collection).is_empty() and _marks().is_empty())
@@ -354,9 +354,9 @@ func _steps() -> void:
 
 	print("\n11. signed out")
 	await _account.sign_out()
-	await _until(func() -> bool: return _gate.visible, 10000)
+	await _until(func() -> bool: return not _account.signed_in(), 10000)
 	await _frames(10)
-	_check("the sign-in screen is back", _gate.visible and not _account.signed_in())
+	_check("signed out, the studio stays theirs: no sign-in screen", not _gate.visible and not _account.signed_in())
 	_check("...nothing of the collection or its marks held: %d sets, %d marked" % [_kept()["sets"].size(),
 		_marks().size()], (_store.get("collection") as Collection).is_empty() and _marks().is_empty())
 	var after: String = await _call("edit_collection", {"missing": {"set": "7140-1", "none": true}})

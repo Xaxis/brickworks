@@ -1066,7 +1066,7 @@
   "Challenges": "Wettbewerbe",
   "Design <em>LEGO® models</em> in your browser": "<em>LEGO® Modelle</em> im Browser entwerfen",
   "Search models, builders and sets": "Modelle, Baumeister und Sets suchen",
-  "Nothing to install, on a computer, a tablet or a phone. <a href=\"/compare\">How it compares with Studio</a>": "Nichts zu installieren, am Computer, Tablet oder Handy. <a href=\"/compare\">Im Vergleich mit Studio</a>",
+  "No account needed to start and nothing to install, on a computer, a tablet or a phone. <a href=\"/compare\">How it compares with Studio</a>": "Kein Konto nötig, um anzufangen, und nichts zu installieren, am Computer, Tablet oder Handy. <a href=\"/compare\">Im Vergleich mit Studio</a>",
   "The studio": "Das Studio",
   "How it compares with Studio": "Im Vergleich mit Studio",
   "What the search finds": "Was die Suche findet",
@@ -1239,6 +1239,8 @@
   "A cheer is a like, shown to everyone while the challenge runs. Cheers order the entries and are never counted as votes.": "Anfeuern ist ein Like, für alle sichtbar, solange der Wettbewerb läuft. Es ordnet die Beiträge und zählt nie als Stimme."
  },
  "scripts": {
+  "Tell me about challenges and new builds, once a week": "Erzähl mir einmal pro Woche von Wettbewerben und neuen Modellen",
+  "At most one email a week. Stop it from any of them, or in Settings.": "Höchstens eine E-Mail pro Woche. Abbestellen in jeder davon oder in den Einstellungen.",
   "{name}: step-by-step instructions": "{name}: Bauanleitung Schritt für Schritt",
   "Build {name} step by step, in 3D: {steps}, {parts}, no app to install.": "Baue {name} Schritt für Schritt in 3D: {steps}, {parts}, ohne eine App zu installieren.",
   "Step {n} of {steps}": "Schritt {n} von {steps}",
@@ -1537,7 +1539,7 @@
   "Could not sign in just now ({status}). Try again.": "Die Anmeldung ging gerade nicht ({status}). Versuch es noch einmal.",
   "The orangecheck sign-in could not be loaded. Check your connection and try again.": "Die Anmeldung mit orangecheck konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.",
   "Sign in to Brickworks": "Bei Brickworks anmelden",
-  "Sign in with your email address: we send you a code, no password.": "Melde dich mit deiner E-Mail-Adresse an: Wir schicken dir einen Code, kein Passwort.",
+  "Sign in with your email address: we send you a code, no password. Building in the studio needs no account.": "Melde dich mit deiner E-Mail-Adresse an: Wir schicken dir einen Code, kein Passwort. Zum Bauen im Studio brauchst du kein Konto.",
   "Email": "E-Mail",
   "Email me a code": "Code per E-Mail senden",
   "Not now": "Nicht jetzt",

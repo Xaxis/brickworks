@@ -315,6 +315,9 @@ echo "deploy: the engine at /e/$engine/, the build at /b/$sha/"
 # At 41 past each hour /api/share/prompts (api/_prompts.js): the weekly
 # quick build's house work, each template published, the house's two
 # entries, and once a week ends the stack of its entries.
+# Mondays at 06:07 /api/plans/weekly-draft (api/_weekly.js): the week's
+# mail drafted under /admin › Announcements for the owner's press, to those
+# who asked for news; it never sends.
 # Its pages send their own
 # security policy; the app's below does not change, since the viewer talks
 # only to its own site.
@@ -405,6 +408,10 @@ for page in .vercel/output/static/*.html; do
   overrides="$overrides${overrides:+,}\"$name.html\": { \"path\": \"$name\", \"contentType\": \"text/html; charset=utf-8\" }"
 done
 echo "deploy: pages at /${pages//|/, /}"
+# So a route that rewrites to one of these pages names its bare address
+# (/live, /de/together): its .html file is found at nothing else, and a dest
+# of /live.html answered every watch page with the site's 404 until
+# invitepage found it (2026-12-09; tests/test_invite_page.py).
 # The landing page and the download page in German, French and Spanish
 # (tools/site_lang.py): /de is de/index.html, /de/download de/download.html,
 # each .html address and a trailing slash redirected below. A folder of
@@ -584,7 +591,8 @@ cat > .vercel/output/config.json <<EOF
              { "path": "/api/plans/tally-daily", "schedule": "27 3 * * *" },
              { "path": "/api/plans/owner-notify", "schedule": "*/5 * * * *" },
              { "path": "/api/plans/announce-due", "schedule": "8,23,38,53 * * * *" },
-             { "path": "/api/share/prompts", "schedule": "41 * * * *" } ],
+             { "path": "/api/share/prompts", "schedule": "41 * * * *" },
+             { "path": "/api/plans/weekly-draft", "schedule": "7 6 * * 1" } ],
   "overrides": { $overrides },
   "routes": [
     { "src": "/index[.]html", "status": 308, "headers": { "Location": "/" } },
@@ -616,6 +624,7 @@ $docs_moved
     { "src": "/api/plans/tally-daily", "dest": "/api/plans?op=tally_daily" },
     { "src": "/api/plans/owner-notify", "dest": "/api/plans?op=owner_notify" },
     { "src": "/api/plans/announce-due", "dest": "/api/plans?op=announce_due" },
+    { "src": "/api/plans/weekly-draft", "dest": "/api/plans?op=weekly_draft" },
     { "src": "/auth/(google|github)/?", "dest": "/api/otp?op=way_start&with=\$1" },
     { "src": "/auth/callback/(google|github)/?", "dest": "/api/otp?op=way_back&with=\$1" },
     { "src": "/sitemap[.]xml", "dest": "/api/share?op=sitemap" },
@@ -667,8 +676,8 @@ $docs_moved
     { "src": "/oembed/?", "dest": "/api/share?op=oembed" },
     { "src": "/u/([a-z0-9-]{3,24})/?", "dest": "/api/people?op=page&handle=\$1" },
     { "src": "/c/([A-Za-z0-9]{10})/?", "dest": "/api/people?op=list_page&id=\$1" },
-    { "src": "/live/[A-Za-z0-9]{12}/?", "dest": "/live.html" },
-    { "src": "/together/[A-Za-z0-9_-]{32}/?", "dest": "/together.html",
+    { "src": "/live/[A-Za-z0-9]{12}/?", "dest": "/live" },
+    { "src": "/together/[A-Za-z0-9_-]{32}/?", "dest": "/together",
       "headers": $invite_headers },
     { "src": "/library/fig/(fig-[0-9]{6})[.]page[.]webp", "dest": "/api/share?op=fig_photo&fig=\$1&as=page" },
     { "src": "/library/fig/(fig-[0-9]{6})[.]webp", "dest": "/api/share?op=fig_photo&fig=\$1&as=card" },
@@ -688,8 +697,8 @@ $docs_moved
     { "src": "/($langs)/u/([a-z0-9-]{3,24})/?", "dest": "/api/people?op=page&handle=\$2&lang=\$1" },
     { "src": "/($langs)/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})/?", "dest": "/api/share?op=set&id=\$2&lang=\$1" },
     { "src": "/($langs)/c/([A-Za-z0-9]{10})/?", "dest": "/api/people?op=list_page&id=\$2&lang=\$1" },
-    { "src": "/($langs)/live/[A-Za-z0-9]{12}/?", "dest": "/\$1/live.html" },
-    { "src": "/($langs)/together/[A-Za-z0-9_-]{32}/?", "dest": "/\$1/together.html",
+    { "src": "/($langs)/live/[A-Za-z0-9]{12}/?", "dest": "/\$1/live" },
+    { "src": "/($langs)/together/[A-Za-z0-9_-]{32}/?", "dest": "/\$1/together",
       "headers": $invite_headers },
     { "src": "/talk/?", "dest": "/api/people?op=talk_page" },
     { "src": "/talk[.]rss", "dest": "/api/people?op=talk_rss" },

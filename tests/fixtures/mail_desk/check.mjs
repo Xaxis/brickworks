@@ -53,9 +53,11 @@ check("template: plain words stay plain; the owner's markup makes bold and links
   && !/href="javascript/.test(h) && /href="https:\/\/example\.com\/x"/.test(h));
 check("template: a button to a page, none to javascript:", /href="https:\/\/brickworks\.diy\/app"[^>]*>Open<\/a>/.test(h) && !/Nowhere/.test(h));
 check("template: the code big, in its own box, as typed", /class="bw-ink bw-code"[^>]*>482913<\/p>/.test(h) && /font-size:38px/.test(h));
-check("template: a picture whole, with its words, linked; a model's card with its picture, maker, parts and button",
+check("template: a picture whole, with its words, linked; a model's card with its picture, maker and parts, its picture and name the link, no button of its own",
   /<img src="https:\/\/brickworks\.diy\/img\/a\.webp" alt="A &lt;picture&gt;" width="520"/.test(h) && /Its caption/.test(h)
-  && /by @ada · 412 parts/.test(h) && /m\/AbCd123456\.png/.test(h) && /See it on Brickworks/.test(h));
+  && /by @ada · 412 parts/.test(h) && /<a href="https:\/\/brickworks\.diy\/m\/AbCd123456" style="text-decoration:none"><img src="https:\/\/brickworks\.diy\/m\/AbCd123456\.png"/.test(h)
+  && /<a href="https:\/\/brickworks\.diy\/m\/AbCd123456" class="bw-ink"[^>]*>Lighthouse<\/a>/.test(h) && !/See it on Brickworks/.test(h)
+  && (h.match(/bgcolor="#f2cd37" style="background:#f2cd37;border-radius:10px/g) || []).length === 1);
 check("template: a card keeps its kind", /data-kind="reply"/.test(h));
 check("template: an unknown block is left out", !/nonsense/.test(h));
 check("template: the foot: why, Unsubscribe, the links, the address by lines, the site",

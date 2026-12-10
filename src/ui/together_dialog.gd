@@ -701,10 +701,38 @@ func _on_chat() -> void:
 		together.said.emit(trouble)
 
 
+## Said when another model was opened while the door was up: the press was
+## for the one open then, and nothing is started or joined on this one.
+const LATE := "Another model was opened meanwhile: press it again on the model you want."
+
+
+## Signed out, the door for [param act] first (Account.ask_for: what building
+## together with an account gives), this panel put away under it, one
+## surface at a time, and back once they are in or say Not now. True when
+## somebody is signed in.
+func _door(act: String) -> bool:
+	var account: Account = together.account
+	if account == null or account.signed_in() or account.ask_wanted.get_connections().is_empty():
+		return true
+	var was_docked: bool = docked
+	if not was_docked:
+		close()
+	var yes: bool = await account.ask_for(act)
+	if not was_docked and not is_up():
+		open()
+	return yes
+
+
 func _on_start() -> void:
+	# The model the press was made on, carried past the door's wait: the
+	# session starts on it or not at all (test_late_tickets).
+	var by: Builder.Intent = Builder.carry()
+	if not await _door("together"):
+		return
 	_busy = true
 	fill()
-	var trouble: String = await together.start()
+	var said: Variant = await Builder.on_wait(by, together.start)
+	var trouble: String = str(said) if said != null else LATE
 	_busy = false
 	if not trouble.is_empty():
 		together.said.emit(trouble)
@@ -718,10 +746,14 @@ func _on_join() -> void:
 		if not _join_field.text.strip_edges().is_empty():
 			_note.text = "That is not a Build together link. Paste the whole link you were sent."
 		return
+	var by: Builder.Intent = Builder.carry()
+	if not await _door("join"):
+		return
 	_busy = true
 	fill()
 	close()
-	var trouble: String = await together.join(_join_field.text)
+	var said: Variant = await Builder.on_wait(by, together.join.bind(_join_field.text))
+	var trouble: String = str(said) if said != null else LATE
 	_busy = false
 	if not trouble.is_empty():
 		together.said.emit(trouble)
