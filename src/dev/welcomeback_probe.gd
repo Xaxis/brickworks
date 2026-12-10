@@ -109,6 +109,13 @@ func _run() -> void:
 	ShellPrefs.put(AccountPanel.KEPT, {"user_id": user, "person": {"name": PERSON, "handle": "ann-probe"}})
 	var fake := MineShared.new()
 	fake.model_text = _grid_text("Harbour Crane", 5, false)
+	# The gallery's first page as it comes: six models (StudioStart.FOUND_MOST).
+	var gallery: Array = []
+	for n: int in 6:
+		gallery.append({"id": GALLERY % n, "name": ["Foxglove Creek Covered Bridge", "Dustwater Trading Post",
+			"Kingfisher Lock", "Weathervane Barn", "Snowgable Ski Chalet", "Herring Wharf"][n],
+			"author": "BrickManBill", "parts": 500 + n * 61, "licence": "CC-BY-4.0"})
+	fake.gallery_answer = {"models": gallery, "more": false}
 	_main = load("res://src/main.tscn").instantiate()
 	_main.set("_shared", fake)
 	# The first screen is due as it is for a person (Main._start_wanted).
@@ -150,6 +157,28 @@ func _run() -> void:
 	var said: String = _text_on(start)
 	_check(said.contains("Nothing saved yet"), "Continue says a saved model is there next time")
 	_check(not said.contains("Build your first model"), "...and no first visit's offer")
+	# uxaudit8 #9: "Continue" headed that line over nothing, and the gallery's
+	# six went five in a row and the sixth alone under them, cut by the
+	# card's foot.
+	var headed: Label = start.get("_continue_title")
+	_check(headed != null and not headed.is_visible_in_tree(),
+		"nothing to continue: no Continue heading over the line (%s)" % (headed.is_visible_in_tree() if headed != null else "none"))
+	for _n: int in 300:
+		await process_frame
+		if int(start.call("page_state")["found"]) > 0:
+			break
+	await _settle()
+	var grid: GridContainer = start.get("_found_grid")
+	var card: Rect2 = (start.get("_card") as Control).get_global_rect()
+	var tiles: Array = grid.get_children().filter(func(tile: Node) -> bool: return (tile as Control).is_visible_in_tree())
+	var columns: int = grid.columns
+	var inside: bool = tiles.all(func(tile: Control) -> bool:
+		var at: Rect2 = tile.get_global_rect()
+		return at.position.x >= card.position.x - 0.5 and at.end.x <= card.end.x + 0.5)
+	_check(not tiles.is_empty() and (tiles.size() % columns == 0 or tiles.size() < columns) and inside,
+		"the gallery's tiles fill whole rows inside the card: %d in sight of %d, %d to a row" % [tiles.size(),
+			grid.get_child_count(), columns])
+	await _picture("%s_1b_gallery_rows.png" % _tag)
 
 	print("\n(c) Shared by you")
 	# The token as a renewed session has it, then the account's links asked.
