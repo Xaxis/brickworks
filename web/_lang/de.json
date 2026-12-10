@@ -1234,7 +1234,7 @@
   "You are invited to build a LEGO® model together on Brickworks, live: every part either of you puts down shows for both.": "Du bist eingeladen, auf Brickworks live gemeinsam ein LEGO® Modell zu bauen: Jedes Teil, das einer von euch setzt, sehen beide.",
   "Build with me on Brickworks": "Bau mit mir auf Brickworks",
   "You are invited to build a LEGO® model together, live: every part either of you puts down shows for both.": "Du bist eingeladen, live gemeinsam ein LEGO® Modell zu bauen: Jedes Teil, das einer von euch setzt, sehen beide.",
-  "The model, as it stands now": "Das Modell, wie es gerade steht"
+  "The model, as the build began": "Das Modell, wie der Bau begann"
  },
  "scripts": {
   "{name}: step-by-step instructions": "{name}: Bauanleitung Schritt für Schritt",

@@ -9,7 +9,7 @@ desktop app. Started 2026-10-24 (unit together233).
    **Start a session**. The panel shows a link and **Copy link**.
 2. They send the link. In a browser it opens **the link's own page**
    (`/together/<secret>`, invitepage 2026-12-09, below): the model in 3D as
-   it stands, its title and part count, who invites (the owner's shown
+   the session began, its title and part count, who invites (the owner's shown
    name, or "a builder"), and **Join the build**, which opens the studio on
    the session (`/app?together=<secret>`). Signed out, the studio's way in
    says what it is for, "Sign in to join Ann's build of “Kingfisher Lock”",
@@ -342,9 +342,11 @@ and 4.0 s on the preview with another browser check beside it.
 - **The link's own page** (invitepage, 2026-12-09): `web/together.html` and
   `web/together-invite.js` at `/together/<secret>` (`tools/deploy.sh`,
   beside `/live/`), told by `api/together.js` `op=invite` (POST `{s}`, no
-  sign-in needed) the title, the part count, the parts as the watch page
-  draws them (part, colour and place only: no uid, comment, chat line or
-  made part's files) and the owner's name a visitor may be shown, "" for
+  sign-in needed) the title and the model the session began with, never
+  what was built since (one the owner removed can open the link signed
+  out): its part count and its parts as the watch page draws them (part,
+  colour and place only: no uid, comment, chat line or made part's files),
+  and the owner's name a visitor may be shown, "" for
   one under 13 or taken out of the gallery, which the page says as "a
   builder". Nothing about who else is in it. A link nobody made is 404 and
   an ended session 410, each said on the page in place of Join; with the

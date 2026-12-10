@@ -29,12 +29,13 @@ The session never covers the model. It is a tab of the right column, **Together*
 ui:build together
 lib:building together
 api:POST /api/together
+ui:a Build together link's page
 -->
 
 ### Start a session {#start}
 
 1. **Share › Invite to build** starts a session and opens its tab. (Or **Tools › Build together…**, then **Start a session**.)
-2. **Copy link**, and send it to whoever you are building with. It opens a page of its own (`/together/<secret>`): your model in 3D as it stands, its name and how many parts, who invites them, and **Join the build**. They join until you end the session.
+2. **Copy link**, and send it to whoever you are building with. It opens a page of its own (`/together/<secret>`): your model in 3D as the session began, its name and how many parts, who invites them, and **Join the build**. They join until you end the session.
 3. The tab lists who is in, each with their face in their colour, *here* or *away*. Beside each, the eye follows their view and × removes them.
 
 ![The right column's Together tab beside the Inspector, before a session: what building together does, Start a session, and a box to paste a link someone sent you with Join.](/docs/img/together-tab.webp "Build together, beside the Inspector")

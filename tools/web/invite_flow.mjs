@@ -30,7 +30,7 @@
 //      with no Join.
 //
 // Pictures in --out. Exit 1 on any failure.
-import { clickStill, launch } from "./browser.mjs";
+import { caughtUp, clickStill, launch } from "./browser.mjs";
 import { answerAge, deleteAccount, mintCode, mintSession } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -56,7 +56,9 @@ const emails = {
   guest: `delivered+bw-invite-guest-${rand}@resend.dev`,
   kid: `delivered+bw-invite-kid-${rand}@resend.dev`,
 };
-const ANN = `Ann Invite ${rand.slice(0, 4)}`;
+// Plain names, as a person's pictures would have them (the docs' picture is
+// this flow's): a profile's name and a session's title need not be unique.
+const ANN = "Ann";
 
 let failed = 0;
 const check = (what, ok, more = "") => {
@@ -147,7 +149,7 @@ try {
     body: JSON.stringify({ handle: `invite-${rand}`, name: ANN }) });
   check("Ann has a profile", profile.ok, String(profile.status));
   const model = lighthouse();
-  const title = `Lighthouse ${rand.slice(0, 4)}`;
+  const title = "Lighthouse";
   const started = await api("start", { title, snapshot: { text: model.text, lift: 0, bricks: model.bricks, meta: {} } },
     people.ann.access_token);
   const link = String(started.value?.link || "");
@@ -216,13 +218,25 @@ try {
     }), "the way in, said for the link", 400).catch(async () => tab.evaluate(() => (window.brickworksAccount || {}).door || {}));
     check(`the way in says whose build of what: "${door.title}"`, door.title === `Sign in to join ${ANN}’s build of “${title}”`);
     check(`...and what joining does: "${door.line}"`, /as soon as you are in/.test(door.line || ""));
+    // Its picture once the drawing has caught up with what the page was told:
+    // a software frame here is seconds behind under load.
+    await caughtUp(tab);
     await shot(tab, "3_door.png");
-    await clickStill(tab, "signin_email", { seconds: 30 });
+    await clickStill(tab, "signin_email", { seconds: 60 });
     await tab.keyboard.type(emails.guest, { delay: 10 });
-    await clickStill(tab, "signin_send", { seconds: 30 });
-    await until(() => tab.evaluate(() => Boolean((window.brickworksControls || {}).signin_code)), "the code boxes", 120);
+    await wait(1500);
+    await clickStill(tab, "signin_send", { seconds: 60 });
+    const boxes = await until(() => tab.evaluate(() => Boolean((window.brickworksControls || {}).signin_code)),
+      "the code boxes", 180).catch(() => false);
+    if (!boxes) {
+      const now = await tab.evaluate(() => ({ account: window.brickworksAccount, controls: Object.keys(window.brickworksControls || {})
+        .filter((name) => /^signin|^age|^beta/.test(name)) }));
+      await caughtUp(tab).catch(() => 0);
+      await shot(tab, "3_no_code_boxes.png");
+      throw new Error(`no code boxes after Email me a code: ${JSON.stringify(now).slice(0, 600)}`);
+    }
     const code = await mintCode(emails.guest);
-    await clickStill(tab, "signin_code", { seconds: 30 });
+    await clickStill(tab, "signin_code", { seconds: 60 });
     await tab.keyboard.type(code, { delay: 30 });
     const signedAt = Date.now();
     const joined = await until(() => tab.evaluate(() => {
@@ -234,6 +248,7 @@ try {
       Boolean(joined?.live) && joined.owner === false);
     check(`...with every part of Ann's: ${joined?.bricks ?? 0} of ${model.bricks.length}`, joined?.bricks === model.bricks.length);
     await wait(2000);
+    await caughtUp(tab).catch(() => 0);
     await shot(tab, "3_in_the_session.png");
 
     console.log("\n4. Ann takes B out");
@@ -246,7 +261,8 @@ try {
     check(`the page, B signed in, says the link no longer lets them in: "${look.title}"`,
       back.told.state === "removed" && look.title === "This link no longer lets you in" && !look.join, look.other);
     await shot(back.page, "4_removed.png");
-    const refused = await api("join", { s }, await back.page.evaluate(() => JSON.parse(localStorage.getItem("brickworks.session") || "{}").access_token || ""));
+    // B's account, as the session knows it (the one the code signed in).
+    const refused = await api("join", { s }, people.guest.access_token);
     check("...and the session refuses B", refused.status === 403, String(refused.status));
   } else {
     console.log("\n3, 4. (--studio=no: the studio's half left out)");
@@ -268,6 +284,14 @@ try {
     check(`the page says the link no longer lets B in: "${look.title}"`, back.told.state === "removed" && !look.join);
     await shot(back.page, "4_removed.png");
   }
+  // What is built after the link went out stays in the session: the page,
+  // which one taken out can open signed out, shows the model as it began.
+  const sent = await api("send", { s, client: "annflow1", ops: [{ cid: 1,
+    changes: { "inv00002.1": ["3001", 4, [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 400, 0], "", "", 0] } }] }, people.ann.access_token);
+  const since = await api("invite", { s });
+  check(`a part put down since leaves the page as the build began: ${since.value?.parts} parts`,
+    sent.status === 200 && since.status === 200 && since.value.parts === model.bricks.length,
+    `${sent.status} ${since.status}`);
   const ownerSees = await api("invite", { s }, people.ann.access_token);
   check("Ann, signed in, is told it is her own build", ownerSees.status === 200 && ownerSees.value.you === "owner",
     `${ownerSees.status} ${ownerSees.value?.you}`);

@@ -1626,7 +1626,8 @@ async function live(request, response) {
 // The model of session [id] as it stands, every change applied to the
 // parts it began with: {bricks: Map uid -> [part, colour, 12 numbers],
 // title, seq, chat, asks, seats}.
-async function standing(id, session) {
+// The parts session [id] began with: Map uid -> [part, colour, 12 numbers].
+async function startedWith(id) {
   const [whole] = await db(`together_sessions?id=eq.${id}&select=snapshot`) || [];
   let snapshot = whole?.snapshot || {};
   if (snapshot.stored !== undefined) {
@@ -1639,6 +1640,11 @@ async function standing(id, session) {
       bricks.set(entry[0], entry.slice(1, 4));
     }
   }
+  return bricks;
+}
+
+async function standing(id, session) {
+  const bricks = await startedWith(id);
   let title = session.title || "";
   const chat = [];
   const asks = [];
@@ -1823,9 +1829,10 @@ async function watchSeat(request, me) {
 // ?op=invite {s}   anybody, signed in or not (invitepage, 2026-12-09): what
 //                  the page a Build together link opens (/together/<s>,
 //                  web/together.html) shows of the session before anybody
-//                  joins: its title, how many parts, the parts as the watch
-//                  page draws them (each [part, colour, 12 numbers], no uid,
-//                  never a comment, a chat line or a made part's files), and
+//                  joins: its title, and the model it began with (never what
+//                  was built since): how many parts, and the parts as the
+//                  watch page draws them (each [part, colour, 12 numbers], no
+//                  uid, never a comment, a chat line or a made part's files), and
 //                  who invites: the owner by the name a visitor may be shown
 //                  (shownName: never one under 13), else "" for "a builder".
 //                  Nothing else: not who else is in it, nor any account. A link
@@ -1866,12 +1873,14 @@ async function invite(request) {
     if (mine?.removed_at) throw new Refusal(403, "the owner has taken you out of this session");
     if (mine) you = "in";
   }
-  const [state, by] = await Promise.all([standing(id, session), shownName(session.owner)]);
-  const bricks = [...state.bricks.values()];
+  // The model as the session began, never as it stands: one the owner took
+  // out, opening the link signed out, sees nothing built since.
+  const [began, by] = await Promise.all([startedWith(id), shownName(session.owner)]);
+  const bricks = [...began.values()];
   const drawn = bricks.length > 0 && bricks.length <= INVITE_PARTS_MOST;
-  const { meshes, colours } = drawn ? await meshesOf([{ changes: Object.fromEntries(state.bricks) }])
+  const { meshes, colours } = drawn ? await meshesOf([{ changes: Object.fromEntries(began) }])
     : { meshes: {}, colours: {} };
-  return { title: state.title || session.title || "", parts: bricks.length, by, you,
+  return { title: session.title || "", parts: bricks.length, by, you,
     ...(drawn ? { bricks, meshes, colours, root: storeRoot() } : {}) };
 }
 
