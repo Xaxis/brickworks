@@ -162,6 +162,8 @@ func finish(whole: bool) -> bool:
 					const tab = window.brickworksBooklet;
 					const button = tab && tab.document.querySelector('.bar button');
 					if (button) button.addEventListener('click', () => tab.print());
+					// Kept for Print's printer dialog once whole (BookletTab.print_tab).
+					window.brickworksBookletPrinted = tab;
 					window.brickworksBooklet = null;
 					// Save as PDF and Save pages as PNG, answered by the app
 					// (brickworksBookletSave), a moment after "Saving…" is shown:
