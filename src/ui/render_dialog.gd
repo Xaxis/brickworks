@@ -1774,7 +1774,9 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 		# drawn over by the next draft.
 		var before: Texture2D = _preview.texture
 		_shown = null
+		renderer.shows_frames = not _for_session
 		var image: Image = await renderer.render(world, chosen)
+		renderer.shows_frames = false
 		if image != null and world.generation() != of:
 			image = null
 		if image == null and _preview.texture is AtlasTexture:

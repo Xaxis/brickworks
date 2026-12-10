@@ -71,6 +71,10 @@ signal frame_shot(n: int, shot: Shot)
 ## stayed black (grey on a phone) for the whole of a render until the last
 ## frame was read back (uxaudit7 #4).
 signal frame_landed(shown: Texture2D, n: int, of: int)
+## Whether [signal frame_landed] is wanted for the picture being drawn: the
+## Render panel's picture, not a turntable's frames, a draft or a session's
+## render, which would each draw the 8-bit picture once a frame for nobody.
+var shows_frames: bool = false
 
 const SUM := preload("res://src/render/studio_sum.gdshader")
 const RESOLVE := preload("res://src/render/studio_resolve.gdshader")
@@ -2703,7 +2707,7 @@ func _picture(settings: RenderSettings, from: float, to: float, words: String = 
 	# the frames so far after each, not only after the last. A picture in
 	# pieces shows each piece as it is put in (piece_done).
 	var live: AtlasTexture = null
-	if tiles.size() == 1 and frame_landed.get_connections().size() > 0:
+	if shows_frames and tiles.size() == 1:
 		live = AtlasTexture.new()
 		live.atlas = _out.get_texture()
 		live.region = Rect2(Vector2(margin, margin), Vector2(picture))
