@@ -22851,5 +22851,5 @@ msgstr "Dein Kommentar erscheint mit deinem Namen auf der Seite des Modells, und
 msgid "Another model was opened meanwhile: press it again on the model you want."
 msgstr "Inzwischen wurde ein anderes Modell geöffnet: Drück es noch einmal beim gewünschten Modell."
 
-msgid "You are in the build: what you put down shows for everyone. Who is here and the chat: Build together, on the right."
-msgstr "Du baust mit: Was du hinsetzt, sehen alle. Wer da ist und der Chat: Gemeinsam bauen, rechts."
+msgid "You're in: what you put down shows for all. Chat is on the right."
+msgstr "Du bist dabei: Was du hinsetzt, sehen alle. Der Chat ist rechts."

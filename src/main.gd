@@ -14734,7 +14734,7 @@ func _land_joined_on_parts() -> void:
 	if not _bin_dock.is_open():
 		_bin_dock.set_open(true)
 	_show_rails()
-	_bar.say(tr("You are in the build: what you put down shows for everyone. Who is here and the chat: Build together, on the right."))
+	_bar.say(tr("You're in: what you put down shows for all. Chat is on the right."))
 
 
 ## The link the door was last put up for ([method _together_door]): once a link.

@@ -3999,7 +3999,8 @@ async function shelves(request, response, origin) {
   if (cards.pick) {
     const [row] = await db(`shared_models?id=eq.${cards.pick.id}&select=description`).catch(() => []);
     const words = typeof row?.description === "string" ? row.description.trim() : "";
-    if (words) cards.pick = { ...cards.pick, description: words.length > 400 ? `${words.slice(0, 399).trim()}…` : words };
+    // Cut after a whole word, as every description the site makes is.
+    if (words) cards.pick = { ...cards.pick, description: summary(words, 400) };
   }
   const lead = [cards.pick, cards.featured].filter(Boolean);
   if (mine) await withLiked([...cards.ready, ...lead, ...cards.small], mine.account);

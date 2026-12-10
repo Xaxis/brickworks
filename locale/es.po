@@ -22850,5 +22850,5 @@ msgstr "Tu comentario va a la página del modelo con tu nombre, y las respuestas
 msgid "Another model was opened meanwhile: press it again on the model you want."
 msgstr "Mientras tanto se abrió otro modelo: púlsalo de nuevo en el modelo que quieras."
 
-msgid "You are in the build: what you put down shows for everyone. Who is here and the chat: Build together, on the right."
-msgstr "Estás en la construcción: lo que pones se ve para todos. Quién está y el chat: Construir juntos, a la derecha."
+msgid "You're in: what you put down shows for all. Chat is on the right."
+msgstr "Ya estás: lo que pones se ve para todos. El chat está a la derecha."
