@@ -3639,8 +3639,14 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   `Bodies.read_paced`, `Balance.prepare_paced`, and `Stability._stud_joints`, `Joints._studs_in`,
   `_balls` paced; the sync callers reach the same code with no pace): the probe's section 4 holds the
   bodies, joints, anchors, weights, balance and gears paced to those in one go on six models, and a
-  part moved while it reads stops it. The page's `weigh` ([revision, changed at, revision said for,
-  said at], engine ms) lets `cad_frames.mjs` time the weigh's answer after each edit (`weigh_ms`).
+  part moved while it reads stops it. Stress's and Check stability's margins are weighed a slice a
+  frame there too (`Balance.measure_paced`, from `check_stepped`; the probe holds them to one go's
+  and pre261's on the shop and Orthanc). A slice is 8 ms, or an eighth of a slow frame up to 50 ms
+  (`Stability.step_us`, `ModelPace`, which asks the work's own stop when the model changes). An open
+  gives the frame back between its reading's steps (`ModelStore._between_phases`). The page's
+  `weigh` ([revision, changed at, revision said for, said at], engine ms) lets `cad_frames.mjs` time
+  the weigh's answer after each edit (`weigh_ms`); `cad_frames.mjs --iphone` walks it in WebKit as
+  an iPhone 13; bench/results/paceweigh-2026-12-10/pair.sh runs the two engines at the same moment.
   A slow frame on the web carries what held it by name (`FrameLaps`,
   `Main._watch_own_frames`' fifth field), and `tools/web/cad_frames.mjs` prints each act's slowest
   frames' laps (`slow_laps`). Both read a version of the library
