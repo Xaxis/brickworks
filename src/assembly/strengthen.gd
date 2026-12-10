@@ -1375,7 +1375,12 @@ func _weigh_with(parts: Array) -> Balance.Report:
 		pace.ended()
 		for twin: BrickWorld.Brick in added:
 			copy.lattice.release(twin.id)
-		return null if weigher.stop.asked() else weighed
+		# What reads the weighing (_holds, _past: every joint of it) in a
+		# frame of its own: on Orthanc it was 14 ms more on the weighing's own
+		# last frame, the look's worst.
+		IdleDraw.keep_awake()
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		return null if weigher.stop.asked() or world.revision != _copy_revision else weighed
 	if world.brick_count() < Stability.ON_A_WORKER_FROM or OS.has_feature("nothreads"):
 		weigher.lattice = builder.lattice
 		for twin: BrickWorld.Brick in added:
