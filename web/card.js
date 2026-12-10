@@ -605,6 +605,40 @@ export function pictureOf(model) {
     : model.image ? `/m/${model.id}.png` : "";
 }
 
+/// A model's small picture is 480 by 360 (the app's share_panel.gd THUMB);
+/// a card in a grid of four at 1280 px draws it 290 wide, a profile's 230,
+/// so a page of them carried 260 KB it never showed (seo2). These narrower
+/// copies are made from it on the server (api/share.js op=thumb&w=, through
+/// the CDN, never the bucket) and kept a day, at an address that says which
+/// version they are. Only these widths: a card asks for one of them.
+export const THUMB_WIDTHS = [240, 320];
+/// The thumb's own width, the widest a card is offered.
+export const THUMB_WIDTH = 480;
+/// How wide a card's picture is drawn in a grid, never narrower than it is
+/// (a browser that reads these takes a copy at least that wide): where it
+/// cannot measure the card (an eager one, whose "auto" Chrome reads as the
+/// whole window; Safari and Firefox, which have no "auto"). The gallery's
+/// one, two, three and then four across (web/gallery.html .feed):
+export const FEED_SIZES = "(min-width: 1200px) 25vw, (min-width: 900px) 34vw, (min-width: 600px) 50vw, 100vw";
+/// .models' two, three and then four across (web/site.css), a profile's
+/// at least 220 px each from 900 px (web/directory.css .obj-main .models).
+export const GRID_SIZES = "(min-width: 900px) 25vw, (min-width: 600px) 34vw, 50vw";
+
+/// [picture] (pictureOf) as a card's <img> asks for it: its src, and, where
+/// the page says how wide its grid draws the card ([sizes], FEED_SIZES or
+/// GRID_SIZES) and the picture is a model's small one at an address that
+/// says its version, a srcset of the narrower copies and that sizes, so a
+/// browser takes the one its card is drawn at. A lazy card's sizes begin
+/// "auto", the box as laid out. A card drawn anywhere else (a feed's row,
+/// the week's pick across most of a row) says no sizes and keeps the whole
+/// thumb, as a guess too narrow would draw it soft. Escaped, for the tag.
+export function thumbAttrs(picture, { eager = false, sizes = "" } = {}) {
+  const src = `src="${escapeHtml(picture)}"`;
+  if (!sizes || !/^\/m\/[A-Za-z0-9]{10}\.webp\?v=[a-z0-9]+$/.test(picture)) return src;
+  const set = [...THUMB_WIDTHS.map((w) => `${picture}&w=${w} ${w}w`), `${picture} ${THUMB_WIDTH}w`].join(", ");
+  return `${src} srcset="${escapeHtml(set)}" sizes="${escapeHtml(eager ? sizes : `auto, ${sizes}`)}"`;
+}
+
 /// Whether a card is a set of the LDraw library (api/_library.js setCard):
 /// its page is /library/<id>, and it says which set it is.
 const isSet = (model) => Boolean(model.library) && typeof model.library === "object";
@@ -811,7 +845,11 @@ const catalogueSet = (model) => (isSet(model) && typeof model.library.set === "s
 /// page's shelf: Week's pick its first mark, as the gallery's front marks it.
 /// [inWords]: a set's own Versions (web/set-page.js): a model somebody
 /// modelled and another shares says "Modelled by" them, in words.
-export function cardHtml(model, { earned = false, like = false, eager = false, keep = false, pick = false, inWords = false } = {}) {
+/// [sizes]: how wide the page's grid draws the card (FEED_SIZES,
+/// GRID_SIZES), so its picture is offered narrower copies (thumbAttrs);
+/// none, the whole thumb.
+export function cardHtml(model, { earned = false, like = false, eager = false, keep = false, pick = false, inWords = false,
+  sizes = "" } = {}) {
   if (model.figure && typeof model.figure === "object") return figCardHtml(model, { eager });
   const id = String(model.id);
   const name = escapeHtml(model.name);
@@ -954,7 +992,7 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
   if (owned) lines.push(haveHtml(`set:${owned}`, model.name, { had: Number(model.owned_qty) || 0, wanted: model.wanted === true }));
   return `<article class="model" ${data.join(" ")}>`
     + `<div class="frame${picture ? "" : " none"}">${picture
-      ? `<img src="${escapeHtml(picture)}" alt="${name}" width="1200" height="630" ${eager
+      ? `<img ${thumbAttrs(picture, { eager, sizes })} alt="${name}" width="1200" height="630" ${eager
         ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
       : escapeHtml(say("No picture"))}${marks.length ? `<div class="marks">${marks.join("")}</div>` : ""}${kept}</div>`
     + `<div class="words"><a class="open" href="${escapeHtml(set ? setPageOf(model, id) : `${langAt()}/m/${id}`)}"><b title="${name}">${name}</b></a>`

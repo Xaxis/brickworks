@@ -41,7 +41,7 @@
 // talk to itself and a short list of others.
 //
 // Each card is web/card.js's, the one every page of the site draws.
-import { appAt, counted, iconButtonHtml, langAt, likeName, modelCard, number, say, sayIn, themeSaid } from "/card.js";
+import { FEED_SIZES, appAt, counted, iconButtonHtml, langAt, likeName, modelCard, number, say, sayIn, themeSaid } from "/card.js";
 // The toast, and Filters closing on a click elsewhere as a "more" menu does.
 import { toast } from "/kit.js";
 // The pick's picture turning in 3D under a resting mouse.
@@ -338,8 +338,11 @@ export function modelsList(page) {
   }
 
   /// A card of the list, its like a button, and Save and your lists over
-  /// its picture's foot (web/keep.js); [eager] for the first screen's.
-  const card = (model, eager = false) => modelCard(model, { like: true, eager, keep: true });
+  /// its picture's foot (web/keep.js); [eager] for the first screen's. A
+  /// card of the grid's is offered its picture at the width it is drawn
+  /// (FEED_SIZES); the pick's [wide], across most of the row, the whole one.
+  const card = (model, eager = false, wide = false) => modelCard(model, { like: true, eager, keep: true,
+    sizes: wide ? "" : FEED_SIZES });
 
   /// The shelves, drawn from [front]: the pick as the first card and the
   /// shelves after the first rows, on the gallery's front alone.
@@ -352,7 +355,7 @@ export function modelsList(page) {
     const holder = $("pick-card");
     holder.replaceChildren();
     if (pick) {
-      const picked = card({ ...pick.model, ...(listed.get(String(pick.model.id)) || {}) }, true);
+      const picked = card({ ...pick.model, ...(listed.get(String(pick.model.id)) || {}) }, true, true);
       picked.classList.add("pick-card");
       picked.dataset.chosen = pick.chosen ? "yes" : "no";
       const frame = picked.querySelector(".frame");

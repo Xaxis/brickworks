@@ -298,7 +298,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { AuthError, bearer, isTestAccount, verify } from "./_auth.js";
 import { cronNoted, isCron, sweepHeld } from "./_cron.js";
-import { WIDTHS as CUTOUT_WIDTHS, cutoutWebp } from "./_cutout.js";
+import { WIDTHS as CUTOUT_WIDTHS, cutoutWebp, thumbWebp } from "./_cutout.js";
 import { db, dbConfigured, orUnknown, reach } from "./_db.js";
 import { raise } from "./_notify.js";
 import { betaSaid, sayBeta, scopeOf } from "./_settings.js";
@@ -361,7 +361,7 @@ import { bases, basesOf, basesPut, setBased, setFind } from "./_bases.js";
 import { altRowsOf, altSaid, keepAlts } from "./_alts.js";
 // The one model card, the browser's too (web/card.js): a model's remixes,
 // more by its designer and similar models.
-import { MADE_WITH, altHtml, basedHtml, cardHtml, counted, keepHtml, langAt, madeOf, madePublic, marksOf, number, photoAttrs, photoSrc, quietMarks,
+import { MADE_WITH, THUMB_WIDTHS, altHtml, basedHtml, cardHtml, counted, keepHtml, langAt, madeOf, madePublic, marksOf, number, photoAttrs, photoSrc, quietMarks,
   say, themeSaid } from "./_card.js";
 // The kit, made in the card's file: the designer's avatar and the action
 // bar's buttons.
@@ -2338,6 +2338,54 @@ export const SHARED_CACHE = "public, max-age=0, s-maxage=30, stale-while-revalid
 /// page is gone at once and it follows within a day.
 const CUTOUT_CACHE = "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800";
 
+/// Where a card's copy reads the small picture it is made from: this
+/// deployment's own address for it, through its CDN, never the bucket; ""
+/// for a host the request names that is none of ours, which reads nothing,
+/// so no request can have another site's picture kept under one of ours.
+const OWN_HOST = /^(?:brickworks\.diy|[a-z0-9-]+\.vercel\.app|127\.0\.0\.1:\d{1,5}|localhost:\d{1,5})$/;
+function thumbFrom(request) {
+  const origin = originOf(request);
+  return OWN_HOST.test(new URL(origin).host) ? origin : "";
+}
+
+/// A card's narrower copy of a model's small picture (/m/X.webp?v=V&w=W,
+/// one of web/card.js THUMB_WIDTHS, seo2): a grid of four at 1280 px draws
+/// the 480 px thumb 290 wide, and a page of them carried 260 KB it never
+/// showed. Made here from the thumb as the site serves it (its address
+/// with the same v, asked of this deployment, so the CDN answers it as it
+/// answers any visitor's card): it reads nothing from storage that a
+/// visitor's card would not have read, and is kept a day at an address that
+/// says which version it is (CUTOUT_CACHE), filed with its page
+/// (PAGE_TAGS) so a takedown takes it too. A width not in the list, or no
+/// v, is refused; one that cannot be made sends the browser to the thumb.
+async function thumbCopy(request, response, row, id) {
+  const w = Number(request.query?.w);
+  const v = String(request.query?.v ?? "");
+  if (!THUMB_WIDTHS.includes(w) || !/^[a-z0-9]{1,16}$/.test(v)) {
+    return response.status(400).setHeader("Cache-Control", "no-store")
+      .json({ error: `w is ${THUMB_WIDTHS.join(" or ")}, with the thumb's v` });
+  }
+  if (!row || !row.has_thumb) return response.status(404).setHeader("Cache-Control", "no-store").end("");
+  const whole = `/m/${id}.webp?v=${v}`;
+  const from = thumbFrom(request);
+  // Past a preview's protection, as the docs' index is read (docsIndex).
+  const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+  const reply = from ? await fetch(`${from}${whole}`, { signal: AbortSignal.timeout(8000),
+    headers: { accept: "image/webp", ...(bypass ? { "x-vercel-protection-bypass": bypass } : {}) } }).catch(() => null) : null;
+  const bytes = reply && reply.ok && /^image\/webp\b/.test(reply.headers.get("content-type") || "")
+    ? Buffer.from(await reply.arrayBuffer()) : null;
+  const made = bytes && bytes.length <= MAX_THUMB_BYTES ? await thumbWebp(bytes, w).catch((trouble) => {
+    console.error(`share: thumb ${id} at ${w}: ${String(trouble?.message || trouble).slice(0, 200)}`);
+    return null;
+  }) : null;
+  if (!made) return response.status(302).setHeader("Location", whole).setHeader("Cache-Control", "no-store").end("");
+  response.setHeader("Content-Type", "image/webp");
+  response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  tagged(response, [PAGE_TAGS.model(id)]);
+  response.setHeader("Cache-Control", CUTOUT_CACHE);
+  return response.status(200).end(made);
+}
+
 function html(response, status, body, { embed = false, cache = SHARED_CACHE } = {}) {
   if (!embed && response.betaSaid) body = sayBeta(body, response.betaSaid);
   response.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -2919,6 +2967,11 @@ async function read(request, response) {
       response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     }
     return html(response, 200, speak(() => embedCard(origin, id, shown, lang, words, playing, blind)), { embed: true });
+  }
+
+  // A card's narrower copy of the small picture (/m/X.webp?v=V&w=W).
+  if (op === "thumb" && request.query?.w !== undefined && request.query?.n === undefined) {
+    return thumbCopy(request, response, row, id);
   }
 
   if (op === "image" || op === "cutout" || op === "thumb") {
