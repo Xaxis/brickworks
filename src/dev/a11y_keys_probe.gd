@@ -231,6 +231,12 @@ func _way_in(live: bool) -> void:
 	while account.state == Account.State.CHECKING:
 		await account.changed
 	await _frames(10)
+	# The studio is anybody's (trystudio): the screen is up only once an act
+	# asks for the account, as Account's own face pressed signed out does.
+	var asking: Callable = func() -> void: await account.ask_for("account")
+	asking.call()
+	await _frames(10)
+	_check("asked for the account, the screen is up", gate.visible)
 	if live:
 		await _sign_in_live(account, gate)
 		return
