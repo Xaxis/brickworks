@@ -223,8 +223,10 @@ func _turn(to: Vector2i, label: String) -> void:
 	await _frames(SETTLE)
 
 
+## Each control heard once, however often it enters the tree (a turn moves
+## the tools' column and the parts browser).
 func _added(node: Node) -> void:
-	if node is Control:
+	if node is Control and not (node as Control).theme_changed.is_connected(_theme_heard):
 		(node as Control).theme_changed.connect(_theme_heard)
 
 
