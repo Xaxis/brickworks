@@ -16336,6 +16336,17 @@ func offer_fix(report: Stability.Report) -> void:
 		await line.call("look", report)
 
 
+## Check stability's verdict on a model with nothing to fix, in Fix it's line
+## (Shell._check_stability, uxaudit8 #7): [param words] said there with Done,
+## [param more] its tooltip. False where there is no line to say it in.
+func offer_verdict(words: String, more: String) -> bool:
+	var line: PanelContainer = _fix_offer_now()
+	if line == null:
+		return false
+	line.call("show_verdict", words, more)
+	return true
+
+
 ## Fix it's line, made the first time a fix is offered (Later: none of its
 ## code is in the first screen's compile). Where a copy's first acts are: at
 ## a desk a bar at the head of the model's column, which the studio's frame
@@ -16352,6 +16363,7 @@ func _fix_offer_now() -> PanelContainer:
 	_fix_offer.set("scenery", func() -> Dictionary: return _store.scenery)
 	_fix_offer.set("say", _bar.say)
 	_fix_offer.set("edited", _on_model_edited)
+	_fix_offer.set("clear_marks", func() -> void: _shell.clear_balance())
 	_fix_offer.set("make_fixer", func() -> RefCounted:
 		var fixer: RefCounted = Later.make(&"Strengthen") as RefCounted
 		fixer.world = _world

@@ -23502,3 +23502,42 @@ msgstr "Dach: Klick die Wand eines Raums, um ein Dach darauf zu legen"
 
 msgid "or drag a box over the tops of walls"
 msgstr "oder zieh einen Rahmen über die Oberkanten von Wänden"
+
+msgid "Stands: its weakest joint holds %sx what hangs on it"
+msgstr "Steht: Seine schwächste Verbindung hält das %s-Fache dessen, was an ihr hängt"
+
+msgid "Stands in every pose: its weakest joint holds %sx what hangs on it"
+msgstr "Steht in jeder Pose: Seine schwächste Verbindung hält das %s-Fache dessen, was an ihr hängt"
+
+msgid "Stands: no part hangs out past what holds it"
+msgstr "Steht: Kein Teil ragt über das hinaus, was es hält"
+
+msgid "Stands in every pose: no part hangs out past what holds it"
+msgstr "Steht in jeder Pose: Kein Teil ragt über das hinaus, was es hält"
+
+msgid "Tips over to the %s"
+msgstr "Kippt zur Kante %s"
+
+msgid "Stands, only just"
+msgstr "Steht, gerade noch"
+
+msgid "add weight on the other side"
+msgstr "gib Gewicht auf die andere Seite"
+
+msgid "widen it to the %s"
+msgstr "verbreitere es zur Kante %s"
+
+msgid "red on the floor is what it stands on, and the ring, its centre of weight, is past its edge"
+msgstr "Rot auf dem Boden ist, worauf es steht, und der Ring, sein Schwerpunkt, liegt jenseits der Kante"
+
+msgid "amber on the floor is what it stands on, and the ring, its centre of weight, is near its edge"
+msgstr "Gelb auf dem Boden ist, worauf es steht, und der Ring, sein Schwerpunkt, liegt nah an der Kante"
+
+msgid "green on the floor is what it stands on, and the ring its centre of weight"
+msgstr "Grün auf dem Boden ist, worauf es steht, und der Ring sein Schwerpunkt"
+
+msgid "parts in amber or red are on joints carrying half what they hold or more"
+msgstr "gelbe oder rote Teile sitzen auf Verbindungen, die die Hälfte dessen tragen, was sie halten, oder mehr"
+
+msgid "Put away the colours Check stability drew"
+msgstr "Die Farben wegräumen, die „Stabilität prüfen“ gezeichnet hat"

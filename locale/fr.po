@@ -23501,3 +23501,42 @@ msgstr "Toit : cliquez le mur d'une pièce pour poser un toit dessus"
 
 msgid "or drag a box over the tops of walls"
 msgstr "ou tracez un cadre sur le haut des murs"
+
+msgid "Stands: its weakest joint holds %sx what hangs on it"
+msgstr "Tient debout : sa liaison la plus faible tient %s fois ce qui pèse sur elle"
+
+msgid "Stands in every pose: its weakest joint holds %sx what hangs on it"
+msgstr "Tient debout dans chaque pose : sa liaison la plus faible tient %s fois ce qui pèse sur elle"
+
+msgid "Stands: no part hangs out past what holds it"
+msgstr "Tient debout : aucune pièce ne dépasse de ce qui la tient"
+
+msgid "Stands in every pose: no part hangs out past what holds it"
+msgstr "Tient debout dans chaque pose : aucune pièce ne dépasse de ce qui la tient"
+
+msgid "Tips over to the %s"
+msgstr "Bascule vers le bord %s"
+
+msgid "Stands, only just"
+msgstr "Tient debout, de justesse"
+
+msgid "add weight on the other side"
+msgstr "ajoutez du poids de l'autre côté"
+
+msgid "widen it to the %s"
+msgstr "élargissez-le vers le bord %s"
+
+msgid "red on the floor is what it stands on, and the ring, its centre of weight, is past its edge"
+msgstr "le rouge au sol est ce sur quoi il repose, et l'anneau, son centre de gravité, dépasse son bord"
+
+msgid "amber on the floor is what it stands on, and the ring, its centre of weight, is near its edge"
+msgstr "l'orange au sol est ce sur quoi il repose, et l'anneau, son centre de gravité, est près de son bord"
+
+msgid "green on the floor is what it stands on, and the ring its centre of weight"
+msgstr "le vert au sol est ce sur quoi il repose, et l'anneau son centre de gravité"
+
+msgid "parts in amber or red are on joints carrying half what they hold or more"
+msgstr "les pièces en orange ou en rouge sont sur des liaisons qui portent la moitié de ce qu'elles tiennent, ou plus"
+
+msgid "Put away the colours Check stability drew"
+msgstr "Retirer les couleurs dessinées par Vérifier la stabilité"
