@@ -21,6 +21,42 @@
    ]
   },
   {
+   "id": "together-guest",
+   "source": "app",
+   "setup": [
+    {
+     "run": "together",
+     "after": 30
+    },
+    {
+     "set": "_together_dialog.guest_invite",
+     "value": {
+      "secret": "DocsInviteLink0123456789abcdefgh",
+      "words": "Ann invites you to build “Lighthouse” with them, live. No account needed: tell them your name."
+     }
+    },
+    {
+     "click": "_together_dialog._name_field"
+    },
+    {
+     "type": "Robin"
+    },
+    {
+     "frames": 30
+    }
+   ],
+   "crop": [
+    "_frame.inspector.#HeadRow",
+    "_together_dialog._name_box"
+   ],
+   "pad": 12,
+   "alt": "A stranger's studio, opened from the link signed out: Build together's tab asks \"What should the others call you?\" over who invites them to build what, with Join the build and Sign in instead.",
+   "caption": "Joining with just a name",
+   "features": [
+    "ui:a guest joins with just a name"
+   ]
+  },
+  {
    "id": "build-party",
    "source": "app",
    "view": "DocsSprt01",

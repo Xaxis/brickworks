@@ -14908,6 +14908,12 @@ func _make_together_dialog() -> void:
 		_together_dialog.connect("name_given", _save_together_name)
 		_together_dialog.connect("name_declined", _together_name_done)
 		_together_dialog.set("ask_name", _together_name_wanted)
+		# togetherguest: a name alone lets somebody sent the link in; Sign in
+		# instead is the door as before; and once somebody is out, their
+		# parts' fate is the owner's.
+		_together_dialog.connect("guest_join_asked", _join_as_guest)
+		_together_dialog.connect("guest_sign_in_asked", _together_guest_sign_in)
+		_together.connect("removed", _together_dialog.offer_take_away)
 	if _together_docks():
 		# Up in its dialog still (opened in Simple, then Full chosen): it
 		# stays that dialog until it is shut, and docks the next time.
@@ -15000,6 +15006,9 @@ var _together_name_for: String = ""
 
 func _check_together_name() -> void:
 	if _together_name_wanted or _account == null or not _account.signed_in() or _account.over_13 != true:
+		return
+	# In as a guest, by the name they typed (togetherguest): theirs already.
+	if _together != null and not (_together.get("guest") as Dictionary).is_empty():
 		return
 	var session: String = str(_together_made.get("link"))
 	if session == _together_name_for:
@@ -15131,11 +15140,12 @@ func _maybe_join_together() -> void:
 	if not _first_open_done or _account == null or (_together_made != null and _together_made.live):
 		return
 	if not _account.signed_in():
-		# Signed out: the door says what the link is for, once a link. Not
-		# while the session kept here is still being looked at (CHECKING).
-		# Not now leaves them building alone, the studio theirs (trystudio).
+		# Signed out: the session's tab asks their name, and that is all it
+		# takes (togetherguest); Sign in instead puts up the door, which says
+		# what the link is for. Not while the session kept here is still
+		# being looked at (CHECKING).
 		if _account.state == Account.State.SIGNED_OUT:
-			_together_door()
+			_together_guest_ask()
 		return
 	# In by a code with the age question or the beta's welcome still up: the
 	# join waits until they are answered, as every act asked does
@@ -15187,6 +15197,76 @@ func _land_joined_on_parts() -> void:
 
 ## The link the door was last put up for ([method _together_door]): once a link.
 var _together_door_for: String = ""
+## The link the guest's name was last asked for ([method _together_guest_ask]).
+var _together_guest_for: String = ""
+## The link a guest is joining by, held from the question to the join.
+var _together_guest_link: String = ""
+
+
+## A Build together link opened by somebody signed out (togetherguest,
+## beatall #9): the session's tab, where the columns are, or its sheet, asks
+## "What should the others call you?" in the field the name question uses,
+## over whose build of what; Join the build lets them in with that name and
+## no account (_join_as_guest). Sign in instead is the door as it was
+## (_together_door). A link that opens nothing (404), a build that ended
+## (410) or a link its owner turned off says so on the status line, and the
+## studio is theirs to build in alone.
+func _together_guest_ask() -> void:
+	if _together_wanted.is_empty() or _together_guest_for == _together_wanted:
+		return
+	var secret: String = _together_wanted
+	_together_guest_for = secret
+	var told: Dictionary = await TogetherLink.invitation(self, Deployment.api_base(), secret)
+	if _account.signed_in() or _together_wanted != secret:
+		return
+	if int(told["code"]) in [404, 410] or bool(told["off"]):
+		_together_wanted = ""
+		_set_address("")
+		_bar.say(tr("That build has ended.") if int(told["code"]) == 410 else tr("The owner turned this link off.")
+			if bool(told["off"]) else tr("That Build together link opens nothing."))
+		return
+	_make_together_dialog()
+	_together_guest_link = secret
+	_together_dialog.set("guest_invite", {"secret": secret,
+		"words": TogetherLink.guest_words(str(told["by"]), str(told["title"]))})
+	open_together()
+
+
+## Join the build pressed with [param called] typed: in as a guest, with no
+## account. What the server refused of the name (or why it let nobody in) is
+## said under the field, to change and try again.
+func _join_as_guest(called: String) -> void:
+	var secret: String = _together_guest_link
+	if secret.is_empty():
+		return
+	var trouble: String = await _together.join_as_guest(secret, called)
+	if not trouble.is_empty():
+		_together_dialog.call("name_refused", tr(trouble))
+		return
+	_together_guest_link = ""
+	_together_wanted = ""
+	_set_address("")
+	_together_dialog.set("guest_invite", {})
+	# Where the columns take turns, Parts open beside the model to build
+	# with at once, as an account that joins lands (uxaudit7 #6); on a phone
+	# the sheet the name was asked in goes, the model and its Parts a tap
+	# away; at a desk the session's tab stays beside the model.
+	if Phone.on():
+		_together_dialog.close()
+	elif _columns == "turns" and _together_docks():
+		_land_joined_on_parts()
+	else:
+		open_together()
+	_bar.say(tr("You're in as %s. What you put down shows for everyone, named as yours.") % called)
+
+
+## Sign in instead: the door, which says whose build of what they are
+## joining, and joins them once they are in (_maybe_join_together).
+func _together_guest_sign_in() -> void:
+	if _together_dialog != null:
+		_together_dialog.set("guest_invite", {})
+	_together_door_for = ""
+	_together_door()
 
 
 ## A Build together link opened by somebody signed out (invitepage,

@@ -33,7 +33,7 @@ static func secret_in(address: String) -> String:
 ## link nobody made, 410 for an ended session), 0 when nothing answered;
 ## [by] the designer's shown name, "" for one a visitor may not be shown.
 static func invitation(host: Node, base_url: String, secret: String) -> Dictionary:
-	var out: Dictionary = {"code": 0, "title": "", "by": "", "parts": 0}
+	var out: Dictionary = {"code": 0, "title": "", "by": "", "parts": 0, "off": false}
 	if secret_in(secret).is_empty():
 		return out
 	var got: Array = await PageFetch.ask(host, "%s/api/together?op=invite" % base_url,
@@ -46,7 +46,52 @@ static func invitation(host: Node, base_url: String, secret: String) -> Dictiona
 		out["title"] = str((body as Dictionary).get("title", "")).strip_edges().left(120)
 		out["by"] = str((body as Dictionary).get("by", "")).strip_edges().left(40)
 		out["parts"] = int((body as Dictionary).get("parts", 0))
+		# The owner turned the link off (togetherguest): nobody new joins.
+		out["off"] = (body as Dictionary).get("off") == true
 	return out
+
+
+## What the session's tab asks somebody signed out who opened a Build together
+## link (togetherguest; Main._together_guest_ask): whose build of what, and
+## that a name is all it takes.
+static func guest_words(by: String, title: String) -> String:
+	if not by.is_empty() and not title.is_empty():
+		return _said("%s invites you to build “%s” with them, live. No account needed: tell them your name.") \
+			% [by, title]
+	if not title.is_empty():
+		return _said("You are invited to build “%s”, live. No account needed: tell the others your name.") % title
+	return _said("You are invited to build with them, live. No account needed: tell the others your name.")
+
+
+## A device's own random name for joining as a guest (api/together.js keys it,
+## so a guest the owner took out stays out from this device): made once, never
+## anything of the person. In a browser it is the site's localStorage, written
+## at once: user:// reaches the browser's storage on its own schedule, and a
+## reload a moment after the first join made a name of its own again.
+const DEVICE_KEY := "brickworks.guest_device"
+
+
+static func guest_device() -> String:
+	var shape := RegEx.create_from_string("^[a-z0-9]{8,32}$")
+	var kept: String = ""
+	if OS.has_feature("web"):
+		var got: Variant = JavaScriptBridge.eval("(() => { try { return localStorage.getItem(%s) || ''; }"
+			% JSON.stringify(DEVICE_KEY) + " catch (e) { return ''; } })()", true)
+		kept = str(got) if got != null else ""
+	else:
+		kept = str(ShellPrefs.value("guest_device"))
+	if shape.search(kept) != null:
+		return kept
+	var bytes: PackedByteArray = Crypto.new().generate_random_bytes(10)
+	var made: String = ""
+	for b: int in bytes:
+		made += "%02x" % b
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(() => { try { localStorage.setItem(%s, %s); } catch (e) {} })()"
+			% [JSON.stringify(DEVICE_KEY), JSON.stringify(made)], true)
+	else:
+		ShellPrefs.put("guest_device", made)
+	return made
 
 
 ## What the way in says to somebody signed out who opened a Build together
