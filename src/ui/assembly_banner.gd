@@ -58,7 +58,11 @@ func _ready() -> void:
 	_path = HBoxContainer.new()
 	_path.name = "AssemblyPath"
 	_path.theme_type_variation = &"ButtonRow"
-	_path.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# The row's height, its levels' words centred in it beside the copies'
+	# line and Done, each way-back button at its own height in the middle. A
+	# scroller lays a child that does not expand at its top: with the
+	# levels' buttons gone behind "…", "Wing" alone stood high (reds7).
+	_path.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_path_view.add_child(_path)
 	# Its room is the row's less Done and the copies' words, whatever the
 	# path holds (a scroller takes no width from what it scrolls), so fitting
@@ -103,6 +107,7 @@ func _show(path: String) -> void:
 	_more.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_more.focus_mode = Control.FOCUS_ACCESSIBILITY
 	_more.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_more.visible = false
 	_more.pressed.connect(func() -> void: assemblies.leave_to(_more_to))
 	_path.add_child(_more)
@@ -209,6 +214,7 @@ func _step(words: String, to: String, here: bool) -> void:
 	back.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	back.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	back.clip_text = true
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back.focus_mode = Control.FOCUS_ACCESSIBILITY
 	back.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	back.tooltip_text = tr("Back to %s") % words
