@@ -385,7 +385,12 @@ function page(pathname) {
   // loop's height, and a check of the home measured that (sitereds390).
   // Each folder's name begins with a letter or digit: never "..".
   if (!/^(?:[a-z0-9][a-z0-9_.-]*\/)*[a-z0-9_-]+(?:\.[a-z0-9]+)+$/.test(name)) return null;
-  const file = new URL(name, web);
+  // A site put together as the deploy does it (--static=DIR) serves its own
+  // English page too, as the copies above: what deploy.sh writes into a page
+  // after tools/site.py (the gallery's first cards, the stylesheets' hashed
+  // names, the first screen's CSS inline) is what a check here reads (seo2).
+  const built = site && name.endsWith(".html") ? join(site, name) : "";
+  const file = built && existsSync(built) ? built : new URL(name, web);
   if (!existsSync(file) || !statSync(file).isFile()) return null;
   return { body: readFileSync(file), type: TYPES[name.split(".").pop()] || "application/octet-stream" };
 }
