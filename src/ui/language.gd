@@ -645,7 +645,10 @@ class Words extends Translation:
 						return _matched(lowered, depth + 1, true, kept, true)
 					return found.left(1).to_upper() + found.substr(1)
 				var raised: String = _find(first.to_upper() + text.substr(1), depth + 1, kept)
-				if raised.is_empty() or capitals:
+				# Lowered back only where it begins with its own words: "opened
+				# Car — 61 parts" was "car ouvert — 61 pièces", the model's name
+				# lowered with the sentence (reds7, as "Car.png geschrieben").
+				if raised.is_empty() or capitals or _begins_with_name(raised, kept):
 					return raised
 				return raised.left(1).to_lower() + raised.substr(1)
 			3:
@@ -873,6 +876,23 @@ class Words extends Translation:
 			return false
 		var which: int = int(place.get_string(1)) - 1 if not place.get_string(1).is_empty() else 0
 		return which >= 0 and which < values.size() and which < taken.size() and taken[which] == values[which]
+
+	## Whether [param said] begins with a name, a word for word: one a person
+	## gave (Language.keep_name) or what its finding [param kept] in English,
+	## so its first letter is the name's, not the sentence's.
+	func _begins_with_name(said: String, kept: Array) -> bool:
+		var names: Array = kept.duplicate()
+		Language._names_lock.lock()
+		names.append_array(Language._names.keys())
+		Language._names_lock.unlock()
+		for name: Variant in names:
+			var words: String = str(name)
+			if words.is_empty() or not said.begins_with(words):
+				continue
+			var after: String = said.substr(words.length(), 1)
+			if after.is_empty() or _letter.search(after) == null:
+				return true
+		return false
 
 	## [param translated] with what was taken in its places: in order, or
 	## where "%2$s" names one.
