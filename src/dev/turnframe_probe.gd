@@ -13,16 +13,20 @@
 ## .scaled_as_web), the sign-in screen made as a deployment with accounts
 ## makes it (reds11's phone_signin_settle_probe), and turned as a person
 ## turns it: on its side (844 x 390, 1.85 to 1.23 units a point) and upright
-## again, twice, with the sign-in screen put away; then with it up for Share;
-## then in light. Each turn's frame is timed from the turn to the next frame,
-## and the NEXT frames after it, with what the app's laps (FrameLaps) say
-## each piece took and how many theme changes the controls heard in it.
-## reds11 measured the turn's frame at 5.3-5.8 s (pre261: 24.6-26.9 s).
+## again, twice, with the sign-in screen put away; then in light; then with
+## the Parts sheet up, and More; then with the sign-in screen up for Share.
+## Each turn's frame is timed from the turn to the next frame, and the NEXT
+## frames after it, with what the app's laps (FrameLaps) say each piece took
+## and how many theme changes the controls heard in it. reds11 measured the
+## turn's frame at 5.3-5.8 s (pre261: 24.6-26.9 s); turnframe's at 4.2-6.9 s
+## on pre261 ad5a2a0e7's parent b4464e47b, 0.25-0.40 s after it.
 ##
 ## Pictures, compared pixel by pixel (Image.compute_image_metrics): each
 ## orientation before a turn and after turning away and back, in dark with
-## the screen away, in dark with it up, and in light. A first pair taken
-## with no turn between gives what moves by itself (none, measured).
+## the screen away, in light, with a sheet up, and with the sign-in screen
+## up. A first pair taken with no turn between gives what moves by itself
+## (none, measured). Kept with --pictures=DIR, a run's are compared with
+## another's by bench/results/turnframe-2026-12-10/compare_pictures.py.
 ## It exits 1 on any FAIL.
 extends SceneTree
 
@@ -158,7 +162,24 @@ func _run() -> void:
 	BwTheme.set_dark(self, true)
 	await _frames(SETTLE)
 
-	print("\n4. dark, the sign-in screen up for Share: on its side and upright")
+	print("\n4. dark, a sheet up as the phone turns: Parts, then More")
+	var phone: Node = _main.get("_phone")
+	for sheet: Array in [["parts", "Parts"], ["more", "More"]]:
+		phone.call("_chose", sheet[0])
+		await _frames(SETTLE)
+		var open: Variant = phone.get("_" + str(sheet[0]))
+		_check(open is Control and bool((open as Object).call("is_open")), "%s is up" % sheet[1])
+		await _shot("up_" + str(sheet[0]))
+		await _turn(side, "side_" + str(sheet[0]))
+		await _shot("side_" + str(sheet[0]))
+		_check(bool((phone.get("_" + str(sheet[0])) as Object).call("is_open")), "%s is still up on its side" % sheet[1])
+		await _turn(upright, "upright_" + str(sheet[0]))
+		await _shot("up_" + str(sheet[0]) + "_again")
+		_same("up_" + str(sheet[0]), "up_" + str(sheet[0]) + "_again", "upright, %s up: the same after a turn" % sheet[1])
+		phone.call("_chose", sheet[0])
+		await _frames(SETTLE)
+
+	print("\n5. dark, the sign-in screen up for Share: on its side and upright")
 	_gate.call("ask", "share", "")
 	await _frames(SETTLE)
 	_check(_gate.visible, "the sign-in screen is up")
