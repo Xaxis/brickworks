@@ -204,9 +204,17 @@ static func _scale_icons(themes: Array) -> void:
 		var widths: Dictionary = _icon_widths(each)
 		for type: StringName in widths:
 			each.set_constant(&"icon_max_width", type, roundi(int(widths[type]) * icon_scale))
+	# The default theme's change is told to every control at once, whatever
+	# theme it holds (Godot 4.7, measured): told it alone where it is one of
+	# them. Each other theme told its own holders again a frame later, each
+	# control under a theme of its own once for every holder above it, 31,000
+	# times in a phone's turn (turnframe's --whence).
+	var told: Theme = ThemeDB.get_default_theme()
 	for each: Theme in themes:
 		each.set_block_signals(false)
-		each.emit_changed()
+	for each: Theme in themes:
+		if not themes.has(told) or each == told:
+			each.emit_changed()
 
 
 ## Each role's own icon_max_width in [param of], as the theme was made: kept
@@ -423,20 +431,28 @@ static func _smooth_due(face: StyleBoxFlat, dense: float, thin: float) -> bool:
 		return false
 	if face.get_meta(&"bw_smooth_base", []).is_empty() or _edges(face) != face.get_meta(&"bw_smooth_out", []):
 		return true
-	return not face.get_meta(&"bw_smooth_at", Vector2.ZERO).is_equal_approx(smooth_key(dense, thin)) \
+	return not same_key(face.get_meta(&"bw_smooth_at", Vector2.ZERO), smooth_key(dense, thin)) \
 		or face.get_meta(&"bw_smooth_fill", Color.TRANSPARENT) != face.bg_color
 
 
-## What [method smooth] reads of a density: [param dense] to a thousandth
-## (how many sides a corner has) and the fewest units a line is drawn with at
-## [param thin] (least_line); a box smoothed at one key is smoothed at every
-## density of that key. A phone turned has as many pixels a point whichever
-## way it is held, and its lines are a unit either way, while its units a
-## pixel go from 1.62 to 2.44: compared as two densities, the turn smoothed
-## every box of the app again and settled each of its 18,167 controls,
-## changing nothing (1.0 to 1.5 s of the turn's 5.5 s frame, turnframe).
+## What [method smooth] reads of a density: [param dense] (how many sides a
+## corner has) and the fewest units a line is drawn with at [param thin]
+## (least_line). A phone turned has as many pixels a point whichever way it
+## is held, and its lines are a unit either way, while its units a pixel go
+## from 1.62 to 2.44: compared as two densities, the turn smoothed every box
+## of the app again and settled each of its 18,167 controls, changing
+## nothing (1.0 to 1.5 s of the turn's 5.5 s frame, turnframe).
 static func smooth_key(dense: float, thin: float) -> Vector2:
-	return Vector2(snappedf(dense, 0.001), float(least_line(thin)))
+	return Vector2(dense, float(least_line(thin)))
+
+
+## Whether boxes smoothed at key [param a] are as they would be at [param b]
+## ([method smooth_key]): the same least line, and pixels a unit within half
+## a percent, a tenth of a corner's side. A phone's pixels a point, read from
+## its window's units, came out 3.0005 upright and 2.9989 on its side: the
+## window's size in units is laid out in whole units.
+static func same_key(a: Vector2, b: Vector2) -> bool:
+	return is_equal_approx(a.y, b.y) and absf(a.x - b.x) <= 0.005 * maxf(absf(a.x), absf(b.x))
 
 
 ## What [method smooth] changes of a box: its lines' widths, colour and blend,
@@ -817,12 +833,17 @@ class Smoother extends Node:
 		# profile: three walks of the tree in the turn's frame).
 		var surface: float = BwTheme.surface_scale_now()
 		_seen = Vector2(window, BwTheme.surface_scale)
-		dense = window * maxf(surface, 1.0)
-		thin = window * minf(surface, 1.0)
-		var key: Vector2 = BwTheme.smooth_key(dense, thin)
-		if key == _key:
+		var most: float = window * maxf(surface, 1.0)
+		var least: float = window * minf(surface, 1.0)
+		var key: Vector2 = BwTheme.smooth_key(most, least)
+		# As it was smoothed (BwTheme.same_key): drawn at the density it was
+		# smoothed at still, so a box made after a turn is smoothed as those
+		# made before it were.
+		if BwTheme.same_key(key, _key):
 			return
 		var began: int = Time.get_ticks_usec()
+		dense = most
+		thin = least
 		_key = key
 		_themes.clear()
 		# The four themes and the default theme as one change: they share boxes.
