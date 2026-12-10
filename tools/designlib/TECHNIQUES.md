@@ -76,6 +76,66 @@ caps. Gable walls are built up under each course. Joints are staggered course to
 - The weave's joints keep off the other layer's pair lines: a panel whose two layers broke on one line came
   apart in two pieces in the audit.
 
+### A closed ridge (`hinged_roof(..., closed=True)`)
+- Why: ideas3's fresh critic, all 19 rounds on Pippin Hollow: "the halves don't meet", "the ridge off-centre", "a
+  step at the ridge". The hinged roof's front half ran a stud past where the back half's top edge met its
+  underside, so from the back its end stood a course proud.
+- Source: 21325's ridge closes over both halves (a row of sand green plates along the apex); 10350's roofs meet
+  in one sharp line under a dark ridge.
+- Here: the front half ends where its end face lies on the line of the back half's dressed top: at 45 degrees a
+  square end and the other half's face are one plane, so from the back the courses run on into the front's end
+  with no step. The pitch is solved for each length of the back half, and for the back's top course standing on
+  0, 1 or 2 plates (a raised ridge course), and the one whose front rows end nearest that line (and nearest 45
+  degrees) is laid: within 6 LDU for depths 6-14 (0.6 at depth 8, 4.9 at 13). Both top courses are the ridge
+  colour, a cap seen from either side. No studs or holes show.
+
+### Gables built sideways under bargeboards (`hinged_roof(..., boards=colour, gable='snot')`, `snot_gable`)
+- Why: the critic's other standing ask: "stair-stepped gables", "the bargeboards a staircase". Studs-up plates
+  stepped under a pitched roof always read as stairs, and a 45-degree edge of 2 x 2 triangular tiles (35787)
+  cannot be held on side studs (its one tube needs two studs; the cells along the edge leave room for one).
+- Source: 10350 Tudor Corner's gables: smooth white faces of tiles under dark verge boards; 21325's thick
+  reddish brown bargeboards standing proud of the roof's edge.
+- Here, three parts:
+  - The verge trim: each course ends a stud short of the verge, the end stud a 1 x 1 plate and tile in the
+    boards' colour, standing a plate over the courses: the roof's edge is a clean raised band, not the courses'
+    teeth (the back half's top row, which bears the front's underside, keeps its trim no prouder than its cap).
+    The panel under the courses takes the boards' colour too (timber sarking): its ends at the verge read with
+    the trim and the boards as one frame, where a grey panel end showed as a band between them.
+  - The face: a dark sill plate, then in every row a column of 32952s turned out (two side studs each 20 LDU
+    apart), each column on its own 0-4 plates so its top comes within 8 LDU of the roof; tiles stand on end up
+    the columns (smooth plaster, two dark posts symmetric about the middle); the eave corners, too low for a
+    32952, are plates up to the roof so no dark gap shows the hinges.
+  - The bargeboards: on each side a 2-wide plate (2 x 4 to 2 x 12) with tiles on it, its upper row in the boards'
+    colour and its lower row in the plaster's (it reads as a board a stud deep), turned in the gable's plane to
+    the roof's pitch about one stud of the face (a 1 x 1 plate, or a jumper over two cells for a half-stud
+    place, instead of a tile there). The pivot is chosen so the board's top edge runs 1-4 LDU under the roof all
+    along and its end stops nearest where it must: the front board at the apex, the back board against the
+    front board's lower edge (a carpenter's butt joint); its lower end no lower than the wall's top.
+- One plane with the roof's own trim, the boards hide the face's stepped top; at depth 8 a small gable has few
+  pivot cells and the boards can stop 7-10 LDU short of the apex (depth 9: 2, depth 13: 0.8).
+
+### A branching tree (`branching_tree(..., size='orchard' | 'big' | 'young')`)
+- Why: the critic on every earlier tree: "a topiary", "coral or a Christmas tree", "a head of broccoli", "no
+  limbs visible": the crowns were tiers of leaves stacked on a straight post.
+- Source: 21318 Tree House's crown, eleven arms on hinge plates each carrying 6 x 5 leaves; 21325's apple tree:
+  a dark trunk forking into limbs with leaf clusters and apples among them; 10281's bonsai: foliage pads at the
+  ends of bent branches.
+- Here: flared roots and a bark-dressed 2 x 2 trunk; at each fork a 2 x 6 plate across the trunk carries tilting
+  hinges (3937/3938, the roof's hinge) on its end rows, a stud clear of the trunk climbing on between them in
+  round bricks; on each hinge a limb of log bricks (30136) leans out at its own angle (12-44 degrees off
+  upright) in its own direction; at its end a cluster: a 6 x 5 leaf on a hub plate, then tiers of leaves each
+  seated on a stud of a leaf below (2-3 plates up, toward the limb's outward side), small leaf tufts on free
+  studs, red and dark red round plates (apples), one or two, on the hub leaf under the tiers above. Leaves by
+  tier: dark green on the hub, green over it, a little bright green on top; the top tier's leaves turned up to
+  25 degrees off the quarter turns on their one stud (after the first critic: "four greens read as noise",
+  "flat parallel plates", "apples on top like studs"). The open centre
+  is capped with a tile (an apple tree is pruned to an open centre). 'orchard': 4 limbs on 2 forks, about 12
+  studs across; 'big': 5 limbs on 3 forks, the last nearly upright, about 18 across; 'young': 4 short limbs, a
+  4 x 3 leaf and a tier each, no root buttresses.
+- Every part is checked as an oriented box against what is laid (and `clear`: what stands near, as a house or
+  another tree); a limb takes the nearest lean that clears, then a smaller cluster, else it is left off and said;
+  `away` names sides no limb grows toward (a wall there).
+
 ### Shown on a cottage (`cottage`)
 - The three roofs' demos stand on a cottage of the library's own walls: four `timber_wall`s turned to face out
   on every side (`place_model` turns and places a part list built along x), the front with the window and
@@ -269,3 +329,13 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   technique?").
 - `timing/TIMING.txt`: a 2,232-part and a 3,111-part file open in 1-2 s, check in 5-6 s and save in under a
   second; the gate's audit with Tested's stands takes 7.5 s on the first.
+
+## Proof of techlib2's three (2026-12-10, bench/results/techlib2-2026-12-10/)
+- `audit/a3.log`: `gable_slate`, `gable_thatch`, `gable_pantile` (a cottage 11 x 9 under a closed hinged roof of
+  each texture, SNOT gables, bargeboards), `tree_orchard` and `tree_big`: `AUDIT PASS`, 0 faults, one piece,
+  stands. Without the new options all thirteen earlier demos are byte-identical.
+- `renders/r4/`: each opened in the app, `check_design` and Best renders; `sheets/`: each beside the official
+  photograph; `critics/`: a fresh critic per module. `pippin/`: Pippin Hollow rebuilt with the three
+  (`pippin/gen8.py`, from ideas3's generator).
+- Two tools there: `tools/clash.py FILE.ldr` lists parts whose bodies, as oriented boxes, run into each other
+  (the audit's collision check in a second, before queueing it); `pippin/treespot.py` places trees in a scene.

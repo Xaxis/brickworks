@@ -684,6 +684,10 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
     LDU the front's end stands off the back's top line (closed), 'under': a function z (LDU) -> the lowest
     underside of the halves there (LDU)}."""
     st = ROOF_STYLES[style]
+    if boards is not None and made_in('3024', boards):
+        # the panel under the courses in the boards' colour (timber sarking): its ends at the verge then read with
+        # the trim and the gable's boards as one timber frame, not a grey band between them
+        st = dict(st, under=boards)
     rng = random.Random(seed)
     if pitch is None:
         pitch = 45.0 if closed else 40.0
@@ -1358,15 +1362,18 @@ def deciduous_tree(m: Model, x: int, y: int, z: int, species: str = 'oak', seed:
 
 
 def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list, colour_of, per_tier: int = 6,
-                 gaps=(2,), rng: random.Random | None = None, arc: tuple | None = None):
+                 gaps=(2,), rng: random.Random | None = None, arc: tuple | None = None, jitter: float = 0.0):
     """Tiers of 6 x 5 leaves above a first tier (tiers[0]): each leaf on a stud of a leaf of the tier below,
     chosen nearest a point on the tier's circle (radii[t - 1] studs from (cx, cz)) in each of per_tier
     directions, facing out, where its box touches no other part. gaps: how many plates over the leaf below each
     leaf stands, drawn per leaf: 2 is a round plate seat (the clusters overlap closely); 3 or more a branch of
     reddish brown round bricks and plates showing between the clusters, so the crown opens into separate
-    clumps at different heights."""
+    clumps at different heights. jitter: the top tier's leaves each turned up to that many degrees off the
+    quarter turns on their one stud (nothing stands on them), so the crown's top does not read as parallel
+    plates."""
     for t in range(1, len(radii) + 1):
         radius = radii[t - 1]
+        turn = (lambda: rng.uniform(-jitter, jitter)) if jitter and t == len(radii) else (lambda: 0.0)
         tiers.append([])
         below = tiers[t - 1]
         if arc:
@@ -1378,6 +1385,7 @@ def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list
         targets = [(math.cos(math.radians(a)) * radius, math.sin(math.radians(a)) * radius) for a in angs]
         for (tx, tz) in targets:
             gap = gaps[0] if len(gaps) == 1 else rng.choice(gaps)
+            off = turn()
             best = None
             for li in below:
                 hb = round(m.parts[li]['lo'][1] / PLATE)
@@ -1388,7 +1396,7 @@ def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list
                         lx, lz = sx + 0.5 + f[0] / STUD - cx, sz + 0.5 + f[2] / STUD - cz
                         out = (lx * tx + lz * tz) / (math.hypot(lx, lz) * math.hypot(tx, tz) + 1e-6)
                         d = math.hypot(lx - tx, lz - tz) - 0.6 * out
-                        if (best is None or d < best[0]) and _fits_leaf(m, sx, ht, sz, rot) \
+                        if (best is None or d < best[0]) and _fits_leaf(m, sx, ht, sz, rot, off) \
                                 and _column_clear(m, sx, hb + 1, ht - 1, sz):
                             best = (d, sx, sz, rot, hb, ht)
             if best is None:
@@ -1402,7 +1410,10 @@ def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list
                 m.on_stud('6141', REDDISH_BROWN, sx, yy, sz, note='branch')
                 yy += 1
             m.on_stud('6141', GREEN if gap == 2 else REDDISH_BROWN, sx, ht - 1, sz, note='leaf seat')
-            tiers[t].append(_leaf(m, '2417', colour_of(t), sx, ht, sz, rot, f'leaves {t}'))
+            if off:
+                tiers[t].append(m.on_stud('2417', colour_of(t), sx, ht, sz, 90 * rot + off, note=f'leaves {t}'))
+            else:
+                tiers[t].append(_leaf(m, '2417', colour_of(t), sx, ht, sz, rot, f'leaves {t}'))
     return tiers
 
 
@@ -1432,9 +1443,10 @@ def _leaf_studs(m: Model, idx: int) -> list:
     return out
 
 
-def _fits_leaf(m: Model, sx: int, ht: float, sz: int, rot: int) -> bool:
-    """Would a 6 x 5 leaf at stud (sx, sz), height ht, turned rot, on a round plate a plate below, touch nothing?"""
-    M = rot_y(rot)
+def _fits_leaf(m: Model, sx: int, ht: float, sz: int, rot: int, off: float = 0.0) -> bool:
+    """Would a 6 x 5 leaf at stud (sx, sz), height ht, turned rot (and off degrees more), on a round plate a plate
+    below, touch nothing?"""
+    M = yaw(90 * rot + off) if off else rot_y(rot)
     lo, hi = box_of('2417', M, (sx * STUD + 10, ht * PLATE + 8, sz * STUD + 10))
     lo = (lo[0], lo[1] - PLATE, lo[2])       # its seat too, and room over the studs below it
     for j in m._near(lo, hi):
@@ -1513,8 +1525,7 @@ FRUIT = {'apple': ('6141', ((RED, 3), (DARK_RED, 1))), 'blossom': ('33291', ((WH
 
 
 def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', fruit: str | None = 'apple',
-                   seed: int = 1, leaves=((GREEN, 3), (BRIGHT_GREEN, 2), (DARK_GREEN, 2)), away=(),
-                   clear: list = ()) -> dict:
+                   seed: int = 1, leaves=None, away=(), clear: list = ()) -> dict:
     """A tree whose trunk forks into limbs, as 21318 Tree House builds its crown on hinged arms: flared roots and
     a bark-dressed 2 x 2 trunk (x, z its corner cell) on the surface at y; at each fork a 2 x 4 plate across the
     trunk carries tilting hinges (3937/3938, the roof's hinge) on its ends, and on each hinge a limb of log
@@ -1529,7 +1540,12 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
     what stands near: a house, another tree). Returns {'top', 'limbs', 'leaves'}."""
     sp = BRANCHING[size]
     rng = random.Random(seed)
-    leafmix = mix(*leaves)
+    # leaves by tier (the critic: "four greens mixed read as noise"): dark green on the hub leaves (inside and
+    # under), green over them, a little bright green on top where the light falls; or one mix given
+    tiered = (((DARK_GREEN, 1),), ((GREEN, 3), (DARK_GREEN, 1)), ((GREEN, 2), (BRIGHT_GREEN, 1)))
+
+    def tier_mix(t):
+        return mix(*leaves) if leaves else mix(*tiered[min(t, len(tiered) - 1)])
     fr = FRUIT[fruit]
     if sp.get('roots', True):
         roots(m, x, y, z, rng)
@@ -1552,7 +1568,8 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
         return out
 
     def clashes(parts) -> int:
-        return sum(1 for (p, _c, o, M, _n) in parts if _hits_any(_obb_of(p, M, o), tree))
+        # a leaf's moulding droops a little past its lattice body: keep 1 LDU clear, not just touching
+        return sum(1 for (p, _c, o, M, _n) in parts if _hits_any(_obb_of(p, M, o), tree, tol=-1.0))
 
     def lay(parts) -> int:
         for (p, c, o, M, note) in parts:
@@ -1567,30 +1584,34 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
         above."""
         radii, per = spec
         local.add('3022', REDDISH_BROWN, hx, hy, hz, note=f'{tag} hub')
-        c = leafmix(rng)
         hub = sp.get('hub', '2417')
+        c = tier_mix(0)(rng)
         l0 = _leaf(local, hub, c if made_in(hub, c) else GREEN, hx, hy + 1, hz + 1, turn0, f'{tag} leaves')
         tiers = [[l0]]
+
         def tier_colour(t):
-            c = leafmix(rng)
+            c = tier_mix(t)(rng)
             return c if made_in('2417', c) else GREEN           # (olive is a 4 x 3's colour, never a 6 x 5's)
         _crown_tiers(local, hx + 1, hz + 1, hy + 1, tiers, list(radii), tier_colour, per_tier=per,
-                     gaps=(2, 3), rng=rng, arc=(35, 145))
-        if fr:
-            lower = [li for tier in tiers[:-1] for li in tier] or tiers[0]
-            for li in lower:
-                leaf = local.parts[li]
-                top = leaf['lo'][1] / PLATE + 1
-                spots = [s for s in _leaf_studs_any(local, li)
-                         if _column_clear(local, s[0], top, top + 1.6, s[1])]
-                rng.shuffle(spots)
-                for (sx, sz) in spots[:2]:
-                    col = mix(*fr[1])(rng)
-                    local.on_stud(fr[0], col if made_in(fr[0], col) else RED, sx, top, sz, note=f'{tag} fruit')
+                     gaps=(2, 3), rng=rng, arc=(35, 145), jitter=25.0 if len(radii) > 0 else 0.0)
+        if fr and hub == '2417':
+            # the fruit on the hub leaf only, a stud or two with room under the leaves above: among the leaves,
+            # not on top of them (the critic: "apples sitting on top like studs"); a 4 x 3 hub carries none (its
+            # studs are not where a 6 x 5's are: Pippin's audit found them in the air)
+            leaf = local.parts[l0]
+            top = leaf['lo'][1] / PLATE + 1
+            spots = [s for s in _leaf_studs_any(local, l0)
+                     if _column_clear(local, s[0], top, top + 1.6, s[1])]
+            rng.shuffle(spots)
+            for (sx, sz) in spots[:2]:
+                col = mix(*fr[1])(rng)
+                local.on_stud(fr[0], col if made_in(fr[0], col) else RED, sx, top, sz, note=f'{tag} fruit')
         # small leaf tufts on the leaves' free studs: a dense, ragged crown rather than separate leaf plates
-        for tier in tiers:
+        for k, tier in enumerate(tiers):
             for li in tier:
-                _tufts(local, li, (GREEN, BRIGHT_GREEN, DARK_GREEN), rng, sp.get('tufts', 0), note=f'{tag} tuft')
+                if local.parts[li]['part'] == '2417':            # _tufts knows a 6 x 5's studs only
+                    _tufts(local, li, (DARK_GREEN, GREEN) if k == 0 else (GREEN, BRIGHT_GREEN), rng,
+                           sp.get('tufts', 0), note=f'{tag} tuft')
 
     def items(local: Model) -> list:
         return [(p['part'], p['colour'], p['origin'], p['M'], p['note']) for p in local.parts]

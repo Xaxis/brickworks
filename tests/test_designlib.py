@@ -367,7 +367,8 @@ def test_branching_tree_forks_into_leaning_limbs(size: str, limbs: int) -> None:
     leaves = [p for p in m.parts if p["part"] in ("2417", "2423")]
     assert len(leaves) >= 2 * limbs
     assert len({round(p["lo"][1] / lib2.PLATE) for p in leaves}) >= 4
-    assert any(p["part"] == "6141" and p["colour"] in (lib2.RED, lib2.DARK_RED) for p in m.parts)
+    if size != "young":                 # a young tree's 4 x 3 hub leaves carry no fruit
+        assert any(p["part"] == "6141" and p["colour"] in (lib2.RED, lib2.DARK_RED) for p in m.parts)
     assert _clashes(m) == []
     # the same tree twice; a wall on one side takes that side's limb
     again = lib2.Model("again")

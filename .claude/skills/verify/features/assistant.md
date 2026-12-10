@@ -3801,7 +3801,10 @@ Their VQA and ELO need Gemma 4 31B in about 62 GB of GPU memory: not run here.
 `tools/designlib/lib2.py` lays each technique a designer's generator needs (textured stepped roofs in thatch,
 slate and pantiles; broadleaf trees with bark and layered crowns, a fir; rockwork; a stream and a waterfall;
 half-timbering on a stone plinth with a latticed window and flower box; a framed landscaped base; props) as
-LDraw parts at a place and a size. `tools/designlib/TECHNIQUES.md` says which official set each comes from;
+LDraw parts at a place and a size. techlib2 added a closed ridge (`hinged_roof(closed=True)`), gables built
+sideways under bargeboards turned to the pitch (`boards=`, `gable='snot'`, `snot_gable`) and a tree that forks
+into hinged limbs (`branching_tree`, orchard / big / young); demos `gable_slate`, `gable_thatch`,
+`gable_pantile`, `tree_orchard`, `tree_big`. `tools/designlib/TECHNIQUES.md` says which official set each comes from;
 `tools/designlib/demos.py OUT` writes one file per technique, and `vignette` seven of them composed on one base
 (about 1,070 parts); `--scene` all of them side by side.
 
