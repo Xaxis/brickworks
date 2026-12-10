@@ -209,6 +209,9 @@ app, joined by a link (docs/TOGETHER.md).
   the parts, and the app takes none from the parts). Not drawn when `ModelStore.read_only`
   (a shared link's viewer). Controls: `pins_field`, `pins_pin`,
   `pins_close`, `pins_resolve_N`, `pin_mark_N`, `pin_resolve` (the card's).
+  The field keeps the keys after Enter, as the chat's and a step's comments
+  box do (`FocusGuard.KEEP_ON_ENTER`, reds7); one-shot fields (Ask the
+  builders, the Inspector's note, Share's name) still let go.
 - Changes on their way when a page goes: each send a kept-alive fetch
   (`KEPT_ALIVE_SEND`), and kept as queued with the tab's session
   (localStorage `brickworks.together_pending.<TabSession id>` on the web,

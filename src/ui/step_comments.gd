@@ -184,6 +184,10 @@ func _build_panel() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.placeholder_text = "Add a comment"
 	_box.text_submitted.connect(func(_text: String) -> void: _sent_pressed())
+	# A comment sent, the next is typed straight on, as Build together's chat
+	# does (reds7): let go on Enter, its letters were the viewer's keys.
+	_box.keep_editing_on_text_submit = true
+	_box.set_meta(FocusGuard.KEEP_ON_ENTER, true)
 	_write.add_child(_box)
 	_send = _button("Send", "Add your comment on this step")
 	_send.pressed.connect(_sent_pressed)
