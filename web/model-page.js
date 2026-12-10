@@ -43,6 +43,7 @@ import { copy, openShare, saidAct, sheetWords, wireShare } from "/share-sheet.js
 import "/keep.js";
 import { start3d } from "/start3d.js";
 import { guardPhoneOpens } from "/phone-warn.js";
+import { studioAhead } from "/studio-ahead.js";
 import { startTabs } from "/tabs.js";
 import { freshForOwner, keptPage } from "/fresh.js";
 
@@ -229,6 +230,10 @@ if (seeChanges && in3d && frame.dataset.changes) {
 }
 // A model too big for a phone said so before the studio opens it (phonetruth).
 guardPhoneOpens();
+// The studio fetched ahead once the visitor heads for Build it, Open in
+// Brickworks or another way into it (web/studio-ahead.js, prestart): near,
+// focus or press only, never for being signed in or scrolling.
+studioAhead();
 // Change it with your Claude (claudelink), in More: only where this browser
 // turned the assistant on (Settings > Assistant; the owner's rule, 12-06).
 const claudePanel = document.getElementById("claude-panel");

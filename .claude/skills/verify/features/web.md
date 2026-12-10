@@ -3697,8 +3697,14 @@ plan with Claude as the client.
   `canPlayType` says so), faded in on `playing` (`.hero-loop.live`); none
   under prefers-reduced-motion or `navigator.connection.saveData`.
   `<html data-hero>`: poster, still, loading, playing, paused,
-  kept-failed. The studio fetched ahead (webstart14, `web/landing.js`
-  `studioAhead`), on intent only: for a member signed in, 3 s after the
+  kept-failed. The studio fetched ahead (webstart14, `web/studio-ahead.js`
+  `studioAhead`, which `web/landing.js` calls with `{ member: true, band:
+  #home }` and, since prestart, `web/model-page.js` with nothing: a model's
+  and a set's page fetch on the pointer near their Build it or Open in
+  Brickworks, focus or a press only, never for being signed in or
+  scrolling; `tools/web/studio_ahead_flow.mjs` proves both pages on the
+  design stand-in with a made-up placed `/app`, its three files counted, a
+  phone skipped, 0 FAIL, against 9 on pre261's pages), on intent only: for a member signed in, 3 s after the
   load at idle; for anyone else once the mouse comes within 200 px of a
   link into the studio (an `href` of `/app`, bare or with a query: Start
   building, Open the app, a post's Open in the studio), one takes the
@@ -3714,7 +3720,14 @@ plan with Claude as the client.
   `<html data-studio-ahead>`: waiting (for intent), fetching, fetched,
   failed, `skipped <why>` (save-data, slow, cellular, phone, apple,
   unplaced); `data-studio-ahead-by`: member, near, focus, press,
-  scrolled. Proven by
+  scrolled. Timed from the click by `tools/web/load_check.mjs --from=/`
+  (each cold load reads the page `--from-wait` s, brings the pointer to
+  its first link into the studio, holds it `--hover` ms and clicks; the
+  attribute at the click is said) against `tools/web/serve.py --site web
+  --app /b/<sha>/index.html` on a folder `place_build.py` placed: the home
+  sent `same-origin-allow-popups`, the studio `same-origin`, as deployed.
+  Not prerendered: a prerendered `/app` starts no worker before the click
+  (docs/PHONE.md, prestart). Proven by
   `the start by phase` with `--from=/` (the visit comes from the home page,
   signed in as the checks' pool account, so a member's; the attribute at
   the click is in its table), and the bytes of a home visit with and
