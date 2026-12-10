@@ -137,10 +137,12 @@ can occupy the same millimetre.
   leaf tree (bar through round bricks, leaves at 30 degrees) passes opened and
   as a design; the leaf written a stud off is seated on its trunk and passes;
   fronds into a post, a brick through the trunk, a hub sunk in a brick stay
-  refused. Not yet: a 3470/3471 written centred on a 2 x 2 by its box lands
-  its centre tube on one stud and three studs in its solid (anchored by that
-  tube as a stud's middle, `_footprint_start`); written half a stud over it
-  stands on all four.
+  refused. A plant that meets a stud where written but runs into solid there
+  is moved across to where it meets the most and runs into nothing
+  (`ExactCheck._reseat_clear`): a 3470/3471, anchored by its centre tube as a
+  stud's middle, written centred on a 2 x 2 by its box came down with three
+  studs in its solid; it stands on all four now, and on a 1 x 1 round neck by
+  its tube it stays where written (`foliage_probe`).
 - `shells of hinged panels` (`src/ai/shells.gd`, read by
   `Assistant._with_shells` before anything else in a design): `{"pattern":
   "shell", "kind": "dome" | "ball", "across", "at", "color", "frame_color"}`

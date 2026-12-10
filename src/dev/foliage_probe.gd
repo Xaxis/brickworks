@@ -12,9 +12,13 @@
 ## design's numbers put a plant: x and z name its box's corner, and a plant's
 ## one hole is nowhere near its box's middle (2423's 1.5 studs in from one
 ## side and half a stud from the other), so the bee's leaves came down a stud
-## off the trunk's stud. That design, as written, must now be seated by the
-## hole and pass; a leaf whose fronds run into a post's side, a brick through
-## the trunk and a leaf's hub sunk in a brick must still be refused.
+## off the trunk's stud. And the mill's catalogue trees (3470, 3471), anchored
+## by their centre tube as a stud's middle, came down half a stud off the 2 x 2
+## under them, the tube on one stud and three studs in their solid. Those
+## designs, as written, must now be seated and pass (a tree on a 1 x 1 neck by
+## its tube stays where written); a leaf whose fronds run into a post's side,
+## a brick through the trunk and a leaf's hub sunk in a brick must still be
+## refused.
 ##
 ## --pictures=DIR writes each passing design's model as DIR/<case>.ldr.
 extends SceneTree
@@ -107,6 +111,9 @@ func _run() -> void:
 		_refused("a brick standing in the trunk, %s" % how, THROUGH_TRUNK, fresh, "3004")
 		_refused("a leaf's hub sunk into a brick, %s" % how, HUB_SUNK, fresh, "2417")
 	await _leaf_a_stud_off()
+	await _tree_on("3470", "3941")
+	await _tree_on("3471", "3003")
+	await _tree_on_a_neck()
 	await _fronds_into_a_wall()
 	print("foliage probe: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -205,6 +212,43 @@ func _leaf_a_stud_off() -> void:
 		"a leaf written a stud off its trunk: %s (on the stud: %s)" % [said.left(600), on_stud])
 	if on_stud and not _pictures.is_empty():
 		_store.save_file(_pictures.path_join("leaf_seated.ldr"), "A leaf seated")
+
+
+## A catalogue tree written centred on a 2 x 2 by its box, as the mill's
+## designer wrote it: its centre tube came down on one stud and the other three
+## in its solid ("their real shapes overlap by 2.9 LDU", v32). Seated on all
+## four, centred on the 2 x 2.
+func _tree_on(tree_part: String, trunk_part: String) -> void:
+	var said: String = await _submit("a tree on a 2 x 2", [
+		{"part": trunk_part, "color": 6, "x": 2, "y": 1, "z": 2},
+		{"part": tree_part, "color": 2, "x": 1, "y": 4, "z": 1}])
+	var trunk: BrickWorld.Brick = _brick(trunk_part)
+	var tree: BrickWorld.Brick = _brick(tree_part)
+	var centred: bool = trunk != null and tree != null \
+		and Vector2(tree.transform.origin.x, tree.transform.origin.z).distance_to(
+			Vector2(trunk.transform.origin.x, trunk.transform.origin.z)) < 0.5
+	_say(said.begins_with("Built") and centred,
+		"%s written by its box on a %s: seated on its four studs, centred" % [tree_part, trunk_part],
+		"%s on a %s: %s (centred: %s)" % [tree_part, trunk_part, said.left(600), centred])
+	if centred and tree_part == "3470" and not _pictures.is_empty():
+		DirAccess.make_dir_recursive_absolute(_pictures)
+		_store.save_file(_pictures.path_join("tree_seated.ldr"), "A tree seated")
+
+
+## A catalogue tree on a 1 x 1 round brick, its centre tube on the brick's one
+## stud as sets stand one on a neck: it runs into nothing, and stays.
+func _tree_on_a_neck() -> void:
+	var said: String = await _submit("a tree on a neck", [
+		{"part": "3062b", "color": 6, "x": 2, "y": 1, "z": 2},
+		{"part": "3470", "color": 2, "x": 0, "y": 4, "z": 0}])
+	var neck: BrickWorld.Brick = _brick("3062b")
+	var tree: BrickWorld.Brick = _brick("3470")
+	var stays: bool = neck != null and tree != null \
+		and Vector2(tree.transform.origin.x, tree.transform.origin.z).distance_to(
+			Vector2(neck.transform.origin.x, neck.transform.origin.z)) < 0.5
+	_say(said.begins_with("Built") and stays,
+		"3470 on a 1 x 1 round neck by its centre tube: built where written",
+		"3470 on a 1 x 1 round neck: %s (on the neck: %s)" % [said.left(600), stays])
 
 
 ## A leaf seated on its trunk whose fronds run into a 1 x 1 brick's side

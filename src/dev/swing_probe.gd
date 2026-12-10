@@ -1,6 +1,6 @@
 ## A gate swings on its one stud, and each hinge turns as far as its parts do.
 ##
-##   godot --headless --path . --script src/dev/swing_probe.gd
+##   godot --headless --path . --script src/dev/swing_probe.gd [-- --pictures=DIR]
 ##
 ## The Ideas apiary's garden gate (bench/results/ideas2-2026-12-09, designs/
 ## bee FINAL.txt) was a section on a 1 x 1 round plate: at yaw 90 or -90 its
@@ -26,11 +26,24 @@ var _builder: Builder
 var _assistant: Assistant
 var _failed: int = 0
 var _passed: int = 0
+var _store: ModelStore
+## --pictures=DIR: the swung gate and the clip at its furthest, as DIR/*.ldr.
+var _pictures: String = ""
 
 const GROUND := {"part": "3958", "color": 2, "x": 0, "y": 0, "z": 0}
 
 
+func _keep(name: String) -> void:
+	if _pictures.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(_pictures)
+	_store.save_file(_pictures.path_join(name + ".ldr"), name)
+
+
 func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pictures="):
+			_pictures = arg.trim_prefix("--pictures=")
 	_library = PartLibrary.new()
 	if not _library.load_catalogue():
 		print("FAIL: no catalogue")
@@ -48,6 +61,11 @@ func _initialize() -> void:
 	_assistant.world = _world
 	_assistant.builder = _builder
 	get_root().add_child(_assistant)
+	_store = ModelStore.new()
+	_store.world = _world
+	_store.library = _library
+	_store.builder = _builder
+	_store.keeps = false
 	await process_frame
 	await _gate()
 	await _hinge_travel()
@@ -117,6 +135,8 @@ func _gate() -> void:
 						% [yaw, swung.distance_to(fence)],
 					"the gate said swivel at yaw %s: %s (plate %s -> %s, fence %s -> %s)" % [yaw,
 						turned.left(400), plate, still, fence, swung])
+				if yaw == 90.0 and turned.begins_with("Done"):
+					_keep("gate_swung")
 			elif yaw == 90.0:
 				_say(turned.begins_with("Not applied") and turned.contains("swivel: true"),
 					"the gate said without swivel is refused at yaw 90, and told to say swivel",
@@ -163,6 +183,8 @@ func _hinge_travel() -> void:
 			stopped = said
 			break
 		furthest = angle
+		if angle == 120.0:
+			_keep("clip_120")
 		angle += 15.0
 	print("    clip and bar: turns to %s, stopped past it: %s" % [furthest, stopped.left(300)])
 	_say(furthest > 95.0,

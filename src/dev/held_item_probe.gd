@@ -1,7 +1,7 @@
 ## A figure whose held thing is in the way stands with empty hands, and
 ## says why; it is never dropped whole for it, nor without a word.
 ##
-##   godot --headless --path . --script src/dev/held_item_probe.gd
+##   godot --headless --path . --script src/dev/held_item_probe.gd [-- --pictures=DIR]
 ##
 ## The Ideas designers lost whole figures to add_minifig's "Not placed:
 ## something is in the way" where only what a hand held was: the farmer's
@@ -23,9 +23,14 @@ var _builder: Builder
 var _assistant: Assistant
 var _failed: int = 0
 var _passed: int = 0
+## --pictures=DIR: the figure stood with empty hands and its answer, in DIR.
+var _pictures: String = ""
 
 
 func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pictures="):
+			_pictures = arg.trim_prefix("--pictures=")
 	_library = PartLibrary.new()
 	if not _library.load_catalogue():
 		print("FAIL: no catalogue")
@@ -136,6 +141,17 @@ func _held_in_the_way(held: String) -> void:
 	_say(said.contains("empty hands") and said.contains(held) and said.contains("#%d 3024" % plate),
 		"%s in the way: the answer names it and the plate it runs into" % held,
 		"%s in the way: the answer does not say why (%s)" % [held, said.left(400)])
+	if not _pictures.is_empty():
+		DirAccess.make_dir_recursive_absolute(_pictures)
+		var store := ModelStore.new()
+		store.world = _world
+		store.library = _library
+		store.builder = _builder
+		store.keeps = false
+		store.save_file(_pictures.path_join("empty_hands.ldr"), "Empty hands")
+		var line: FileAccess = FileAccess.open(_pictures.path_join("empty_hands.txt"), FileAccess.WRITE)
+		line.store_string(said + "\n")
+		line.close()
 
 
 ## A plate where the figure's own body goes still refuses it, held thing or

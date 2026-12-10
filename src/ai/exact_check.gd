@@ -1995,6 +1995,62 @@ func seat(movable: Array) -> Dictionary:
 	return moved
 
 
+## Where a plant (item [param i], in [member far_seat]) that runs into a part
+## of [param others] where it was written goes instead: the move across, no
+## further than [constant FAR_SEAT_REACH], that meets the most connectors and
+## runs into nothing, the shortest of those; null where it runs into nothing
+## already or no move clears it. A catalogue tree (3470, 3471) is anchored by
+## its centre tube as if it were a stud's middle, so one written centred on a
+## 2 x 2 by its box came down with that tube on one stud and the other three
+## studs in its solid, "seated" by the one (the mill's v32, ideas2 12-09): the
+## seat never moved it. Its four holes take the 2 x 2's four studs half a stud
+## across, as a set stands it.
+func _reseat_clear(i: int, others: PackedInt32Array) -> Variant:
+	var clashing: bool = false
+	for j: int in others:
+		var found: Variant = between(i, j)
+		if found is Dictionary and not (found as Dictionary).is_empty():
+			clashing = true
+			break
+	if not clashing:
+		return null
+	var was: Exact.Item = items[i]
+	var among := PackedInt32Array([i])
+	among.append_array(others)
+	var tried: Dictionary = {}
+	var best: Variant = null
+	var best_joins: int = 0
+	for one: Array in Exact._world_connectors(items, PackedInt32Array([i])):
+		for other: Array in Exact._world_connectors(items, others):
+			var meets: Variant = Exact._move_to_meet(items, one, other, FAR_SEAT_REACH)
+			if not meets is Vector3:
+				continue
+			var step: Vector3 = meets
+			if step.length() < 0.05 or absf(step.y) > SEAT_REACH:
+				continue
+			var key := Vector3i((step * 10.0).round())
+			if tried.has(key):
+				continue
+			tried[key] = true
+			items[i] = Exact.Item.new(was.shape, was.at.translated(step))
+			var clear: bool = true
+			for j: int in others:
+				if items[j] != null and not Exact.clash(items[i], items[j], true).is_empty():
+					clear = false
+					break
+			var joins: int = 0
+			if clear:
+				for edge: Array in Exact.connections(items, among):
+					if int(edge[0]) == i or int(edge[2]) == i:
+						joins += 1
+			items[i] = was
+			if joins > best_joins or (joins == best_joins and joins > 0 and best is Vector3
+					and step.length() < (best as Vector3).length()):
+				best = step
+				best_joins = joins
+	return best
+
+
 func _seat(movable: Array) -> Dictionary:
 	var moved: Dictionary = {}
 	var wanted: Dictionary = {}
@@ -2033,7 +2089,17 @@ func _seat(movable: Array) -> Dictionary:
 	var order: Array = wanted.keys()
 	order.sort_custom(func(a: int, b: int) -> bool: return _volume(a) < _volume(b))
 	for i: int in order:
-		if not near.has(i) or _meets_exactly(i, points) or _past_a_foot(i, near[i]):
+		if not near.has(i) or _past_a_foot(i, near[i]):
+			continue
+		if far_seat.has(i):
+			var across: Variant = _reseat_clear(i, near[i])
+			if across is Vector3:
+				items[i] = Exact.Item.new((items[i] as Exact.Item).shape,
+					(items[i] as Exact.Item).at.translated(across))
+				_asked.clear()
+				moved[i] = across
+				continue
+		if _meets_exactly(i, points):
 			continue
 		var others: PackedInt32Array = near[i]
 		var found: Dictionary = Exact.seat_move(items, i,
