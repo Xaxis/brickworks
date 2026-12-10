@@ -818,7 +818,7 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   theirs loaded until one is pressed; then the embed code where the page
   has one, its own `.copy-row`; what was copied or opened said in the
   sheet's own `.said` status line, since the toast is behind a modal
-  dialog for a screen reader too; Share with another app (the phone's own
+  dialog for a screen reader too; More ways to share (the phone's own
   sheet, given the link) only where the browser has one; Close, and
   Escape, back on Share. One renderer, `web/card.js` `shareSheetHtml`, drawn
   by the server's pages and by `web/share-sheet.js` `sheetFor` for a page
