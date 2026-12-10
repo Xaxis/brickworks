@@ -105,6 +105,10 @@ var _top_gap: Control
 var _share: Button
 ## Signed out, Sign in on the top bar (show_sign_in, trystudio).
 var _sign_in: Button
+## Whether it is wanted, kept for the bar made again at a turn: made hidden,
+## a signed-out phone turned on its side and back had no Sign in on its bar
+## until the account changed (turnframe_probe's pictures, pre261's too).
+var _sign_in_wanted: bool = false
 var _mark: Button
 ## The model's unsaved dot beside its name (studio3).
 var _dirty: TextureRect
@@ -344,30 +348,48 @@ func _rebuild() -> void:
 			laid_out.emit()
 		return
 	var began: int = Time.get_ticks_usec()
-	# The browser and the bin are Main's: taken out before their sheet and
-	# holder are freed, and put in the new ones; so is the model tree, which
-	# the Model page has lent (_show_page).
+	# The bars made again for the new size; the sheets kept, with all they
+	# hold (the parts browser, the old bin, More's tiles, the steps), and
+	# turned to their new edge (_turn_sheets). Made again with the bars, the
+	# Parts sheet's browser and the bin left the tree and came back into it,
+	# each of their controls told, in the turn's frame (turnframe). Light and
+	# dark makes the sheets again too, in the new theme's colours (retheme).
+	var keep: bool = not _sheets.is_empty() and not _sheets_stale
+	_sheets_stale = false
+	# The model tree, which the Model page has lent (_show_page), given back;
+	# the browser and the bin, Main's, taken out of whatever goes, and put in
+	# the new ones.
 	_give_tree_back()
-	_steps_page = null
+	if not keep:
+		_steps_page = null
 	for kept: Control in [browser, bin]:
-		if kept != null and kept.get_parent() != null:
+		if kept != null and kept.get_parent() != null and not (keep and _sheet_holds(kept)):
 			kept.get_parent().remove_child(kept)
 	_name.modulate.a = 1.0
 	if _name.get_parent() != null:
 		_name.get_parent().remove_child(_name)
-	# What was open opens again, laid out for the new size.
+	# What was open opens again, laid out for the new size; a part's actions
+	# do not.
 	var was: Array = []
 	for sheet: Sheet in _sheets:
 		if sheet.is_open() and sheet != _context:
-			was.append([sheet.title, sheet.state])
+			was.append([sheet, sheet.state])
+	if keep and _context.is_open():
+		_context.close(false)
 	for child: Node in get_children():
+		if keep and (child is Sheet or child == bin):
+			continue
 		remove_child(child)
 		child.queue_free()
-	_sheets.clear()
+	if not keep:
+		_sheets.clear()
 	_tool_buttons.clear()
 	_build()
 	for one: Array in was:
-		var sheet: Sheet = {"Parts": _parts, "Colour": _colours, "More": _more}.get(one[0])
+		var sheet: Sheet = one[0] if keep else {"Parts": _parts, "Colour": _colours, "More": _more,
+			"Open recent": _recent}.get((one[0] as Sheet).title)
+		if sheet == null:
+			continue
 		if sheet == _colours:
 			_fill_colours()
 		elif sheet == _more:
@@ -377,10 +399,22 @@ func _rebuild() -> void:
 	FrameLaps.add(&"phone.rebuild", began)
 
 
+## Whether [param control] is where a sheet kept across a turn holds it (the
+## browser in the Parts sheet, the old bin beside the sheets): not in what the
+## turn frees, the warm-up's window (_warm_soon) or a bar.
+func _sheet_holds(control: Control) -> bool:
+	return control.get_parent() == self or (_parts != null and _parts.is_ancestor_of(control))
+
+
+## Set as light and dark turns: the next laying out makes the sheets again.
+var _sheets_stale: bool = false
+
+
 ## Light or dark changed (BwTheme.set_dark): the bars made again in the
 ## theme's colours (studio3: the phone stayed dark in light).
 func retheme() -> void:
 	_k = -1.0
+	_sheets_stale = true
 	# The tools' column, its sheet here, in the theme of the moment: a phone
 	# has no studio frame to dress it with the zones (toolcolumn).
 	var tools: Control = app.get("_tool_column")
@@ -582,7 +616,7 @@ func _build() -> void:
 	_sign_in.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_sign_in.accessibility_name = "Sign in"
 	_sign_in.pressed.connect(func() -> void: shell.run("account"))
-	_sign_in.visible = false
+	_sign_in.visible = _sign_in_wanted
 	_sign_in_worded(true)
 	top_row.add_child(_sign_in)
 	_share = Button.new()
@@ -701,6 +735,20 @@ func _build() -> void:
 		shell.run("show_all"))
 	add_child(_show_all)
 
+	if _sheets.is_empty():
+		_make_sheets()
+	else:
+		_turn_sheets()
+	_show_simple()
+	_lay_over()
+	_lay_strip()
+	_share_top.call_deferred()
+	_warm_later()
+	laid_out.emit()
+
+
+## The phone's sheets made, each from its edge ([method _edge_for]).
+func _make_sheets() -> void:
 	# The Parts sheet holds the desktop's parts browser (PartsDock), laid out
 	# for a finger (phoneparts, 12-07): the same search, places, kinds, tiles,
 	# Techniques and the part in hand's colours as the studio's left panel,
@@ -728,12 +776,26 @@ func _build() -> void:
 	_more = _sheet("More", true)
 	_context = _sheet("This part", true)
 	_recent = _sheet("Open recent", true)
-	_show_simple()
-	_lay_over()
-	_lay_strip()
-	_share_top.call_deferred()
-	_warm_later()
-	laid_out.emit()
+
+
+## The sheets kept across a turn ([method _rebuild]), each from its new edge,
+## under the bars made again as they were made before them, and the Parts
+## sheet on its Parts page, as a sheet made afresh opens.
+func _turn_sheets() -> void:
+	for sheet: Sheet in _sheets:
+		sheet.set_edge(_edge_for(sheet.title))
+		# Its face by the new point, whether or not its size moves.
+		sheet._fit_face()
+	var at: int = 0
+	for bar: Control in [_top, _row, _strip, _show_all]:
+		move_child(bar, at)
+		at += 1
+	if browser != null:
+		_mount_browser()
+	if bin != null and bin.get_parent() == null:
+		bin.visible = false
+		add_child(bin)
+	_show_page("Parts")
 
 
 ## The rail laid out for the room under the header now, by one rule for
@@ -1659,6 +1721,7 @@ func _switch_compact_width() -> float:
 ## Sign in shown or not (Main: a guest on a deployment with accounts), the
 ## bar shared again for it.
 func show_sign_in(on: bool) -> void:
+	_sign_in_wanted = on
 	if _sign_in == null or _sign_in.visible == on:
 		return
 	_sign_in.visible = on
@@ -1914,17 +1977,23 @@ func _sheet(title: String, scrolls: bool) -> Sheet:
 	sheet.phone = self
 	sheet.title = title
 	sheet.scrolls = scrolls
-	# On a phone on its side too: beside the model, not over all of it, and
-	# every one from the left, where Parts is (uxaudit5 item 5: Parts came
-	# from the left and More from the right). A tablet has room for one each
-	# side: the parts left, the rest by the right.
-	if side:
-		sheet.edge = "left"
-	elif wide:
-		sheet.edge = "left" if title == "Parts" else "right"
+	sheet.edge = _edge_for(title)
 	add_child(sheet)
 	_sheets.append(sheet)
 	return sheet
+
+
+## The edge the sheet [param title] comes from. On a phone on its side too:
+## beside the model, not over all of it, and every one from the left, where
+## Parts is (uxaudit5 item 5: Parts came from the left and More from the
+## right). A tablet has room for one each side: the parts left, the rest by
+## the right.
+func _edge_for(title: String) -> String:
+	if side:
+		return "left"
+	if wide:
+		return "left" if title == "Parts" else "right"
+	return "foot"
 
 
 func _process(_delta: float) -> void:
@@ -3053,23 +3122,15 @@ class Sheet extends Control:
 		face = PanelContainer.new()
 		face.name = "Face"
 		face.theme = BwTheme.theme(BwTheme.dark, true)
-		face.theme_type_variation = &"Sheet" if edge == "foot" \
-			else (&"FrameLeft" if edge == "left" else &"FrameRight")
 		face.minimum_size_changed.connect(update_minimum_size)
 		add_child(face)
 		resized.connect(_fit_face)
 		var column := VBoxContainer.new()
 		column.theme_type_variation = &"DialogColumn"
-		# A side panel's room either side as the studio's panels' heads have it
-		# (PanelHeadPad), none over and under: a phone on its side has 329
-		# points of height for it; a sheet's room is its face's own.
-		if edge == "foot":
-			face.add_child(column)
-		else:
-			var pad := MarginContainer.new()
-			pad.theme_type_variation = &"PanelHeadPad"
-			face.add_child(pad)
-			pad.add_child(column)
+		# Its room round what it holds: a side panel's (_dress_edge).
+		_pad = MarginContainer.new()
+		face.add_child(_pad)
+		_pad.add_child(column)
 		# The handle: the grip and the title's line, dragged to size the sheet.
 		var head := VBoxContainer.new()
 		head.name = "Head"
@@ -3081,23 +3142,22 @@ class Sheet extends Control:
 		handle = head
 		title_row = HBoxContainer.new()
 		title_row.theme_type_variation = &"TitleRow"
-		# A swipe begun anywhere on the head moves the sheet, as a phone's
-		# sheet moves: on its buttons too (_button_input), not only on the
-		# strip they leave free (rel-m379's phone check, sheetswipe).
-		if edge == "foot":
-			head.set_meta(FlingScroll.DRAGS, _head_input)
-			title_row.child_entered_tree.connect(_hand_drags)
-			# The grip at its top middle, as a question's sheet has it. A
-			# tablet's panel is not dragged.
-			var grip := CenterContainer.new()
-			grip.custom_minimum_size.y = 12.0
-			grip.mouse_default_cursor_shape = Control.CURSOR_VSIZE
-			head.add_child(grip)
-			var line := Panel.new()
-			line.custom_minimum_size = Vector2(36, 4)
-			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			line.theme_type_variation = &"SheetHandle"
-			grip.add_child(line)
+		# A swipe begun anywhere on the head moves a sheet from the foot, as a
+		# phone's sheet moves: on its buttons too (_button_input), not only on
+		# the strip they leave free (rel-m379's phone check, sheetswipe).
+		title_row.child_entered_tree.connect(_hand_drags)
+		# The grip at its top middle, as a question's sheet has it, shown on a
+		# sheet from the foot (_dress_edge). A tablet's panel is not dragged.
+		_grip = CenterContainer.new()
+		_grip.custom_minimum_size.y = 12.0
+		_grip.mouse_default_cursor_shape = Control.CURSOR_VSIZE
+		head.add_child(_grip)
+		var line := Panel.new()
+		line.custom_minimum_size = Vector2(36, 4)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.theme_type_variation = &"SheetHandle"
+		_grip.add_child(line)
+		_dress_edge()
 		head.add_child(title_row)
 		# Back to More's grid from one of its features' sheets ([method
 		# show_back]), before the title, as a phone's pushed page has it.
@@ -3159,6 +3219,41 @@ class Sheet extends Control:
 		# yet as wide as its row, wanted 1,800 points and the Parts sheet
 		# kept them, its foot under the screen (rel-m226).
 		minimum_size_changed.connect(_place, CONNECT_DEFERRED)
+
+	var _pad: MarginContainer
+	var _grip: CenterContainer
+
+	## Turned to come from [param to] (foot, left or right) as the phone
+	## turns, all it holds kept: made again for each turn, the Parts sheet's
+	## parts browser left the tree and came back into it, each of its
+	## controls told (PhoneShell._rebuild, turnframe).
+	func set_edge(to: String) -> void:
+		if to == edge:
+			return
+		edge = to
+		_dress_edge()
+
+	## Its face and room as its edge has them: from the foot, the Sheet's face
+	## with its own room and the grip; down a side, the side panel's face and a
+	## side panel's room either side as the studio's panels' heads have it
+	## (PanelHeadPad), none over and under: a phone on its side has 329 points
+	## of height for it.
+	func _dress_edge() -> void:
+		var foot: bool = edge == "foot"
+		face.theme_type_variation = &"Sheet" if foot else (&"FrameLeft" if edge == "left" else &"FrameRight")
+		_pad.theme_type_variation = &"" if foot else &"PanelHeadPad"
+		_pad.begin_bulk_theme_override()
+		for margin: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
+			if foot:
+				_pad.add_theme_constant_override(margin, 0)
+			elif _pad.has_theme_constant_override(margin):
+				_pad.remove_theme_constant_override(margin)
+		_pad.end_bulk_theme_override()
+		_grip.visible = foot
+		if foot:
+			handle.set_meta(FlingScroll.DRAGS, _head_input)
+		elif handle.has_meta(FlingScroll.DRAGS):
+			handle.remove_meta(FlingScroll.DRAGS)
 
 	func set_title(words: String) -> void:
 		title = words
