@@ -30,6 +30,7 @@ ui:build together
 lib:building together
 api:POST /api/together
 ui:a Build together link's page
+ui:Build together asks a nameless builder's name
 -->
 
 ### Start a session {#start}
