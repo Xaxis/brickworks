@@ -2345,7 +2345,9 @@ const CUTOUT_CACHE = "public, max-age=86400, s-maxage=86400, stale-while-revalid
 /// deployment's own address for it, through its CDN, never the bucket; ""
 /// for a host the request names that is none of ours, which reads nothing,
 /// so no request can have another site's picture kept under one of ours.
-const OWN_HOST = /^(?:brickworks\.diy|[a-z0-9-]+\.vercel\.app|127\.0\.0\.1:\d{1,5}|localhost:\d{1,5})$/;
+/// Only this project's deployments: any *.vercel.app would let a request that
+/// named another project's host have its picture kept under ours.
+const OWN_HOST = /^(?:brickworks\.diy|brickworks-[a-z0-9-]+-xaxis-projects\.vercel\.app|127\.0\.0\.1:\d{1,5}|localhost:\d{1,5})$/;
 function thumbFrom(request) {
   const origin = originOf(request);
   return OWN_HOST.test(new URL(origin).host) ? origin : "";
