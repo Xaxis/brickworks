@@ -624,6 +624,11 @@ var last_drawn_at: float = 0.0
 ## What the last render was drawn with: a probe reads it.
 var last_exposure: float = 1.0
 var last_level: float = 1.0
+## How much the last picture of frames averaged was lifted to its backdrop's
+## colour ([method _lift_to_backdrop]), 1 for none; and how light its
+## backdrop was before, as the picture shows it (0 to 1).
+var last_lift: float = 1.0
+var last_backdrop_seen: float = 0.0
 ## Where the model is in the sweep's metering picture.
 var _floor_mask: Image
 ## The staging the contact shadow was drawn for.
@@ -2792,11 +2797,77 @@ func _picture(settings: RenderSettings, from: float, to: float, words: String = 
 		result.blit_rect(drawn, Rect2i(Vector2i(margin, margin), inside.size), inside.position)
 		piece_done.emit(drawn.get_region(Rect2i(Vector2i(margin, margin), inside.size)),
 			inside.position)
+	last_lift = 1.0
+	last_backdrop_seen = 0.0
+	if plan.sky_samples and not settings.transparent:
+		await get_tree().process_frame
+		_doing("metering the picture")
+		_lift_to_backdrop(result, settings)
 	if not settings.transparent:
 		await get_tree().process_frame
 		_doing("converting")
 		result.convert(Image.FORMAT_RGB8)
 	return result
+
+
+## The most [method _lift_to_backdrop] lifts a picture: half as light again.
+const LIFT_MOST := 1.5
+
+
+## A picture of frames averaged under lights from all over the sky
+## ([member Plan.sky_samples]: Best where it is not traced, a browser's) lifted
+## to its backdrop's colour, metered off the averaged picture itself. The
+## backdrop is levelled on one frame lit from straight overhead
+## ([method _prepare]); the frames averaged after it, each lit from another
+## part of the sky with its shadows, came out darker than that frame, and the
+## picture went duller as it finished: the browser's Hero on Light, white
+## paper in its draft, finished on a grey card of 220 with walls of 142, where
+## the desktop's traced Hero is 254 (uxaudit8 #6). Exposed as a photograph on
+## a backdrop is: the backdrop where nothing stands at its own colour, and on
+## a white one the photograph's white (as the tracer meters paper:
+## [constant PAPER_WHITE], [member RenderSettings.high_key]), the model with it.
+## Only lifted, never darkened, and at most [constant LIFT_MOST].
+func _lift_to_backdrop(picture: Image, settings: RenderSettings) -> void:
+	if _floor_mask == null or not _backdrop.visible or settings.lighting == "dark" or picture == null:
+		return
+	var seen: float = _backdrop_seen(picture, _floor_mask)
+	last_backdrop_seen = seen
+	var lum: float = settings.backdrop.get_luminance()
+	var goal: float = minf(lum, PAPER_GOAL) if settings.look == "product" and lum >= PAPER_WHITE \
+		else minf(lum, 0.95)
+	if seen <= 0.05 or seen >= goal:
+		return
+	# Gamma-encoded, so a scale here is light scaled by its 2.2nd power: the
+	# picture exposed brighter, its colours kept.
+	last_lift = minf(goal / seen, LIFT_MOST)
+	picture.adjust_bcs(last_lift, 1.0, 1.0)
+
+
+## How light a white backdrop is drawn at the end: the paper of a product
+## photograph, a hair under pure white so the floor's fall-off still shows
+## (the traced Hero's paper reads 254).
+const PAPER_GOAL := 0.99
+
+
+## How light [param picture]'s backdrop is where nothing stands: the lighter
+## part (its 70th in a hundred) of the pixels [param mask] (the sweep's
+## metering picture, [method _meter_floor]) leaves out of the model, so the
+## model's shadow on it does not count.
+static func _backdrop_seen(picture: Image, mask: Image) -> float:
+	var across: float = float(picture.get_width()) / float(maxi(mask.get_width(), 1))
+	var down: float = float(picture.get_height()) / float(maxi(mask.get_height(), 1))
+	var levels := PackedFloat32Array()
+	for y: int in mask.get_height():
+		for x: int in mask.get_width():
+			if mask.get_pixel(x, y).a >= 0.1:
+				continue
+			var at := Vector2i(mini(int((float(x) + 0.5) * across), picture.get_width() - 1),
+				mini(int((float(y) + 0.5) * down), picture.get_height() - 1))
+			levels.append(picture.get_pixelv(at).get_luminance())
+	if levels.is_empty():
+		return 0.0
+	levels.sort()
+	return levels[int(float(levels.size() - 1) * 0.7)]
 
 
 # -- lineart (APP_UX7 #22): the Line art and Comic looks (LineArt) ----------

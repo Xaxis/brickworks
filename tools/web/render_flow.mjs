@@ -15,7 +15,8 @@
 // state is read from window.brickworksRender.
 //
 // Presses the toolbar's Render, waits for the draft, then: Quick at 1080p,
-// Good at 720p, a 24-frame turntable at 720p, and a Best it cancels. Then
+// Good at 720p, a 24-frame turntable at 720p, the Hero on Light (its PNG's
+// corners the paper's white, 245 or more: uxaudit8 #6), and a Best it cancels. Then
 // opens a small crane from a file whose main model carries a motion (its
 // turret turned a quarter round in 1 s, docs/MOTIONS.md) and renders it
 // from Render's Animation, framed on what moves: a WebP of the motion's 25
@@ -293,6 +294,53 @@ try {
     }, data);
     check(`and the browser decodes it (${decoded ? `${decoded.width}x${decoded.height}` : "no"})`,
       decoded && decoded.width === 1280 && decoded.height === 720);
+  }
+
+  // The Hero on Light (heroshot): one press draws it, Save keeps it. Its paper is the photograph's white, as
+  // the desktop's traced Hero draws it (254): in a browser the frames averaged finished on a grey card of 220,
+  // duller than its own draft (uxaudit8 #6). Each corner of the PNG, where only the backdrop is, 245 or more.
+  {
+    const download = page.waitForEvent("download", { timeout: 20 * 60000 }).catch(() => null);
+    const started = Date.now();
+    await press("render_hero");
+    let seen = null;
+    let began = false;
+    for (let n = 0; n < 20 * 120; n++) {
+      seen = await state();
+      began = began || seen.working === "picture";
+      if (!began && n > 60) break;
+      if (began && seen.working === "") break;
+      if (n % 20 === 0 && seen.working) console.log(`      hero: ${seen.words || ""} ${Math.round((seen.fraction || 0) * 100)}%`);
+      await page.waitForTimeout(500);
+    }
+    check(`Hero (Light): drawn and held for Save (held ${seen && seen.held}, ${Math.round((Date.now() - started) / 1000)} s; `
+      + `lifted ${seen && seen.lift} from a backdrop of ${seen && seen.backdrop_seen})`, Boolean(seen && seen.held));
+    await press("render_save");
+    const got = await download;
+    let file = null;
+    if (got) {
+      file = path.join(out, `3b_hero_${got.suggestedFilename()}`);
+      await got.saveAs(file);
+    }
+    await page.screenshot({ path: path.join(out, "3b_hero.png"), timeout: 120000 });
+    const corners = file ? await page.evaluate(async (b64) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const g = canvas.getContext("2d");
+      g.drawImage(bitmap, 0, 0);
+      const side = 24;
+      const inset = 8;
+      return [[inset, inset], [bitmap.width - inset - side, inset], [inset, bitmap.height - inset - side],
+        [bitmap.width - inset - side, bitmap.height - inset - side]].map(([x, y]) => {
+        const d = g.getImageData(x, y, side, side).data;
+        let sum = 0;
+        for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        return Math.round(sum / (d.length / 4));
+      });
+    }, readFileSync(file).toString("base64")) : [];
+    facts.hero = { file, corners, lift: seen && seen.lift, backdrop_seen: seen && seen.backdrop_seen };
+    check(`Hero (Light): its paper the photograph's white, each corner 245 or more (${corners.join(", ") || "no PNG"})`,
+      corners.length === 4 && corners.every((v) => v >= 245));
   }
 
   // Best, cancelled: nothing downloaded, nothing left running.
