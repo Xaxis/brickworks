@@ -11062,6 +11062,37 @@ func _make_render() -> void:
 	# A Best render, a turntable, an animation or a build video says when it
 	# is done, while nobody is looking (DoneNote).
 	_done_note().follow_render(render)
+	# heroshot: a Hero drawn is the model's picture worth posting, which
+	# Share's card uses until the model changes.
+	render.connect(&"hero_drawn", _keep_hero)
+
+
+## heroshot: the last Hero picture drawn of the model open (RenderDialog
+## hero_drawn), with which model and which of its edits it was drawn of.
+var _hero: Dictionary = {}
+
+
+func _keep_hero(picture: Image) -> void:
+	_hero = {"image": picture, "generation": _world.generation(),
+		"revision": _world.model_revision}
+
+
+## The model's Hero picture as it is now, or null: none drawn, or drawn of
+## another model or before its last change.
+func hero_of_model() -> Image:
+	if _hero.is_empty() or int(_hero["generation"]) != _world.generation() \
+			or int(_hero["revision"]) != _world.model_revision:
+		return null
+	return _hero["image"] as Image
+
+
+## A Hero picture of the model open at [param size], drawn now without
+## Render's panel (Share's Use a Hero picture), or null.
+func draw_hero(size: Vector2i) -> Image:
+	var render: PanelContainer = _render
+	if render == null:
+		return null
+	return await render.call("hero_picture", size)
 
 
 ## The done note (DoneNote), made the first time a job tells it something:
@@ -11348,6 +11379,10 @@ func _make_share_panel() -> void:
 	share.shared = _shared
 	share.moves_of = _moves_now
 	share.picture = _exports.picture
+	# heroshot: the model's Hero is the link's picture; with none, Share
+	# offers one, drawn there.
+	share.hero_of = hero_of_model
+	share.draw_hero = draw_hero
 	share.look = _look()
 	share.rig_lights = _rig_lights()
 	share.named = _bar.model_name

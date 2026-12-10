@@ -23242,3 +23242,61 @@ msgstr "Ese enlace para construir juntos no abre nada."
 
 msgid "You're in as %s. What you put down shows for everyone, named as yours."
 msgstr "Estás dentro como %s. Lo que pongas lo ven todos, con tu nombre."
+
+# heroshot: Render's Hero, Share's Use a Hero picture and your own .hdr.
+msgid "Hero picture"
+msgstr "Foto destacada"
+
+msgid "Hero"
+msgstr "Destacada"
+
+msgid "Clear"
+msgstr "Transparente"
+
+msgid "One press to a picture worth posting: every choice below set for it, and drawn"
+msgstr "Un toque para una imagen digna de publicar: todas las opciones de abajo ajustadas para ella, y se dibuja"
+
+msgid "A light sweep that falls away from the model"
+msgstr "Un fondo claro que se desvanece alrededor del modelo"
+
+msgid "A dark sweep with a pool of light under the model"
+msgstr "Un fondo oscuro con un charco de luz bajo el modelo"
+
+msgid "Nothing behind the model, its shadow kept: to put it on a page of your own"
+msgstr "Nada detrás del modelo, con su sombra: para ponerlo en una página tuya"
+
+msgid "Best in the Product look from three quarters, lit soft by a key, a fill and a rim, standing on a floor that mirrors it, at %s."
+msgstr "Máxima calidad como foto de producto en tres cuartos, con luz suave principal, de relleno y de contorno, sobre un suelo que la refleja, en %s."
+
+msgid "Your own .hdr…"
+msgstr "Tu propio .hdr…"
+
+msgid "A panorama of your own (a Radiance .hdr, up to 32 MB and 4096 pixels across) to light the model by: read here, and never sent anywhere or kept with the model. Or drop one on Render."
+msgstr "Un panorama tuyo (un .hdr Radiance, hasta 32 MB y 4096 píxeles de ancho) para iluminar el modelo: se lee aquí y nunca se envía ni se guarda con el modelo. O suelta uno sobre Renderizar."
+
+msgid "%s (yours)"
+msgstr "%s (tuyo)"
+
+msgid "Lit by %s, read on this device."
+msgstr "Iluminado con %s, leído en este dispositivo."
+
+msgid "Light the model with your own .hdr"
+msgstr "Iluminar el modelo con tu propio .hdr"
+
+msgid "Radiance HDR panoramas"
+msgstr "Panoramas HDR Radiance"
+
+msgid "Use a Hero picture"
+msgstr "Usar una foto destacada"
+
+msgid "Drawing a Hero picture…"
+msgstr "Dibujando la foto destacada…"
+
+msgid "Render's Hero, drawn now for the link: the Product look from three quarters, lit soft, on a floor that mirrors it"
+msgstr "La foto destacada de Renderizar, dibujada ahora para el enlace: foto de producto en tres cuartos, con luz suave, sobre un suelo que la refleja"
+
+msgid "The Hero picture could not be drawn: is a render being drawn?"
+msgstr "No se pudo dibujar la foto destacada: ¿se está renderizando algo?"
+
+msgid "The model changed while its Hero was drawn: press again."
+msgstr "El modelo cambió mientras se dibujaba su foto destacada: pulsa otra vez."

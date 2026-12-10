@@ -23242,3 +23242,61 @@ msgstr "Ce lien de construction à plusieurs n'ouvre rien."
 
 msgid "You're in as %s. What you put down shows for everyone, named as yours."
 msgstr "Vous êtes là en tant que %s. Ce que vous posez apparaît pour tous, à votre nom."
+
+# heroshot: Render's Hero, Share's Use a Hero picture and your own .hdr.
+msgid "Hero picture"
+msgstr "Photo vedette"
+
+msgid "Hero"
+msgstr "Vedette"
+
+msgid "Clear"
+msgstr "Transparent"
+
+msgid "One press to a picture worth posting: every choice below set for it, and drawn"
+msgstr "Une seule pression pour une image digne d’être publiée : tous les choix ci-dessous réglés pour elle, puis elle est dessinée"
+
+msgid "A light sweep that falls away from the model"
+msgstr "Un fond clair qui s’estompe autour du modèle"
+
+msgid "A dark sweep with a pool of light under the model"
+msgstr "Un fond sombre avec une flaque de lumière sous le modèle"
+
+msgid "Nothing behind the model, its shadow kept: to put it on a page of your own"
+msgstr "Rien derrière le modèle, son ombre gardée : pour le poser sur votre propre page"
+
+msgid "Best in the Product look from three quarters, lit soft by a key, a fill and a rim, standing on a floor that mirrors it, at %s."
+msgstr "Meilleure qualité en photo produit de trois quarts, éclairée en douceur par une lumière principale, un débouchage et un contre-jour, sur un sol qui la reflète, en %s."
+
+msgid "Your own .hdr…"
+msgstr "Votre propre .hdr…"
+
+msgid "A panorama of your own (a Radiance .hdr, up to 32 MB and 4096 pixels across) to light the model by: read here, and never sent anywhere or kept with the model. Or drop one on Render."
+msgstr "Un panorama à vous (un .hdr Radiance, jusqu’à 32 Mo et 4096 pixels de large) pour éclairer le modèle : lu ici, jamais envoyé nulle part ni gardé avec le modèle. Ou déposez-en un sur Rendu."
+
+msgid "%s (yours)"
+msgstr "%s (le vôtre)"
+
+msgid "Lit by %s, read on this device."
+msgstr "Éclairé par %s, lu sur cet appareil."
+
+msgid "Light the model with your own .hdr"
+msgstr "Éclairer le modèle avec votre propre .hdr"
+
+msgid "Radiance HDR panoramas"
+msgstr "Panoramas HDR Radiance"
+
+msgid "Use a Hero picture"
+msgstr "Utiliser une photo vedette"
+
+msgid "Drawing a Hero picture…"
+msgstr "Photo vedette en cours de dessin…"
+
+msgid "Render's Hero, drawn now for the link: the Product look from three quarters, lit soft, on a floor that mirrors it"
+msgstr "La photo vedette de Rendu, dessinée maintenant pour le lien : photo produit de trois quarts, éclairée en douceur, sur un sol qui la reflète"
+
+msgid "The Hero picture could not be drawn: is a render being drawn?"
+msgstr "La photo vedette n’a pas pu être dessinée : un rendu est-il en cours ?"
+
+msgid "The model changed while its Hero was drawn: press again."
+msgstr "Le modèle a changé pendant le dessin de sa photo vedette : appuyez à nouveau."

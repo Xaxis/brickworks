@@ -67,6 +67,9 @@ var light_turn: float = 0.0
 var contact_shadow: bool = true
 ## One of StudioRender.VIEWS: "current" is where the window looks from.
 var view: String = "hero"
+## How much of the picture the model fills, edge to edge on its longest way
+## (0.3 to 0.95); below 0, StudioRender.FILL. The Hero's is HERO_FRAMING.
+var framing: float = -1.0
 ## On a full-frame camera; the short side of the picture is 24 mm.
 var focal_mm: float = 50.0
 ## The lens's f-number; 0 for everything sharp. Only Best has a lens wide
@@ -416,6 +419,78 @@ func use_stage(asked: String, coloured: bool = true) -> String:
 ## The most samples a render is asked for by name.
 const MOST_SAMPLES := 4096
 
+
+# -- the Hero: one press to a picture worth posting (heroshot) ------------------
+
+## The Hero's backdrops, as Render offers them beside its button: a light
+## sweep falling away from the model, a dark one with a pool of light under
+## it, or nothing behind the model at all.
+const HERO_BACKDROPS: Dictionary = {"light": "Light", "dark": "Dark", "clear": "Clear"}
+## How much of the picture the Hero's model fills: room round it, as a box's
+## front has, where the window's render fits it close (StudioRender.FILL).
+const HERO_FRAMING := 0.7
+## The Hero's lens: a product photographer's short telephoto, so a long
+## model's near end is not drawn bigger than its far one.
+const HERO_FOCAL := 70.0
+## The Hero's size: 4K on the desktop, 1080p in a browser, which shares a
+## graphics card it does not own with the rest of the page and draws a
+## bigger picture in pieces (StudioRender.MOST_PIXELS_WEB).
+const HERO_SIZE := Vector2i(3840, 2160)
+const HERO_SIZE_WEB := Vector2i(1920, 1080)
+
+
+## Every choice set for the Hero: Best in the Product look, from three
+## quarters above as a box's front is (StudioRender.VIEWS "hero"), framed
+## to fill HERO_FRAMING of the picture through HERO_FOCAL, lit by the
+## studio's soft key, fill and rim, standing on a floor that mirrors it and
+## fades away, on [param backdrop], one of HERO_BACKDROPS. Nothing of the
+## model changes, and nothing here asks anything of anyone.
+func use_hero(backdrop: String = "light") -> void:
+	quality = Quality.BEST
+	look = "product"
+	plastic = "new"
+	view = "hero"
+	forget_eye()
+	framing = HERO_FRAMING
+	focal_mm = HERO_FOCAL
+	f_stop = 0.0
+	focus = 0.5
+	lighting = "studio"
+	light_turn = 0.0
+	contact_shadow = true
+	stage = ""
+	samples = 0
+	size = HERO_SIZE_WEB if OS.has_feature("web") else HERO_SIZE
+	match backdrop:
+		"dark":
+			use_backdrop("dark")
+		"clear":
+			use_backdrop("white")
+			transparent = true
+		_:
+			use_backdrop("gradient")
+
+
+## Which of HERO_BACKDROPS these choices are, or "" when they are not the
+## Hero's (any choice changed since).
+func hero_backdrop() -> String:
+	var twin := RenderSettings.new()
+	for backdrop: String in HERO_BACKDROPS:
+		twin.use_hero(backdrop)
+		var same: bool = true
+		for field: String in HERO_KEEPS:
+			if get(field) != twin.get(field):
+				same = false
+				break
+		if same:
+			return backdrop
+	return ""
+
+
+## What the Hero sets, for [method hero_backdrop] to compare.
+const HERO_KEEPS: Array[String] = ["quality", "look", "plastic", "view", "framing", "focal_mm",
+	"f_stop", "lighting", "light_turn", "stage", "transparent", "backdrop", "backdrop_gradient"]
+
 ## The lights beside the photographed places: the studio's three, and the
 ## Dark light (lights, APP_UX5 #7).
 const LIGHTINGS_BESIDE: Array[String] = ["studio", "dark"]
@@ -431,7 +506,7 @@ const PRESETS_FILE := "user://render_presets.cfg"
 ## where the window looked from nor a probe's switches.
 const PRESET_KEEPS: Array[String] = ["quality", "look", "size", "transparent", "backdrop",
 	"backdrop_gradient", "lighting", "light_turn", "contact_shadow", "view", "saved_view",
-	"focal_mm", "f_stop", "focus", "samples", "frames", "fps", "stage", "plastic"]
+	"focal_mm", "f_stop", "focus", "samples", "frames", "fps", "stage", "plastic", "framing"]
 
 
 ## These choices as a preset keeps them: words, numbers and the backdrop's
@@ -483,7 +558,7 @@ func use_preset(said: Dictionary) -> String:
 					backdrop = Color.html(str(value))
 					continue
 			"lighting":
-				if str(value) in LIGHTINGS_BESIDE or StudioRender.HDRIS.has(str(value)):
+				if str(value) in LIGHTINGS_BESIDE or StudioRender.is_place(str(value)):
 					lighting = str(value)
 					continue
 			"stage":
@@ -505,6 +580,10 @@ func use_preset(said: Dictionary) -> String:
 			"saved_view":
 				if value is String:
 					saved_view = SavedViews.clean_name(str(value))
+					continue
+			"framing":
+				if number and (float(value) < 0.0 or (float(value) >= 0.3 and float(value) <= 0.95)):
+					framing = float(value)
 					continue
 			"focal_mm":
 				if number and float(value) >= 10.0 and float(value) <= 400.0:
