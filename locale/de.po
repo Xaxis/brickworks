@@ -22447,6 +22447,114 @@ msgstr "Konten und Konnektoren (Admin)"
 msgid "laid out as the booklet chooses"
 msgstr "so angelegt, wie die Anleitung es wählt"
 
+msgid "Close the tool"
+msgstr "Das Werkzeug schließen"
+
+msgid "Simulate"
+msgstr "Simulieren"
+
+msgid "Hidden colours"
+msgstr "Verdeckte Farben"
+
+msgid "Finish"
+msgstr "Oberfläche"
+
+msgid "How much each joint carries"
+msgstr "Wie viel jede Verbindung trägt"
+
+msgid "Comments on the model's parts"
+msgstr "Kommentare zu den Teilen des Modells"
+
+msgid "Put the comments away: they stay on their parts"
+msgstr "Kommentare wegräumen: Sie bleiben an ihren Teilen"
+
+msgid "Post it on the part selected, for everyone who builds this model"
+msgstr "Am ausgewählten Teil veröffentlichen, für alle, die dieses Modell bauen"
+
+msgid "On the %s. Kept with the model and seen by whoever builds it with you."
+msgstr "Zum Teil %s. Wird mit dem Modell gespeichert und von allen gesehen, die mit dir daran bauen."
+
+msgid "Click a part to comment on it."
+msgstr "Klicke auf ein Teil, um es zu kommentieren."
+
+msgid "Show me"
+msgstr "Zeig es mir"
+
+msgid "Turn the model to where it goes wrong, and light the parts"
+msgstr "Das Modell dorthin drehen, wo es hakt, und die Teile hervorheben"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "How much of it turns, what a loop slides, and what spins or sits on nothing, part by part"
+msgstr "Wie viel sich dreht, was eine Schleife schiebt und was frei dreht oder auf nichts sitzt, Teil für Teil"
+
+msgid "Jams: two gears try to turn at different speeds."
+msgstr "Klemmt: Zwei Zahnräder wollen sich unterschiedlich schnell drehen."
+
+msgid "Jams: %s."
+msgstr "Klemmt: %s."
+
+msgid "Stops part way: %s."
+msgstr "Bleibt unterwegs stehen: %s."
+
+msgid "Turns, but %s spins freely: nothing drives it."
+msgstr "Dreht sich, aber %s dreht frei: Nichts treibt es an."
+
+msgid "Turns, but %d parts spin freely: nothing drives them."
+msgstr "Dreht sich, aber %d Teile drehen frei: Nichts treibt sie an."
+
+msgid "Turns, but a gear sits on nothing that turns it."
+msgstr "Dreht sich, aber ein Zahnrad sitzt auf nichts, das es dreht."
+
+msgid "Turns freely all the way round."
+msgstr "Dreht sich frei ganz herum."
+
+msgid "Turns freely."
+msgstr "Dreht sich frei."
+
+msgid "Details: the camera"
+msgstr "Details: die Kamera"
+
+msgid "Where the view looks from as the motion plays: its keys, or once round the model"
+msgstr "Woher die Ansicht blickt, während die Bewegung läuft: ihre Schlüsselbilder oder einmal um das Modell"
+
+msgid "Holds well: the weakest joint carries %s of what it can."
+msgstr "Hält gut: Die schwächste Verbindung trägt %s dessen, was sie kann."
+
+msgid "Details: the weakest joints"
+msgstr "Details: die schwächsten Verbindungen"
+
+msgid "Every joint that alone holds what is past it, the weakest first"
+msgstr "Jede Verbindung, die allein hält, was dahinter liegt, die schwächste zuerst"
+
+msgid "Lift by a part"
+msgstr "An einem Teil anheben"
+
+msgid "Swing by a part"
+msgstr "An einem Teil schwingen"
+
+msgid "Tips over to the %s: add weight on the other side."
+msgstr "Kippt zur Kante %s: Gib Gewicht auf die andere Seite."
+
+msgid "Tips over to the %s."
+msgstr "Kippt zur Kante %s."
+
+msgid "Stands, only just: add weight on the other side."
+msgstr "Steht, gerade noch: Gib Gewicht auf die andere Seite."
+
+msgid "Stands, only just: widen it to the %s."
+msgstr "Steht, gerade noch: Verbreitere es zur Kante %s."
+
+msgid "Stands, only just."
+msgstr "Steht, gerade noch."
+
+msgid "Stands all the way round."
+msgstr "Steht die ganze Runde über."
+
+msgid "Stands."
+msgstr "Steht."
+
 msgid "the next control, the one before"
 msgstr "das nächste Bedienelement, das davor"
 
@@ -22593,6 +22701,36 @@ msgstr "die Auswahl um 45° nach rechts drehen"
 
 msgid "select the same colour, the same part, both, or all joined, in turn"
 msgstr "nacheinander dieselbe Farbe, dasselbe Teil, beides oder alles Verbundene auswählen"
+
+msgid "Share it"
+msgstr "Teilen"
+
+msgid "Keep building"
+msgstr "Weiterbauen"
+
+msgid "End the first model here: it is yours to build on"
+msgstr "Das erste Modell hier beenden: Es gehört dir, bau daran weiter"
+
+msgid "A link to your house that anyone can open, with no account"
+msgstr "Ein Link zu deinem Haus, den jeder ohne Konto öffnen kann"
+
+msgid "Saved as yours. Share it with a link anyone can open, or keep building."
+msgstr "Als deins gespeichert. Teile es mit einem Link, den jeder öffnen kann, oder bau weiter."
+
+msgid "See its page"
+msgstr "Seine Seite ansehen"
+
+msgid "Open the model's page in a new tab, as anyone with the link sees it"
+msgstr "Die Seite des Modells in einem neuen Tab öffnen, so wie sie jeder mit dem Link sieht"
+
+msgid "“%s” is saved. Share it with a link?"
+msgstr "„%s“ ist gespeichert. Mit einem Link teilen?"
+
+msgid "Anyone can open the link, with no account."
+msgstr "Jeder kann den Link öffnen, ohne Konto."
+
+msgid "“%s” is not the model open now: open it, then Share."
+msgstr "„%s“ ist nicht das Modell, das gerade offen ist: Öffne es, dann Teilen."
 
 msgid "Sign in to join %s’s build of “%s”"
 msgstr "Melde dich an, um bei %s im Bau „%s“ mitzubauen"

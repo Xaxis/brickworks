@@ -1282,7 +1282,7 @@ try {
     await owner.page.mouse.click(pinField.x, pinField.y);
     await owner.page.keyboard.type(WORDS, { delay: 40 });
     await wait(1500);
-    await press(owner.page, "pins_pin");
+    await press(owner.page, "pins_post");
   }
   const pinned = await until(async () => ((await together(owner.page)).pins || []).find((one) => one.text === WORDS),
     "the comment pinned", 20).catch(() => null);
@@ -1290,10 +1290,11 @@ try {
   // now if it reached it late there, which 5f's own line says. Run 3 of
   // 2026-11-01 failed this line for 5f's lateness alone.
   const selectedNow = chosen ?? ((await ownerIn(guest.page)).sel || [])[0] ?? null;
-  check(`Pin pressed: the comment is on the part the owner selected (${pinned?.uid})`, Boolean(pinned)
+  check(`Post pressed: the comment is on the part the owner selected (${pinned?.uid})`, Boolean(pinned)
     && pinned.uid === selectedNow, chosen ? "" : `the second browser has it as ${selectedNow}`);
   await shot(owner.page, "5g_panel.png");
-  await press(owner.page, "pins_close").catch(() => {});
+  // The tab's × in the right column at a desk, the panel's own on a phone.
+  await press(owner.page, "panel_tab_tool_close").catch(() => press(owner.page, "pins_close")).catch(() => {});
   await sameAsOwner("the comment pinned");
   const [withPin, kidsFile] = [await textOf(owner.page), await textOf(guest.page)];
   check("...in the owner's file, and the second person, under 13, is sent none of it", withPin.text.includes(PIN_LINE)

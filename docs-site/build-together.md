@@ -34,14 +34,18 @@ api:POST /api/together
 ### Start a session {#start}
 
 1. **Share › Invite to build** starts a session and opens its tab. (Or **Tools › Build together…**, then **Start a session**.)
-2. **Copy link**, and send it to whoever you are building with. Anyone signed in who opens it joins (`/app?together=<secret>`), until you end the session.
+2. **Copy link**, and send it to whoever you are building with. It opens a page of its own (`/together/<secret>`): your model in 3D as it stands, its name and how many parts, who invites them, and **Join the build**. They join until you end the session.
 3. The tab lists who is in, each with their face in their colour, *here* or *away*. Beside each, the eye follows their view and × removes them.
 
 ![The right column's Together tab beside the Inspector, before a session: what building together does, Start a session, and a box to paste a link someone sent you with Join.](/docs/img/together-tab.webp "Build together, beside the Inspector")
 
 ### Join {#join}
 
-Open the link someone sent you and sign in. Or paste it in **Tools › Build together…** under **Or paste a link someone sent you**, and press **Join**.
+Open the link someone sent you: its page shows the model, whose build it is and **Join the build**. Press it, and the studio opens on the build. Not signed in yet, the studio asks first, saying whose build you are joining ("Sign in to join Ann’s build of “Kingfisher Lock”"); you are in the session the moment you are signed in. Or paste the link in **Tools › Build together…** under **Or paste a link someone sent you**, and press **Join**.
+
+The page says so when a link opens nothing: one copied short, a build its designer has ended, or one you were taken out of. Its address holds the session's secret, so it is never kept, listed by search engines or passed on to sites it links to.
+
+![A Build together link's own page: the lighthouse in 3D beside its name, who invites you, 84 parts, Live now, and Join the build.](/docs/img/together-invite.webp "A Build together link's page")
 
 ### While you build {#while}
 
@@ -55,7 +59,7 @@ Open the link someone sent you and sign in. Or paste it in **Tools › Build tog
 
 ### Comments on parts {#comments}
 
-Select a part, then **File › Comments…** (or right-click the part, **Comments…**), write in **Say something about this part**, and press **Pin**. A numbered dot in your colour stands over the part and moves with it. Press it to read the comment, and **Resolve** when it is done with; [[Ctrl+Z]] brings it back. **File › Comments…** lists them all, each with **Show**; tick **Show resolved** for the resolved ones, each with **Open again**.
+**Tools › Comments…** (or right-click a part, **Comments…**) opens the Comments tab in the right-hand column, beside the Inspector, with the model still in reach. Click the part the comment is about, write in **Say something about this part**, and press **Post**. A numbered dot in your colour stands over the part and moves with it. Press it to read the comment, and **Resolve** when it is done with; [[Ctrl+Z]] brings it back. The Comments tab lists them all, each with **Show**; tick **Show resolved** for the resolved ones, each with **Open again**. Its **×** closes the tab; the comments stay on their parts. On a phone it is a sheet under the model.
 
 Comments are kept in the model's file, so saving, opening and sharing by link keep them; a shared model's page does not show them. In a session everyone 13 and over sees them as they are pinned.
 

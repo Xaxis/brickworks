@@ -147,6 +147,11 @@ def controls() -> tuple[set[str], dict[str, int], list[list[str]]]:
     files: list[list[str]] = []
     for path in sorted((ROOT / "src").rglob("*.gd")):
         text = path.read_text(encoding="utf-8")
+        # A notice's act in the bell's list, told as "notice_act_" and its id
+        # (src/ui/notices.gd controls_by_name): each id a Notices.post names
+        # (firstshare: the first save's Share it, api/_loop.js).
+        if path.parent.name != "dev":
+            exact.update("notice_act_" + n for n in re.findall(r'Notices\.post\(\s*"([a-z0-9_]+)"', text))
         # Main's _page_controls names some of its own, and a body that
         # merges a helper's names (named.merge(_palette_controls())) has
         # that helper's too.
