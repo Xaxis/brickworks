@@ -114,7 +114,7 @@ func _colour() -> void:
 		and red.is_visible_in_tree() and blue.is_visible_in_tree())
 	if red == null or blue == null:
 		return
-	var undo_before: int = builder.undo_count() if builder.has_method("undo_count") else -1
+	var undo_before: int = builder.history_depth()
 	var popovers: int = _popovers
 	await _click(red)
 	await _settle()
@@ -127,8 +127,8 @@ func _colour() -> void:
 	_check("...and the brick is still red, the selection kept (%d, %d selected)"
 		% [world.get_brick(low).color_code, builder.selection.size()],
 		world.get_brick(low).color_code == 4 and builder.selection.has(low))
-	if undo_before >= 0:
-		_check("...and no undo step was made", builder.undo_count() == undo_before)
+	_check("...and no undo step was made (%d, was %d)" % [builder.history_depth(), undo_before],
+		builder.history_depth() == undo_before)
 	popovers = _popovers
 	await _click(blue)
 	await _settle()
