@@ -118,7 +118,7 @@ try {
   people.guest = await person(emails.guest);
   const owner = await tab(people.owner, `${site}/app?model=res://models/car.ldr`);
   await until(async () => (await state(owner)).bricks > 0 && (await state(owner)).awaited === 0, "the owner's car", 300);
-  if (!await menu(owner, "file", "Build tog", "together_start")) throw new Error("no Build together in the File menu");
+  if (!await menu(owner, "tools", "Build tog", "together_start")) throw new Error("no Build together in the Tools menu");
   await press(owner, "together_start");
   const started = await until(async () => { const now = await together(owner); return now.live && now.link ? now : null; },
     "the session's link", 60);
