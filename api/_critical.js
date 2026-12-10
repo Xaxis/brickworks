@@ -252,6 +252,14 @@ export function scriptWords(source) {
       at = end - 1;
     }
   }
+  // An attribute a script sets by its dataset name, root.dataset.betabar =
+  // "held": the page then has data-betabar. web/theme.js holds the beta bar's
+  // room so, before anything is drawn; its rule left to the sheet, the
+  // gallery's first screen moved down 32 px when the sheet came, then up
+  // again when the bar was not shown (seo2).
+  for (const [, name] of text.matchAll(/\bdataset\.([A-Za-z_$][\w$]*)/g)) {
+    words.add(`data-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`);
+  }
   return words;
 }
 

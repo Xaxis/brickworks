@@ -208,3 +208,17 @@ def test_the_share_function_is_packaged_with_its_sheets_and_its_scripts_words() 
     deploy = (ROOT / "tools/deploy.sh").read_text(encoding="utf-8")
     # The last step that writes a page: after the home's first posts.
     assert deploy.index("tools/web/home_shelf.mjs .vercel/output/static") < deploy.index("tools/web/critical_css.mjs .vercel/output/static")
+
+
+def test_an_attribute_a_script_sets_by_its_dataset_name_is_had() -> None:
+    """web/theme.js holds the beta bar's room with root.dataset.betabar before anything is drawn: its rule must be
+    in the first CSS, or the first screen moves down 32 px when the sheet comes and up again when no bar is shown."""
+    if shutil.which("node") is None:
+        return
+    script = 'document.documentElement.dataset.betabar = "held";\nel.dataset.listOpen = "";\n'
+    sheet = (SHEET + ":root[data-betabar] body { padding-top: 32px; }\n:root[data-list-open] body { top: 0; }\n"
+             ":root[data-never-set] body { top: 1px; }\n")
+    css = re.search(r"<style data-critical>([\s\S]*?)</style>", kept(sheet, PAGE, {"/page.js": script})).group(1)
+    assert ":root[data-betabar] body{padding-top: 32px;}" in css
+    assert ":root[data-list-open] body{top: 0;}" in css
+    assert "data-never-set" not in css
