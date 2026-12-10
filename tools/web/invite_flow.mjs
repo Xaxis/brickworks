@@ -237,6 +237,13 @@ try {
       const asked = Date.now();
       const door = await tab.evaluate(() => Boolean((window.brickworksControls || {}).signin_email));
       check(`${width}: signed out, the session's tab asks the name: no sign-in, no code`, Boolean(field) && !door);
+      // What is drawn behind the question is the build they were asked to, or
+      // nothing yet: never a model of the studio's own. A fresh browser opened
+      // the first-visit Car (61 parts, "Opened Car") under "You are invited to
+      // build House", so a stranger joining a house was shown a car (uxaudit8 #3).
+      const behind = await tab.evaluate(() => ({ title: document.title, bricks: (window.brickworksState || {}).bricks || 0 }));
+      check(`${width}: behind the name question, the invited build or nothing (${behind.bricks} parts, "${behind.title}")`,
+        behind.bricks === 0 || /lighthouse/i.test(behind.title), JSON.stringify(behind));
       await tab.keyboard.type(name, { delay: 20 });
       // The question's picture, its time left out of the person's.
       const pictured = Date.now();
