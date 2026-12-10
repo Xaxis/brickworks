@@ -487,6 +487,11 @@ func _zip_picture(zip_name: String, files: PackedStringArray, sizes: Dictionary,
 			var row := Label.new()
 			row.text = "%s    %s" % [file, _size_words(int(sizes[file]))]
 			list.add_child(row)
+		# Under a CanvasLayer the theme's light ink never arrives (only the
+		# dark theme is merged into the default): the words inked by hand.
+		var ink: Color = Color8(236, 238, 241) if theme == "dark" else Color8(24, 26, 30)
+		for words: Label in [title, line] + list.get_children():
+			words.add_theme_color_override("font_color", ink if words != line else ink.lerp(ground.bg_color, 0.3))
 		var picture := TextureRect.new()
 		picture.texture = ImageTexture.create_from_image(cover)
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
