@@ -5136,7 +5136,9 @@ func update_preview(origin: Vector3, direction: Vector3) -> void:
 	# it, and to nothing else (BrickLattice.hand_free).
 	var was_free: bool = lattice.hand_free
 	lattice.hand_free = true
+	var began: int = Time.get_ticks_usec()
 	_aim_hand(origin, direction)
+	FrameLaps.add(&"hand.aim", began)
 	lattice.hand_free = was_free
 
 

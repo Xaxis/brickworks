@@ -505,10 +505,7 @@ func _stand(lattice: BrickLattice, builder: Builder) -> void:
 	_valid = not whole.is_empty() and _lowest(whole) + shift.y >= Builder.GROUND_CELL \
 		and not _meets_model(lattice, whole, covers, shift, builder)
 	_aimed = true
-	_ghost.transform = _frame
-	_ghost.visible = true
-	for material: ShaderMaterial in _materials:
-		material.set_shader_parameter("valid", _valid)
+	_show_at(_frame, _valid)
 
 
 ## The box round the parts as they stood when pinned, moved in the world
@@ -559,7 +556,9 @@ var _last_hit: int = 0
 
 func _aim(lattice: BrickLattice, builder: Builder, origin: Vector3,
 		direction: Vector3) -> int:
+	var lap: int = Time.get_ticks_usec()
 	var hit: BrickLattice.Hit = lattice.raycast(origin, direction)
+	FrameLaps.add(&"hand.ray", lap)
 	# Kept where it is while a number is typed.
 	if _pinned:
 		return hit.brick_id
@@ -573,10 +572,7 @@ func _aim(lattice: BrickLattice, builder: Builder, origin: Vector3,
 		_frame = (seat[0] as Transform3D) * (items[0]["at"] as Transform3D).affine_inverse()
 		_valid = bool(seat[1])
 		_aimed = true
-		_ghost.transform = _frame
-		_ghost.visible = true
-		for material: ShaderMaterial in _materials:
-			material.set_shader_parameter("valid", _valid)
+		_show_at(_frame, _valid)
 		return int(seat[2])
 	var target: Vector3
 	if hit.is_valid():
@@ -619,7 +615,9 @@ func _aim(lattice: BrickLattice, builder: Builder, origin: Vector3,
 		roundi((at.z - _reference.z) / BrickLattice.CELL))
 	# Down onto whatever is highest under any of its parts: asked of its
 	# footing, which rests as the whole does.
+	lap = Time.get_ticks_usec()
 	var rise: int = _rise(lattice, covers, shift.x, shift.z)
+	FrameLaps.add(&"hand.rise", lap)
 	# A side face keeps the height it implies, as a single part does, to
 	# the plate: a whole group two LDU off every course reads as a fault.
 	# Not in Simple, where it rests on what is under it (Builder.stands_only).
@@ -630,7 +628,9 @@ func _aim(lattice: BrickLattice, builder: Builder, origin: Vector3,
 	# Never down a stud past its foot, where a cover under it stops short of
 	# its top (a cone's): asked of the parts it rests on, whole cells up.
 	var trial: Transform3D = _frame_at(Vector3(at.x, rise * BrickLattice.CELL, at.z))
+	lap = Time.get_ticks_usec()
 	var lift: float = builder.held_lift(covers[8], trial, items)
+	FrameLaps.add(&"hand.lift", lap)
 	if lift > 0.0:
 		rise += ceili((lift - 0.01) / BrickLattice.CELL)
 	shift.y = rise
@@ -642,13 +642,38 @@ func _aim(lattice: BrickLattice, builder: Builder, origin: Vector3,
 	# lowest of its boxes there. Only the hand's own parts and the places
 	# sections out go back to are left to ask, unless a box of it is empty
 	# along an axis, which the footing's columns do not answer for.
+	lap = Time.get_ticks_usec()
 	_valid = not _meets_model(lattice, whole, covers, shift, builder, covers[6] == null)
+	FrameLaps.add(&"hand.room", lap)
 	_aimed = true
-	_ghost.transform = _frame
-	_ghost.visible = true
-	for material: ShaderMaterial in _materials:
-		material.set_shader_parameter("valid", _valid)
+	_show_at(_frame, _valid)
 	return hit.brick_id
+
+
+## The ghost shown at [param frame], fitting or red, told only what changed:
+## a value written again unchanged draws a frame (IdleDraw), and a move of
+## the pointer within a stud leaves the group where it was. In software each
+## frame drawn was the whole model's (bigdrag).
+func _show_at(frame: Transform3D, valid: bool) -> void:
+	if _ghost.transform != frame:
+		_ghost.transform = frame
+	if not _ghost.visible:
+		_ghost.visible = true
+	_set_valid(valid)
+
+
+## The ghost's materials told whether it fits, when that changed.
+func _set_valid(valid: bool) -> void:
+	if valid == _drawn_valid:
+		return
+	_drawn_valid = valid
+	for material: ShaderMaterial in _materials:
+		material.set_shader_parameter("valid", valid)
+
+
+## What the ghost's materials were last told ([method _set_valid]): null until
+## they are, as a ghost built afresh tells them itself.
+var _drawn_valid: Variant = null
 
 
 ## Pushed out of the face it was aimed at by whole studs, far enough that
@@ -781,8 +806,7 @@ func can_place() -> bool:
 ## room for what it would lay (Builder._ask_copies), though nothing here is in
 ## its way; drawn as it fits again where [param red] is false.
 func copies_red(red: bool) -> void:
-	for material: ShaderMaterial in _materials:
-		material.set_shader_parameter("valid", _valid and not red)
+	_set_valid(_valid and not red)
 
 
 func hide_ghost() -> void:
@@ -902,6 +926,7 @@ func _build_ghost() -> void:
 		material.set_shader_parameter("linearise", BrickWorld._linearise_colors())
 		_materials.append(material)
 	_materials[0].set_shader_parameter("valid", true)
+	_drawn_valid = true
 	# Surface mesh -> [mesh, where each instance is, its colour].
 	var batches: Dictionary = {}
 	var box := AABB()
@@ -964,6 +989,9 @@ func _build_ghost() -> void:
 		drawn.multimesh = multimesh
 		drawn.material_override = _materials[0]
 		drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The hand's layer: a drag on a slow device draws it alone each frame,
+		# over a picture of the model without it (HandFreeze).
+		drawn.layers = HandFreeze.HAND_LAYER
 		# A part's surface carries its own box (Lbm), which the MultiMesh
 		# would measure from: the group's, so it is not culled away.
 		drawn.custom_aabb = box

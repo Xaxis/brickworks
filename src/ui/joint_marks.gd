@@ -335,6 +335,10 @@ var _short: bool = false
 ## Where the hand was when the parts round it were last found, and the part
 ## under the pointer then.
 var _found_at := Vector3.ZERO
+## Where parts carried stood the frame before ([method _follow_model]): their
+## marks are found again once they stand still.
+var _carried_at := Vector3.INF
+var _waiting_still: bool = false
 var _under_at: int = 0
 ## The parts the last working out went through, by id, each whether it was
 ## shown (see [method _unseen]); and the one among them drawn only for being
@@ -412,11 +416,14 @@ func _process(_delta: float) -> void:
 	if builder == null or world == null or library == null:
 		Wake.rest(self)
 		return
+	var began: int = Time.get_ticks_usec()
 	_follow_model()
 	_follow_hand()
+	FrameLaps.add(&"marks.follow", began)
 	# Asleep at rest (Wake): the hand, the part under the pointer and the
-	# model change only with a press, an edit or a drawn frame.
-	if not _partial:
+	# model change only with a press, an edit or a drawn frame. Not while
+	# parts carried are waiting to stand still to be found round.
+	if not _partial and not _waiting_still:
 		Wake.rest(self)
 
 
@@ -462,7 +469,23 @@ func _follow_model() -> void:
 	var wanted: Array = [on, held, world.get_instance_id(), world.generation(), world.revision,
 		builder.lattice.revision]
 	var same: bool = wanted == _model_for
+	# Parts carried (a section dragged, a paste): found round the hand again
+	# once it stands a frame on a stud, not at every stud it crosses, the card
+	# fading the marks it leaves meanwhile. Found at every move, they were 1 to
+	# 4 ms of most frames of a drag on Orthanc and the corner shop, and the
+	# first marks of the parts it came to up to 36 ms (bigdrag).
+	var moving: bool = held == "*" and focus != _carried_at
+	_carried_at = focus
+	_waiting_still = false
 	if same and not _moved(near, focus, under, held):
+		return
+	if moving:
+		# None shown meanwhile: the marks found where the hand was are not
+		# the ones round it now. Awake the next frame, to find them once it
+		# stands.
+		if _model.visible:
+			_model.visible = false
+		_waiting_still = true
 		return
 	var began: int = Time.get_ticks_usec()
 	_model_for = wanted
@@ -473,11 +496,14 @@ func _follow_model() -> void:
 	_extra = 0
 	if near:
 		ids = _round(focus, under, held)
+		FrameLaps.add(&"marks.round", began)
 	worked += 1
 	# The same parts round the hand as last time, each drawn whole: what is
 	# drawn would not change, so the batch is left as it is.
 	if not same or _partial or not _same_parts(ids):
+		var rowing: int = Time.get_ticks_usec()
 		var rows: PackedFloat32Array = _rows_for(ids, held if held != "*" else "", focus)
+		FrameLaps.add(&"marks.rows", rowing)
 		_fill(_model, rows)
 		written += 1
 		# Further past REACH where the parts are few, back where they are
@@ -960,6 +986,8 @@ static func _batch(over: bool) -> MultiMeshInstance3D:
 	batch.multimesh = marks
 	batch.material_override = _material(over)
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Drawn round the hand, and with it (HandFreeze): on the hand's layer.
+	batch.layers = HandFreeze.HAND_LAYER
 	# Turned to the eye and drawn toward it past the quad's own box.
 	batch.extra_cull_margin = 24.0
 	batch.visible = false

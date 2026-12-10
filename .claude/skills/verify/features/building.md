@@ -373,6 +373,43 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the answer the whole asked gave, to the cell. A press on 10218-1 carries
   970 to 1,070 parts: a move was 63 ms (p95 80, worst 366) and on 10297-1 90
   ms (p95 761, worst 2.5 s). Probe: `perfdrag_probe`.
+  While parts lifted off the model are in hand (a drag, a move; `BrickWorld.hand()`
+  not empty) the model is not weighed (`Main._weigh`, unless Check stability or
+  View, Weak joints asks) and the joints are not read ahead (`GrabDrag._ready_ahead`):
+  both happen once they are put down or back (bigdrag). A drag of 50 parts on Orthanc
+  weighed the model without them on workers for 1.8 s and copied it for the joints
+  2.5 to 4 ms of every frame of the drag. Off the web the marks round the hand and
+  Select by are compiled on a worker after the start (`Main`, beside `_warm_first_pick`):
+  the corner shop's first lift held its frame 0.97 s. Measured by `bigframes_probe
+  --drag-only` (the 50 parts nearest the model's top dragged through Main's input, each
+  frame split by handler and by `FrameLaps`, `hand.aim` and `marks.follow` among them;
+  `--drag-bars` holds the median frame to 8 ms on Orthanc and 4 ms on the shop) and in a
+  browser by `cad_frames.mjs --only=drag` (each move timed until its frame is drawn).
+  On a device FrameBudget judged slow (it cut something: a browser drawing in software)
+  a drag of lifted parts draws the model once and only the hand each frame
+  (`src/render/hand_freeze.gd`): the model into a SubViewport once, the hand (Carry's
+  ghost and JointMarks on `HandFreeze.HAND_LAYER`, the pivot mark on `SplitView.MAIN_ONLY`)
+  into a transparent one every frame, laid over it on a CanvasLayer under the interface
+  with the window's own 3D off (`Viewport.disable_3d`). Drawn whole again when the view
+  moves, the model's revision or the window or the cuts change, and at the let-go. While
+  the pointer moves the hand shows in front of the model; once it rests
+  `HandFreeze.REST_MS` (120 ms, from the input events, not the window's pointer) the model
+  is drawn whole, the hand behind the walls in front of it, and the picture kept is shown
+  again when it moves on. The page's `freeze` says `{frozen, stills, rests}`.
+  Carry tells its ghost's transform and fit only when they change (`Carry._show_at`), so a
+  pointer moving within a stud draws nothing. With parts carried, JointMarks finds the marks
+  round the hand again only once it stands a frame (`_carried_at`, `_waiting_still`),
+  showing none of the old ones while it moves, and
+  `BrickLattice.rise_footing` reads each column bucket highest top first, sorted once a
+  revision (`_column_by_top`), stopping where nothing can lift it more (perfdrag `--cross`
+  holds every aim to the old answer). Probe: `handfreeze_probe` (windowed,
+  `HandFreeze.always`; `PROBE_COMPAT=1` on the web's renderer), pictures `normal_`,
+  `frozen_`, `difference_`, and `behind_frozen_`/`behind_rested_` (the hand stood beside
+  the shop, the view turned to look through the shop at it: over the walls frozen,
+  behind them rested). A rest is two frames without a move as well as 120 ms, since a
+  frame slower than that can see no move while the hand moves steadily. `cad_frames.mjs
+  --only=drag` also times a steady drag (6 s of a move every 16 ms sent without waiting
+  on the page, as a mouse sends them: `steady_frame_ms`).
 - `select by colour part or connection` (`src/assembly/select_by.gd`): the
   toolbar's Select by (and Edit, Select by) takes the same colour, the same part, both, everything
   joined by studs (a brick beside another is not joined; a sideways part is
