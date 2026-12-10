@@ -503,13 +503,24 @@ const JOURNEYS = {
     const label = `settings ${theme}`;
     await until(page, () => document.documentElement.dataset.settings === "ready", null, 15000);
     const want = theme === "dark" ? "light" : "dark";
-    if (await tabTo(page, label, `#theme-part [data-theme-choice="${want}"]`)) {
+    // One section at a time, Account first (uxaudit5, web/settings.js
+    // showSection): Enter on a section's name in the list beside the panel
+    // opens it, and Tab goes on into it.
+    const open = async (section, back = false) => {
+      if (!(await tabTo(page, label, `.page-toc a[data-section="${section}"]`, { back }))) return false;
+      await page.keyboard.press("Enter");
+      const shown = await until(page, (s) => document.documentElement.dataset.section === s, section, 5000);
+      check(shown, `${label}: Enter on ${section} in the list opens that section`);
+      return shown;
+    };
+    if (await open("appearance") && await tabTo(page, label, `#theme-part [data-theme-choice="${want}"]`)) {
       await page.keyboard.press("Enter");
       const chosen = await until(page, (w) => document.documentElement.dataset.theme === w
         && document.activeElement?.getAttribute("aria-pressed") === "true", want, 4000);
       check(chosen, `${label}: Enter on ${want}: the page is ${want}, the button pressed and focused`);
     }
-    if (await tabTo(page, label, "#mail-comments")) {
+    // Back up to the list (it is before the panel), then on into Notifications.
+    if (await open("notifications", true) && await tabTo(page, label, "#mail-comments")) {
       const was = await page.evaluate(() => document.getElementById("mail-comments").checked);
       await page.keyboard.press("Space");
       const said = await until(page, (w) => document.getElementById("mail-comments")?.checked === !w
