@@ -4322,7 +4322,7 @@ func share_it() -> void:
 ## end card offers it in place. Signed out, the account instead, once on
 ## this device ([method _offer_keep]).
 func _offer_share(name: String) -> void:
-	if not _viewing.is_empty() or (_shell.first_build != null and _shell.first_build.is_running()):
+	if not _viewing.is_empty() or (_shell.first_build != null and _shell.first_build.guiding()):
 		return
 	if _offer_keep():
 		return
@@ -8261,6 +8261,11 @@ func _make_document() -> ModelDocument:
 	# the assemblies', the floor's), each made on this document's own parts
 	# where it was on the first's.
 	DocRebind.copy_hooks(_builder, builder, DocRebind.pairs(_docs.active().doc, doc))
+	# But Build your first model's pull to its glow and its say on where a
+	# part may go, which are its own tab's (FirstBuild._on_tab): copied, a new
+	# tab refused every part put off a house that was not there (uxaudit7 #2).
+	builder.magnet = Callable()
+	builder.may_put = Callable()
 	builder.forgot_hook = store.forgot
 	builder.motions_hook = store._follow_motions
 	builder.scenery = store.scenery
@@ -16236,7 +16241,7 @@ func _process_main(_delta: float) -> void:
 	# It was said three times at once, the tab, here and the inspector.
 	# And not while Build your first model's card says what to do first
 	# (FirstBuild): one instruction at a time (uxaudit5 item 3).
-	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.is_running()
+	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.guiding()
 	if first_words or _counts_base.begins_with("Nothing built yet") and (_model_tab_shown() or guided):
 		line = ""
 	if _stats_shown:

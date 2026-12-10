@@ -22850,3 +22850,9 @@ msgstr "Dein Kommentar erscheint mit deinem Namen auf der Seite des Modells, und
 
 msgid "Another model was opened meanwhile: press it again on the model you want."
 msgstr "Inzwischen wurde ein anderes Modell geöffnet: Drück es noch einmal beim gewünschten Modell."
+
+msgid "Nothing to save yet: put a part on the baseplate first"
+msgstr "Noch nichts zu speichern: Setz zuerst ein Teil auf die Grundplatte"
+
+msgid "Nothing to share yet: put a part on the baseplate first"
+msgstr "Noch nichts zu teilen: Setz zuerst ein Teil auf die Grundplatte"
