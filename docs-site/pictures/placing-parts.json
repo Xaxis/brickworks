@@ -188,7 +188,7 @@
    "settle": 60,
    "crop": "window",
    "width": 1200,
-   "alt": "A two-storey timber-framed house on a stone plinth, a green door and four latticed windows in its front, under a terracotta pantile roof that overhangs the walls; the Wall and roof panel beside it.",
+   "alt": "A two-storey timber-framed house on a stone plinth, a green door and four latticed windows in its front, under a terracotta pantile roof that overhangs the walls; Wall and Roof on the tool bar beside Place.",
    "caption": "Wall and Roof: a house in nine actions.",
    "features": [
     "ui:wall and roof tools"

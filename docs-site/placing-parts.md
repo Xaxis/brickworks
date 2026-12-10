@@ -128,7 +128,7 @@ ui:train tracks end to end
 
 ## Draw a wall, lay a roof {#walls-roofs}
 
-![A two-storey timber-framed house on a stone plinth, a green door and four latticed windows in its front, under a terracotta pantile roof that overhangs the walls; the Wall and roof panel beside it.](/docs/img/placing-parts-wall-roof.webp "Wall and Roof: a house in nine actions.")
+![A two-storey timber-framed house on a stone plinth, a green door and four latticed windows in its front, under a terracotta pantile roof that overhangs the walls; Wall and Roof on the tool bar beside Place.](/docs/img/placing-parts-wall-roof.webp "Wall and Roof: a house in nine actions.")
 
 A house goes up in a handful of moves, not a brick at a time.
 
