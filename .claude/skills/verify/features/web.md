@@ -5786,8 +5786,13 @@ plan with Claude as the client.
   SHA-256, api/_weekly.js STAND_IN, nor a flat fill under DRAWN_BYTES), the rest counted on the one button
   ("See every new build, and N more"); a model card's picture and name are
   its link, no button (api/_mail_template.js); the open challenge's
-  entries, this week's of them and the days left to enter; Talk's busiest
-  threads begun that week, a line each; two buttons in all; drafted under /admin#announcements in the desk's template to
+  entries (only above 0; else "is open for entries"), this week's of them
+  and the days left to enter; Talk's threads begun that week that somebody
+  answered, most replies first (else New in Talk, else nothing); two
+  buttons in all; read only, from the live pool alone in production
+  (`tools/weekly_live_check.mjs`: the live database asked as the cron asks
+  it, failing on any build, thread or challenge marked test or made at
+  resend.dev; `--pool=tests` shows it failing); drafted under /admin#announcements in the desk's template to
   `{kind: "news"}` (supabase/weekly.sql: only those whose news is on),
   made by "This week's draft, <Monday>" so a second run that week makes
   none; a quiet week drafts nothing; a source that fails is left out and
