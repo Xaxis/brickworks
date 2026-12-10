@@ -3796,6 +3796,26 @@ prompts not attempted as missing, which is expected); the probe prints its
 `ok` lines with the flag and without; and `tests/test_brickbench.py` passes.
 Their VQA and ELO need Gemma 4 31B in about 62 GB of GPU memory: not run here.
 
+### The technique library: roofs, trees, rock, water, walls, bases, props as official sets build them
+
+`tools/designlib/lib2.py` lays each technique a designer's generator needs (textured stepped roofs in thatch,
+slate and pantiles; broadleaf trees with bark and layered crowns, a fir; rockwork; a stream and a waterfall;
+half-timbering on a stone plinth with a latticed window and flower box; a framed landscaped base; props) as
+LDraw parts at a place and a size. `tools/designlib/TECHNIQUES.md` says which official set each comes from;
+`tools/designlib/demos.py OUT` writes one file per technique (`--scene` all of them, about 2,200 parts).
+
+```sh
+python3 tools/minitest.py tests/test_designlib.py          # clean, deterministic, shaped as its technique says
+python3 tools/designlib/demos.py $OUT                      # one .ldr per technique, problems listed
+heavy godot --headless --path . --script src/dev/roof_audit.gd -- --gate --json=$OUT/audit.json $OUT/*.ldr
+```
+
+Proves it when: the tests pass; every demo prints `0 problems, 0 with nothing under`; the audit prints `AUDIT
+PASS` for each file (the publish gate's own check: held, no intersections, roofs seated, stands); and each
+file opened in the app (`open_model` then `check_design`) says "One piece" and "stands". Look at a Best render
+of each beside the reference photograph (bench/results/techlib-2026-12-10/): a module that reads plain or toy-like
+is not done.
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with

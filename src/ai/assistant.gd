@@ -815,6 +815,12 @@ class Section extends RefCounted:
 	## disagree.
 	var base_for: String = ""
 	var base_of: Section = null
+	## Swung on one stud: its turn is about the upright through its first
+	## stud's middle, where a part on one stud (a 1 x 1 round plate under a
+	## gate, a turntable) turns, not about its corner. Turned about its corner
+	## a gate's round plate left its stud and ran into the post beside it at
+	## any yaw (ideas2's garden gate, 12-09). Said "swivel": true.
+	var swivel: bool = false
 	## What could not be read as asked, for the check to say.
 	var odd: String = ""
 
@@ -851,6 +857,10 @@ class Section extends RefCounted:
 			var said: Variant = raw.get(pair[0], raw.get(pair[1]))
 			if said != null:
 				s.set(pair[0], float(said))
+		var swings: Variant = raw.get("swivel", raw.get("pivot"))
+		if swings != null:
+			s.swivel = swings is bool and swings \
+				or swings is String and ["stud", "true", "yes"].has(str(swings).to_lower())
 		s.within = str(raw.get("within", raw.get("in", s.within))).strip_edges()
 		if s.within == s.name and not s.name.is_empty():
 			s.odd = "it is said to be within itself"
@@ -938,6 +948,7 @@ class Section extends RefCounted:
 		s.base_rot = base_rot
 		s.top_rot = top_rot
 		s.top_at = top_at
+		s.swivel = swivel
 		s.odd = odd
 		return s
 
@@ -1004,7 +1015,12 @@ class Section extends RefCounted:
 		if hinge:
 			return hinge_own() * Transform3D(hinge_turn(), pin_from_corner) \
 				* Transform3D(Basis.IDENTITY, origin_from_pin)
-		return Transform3D(turn(), Vector3(x * STUD, y * PLATE, z * STUD))
+		var corner := Vector3(x * STUD, y * PLATE, z * STUD)
+		if swivel:
+			var stud := Vector3(STUD * 0.5, 0.0, STUD * 0.5)
+			var swung: Basis = turn()
+			return Transform3D(swung, corner + stud - swung * stud)
+		return Transform3D(turn(), corner)
 
 	## Where this section sits in the world, and how it is turned.
 	func placed() -> Transform3D:
@@ -1056,6 +1072,8 @@ class Section extends RefCounted:
 		var out: String = "not turned" if parts.is_empty() else ", ".join(parts)
 		if hinge:
 			out += " on a %s hinge" % hinge_kind
+		elif swivel:
+			out += ", swung on its first stud"
 		if not within.is_empty():
 			out += ", within '%s'" % within
 		return out
@@ -15394,6 +15412,12 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 			var mine: String = placement.section
 			if not mine.is_empty():
 				crowded[mine] = true
+				var swung: Section = model.sections.get(mine)
+				var on_one: String = ""
+				if swung != null and not swung.hinge and not swung.swivel and swung.upright() \
+						and not is_zero_approx(fposmod(swung.yaw + swung.degrees, 360.0)):
+					on_one = (" If it swings on one stud (a gate on a 1 x 1 round plate), say "
+						+ "swivel: true, and its yaw turns about that stud's middle, not its corner.")
 				_note(issues, "overlap",
 					"section '%s' runs into %s at brick %d (%s at %s "
 						% [mine, who, index, placement.part,
@@ -15401,7 +15425,7 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 						+ "in that section's own coordinates). Move the "
 						+ "section or change its angle — the bricks "
 						+ "inside it are square to each other and do "
-						+ "not need rebuilding.")
+						+ "not need rebuilding." + on_one)
 				continue
 			_note(issues, "overlap",
 				"brick %d (%s at %s) overlaps %s%s%s" % [
@@ -16079,6 +16103,13 @@ func _seat_exactly(model: Model, exact: ExactCheck) -> String:
 			movable.append(index)
 	if movable.is_empty():
 		return ""
+	# A plant is held by one hole its box says nothing of: seated by it from
+	# as far as a stud (ExactCheck.FAR_SEAT_REACH).
+	exact.far_seat.clear()
+	for index: int in movable:
+		var info: PartLibrary.PartInfo = library.parts.get(model.placements[index].part)
+		if info != null and info.family_category() == "Plant":
+			exact.far_seat[index] = true
 	var moved: Dictionary = exact.seat(movable)
 	var said := PackedStringArray()
 	var rewrite: int = 0
@@ -21660,7 +21691,11 @@ whose sign is worth getting right first time:
 
 Negate an angle to go the other way: for a pair of raked pylons, one is \
 the negative of the other. One part on its own takes yaw, pitch and roll \
-too, turned about its own corner; it becomes a section of one.
+too, turned about its own corner; it becomes a section of one. A section \
+that swings on one stud — a gate on a 1 x 1 round plate, a door on a \
+turntable — says swivel: true, and its yaw turns about the middle of its \
+first stud (0, 0), as the plastic turns; about its corner the plate would \
+leave its stud.
 
 A section within another (within: "wing") has its x, y and z in that \
 one's own coordinates and goes wherever it goes: a flap on a wing, a \
@@ -27123,6 +27158,10 @@ func _tools() -> Array:
 				+ "left out."},
 			"hinge_color": {"type": "integer", "description":
 				"the hinge's colour, if not 72"},
+			"swivel": {"type": "boolean", "description":
+				"it swings on one stud (a gate on a 1 x 1 round plate, a door on a "
+				+ "turntable): its yaw turns it about the middle of its first stud, "
+				+ "not its corner."},
 		},
 		"required": ["name", "x", "y", "z"],
 		"additionalProperties": false,

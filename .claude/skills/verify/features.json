@@ -2670,7 +2670,9 @@
       "entry": "tools/style.py",
       "reach": "tools/style.py models/castle.ldr --against castle   (norms: tools/style.py norms)",
       "area": "assistant",
-      "tests": []
+      "tests": [
+        "tests/test_designlib.py"
+      ]
     },
     {
       "id": "cli:measure minifig offsets",
@@ -5519,7 +5521,9 @@
       "entry": "src/ai/stream.gd",
       "reach": "tools/probe.sh provider_apis_probe   (Anthropic's, Gemini's and Responses' replies streamed: the tower drawn brick by brick before its reply ends, gone before it is built; one reply streamed and whole on all four adapters, the same body read back); tools/probe.sh provider_loop_probe   (the same on Chat Completions, its usage from the last chunk, and a stream lost half way asked again whole)",
       "area": "assistant",
-      "tests": []
+      "tests": [
+        "tests/test_designlib.py"
+      ]
     },
     {
       "id": "lib:a designer's numbers against last month",
@@ -6096,7 +6100,9 @@
       "entry": "src/ai/style.gd",
       "reach": "godot --headless --path . --script src/dev/figure_joints_probe.gd  (check_design, plan_scale, search_parts, read_guide and the review, for a figure, a creature and a tower)",
       "area": "assistant",
-      "tests": []
+      "tests": [
+        "tests/test_designlib.py"
+      ]
     },
     {
       "id": "lib:find a reference picture",
