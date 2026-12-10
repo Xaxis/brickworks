@@ -346,12 +346,15 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   second; the gate's audit with Tested's stands takes 7.5 s on the first.
 
 ## Proof of techlib2's three (2026-12-10, bench/results/techlib2-2026-12-10/)
-- `audit/a3.log`: `gable_slate`, `gable_thatch`, `gable_pantile` (a cottage 11 x 9 under a closed hinged roof of
-  each texture, SNOT gables, bargeboards), `tree_orchard` and `tree_big`: `AUDIT PASS`, 0 faults, one piece,
-  stands. Without the new options all thirteen earlier demos are byte-identical.
-- `renders/r4/`: each opened in the app, `check_design` and Best renders; `sheets/`: each beside the official
-  photograph; `critics/`: a fresh critic per module. `pippin/`: Pippin Hollow rebuilt with the three
-  (`pippin/gen8.py`, from ideas3's generator).
+- `audit/a7.log`: `gable_slate`, `gable_thatch`, `gable_pantile` (a cottage 11 x 9 under a closed hinged roof of
+  each texture, SNOT gables, bargeboards); `audit/a8.log`: `tree_orchard` and `tree_big`: `AUDIT PASS`, 0
+  faults, one piece, stands. Without the new options all thirteen earlier demos are byte-identical.
+- `renders/r7/`, `renders/r8/`: each opened in the app and Best renders; `sheets/techlib2_modules.jpg`: each
+  beside the official photograph; `critics/`: two rounds of a fresh critic per module (all said no: the slim
+  board and a cap standing over the ridge are the gable's and ridge's asks, taper and smaller leaf clumps the
+  trees'). `final/pippin_hollow_cider_house.ldr`: Pippin Hollow rebuilt with the three (`pippin/gen8.py`, from
+  ideas3's generator): 2,176 parts with its five figures, `audit/p28.log` `AUDIT PASS`, one piece, stands;
+  `critics/pippin_v28.txt` on `final/pippin_hero.png` (the model 70% of the frame).
 - Two tools there: `tools/clash.py FILE.ldr` lists parts whose bodies, as oriented boxes, run into each other
   (the audit's collision check in a second, before queueing it); `pippin/treespot.py` places trees in a scene,
   and `pippin/treespot2.py` adds the roof audit's reading of a limb as a roof's half (above).
