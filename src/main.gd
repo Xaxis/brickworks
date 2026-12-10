@@ -5075,12 +5075,12 @@ func _comment_door() -> bool:
 	var account: Account = _visitor_account()
 	if account == null or account.state == Account.State.NOT_NEEDED:
 		return false
-	if account.signed_in():
+	if account.wholly_in():
 		return true
 	if _comment_gate == null:
 		_comment_gate = SignInGate.new()
 		_comment_gate.setup(account)
-		$HUD.add_child(_comment_gate)
+		_over_dialogs(_comment_gate)
 		account.ask_wanted.connect(func(purpose: String, gives: String) -> void:
 			# Over every panel, the step player's too.
 			_comment_gate.move_to_front()
@@ -5092,6 +5092,22 @@ func _comment_door() -> bool:
 
 ## The viewer's door for comments (_comment_door), made when first asked.
 var _comment_gate: SignInGate
+## The layer the sign-in screens are in (_over_dialogs), made with the first.
+var _gate_layer: CanvasLayer
+
+
+## [param gate] put over every dialog (BwTheme.GATE_LAYER), not in the HUD:
+## a dialog is a layer of its own over the HUD, so the screen in the HUD was
+## drawn under any dialog up, and a new account's age question came up
+## behind Share, every press going to the question nobody could see
+## (uxaudit7 #1). Each move_to_front then orders the screens among themselves.
+func _over_dialogs(gate: SignInGate) -> void:
+	if _gate_layer == null:
+		_gate_layer = CanvasLayer.new()
+		_gate_layer.name = "SignInLayer"
+		_gate_layer.layer = BwTheme.GATE_LAYER
+		add_child(_gate_layer)
+	_gate_layer.add_child(gate)
 
 
 func _make_visitor_account() -> void:
@@ -6055,7 +6071,7 @@ func _ask_make_sign_in(card: Control) -> void:
 		_make_gate = SignInGate.new()
 		_make_gate.purpose = "Sign in to post your build"
 		_make_gate.setup(account)
-		$HUD.add_child(_make_gate)
+		_over_dialogs(_make_gate)
 		_make_gate.let_in.connect(_make_let_in)
 		_make_gate.dismissed.connect(_make_dismissed)
 	_make_for = card
@@ -10217,7 +10233,7 @@ func _build_ui() -> void:
 		_gate = SignInGate.new()
 		_gate.steps_owed = true
 		_gate.setup(_account)
-		$HUD.add_child(_gate)
+		_over_dialogs(_gate)
 		_account.ask_wanted.connect(func(purpose: String, gives: String) -> void:
 			# Over every panel made since, one surface at a time.
 			_gate.move_to_front()
@@ -14689,6 +14705,11 @@ func _maybe_join_together() -> void:
 		if _account.state == Account.State.SIGNED_OUT:
 			_together_door()
 		return
+	# In by a code with the age question or the beta's welcome still up: the
+	# join waits until they are answered, as every act asked does
+	# (Account.wholly_in), and the next change of the account comes back here.
+	if not _account.wholly_in():
+		return
 	# The session this tab was in before a reload or a restart, gone back
 	# into by itself: its model is the session's, so nothing is asked.
 	var kept: String = TogetherLink.kept_secret() if not _together_tried else ""
@@ -17035,9 +17056,9 @@ func _studio_start_now() -> Control:
 	_studio_start.set("came_wanted", _open_came)
 	_studio_start.set("came_listed", _ask_pins_ahead)
 	_studio_start.set("begin_new", func() -> void: _bar.ask_for_new())
+	# Over the HUD's panels; the sign-in screen is over it, on a layer of its
+	# own (_over_dialogs).
 	$HUD.add_child(_studio_start)
-	if _gate != null:
-		$HUD.move_child(_studio_start, _gate.get_index())
 	# On a phone or a tablet, its words in points and its targets a
 	# fingertip, as every panel over the model (TouchSizing).
 	if _touch != null:

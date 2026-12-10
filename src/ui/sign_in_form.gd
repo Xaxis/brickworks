@@ -163,6 +163,7 @@ func setup(with_account: Account) -> void:
 	for name: String in ["google", "github"]:
 		var way := Button.new()
 		way.text = "Sign in with %s" % Account.WAY_NAMES[name]
+		way.theme_type_variation = &"SecondaryButton"
 		way.add_theme_constant_override("icon_max_width", roundi(WAY_MARK_TALL))
 		way.add_theme_constant_override("h_separation", MARK_GAP)
 		way.custom_minimum_size = Vector2(0, 44)
@@ -181,6 +182,9 @@ func setup(with_account: Account) -> void:
 	# (Account.sign_in_with_orangecheck).
 	_orangecheck = Button.new()
 	_orangecheck.text = "Sign in with orangecheck"
+	# The design system's secondary button, its faces and words the theme's
+	# of the moment, light or dark (_inset_marks).
+	_orangecheck.theme_type_variation = &"SecondaryButton"
 	# orangecheck's tile before the words, and its 44 px target
 	# (2026-10-24, the owner's step 4; the tile, ocbutton 2026-12-05).
 	_orangecheck.add_theme_constant_override("icon_max_width", roundi(MARK_TALL))
@@ -378,17 +382,23 @@ func _ink_github() -> void:
 
 
 ## Each way in with a mark, its mark [constant MARK_INSET] in from its start:
-## the button's own faces, as the theme draws them here, with that much room
+## the button's own faces, as the theme draws them here for its role (the
+## design system's SecondaryButton, light or dark), with that much room
 ## before the mark (the engine's is 4 units, which left the mark against the
-## edge). Again whenever the theme changes, from the faces then drawn.
+## edge). Again whenever the theme changes, from the faces the theme draws
+## then: the inset copy made first was read back as the theme's own and kept,
+## so a form made dark and turned light kept the dark faces under the light
+## theme's near-black words (uxaudit7 #1: Sign in with orangecheck on a light
+## phone).
 func _inset_marks() -> void:
 	var marked: Array = _ways.values()
 	if _orangecheck != null:
 		marked.append(_orangecheck)
 	for button: Button in marked:
 		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			button.remove_theme_stylebox_override(state)
 			var face: StyleBox = button.get_theme_stylebox(state)
-			if face == null or is_equal_approx(face.content_margin_left, MARK_INSET):
+			if face == null:
 				continue
 			var inset := face.duplicate() as StyleBox
 			inset.content_margin_left = MARK_INSET

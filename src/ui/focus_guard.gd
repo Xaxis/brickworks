@@ -544,12 +544,24 @@ func _gather(node: Node, out: Array[Control], seen: Dictionary, reader: bool) ->
 		_gather(child, out, seen, reader)
 
 
-## What lies over the frame and shows, the last made of them: or null.
+## What lies over the frame and shows, the one drawn on top: on the highest
+## canvas layer, and of those the last in the tree, as the window draws them.
+## Or null. The last in the tree alone was a dialog's (each a layer of its
+## own, added to the window's root after the app) whatever was drawn over it:
+## the sign-in screen, on its layer over every dialog (BwTheme.GATE_LAYER),
+## had Tab and F6 sent into the dialog beneath it (uxaudit7, reds8).
 func _showing_over() -> Control:
 	var showing: Control = null
+	var top: int = 0
 	for node: Node in get_tree().get_nodes_in_group(OVER):
-		if node is Control and (node as Control).is_visible_in_tree():
-			showing = node
+		var over: Control = node as Control
+		if over == null or not over.is_visible_in_tree():
+			continue
+		var layer: CanvasLayer = over.get_canvas_layer_node()
+		var at: int = layer.layer if layer != null else 0
+		if showing == null or at >= top:
+			showing = over
+			top = at
 	return showing
 
 
