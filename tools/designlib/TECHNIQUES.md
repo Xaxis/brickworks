@@ -120,7 +120,10 @@ caps. Gable walls are built up under each course. Joints are staggered course to
     board against the front board's lower edge (a carpenter's butt joint); the lower end reaches the eave.
     (A lower row in the plaster's colour read as "loose white tiles turned 45 degrees" to the critic.) It stands
     16 LDU proud of the face, 4 past the roof's verge: a chimney set just clear of the verge meets its tiles
-    (Pippin leaves those tiles off; the plate behind is hidden by the stack).
+    (Pippin leaves those tiles off; the plate behind is hidden by the stack). Dark brown 2-wide plates stop at
+    2 x 6: a longer board's plate, hidden under its tiles but for an 8 LDU edge, is the nearest dark colour that
+    has the length (black first). Before, such a board was left off without a word, and a depth-13 gable showed
+    its stepped top bare ("jagged plaster"); a board no colour can make is now a problem said.
 - One plane with the roof's own trim, the boards hide the face's stepped top; at depth 8 a small gable has few
   pivot cells and the boards can stop 7-10 LDU short of the apex (depth 9: 2, depth 13: 0.8).
 - Still open: both rounds of critics want a slim, 1-wide board flush under the verge (10350's). A 1 x N plate
@@ -154,8 +157,10 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   under the corner leaves, 1.2 LDU into one in the audit).
   The open centre
   is capped with a tile (an apple tree is pruned to an open centre). 'orchard': 4 limbs on 2 forks, about 12
-  studs across; 'big': 5 limbs on 3 forks, the last nearly upright, about 18 across; 'young': 4 short limbs, a
-  4 x 3 leaf and a tier each, no root buttresses.
+  studs across; 'upright': the orchard tree's limbs at 16-24 degrees, its crown about half as wide and higher
+  (for a tree that must stand within a base's edge: at 44 degrees with the crowns of small leaves, a limb's
+  leaves reached 11 studs out); 'big': 5 limbs on 3 forks, the last nearly upright, about 18 across; 'young': 4
+  short limbs, two 4 x 3 leaves each, no root buttresses.
 - Every part is checked as an oriented box against what is laid (and `clear`: what stands near, as a house or
   another tree); a limb takes the nearest lean that clears, then a smaller cluster, else it is left off and said;
   `away` names sides no limb grows toward (a wall there). The roots yield to what already stands (a wall, a

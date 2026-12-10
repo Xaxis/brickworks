@@ -1537,6 +1537,10 @@ BRANCHING = {
     # an apple tree pruned to an open centre: four scaffold limbs on two forks, no leader
     'orchard': dict(trunk=2, between=1, forks=[[(0, 38, 1), (2, 30, 1)], [(1, 44, 1), (3, 34, 2)]],
                     cluster='full', tufts=2),
+    # the orchard tree's limbs nearer upright (16-24 degrees): a crown about half as wide and higher, for a tree
+    # that must stand within a base's edge (Pippin's front tree, 44-degree limbs, reached 11 studs out)
+    'upright': dict(trunk=2, between=1, forks=[[(0, 20, 1), (2, 16, 1)], [(1, 24, 1), (3, 18, 2)]],
+                    cluster='full', tufts=2),
     # five limbs on three forks, the last nearly upright and longest, over the others
     'big': dict(trunk=4, between=2, forks=[[(0, 36, 2), (2, 44, 3)], [(1, 40, 3), (3, 30, 2)], [(0, 12, 4)]],
                 cluster='full', tufts=2),
