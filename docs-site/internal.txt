@@ -108,6 +108,7 @@ lib:announcements  # the owner's sending of news on the admin page (/admin › A
 ui:the owner's mail desk  # the owner's, on the admin page (/admin › Announcements › Write, docs/ADMIN.md § The mail desk); a person meets what it sends in their inbox
 lib:the one mail template  # how every mail the site sends is drawn (docs/ANNOUNCE.md § One template); a person meets it only as the mail in their inbox, which says itself what it is
 endpoint:a mail's picture from the site  # the pictures inside the owner's news mails (/mail/p/), loaded by a mail app, never a page a person opens
+lib:this week's Monday draft  # the owner's: a cron that drafts This week under /admin › Announcements (docs/ADMIN.md § This week); a person meets only the mail the owner sends, which docs-site/sign-in.md#age and profiles.md#settings describe
 ui:review sign-in page  # an app directory's reviewer's, linked from nowhere: the review account's password sign-in (docs/directory/claude.md); everyone else signs in by a code
 cli:browse pages  # tools/browse_pages.py writes the gallery tabs' pages (/library, /builds, /collections) from web/gallery.html; a visitor meets the gallery, not it
 entry:tools/keyring_session.sh  # a keyring of its own for the keychain probe: how the app is tested
