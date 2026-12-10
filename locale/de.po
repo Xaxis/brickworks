@@ -23484,3 +23484,23 @@ msgstr "%d × %s (%s) in %s"
 
 msgid "The %s that cost the most, each with a colour of its finish or the plain part under its print that costs less at BrickLink. Only a close colour starts picked: pick any other yourself%s"
 msgstr "Die %s, die am meisten kosten, jeweils mit einer Farbe ihrer Oberfläche oder dem schlichten Teil unter ihrem Aufdruck, das bei BrickLink weniger kostet. Nur eine nahe Farbe ist vorab gewählt: jede andere wählst du selbst%s"
+
+# Buying found by name (uxaudit8 #5): Build › My collection and Find a command
+# (src/ui/shell.gd make_cheaper, shop_settings; src/main.gd make_cheaper).
+msgid "Shops and prices…"
+msgstr "Shops und Preise …"
+
+msgid "The lots that cost the most at BrickLink, each with a colour of the same finish or the plain part under a print that costs less: priced with your own BrickLink keys"
+msgstr "Die Posten, die bei BrickLink am meisten kosten, jeweils mit einer Farbe derselben Oberfläche oder dem schlichten Teil unter einem Aufdruck, das weniger kostet: bepreist mit deinen eigenen BrickLink-Schlüsseln"
+
+msgid "Settings › Shops: your own BrickLink keys, to see what a model's parts cost, in your currency, new or used"
+msgstr "Einstellungen › Shops: deine eigenen BrickLink-Schlüssel, um zu sehen, was die Teile eines Modells kosten, in deiner Währung, neu oder gebraucht"
+
+msgid "Make it cheaper prices the parts at BrickLink with your own keys: add them here, then ask again"
+msgstr "Günstiger machen bepreist die Teile bei BrickLink mit deinen eigenen Schlüsseln: Trag sie hier ein und frag dann noch einmal"
+
+msgid "Make it cheaper changes the model's parts: open the model in the studio to use it"
+msgstr "Günstiger machen ändert die Teile des Modells: Öffne das Modell im Studio, um es zu nutzen"
+
+msgid "Nothing could be priced at BrickLink just now, so nothing to make cheaper yet: open the list again to ask again"
+msgstr "Bei BrickLink ließ sich gerade nichts bepreisen, also noch nichts günstiger zu machen: Öffne die Liste noch einmal, um erneut zu fragen"

@@ -14599,6 +14599,23 @@ func _toggle_parts() -> void:
 		_bar.say("Nothing to list yet")
 
 
+## Make it cheaper… by name (Find a command, Build › My collection; uxaudit8
+## #5): the parts list open, and its own Make it cheaper once the lots are
+## priced. Without the builder's BrickLink keys nothing is priced, so
+## Settings › Shops, where they go, and the bar says why.
+func make_cheaper() -> void:
+	if not ShopPrices.has_keys():
+		_controls.call("open_at", "shops")
+		_bar.say("Make it cheaper prices the parts at BrickLink with your own keys: add them here, then ask again")
+		return
+	if _inventory_made == null or not _inventory_made.is_showing():
+		_inventory_held()
+		if not _inventory.show_for(_world, _library, _store.scenery, _bar.model_name()):
+			_bar.say("Nothing to list yet")
+			return
+	await _inventory.call("cheaper_asked")
+
+
 ## The parts list with its find to type into: Edit, Select by, Part number
 ## or name.
 func _find_parts() -> void:
