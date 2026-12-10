@@ -326,11 +326,12 @@ export function catalogCard(entry, models = new Map()) {
 /// "10497-1 Galaxy Explorer".
 export const titleOf = (entry) => `${entry.set} ${entry.name}`;
 
-/// A catalogue name ("LEGO Truck", as Rebrickable spells it) as the head of
-/// a page says it, with the mark's ® on each LEGO but the company's name
-/// (docs/TRADEMARKS.md, tools/trademarks.py): what a search result shows.
-/// The page's own heading keeps the name as it is catalogued (seoaudit).
-export const markedName = (name) => String(name).replace(/\bLEGO\b(?!®| Group| Gruppe)/g, "LEGO®");
+/// A catalogue name ("LEGO Truck", "Lego Mursten", as Rebrickable spells
+/// them) as the head of a page says it, the mark in capitals with its ® but
+/// in the company's name (docs/TRADEMARKS.md, tools/trademarks.py): what a
+/// search result shows. The page's own heading keeps the name as it is
+/// catalogued (seoaudit).
+export const markedName = (name) => String(name).replace(/\b(?:LEGO|Lego)\b(?!®| Group| Gruppe)/g, "LEGO®");
 
 /// The sets a set's page ends with: its theme's (as deep as it goes), the
 /// nearest in years first.

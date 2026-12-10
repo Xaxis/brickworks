@@ -148,9 +148,11 @@ import { figCatalog } from './api/_figs.js';
 const s = await import('./tools/web/design_stand_in.mjs');
 const page = await s.serverPage('api', '/library/set/3221-1');
 const steps = await s.serverPage('api', '/m/DesignAbc1/steps');
-console.log(JSON.stringify({ names: ['LEGO Truck', 'LEGO® Truck', 'The LEGO Group Store', 'Lego bricks'].map(markedName),
+console.log(JSON.stringify({ names: ['LEGO Truck', 'LEGO® Truck', 'The LEGO Group Store', 'Small Brick Set (Lego Mursten)',
+  'Legoland Train'].map(markedName),
   html: page.html, status: page.status, steps: steps.html }));""")
-    assert said["names"] == ["LEGO® Truck", "LEGO® Truck", "The LEGO Group Store", "Lego bricks"]
+    assert said["names"] == ["LEGO® Truck", "LEGO® Truck", "The LEGO Group Store", "Small Brick Set (LEGO® Mursten)",
+                             "Legoland Train"]
     if said["status"] == 200:  # the stand-in's catalogue has the set
         html = said["html"]
         assert "<title>LEGO® Truck, LEGO® set 3221-1: every part — Brickworks</title>" in html
