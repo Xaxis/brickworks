@@ -513,7 +513,10 @@ func _show_step(brick_id: int) -> void:
 	var numbers: PackedStringArray = said.trim_prefix("Step ").trim_suffix(" in the instructions").split(" of ")
 	var known: bool = numbers.size() == 2 and numbers[0].is_valid_int() and numbers[1].is_valid_int()
 	if known:
-		_step.text = tr("Step %d of %d") % [int(numbers[0]), int(numbers[1])]
+		# In English, drawn in the language: given through tr() it had no
+		# entry ("Étape 6 sur 6") and stayed in the language it was set in,
+		# as the step bar's did (reds5; studio_words at History's rows, reds7).
+		_step.text = "Step %d of %d" % [int(numbers[0]), int(numbers[1])]
 	_stepper.visible = known
 
 
