@@ -8445,6 +8445,20 @@
       "entry": "src/dev/openframe_probe.gd",
       "reach": "PROBE_SIZE=1440x900 tools/probe.sh openframe_probe --pictures=DIR (the house, the go-kart and the orrery opened in turn by File > Open's cards, dark and light: each whole in the model's room and framed as Fit the model frames it, none keeping the zoom of the model before)",
       "area": "view"
+    },
+    {
+      "kind": "ui",
+      "label": "Share your entry and cheers",
+      "entry": "web/challenge.js",
+      "reach": "https://brickworks.diy/challenge, Enter a model: once in, Share your entry opens Share with the entry's /m/<id> and words naming the challenge; the entry's page (api/share.js enteredLine) says Entered in <challenge> · N cheers · N days left under its designer and its Like reads Cheer (signed out: Sign in to cheer for <name>'s entry); /challenge lists entries Most cheered first while open",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "cheers browser flow",
+      "entry": "tools/web/cheers_flow.mjs",
+      "reach": "MASTER_EMAIL=delivered+bw-cheers-owner@resend.dev node --env-file=.env tools/web/cheers_flow.mjs --url=<a local relay run with the same MASTER_EMAIL> --out=DIR   (under live_db.sh --alone; a test challenge, two entries, Share your entry, the entry line and Cheer at 390/1280 dark/light, the sign-in's words, a cheer counted, Most cheered; refuses any other owner or a deployment)",
+      "area": "web"
     }
   ]
 }

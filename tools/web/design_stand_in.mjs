@@ -1002,6 +1002,17 @@ const RPC = {
   achievement_read: () => ({ read: 0 }),
   // supabase/challenge_notices.sql
   challenge_read: () => ({ read: true }),
+  // The challenge shown now (challenge_page), which a model's page reads to
+  // say it is entered, with Cheer (cheers, api/_challenges.js enteredIn):
+  // this month's, kept open three weeks past today's date so its line has
+  // days left, and its entries but the watchtower, whose page
+  // model_page_flow reads with Like as it always was. The pages' own
+  // /api/people?op=challenge is answered by challengePage, not by this.
+  challenge_page: ({ tests }) => (tests ? {} : { id: CHALLENGE.id, title: CHALLENGE.title, brief: CHALLENGE.brief,
+    starts_on: CHALLENGE.starts_on, ends_on: new Date(Date.now() + 21 * 864e5).toISOString().slice(0, 10), state: "open",
+    test: false, settled: false, winners: [],
+    entries: CHALLENGE.entries.filter(([id]) => id !== MODEL_ID).map(([model, way], at) => ({ model, way,
+      at: `2026-10-0${at + 2}T10:00:00Z`, keeps: true, votes: null, card: null })) }),
   // A challenge's own head for /challenge?id=N (api/_challenges.js
   // challengePageHtml): this month's, or one that ran.
   challenge_page_at: ({ challenge_id }) => {
