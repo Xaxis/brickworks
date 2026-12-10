@@ -1864,7 +1864,15 @@ plan with Claude as the client.
   accent as words and as a tint, and the landing kit: `.badge`, `.callout`,
   `.glyph`, `.features`, `.steps`, `.split`, `.ba`, `.tier` and `.ticks`,
   `.table.matrix`, `.closing`, `.halo`, `.section` with `h2.title` at
-  `--t-section`; the footer four columns; `_kit` shows each, and
+  `--t-section`; the footer four columns, then (sitefoot, 2026-12-10) a
+  bar under a hairline, "© 2026 Brickworks" at its start in the build's
+  years (`tools/site_shell.py` `dated`, re-dated by `tools/site.py` and
+  `tools/package_api.sh` at deploy; `tests/test_site_shell.py`), the theme
+  and language at its end, and the LEGO/LDraw notice under it, no AI app
+  named (`tests/test_assistant_pages.py`; their makers at /terms#notices).
+  Look: `heavy node tools/web/page_shot.mjs --file=web/faq.html --full
+  --sizes=390x844,1440x900 --scheme=dark|light`, the page's foot (sitefoot's
+  pictures: bench/results/sitefoot-2026-12-10/); `_kit` shows each, and
   `design_flow` judges them there): the
   site's controls, in one place and both schemes: a field (every input,
   select, textarea and file picker, styled by element at zero specificity,

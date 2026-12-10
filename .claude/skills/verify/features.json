@@ -1137,6 +1137,7 @@
         "tests/test_loop.py",
         "tests/test_oauth_clients.py",
         "tests/test_release.py",
+        "tests/test_site_shell.py",
         "tests/test_update_parts.py"
       ]
     },

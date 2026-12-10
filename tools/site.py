@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_site  # noqa: E402  the documentation, /docs
+import site_shell  # noqa: E402  the footer's years, as of this build
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -307,8 +308,13 @@ def build(out: Path) -> int:
             continue
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
+        # A page's "© 2026 Brickworks" says this build's years, however
+        # long ago its page was written (tools/site_shell.py dated).
         if rel.name == "changelog.html":
-            target.write_text(changelog_page(rel.parent.as_posix() if rel.parent.parts else "en"), encoding="utf-8")
+            page = changelog_page(rel.parent.as_posix() if rel.parent.parts else "en")
+            target.write_text(site_shell.dated(page), encoding="utf-8")
+        elif item.suffix == ".html" and b'class="foot-years"' in (data := item.read_bytes()):
+            target.write_bytes(site_shell.dated(data.decode("utf-8")).encode("utf-8"))
         else:
             shutil.copyfile(item, target)
         count += 1
