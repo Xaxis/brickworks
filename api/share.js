@@ -3994,6 +3994,14 @@ async function shelves(request, response, origin) {
     if (cards.pick && !kept.has(cards.pick.id)) cards.pick = null;
     if (cards.featured && !kept.has(cards.featured.id)) cards.featured = null;
   }
+  // The pick's own words, for its half of the gallery's width (uxaudit7: half
+  // of it was blank under "New this week, and Tested"); its card has none.
+  if (cards.pick) {
+    const [row] = await db(`shared_models?id=eq.${cards.pick.id}&select=description`).catch(() => []);
+    const words = typeof row?.description === "string" ? row.description.trim() : "";
+    // Cut after a whole word, as every description the site makes is.
+    if (words) cards.pick = { ...cards.pick, description: summary(words, 400) };
+  }
   const lead = [cards.pick, cards.featured].filter(Boolean);
   if (mine) await withLiked([...cards.ready, ...lead, ...cards.small], mine.account);
   await withFaces(cards);
