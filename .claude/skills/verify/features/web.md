@@ -6158,7 +6158,9 @@ plan with Claude as the client.
   turn and frame the view on them as the step player draws that page
   (`main._light_step`, `StepsBar.stepped`; any other move lets them go;
   walk180 W4, `viewer_steps_probe`); a bar
-  along the top with the name, part count and author, Steps, Booklet, Parts list
+  along the top with the name, part count and author, Steps, Booklet (in a
+  browser, the booklet in a tab of its own to read: `booklet_to("tab")`, never
+  the studio Print's hidden frame, reds7), Parts list
   and Open in Brickworks; the part under the pointer outlined in blue and named
   beside it (`_view_hover`, the lattice ray, skipping parts the timeline hides);
   the address put back to `/m/<id>`; a remix's about line ends "· remixed from

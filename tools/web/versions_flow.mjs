@@ -298,7 +298,13 @@ try {
   await copying.goto(`${site}/app?view=${id}`, { waitUntil: "domcontentloaded" });
   await until(copying, () => ((window.brickworksShare || {}).view || {}).state === "ready", "the viewer to copy from", 300);
   await press(copying, "view_copy");
-  await until(copying, () => (window.brickworksAccount || {}).gated === true, "the sign-in screen", 180);
+  // The studio is anybody's (trystudio): the copy is made signed out, then
+  // theirs once they are in.
+  await until(copying, () => {
+    const s = window.brickworksShare || {};
+    return (window.brickworksAccount || {}).gated === false && String(s.title || "").startsWith("Versions Flow Tower")
+      && !location.search.includes("copy=") ? s : null;
+  }, "the copy, signed out", 300);
   const { kept } = await mintSession(copier);
   copierToken = kept.access_token || (await mintSession(copier)).access_token;
   await copyContext.addInitScript(([name, value]) => {

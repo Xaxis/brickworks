@@ -1,15 +1,47 @@
 # Account
 
-Everyone who uses Brickworks signs in, on the web and the desktop, with an
-email address and a code sent to it. Nothing in the builder can be used until
-they have. A Claude connector belongs to the account that switched it on.
+Anybody builds in the studio with no account (trystudio, 2026-12-09); an
+account, an email address and a code sent to it, is asked for in place by the
+acts that need one (publishing, Build together, Ask the builders, the
+connector, keeping models on every device). A Claude connector belongs to the
+account that switched it on.
 
 <!-- covers: ui:sign-in screen, cli:made with probe, lib:account session, ui:account panel, api:POST /api/otp, api:GET /api/admin, ui:admin page, lib:the console's reads and audit, lib:the console's switches, lib:the console's part B reads, api:Resend's word on each mail, ui:the console's plans and revenue, ui:the console's mail, ui:the console's connector, ui:the console's site, cli:sign a machine in, cli:account browser flow, api:Claude's OAuth sign-in, ui:connect Claude sign-in page, cli:oauth probe, cli:connect Claude browser flow, ui:review sign-in page, cli:review sign-in flow, cli:ChatGPT connector flow, cli:every assistant's sign-in, ui:share panel, api:POST /api/account?op=age, api:POST /api/orangecheck, api:POST /api/account?op=claim, ui:claim your orangecheck account, ui:sign in with orangecheck, ui:sign in with google, ui:sign in with github, ui:how you sign in, ui:the console's sign-in switches, api:GET /auth/google, api:GET /auth/github, api:POST /api/otp?op=way_take, api:POST /api/otp?op=way_bind, api:GET /api/otp?op=ways, cli:ways check, cli:ways browser flow, cli:ways app probe, cli:orangecheck check, cli:orangecheck counts check, cli:orangecheck browser flow, ui:sign in with orangecheck on the desktop, cli:orangecheck desktop flow, cli:orangecheck desktop probe, cli:orangecheck listener probe, cli:orangecheck window answered, cli:signup check, api:GET /api/otp/canary, cli:canary check, ui:the console's moderation, ui:the console's challenges, ui:the console's data, ui:the console's switches section, lib:the console's part C, lib:an account's deletion, cli:deployment variables written down, ui:setting the weekly quick build, ui:the quick build in the studio, cli:prompt probe, ui:the month's challenge in the studio, ui:Enter from Share, cli:challenge line probe, cli:challenge rules probe, cli:sharesimple probe, cli:sharesimple browser flow -->
 
 ## Sub-features
 
+- `the studio for anybody` (trystudio, 2026-12-09; growth1's PLAN § 1): no
+  sign-in screen at the studio's door. A stranger's first visit is Welcome and
+  the guided first build signed out (`Main._start_wanted` no longer needs a
+  sign-in; `_maybe_start` waits only on `Account.known()`), parts go down, Save
+  keeps the model on the device, and a copy asked by a link (`/app?copy=`,
+  Remix, Open in the studio) is made at once for a guest (`_maybe_copy` waits
+  on `known()`, AskedCopy's person "here"; signed in after, the same link opens
+  that copy, `Main._made_here`). The site no longer asks before `/app?copy=`
+  (web/follow.js). The account is asked in place by **one door**,
+  `Account.ask(purpose, gives)` / `Account.ask_for(act)` (`Account.DOORS`:
+  account, keep, publish, together, join, ask, connector), answered by
+  Main's `SignInGate` in its purpose mode (`steps_owed` keeps the age question
+  and the beta's welcome coming for a sign-in made anywhere): Share's Sign in
+  to publish and Ask in Talk (`SharePanel._door`), Build together's Start and
+  Join (`TogetherDialog._door`), a `?together=` link opened signed out
+  (`_maybe_join_together`), the connector's switch (`ConnectorForm`),
+  Account on the bar signed out, and a comment sent in a shared model's
+  viewer (`Main._comment_door`, the visitor's own account, its own screen). A guest's first save offers the account once,
+  in the bell (`Main._offer_keep`, notice `keep_offer`, pref `keep_offered`),
+  never Share it, which needs an account; signed in, the offer goes and
+  CloudModels sends what was saved here as new. The page is told
+  `brickworksAccount.asked` (the door's title, "" while down). Counted:
+  `studio.guest_part`, `studio.guest_kept` (web/tally.js, api/_loop.js).
+  Proof: `trystudio_probe` (windowed, pictures at 1280/390 dark/light:
+  Welcome signed out, the save offer, Share's door, File › Open after sign-in,
+  Account's door), `gate_probe` (offline door, Not now, let in),
+  `firstminute_probe` (a guest's copy), `account_flow.mjs` (Account is the
+  door), `age_flow.mjs`, `share_flow.mjs`, `versions_flow.mjs`,
+  `firstminute_flow.mjs` (no ask on the page or in the studio).
 - `sign-in screen` (`src/ui/sign_in_gate.gd`, with `src/ui/sign_in_form.gd`):
-  over the whole window, the builder dimmed behind, until `Account.lets_in()`.
+  over the whole window, the builder dimmed behind, while an act asks for the
+  account (above) or a sign-in's steps are owed.
   Drawn by the system's theme of the moment (polish6): the gate takes
   `BwTheme.surface_theme()` and follows a turn (`BwTheme.FOLLOWS`, `retheme`),
   its card the theme's `Dialog` over the `Scrim`, the Brickworks cube

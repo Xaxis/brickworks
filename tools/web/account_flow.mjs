@@ -4,8 +4,11 @@
 //   BW_BYPASS=$VERCEL_BYPASS node tools/web/account_flow.mjs --url=<a preview>/app --out=shots/account
 //   node tools/web/account_flow.mjs --url=https://brickworks.diy/app --out=shots/account
 //
-// A clean browser, so a first visit: the sign-in screen must be all there
-// is — a click on the model places nothing, a key does nothing. Then the
+// A clean browser, so a first visit: the studio is anybody's (trystudio,
+// 2026-12-09), so it comes up signed out with no sign-in screen. Account on
+// the bar is the door: pressed, the sign-in screen is up, saying what an
+// account gives, and while it is up it is all there is — a click on the
+// model places nothing, a key does nothing. Then the
 // way a person signs in: an address typed, Email me a code pressed (the
 // deployment really sends one, to a Resend test address that delivers it
 // nowhere), and the code typed and Sign in pressed. The code is minted
@@ -15,7 +18,7 @@
 // once with no sign-in screen on the way while the kept session is
 // renewed behind the model (walk256's A17); the admin
 // page must refuse their account; Account on the bar must say who they
-// are; and Sign out must bring the screen back. The browser's console must
+// are; and Sign out must leave the studio theirs, with no screen. The browser's console must
 // carry no refusal from the security policy throughout.
 //
 // The visit begins on the landing page, from a link with utm_ tags on
@@ -89,6 +92,15 @@ async function controls(p = page) {
   return p.evaluate(() => window.brickworksControls || {});
 }
 
+/// Account on the bar pressed signed out: the door (Account.ask_for), as a
+/// person signs in now that the studio is anybody's (trystudio). A first
+/// visit's welcome is put away first, as its × does, if it is up.
+async function door(p = page) {
+  for (let i = 0; i < 120 && !(await controls(p)).account; i++) await p.waitForTimeout(500);
+  if ((await controls(p)).welcome_close) await clickStill(p, "welcome_close", { shots: out }).catch(() => {});
+  await clickStill(p, "account", { shots: out });
+}
+
 function click(name, p = page) {
   return clickStill(p, name, { shots: out });
 }
@@ -101,8 +113,11 @@ try {
   console.log(`a first visit, from another site's link to the landing page, then ${url}`);
   await page.goto(landing, { waitUntil: "domcontentloaded", timeout: 120000, referer: "https://www.reddit.com/r/lego/" });
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
+  const open = await until((s) => s.state === "signed_out", "came up signed out");
+  check(!open.gated, "a first visit comes up with no sign-in screen: building needs no account");
+  await door(page);
   const gated = await until((s) => s.state === "signed_out" && s.gated, "showed the sign-in screen");
-  check(gated.gated, "the sign-in screen is up on a first visit");
+  check(gated.gated && gated.asked === "Sign in to Brickworks", `Account puts up the door: "${gated.asked}"`);
   // The page is told where a control is once two of the app's reports agree:
   // the form appears as the screen stops checking, a moment before that.
   for (let i = 0; i < 60 && !(await controls()).signin_email; i++) await page.waitForTimeout(500);
@@ -123,6 +138,8 @@ try {
   if (offer.everyone) {
     const other = await context.newPage();
     await other.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await until((s) => s.state === "signed_out", "came up signed out again", 300, other);
+    await door(other);
     await until((s) => s.state === "signed_out" && s.gated, "showed the sign-in screen again", 300, other);
     for (let i = 0; i < 60 && !(await controls(other)).signin_orangecheck; i++) await other.waitForTimeout(500);
     await click("signin_orangecheck", other);
@@ -267,8 +284,8 @@ try {
   await page.waitForTimeout(800);
   await shot("8_account_panel");
   await click("sign_out");
-  const outside = await until((s) => s.state === "signed_out" && s.gated, "signed out");
-  check(outside.gated && !outside.email, "Sign out brings the sign-in screen back");
+  const outside = await until((s) => s.state === "signed_out", "signed out");
+  check(!outside.gated && !outside.email, "Sign out leaves the studio theirs, with no sign-in screen");
   const left = await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY);
   check(left === null, "...and the session is gone from the browser");
   await page.waitForTimeout(1000);

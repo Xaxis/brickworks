@@ -636,6 +636,12 @@ http.createServer(async (incoming, outgoing) => {
     get writableEnded() { return outgoing.writableEnded; },
     get writableFinished() { return outgoing.writableFinished; },
     get destroyed() { return outgoing.destroyed; },
+    // As Vercel's response has it: a streaming poll's line told by its
+    // channel (api/together.js say) sets its type only before the first
+    // line. Without it every told pointer set a header after the lines had
+    // begun, which threw from the channel's message and took the relay down
+    // in together_flow's pointer timing (invitepage, 12-09).
+    get headersSent() { return outgoing.headersSent; },
   };
   // A check's browser signing in with Google or GitHub goes to the
   // stand-in's page on this relay, never the provider's (ways_stand_in.mjs

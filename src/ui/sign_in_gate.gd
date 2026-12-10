@@ -1,22 +1,27 @@
-## The way in: nothing in Brickworks can be used until someone is signed
-## in.
+## The door to an account, asked for one act at a time.
 ##
-## Everyone who uses Brickworks has an account (2026-10-11), and this is
-## where they make one or come back to it. It lies over the whole window,
-## the builder dimmed behind it so a first-time visitor can see what they
-## are signing in to, and takes every click and key until [Account] lets
-## them in — then it goes, and the builder is as they left it.
+## The studio is anybody's (trystudio, 2026-12-09): a stranger builds at
+## once, signed out, and this comes up only when an act needs an account
+## ([method Account.ask], the one door: Publish, Build together, a comment,
+## Ask the builders, Talk, the connector, keeping models with the account,
+## Account's own face pressed signed out), saying what for in its title and
+## what the account gives under it ([member purpose], [member gives]), with
+## Not now, which takes them back to what they were doing. Before, everyone
+## signed in before anything could be used (2026-10-11), and 34 of 49
+## studio visits left without putting a part down (growth1).
 ##
-## What it shows follows the account: nothing at all for a returning
-## visitor, whose session kept on this device lets them in at once and is
-## renewed behind their model (Account.renewing: walk256's A17 waited about
-## 18 s on "Signing you in…" at every load), the screen coming up only if
-## the renewal is refused; "Signing you in…" while the deployment is still
-## asked where to sign in, or just after a code, for the age question; the
-## email-then-code form ([SignInForm]) for somebody signed out, with the
+## Up, it lies over the whole window, the builder dimmed behind it, and
+## takes every click and key until [Account] lets them in or they say Not
+## now; then it goes, and the builder is as they left it.
+##
+## What it shows follows the account: "Signing you in…" while the
+## deployment is still asked where to sign in, or just after a code, for
+## the age question; the email-then-code form ([SignInForm]), with the
 ## reason when a session ended rather than being ended; and "cannot reach
-## Brickworks" with Try again when there is nowhere to sign in — a first
-## start with no connection.
+## Brickworks" with Try again when there is nowhere to sign in. The steps of
+## a sign-in just made come whether or not an act asked (the app's own
+## screen, [member steps_owed]): a code typed on the site in another tab
+## still meets the age question here.
 ##
 ## Then, once, the age question (2026-10-18, supabase/trust.sql): the month
 ## and year they were born, asked of everyone the same way, with nothing
@@ -40,18 +45,16 @@
 ## asked again ([method Account.join_beta], [method Account.leave_beta]).
 ## The deployment says when it is due ([member Account.beta_welcome]).
 ##
-## Not shown at all when nobody is in front of the window: a probe, a
+## Not made at all when nobody is in front of the window: a probe, a
 ## headless run, or a command-line run that renders, exports or designs
-## and quits (Main._gate_wanted). And not when the deployment has no
-## accounts (a local server, somebody's own copy): there is nothing to
+## and quits (Main._gate_wanted). And never asked when the deployment has
+## no accounts (a local server, somebody's own copy): there is nothing to
 ## sign in to.
 ##
-## Over a shared model's viewer it is asked for one act ([member purpose],
-## makes, 2026-11-23): a visitor building a model with no account until the
-## photo of their build, who presses Post, signs in here in place, and Not
-## now takes them back. It is up only while asked, says what it is for in
-## place of "Sign in to start building", and goes once they are let in, the
-## step player and the photo they chose as they left them.
+## Over a shared model's viewer it is asked the same way, for the visitor's
+## own account (makes, 2026-11-23): a visitor building a model with no
+## account until the photo of their build, who presses Post, signs in here
+## in place, the step player and the photo they chose as they left them.
 class_name SignInGate
 extends Control
 
@@ -60,31 +63,25 @@ signal let_in
 ## Not now: put away with nobody signed in.
 signal dismissed
 
-## What it is asked for, in its title ("Sign in to post your build"); empty
-## for the way into the app, which is up whenever nobody is signed in.
-var purpose: String = ""
-## Under [member purpose]'s title, what signing in then does ("You join as
-## soon as you are in…", a Build together link's: TogetherLink.door_reason),
-## or "" for no line (invitepage, 2026-12-09).
-var reason: String = ""
-## Asked for [member purpose], and not answered yet ([member asked] is the
-## model a stranger asked for, firstminute's).
+## What it is asked for, in its title ("Sign in to publish").
+var purpose: String = "Sign in to Brickworks"
+## What the account gives for it, or what signing in then does, the line
+## under the title ("A link anyone can open, with your name on it"; a Build
+## together link's TogetherLink.door_reason, invitepage); "" for none.
+var gives: String = ""
+## Asked for [member purpose], and not answered yet.
 var asking: bool = false
+## The app's own screen: the steps of a sign-in just made (the age question,
+## the beta's welcome) come up whether or not an act asked, so a sign-in in
+## another tab of the site still meets them here. Not the viewer's, whose
+## account is the visitor's for one act.
+var steps_owed: bool = false
 var _put_off: LinkButton
 
 ## The card's width, before the window has its say.
 const WIDE := 420.0
 
 var account: Account
-## The model a stranger's Open in Brickworks asked for, on the baseplate
-## behind the screen (Main._open_asked), or "": the way in says it is theirs
-## to change once they are in, rather than "start building" over a model
-## they did not choose (firstminute, 2026-11-23).
-var asked: String = "":
-	set(value):
-		asked = value
-		if _title != null:
-			_follow()
 
 var _card: PanelContainer
 var _form: SignInForm
@@ -96,8 +93,8 @@ var _unreachable: VBoxContainer
 var _retry: Button
 var _shown_form: bool = false
 var _title: Label
-## Under the title, the model asked for and what signing in does with it.
-var _asked_line: Label
+## Under the title, what the account gives for the act asked ([member gives]).
+var _gives_line: Label
 var _age: VBoxContainer
 var _months: Array[Button] = []
 var _year: LineEdit
@@ -122,6 +119,9 @@ var _welcome_busy: bool = false
 var _welcome_shown: bool = false
 ## The rule over what an account is, which the welcome leaves out.
 var _rule: HSeparator
+## Up on the app's own screen for a sign-in's steps ([member steps_owed]),
+## or for the news after them, until they are done or put away.
+var _owed: bool = false
 
 const MONTHS: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
 	"Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -192,15 +192,16 @@ func setup(with_account: Account) -> void:
 	mark.add_child(_beta_mark)
 
 	_title = Label.new()
-	_title.text = "Sign in to start building"
+	_title.text = purpose
 	_title.theme_type_variation = &"DialogTitle"
 	_title.add_theme_font_size_override("font_size", 20)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_title)
 
-	_asked_line = _line("", 14, 0.95)
-	_asked_line.visible = false
-	column.add_child(_asked_line)
+	_gives_line = _line("", 14, 0.95)
+	_gives_line.name = "signin_gives"
+	_gives_line.visible = false
+	column.add_child(_gives_line)
 
 	_ended = _line("", 12, 1.0)
 	_ended.theme_type_variation = &"FieldError"
@@ -251,6 +252,7 @@ func setup(with_account: Account) -> void:
 	_put_off.visible = false
 	_put_off.pressed.connect(func() -> void:
 		asking = false
+		_owed = false
 		_follow()
 		dismissed.emit())
 	column.add_child(_put_off)
@@ -260,20 +262,15 @@ func setup(with_account: Account) -> void:
 	_follow()
 
 
-## Up for [member purpose], until the visitor is let in or says Not now.
-func ask() -> void:
+## Up for [member purpose], until the visitor is let in or says Not now:
+## for [param what] with [param gave] under it when given (Account.ask).
+func ask(what: String = "", gave: String = "") -> void:
+	if not what.is_empty():
+		purpose = what
+		gives = gave
 	asking = true
 	_follow()
 
-
-## Up for [param words] as its purpose, [param why] under it, until the
-## visitor is let in or says Not now; "" puts the screen back to the way in
-## (Main._together_door: a Build together link opened signed out).
-func ask_for(words: String, why: String = "") -> void:
-	reason = why
-	purpose = words
-	asking = not words.is_empty()
-	_follow()
 
 
 ## The age question, and what an answer under 13 means, said after it.
@@ -550,7 +547,7 @@ func controls_by_name() -> Dictionary:
 ## read off the page (Main's window.brickworksAccount "door", invitepage).
 func said() -> Dictionary:
 	return {"title": _title.text if _title != null else "",
-		"line": _asked_line.text if _asked_line != null and _asked_line.visible else ""}
+		"line": _gives_line.text if _gives_line != null and _gives_line.visible else ""}
 
 
 ## What an account is and where the models are kept, true in every way
@@ -605,32 +602,30 @@ func _follow() -> void:
 	var thanking: bool = signed_in and _thanking and not asking_age
 	var welcoming: bool = signed_in and account.beta_welcome and not asking_age and not waiting \
 		and not thanking
-	var needed: bool = not account.lets_in() or asking_age or waiting or welcoming or thanking
-	if purpose.is_empty():
-		visible = needed
-	else:
-		# Asked for one act: up while asked and not yet let in, and the act
-		# goes on the moment it is.
-		var was: bool = visible
-		visible = asking and needed
-		if asking and not needed and account.signed_in():
-			asking = false
-			if was:
-				let_in.emit.call_deferred()
+	var steps: bool = asking_age or waiting or welcoming or thanking
+	var needed: bool = not account.lets_in() or steps
+	# Asked for one act: up while asked and not yet let in, and the act goes
+	# on the moment it is. The app's own screen also for the steps of a
+	# sign-in made without an ask, and for the news that the account just
+	# made is gone (accounts are for 13 and over) until Not now.
+	var was: bool = visible
 	var told: bool = account.refused and state == Account.State.SIGNED_OUT
+	if steps_owed and steps and not asking:
+		_owed = true
+	if not steps and not (told and account.refused_now):
+		_owed = false
+	visible = (asking and needed) or (steps_owed and _owed)
+	if asking and not needed and account.signed_in():
+		asking = false
+		if was:
+			let_in.emit.call_deferred()
 	_title.text = "One question first" if asking_age else (
 		"Welcome to Brickworks" if welcoming else (
 		"You are a beta tester" if thanking else (
-		"Accounts are for 13 and over" if told else (
-		purpose if not purpose.is_empty() else (
-		"Sign in to make it yours" if not asked.is_empty() and state == Account.State.SIGNED_OUT
-		else "Sign in to start building")))))
-	_put_off.visible = not purpose.is_empty() and not welcoming and not thanking
-	var reasoned: bool = not purpose.is_empty() and not reason.is_empty()
-	_asked_line.text = reason if reasoned \
-		else "“%s” opens as your own copy, saved in your models, to change as you like." % asked
-	_asked_line.visible = state == Account.State.SIGNED_OUT and not told \
-		and (reasoned or (not asked.is_empty() and purpose.is_empty()))
+		"Accounts are for 13 and over" if told else purpose)))
+	_put_off.visible = not welcoming and not thanking and not asking_age and not waiting
+	_gives_line.text = gives
+	_gives_line.visible = not gives.is_empty() and state != Account.State.SIGNED_IN and not told
 	_beta_mark.visible = welcoming or thanking
 	_welcome.visible = welcoming
 	_thanks.visible = thanking

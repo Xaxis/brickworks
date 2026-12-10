@@ -99,6 +99,9 @@ const DEFAULTS: Dictionary = {
 	# never again for them. Not read back while it was missing here, so a
 	# reload or a second tab offered them again (fmfin, 2026-11-23).
 	"first_acts": [],
+	# A guest's first save on this device offered the account once
+	# (Main._offer_keep, trystudio): never again unasked.
+	"keep_offered": false,
 	# partplaces: the booklet's parts boxes say where each part is kept
 	# ("from drawer 3"), from My collection's places. Turned off on Where
 	# it's kept, for a booklet made for somebody else.

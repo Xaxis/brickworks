@@ -6886,20 +6886,6 @@
       "area": "web"
     },
     {
-      "kind": "ui",
-      "label": "Share your entry and cheers",
-      "entry": "web/challenge.js",
-      "reach": "https://brickworks.diy/challenge, Enter a model: once in, Share your entry opens Share with the entry's /m/<id> and words naming the challenge; the entry's page (api/share.js enteredLine) says Entered in <challenge> · N cheers · N days left under its designer and its Like reads Cheer (signed out: Sign in to cheer for <name>'s entry); /challenge lists entries Most cheered first while open",
-      "area": "web"
-    },
-    {
-      "kind": "cli",
-      "label": "cheers browser flow",
-      "entry": "tools/web/cheers_flow.mjs",
-      "reach": "MASTER_EMAIL=delivered+bw-cheers-owner@resend.dev node --env-file=.env tools/web/cheers_flow.mjs --url=<a local relay run with the same MASTER_EMAIL> --out=DIR   (under live_db.sh --alone; a test challenge, two entries, Share your entry, the entry line and Cheer at 390/1280 dark/light, the sign-in's words, a cheer counted, Most cheered; refuses any other owner or a deployment)",
-      "area": "web"
-    },
-    {
       "kind": "cli",
       "label": "challenge pair check",
       "entry": "tools/web/challenge_pair_check.mjs",
@@ -7198,6 +7184,20 @@
       "label": "watching a build live",
       "entry": "web/live.js",
       "reach": "<deployment>/live/<watch>   (a Build together session its designer opened to watchers: GET /api/together?op=watching&w=, each change on the show's Realtime channel signed by the relay (Ed25519), a gap read back by POST ?op=watch_ops; signed in: POST ?op=watch_say, watch_ask, watch_seat; web/live.html, the 3D view web/live3d.js from tools/viewer/live.js)",
+      "area": "together"
+    },
+    {
+      "kind": "ui",
+      "label": "a Build together link's page",
+      "entry": "web/together-invite.js",
+      "reach": "<deployment>/together/<secret>   (invitepage: the link Start a session gives; POST /api/together?op=invite {s} tells title, parts, the parts to draw and the inviter's shown name (\"\" under 13: \"A builder\"); 404 made up, 410 ended, 403 removed (with the page's sign-in); Join the build opens /app?together=<secret>, whose way in says \"Sign in to join Ann’s build of “…”\" (Main._together_door, TogetherLink.door_words); deploy.sh's route answers no-store, noindex, no-referrer; web/together.html, the 3D view web/live3d.js)",
+      "area": "together"
+    },
+    {
+      "kind": "cli",
+      "label": "invite flow",
+      "entry": "tools/web/invite_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 15571 --static=build/web --hold=together_sessions,together_ops,together_people,together_snapshot_parts & node tools/web/invite_flow.mjs --url=http://127.0.0.1:15571 --out=DIR [--studio=no]   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>, which also checks the page's no-store, noindex and no-referrer: three throwaways; the page signed out at 390 and 1280, dark and light; Join the build into the studio's way in naming the inviter and the build, the code typed, in the session with every part; then removed, under 13, made up and ended)",
       "area": "together"
     },
     {
@@ -8315,13 +8315,6 @@
     },
     {
       "kind": "cli",
-      "label": "toolslot probe",
-      "entry": "src/dev/toolslot_probe.gd",
-      "reach": "PROBE_SIZE=1440x900 tools/probe.sh toolslot_probe --pictures=DIR (and PROBE_SIZE=390x844 ... --phone): Simulate, Motions, Stress and Comments each the right column's tab named for the tool with its x, the parts still open, the model at least 780 of 1440, one column width for every tool, their words plain first, Comments beside the model with Post; on a phone each a Sheet with its grip (uxfixK)",
-      "area": "design-system"
-    },
-    {
-      "kind": "cli",
       "label": "start scale probe",
       "entry": "src/dev/start_scale_probe.gd",
       "reach": "tools/probe.sh start_scale_probe -- --pictures=DIR   (windowed, 4200x2700 as 1400x900 at 3x, then 2800x1800 as 1400x900 at 2x in a run of its own; --ratio=N one alone: built and its first frame drawn within 180 s at that density, the theme's follower at it, no error said, the density to 1x and back with none; fails on lookrules2's centre_words with Stack overflow)",
@@ -8441,6 +8434,13 @@
     },
     {
       "kind": "cli",
+      "label": "toolslot probe",
+      "entry": "src/dev/toolslot_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh toolslot_probe --pictures=DIR (and PROBE_SIZE=390x844 ... --phone): Simulate, Motions, Stress and Comments each the right column's tab named for the tool with its x, the parts still open, the model at least 780 of 1440, one column width for every tool, their words plain first, Comments beside the model with Post; on a phone each a Sheet with its grip (uxfixK)",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
       "label": "openframe probe",
       "entry": "src/dev/openframe_probe.gd",
       "reach": "PROBE_SIZE=1440x900 tools/probe.sh openframe_probe --pictures=DIR (the house, the go-kart and the orrery opened in turn by File > Open's cards, dark and light: each whole in the model's room and framed as Fit the model frames it, none keeping the zoom of the model before)",
@@ -8448,17 +8448,17 @@
     },
     {
       "kind": "ui",
-      "label": "a Build together link's page",
-      "entry": "web/together-invite.js",
-      "reach": "<deployment>/together/<secret>   (invitepage: the link Start a session gives; POST /api/together?op=invite {s} tells title, parts, the parts to draw and the inviter's shown name (\"\" under 13: \"A builder\"); 404 made up, 410 ended, 403 removed (with the page's sign-in); Join the build opens /app?together=<secret>, whose way in says \"Sign in to join Ann’s build of “…”\" (Main._together_door, TogetherLink.door_words); deploy.sh's route answers no-store, noindex, no-referrer; web/together.html, the 3D view web/live3d.js)",
-      "area": "together"
+      "label": "Share your entry and cheers",
+      "entry": "web/challenge.js",
+      "reach": "https://brickworks.diy/challenge, Enter a model: once in, Share your entry opens Share with the entry's /m/<id> and words naming the challenge; the entry's page (api/share.js enteredLine) says Entered in <challenge> · N cheers · N days left under its designer and its Like reads Cheer (signed out: Sign in to cheer for <name>'s entry); /challenge lists entries Most cheered first while open",
+      "area": "web"
     },
     {
       "kind": "cli",
-      "label": "invite flow",
-      "entry": "tools/web/invite_flow.mjs",
-      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 15571 --static=build/web --hold=together_sessions,together_ops,together_people,together_snapshot_parts & node tools/web/invite_flow.mjs --url=http://127.0.0.1:15571 --out=DIR [--studio=no]   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>, which also checks the page's no-store, noindex and no-referrer: three throwaways; the page signed out at 390 and 1280, dark and light; Join the build into the studio's way in naming the inviter and the build, the code typed, in the session with every part; then removed, under 13, made up and ended)",
-      "area": "together"
+      "label": "cheers browser flow",
+      "entry": "tools/web/cheers_flow.mjs",
+      "reach": "MASTER_EMAIL=delivered+bw-cheers-owner@resend.dev node --env-file=.env tools/web/cheers_flow.mjs --url=<a local relay run with the same MASTER_EMAIL> --out=DIR   (under live_db.sh --alone; a test challenge, two entries, Share your entry, the entry line and Cheer at 390/1280 dark/light, the sign-in's words, a cheer counted, Most cheered; refuses any other owner or a deployment)",
+      "area": "web"
     }
   ]
 }

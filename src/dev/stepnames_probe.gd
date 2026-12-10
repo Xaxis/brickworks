@@ -182,7 +182,7 @@ func _editor() -> void:
 	_socket = (_main.get("_connector") as ClaudeConnector).rpc
 	var account: Account = _main.get("_account")
 	var gate: SignInGate = _main.get("_gate")
-	_check("the sign-in screen is up before anyone is in", gate != null and gate.visible)
+	_check("no sign-in screen before anyone is in: the studio is anybody's", gate != null and not gate.visible)
 	while account.state == Account.State.CHECKING:
 		await account.changed
 	# A throwaway account let in, as signing in lets one in (gate_probe).

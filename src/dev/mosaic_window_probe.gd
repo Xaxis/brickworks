@@ -199,7 +199,7 @@ func _way_in() -> bool:
 		if account.state != Account.State.CHECKING:
 			break
 		await process_frame
-	_check("the sign-in screen is over the app as it opens", gate != null and gate.visible)
+	_check("no sign-in screen as it opens: the studio is anybody's", gate != null and not gate.visible)
 	await _shot("sign_in")
 	_email = SignInHelper.throwaway("mosaic")
 	var problem: String = await _sign_in(account, _email)

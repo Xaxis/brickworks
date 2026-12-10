@@ -22783,3 +22783,57 @@ msgstr "Inicia sesión para unirte a la construcción"
 
 msgid "You join as soon as you are in: every part either of you puts down shows for both."
 msgstr "Te unes en cuanto inicias sesión: cada pieza que pone cualquiera de los dos aparece para ambos."
+
+msgid "Sign in to Brickworks"
+msgstr "Inicia sesión en Brickworks"
+
+msgid "Keep your models on every device you sign in on, share them with a link and build with friends. Building needs no account."
+msgstr "Guarda tus modelos en cada dispositivo en el que inicies sesión, compártelos con un enlace y construye con amigos. Para construir no hace falta cuenta."
+
+msgid "Keep your models with an account"
+msgstr "Guarda tus modelos con una cuenta"
+
+msgid "What you saved on this device goes up to your account and opens wherever you sign in. Nothing here is lost."
+msgstr "Lo que guardaste en este dispositivo pasa a tu cuenta y se abre dondequiera que inicies sesión. No se pierde nada."
+
+msgid "A link anyone can open, with your name on it."
+msgstr "Un enlace que cualquiera puede abrir, con tu nombre."
+
+msgid "Sign in to build together"
+msgstr "Inicia sesión para construir juntos"
+
+msgid "Build this model live with someone else, each on your own device, and see their parts go down as they place them."
+msgstr "Construye este modelo en directo con otra persona, cada uno en su dispositivo, y ve sus piezas aparecer a medida que las colocan."
+
+msgid "Someone sent you a link to build with them, live. You join as soon as you are in."
+msgstr "Alguien te envió un enlace para construir en directo. Te unes en cuanto inicies sesión."
+
+msgid "Sign in to ask the builders"
+msgstr "Inicia sesión para preguntar a los constructores"
+
+msgid "Your question goes to Talk's Help with your name on it, and the answers come to your bell."
+msgstr "Tu pregunta va a la Ayuda de Talk con tu nombre, y las respuestas llegan a tu campana."
+
+msgid "Sign in to connect Claude"
+msgstr "Inicia sesión para conectar Claude"
+
+msgid "A Claude connector belongs to an account: Claude builds in this tab while you are signed in."
+msgstr "Un conector de Claude pertenece a una cuenta: Claude construye en esta pestaña mientras tengas la sesión iniciada."
+
+msgid "Saved on this device. Sign in to keep it on every device and share it."
+msgstr "Guardado en este dispositivo. Inicia sesión para tenerlo en cada dispositivo y compartirlo."
+
+msgid "Building needs no account: nothing here is lost if you never do."
+msgstr "Para construir no hace falta cuenta: no se pierde nada si nunca lo haces."
+
+msgid "Sign in: keep your models on every device and share them"
+msgstr "Inicia sesión: guarda tus modelos en cada dispositivo y compártelos"
+
+msgid "Sign in to comment"
+msgstr "Inicia sesión para comentar"
+
+msgid "Your comment goes on the model's page with your name, and replies come to your bell."
+msgstr "Tu comentario va a la página del modelo con tu nombre, y las respuestas llegan a tu campana."
+
+msgid "Another model was opened meanwhile: press it again on the model you want."
+msgstr "Mientras tanto se abrió otro modelo: púlsalo de nuevo en el modelo que quieras."

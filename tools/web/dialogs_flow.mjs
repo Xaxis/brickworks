@@ -857,10 +857,14 @@ try {
         check(`Sign out: the panel put away (${JSON.stringify(after?.dialogs)})`,
           !(after?.dialogs || []).some((d) => /AccountPanel|^Your account$/.test(d)));
         if (signed.state === "signed_in") {
+          // Signed out, the studio stays theirs (trystudio); Account is the
+          // door back in.
+          check(`signed out (${signed.state} to ${now.state}), no sign-in screen over the studio`,
+            now.state === "signed_out" && !now.gated);
+          await press("account", 10);
           const way = await where("signin_email", 20);
-          check(`signed out (${signed.state} to ${now.state}), the sign-in screen up `
-            + `(${way ? `its address ${way.w}x${way.h}` : "none"})`,
-          now.state === "signed_out" && now.gated && Boolean(way));
+          check(`Account signed out puts up the door (${way ? `its address ${way.w}x${way.h}` : "none"})`,
+            Boolean(way));
           // The way back in, by finger as the rest: its address was 199 x 20.
           await audit("signed_out", /SignInGate/, ["signin_email", "signin_send", "signin_orangecheck"]);
         } else {
