@@ -15769,8 +15769,18 @@ func _on_color_chosen(color_code: int) -> void:
 ## Not with a part in hand or a copy held, where the colour is for what
 ## goes down next. Edit, Paint the selection, so it is one undo step and
 ## refused where that is.
-func _on_swatch_pressed(_color_code: int) -> void:
+func _on_swatch_pressed(color_code: int) -> void:
 	if not _swatch_paints():
+		return
+	# A colour the selection is already: nothing to paint, and said so. Run
+	# as Paint it opened All colours over the selection (Paint's own answer,
+	# with the colour in hand its colour), a picker the press never asked
+	# for, and Red taken in that picker opened it again (beatall's walk,
+	# 08_painted_red.png; walkfix).
+	if not _builder.paints_any(color_code) and _shell.can("paint"):
+		var colour: PartLibrary.BrickColor = _library.color(color_code)
+		_bar.say("The selection is %s already" % (PartsDock.colour_said(colour) if colour != null
+			else str(color_code)))
 		return
 	_shell.run("paint")
 

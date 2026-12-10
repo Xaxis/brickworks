@@ -37,6 +37,10 @@ const FORMER_DEFAULTS: Dictionary = {
 ## Every setting and what a first visit gets.
 const DEFAULTS: Dictionary = {
 	"parts_open": true,
+	# Settings › Shops' Hide colours with no sales, off until chosen: with no
+	# default, bool() of its null stopped the colour picker's part colours at
+	# their first heading for everyone who never opened Shops (walkfix).
+	"hide_unsold_colours": false,
 	# The accounts on this device already asked what the others in a Build
 	# together session should call them (Main._check_together_name): saved
 	# or "Not now", never asked again.

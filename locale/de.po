@@ -21981,6 +21981,9 @@ msgstr "Deine Seite auf brickworks.diy, in deinem Browser"
 msgid "The selection is %s already: pick another colour in Colour"
 msgstr "Die Auswahl ist schon %s: wähle unter Farbe eine andere Farbe"
 
+msgid "The selection is %s already"
+msgstr "Die Auswahl ist schon %s"
+
 msgid "Paint the selection: pick its colour"
 msgstr "Auswahl färben: wähle ihre Farbe"
 
