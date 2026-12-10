@@ -349,20 +349,28 @@ export function challengeHead(html, origin, page, tests = false, lang = "en", ro
   return page.test ? head.replace(/<meta name="description"/, () => '<meta name="robots" content="noindex">\n<meta name="description"') : head;
 }
 
-/// /challenge?id=N (and /de/challenge?id=N, in [lang]): the page, with
-/// challenge N's head when it is there to show (a test one only asked with
-/// tests=1), else the page as it is, which says so itself. A language the
-/// site has no copy in is English.
+/// /challenge?id=N (and /de/challenge?id=N, in [lang]): {html, missing}, the
+/// page with challenge N's head when it is there to show (a test one only
+/// asked with tests=1), else the page as it is, which says so itself. A
+/// language the site has no copy in is English. [missing] when the database
+/// answered that there is no challenge N: the page then answers 404 with
+/// noindex, so a search engine drops an address that names nothing
+/// (seoaudit: it answered 200, a soft 404). A database that did not answer
+/// is never missing.
 export async function challengePageHtml(origin, id, tests, lang = "en") {
   const code = SITE_LANGS.includes(lang) && challengeFile(lang) ? lang : "en";
   const html = challengeFile(code);
-  if (!id) return html;
-  const prompt = await db("rpc/prompt_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(() => null);
-  const page = prompt && prompt.id ? prompt
-    : await db("rpc/challenge_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(() => null);
-  const rounds = page && page.id ? await roundsAsked(page.id).catch(() => null) : null;
-  return inLanguage(code, code === "en" ? null : siteWords(code),
-    () => challengeHead(html, origin, page && page.id ? page : null, tests, code, rounds));
+  if (!id) return { html, missing: false };
+  const UNREAD = Symbol("unread");
+  const prompt = await db("rpc/prompt_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(() => UNREAD);
+  const page = prompt !== UNREAD && prompt && prompt.id ? prompt
+    : await db("rpc/challenge_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(() => UNREAD);
+  const found = page !== UNREAD && page && page.id ? page : null;
+  const rounds = found ? await roundsAsked(found.id).catch(() => null) : null;
+  const missing = !found && prompt !== UNREAD && page !== UNREAD;
+  const made = inLanguage(code, code === "en" ? null : siteWords(code), () => challengeHead(html, origin, found, tests, code, rounds));
+  return { html: missing ? made.replace(/<meta name="description"/, () => '<meta name="robots" content="noindex">\n<meta name="description"') : made,
+    missing };
 }
 
 /// A prompt's picture where it is shared: its stack's once made, else its

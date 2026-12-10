@@ -195,8 +195,9 @@
 //                                 template X is, or null: what the studio and
 //                                 its publish dialog say (api/_prompts.js)
 //   GET  ?op=talk_page, talk, talk_thread, talk_latest, talk_rss, talk_model,
-//        talk_photo               Talk, the builders' forum: /talk, a board,
-//                                 a thread, its feeds and photos (api/_talk.js)
+//        talk_photo, talk_sitemap Talk, the builders' forum: /talk, a board,
+//                                 a thread, its feeds and photos, and
+//                                 /sitemaps/talk.xml (api/_talk.js)
 //   GET  ?op=talk_asks          (session) a model's asks and their answers on
 //                                 parts, for its studio (api/_asks.js)
 //   POST ?op=talk_ask           (session) Ask the builders: a Help thread about
@@ -336,7 +337,7 @@ import { PAGE_CACHE, challenge, challengeEntry, challengePageHtml, challengeRule
 import { promptOfAnswer } from "./_prompts.js";
 import {
   reportPost, talkAnswer, talkAsk, talkAsks, talkChange, talkFollow, talkLatest, talkList, talkModel, talkPage, talkPhoto, talkPhotoStart,
-  talkRead, talkReply, talkRss, talkSetAsk, talkSetAsks, talkStart, talkThread, talkView,
+  talkRead, talkReply, talkRss, talkSetAsk, talkSetAsks, talkSitemap, talkStart, talkThread, talkView,
 } from "./_talk.js";
 import { pushChoose, pushSend, pushState } from "./_push.js";
 
@@ -1715,10 +1716,11 @@ async function challengePage(request, response) {
   const origin = originOf(request);
   const tests = testsAsked(request.query);
   const id = /^[1-9][0-9]{0,15}$/.test(String(request.query?.id || "")) ? Number(request.query.id) : null;
-  const body = sayBeta(await challengePageHtml(origin, id, tests, String(request.query?.lang || "en")), response.betaSaid);
+  const { html, missing } = await challengePageHtml(origin, id, tests, String(request.query?.lang || "en"));
+  const body = sayBeta(html, response.betaSaid);
   response.setHeader("Content-Type", "text/html; charset=utf-8");
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : PAGE_CACHE);
-  return response.status(200).end(body);
+  return response.status(missing ? 404 : 200).end(body);
 }
 
 /// /u/X: a person's page, the same for everybody it shows, the house's
@@ -2233,6 +2235,7 @@ async function handler(request, response) {
       if (op === "talk_thread") return await talkThread(request, response, { origin: originOf(request) });
       if (op === "talk_latest") return await talkLatest(request, response);
       if (op === "talk_rss") return await talkRss(request, response, { origin: originOf(request) });
+      if (op === "talk_sitemap") return await talkSitemap(response, originOf(request));
       if (op === "talk_model") return await talkModel(request, response);
       if (op === "talk_photo") return await talkPhoto(request, response);
       if (op === "talk_asks") return await talkAsks(request, response);

@@ -345,7 +345,9 @@ export function askHtml(ask) {
     + `${escapeHtml(chipWords(part))}</button></li>`).join("");
   return `<section class="talk-ask" data-ask data-model="${ask.model}" data-version="${ask.version}"${ask.step ? ` data-step="${ask.step}"` : ""}>
 <div class="talk-ask-frame"><a class="picture" href="${viewer}" data-scene="${escapeHtml(askScene(ask))}" aria-label="${asText(say("View {name} in 3D", { name: ask.name }))}">`
-    + `${picture ? `<img src="${escapeHtml(picture)}" alt="" width="1200" height="630">` : ""}`
+    // The thread's largest picture, at its top: asked for first (seoaudit:
+    // Lighthouse's LCP on a thread was this, fetched at the default priority).
+    + `${picture ? `<img src="${escapeHtml(picture)}" alt="" width="1200" height="630" fetchpriority="high">` : ""}`
     + `<span class="go">${asText(ask.step ? say("View step {step} in 3D", { step: number(ask.step) }) : say("View in 3D"))}</span></a></div>
 <div class="talk-ask-about"><p class="talk-ask-where"><small>${asText(say("Asked from the studio"))}</small> <a href="${page}">${escapeHtml(where)}</a></p>
 ${parts ? `<p class="note">${asText(say("The parts asked about, lit in 3D:"))}</p><ul class="talk-ask-parts">${parts}</ul>` : ""}
@@ -375,7 +377,7 @@ function setAskHtml(ask, at) {
     : ask.step ? say("Open step {step} in the studio", { step: number(ask.step) }) : say("Open in the studio");
   return `<section class="talk-ask" data-ask data-set="${set}" data-version="${ask.version}"${ask.step ? ` data-step="${ask.step}"` : ""}>
 <div class="talk-ask-frame"><a class="picture" href="${escapeHtml(viewer)}" data-scene="${escapeHtml(askScene(ask))}" aria-label="${asText(say("View {name} in 3D", { name }))}">`
-    + `<img src="${escapeHtml(askPicture(ask))}" alt="" width="1200" height="630">`
+    + `<img src="${escapeHtml(askPicture(ask))}" alt="" width="1200" height="630" fetchpriority="high">`
     + `<span class="go">${asText(ask.step ? say("View step {step} in 3D", { step: number(ask.step) }) : say("View in 3D"))}</span></a></div>
 <div class="talk-ask-about"><p class="talk-ask-where"><small>${asText(say("Asked on the set's page, of everybody who built it"))}</small> <a href="${hub}#asks">${escapeHtml(where)}</a></p>
 <p class="note">${asText(say("Answer on a part: open the 3D, then right-click a part, or touch and hold it."))}</p>

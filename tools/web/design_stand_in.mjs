@@ -1314,6 +1314,9 @@ const PAGES = [
   // and the sitemap of those copies.
   [/^\/(de|fr|es)\/m\/([A-Za-z0-9]{10})(?:\/v\/([1-9][0-9]{0,5}))?\/?$/, "share", "page_lang"],
   [/^\/sitemaps\/models-(de|fr|es)[.]xml$/, "share", "sitemap_models"],
+  // The minifigures' sitemaps, and a minifigure's page in each language (seoaudit).
+  [/^\/sitemaps\/figs-(?:(de|fr|es)-)?([1-9][0-9]{0,2})[.]xml$/, "share", "sitemap_figs"],
+  [/^\/(?:(de|fr|es)\/)?library\/fig\/(fig-[0-9]{6})\/?$/, "share", "catalog_fig"],
   // A model's card for another site's page, a person's page and a set of the
   // LDraw library's (its pictures, file, parts and scene from the shelf
   // above), each in a language too.
@@ -1345,7 +1348,8 @@ function routeOf(pathname) {
     if (op === "catalog_set") return { name, query: { op, set: found[1] } };
     if (op === "catalog_parts") return { name, query: { op, set: found[1], as: found[2] } };
     if (op === "sitemap" || op === "sitemap_index") return { name, query: { op } };
-    if (op === "sitemap_sets") return { name, query: { op, n: found[2], ...(found[1] ? { lang: found[1] } : {}) } };
+    if (op === "sitemap_sets" || op === "sitemap_figs") return { name, query: { op, n: found[2], ...(found[1] ? { lang: found[1] } : {}) } };
+    if (op === "catalog_fig") return { name, query: { op, fig: found[2], ...(found[1] ? { lang: found[1] } : {}) } };
     if (op === "catalog_set_lang") return { name, query: { op: "catalog_set", set: found[2], lang: found[1] } };
     if (op === "page_lang" && name === "share") {
       return { name, query: { op: "page", id: found[2], lang: found[1], ...(found[3] ? { v: found[3] } : {}) } };

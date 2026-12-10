@@ -200,6 +200,7 @@
         "tests/test_challenge_notices.py",
         "tests/test_collections_tab.py",
         "tests/test_gallery_builds.py",
+        "tests/test_seo.py",
         "tests/test_site_lang.py",
         "tests/fixtures/adminclaude/api_check.mjs",
         "tests/fixtures/announce/api_check.mjs",
@@ -231,6 +232,7 @@
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
         "tests/test_model_bases.py",
+        "tests/test_seo.py",
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/fixtures/social/api_check.mjs",
@@ -444,6 +446,7 @@
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
         "tests/test_release.py",
+        "tests/test_seo.py",
         "tests/test_sets.py",
         "tests/test_social.py",
         "tests/test_suggest.py"
@@ -4845,6 +4848,7 @@
       "tests": [
         "tests/fixtures/talk/crowd.mjs",
         "tests/test_post_kit.py",
+        "tests/test_seo.py",
         "tests/test_talk.py"
       ]
     },
@@ -6386,6 +6390,7 @@
         "tests/test_model_bases.py",
         "tests/test_packaged_facts.py",
         "tests/test_release.py",
+        "tests/test_seo.py",
         "tests/test_social.py"
       ]
     },
@@ -6867,6 +6872,7 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
         "tests/test_suggest.py"
       ]
     },
@@ -7234,7 +7240,9 @@
       "entry": "src/ai/hinges.gd",
       "reach": "godot --headless --path . --script src/dev/hinged_panels_probe.gd",
       "area": "geometry",
-      "tests": []
+      "tests": [
+        "tests/test_seo.py"
+      ]
     },
     {
       "id": "lib:versions of a shared model",
@@ -7660,6 +7668,7 @@
         "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_share_unknowns.py",
         "tests/test_site_lang.py",
         "tests/test_together_poll.py"
@@ -7936,6 +7945,7 @@
         "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_share_unknowns.py",
         "tests/test_site_lang.py",
         "tests/test_together_poll.py"
@@ -8538,6 +8548,7 @@
         "tests/test_assistant_pages.py",
         "tests/test_release.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_showcase_gate.py",
         "tests/test_site_shots.py",
         "tests/test_suggest.py"
@@ -8730,6 +8741,7 @@
         "tests/test_lean.py",
         "tests/test_loop.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
       ]
@@ -9556,6 +9568,7 @@
         "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_share_unknowns.py",
         "tests/test_site_lang.py",
         "tests/test_together_poll.py"
@@ -10141,6 +10154,7 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
         "tests/test_suggest.py"
       ]
     },
@@ -10425,6 +10439,7 @@
       "tests": [
         "tests/test_beta_strip_room.py",
         "tests/test_model_page.py",
+        "tests/test_seo.py",
         "tests/test_share_unknowns.py",
         "tests/test_turntable_page.py"
       ]
@@ -10518,6 +10533,7 @@
         "tests/test_lean.py",
         "tests/test_loop.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
       ]
@@ -10530,6 +10546,7 @@
       "area": "web",
       "tests": [
         "tests/test_figs.py",
+        "tests/test_seo.py",
         "tests/test_sets.py"
       ]
     },
@@ -10760,6 +10777,7 @@
         "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_share_unknowns.py",
         "tests/test_site_lang.py",
         "tests/test_together_poll.py"
@@ -10818,6 +10836,7 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
         "tests/test_suggest.py"
       ]
     },

@@ -287,6 +287,16 @@ const MAPPED = [
   // A public collection in a language (/de/c/<id>).
   [/^\/(de|fr|es)\/c\/([A-Za-z0-9]{10})\/?$/, "people", "list_page_lang"],
   [/^\/sitemaps\/models-(de|fr|es)[.]xml$/, "share", "sitemap_models_lang"],
+  // The minifigures' sitemaps and Talk's (seoaudit), as deploy.sh routes them.
+  [/^\/sitemaps\/figs-([1-9][0-9]{0,2})[.]xml$/, "share", "sitemap_figs"],
+  [/^\/sitemaps\/figs-(de|fr|es)-([1-9][0-9]{0,2})[.]xml$/, "share", "sitemap_figs_lang"],
+  [/^\/sitemaps\/talk[.]xml$/, "people", "talk_sitemap"],
+  // A model's or a set's steps on a page of their own (api/_steps_page.js):
+  // the model page links them, so a check that followed the link met a 404 here.
+  [/^\/m\/([A-Za-z0-9]{10})\/steps\/?$/, "share", "steps"],
+  [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/steps\/?$/, "share", "set_steps"],
+  [/^\/(de|fr|es)\/m\/([A-Za-z0-9]{10})\/steps\/?$/, "share", "steps_lang"],
+  [/^\/(de|fr|es)\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/steps\/?$/, "share", "set_steps_lang"],
   // The daily cron's clean-up of files no published row owns.
   [/^\/api\/share\/sweep$/, "share", "sweep"],
 ];
@@ -306,11 +316,18 @@ const FILE_TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm",
   ".pck": "application/octet-stream", ".png": "image/png", ".json": "application/json",
   ".svg": "image/svg+xml", ".ico": "image/x-icon", ".css": "text/css",
+  // A sitemap the site writes as a file (/sitemaps/docs.xml), as the host types it.
+  ".xml": "application/xml",
 };
 
 // A file of the export, or false when there is none by that name.
 function serveFile(pathname, outgoing) {
   if (!site) return false;
+  // The documentation as deploy.sh serves it: /docs is docs.html, /docs/<name>
+  // docs/<name>.html (tools/docs_site.py writes them into the site). Without
+  // it every docs link a site check followed here was a 404 (seoaudit).
+  const docs = /^\/docs(\/[a-z0-9_-]+)?\/?$/.exec(pathname);
+  if (docs) pathname = `/docs${docs[1] || ""}.html`;
   const file = normalize(join(site, decodeURIComponent(pathname === "/" ? "/index.html" : pathname)));
   if (!file.startsWith(normalize(site)) || !existsSync(file) || !statSync(file).isFile()) return false;
   outgoing.writeHead(200, {
@@ -531,6 +548,11 @@ http.createServer(async (incoming, outgoing) => {
       else delete query.v;
     }
     if (mapped[2] === "sitemap_models_lang") Object.assign(query, { op: "sitemap_models", lang: captured[1], id: undefined });
+    if (mapped[2] === "sitemap_figs") Object.assign(query, { n: captured[1], id: undefined });
+    if (mapped[2] === "sitemap_figs_lang") Object.assign(query, { op: "sitemap_figs", lang: captured[1], n: captured[2], id: undefined, v: undefined });
+    if (mapped[2] === "steps_lang" || mapped[2] === "set_steps_lang") {
+      Object.assign(query, { op: mapped[2].replace("_lang", ""), lang: captured[1], id: captured[2], v: undefined });
+    }
     if (mapped[2] === "embed_lang") Object.assign(query, { op: "embed", lang: captured[1], id: captured[2], v: undefined });
     if (mapped[2] === "set_lang") Object.assign(query, { op: "set", lang: captured[1], id: captured[2], v: undefined });
     if (mapped[2] === "list_page_lang") Object.assign(query, { op: "list_page", lang: captured[1], id: captured[2] });

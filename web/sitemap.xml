@@ -44,4 +44,17 @@
   <url><loc>https://brickworks.diy/privacy</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
   <url><loc>https://brickworks.diy/terms</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
   <url><loc>https://brickworks.diy/guidelines</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <!-- Pages a search found nowhere in a sitemap (seoaudit, 2026-12-10). -->
+  <url><loc>https://brickworks.diy/minifigures</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://brickworks.diy/de/minifigures</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://brickworks.diy/fr/minifigures</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://brickworks.diy/es/minifigures</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://brickworks.diy/share-model</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://brickworks.diy/de/share-model</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brickworks.diy/fr/share-model</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brickworks.diy/es/share-model</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://brickworks.diy/counting</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://brickworks.diy/de/counting</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://brickworks.diy/fr/counting</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://brickworks.diy/es/counting</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
 </urlset>
