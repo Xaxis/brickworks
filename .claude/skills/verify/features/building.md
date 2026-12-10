@@ -2339,6 +2339,19 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the card names in 40 presses or fewer, the ring never over the model's room, the card in it beside the
   glow at every step, no status-line hint under it, a place 4.5 studs off the glow refused (h), saved,
   kept as done, and Skip then Help.
+  **Its own tab's** (uxfixN, 12-10, uxaudit7 #2): `FirstBuild._doc` is the document shown as it began
+  and its glow lives under that tab's builder; another tab shown (`DocumentManager.active_changed` ->
+  `FirstBuild._on_tab`), its card, ring and glow go, that tab's hand is free (`Main._make_document`
+  clears the copied `magnet` and `may_put`, which every new tab was refusing parts through), and
+  `FirstBuild.guiding()` is false, so the status line, Simple's tray and a phone's bar say their own
+  hints (`is_running` is the lifecycle, `guiding` the UI's question); back on its tab it carries on at
+  the step it was at. A model opened into a tab of its own leaves it waiting; its tab closed, the next
+  Take the tour begins afresh. On an empty model Save says "Nothing to save yet: put a part on the
+  baseplate first" and asks no name (`ModelBar._on_save` on `ModelStore.has_parts`, which leaves the
+  baseplate out: counting it kept an empty named model), and Share, greyed at a desk and on a phone
+  alike, says "Nothing to share yet…" in its tooltip and when pressed (`ModelBar._share_waits`,
+  `PhoneShell._share_waits`). `firstbuild tabs probe` (windowed; PROBE_SIZE 1440x900, 1024x768
+  `--light`, 390x844; `--pictures=DIR`) checks all of it on a new tab and back.
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
   Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)

@@ -667,22 +667,39 @@ func _follow() -> void:
 	_rule.visible = _keeps.visible
 	_ended.text = account.ended
 	_ended.visible = state == Account.State.SIGNED_OUT and not account.ended.is_empty()
-	if _form.visible and not _shown_form:
+	# The keys go to the screen as it shows, whatever had them under it: it is
+	# drawn over every panel and dialog, so Tab and F6 are its (FocusGuard). A
+	# step's keys were given as the step came, the screen hidden or not, so
+	# the form's were given once at the start with nothing up, and a door put
+	# up later over the first visit's Welcome left them in the Welcome (reds8).
+	var form_up: bool = visible and _form.visible
+	if form_up and not _shown_form:
 		_shown_form = true
-		_form.focus_first.call_deferred()
-	if not _form.visible:
+		# Not a phone's field, whose keyboard would come up over the sheet
+		# unasked: there the keys only leave what lies under it (below).
+		if not Phone.on():
+			_form.focus_first.call_deferred()
+	if not form_up:
 		_shown_form = false
 	# The keys on the question's first control, as they are on the form's
 	# field, so the keyboard alone carries on (the focus not drawn till a
 	# key moves it).
-	if asking_age and not _asked_shown:
+	var age_up: bool = visible and asking_age
+	if age_up and not _asked_shown:
 		_months[0].grab_focus.call_deferred(true)
-	_asked_shown = asking_age
-	if welcoming and not _welcome_shown:
+	_asked_shown = age_up
+	var welcome_up: bool = visible and welcoming
+	if welcome_up and not _welcome_shown:
 		_welcome.grab_focus.call_deferred(true)
-	_welcome_shown = welcoming
-	if thanking:
+	_welcome_shown = welcome_up
+	if visible and thanking:
 		_thanks_go.grab_focus.call_deferred(true)
+	# Up with none of those (Signing you in…, nowhere to sign in), the keys
+	# leave whatever lies under it.
+	if visible and not was and (Phone.on() or not form_up) and not age_up and not welcome_up and not thanking:
+		var held: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+		if held != null and not is_ancestor_of(held):
+			held.release_focus()
 
 
 ## Every click and key that reaches here while it is up stops here: they

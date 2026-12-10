@@ -82,7 +82,7 @@ var idle_words: String = ""
 ## instruction at a time (uxaudit5 item 3: the guide's line and the tool's
 ## hint stood one over the other on a phone).
 func _guiding() -> bool:
-	return shell != null and shell.first_build != null and shell.first_build.is_running()
+	return shell != null and shell.first_build != null and shell.first_build.guiding()
 
 
 func _ready() -> void:

@@ -551,9 +551,15 @@ func _gather(node: Node, out: Array[Control], seen: Dictionary, reader: bool) ->
 ## the sign-in screen, on its layer over every dialog (BwTheme.GATE_LAYER),
 ## had Tab and F6 sent into the dialog beneath it (uxaudit7, reds8).
 func _showing_over() -> Control:
+	return top_over(get_tree())
+
+
+## [method _showing_over] for anything asking whether it is the panel on top
+## (BwDialog: its focus and its Escape are the top panel's alone).
+static func top_over(tree: SceneTree) -> Control:
 	var showing: Control = null
 	var top: int = 0
-	for node: Node in get_tree().get_nodes_in_group(OVER):
+	for node: Node in tree.get_nodes_in_group(OVER):
 		var over: Control = node as Control
 		if over == null or not over.is_visible_in_tree():
 			continue

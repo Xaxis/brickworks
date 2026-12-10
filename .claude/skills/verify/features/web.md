@@ -10938,8 +10938,24 @@ the model saved last opens under it once the account answers), Continue,
 this week's quick build, what came back on their models
 (`GET /api/people?op=studio_start`, nothing marked read) and the gallery. A
 check's browser (`navigator.webdriver`) gets it only with `/app?start`, so
-every other flow still starts on the example car. In a window, with a
-stand-in server:
+every other flow still starts on the example car.
+**Signed in is always Welcome back** (uxfixN, 12-10, uxaudit7 #8): with
+nothing saved on the device and nothing kept with the account, a signed-in
+builder still gets it (`Main._welcome_back`), never the first visit's card
+(FirstWelcome, for nobody signed in only): titled by their name ("Welcome
+back, Ann", `StudioStart.show_person` from `AccountPanel.person`), New model
+and Open… at its head (`start_new`, `start_open` -> File, Open), Continue's
+"Nothing saved yet…" line, and **Shared by you**: the account's links
+(`GET /api/share?op=mine`, `StudioStart._ask_mine`, tiles `start_shared_N`),
+each with its share's picture as the gallery shows it (`/m/<id>.webp`, else
+the row's `image`, its page's `.png`; `StudioStart._shared_picture`) and,
+with none to be had or `has_image` false, the quiet brick mark on the card's
+ground (`_mark_into`, meta `mark`), never an empty box; each opened as their own at its link (`Main._start_copy(id, true)`: its
+`share_id` kept, no remix credit, so Publish updates it).
+`welcomeback_probe -- --signed-in` (windowed; `--signed-in` makes the window
+read the session kept, a file of the probe's own, as a person's does; the
+face kept for it, FakeShared's `mine`; PROBE_SIZE 1440x900, 390x844
+`--light`) checks it. In a window, with a stand-in server:
 
 ```sh
 tools/probe.sh studio_start_probe -- --pictures=shots/studio_start

@@ -594,6 +594,7 @@ func _build() -> void:
 	_share.custom_minimum_size = Vector2(0, p(Phone.TARGET))
 	_share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_share.pressed.connect(_run_bar.bind("share"))
+	_share.gui_input.connect(_share_waits)
 	_tool_buttons["share"] = _share
 	top_row.add_child(_share)
 	_share_top()
@@ -923,6 +924,15 @@ func _show_simple() -> void:
 ## desktop's bar runs it there (Main's command_wanted, SimpleLayer
 ## .run_command: the moment let go of first, its Fit its world's), else
 ## Shell's.
+## Share tapped while it is greyed, which a disabled button answers with
+## nothing: why it waits, said as the desk's Share says it (ModelBar).
+func _share_waits(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if _share.disabled and press != null and press.pressed and press.button_index == MOUSE_BUTTON_LEFT \
+			and shell != null and shell.bar != null:
+		shell.bar.say(ModelBar.NOTHING_TO_SHARE)
+
+
 func _run_bar(what: String) -> void:
 	var layer: Node = app.get("_simple") if simple and app != null else null
 	if layer != null and bool(layer.call("run_command", what)):
@@ -1983,9 +1993,11 @@ func _show_tools() -> void:
 	(_tool_buttons["turn"] as Button).disabled = not (holding or selected)
 	(_tool_buttons["undo"] as Button).disabled = not shell.can("undo")
 	(_tool_buttons["redo"] as Button).disabled = not shell.can("redo")
-	# Simple's Share greyed while there is nothing to share, as its own was
-	# and the desk's bar's is in Simple (ModelBar.set_simple).
-	var share_off: bool = simple and not shell.can("share")
+	# Share greyed while there is nothing to share, in Simple and Full alike,
+	# as the desk's bar's is (ModelBar.show_unsaved), and pressed so, it says
+	# why ([method _share_waits]): lit on an empty model, a press did nothing
+	# (uxaudit7 #2).
+	var share_off: bool = not shell.can("share")
 	if _share != null and _share.disabled != share_off:
 		_share.disabled = share_off
 
@@ -2069,7 +2081,7 @@ func status_words() -> String:
 		return _said
 	# Build your first model's card says what a finger does now (FirstBuild):
 	# the line keeps to the facts, one instruction at a time.
-	var guided: bool = shell != null and shell.first_build != null and shell.first_build.is_running()
+	var guided: bool = shell != null and shell.first_build != null and shell.first_build.guiding()
 	var words: String = "" if guided else hint()
 	if words.is_empty() and app != null:
 		var facts: String = str(app.get("_counts_base"))
