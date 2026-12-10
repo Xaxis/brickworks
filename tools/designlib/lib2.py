@@ -707,7 +707,13 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                 continue
             plates = math.floor((min(under) - 4.5 - y * PLATE) / PLATE)
             if plates > 0:
-                _column(m, gable_colour, gx, y, zz, plates, rng, note=f'{style} gable')
+                # half-timbering in the gable: plaster, a dark post every third row, and the top plate of each
+                # column dark, so a rafter line follows the roof and the steps under it read as timber
+                post = (zz - z) % 3 == 1 and 0 < zz - z < depth - 1
+                if plates > 1:
+                    _column(m, DARK_BROWN if post else gable_colour, gx, y, zz, plates - 1, rng,
+                            note=f'{style} gable')
+                m.add('3024', DARK_BROWN, gx, y + plates - 1, zz, note=f'{style} gable rafter')
     ridge_top = (cy + 26) / PLATE
     return {'top': math.ceil(ridge_top), 'pitch': round(math.degrees(a), 1)}
 
