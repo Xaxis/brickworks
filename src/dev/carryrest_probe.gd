@@ -67,7 +67,6 @@ var _verbs: EditVerbs
 var _size: String = ""
 var _layout: String = "desktop"
 var _finger: bool = false
-var _said: String = ""
 var _email: String = ""
 var _password: String = ""
 var _last_screen := Vector2.ZERO
@@ -81,6 +80,13 @@ func _initialize() -> void:
 ## laid out for a phone by its size.
 func _tablet() -> bool:
 	return false
+
+
+## The status line's words in full: the record (ModelBar.status_text). Its
+## said signal carries them with the keys they teach taken off for the line
+## over the model (owner 12-06), so "— Shift moves it alone" was never in it.
+func _status() -> String:
+	return (_main.get("_bar") as ModelBar).status_text()
 
 
 func _check(what: String, ok: bool) -> bool:
@@ -139,7 +145,6 @@ func _run() -> void:
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
 	_verbs = _main.get("_verbs")
-	(_main.get("_bar") as ModelBar).said.connect(func(text: String) -> void: _said = text)
 	print("carryrest_probe: a %s window, laid out for a %s, %s" % [_size, _layout,
 		"by finger" if _finger else "by mouse"])
 	if gated and not await _way_in():
@@ -230,7 +235,7 @@ func _carried() -> void:
 	await _press(from)
 	await _drag_to(from, from.lerp(to, 0.5), false, 12)
 	var carried: int = _builder.carrying.count() if _builder.is_carrying() else 0
-	var words: String = _said
+	var words: String = _status()
 	await _shot("2_mid_drag")
 	_check("half way, %d parts in hand: the brick and the three resting on it (4)" % carried,
 		carried == 4)
@@ -263,7 +268,7 @@ func _alone_from_the_start() -> void:
 	await _press(from)
 	await _drag_to(from, from.lerp(to, 0.5), true, 12)
 	var carried: int = _builder.carrying.count() if _builder.is_carrying() else 0
-	var words: String = _said
+	var words: String = _status()
 	await _shot("4_shift_mid_drag")
 	_check("Shift held: 1 part in hand (%d)" % carried, carried == 1)
 	_check("...and the bar says how to carry them: \"%s\"" % words,

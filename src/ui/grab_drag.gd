@@ -1923,6 +1923,13 @@ func _ready_ahead() -> void:
 			read_again()
 	if grab != null or is_ready() or now - _changed_at < READY_AFTER_MS:
 		return
+	# Nor while parts lifted off the model are in hand (a drag, a move): they
+	# go down or back as the next change, and what was read now would be read
+	# again then. A drag of 50 parts on Orthanc copied the model for it 2.5
+	# to 4 ms of every frame of the drag (bigdrag).
+	if not world.hand().is_empty():
+		_changed_at = now
+		return
 	if OS.has_feature("nothreads"):
 		# A slice a frame on this thread: read here in one frame, the joints
 		# held the window after every edit (_read_paced).

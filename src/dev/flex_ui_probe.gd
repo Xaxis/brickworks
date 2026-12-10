@@ -166,7 +166,10 @@ func _a_hose() -> void:
 		not _flex.active and _builder.selection.size() == _tree.ids_under(item).size())
 	_builder.clear_selection()
 	var piece: int = _tree.ids_under(item)[_tree.ids_under(item).size() / 2]
-	await _click((_shell.toolbar._buttons["mode_select"] as Button).get_global_rect().get_center())
+	# The studio's tool bar's Select, where it is drawn (Shell.toolbar is the
+	# old row, made out of sight: reds11).
+	var select: Button = ((_main.get("_frame") as Node).get("tool_bar").get("buttons") as Dictionary)["mode_select"]
+	await _click(select.get_global_rect().get_center())
 	await _click(_screen(_world.get_brick(piece).transform.origin))
 	_check("a click on the tube takes all of it (%d of %d)" % [_builder.selection.size(),
 		_tree.ids_under(item).size()], _builder.selection.size() == _tree.ids_under(item).size())

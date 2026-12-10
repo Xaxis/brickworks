@@ -409,9 +409,15 @@ func _model() -> void:
 	var held: String = _builder.held_part
 
 	# Esc first: taken off and put back where it was.
-	var button: Button = (_shell.toolbar._buttons as Dictionary).get("mode_connect")
-	_check("the toolbar has Connect", button != null)
-	if button == null:
+	# The studio's tool bar under the app bar, the one a person sees
+	# (src/ui/studio/tool_bar.gd). Shell.toolbar is the registry's old row,
+	# made out of sight when first asked for (buildlazy, 12-08): its Connect
+	# was pressed where nothing is drawn, and the tool never came on (reds11).
+	var frame: Node = _main.get("_frame")
+	var bar: Node = frame.get("tool_bar") if frame != null else null
+	var button: Button = (bar.get("buttons") as Dictionary).get("mode_connect") if bar != null else null
+	_check("the tool bar shows Connect", button != null and button.is_visible_in_tree())
+	if button == null or not button.is_visible_in_tree():
 		return
 	await _click(button.get_global_rect().get_center())
 	_check("the tool is on, waiting for a part (%s, %s)" % [_verbs.mode,

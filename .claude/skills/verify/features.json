@@ -1794,6 +1794,7 @@
       "reach": "tools/brick.py search_parts '{\"query\":\"wedge\"}' --port=8795",
       "area": "mcp",
       "tests": [
+        "tests/test_designlib.py",
         "tests/test_elements.py",
         "tests/test_pck_split.py",
         "tests/test_sets.py"

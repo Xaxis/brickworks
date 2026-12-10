@@ -418,3 +418,222 @@ def test_branching_tree_forks_into_leaning_limbs(size: str, limbs: int) -> None:
     olive = lib2.Model("olive")
     lib2.branching_tree(olive, 6, 1, 6, size, seed=5, leaves=((lib2.GREEN, 1), (lib2.OLIVE_GREEN, 3)))
     assert olive.problems == [], olive.problems[:3]
+
+
+def _box_gap(a: dict, b: dict) -> float:
+    return max(max(a["lo"][i] - b["hi"][i], b["lo"][i] - a["hi"][i]) for i in range(3))
+
+
+@pytest.mark.parametrize("depth", [9, 10, 12, 13])
+def test_beam_roof_halves_meet_a_ridge_beam_under_bargeboards(depth: int) -> None:
+    # 21325's roof (ideas4): two halves stop short of the apex under a level beam on the gables' posts, a ridge
+    # board hung between them, and on each verge a brick-and-tile bargeboard on the half's own edge studs
+    m = lib2.Model("beam")
+    out = lib2.beam_roof(m, 0, 10, 0, 10, depth, "slate", seed=3)
+    assert m.problems == [], m.problems[:3]
+    back, front = out["pitch"]
+    assert 35 <= back <= 62 and 35 <= front <= 62, out
+    kb, first, rows = out["beam"]
+    assert rows == (3 if depth % 2 else 4)
+    # the beam level (its parts square to the grid) over the apex, its cap the slate's dark grey, a row the
+    # roof's length: 45-degree slopes back to back over four rows, cheese slopes and tiles over three
+    beam = [p for p in m.parts if p["note"] == "ridge beam"]
+    cap = [p for p in m.parts if p["note"] == "ridge cap"]
+    assert beam and all(abs(p["M"][1][1] - 1) < 1e-9 for p in beam + cap)
+    assert {p["part"] for p in cap} == ({"3040b"} if rows == 4 else {"54200", "3023b", "3024", "3460", "3666",
+                                                                         "4477", "3710", "3623", "3069b",
+                                                                         "3070b", "2431", "6636", "4162",
+                                                                         "63864"} & {p["part"] for p in cap})
+    # over three rows the ridge stops at the bargeboards: the cap over the verges' columns in the boards' colour,
+    # the slate's dark grey between them; no finial unless asked for
+    ends = [p for p in cap if round(p["lo"][0] / lib2.STUD) in (-1, 10)]
+    if rows == 3:
+        assert ends and {p["colour"] for p in ends} == {lib2.DARK_BROWN}
+    assert {p["colour"] for p in cap if p not in ends or rows == 4} == {lib2.DBG}
+    assert not [p for p in m.parts if p["note"] == "ridge finial"]
+    # with finials, a short one (a round brick under a cone) on each end of the ridge, over the apex
+    fin = lib2.Model("finials")
+    lib2.beam_roof(fin, 0, 10, 0, 10, depth, "slate", seed=3, finials=True)
+    assert fin.problems == []
+    cones = [p for p in fin.parts if p["note"] == "ridge finial" and p["part"] == "4589"]
+    assert {round(p["lo"][0] / lib2.STUD) for p in cones} == {-1, 10}
+    mid = (first + rows / 2) * lib2.STUD
+    assert all(abs((p["lo"][2] + p["hi"][2]) / 2 - mid) < 0.5 for p in cones)
+    # the gables' middle rows built up to the beam's underside: posts under it at both ends
+    posts = [p for p in m.parts if p["note"] == "gable column" and abs(p["hi"][1] - kb * lib2.PLATE) < 0.5]
+    assert {round(p["lo"][0] / lib2.STUD) for p in posts} == {0, 9}
+    # the ridge board between the halves, within 2 LDU of each, box to box (the audit's cap that joins them)
+    board = [p for p in m.parts if p["note"] == "ridge board"]
+    panels = [p for p in m.parts if p["note"] == "slate panel"]
+    assert board and panels
+    for lean in (True, False):
+        half = [p for p in panels if (p["M"][2][1] > 0) == lean]
+        assert min(_box_gap(b, p) for b in board for p in half) <= 2.0
+    # the bargeboards: 21325's brick and tiles (board_rise 3) on both verges of both halves, one colour, tilted
+    # with their half
+    boards = [p for p in m.parts if p["note"] == "bargeboard"]
+    assert {p["colour"] for p in boards} == {lib2.DARK_BROWN}
+    assert {round(p["lo"][0] / lib2.STUD) for p in boards} == {-1, 10}
+    assert {p["M"][2][1] > 0 for p in boards} == {True, False}
+    kinds = {p["part"] for p in boards}
+    assert kinds & set(lib2.BRICK1.values()) and kinds & set(lib2.TILE1.values())
+    assert _clashes(m) == []
+    again = lib2.Model("again")
+    lib2.beam_roof(again, 0, 10, 0, 10, depth, "slate", seed=3)
+    assert again.ldr_lines() == m.ldr_lines()
+    # a thin board (board_rise 1: a plate under the tiles), and a verge two studs out at the high end, which hangs a
+    # brick under its panel; the low end, one stud out, hangs nothing
+    thin = lib2.Model("thin")
+    lib2.beam_roof(thin, 0, 10, 0, 10, depth, "slate", seed=3, board_rise=1, gable_overhang=(1, 2))
+    assert thin.problems == []
+    kinds = {p["part"] for p in thin.parts if p["note"] == "bargeboard"}
+    assert kinds & set(lib2.PLATE1.values()) and kinds & set(lib2.TILE1.values())
+    hung = [p for p in thin.parts if p["note"] == "bargeboard" and p["part"] in lib2.BRICK1.values()]
+    assert hung and {round(p["lo"][0] / lib2.STUD) for p in hung} == {11}
+    assert _clashes(thin) == []
+
+
+@pytest.mark.parametrize("size", ["apple", "apple_small", "young_dense"])
+def test_apple_crowns_are_clouded_with_small_leaves_and_hung_apples(size: str) -> None:
+    # 21325's apple tree: a cloud of 1 x 1 leaves (three-leaf and five-petal plates) on every twig end, apples
+    # through it; ideas4's sizes put a leaf plate on each free stud of each leaf and hang apples on the leaves
+    m = lib2.Model(size)
+    out = lib2.branching_tree(m, 6, 1, 6, size, fruit="apple", seed=5)
+    assert m.problems == [], m.problems[:3]
+    assert out["limbs"] == 4
+    leaves = [p for p in m.parts if p["part"] in ("2417", "2423")]
+    tufts = [p for p in m.parts if p["note"].endswith(" tuft")]
+    # every stud a leaf leaves bare carries a small leaf too (fill_studs): no flat leaf shows its studs
+    assert len(tufts) >= (2.2 if size == "young_dense" else 3.5) * len(leaves), (len(tufts), len(leaves))
+    assert {"32607", "24866"} <= {p["part"] for p in tufts} <= {"32607", "24866", "6141"}
+    hung = [p for p in m.parts if p["note"].endswith(" fruit") and p["colour"] in (lib2.RED, lib2.DARK_RED)]
+    assert len(hung) >= out["limbs"]
+    if size != "young_dense":
+        assert [p["part"] for p in m.parts if p["note"] == "trunk"][0] == "3941", "a round trunk"
+    assert any(p["note"] == "fork sprout" for p in m.parts)
+    assert _clashes(m) == []
+
+
+@pytest.mark.parametrize("seed", [4, 7, 11])
+def test_edge_course_steps_the_ground_down_a_plate_at_a_time(seed: int) -> None:
+    # 21325's and 21318's base edges (ideas4): the grass reaches the edge in places and stops a stud short over an
+    # earth step a plate down in others; the corners a plate lower again and rounded; every top flush in tiles
+    m = lib2.Model("edge")
+    rng = random.Random(seed)
+    w, d = 24, 16
+    cells = {(i, k) for i in range(w) for k in range(d)}
+    lib2.woven(m, cells, 0, lib2.DARK_TAN, rng, note="base earth")
+    ledge, kerb = lib2.edge_rings(cells)
+    assert len(ledge) == 2 * (w + d) - 4 and len(kerb) == 2 * (w - 2 + d - 2) - 4
+    out = lib2.edge_course(m, cells, ledge, kerb, 2, rng)
+    lib2.fill(m, cells - ledge - kerb, 2, lib2.DARK_TAN, rng, "brick", note="base fill")
+    assert out["top"] == 5
+    assert m.problems == [] and m.floating() == []
+    depth = out["depth"]
+    assert set(depth) == ledge and set(depth.values()) == {0, 1}
+    # the grass reaches the edge over some of the ring, in patches, never beside a corner
+    reach = {c for c in ledge if depth[c] == 0}
+    assert 0.2 * len(ledge) <= len(reach) <= 0.7 * len(ledge)
+    corners = {(0, 0), (w - 1, 0), (0, d - 1), (w - 1, d - 1)}
+    assert all(depth[c] == 1 for c in ledge if any(abs(c[0] - k[0]) + abs(c[1] - k[1]) <= 1 for k in corners))
+    edge = [p for p in m.parts if p["note"].startswith("edge")]
+    # flush tops in tiles, no slope: the grass at the ground's level (5 plates up), the step's earth a plate under
+    # it (4), the corners' rounds a plate lower again (3)
+    allowed = set(lib2.BRICK1.values()) | set(lib2.PLATE1.values()) | set(lib2.TILE1.values()) | {"98138"}
+    assert {p["part"] for p in edge} <= allowed
+    # in long pieces along each straight stretch, not a patchwork of 1 x 1s (i14: "a thick stack of short tan
+    # plates... fewer, longer plates")
+    tiles = [p for p in edge if p["note"] in ("edge grass", "edge earth") and p["part"] != "98138"]
+    assert sum(max(p["hi"][0] - p["lo"][0], p["hi"][2] - p["lo"][2]) for p in tiles) / len(tiles) >= 2.5 * lib2.STUD
+    tops = {}
+    for p in edge:
+        if p["note"] in ("edge grass", "edge earth"):
+            for i in range(round((p["hi"][0] - p["lo"][0]) / lib2.STUD)):
+                for k in range(round((p["hi"][2] - p["lo"][2]) / lib2.STUD)):
+                    c = (round(p["lo"][0] / lib2.STUD) + i, round(p["lo"][2] / lib2.STUD) + k)
+                    assert c not in tops, c
+                    tops[c] = (round(p["lo"][1] / lib2.PLATE), p["part"], p["colour"])
+    assert set(tops) == ledge | kerb, "every ring cell covered once"
+    for c in kerb | reach:
+        assert tops[c][0] == 5 and tops[c][2] == lib2.OLIVE_GREEN, c
+    for c in ledge - reach - corners:
+        assert tops[c][0] == 4 and tops[c][2] == lib2.DARK_TAN, c
+    for c in corners:
+        assert tops[c] == (3, "98138", lib2.DARK_TAN)
+    bank = [p for p in edge if p["note"] == "edge bank"]
+    assert sum(p["colour"] == lib2.DARK_TAN for p in bank) >= 0.75 * len(bank)
+    assert _clashes(m) == []
+
+
+@pytest.mark.parametrize("depth", [9, 10, 13])
+def test_slope_gable_fills_the_triangle_up_to_the_roof_in_slopes(depth: int) -> None:
+    # 21325's gable infill, studs up (ideas4): courses of bricks as wide as the roof over them allows, each end a
+    # 33 or 45-degree slope running down and out under the roof, the middle rows the ridge beam's posts
+    m = lib2.Model("slope gable")
+    out = lib2.beam_roof(m, 0, 10, 0, 10, depth, "slate", seed=3, gable="slope")
+    assert m.problems == [], m.problems[:3]
+    kb = out["beam"][0]
+    for g in out["gables"]:
+        assert g["courses"] >= 4 and g["slopes"] >= 2
+        assert g["cells"] == set(range(1, depth - 1)), g["cells"]       # every row between the eave walls
+    slopes = [p for p in m.parts if p["note"] == "gable slope"]
+    assert {p["part"] for p in slopes} <= {"3040b", "4286", "60481"} and {p["colour"] for p in slopes} == {lib2.WHITE}
+    # both gable walls, studs up (no SNOT here), the posts reaching the beam's underside
+    face = [p for p in m.parts if p["note"] in ("gable plaster", "gable post", "gable slope")]
+    assert {round(p["lo"][0] / lib2.STUD) for p in face} == {0, 9}
+    assert all(abs(p["M"][1][1] - 1) < 1e-9 for p in face)
+    assert {p["colour"] for p in face if p["note"] == "gable post"} == {lib2.DARK_BROWN}
+    tops = [p for p in m.parts if p["note"] in ("gable column", "gable plaster", "gable post")
+            and abs(p["hi"][1] - kb * lib2.PLATE) < 0.5]
+    assert {round(p["lo"][0] / lib2.STUD) for p in tops} == {0, 9}
+    # nothing runs into anything but a slope's box under the roof (a slope's lattice box is its whole brick; the
+    # audit judges its sloped shape, and passed these)
+    assert [c for c in _clashes(m) if "gable slope" not in (c[1], c[3])] == []
+
+
+def test_tile_roof_lays_flat_tiles_in_a_running_bond() -> None:
+    # ideas4: the 'tile' style dresses each course in flat 1 x 2 tiles, every second course starting with a 1 x 1
+    # (a running bond), mostly dark grey: one smooth plane, no stepped slates
+    m = lib2.Model("tile roof")
+    lib2.beam_roof(m, 0, 10, 0, 12, 11, "tile", seed=3, gable="slope")
+    assert m.problems == [], m.problems[:3]
+    courses = {}
+    for p in m.parts:
+        if p["note"].startswith("tile ") and p["note"].split()[1].isdigit():
+            courses.setdefault(p["note"], []).append(p)
+    assert len(courses) >= 4
+    assert {p["part"] for ps in courses.values() for p in ps} == {"3069b", "3070b"}
+    assert not [p for p in m.parts if p["part"] == "85984"]
+    tones = [p["colour"] for ps in courses.values() for p in ps]
+    assert tones.count(lib2.DBG) >= 0.6 * len(tones) and set(tones) <= {lib2.DBG, lib2.LBG, lib2.SAND_GREEN}
+    # a running bond: the odd courses start with a 1 x 1, the even ones with a 1 x 2
+    for note, ps in courses.items():
+        k = int(note.split()[1])
+        for lean in (True, False):
+            half = sorted((p for p in ps if (p["M"][2][1] > 0) == lean), key=lambda p: p["lo"][0])
+            if half:
+                assert half[0]["part"] == ("3070b" if k % 2 else "3069b"), (note, lean)
+    assert [c for c in _clashes(m) if "gable slope" not in (c[1], c[3])] == []
+
+
+@pytest.mark.parametrize("depth", [9, 10])
+def test_steep_gable_ends_its_courses_in_65_degree_slopes(depth: int) -> None:
+    # under a 58.9-degree beam roof (21325's store pitch) the gable's infill ends in 65-degree 2 x 1 x 2 slopes
+    # (60481, as 21325's own), each filling two courses at its end, where 45-degree ends a course apart stepped
+    m = lib2.Model("steep gable")
+    out = lib2.beam_roof(m, 0, 10, 0, 12, depth, "tile", seed=3, gable="slope")
+    assert m.problems == [], m.problems[:3]
+    assert out["pitch"][0] > 55
+    steep = [p for p in m.parts if p["note"] == "gable slope" and p["part"] == "60481"]
+    assert len(steep) >= 4 and {round(p["lo"][0] / lib2.STUD) for p in steep} == {0, 11}
+    # nothing else stands in a 65-degree slope's two cells over its first course (the course it fills)
+    for s in steep:
+        over = [p for p in m.parts if p is not s and p["note"].startswith("gable")
+                and abs(p["lo"][0] - s["lo"][0]) < 1 and p["lo"][1] >= s["lo"][1] + 23 and p["lo"][1] < s["hi"][1] - 1
+                and p["lo"][2] < s["hi"][2] - 1 and p["hi"][2] > s["lo"][2] + 1]
+        assert over == [], over[:2]
+    # a shallow roof keeps its 45-degree and 33-degree ends
+    flat = lib2.Model("shallow gable")
+    lib2.beam_roof(flat, 0, 10, 0, 12, 13, "tile", seed=3, gable="slope")
+    assert not [p for p in flat.parts if p["part"] == "60481"]
+    assert [c for c in _clashes(m) if "gable slope" not in (c[1], c[3])] == []
