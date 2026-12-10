@@ -435,10 +435,12 @@ func _say_folded() -> void:
 	if _folded_bar == null or not _folded:
 		return
 	var at: Instructions.Step = current_step()
+	# In English, drawn in the language: given through tr() it had no entry
+	# ("Schritt 6 von 6") and stayed in the language it was set in (reds5).
 	if at != null and not _steps.is_empty():
-		_folded_bar.text = tr("Step %d of %d") % [at.number, _steps[-1].number]
+		_folded_bar.text = "Step %d of %d" % [at.number, _steps[-1].number]
 	else:
-		_folded_bar.text = tr("%d of %d") % [_shown, _length()]
+		_folded_bar.text = "%d of %d" % [_shown, _length()]
 
 
 ## The bar as tall as its rows, or MOST_OF_WINDOW of the window where they
@@ -1671,9 +1673,9 @@ func _say_booklet() -> void:
 		_booklet_note.text = tr("go to a step on the timeline")
 		_booklet_step_name.text = ""
 		return
-	_booklet_note.text = tr("Step %d of %d") % [at.number, _steps[-1].number]
+	_booklet_note.text = "Step %d of %d" % [at.number, _steps[-1].number]
 	var called: String = at.called()
-	_booklet_step_name.text = called if not called.is_empty() else tr("Step %d") % at.number
+	_booklet_step_name.text = called if not called.is_empty() else "Step %d" % at.number
 	_booklet_step_name.tooltip_text = _booklet_step_name.text
 
 
@@ -1868,7 +1870,7 @@ func _move_shared(follower: bool) -> void:
 func _show_follow() -> void:
 	var at: Instructions.Step = current_step()
 	if at != null:
-		_where.text = tr("Step %d of %d") % [at.number, _steps[-1].number]
+		_where.text = "Step %d of %d" % [at.number, _steps[-1].number]
 		_name_pieces(at)
 	elif not _steps.is_empty():
 		_where.text = tr("%d steps") % _steps[-1].number

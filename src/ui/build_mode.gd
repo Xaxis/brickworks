@@ -1497,6 +1497,10 @@ func show_party(board: Array, waiting: bool, joining: bool) -> void:
 		words.add_theme_font_size_override("font_size", roundi(14.0 * _pt))
 		words.modulate = Color(1, 1, 1, 0.5 if bool(one.get("left", false)) else 0.92)
 		chip.add_child(words)
+		# Held by the chip, never found as its second child: a row a fitter
+		# lets flow has its children moved into a flow inside it (TouchSizing,
+		# reds6).
+		chip.set_meta(&"words", words)
 		_party_row.add_child(chip)
 	if waiting:
 		_caption_text = "Your part is built"
@@ -1577,6 +1581,7 @@ func _party_page_state() -> Dictionary:
 	var chips: Array = []
 	if _party_row != null and _party_row.visible:
 		for chip: Node in _party_row.get_children():
-			chips.append((chip.get_child(1) as Label).text)
+			if chip.has_meta(&"words"):
+				chips.append((chip.get_meta(&"words") as Label).text)
 	return {"on": party_on, "waiting": party_waiting, "joining": party_joining, "chips": chips,
 		"next_held": _next.disabled if _next != null else false}

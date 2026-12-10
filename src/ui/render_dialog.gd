@@ -153,6 +153,11 @@ var _queue_button: Button
 var _queue_box: VBoxContainer
 ## The saved views' rows in it, and what it says with none.
 var _views_rows: VBoxContainer
+## Each saved view's row's two buttons, by the view's name ([Look from it,
+## Queue]), held as they are made: a phone's sheet lets a row too wide for it
+## flow (TouchSizing moves its children into a flow inside it), and a row read
+## by position then gave no words and no buttons (reds6, as Settings did).
+var _view_buttons: Dictionary = {}
 var _views_note: Label
 ## Whether the Queue tab is the one chosen.
 var _queue_shown: bool = false
@@ -997,6 +1002,7 @@ func _list_saved_views() -> void:
 	_views_note.text = ("None yet. View › Viewpoint › Save this view… keeps the window's view "
 		+ "with the model, to draw from again." if views.is_empty()
 		else "Queue draws a picture from it; Look from it turns the camera to it.")
+	_view_buttons.clear()
 	for name: String in SavedViews.names(views):
 		var row := HBoxContainer.new()
 		row.theme_type_variation = &"ButtonRow"
@@ -1008,18 +1014,19 @@ func _list_saved_views() -> void:
 		words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.clip_text = true
 		row.add_child(words)
-		_button(row, "Look from it", func() -> void:
+		var look: Button = _button(row, "Look from it", func() -> void:
 			var gone: String = _use_saved_view(name)
 			_status.text = gone
 			_make_default(_default)
 			_list_views()
 			_ask_preview(),
 			"Draw from this view in Render's choices")
-		_button(row, "Queue", func() -> void:
+		var queued: Button = _button(row, "Queue", func() -> void:
 			var queue: Node = _queue()
 			if queue != null and queue.call("add", null, name) == null:
 				_status.text = str(queue.get("last_refusal")),
 			"Queue a picture from this view, with Render's choices")
+		_view_buttons[name] = [look, queued]
 
 
 ## Each section of the choices shown only where it changes what is made: the
@@ -2061,10 +2068,9 @@ func controls_by_name() -> Dictionary:
 	named_controls["render_save"] = _save_button
 	named_controls["render_queue_tab"] = _queue_button
 	if _views_rows != null and _queue_shown:
-		for row: Node in _views_rows.get_children():
-			var buttons: Array[Node] = row.find_children("*", "Button", false, false)
-			var name: String = (row.get_child(0) as Label).text.trim_prefix("“").trim_suffix("”")
-			if buttons.size() == 2:
+		for name: String in _view_buttons:
+			var buttons: Array = _view_buttons[name]
+			if is_instance_valid(buttons[0]) and is_instance_valid(buttons[1]):
 				named_controls["render_view_look_" + name] = buttons[0]
 				named_controls["render_view_queue_" + name] = buttons[1]
 	# video2.

@@ -18133,6 +18133,9 @@ msgstr "%s um %s LDU verschoben"
 msgid "mirrored %s"
 msgstr "%s gespiegelt"
 
+msgid "mirrored a copy of %s"
+msgstr "Kopie von %s gespiegelt"
+
 msgid "unlocked %s"
 msgstr "%s entsperrt"
 
@@ -19104,6 +19107,41 @@ msgstr "seine Achse ist weder parallel zu dieser noch rechtwinklig dazu"
 
 msgid "no place along this one's axle meshes them"
 msgstr "keine Stelle entlang der Achse dieses Rads lässt sie ineinandergreifen"
+
+# The gear in hand on an axle, what it meshes (Builder._mesh_words), said
+# after where it is: read by langpat's builder lines (reds5)
+msgid "in mesh with %s"
+msgstr "greift in %s"
+
+msgid "meshing %s"
+msgstr "greift in %s"
+
+msgid "%s beside it"
+msgstr "%s daneben"
+
+msgid "%d teeth to %d"
+msgstr "%d Zähne zu %d"
+
+msgid "%d teeth to a worm"
+msgstr "%d Zähne zu einer Schnecke"
+
+msgid "a worm to %d teeth"
+msgstr "eine Schnecke zu %d Zähnen"
+
+msgid "%s, once it is slid along its axle: %s"
+msgstr "%s, sobald es auf seiner Achse verschoben ist: %s"
+
+msgid "%s does not mesh: %s"
+msgstr "%s greift nicht: %s"
+
+msgid "%s meshes it only past the axle's end"
+msgstr "%s greift erst hinter dem Ende der Achse"
+
+msgid "%s meshes it where %s is in the way"
+msgstr "%s greift dort, wo %s im Weg ist"
+
+msgid "meshing nothing here: it meshes %s %s studs along the axle"
+msgstr "greift hier in nichts: in %s greift es %s Noppen weiter entlang der Achse"
 
 msgid "their axles are %s LDU apart where %s and %s mesh at %s, %s LDU too %s"
 msgstr "ihre Achsen liegen %s LDU auseinander, wo %s und %s bei %s ineinandergreifen, %s LDU zu %s"
