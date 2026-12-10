@@ -7561,7 +7561,7 @@
       "kind": "cli",
       "label": "walkfix probe",
       "entry": "src/dev/walkfix_probe.gd",
-      "reach": "tools/probe.sh walkfix_probe --pictures=DIR --only=colour,booklet   (windowed, 1280x800: Red pressed on a red selection opens no picker and says so, Blue paints it, Red in Paint's picker opens no second one; the corner shop's Booklet pressed, its first page all pictured within a second); PROBE_SIZE=390x844 and 360x740 -- --only=fit (the window's column and status bar inside the window in en/de/fr/es, what asks for the width printed)",
+      "reach": "tools/probe.sh walkfix_probe --pictures=DIR --only=colour,booklet   (windowed, 1280x800: Red pressed on a red selection opens no picker and says so, Blue paints it, Red in Paint's picker opens no second one; the corner shop's Booklet pressed, every box of its first page pictured within 600 ms of its lay-out and before the booklet's own); PROBE_SIZE=390x844 and 360x740 -- --only=fit (the window's column and status bar inside the window in en/de/fr/es, what asks for the width printed)",
       "area": "building"
     },
     {

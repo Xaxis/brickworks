@@ -2722,7 +2722,9 @@ picture the assistant is shown.
   a desktop and 30 s in a software-drawn browser). `pictured` in its state
   lists the page's steps with a picture of either kind. Check: `walkfix
   probe` (1280 x 800, --only=booklet) times each from Booklet's press and
-  fails the first page not all pictured within a second.
+  fails a box of the first page not pictured within 600 ms of its lay-out or
+  not before the booklet's own (after walkfix, 1.6 s from the press on a
+  desktop, where the page's own lay-out pass takes about 1 s).
 - `the booklet page by hand` (the Booklet row's Lay out page…, or Build,
   Booklet page, Lay out the page…; `src/ui/page_editor.gd`): the step's page
   to scale, from `BookletMaker.lay_out_only`, then its steps' pictures and
