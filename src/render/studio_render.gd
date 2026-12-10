@@ -91,6 +91,20 @@ const HDRIS: Dictionary = {
 	"window": ["Window light", "res://assets/hdri/photo_studio_loft_hall.hdr"],
 	"daylight": ["Daylight", "res://assets/hdri/kloofendal_48d_partly_cloudy_puresky.hdr"],
 }
+## heroshot: a place of the person's own, their .hdr read on this device
+## (StudioPanorama.own, RenderDialog's Your own .hdr… or a file dropped on
+## Render), lit by as the three above are under the lighting OWN. Held for
+## this run only: never saved, sent, or kept with the model.
+const OWN := "own"
+static var own_light: StudioPanorama = null
+## Its file's name, for Render's Lighting to say.
+static var own_name: String = ""
+
+
+## Whether [param lighting] is a photographed place: one of HDRIS, or the
+## person's own while one is read.
+static func is_place(lighting: String) -> bool:
+	return HDRIS.has(lighting) or (lighting == OWN and own_light != null)
 
 ## A photograph's staging (photoreal7, RenderSettings.stage), Best path traced
 ## in the product look: what the model stands on, lit as any surface is
@@ -447,7 +461,8 @@ const RIG_HEADING := -0.6108652  # -35 degrees
 ## drawn in pieces.
 const MOST_PIXELS_WEB := 1920 * 1088
 const MOST_SIDE_DESKTOP := 4096
-## How much of the frame the model fills.
+## How much of the frame the model fills, unless the render asks for its
+## own (RenderSettings.framing: the Hero's room round the model).
 const FILL := 0.82
 ## The key light's size, as an angle across, for Best's area light.
 const KEY_SPREAD := 0.12
@@ -1791,6 +1806,7 @@ func aim(settings: RenderSettings, bounds: AABB, turning: bool = false,
 	var shot := Shot.new()
 	shot.fov = settings.fov_degrees()
 	var aspect: float = float(settings.size.x) / float(maxi(settings.size.y, 1))
+	var fill: float = FILL if settings.framing <= 0.0 else clampf(settings.framing, 0.3, 0.95)
 	var frame: AABB = bounds
 	if turning:
 		# Every way round: the circle the footprint sweeps, as a square.
@@ -1817,8 +1833,8 @@ func aim(settings: RenderSettings, bounds: AABB, turning: bool = false,
 		# lens, a phone's tall view of the corner shop came out a third of the
 		# picture's width in a white field (uxaudit7 #4).
 		shot.basis = from.basis.orthonormalized()
-		shot.origin = _fit(shot.basis, frame, shot.fov, aspect) if points.is_empty() \
-			else _fit_points(shot.basis, points, shot.fov, aspect)
+		shot.origin = _fit(shot.basis, frame, shot.fov, aspect, fill) if points.is_empty() \
+			else _fit_points(shot.basis, points, shot.fov, aspect, fill)
 	elif view == "current" and seen and not settings.on_what_moves and not square:
 		# Closer than the whole model (a detail looked at), or a view saved
 		# with it: framed as the window frames it.
@@ -1838,8 +1854,9 @@ func aim(settings: RenderSettings, bounds: AABB, turning: bool = false,
 		elif view != "current":
 			direction = Vector3(VIEWS[view][1])
 		shot.basis = _looking_from(direction.normalized())
-		shot.origin = _fit(shot.basis, frame, shot.fov, aspect) if points.is_empty() or turning \
-			else _fit_points(shot.basis, points, shot.fov, aspect)
+		shot.origin = _fit(shot.basis, frame, shot.fov, aspect, fill) \
+			if points.is_empty() or turning \
+			else _fit_points(shot.basis, points, shot.fov, aspect, fill)
 	# Clip planes round the model and the sweep behind it; the focus across
 	# what is framed.
 	var clipped: AABB = frame if whole.size == Vector3.ZERO else frame.merge(whole)
@@ -1927,17 +1944,19 @@ static func wholly_seen(eye: Transform3D, box: AABB, sight: Rect2) -> bool:
 	return true
 
 
-static func _fit(basis: Basis, box: AABB, fov: float, aspect: float) -> Vector3:
+static func _fit(basis: Basis, box: AABB, fov: float, aspect: float,
+		fill: float = FILL) -> Vector3:
 	var corners := PackedVector3Array()
 	for n: int in 8:
 		corners.append(_corner(box, n))
-	return _fit_points(basis, corners, fov, aspect)
+	return _fit_points(basis, corners, fov, aspect, fill)
 
 
-## As [method _fit], every one of [param points] inside the frame.
+## As [method _fit], every one of [param points] inside the frame, filling
+## [param fill] of it.
 static func _fit_points(basis: Basis, points: PackedVector3Array, fov: float,
-		aspect: float) -> Vector3:
-	var tan_up: float = tan(deg_to_rad(fov) * 0.5) * FILL
+		aspect: float, fill: float = FILL) -> Vector3:
+	var tan_up: float = tan(deg_to_rad(fov) * 0.5) * fill
 	var tan_across: float = tan_up * aspect
 	var box := AABB(points[0], Vector3.ZERO)
 	for point: Vector3 in points:
@@ -3717,6 +3736,8 @@ func _tented(settings: RenderSettings) -> bool:
 ## The photographed place a staged table's room is (photoreal7): the light
 ## asked for when it is one, otherwise STAGE_ROOM.
 func _room_of(settings: RenderSettings) -> StudioPanorama:
+	if settings.lighting == OWN and own_light != null:
+		return own_light
 	var key: String = settings.lighting if HDRIS.has(settings.lighting) else STAGE_ROOM
 	if not _panoramas.has(key):
 		var made: StudioPanorama = StudioPanorama.read(WebPacks.hdri(str(HDRIS[key][1])))
@@ -4240,6 +4261,10 @@ var _panorama_in_use: StudioPanorama = null
 ## The panorama for a lighting choice, read once.
 func _panorama(lighting: String) -> StudioPanorama:
 	_panorama_in_use = null
+	# heroshot: the person's own, read already (StudioPanorama.own).
+	if lighting == OWN:
+		_panorama_in_use = own_light
+		return own_light
 	if not HDRIS.has(lighting):
 		return null
 	if not _panoramas.has(lighting):

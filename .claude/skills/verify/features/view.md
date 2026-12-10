@@ -3,7 +3,7 @@
 Looking at the model: the camera, what the keys do, the booklet, mosaics, and the
 picture the assistant is shown.
 
-<!-- covers: ui:navigation presets, ui:left-button navigation, ui:view cube, ui:light and dark theme, ui:split view, ui:camera controls, cli:the wheel and trackpad in a browser, ui:controls panel and hint, ui:keys of one's own, ui:colour keys, ui:what's this, ui:the panel asked for last in front, ui:pointer cursors, lib:renders for the critique, lib:studs written on the render, ui:build steps, cli:score the steps against real sets' authors, cli:build a model from its booklet's pages, cli:the same plans from two checkouts, ui:the author's steps, cli:the author's steps in a browser, ui:the booklet, ui:the booklet as a PDF and as PNG pages, ui:the booklet by hand, ui:the booklet page by hand, cli:the booklet by hand in a browser, ui:mosaic, lib:LEGO Art layout, lib:LEGO Art plans, ui:LEGO Art designed by Claude, cli:LEGO Art in a browser, lib:finishes, lib:true colour, ui:build animation, ui:cut-away, ui:x-ray, ui:stress view, cli:technic stress probe, ui:strengthen a weak joint, cli:strengthen probe, ui:fix it: stability proposes the fix, cli:fixit probe, cli:fixit look probe, ui:lift by a part, cli:loadtest probe, ui:swing by a part, cli:swoosh probe, cli:see inside in a browser, cli:drawn in a browser, ui:drawing only what changed, ui:photo-real render, lib:studio renderer, lib:product look, lib:staged product photographs, lib:no two parts alike, cli:product look in a browser, cli:photographed light in a browser, ui:motions panel, lib:posing joints, lib:keyframed animation, cli:animation probe, cli:animation walk, lib:motions, lib:playing motions, cli:motions probe, cli:motions panel probe, cli:motions render probe, ui:building video, cli:buildvideo probe, cli:render open check, cli:typing probe, cli:cad task frames, cli:cad task frames in a browser, cli:big models stay fast, lib:quitting cleanly, cli:quit probe, ui:a lighter look where frames are slow, ui:reference picture, ui:any step in one go, cli:steps3 probe, cli:steps_to probe, cli:steps_kept probe, cli:heldsteps probe, ui:find a step by what it places, cli:stepsearch probe, ui:a follower's bar, cli:follower probe, ui:the booklet's Studio extras, cli:booklet3 probe, cli:booklet safe probe, cli:a file's booklet runs nothing in a browser, ui:the booklet's page setup, cli:pagesetup probe, ui:what is set in the booklet kept over an open, cli:pullkept probe, lib:path tracer, ui:render queue, cli:pathtrace probe, cli:photoreal probe, cli:photoreal judge, cli:photoreal cycles, ui:stud directions, ui:connection points, cli:jointmarks probe, ui:saved views, cli:savedviews probe, ui:two fingers' twist, cli:twist probe, ui:finger taps to undo and redo and turn, cli:phonefingers probe, ui:the booklet's own cover and colours, cli:booklook probe, ui:lights in the model, cli:lights probe, cli:lostfeat probe, ui:edges and studs, cli:edges probe, ui:moving renders kept as a GIF, cli:video2 probe, ui:a long job says when it is done, cli:donenote probe, lib:line art and comic looks, cli:lineart probe, ui:a step's name, cli:stepnames probe, cli:stepnames2 probe, lib:driving along a path, cli:drive probe, ui:page editor motions and simulate by finger, cli:phonepanels probe, ui:the view kept over the floor and on the model, cli:viewfloor probe, lib:camera keys in a motion, cli:camerakeys probe, cli:smalls12 probe, lib:where hands leave their marks, lib:the stage matched to the photographs, lib:moulded edges, lib:high-key exposure on white, ui:the steps bar on a phone, lib:a large source on a table, ui:plastic new or played with, lib:path tracer in a browser -->
+<!-- covers: ui:navigation presets, ui:left-button navigation, ui:view cube, ui:light and dark theme, ui:split view, ui:camera controls, cli:the wheel and trackpad in a browser, ui:controls panel and hint, ui:keys of one's own, ui:colour keys, ui:what's this, ui:the panel asked for last in front, ui:pointer cursors, lib:renders for the critique, lib:studs written on the render, ui:build steps, cli:score the steps against real sets' authors, cli:build a model from its booklet's pages, cli:the same plans from two checkouts, ui:the author's steps, cli:the author's steps in a browser, ui:the booklet, ui:the booklet as a PDF and as PNG pages, ui:the booklet by hand, ui:the booklet page by hand, cli:the booklet by hand in a browser, ui:mosaic, lib:LEGO Art layout, lib:LEGO Art plans, ui:LEGO Art designed by Claude, cli:LEGO Art in a browser, lib:finishes, lib:true colour, ui:build animation, ui:cut-away, ui:x-ray, ui:stress view, cli:technic stress probe, ui:strengthen a weak joint, cli:strengthen probe, ui:fix it: stability proposes the fix, cli:fixit probe, cli:fixit look probe, ui:lift by a part, cli:loadtest probe, ui:swing by a part, cli:swoosh probe, cli:see inside in a browser, cli:drawn in a browser, ui:drawing only what changed, ui:photo-real render, lib:studio renderer, lib:product look, lib:staged product photographs, lib:no two parts alike, cli:product look in a browser, cli:photographed light in a browser, ui:motions panel, lib:posing joints, lib:keyframed animation, cli:animation probe, cli:animation walk, lib:motions, lib:playing motions, cli:motions probe, cli:motions panel probe, cli:motions render probe, ui:building video, cli:buildvideo probe, cli:render open check, cli:typing probe, cli:cad task frames, cli:cad task frames in a browser, cli:big models stay fast, lib:quitting cleanly, cli:quit probe, ui:a lighter look where frames are slow, ui:reference picture, ui:any step in one go, cli:steps3 probe, cli:steps_to probe, cli:steps_kept probe, cli:heldsteps probe, ui:find a step by what it places, cli:stepsearch probe, ui:a follower's bar, cli:follower probe, ui:the booklet's Studio extras, cli:booklet3 probe, cli:booklet safe probe, cli:a file's booklet runs nothing in a browser, ui:the booklet's page setup, cli:pagesetup probe, ui:what is set in the booklet kept over an open, cli:pullkept probe, lib:path tracer, ui:render queue, cli:pathtrace probe, cli:photoreal probe, cli:photoreal judge, cli:photoreal cycles, ui:stud directions, ui:connection points, cli:jointmarks probe, ui:saved views, cli:savedviews probe, ui:two fingers' twist, cli:twist probe, ui:finger taps to undo and redo and turn, cli:phonefingers probe, ui:the booklet's own cover and colours, cli:booklook probe, ui:lights in the model, cli:lights probe, cli:lostfeat probe, ui:edges and studs, cli:edges probe, ui:moving renders kept as a GIF, cli:video2 probe, ui:a long job says when it is done, cli:donenote probe, lib:line art and comic looks, cli:lineart probe, ui:a step's name, cli:stepnames probe, cli:stepnames2 probe, lib:driving along a path, cli:drive probe, ui:page editor motions and simulate by finger, cli:phonepanels probe, ui:the view kept over the floor and on the model, cli:viewfloor probe, lib:camera keys in a motion, cli:camerakeys probe, cli:smalls12 probe, lib:where hands leave their marks, lib:the stage matched to the photographs, lib:moulded edges, lib:high-key exposure on white, ui:the steps bar on a phone, lib:a large source on a table, ui:plastic new or played with, lib:path tracer in a browser, ui:hero picture, ui:your own hdr light -->
 
 ## Sub-features
 
@@ -3821,6 +3821,52 @@ picture the assistant is shown.
   the median, round 59's 13-14 (`meas62.py` in
   bench/results/photoreal62-2026-12-03/scripts); New plastic, the window
   look and the desk byte for byte as round 59's (`bytes62.sh`).
+- `hero picture` (`RenderDialog.hero`, `_pick_hero`, `hero_picture`,
+  `hero_drawn`; `RenderSettings.use_hero`, `hero_backdrop`, `HERO_*`,
+  `framing`; `StudioRender._fit_points`'s fill; `Main.hero_of_model`,
+  `draw_hero`; `SharePanel._use_hero`, `_show_hero`, `_covered`; heroshot,
+  beatall AHEAD #7): Render's Hero, first among Picture's choices (none for
+  a turntable, an animation or a building), its backdrops Light (white
+  paper: judged blind it beat today's Best, where the gradient sweep lost),
+  Dark (the dark sweep's pool) and Clear (transparent, its
+  contact shadow kept) beside it. One press sets Best, Product, New plastic,
+  the three-quarter view, 70 mm, framing 0.70, studio light, no stage, no
+  depth of field, 4K (1080p in a browser), shows them in the choices below,
+  and draws; the picture is held for Save. A Hero drawn (here or by Share)
+  is the model's until its next edit (`BrickWorld.model_revision`) or
+  another model: Share's link and card use it (an opaque PNG cut to the
+  card's 1200x630, its thumb from it, no CardPhoto after); with none, Share
+  offers Use a Hero picture, which draws one at 1920x1008 there. Check:
+  `tools/probe.sh hero_probe -- --pictures=DIR` (41 checks: the section, the
+  press and every choice, 3840x2160 drawn, Save the primary, the model's
+  span under 70% and roomier than FILL's, Share with and without a Hero,
+  the publish's pictures); timing and pictures:
+  `tools/probe.sh render_probe -- --model=models/corner_shop.ldr
+  --hero=light --size=1920x1080 --picture=FILE` (the shop 20 s on the RX
+  6700 XT, 4K 60 s); blind judging: `render_probe -- --model=tools/photoreal/
+  models/set_6532.mpd --arms=best,hero --seeds=1,2 --bench_shot=set_6532
+  --size=1024x1024 --pictures=DIR`, then `tools/bench/photoreal.py solo
+  best=DIR/best_d1 ... hero=DIR/hero_d1 ... --only set_6512,set_6532,
+  set_6657,set_6660 --base best` (bench/results/heroshot-2026-12-10/judge).
+- `your own hdr light` (`HdrFile`, src/ui/hdr_file.gd;
+  `StudioPanorama.radiance_size`, `_scanlines_broken`, `own`, `from_image`,
+  `OWN_MOST`, `OWN_WIDEST`, `OWN_KEPT`; `StudioRender.OWN`, `own_light`,
+  `is_place`; `RenderDialog._ask_own_light`, `own_light`, `OWN_PICK`;
+  heroshot): Render's Lighting, Your own .hdr… (the desktop's file dialog
+  opening in Downloads, a browser's own picker, which refuses a file over
+  32 MB by its size before reading it), or an .hdr dropped on the window
+  while Render is open (read by its length first). Checked before Godot's
+  reader sees a byte: 32 MB at most, #?RADIANCE or #?RGBE, FORMAT
+  32-bit_rle_rgbe if named, -Y H +X W, at most 4096 across and twice as
+  wide as tall, and every scanline's runs walked (Godot's reader loops for
+  ever on a run of 0 or one cut short, and writes past the picture on one
+  too long: a cut-short file hung it). Read through a file of the app's own,
+  removed at once; kept at 2048x1024 at most; held for the run only, never
+  sent, saved or kept with the model; listed as "NAME (yours)". Check:
+  `hero_probe` (each refusal said, a real one read and learnt, nothing left
+  in user://, Lighting own and the draft lit by it, a dropped one read, one
+  over the cap refused by its length); headless, its edge checks alone:
+  `godot --headless --path . --script src/dev/hero_probe.gd`.
 - `a large source on a table` (`RenderSettings.source` and `source_*`,
   `StudioRender.SOURCE_LEVEL` 128 and `SOURCE_KEY` 0.05, `_source_rows`;
   photoreal14, on by default from photoreal16 to photoreal44, now only where

@@ -8779,6 +8779,14 @@
       "tests": []
     },
     {
+      "id": "ui:hero picture",
+      "kind": "ui",
+      "entry": "src/ui/render_dialog.gd",
+      "reach": "tools/probe.sh hero_probe -- --pictures=DIR  (heroshot, beatall AHEAD #7: Render's Hero, first in Picture's choices, Light/Dark/Clear beside it; one press sets RenderSettings.use_hero and draws; Main.hero_of_model; Share's Use a Hero picture, SharePanel._use_hero and _pictures)  /  tools/probe.sh render_probe -- --model=models/corner_shop.ldr --hero=light --size=1920x1080 --picture=FILE",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "ui:hide and show only",
       "kind": "ui",
       "entry": "src/ui/edit_verbs.gd",
@@ -11284,6 +11292,14 @@
         "tests/test_designer_period.py",
         "tests/test_designers.py"
       ]
+    },
+    {
+      "id": "ui:your own hdr light",
+      "kind": "ui",
+      "entry": "src/ui/hdr_file.gd",
+      "reach": "tools/probe.sh hero_probe -- --pictures=DIR  (heroshot: Render's Lighting, Your own .hdr\u2026, or an .hdr dropped on Render; StudioPanorama.radiance_size checks size, header and every scanline before Godot's reader; StudioPanorama.own, StudioRender.OWN and own_light; read on the device, never sent)",
+      "area": "view",
+      "tests": []
     },
     {
       "id": "ui:your own picture as your avatar",
