@@ -4666,6 +4666,106 @@ func _steps_revealed(ids: Dictionary) -> void:
 		_world.show_only(ids)
 
 
+## The studio's timeline stepped (Next, Back, a step's cell, a step found):
+## the view framed on what the step adds and what it stands on, from the way
+## it looks now. Step 1 of the corner shop was one 1×1 on a 32×32 plate seen
+## from across the room, as the whole model had been framed (uxaudit7 #7).
+## Play and a drag along the timeline leave the view be: they look at the
+## whole. The viewer turns as the booklet does (_light_step), the studio keeps
+## the builder's way round.
+func _frame_step() -> void:
+	if not _viewing.is_empty() or _layer == &"simple" or _camera.is_held():
+		return
+	var box: AABB = step_box(_steps.current_step())
+	if box.size.length_squared() <= 0.0:
+		return
+	_camera.frame(box)
+	_step_framed = true
+
+
+## The view framed on a step ([method _frame_step]) and the timeline shut: the
+## whole model back in view, from the same way round.
+func _frame_whole_after_steps() -> void:
+	if not _step_framed:
+		return
+	_step_framed = false
+	if _viewing.is_empty() and not _camera.is_held():
+		_camera.frame(_built_bounds())
+
+
+## The view is on a step of the timeline's, not the whole model.
+var _step_framed: bool = false
+
+
+## What [param at] adds and what it stands on and goes beside: the parts up
+## on the timeline (the plate under them too) within a fifth of the whole
+## model across of the new ones, as the step player frames a page
+## (BuildSteps.view), never less than the new parts. Empty for no step.
+func step_box(at: Instructions.Step) -> AABB:
+	if at == null:
+		return AABB()
+	var ids: Array = Array(at.brick_ids)
+	for copy: PackedInt64Array in at.copies:
+		ids.append_array(Array(copy))
+	var fresh := AABB()
+	var any: bool = false
+	for brick_id: Variant in ids:
+		var brick: BrickWorld.Brick = _world.get_brick(int(brick_id))
+		var part: Lbm.PartMesh = _library.mesh_for(brick.part_id) if brick != null else null
+		if part == null:
+			continue
+		var one: AABB = (brick.transform * part.bounds).abs()
+		fresh = one if not any else fresh.merge(one)
+		any = true
+	if not any:
+		return AABB()
+	var whole: AABB = _camera_box()
+	for brick_id: Variant in _store.scenery:
+		var plate: BrickWorld.Brick = _world.get_brick(int(brick_id))
+		var mesh: Lbm.PartMesh = _library.mesh_for(plate.part_id) if plate != null else null
+		if mesh != null:
+			whole = whole.merge((plate.transform * mesh.bounds).abs())
+	# A fifth of the model across, and never less than the new parts' own
+	# size again on each side: framed on them alone, step 1 was its 1×1
+	# filling the view with nothing round it to say where it goes.
+	var reach: float = maxf(whole.size.length() * BuildSteps.CLOSE_BELOW,
+		fresh.size.length() * STEP_ROOM)
+	var near: AABB = fresh.grow(maxf(reach - fresh.size.length(), 0.0) * 0.5)
+	# What is up on the timeline inside that reach: what the step stands on
+	# and beside, not the empty air where later steps go.
+	var box: AABB = fresh
+	for brick: BrickWorld.Brick in _world.bricks():
+		if _ahead.has(brick.id) or brick.hidden:
+			continue
+		var part: Lbm.PartMesh = _library.mesh_for(brick.part_id)
+		if part == null:
+			continue
+		var cut: AABB = (brick.transform * part.bounds).abs().intersection(near)
+		if cut.has_volume():
+			box = box.merge(cut)
+	# Never tighter across than that reach, at the step's foot: what it stands
+	# on may not be up yet (the corner shop's first step is a 1×1 that comes
+	# before its plate), and the ground round it says where it goes. Low on
+	# the model, down to the floor.
+	# Never past the whole model's own footprint: a big step's reach is three
+	# times its size, and 346-2's step 5 came out a ninth of the view.
+	var foot: float = whole.position.y if fresh.position.y - whole.position.y <= ON_THE_FLOOR \
+		else box.position.y
+	var low := Vector2(maxf(near.position.x, whole.position.x), maxf(near.position.z, whole.position.z))
+	var high := Vector2(minf(near.end.x, whole.end.x), minf(near.end.z, whole.end.z))
+	if high.x > low.x and high.y > low.y:
+		box = box.merge(AABB(Vector3(low.x, foot, low.y), Vector3(high.x - low.x, 0.0, high.y - low.y)))
+	return box
+
+
+## How far across a step's frame reaches at least, as a share of its new
+## parts' own size ([method step_box]).
+const STEP_ROOM := 3.0
+## How far over the model's foot a step's new parts may begin and still stand
+## on its floor, in LDU: two bricks' height.
+const ON_THE_FLOOR := 48.0
+
+
 ## The timeline's bricks on screen as a count of its order (StepsBar.
 ## reveal_upto): a count raised or lowered in each batch, and the parts
 ## not yet put on, which the pointer passes through, changed by the step's
@@ -9401,6 +9501,8 @@ func _build_ui() -> void:
 	_steps.front_at = _front_at
 	_steps.reveal.connect(_steps_revealed)
 	_steps.reveal_upto.connect(_steps_revealed_upto)
+	_steps.stepped.connect(_frame_step)
+	_steps.closed.connect(_frame_whole_after_steps)
 	_steps.export_wanted.connect(_booklet_wanted)
 	_steps.edit_wanted.connect(func(op: String) -> void: _shell.edit_steps(op))
 	_steps.look_wanted.connect(func(op: String) -> void: _shell.edit_look(op))
@@ -11829,13 +11931,23 @@ func _booklet_wanted() -> void:
 	if BookletTab.tab_asked():
 		await booklet_to("tab")
 		return
-	# Printed from the window (uxaudit5 #1): drawn into a frame of the app's
-	# own page, out of sight, and the browser's print asked for once it is
-	# whole. It opened a tab of its own, with its own bar, type and mark.
-	BookletTab.open_frame()
+	# Printed from a tab opened at once, in the press (a browser opens one only
+	# in answer to a click), its pages put in as each is drawn: the cover first,
+	# read while the rest come, and the browser's print asked for once it is
+	# whole. Drawn out of sight into a frame of the window's page, the corner
+	# shop's Print showed a 12 px bar for minutes and no tab (uxaudit7 #5). The
+	# tab is the booklet's own pages, the app's mark on them (uxaudit5 #1).
+	# A browser that blocks the tab has it drawn into the frame, as before.
+	BookletTab.open()
+	var in_tab: bool = BookletTab.is_open()
+	if not in_tab:
+		BookletTab.open_frame()
 	var made: String = await _export_booklet()
 	if is_instance_valid(_booklet_out) and _booklet_out.shown and made != BOOKLET_CHANGED:
-		BookletTab.print_frame()
+		if in_tab:
+			BookletTab.print_tab()
+		else:
+			BookletTab.print_frame()
 
 
 ## Whether a booklet is being drawn (BookletMaker.busy), or its bar is up
@@ -14388,6 +14500,11 @@ func _toggle_steps(resume: bool = true) -> void:
 	if _layer == &"simple":
 		return
 	await _steps.start(_world, _library, _store.scenery, resume)
+	# Opened on a step on the way (the first, or where it was left), framed
+	# on it as a step pressed to is: the corner shop's step 1 was a lone 1×1
+	# seen from across the room (uxaudit7 #7).
+	if _steps.short_of_end():
+		_frame_step()
 
 
 ## The tool bar's Booklet (stepsbar): how each step prints, in its panel
@@ -14401,12 +14518,15 @@ func toggle_booklet() -> void:
 			_steps.open_more()
 		return
 	if _steps.booklet_open():
-		_steps.show_booklet(false)
+		_steps.close_booklet()
 		return
-	if not _steps.is_playing_back():
+	# Opened here, the timeline is the Booklet's to shut again as it closes
+	# (uxaudit7 #3: closed, it left the corner shop cut at step 16).
+	var opening: bool = not _steps.is_playing_back()
+	if opening:
 		await _toggle_steps()
 	if _steps.is_playing_back():
-		_steps.show_booklet(true)
+		_steps.show_booklet(true, opening)
 
 
 func _on_model_changed() -> void:

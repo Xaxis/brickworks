@@ -284,6 +284,10 @@ var eye_transform: Transform3D = Transform3D()
 var eye_fov: float = 0.0
 var eye_orthogonal: bool = false
 var eye_focus: Vector3 = Vector3.ZERO
+## What of that view the person saw (StudioRender.sight_of): the part of the
+## window the model is seen in, as the tangents off the eye's axis. Rect2()
+## for a saved view, which is drawn exactly as it was framed.
+var eye_sight: Rect2 = Rect2()
 ## A view saved with the model (SavedViews) the picture is from, by its name,
 ## or "": the eye above is then that view's, with [member view] "current", so
 ## a render of it is drawn from there whatever the window looks at.
@@ -297,6 +301,7 @@ func keep_eye(camera: Camera3D) -> void:
 	eye_orthogonal = camera.projection == Camera3D.PROJECTION_ORTHOGONAL
 	eye_focus = camera.call("focus_now") if camera.has_method("focus_now") \
 		else camera.global_position - camera.global_transform.basis.z * 100.0
+	eye_sight = StudioRender.sight_of(camera)
 
 
 ## Draw from [param kept], a view saved with the model (SavedViews), as the
@@ -309,6 +314,7 @@ func keep_view(kept: Dictionary, camera: Camera3D) -> void:
 	eye_fov = camera.fov if camera != null else 45.0
 	eye_orthogonal = bool(kept.get("square", false))
 	eye_focus = SavedViews.focus_of(kept)
+	eye_sight = Rect2()
 
 
 ## The view no longer a saved one, nor where the window looked from when
