@@ -510,7 +510,16 @@ var look: Environment
 var rig_lights: Array[DirectionalLight3D] = []
 
 var _built: bool = false
-var _busy: bool = false
+var _busy: bool = false:
+	set(value):
+		if value != _busy:
+			drawing += 1 if value else -1
+		_busy = value
+## How many renderers are drawing now, in the whole app: a booklet drawn for
+## print waits while a render is (BookletMaker._idle_turn), as for an act.
+## The corner shop's render sat "Setting up the model" on a black panel for
+## over 30 s while the print's steps took the frames (uxaudit7 #4 and #5).
+static var drawing: int = 0
 var _cancelled: bool = false
 var _floats: bool = true
 
@@ -4134,6 +4143,9 @@ func _exit_tree() -> void:
 	if _tracer != null:
 		_tracer.release()
 		_tracer = null
+	# Gone mid-render (the panel freed, the app quitting): no longer drawing,
+	# or a booklet would wait on it for ever (drawing).
+	_busy = false
 
 
 ## The picture cut into pieces no bigger than this renderer draws at once,

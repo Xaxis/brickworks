@@ -2055,10 +2055,11 @@ func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
 ## the person acts (Wake.acting: a key, a click, a drag in the last moment)
 ## no picture starts and none is put in, those under way finishing, so their
 ## act gets its frames; Ctrl+K took 80 s to open while the corner shop's
-## steps were drawn. A page laid out by hand ([member only]) is what the
+## steps were drawn. A render being drawn (StudioRender.drawing) is waited
+## for the same way. A page laid out by hand ([member only]) is what the
 ## person is looking at, and is drawn at once.
 func _idle_turn() -> void:
-	while only.is_empty() and Wake.acting() and not _stopped():
+	while only.is_empty() and (Wake.acting() or StudioRender.drawing > 0) and not _stopped():
 		await get_tree().process_frame
 
 
