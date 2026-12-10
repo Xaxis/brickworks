@@ -4300,7 +4300,7 @@ func challenge_about() -> Dictionary:
 	return _challenge_line.call("about")
 
 
-## Tools › This month's challenge…: its rules over the model, ticked on it,
+## Tools › Challenge › This month's challenge…: its rules over the model, ticked on it,
 ## with Test it, Publish to enter and See the challenge (ChallengeLine). The
 ## command search had nothing for "challenge" (uxaudit5): it was only a line
 ## of the bell's, gone once read.
@@ -14362,8 +14362,11 @@ func _show_notices() -> void:
 
 
 ## Each note of the strip as a line of the bell's list (Notices): shown, its
-## words and its first button's; gone, its line gone. Each note kept where it
-## was made, for what it does: only its showing moves.
+## words and its first button's, or every choice a note names as its own
+## (bell_acts: both of the storage offer's downloads, the full account's
+## Delete old models and See Pro), the bell having kept one button a line
+## (reds4, 12-09). Gone, its line gone. Each note kept where it was made, for
+## what it does: only its showing moves.
 func _notes_to_bell() -> void:
 	for note: Node in _notices.get_child(0).get_children():
 		var line := note as Control
@@ -14382,9 +14385,16 @@ func _notes_to_bell() -> void:
 		var said: String = " ".join(words).strip_edges()
 		if said.is_empty():
 			continue
+		if line.has_method(&"bell_acts"):
+			act.assign((line.call(&"bell_acts") as Array).filter(func(choice: Button) -> bool:
+				return choice.visible and not choice.text.strip_edges().is_empty()))
 		var button: Button = act[0] if not act.is_empty() else null
+		var more: Array = []
+		for choice: Button in act.slice(1):
+			more.append([choice.text, func() -> void: choice.pressed.emit()])
 		Notices.post(key, said, button.text if button != null else "",
-			(func() -> void: button.pressed.emit()) if button != null else Callable())
+			(func() -> void: button.pressed.emit()) if button != null else Callable(), "", "", false, false,
+			"", Callable(), more)
 
 
 ## [param node]'s words in sight, and its buttons with words, in order.

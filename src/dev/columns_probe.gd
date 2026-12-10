@@ -344,8 +344,9 @@ func _fields_out_of_sight() -> Array:
 
 
 func _name_of(field: Control) -> String:
+	# A picture alone (an icon button) by its node's name: "" named nothing.
 	if field is Button:
-		return "\"%s\"" % (field as Button).text
+		return "\"%s\"" % (field as Button).text if not (field as Button).text.is_empty() else str(field.name)
 	var at: int = field.get_index()
 	var label := field.get_parent().get_child(at - 1) as Label if at > 0 else null
 	return label.text if label != null else field.name
@@ -355,14 +356,17 @@ func _name_of(field: Control) -> String:
 ## person cannot see without scrolling: the card's colour, position and
 ## rotation, its step, and the actions, each wholly inside the panel's
 ## scroller and the window. The model's facts under them may scroll on a
-## short window (docs/STUDIO_LAYOUT.md: a long panel scrolls).
+## short window (docs/STUDIO_LAYOUT.md: a long panel scrolls). The head's
+## own controls stand above the scroller and never scroll (its fold, since
+## panelfold on 12-07): each is judged wholly inside the panel and the window.
 func _frame_fields_out_of_sight() -> Array:
 	var panel: Control = (_main.get("_frame") as Node).get("inspector")
 	if panel == null or not panel.is_visible_in_tree():
 		return ["the whole panel"]
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size)
 	var scroll: ScrollContainer = panel.find_child("Scroll", true, false) as ScrollContainer
-	var window: Rect2 = scroll.get_global_rect().intersection(Rect2(Vector2.ZERO,
-		root.get_visible_rect().size))
+	var window: Rect2 = scroll.get_global_rect().intersection(screen)
+	var whole: Rect2 = panel.get_global_rect().intersection(screen)
 	var out: Array = []
 	var named: Dictionary = (_main.get("_selection_card") as Control).call("controls_by_name")
 	for name: String in ["prop_x", "prop_y", "prop_z", "prop_turn", "prop_tilt", "prop_roll", "prop_colour"]:
@@ -373,7 +377,8 @@ func _frame_fields_out_of_sight() -> Array:
 		var field := node as Control
 		if not (field is SpinBox or field is Button) or not field.is_visible_in_tree():
 			continue
-		if not window.grow(0.5).encloses(field.get_global_rect()):
+		var room: Rect2 = window if scroll.is_ancestor_of(field) else whole
+		if not room.grow(0.5).encloses(field.get_global_rect()):
 			out.append(_name_of(field))
 	return out
 

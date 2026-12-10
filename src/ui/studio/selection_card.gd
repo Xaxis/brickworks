@@ -293,6 +293,9 @@ func _ready() -> void:
 	_note.text_submitted.connect(_pin_note)
 
 	shell.builder.selection_changed.connect(func(_count: int) -> void: refresh())
+	# A sub-assembly made of the selection, or taken apart: its name here.
+	if shell.assemblies != null:
+		shell.assemblies.changed.connect(refresh)
 	shell.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: refresh())
 	if shell.inspector != null:
 		shell.inspector.steps_planned.connect(_on_steps_planned)
@@ -451,6 +454,9 @@ func refresh() -> void:
 		_fit_tall.call_deferred()
 	if bricks.is_empty():
 		_column.visible = false
+		# A sub-assembly's name drawn as it is goes with it: its title said
+		# "2 parts" in English in German after one was selected (reds4).
+		_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 		return
 	_column.visible = true
 	var first: BrickWorld.Brick = bricks[0]
@@ -459,8 +465,10 @@ func refresh() -> void:
 	# A whole sub-assembly taken by a click is named as one: "Wing", a
 	# sub-assembly of 3 parts, as Properties named it before the frame. Its
 	# card said "3 parts", so nothing on the screen but a passing status
-	# line said a wing was what had been taken (reds6, assembly_probe).
-	var unit: String = shell.assemblies.selected_assembly() if not one and shell.assemblies != null else ""
+	# line said a wing was what had been taken (reds6, assembly_probe). One
+	# of a single part too, as the model tree names it: its card read the
+	# part's name (reds4, languages_probe's "Probe group").
+	var unit: String = shell.assemblies.selected_assembly() if shell.assemblies != null else ""
 	var key: String = "%s|%d|%d|%s|%s|%s" % [str(ids.size()), first.id, first.color_code, str(first.transform),
 		str(codes), unit]
 	if key == _shown_for:
@@ -482,15 +490,18 @@ func refresh() -> void:
 		if ready != null:
 			_picture.show_picture(ready, false)
 		thumbnails.watch(self, [_picture] as Array[ThumbTile])
-	_title.text = (PartWords.shown(info.name, info.id) if info != null else first.part_id) if one \
-		else Assemblies.label(unit) if not unit.is_empty() else Counted.of(ids.size(), "part")
+	_title.text = Assemblies.label(unit) if not unit.is_empty() \
+		else (PartWords.shown(info.name, info.id) if info != null else first.part_id) if one \
+		else Counted.of(ids.size(), "part")
 	# Its builder's name, drawn as it is in any language (Language).
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if not unit.is_empty() \
 		else Node.AUTO_TRANSLATE_MODE_INHERIT
 	# "3032 · 4 × 6 studs, 1 plate high": its number and its size.
 	var size: String = ModelSize.of_bricks([first], library).studs_words() if one else ""
-	_number.text = (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) \
-		if one else ("Sub-assembly of %d parts" % ids.size()) if not unit.is_empty() else ""
+	_number.text = ("Sub-assembly of 1 part" if one else "Sub-assembly of %d parts" % ids.size()) \
+		if not unit.is_empty() \
+		else (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) if one \
+		else ""
 	_show_colour(first, codes)
 	for row: Control in [_place, _turn, _place_head, _turn_head]:
 		row.visible = one
