@@ -272,7 +272,18 @@ export async function poolOf(collection, read) {
     const read16 = await Promise.all(batch.map((n) => read(n)));
     batch.forEach((n, k) => shards.set(n, read16[k]));
   }
-  const lots = [...(Array.isArray(collection?.parts) ? collection.parts : [])];
+  // Every lot spelled once, here or by setHolds, and summed by its key: a
+  // spelling spelled again can lose a part (4697b's family, 4697, is no
+  // number the catalogue has).
+  const lots = new Map();
+  const add = (lot, qty) => {
+    if (!(qty >= 1)) return;
+    const key = `${lot.part}/${lot.colour}`;
+    const had = lots.get(key);
+    if (had) had.qty += qty;
+    else lots.set(key, { part: lot.part, colour: lot.colour, qty });
+  };
+  for (const lot of heldLots(Array.isArray(collection?.parts) ? collection.parts : [])) add(lot, lot.qty);
   const unknown = [];
   // Each number's copies, those kept built, those whose spares were kept,
   // and its missing marks, every entry's.
@@ -296,18 +307,38 @@ export async function poolOf(collection, read) {
     const apart = held.copies - held.built;
     // Marked against the inventory's lots, never its spares: what is missing
     // past the apart copies' lots is missing from a copy on the shelf.
-    const gone = new Map(keyed(held.missing, ownedFacts(), { moulds: true }).map((lot) => [`${lot.part}/${lot.colour}`, lot.qty]));
-    for (const [part, colour, qty] of record.p || []) {
-      const count = Number(qty) * apart;
-      const key = spelled(part, colour, ownedFacts(), { moulds: true })?.key;
+    const gone = new Map(heldLots(held.missing).map((lot) => [`${lot.part}/${lot.colour}`, lot.qty]));
+    for (const lot of setHolds(record)) {
+      const count = lot.qty * apart;
+      const key = `${lot.part}/${lot.colour}`;
       const taken = Math.min(count, gone.get(key) || 0);
       if (taken > 0) gone.set(key, gone.get(key) - taken);
-      lots.push([part, colour, count - taken]);
+      add(lot, count - taken);
     }
-    for (const [part, colour, qty] of record.s || []) lots.push([part, colour, Number(qty) * held.spares]);
+    for (const lot of heldLots(record.s || [])) add(lot, lot.qty * held.spares);
   }
-  return { lots: keyed(lots, ownedFacts(), { moulds: true }), unknown };
+  return { lots: [...lots.values()], unknown };
 }
+
+/// What a person or a set's box has, in the one spelling (canbuild: one way
+/// of counting a set's inventory everywhere): [lots] as keyed spells them,
+/// and a moulding the catalogue does not name (a set's 3001a, 3008b, 3010a:
+/// Rebrickable lists the mould, LDraw only the part) as the part it stands
+/// in for, as the app's Collection.pool keeps it and Collection.allocate
+/// lets it stand in. What a model or a set needs is keyed's, without: the
+/// app counts no moulding it does not name in what anything needs
+/// (Collection.needs_of_ldraw, OwnCounts.set_needs). tests/test_set_holds.py
+/// holds every caller to it.
+export const heldLots = (lots, given = ownedFacts()) => keyed(lots, given, { moulds: true });
+
+/// What set [record] (a shard's: {p: parts, s: spares}) holds, by heldLots:
+/// its parts, and with [spares] its spare pieces too, as a box has them. The
+/// one way a set's inventory is counted as what somebody has: a person's
+/// pool (poolOf), the alternate builds' index of every set (api/_alts.js
+/// indexFrom), a challenge's set (api/admin.js setChallenge, kept with it,
+/// and api/_challenges.js setLotsOf, counted again before that was kept).
+export const setHolds = (record, { spares = false, given = ownedFacts() } = {}) =>
+  heldLots([...(record?.p || []), ...(spares ? record?.s || [] : [])], given);
 
 /// The rule poolOf counts by, kept with each pool (supabase/pool_rule.sql):
 /// 1 the sets' parts, 2 less the copies kept built and the parts marked

@@ -14,8 +14,11 @@
 //                     catalogue does not know left out
 //   a set's parts     the sets' inventories (tools/collection_data.py's 256
 //                     shards, the app's My collection's), one copy, no
-//                     spares, in that same spelling (api/_owned.js keyed):
-//                     what a Collection holding that one set has on hand
+//                     spares, as a person who owns it holds it
+//                     (api/_owned.js setHolds: that same spelling, and a
+//                     moulding the catalogue does not name, 3001a, as its
+//                     part): what a Collection holding that one set has on
+//                     hand
 //
 // So a model's share of a set is what the app's Collection check says when
 // the person owns that set alone: each part and colour the model needs,
@@ -48,7 +51,7 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { db } from "./_db.js";
-import { keyed, ownedFacts } from "./_owned.js";
+import { ownedFacts, setHolds } from "./_owned.js";
 
 /// The rule the rows were counted by: a model counted by an older one is
 /// counted again (alt_uncounted).
@@ -93,7 +96,8 @@ export function indexFrom(shards, given = ownedFacts(), skip = new Set()) {
   const pieces = [];
   const postings = new Map();
   for (const [set, record] of records) {
-    const lots = keyed(record.p || [], given);
+    // What the set holds, as a person who owns it holds it (setHolds).
+    const lots = setHolds(record, { given });
     if (!lots.length) continue;
     const at = sets.length;
     sets.push(set);

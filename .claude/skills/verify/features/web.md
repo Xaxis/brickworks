@@ -2970,7 +2970,13 @@ plan with Claude as the client.
   invalidation on the pool's and the needs' `at`). Proof: `tools/probe.sh
   canbuild_probe` (the site's count = `Collection.coverage` and
   `SetRanking.rank` on 20 models and 23 sets) and `canbuild browser flow`
-  (`tools/web/canbuild_flow.mjs`, a relay with `--hold=owned_shares`).
+  (`tools/web/canbuild_flow.mjs`, a relay with `--hold=owned_shares`). One
+  way of counting a set's box as what somebody has: `api/_owned.js`
+  `setHolds`/`heldLots` (a moulding the catalogue does not name, 3001a, as its
+  part), called by `poolOf`, `api/_alts.js` `indexFrom`, `api/admin.js`
+  `setChallenge` and `api/_challenges.js` `setLotsOf`;
+  `tests/test_set_holds.py` fails if any counts 3001a otherwise than 3001.
+  A set's minifigures count nowhere yet (no figure inventories).
 - `share sheet` (`web/card.js` `shareSheetHtml` and `shareTargets`,
   `web/share-sheet.js`, docs/SOCIAL.md U14 and section 7): Share on a
   model's, a set's, a person's (`/u/`), your own (`/profile` `#share`), a
