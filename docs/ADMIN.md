@@ -846,10 +846,23 @@ nothing goes without the owner's press.
   under them ("See every new build, and 3 more"; "over 40" when a page of
   forty is all that week's); the challenge open now with its entries
   (and how many came that week) and the days left to enter; and Talk's
-  busiest threads begun that week (at most three, a line each: its title
-  the link, its replies or "waiting for a first reply", and Everything in
-  Talk as a link). Two buttons and no more: every new build, and the
-  challenge. The same words for every
+  busiest threads begun that week: those somebody answered, the most
+  replies first (at most three, a line each, its title the link and its
+  replies), or with none answered the week's new ones under New in Talk,
+  or nothing; Everything in Talk a link. The challenge's count only above
+  0 ("“Winter village” is open for entries"). Two buttons and no more:
+  every new build, and the challenge. It reads only: the live pool's own
+  lists (gallery_models, talk2_list, challenge_shown with tests false; a
+  thread or challenge marked test dropped besides), never counting an
+  ended challenge. `tools/weekly_live_check.mjs`, run by hand (never in
+  the suite: merges must not wait on production), asks the live database
+  the same way, read only, and fails if any build, thread or challenge is a
+  test one or made at resend.dev; `--pool=tests` shows it failing. Run it
+  before the first Monday draft (14 December 2026) and after any change to
+  the letter's sources (2026-12-09: 16 builds, 0 threads, Winter village,
+  no test content). tests/test_weekly.py holds the same with fixtures: the
+  cron asks every source with tests false, drops a test thread or
+  challenge if one is returned, and the checks' pool keeps them. The same words for every
   reader; why it came and their own unsubscribe are the template's foot. A
   part the database cannot answer is left out and named in the run; a week
   with nothing in it drafts nothing. Its maker is "This week's draft,
