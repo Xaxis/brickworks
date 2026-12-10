@@ -385,13 +385,6 @@ timeout 300 node tools/web/home_shelf.mjs .vercel/output/static --from="$HOME_FR
 # the catalogue this deploy ships: what puts every set three clicks from the home.
 timeout 120 node tools/web/library_themes.mjs .vercel/output/static </dev/null | sed 's/^/deploy: /'
 [ "${PIPESTATUS[0]}" = 0 ] || { echo "deploy FAILED: could not write /library's themes (tools/web/library_themes.mjs)"; exit 1; }
-# The home's and the gallery's first screen drawn by their own CSS, the
-# site's stylesheets named so that no browser waits for them (seo2,
-# tools/web/critical_css.mjs). It must stay the LAST step that writes a
-# page: what is written into a page after it is drawn only once its
-# stylesheets have come.
-timeout 120 node tools/web/critical_css.mjs .vercel/output/static </dev/null | sed 's/^/deploy: /' || {
-  echo "deploy FAILED: could not write the pages' first-screen CSS (tools/web/critical_css.mjs)"; exit 1; }
 
 # The site's pages at addresses without .html: /download, not
 # /download.html. The owner, 2026-10-12: "do you realize how oldschool

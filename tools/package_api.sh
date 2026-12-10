@@ -115,14 +115,6 @@ for handler in api/*.js; do
   # Technic and which make a model move, from the catalogue, counted when a
   # model is published.
   # Its "© 2026 Brickworks" in this build's years (tools/site_shell.py dated).
-  # A model's and a set's page carry the rules of the site's stylesheets
-  # their first screen could be drawn with (api/_critical.js, seo2): the
-  # sheets themselves, and the words of the scripts those pages name.
-  if [ "$route" = share ]; then
-    for sheet in site directory view3d; do cp "web/$sheet.css" "$fn/_css_$sheet.css"; done
-    node tools/web/critical_css.mjs --script-words "$fn/_script_words.json" </dev/null || {
-      echo "deploy FAILED: could not list the words of the pages' scripts for /api/$route"; exit 1; }
-  fi
   if [ "$route" = share ] || [ "$route" = people ]; then
     if ! python3 tools/site_shell.py --dated web/gallery.html > "$fn/_site.html"; then
       echo "deploy FAILED: could not date web/gallery.html's footer for /api/$route"; exit 1
