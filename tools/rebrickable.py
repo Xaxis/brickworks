@@ -917,6 +917,21 @@ def elements(entries: list[dict], ldraw_colours: list[dict]) -> dict:
         if bare != low and bare not in loose:
             loose[bare] = entry
 
+    # LDraw's own record of a part's Rebrickable number, "Rebrickable
+    # 3626cpr2463" among its keywords: a print's, which its LDraw number
+    # (3626cp7c) never matches, so the corner shop's printed heads and bricks
+    # had no element number (sellerbook, 12-10). A record, not a guess, so a
+    # print may have it; after every LDraw number, so a number that is
+    # another part's own stays that part's.
+    for entry in entries:
+        if entry.get("moved_to") or entry.get("name", "")[:1] in ("~", "=") \
+                or entry.get("category", "").startswith("Sticker"):
+            continue
+        for word in entry.get("keywords") or []:
+            shop, _, number = str(word).strip().partition(" ")
+            if shop.lower() == "rebrickable" and number and " " not in number:
+                exact.setdefault(number.lower(), entry)
+
     # Which moulding a bare number means, according to LDraw rather than
     # according to the alphabet.  3023a and 3023b are both "Plate 1 x 2"
     # and both reduce to 3023, so the first one seen took the number and

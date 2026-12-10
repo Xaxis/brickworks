@@ -22870,5 +22870,48 @@ msgstr "Abrir «%s» para seguir construyendo: Publicar actualiza su enlace"
 
 msgid "“%s” is on this device now: Publish updates its link"
 msgstr "«%s» ya está en este dispositivo: Publicar actualiza su enlace"
+
+msgid "Seller's pack for Rebrickable…"
+msgstr "Paquete de venta para Rebrickable…"
+
+msgid "One zip: the instructions as a PDF, the parts list Rebrickable imports, and a cover picture"
+msgstr "Un solo zip: las instrucciones en PDF, la lista de piezas que importa Rebrickable y una imagen de portada"
+
+msgid "Save the seller's pack: the instructions as a PDF, the Rebrickable parts list and a cover"
+msgstr "Guardar el paquete de venta: las instrucciones en PDF, la lista de piezas de Rebrickable y una portada"
+
+msgid "New booklets"
+msgstr "Instrucciones nuevas"
+
+msgid "The booklet's own page"
+msgstr "La página propia de las instrucciones"
+
+msgid "The page every booklet is laid out on until its own page is set up: the booklet's own, or a style kept here"
+msgstr "La página en la que se maquetan unas instrucciones hasta que se configura la suya: la propia de las instrucciones o un estilo guardado aquí"
+
+msgid "New booklets are laid out on the page style “%s”"
+msgstr "Las instrucciones nuevas se maquetan con el estilo de página «%s»"
+
+msgid "New booklets are laid out on the booklet's own page"
+msgstr "Las instrucciones nuevas se maquetan en la página propia de las instrucciones"
+
 msgid "You're in: what you put down shows for all. Chat is on the right."
 msgstr "Ya estás: lo que pones se ve para todos. El chat está a la derecha."
+
+msgid "What should the others call you?"
+msgstr "¿Cómo deben llamarte los demás?"
+
+msgid "Your name"
+msgstr "Tu nombre"
+
+msgid "Saved as your profile's name. Change it any time in your account."
+msgstr "Se guarda como el nombre de tu perfil. Cámbialo cuando quieras en tu cuenta."
+
+msgid "The others see you as %s."
+msgstr "Los demás te ven como %s."
+
+msgid "Could not save just now. Try again in a minute."
+msgstr "No se pudo guardar ahora. Inténtalo de nuevo en un minuto."
+
+msgid "Tell the others your name: Build together, on the right."
+msgstr "Di tu nombre a los demás: Construir juntos, a la derecha."

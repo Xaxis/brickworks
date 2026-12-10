@@ -181,6 +181,7 @@ func _ready() -> void:
 	_link_row.add_child(_copy)
 	column.add_child(_link_row)
 	_make_watch_box(column)
+	_make_name_box(column)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 4)
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -258,6 +259,93 @@ func _ready() -> void:
 	_column.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
 	_foot.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
 	get_tree().root.size_changed.connect(_fit, CONNECT_DEFERRED)
+
+
+## Somebody in a session with no name of their own was shown to the others
+## as "Builder 2" (uxaudit7; the lead's call, 12-10): asked once, here, over
+## who is in it, in one quiet field. Main sets [member ask_name] and saves
+## what [signal name_given] says as their profile's name (api/people.js, its
+## rules); nothing of their email is shown or used.
+signal name_given(name: String)
+## "Not now": never asked again on this device.
+signal name_declined
+var ask_name: bool = false:
+	set(value):
+		ask_name = value
+		if _name_box != null:
+			_name_save.disabled = false
+			_name_said.text = NAME_HELP
+			if visible:
+				fill()
+const NAME_HELP := "Saved as your profile's name. Change it any time in your account."
+var _name_box: VBoxContainer
+var _name_field: LineEdit
+var _name_save: Button
+var _name_later: Button
+var _name_said: Label
+
+
+func _make_name_box(column: VBoxContainer) -> void:
+	_name_box = VBoxContainer.new()
+	_name_box.name = "TogetherName"
+	_name_box.theme_type_variation = &"FieldColumn"
+	_name_box.visible = false
+	var asked := Label.new()
+	asked.text = "What should the others call you?"
+	asked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_name_box.add_child(asked)
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ButtonRow"
+	_name_field = LineEdit.new()
+	_name_field.placeholder_text = "Your name"
+	_name_field.accessibility_name = "What should the others call you?"
+	_name_field.max_length = 40
+	_name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_field.text_submitted.connect(func(_text: String) -> void: _on_name())
+	row.add_child(_name_field)
+	_name_save = Button.new()
+	_name_save.text = "Save"
+	_name_save.focus_mode = Control.FOCUS_NONE
+	_name_save.pressed.connect(_on_name)
+	row.add_child(_name_save)
+	_name_box.add_child(row)
+	var foot := HBoxContainer.new()
+	foot.theme_type_variation = &"ButtonRow"
+	_name_said = Label.new()
+	_name_said.theme_type_variation = &"PanelNote"
+	_name_said.text = NAME_HELP
+	_name_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_name_said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(_name_said)
+	_name_later = Button.new()
+	_name_later.text = "Not now"
+	_name_later.theme_type_variation = &"QuietButton"
+	_name_later.focus_mode = Control.FOCUS_NONE
+	_name_later.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_name_later.pressed.connect(func() -> void:
+		ask_name = false
+		name_declined.emit())
+	foot.add_child(_name_later)
+	_name_box.add_child(foot)
+	column.add_child(_name_box)
+
+
+func _on_name() -> void:
+	var called: String = _name_field.text.strip_edges()
+	if called.is_empty() or _name_save.disabled:
+		return
+	_name_save.disabled = true
+	_name_said.text = "Saving…"
+	name_given.emit(called)
+
+
+## The name could not be saved: [param words] say why, under the field, and
+## it is theirs to change and save again.
+func name_refused(words: String) -> void:
+	if _name_box == null:
+		return
+	_name_save.disabled = false
+	_name_said.text = words
 
 
 ## Open to watchers, how many watch and Copy watch link, Close, and the asks
@@ -556,6 +644,7 @@ func fill() -> void:
 	_foot.visible = live
 	_people_scroll.visible = live
 	_chat_box.visible = live
+	_name_box.visible = live and ask_name
 	_start.disabled = _busy
 	_join.disabled = _busy
 	_fill_watch()
@@ -796,6 +885,10 @@ func controls_by_name() -> Dictionary:
 	if _chat_row.is_visible_in_tree():
 		out["together_chat_field"] = _chat_field
 		out["together_chat_send"] = _chat_send
+	if _name_box.is_visible_in_tree():
+		out["together_name_field"] = _name_field
+		out["together_name_save"] = _name_save
+		out["together_name_later"] = _name_later
 	for n: int in _removes.size():
 		out["together_remove_%d" % (n + 1)] = _removes[n]
 	for n: int in _follows.size():

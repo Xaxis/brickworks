@@ -1576,10 +1576,16 @@ func _build_booklet() -> void:
 	more.theme_type_variation = &"SecondaryButton"
 	more.tooltip_text = "The booklet as pictures or a web page, or open to read in a tab of its own"
 	var menu: PopupMenu = more.get_popup()
+	# Seller's pack: what Rebrickable's MOC sales ask of instructions, in one
+	# zip from one press (sellerbook, 12-10; Main._save_seller_pack).
 	for item: Array in [["Save pages as PNG", "png"], ["Save as a web page", "html-long-light"],
-			["Save as a web page, a step a page", "html-steps-light"], ["Open in a new tab", "tab"]]:
+			["Save as a web page, a step a page", "html-steps-light"], ["Open in a new tab", "tab"],
+			["Seller's pack for Rebrickable…", "seller",
+				"One zip: the instructions as a PDF, the parts list Rebrickable imports, and a cover picture"]]:
 		menu.add_item(tr(str(item[0])))
 		menu.set_item_metadata(menu.item_count - 1, item[1])
+		if item.size() > 2:
+			menu.set_item_tooltip(menu.item_count - 1, tr(str(item[2])))
 	menu.index_pressed.connect(func(index: int) -> void:
 		booklet_file_wanted.emit(str(menu.get_item_metadata(index))))
 	_named["booklet_more"] = more

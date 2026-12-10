@@ -522,7 +522,7 @@ func _process(_delta: float) -> void:
 		_inspecting = held
 		_canvas.queue_redraw()
 	var builder: Builder = DocumentManager.active_doc(app).builder
-	var now: Array = [builder._history.size(), builder._redo.size()]
+	var now: Array = _state_now(builder)
 	if now != _seen_history and _drag.is_empty() and _guide_drag.is_empty():
 		# Undone, redone, or changed from the timeline: shown as it is now.
 		var number: int = _page_steps()[0] if not _page_steps().is_empty() else -1
@@ -537,7 +537,7 @@ func _follow_in_view() -> void:
 	if editor != null and editor.visible:
 		return
 	var builder: Builder = DocumentManager.active_doc(app).builder
-	var now: Array = [builder._history.size(), builder._redo.size()]
+	var now: Array = _state_now(builder)
 	if now != _seen_history:
 		_seen_step = _step_number()
 		_lay_out(_seen_step)
@@ -552,6 +552,13 @@ func _follow_in_view() -> void:
 
 ## In the view, the timeline's step the page was last shown for.
 var _seen_step: int = -2
+
+
+## What the page shown was laid out from: the model's history, and the style
+## new booklets are laid out on (BookletSheet.for_new), which changes a
+## model never set up with no step in its history.
+static func _state_now(builder: Builder) -> Array:
+	return [builder._history.size(), builder._redo.size(), BookletSheet.for_new_name()]
 
 
 ## The timeline's step, by number; -1 for none.
@@ -611,7 +618,7 @@ func _lay_out(number: int) -> void:
 	# then newer than what it shows, and _process lays the page out again.
 	# Taken at its end, the page kept showing what was there before the change.
 	var builder: Builder = DocumentManager.active_doc(app).builder
-	_seen_history = [builder._history.size(), builder._redo.size()]
+	_seen_history = _state_now(builder)
 	_say_soft("Laying the page out…")
 	_sheet = BookletSheet.of(_world)
 	if _sheet.picture_uri != _behind_uri:
@@ -1352,7 +1359,14 @@ func _draw_item(item: Dictionary, k: float, font: Font) -> void:
 				_canvas.draw_rect(rect, INK, false, maxf(1.0, 0.35 * k))
 				var centre: Vector2 = rect.get_center()
 				var r: float = rect.size.x * 0.36
-				for radii: Vector2 in [Vector2(r * 0.4, r), Vector2(r, r * 0.4)]:
+				var rings: Array = [Vector2(r * 0.4, r), Vector2(r, r * 0.4)]
+				if entry.flipped:
+					# The flip sign (Booklet._flip_sign): a level axis and one
+					# upright ring round it.
+					_canvas.draw_line(centre - Vector2(rect.size.x * 0.38, 0.0),
+						centre + Vector2(rect.size.x * 0.38, 0.0), INK, maxf(1.0, rect.size.x * 0.035))
+					rings = [Vector2(rect.size.x * 0.24, rect.size.x * 0.37)]
+				for radii: Vector2 in rings:
 					var ring := PackedVector2Array()
 					for n: int in 33:
 						var t: float = TAU * n / 32.0

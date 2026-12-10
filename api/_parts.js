@@ -136,9 +136,12 @@ export function deriveTable(catalogue, colours, elements = {}) {
   const categories = [];
   const categoryOf = new Map();
   const parts = {};
+  // The shop's name in any case, as LDraw's authors write it ("Bricklink
+  // 3010pb029" on 8,704 parts), as PartLibrary.shop_part reads it.
   const shop = (part, name) => {
-    const prefix = `${name} `;
-    const word = (part.keywords || []).find((one) => one.startsWith(prefix) && one.split(" ").length === 2);
+    const prefix = `${name.toLowerCase()} `;
+    const word = (part.keywords || []).find((one) => one.toLowerCase().startsWith(prefix)
+      && one.split(" ").length === 2);
     return word ? word.split(" ")[1] : "";
   };
   for (const part of catalogue.parts || []) {

@@ -2106,6 +2106,12 @@ func _page_controls() -> Dictionary:
 		# The model tree and the properties: down the right, or on a phone
 		# in the parts bin's drawer.
 		named["properties_rail"] = (_props_dock if _props_dock != null else _bin_dock).rail()
+	# The frame's rails (FoldRail), each icon by the name a check presses it
+	# by ("rail_right_together"): a session's tab folded where the columns
+	# take turns is reached by its icon there, as a person reaches it.
+	for rail: Control in [_left_rail, _right_rail]:
+		if rail != null and rail.is_visible_in_tree():
+			named.merge(rail.call("controls_by_name"))
 	# The way in. While the sign-in screen is up nothing else can be
 	# pressed, so nothing else is said to be there.
 	if _gate != null and _gate.visible:
@@ -11453,6 +11459,9 @@ func booklet_to(kind: String) -> void:
 		return
 	if _share_view != null and _share_view.played:
 		_play_reset()
+	if kind == "seller" and not OS.has_feature("web"):
+		await seller_pack()
+		return
 	if not OS.has_feature("web"):
 		await _export_booklet()
 		return
@@ -11739,6 +11748,8 @@ func save_booklet_as(kind: String, to: String = "") -> String:
 		return "Already saving the booklet…"
 	if kind.begins_with("html"):
 		return await _save_booklet_html(kind, to)
+	if kind == "seller":
+		return await _save_seller_pack(to)
 	var pdf: bool = kind != "png"
 	var name: String = _booklet_out.base_name() + (".pdf" if pdf else "_pages.zip")
 	var web: bool = OS.has_feature("web")
@@ -11866,6 +11877,122 @@ var _pdf_missed: String = ""
 ## with a frame every eight pages, the car's held one for 155 to 215 ms of
 ## its own in the 0.15.0 download (bookletwarm, 2026-11-04). Its pages; -1
 ## when it could not be written, and then nothing of it is left.
+## Seller's pack for Rebrickable…, pressed in the Booklet's More on the
+## desktop (booklet_to "seller"): where the pack goes asked first (SaveTo),
+## then the booklet drawn into the app's own folder (BOOKLET_PAGES), no
+## browser opened, and the pack written from it ([method _save_seller_pack]).
+## One press for what Studio takes three exports and a screenshot to make.
+## [param to] for a probe or a session, where no dialog asks.
+func seller_pack(to: String = "") -> String:
+	if to.is_empty():
+		to = await SaveTo.ask(SubmodelFile.titled(_bar.model_name(), "_rebrickable.zip"), "",
+			"Save the seller's pack: the instructions as a PDF, the Rebrickable parts list and a cover")
+		if to.is_empty():
+			return "Not saved"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(BOOKLET_PAGES))
+	var page: String = ProjectSettings.globalize_path(BOOKLET_PAGES).path_join(
+		to.get_file().get_basename() + ".html")
+	var made: String = await _export_booklet(page)
+	if not made.begins_with("Wrote ") or not is_instance_valid(_booklet_out) \
+			or _booklet_out.source() == null:
+		return made
+	return await save_booklet_as("seller", to)
+
+
+## The cover picture's dots an inch in the seller's pack: a listing's picture,
+## not a print (1,589 x 1,175 px for the booklet's own page).
+const SELLER_COVER_DPI := 150.0
+
+
+## The seller's pack, from the booklet as drawn: one zip of what Rebrickable
+## asks of instructions sold there (its MOC upload: a PDF of the
+## instructions, a parts list its import reads, a picture). NAME.pdf, read
+## from the booklet page by page as Save as PDF reads it (BookletPdf); its
+## first page, the cover, drawn as Save pages as PNG draws a page
+## (BookletPng) into NAME_cover.png in the same pass; NAME_rebrickable.csv,
+## the model's parts as Rebrickable's import reads them (ShopLists
+## .rebrickable_csv); and NAME_check.txt, when there is anything to check
+## before the list is uploaded: a lot left off it, one listed in the colour
+## it stands in as, a printed part numbered as LDraw numbers it. On the
+## desktop where the person chose ([param to]); on the web, a download.
+func _save_seller_pack(to: String) -> String:
+	var stem: String = _booklet_out.base_name().trim_suffix("_rebrickable").trim_suffix("_instructions")
+	var name: String = stem + "_rebrickable.zip"
+	var web: bool = OS.has_feature("web")
+	if to.is_empty() and not web:
+		to = await SaveTo.ask(name, "", "Save the seller's pack for Rebrickable")
+		if to.is_empty():
+			return "Not saved"
+	_booklet_writing = true
+	var started: int = Time.get_ticks_msec()
+	var job: Working.Job = Working.begin("Writing the seller's pack…")
+	var written: String = to if not web else "user://" + name
+	var part: String = written + ".part"
+	if web and not WebPacks.here(WebPacks.FONTS):
+		job.say("Fetching the booklet's type…")
+		await WebPacks.need(WebPacks.FONTS)
+		job.say("Writing the seller's pack…")
+	var read: RefCounted = Later.make(&"BookletRead")
+	var pdf: RefCounted = Later.make(&"BookletPdf")
+	var drawer: Node = Later.make(&"BookletPng")
+	add_child(drawer)
+	# Each page into the PDF, and the first drawn as the cover as it goes by.
+	var cover: Array = [null]
+	var pages: int = -1
+	if pdf.begin("", read):
+		pages = await read.read_all(_booklet_out.source(), func(page: RefCounted) -> void:
+			if cover[0] == null:
+				cover[0] = drawer.one_page_png(page, SELLER_COVER_DPI / 25.4)
+			pdf.page(page), 0 if web else 8)
+	var bytes: PackedByteArray = pdf.finish(read.title) if pages > 0 else PackedByteArray()
+	_pdf_missed = pdf.missed_said()
+	drawer.done()
+	drawer.queue_free()
+	var stock: Inventory = Inventory.of(_world, _library, _store.scenery)
+	var listed: Dictionary = ShopLists.rebrickable_csv(stock)
+	var check: String = ShopLists.rebrickable_check(stock)
+	var drawn: bool = cover[0] is PackedByteArray and not (cover[0] as PackedByteArray).is_empty()
+	var files: Array = [[stem + ".pdf", bytes]]
+	if drawn:
+		files.append([stem + "_cover.png", cover[0]])
+	files.append([stem + "_rebrickable.csv", str(listed["text"]).to_utf8_buffer()])
+	if not check.is_empty():
+		files.append([stem + "_check.txt", check.to_utf8_buffer()])
+	var ok: bool = pages > 0 and pdf.ok() and drawn
+	var zip := ZIPPacker.new()
+	if ok and zip.open(part) == OK:
+		for file: Array in files:
+			zip.start_file(str(file[0]))
+			zip.write_file(file[1])
+			zip.close_file()
+		zip.close()
+	else:
+		ok = false
+	if web and ok:
+		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(part), name, "application/zip")
+		DirAccess.remove_absolute(part)
+	elif not web:
+		ok = _into_place(part, written, ok)
+	job.end()
+	_booklet_writing = false
+	if not ok:
+		var failed: String = "Could not write the seller's pack" if web else Download.NOT_WRITTEN % written
+		_bar.say(failed)
+		return failed
+	var lots: int = int(listed["lots"])
+	var said: String = "%s: the instructions as a PDF, %d pages; the Rebrickable parts list, %s; and a cover picture" % [
+		("Downloaded " + name) if web else ("Wrote " + written.get_file()), pages,
+		Language.count(lots, "%d lot", "%d lots") % lots]
+	if not check.is_empty():
+		said += "; %s_check.txt says what to look at before uploading the list" % stem
+	if not web:
+		SaveTo.wrote(written)
+		said += " (%.1f s): %s" % [(Time.get_ticks_msec() - started) / 1000.0, written]
+	said += _pdf_missed
+	_bar.say(said)
+	return said
+
+
 func _pdf_file(from: String, to: String) -> int:
 	# The type, fetched the first time on the web, before a worker reads it.
 	await WebPacks.need(WebPacks.FONTS)
@@ -14739,6 +14866,9 @@ func _make_together_dialog() -> void:
 		_together_dialog = Later.make(&"TogetherDialog")
 		_together_dialog.together = _together
 		add_child(_together_dialog)
+		_together_dialog.connect("name_given", _save_together_name)
+		_together_dialog.connect("name_declined", _together_name_done)
+		_together_dialog.set("ask_name", _together_name_wanted)
 	if _together_docks():
 		# Up in its dialog still (opened in Simple, then Full chosen): it
 		# stays that dialog until it is shut, and docks the next time.
@@ -14798,6 +14928,8 @@ func _show_together() -> void:
 		return
 	var live: bool = bool(_together_made.get("live"))
 	_bar.show_builders(_together_made.get("people") as Array, _together_made, live)
+	if live:
+		_check_together_name()
 	# A session joined by its link, at a desk: its tab beside the Inspector
 	# from the start, the Inspector still shown.
 	if live and _together_dialog == null and _together_docks():
@@ -14811,6 +14943,128 @@ func _show_together() -> void:
 		elif not live and str(inspector.call("chosen")) != "Together":
 			inspector.call("lend_together", null)
 	_show_rails()
+
+
+## Somebody in a live session with no name of their own (no profile) was
+## shown to the others as "Builder 2" or "The owner" (uxaudit7; the lead's
+## call, 12-10): asked once, in Build together's panel, "What should the
+## others call you?", and what they type saved as their profile's name by
+## api/people.js's own save, its rules and all (_save_together_name). Never
+## for one under 13 (no profile is theirs to make), never with a name, and
+## once an account on this device: saved or "Not now". Nothing of their email
+## is shown or used.
+var _together_name_wanted: bool = false
+## The session (its link) whose name was looked into: once a session, not at
+## each of its changes (a pointer moving is one).
+var _together_name_for: String = ""
+
+
+func _check_together_name() -> void:
+	if _together_name_wanted or _account == null or not _account.signed_in() or _account.over_13 != true:
+		return
+	var session: String = str(_together_made.get("link"))
+	if session == _together_name_for:
+		return
+	_together_name_for = session
+	var asked: Array = ShellPrefs.value("together_name_asked") as Array
+	if asked.has(_account.user_id):
+		return
+	var asked_for: String = _account.user_id
+	var named: Variant = await _own_profile_name()
+	if named is String and not (named as String).is_empty():
+		# A name already: never asked.
+		_together_name_done()
+		return
+	# No word on it, or it changed hands meanwhile: nothing asked this time.
+	if named == null or _account.user_id != asked_for or _together_made == null \
+			or not bool(_together_made.get("live")):
+		return
+	_together_name_wanted = true
+	if _together_dialog != null:
+		_together_dialog.set("ask_name", true)
+	# Its tab folded (where the columns take turns): said where it is.
+	if _props_dock == null or not _props_dock.is_open():
+		_bar.say(tr("Tell the others your name: Build together, on the right."))
+
+
+## The signed-in account's own profile name as the deployment says it ("" for
+## none), or null when it could not be asked.
+func _own_profile_name() -> Variant:
+	var token: String = await _account.access_token()
+	if token.is_empty():
+		return null
+	var result: Array = await PageFetch.ask(self, Deployment.api_base() + "/api/people?op=feed_count",
+		PackedStringArray(["authorization: Bearer " + token]), HTTPClient.METHOD_GET, "", 20.0)
+	if int(result[0]) != HTTPRequest.RESULT_SUCCESS or int(result[1]) != 200:
+		return null
+	var said: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8())
+	if not said is Dictionary:
+		return null
+	var me: Variant = (said as Dictionary).get("me")
+	return str((me as Dictionary).get("name", "")).strip_edges() if me is Dictionary else ""
+
+
+## Asked once: saved, or "Not now".
+func _together_name_done() -> void:
+	_together_name_wanted = false
+	if _together_dialog != null:
+		_together_dialog.set("ask_name", false)
+	if _account == null or _account.user_id.is_empty():
+		return
+	var asked: Array = (ShellPrefs.value("together_name_asked") as Array).duplicate()
+	if not asked.has(_account.user_id):
+		asked.append(_account.user_id)
+		ShellPrefs.put("together_name_asked", asked)
+
+
+## [param called] saved as the profile's name. A profile needs a handle too:
+## made from the name itself (letters and digits, a number after it), a
+## taken one tried again with another number. What the deployment refuses of
+## the name is said under the field.
+func _save_together_name(called: String) -> void:
+	var token: String = await _account.access_token()
+	var trouble: String = tr("Could not save just now. Try again in a minute.")
+	for attempt: int in 5:
+		if token.is_empty():
+			break
+		var handle: String = _handle_from(called if attempt < 4 else "")
+		var result: Array = await PageFetch.ask(self, Deployment.api_base() + "/api/people?op=profile",
+			PackedStringArray(["authorization: Bearer " + token, "content-type: application/json"]),
+			HTTPClient.METHOD_POST, JSON.stringify({"handle": handle, "name": called}), 20.0)
+		var status: int = int(result[1]) if int(result[0]) == HTTPRequest.RESULT_SUCCESS else 0
+		var said: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8()) \
+			if status > 0 else null
+		var error: String = str((said as Dictionary).get("error", "")) if said is Dictionary else ""
+		if status == 200:
+			_together_name_done()
+			_bar.say(tr("The others see you as %s.") % str((said as Dictionary).get("name", called)))
+			if _account_panel != null:
+				_account_panel.ask_feed(true)
+			return
+		# The handle made from it taken (or not to be had): another number.
+		if status == 409:
+			continue
+		if status in [400, 422] and not error.is_empty():
+			trouble = error.left(1).to_upper() + error.substr(1) + ("" if error.ends_with(".") else ".")
+		break
+	if _together_dialog != null:
+		_together_dialog.call("name_refused", trouble)
+
+
+## A handle for [param called]: its letters and digits, a hyphen for the rest,
+## at most 18, and a number after them; "builder" and a number for a name with
+## too few of either.
+static func _handle_from(called: String) -> String:
+	var plain: String = ""
+	for letter: String in called.to_lower():
+		var code: int = letter.unicode_at(0)
+		plain += letter if (code >= 97 and code <= 122) or (code >= 48 and code <= 57) else "-"
+	while plain.contains("--"):
+		plain = plain.replace("--", "-")
+	plain = plain.lstrip("-").rstrip("-").left(18).rstrip("-")
+	if plain.length() < 3:
+		plain = "builder"
+	return "%s-%d" % [plain, randi_range(100, 9999)]
 
 
 ## Tools, Comments… and a part's Comment on this part: the comments pinned to

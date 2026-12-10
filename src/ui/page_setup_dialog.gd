@@ -57,6 +57,8 @@ var _take_off: Button
 var _number: SpinBox
 var _parts: SpinBox
 var _style: OptionButton
+## New booklets: the style every booklet starts on, or the booklet's own.
+var _new_booklets: OptionButton
 var _remove: MenuButton
 ## Remove…'s question, in the dialog under the styles: its words and its
 ## Remove.
@@ -347,6 +349,16 @@ func _build() -> VBoxContainer:
 	_keep.pressed.connect(_keep_style)
 	keep.add_child(_keep)
 	_row(styles, "", keep)
+	# The style every booklet starts on (sellerbook, Studio's Global Style
+	# Preset): kept on this device, given to each model whose page was never
+	# set up (BookletSheet.for_new).
+	_new_booklets = OptionButton.new()
+	_new_booklets.name = "page_new_booklets"
+	_new_booklets.tooltip_text = ("The page every booklet is laid out on until its own page is set up: "
+		+ "the booklet's own, or a style kept here")
+	_new_booklets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_new_booklets.item_selected.connect(_pick_new_booklets)
+	_row(styles, "New booklets", _new_booklets)
 
 	# Remove…'s question, the dialog's next step in its own body.
 	_confirm = VBoxContainer.new()
@@ -705,6 +717,15 @@ func fill() -> void:
 	for name: String in names:
 		popup.add_item(name)
 	_remove.disabled = names.is_empty()
+	_new_booklets.clear()
+	_new_booklets.add_item("The booklet's own page")
+	var for_new: String = BookletSheet.for_new_name()
+	_new_booklets.select(0)
+	for name: String in names:
+		_new_booklets.add_item(name)
+		if name == for_new:
+			_new_booklets.select(_new_booklets.item_count - 1)
+	_new_booklets.disabled = names.is_empty() and for_new.is_empty()
 	_filling = false
 
 
@@ -738,6 +759,22 @@ func _pick_style(index: int) -> void:
 	if _filling or index <= 0:
 		return
 	_apply({"style": _style.get_item_text(index)})
+
+
+## New booklets chosen: the style every model whose page was never set up
+## is laid out on from now, or the booklet's own (index 0). A choice of this
+## device's, not an edit of the model: nothing to undo.
+func _pick_new_booklets(index: int) -> void:
+	if _filling:
+		return
+	var name: String = "" if index <= 0 else _new_booklets.get_item_text(index)
+	BookletSheet.choose_for_new(name)
+	var said: String = (tr("New booklets are laid out on the page style “%s”") % name) if not name.is_empty() \
+		else tr("New booklets are laid out on the booklet's own page")
+	_said.text = said
+	if shell != null and shell.bar != null:
+		shell.bar.say(said)
+	_refill()
 
 
 ## Remove… on [param name]: asked first, since a style taken away is not
