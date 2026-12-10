@@ -47,6 +47,9 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   ridge of 2 x 2 domes (30367b) along the ridge strip. (Two rolled ridges failed
   the audit: curved 4 x 1 double slopes, 93273, and 2 x 2 curved slopes back to back, 15068, both hover 8 LDU
   over the strip's studs, their tubes a plate up inside them.)
+- Pitched (the demo since the lead's look at w8, `hinged_roof`): the same courses laid on the tilted panel,
+  quieter (no round-plate dots, a course's tone held, little olive), two studs of eave overhang, and the
+  ridge one continuous roll of dark tan grille tiles along the cap (the domes read as a row of buttons).
 
 ### Clay pantiles (`style='pantile'`)
 - Source: 75980's hip roof (no tilted pantile roof exists in the OMR): 45-degree slopes studs up in dark
@@ -101,7 +104,10 @@ caps. Gable walls are built up under each course. Joints are staggered course to
 - Source: 561412 and 31038's pinwheel conifers: 33-degree 3 x 1 slopes round a 2 x 2 core at one tier,
   45-degree 2 x 1s at the next, a 75-degree cap; tiers 32 LDU apart, each a quarter turn on. Winter Village
   sets' firs: inverted dishes stacked on their middle studs.
-- Here (redone three times: the slope tiers read as a pagoda; a stack of inverted dishes as a cake, even with
+- Now (the lead's look at w8, the classic technique): eight layers of 6 x 5 and 4 x 3 leaves on the stem,
+  each turned 45 degrees (now and then 90) from the last on its single stud, narrowing unevenly (6x5 pairs,
+  a single, a pair, 4x3 pairs, a single 6x5 high up, 4x3 at the top), dark green with one in four green.
+- Before (redone three times: the slope tiers read as a pagoda; a stack of inverted dishes as a cake, even with
   leaves between, the critic's "toy topiary"): tiers of drooping fronds up a reddish brown stem standing on a
   jumper plate's middle stud on the trunk: each tier two leaves back to back on the stem's stud (a leaf's own
   stud sits over its tube, so the stack goes on), 6 x 5 leaves (2417) for three tiers, 4 x 3 (2423) for the
@@ -138,7 +144,16 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   after the critic: grass stems, 15279, whose curled tips read as fern fronds or tentacles; a line of white
   foam round plates over open water, which read as snow.)
 
+### Ground (`_turf`)
+- The lead's look at w8: every base was a camouflage mosaic of four or five greens and tans. Now one main
+  green in big tiles, a second green in a patch here and there, a few studded plates, a rare olive or lime
+  1 x 1 round tile; texture from plants, not from colour. Rock and fir ground: dark green main, green second.
+
 ### Waterfall (`waterfall`)
+- Now (the lead's look at w8: still a narrow white pillar): `fall_w` columns wide on a low cliff, the demo six
+  studs wide and about three and a half tall, wider than it is tall; each column's tiles a different trans
+  colour and split, so the joints stagger; white foam round tiles on the row behind the lip; white round
+  plates and clear round bricks for spray across the whole foot.
 - Source: 40782's stepped cascade: pools at four heights, each lip a bracket holding two trans light blue
   cheese slopes studs out, bulging 4-15 LDU over the edge, three cheese slopes hanging at the last spill.
 - Here (redone after the lead's look at v7, whose falling column read as a ladder): rockwork rising to the
@@ -198,7 +213,9 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   studs out, rows nesting in each other's gaps; a lantern of a trans yellow round brick under black; the anvil
   of five black parts (98100, 47905, 59900, 60897, 54200). 10243: spindled fence sections (30055) every 80 LDU
   following the edge.
-- Here (improved after the lead's look at v7): banded casks, dark round bricks for the staves between round
+- Now (the lead's look at w8: the tall tan stack read as plates): the barrel element (2489) beside two short
+  hooped casks, crates single, nothing stacked.
+- Before (improved after the lead's look at v7): banded casks, dark round bricks for the staves between round
   plates in a metal grey for the hoops (one tall with a waist hoop), a round tile for the head; slatted crates
   of 1 x 2 bricks with grilles (the grooves are the slats) under a lighter tile lid, one stacked on a lidless
   one; grain sacks of 2 x 2 domed cylinders in tan and dark tan; firewood of round bricks stood on end with tan
@@ -209,10 +226,18 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   pin was not tried in the time.
 
 ## Composed (`demos.py vignette`)
-- Seven techniques on one 30 x 20 base (about 1,070 parts): the landscaped base with its pond and bending path, a
-  thatched cottage of half-timbered walls with the latticed window and flower box, the open-crowned oak, the
-  fir, a rock outcrop, barrels, crates and sacks by the cottage. Each structure is built once in a scratch
-  model to find the ground cells it takes, which the base leaves as open studs for it.
+- A scene on one 36 x 24 base (about 1,300 parts), laid out as the lead asked at w8: the focal point the
+  cottage's door (a 1 x 4 x 6 frame and door, `timber_wall(..., door_bay=0)`), the miller standing at it and a
+  visitor coming up the path toward him, grain sacks and a barrel under the window; a height change behind,
+  a rock outcrop five layers high left of and behind the cottage; the oak behind on the right with the fir in
+  front of it; the path bending in from the front right corner to the door; a pond at the front left; open
+  grass between (`landscaped_base(..., planting=0.35)`). The cottage is thatched on hinged halves. Each
+  structure is built once in a scratch model to find the ground cells it takes, which the base leaves as
+  open studs for it.
+- Figures (`minifig`): a standing figure's parts at the places a standing figure in an OMR file has them
+  (10020's minifig 1: legs, hips, torso, arms turned out 10 degrees, hands, head, hair), placed by the file's
+  own origin (the feet's middle) rather than by a box, with today's legs (3816c/3817c, 1.25 LDU back of the
+  obsolete ones, by their own help line). Placed by a box they hovered 4 LDU and stood 1 LDU off their studs.
 
 ## Rules every module keeps (what the physical check taught)
 - A part stands on a stud: a slope's sloped part and a cheese slope's face carry nothing; a layer above sits
@@ -232,7 +257,9 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   layer under it in long pieces that reach under something that bridges (a brick, a long plate).
 
 ## Proof (2026-12-10, bench/results/techlib-2026-12-10/)
-- `audit/a11.log`: all twelve demos and the vignette `AUDIT PASS` (held, no intersections, roofs seated,
+- `audit/a13.log` (the app as of pre261 with buildlimits): all twelve demos and the vignette `AUDIT PASS`
+  (held, no intersections, roofs seated, hinges joined, ridges met, stands, one piece). Earlier: `audit/a11.log`
+  all `AUDIT PASS` (held, no intersections, roofs seated,
   stands, one piece).
 - `renders/<tag>_*/answers.txt`: each opened in the app, `check_design` says "One piece" and "stands".
 - `contact_sheet_*.jpg`: each demo's Best render beside the reference photograph (`refs/`); `critic_*/`: a
