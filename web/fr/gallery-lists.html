@@ -151,7 +151,10 @@ html[data-tab="builds"] .toolbar { position: static; }
 	   in at the foot, laid as its page lays them: Build it across the
 	   column, Instructions and Open in the studio under it. */
 	.feed .pick-card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); }
-	.feed .pick-card .frame { aspect-ratio: 2 / 1; align-self: stretch; }
+	/* At least 2:1, and as tall as its words where they are taller: its
+	   width held to its column (an item with a ratio is not stretched across
+	   by default, and grew past it into the words). */
+	.feed .pick-card .frame { aspect-ratio: 2 / 1; align-self: stretch; justify-self: stretch; width: 100%; min-width: 0; }
 	.feed .pick-card .words { justify-content: flex-start; gap: var(--s-2); padding: var(--s-5) var(--s-6); }
 	.feed .pick-card .open b { font-size: var(--t-h2); line-height: 1.2; -webkit-line-clamp: 3; }
 	.feed .pick-card .why { font-size: var(--t-small); }
