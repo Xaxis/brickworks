@@ -4269,7 +4269,7 @@ func challenge_about() -> Dictionary:
 	return _challenge_line.call("about")
 
 
-## Tools › This month's challenge…: its rules over the model, ticked on it,
+## Tools › Challenge › This month's challenge…: its rules over the model, ticked on it,
 ## with Test it, Publish to enter and See the challenge (ChallengeLine). The
 ## command search had nothing for "challenge" (uxaudit5): it was only a line
 ## of the bell's, gone once read.
