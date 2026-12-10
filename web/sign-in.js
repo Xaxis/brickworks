@@ -441,7 +441,10 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
     said.className = "lead";
     // A page's reason, said by it or here: on a page with no copy, its
     // English is the key to the visitor's language.
-    said.textContent = why ? say(why) : say("Sign in with your email address: we send you a code, no password.");
+    // Building in the studio needs no account (trystudio, 2026-12-09): said
+    // where nothing more particular is asked for.
+    said.textContent = why ? say(why)
+      : say("Sign in with your email address: we send you a code, no password. Building in the studio needs no account.");
     // Told here before: said at once, for whoever signs in next.
     const refused = refusedHere() ? tooYoung() : [];
 

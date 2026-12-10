@@ -69,11 +69,23 @@ export const LOOP = [
   // model by link in the press (Main.share_it).
   ["shared", "studio", "press", "first_build_share"],
   ["shared", "studio", "press", "notice_act_share_offer"],
+  // trystudio (2026-12-09, growth1's PLAN § 1): the studio open to all, a
+  // stranger building before any account; a part put down and a model kept
+  // on the device by somebody signed out (web/tally.js), and the save's
+  // offer of the account pressed.
+  ["changed", "studio", "act", "studio.guest_part"],
+  ["changed", "studio", "act", "studio.guest_kept"],
+  ["changed", "studio", "press", "notice_act_keep_offer"],
   // invitepage (2026-12-09, growth1's PLAN § 3): a Build together link's own
   // page shown on a live invitation (web/together-invite.js), and somebody
   // in a session that is not theirs (web/tally.js, the studio).
   ["discovered", "site", "act", "together.invite_open"],
   ["opened", "studio", "run", "together_joined"],
+  // cheers (2026-12-09, growth1's PLAN § 4): Share your entry, pressed once a
+  // model is entered in a challenge, its link's words asking for cheers
+  // (web/share-sheet.js saidAct). A cheer itself is a like (people.like),
+  // which hearing back reads from the likes kept.
+  ["shared", "site", "act", "share.entry"],
 ];
 
 export const STEPS = ["discovered", "opened", "changed", "shared", "heard_back", "came_back"];

@@ -1,8 +1,16 @@
 ## Who is using Brickworks: signing in, staying signed in, signing out.
 ##
-## Everyone who uses Brickworks has an account (2026-10-11), and the app
-## is not usable until they are signed in ([SignInGate]). An account is an
-## email address and nothing else. There is no password: the person asks
+## The studio is anybody's (trystudio, 2026-12-09, retiring the 2026-10-11
+## rule that everyone signs in first: 34 of 49 studio visits left without a
+## part, every sign-in press came before any part): a stranger builds at
+## once, signed out, their models saved on the device. The account is asked
+## for in place, saying what it gives, only at an act that needs one
+## (publishing, Build together, comments, Ask the builders, Talk, the
+## connector, keeping models with it): one door, [method ask], which the
+## app answers with the sign-in screen's purpose mode ([SignInGate]). Signed
+## in, the models saved here go up to the account by its own sync
+## ([CloudModels]: one here the account never had is sent as new). An
+## account is an email address and nothing else. There is no password: the person asks
 ## for a code ([method request_code], api/otp.js emails it) and types it
 ## in ([method verify_code], redeemed with Supabase directly, so the
 ## session is between them and Supabase and passes through nothing of
@@ -214,10 +222,81 @@ static func made_up(address: String) -> bool:
 	return address.to_lower().ends_with("@oc.brickworks.diy")
 
 
-## Whether the app may be used: somebody is signed in, or this deployment
-## has no accounts to sign in to.
+## Whether what needs an account may go on: somebody is signed in, or this
+## deployment has no accounts to sign in to.
 func lets_in() -> bool:
 	return state == State.SIGNED_IN or state == State.NOT_NEEDED
+
+
+## Whether who is here is known: anything but still asking the deployment.
+## The studio is anybody's, so what waited on a sign-in at start (a copy
+## asked for by a link, Share or Settings asked by the address) waits only
+## on this now (trystudio).
+func known() -> bool:
+	return state != State.CHECKING
+
+
+## The account asked for one act ([param purpose], the sign-in screen's
+## title: "Sign in to publish"), with what it gives ([param gives], the line
+## under it): the one door every act that needs an account goes through
+## (trystudio). The app puts it up in place ([signal ask_wanted], Main's
+## SignInGate in its purpose mode) and answers [method answer]. True once
+## somebody is signed in, at once when they are already; false at Not now,
+## on a deployment with no accounts, or with nobody to show the screen (a
+## probe, a command line).
+func ask(purpose: String, gives: String = "") -> bool:
+	if signed_in():
+		return true
+	if state == State.NOT_NEEDED or ask_wanted.get_connections().is_empty():
+		return false
+	asked_for = purpose
+	ask_wanted.emit(purpose, gives)
+	var yes: bool = await _answered
+	asked_for = ""
+	return yes
+
+
+## The sign-in screen asked by [method ask] answered: let in ([param yes]),
+## or put away with Not now.
+func answer(yes: bool) -> void:
+	_answered.emit(yes)
+
+
+## Each act that needs an account, with the door's title and what the
+## account gives for it ([method ask_for]): said in place, never "sign in"
+## alone (growth1's walk: every ask said what the press does, none what the
+## account gives).
+const DOORS := {
+	"account": ["Sign in to Brickworks", "Keep your models on every device you sign in on, share them "
+		+ "with a link and build with friends. Building needs no account."],
+	"keep": ["Keep your models with an account", "What you saved on this device goes up to your account "
+		+ "and opens wherever you sign in. Nothing here is lost."],
+	"publish": ["Sign in to publish", "A link anyone can open, with your name on it."],
+	"together": ["Sign in to build together", "Build this model live with someone else, each on your own "
+		+ "device, and see their parts go down as they place them."],
+	"join": ["Sign in to join the build", "Someone sent you a link to build with them, live. You join as "
+		+ "soon as you are in."],
+	"ask": ["Sign in to ask the builders", "Your question goes to Talk's Help with your name on it, and "
+		+ "the answers come to your bell."],
+	"connector": ["Sign in to connect Claude", "A Claude connector belongs to an account: Claude builds in "
+		+ "this tab while you are signed in."],
+	"comment": ["Sign in to comment", "Your comment goes on the model's page with your name, and replies "
+		+ "come to your bell."],
+}
+
+
+## [method ask] for one of [constant DOORS]' acts, in its words.
+func ask_for(act: String) -> bool:
+	var words: Array = DOORS.get(act, DOORS["account"])
+	return await ask(tr(str(words[0])), tr(str(words[1])))
+
+
+## What the door is up for now ([method ask]), "" while it is not: the page
+## is told, for the browser checks (Main: brickworksAccount.asked).
+var asked_for: String = ""
+## An act asked for the account (see [method ask]): the screen to put up.
+signal ask_wanted(purpose: String, gives: String)
+signal _answered(yes: bool)
 
 
 ## Work out who is here: wait for the deployment's answer, then renew any

@@ -156,6 +156,19 @@
 .model-page h1:not(.obj-title) { font-size: var(--t-h1); margin: 0 0 12px; overflow-wrap: anywhere; line-height: 1.15; }
 .model-page .from { margin: 0 0 10px; color: var(--ink-soft); overflow-wrap: anywhere; }
 .model-page .from a { color: var(--ink); }
+/* Its entry in the challenge open now (cheers, api/share.js enteredLine),
+   under who made it: the award in the accent's words colour, the challenge a
+   link, its cheers and days after. */
+.model-page .entered { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-1); margin: 0 0 12px;
+	color: var(--ink-soft); font-size: var(--t-small); overflow-wrap: anywhere; }
+.model-page .entered > .icon { color: var(--accent-ink); flex: none; }
+.model-page .entered a { color: var(--ink); font-weight: 600; }
+/* Cheer says its word on a phone too, where a Like is its icon and count:
+   it is what the entry's link was shared to ask for. */
+@media (width < 600px) {
+	.model-page .icon-btn.labelled[data-cheer] { gap: 4px; padding: 0 10px; }
+	.model-page .icon-btn.labelled[data-cheer] .word { display: inline; }
+}
 /* What it is based on (api/_bases.js): a line a thing, under its remix
    line; its designer's own line to change them; and their dialog, a box a
    thing, at most three. */

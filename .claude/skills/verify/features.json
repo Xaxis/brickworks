@@ -363,6 +363,7 @@
         "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
+        "tests/test_invite_page.py",
         "tests/test_late_tickets.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py",
@@ -1427,6 +1428,14 @@
       "entry": "tools/track_ends.py",
       "reach": "tools/track_ends.py check   (assets/ldraw/track_ends.json is what the parts measure; straights' ends 320 apart, sixteen curves close a circle; tools/track_ends.py show ID: one part's ends and how they were found)",
       "area": "pipeline",
+      "tests": []
+    },
+    {
+      "id": "cli:cheers browser flow",
+      "kind": "cli",
+      "entry": "tools/web/cheers_flow.mjs",
+      "reach": "MASTER_EMAIL=delivered+bw-cheers-owner@resend.dev node --env-file=.env tools/web/cheers_flow.mjs --url=<a local relay run with the same MASTER_EMAIL> --out=DIR   (under live_db.sh --alone; a test challenge, two entries, Share your entry, the entry line and Cheer at 390/1280 dark/light, the sign-in's words, a cheer counted, Most cheered; refuses any other owner or a deployment)",
+      "area": "web",
       "tests": []
     },
     {
@@ -5820,6 +5829,7 @@
         "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
+        "tests/test_invite_page.py",
         "tests/test_late_tickets.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py",
@@ -7492,6 +7502,28 @@
         "tests/test_post_kit.py",
         "tests/test_prompts.py",
         "tests/test_realset.py"
+      ]
+    },
+    {
+      "id": "ui:Share your entry and cheers",
+      "kind": "ui",
+      "entry": "web/challenge.js",
+      "reach": "https://brickworks.diy/challenge, Enter a model: once in, Share your entry opens Share with the entry's /m/<id> and words naming the challenge; the entry's page (api/share.js enteredLine) says Entered in <challenge> \u00b7 N cheers \u00b7 N days left under its designer and its Like reads Cheer (signed out: Sign in to cheer for <name>'s entry); /challenge lists entries Most cheered first while open",
+      "area": "web",
+      "tests": [
+        "tests/test_challenge_notices.py",
+        "tests/test_challenges.py",
+        "tests/fixtures/announce/api_check.mjs",
+        "tests/fixtures/inbox_world.mjs",
+        "tests/fixtures/insights/names_check.mjs",
+        "tests/fixtures/weekly/check.mjs",
+        "tests/test_beta_strip_room.py",
+        "tests/test_home_shelf.py",
+        "tests/test_inbox.py",
+        "tests/test_insights.py",
+        "tests/test_share_unknowns.py",
+        "tests/test_site_lang.py",
+        "tests/test_talk.py"
       ]
     },
     {
@@ -10864,6 +10896,7 @@
         "tests/test_billing_pay.py",
         "tests/test_console2.py",
         "tests/test_insights.py",
+        "tests/test_invite_page.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py"
       ]

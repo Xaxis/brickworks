@@ -5,14 +5,15 @@
 ##   godot --path . --resolution 1400x900 --script src/dev/firstminute_probe.gd
 ##
 ## The link's model (the house, from a gallery that answers here) is on the
-## baseplate at start, behind the sign-in screen, never the example car, and
-## nothing is saved while nobody is signed in; the screen says the model is
-## theirs to change once they are in. Signed in, it is saved into their
-## models under its name, credited to the link, framed whole, and Recolour
-## a part, Add a part and Build it are offered along the top of the model,
-## the first visit's "Show the assistant" left for another visit. The same
-## link again (a reload after the copy, a second tab) opens that copy: no
-## second one is saved, and the acts are not offered again to that person.
+## baseplate at start, never the example car, with no sign-in screen: the
+## studio is anybody's (trystudio, 2026-12-09). Signed out, it is saved into
+## their models on this device under its name at once, credited to the
+## link, framed whole, and Recolour a part, Add a part and Build it are
+## offered along the top of the model, the first visit's "Show the
+## assistant" left for another visit. Signed in after, nothing is copied
+## again. The same link again (a reload after the copy, a second tab) opens
+## that copy: no second one is saved, and the acts are not offered again to
+## that person.
 ##
 ## Each act does what it says: Recolour a part takes the Paint tool, and a
 ## click on the model then paints a part; Add a part opens the parts with
@@ -89,40 +90,22 @@ func _run() -> void:
 		await account.changed
 	await _settle()
 
-	print("\nbehind the sign-in screen")
+	print("\na stranger, signed out: the studio is anybody's (trystudio)")
+	var kept: String = ""
+	for _n: int in 600:
+		kept = str(_main.get("_copy_made"))
+		if not kept.is_empty():
+			break
+		await process_frame
+	await _settle()
 	_ok(store.title == NAME and store.title != SAMPLE,
 		"the model asked for is on the baseplate, not the example car: “%s”" % store.title)
 	_ok(world.brick_count() - store.scenery.size() == parts,
 		"...all of it: %d parts of %d" % [world.brick_count() - store.scenery.size(), parts])
 	_ok(not bool(_main.get("_sample_untouched")), "...and the example car never opened")
-	_ok(bool(_main.get("_asked_open")) and gate.asked == NAME, "...known for the one asked, by the screen too")
-	_ok(store.remixed_from == LINK, "...credited to its link: %s" % store.remixed_from)
-	_ok(_saved_like().is_empty(), "nothing is saved while nobody is signed in: %s" % [_saved_like()])
-	account.state = Account.State.SIGNED_OUT
-	account.changed.emit()
-	await _settle()
-	var said: String = _text_on(gate)
-	_ok(gate.visible and said.contains("Sign in to make it yours") and said.contains("“%s”" % NAME),
-		"the screen says it is theirs to change once they are in: %s" % said.get_slice("\n", 0))
-	_save("1_signed_out.png")
-
-	print("\nsigned in")
-	account.email = "first-minute-a@example.com"
-	account.user_id = "probe-person-a"
-	account._access = "probe.signed.in"
-	account._expires_at = Time.get_unix_time_from_system() + 3600.0
-	account.state = Account.State.SIGNED_IN
-	account.changed.emit()
-	var kept: String = ""
-	for _n: int in 600:
-		await process_frame
-		kept = str(_main.get("_copy_made"))
-		if not kept.is_empty():
-			break
-	await _settle()
-	_ok(not gate.visible, "the screen goes")
+	_ok(not gate.visible and not account.signed_in(), "no sign-in screen over it, nobody signed in")
 	_ok(kept == NAME and FileAccess.file_exists(ModelStore.saved_path(kept)),
-		"the copy is saved into their models as “%s”" % kept)
+		"the copy is saved into their models on this device at once, as “%s”" % kept)
 	_ok(store.title == kept and store.remixed_from == LINK and store.remixed_from_version == 2,
 		"...it is the model on the baseplate, from the link's version 2 (%s v%d)" % [
 			store.remixed_from, store.remixed_from_version])
@@ -130,12 +113,24 @@ func _run() -> void:
 		"...credited to its designer: %s" % [store.credit])
 	_ok(shared.asked == 1, "...fetched once, at start: %d asks" % shared.asked)
 	_ok(bool(_main.call("_whole_in_view", _main.call("_built_bounds"))), "...framed whole")
-	_ok(AskedCopy.made(LINK, "probe-person-a") == kept, "...and this device knows the copy is made")
+	_ok(AskedCopy.made(LINK, "here") == kept, "...and this device knows the copy is made")
 	_ok(acts.visible and acts.controls_by_name().keys().size() == 4,
 		"Recolour a part, Add a part and Build it offered, with ×: %s" % [acts.controls_by_name().keys()])
 	var offer: Control = _main.get("_offer")
 	_ok(offer == null or not offer.visible, "the first visit's Show the assistant is left for another visit")
 	_ok(_text_on(acts).contains("“%s” is yours to change" % kept), "...saying whose it is: %s" % _text_on(acts))
+	_save("1_signed_out.png")
+
+	print("\nsigned in after")
+	account.email = "first-minute-a@example.com"
+	account.user_id = "probe-person-a"
+	account._access = "probe.signed.in"
+	account._expires_at = Time.get_unix_time_from_system() + 3600.0
+	account.state = Account.State.SIGNED_IN
+	account.changed.emit()
+	await _settle()
+	_ok(not gate.visible and _saved_like() == [kept] and store.title == kept,
+		"nothing is copied again: %s, “%s” open" % [_saved_like(), store.title])
 	_save("2_copied.png")
 
 	print("\nthe same link again: a reload after the copy, a second tab")
@@ -145,7 +140,7 @@ func _run() -> void:
 	await _settle()
 	_ok(_saved_like() == before, "no second copy: %s" % [_saved_like()])
 	_ok(store.title == kept, "...the copy made is what is open")
-	_ok(not acts.offer(kept, "probe-person-a"), "...and the acts are not offered again to that person")
+	_ok(not acts.offer(kept, "here"), "...and the acts are not offered again to that person")
 
 	print("\nRecolour a part")
 	_ok(acts.offer(kept, "probe-person-b"), "offered to somebody new")
