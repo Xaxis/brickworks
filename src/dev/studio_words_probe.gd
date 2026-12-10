@@ -22,6 +22,8 @@ extends SceneTree
 
 const NameAnswer := preload("res://src/dev/name_answer.gd")
 const LANGUAGES: Array[String] = ["en", "de", "fr", "es"]
+## The part taken into hand: Plate 1 x 2 by its number now.
+const PLATE := "3023b"
 ## Brands and names drawn as they are in every language.
 const BRANDS: Array[String] = ["Brickworks", "Claude", "Claude Code", "BrickLink", "Rebrickable", "LDraw",
 	"LEGO®", "Studio", "Mecabricks", "LeoCAD"]
@@ -187,8 +189,11 @@ func _walk(lang: String) -> void:
 
 	# A part in hand, then put down on the ground by a click.
 	var depth: int = _builder.history_depth()
+	# The Plate 1 x 2 a person finds in the parts: LDraw moved it to 3023b,
+	# and "3023" is its stub ("~Moved to 3023b"), which the browser never
+	# lists; taken by number, the hint named the stub (reds5).
 	await _step("a part in hand", func() -> void:
-		_bin._on_part("3023")
+		_bin._on_part(PLATE)
 		await _frames(10)
 		await _move(_screen(Vector3(60, 0, 60))))
 	await _step("a put", func() -> void:
@@ -219,7 +224,7 @@ func _walk(lang: String) -> void:
 		_verbs.assemblies.enter("Wing#1")
 		await _frames(10))
 	await _step("a put inside the wing", func() -> void:
-		_bin._on_part("3023")
+		_bin._on_part(PLATE)
 		await _frames(10)
 		var inside: Vector2 = _screen(Vector3(-60, 8, -40))
 		await _move(inside)
@@ -272,14 +277,21 @@ func _step(name: String, act: Callable, more: Array = []) -> void:
 	var phone: Variant = _main.get("_phone")
 	if phone is PhoneShell:
 		seen.append([(phone as PhoneShell).hint(), phone])
+		# The status line as its label draws it, read first: the label draws
+		# nothing in the language itself (its words are said there as they are
+		# fitted), so it was never read, and every line of it stood in English,
+		# "Undid: placed Plate 1×2" under German (reds5).
+		var strip: Label = (phone as PhoneShell).get("_strip_words") as Label
+		if strip != null and strip.is_visible_in_tree() and not strip.text.is_empty():
+			seen.push_front([(phone as PhoneShell).status_words(), phone, strip.text])
 	var had: Dictionary = {}
 	for one: Array in seen:
 		var english: String = one[0]
 		if english.strip_edges().is_empty() or had.has(english):
 			continue
 		had[english] = true
-		var drawn: String = (one[1] as Node).atr(english) if is_instance_valid(one[1]) \
-			else (Language.says(english) if _lang != "en" else english)
+		var drawn: String = str(one[2]) if one.size() > 2 else (one[1] as Node).atr(english) \
+			if is_instance_valid(one[1]) else (Language.says(english) if _lang != "en" else english)
 		if drawn.is_empty():
 			drawn = english
 		_read.append([_lang, english, drawn])

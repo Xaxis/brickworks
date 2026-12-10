@@ -49,7 +49,9 @@ const KEPT := "splits"
 
 ## Where its height and fold are kept ("" keeps nothing).
 var split_id: String = ""
-## What the handle resizes, for a screen reader and its tooltip ("Colours").
+## What the handle resizes, for a screen reader and its tooltip ("Colours"):
+## in English, as every control is given its words. Given translated, it
+## stayed in the language it was made in ("Colours einklappen").
 var title: String = ""
 ## The second region's height out of the box, and after a double-click.
 var default_tall: float = 120.0
@@ -210,13 +212,19 @@ func _show_fold() -> void:
 		if is_inside_tree() else null
 	# One verb for folding, the panels' chevrons' (FoldRail): "Hide Colours",
 	# "Show Colours"; it was Collapse here and Hide beside it (uxaudit6 #9).
-	_fold.tooltip_text = (tr("Show %s") if _folded else tr("Hide %s")) % title
-	_fold.accessibility_name = _fold.tooltip_text
+	# A tooltip keeps the English it is given and is drawn in the language,
+	# the title's place too ("Farben ausblenden"); given tr()'s German, it had
+	# no entry and stayed German after the language changed (reds5). A screen
+	# reader is told the words as they are, so its name is said in the
+	# language here.
+	var fold_words: String = "Show %s" if _folded else "Hide %s"
+	_fold.tooltip_text = fold_words % title
+	_fold.accessibility_name = tr(fold_words) % tr(title)
 
 
 func _name_it() -> void:
-	_handle.tooltip_text = tr("Drag to resize, double-click for the usual size")
-	_handle.accessibility_name = tr("Resize %s") % title
+	_handle.tooltip_text = "Drag to resize, double-click for the usual size"
+	_handle.accessibility_name = tr("Resize %s") % tr(title)
 	_show_fold()
 
 

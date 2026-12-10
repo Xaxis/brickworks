@@ -259,29 +259,31 @@ func _run() -> void:
 	else:
 		_check("the timeline came up", false)
 
-	# A tool's panel: folded to the left rail as its own picture.
+	# A tool's panel: the right column's tab at a desk (uxfixK), so it folds
+	# with that column to the right rail, its picture there as its tab's.
 	var tool_column: Control = _main.get("_tool_column")
 	_shell.run("stress")
 	await _settle()
 	var stress_panel: Control = _shell.stress.panel
-	if tool_column.visible and stress_panel.visible:
+	if tool_column.is_visible_in_tree() and stress_panel.visible and inspector.is_ancestor_of(tool_column):
 		var room: float = view.size.x
-		var stress_fold: Button = stress_panel.find_child("Fold", true, false) as Button
-		_press(stress_fold, "Stress's chevron")
+		var right_fold: Button = (inspector.call("controls_by_name") as Dictionary).get("fold_right")
+		_press(right_fold, "the right column's chevron, Stress's tab shown")
 		await _settle()
-		_check("its chevron folds Stress's panel, still open, to the left rail",
-			not tool_column.visible and stress_panel.visible and left_rail.visible
-			and _rail_has(left_rail, ["stress"]))
+		_check("its chevron folds the column, Stress still open, to the right rail with Stress's picture",
+			not tool_column.is_visible_in_tree() and stress_panel.visible and right_rail.visible
+			and _rail_has(right_rail, ["tool"]))
 		_check("...the model has its room (%.0f, was %.0f)" % [view.size.x, room], view.size.x > room)
 		_clear(view, "a tool folded")
 		await _shot("tools_folded")
-		_press(_rail(left_rail, "rail_left_stress"), "the rail's Stress")
+		_press(_rail(right_rail, "rail_right_tool"), "the rail's Stress")
 		await _settle()
-		_check("the rail's Stress brings it back", tool_column.visible and not _rail_has(left_rail, ["stress"]))
+		_check("the rail's Stress brings the column back on Stress's tab", tool_column.is_visible_in_tree()
+			and str(inspector.call("chosen")) == "Tool")
 		_shell.run("stress")
 		await _settle()
 	else:
-		_check("Stress's panel came up beside the model", false)
+		_check("Stress's panel came up as the right column's tab", false)
 
 	# Simple's panel folds as Full's, with no right column or rail.
 	_main.call("use_controls", &"simple")

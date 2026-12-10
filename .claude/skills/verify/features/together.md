@@ -191,9 +191,13 @@ app, joined by a link (docs/TOGETHER.md).
   `look_sent`, `look_shown`, `look_drawn`, `look_gone`.
 - Comments pinned to parts (`src/assembly/pinned_comments.gd`
   `PinnedComments`, kept on `ModelStore.pins`; `src/ui/pins_view.gd`
-  `PinsView`, the marks over the model's column; `src/ui/pins_dialog.gd`
-  `PinsDialog`, File, Comments…, the `comments` Shell command, also on a
-  part's right-click): a `0 !BRICKWORKS PIN {json}` line each in the
+  `PinsView`, the marks over the model's column; `src/ui/pins_panel.gd`
+  `PinsPanel`, Tools, Comments…, the `comments` Shell command, also on a
+  part's right-click: a panel of the tools' column, so the right column's
+  Comments tab at a desk and the tools' sheet on a phone, the model in reach
+  to select the part it asks for, posting by Post (uxfixK, uxaudit6 item 7;
+  `PROBE_SIZE=1440x900 tools/probe.sh toolslot_probe` its comments part):
+  a `0 !BRICKWORKS PIN {json}` line each in the
   file's head; a builder `"pins"` undo step each (`Builder.pins_hook`); in
   a session a `~pin:<id>` key each with its part by uid. Chat's rule in a
   session (422 for an account that may not chat); an account under 13 is

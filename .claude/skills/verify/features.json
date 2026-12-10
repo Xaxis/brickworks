@@ -1920,7 +1920,7 @@
       "id": "cli:first build probe",
       "kind": "cli",
       "entry": "src/dev/first_build_probe.gd",
-      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card)",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card; its end's Share it publishes the house by link in the press, the link with Copy link and See its page in 2 presses, 3 on a phone; another model's first save offers Share it once in the bell, firstshare)",
       "area": "building",
       "tests": []
     },
@@ -2959,6 +2959,14 @@
       "entry": "src/dev/open_time_probe.gd",
       "reach": "tools/probe.sh open_time_probe   (a window on the GPU; a measure, in tools/suite/out.txt)",
       "area": "model-io",
+      "tests": []
+    },
+    {
+      "id": "cli:openframe probe",
+      "kind": "cli",
+      "entry": "src/dev/openframe_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh openframe_probe --pictures=DIR (the house, the go-kart and the orrery opened in turn by File > Open's cards, dark and light: each whole in the model's room and framed as Fit the model frames it, none keeping the zoom of the model before)",
+      "area": "view",
       "tests": []
     },
     {
@@ -5009,6 +5017,14 @@
       "tests": []
     },
     {
+      "id": "cli:toolslot probe",
+      "kind": "cli",
+      "entry": "src/dev/toolslot_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh toolslot_probe --pictures=DIR (and PROBE_SIZE=390x844 ... --phone): Simulate, Motions, Stress and Comments each the right column's tab named for the tool with its x, the parts still open, the model at least 780 of 1440, one column width for every tool, their words plain first, Comments beside the model with Post; on a phone each a Sheet with its grip (uxfixK)",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "cli:turntable browser flow",
       "kind": "cli",
       "entry": "tools/web/turntable_flow.mjs",
@@ -6891,7 +6907,7 @@
       "id": "lib:the counter's route and its reads",
       "kind": "lib",
       "entry": "api/_analytics.js",
-      "reach": "python3 tools/minitest.py tests/test_insights.py   (POST /api/plans?op=tally always 204: DNT, GPC, the EU/UK without a yes, a junk body kept nowhere; rows test unless sent to brickworks.diy or www by a person's account (a preview's host, a check's, an @resend.dev account's); the account only from a bearer that verifies, kept as HMAC(VIEW_SECRET), a beacon's who ignored; only names api/_insights_names.js has (python3 tools/insights_names.py --check), each kind at its most a beacon; one address's bucket; GET /api/admin?op=analytics 401 signed out, 404 to anybody else, ranges and filters, every list bounded (at most 113 kB); the cron /api/plans/tally-daily a day a call, insights_gone deleting a deleted account's rows unless the listing failed; an account's rows gone when it is deleted (api/_erase.js); Claude's tool calls counted in api/mcp.js with no account, refused, failed and relayed ones too; supabase/analytics.sql then analytics2.sql in a Postgres of its own: no role reaches a table, the caps, sampling past the soft cap, a read writes nothing, the rollup equal to the held rows, a person on two devices one visitor, 30 days kept; tests/fixtures/insights/attacks_check.mjs the review's attacks [--big times a flooded day]; dry run tools/analytics2_try.sql; docs/ANALYTICS.md)",
+      "reach": "python3 tools/minitest.py tests/test_insights.py   (POST /api/plans?op=tally always 204: DNT, GPC, the EU/UK without a yes, a junk body kept nowhere; rows test unless sent to brickworks.diy or www by a person's account (a preview's host, a check's, an @resend.dev account's); the account only from a bearer that verifies, kept as HMAC(VIEW_SECRET), a beacon's who ignored; only names api/_insights_names.js has (python3 tools/insights_names.py --check), each kind at its most a beacon; one address's bucket; GET /api/admin?op=analytics 401 signed out, 404 to anybody else, ranges and filters, every list bounded (at most 113 kB); the cron /api/plans/tally-daily a day a call, insights_gone deleting a deleted account's rows unless the listing failed; an account's rows gone when it is deleted (api/_erase.js); Claude's tool calls counted in api/mcp.js with no account, refused, failed and relayed ones too; a person's Save in the studio counted as save and first_save from what it tells the page (ModelStore.SAVED_JS, tests/fixtures/insights/save_check.mjs), a write under models/ none; supabase/analytics.sql then analytics2.sql in a Postgres of its own: no role reaches a table, the caps, sampling past the soft cap, a read writes nothing, the rollup equal to the held rows, a person on two devices one visitor, 30 days kept; tests/fixtures/insights/attacks_check.mjs the review's attacks [--big times a flooded day]; dry run tools/analytics2_try.sql; docs/ANALYTICS.md)",
       "area": "web",
       "tests": []
     },

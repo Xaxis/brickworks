@@ -284,7 +284,9 @@ func _notes_across() -> void:
 func _notes_to_bell() -> void:
 	var strip: Control = _main.get("_notices")
 	var note: Control = _main.get("_restore_notice")
-	var key: String = "strip:" + str(note.name)
+	# Its own line (RestoreNotice.tell posts it): Main's copy of a strip note
+	# as "strip:" and its name listed it a second time (reds5).
+	var key: String = str(note.get("key"))
 	_main.call("use_controls", &"simple")
 	await _frames(3)
 	_store.not_restored.emit("The working model could not be opened (simple_switch_probe): it is kept as it was.")
