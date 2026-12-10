@@ -46,6 +46,8 @@ Open the link someone sent you: its page shows the model, whose build it is and 
 
 In a window too narrow for both side columns at once (a tablet, a small laptop), you land on **Parts**, ready to build: the others' faces are beside **Share**, the session's tab waits on the right-hand rail, and the status line says so.
 
+With no profile name yet, the session's tab asks once, in one field, **What should the others call you?** What you type is saved as your profile's name (change it any time in your account), and the others see you by it at once. **Not now** leaves you as "Builder 2" and is not asked again on that device. Nothing of your email address is ever shown.
+
 The page says so when a link opens nothing: one copied short, a build its designer has ended, or one you were taken out of. Its address holds the session's secret, so it is never kept, listed by search engines or passed on to sites it links to.
 
 ![A Build together link's own page: the lighthouse in 3D beside its name, who invites you, 84 parts, Live now, and Join the build.](/docs/img/together-invite.webp "A Build together link's page")
