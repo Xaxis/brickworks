@@ -44,6 +44,8 @@ ui:a Build together link's page
 
 Open the link someone sent you: its page shows the model, whose build it is and **Join the build**. Press it, and the studio opens on the build. Not signed in yet, the studio asks first, saying whose build you are joining ("Sign in to join Ann’s build of “Kingfisher Lock”"); you are in the session the moment you are signed in. Or paste the link in **Tools › Build together…** under **Or paste a link someone sent you**, and press **Join**.
 
+In a window too narrow for both side columns at once (a tablet, a small laptop), you land on **Parts**, ready to build: the others' faces are beside **Share**, the session's tab waits on the right-hand rail, and the status line says so.
+
 The page says so when a link opens nothing: one copied short, a build its designer has ended, or one you were taken out of. Its address holds the session's secret, so it is never kept, listed by search engines or passed on to sites it links to.
 
 ![A Build together link's own page: the lighthouse in 3D beside its name, who invites you, 84 parts, Live now, and Join the build.](/docs/img/together-invite.webp "A Build together link's page")
