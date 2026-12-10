@@ -280,3 +280,102 @@ def test_a_window_group_keeps_its_set_offsets() -> None:
         det = (M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0])
                + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]))
         assert det == 1
+
+
+# techlib2: the closed ridge, the gable built sideways under bargeboards, the branching tree
+
+
+def _clashes(m: lib2.Model, by_design=({"3937", "3938"}, {"3937", "30136"}, {"3937", "3832"}, {"3937", "2445"},
+                                        {"3937", "3034"}, {"60594", "60607"})) -> list:
+    """Pairs of parts whose lattice bodies, as oriented boxes, run into each other by more than 1 LDU (a hinge's
+    halves, a hinge base under its half's panel or limb, and a pane in its frame sit in each other by design)."""
+    obs = [lib2._obb_of(p["part"], p["M"], p["origin"]) for p in m.parts]
+    out = []
+    for i in range(len(obs)):
+        for j in range(i + 1, len(obs)):
+            if any(abs(obs[i][0][k] - obs[j][0][k]) > sum(obs[i][2]) + sum(obs[j][2]) for k in range(3)):
+                continue
+            if {m.parts[i]["part"], m.parts[j]["part"]} in by_design:
+                continue
+            if lib2._obb_hit(obs[i], obs[j]):
+                out.append((m.parts[i]["part"], m.parts[i]["note"], m.parts[j]["part"], m.parts[j]["note"]))
+    return out
+
+
+@pytest.mark.parametrize("style", ["slate", "thatch", "pantile"])
+@pytest.mark.parametrize("depth", [7, 9, 12, 13])
+def test_closed_ridge_meets_flush_under_a_cap(style: str, depth: int) -> None:
+    m = lib2.Model("ridge")
+    out = lib2.hinged_roof(m, 0, 10, 0, 11, depth, style, seed=1, closed=True)
+    assert m.problems == []
+    assert 33 <= out["pitch"] <= 45.5, out
+    # the front half's end stands at most 6 LDU off the back half's top line (the ridge closes, no step)
+    assert -1.5 <= out["step"] <= 6.0, out
+    # both halves' top courses are the ridge colour: a cap from either side
+    rc = lib2.ROOF_STYLES[style]["ridge_colour"]
+    caps = [p for p in m.parts if p["note"] in (f"{style} cap", f"{style} top")]
+    assert caps and {p["colour"] for p in caps} == {rc}
+    assert {round(p["M"][2][1], 3) > 0 for p in caps} == {True, False}, "a cap course on each half"
+    # and the open lap is gone: nothing runs into anything
+    assert _clashes(m) == []
+
+
+@pytest.mark.parametrize("style", ["slate", "thatch", "pantile"])
+def test_snot_gable_faces_out_under_bargeboards(style: str) -> None:
+    m = lib2.Model("gable")
+    out = lib2.hinged_roof(m, 0, 10, 0, 11, 13, style, seed=2, closed=True, boards=lib2.REDDISH_BROWN,
+                           gable="snot")
+    assert m.problems == []
+    left, right = out["gables"]
+    for g, face in ((left, "-x"), (right, "+x")):
+        assert g["columns"] >= 8 and len(g["cells"]) >= 20
+        # a board each side, its top edge 1-4 LDU under the roof
+        assert {b[0] for b in g["boards"]} == {"front", "back"}, g["boards"]
+        assert all(1.0 <= b[2] <= 4.0 for b in g["boards"]), g["boards"]
+    # the columns' side studs and the face's tiles look out of the gables (studs sideways, never up)
+    cols = [p for p in m.parts if p["note"] == "gable column" and p["part"] == "32952"]
+    assert {lib2.apply(p["M"], (0, 0, 1))[0] for p in cols} == {-1, 1}
+    face = [p for p in m.parts if p["note"] in ("gable plaster", "gable post")]
+    assert face and all(abs(p["M"][1][1]) < 1e-6 for p in face)
+    assert {p["colour"] for p in face} == {lib2.WHITE, lib2.DARK_BROWN}, "plaster and two posts"
+    # the boards lie in the gable's plane (their studs out along x), turned to the roof's pitch (said to 0.1)
+    boards = [p for p in m.parts if p["note"] == "bargeboard"]
+    s = math.sin(math.radians(out["pitch"]))
+    assert boards and all(abs(abs(p["M"][0][1]) - 1) < 1e-9 for p in boards)
+    assert all(abs(abs(p["M"][1][0]) - s) < 2e-3 for p in boards), {round(p["M"][1][0], 4) for p in boards}
+    # the verge: every course ends in a trim stud of the boards' colour
+    assert sum(p["note"] == f"{style} verge" for p in m.parts) >= 2 * 2 * 8
+    assert _clashes(m) == []
+
+
+@pytest.mark.parametrize("size,limbs", [("orchard", 4), ("big", 5), ("young", 4)])
+def test_branching_tree_forks_into_leaning_limbs(size: str, limbs: int) -> None:
+    m = lib2.Model(size)
+    out = lib2.branching_tree(m, 6, 1, 6, size, fruit="apple", seed=5)
+    assert m.problems == []
+    assert out["limbs"] == limbs, out
+    # each limb on a tilting hinge, its log bricks leaning out: off upright, a different lean or way each
+    logs = [p for p in m.parts if p["note"] == "limb"]
+    assert len(logs) >= limbs and all(p["part"] == "30136" for p in logs)
+    # a limb's lean: its upright axis's angle off vertical, and the way it leans (the axis's x and z)
+    axes = {(round(p["M"][0][1], 2), round(p["M"][2][1], 2)) for p in logs}
+    leans = {round(math.degrees(math.acos(max(-1.0, min(1.0, p["M"][1][1]))))) for p in logs}
+    assert len(axes) >= limbs - 1, axes
+    assert all(8 <= a <= 55 for a in leans), leans
+    assert sum(p["part"] == "3937" for p in m.parts) == limbs
+    # leaf clusters at the limbs' ends, at different heights, with apples tucked on their studs
+    leaves = [p for p in m.parts if p["part"] in ("2417", "2423")]
+    assert len(leaves) >= 2 * limbs
+    assert len({round(p["lo"][1] / lib2.PLATE) for p in leaves}) >= 4
+    assert any(p["part"] == "6141" and p["colour"] in (lib2.RED, lib2.DARK_RED) for p in m.parts)
+    assert _clashes(m) == []
+    # the same tree twice; a wall on one side takes that side's limb
+    again = lib2.Model("again")
+    lib2.branching_tree(again, 6, 1, 6, size, fruit="apple", seed=5)
+    assert again.ldr_lines() == m.ldr_lines()
+    walled = lib2.Model("walled")
+    assert lib2.branching_tree(walled, 6, 1, 6, size, seed=5, away=(2,))["limbs"] == limbs - 1
+    # a leaf mix with a colour one leaf is never made in (olive: 4 x 3s yes, 6 x 5s no) lays each in its own
+    olive = lib2.Model("olive")
+    lib2.branching_tree(olive, 6, 1, 6, size, seed=5, leaves=((lib2.GREEN, 1), (lib2.OLIVE_GREEN, 3)))
+    assert olive.problems == [], olive.problems[:3]

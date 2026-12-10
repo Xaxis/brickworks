@@ -35,15 +35,49 @@ def _walls(m: Model, x, y, z, w, d, h, colour, seed=0, note='wall'):
             lib2.run(m, lib2.BRICK1, colour, x + 1, yy, z + d - 1, w - 2, 'x', rng, note=note)
 
 
-def _cottage_demo(name, roof, seed, pitched=False) -> Model:
+def _cottage_demo(name, roof, seed, pitched=False, d=8, **roof_kw) -> Model:
     """A roof shown on a cottage of the library's own half-timbered walls (the roof is the technique; the
     walls show it where it belongs)."""
     m = Model(name)
-    footprint = {(2 + i, 3 + k) for i in range(11) for k in range(8)}
+    footprint = {(2 + i, 3 + k) for i in range(11) for k in range(d)}
     ground = lib2.landscaped_base(m, 0, 0, 0, 16, 16, seed=seed + 10, path=[(6.5, 17.0), (6.0, 12.0)],
                                   terrace=False, reserve=footprint, pond_at=0.8)
-    lib2.cottage(m, 2, ground['top'], 3, 11, 8, roof, seed=seed, pitched=pitched)
+    lib2.cottage(m, 2, ground['top'], 3, 11, d, roof, seed=seed, pitched=pitched, **roof_kw)
     return m
+
+
+# techlib2: the gable built sideways under bargeboards, and the closed ridge, on each roof texture
+def demo_gable_slate() -> Model:
+    return _cottage_demo('SNOT gable, closed ridge: slate', 'slate', 3, pitched=True, d=9, closed=True,
+                         boards=lib2.REDDISH_BROWN, gable='snot', ridge_colour=lib2.REDDISH_BROWN)
+
+
+def demo_gable_thatch() -> Model:
+    return _cottage_demo('SNOT gable, closed ridge: thatch', 'thatch', 2, pitched=True, d=9, closed=True,
+                         boards=lib2.REDDISH_BROWN, gable='snot')
+
+
+def demo_gable_pantile() -> Model:
+    return _cottage_demo('SNOT gable, closed ridge: pantile', 'pantile', 4, pitched=True, d=9, closed=True,
+                         boards=lib2.REDDISH_BROWN, gable='snot')
+
+
+def _branching_demo(name, size, seed, w) -> Model:
+    m = Model(name)
+    lib2.plinth(m, 0, 0, w, w)
+    rng = random.Random(seed + 1)
+    c = w // 2 - 1
+    lib2.branching_tree(m, c, 1, c, size, fruit='apple', seed=seed)
+    lib2._turf(m, {(i, k) for i in range(w) for k in range(w)} - _ground_taken(m), 1, rng)
+    return m
+
+
+def demo_tree_orchard() -> Model:
+    return _branching_demo('Branching apple tree (orchard)', 'orchard', 5, 14)
+
+
+def demo_tree_big() -> Model:
+    return _branching_demo('Branching tree (big)', 'big', 6, 20)
 
 
 def demo_thatch() -> Model:
