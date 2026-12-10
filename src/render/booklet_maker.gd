@@ -2063,16 +2063,20 @@ func _idle_turn() -> void:
 
 
 ## How many pictures may be under way at once, of [param most]: one while the
-## window's frames are over [constant FRAME_BUDGET_MS], so an act begun
-## meanwhile waits for the one frame a picture's drawing costs, not for four
-## (a browser drawing in software takes seconds over a frame of four).
+## window's frames are over [constant FRAME_BUDGET_MS] and the person acted in
+## the last [constant SETTLING_MS], so their next act waits for the one frame a
+## picture's drawing costs, not for four (a browser drawing in software takes
+## seconds over a frame of four). Left alone longer, the booklet has them all.
 func _lanes_now(most: int) -> int:
-	return 1 if only.is_empty() and _frame_ms > FRAME_BUDGET_MS else most
+	var lately: bool = Wake.acted_ms > 0 and Time.get_ticks_msec() - Wake.acted_ms < SETTLING_MS
+	return 1 if only.is_empty() and lately and _frame_ms > FRAME_BUDGET_MS else most
 
 
-## The longest frame, in ms, the booklet's drawing leaves the window before it
-## draws one picture at a time ([method _lanes_now]).
+## The longest frame, in ms, the booklet's drawing leaves the window while the
+## person is about ([method _lanes_now]).
 const FRAME_BUDGET_MS := 100.0
+## How long after an act the person counts as about, in ms.
+const SETTLING_MS := 8000
 ## How long the last frame took, in ms.
 var _frame_ms: float = 0.0
 
