@@ -139,16 +139,30 @@ html[data-tab="builds"] .toolbar { position: static; }
 }
 .pick-card .pick-go { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0 0; }
 .pick-card .pick-go > .cta { position: relative; z-index: 1; flex: 1 1 auto; }
+/* Its own words under why it is picked, a few lines, and what it is in one
+   quiet line (web/models.js pickFacts): its half of the row says something
+   (uxaudit7: half of it was blank). */
+.pick-card .pick-about {
+	display: -webkit-box; margin: var(--s-1) 0 0; overflow: hidden; color: var(--ink-soft); font-size: var(--t-small); line-height: 1.5;
+	-webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: break-word;
+}
+.pick-card .pick-facts { margin: 0; color: var(--ink-faint); font-size: var(--t-small); }
 @media (width >= 900px) {
 	/* Its picture 5:4 of the words' width: the pick whole on a 1280 x 800
 	   laptop's first screen, and the cards' first row begun under it on
-	   one 900 tall. */
+	   one 900 tall. Its words from the top, what people did and its ways
+	   in at the foot, laid as its page lays them: Build it across the
+	   column, Instructions and Open in the studio under it. */
 	.feed .pick-card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); }
-	.feed .pick-card .frame { aspect-ratio: 2 / 1; }
-	.feed .pick-card .words { justify-content: center; gap: var(--s-2); padding: var(--s-5) var(--s-6); }
+	/* At least 2:1, and as tall as its words where they are taller: its
+	   width held to its column (an item with a ratio is not stretched across
+	   by default, and grew past it into the words). */
+	.feed .pick-card .frame { aspect-ratio: 2 / 1; align-self: stretch; justify-self: stretch; width: 100%; min-width: 0; }
+	.feed .pick-card .words { justify-content: flex-start; gap: var(--s-2); padding: var(--s-5) var(--s-6); }
 	.feed .pick-card .open b { font-size: var(--t-h2); line-height: 1.2; -webkit-line-clamp: 3; }
 	.feed .pick-card .why { font-size: var(--t-small); }
-	.feed .pick-card .pick-go > .cta { flex: 0 1 auto; }
+	.feed .pick-card .pick-go > .cta { flex: 1 1 0; min-width: 0; }
+	.feed .pick-card .pick-go > .cta:first-child { flex-basis: 100%; }
 }
 /* Its 3D view over the whole picture, whatever the picture's shape. */
 .pick-card .frame.showcase .view3d { inset: 0; width: auto; aspect-ratio: auto; border-radius: 0; }

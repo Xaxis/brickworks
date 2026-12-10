@@ -700,7 +700,8 @@ async function setSaid(tab, code, one, where) {
     canonical: new URL(document.querySelector('link[rel="canonical"]').href).pathname,
     url: new URL(document.querySelector('meta[property="og:url"]').content).pathname,
     parts: document.querySelector(".facts [data-parts]")?.textContent.trim() || "",
-    actions: [...document.querySelectorAll(".side .actions a")].map((a) => a.textContent.trim()),
+    // Its ways in, and those in its row's More (uxfixP: one primary, the rest there).
+    actions: [...document.querySelectorAll(".side .actions a, .side .set-more .menu-list > a")].map((a) => a.textContent.trim()),
     tabs: [...document.querySelectorAll(".parts-bar [data-group]")].map((button) => button.textContent.trim()),
   }));
   const theme = code === "en" ? one.set.theme : THEMES[code][one.set.theme];
