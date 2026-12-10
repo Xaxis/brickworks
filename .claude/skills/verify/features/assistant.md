@@ -3810,8 +3810,9 @@ halves, brick-and-tile bargeboards on the halves' edge studs, the cap's ends in 
 request); `gable='slope'` / `slope_gable` fills the
 gable studs up in courses ending in slopes under the roof), the apple crowns (`branching_tree` sizes `apple`,
 `apple_small`, `young_dense`: a leaf plate on every free leaf stud, apples hung out, a round trunk) and a base's
-edge (`edge_rings`, `edge_course`: the outline in and out by up to two studs in patches, corners cut, every top
-flush in tiles).
+edge (`edge_rings`, `edge_course`: the grass to the edge or a stud short over an earth step a plate down, in
+patches, the corners a plate lower again, every top flush in tiles); `beam_roof(..., style='tile')` dresses the
+halves in flat tiles in a running bond.
 `tools/designlib/TECHNIQUES.md` says which official set each comes from;
 `tools/designlib/demos.py OUT` writes one file per technique, and `vignette` seven of them composed on one base
 (about 1,070 parts); `--scene` all of them side by side.
