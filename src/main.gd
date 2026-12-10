@@ -4394,7 +4394,12 @@ func _enter_view() -> void:
 	$HUD.add_child(_share_view)
 	_share_view.put_bar_in(column, _bar)
 	_share_view.steps_wanted.connect(_toggle_steps)
-	_share_view.booklet_wanted.connect(_booklet_wanted)
+	# The viewer's Booklet is "to read or print", and the viewer has no
+	# Booklet workspace to read it in: in a browser it opens the booklet in a
+	# tab of its own, as it did. The studio's Print draws it into a hidden
+	# frame and prints (uxfixH), which here gave a visitor a printer's dialog
+	# and nothing to read, on a phone too (share_flow, reds7).
+	_share_view.booklet_wanted.connect(booklet_to.bind("tab"))
 	_share_view.parts_wanted.connect(_toggle_parts)
 	_share_view.copy_wanted.connect(_open_copy)
 	_share_view.build_wanted.connect(func() -> void:
