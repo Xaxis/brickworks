@@ -2437,7 +2437,8 @@ picture the assistant is shown.
   it is whole (`BookletTab.print_tab`); a browser that blocks the tab has it
   drawn into the window's frame as before (`print_frame`). The whole booklet
   is drawn in the studio's idle time: while the person acts (`Wake.acting`, a
-  key, click, drag or wheel in the last 1.5 s) no picture starts and none is
+  key, click, drag or wheel in the last 1.5 s) or a render is drawn
+  (`StudioRender.drawing`) no picture starts and none is
   put in, and within 8 s of an act, over 100 ms frames, one picture at a time
   (`BookletMaker._idle_turn`, `_lanes_now`); Ctrl+K took 80 s to open during
   the corner shop's print before. Check: booklet_flow (the tab at once, its
