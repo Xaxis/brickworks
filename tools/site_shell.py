@@ -24,10 +24,20 @@ line is replaced by them.
 And what installs the site (homescreen, 2026-11-22): the manifest, and
 the icon and name an iPhone's Add to Home Screen takes; a page's own
 copies of the first two, from before, are taken out.
+
+The footer's "© 2026 Brickworks" (sitefoot, 2026-12-10) has its years
+written here, never typed: from the site's first year to the build's
+(dated). This writes them as of today; tools/site.py writes them again in
+every page it serves, and tools/package_api.sh in the server pages'
+copy, so a deployment says its own year whenever the pages were last
+written, and --check never fails on New Year's Day.
+
+    tools/site_shell.py --dated FILE   FILE with its footer's years as of today
 """
 
 from __future__ import annotations
 
+import datetime
 import re
 import sys
 from pathlib import Path
@@ -46,6 +56,10 @@ OLD_BAR = re.compile(r'<meta name="theme-color"[^>]*>\n')
 # carried them (homescreen, 2026-11-22): sixteen pages had them, thirteen not.
 OLD_INSTALL = re.compile(r'<link rel="(?:manifest|apple-touch-icon)"[^>]*>\n')
 STYLESHEET = '<link rel="stylesheet" href="/site.css">'
+# The site's first page went up on 2026-09-19 (web/index.html's first
+# commit), so its copyright runs from 2026: a range only from 2027.
+FIRST_YEAR = 2026
+YEARS = re.compile(r'(<span class="foot-years">)[^<]*(</span>)')
 # Each page's own address, where it is one of the header's links (or
 # Menu's: Download is there since site356). The landing page marks the
 # mark; your settings are part of your account; the gallery's tabs at
@@ -58,12 +72,24 @@ OWN = {"index.html": "/", "gallery.html": "/gallery", "builds.html": "/gallery",
        "settings.html": "/profile", "plans.html": "/plans", "share-model.html": "/gallery"}
 
 
+def years(today: datetime.date | None = None) -> str:
+    """The footer's years on [today] (the build's date, in UTC): "2026", then "2026–2027"."""
+    year = (today or datetime.datetime.now(datetime.timezone.utc).date()).year
+    return str(FIRST_YEAR) if year <= FIRST_YEAR else f"{FIRST_YEAR}–{year}"
+
+
+def dated(text: str, said: str | None = None) -> str:
+    """[text] with its footer's years as [said], by default as of today."""
+    said = years() if said is None else said
+    return YEARS.sub(lambda found: found.group(1) + said + found.group(2), text)
+
+
 def shell() -> tuple[str, str, str]:
     text = SHELL.read_text(encoding="utf-8")
     head, header, footer = HEAD.search(text), HEADER.search(text), FOOTER.search(text)
     if not head or not header or not footer:
         raise SystemExit("site_shell: web/_shell.html has no theme lines, site-head header or site-foot footer")
-    return head.group(0), header.group(0), footer.group(0)
+    return head.group(0), header.group(0), dated(footer.group(0))
 
 
 def marked(header: str, page: str) -> str:
@@ -103,12 +129,17 @@ def stamped(path: Path, head: str, header: str, footer: str) -> str:
 
 
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["--dated"] and len(argv) == 2:
+        sys.stdout.write(dated(Path(argv[1]).read_text(encoding="utf-8")))
+        return 0
     check = "--check" in argv
     head, header, footer = shell()
     differ = []
     for path in pages():
-        want = stamped(path, head, header, footer)
-        if want == path.read_text(encoding="utf-8"):
+        want, have = stamped(path, head, header, footer), path.read_text(encoding="utf-8")
+        # A page written last year is the shell's all the same: what is
+        # served is dated as it is built.
+        if want == have or (check and dated(want, "") == dated(have, "")):
             continue
         differ.append(path.name)
         if not check:

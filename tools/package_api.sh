@@ -114,8 +114,11 @@ for handler in api/*.js; do
   # page of the site and changes when the site's do; and which parts are
   # Technic and which make a model move, from the catalogue, counted when a
   # model is published.
+  # Its "© 2026 Brickworks" in this build's years (tools/site_shell.py dated).
   if [ "$route" = share ] || [ "$route" = people ]; then
-    cp web/gallery.html "$fn/_site.html"
+    if ! python3 tools/site_shell.py --dated web/gallery.html > "$fn/_site.html"; then
+      echo "deploy FAILED: could not date web/gallery.html's footer for /api/$route"; exit 1
+    fi
   fi
   # A page in German, French or Spanish (/de/library/set/<n>, /de/m/<id>,
   # /de/u/<handle>): the gallery's copy for its header and footer, and the
@@ -126,7 +129,8 @@ for handler in api/*.js; do
     for words in web/*/words.json; do
       lang=$(basename "$(dirname "$words")")
       cp "$words" "$fn/_words_$lang.json"
-      cp "web/$lang/gallery.html" "$fn/_site_$lang.html"
+      python3 tools/site_shell.py --dated "web/$lang/gallery.html" > "$fn/_site_$lang.html" || {
+        echo "deploy FAILED: could not date web/$lang/gallery.html's footer for /api/$route"; exit 1; }
     done
   fi
   # And a parts list's part, colour and category names in each, as the

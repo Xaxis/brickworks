@@ -7,6 +7,7 @@ was edited by hand instead.
 
 from __future__ import annotations
 
+import datetime
 import re
 import subprocess
 import sys
@@ -19,6 +20,62 @@ def test_every_page_has_the_one_header_and_footer() -> None:
     said = subprocess.run([sys.executable, str(ROOT / "tools/site_shell.py"), "--check"],
                           capture_output=True, text=True)
     assert said.returncode == 0, said.stdout + said.stderr
+
+
+def test_the_footer_says_brickworks_years_from_the_build_date() -> None:
+    # The owner, 2026-12-10: "why dont we have a copyright for brickworks or
+    # something very subtle down there at the bottom" (sitefoot). Its years
+    # are the build's, never typed: the site began in 2026 (web/index.html's
+    # first commit, 2026-09-19), so a range only from 2027.
+    sys.path.insert(0, str(ROOT / "tools"))
+    import site_shell
+
+    assert site_shell.years(datetime.date(2026, 12, 10)) == "2026"
+    assert site_shell.years(datetime.date(2027, 1, 1)) == "2026–2027"
+    shell = (ROOT / "web/_shell.html").read_text(encoding="utf-8")
+    assert '<span class="foot-years"></span>' in shell, "the shell types a year"
+    footer = site_shell.shell()[2]
+    bar = re.search(r'<div class="foot-bar">.*?<p class="foot-copy" translate="no">(.*?)</p>', footer, re.S)
+    assert bar and bar.group(1) == f'©&nbsp;<span class="foot-years">{site_shell.years()}</span> Brickworks', bar
+    # Every page says it, dated as it is served (tools/site.py), and a page
+    # written last year still passes --check.
+    page = (ROOT / "web/faq.html").read_text(encoding="utf-8")
+    assert site_shell.YEARS.search(page), "web/faq.html has no years"
+    old = site_shell.dated(page, "2025")
+    assert site_shell.dated(old, "2031") == site_shell.dated(page, "2031") != old
+    assert site_shell.dated(old).count(site_shell.years()) >= 1
+
+
+def test_the_site_is_served_in_the_build_years(tmp_path, monkeypatch) -> None:
+    # tools/site.py, as deploy.sh runs it, writes every page it serves in
+    # the build's years, a language's copy and the changelog too, whatever
+    # year the page was written in; a page with no footer goes as it is.
+    sys.path.insert(0, str(ROOT / "tools"))
+    import importlib.util
+    import site_shell
+
+    spec = importlib.util.spec_from_file_location("site_tool", ROOT / "tools" / "site.py")
+    site = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(site)
+    web = tmp_path / "web"
+    (web / "de").mkdir(parents=True)
+    foot = '<footer class="site-foot"><p class="foot-copy" translate="no">©&nbsp;<span class="foot-years">2026</span> Brickworks</p></footer>'
+    (web / "faq.html").write_text(f"<p>FAQ</p>\r\n{foot}", encoding="utf-8")
+    (web / "de" / "faq.html").write_text(f"<p>Fragen</p>{foot}", encoding="utf-8")
+    (web / "app.html").write_text("<p>no footer</p>\r\n", encoding="utf-8")
+    (web / "changelog.html").write_text(f"{site.MARK}{foot}", encoding="utf-8")
+    monkeypatch.setattr(site, "WEB", web)
+    monkeypatch.setattr(site, "whats_new", lambda: "{}")
+    monkeypatch.setattr(site, "changelog_page", lambda code="en": (web / "changelog.html").read_text(encoding="utf-8"))
+    monkeypatch.setattr(site.docs_site, "build", lambda out: 0)
+    monkeypatch.setattr(site, "hashed_names", lambda out: 0)
+    monkeypatch.setattr(site_shell, "years", lambda today=None: "2026–2031")
+    out = tmp_path / "out"
+    site.build(out)
+    for name in ("faq.html", "de/faq.html", "changelog.html"):
+        assert '<span class="foot-years">2026–2031</span>' in (out / name).read_text(encoding="utf-8"), name
+    assert (out / "faq.html").read_bytes().startswith(b"<p>FAQ</p>\r\n"), "the page's own bytes changed"
+    assert (out / "app.html").read_bytes() == (web / "app.html").read_bytes()
 
 
 def test_the_header_has_four_links_and_two_buttons_at_most() -> None:
