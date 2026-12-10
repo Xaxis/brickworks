@@ -283,7 +283,8 @@ echo "deploy: the engine at /e/$engine/, the build at /b/$sha/"
 # supabase/model_clips.sql) and its card are mapped onto it, and the LDraw library's sets, each a page at /library/<id> with its
 # pictures (.webp the card's, .cutout.webp the page's, .cover.webp the app's
 # cover), its file (.mpd) and its parts (api/_library.js; /library is
-# web/library.html); and every set in Rebrickable's catalogue, each a page
+# web/library.html, and /library?theme=<name> a theme's own page drawn by the
+# function, op=library_hub, from web/library.html beside it); and every set in Rebrickable's catalogue, each a page
 # at /library/set/<number> with its parts, its own picture (.webp the
 # card's, .page.webp the page's: Rebrickable's, in the parts bucket under
 # sets/, tools/set_pictures.py) or one drawn from its parts where it has
@@ -377,6 +378,10 @@ python3 tools/site.py .vercel/output/static | sed 's/^/deploy: /' || {
 HOME_FROM="${HOME_FROM:-https://brickworks.diy}"
 timeout 300 node tools/web/home_shelf.mjs .vercel/output/static --from="$HOME_FROM" </dev/null | sed 's/^/deploy: /' || {
   echo "deploy FAILED: could not write the home page's first screen (tools/web/home_shelf.mjs)"; exit 1; }
+# /library's every theme as plain links to each theme's own page (seo2), from
+# the catalogue this deploy ships: what puts every set three clicks from the home.
+timeout 120 node tools/web/library_themes.mjs .vercel/output/static </dev/null | sed 's/^/deploy: /'
+[ "${PIPESTATUS[0]}" = 0 ] || { echo "deploy FAILED: could not write /library's themes (tools/web/library_themes.mjs)"; exit 1; }
 
 # The site's pages at addresses without .html: /download, not
 # /download.html. The owner, 2026-10-12: "do you realize how oldschool
@@ -721,6 +726,7 @@ $docs_moved
     { "src": "/sitemaps/figs-([1-9][0-9]{0,2})[.]xml", "dest": "/api/share?op=sitemap_figs&n=\$1" },
     { "src": "/sitemaps/figs-($langs)-([1-9][0-9]{0,2})[.]xml", "dest": "/api/share?op=sitemap_figs&lang=\$1&n=\$2" },
     { "src": "/sitemaps/talk[.]xml", "dest": "/api/people?op=talk_sitemap" },
+    { "src": "/sitemaps/themes[.]xml", "dest": "/api/share?op=sitemap_themes" },
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})/?", "dest": "/api/share?op=set&id=\$1" },
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})[.]webp", "dest": "/api/share?op=set_cover&id=\$1" },
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})[.](cutout|cover)[.]webp", "dest": "/api/share?op=set_cover&id=\$1&as=\$2" },
@@ -748,6 +754,10 @@ $docs_moved
     { "src": "/challenge[.]png", "dest": "/api/people?op=challenge&picture=1" },
     { "src": "/($langs)/challenge/?", "has": [ { "type": "query", "key": "id", "value": "[1-9][0-9]{0,15}" } ],
       "dest": "/api/people?op=challenge_page&lang=\$1" },
+    { "src": "/library/?", "has": [ { "type": "query", "key": "theme", "value": ".+" } ],
+      "dest": "/api/share?op=library_hub" },
+    { "src": "/($langs)/library/?", "has": [ { "type": "query", "key": "theme", "value": ".+" } ],
+      "dest": "/api/share?op=library_hub&lang=\$1" },
     { "src": "/(app|b/.*|e/.*)",
       "headers": { "Cross-Origin-Opener-Policy": "same-origin",
         "Content-Security-Policy": "$csp" },

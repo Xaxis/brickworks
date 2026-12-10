@@ -342,7 +342,7 @@ import { freshPool, heldOf, keyed, missingOf, ownedKey, poolOf, readShard, shard
 import {
   CREDIT as SETS_CREDIT, PER_PAGE as CATALOG_PER_PAGE, SETS_SORTS, askSets, catalogCard, catalogSet, modelsBySet, ownedOf,
   searchCatalog, setCatalog, setPage as catalogPage, setsBeside as catalogBeside, sitemapSets, themeTree, titleOf,
-  yearsOf, libraryLink, SITEMAP_SETS,
+  yearsOf, libraryLink, SITEMAP_SETS, hubHtml, hubOf, isTheme, plainHub,
 } from "./_sets.js";
 // Every minifigure, a card and a page each (collect1).
 import {
@@ -2801,6 +2801,8 @@ async function read(request, response) {
   // With tests=1, the OMR's arrivals staged for the lead to let out too
   // (tools/library_import.py), which nobody else is shown.
   if (op === "library") return library(request, response);
+  // A theme's own page, /library?theme=<path> (seo2).
+  if (op === "library_hub") return libraryHub(request, response, origin, String(request.query?.lang || "en"));
   if (op === "suggest") return suggest(request, response, origin);
   if (op === "catalog_set") {
     return catalogSetPage(response, origin, String(request.query?.set || ""), String(request.query?.lang || "en"));
@@ -2822,6 +2824,7 @@ async function read(request, response) {
   if (op === "sitemap_index") return sitemapIndex(response, origin);
   if (op === "sitemap_models") return sitemapOfModels(response, origin, String(request.query?.lang || ""));
   if (op === "sitemap_sets") return sitemapOfSets(response, origin, String(request.query?.n || ""), String(request.query?.lang || "en"));
+  if (op === "sitemap_themes") return sitemapOfThemes(response, origin);
   if (op === "sitemap_figs") return sitemapOfFigs(response, origin, String(request.query?.n || ""), String(request.query?.lang || "en"));
   if (op === "set") return setPage(response, origin, id, testsAsked(request.query || {}), String(request.query?.lang || "en"));
   if (op === "set_cover") return setCover(response, id, String(request.query?.as || "card"), testsAsked(request.query || {}));
@@ -3342,6 +3345,47 @@ function catalogLots(rows) {
   return table && rows ? inventoryOfLots(rows, table) : null;
 }
 
+/// /library's own page in [lang] (web/library.html, or its copy; beside
+/// this function as _library.html and _library_<code>.html in a
+/// deployment, tools/package_api.sh), its stylesheets named as a
+/// deployment serves them (STYLES); "" where it is not there.
+const shells = new Map();
+function libraryShell(lang) {
+  if (!shells.has(lang)) {
+    let page = "";
+    const names = lang === "en" ? ["./_library.html", "../web/library.html"] : [`./_library_${lang}.html`, `../web/${lang}/library.html`];
+    for (const where of names) {
+      const url = new URL(where, import.meta.url);
+      if (existsSync(url)) {
+        page = readFileSync(url, "utf8");
+        break;
+      }
+    }
+    shells.set(lang, page.replace('href="/site.css"', `href="${STYLES.site}"`).replace('href="/directory.css"', `href="${STYLES.directory}"`));
+  }
+  return shells.get(lang);
+}
+
+/// /library?theme=<path> (seo2): the library opened on a theme, drawn
+/// here (api/_sets.js hubHtml), its first page on every set of it by year;
+/// /de/library?theme=... in German. 404 for a theme no set with parts is
+/// of, and for a page past its last.
+async function libraryHub(request, response, origin, lang = "en") {
+  const catalogue = setCatalog();
+  const words = lang === "en" ? null : siteWords(lang);
+  const query = request.query || {};
+  const asked = askSets(query);
+  const shell = libraryShell(lang);
+  const none = () => html(response, 404, gonePage(origin, "", false, lang));
+  if (!catalogue || !shell || (lang !== "en" && !words) || !isTheme(catalogue.sets, asked.theme)) return none();
+  const by = modelsBySet(await librarySets().catch(() => []));
+  const found = searchCatalog(catalogue.sets, asked, by);
+  if (asked.page > found.pages) return none();
+  const made = inLanguage(lang, words, () => hubHtml(shell, { origin, theme: asked.theme, sets: catalogue.sets, found, lang,
+    plain: plainHub(asked), cards: found.sets.map((entry, i) => cardHtml(catalogCard(entry, by), { eager: i < 4 })).join("\n") }));
+  return html(response, 200, made, { cache: CATALOG_CACHE });
+}
+
 /// /library/set/N: the set's page.
 async function catalogSetPage(response, origin, number, lang = "en") {
   const entry = catalogSet(number);
@@ -3678,7 +3722,9 @@ function sitemapIndex(response, origin) {
   // tools/docs_site.py writes beside the site's pages).
   const figs = ["", ...SITE_LANGS.map((code) => `${code}-`)]
     .flatMap((lang) => Array.from({ length: figSitemaps(origin).length }, (_, k) => `${origin}/sitemaps/figs-${lang}${k + 1}.xml`));
-  const rows = [`${origin}/sitemap.xml`, ...named, ...models, ...figs, `${origin}/sitemaps/talk.xml`, `${origin}/sitemaps/docs.xml`]
+  // Each theme's own page (seo2), /sitemaps/themes.xml.
+  const rows = [`${origin}/sitemap.xml`, ...named, ...(catalogue ? [`${origin}/sitemaps/themes.xml`] : []), ...models, ...figs,
+    `${origin}/sitemaps/talk.xml`, `${origin}/sitemaps/docs.xml`]
     .map((loc) => `  <sitemap><loc>${escapeHtml(loc)}</loc></sitemap>`);
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=3600");
@@ -3686,6 +3732,22 @@ function sitemapIndex(response, origin) {
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${rows.join("\n")}
 </sitemapindex>
+`);
+}
+
+/// /sitemaps/themes.xml (seo2): every top theme's own page,
+/// /library?theme=<name>, in English and each language the site has.
+function sitemapOfThemes(response, origin) {
+  const catalogue = setCatalog();
+  if (!catalogue) return response.status(404).setHeader("Cache-Control", "no-store").end("");
+  const rows = themeTree(catalogue.sets).flatMap((one) => ["", ...SITE_LANGS.map((code) => `/${code}`)]
+    .map((at) => `  <url><loc>${escapeHtml(`${origin}${hubOf(one.name, at)}`)}</loc></url>`));
+  response.setHeader("Content-Type", "application/xml; charset=utf-8");
+  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=3600");
+  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${rows.join("\n")}
+</urlset>
 `);
 }
 

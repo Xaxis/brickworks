@@ -41,8 +41,9 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml } from "./_directory.js";
-import { avatarHtml, counted, iconHtml, say, themeSaid } from "./_card.js";
+import { avatarHtml, counted, iconHtml, number, say, themeSaid } from "./_card.js";
 import { SET_SORTS } from "./_library.js";
+import { pagerHtml, pagerLinks } from "./_pager.js";
 import { LOTS_SHOWN, LOT_ROW, listRows } from "./_parts.js";
 import { byKey, search } from "./_search.js";
 import { panelAttrs, tabsHtml } from "./_tabs.js";
@@ -691,4 +692,107 @@ export function sitemapSets(sets, origin, lang = "en") {
     files.push(listed.slice(from, from + SITEMAP_SETS).map((entry) => `${origin}${at}${pageOf(entry)}`));
   }
   return files;
+}
+
+// ---------------------------------------------------------------------------
+// A theme's own page (seo2, 2026-12-10): /library?theme=<path>, the library
+// as it opens on that theme, drawn here so a crawler reads it before any
+// script runs. Every set was more than three clicks from the home: /library
+// and its lists are drawn by web/library.js, so a search engine found a set
+// only through a model's pill or the sitemaps (seoaudit). Now /library
+// names every top theme as a link (themesHtml, filled in by
+// tools/web/library_themes.mjs at deploy), and a theme's page lists every
+// set of it by year (yearsHtml): home > /library > a theme > a set.
+
+/// Where /library's every theme goes (tools/browse_pages.py THEMES_MARK).
+export const THEMES_MARK = "<!--set-themes-->";
+
+/// A theme's own page, [theme] a path ("Star Wars", "Star Wars > Ultimate
+/// Collector Series"), in [at] ("" or "/de"), its page [n].
+export const hubOf = (theme, at = "", n = 1) => `${at}/library?theme=${encodeURIComponent(theme)}${n > 1 ? `&page=${n}` : ""}`;
+
+/// The path of themes [theme] asks, each a top theme's or one inside it.
+const pathOf = (theme) => String(theme || "").split(">").map((one) => one.trim()).filter(Boolean);
+
+/// Every set of the path [path] that has parts (what a browse lists, and the
+/// sitemaps), as the catalogue holds them.
+const setsOfPath = (sets, path) => sets.filter((entry) => entry.parts > 0 && path.length
+  && path.every((name, at) => entry.theme[at] === name));
+
+/// Whether [theme] is a path of the catalogue's: some set with parts has it.
+export const isTheme = (sets, theme) => setsOfPath(sets, pathOf(theme)).length > 0;
+
+/// /library's every top theme, each a link to its own page and how many
+/// sets it has, by name: what a crawler follows to every set.
+export function themesHtml(sets, at = "") {
+  const tree = themeTree(sets);
+  if (!tree.length) return "";
+  return `<section class="wrap wide set-themes" aria-labelledby="set-themes-h" data-list="sets">`
+    + `<h2 id="set-themes-h">${asText(say("Every theme"))}</h2><ul class="pills">`
+    + tree.map((one) => `<li><a class="pill" href="${escapeHtml(hubOf(one.name, at))}">${escapeHtml(themeSaid(one.name))}`
+      + ` <span class="n">${escapeHtml(number(one.n))}</span></a></li>`).join("")
+    + "</ul></section>";
+}
+
+/// Every set of [theme] with parts, by year, newest first, each its number
+/// and name, a link to its page: the theme's whole shelf in one place.
+export function yearsHtml(sets, theme, at = "") {
+  const path = pathOf(theme);
+  const by = new Map();
+  for (const entry of setsOfPath(sets, path)) {
+    if (!by.has(entry.year)) by.set(entry.year, []);
+    by.get(entry.year).push(entry);
+  }
+  if (!by.size) return "";
+  const said = path.map(themeSaid).join(" > ");
+  return `<section class="wrap wide set-years" aria-labelledby="set-years-h" data-list="sets">`
+    + "<style>.set-years h3{margin:var(--s-4) 0 var(--s-2);font-size:var(--t-body)}"
+    + ".set-years .set-index{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);margin:0;padding:0;list-style:none;font-size:var(--t-small)}</style>"
+    + `<h2 id="set-years-h">${asText(say("Every {theme} set, by year", { theme: said }))}</h2>`
+    + [...by.keys()].sort((a, b) => b - a).map((year) => `<h3>${year || "–"}</h3><ul class="set-index">`
+      + by.get(year).sort(byNumber).map((entry) => `<li><a href="${escapeHtml(`${at}${pageOf(entry)}`)}">${escapeHtml(titleOf(entry))}</a></li>`)
+        .join("") + "</ul>").join("")
+    + "</section>";
+}
+
+/// Whether [ask] (askSets) asks the theme's page itself, page and all, and
+/// nothing narrower: the page a search engine keeps; any other question
+/// about the theme is a copy of it (its canonical is the theme's page).
+export const plainHub = (ask) => !ask.q && !ask.decade && !ask.year && !ask.size && !ask.model && !ask.figs && ask.sort === FIRST_SORT;
+
+/// A theme's page: /library's own page ([shell], web/library.html or its
+/// copy in [lang]) with its head the theme's, the theme's page [found]
+/// (searchCatalog) of [cards] (their HTML) in place of the skeletons, the
+/// pager's numbered links, and on its first page every set of the theme by
+/// year; /library's every theme under it. [origin] the site's; [plain]
+/// whether it is the theme's page itself (plainHub).
+export function hubHtml(shell, { origin, theme, sets, found, cards, lang = "en", plain = true }) {
+  const at = SITE_LANGS.includes(lang) ? `/${lang}` : "";
+  const path = pathOf(theme);
+  const said = markedName(path.map(themeSaid).join(" > "));
+  const n = found.page;
+  const page = (one) => (one > 1 ? `${say("Page {n}", { n: number(one) })} · ` : "");
+  const title = `${page(n)}${say("{theme} sets · Every LEGO® set and its parts, in Brickworks", { theme: said })}`;
+  const description = `${page(n)}${say("Every LEGO® {theme} set there is, {sets}, each with its whole parts list drawn by Brickworks.",
+    { theme: said, sets: counted(found.total, "set") })}`;
+  // Each address of the head (its canonical, its copies, its card's) the
+  // theme's, at the page shown; a narrower question's canonical the theme's.
+  const own = (lead) => `${origin}${lead}/library?theme=${encodeURIComponent(theme)}${plain && n > 1 ? `&amp;page=${n}` : ""}`;
+  const [head, body] = [shell.slice(0, shell.indexOf("</head>")), shell.slice(shell.indexOf("</head>"))];
+  let top = head
+    .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
+    .replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*(")/g,
+      (all, open, close) => `${open}${escapeHtml(description)}${close}`)
+    .replace(/(<meta (?:name|property)="(?:og:title|twitter:title)" content=")[^"]*(")/g, (all, open, close) => `${open}${escapeHtml(title)}${close}`)
+    .replace(/((?:href|content)=")https:\/\/brickworks\.diy((?:\/(?:de|fr|es))?)\/library(")/g, (all, open, lead, close) => `${open}${own(lead)}${close}`);
+  top += pagerLinks({ at: plain ? n : 1, more: plain && n < found.pages, href: (one) => `${origin}${hubOf(theme, at, one)}` });
+  let out = top + body;
+  out = out.replace(/(<div id="models">)\s*(?:<div class="skeleton-card skeleton"[^\n]*\n\s*)+<\/div>/, (all, open) => `${open}\n${cards}\n\t\t\t</div>`);
+  out = out.replace(/(<p class="note found-said" id="found-said"[^>]*>)(<\/p>)/, (all, open, close) => `${open}${escapeHtml(counted(found.total, "set"))}${close}`);
+  const pager = pagerHtml({ id: "models", first: n, last: n, shown: found.sets.length, pages: found.pages, total: found.total,
+    size: PER_PAGE, noun: ["set", "sets"], href: (one) => hubOf(theme, at, one) });
+  out = out.replace(/<p class="pager-earlier" data-pager-earlier="models"[^>]*>[\s\S]*?<\/p>/, pager.earlier);
+  out = out.replace(/<nav class="pager" data-pager="models"[\s\S]*?<\/nav>/, pager.after);
+  const index = plain && n === 1 ? yearsHtml(sets, theme, at) : "";
+  return out.replace(THEMES_MARK, `${index}${themesHtml(sets, at)}`);
 }

@@ -4824,6 +4824,28 @@ plan with Claude as the client.
   all on a deployment (preview_checks.sh `sets_flow`). Locally:
   `node tools/web/relay_server.mjs 8364` serves the pages but not LDraw's
   `/library/<id>` ones.
+- **A theme's own page, every set three clicks from the home** (seo2,
+  2026-12-10): `/library` names every top theme as a plain link
+  (`section.set-themes`, "Every theme", each pill `/library?theme=<name>`
+  with its count), written into the page at deploy by
+  `tools/web/library_themes.mjs` from the shipped catalogue where
+  `tools/browse_pages.py` leaves `<!--set-themes-->` (a checkout's page
+  shows nothing there). `/library?theme=<path>` and `/de|fr|es/library?theme=`
+  go to `api/share.js` `?op=library_hub` (deploy.sh routes it on the query,
+  the relay too): `/library`'s own page (`_library.html`, `_library_<code>.html`
+  beside the function, tools/package_api.sh) drawn by `api/_sets.js`
+  `hubHtml`: the theme's own title, description, canonical, hreflang and
+  rel prev/next; its page of 24 set cards in place of the skeletons (the
+  same cards `web/library.js` draws over them); the pager's numbered links
+  (`?theme=X&page=N`); on page 1 "Every <theme> set, by year", every set of
+  the theme with parts as a link; the themes again under it. Another
+  question (`&size=`, `&q=`...) keeps the theme page's canonical; an
+  unknown theme or a page past the last is a 404 with noindex; kept by the
+  CDN a day. `/sitemaps/themes.xml` (named in the index) lists every top
+  theme's page in four languages. Proof: `tests/test_library_hubs.py`;
+  on a served site (tools/site.py + library_themes.mjs + relay --static)
+  `tools/web/seo_audit.mjs` says "within three clicks of the home: 500 of
+  500 sampled sets".
 - **A set in 3D on its own page** (set3d, 2026-11-23): a set's page whose set
   LDraw modelled (1,323 sets) turns it in its picture's frame with
   `ui:a model in 3D on its page`'s viewer and lazy path (the picture is

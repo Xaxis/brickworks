@@ -1,0 +1,145 @@
+"""Every set three clicks from the home (seo2, 2026-12-10): /library names
+every top theme as a plain link (api/_sets.js themesHtml, written into the
+page at deploy by tools/web/library_themes.mjs), and each theme has a page of
+its own, /library?theme=<name> (api/share.js op=library_hub), drawn by the
+server from /library's own page: the theme's first page of sets as cards, a
+pager with rel="prev"/"next" and numbered links, and on its first page every
+set of the theme by year, each a link. A crawler that runs no script reads
+home > /library > a theme > a set. seoaudit found no set within three clicks.
+
+These drive the real code with a catalogue of their own (tests/test_sets.py's).
+tools/web/seo_audit.mjs proves the depth on a served site.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(ROOT / "tools"))
+
+from test_sets import CATALOG  # noqa: E402
+
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="no node here")
+
+# Thirty Star Wars sets more, so the theme has two pages of 24.
+MORE = [[f"75{n:03d}-1", f"Ship {n}", 2000 + n % 3, 158, 100 + n, 0, 10, 0] for n in range(30)]
+WIDE = {**CATALOG, "sets": CATALOG["sets"] + MORE}
+
+
+def node(script: str) -> Any:
+    done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True,
+                          timeout=120)
+    assert done.returncode == 0, done.stderr[-2000:]
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+SITE = f"""
+Object.assign(process.env, {{ SUPABASE_URL: "https://db.test", SUPABASE_SECRET_KEY: "secret",
+  SUPABASE_PUBLISHABLE_KEY: "public", PARTS_URL: "https://store.test/parts/" }});
+delete process.env.PUBLIC_ORIGIN;
+const S = await import("./api/_sets.js");
+S.useCatalog({json.dumps(WIDE)});
+globalThis.fetch = async (url) => String(url).endsWith("library/index.json")
+  ? new Response(JSON.stringify({{ models: [] }})) : new Response("", {{ status: 404 }});
+const {{ default: handler }} = await import("./api/share.js");
+async function call(query) {{
+  const said = {{}};
+  let status = 200, body = "";
+  const response = {{
+    setHeader(k, v) {{ said[k.toLowerCase()] = v; return this; }},
+    status(s) {{ status = s; return this; }},
+    json(o) {{ body = o; return this; }},
+    end(b) {{ body = String(b); return this; }},
+  }};
+  await handler({{ method: "GET", query, headers: {{ host: "brickworks.test", "x-forwarded-proto": "https" }} }}, response);
+  return {{ status, cache: said["cache-control"], body }};
+}}
+"""
+
+
+@needs_node
+def test_a_theme_s_page_lists_its_sets_as_links_with_a_pager_and_every_set_by_year() -> None:
+    said = node(SITE + """
+const one = await call({ op: "library_hub", theme: "Star Wars" });
+const two = await call({ op: "library_hub", theme: "Star Wars", page: "2" });
+const narrow = await call({ op: "library_hub", theme: "Star Wars", size: "small" });
+const de = await call({ op: "library_hub", theme: "Star Wars", lang: "de" });
+const none = await call({ op: "library_hub", theme: "No Such Theme" });
+const past = await call({ op: "library_hub", theme: "Star Wars", page: "9" });
+const map = await call({ op: "sitemap_themes" });
+const index = await call({ op: "sitemap_index" });
+console.log(JSON.stringify({ one, two, narrow, de, none: [none.status, none.body.includes('content="noindex"')],
+  past: past.status, map: map.body, index: index.body }));""")
+    one, two = said["one"]["body"], said["two"]["body"]
+    assert said["one"]["status"] == 200 and said["one"]["cache"].startswith("public, max-age=3600, s-maxage=86400")
+    # Its own head: the theme in its title and description, its own canonical and copies.
+    assert "<title>Star Wars sets · Every LEGO® set and its parts, in Brickworks</title>" in one
+    assert 'content="Every LEGO® Star Wars set there is, 32 sets, each with its whole parts list' in one
+    assert '<link rel="canonical" href="https://brickworks.test/library?theme=Star%20Wars">' in one
+    for code in ("de", "fr", "es"):
+        assert f'hreflang="{code}" href="https://brickworks.test/{code}/library?theme=Star%20Wars"' in one
+    assert 'hreflang="x-default" href="https://brickworks.test/library?theme=Star%20Wars"' in one
+    assert '<link rel="next" href="https://brickworks.test/library?theme=Star%20Wars&amp;page=2">' in one
+    assert 'rel="prev"' not in one.split("</head>")[0]
+    # Its first page's cards in place of the skeletons, each a link to its set, and the pager's numbers.
+    models = one.split('<div id="models">')[1].split('<!-- The front')[0]
+    assert "skeleton" not in models and len(re.findall(r'<article class="model', models)) == 24
+    assert 'href="/library/set/10179-1"' in models
+    assert '<ol class="pager-pages">' in one and 'href="/library?theme=Star%20Wars&amp;page=2" rel="next"' in one
+    assert 'data-pages="2" data-total="32"' in one and ">32 sets</p>" in one
+    # Every set of the theme by year, each its number and name a link: 32, none of another theme.
+    years = one.split('id="set-years-h"')[1].split("</section>")[0]
+    assert "Every Star Wars set, by year" in years and "<h3>2007</h3>" in years
+    assert len(re.findall(r'<li><a href="/library/set/', years)) == 32
+    assert '<a href="/library/set/10179-1">10179-1 Millennium Falcon</a>' in years and "42115-1" not in years
+    # And /library's every theme under it.
+    assert 'href="/library?theme=Technic"' in one and 'id="set-themes-h">Every theme<' in one
+    # Page 2: its own title, canonical and rel prev, no year index (page 1 has it).
+    assert "<title>Page 2 · Star Wars sets" in two and 'rel="canonical" href="https://brickworks.test/library?theme=Star%20Wars&amp;page=2"' in two
+    assert '<link rel="prev" href="https://brickworks.test/library?theme=Star%20Wars">' in two and 'rel="next"' not in two.split("</head>")[0]
+    assert 'id="set-years-h"' not in two
+    # A narrower question is a copy of the theme's page: its canonical is the page's.
+    assert '<link rel="canonical" href="https://brickworks.test/library?theme=Star%20Wars">' in said["narrow"]["body"]
+    assert 'id="set-years-h"' not in said["narrow"]["body"]
+    # In German: the copy's words, its links in the copy.
+    de = said["de"]["body"]
+    assert "<title>Star Wars-Sets · Jedes LEGO® Set und seine Teile, in Brickworks</title>" in de
+    assert 'href="/de/library/set/10179-1"' in de and 'href="/de/library?theme=Technic"' in de
+    # Not there: a 404 that says noindex; and every top theme's page in its sitemap, named by the index.
+    assert said["none"] == [404, True] and said["past"] == 404
+    assert "<loc>https://brickworks.test/library?theme=Star%20Wars</loc>" in said["map"]
+    assert "<loc>https://brickworks.test/es/library?theme=Technic</loc>" in said["map"]
+    assert said["map"].count("<loc>") == 3 * 4  # Technic, Star Wars, Icons; Gear has no set with parts
+    assert "<loc>https://brickworks.test/sitemaps/themes.xml</loc>" in said["index"]
+
+
+@needs_node
+def test_library_names_every_theme_as_a_link_at_deploy(tmp_path: Path) -> None:
+    # tools/web/library_themes.mjs fills the mark tools/browse_pages.py leaves in /library and its copies.
+    page = (ROOT / "web/library.html").read_text(encoding="utf-8")
+    assert page.count("<!--set-themes-->") == 1
+    for code in ("de", "fr", "es"):
+        assert (ROOT / f"web/{code}/library.html").read_text(encoding="utf-8").count("<!--set-themes-->") == 1
+    (tmp_path / "de").mkdir()
+    (tmp_path / "library.html").write_text(page, encoding="utf-8")
+    (tmp_path / "de/library.html").write_text((ROOT / "web/de/library.html").read_text(encoding="utf-8"), encoding="utf-8")
+    done = subprocess.run(["node", "tools/web/library_themes.mjs", str(tmp_path)], cwd=ROOT, capture_output=True, text=True,
+                          timeout=120)
+    assert done.returncode == 0, done.stdout + done.stderr
+    english = (tmp_path / "library.html").read_text(encoding="utf-8")
+    german = (tmp_path / "de/library.html").read_text(encoding="utf-8")
+    assert "<!--set-themes-->" not in english and "<!--set-themes-->" not in german
+    # Every top theme of the shipped catalogue, each once, a link to its page.
+    themes = re.findall(r'<li><a class="pill" href="/library\?theme=([^"]+)">', english)
+    assert len(themes) > 100 and len(set(themes)) == len(themes) and "Star%20Wars" in themes
+    assert 'href="/de/library?theme=Star%20Wars"' in german
