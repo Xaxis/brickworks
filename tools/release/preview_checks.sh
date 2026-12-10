@@ -955,6 +955,9 @@ declare -A CMD=(
   [assembly]="tools/web/assembly_flow.mjs --url=$P/app $B --out=$S/${TAG}_assembly_web"
   [sections]="tools/web/sections_flow.mjs --url=$P/app $B --out=$S/${TAG}_sections_web"
   [placing]="tools/web/placing_flow.mjs --url=$P/app $B --out=$S/${TAG}_placing_web"
+  # The Wall and Roof tools by the mouse at 1280 (wallroof): a 16 x 12
+  # two-storey house, a door, four windows and a roof in nine actions.
+  [house]="tools/web/house_flow.mjs --url=$P/app $B --out=$S/${TAG}_house_web"
   # The parts bin's Techniques and its camera, at 1280 and on a phone at
   # 390: a worked construction held whole, put down and undone, and a photo
   # of a 3001 to Brickognize, live, with Brick 2 x 4 first. Brickognize is

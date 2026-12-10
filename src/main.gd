@@ -1195,6 +1195,16 @@ func _tell_page_now() -> void:
 	if bool(JavaScriptBridge.eval("window.brickworksAskWords === true", true)):
 		JavaScriptBridge.eval("window.brickworksAskWords = false", true)
 		JavaScriptBridge.eval("window.brickworksWords = %s" % JSON.stringify(words_shown()), true)
+	# And where on the plate and on a wall the Wall and Roof tools' pointer
+	# goes, when a check asks (tools/web/house_flow.mjs): the canvas has no
+	# cells a page can find.
+	if _house != null and bool(JavaScriptBridge.eval("!!window.brickworksAskHouse", true)):
+		var asked: Variant = JSON.parse_string(str(JavaScriptBridge.eval(
+			"JSON.stringify(window.brickworksAskHouse)", true)))
+		JavaScriptBridge.eval("window.brickworksAskHouse = null", true)
+		if asked is Dictionary:
+			JavaScriptBridge.eval("window.brickworksHouse = %s"
+				% JSON.stringify(_house.page_spots(asked, to_window, per_css)), true)
 	if not _page_title.is_empty():
 		# "Done · " before it while a long job's end waits to be seen (DoneNote).
 		var titled: String = _page_title if _done_note_made == null \
@@ -1370,6 +1380,9 @@ func _tell_page_now() -> void:
 			"tool": _verbs.mode if _verbs != null else ""},
 		# The status bar's line: what the mouse will do now.
 		"hint": _verbs.hint() if _verbs != null else "",
+		# The Wall and Roof tools: what stands, and why the last act laid
+		# nothing (tools/web/house_flow.mjs).
+		"house": _house.page_state() if _house != null else {},
 		# Whether the browser agreed to keep the models, what Account says of
 		# it and the warning above the model, and File, Versions… (StorageKeep,
 		# tools/web/keep_flow.mjs).

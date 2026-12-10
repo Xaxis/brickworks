@@ -684,6 +684,126 @@ func _brick_colour() -> int:
 	return held if HouseKit.made_in(library, "3010", held) else HouseKit.RED
 
 
+## What a browser check is told of the tools (Main's page state): the tool
+## on, the walls and roofs standing, the newest wall's openings, the parts
+## they hold, and why the last act laid nothing.
+func page_state() -> Dictionary:
+	var walls: int = 0
+	var roofs: int = 0
+	var parts: int = 0
+	var openings: int = 0
+	var newest_wall: bool = false
+	for i: int in range(laid.size() - 1, -1, -1):
+		var one: Dictionary = laid[i]
+		if not _standing(one):
+			continue
+		if str(one["kind"]) == "wall":
+			# A wall laid again replaced the one before it: counted once.
+			if newest_wall:
+				continue
+			newest_wall = true
+			walls += 1
+			openings = (one["openings"] as Array).size()
+		else:
+			roofs += 1
+		parts += (one["ids"] as PackedInt64Array).size()
+	return {"tool": tool, "walls": walls, "roofs": roofs, "openings": openings, "parts": parts,
+		"refused": refused, "courses": courses, "busy": _busy}
+
+
+## Where a browser check's pointer goes, as it asks (window.brickworksAskHouse):
+## {cells: [[x, z], ...]} the middle of each cell of the plate, and {faces:
+## [[stud, course], ...]} the middle of that stud and course on the face of the
+## newest wall's leg most facing the eye; each in the page's pixels through
+## [param to_window] and [param per_css], and that leg as "front".
+func page_spots(asked: Dictionary, to_window: Transform2D, per_css: float) -> Dictionary:
+	var out: Dictionary = {"cells": [], "faces": [], "front": -1}
+	for cell: Variant in asked.get("cells", []):
+		var at := Vector3((float(cell[0]) + 0.5) * HouseKit.STUD, 0.0, (float(cell[1]) + 0.5) * HouseKit.STUD)
+		var p: Vector2 = to_window * camera.screen_of(at) / per_css
+		(out["cells"] as Array).append([roundi(p.x), roundi(p.y)])
+	var wall: Dictionary = {}
+	for i: int in range(laid.size() - 1, -1, -1):
+		if str((laid[i] as Dictionary)["kind"]) == "wall" and _standing(laid[i]):
+			wall = laid[i]
+			break
+	if wall.is_empty():
+		return out
+	var legs: Array = HouseKit.legs_of(wall["path"])
+	var outs: Array = HouseKit.outsides(wall["path"], _toward())
+	var front: int = _front(wall)
+	out["front"] = front
+	out["posts"] = HouseKit.posts(int(legs[front][3]))
+	var start: Vector2i = legs[front][0]
+	var step: Vector2i = legs[front][2]
+	var side: Vector2i = outs[front]
+	for face: Variant in asked.get("faces", []):
+		var cell: Vector2i = start + step * int(face[0])
+		var y: float = (int(wall["base"]) + HouseKit.COURSE * int(face[1]) + 1.5) * HouseKit.PLATE
+		var at := Vector3((cell.x + 0.5 + side.x * 0.5) * HouseKit.STUD, y,
+			(cell.y + 0.5 + side.y * 0.5) * HouseKit.STUD)
+		var p: Vector2 = to_window * camera.screen_of(at) / per_css
+		(out["faces"] as Array).append([roundi(p.x), roundi(p.y)])
+	return out
+
+
+## The leg of [param wall] most facing the eye and long enough for an opening.
+func _front(wall: Dictionary) -> int:
+	var legs: Array = HouseKit.legs_of(wall["path"])
+	var outs: Array = HouseKit.outsides(wall["path"], _toward())
+	var eye: Vector2 = _toward()
+	var front: int = 0
+	var best: float = -INF
+	for i: int in legs.size():
+		var a: Vector2i = legs[i][0]
+		var dot: float = (eye - Vector2(a)).normalized().dot(Vector2(outs[i] as Vector2i))
+		if dot > best and int(legs[i][3]) >= HouseKit.OPENING_WIDE + 2:
+			best = dot
+			front = i
+	return front
+
+
+func _newest_wall() -> Dictionary:
+	for i: int in range(laid.size() - 1, -1, -1):
+		if str((laid[i] as Dictionary)["kind"]) == "wall" and _standing(laid[i]):
+			return laid[i]
+	return {}
+
+
+# -- by script: the docs' pictures (docs-site/pictures), each one act as a
+# person's drag or click makes it ------------------------------------------------
+
+
+## A room from cell ([param x0], [param z0]) to ([param x1], [param z1]) on
+## the plate, as a Shift-drag between them lays it.
+func draw_room(x0: int, z0: int, x1: int, z1: int) -> void:
+	await lay_wall([Vector2i(x0, z0), Vector2i(x1, z0), Vector2i(x1, z1), Vector2i(x0, z1), Vector2i(x0, z0)], 0)
+
+
+## A window or door in bay [param bay] (from 0) and course [param course] of
+## the newest wall's front, as a click there puts it.
+func open_at(bay: int, course: int) -> void:
+	var wall: Dictionary = _newest_wall()
+	if wall.is_empty():
+		return
+	var leg: Array = HouseKit.legs_of(wall["path"])[_front(wall)]
+	var p: Array = HouseKit.posts(int(leg[3]))
+	var b: int = clampi(bay, 0, p.size() - 2)
+	var along: int = (int(p[b]) + int(p[b + 1])) / 2
+	var cell: Vector2i = (leg[0] as Vector2i) + (leg[2] as Vector2i) * along
+	await opening_at(wall, 0, {"cell": cell, "plate": int(wall["base"]) + HouseKit.COURSE * course + 1})
+
+
+## A roof over the newest room, as a click on its wall lays it.
+func roof_room() -> void:
+	var wall: Dictionary = _newest_wall()
+	if wall.is_empty() or not HouseKit.closed(wall["path"]):
+		return
+	var box: Array = _bounds(wall["path"])
+	await lay_roof(box[0], box[1], int(wall["base"]) + HouseKit.COURSE * int(wall["courses"]),
+		_roof_over(box[0], box[1]))
+
+
 ## Where the wall is seen from, in studs across the plate.
 func _toward() -> Vector2:
 	var from: Vector3 = camera.ray_origin(get_viewport().get_visible_rect().size * 0.5)
