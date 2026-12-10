@@ -358,7 +358,7 @@ const TABLES = {
     key: ["id"],
     parents: [],
     defaults: () => ({ title: "", last_seq: 0, created_at: new Date().toISOString(),
-      changed_at: new Date().toISOString(), ended_at: null }),
+      changed_at: new Date().toISOString(), ended_at: null, link_off: false }),
     check(row) {
       if (!/^[0-9a-f]{64}$/.test(String(row.id))) return "together_sessions_id_check";
       if (String(row.title).length > 120) return "together_sessions_title_check";
@@ -405,6 +405,85 @@ const TABLES = {
       },
       async together_sweep() {
         return jsonReply(200, 0);
+      },
+    },
+  },
+  // supabase/togetherguest.sql: somebody who joined a session with just a
+  // name, and the file's two functions as it makes them: together_guest_join
+  // lets a guest in under the session row's lock or says why not (ended,
+  // the link off, a guest taken out from that device or address, the link's
+  // or the address's joins in the window, as many here as it takes), and
+  // together_guest_append numbers a guest's changes under the owner from
+  // the guest's own client, refusing words to the others.
+  together_guests: {
+    key: ["session", "guest"],
+    parents: [{ column: "session", table: "together_sessions", on: "id" }],
+    defaults: () => ({ device: "", address: "", joined_at: new Date().toISOString(), seen_at: new Date().toISOString(),
+      left_at: null, removed_at: null, pointer: null, pointer_at: null }),
+    check(row) {
+      if (!/^[0-9a-f]{64}$/.test(String(row.guest))) return "together_guests_guest_check";
+      if (!/^g[0-9a-f]{15}$/.test(String(row.client))) return "together_guests_client_check";
+      const name = String(row.name ?? "");
+      if (name.length < 1 || name.length > 40) return "together_guests_name_check";
+      if (!/^([0-9a-f]{16})?$/.test(String(row.device))) return "together_guests_device_check";
+      return /^([0-9a-f]{16})?$/.test(String(row.address)) ? "" : "together_guests_address_check";
+    },
+    rpc: {
+      async together_guest_join(real, base, url, init, rows) {
+        const said = JSON.parse(String(init.body || "{}"));
+        const { p_session: id, p_guest: guest, p_client: client, p_name: name } = said;
+        const device = String(said.p_device || "");
+        const address = String(said.p_address || "");
+        const [perLink, perAddress, mostHere, windowMinutes] = [said.per_link ?? 10, said.per_address ?? 20,
+          said.most_here ?? 8, said.window_minutes ?? 10];
+        const session = (held.get("together_sessions") || []).find((one) => one.id === id && !one.ended_at);
+        if (!session) return jsonReply(200, "ended");
+        if (session.link_off) return jsonReply(200, "off");
+        const mine = rows.filter((one) => one.session === id);
+        if (mine.some((one) => one.removed_at && ((device && one.device === device) || (address && one.address === address)))) {
+          return jsonReply(200, "barred");
+        }
+        const since = Date.now() - windowMinutes * 60_000;
+        if (mine.filter((one) => Date.parse(one.joined_at) >= since).length >= perLink) return jsonReply(200, "link");
+        if (address && rows.filter((one) => one.address === address && Date.parse(one.joined_at) >= since).length >= perAddress) {
+          return jsonReply(200, "address");
+        }
+        if (device) {
+          for (const one of mine) if (one.device === device && !one.left_at && !one.removed_at) one.left_at = new Date().toISOString();
+        }
+        if (mine.filter((one) => !one.removed_at && !one.left_at && Date.parse(one.seen_at) >= Date.now() - 120_000).length >= mostHere) {
+          return jsonReply(200, "full");
+        }
+        const row = { ...TABLES.together_guests.defaults(), session: id, guest, client, name, device, address };
+        const broken = TABLES.together_guests.check(row);
+        if (broken) return jsonReply(400, { code: "23514", message: `violates check constraint "${broken}"` });
+        if (mine.some((one) => one.guest === guest || one.client === client)) {
+          return jsonReply(409, { code: "23505", message: "duplicate key value violates unique constraint \"together_guests_pkey\"" });
+        }
+        rows.push(row);
+        return jsonReply(200, "ok");
+      },
+      async together_guest_append(real, base, url, init, rows) {
+        const { p_session: id, p_guest: guest, p_ops: ops } = JSON.parse(String(init.body || "{}"));
+        if (!Array.isArray(ops) || ops.length < 1 || ops.length > 500) {
+          return jsonReply(400, { code: "22023", message: "brickworks: send between 1 and 500 changes" });
+        }
+        const words = (key) => ["~chat", "~ask", "~seat", "~by", "~key"].includes(key) || key.startsWith("~pin:");
+        if (ops.some((op) => Object.keys(op?.changes || {}).some(words))) {
+          return jsonReply(400, { code: "P0001", message: "brickworks: a guest builds; chat and comments need an account",
+            hint: "together:words" });
+        }
+        const session = (held.get("together_sessions") || []).find((one) => one.id === id && !one.ended_at);
+        if (!session) return jsonReply(400, { code: "P0001", message: "brickworks: that session has ended", hint: "together:ended" });
+        const me = rows.find((one) => one.session === id && one.guest === guest && !one.removed_at);
+        if (!me) return jsonReply(400, { code: "P0001", message: "brickworks: not in this session", hint: "together:refused" });
+        const first = session.last_seq;
+        session.last_seq += ops.length;
+        session.changed_at = new Date().toISOString();
+        ops.forEach((op, k) => (held.get("together_ops") || []).push({ session: id, seq: first + k + 1, author: session.owner,
+          client: me.client, cid: op.cid, changes: op.changes, at: new Date().toISOString() }));
+        Object.assign(me, { seen_at: new Date().toISOString(), left_at: null });
+        return jsonReply(200, ops.map((_, k) => first + k + 1));
       },
     },
   },

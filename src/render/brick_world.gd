@@ -2360,6 +2360,7 @@ func _flush() -> void:
 	_rebuild_queued = false
 	if _drawing_held > 0:
 		return
+	var began: int = Time.get_ticks_usec()
 	var triangles: int = 0
 	for key: String in _dirty:
 		var batch: Batch = _batches.get(key)
@@ -2375,6 +2376,7 @@ func _flush() -> void:
 			live += 1
 			triangles += batch.triangles * batch.multimesh.instance_count
 	rebuilt.emit(brick_count(), live, triangles)
+	FrameLaps.add(&"world.flush", began)
 
 
 func _rebuild(batch: Batch, key: String) -> void:

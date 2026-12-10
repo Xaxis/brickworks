@@ -11,13 +11,19 @@
 // Pure node, no browser (fake-indexeddb is not in tools/web's packages:
 // name any copy of it).
 //
-// Each case, watched every 50 ms: whether the page reloaded on its own (it
-// is never to: the reload is the person's, pfrev2), and whether its words
-// were true at every moment: "Your work is kept" only while the store holds
-// the latest model, and the words back to kept once it lands. Exit 1 on
-// any case that fails. Before phonefeel3 the page reloaded by itself once
-// its watch said stored, and the watch took an older copy of the same
-// length for the newer one: a one-stud move lost within a second.
+// Each case, watched every 50 ms: whether the page reloaded on its own, and
+// whether its words were true at every moment: "Your work is kept" only
+// while the store holds the latest model, and the words back to kept once
+// it lands. Exit 1 on any case that fails. Before phonefeel3 the page
+// reloaded by itself once its watch said stored, and the watch took an
+// older copy of the same length for the newer one: a one-stud move lost
+// within a second, so pfrev2 made the reload the person's. Since reds9
+// (2026-12-10) the page reloads by itself again, on the byte-exact watch:
+// once, at the moment the store holds the latest model and the page is in
+// view, never while it holds an older copy (lost_by_reload), never again in
+// the same tab within five minutes (the drawing taken at every load), and
+// never in a tab whose sessionStorage cannot count it. Each case says
+// whether it is to reload (reopen).
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 await import(process.env.FAKE_INDEXEDDB || "fake-indexeddb/auto");
@@ -33,8 +39,8 @@ function cut(fromMarks, endMark, endAfter) {
 const watchCode = cut(["const unstored = new Map();"],
 	'window.addEventListener("beforeunload", function (event) {', "});");
 // From the handler's own declarations (before phonefeel3 its timings and
-// reload counting; now only `let lost`) to its end.
-const lostCode = cut(["const STORE_WAIT_MS = 10000;", "let lost = false;\n\twindow.addEventListener(\"webglcontextlost\""],
+// reload counting; since reds9 its reopen key and gap) to its end.
+const lostCode = cut(["const STORE_WAIT_MS = 10000;", "const REOPEN_KEY =", "let lost = false;\n\twindow.addEventListener(\"webglcontextlost\""],
 	'window.addEventListener("webglcontextlost"', "}, true);");
 
 const PATH = "/userfs/sessions/tab1/autosave.ldr";
@@ -108,7 +114,7 @@ function page(idbName, session, t0) {
 	// Every word the page puts in its note, in order.
 	Object.defineProperty(win, "brickworksDrawingSaid", { set(v) { said.push([Date.now() - t0, v]); }, get() { return said.length ? said[said.length - 1][1] : ""; } });
 	return {
-		win, said, reloads,
+		win, doc, said, reloads,
 		lose() { for (const fn of listeners.webglcontextlost || []) fn({ target: canvas, preventDefault() {}, stopImmediatePropagation() {} }); },
 	};
 }
@@ -120,11 +126,18 @@ function sessionStore() {
 // A case: the last landed write (FIRST, landed GAP ms before the loss), then
 // the pending edit (SECOND) written by brickworksKeepNow at the loss, its
 // sync landing after LAND ms (null: never, the storage full).
-async function run(name, { first, second, gap, land: landMs, watchFor = 14000, session = sessionStore() }) {
+// REOPEN: whether the page is to reload by itself (once, with the store
+// holding the latest). HIDDEN: the page out of view for that many ms from
+// the loss (a phone's tab in the background), reloading only once shown.
+async function run(name, { first, second, gap, land: landMs, watchFor = 14000, session = sessionStore(), reopen, hidden = 0 }) {
 	const idbName = "/userfs-" + name.replace(/\W+/g, "-");
 	const t0 = Date.now();
 	await land(idbName, first, t0 - gap);
 	const p = page(idbName, session, t0);
+	if (hidden) {
+		p.doc.visibilityState = "hidden";
+		setTimeout(() => { p.doc.visibilityState = "visible"; }, hidden + 300);
+	}
 	p.win.brickworksWrote(PATH, bytes(first).length, sha(first)); // the first write, told when it was made
 	await wait(300);
 	let landedAt = null;
@@ -154,29 +167,39 @@ async function run(name, { first, second, gap, land: landMs, watchFor = 14000, s
 		said: p.said.map(([t, w]) => `${t} ms: ${w}`), button,
 		kept_said_while_not_stored_at_ms: falseKept.slice(0, 3), false_kept_moments: falseKept.length,
 		lost_by_reload: atReload.some((held) => !held), words_at_end_true: endTrue,
+		reopen_wanted: Boolean(reopen), hidden_ms: hidden,
 	};
-	out.verdict = p.reloads.length === 0 && falseKept.length === 0 && endTrue ? "true" : "FAIL";
+	// Reopened: once, with the store holding the latest, and not before the
+	// page was in view; else never.
+	const reloadsTrue = reopen
+		? p.reloads.length === 1 && !out.lost_by_reload && (!hidden || p.reloads[0] >= hidden)
+		: p.reloads.length === 0;
+	out.verdict = reloadsTrue && falseKept.length === 0 && endTrue ? "true" : "FAIL";
 	console.log(JSON.stringify(out, null, 1));
 	return out;
 }
 
 const want = process.argv.slice(3);
 const cases = {
-	same_full: { first: model("Pfrevone", 20), second: model("Zwotwoxy", 20), gap: 4000, land: null },
-	same_slow20: { first: model("Car", 20), second: model("Car", 40), gap: 4000, land: 20000, watchFor: 24000 },
-	same_ok2s: { first: model("Car", 20), second: model("Car", 40), gap: 4000, land: 2000 },
-	other_full: { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: null },
-	other_land9000: { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: 9000 },
-	other_land11500: { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: 11500 },
-	same_gap12s_slow: { first: model("Car", 20), second: model("Car", 40), gap: 12000, land: 20000, watchFor: 24000 },
+	same_full: { first: model("Pfrevone", 20), second: model("Zwotwoxy", 20), gap: 4000, land: null, reopen: false },
+	same_slow20: { first: model("Car", 20), second: model("Car", 40), gap: 4000, land: 20000, watchFor: 24000, reopen: true },
+	same_ok2s: { first: model("Car", 20), second: model("Car", 40), gap: 4000, land: 2000, reopen: true },
+	other_full: { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: null, reopen: false },
+	other_land9000: { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: 9000, reopen: true },
+	other_land11500: { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: 11500, reopen: true },
+	same_gap12s_slow: { first: model("Car", 20), second: model("Car", 40), gap: 12000, land: 20000, watchFor: 24000, reopen: true },
+	// Stored at once, but the page out of view for 4 s (a phone's tab in the
+	// background): reopened only once it is shown.
+	hidden_4s: { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: 500, watchFor: 7000, hidden: 4000, reopen: true },
 };
 // The drawing taken at every load in one tab (sessionStorage kept across its
-// reloads, as the reload limit before phonefeel3 counted them), and a tab
-// whose sessionStorage cannot be written.
+// reloads): the first loss reopens the studio, the next within five minutes
+// waits on the person's Reload; and a tab whose sessionStorage cannot be
+// written, which never reopens by itself (nothing could count its reloads).
 const tab = sessionStore();
-cases.f3_load1 = { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: 500, watchFor: 3000, session: tab };
-cases.f3_load2 = { first: model("Car", 20), second: model("Car", 160), gap: 4000, land: 500, watchFor: 3000, session: tab };
-cases.f3_no_session = { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: 500, watchFor: 3000,
+cases.f3_load1 = { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: 500, watchFor: 3000, session: tab, reopen: true };
+cases.f3_load2 = { first: model("Car", 20), second: model("Car", 160), gap: 4000, land: 500, watchFor: 3000, session: tab, reopen: false };
+cases.f3_no_session = { first: model("Car", 20), second: model("Car", 140), gap: 4000, land: 500, watchFor: 3000, reopen: false,
 	session: { getItem() { throw new Error("SecurityError"); }, setItem() { throw new Error("SecurityError"); } } };
 const rows = [];
 for (const [name, c] of Object.entries(cases)) {

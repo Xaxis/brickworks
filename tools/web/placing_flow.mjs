@@ -48,6 +48,31 @@ mkdirSync(out, { recursive: true });
 
 const browser = await launch();
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: RATIO });
+// The drawing taken back (webglcontextlost), heard before the page's own
+// handler and kept across the reload the page then makes by itself: in a
+// test browser it is its GPU process dying (SwiftShader, a core in
+// coredumpctl), not the app, and rel-m420 and rel-m424 read it as "the
+// search would not put 3022 in hand" (reds9).
+await page.addInitScript(() => {
+  try {
+    const loads = Number(sessionStorage.getItem("placingLoads") || 0) + 1;
+    sessionStorage.setItem("placingLoads", String(loads));
+    addEventListener("webglcontextlost", () => {
+      try { sessionStorage.setItem("placingLost", String(Date.now())); } catch (e) {}
+    }, true);
+  } catch (e) {}
+});
+let act = "starting";
+async function stopIfLost() {
+  const heard = await page.evaluate(() => ({
+    lost: Number(sessionStorage.getItem("placingLost") || 0), loads: Number(sessionStorage.getItem("placingLoads") || 0),
+  })).catch(() => null);
+  if (!heard || !heard.lost) return;
+  const reopened = heard.loads > 1 ? "it opened the studio again by itself" : "it did not open the studio again";
+  await page.screenshot({ path: `${out}/drawing_lost.png` }).catch(() => {});
+  throw new Error(`the browser's GPU process lost the drawing (webglcontextlost at ${new Date(heard.lost).toISOString()}, `
+    + `${act}); ${reopened}. Not a placing fault: look for a chrome GPU-process core (coredumpctl list) at that time`);
+}
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
 const said = [];
@@ -88,6 +113,7 @@ async function key(name, ms = 350) {
   await page.waitForTimeout(ms);
 }
 async function take(id) {
+  await stopIfLost();
   const box = await where("part search");
   await page.mouse.click(box.x, box.y);
   await key("Control+a", 150);
@@ -101,6 +127,7 @@ async function take(id) {
   await page.mouse.click(first.x, first.y);
   const s = await until((now) => now.mode === "place" && String(now.held || "") === id, 15);
   if (String(s.held || "") !== id) {
+    await stopIfLost();
     // What the page showed when the part did not come to hand, to be read
     // rather than guessed at (rel-m392 failed here twice on its preview).
     await page.screenshot({ path: `${out}/take_${id}_failed.png` }).catch(() => {});
@@ -138,6 +165,7 @@ const placeOf = (pose) => (pose ? pose.slice(0, 3) : null);
 // high-density screen reports them), read the ghost, click there, and read
 // what was put down. Undone after unless [keep].
 async function aimAndPut(x, y, { keep = false } = {}) {
+  await stopIfLost();
   await page.mouse.move(x, y, { steps: 2 });
   const s = await settled();
   if (!s.ghost_pose || !s.can_place) return { x, y, ghost: s.ghost_pose, can_place: s.can_place, put: null };
@@ -218,6 +246,7 @@ if (ONLY.includes("edge")) {
   const edge = edges[0][1] > edges[1][1] ? edges[0] : edges[1];
   const rows = [];
   for (let d = -6; d <= 6; d += 0.35) {
+    act = `the edge test, after ${rows.filter((r) => r.put).length} clicks`;
     const row = await aimAndPut(edge[0] + 0.5, edge[1] + d);
     rows.push(row);
     if (row.put) {
@@ -312,8 +341,10 @@ function record(name, row, want = null) {
 }
 
 if (ONLY.includes("parts")) {
+  act = "the awkward parts";
   // New, a 2 x 2 plate in the middle, and the plane's step 4 on it: two
   // clip plates, each turned a quarter, the clip over the plate's edge.
+  await stopIfLost();
   const fresh_ = await where("new");
   await page.mouse.click(fresh_.x, fresh_.y);
   await page.waitForTimeout(1500);
@@ -387,6 +418,7 @@ if (ONLY.includes("parts")) {
 // the pin is, T for the other way on, and clicked: swung onto the axle at
 // 66.4 degrees (Builder._closings), off the 24 turns and the whole LDU.
 if (ONLY.includes("balance")) {
+  act = "8841-1's balance";
   const text = readFileSync(resolve(String(args["sets-dir"] || "vendor/omr/files"), "8841-1_Balance.mpd"), "utf8");
   const lines = text.split(/\r?\n/);
   const first = lines.findIndex((l) => /\s4262\.dat\s*$/i.test(l));

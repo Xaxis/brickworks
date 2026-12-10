@@ -487,7 +487,9 @@ func _held_paced(holder: RefCounted, id: int, numbered: bool,
 	var lifted: RefCounted
 	if world.brick_count() < on_a_worker_from or OS.has_feature("nothreads"):
 		holder.lattice = builder.lattice
+		var began: int = Time.get_ticks_usec()
 		lifted = holder.swing(world.bricks(), id) if swing else holder.lift(world.bricks(), id)
+		FrameLaps.add(&"stress.swing" if swing else &"stress.lift", began)
 	else:
 		holder.lattice = builder.lattice.copy_for_reading()
 		holder.stop = WorkerTasks.Stop.new()

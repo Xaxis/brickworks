@@ -32,7 +32,8 @@
 // --engine=webkit times them in WebKit instead.
 //   node tools/web/cad_frames.mjs --url=URL/app --bypass=X --gate --arrive=300 \
 //     --only=orbit,select_all,step --out=DIR vendor/omr/files/75969-1.mpd
-import { launch, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
+import { clickStill, framesDrawn, launch, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
+import { devices } from "playwright";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 
@@ -97,8 +98,14 @@ function instrument() {
 // --engine=webkit: Playwright's WebKit, the engine of every iPhone and iPad
 // browser; on the export without threads, each pool task runs in the frame
 // that asks for it (nothreads, 2026-11-19).
-const browser = await launch(args.engine === "webkit" ? { engine: "webkit" } : {});
-const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+// --iphone: WebKit as an iPhone 13 (390 x 844, touch, its user agent), as
+// phonespeed_flow.mjs makes one: the engine without threads on a phone
+// (paceweigh). Implies --engine=webkit.
+const { defaultBrowserType: _b, viewport: _v, screen: _s, ...iphone } = devices["iPhone 13"];
+const browser = await launch(args.engine === "webkit" || args.iphone ? { engine: "webkit" } : {});
+const context = await browser.newContext(args.iphone
+  ? { ...iphone, viewport: { width: 390, height: 844 } }
+  : { viewport: { width: 1400, height: 900 } });
 await context.addInitScript(instrument);
 const page = await context.newPage();
 const choosers = [];
@@ -183,9 +190,46 @@ async function scripts(engineFrom) {
     busy.reduce((m, [, ms]) => Math.max(m, ms), 0));
   // ...and each of those frames' own work, in order.
   const each = busy.map(([, ms]) => ms);
+  // The slowest frames' work by name (FrameLaps, Main._watch_own_frames):
+  // which function held each, the rest of the frame unnamed.
+  const laps = slow.slice().sort((a, b) => b[1] - a[1]).slice(0, 6).map(([, ms, , doing, named]) => {
+    const parts = Object.entries(named || {}).sort((a, b) => b[1] - a[1]);
+    const said = parts.reduce((sum, [, v]) => sum + v, 0);
+    return { ms, doing: doing || "", laps: Object.fromEntries(parts.slice(0, 8)),
+      unnamed_ms: Math.round(Math.max(0, ms - said)) };
+  });
   return { scripts_max_ms: most, scripts_busy: busy.length, scripts_slow: slow.length,
     scripts_kept: Array.isArray(s.busy), told_most_ms: s.told_most_ms || 0,
-    scripts_each: each.slice(0, 80), told_ms: s.told_ms || 0 };
+    scripts_each: each.slice(0, 80), told_ms: s.told_ms || 0, slow_laps: laps };
+}
+// --iphone: File, Open by its keys (Ctrl+O) and From a file… pressed: the
+// chooser it brings.
+async function phoneOpen() {
+  for (let n = 0; n < 3; n++) {
+    choosers.length = 0;
+    await page.focus("canvas").catch(() => {});
+    await page.keyboard.press("Control+o");
+    await framesDrawn(page, 6);
+    await clickStill(page, "open_from_file", { shots: out, optional: true, seconds: 30 });
+    for (let wait = 0; wait < 60 && choosers.length === 0; wait++) await page.waitForTimeout(500);
+    if (choosers.length > 0) return choosers.shift();
+    await page.keyboard.press("Escape");
+    await framesDrawn(page, 3);
+  }
+  throw new Error("on the phone, Ctrl+O and From a file… brought no file chooser");
+}
+// How long the status bar's weighing took to answer for the model as it
+// stands (window.brickworksState.weigh: [revision, changed at, revision said
+// for, said at], engine ms; paceweigh): waited for up to [seconds]. Null on a
+// build that does not tell it.
+async function weighAnswer(seconds = 60) {
+  for (let n = 0; n < seconds * 4; n++) {
+    const w = (await state()).weigh;
+    if (!Array.isArray(w)) return null;
+    if (w[2] === w[0]) return { revision: w[0], weigh_ms: Math.max(0, w[3] - w[1]) };
+    await page.waitForTimeout(250);
+  }
+  return { revision: -1, weigh_ms: -1 };
 }
 async function engineNow() {
   const s = await state();
@@ -227,8 +271,10 @@ for (const model of models) {
   console.log(`frames: ${basename(model)}`);
   const row = { file: basename(model) };
   // File, Open, From a file: the file handed over is the press.
-  const chooser = await openFromFile(page, null, { choosers, shots: out });
+  // On a phone Open is behind the menu: Ctrl+O, then From a file…
+  const chooser = args.iphone ? await phoneOpen() : await openFromFile(page, null, { choosers, shots: out });
   const before = (await state()).bricks || 0;
+  const openEngineFrom = await engineNow();
   const opened = await now();
   await chooser.setFiles(model);
   const s = await until((x) => (x.bricks || 0) > 0 && (x.bricks || 0) !== before
@@ -236,7 +282,8 @@ for (const model of models) {
   const placed = await now();
   await quiet(3000, 300000);
   row.open = { ...stats(await since(opened)), placed: s.bricks, said: String(s.said || "").slice(0, 120),
-    to_placed_ms: Math.round(placed - opened), to_quiet_ms: Math.round((await now()) - opened) };
+    to_placed_ms: Math.round(placed - opened), to_quiet_ms: Math.round((await now()) - opened),
+    ...(await scripts(openEngineFrom)) };
   // --arrive=SECONDS: the acts wait, up to that long, for the parts the
   // model needs that are fetched as it opens (ModelStore.awaited), so they
   // are measured on the whole model and not on one still arriving: each
@@ -320,13 +367,19 @@ for (const model of models) {
   // status bar says they were done.
   if (wanted("move") && (await state()).selected > 0) {
     row.move = await act("move", () => page.keyboard.press("d"), 4000);
+    row.move.weigh = await weighAnswer();
     await quiet(2000, 120000);
     row.undo_move = await actUntil("undo_move", () => page.keyboard.press("Control+z"),
       (x) => /^Undid/.test(String(x.said || "")), 300);
+    row.undo_move.weigh = await weighAnswer();
     await quiet(2000, 120000);
     row.redo_move = await actUntil("redo_move", () => page.keyboard.press("Control+Shift+z"),
       (x) => /^Redid/.test(String(x.said || "")), 300);
+    row.redo_move.weigh = await weighAnswer();
     await quiet(2000, 60000);
+    for (const name of ["move", "undo_move", "redo_move"]) {
+      console.log(`  ${name} weigh: ${JSON.stringify(row[name].weigh)}`);
+    }
   }
   if (wanted("delete")) {
     row.delete = await actUntil("delete", () => page.keyboard.press("Delete"),

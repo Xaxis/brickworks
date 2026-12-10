@@ -590,7 +590,7 @@ func reveal() -> void:
 	show_rules(true)
 
 
-## Opened by its command (Tools › This month's challenge…, Find a command's
+## Opened by its command (Tools › Challenge › This month's challenge…, Find a command's
 ## "challenge"): shown with its rules, even where Hide had put it away for
 ## this challenge. False when no challenge is open to show.
 func open_now() -> bool:

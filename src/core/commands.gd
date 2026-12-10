@@ -217,9 +217,11 @@ const MENUS: Array = [
 	["Build", ["timeline", "step_close", ">steps", ">booklet", "pose", "-",
 		"paint", "replace", ">change", "-", "mirror", "pattern", ">assembly", ">sections", "explode",
 		"-", "parts_list", ">collection", ">make"]],
+	# The month's challenge and its entry one row of their own (reds4, 12-10):
+	# as two rows they made Tools 17 (polish6's commands), past the 16.
 	["Tools", [">tool", "-", "measure", "stability", "simulate", "hidden_colours", "reseat", "-",
 		"render", "render_queue", ">compares", "-", "together", "together_point", "comments",
-		"challenge", "challenge_enter", "-",
+		">challenges", "-",
 		"ask_claude", "brace", "connector", "-", "settings", "sound_settings", "sound"]],
 	["Help", ["palette", "search_parts", "find_colour", "-", "keys", "whats_this", "tour", "-",
 		"docs", "website", "beta_hub", "-",
@@ -350,6 +352,8 @@ const SUBMENUS: Dictionary = {
 	# subexport: File › Compare, a save's changes and two sets' parts;
 	# setcheck (APP_UX10 #4): the model against its set's own steps.
 	"compares": ["compare", "compare_sets", "compare_set"],
+	# reds4: Tools › Challenge, the month's challenge and entering it.
+	"challenges": ["challenge", "challenge_enter"],
 	"floor_colour": ["floor_colour_2", "floor_colour_10", "floor_colour_288",
 		"floor_colour_19", "floor_colour_28", "floor_colour_71", "floor_colour_72",
 		"floor_colour_378", "floor_colour_1", "floor_colour_15", "floor_colour_0",
@@ -368,6 +372,8 @@ const SUBMENU_WORDS: Dictionary = {"recent": "Open recent", "import": "Import", 
 	"edges_studs": "Edges and studs",
 	# subexport.
 	"compares": "Compare",
+	# reds4.
+	"challenges": "Challenge",
 	# menus2.
 	# One name with the dialog it opens and the site's Collection: the phone's
 	# More said "My sets" where the desk's dialog said "My collection" (uxaudit7).
@@ -568,8 +574,9 @@ const MORE_FEATURES: Array = [
 	["view", "View", "cube", [">viewpoint", "fit_model", "fit_selection", "-", "ortho", ">floor",
 		">edges_studs", "-", ">cut_away", "xray", "-", ">panels", "show_properties", "split_view", ">theme",
 		"full_screen"]],
-	# The month's challenge where the menus have it, Tools (polish6).
-	["tools", "Tools", "pointer", [">tool", "-", "challenge", "challenge_enter"]],
+	# The month's challenge where the menus have it, Tools › Challenge
+	# (polish6, reds4).
+	["tools", "Tools", "pointer", [">tool", "-", ">challenges"]],
 	["change", "Change", "replace", ["paint", "replace", ">change", "-", "mirror", "pattern", "explode",
 		"pose", "-", ">assembly", ">sections"]],
 	["make", "Make", "wand", [">make"]],

@@ -2051,10 +2051,13 @@ static func written() -> Array:
 				+ "clip: it turns about the bar to any angle and holds there. flip turns "
 				+ "it end for end so it reaches away from the clip; its yaw is the angle: "
 				+ "180 level, 210 30 degrees up, 150 30 degrees down. Build on its studs as "
-				+ "on any plate: a tooth plate (15070) for a claw, a tile, a curved slope.",
+				+ "on any plate: a tooth plate (15070) for a claw, a tile, a curved slope. "
+				+ "The clip plate's y is a quarter plate under the body's top, as every "
+				+ "thick clip's is (11476, 61252): its clip reaches under the plate, and "
+				+ "x, y, z are the low corner.",
 			"bricks": [
 				{"part": "3003", "color": 4, "x": 0, "y": 0, "z": 0, "rot": 0, "name": "body"},
-				{"part": "63868", "color": 4, "x": 0, "y": 3, "z": 0, "rot": 0, "name": "shoulder"},
+				{"part": "63868", "color": 4, "x": 0, "y": 2.75, "z": 0, "rot": 0, "name": "shoulder"},
 				{"part": "60478", "color": 4, "name": "arm", "attach": {"to": "shoulder.clip[0]",
 					"by": "bar[0]", "flip": true, "yaw": 210}},
 				{"part": "15070", "color": 15, "attach": {"to": "arm.stud[0]", "by": "hole[0]"}},

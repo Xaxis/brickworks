@@ -72,6 +72,14 @@ func panel_rect() -> Rect2:
 	return _panel.get_global_rect()
 
 
+## Sized and placed again to what it holds now: content whose height is
+## known only once it has its width (a notice's line, NoticeRows) was
+## measured before it had it, and the panel kept that first, taller size.
+func refit() -> void:
+	if not _closing:
+		_place()
+
+
 ## Its × (a headed one's), what a check presses as a person would; else null.
 func close_button() -> Button:
 	return _column.get_node_or_null(^"TitleRow/Close") as Button

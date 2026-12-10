@@ -232,14 +232,25 @@ func _walk(theme: String) -> void:
 		"shown" if named.has("phone_sheet_more_back") else "missing"],
 		title.text == "Booklet" and rows.size() >= 5 and named.has("phone_row_instructions")
 		and named.has("phone_sheet_more_back") and (_phone.state().get("more", "") == "booklet"))
+	# One line is a row as tall as the sheet's shortest: a greyed row with its
+	# reason under its name stands a line taller than the rows beside it. A
+	# fixed 52 points was the rows' height when this was written; since the
+	# themes' pictures are drawn by the point (52e785d4a) a row is as tall as
+	# its picture, 58 points, every row alike, and the fixed bound read each
+	# one-line greyed row as two (reds9).
+	var one_line: float = INF
+	for row: Control in rows:
+		one_line = minf(one_line, row.get_global_rect().size.y / _k)
 	var tall: Array = []
 	for row: Control in rows:
-		if (row as Button).disabled and row.get_global_rect().size.y / _k > 52.0:
-			tall.append(row.name)
+		var high: float = row.get_global_rect().size.y / _k
+		if (row as Button).disabled and high > one_line + 1.0:
+			tall.append("%s (%.1f pt, one line %.1f)" % [row.name, high, one_line])
 		if (row as Button).text.contains("\n"):
 			tall.append(str(row.name) + " (two lines)")
-	_check("%s: each greyed row one line, its reason in its tooltip%s" % [theme,
-		"" if tall.is_empty() else ": not %s" % [tall]], tall.is_empty())
+	_check("%s: each greyed row one line (%.1f points, a fingertip and at most 64), its reason in its tooltip%s"
+		% [theme, one_line, "" if tall.is_empty() else ": not %s" % [tall]],
+		tall.is_empty() and one_line >= 44.0 and one_line <= 64.0)
 	await _picture(theme, "more_booklet")
 	await _tap(named.get("phone_sheet_more_back"))
 	await _frames(30)

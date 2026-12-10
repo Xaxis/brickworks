@@ -180,6 +180,7 @@ func _ready() -> void:
 		_copy.text = "Copied")
 	_link_row.add_child(_copy)
 	column.add_child(_link_row)
+	_make_link_switch(column)
 	_make_watch_box(column)
 	_make_name_box(column)
 	_rows = VBoxContainer.new()
@@ -269,6 +270,22 @@ func _ready() -> void:
 signal name_given(name: String)
 ## "Not now": never asked again on this device.
 signal name_declined
+## Somebody signed out who opened a link (togetherguest): the same field
+## asks their name, and Join the build lets them in with it alone
+## ([signal guest_join_asked]); Sign in instead puts the door up
+## ([signal guest_sign_in_asked]). Main sets [member guest_invite] to
+## {secret, words}; {} for none.
+signal guest_join_asked(name: String)
+signal guest_sign_in_asked
+var guest_invite: Dictionary = {}:
+	set(value):
+		guest_invite = value
+		if _name_box != null:
+			_name_save.disabled = false
+			_name_said.text = GUEST_HELP
+			if visible:
+				fill()
+const GUEST_HELP := "Shown only to the others in this build. Chat opens once you sign in."
 var ask_name: bool = false:
 	set(value):
 		ask_name = value
@@ -323,6 +340,9 @@ func _make_name_box(column: VBoxContainer) -> void:
 	_name_later.focus_mode = Control.FOCUS_NONE
 	_name_later.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_name_later.pressed.connect(func() -> void:
+		if not guest_invite.is_empty() and not together.live:
+			guest_sign_in_asked.emit()
+			return
 		ask_name = false
 		name_declined.emit())
 	foot.add_child(_name_later)
@@ -330,11 +350,93 @@ func _make_name_box(column: VBoxContainer) -> void:
 	column.add_child(_name_box)
 
 
+## The owner's: the link turned off (nobody new joins by it) and on again; and
+## once somebody is out, their parts' fate, a press away (togetherguest).
+var _link_switch: Button
+var _removed_row: HBoxContainer
+var _removed_said: Label
+var _take_away: Button
+## Who was last taken out, whose parts Take their parts away takes.
+var _removed_who: String = ""
+
+
+func _make_link_switch(column: VBoxContainer) -> void:
+	# Beside Copy link, in the link's own row: a row of its own grew the panel
+	# past a tablet's window once it was open to watchers (together_fit).
+	_link_switch = Button.new()
+	_link_switch.name = "TogetherLinkSwitch"
+	_link_switch.theme_type_variation = &"QuietButton"
+	_link_switch.focus_mode = Control.FOCUS_NONE
+	_link_switch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_link_switch.pressed.connect(func() -> void:
+		_link_switch.disabled = true
+		var trouble: String = await together.set_link_off(not together.link_off)
+		_link_switch.disabled = false
+		if not trouble.is_empty():
+			together.said.emit(trouble)
+		fill())
+	_link_row.add_child(_link_switch)
+	_removed_row = HBoxContainer.new()
+	_removed_row.name = "TogetherRemoved"
+	_removed_row.theme_type_variation = &"ButtonRow"
+	_removed_row.visible = false
+	_removed_said = Label.new()
+	_removed_said.theme_type_variation = &"PanelNote"
+	_removed_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_removed_said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_removed_row.add_child(_removed_said)
+	_take_away = Button.new()
+	_take_away.text = "Take their parts away"
+	_take_away.focus_mode = Control.FOCUS_NONE
+	_take_away.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_take_away.pressed.connect(func() -> void:
+		var gone: int = together.take_away(_removed_who)
+		_removed_row.visible = false
+		_removed_who = ""
+		if gone > 0:
+			together.said.emit(tr("Took away what they put down. Undo puts it back."))
+		fill())
+	_removed_row.add_child(_take_away)
+	column.add_child(_removed_row)
+
+
+## Somebody the owner took out (Together.removed): their parts stay, named as
+## theirs, and Take their parts away is the owner's other choice.
+func offer_take_away(who: String, name: String, parts: int) -> void:
+	if _removed_row == null:
+		return
+	_removed_who = who
+	_removed_said.text = tr("%s is out. What they put down stays, named as theirs.") % name
+	# Nothing of theirs in the model: nothing to choose.
+	_removed_row.visible = parts > 0
+
+
+func _fill_link_switch(live: bool) -> void:
+	var mine: bool = live and together.owns
+	_link_switch.visible = mine
+	if not mine:
+		_removed_row.visible = false
+		return
+	_link_switch.text = "Turn on" if together.link_off else "Turn off"
+	_link_switch.tooltip_text = ("Turn the link on: let people join by it again" if together.link_off
+		else "Turn the link off: nobody new joins by it; whoever is in builds on")
+	_link_switch.accessibility_name = "Turn the link on" if together.link_off else "Turn the link off"
+
+
+## Asking a guest's name (togetherguest): the field's words and its buttons'.
+func _guest_asking() -> bool:
+	return not guest_invite.is_empty() and not together.live
+
+
 func _on_name() -> void:
 	var called: String = _name_field.text.strip_edges()
 	if called.is_empty() or _name_save.disabled:
 		return
 	_name_save.disabled = true
+	if _guest_asking():
+		_name_said.text = "Joining…"
+		guest_join_asked.emit(called)
+		return
 	_name_said.text = "Saving…"
 	name_given.emit(called)
 
@@ -644,12 +746,23 @@ func fill() -> void:
 	_foot.visible = live
 	_people_scroll.visible = live
 	_chat_box.visible = live
-	_name_box.visible = live and ask_name
+	var guest_asked: bool = _guest_asking()
+	_name_box.visible = (live and ask_name) or guest_asked
+	_name_save.text = "Join the build" if guest_asked else "Save"
+	_name_later.text = "Sign in instead" if guest_asked else "Not now"
 	_start.disabled = _busy
 	_join.disabled = _busy
 	_fill_watch()
+	_fill_link_switch(live)
 	_hint.visible = false
 	_chat_rule.visible = docked
+	if guest_asked:
+		# Somebody sent the link, signed out (togetherguest): a name is all it
+		# takes; Start and the pasted link are not theirs to need.
+		_start.visible = false
+		_join_row.visible = false
+		_note.text = str(guest_invite.get("words", ""))
+		return
 	if not live:
 		_note.text = ("Build this model with someone else, live, each in your own browser or the "
 			+ "app. Start a session and send them its link: it shows them the model, and they join "
@@ -668,10 +781,13 @@ func fill() -> void:
 		# Docked, a line: the column is 300 wide, and no panel holds prose.
 		# The link opens its own page (invitepage): the model and who invites,
 		# and Join the build, which asks for a sign-in only then.
-		_note.text = "Anyone with this link sees the build and can sign in to join you." if docked \
+		_note.text = "Anyone with this link sees the build and can join you." if docked \
 			else ("Send this link to whoever you are building with. It shows them the model and who "
-			+ "invites them, and they join once signed in, until you end the session. The model "
-			+ "stays yours and saves as usual.")
+			+ "invites them, and they join with just a name or signed in, until you end the session or "
+			+ "turn the link off. The model stays yours and saves as usual.")
+		# Turned off beside Copy link: said here, where the link is spoken of.
+		if together.link_off:
+			_note.text = "The link is off: nobody new can join until you turn it on."
 		_end.text = "End the session"
 	else:
 		_note.text = ("You are building “%s” with %s. Your Undo takes back only your own changes.") \
@@ -709,6 +825,8 @@ func fill() -> void:
 			who += " (you)"
 		elif bool(person.get("owner", false)) and who != "The owner":
 			who += " (its owner)"
+		elif bool(person.get("guest", false)):
+			who = tr("%s (guest)") % who
 		words.text = who
 		words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -716,6 +834,12 @@ func fill() -> void:
 		var where := Label.new()
 		where.theme_type_variation = &"PanelNote"
 		where.text = "here" if here else "away"
+		# What they put down, named as theirs (togetherguest): counted for
+		# the others, as the owner sees a guest's parts land.
+		var made: int = together.parts_of(str(person.get("who", ""))).size() \
+			if not bool(person.get("me", false)) else 0
+		if made > 0:
+			where.text = tr(where.text) + " · " + Counted.of(made, "part")
 		names.add_child(where)
 		if not bool(person.get("me", false)):
 			var them: String = str(person.get("who", ""))
@@ -889,6 +1013,14 @@ func controls_by_name() -> Dictionary:
 		out["together_name_field"] = _name_field
 		out["together_name_save"] = _name_save
 		out["together_name_later"] = _name_later
+		# Asking a guest's name: the same field, its Save Join the build.
+		if _guest_asking():
+			out["together_guest_join"] = _name_save
+			out["together_guest_sign_in"] = _name_later
+	if _link_switch.is_visible_in_tree():
+		out["together_link_switch"] = _link_switch
+	if _take_away.is_visible_in_tree():
+		out["together_take_away"] = _take_away
 	for n: int in _removes.size():
 		out["together_remove_%d" % (n + 1)] = _removes[n]
 	for n: int in _follows.size():
