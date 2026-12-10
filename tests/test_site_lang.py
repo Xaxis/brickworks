@@ -324,7 +324,8 @@ def test_a_link_to_any_page_with_copies_as_english_writes_it_is_caught() -> None
     # A script the gallery's imports (web/gallery.js, its lists) is loaded too.
     models = (ROOT / "web/models.js").read_text(encoding="utf-8")
     assert {"gallery.js", "models.js"} <= loaded and "web/models.js" not in site_lang.SAID_ALL and site_lang.unled(models) == []
-    planted = models.replace("`${langAt()}/challenge", "`/challenge", 1)
+    # Its challenge line is card.js's now (seo2: drawn into the page as served too).
+    planted = models.replace("`${langAt()}/gallery", "`/gallery", 1)
     assert planted != models and len(site_lang.unled(planted)) == 1
 
 

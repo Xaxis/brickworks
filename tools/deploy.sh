@@ -375,6 +375,9 @@ python3 tools/site.py .vercel/output/static | sed 's/^/deploy: /' || {
 # page, and the month's challenge, from the live gallery, else from
 # web/_home.json. It never fails the deploy for an answer it could not
 # read: the page then asks for them itself (web/landing.js).
+# From the same answers, the gallery's first card (seo2): this week's pick
+# drawn into each language's gallery.html, its picture beside the page, so
+# the first screen's largest picture waits on no list (web/models.js).
 HOME_FROM="${HOME_FROM:-https://brickworks.diy}"
 timeout 300 node tools/web/home_shelf.mjs .vercel/output/static --from="$HOME_FROM" </dev/null | sed 's/^/deploy: /' || {
   echo "deploy FAILED: could not write the home page's first screen (tools/web/home_shelf.mjs)"; exit 1; }
