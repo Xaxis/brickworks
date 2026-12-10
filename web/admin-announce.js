@@ -22,8 +22,10 @@ import { group as noticeGroup } from "/notice-view.js";
 const MOST_TITLE = 120;
 const MOST_BODY = 1000;
 const KINDS = [["everyone", "Everyone"], ["plan", "Everyone on a plan"], ["beta", "The beta's testers"],
-  ["since", "Who signed up since a day"], ["published", "Who published a model"], ["person", "One person, by handle"],
-  ["picked", "People you pick"]];
+  ["since", "Who signed up since a day"], ["published", "Who published a model"],
+  // Those who asked for news by email, at sign-up or in Settings: This
+  // week's (weekly, api/_weekly.js; supabase/weekly.sql).
+  ["news", "Who asked for news by email"], ["person", "One person, by handle"], ["picked", "People you pick"]];
 // The mail desk (mailer1): the blocks a mail is made of, as the server keeps
 // them (api/_mail_desk.js designOf), in the order the Add row offers them.
 const ADDS = [["heading", "Heading"], ["paragraph", "Paragraph"], ["button", "Button"], ["picture", "Picture"],
@@ -887,6 +889,7 @@ function said(audience) {
     case "since": return `Signed up since ${new Date(audience.since).toLocaleDateString(undefined, { day: "numeric", month: "short",
       year: "numeric", timeZone: "UTC" })}`;
     case "published": return "Who published";
+    case "news": return "Who asked for news";
     case "person": return `@${audience.handle}`;
     case "picked": return `${count(audience.accounts?.length || 0)} picked`;
     default: return "—";

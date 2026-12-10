@@ -1208,7 +1208,10 @@ function designerRow(model) {
 /// cheers · 22 days left", the challenge a link to its page. No count of
 /// none is said. web/model-page.js says the days again by the visitor's
 /// clock (data-ends: its last day, which counts) and the cheers as they
-/// are, the page being one the CDN keeps. "" when it is in none.
+/// are, the page being one the CDN keeps. "" when it is in none. Each part
+/// its own span, its dot drawn before it and cut off where it starts a
+/// line (web/directory.css .entered, as the facts' row), so a wrap never
+/// leaves a dot leading a line or ending one.
 function enteredLine(model, at = "") {
   const entered = model.entered;
   if (!entered) return "";
@@ -1218,9 +1221,9 @@ function enteredLine(model, at = "") {
   const left = Math.ceil((Date.parse(`${entered.ends_on}T00:00:00Z`) + 86400000 - Date.now()) / 86400000);
   const likes = Number(model.likes) || 0;
   return `<p class="entered" id="entered" data-challenge="${Number(entered.id)}" data-ends="${escapeHtml(entered.ends_on)}">`
-    + `${iconHtml("award")}<span>${sayHtml("Entered in {challenge}", { challenge: named })}</span>`
-    + `<span data-cheers${likes ? "" : " hidden"}> · ${escapeHtml(counted(likes, "cheer"))}</span>`
-    + `<span data-left> · ${escapeHtml(left > 1 ? say("{days} left", { days: counted(left, "day") }) : say("Last day"))}</span></p>`;
+    + `<span>${iconHtml("award")}${sayHtml("Entered in {challenge}", { challenge: named })}</span>`
+    + `<span data-cheers${likes ? "" : " hidden"}>${escapeHtml(counted(likes, "cheer"))}</span>`
+    + `<span data-left>${escapeHtml(left > 1 ? say("{days} left", { days: counted(left, "day") }) : say("Last day"))}</span></p>`;
 }
 
 /// Who shares a model, by name, as its page heads it.

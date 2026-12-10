@@ -117,6 +117,9 @@
 //   GET  /api/plans?op=announce_due Vercel's cron (/api/plans/announce-due):
 //                                  the owner's scheduled announcements whose
 //                                  time came, and their mail (api/_announce.js)
+//   GET  /api/plans?op=weekly_draft Vercel's cron (/api/plans/weekly-draft,
+//                                  Mondays): the week's mail drafted for the
+//                                  owner's press, never sent (api/_weekly.js)
 //   POST /api/plans?op=notice_hide {id}, GET ?op=notice_hidden&id=N: the
 //                                  notice hidden by a person signed in, in
 //                                  each of their browsers (web/notice.js)
@@ -423,6 +426,8 @@ async function handler(request, response) {
   if (request.method === "GET" && op === "owner_notify") return notifyDueRoute(request, response);
   if (op === "notify_off") return notifyOffRoute(request, response);
   if (request.method === "GET" && op === "announce_due") return announceDueRoute(request, response);
+  // This week's draft (weekly, api/_weekly.js): read only for its own run.
+  if (request.method === "GET" && op === "weekly_draft") return (await import("./_weekly.js")).weeklyDraftRoute(request, response);
   if (request.method === "POST" && op === "notice_hide") return noticeHide(request, response);
   if (request.method === "GET" && op === "notice_hidden") return noticeHidden(request, response);
   if (request.method === "GET" && billingMode() !== "off") return planned(request, response);
