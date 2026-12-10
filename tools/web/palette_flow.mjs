@@ -140,6 +140,36 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
     await until(page, async () => (await box()).typed === "mirro", 10));
   await page.keyboard.press("Escape");
   check("Escape puts it away", await until(page, async () => !(await box()).open, 10));
+
+  // Buying parts is found by the words a person types for it (buyparts,
+  // rel-m432): "shops" listed three stickers ("Barber Shop Sign" first, and
+  // Return took it into hand) and nothing of Settings › Shops, the prices or
+  // Make it cheaper (uxaudit8 #5). Each word's first row is a command.
+  for (const words of ["shops", "prices", "make it cheaper"]) {
+    await page.keyboard.press("Control+k");
+    await until(page, async () => (await box()).open === true, 20);
+    await page.keyboard.type(words, { delay: 60 });
+    await until(page, async () => (await box()).typed === words, 10);
+    await page.waitForTimeout(600);
+    const found = await box();
+    const head = String((found.rows || [])[0] || "");
+    check(`"${words}" puts a command first, not a part (${(found.rows || []).slice(0, 3).join(", ") || "nothing"})`,
+      head.length > 0 && !head.startsWith("part:"));
+    await page.keyboard.press("Escape");
+    await until(page, async () => !(await box()).open, 10);
+  }
+  // And "parts list" opens the parts list: its CSV export came first, so
+  // Return downloaded untitled_parts.csv instead (uxaudit8 #5).
+  await page.keyboard.press("Control+k");
+  await until(page, async () => (await box()).open === true, 20);
+  await page.keyboard.type("parts list", { delay: 60 });
+  await until(page, async () => (await box()).typed === "parts list", 10);
+  await page.waitForTimeout(600);
+  const listed = await box();
+  check(`"parts list" puts the Parts list first (${(listed.rows || []).slice(0, 3).join(", ")})`,
+    String((listed.rows || [])[0] || "") === "parts_list");
+  await page.keyboard.press("Escape");
+  await until(page, async () => !(await box()).open, 10);
 }
 check(`no script error thrown${thrown.length ? ": " + thrown.slice(0, 3).join(" | ") : ""}`, thrown.length === 0);
 await browser.close();
