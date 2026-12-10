@@ -262,10 +262,11 @@ console.log(JSON.stringify({ latest, ids: ids(latest), board: ids(rowsHtml(threa
   found: ids(rowsHtml(threads, { now, words: ["castles"] })),
   alone: ids(rowsHtml([threads[0], threads[1], threads[3]], { now })) }));
 """)
-    # In the first one's place, the rest each where it was.
-    assert said["ids"] == ["thread:152", "fold:4", "thread:9", "thread:4", "thread:1"]
-    fold = re.search(r'<li class="[^"]*talk-fold[^"]*".*?</li>', said["latest"], re.S).group(0)
-    assert re.search(r'<h3 class="row-title talk-row-title"><a href="/talk/b/challenges">', fold)
+    # The rest each where it was, the fold the list's foot: a line, not a thread's row (uxaudit7).
+    assert said["ids"] == ["thread:152", "thread:9", "thread:4", "thread:1", "fold:4"]
+    fold = re.search(r'<li class="talk-fold-foot"[^>]*>.*?</li>', said["latest"], re.S).group(0)
+    assert re.search(r'<a class="talk-fold-go" href="/talk/b/challenges">', fold)
+    assert "talk-row" not in fold and "<h3" not in fold and "talk-tile" not in fold
     # Those to come first, soonest first, then those that ran, newest first.
     names = re.findall(r'talk-fold-month">(\w+)</span> <span lang="en">([^<]+)<', fold)
     assert names == [("Dec", "Winter village"), ("Sept", "Animals"), ("Oct", "Castles"), ("Oct", "Robots")]
@@ -274,6 +275,30 @@ console.log(JSON.stringify({ latest, ids: ids(latest), board: ids(rowsHtml(threa
     assert said["found"] == [f"thread:{n}" for n in (152, 17, 16, 9, 2, 3, 4, 1)]
     # One alone is its own row: a row of one says less than the thread.
     assert said["alone"] == ["thread:152", "thread:17", "thread:9"]
+
+
+def test_a_question_titled_by_its_first_line_is_not_said_twice() -> None:
+    """A question from the studio is titled by its first line (share_panel.gd title_of), so a
+    one-line one read "How should I build this?" twice in Talk's list (uxaudit7): the row says
+    what follows the title, nothing when that is all, and a body that says more keeps it."""
+    said = node("""
+import { threadLineHtml, threadRowHtml } from "./api/_talk.js";
+import { saidUnderTitle } from "./web/card.js";
+const now = Date.parse("2026-11-30T02:00:00Z");
+const by = { name: "BrickManBill", handle: "brickmanbill" };
+const thread = (title, words) => ({ id: 152, title, said: words, board: "help", by, at: "2026-11-27T00:00:00Z", replies: 0 });
+const one = thread("How should I build this?", "How should I build this?");
+const more = thread("Which way does the hinge go?", "Which way does the hinge go?\\nI tried it both ways.");
+const other = thread("Bracing a tall tower", "It wobbles above ten bricks.");
+console.log(JSON.stringify({ line: threadLineHtml(one, { now }), row: threadRowHtml(one, { now }), more: threadLineHtml(more, { now }),
+  other: threadLineHtml(other, { now }), cut: saidUnderTitle("A very long first line…", "A very long first line that went on\\nand more"),
+  none: saidUnderTitle("", "Words"), same: saidUnderTitle("Hi there", "  Hi there  ") }));
+""")
+    for k in ("line", "row"):
+        assert ">How should I build this?</a>" in said[k] and "talk-row-said" not in said[k], k
+    assert '<p class="row-said talk-row-said">I tried it both ways.</p>' in said["more"]
+    assert '<p class="row-said talk-row-said">It wobbles above ten bricks.</p>' in said["other"]
+    assert said["cut"] == "and more" and said["none"] == "Words" and said["same"] == ""
 
 
 def test_the_months_challenge_with_no_entries_says_how_to_enter() -> None:

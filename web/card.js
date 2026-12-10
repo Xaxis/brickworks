@@ -309,6 +309,24 @@ export function saidLineHtml(one, { pending = false, reply = false } = {}) {
     + `<p>${name} <span lang="">${escapeHtml(words)}</span>${pending ? ` <small class="said-wait">${escapeHtml(say("Posting…"))}</small>` : ""}</p></li>`;
 }
 
+/// What a thread's first post [said] says under its [title]: its words
+/// without a first line that is the title itself, so "" when that line is
+/// all it says. A question asked from the studio or a set's page is titled
+/// by its first line (src/ui/share_panel.gd title_of, web/set-page.js
+/// titleOf), so a one-line question was its title said twice in every list
+/// of threads ("How should I build this?" under "How should I build
+/// this?", uxaudit7). A title cut short there ends in "…".
+export function saidUnderTitle(title, said) {
+  const words = String(said || "").trim();
+  const head = String(title || "").trim();
+  if (!words || !head) return words;
+  const [first, ...rest] = words.split("\n");
+  const line = first.trim();
+  const cut = head.endsWith("…") ? head.slice(0, -1).trim() : "";
+  if (line !== head && !(cut && line.startsWith(cut))) return words;
+  return rest.join("\n").trim();
+}
+
 /// A page's head (site.css .page-hero, listkit 2026-11-23), for a page the
 /// server or a script makes, as the site's own pages write it: [title] and
 /// its one line [lede] at the left, [acts] (markup: a button, a search) at
