@@ -248,6 +248,15 @@ try {
     }), "in Ann's session", 240).catch(() => null);
     check(`signed in, B is in Ann's session, not its owner, in ${((Date.now() - signedAt) / 1000).toFixed(1)} s`,
       Boolean(joined?.live) && joined.owner === false);
+    // Its parts as they settle: the page's state is written a frame at a
+    // time, and one read between two had 61 of 84 with nothing awaited.
+    if (joined && joined.bricks !== model.bricks.length) {
+      joined.bricks = await until(() => tab.evaluate((want) => {
+        const st = window.brickworksState || {};
+        return st.bricks === want ? st.bricks : null;
+      }, model.bricks.length), "every part of Ann's", 60).catch(async () =>
+        tab.evaluate(() => (window.brickworksState || {}).bricks ?? 0));
+    }
     check(`...with every part of Ann's: ${joined?.bricks ?? 0} of ${model.bricks.length}`, joined?.bricks === model.bricks.length);
     await wait(2000);
     await caughtUp(tab).catch(() => 0);
