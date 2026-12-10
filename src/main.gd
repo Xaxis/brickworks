@@ -10804,8 +10804,8 @@ func _make_inventory() -> void:
 	# As tall as its rows (InventoryPanel.LIST_MOST), never a fixed height.
 	BwPanel.hold(self, "Parts list", list, 860.0)
 	# Its own BrickLink and Rebrickable buttons.
-	list.shop_wanted.connect(func(shop: String) -> void:
-		list.tell(await _exports.shop_list(shop, {}, true)))
+	list.shop_wanted.connect(func(shop: String, skip: Dictionary) -> void:
+		list.tell(await _exports.shop_list(shop, skip, true)))
 	list.said.connect(_bar.say)
 	# Its rows' pictures, and a row clicked: those parts, in the model.
 	list.thumbnails = _thumbnails

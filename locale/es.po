@@ -23364,3 +23364,122 @@ msgstr "Fija %s con un pasador en una segunda línea: entonces ya no puede girar
 
 msgid "Puts a foot under the side it tips toward: then it stands, %s studs inside"
 msgstr "Pone un pie bajo el lado hacia el que se vuelca: entonces se sostiene, %s espigas hacia dentro"
+# Prices with the builder's own BrickLink keys (buyparts): src/ui/shop_settings.gd,
+# src/ui/inventory_panel.gd, src/ui/shop_menu.gd.
+msgid "Shops"
+msgstr "Tiendas"
+
+msgid "BrickLink keys"
+msgstr "Claves de BrickLink"
+
+msgid "Consumer key"
+msgstr "Clave de consumidor (Consumer key)"
+
+msgid "Consumer secret"
+msgstr "Secreto de consumidor (Consumer secret)"
+
+msgid "Token value"
+msgstr "Valor del token (Token value)"
+
+msgid "Token secret"
+msgstr "Secreto del token (Token secret)"
+
+msgid "Keep the keys"
+msgstr "Guardar las claves"
+
+msgid "Check them"
+msgstr "Comprobarlas"
+
+msgid "Forget the keys"
+msgstr "Olvidar las claves"
+
+msgid "Prices"
+msgstr "Precios"
+
+msgid "Currency"
+msgstr "Moneda"
+
+msgid "Prices of"
+msgstr "Precios de"
+
+msgid "Used parts"
+msgstr "Piezas usadas"
+
+msgid "Hide colours with no sales"
+msgstr "Ocultar los colores sin ventas"
+
+msgid "Forget the prices kept here"
+msgstr "Olvidar los precios guardados aquí"
+
+msgid "Get keys from BrickLink (My account › API)"
+msgstr "Obtener claves en BrickLink (My account › API)"
+
+msgid "Price your models' parts at BrickLink with your own API keys: each lot's average over the last six months, in the parts list, the colours and Make it cheaper. Without keys Brickworks shows no prices, and Buy or export still makes BrickLink and Brick Owl lists for anyone."
+msgstr "Pon precio a las piezas de tus modelos en BrickLink con tus propias claves de API: la media de cada lote en los últimos seis meses, en la lista de piezas, los colores y Abaratarlo. Sin claves, Brickworks no muestra precios, y Comprar o exportar sigue haciendo listas de BrickLink y Brick Owl para cualquiera."
+
+msgid "Prices asked with your keys are yours, by BrickLink's terms: kept on this device only, for a week, and never sent to Brickworks or shown to anyone else. BrickLink allows 5,000 lookups a day."
+msgstr "Los precios pedidos con tus claves son tuyos, según las condiciones de BrickLink: guardados solo en este dispositivo, una semana, y nunca enviados a Brickworks ni mostrados a nadie más. BrickLink permite 5.000 consultas al día."
+
+msgid "No keys kept. Paste all four, then Keep."
+msgstr "No hay claves guardadas. Pega las cuatro y luego Guardar."
+
+msgid "Add to a BrickLink wanted list"
+msgstr "Añadir a una lista de deseos de BrickLink"
+
+msgid "Brick Owl wishlist (.xml)"
+msgstr "Lista de deseos de Brick Owl (.xml)"
+
+msgid "Price"
+msgstr "Precio"
+
+msgid "Make it cheaper…"
+msgstr "Abaratarlo…"
+
+msgid "Make it cheaper"
+msgstr "Abaratarlo"
+
+msgid "Sub-models"
+msgstr "Submodelos"
+
+msgid "no sales"
+msgstr "sin ventas"
+
+msgid "not sold"
+msgstr "no se vende"
+
+msgid "Register a consumer, then an access token. Give the token the address 0.0.0.0 (and mask 0.0.0.0) so it works wherever you build: a browser reaches BrickLink through Brickworks' relay, whose address changes."
+msgstr "Registra un consumer y luego un token de acceso. Dale al token la dirección 0.0.0.0 (y la máscara 0.0.0.0) para que funcione dondequiera que construyas: un navegador llega a BrickLink por el relé de Brickworks, cuya dirección cambia."
+
+msgid "Keep them on this device, and clear the fields"
+msgstr "Guardarlas en este dispositivo y vaciar los campos"
+
+msgid "Your own BrickLink keys, to price your models' parts"
+msgstr "Tus propias claves de BrickLink, para poner precio a las piezas de tus modelos"
+
+# Make it cheaper's words (src/collection/cheap_swap.gd, src/ui/inventory_panel.gd).
+msgid "%s: %s, saving %s; %s"
+msgstr "%s: %s, ahorra %s; %s"
+
+msgid "the plain %s (%s), without its print: %s, saving %s"
+msgstr "la pieza lisa %s (%s), sin su estampado: %s, ahorra %s"
+
+msgid "no cheaper swap: %s"
+msgstr "ningún cambio más barato: %s"
+
+msgid "nothing that keeps its look costs less"
+msgstr "nada que conserve su aspecto cuesta menos"
+
+msgid "no other colour of its finish, or no sales of one"
+msgstr "ningún otro color de su acabado, o sin ventas"
+
+msgid "Make it cheaper: up to %s off %s"
+msgstr "Abaratarlo: hasta %s menos de %s"
+
+msgid "Make %s cheaper: save %s"
+msgstr "Abaratar %s: ahorrar %s"
+
+msgid "%d × %s (%s) in %s"
+msgstr "%d × %s (%s) en %s"
+
+msgid "The %s that cost the most, each with a colour of its finish or the plain part under its print that costs less at BrickLink. Only a close colour starts picked: pick any other yourself%s"
+msgstr "Los %s que más cuestan, cada uno con un color de su acabado o la pieza lisa bajo su estampado que cuesta menos en BrickLink. Solo un color cercano empieza marcado: marca tú cualquier otro%s"

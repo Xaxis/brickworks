@@ -8585,6 +8585,62 @@
       "entry": "src/dev/fixit_look_probe.gd",
       "reach": "tools/probe.sh fixit_look -- --pictures=@out   (windowed, 1280 x 800, dark then light: Check stability's Fix it line and ghost, pressed it stands, one undo back to the byte; Simple's line by itself; PROBE_SIZE=390x844 -- --touch: Simple on a phone, folded, opened, pressed)",
       "area": "view"
+    },
+    {
+      "kind": "ui",
+      "label": "prices with your own keys",
+      "entry": "src/ui/inventory_panel.gd",
+      "reach": "tools/probe.sh buyparts_probe --no-pictures   (by hand: Settings › Shops with BrickLink keys, then P: the Price column, the cost row and each sub-model and step; the colours' $ marks; against the stand-in, tools/web/shops_stand_in.mjs)",
+      "area": "collection"
+    },
+    {
+      "kind": "ui",
+      "label": "settings shops",
+      "entry": "src/ui/shop_settings.gd",
+      "reach": "godot --path .  (Settings › Shops: four keys, Keep the keys, Check them, Currency, Prices of, Hide colours with no sales; tools/probe.sh buyparts_probe --no-pictures)",
+      "area": "collection"
+    },
+    {
+      "kind": "ui",
+      "label": "make it cheaper",
+      "entry": "src/collection/cheap_swap.gd",
+      "reach": "tools/probe.sh buyparts_probe --no-pictures   (by hand, with keys: P, Make it cheaper…, tick, Make N lots cheaper, Undo)",
+      "area": "collection"
+    },
+    {
+      "kind": "lib",
+      "label": "shop prices",
+      "entry": "src/collection/shop_prices.gd",
+      "reach": "tools/probe.sh buyparts_probe --no-pictures   (keys in KeyStore, calls signed on the device, 10 a second, kept in user://shop_prices.json a week)",
+      "area": "collection"
+    },
+    {
+      "kind": "api",
+      "label": "/api/collection?op=shops",
+      "entry": "api/_shops.js",
+      "reach": "curl -s -X POST 'https://brickworks.diy/api/collection?op=shops' -d '{}'   (400: a request to the shops is {shop, calls}; python3 tools/minitest.py tests/test_shops_relay.py)",
+      "area": "collection"
+    },
+    {
+      "kind": "cli",
+      "label": "shops relay test",
+      "entry": "tests/test_shops_relay.py",
+      "reach": "python3 tools/minitest.py tests/test_shops_relay.py   (the relay's secret checks against the stand-in)",
+      "area": "collection"
+    },
+    {
+      "kind": "cli",
+      "label": "shops stand-in",
+      "entry": "tools/web/shops_stand_in.mjs",
+      "reach": "node tools/web/shops_stand_in.mjs --port=15871 --relay   (BrickLink's price guide with made-up keys; GET /stats)",
+      "area": "collection"
+    },
+    {
+      "kind": "cli",
+      "label": "buyparts probe",
+      "entry": "src/dev/buyparts_probe.gd",
+      "reach": "tools/probe.sh buyparts_probe --no-pictures   (headless; --pictures=@out in a window, PROBE_SIZE=390x844 with --phone)",
+      "area": "collection"
     }
   ]
 }
