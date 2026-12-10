@@ -176,6 +176,26 @@ func _judge(what: String, step: String, theme: String) -> void:
 	_check("%s: every word and button of the strip and the busy line inside the window (0 to %.0f)%s"
 		% [what, window.end.x, "" if out.is_empty() else "; %d past it: %s" % [out.size(),
 			"; ".join(out.slice(0, 4))]], out.is_empty())
+	# On a tablet, in the model's room beside its panels, not under one: the
+	# busy line's words began under the open parts panel, mid-sentence.
+	var phone: Node = _main.get("_phone") as Node
+	if Phone.wide() and phone != null:
+		var free: Rect2 = phone.call("model_room", window)
+		var under: Array[String] = []
+		for holder: Control in [strip, busy]:
+			if holder == null or not holder.is_visible_in_tree():
+				continue
+			for node: Node in holder.find_children("*", "Control", true, false):
+				var control: Control = node
+				if not control.is_visible_in_tree() or not (control is Button or control is Label):
+					continue
+				var at: Rect2 = control.get_global_rect()
+				if at.size.x > 0.5 and (at.position.x < free.position.x - 0.5 or at.end.x > free.end.x + 0.5):
+					under.append("%s “%s” %.0f to %.0f" % [control.get_class(), (control as Button).text.left(16)
+						if control is Button else (control as Label).text.left(16), at.position.x, at.end.x])
+		_check("%s: the strip and the busy line in the model's room, %.0f to %.0f%s" % [what,
+			free.position.x, free.end.x, "" if under.is_empty() else "; %d not: %s" % [under.size(),
+				"; ".join(under.slice(0, 4))]], under.is_empty())
 	await _picture("%s_%s_%s" % [_size, step, theme])
 
 
