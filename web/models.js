@@ -107,6 +107,15 @@ export function modelsList(page) {
   // much of it their collection holds), for the pick, which leads the list
   // in its place.
   const listed = new Map();
+  // The pick the page was served with is the front's (drawShelves): an
+  // address that asks anything else (another order or tab, a search, a
+  // filter, a later page) takes it away now, not once the list is asked.
+  const opened = new URLSearchParams(location.search);
+  if ([...opened].some(([key, value]) => (key === "sort" ? value !== "top" : key === "page" ? Number(value) > 1
+    : ["following", "window", "q", "kind", "tag", "size", "made", "instructions", "technic", "tested", "can"].includes(key)))) {
+    $("pick-card")?.querySelector(":scope > [data-served]")?.closest("#pick")?.setAttribute("hidden", "");
+    $("pick-card")?.replaceChildren();
+  }
 
   /// [path] of the site's API as JSON: with the sign-in and mine=1 while
   /// there is one, and once more without when the sign-in has ended.
