@@ -1,3 +1,13 @@
+// The site's stylesheets a page names media="print" data-later, having drawn
+// its first screen with its own copy of their rules (api/_critical.js): each
+// applied, in the place it is named, once it has loaded. First here, before
+// anything that could stop the rest, and before the page names them: a load
+// is seen by a listener on the document as it happens (seo2).
+document.addEventListener("load", (event) => {
+  const sheet = event.target;
+  if (sheet instanceof HTMLLinkElement && sheet.hasAttribute("data-later")) sheet.media = "all";
+}, true);
+
 // The theme a person chose (System, Light or Dark), set before the page is
 // drawn: a plain script in every page's <head> (docs/DESIGN_SYSTEM.md,
 // "Themes"). Kept in this browser, followed by every open tab, and signed
