@@ -690,7 +690,26 @@ func _on_chat() -> void:
 		together.said.emit(trouble)
 
 
+## Signed out, the door for [param act] first (Account.ask_for: what building
+## together with an account gives), this panel put away under it, one
+## surface at a time, and back once they are in or say Not now. True when
+## somebody is signed in.
+func _door(act: String) -> bool:
+	var account: Account = together.account
+	if account == null or account.signed_in() or account.ask_wanted.get_connections().is_empty():
+		return true
+	var was_docked: bool = docked
+	if not was_docked:
+		close()
+	var yes: bool = await account.ask_for(act)
+	if not was_docked and not is_up():
+		open()
+	return yes
+
+
 func _on_start() -> void:
+	if not await _door("together"):
+		return
 	_busy = true
 	fill()
 	var trouble: String = await together.start()
@@ -706,6 +725,8 @@ func _on_join() -> void:
 	if TogetherLink.secret_in(_join_field.text).is_empty():
 		if not _join_field.text.strip_edges().is_empty():
 			_note.text = "That is not a Build together link. Paste the whole link you were sent."
+		return
+	if not await _door("join"):
 		return
 	_busy = true
 	fill()

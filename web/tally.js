@@ -423,7 +423,18 @@ function watchStudio() {
     count("save", "model");
     acted("save", "model");
     if (saves++ === 0) firstOf("save");
+    // The studio is anybody's (trystudio): a save by somebody signed out,
+    // kept on the device, counted once a visit.
+    if (guest() && !guestKept) {
+      guestKept = true;
+      count("act", "studio.guest_kept");
+    }
   });
+  // Whether nobody is signed in to the studio (window.brickworksAccount, as
+  // Main tells the page): signed out or unreachable, never still checking.
+  const guest = () => ["signed_out", "unreachable"].includes(window.brickworksAccount?.state);
+  let guestPart = false;
+  let guestKept = false;
 
   const tick = () => {
     const s = window.brickworksState;
@@ -456,6 +467,12 @@ function watchStudio() {
       count("part", "placed");
       acted("part", "placed");
       if (parts++ === 0) firstOf("part");
+      // A part put down by somebody signed out, once a visit: the studio
+      // open to all is measured by these (growth1's PLAN § 1).
+      if (guest() && !guestPart) {
+        guestPart = true;
+        count("act", "studio.guest_part");
+      }
     }
     // Runs: how long, and whether they went.
     const sim = window.brickworksSimulate;

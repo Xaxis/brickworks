@@ -1609,8 +1609,10 @@ func _say_account() -> void:
 	bell.tooltip_text = tr("Notices") if _feed == 0 else tr("Notices: %s new in your feed") % _count.text
 	_account.accessibility_name = account_words()
 	_place_count.call_deferred()
+	# Signed out it is the door (Account.ask_for, trystudio): building needs
+	# no account, and what one gives is said here.
 	_account.tooltip_text = ("Signed in as %s. Sign out from here." % _email
-		if not _email.is_empty() else "Who is signed in, and Sign out")
+		if not _email.is_empty() else "Sign in: keep your models on every device and share them")
 
 
 ## What Account says now, for a screen reader and the browser flows: its

@@ -69,6 +69,13 @@ export const LOOP = [
   // model by link in the press (Main.share_it).
   ["shared", "studio", "press", "first_build_share"],
   ["shared", "studio", "press", "notice_act_share_offer"],
+  // trystudio (2026-12-09, growth1's PLAN § 1): the studio open to all, a
+  // stranger building before any account; a part put down and a model kept
+  // on the device by somebody signed out (web/tally.js), and the save's
+  // offer of the account pressed.
+  ["changed", "studio", "act", "studio.guest_part"],
+  ["changed", "studio", "act", "studio.guest_kept"],
+  ["changed", "studio", "press", "notice_act_keep_offer"],
 ];
 
 export const STEPS = ["discovered", "opened", "changed", "shared", "heard_back", "came_back"];

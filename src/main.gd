@@ -158,6 +158,9 @@ var _pins_dialog: Control
 var _together_wanted: String = ""
 ## Whether the session this tab was in before a reload has been gone back to.
 var _together_tried: bool = false
+## Whether the door was put up for a session's link opened signed out
+## (_maybe_join_together): asked once.
+var _together_door_asked: bool = false
 ## Where the pointer was last looked for (mouse, view, model) and what it found.
 var _pointer_key: Array = []
 var _pointer_found: Variant = null
@@ -1483,6 +1486,10 @@ func _tell_page_now() -> void:
 			# Let in from what this browser kept, the renewal still out.
 			"renewing": _account.renewing,
 			"gated": _gated(),
+			# What the door is up for (Account.ask, trystudio), "" while it is
+			# not: the studio is anybody's, and a sign-in screen up means an
+			# act asked for the account.
+			"asked": _account.asked_for,
 			# The age question (supabase/trust.sql): whether it is asked,
 			# and the answer as the deployment keeps it.
 			"age_ask": _account.age_ask,
@@ -4077,6 +4084,9 @@ func _on_account_changed() -> void:
 			_verbs.put_away()
 		_builder.drop_figure()
 	_was_signed_in = signed_in_now
+	# Signed in, the guest's offer of the account is answered.
+	if signed_in_now:
+		Notices.drop("keep_offer")
 	# A viewer is nobody's session: no connector, ever.
 	if not _viewing.is_empty():
 		return
@@ -4295,11 +4305,14 @@ func share_it() -> void:
 ## A model's first save, offered Share it once, in the bell's list: never
 ## over the model (docs/STUDIO_LAYOUT.md) and never in the way. Not for a
 ## model with a link already, nor while Build your first model runs, whose
-## end card offers it in place.
+## end card offers it in place. Signed out, the account instead, once on
+## this device ([method _offer_keep]).
 func _offer_share(name: String) -> void:
-	if not _store.first_save or not _store.share_id.is_empty() or not _viewing.is_empty():
+	if not _viewing.is_empty() or (_shell.first_build != null and _shell.first_build.is_running()):
 		return
-	if _shell.first_build != null and _shell.first_build.is_running():
+	if _offer_keep():
+		return
+	if not _store.first_save or not _store.share_id.is_empty():
 		return
 	# The model it names, kept with it: pressed once another model is open
 	# (another tab, File, Open), it shares nothing and says so, never the
@@ -4312,6 +4325,30 @@ func _offer_share(name: String) -> void:
 				return
 			share_it(),
 		tr("Anyone can open the link, with no account."), "share")
+
+
+## The preference that keeps that a guest was offered the account once.
+const KEEP_OFFERED := "keep_offered"
+
+
+## A guest's first save on this device (the studio is anybody's,
+## trystudio): offered the account once, in the bell's list, an offer and
+## never a block ("Saved on this device. Sign in to keep it on every device
+## and share it"), its Sign in the door (Account.ask_for "keep"). Signed in,
+## what was saved here goes up by the account's own sync (CloudModels). True
+## when it was offered, or is for a guest offered before: Share it is not
+## offered to somebody with no account to publish with.
+func _offer_keep() -> bool:
+	if _account == null or _account.signed_in() or _account.state == Account.State.NOT_NEEDED \
+			or _gate == null:
+		return false
+	if bool(ShellPrefs.value(KEEP_OFFERED)):
+		return true
+	ShellPrefs.put(KEEP_OFFERED, true)
+	Notices.post("keep_offer", tr("Saved on this device. Sign in to keep it on every device and share it."),
+		tr("Sign in"), func() -> void: _account.ask_for("keep"),
+		tr("Building needs no account: nothing here is lost if you never do."), "share")
+	return true
 
 
 ## Turn this run into a shared model's viewer (/app?view=<id>).
@@ -6098,10 +6135,11 @@ func _address_once_kept(path: String) -> void:
 
 
 ## The share panel, asked for by the address (/app?share, _share_asked):
-## once the model is back and the account lets them in, and the address
-## put back to /app, so a reload does not ask again.
+## once the model is back and who is here is known (signed out, the panel
+## is the door: Sign in to publish), and the address put back to /app, so a
+## reload does not ask again.
 func _maybe_share() -> void:
-	if not _share_asked or not _first_open_done or _account == null or not _account.lets_in():
+	if not _share_asked or not _first_open_done or _account == null or not _account.known():
 		return
 	_share_asked = false
 	_set_address("")
@@ -6110,8 +6148,11 @@ func _maybe_share() -> void:
 
 
 ## Copy a shared model into this person's own models (/app?copy=<id>): once
-## they are signed in and whatever was on the baseplate is back. That is
-## kept first if it was not saved, so following a link never loses work.
+## who is here is known, signed in or not (the studio is anybody's,
+## trystudio: a stranger's copy is saved on this device and goes up to the
+## account at a sign-in, CloudModels), and whatever was on the baseplate is
+## back. That is kept first if it was not saved, so following a link never
+## loses work.
 ## The copy is saved under its own name, never over one of theirs, and has
 ## no link: it is theirs to change and to share as their own. It does know
 ## which link it came from (ModelStore.remixed_from), so when they share
@@ -6126,7 +6167,7 @@ func _maybe_share() -> void:
 ## are offered once (FirstActs).
 func _maybe_copy() -> void:
 	if _copying.is_empty() or _copy_started or not _first_open_done \
-			or _account == null or not _account.lets_in():
+			or _account == null or not _account.known():
 		return
 	_copy_started = true
 	# The copy's open, carried from here past the fetch: it lands only over the
@@ -6268,7 +6309,7 @@ func _offer_first_acts(kept: String, person: String) -> void:
 ## model is kept first if it is work of the person's own, as a copy's open
 ## keeps it.
 func _open_made(person: String, by: Builder.Intent) -> bool:
-	var made: String = AskedCopy.made(_copying, person)
+	var made: String = _made_here(person)
 	if made.is_empty():
 		return false
 	# Made in another tab, its file reaches this tab's user:// a moment after
@@ -6293,9 +6334,21 @@ func _open_made(person: String, by: Builder.Intent) -> bool:
 	return true
 
 
+## The copy of the link [param person] made a moment ago on this device, or
+## that this device made before anybody signed in ("here", a stranger's
+## copy: trystudio), which is theirs once they are in, their models going up
+## to the account (CloudModels); "" for none. Signed in after a guest's copy,
+## the same link again opened that copy, never a second.
+func _made_here(person: String) -> String:
+	var made: String = AskedCopy.made(_copying, person)
+	if made.is_empty() and person != "here":
+		made = AskedCopy.made(_copying, "here")
+	return made
+
+
 ## Who is signed in, as this device keeps what was offered to whom: the
-## account's id, its address while the id is not known, or "here" where the
-## deployment has no accounts.
+## account's id, its address while the id is not known, or "here" for
+## nobody signed in (a guest) or a deployment with no accounts.
 func _person() -> String:
 	if _account == null:
 		return "here"
@@ -6318,10 +6371,9 @@ func _credit_copy(shared: Dictionary) -> void:
 
 ## Open in Brickworks (/app?copy=<id>), at start: the model asked for on the
 ## baseplate in place of the example car, or of the model saved last, with
-## [param placed] the parts the working model brought back. A stranger sees
-## it behind the sign-in screen, which says it will be theirs to change
-## (SignInGate.asked); once they are in, _maybe_copy saves it into their
-## models. The working model brought back is left alone: it is this tab's
+## [param placed] the parts the working model brought back. _maybe_copy
+## saves it into their models once who is here is known, a stranger's too
+## (trystudio). The working model brought back is left alone: it is this tab's
 ## asked-for model from before a reload (AskedCopy.shown_here, and it says
 ## it came from this link), or work of the person's own, which _maybe_copy
 ## keeps first. Signed in already with a copy of it made a moment ago, that
@@ -6332,14 +6384,12 @@ func _open_asked(placed: int) -> int:
 	var by: Builder.Intent = Builder.carry()
 	if placed > 0:
 		_asked_open = AskedCopy.shown_here(_copying) and _store.remixed_from == _copying
-		if _asked_open and _gate != null:
-			_gate.asked = _store.title
 		# The example car as it shipped, back from a first visit's autosave,
 		# is nobody's work: the model asked for goes in its place.
 		if _asked_open or not _store.example or _store.has_unsaved_work():
 			return placed
-	if _account != null and _account.lets_in():
-		var made: String = AskedCopy.made(_copying, _person())
+	if _account != null and _account.known():
+		var made: String = _made_here(_person())
 		if not made.is_empty() and FileAccess.file_exists(ModelStore.saved_path(made)):
 			return _open(ModelStore.saved_path(made))
 	var answer: Dictionary = await _shared.fetch(_copying, _viewing_version)
@@ -6360,8 +6410,6 @@ func _open_asked(placed: int) -> int:
 	_asked_open = true
 	_asked_opened_now = true
 	AskedCopy.mark_shown(_copying)
-	if _gate != null:
-		_gate.asked = name
 	return int(result["placed"]) + _store.awaited.size()
 
 
@@ -10044,7 +10092,13 @@ func _build_ui() -> void:
 		if _layer == &"simple" and _simple != null and bool(_simple.call("run_command", command)):
 			return
 		_shell.run(command))
-	_bar.account_wanted.connect(_account_panel.open)
+	# Signed out, Account is the door itself (Account.ask): what an account
+	# gives, then the form; signed in, its menu.
+	_bar.account_wanted.connect(func() -> void:
+		if _account.signed_in() or _account.state == Account.State.NOT_NEEDED or _gate == null:
+			_account_panel.open()
+		else:
+			_account.ask_for("account"))
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
 	# Account wears the face of whoever is signed in, as the deployment says.
 	_account_panel.person_told.connect(_bar.show_person)
@@ -10057,13 +10111,23 @@ func _build_ui() -> void:
 	# Share this model: File › Share… and the toolbar's Share
 	# (_make_share_panel).
 
-	# Over everything else, so it is added last: nothing in the builder can
-	# be used until someone is signed in. Not over a shared model's viewer,
-	# which is for anybody with the link.
+	# The door to an account (Account.ask, the one way any act asks for it:
+	# trystudio), over everything else when it is up, so it is added last.
+	# The studio is anybody's: it is up only for an act that needs an
+	# account, and for the steps of a sign-in just made (the age question,
+	# the beta's welcome). Not over a shared model's viewer, whose visitor
+	# signs in with an account of the viewer's own (_ask_make_sign_in).
 	if _gate_wanted() and _viewing.is_empty():
 		_gate = SignInGate.new()
+		_gate.steps_owed = true
 		_gate.setup(_account)
 		$HUD.add_child(_gate)
+		_account.ask_wanted.connect(func(purpose: String, gives: String) -> void:
+			# Over every panel made since, one surface at a time.
+			_gate.move_to_front()
+			_gate.ask(purpose, gives))
+		_gate.let_in.connect(_account.answer.bind(true))
+		_gate.dismissed.connect(_account.answer.bind(false))
 		# Signed in by its code, and the screen gone: the first screen, if due.
 		_gate.visibility_changed.connect(func() -> void:
 			if not _gate.visible:
@@ -11025,7 +11089,6 @@ func _make_share_panel() -> void:
 			share.call("_fresh_ask")
 	_builder.selection_changed.connect(follow)
 	_steps.stepped.connect(follow)
-	share.sign_in = func() -> void: _bar.account_wanted.emit()
 	# Simple's few controls in Simple, Full's whole form behind More options
 	# (APP_UX12 unit 5).
 	share.simple = func() -> bool: return _layer == &"simple"
@@ -12373,11 +12436,11 @@ func _settings_from_address() -> void:
 
 
 ## Settings opened at the page the address asked for: once the window's
-## model is back and the account lets the person in (ControlsDialog.open_at,
-## which takes General for a page it does not have).
+## model is back and who is here is known (ControlsDialog.open_at, which
+## takes General for a page it does not have).
 func _maybe_open_settings() -> void:
 	if _settings_asked.is_empty() or not _first_open_done or not _viewing.is_empty() \
-			or _account == null or not _account.lets_in():
+			or _account == null or not _account.known():
 		return
 	var asked: String = _settings_asked
 	_settings_asked = ""
@@ -14304,6 +14367,15 @@ func open_pins() -> void:
 ## A Build together link opened: joined once whatever was here is back and
 ## somebody is signed in (_on_account_changed asks again then).
 func _maybe_join_together() -> void:
+	# A link to a session, opened signed out: the door says what it is for,
+	# once (Account.ask_for); once they are in, the change of account asks
+	# here again and the join goes ahead. Not now leaves them building alone,
+	# the studio theirs as anybody's (trystudio).
+	if _first_open_done and _account != null and _account.known() and not _account.signed_in() \
+			and not _together_wanted.is_empty() and not _together_door_asked:
+		_together_door_asked = true
+		_account.ask_for("join")
+		return
 	if not _first_open_done or _account == null or not _account.signed_in() \
 			or (_together_made != null and _together_made.live):
 		return
@@ -16479,13 +16551,15 @@ var _bringing_theirs: bool = false
 # -- the studio's first screen (studiostart) ------------------------------------------
 
 ## Whether the studio opens on its first screen (StudioStart) now: for a
-## person in front of the window, signed in, who opened the studio itself and
-## not for something (a link to copy or view, a file, New tab, a design's
-## flags, the library), and has not turned it off. A browser a check drives
-## (navigator.webdriver) starts where it always has, on the example car, unless
-## its address asks (?start), as the counting asks (web/counting.js).
+## person in front of the window, signed in or not (the studio is anybody's:
+## a stranger's first visit is Welcome and the guided first build, signed
+## out, trystudio), who opened the studio itself and not for something (a
+## link to copy or view, a file, New tab, a design's flags, the library),
+## and has not turned it off. A browser a check drives (navigator.webdriver)
+## starts where it always has, on the example car, unless its address asks
+## (?start), as the counting asks (web/counting.js).
 func _start_wanted() -> bool:
-	if _account == null or not _account.signed_in() or not _viewing.is_empty() or _store.read_only:
+	if _account == null or not _viewing.is_empty() or _store.read_only:
 		return false
 	if start_for_probe:
 		return true
@@ -16533,8 +16607,12 @@ func _maybe_start() -> void:
 		return
 	var saved: Array[ModelStore.Entry] = _store.list_saved()
 	if saved.is_empty() and _cloud != null and _cloud.newest.is_empty():
-		# The account not looked at yet: asked again when it has been.
-		if _cloud.state.is_empty() and _cloud.keeps and not start_for_probe:
+		# Who is here not known yet (a stranger's first start, the deployment
+		# still asked), or the account not looked at yet: asked again when
+		# it is. Signed out there is no account to look at.
+		if not _account.known() and not start_for_probe:
+			return
+		if _account.signed_in() and _cloud.state.is_empty() and _cloud.keeps and not start_for_probe:
 			return
 		_start_decided = true
 		# A first visit: the welcome at every size (firstbuild4) over a bare
