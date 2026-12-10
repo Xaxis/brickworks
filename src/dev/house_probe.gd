@@ -223,10 +223,40 @@ func _run() -> void:
 		if arg.begins_with("--house-file="):
 			var path: String = arg.trim_prefix("--house-file=")
 			_ok(bool(_main.call("save_model", path)), "saved to %s" % path, "")
+	await _shell_run("fit_model")
+	await _frames(30)
+	await _picture("6_fit")
 	await _shell_run("theme_light")
 	await _frames(20)
-	await _picture("6_light")
+	await _picture("7_light")
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--render=") and _real():
+			await _product(arg.trim_prefix("--render="))
 	_end()
+
+
+## The house in Render's Product look, the hero view on the gradient, at
+## 1600 x 1000 (product_render_probe's StudioRender), saved to [param path].
+func _product(path: String) -> void:
+	var render := StudioRender.new()
+	render.library = _main.get("_library")
+	render.scenery = (_main.get("_store") as ModelStore).scenery
+	render.eye = _camera
+	render.look = (_main.get_node("WorldEnvironment") as WorldEnvironment).environment
+	for light_name: String in ["Sun", "Fill", "Rim"]:
+		render.rig_lights.append(_main.get_node(light_name) as DirectionalLight3D)
+	root.add_child(render)
+	var settings := RenderSettings.new()
+	settings.quality = RenderSettings.Quality.BEST
+	settings.samples = RenderSettings.best_samples()
+	settings.size = Vector2i(1600, 1000)
+	settings.view = "hero"
+	settings.look = "product"
+	settings.use_backdrop("gradient")
+	var image: Image = await render.render(_world, settings)
+	_ok(image != null and not image.is_empty() and image.save_png(path) == OK,
+		"the Product render saved to %s" % path, "")
+	render.queue_free()
 
 
 func _end() -> void:
