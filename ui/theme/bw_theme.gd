@@ -331,7 +331,7 @@ static func smooth(face: StyleBoxFlat, dense: float, thin: float = -1.0) -> Styl
 		else:
 			base = now
 		face.set_meta(&"bw_smooth_base", base)
-	face.set_meta(&"bw_smooth_at", Vector2(dense, thin))
+	face.set_meta(&"bw_smooth_at", smooth_key(dense, thin))
 	# The fill its line was laid on (a state's tint given after).
 	face.set_meta(&"bw_smooth_fill", face.bg_color)
 	# Each property set says the box changed, and each saying redraws (and
@@ -402,8 +402,20 @@ static func _smooth_due(face: StyleBoxFlat, dense: float, thin: float) -> bool:
 		return false
 	if face.get_meta(&"bw_smooth_base", []).is_empty() or _edges(face) != face.get_meta(&"bw_smooth_out", []):
 		return true
-	return not face.get_meta(&"bw_smooth_at", Vector2.ZERO).is_equal_approx(Vector2(dense, thin)) \
+	return not face.get_meta(&"bw_smooth_at", Vector2.ZERO).is_equal_approx(smooth_key(dense, thin)) \
 		or face.get_meta(&"bw_smooth_fill", Color.TRANSPARENT) != face.bg_color
+
+
+## What [method smooth] reads of a density: [param dense] to a thousandth
+## (how many sides a corner has) and the fewest units a line is drawn with at
+## [param thin] (least_line); a box smoothed at one key is smoothed at every
+## density of that key. A phone turned has as many pixels a point whichever
+## way it is held, and its lines are a unit either way, while its units a
+## pixel go from 1.62 to 2.44: compared as two densities, the turn smoothed
+## every box of the app again and settled each of its 18,167 controls,
+## changing nothing (1.0 to 1.5 s of the turn's 5.5 s frame, turnframe).
+static func smooth_key(dense: float, thin: float) -> Vector2:
+	return Vector2(snappedf(dense, 0.001), float(least_line(thin)))
 
 
 ## What [method smooth] changes of a box: its lines' widths, colour and blend,
@@ -761,24 +773,36 @@ class Smoother extends Node:
 			_later = {}
 			_drain()
 		# A content scale set with the window's size unchanged (Settings,
-		# Interface size; a phone's browser that tells its width late).
-		var window: float = _window_density()
-		if not is_equal_approx(window * maxf(BwTheme.surface_scale, 1.0), dense) \
-				or not is_equal_approx(window * minf(BwTheme.surface_scale, 1.0), thin):
+		# Interface size; a phone's browser that tells its width late), or the
+		# surfaces' scale told after the window changed (TouchSizing).
+		if not Vector2(_window_density(), BwTheme.surface_scale).is_equal_approx(_seen):
 			_check()
 
 	func _window_density() -> float:
 		return maxf(absf(_window.get_final_transform().get_scale().y), 0.01)
 
+	## What the boxes were smoothed at, as smoothing reads a density
+	## (BwTheme.smooth_key), and the window's density and the surfaces' scale
+	## as the last look read them (_process watches those for a change).
+	var _key: Vector2 = Vector2.ZERO
+	var _seen: Vector2 = Vector2.ZERO
+
 	func _check() -> void:
 		var window: float = _window_density()
-		var most: float = window * maxf(BwTheme.surface_scale, 1.0)
-		var least: float = window * minf(BwTheme.surface_scale, 1.0)
-		if is_equal_approx(most, dense) and is_equal_approx(least, thin):
+		# The surfaces' scale as it is now, not as last told: a window's size
+		# is told before the scale that goes with it (TouchSizing hears it
+		# after), and read between the two, a phone's turn smoothed the app at
+		# a density it never had, and then again at its own (reds11's
+		# profile: three walks of the tree in the turn's frame).
+		var surface: float = BwTheme.surface_scale_now()
+		_seen = Vector2(window, BwTheme.surface_scale)
+		dense = window * maxf(surface, 1.0)
+		thin = window * minf(surface, 1.0)
+		var key: Vector2 = BwTheme.smooth_key(dense, thin)
+		if key == _key:
 			return
 		var began: int = Time.get_ticks_usec()
-		dense = most
-		thin = least
+		_key = key
 		_themes.clear()
 		# The four themes and the default theme as one change: they share boxes.
 		var themes: Array = []
@@ -788,7 +812,7 @@ class Smoother extends Node:
 					themes.append(BwTheme.theme(is_dark, is_touch))
 		themes.append(ThemeDB.get_default_theme())
 		for theme: Theme in themes:
-			_themes[theme.get_instance_id()] = Vector2(dense, thin)
+			_themes[theme.get_instance_id()] = _key
 		BwTheme.smooth_themes(themes, dense, thin)
 		var walk: Array[Node] = [get_tree().root]
 		while not walk.is_empty():
@@ -806,9 +830,9 @@ class Smoother extends Node:
 	var _themes: Dictionary = {}
 
 	func _theme_once(theme: Theme) -> void:
-		if theme == null or _themes.get(theme.get_instance_id(), Vector2.ZERO) == Vector2(dense, thin):
+		if theme == null or _themes.get(theme.get_instance_id(), Vector2.ZERO) == _key:
 			return
-		_themes[theme.get_instance_id()] = Vector2(dense, thin)
+		_themes[theme.get_instance_id()] = _key
 		BwTheme.smooth_theme(theme, dense, thin)
 
 	func _added(node: Node) -> void:
