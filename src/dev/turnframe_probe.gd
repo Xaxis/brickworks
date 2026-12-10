@@ -18,8 +18,8 @@
 ## Each turn's frame is timed from the turn to the next frame, and the NEXT
 ## frames after it, with what the app's laps (FrameLaps) say each piece took
 ## and how many theme changes the controls heard in it. reds11 measured the
-## turn's frame at 5.3-5.8 s (pre261: 24.6-26.9 s); turnframe's at 4.2-6.9 s
-## on pre261 ad5a2a0e7's parent b4464e47b, 0.25-0.40 s after it.
+## turn's frame at 5.3-5.8 s (pre261: 24.6-26.9 s); this probe at 4.2-6.9 s
+## on reds11's b4464e47b, and 0.25-0.40 s after turnframe.
 ##
 ## Pictures, compared pixel by pixel (Image.compute_image_metrics): each
 ## orientation before a turn and after turning away and back, in dark with
