@@ -2129,6 +2129,12 @@ func _fit_hand(tall: float) -> void:
 	var rows: int = 0 if folded_now or picker else _rows_for(tall)
 	if picker == _picker_on and rows == _hand_rows and _hand_colours.visible == (rows > 0):
 		return
+	# All colours' growth ends with the picker, however the height changed
+	# (a check's own reset too): else a later Escape was taken for a fold
+	# with nothing grown.
+	if not picker:
+		_grown = false
+		_grown_over_selection = false
 	_picker_on = picker
 	_hand_rows = rows
 	_hand_colours.visible = rows > 0
