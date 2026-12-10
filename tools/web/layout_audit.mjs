@@ -85,6 +85,8 @@ const PAGES = [
   [{ name: "counting", path: "/counting" }, HEAD], ["plans", HEAD], ["beta", HEAD],
   ["home", EDGES], ["model", EDGES], ["person", EDGES], ["collection", EDGES], ["challenge", EDGES], ["account", EDGES],
   ["download", EDGES],
+  // A Build together link's own page (invitepage): an object page's.
+  ["together", EDGES],
 ].map(([one, kind]) => ({ ...(typeof one === "string" ? listed.get(one) : one), kind }))
   .filter((one) => one.name && (!only || only.includes(one.name)));
 

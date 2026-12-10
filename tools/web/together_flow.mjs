@@ -12,7 +12,7 @@
 // ones at Resend's test addresses, deleted at the end); the second is under
 // 13, who builds together like anyone and is never shown by name:
 //
-//   1. The owner opens the car, and File, Build together… (the menu typed
+//   1. The owner opens the car, and Tools, Build together… (the menu typed
 //      to, as a person does), and presses Start a session: a link.
 //   2. The second person opens the link, signed in: its own page (invitepage,
 //      /together/<secret>; signed out it is invite_flow.mjs's), whose Join
@@ -66,7 +66,8 @@
 //      has it byte for byte without the comment, and a change crosses.
 //      The parts need supabase/together_big.sql where the API's tables are.
 //
-// Red on a build without it: there is no Build together… in the File menu.
+// Red on a build without it: there is no Build together… in the Tools menu
+// (File's until the menus were laid out again: src/core/commands.gd MENUS).
 // Pictures in --out. Exit 1 on any failure.
 import { askApp, caughtUp, clickStill, launch, typeInMenu } from "./browser.mjs";
 import { answerAge, deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
@@ -138,7 +139,7 @@ function press(page, name, seconds = 60) {
   return clickStill(page, name, { seconds, after: 400 });
 }
 
-// File, then the item's first words typed, then Enter: the menu as a
+// A menu, then the item's first words typed, then Enter: the menu as a
 // person drives it from the keyboard (floor_flow.mjs).
 async function menu(page, title, words, shown, seconds = 30) {
   for (let n = 0; n < 3; n++) {
@@ -775,9 +776,9 @@ try {
   check("the owner turned and zoomed the view", Math.abs((ownerView.yaw ?? 0) - (framed.yaw ?? 0)) > 0.3
     && Math.abs((ownerView.distance ?? 0) - (framed.distance ?? 0)) > 0.1 * (framed.distance || 1),
     `yaw ${framed.yaw?.toFixed?.(2)} to ${ownerView.yaw?.toFixed?.(2)}, distance ${Math.round(framed.distance)} to ${Math.round(ownerView.distance)}`);
-  const panel = await menu(owner.page, "file", "Build tog", "together_start");
-  check("File, Build together… opens its panel", Boolean(panel));
-  if (!panel) throw new Error("no Build together in the File menu");
+  const panel = await menu(owner.page, "tools", "Build tog", "together_start");
+  check("Tools, Build together… opens its panel", Boolean(panel));
+  if (!panel) throw new Error("no Build together in the Tools menu");
   await shot(owner.page, "1_panel.png");
   await press(owner.page, "together_start");
   const started = await until(async () => {
@@ -1068,7 +1069,7 @@ try {
   await shot(guest.page, "5c_pointer.png");
 
   console.log("\n5d. a short chat");
-  const chatPanel = await menu(owner.page, "file", "Build tog", "together_chat_field");
+  const chatPanel = await menu(owner.page, "tools", "Build tog", "together_chat_field");
   check("the owner's panel has a chat", Boolean(chatPanel));
   const closeBefore = (await controls(owner.page)).together_close;
   if (chatPanel) {
@@ -1138,7 +1139,7 @@ try {
   // Follow, on the owner's name in the second person's panel.
   const sameView = (a, b) => Boolean(a && b) && near(a.yaw, b.yaw, 0.01) && near(a.pitch, b.pitch, 0.01)
     && near(a.distance, b.distance, 0.01 * b.distance);
-  const followAt = await menu(guest.page, "file", "Build tog", "together_follow_1");
+  const followAt = await menu(guest.page, "tools", "Build tog", "together_follow_1");
   check("the second person's panel has Follow on the owner's name", Boolean(followAt));
   if (followAt) await press(guest.page, "together_follow_1");
   const following = await until(async () => (await together(guest.page)).following === ownerWho, "following", 15)
@@ -1276,7 +1277,7 @@ try {
 
   console.log("\n5g. a comment pinned to a part");
   const WORDS = "Roof starts here?";
-  const pinField = await menu(owner.page, "file", "Comm", "pins_field");
+  const pinField = await menu(owner.page, "tools", "Comm", "pins_field");
   check("File, Comments… opens the Comments panel", Boolean(pinField));
   if (pinField) {
     await owner.page.mouse.click(pinField.x, pinField.y);
@@ -1439,7 +1440,7 @@ try {
 
   console.log("\n7. the owner ends it");
   const before = await textOf(owner.page);
-  const reopened = await menu(owner.page, "file", "Build tog", "together_end");
+  const reopened = await menu(owner.page, "tools", "Build tog", "together_end");
   check("the panel shows the session", Boolean(reopened));
   await shot(owner.page, "7_panel.png");
   await press(owner.page, "together_end");
@@ -1469,7 +1470,7 @@ try {
   // holding together_snapshot_parts has it).
   for (const inParts of [false, true]) {
     if (inParts) await ask(owner.page, [{ op: "parts_above", chars: 1000, part: 10000 }]);
-    const panel8 = await menu(owner.page, "file", "Build tog", "together_start");
+    const panel8 = await menu(owner.page, "tools", "Build tog", "together_start");
     if (panel8) await press(owner.page, "together_start");
     const big = await until(async () => {
       const now = await together(owner.page);
@@ -1508,7 +1509,7 @@ try {
     check("...and a change on it crosses", moved?.ok && a9.hash !== a8.hash
       && (same8 ? withoutPins(a9.text) === b9.text : noSteps(withoutPins(a9.text)) === noSteps(b9.text)));
     await shot(guest.page, inParts ? "8_joined_big.png" : "8_joined_again.png");
-    const ending = await menu(owner.page, "file", "Build tog", "together_end");
+    const ending = await menu(owner.page, "tools", "Build tog", "together_end");
     if (ending) await press(owner.page, "together_end");
     await until(async () => !(await together(guest.page)).live, "the second told it ended", 30).catch(() => null);
   }
