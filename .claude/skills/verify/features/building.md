@@ -406,8 +406,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `HandFreeze.always`; `PROBE_COMPAT=1` on the web's renderer), pictures `normal_`,
   `frozen_`, `difference_`, and `behind_frozen_`/`behind_rested_` (the hand stood beside
   the shop, the view turned to look through the shop at it: over the walls frozen,
-  behind them rested). `cad_frames.mjs --only=drag` also times a steady drag (a move
-  every 40 ms, never resting: `steady_frame_ms`).
+  behind them rested). A rest is two frames without a move as well as 120 ms, since a
+  frame slower than that can see no move while the hand moves steadily. `cad_frames.mjs
+  --only=drag` also times a steady drag (6 s of a move every 16 ms sent without waiting
+  on the page, as a mouse sends them: `steady_frame_ms`).
 - `select by colour part or connection` (`src/assembly/select_by.gd`): the
   toolbar's Select by (and Edit, Select by) takes the same colour, the same part, both, everything
   joined by studs (a brick beside another is not joined; a sideways part is

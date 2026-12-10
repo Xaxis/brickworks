@@ -46,8 +46,13 @@ static var always: bool = false
 var rest_ms: int = REST_MS
 ## How many times a rest drew the model whole (the page's state).
 var rests: int = 0
-## When the pointer (or a finger) last moved.
+## When the pointer (or a finger) last moved, whether it has since the last
+## frame, and how many frames running it has not: a rest is two frames
+## without a move as well as REST_MS, since where a frame takes longer than
+## REST_MS a hand moving steadily can bring no move to every other one.
 var _moved_ms: int = 0
+var _moved: bool = false
+var _still_frames: int = 0
 
 var camera: Camera3D
 var world: BrickWorld
@@ -79,9 +84,12 @@ func _input(event: InputEvent) -> void:
 	# and a finger has no pointer.
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
 		_moved_ms = Time.get_ticks_msec()
+		_moved = true
 
 
 func _process(_delta: float) -> void:
+	_still_frames = 0 if _moved else _still_frames + 1
+	_moved = false
 	if not _wanted():
 		if frozen:
 			_thaw()
@@ -96,7 +104,7 @@ func _process(_delta: float) -> void:
 			_thaw()
 		return
 	var wanted: Array = pose + [world.revision, budget.cuts.size() if budget != null else 0]
-	if Time.get_ticks_msec() - _moved_ms >= rest_ms:
+	if _still_frames >= 2 and Time.get_ticks_msec() - _moved_ms >= rest_ms:
 		# The pointer resting: drawn whole, the hand behind what is in front
 		# of it, the model's picture kept for when it moves on.
 		if frozen:

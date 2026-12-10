@@ -39,9 +39,10 @@
 // part is pressed and moved past the slop; then --drag-moves moves (12) go
 // across the view. Each is timed from the move until a fence after its frame
 // passes: what a move takes to be seen, which in software GL is the frame's
-// drawing. Then --drag-steady moves (24), one every 40 ms and never resting,
-// until the last is drawn: steady_frame_ms is that time over the frames drawn
-// meanwhile. Then it is let go and undone. --size=WxH gives the window
+// drawing. Then a steady drag for --drag-steady ms (6000), a move every 16 ms
+// sent without waiting on the page, as a mouse sends them, until the last is
+// drawn: steady_frame_ms is that time over the frames drawn meanwhile. Then
+// it is let go and undone. --size=WxH gives the window
 // (1400x900), and --drag-shot=NAME writes the view mid-drag as
 // OUT/NAME.png.
 //   node tools/web/cad_frames.mjs --url=URL --only=drag --size=1280x800 \
@@ -344,20 +345,24 @@ async function dragSection(view) {
   got.move_median_ms = sorted[Math.floor(sorted.length / 2)];
   got.move_p95_ms = sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)];
   Object.assign(got, stats(await since(from)), await scripts(engineFrom));
-  // Then a steady drag back, as a hand moves: a move every 40 ms, never
-  // resting, until the last is drawn. Its frame is the time over the frames
-  // that drew (WebGL called) meanwhile: what a person dragging sees.
-  const steady = Number(args["drag-steady"] || 24);
+  // Then a steady drag, as a hand moves a mouse: for --drag-steady ms (6000)
+  // a move every 16 ms, sent as a mouse sends them, whether or not the page
+  // has taken the last (each one awaited would hold the next until the page
+  // is free, a move to every other frame), then until the last is drawn. Its
+  // frame is that time over the frames drawn (WebGL called) meanwhile: what
+  // a person dragging sees.
+  const steadyFor = Number(args["drag-steady"] || 6000);
   const steadyFrom = await now();
-  let sx = view.x;
-  for (let k = 1; k <= steady; k++) {
-    sx = view.x + 120 * Math.sin(k * 0.3);
-    await page.mouse.move(sx, view.y + 30 * Math.sin(k * 0.2));
-    await page.waitForTimeout(40);
+  const sent = [];
+  for (let t = 0; t < steadyFor; t += 16) {
+    sent.push(page.mouse.move(view.x + 120 * Math.sin(t / 900), view.y + 30 * Math.sin(t / 1400)).catch(() => {}));
+    await page.waitForTimeout(16);
   }
+  await Promise.all(sent);
   await framesDrawn(page, 2);
   await fenced(page);
   got.steady_ms = Math.round((await now()) - steadyFrom);
+  got.steady_moves = sent.length;
   got.steady_drawn = (await since(steadyFrom)).filter(([, , g]) => g > 1).length;
   got.steady_frame_ms = Math.round(got.steady_ms / Math.max(1, got.steady_drawn));
   got.freeze_after = (await state()).freeze || null;
