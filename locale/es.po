@@ -23275,3 +23275,34 @@ msgstr "No se pudo mantenerte aquí con tu cuenta"
 
 msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link: it shows them the model, and they join with just a name, no account needed. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
 msgstr "Construye este modelo con otra persona, en directo, cada uno en su propio navegador o en la aplicación. Inicia una sesión y envíale su enlace: le muestra el modelo, y se une solo con un nombre, sin cuenta. Cada uno ve las piezas del otro a medida que se colocan, y tu Deshacer solo deshace las tuyas."
+# fixit: Fix it, the fix for a model that would not stand, in one line with
+# its reason (src/ui/fix_offer.gd, Strengthen.offer).
+msgid "Fix it"
+msgstr "Arreglar"
+
+msgid "Fixed: %s"
+msgstr "Arreglado: %s"
+
+msgid "Fix it adds %s"
+msgstr "Arreglar añade %s"
+
+msgid "The model changed: check its stability again"
+msgstr "El modelo ha cambiado: comprueba otra vez su estabilidad"
+
+msgid "Ties the %s to the %s: then it holds %sx the load"
+msgstr "Une %s con %s: entonces aguanta %s veces la carga"
+
+msgid "Ties the %s to the %s: then nothing levers it"
+msgstr "Une %s con %s: entonces nada hace palanca sobre ella"
+
+msgid "Props the %s from below: then it holds %sx the load"
+msgstr "Apuntala %s desde abajo: entonces aguanta %s veces la carga"
+
+msgid "Props the %s from below: then nothing levers it"
+msgstr "Apuntala %s desde abajo: entonces nada hace palanca sobre ella"
+
+msgid "Pins the %s on a second line: then it cannot turn"
+msgstr "Fija %s con un pasador en una segunda línea: entonces ya no puede girar"
+
+msgid "Puts a foot under the side it tips toward: then it stands, %s studs inside"
+msgstr "Pone un pie bajo el lado hacia el que se vuelca: entonces se sostiene, %s espigas hacia dentro"

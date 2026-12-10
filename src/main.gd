@@ -297,6 +297,9 @@ var _asked_opened_now: bool = false
 var _copy_made: String = ""
 ## Three first things to do with a copy just made (src/ui/first_acts.gd).
 var _first_acts: FirstActs
+## Fix it: the fix for a model that would not stand, offered in one quiet
+## line (src/ui/fix_offer.gd, one of Later's: [method _fix_offer_now]).
+var _fix_offer: PanelContainer = null
 ## How long a copy another tab made is waited for, its file on its way here.
 const MADE_ELSEWHERE_S := 6.0
 var _first_open_done: bool = false
@@ -10181,6 +10184,15 @@ func _build_ui() -> void:
 			_first_acts.dismiss())
 	_bar.started_new.connect(_first_acts.dismiss)
 	_bar.cleared.connect(_first_acts.dismiss)
+	# Fix it's line goes when another model is opened or begun (made the
+	# first time a fix is offered: _fix_offer_now).
+	for gone: Signal in [_bar.started_new, _bar.cleared]:
+		gone.connect(func() -> void:
+			if _fix_offer != null:
+				_fix_offer.call("dismiss"))
+	_bar.opened.connect(func(_bricks: int) -> void:
+		if _fix_offer != null:
+			_fix_offer.call("dismiss"))
 	_bar.started_new.connect(_seat_offer.dismiss)
 	_bar.cleared.connect(_seat_offer.dismiss)
 	# Another tab (or window) saved the model this one has open: asked,
@@ -16179,6 +16191,10 @@ func _weigh() -> void:
 	if _world != null and _world.generation() != _stability_generation:
 		_stability_generation = _world.generation()
 		_stability_text = ""
+	# Fix it's offer is of the model it was found for: changed, it goes, and
+	# in Simple the weighing after offers what the model needs now.
+	if _fix_offer != null:
+		_fix_offer.call("follow")
 	if _stability == null or _world == null or _counts == null or _weighing \
 			or _world.revision == _stability_revision or _world.is_being_laid():
 		return
@@ -16196,7 +16212,9 @@ func _weigh() -> void:
 			stress.show_report(Stability.Report.new())
 		_tint_weak(Stability.Report.new())
 		return
-	var margins: bool = stress != null and stress.on
+	# In Simple, Fix it is offered from this weighing, so it weighs each joint
+	# without threads too: a slice a frame (Stability.check_stepped).
+	var margins: bool = stress != null and stress.on or _layer == &"simple"
 	_weighing = true
 	var revision: int = _world.revision
 	var generation: int = _world.generation()
@@ -16219,12 +16237,63 @@ func _weigh() -> void:
 		return
 	var began: int = Time.get_ticks_usec()
 	_stability_text = report.summary()
-	if margins:
+	if margins and stress != null and stress.on:
 		stress.show_report(report)
 	_tint_weak(report)
+	# Simple offers Fix it by itself, in one quiet line, whenever something
+	# is past its working load: no menu there to ask Check stability from.
+	if _layer == &"simple" and _world.revision == revision and (_fix_offer != null
+			or not report.is_stable()):
+		var line: PanelContainer = _fix_offer_now()
+		if line != null:
+			line.call("look", report)
 	_said_revision = revision
 	_said_at = Time.get_ticks_msec()
 	FrameLaps.add(&"weigh.said", began)
+
+
+## Fix it for the model as [param report] weighs it (Shell._check_stability):
+## the fix of the weakest place past its working load, or of a model tipping
+## whole, offered in one line with its ghost; none when it stands.
+func offer_fix(report: Stability.Report) -> void:
+	var line: PanelContainer = _fix_offer_now()
+	if line != null:
+		await line.call("look", report)
+
+
+## Fix it's line, made the first time a fix is offered (Later: none of its
+## code is in the first screen's compile). Where a copy's first acts are: at
+## a desk a bar at the head of the model's column, which the studio's frame
+## keeps in Simple too; on a phone or a tablet a line of the strip over the
+## model. Null before the studio is built.
+func _fix_offer_now() -> PanelContainer:
+	if _fix_offer != null or not _built or _notices == null:
+		return _fix_offer
+	_fix_offer = Later.make(&"FixOffer") as PanelContainer
+	_fix_offer.name = "FixOffer"
+	_fix_offer.set("world", _world)
+	_fix_offer.set("builder", _builder)
+	_fix_offer.set("library", _library)
+	_fix_offer.set("scenery", func() -> Dictionary: return _store.scenery)
+	_fix_offer.set("say", _bar.say)
+	_fix_offer.set("edited", _on_model_edited)
+	_fix_offer.set("make_fixer", func() -> RefCounted:
+		var fixer: RefCounted = Later.make(&"Strengthen") as RefCounted
+		fixer.world = _world
+		fixer.library = _library
+		fixer.builder = _builder
+		return fixer)
+	if _frame != null and _phone == null:
+		var head: Control = _notices.get_parent_control()
+		# A bar before it is built, so it is built as one.
+		_fix_offer.call("as_bar")
+		head.add_child(_fix_offer)
+		var after: Control = _first_acts if _first_acts != null and _first_acts.get_parent() == head \
+			else _notices
+		head.move_child(_fix_offer, after.get_index() + 1)
+	else:
+		_notices.get_child(0).add_child(_fix_offer)
+	return _fix_offer
 
 
 ## The weighing of the model as it stands now, or null when the model has

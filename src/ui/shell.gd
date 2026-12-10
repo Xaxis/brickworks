@@ -2702,6 +2702,12 @@ func _check_stability() -> void:
 				% [weak.size(), (weak[0] as Stability.Risk).message])
 		said = "; ".join(parts)
 	bar.say(said)
+	# Fix it: the fix of the weakest place, or a foot for a model that tips
+	# whole, looked for while the balance is weighed and offered in one line
+	# with its ghost (Main.offer_fix, src/ui/fix_offer.gd). Studio's check
+	# stops at the colours.
+	if app.has_method("offer_fix"):
+		app.call("offer_fix", report)
 	# With no pose to weigh, the balance as it stands is what the check read
 	# its margins from.
 	var balance: Balance.Report = await weigh_balance(poses, true, true,
