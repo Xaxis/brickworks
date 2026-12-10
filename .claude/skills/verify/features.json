@@ -10332,8 +10332,7 @@
         "tests/test_library_site.py",
         "tests/test_model_page.py",
         "tests/test_share_unknowns.py",
-        "tests/test_suggest.py",
-        "tests/test_weekly.py"
+        "tests/test_suggest.py"
       ]
     },
     {

@@ -6,7 +6,10 @@
 // the letter may show, not only the four it does), then reads each one's
 // maker's address and test mark from the database itself, in a read-only
 // transaction (talk_threads and challenges are closed to the server's key).
-// Nothing is written, and no picture is fetched.
+// Nothing is written, and no picture is fetched. Run by hand, never in the
+// suite (merges must not wait on production): before the first Monday
+// draft, and after any change to the letter's sources (docs/ADMIN.md §
+// This week); tests/test_weekly.py holds the same with fixtures.
 //
 //   set -a; . ./.env; set +a
 //   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js node tools/weekly_live_check.mjs [--pool=tests] [--out=FILE]

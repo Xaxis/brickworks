@@ -854,9 +854,15 @@ nothing goes without the owner's press.
   every new build, and the challenge. It reads only: the live pool's own
   lists (gallery_models, talk2_list, challenge_shown with tests false; a
   thread or challenge marked test dropped besides), never counting an
-  ended challenge. `tools/weekly_live_check.mjs` asks the live database
-  the same way and fails if any build, thread or challenge is a test one
-  or made at resend.dev (tests/test_weekly.py runs it). The same words for every
+  ended challenge. `tools/weekly_live_check.mjs`, run by hand (never in
+  the suite: merges must not wait on production), asks the live database
+  the same way, read only, and fails if any build, thread or challenge is a
+  test one or made at resend.dev; `--pool=tests` shows it failing. Run it
+  before the first Monday draft (14 December 2026) and after any change to
+  the letter's sources (2026-12-09: 16 builds, 0 threads, Winter village,
+  no test content). tests/test_weekly.py holds the same with fixtures: the
+  cron asks every source with tests false, drops a test thread or
+  challenge if one is returned, and the checks' pool keeps them. The same words for every
   reader; why it came and their own unsubscribe are the template's foot. A
   part the database cannot answer is left out and named in the run; a week
   with nothing in it drafts nothing. Its maker is "This week's draft,

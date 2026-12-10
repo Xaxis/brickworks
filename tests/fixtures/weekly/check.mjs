@@ -276,6 +276,13 @@ try {
     && askedOf("talk2_list").every((b) => b.p_tests === false) && askedOf("challenge_shown").every((b) => b.tests === false)
     && !asked.some((one) => /settle/.test(one.name)) && !/test thread|test challenge/i.test(liveWords) && /Real talk/.test(liveWords)
     && /Harbour crane/.test(liveWords), { live: live.json, asked, words: liveWords.slice(0, 600) });
+  // The same sources in the checks' own pool keep the test thread and the
+  // test challenge: the live pool's drop is what takes them out, so a draft
+  // read in the live pool that held one would fail the check above.
+  const { weekOf } = await import("../../../api/_weekly.js");
+  const pool = await weekOf(true, Date.now(), "https://brickworks.diy");
+  check("live: the checks' pool, asked of the same sources, keeps the test thread and challenge the live pool drops",
+    pool.threads.some((one) => one.title === "A test thread") && pool.challenge?.title === "A test challenge", pool);
 
   // The owner's desk shows it with the rest; the press sends it to those who asked, and nobody else.
   sources = { cards: { WeekModel1: { id: "WeekModel1", name: "Harbour crane", parts: 300, has_image: true, by: { handle: "dee", name: "Dee" } } } };

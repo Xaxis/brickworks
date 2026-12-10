@@ -5790,9 +5790,11 @@ plan with Claude as the client.
   and the days left to enter; Talk's threads begun that week that somebody
   answered, most replies first (else New in Talk, else nothing); two
   buttons in all; read only, from the live pool alone in production
-  (`tools/weekly_live_check.mjs`: the live database asked as the cron asks
-  it, failing on any build, thread or challenge marked test or made at
-  resend.dev; `--pool=tests` shows it failing); drafted under /admin#announcements in the desk's template to
+  (`tools/weekly_live_check.mjs`, by hand, never in the suite: the live
+  database asked as the cron asks it, read only, failing on any build,
+  thread or challenge marked test or made at resend.dev; `--pool=tests`
+  shows it failing; run before the first Monday draft and after any change
+  to the letter's sources); drafted under /admin#announcements in the desk's template to
   `{kind: "news"}` (supabase/weekly.sql: only those whose news is on),
   made by "This week's draft, <Monday>" so a second run that week makes
   none; a quiet week drafts nothing; a source that fails is left out and

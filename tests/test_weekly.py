@@ -86,47 +86,6 @@ def test_the_sql_only_adds_and_widens() -> None:
     assert "mail_desk.sql\tannounce_audience\tweekly.sql\t" in (ROOT / "supabase/later.tsv").read_text()
 
 
-def _live_env() -> dict | None:
-    """This checkout's .env (the project's keys) over the environment, or None without them."""
-    path = ROOT / ".env"
-    if not path.exists():
-        return None
-    env = dict(os.environ)
-    for line in path.read_text().splitlines():
-        if "=" in line and not line.lstrip().startswith("#"):
-            name, value = line.split("=", 1)
-            env[name.strip()] = value.strip().strip('"').strip("'")
-    need = ("SUPABASE_URL", "SUPABASE_SECRET_KEY", "SUPABASE_PROJECT_REF", "SUPABASE_DB_PASSWORD")
-    if not all(env.get(one) for one in need) or not Path(env.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js").exists():
-        return None
-    return env
-
-
-def test_the_production_week_holds_no_test_content() -> None:
-    # The live database, in the live pool (tests false), as the Monday cron
-    # asks it: no build, Talk thread or challenge made by an account at
-    # resend.dev or marked a test one (tools/weekly_live_check.mjs, read
-    # only). The checks' own pool, asked the same way, has such content and
-    # fails it: the check can fail.
-    if shutil.which("node") is None:
-        pytest.skip("no node")
-    env = _live_env()
-    if env is None:
-        pytest.skip("no project keys or pg module here")
-    live = subprocess.run(["node", "tools/weekly_live_check.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=120, env=env)
-    if live.returncode == 2:
-        pytest.skip(f"the live database could not be asked: {live.stderr[-300:]}")
-    said = json.loads(live.stdout.strip().splitlines()[-1])
-    assert live.returncode == 0 and said["test_content"] == [], said
-    assert said["builds"] == said["builds_read"] and said["threads"] == said["threads_read"], said
-    pool = subprocess.run(["node", "tools/weekly_live_check.mjs", "--pool=tests"], cwd=ROOT, capture_output=True, text=True,
-                          timeout=120, env=env)
-    if pool.returncode != 2:
-        tested = json.loads(pool.stdout.strip().splitlines()[-1])
-        if tested["builds"] or tested["threads"]:
-            assert pool.returncode == 1 and tested["test_content"], tested
-
-
 def test_the_stand_in_it_leaves_out_is_the_share_card() -> None:
     # A model the checks published has web/share.png as its picture; the
     # letter never shows it (api/_weekly.js STAND_IN, by its bytes' SHA-256).
