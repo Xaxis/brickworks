@@ -54,7 +54,7 @@ var looking: bool = false
 var _words: Label
 var _fix_it: Button
 var _close: Button
-var _row: HBoxContainer
+var _row: Container
 var _gap: Control
 var _bar: bool = false
 var _ghost: MeshInstance3D = null
@@ -73,13 +73,39 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	theme = BwTheme.theme()
+	_build()
+	get_viewport().size_changed.connect(_fit)
+
+
+## Its row: at a desk ([method as_bar]) the words, Fix it and × in one row
+## of the frame's FrameNotices role, the words trimmed to the room; a line
+## of the strip elsewhere, laid as every line of the strip is (NoticeRows:
+## the words, then the buttons at the right, under the words where the line
+## is narrow). An HBoxContainer there was rebuilt words-over-buttons by Main
+## on a phone (Main._words_over_buttons), and its wrapping label never
+## settled (fixit_look on a 390 phone: LAYOUT LOOP).
+func _build() -> void:
+	if _row != null:
+		remove_child(_row)
+		_row.queue_free()
 	theme_type_variation = &"FrameNotices" if _bar else &"Notice"
-	_row = HBoxContainer.new()
-	_row.theme_type_variation = &"ButtonRow"
+	if _bar:
+		var row := HBoxContainer.new()
+		row.theme_type_variation = &"ButtonRow"
+		_row = row
+	else:
+		_row = NoticeRows.new()
 	add_child(_row)
 	_words = Label.new()
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_words.mouse_filter = Control.MOUSE_FILTER_PASS
+	if _bar:
+		_words.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_words.clip_text = true
+		_words.size_flags_horizontal = Control.SIZE_FILL
+	else:
+		_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_row.add_child(_words)
 	# Quiet: no accent (Share is the one yellow button).
 	_fix_it = Look.strip_button("Fix it", false)
@@ -88,14 +114,16 @@ func _ready() -> void:
 	_fix_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_fix_it.pressed.connect(fix_it)
 	_row.add_child(_fix_it)
-	_gap = Control.new()
-	_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_row.add_child(_gap)
+	if _bar:
+		_gap = Control.new()
+		_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_row.add_child(_gap)
 	_close = BwDialog.close_control(not_now, "Not now")
 	_row.add_child(_close)
-	_lay()
-	get_viewport().size_changed.connect(_fit)
+	if fix != null:
+		_words.text = str(fix.get("reason"))
+	_fit()
 
 
 ## A bar of the studio's frame at the head of the model's column, in the
@@ -103,20 +131,7 @@ func _ready() -> void:
 func as_bar() -> void:
 	_bar = true
 	if _row != null:
-		theme_type_variation = &"FrameNotices"
-		_lay()
-
-
-func _lay() -> void:
-	_words.autowrap_mode = TextServer.AUTOWRAP_OFF if _bar else TextServer.AUTOWRAP_WORD_SMART
-	_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if _bar \
-		else TextServer.OVERRUN_NO_TRIMMING
-	_words.clip_text = _bar
-	_words.size_flags_horizontal = Control.SIZE_FILL if _bar else Control.SIZE_EXPAND_FILL
-	_words.custom_minimum_size = Vector2.ZERO if _bar else Vector2(120, 0)
-	_gap.visible = _bar
-	_row.theme_type_variation = &"ButtonRow" if _bar else &"ToolRow"
-	_fit()
+		_build()
 
 
 ## Look for the fix of the model as [param weighed] has it, and offer it
@@ -242,8 +257,6 @@ func _fit() -> void:
 		return
 	if _bar:
 		_fit_words.call_deferred()
-		return
-	_words.visible = true
 
 
 ## In a bar, the words as wide as they are where the column has the room,

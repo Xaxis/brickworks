@@ -16236,11 +16236,12 @@ func _fix_offer_now() -> PanelContainer:
 		return fixer)
 	if _frame != null and _phone == null:
 		var head: Control = _notices.get_parent_control()
+		# A bar before it is built, so it is built as one.
+		_fix_offer.call("as_bar")
 		head.add_child(_fix_offer)
 		var after: Control = _first_acts if _first_acts != null and _first_acts.get_parent() == head \
 			else _notices
 		head.move_child(_fix_offer, after.get_index() + 1)
-		_fix_offer.call("as_bar")
 	else:
 		_notices.get_child(0).add_child(_fix_offer)
 	return _fix_offer

@@ -174,9 +174,14 @@ func _ghost_seen(line: Control, where: String) -> void:
 		"" if fix != null and (fix.get("parts") as Array).size() == 1 else "s",
 		str(fix.get("kind")) if fix != null else "?"],
 		ghost != null and ghost.is_visible_in_tree() and ghost.get_aabb().size.length() > 1.0)
-	if ghost != null:
-		var box: AABB = _model_box().merge(ghost.global_transform * ghost.get_aabb())
-		_camera.frame(box, 1.6)
+	if ghost != null and fix != null:
+		# Framed on the ghost and the part it holds, close enough to read.
+		var box: AABB = ghost.global_transform * ghost.get_aabb()
+		var weak: BrickWorld.Brick = _world.get_brick(int(fix.get("weak")))
+		var library: PartLibrary = _main.get("_library")
+		if weak != null and library.mesh_for(weak.part_id) != null:
+			box = box.merge(weak.transform * library.mesh_for(weak.part_id).bounds)
+		_camera.frame(box, 2.4)
 		await _settle()
 
 
