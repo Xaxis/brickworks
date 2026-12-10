@@ -19317,8 +19317,8 @@ msgstr "OBJ, STL, glTF, GLB, PLY, 3MF, VOX oder FBX"
 msgid "%s is not a 3D model this can bring in — %s"
 msgstr "%s ist kein 3D-Modell, das sich hier einlesen lässt — %s"
 
-msgid "After this change, saving “%s” writes it afresh: %d of its file's lines won't be kept (%s)"
-msgstr "Nach dieser Änderung schreibt Speichern „%s“ neu: %d Zeilen seiner Datei bleiben nicht erhalten (%s)"
+msgid "After this change, saving “%s” writes it afresh: %d of its file's lines won't be kept"
+msgstr "Nach dieser Änderung schreibt Speichern „%s“ neu: %d Zeilen seiner Datei bleiben nicht erhalten"
 
 msgid "%s is not here yet"
 msgstr "%s ist noch nicht da"
@@ -22899,3 +22899,18 @@ msgstr "Dein Kommentar erscheint mit deinem Namen auf der Seite des Modells, und
 
 msgid "Another model was opened meanwhile: press it again on the model you want."
 msgstr "Inzwischen wurde ein anderes Modell geöffnet: Drück es noch einmal beim gewünschten Modell."
+
+msgid "%d comment"
+msgid_plural "%d comments"
+msgstr[0] "%d Kommentar"
+msgstr[1] "%d Kommentare"
+
+msgid "%d header line"
+msgid_plural "%d header lines"
+msgstr[0] "%d Kopfzeile"
+msgstr[1] "%d Kopfzeilen"
+
+msgid "%d other line"
+msgid_plural "%d other lines"
+msgstr[0] "%d andere Zeile"
+msgstr[1] "%d andere Zeilen"

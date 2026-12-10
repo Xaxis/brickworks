@@ -5071,8 +5071,11 @@ static func left_out_words(name: String, drops: Dictionary) -> String:
 				kinds.append(("%d other line" if many == 1 else "%d other lines") % many)
 			_:
 				kinds.append(("%d %s line" if many == 1 else "%d %s lines") % [many, kind])
-	return "After this change, saving “%s” writes it afresh: %d of its file's lines won't be kept (%s)" \
-		% [name, count, "; ".join(kinds)]
+	# Each kind a part of its own after the sentence: in a pattern's place,
+	# "1 comment; 1 header line" was a line's parts, which a place never takes
+	# (Language), so the whole line stood in English in every language (reds4).
+	return "After this change, saving “%s” writes it afresh: %d of its file's lines won't be kept · %s" \
+		% [name, count, " · ".join(kinds)]
 
 
 ## The parts put down outside the author's steps in a model with steps of
