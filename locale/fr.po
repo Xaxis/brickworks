@@ -23397,3 +23397,31 @@ msgstr "Les garder sur cet appareil et vider les champs"
 
 msgid "Your own BrickLink keys, to price your models' parts"
 msgstr "Vos propres clés BrickLink, pour estimer les pièces de vos modèles"
+
+# Make it cheaper's words (src/collection/cheap_swap.gd, src/ui/inventory_panel.gd).
+msgid "%s: %s, saving %s; %s"
+msgstr "%s : %s, soit %s d'économie ; %s"
+
+msgid "the plain %s (%s), without its print: %s, saving %s"
+msgstr "la pièce unie %s (%s), sans son impression : %s, soit %s d'économie"
+
+msgid "no cheaper swap: %s"
+msgstr "aucun échange moins cher : %s"
+
+msgid "nothing that keeps its look costs less"
+msgstr "rien qui garde son aspect ne coûte moins"
+
+msgid "no other colour of its finish, or no sales of one"
+msgstr "aucune autre couleur de sa finition, ou aucune vente"
+
+msgid "Make it cheaper: up to %s off %s"
+msgstr "Le rendre moins cher : jusqu'à %s de moins sur %s"
+
+msgid "Make %s cheaper: save %s"
+msgstr "Rendre moins chers %s : économiser %s"
+
+msgid "%d × %s (%s) in %s"
+msgstr "%d × %s (%s) en %s"
+
+msgid "The %s that cost the most, each with a colour of its finish or the plain part under its print that costs less at BrickLink. Only a close colour starts picked: pick any other yourself%s"
+msgstr "Les %s qui coûtent le plus, chacun avec une couleur de sa finition ou la pièce unie sous son impression qui coûte moins chez BrickLink. Seule une couleur proche est cochée d'office : cochez vous-même toute autre%s"

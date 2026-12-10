@@ -212,6 +212,18 @@ func _run() -> void:
 	var picked: Array = offered.filter(func(lot: RefCounted) -> bool: return bool(lot.get("picked")))
 	_check("only close colours start picked", picked.all(func(lot: RefCounted) -> bool:
 		return bool(lot.call("close")) and str(lot.get("into_part")).is_empty()))
+	# In a builder's words: a close or a different colour, never "ΔE 15.7"
+	# (the lead, 12-10), each row's lines as drawn.
+	var drawn := PackedStringArray()
+	for label: Node in (list.get("_swaps") as Control).find_children("*", "Label", true, false):
+		drawn.append((label as Label).text)
+	var cheap_swap: CheapSwap = list.get("_cheap")
+	var colour_words: Array = offered.filter(func(lot: RefCounted) -> bool: return str(lot.get("into_part")).is_empty())
+	_check("no row says ΔE, and each colour swap says close or different (%d rows; \"%s\")" % [drawn.size(),
+		cheap_swap.into_words(offered[0]) if not offered.is_empty() else ""],
+		not " ".join(drawn).contains("ΔE") and colour_words.all(func(lot: RefCounted) -> bool:
+			var said: String = cheap_swap.into_words(lot)
+			return said.ends_with("; a close colour") or said.ends_with("; a different colour")))
 	await _shot("make_it_cheaper")
 	if picked.is_empty() and not offered.is_empty():
 		offered[0].set("picked", true)

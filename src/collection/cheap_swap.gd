@@ -153,19 +153,23 @@ func from_words(lot: RareSwap.Lot) -> String:
 		(", " + ShopPrices.money(now)) if now >= 0.0 else ""]
 
 
+## What [param lot] becomes and what it saves, in a builder's words: a
+## colour said close (ΔE at or under CLOSE_DE) or different, never the
+## number (the lead, 12-10: nobody buying parts knows what "ΔE 15.7" is).
+## Each a whole pattern of locale/*.po, its places said in the language.
 func into_words(lot: RareSwap.Lot) -> String:
 	if not lot.offered():
-		return "no cheaper swap: " + lot.none_why
+		return "no cheaper swap: %s" % lot.none_why
 	var pair: Array = costs[lot.key]
-	var saves: String = "%s, saving %s" % [ShopPrices.money(float(pair[1])),
-		ShopPrices.money(float(pair[0]) - float(pair[1]))]
+	var then: String = ShopPrices.money(float(pair[1]))
+	var saved: String = ShopPrices.money(float(pair[0]) - float(pair[1]))
 	if not lot.into_part.is_empty():
 		var info: PartLibrary.PartInfo = library.parts.get(lot.into_part)
-		return "the plain %s (%s), without its print: %s" % [
-			PartWords.english(info.name) if info != null else lot.into_part, lot.into_part, saves]
+		return "the plain %s (%s), without its print: %s, saving %s" % [
+			PartWords.english(info.name) if info != null else lot.into_part, lot.into_part, then, saved]
 	var now: PartLibrary.BrickColor = library.color(lot.into_colour)
-	return "%s: %s; %s (ΔE %.1f)" % [now.name.replace("_", " ") if now != null else str(lot.into_colour), saves,
-		"a close colour" if lot.close() else "a different colour", lot.delta_e]
+	return "%s: %s, saving %s; %s" % [now.name.replace("_", " ") if now != null else str(lot.into_colour),
+		then, saved, "a close colour" if lot.close() else "a different colour"]
 
 
 func _step_words(rare: Array, lots: int, parts: int) -> String:
