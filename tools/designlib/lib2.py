@@ -1698,19 +1698,13 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
                     local.add_at(fr[0], col, o, yaw(0), note=f'{tag} fruit', check=False)
                     n += 1
         if spec != 'hub':
-            # the hub's open studs: a dark leaf plate where one fits, else a round tile, so the hub never shows
-            # as a bare brown platform of studs (v29's orchard tree, seen from the hero)
-            _x, y32, *_ = body('32607')
+            # the hub's open studs: dark green round tiles, so the hub never shows as a bare brown platform of
+            # studs (v29's orchard tree, seen from the hero). (Three-leaf plates there reached under the corner
+            # leaves: the audit found one 1.2 LDU into a leaf.)
             _x, y98, *_ = body('98138')
             for i in range(4):
                 for j in range(4):
-                    sx, sz = (hx - 1 + i) * STUD + STUD / 2, (hz - 1 + j) * STUD + STUD / 2
-                    d = rng.choice((0, 90, 180, 270))
-                    o = (sx, top * PLATE - y32, sz)
-                    if fits(local, '32607', o, yaw(d)):
-                        local.add_at('32607', DARK_GREEN, o, yaw(d), note=f'{tag} hub leaf', check=False)
-                        continue
-                    o = (sx, top * PLATE - y98, sz)
+                    o = ((hx - 1 + i) * STUD + STUD / 2, top * PLATE - y98, (hz - 1 + j) * STUD + STUD / 2)
                     if fits(local, '98138', o, yaw(0)):
                         local.add_at('98138', DARK_GREEN, o, yaw(0), note=f'{tag} hub leaf', check=False)
 

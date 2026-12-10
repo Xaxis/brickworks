@@ -149,8 +149,9 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   tips. A 4 x 3's studs, from its file: (0, 0), (+-20, 20), (+-20, 40), (0, 60) (a guess at (+-20, 60) left
   every tuft in the air in the audit). A smaller crown: the two outer corners; the smallest (the young tree's):
   a 2 x 2 hub with a leaf, and a second on that leaf's own middle stud, turned half a right angle. Each part is
-  checked against what the crown has laid (no twig through a leaf). The hub's open studs take dark green
-  three-leaf plates (else round tiles): bare, the 4 x 4 hubs read from the hero as brown platforms of studs.
+  checked against what the crown has laid (no twig through a leaf). The hub's open studs take dark green round
+  tiles: bare, the 4 x 4 hubs read from the hero as brown platforms of studs (three-leaf plates there reached
+  under the corner leaves, 1.2 LDU into one in the audit).
   The open centre
   is capped with a tile (an apple tree is pruned to an open centre). 'orchard': 4 limbs on 2 forks, about 12
   studs across; 'big': 5 limbs on 3 forks, the last nearly upright, about 18 across; 'young': 4 short limbs, a
