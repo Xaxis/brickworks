@@ -2746,7 +2746,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   tap turns, only its own line, "hold, then Edit inside"; `PROBE_SIZE=1280x720
   tools/probe.sh grabselect_probe` section 4, and at 390x844 by a tap; appwalk: a set's house taken
   whole at its fifth step was said as "149 selected — … C paints"). A double-click (or `Enter`) edits inside
-  it — a banner above the model says which, the model staying where it was
+  it — a banner above the model says which (`AssemblyBanner`: the path from
+  the model, each level above a way back, then Done; where the levels do not
+  all fit, those nearest the model give way to "…", back to the level above
+  the first shown, or with no room for that the level being edited alone,
+  never a level cut at the room's edge: `_fit_path`,
+  `wide150_probe` inside the wing at 150%, reds7), the model staying where it was
   under the pointer, so a second double-click there goes a level deeper
   (view.md's `centred on the model's column`), a click takes one part, a part put
   down goes into it — and `Esc` steps out a level. The parts bin searched for a

@@ -46,6 +46,8 @@ export const CRONS = [
     + "house's two entries, and a week's stack once it ends (written down each run)", job: "prompts", every: DAY },
   { path: "/api/share/omr", when: "05:37 Mondays", what: "What LDraw's Official Model Repository has that the library has not",
     job: "omr_watch", every: 7 * DAY },
+  { path: "/api/plans/weekly-draft", when: "06:07 Mondays", what: "This week: the week's new builds, the challenge and Talk drafted "
+    + "under Announcements for those who asked for news; nothing goes until you press Send", job: "weekly_draft", every: 7 * DAY },
 ];
 
 const project = () => String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");

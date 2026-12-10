@@ -1959,7 +1959,10 @@ static func _cover(page: Page, document: Document, out: PackedStringArray) -> vo
 			page_size.x - margin * 2.0, true)
 		out.append(_text(Vector2(margin, page_size.y - margin - 9.0 - float(line[1])), line[1],
 			_escape(line[0]), "q"))
-	out.append(_text(Vector2(margin, page_size.y - margin - 6.0), 4.0, "%d pieces · %d steps" % [document.pieces, document.steps], "q"))
+	# Parts, the one word the app and the site count a model in (uxfixM); it
+	# said "61 pieces", and "1 pieces" of one (reds7).
+	out.append(_text(Vector2(margin, page_size.y - margin - 6.0), 4.0, "%s · %s" % [
+		Counted.of(document.pieces, "part"), Counted.of(document.steps, "step")], "q"))
 	out.append(_text(Vector2(margin, page_size.y - margin), 2.6, COVER_CREDIT, "e"))
 
 

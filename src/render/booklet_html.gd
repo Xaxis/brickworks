@@ -50,7 +50,7 @@ var steps: Array[Dictionary] = []
 ## The cover's picture, and the finished model's.
 var cover: String = ""
 var finished: String = ""
-## "12 pieces · 4 steps", as the cover says it.
+## "12 parts · 4 steps", as the cover says it.
 var counts: String = ""
 ## Every part, as the booklet's parts pages list them: {class, count, label,
 ## heading}.
@@ -317,7 +317,9 @@ func _step_picture(kind: String, source: String, alt: String) -> void:
 func _step_words(kind: String, classes: PackedStringArray, text: String, last_part: Dictionary) -> Dictionary:
 	match kind:
 		"cover":
-			if classes.has("q") and text.contains(" pieces · "):
+			# "12 parts · 4 steps"; a booklet made before reds7 said pieces.
+			if classes.has("q") and (text.contains(" parts · ") or text.contains(" part · ")
+					or text.contains(" pieces · ")):
 				counts = text
 		"parts":
 			if classes.has("q") and text.ends_with("x") and text.trim_suffix("x").is_valid_int() \

@@ -120,8 +120,11 @@ export function sheetWords(sheet, { text, about = "" }) {
 }
 
 /// The act of a page's own that no request of the API's says (web/tally.js
-/// PAGE_ACTS): [name], counted where the counter is on.
-export const saidAct = (name) => dispatchEvent(new CustomEvent("brickworks:act", { detail: { name } }));
+/// PAGE_ACTS): [name], counted where the counter is on, kept until it loads.
+export const saidAct = (name) => {
+  window.brickworksActs = window.brickworksActs || [];
+  window.brickworksActs.push(name);
+};
 
 /// The sheet for a page that draws itself, made from what shareSheetHtml
 /// takes and put at the end of the page, in place of one made before.
