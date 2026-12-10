@@ -3684,7 +3684,30 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   (`Main._weigh`) is on a worker too, its copies made and let go of the same way
   (`Main.weigh_joints`: a change while they are copied is weighed next; `tools/probe.sh weighsame_probe`,
   headless, prints WEIGHSAME md5 lines of every margin, what stands and the Stress tints after
-  the same edits, to match against a checkout from before). Both read a version of the library
+  the same edits, to match against a checkout from before). Without threads (the iPhone's engine,
+  a prerendered studio) it and Check stability weigh a slice a frame on the main thread instead
+  (`Stability.check_stepped`, `Stability.Weighing`, 8 ms slices; since paceweigh 2026-12-10: in one
+  frame the shop's 797 parts held it ~0.1 s and Orthanc's 2.3 s after every edit), a change before it
+  is done giving null and a weigh again; `tools/probe.sh paceweigh_probe` (headless, about 2 min) holds
+  pre261's Stability (`src/dev/fixtures/stability_before.gd.txt`), the new one in one go and in
+  slices as small as they go to one report on 20 models and three that do not stand, and no 8 ms
+  slice past 20 ms on Orthanc. GrabDrag's reading ahead of the joints (Bodies, Balance, gear trains),
+  which without threads held a frame longer still (0.7-0.9 s on the shop, 5.9-7.6 s on Orthanc, 250 ms
+  after every edit), is read a slice a frame there too (`GrabDrag._read_paced`, `_read_all_paced`,
+  `Bodies.read_paced`, `Balance.prepare_paced`, and `Stability._stud_joints`, `Joints._studs_in`,
+  `_balls` paced; the sync callers reach the same code with no pace): the probe's section 4 holds the
+  bodies, joints, anchors, weights, balance and gears paced to those in one go on six models, and a
+  part moved while it reads stops it. Stress's and Check stability's margins are weighed a slice a
+  frame there too (`Balance.measure_paced`, from `check_stepped`; the probe holds them to one go's
+  and pre261's on the shop and Orthanc). A slice is 8 ms, or an eighth of a slow frame up to 50 ms
+  (`Stability.step_us`, `ModelPace`, which asks the work's own stop when the model changes). An open
+  gives the frame back between its reading's steps (`ModelStore._between_phases`). The page's
+  `weigh` ([revision, changed at, revision said for, said at], engine ms) lets `cad_frames.mjs` time
+  the weigh's answer after each edit (`weigh_ms`); `cad_frames.mjs --iphone` walks it in WebKit as
+  an iPhone 13; bench/results/paceweigh-2026-12-10/pair.sh runs the two engines at the same moment.
+  A slow frame on the web carries what held it by name (`FrameLaps`,
+  `Main._watch_own_frames`' fifth field), and `tools/web/cad_frames.mjs` prints each act's slowest
+  frames' laps (`slow_laps`). Both read a version of the library
   (`PartLibrary.begin_reading`, since libread 2026-11-28), so a model
   opened with parts of its own adds them at once and neither is stopped:
   the add copies a table a version still shares before it writes it

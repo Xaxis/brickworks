@@ -388,8 +388,18 @@ static func socket_at(at: Transform3D, mesh: Lbm.PartMesh, foot: Vector3,
 ## (Instructions.Covers). One rule, so the two cannot drift apart over the
 ## studs as they once did.
 static func studs_in(entries: Array, filled: Callable) -> Array:
+	# A coroutine only where it is paced: with no pace it never waits, so it
+	# is whole when the call returns.
+	return Joints._studs_in.call(entries, filled, null)
+
+
+## [method studs_in], the frame given back whenever [param pace]'s slice is
+## spent (Stability.stud_joints paced, where there are no threads).
+static func _studs_in(entries: Array, filled: Callable, pace: FramePace) -> Array:
 	var out: Array = []
 	for entry: Array in entries:
+		if pace != null and pace.due():
+			await pace.next()
 		var part: Lbm.PartMesh = entry[2]
 		if part == null:
 			continue
@@ -486,9 +496,19 @@ const BALL_RADIUS := 8.0
 ## on it (docs/APP_UX9.md, MCP f1). What turns asks so (Bodies); what holds
 ## (Stability, Sections, the check) reads the catalogue's alone, as it did.
 static func balls(entries: Array, library: PartLibrary = null) -> Dictionary:
+	# A coroutine only where it is paced: with no pace it never waits, so it
+	# is whole when the call returns.
+	return Joints._balls.call(entries, library, null)
+
+
+## [method balls], the frame given back whenever [param pace]'s slice is
+## spent (Bodies.read_paced, where there are no threads).
+static func _balls(entries: Array, library: PartLibrary, pace: FramePace) -> Dictionary:
 	var sockets: Dictionary = {}   ## bucket -> Array of [key, middle]
 	var found: Array = []          ## [key, middle]
 	for entry: Array in entries:
+		if pace != null and pace.due():
+			await pace.next()
 		var part: Lbm.PartMesh = entry[2]
 		if part == null:
 			continue
@@ -525,6 +545,8 @@ static func balls(entries: Array, library: PartLibrary = null) -> Dictionary:
 			(sockets[box] as Array).append([entry[0], middle])
 	var held: Dictionary = {}
 	for ball: Array in found:
+		if pace != null and pace.due():
+			await pace.next()
 		var home: Vector3i = _bucket(ball[1])
 		for dx: int in [-1, 0, 1]:
 			for dy: int in [-1, 0, 1]:

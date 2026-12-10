@@ -3,9 +3,40 @@
 Two people build one model at once, live, each in a browser or the desktop
 app, joined by a link (docs/TOGETHER.md).
 
-<!-- covers: ui:build together, lib:building together, api:POST /api/together, cli:together probe, cli:together browser flow, cli:together desktop probe, cli:together timing, ui:watching a build live, ui:building now listed, cli:live flow, ui:a Build together link's page, cli:invite flow, ui:Build together asks a nameless builder's name -->
+<!-- covers: ui:build together, lib:building together, api:POST /api/together, cli:together probe, cli:together browser flow, cli:together desktop probe, cli:together timing, ui:watching a build live, ui:building now listed, cli:live flow, ui:a Build together link's page, cli:invite flow, ui:Build together asks a nameless builder's name, ui:a guest joins with just a name -->
 
 ## Sub-features
+
+- `a guest joins with just a name` (togetherguest, 12-10, beatall #9;
+  `api/together.js` `guest_join`/`GUEST_OPS`, `supabase/togetherguest.sql`,
+  `Together.join_as_guest`, `Main._together_guest_ask`/`_join_as_guest`,
+  `TogetherDialog.guest_invite`): a link opened signed out asks "What should
+  the others call you?" in the session's tab (the name-at-join's field,
+  `together_name_field`) with **Join the build** (`together_guest_join`) and
+  **Sign in instead** (`together_guest_sign_in`, the door as before). In as a
+  guest: a pass for join, send, poll, point, leave and snapshot only
+  (`Authorization: Guest <pass>`), changes from a client the server gave
+  (`g` + 15 hex, `authorOf`), numbered under the owner. No chat, no pinned
+  comment, either way (`CHAT_WORDS.guest`; the SQL refuses them too); the
+  name checked as a profile's and never a web address, an email or the
+  session's own words; shown only in the session (never its page or its
+  watchers). The owner's tab: `(guest)` and each person's part count, the
+  first part said on the status line, `window.brickworksTogether.made_by`
+  (uid to name); × removes in one press (`together_remove_N`; that device and
+  address stay out), then **Take their parts away** (`together_take_away`,
+  one undoable step); **Turn the link off/on** (`together_link_switch`,
+  `op=link`; the link's page says it is off). Joins without an account: 10 a
+  link and 20 an address in 10 minutes, 8 guests in a session at once.
+  Checks: `python3 tools/minitest.py tests/test_together_guest.py` (the
+  handler against the relay's held tables: a forged pass, a guest's chat and
+  comments, past each limit, a removed guest back by device and address, the
+  link off, nothing of a guest kept but their name and keyed hashes);
+  `tools/web/invite_flow.mjs` step 3g (strangers at 1280 and 390, timed from
+  the name asked to the part in Ann's own studio, named as theirs; Robin
+  removed, the part taken away, Robin refused back; the link off and on) and
+  `tools/web/together_flow.mjs` step 6g, each against a relay holding
+  `together_guests` too (`--hold=...,together_guests`) until the lead applies
+  the SQL.
 
 - `build together` (`src/ui/together_dialog.gd`, `TogetherDialog`): Tools,
   Build together… (`Shell` command `together`, `Main.open_together`), Share's

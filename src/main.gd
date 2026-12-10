@@ -1220,6 +1220,11 @@ func _tell_page_now() -> void:
 	lap = _lap(laps, "before_state", lap)
 	JavaScriptBridge.eval("window.brickworksState = %s" % JSON.stringify({
 		"bricks": _world.brick_count() - _store.scenery.size(),
+		# The model's revision now and when it changed to it, and the one
+		# the status bar's weighing last answered for and when (ticks, ms):
+		# a browser check times the weigh's answer after an edit
+		# (cad_frames, paceweigh).
+		"weigh": [_world.revision, _changed_at, _said_revision, _said_at],
 		# The controls over the model, "full" or "simple" (use_controls).
 		"controls": String(_layer),
 		# Parts of a model just opened still on their way over the network
@@ -14903,6 +14908,12 @@ func _make_together_dialog() -> void:
 		_together_dialog.connect("name_given", _save_together_name)
 		_together_dialog.connect("name_declined", _together_name_done)
 		_together_dialog.set("ask_name", _together_name_wanted)
+		# togetherguest: a name alone lets somebody sent the link in; Sign in
+		# instead is the door as before; and once somebody is out, their
+		# parts' fate is the owner's.
+		_together_dialog.connect("guest_join_asked", _join_as_guest)
+		_together_dialog.connect("guest_sign_in_asked", _together_guest_sign_in)
+		_together.connect("removed", _together_dialog.offer_take_away)
 	if _together_docks():
 		# Up in its dialog still (opened in Simple, then Full chosen): it
 		# stays that dialog until it is shut, and docks the next time.
@@ -14995,6 +15006,9 @@ var _together_name_for: String = ""
 
 func _check_together_name() -> void:
 	if _together_name_wanted or _account == null or not _account.signed_in() or _account.over_13 != true:
+		return
+	# In as a guest, by the name they typed (togetherguest): theirs already.
+	if _together != null and not (_together.get("guest") as Dictionary).is_empty():
 		return
 	var session: String = str(_together_made.get("link"))
 	if session == _together_name_for:
@@ -15126,11 +15140,12 @@ func _maybe_join_together() -> void:
 	if not _first_open_done or _account == null or (_together_made != null and _together_made.live):
 		return
 	if not _account.signed_in():
-		# Signed out: the door says what the link is for, once a link. Not
-		# while the session kept here is still being looked at (CHECKING).
-		# Not now leaves them building alone, the studio theirs (trystudio).
+		# Signed out: the session's tab asks their name, and that is all it
+		# takes (togetherguest); Sign in instead puts up the door, which says
+		# what the link is for. Not while the session kept here is still
+		# being looked at (CHECKING).
 		if _account.state == Account.State.SIGNED_OUT:
-			_together_door()
+			_together_guest_ask()
 		return
 	# In by a code with the age question or the beta's welcome still up: the
 	# join waits until they are answered, as every act asked does
@@ -15182,6 +15197,76 @@ func _land_joined_on_parts() -> void:
 
 ## The link the door was last put up for ([method _together_door]): once a link.
 var _together_door_for: String = ""
+## The link the guest's name was last asked for ([method _together_guest_ask]).
+var _together_guest_for: String = ""
+## The link a guest is joining by, held from the question to the join.
+var _together_guest_link: String = ""
+
+
+## A Build together link opened by somebody signed out (togetherguest,
+## beatall #9): the session's tab, where the columns are, or its sheet, asks
+## "What should the others call you?" in the field the name question uses,
+## over whose build of what; Join the build lets them in with that name and
+## no account (_join_as_guest). Sign in instead is the door as it was
+## (_together_door). A link that opens nothing (404), a build that ended
+## (410) or a link its owner turned off says so on the status line, and the
+## studio is theirs to build in alone.
+func _together_guest_ask() -> void:
+	if _together_wanted.is_empty() or _together_guest_for == _together_wanted:
+		return
+	var secret: String = _together_wanted
+	_together_guest_for = secret
+	var told: Dictionary = await TogetherLink.invitation(self, Deployment.api_base(), secret)
+	if _account.signed_in() or _together_wanted != secret:
+		return
+	if int(told["code"]) in [404, 410] or bool(told["off"]):
+		_together_wanted = ""
+		_set_address("")
+		_bar.say(tr("That build has ended.") if int(told["code"]) == 410 else tr("The owner turned this link off.")
+			if bool(told["off"]) else tr("That Build together link opens nothing."))
+		return
+	_make_together_dialog()
+	_together_guest_link = secret
+	_together_dialog.set("guest_invite", {"secret": secret,
+		"words": TogetherLink.guest_words(str(told["by"]), str(told["title"]))})
+	open_together()
+
+
+## Join the build pressed with [param called] typed: in as a guest, with no
+## account. What the server refused of the name (or why it let nobody in) is
+## said under the field, to change and try again.
+func _join_as_guest(called: String) -> void:
+	var secret: String = _together_guest_link
+	if secret.is_empty():
+		return
+	var trouble: String = await _together.join_as_guest(secret, called)
+	if not trouble.is_empty():
+		_together_dialog.call("name_refused", tr(trouble))
+		return
+	_together_guest_link = ""
+	_together_wanted = ""
+	_set_address("")
+	_together_dialog.set("guest_invite", {})
+	# Where the columns take turns, Parts open beside the model to build
+	# with at once, as an account that joins lands (uxaudit7 #6); on a phone
+	# the sheet the name was asked in goes, the model and its Parts a tap
+	# away; at a desk the session's tab stays beside the model.
+	if Phone.on():
+		_together_dialog.close()
+	elif _columns == "turns" and _together_docks():
+		_land_joined_on_parts()
+	else:
+		open_together()
+	_bar.say(tr("You're in as %s. What you put down shows for everyone, named as yours.") % called)
+
+
+## Sign in instead: the door, which says whose build of what they are
+## joining, and joins them once they are in (_maybe_join_together).
+func _together_guest_sign_in() -> void:
+	if _together_dialog != null:
+		_together_dialog.set("guest_invite", {})
+	_together_door_for = ""
+	_together_door()
 
 
 ## A Build together link opened by somebody signed out (invitepage,
@@ -16037,6 +16122,11 @@ func _weigh() -> void:
 	# only the work), and weighing a big model copied it whole first.
 	if not _viewing.is_empty():
 		return
+	# When the model last changed, for the page's "weigh": how long its
+	# answer took.
+	if _world != null and _world.revision != _changed_revision:
+		_changed_revision = _world.revision
+		_changed_at = Time.get_ticks_msec()
 	if _world != null and _world.generation() != _stability_generation:
 		_stability_generation = _world.generation()
 		_stability_text = ""
@@ -16078,10 +16168,14 @@ func _weigh() -> void:
 		# was copied: weighed again.
 		_stability_revision = -1
 		return
+	var began: int = Time.get_ticks_usec()
 	_stability_text = report.summary()
 	if margins:
 		stress.show_report(report)
 	_tint_weak(report)
+	_said_revision = revision
+	_said_at = Time.get_ticks_msec()
+	FrameLaps.add(&"weigh.said", began)
 
 
 ## The weighing of the model as it stands now, or null when the model has
@@ -16170,10 +16264,17 @@ func weigh_joints(margins: bool = true) -> Stability.Report:
 			floor_grams += Stability.grams(info)
 	var report: Stability.Report
 	if OS.has_feature("nothreads"):
-		_stability.floor_ids = scenery
-		_stability.with_margins = margins
-		report = _stability.check(_world)
-		_stability.with_margins = true
+		# A slice a frame on this thread (Stability.check_stepped), the edit
+		# drawn meanwhile: in one frame it held the window after every edit,
+		# Orthanc's 10,101 parts 2.3 s (paceweigh). Its own judge, as a
+		# worker's is, so Check stability's meanwhile weighs with margins.
+		# A change before it is done supersedes it: null, weighed again.
+		var judge := Stability.new()
+		judge.library = _library
+		judge.lattice = _builder.lattice
+		judge.floor_ids = scenery
+		judge.with_margins = margins
+		report = await judge.check_stepped(_world)
 	else:
 		# The model and its lattice copied a slice a frame, and let go of on
 		# a worker after: copied and freed each in one frame, Orthanc's 10,119
@@ -16327,6 +16428,9 @@ func _watch_own_frames() -> void:
 			var shots: GDScript = Later.script(&"ModelShot")
 			waited += shots.gpu_wait_us / 1000.0
 			shots.gpu_wait_us = 0
+		# What the frame's work was spent on, by name (FrameLaps): a check
+		# says which function held a slow frame.
+		var laps: Dictionary = FrameLaps.take()
 		if spent - waited > BUSY_FRAME_MS:
 			_busy_frames.append([Time.get_ticks_msec(), snappedf(spent - waited, 0.1)])
 			if _busy_frames.size() > BUSY_FRAMES:
@@ -16336,7 +16440,7 @@ func _watch_own_frames() -> void:
 			# slow frames of a timeline or a booklet say which part of it.
 			var doing: String = Working.current().line() if Working.is_busy() else _doing
 			_slow_frames.append([Time.get_ticks_msec(),
-				roundi(maxf(spent - waited, 0.0)), roundi(waited), doing])
+				roundi(maxf(spent - waited, 0.0)), roundi(waited), doing, laps])
 			if _slow_frames.size() > SLOW_FRAMES:
 				_slow_frames = _slow_frames.slice(-SLOW_FRAMES))
 
@@ -16561,9 +16665,17 @@ func _process(_delta: float) -> void:
 		_bars_aside = false
 		_bars_after_ring()
 	_main_process_us = Time.get_ticks_usec() - began
+	FrameLaps.add(&"main.process", began)
 
 
 var _main_process_us: int = 0
+## The revision the status bar's weighing last said whether it stands for,
+## and when (ticks, ms): the page's "weigh".
+var _said_revision: int = -1
+var _said_at: int = 0
+## The model's revision as _weigh last saw it change, and when (ticks, ms).
+var _changed_revision: int = -1
+var _changed_at: int = 0
 ## What the last telling of the page took, piece by piece, in ms.
 var _told_laps: Dictionary = {}
 var _weighed_us: int = 0
@@ -16577,7 +16689,9 @@ func _process_main(_delta: float) -> void:
 	_answering = Wake.take_heard()
 	if _budget != null:
 		_budget.lighten(_finger_moving())
+	var lap: int = Time.get_ticks_usec()
 	_render_when_idle()
+	FrameLaps.add(&"main.render_when_idle", lap)
 	_watch_view()
 	_steer_from_keys(_delta)
 	# Aimed from the keyboard: the ghost keeps to the middle of the view as
@@ -16590,6 +16704,7 @@ func _process_main(_delta: float) -> void:
 		_press_hold.saw()
 	if _touch_index != -1:
 		_touch_hold.saw()
+	lap = Time.get_ticks_usec()
 	if not _viewing.is_empty():
 		_view_hover()
 		_play_frame()
@@ -16601,6 +16716,7 @@ func _process_main(_delta: float) -> void:
 	# every frame there at a quarter speed (idleframes).
 	if _cursors != null and (_mouse_seen or not DisplayServer.is_touchscreen_available()):
 		_cursors.show_for(_cursor_state())
+	FrameLaps.add(&"main.hover", lap)
 	# A box whose ending went somewhere else.
 	#
 	# Letting go over a button hands the release to that button, which
@@ -16631,7 +16747,9 @@ func _process_main(_delta: float) -> void:
 			_drop_dragged(_pointer())
 	_follow_unseen_move()
 	if _store != null:
+		var ticking: int = Time.get_ticks_usec()
 		_store.tick()
+		FrameLaps.add(&"main.store_tick", ticking)
 		_watch_other_tabs()
 	# The window's other documents keep their work too, shown or not: one an
 	# actor builds in while another is shown is written to its own journal.
@@ -16644,8 +16762,10 @@ func _process_main(_delta: float) -> void:
 	# at every two seconds, written only when it says something new.
 	if Time.get_ticks_msec() - _tabs_looked_at >= 2000:
 		_tabs_looked_at = Time.get_ticks_msec()
+		lap = Time.get_ticks_usec()
 		_redot_hidden()
 		_keep_tabs()
+		FrameLaps.add(&"main.keep_tabs", lap)
 	# A tab pressed while the model shown was being opened, shown now it is in
 	# (show_tab).
 	if _tab_wanted != null and (not _bar.is_opening()
@@ -16663,9 +16783,11 @@ func _process_main(_delta: float) -> void:
 	var weighing: int = Time.get_ticks_usec()
 	_weigh()
 	_weighed_us = Time.get_ticks_usec() - weighing
+	FrameLaps.add(&"main.weigh", weighing)
 	var telling: int = Time.get_ticks_usec()
 	_tell_page()
 	_told_this_frame_us = Time.get_ticks_usec() - telling
+	FrameLaps.add(&"main.tell_page", telling)
 	if _counts == null:
 		return
 	# Frame time belongs beside the counts: the whole point of batching is

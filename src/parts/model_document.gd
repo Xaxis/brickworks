@@ -321,7 +321,10 @@ static func refusal_words(planned: Ticket, label: String) -> String:
 static func edit_world(world: BrickWorld, label: String, work: Callable) -> Variant:
 	if world == null or world.document == null:
 		return work.call()
-	return world.document.edit(Builder.acting, label, work)
+	var began: int = Time.get_ticks_usec()
+	var out: Variant = world.document.edit(Builder.acting, label, work)
+	FrameLaps.add(StringName("edit " + label), began)
+	return out
 
 
 ## [param world]'s part [param brick_id] changed by [param op] with no edit of

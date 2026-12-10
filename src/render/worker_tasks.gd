@@ -81,7 +81,12 @@ static func first_here(kind: String, work: Callable) -> bool:
 
 ## [method WorkerThreadPool.add_task], kept until [method collect].
 static func add(work: Callable, high_priority: bool = false, description: String = "") -> int:
+	# With no threads the pool runs the task here and now: its time is this
+	# frame's (FrameLaps).
+	var began: int = Time.get_ticks_usec()
 	var task: int = WorkerThreadPool.add_task(work, high_priority, description)
+	if OS.has_feature("nothreads"):
+		FrameLaps.add(StringName("task " + description), began)
 	_lock.lock()
 	_out[task] = true
 	_lock.unlock()
@@ -92,8 +97,11 @@ static func add(work: Callable, high_priority: bool = false, description: String
 ## [method WorkerThreadPool.add_group_task], kept until [method collect_group].
 static func add_group(work: Callable, elements: int, tasks_needed: int = -1,
 		high_priority: bool = false, description: String = "") -> int:
+	var began: int = Time.get_ticks_usec()
 	var group: int = WorkerThreadPool.add_group_task(work, elements, tasks_needed, high_priority,
 		description)
+	if OS.has_feature("nothreads"):
+		FrameLaps.add(StringName("task " + description), began)
 	_lock.lock()
 	_groups[group] = true
 	_lock.unlock()
@@ -137,7 +145,9 @@ static func awaited(work: Callable, description: String, reading: PartLibrary = 
 	if reading != null and reading.live() == reading:
 		reading = reading.begin_reading()
 	if OS.has_feature("nothreads"):
+		var began: int = Time.get_ticks_usec()
 		var here: Variant = work.call()
+		FrameLaps.add(StringName("task " + description), began)
 		if reading != null:
 			reading.end_reading()
 		return here

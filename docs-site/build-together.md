@@ -5,6 +5,8 @@ ai: Build together puts several people on one model live, by a link, each in the
 rules:
   - Undo takes back only a person's own changes.
   - The chat, and comments in a session, are for people 13 and over.
+  - Someone sent the link can join with a name alone, no account and no code. A guest builds, points and follows, and nothing else: they see no chat and no comments and send none, never publish, and are never shown anyone's email. Their name is shown only to the others in the session.
+  - The person who started a session can take anyone out in one press (their parts stay, named as theirs, unless taken away) and can turn the link off so nobody new joins.
   - Comments pinned to parts are kept in the model's file.
   - Someone in a session can send the others only words and parts.
   - A session opened to watchers has a page of its own, /live/<watch>; a watcher sees each part land and chats, and never changes the model. Only the designer gives a watcher who asked to build a seat.
@@ -36,14 +38,22 @@ ui:Build together asks a nameless builder's name
 ### Start a session {#start}
 
 1. **Share › Invite to build** starts a session and opens its tab. (Or **Tools › Build together…**, then **Start a session**.)
-2. **Copy link**, and send it to whoever you are building with. It opens a page of its own (`/together/<secret>`): your model in 3D as the session began, its name and how many parts, who invites them, and **Join the build**. They join until you end the session.
-3. The tab lists who is in, each with their face in their colour, *here* or *away*. Beside each, the eye follows their view and × removes them.
+2. **Copy link**, and send it to whoever you are building with. It opens a page of its own (`/together/<secret>`): your model in 3D as the session began, its name and how many parts, who invites them, and **Join the build**. They join with just a name, or signed in, until you end the session.
+3. The tab lists who is in, each with their face in their colour, *here* or *away*, and how many parts each has put down. Someone in with a name alone is marked *(guest)*, and when a guest's first part lands the status line says so. Beside each, the eye follows their view and × removes them.
+
+**Take someone out** with their ×: one press, and the link no longer lets them in, nor a guest from the same device or address. What they put down stays, named as theirs; **Take their parts away**, under the link, takes it all off in one step your Undo puts back. **Turn off**, beside **Copy link**, stops anyone new joining by the link, with an account or without; whoever is in builds on, and **Turn on** opens it again. The tab and the link's page say when it is off.
+
+<!-- covers
+ui:a guest joins with just a name
+-->
+
+![A stranger's studio, opened from the link signed out: Build together's tab asks "What should the others call you?" over who invites them to build what, with Join the build and Sign in instead.](/docs/img/together-guest.webp "Joining with just a name")
 
 ![The right column's Together tab beside the Inspector, before a session: what building together does, Start a session, and a box to paste a link someone sent you with Join.](/docs/img/together-tab.webp "Build together, beside the Inspector")
 
 ### Join {#join}
 
-Open the link someone sent you: its page shows the model, whose build it is and **Join the build**. Press it, and the studio opens on the build. Not signed in yet, the studio asks first, saying whose build you are joining ("Sign in to join Ann’s build of “Kingfisher Lock”"); you are in the session the moment you are signed in. Or paste the link in **Tools › Build together…** under **Or paste a link someone sent you**, and press **Join**.
+Open the link someone sent you: its page shows the model, whose build it is and **Join the build**. Press it, and the studio opens on the build. Not signed in, you need no account: the session's tab says whose build of what you are invited to and asks **What should the others call you?** Type a name and press **Join the build**, and you are in. Your name is checked as a profile's is (no web address or email, nothing the gallery does not show), is shown only to the others in the session, and goes with it. As a guest you build, point parts out and follow; the chat stays closed to you until you sign in and answer the one question Brickworks asks everyone. **Sign in instead** signs you in first ("Sign in to join Ann’s build of “Kingfisher Lock”"). Or, signed in, paste the link in **Tools › Build together…** under **Or paste a link someone sent you**, and press **Join**.
 
 In a window too narrow for both side columns at once (a tablet, a small laptop), you land on **Parts**, ready to build: the others' faces are beside **Share**, the session's tab waits on the right-hand rail, and the status line says so.
 
