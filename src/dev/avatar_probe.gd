@@ -347,8 +347,10 @@ func _the_phone(face: BwFace) -> void:
 	more_button.pressed.emit()
 	await _settle()
 	var more: Node = phone.get("_more")
-	var row: Node = more.find_child("head_account", true, false)
-	var on_row: BwFace = row.find_child("account_face", false, false) as BwFace if row != null else null
+	# More's Account is a tile of its grid (phonemore, bd58e69a0), the face
+	# in its column where the tile's picture was.
+	var row: Node = more.find_child("tile_account", true, false)
+	var on_row: BwFace = row.find_child("account_face", true, false) as BwFace if row != null else null
 	_check(on_row != null and on_row.address == face.address and on_row.letter == face.letter,
 		"More's Account wears the same face")
 	await _until(func() -> bool: return on_row != null and on_row.pictured)
@@ -395,7 +397,7 @@ func _shoot(tag: String) -> void:
 	if _phone:
 		cut = Rect2i(0, 0, image.get_width(), roundi(64.0 * scale))
 		if tag == "phone_more":
-			var row: Control = (_main.get("_phone").get("_more") as Node).find_child("head_account", true, false) as Control
+			var row: Control = (_main.get("_phone").get("_more") as Node).find_child("tile_account", true, false) as Control
 			if row != null:
 				var at: Rect2 = row.get_global_rect()
 				cut = Rect2i(roundi((at.position.x - 8.0) * scale), roundi((at.position.y - 8.0) * scale),
