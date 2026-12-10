@@ -232,9 +232,10 @@ class Callout extends Control:
 	var head: HBoxContainer
 	var tag: Label
 	var words: Label
-	## The end's answers: Keep building, Build it with a friend and Share it,
-	## at the right, a second line where the card is too narrow for them.
-	var foot: HFlowContainer
+	## The end's answers: Build it with a friend and Share it together
+	## ([member answers]), and Keep building under them.
+	var foot: VBoxContainer
+	var answers: HFlowContainer
 	## The side it stands on now ("" before it is placed) and the tail's
 	## tip, in its own points.
 	var side: String = ""
@@ -274,19 +275,24 @@ class Callout extends Control:
 		words.accessibility_name = "Next step"
 		words.accessibility_live = AccessibilityServer.LIVE_POLITE
 		column.add_child(words)
-		# The end's answers under its words: Keep building, Build it with a
-		# friend, and Share it at the right, the one primary. Three do not fit
-		# the card's 300 across on one line (in German least of all): they
-		# flow, so Build it with a friend and Share it stand together under
-		# Keep building, each whole (reds10).
-		foot = HFlowContainer.new()
+		# The end's answers under its words: Build it with a friend and Share
+		# it together at the right, Share it the one primary, and Keep
+		# building, quiet, under them, as the card's words say it ("Share it
+		# ..., or keep building"). Three do not fit the card's 300 across on
+		# one line, in any language (reds10); the two flow onto a second line
+		# only where a language's words are too long for one.
+		foot = VBoxContainer.new()
 		foot.name = "first_build_foot"
-		foot.alignment = FlowContainer.ALIGNMENT_END
-		foot.add_theme_constant_override(&"h_separation", BwTokens.SPACE["s2"])
-		foot.add_theme_constant_override(&"v_separation", BwTokens.SPACE["s2"])
+		foot.add_theme_constant_override(&"separation", BwTokens.SPACE["s1"])
 		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.visible = false
 		column.add_child(foot)
+		answers = HFlowContainer.new()
+		answers.alignment = FlowContainer.ALIGNMENT_END
+		answers.add_theme_constant_override(&"h_separation", BwTokens.SPACE["s2"])
+		answers.add_theme_constant_override(&"v_separation", BwTokens.SPACE["s2"])
+		answers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		foot.add_child(answers)
 		# The tail over the card's edge, in the card's own ground, so the two
 		# read as one shape.
 		_tail = Control.new()
@@ -469,24 +475,26 @@ func _ready() -> void:
 	# The end: Keep building, and Share it, which publishes the house by
 	# link in the same press (Main.share_it; firstshare, growth1's PLAN § 2:
 	# not one of 40 people had shared a model).
-	_keep = _button("Keep building", "End the first model here: it is yours to build on")
-	_keep.name = "first_build_keep"
-	_keep.visible = true
-	_keep.pressed.connect(func() -> void: stop("done"))
-	_callout.foot.add_child(_keep)
 	# Build it with a friend (reds10): a Build together session on the house,
 	# its invite link copied, in one press (Main.build_with_friend).
 	_friend = _button("Build it with a friend", "Starts a Build together session and copies its link to send")
 	_friend.name = "first_build_friend"
 	_friend.visible = true
 	_friend.pressed.connect(_build_with_friend)
-	_callout.foot.add_child(_friend)
+	_callout.answers.add_child(_friend)
 	_share = _button("Share it", "A link to your house that anyone can open, with no account")
 	_share.name = "first_build_share"
 	_share.theme_type_variation = &"PrimaryButton"
 	_share.visible = true
 	_share.pressed.connect(_share_it)
-	_callout.foot.add_child(_share)
+	_callout.answers.add_child(_share)
+	_keep = _button("Keep building", "End the first model here: it is yours to build on")
+	_keep.name = "first_build_keep"
+	_keep.theme_type_variation = &"QuietButton"
+	_keep.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_keep.visible = true
+	_keep.pressed.connect(func() -> void: stop("done"))
+	_callout.foot.add_child(_keep)
 	_skip = _button("Skip", "End it here. Help, Take the tour brings it back.")
 	_skip.pressed.connect(func() -> void: stop("skipped"))
 	_callout.hold(_skip)
