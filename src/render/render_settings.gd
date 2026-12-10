@@ -422,9 +422,14 @@ const MOST_SAMPLES := 4096
 
 # -- the Hero: one press to a picture worth posting (heroshot) ------------------
 
-## The Hero's backdrops, as Render offers them beside its button: a light
-## sweep falling away from the model, a dark one with a pool of light under
-## it, or nothing behind the model at all.
+## The Hero's backdrops, as Render offers them beside its button: white
+## paper, as a product photograph is taken on; a dark sweep with a pool of
+## light under the model; or nothing behind the model at all. Light is white
+## and not the gradient sweep: judged blind beside the sets' photographs,
+## the Hero on white was called a photograph more often than today's Best
+## (+0.114, 95% +0.002 to +0.274) and on the gradient less (-0.011, -0.021
+## to -0.004), the sweep's smooth fall named the most (heroshot, bench/
+## results/heroshot-2026-12-10/judge).
 const HERO_BACKDROPS: Dictionary = {"light": "Light", "dark": "Dark", "clear": "Clear"}
 ## How much of the picture the Hero's model fills: room round it, as a box's
 ## front has, where the window's render fits it close (StudioRender.FILL).
@@ -468,7 +473,7 @@ func use_hero(backdrop: String = "light") -> void:
 			use_backdrop("white")
 			transparent = true
 		_:
-			use_backdrop("gradient")
+			use_backdrop("white")
 
 
 ## Which of HERO_BACKDROPS these choices are, or "" when they are not the

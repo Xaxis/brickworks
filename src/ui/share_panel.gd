@@ -1080,6 +1080,7 @@ func _lay_out() -> void:
 	_copy_simple.visible = _compact
 	_copy_link.visible = not _compact
 	_copy_row.visible = not simple_few
+	_offer_hero()
 	_said_or_not()
 	_dress()
 	relaid.emit()
@@ -1130,7 +1131,7 @@ func squeeze_for_keyboard(on: bool) -> void:
 	elif _shot_squeezed:
 		_shot_card.visible = true
 		_shot_squeezed = false
-		_hero_button.visible = _hero_used == null and draw_hero.is_valid()
+		_offer_hero()
 
 
 var _shot_squeezed: bool = false
@@ -1157,9 +1158,9 @@ func _show_picture() -> void:
 		_show_hero(kept)
 		return
 	_hero_used = null
-	_hero_button.visible = draw_hero.is_valid()
 	_hero_button.disabled = false
 	_hero_button.text = "Use a Hero picture"
+	_offer_hero()
 	var revision: int = store.world.revision
 	if revision == _shot_for and _shot.texture != null:
 		return
@@ -1189,6 +1190,16 @@ func _show_picture() -> void:
 
 const HERO_TIP := ("Render's Hero, drawn now for the link: the Product look from three quarters, "
 	+ "lit soft, on a floor that mirrors it")
+
+
+## Use a Hero picture offered while the model has none and its picture is
+## shown, in Full and behind Simple's More options: Simple's few controls
+## stay its few (sharesimple).
+func _offer_hero() -> void:
+	if _hero_button == null:
+		return
+	_hero_button.visible = _hero_used == null and draw_hero.is_valid() and _shot_card.visible \
+		and not (_compact and not _more)
 
 
 ## [param hero] as the link's picture, at the top in place of the window's.

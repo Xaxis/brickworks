@@ -23257,8 +23257,8 @@ msgstr "Transparent"
 msgid "One press to a picture worth posting: every choice below set for it, and drawn"
 msgstr "Ein Druck zu einem Bild, das sich zum Teilen lohnt: Alle Einstellungen darunter werden dafür gesetzt, und es wird gezeichnet"
 
-msgid "A light sweep that falls away from the model"
-msgstr "Ein heller Hintergrund, der vom Modell weg abfällt"
+msgid "White paper, as a product photograph is taken on"
+msgstr "Weißes Papier, wie für ein Produktfoto"
 
 msgid "A dark sweep with a pool of light under the model"
 msgstr "Ein dunkler Hintergrund mit einem Lichtkegel unter dem Modell"

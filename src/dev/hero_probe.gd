@@ -179,13 +179,14 @@ func _press() -> void:
 	_check("the press draws at once (rendering: %s)" % _render.is_rendering(), _render.is_rendering())
 	var twin := RenderSettings.new()
 	twin.use_hero("light")
-	_check("...with every choice the Hero's: Best, Product, the three-quarter view, %d mm, framed to %.2f, studio light, the light sweep"
+	_check("...with every choice the Hero's: Best, Product, the three-quarter view, %d mm, framed to %.2f, studio light, white paper"
 		% [roundi(settings.focal_mm), settings.framing],
 		settings.hero_backdrop() == "light" and settings.quality == RenderSettings.Quality.BEST
 		and settings.look == "product" and settings.view == "hero"
 		and is_equal_approx(settings.focal_mm, RenderSettings.HERO_FOCAL)
 		and is_equal_approx(settings.framing, RenderSettings.HERO_FRAMING)
-		and settings.lighting == "studio" and settings.backdrop_gradient and not settings.transparent)
+		and settings.lighting == "studio" and settings.backdrop == Color(1, 1, 1)
+		and not settings.backdrop_gradient and not settings.transparent)
 	_check("...shown as the choices below it (Best pressed, Product pressed)",
 		(_named()["render_best"] as Button).button_pressed
 		and (_named()["render_look_product"] as Button).button_pressed)
@@ -358,8 +359,14 @@ func _radiance() -> void:
 		long[long_end + n] = [2, 2, 0, 8, 255, 9][n]
 	_check("a run past its scanline's end is refused as damaged (\"%s\")" % StudioPanorama.radiance_size(long),
 		str(StudioPanorama.radiance_size(long)).contains("damaged"))
+	var reading: int = Time.get_ticks_usec()
 	var place: Variant = StudioPanorama.own(real)
-	_check("a real one is read and learnt (%s)" % place, place is StudioPanorama
+	var read_ms: float = float(Time.get_ticks_usec() - reading) / 1000.0
+	var walking: int = Time.get_ticks_usec()
+	StudioPanorama.radiance_size(real)
+	var walk_ms: float = float(Time.get_ticks_usec() - walking) / 1000.0
+	_check("a real one (1024 x 512) is read and learnt: %.0f ms in all, %.0f ms of it the check" % [
+		read_ms, walk_ms], place is StudioPanorama
 		and (place as StudioPanorama).texture != null and (place as StudioPanorama).total > 0.0)
 	_check("...and nothing of it is left in the app's files", not _left_in_user())
 

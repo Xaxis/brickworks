@@ -126,7 +126,7 @@ var _hero_note: Label
 var _hero_backdrop: String = "light"
 const HERO_TIP := "One press to a picture worth posting: every choice below set for it, and drawn"
 const HERO_BACKDROP_TIPS: Array[String] = [
-	"A light sweep that falls away from the model",
+	"White paper, as a product photograph is taken on",
 	"A dark sweep with a pool of light under the model",
 	"Nothing behind the model, its shadow kept: to put it on a page of your own",
 ]

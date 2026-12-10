@@ -793,8 +793,15 @@ func _showcase() -> void:
 		for arm: String in arms.split(","):
 			for each: String in _argument("--seeds").split(",", false):
 				var chosen := RenderSettings.new()
-				if arm == "hero":
+				if arm.begins_with("hero"):
 					chosen.use_hero("light")
+					# One-factor arms: the Hero on white paper, or framed and
+					# through the lens as Best is.
+					if arm == "hero_white":
+						chosen.use_backdrop("white")
+					elif arm == "hero_fill":
+						chosen.framing = -1.0
+						chosen.focal_mm = 50.0
 				else:
 					chosen.quality = RenderSettings.Quality.BEST
 					chosen.look = "product"

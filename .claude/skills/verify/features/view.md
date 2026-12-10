@@ -3795,8 +3795,9 @@ picture the assistant is shown.
   `framing`; `StudioRender._fit_points`'s fill; `Main.hero_of_model`,
   `draw_hero`; `SharePanel._use_hero`, `_show_hero`, `_covered`; heroshot,
   beatall AHEAD #7): Render's Hero, first among Picture's choices (none for
-  a turntable, an animation or a building), its backdrops Light (the
-  gradient sweep), Dark (the dark sweep's pool) and Clear (transparent, its
+  a turntable, an animation or a building), its backdrops Light (white
+  paper: judged blind it beat today's Best, where the gradient sweep lost),
+  Dark (the dark sweep's pool) and Clear (transparent, its
   contact shadow kept) beside it. One press sets Best, Product, New plastic,
   the three-quarter view, 70 mm, framing 0.70, studio light, no stage, no
   depth of field, 4K (1080p in a browser), shows them in the choices below,
