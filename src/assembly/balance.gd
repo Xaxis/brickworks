@@ -692,7 +692,9 @@ func measure(bricks: Array, poses: Array = [], links: Variant = null,
 	# As it stands, then each pose.
 	var weighed: Array = []         ## [centre, margin, edge index, ...] per pose
 	var worst_at: Dictionary = {}   ## joint index -> JointLoad
+	var began: int = Time.get_ticks_usec()
 	var rest: Dictionary = _weigh({}, "", worst_at)
+	FrameLaps.add(&"balance.weigh", began)
 	report.unweighed = rest["unweighed"]
 	weighed.append(rest)
 	report.rest_centre = rest["centre"]
@@ -792,22 +794,34 @@ func prepare(bricks: Array, links: Variant = null, contacts: Dictionary = {}) ->
 	_ground(boxes, top if top != 0x7FFFFFFF else GROUND)
 	if (_hull.size() < 3 and floor_cell == 0x7FFFFFFF) or _stopping():
 		return false
+	var began: int = Time.get_ticks_usec()
 	var joints: Dictionary = Stability.stud_joints(graph, library, lattice)
+	FrameLaps.add(&"balance.stud_joints", began)
+	began = Time.get_ticks_usec()
 	Stability.beside(graph, library, lattice)
+	FrameLaps.add(&"balance.beside", began)
 	if _stopping():
 		return false
 	_sideways = joints["sideways"]
+	began = Time.get_ticks_usec()
 	var linked: Array = links if links != null else _links()
+	FrameLaps.add(&"balance.links", began)
 	if _stopping():
 		return false
+	began = Time.get_ticks_usec()
 	_join(joints, linked)
 	_grow()
 	if finds_core:
 		_find_core()
+	FrameLaps.add(&"balance.join_grow", began)
 	if _stopping():
 		return false
+	began = Time.get_ticks_usec()
 	_stand_on_touches(boxes)
+	FrameLaps.add(&"balance.touches", began)
+	began = Time.get_ticks_usec()
 	_find_bridges(boxes)
+	FrameLaps.add(&"balance.bridges", began)
 	return not _stopping()
 
 

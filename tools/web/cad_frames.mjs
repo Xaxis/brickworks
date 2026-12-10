@@ -183,9 +183,17 @@ async function scripts(engineFrom) {
     busy.reduce((m, [, ms]) => Math.max(m, ms), 0));
   // ...and each of those frames' own work, in order.
   const each = busy.map(([, ms]) => ms);
+  // The slowest frames' work by name (FrameLaps, Main._watch_own_frames):
+  // which function held each, the rest of the frame unnamed.
+  const laps = slow.slice().sort((a, b) => b[1] - a[1]).slice(0, 6).map(([, ms, , doing, named]) => {
+    const parts = Object.entries(named || {}).sort((a, b) => b[1] - a[1]);
+    const said = parts.reduce((sum, [, v]) => sum + v, 0);
+    return { ms, doing: doing || "", laps: Object.fromEntries(parts.slice(0, 8)),
+      unnamed_ms: Math.round(Math.max(0, ms - said)) };
+  });
   return { scripts_max_ms: most, scripts_busy: busy.length, scripts_slow: slow.length,
     scripts_kept: Array.isArray(s.busy), told_most_ms: s.told_most_ms || 0,
-    scripts_each: each.slice(0, 80), told_ms: s.told_ms || 0 };
+    scripts_each: each.slice(0, 80), told_ms: s.told_ms || 0, slow_laps: laps };
 }
 async function engineNow() {
   const s = await state();
@@ -229,6 +237,7 @@ for (const model of models) {
   // File, Open, From a file: the file handed over is the press.
   const chooser = await openFromFile(page, null, { choosers, shots: out });
   const before = (await state()).bricks || 0;
+  const openEngineFrom = await engineNow();
   const opened = await now();
   await chooser.setFiles(model);
   const s = await until((x) => (x.bricks || 0) > 0 && (x.bricks || 0) !== before
@@ -236,7 +245,8 @@ for (const model of models) {
   const placed = await now();
   await quiet(3000, 300000);
   row.open = { ...stats(await since(opened)), placed: s.bricks, said: String(s.said || "").slice(0, 120),
-    to_placed_ms: Math.round(placed - opened), to_quiet_ms: Math.round((await now()) - opened) };
+    to_placed_ms: Math.round(placed - opened), to_quiet_ms: Math.round((await now()) - opened),
+    ...(await scripts(openEngineFrom)) };
   // --arrive=SECONDS: the acts wait, up to that long, for the parts the
   // model needs that are fetched as it opens (ModelStore.awaited), so they
   // are measured on the whole model and not on one still arriving: each

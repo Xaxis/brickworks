@@ -268,6 +268,7 @@ func check_paced(world: BrickWorld, meanwhile: Callable = Callable()) -> Report:
 ## Check a model. Returns the joints that would fail, weakest first.
 func check(world: BrickWorld) -> Report:
 	var report := Report.new()
+	var began: int = Time.get_ticks_usec()
 	var bricks: Array = world.bricks()
 	if bricks.is_empty():
 		return report
@@ -281,8 +282,11 @@ func check(world: BrickWorld) -> Report:
 			continue
 		mass[brick.id] = grams(info)
 		report.total_grams += mass[brick.id]
+	FrameLaps.add(&"weigh.mass", began)
 
+	began = Time.get_ticks_usec()
 	var graph: Dictionary = contacts(bricks)
+	FrameLaps.add(&"weigh.contacts", began)
 	if stopped:
 		return null
 	var above: Dictionary = graph["above"]
@@ -291,12 +295,18 @@ func check(world: BrickWorld) -> Report:
 		if above.has((item as BrickWorld.Brick).id):
 			report.joints += 1
 
+	began = Time.get_ticks_usec()
 	_check_levels(world, mass, boxes_of, report)
+	FrameLaps.add(&"weigh.levels", began)
 	if stopped:
 		return null
+	began = Time.get_ticks_usec()
 	_check_tipping(bricks, mass, boxes_of, report)
+	FrameLaps.add(&"weigh.tipping", began)
 	if with_margins:
+		began = Time.get_ticks_usec()
 		_weigh_margins(bricks, graph, report)
+		FrameLaps.add(&"weigh.margins", began)
 		if stopped:
 			return null
 

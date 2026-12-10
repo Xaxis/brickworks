@@ -15748,10 +15748,12 @@ func _weigh() -> void:
 		# was copied: weighed again.
 		_stability_revision = -1
 		return
+	var began: int = Time.get_ticks_usec()
 	_stability_text = report.summary()
 	if margins:
 		stress.show_report(report)
 	_tint_weak(report)
+	FrameLaps.add(&"weigh.said", began)
 
 
 ## The weighing of the model as it stands now, or null when the model has
@@ -15997,6 +15999,9 @@ func _watch_own_frames() -> void:
 			var shots: GDScript = Later.script(&"ModelShot")
 			waited += shots.gpu_wait_us / 1000.0
 			shots.gpu_wait_us = 0
+		# What the frame's work was spent on, by name (FrameLaps): a check
+		# says which function held a slow frame.
+		var laps: Dictionary = FrameLaps.take()
 		if spent - waited > BUSY_FRAME_MS:
 			_busy_frames.append([Time.get_ticks_msec(), snappedf(spent - waited, 0.1)])
 			if _busy_frames.size() > BUSY_FRAMES:
@@ -16006,7 +16011,7 @@ func _watch_own_frames() -> void:
 			# slow frames of a timeline or a booklet say which part of it.
 			var doing: String = Working.current().line() if Working.is_busy() else _doing
 			_slow_frames.append([Time.get_ticks_msec(),
-				roundi(maxf(spent - waited, 0.0)), roundi(waited), doing])
+				roundi(maxf(spent - waited, 0.0)), roundi(waited), doing, laps])
 			if _slow_frames.size() > SLOW_FRAMES:
 				_slow_frames = _slow_frames.slice(-SLOW_FRAMES))
 
@@ -16231,6 +16236,7 @@ func _process(_delta: float) -> void:
 		_bars_aside = false
 		_bars_after_ring()
 	_main_process_us = Time.get_ticks_usec() - began
+	FrameLaps.add(&"main.process", began)
 
 
 var _main_process_us: int = 0
