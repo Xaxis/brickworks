@@ -63,7 +63,7 @@ def made_in(part: str, colour: int) -> bool:
 BODY = {
     '63868': (-20, -8, -10, 20, 0, 10), '61252': (-10, -8, -10, 10, 0, 10), '15712': (-10, -8, -10, 10, 0, 10),
     '4081b': (-10, -8, -10, 10, 0, 10), '60478': (-20, -8, -10, 20, 0, 10), '48336': (-20, -8, -10, 20, 0, 10),
-    '32607': (-10, -8, -10, 10, 0, 10),
+    '32607': (-10, -8, -10, 28, 0, 26),     # its three leaves reach 18 LDU past its own cell (+x and +z)
     '33291': (-10, -8, -10, 10, 0, 10), '6148': (-10, -8, -10, 10, 0, 10), '15279': (-10, 0, -10, 10, 16, 10),
     '3742': (-10, 0, -10, 10, 4, 10), '24855': (-10, -8, -10, 10, 0, 10), '30176': (-10, -24, -10, 10, 0, 10),
     '6255': (-10, -16, -10, 10, 0, 10), '98262': (-20, -24, -20, 20, 0, 20), '4589': (-10, -24, -10, 10, 0, 10),
@@ -464,9 +464,9 @@ ROOF_STYLES = {
                    colours=((TAN, 5), (DARK_TAN, 4)), moss=OLIVE_GREEN, ridge='3044b', ridge_colour=TAN,
                    eave='3665b'),
     'slate': dict(rise=2, under=DBG, top=('85984', '54200'), top_w=(5, 3),
-                  colours=((DBG, 8), (BLACK, 2)), moss=OLIVE_GREEN, ridge='3044b', ridge_colour=DBG, eave=None),
+                  colours=((DBG, 8), (BLACK, 2)), moss=DARK_GREEN, ridge='3044b', ridge_colour=DBG, eave=None),
     'pantile': dict(rise=2, under=REDDISH_BROWN, top=('98138', '54200'), top_w=(1, 1),
-                    colours=((DARK_ORANGE, 6), (REDDISH_BROWN, 3), (DARK_RED, 1)), ridge='3044b',
+                    colours=((DARK_ORANGE, 6), (REDDISH_BROWN, 3), (MEDIUM_NOUGAT, 1)), ridge='3044b',
                     ridge_colour=DARK_ORANGE, eave=None),
 }
 
@@ -772,33 +772,8 @@ def deciduous_tree(m: Model, x: int, y: int, z: int, species: str = 'oak', seed:
     for k in range(3):
         m.add('3941', REDDISH_BROWN, cx - 1, yt + 2 + 3 * k, cz - 1, note='crown trunk')
     col_top = yt + 11
-    # higher tiers: each leaf on a round plate on a stud of a leaf of the tier below, two plates up, chosen
-    # nearest a point on a smaller circle in each of six directions, where it touches no other part
-    for t in range(1, n_tiers):
-        ht = h0 + 2 * t
-        radius = 5.2 - 1.15 * t
-        tiers.append([])
-        below = tiers[t - 1]
-        targets = [(math.cos(a) * radius, math.sin(a) * radius)
-                   for a in [math.radians(30 * t + 60 * i) for i in range(6)]]
-        for (tx, tz) in targets:
-            best = None
-            for li in below:
-                for (sx, sz) in _leaf_studs(m, li):
-                    for rot in range(4):
-                        fx, fz = apply(rot_y(rot), (0, 0, 10))[0] / STUD, apply(rot_y(rot), (0, 0, 10))[2] / STUD
-                        lx, lz = sx + 0.5 + fx - cx, sz + 0.5 + fz - cz
-                        out = (lx * tx + lz * tz) / (math.hypot(lx, lz) * math.hypot(tx, tz) + 1e-6)
-                        d = math.hypot(lx - tx, lz - tz) - 0.6 * out
-                        if best is None or d < best[0]:
-                            if _fits_leaf(m, sx, ht, sz, rot):
-                                best = (d, sx, sz, rot)
-            if best is None:
-                continue
-            _, sx, sz, rot = best
-            m.on_stud('6141', DARK_GREEN if made_in('6141', DARK_GREEN) else GREEN, sx, ht - 1, sz, note='leaf seat')
-            tiers[t].append(_leaf(m, '2417', lc(topmix if t >= n_tiers - 2 else leafmix), sx, ht, sz, rot,
-                                  f'leaves {t}'))
+    _crown_tiers(m, cx, cz, h0, tiers, [5.2 - 1.15 * t for t in range(1, n_tiers)],
+                 lambda t: lc(topmix if t >= n_tiers - 2 else leafmix))
     # a cap on the trunk's top: small leaves turned across each other
     m.add('3022', GREEN, cx - 1, col_top, cz - 1, note='crown cap')
     for (ax, az, rot) in ((cx - 1, cz - 1, 2), (cx, cz, 0)):
@@ -808,6 +783,36 @@ def deciduous_tree(m: Model, x: int, y: int, z: int, species: str = 'oak', seed:
         for li in tier:
             _tufts(m, li, sp['tufts'], rng, 3, part=sp['tuft'], note=f'{species} tuft')
     return {'top': col_top + 2}
+
+
+def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list, colour_of, per_tier: int = 6):
+    """Tiers of 6 x 5 leaves above a first tier (tiers[0]): each leaf on a round plate on a stud of a leaf of the
+    tier below, two plates up, chosen nearest a point on the tier's circle (radii[t - 1] studs from (cx, cz)) in
+    each of per_tier directions, facing out, where its box touches no other part."""
+    for t in range(1, len(radii) + 1):
+        ht = h0 + 2 * t
+        radius = radii[t - 1]
+        tiers.append([])
+        below = tiers[t - 1]
+        targets = [(math.cos(a) * radius, math.sin(a) * radius)
+                   for a in [math.radians(30 * t + 360 / per_tier * i) for i in range(per_tier)]]
+        for (tx, tz) in targets:
+            best = None
+            for li in below:
+                for (sx, sz) in _leaf_studs(m, li):
+                    for rot in range(4):
+                        f = apply(rot_y(rot), (0, 0, 10))
+                        lx, lz = sx + 0.5 + f[0] / STUD - cx, sz + 0.5 + f[2] / STUD - cz
+                        out = (lx * tx + lz * tz) / (math.hypot(lx, lz) * math.hypot(tx, tz) + 1e-6)
+                        d = math.hypot(lx - tx, lz - tz) - 0.6 * out
+                        if (best is None or d < best[0]) and _fits_leaf(m, sx, ht, sz, rot):
+                            best = (d, sx, sz, rot)
+            if best is None:
+                continue
+            _, sx, sz, rot = best
+            m.on_stud('6141', GREEN, sx, ht - 1, sz, note='leaf seat')
+            tiers[t].append(_leaf(m, '2417', colour_of(t), sx, ht, sz, rot, f'leaves {t}'))
+    return tiers
 
 
 LEAF_STUDS = [(0, 0), (40, -40), (-40, -40), (20, -40), (-20, -40), (40, -20), (-40, -20), (40, 0), (-40, 0),
@@ -1488,13 +1493,15 @@ def waterfall(m: Model, x: int, y: int, z: int, w: int = 12, d: int = 12, height
 
 def landscaped_base(m: Model, x: int, y: int, z: int, w: int, d: int, seed: int = 1,
                     path: list | None = None, terrace: bool = True,
-                    turf=((DARK_GREEN, 4), (GREEN, 3), (OLIVE_GREEN, 1)), edge=DARK_BROWN) -> dict:
+                    turf=((DARK_GREEN, 4), (GREEN, 3), (OLIVE_GREEN, 1)), edge=DARK_BROWN,
+                    reserve: set = frozenset()) -> dict:
     """A display base on the surface at y over w x d, finished as a set's is: a plate of earth, a course of dark
     bricks round the edge topped with tiles (one clean frame, no studs), the ground inside a brick up, flush with
     it, tiled in patches of greens; turf spilling over the frame here and there in curved slopes; a path of tan
     and dark tan tiles with round stepping stones winding across; a terrace a brick higher at the back behind a
     retaining course of embossed stone with a coping; flowers in clumps of one colour a plate up on round plates,
-    grass tufts. Returns {'top': plates of the ground's top, 'terrace': cells, 'terrace_top': plates}."""
+    grass tufts. reserve: cells left as open studs at the ground's top for a building or a tree to stand on.
+    Returns {'top': plates of the ground's top, 'terrace': cells, 'terrace_top': plates}."""
     rng = random.Random(seed)
     tm = mix(*turf)
     cells = {(x + i, z + k) for i in range(w) for k in range(d)}
@@ -1517,7 +1524,7 @@ def landscaped_base(m: Model, x: int, y: int, z: int, w: int, d: int, seed: int 
     if terrace and d >= 9:
         tz = z + d - 5
         tx0, tx1 = x + 2 + rng.randint(0, 2), x + w - 2 - rng.randint(0, 2)
-        terr = {c for c in inside if tx0 <= c[0] < tx1 and c[1] >= tz}
+        terr = {c for c in inside if tx0 <= c[0] < tx1 and c[1] >= tz} - set(reserve)
     # the ground: a brick of fill, the terrace a second
     fill(m, inside, yy, DARK_TAN, rng, 'brick', note='base fill')
     top = yy + 3
@@ -1532,7 +1539,7 @@ def landscaped_base(m: Model, x: int, y: int, z: int, w: int, d: int, seed: int 
             m.add('3070b', rng.choice((DBG, LBG)), c[0], top + 3, c[1], note='terrace coping')
     # the path: a wavy band of tan and dark tan tiles with round stepping stones
     path = path or [(w * 0.5, -1), (w * 0.35, d * 0.45), (w * 0.55, d * 0.75)]
-    open_cells = (inside - terr)
+    open_cells = inside - terr - set(reserve)
     pcells = {c for c in open_cells if _polyline_dist(c[0] - x + 0.5, c[1] - z + 0.5, path) < 1.1}
     for c in sorted(pcells):
         if c in used:
@@ -1585,8 +1592,11 @@ def landscaped_base(m: Model, x: int, y: int, z: int, w: int, d: int, seed: int 
         c = rng.choice(sorted(grass - flora))
         if any((c[0] + a, c[1] + b) in flora | spill for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2)):
             continue
+        if any((c[0] + a, c[1] + b) in reserve or (c[0] + a, c[1] + b) not in cells - ring0
+               for a in (-1, 0, 1) for b in (-1, 0, 1)):
+            continue                     # what stands on the reserve, or the frame, would meet its leaves
         m.on_stud('6141', DARK_GREEN if made_in('6141', DARK_GREEN) else GREEN, c[0], top, c[1], note='tuft stem')
-        m.on_stud('32607', rng.choice((GREEN, BRIGHT_GREEN, LIME)), c[0], top + 1, c[1], rng.choice((0, 120)),
+        m.on_stud('32607', rng.choice((GREEN, BRIGHT_GREEN, LIME)), c[0], top + 1, c[1], rng.choice((0, 90, 180, 270)),
                   note='tuft')
         flora.add(c)
     _turf(m, grass - flora, top, tm, rng)

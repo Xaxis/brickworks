@@ -42,8 +42,10 @@ def _cottage_demo(name, roof, seed) -> Model:
     """A roof shown on a cottage of the library's own half-timbered walls (the roof is the technique; the
     walls show it where it belongs)."""
     m = Model(name)
-    lib2.plinth(m, 0, 0, 16, 16)
-    lib2.cottage(m, 2, 1, 4, 11, 8, roof, seed=seed)
+    footprint = {(2 + i, 3 + k) for i in range(11) for k in range(8)}
+    ground = lib2.landscaped_base(m, 0, 0, 0, 16, 16, seed=seed + 10, path=[(6.5, 17.0), (6.0, 12.0)],
+                                  terrace=False, reserve=footprint)
+    lib2.cottage(m, 2, ground['top'], 3, 11, 8, roof, seed=seed)
     return m
 
 
