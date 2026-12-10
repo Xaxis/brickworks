@@ -4121,7 +4121,8 @@ func _on_account_changed() -> void:
 	# the state is UNREACHABLE, not SIGNED_OUT, and a test of SIGNED_OUT
 	# alone left the part in hand there (uprightfit_probe).
 	var signed_in_now: bool = _account.signed_in()
-	if _was_signed_in and not signed_in_now and _verbs != null and _builder != null:
+	var signed_out_now: bool = _was_signed_in and not signed_in_now
+	if signed_out_now and _verbs != null and _builder != null:
 		if _builder.is_carrying():
 			_verbs.put_away()
 		_builder.drop_figure()
@@ -4141,11 +4142,17 @@ func _on_account_changed() -> void:
 	_maybe_open_settings()
 	_maybe_join_together()
 	# Signed out: what the first screen asked as them goes with it, the pins
-	# asked ahead of its rows too.
-	if not _account.signed_in():
+	# asked ahead of its rows too. Only on the way out: the first screen opens
+	# for a guest too (the studio is anybody's), and the account telling it is
+	# signed out, as it comes to be known, closed a guest's Welcome back.
+	if not signed_in_now:
 		_pins_ahead.clear()
-		if _studio_start != null:
+		if signed_out_now and _studio_start != null:
 			_studio_start.call("forget")
+	# Signed in while it is up, opened before the account was known: what came
+	# back, the week's build and the pins asked again, as them.
+	elif _studio_start != null:
+		_studio_start.call("signed_in")
 	_maybe_start()
 	_tell_connector_who()
 
@@ -4300,7 +4307,7 @@ func challenge_about() -> Dictionary:
 	return _challenge_line.call("about")
 
 
-## Tools › This month's challenge…: its rules over the model, ticked on it,
+## Tools › Challenge › This month's challenge…: its rules over the model, ticked on it,
 ## with Test it, Publish to enter and See the challenge (ChallengeLine). The
 ## command search had nothing for "challenge" (uxaudit5): it was only a line
 ## of the bell's, gone once read.
@@ -13309,6 +13316,11 @@ func _seat_tools() -> bool:
 		_tool_column.visible = false
 		_tool_column.theme_type_variation = &"FrameLeft"
 		_tool_column.custom_minimum_size.x = SIMULATE_WIDTH
+		# Its own width again, as it was made: the right column's lend gives
+		# it the column's whole width (EXPAND_FILL), and kept beside the model
+		# it took half the row from the model's room, so the Booklet's page
+		# was drawn 612 of 1440 wide where it had been 826 (reds9, bookletws).
+		_tool_column.size_flags_horizontal = Control.SIZE_FILL
 		var beside: Control = _bin_dock.get_parent() as Control
 		beside.add_child(_tool_column)
 		beside.move_child(_tool_column, _bin_dock.get_index() + 1)
@@ -14362,8 +14374,11 @@ func _show_notices() -> void:
 
 
 ## Each note of the strip as a line of the bell's list (Notices): shown, its
-## words and its first button's; gone, its line gone. Each note kept where it
-## was made, for what it does: only its showing moves.
+## words and its first button's, or every choice a note names as its own
+## (bell_acts: both of the storage offer's downloads, the full account's
+## Delete old models and See Pro), the bell having kept one button a line
+## (reds4, 12-09). Gone, its line gone. Each note kept where it was made, for
+## what it does: only its showing moves.
 func _notes_to_bell() -> void:
 	for note: Node in _notices.get_child(0).get_children():
 		var line := note as Control
@@ -14382,9 +14397,16 @@ func _notes_to_bell() -> void:
 		var said: String = " ".join(words).strip_edges()
 		if said.is_empty():
 			continue
+		if line.has_method(&"bell_acts"):
+			act.assign((line.call(&"bell_acts") as Array).filter(func(choice: Button) -> bool:
+				return choice.visible and not choice.text.strip_edges().is_empty()))
 		var button: Button = act[0] if not act.is_empty() else null
+		var more: Array = []
+		for choice: Button in act.slice(1):
+			more.append([choice.text, func() -> void: choice.pressed.emit()])
 		Notices.post(key, said, button.text if button != null else "",
-			(func() -> void: button.pressed.emit()) if button != null else Callable())
+			(func() -> void: button.pressed.emit()) if button != null else Callable(), "", "", false, false,
+			"", Callable(), more)
 
 
 ## [param node]'s words in sight, and its buttons with words, in order.

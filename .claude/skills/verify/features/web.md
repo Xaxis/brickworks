@@ -1864,7 +1864,15 @@ plan with Claude as the client.
   accent as words and as a tint, and the landing kit: `.badge`, `.callout`,
   `.glyph`, `.features`, `.steps`, `.split`, `.ba`, `.tier` and `.ticks`,
   `.table.matrix`, `.closing`, `.halo`, `.section` with `h2.title` at
-  `--t-section`; the footer four columns; `_kit` shows each, and
+  `--t-section`; the footer four columns, then (sitefoot, 2026-12-10) a
+  bar under a hairline, "© 2026 Brickworks" at its start in the build's
+  years (`tools/site_shell.py` `dated`, re-dated by `tools/site.py` and
+  `tools/package_api.sh` at deploy; `tests/test_site_shell.py`), the theme
+  and language at its end, and the LEGO/LDraw notice under it, no AI app
+  named (`tests/test_assistant_pages.py`; their makers at /terms#notices).
+  Look: `heavy node tools/web/page_shot.mjs --file=web/faq.html --full
+  --sizes=390x844,1440x900 --scheme=dark|light`, the page's foot (sitefoot's
+  pictures: bench/results/sitefoot-2026-12-10/); `_kit` shows each, and
   `design_flow` judges them there): the
   site's controls, in one place and both schemes: a field (every input,
   select, textarea and file picker, styled by element at zero specificity,
@@ -5371,11 +5379,27 @@ plan with Claude as the client.
   drawing taken back (`webglcontextlost` on the canvas, as iOS does to a tab
   left in the background) is never Godot's alert: the loading screen comes
   back, the working model is written (`brickworksKeepNow`), and the page
-  never reloads on its own (phonefeel3, pfrev2): it says the work is kept,
-  with Reload (`#again`, the site's primary button), only while
-  `brickworksUnstored()` is 0, and otherwise that the latest changes are not
-  in this browser's storage yet, with Reload anyway; the words follow the
-  storage both ways while the screen is up. A write is stored only once
+  says the work is kept, with Reload (`#again`, the site's primary button),
+  only while `brickworksUnstored()` is 0, and otherwise that the latest
+  changes are not in this browser's storage yet, with Reload anyway; the
+  words follow the storage both ways while the screen is up. And the studio
+  opens again by itself (reds9, 2026-12-10; before it the reload was only
+  the person's, phonefeel3/pfrev2): the moment `brickworksUnstored()` is 0
+  and the page is in view it says "Your work is kept: the studio is opening
+  again" and reloads, and the studio opens the tab's model from that
+  storage. Once a tab in five minutes (sessionStorage
+  `brickworks.drawingReopened`, set before the reload): a second loss in
+  that time, or a tab whose sessionStorage cannot be written, waits on the
+  person's Reload, so a device that takes the drawing at every load never
+  loops. Godot cannot rebuild its GL objects in a restored context, so a
+  reload is how the drawing comes back. Proven in a browser by
+  `tools/web/drawing_back_flow.mjs` (preview check `drawing_back`: the car
+  with an edit not yet autosaved, WEBGL_lose_context, the page back by
+  itself drawing the same parts and name, then a second loss waiting on
+  Reload). A test browser's GPU process dying (SwiftShader SIGSEGV, a
+  `coredumpctl` core) is what took rel-m420 and rel-m424's placing:
+  `placing_flow` hears `webglcontextlost` and says so rather than failing
+  at its next search. A write is stored only once
   IndexedDB's copy hashes the same as the SHA-256 the app told with it
   (`brickworksWrote(path, size, sha)`, `ModelStore._tell_page_wrote`); a
   copy of the same length is not it. With no `crypto.subtle` (no hash) a
@@ -5398,8 +5422,10 @@ plan with Claude as the client.
   as the app does (aufbewahrt, se conserva), never Save's words. Proven
   without a browser by `tools/web/pfrev2_watch_check.mjs` (5 writes, none
   said stored before its bytes land) and `tools/web/pfrev2_drawing_check.mjs`
-  (10 cases: no reload of its own, "kept" never said while the store holds
-  an older copy, the words at the end true), both on the shell as written
+  (11 cases: a reload of its own only once the store holds the latest
+  model, once a tab, only in view, never with the storage full or no
+  sessionStorage; "kept" never said while the store holds an older copy;
+  the words at the end true), both on the shell as written
   over fake-indexeddb (`FAKE_INDEXEDDB=…/fake-indexeddb/auto/index.mjs node
   tools/web/pfrev2_watch_check.mjs src/boot/shell.html`), and
   `tools/web/phonefeel4_store_check.mjs` (pfrev3's store check with the

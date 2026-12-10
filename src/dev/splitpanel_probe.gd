@@ -305,9 +305,19 @@ func _inspector(tag: String) -> void:
 	_check("a part selected: its card over the facts, the handle between (%.0f tall)" % split.second_tall(),
 		handle.is_visible_in_tree() and split.first().visible and facts.is_visible_in_tree()
 		and absf(split.second_tall() - split.default_tall) < 1.0)
-	_check("...out of the box the facts wholly in their region, none under the fold (%s in %s)" % [
+	# The selection comes whole first (reds4, 12-09: at 1280 x 720 the facts'
+	# whole height put Clone, Hide and Delete behind the card's scroller): the
+	# facts whole where the card leaves them the room, else the room it
+	# leaves, its every box in sight above them and the rest of the facts in
+	# their own scroll.
+	var card: ScrollContainer = split.first() as ScrollContainer
+	var card_whole: bool = card.get_v_scroll_bar().max_value - card.get_v_scroll_bar().page <= 1.0
+	var facts_whole: bool = split.second().get_global_rect().grow(0.5).encloses(facts.get_global_rect())
+	_check("...out of the box the selection's card whole (%s) and the facts %s (%s in %s)" % [
+		card_whole, "wholly in their region" if facts_whole else "in the room it leaves, scrolling",
 		facts.get_global_rect(), split.second().get_global_rect()],
-		split.second().get_global_rect().grow(0.5).encloses(facts.get_global_rect()))
+		card_whole and (facts_whole or absf(split.first().size.y
+			- (card.get_child(0) as Control).get_combined_minimum_size().y) <= 1.0))
 	var was: float = split.second_tall()
 	await _drag(handle, -60.0)
 	_check("dragged up 60: the facts 60 taller (%.0f to %.0f)" % [was, split.second_tall()],

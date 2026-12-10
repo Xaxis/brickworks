@@ -88,10 +88,22 @@ func _run() -> void:
 			"group": str(control.get_meta("group", ""))})
 	_out["toolbar"] = buttons
 	await _picture("window")
-	# Made again from nothing, as the window first makes it.
+	# Made again from nothing, as the window first makes it. Since studio2
+	# (12-07) that is the studio frame's tool bar: the registry's Toolbar above
+	# is made only when something asks for its words, out of sight (buildlazy),
+	# so timing it timed a bar no person waits for (reds9). A tree without the
+	# frame makes the Toolbar, as it did.
+	var frame: Node = _main.get("_frame") if "_frame" in _main else null
+	var frame_bar: Node = frame.get("tool_bar") if frame != null and "tool_bar" in frame else null
 	var started: int = Time.get_ticks_usec()
-	var fresh := Toolbar.new()
-	fresh.shell = _shell
+	var fresh: Control
+	if frame_bar != null:
+		fresh = (frame_bar.get_script() as GDScript).new()
+		fresh.set("commands", frame_bar.get("commands"))
+		fresh.set("shell", _shell)
+	else:
+		fresh = Toolbar.new()
+		fresh.set("shell", _shell)
 	fresh.visible = true
 	_main.add_child(fresh)
 	await RenderingServer.frame_post_draw
@@ -206,8 +218,20 @@ func _run() -> void:
 	for tool: Array in PhoneShell.TOOLS:
 		phone_bar.append({"id": str(tool[0]), "name": str(tool[1])})
 	_out["phone_bar"] = phone_bar
+	# The tiles of one command each: PhoneShell.QUICK until uxfixI (12-09)
+	# made More a grid of features and the list Commands.MORE_TILES, which
+	# QUICK had only named. Read by name where the tree has it, so this one
+	# copy still parses in both: a constant named in the code that a tree
+	# lacks is a parse error, and the probe then checked nothing (reds9).
+	var quick: Array = []
+	var phone_made: Dictionary = (load("res://src/ui/phone_shell.gd") as GDScript).get_script_constant_map()
+	if phone_made.has("QUICK"):
+		quick = phone_made["QUICK"]
+	elif registry != null:
+		quick = registry.get_script_constant_map().get("MORE_TILES", [])
+	_check("More's tiles of one command read off the tree (%d)" % quick.size(), not quick.is_empty())
 	var tiles: Array = []
-	for item: String in PhoneShell.QUICK:
+	for item: String in quick:
 		var command: Variant = _shell.command(item)
 		tiles.append({"id": item, "name": command.words if command != null else item})
 	_out["more_tiles"] = tiles
