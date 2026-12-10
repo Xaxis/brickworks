@@ -2378,13 +2378,14 @@ details.qa > div p { margin: 0 0 10px; }
 .foot-prefs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
 .foot-lang { position: relative; display: inline-flex; align-items: center; }
 .foot-lang .icon { position: absolute; left: 12px; width: 16px; height: 16px; color: var(--ink-soft); pointer-events: none; }
-.foot-lang select { padding-left: 36px; font-size: var(--t-small); }
+/* A field as every field is (16 px words, design_flow), room for the globe. */
+.foot-lang select { padding-left: 36px; }
 /* On a phone, as on Menu there: the theme's three across the width, the
    language under them, as wide. */
 @media (width < 600px) {
 	.foot-prefs { order: -1; display: grid; flex-basis: 100%; }
 	.foot-prefs .segmented { display: grid; grid-template-columns: repeat(3, 1fr); }
-	.foot-lang select { width: 100%; font-size: var(--t-body); }  /* under 16 px a phone zooms into it */
+	.foot-lang select { width: 100%; }
 }
 .legal p { margin: var(--s-3) 0 0; max-width: 96ch; font-size: var(--t-micro); line-height: 1.6; color: var(--ink-faint); }
 .legal a { color: var(--ink-soft); }
