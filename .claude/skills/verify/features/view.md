@@ -3386,6 +3386,18 @@ picture the assistant is shown.
   needed. However it is laid, `main._art_laid` frames it, checks it on a
   worker and says "one piece" in the status line, and publishes
   `brickworksState.art` (parts, panels, pieces, ok).
+- `a render seen as it is drawn` (uxfixO 12-10, uxaudit7 #4): Render pressed
+  while the draft is still being drawn lets the draft finish and show (its set
+  up model is the render's: cancelled, the corner shop's was set up twice, the
+  panel black throughout), then each frame of a picture in one piece is shown
+  as it lands (`StudioRender.frame_landed`: the 8-bit picture of the frames so
+  far, on the card as an AtlasTexture of `_out`, never read back;
+  `RenderDialog.frames_shown`). "As in the window" (`view` "current") with
+  the whole model in the window (`StudioRender.sight_of`, `wholly_seen`) keeps
+  the window's direction and refits the model to the picture's shape
+  (`_fit`): a phone's tall view drew the shop a third of a 16:9 picture's
+  width. A close-up, or a saved view, is drawn as framed. Check: uxfixo_probe
+  (frames shown 2 or more, the shop 60% of the picture or more; at 390x844).
 - `photo-real render` (File, Render…, and the toolbar's camera;
   `src/ui/render_dialog.gd`): a picture or a turntable of the model worth
   keeping, Studio's Eyesight and Mecabricks' Workshop being the bar. The panel's

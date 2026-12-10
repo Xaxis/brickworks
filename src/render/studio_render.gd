@@ -65,6 +65,12 @@ signal piece_done(piece: Image, at: Vector2i)
 ## An animation's frame [param n] about to be drawn from [param shot]
 ## ([method animate]): where its camera stands and its lens, frame by frame.
 signal frame_shot(n: int, shot: Shot)
+## A picture in one piece has [param n] of its [param of] frames drawn:
+## [param shown] is it as it stands, those frames averaged, on the card and
+## never read back, for the Render panel to show each as it lands. The panel
+## stayed black (grey on a phone) for the whole of a render until the last
+## frame was read back (uxaudit7 #4).
+signal frame_landed(shown: Texture2D, n: int, of: int)
 
 const SUM := preload("res://src/render/studio_sum.gdshader")
 const RESOLVE := preload("res://src/render/studio_resolve.gdshader")
@@ -1789,8 +1795,20 @@ func aim(settings: RenderSettings, bounds: AABB, turning: bool = false,
 	var seen: bool = kept or eye != null
 	var from: Transform3D = settings.eye_transform if kept \
 		else (eye.global_transform if eye != null else Transform3D())
-	if view == "current" and seen and not settings.on_what_moves and not (
-			settings.eye_orthogonal if kept else eye.projection == Camera3D.PROJECTION_ORTHOGONAL):
+	var square: bool = settings.eye_orthogonal if kept \
+		else (eye != null and eye.projection == Camera3D.PROJECTION_ORTHOGONAL)
+	if view == "current" and seen and not settings.on_what_moves and not square \
+			and wholly_seen(from, frame, settings.eye_sight if kept else sight_of(eye)):
+		# The whole model in sight: the window's direction, the model refitted
+		# to the picture's shape. Kept at the window's distance through a 16:9
+		# lens, a phone's tall view of the corner shop came out a third of the
+		# picture's width in a white field (uxaudit7 #4).
+		shot.basis = from.basis.orthonormalized()
+		shot.origin = _fit(shot.basis, frame, shot.fov, aspect) if points.is_empty() \
+			else _fit_points(shot.basis, points, shot.fov, aspect)
+	elif view == "current" and seen and not settings.on_what_moves and not square:
+		# Closer than the whole model (a detail looked at), or a view saved
+		# with it: framed as the window frames it.
 		var forward: Vector3 = -from.basis.z.normalized()
 		var focus: Vector3 = settings.eye_focus if kept else (eye.call("focus_now")
 			if eye.has_method("focus_now") else frame.get_center())
@@ -1852,6 +1870,51 @@ static func _looking_from(direction: Vector3) -> Basis:
 
 ## Back the camera off until every corner of [param box] is inside the
 ## frame, then slide it so the model is in the middle of it.
+## What [param camera] shows the person of its view, as the tangents of the
+## angles off its axis, x to the right and y up: the part of the window the
+## model is seen in (CadCamera.seen_rect, the lens shifted to its middle), or
+## the whole window. Rect2() where that cannot be told (straight-on, or a
+## camera out of the tree).
+static func sight_of(camera: Camera3D) -> Rect2:
+	if camera == null or not camera.is_inside_tree() \
+			or camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		return Rect2()
+	var rect: Rect2 = camera.call("seen_rect") if camera.has_method("seen_rect") \
+		else camera.get_viewport().get_visible_rect()
+	var to_eye: Basis = camera.global_transform.basis.orthonormalized().inverse()
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	for corner: Vector2 in [rect.position, rect.end]:
+		var way: Vector3 = camera.call("ray_normal", corner) if camera.has_method("ray_normal") \
+			else camera.project_ray_normal(corner)
+		var seen: Vector3 = to_eye * way
+		if seen.z > -0.0001:
+			return Rect2()
+		var at := Vector2(seen.x / -seen.z, seen.y / -seen.z)
+		low = low.min(at)
+		high = high.max(at)
+	return Rect2(low, high - low)
+
+
+## Whether every corner of [param box] is in [param sight] ([method sight_of])
+## from [param eye], give or take a tenth of the sight: the whole model was
+## in the window, not a detail of it looked at close.
+static func wholly_seen(eye: Transform3D, box: AABB, sight: Rect2) -> bool:
+	if sight.size.x <= 0.0 or sight.size.y <= 0.0 or box.size == Vector3.ZERO:
+		return false
+	var room: Rect2 = sight.grow_individual(sight.size.x * 0.1, sight.size.y * 0.1,
+		sight.size.x * 0.1, sight.size.y * 0.1)
+	var basis: Basis = eye.basis.orthonormalized()
+	for n: int in 8:
+		var point: Vector3 = _corner(box, n) - eye.origin
+		var depth: float = -point.dot(basis.z)
+		if depth <= 0.0:
+			return false
+		if not room.has_point(Vector2(point.dot(basis.x) / depth, point.dot(basis.y) / depth)):
+			return false
+	return true
+
+
 static func _fit(basis: Basis, box: AABB, fov: float, aspect: float) -> Vector3:
 	var corners := PackedVector3Array()
 	for n: int in 8:
@@ -2636,6 +2699,14 @@ func _picture(settings: RenderSettings, from: float, to: float, words: String = 
 	var step: int = 0
 	_resolve_material.set_shader_parameter("dither", 1.0 if samples > 1 else 0.0)
 	_resolve_material.set_shader_parameter("sum_tex", _sums[(samples - 1) % 2].get_texture())
+	# Each frame shown as it lands (frame_landed): the 8-bit picture made of
+	# the frames so far after each, not only after the last. A picture in
+	# pieces shows each piece as it is put in (piece_done).
+	var live: AtlasTexture = null
+	if tiles.size() == 1 and frame_landed.get_connections().size() > 0:
+		live = AtlasTexture.new()
+		live.atlas = _out.get_texture()
+		live.region = Rect2(Vector2(margin, margin), Vector2(picture))
 	for tile: Rect2i in tiles:
 		for sample: int in samples:
 			var pixel := Vector2.ZERO
@@ -2653,10 +2724,14 @@ func _picture(settings: RenderSettings, from: float, to: float, words: String = 
 			var views: Array = [_scene, _sums[which]]
 			if sample == 0:
 				views.append(_base)
-			if sample == samples - 1:
+			if sample == samples - 1 or live != null:
+				if live != null:
+					_resolve_material.set_shader_parameter("sum_tex", _sums[which].get_texture())
 				views.append(_out)
 			if not await _draw(views):
 				return null
+			if live != null:
+				frame_landed.emit(live, sample + 1, samples)
 			if OS.has_feature("web") and samples > 1 and sample < samples - 1:
 				# Wait for this frame here, not for all of them at the end: a
 				# browser queues the drawing and hands back control, and the
