@@ -4284,6 +4284,44 @@ func _share_wanted() -> void:
 		_share_panel.open()
 
 
+## Share it (the first build's end, the bell's offer at a model's first
+## save; firstshare, growth1's PLAN § 2: not one of 40 people had ever shared
+## a model): the Share panel opened on the model and, while it has no link,
+## published by link in the same press, not listed (the gallery is the
+## person's to choose in the panel), so the link stands with Copy link and
+## See its page as soon as it answers. Signed out, the panel's own door asks
+## for the account, saying what for (SharePanel: Sign in to publish).
+func share_it() -> void:
+	if not _viewing.is_empty() or not _built:
+		return
+	if not _share_panel.visible:
+		_share_panel.open()
+	if _store.share_id.is_empty() and _account != null and _account.signed_in():
+		_share_panel.call("publish")
+
+
+## A model's first save, offered Share it once, in the bell's list: never
+## over the model (docs/STUDIO_LAYOUT.md) and never in the way. Not for a
+## model with a link already, nor while Build your first model runs, whose
+## end card offers it in place.
+func _offer_share(name: String) -> void:
+	if not _store.first_save or not _store.share_id.is_empty() or not _viewing.is_empty():
+		return
+	if _shell.first_build != null and _shell.first_build.is_running():
+		return
+	# The model it names, kept with it: pressed once another model is open
+	# (another tab, File, Open), it shares nothing and says so, never the
+	# model open then under this one's offer.
+	var offered: int = _store.model_now()
+	Notices.post("share_offer", tr("“%s” is saved. Share it with a link?") % name, tr("Share it"),
+		func() -> void:
+			if _store.model_now() != offered:
+				_bar.say(tr("“%s” is not the model open now: open it, then Share.") % name)
+				return
+			share_it(),
+		tr("Anyone can open the link, with no account."), "share")
+
+
 ## Turn this run into a shared model's viewer (/app?view=<id>).
 ##
 ## The builder's bars, panels and tools go out of sight, the viewer's own
@@ -9842,6 +9880,7 @@ func _build_ui() -> void:
 	# And at any Save: the model is then the file it wrote, and Keep mine acts
 	# only on the file the offer was raised for (rfrev3 L2).
 	_store.saved.connect(func(_name: String) -> void: _reload_offer.dismiss())
+	_store.saved.connect(_offer_share)
 	_store.saved_by_another.connect(_reload_offer.offer)
 	# The working model could not be opened at start-up and was kept, not
 	# written over: said, with where it is (ModelStore.restore).

@@ -562,7 +562,14 @@ geometry in front of them.
   "32" lists first over a second, then seconds more (sketchfast); now 0.1 ms a
   sketch and 0.4 a baseplate (`bin_sketch_probe`). A part that cannot be drawn
   (no geometry, a failed fetch) shows a brick outline and "no preview", and is
-  tried again after 30 s if it comes back into sight. The bin tells
+  tried again after 30 s if it comes back into sight. A picture is the part in
+  its own colour on both renderers: the plastic shader's `tint_override` and
+  `finish_override` are handed `BrickWorld.shader_colour` (a Vector4), since a
+  Color was taken to linear by Forward+ on its way in and again by the shader,
+  and the desktop's pictures came out dark (Dark Bluish Grey's top 51 against
+  the web's 143; reds6, `tools/probe.sh thumb_light` and `PROBE_COMPAT=1
+  tools/probe.sh thumb_light`; the element dialog and the print designer draw
+  through the same uniforms). The bin tells
   `PartThumbnails.watch` which tiles are in sight (`ThumbTile.Sight`: the rows on
   screen, then a screenful below, then half above) and only those are drawn or
   fetched, in that order; `PartLibrary.prefer` puts their fetches ahead of ones

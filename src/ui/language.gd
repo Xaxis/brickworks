@@ -694,11 +694,27 @@ class Words extends Translation:
 		var first: String = text.get_slice(" ", 0)
 		var partial: String = ""
 		var partial_kept: Array = []
-		for key: String in [first, ""]:
+		# The patterns that begin with the line's first word, then those that
+		# begin with a place. And between them, a sentence raised at its start
+		# ("Undid: moved 1 part") as its lowered entry ("undid: %s"), raised
+		# again: before any pattern that begins with a place, which took the
+		# whole sentence into its place ("%s part" over "Undid: moved 1") and
+		# drew "Rückgängig gemacht: 1 verschoben Teil" (reds5). A line's own
+		# head is the longest whole phrase it begins with; what follows it is
+		# said inside it.
+		var heads: Array = [[first, text, false]]
+		var lowered: String = text.left(1).to_lower() + text.substr(1)
+		if worded and lowered != text:
+			heads.append([lowered.get_slice(" ", 0), lowered, true])
+		heads.append(["", text, false])
+		for head: Array in heads:
+			var key: String = head[0]
+			var line: String = head[1]
+			var raise: bool = head[2]
 			for pattern: Array in _patterns.get(key, []):
 				if bool(pattern[3]) != worded:
 					continue
-				var found: RegExMatch = (pattern[0] as RegEx).search(text)
+				var found: RegExMatch = (pattern[0] as RegEx).search(line)
 				if found == null:
 					continue
 				var first_way: Array[String] = []
@@ -723,10 +739,13 @@ class Words extends Translation:
 						continue
 					if not refused:
 						# The first that leaves nothing in English, else the first.
+						var said: String = _filled(form, taken)
+						if raise:
+							said = said.left(1).to_upper() + said.substr(1)
 						if left.is_empty():
-							return _filled(form, taken)
+							return said
 						if partial.is_empty():
-							partial = _filled(form, taken)
+							partial = said
 							partial_kept = left
 					# Its places split where the line allows another way, a
 					# place's words having the pattern's own in them: "with %s
@@ -737,7 +756,7 @@ class Words extends Translation:
 					# name may stand: "the %s in %s" over "the Hat with Hair in
 					# Braid in red" first reads "Braid in red" as the colour.
 					if tried == 1 and worded and depth < 2 and (pattern[5] as PackedStringArray).size() > 2:
-						for way: Array[String] in _splits(text, pattern[5], pattern[6], 12):
+						for way: Array[String] in _splits(line, pattern[5], pattern[6], 12):
 							if way != first_way:
 								ways.append(way)
 		kept.append_array(partial_kept)

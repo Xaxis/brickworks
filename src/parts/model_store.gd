@@ -280,7 +280,16 @@ var _pending: bool = false
 ## The autosave holds the model as it stands: written since the last change.
 var _autosave_is_model: bool = false
 
+## The person's own Save or Save as went through (both said by [method _say_saved]).
 signal saved(name: String)
+## What the page is told on the web at a person's save, as the signal is
+## emitted: web/tally.js counts it (save, first_save). Told by the save, not
+## read from the writes under models/: a model the account sends down
+## (CloudModels), a version and a copy kept of a model that could not open
+## are written there too and are nobody's save, and the page is told a write
+## by the browser's own path (/userfs/...), which the tally's old test for
+## "user://models/" never matched: 0 saves counted from 11-18 (firstshare).
+const SAVED_JS := "dispatchEvent(new Event(\"brickworks:saved\"))"
 ## A file of the person's models was written, by Save or a session's
 ## save_model: the account is sent it too (CloudModels).
 signal kept_save(path: String)
@@ -1433,9 +1442,23 @@ func save_as(name: String, over: bool = false, to: String = "") -> bool:
 		_keep_stored(path.get_base_dir(), name, moment)
 		_saved_beside(replaced)
 		_autosave_follows(was)
-		saved.emit(name)
+		_say_saved(name, str(was[1]).is_empty())
 		return true
 	return false
+
+
+## Whether the last save was the model's first: it had no file of its own
+## before it. Main offers Share it once then (firstshare).
+var first_save: bool = false
+
+
+## [signal saved], and on the web the page told ([constant SAVED_JS]);
+## [param first]: the model had no file of its own before ([member first_save]).
+func _say_saved(name: String, first: bool) -> void:
+	first_save = first
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval(SAVED_JS, true)
+	saved.emit(name)
 
 
 ## The autosave written again at the next frame when a save changed the
@@ -7399,7 +7422,7 @@ func _save_as_paced(name: String, job: Working.Job, over: bool, model: int, to: 
 		_keep_stored(path.get_base_dir(), name, moment)
 		_saved_beside(replaced)
 		_autosave_follows(was)
-		saved.emit(name)
+		_say_saved(name, str(was[1]).is_empty())
 		return true
 	return false
 

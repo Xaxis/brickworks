@@ -416,19 +416,14 @@ function watchStudio() {
   // A part put down or a model saved: counted, the first timed from when
   // the studio came up.
   const firstOf = (what) => one("milestone", `first_${what}`, performance.now() - since);
-  const wrote = window.brickworksWrote;
-  if (typeof wrote === "function" && !wrote.brickworksTally) {
-    const watching = function (path) {
-      if (/^user:\/\/models\//.test(String(path || ""))) {
-        count("save", "model");
-        acted("save", "model");
-        if (saves++ === 0) firstOf("save");
-      }
-      return wrote.apply(this, arguments);
-    };
-    watching.brickworksTally = true;
-    window.brickworksWrote = watching;
-  }
+  // The person's Save or Save as, as the studio says it (ModelStore.SAVED_JS):
+  // never a write under models/, which the account's own downloads and the
+  // versions also make.
+  addEventListener("brickworks:saved", () => {
+    count("save", "model");
+    acted("save", "model");
+    if (saves++ === 0) firstOf("save");
+  });
 
   const tick = () => {
     const s = window.brickworksState;
