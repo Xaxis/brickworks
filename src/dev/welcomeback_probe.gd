@@ -18,7 +18,9 @@
 ## (a) Signed in with nothing saved here and nothing kept with the account:
 ##     Welcome back (StudioStart), never the first visit's card (FirstWelcome).
 ## (b) By their name, with New model and Open… at its head, and Continue's
-##     line that a model saved is there next time on any device.
+##     line that a model saved is there next time on any device, under no
+##     Continue heading; the gallery's six in whole rows inside the card
+##     (uxaudit8 #9: five in a row and the sixth alone under them).
 ## (c) Shared by you: the account's links, each a tile.
 ## (d) Open… opens File, Open.
 ## (e) A link of theirs pressed opens it as their own at its link (its
