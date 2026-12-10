@@ -1880,18 +1880,17 @@ static func _looking_from(direction: Vector3) -> Basis:
 ## the whole window. Rect2() where that cannot be told (straight-on, or a
 ## camera out of the tree).
 static func sight_of(camera: Camera3D) -> Rect2:
-	if camera == null or not camera.is_inside_tree() \
+	# The window's own camera (CadCamera) only: its lens is shifted to the seen
+	# rect, and Godot's own rays ignore the shift (tests/test_lens.py).
+	if camera == null or not camera.is_inside_tree() or not camera.has_method("ray_normal") \
 			or camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
 		return Rect2()
-	var rect: Rect2 = camera.call("seen_rect") if camera.has_method("seen_rect") \
-		else camera.get_viewport().get_visible_rect()
+	var rect: Rect2 = camera.call("seen_rect")
 	var to_eye: Basis = camera.global_transform.basis.orthonormalized().inverse()
 	var low := Vector2(INF, INF)
 	var high := Vector2(-INF, -INF)
 	for corner: Vector2 in [rect.position, rect.end]:
-		var way: Vector3 = camera.call("ray_normal", corner) if camera.has_method("ray_normal") \
-			else camera.project_ray_normal(corner)
-		var seen: Vector3 = to_eye * way
+		var seen: Vector3 = to_eye * (camera.call("ray_normal", corner) as Vector3)
 		if seen.z > -0.0001:
 			return Rect2()
 		var at := Vector2(seen.x / -seen.z, seen.y / -seen.z)
