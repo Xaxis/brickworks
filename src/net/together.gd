@@ -848,11 +848,15 @@ func remove(who: String) -> void:
 		return
 	var name: String = _name_of(who)
 	var got: Array = await _ask("remove", {"s": _token, "who": who})
-	if int(got[0]) == 200:
-		people = TogetherWords.people((got[1] as Dictionary)["people"]) \
-			if (got[1] as Dictionary).has("people") else people
-		changed.emit()
-		removed.emit(who, name, parts_of(who).size())
+	if int(got[0]) != 200:
+		# Said, never let go of quietly: the × pressed and nothing changed
+		# read as done (togetherguest's flow, a sign-in check timed out).
+		said.emit(_trouble(got, "Could not take %s out" % name))
+		return
+	people = TogetherWords.people((got[1] as Dictionary)["people"]) \
+		if (got[1] as Dictionary).has("people") else people
+	changed.emit()
+	removed.emit(who, name, parts_of(who).size())
 
 
 ## The bricks [param who] put down that are still in the model.

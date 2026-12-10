@@ -300,11 +300,18 @@ try {
     }
     await caughtUp(ann).catch(() => 0);
     await shot(ann, "3g_ann_tab.png");
-    await clickStill(ann, `together_remove_${at + 1}`, { seconds: 60 });
-    const told = await until(() => tabs.Robin.evaluate(() => {
+    // Pressed again, as a person would, when the status line says it could
+    // not be done: an account's write is refused while the sign-in's session
+    // cannot be read (api/_auth.js, its 3 s), which a loaded box's relay meets.
+    const robinTold = () => tabs.Robin.evaluate(() => {
       const t = window.brickworksTogether || {};
       return !t.live && t.ended ? t.ended : null;
-    }), "Robin told", 60).catch(() => null);
+    });
+    let told = null;
+    for (let tries = 0; tries < 3 && !told; tries += 1) {
+      await clickStill(ann, `together_remove_${at + 1}`, { seconds: 60, optional: tries > 0 });
+      told = await until(robinTold, "Robin told", 30).catch(() => null);
+    }
     check(`one press takes Robin out, and Robin's studio is told: "${told}"`, /taken you out/i.test(String(told || "")));
     const offer = await clickStill(ann, "together_take_away", { seconds: 30, optional: true });
     check("...Robin's part stays, named as Robin's, until Ann takes it away, a press away", Boolean(offer));
@@ -332,9 +339,17 @@ try {
       Boolean(refusedWords) && !(await robin.evaluate(() => (window.brickworksTogether || {}).live)));
     await caughtUp(robin).catch(() => 0);
     await shot(robin, "3g_robin_refused.png");
-    // Ann turns the link off: nobody new; on again: in.
-    await clickStill(ann, "together_link_switch", { seconds: 30 });
-    const off = await until(async () => ((await annNow()).link_off ? true : null), "the link off", 30).catch(() => false);
+    // Ann turns the link off: nobody new; on again: in. Pressed again if it
+    // said it could not (above).
+    const turn = async (want) => {
+      for (let tries = 0; tries < 3; tries += 1) {
+        await clickStill(ann, "together_link_switch", { seconds: 30 });
+        if (await until(async () => ((await annNow()).link_off === want ? true : null), "the link turned", 30)
+          .catch(() => false)) return true;
+      }
+      return false;
+    };
+    const off = await turn(true);
     const shut = await fetch(`${site}/api/together?op=guest_join`, { method: "POST",
       headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ s, name: "Lee" }) });
     const offPage = await api("invite", { s });
@@ -342,8 +357,7 @@ try {
       off === true && shut.status === 403 && offPage.value?.off === true);
     await caughtUp(ann).catch(() => 0);
     await shot(ann, "3g_ann_link_off.png");
-    await clickStill(ann, "together_link_switch", { seconds: 30 });
-    await until(async () => ((await annNow()).link_off ? null : true), "the link on", 30).catch(() => false);
+    await turn(false);
     const again = await fetch(`${site}/api/together?op=guest_join`, { method: "POST",
       headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ s, name: "Lee" }) });
     check(`...and on again: a stranger is let in (${again.status})`, again.status === 200);

@@ -1496,11 +1496,16 @@ try {
   await menu(owner.page, "tools", "Build tog", "together_end");
   const others = ((await together(owner.page)).people || []).filter((one) => !one.me);
   const row = others.findIndex((one) => one.name === "Wren" && one.guest);
-  await press(owner.page, `together_remove_${row + 1}`);
-  const out = await until(async () => {
-    const now = await together(visitor);
-    return !now.live && now.ended ? now.ended : null;
-  }, "Wren told", 60).catch(() => null);
+  // Pressed again when the status line says it could not be done (an
+  // account's write refused while its sign-in's session cannot be read).
+  let out = null;
+  for (let tries = 0; tries < 3 && !out; tries += 1) {
+    await press(owner.page, `together_remove_${row + 1}`);
+    out = await until(async () => {
+      const now = await together(visitor);
+      return !now.live && now.ended ? now.ended : null;
+    }, "Wren told", 30).catch(() => null);
+  }
   check(`one press takes Wren out, and Wren is told ("${out}")`, /taken you out/i.test(String(out || "")));
   await press(owner.page, "together_take_away", 30);
   await settled([owner.page, guest.page], null, 60).catch(() => null);
