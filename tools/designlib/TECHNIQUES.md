@@ -115,6 +115,12 @@ caps. Gable walls are built up under each course. Joints are staggered course to
     (Pippin leaves those tiles off; the plate behind is hidden by the stack).
 - One plane with the roof's own trim, the boards hide the face's stepped top; at depth 8 a small gable has few
   pivot cells and the boards can stop 7-10 LDU short of the apex (depth 9: 2, depth 13: 0.8).
+- Still open: both rounds of critics want a slim, 1-wide board flush under the verge (10350's). A 1 x N plate
+  grips only along its middle, and no face cell's middle comes nearer than about 15 LDU under the roof (square
+  to it: the column's top stays 1 LDU clear of the roof across the whole stud, the cell's middle 10 under that).
+  Tried, a 1-wide board found no place at depth 9 or 18 and stopped 15-19 LDU short of the apex at others. A
+  slim board wants a pivot above the face's top cells (a bracket or clip on the sill, or a hinge plate at the
+  eave), not a face stud.
 
 ### A branching tree (`branching_tree(..., size='orchard' | 'big' | 'young')`)
 - Why: the critic on every earlier tree: "a topiary", "coral or a Christmas tree", "a head of broccoli", "no
@@ -136,7 +142,14 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   4 x 3 leaf and a tier each, no root buttresses.
 - Every part is checked as an oriented box against what is laid (and `clear`: what stands near, as a house or
   another tree); a limb takes the nearest lean that clears, then a smaller cluster, else it is left off and said;
-  `away` names sides no limb grows toward (a wall there).
+  `away` names sides no limb grows toward (a wall there). The roots yield to what already stands (a wall, a
+  base's edge): a root that would run into it is left off.
+- Near a roof: the roof audit takes any tilted plates, bricks and hinges leaning one way, joined in one piece,
+  for a roof's half. A limb leans like a half, and its limbs only lean along x or z, as the roofs do. A limb
+  leaning opposite a roof's half within 80 LDU, on the side it leans to, is read as its other half ("ridge gap"),
+  and one leaning the same way, steeper and below it, as a gambrel's lower half. Pippin's v27 failed so, the
+  orchard tree beside the store. Keep a limb that leans along a roof's line 80 LDU from that roof, or turn
+  the limb a quarter turn (`away`); a limb leaning across the roof's line never pairs.
 
 ### Shown on a cottage (`cottage`)
 - The three roofs' demos stand on a cottage of the library's own walls: four `timber_wall`s turned to face out
@@ -340,4 +353,5 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   photograph; `critics/`: a fresh critic per module. `pippin/`: Pippin Hollow rebuilt with the three
   (`pippin/gen8.py`, from ideas3's generator).
 - Two tools there: `tools/clash.py FILE.ldr` lists parts whose bodies, as oriented boxes, run into each other
-  (the audit's collision check in a second, before queueing it); `pippin/treespot.py` places trees in a scene.
+  (the audit's collision check in a second, before queueing it); `pippin/treespot.py` places trees in a scene,
+  and `pippin/treespot2.py` adds the roof audit's reading of a limb as a roof's half (above).

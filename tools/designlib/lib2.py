@@ -857,7 +857,9 @@ def snot_gable(m: Model, gx: int, y: int, z: int, depth: int, face: str, under, 
     two dark posts symmetric about the middle, no studs and no plate seams. Over the face's stepped top, on each
     side, a bargeboard: a 2-wide plate tiled smooth, turned in the gable's plane to the roof's pitch on one stud
     of the face (a 1 x 1 plate there instead of a tile, the pivot), its top edge 1-4 LDU under the roof all
-    along, so no stair-step shows: the front's board runs to the apex, the back's stops against it.
+    along, so no stair-step shows: the front's board runs to the apex, the back's stops against it. (A 1-wide
+    board grips only along its middle, which a face cell's middle never brings nearer than about 15 LDU under
+    the roof, square to it: tried, it found no board at depth 9 or 18 and stopped 15-19 LDU short at others.)
     lines: the roof's geometry (hinged_roof passes it): {'a', 'pin_y', 'pf', 'pb', 'T0'}; without it, no boards.
     Returns {'columns', 'cells', 'boards': [(side, plate, LDU under the roof, LDU short of its stop)]}."""
     rot = 3 if face == '-x' else 1                      # 32952's side studs face +z at rot 0
@@ -1203,12 +1205,21 @@ def bark_trunk(m: Model, x: int, y: int, z: int, layers: int, rng: random.Random
 def roots(m: Model, x: int, y: int, z: int, rng: random.Random, colours=((REDDISH_BROWN, 3), (DARK_BROWN, 2)),
           note='roots'):
     """Root buttresses round a 2 x 2 trunk at (x, z): slopes running down and out on every side, long and short,
-    and double-convex corners."""
+    and double-convex corners. A root yields to what already stands where it would run (a wall, a path's edge):
+    it is left off, the others as they were."""
     cm = mix(*colours)
 
-    def col(part):
-        c = cm(rng)
-        return c if made_in(part, c) else REDDISH_BROWN
+    def lay(part, cx, cz, rot):
+        c = cm(rng)                      # drawn first, so a root left off changes none of the others
+        c = c if made_in(part, c) else REDDISH_BROWN
+        M = rot_y(rot)
+        lo0, _ = box_of(part, M, (0, 0, 0))
+        lo, hi = box_of(part, M, (cx * STUD - lo0[0], y * PLATE - lo0[1], cz * STUD - lo0[2]))
+        for k in m._near(lo, hi):
+            o = m.parts[k]
+            if all(min(hi[i], o['hi'][i]) - max(lo[i], o['lo'][i]) > 1.0 for i in range(3)):
+                return
+        m.add(part, c, cx, y, cz, rot, note=note)
 
     sides = [('-z', 2, lambda i: (x + i, z - 2), lambda i: (x + i, z - 3)),
              ('+z', 0, lambda i: (x + i, z + 2), lambda i: (x + i, z + 2)),
@@ -1219,19 +1230,19 @@ def roots(m: Model, x: int, y: int, z: int, rng: random.Random, colours=((REDDIS
             pick = rng.random()
             if pick < 0.35:
                 cx, cz = three(i)
-                m.add('4286', col('4286'), cx, y, cz, rot, note=note)
+                lay('4286', cx, cz, rot)
             elif pick < 0.85:
                 cx, cz = two(i)
-                m.add('3040b', col('3040b'), cx, y, cz, rot, note=note)
+                lay('3040b', cx, cz, rot)
             else:
                 cx, cz = two(i)
                 # a short root: a cheese slope against the trunk
                 hx, hz = {0: (cx, cz), 1: (cx, cz), 2: (cx, cz + 1), 3: (cx + 1, cz)}[rot]
-                m.add('54200', col('54200'), hx, y, hz, rot, note=note)
+                lay('54200', hx, hz, rot)
     # corners: a double convex slope with its high corner against the trunk's corner
     for (cx, cz, rot) in ((x - 2, z - 2, 2), (x + 2, z - 2, 1), (x + 2, z + 2, 0), (x - 2, z + 2, 3)):
         if rng.random() < 0.75:
-            m.add('3045', col('3045'), cx, y, cz, rot, note=note)
+            lay('3045', cx, cz, rot)
 
 
 def _leaf(m: Model, part: str, colour: int, sx: int, sy: float, sz: int, rot: int, note: str):
