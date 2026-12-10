@@ -1223,7 +1223,18 @@
   "The sets and minifigures you have and want, the models you saved and lists of your own on Brickworks: kept with one tap, shown off as you choose.": "Les sets et minifigurines que vous avez et voulez, les modèles enregistrés et vos propres listes sur Brickworks : gardés d’une touche, montrés comme vous le choisissez.",
   "The sets and minifigures you have and want, and lists of your own.": "Les sets et minifigurines que vous avez et voulez, et vos propres listes.",
   "The sets and minifigures you have and want, the models you saved, and lists of your own.": "Les sets et minifigurines que vous avez et voulez, les modèles enregistrés et vos propres listes.",
-  "Sign in to keep the sets and minifigures you have and want, the models you save and lists of your own. We email you a code: no password.": "Connectez-vous pour garder les sets et minifigurines que vous avez et voulez, les modèles enregistrés et vos propres listes. Nous vous envoyons un code par e-mail : pas de mot de passe."
+  "Sign in to keep the sets and minifigures you have and want, the models you save and lists of your own. We email you a code: no password.": "Connectez-vous pour garder les sets et minifigurines que vous avez et voulez, les modèles enregistrés et vos propres listes. Nous vous envoyons un code par e-mail : pas de mot de passe.",
+  "Build together · Brickworks": "Construire ensemble · Brickworks",
+  "Opening the invitation…": "Ouverture de l’invitation…",
+  "Build together": "Construire ensemble",
+  "An invitation to build": "Une invitation à construire",
+  "Live now": "En direct",
+  "Join the build": "Rejoindre la construction",
+  "You sign in with your email, no password. Then you are in the studio with them: every part either of you puts down shows for both, as it goes down. <a href=\"/docs/build-together\">How building together works</a>": "Vous vous connectez avec votre e-mail, sans mot de passe. Vous êtes alors dans le studio avec eux : chaque pièce que l’un de vous pose apparaît pour les deux, au moment où elle est posée. <a href=\"/docs/build-together\">Comment fonctionne la construction à plusieurs</a>",
+  "You are invited to build a LEGO® model together on Brickworks, live: every part either of you puts down shows for both.": "Vous êtes invité à construire ensemble un modèle LEGO® sur Brickworks, en direct : chaque pièce que l’un de vous pose apparaît pour les deux.",
+  "Build with me on Brickworks": "Construis avec moi sur Brickworks",
+  "You are invited to build a LEGO® model together, live: every part either of you puts down shows for both.": "Vous êtes invité à construire ensemble un modèle LEGO®, en direct : chaque pièce que l’un de vous pose apparaît pour les deux.",
+  "The model, as it stands now": "Le modèle, tel qu’il est maintenant"
  },
  "scripts": {
   "{name}: step-by-step instructions": "{name} : instructions étape par étape",
@@ -4708,6 +4719,24 @@
   "Mark the sets you have (I have it, on a set's card or page) or add your parts in the app, and this says what you are missing.": "Marquez les sets que vous avez (Je l’ai, sur la carte ou la page d’un set) ou ajoutez vos pièces dans l’app, et ceci dit ce qui vous manque.",
   "You have": "Vous avez",
   "Your collection is on your profile's Collection tab.": "Votre collection est dans l’onglet Collection de votre profil.",
-  "Your collection is off your profile.": "Votre collection n’est plus sur votre profil."
+  "Your collection is off your profile.": "Votre collection n’est plus sur votre profil.",
+  "A builder invites you to build it with them, live.": "Un constructeur vous invite à le construire avec lui, en direct.",
+  "{name} invites you to build it with them, live.": "{name} vous invite à le construire ensemble, en direct.",
+  "Nothing on the baseplate yet: join, and put the first part down together.": "Rien sur la plaque pour l’instant : rejoignez-la et posez la première pièce ensemble.",
+  "Too big to show here: join, and it opens in the studio.": "Trop grand pour être montré ici : rejoignez-la, et il s’ouvre dans le studio.",
+  "This browser could not load the 3D view.": "Ce navigateur n’a pas pu charger la vue 3D.",
+  "This browser cannot draw in 3D.": "Ce navigateur ne peut pas dessiner en 3D.",
+  "This link opens no build": "Ce lien n’ouvre aucune construction",
+  "Check that the whole link was copied, or ask whoever sent it for a new one.": "Vérifiez que le lien a été copié en entier, ou demandez-en un nouveau à la personne qui l’a envoyé.",
+  "The designer ended the session, so its link opens nothing now. Ask them for a new one.": "Le créateur a mis fin à la session : son lien n’ouvre plus rien. Demandez-lui-en un nouveau.",
+  "This link no longer lets you in": "Ce lien ne vous laisse plus entrer",
+  "An invitation to build": "Une invitation à construire",
+  "The build could not be shown just now. Join the build still opens it in the studio.": "La construction n’a pas pu être affichée pour l’instant. Rejoindre la construction l’ouvre quand même dans le studio.",
+  "Join the build": "Rejoindre la construction",
+  "An untitled build": "Une construction sans titre",
+  "Build together": "Construire ensemble",
+  "It is your build. Send this page’s link to whoever you want to build it with.": "C’est votre construction. Envoyez le lien de cette page à qui vous voulez pour la construire ensemble.",
+  "Back to the build": "Retour à la construction",
+  "You are in this build already.": "Vous participez déjà à cette construction."
  }
 }

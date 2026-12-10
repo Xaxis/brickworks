@@ -87,6 +87,8 @@ def acts() -> set[str]:
     out = {"account.signed_in"}
     # The acts a page says itself (a kit to post a model elsewhere, taken).
     out.update(re.findall(r'"(share\.kit_[a-z]+)"', re.search(r"const KIT_ACTS = \[([^\]]+)\]", src).group(1)))
+    # And those a page pushes to window.brickworksActs (invitepage).
+    out.update(re.findall(r'"([a-z]+\.[a-z_]+)"', re.search(r"const PAGE_ACTS = \[([^\]]+)\]", src).group(1)))
     for fn in fns:
         files = [ROOT / "api" / f"{fn}.js"]
         text = "\n".join(f.read_text(encoding="utf-8") for f in files if f.exists())
@@ -238,7 +240,8 @@ def build() -> dict:
             "panel": sorted(panels()),
             "press": sorted(press),
             "command": sorted(command_names),
-            "run": sorted({"simulate", "render", "booklet", "together", "pin_resolved"} | {f"render_{k}" for k in render_kinds}),
+            "run": sorted({"simulate", "render", "booklet", "together", "together_joined", "pin_resolved"}
+                          | {f"render_{k}" for k in render_kinds}),
             "milestone": ["first_part", "first_save", "studio"],
             "part": ["placed"],
             "save": ["model"],

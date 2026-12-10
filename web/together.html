@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<!--
+  A Build together link's own page, at /together/<secret> (invitepage,
+  2026-12-09): what a friend sent a link meets before anything else. The
+  session's title, how many parts, the model in 3D as it stands now
+  (web/live3d.js, the watch page's view), who invites them (the designer's
+  shown name, or "a builder" for one a visitor may not be shown, never one
+  under 13), and Join the build, which opens the studio on the session; the
+  studio asks a person signed out to sign in for it, saying whose build of
+  what they are joining (Main._together_door). An ended session's link, a
+  made-up one, and one the designer took this person out of say so in place
+  of Join (api/together.js op=invite).
+
+  The secret is in this page's address, so the page is never kept or listed
+  and its address is never sent on: no-store, noindex, no-referrer
+  (tools/deploy.sh), and it is left out of the visit counter's paths. Nothing
+  here changes the session. web/together-invite.js puts every word on the
+  page as text. No inline script: the site's security policy allows none it
+  has not hashed.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script defer src="/ov/s.js" data-api="https://overlook.technology/e" data-site="ws_3frcuzvdsh" data-exclude="/m/**,/u/**,/c/**,/live/**,/together/**,/oauth/**,/admin"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Build together · Brickworks</title>
+<meta name="description" content="You are invited to build a LEGO® model together on Brickworks, live: every part either of you puts down shows for both.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="alternate" hreflang="en" href="https://brickworks.diy/together">
+<link rel="alternate" hreflang="de" href="https://brickworks.diy/de/together">
+<link rel="alternate" hreflang="fr" href="https://brickworks.diy/fr/together">
+<link rel="alternate" hreflang="es" href="https://brickworks.diy/es/together">
+<link rel="alternate" hreflang="x-default" href="https://brickworks.diy/together">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brickworks">
+<meta property="og:title" content="Build with me on Brickworks">
+<meta property="og:description" content="You are invited to build a LEGO® model together, live: every part either of you puts down shows for both.">
+<meta property="og:image" content="https://brickworks.diy/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Build with me on Brickworks">
+<meta name="twitter:description" content="You are invited to build a LEGO® model together, live: every part either of you puts down shows for both.">
+<meta name="twitter:image" content="https://brickworks.diy/share.png">
+<meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<script src="/theme.js"></script>
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/favicon-180.png">
+<meta name="apple-mobile-web-app-title" content="Brickworks">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/directory.css">
+<style>
+/* The invitation: the model large beside one card that says whose build of
+   what and Join the build; on a phone the model on top and the card under
+   it, Join within the first screen. */
+.invite-page { padding: var(--s-5) 0 var(--section); }
+.invite-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: var(--s-5); align-items: stretch; }
+.invite-stage { position: relative; min-height: 420px; height: min(68vh, 640px); border-radius: var(--radius); overflow: hidden;
+	background: var(--picture-ground); border: 1px solid var(--line); outline-offset: 2px; }
+.invite-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.invite-said { position: absolute; left: var(--s-4); right: var(--s-4); bottom: var(--s-3); margin: 0; color: var(--ink-soft);
+	font-size: var(--t-small); pointer-events: none; }
+.invite-said:empty { display: none; }
+.invite-card { display: flex; flex-direction: column; justify-content: center; gap: var(--s-3); padding: var(--s-6) var(--s-5);
+	border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow-1); }
+.invite-card .eyebrow { margin: 0; display: inline-flex; align-items: center; gap: var(--s-2); }
+.invite-card .eyebrow .icon { width: 16px; height: 16px; }
+.invite-card h1 { margin: 0; font-size: var(--t-h1); line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; }
+.invite-by { margin: 0; font-size: var(--t-lede); color: var(--ink-soft); text-wrap: pretty; }
+.invite-by b { color: var(--ink); font-weight: 650; }
+.invite-facts { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.invite-facts li { font-variant-numeric: tabular-nums; }
+.invite-live { display: inline-flex; align-items: center; gap: var(--s-2); }
+.invite-live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+.invite-acts { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-2); }
+.invite-acts .cta { justify-content: center; }
+.invite-how { margin: 0; font-size: var(--t-small); color: var(--ink-soft); text-wrap: pretty; }
+.invite-how a { color: inherit; }
+.invite-card[data-state="loading"] h1, .invite-card[data-state="loading"] .invite-by { color: var(--ink-faint); }
+@media (width < 860px) {
+	.invite-page { padding-top: var(--s-3); }
+	.invite-body { grid-template-columns: 1fr; gap: var(--s-3); }
+	.invite-stage { height: 42vh; min-height: 240px; }
+	.invite-card { padding: var(--s-5) var(--s-4); }
+	.invite-card h1 { font-size: var(--t-h2); }
+}
+</style>
+<script src="/together-invite.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+	<div class="wrap bar">
+		<a class="mark" href="/"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<form class="site-search" role="search" action="/search" method="get" data-site-search>
+			<a class="site-search-open" href="/search" aria-label="Search" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<label class="search">
+				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
+				<span class="visually-hidden">Search Brickworks</span>
+				<input type="search" name="q" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search"
+					placeholder="Search models, builders and sets" aria-keyshortcuts="/" role="combobox"
+					aria-expanded="false" aria-controls="site-search-list" aria-autocomplete="list">
+				<kbd class="hint" aria-hidden="true">/</kbd>
+			</label>
+			<button type="button" class="site-search-close link">Cancel</button>
+			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="What the search finds" hidden></div>
+		</form>
+		<nav class="nav" aria-label="Main">
+			<a href="/gallery">Gallery</a>
+			<a href="/talk">Talk</a>
+			<a href="/challenge">Challenges</a>
+			<a href="/docs">Docs</a>
+			<a class="cta" href="/app">Open the studio</a>
+			<a class="cta ghost" href="/profile?sign-in" data-account>Sign in</a>
+		</nav>
+		<details class="menu">
+			<summary class="icon-btn" aria-label="Menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
+			<div class="menu-list">
+				<nav aria-label="Menu">
+					<a href="/gallery">Gallery</a>
+					<a href="/talk">Talk</a>
+					<a href="/challenge">Challenges</a>
+					<a href="/docs">Docs</a>
+					<a href="/plans">Plans</a>
+					<a href="/download">Desktop app</a>
+					<a href="/profile?sign-in" data-account>Sign in</a>
+				</nav>
+				<div class="theme-choice"><span aria-hidden="true">Theme</span>
+					<div class="segmented" role="group" aria-label="Theme">
+						<button type="button" data-theme-choice="system" aria-pressed="true">System</button>
+						<button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+						<button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+					</div>
+				</div>
+			</div>
+		</details>
+	</div>
+</header>
+
+<main id="main" class="invite-page">
+	<div class="wrap wide">
+		<div class="invite-body">
+			<section class="invite-stage" id="invite-stage" aria-label="The model, as it stands now" tabindex="0">
+				<p class="invite-said" id="invite-said" role="status">Opening the invitation…</p>
+			</section>
+			<section class="invite-card" id="invite-card" data-state="loading" aria-labelledby="invite-title">
+				<p class="eyebrow"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#people"></use></svg><span id="invite-kind">Build together</span></p>
+				<h1 id="invite-title">An invitation to build</h1>
+				<p class="invite-by" id="invite-by">Opening the invitation…</p>
+				<ul class="invite-facts" id="invite-facts" hidden>
+					<li class="pill" id="invite-parts"></li>
+					<li class="pill invite-live"><span class="dot" aria-hidden="true"></span><span>Live now</span></li>
+				</ul>
+				<div class="invite-acts">
+					<a class="cta big" id="invite-join" hidden>Join the build</a>
+					<a class="cta ghost" id="invite-other" href="/gallery" hidden>See the gallery</a>
+				</div>
+				<p class="invite-how" id="invite-how" hidden>You sign in with your email, no password. Then you are in the studio
+					with them: every part either of you puts down shows for both, as it goes down.
+					<a href="/docs/build-together">How building together works</a></p>
+			</section>
+		</div>
+	</div>
+</main>
+
+<footer class="site-foot">
+	<div class="wrap">
+		<div class="foot-top">
+			<div class="foot-brand">
+				<a class="mark" href="/"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+				<p>A CAD for LEGO® models.</p>
+				<div class="theme-choice"><span aria-hidden="true">Theme</span>
+					<div class="segmented" role="group" aria-label="Theme">
+						<button type="button" data-theme-choice="system" aria-pressed="true">System</button>
+						<button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+						<button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+					</div>
+				</div>
+				<label class="theme-choice"><span>Language</span>
+					<select data-lang-choice translate="no">
+						<option value="en" lang="en">English</option>
+						<option value="de" lang="de">Deutsch</option>
+						<option value="fr" lang="fr">Français</option>
+						<option value="es" lang="es">Español</option>
+					</select>
+				</label>
+			</div>
+			<nav class="foot-links" aria-label="More">
+				<div>
+					<p class="foot-h" id="foot-product">Product</p>
+					<ul aria-labelledby="foot-product">
+						<li><a href="/app">Open the studio</a></li>
+						<li><a href="/download">Desktop app</a></li>
+						<li><a href="/plans">Plans</a></li>
+						<li><a href="/changelog">Changelog</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-community">Community</p>
+					<ul aria-labelledby="foot-community">
+						<li><a href="/gallery">Gallery</a></li>
+						<li><a href="/talk">Talk</a></li>
+						<li><a href="/library">Sets</a></li>
+						<li><a href="/challenge">Challenges</a></li>
+						<li><a href="/gallery-lists">Lists</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-help">Help</p>
+					<ul aria-labelledby="foot-help">
+						<li><a href="/docs">Docs</a></li>
+						<li><a href="/faq">FAQ</a></li>
+						<li><a href="/compare">Compare</a></li>
+						<li><a href="/guidelines">Guidelines</a></li>
+						<li><a href="/feedback" data-feedback>Send feedback</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-legal">Legal</p>
+					<ul aria-labelledby="foot-legal">
+						<li><a href="/privacy">Privacy</a></li>
+						<li><a href="/terms">Terms</a></li>
+						<li><a href="/takedown">Takedown</a></li>
+					</ul>
+				</div>
+			</nav>
+		</div>
+		<div class="legal">
+			<p>LEGO® is a trademark of the LEGO Group of companies which does not sponsor, authorize or endorse this site. LEGO® Art, Technic, the Minifigure and the Brick and Knob configurations are also trademarks of the LEGO Group. Parts from the LDraw™ library (CC BY). Claude, ChatGPT, Gemini and the other AI apps named here are trademarks of their owners. <a href="/terms#notices">Notices</a></p>
+		</div>
+	</div>
+</footer>
+
+</body>
+</html>

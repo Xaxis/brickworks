@@ -1,0 +1,308 @@
+// A Build together link's own page (invitepage, 2026-12-09; web/together.html,
+// api/together.js op=invite, docs/TOGETHER.md "The link's page"): what a
+// friend sent the link meets, signed out, and the way from it into the build.
+//
+//   set -a; . ./.env; set +a
+//   node tools/web/relay_server.mjs 15571 --static=build/web \
+//     --hold=together_sessions,together_ops,together_people,together_snapshot_parts &
+//   node tools/web/invite_flow.mjs --url=http://127.0.0.1:15571 --out=DIR
+//   BW_BYPASS=… node tools/web/invite_flow.mjs --url=<a preview> --out=DIR
+//   ... --studio=no    the page alone (a relay with no --static: no web export)
+//
+// Throwaway accounts at Resend's test addresses, deleted at the end:
+//
+//   1. Ann (13 or over, with a profile) starts a session on the lighthouse
+//      (models/lighthouse.ldr), as the studio sends one (op=start): its link
+//      is the page's, /together/<secret>, never the studio's.
+//   2. Signed out, at 390 x 844 and 1280 x 800, dark and light: the page names
+//      the build, Ann and its part count, and offers Join the build, which
+//      opens the studio on the session in the page's language; the model is
+//      drawn in 3D; the act is said (together.invite_open). On a deployment
+//      the page's own answer is no-store, noindex and no-referrer.
+//   3. (--studio) Join the build pressed: the studio's way in says "Sign in to
+//      join Ann’s build of “Lighthouse …”" with what joining does under it;
+//      the code typed; then B is in Ann's session with every part of hers.
+//   4. Ann takes B out: the page, B signed in now, says the link no longer
+//      lets them in and offers no Join; the session refuses B (403).
+//   5. One under 13 starts a session: the page never shows their name, only
+//      "A builder", and the API says none.
+//   6. A link nobody made, and Ann's session once she ends it: each says so,
+//      with no Join.
+//
+// Pictures in --out. Exit 1 on any failure.
+import { clickStill, launch } from "./browser.mjs";
+import { answerAge, deleteAccount, mintCode, mintSession } from "./session.mjs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const args = Object.fromEntries(process.argv.slice(2).map((a) => {
+  const [k, ...rest] = a.replace(/^--/, "").split("=");
+  return [k, rest.join("=") || true];
+}));
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, "../..");
+const site = String(args.url || "http://127.0.0.1:15571").replace(/\/+$/, "").replace(/\/app$/, "");
+const out = path.resolve(String(args.out || "shots/invite"));
+mkdirSync(out, { recursive: true });
+const bypass = args.bypass || process.env.BW_BYPASS || "";
+const headers = bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
+const withStudio = String(args.studio || "yes") !== "no";
+const deployed = !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(site);
+const rand = randomBytes(4).toString("hex");
+const emails = {
+  ann: `delivered+bw-invite-ann-${rand}@resend.dev`,
+  guest: `delivered+bw-invite-guest-${rand}@resend.dev`,
+  kid: `delivered+bw-invite-kid-${rand}@resend.dev`,
+};
+const ANN = `Ann Invite ${rand.slice(0, 4)}`;
+
+let failed = 0;
+const check = (what, ok, more = "") => {
+  console.log(`  ${ok ? "ok  " : "FAIL"}  ${what}${more ? `  (${more})` : ""}`);
+  if (!ok) failed += 1;
+  return ok;
+};
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+async function until(test, what, seconds = 120) {
+  const end = Date.now() + seconds * 1000;
+  for (;;) {
+    const value = await test().catch(() => null);
+    if (value) return value;
+    if (Date.now() > end) throw new Error(`${what}: not within ${seconds} s`);
+    await wait(300);
+  }
+}
+const shot = (page, name) => page.screenshot({ path: path.join(out, name), timeout: 90000 })
+  .catch((trouble) => console.log(`  --    no picture ${name}: ${String(trouble).split("\n")[0]}`));
+
+async function api(op, body, token = "") {
+  const answer = await fetch(`${site}/api/together?op=${op}`, { method: "POST",
+    headers: { ...headers, "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body) });
+  const text = await answer.text();
+  let value = null;
+  try { value = JSON.parse(text); } catch { value = { raw: text.slice(0, 200) }; }
+  return { status: answer.status, value };
+}
+
+// The lighthouse as the studio sends a session's model: its file, and each
+// part [uid, part, colour, 12 numbers, group, unit, step] in the app's space,
+// LDraw's turned over (LdrModel.FLIP: x, -y, -z), in LDU.
+function lighthouse() {
+  const text = readFileSync(path.join(root, "models/lighthouse.ldr"), "utf8");
+  const bricks = [];
+  for (const line of text.split(/\r?\n/)) {
+    const f = line.trim().split(/\s+/);
+    if (f[0] !== "1" || f.length < 15 || !/\.dat$/i.test(f[14])) continue;
+    const [c, x, y, z, a, b, cc, d, e, ff, g, h, i] = f.slice(1, 14).map(Number);
+    // F M F, F = diag(1, -1, -1): its columns, then the origin turned over.
+    const n12 = [a, -d, -g, -b, e, h, -cc, ff, i, x, -y, -z].map((n) => (Object.is(n, -0) ? 0 : n));
+    // By the app's name for the part: the file's, without ".dat".
+    bricks.push([`inv00001.${bricks.length + 1}`, f[14].toLowerCase().replace(/\.dat$/, ""), c, n12, "", "", 0]);
+  }
+  return { text, bricks };
+}
+
+const browser = await launch({ signedOut: true });
+const people = {};
+const opened = [];
+async function invitePage(link, { width = 1280, height = 800, dark = true, context = null } = {}) {
+  const phone = width < 600;
+  const ctx = context || await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone,
+    colorScheme: dark ? "dark" : "light", extraHTTPHeaders: headers });
+  if (!context) opened.push(ctx);
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => console.log(`        [page error] ${String(e).slice(0, 160)}`));
+  const answer = await page.goto(link, { waitUntil: "domcontentloaded", timeout: 120000 });
+  const told = await until(() => page.evaluate(() => {
+    const s = window.brickworksInvite;
+    return s && s.state !== "loading" ? s : null;
+  }), "the page told what the link opens", 60);
+  return { page, ctx, told, answer };
+}
+const seen = (page) => page.evaluate(() => {
+  const at = (id) => document.getElementById(id);
+  const join = at("invite-join");
+  const box = join && !join.hidden ? join.getBoundingClientRect() : null;
+  return { title: at("invite-title")?.textContent || "", by: at("invite-by")?.textContent || "",
+    parts: at("invite-facts")?.hidden ? "" : at("invite-parts")?.textContent || "",
+    join: join && !join.hidden ? { words: join.textContent, href: join.getAttribute("href") || "",
+      top: box.top, bottom: box.bottom } : null,
+    other: at("invite-other")?.hidden ? "" : at("invite-other")?.textContent || "",
+    said: at("invite-said")?.textContent || "", acts: Array.isArray(window.brickworksActs) ? window.brickworksActs : [],
+    canvas: Boolean(document.querySelector("#invite-stage canvas")), height: innerHeight,
+    wide: document.documentElement.scrollWidth > innerWidth + 1 };
+});
+
+try {
+  console.log("1. Ann starts a session, as the studio does");
+  people.ann = await mintSession(emails.ann);
+  people.guest = await mintSession(emails.guest);
+  people.kid = await mintSession(emails.kid, { age: false });
+  await answerAge(people.kid.kept.user_id, emails.kid, false);
+  const profile = await fetch(`${site}/api/people?op=profile`, { method: "POST",
+    headers: { ...headers, "content-type": "application/json", authorization: `Bearer ${people.ann.access_token}` },
+    body: JSON.stringify({ handle: `invite-${rand}`, name: ANN }) });
+  check("Ann has a profile", profile.ok, String(profile.status));
+  const model = lighthouse();
+  const title = `Lighthouse ${rand.slice(0, 4)}`;
+  const started = await api("start", { title, snapshot: { text: model.text, lift: 0, bricks: model.bricks, meta: {} } },
+    people.ann.access_token);
+  const link = String(started.value?.link || "");
+  const s = started.value?.s || "";
+  check("the session's link is its own page, /together/<secret>, not the studio's",
+    started.status === 200 && Boolean(s) && link.endsWith(`/together/${s}`), link.replace(s, "<secret>"));
+  const answer = await api("invite", { s });
+  check(`the page is told the title, Ann and ${model.bricks.length} parts, and nothing else`,
+    answer.status === 200 && answer.value.title === title && answer.value.by === ANN
+      && answer.value.parts === model.bricks.length && answer.value.you === ""
+      && Object.keys(answer.value).every((key) => ["title", "parts", "by", "you", "bricks", "meshes", "colours", "root"].includes(key))
+      && answer.value.bricks.every((brick) => brick.length === 3),
+    `${answer.status} ${Object.keys(answer.value || {}).join(",")}`);
+  const page = `${site}/together/${s}`;
+
+  console.log("\n2. signed out, at 390 and 1280, dark and light");
+  for (const [width, height] of [[390, 844], [1280, 800]]) {
+    for (const dark of [true, false]) {
+      const { page: tab, told, answer: reply } = await invitePage(page, { width, height, dark });
+      const look = await seen(tab);
+      const name = `${width}_${dark ? "dark" : "light"}`;
+      check(`${name}: the build's title, Ann and its parts`, look.title === title && look.by.includes(ANN)
+        && /^\d[\d,.\s]* parts$/.test(look.parts) && told.parts === model.bricks.length,
+        `"${look.title}" | "${look.by}" | "${look.parts}"`);
+      check(`${name}: Join the build opens the studio on the session${width < 600 ? ", inside the first screen" : ""}`,
+        look.join?.words === "Join the build" && look.join.href === `/app?together=${s}`
+          && (width >= 600 || look.join.bottom <= look.height), JSON.stringify(look.join));
+      check(`${name}: nothing wider than the screen`, !look.wide);
+      if (dark && width === 1280) {
+        check("the invitation is counted as opened (together.invite_open)", look.acts.includes("together.invite_open"),
+          JSON.stringify(look.acts));
+        if (deployed) {
+          const h = reply.headers();
+          check("the page is never kept, listed or sent on: no-store, noindex, no-referrer",
+            /no-store/.test(h["cache-control"] || "") && /noindex/.test(h["x-robots-tag"] || "")
+              && h["referrer-policy"] === "no-referrer", `${h["cache-control"]} | ${h["x-robots-tag"]} | ${h["referrer-policy"]}`);
+        }
+      }
+      const drawn = await until(() => tab.evaluate(() => (window.brickworksInvite.shapes > 0 ? window.brickworksInvite : null)),
+        "the model's shapes in", 90).catch(() => null);
+      const after = await seen(tab);
+      check(`${name}: the model drawn in 3D`, Boolean(drawn) && after.canvas && drawn.drawn === model.bricks.length,
+        `${drawn?.drawn ?? 0} parts, ${drawn?.shapes ?? 0} shapes; "${after.said}"`);
+      await wait(1500);
+      await shot(tab, `${name}.png`);
+      await tab.context().close();
+      opened.pop();
+    }
+  }
+
+  if (withStudio) {
+    console.log("\n3. Join the build: the studio's way in, then in the session");
+    const { page: tab } = await invitePage(page, { width: 1280, height: 860 });
+    // Pressed as a person presses it, where it is drawn.
+    const join = await tab.locator("#invite-join").boundingBox();
+    await tab.evaluate(() => { window.addEventListener("pagehide", () => {
+      sessionStorage.setItem("invite-acts", JSON.stringify(window.brickworksActs || [])); }); });
+    await tab.mouse.click(join.x + join.width / 2, join.y + join.height / 2);
+    await until(() => tab.evaluate(() => /\/app\?together=/.test(location.href)), "the studio's address", 30);
+    const acts = JSON.parse(await tab.evaluate(() => sessionStorage.getItem("invite-acts") || "[]").catch(() => "[]"));
+    check("Join the build is counted pressed (together.invite_join)", acts.includes("together.invite_join"),
+      JSON.stringify(acts));
+    const door = await until(() => tab.evaluate(() => {
+      const d = (window.brickworksAccount || {}).door || {};
+      return d.title && /join/i.test(d.title) && (window.brickworksControls || {}).signin_email ? d : null;
+    }), "the way in, said for the link", 400).catch(async () => tab.evaluate(() => (window.brickworksAccount || {}).door || {}));
+    check(`the way in says whose build of what: "${door.title}"`, door.title === `Sign in to join ${ANN}’s build of “${title}”`);
+    check(`...and what joining does: "${door.line}"`, /as soon as you are in/.test(door.line || ""));
+    await shot(tab, "3_door.png");
+    await clickStill(tab, "signin_email", { seconds: 30 });
+    await tab.keyboard.type(emails.guest, { delay: 10 });
+    await clickStill(tab, "signin_send", { seconds: 30 });
+    await until(() => tab.evaluate(() => Boolean((window.brickworksControls || {}).signin_code)), "the code boxes", 120);
+    const code = await mintCode(emails.guest);
+    await clickStill(tab, "signin_code", { seconds: 30 });
+    await tab.keyboard.type(code, { delay: 30 });
+    const signedAt = Date.now();
+    const joined = await until(() => tab.evaluate(() => {
+      const t = window.brickworksTogether || {};
+      const st = window.brickworksState || {};
+      return t.live && st.awaited === 0 && st.bricks > 0 ? { live: t.live, owner: t.owner, bricks: st.bricks, people: t.people } : null;
+    }), "in Ann's session", 240).catch(() => null);
+    check(`signed in, B is in Ann's session, not its owner, in ${((Date.now() - signedAt) / 1000).toFixed(1)} s`,
+      Boolean(joined?.live) && joined.owner === false);
+    check(`...with every part of Ann's: ${joined?.bricks ?? 0} of ${model.bricks.length}`, joined?.bricks === model.bricks.length);
+    await wait(2000);
+    await shot(tab, "3_in_the_session.png");
+
+    console.log("\n4. Ann takes B out");
+    const ann = await api("join", { s }, people.ann.access_token);
+    const guestWho = (ann.value?.people || []).find((one) => !one.owner)?.who || "";
+    const removed = await api("remove", { s, who: guestWho }, people.ann.access_token);
+    check("Ann takes B out of the session", removed.status === 200, String(removed.status));
+    const back = await invitePage(page, { context: tab.context() });
+    const look = await seen(back.page);
+    check(`the page, B signed in, says the link no longer lets them in: "${look.title}"`,
+      back.told.state === "removed" && look.title === "This link no longer lets you in" && !look.join, look.other);
+    await shot(back.page, "4_removed.png");
+    const refused = await api("join", { s }, await back.page.evaluate(() => JSON.parse(localStorage.getItem("brickworks.session") || "{}").access_token || ""));
+    check("...and the session refuses B", refused.status === 403, String(refused.status));
+  } else {
+    console.log("\n3, 4. (--studio=no: the studio's half left out)");
+    const joined = await api("join", { s }, people.guest.access_token);
+    const ann = await api("join", { s }, people.ann.access_token);
+    const guestWho = (ann.value?.people || []).find((one) => !one.owner)?.who || "";
+    const removed = await api("remove", { s, who: guestWho }, people.ann.access_token);
+    check("B joins by the API, and Ann takes B out", joined.status === 200 && removed.status === 200,
+      `${joined.status} ${removed.status}`);
+    const told = await api("invite", { s }, people.guest.access_token);
+    check("the page, B signed in, is told B was taken out (403)", told.status === 403, String(told.status));
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: "dark", extraHTTPHeaders: headers });
+    opened.push(ctx);
+    await ctx.addInitScript(([value]) => {
+      try { localStorage.setItem("brickworks.session", value); } catch {}
+    }, [JSON.stringify(people.guest.kept)]);
+    const back = await invitePage(page, { context: ctx });
+    const look = await seen(back.page);
+    check(`the page says the link no longer lets B in: "${look.title}"`, back.told.state === "removed" && !look.join);
+    await shot(back.page, "4_removed.png");
+  }
+  const ownerSees = await api("invite", { s }, people.ann.access_token);
+  check("Ann, signed in, is told it is her own build", ownerSees.status === 200 && ownerSees.value.you === "owner",
+    `${ownerSees.status} ${ownerSees.value?.you}`);
+
+  console.log("\n5. one under 13 invites");
+  const kidStart = await api("start", { title: "Kid's tower", snapshot: { text: "0 Kid's tower\r\n", lift: 0,
+    bricks: model.bricks.slice(0, 6), meta: {} } }, people.kid.access_token);
+  const kidAnswer = await api("invite", { s: kidStart.value?.s || "" });
+  check("the API names nobody for an inviter under 13", kidStart.status === 200 && kidAnswer.status === 200
+    && kidAnswer.value.by === "", `${kidStart.status} ${kidAnswer.status} "${kidAnswer.value?.by}"`);
+  const kid = await invitePage(`${site}/together/${kidStart.value?.s}`, { width: 390, height: 844 });
+  const kidLook = await seen(kid.page);
+  check(`the page says "A builder", never a name: "${kidLook.by}"`, kidLook.by === "A builder invites you to build it with them, live.");
+  await shot(kid.page, "5_under_13.png");
+
+  console.log("\n6. a made-up link, and an ended build");
+  const madeUp = await invitePage(`${site}/together/${"Z".repeat(32)}`, { width: 390, height: 844 });
+  const madeLook = await seen(madeUp.page);
+  check(`a link nobody made says so, no Join: "${madeLook.title}"`, madeUp.told.state === "unknown" && !madeLook.join
+    && madeLook.title === "This link opens no build");
+  await shot(madeUp.page, "6_made_up.png");
+  const ended = await api("end", { s }, people.ann.access_token);
+  const endedPage = await invitePage(page, { width: 1280, height: 800, dark: false });
+  const endedLook = await seen(endedPage.page);
+  check(`once Ann ends it, the link says the build ended, no Join: "${endedLook.title}"`, ended.status === 200
+    && endedPage.told.state === "ended" && !endedLook.join && endedLook.title === "This build has ended");
+  await shot(endedPage.page, "6_ended.png");
+  await api("end", { s: kidStart.value?.s || "" }, people.kid.access_token);
+} catch (trouble) {
+  failed += 1;
+  console.log(`  FAIL  ${String(trouble.stack || trouble).split("\n").slice(0, 3).join(" | ")}`);
+} finally {
+  for (const ctx of opened) await ctx.close().catch(() => {});
+  await browser.close().catch(() => {});
+  for (const email of Object.values(emails)) await deleteAccount(email).catch(() => {});
+}
+console.log(failed ? `\n${failed} FAILED` : "\nall passed");
+process.exit(failed ? 1 : 0);

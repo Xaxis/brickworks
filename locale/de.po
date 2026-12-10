@@ -4736,8 +4736,8 @@ msgstr "Gemeinsam bauen"
 msgid "Start a session"
 msgstr "Sitzung starten"
 
-msgid "Make a link for this model that someone signed in can open to build it with you"
-msgstr "Einen Link zu diesem Modell erstellen, den jemand Angemeldetes öffnen kann, um mit dir zu bauen"
+msgid "Make a link for this model: whoever opens it sees the build, and joins you once signed in"
+msgstr "Einen Link zu diesem Modell erstellen: Wer ihn öffnet, sieht den Bau und baut mit dir, sobald er angemeldet ist"
 
 msgid "Or paste a link someone sent you"
 msgstr "Oder füge einen Link ein, den dir jemand geschickt hat"
@@ -4754,11 +4754,11 @@ msgstr "Sag den anderen etwas"
 msgid "Send"
 msgstr "Senden"
 
-msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link; they sign in and join. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
-msgstr "Baue dieses Modell live mit jemand anderem, jeder in seinem eigenen Browser oder in der App. Starte eine Sitzung und schick den Link; die anderen melden sich an und treten bei. Jeder sieht die Teile der anderen, sobald sie gesetzt werden, und dein Rückgängig nimmt nur deine eigenen zurück."
+msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link: it shows them the model, and they join once signed in. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
+msgstr "Baue dieses Modell live mit jemand anderem, jeder in seinem eigenen Browser oder in der App. Starte eine Sitzung und schick den Link: Er zeigt das Modell, und die anderen treten bei, sobald sie angemeldet sind. Jeder sieht die Teile der anderen, sobald sie gesetzt werden, und dein Rückgängig nimmt nur deine eigenen zurück."
 
-msgid "Send this link to whoever you are building with. Anyone signed in who has it can join until you end the session; the model stays yours and saves as usual."
-msgstr "Schick diesen Link an die Person, mit der du baust. Jeder Angemeldete mit dem Link kann beitreten, bis du die Sitzung beendest; das Modell bleibt deins und wird wie gewohnt gespeichert."
+msgid "Send this link to whoever you are building with. It shows them the model and who invites them, and they join once signed in, until you end the session. The model stays yours and saves as usual."
+msgstr "Schick diesen Link an die Person, mit der du baust. Er zeigt ihr das Modell und wer sie einlädt, und sie tritt bei, sobald sie angemeldet ist, bis du die Sitzung beendest. Das Modell bleibt deins und wird wie gewohnt gespeichert."
 
 msgid "End the session"
 msgstr "Sitzung beenden"
@@ -4772,8 +4772,8 @@ msgstr "Was ausgewählt ist, oder die Angaben zum Modell"
 msgid "Who is building with you, and the chat"
 msgstr "Wer mit dir baut, und der Chat"
 
-msgid "Anyone signed in who has this link can build with you."
-msgstr "Jeder Angemeldete mit diesem Link kann mit dir bauen."
+msgid "Anyone with this link sees the build and can sign in to join you."
+msgstr "Wer diesen Link hat, sieht den Bau und kann sich anmelden, um mitzubauen."
 
 msgid "here"
 msgstr "da"
@@ -22593,3 +22593,18 @@ msgstr "die Auswahl um 45° nach rechts drehen"
 
 msgid "select the same colour, the same part, both, or all joined, in turn"
 msgstr "nacheinander dieselbe Farbe, dasselbe Teil, beides oder alles Verbundene auswählen"
+
+msgid "Sign in to join %s’s build of “%s”"
+msgstr "Melde dich an, um bei %s im Bau „%s“ mitzubauen"
+
+msgid "Sign in to join %s’s build"
+msgstr "Melde dich an, um bei %s mitzubauen"
+
+msgid "Sign in to join the build of “%s”"
+msgstr "Melde dich an, um beim Bau „%s“ mitzubauen"
+
+msgid "Sign in to join the build"
+msgstr "Melde dich an, um mitzubauen"
+
+msgid "You join as soon as you are in: every part either of you puts down shows for both."
+msgstr "Du bist dabei, sobald du angemeldet bist: Jedes Teil, das einer von euch setzt, sehen beide."

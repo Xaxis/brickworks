@@ -305,6 +305,11 @@ const NOT_ACTS = new Set(["tally", "social_visit", "notice", "feed_count", "seen
 // to post a model elsewhere, taken, for each place (web/post-kit.js).
 const KIT_ACTS = ["share.kit_legomoc", "share.kit_lego", "share.kit_instagram", "share.kit_ideas", "share.kit_rebrickable",
   "share.kit_flickr"];
+// And these, each said by a page pushing its name to window.brickworksActs,
+// kept there until this has loaded (invitepage): a Build together link's own
+// page shown on a live invitation, and its Join the build pressed
+// (web/together-invite.js). tools/insights_names.py reads PAGE_ACTS.
+const PAGE_ACTS = ["together.invite_open", "together.invite_join"];
 
 /// The page's own fetch, watched for writes to the site's API: their name
 /// and op, whether they went, never what they sent or got; and the bearer
@@ -487,6 +492,9 @@ function watchStudio() {
     if (room?.live && !together) {
       together = now;
       acted("run", "together");
+      // Somebody else's build joined, by its link (invitepage: the link's
+      // page's together.invite_open, then this).
+      if (room.owner === false) one("run", "together_joined", 0, true);
     } else if (together && !room?.live) {
       one("run", "together", now - together, true);
       together = null;
@@ -655,6 +663,16 @@ function start() {
       count("act", name, { ok: true });
       acted("act", name);
     });
+    // An act a page says itself (PAGE_ACTS): those said before this loaded,
+    // then each as it is said.
+    const said = (name) => {
+      if (!PAGE_ACTS.includes(String(name))) return;
+      count("act", String(name), { ok: true });
+      acted("act", String(name));
+    };
+    const early = Array.isArray(window.brickworksActs) ? window.brickworksActs : [];
+    window.brickworksActs = { push: said };
+    early.forEach(said);
   }
   setInterval(() => {
     if (queue.size || singles.length || seenNew.length || lastAct !== lastSent) send(false);

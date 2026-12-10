@@ -64,6 +64,11 @@ export const LOOP = [
   ["shared", "site", "act", "people.talk_start"],
   ["shared", "site", "act", "people.talk_reply"],
   ["shared", "site", "act", "people.enter"],
+  // invitepage (2026-12-09, growth1's PLAN § 3): a Build together link's own
+  // page shown on a live invitation (web/together-invite.js), and somebody
+  // in a session that is not theirs (web/tally.js, the studio).
+  ["discovered", "site", "act", "together.invite_open"],
+  ["opened", "studio", "run", "together_joined"],
 ];
 
 export const STEPS = ["discovered", "opened", "changed", "shared", "heard_back", "came_back"];
