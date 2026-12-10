@@ -437,6 +437,8 @@ var _said_until: int = 0
 var _why_held: bool = false
 ## The models told what Simple leaves alone, by their world's generation.
 var _told_left: Dictionary = {}
+## Simple's question while it is up: Open in Full or Stay in Simple ([method _offer_full]).
+var _full_question: BwDialog = null
 ## Full's camera, put back as it was when Simple did not move it (left).
 var _camera_was: Dictionary = {}
 var _framed_pose: Array = []
@@ -2320,6 +2322,12 @@ func _settle_in() -> void:
 ## selection back where nothing was chosen in Simple.
 func left() -> void:
 	reset(false)
+	# Simple's question goes with Simple: left up over Full (the mode changed
+	# by a key, a command or a set's Build it), its dim stood over Full and the
+	# next press anywhere, the step bar's Next among them, only closed it.
+	if _full_question != null and is_instance_valid(_full_question) and _full_question.is_shown():
+		_full_question.close(BwDialog.Result.SECONDARY)
+	_full_question = null
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var simple_pose: Array = _pose(app.get("_camera"))
@@ -3322,8 +3330,12 @@ func _offer_full(alone: int, whys: Dictionary) -> void:
 	var why: String = str(whys.keys()[0]) if whys.size() == 1 else ""
 	var line: String = atr(str(WHOLE_WHY.get(why, WHOLE_WHY[""]))) % alone
 	_say(line, 6000, false)
-	var full: bool = await BwDialog.confirm(self, atr("Simple can't change this model"), line,
+	var question: BwDialog = BwDialog.create(self, atr("Simple can't change this model"), line,
 		atr("Open in Full"), atr("Stay in Simple"))
+	_full_question = question
+	var full: bool = await question.ask() == BwDialog.Result.PRIMARY
+	if _full_question == question:
+		_full_question = null
 	if full and _up():
 		app.call("use_controls", &"full")
 
