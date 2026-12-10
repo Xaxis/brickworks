@@ -18133,6 +18133,9 @@ msgstr "desplazamiento de %s de %s LDU"
 msgid "mirrored %s"
 msgstr "reflejo de %s"
 
+msgid "mirrored a copy of %s"
+msgstr "reflejo de una copia de %s"
+
 msgid "unlocked %s"
 msgstr "desbloqueo de %s"
 
@@ -19104,6 +19107,41 @@ msgstr "su eje no es ni paralelo ni perpendicular al de este"
 
 msgid "no place along this one's axle meshes them"
 msgstr "ningún punto a lo largo del eje de este los hace engranar"
+
+# The gear in hand on an axle, what it meshes (Builder._mesh_words), said
+# after where it is: read by langpat's builder lines (reds5)
+msgid "in mesh with %s"
+msgstr "engrana con %s"
+
+msgid "meshing %s"
+msgstr "engrana con %s"
+
+msgid "%s beside it"
+msgstr "%s al lado"
+
+msgid "%d teeth to %d"
+msgstr "%d dientes a %d"
+
+msgid "%d teeth to a worm"
+msgstr "%d dientes a un tornillo sin fin"
+
+msgid "a worm to %d teeth"
+msgstr "un tornillo sin fin a %d dientes"
+
+msgid "%s, once it is slid along its axle: %s"
+msgstr "%s, una vez deslizado a lo largo de su eje: %s"
+
+msgid "%s does not mesh: %s"
+msgstr "%s no engrana: %s"
+
+msgid "%s meshes it only past the axle's end"
+msgstr "%s solo engrana más allá del extremo del eje"
+
+msgid "%s meshes it where %s is in the way"
+msgstr "%s engrana donde %s estorba"
+
+msgid "meshing nothing here: it meshes %s %s studs along the axle"
+msgstr "no engrana nada aquí: engrana con %s %s espigas más allá a lo largo del eje"
 
 msgid "their axles are %s LDU apart where %s and %s mesh at %s, %s LDU too %s"
 msgstr "sus ejes están a %s LDU uno del otro donde %s y %s engranan a %s, %s LDU demasiado %s"

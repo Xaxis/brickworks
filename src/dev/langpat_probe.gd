@@ -200,6 +200,7 @@ func _run() -> void:
 		_unsaid(code)
 		_patterned(code)
 		_notices(code)
+		_builder_lines(code)
 	Language.apply("en")
 	_label.queue_free()
 	if not _pictures.is_empty():
@@ -254,6 +255,50 @@ func _notices(code: String) -> void:
 		_check("%s: the notice \"%s…\" said whole (%s)" % [code, english.left(48), drawn],
 			drawn != english and stray.is_empty()
 			and names.all(func(name: Variant) -> bool: return str(name) in drawn))
+
+
+## The builder's words for a step, every one with a place ("moved %s",
+## "turned %s", "tipped %s over"), read from its source so that a new one is
+## read too, its place a count of parts as Builder says one (1 and 3) and a
+## part's name; each said alone, and as an undo and a redo say it on the
+## status line (EditVerbs, "Undid: %s", "Redid: %s"): said whole, nothing
+## left in English, and holding the words said alone, so a count stays with
+## its noun. "%s part" took "Undid: moved 1" into its place and drew
+## "Rückgängig gemacht: 1 verschoben Teil" (reds5).
+const BUILDER_SOURCE := "res://src/assembly/builder.gd"
+
+
+func _builder_lines(code: String) -> void:
+	var source: String = FileAccess.get_file_as_string(BUILDER_SOURCE)
+	var templates: PackedStringArray = []
+	for found: RegExMatch in RegEx.create_from_string("\"([a-z][a-z ]* %s(?: [a-z ]+)?)\"").search_all(source):
+		if not templates.has(found.get_string(1)):
+			templates.append(found.get_string(1))
+	var wrong: PackedStringArray = []
+	var read: int = 0
+	for template: String in templates:
+		for filler: String in [Builder._many(1), Builder._many(3), "Plate 1×2"]:
+			var words: String = template % filler
+			var alone: String = Language.says(words)
+			read += 1
+			if alone.is_empty() or not Language.left_in_english(words).is_empty():
+				wrong.append("\"%s\" alone: \"%s\" (kept %s)" % [words, alone, str(Language.left_in_english(words))])
+				continue
+			for line: String in ["Undid: %s" % words, "Redid: %s" % words]:
+				var drawn: String = _drawn(line)
+				if drawn == line or not Language.left_in_english(line).is_empty() or not drawn.contains(alone):
+					wrong.append("\"%s\" -> \"%s\" (alone \"%s\")" % [line, drawn, alone])
+	_check("%s: the builder's %d lines with a place (%d read, each alone, undone and redone) said whole, a count beside its noun%s"
+		% [code, templates.size(), read, "" if wrong.is_empty() else ":\n      " + "\n      ".join(_most(wrong))],
+		templates.size() >= 15 and wrong.is_empty())
+
+
+func _most(lines: PackedStringArray) -> PackedStringArray:
+	if lines.size() <= 12:
+		return lines
+	var out: PackedStringArray = lines.slice(0, 12)
+	out.append("and %d more" % (lines.size() - 12))
+	return out
 
 
 ## The app at the window's size, the notice of a last model that did not
