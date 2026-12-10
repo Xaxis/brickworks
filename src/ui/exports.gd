@@ -131,6 +131,9 @@ func stock_list(shop: String, stock: Inventory, named_as: String = "", asking: b
 ## and where Brick Owl keeps a person's wishlists, whose Import reads it.
 const BRICKLINK_UPLOAD := "https://www.bricklink.com/v2/wanted/upload.page"
 const BRICKOWL_WISHLISTS := "https://www.brickowl.com/wishlist"
+## What the last one-press wanted list put on the clipboard, for a check: a
+## window under Xvfb has no clipboard of its own to read it back from.
+static var copied: String = ""
 
 
 ## Studio's Add to Wanted List, in one press and with no key (buyparts): the
@@ -147,6 +150,7 @@ func _to_bricklink(stock: Inventory, wants: ShopLists.Wants) -> String:
 		say.call(none)
 		return none
 	DisplayServer.clipboard_set(str(made["text"]))
+	copied = str(made["text"])
 	Outside.open_link(BRICKLINK_UPLOAD)
 	var line: String = ("Copied %s for BrickLink, and its upload page opened: choose Upload BrickLink XML format, "
 		+ "paste, and Proceed") % Counted.of(int(made["lots"]), "lot")

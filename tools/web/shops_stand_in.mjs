@@ -169,4 +169,8 @@ if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
   const quit = async () => { await shop.close(); process.exit(0); };
   process.on("SIGTERM", quit);
   process.on("SIGINT", quit);
+  // Gone with the run that started it: a probe killed before its end left its
+  // stand-in holding the port, and the next run counted that one's calls.
+  const parent = process.ppid;
+  setInterval(() => { if (process.ppid !== parent) quit(); }, 2000).unref();
 }

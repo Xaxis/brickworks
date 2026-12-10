@@ -254,6 +254,9 @@ func ask(items: Array, progress: Callable = Callable()) -> Dictionary:
 		_asking[_key(str(pair[0]), int(pair[1]))] = true
 	var at: int = 0
 	while at < wanted.size():
+		if keys().is_empty():
+			out["why"] = "The keys were forgotten: no more prices are asked"
+			break
 		if _calls_today() + mini(BATCH, wanted.size() - at) > PER_DAY:
 			out["why"] = ("BrickLink allows %s price lookups a day for a key, and today's are used: "
 				+ "the rest are asked tomorrow") % Working.comma(PER_DAY)
@@ -340,11 +343,14 @@ static func signed(path: String, with: Dictionary, nonce: String = "", at: int =
 
 
 ## Wait until a second has passed since the last batch went.
+## Wait until a second has passed since the last batch was answered whole:
+## counted from its start, one of its calls held up on the way arrived in
+## the next one's second, and a shop counting arrivals refused 150 of 270
+## (buyparts_probe, the first run).
 func _pace() -> void:
 	var wait_ms: int = _last_batch_ms + 1000 - Time.get_ticks_msec()
 	if wait_ms > 0:
 		await get_tree().create_timer(wait_ms / 1000.0).timeout
-	_last_batch_ms = Time.get_ticks_msec()
 
 
 ## [param batch]'s calls ([item, colour], [constant BATCH] at most) made at
@@ -358,8 +364,15 @@ func send(batch: Array) -> Array:
 		await get_tree().process_frame
 	_sending = true
 	await _pace()
-	var out: Array = await _send(batch)
-	_count_calls(batch.size())
+	var out: Array = []
+	# The keys forgotten meanwhile: nothing is sent, and nothing signed.
+	if keys().is_empty():
+		for _n: int in batch.size():
+			out.append({"status": 0, "body": null})
+	else:
+		out = await _send(batch)
+		_count_calls(batch.size())
+	_last_batch_ms = Time.get_ticks_msec()
 	_sending = false
 	return out
 

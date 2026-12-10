@@ -184,8 +184,11 @@ func _check() -> void:
 	var body: Variant = answer.get("body")
 	if status == 200 and body is Dictionary and (body as Dictionary).get("data") is Dictionary:
 		var data: Dictionary = body["data"]
-		_say("They work: a Brick 2 x 4 in Black sold for %s on average." % ShopPrices.money(
-			float(str(data.get("qty_avg_price", "0"))), str(data.get("currency_code", ShopPrices.currency()))))
+		if int(data.get("total_quantity", 0)) == 0:
+			_say("They work: BrickLink answered, with no sales of a Brick 2 x 4 in Black in six months.")
+		else:
+			_say("They work: a Brick 2 x 4 in Black sold for %s on average." % ShopPrices.money(
+				float(str(data.get("qty_avg_price", "0"))), str(data.get("currency_code", ShopPrices.currency()))))
 	elif status == 401 or status == 403:
 		var meta: Dictionary = (body as Dictionary).get("meta", {}) if body is Dictionary else {}
 		_say("BrickLink refused them (%s). Check each value, and that the token's address is 0.0.0.0." % str(

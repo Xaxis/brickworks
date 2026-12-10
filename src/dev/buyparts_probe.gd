@@ -142,7 +142,8 @@ func _run() -> void:
 	_check("Currency and Check show with keys", shops.currency.is_visible_in_tree() and shops.check.is_visible_in_tree())
 	shops.check.pressed.emit()
 	await _until(func() -> bool: return not shops.check.disabled, 20.0)
-	_check("Check asked one price: \"%s\"" % shops.said.text, shops.said.text.begins_with("They work"))
+	_check("Check asked one price: \"%s\"" % shops.said.text, shops.said.text.begins_with("They work")
+		and not shops.said.text.contains("$0.00"))
 	await _shot("settings_shops_kept")
 	settings.visible = false
 	await _frames(4)
@@ -232,13 +233,15 @@ func _run() -> void:
 	(list.controls_by_name()["parts_bricklink_add"] as Button).pressed.emit()
 	await _frames(6)
 	var note: String = (list.controls_by_name().get("parts_note", Label.new()) as Label).text
-	var stock: Inventory = list.get("_stock")
+	# The model's lots as Export counts them (Exports.shop_list: Inventory.of).
+	var stock: Inventory = Inventory.of(_main.get("_world"), list.library, (_main.get("_store") as ModelStore).scenery)
 	var xml: Dictionary = ShopLists.bricklink_xml(stock, list.library, ShopLists.Wants.kept())
 	_check("BrickLink's upload page opened (%s)" % str(Outside.opened), Outside.opened.has(Exports.BRICKLINK_UPLOAD))
 	_check("the line says what was copied: \"%s\"" % note.left(120), note.begins_with("Copied %s" %
 		Counted.of(int(xml["lots"]), "lot")))
-	if DisplayServer.get_name() != "headless":
-		_check("the clipboard holds the wanted list", DisplayServer.clipboard_get() == str(xml["text"]))
+	# Put on the clipboard (Xvfb's window reads none back: Exports.copied).
+	_check("the wanted list went on the clipboard (%d characters)" % Exports.copied.length(),
+		Exports.copied == str(xml["text"]))
 	_check("the list is whole: %d lots, %d ITEMs, each with ITEMID, COLOR and MINQTY" % [int(xml["lots"]),
 		str(xml["text"]).count("<ITEM>")], str(xml["text"]).count("<ITEM>") == int(xml["lots"])
 		and str(xml["text"]).count("<COLOR>") == int(xml["lots"]) and str(xml["text"]).count("<MINQTY>") == int(xml["lots"])
