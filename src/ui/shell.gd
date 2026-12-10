@@ -2701,9 +2701,7 @@ func _check_stability() -> void:
 			parts.append(Language.count(weak.size(), "%d weak joint, selected: %s", "%d weak joints, selected: %s")
 				% [weak.size(), (weak[0] as Stability.Risk).message])
 		said = "; ".join(parts)
-	# A model with nothing wrong hears it once, from the verdict line below.
-	if not (report.risks.is_empty() and app.has_method("offer_verdict")):
-		bar.say(said)
+	bar.say(said)
 	# Fix it: the fix of the weakest place, or a foot for a model that tips
 	# whole, looked for while the balance is weighed and offered in one line
 	# with its ghost (Main.offer_fix, src/ui/fix_offer.gd). Studio's check
@@ -2717,13 +2715,14 @@ func _check_stability() -> void:
 	if balance == null or balance.empty:
 		return
 	# Nothing to fix: the verdict in Fix it's place, where the eye goes after
-	# asking, with its margin and what the colours drawn mean, and Done to put
-	# them away (uxaudit8 #7). It was "Stands." in the status bar's foot and a
-	# green plinth nobody explained. The figures behind it are its tooltip.
+	# asking, with its weakest joint's margin and what the colours drawn mean,
+	# and Done to put them away (uxaudit8 #7). It was "Stands." in the status
+	# bar's foot and a green plinth nobody explained. The status bar says the
+	# balance's figures for a while, as it says what every command did, and
+	# then nothing of it while the line stays (balance_line).
 	if report.risks.is_empty() and generation == world.generation() and app.has_method("offer_verdict") \
 			and bool(app.call("offer_verdict", balance.verdict(), balance.words())):
 		_verdict_of = balance
-		return
 	bar.say(balance.words() if weak.is_empty() and leans.is_empty() and floating.is_empty()
 		else "%s. %s" % [said, balance.words()])
 

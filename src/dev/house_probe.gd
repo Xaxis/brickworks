@@ -2,7 +2,7 @@
 ## mouse as a person uses them: a 16 x 12 two-storey house with a door, four
 ## windows and a roof, in nine actions.
 ##
-##   godot --path . --resolution 1280x800 --script src/dev/house_probe.gd [-- --house-file=FILE] [--pictures=DIR]
+##   godot --path . --resolution 1280x800 --script src/dev/house_probe.gd [-- --house-file=FILE] [--pictures=DIR] [--light]
 ##   godot --headless --path . --script src/dev/house_probe.gd -- --by-tool
 ##
 ## In a window the mouse's events go through the window as a person's do;
@@ -55,10 +55,13 @@ func _run() -> void:
 	create_timer(WATCHDOG).timeout.connect(func() -> void:
 		print("house_probe: not finished in %d s" % int(WATCHDOG))
 		quit(1))
+	var light: bool = false
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pictures="):
 			_pictures = arg.trim_prefix("--pictures=")
 			DirAccess.make_dir_recursive_absolute(_pictures)
+		elif arg == "--light":
+			light = true
 	SaveTo.native = false
 	Account.where = "user://probe_house_session.json"
 	Account._clear()
@@ -73,6 +76,8 @@ func _run() -> void:
 	var playback: Variant = _main.get("_playback")
 	if playback is BuildPlayback:
 		(playback as BuildPlayback).stop()
+	if light:
+		BwTheme.set_dark(self, false)
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
 	_house = _main.get("_house")

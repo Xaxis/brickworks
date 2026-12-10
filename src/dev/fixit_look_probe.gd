@@ -155,8 +155,8 @@ func _verdict(line: Control, theme: String) -> void:
 	var done: Button = named.get("stability_done") as Button
 	_check("  with Done, and no Fix it or Not now", done != null and done.is_visible_in_tree()
 		and not named.has("fix_it") and line.call("ghost") == null)
-	_check("  the status bar does not say it again (\"%s\")" % str(shell.call("balance_line")),
-		str(shell.call("balance_line")).is_empty())
+	_check("  the status bar keeps no second readout of it once its message goes (\"%s\")"
+		% str(shell.call("balance_line")), str(shell.call("balance_line")).is_empty())
 	var mark: BalanceMark = shell.get("_balance_mark") as BalanceMark
 	_check("  the floor's marks it explains are drawn", mark != null and mark.visible and mark.report != null)
 	await _shot("full_%s_verdict" % theme)
