@@ -74,10 +74,14 @@ func _run() -> void:
 		Phone._on = 1
 		Phone._wide = mini(window.x, window.y) >= int(Phone.NARROW)
 		Input.emulate_touch_from_mouse = true
+	# A port of each form's own, so a headless run, a window and a phone's can
+	# run at once without one's stand-in counting the other's calls.
+	var port: int = PORT + (2 if DisplayServer.get_name() != "headless" else 0) + (1 if _phone else 0)
+	_origin = "http://127.0.0.1:%d" % port
 	_stand_in = OS.create_process("node", [ProjectSettings.globalize_path("res://tools/web/shops_stand_in.mjs"),
-		"--port=%d" % PORT, "--latency=250", "--relay"])
+		"--port=%d" % port, "--latency=250", "--relay"])
 	if not await _stand_in_up():
-		_check("the stand-in BrickLink came up on %d" % PORT, false)
+		_check("the stand-in BrickLink came up on %d" % port, false)
 		_finish()
 		return
 	ShellPrefs.kept_by_a_check = true

@@ -294,7 +294,9 @@ func _part_colours() -> void:
 		in_sets = also
 		also = []
 	var marks: Dictionary = _price_marks(info, in_sets + also)
-	for pair: Array in [[tr("%s comes in") % PartsBin.said_name(info), in_sets], [tr("Also made in"), also]]:
+	for pair: Array in [[tr("%s comes in") % PartsBin.said_name(info), in_sets, true],
+			[tr("Also made in"), also, false]]:
+		var first: bool = bool(pair[2])
 		# Hide colours with no sales (Settings › Shops): those BrickLink sold
 		# none of in six months, with the builder's own keys.
 		if bool(ShellPrefs.value("hide_unsold_colours")):
@@ -302,7 +304,6 @@ func _part_colours() -> void:
 				return str(marks.get((each[0] as PartLibrary.BrickColor).code, [""])[0]) != "-")
 		if (pair[1] as Array).is_empty():
 			continue
-		var first: bool = pair[1] == in_sets
 		_heading(str(pair[0])).name = "PartColoursTitle" if first else "PartColoursAlsoTitle"
 		var flow: HFlowContainer = _new_flow("PartColours" if first else "PartColoursAlso")
 		for each: Array in pair[1]:

@@ -1710,11 +1710,13 @@ func _say_costs() -> void:
 	var lots: int = _stock.lots.size()
 	var known: int = int(_priced["priced"]) + int(_priced["none"]) + int(_priced["cannot"])
 	var words: String = "%s at BrickLink" % ShopPrices.money(float(_priced["total"]))
-	if _pricing or int(_priced["unpriced"]) > 0:
+	if _pricing:
 		words = "Pricing at BrickLink… %d of %s, %s so far" % [known, Counted.of(lots, "lot"),
 			ShopPrices.money(float(_priced["total"]))]
 	else:
 		var notes := PackedStringArray()
+		if int(_priced["unpriced"]) > 0:
+			notes.append("%s not priced yet" % Counted.of(int(_priced["unpriced"]), "lot"))
 		if int(_priced["none"]) > 0:
 			notes.append("%s with no sales" % Counted.of(int(_priced["none"]), "lot"))
 		if int(_priced["cannot"]) > 0:
