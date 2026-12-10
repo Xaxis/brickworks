@@ -8731,7 +8731,7 @@
       "id": "ui:fix it: stability proposes the fix",
       "kind": "ui",
       "entry": "src/ui/fix_offer.gd",
-      "reach": "tools/probe.sh fixit_look -- --pictures=@out && PROBE_SIZE=390x844 tools/probe.sh fixit_look -- --touch --pictures=@out   (by hand: build a deck on one stud of a column and load its end; Tools > Check stability (Alt+K): one line at the head of the model's column, never a dialog, the reason first (\"Ties the Plate 1 x 6 to the Brick 2 x 2: then it holds 4x the load\"), Fix it and x, the fix a ghost where it goes; Fix it puts it down as one step and the status bar says it stands; Ctrl+Z takes it back; in Simple the same line comes by itself once the model is weighed, folded to Fix it on a phone; x keeps that place unoffered until the model changes)",
+      "reach": "tools/probe.sh fixit_look -- --pictures=@out && PROBE_SIZE=390x844 tools/probe.sh fixit_look -- --touch --pictures=@out   (by hand: build a deck on one stud of a column and load its end; Tools > Check stability (Alt+K): one line at the head of the model's column, never a dialog, the reason first (\"Ties the Plate 1 x 6 to the Brick 2 x 2: then it holds 4x the load\"), Fix it and x, the fix a ghost where it goes; Fix it puts it down as one step and the status bar says it stands; Ctrl+Z takes it back; in Simple the same line comes by itself once the model is weighed, folded to Fix it on a phone; x keeps that place unoffered until the model changes; on a model with nothing to fix the same line is Check stability's verdict (Balance.Report.verdict: \"Stands: its weakest joint holds 4x what hangs on it \u00b7 green on the floor is what it stands on...\", the figures on its tooltip) with Done (stability_done), which puts the line and the floor's marks away, as Escape and any change do)",
       "area": "view",
       "tests": []
     },
@@ -9445,7 +9445,7 @@
       "id": "ui:parts browser",
       "kind": "ui",
       "entry": "src/ui/parts_dock.gd",
-      "reach": "Main.parts_dock(), mounted by the studio's left dock (studioshell) or the phone's Parts sheet; tools/probe.sh partsdock_probe mounts it where the parts column is",
+      "reach": "Main.parts_dock(), mounted by the studio's left dock (studioshell) or the phone's Parts sheet; tools/probe.sh partsdock_probe mounts it where the parts column is. At a desk its colours' All colours grows them in place into the picker for the moment (never kept as their height): Escape, a press outside the colours and the selection it opened over going fold them back (tools/probe.sh allcolours_probe)",
       "area": "parts",
       "tests": []
     },
@@ -11141,7 +11141,7 @@
       "id": "ui:wall and roof tools",
       "kind": "ui",
       "entry": "src/ui/house_tool.gd",
-      "reach": "godot --path .  (the tool bar's Wall or Shift-W: drag on the plate for a wall, round a corner for an L, Shift-drag for a room, wheel or a typed number for its height in bricks, its Style Brick (the colour in hand, the default), Timber frame or Stone; click a wall it laid for a window in that bay, low down for a door, a window or door again to take it out; the tool bar's Roof or Shift-U: click a room's wall for a stepped pantile roof or a slate or thatch roof of two panels on hinges, Low, Medium or Steep from its panel, which lays the last roof again; each act one Ctrl+Z)  /  tools/probe.sh house_probe -- --by-tool  /  tools/probe.sh house_probe --pictures=DIR",
+      "reach": "godot --path .  (the tool bar's Wall or Shift-W: drag on the plate for a wall, round a corner for an L, Shift-drag for a room, wheel or a typed number for its height in bricks, its Style Brick (the colour in hand, the default), Timber frame or Stone; click a wall it laid for a window in that bay, low down for a door, a window or door again to take it out; the tool bar's Roof or Shift-U: click a room's wall for a stepped pantile roof or a slate or thatch roof of two panels on hinges, Low, Medium or Steep from its panel, which lays the last roof again; each act one Ctrl+Z; at a desk the panel is the right column's Wall and roof tab, opened for it (uxfixQ), its controls told to the page as wall_look_*, wall_height, wall_lower/higher, roof_look_*, roof_pitch_*, house_told, and the status line says the tool's hint, \"Wall: drag on the plate to draw a wall\")  /  tools/probe.sh house_probe -- --by-tool  /  PROBE_SIZE=1440x900 tools/probe.sh house_probe --pictures=DIR [--light]  /  tools/web/house_flow.mjs (the panels' controls on the page)",
       "area": "building",
       "tests": []
     },
