@@ -2098,15 +2098,28 @@ func _soon_then(then: Callable) -> void:
 
 ## Put in place what the workers have done, oldest first, until no more than
 ## [param most] are left: a castle's pictures drawn ahead of their workers
-## are megabytes each, so only so many are let wait.
+## are megabytes each, so only so many are let wait. What is done already at
+## the front goes in at once, whatever is left: a page waited behind a dozen
+## pictures for its turn, and Print's tab showed the corner shop's cover alone
+## for most of a minute (uxaudit7 #5).
 func _keep_up(most: int = -1) -> void:
 	if most < 0:
 		most = maxi(4, OS.get_processor_count())
-	while _pending.size() > most:
+	while not _pending.is_empty() and (_pending.size() > most or _all_done(_pending[0][0])):
 		var next: Array = _pending.pop_front()
 		for shot: BookletStudio.Shot in next[0]:
 			await _studio.finished(shot)
 		(next[1] as Callable).call()
+
+
+## Whether every one of [param shots] is finished on its worker: put in, it
+## waits for nothing. A build without threads does the work when it is
+## waited for, so nothing there is finished ahead.
+static func _all_done(shots: Array) -> bool:
+	for shot: BookletStudio.Shot in shots:
+		if shot.task >= 0 and not (OS.has_feature("threads") and WorkerThreadPool.is_task_completed(shot.task)):
+			return false
+	return true
 
 
 ## What a worker made of [param shot]: its data URI, or "" for a picture
