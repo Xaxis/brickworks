@@ -216,6 +216,17 @@ func signed_in() -> bool:
 	return state == State.SIGNED_IN
 
 
+## Signed in with nothing of signing up left to do: who this is answered
+## ([member asking_who]), the age question answered ([member age_ask]) and
+## the beta's welcome said ([member beta_welcome]). An act that asked for the
+## account ([method ask]) goes on only then. It went on at [method
+## signed_in], the instant the code was taken: Share's Publish came back
+## over a new account's age question, which stood under it answering every
+## press while nothing on screen did (uxaudit7 #1).
+func wholly_in() -> bool:
+	return signed_in() and not asking_who and not age_ask and not beta_welcome
+
+
 ## Whether [param address] is an orangecheck account's made-up one
 ## (web/account.js madeUp), never shown as theirs.
 static func made_up(address: String) -> bool:
@@ -241,14 +252,15 @@ func known() -> bool:
 ## under it): the one door every act that needs an account goes through
 ## (trystudio). The app puts it up in place ([signal ask_wanted], Main's
 ## SignInGate in its purpose mode) and answers [method answer]. True once
-## somebody is signed in, at once when they are already; false at Not now,
-## on a deployment with no accounts, or with nobody to show the screen (a
-## probe, a command line).
+## somebody is wholly in ([method wholly_in]: signed in, and the age question
+## and the beta's welcome answered), at once when they are already; false at
+## Not now, on a deployment with no accounts. With nobody to show the screen
+## (a probe, a command line), whether somebody is signed in.
 func ask(purpose: String, gives: String = "") -> bool:
-	if signed_in():
+	if wholly_in():
 		return true
 	if state == State.NOT_NEEDED or ask_wanted.get_connections().is_empty():
-		return false
+		return signed_in()
 	asked_for = purpose
 	ask_wanted.emit(purpose, gives)
 	var yes: bool = await _answered
@@ -305,6 +317,12 @@ signal _answered(yes: bool)
 ## behind the model ([member renewing]).
 func boot() -> void:
 	renewing = not _refresh.is_empty() and not email.is_empty()
+	# A sign-in taken up while an act waits on the account ([method
+	# _look_elsewhere]: made in another tab): who it is is asked before the
+	# act hears it is in, as after a code ([method _signed_in_with]). A start
+	# waits for nothing.
+	var held: bool = renewing and not asked_for.is_empty()
+	asking_who = held
 	state = State.SIGNED_IN if renewing else State.CHECKING
 	changed.emit()
 	if deployment != null:
@@ -312,6 +330,7 @@ func boot() -> void:
 		if deployment.answered:
 			if not deployment.accounts:
 				state = State.NOT_NEEDED
+				asking_who = false
 				_confirm()
 				changed.emit()
 				return
@@ -340,9 +359,12 @@ func boot() -> void:
 			state = State.SIGNED_IN if not email.is_empty() else State.UNREACHABLE
 			offline = state == State.SIGNED_IN
 	_confirm()
+	var who: bool = state == State.SIGNED_IN and not offline
+	if not who:
+		asking_who = false
 	changed.emit()
-	if state == State.SIGNED_IN and not offline:
-		_ask_who()
+	if who:
+		_ask_who(held)
 
 
 ## The start-up renewal answered: whoever waits on it goes on.
@@ -645,6 +667,11 @@ func _signed_in_with(body: Dictionary) -> void:
 	ended = ""
 	refused_now = false
 	offline = false
+	# Who this is asked before anybody hears they are in: told SIGNED_IN with
+	# nothing yet owed, the sign-in screen let the act that asked go on, and
+	# the age question the answer then owed came up after it, under its panel
+	# (uxaudit7 #1).
+	asking_who = not _access.is_empty()
 	state = State.SIGNED_IN
 	changed.emit()
 	_ask_who(true)

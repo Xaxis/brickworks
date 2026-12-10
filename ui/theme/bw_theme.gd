@@ -18,6 +18,12 @@ const DARK_PATH := "res://ui/theme/brickworks_dark.tres"
 ## The canvas layer the floating surfaces open on: over the app's panels
 ## (its highest is 10, the drag ghost's) and under nothing of the app's.
 const OVERLAY_LAYER: int = 64
+## The sign-in screen's layer (SignInGate): over every dialog however many
+## are stacked (OVERLAY_LAYER and up, one a dialog), the popovers and the
+## radial menu, under the toasts. While it is up nothing else answers, so
+## nothing else may draw over it: in the HUD's layer it stood under the
+## Share dialog a new account's age question had come up behind (uxaudit7 #1).
+const GATE_LAYER: int = OVERLAY_LAYER + 7
 ## A booklet callout's pale card and its edge: the ground part pictures stand
 ## on, in dark and light alike, as black parts and white ones both read on it
 ## (Build it's callout, the steps bar's pictures).
