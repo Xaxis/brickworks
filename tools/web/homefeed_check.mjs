@@ -28,7 +28,7 @@
 //      pointer resting on a picture turns it, and leaving puts it back.
 //   6. Try it here: nothing of the studio asked for before the tap; the tap
 //      puts the studio in the post (/app?view=<id>). The page's own
-//      prefetch of the engine for Start building (landing.js studioAhead)
+//      prefetch of the engine for Start building (studio-ahead.js studioAhead)
 //      is counted apart: bytes kept, no studio started. With --try-start, the
 //      studio there starts, on the engine without threads (the page is not
 //      cross-origin isolated): a deployment with this unit's deploy.sh and
@@ -139,7 +139,7 @@ async function open(where, { width = 1280, height = 800, session = null, theme =
   const page = await context.newPage();
   const asked = [];
   // The home page's own fetch of the studio ahead of Start building
-  // (web/landing.js studioAhead, webstart14): /app's page read for its
+  // (web/studio-ahead.js studioAhead, webstart14): /app's page read for its
   // engine's addresses, and those files as the browser's prefetches (their
   // links' addresses, read at the check: Playwright gives a link prefetch no
   // type of its own). Only bytes kept for a click, nothing of a post's

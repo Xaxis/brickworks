@@ -3,7 +3,7 @@
 Two people build one model at once, live, each in a browser or the desktop
 app, joined by a link (docs/TOGETHER.md).
 
-<!-- covers: ui:build together, lib:building together, api:POST /api/together, cli:together probe, cli:together browser flow, cli:together desktop probe, cli:together timing, ui:watching a build live, ui:building now listed, cli:live flow, ui:a Build together link's page, cli:invite flow -->
+<!-- covers: ui:build together, lib:building together, api:POST /api/together, cli:together probe, cli:together browser flow, cli:together desktop probe, cli:together timing, ui:watching a build live, ui:building now listed, cli:live flow, ui:a Build together link's page, cli:invite flow, ui:Build together asks a nameless builder's name -->
 
 ## Sub-features
 
@@ -250,6 +250,21 @@ app, joined by a link (docs/TOGETHER.md).
   secret sealed AES-GCM in a `~seat` op, read back only by its own asker
   through `watch_seat`). `window.brickworksLive`: `heard[seq] {at, via}`,
   `drawn[seq]`, `bricks`, `channel`, `verified`, `dropped`, `ended`.
+- `Build together asks a nameless builder's name` (uxfixP, 12-10, the lead's
+  call): an account 13 or over with no profile name, in a live session it
+  joined or started, is asked once in the session's tab, over who is in it,
+  "What should the others call you?" (`TogetherDialog.ask_name`, controls
+  `together_name_field`, `together_name_save`, `together_name_later`).
+  `Main._check_together_name` asks `op=feed_count`'s `me` once a session;
+  `Main._save_together_name` posts `/api/people?op=profile` with the name and
+  a handle made from it (another number on a 409), so the profile's rules
+  apply and saveProfile renames them in the session at once; a refusal is
+  said under the field. Saved or Not now, never asked again on the device
+  (`ShellPrefs` `together_name_asked`). Never anything of the email. Where
+  the columns take turns the status line says where it is. Check:
+  `tools/web/invite_flow.mjs` step 3 (a fresh account at 1024 x 768 presses
+  `rail_right_together`, types a name, Save): Ann's `op=join` names B as
+  typed, "Builder 2" before, and the question goes once answered.
 - `a Build together link's page` (invitepage, 2026-12-09; `web/together.html`
   and `web/together-invite.js` at `/together/<secret>` and
   `/<lang>/together/<secret>`): the link `op=start` and `op=join` answer

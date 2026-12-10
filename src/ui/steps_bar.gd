@@ -955,6 +955,13 @@ var _sections: Array[Button] = []
 var _section: String = "step"
 ## Whether [signal booklet_toggled] last said it was open.
 var _booklet_told: bool = false
+## What the Booklet found as it opened, for its close to put back
+## ([method close_booklet]): whether it opened the timeline itself, and how
+## many parts the timeline stood at (-1: none kept). Its close left the
+## timeline it had opened at step 16, 226 of the corner shop's 797 parts up,
+## with nothing saying the rest was only hidden (uxaudit7 #3).
+var _booklet_opened_timeline: bool = false
+var _booklet_from: int = -1
 ## The step's look in words as they were (page_state's "look"), its label a sentence.
 var _look_words: String = ""
 ## The order chosen from the "…" menu's Order rows: its ids from here.
@@ -1448,9 +1455,9 @@ func _build_booklet() -> void:
 	_booklet_note.self_modulate.a = 0.0
 	head.add_child(_booklet_note)
 	var shut: Button = _strip_icon("close", "booklet_close", "Close the Booklet",
-		"Close the Booklet's panel; the timeline stays")
+		"Close the Booklet: the timeline goes back to the step it was on, or shuts if the Booklet opened it")
 	shut.custom_minimum_size = Vector2(FoldRailScript.FOLD_SIZE, FoldRailScript.FOLD_SIZE)
-	shut.pressed.connect(func() -> void: show_booklet(false))
+	shut.pressed.connect(close_booklet)
 	head.add_child(shut)
 	# Its sections at its head, as Render's kinds are: the step the timeline
 	# is on, and the booklet's page setup, here in the workspace rather than
@@ -1572,10 +1579,16 @@ func _build_booklet() -> void:
 	more.theme_type_variation = &"SecondaryButton"
 	more.tooltip_text = "The booklet as pictures or a web page, or open to read in a tab of its own"
 	var menu: PopupMenu = more.get_popup()
+	# Seller's pack: what Rebrickable's MOC sales ask of instructions, in one
+	# zip from one press (sellerbook, 12-10; Main._save_seller_pack).
 	for item: Array in [["Save pages as PNG", "png"], ["Save as a web page", "html-long-light"],
-			["Save as a web page, a step a page", "html-steps-light"], ["Open in a new tab", "tab"]]:
+			["Save as a web page, a step a page", "html-steps-light"], ["Open in a new tab", "tab"],
+			["Seller's pack for Rebrickable…", "seller",
+				"One zip: the instructions as a PDF, the parts list Rebrickable imports, and a cover picture"]]:
 		menu.add_item(tr(str(item[0])))
 		menu.set_item_metadata(menu.item_count - 1, item[1])
+		if item.size() > 2:
+			menu.set_item_tooltip(menu.item_count - 1, tr(str(item[2])))
 	menu.index_pressed.connect(func(index: int) -> void:
 		booklet_file_wanted.emit(str(menu.get_item_metadata(index))))
 	_named["booklet_more"] = more
@@ -1656,11 +1669,37 @@ func _booklet_group(column: VBoxContainer, words: String, tools: Array) -> void:
 
 
 ## The Booklet's panel open or shut. Open, the timeline comes up with it:
-## its tools are for the step the timeline is on.
-func show_booklet(open: bool) -> void:
+## its tools are for the step the timeline is on. [param opened_timeline]:
+## the Booklet opened the timeline to open (Main.toggle_booklet), so its
+## close shuts it again ([method close_booklet]).
+func show_booklet(open: bool, opened_timeline: bool = false) -> void:
 	if booklet_panel == null:
 		return
+	if open != booklet_panel.visible:
+		_booklet_opened_timeline = open and opened_timeline
+		_booklet_from = _shown if open else -1
 	booklet_panel.visible = open
+
+
+## The Booklet put away by its × or the tool bar's Booklet: the timeline
+## back at the step it stood at as the Booklet opened, and shut again when
+## the Booklet opened it, the whole model up as it was (uxaudit7 #3). The
+## timeline's own Done shuts both, as it always did ([method stop]).
+func close_booklet() -> void:
+	if not booklet_open():
+		return
+	var opened: bool = _booklet_opened_timeline
+	var from: int = _booklet_from
+	show_booklet(false)
+	if not visible:
+		return
+	_stop_play()
+	if from >= 0 and from <= _length() and from != _shown:
+		_show(from)
+		if not opened:
+			stepped.emit()
+	if opened:
+		stop()
 
 
 func booklet_open() -> bool:
@@ -3338,6 +3377,11 @@ func _process(delta: float) -> void:
 
 func shown() -> int:
 	return _shown
+
+
+## Whether the timeline shows less than the whole model: a step on the way.
+func short_of_end() -> bool:
+	return visible and _shown < _length()
 
 
 func _show(count: int) -> void:

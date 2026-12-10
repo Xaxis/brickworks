@@ -24,7 +24,7 @@ Press **Booklet** on the tool bar (**Build › Booklet page › Booklet tools**)
 
 Under them, **Lay out this page…** lays the step's page out by hand ([below](#lay-out)).
 
-At the top is the step's name, and **Name…** to give it one, with a line under it saying how the step is set. At the panel's foot, always in view, are **Print** and **Save as PDF** ([printing](/docs/instructions#booklet)), and **More** for its pages as pictures, a web page, or the booklet in a tab of its own. Press a tool again to put it back. Every one is also in **Build › Booklet page**, the view's under **Step's view**, and in **Search commands** ([[Ctrl+K]]). **Booklet** again, or the panel's ×, puts it away, brings the model back and opens the sides you had open; the timeline stays.
+At the top is the step's name, and **Name…** to give it one, with a line under it saying how the step is set. At the panel's foot, always in view, are **Print** and **Save as PDF** ([printing](/docs/instructions#booklet)), and **More** for its pages as pictures, a web page, or the booklet in a tab of its own. Press a tool again to put it back. Every one is also in **Build › Booklet page**, the view's under **Step's view**, and in **Search commands** ([[Ctrl+K]]). **Booklet** again, or the panel's ×, puts it away, brings the model back and opens the sides you had open; the timeline goes back to the step it was on, or shuts with the whole model showing if the Booklet opened it.
 
 <!-- covers
 ui:the booklet by hand
@@ -75,6 +75,8 @@ On the **Steps** tab: the **Step numbers**' height (4 to 20 mm) and **Number col
 Each line of words holds 120 letters; longer is cut, and Brickworks says so.
 
 **Use it on another model:** type a name under the tabs and press **Save style**, then on the other model choose it under **Style**. A style never carries the title or the line under it.
+
+**Use it on every booklet:** choose the style under **New booklets**. Every model whose page you have never set up is then laid out on it, its PDF and its seller's pack too, with nothing to choose for each one; change anything in its Page setup and the model keeps the style with your change, one Undo. The choice is kept on this computer or in this browser, not in a model, so it changes no model you share. Choose **The booklet's own page** to stop.
 
 > [!NOTE]
 > The desktop app up to 0.19.0 leaves the page setup out when it saves a model: save such a model on the web.

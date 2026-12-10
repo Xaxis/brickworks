@@ -21,6 +21,8 @@ import { ask, avatarHtml, awardsHtml, iconHtml, toast } from "/kit.js";
 import { counted, langAt, minifigOf, number, say, setPhoto, sharpPhotos, told } from "/card.js";
 import { openShare, sheetFor } from "/share-sheet.js";
 import { collectionView } from "/collection-view.js";
+// How much of each of their models the person looking owns (canbuild).
+import "/owned.js";
 
 // A date as the page's language writes one: "October 2026".
 const LOCALE = /^(?:de|fr|es)$/.test(globalThis.brickworksLang?.code || "") ? globalThis.brickworksLang.code : "en-GB";

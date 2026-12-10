@@ -20,8 +20,8 @@ The sets you own are [My collection](/docs/collection): owning a set on the site
 ## I have it, I want it {#own}
 
 1. On a set's card, press **I have it**. It turns into **− 1 +** at once (press **+** for another copy), and a note at the foot of the page says it is in your collection, with **Undo**. **Want** beside it puts it on your wishlist. Minifigures have the same two: see [Your sets and minifigures](/docs/my-sets-and-minifigures).
-2. On a set's page, the bar under its name has **I have it**, **I want it** (your wishlist) and **Add to a list**.
-3. Press **⋯** on the card (or **Add to a list**) for the panel: **I have it**, with − and + for how many copies, **I want it**, a box for each of your lists, and **New list…** to make one with the set already in it. Each box saves as you tick it and says so. On a phone the panel is a sheet at the foot of the screen.
+2. On a set's page, under **Build it** and **Instructions**, a row has **I have it** and **I want it** (your wishlist), and its **⋯** (More) holds **Add to a list**.
+3. Press **⋯** on the card (or **Add to a list** in a set page's More) for the panel: **I have it**, with − and + for how many copies, **I want it**, a box for each of your lists, and **New list…** to make one with the set already in it. Each box saves as you tick it and says so. On a phone the panel is a sheet at the foot of the screen.
 
 I have it and I want it are separate: you can have one copy and want another. Signed out, any of these asks you to sign in (a code by email, no password) and then does what you pressed. A card shows how many you have in its − n +, and a dot on its **⋯** when it is in a list of yours.
 

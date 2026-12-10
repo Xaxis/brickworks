@@ -2,7 +2,7 @@
 
 Pointing at a stud and getting a brick there, selecting several, taking it back.
 
-<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the studio frame, ui:the frame folds in a narrow window, cli:narrowfit probe, ui:the model as a tab, ui:the tool bar, ui:the left panel, ui:side panels fold to their edge, ui:the inspector, ui:the bell's notices, ui:columns sized by a drag, cli:studio2 probe, cli:studio3 probe, cli:timelinemore probe, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, ui:one command registry, ui:right-click menus, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:a phone's chrome gives the model the screen, cli:phonechrome probe, cli:challengefit probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:mirrorwarm probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simpletap probe, cli:steproom probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe, cli:carfix probe, ui:every part and every colour in simple, cli:simplemore probe, ui:more like this and the stack in simple, cli:simplemore2 probe, cli:simplemore3 probe, cli:smrev probe, ui:start from a picture or a description in simple, cli:simplestart5 probe, cli:simplestart browser flow, cli:appwalk3 probe, cli:railfit probe, cli:simpleshort probe, cli:uprightfit probe, cli:langpat probe, cli:ipadtap probe, cli:framefit probe, cli:framefit tablet probe, cli:plurals probe, cli:phonewalk probe, cli:framesize probe, cli:framesize tablet probe, cli:phonewalk2 probe, ui:radial menu, cli:radial menu probe, scene:ui/components/bw_radial_menu, cli:simpleshell probe, cli:simpletray probe, ui:the selection card, ui:sound and touch, cli:feel_audio probe, cli:sound_settings probe, cli:sound and touch in a browser, cli:menus2 probe, cli:undotimeline probe, cli:app words probe, cli:uxfixc probe, cli:modelsteps probe -->
+<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:wall and roof tools, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the studio frame, ui:the frame folds in a narrow window, cli:narrowfit probe, ui:the model as a tab, ui:the tool bar, ui:the left panel, ui:side panels fold to their edge, ui:the inspector, ui:the bell's notices, ui:columns sized by a drag, cli:studio2 probe, cli:studio3 probe, cli:timelinemore probe, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, ui:one command registry, ui:right-click menus, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:a phone's chrome gives the model the screen, cli:phonechrome probe, cli:challengefit probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:mirrorwarm probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simpletap probe, cli:steproom probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe, cli:carfix probe, ui:every part and every colour in simple, cli:simplemore probe, ui:more like this and the stack in simple, cli:simplemore2 probe, cli:simplemore3 probe, cli:smrev probe, ui:start from a picture or a description in simple, cli:simplestart5 probe, cli:simplestart browser flow, cli:appwalk3 probe, cli:railfit probe, cli:simpleshort probe, cli:uprightfit probe, cli:langpat probe, cli:ipadtap probe, cli:framefit probe, cli:framefit tablet probe, cli:plurals probe, cli:phonewalk probe, cli:framesize probe, cli:framesize tablet probe, cli:phonewalk2 probe, ui:radial menu, cli:radial menu probe, scene:ui/components/bw_radial_menu, cli:simpleshell probe, cli:simpletray probe, ui:the selection card, ui:sound and touch, cli:feel_audio probe, cli:sound_settings probe, cli:sound and touch in a browser, cli:menus2 probe, cli:undotimeline probe, cli:app words probe, cli:uxfixc probe, cli:modelsteps probe -->
 
 ## Sub-features
 
@@ -256,6 +256,51 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `BrickLattice.collides_moved`): all of Orthanc (10,105 parts) in hand was
   10,124 ghost nodes and 260 ms an aim. `bigmodels_probe -- only=ghost`; the
   times are `command_probe --subjects=orthanc --within=paste:1,duplicate:1`.
+- `wall and roof tools` (`src/ui/house_tool.gd` HouseTool, `src/assembly/house_kit.gd`
+  HouseKit; wallroof, 12-10, beatall's AHEAD.md change 3): a house drawn, not
+  stacked. Wall (tool bar, Shift-W, EditVerbs mode "wall"): a drag on the plate
+  (or a top) lays a 1-stud wall along the line, an L round a corner, a room on a
+  Shift-drag; a drag from the end of the wall just drawn carries it on (laid again
+  whole, one undo; begun on the wall standing there, HouseTool._end_held), and one
+  back to its start closes it. On a phone (More, Tools, Wall) a finger draws the
+  same, two drags round a corner each for a room; the tool keeps the finger, so a
+  drag is no phone hold (main._tool_has_the_finger, as for the ruler and Flex),
+  and the phone's line says what Wall and Roof do. Height in bricks by the
+  wheel while dragging, typed digits or the panel's stepper (11, two storeys, at
+  first). HouseKit.wall lays 1 x N bricks in a running bond off the course
+  below's joints, every corner woven (a corner cell one leg's on a course, the
+  other's on the next), on a plinth of embossed stone two courses high, mossy at
+  its foot. The panel's Style (kept in ShellPrefs wall_style): Brick, the
+  default, in the colour in hand (white lintels and frames); Timber frame,
+  techlib's half-timber look (lib2.timber_wall: dark posts at corners and
+  between bays of 4-5, sill, rail and head beams, white plaster); or Stone. A
+  click on a wall it laid sets a window (60594 + latticed 60607) in that bay
+  (the same bays in every style), a door (60596 + 60623) when low down; the
+  courses are cut round it and a 1 x 6 lintel laid over it (the next bay's
+  lintel shared over the post between); a click on one takes it out. Roof
+  (tool bar, Shift-U): a click on a room's wall lays HouseKit.roof, a stud of
+  overhang at eaves and gables, the ridge along the longer side: Pantile is
+  lib2.stepped_roof (2-deep plate courses up the pitch, round tiles and cheese
+  troughs, a ridge of 3044b; an odd span across is refused, said why); Slate and
+  Thatch are lib2.hinged_roof (two woven panels dressed in slates or straw
+  courses, tipped on 3937/3938 tilting hinges until the back's top edge meets
+  the front's underside, the front running on as the cap; the pitch solved
+  nearest 25, 35 or 45 degrees). The gables are built up under it in the walls'
+  own colour, a dark rafter plate over each step and a dark post every third
+  row. Low, Medium, Steep and the look in its panel lay the last roof again. Each
+  act is one undo step (Builder.swap_bricks then record); everything is checked
+  by Builder.room_for first (a wall through the house is refused, naming what is
+  in the way). What it laid is kept by brick ids (HouseTool.laid; the newest
+  standing record wins, so Undo and Redo keep it right). `house_probe` (1280 x
+  800 by the mouse; `-- --by-tool` headless, the suite's): 16 x 12 two-storey
+  room, a door and 4 windows, a roof, in 9 actions; brick in the colour in hand,
+  bond, weave, lintels, overhang, ridge, framed gables, Undo/Redo, Steep, slate
+  and thatch on hinges, a timber room beside it drawn as an L and carried round,
+  a roof run into its neighbour's refused, refusal, Tested;
+  `--pantile-file=`, `--slate-file=`, `--house-file=` for `roof_audit --gate`.
+  In the browser: `tools/web/house_flow.mjs` (preview check `house`), by the
+  mouse at 1280 (10 actions or fewer, 3 minutes or less) and `--phone` by the
+  finger at 390 x 844 (15 or fewer).
 - `patterns` (`src/assembly/pattern.gd`, `src/ui/pattern_dialog.gd`; APP_UX B6):
   copies laid out at once. Straight after a `Ctrl-D` or Clone copy is put down,
   `11x` (or `11*`, `*11`) makes it one of 11 in the row, each the same move
@@ -2339,6 +2384,19 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the card names in 40 presses or fewer, the ring never over the model's room, the card in it beside the
   glow at every step, no status-line hint under it, a place 4.5 studs off the glow refused (h), saved,
   kept as done, and Skip then Help.
+  **Its own tab's** (uxfixN, 12-10, uxaudit7 #2): `FirstBuild._doc` is the document shown as it began
+  and its glow lives under that tab's builder; another tab shown (`DocumentManager.active_changed` ->
+  `FirstBuild._on_tab`), its card, ring and glow go, that tab's hand is free (`Main._make_document`
+  clears the copied `magnet` and `may_put`, which every new tab was refusing parts through), and
+  `FirstBuild.guiding()` is false, so the status line, Simple's tray and a phone's bar say their own
+  hints (`is_running` is the lifecycle, `guiding` the UI's question); back on its tab it carries on at
+  the step it was at. A model opened into a tab of its own leaves it waiting; its tab closed, the next
+  Take the tour begins afresh. On an empty model Save says "Nothing to save yet: put a part on the
+  baseplate first" and asks no name (`ModelBar._on_save` on `ModelStore.has_parts`, which leaves the
+  baseplate out: counting it kept an empty named model), and Share, greyed at a desk and on a phone
+  alike, says "Nothing to share yet…" in its tooltip and when pressed (`ModelBar._share_waits`,
+  `PhoneShell._share_waits`). `firstbuild tabs probe` (windowed; PROBE_SIZE 1440x900, 1024x768
+  `--light`, 390x844; `--pictures=DIR`) checks all of it on a new tab and back.
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
   Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)

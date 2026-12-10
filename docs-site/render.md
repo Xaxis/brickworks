@@ -19,7 +19,7 @@ Render makes a picture of the model worth keeping, a turntable, an animation of 
 
 1. Press [[F9]]. The quick draft on the left is drawn again whenever a choice changes, so what comes out is what you see.
 2. Choose what to make at the head: **Picture**, **Turntable**, **Animation** or **Building**. The choices on the right are that kind's: a turntable's frames, a motion, a building video's length, and what a moving render is kept as, only where they apply. A look shows only what it uses: **Line art** and **Comic** are drawn in one frame, so Quality and Plastic go; **Plastic** is the Product look's; **Depth of field** and **Best's frames** are Best's.
-3. Press **Render** at the foot, which says what it makes (**Render picture**), or [[Enter]]. **Cancel** or [[Esc]] stops it.
+3. Press **Render** at the foot, which says what it makes (**Render picture**), or [[Enter]]. The draft stays on the left, and each frame takes its place as it is drawn, so you see the picture sharpen. **Cancel** or [[Esc]] stops it.
 4. Look at it. **Save** (**Download** in a browser) keeps it; change a choice and **Render** again to draw it anew. In the desktop app it goes into your Downloads folder, and never over an earlier one: with `pods_render.png` there, the next is `pods_render_2.png`, and it says the first is kept. A turntable, an animation and a building video are kept the same way.
 
 <!-- covers
@@ -37,7 +37,7 @@ lib:studio renderer
 | Size | 720p, 1080p, 4K, Square, or Custom |
 | Background | White, Gradient, Grey, Dark, a Colour, or None (transparent); a contact shadow if you like; and what the model [stands on](#stage) |
 | Lighting | Three lights, as in the window; a photographed studio, window light or daylight; or **Dark**, only the [model's own lights](#lights). **Light from** turns it round. |
-| Camera | Three-quarter like the box, the view you are looking at, front, side, back three-quarter, low looking up, from above, or a [view saved with the model](/docs/the-view#saved-views); and the **Lens**, 18 to 200 mm |
+| Camera | Three-quarter like the box, the view you are looking at, front, side, back three-quarter, low looking up, from above, or a [view saved with the model](/docs/the-view#saved-views); and the **Lens**, 18 to 200 mm. The view you are looking at keeps its direction and fits the whole model to the picture's shape, so a tall phone's view still fills a wide picture; zoomed in on a detail, it keeps the detail. |
 | Depth of field | Off, or f/16 to f/2, at Best |
 
 ### Best {#path-traced}

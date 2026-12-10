@@ -429,8 +429,17 @@ static func paper_of(said: String) -> String:
 ## keeps its name, so the page says so and a save keeps saying it, and is
 ## drawn as the page's colour ([member missing]). Up to 2026-11-06 it was
 ## dropped in silence and the page was plain colour.
+##
+## A model whose page was never set up is laid out on the style chosen for
+## new booklets, when one is ([method for_new]): the seller's page on every
+## booklet they make, with nothing to choose on each. Set up from there, it
+## is the model's own (Shell.page_setup gives it the style first).
 static func of(world: BrickWorld) -> BookletSheet:
 	var kept: Variant = BookletLooks.booklet(world).get("sheet", {})
+	if not (kept is Dictionary and not (kept as Dictionary).is_empty()):
+		var given: BookletSheet = for_new()
+		if given != null:
+			return given
 	var out: BookletSheet = from(kept if kept is Dictionary else {})
 	if not out.picture.is_empty():
 		var bytes: String = str(BookletLooks.images(world).get(out.picture, ""))
@@ -690,6 +699,71 @@ static func styles() -> Dictionary:
 	return out
 
 
+## The style new booklets are laid out on (ShellPrefs "booklet_style"), ""
+## for the booklet's own page: Page setup's New booklets.
+static func for_new_name() -> String:
+	return str(ShellPrefs.value("booklet_style")).strip_edges()
+
+
+## New booklets laid out on the style [param name], or on the booklet's own
+## page for "". Kept on this device, for every model whose page was never
+## set up ([method of]).
+static func choose_for_new(name: String) -> void:
+	ShellPrefs.put("booklet_style", name.strip_edges())
+	_forget_for_new()
+
+
+## The page new booklets are laid out on: a sheet of the style chosen for
+## them, its pictures as data URIs, new each call (a caller changes what it
+## is given); null for the booklet's own page, or when that style is gone.
+## The style's record and pictures are read once a choice, under a lock, and
+## read again when a style is kept or taken away: the page is asked for on
+## every change, and a style's picture is up to a megabyte.
+static func for_new() -> BookletSheet:
+	var name: String = for_new_name()
+	if name.is_empty():
+		return null
+	_for_new_lock.lock()
+	var kept: Dictionary = _for_new_style if _for_new_named == name else {}
+	_for_new_lock.unlock()
+	if kept.is_empty():
+		kept = style(name)
+		if kept.is_empty():
+			return null
+		_for_new_lock.lock()
+		_for_new_named = name
+		_for_new_style = kept
+		_for_new_lock.unlock()
+	var fields: Dictionary = kept.duplicate()
+	var uris: Dictionary = {}
+	for named: Array in [["picture", "picture_data"], ["cover_picture", "cover_picture_data"]]:
+		if fields.has(named[1]) and fields.has(named[0]):
+			uris[named[0]] = picture_uri_of(str(fields[named[0]]), str(fields[named[1]]))
+		else:
+			fields.erase(named[0])
+		fields.erase(named[1])
+	fields.erase("picture_lost")
+	fields.erase("cover_lost")
+	var out := BookletSheet.new()
+	if not out.change(fields).is_empty():
+		return null
+	out.picture_uri = str(uris.get("picture", ""))
+	out.cover_uri = str(uris.get("cover_picture", ""))
+	return out
+
+
+static func _forget_for_new() -> void:
+	_for_new_lock.lock()
+	_for_new_named = ""
+	_for_new_style = {}
+	_for_new_lock.unlock()
+
+
+static var _for_new_lock := Mutex.new()
+static var _for_new_named: String = ""
+static var _for_new_style: Dictionary = {}
+
+
 ## What is the model's own and no part of a look: the cover's title and the
 ## line under it, and what a later build wrote that this one does not read.
 ## A style never keeps them, and giving one (or the booklet's own page,
@@ -753,6 +827,7 @@ static func save_style(name: String, sheet: BookletSheet, picture_data: String,
 	var failed: String = _write_style(name, _look(sheet.said()), picture_data if not sheet.picture.is_empty() else "",
 		cover_data if not sheet.cover_picture.is_empty() else "")
 	_drop_unshown_pictures()
+	_forget_for_new()
 	return failed
 
 
@@ -766,6 +841,7 @@ static func remove_style(name: String) -> String:
 	if DirAccess.remove_absolute(path) != OK:
 		return "the page style \"%s\" could not be removed" % name
 	_drop_unshown_pictures()
+	_forget_for_new()
 	return ""
 
 

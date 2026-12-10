@@ -1505,6 +1505,22 @@ picture the assistant is shown.
   the same camera that took the picture. A render says what was built and not
   where it is, so a number read off the image is the number to write in a
   placement.
+- `a step framed` (`Main._frame_step`, `Main.step_box`; uxfixO 12-10, uxaudit7
+  #7): the studio's timeline opened on a step, or stepped to one (Next, Back, a
+  step's cell, a step found), frames the view on what the step adds and what it
+  stands on: the parts up within a fifth of the whole model across of the new
+  ones, the plate under them too, from the way the view looks (the viewer turns
+  as the booklet does, `_light_step`). Play and a drag leave the view be; shut,
+  the whole model is framed again (`_frame_whole_after_steps`). Before, step 1
+  of the corner shop was a 1×1 a speck on its 32×32 plate. The Steps tab's row
+  pictures land from the top: the first alone, in a browser one at a time
+  (`StepPictures._process`). Check: `tools/probe.sh uxfixo_probe
+  --pictures=DIR` (the new part 4% of the view or more; `PROBE_SIZE=390x844`).
+- `the Booklet's close` (`StepsBar.close_booklet`, uxfixO, uxaudit7 #3): the ×
+  or the tool bar's Booklet again puts back what the Booklet found: the
+  timeline at the step it stood at, and shut with the whole model up when the
+  Booklet opened it (it left the corner shop cut at step 16 of 104). The
+  timeline's own Done shuts both, as before. Check: uxfixo_probe.
 - `the timeline`: `StepsBar` (`src/ui/steps_bar.gd`), opened by B (Left and Right
   step it, listed in the controls since 2026-10-16), the toolbar's
   Timeline or a design's Build steps. Opening it works the steps out a slice
@@ -2415,6 +2431,18 @@ picture the assistant is shown.
   line mixing directions as poppler reads any PDF of what the page shows
   (Chromium's own print too): "Step 3: 2 בנה...x4", the 2 set left of the
   Hebrew by the bidi algorithm.
+- `Print opens its tab at once` (uxfixO 12-10, uxaudit7 #5): in a browser the
+  Booklet's Print opens the booklet's tab in the press (`BookletTab.open`), its
+  pages put in as each is drawn (BookletOut), and asks that tab to print once
+  it is whole (`BookletTab.print_tab`); a browser that blocks the tab has it
+  drawn into the window's frame as before (`print_frame`). The whole booklet
+  is drawn in the studio's idle time: while the person acts (`Wake.acting`, a
+  key, click, drag or wheel in the last 1.5 s) or a render is drawn
+  (`StudioRender.drawing`) no picture starts and none is
+  put in, and within 8 s of an act, over 100 ms frames, one picture at a time
+  (`BookletMaker._idle_turn`, `_lanes_now`); Ctrl+K took 80 s to open during
+  the corner shop's print before. Check: booklet_flow (the tab at once, its
+  pages, its print).
 - `the booklet`: build instructions laid out as a LEGO booklet, one HTML
   file that prints on A4 and Letter (landscape; `Booklet.PAGE` is 269 x 199 mm,
   inside both) and reads on screen (`--mm` scales the same millimetres to the
@@ -3370,6 +3398,18 @@ picture the assistant is shown.
   needed. However it is laid, `main._art_laid` frames it, checks it on a
   worker and says "one piece" in the status line, and publishes
   `brickworksState.art` (parts, panels, pieces, ok).
+- `a render seen as it is drawn` (uxfixO 12-10, uxaudit7 #4): Render pressed
+  while the draft is still being drawn lets the draft finish and show (its set
+  up model is the render's: cancelled, the corner shop's was set up twice, the
+  panel black throughout), then each frame of a picture in one piece is shown
+  as it lands (`StudioRender.frame_landed`: the 8-bit picture of the frames so
+  far, on the card as an AtlasTexture of `_out`, never read back;
+  `RenderDialog.frames_shown`). "As in the window" (`view` "current") with
+  the whole model in the window (`StudioRender.sight_of`, `wholly_seen`) keeps
+  the window's direction and refits the model to the picture's shape
+  (`_fit`): a phone's tall view drew the shop a third of a 16:9 picture's
+  width. A close-up, or a saved view, is drawn as framed. Check: uxfixo_probe
+  (frames shown 2 or more, the shop 60% of the picture or more; at 390x844).
 - `photo-real render` (File, Render…, and the toolbar's camera;
   `src/ui/render_dialog.gd`): a picture or a turntable of the model worth
   keeping, Studio's Eyesight and Mecabricks' Workshop being the bar. The panel's
@@ -5511,3 +5551,40 @@ take, which is what made a design run give up on looking at itself.
 - `_ground_for_the_model` must not be called inside the `built` signal — it
   rebuilds the ground from inside the signal that says the ground changed, and the
   run hangs with no output. `call_deferred` it.
+
+## The seller's booklet and pack (sellerbook, 12-10)
+
+<!-- covers: ui:the seller's booklet and pack -->
+
+- Turn and flip signs: `BookletMaker._sign` marks a step whose view turns 60°
+  or more round (`TURN_ROUND`, `>=` since sellerbook), more than 45° up or
+  down, or whose picture's up turns 60° or more; one turned upside down
+  (`_flipped_between`: the picture's up more than 90° from the step before's,
+  OVER or an author's ROTSTEP roll) gets `Booklet._flip_sign` (`<g
+  class="flip-sign">`: a level axis and one upright ring) instead of the turn
+  sign. The page editor draws it plainly; its Put back takes either off
+  (BookletLooks "sign").
+- The parts list at the back (`Booklet.parts_pages`, `_parts_page`): every
+  lot by colour then size; under each `Booklet.lot_label`: the LEGO element
+  number, else "BL " and BrickLink's number where LDraw records one
+  (`PartLibrary.shop_part`, the shop's name in any case since sellerbook:
+  8,704 parts say "Bricklink"), else the part number. Its first page says
+  "N lots, M pieces". tools/rebrickable.py joins a print by LDraw's own
+  "Rebrickable N" keyword (tests/test_rebrickable_elements.py); the shared
+  elements.json takes it only at the next tools/refresh_catalogue.py.
+- Seller's pack: Booklet's More › Seller's pack for Rebrickable… (`booklet_to
+  "seller"`; desktop `Main.seller_pack` asks for NAME_rebrickable.zip, draws
+  the booklet into user://booklets with no browser, then
+  `_save_seller_pack`; web: the frame, then a download). One read of the
+  booklet into the PDF and the first page as the cover (`BookletPng.one_page`
+  at 150 dpi), ShopLists.rebrickable_csv and `ShopLists.rebrickable_check`
+  (NAME_check.txt: lots left off, stand-in colours, prints by LDraw's number).
+- New booklets (Page setup, under the styles): `BookletSheet.choose_for_new`
+  (ShellPrefs `booklet_style`); `BookletSheet.of` gives a model with no page
+  of its own that style (`for_new`, cached under a lock); `Shell.page_setup`
+  gives it the style first on its first change, one undo.
+- Proof: `tools/probe.sh sellerbook_probe --pictures=DIR` (1280 x 800): the
+  corner shop's marks at every turn, its 180 lots and 797 pieces each under a
+  number, one press for the zip, its CSV checked against
+  vendor/rebrickable/parts.csv.gz, New booklets on the car; pictures of the
+  pages, the zip and the menus, dark and light.

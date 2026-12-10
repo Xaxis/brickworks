@@ -1592,6 +1592,18 @@
 							"tip": "The last part back in hand: a click puts one down, and the next; a drag turns the view and puts nothing down. Esc or a right click lets go"
 						},
 						{
+							"name": "mode_wall",
+							"words": "Wall tool",
+							"key": "Shift+W",
+							"tip": "Drag on the plate to draw a wall, round a corner for an L, Shift-drag for a room; click a wall for a window, low down for a door"
+						},
+						{
+							"name": "mode_roof",
+							"words": "Roof tool",
+							"key": "Shift+U",
+							"tip": "Click a room's wall to lay a roof over it, or drag a box over the tops of walls"
+						},
+						{
 							"name": "mode_move",
 							"words": "Move tool",
 							"key": "Shift+X",
@@ -2487,6 +2499,8 @@
 		"mode_rotate": "shift-O",
 		"mode_hinge": "shift-I",
 		"mode_connect": "N",
+		"mode_wall": "shift-W",
+		"mode_roof": "shift-U",
 		"mode_clone": "shift-V",
 		"mode_paint": "shift-P",
 		"mode_hide": "shift-G",

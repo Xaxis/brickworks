@@ -126,4 +126,25 @@ A track in hand (9V, 12V, 4.5V, RC, 6-wide or roller coaster) snaps to the free 
 ui:train tracks end to end
 -->
 
+## Draw a wall, lay a roof {#walls-roofs}
+
+![A two-storey red brick house on a stone plinth, a green door and four latticed windows in its front under white lintels, its pantile roof overhanging the walls; Wall and Roof on the tool bar beside Place.](/docs/img/placing-parts-wall-roof.webp "Wall and Roof: a house in nine actions, in the colour picked.")
+
+A house goes up in a handful of moves, not a brick at a time.
+
+1. **Wall** ([[Shift+W]], on the tool bar beside **Place**): drag along the plate for a wall. Take the drag round a corner for an L, or hold [[Shift]] and drag a box for a whole room. Start a drag where the last wall ended to carry it on; end it where the wall began to close it.
+2. Its height is in bricks: turn the wheel while you drag, type a number, or use **−** and **+** in its panel. It starts at 11, two storeys.
+3. Click a wall for a window in that bay, or low down for a door. The courses are cut round it and a lintel laid over it. Click a window or door again to take it out.
+4. **Roof** ([[Shift+U]]): click a room's wall and a roof is laid over it, a stud past the walls all round, with a ridge and the gables built up under it. Or drag a box over the tops of walls. Choose its look and a **Low**, **Medium** or **Steep** pitch in its panel; the roof just laid takes them.
+
+The walls are laid as a builder lays them: a running bond whose joints never line up, every corner woven, on a plinth of stone. The panel's **Style** is **Brick** at first, in the colour you picked; **Timber frame** puts dark posts and beams round white plaster, and **Stone** is stone all the way up. The style you choose is kept for your next wall.
+
+![A timber-framed house under a thatched roof of two panels tipped on hinges to meet at the ridge, beside the red brick house now under slate; their gables framed with a dark rafter over each step.](/docs/img/placing-parts-hinged-roof.webp "Slate and Thatch: two panels on hinges, as official sets build their roofs.")
+
+**Pantile** steps its courses up the pitch, studs up. **Slate** and **Thatch** are built as official sets build theirs: two panels tipped on hinges along the eaves until they meet at the ridge, the front one running on over it as the cap. Either way the gables are built up under the roof in the walls' own colour, with a dark rafter over each step. Each act is one step to undo, and a wall or roof with no room says what is in its way.
+
+<!-- covers
+ui:wall and roof tools
+-->
+
 To copy, move, mirror or group what is down, see [Moving and changing parts](/docs/changing-parts).

@@ -27,8 +27,14 @@
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
   appAt, avatarHtml, counted, escapeHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic, motionsHtml, number,
-  personOf, photoSrc, pictureOf, saidLineHtml, say,
+  ownedHtml, personOf, photoSrc, pictureOf, saidLineHtml, saidUnderTitle, say,
 } from "./card.js";
+
+/// A build post's line of how much of it the person signed in owns
+/// (canbuild): "You have 87% · Build it", from half up, as a gallery card
+/// says it (card.js ownedHtml), or "" (signed out, under half, not
+/// counted). The same line web/owned.js puts into a post drawn without it.
+export const postOwnedHtml = (owned, id) => ownedHtml(owned, { id, tag: "p", className: "post-owned" });
 
 /// The cards the deploy writes into the page: a laptop's first two rows of
 /// three, a phone's first three screens. The rest come from the answers.
@@ -41,6 +47,9 @@ const MODEL = /^[A-Za-z0-9]{10}$/;
 const PHOTO = /^[A-Za-z0-9]{10}$/;
 const BOARD = /^(?:show|help|ideas|challenges|news)$/;
 const THREAD_PATH = /^\/talk\/t\/[1-9][0-9]{0,11}(?:\/[a-z0-9-]{1,80})?$/;
+/// A thread's picture as talk_latest gives it (api/_talk.js rowPicture): a
+/// model's, a challenge's or a photo of this site, nothing else.
+const THREAD_PICTURE = /^\/(?:m\/[A-Za-z0-9]{10}\.(?:webp(?:\?v=[a-z0-9]+)?|png)|talk\/p\/[A-Za-z0-9]{8,40}\.card\.jpg)$/;
 
 /// The boards' names, as Talk says them (api/_talk.js boardSaid).
 const BOARDS = { show: "Show and tell", help: "Help", ideas: "Ideas", challenges: "Challenges", news: "News" };
@@ -203,7 +212,12 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
   const open = `<a class="cta ghost small go-studio" href="${escapeHtml(appAt(`view=${id}`))}" data-verb="open">`
     + `<span class="go-long">${escapeHtml(say("Open in the studio"))}</span>`
     + `<span class="go-short" aria-hidden="true">${escapeHtml(say("Studio"))}</span></a>`;
-  return `<article class="post build" data-kind="build" data-id="${id}"${pick ? ' data-pick="yes"' : ""}${mine ? ' data-mine="yes"' : ""} aria-labelledby="post-${id}">`
+  // Asked as the person (mine=1) with a collection: how much of it they own
+  // was counted, whatever it is; web/owned.js asks for a post without.
+  const pieces = Number(model.owned?.pieces);
+  const counted_ = Number.isInteger(pieces) && pieces > 0
+    ? ` data-owned="${Math.min(Math.max(Number(model.owned.have) || 0, 0), pieces)}/${pieces}"` : "";
+  return `<article class="post build" data-kind="build" data-id="${id}"${pick ? ' data-pick="yes"' : ""}${mine ? ' data-mine="yes"' : ""}${counted_} aria-labelledby="post-${id}">`
     + headHtml(model.by, `${escapeHtml(what)}${when ? ` · ${when}` : ""}`, { author: String(model.author || "") })
     + `<div class="post-pic"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true" data-scene="/m/${id}/scene.json">${image}</a>`
     + `${marks.length ? `<div class="marks">${marks.join("")}</div>` : ""}`
@@ -211,16 +225,25 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     + `<span class="word" aria-hidden="true">3D</span></button></div>`
     + `<div class="post-words"><h3 class="post-title" id="post-${id}"><a href="${page}">${escapeHtml(name)}</a></h3>`
     + madeHtml(model, { size })
+    + postOwnedHtml(model.owned, id)
     + `<div class="post-acts">${acts}<span class="post-go">${open}${more}</span></div>${saidHtml(id, said, model.comments)}</div></article>`;
 }
 
 /// A thread of Talk as a post (talk_latest's, with &reply=1): who started
-/// it and where, its title and first words, and its latest reply.
+/// it and where, the picture of what it is about where it has one (the
+/// model it asks about, its challenge's, its photo: thread.picture), its
+/// title and the first words under it (never the title again: a question
+/// titled by its first line, card.js saidUnderTitle), and its latest
+/// reply. With no picture it is as tall as its words (site.css .post.talk
+/// .bare), not a blank box the height of a build's (uxaudit7).
 export function talkPostHtml(thread) {
   const n = Number(thread?.id);
   if (!Number.isSafeInteger(n) || n < 1 || !BOARD.test(String(thread.board || ""))) return "";
   const at = langAt();
   const path = THREAD_PATH.test(String(thread.path || "")) ? thread.path : `/talk/t/${n}`;
+  const title = String(thread.title || "");
+  const words = saidUnderTitle(title, thread.said);
+  const picture = THREAD_PICTURE.test(String(thread.picture || "")) ? String(thread.picture) : "";
   const board = `<a class="pill" href="${at}/talk/b/${thread.board}">${escapeHtml(say(BOARDS[thread.board]))}</a>`;
   const line = `${escapeHtml(say("started a thread in"))} ${board}${thread.at ? ` · ${timeHtml(thread.at)}` : ""}`;
   const replies = Number(thread.replies) || 0;
@@ -233,10 +256,12 @@ export function talkPostHtml(thread) {
   // address, the thread's own box, is where it goes without a script. The
   // count is the way to the whole thread, shown once there is a reply
   // (site.css: data-replies="0" is not shown; composer.js counts one more).
-  return `<article class="post talk" data-kind="talk" data-thread="${n}" aria-labelledby="thread-${n}">`
+  return `<article class="post talk${picture ? "" : " bare"}" data-kind="talk" data-thread="${n}" aria-labelledby="thread-${n}">`
     + headHtml(thread.by, line)
-    + `<div class="post-words"><h3 class="post-title" id="thread-${n}"><a href="${link}">${escapeHtml(String(thread.title || ""))}</a></h3>`
-    + `${thread.said ? `<p class="post-text">${escapeHtml(String(thread.said))}</p>` : ""}<div class="said-room">${latest}</div>`
+    + `${picture ? `<div class="post-pic"><a class="pic" href="${link}" tabindex="-1" aria-hidden="true">`
+      + `<img src="${escapeHtml(picture)}" alt="" width="480" height="360" loading="lazy" decoding="async"></a></div>` : ""}`
+    + `<div class="post-words"><h3 class="post-title" id="thread-${n}"><a href="${link}">${escapeHtml(title)}</a></h3>`
+    + `${words ? `<p class="post-text">${escapeHtml(words)}</p>` : ""}<div class="said-room">${latest}</div>`
     + `<div class="post-acts"><a class="tally" href="${link}" data-replies="${replies}">${iconHtml("comment")}<span>${!replies ? ""
       : escapeHtml(replies === 1 ? say("1 reply") : say("{n} replies", { n: number(replies) }))}</span></a>`
     + `<a class="cta ghost small" href="${link}#reply" data-reply-thread="${n}" aria-expanded="false">${escapeHtml(say("Reply"))}</a></div></div></article>`;
@@ -266,10 +291,15 @@ export function challengePostHtml(c, entries = [], week = null) {
   const at = langAt();
   const shown = entries.filter((one) => one && MODEL.test(String(one.id)) && pictureOf(one)).slice(0, 4);
   const span = c.starts_on && c.ends_on ? daysOf(c.starts_on, c.ends_on) : "";
+  // Its entries' pictures fill the room between its words and its way in
+  // (site.css .post-entries), as a build's picture fills its card; none
+  // yet, the site's empty state there (card.js emptyHtml's look), not a
+  // third of the card blank over one line (uxaudit7).
   const strip = shown.length
-    ? `<ul class="post-entries" aria-label="${escapeHtml(say("Entries"))}">${shown.map((one) => `<li><a href="${at}/m/${one.id}">`
+    ? `<ul class="post-entries" data-n="${shown.length}" aria-label="${escapeHtml(say("Entries"))}">${shown.map((one) => `<li><a href="${at}/m/${one.id}">`
       + `<img src="${escapeHtml(pictureOf(one))}" alt="${escapeHtml(String(one.name || ""))}" width="160" height="120" loading="lazy" decoding="async"></a></li>`).join("")}</ul>`
-    : `<p class="post-entries none">${escapeHtml(say("No entries yet: yours could be the first."))}</p>`;
+    : `<div class="post-entries none"><span class="state-pic">${iconHtml("award")}</span>`
+      + `<p>${escapeHtml(say("No entries yet: yours could be the first."))}</p></div>`;
   return `<article class="post challenge" id="challenge" data-kind="challenge" aria-labelledby="challenge-h">`
     + `<div class="post-words"><p class="badges"><span class="badge accent" id="challenge-when">${escapeHtml(say("This month"))}</span>`
     + `<span class="badge good" id="challenge-left" hidden></span></p>`
@@ -310,16 +340,31 @@ export function tryPostHtml(model) {
     + `${iconHtml("help")}</a></p></div></article>`;
 }
 
-/// Builders to follow, as a post: each their avatar, name and Follow.
+/// Builders to follow, as a post: each their avatar, name and Follow, and
+/// over them one model of theirs ([one.model], {id, name} with a picture:
+/// compose finds it among the models the feed was given), so the post shows
+/// what following them brings rather than two names in a blank box the
+/// height of a build's (uxaudit7). With none of their models known, the
+/// rows alone.
 export function peoplePostHtml(designers) {
-  const people = (designers || []).map(personOf).filter(Boolean).slice(0, 4);
+  const people = (designers || []).map((one) => {
+    const who = personOf(one);
+    const model = one?.model && MODEL.test(String(one.model.id)) && pictureOf(one.model) ? one.model : null;
+    return who ? { ...who, model } : null;
+  }).filter(Boolean).slice(0, 4);
   if (!people.length) return "";
   const at = langAt();
+  const pictured = people.some((one) => one.model);
+  const row = (one) => `${avatarHtml(one, { size: "small" })}`
+    + `<a class="who" href="${at}/u/${escapeHtml(one.handle)}">${escapeHtml(one.name)}</a>`
+    + `<button type="button" class="cta ghost small follow" data-follow="${escapeHtml(one.handle)}" data-follow-name="${escapeHtml(one.name)}" aria-pressed="false">${escapeHtml(say("Follow"))}</button>`;
+  const item = (one) => (!pictured ? `<li>${row(one)}</li>`
+    : `<li>${one.model ? `<a class="people-pic" href="${at}/m/${escapeHtml(one.model.id)}" tabindex="-1" aria-hidden="true">`
+      + `<img src="${escapeHtml(pictureOf(one.model))}" alt="" width="480" height="360" loading="lazy" decoding="async"></a>`
+      : `<span class="people-pic none" aria-hidden="true">${avatarHtml(one)}</span>`}<div class="people-who">${row(one)}</div></li>`);
   return `<article class="post people" data-kind="people" aria-labelledby="people-h">`
     + `<div class="post-words"><h3 class="post-title" id="people-h">${escapeHtml(say("Builders to follow"))}</h3>`
-    + `<ul class="post-people">${people.map((one) => `<li>${avatarHtml(one, { size: "small" })}`
-      + `<a class="who" href="${at}/u/${escapeHtml(one.handle)}">${escapeHtml(one.name)}</a>`
-      + `<button type="button" class="cta ghost small follow" data-follow="${escapeHtml(one.handle)}" data-follow-name="${escapeHtml(one.name)}" aria-pressed="false">${escapeHtml(say("Follow"))}</button></li>`).join("")}</ul>`
+    + `<ul class="post-people${pictured ? ` pictured${people.length > 2 ? " two" : ""}` : ""}">${people.map(item).join("")}</ul>`
     + `<p class="note">${escapeHtml(say("Follow a builder and what they make comes to your feed."))}</p></div></article>`;
 }
 
@@ -463,7 +508,14 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   const movers = [...top, ...newest].filter((m) => (m.motions || []).length || (m.moves || []).length);
   const tryModel = [...movers, top[0], newest[0], pick].find((m) => m && leads(m));
   const trying = tryModel && tab === "foryou" ? [{ kind: "try", model: tryModel }] : [];
-  const designers = Array.isArray(given.latest?.designers) ? given.latest.designers.filter((one) => personOf(one)) : [];
+  // Each builder with one model of theirs the feed was given, with its
+  // picture (peoplePostHtml): their list names models by id and name only.
+  const known = new Map([...top, ...newest, ...showable(given.latest)].map((m) => [String(m.id), m]));
+  const designers = (Array.isArray(given.latest?.designers) ? given.latest.designers.filter((one) => personOf(one)) : [])
+    .map((one) => {
+      const theirs = (Array.isArray(one.models) ? one.models : []).map((m) => known.get(String(m?.id))).find(Boolean);
+      return theirs ? { ...one, model: { id: theirs.id, name: theirs.name, thumb: theirs.thumb, image: theirs.image } } : one;
+    });
   const people = designers.length && tab === "foryou" ? [{ kind: "people", designers }] : [];
   const queues = { build: builds, talk: threads, challenge, try: trying, people, photo: photos };
   const items = [];

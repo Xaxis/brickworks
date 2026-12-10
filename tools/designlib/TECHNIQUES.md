@@ -1,0 +1,274 @@
+# Techniques: how official sets build what our generated builds made boxy
+
+Every build the designers generated read boxy and plain (owner, 12-10: "not like the slop garbage youve made so
+far"): their toolkit laid one-texture walls, smooth tile roofs, rectangular plates, lollipop plate trees and flat
+tiled water. This file says how real sets build each of those things, from LDraw's Official Model Repository
+files (`vendor/omr/files/*.mpd`: patterns only, never a set's recreation) and from photographs of the sets, and
+which `tools/designlib/lib2.py` function lays it. Each function lays its technique at a place and a size, in
+parts made in the colours asked, every part seated on a stud or a side stud, so check_design and
+`src/dev/roof_audit.gd --gate` pass it. `tools/designlib/demos.py OUT` writes one small file per technique,
+the file its proof picture is drawn from.
+
+Frame used below: LDU (a stud 20, a plate 8, a brick 24); "proud" is out from a wall's face.
+
+## Roofs
+
+All three roof styles share one structure (`stepped_roof`), the one that read as a real roof in our renders:
+courses climbing the pitch studs up, each a 2-deep plate strip whose front row is dressed and whose back row
+carries a filler plate the next course stands on, two plates higher a stud in (38.7 degrees on average). The
+dressing parts are 31-degree cheese slopes two plates tall, so each course's slope meets the next course's
+lip: a continuous slope of overlapping rows, not a stair. The two top courses share one strip that the ridge
+caps. Gable walls are built up under each course. Joints are staggered course to course.
+
+### Slate (`stepped_roof(..., style='slate')`)
+- Source: 21325 Medieval Blacksmith, "steps 286 to 307": rows of 3 x 2 angled-end tiles (22385) on tilted
+  panels, each row 8 LDU higher and 40 further up than the last, so 20 of each tile hides under the next; odd
+  and even rows staggered half a tile; colour random per tile (dark blue, blue, black, sand green); sand green
+  moss plates near the ridge; a kicked eave (the lower panel 20 degrees shallower on towball joints); gable
+  verges a 1 x 12 brick and 1 x 6 tile with inverted curved slopes as rafter tails. 10270 Bookshop's hoods:
+  fish scales of 1 x 1 round-corner tiles (25269) on 1 x 3 plates stepped 20 up, 8 out.
+- Here (redone after the lead's look at v7, which read as a random grey/black grid): 1 x 2 cheese slopes
+  (85984) in a running bond, every second course starting with a 1 x 1 half slate so the joints break; each
+  course laps the one below by a plate, its lip throwing a shadow line; dark bluish grey with one in twelve
+  black, the eave course all black; no moss; the ridge capped with 2 x 1 double slopes (3044b).
+- Why it reads: each row's lip throws a shadow line, the bond hides the grid, the black eave grounds it.
+
+### Thatch (`style='thatch'`)
+- Source: no official set in the OMR has a thatched roof (all 1,576 files checked for tilted slope, cheese,
+  tile and grille parts in tan, dark tan, nougat, yellow and browns). Built from 2a's staggered courses in
+  thatch colours, with what photographs of thatched sets and MOCs show: a thick, rounded eave and a rolled
+  ridge.
+- Here (redone after the lead's look at v7, which read as smooth tan tiles, then after the critic's "rubble,
+  low boxy cap"): straw laid in courses, each mostly one tone, tan and dark tan in turn with a little olive;
+  every second course a band of grille tiles lying flat between cheese lips, the others a full row of cheese
+  slopes, so each course reads as a row of bundles with a shadow line under it; the verges turned sideways; a
+  deep eave overhanging two studs on two layers of inverted 45-degree slopes (3665b) in dark tan, each
+  standing on the outer stud of the one below, the walls ending two bricks under the roof; a plump scalloped
+  ridge of 2 x 2 domes (30367b) along the ridge strip. (Two rolled ridges failed
+  the audit: curved 4 x 1 double slopes, 93273, and 2 x 2 curved slopes back to back, 15068, both hover 8 LDU
+  over the strip's studs, their tubes a plate up inside them.)
+- Pitched (the demo since the lead's look at w8, `hinged_roof`): the same courses laid on the tilted panel,
+  quieter (no round-plate dots, a course's tone held, little olive), two studs of eave overhang, and the
+  ridge one continuous roll of dark tan grille tiles along the cap (the domes read as a row of buttons).
+
+### Clay pantiles (`style='pantile'`)
+- Source: 75980's hip roof (no tilted pantile roof exists in the OMR): 45-degree slopes studs up in dark
+  orange and dark red, every course a different mix of widths so no two line up, a red double slope at each
+  hip, cheese 1 x 2s along the ridge, grey patches; the whole top tilted 2.6 degrees for age.
+- Here: each course alternates round 1 x 1 tiles (98138) and cheese slopes, in columns, so the round tiles
+  run down the roof as barrel ribs over troughs; dark orange, reddish brown, a little dark red; the ridge
+  capped with dark orange 2 x 1 double slopes.
+
+### Pitched on hinges (`hinged_roof`, `cottage(..., pitched=True)`)
+- Source: 21325's roof halves on tilting joints, 21343's straw roof a tilted panel of tiles; the app's own
+  `src/ai/roofs.gd`, which pitches halves on the tilting hinge 3937/3938. Why: a fresh critic read every
+  stepped, studs-up roof as a staircase.
+- Here: tilting hinges along both eave walls (3937 on the wall, 3938 under the half; a tilting hinge tips one
+  way only, so the back's pair is turned half round, as a probe found), each half a panel of two plates woven
+  across each other and dressed in the style's courses as on a flat (thatch bands, the slate bond, pantile
+  ribs), then tipped as one about the hinges' pins. The back half's dressed top edge stands half an LDU under
+  the front half's underside, the front running on past it as the ridge's cap; the pitch is solved for each
+  length of the back half and the one nearest 40 degrees (at most 45) is laid, 37.9 on an 8-deep cottage.
+  Gables: plates stepped up the gable walls to just under both halves, studs clear, half-timbered (white
+  plaster, a dark brown post every third row, each column's top plate dark brown, so a rafter line follows
+  the roof and the steps read as timber, as the lead asked). The thatch and slate demos
+  and the vignette's cottage use it; the pantiles keep their stepped courses (approved).
+- The weave's joints keep off the other layer's pair lines: a panel whose two layers broke on one line came
+  apart in two pieces in the audit.
+
+### Shown on a cottage (`cottage`)
+- The three roofs' demos stand on a cottage of the library's own walls: four `timber_wall`s turned to face out
+  on every side (`place_model` turns and places a part list built along x), the front with the window and
+  flower box, plaster gables built up under the courses. A roof's technique reads where it belongs.
+
+## Trees
+
+### Broadleaf: oak, blossom, apple (`deciduous_tree(..., species=...)`)
+- Source: 21318 Tree House: a trunk of 1 x 12 bricks round a Technic core with panels hung on side studs
+  (eight flats read as round), root buttresses of inverted arches and slopes reaching 184 LDU from the axis,
+  dark brown only as streaks; the crown 11 arms in three tiers on hinge plates, each arm carrying 6 x 5 leaves
+  (2417) in bright green and dark green (53:35) stepping down and out, leaves turned in 15-degree steps. 21325's
+  tufted fruit tree: stems of 3 leaves at three heights, apples (33051). 10281 Bonsai: blossom pads of pink and
+  white on leaf studs.
+- Here: roots of 45 and 33-degree slopes, cheese slopes and double-convex corners round the trunk's foot in
+  reddish brown and dark brown; a 2 x 2 trunk of bricks with studs on four sides (4733) whose every outward
+  side stud carries a round plate, a tile or a cheese slope turned out (bark); a cross of 2 x 8 limb plates;
+  twigs of round bricks two heights so the four low leaf clusters step past each other; a hub, then four high
+  leaves climbing in a spiral, two plates a step, so none touches another and the crown rounds off; small
+  three-leaf plates (oak), flowers (blossom) or red round plates (apple) on the leaves' studs, never where a
+  leaf above would meet them.
+- The oak (improved after the lead's look at v7, whose crown read as one flat layer): its crown opens into
+  clumps, each leaf standing on a branch of reddish brown round bricks and plates 3 or 5 plates over the leaf
+  below, so the tiers sit at different heights with branches showing between them; dark green low, green in
+  the middle, bright green on top where the light falls. The blossom keeps its close crown.
+
+### Fir (`conifer`)
+- Source: 561412 and 31038's pinwheel conifers: 33-degree 3 x 1 slopes round a 2 x 2 core at one tier,
+  45-degree 2 x 1s at the next, a 75-degree cap; tiers 32 LDU apart, each a quarter turn on. Winter Village
+  sets' firs: inverted dishes stacked on their middle studs.
+- Now (the lead's look at w8, the classic technique): eight layers of 6 x 5 and 4 x 3 leaves on the stem,
+  each turned 45 degrees (now and then 90) from the last on its single stud, narrowing unevenly (6x5 pairs,
+  a single, a pair, 4x3 pairs, a single 6x5 high up, 4x3 at the top), dark green with one in four green.
+- Before (redone three times: the slope tiers read as a pagoda; a stack of inverted dishes as a cake, even with
+  leaves between, the critic's "toy topiary"): tiers of drooping fronds up a reddish brown stem standing on a
+  jumper plate's middle stud on the trunk: each tier two leaves back to back on the stem's stud (a leaf's own
+  stud sits over its tube, so the stack goes on), 6 x 5 leaves (2417) for three tiers, 4 x 3 (2423) for the
+  next two, one 4 x 3 at the top under a cone; each tier turned a quarter or three from the one below; a round
+  brick of stem (or two round plates) showing between tiers; dark green with one leaf in four green; the
+  trunk's bark and roots at the foot. A ragged, narrowing silhouette of layered fronds, as Winter Village and
+  Alpine Lodge firs are built from leaf elements. (Learned on the way: a dish holds by one anti-stud in its
+  middle; a 3 x 3 dish's anti-stud sits a plate up inside its rim.)
+
+## Rockwork (`rockwork`)
+- Source: 40782's cliff: 45-degree pieces at the foot, 65 and 75 above, dark bluish grey to light bluish grey
+  to tan 17 : 8 : 2. 5770's shoreline: one brick-high ring alternating grey and pitch every 40, its toe
+  wandering. 10315's rock bank: wedges and slopes in two layers, a piece built studs up and hung on its side.
+- Here: a heightmap of lumps, higher at the back; each layer a brick, its edge ringed with slopes running down
+  and out over the layer below (45-degree 1 and 2 wide, 33-degree 3 long where nothing stands on their sloped
+  middle, double-convex corners, cheese slopes on a plate), its middle bricks; every part above stands only on
+  a stud of the layer below (the layer below's bricks and slopes' high ends); dark bluish grey, light bluish
+  grey and dark tan 6 : 3 : 1; the top's open studs covered in moss (sand green, olive, dark green) and grey
+  tiles, a tuft here and there.
+
+## Water
+
+### Stream (`stream`)
+- Source: 21318's stream: trans clear 1 x 2 plates over dark azure, a plate below the grass, 1 x 2s running
+  with the flow, turned at the bends, dark green wedge plates overlapping the water's edge. 10315's pond:
+  trans light blue tiles 32-40 below the lawn, the bed's colour telling the depth (black under the deepest).
+- Here (redone after the lead's look at v7: the water sat level with the banks, its reeds read as palms): the
+  stream sunk between stepped banks: the bed dark blue in the middle and blue at the edges under trans light
+  blue (deep) and trans clear (shallow) tiles running with the flow; a shore a plate over the water of grey
+  round tiles and plates and tan and dark tan sand and gravel; behind it a bank a brick of earth higher, the
+  grass's edge rolling over it in cheese slopes, three plates over the water; three-leaf water plants in dark
+  green and olive a cell in from the shore where the stream is wide enough; boulders with foam round them;
+  lily pads; turf of one main green with dark green and olive accents, tufts and flowers. (Tried and dropped
+  after the critic: grass stems, 15279, whose curled tips read as fern fronds or tentacles; a line of white
+  foam round plates over open water, which read as snow.)
+
+### Ground (`_turf`)
+- The lead's look at w8: every base was a camouflage mosaic of four or five greens and tans. Now one main
+  green in big tiles, a second green in a patch here and there, a few studded plates, a rare olive or lime
+  1 x 1 round tile; texture from plants, not from colour. Rock and fir ground: dark green main, green second.
+
+### Waterfall (`waterfall`)
+- Now (the lead's look at w8: still a narrow white pillar): `fall_w` columns wide on a low cliff, the demo six
+  studs wide and about three and a half tall, wider than it is tall; each column's tiles a different trans
+  colour and split, so the joints stagger; white foam round tiles on the row behind the lip; white round
+  plates and clear round bricks for spray across the whole foot.
+- Source: 40782's stepped cascade: pools at four heights, each lip a bracket holding two trans light blue
+  cheese slopes studs out, bulging 4-15 LDU over the edge, three cheese slopes hanging at the last spill.
+- Here (redone after the lead's look at v7, whose falling column read as a ladder): rockwork rising to the
+  back with a two-stud notch in its face; down the notch a smooth sheet of 1 x 4 tiles on end, trans light
+  blue and trans clear, on the side studs of a white column of 32952s (white behind the trans tiles reads as
+  white water, where dark grey showed as a grid of studs); below the sheet clear round bricks and white round
+  plates for spray; the lip a clear cheese slope; a channel of tiles across the cliff's top; a pool shaded by
+  depth with white foam at the fall's foot.
+
+## Walls
+
+### Half-timbering on a stone plinth (`timber_wall`)
+- Source: 21325's walls: posts are vertical 1 x 8 tiles every 100 LDU on stacks of 32952 (1 x 1 x 1 2/3 with
+  two side studs, so tiles of any length seat on its 20-LDU pitch), 8 LDU proud of white infill; a sill of two
+  horizontal 1 x 8 tiles, rails of 1 x 4 tiles; braces are 4 x 4 macaroni tiles; a few tan embossed bricks in
+  the white read as worn plaster. Its ground floor: six courses of embossed bricks (98283) in a running bond,
+  sand green thinning upward (12/0, 4/2, 2/1, 0/2...), quoins of tiles on 26604 corner bricks. 10246: a dark
+  embossed plinth course and a light band course.
+- Here: a plinth of embossed-stone courses (98283, 15533, 1 x 1s) in two greys with sand green moss at the foot
+  thinning upward; a sill beam of horizontal tiles on bricks with side studs (30414, 11211, 87087); posts of
+  vertical tiles on 32952 columns; plaster panels of white bricks and plates (a tan brick now and then); a
+  mid rail and a head beam of tiles on side-stud courses; posts and beams dark brown.
+
+## Windows and doors
+- Note: the set's right-hand pane is the left one mirrored (a matrix that turns the part inside out); the app's
+  joints do not read a mirrored pane as seated in its frame, and the audit finds it held by nothing. The
+  library lays the left pane only: the casement stands open on the right.
+- Source: 21325 Step 50: a 1 x 4 x 3 window (60594) with two latticed panes (60607) set in it (offsets copied
+  from the file), sill and lintel of door-rail plates (32028) standing proud. 10243: French windows with
+  shutters of 1 x 3 and 1 x 2 bricks on door-rail jambs; a flower box of a 1 x 10 ledge, cheese end caps, a
+  soil plate, leaf plates turned across each other, flowers stacked on alternate studs. Its door: a 1 x 4 x 6
+  frame (60596) with the door (60623) 32 LDU along and 5 back in it.
+- Here (`place_group` with `WINDOW_1x4x3`, `DOOR_1x4x6`, used by `timber_wall`): the latticed casement on a
+  2 x 4 sill plate standing a stud proud of the wall, a flower box on the sill's front row: a dark plate of
+  soil, three-leaf plates on every second stud turned away from the wall, a round plate of colour on each.
+
+## Landscaped bases (`landscaped_base`)
+- Source: 21318: turf rolling over the edge: a one-plate rim, a stud of slope on it, the ground a plate higher,
+  27 of 29 slopes facing out, 33 and 45 degrees mixed, green, dark green and dark tan (9 : 5 : 3). 21325: the
+  base edge broken into two levels, half the edge cells showing the lower plate, round tiles. 10315: a curved
+  SNOT plinth, one moulded profile and no studs.
+- Here (redone after the lead's look at v7, which was still a rectangle with a brown rim): an outline that is
+  never a rectangle, two corners cut away in steps; a frame of dark brown bricks following it with a trim of
+  dark tan tiles; a pond at the front edge where the frame drops to the water's level, its bed all dark blue
+  (a bright blue bed read as an opaque plate) under the biggest trans tiles that fit, trans light blue over
+  the deep and trans clear at the edge, a lily pad; a shore of grey stones on earth plates round it, the bank behind it a brick
+  up with the grass rolling down to the shore in cheese slopes; the ground a brick up, tiled in patches of
+  three greens, a few mounds a plate higher; a path of tan and dark tan tiles with round stepping stones
+  bending across, edged with gravel; turf spilling over the frame here and there; a terrace a brick higher at
+  the back behind a course of embossed stone with a coping; flowers in clumps of one colour; tufts. The
+  earth is two plates woven across each other (`woven`: 2-wide runs along x below, along z above), so the
+  base is one piece whatever stands on it: two greedy fills of big plates left an edge column one stud wide
+  in both layers, an island the audit lifted off. A run's joints keep off the other layer's pair lines
+  (`split`'s avoid): 18 studs with every even joint barred needs an odd piece first (3 + 12 + 3), which the
+  longest-three tries never pick, so `split` then takes the fewest pieces that bar none. Without it a hinged
+  roof 16 long broke both layers on one line, half of it held by nothing (wallroof, 12-10).
+
+## Props (`barrel`, `crate`, `sacks`, `lamp_post`, `log_pile`, `fence`, `props_yard`)
+- Source: 21325: barrels (2489) upright with a lid tile, or lying with a tap; firewood of round bricks lying
+  studs out, rows nesting in each other's gaps; a lantern of a trans yellow round brick under black; the anvil
+  of five black parts (98100, 47905, 59900, 60897, 54200). 10243: spindled fence sections (30055) every 80 LDU
+  following the edge.
+- Now (the lead's look at w8: the tall tan stack read as plates): the barrel element (2489) beside two short
+  hooped casks, crates single, nothing stacked.
+- Before (improved after the lead's look at v7): banded casks, dark round bricks for the staves between round
+  plates in a metal grey for the hoops (one tall with a waist hoop), a round tile for the head; slatted crates
+  of 1 x 2 bricks with grilles (the grooves are the slats) under a lighter tile lid, one stacked on a lidless
+  one; grain sacks of 2 x 2 domed cylinders in tan and dark tan; firewood of round bricks stood on end with tan
+  round tiles for the cut faces; a street lamp (a round foot, a post of black round bricks, a trans yellow round
+  brick under an inverted dish hat, a cone); spindled fences; a bench on round-brick legs; on cobbles of tiles
+  and round tiles in greys and tans. Not done: a cart wheel. The 8-spoke wagon wheel (2470) mounts on a wheel
+  pin, and a wheel leaning on a wall needs an angle the grid cannot give; the audit's seating of a wheel on a
+  pin was not tried in the time.
+
+## Composed (`demos.py vignette`)
+- A scene on one 36 x 24 base (about 1,300 parts), laid out as the lead asked at w8: the focal point the
+  cottage's door (a 1 x 4 x 6 frame and door, `timber_wall(..., door_bay=0)`), the miller standing at it and a
+  visitor coming up the path toward him, grain sacks and a barrel under the window; a height change behind,
+  a rock outcrop five layers high left of and behind the cottage; the oak behind on the right with the fir in
+  front of it; the path bending in from the front right corner to the door; a pond at the front left; open
+  grass between (`landscaped_base(..., planting=0.35)`). The cottage is thatched on hinged halves. Each
+  structure is built once in a scratch model to find the ground cells it takes, which the base leaves as
+  open studs for it.
+- Figures (`minifig`): a standing figure's parts at the places a standing figure in an OMR file has them
+  (10020's minifig 1: legs, hips, torso, arms turned out 10 degrees, hands, head, hair), placed by the file's
+  own origin (the feet's middle) rather than by a box, with today's legs (3816c/3817c, 1.25 LDU back of the
+  obsolete ones, by their own help line). Placed by a box they hovered 4 LDU and stood 1 LDU off their studs.
+
+## Rules every module keeps (what the physical check taught)
+- A part stands on a stud: a slope's sloped part and a cheese slope's face carry nothing; a layer above sits
+  only on studs of the layer below (a slope's high end, a brick, a plate).
+- Parts that reach past their own cell (a 33291's tabs by 2 LDU, a 32607's leaves by 17, a 2417 leaf's 50 back
+  and 70 forward) get their own height: a plate up on a round plate, or two plates over the leaf below.
+- Sideways parts stand on side studs: 32952 columns for vertical tiles (studs every 20 LDU), bricks with side
+  studs for horizontal tiles (the stud 14 over the brick's foot).
+- Copy a group from the official file whose parts sit in each other (a pane in its frame) rather than placing
+  them by box. Never a mirrored part: the app's joints do not seat one.
+- A part with no studs on top (a 2 x 2 x 2 crate) carries nothing; curved slopes (93273, 15068) hover a plate
+  over a flat strip in the audit; bricks with studs on four sides cannot stand side by side (their inner studs
+  meet).
+- A dish holds by one anti-stud in its middle: it needs a stud there (a jumper plate on a 2 x 2); a 3 x 3
+  dish's anti-stud sits a plate up inside its rim.
+- A plate layer whose top carries only tiles and plates is tied to nothing beyond its own pieces: lay the
+  layer under it in long pieces that reach under something that bridges (a brick, a long plate).
+
+## Proof (2026-12-10, bench/results/techlib-2026-12-10/)
+- `audit/a13.log` (the app as of pre261 with buildlimits): all twelve demos and the vignette `AUDIT PASS`
+  (held, no intersections, roofs seated, hinges joined, ridges met, stands, one piece). Earlier: `audit/a11.log`
+  all `AUDIT PASS` (held, no intersections, roofs seated,
+  stands, one piece).
+- `renders/<tag>_*/answers.txt`: each opened in the app, `check_design` says "One piece" and "stands".
+- `contact_sheet_*.jpg`: each demo's Best render beside the reference photograph (`refs/`); `critic_*/`: a
+  fresh critic's verdict on each, module beside reference ("does it read as an official set's or a top MOC's
+  technique?").
+- `timing/TIMING.txt`: a 2,232-part and a 3,111-part file open in 1-2 s, check in 5-6 s and save in under a
+  second; the gate's audit with Tested's stands takes 7.5 s on the first.

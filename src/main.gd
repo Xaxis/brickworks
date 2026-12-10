@@ -746,6 +746,8 @@ var _exports_made: Node = null
 var _measure: Node3D = null
 ## Laying a hose, a tube or a chain: src/ui/flex_tool.gd.
 var _flex: FlexTool
+## The Wall and Roof tools (wallroof).
+var _house: HouseTool
 ## The assistant (src/ai/assistant.gd, a Later class): made the first time
 ## anything asks for it once the window is built, wired as it is made
 ## (_make_assistant). A first screen never asks.
@@ -1193,6 +1195,16 @@ func _tell_page_now() -> void:
 	if bool(JavaScriptBridge.eval("window.brickworksAskWords === true", true)):
 		JavaScriptBridge.eval("window.brickworksAskWords = false", true)
 		JavaScriptBridge.eval("window.brickworksWords = %s" % JSON.stringify(words_shown()), true)
+	# And where on the plate and on a wall the Wall and Roof tools' pointer
+	# goes, when a check asks (tools/web/house_flow.mjs): the canvas has no
+	# cells a page can find.
+	if _house != null and bool(JavaScriptBridge.eval("!!window.brickworksAskHouse", true)):
+		var asked: Variant = JSON.parse_string(str(JavaScriptBridge.eval(
+			"JSON.stringify(window.brickworksAskHouse)", true)))
+		JavaScriptBridge.eval("window.brickworksAskHouse = null", true)
+		if asked is Dictionary:
+			JavaScriptBridge.eval("window.brickworksHouse = %s"
+				% JSON.stringify(_house.page_spots(asked, to_window, per_css)), true)
 	if not _page_title.is_empty():
 		# "Done · " before it while a long job's end waits to be seen (DoneNote).
 		var titled: String = _page_title if _done_note_made == null \
@@ -1368,6 +1380,9 @@ func _tell_page_now() -> void:
 			"tool": _verbs.mode if _verbs != null else ""},
 		# The status bar's line: what the mouse will do now.
 		"hint": _verbs.hint() if _verbs != null else "",
+		# The Wall and Roof tools: what stands, and why the last act laid
+		# nothing (tools/web/house_flow.mjs).
+		"house": _house.page_state() if _house != null else {},
 		# Whether the browser agreed to keep the models, what Account says of
 		# it and the warning above the model, and File, Versions… (StorageKeep,
 		# tools/web/keep_flow.mjs).
@@ -1401,7 +1416,12 @@ func _tell_page_now() -> void:
 		# tools/web/browser.mjs).
 		"columns": {"parts": _bin_dock.is_open(), "assistant": _chat_dock.is_open(),
 			"properties": _props_dock.is_open() if _props_dock != null else _bin_dock.is_open(),
-			"share": _columns},
+			"share": _columns,
+			# Build together's tab in the right column, and on its rail while
+			# that is folded (tools/web/invite_flow.mjs, uxaudit7 #6).
+			"together": _frame != null and _frame.inspector != null \
+				and bool(_frame.inspector.call("together_lent")),
+			"rail_right": _right_rail != null and _right_rail.visible},
 		# Settings, Assistant (AI): whether the assistant is in the window at
 		# all (tools/web/noai_flow.mjs), and the first visit's line offering it.
 		"assistant": _shell.assistant_shown if _shell != null else false,
@@ -2101,6 +2121,12 @@ func _page_controls() -> Dictionary:
 		# The model tree and the properties: down the right, or on a phone
 		# in the parts bin's drawer.
 		named["properties_rail"] = (_props_dock if _props_dock != null else _bin_dock).rail()
+	# The frame's rails (FoldRail), each icon by the name a check presses it
+	# by ("rail_right_together"): a session's tab folded where the columns
+	# take turns is reached by its icon there, as a person reaches it.
+	for rail: Control in [_left_rail, _right_rail]:
+		if rail != null and rail.is_visible_in_tree():
+			named.merge(rail.call("controls_by_name"))
 	# The way in. While the sign-in screen is up nothing else can be
 	# pressed, so nothing else is said to be there.
 	if _gate != null and _gate.visible:
@@ -4322,7 +4348,7 @@ func share_it() -> void:
 ## end card offers it in place. Signed out, the account instead, once on
 ## this device ([method _offer_keep]).
 func _offer_share(name: String) -> void:
-	if not _viewing.is_empty() or (_shell.first_build != null and _shell.first_build.is_running()):
+	if not _viewing.is_empty() or (_shell.first_build != null and _shell.first_build.guiding()):
 		return
 	if _offer_keep():
 		return
@@ -4664,6 +4690,106 @@ func _steps_revealed(ids: Dictionary) -> void:
 		_verbs.apply_hidden()
 	else:
 		_world.show_only(ids)
+
+
+## The studio's timeline stepped (Next, Back, a step's cell, a step found):
+## the view framed on what the step adds and what it stands on, from the way
+## it looks now. Step 1 of the corner shop was one 1×1 on a 32×32 plate seen
+## from across the room, as the whole model had been framed (uxaudit7 #7).
+## Play and a drag along the timeline leave the view be: they look at the
+## whole. The viewer turns as the booklet does (_light_step), the studio keeps
+## the builder's way round.
+func _frame_step() -> void:
+	if not _viewing.is_empty() or _layer == &"simple" or _camera.is_held():
+		return
+	var box: AABB = step_box(_steps.current_step())
+	if box.size.length_squared() <= 0.0:
+		return
+	_camera.frame(box)
+	_step_framed = true
+
+
+## The view framed on a step ([method _frame_step]) and the timeline shut: the
+## whole model back in view, from the same way round.
+func _frame_whole_after_steps() -> void:
+	if not _step_framed:
+		return
+	_step_framed = false
+	if _viewing.is_empty() and not _camera.is_held():
+		_camera.frame(_built_bounds())
+
+
+## The view is on a step of the timeline's, not the whole model.
+var _step_framed: bool = false
+
+
+## What [param at] adds and what it stands on and goes beside: the parts up
+## on the timeline (the plate under them too) within a fifth of the whole
+## model across of the new ones, as the step player frames a page
+## (BuildSteps.view), never less than the new parts. Empty for no step.
+func step_box(at: Instructions.Step) -> AABB:
+	if at == null:
+		return AABB()
+	var ids: Array = Array(at.brick_ids)
+	for copy: PackedInt64Array in at.copies:
+		ids.append_array(Array(copy))
+	var fresh := AABB()
+	var any: bool = false
+	for brick_id: Variant in ids:
+		var brick: BrickWorld.Brick = _world.get_brick(int(brick_id))
+		var part: Lbm.PartMesh = _library.mesh_for(brick.part_id) if brick != null else null
+		if part == null:
+			continue
+		var one: AABB = (brick.transform * part.bounds).abs()
+		fresh = one if not any else fresh.merge(one)
+		any = true
+	if not any:
+		return AABB()
+	var whole: AABB = _camera_box()
+	for brick_id: Variant in _store.scenery:
+		var plate: BrickWorld.Brick = _world.get_brick(int(brick_id))
+		var mesh: Lbm.PartMesh = _library.mesh_for(plate.part_id) if plate != null else null
+		if mesh != null:
+			whole = whole.merge((plate.transform * mesh.bounds).abs())
+	# A fifth of the model across, and never less than the new parts' own
+	# size again on each side: framed on them alone, step 1 was its 1×1
+	# filling the view with nothing round it to say where it goes.
+	var reach: float = maxf(whole.size.length() * BuildSteps.CLOSE_BELOW,
+		fresh.size.length() * STEP_ROOM)
+	var near: AABB = fresh.grow(maxf(reach - fresh.size.length(), 0.0) * 0.5)
+	# What is up on the timeline inside that reach: what the step stands on
+	# and beside, not the empty air where later steps go.
+	var box: AABB = fresh
+	for brick: BrickWorld.Brick in _world.bricks():
+		if _ahead.has(brick.id) or brick.hidden:
+			continue
+		var part: Lbm.PartMesh = _library.mesh_for(brick.part_id)
+		if part == null:
+			continue
+		var cut: AABB = (brick.transform * part.bounds).abs().intersection(near)
+		if cut.has_volume():
+			box = box.merge(cut)
+	# Never tighter across than that reach, at the step's foot: what it stands
+	# on may not be up yet (the corner shop's first step is a 1×1 that comes
+	# before its plate), and the ground round it says where it goes. Low on
+	# the model, down to the floor.
+	# Never past the whole model's own footprint: a big step's reach is three
+	# times its size, and 346-2's step 5 came out a ninth of the view.
+	var foot: float = whole.position.y if fresh.position.y - whole.position.y <= ON_THE_FLOOR \
+		else box.position.y
+	var low := Vector2(maxf(near.position.x, whole.position.x), maxf(near.position.z, whole.position.z))
+	var high := Vector2(minf(near.end.x, whole.end.x), minf(near.end.z, whole.end.z))
+	if high.x > low.x and high.y > low.y:
+		box = box.merge(AABB(Vector3(low.x, foot, low.y), Vector3(high.x - low.x, 0.0, high.y - low.y)))
+	return box
+
+
+## How far across a step's frame reaches at least, as a share of its new
+## parts' own size ([method step_box]).
+const STEP_ROOM := 3.0
+## How far over the model's foot a step's new parts may begin and still stand
+## on its floor, in LDU: two bricks' height.
+const ON_THE_FLOOR := 48.0
 
 
 ## The timeline's bricks on screen as a count of its order (StepsBar.
@@ -5075,12 +5201,12 @@ func _comment_door() -> bool:
 	var account: Account = _visitor_account()
 	if account == null or account.state == Account.State.NOT_NEEDED:
 		return false
-	if account.signed_in():
+	if account.wholly_in():
 		return true
 	if _comment_gate == null:
 		_comment_gate = SignInGate.new()
 		_comment_gate.setup(account)
-		$HUD.add_child(_comment_gate)
+		_over_dialogs(_comment_gate)
 		account.ask_wanted.connect(func(purpose: String, gives: String) -> void:
 			# Over every panel, the step player's too.
 			_comment_gate.move_to_front()
@@ -5092,6 +5218,22 @@ func _comment_door() -> bool:
 
 ## The viewer's door for comments (_comment_door), made when first asked.
 var _comment_gate: SignInGate
+## The layer the sign-in screens are in (_over_dialogs), made with the first.
+var _gate_layer: CanvasLayer
+
+
+## [param gate] put over every dialog (BwTheme.GATE_LAYER), not in the HUD:
+## a dialog is a layer of its own over the HUD, so the screen in the HUD was
+## drawn under any dialog up, and a new account's age question came up
+## behind Share, every press going to the question nobody could see
+## (uxaudit7 #1). Each move_to_front then orders the screens among themselves.
+func _over_dialogs(gate: SignInGate) -> void:
+	if _gate_layer == null:
+		_gate_layer = CanvasLayer.new()
+		_gate_layer.name = "SignInLayer"
+		_gate_layer.layer = BwTheme.GATE_LAYER
+		add_child(_gate_layer)
+	_gate_layer.add_child(gate)
 
 
 func _make_visitor_account() -> void:
@@ -6055,7 +6197,7 @@ func _ask_make_sign_in(card: Control) -> void:
 		_make_gate = SignInGate.new()
 		_make_gate.purpose = "Sign in to post your build"
 		_make_gate.setup(account)
-		$HUD.add_child(_make_gate)
+		_over_dialogs(_make_gate)
 		_make_gate.let_in.connect(_make_let_in)
 		_make_gate.dismissed.connect(_make_dismissed)
 	_make_for = card
@@ -6290,6 +6432,11 @@ func _maybe_copy() -> void:
 			_not_copied(shared, name, result)
 			return
 		_credit_copy(shared)
+		if _copy_own:
+			_store.share_id = _copying
+			_store.remixed_from = ""
+			_store.remixed_from_version = 0
+			_store.credit = {}
 		AskedCopy.mark_shown(_copying)
 		_bar.opened.emit(int(result["placed"]))
 	# This week's quick build, when the link is its template: asked once the
@@ -6331,6 +6478,10 @@ func _maybe_copy() -> void:
 	_camera.frame(_built_bounds())
 	if _offer != null:
 		_offer.visible = false
+	if _copy_own:
+		_copy_own = false
+		_bar.say(tr("“%s” is on this device now: Publish updates its link") % kept)
+		return
 	_bar.say("“%s” is in your models now, yours to change — %s"
 		% [kept, ModelBar.credit_words(_store.credit)])
 	await _offer_first_acts(kept, person)
@@ -8245,6 +8396,11 @@ func _make_document() -> ModelDocument:
 	# the assemblies', the floor's), each made on this document's own parts
 	# where it was on the first's.
 	DocRebind.copy_hooks(_builder, builder, DocRebind.pairs(_docs.active().doc, doc))
+	# But Build your first model's pull to its glow and its say on where a
+	# part may go, which are its own tab's (FirstBuild._on_tab): copied, a new
+	# tab refused every part put off a house that was not there (uxaudit7 #2).
+	builder.magnet = Callable()
+	builder.may_put = Callable()
 	builder.forgot_hook = store.forgot
 	builder.motions_hook = store._follow_motions
 	builder.scenery = store.scenery
@@ -9385,6 +9541,8 @@ func _build_ui() -> void:
 	_steps.front_at = _front_at
 	_steps.reveal.connect(_steps_revealed)
 	_steps.reveal_upto.connect(_steps_revealed_upto)
+	_steps.stepped.connect(_frame_step)
+	_steps.closed.connect(_frame_whole_after_steps)
 	_steps.export_wanted.connect(_booklet_wanted)
 	_steps.edit_wanted.connect(func(op: String) -> void: _shell.edit_steps(op))
 	_steps.look_wanted.connect(func(op: String) -> void: _shell.edit_look(op))
@@ -9960,6 +10118,20 @@ func _build_ui() -> void:
 	_give_fold(_flex.panel)
 	_flex.panel.visibility_changed.connect(_tool_column_shown)
 	_flex.changed.connect(_on_model_edited)
+	# The Wall and Roof tools (wallroof): on while their mode is.
+	_house = HouseTool.new()
+	_house.world = _world
+	_house.builder = _builder
+	_house.library = _library
+	_house.camera = _camera
+	_house.verbs = _verbs
+	_house.say = _bar.say
+	add_child(_house)
+	_tool_panels.add_child(_house.panel)
+	_give_fold(_house.panel)
+	_house.panel.visibility_changed.connect(_tool_column_shown)
+	_house.changed.connect(_on_model_edited)
+	_verbs.mode_changed.connect(_house.set_tool)
 	_make_grab_drag()
 
 	# Asked (a BwDialog) when a model opened with parts a fraction of a stud
@@ -10217,7 +10389,7 @@ func _build_ui() -> void:
 		_gate = SignInGate.new()
 		_gate.steps_owed = true
 		_gate.setup(_account)
-		$HUD.add_child(_gate)
+		_over_dialogs(_gate)
 		_account.ask_wanted.connect(func(purpose: String, gives: String) -> void:
 			# Over every panel made since, one surface at a time.
 			_gate.move_to_front()
@@ -11316,6 +11488,9 @@ func booklet_to(kind: String) -> void:
 		return
 	if _share_view != null and _share_view.played:
 		_play_reset()
+	if kind == "seller" and not OS.has_feature("web"):
+		await seller_pack()
+		return
 	if not OS.has_feature("web"):
 		await _export_booklet()
 		return
@@ -11602,6 +11777,8 @@ func save_booklet_as(kind: String, to: String = "") -> String:
 		return "Already saving the booklet…"
 	if kind.begins_with("html"):
 		return await _save_booklet_html(kind, to)
+	if kind == "seller":
+		return await _save_seller_pack(to)
 	var pdf: bool = kind != "png"
 	var name: String = _booklet_out.base_name() + (".pdf" if pdf else "_pages.zip")
 	var web: bool = OS.has_feature("web")
@@ -11729,6 +11906,122 @@ var _pdf_missed: String = ""
 ## with a frame every eight pages, the car's held one for 155 to 215 ms of
 ## its own in the 0.15.0 download (bookletwarm, 2026-11-04). Its pages; -1
 ## when it could not be written, and then nothing of it is left.
+## Seller's pack for Rebrickable…, pressed in the Booklet's More on the
+## desktop (booklet_to "seller"): where the pack goes asked first (SaveTo),
+## then the booklet drawn into the app's own folder (BOOKLET_PAGES), no
+## browser opened, and the pack written from it ([method _save_seller_pack]).
+## One press for what Studio takes three exports and a screenshot to make.
+## [param to] for a probe or a session, where no dialog asks.
+func seller_pack(to: String = "") -> String:
+	if to.is_empty():
+		to = await SaveTo.ask(SubmodelFile.titled(_bar.model_name(), "_rebrickable.zip"), "",
+			"Save the seller's pack: the instructions as a PDF, the Rebrickable parts list and a cover")
+		if to.is_empty():
+			return "Not saved"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(BOOKLET_PAGES))
+	var page: String = ProjectSettings.globalize_path(BOOKLET_PAGES).path_join(
+		to.get_file().get_basename() + ".html")
+	var made: String = await _export_booklet(page)
+	if not made.begins_with("Wrote ") or not is_instance_valid(_booklet_out) \
+			or _booklet_out.source() == null:
+		return made
+	return await save_booklet_as("seller", to)
+
+
+## The cover picture's dots an inch in the seller's pack: a listing's picture,
+## not a print (1,589 x 1,175 px for the booklet's own page).
+const SELLER_COVER_DPI := 150.0
+
+
+## The seller's pack, from the booklet as drawn: one zip of what Rebrickable
+## asks of instructions sold there (its MOC upload: a PDF of the
+## instructions, a parts list its import reads, a picture). NAME.pdf, read
+## from the booklet page by page as Save as PDF reads it (BookletPdf); its
+## first page, the cover, drawn as Save pages as PNG draws a page
+## (BookletPng) into NAME_cover.png in the same pass; NAME_rebrickable.csv,
+## the model's parts as Rebrickable's import reads them (ShopLists
+## .rebrickable_csv); and NAME_check.txt, when there is anything to check
+## before the list is uploaded: a lot left off it, one listed in the colour
+## it stands in as, a printed part numbered as LDraw numbers it. On the
+## desktop where the person chose ([param to]); on the web, a download.
+func _save_seller_pack(to: String) -> String:
+	var stem: String = _booklet_out.base_name().trim_suffix("_rebrickable").trim_suffix("_instructions")
+	var name: String = stem + "_rebrickable.zip"
+	var web: bool = OS.has_feature("web")
+	if to.is_empty() and not web:
+		to = await SaveTo.ask(name, "", "Save the seller's pack for Rebrickable")
+		if to.is_empty():
+			return "Not saved"
+	_booklet_writing = true
+	var started: int = Time.get_ticks_msec()
+	var job: Working.Job = Working.begin("Writing the seller's pack…")
+	var written: String = to if not web else "user://" + name
+	var part: String = written + ".part"
+	if web and not WebPacks.here(WebPacks.FONTS):
+		job.say("Fetching the booklet's type…")
+		await WebPacks.need(WebPacks.FONTS)
+		job.say("Writing the seller's pack…")
+	var read: RefCounted = Later.make(&"BookletRead")
+	var pdf: RefCounted = Later.make(&"BookletPdf")
+	var drawer: Node = Later.make(&"BookletPng")
+	add_child(drawer)
+	# Each page into the PDF, and the first drawn as the cover as it goes by.
+	var cover: Array = [null]
+	var pages: int = -1
+	if pdf.begin("", read):
+		pages = await read.read_all(_booklet_out.source(), func(page: RefCounted) -> void:
+			if cover[0] == null:
+				cover[0] = drawer.one_page_png(page, SELLER_COVER_DPI / 25.4)
+			pdf.page(page), 0 if web else 8)
+	var bytes: PackedByteArray = pdf.finish(read.title) if pages > 0 else PackedByteArray()
+	_pdf_missed = pdf.missed_said()
+	drawer.done()
+	drawer.queue_free()
+	var stock: Inventory = Inventory.of(_world, _library, _store.scenery)
+	var listed: Dictionary = ShopLists.rebrickable_csv(stock)
+	var check: String = ShopLists.rebrickable_check(stock)
+	var drawn: bool = cover[0] is PackedByteArray and not (cover[0] as PackedByteArray).is_empty()
+	var files: Array = [[stem + ".pdf", bytes]]
+	if drawn:
+		files.append([stem + "_cover.png", cover[0]])
+	files.append([stem + "_rebrickable.csv", str(listed["text"]).to_utf8_buffer()])
+	if not check.is_empty():
+		files.append([stem + "_check.txt", check.to_utf8_buffer()])
+	var ok: bool = pages > 0 and pdf.ok() and drawn
+	var zip := ZIPPacker.new()
+	if ok and zip.open(part) == OK:
+		for file: Array in files:
+			zip.start_file(str(file[0]))
+			zip.write_file(file[1])
+			zip.close_file()
+		zip.close()
+	else:
+		ok = false
+	if web and ok:
+		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(part), name, "application/zip")
+		DirAccess.remove_absolute(part)
+	elif not web:
+		ok = _into_place(part, written, ok)
+	job.end()
+	_booklet_writing = false
+	if not ok:
+		var failed: String = "Could not write the seller's pack" if web else Download.NOT_WRITTEN % written
+		_bar.say(failed)
+		return failed
+	var lots: int = int(listed["lots"])
+	var said: String = "%s: the instructions as a PDF, %d pages; the Rebrickable parts list, %s; and a cover picture" % [
+		("Downloaded " + name) if web else ("Wrote " + written.get_file()), pages,
+		Language.count(lots, "%d lot", "%d lots") % lots]
+	if not check.is_empty():
+		said += "; %s_check.txt says what to look at before uploading the list" % stem
+	if not web:
+		SaveTo.wrote(written)
+		said += " (%.1f s): %s" % [(Time.get_ticks_msec() - started) / 1000.0, written]
+	said += _pdf_missed
+	_bar.say(said)
+	return said
+
+
 func _pdf_file(from: String, to: String) -> int:
 	# The type, fetched the first time on the web, before a worker reads it.
 	await WebPacks.need(WebPacks.FONTS)
@@ -11813,13 +12106,23 @@ func _booklet_wanted() -> void:
 	if BookletTab.tab_asked():
 		await booklet_to("tab")
 		return
-	# Printed from the window (uxaudit5 #1): drawn into a frame of the app's
-	# own page, out of sight, and the browser's print asked for once it is
-	# whole. It opened a tab of its own, with its own bar, type and mark.
-	BookletTab.open_frame()
+	# Printed from a tab opened at once, in the press (a browser opens one only
+	# in answer to a click), its pages put in as each is drawn: the cover first,
+	# read while the rest come, and the browser's print asked for once it is
+	# whole. Drawn out of sight into a frame of the window's page, the corner
+	# shop's Print showed a 12 px bar for minutes and no tab (uxaudit7 #5). The
+	# tab is the booklet's own pages, the app's mark on them (uxaudit5 #1).
+	# A browser that blocks the tab has it drawn into the frame, as before.
+	BookletTab.open()
+	var in_tab: bool = BookletTab.is_open()
+	if not in_tab:
+		BookletTab.open_frame()
 	var made: String = await _export_booklet()
 	if is_instance_valid(_booklet_out) and _booklet_out.shown and made != BOOKLET_CHANGED:
-		BookletTab.print_frame()
+		if in_tab:
+			BookletTab.print_tab()
+		else:
+			BookletTab.print_frame()
 
 
 ## Whether a booklet is being drawn (BookletMaker.busy), or its bar is up
@@ -13084,6 +13387,7 @@ func _tool_tab() -> Array:
 	var known: Array = [[_simulate_made, "Simulate", "Simulate mechanism"],
 		[_pose_made, "Motions", "The model's motions"],
 		[_flex.panel if _flex != null else null, "Hose", "Hose, cable or chain"],
+		[_house.panel if _house != null else null, "Wall and roof", "Draw walls and lay roofs"],
 		[_hidden_colours_made, "Hidden colours", "Colour the hidden parts"],
 		[_shell.stress.panel if _shell != null else null, "Stress", "How much each joint carries"],
 		[_finish_made, "Finish", "Finish surfaces"],
@@ -13103,6 +13407,9 @@ func _close_tools() -> void:
 			continue
 		if _flex != null and panel == _flex.panel:
 			_flex.leave()
+			continue
+		if _house != null and panel == _house.panel:
+			_verbs.set_mode("select")
 			continue
 		var close: Button = _tool_close_of(panel as Control)
 		if close != null:
@@ -13760,6 +14067,7 @@ func _tool_items() -> Array:
 	var known: Array = [[_simulate_made, "simulate", "pulse", "Simulate mechanism"],
 		[_pose_made, "pose", "rotate", "Motions"],
 		[_flex.panel if _flex != null else null, "flex", "wand", "Hose, cable or chain"],
+		[_house.panel if _house != null else null, "house", "home", "Wall and roof"],
 		[_hidden_colours_made, "hidden_colours", "paint", "Colour the hidden parts"],
 		[_shell.stress.panel if _shell != null else null, "stress", "pulse", "Stress"],
 		[_finish_made, "finish", "paint", "Finish surfaces"],
@@ -14382,6 +14690,11 @@ func _toggle_steps(resume: bool = true) -> void:
 	if _layer == &"simple":
 		return
 	await _steps.start(_world, _library, _store.scenery, resume)
+	# Opened on a step on the way (the first, or where it was left), framed
+	# on it as a step pressed to is: the corner shop's step 1 was a lone 1×1
+	# seen from across the room (uxaudit7 #7).
+	if _steps.short_of_end():
+		_frame_step()
 
 
 ## The tool bar's Booklet (stepsbar): how each step prints, in its panel
@@ -14395,12 +14708,15 @@ func toggle_booklet() -> void:
 			_steps.open_more()
 		return
 	if _steps.booklet_open():
-		_steps.show_booklet(false)
+		_steps.close_booklet()
 		return
-	if not _steps.is_playing_back():
+	# Opened here, the timeline is the Booklet's to shut again as it closes
+	# (uxaudit7 #3: closed, it left the corner shop cut at step 16).
+	var opening: bool = not _steps.is_playing_back()
+	if opening:
 		await _toggle_steps()
 	if _steps.is_playing_back():
-		_steps.show_booklet(true)
+		_steps.show_booklet(true, opening)
 
 
 func _on_model_changed() -> void:
@@ -14594,6 +14910,9 @@ func _make_together_dialog() -> void:
 		_together_dialog = Later.make(&"TogetherDialog")
 		_together_dialog.together = _together
 		add_child(_together_dialog)
+		_together_dialog.connect("name_given", _save_together_name)
+		_together_dialog.connect("name_declined", _together_name_done)
+		_together_dialog.set("ask_name", _together_name_wanted)
 	if _together_docks():
 		# Up in its dialog still (opened in Simple, then Full chosen): it
 		# stays that dialog until it is shut, and docks the next time.
@@ -14653,6 +14972,8 @@ func _show_together() -> void:
 		return
 	var live: bool = bool(_together_made.get("live"))
 	_bar.show_builders(_together_made.get("people") as Array, _together_made, live)
+	if live:
+		_check_together_name()
 	# A session joined by its link, at a desk: its tab beside the Inspector
 	# from the start, the Inspector still shown.
 	if live and _together_dialog == null and _together_docks():
@@ -14666,6 +14987,128 @@ func _show_together() -> void:
 		elif not live and str(inspector.call("chosen")) != "Together":
 			inspector.call("lend_together", null)
 	_show_rails()
+
+
+## Somebody in a live session with no name of their own (no profile) was
+## shown to the others as "Builder 2" or "The owner" (uxaudit7; the lead's
+## call, 12-10): asked once, in Build together's panel, "What should the
+## others call you?", and what they type saved as their profile's name by
+## api/people.js's own save, its rules and all (_save_together_name). Never
+## for one under 13 (no profile is theirs to make), never with a name, and
+## once an account on this device: saved or "Not now". Nothing of their email
+## is shown or used.
+var _together_name_wanted: bool = false
+## The session (its link) whose name was looked into: once a session, not at
+## each of its changes (a pointer moving is one).
+var _together_name_for: String = ""
+
+
+func _check_together_name() -> void:
+	if _together_name_wanted or _account == null or not _account.signed_in() or _account.over_13 != true:
+		return
+	var session: String = str(_together_made.get("link"))
+	if session == _together_name_for:
+		return
+	_together_name_for = session
+	var asked: Array = ShellPrefs.value("together_name_asked") as Array
+	if asked.has(_account.user_id):
+		return
+	var asked_for: String = _account.user_id
+	var named: Variant = await _own_profile_name()
+	if named is String and not (named as String).is_empty():
+		# A name already: never asked.
+		_together_name_done()
+		return
+	# No word on it, or it changed hands meanwhile: nothing asked this time.
+	if named == null or _account.user_id != asked_for or _together_made == null \
+			or not bool(_together_made.get("live")):
+		return
+	_together_name_wanted = true
+	if _together_dialog != null:
+		_together_dialog.set("ask_name", true)
+	# Its tab folded (where the columns take turns): said where it is.
+	if _props_dock == null or not _props_dock.is_open():
+		_bar.say(tr("Tell the others your name: Build together, on the right."))
+
+
+## The signed-in account's own profile name as the deployment says it ("" for
+## none), or null when it could not be asked.
+func _own_profile_name() -> Variant:
+	var token: String = await _account.access_token()
+	if token.is_empty():
+		return null
+	var result: Array = await PageFetch.ask(self, Deployment.api_base() + "/api/people?op=feed_count",
+		PackedStringArray(["authorization: Bearer " + token]), HTTPClient.METHOD_GET, "", 20.0)
+	if int(result[0]) != HTTPRequest.RESULT_SUCCESS or int(result[1]) != 200:
+		return null
+	var said: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8())
+	if not said is Dictionary:
+		return null
+	var me: Variant = (said as Dictionary).get("me")
+	return str((me as Dictionary).get("name", "")).strip_edges() if me is Dictionary else ""
+
+
+## Asked once: saved, or "Not now".
+func _together_name_done() -> void:
+	_together_name_wanted = false
+	if _together_dialog != null:
+		_together_dialog.set("ask_name", false)
+	if _account == null or _account.user_id.is_empty():
+		return
+	var asked: Array = (ShellPrefs.value("together_name_asked") as Array).duplicate()
+	if not asked.has(_account.user_id):
+		asked.append(_account.user_id)
+		ShellPrefs.put("together_name_asked", asked)
+
+
+## [param called] saved as the profile's name. A profile needs a handle too:
+## made from the name itself (letters and digits, a number after it), a
+## taken one tried again with another number. What the deployment refuses of
+## the name is said under the field.
+func _save_together_name(called: String) -> void:
+	var token: String = await _account.access_token()
+	var trouble: String = tr("Could not save just now. Try again in a minute.")
+	for attempt: int in 5:
+		if token.is_empty():
+			break
+		var handle: String = _handle_from(called if attempt < 4 else "")
+		var result: Array = await PageFetch.ask(self, Deployment.api_base() + "/api/people?op=profile",
+			PackedStringArray(["authorization: Bearer " + token, "content-type: application/json"]),
+			HTTPClient.METHOD_POST, JSON.stringify({"handle": handle, "name": called}), 20.0)
+		var status: int = int(result[1]) if int(result[0]) == HTTPRequest.RESULT_SUCCESS else 0
+		var said: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8()) \
+			if status > 0 else null
+		var error: String = str((said as Dictionary).get("error", "")) if said is Dictionary else ""
+		if status == 200:
+			_together_name_done()
+			_bar.say(tr("The others see you as %s.") % str((said as Dictionary).get("name", called)))
+			if _account_panel != null:
+				_account_panel.ask_feed(true)
+			return
+		# The handle made from it taken (or not to be had): another number.
+		if status == 409:
+			continue
+		if status in [400, 422] and not error.is_empty():
+			trouble = error.left(1).to_upper() + error.substr(1) + ("" if error.ends_with(".") else ".")
+		break
+	if _together_dialog != null:
+		_together_dialog.call("name_refused", trouble)
+
+
+## A handle for [param called]: its letters and digits, a hyphen for the rest,
+## at most 18, and a number after them; "builder" and a number for a name with
+## too few of either.
+static func _handle_from(called: String) -> String:
+	var plain: String = ""
+	for letter: String in called.to_lower():
+		var code: int = letter.unicode_at(0)
+		plain += letter if (code >= 97 and code <= 122) or (code >= 48 and code <= 57) else "-"
+	while plain.contains("--"):
+		plain = plain.replace("--", "-")
+	plain = plain.lstrip("-").rstrip("-").left(18).rstrip("-")
+	if plain.length() < 3:
+		plain = "builder"
+	return "%s-%d" % [plain, randi_range(100, 9999)]
 
 
 ## Tools, Comments… and a part's Comment on this part: the comments pinned to
@@ -14699,6 +15142,11 @@ func _maybe_join_together() -> void:
 		if _account.state == Account.State.SIGNED_OUT:
 			_together_door()
 		return
+	# In by a code with the age question or the beta's welcome still up: the
+	# join waits until they are answered, as every act asked does
+	# (Account.wholly_in), and the next change of the account comes back here.
+	if not _account.wholly_in():
+		return
 	# The session this tab was in before a reload or a restart, gone back
 	# into by itself: its model is the session's, so nothing is asked.
 	var kept: String = TogetherLink.kept_secret() if not _together_tried else ""
@@ -14716,7 +15164,30 @@ func _maybe_join_together() -> void:
 	if secret == kept:
 		_bar.say("Back in the session: %s" % _store.title)
 		return
+	# Where the columns take turns (under SIDES_BOTH_FROM: a tablet, a small
+	# laptop), the session's tab opened would fold the parts to their rail,
+	# and the guest came in with no parts, no search and no colours
+	# (uxaudit7 #6). They land on Parts; who is here is the app bar's faces,
+	# and the session's tab is on the right rail, a press away.
+	if _columns == "turns" and _together_docks():
+		_land_joined_on_parts()
+		return
 	open_together()
+
+
+## A guest just in, where the columns take turns: Parts open beside the model,
+## Build together's tab lent to the right column (on its rail while that is
+## folded), and the status line saying where each is.
+func _land_joined_on_parts() -> void:
+	_make_together_dialog()
+	_frame.inspector.call("lend_together", _together_dialog)
+	_together_dialog.visible = true
+	if _frame.left != null:
+		_frame.left.call("choose", "Parts")
+	if not _bin_dock.is_open():
+		_bin_dock.set_open(true)
+	_show_rails()
+	_bar.say(tr("You're in: what you put down shows for all. Chat is on the right."))
 
 
 ## The link the door was last put up for ([method _together_door]): once a link.
@@ -16225,7 +16696,7 @@ func _process_main(_delta: float) -> void:
 	# It was said three times at once, the tab, here and the inspector.
 	# And not while Build your first model's card says what to do first
 	# (FirstBuild): one instruction at a time (uxaudit5 item 3).
-	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.is_running()
+	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.guiding()
 	if first_words or _counts_base.begins_with("Nothing built yet") and (_model_tab_shown() or guided):
 		line = ""
 	if _stats_shown:
@@ -16978,12 +17449,25 @@ func _maybe_start() -> void:
 			clear_model()
 			_start_bare = true
 			_camera.frame(_built_bounds())
+		# Signed in is somebody seen before, if not on this device: Welcome
+		# back, by name, with the account's kept and shared models, New and
+		# Open. The first visit's card only for nobody signed in: the pool
+		# account on a new computer was told to build its first house, and
+		# Ctrl+O under that card did nothing (uxaudit7 #8).
+		if _account.signed_in():
+			_welcome_back(saved, false)
+			return
 		if _still_bare():
 			call_deferred("_welcome")
 		return
 	_start_decided = true
-	# Welcome back.
-	_studio_start_now().call("open", saved, saved.is_empty())
+	_welcome_back(saved, saved.is_empty())
+
+
+## Welcome back (StudioStart) over the studio: [param saved] in Continue, and
+## the account's list while its models come ([param bringing]).
+func _welcome_back(saved: Array[ModelStore.Entry], bringing: bool) -> void:
+	_studio_start_now().call("open", saved, bringing)
 	if saved.is_empty() and _cloud != null:
 		_studio_start.call("set_listed", _cloud.account_list)
 
@@ -17045,9 +17529,18 @@ func _studio_start_now() -> Control:
 	_studio_start.set("came_wanted", _open_came)
 	_studio_start.set("came_listed", _ask_pins_ahead)
 	_studio_start.set("begin_new", func() -> void: _bar.ask_for_new())
+	# Open beside New, and the account's own links opened as theirs.
+	_studio_start.set("open_file", func() -> void: _bar._on_open())
+	_studio_start.set("open_own", _start_copy.bind(true))
+	# Over the HUD's panels; the sign-in screen is over it, on a layer of its
+	# own (_over_dialogs).
 	$HUD.add_child(_studio_start)
-	if _gate != null:
-		$HUD.move_child(_studio_start, _gate.get_index())
+	# Welcome back by their name, as Account's face says who it is.
+	if _account_panel != null:
+		_studio_start.call("show_person", _account_panel.person)
+		_account_panel.person_told.connect(func(person: Variant) -> void:
+			if _studio_start != null and is_instance_valid(_studio_start):
+				_studio_start.call("show_person", person))
 	# On a phone or a tablet, its words in points and its targets a
 	# fingertip, as every panel over the model (TouchSizing).
 	if _touch != null:
@@ -17096,12 +17589,19 @@ func _start_state() -> Dictionary:
 ## A gallery model or this week's template, [param id], opened as a copy of
 ## the person's own in this tab, as Open in Brickworks makes one (_maybe_copy):
 ## their work on the baseplate kept first.
-func _start_copy(id: String) -> void:
+func _start_copy(id: String, own: bool = false) -> void:
 	if not SharedModels.is_id(id) or not _viewing.is_empty():
 		return
 	_copying = id
+	_copy_own = own
 	_copy_started = false
 	_maybe_copy()
+
+
+## The account's own link opened from Welcome back's Shared by you
+## (StudioStart.open_own): theirs at its link, which Publish updates
+## (_maybe_copy), never a copy credited to itself.
+var _copy_own: bool = false
 
 
 ## What came back on a model of theirs, chosen on the first screen: a
@@ -17325,11 +17825,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _store.laying:
 		return
 	# The ruler, while it is out, has the left button and the pointer.
-	if _measure != null and _measure.takes(event):
+	if (_measure != null and _measure.takes(event)) or (_flex != null and _flex.takes(event)) \
+			or (_house != null and _house.takes(event)):
 		_builder.hide_preview()
-		return
-	if _flex != null and _flex.takes(event):
-		_builder.hide_preview()
+		_tool_has_the_finger()
 		return
 	# Touch handles only what a mouse has no gesture for: holding a
 	# finger down to take a brick off, which is what a second button
@@ -17889,7 +18388,9 @@ func _dress_for_phone() -> void:
 	# A finger that came down on a part with the Select tool moves it, as
 	# the desktop's left drag does: the view does not turn with it.
 	_camera.finger_taken = func() -> bool:
-		return _press_brick != 0 or _grabbing or _dragging_part
+		# A wall drawn by a finger is the Wall tool's, not a turn of the view.
+		return _press_brick != 0 or _grabbing or _dragging_part \
+			or (_house != null and _house.has_finger())
 	_phone_hold = Timer.new()
 	_phone_hold.one_shot = true
 	_phone_hold.wait_time = HOLD_MS / 1000.0
@@ -18228,6 +18729,19 @@ func _fit_tool_panel(panel: Control) -> void:
 	(func() -> void:
 		panel.remove_meta(&"tool_fitting")
 		_touch.fit_panel(panel, across)).call_deferred()
+
+
+## A press a tool took (the ruler, Flex, Wall and Roof) is that tool's, the
+## finger with it: held still it is not a phone's hold, the part's actions
+## (_on_phone_hold), nor a touch screen's hold that takes a part off. The
+## tool keeps the moves that stop those, so a Wall drag on a phone had the
+## Select tool put back in hand 480 ms in, and laid nothing.
+func _tool_has_the_finger() -> void:
+	if _touch_index == -1:
+		return
+	_touch_index = -1
+	if _phone_hold != null:
+		_phone_hold.stop()
 
 
 ## A finger held still on the model, on a phone: what a right click does

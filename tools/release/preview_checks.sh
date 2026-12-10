@@ -66,11 +66,13 @@ declare -A CMD=(
   # local only: made_shown_flow.mjs. It runs a local relay against production's functions with throwaway accounts (aiprivate); model_page and gallery carry what a stranger sees.
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
+  # local only: studio_ahead_flow.mjs. Its model page is the stand-in's (design_stand_in.mjs) and its /app a placed page made up to count the engine's files asked (prestart); homefeed carries the home's on previews.
   # local only: mail_desk_flow.mjs. Only over a local relay holding announcements and supabase/mail_desk.sql (--hold=announce) with MASTER_EMAIL a resend.dev throwaway: a preview's console is the owner's own (mailer1); announce on previews keeps the Write tab's own checks.
   # local only: weekly_flow.mjs. Only over a local relay holding announcements with supabase/weekly.sql (--hold=announce), MASTER_EMAIL a resend.dev throwaway and the relay's own made-up CRON_SECRET: it runs the Monday cron and presses Send, which a preview shares with live; tests/test_weekly.py holds the same on every merge.
   # local only: cheers_flow.mjs. Only over a local relay whose MASTER_EMAIL is a resend.dev throwaway, which sets its own test challenge: a preview's console is the owner's own (cheers); challenges keeps the blind vote and the rules on previews.
   # local only: sweepfast_flow.mjs. A timing of Simulate's stop check on a local web export of the orrery (sweepfast); sweepfast_probe and showcase_turns hold what it finds on every build.
   # local only: simopen_flow.mjs. A timing of opening Simulate on the orrery on a local web export (simopen); simopen_probe holds the readout under 1 s and no frame past 50 ms on every build.
+  # local only: canbuild_flow.mjs. Over a local relay holding supabase/canbuild.sql (--hold=owned_shares, read-only) until the lead applies it, then a check here like ownedparts (canbuild); ownedparts carries the gallery's lines on previews meanwhile.
   # local only: simplestart_flow.mjs. Its design is answered in the page by a stand-in for api.anthropic.com with a key typed into the shared test account's browser, and it pictures each step on a local export (simplestart6); simplestart5_probe holds Simple's empty plate at four sizes.
   # local only: buildsound_flow.mjs. Run on a local web export's relay with the run's own account (buildsound): no AudioContext before the first press, the bank played on the page after it, a phone's buzz stood in for; feel_audio_probe holds every sound and setting. It takes --url=<preview>/app and BW_BYPASS, for the lead to make it a check after a first preview run.
   # local only: app_face_flow.mjs. It answers who the test account is and that person's pictures in the page itself (the deployment's me, ?op=avatar), so it proves the web build fetches and draws a face, on a local export (avatar); avatar_probe holds the rest. It takes --url=<preview>/app too.
@@ -955,6 +957,9 @@ declare -A CMD=(
   [assembly]="tools/web/assembly_flow.mjs --url=$P/app $B --out=$S/${TAG}_assembly_web"
   [sections]="tools/web/sections_flow.mjs --url=$P/app $B --out=$S/${TAG}_sections_web"
   [placing]="tools/web/placing_flow.mjs --url=$P/app $B --out=$S/${TAG}_placing_web"
+  # The Wall and Roof tools by the mouse at 1280 (wallroof): a 16 x 12
+  # two-storey house, a door, four windows and a roof in nine actions.
+  [house]="tools/web/house_flow.mjs --url=$P/app $B --out=$S/${TAG}_house_web"
   # The parts bin's Techniques and its camera, at 1280 and on a phone at
   # 390: a worked construction held whole, put down and undone, and a photo
   # of a 3001 to Brickognize, live, with Brick 2 x 4 first. Brickognize is

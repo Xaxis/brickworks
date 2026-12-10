@@ -1071,13 +1071,15 @@ func _fill_need() -> void:
 		left += int(row["left"])
 	var title: String = bar.model_name() if bar != null else "This model"
 	if store.collection.is_empty():
-		_need_heading.text = ("%s needs %s pieces. Your collection is empty, so all of it is short — "
+		# A model's need in parts, as the status line and the Parts list count
+		# it ("797 parts"); a set's own size stays in pieces (uxaudit7).
+		_need_heading.text = ("%s needs %s parts. Your collection is empty, so all of it is short — "
 			+ "add what you own on the first page.") % [title, _comma(int(_need_cover["pieces"]))]
 	elif short == 0:
-		_need_heading.text = "%s: you own all %s pieces it needs." % [title,
+		_need_heading.text = "%s: you own all %s parts it needs." % [title,
 			_comma(int(_need_cover["pieces"]))]
 	else:
-		_need_heading.text = ("%s: %s pieces — you own %s (%d%%). Short: %s pieces in %d lots%s.") % [
+		_need_heading.text = ("%s: %s parts — you own %s (%d%%). Short: %s parts in %d lots%s.") % [
 			title, _comma(int(_need_cover["pieces"])), _comma(int(_need_cover["owned"])),
 			roundi(100.0 * float(_need_cover["exact"])), _comma(short), _need_plan.size(),
 			"" if left == short else ", %s once what could stand in is used" % _comma(left)]
@@ -1142,7 +1144,7 @@ func _export(shop: String) -> void:
 	if shop == "csv":
 		line = await Download.save(short.to_csv(), SubmodelFile.titled(_need_name(), "_wanted.csv"), "text/csv")
 		if not line.is_empty():
-			_say("%s: %d pieces in %d lots" % [line.get_slice(" —", 0), short.pieces, short.lots.size()])
+			_say("%s: %d parts in %d lots" % [line.get_slice(" —", 0), short.pieces, short.lots.size()])
 		return
 	if shop == "pickabrick":
 		var exports: Variant = app.get("_exports") if app != null else null
@@ -1166,7 +1168,7 @@ func _export(shop: String) -> void:
 		notes += " — %d lots left off: %s" % [int(made["left_out"]), ShopLists.why_left_off(made, shop)]
 	if not ShopLists.stand_in_words(made).is_empty():
 		notes += " — " + ShopLists.stand_in_words(made)
-	_say("%s: %d pieces in %d lots%s" % [line.get_slice(" —", 0), short.pieces, int(made["lots"]), notes])
+	_say("%s: %d parts in %d lots%s" % [line.get_slice(" —", 0), short.pieces, int(made["lots"]), notes])
 
 
 func _fill_build() -> void:
@@ -1384,9 +1386,9 @@ func _fill_need_for_real() -> bool:
 		left += int(row["left"])
 	var title: String = "%s %s" % [str(_need_real["set"]), str(record.get("n", ""))]
 	if short == 0:
-		_need_heading.text = "%s: you own all %s pieces it needs." % [title, _comma(int(_need_cover["pieces"]))]
+		_need_heading.text = "%s: you own all %s parts it needs." % [title, _comma(int(_need_cover["pieces"]))]
 	else:
-		_need_heading.text = ("%s: %s pieces — you own %s (%d%%). Short: %s pieces in %d lots%s.") % [
+		_need_heading.text = ("%s: %s parts — you own %s (%d%%). Short: %s parts in %d lots%s.") % [
 			title, _comma(int(_need_cover["pieces"])), _comma(int(_need_cover["owned"])),
 			floori(100.0 * float(_need_cover["exact"])), _comma(short), _need_plan.size(),
 			"" if left == short else ", %s once what could stand in is used" % _comma(left)]

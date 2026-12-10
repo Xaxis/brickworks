@@ -1761,6 +1761,12 @@ func _define() -> void:
 			["hinge", "Hinge", 0, "Click a part on a hinge, clip or turntable to swing it about the joint"],
 			["connect", "Connect", KEY_N,
 				"A point on the part, then the point it goes on: with a part in hand, click the pin, hole or bar it goes on by, then the one it goes on. With nothing in hand, click a part of the model first"],
+			# wallroof: a house drawn, not stacked a brick at a time (HouseTool).
+			# Their keys are the app's own preset's, Shift-W and Shift-U (Keymap).
+			["wall", "Wall", 0,
+				"Drag on the plate to draw a wall, round a corner for an L, Shift-drag for a room; click a wall for a window, low down for a door"],
+			["roof", "Roof", 0,
+				"Click a room's wall to lay a roof over it, or drag a box over the tops of walls"],
 			["clone", "Clone", 0, "Click a part to hold a copy of it, then click where the copy goes"],
 			["paint", "Paint", 0, "Click a part to paint it the colour in hand"],
 			["hide", "Hide", 0, "Click a part to hide it, to reach what is behind it"],
@@ -4402,6 +4408,14 @@ func page_setup(fields: Dictionary) -> String:
 	var sheet: BookletSheet = BookletSheet.of(world)
 	var pictures: Dictionary = BookletLooks.images(world).duplicate()
 	var given: Dictionary = fields.duplicate()
+	# Never set up, it shows the style chosen for new booklets
+	# (BookletSheet.for_new): that style is given first, its pictures with
+	# it, so what changes is the page it showed and the model keeps it.
+	var own_page: Variant = BookletLooks.booklet(world).get("sheet")
+	if not bool(given.get("usual", false)) and not given.has("style") \
+			and not (own_page is Dictionary and not (own_page as Dictionary).is_empty()) \
+			and BookletSheet.for_new() != null:
+		given["style"] = BookletSheet.for_new_name()
 	var words: String = ""
 	if bool(given.get("usual", false)):
 		# The booklet's own look; the model's own title and the line under

@@ -37,12 +37,14 @@ import { blockPerson } from "/block.js";
 import { ask, assistantOn, avatarHtml } from "/kit.js";
 import { makeComposer, wireComposer } from "/composer.js";
 import { HOWS, basedHtml, brokenSaid, counted, langAt, mentionPieces, number, photoSrc, pinPart, pinSaid, rulesSaid, say, setPhoto,
-  sharpPhotos, themeSaid, told } from "/card.js";
+  shareSaid, sharpPhotos, themeSaid, told } from "/card.js";
+import { shareOf } from "/owned.js";
 import { copy, openShare, saidAct, sheetWords, wireShare } from "/share-sheet.js";
 // Save and your lists, as on every card (api/share.js actionBar, lists2a).
 import "/keep.js";
 import { start3d } from "/start3d.js";
 import { guardPhoneOpens } from "/phone-warn.js";
+import { studioAhead } from "/studio-ahead.js";
 import { startTabs } from "/tabs.js";
 import { freshForOwner, keptPage } from "/fresh.js";
 
@@ -229,6 +231,10 @@ if (seeChanges && in3d && frame.dataset.changes) {
 }
 // A model too big for a phone said so before the studio opens it (phonetruth).
 guardPhoneOpens();
+// The studio fetched ahead once the visitor heads for Build it, Open in
+// Brickworks or another way into it (web/studio-ahead.js, prestart): near,
+// focus or press only, never for being signed in or scrolling.
+studioAhead();
 // Change it with your Claude (claudelink), in More: only where this browser
 // turned the assistant on (Settings > Assistant; the owner's rule, 12-06).
 const claudePanel = document.getElementById("claude-panel");
@@ -254,7 +260,59 @@ const partsPart = document.getElementById("parts");
 // The page's parts list once it is asked for (startParts): a promise of
 // parts.json, or of null.
 let pageParts = null;
+// Missing N parts pressed (sayOwned): the Parts tab's Missing chosen once
+// it knows what is missing (startParts sets it).
+let showMissing = null;
 if (partsPart && partsPart.dataset.parts) startParts(partsPart);
+sayOwned();
+addEventListener("brickworks:signed-in-done", () => sayOwned());
+
+/// How much of it the person signed in owns (canbuild), under its Build it:
+/// "You have 87% of its parts (97% in any colour) · Missing 14 parts", as
+/// the gallery's cards count it (web/owned.js, api/share.js op=owned), the
+/// last opening the Parts tab with Missing chosen, whose lists of only
+/// those go to the shops. "✓ You have every part" at all of them. Signed
+/// out, with no collection, or not counted: nothing.
+async function sayOwned() {
+  const actions = document.querySelector(".model-page .side .actions");
+  if (!actions || !/^[A-Za-z0-9]{10}$/.test(id || "") || !signedIn()) return;
+  const share = await shareOf(id);
+  document.querySelector(".model-page .owned-line")?.remove();
+  document.documentElement.dataset.ownedLine = share ? `${share.have}/${share.pieces}` : "none";
+  if (!share) return;
+  const line = document.createElement("p");
+  line.className = "owned-line";
+  line.id = "owned-line";
+  const whole = share.have >= share.pieces;
+  if (whole) {
+    line.classList.add("all");
+    line.textContent = `✓ ${say("You have every part")}`;
+  } else {
+    const said = document.createElement("span");
+    said.textContent = say("You have {share} of its parts", { share: shareSaid(share.have, share.pieces) });
+    said.title = say("You have {have} of its {pieces} parts", { have: number(share.have), pieces: number(share.pieces) });
+    line.append(said);
+    // In any colour (Collection.coverage's any_colour): what a recolour
+    // would make of what they have.
+    if (share.shaped > share.have) {
+      line.append(" ", say("({share} in any colour)", { share: shareSaid(share.shaped, share.pieces) }));
+    }
+    const missing = document.createElement("a");
+    missing.href = "#parts";
+    missing.dataset.missing = "";
+    missing.textContent = say("Missing {parts}", { parts: counted(share.pieces - share.have, "part") });
+    missing.title = say("What you are missing, to list and to buy");
+    missing.addEventListener("click", (event) => {
+      event.preventDefault();
+      const tab = document.querySelector('#page-tabs a[data-tab="parts"]');
+      if (tab) tab.click();
+      if (showMissing) showMissing();
+      partsPart?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    });
+    line.append(" · ", missing);
+  }
+  actions.after(line);
+}
 // Its clip (unit turntable): the model turning once round, which its link's
 // preview plays in Discord, Slack and X (api/share.js, og:video). Recorded
 // on its designer's own visit to its newest version's page, once for each
@@ -945,6 +1003,14 @@ function startParts(section) {
       list.querySelectorAll("li")[LOTS_SHOWN]?.focus({ preventScroll: true });
     });
   }
+  // Missing N parts pressed under its Build it (sayOwned, canbuild): the
+  // list asked for now, and Missing chosen once what is missing is known.
+  let wantMissing = false;
+  showMissing = () => {
+    wantMissing = true;
+    if (!lots) load();
+    else if (mine) choose("missing");
+  };
   /// What they have of it, said over the list once the list is here, and
   /// All · Missing · Have all to choose between: the list's own row, kept
   /// for it from the start (holdMine), so nothing under it moves.
@@ -1015,6 +1081,7 @@ function startParts(section) {
     }
     shows.hidden = false;
     mineShops(body);
+    if (wantMissing) choose("missing");
   }
 
   /// The row that says what they have, made at once (before what it says

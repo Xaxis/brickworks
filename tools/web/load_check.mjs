@@ -32,6 +32,20 @@
 //                                 profile visits URL (relative to --url: another
 //                                 build of the same deployment) to its goal first,
 //                                 so what the two builds share is in its cache
+//     --from=PATH                 each cold load comes from the site's page PATH
+//                                 (/ the home, /m/<id> a model's), as a person's
+//                                 does: the page read --from-wait S (8), the
+//                                 pointer brought from the window's foot to its
+//                                 first link into the studio (--from-link, a CSS
+//                                 selector; Start building on the home) and held
+//                                 there --hover MS (1000), then clicked. Timed
+//                                 from the click: what the page fetched ahead of
+//                                 it (web/studio-ahead.js, its data-studio-ahead
+//                                 at the click is said) counts. --url must be the
+//                                 origin's /app (tools/web/serve.py --site, or a
+//                                 deployment)
+//     --shots                     with --out, the window as the studio first
+//                                 answers, DIR/<label>.png
 //
 // Each load then says what the start waited for, file by file (the start's
 // files): the engine's script, its wasm and its pack, which the engine
@@ -122,6 +136,17 @@ const url = bypassed(asked);
 // --after: the build visited before each cold load, as a person who came
 // before a release comes back after it (tools/web/place_build.py).
 const before = args.after && args.after !== true ? new URL(String(args.after), String(args.url)).href : "";
+// --from: the page each cold load comes from, read, hovered and clicked.
+const fromPath = args.from && args.from !== true ? String(args.from) : "";
+const fromWaitMs = Number(args["from-wait"] ?? 8) * 1000;
+const hoverMs = Number(args.hover ?? 1000);
+const fromLink = args["from-link"] && args["from-link"] !== true ? String(args["from-link"])
+  : 'a.cta.start[href^="/app"], .model-page a[href^="/app"], a[href^="/app"]';
+if (fromPath && new URL(String(args.url)).pathname !== "/app") {
+  console.error("load_check: --from needs --url=<origin>/app, where the page's link goes");
+  process.exit(2);
+}
+const shots = Boolean(args.shots);
 const PROFILES = {
   broadband: { down: 20, up: 5, rtt: 40 },
   slow: { down: 5, up: 1, rtt: 100 },
@@ -363,7 +388,12 @@ async function load(context, profile, label, at = url) {
   }
   const requests = new Map();
   let zero = 0;
+  // --from: the page come from's own requests are not the studio's; counted
+  // again from the studio's document, after the click.
+  let clicking = false;
   cdp.on("Network.requestWillBeSent", (e) => {
+    if (clicking && e.type !== "Document") return;
+    if (clicking) clicking = false;
     if (!zero && e.type === "Document") zero = e.timestamp;
     if (!requests.has(e.requestId)) requests.set(e.requestId, { url: e.request.url, start: e.timestamp, chunks: [] });
   });
@@ -402,7 +432,31 @@ async function load(context, profile, label, at = url) {
     await cdp.send("Tracing.start", { transferMode: "ReturnAsStream", streamFormat: "json",
       traceConfig: { recordMode: "recordAsMuchAsPossible", includedCategories: TRACED } });
   }
-  await page.goto(at, { waitUntil: "commit", timeout: 120000 });
+  // --from: a cold load comes from a page of the site, by its link.
+  let came = null;
+  if (fromPath && label.startsWith("cold")) {
+    const page0 = bypassed(new URL(fromPath, at).href);
+    await page.goto(page0, { waitUntil: "load", timeout: 120000 });
+    await page.waitForTimeout(fromWaitMs);
+    const link = page.locator(fromLink).locator("visible=true").first();
+    const box = await link.boundingBox({ timeout: 10000 });
+    const view = page.viewportSize();
+    const x = Math.round(box.x + box.width / 2);
+    const y = Math.round(box.y + box.height / 2);
+    await page.mouse.move(Math.round(view.width / 2), view.height - 10);
+    await page.mouse.move(x, y, { steps: 12 });
+    await page.waitForTimeout(hoverMs);
+    const ahead = await page.evaluate(() => ({ state: document.documentElement.dataset.studioAhead || "",
+      by: document.documentElement.dataset.studioAheadBy || "" })).catch(() => ({}));
+    came = { from: page0.replace(/[?].*$/, ""), href: await link.getAttribute("href"), waited_ms: fromWaitMs, hover_ms: hoverMs, ahead };
+    requests.clear();
+    zero = 0;
+    clicking = true;
+    const where = new URL(at).pathname;
+    await Promise.all([page.waitForURL((u) => u.pathname === where, { waitUntil: "commit", timeout: 120000 }), page.mouse.click(x, y)]);
+  } else {
+    await page.goto(at, { waitUntil: "commit", timeout: 120000 });
+  }
   // Counted from the page's own process, which the navigation may have
   // changed: what it had spent as it began.
   const cpu0 = await cpuNow(cdp);
@@ -423,6 +477,7 @@ async function load(context, profile, label, at = url) {
     if (Date.now() > deadline) { marks = now ? { ...now.at, interactive: NaN } : null; break; }
     await page.waitForTimeout(100);
   }
+  if (shots && out && marks) await page.screenshot({ path: join(out, `${label.replace(/\s+/g, "_")}.png`) }).catch(() => {});
   const navStart = await page.evaluate(() => performance.timeOrigin).catch(() => 0);
   const cpu = cpu1 ? cpu1.main - cpu0.main : NaN;
   const picked = pickId && Number.isFinite(marks?.interactive) ? await pickFirst(page, pickId).catch((e) => ({ ms: NaN, why: String(e).slice(0, 120) })) : null;
@@ -494,7 +549,7 @@ async function load(context, profile, label, at = url) {
     picked.fetched = files.filter((f) => f.path.endsWith(".lbm") && f.start >= picked.at).length;
   }
   const start = startAccount(files, marks, until);
-  const run = { label, profile, phone, ratio, marks, net, cpu, cpuAll, busy, bytes, start, files, errors: errors.slice(0, 5), navStart, picked, loaded, watched, firstTen };
+  const run = { label, profile, phone, ratio, marks, net, cpu, cpuAll, busy, bytes, start, files, errors: errors.slice(0, 5), navStart, picked, loaded, watched, firstTen, came };
   await page.close().catch(() => {});
   return run;
 }
@@ -562,6 +617,10 @@ function sayRun(run) {
     + `shown ${sec(m.shown)} s, started ${sec(m.started)} s, net ${sec(run.net)} s, main thread ${sec(run.cpu)} s on a CPU (${sec(run.busy)} s in long tasks; `
     + `${sec(run.cpuAll)} s all threads), ${mb(run.bytes)} MB before ${goalSaid}`
     + (run.errors.length ? ` (page errors: ${run.errors.join(" | ")})` : ""));
+  if (run.came) {
+    console.log(`    came from ${run.came.from}: read ${sec(run.came.waited_ms)} s, its ${run.came.href} held ${run.came.hover_ms} ms, then clicked;`
+      + ` the studio ahead at the click: ${run.came.ahead.state || "none"}${run.came.ahead.by ? ` (by ${run.came.ahead.by})` : ""}; every time above from the click`);
+  }
   sayStart(run);
   if (run.firstTen) {
     console.log(`    the ${run.firstTen.seconds} s after the first frame: ${run.firstTen.count} frames of 50 ms or more, the longest `

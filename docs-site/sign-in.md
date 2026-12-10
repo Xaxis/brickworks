@@ -68,7 +68,7 @@ api:POST /api/account?op=claim
 
 ## The age question {#age}
 
-A new account is asked its month and year of birth, once, and the date itself is not kept. Brickworks accounts are for people 13 and over. An answer under 13 deletes the account just made, with its email address, and says to ask a parent or guardian to sign in with their own email and build with you. The browser or computer keeps only that it was told, so it says so at once the next time.
+A new account is asked its month and year of birth, once, and the date itself is not kept. In the app it comes right after the code, over whatever asked you to sign in, and that (publishing, Build together) carries on once it is answered. Brickworks accounts are for people 13 and over. An answer under 13 deletes the account just made, with its email address, and says to ask a parent or guardian to sign in with their own email and build with you. The browser or computer keeps only that it was told, so it says so at once the next time.
 
 Beside the question is one box, **Tell me about challenges and new builds, once a week**. It is unticked until you tick it. Ticked, you get **This week on Brickworks** by email: the week's new builds, the challenge and how long is left to enter, and what Talk talked about, at most once a week. It is the same choice as **Email me Brickworks news** in [Settings](/docs/profiles#settings), where you can change it any time, and every one of those emails has an **Unsubscribe** link. Nothing is kept from the box unless the answer lets you in.
 

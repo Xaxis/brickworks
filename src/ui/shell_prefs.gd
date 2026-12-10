@@ -37,6 +37,10 @@ const FORMER_DEFAULTS: Dictionary = {
 ## Every setting and what a first visit gets.
 const DEFAULTS: Dictionary = {
 	"parts_open": true,
+	# The accounts on this device already asked what the others in a Build
+	# together session should call them (Main._check_together_name): saved
+	# or "Not now", never asked again.
+	"together_name_asked": [],
 	# Folded to its rail until asked for: a first visit opens on the CAD
 	# itself, the parts bin and the model.
 	"assistant_open": false,
@@ -106,6 +110,10 @@ const DEFAULTS: Dictionary = {
 	# ("from drawer 3"), from My collection's places. Turned off on Where
 	# it's kept, for a booklet made for somebody else.
 	"booklet_places": true,
+	# sellerbook: the page style every booklet is laid out on until its own
+	# page is set up (BookletSheet.of), a style kept by its name; "" for the
+	# booklet's own page. Studio's Global Style Preset, chosen once.
+	"booklet_style": "",
 	# The parts list by where each part is kept, while there are places.
 	"parts_by_place": false,
 	# Whether the warning that this browser may clear the person's models

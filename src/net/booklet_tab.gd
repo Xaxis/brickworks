@@ -86,6 +86,24 @@ static func print_frame() -> void:
 	""", true)
 
 
+## The browser's print of the booklet drawn into the tab opened for it
+## ([method open]), once it is whole (BookletOut.finish keeps the tab as
+## window.brickworksBookletPrinted): Print, pressed in the window, ends at the
+## printer's dialog over its pages.
+static func print_tab() -> void:
+	if not OS.has_feature("web"):
+		return
+	JavaScriptBridge.eval("""
+		(() => {
+			const tab = window.brickworksBookletPrinted;
+			if (!tab || tab.closed) return;
+			const go = () => { try { tab.focus(); tab.print(); } catch (e) {} };
+			if (tab.document.readyState === 'complete') setTimeout(go, 50);
+			else tab.addEventListener('load', go, { once: true });
+		})();
+	""", true)
+
+
 ## Say in the tab opened for the booklet how it is going: that tab is in
 ## front while the booklet is drawn, and it said only "Drawing your
 ## building instructions…" for as long as that took.

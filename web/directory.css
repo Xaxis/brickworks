@@ -270,9 +270,10 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 /* Build it, Instructions and Open in the studio, each across the column, a
    long language's words wrapping rather than pushing past a phone's edge.
    The Claude way is no half of a button (the owner's rule, 12-06): an item
-   in More where the assistant is on. */
-.model-page .side .actions > .cta { flex: 1 1 auto; min-width: 0; white-space: normal; text-align: center; }
-.model-page .side .actions > .cta:first-child, .model-page:not(.set-page) .side .actions > .cta { flex-basis: 100%; }
+   in More where the assistant is on. A set's page the same: Build it and
+   Instructions, the rest in its row's More (api/_sets.js keepBarHtml;
+   uxaudit7: seven buttons of one weight). */
+.model-page .side .actions > .cta { flex: 1 1 100%; min-width: 0; white-space: normal; text-align: center; }
 /* What should it change, Copy for Claude and the way to connect it, from
    More's Change it with your Claude: under the buttons, as Save's lists
    are, pushing the page down. */
@@ -323,6 +324,12 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 .action-bar .more-menu { margin-left: auto; }
 /* On a phone, one row across the column, More at its end. */
 @media (width < 600px) { .action-bar { gap: var(--s-1); justify-content: space-between; } .action-bar .more-menu { margin-left: 0; } }
+/* A set's page lays its row so (api/_sets.js keepBarHtml, uxaudit7): I have
+   it and I want it, small toggles with their words, at its start on every
+   width, More at its end. */
+.keep-bar.action-bar { gap: var(--s-2); justify-content: flex-start; }
+.keep-bar.action-bar > .cta { flex: 0 1 auto; }
+.keep-bar.action-bar .more-menu { margin-left: auto; }
 /* Its edge drawn on its halves, so each is the bar's whole 44 px as Like's
    and Share's are: drawn round the pair, each half was 42 (phonewalk2). */
 .action-bar > .keep { border: 0; background: transparent; box-shadow: none; }

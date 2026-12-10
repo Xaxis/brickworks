@@ -185,6 +185,25 @@ func page_image(html: String, number: int, density: float) -> Image:
 	return image
 
 
+## [param page], read as the zip's pages are (BookletRead), drawn alone at
+## [param density] pixels a millimetre, as a PNG that says so (pHYs): the
+## seller's pack's cover (Main._save_seller_pack). Empty when it could not
+## be drawn. [method done] after.
+func one_page_png(page: BookletRead.Page, density: float) -> PackedByteArray:
+	at_density(density)
+	if _fonts.is_empty():
+		_fonts = _type()
+	var image: Image = _drawn(page)
+	if image == null:
+		return PackedByteArray()
+	return _with_chunk(image.save_png_to_buffer(), dpi_chunk(density))
+
+
+## What drawing pages here holds, let go.
+func done() -> void:
+	_free()
+
+
 ## One page, drawn: a picture of it at [member px_per_mm], or null.
 func _drawn(page: BookletRead.Page) -> Image:
 	if _viewport == null:

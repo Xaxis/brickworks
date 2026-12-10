@@ -33,10 +33,10 @@ The [home page](/) is a feed of what builders make and say. Signed out, a headli
 Then comes **What builders are making**, a grid of posts of one size, so each row lines up: one post a row on a phone, two on a tablet, three on a laptop and four on a wide screen.
 
 - **A build**: who made it; its picture; its name, on up to two lines, and one line of how it was made, where its builder chose to say (**Designed with the assistant**, **Made with Brickify**), what moves or else how many steps it has, each a link to that part of these docs, and how many parts. At its foot, its likes and comments, each with its count once there is one, **Open in the studio** (**Studio** where the post is narrow), and **More** (the three dots), which holds **Remix** (a copy of your own to change, its page saying whose it was), **Build it** (its steps, one at a time), **Parts** (to list and buy), **Share**, and **Follow** its builder. The comment button opens what was said in the post: its newest two comments, a box to add yours and, when it has more, **n more**, which opens the rest. No count says 0.
-- **A thread in [Talk](/docs/talk)**, with its latest reply and **Reply**; its replies count opens the whole thread.
-- **This month's [challenge](/docs/challenges)**, its days left and its entries, with **Enter the challenge**.
+- **A thread in [Talk](/docs/talk)**, with the picture of what it is about (the model a question from the studio asks about, its challenge's, its photo), its latest reply and **Reply**; its replies count opens the whole thread. A thread with no picture is as tall as its words.
+- **This month's [challenge](/docs/challenges)**, its days left and its entries' pictures filling the post, with **Enter the challenge**.
 - **Try the studio, right here**: **Try it here** puts the studio itself in the post, a model on it to turn, play with and build step by step. **Open the whole studio** opens a copy of it as yours, and the question mark beside it, how to start.
-- **Builders to follow**, and photos of models people [built for real](/docs/model-pages#actions).
+- **Builders to follow**, each with one model of theirs, and photos of models people [built for real](/docs/model-pages#actions).
 
 Press **3D** on a picture, or rest the pointer on it, to turn the model in its place; [[Esc]] puts the picture back. With a mouse, **3D** shows while the pointer is on the post. The comment button, **Add a comment** and **Reply** open the box right in the post: what you post shows there at once, under the latest, and you never leave the feed. Like, a comment and Follow ask you to sign in there and then, and go on once you are in; what you typed is kept and posted from where you were. **Show more** at the end adds more posts.
 
@@ -85,6 +85,7 @@ The gallery's list can also be asked for the models built from a set, as its pag
 - **Size**: Any size; Small, under 200 parts; Medium, 200 to 999; Large, 1,000 parts or more.
 - **Made**: **With the assistant** lists the models whose builders chose to say so; **Hand-built** every other. How a model was made is its builder's to say, and nothing on the site says it until they do: **Say it was made with the assistant** as they share it, or under **More** on its page ([Model pages](/docs/model-pages#actions)).
 - **Has instructions** (steps laid out by whoever built it), **Technic or mechanism**, **Tested only**.
+- **I can build now**, signed in with [your collection](/docs/collection): only the models you own nine in ten of the parts for or more, the most complete first. The rest are a few bricks to find or buy, which [the model's page](/docs/model-pages#missing) lists. Its address is `/gallery?can=1`.
 
 Each filter that is on shows as a pill beside Filters; press its × to drop it, or **Clear all** when there are two or more. **Clear the filters** in the sheet drops them all. On a phone, Top's time is in the sheet too, as **Top over**.
 
@@ -111,7 +112,7 @@ ui:a list's pages
 
 The gallery's front (Top, all time, nothing searched) has shelves among the cards:
 
-- **Week's pick**, a row of its own across the top with its picture large, with a line saying why and **Build it** and **Open in Brickworks** beside it; rest the pointer on its picture to turn the model in 3D. It is chosen each Monday from the past seven days by builds, remixes and the Tested mark, never one picked in the past eight weeks. Its line says only what is true of it: *Built twice this week*; *New this week* for a model shared in the past seven days; and in a quiet week, when the pick was shared earlier, the day it was shared (*Shared 24 Oct, and Tested*). A pick the site's owner made says *Chosen by Brickworks*.
+- **Week's pick**, a row of its own across the top with its picture large, and beside it a line saying why, its builder's own words about it and what it is (its kind, steps and what moves), with **Build it**, **Instructions** and **Open in the studio** at its foot as its page has them; rest the pointer on its picture to turn the model in 3D. It is chosen each Monday from the past seven days by builds, remixes and the Tested mark, never one picked in the past eight weeks. Its line says only what is true of it: *Built twice this week*; *New this week* for a model shared in the past seven days; and in a quiet week, when the pick was shared earlier, the day it was shared (*Shared 24 Oct, and Tested*). A pick the site's owner made says *Chosen by Brickworks*.
 - **Today in the gallery**: one model a day, by its past 30 days' likes, builds, comments, remixes and the Tested mark, not again for four weeks; and one set from [the LDraw library](/docs/ldraw-library), never the same twice in 90 days.
 - **You can build now**, signed in: models you own every part for, from [your collection](/docs/collection). With no collection yet it says how to add one (in the app, **Build › My collection…**).
 - **Small builds**: under 200 parts, an evening's build, the most built and remixed first, with **See every small build**.
@@ -134,7 +135,7 @@ lib:the gallery's card as a photograph
 
 A card's picture is a photograph of the model standing on a desk: path traced in daylight where the computer's graphics card traces rays (the same stage as [Render's](/docs/render) Best), and under a studio's soft lights in a browser. It is drawn just after the model is shared, so sharing waits for nothing: for those seconds, and for a model shared from a phone, the card is the model on the page's own ground, and Brickworks draws the photograph of those on its own graphics card later.
 
-Signed in with [your collection](/docs/collection), a card also says how much of the model you have: **You have 87%** from half its parts up, **✓ You have every part** when you have them all, and nothing under half. Parts are matched by part, colour and how many, each set counting as many times as you own it (**You own** on [its page](/docs/lists#own)). Only you see it, and the gallery counts it for the whole page at once.
+Signed in with [your collection](/docs/collection), a card also says how much of the model you have, with **Build it** beside it, the guided build from step 1 in the studio: **You have 87% · Build it** from half its parts up, **✓ You have every part · Build it** when you have them all, and nothing under half. Every card says it, wherever it is: the gallery, the posts of the home page's feed and of [your feed](/docs/profiles#feed), a profile's models, a set's versions, a list. Parts are matched by part, colour and how many, another moulding of a part standing in for it, each set counting as many times as you own it (**You own** on [its page](/docs/lists#own)): the same count as the app's **What can I build?**. A set's parts listed by their mould (a 3001a) count as the part. A set's minifigures are not counted yet, on the site or in the app: Brickworks has no list of what each one is made of, so a model's figures can say *missing* even when they came in your set. Only you see it, and the page asks for all its cards at once. It is counted again when your collection changes or the model gets a new version.
 
 ![Four gallery cards seen signed in with a collection: the corner shop says You have every part with a check, the fire station, under half, says nothing of it, the barn owl You have 64% and the three-core rocket You have 69%.](/docs/img/gallery-owned.webp "What you have of each model, on its card.")
 
@@ -143,6 +144,7 @@ Signed in with [your collection](/docs/collection), a card also says how much of
 <!-- covers
 ui:model card
 lib:what moves on a gallery card
+lib:what you own of every model
 -->
 
 ## Builds {#builds}

@@ -544,6 +544,9 @@ func _part_pictures(stock: Inventory) -> Dictionary:
 		made.name = lot.name
 		made.colour = lot.color_name
 		made.element = lot.element
+		# BrickLink's number where LDraw records one; LDraw's own is no
+		# BrickLink number for a print (973p12).
+		made.bricklink = lot.bricklink_id if not lot.custom and lot.bricklink_id != lot.part_id else ""
 		made.count = lot.count
 		# Where the person keeps it (partplaces), unless they turned it off.
 		if bool(ShellPrefs.value("booklet_places")) and not lot.custom:
@@ -1187,7 +1190,8 @@ func _callout(attach: Instructions.Step, built: Array[Instructions.Step],
 		# model's pages.
 		entry.sign_off = not bool(BookletLooks.of(_world, built[at].authored_in,
 			built[at].authored_step).get("sign", true))
-		_sign(entry, at > 0 and _turned_between(callout.steps[at - 1], entry))
+		_sign(entry, at > 0 and _turned_between(callout.steps[at - 1], entry),
+			at > 0 and _flipped_between(callout.steps[at - 1], entry))
 		callout.steps.append(entry)
 	_callouts[callout] = [stage, spans]
 	return callout
@@ -1229,7 +1233,8 @@ func _choose_views(entries: Array[Booklet.Entry], from: int, upto: int) -> void:
 			if not entry.fixed:
 				entry.from = BookletStudio.FRONT
 				entry.turn = OVER if _over_of.has(entry) else Basis.IDENTITY
-			_sign(entry, index > 0 and _turned_from_before(entry))
+			_sign(entry, index > 0 and _turned_from_before(entry),
+				index > 0 and _flipped_from_before(entry))
 			_before = entry.from
 			_before_turn = entry.turn
 		return
@@ -1276,7 +1281,8 @@ func _choose_views(entries: Array[Booklet.Entry], from: int, upto: int) -> void:
 		if _over_of.has(entry):
 			entry.from = BookletStudio.FRONT
 			entry.turn = OVER
-			_sign(entry, index > 0 and _turned_from_before(entry))
+			_sign(entry, index > 0 and _turned_from_before(entry),
+				index > 0 and _flipped_from_before(entry))
 			_before = entry.from
 			_before_turn = entry.turn
 			measured.append({"what": "view of step %d" % entry.number, "seen": -1.0,
@@ -1286,7 +1292,8 @@ func _choose_views(entries: Array[Booklet.Entry], from: int, upto: int) -> void:
 		# than a glance round from the step before.
 		if entry.fixed:
 			# The first step is where the reader starts: nothing to turn from.
-			_sign(entry, index > 0 and _turned_from_before(entry))
+			_sign(entry, index > 0 and _turned_from_before(entry),
+				index > 0 and _flipped_from_before(entry))
 			_before = entry.from
 			_before_turn = entry.turn
 			_turned_to = BookletStudio.FRONT
@@ -1311,7 +1318,7 @@ func _choose_views(entries: Array[Booklet.Entry], from: int, upto: int) -> void:
 		if turn:
 			_turned_to = other
 		entry.from = _turned_to
-		_sign(entry, turn or _turned_from_before(entry))
+		_sign(entry, turn or _turned_from_before(entry), _flipped_from_before(entry))
 		_before = entry.from
 		_before_turn = entry.turn
 
@@ -1393,6 +1400,7 @@ func _seen_from(entry: Booklet.Entry, from: Vector3) -> float:
 func _measure(asks: Array, keys: Array, seen: Dictionary) -> void:
 	const AT_ONCE := 48
 	for from: int in range(0, asks.size(), AT_ONCE):
+		await _idle_turn()
 		if _stopped():
 			return
 		var some: Array = await _studio.measure_all(asks.slice(from, from + AT_ONCE))
@@ -1459,23 +1467,28 @@ var _prefixes: Dictionary = {}
 ## designer took it off (BookletLooks "sign"); [member Booklet.Entry
 ## .sign_off] then says it was due and is off, for the page editor to offer
 ## it back.
-static func _sign(entry: Booklet.Entry, due: bool) -> void:
+static func _sign(entry: Booklet.Entry, due: bool, over: bool = false) -> void:
 	var off: bool = entry.sign_off
 	entry.turned = due and not off
 	entry.sign_off = due and off
 	if not due:
 		entry.sign_off = false
+	# Turned over rather than round: the flip sign (Booklet._flip_sign).
+	entry.flipped = entry.turned and over
 
 
 ## How far round, and how far up or down, the view may move from one step
-## to the next before the builder is told to turn the model: past these, a
-## LEGO booklet shows its turn sign, and so does this one.
+## to the next before the builder is told to turn the model: from these on,
+## a LEGO booklet shows its turn sign, and so does this one (60° or more
+## round, the seller's rule Studio's flip indicator keeps; sellerbook 12-10).
 const TURN_ROUND := 60.0
 const TURN_OVER := 45.0
+## A hair under a whole degree's worth, so 60° worked out as 59.99999 is 60.
+const ANGLE_SLACK := 1.0e-4
 
 
 ## Whether a step seen from [param to] after one seen from [param from] is
-## the model turned: more than TURN_ROUND degrees round, or more than
+## the model turned: TURN_ROUND degrees round or more, or more than
 ## TURN_OVER degrees up or down (turned over, to work underneath).
 static func _round_from(from: Vector3, to: Vector3) -> bool:
 	var a := Vector2(from.x, from.z)
@@ -1488,7 +1501,27 @@ static func _round_from(from: Vector3, to: Vector3) -> bool:
 		return true
 	if a.length() < 0.01 or b.length() < 0.01:
 		return false
-	return absf(a.angle_to(b)) > deg_to_rad(TURN_ROUND)
+	return absf(a.angle_to(b)) >= deg_to_rad(TURN_ROUND) - ANGLE_SLACK
+
+
+## Whether [param now] is drawn upside down from [param was]: which way is up
+## in the picture, on the model as it stands, more than a right angle from
+## the step before's. The model rolled over (OVER, an author's ROTSTEP
+## roll): the flip sign, not the turn sign.
+static func _flipped_between(was: Booklet.Entry, now: Booklet.Entry) -> bool:
+	if was.turn == now.turn:
+		return false
+	var a: Basis = BookletStudio.basis_for(was.from, was.turn)
+	var b: Basis = BookletStudio.basis_for(now.from, now.turn)
+	return a.y.angle_to(b.y) > PI * 0.5
+
+
+## [method _flipped_between] the step before, as [method _turned_from_before].
+func _flipped_from_before(entry: Booklet.Entry) -> bool:
+	var before := Booklet.Entry.new()
+	before.from = _before
+	before.turn = _before_turn
+	return _flipped_between(before, entry)
 
 
 ## Whether [param entry] is drawn turned from the step before it, seen
@@ -1511,7 +1544,7 @@ static func _turned_between(was: Booklet.Entry, now: Booklet.Entry) -> bool:
 	# it stands.
 	var a: Basis = BookletStudio.basis_for(was.from, was.turn)
 	var b: Basis = BookletStudio.basis_for(now.from, now.turn)
-	return _round_from(a.z, b.z) or a.y.angle_to(b.y) > deg_to_rad(TURN_ROUND)
+	return _round_from(a.z, b.z) or a.y.angle_to(b.y) >= deg_to_rad(TURN_ROUND) - ANGLE_SLACK
 
 
 ## The stage a step is drawn on and its new parts' ranks there: [stage,
@@ -2031,6 +2064,7 @@ var _going: Array = []
 ## done with it put in place. No work, only the waiting: [code]_soon(
 ## Callable(), 1)[/code] is until all of it is done.
 func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
+	await _idle_turn()
 	while true:
 		while not _going.is_empty() and bool(_going[0]["done"]):
 			_pending.append_array(_going.pop_front()["later"])
@@ -2038,7 +2072,7 @@ func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
 		for one: Dictionary in _going:
 			if not bool(one["done"]):
 				busy += 1
-		if busy < most:
+		if busy < _lanes_now(most):
 			break
 		await get_tree().process_frame
 	await _keep_up()
@@ -2047,6 +2081,41 @@ func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
 	var one: Dictionary = {"done": false, "later": []}
 	_going.append(one)
 	_run_soon.call(work, one)
+
+
+## The whole booklet is drawn in the studio's idle time (uxaudit7 #5): while
+## the person acts (Wake.acting: a key, a click, a drag in the last moment)
+## no picture starts and none is put in, those under way finishing, so their
+## act gets its frames; Ctrl+K took 80 s to open while the corner shop's
+## steps were drawn. A render being drawn (StudioRender.drawing) is waited
+## for the same way. A page laid out by hand ([member only]) is what the
+## person is looking at, and is drawn at once.
+func _idle_turn() -> void:
+	while only.is_empty() and (Wake.acting() or StudioRender.drawing > 0) and not _stopped():
+		await get_tree().process_frame
+
+
+## How many pictures may be under way at once, of [param most]: one while the
+## window's frames are over [constant FRAME_BUDGET_MS] and the person acted in
+## the last [constant SETTLING_MS], so their next act waits for the one frame a
+## picture's drawing costs, not for four (a browser drawing in software takes
+## seconds over a frame of four). Left alone longer, the booklet has them all.
+func _lanes_now(most: int) -> int:
+	var lately: bool = Wake.acted_ms > 0 and Time.get_ticks_msec() - Wake.acted_ms < SETTLING_MS
+	return 1 if only.is_empty() and lately and _frame_ms > FRAME_BUDGET_MS else most
+
+
+## The longest frame, in ms, the booklet's drawing leaves the window while the
+## person is about ([method _lanes_now]).
+const FRAME_BUDGET_MS := 100.0
+## How long after an act the person counts as about, in ms.
+const SETTLING_MS := 8000
+## How long the last frame took, in ms.
+var _frame_ms: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_frame_ms = delta * 1000.0
 
 
 func _run_soon(work: Callable, one: Dictionary) -> void:
@@ -2061,15 +2130,28 @@ func _soon_then(then: Callable) -> void:
 
 ## Put in place what the workers have done, oldest first, until no more than
 ## [param most] are left: a castle's pictures drawn ahead of their workers
-## are megabytes each, so only so many are let wait.
+## are megabytes each, so only so many are let wait. What is done already at
+## the front goes in at once, whatever is left: a page waited behind a dozen
+## pictures for its turn, and Print's tab showed the corner shop's cover alone
+## for most of a minute (uxaudit7 #5).
 func _keep_up(most: int = -1) -> void:
 	if most < 0:
 		most = maxi(4, OS.get_processor_count())
-	while _pending.size() > most:
+	while not _pending.is_empty() and (_pending.size() > most or _all_done(_pending[0][0])):
 		var next: Array = _pending.pop_front()
 		for shot: BookletStudio.Shot in next[0]:
 			await _studio.finished(shot)
 		(next[1] as Callable).call()
+
+
+## Whether every one of [param shots] is finished on its worker: put in, it
+## waits for nothing. A build without threads does the work when it is
+## waited for, so nothing there is finished ahead.
+static func _all_done(shots: Array) -> bool:
+	for shot: BookletStudio.Shot in shots:
+		if shot.task >= 0 and not (OS.has_feature("threads") and WorkerThreadPool.is_task_completed(shot.task)):
+			return false
+	return true
 
 
 ## What a worker made of [param shot]: its data URI, or "" for a picture

@@ -79,7 +79,7 @@ import { withFaces } from "./_faces.js";
 import { challengeCards } from "./_challenges.js";
 import { PHOTOS, TICKET, UPLOADS, deleteFiles, getFile, putFile, signUpload } from "./_builds.js";
 import { MAX_PHOTO_BYTES, PhotoTrouble, TYPES, cleanPhoto } from "./_photo.js";
-import { avatarHtml, iconHtml, langAt, mentionPieces, mentionsIn, modellerOf, number, pageHeadHtml, say } from "./_card.js";
+import { avatarHtml, iconHtml, langAt, mentionPieces, mentionsIn, modellerOf, number, pageHeadHtml, saidUnderTitle, say } from "./_card.js";
 import { pagerHtml, pagerLinks, pagesHtml } from "./_pager.js";
 import { originOf } from "./_oauth.js";
 import {
@@ -539,10 +539,13 @@ const monthOf = (challenge) => {
 const folds = (thread, now) => thread?.board === "challenges" && !thread.pinned && Boolean(thread.challenge)
   && ["soon", "ran"].includes(challengeState(thread.challenge, now)) && !(Number(thread.replies) > 0);
 
-/// The other months' challenges' threads [threads] (folds) as one row
-/// (sitewalk4, 2026-11-30): eleven threads of next year's challenges, each
-/// at "0 replies, 0 views", were Talk's first screen on a phone, and "Oct",
-/// "Sept" read as months gone. Its title to the Challenges board, and the
+/// The other months' challenges' threads [threads] (folds) as the list's
+/// foot (sitewalk4, 2026-11-30): eleven threads of next year's challenges,
+/// each at "0 replies, 0 views", were Talk's first screen on a phone, and
+/// "Oct", "Sept" read as months gone. Not a thread, so not a row of them
+/// (uxaudit7: "11 more challenges" stood second in the list with a board's
+/// tile, a title and no replies, as a thread nobody answered): one quiet line
+/// under the threads, its count a link to the Challenges board, then the
 /// next ones by month and name, the soonest first, then the latest that ran.
 export function foldRowHtml(threads, { now = Date.now(), tests = false } = {}) {
   const at = langAt();
@@ -555,25 +558,19 @@ export function foldRowHtml(threads, { now = Date.now(), tests = false } = {}) {
     : !soon.length ? say("{n} earlier challenges", { n: number(n) }) : say("{n} more challenges", { n: number(n) });
   const names = [...soon, ...ran].slice(0, 6).map((one) => `<span class="talk-fold-one"><span class="talk-fold-month">${escapeHtml(monthOf(one.challenge))}</span>`
     + ` <span lang="en">${escapeHtml(String(one.challenge?.title || one.title || ""))}</span></span>`).join(" · ");
-  return `<li class="list-row talk-row talk-line talk-fold no-picture" data-fold="${n}" data-board="challenges">`
-    + `<a class="row-pic talk-row-pic" href="${href}" tabindex="-1" aria-hidden="true"><span class="talk-tile b-challenges">${iconHtml(boardIcon("challenges"))}</span></a>`
-    + `<div class="row-body talk-row-main"><h3 class="row-title talk-row-title"><a href="${href}">${asText(title)}</a></h3>`
-    + `<p class="row-said talk-row-said talk-fold-names">${names}${n > 6 ? " …" : ""}</p></div></li>`;
+  return `<li class="talk-fold-foot" data-fold="${n}" data-board="challenges">`
+    + `<a class="talk-fold-go" href="${href}">${asText(title)}${iconHtml("next")}</a>`
+    + `<span class="talk-fold-names">${names}${n > 6 ? " …" : ""}</span></li>`;
 }
 
 /// [threads] as a list's rows (threadLineHtml): in every board's list and
 /// not a search, the other months' challenges nobody has replied to folded
-/// into one row where the first of them was (foldRowHtml).
+/// into the line at the list's foot (foldRowHtml).
 export function rowsHtml(threads, { now = Date.now(), board = null, words = [], tests = false } = {}) {
   const folded = !board && !words.length ? threads.filter((one) => folds(one, now)) : [];
   const fold = folded.length > 1 ? new Set(folded) : new Set();
-  let put = false;
-  return threads.map((one) => {
-    if (!fold.has(one)) return threadLineHtml(one, { now, board, words, tests });
-    if (put) return "";
-    put = true;
-    return foldRowHtml(folded, { now, tests });
-  }).join("");
+  return threads.filter((one) => !fold.has(one)).map((one) => threadLineHtml(one, { now, board, words, tests })).join("")
+    + (fold.size ? foldRowHtml(folded, { now, tests }) : "");
 }
 
 /// A person's name, a link to their page when they have one.
@@ -645,12 +642,13 @@ export function threadRowHtml(thread, { now = Date.now(), board = null } = {}) {
   // the thread's own box without a script, on a thread that takes replies.
   const reply = thread.locked ? "" : ` · <a class="talk-row-reply" href="${href}#reply" data-reply-thread="${Number(thread.id)}"`
     + ` aria-expanded="false" aria-label="${asText(say("Reply to {name}", { name: thread.title }))}">${asText(say("Reply"))}</a>`;
+  const words = saidUnderTitle(thread.title, thread.said);
   return `<li class="list-row talk-row${thread.pinned ? " pinned" : ""}${picture ? "" : " no-picture"}" data-thread="${Number(thread.id)}" data-board="${thread.board}">`
     + `<a class="row-pic talk-row-pic" href="${href}" tabindex="-1" aria-hidden="true">${picture
       ? `<img src="${escapeHtml(picture)}" alt="" loading="lazy" width="96" height="72">`
       : monthTileHtml(thread.challenge, now) || `<span class="talk-tile b-${thread.board}">${iconHtml(boardIcon(thread.board))}</span>`}</a>`
     + `<div class="row-body talk-row-main"><h3 class="row-title talk-row-title"><a href="${href}">${escapeHtml(thread.title)}</a></h3>`
-    + `${thread.said ? `<p class="row-said talk-row-said">${escapeHtml(summary(thread.said, 160))}</p>` : ""}`
+    + `${words ? `<p class="row-said talk-row-said">${escapeHtml(summary(words, 160))}</p>` : ""}`
     + `<div class="talk-row-foot"><p class="row-meta talk-row-meta">`
     + `<span>${sayHtml("{who} started it", { who: whoHtml(thread.by) })} · ${timeHtml(thread.at, now)}${reply}</span></p>`
     + `${pills ? `<p class="pills">${pills}</p>` : ""}</div></div>`
@@ -701,7 +699,8 @@ export function threadLineHtml(thread, { now = Date.now(), board = null, words =
   ].filter(Boolean).join("");
   const picture = rowPicture(thread);
   const hit = thread.hit && thread.hit.body ? thread.hit : null;
-  const said = hit ? excerptHtml(hit.body, words, 200) : thread.said ? excerptHtml(thread.said, words, 160) : "";
+  const first = saidUnderTitle(thread.title, thread.said);
+  const said = hit ? excerptHtml(hit.body, words, 200) : first ? excerptHtml(first, words, 160) : "";
   const faces = [thread.by?.handle || thread.by?.name ? avatarHtml(thread.by, { size: "small" }) : "",
     last && (last.handle || last.name) && last.handle !== thread.by?.handle ? avatarHtml(last, { size: "small" }) : ""].join("");
   // Reply, after who started it; on a phone at the end of the counts' line
@@ -1146,8 +1145,20 @@ async function threadFor(id, tests, viewer, origin, { page: asked = 1, post = nu
 /// the page, only models the gallery shows.
 async function linkedModels(threads, hosts) {
   const wanted = new Map();
+  // A question asked from the studio or a set's page is about a model
+  // (supabase/talk_asks.sql), which its thread draws in 3D: its row and the
+  // home's post show that model first (uxaudit7: "How should I build this?"
+  // was a board's tile in Talk and a blank card on the home). One read for
+  // the list (talk_asks_of, as a thread's page reads its own: withAsks).
+  const bare = (threads || []).filter((one) => !(one.model?.id || one.photo?.id || one.challenge?.id))
+    .map((one) => Number(one.id)).filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, 60);
+  const asked = bare.length && await asksReady().catch(() => false)
+    ? await db("rpc/talk_asks_of", { method: "POST", body: { thread_ids: bare } }).catch(() => []) : [];
+  for (const row of Array.isArray(asked) ? asked : []) {
+    if (MODEL.test(String(row?.ask?.model || ""))) wanted.set(Number(row.thread), String(row.ask.model));
+  }
   for (const one of threads || []) {
-    if (one.model?.id || one.photo?.id || one.challenge?.id) continue;
+    if (one.model?.id || one.photo?.id || one.challenge?.id || wanted.has(Number(one.id))) continue;
     for (const url of Array.isArray(one.links) ? one.links : []) {
       const link = linkOf(String(url).replace(/[.,;:!?)\]}]+$/, ""), hosts);
       if (link && (link.kind === "model" || link.kind === "step")) {
@@ -1707,7 +1718,8 @@ async function lastReply(thread, tests) {
 /// GET ?op=talk_latest&n=4: the newest threads of every board; &html=1
 /// drawn in the language asked. With &reply=1 (the home's feed, homefeed,
 /// 2026-11-23) each thread also carries its address (path) and its latest
-/// reply (reply, lastReply's); with &talking=N as well the newest N comments
+/// reply (reply, feedExtras') and its picture (picture: rowPicture's, else
+/// the model a question asks about); with &talking=N as well the newest N comments
 /// on the gallery's models (talking, talk_talking's), which the feed's cards
 /// show under their models. Signed out, kept by the CDN. The other months'
 /// challenges nobody has talked in are left out (folds: Talk's list makes
@@ -1726,11 +1738,15 @@ export async function talkLatest(request, response) {
   const listed = { ...read, threads: (read.threads || []).filter((one) => !folds(one, now)).slice(0, n) };
   if (String(query.reply || "") === "1" && String(query.html || "") !== "1") {
     const asked = Math.min(24, whole(query.talking) || 0);
-    const [replies, talking] = await Promise.all([
+    const [replies, talking, pictured] = await Promise.all([
       Promise.all((listed.threads || []).map((one) => lastReply(one, tests))),
-      asked ? call("talk_talking", { p_tests: tests, viewer: null, p_limit: asked }, () => []).catch(() => []) : []]);
-    const faced = await withFaces({ threads: (listed.threads || []).map((one, i) => ({ ...one, path: threadPath(one), reply: replies[i] })),
-      talking: Array.isArray(talking) ? talking : [] });
+      asked ? call("talk_talking", { p_tests: tests, viewer: null, p_limit: asked }, () => []).catch(() => []) : [],
+      linkedModels(listed.threads || [], hostsOf(originOf(request))).catch(() => listed.threads || [])]);
+    // Each with its picture as its row in Talk has it (rowPicture: the model
+    // it is about or asks about, its challenge's, its photo), for the home's
+    // post of it (web/home-feed.js talkPostHtml): "" for none.
+    const faced = await withFaces({ threads: pictured.map((one, i) => ({ ...one, path: threadPath(one), reply: replies[i],
+      picture: rowPicture(one) })), talking: Array.isArray(talking) ? talking : [] });
     return response.status(200).json({ ready: !listed.missing, threads: faced.threads, talking: faced.talking });
   }
   const threads = (await withFaces({ threads: listed.threads || [] })).threads;

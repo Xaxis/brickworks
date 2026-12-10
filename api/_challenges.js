@@ -63,7 +63,7 @@ import { PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, f
   testsAsked } from "./_directory.js";
 import { brokenSaid as brokenWords, rulesSaid, say } from "./_card.js";
 import { promptAnswer, promptNow } from "./_prompts.js";
-import { keyed, readShard, shardOf } from "./_owned.js";
+import { readShard, setHolds, shardOf } from "./_owned.js";
 import { byTime } from "./_time_order.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
@@ -599,8 +599,7 @@ async function setLotsOf(id, setNumber, origin) {
   const shard = await readShard(shardOf(setNumber), origin).catch(() => null);
   const record = shard?.sets?.[setNumber];
   if (!record) return { lots: [], from: "none" };
-  return { lots: keyed([...(record.p || []), ...(record.s || [])]).map((one) => [one.part, one.colour, one.qty]),
-    from: "inventory" };
+  return { lots: setHolds(record, { spares: true }).map((one) => [one.part, one.colour, one.qty]), from: "inventory" };
 }
 
 /// GET ?op=challenge_rules: the month's challenge open now and its rules

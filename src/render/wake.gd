@@ -152,7 +152,31 @@ static func end() -> void:
 
 static func _heard(event: InputEvent) -> void:
 	heard = true
+	if _an_act(event):
+		acted_ms = Time.get_ticks_msec()
 	all("input " + event.get_class() if _trace else "input")
+
+
+## When the person last did something (a key, a click, the wheel, a finger,
+## a drag; not the pointer only passing over), ticks in ms; 0 for never.
+static var acted_ms: int = 0
+## How long after an act work that can wait (a booklet drawn for print) waits.
+const ACTING_MS := 1500
+
+
+static func _an_act(event: InputEvent) -> bool:
+	if event is InputEventMouseMotion:
+		return (event as InputEventMouseMotion).button_mask != 0
+	return not event is InputEventJoypadMotion
+
+
+## Whether the person is at work in the window ([member acted_ms] within
+## [constant ACTING_MS]): what can wait, waits (BookletMaker draws the print's
+## steps in the time between), so their key or click is answered in the
+## frames it needs. Ctrl+K took 80 s to open while the corner shop's booklet
+## drew its steps (uxaudit7 #5).
+static func acting() -> bool:
+	return acted_ms > 0 and Time.get_ticks_msec() - acted_ms < ACTING_MS
 
 
 ## Whether an input has been heard since [method take_heard] was last asked:

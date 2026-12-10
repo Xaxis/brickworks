@@ -129,6 +129,9 @@ var _owed: bool = false
 
 const MONTHS: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
 	"Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+## The months' grid: six across at a desk, four on a phone ([method _fit]),
+## where six finger-sized months stood the card past the screen's right edge.
+var _month_grid: GridContainer
 
 
 func setup(with_account: Account) -> void:
@@ -287,6 +290,7 @@ func _build_age(column: VBoxContainer) -> void:
 	_age.add_child(_line("When were you born?", 15, 0.95))
 	var grid := GridContainer.new()
 	grid.columns = 6
+	_month_grid = grid
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	_age.add_child(grid)
@@ -545,6 +549,12 @@ func controls_by_name() -> Dictionary:
 			for at: int in _months.size():
 				asked_for["age_month_%d" % (at + 1)] = _months[at]
 		asked_for["signin_not_now"] = _put_off
+		# Asked with nowhere to sign in, Try again is on the screen above Not
+		# now: the page is told of it too. Since every way in is asked for
+		# (trystudio), this branch is the main door's, and it left Try again
+		# out, so a check could not press it.
+		if _unreachable.visible:
+			asked_for["signin_retry"] = _retry
 		return asked_for
 	if _age.visible:
 		var asked: Dictionary = {"age_year": _year, "age_go": _age_go, "age_news": _news}
@@ -591,6 +601,8 @@ func _line(text: String, size: int, alpha: float) -> Label:
 
 func _fit() -> void:
 	var room: Vector2 = get_viewport_rect().size
+	if _month_grid != null:
+		_month_grid.columns = 4 if Phone.on() else 6
 	# In the layout for a finger, as wide in points as the desktop's card,
 	# and the screen's width less a gutter each side at the most: in units
 	# it was 227 points of a phone's 390, with its words grown to points
@@ -655,22 +667,39 @@ func _follow() -> void:
 	_rule.visible = _keeps.visible
 	_ended.text = account.ended
 	_ended.visible = state == Account.State.SIGNED_OUT and not account.ended.is_empty()
-	if _form.visible and not _shown_form:
+	# The keys go to the screen as it shows, whatever had them under it: it is
+	# drawn over every panel and dialog, so Tab and F6 are its (FocusGuard). A
+	# step's keys were given as the step came, the screen hidden or not, so
+	# the form's were given once at the start with nothing up, and a door put
+	# up later over the first visit's Welcome left them in the Welcome (reds8).
+	var form_up: bool = visible and _form.visible
+	if form_up and not _shown_form:
 		_shown_form = true
-		_form.focus_first.call_deferred()
-	if not _form.visible:
+		# Not a phone's field, whose keyboard would come up over the sheet
+		# unasked: there the keys only leave what lies under it (below).
+		if not Phone.on():
+			_form.focus_first.call_deferred()
+	if not form_up:
 		_shown_form = false
 	# The keys on the question's first control, as they are on the form's
 	# field, so the keyboard alone carries on (the focus not drawn till a
 	# key moves it).
-	if asking_age and not _asked_shown:
+	var age_up: bool = visible and asking_age
+	if age_up and not _asked_shown:
 		_months[0].grab_focus.call_deferred(true)
-	_asked_shown = asking_age
-	if welcoming and not _welcome_shown:
+	_asked_shown = age_up
+	var welcome_up: bool = visible and welcoming
+	if welcome_up and not _welcome_shown:
 		_welcome.grab_focus.call_deferred(true)
-	_welcome_shown = welcoming
-	if thanking:
+	_welcome_shown = welcome_up
+	if visible and thanking:
 		_thanks_go.grab_focus.call_deferred(true)
+	# Up with none of those (Signing you in…, nowhere to sign in), the keys
+	# leave whatever lies under it.
+	if visible and not was and (Phone.on() or not form_up) and not age_up and not welcome_up and not thanking:
+		var held: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+		if held != null and not is_ancestor_of(held):
+			held.release_focus()
 
 
 ## Every click and key that reaches here while it is up stops here: they

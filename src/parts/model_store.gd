@@ -461,6 +461,13 @@ func _is_empty() -> bool:
 	return world.brick_count() - scenery.size() <= 0
 
 
+## Whether the model holds a part of the person's: never the baseplate or
+## the rest of the scenery; a part still coming over the wire counts. Save
+## and Share wait on it (ModelBar._on_save, Shell's share).
+func has_parts() -> bool:
+	return world != null and _parts_with_awaited() > 0
+
+
 ## From now on, every change to the model is kept, whoever made it: Main
 ## calls this once the model the window opens with is down, which is written
 ## only where Main says (a restore is not written back as it was read).

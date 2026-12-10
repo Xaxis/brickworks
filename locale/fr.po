@@ -6993,13 +6993,13 @@ msgstr "absente de la bibliothèque"
 msgid "There is nothing on the baseplate yet to check against your collection."
 msgstr "Il n'y a encore rien sur la plaque de base à comparer à votre collection."
 
-msgid "%s needs %s pieces. Your collection is empty, so all of it is short — add what you own on the first page."
+msgid "%s needs %s parts. Your collection is empty, so all of it is short — add what you own on the first page."
 msgstr "%s demande %s pièces. Votre collection est vide, il manque donc tout — ajoutez ce que vous possédez sur la première page."
 
 msgid "This model"
 msgstr "Ce modèle"
 
-msgid "%s: you own all %s pieces it needs."
+msgid "%s: you own all %s parts it needs."
 msgstr "%s : vous possédez les %s pièces nécessaires."
 
 msgid "%s: %s pieces"
@@ -7035,7 +7035,7 @@ msgstr "encore %d à trouver"
 msgid "nothing is short, so there is nothing to order"
 msgstr "rien ne manque, il n'y a donc rien à commander"
 
-msgid "%s: %d pieces in %d lots"
+msgid "%s: %d parts in %d lots"
 msgstr "%s : %d pièces en %d lots"
 
 msgid "%d lots left off: %s"
@@ -18211,6 +18211,15 @@ msgstr "Sélectionner d'autres"
 msgid "Tap a part to paint it"
 msgstr "Touchez une pièce pour la peindre"
 
+msgid "Drag on the plate for a wall"
+msgstr "Glissez sur la plaque pour tracer un mur"
+
+msgid "Drag on the plate for a wall · round a corner for an L · tap a wall for a window"
+msgstr "Glissez sur la plaque pour tracer un mur · passez un coin pour un L · touchez un mur pour une fenêtre"
+
+msgid "Tap a room's wall to lay its roof"
+msgstr "Touchez le mur d'une pièce pour poser son toit"
+
 msgid "Parts to pick one · tap a part to select · drag turns the view · pinch zooms"
 msgstr "Pièces pour en prendre une · touchez une pièce pour la sélectionner · glisser tourne la vue · pincer zoome"
 
@@ -22913,3 +22922,254 @@ msgid "%d other line"
 msgid_plural "%d other lines"
 msgstr[0] "%d autre ligne"
 msgstr[1] "%d autres lignes"
+
+msgid "Nothing to save yet: put a part on the baseplate first"
+msgstr "Rien à enregistrer pour l'instant : posez d'abord une pièce sur la plaque de base"
+
+msgid "Nothing to share yet: put a part on the baseplate first"
+msgstr "Rien à partager pour l'instant : posez d'abord une pièce sur la plaque de base"
+
+msgid "Welcome back, %s"
+msgstr "Bon retour, %s"
+
+msgid "A model saved here, or a file"
+msgstr "Un modèle enregistré ici, ou un fichier"
+
+msgid "Shared by you"
+msgstr "Partagés par vous"
+
+msgid "Open “%s” to build on it: Publish updates its link"
+msgstr "Ouvrir « %s » pour continuer : Publier met à jour son lien"
+
+msgid "“%s” is on this device now: Publish updates its link"
+msgstr "« %s » est maintenant sur cet appareil : Publier met à jour son lien"
+
+msgid "Seller's pack for Rebrickable…"
+msgstr "Pack vendeur pour Rebrickable…"
+
+msgid "One zip: the instructions as a PDF, the parts list Rebrickable imports, and a cover picture"
+msgstr "Un seul zip : les instructions en PDF, la liste de pièces qu’importe Rebrickable et une image de couverture"
+
+msgid "Save the seller's pack: the instructions as a PDF, the Rebrickable parts list and a cover"
+msgstr "Enregistrer le pack vendeur : les instructions en PDF, la liste de pièces Rebrickable et une couverture"
+
+msgid "New booklets"
+msgstr "Nouvelles instructions"
+
+msgid "The booklet's own page"
+msgstr "La page propre des instructions"
+
+msgid "The page every booklet is laid out on until its own page is set up: the booklet's own, or a style kept here"
+msgstr "La page sur laquelle des instructions sont mises en page tant que la leur n’est pas réglée : celle des instructions, ou un style gardé ici"
+
+msgid "New booklets are laid out on the page style “%s”"
+msgstr "Les nouvelles instructions sont mises en page avec le style de page « %s »"
+
+msgid "New booklets are laid out on the booklet's own page"
+msgstr "Les nouvelles instructions sont mises en page sur leur page propre"
+
+msgid "You're in: what you put down shows for all. Chat is on the right."
+msgstr "Vous y êtes : ce que vous posez s'affiche pour tous. Discussion à droite."
+
+msgid "What should the others call you?"
+msgstr "Comment les autres doivent-ils vous appeler ?"
+
+msgid "Your name"
+msgstr "Votre nom"
+
+msgid "Saved as your profile's name. Change it any time in your account."
+msgstr "Enregistré comme nom de votre profil. Modifiable à tout moment dans votre compte."
+
+msgid "The others see you as %s."
+msgstr "Les autres vous voient comme %s."
+
+msgid "Could not save just now. Try again in a minute."
+msgstr "Enregistrement impossible pour l'instant. Réessayez dans une minute."
+
+msgid "Tell the others your name: Build together, on the right."
+msgstr "Dites votre nom aux autres : Construire ensemble, à droite."
+msgid "Wall"
+msgstr "Mur"
+
+msgid "Roof"
+msgstr "Toit"
+
+msgid "Wall tool"
+msgstr "Outil Mur"
+
+msgid "Roof tool"
+msgstr "Outil Toit"
+
+msgid "Drag on the plate to draw a wall, round a corner for an L, Shift-drag for a room; click a wall for a window, low down for a door"
+msgstr "Faites glisser sur la plaque pour tracer un mur, autour d'un angle pour un L, avec Maj pour une pièce ; cliquez un mur pour une fenêtre, tout en bas pour une porte"
+
+msgid "Click a room's wall to lay a roof over it, or drag a box over the tops of walls"
+msgstr "Cliquez le mur d'une pièce pour poser un toit dessus, ou tracez un cadre sur le haut des murs"
+
+msgid "Drag on the plate to draw a wall; round a corner for an L, Shift-drag for a room. Click a wall for a window in that bay, low down for a door. The wheel or a number sets its height."
+msgstr "Faites glisser sur la plaque pour tracer un mur ; autour d'un angle pour un L, avec Maj pour une pièce. Cliquez un mur pour une fenêtre dans cette travée, tout en bas pour une porte. La molette ou un nombre règle sa hauteur."
+
+msgid "Click a room's wall to lay a roof over it, or drag a box over the tops of walls. Choose its tiles and pitch here: the roof just laid takes them."
+msgstr "Cliquez le mur d'une pièce pour poser un toit dessus, ou tracez un cadre sur le haut des murs. Choisissez ici ses tuiles et sa pente : le toit qui vient d'être posé les prend."
+
+msgid "Height: %s…"
+msgstr "Hauteur : %s…"
+
+msgid "Roof over %d x %d studs: let go to lay it"
+msgstr "Toit sur %d x %d tenons : relâchez pour le poser"
+
+msgid "Wall %s studs, %d bricks high: let go to lay it. Shift for a room; the wheel or a number for its height"
+msgstr "Mur de %s tenons, %d briques de haut : relâchez pour le poser. Maj pour une pièce ; la molette ou un nombre pour sa hauteur"
+
+msgid "A roof goes over a room: carry the wall round to where it began first"
+msgstr "Un toit se pose sur une pièce : faites d'abord le tour du mur jusqu'à son départ"
+
+msgid "Click a room's wall laid with the Wall tool, or drag a box over the tops of walls"
+msgstr "Cliquez le mur d'une pièce posé avec l'outil Mur, ou tracez un cadre sur le haut des murs"
+
+msgid "Click a wall laid with the Wall tool to put a window or door in it"
+msgstr "Cliquez un mur posé avec l'outil Mur pour y mettre une fenêtre ou une porte"
+
+msgid "No %s here: %s"
+msgstr "Pas de %s ici : %s"
+
+msgid "No %s here: a %s is there already"
+msgstr "Pas de %s ici : il y a déjà une %s"
+
+msgctxt "opening"
+msgid "window"
+msgstr "fenêtre"
+
+msgctxt "opening"
+msgid "door"
+msgstr "porte"
+
+msgid "Drag further to draw a wall"
+msgstr "Faites glisser plus loin pour tracer un mur"
+
+msgid "Could not fetch the parts for it; try again"
+msgstr "Impossible de charger ses pièces ; réessayez"
+
+msgid "%s: %d parts, %d bricks high"
+msgstr "%s : %d pièces, %d briques de haut"
+
+msgid "%s: %d parts"
+msgstr "%s : %d pièces"
+
+msgid "No roof fits there"
+msgstr "Aucun toit ne va là"
+
+msgid "%s has no shape here"
+msgstr "%s n'a pas de forme ici"
+
+msgid "Not laid: %s is in the way"
+msgstr "Pas posé : %s gêne"
+
+msgid "the ground or what it lays"
+msgstr "le sol ou ce qu'il pose"
+
+msgid "Fetching %d parts…"
+msgstr "Chargement de %d pièces…"
+
+msgid "Walls %d bricks high"
+msgstr "Murs de %d briques de haut"
+
+msgid "%d bricks high"
+msgstr "%d briques de haut"
+
+msgid "Height"
+msgstr "Hauteur"
+
+msgctxt "roof"
+msgid "Tiles"
+msgstr "Tuiles"
+
+msgid "Pitch"
+msgstr "Pente"
+
+msgid "A brick lower"
+msgstr "Une brique plus bas"
+
+msgid "A brick higher"
+msgstr "Une brique plus haut"
+
+msgid "put in a %s"
+msgstr "%s posée"
+
+msgid "took out a %s"
+msgstr "%s retirée"
+
+msgid "put in a window"
+msgstr "fenêtre posée"
+
+msgid "put in a door"
+msgstr "porte posée"
+
+msgid "took out a window"
+msgstr "fenêtre retirée"
+
+msgid "took out a door"
+msgstr "porte retirée"
+
+msgid "drew a room"
+msgstr "pièce tracée"
+
+msgid "drew a wall"
+msgstr "mur tracé"
+
+msgid "laid a roof"
+msgstr "toit posé"
+
+msgid "laid the roof again"
+msgstr "toit reposé"
+
+msgid "the wall is %d bricks high: a %s needs %d, and a course over it"
+msgstr "le mur fait %d briques de haut : une %s en demande %d, et une rangée au-dessus"
+
+msgid "this bay is %d studs wide: a %s needs %d"
+msgstr "cette travée fait %d tenons de large : une %s en demande %d"
+
+msgid "this wall is %d studs long: a %s needs %d and a stud each side"
+msgstr "ce mur fait %d tenons de long : une %s en demande %d et un tenon de chaque côté"
+
+msgid "that is not on a wall"
+msgstr "ce n'est pas sur un mur"
+
+msgid "a roof goes over walls at least 4 studs each way (these are %d x %d)"
+msgstr "un toit se pose sur des murs d'au moins 4 tenons dans chaque sens (ceux-ci font %d x %d)"
+
+msgid "a roof needs an even number of studs across its ridge: these walls are %d x %d"
+msgstr "un toit demande un nombre pair de tenons en travers du faîte : ces murs font %d x %d"
+
+msgid "Timber frame"
+msgstr "Colombages"
+
+msgid "Stone"
+msgstr "Pierre"
+
+msgid "Pantile"
+msgstr "Tuiles canal"
+
+msgid "Slate"
+msgstr "Ardoise"
+
+msgid "Thatch"
+msgstr "Chaume"
+
+msgid "Low"
+msgstr "Faible"
+
+msgid "Medium"
+msgstr "Moyenne"
+
+msgid "Steep"
+msgstr "Forte"
+
+msgid "Wall and roof"
+msgstr "Mur et toit"
+
+msgid "Draw walls and lay roofs"
+msgstr "Tracer des murs et poser des toits"
+
+msgid "no pitch lets the two halves meet over walls %d studs apart"
+msgstr "aucune pente ne fait se rejoindre les deux moitiés sur des murs à %d tenons l'un de l'autre"

@@ -36,7 +36,9 @@ static func schema() -> Dictionary:
 			+ "leave a slot out for a plain one. It stands on whatever is "
 			+ "highest under its feet, two studs side by side, and is "
 			+ "refused if something is in the way or its feet would be on a "
-			+ "slope's slant; a refusal names the nearest clear spot. Its parts are not counted "
+			+ "slope's slant; a refusal names the nearest clear spot. Where only what a hand "
+			+ "holds is in the way, it stands with empty hands and says what it let go and why. "
+			+ "Its parts are not counted "
 			+ "in the model's variety, as a set's figures are not."),
 		"input_schema": {
 			"type": "object",
@@ -496,6 +498,23 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 		return builder.figure_fits(trial, at) and _held_clear_of(library, trial, at, around)
 	if not fits.call(parts):
 		parts = turned_to_fit(library, parts, fits)
+	# What it holds still in the way however it turns in the hand, and the
+	# figure itself clear: stood there with empty hands, and said why. The
+	# whole figure was refused for its sack touching a wall or a horse
+	# (ideas2's farmer and miller, 12-09), where only the sack could not go.
+	var let_go: String = ""
+	if not fits.call(parts):
+		var empty: Array[Dictionary] = []
+		for item: Dictionary in parts:
+			if not HELD_BY_BAR.has(str(item["slot"])):
+				empty.append(item)
+		if empty.size() < parts.size() and builder.figure_fits(empty, at):
+			let_go = _let_go_said(parts, at, Vector2(x, z), library, world, builder, around,
+				rotation, args.has("y"))
+			for item: Dictionary in parts:
+				if HELD_BY_BAR.has(str(item["slot"])):
+					figure.choose(library, str(item["slot"]), "")
+			parts = empty
 	if not builder.figure_fits(parts, at):
 		var why: String = _in_the_way(parts, at, Vector2(x, z), library, world, builder,
 			rotation, args.has("y"))
@@ -542,9 +561,9 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 		var here: AABB = (brick.transform * mesh.bounds).abs()
 		box = here if first else box.merge(here)
 		first = false
-	var said: String = "Placed %s, %d parts, facing %s, feet %s at x %s, z %s, y %s.%s%s Its parts: %s." % [
+	var said: String = "Placed %s, %d parts, facing %s, feet %s at x %s, z %s, y %s.%s%s%s Its parts: %s." % [
 		group, ids.size(), facing, "on the studs" if smooth.is_empty() else "on a smooth face",
-		_n(x), _n(z), _n(resting_plates), smooth, _unmatched_said(library, unmatched),
+		_n(x), _n(z), _n(resting_plates), let_go, smooth, _unmatched_said(library, unmatched),
 		_describe(figure, library)]
 	if not recoloured.is_empty():
 		said += " " + " ".join(recoloured)
@@ -655,6 +674,56 @@ static func _in_the_way(parts: Array[Dictionary], at: Transform3D, spot: Vector2
 	if bare.size() < parts.size() and builder.figure_fits(bare, at):
 		return said + " Without headwear it stands there (headwear \"none\")."
 	return said + _clear_said(parts, at, spot, rotation, keep_height, library, builder)
+
+
+## What a figure stood with empty hands let go of, and why: each held part
+## by name and what it runs into there by its cover or its real shape,
+## turned every way the hand lets it, and where the figure would stand
+## holding it. Said in the placing's own answer, never left out quietly.
+static func _let_go_said(parts: Array[Dictionary], at: Transform3D, spot: Vector2,
+		library: PartLibrary, world: BrickWorld, builder: Builder, around: Array,
+		rotation: int, keep_height: bool) -> String:
+	var held := PackedStringArray()
+	var hit: Dictionary = {}
+	for item: Dictionary in parts:
+		if not HELD_BY_BAR.has(str(item["slot"])):
+			continue
+		var part_id: String = str(item["part"])
+		var info: PartLibrary.PartInfo = library.parts.get(part_id)
+		held.append("%s (%s)" % [PartWords.english(info.name) if info != null else "what it holds",
+			part_id])
+		var where: Transform3D = at * (item["at"] as Transform3D)
+		var mesh: Lbm.PartMesh = library.mesh_for(part_id)
+		if mesh != null:
+			for other: int in builder.lattice.blockers_boxes(builder.boxes_for(mesh, where)):
+				hit[other] = true
+		var shape: Exact.Shape = Exact.shape_for(library, part_id)
+		if shape == null or not shape.has_pieces() or around.is_empty():
+			continue
+		var mine := Exact.Item.new(shape, where)
+		for brick: BrickWorld.Brick in world.bricks():
+			if hit.has(brick.id) or brick.transform.origin.distance_to(at.origin) > NEAR:
+				continue
+			var theirs: Exact.Shape = Exact.shape_for(library, brick.part_id)
+			if theirs != null and theirs.has_pieces() \
+					and not Exact.clash(mine, Exact.Item.new(theirs, brick.transform), true).is_empty():
+				hit[brick.id] = true
+	var named := PackedStringArray()
+	for other: Variant in hit.keys().slice(0, 3):
+		var brick: BrickWorld.Brick = world.get_brick(int(other))
+		if brick == null:
+			continue
+		var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
+		named.append("#%d %s%s" % [int(other), brick.part_id,
+			" " + PartWords.english(info.name) if info != null else ""])
+	var into: String = "; ".join(named) if not named.is_empty() else "the model beside it"
+	var said: String = (" It stands with empty hands: %s would run into %s however it turns in "
+		% [" and ".join(held), into] + "the hand, so it is left out.")
+	var clear: Array = _clear_spot(parts, at, spot, rotation, keep_height, library, builder)
+	if not clear.is_empty():
+		said += (" Holding it, the nearest clear spot is x %s, z %s, y %s."
+			% [_n(float(clear[0])), _n(float(clear[1])), _n(float(clear[2]))])
+	return said
 
 
 ## Where a refused figure would stand, said for the next call ([method

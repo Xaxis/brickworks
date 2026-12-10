@@ -81,6 +81,24 @@ that one on an iPhone or iPad, and the threaded one with off (nothreads,
 
     tools/web/serve.py "$STATIC" 10801 --phone-nothreads on --compressed --cached
 
+With --site the site is served around the build as the deployment serves
+it (tools/deploy.sh): its home, web/index.html, at /, any other file of
+web/ the build has none of at its own name (and a page at its bare name,
+/gallery), and the build's page at /app as well as where it is (--app,
+/index.html by default; /b/<sha>/index.html in a placed folder). The two
+are sent the deployment's two openers: the site's pages
+same-origin-allow-popups (its sign-in windows answer through
+window.opener), the studio's same-origin (its threads need cross-origin
+isolation), so going from the home to the studio swaps browsing
+context groups here as it does there: a prerendered studio kept its
+isolation across it (prestart's probe, 2026-12-10). So a visit can be
+timed from the site's own link, what the page fetched ahead of it in the
+browser's cache (web/studio-ahead.js; tools/web/load_check.mjs --from),
+from a folder tools/web/place_build.py placed as the deployment does:
+
+    tools/web/serve.py "$STATIC" 9240 --parts assets/generated/parts --delay 0 \\
+        --compressed --cached --site web --app /b/<sha>/index.html
+
 With --library it stands in for the parts store's library (src/net/
 model_library.gd) and the gallery's list, as the library screen and
 open_model library= read them: /api/account names this server as the
@@ -136,6 +154,13 @@ class Handler(SimpleHTTPRequestHandler):
     accounts: dict[str, object] = {}
     # /api/plans?op=phone's answer, with --phone-nothreads.
     phone: dict[str, object] | None = None
+    # --site: the site's own files, and the build's page /app serves.
+    site: Path | None = None
+    app: str = "/index.html"
+    # Whether this answer is the site's (its opener) or the build's,
+    # and whether it is the build's page asked for at /app.
+    of_site = False
+    at_app = False
 
     def send_head(self):  # noqa: ANN201 - http.server's own signature
         """The file's .br sibling, with --compressed, to a browser taking brotli."""
@@ -153,22 +178,53 @@ class Handler(SimpleHTTPRequestHandler):
         return super().send_head()
 
     def end_headers(self) -> None:
-        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin-allow-popups" if self.of_site else "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+        if self.site is not None:
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Cache-Control", self._kept())
         super().end_headers()
+
+    def _site_file(self, path: str) -> Path | None:
+        """The site's file at [path] when the build has none there (--site), or None."""
+        assert self.site is not None
+        if path in ("/", ""):
+            return self.site / "index.html"
+        rest = path.lstrip("/")
+        if ".." in rest or "\\" in rest or os.path.exists(self.translate_path(path)):
+            return None
+        for name in (rest, f"{rest.rstrip('/')}.html"):
+            if name and (self.site / name).is_file():
+                return self.site / name
+        return None
 
     def _kept(self) -> str:
         """The Cache-Control the deployment sends this address (--cached)."""
         path = self.path.split("?", 1)[0]
         if not self.cached or path.startswith(("/api/", "/m/", "/library/")) or path == "/version.json":
             return "no-store"
-        if path in ("/", "/index.html"):
+        # The site's pages are asked again each visit, as /app is (at_app).
+        page = path.endswith((".html", "/")) or "." not in path.rsplit("/", 1)[-1]
+        if path in ("/", "/index.html") or self.at_app or (self.of_site and page):
             return "no-cache"
         return "public, max-age=31536000, immutable"
 
     def do_GET(self) -> None:  # noqa: N802 - the name http.server calls
         path = self.path.split("?", 1)[0]
+        self.of_site = self.at_app = False
+        if self.site is not None:
+            if path in ("/app", "/app/"):
+                # The build's page at /app, its query kept, as deploy.sh's rewrite.
+                query = self.path.partition("?")[2]
+                self.path = self.app + (f"?{query}" if query else "")
+                path = self.app
+                self.at_app = True
+            else:
+                own = self._site_file(path)
+                if own is not None:
+                    self.of_site = True
+                    self._send(200, self.guess_type(str(own)), own.read_bytes())
+                    return
         if self.library is not None and self._library(path):
             return
         if (self.share is not None or self.shares) and self._shared(path):
@@ -351,7 +407,12 @@ def main() -> int:
                         help="/api/account says where to sign in (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)")
     parser.add_argument("--phone-nothreads", choices=["on", "off"],
                         help="answer /api/plans?op=phone with the owner's switch for iPhones and iPads so")
+    parser.add_argument("--site", help="serve the site from here around the build, its home at / and the build at /app")
+    parser.add_argument("--app", default="/index.html", help="with --site, the build's page /app serves")
     args = parser.parse_args()
+    if args.site:
+        Handler.site = Path(args.site).resolve()
+        Handler.app = "/" + args.app.lstrip("/")
     if args.phone_nothreads:
         # api/_phone.js's rules at their defaults, and the switch as asked.
         Handler.phone = {"phone_parts": 10101, "phone_start_s": 40, "phone_nothreads": args.phone_nothreads == "on"}
@@ -385,6 +446,7 @@ def main() -> int:
           + (", .br where there is one" if args.compressed else "")
           + (", cached as deployed" if args.cached else "")
           + (", with accounts" if args.accounts else "")
+          + (f", the site from {args.site} at / and the build's {Handler.app} at /app" if args.site else "")
           + (f", iPhones and iPads told phone_nothreads {args.phone_nothreads}" if args.phone_nothreads else ""),
           flush=True)
     server.serve_forever()

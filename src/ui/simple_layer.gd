@@ -3557,7 +3557,7 @@ func choose(part: String, _colour_too: int = -1) -> void:
 ## part in hand: a finger's first tap there puts it down.
 func _guide_catches(at: Vector2) -> bool:
 	var shell: Shell = app.get("_shell") if app != null else null
-	if shell == null or shell.first_build == null or not shell.first_build.is_running():
+	if shell == null or shell.first_build == null or not shell.first_build.guiding():
 		return false
 	return shell.first_build.catches(at, _held())
 
@@ -4019,7 +4019,7 @@ func hint() -> String:
 	# Build your first model's card says the one next thing (FirstBuild): no
 	# hint of the line's own under it.
 	var guided: Shell = app.get("_shell") if app != null else null
-	if guided != null and guided.first_build != null and guided.first_build.is_running():
+	if guided != null and guided.first_build != null and guided.first_build.guiding():
 		return ""
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	var finger: bool = Phone.on()

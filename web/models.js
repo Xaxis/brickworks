@@ -46,6 +46,9 @@ import { appAt, counted, iconButtonHtml, langAt, likeName, modelCard, number, sa
 import { toast } from "/kit.js";
 // The pick's picture turning in 3D under a resting mouse.
 import { turnOnHover } from "/turn3d.js";
+// How much of each card's model they own, where an answer drew it without
+// (the pick, a shelf asked before the sign-in came): canbuild.
+import "/owned.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 // A set of the LDraw library's (api/_library.js SET_ID).
@@ -78,6 +81,10 @@ export function modelsList(page) {
   const instructions = $("instructions");
   const technic = $("technic");
   const tested = $("tested");
+  // I can build now (canbuild): 90% of its parts or more in their
+  // collection, the most complete first; offered once the list says they
+  // have one (its answer's mine).
+  const can = $("can");
   const shelves = $("shelves");
   // What the front's shelves are, once asked: null until then.
   let front = null;
@@ -140,6 +147,19 @@ export function modelsList(page) {
     return line ? line[0].toUpperCase() + line.slice(1) : "";
   }
 
+  /// What the pick is, in one quiet line under its words: its kind as the
+  /// kinds' pills name it, its steps, and what moves ("Town and buildings ·
+  /// 81 steps · Moves: doors"); "" for none of them.
+  function pickFacts(model) {
+    const said = [];
+    const kind = document.querySelector(`#kinds [data-kind="${CSS.escape(String(model.kind || ""))}"]`);
+    if (model.kind && kind) said.push(kind.textContent.trim());
+    if (Number(model.steps) > 1) said.push(counted(Number(model.steps), "step"));
+    const moves = Array.isArray(model.moves) ? model.moves.filter((one) => typeof one === "string" && one) : [];
+    if (moves.length) said.push(`${say("Moves:")} ${moves.slice(0, 2).map((one) => say(one)).join(", ")}`);
+    return said.join(" · ");
+  }
+
   /// Why today's featured model is featured, as api/_featured.js
   /// featuredSaid says it (FEATURED_DAYS, 30), but from its numbers here, so
   /// it is in the page's language; with none, the API's own few words.
@@ -160,7 +180,7 @@ export function modelsList(page) {
   /// Whether anything is asked beyond which models and their order.
   function searching() {
     return Boolean(q.value.trim() || kind || tag || chosen(size) || chosen(made)
-      || instructions.checked || technic.checked || tested.checked);
+      || instructions.checked || technic.checked || tested.checked || can.checked);
   }
 
   /// The front: Top over all time, everybody's, nothing asked.
@@ -183,6 +203,7 @@ export function modelsList(page) {
     if (instructions.checked) asked.set("instructions", "1");
     if (technic.checked) asked.set("technic", "1");
     if (tested.checked) asked.set("tested", "1");
+    if (can.checked) asked.set("can", "1");
     if (at.tag) asked.set("tag", at.tag);
     if (at.following) asked.set("following", "1");
     if (!address || at.sort !== "top") asked.set("sort", at.sort);
@@ -265,7 +286,8 @@ export function modelsList(page) {
   /// to let go of: the tag, an order other than the tabs', a size, how it
   /// was made and each box ticked; Clear all once there are two.
   function sayFilters() {
-    let on = [chosen(size), chosen(made), instructions.checked, technic.checked, tested.checked, windowFiltered()].filter(Boolean).length;
+    let on = [chosen(size), chosen(made), instructions.checked, technic.checked, tested.checked, can.checked,
+      windowFiltered()].filter(Boolean).length;
     if (!["top", "newest"].includes(order())) on += 1;
     const n = $("filters-said");
     n.textContent = on ? String(on) : "";
@@ -293,7 +315,7 @@ export function modelsList(page) {
       if (words) chip(words, say("Stop filtering by {what}: {words}", { what, words }), () => { select.value = ""; page.ask(); });
     }
     for (const [box, words] of [[instructions, say("Has instructions")], [technic, say("Technic or mechanism")],
-      [tested, say("Tested only")]]) {
+      [tested, say("Tested only")], [can, say("I can build now")]]) {
       if (box.checked) chip(words, say("Stop filtering by {words}", { words }), () => { box.checked = false; page.ask(); });
     }
     if (chips.children.length > 1) {
@@ -304,7 +326,7 @@ export function modelsList(page) {
       all.addEventListener("click", () => {
         for (const select of [size, made]) select.value = "";
         if (!["top", "newest"].includes(sort.value)) sort.value = "top";
-        instructions.checked = technic.checked = tested.checked = false;
+        instructions.checked = technic.checked = tested.checked = can.checked = false;
         tag = "";
         page.ask();
       });
@@ -345,6 +367,14 @@ export function modelsList(page) {
       why.className = "why";
       why.textContent = whyPicked(pick);
       picked.querySelector(".by").after(why);
+      // Its own words and what it is, so its half of the row says something
+      // (uxaudit7: half of it was blank under the why): its description as
+      // its builder wrote it, a few lines, then its kind, steps and what
+      // moves in one quiet line.
+      const words = String(pick.model.description || "").trim();
+      const facts = pickFacts(pick.model);
+      if (words) why.after(Object.assign(document.createElement("p"), { className: "pick-about", textContent: words }));
+      if (facts) (picked.querySelector(".pick-about") || why).after(Object.assign(document.createElement("p"), { className: "pick-facts", textContent: facts }));
       // Featured across the grid's width (sitebold, 2026-11-23): its picture
       // large, turning in 3D under a resting mouse, and the ways into the
       // studio beside it: Build it from step 1, or a copy of your own, in the
@@ -359,7 +389,15 @@ export function modelsList(page) {
       const open = Object.assign(document.createElement("a"), { className: "cta ghost", href: appAt(`copy=${id}`),
         textContent: say("Open in the studio") });
       open.title = say("Copy it into your own models, to change and make yours");
-      go.append(build, open);
+      // Instructions between the two, as its page lays them (api/share.js
+      // stepsLink): its steps on a page of their own, where it has steps.
+      if (Number(pick.model.steps) > 1) {
+        const steps = Object.assign(document.createElement("a"), { className: "cta ghost", href: `${langAt()}/m/${id}/steps`,
+          textContent: say("Instructions") });
+        steps.title = say("Follow its steps in 3D on a page of their own: no app to install");
+        steps.dataset.stepsPage = "";
+        go.append(build, steps, open);
+      } else go.append(build, open);
       picked.querySelector(".words").append(go);
       turnOnHover(picked, frame, { id, name: String(pick.model.name || "") });
       holder.append(picked);
@@ -575,6 +613,9 @@ export function modelsList(page) {
       }
     }
     if (data.score) weights = data.score;
+    // I can build now: only for somebody whose collection the list counted
+    // (its answer's mine); ticked by an address, it stays to be let go of.
+    $("can-label").hidden = !(data.mine || can.checked);
     sayNone();
     if (fresh) {
       $("found").textContent = grid.children.length
@@ -598,7 +639,7 @@ export function modelsList(page) {
     if (!(trouble instanceof Unknown)) return false;
     for (const select of [size, sort, made, windowed]) select.dataset.wanted = "";
     q.value = "";
-    instructions.checked = technic.checked = tested.checked = false;
+    instructions.checked = technic.checked = tested.checked = can.checked = false;
     kind = tag = "";
     following = false;
     page.ask();
@@ -670,7 +711,7 @@ export function modelsList(page) {
     kind = pill.dataset.kind;
     page.ask();
   });
-  for (const control of [sort, size, made, windowed, instructions, technic, tested]) control.addEventListener("change", () => page.ask());
+  for (const control of [sort, size, made, windowed, instructions, technic, tested, can]) control.addEventListener("change", () => page.ask());
   placeWindow();
   phone.addEventListener("change", () => {
     placeWindow();
@@ -680,7 +721,7 @@ export function modelsList(page) {
     if (windowFiltered()) windowed.value = "";
     for (const select of [size, made]) select.value = "";
     if (!["top", "newest"].includes(sort.value)) sort.value = "top";
-    instructions.checked = technic.checked = tested.checked = false;
+    instructions.checked = technic.checked = tested.checked = can.checked = false;
     page.ask();
   });
 
@@ -702,6 +743,7 @@ export function modelsList(page) {
       instructions.checked = given.get("instructions") === "1";
       technic.checked = given.get("technic") === "1";
       tested.checked = given.get("tested") === "1";
+      can.checked = given.get("can") === "1";
       kind = (given.get("kind") || "").slice(0, 24);
       tag = (given.get("tag") || "").slice(0, 24);
       following = given.get("following") === "1";
@@ -739,7 +781,7 @@ export function modelsList(page) {
     searching,
     clear() {
       for (const select of [size, made]) select.value = "";
-      instructions.checked = technic.checked = tested.checked = false;
+      instructions.checked = technic.checked = tested.checked = can.checked = false;
       kind = tag = "";
     },
     /// The sign-in kept in this browser (web/account.js), or null.

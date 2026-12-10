@@ -47,7 +47,8 @@ account that switched it on.
   door), `age_flow.mjs`, `share_flow.mjs`, `versions_flow.mjs`,
   `firstminute_flow.mjs` (no ask on the page or in the studio).
 - `sign-in screen` (`src/ui/sign_in_gate.gd`, with `src/ui/sign_in_form.gd`):
-  over the whole window, the builder dimmed behind, while an act asks for the
+  over the whole window and every dialog (its own canvas layer,
+  `BwTheme.GATE_LAYER`), the builder dimmed behind, while an act asks for the
   account (above) or a sign-in's steps are owed.
   Drawn by the system's theme of the moment (polish6): the gate takes
   `BwTheme.surface_theme()` and follows a turn (`BwTheme.FOLLOWS`, `retheme`),
@@ -211,6 +212,32 @@ account that switched it on.
   `refused_now`. Not asked offline or by a deployment that does not say
   `ask`. `gate_probe` drives the refusal offline; `age_flow.mjs` on a
   deployment.
+  **The act that asked waits for the whole account** (uxfixN, 12-10, uxaudit7
+  #1): `Account.wholly_in()` is signed in with nothing of signing up owed
+  (`asking_who`, `age_ask`, `beta_welcome`); `Account.ask` answers at once
+  only then, and the door lets the act go on only then. `_signed_in_with` sets
+  `asking_who` before it says SIGNED_IN (said first, Share's Publish came back
+  over a new account's age question), and `boot` holds who it is while an act
+  waits (`_look_elsewhere`). Share's, Build together's and the comment doors
+  (`SharePanel._door`, `TogetherDialog._door`, `Main._comment_door`) and a
+  `?together=` join (`_maybe_join_together`) wait on `wholly_in` too. The
+  sign-in screens are on a layer of their own over every dialog
+  (`BwTheme.GATE_LAYER`, `Main._over_dialogs`), and Tab and F6 go into the
+  one drawn on top (`FocusGuard._showing_over` / `FocusGuard.top_over`:
+  highest canvas layer, then tree order). The screen takes the keys as it
+  shows, not once at the start (`SignInGate._follow`: the form's field at a
+  desk; on a phone only what lies under it lets go, no keyboard unasked); a
+  BwDialog under it neither takes the keys nor answers Escape
+  (`BwDialog._on_top`), so an invite link's door over the first visit's
+  Welcome keeps Tab, Shift+Tab and F6 (`doorfocus_probe`, reds8's follow-up).
+  Sign in with orangecheck, Google and GitHub are the theme's
+  `SecondaryButton`, their inset faces taken afresh from the theme at each
+  turn (`SignInForm._inset_marks`: a dark face was kept under light words).
+  Proof: `firstshare_probe` (windowed; a stand-in deployment and Supabase on
+  127.0.0.1:9264+; Share > Sign in to publish > the code > the age question
+  with Share away, a dialog opened under the door, Tab into the door, the
+  answer, Share back with Publish, published; orangecheck's words at 4.5:1 or
+  more in dark and light; pictures `--pictures=DIR` at 1440 dark, 390 light).
 - `GET /api/admin` (`api/admin.js`): MASTER_EMAIL only (404 for everyone
   else signed in, 401 signed out): accounts from Supabase's admin API with
   joined and last sign-in, connectors per owner from `relay_tabs`, whether

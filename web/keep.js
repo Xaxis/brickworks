@@ -480,9 +480,15 @@ let open = null;
 
 async function pressMore(holder, button) {
   const key = holder.dataset.keep;
+  // Pressed in a More menu (a set's page, api/_sets.js keepBarHtml): the
+  // menu closes, as a model page's does when one of its items is pressed,
+  // and the panel stands by More, the keyboard back there after it.
+  const menu = button.closest("details.more-menu");
+  const anchor = menu?.querySelector(":scope > summary") || button;
+  if (menu) menu.open = false;
   if (!signedIn() && !(await signIn("Sign in to keep it in your lists: we email you a code, no password."))) return;
   await knownOf(key);
-  panel(holder, button);
+  panel(holder, button, anchor);
 }
 
 function make(tag, className, text) {
@@ -492,7 +498,9 @@ function make(tag, className, text) {
   return made;
 }
 
-function panel(holder, button) {
+/// The lists' panel of [holder], opened by [button]; beside [anchor] (the
+/// button itself, or the More it was pressed in), the keyboard back on it.
+function panel(holder, button, anchor = button) {
   open?.close();
   const key = holder.dataset.keep;
   const set = isSet(key);
@@ -676,12 +684,12 @@ function panel(holder, button) {
   function place() {
     const phone = matchMedia("(width < 600px)").matches;
     dialog.classList.toggle("at-foot", phone);
-    if (phone || !button?.isConnected) {
+    if (phone || !anchor?.isConnected) {
       dialog.style.removeProperty("top");
       dialog.style.removeProperty("left");
       return;
     }
-    const at = button.getBoundingClientRect();
+    const at = anchor.getBoundingClientRect();
     const width = dialog.offsetWidth;
     const height = dialog.offsetHeight;
     const left = Math.max(16, Math.min(innerWidth - width - 16, at.right - width));
@@ -721,7 +729,7 @@ function panel(holder, button) {
     removeEventListener("scroll", away, true);
     button?.setAttribute("aria-expanded", "false");
     dialog.remove();
-    if (button?.isConnected) button.focus();
+    if (anchor?.isConnected) anchor.focus();
   });
   draw();
   document.body.append(dialog);

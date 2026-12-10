@@ -129,7 +129,15 @@ func _process(_delta: float) -> void:
 			return
 		_stage = _studio.stage(_order)
 		return
-	while _drawing < AT_ONCE and not _wanted.is_empty():
+	# From the top as they come: the first alone, so the top row's picture
+	# lands in the time of one, then as many at once as the lanes take; in a
+	# browser one at a time, top down. The lanes draw in the same frames, so
+	# four begun together landed together, four pictures' time after the list
+	# opened: in a browser drawing in software every row of the corner shop
+	# stood as the same grey brick for seconds (uxaudit7 #7). A card draws one
+	# such picture in a frame.
+	var most: int = AT_ONCE if made > 0 and not OS.has_feature("web") else 1
+	while _drawing < most and not _wanted.is_empty():
 		_shoot(_wanted.pop_front())
 
 

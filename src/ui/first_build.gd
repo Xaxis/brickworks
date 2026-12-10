@@ -136,6 +136,16 @@ var lesson: String = ""
 var lit: Control = null
 var _lit_for: String = ""
 
+## The document the house is built in (the tab shown as it began): the
+## guide is that tab's alone. Another tab shown, its card, ring and glow go,
+## the hand there is nobody's guide's, and it waits; back on its tab, it
+## carries on where it was ([method _on_tab]). It held every tab: on a new
+## one its card said "Part 1 of 8" over an empty plate and every part put
+## down was refused (uxaudit7 #2).
+var _doc: ModelDocument = null
+## Running, with another tab shown than its own.
+var _away: bool = false
+
 ## Places put down off the glow and refused, for a check.
 var refusals: int = 0
 ## When a place was last refused ([method _may_put]), -1 never.
@@ -483,9 +493,10 @@ func _ready() -> void:
 	shell.builder.add_child(_ghost)
 	# Another model opened under it (File, Open, a file picked or dropped, a
 	# session's open_model): the house is not that model's, and it ends
-	# there, kept as skipped, never laid over somebody's model.
+	# there, kept as skipped, never laid over somebody's model. One opened in
+	# a tab of its own leaves the house in its tab, waiting ([method _on_tab]).
 	shell.bar.opened.connect(func(_bricks: int) -> void:
-		if is_running():
+		if is_running() and not _away and _shown_doc() == _doc:
 			stop("skipped"))
 	shell.bar.started_new.connect(func() -> void:
 		if _waiting_for_new:
@@ -544,6 +555,9 @@ func start() -> void:
 
 
 func begin() -> void:
+	# Its tab closed while it waited there: ended, and begun afresh.
+	if is_running() and (_doc == null or not _doc.is_open):
+		_withdraw()
 	if is_running() or _waiting_for_new:
 		return
 	# A plate of its own: the example car of a first visit, untouched, comes
@@ -579,11 +593,15 @@ func _withdraw() -> void:
 
 func _put_away() -> void:
 	_at = -1
+	_away = false
 	lesson = ""
 	_callout.visible = false
 	_ring.visible = false
 	lit = null
 	_ghost.visible = false
+	# Off its tab's builder, which a closed tab frees with what it holds.
+	if _ghost.get_parent() != self:
+		_ghost.reparent(self, false)
 	set_process(false)
 	_let_go()
 	# The status line's hint back, the bar woken to say it.
@@ -592,14 +610,69 @@ func _put_away() -> void:
 
 ## The hand no longer drawn to the glow nor kept off the plate.
 func _let_go() -> void:
-	if shell.builder.magnet == _magnet:
-		shell.builder.magnet = Callable()
-	if shell.builder.may_put == _may_put:
-		shell.builder.may_put = Callable()
+	# The tab shown's hand, and its own tab's while another is shown.
+	var hands: Array = [shell.builder]
+	if _doc != null and _doc.is_open and is_instance_valid(_doc.builder):
+		hands.append(_doc.builder)
+	for hand: Builder in hands:
+		if hand == null:
+			continue
+		if hand.magnet == _magnet:
+			hand.magnet = Callable()
+		if hand.may_put == _may_put:
+			hand.may_put = Callable()
 
 
 func is_running() -> bool:
 	return _at >= 0
+
+
+## Running and on its own tab: its card says the one next thing there, so
+## the status line, Simple's tray and a phone's bar say no hint of their own.
+## On another tab it is waiting, and they say theirs.
+func guiding() -> bool:
+	return is_running() and not _away
+
+
+## The document of the tab shown, or null before the window holds one.
+func _shown_doc() -> ModelDocument:
+	var docs: DocumentManager = shell.app.get("_docs") as DocumentManager if shell.app != null else null
+	var view: DocView = docs.active() if docs != null else null
+	return view.doc if view != null else null
+
+
+## The window shows [param view]'s tab: on the house's own, the guide carries
+## on where it was, the hand drawn to the glow again; on any other, its card,
+## ring and glow go, that tab's hand is nobody's guide's (the window's hooks
+## are copied to a new tab's builder: DocRebind.copy_hooks), and it waits.
+func _on_tab(view: DocView, _was: DocView) -> void:
+	if not is_running():
+		return
+	var hand: Builder = view.doc.builder if view != null and view.doc != null else null
+	_away = view == null or view.doc != _doc
+	if not _away:
+		if _ghost.get_parent() != hand:
+			_ghost.reparent(hand, false)
+		hand.magnet = _magnet
+		hand.may_put = _may_put
+		set_process(true)
+		Wake.all("guide")
+		_follow()
+		return
+	_callout.visible = false
+	_ring.visible = false
+	lit = null
+	_ghost.visible = false
+	# Kept off any tab's builder while away: one closed frees what it holds.
+	if _ghost.get_parent() != self:
+		_ghost.reparent(self, false)
+	if hand != null:
+		if hand.magnet == _magnet:
+			hand.magnet = Callable()
+		if hand.may_put == _may_put:
+			hand.may_put = Callable()
+	set_process(false)
+	Wake.all("guide")
 
 
 ## Where it is, for a check: the lesson on the line ("pick", "colour",
@@ -682,6 +755,16 @@ func _room_made() -> void:
 	refusals = 0
 	_refused_ms = -1
 	_callout.side = ""
+	# The tab shown now is the house's: its builder holds the glow, so the
+	# glow goes and comes with the tab (a tab hidden hides its builder), and
+	# the guide follows the window's tabs from here ([method _on_tab]).
+	_doc = _shown_doc()
+	_away = false
+	if _ghost.get_parent() != shell.builder:
+		_ghost.reparent(shell.builder, false)
+	var docs: DocumentManager = shell.app.get("_docs") as DocumentManager
+	if docs != null and not docs.active_changed.is_connected(_on_tab):
+		docs.active_changed.connect(_on_tab)
 	shell.builder.magnet = _magnet
 	shell.builder.may_put = _may_put
 	# The status line's hint put away while the card says the step.
