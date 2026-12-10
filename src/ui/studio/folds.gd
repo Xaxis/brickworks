@@ -31,6 +31,10 @@ const TABLE: Array = [
 	[&"tool_words", &"tools", NARROW_BELOW],
 	[&"picker_words", &"tools", 920.0],
 	[&"tools_tight", &"tools", 800.0],
+	# Wall and Roof (wallroof): their buttons go, the Tools menu's Tool and
+	# their keys keep them; at 933 x 600 at 2x the bar ran the Render button
+	# and the app bar's account off the window.
+	[&"house_tools", &"tools", 960.0],
 	# The app bar: the search 200 wide saying "Search" (the History's chevron
 	# goes, the arrows' hold opening it); the search its picture; Simple |
 	# Full one control; Share its picture; the menus in one Menu.

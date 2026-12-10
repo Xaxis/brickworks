@@ -746,6 +746,8 @@ var _exports_made: Node = null
 var _measure: Node3D = null
 ## Laying a hose, a tube or a chain: src/ui/flex_tool.gd.
 var _flex: FlexTool
+## The Wall and Roof tools (wallroof).
+var _house: HouseTool
 ## The assistant (src/ai/assistant.gd, a Later class): made the first time
 ## anything asks for it once the window is built, wired as it is made
 ## (_make_assistant). A first screen never asks.
@@ -1193,6 +1195,16 @@ func _tell_page_now() -> void:
 	if bool(JavaScriptBridge.eval("window.brickworksAskWords === true", true)):
 		JavaScriptBridge.eval("window.brickworksAskWords = false", true)
 		JavaScriptBridge.eval("window.brickworksWords = %s" % JSON.stringify(words_shown()), true)
+	# And where on the plate and on a wall the Wall and Roof tools' pointer
+	# goes, when a check asks (tools/web/house_flow.mjs): the canvas has no
+	# cells a page can find.
+	if _house != null and bool(JavaScriptBridge.eval("!!window.brickworksAskHouse", true)):
+		var asked: Variant = JSON.parse_string(str(JavaScriptBridge.eval(
+			"JSON.stringify(window.brickworksAskHouse)", true)))
+		JavaScriptBridge.eval("window.brickworksAskHouse = null", true)
+		if asked is Dictionary:
+			JavaScriptBridge.eval("window.brickworksHouse = %s"
+				% JSON.stringify(_house.page_spots(asked, to_window, per_css)), true)
 	if not _page_title.is_empty():
 		# "Done · " before it while a long job's end waits to be seen (DoneNote).
 		var titled: String = _page_title if _done_note_made == null \
@@ -1368,6 +1380,9 @@ func _tell_page_now() -> void:
 			"tool": _verbs.mode if _verbs != null else ""},
 		# The status bar's line: what the mouse will do now.
 		"hint": _verbs.hint() if _verbs != null else "",
+		# The Wall and Roof tools: what stands, and why the last act laid
+		# nothing (tools/web/house_flow.mjs).
+		"house": _house.page_state() if _house != null else {},
 		# Whether the browser agreed to keep the models, what Account says of
 		# it and the warning above the model, and File, Versions… (StorageKeep,
 		# tools/web/keep_flow.mjs).
@@ -10103,6 +10118,20 @@ func _build_ui() -> void:
 	_give_fold(_flex.panel)
 	_flex.panel.visibility_changed.connect(_tool_column_shown)
 	_flex.changed.connect(_on_model_edited)
+	# The Wall and Roof tools (wallroof): on while their mode is.
+	_house = HouseTool.new()
+	_house.world = _world
+	_house.builder = _builder
+	_house.library = _library
+	_house.camera = _camera
+	_house.verbs = _verbs
+	_house.say = _bar.say
+	add_child(_house)
+	_tool_panels.add_child(_house.panel)
+	_give_fold(_house.panel)
+	_house.panel.visibility_changed.connect(_tool_column_shown)
+	_house.changed.connect(_on_model_edited)
+	_verbs.mode_changed.connect(_house.set_tool)
 	_make_grab_drag()
 
 	# Asked (a BwDialog) when a model opened with parts a fraction of a stud
@@ -13358,6 +13387,7 @@ func _tool_tab() -> Array:
 	var known: Array = [[_simulate_made, "Simulate", "Simulate mechanism"],
 		[_pose_made, "Motions", "The model's motions"],
 		[_flex.panel if _flex != null else null, "Hose", "Hose, cable or chain"],
+		[_house.panel if _house != null else null, "Wall and roof", "Draw walls and lay roofs"],
 		[_hidden_colours_made, "Hidden colours", "Colour the hidden parts"],
 		[_shell.stress.panel if _shell != null else null, "Stress", "How much each joint carries"],
 		[_finish_made, "Finish", "Finish surfaces"],
@@ -13377,6 +13407,9 @@ func _close_tools() -> void:
 			continue
 		if _flex != null and panel == _flex.panel:
 			_flex.leave()
+			continue
+		if _house != null and panel == _house.panel:
+			_verbs.set_mode("select")
 			continue
 		var close: Button = _tool_close_of(panel as Control)
 		if close != null:
@@ -14034,6 +14067,7 @@ func _tool_items() -> Array:
 	var known: Array = [[_simulate_made, "simulate", "pulse", "Simulate mechanism"],
 		[_pose_made, "pose", "rotate", "Motions"],
 		[_flex.panel if _flex != null else null, "flex", "wand", "Hose, cable or chain"],
+		[_house.panel if _house != null else null, "house", "home", "Wall and roof"],
 		[_hidden_colours_made, "hidden_colours", "paint", "Colour the hidden parts"],
 		[_shell.stress.panel if _shell != null else null, "stress", "pulse", "Stress"],
 		[_finish_made, "finish", "paint", "Finish surfaces"],
@@ -17781,11 +17815,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _store.laying:
 		return
 	# The ruler, while it is out, has the left button and the pointer.
-	if _measure != null and _measure.takes(event):
+	if (_measure != null and _measure.takes(event)) or (_flex != null and _flex.takes(event)) \
+			or (_house != null and _house.takes(event)):
 		_builder.hide_preview()
-		return
-	if _flex != null and _flex.takes(event):
-		_builder.hide_preview()
+		_tool_has_the_finger()
 		return
 	# Touch handles only what a mouse has no gesture for: holding a
 	# finger down to take a brick off, which is what a second button
@@ -18345,7 +18378,9 @@ func _dress_for_phone() -> void:
 	# A finger that came down on a part with the Select tool moves it, as
 	# the desktop's left drag does: the view does not turn with it.
 	_camera.finger_taken = func() -> bool:
-		return _press_brick != 0 or _grabbing or _dragging_part
+		# A wall drawn by a finger is the Wall tool's, not a turn of the view.
+		return _press_brick != 0 or _grabbing or _dragging_part \
+			or (_house != null and _house.has_finger())
 	_phone_hold = Timer.new()
 	_phone_hold.one_shot = true
 	_phone_hold.wait_time = HOLD_MS / 1000.0
@@ -18684,6 +18719,19 @@ func _fit_tool_panel(panel: Control) -> void:
 	(func() -> void:
 		panel.remove_meta(&"tool_fitting")
 		_touch.fit_panel(panel, across)).call_deferred()
+
+
+## A press a tool took (the ruler, Flex, Wall and Roof) is that tool's, the
+## finger with it: held still it is not a phone's hold, the part's actions
+## (_on_phone_hold), nor a touch screen's hold that takes a part off. The
+## tool keeps the moves that stop those, so a Wall drag on a phone had the
+## Select tool put back in hand 480 ms in, and laid nothing.
+func _tool_has_the_finger() -> void:
+	if _touch_index == -1:
+		return
+	_touch_index = -1
+	if _phone_hold != null:
+		_phone_hold.stop()
 
 
 ## A finger held still on the model, on a phone: what a right click does

@@ -10954,6 +10954,14 @@
       "tests": []
     },
     {
+      "id": "ui:wall and roof tools",
+      "kind": "ui",
+      "entry": "src/ui/house_tool.gd",
+      "reach": "godot --path .  (the tool bar's Wall or Shift-W: drag on the plate for a wall, round a corner for an L, Shift-drag for a room, wheel or a typed number for its height in bricks, its Style Brick (the colour in hand, the default), Timber frame or Stone; click a wall it laid for a window in that bay, low down for a door, a window or door again to take it out; the tool bar's Roof or Shift-U: click a room's wall for a stepped pantile roof or a slate or thatch roof of two panels on hinges, Low, Medium or Steep from its panel, which lays the last roof again; each act one Ctrl+Z)  /  tools/probe.sh house_probe -- --by-tool  /  tools/probe.sh house_probe --pictures=DIR",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:watching a build live",
       "kind": "ui",
       "entry": "web/live.js",

@@ -20,8 +20,8 @@ const Folds := preload("res://src/ui/studio/folds.gd")
 
 ## The rows, in the layout's order: each a group of commands, the pickers
 ## between the second and the last.
-const TOOLS: Array[String] = ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
-	"mode_connect"]
+const TOOLS: Array[String] = ["mode_select", "mode_place", "mode_wall", "mode_roof", "mode_move",
+	"mode_rotate", "mode_hinge", "mode_connect"]
 const EDITS: Array[String] = ["mode_paint", "mode_clone", "mode_hide", "mode_delete"]
 ## Booklet opens the Booklet's page tools beside the model (stepsbar), Print
 ## instructions… among them; it printed at once.
@@ -324,6 +324,12 @@ func _apply_folds() -> void:
 				var button: BwToolButton = each[command]
 				button.word = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
 				button.custom_minimum_size = TOOL if worded == 1 else (TOOL_TIGHT if tight else TOOL_NARROW)
+	# Wall and Roof, in the Tools menu's Tool and by their keys, where the bar
+	# has no room for them (Folds house_tools).
+	var house: bool = not Folds.on(&"house_tools")
+	for command: String in ["mode_wall", "mode_roof"]:
+		if buttons.has(command) and (buttons[command] as Control).visible != house:
+			(buttons[command] as Control).visible = house
 	# Snap's and Turn's words, their name and their choice: the picture and
 	# the chevron stay, the choice in the tooltip and on the status line.
 	var named: bool = not Folds.on(&"picker_words")

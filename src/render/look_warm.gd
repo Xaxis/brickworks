@@ -107,6 +107,7 @@ const NOT_WARMED: Dictionary = {
 	"res://src/ui/measure.gd": "the measuring tape, a tool chosen from a menu",
 	"res://src/ui/stud_grid.gd": "the stud grid, a view setting",
 	"res://src/ui/flex_tool.gd": "the flexible-part tool, chosen from a menu",
+	"res://src/ui/house_tool.gd": "the Wall and Roof tools' slabs, the ghost look (warmed), once a drag on the plate starts",
 	"res://src/ui/see_inside.gd": "See inside's knob lines, drawn with the cut look",
 	"res://src/parts/mesh_export.gd": "3D export's materials, written to a file, never drawn",
 	"res://src/render/brick_world.gd": "the model's batches, warmed as the plastic, cut and see-through looks",
