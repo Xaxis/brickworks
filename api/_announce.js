@@ -74,6 +74,7 @@ export const NO_ADDRESS = "News by email carries your postal address at its foot
   + "Settings, then send. Nothing was sent.";
 const DESK_NOT_YET ="The mail desk is not open yet: supabase/mail_desk.sql is not applied. Untick the design and the people "
   + "picked to keep it as before.";
+export const NEWS_NOT_YET = "Who chose news is not an audience here yet: supabase/weekly.sql is not applied. Choose another for now.";
 export const MOST_TITLE = 120;
 export const MOST_BODY = 1000;
 export const MOST_LINK = 500;
@@ -191,7 +192,9 @@ async function plansOf() {
 export async function audienceOf(given, now = Date.now()) {
   if (!given || typeof given !== "object" || Array.isArray(given)) throw new AuthError("Choose who it is for.", 400);
   const kind = typeof given.kind === "string" ? given.kind : "";
-  if (kind === "everyone" || kind === "beta" || kind === "published") return { kind };
+  // "news": those who asked for news by email, at sign-up or in Settings
+  // (weekly, supabase/weekly.sql): the Monday draft's.
+  if (kind === "everyone" || kind === "beta" || kind === "published" || kind === "news") return { kind };
   if (kind === "since") {
     const at = typeof given.since === "string" ? Date.parse(given.since) : NaN;
     if (!Number.isFinite(at)) throw new AuthError("Choose the day they signed up from.", 400);
@@ -215,7 +218,7 @@ export async function audienceOf(given, now = Date.now()) {
     return { kind, plan: plan.key, mode: billingMode() === "live" ? "live" : "test", default: plan.default };
   }
   throw new AuthError("Choose who it is for: everyone, a plan, the beta's testers, those who signed up since a day, "
-    + "those who published, one person, or people you pick.", 400);
+    + "those who published, those who chose news, one person, or people you pick.", 400);
 }
 
 /// The hash of what goes, exactly: what a press is on. The mail's design
@@ -280,6 +283,7 @@ export function audienceSaid(audience) {
     case "beta": return "the beta's testers";
     case "since": return `signed up since ${String(audience.since || "").slice(0, 10)}`;
     case "published": return "who published";
+    case "news": return "who chose news";
     case "person": return `@${audience.handle}`;
     case "picked": return `${audience.accounts?.length || 0} ${audience.accounts?.length === 1 ? "person" : "people"} picked`;
     default: return "nobody";
@@ -461,6 +465,8 @@ export async function announceKeep(request, response, claims) {
   try {
     said = await db("rpc/announce_keep_mail", { method: "POST", body: { ...keptBy, p_mail: design } });
   } catch (trouble) {
+    // Before weekly.sql the audience's check has no "news": said so.
+    if (audience.kind === "news" && /announcements_audience/.test(String(trouble?.said || ""))) throw new AuthError(NEWS_NOT_YET, 503);
     // Before mail_desk.sql: kept as before, when nothing of the desk's is asked.
     if (!notYet(trouble)) throw trouble;
     if (design || audience.kind === "picked") throw new AuthError(DESK_NOT_YET, 503);

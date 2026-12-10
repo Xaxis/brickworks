@@ -100,6 +100,10 @@ var _months: Array[Button] = []
 var _year: LineEdit
 var _age_go: Button
 var _age_note: Label
+## News once a week, asked beside the age question and unticked until they
+## tick it (weekly, growth1's PLAN § 5); kept only once the answer lets them
+## in ([method Account.choose_news]), never for an account it ends.
+var _news: CheckBox
 ## Accounts are for 13 and over, said to a device told so, and that the
 ## account just made is gone, said just after.
 var _refused: VBoxContainer
@@ -306,6 +310,13 @@ func _build_age(column: VBoxContainer) -> void:
 	_year.keep_editing_on_text_submit = true
 	_year.text_submitted.connect(func(_t: String) -> void: _answer())
 	_age.add_child(_year)
+	_news = CheckBox.new()
+	_news.text = "Tell me about challenges and new builds, once a week"
+	_news.tooltip_text = "At most one email a week. Stop it from any of them, or in Settings."
+	_news.button_pressed = false
+	_news.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_news.focus_mode = Control.FOCUS_NONE
+	_age.add_child(_news)
 	_age_go = Button.new()
 	_age_go.text = "Carry on"
 	_age_go.custom_minimum_size = Vector2(0, 36)
@@ -503,6 +514,8 @@ func _answer() -> void:
 	_age_go.disabled = true
 	_age_note.visible = false
 	var problem: String = await account.answer_age(month, int(typed))
+	if problem.is_empty() and account.over_13 == true and _news.button_pressed and _news.visible:
+		await account.choose_news(true)
 	_answering = false
 	_age_go.disabled = false
 	if not problem.is_empty():
@@ -528,13 +541,13 @@ func controls_by_name() -> Dictionary:
 	if _put_off.visible:
 		var asked_for: Dictionary = _form.controls_by_name() if _form.visible else {}
 		if _age.visible:
-			asked_for = {"age_year": _year, "age_go": _age_go}
+			asked_for = {"age_year": _year, "age_go": _age_go, "age_news": _news}
 			for at: int in _months.size():
 				asked_for["age_month_%d" % (at + 1)] = _months[at]
 		asked_for["signin_not_now"] = _put_off
 		return asked_for
 	if _age.visible:
-		var asked: Dictionary = {"age_year": _year, "age_go": _age_go}
+		var asked: Dictionary = {"age_year": _year, "age_go": _age_go, "age_news": _news}
 		for at: int in _months.size():
 			asked["age_month_%d" % (at + 1)] = _months[at]
 		return asked
@@ -630,6 +643,8 @@ func _follow() -> void:
 	_welcome.visible = welcoming
 	_thanks.visible = thanking
 	_age.visible = asking_age
+	# An orangecheck address takes no mail: no box to tick for it.
+	_news.visible = not account.email.to_lower().ends_with("@oc.brickworks.diy")
 	_refused.visible = told
 	_gone.visible = account.refused_now
 	_checking.visible = state == Account.State.CHECKING or waiting

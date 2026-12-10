@@ -219,6 +219,7 @@ through `cron_noted`), and the canary's are its own `canary_runs`.
 | `/api/plans/announce-due` | 8, 23, 38 and 53 past each hour | Announcements whose time came, each only as pressed (words changed since: held, and why written on it); then their mail, a few batches a round. Noted when it sent, mailed, failed or ran by hand |
 | `/api/plans/social-due` | every 15 minutes | The social desk: scheduled sends whose time came, each only as pressed; then each connected account's inbox and results. Noted when it sent, failed, ran by hand, or first after midnight |
 | `/api/plans/tally-daily` | 03:27 daily | Analytics: each day that is over added up once, and what was sent more than 30 days ago forgotten, a deleted account's rows with it |
+| `/api/plans/weekly-draft` | 06:07 Mondays | This week: the week's new builds, the challenge and Talk drafted under Announcements, to those who asked for news, for the owner's press; it never sends. Once a week (a second run finds its draft); a quiet week drafts nothing. Run now is safe |
 
 ### Outside services
 
@@ -765,7 +766,8 @@ unsubscribe and the Sent list, and news by email must go only to those who
 chose it, which the announcement's mail already keeps. A Mail › Compose beside
 it would have needed every one of those again.
 
-- **Who it is for.** The six audiences, and **People you pick**: find them by
+- **Who it is for.** The six audiences, **Who asked for news by email** (This
+  week's, below), and **People you pick**: find them by
   name, @handle or email as you type, press to pick, × to take one off (at
   most 500; a group is the way past that). The line under it says how many
   it reaches now and, apart, how many of them chose news by email; one line
@@ -815,3 +817,67 @@ every block and every mail kind in the template, then the ops against the
 file in a Postgres of its own), `tools/mail_desk_try.sql` on the project
 rolled back, and in a browser by `tools/web/mail_desk_flow.mjs` over a local
 relay (`--hold=announce`, MASTER_EMAIL a resend.dev throwaway).
+
+### This week (weekly, 2026-12-09)
+
+4 in 5 accounts were seen on one day only (growth1's FUNNEL.md). This is the
+one reason to come back that asks nothing of anybody who did not ask, and
+nothing goes without the owner's press.
+
+- **Who asked.** A new account is asked once, beside the age question, with
+  a box that is **unticked** until they tick it: "Tell me about challenges
+  and new builds, once a week" (the site's `web/sign-in.js`, the app's door
+  `src/ui/sign_in_gate.gd`). Ticked, it is kept as Settings › Email's News
+  from Brickworks (`POST /api/people?op=news`), and only once the age answer
+  lets them in: never for an account the answer ends. An orangecheck address,
+  which takes no mail, is not offered it. Anyone can change it in Settings,
+  and every mail's one-click unsubscribe turns it off.
+- **The audience.** Who it is for has a seventh kind, **Who asked for news by
+  email** (`{kind: "news"}`, `supabase/weekly.sql`): only those whose news is
+  on now, barred accounts left out as from every group. They see it on their
+  Notifications page and, as all news, by email.
+- **The Monday draft.** Mondays at 06:07 UTC the cron
+  (`/api/plans/weekly-draft`, `api/_weekly.js`) drafts **This week on
+  Brickworks** in the desk's one template: the builds listed in the gallery
+  that week, of which only those with their own picture are shown (at most
+  four, each a Model block, its picture and name the link; never one with
+  none, nor one whose picture is the site's share card or a flat fill under
+  8 KB, as the checks' models have), every other one counted on the button
+  under them ("See every new build, and 3 more"; "over 40" when a page of
+  forty is all that week's); the challenge open now with its entries
+  (and how many came that week) and the days left to enter; and Talk's
+  busiest threads begun that week: those somebody answered, the most
+  replies first (at most three, a line each, its title the link and its
+  replies), or with none answered the week's new ones under New in Talk,
+  or nothing; Everything in Talk a link. The challenge's count only above
+  0 ("“Winter village” is open for entries"). Two buttons and no more:
+  every new build, and the challenge. It reads only: the live pool's own
+  lists (gallery_models, talk2_list, challenge_shown with tests false; a
+  thread or challenge marked test dropped besides), never counting an
+  ended challenge. `tools/weekly_live_check.mjs`, run by hand (never in
+  the suite: merges must not wait on production), asks the live database
+  the same way, read only, and fails if any build, thread or challenge is a
+  test one or made at resend.dev; `--pool=tests` shows it failing. Run it
+  before the first Monday draft (14 December 2026) and after any change to
+  the letter's sources (2026-12-09: 16 builds, 0 threads, Winter village,
+  no test content). tests/test_weekly.py holds the same with fixtures: the
+  cron asks every source with tests false, drops a test thread or
+  challenge if one is returned, and the checks' pool keeps them. The same words for every
+  reader; why it came and their own unsubscribe are the template's foot. A
+  part the database cannot answer is left out and named in the run; a week
+  with nothing in it drafts nothing. Its maker is "This week's draft,
+  <Monday>", so a second run that week, or Run now under Site, makes no
+  second draft.
+- **The press.** It waits under Announcements as a draft like any other: the
+  owner reads it, changes what they like (the blocks, the audience, the
+  email box), looks at it as The email at 600 and 375 px, sends themself a
+  test, and presses Send. Nothing sends it but that press.
+
+`supabase/weekly.sql` widens the audience's check to take `news` and
+replaces `announce_audience` from production's body of 2026-12-09 with that
+one kind more (`supabase/later.tsv` keeps mail_desk.sql from being applied
+over it). Before it is applied, a draft to that audience is refused in words
+(503) and the cron's run says so. Proven by `tests/test_weekly.py`
+(`tests/fixtures/weekly/check.mjs`: the draft from a made-up week, then the
+audience, the cron, the desk and the press against the files in a Postgres of
+its own) and `tools/weekly_try.sql` on the project rolled back.

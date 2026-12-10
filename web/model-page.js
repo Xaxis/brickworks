@@ -88,7 +88,7 @@ function likeCount(n) {
   const cheers = entered?.querySelector("[data-cheers]");
   if (!cheers) return;
   cheers.hidden = !value;
-  cheers.textContent = ` · ${counted(value, "cheer")}`;
+  cheers.textContent = counted(value, "cheer");
 }
 
 /// The entry line's days left, by this browser's clock (its last day
@@ -99,7 +99,7 @@ function enteredDays() {
   if (!Number.isFinite(left)) return;
   if (left > 0) {
     const days = entered.querySelector("[data-left]");
-    if (days) days.textContent = ` · ${left > 1 ? say("{days} left", { days: counted(left, "day") }) : say("Last day")}`;
+    if (days) days.textContent = left > 1 ? say("{days} left", { days: counted(left, "day") }) : say("Last day");
     return;
   }
   entered.remove();
