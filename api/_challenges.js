@@ -59,7 +59,8 @@ import { bearer, isTestAccount, verify } from "./_auth.js";
 import { COLOUR_NAMES } from "./_colours.js";
 import { db, orUnknown } from "./_db.js";
 import { withFaces } from "./_faces.js";
-import { SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, inLanguage, siteWords, summary, testsAsked } from "./_directory.js";
+import { PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, forgetPages, inLanguage, siteWords, summary,
+  testsAsked } from "./_directory.js";
 import { brokenSaid as brokenWords, rulesSaid, say } from "./_card.js";
 import { promptAnswer, promptNow } from "./_prompts.js";
 import { keyed, readShard, shardOf } from "./_owned.js";
@@ -434,6 +435,30 @@ async function betweenOf(origin, tests, shown) {
   }
 }
 
+/// The challenge open now that model [id] is entered in, for its page's
+/// entry line and its Cheer (cheers, growth1's PLAN § 4): {id, title,
+/// ends_on, test, way}, or null when none is open, it is not in the one
+/// that is, or before challenges.sql. Read from what /challenge itself shows
+/// (challenge_page), [tests] the model's own flag: a test model is in a test
+/// challenge alone, and a real one is never asked of one. Read only.
+export async function enteredIn(id, tests = false) {
+  if (!ID.test(String(id || ""))) return null;
+  let page;
+  try {
+    page = await db("rpc/challenge_page", { method: "POST", body: { tests } });
+  } catch (trouble) {
+    if (missing(trouble)) return null;
+    throw trouble;
+  }
+  // Open is the database's word, by its days (challenge_today); a page kept
+  // past its last day drops the line in the browser (web/model-page.js).
+  if (!page || page.state !== "open" || !page.id || !DATE.test(String(page.ends_on || ""))) return null;
+  const entry = (page.entries || []).find((one) => one && one.model === id);
+  if (!entry) return null;
+  return { id: n(page.id), title: String(page.title), ends_on: String(page.ends_on), test: page.test === true,
+    way: entry.way === "assistant" ? "assistant" : "hand" };
+}
+
 /// What challenges [models] won, by model: Map id -> [{title, way, ends_on}].
 /// Empty before challenges.sql.
 export async function winsOf(models, tests = false) {
@@ -661,6 +686,9 @@ export async function enter(request, response) {
   const said = await db("rpc/challenge_enter_round", { method: "POST", body: entering }).catch((trouble) => (missing(trouble)
     ? db("rpc/challenge_enter", { method: "POST", body: entering }) : Promise.reject(trouble)));
   if (said?.entered) {
+    // Its page says it is entered, with Cheer (enteredIn): the copy the CDN
+    // kept, which said neither, out now.
+    await forgetPages([PAGE_TAGS.model(model)]);
     return response.status(201).json({ entered: true, challenge: n(said.challenge), title: String(said.title), way,
       label: WAYS[way] });
   }
@@ -681,6 +709,7 @@ export async function withdraw(request, response) {
   if (!ID.test(model)) throw new Unacceptable("name a model by its link's id");
   const gone = await db("rpc/challenge_withdraw", { method: "POST", body: { account: who.account, model_id: model } });
   if (gone !== true) return response.status(404).json({ error: "It is not in a challenge that is open." });
+  await forgetPages([PAGE_TAGS.model(model)]);
   return response.status(200).json({ model, withdrawn: true });
 }
 

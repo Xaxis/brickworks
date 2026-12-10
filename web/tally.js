@@ -305,11 +305,14 @@ const NOT_ACTS = new Set(["tally", "social_visit", "notice", "feed_count", "seen
 // to post a model elsewhere, taken, for each place (web/post-kit.js).
 const KIT_ACTS = ["share.kit_legomoc", "share.kit_lego", "share.kit_instagram", "share.kit_ideas", "share.kit_rebrickable",
   "share.kit_flickr"];
-// And these, each said by a page pushing its name to window.brickworksActs,
-// kept there until this has loaded (invitepage): a Build together link's own
-// page shown on a live invitation, and its Join the build pressed
-// (web/together-invite.js). tools/insights_names.py reads PAGE_ACTS.
-const PAGE_ACTS = ["together.invite_open", "together.invite_join"];
+// And these, each said by a page itself (invitepage, cheers): a Build together
+// link's own page shown on a live invitation and its Join the build pressed
+// (web/together-invite.js), and Share your entry once a model is entered in a
+// challenge (web/share-sheet.js saidAct). A page pushes the name to
+// window.brickworksActs (kept until this has loaded) or dispatches a
+// brickworks:act event; both land in said(). tools/insights_names.py reads
+// PAGE_ACTS.
+const PAGE_ACTS = ["together.invite_open", "together.invite_join", "share.entry"];
 
 /// The page's own fetch, watched for writes to the site's API: their name
 /// and op, whether they went, never what they sent or got; and the bearer
@@ -659,7 +662,7 @@ function start() {
       acted("act", name);
     });
     // An act a page says itself (PAGE_ACTS): those said before this loaded,
-    // then each as it is said.
+    // then each as it is said, by either route.
     const said = (name) => {
       if (!PAGE_ACTS.includes(String(name))) return;
       count("act", String(name), { ok: true });
@@ -668,6 +671,7 @@ function start() {
     const early = Array.isArray(window.brickworksActs) ? window.brickworksActs : [];
     window.brickworksActs = { push: said };
     early.forEach(said);
+    addEventListener("brickworks:act", (event) => said(String(event.detail?.name || "")));
   }
   setInterval(() => {
     if (queue.size || singles.length || seenNew.length || lastAct !== lastSent) send(false);
