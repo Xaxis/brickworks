@@ -14706,7 +14706,30 @@ func _maybe_join_together() -> void:
 	if secret == kept:
 		_bar.say("Back in the session: %s" % _store.title)
 		return
+	# Where the columns take turns (under SIDES_BOTH_FROM: a tablet, a small
+	# laptop), the session's tab opened would fold the parts to their rail,
+	# and the guest came in with no parts, no search and no colours
+	# (uxaudit7 #6). They land on Parts; who is here is the app bar's faces,
+	# and the session's tab is on the right rail, a press away.
+	if _columns == "turns" and _together_docks():
+		_land_joined_on_parts()
+		return
 	open_together()
+
+
+## A guest just in, where the columns take turns: Parts open beside the model,
+## Build together's tab lent to the right column (on its rail while that is
+## folded), and the status line saying where each is.
+func _land_joined_on_parts() -> void:
+	_make_together_dialog()
+	_frame.inspector.call("lend_together", _together_dialog)
+	_together_dialog.visible = true
+	if _frame.left != null:
+		_frame.left.call("choose", "Parts")
+	if not _bin_dock.is_open():
+		_bin_dock.set_open(true)
+	_show_rails()
+	_bar.say(tr("You are in the build: what you put down shows for everyone. Who is here and the chat: Build together, on the right."))
 
 
 ## The link the door was last put up for ([method _together_door]): once a link.

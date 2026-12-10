@@ -6993,13 +6993,13 @@ msgstr "absente de la bibliothèque"
 msgid "There is nothing on the baseplate yet to check against your collection."
 msgstr "Il n'y a encore rien sur la plaque de base à comparer à votre collection."
 
-msgid "%s needs %s pieces. Your collection is empty, so all of it is short — add what you own on the first page."
+msgid "%s needs %s parts. Your collection is empty, so all of it is short — add what you own on the first page."
 msgstr "%s demande %s pièces. Votre collection est vide, il manque donc tout — ajoutez ce que vous possédez sur la première page."
 
 msgid "This model"
 msgstr "Ce modèle"
 
-msgid "%s: you own all %s pieces it needs."
+msgid "%s: you own all %s parts it needs."
 msgstr "%s : vous possédez les %s pièces nécessaires."
 
 msgid "%s: %s pieces"
@@ -7035,7 +7035,7 @@ msgstr "encore %d à trouver"
 msgid "nothing is short, so there is nothing to order"
 msgstr "rien ne manque, il n'y a donc rien à commander"
 
-msgid "%s: %d pieces in %d lots"
+msgid "%s: %d parts in %d lots"
 msgstr "%s : %d pièces en %d lots"
 
 msgid "%d lots left off: %s"
@@ -22849,3 +22849,6 @@ msgstr "Votre commentaire va sur la page du modèle avec votre nom, et les répo
 
 msgid "Another model was opened meanwhile: press it again on the model you want."
 msgstr "Un autre modèle a été ouvert entre-temps : appuyez à nouveau sur le modèle voulu."
+
+msgid "You are in the build: what you put down shows for everyone. Who is here and the chat: Build together, on the right."
+msgstr "Vous êtes dans la construction : ce que vous posez s'affiche pour tous. Qui est là et la discussion : Construire ensemble, à droite."

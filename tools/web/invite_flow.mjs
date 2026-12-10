@@ -202,7 +202,9 @@ try {
 
   if (withStudio) {
     console.log("\n3. Join the build: the studio's way in, then in the session");
-    const { page: tab } = await invitePage(page, { width: 1280, height: 860 });
+    // At a tablet's 1024 x 768, light, where the side columns take turns: the
+    // guest came in with the parts folded to a rail (uxaudit7 #6).
+    const { page: tab } = await invitePage(page, { width: 1024, height: 768, dark: false });
     // Pressed as a person presses it, where it is drawn.
     const join = await tab.locator("#invite-join").boundingBox();
     await tab.evaluate(() => { window.addEventListener("pagehide", () => {
@@ -250,6 +252,17 @@ try {
     await wait(2000);
     await caughtUp(tab).catch(() => 0);
     await shot(tab, "3_in_the_session.png");
+    // Where the columns take turns, B lands on Parts, its search in reach, and
+    // the session a press away on the right rail (uxaudit7 #6).
+    const landed = await tab.evaluate(() => {
+      const st = window.brickworksState || {};
+      const named = window.brickworksControls || {};
+      return { columns: st.columns || {}, search: Boolean(named.parts_search),
+        together: Boolean(named.rail_right_together) };
+    });
+    check(`at 1024, B lands on Parts with its search (${JSON.stringify(landed.columns)})`,
+      landed.columns.share === "turns" && landed.columns.parts === true && landed.search);
+    check("...and Build together on the right rail, a press away", landed.together);
 
     console.log("\n4. Ann takes B out");
     const ann = await api("join", { s }, people.ann.access_token);
