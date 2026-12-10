@@ -1001,6 +1001,11 @@ declare -A CMD=(
   # what the browser's storage holds.
   [pfrev]="tools/web/pfrev_flow.mjs --url=$P $B --label=${TAG} --out=$S/${TAG}_pfrev"
   [pfrev2]="tools/web/pfrev2_flow.mjs --url=$P $B --label=${TAG} --out=$S/${TAG}_pfrev2"
+  # The drawing taken back (WEBGL_lose_context) with an edit not yet in the
+  # autosave: the studio opens again by itself once the browser's storage
+  # holds it, the same model drawn; a second loss in the tab waits on Reload
+  # (reds9: rel-m420 and rel-m424's placing lost theirs to SwiftShader).
+  [drawing_back]="tools/web/drawing_back_flow.mjs --url=$P $B --out=$S/${TAG}_drawing_back"
   # What a phone is told before the studio opens (phonetruth, docs/PHONE.md),
   # each in its case and in no other, at 1280 x 800, 390 x 844 (touch, three
   # to the point) and 820 x 1180 (touch): a model past the console's number
