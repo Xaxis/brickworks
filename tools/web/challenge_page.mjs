@@ -113,8 +113,13 @@ export function judged(d, want) {
     }
   }
   if (want.state === "open" && !want.signedIn) {
+    // Every card drawn: the groups shown (ways), the assistant's alone where
+    // it is turned on. The whole total counted the assistant's hidden one
+    // too, so the visitor at 390 px, assistant off, failed with one card of
+    // one (cheers, from e636c82af).
+    const drawnTotal = Object.values(counts).reduce((sum, n) => sum + n, 0);
     const buttons = Object.values(d.groups).flatMap((one) => one.entries.map((entry) => entry.button));
-    say(`Vote on every card for a visitor: ${JSON.stringify(buttons)}`, buttons.length === total && buttons.every((one) => one === "Vote"));
+    say(`Vote on every card for a visitor: ${JSON.stringify(buttons)}`, buttons.length === drawnTotal && buttons.every((one) => one === "Vote"));
   }
   if (want.state === "ended") {
     const won = (want.winners || []).map(([id, way, votes]) => [id, way, way === "assistant" ? "Winner, built with the assistant"

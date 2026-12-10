@@ -972,7 +972,7 @@
   "Press Enter a model and choose it. Up to three of yours.": "Tippe auf „Modell einreichen“ und wähle es aus. Bis zu drei von dir.",
   "The votes stay hidden until the challenge ends, so nobody follows the crowd. Then they are counted, and the most voted entry wins; a tie goes to the one entered first.": "Die Stimmen bleiben verborgen, bis der Wettbewerb endet, damit niemand der Menge folgt. Dann werden sie gezählt, und der Beitrag mit den meisten Stimmen gewinnt; bei Gleichstand der zuerst eingereichte.",
   "Some challenges run in rounds. Entries come in first. Then the judges, Brickworks or a guest judge named on the page, choose a shortlist of up to five. Then everyone votes once, for the shortlist alone.": "Manche Challenges laufen in Runden. Zuerst kommen die Beiträge. Dann wählt die Jury, Brickworks oder ein auf der Seite genannter Gastjuror, eine Auswahl von bis zu fünf. Danach stimmt jeder einmal ab, nur für die Auswahl.",
-  "People signed in and 13 or over vote, once in each group, and never for a model of their own. A vote cannot be moved once it is cast.":"Angemeldete Leute ab 13 stimmen ab, einmal in jeder Gruppe und nie für ein eigenes Modell. Eine abgegebene Stimme lässt sich nicht verschieben.",
+  "People signed in and 13 or over vote, once in each group, and never for a model of their own. A vote cannot be moved once it is cast.": "Angemeldete Leute ab 13 stimmen ab, einmal in jeder Gruppe und nie für ein eigenes Modell. Eine abgegebene Stimme lässt sich nicht verschieben.",
   "The votes stay hidden until the challenge ends, so nobody follows the crowd. Then they are counted, and the most voted entry in each group wins; a tie goes to the one entered first.": "Die Stimmen bleiben verborgen, bis der Wettbewerb endet, damit niemand der Menge folgt. Dann werden sie gezählt, und der Beitrag mit den meisten Stimmen in jeder Gruppe gewinnt; bei Gleichstand der zuerst eingereichte.",
   "How the rules are checked": "So werden die Regeln geprüft",
   "Brickworks checks every rule on the model as it was shared, when it is entered and again while the challenge runs. An entry whose newer version breaks one says so on its card, and is not counted.": "Brickworks prüft jede Regel am Modell, wie es geteilt wurde, beim Einreichen und erneut, solange der Wettbewerb läuft. Ein Beitrag, dessen neuere Version eine bricht, sagt das auf seiner Karte und wird nicht gezählt.",
@@ -1234,7 +1234,9 @@
   "You are invited to build a LEGO® model together on Brickworks, live: every part either of you puts down shows for both.": "Du bist eingeladen, auf Brickworks live gemeinsam ein LEGO® Modell zu bauen: Jedes Teil, das einer von euch setzt, sehen beide.",
   "Build with me on Brickworks": "Bau mit mir auf Brickworks",
   "You are invited to build a LEGO® model together, live: every part either of you puts down shows for both.": "Du bist eingeladen, live gemeinsam ein LEGO® Modell zu bauen: Jedes Teil, das einer von euch setzt, sehen beide.",
-  "The model, as the build began": "Das Modell, wie der Bau begann"
+  "The model, as the build began": "Das Modell, wie der Bau begann",
+  "Then Share your entry: the people you share it with cheer for it, and the most cheered lead the entries.": "Dann Beitrag teilen: Wer ihn von dir bekommt, feuert ihn an, und die meistangefeuerten stehen vorn.",
+  "A cheer is a like, shown to everyone while the challenge runs. Cheers order the entries and are never counted as votes.": "Anfeuern ist ein Like, für alle sichtbar, solange der Wettbewerb läuft. Es ordnet die Beiträge und zählt nie als Stimme."
  },
  "scripts": {
   "{name}: step-by-step instructions": "{name}: Bauanleitung Schritt für Schritt",
@@ -4737,6 +4739,20 @@
   "Build together": "Gemeinsam bauen",
   "It is your build. Send this page’s link to whoever you want to build it with.": "Es ist dein Bau. Schick den Link dieser Seite an alle, mit denen du ihn bauen willst.",
   "Back to the build": "Zurück zum Bau",
-  "You are in this build already.": "Du baust hier schon mit."
+  "You are in this build already.": "Du baust hier schon mit.",
+  "Share your entry: the people you share it with can cheer for it, and the challenge’s page shows its cheers.": "Teile deinen Beitrag: Wer ihn von dir bekommt, kann ihn anfeuern, und die Seite des Wettbewerbs zeigt, wie oft.",
+  "Share your entry": "Beitrag teilen",
+  "{name}, my entry in {challenge} on Brickworks: cheer for it": "{name}, mein Beitrag zu {challenge} auf Brickworks: feuer ihn an",
+  "Its link opens your entry’s page, where anybody can turn it in 3D and cheer for it.": "Der Link öffnet die Seite deines Beitrags, wo ihn jeder in 3D drehen und anfeuern kann.",
+  "Most cheered": "Meistangefeuert",
+  "cheer": "Anfeuerung",
+  "cheers": "Anfeuerungen",
+  "Cheer": "Anfeuern",
+  "{days} left": "noch {days}",
+  "Sign in to cheer for {name}’s entry: we email you a code, no password.": "Melde dich an, um den Beitrag von {name} anzufeuern: Wir schicken dir einen Code per E-Mail, kein Passwort.",
+  "Sign in to cheer for this entry: we email you a code, no password.": "Melde dich an, um diesen Beitrag anzufeuern: Wir schicken dir einen Code per E-Mail, kein Passwort.",
+  "Entered in {challenge}": "Beitrag zu {challenge}",
+  "Cheer for it: a like the challenge shows. Cheers are not votes.": "Feuer ihn an: ein Like, das der Wettbewerb zeigt. Anfeuern ist keine Stimme.",
+  "{name}, an entry in {challenge} on Brickworks: cheer for it": "{name}, ein Beitrag zu {challenge} auf Brickworks: feuer ihn an"
  }
 }

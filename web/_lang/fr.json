@@ -972,7 +972,7 @@
   "Press Enter a model and choose it. Up to three of yours.": "Appuyez sur « Inscrire un modèle » et choisissez-le. Jusqu’à trois des vôtres.",
   "The votes stay hidden until the challenge ends, so nobody follows the crowd. Then they are counted, and the most voted entry wins; a tie goes to the one entered first.": "Les votes restent cachés jusqu’à la fin du défi, pour que personne ne suive la foule. Ils sont alors comptés, et la participation la plus votée gagne ; en cas d’égalité, celle inscrite en premier.",
   "Some challenges run in rounds. Entries come in first. Then the judges, Brickworks or a guest judge named on the page, choose a shortlist of up to five. Then everyone votes once, for the shortlist alone.": "Certains défis se déroulent en manches. Les participations arrivent d’abord. Puis le jury, Brickworks ou un juré invité nommé sur la page, choisit une sélection de cinq au plus. Ensuite, chacun vote une fois, pour la sélection seule.",
-  "People signed in and 13 or over vote, once in each group, and never for a model of their own. A vote cannot be moved once it is cast.":"Les personnes connectées de 13 ans ou plus votent, une fois dans chaque groupe, et jamais pour un modèle à elles. Un vote ne peut plus être déplacé une fois donné.",
+  "People signed in and 13 or over vote, once in each group, and never for a model of their own. A vote cannot be moved once it is cast.": "Les personnes connectées de 13 ans ou plus votent, une fois dans chaque groupe, et jamais pour un modèle à elles. Un vote ne peut plus être déplacé une fois donné.",
   "The votes stay hidden until the challenge ends, so nobody follows the crowd. Then they are counted, and the most voted entry in each group wins; a tie goes to the one entered first.": "Les votes restent cachés jusqu’à la fin du défi, pour que personne ne suive la foule. Ils sont alors comptés, et la participation la plus votée de chaque groupe gagne ; en cas d’égalité, celle inscrite en premier.",
   "How the rules are checked": "Comment les règles sont vérifiées",
   "Brickworks checks every rule on the model as it was shared, when it is entered and again while the challenge runs. An entry whose newer version breaks one says so on its card, and is not counted.": "Brickworks vérifie chaque règle sur le modèle tel qu’il a été partagé, à l’inscription puis tant que le défi dure. Une participation dont une version plus récente en enfreint une le dit sur sa carte, et n’est pas comptée.",
@@ -1234,7 +1234,9 @@
   "You are invited to build a LEGO® model together on Brickworks, live: every part either of you puts down shows for both.": "Vous êtes invité à construire ensemble un modèle LEGO® sur Brickworks, en direct : chaque pièce que l’un de vous pose apparaît pour les deux.",
   "Build with me on Brickworks": "Construis avec moi sur Brickworks",
   "You are invited to build a LEGO® model together, live: every part either of you puts down shows for both.": "Vous êtes invité à construire ensemble un modèle LEGO®, en direct : chaque pièce que l’un de vous pose apparaît pour les deux.",
-  "The model, as the build began": "Le modèle, au début de la construction"
+  "The model, as the build began": "Le modèle, au début de la construction",
+  "Then Share your entry: the people you share it with cheer for it, and the most cheered lead the entries.": "Puis Partager votre participation : ceux à qui vous l’envoyez l’encouragent, et les plus encouragées passent en tête.",
+  "A cheer is a like, shown to everyone while the challenge runs. Cheers order the entries and are never counted as votes.": "Un encouragement est un j’aime, visible de tous tant que le défi dure. Les encouragements classent les participations et ne comptent jamais comme des votes."
  },
  "scripts": {
   "{name}: step-by-step instructions": "{name} : instructions étape par étape",
@@ -4737,6 +4739,20 @@
   "Build together": "Construire ensemble",
   "It is your build. Send this page’s link to whoever you want to build it with.": "C’est votre construction. Envoyez le lien de cette page à qui vous voulez pour la construire ensemble.",
   "Back to the build": "Retour à la construction",
-  "You are in this build already.": "Vous participez déjà à cette construction."
+  "You are in this build already.": "Vous participez déjà à cette construction.",
+  "Share your entry: the people you share it with can cheer for it, and the challenge’s page shows its cheers.": "Partagez votre participation : ceux à qui vous l’envoyez peuvent l’encourager, et la page du défi montre ses encouragements.",
+  "Share your entry": "Partager votre participation",
+  "{name}, my entry in {challenge} on Brickworks: cheer for it": "{name}, ma participation à {challenge} sur Brickworks : encouragez-la",
+  "Its link opens your entry’s page, where anybody can turn it in 3D and cheer for it.": "Son lien ouvre la page de votre participation, où chacun peut la tourner en 3D et l’encourager.",
+  "Most cheered": "Plus encouragées",
+  "cheer": "encouragement",
+  "cheers": "encouragements",
+  "Cheer": "Encourager",
+  "{days} left": "encore {days}",
+  "Sign in to cheer for {name}’s entry: we email you a code, no password.": "Connectez-vous pour encourager la participation de {name} : nous vous envoyons un code par e-mail, sans mot de passe.",
+  "Sign in to cheer for this entry: we email you a code, no password.": "Connectez-vous pour encourager cette participation : nous vous envoyons un code par e-mail, sans mot de passe.",
+  "Entered in {challenge}": "Participe à {challenge}",
+  "Cheer for it: a like the challenge shows. Cheers are not votes.": "Encouragez-la : un j’aime que le défi affiche. Un encouragement n’est pas un vote.",
+  "{name}, an entry in {challenge} on Brickworks: cheer for it": "{name}, une participation à {challenge} sur Brickworks : encouragez-la"
  }
 }

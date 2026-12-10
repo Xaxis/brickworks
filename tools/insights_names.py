@@ -87,7 +87,7 @@ def acts() -> set[str]:
     out = {"account.signed_in"}
     # The acts a page says itself (a kit to post a model elsewhere, taken).
     out.update(re.findall(r'"(share\.kit_[a-z]+)"', re.search(r"const KIT_ACTS = \[([^\]]+)\]", src).group(1)))
-    # And those a page pushes to window.brickworksActs (invitepage).
+    # And those a page pushes to window.brickworksActs (invitepage, cheers).
     out.update(re.findall(r'"([a-z]+\.[a-z_]+)"', re.search(r"const PAGE_ACTS = \[([^\]]+)\]", src).group(1)))
     for fn in fns:
         files = [ROOT / "api" / f"{fn}.js"]
