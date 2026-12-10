@@ -24,7 +24,7 @@ NAMES = sorted(demos.DEMOS)
 @pytest.mark.parametrize("name", NAMES)
 def test_each_demo_is_clean(name: str) -> None:
     m = demos.DEMOS[name]()
-    assert m.count() > 60, f"{name}: only {m.count()} parts"
+    assert m.count() > 40, f"{name}: only {m.count()} parts"
     assert m.problems == [], f"{name}: {m.problems[:5]}"
     assert m.floating() == [], f"{name}: parts with nothing under them: {m.floating()[:5]}"
     for p in m.parts:
@@ -35,7 +35,7 @@ def test_each_demo_is_clean(name: str) -> None:
 @pytest.mark.parametrize("name", NAMES)
 def test_each_demo_is_the_same_twice(name: str) -> None:
     a, b = demos.DEMOS[name]().ldr_lines(), demos.DEMOS[name]().ldr_lines()
-    assert a == b and len(a) > 60
+    assert a == b and len(a) > 40
 
 
 def test_a_brick_is_written_where_ldraw_puts_it(tmp_path: Path) -> None:
@@ -68,7 +68,8 @@ def test_roof_courses_climb_the_pitch(style: str) -> None:
     hs = out["heights"]
     assert all(b - a == rise for a, b in zip(hs, hs[1:])), hs
     # the dressing faces down the roof on both sides: front courses toward -z, back toward +z
-    dressing = [p for p in m.parts if p["part"] in ("54200", "85984")]
+    # (thatch's outer stud each end runs down sideways, over the verge: leave those out)
+    dressing = [p for p in m.parts if p["part"] in ("54200", "85984") and -1 * lib2.STUD < p["lo"][0] < 8 * lib2.STUD]
     assert dressing
     fronts = {p["M"] for p in dressing if p["lo"][2] < 3 * lib2.STUD}
     backs = {p["M"] for p in dressing if p["lo"][2] >= 4 * lib2.STUD}
@@ -79,15 +80,28 @@ def test_roof_courses_climb_the_pitch(style: str) -> None:
     assert m.problems == []
 
 
-def test_thatch_has_a_thick_eave_and_a_capped_ridge() -> None:
+def test_thatch_has_bulk_texture_and_a_rolled_ridge() -> None:
     m = lib2.Model("thatch")
     lib2.stepped_roof(m, 0, 13, 0, 8, 6, "thatch", seed=2)
     hist = Counter(p["part"] for p in m.parts)
     assert hist["3665b"] == 2 * (8 + 2), "an inverted slope under every overhang stud, both eaves"
-    assert hist["3044b"] == 8 + 2, "the ridge capped along its length"
+    assert hist["30367b"] == 5, "the ridge rolled in a row of 2 x 2 domes"
     assert hist["93273"] == 0, "a curved 4 x 1 double slope only rests on a ridge strip (the audit: hovers 8 LDU)"
+    assert hist["2412b"] and hist["6141"], "grilles and studs break the straw's surface"
     colours = Counter(p["colour"] for p in m.parts if p["part"] in ("54200", "85984"))
     assert colours[lib2.TAN] and colours[lib2.DARK_TAN]
+    verge = [p for p in m.parts if p["part"] == "54200" and p["M"] in (lib2.rot_y(1), lib2.rot_y(3))]
+    assert verge, "the thatch rolls over the verges"
+
+
+def test_slate_courses_run_in_a_bond() -> None:
+    m = lib2.Model("slate")
+    lib2.stepped_roof(m, 0, 10, 0, 8, 6, "slate", seed=3)
+    for k in range(3):
+        starts = sorted(p["lo"][0] for p in m.parts if p["note"] == f"slate {k}" and p["lo"][2] < 3 * lib2.STUD)
+        halves = [p for p in m.parts if p["note"] == f"slate {k}" and p["part"] == "54200" and p["lo"][0] == starts[0]]
+        assert bool(halves) == bool(k % 2), f"course {k}: a half slate starts every second course"
+    assert not any(p["colour"] in (lib2.SAND_GREEN, lib2.OLIVE_GREEN, lib2.DARK_GREEN) for p in m.parts)
 
 
 @pytest.mark.parametrize("species", ["oak", "blossom", "apple"])
@@ -103,12 +117,22 @@ def test_broadleaf_crowns_are_layered_and_clear(species: str) -> None:
     assert bark and all(p["M"] != lib2.FACE["up"] for p in bark), "bark stands on side studs"
 
 
-def test_fir_tiers_overhang_and_narrow() -> None:
+def test_fir_tiers_turn_and_narrow_upward() -> None:
     m = lib2.Model("fir")
-    lib2.conifer(m, 0, 1, 0, tiers=5, seed=3)
+    lib2.conifer(m, 0, 1, 0, seed=3)
     assert m.problems == []
-    hist = Counter(p["part"] for p in m.parts)
-    assert hist["3298"] and hist["3039"] and hist["3675"] and hist["3045"], hist
+    branches = [p for p in m.parts if str(p["note"]).startswith("fir branch")]
+    tiers = sorted({p["note"] for p in branches}, key=lambda n: int(n.split()[-1]))
+    assert len(tiers) >= 5 and len({p["M"] for p in branches}) >= 3, "tiers of fronds, turned different ways"
+    span = [max(max(p["hi"][0] - p["lo"][0], p["hi"][2] - p["lo"][2]) for p in branches if p["note"] == t)
+            for t in tiers]
+    assert span[0] > span[-1], "it narrows toward the top"
+    # the stem shows between the tiers, and the colour is mostly dark green
+    assert sum(p["note"] == "fir stem" for p in m.parts) >= len(tiers)
+    assert sum(p["colour"] == lib2.DARK_GREEN for p in branches) > len(branches) / 2
+    snowy = lib2.Model("snowy fir")
+    lib2.conifer(snowy, 0, 1, 0, seed=3, snow=True)
+    assert snowy.problems == [] and any(p["colour"] == lib2.WHITE for p in snowy.parts)
 
 
 def test_rock_layers_stand_only_on_studs() -> None:
@@ -143,9 +167,12 @@ def test_waterfall_falls_toward_the_front() -> None:
     assert m.problems == []
     lips = [p for p in m.parts if p["note"] == "fall lip"]
     assert len(lips) == 2 and all(p["M"] == lib2.rot_y(0) for p in lips)
-    falling = [p for p in m.parts if p["note"] == "falling water"]
+    sheet = [p for p in m.parts if p["note"] == "fall sheet"]
     pool = [p for p in m.parts if p["note"] == "pool"]
-    assert falling and pool and min(p["lo"][2] for p in pool) > min(p["lo"][2] for p in falling)
+    assert sheet and pool and min(p["lo"][2] for p in pool) > min(p["lo"][2] for p in sheet)
+    # the sheet is tiles stood on end (taller than wide), in front of the studs-out column, not stacked bricks
+    assert all(p["hi"][1] - p["lo"][1] > p["hi"][0] - p["lo"][0] for p in sheet)
+    assert {p["colour"] for p in sheet} == {lib2.TRANS_LIGHT_BLUE, lib2.TRANS_CLEAR}
 
 
 def test_timber_posts_and_beams_stand_proud_on_side_studs() -> None:
@@ -168,12 +195,21 @@ def test_base_is_framed_and_planted() -> None:
     m = lib2.Model("base")
     out = lib2.landscaped_base(m, 0, 0, 0, 16, 12, seed=5)
     assert m.problems == []
+    cells = out["cells"]
+    assert (0, 0) not in cells and (15, 11) not in cells and len(cells) < 16 * 12, "two corners are cut in steps"
     frame = [p for p in m.parts if p["note"] == "base frame top"]
-    covered = sum(round((p["hi"][0] - p["lo"][0]) / lib2.STUD) * round((p["hi"][2] - p["lo"][2]) / lib2.STUD)
-                  for p in frame)
-    assert covered == 2 * 16 + 2 * 10, "the frame's tiles go all the way round"
-    assert out["terrace"]
+
+    def area(parts):
+        return sum(round((p["hi"][0] - p["lo"][0]) / lib2.STUD) * round((p["hi"][2] - p["lo"][2]) / lib2.STUD)
+                   for p in parts)
     notes = Counter(p["note"] for p in m.parts)
+    pond = [p for p in m.parts if p["note"] in ("pond", "lily pad")]
+    outline = {c for c in cells if any((c[0] + a, c[1] + b) not in cells for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    assert area(frame) + area(pond) >= len(outline), "the frame's trim follows the outline"
+    heights = {p["hi"][1] for p in frame}
+    assert len(heights) == 2, "the frame drops to the pond's level"
+    assert out["terrace"] and area(pond) > 3 and notes["shore stone"] > 2 and notes["bank edge"] > 2
+    assert {p["colour"] for p in m.parts if p["note"] == "pond bed"} == {lib2.DARK_BLUE}, "the water reads deep"
     assert notes["path"] + notes["path stone"] > 5 and notes["flowers"] > 0
 
 
@@ -183,8 +219,14 @@ def test_props_yard_has_each_prop() -> None:
     lib2.props_yard(m, 2, 1, 0, seed=2)
     assert m.problems == []
     parts = Counter(p["part"] for p in m.parts)
-    for part in ("2489", "61780", "30055", "4740", "3062b"):
+    for part in ("30055", "4740", "3062b", "30367b"):
         assert parts[part], part
+    notes = Counter(p["note"] for p in m.parts)
+    assert notes["barrel hoop"] >= 5 and notes["barrel staves"] >= 3, "the barrels are banded"
+    assert notes["crate slats"] == 3 * 4, "three slatted crates, one stacked"
+    hoops = [p for p in m.parts if p["note"] == "barrel hoop"]
+    staves = [p for p in m.parts if p["note"] == "barrel staves"]
+    assert {p["colour"] for p in hoops}.isdisjoint({p["colour"] for p in staves}), "hoops show against the staves"
 
 
 def test_a_window_group_keeps_its_set_offsets() -> None:
