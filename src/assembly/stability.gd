@@ -121,6 +121,11 @@ class Report extends RefCounted:
 	## there is no pose to weigh, rather than weigh the same again: on
 	## Orthanc that was 2 s of its 4.8 (bigmodels2).
 	var balance: Balance.Report = null
+	## ...and the tree of what holds what it was weighed by (Balance.past):
+	## Fix it reads what comes off with a weak joint from it rather than read
+	## the model's joints again, a third of its look on the corner shop
+	## (fixit). Its lattice and library let go of: only the tree is kept.
+	var tree: Balance = null
 
 	func is_stable() -> bool:
 		return risks.is_empty()
@@ -235,10 +240,15 @@ const ON_A_WORKER_FROM := 600
 ## one (Main.weigh_joints). [param meanwhile] is called on the window's own
 ## thread while the worker reads: Check stability finds the poses to weigh
 ## then (Poser), which on Orthanc was a second of its own. Null when the
-## library had to add a part meanwhile. In one go on a small model, or with
-## no threads, [param meanwhile] first.
+## library had to add a part meanwhile. In one go on a small model; with no
+## threads a slice a frame ([method check_stepped]), null when the model
+## changed meanwhile; [param meanwhile] first in both.
 func check_paced(world: BrickWorld, meanwhile: Callable = Callable()) -> Report:
-	if world.brick_count() < ON_A_WORKER_FROM or OS.has_feature("nothreads"):
+	if OS.has_feature("nothreads"):
+		if meanwhile.is_valid():
+			meanwhile.call()
+		return await check_stepped(world)
+	if world.brick_count() < ON_A_WORKER_FROM:
 		if meanwhile.is_valid():
 			meanwhile.call()
 		return check(world)
@@ -265,46 +275,348 @@ func check_paced(world: BrickWorld, meanwhile: Callable = Callable()) -> Report:
 	return weighed[0]
 
 
-## Check a model. Returns the joints that would fail, weakest first.
+## Check a model. Returns the joints that would fail, weakest first. Null
+## when [member stopped] was asked meanwhile.
 func check(world: BrickWorld) -> Report:
-	var report := Report.new()
-	var bricks: Array = world.bricks()
-	if bricks.is_empty():
-		return report
+	var weighing := Weighing.new(self, world)
+	weighing.step(0)
+	return weighing.report
 
-	# Mass per brick, once.
-	var mass: Dictionary = {}          ## id -> grams
-	for item: Variant in bricks:
-		var brick: BrickWorld.Brick = item
-		var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
-		if info == null:
+
+## How long a slice of [method check_stepped] runs at the least, usec: half a
+## frame at sixty.
+const STEP_US := 8000
+## ...and an eighth of the frame where frames are slow, up to FramePace's
+## 50 ms: at 8 ms a frame, a WebKit drawing Orthanc in software (frames of
+## 0.66 s) took two minutes to answer (paceweigh).
+const STEP_SHARE := 8
+
+
+## A slice of [method check_stepped] (and of ModelPace's work) as the frames
+## run now, usec.
+static func step_us() -> int:
+	return FramePace._slice(STEP_US, STEP_SHARE)
+
+
+## [method check] a slice a frame on the window's own thread, for an engine
+## with no threads, where it took the whole frame: the corner shop's 797
+## parts held the window 0.6 s at every edit and Orthanc's 10,101 5 to 6 s
+## (paceweigh, 2026-12-10). Each slice runs until [constant STEP_US] is spent
+## (FramePace's longer slice with nobody watching) and gives the frame back,
+## so the window draws and answers while it weighs. The same steps as
+## [method check] in the same order, so the same answer (Weighing). Null when
+## the model, its lattice or the model open changed before it was done, or
+## [member stopped] was asked: a newer edit supersedes it, and the caller
+## weighs again.
+func check_stepped(world: BrickWorld) -> Report:
+	# A judge of its own: what this one is set to may change meanwhile (the
+	# status bar's weighing and Check stability share one).
+	var judge := Stability.new()
+	judge.library = library
+	judge.lattice = lattice
+	judge.floor_ids = floor_ids.duplicate()
+	judge.with_margins = with_margins
+	# A stop of its own, asked when the model changes under its margins: one
+	# shared stays asked for every check after it.
+	judge.stop = WorkerTasks.Stop.new()
+	var weighing := Weighing.new(judge, world, true)
+	weighing.margins_paced = true
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	while not weighing.step(Time.get_ticks_usec() + step_us()):
+		if weighing.margins_due():
+			# Stress's and Check stability's margins (Balance.measure) a slice
+			# a frame too: in one go, 2 to 3 s of one frame on Orthanc.
+			var pace := ModelPace.new(world, judge.lattice, judge.stop, &"weigh.margins")
+			await judge._weigh_margins_paced(weighing.bricks(), weighing.graph(), weighing.report, pace)
+			pace.ended()
+			weighing.margins_weighed()
 			continue
-		mass[brick.id] = grams(info)
-		report.total_grams += mass[brick.id]
+		# Work going on, though nothing is drawn until it is done: frames at
+		# full rate, not a model standing still's.
+		IdleDraw.keep_awake()
+		await tree.process_frame
+	return weighing.report
 
-	var graph: Dictionary = contacts(bricks)
-	if stopped:
-		return null
-	var above: Dictionary = graph["above"]
-	var boxes_of: Dictionary = graph["boxes"]
-	for item: Variant in bricks:
-		if above.has((item as BrickWorld.Brick).id):
-			report.joints += 1
 
-	_check_levels(world, mass, boxes_of, report)
-	if stopped:
-		return null
-	_check_tipping(bricks, mass, boxes_of, report)
-	if with_margins:
-		_weigh_margins(bricks, graph, report)
-		if stopped:
-			return null
+## Whether [param until] (Time.get_ticks_usec) has passed; never where it is 0.
+static func _spent(until: int) -> bool:
+	return until > 0 and Time.get_ticks_usec() > until
 
-	report.risks.sort_custom(func(a: Risk, b: Risk) -> bool:
-		return a.margin < b.margin)
-	if not report.risks.is_empty():
-		report.weakest = report.risks[0]
-	return report
+
+## One weighing of a model ([method check]) in steps, each stopping once a
+## time given has passed and the next going on from where it stopped: run to
+## its end in one step by [method check], a slice a frame by
+## [method check_stepped]. Every loop of the check keeps its place here, so a
+## weighing in slices reads the parts in the same order and adds the same
+## numbers in the same order as one in one go: the same answer to the bit.
+class Weighing extends RefCounted:
+	## The answer once [member done]: null when stopped or superseded.
+	var report: Stability.Report = Stability.Report.new()
+	var done: bool = false
+	## How many steps it took: a frame each, paced.
+	var steps: int = 0
+	## Each phase's longest run in one step, usec (paceweigh_probe).
+	var longest_us := PackedInt64Array([0, 0, 0, 0, 0, 0, 0, 0])
+	var _judge: Stability
+	var _world: BrickWorld
+	## Whether the model can change between steps: given up then, if it did.
+	var _watched: bool
+	var _revision: int = 0
+	var _generation: int = 0
+	var _lattice_revision: int = 0
+	var _phase: int = 0
+	var _at: int = 0
+	var _bricks: Array = []
+	var _mass: Dictionary = {}          ## id -> grams
+	var _contacts: Stability.Contacts = null
+	var _graph: Dictionary = {}
+	var _levels: Stability.Levels = null
+	## Whether it tips: the model's own boxes, its weight and where it acts.
+	var _model: Dictionary = {}
+	var _grams: float = 0.0
+	var _weighted := Vector3.ZERO
+	var _sub: int = 0
+	var _ids: Array = []
+	var _lowest: int = 0x7FFFFFFF
+	var _points := PackedVector2Array()
+	## Paced, what it read, emptied a slice at a time once it is answered.
+	var _letting: Array = []
+	## Whether the margins are weighed by the caller, a slice a frame
+	## (check_stepped), rather than in one step here.
+	var margins_paced: bool = false
+	var _margins_done: bool = false
+
+	## Whether it waits for its margins to be weighed (margins_paced).
+	func margins_due() -> bool:
+		return margins_paced and not done and _phase == 5 and _judge.with_margins and not _margins_done
+
+	## Its margins weighed into [member report] by the caller.
+	func margins_weighed() -> void:
+		_margins_done = true
+
+	## The parts it weighs, and what rests on what, for its margins.
+	func bricks() -> Array:
+		return _bricks
+
+	func graph() -> Dictionary:
+		return _graph
+
+	func _init(judge: Stability, world: BrickWorld, watched: bool = false) -> void:
+		_judge = judge
+		_world = world
+		_watched = watched
+		_revision = world.revision
+		_generation = world.generation()
+		_lattice_revision = judge.lattice.revision if judge.lattice != null else 0
+
+	## Weigh on until [param until] (Time.get_ticks_usec) has passed, or to
+	## the end where it is 0: whether it is done.
+	func step(until: int) -> bool:
+		if done:
+			return true
+		steps += 1
+		if _watched and _phase < LET_GO and (not is_instance_valid(_world) \
+				or _world.revision != _revision or _world.generation() != _generation \
+				or _judge.lattice != null and _judge.lattice.revision != _lattice_revision):
+			_end(false)
+		while not done:
+			var began: int = Time.get_ticks_usec()
+			var phase: int = _phase
+			var finished: bool = _run(until)
+			FrameLaps.add(PHASE_LAPS[phase], began)
+			longest_us[phase] = maxi(longest_us[phase], Time.get_ticks_usec() - began)
+			if not finished:
+				return false
+			# A phase that ended it moved on itself (_end).
+			if _phase == phase:
+				_phase += 1
+				_at = 0
+		return true
+
+	const PHASE_LAPS: Array[StringName] = [&"weigh.mass", &"weigh.contacts", &"weigh.joints",
+		&"weigh.levels", &"weigh.tipping", &"weigh.margins", &"weigh.sort", &"weigh.let_go"]
+	## The last phase, paced only: what it read let go of a slice at a time.
+	const LET_GO := 7
+
+	## This phase on until [param until]: whether it is finished.
+	func _run(until: int) -> bool:
+		match _phase:
+			0:
+				# Mass per brick, once.
+				if _at == 0:
+					_bricks = _world.bricks()
+					if _bricks.is_empty():
+						return _end(true)
+				while _at < _bricks.size():
+					var brick: BrickWorld.Brick = _bricks[_at]
+					_at += 1
+					var info: PartLibrary.PartInfo = _judge.library.parts.get(brick.part_id)
+					if info != null:
+						_mass[brick.id] = Stability.grams(info)
+						report.total_grams += _mass[brick.id]
+					if (_at & 31) == 0 and _at < _bricks.size() and Stability._spent(until):
+						return false
+				return true
+			1:
+				if _contacts == null:
+					_contacts = Stability.Contacts.new(_judge, _bricks)
+				if not _contacts.step(until):
+					return false
+				_graph = _contacts.graph()
+				if _judge.stopped:
+					return _end(false)
+				return true
+			2:
+				var above: Dictionary = _graph["above"]
+				while _at < _bricks.size():
+					if above.has((_bricks[_at] as BrickWorld.Brick).id):
+						report.joints += 1
+					_at += 1
+					if (_at & 255) == 0 and _at < _bricks.size() and Stability._spent(until):
+						return false
+				return true
+			3:
+				if _levels == null:
+					_levels = Stability.Levels.new(_judge, _world, _mass, _graph["boxes"], report)
+				if not _levels.step(until):
+					return false
+				return _end(false) if _judge.stopped else true
+			4:
+				return _tipping(until)
+			5:
+				if _judge.with_margins:
+					# Paced, weighed a slice a frame by check_stepped, which
+					# says when (margins_weighed).
+					if margins_paced and not _margins_done:
+						return false
+					if not margins_paced:
+						_judge._weigh_margins(_bricks, _graph, report)
+					if _judge.stopped:
+						return _end(false)
+				return true
+			6:
+				report.risks.sort_custom(func(a: Stability.Risk, b: Stability.Risk) -> bool:
+					return a.margin < b.margin)
+				if not report.risks.is_empty():
+					report.weakest = report.risks[0]
+				return _end(true)
+			_:
+				return _let_go(until)
+
+	## Whether the whole tips over on what it stands on, a part at a time:
+	## the model's weight and where it acts, then what it stands on as
+	## Balance.support_of finds it (its lowest cell, then the corners of each
+	## box on it), then the hull in one go (Stability._tips). Whether it is
+	## finished.
+	func _tipping(until: int) -> bool:
+		var boxes_of: Dictionary = _graph["boxes"]
+		if _sub == 0:
+			while _at < _bricks.size():
+				var brick: BrickWorld.Brick = _bricks[_at]
+				_at += 1
+				if not _judge.floor_ids.has(brick.id) and boxes_of.has(brick.id):
+					_model[brick.id] = boxes_of[brick.id]
+					var own: float = _mass.get(brick.id, 0.0)
+					_grams += own
+					_weighted += _judge._middle(brick) * own
+				if (_at & 15) == 0 and _at < _bricks.size() and Stability._spent(until):
+					return false
+			if _grams <= 0.0:
+				return true
+			_ids = _model.keys()
+			_lowest = 0x7FFFFFFF
+			_sub = 1
+			_at = 0
+		if _sub == 1:
+			while _at < _ids.size():
+				var packed: PackedInt32Array = _model[_ids[_at]]
+				_at += 1
+				for at: int in range(0, packed.size(), 6):
+					_lowest = mini(_lowest, packed[at + 1])
+				if (_at & 63) == 0 and _at < _ids.size() and Stability._spent(until):
+					return false
+			# What is below the floor's top is in it: a string hanging
+			# through the baseplate is not what the model stands on
+			# (Balance.floor_top).
+			var floor_top: int = _judge._floor_top(boxes_of)
+			if floor_top != 0x7FFFFFFF and _lowest != 0x7FFFFFFF and _lowest < floor_top:
+				_lowest = floor_top
+			if _lowest == 0x7FFFFFFF:
+				return true
+			_sub = 2
+			_at = 0
+		if _sub == 2:
+			while _at < _ids.size():
+				var packed: PackedInt32Array = _model[_ids[_at]]
+				_at += 1
+				for at: int in range(0, packed.size(), 6):
+					if packed[at + 1] > _lowest + Balance.ON_FLOOR:
+						continue
+					var x0: float = packed[at] * BrickLattice.CELL
+					var z0: float = packed[at + 2] * BrickLattice.CELL
+					var x1: float = packed[at + 3] * BrickLattice.CELL
+					var z1: float = packed[at + 5] * BrickLattice.CELL
+					_points.append_array([Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1),
+						Vector2(x0, z1)])
+				if (_at & 63) == 0 and _at < _ids.size() and Stability._spent(until):
+					return false
+			_sub = 3
+		var hull: PackedVector2Array = Geometry2D.convex_hull(_points)
+		if hull.size() > 1 and hull[0].is_equal_approx(hull[hull.size() - 1]):
+			hull.resize(hull.size() - 1)
+		_judge._tips(hull, _grams, _weighted, report)
+		_ids = []
+		_points = PackedVector2Array()
+		return true
+
+	## Answered: with its report when [param answered], null otherwise. Paced,
+	## then what it read let go of a slice at a time ([method _let_go]): let go
+	## of at once, Orthanc's contacts were 30 to 80 ms of one frame natively.
+	## Done at once otherwise, as one go always was.
+	func _end(answered: bool) -> bool:
+		if not answered:
+			report = null
+		if not _watched:
+			done = true
+			return true
+		# What only this weighing holds; with margins, what Balance read
+		# from the contacts it may keep, so those go whole.
+		_letting = [_mass, _model]
+		if _levels != null:
+			_letting.append_array([_levels._levels, _levels._stands_at, _levels._level_of])
+		if _contacts != null:
+			_letting.append_array([_contacts.compared, _contacts.asked, _contacts.sliced])
+			if not _judge.with_margins:
+				_letting.append_array([_contacts.above, _contacts.overlap, _contacts.boxes_of])
+		_contacts = null
+		_levels = null
+		_graph = {}
+		_phase = LET_GO
+		_at = 0
+		return true
+
+	## What it read emptied a few entries at a time, the first ones each time
+	## (a Dictionary keeps its order): its keys taken whole were 30 ms of a
+	## frame on Orthanc's pairs. Whether it is done.
+	func _let_go(until: int) -> bool:
+		while not _letting.is_empty():
+			var held: Dictionary = _letting.back()
+			while not held.is_empty():
+				var some: Array = []
+				for key: Variant in held:
+					some.append(key)
+					if some.size() == 256:
+						break
+				for key: Variant in some:
+					held.erase(key)
+				if not held.is_empty() and Stability._spent(until):
+					return false
+			_letting.pop_back()
+			if not _letting.is_empty() and Stability._spent(until):
+				return false
+		_bricks = []
+		done = true
+		return true
 
 
 ## Every stud joint's margin, as Balance weighs it with the model as it
@@ -313,12 +625,43 @@ func check(world: BrickWorld) -> Report:
 ## weighs: a stud pressed on holds whatever presses it, and a joint fails by
 ## being levered or pulled off.
 func _weigh_margins(bricks: Array, graph: Dictionary, report: Report) -> void:
+	var weigher: Balance = _weigher()
+	_margins_from(weigher.measure(bricks, [], null, graph), bricks, graph, report)
+	report.tree = _tree_of(weigher)
+
+
+## [method _weigh_margins] a slice a frame (Balance.measure_paced): what
+## [method check_stepped] weighs Stress's and Check stability's margins with.
+func _weigh_margins_paced(bricks: Array, graph: Dictionary, report: Report, pace: FramePace) -> void:
+	var weigher: Balance = _weigher()
+	var weighed: Balance.Report = await weigher.measure_paced(bricks, graph, pace)
+	if not stopped:
+		_margins_from(weighed, bricks, graph, report)
+		report.tree = _tree_of(weigher)
+
+
+## [param weigher] kept as the tree of what holds what (Report.tree): what it
+## read the model with let go of.
+static func _tree_of(weigher: Balance) -> Balance:
+	weigher.lattice = null
+	weigher.library = null
+	weigher.stop = null
+	return weigher
+
+
+## The Balance [method _weigh_margins] weighs with, set as this judge is.
+func _weigher() -> Balance:
 	var weigher := Balance.new()
 	weigher.library = library
 	weigher.lattice = lattice
 	weigher.floor_ids = floor_ids
 	weigher.stop = stop
-	var weighed: Balance.Report = weigher.measure(bricks, [], null, graph)
+	return weigher
+
+
+## Each joint's margin from [param weighed] into [param report], with what is
+## weak, what tips off a touch and what floats.
+func _margins_from(weighed: Balance.Report, bricks: Array, graph: Dictionary, report: Report) -> void:
 	for one: Balance.JointLoad in weighed.joints:
 		report.margins[one.beyond] = one
 		if one.ratio <= 1.0 or floor_ids.has(one.beyond):
@@ -450,25 +793,10 @@ func _find_floating(bricks: Array, boxes_of: Dictionary, weighed: Balance.Report
 ## floor itself left out. The levels above cannot see it when the model
 ## stands on a baseplate, because the plate is under every cut and as wide
 ## as the ground: an arm eighteen studs past a 6x6 base read "stands up".
-func _check_tipping(bricks: Array, mass: Dictionary, boxes_of: Dictionary,
-		report: Report) -> void:
-	var model: Dictionary = {}
-	var grams: float = 0.0
-	var weighted := Vector3.ZERO
-	for item: Variant in bricks:
-		var brick: BrickWorld.Brick = item
-		if floor_ids.has(brick.id) or not boxes_of.has(brick.id):
-			continue
-		model[brick.id] = boxes_of[brick.id]
-		var own: float = mass.get(brick.id, 0.0)
-		grams += own
-		weighted += _middle(brick) * own
-	if grams <= 0.0:
-		return
-	# What is below the floor's top is in it: a string hanging through the
-	# baseplate is not what the model stands on (Balance.floor_top).
-	var hull: PackedVector2Array = Balance.support_of(model, 0x7FFFFFFF,
-		_floor_top(boxes_of))["hull"]
+## Weighing sums the model's [param grams] and their moment [param weighted]
+## and finds the [param hull] of what it stands on a part at a time; this is
+## the rest.
+func _tips(hull: PackedVector2Array, grams: float, weighted: Vector3, report: Report) -> void:
 	if hull.size() < 3:
 		return
 	var centre: Vector3 = weighted / grams
@@ -505,81 +833,144 @@ func _floor_top(boxes_of: Dictionary) -> int:
 ## any}. The stud joints [method check] weighs and Balance cuts are read
 ## from it by [method stud_joints].
 func contacts(bricks: Array) -> Dictionary:
+	var reading := Contacts.new(self, bricks)
+	reading.step(0)
+	return reading.graph()
+
+
+## [method contacts] read a part at a time, each step until a time given
+## (Weighing).
+##
+## Who rests on whom. A brick supports another when one of its cells sits
+## directly beneath one of theirs. In boxes, and asked of the lattice once
+## per brick.
+##
+## This walked every cell of every brick and asked the lattice what was in
+## the cell above it. A 2x4 brick is nine thousand six hundred cells, so a
+## thousand-brick model is ten million lookups: measured at 37 ms a brick,
+## 41 seconds for the 1,106-brick castle that provoked this, and six minutes
+## for the ten thousand the lattice can hold. The app shows this on every
+## change and the design loop runs it on the one look it takes at its
+## finished work.
+##
+## A brick's boxes lifted one cell is exactly the space whatever rests on it
+## occupies, so one bucket query finds the candidates and the overlap of two
+## boxes is a box — three subtractions and a product, rather than a lookup
+## per cell. Verified against the cell-by-cell count on seven real pairs of
+## parts: identical.
+class Contacts extends RefCounted:
+	var bricks: Array
 	var boxes_of: Dictionary = {}      ## id -> PackedInt32Array, 6 per box
-	# Who rests on whom. A brick supports another when one of its cells
-	# sits directly beneath one of theirs.
-	# In boxes, and asked of the lattice once per brick.
-	#
-	# This walked every cell of every brick and asked the lattice what
-	# was in the cell above it. A 2x4 brick is nine thousand six hundred
-	# cells, so a thousand-brick model is ten million lookups: measured
-	# at 37 ms a brick, 41 seconds for the 1,106-brick castle that
-	# provoked this, and six minutes for the ten thousand the lattice
-	# can hold. The app shows this on every change and the design loop
-	# runs it on the one look it takes at its finished work.
-	#
-	# A brick's boxes lifted one cell is exactly the space whatever
-	# rests on it occupies, so one bucket query finds the candidates and
-	# the overlap of two boxes is a box — three subtractions and a
-	# product, rather than a lookup per cell. Verified against the
-	# cell-by-cell count on seven real pairs of parts: identical.
 	var above: Dictionary = {}         ## id -> { id: shared cell count }
 	var overlap: Dictionary = {}       ## pair_of -> cells shared as they stand
-	# A turned part's many slices sorted once, for every brick it might
-	# carry or rest on; and every brick whose bounds meet it counted
-	# outright, the count being the test. Asking the lattice which ones
-	# touch first compared the same boxes twice: on Orthanc that was 3.9 s,
-	# and counting box against box 6.5 s more.
+	## A turned part's many slices sorted once, for every brick it might
+	## carry or rest on; and every brick whose bounds meet it counted
+	## outright, the count being the test. Asking the lattice which ones
+	## touch first compared the same boxes twice: on Orthanc that was 3.9 s,
+	## and counting box against box 6.5 s more.
 	var sliced: Dictionary = {}        ## id -> BrickLattice.slices_of its boxes, or []
-	# Each pair once, both ways: what rests on each counted in one pass
-	# (BrickLattice.shared_lifted), the other way only for a part asked of.
+	## Each pair once, both ways: what rests on each counted in one pass
+	## (BrickLattice.shared_lifted), the other way only for a part asked of.
 	var asked: Dictionary = {}
-	for item: Variant in bricks:
-		asked[(item as BrickWorld.Brick).id] = true
 	var compared: Dictionary = {}      ## pair_of -> true
-	for item: Variant in bricks:
-		if stopped:
-			break
-		var brick: BrickWorld.Brick = item
-		var mine: PackedInt32Array = _boxes(brick)
-		boxes_of[brick.id] = mine
-		if mine.is_empty():
-			continue
-		var slices: Array = _sliced(sliced, brick.id, mine)
-		# The lattice asked by the bound of its boxes lifted a cell, which is
-		# all it reads of them.
-		var bound: PackedInt32Array = slices[2] if not slices.is_empty() \
-			else BrickLattice._bound_of(mine)
-		var lid := PackedInt32Array([bound[0], bound[1] + 1, bound[2], bound[3], bound[4] + 1,
-			bound[5]])
-		for over: int in lattice.near_bounds(lid, brick.id):
-			# Skipping pairs whose boxes already overlap was tried, on
-			# the theory that a part inside another is not resting on
-			# it. It is wrong, and measurably: a stud belongs to the
-			# brick below and reaches into the brick above, so nearly
-			# every real joint overlaps. The kart went from 42 joints to
-			# 14 and the car from 53 to 44. What the two share as they
-			# stand is counted in the same pass, for stud_joints.
-			var pair: int = pair_of(brick.id, over)
-			if compared.has(pair):
-				continue
-			compared[pair] = true
-			var theirs: PackedInt32Array = lattice.boxes_of(over)
-			var shared: Vector3i = BrickLattice.shared_lifted(mine, slices, theirs,
-				_sliced(sliced, over, theirs))
-			var back: bool = shared.z > 0 and asked.has(over)
-			if shared.x > 0:
-				if not above.has(brick.id):
-					above[brick.id] = {}
-				above[brick.id][over] = int(above[brick.id].get(over, 0)) + shared.x
-			if back:
-				if not above.has(over):
-					above[over] = {}
-				above[over][brick.id] = int(above[over].get(brick.id, 0)) + shared.z
-			if shared.y > 0 and (shared.x > 0 or back):
-				overlap[pair] = shared.y
+	## The part being read, its boxes and slices, and those near it, read a
+	## few at a time: a part under thousands (a big plate) is many slices.
+	var brick: BrickWorld.Brick = null
+	var mine := PackedInt32Array()
+	var slices: Array = []
+	var near := PackedInt64Array()
+	var _near_at: int = 0
+	var _judge: Stability
+	var _asked_to: int = 0
+	var _at: int = 0
 
-	return {"above": above, "boxes": boxes_of, "bricks": bricks, "overlap": overlap}
+	func _init(judge: Stability, these: Array) -> void:
+		_judge = judge
+		bricks = these
+
+	## Read on until [param until] (Time.get_ticks_usec) has passed, or to the
+	## end where it is 0: whether it is done. Stopped ([member
+	## Stability.stopped]), done with what it has.
+	func step(until: int) -> bool:
+		while _asked_to < bricks.size():
+			asked[(bricks[_asked_to] as BrickWorld.Brick).id] = true
+			_asked_to += 1
+			if (_asked_to & 255) == 0 and _asked_to < bricks.size() and Stability._spent(until):
+				return false
+		while _at < bricks.size():
+			if _judge.stopped:
+				_at = bricks.size()
+				break
+			if brick == null:
+				brick = bricks[_at]
+				_near_at = 0
+				if not _judge._contacts_begin(self):
+					near = PackedInt64Array()
+			while _near_at < near.size():
+				_judge._contact_with(self, near[_near_at])
+				_near_at += 1
+				if (_near_at & 7) == 0 and _near_at < near.size() and Stability._spent(until):
+					return false
+			brick = null
+			_at += 1
+			if _at < bricks.size() and Stability._spent(until):
+				return false
+		return true
+
+	func graph() -> Dictionary:
+		return {"above": above, "boxes": boxes_of, "bricks": bricks, "overlap": overlap}
+
+
+## [param reading]'s part's boxes and the parts near them, for
+## [method _contact_with] to read one by one: false for a part with no boxes.
+func _contacts_begin(reading: Contacts) -> bool:
+	var brick: BrickWorld.Brick = reading.brick
+	var mine: PackedInt32Array = _boxes(brick)
+	reading.boxes_of[brick.id] = mine
+	if mine.is_empty():
+		return false
+	reading.mine = mine
+	reading.slices = _sliced(reading.sliced, brick.id, mine)
+	# The lattice asked by the bound of its boxes lifted a cell, which is
+	# all it reads of them.
+	var bound: PackedInt32Array = reading.slices[2] if not reading.slices.is_empty() \
+		else BrickLattice._bound_of(mine)
+	var lid := PackedInt32Array([bound[0], bound[1] + 1, bound[2], bound[3], bound[4] + 1,
+		bound[5]])
+	reading.near = lattice.near_bounds(lid, brick.id)
+	return true
+
+
+## What [param reading]'s part and [param over], near it, rest on and carry
+## of each other.
+func _contact_with(reading: Contacts, over: int) -> void:
+	# Skipping pairs whose boxes already overlap was tried, on
+	# the theory that a part inside another is not resting on
+	# it. It is wrong, and measurably: a stud belongs to the
+	# brick below and reaches into the brick above, so nearly
+	# every real joint overlaps. The kart went from 42 joints to
+	# 14 and the car from 53 to 44. What the two share as they
+	# stand is counted in the same pass, for stud_joints.
+	var id: int = reading.brick.id
+	var pair: int = pair_of(id, over)
+	if reading.compared.has(pair):
+		return
+	reading.compared[pair] = true
+	var theirs: PackedInt32Array = lattice.boxes_of(over)
+	var shared: Vector3i = BrickLattice.shared_lifted(reading.mine, reading.slices, theirs,
+		_sliced(reading.sliced, over, theirs))
+	var back: bool = shared.z > 0 and reading.asked.has(over)
+	var above: Dictionary = reading.above
+	if shared.x > 0:
+		if not above.has(id):
+			above[id] = {}
+		above[id][over] = int(above[id].get(over, 0)) + shared.x
+	if back:
+		if not above.has(over):
+			above[over] = {}
+		above[over][id] = int(above[over].get(id, 0)) + shared.z
+	if shared.y > 0 and (shared.x > 0 or back):
+		reading.overlap[pair] = shared.y
 
 
 ## [param boxes]' slices (BrickLattice.slices_of), kept in [param sliced] by
@@ -682,6 +1073,17 @@ static func pair_of(a: int, b: int) -> int:
 ## on stability_probe's 800 bricks, doubled what it cost (2026-10-21).
 static func stud_joints(contacts: Dictionary, library: PartLibrary,
 		lattice: BrickLattice, everywhere: bool = true) -> Dictionary:
+	# A coroutine only where it is paced: with no pace it never waits, so it
+	# is whole when the call returns.
+	return Stability._stud_joints.call(contacts, library, lattice, everywhere, null)
+
+
+## [method stud_joints], the frame given back whenever [param pace]'s slice
+## is spent: Balance.prepare_paced's, where there are no threads (its 45 to
+## 56 ms on the corner shop natively were the longest piece of GrabDrag's
+## reading paced, paceweigh).
+static func _stud_joints(contacts: Dictionary, library: PartLibrary,
+		lattice: BrickLattice, everywhere: bool, pace: FramePace) -> Dictionary:
 	var kept: String = "joints" if everywhere else "joints where unsure"
 	if contacts.has(kept):
 		return contacts[kept]
@@ -695,6 +1097,8 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 	var overlapped: Dictionary = {}
 	var unsure: Dictionary = {}        ## id -> true for a part in an overlapped pair
 	for low: Variant in above:
+		if pace != null and pace.due():
+			await pace.next()
 		if not boxes.has(int(low)):
 			continue
 		var row: Dictionary = above[low]
@@ -715,6 +1119,8 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 	var entries: Array = []
 	var ways_of: Dictionary = {}       ## part id -> its studs' ways, its own frame
 	for brick: BrickWorld.Brick in contacts.get("bricks", []):
+		if pace != null and pace.due():
+			await pace.next()
 		var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
 		if mesh == null:
 			continue
@@ -743,13 +1149,16 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 		# may be its own as well as the part it holds, or a third part's too,
 		# and a tip in nothing is looked round, once the stud's foot and way
 		# are known ([method _stud_in], [method _taking]).
-		for stud: Array in Joints.studs_in(entries, func(tip: Vector3, key: Variant) -> Variant:
+		var found: Array = await Joints._studs_in(entries, func(tip: Vector3, key: Variant) -> Variant:
 				var cell: Vector3i = BrickLattice.to_cell(tip)
 				if not unsure.has(int(key)):
 					var at: int = lattice.brick_at(cell)
 					return at if at != int(key) and boxes.has(at) else null
 				var owners: Array = _owners(lattice, cell, int(key), boxes)
-				return owners[0] if owners.size() == 1 else owners):
+				return owners[0] if owners.size() == 1 else owners, pace)
+		for stud: Array in found:
+			if pace != null and pace.due():
+				await pace.next()
 			if stud[1] is Array and (stud[1] as Array).is_empty():
 				stud[1] = _stud_in(stud[2], stud[3], int(stud[0]), boxes, lattice)
 				if stud[1] == null:
@@ -773,6 +1182,8 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 		if absf(((tips[by] as Array)[1] as Vector3).y) > 0.5:
 			upright[pair_of(by.x, by.y)] = true
 	for by: Vector2i in tips:
+		if pace != null and pace.due():
+			await pace.next()
 		var feet: Array = (tips[by] as Array)[0]
 		var key: int = pair_of(by.x, by.y)
 		by_tips[key] = true
@@ -841,6 +1252,8 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 	if everywhere:
 		var turned: Dictionary = {}    ## id -> turned off the world's square
 		for key: int in studs.keys():
+			if pace != null and pace.due():
+				await pace.next()
 			if by_tips.has(key) or overlapped.has(key):
 				continue
 			var ends: Array = [key >> 32, key & 0xFFFFFFFF]
@@ -872,6 +1285,8 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 	var resting: Dictionary = {}
 	if everywhere:
 		for key: int in studs.keys():
+			if pace != null and pace.due():
+				await pace.next()
 			if by_tips.has(key) or overlapped.has(key):
 				continue
 			if placed.is_empty():
@@ -1142,111 +1557,171 @@ static func _stud_between(low: BrickWorld.Brick, high: BrickWorld.Brick, boxes: 
 ## everything at and below it? That is the criterion that actually
 ## decides whether a thing tips, and it catches a leaning tower and a
 ## cantilevered arm without libelling a wall.
-func _check_levels(
-	world: BrickWorld, mass: Dictionary, boxes_of: Dictionary, report: Report
-) -> void:
-	var bricks: Array = world.bricks()
-	if bricks.size() < 2:
-		return
-
-	# Group by the height each brick starts at, in whole cells: no lower than
-	# the floor's top, a plate's or the ground's, since what is below that is
-	# in it.
-	var levels: Dictionary = {}        ## cell y -> Array[Brick]
+##
+## A course at a time, each [method step] stopping once a time given has
+## passed and the next going on from there (Weighing).
+class Levels extends RefCounted:
+	var _judge: Stability
+	var _world: BrickWorld
+	var _mass: Dictionary
+	var _boxes_of: Dictionary
+	var _report: Stability.Report
+	var _phase: int = 0
+	var _at: int = 0
+	var _bricks: Array = []
+	var _levels: Dictionary = {}       ## cell y -> Array[Brick]
 	## id -> the lowest cell it occupies, worked out once.
-	var stands_at: Dictionary = {}
-	var top: int = _floor_top(boxes_of)
-	for item: Variant in bricks:
-		var brick: BrickWorld.Brick = item
-		var boxes: PackedInt32Array = boxes_of.get(brick.id, PackedInt32Array())
-		if boxes.is_empty():
-			continue
-		var corners: Array = BrickLattice.corners_in(boxes)
-		var floor_y: int = (corners[0] as Vector3i).y
-		if not floor_ids.has(brick.id):
-			floor_y = maxi(floor_y, top)
-		stands_at[brick.id] = floor_y
-		if not levels.has(floor_y):
-			levels[floor_y] = []
-		levels[floor_y].append(brick)
+	var _stands_at: Dictionary = {}
+	var _ids: Array = []
+	var _top: int = 0
+	var _heights: Array = []
+	var _count: int = 0
+	var _level_of: Dictionary = {}     ## cell y -> its index in heights
+	var _above_grams := PackedFloat64Array()
+	var _above_x := PackedFloat64Array()
+	var _above_y := PackedFloat64Array()
+	var _above_z := PackedFloat64Array()
+	var _flat := PackedInt32Array()
+	var _order := PackedInt64Array()
+	var _taken: int = 0
+	var _lo := Vector2(INF, INF)
+	var _hi := Vector2(-INF, -INF)
 
-	var heights: Array = levels.keys()
-	heights.sort()
-	if heights.size() < 2:
-		return
+	func _init(judge: Stability, world: BrickWorld, mass: Dictionary, boxes_of: Dictionary,
+			report: Stability.Report) -> void:
+		_judge = judge
+		_world = world
+		_mass = mass
+		_boxes_of = boxes_of
+		_report = report
 
-	# Everything above each cut, summed once from the top down, rather than
-	# summed again over the whole model at every cut; and the footprint
-	# below each cut grown from the bottom up the same way. Asked of every
-	# brick at every course, this was 3.3 s of the 3.5 s the check took on
-	# the Falcon Heavy's 4,242 parts — 332 plates tall, so about seven
-	# hundred cuts — and the app asks it after every change.
-	var count: int = heights.size()
-	var level_of: Dictionary = {}      ## cell y -> its index in heights
-	for n: int in count:
-		level_of[heights[n]] = n
-	var above_grams := PackedFloat64Array()
-	above_grams.resize(count + 1)
-	var above_x := above_grams.duplicate()
-	var above_y := above_grams.duplicate()
-	var above_z := above_grams.duplicate()
-	for id: int in stands_at:
-		var n: int = level_of[stands_at[id]]
-		var w: float = mass.get(id, 0.0)
-		var middle: Vector3 = _middle(world.get_brick(id))
-		above_grams[n] += w
-		above_x[n] += middle.x * w
-		above_y[n] += middle.y * w
-		above_z[n] += middle.z * w
-	for n: int in range(count - 1, -1, -1):
-		above_grams[n] += above_grams[n + 1]
-		above_x[n] += above_x[n + 1]
-		above_y[n] += above_y[n + 1]
-		above_z[n] += above_z[n + 1]
+	## On until [param until] (Time.get_ticks_usec) has passed, or to the end
+	## where it is 0: whether it is done.
+	func step(until: int) -> bool:
+		if _phase == 0:
+			_bricks = _world.bricks()
+			if _bricks.size() < 2:
+				return true
+			# Group by the height each brick starts at, in whole cells: no
+			# lower than the floor's top, a plate's or the ground's, since
+			# what is below that is in it.
+			_top = _judge._floor_top(_boxes_of)
+			_phase = 1
+		if _phase == 1:
+			while _at < _bricks.size():
+				var brick: BrickWorld.Brick = _bricks[_at]
+				_at += 1
+				var boxes: PackedInt32Array = _boxes_of.get(brick.id, PackedInt32Array())
+				if not boxes.is_empty():
+					var corners: Array = BrickLattice.corners_in(boxes)
+					var floor_y: int = (corners[0] as Vector3i).y
+					if not _judge.floor_ids.has(brick.id):
+						floor_y = maxi(floor_y, _top)
+					_stands_at[brick.id] = floor_y
+					if not _levels.has(floor_y):
+						_levels[floor_y] = []
+					_levels[floor_y].append(brick)
+				if (_at & 15) == 0 and _at < _bricks.size() and Stability._spent(until):
+					return false
+			_heights = _levels.keys()
+			_heights.sort()
+			if _heights.size() < 2:
+				return true
+			# Everything above each cut, summed once from the top down, rather
+			# than summed again over the whole model at every cut; and the
+			# footprint below each cut grown from the bottom up the same way.
+			# Asked of every brick at every course, this was 3.3 s of the 3.5 s
+			# the check took on the Falcon Heavy's 4,242 parts — 332 plates
+			# tall, so about seven hundred cuts — and the app asks it after
+			# every change.
+			_count = _heights.size()
+			for n: int in _count:
+				_level_of[_heights[n]] = n
+			_above_grams.resize(_count + 1)
+			_above_x = _above_grams.duplicate()
+			_above_y = _above_grams.duplicate()
+			_above_z = _above_grams.duplicate()
+			_ids = _stands_at.keys()
+			_phase = 2
+			_at = 0
+		if _phase == 2:
+			while _at < _ids.size():
+				var id: int = _ids[_at]
+				_at += 1
+				var n: int = _level_of[_stands_at[id]]
+				var w: float = _mass.get(id, 0.0)
+				var middle: Vector3 = _judge._middle(_world.get_brick(id))
+				_above_grams[n] += w
+				_above_x[n] += middle.x * w
+				_above_y[n] += middle.y * w
+				_above_z[n] += middle.z * w
+				if (_at & 15) == 0 and _at < _ids.size() and Stability._spent(until):
+					return false
+			for n: int in range(_count - 1, -1, -1):
+				_above_grams[n] += _above_grams[n + 1]
+				_above_x[n] += _above_x[n + 1]
+				_above_y[n] += _above_y[n + 1]
+				_above_z[n] += _above_z[n + 1]
+			_phase = 3
+			_at = 0
+		if _phase == 3:
+			# Every box, lowest first, to be taken into the footprint as the
+			# cut passes its bottom.
+			while _at < _bricks.size():
+				var brick: BrickWorld.Brick = _bricks[_at]
+				_at += 1
+				var boxes: PackedInt32Array = _boxes_of.get(brick.id, PackedInt32Array())
+				var at: int = 0
+				while at < boxes.size():
+					_order.append((int(boxes[at + 1]) + (1 << 30)) * (1 << 31) + _flat.size() / 6)
+					_flat.append_array(boxes.slice(at, at + 6))
+					at += 6
+				if (_at & 15) == 0 and _at < _bricks.size() and Stability._spent(until):
+					return false
+			_order.sort()
+			_phase = 4
+			_at = 1
+		while _at < _count:
+			var n: int = _at
+			_at += 1
+			if _course(n):
+				return true
+			if _at < _count and Stability._spent(until):
+				return false
+		return true
 
-	# Every box, lowest first, to be taken into the footprint as the cut
-	# passes its bottom.
-	var flat := PackedInt32Array()
-	var order := PackedInt64Array()
-	for item: Variant in bricks:
-		var brick: BrickWorld.Brick = item
-		var boxes: PackedInt32Array = boxes_of.get(brick.id, PackedInt32Array())
-		var at: int = 0
-		while at < boxes.size():
-			order.append((int(boxes[at + 1]) + (1 << 30)) * (1 << 31) + flat.size() / 6)
-			flat.append_array(boxes.slice(at, at + 6))
-			at += 6
-	order.sort()
-	var taken: int = 0
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-
-	for n: int in range(1, count):
-		var cut: int = heights[n]
+	## The cut at course [param n] weighed: whether it found the model
+	## leaning or top-heavy there, which ends the check of the courses.
+	func _course(n: int) -> bool:
+		var cut: int = _heights[n]
 
 		# The footprint it all stands on: everything below the cut. A box's
 		# plan extent does not depend on how much of it is below the cut,
 		# only on whether any of it is — so the box itself answers what
 		# every one of its cells used to.
-		while taken < order.size():
-			var at: int = (order[taken] % (1 << 31)) * 6
+		var flat: PackedInt32Array = _flat
+		while _taken < _order.size():
+			var at: int = (_order[_taken] % (1 << 31)) * 6
 			if flat[at + 1] >= cut:
 				break
 			var x_from: float = flat[at] * BrickLattice.CELL
 			var z_from: float = flat[at + 2] * BrickLattice.CELL
 			var x_to: float = (flat[at + 3] - 1) * BrickLattice.CELL
 			var z_to: float = (flat[at + 5] - 1) * BrickLattice.CELL
-			lo = Vector2(minf(lo.x, x_from), minf(lo.y, z_from))
-			hi = Vector2(maxf(hi.x, x_to), maxf(hi.y, z_to))
-			taken += 1
+			_lo = Vector2(minf(_lo.x, x_from), minf(_lo.y, z_from))
+			_hi = Vector2(maxf(_hi.x, x_to), maxf(_hi.y, z_to))
+			_taken += 1
 
 		# Everything above the cut, and where its mass sits.
-		var grams: float = above_grams[n]
+		var grams: float = _above_grams[n]
 		if grams <= 0.0:
-			continue
-		var centre := Vector3(above_x[n], above_y[n], above_z[n]) / grams
+			return false
+		var centre := Vector3(_above_x[n], _above_y[n], _above_z[n]) / grams
+		var lo: Vector2 = _lo
+		var hi: Vector2 = _hi
+		var report: Stability.Report = _report
 		if lo.x == INF:
-			continue
+			return false
 
 		var middle := (lo + hi) * 0.5
 		var half := (hi - lo) * 0.5
@@ -1257,7 +1732,7 @@ func _check_levels(
 		var allowed := half + Vector2(BrickLattice.STUD, BrickLattice.STUD)
 
 		if offset.x > allowed.x or offset.y > allowed.y:
-			var risk := Risk.new()
+			var risk := Stability.Risk.new()
 			risk.kind = "leaning"
 			risk.margin = minf(
 				allowed.x / maxf(offset.x, 0.001),
@@ -1269,21 +1744,22 @@ func _check_levels(
 				+ "of what holds it") % [
 					cut * BrickLattice.CELL / BrickLattice.STUD, grams]
 			report.risks.append(risk)
-			return
+			return true
 
 		var base: float = maxf(minf(half.x, half.y), BrickLattice.CELL)
 		var rise: float = maxf(centre.y - cut * BrickLattice.CELL, 0.0)
-		if rise > base * SLENDERNESS_LIMIT:
-			var risk := Risk.new()
+		if rise > base * Stability.SLENDERNESS_LIMIT:
+			var risk := Stability.Risk.new()
 			risk.kind = "top-heavy"
-			risk.margin = (base * SLENDERNESS_LIMIT) / maxf(rise, 0.001)
+			risk.margin = (base * Stability.SLENDERNESS_LIMIT) / maxf(rise, 0.001)
 			risk.carrying_grams = grams
 			risk.message = (
 				"%.0f g stands %.0f studs above a base %.1f studs wide"
 				% [grams, rise / BrickLattice.STUD,
 					base * 2.0 / BrickLattice.STUD])
 			report.risks.append(risk)
-			return
+			return true
+		return false
 
 
 ## A part's mass, from the plastic in its walls.

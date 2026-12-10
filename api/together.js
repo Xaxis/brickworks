@@ -29,6 +29,20 @@
 //   ?op=leave   {s}                someone leaves
 //   ?op=remove  {s, who}           the owner takes someone out of it: refused
 //                                  from then on, by the same link too
+//   ?op=link    {s, off}           the owner turns the link off (nobody new
+//                                  joins by it) or on again (togetherguest)
+//   ?op=member  {s, pass}          a guest who signed in since they joined
+//                                  (reds10): their account in it from now on,
+//                                  never joined again; with no pass, an
+//                                  account in it asks its chat words again
+//
+// And with no sign-in, somebody sent the link joins with a name alone
+// (togetherguest, GUEST_OPS below):
+//
+//   ?op=guest_join {s, name, device}  in, as a guest: the join's answer and
+//                                  {guest: {pass, client, name}}; join, send,
+//                                  poll, point, leave and snapshot then with
+//                                  "Authorization: Guest <pass>"
 //
 // A change is {uid: state | null}: a part, by the id the session calls it,
 // set to [part, colour, [12 numbers of its transform], group, unit, step],
@@ -117,6 +131,66 @@ const TOKEN = /^[A-Za-z0-9_-]{32}$/;
 const CLIENT = /^[a-z0-9]{6,16}$/;
 const UID = /^[a-z0-9]{1,16}\.[0-9]{1,9}$/;
 const WHO = /^[0-9a-f]{8}$/;
+
+// Guests (togetherguest, 2026-12-10; supabase/togetherguest.sql): somebody
+// sent the link joins with the name they type, no account and no code
+// (?op=guest_join {s, name, device}, no sign-in). They are given a pass of
+// their own, sent from then on as "Authorization: Guest <pass>", for the ops
+// in GUEST_OPS and no others: a guest builds, points and leaves, and never
+// starts, ends, takes anybody out, opens the session to watchers, chats or
+// comments (CHAT_WORDS.guest; chat and comments need an account that answered
+// the age question). Their name is checked as a profile's is (guestName), and
+// shown only to the others in the session: never to its watchers, its page
+// or anywhere else. Their changes are numbered under the session's owner,
+// whose model it is, as a build party's are, from a client the server gave
+// them ("g" and 15 hex digits, which no account's client is), so each side
+// knows a guest's change by it (authorOf). The owner takes a guest out as
+// anybody (op=remove), and a guest from that device or address is kept out
+// of the session from then on; turns the link off and on (op=link); and
+// joins without an account are counted per link and per address
+// (together_guest_join).
+const GUEST_PASS = /^Guest\s+([A-Za-z0-9_-]{32})$/i;
+const GUEST_CLIENT = /^g[0-9a-f]{15}$/;
+const GUEST_NAME_MOST = 40;
+const GUEST_OPS = new Set(["join", "send", "poll", "point", "leave", "snapshot"]);
+// A device's own random name, which the app keeps (Together.guest_device).
+const DEVICE = /^[a-z0-9]{8,32}$/;
+// Joins without an account: at most this many by one link, and from one
+// address across every session, in WINDOW_MINUTES; and at most this many
+// guests in a session at once (together_guest_join).
+const GUEST_PER_LINK = 10;
+const GUEST_PER_ADDRESS = 20;
+const GUESTS_MOST = 8;
+const GUEST_WINDOW_MINUTES = 10;
+// A name that is a web address or an email, or passes for the session's own
+// words for somebody: never a guest's.
+const LINKISH = /:\/\/|www\.|@|\b[a-z0-9-]+\.(com|net|org|io|co|me|ly|gg|tv|xyz|info|biz|app|dev|site|online|link|shop|store|club|live|top|ru|cn|uk|de|fr|es|us|ai)\b/i;
+const PASSING = /^(the owner|its owner|owner|you|me|brickworks|a guest|guest|a builder|builder \d+|admin|moderator)$/i;
+// Control characters, no-break and zero-width spaces, line and paragraph
+// separators, direction marks and the byte order mark: one space each in a
+// name. Made from their code points: written as characters, a line separator
+// ends the line the source is on.
+const UNSEEN = new RegExp(`[${[[0x0, 0x1f], [0x7f, 0xa0], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x2069],
+  [0xfeff, 0xfeff]].map(([from, to]) => `${String.fromCharCode(from)}-${String.fromCharCode(to)}`).join("")}]+`, "g");
+const GUEST_REFUSED = {
+  ended: [410, "the owner has ended this session"],
+  off: [403, "The owner turned this link off, so nobody new joins by it"],
+  barred: [403, "the owner has taken you out of this session"],
+  link: [429, "Too many people joined by this link just now. Try again in a few minutes"],
+  address: [429, "Too many joins from here just now. Try again in a few minutes"],
+  full: [409, "This build has as many guests as it takes now. Sign in to join it"],
+};
+const GUEST_MISSING = "Joining without an account is not open here yet. Sign in to join";
+const isGuest = (me) => String(me).startsWith("gc:");
+// Who made a change: a guest by their client, else its author.
+const authorOf = (row) => (GUEST_CLIENT.test(String(row.client)) ? `gc:${row.client}` : row.author);
+// A person's own row in session [id]: their account's, or a guest's.
+const rowOf = (id, me) => (isGuest(me) ? `together_guests?session=eq.${id}&client=eq.${String(me).slice(3)}`
+  : `together_people?session=eq.${id}&account=eq.${me}`);
+// [text] keyed with this server's secret: sixteen hex digits that say nothing
+// of it to anybody without the key.
+const keyed = (text) => createHmac("sha256", String(process.env.SUPABASE_SECRET_KEY || "")).update(text).digest("hex")
+  .slice(0, 16);
 // The model's own state besides its parts, and how long each may be.
 const META = { "~title": 120, "~floor": 200, "~hidden": 50_000, "~motions": 200_000, "~looks": 200_000,
   "~unit_steps": 50_000, "~broken": 200_000,
@@ -289,6 +363,23 @@ async function peopleRows(id) {
     + "pointer,pointer_at&order=joined_at.asc") || [];
 }
 
+// Session [id]'s guests, each as a person's row is, its account "gc:" and
+// its client; none where togetherguest.sql is not applied.
+async function guestRows(id) {
+  const rows = await db(`together_guests?session=eq.${id}&select=client,name,joined_at,seen_at,left_at,removed_at,`
+    + "pointer,pointer_at&order=joined_at.asc").catch(() => null) || [];
+  return rows.map((row) => ({ ...row, account: `gc:${row.client}`, guest: true }));
+}
+
+// Everybody in session [id], as the people in it are shown them: accounts
+// and guests, in the order they joined. Only for those in it: its watchers
+// and its page are told of accounts alone (peopleRows), never a guest's name.
+async function everyoneRows(id) {
+  const [people, guests] = await Promise.all([peopleRows(id), guestRows(id)]);
+  return guests.length === 0 ? people
+    : [...people, ...guests].sort((a, b) => Date.parse(a.joined_at) - Date.parse(b.joined_at));
+}
+
 // Who is in it, as each side shows them; and a short signature of that, for
 // a poll to come back as soon as it changes.
 function peopleOut(id, session, rows, me) {
@@ -305,6 +396,8 @@ function peopleOut(id, session, rows, me) {
     out.push({
       who: whoOf(id, row.account),
       name: row.name || (row.account === session.owner ? "The owner" : `Builder ${n}`),
+      // In with a name alone (togetherguest): shown so, and never the owner.
+      ...(row.guest ? { guest: true } : {}),
       owner: row.account === session.owner,
       me: row.account === me,
       here,
@@ -467,7 +560,16 @@ const CHAT_WORDS = {
   ask_first: "Brickworks asks everyone one question first. Sign in again to answer it, then chat.",
   under_13: "Chat is for people 13 and over. Building together, your models and sharing by link are all yours.",
   barred: "Brickworks took this account out of the gallery, so it cannot chat.",
+  // togetherguest: a guest sees no chat and says nothing, until they have an
+  // account and answered the age question.
+  guest: "Chat opens once you sign in and answer one question. Building is yours already.",
 };
+
+// The keys that are words to the others, which a guest is never sent and
+// never says: a chat line, a pinned comment, and a watcher's ask, name, seat
+// and its sealed key.
+const WORDS_KEYS = new Set(["~chat", "~ask", "~by", "~seat", "~key"]);
+const wordsKey = (key) => WORDS_KEYS.has(key) || PIN.test(key);
 
 // Why [me] may not chat, or null: comments' rule (comments_guard).
 async function chatTrouble(me) {
@@ -498,10 +600,85 @@ async function inSession(id, me, { joining = false } = {}) {
   const session = await sessionRow(id);
   if (!session) throw new Refusal(404, "no such session");
   if (session.ended_at) throw new Refusal(410, "the owner has ended this session");
-  const [mine] = await db(`together_people?session=eq.${id}&account=eq.${me}&select=removed_at`) || [];
+  const [mine] = await db(`${rowOf(id, me)}&select=removed_at`) || [];
   if (mine?.removed_at) throw new Refusal(403, "the owner has taken you out of this session");
   if (!mine && !joining && session.owner !== me) throw new Refusal(403, "join the session by its link first");
   return session;
+}
+
+// Whether the owner turned session [id]'s link off (togetherguest); off
+// nowhere togetherguest.sql is not applied.
+async function linkOff(id) {
+  const [row] = await db(`together_sessions?id=eq.${id}&select=link_off`).catch(() => null) || [];
+  return row?.link_off === true;
+}
+
+// A guest's name as the others are shown it: one line, printable, 1 to
+// GUEST_NAME_MOST characters (refused, never cut), never a web address or an
+// email, never the session's own words for somebody, and a profile's name's
+// rules (api/_names.js: no word the gallery does not show, no name somebody
+// else owns).
+function guestName(said) {
+  const text = String(typeof said === "string" ? said : "")
+    .replace(UNSEEN, " ").replace(/\s+/g, " ").trim();
+  if (!text) throw new Refusal(400, "Tell the others your name first");
+  if ([...text].length > GUEST_NAME_MOST) throw new Refusal(422, `A name is at most ${GUEST_NAME_MOST} characters`);
+  if (LINKISH.test(text)) throw new Refusal(422, "A name is never a web address or an email: say it another way");
+  if (PASSING.test(text)) throw new Refusal(422, "That is what the session calls somebody: choose another name");
+  const trouble = namesTrouble({ "That name": [text, "name"] });
+  if (trouble) throw new Refusal(422, trouble);
+  return text;
+}
+
+// What a guest's changes say in words besides chat (refused above): the
+// model's title, which is never a web address, and the names of its
+// sub-models and its made parts, each passing what a name the gallery shows
+// must. A guest is nobody's account, so nothing they write may be what an
+// account's comment could not say.
+function guestWords(ops) {
+  const said = [];
+  for (const op of ops) {
+    for (const [key, value] of Object.entries(op.changes)) {
+      if (key === "~title") {
+        const title = String(value ?? "");
+        if (LINKISH.test(title)) throw new Refusal(422, "A model's name is never a web address or an email");
+        said.push(title);
+      } else if (SUBLINES.test(key)) said.push(key.slice(10));
+      else if (MADE_PART.test(key)) said.push(key.slice(6));
+      else if (!key.startsWith("~") && Array.isArray(value)) said.push(String(value[3] || ""), String(value[4] || ""));
+    }
+  }
+  const words = [...new Set(said.filter(Boolean))].join("\n");
+  const trouble = words ? namesTrouble({ "What you put in the model": [words, "words"] }) : "";
+  if (trouble) throw new Refusal(422, trouble);
+}
+
+// The address a request came from, keyed (Vercel writes x-forwarded-for
+// itself), or "" for none: never the address.
+function addressOf(request) {
+  const headers = request.headers || {};
+  const said = String(headers["x-real-ip"] || String(headers["x-forwarded-for"] || "").split(",")[0]).trim();
+  return said ? keyed(`address:${said}`) : "";
+}
+
+// The guest a request's pass names in the session its body names: their
+// "gc:" and client, the pass's hash kept on the request for the database's
+// own check (together_guest_append). A pass nobody was given, or another
+// session's, is 401; a guest the owner took out, 403.
+async function guestOf(request, pass) {
+  const id = idOf(secretOf(request.body));
+  let rows;
+  try {
+    rows = await db(`together_guests?session=eq.${id}&guest=eq.${idOf(pass)}&select=client,removed_at`);
+  } catch (trouble) {
+    if (notMade(trouble)) throw new Refusal(503, GUEST_MISSING);
+    throw trouble;
+  }
+  const [row] = rows || [];
+  if (!row) throw new Refusal(401, "that guest pass is not this session's: join again by its link");
+  if (row.removed_at) throw new Refusal(403, "the owner has taken you out of this session");
+  request.guest = { key: idOf(pass), client: row.client };
+  return `gc:${row.client}`;
 }
 
 // The link a session is sent by (invitepage, 2026-12-09): its own page,
@@ -579,6 +756,11 @@ async function join(request, me) {
   const token = secretOf(request.body);
   const id = idOf(token);
   const session = await inSession(id, me, { joining: true });
+  if (isGuest(me)) {
+    // A guest back in by their pass (guestOf found them in it).
+    await db(rowOf(id, me), { method: "PATCH", body: { seen_at: new Date().toISOString(), left_at: null } });
+    return await joinedAs(request, token, session, me);
+  }
   const [mine] = await db(`together_people?session=eq.${id}&account=eq.${me}&select=account`) || [];
   if (mine) {
     // Back in, by the name their profile has now.
@@ -586,20 +768,125 @@ async function join(request, me) {
       method: "PATCH", body: { seen_at: new Date().toISOString(), left_at: null, name: await shownName(me) },
     });
   } else {
+    // The owner turned the link off: nobody new joins by it (togetherguest).
+    if (session.owner !== me && await linkOff(id)) throw new Refusal(403, GUEST_REFUSED.off[1]);
     await db("together_people", { method: "POST", body: { session: id, account: me, name: await shownName(me) } });
   }
+  return await joinedAs(request, token, session, me);
+}
+
+// What a join answers [me], in session [token] now: its model as it began
+// (no comments pinned to parts for an account under 13 or a guest, as they
+// are not shown the chat), who is in it, and from which number.
+async function joinedAs(request, token, session, me) {
+  const id = idOf(token);
   const [whole] = await db(`together_sessions?id=eq.${id}&select=snapshot`) || [];
-  const people = peopleOut(id, session, await peopleRows(id), me);
-  const chat = (await chatTrouble(me)) || "";
-  // An account under 13 is not shown the comments pinned to parts, as it is
-  // not shown the chat: taken out of the model it is sent.
-  const hidden = chat === CHAT_WORDS.under_13;
+  const people = peopleOut(id, session, await everyoneRows(id), me);
+  const chat = isGuest(me) ? CHAT_WORDS.guest : (await chatTrouble(me)) || "";
+  const hidden = chat === CHAT_WORDS.under_13 || chat === CHAT_WORDS.guest;
   return {
     title: session.title, owner: session.owner === me,
     snapshot: (hidden ? pinsOut(whole?.snapshot) : whole?.snapshot) || null,
     after: 0, seq: session.last_seq, people, seen: signatureOf(people), chat,
     link: inviteLink(request, token),
   };
+}
+
+// ?op=guest_join {s, name, device}, with no sign-in (togetherguest): let in
+// with the name typed, given a pass and a client of their own; or why not,
+// in words (GUEST_REFUSED). Answered as a join is, and {guest: {pass,
+// client, name}}.
+async function guestJoin(request) {
+  const body = request.body || {};
+  const token = secretOf(body);
+  const id = idOf(token);
+  const session = await sessionRow(id);
+  if (!session) throw new Refusal(404, "no such session");
+  if (session.ended_at) throw new Refusal(410, "the owner has ended this session");
+  const name = guestName(body.name);
+  const device = DEVICE.test(String(body.device || "")) ? keyed(`device:${body.device}`) : "";
+  const pass = randomBytes(24).toString("base64url");
+  const client = `g${randomBytes(8).toString("hex").slice(0, 15)}`;
+  let said;
+  try {
+    said = await db("rpc/together_guest_join", { method: "POST", body: { p_session: id, p_guest: idOf(pass),
+      p_client: client, p_name: name, p_device: device, p_address: addressOf(request), per_link: GUEST_PER_LINK,
+      per_address: GUEST_PER_ADDRESS, most_here: GUESTS_MOST, window_minutes: GUEST_WINDOW_MINUTES } });
+  } catch (trouble) {
+    if (notMade(trouble) || /PGRST202|Could not find the function/.test(String(trouble?.message))) {
+      throw new Refusal(503, GUEST_MISSING);
+    }
+    throw trouble;
+  }
+  if (said !== "ok") {
+    const [status, words] = GUEST_REFUSED[said] || [409, "Could not join just now. Try again in a minute"];
+    throw new Refusal(status, words);
+  }
+  return { ...await joinedAs(request, token, session, `gc:${client}`), guest: { pass, client, name } };
+}
+
+// ?op=member {s, pass}, signed in (reds10): somebody in the session as a guest
+// who signed in since, by the pass the guest was given, their account a
+// member of it from now on without joining again: in as a join puts an
+// account in (not one the owner took out: inSession), even with the link
+// turned off since, as they were in already. The guest they were has left,
+// and their parts stay named as the guest's (authorOf, by the guest's
+// client). Answered with who is in it and the account's chat words
+// (chatTrouble: chat opens once the account answered the age question, 13
+// or over). With no pass, an account in it asks its chat words again: the
+// app asks once the age question is answered, which no poll tells it.
+async function member(request, me) {
+  const body = request.body || {};
+  const id = idOf(secretOf(body));
+  const session = await inSession(id, me, { joining: true });
+  const pass = String(body.pass ?? "");
+  const [mine] = await db(`together_people?session=eq.${id}&account=eq.${me}&select=account`) || [];
+  if (pass) {
+    if (!TOKEN.test(pass)) throw new Refusal(400, "which guest pass?");
+    let rows;
+    try {
+      rows = await db(`together_guests?session=eq.${id}&guest=eq.${idOf(pass)}&select=client,removed_at`);
+    } catch (trouble) {
+      if (notMade(trouble)) throw new Refusal(503, GUEST_MISSING);
+      throw trouble;
+    }
+    const [guest] = rows || [];
+    if (!guest) throw new Refusal(401, "that guest pass is not this session's: join again by its link");
+    if (guest.removed_at) throw new Refusal(403, "the owner has taken you out of this session");
+    const now = new Date().toISOString();
+    // Their profile's name, as a join names an account (a poll names it so
+    // again within seconds); with none, the app offers the guest's name to
+    // keep as their profile's (Build together's name field).
+    const name = await shownName(me);
+    if (mine) {
+      await db(`together_people?session=eq.${id}&account=eq.${me}`, {
+        method: "PATCH", body: { seen_at: now, left_at: null, name } });
+    } else {
+      await db("together_people", { method: "POST", body: { session: id, account: me, name } });
+    }
+    await db(`together_guests?session=eq.${id}&client=eq.${guest.client}`, { method: "PATCH", body: { left_at: now } });
+  } else if (!mine && session.owner !== me) {
+    throw new Refusal(403, "join the session by its link first");
+  }
+  const people = peopleOut(id, session, await everyoneRows(id), me);
+  return { people, seen: signatureOf(people), chat: (await chatTrouble(me)) || "", owner: session.owner === me };
+}
+
+// ?op=link {s, off}: the owner turns the session's link off (nobody new joins
+// by it, with an account or without) or on again (togetherguest).
+async function linkSwitch(request, me) {
+  const body = request.body || {};
+  const id = idOf(secretOf(body));
+  const session = await inSession(id, me);
+  if (session.owner !== me) throw new Refusal(403, "only the owner turns the link off or on");
+  if (typeof body.off !== "boolean") throw new Refusal(400, "off: true or false");
+  try {
+    await db(`together_sessions?id=eq.${id}`, { method: "PATCH", body: { link_off: body.off } });
+  } catch (trouble) {
+    if (/link_off|PGRST204|42703/.test(String(trouble?.message))) throw new Refusal(503, GUEST_MISSING);
+    throw trouble;
+  }
+  return { off: body.off };
 }
 
 // The owner's part [n] of a big model's snapshot.
@@ -643,7 +930,16 @@ async function send(request, me) {
   const id = idOf(secretOf(body));
   const client = String(body.client || "");
   if (!CLIENT.test(client)) throw new Refusal(400, "send from which client?");
-  if (checkOps(body.ops)) {
+  const guest = isGuest(me);
+  // A guest's client is the one they were given; an account's never looks
+  // like one, so a change is a guest's by its client alone (authorOf).
+  if (guest ? client !== request.guest?.client : GUEST_CLIENT.test(client)) {
+    throw new Refusal(400, "send from which client?");
+  }
+  const talks = checkOps(body.ops);
+  if (guest && body.ops.some((op) => Object.keys(op.changes).some(wordsKey))) throw new Refusal(403, CHAT_WORDS.guest);
+  if (guest) guestWords(body.ops);
+  if (talks) {
     // Words to the others, a chat line or a comment pinned to a part:
     // comments' rule, and the words filtered.
     const trouble = await chatTrouble(me);
@@ -659,10 +955,11 @@ async function send(request, me) {
   try {
     // And whether it is open to watchers, at the same time (watchedNow keeps
     // it a moment): each change goes to them as it is numbered.
-    const [seqs, show] = await Promise.all([db("rpc/together_append", {
-      method: "POST",
-      body: { p_session: id, p_author: me, p_client: client, p_ops: body.ops.map(({ cid, changes }) => ({ cid, changes })) },
-    }), watchedNow(id)]);
+    const ops = body.ops.map(({ cid, changes }) => ({ cid, changes }));
+    const [seqs, show] = await Promise.all([guest
+      ? db("rpc/together_guest_append", { method: "POST", body: { p_session: id, p_guest: request.guest.key, p_ops: ops } })
+      : db("rpc/together_append", { method: "POST", body: { p_session: id, p_author: me, p_client: client, p_ops: ops } }),
+    watchedNow(id)]);
     if (show && Array.isArray(seqs) && seqs.length === body.ops.length) {
       const who = whoOf(id, me);
       await tellWatchers(show, id, Number(seqs[0]), Number(seqs[seqs.length - 1]),
@@ -754,8 +1051,9 @@ async function poll(request, me, response = null) {
   // When the changes were last read: the next read is due POLL_MS after it
   // ended, as live's poll has always read them, the trip and then the wait.
   let opsDone = 0;
+  const guest = isGuest(me);
   try {
-    [mine] = (await db(`together_people?session=eq.${id}&account=eq.${me}&removed_at=is.null`, {
+    [mine] = (await db(`${rowOf(id, me)}&removed_at=is.null`, {
       method: "PATCH", body: { seen_at: new Date().toISOString(), left_at: null }, prefer: "return=representation",
     })) || [];
     for (const until = opened + PEOPLE_MS; ;) {
@@ -770,7 +1068,7 @@ async function poll(request, me, response = null) {
       // for a timer's and a clock's rounding.
       if (channel.over() || Date.now() - opsDone < POLL_MS - 2) break;
     }
-    [session, all] = await Promise.all([sessionRow(id), peopleRows(id)]);
+    [session, all] = await Promise.all([sessionRow(id), everyoneRows(id)]);
     if (!mine || !session || session.ended_at) session = await inSession(id, me);
   } catch (error) {
     channel.close();
@@ -780,7 +1078,8 @@ async function poll(request, me, response = null) {
   // pinned to parts: their words taken out.
   // Asked only of a poll that has a chat line to give, not of every poll: a
   // trip to the database each, on every side, for every change.
-  let noChat = null;
+  // And a guest neither (togetherguest): no words to the others at all.
+  let noChat = guest ? true : null;
   const chatHidden = async () => {
     if (noChat === null) {
       const age = await ageOf(me);
@@ -829,14 +1128,15 @@ async function poll(request, me, response = null) {
     let size = 0;
     const fits = rows.findIndex((row) => (size += JSON.stringify(row.changes).length) > ANSWER_MOST);
     if (fits >= 0) rows.length = Math.max(1, fits);
-    const talk = (key) => key === "~chat" || PIN.test(key);
+    const talk = guest ? wordsKey : (key) => key === "~chat" || PIN.test(key);
     const hide = rows.some((row) => Object.keys(row.changes || {}).some(talk)) && await chatHidden();
     return {
       ended: false,
-      ops: rows.map((row) => ({ seq: Number(row.seq), who: whoOf(id, row.author), client: row.client,
+      ops: rows.map((row) => ({ seq: Number(row.seq), who: whoOf(id, authorOf(row)), client: row.client,
         cid: row.cid, changes: hide ? Object.fromEntries(Object.entries(row.changes || {})
           .filter(([key]) => !talk(key))) : row.changes })),
-      people, seen: signature, ...(hide ? { chat: CHAT_WORDS.under_13 } : {}), at: Date.now(), ...pointed(),
+      people, seen: signature, ...(hide ? { chat: guest ? CHAT_WORDS.guest : CHAT_WORDS.under_13 } : {}), at: Date.now(),
+      ...pointed(),
     };
   };
   // Until the next read; a pointer told meanwhile goes out at once: a line,
@@ -859,7 +1159,8 @@ async function poll(request, me, response = null) {
   });
   try {
     for (;;) {
-      if (!named && Date.now() - began > NAME_MS) {
+      // A guest's name is the one they typed as they joined, never another.
+      if (!named && !guest && Date.now() - began > NAME_MS) {
         named = true;
         const now = await shownName(me).catch(() => null);
         if (now !== null && now !== String(mine?.name ?? "")) {
@@ -882,7 +1183,7 @@ async function poll(request, me, response = null) {
       if (sessionDue) looked = Date.now();
       const [rows, fresh, standing] = await Promise.all([
         opsDue ? readOps() : early,
-        due ? peopleRows(id) : null,
+        due ? everyoneRows(id) : null,
         sessionDue ? sessionRow(id) : null,
       ]);
       if (opsDue) opsDone = Date.now();
@@ -932,7 +1233,7 @@ async function end(request, me) {
 
 async function leave(request, me) {
   const id = idOf(secretOf(request.body));
-  await db(`together_people?session=eq.${id}&account=eq.${me}`, {
+  await db(rowOf(id, me), {
     method: "PATCH", body: { left_at: new Date().toISOString() },
   });
   return { left: true };
@@ -945,13 +1246,15 @@ async function remove(request, me) {
   if (!WHO.test(who)) throw new Refusal(400, "remove whom?");
   const session = await inSession(id, me);
   if (session.owner !== me) throw new Refusal(403, "only the owner takes someone out of the session");
-  const rows = await peopleRows(id);
+  // A guest as anybody: and from then on one from that device or address is
+  // kept out of the session (together_guest_join), the same pass refused.
+  const rows = await everyoneRows(id);
   const row = rows.find((one) => whoOf(id, one.account) === who);
   if (!row || row.account === me) throw new Refusal(404, "nobody like that is in this session");
-  await db(`together_people?session=eq.${id}&account=eq.${row.account}`, {
+  await db(rowOf(id, row.account), {
     method: "PATCH", body: { removed_at: new Date().toISOString() },
   });
-  return { people: peopleOut(id, session, await peopleRows(id), me) };
+  return { people: peopleOut(id, session, await everyoneRows(id), me) };
 }
 
 const finite = (n) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) < 1e7;
@@ -990,7 +1293,7 @@ async function point(request, me) {
   const now = new Date().toISOString();
   const pointer = { at, sel, view, ...(look ? { look } : {}) };
   const [[mine]] = await Promise.all([
-    db(`together_people?session=eq.${id}&account=eq.${me}&removed_at=is.null`
+    db(`${rowOf(id, me)}&removed_at=is.null`
       + `&or=(pointer_at.is.null,pointer_at.lt.%22${now}%22)`, {
       method: "PATCH", body: { pointer, pointer_at: now, seen_at: now }, prefer: "return=representation",
     }).then((got) => got || []),
@@ -1429,7 +1732,7 @@ async function namesFor(id, ops) {
 
 // Rows of the log as the watchers are shown them.
 function watcherOps(id, rows) {
-  return rows.map((row) => ({ seq: Number(row.seq), who: whoOf(id, row.author), changes: forWatchers(row.changes) }))
+  return rows.map((row) => ({ seq: Number(row.seq), who: whoOf(id, authorOf(row)), changes: forWatchers(row.changes) }))
     .filter((op) => Object.keys(op.changes).length > 0);
 }
 
@@ -1652,7 +1955,7 @@ async function standing(id, session) {
   let seq = 0;
   for (let after = 0; after < WATCH_OPS_MOST;) {
     const rows = await db(`together_ops?session=eq.${id}&seq=gt.${after}&order=seq.asc&limit=1000`
-      + "&select=seq,author,changes") || [];
+      + "&select=seq,author,client,changes") || [];
     for (const row of rows) {
       seq = Number(row.seq);
       for (const [key, value] of Object.entries(row.changes || {})) {
@@ -1662,7 +1965,7 @@ async function standing(id, session) {
         } else if (key === "~title" && typeof value === "string") title = value;
       }
       const said = row.changes || {};
-      const who = whoOf(id, row.author);
+      const who = whoOf(id, authorOf(row));
       if (typeof said["~chat"] === "string") chat.push({ seq, who, by: typeof said["~by"] === "string" ? said["~by"] : null, text: said["~chat"] });
       if (said["~ask"] !== undefined) asks.push({ seq, who, by: typeof said["~by"] === "string" ? said["~by"] : "" });
       if (typeof said["~seat"] === "string") seats.push({ seq, who: said["~seat"] });
@@ -1725,7 +2028,7 @@ async function watchOps(request) {
   const session = show.together_sessions || null;
   if (!session) return { w, ended: true, ops: [], seq: after };
   const rows = Number(session.last_seq) > after
-    ? await db(`together_ops?session=eq.${id}&seq=gt.${after}&order=seq.asc&limit=${SEND_MOST}&select=seq,author,changes`)
+    ? await db(`together_ops?session=eq.${id}&seq=gt.${after}&order=seq.asc&limit=${SEND_MOST}&select=seq,author,client,changes`)
     : [];
   if (VIEWER.test(viewer)) {
     await db("together_watchers?on_conflict=session,viewer", { method: "POST", prefer: "resolution=merge-duplicates",
@@ -1875,12 +2178,13 @@ async function invite(request) {
   }
   // The model as the session began, never as it stands: one the owner took
   // out, opening the link signed out, sees nothing built since.
-  const [began, by] = await Promise.all([startedWith(id), shownName(session.owner)]);
+  const [began, by, off] = await Promise.all([startedWith(id), shownName(session.owner), linkOff(id)]);
   const bricks = [...began.values()];
   const drawn = bricks.length > 0 && bricks.length <= INVITE_PARTS_MOST;
   const { meshes, colours } = drawn ? await meshesOf([{ changes: Object.fromEntries(began) }])
     : { meshes: {}, colours: {} };
-  return { title: session.title || "", parts: bricks.length, by, you,
+  // off: the owner turned the link off (togetherguest), so nobody new joins.
+  return { title: session.title || "", parts: bricks.length, by, you, off,
     ...(drawn ? { bricks, meshes, colours, root: storeRoot() } : {}) };
 }
 
@@ -1891,7 +2195,8 @@ const WATCH_SIGNED_OPS = { watch_me: watchMe, watch_say: watchSay, watch_ask: wa
 // -- end of Watching ---------------------------------------------------------
 
 const OPS = { start, join, send, poll, end, leave, remove, point, upload, snapshot: snapshotPart,
-  watch_open: watchOpen, watch_close: watchClose, watch_count: watchCount, seat, ...WATCH_SIGNED_OPS };
+  watch_open: watchOpen, watch_close: watchClose, watch_count: watchCount, seat, link: linkSwitch, member,
+  ...WATCH_SIGNED_OPS };
 const LINES = "application/x-ndjson";
 
 async function handler(request, response) {
@@ -1923,19 +2228,34 @@ async function handler(request, response) {
       if (request.method !== "POST") throw new Refusal(405, "POST only");
       return response.status(200).json(await invite(request));
     }
+    // Joining with a name alone: no sign-in (togetherguest).
+    if (String(request.query?.op || "") === "guest_join") {
+      if (!dbConfigured()) throw new Refusal(503, "building together is not configured here");
+      if (request.method !== "POST") throw new Refusal(405, "POST only");
+      return response.status(200).json(await guestJoin(request));
+    }
     if (!authConfigured() || !dbConfigured()) throw new Refusal(503, "building together is not configured here");
     if (request.method !== "POST") throw new Refusal(405, "POST only");
-    const op = OPS[String(request.query?.op || "")];
+    const named = String(request.query?.op || "");
+    const op = Object.hasOwn(OPS, named) ? OPS[named] : null;
     if (!op) throw new Refusal(400, "which op?");
-    let claims;
-    try {
-      claims = await verify(bearer(request), request);
-    } catch (error) {
-      throw new Refusal(error instanceof AuthError ? error.status || 401 : 401, error.message);
+    // A guest's pass, for what a guest may do and nothing else.
+    const pass = GUEST_PASS.exec(String(request.headers?.authorization || request.headers?.Authorization || "").trim());
+    let me;
+    if (pass) {
+      if (!GUEST_OPS.has(named)) throw new Refusal(403, "Sign in for that: a guest builds, and that is all");
+      me = await guestOf(request, pass[1]);
+    } else {
+      let claims;
+      try {
+        claims = await verify(bearer(request), request);
+      } catch (error) {
+        throw new Refusal(error instanceof AuthError ? error.status || 401 : 401, error.message);
+      }
+      me = String(claims.sub || "");
+      if (!/^[0-9a-f-]{36}$/i.test(me)) throw new Refusal(401, "that sign-in names nobody");
+      request.claims = claims;
     }
-    const me = String(claims.sub || "");
-    if (!/^[0-9a-f-]{36}$/i.test(me)) throw new Refusal(401, "that sign-in names nobody");
-    request.claims = claims;
     const answer = await op(request, me, response);
     // A poll answering a line at a time ends with its last line.
     if (response.headersSent) return response.end(`${JSON.stringify(answer)}\n`);

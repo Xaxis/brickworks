@@ -354,6 +354,19 @@ def split(n: int, avail: list[int], rng: random.Random, avoid: set = frozenset()
             best, best_bad = out, bad
         if bad == 0 and t > 0:
             break
+    if best_bad:
+        # picks among the longest three can miss the only clean splits (18 studs with every even joint barred
+        # needs an odd piece first): the fewest pieces with no joint barred, where there is such a split. A woven
+        # panel 18 wide split 12 + 6 in both layers on the same line, half a hinged roof held by nothing.
+        way = {n: []}
+        for r in range(n - 1, -1, -1):
+            if r and r in avoid:
+                continue
+            for k in avail:
+                if r + k in way and (r not in way or len(way[r + k]) + 1 < len(way[r])):
+                    way[r] = [k] + way[r + k]
+        if 0 in way:
+            best = way[0]
     return best
 
 

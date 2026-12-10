@@ -47,6 +47,12 @@ var _looked_at: int = 0
 var _split: BwSplit
 var _facts_head: HBoxContainer
 var _facts_pad: MarginContainer
+## The selection's region's whole: its card and actions, padded.
+var _card_pad: MarginContainer
+## Whether the facts stand under the selection, and what it was decided for
+## (_size_split).
+var _facts_fit: bool = true
+var _fit_decided_for: Array = []
 ## The selection's size, under its card: shown while parts are selected.
 var _picked: GridContainer
 var _picked_size: Label
@@ -175,6 +181,7 @@ func _ready() -> void:
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.theme_type_variation = &"PanelPad"
 	scroll.add_child(pad)
+	_card_pad = pad
 	var body := VBoxContainer.new()
 	body.name = "Body"
 	body.theme_type_variation = &"InspectColumn"
@@ -292,9 +299,6 @@ func _ready() -> void:
 		value.theme_type_variation = &"StatusText"
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		# Stands is said in the language where it is set (show_state).
-		if fact == "Stands":
-			value.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		_facts.add_child(value)
 		_fact_values[fact] = value
 	shell.builder.selection_changed.connect(func(_count_now: int) -> void: show_state())
@@ -308,10 +312,15 @@ func _ready() -> void:
 	# of the region's, so it cannot move the line again.
 	_facts.minimum_size_changed.connect(_size_split, CONNECT_DEFERRED)
 	_facts_pad.resized.connect(_size_split, CONNECT_DEFERRED)
+	# And of the room the split has and the card's whole: neither moves as
+	# the line does, so they cannot move it again either.
+	_split.resized.connect(_size_split, CONNECT_DEFERRED)
+	_card_pad.minimum_size_changed.connect(_size_split, CONNECT_DEFERRED)
 
 
 ## The split's sizes from the facts' own: folded, their title; at the least,
-## its first row; out of the box, all four; the selection keeps a card's top.
+## its first row; out of the box, all four where the selection's whole leaves
+## the room, else the room it leaves, or none.
 func _size_split() -> void:
 	var pads: float = float(_facts_pad.get_theme_constant(&"margin_top") + _facts_pad.get_theme_constant(&"margin_bottom"))
 	var head: float = _facts_head.get_combined_minimum_size().y
@@ -324,8 +333,42 @@ func _size_split() -> void:
 	# Out of the box as tall as the facts are (Size wraps to two lines in
 	# 300), so none is under the fold; four rows of one line before they show.
 	var whole: float = _facts_pad.get_combined_minimum_size().y if _facts.visible else 0.0
-	_split.default_tall = ceilf(maxf(whole, pads + head + gap + line * 4.0 + row_gap * 3.0))
+	var wanted: float = ceilf(maxf(whole, pads + head + gap + line * 4.0 + row_gap * 3.0))
+	# Out of the box the selection comes whole first: its boxes and its
+	# actions in sight, the facts under them as tall as the room left, the
+	# rest in their own scroll; with not even their first row's room, the
+	# selection alone (the facts stay on the status line). At 1280 x 720 the
+	# facts' whole height put Notes, Clone, Hide and Delete behind the card's
+	# scroller, what columns_probe guards (appux371: only X and Y in sight).
+	# A height dragged to, or the facts folded, is the person's and is kept.
+	# The room rounded down, so the card is never a unit short of its whole
+	# and its scroller never shows for it. Whether the facts stand under it at
+	# all is decided once a selection, a height and a language, never as the
+	# facts' or the card's words are laid out again: decided on every change,
+	# the region put away and brought back made the facts' wrapped words
+	# measure again, and the layout never settled (languages_probe, 12-09).
+	var own: bool = _split.is_folded() or not is_equal_approx(_split.asked_tall(), _split.default_tall)
+	var room: float = floorf(_split.size.y - BwSplit.LINE - _card_pad.get_combined_minimum_size().y)
+	var selecting: bool = _split.first().visible and _split.size.y > 0.0 and not own
+	var key: Array = [selecting, shell.builder.selection_revision, roundi(_split.size.y),
+		TranslationServer.get_locale()]
+	# Put away only as a selection, a height or a language comes; brought back
+	# whenever the room is there. Measured with the card's scroller showing,
+	# its words wrap narrower and the card reads taller than it is: once the
+	# facts go the bar goes, the card measures its own, and the facts come
+	# back in the room it leaves. One way within a key, so it cannot swing.
+	var fits: bool = not selecting or room >= minf(wanted, _split.least_second)
+	if key != _fit_decided_for:
+		_fit_decided_for = key
+		_facts_fit = fits
+	elif fits:
+		_facts_fit = true
+	if selecting and _facts_fit and room < wanted:
+		wanted = maxf(room, _split.least_second)
+	_split.default_tall = wanted
 	_split.least_first = 120.0
+	if _split.second().visible != _facts_fit:
+		_split.second().visible = _facts_fit
 	_split.queue_sort()
 
 
@@ -344,6 +387,7 @@ func show_state() -> void:
 	var scroll: Control = _split.first()
 	if scroll.visible != (selected > 0):
 		scroll.visible = selected > 0
+		_size_split.call_deferred()
 	var facts_shown: bool = selected == 0 or not _split.is_folded()
 	if _facts.visible != facts_shown:
 		_facts.visible = facts_shown
@@ -373,12 +417,13 @@ func show_state() -> void:
 	_fact(&"Parts", Language.count(0, "%s part", "%s parts") % "0" if empty
 		else counts[0] if counts.size() > 0 else "")
 	var stands: String = counts[1] if counts.size() > 1 and not counts[1].ends_with(" g") else ""
-	# The status line's verdict ("stands up") said in the language, then
-	# raised to stand alone: raised first, "Stands up" was English in every
-	# language, as no entry has it (studio_words). Its label draws it as it
-	# is, and this says it again within a quarter second of a language chosen.
-	var verdict: String = _count.atr(stands) if not stands.is_empty() else ""
-	_fact(&"Stands", verdict.left(1).to_upper() + verdict.substr(1))
+	# The status line's verdict ("stands up") raised to stand alone, kept in
+	# English as every control's words are and drawn in the language by its
+	# label: the entry is found with the first letter lowered and raised
+	# again (Language). Said in the language here instead, the label held
+	# German words, a check reading it read no English, and a language chosen
+	# while the panel rested (Wake) left the last one's words (reds4).
+	_fact(&"Stands", stands.left(1).to_upper() + stands.substr(1))
 	_fact(&"Weight", str(said.get("weight", "")))
 	# The sizes, worked out by the status line though it shows them no more
 	# under the frame (StatusBar.framed), and said here the frame they change

@@ -549,16 +549,38 @@ What a pool task costs without threads, each frame's own work, in WebKit
 | Pool task | Without threads | Under 100 ms? |
 |---|---|---|
 | The search's index, the first part number typed | made in frames already (PartLibrary.index_on_a_worker); the app's scripts 24 ms at most | yes |
-| Weighing a model past 600 parts (Main.weigh_joints, Stability.check_paced) | one frame the whole weigh: 1.7 s on 75969-1 (925 parts), **8.6 s on Orthanc (10,101)**, and again after every edit | **no** |
+| Weighing a model past 600 parts (Main.weigh_joints, Stability.check_paced) | one frame the whole weigh: 1.7 s on 75969-1 (925 parts), **8.6 s on Orthanc (10,101)**, and again after every edit. **Paced since paceweigh (12-10)**: a slice a frame (`Stability.check_stepped`, margins too), the answer the same to the bit | yes, see below |
+| Reading the joints ahead for a grab (GrabDrag) | one frame, 250 ms after every edit: 0.7-0.9 s on the corner shop, 5.9-7.6 s on Orthanc, more than the weigh. **Paced since paceweigh** (`GrabDrag._read_paced`) | the shop yes; Orthanc mostly |
+| The autosave's file (ModelStore._snapshot_text's "write the model's file") | one frame: 50-70 ms on the shop, **1.7-2.3 s on Orthanc**, after edits and opens | **no** (the save path; a unit of its own) |
 | The booklet's pictures | in frames already (BookletStudio) | see the walk |
 | The booklet's PDF on the web | never a pool task: written in the page's own frames with or without threads (Main, BookletRead) | the same as with threads |
 
-**So the switch stays off until the weigh is paced.** With threads the
-status bar weighs a model past 600 parts on a worker; without, it weighs it
-in the frame, and an iPhone holding Orthanc would stop for seconds at every
-edit. It needs the weigh in frames (or the status bar's verdict asked for,
-not made at every edit, past 600 parts without threads): a unit of its own.
-The rest of the pool tasks found by grep (grab_drag, parts_bin, model_store,
+**The weigh is paced (paceweigh, 2026-12-10).** Without threads the status
+bar's weigh, Check stability and Stress's margins run a slice a frame (8 ms,
+or an eighth of a slow frame up to 50 ms), the same steps in the same order
+as in one go (`src/dev/paceweigh_probe.gd` holds them to pre261's answer on
+20 models), and so does GrabDrag's reading of the joints ahead, which was the
+bigger half of each stall. Measured by `cad_frames.mjs` (FrameLaps names what
+held each slow frame; bench/results/paceweigh-2026-12-10/, `pair.sh` runs the
+two engines at the same moment, `iphone.sh` WebKit as an iPhone 13):
+
+| No threads, Chromium in software (four runs, load 22-65) | Before | After |
+|---|---|---|
+| Corner shop (797), worst frame of the app's own work, move / undo / redo | 788 / 904 / 706 ms | 74-101 / 97-325 / 79-159 ms |
+| Corner shop, the weigh's answer after an edit | in that frame | 0.29-0.54 s |
+| Corner shop, the open's worst frame | 873 ms | 178-235 ms |
+| Orthanc (10,101), worst frame, move / undo / redo | 2.6 / 5.9 / 7.6 s | 0.13-0.18 / 0.04-0.05 / 0.05-0.96 s |
+| Orthanc, the weigh's answer | in that frame | 8-14 s (threads at the same moment: 8-22 s) |
+| Orthanc, the open's worst frame | 10.2 s | 1.8-2.2 s (the autosave's file) |
+| WebKit as an iPhone 13: the shop, worst frame move / undo / redo; the weigh's answer | | 132 / 210 / 240 ms; 1.0-1.4 s |
+| WebKit as an iPhone 13: Orthanc, the weigh's answer | | 117-137 s: WebKit draws each frame in software here, 0.7-2 s a frame, and a slice is at most 50 ms of one |
+
+What still holds a frame without threads: the autosave's file on Orthanc
+(1.7-2.3 s); the edit itself on 10,000 parts (an undo or redo 0.5-0.8 s, with
+threads too); an open's `loaded` handlers (0.3-0.6 s on Orthanc, with threads
+too); and once a session, three seconds into idleness, Render's warm-up
+(`Main._render_when_idle`: 1.5 s, 0.6 s with threads). The switch waits on
+those and a real iPhone. The rest of the pool tasks found by grep (parts_bin, model_store,
 strengthen, tested, the rest) run where they ask too; the walk below drives
 the ones a phone reaches.
 

@@ -33,6 +33,11 @@
 class_name Together
 extends Node
 
+## The owner took [param who] out ([method remove]): their name, and how many
+## parts they put down that are still in the model, theirs to keep or take
+## away ([method take_away]).
+signal removed(who: String, name: String, parts: int)
+
 ## The session started, joined, ended or left, or who is in it changed.
 signal changed
 ## Something to say on the status line: another side changed a part this
@@ -81,6 +86,20 @@ var seq: int = 0
 var round_trips: Array[int] = []
 const TIMES_KEPT := 200
 
+## In as a guest (togetherguest, api/together.js guest_join): {pass, client,
+## name} as the server gave them, {} with an account. Held for the session
+## only: never kept with the tab or the app.
+var guest: Dictionary = {}
+## Whether the owner turned the link off (op=link): nobody new joins by it.
+var link_off: bool = false
+## Who put each part down, by the client its uid begins with (a uid is its
+## first client and a count): that client's who, learnt from the changes as
+## they come (api/together.js authorOf); and each who's name as last heard,
+## kept after they go, so their parts stay named as theirs.
+var _who_of_client: Dictionary = {}
+var _names_seen: Dictionary = {}
+## Guests whose first part the owner was told of, by who.
+var _first_part_said: Dictionary = {}
 var _token: String = ""
 var _client: String = ""
 var _cid: int = 0
@@ -628,6 +647,8 @@ func join(address: String, rejoining: bool = false) -> String:
 		return "Leave this session first."
 	if account == null or not account.signed_in():
 		return "Sign in to build together."
+	# With the account: a pass from a session this side was a guest in is not it.
+	guest = {}
 	var got: Array = await _ask("join", {"s": token})
 	if int(got[0]) != 200:
 		# Ended, or this account taken out: not gone back into after a reload.
@@ -635,7 +656,109 @@ func join(address: String, rejoining: bool = false) -> String:
 			_forget_place()
 			_forget_pending()
 		return _trouble(got, "Could not join")
+	return await _joined(token, got[1], by, rejoining, {})
+
+
+## Join by a link with [param name] alone, no account (togetherguest,
+## api/together.js guest_join): the server checks the name as a profile's,
+## gives this side a pass and a client of its own, and the model is the
+## session's as [method join] makes it. "" when in, or why not, in the
+## server's own words.
+func join_as_guest(address: String, name: String) -> String:
+	var by: Builder.Intent = Builder.carry()
+	var token: String = TogetherLink.secret_in(address)
+	if token.is_empty():
+		return "That is not a Build together link."
+	if live:
+		return "" if token == _token else "Leave this session first."
+	guest = {}
+	var got: Array = await _ask("guest_join", {"s": token, "name": name, "device": TogetherLink.guest_device()})
+	var given: Variant = (got[1] as Dictionary).get("guest") if int(got[0]) == 200 else null
+	if not given is Dictionary or str((given as Dictionary).get("pass", "")).is_empty():
+		if int(got[0]) == 0:
+			return "Brickworks could not be reached. Try again in a moment."
+		var why: String = str((got[1] as Dictionary).get("error", "")) if got[1] is Dictionary else ""
+		return (why.left(1).to_upper() + why.substr(1) + ("" if why.ends_with(".") else ".")) if not why.is_empty() \
+			else "Could not join just now. Try again in a minute."
+	var trouble: String = await _joined(token, got[1], by, false, given)
+	if not trouble.is_empty() and not live:
+		guest = {}
+	return trouble
+
+
+## The name this side was in by as a guest before it signed in ("" for
+## none): what Build together's name field offers them to keep (reds10).
+var was_guest: String = ""
+## Asking op=member now: a second ask waits for none.
+var _becoming: bool = false
+## Whether the age question was answered 13 or over when the chat words were
+## last asked: answered since, they are asked again ([method become_member]).
+var _chat_over_13: Variant = null
+
+
+## Somebody in as a guest who signed in since (reds10): their account a member
+## of the session from now on, as api/together.js member makes it, the model,
+## what they put down and what is on its way all kept, never joined again.
+## The guest they were has left; their parts stay named as the guest's. Chat
+## opens once the account may chat (comments' rule: the age question answered,
+## 13 or over), and once it has answered since, the chat words are asked
+## again here. Called whenever the account changes; does nothing otherwise.
+## "" when done or nothing to do, or why not.
+func become_member() -> String:
+	if not live or _becoming or account == null or not account.signed_in():
+		return ""
+	var as_guest: bool = not guest.is_empty()
+	# A member already: the chat words asked again only once the age question
+	# was answered since they were last said, as no poll says them again.
+	if not as_guest and (chat_words.is_empty() or account.over_13 != true or _chat_over_13 == true):
+		return ""
+	_becoming = true
+	var token: String = _token
+	var asked: Dictionary = {"s": token}
+	if as_guest:
+		asked["pass"] = str(guest.get("pass", ""))
+	_chat_over_13 = account.over_13
+	var got: Array = await _ask("member", asked)
+	_becoming = false
+	if not live or token != _token:
+		return ""
+	if int(got[0]) != 200:
+		return _trouble(got, "Could not keep you in with your account")
 	var body: Dictionary = got[1]
+	if as_guest:
+		# What is on its way goes as the guest sent it, under their pass; from
+		# here on what this side puts down comes from the account's client,
+		# and is named as theirs (authorOf).
+		while _sending and live:
+			await get_tree().process_frame
+		if not live or token != _token:
+			return ""
+		was_guest = str(guest.get("name", ""))
+		guest = {}
+		_session_token = await account.access_token()
+		_client = _new_client()
+		_keep_place()
+		# A poll waiting with the pass is let go; the next asks as the account.
+		_poll_loop()
+	people = TogetherWords.people(body.get("people"))
+	_seen = str(body.get("seen", ""))
+	chat_words = str(body.get("chat", ""))
+	changed.emit()
+	if as_guest:
+		said.emit(String(TranslationServer.translate(
+			"You're in with your account now: everything you put down is still here, named as yours.")) \
+			if chat_words.is_empty() else String(TranslationServer.translate(
+			"You're in with your account now. Chat opens once you answer one question.")))
+	elif chat_words.is_empty():
+		said.emit(String(TranslationServer.translate("Chat is open: say hello to the others.")))
+	return ""
+
+
+## In: the session's model opened here as [param body] (a join's answer) has
+## it, as a guest when [param as_guest] is their pass ({} for an account).
+func _joined(token: String, body: Dictionary, by: Builder.Intent, rejoining: bool, as_guest: Dictionary) -> String:
+	# A guest's pass for what is asked before it is in (a big model's parts).
+	guest = as_guest
 	var snapshot: Variant = body.get("snapshot")
 	if snapshot is Dictionary and (snapshot as Dictionary).has("stored"):
 		# A big model's comments are the session's, checked by the server and
@@ -675,6 +798,11 @@ func join(address: String, rejoining: bool = false) -> String:
 		return "Not joined: %s" % ModelDocument.last_refusal
 	_reset()
 	_client = _new_client()
+	# A guest's changes come from the client the server gave them, which no
+	# account's is: each side knows a guest's part by it.
+	guest = as_guest
+	if not guest.is_empty():
+		_client = str(guest.get("client", _client))
 	owns = bool(body.get("owner", false))
 	_token = token
 	link = str(body.get("link", ""))
@@ -696,6 +824,7 @@ func join(address: String, rejoining: bool = false) -> String:
 	people = TogetherWords.people(body.get("people"))
 	_seen = str(body.get("seen", ""))
 	chat_words = str(body.get("chat", ""))
+	_chat_over_13 = account.over_13 if account != null and guest.is_empty() else null
 	_keep_place()
 	live = true
 	set_process(true)
@@ -779,15 +908,73 @@ func leave() -> void:
 	await _ask("leave", {"s": token})
 
 
-## The owner takes [param who] out of the session: refused from then on.
+## The owner takes [param who] out of the session: refused from then on (a
+## guest from that device or address too). Their parts stay, named as
+## theirs, until the owner takes them away ([method take_away], offered by
+## [signal removed]).
 func remove(who: String) -> void:
 	if not live or not owns:
 		return
+	var name: String = _name_of(who)
 	var got: Array = await _ask("remove", {"s": _token, "who": who})
-	if int(got[0]) == 200:
-		people = TogetherWords.people((got[1] as Dictionary)["people"]) \
-			if (got[1] as Dictionary).has("people") else people
-		changed.emit()
+	if int(got[0]) != 200:
+		# Said, never let go of quietly: the × pressed and nothing changed
+		# read as done (togetherguest's flow, a sign-in check timed out).
+		said.emit(_trouble(got, "Could not take %s out" % name))
+		return
+	people = TogetherWords.people((got[1] as Dictionary)["people"]) \
+		if (got[1] as Dictionary).has("people") else people
+	changed.emit()
+	removed.emit(who, name, parts_of(who).size())
+
+
+## The bricks [param who] put down that are still in the model.
+func parts_of(who: String) -> Array[int]:
+	var out: Array[int] = []
+	if who.is_empty():
+		return out
+	for uid: String in _ids:
+		if str(_who_of_client.get(uid.get_slice(".", 0), "")) == who and world.get_brick(int(_ids[uid])) != null:
+			out.append(int(_ids[uid]))
+	return out
+
+
+## The owner's choice once [param who] is out: every part they put down that
+## is still in the model taken off, as one step of the owner's own (their
+## Undo puts them back). How many went.
+func take_away(who: String) -> int:
+	if not live or not owns:
+		return 0
+	var bricks: Array[int] = parts_of(who)
+	if bricks.is_empty():
+		return 0
+	builder.clear_selection()
+	for brick_id: int in bricks:
+		builder.select_brick(brick_id, true)
+	var done: int = builder.remove_selection()
+	builder.clear_selection()
+	_edited()
+	return done
+
+
+## Who put [param uid]'s part down, as the others are shown them ("" when it
+## was there as the session began, or is not known here).
+func made_by(uid: String) -> String:
+	var who: String = str(_who_of_client.get(uid.get_slice(".", 0), ""))
+	return str(_names_seen.get(who, "")) if not who.is_empty() else ""
+
+
+## The owner turns the link off (nobody new joins by it, with an account or
+## without) or on again. "" when done, or why not.
+func set_link_off(off: bool) -> String:
+	if not live or not owns:
+		return ""
+	var got: Array = await _ask("link", {"s": _token, "off": off})
+	if int(got[0]) != 200:
+		return _trouble(got, "Could not change the link")
+	link_off = off
+	changed.emit()
+	return ""
 
 
 func _stop(words: String, tell_server: bool = false) -> void:
@@ -819,6 +1006,15 @@ func _reset() -> void:
 	live = false
 	owns = false
 	link = ""
+	guest = {}
+	was_guest = ""
+	_chat_over_13 = null
+	link_off = false
+	_who_of_client.clear()
+	_names_seen.clear()
+	_first_part_said.clear()
+	_made_by_at = []
+	_made_by_kept = {}
 	watch = {}
 	asks = []
 	people = []
@@ -1595,7 +1791,8 @@ func _send_now(body: String) -> int:
 			and Time.get_ticks_msec() < until:
 		client.poll()
 		OS.delay_msec(5)
-	var headers := PackedStringArray(["authorization: Bearer " + _session_token, "content-type: application/json"])
+	var headers := PackedStringArray(["authorization: " + _authorization(_session_token),
+		"content-type: application/json"])
 	headers.append_array(extra_headers)
 	if client.get_status() != HTTPClient.STATUS_CONNECTED \
 			or client.request(HTTPClient.METHOD_POST, where["path"], headers, body) != OK:
@@ -1657,6 +1854,10 @@ func _heard_people(body: Dictionary, polled: int) -> void:
 	# it, and whether each is here.
 	var before: String = _people_words(people)
 	people = now
+	# Each name kept past their going: their parts stay named as theirs.
+	for person: Variant in people:
+		var shown: String = str((person as Dictionary).get("name", ""))
+		_names_seen[str(person.get("who", ""))] = shown + (" (guest)" if bool(person.get("guest", false)) else "")
 	timing["people_heard"] = polled
 	timing["people_said"] = body.get("at", 0)
 	# Another's doing, drawn as this person's own input is, held or not.
@@ -1692,6 +1893,11 @@ func _take(ops: Array) -> void:
 		if cid_now <= int(_last_cid.get(from, -1)):
 			continue
 		_last_cid[from] = cid_now
+		# Whose client this is: every part whose uid begins with it is theirs.
+		if from != WATCHING and not str(op.get("who", "")).is_empty():
+			_who_of_client[from] = str(op.get("who", ""))
+			if from != _client:
+				_tell_first_part(str(op.get("who", "")), changes)
 		if changes.has("~chat"):
 			_heard_chat(op, from == _client)
 		if from == WATCHING:
@@ -1785,6 +1991,19 @@ func _overtook(uid: String) -> bool:
 		if (made as Array)[n] != (was as Array)[n] and (theirs as Array)[n] != (made as Array)[n]:
 			return true
 	return false
+
+
+## The owner told, once, when a guest's first part lands: what they put down
+## is named as theirs (togetherguest).
+func _tell_first_part(who: String, changes: Dictionary) -> void:
+	if not owns or _first_part_said.has(who) or not bool(_person(who).get("guest", false)):
+		return
+	for key: String in changes:
+		if not key.begins_with("~") and changes[key] != null:
+			_first_part_said[who] = true
+			said.emit(String(TranslationServer.translate(
+				"%s put down their first part. Each one they add is named as theirs.")) % _name_of(who))
+			return
 
 
 static func _people_words(list: Array) -> String:
@@ -3526,7 +3745,41 @@ func _tell_page() -> void:
 		"chat_words": chat_words, "pointers": pointers_shown(), "timing": timing,
 		"selections": selections_shown(), "following": following, "colours": _colours_words(),
 		"view": camera.aim() if camera != null else null, "pins": _pins_words(),
-		"held": hold_sends, "looks": looks_shown()}), true)
+		"held": hold_sends, "looks": looks_shown(),
+		# togetherguest: in as a guest (by the name typed, never the pass), the
+		# link off, and who put each part down that another put down.
+		"guest": str(guest.get("name", "")), "link_off": link_off, "made_by": _made_by_words(),
+		# reds10: the guest's name this side was in by before it signed in.
+		"was_guest": was_guest}), true)
+
+
+## Each part another put down, by uid, named as theirs: what a check reads.
+## Worked out again only when a change came in (seq), not every frame.
+var _made_by_kept: Dictionary = {}
+var _made_by_at: Array = []
+
+
+func _made_by_words() -> Dictionary:
+	# Again when a change came in, a part was put down or taken off here, or
+	# a name was heard: a part's change and its person's name can come apart.
+	var now: Array = [seq, _ids.size(), _who_of_client.size(), _names_seen.size()]
+	if _made_by_at == now:
+		return _made_by_kept
+	_made_by_at = now
+	var out: Dictionary = {}
+	_made_by_kept = out
+	# Nobody else's change heard yet (this side's own client is learnt only
+	# once one of its own comes back): nothing of anybody else's to name.
+	if _who_of_client.is_empty():
+		return out
+	for uid: String in _ids:
+		var client: String = uid.get_slice(".", 0)
+		if client == _client or not _who_of_client.has(client):
+			continue
+		out[uid] = made_by(uid)
+		if out.size() >= 200:
+			break
+	return out
 
 
 func _colours_words() -> Dictionary:
@@ -3574,10 +3827,18 @@ func _answer_page() -> void:
 # -- the server ---------------------------------------------------------------
 
 func _ask(op: String, body: Dictionary, timeout: float = 20.0) -> Array:
-	var session: String = await account.access_token() if account != null else ""
-	if session.is_empty():
-		return [401, {"error": "Sign in to build together."}]
-	if session != _session_token:
+	# A guest's pass (togetherguest), or the account's sign-in; joining as a
+	# guest asks with neither (_authorization).
+	# A guest becoming a member (reds10) asks with the account's sign-in,
+	# while every other ask goes on with the pass until the answer is in.
+	var session: String = ""
+	if not guest.is_empty() and op != "member":
+		session = str(guest.get("pass", ""))
+	elif op != "guest_join":
+		session = await account.access_token() if account != null else ""
+		if session.is_empty():
+			return [401, {"error": "Sign in to build together."}]
+	if session != _session_token and op != "guest_join" and op != "member":
 		_session_token = session
 		if not _pending.is_empty():
 			_keep_pending()
@@ -3586,8 +3847,9 @@ func _ask(op: String, body: Dictionary, timeout: float = 20.0) -> Array:
 	var http := HTTPRequest.new()
 	http.timeout = timeout
 	add_child(http)
-	var headers := PackedStringArray(["authorization: Bearer " + session,
-		"content-type: application/json"])
+	var headers := PackedStringArray(["content-type: application/json"])
+	if not session.is_empty():
+		headers.append("authorization: " + _authorization(session))
 	headers.append_array(extra_headers)
 	var sent: int = http.request("%s/api/together?op=%s" % [base_url, op], headers,
 		HTTPClient.METHOD_POST, JSON.stringify(body, "", false, true))
@@ -3671,8 +3933,17 @@ func _ask_page(op: String, body: Dictionary, session: String, timeout: float) ->
 	return [int(got[0]), _parsed(str(got[1]))]
 
 
+## The authorization a request carries with [param session]: a guest's pass
+## ("Guest", api/together.js GUEST_PASS) while this side is in as one and asks
+## with it, else the account's sign-in (a guest becoming a member asks so).
+func _authorization(session: String) -> String:
+	return ("Guest " if not guest.is_empty() and session == str(guest.get("pass", "")) else "Bearer ") + session
+
+
 func _page_headers(session: String) -> Dictionary:
-	var headers: Dictionary = {"authorization": "Bearer " + session, "content-type": "application/json"}
+	var headers: Dictionary = {"content-type": "application/json"}
+	if not session.is_empty():
+		headers["authorization"] = _authorization(session)
 	for line: String in extra_headers:
 		headers[line.get_slice(":", 0).strip_edges()] = line.substr(line.find(":") + 1).strip_edges()
 	return headers

@@ -7,6 +7,7 @@ demos' files (bench/results/techlib-*/audit); these hold the generator to what t
 from __future__ import annotations
 
 import math
+import random
 import sys
 from collections import Counter
 from pathlib import Path
@@ -113,6 +114,29 @@ def test_hinged_roof_tips_two_halves_on_tilting_hinges() -> None:
     assert {p["part"] for p in tipped} >= {"3938", "2412b", "54200"}, "the halves are dressed as thatch"
     # the gables are built up under the halves
     assert sum(p["note"] == "thatch gable" for p in m.parts) > 4
+
+
+def test_a_woven_panel_18_wide_is_one_piece() -> None:
+    # 18 studs: a hinged roof 16 long with its gable overhangs. Every split of 2-wide plates the longest three
+    # give (12 + 6, 10 + 8...) breaks the lower layer on a line the upper layer's column pairs break on too, and
+    # half the roof was held by nothing in the audit; an odd piece first (3 + 12 + 3) crosses every line
+    lengths = lib2.lengths(lib2.PLATE2, lib2.DBG)
+    barred = {2 * k for k in range(1, 9)}
+    pieces = lib2.split(18, lengths, random.Random(1), barred)
+    assert sum(pieces) == 18 and not lib2.joints_of(pieces) & barred, pieces
+    m = lib2.Model("panel")
+    lib2.woven(m, {(x, z) for x in range(18) for z in range(6)}, 0, lib2.DBG, random.Random(3))
+    parts = m.parts
+    held, todo = {0}, [0]
+    while todo:
+        a = parts[todo.pop()]
+        for j, b in enumerate(parts):
+            if j in held or a["lo"][1] == b["lo"][1]:
+                continue
+            if all(a["lo"][i] < b["hi"][i] and b["lo"][i] < a["hi"][i] for i in (0, 2)):
+                held.add(j)
+                todo.append(j)
+    assert len(held) == len(parts), f"{len(parts) - len(held)} of {len(parts)} plates apart from the rest"
 
 
 def test_cottage_door_and_a_figure_at_it() -> None:

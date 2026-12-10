@@ -503,10 +503,21 @@ func _gather() -> void:
 	for card: Array in first.cards():
 		_add("first build and tour", str(card[0]), first)
 		_add("first build and tour", str(card[1]), first)
-	for button: String in ["_go", "_skip"]:
-		_add("first build and tour", (first.get(button) as Button).text, first.get(button))
-		_add("first build and tour", (first.get(button) as Button).tooltip_text, first.get(button))
-	_add("first build and tour", "Done", first.get("_go"))
+	# Its buttons as the first build has them now: Skip on its line, and at its
+	# end Keep building and Share it (e4835c02c; Go went with the cards in
+	# firstbuild4 and Done with Share it). Named here as Go was, a button the
+	# first build no longer has was a script error that ended the reading
+	# here, every word after it unread (reds9).
+	var buttons: Array[String] = ["_skip", "_keep", "_share"]
+	var read: int = 0
+	for button: String in buttons:
+		var held: Button = first.get(button) as Button if button in first else null
+		if held == null:
+			continue
+		read += 1
+		_add("first build and tour", held.text, held)
+		_add("first build and tour", held.tooltip_text, held)
+	_check("the first build's buttons read in English (%d of %d)" % [read, buttons.size()], read == buttons.size())
 
 	var counts: PackedStringArray = []
 	for kind: String in _words:

@@ -338,7 +338,7 @@ func _challenge() -> void:
 	_shell.run("challenge")
 	await _settle()
 	var held: BwPanel = BwPanel.of(line as Control)
-	_check("Tools › This month's challenge… opens its rules over the model (shown %s, rules %s, its dialog up %s)"
+	_check("Tools › Challenge › This month's challenge… opens its rules over the model (shown %s, rules %s, its dialog up %s)"
 		% [(line as Control).is_visible_in_tree(), (line as Node).get("open_rules"), held != null and held.is_open()],
 		(line as Control).is_visible_in_tree() and bool((line as Node).get("open_rules"))
 		and held != null and held.is_open())

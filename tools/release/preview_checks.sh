@@ -668,7 +668,12 @@ declare -A CMD=(
   # its no-store, noindex and no-referrer; Join into the studio's way in
   # naming the inviter and the build, signed in by the code and in the
   # session with every part; removed, under 13, made up and ended said so.
+  # And strangers with no account (togetherguest, 3g): at 1280 and 390 a name
+  # typed, a part put down by hand and named as theirs in the owner's own
+  # studio, timed; one taken out, their part taken away, refused back; the
+  # link off and on. With together's: needs supabase/togetherguest.sql.
   [invite]="tools/web/invite_flow.mjs --url=$P --out=$S/${TAG}_invite"
+  # local only: guest_attack.mjs. The attacks on joining by name alone (forged passes, a guest's words, past each rate limit, a removed guest back) over a local relay's own wire, where x-forwarded-for can be set per request: a deployment's is Vercel's, so its per-address limit would spend the box's one address for every other check; tests/test_together_guest.py holds the same on every merge.
   # pointat (APP_UX8 #17): a part pointed out by Alt+W in a room of two
   # tabs, drawn in the other within 500 ms (p95 of 20) with the pointer's
   # name, gone after 5 s or on the pointer's Esc, put away by the other's
@@ -1005,6 +1010,11 @@ declare -A CMD=(
   # what the browser's storage holds.
   [pfrev]="tools/web/pfrev_flow.mjs --url=$P $B --label=${TAG} --out=$S/${TAG}_pfrev"
   [pfrev2]="tools/web/pfrev2_flow.mjs --url=$P $B --label=${TAG} --out=$S/${TAG}_pfrev2"
+  # The drawing taken back (WEBGL_lose_context) with an edit not yet in the
+  # autosave: the studio opens again by itself once the browser's storage
+  # holds it, the same model drawn; a second loss in the tab waits on Reload
+  # (reds9: rel-m420 and rel-m424's placing lost theirs to SwiftShader).
+  [drawing_back]="tools/web/drawing_back_flow.mjs --url=$P $B --out=$S/${TAG}_drawing_back"
   # What a phone is told before the studio opens (phonetruth, docs/PHONE.md),
   # each in its case and in no other, at 1280 x 800, 390 x 844 (touch, three
   # to the point) and 820 x 1180 (touch): a model past the console's number

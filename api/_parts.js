@@ -737,6 +737,14 @@ function shopPart(info, id, which) {
 const tidy = (raw) => String(raw).trim().replace(/^[=~_|]+/, "").trim().replace(/ {2,}/g, " ")
   .replace(/(\d) [x×] (?=\d)/g, "$1×").replaceAll("Slope Brick ", "Slope ");
 
+/// A part's name in a file the page writes as Export writes it
+/// (MeshExport._name_of): LDraw's own, its padding closed up, nothing else
+/// changed. A GLB's node and mesh names are the file's data, as the app keeps
+/// them (tests/test_one_part_name.py), not words on the page: since tidy took
+/// builders' sizes (words2) the room's GLB named "3001 Brick 2×4" what
+/// Export names "3001 Brick 2 x 4" (direct_colour's arview_check, 12-10).
+const fileName = (raw) => String(raw).split(" ").filter((word) => word).join(" ");
+
 /// The parts list of a model file: {pieces, lots}, each lot {part, name,
 /// category, colour, colour_name, hex, lego_colour, count, element, custom,
 /// bricklink, bricklink_colour, rebrickable, rebrickable_colour, mesh (the
@@ -1689,7 +1697,7 @@ export function roomOf(text, root, of = "", given = partsTable(), table = sceneT
     if (!meshOf.has(drawn.part)) {
       meshOf.set(drawn.part, meshes.length);
       const row = table?.parts?.[drawn.part] || [];
-      meshes.push([drawn.part, drawn.info.mesh, `${drawn.part} ${tidy(drawn.info.name)}`,
+      meshes.push([drawn.part, drawn.info.mesh, `${drawn.part} ${fileName(drawn.info.name)}`,
         ...(row.length >= 6 ? row.slice(0, 6).map(Number) : [-10, -24, -10, 10, 0, 10]), drawn.info.category === "Baseplate" ? 1 : 0]);
       // The colours it is moulded in besides the one it is placed in (a
       // printed face, a tyre), which its own surfaces name.

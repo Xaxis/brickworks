@@ -381,7 +381,8 @@ async function sameOnce(browser, config, how, same) {
   r.screen = await watchScreen(page, before.loads, how === "slow" ? 25000 : 16000, second);
   await shot(page, `same-${how}-${same ? "samelen" : "difflen"}`);
   if (!r.screen.reloaded) {
-    // The reload is the person's: the words just before the press, then the
+    // Not reopened by itself (never while the store holds an older copy, reds9),
+    // the reload is the person's: the words just before the press, then the
     // press, and the name that comes back beside what they said.
     r.after_said = await page.evaluate(() => window.pfrev2Said || []).catch(() => []);
     r.words_before_press = await screenNow(page);

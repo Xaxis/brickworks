@@ -163,10 +163,17 @@ def test_links_are_filled_as_the_app_fills_them() -> None:
 
 
 def test_every_assistant_is_named_as_its_owners_mark() -> None:
-    """The footer says the AI apps' names are their owners' marks, and the
-    terms' notices name the owner of each app the table lists."""
+    """The terms' notices name the owner of each app the table lists, and
+    the footer, on every page, names none of them: the owner, 2026-12-10,
+    "get rid of the part that mentions anthropic, openai, gemini, claude"
+    (sitefoot). Its Legal column's Notices is the way to them."""
     shell = (ROOT / "web/_shell.html").read_text(encoding="utf-8")
-    assert "AI apps named here are trademarks of their owners" in shell
+    footer = re.search(r'<footer class="site-foot">.*?</footer>', shell, re.S).group(0)
+    named = [row["name"] for row in ROWS if re.search(rf"\b{re.escape(row['name'])}\b", footer)]
+    assert not named and "AI apps" not in footer, f"the footer names {named}"
+    for maker in ("Anthropic", "OpenAI", "Google", "Gemini", "ChatGPT", "Claude"):
+        assert maker not in footer, maker
+    assert '<a href="/terms#notices">Notices</a>' in footer
     notices = (ROOT / "web/terms.html").read_text(encoding="utf-8")
     notices = notices[notices.index('id="notices"'):notices.index('id="when-these-change"')]
     for row in ROWS:

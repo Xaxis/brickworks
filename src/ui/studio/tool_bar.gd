@@ -90,6 +90,7 @@ func _ready() -> void:
 	row.add_child(push)
 	_full_pieces.append(_group(row, MAKING, buttons))
 	get_viewport().size_changed.connect(_fit)
+	minimum_size_changed.connect(_refit_if_changed)
 	_fit()
 	show_state()
 	_tint()
@@ -306,10 +307,31 @@ func open_picker(kind: String) -> void:
 ## tools' words, then Snap's and Turn's names; and the next fold while the bar
 ## is still wider than the window, so no tool ever leaves it (narrowfit).
 func _fit() -> void:
+	_refit_asked = false
 	if not is_inside_tree():
 		return
 	var room: float = get_viewport().get_visible_rect().size.x
 	Folds.fit(&"tools", room, _apply_folds, func() -> bool: return get_combined_minimum_size().x <= room)
+	_fitted_wide = get_combined_minimum_size().x
+
+
+## The bar's width as it was last fitted, and whether a refit is on its way.
+var _fitted_wide: float = -1.0
+var _refit_asked: bool = false
+
+
+## Folded again when the bar's own width moved since it was fitted, by words
+## that came in after the fit: a language chosen refits at once (above), but
+## Snap's and Turn's pickers take their new words' width at their row's own
+## (deferred) signal, after that refit, so German left the bar 1325 wide at
+## 1280 and the app bar and the right rail ran 21 past the window (reds10,
+## languages_probe). The fit's own folds end at the width it recorded, so this
+## asks again only for a change from outside it, once.
+func _refit_if_changed() -> void:
+	if _refit_asked or not is_inside_tree() or absf(get_combined_minimum_size().x - _fitted_wide) <= 0.5:
+		return
+	_refit_asked = true
+	_fit.call_deferred()
 
 
 ## The words and the pickers' names as the folds hold now.

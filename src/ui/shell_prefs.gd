@@ -41,6 +41,9 @@ const DEFAULTS: Dictionary = {
 	# together session should call them (Main._check_together_name): saved
 	# or "Not now", never asked again.
 	"together_name_asked": [],
+	# This device's own random name for joining a session as a guest
+	# (TogetherLink.guest_device), made the first time one is joined.
+	"guest_device": "",
 	# Folded to its rail until asked for: a first visit opens on the CAD
 	# itself, the parts bin and the model.
 	"assistant_open": false,

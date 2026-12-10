@@ -84,6 +84,12 @@ ui:bands and springs by hand
 
 **Tools › Check stability** ([[Alt+K]]) weighs the model: where its centre of mass is against its footprint, whether it stands, and which joints carry more than they hold. Those parts are selected, and so is a part, or a piece of them, that touches nothing and floats in the air; the status bar says so as you build: **71 parts · 1 part floats**. [View › Stress](/docs/the-view#stress) shows the same on every part as you build, and with the assistant on, a weak part's right-click menu has **Ask Claude to brace this…**.
 
+### Fix it {#fix-it}
+
+When something would give way, Check stability also offers the fix, in one line above the model: why it holds, then **Fix it**. "Ties the Plate 1 x 6 to the Brick 2 x 2: then it holds 4x the load." The parts it would add are drawn as a ghost where they go. It is the fewest parts a builder would reach for: a plate across the seam that ties the weak part to the one beside it, a brick or a short column under it from below, a second pin through the next two holes in line, or a foot under the side a model tips toward. Every part has room where it goes, joins on its studs, and comes in a colour that part was really made in. Press **Fix it** to put them down; one undo takes them off again. Press × and that place is not offered again until the model changes.
+
+In [Simple](/docs/simple), the same line comes by itself once you stop building, whenever something is past what it can hold. It never stops you with a question.
+
 A posed arm on a Technic ball joint or a friction pin is weighed against what one of its kind was measured to hold, from builders' tests: 2.85 N·cm for a Technic ball, 1.04 for a friction pin. A joint past that droops. It is tinted red, and Check stability, **Build › Motions…** and Stress say how much it holds, as in "holds 74% of what hangs on it". Pose it nearer upright, or shorten or lighten what hangs on it, and the mark goes. Nobody has published what a small ball joint, a click hinge, a friction hinge, a turntable or a clip holds, so those are named and never given a number.
 
 <!-- covers
@@ -91,6 +97,7 @@ lib:stability
 lib:balance
 ui:balance readout
 ui:a pose that holds its own weight
+ui:fix it: stability proposes the fix
 -->
 
 ![An arm reaching far past a small base: its footprint drawn in red, the centre of mass marked beyond its edge.](/img/stability-720.webp "Check stability on a model that would tip.")

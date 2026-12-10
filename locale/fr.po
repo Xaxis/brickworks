@@ -4757,8 +4757,8 @@ msgstr "Envoyer"
 msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link: it shows them the model, and they join once signed in. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
 msgstr "Construisez ce modèle avec quelqu'un d'autre, en direct, chacun dans son navigateur ou dans l'application. Démarrez une session et envoyez-lui son lien : il lui montre le modèle, et la personne vous rejoint une fois connectée. Chacun voit les pièces de l'autre au fur et à mesure, et votre Annuler ne reprend que les vôtres."
 
-msgid "Send this link to whoever you are building with. It shows them the model and who invites them, and they join once signed in, until you end the session. The model stays yours and saves as usual."
-msgstr "Envoyez ce lien à la personne avec qui vous construisez. Il lui montre le modèle et qui l'invite, et elle vous rejoint une fois connectée, jusqu'à la fin de la session. Le modèle reste le vôtre et s'enregistre comme d'habitude."
+msgid "Send this link to whoever you are building with. It shows them the model and who invites them, and they join with just a name or signed in, until you end the session or turn the link off. The model stays yours and saves as usual."
+msgstr "Envoyez ce lien à la personne avec qui vous construisez. Il lui montre le modèle et qui l'invite, et elle vous rejoint avec un simple nom ou connectée, jusqu'à la fin de la session ou jusqu'à ce que vous désactiviez le lien. Le modèle reste le vôtre et s'enregistre comme d'habitude."
 
 msgid "End the session"
 msgstr "Terminer la session"
@@ -4772,8 +4772,8 @@ msgstr "Ce qui est sélectionné, ou les données du modèle"
 msgid "Who is building with you, and the chat"
 msgstr "Qui construit avec vous, et la discussion"
 
-msgid "Anyone with this link sees the build and can sign in to join you."
-msgstr "Quiconque a ce lien voit la construction et peut se connecter pour vous rejoindre."
+msgid "Anyone with this link sees the build and can join you."
+msgstr "Quiconque a ce lien voit la construction et peut vous rejoindre."
 
 msgid "here"
 msgstr "là"
@@ -19326,8 +19326,8 @@ msgstr "OBJ, STL, glTF, GLB, PLY, 3MF, VOX ou FBX"
 msgid "%s is not a 3D model this can bring in — %s"
 msgstr "%s n'est pas un modèle 3D importable ici — %s"
 
-msgid "After this change, saving “%s” writes it afresh: %d of its file's lines won't be kept (%s)"
-msgstr "Après cette modification, enregistrer « %s » le réécrit entièrement : %d lignes de son fichier ne seront pas gardées (%s)"
+msgid "After this change, saving “%s” writes it afresh: %d of its file's lines won't be kept"
+msgstr "Après cette modification, enregistrer « %s » le réécrit entièrement : %d lignes de son fichier ne seront pas gardées"
 
 msgid "%s is not here yet"
 msgstr "%s n'est pas encore là"
@@ -22394,6 +22394,52 @@ msgstr "File d'attente en dessine une image ; Regarder d’ici y tourne la camé
 
 msgid "Best is frames averaged here."
 msgstr "« Meilleure » est ici une moyenne d'images."
+
+msgid "A colour by name or number"
+msgstr "Une couleur par nom ou numéro"
+
+msgid "Type a colour's name or number; Enter takes the first"
+msgstr "Tapez le nom ou le numéro d'une couleur ; Enter prend la première"
+
+msgid "How each step prints in the booklet: its view, its size and page, its parts list and callout, its page laid out by hand, the page setup and Print instructions…"
+msgstr "Comment chaque étape s'imprime dans les instructions : sa vue, sa taille et sa page, sa liste des pièces et son encadré, sa page mise en page à la main, la mise en page et Imprimer les instructions…"
+
+msgid "General"
+msgstr "Général"
+
+msgid "Navigation"
+msgstr "Navigation"
+
+msgid "Whose keys these are: Brickworks', or those of the program you come from"
+msgstr "À qui sont ces touches : celles de Brickworks, ou celles du programme d'où vous venez"
+
+msgid "Keys and controls…"
+msgstr "Touches et commandes…"
+
+msgid "Every key and what the mouse and fingers do, and keys of your own"
+msgstr "Chaque touche et ce que font la souris et les doigts, et vos propres touches"
+
+msgid "The words and the controls drawn smaller or bigger"
+msgstr "Les textes et les commandes affichés plus petits ou plus grands"
+
+msgid "Hide %s to the left rail"
+msgstr "Replier %s dans la barre de gauche"
+
+msgid "Who made it, what it is, tags, licence, what changed, work in progress, the challenge, Ask the builders, and the link's embed, Open and Unpublish"
+msgstr "Qui l’a fait, ce que c’est, tags, licence, ce qui a changé, travail en cours, le défi, Demander aux constructeurs, et pour le lien l’intégration, Ouvrir et Dépublier"
+
+msgid "How fast it plays, or play it backwards"
+msgstr "Vitesse de lecture, ou lecture à l'envers"
+
+msgid "The step edits on the strip: New step, Merge with next, Move to step…, Delete step, and Earlier, Later, Name the step…, Plan steps and the order in its …"
+msgstr "Les modifications d'étape sur la bande : Nouvelle étape, Fusionner avec la suivante, Vers l'étape…, Supprimer l'étape, et Avant, Après, Nommer l'étape…, Planifier les étapes et l'ordre dans son …"
+
+msgid "Hide the timeline"
+msgstr "Masquer la chronologie"
+
+msgid "The type a booklet's PDF and its pages' pictures are set in, carried in the PDF. SIL Open Font License 1.1. Copyright (c) 2010 Google Corporation; Copyright (c) 2012 Red Hat, Inc., with Reserved Font Name Liberation."
+msgstr "La police du PDF d'une notice et des images de ses pages, incluse dans le PDF. SIL Open Font License 1.1. Copyright (c) 2010 Google Corporation; Copyright (c) 2012 Red Hat, Inc., with Reserved Font Name Liberation."
+
 msgid "Share & export"
 msgstr "Partager et exporter"
 
@@ -22498,6 +22544,12 @@ msgstr "Comptes et connecteurs (admin)"
 
 msgid "laid out as the booklet chooses"
 msgstr "mis en page comme le livret le choisit"
+
+msgid "This month's challenge…"
+msgstr "Le défi du mois…"
+
+msgid "Enter the challenge…"
+msgstr "Participer au défi…"
 
 msgid "Close the tool"
 msgstr "Fermer l'outil"
@@ -22648,9 +22700,6 @@ msgstr "Masquer l'inspecteur"
 
 msgid "Show the right panel"
 msgstr "Afficher le panneau de droite"
-
-msgid "Hide the timeline"
-msgstr "Masquer la frise"
 
 msgid "%s (not saved)"
 msgstr "%s (non enregistré)"
@@ -22858,6 +22907,21 @@ msgstr "Votre commentaire va sur la page du modèle avec votre nom, et les répo
 
 msgid "Another model was opened meanwhile: press it again on the model you want."
 msgstr "Un autre modèle a été ouvert entre-temps : appuyez à nouveau sur le modèle voulu."
+
+msgid "%d comment"
+msgid_plural "%d comments"
+msgstr[0] "%d commentaire"
+msgstr[1] "%d commentaires"
+
+msgid "%d header line"
+msgid_plural "%d header lines"
+msgstr[0] "%d ligne d'en-tête"
+msgstr[1] "%d lignes d'en-tête"
+
+msgid "%d other line"
+msgid_plural "%d other lines"
+msgstr[0] "%d autre ligne"
+msgstr[1] "%d autres lignes"
 
 msgid "Nothing to save yet: put a part on the baseplate first"
 msgstr "Rien à enregistrer pour l'instant : posez d'abord une pièce sur la plaque de base"
@@ -23109,3 +23173,136 @@ msgstr "Tracer des murs et poser des toits"
 
 msgid "no pitch lets the two halves meet over walls %d studs apart"
 msgstr "aucune pente ne fait se rejoindre les deux moitiés sur des murs à %d tenons l'un de l'autre"
+
+msgid "Shown only to the others in this build. Chat opens once you sign in."
+msgstr "Montré seulement aux autres dans cette construction. Le chat s'ouvre une fois connecté."
+
+msgid "Joining…"
+msgstr "Connexion à la construction…"
+
+msgid "Join the build"
+msgstr "Rejoindre la construction"
+
+msgid "Sign in instead"
+msgstr "Se connecter plutôt"
+
+msgid "Take their parts away"
+msgstr "Retirer ses pièces"
+
+msgid "Turn the link on"
+msgstr "Activer le lien"
+
+msgid "Turn the link off"
+msgstr "Désactiver le lien"
+
+msgid "Turn off"
+msgstr "Désactiver"
+
+msgid "Turn on"
+msgstr "Activer"
+
+msgid "Turn the link on: let people join by it again"
+msgstr "Activer le lien : permettre à nouveau de rejoindre par lui"
+
+msgid "Turn the link off: nobody new joins by it; whoever is in builds on"
+msgstr "Désactiver le lien : personne de nouveau ne rejoint par lui ; qui est déjà là continue"
+
+msgid "The link is off: nobody new can join until you turn it on."
+msgstr "Le lien est désactivé : personne de nouveau ne peut rejoindre tant que vous ne l'activez pas."
+
+msgid "%s is out. What they put down stays, named as theirs."
+msgstr "%s est sorti. Ce qu'il a posé reste, à son nom."
+
+msgid "Took away what they put down. Undo puts it back."
+msgstr "Ce qu'il avait posé a été retiré. Annuler le remet."
+
+msgid "%s (guest)"
+msgstr "%s (invité)"
+
+msgid "%s invites you to build “%s” with them, live. No account needed: tell them your name."
+msgstr "%s vous invite à construire « %s » en direct. Pas besoin de compte : dites votre nom."
+
+msgid "You are invited to build “%s”, live. No account needed: tell the others your name."
+msgstr "Vous êtes invité à construire « %s » en direct. Pas besoin de compte : dites votre nom aux autres."
+
+msgid "You are invited to build with them, live. No account needed: tell the others your name."
+msgstr "Vous êtes invité à construire en direct. Pas besoin de compte : dites votre nom aux autres."
+
+msgid "%s put down their first part. Each one they add is named as theirs."
+msgstr "%s a posé sa première pièce. Chacune qu'il ajoute porte son nom."
+
+msgid "That build has ended."
+msgstr "Cette construction est terminée."
+
+msgid "The owner turned this link off."
+msgstr "Le propriétaire a désactivé ce lien."
+
+msgid "That Build together link opens nothing."
+msgstr "Ce lien de construction à plusieurs n'ouvre rien."
+
+msgid "You're in as %s. What you put down shows for everyone, named as yours."
+msgstr "Vous êtes là en tant que %s. Ce que vous posez apparaît pour tous, à votre nom."
+
+msgid "Build it with a friend"
+msgstr "Construire avec un ami"
+
+msgid "Starts a Build together session and copies its link to send"
+msgstr "Lance une session Construire ensemble et copie son lien à envoyer"
+
+msgid "The link is copied: send it to a friend, and you build this together, live."
+msgstr "Le lien est copié : envoyez-le à un ami, et vous construisez ensemble, en direct."
+
+msgid "You're in with your account now: everything you put down is still here, named as yours."
+msgstr "Vous êtes maintenant là avec votre compte : tout ce que vous avez posé est encore là, à votre nom."
+
+msgid "You're in with your account now. Chat opens once you answer one question."
+msgstr "Vous êtes maintenant là avec votre compte. Le chat s’ouvre dès que vous avez répondu à une question."
+
+msgid "Chat is open: say hello to the others."
+msgstr "Le chat est ouvert : dites bonjour aux autres."
+
+msgid "Sign in to chat"
+msgstr "Se connecter pour discuter"
+
+msgid "You stay in this build, with every part you put down still yours"
+msgstr "Vous restez dans cette construction, et chaque pièce posée reste la vôtre"
+
+msgid "You stay in this build, and every part you put down stays yours. Chat opens once you are in and have answered one question."
+msgstr "Vous restez dans cette construction, et chaque pièce posée reste la vôtre. Le chat s’ouvre une fois connecté, après une question."
+
+msgid "Could not keep you in with your account"
+msgstr "Impossible de vous garder ici avec votre compte"
+
+msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link: it shows them the model, and they join with just a name, no account needed. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
+msgstr "Construisez ce modèle avec quelqu'un d'autre, en direct, chacun dans son navigateur ou dans l'application. Démarrez une session et envoyez-lui son lien : il lui montre le modèle, et la personne vous rejoint avec un simple nom, sans compte. Chacun voit les pièces de l'autre au fur et à mesure, et votre Annuler ne reprend que les vôtres."
+# fixit: Fix it, the fix for a model that would not stand, in one line with
+# its reason (src/ui/fix_offer.gd, Strengthen.offer).
+msgid "Fix it"
+msgstr "Réparer"
+
+msgid "Fixed: %s"
+msgstr "Réparé : %s"
+
+msgid "Fix it adds %s"
+msgstr "Réparer ajoute %s"
+
+msgid "The model changed: check its stability again"
+msgstr "Le modèle a changé : vérifiez de nouveau sa stabilité"
+
+msgid "Ties the %s to the %s: then it holds %sx the load"
+msgstr "Relie %s à %s : il tient alors %s fois la charge"
+
+msgid "Ties the %s to the %s: then nothing levers it"
+msgstr "Relie %s à %s : plus rien ne fait alors levier dessus"
+
+msgid "Props the %s from below: then it holds %sx the load"
+msgstr "Soutient %s par-dessous : il tient alors %s fois la charge"
+
+msgid "Props the %s from below: then nothing levers it"
+msgstr "Soutient %s par-dessous : plus rien ne fait alors levier dessus"
+
+msgid "Pins the %s on a second line: then it cannot turn"
+msgstr "Fixe %s par un axe sur une deuxième ligne : il ne peut alors plus tourner"
+
+msgid "Puts a foot under the side it tips toward: then it stands, %s studs inside"
+msgstr "Pose un pied sous le côté où il bascule : il tient alors debout, à %s tenons en deçà"

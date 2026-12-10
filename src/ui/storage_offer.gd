@@ -80,3 +80,10 @@ func words() -> String:
 func controls_by_name() -> Dictionary:
 	return {"storage_download_all": _all, "storage_download_io": _io,
 		"storage_got_it": _close} if visible else {}
+
+
+## Both downloads as choices of its line in the bell's list (Main
+## ._notes_to_bell), which kept only the first: "This one for Studio" was
+## nowhere under the studio's frame. Got it is the line's own going.
+func bell_acts() -> Array[Button]:
+	return [_all, _io]

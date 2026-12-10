@@ -57,6 +57,11 @@
 //      (a page closed in a long frame sends nothing as it goes). The
 //      owner's page reloaded ends nothing: the other builds meanwhile, and
 //      the owner is back in, still its owner.
+//   6g. Somebody with no account (togetherguest): the link's page, Join the
+//      build, a name typed in the session's tab, and in. Their part reaches
+//      every side named as theirs, and their model is the owner's; they say
+//      nothing and hear none of the chat; the owner takes them out in one
+//      press, and Take their parts away takes their part off every side.
 //   7. The owner ends it, from the panel: the other browser and the desktop
 //      are told, and keep what was built; the owner's model is as it was.
 //   8. A session begun again on the car as sections 3b to 5i left it (its
@@ -1445,6 +1450,73 @@ try {
     body: JSON.stringify({ s: secret, after: 0 }) });
   check("the session refuses an account that never joined it", refused.status === 403, `${refused.status}`);
   await shot(people.stranger.page, "6_stranger.png");
+
+  // 6g. Somebody with no account (togetherguest): the link's page, Join the
+  // build, a name typed in the session's tab, and in. Their part comes to
+  // every side named as theirs; they say nothing and hear no chat; the owner
+  // takes them out in one press and takes their part away in one more.
+  console.log("\n6g. a guest with just a name");
+  {
+  const visitorContext = await browser.newContext({ viewport: { width: 1280, height: 860 }, extraHTTPHeaders: headers });
+  const visitor = await visitorContext.newPage();
+  visitor.on("pageerror", (e) => console.log(`        [guest's page error] ${String(e).slice(0, 160)}`));
+  await throughPage(visitor, started.link);
+  const nameField = await clickStill(visitor, "together_name_field", { seconds: 300, optional: true });
+  check("signed out, the link's studio asks a name, not a sign-in", Boolean(nameField)
+    && !(await controls(visitor)).signin_email);
+  await visitor.keyboard.type("Wren", { delay: 20 });
+  await press(visitor, "together_guest_join");
+  const wren = await until(async () => {
+    const asked = (await controls(visitor)).replace_discard;
+    if (asked) await visitor.mouse.click(asked.x, asked.y);
+    const now = await together(visitor);
+    return now.live && now.guest === "Wren" && (await state(visitor)).awaited === 0 ? now : null;
+  }, "the guest in", 240).catch(() => null);
+  check("in as Wren, a guest: no account, no code, the chat a note", Boolean(wren) && !wren.owner
+    && /Chat opens once you sign in/.test(wren.chat_words || ""));
+  const [placed] = await ask(visitor, [{ op: "place", part: "3001", colour: 14, x: 0, y: -400, z: 0 }]);
+  check(`Wren puts a part down, from a guest's own client (${placed?.uid})`, placed?.ok && /^g[0-9a-f]{15}\./.test(placed.uid || ""));
+  const guestSide = [owner.page, guest.page, visitor];
+  await settled(guestSide, null, 90).catch(() => null);
+  const namedOwner = (await together(owner.page)).made_by?.[placed?.uid];
+  const namedOther = (await together(guest.page)).made_by?.[placed?.uid];
+  check(`the owner and the other person each have it named as Wren's ("${namedOwner}", "${namedOther}")`,
+    namedOwner === "Wren (guest)" && namedOther === "Wren (guest)");
+  const [ownerText, visitorText] = [await textOf(owner.page), await textOf(visitor)];
+  check("Wren's model is the owner's, part for part (the comments a guest is never sent left out)",
+    withoutPins(ownerText.text) === withoutPins(visitorText.text));
+  const [said] = await ask(visitor, [{ op: "chat", text: "hello from Wren" }]);
+  check(`Wren says nothing to the others ("${said?.words}")`, said && !said.ok);
+  await ask(owner.page, [{ op: "chat", text: "Welcome aboard, Wren" }]);
+  await settled(guestSide, null, 60).catch(() => null);
+  const heard = ((await together(visitor)).messages || []).map((one) => one.text);
+  check("...and hears none of theirs", !heard.includes("Welcome aboard, Wren"), heard.join(" | "));
+  await shot(owner.page, "6g_owner_named.png");
+  await shot(visitor, "6g_guest.png");
+  await menu(owner.page, "tools", "Build tog", "together_end");
+  const others = ((await together(owner.page)).people || []).filter((one) => !one.me);
+  const row = others.findIndex((one) => one.name === "Wren" && one.guest);
+  // Pressed again when the status line says it could not be done (an
+  // account's write refused while its sign-in's session cannot be read).
+  let out = null;
+  for (let tries = 0; tries < 3 && !out; tries += 1) {
+    await press(owner.page, `together_remove_${row + 1}`);
+    out = await until(async () => {
+      const now = await together(visitor);
+      return !now.live && now.ended ? now.ended : null;
+    }, "Wren told", 30).catch(() => null);
+  }
+  check(`one press takes Wren out, and Wren is told ("${out}")`, /taken you out/i.test(String(out || "")));
+  await press(owner.page, "together_take_away", 30);
+  await settled([owner.page, guest.page], null, 60).catch(() => null);
+  const after = await Promise.all([owner.page, guest.page].map(async (page) => (await ask(page, [{ text: true }]))[0]));
+  // The second person is under 13: their file is the owner's without the
+  // comments pinned to parts (5g), so the two are compared without them.
+  check("Take their parts away: Wren's part goes on every side", after.every((one) => !(one.uids || []).includes(placed?.uid))
+    && withoutPins(after[0].text) === withoutPins(after[1].text));
+  await shot(owner.page, "6g_owner_removed.png");
+  await visitorContext.close().catch(() => {});
+  }
 
   console.log("\n7. the owner ends it");
   const before = await textOf(owner.page);

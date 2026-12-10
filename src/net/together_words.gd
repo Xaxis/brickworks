@@ -782,6 +782,8 @@ static func people(raw: Variant) -> Array:
 				sel.append(one)
 		out.append({"who": given["who"], "name": str(given.get("name", "")).left(80),
 			"owner": given.get("owner") == true, "me": given.get("me") == true,
+			# In with a name alone (togetherguest).
+			"guest": given.get("guest") == true,
 			"here": given.get("here") == true,
 			"at": [float(at[0]), float(at[1]), float(at[2])] if numbers(at, 3) else null,
 			"sel": sel, "view": _view(given.get("view")), "look": look(given.get("look"))})

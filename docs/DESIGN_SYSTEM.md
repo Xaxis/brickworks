@@ -51,16 +51,25 @@ sized its own titles, from 26 to 74 px. Now:
   a shorter word for a language than its own. Everything in it is 44 px
   tall, a finger's: the mark, its links, Open the studio and Sign in (the
   regular `.cta`, 44 px at 16, not a size of their own), Menu and your
-  avatar's button (2026-10-26; they were 36-42). The footer: the mark,
-  a line of what Brickworks is and the theme, beside four columns of
-  links (Product, Community, Help, Legal, each named by a `.foot-h`), four
-  to a column at most, each link 32 px tall under a mouse and a finger's
-  44 on a phone (at 1280 px it is 407 px tall, the row was 369: a
-  profile there stays under account_page_flow's 2,000 px); then, under a
-  line, one short paragraph (2026-10-29, the owner on three paragraphs of
-  small print: "a dumpster fire"): the LEGO Group's disclaimer and other
-  marks word for word (tests/test_trademarks.py), the LDraw library in a
-  few words, and Notices, every notice whole at /terms#notices. The row of eleven links it was read as one line nobody scanned.
+  avatar's button (2026-10-26; they were 36-42). The footer (sitefoot,
+  2026-12-10, the owner: "make that section look better ... a copyright
+  for brickworks or something very subtle down there"), three bands: the
+  mark and a line of what Brickworks is, beside four columns of links
+  (Product, Community, Help, Legal, each named by a `.foot-h`, the mark's
+  word on their line), five to a column at most, each link 32 px tall
+  under a mouse and a finger's 44 on a phone (at 1440 px it is 440 px
+  tall: a profile at 1280 stays under account_page_flow's 2,000 px); then,
+  under a hairline, the bar (`.foot-bar`): "© 2026 Brickworks" at its
+  start, its years written by `tools/site_shell.py` from the build's date
+  and never typed (a range from 2027), and at its end the theme and the
+  language (a globe in the dropdown, the words for screen readers), on a
+  phone across the width as on Menu; then one short paragraph in the
+  smallest words (2026-10-29, the owner on three paragraphs of small
+  print: "a dumpster fire"): the LEGO Group's disclaimer and other marks
+  word for word (tests/test_trademarks.py) and the LDraw library in a few
+  words. Every other mark's owner (the AI apps' makers among them) is
+  named at /terms#notices, Legal's Notices, and never in the footer (the
+  owner, 2026-12-10). The row of eleven links it was read as one line nobody scanned.
 - **One type scale** (`--t-display` 42-76 px, `--t-h1` 32-48 px,
   `--t-section` 28-40 px, `--t-h2` 22-26 px, `--t-h3` 18 px, `--t-lede`,
   then the words: `--t-body` 16,
@@ -148,7 +157,7 @@ English page's, so a translation that runs longer than its English must
 still fit a 390 px phone (`tools/web/site_lang_flow.mjs`). A visitor gets
 the language they chose, else their browser's first the site has, else
 English: `web/theme.js`, which also sends every link into the app with
-`?lang=<code>`. They choose it under the theme in the footer, a dropdown
+`?lang=<code>`. They choose it beside the theme in the footer's bar, a dropdown
 (`select[data-lang-choice]`) of the four, each named in itself. Scripts
 say their words through `say()` (`web/card.js`, `window.brickworksLang`
 on a classic script), numbers through `number()`, and an address of their

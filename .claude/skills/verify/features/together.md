@@ -3,9 +3,73 @@
 Two people build one model at once, live, each in a browser or the desktop
 app, joined by a link (docs/TOGETHER.md).
 
-<!-- covers: ui:build together, lib:building together, api:POST /api/together, cli:together probe, cli:together browser flow, cli:together desktop probe, cli:together timing, ui:watching a build live, ui:building now listed, cli:live flow, ui:a Build together link's page, cli:invite flow, ui:Build together asks a nameless builder's name -->
+<!-- covers: ui:build together, lib:building together, api:POST /api/together, cli:together probe, cli:together browser flow, cli:together desktop probe, cli:together timing, ui:watching a build live, ui:building now listed, cli:live flow, ui:a Build together link's page, cli:invite flow, ui:Build together asks a nameless builder's name, ui:a guest joins with just a name, ui:a guest signs in mid-session, ui:build it with a friend -->
 
 ## Sub-features
+
+- `a guest signs in mid-session` (reds10, 12-10; `api/together.js` `member`,
+  `Together.become_member`, `Main._become_together_member`, the door
+  `Account.DOORS.chat`): a guest's tab shows **Sign in to chat**
+  (`together_chat_sign_in`) under the chat's note; once signed in (and the
+  age question and the beta's welcome answered, `Account.wholly_in`) the app
+  asks `op=member {s, pass}` with the account's sign-in: the account is put
+  in the session (refused for one the owner took out, a forged or another
+  session's pass, a pass of a removed guest), the guest's row left, and the
+  answer is who is in it and the account's chat words. This side then sends
+  from a client of the account's (the guest's parts stay named as the
+  guest's), polls as the account, keeps its place, and never joins again:
+  the model and the session stay. Chat opens with the account's words ("" at
+  13 or over); a member whose words said "one question first" asks
+  `op=member {s}` again once the age question is answered. The page reads
+  `window.brickworksTogether.guest` "" and `.was_guest` the name. The
+  account is named as a join names one (its profile's name, else "Builder
+  N"), and with no profile name the name-at-join field offers the guest's
+  name, one press to keep as their profile's. Checks:
+  `tests/test_together_guest.py` (member: in without joining again, chat
+  after the age question, the refusals) and `tools/web/invite_flow.mjs` step
+  3m (Kit at 1280: a guest's part, Sign in to chat, the code, in with the
+  account in place, a chat line reaching Ann, the guest's part still Kit's).
+- `build it with a friend` (reds10, 12-10; `FirstBuild._build_with_friend`,
+  `Main.build_with_friend`, `TogetherDialog.start_and_copy`): the first
+  build's end card offers **Build it with a friend** (`first_build_friend`)
+  beside **Share it** (the card's three answers flow onto two lines inside
+  its 300 points); one press puts the card away as done, opens Build
+  together, starts a session on the house (the account asked in place
+  first, the session's door) and puts its link on the clipboard, said on the
+  status line. Counted as a share in the loop (`api/_loop.js`). Checks:
+  `first_build_probe` (i): the three answers whole inside the card, the
+  press opening the session's tab.
+
+- `a guest joins with just a name` (togetherguest, 12-10, beatall #9;
+  `api/together.js` `guest_join`/`GUEST_OPS`, `supabase/togetherguest.sql`,
+  `Together.join_as_guest`, `Main._together_guest_ask`/`_join_as_guest`,
+  `TogetherDialog.guest_invite`): a link opened signed out asks "What should
+  the others call you?" in the session's tab (the name-at-join's field,
+  `together_name_field`) with **Join the build** (`together_guest_join`) and
+  **Sign in instead** (`together_guest_sign_in`, the door as before). In as a
+  guest: a pass for join, send, poll, point, leave and snapshot only
+  (`Authorization: Guest <pass>`), changes from a client the server gave
+  (`g` + 15 hex, `authorOf`), numbered under the owner. No chat, no pinned
+  comment, either way (`CHAT_WORDS.guest`; the SQL refuses them too); the
+  name checked as a profile's and never a web address, an email or the
+  session's own words; shown only in the session (never its page or its
+  watchers). The owner's tab: `(guest)` and each person's part count, the
+  first part said on the status line, `window.brickworksTogether.made_by`
+  (uid to name); × removes in one press (`together_remove_N`; that device and
+  address stay out), then **Take their parts away** (`together_take_away`,
+  one undoable step); **Turn the link off/on** (`together_link_switch`,
+  `op=link`; the link's page says it is off). Joins without an account: 10 a
+  link and 20 an address in 10 minutes, 8 guests in a session at once.
+  Checks: `python3 tools/minitest.py tests/test_together_guest.py` (the
+  handler against the relay's held tables: a forged pass, a guest's chat and
+  comments, past each limit, a removed guest back by device and address, the
+  link off, nothing of a guest kept but their name and keyed hashes);
+  `tools/web/invite_flow.mjs` step 3g (strangers at 1280 and 390, timed from
+  the name asked to the part in Ann's own studio, named as theirs; Robin
+  removed, the part taken away, Robin refused back; the link off and on) and
+  `tools/web/together_flow.mjs` step 6g, each against a relay holding
+  `together_guests` too (`--hold=...,together_guests`) until the lead applies
+  the SQL.
 
 - `build together` (`src/ui/together_dialog.gd`, `TogetherDialog`): Tools,
   Build together… (`Shell` command `together`, `Main.open_together`), Share's
