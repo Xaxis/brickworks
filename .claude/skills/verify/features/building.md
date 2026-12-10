@@ -3633,7 +3633,15 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   is done giving null and a weigh again; `tools/probe.sh paceweigh_probe` (headless, about 2 min) holds
   pre261's Stability (`src/dev/fixtures/stability_before.gd.txt`), the new one in one go and in
   slices as small as they go to one report on 20 models and three that do not stand, and no 8 ms
-  slice past 20 ms on Orthanc. A slow frame on the web carries what held it by name (`FrameLaps`,
+  slice past 20 ms on Orthanc. GrabDrag's reading ahead of the joints (Bodies, Balance, gear trains),
+  which without threads held a frame longer still (0.7-0.9 s on the shop, 5.9-7.6 s on Orthanc, 250 ms
+  after every edit), is read a slice a frame there too (`GrabDrag._read_paced`, `_read_all_paced`,
+  `Bodies.read_paced`, `Balance.prepare_paced`, and `Stability._stud_joints`, `Joints._studs_in`,
+  `_balls` paced; the sync callers reach the same code with no pace): the probe's section 4 holds the
+  bodies, joints, anchors, weights, balance and gears paced to those in one go on six models, and a
+  part moved while it reads stops it. The page's `weigh` ([revision, changed at, revision said for,
+  said at], engine ms) lets `cad_frames.mjs` time the weigh's answer after each edit (`weigh_ms`).
+  A slow frame on the web carries what held it by name (`FrameLaps`,
   `Main._watch_own_frames`' fifth field), and `tools/web/cad_frames.mjs` prints each act's slowest
   frames' laps (`slow_laps`). Both read a version of the library
   (`PartLibrary.begin_reading`, since libread 2026-11-28), so a model

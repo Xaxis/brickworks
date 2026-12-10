@@ -195,6 +195,19 @@ async function scripts(engineFrom) {
     scripts_kept: Array.isArray(s.busy), told_most_ms: s.told_most_ms || 0,
     scripts_each: each.slice(0, 80), told_ms: s.told_ms || 0, slow_laps: laps };
 }
+// How long the status bar's weighing took to answer for the model as it
+// stands (window.brickworksState.weigh: [revision, changed at, revision said
+// for, said at], engine ms; paceweigh): waited for up to [seconds]. Null on a
+// build that does not tell it.
+async function weighAnswer(seconds = 60) {
+  for (let n = 0; n < seconds * 4; n++) {
+    const w = (await state()).weigh;
+    if (!Array.isArray(w)) return null;
+    if (w[2] === w[0]) return { revision: w[0], weigh_ms: Math.max(0, w[3] - w[1]) };
+    await page.waitForTimeout(250);
+  }
+  return { revision: -1, weigh_ms: -1 };
+}
 async function engineNow() {
   const s = await state();
   // The state is written twice a second: its clock, and the time since.
@@ -330,13 +343,19 @@ for (const model of models) {
   // status bar says they were done.
   if (wanted("move") && (await state()).selected > 0) {
     row.move = await act("move", () => page.keyboard.press("d"), 4000);
+    row.move.weigh = await weighAnswer();
     await quiet(2000, 120000);
     row.undo_move = await actUntil("undo_move", () => page.keyboard.press("Control+z"),
       (x) => /^Undid/.test(String(x.said || "")), 300);
+    row.undo_move.weigh = await weighAnswer();
     await quiet(2000, 120000);
     row.redo_move = await actUntil("redo_move", () => page.keyboard.press("Control+Shift+z"),
       (x) => /^Redid/.test(String(x.said || "")), 300);
+    row.redo_move.weigh = await weighAnswer();
     await quiet(2000, 60000);
+    for (const name of ["move", "undo_move", "redo_move"]) {
+      console.log(`  ${name} weigh: ${JSON.stringify(row[name].weigh)}`);
+    }
   }
   if (wanted("delete")) {
     row.delete = await actUntil("delete", () => page.keyboard.press("Delete"),

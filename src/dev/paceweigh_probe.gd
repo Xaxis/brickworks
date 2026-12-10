@@ -19,6 +19,13 @@
 ## 3. a part moved between two steps: the weighing gives up (null), as a
 ##    newer edit supersedes it; another model opened (the world cleared)
 ##    the same; a stop asked the same.
+## 4. GrabDrag's reading of the joints ahead (Bodies, Balance, gear trains),
+##    which without threads held the window longer still (0.7-0.9 s on the
+##    shop, 5.9-7.6 s on Orthanc, after every edit), read a slice a frame
+##    (GrabDrag._read_all_paced) on six models in slices as small as they go:
+##    the same bodies, joints, anchors, weights, balance and gears as in one
+##    go; over real 8 ms slices on the shop and Orthanc the same, each's
+##    longest frame said; a part moved while it reads stops it.
 extends SceneTree
 
 const MODELS: Array[String] = ["res://models/barn_owl.ldr", "res://models/bench.ldr",
@@ -29,6 +36,11 @@ const MODELS: Array[String] = ["res://models/barn_owl.ldr", "res://models/bench.
 	"res://models/station.ldr", "res://models/three_core_rocket.ldr", "res://models/tower.ldr",
 	"res://models/tree.ldr", "res://vendor/omr/files/75969-1.mpd",
 	"res://vendor/omr/files/6680-1.mpd"]
+## Models whose joints GrabDrag reads ahead in section 4: the orrery's and
+## 75969-1's gears and hinges, the shop and Orthanc for size.
+const JOINTED: Array[String] = ["res://models/orrery.ldr", "res://models/kart.ldr",
+	"res://models/corner_shop.ldr", "res://vendor/omr/files/75969-1.mpd",
+	"res://vendor/omr/files/6680-1.mpd", "res://models/orthanc.ldr"]
 ## A slice's length may pass STEP_US by one part's reading: Orthanc's
 ## slowest part is under this, natively.
 const OVER_BY_US := 12000
@@ -97,6 +109,7 @@ func _run() -> void:
 		builder.queue_free()
 		await process_frame
 	await _arrangements()
+	await _joints_read()
 	if _failures > 0:
 		print("\npaceweigh_probe: %d FAIL" % _failures)
 	else:
@@ -119,27 +132,37 @@ func _over_frames(name: String, world: BrickWorld, builder: Builder, floor: Dict
 		print("  ok    " + line + ", the report one go's")
 	else:
 		_fail(line + ": %s" % ("null" if stepped == null else "a report of its own"))
-	# Each slice timed, as the frames give them.
-	var weighing := Stability.Weighing.new(_judge(builder, floor, false), world, true)
-	var longest: int = 0
+	# Each slice timed, as the frames give them, three times: on a box at a
+	# load of 80 a slice is sometimes put off the processor for tens of ms
+	# (brickworks-measuring-speed), so the bar is the least of the three
+	# weighings' longest slices, and every one is said.
+	var longest: int = 0x7FFFFFFF
+	var each := PackedStringArray()
+	var weighing: Stability.Weighing
 	var steps: int = 0
-	var where: int = -1
-	while true:
-		var phase: int = weighing._phase
-		var at: int = Time.get_ticks_usec()
-		var finished: bool = weighing.step(at + Stability.STEP_US)
-		var slice: int = Time.get_ticks_usec() - at
-		if slice > longest:
-			longest = slice
-			where = phase
-		steps += 1
-		if finished:
-			break
+	for run: int in 3:
+		weighing = Stability.Weighing.new(_judge(builder, floor, false), world, true)
+		var most: int = 0
+		var where: int = -1
+		steps = 0
+		while true:
+			var phase: int = weighing._phase
+			var at: int = Time.get_ticks_usec()
+			var finished: bool = weighing.step(at + Stability.STEP_US)
+			var slice: int = Time.get_ticks_usec() - at
+			if slice > most:
+				most = slice
+				where = phase
+			steps += 1
+			if finished:
+				break
+		longest = mini(longest, most)
+		each.append("%.1f (phase %d)" % [most / 1000.0, where])
 	var phases := PackedStringArray()
 	for n: int in weighing.longest_us.size():
 		phases.append("%s %.1f" % [Stability.Weighing.PHASE_LAPS[n], weighing.longest_us[n] / 1000.0])
-	line = "%s in %d slices of %d ms: the longest %.1f ms, begun in phase %d; each phase's longest: %s" % [
-		name, steps, Stability.STEP_US / 1000, longest / 1000.0, where, ", ".join(phases)]
+	line = "%s in %d slices of %d ms: the longest of three runs %s ms; the last's each phase's: %s" % [
+		name, steps, Stability.STEP_US / 1000, ", ".join(each), ", ".join(phases)]
 	if longest <= Stability.STEP_US + OVER_BY_US and _said(weighing.report) == _said(whole):
 		print("  ok    " + line)
 	else:
@@ -192,6 +215,117 @@ func _arrangements() -> void:
 		world.queue_free()
 		builder.queue_free()
 		await process_frame
+
+
+## 4. GrabDrag's joints read ahead a slice a frame (its reading where there
+## are no threads, GrabDrag._read_paced): the bodies, the balance and the gear
+## trains GrabDrag._read_all reads in one go, in slices as small as they go;
+## with real 8 ms slices, no frame's share past 8 ms by more than one piece
+## the reading does not cut (said, each the longest); and a part moved while
+## it reads stops it.
+func _joints_read() -> void:
+	print("\n4. the joints read ahead a slice a frame, and in one go: one reading")
+	for path: String in JOINTED:
+		var model: Array = await _open(path)
+		if model.is_empty():
+			_fail("%s did not open" % path.get_file())
+			continue
+		var world: BrickWorld = model[0]
+		var builder: Builder = model[1]
+		var floor: Dictionary = _baseplates(world)
+		var whole: Array = GrabDrag._read_all(world, _library, builder.lattice, floor, {})
+		FramePace.slice_us_for_probe = 1
+		var frames: Array[int] = [0]
+		var counting: Callable = func() -> void: frames[0] += 1
+		process_frame.connect(counting)
+		var stop := WorkerTasks.Stop.new()
+		var sliced: Array = await GrabDrag._read_all_paced(world, _library, builder.lattice, floor, {},
+			stop, GrabDrag.ReadPace.new(world, builder.lattice, stop))
+		process_frame.disconnect(counting)
+		FramePace.slice_us_for_probe = 0
+		var said: String = _read_said(whole)
+		_say(sliced[0] != null and said == _read_said(sliced) and frames[0] > 2,
+			"%-22s %5d parts: %d frames, %s" % [path.get_file(), world.brick_count(), frames[0],
+			(whole[0] as Bodies).summary().split(" (")[0]])
+		if path.ends_with("corner_shop.ldr") or path.ends_with("orthanc.ldr"):
+			await _joints_over_frames(path.get_file(), world, builder, floor, said)
+		if path.ends_with("corner_shop.ldr"):
+			stop = WorkerTasks.Stop.new()
+			var reading: Array = [null]
+			var pace := GrabDrag.ReadPace.new(world, builder.lattice, stop)
+			var reader: Callable = func() -> void:
+				reading[0] = await GrabDrag._read_all_paced(world, _library, builder.lattice, floor,
+					{}, stop, pace)
+			reader.call()
+			await process_frame
+			await process_frame
+			var moving: BrickWorld.Brick = world.bricks()[world.bricks().size() / 2]
+			var was: Transform3D = moving.transform
+			world.move_brick(moving.id, Transform3D(was.basis, was.origin + Vector3(0, 0, 20)))
+			for n: int in 200:
+				if reading[0] != null:
+					break
+				await process_frame
+			_say(reading[0] != null and reading[0][0] == null and stop.asked(),
+				"a part moved while the joints are read: it stops, nothing read kept")
+			world.move_brick(moving.id, was)
+		world.queue_free()
+		builder.queue_free()
+		await process_frame
+
+
+## The joints read with real 8 ms slices over frames: the same reading, and
+## each frame's share of it.
+func _joints_over_frames(name: String, world: BrickWorld, builder: Builder, floor: Dictionary,
+		said: String) -> void:
+	var longest: Array[int] = [0, 0]
+	var at: Array[int] = [Time.get_ticks_usec()]
+	var timing: Callable = func() -> void:
+		var now: int = Time.get_ticks_usec()
+		longest[0] = maxi(longest[0], now - at[0])
+		longest[1] += 1
+		at[0] = now
+	process_frame.connect(timing)
+	var stop := WorkerTasks.Stop.new()
+	at[0] = Time.get_ticks_usec()
+	var read: Array = await GrabDrag._read_all_paced(world, _library, builder.lattice, floor, {},
+		stop, GrabDrag.ReadPace.new(world, builder.lattice, stop))
+	process_frame.disconnect(timing)
+	print("  %s: read in %d frames of 8 ms slices, the longest frame %.1f ms" % [name, longest[1],
+		longest[0] / 1000.0])
+	_say(read[0] != null and _read_said(read) == said, "%s: the same reading over real frames" % name)
+
+
+## Every body, joint, anchor and weight GrabDrag's reading holds, the balance
+## it prepared weighed as the model stands, and whether it found gear trains.
+func _read_said(read: Array) -> String:
+	if read.is_empty() or read[0] == null:
+		return "null"
+	var bodies: Bodies = read[0]
+	var out := PackedStringArray()
+	for table: Dictionary in [bodies.body_of, bodies.anchors, bodies.parent_of, bodies.grams,
+			bodies.flexible, bodies.pressed_on]:
+		var keys: Array = table.keys()
+		keys.sort()
+		var row := PackedStringArray()
+		for key: Variant in keys:
+			row.append("%s:%s" % [str(key), var_to_str(table[key])])
+		out.append(",".join(row))
+	for link: Bodies.Link in bodies.links:
+		out.append("%d|%d|%s|%s|%s|%s|%s|%s" % [link.a, link.b, link.kind, var_to_str(link.point),
+			var_to_str(link.axis), str(link.holds), var_to_str(link.detent), var_to_str(link.slide)])
+	out.append("closing %d rests %d" % [bodies.closing.size(), bodies.rests.size()])
+	var judge: Balance = read[1]
+	if judge != null:
+		var stands: Balance.Report = judge.weigh_pose({})
+		out.append("balance %s %s %s %s" % [var_to_str(stands.margin), var_to_str(stands.centre),
+			str(stands.edge), var_to_str(stands.support)])
+		for one: Balance.JointLoad in stands.joints:
+			out.append("j%d %s %s" % [one.beyond, var_to_str(one.ratio), var_to_str(one.grams)])
+	else:
+		out.append("no balance")
+	out.append("gears %s" % str(read[2] != null))
+	return "\n".join(out)
 
 
 ## 3. A change between steps, another model, a stop: given up, null.

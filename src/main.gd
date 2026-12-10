@@ -1208,6 +1208,11 @@ func _tell_page_now() -> void:
 	lap = _lap(laps, "before_state", lap)
 	JavaScriptBridge.eval("window.brickworksState = %s" % JSON.stringify({
 		"bricks": _world.brick_count() - _store.scenery.size(),
+		# The model's revision now and when it changed to it, and the one
+		# the status bar's weighing last answered for and when (ticks, ms):
+		# a browser check times the weigh's answer after an edit
+		# (cad_frames, paceweigh).
+		"weigh": [_world.revision, _changed_at, _said_revision, _said_at],
 		# The controls over the model, "full" or "simple" (use_controls).
 		"controls": String(_layer),
 		# Parts of a model just opened still on their way over the network
@@ -15707,6 +15712,11 @@ func _weigh() -> void:
 	# only the work), and weighing a big model copied it whole first.
 	if not _viewing.is_empty():
 		return
+	# When the model last changed, for the page's "weigh": how long its
+	# answer took.
+	if _world != null and _world.revision != _changed_revision:
+		_changed_revision = _world.revision
+		_changed_at = Time.get_ticks_msec()
 	if _world != null and _world.generation() != _stability_generation:
 		_stability_generation = _world.generation()
 		_stability_text = ""
@@ -15753,6 +15763,8 @@ func _weigh() -> void:
 	if margins:
 		stress.show_report(report)
 	_tint_weak(report)
+	_said_revision = revision
+	_said_at = Time.get_ticks_msec()
 	FrameLaps.add(&"weigh.said", began)
 
 
@@ -16247,6 +16259,13 @@ func _process(_delta: float) -> void:
 
 
 var _main_process_us: int = 0
+## The revision the status bar's weighing last said whether it stands for,
+## and when (ticks, ms): the page's "weigh".
+var _said_revision: int = -1
+var _said_at: int = 0
+## The model's revision as _weigh last saw it change, and when (ticks, ms).
+var _changed_revision: int = -1
+var _changed_at: int = 0
 ## What the last telling of the page took, piece by piece, in ms.
 var _told_laps: Dictionary = {}
 var _weighed_us: int = 0

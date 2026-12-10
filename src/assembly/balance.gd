@@ -763,11 +763,43 @@ func measure(bricks: Array, poses: Array = [], links: Variant = null,
 ## being dragged about its joint (GrabDrag), weighed every frame. False for a
 ## model with nothing to stand on.
 func prepare(bricks: Array, links: Variant = null, contacts: Dictionary = {}) -> bool:
+	# A coroutine only where it is paced ([method prepare_paced]): with no
+	# [member pace] it never waits, so it is done when the call returns.
+	return bool(call(&"_prepare", bricks, links, contacts))
+
+
+## [method prepare] a slice a frame on the window's own thread, where there
+## are no threads (GrabDrag._read_paced): its joints were 0.15 s of one frame
+## on the corner shop after every edit and 2.9 s on Orthanc (paceweigh). The
+## frame given back whenever [param paced]'s slice is spent; ended early by
+## [member stop] as [method prepare] is.
+func prepare_paced(bricks: Array, paced: FramePace) -> bool:
+	pace = paced
+	var ready: bool = await _prepare(bricks, null, {})
+	pace = null
+	return ready
+
+
+## Where it is read a slice a frame ([method prepare_paced]): the slices.
+var pace: FramePace = null
+
+
+## The frame given back, [member pace]'s slice spent: whether it was stopped
+## meanwhile, and so ends here.
+func _paused() -> bool:
+	await pace.next()
+	return _stopping()
+
+
+func _prepare(bricks: Array, links: Variant, contacts: Dictionary) -> bool:
+	var reading: int = Time.get_ticks_usec()
 	_read(bricks)
+	FrameLaps.add(&"balance.read", reading)
 	if _ids.is_empty():
 		return false
 	var graph: Dictionary = contacts
 	var boxes: Dictionary = {}
+	reading = Time.get_ticks_usec()
 	if contacts.is_empty():
 		var judge := Stability.new()
 		judge.library = library
@@ -779,7 +811,16 @@ func prepare(bricks: Array, links: Variant = null, contacts: Dictionary = {}) ->
 			var brick: BrickWorld.Brick = item
 			if _index_of.has(brick.id):
 				model.append(brick)
-		graph = judge.contacts(model)
+		if pace != null:
+			# What rests on what a part at a time (Stability.Contacts), as
+			# Stability.contacts reads it in one go.
+			var read: Stability.Contacts = Stability.Contacts.new(judge, model)
+			while not read.step(Time.get_ticks_usec() + Stability.STEP_US):
+				if await _paused():
+					return false
+			graph = read.graph()
+		else:
+			graph = judge.contacts(model)
 		boxes = graph["boxes"]
 	else:
 		# Only these bricks' boxes: what they stand on is the lowest of them.
@@ -791,22 +832,38 @@ func prepare(bricks: Array, links: Variant = null, contacts: Dictionary = {}) ->
 	if top == 0x7FFFFFFF and not floor_ids.is_empty():
 		top = top_of(bricks.filter(func(item: Variant) -> bool:
 			return floor_ids.has((item as BrickWorld.Brick).id)), contacts.get("boxes", {}))
+	FrameLaps.add(&"balance.contacts", reading)
+	reading = Time.get_ticks_usec()
 	_ground(boxes, top if top != 0x7FFFFFFF else GROUND)
+	FrameLaps.add(&"balance.ground", reading)
 	if (_hull.size() < 3 and floor_cell == 0x7FFFFFFF) or _stopping():
 		return false
+	if pace != null and pace.due() and await _paused():
+		return false
 	var began: int = Time.get_ticks_usec()
-	var joints: Dictionary = Stability.stud_joints(graph, library, lattice)
+	# Paced, a few joints at a time (Stability._stud_joints), kept with the
+	# contacts as stud_joints keeps them.
+	var joints: Dictionary = await Stability._stud_joints(graph, library, lattice, true, pace) \
+		if pace != null else Stability.stud_joints(graph, library, lattice)
 	FrameLaps.add(&"balance.stud_joints", began)
+	if _stopping():
+		return false
+	if pace != null and pace.due() and await _paused():
+		return false
 	began = Time.get_ticks_usec()
 	Stability.beside(graph, library, lattice)
 	FrameLaps.add(&"balance.beside", began)
 	if _stopping():
 		return false
 	_sideways = joints["sideways"]
+	if pace != null and pace.due() and await _paused():
+		return false
 	began = Time.get_ticks_usec()
 	var linked: Array = links if links != null else _links()
 	FrameLaps.add(&"balance.links", began)
 	if _stopping():
+		return false
+	if pace != null and pace.due() and await _paused():
 		return false
 	began = Time.get_ticks_usec()
 	_join(joints, linked)
@@ -816,9 +873,13 @@ func prepare(bricks: Array, links: Variant = null, contacts: Dictionary = {}) ->
 	FrameLaps.add(&"balance.join_grow", began)
 	if _stopping():
 		return false
+	if pace != null and pace.due() and await _paused():
+		return false
 	began = Time.get_ticks_usec()
 	_stand_on_touches(boxes)
 	FrameLaps.add(&"balance.touches", began)
+	if pace != null and pace.due() and await _paused():
+		return false
 	began = Time.get_ticks_usec()
 	_find_bridges(boxes)
 	FrameLaps.add(&"balance.bridges", began)

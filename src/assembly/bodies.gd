@@ -236,8 +236,42 @@ static func read(from: BrickWorld, parts: PartLibrary, cells: BrickLattice,
 	out.scenery = floor_ids
 	out.locked = held
 	out.stop = ended_by
-	out._read()
+	# A coroutine only where it is paced ([method read_paced]): with no
+	# [member pace] it never waits, so it is whole when the call returns.
+	out.call(&"_read")
 	return out
+
+
+## [method read] a slice a frame on the window's own thread, where there are
+## no threads (GrabDrag._read_paced): read in one frame, the corner shop's
+## joints held the window 0.7 s after every edit and Orthanc's 2 s
+## (paceweigh). Gives the frame back whenever [param paced]'s slice is spent;
+## ended early by [param ended_by] as [method read] is.
+static func read_paced(from: BrickWorld, parts: PartLibrary, cells: BrickLattice,
+		floor_ids: Dictionary, held: Dictionary, ended_by: WorkerTasks.Stop,
+		paced: FramePace) -> Bodies:
+	var out := Bodies.new()
+	out.world = from
+	out.library = parts
+	out.lattice = cells
+	out.scenery = floor_ids
+	out.locked = held
+	out.stop = ended_by
+	out.pace = paced
+	await out._read()
+	out.pace = null
+	return out
+
+
+## Where it is read a slice a frame ([method read_paced]): the slices.
+var pace: FramePace = null
+
+
+## The frame given back, [member pace]'s slice spent: whether it was stopped
+## meanwhile, and so ends here.
+func _paused() -> bool:
+	await pace.next()
+	return _stopping()
 
 
 ## Whether [member stop] has been asked.
@@ -295,11 +329,19 @@ func _join(one: int, other: int, why: String = "") -> bool:
 
 func _read() -> void:
 	var started: int = Time.get_ticks_msec()
+	# Each part of the reading's time on the window's own thread
+	# (FrameLaps): without threads it is read there (GrabDrag._ready_now).
+	var lap: int = Time.get_ticks_usec()
 	revision = world.revision
 	var entries: Array = []
 	var floor_entries: Array = []
 	var info_of: Dictionary = {}
 	for brick: BrickWorld.Brick in world.bricks():
+		# Paced (read_paced), the frame given back as each slice is spent,
+		# here and through the reading: nothing read changes in between, or
+		# it was stopped (GrabDrag._read_paced asks).
+		if pace != null and pace.due() and await _paused():
+			return
 		var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
 		if mesh == null:
 			continue
@@ -336,11 +378,15 @@ func _read() -> void:
 		if Bodies.whole_cross(entry[2]):
 			whole_crosses[int(entry[0])] = true
 
+	if pace != null and pace.due() and await _paused():
+		return
 	if _stopping():
 		return
 	# Pins and axles.
 	var shaft_lines: Dictionary = {}
 	var pin_rows: Dictionary = {}   ## pin -> the parts it is in
+	FrameLaps.add(&"bodies.entries", lap)
+	lap = Time.get_ticks_usec()
 	for one: Array in Joints.through(entries):
 		var a: int = int(one[0])
 		var b: int = int(one[1])
@@ -379,12 +425,18 @@ func _read() -> void:
 			(pin_rows[a] as Array).append(b)
 		shaft_lines[Vector2i(mini(a, b), maxi(a, b))] = true
 
+	if pace != null and pace.due() and await _paused():
+		return
 	if _stopping():
 		return
 	# Rounds: clips, hinges, turntables.
+	FrameLaps.add(&"bodies.through", lap)
+	lap = Time.get_ticks_usec()
 	var rounds: Dictionary = Joints.rounds(entries)
 	var done: Dictionary = {}
 	for one: Variant in rounds:
+		if pace != null and pace.due() and await _paused():
+			return
 		if _stopping():
 			return
 		for other: Variant in rounds[one]:
@@ -442,11 +494,18 @@ func _read() -> void:
 	_cross_in_forks(entries, info_of, rounds, candidates)
 	_whole_crosses(entries, candidates)
 
+	if pace != null and pace.due() and await _paused():
+		return
 	if _stopping():
 		return
 	# Balls, the exact shapes' too: a towball socket drawn as a solid ring
 	# (3730, 3183) turns on its towball.
-	var balls: Dictionary = Joints.balls(entries, library)
+	FrameLaps.add(&"bodies.rounds", lap)
+	lap = Time.get_ticks_usec()
+	var balls: Dictionary = await Joints._balls(entries, library, pace) if pace != null \
+		else Joints.balls(entries, library)
+	if _stopping():
+		return
 	var seen_balls: Dictionary = {}
 	for one: Variant in balls:
 		for other: Variant in balls[one]:
@@ -487,6 +546,8 @@ func _read() -> void:
 				candidates.append([int(entry[0]), int(other[0]), "ball", middle, Vector3.ZERO, false,
 					0.0, Vector2.ZERO, 0])
 
+	if pace != null and pace.due() and await _paused():
+		return
 	if _stopping():
 		return
 	# Studs: two or more between two parts hold them; one alone turns when
@@ -497,12 +558,18 @@ func _read() -> void:
 	# has its cell, as Stability.stud_joints reads it: where covers overlap
 	# the cell is in each, and the stud's own part, named first, had it in
 	# nothing.
-	var studs: Array = Joints.studs_in(entries + floor_entries, func(tip: Vector3, key: Variant) -> Variant:
+	FrameLaps.add(&"bodies.balls", lap)
+	lap = Time.get_ticks_usec()
+	var owners_at: Callable = func(tip: Vector3, key: Variant) -> Variant:
 		var owners: Array = []
 		for there: int in lattice.bricks_at(BrickLattice.to_cell(tip), int(key)):
 			if _up.has(there) or scenery.has(there):
 				owners.append(there)
-		return null if owners.is_empty() else owners)
+		return null if owners.is_empty() else owners
+	var studs: Array = await Joints._studs_in(entries + floor_entries, owners_at, pace) \
+		if pace != null else Joints.studs_in(entries + floor_entries, owners_at)
+	if _stopping():
+		return
 	# Which parts turn against which: a stud reaching into one of them may be
 	# in the other, the two sharing cells round their joint.
 	var partners: Dictionary = {}   ## id -> Array of ids it turns against
@@ -514,8 +581,12 @@ func _read() -> void:
 	var stud_of: Dictionary = {}   ## pair -> the part whose studs they are
 	var askew: Dictionary = {}   ## pair -> its studs into a part askew to them, in no socket or hole
 	var pressed: Dictionary = {}   ## pair -> its studs against a part with no socket, in no hole of it
+	FrameLaps.add(&"bodies.studs_in", lap)
+	lap = Time.get_ticks_usec()
 	pressed_on.clear()
 	for stud: Array in studs:
+		if pace != null and pace.due() and await _paused():
+			return
 		var a: int = int(stud[0])
 		# Of several, the first with a socket where the stud stands, facing
 		# it, else the first: a turned part's cover keeps every cell its
@@ -618,6 +689,10 @@ func _read() -> void:
 	# Stability.stud_joints reads it. 6753-1's fifth wheel, tipped 19 degrees
 	# on its axle, sat on a stud of the chassis brick under it, held rigidly
 	# by it, and its axle could not turn.
+	FrameLaps.add(&"bodies.studs", lap)
+	lap = Time.get_ticks_usec()
+	if pace != null and pace.due() and await _paused():
+		return
 	for pair: Vector2i in askew:
 		var lone: bool = int(askew[pair]) == 1 and not _one_stud(info_of.get(pair.x)) \
 			and not _one_stud(info_of.get(pair.y))
@@ -638,6 +713,8 @@ func _read() -> void:
 	# and reading every such rest as studs (Stability.contacts) clicked it
 	# down and locked the turntable under it, at 4 s for 1,300 parts.
 	for low: Variant in partners:
+		if pace != null and pace.due() and await _paused():
+			return
 		if _stopping():
 			return
 		var a: int = int(low)
@@ -693,20 +770,30 @@ func _read() -> void:
 		else:
 			_join(pair.x, pair.y, "studs:%d" % int(stud_of.get(pair, pair.x)))
 
+	if pace != null and pace.due() and await _paused():
+		return
 	if _stopping():
 		return
 	# Glue, magnets, one thing in pieces.
+	FrameLaps.add(&"bodies.pairs", lap)
+	lap = Time.get_ticks_usec()
 	var stuck: Dictionary = Joints.held_otherwise(entries, library)
 	for one: Variant in stuck:
 		for other: Variant in stuck[one]:
 			if _up.has(int(one)) and _up.has(int(other)):
 				_join(int(one), int(other), "stuck")
 
+	if pace != null and pace.due() and await _paused():
+		return
 	if _stopping():
 		return
 	# A piece nothing holds where it is, lodged in another, is held by what
 	# it is lodged in: an axle in a pin's stop bush, a log in a gripper's
 	# claws ([method _lodge]).
+	FrameLaps.add(&"bodies.held_otherwise", lap)
+	if pace != null and pace.due() and await _paused():
+		return
+	lap = Time.get_ticks_usec()
 	_lodge(entries, candidates)
 	# A pin keyed to nothing is part of the first thing it is in, and what
 	# else it is in turns against that on its line (Mechanism's rule): a
@@ -756,6 +843,10 @@ func _read() -> void:
 						"lines:%d:%d" % [int(c[0]), int(c[1])]) or changed
 					break
 
+	FrameLaps.add(&"bodies.lodge", lap)
+	if pace != null and pace.due() and await _paused():
+		return
+	lap = Time.get_ticks_usec()
 	_rest_racks(entries, candidates)
 
 	overruled.clear()
@@ -826,8 +917,13 @@ func _read() -> void:
 			if link.detent == 0.0:
 				link.detent = c[6]
 		link.pairs.append([int(c[0]), int(c[1])])
+	FrameLaps.add(&"bodies.members", lap)
+	if pace != null and pace.due() and await _paused():
+		return
+	lap = Time.get_ticks_usec()
 	_lift_rests(info_of)
 	_anchor_and_grow()
+	FrameLaps.add(&"bodies.grow", lap)
 	took_ms = Time.get_ticks_msec() - started
 
 

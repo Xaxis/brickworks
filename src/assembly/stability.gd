@@ -992,6 +992,17 @@ static func pair_of(a: int, b: int) -> int:
 ## on stability_probe's 800 bricks, doubled what it cost (2026-10-21).
 static func stud_joints(contacts: Dictionary, library: PartLibrary,
 		lattice: BrickLattice, everywhere: bool = true) -> Dictionary:
+	# A coroutine only where it is paced: with no pace it never waits, so it
+	# is whole when the call returns.
+	return Stability._stud_joints.call(contacts, library, lattice, everywhere, null)
+
+
+## [method stud_joints], the frame given back whenever [param pace]'s slice
+## is spent: Balance.prepare_paced's, where there are no threads (its 45 to
+## 56 ms on the corner shop natively were the longest piece of GrabDrag's
+## reading paced, paceweigh).
+static func _stud_joints(contacts: Dictionary, library: PartLibrary,
+		lattice: BrickLattice, everywhere: bool, pace: FramePace) -> Dictionary:
 	var kept: String = "joints" if everywhere else "joints where unsure"
 	if contacts.has(kept):
 		return contacts[kept]
@@ -1005,6 +1016,8 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 	var overlapped: Dictionary = {}
 	var unsure: Dictionary = {}        ## id -> true for a part in an overlapped pair
 	for low: Variant in above:
+		if pace != null and pace.due():
+			await pace.next()
 		if not boxes.has(int(low)):
 			continue
 		var row: Dictionary = above[low]
@@ -1025,6 +1038,8 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 	var entries: Array = []
 	var ways_of: Dictionary = {}       ## part id -> its studs' ways, its own frame
 	for brick: BrickWorld.Brick in contacts.get("bricks", []):
+		if pace != null and pace.due():
+			await pace.next()
 		var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
 		if mesh == null:
 			continue
@@ -1053,13 +1068,16 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 		# may be its own as well as the part it holds, or a third part's too,
 		# and a tip in nothing is looked round, once the stud's foot and way
 		# are known ([method _stud_in], [method _taking]).
-		for stud: Array in Joints.studs_in(entries, func(tip: Vector3, key: Variant) -> Variant:
+		var found: Array = await Joints._studs_in(entries, func(tip: Vector3, key: Variant) -> Variant:
 				var cell: Vector3i = BrickLattice.to_cell(tip)
 				if not unsure.has(int(key)):
 					var at: int = lattice.brick_at(cell)
 					return at if at != int(key) and boxes.has(at) else null
 				var owners: Array = _owners(lattice, cell, int(key), boxes)
-				return owners[0] if owners.size() == 1 else owners):
+				return owners[0] if owners.size() == 1 else owners, pace)
+		for stud: Array in found:
+			if pace != null and pace.due():
+				await pace.next()
 			if stud[1] is Array and (stud[1] as Array).is_empty():
 				stud[1] = _stud_in(stud[2], stud[3], int(stud[0]), boxes, lattice)
 				if stud[1] == null:
@@ -1083,6 +1101,8 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 		if absf(((tips[by] as Array)[1] as Vector3).y) > 0.5:
 			upright[pair_of(by.x, by.y)] = true
 	for by: Vector2i in tips:
+		if pace != null and pace.due():
+			await pace.next()
 		var feet: Array = (tips[by] as Array)[0]
 		var key: int = pair_of(by.x, by.y)
 		by_tips[key] = true
@@ -1151,6 +1171,8 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 	if everywhere:
 		var turned: Dictionary = {}    ## id -> turned off the world's square
 		for key: int in studs.keys():
+			if pace != null and pace.due():
+				await pace.next()
 			if by_tips.has(key) or overlapped.has(key):
 				continue
 			var ends: Array = [key >> 32, key & 0xFFFFFFFF]
@@ -1182,6 +1204,8 @@ static func stud_joints(contacts: Dictionary, library: PartLibrary,
 	var resting: Dictionary = {}
 	if everywhere:
 		for key: int in studs.keys():
+			if pace != null and pace.due():
+				await pace.next()
 			if by_tips.has(key) or overlapped.has(key):
 				continue
 			if placed.is_empty():
