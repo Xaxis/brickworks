@@ -1974,6 +1974,14 @@
       "tests": []
     },
     {
+      "id": "cli:guestkeep browser flow",
+      "kind": "cli",
+      "entry": "tools/web/guestkeep_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; BW_BYPASS=$VERCEL_BYPASS [PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js] node tools/web/guestkeep_flow.mjs --url=<preview> --out=DIR [--id=<model id>] [--keep]   (a guest's copy saved on the device signed out, the account's code typed in the same tab, the copy in the account: its rows rise by one to it, read-only SQL with PG_MODULE, GET /api/models, File › Open there and in a second browser; a throwaway account, deleted after)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:firstacts probe",
       "kind": "cli",
       "entry": "src/dev/firstacts_probe.gd",

@@ -126,6 +126,11 @@ declare -A CMD=(
   # through the sign-in; throwaway accounts, deleted after.
   [makes]="tools/web/makes_flow.mjs --url=$P --out=$S/${TAG}_makes"
   [firstminute]="tools/web/firstminute_flow.mjs --url=$P --out=$S/${TAG}_firstminute"
+  # A guest's model kept by the account they sign in to (firstacts): a gallery
+  # model's copy saved on the device signed out, the account's code typed in
+  # the same tab, the copy in the account (its rows rise by one, to it) and in
+  # File › Open in a second browser; a throwaway account, deleted after.
+  [guestkeep]="tools/web/guestkeep_flow.mjs --url=$P --out=$S/${TAG}_guestkeep"
   [sethub]="tools/web/sethub_flow.mjs --url=$P --out=$S/${TAG}_sethub"
   [studiostart]="tools/web/studiostart_flow.mjs --url=$P --out=$S/${TAG}_studiostart"
   # A return visit (startcut, APP_UX13 returnvisit): Continue's newest tile, a model of parts the build does
