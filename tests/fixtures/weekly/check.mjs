@@ -49,7 +49,7 @@ check("draft: two buttons, no more: every new build and the challenge",
   blocks.filter((one) => one.type === "button").map((one) => one.label).join(" | ") === "See every new build, and 3 more | Enter the challenge",
   blocks.filter((one) => one.type === "button"));
 const none = weeklyDesign({ builds: [], threads: [], challenge: { ...week.challenge, entries: 0, this_week: 0, days_left: 21 } }, "2026-12-07");
-check("draft: a challenge with no entry yet says so, never \"0 entries\"", none?.body === "“Small houses” waiting for its first entry."
+check("draft: a challenge with no entry yet says so, never \"0 entries\"", none?.body === "“Small houses” is open for entries."
   && /\*\*No entries yet\*\*: yours could be the first\. \*\*21 days left\*\* to enter\./.test(none.mail.blocks.map((one) => one.text || "").join("\n"))
   && !/0 entries/.test(JSON.stringify(none)), none?.body);
 const busy = weeklyDesign({ ...week, builds_total: 40, builds_more: true }, "2026-12-07");
@@ -63,10 +63,22 @@ check("draft: builds with no picture of their own are counted, never shown",
 check("draft: the challenge with its entries, this week's, the days left and its brief cut at a word",
   /\*\*5 entries\*\* so far, 2 of them this week\. \*\*12 days left\*\* to enter\./.test(text) && /…$/m.test(text)
   && blocks.some((one) => one.type === "button" && one.label === "Enter the challenge" && one.href === "/challenge"), text);
-check("draft: Talk's busiest a line each, linked, with its replies (or waiting for one), brackets out of the words, Talk a link",
-  text.includes("[How do I join two plates?](/talk/t/12/how-do-i-join-two-plates): 8 replies")
+check("draft: Busiest in Talk is the answered threads only, a line each, linked, with its replies, brackets out of the words, Talk a link",
+  blocks.some((one) => one.type === "heading" && one.text === "Busiest in Talk")
+  && text.includes("[How do I join two plates?](/talk/t/12/how-do-i-join-two-plates): 8 replies")
   && text.includes("[Show: my castle](/talk/t/15/show-my-castle): 1 reply")
-  && text.includes("[Which hinge for a drawbridge?](/talk/t/16): waiting for a first reply") && text.includes("[Everything in Talk](/talk)"), text);
+  && !text.includes("Which hinge") && text.includes("[Everything in Talk](/talk)"), text);
+const turned = weeklyDesign({ ...week, threads: [week.threads[1], week.threads[2], week.threads[0]] }, "2026-12-07");
+const turnedText = turned.mail.blocks.map((one) => one.text || "").join("\n");
+check("draft: the most replies first, whatever order they came in",
+  turnedText.indexOf("join two plates") < turnedText.indexOf("my castle"), turnedText);
+const unanswered = weeklyDesign({ builds: [], threads: [week.threads[2]], challenge: null }, "2026-12-07");
+check("draft: with no thread answered, the week's new ones under New in Talk, no count of replies",
+  unanswered?.mail?.blocks?.some((one) => one.type === "heading" && one.text === "New in Talk")
+  && unanswered.mail.blocks.some((one) => one.text === "[Which hinge for a drawbridge?](/talk/t/16)\n[Everything in Talk](/talk)")
+  && unanswered.body === "New threads in Talk." && !/Busiest|repl/.test(JSON.stringify(unanswered)), unanswered?.mail?.blocks);
+const noTalk = weeklyDesign({ ...week, threads: [] }, "2026-12-07");
+check("draft: no thread, no Talk at all", !/Talk/.test(JSON.stringify(noTalk.mail.blocks)), noTalk.mail.blocks);
 const said = [drafted?.title, drafted?.body, drafted?.mail?.subject, drafted?.mail?.preheader, ...blocks.map((one) => one.text || one.label || "")];
 check("draft: nothing of any one reader in it (no name, no address, no handle of theirs, nothing filled in per reader)",
   said.every((words) => typeof words === "string" && !/\{[a-z_]+\}|@|^(Hi|Dear|Hello) /.test(words)), said);
@@ -92,8 +104,10 @@ try {
   const w = await world({ billing: "test" });
   const fromWorld = globalThis.fetch;
   const sent = [];
-  // The week's sources, as the database answers them; set per run.
+  // The week's sources, as the database answers them; set per run; and
+  // what each was asked.
   let sources = {};
+  const asked = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(String(input));
     if (url.origin === "https://api.resend.com") {
@@ -104,6 +118,7 @@ try {
     }
     const call = /^\/rest\/v1\/rpc\/([a-z0-9_]+)$/.exec(url.pathname);
     if (url.origin === SUPABASE_URL && call && call[1] in sources) {
+      asked.push({ name: call[1], body: JSON.parse(String(init.body || "{}")) });
       const answer = sources[call[1]];
       return answer === 404 ? new Response("{}", { status: 404 }) : new Response(JSON.stringify(answer), { status: 200 });
     }
@@ -222,9 +237,9 @@ try {
     kept?.status === "draft" && kept.audience?.kind === "news" && kept.made_by === `This week's draft, ${mondayOf(Date.now())}`
     && kept.sent_at === null && sent.length === 0, kept);
   const words = JSON.stringify(kept?.mail || {});
-  check("cron: the challenge's entries (two of them this week) and Talk's busiest, a line each",
+  check("cron: the challenge's entries (two of them this week) and Talk's busiest, the answered ones only",
     /3 entries\*\* so far, 2 of them this week/.test(words) && /Joining plates\]\(\/talk\/t\/12\): 3 replies/.test(words)
-    && /Nobody answered\]\(\/talk\/t\/13\): waiting for a first reply/.test(words), words.slice(0, 1500));
+    && !/Nobody answered/.test(words), words.slice(0, 1500));
   const again = await askPlans({ query: { op: "weekly_draft" }, headers: cron });
   check("cron: run again the same week, it finds its draft and makes none", again.json?.outcome === "had" && again.json.id === id
     && (await db.q("select count(*)::int as n from public.announcements where made_by like 'This week''s draft,%'"))[0].n === 1, again.json);
@@ -239,6 +254,35 @@ try {
   const partly = await weeklyDraft({ headers: { host }, query: {} }, Date.now() + 14 * DAY);
   check("cron: a part the database cannot answer is left out and named; the rest still drafts", partly.outcome === "made"
     && partly.missing?.length === 1 && /^builds: /.test(partly.missing[0]), partly);
+
+  // The production draft (brickworks.diy, the live pool): every source asked
+  // of the live pool only, nothing written to any source (no challenge
+  // counted), and a thread or challenge marked test dropped even were a
+  // source to return one. tools/weekly_live_check.mjs holds the same
+  // against the live database itself.
+  asked.length = 0;
+  sources = { gallery_models: [row("WeekModel1", "Harbour crane", recent)], pictures: { WeekModel1: "own" },
+    challenge_shown: { ...shown, title: "A test challenge", test: true }, challenge_page: { id: 4, entries: [] },
+    talk2_list: { threads: [{ id: 31, title: "A test thread", replies: 4, test: true }, { id: 32, title: "Real talk", replies: 2, test: false }] },
+    cards: { WeekModel1: { id: "WeekModel1", name: "Harbour crane", parts: 300, has_image: true, by: { handle: "dee", name: "Dee" } } } };
+  const live = await askPlans({ query: { op: "weekly_draft" }, headers: { ...cron, host: "brickworks.diy" } });
+  const liveRow = live.json?.id ? await db.call("announce_one", { p_id: live.json.id, p_test: false }) : null;
+  const liveWords = JSON.stringify(liveRow?.mail || {}) + String(liveRow?.body || "");
+  const askedOf = (name) => asked.filter((one) => one.name === name).map((one) => one.body);
+  check("live: the production draft asks the live pool only (no test models, threads or challenges), writes to no source, "
+    + "and drops a test thread or challenge even were one returned",
+    live.status === 200 && live.json?.outcome === "made" && liveRow?.test === false
+    && askedOf("gallery_models").length === 1 && askedOf("gallery_models").every((b) => !b.query?.tests)
+    && askedOf("talk2_list").every((b) => b.p_tests === false) && askedOf("challenge_shown").every((b) => b.tests === false)
+    && !asked.some((one) => /settle/.test(one.name)) && !/test thread|test challenge/i.test(liveWords) && /Real talk/.test(liveWords)
+    && /Harbour crane/.test(liveWords), { live: live.json, asked, words: liveWords.slice(0, 600) });
+  // The same sources in the checks' own pool keep the test thread and the
+  // test challenge: the live pool's drop is what takes them out, so a draft
+  // read in the live pool that held one would fail the check above.
+  const { weekOf } = await import("../../../api/_weekly.js");
+  const pool = await weekOf(true, Date.now(), "https://brickworks.diy");
+  check("live: the checks' pool, asked of the same sources, keeps the test thread and challenge the live pool drops",
+    pool.threads.some((one) => one.title === "A test thread") && pool.challenge?.title === "A test challenge", pool);
 
   // The owner's desk shows it with the rest; the press sends it to those who asked, and nobody else.
   sources = { cards: { WeekModel1: { id: "WeekModel1", name: "Harbour crane", parts: 300, has_image: true, by: { handle: "dee", name: "Dee" } } } };

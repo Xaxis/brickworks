@@ -25,7 +25,6 @@ import { createHash } from "node:crypto";
 import { cronNoted, isCron } from "./_cron.js";
 import { db, reach } from "./_db.js";
 import { listQuery, cardOf } from "./_directory.js";
-import { challengeLine } from "./_challenges.js";
 import { siteOrigin } from "./_mail_template.js";
 import { scopeOf } from "./_settings.js";
 import { designOf } from "./_mail_desk.js";
@@ -85,16 +84,25 @@ async function ownPicture(id) {
   return bytes.length >= DRAWN_BYTES && createHash("sha256").update(bytes).digest("hex") !== STAND_IN;
 }
 
+/// Every build the letter may show: those listed in the gallery in the week
+/// before [now], newest first, not work in progress, as the gallery shows
+/// them in [tests]'s pool (gallery_models, gallery_shows: the live pool
+/// holds no test model): {week (cards), rows}. tools/weekly_live_check.mjs
+/// reads these to prove the live letter holds nothing of the checks'.
+export async function weekBuilds(tests, now = Date.now(), origin = siteOrigin()) {
+  const { asked } = listQuery({ sort: "newest", ...(tests ? { tests: "1" } : {}) }, LOOKED_AT, 1);
+  const rows = (await db("rpc/gallery_models", { method: "POST", body: { query: asked } })) || [];
+  const since = now - WEEK_DAYS * DAY;
+  return { rows, week: rows.map((row) => cardOf(origin, row)).filter((card) => !card.wip && Date.parse(card.listed_at || "") >= since) };
+}
+
 /// The builds listed in the gallery in the week before [now], newest first:
 /// {shown, total}. Only one with its own picture is shown (four at most):
 /// four stand-ins in a row read as an advert, and a card with no picture as
 /// a gap; [total] counts every one listed that week, so the mail says how
 /// many more there are.
 async function buildsOf(tests, now, origin) {
-  const { asked } = listQuery({ sort: "newest", ...(tests ? { tests: "1" } : {}) }, LOOKED_AT, 1);
-  const rows = (await db("rpc/gallery_models", { method: "POST", body: { query: asked } })) || [];
-  const since = now - WEEK_DAYS * DAY;
-  const week = rows.map((row) => cardOf(origin, row)).filter((card) => !card.wip && Date.parse(card.listed_at || "") >= since);
+  const { week, rows } = await weekBuilds(tests, now, origin);
   const shown = [];
   for (const card of week) {
     if (shown.length >= WEEK_BUILDS) break;
@@ -106,10 +114,24 @@ async function buildsOf(tests, now, origin) {
   return { shown, total: full ? LOOKED_AT : week.length, more: full };
 }
 
+/// The challenge open now (or the next to open) as the site shows it in
+/// [tests]'s pool, read only (challenge_shown; the gallery's own pages
+/// count an ended one, never this cron): {id, title, starts_on, ends_on,
+/// state, entries_until?}, or null; a test one never in the live pool.
+async function shownChallenge(tests, now) {
+  const row = await db("rpc/challenge_shown", { method: "POST", body: { tests } });
+  if (!row || !row.id || (!tests && row.test === true)) return null;
+  const today = new Date(now).toISOString().slice(0, 10);
+  const state = row.ended_at || String(row.ends_on) < today ? "ended" : String(row.starts_on) > today ? "upcoming" : "open";
+  if (state === "ended") return null;
+  return { id: Number(row.id), title: String(row.title), brief: String(row.brief || ""), state, starts_on: row.starts_on,
+    ends_on: row.ends_on, entries_until: /^\d{4}-\d\d-\d\d$/.test(String(row.entries_until || "")) ? row.entries_until : null };
+}
+
 /// The challenge open now (or the next to open): {id, title, brief, state,
 /// entries, this_week, until, days_left}, or null.
-async function challengeOf(tests, now) {
-  const line = await challengeLine(tests);
+export async function challengeOf(tests, now = Date.now()) {
+  const line = await shownChallenge(tests, now);
   if (!line) return null;
   const page = line.state === "open" ? await db("rpc/challenge_page", { method: "POST", body: { tests } }) : null;
   const entries = Number(page?.id) === line.id && Array.isArray(page.entries) ? page.entries : [];
@@ -120,15 +142,17 @@ async function challengeOf(tests, now) {
     until, days_left: daysLeft(until, now) };
 }
 
-/// Talk's busiest threads begun in the week: the most replies, then views,
-/// three at most, one waiting for its first reply too. Each linked by its number, which its page
+/// Talk's threads begun in the week: the most replies, then views, three at
+/// most (the letter shows those answered, else the new ones). Each linked by its number, which its page
 /// answers with or without the title's words (deploy.sh's /talk/t/ route):
 /// api/_talk.js's threadPath would bring the parts' table into this
 /// function's package (tests/test_packaged_facts.py).
-async function threadsOf(tests) {
+/// Never a test thread in the live pool (talk_thread_shown keeps them out;
+/// a row marked test is dropped here too).
+export async function threadsOf(tests) {
   const listed = await db("rpc/talk2_list", { method: "POST", body: { p_board: null, p_tests: tests, viewer: null, p_sort: "top",
     p_page: 1, p_per: WEEK_THREADS, p_q: null, p_in: "week" } });
-  return (listed?.threads || []).filter((one) => Number(one?.id) > 0 && String(one?.title || "").trim())
+  return (listed?.threads || []).filter((one) => Number(one?.id) > 0 && String(one?.title || "").trim() && (tests || one.test !== true))
     .map((one) => ({ id: Number(one.id), title: String(one.title || ""), replies: Number(one.replies) || 0, path: `/talk/t/${Number(one.id)}` }));
 }
 
@@ -168,12 +192,17 @@ export function weeklyDesign(week, monday) {
   const over = week?.builds_more === true ? "over " : "";
   const said = [];
   if (total) said.push(total === 1 && !over ? "a new build" : `${over}${total} new builds`);
+  // Talk: the threads somebody answered, the most replies first; with none
+  // answered, the week's new ones under New in Talk; with none, nothing.
+  const busiest = threads.filter((one) => one.replies > 0).sort((a, b) => b.replies - a.replies);
+  const talk = busiest.length ? busiest : threads;
+  // The challenge's count only when there is one to give.
   if (open) {
     said.push(challenge.entries ? `${plural(challenge.entries, "entry", "entries")} in ${quoted(challenge.title)}`
-      : `${quoted(challenge.title)} waiting for its first entry`);
+      : `${quoted(challenge.title)} is open for entries`);
   }
   else if (challenge) said.push(`${quoted(challenge.title)} opening soon`);
-  if (threads.length) said.push("what Talk talked about");
+  if (talk.length) said.push(busiest.length ? "what Talk talked about" : "new threads in Talk");
   const summary = said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said.at(-1)}` : said[0];
   const blocks = [
     { type: "heading", text: "This week on Brickworks" },
@@ -204,10 +233,10 @@ export function weeklyDesign(week, monday) {
   }
   // Talk: a line a thread, its title the link, and Talk itself a link, not
   // a third button.
-  if (threads.length) {
-    blocks.push({ type: "heading", level: 2, text: "Busiest in Talk" });
-    blocks.push({ type: "paragraph", text: [...threads.map((one) => `[${one.title.replace(/[[\]]/g, "")}](${one.path}): `
-      + `${one.replies ? plural(one.replies, "reply", "replies") : "waiting for a first reply"}`), "[Everything in Talk](/talk)"].join("\n") });
+  if (talk.length) {
+    blocks.push({ type: "heading", level: 2, text: busiest.length ? "Busiest in Talk" : "New in Talk" });
+    blocks.push({ type: "paragraph", text: [...talk.map((one) => `[${one.title.replace(/[[\]]/g, "")}](${one.path})`
+      + (one.replies ? `: ${plural(one.replies, "reply", "replies")}` : "")), "[Everything in Talk](/talk)"].join("\n") });
   }
   // Why it came and the one-click unsubscribe are the template's foot
   // (api/_announce.js NEWS_WHY, announceMail), as on all news.
