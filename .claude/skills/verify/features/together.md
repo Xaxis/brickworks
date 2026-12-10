@@ -21,10 +21,10 @@ app, joined by a link (docs/TOGETHER.md).
   the model and the session stay. Chat opens with the account's words ("" at
   13 or over); a member whose words said "one question first" asks
   `op=member {s}` again once the age question is answered. The page reads
-  `window.brickworksTogether.guest` "" and `.was_guest` the name. With no
-  profile name the session shows them by the guest's name (13 or over only,
-  never an account not yet asked its age), and the name-at-join field offers
-  it to keep. Checks:
+  `window.brickworksTogether.guest` "" and `.was_guest` the name. The
+  account is named as a join names one (its profile's name, else "Builder
+  N"), and with no profile name the name-at-join field offers the guest's
+  name, one press to keep as their profile's. Checks:
   `tests/test_together_guest.py` (member: in without joining again, chat
   after the age question, the refusals) and `tools/web/invite_flow.mjs` step
   3m (Kit at 1280: a guest's part, Sign in to chat, the code, in with the

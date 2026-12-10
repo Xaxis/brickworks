@@ -283,12 +283,16 @@ out.member = {
   as_guest: said(await ask("member", { s: party, pass: kitPass }, { pass: kitPass })),
   bad_pass: said(await ask("member", { s: party, pass: "short" }, { who: MEMBER })),
 };
-// An account with no profile name is shown by the name the others knew the
-// guest by; one not yet asked its age by none.
+// An account with no profile name, and one not yet asked its age, are named
+// as a join names an account (the session's own word, a name kept as "",
+// which the column holds): never the guest's, which a poll would undo, and
+// the app offers it to keep as their profile's.
 const pip = await guestIn(party, "Pip", { device: "devpip0001" }, "198.51.100.151");
 const pipMember = await ask("member", { s: party, pass: pip.body?.guest?.pass || "" }, { who: STRANGER });
-out.member.unnamed_keeps = pipMember.body?.people?.find((one) => one.me)?.name;
+out.member.unnamed = pipMember.body?.people?.find((one) => one.me)?.name;
 const lou = await guestIn(party, "Lou", { device: "devlou0001" }, "198.51.100.152");
 const louMember = await ask("member", { s: party, pass: lou.body?.guest?.pass || "" }, { who: UNASKED });
 out.member.not_asked_age = louMember.body?.people?.find((one) => one.me)?.name;
+out.member.stored_names = held.rowsOf("together_people").filter((one) => [STRANGER, UNASKED].includes(one.account))
+  .map((one) => one.name);
 console.log(JSON.stringify(out));

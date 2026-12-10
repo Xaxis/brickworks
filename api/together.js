@@ -845,7 +845,7 @@ async function member(request, me) {
     if (!TOKEN.test(pass)) throw new Refusal(400, "which guest pass?");
     let rows;
     try {
-      rows = await db(`together_guests?session=eq.${id}&guest=eq.${idOf(pass)}&select=client,name,removed_at`);
+      rows = await db(`together_guests?session=eq.${id}&guest=eq.${idOf(pass)}&select=client,removed_at`);
     } catch (trouble) {
       if (notMade(trouble)) throw new Refusal(503, GUEST_MISSING);
       throw trouble;
@@ -854,11 +854,10 @@ async function member(request, me) {
     if (!guest) throw new Refusal(401, "that guest pass is not this session's: join again by its link");
     if (guest.removed_at) throw new Refusal(403, "the owner has taken you out of this session");
     const now = new Date().toISOString();
-    // Their profile's name; with none, the name the others already know them
-    // by in this session (checked as a profile's when they joined), never for
-    // an account under 13 or not yet asked its age, whose name nobody is shown.
-    const age = await ageOf(me);
-    const name = await shownName(me) || (age.over_13 === true ? guest.name || null : null);
+    // Their profile's name, as a join names an account (a poll names it so
+    // again within seconds); with none, the app offers the guest's name to
+    // keep as their profile's (Build together's name field).
+    const name = await shownName(me);
     if (mine) {
       await db(`together_people?session=eq.${id}&account=eq.${me}`, {
         method: "PATCH", body: { seen_at: now, left_at: null, name } });

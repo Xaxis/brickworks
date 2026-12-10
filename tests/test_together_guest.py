@@ -170,8 +170,11 @@ def test_becoming_a_member_takes_only_this_sessions_live_guest_pass_and_an_accou
     assert member["bad_pass"]["status"] == 400
 
 
-def test_a_new_member_with_no_profile_keeps_the_name_the_others_knew_unless_not_asked_its_age():
+def test_a_new_member_with_no_profile_is_named_as_a_join_names_an_account():
     member = _run()["member"]
-    assert member["unnamed_keeps"] == "Pip"
-    # Not yet asked its age: no name of theirs is shown, the session's own word.
+    # The session's own word, never the guest's name (a poll would undo it);
+    # the app offers that name to keep as the profile's.
+    assert member["unnamed"].startswith("Builder ")
     assert member["not_asked_age"].startswith("Builder ")
+    # Kept as "" (the column is not null), never null.
+    assert member["stored_names"] == ["", ""]
