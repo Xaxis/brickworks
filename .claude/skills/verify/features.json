@@ -106,6 +106,7 @@
       "tests": [
         "tests/fixtures/console/db_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/fixtures/together/poll_check.mjs",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
@@ -113,7 +114,8 @@
         "tests/test_insights.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
-        "tests/test_push.py"
+        "tests/test_push.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -204,6 +206,7 @@
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/console/api_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/test_comment_mentions.py",
         "tests/test_console.py",
         "tests/test_console3.py",
@@ -249,6 +252,7 @@
       "tests": [
         "tests/fixtures/console/db_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/fixtures/together/poll_check.mjs",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
@@ -256,7 +260,8 @@
         "tests/test_insights.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
-        "tests/test_push.py"
+        "tests/test_push.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -400,6 +405,7 @@
       "tests": [
         "tests/fixtures/console/db_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/fixtures/together/poll_check.mjs",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
@@ -407,7 +413,8 @@
         "tests/test_insights.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
-        "tests/test_push.py"
+        "tests/test_push.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -5660,6 +5667,7 @@
       "tests": [
         "tests/fixtures/console/db_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/fixtures/together/poll_check.mjs",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
@@ -5667,7 +5675,8 @@
         "tests/test_insights.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
-        "tests/test_push.py"
+        "tests/test_push.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -6727,6 +6736,7 @@
       "tests": [
         "tests/fixtures/console/db_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/fixtures/together/poll_check.mjs",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
@@ -6734,7 +6744,8 @@
         "tests/test_insights.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
-        "tests/test_push.py"
+        "tests/test_push.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -7586,6 +7597,7 @@
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/console/api_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/test_announce.py",
         "tests/test_blocks.py",
         "tests/test_challenge_notices.py",
@@ -7623,6 +7635,23 @@
       "area": "view",
       "tests": [
         "tests/test_late_tickets.py"
+      ]
+    },
+    {
+      "id": "ui:a guest joins with just a name",
+      "kind": "ui",
+      "entry": "api/together.js",
+      "reach": "a Build together link opened signed out (/together/<secret>, Join the build): the session's tab asks \"What should the others call you?\" (together_name_field) with Join the build (together_guest_join) and Sign in instead (together_guest_sign_in, the door as before); Join posts /api/together?op=guest_join {s, name, device} and the guest builds with \"Authorization: Guest <pass>\" (join, send, poll, point, leave, snapshot only), from a client the server gave (g + 15 hex). No chat or comment either way; the name checked as a profile's (no web address, email or the session's own words) and shown only inside the session. The owner's tab: guests marked (guest) with their parts counted, the first part said on the status line, Remove in one press (that device and address kept out) then Take their parts away (together_take_away), and Turn the link off/on (together_link_switch, op=link). supabase/togetherguest.sql (together_guests, together_sessions.link_off, together_guest_join with the per-link, per-address and per-session limits, together_guest_append). Proven by tests/test_together_guest.py (the attacks: a forged pass, a guest's chat, past the limits, a removed guest back), tools/web/invite_flow.mjs 3g (strangers at 1280 and 390, timed, named in Ann's studio, removed, refused, link off) and tools/web/together_flow.mjs 6g",
+      "area": "together",
+      "tests": [
+        "tests/test_commands.py",
+        "tests/test_flow_models.py",
+        "tests/test_flows_for.py",
+        "tests/test_invite_page.py",
+        "tests/test_late_tickets.py",
+        "tests/test_release_train.py",
+        "tests/test_start_abba.py",
+        "tests/test_steps_score.py"
       ]
     },
     {
@@ -7827,6 +7856,7 @@
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/console/api_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/test_announce.py",
         "tests/test_blocks.py",
         "tests/test_challenge_notices.py",
@@ -8486,7 +8516,8 @@
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
         "tests/test_achievements.py",
-        "tests/test_late_tickets.py"
+        "tests/test_late_tickets.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -8829,7 +8860,8 @@
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
         "tests/test_achievements.py",
-        "tests/test_late_tickets.py"
+        "tests/test_late_tickets.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -9332,7 +9364,8 @@
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
         "tests/test_achievements.py",
-        "tests/test_late_tickets.py"
+        "tests/test_late_tickets.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -9427,6 +9460,7 @@
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/console/api_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/test_announce.py",
         "tests/test_blocks.py",
         "tests/test_challenge_notices.py",
@@ -9551,7 +9585,8 @@
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
         "tests/test_achievements.py",
-        "tests/test_late_tickets.py"
+        "tests/test_late_tickets.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -9669,7 +9704,8 @@
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
         "tests/test_achievements.py",
-        "tests/test_late_tickets.py"
+        "tests/test_late_tickets.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -9799,6 +9835,7 @@
       "tests": [
         "tests/fixtures/console/db_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/fixtures/together/poll_check.mjs",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
@@ -9806,7 +9843,8 @@
         "tests/test_insights.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
-        "tests/test_push.py"
+        "tests/test_push.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -9970,7 +10008,8 @@
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
         "tests/test_achievements.py",
-        "tests/test_late_tickets.py"
+        "tests/test_late_tickets.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -10625,6 +10664,7 @@
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/console/api_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
         "tests/test_announce.py",
         "tests/test_blocks.py",
         "tests/test_challenge_notices.py",
@@ -10888,7 +10928,8 @@
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
         "tests/test_achievements.py",
-        "tests/test_late_tickets.py"
+        "tests/test_late_tickets.py",
+        "tests/test_together_guest.py"
       ]
     },
     {

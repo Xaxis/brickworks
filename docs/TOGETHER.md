@@ -368,6 +368,40 @@ and 4.0 s on the preview with another browser check beside it.
   shown: everyone appears by their profile's name only when a visitor may
   be shown it (`shown_publicly`), and otherwise as "Builder 2", never by an
   email. It has no chat, and is sent no comments pinned to parts (above).
+- **Guests** (togetherguest, 2026-12-10; `supabase/togetherguest.sql`):
+  somebody signed out who opens the link is asked a name in the session's
+  tab and joins with it alone (`op=guest_join {s, name, device}`, no
+  sign-in). The name passes a profile's rules (`api/_names.js`) and is
+  never a web address, an email or the session's own words for somebody
+  ("The owner", "Builder 2"); over 40 characters it is refused, never cut.
+  The server gives a pass (only its SHA-256 is kept, in `together_guests`)
+  and a client of the guest's own, "g" and 15 hex digits, which no account's
+  client is: a change is known for a guest's by its client (`authorOf`),
+  and it is numbered under the owner, whose model it is, as a build party's
+  are (`together_guest_append`). With `Authorization: Guest <pass>` a guest
+  may join, send, poll, point, leave and read a big model's parts, and
+  nothing else (`GUEST_OPS`): never start, end, remove, turn the link,
+  open to watchers or give a seat. No chat and no pinned comment, sent or
+  received: refused by the API and again by the SQL function, and taken
+  out of every op and of the model they join on, as for an account under
+  13. Their name is shown only to the others in the session: never on the
+  link's page, never to its watchers (`peopleRows` stays accounts alone;
+  `everyoneRows` is the session's own). Nothing else of them is kept but a
+  keyed hash of their device's own random name and of their address
+  (`keyed`, 16 hex digits, never the address), and it all goes with the
+  session. The owner takes a guest out as anybody; from then on a guest
+  from that device or address is refused by the same link
+  (`together_guest_join` 'barred'). Joins without an account are counted:
+  10 by one link and 20 from one address in 10 minutes, and 8 guests in a
+  session at once (`GUEST_PER_LINK`, `GUEST_PER_ADDRESS`, `GUESTS_MOST`).
+  The owner turns the link off and on (`op=link {s, off}`,
+  `together_sessions.link_off`): off, nobody new joins, with an account or
+  without, the page says so, and whoever is in builds on. Each side learns
+  whose client is whose from the changes, so a part is named as the
+  person's who put it down (`Together.made_by`), and the owner's tab counts
+  each person's parts; a person taken out leaves their parts, named as
+  theirs, until the owner's **Take their parts away** takes them off in one
+  step their Undo puts back.
 
 ## Against the best named tool
 

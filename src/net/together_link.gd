@@ -64,17 +64,33 @@ static func guest_words(by: String, title: String) -> String:
 
 
 ## A device's own random name for joining as a guest (api/together.js keys it,
-## so a guest the owner took out stays out from this device): made once, kept
-## with the app's settings, never anything of the person.
+## so a guest the owner took out stays out from this device): made once, never
+## anything of the person. In a browser it is the site's localStorage, written
+## at once: user:// reaches the browser's storage on its own schedule, and a
+## reload a moment after the first join made a name of its own again.
+const DEVICE_KEY := "brickworks.guest_device"
+
+
 static func guest_device() -> String:
-	var kept: String = str(ShellPrefs.value("guest_device"))
-	if RegEx.create_from_string("^[a-z0-9]{8,32}$").search(kept) != null:
+	var shape := RegEx.create_from_string("^[a-z0-9]{8,32}$")
+	var kept: String = ""
+	if OS.has_feature("web"):
+		var got: Variant = JavaScriptBridge.eval("(() => { try { return localStorage.getItem(%s) || ''; }"
+			% JSON.stringify(DEVICE_KEY) + " catch (e) { return ''; } })()", true)
+		kept = str(got) if got != null else ""
+	else:
+		kept = str(ShellPrefs.value("guest_device"))
+	if shape.search(kept) != null:
 		return kept
 	var bytes: PackedByteArray = Crypto.new().generate_random_bytes(10)
 	var made: String = ""
 	for b: int in bytes:
 		made += "%02x" % b
-	ShellPrefs.put("guest_device", made)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(() => { try { localStorage.setItem(%s, %s); } catch (e) {} })()"
+			% [JSON.stringify(DEVICE_KEY), JSON.stringify(made)], true)
+	else:
+		ShellPrefs.put("guest_device", made)
 	return made
 
 

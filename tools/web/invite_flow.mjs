@@ -19,19 +19,27 @@
 //      opens the studio on the session in the page's language; the model is
 //      drawn in 3D; the act is said (together.invite_open). On a deployment
 //      the page's own answer is no-store, noindex and no-referrer.
-//   3. (--studio) Join the build pressed: the studio's way in says "Sign in to
-//      join Ann’s build of “Lighthouse …”" with what joining does under it;
-//      the code typed; then B is in Ann's session with every part of hers.
+//   3. (--studio) Join the build pressed: the session's tab asks a name, and
+//      B, who has an account, presses Sign in instead; the studio's way in
+//      says "Sign in to join Ann’s build of “Lighthouse …”" with what joining
+//      does under it; the code typed; then B is in Ann's session with every
+//      part of hers.
 //   4. Ann takes B out: the page, B signed in now, says the link no longer
 //      lets them in and offers no Join; the session refuses B (403).
+//   3g. (--studio) Strangers with no account (togetherguest), at 1280 and at
+//      390: the link, Join the build, a name typed in the session's tab, a
+//      part put down by hand, and Ann's own studio has it named as theirs;
+//      timed (the bar: 20 s). Ann takes Robin out in one press and takes
+//      Robin's part away; Robin is refused coming back by the same link;
+//      Ann turns the link off (a stranger refused, the page told) and on.
 //   5. One under 13 starts a session: the page never shows their name, only
 //      "A builder", and the API says none.
 //   6. A link nobody made, and Ann's session once she ends it: each says so,
 //      with no Join.
 //
 // Pictures in --out. Exit 1 on any failure.
-import { caughtUp, clickStill, launch } from "./browser.mjs";
-import { answerAge, deleteAccount, mintCode, mintSession } from "./session.mjs";
+import { askApp, caughtUp, clickStill, launch } from "./browser.mjs";
+import { answerAge, deleteAccount, mintCode, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -163,10 +171,176 @@ try {
   check(`the page is told the title, Ann and ${model.bricks.length} parts, and nothing else`,
     answer.status === 200 && answer.value.title === title && answer.value.by === ANN
       && answer.value.parts === model.bricks.length && answer.value.you === ""
-      && Object.keys(answer.value).every((key) => ["title", "parts", "by", "you", "bricks", "meshes", "colours", "root"].includes(key))
+      && Object.keys(answer.value).every((key) => ["title", "parts", "by", "you", "off", "bricks", "meshes", "colours", "root"]
+        .includes(key)) && answer.value.off === false
       && answer.value.bricks.every((brick) => brick.length === 3),
     `${answer.status} ${Object.keys(answer.value || {}).join(",")}`);
   const page = `${site}/together/${s}`;
+
+  // 3g. Strangers with no account (togetherguest, beatall #9): at 1280 and at
+  // 390 each opens the link, presses Join the build, types a name in the
+  // session's tab and puts a part down by hand, and Ann's own studio, open
+  // on the session, has it named as theirs. Timed from the link opened to
+  // Ann's studio having the part (the bar: 20 s), and from the name asked
+  // (what the person does, the studio's start apart). Then Ann takes Robin
+  // out and takes Robin's part away, Robin is refused coming back by the
+  // same link, and Ann turns the link off and on.
+  async function strangers() {
+    console.log("\n3g. strangers join with just a name, and put a part in Ann's model");
+    const host = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: "dark",
+      extraHTTPHeaders: headers });
+    opened.push(host);
+    await host.addInitScript(([name, value]) => {
+      try { localStorage.setItem(name, value); } catch {}
+    }, [STORAGE_KEY, JSON.stringify(people.ann.kept)]);
+    const ann = await host.newPage();
+    ann.on("pageerror", (e) => console.log(`        [Ann's page error] ${String(e).slice(0, 160)}`));
+    await ann.goto(`${site}/app?together=${s}`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    const annIn = await until(async () => {
+      const asked = (await ann.evaluate(() => window.brickworksControls || {})).replace_discard;
+      if (asked) await ann.mouse.click(asked.x, asked.y);
+      return ann.evaluate(() => {
+        const t = window.brickworksTogether || {};
+        return t.live && t.owner ? t : null;
+      });
+    }, "Ann back in her session", 400).catch(() => null);
+    check("Ann's own studio is in her session, as its owner", Boolean(annIn));
+    const annNow = () => ann.evaluate(() => window.brickworksTogether || {});
+    const tabs = {};
+    for (const [width, height, name] of [[1280, 800, "Robin"], [390, 844, "Sam"]]) {
+      const phone = width < 600;
+      const ctx = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone,
+        deviceScaleFactor: phone ? 3 : 1, colorScheme: "dark", extraHTTPHeaders: headers });
+      opened.push(ctx);
+      const tab = await ctx.newPage();
+      tabs[name] = tab;
+      tab.on("pageerror", (e) => console.log(`        [${name}'s page error] ${String(e).slice(0, 160)}`));
+      const tap = (at) => (phone ? tab.touchscreen.tap(at.x, at.y) : tab.mouse.click(at.x, at.y));
+      const st = () => tab.evaluate(() => window.brickworksState || {});
+      const known = new Set(Object.keys((await annNow()).made_by || {}));
+      const began = Date.now();
+      await tab.goto(page, { waitUntil: "domcontentloaded", timeout: 120000 });
+      const join = await until(async () => {
+        const told = await tab.evaluate(() => (window.brickworksInvite || {}).state);
+        return told === "invited" ? tab.locator("#invite-join").boundingBox() : null;
+      }, "the invitation", 60);
+      await tap({ x: join.x + join.width / 2, y: join.y + join.height / 2 });
+      await until(() => tab.evaluate(() => /\/app\?together=/.test(location.href)), "the studio's address", 30);
+      const field = await clickStill(tab, "together_name_field", { seconds: 300, optional: true, act: tap });
+      const asked = Date.now();
+      const door = await tab.evaluate(() => Boolean((window.brickworksControls || {}).signin_email));
+      check(`${width}: signed out, the session's tab asks the name: no sign-in, no code`, Boolean(field) && !door);
+      await tab.keyboard.type(name, { delay: 20 });
+      // The question's picture, its time left out of the person's.
+      const pictured = Date.now();
+      await shot(tab, `3g_${width}_asked.png`);
+      const shotMs = Date.now() - pictured;
+      await clickStill(tab, "together_guest_join", { seconds: 30, act: tap });
+      const inside = await until(async () => {
+        // The model here was the guest's own, changed: kept or not is asked first.
+        const kept = (await tab.evaluate(() => window.brickworksControls || {})).replace_discard;
+        if (kept) await tap(kept);
+        const t = await tab.evaluate(() => window.brickworksTogether || {});
+        return t.live && t.guest && (await st()).awaited === 0 ? t : null;
+      }, "in as a guest", 120).catch(() => null);
+      check(`${width}: in as ${name}, a guest and not the owner, the chat a note ("${inside?.chat_words}")`,
+        inside?.guest === name && inside.owner === false && /Chat opens once you sign in/.test(inside.chat_words || ""));
+      // A part put down by hand: Parts, its search, 3001, the first tile, then the model.
+      const before = (await st()).bricks || 0;
+      if (phone) await clickStill(tab, "phone_parts", { seconds: 30, act: tap, optional: true });
+      await clickStill(tab, "part search", { seconds: 60, act: tap });
+      await tab.keyboard.type("3001", { delay: 30 });
+      await until(async () => ((await st()).found || [])[0] === "3001", "3001 found", 30).catch(() => null);
+      await clickStill(tab, "first part", { seconds: 30, act: tap });
+      await until(async () => (await st()).held === "3001", "3001 in hand", 20).catch(() => null);
+      const view = await tab.evaluate(() => (window.brickworksControls || {}).view || null);
+      const mid = view ? { x: view.x, y: view.y } : { x: width / 2, y: height * 0.45 };
+      let put = false;
+      for (const [dx, dy] of [[0, 0], [0, -50], [-60, 30], [60, 30], [0, 90], [-90, -30], [90, -30]]) {
+        if (!phone) {
+          await tab.mouse.move(mid.x + dx, mid.y + dy, { steps: 3 });
+          await wait(300);
+        }
+        await tap({ x: mid.x + dx, y: mid.y + dy });
+        put = await until(async () => ((await st()).bricks || 0) > before, "the part down", 6).catch(() => false);
+        if (put) break;
+      }
+      check(`${width}: ${name} put a part down by hand`, Boolean(put));
+      const landed = await until(async () => {
+        const fresh = Object.entries((await annNow()).made_by || {}).filter(([uid]) => !known.has(uid));
+        return fresh.length ? fresh : null;
+      }, "the part in Ann's studio", 60).catch(() => null);
+      const total = (Date.now() - began - shotMs) / 1000;
+      const own = (Date.now() - asked - shotMs) / 1000;
+      check(`${width}: Ann's studio has it, named as ${name}'s ("${landed?.[0]?.[1]}")`, landed?.[0]?.[1] === `${name} (guest)`);
+      check(`${width}: the part in Ann's model ${own.toFixed(1)} s from the name asked (20 s at most); `
+        + `${total.toFixed(1)} s from the link opened, the studio's start on this box's software renderer in it`, own <= 20);
+      console.log(`  --    ${JSON.stringify({ width, total: Number(total.toFixed(1)), own: Number(own.toFixed(1)) })}`);
+      await caughtUp(tab).catch(() => 0);
+      await shot(tab, `3g_${width}_put.png`);
+    }
+    // What Ann sees: the session's tab, each guest named so, with their parts.
+    const rows = await until(async () => {
+      const t = await annNow();
+      const guests = (t.people || []).filter((one) => one.guest);
+      return guests.length === 2 ? guests : null;
+    }, "both guests in Ann's tab", 60).catch(() => []);
+    check(`Ann's tab lists both, each a guest: ${(rows || []).map((one) => one.name).join(", ")}`,
+      (rows || []).map((one) => one.name).sort().join() === "Robin,Sam");
+    await caughtUp(ann).catch(() => 0);
+    await shot(ann, "3g_ann_named.png");
+    // Ann takes Robin out, in one press, then takes Robin's part away.
+    const others = ((await annNow()).people || []).filter((one) => !one.me);
+    const at = others.findIndex((one) => one.name === "Robin");
+    const bricksBefore = (await ann.evaluate(() => window.brickworksState || {})).bricks || 0;
+    await clickStill(ann, `together_remove_${at + 1}`, { seconds: 60 });
+    const told = await until(() => tabs.Robin.evaluate(() => {
+      const t = window.brickworksTogether || {};
+      return !t.live && t.ended ? t.ended : null;
+    }), "Robin told", 60).catch(() => null);
+    check(`one press takes Robin out, and Robin's studio is told: "${told}"`, /taken you out/i.test(String(told || "")));
+    const offer = await clickStill(ann, "together_take_away", { seconds: 30, optional: true });
+    check("...Robin's part stays, named as Robin's, until Ann takes it away, a press away", Boolean(offer));
+    const gone = await until(async () => {
+      const t = await annNow();
+      const left = Object.values(t.made_by || {}).filter((who) => who === "Robin (guest)").length;
+      const bricks = (await ann.evaluate(() => window.brickworksState || {})).bricks || 0;
+      return left === 0 && bricks === bricksBefore - 1 ? true : null;
+    }, "Robin's part gone", 30).catch(() => false);
+    check("Take their parts away takes Robin's part out of Ann's model, and leaves Sam's", gone === true
+      && Object.values((await annNow()).made_by || {}).includes("Sam (guest)"));
+    await caughtUp(ann).catch(() => 0);
+    await shot(ann, "3g_ann_removed.png");
+    // Robin comes back by the same link: refused, the same device.
+    const robin = tabs.Robin;
+    await robin.goto(`${site}/app?together=${s}`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await clickStill(robin, "together_name_field", { seconds: 300 });
+    await robin.keyboard.type("Robin again", { delay: 20 });
+    await clickStill(robin, "together_guest_join", { seconds: 30 });
+    const refusedWords = await until(async () => {
+      const words = ((await askApp(robin, "Words")) || []).join("\n");
+      return /taken you out/i.test(words) ? words : null;
+    }, "Robin refused", 60).catch(() => null);
+    check("Robin, taken out, is refused coming back by the same link, in words",
+      Boolean(refusedWords) && !(await robin.evaluate(() => (window.brickworksTogether || {}).live)));
+    await caughtUp(robin).catch(() => 0);
+    await shot(robin, "3g_robin_refused.png");
+    // Ann turns the link off: nobody new; on again: in.
+    await clickStill(ann, "together_link_switch", { seconds: 30 });
+    const off = await until(async () => ((await annNow()).link_off ? true : null), "the link off", 30).catch(() => false);
+    const shut = await fetch(`${site}/api/together?op=guest_join`, { method: "POST",
+      headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ s, name: "Lee" }) });
+    const offPage = await api("invite", { s });
+    check(`Ann turns the link off: a stranger is refused (${shut.status}), the link's page told`,
+      off === true && shut.status === 403 && offPage.value?.off === true);
+    await caughtUp(ann).catch(() => 0);
+    await shot(ann, "3g_ann_link_off.png");
+    await clickStill(ann, "together_link_switch", { seconds: 30 });
+    await until(async () => ((await annNow()).link_off ? null : true), "the link on", 30).catch(() => false);
+    const again = await fetch(`${site}/api/together?op=guest_join`, { method: "POST",
+      headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ s, name: "Lee" }) });
+    check(`...and on again: a stranger is let in (${again.status})`, again.status === 200);
+  }
 
   console.log("\n2. signed out, at 390 and 1280, dark and light");
   for (const [width, height] of [[390, 844], [1280, 800]]) {
@@ -217,6 +391,11 @@ try {
     const acts = JSON.parse(await tab.evaluate(() => sessionStorage.getItem("invite-acts") || "[]").catch(() => "[]"));
     check("Join the build is counted pressed (together.invite_join)", acts.includes("together.invite_join"),
       JSON.stringify(acts));
+    // Signed out, the session's tab asks a name first (togetherguest); B,
+    // who has an account, presses Sign in instead, and the door says whose
+    // build of what as before.
+    const instead = await clickStill(tab, "together_guest_sign_in", { seconds: 400, optional: true });
+    check("the studio asks a name, with Sign in instead beside it", Boolean(instead));
     const door = await until(() => tab.evaluate(() => {
       const d = (window.brickworksAccount || {}).door || {};
       return d.title && /join/i.test(d.title) && (window.brickworksControls || {}).signin_email ? d : null;
@@ -315,6 +494,8 @@ try {
     // B's account, as the session knows it (the one the code signed in).
     const refused = await api("join", { s }, people.guest.access_token);
     check("...and the session refuses B", refused.status === 403, String(refused.status));
+
+    await strangers();
   } else {
     console.log("\n3, 4. (--studio=no: the studio's half left out)");
     const joined = await api("join", { s }, people.guest.access_token);

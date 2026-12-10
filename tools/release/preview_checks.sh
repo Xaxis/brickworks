@@ -667,6 +667,10 @@ declare -A CMD=(
   # its no-store, noindex and no-referrer; Join into the studio's way in
   # naming the inviter and the build, signed in by the code and in the
   # session with every part; removed, under 13, made up and ended said so.
+  # And strangers with no account (togetherguest, 3g): at 1280 and 390 a name
+  # typed, a part put down by hand and named as theirs in the owner's own
+  # studio, timed; one taken out, their part taken away, refused back; the
+  # link off and on. With together's: needs supabase/togetherguest.sql.
   [invite]="tools/web/invite_flow.mjs --url=$P --out=$S/${TAG}_invite"
   # pointat (APP_UX8 #17): a part pointed out by Alt+W in a room of two
   # tabs, drawn in the other within 500 ms (p95 of 20) with the pointer's

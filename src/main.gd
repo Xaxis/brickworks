@@ -15209,8 +15209,12 @@ func _join_as_guest(called: String) -> void:
 	_set_address("")
 	_together_dialog.set("guest_invite", {})
 	# Where the columns take turns, Parts open beside the model to build
-	# with at once, as an account that joins lands (uxaudit7 #6).
-	if _columns == "turns" and _together_docks():
+	# with at once, as an account that joins lands (uxaudit7 #6); on a phone
+	# the sheet the name was asked in goes, the model and its Parts a tap
+	# away; at a desk the session's tab stays beside the model.
+	if Phone.on():
+		_together_dialog.close()
+	elif _columns == "turns" and _together_docks():
 		_land_joined_on_parts()
 	else:
 		open_together()
