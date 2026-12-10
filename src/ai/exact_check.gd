@@ -29,6 +29,14 @@ extends RefCounted
 ## off its stud, docs/BRICKBENCH.md), and a tile stood on a side stud a plate
 ## (8) off it; a jumper's half stud (10) is a placement on purpose.
 const SEAT_REACH := 8.0
+## How far across a seat may move a part held by one hole far off its box's
+## middle (the items [member far_seat] names: a plant), in LDU: a stud and a
+## hair. Written by its box's corner, 2423's hole lands 1.5 studs in from
+## one side and half a stud from the other, 2417's 2.5 each way: the Ideas
+## designers' leaves came down a stud off the trunk they were meant for, hub
+## on nothing and fronds in the trunk (ideas2, 12-09). A real set seats every
+## one by its hole. Up or down it moves no further than any part.
+const FAR_SEAT_REACH := 21.0
 ## How near the ground counts as on it, in LDU: as near as a part counts as
 ## touching another (TOUCH), since a piece that much above the floor drops
 ## onto it, which BrickBench's simulation lets pass. A skeleton's feet are
@@ -56,6 +64,8 @@ var _asked: Dictionary = {}
 var spent_usec: int = 0
 ## And by what it was spent on: seat, collisions, pieces, cleared, place, caught.
 var spent_on: Dictionary = {}
+## Items the seat may move as far as [constant FAR_SEAT_REACH]: index -> true.
+var far_seat: Dictionary = {}
 
 
 func _spent(on: String, began: int) -> void:
@@ -1985,6 +1995,62 @@ func seat(movable: Array) -> Dictionary:
 	return moved
 
 
+## Where a plant (item [param i], in [member far_seat]) that runs into a part
+## of [param others] where it was written goes instead: the move across, no
+## further than [constant FAR_SEAT_REACH], that meets the most connectors and
+## runs into nothing, the shortest of those; null where it runs into nothing
+## already or no move clears it. A catalogue tree (3470, 3471) is anchored by
+## its centre tube as if it were a stud's middle, so one written centred on a
+## 2 x 2 by its box came down with that tube on one stud and the other three
+## studs in its solid, "seated" by the one (the mill's v32, ideas2 12-09): the
+## seat never moved it. Its four holes take the 2 x 2's four studs half a stud
+## across, as a set stands it.
+func _reseat_clear(i: int, others: PackedInt32Array) -> Variant:
+	var clashing: bool = false
+	for j: int in others:
+		var found: Variant = between(i, j)
+		if found is Dictionary and not (found as Dictionary).is_empty():
+			clashing = true
+			break
+	if not clashing:
+		return null
+	var was: Exact.Item = items[i]
+	var among := PackedInt32Array([i])
+	among.append_array(others)
+	var tried: Dictionary = {}
+	var best: Variant = null
+	var best_joins: int = 0
+	for one: Array in Exact._world_connectors(items, PackedInt32Array([i])):
+		for other: Array in Exact._world_connectors(items, others):
+			var meets: Variant = Exact._move_to_meet(items, one, other, FAR_SEAT_REACH)
+			if not meets is Vector3:
+				continue
+			var step: Vector3 = meets
+			if step.length() < 0.05 or absf(step.y) > SEAT_REACH:
+				continue
+			var key := Vector3i((step * 10.0).round())
+			if tried.has(key):
+				continue
+			tried[key] = true
+			items[i] = Exact.Item.new(was.shape, was.at.translated(step))
+			var clear: bool = true
+			for j: int in others:
+				if items[j] != null and not Exact.clash(items[i], items[j], true).is_empty():
+					clear = false
+					break
+			var joins: int = 0
+			if clear:
+				for edge: Array in Exact.connections(items, among):
+					if int(edge[0]) == i or int(edge[2]) == i:
+						joins += 1
+			items[i] = was
+			if joins > best_joins or (joins == best_joins and joins > 0 and best is Vector3
+					and step.length() < (best as Vector3).length()):
+				best = step
+				best_joins = joins
+	return best
+
+
 func _seat(movable: Array) -> Dictionary:
 	var moved: Dictionary = {}
 	var wanted: Dictionary = {}
@@ -1995,7 +2061,8 @@ func _seat(movable: Array) -> Dictionary:
 		return moved
 	# Who is near whom, once: reach for the seat, and the connector's own.
 	var near: Dictionary = {}
-	var reach: float = SEAT_REACH + Exact.POS_THR + 1.0
+	var far: bool = far_seat.keys().any(func(i: Variant) -> bool: return wanted.has(i))
+	var reach: float = (FAR_SEAT_REACH if far else SEAT_REACH) + Exact.POS_THR + 1.0
 	for pair: Vector2i in pairs_near(wanted, -reach):
 		for ends: Array in [[pair.x, pair.y], [pair.y, pair.x]]:
 			if wanted.has(ends[0]):
@@ -2022,11 +2089,27 @@ func _seat(movable: Array) -> Dictionary:
 	var order: Array = wanted.keys()
 	order.sort_custom(func(a: int, b: int) -> bool: return _volume(a) < _volume(b))
 	for i: int in order:
-		if not near.has(i) or _meets_exactly(i, points) or _past_a_foot(i, near[i]):
+		if not near.has(i) or _past_a_foot(i, near[i]):
+			continue
+		if far_seat.has(i):
+			var across: Variant = _reseat_clear(i, near[i])
+			if across is Vector3:
+				items[i] = Exact.Item.new((items[i] as Exact.Item).shape,
+					(items[i] as Exact.Item).at.translated(across))
+				_asked.clear()
+				moved[i] = across
+				continue
+		if _meets_exactly(i, points):
 			continue
 		var others: PackedInt32Array = near[i]
-		var found: Dictionary = Exact.seat_move(items, i, SEAT_REACH, 0.05, others)
+		var found: Dictionary = Exact.seat_move(items, i,
+			FAR_SEAT_REACH if far_seat.has(i) else SEAT_REACH, 0.05, others)
 		if found.is_empty():
+			continue
+		# Across only: a box's corner misplaces a plant's hole sideways, never
+		# up or down, and a leaf written two plates down into a brick is a
+		# leaf in a brick (foliage_probe).
+		if far_seat.has(i) and absf((found["move"] as Vector3).y) > SEAT_REACH:
 			continue
 		var onto: int = int(found["item"])
 		if on_ground(i, STANDS) or not _moves_onto(i, int(found["mine"]), onto, wanted, moved):

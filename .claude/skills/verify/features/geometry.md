@@ -122,6 +122,27 @@ can occupy the same millimetre.
   The quarter turns are exact (`Section.exact`) and frames lose their float
   dust (`Section.dusted`): a skin on side studs read a ten-millionth of a
   stud off was rasterised a cell away and called adrift.
+  A section said `swivel: true` turns about the middle of its first stud, not
+  its corner (`Section.swivel`, `Section.own`): a gate on a 1 x 1 round plate
+  swings with the plate on its stud; a yaw-only section refused for an overlap
+  is told to say it. The tilting hinge's 95 degrees is its own top meeting its
+  base (MECHANISMS §35); past it the refusal offers hinge "clip", which turns
+  past 95 until its plates meet. `swing_probe`: the gate at 90, -90 and 45,
+  the hint without swivel, tilting 60/95 stand and 100/120 refused, click on
+  its clicks to 90, the clip's furthest turn (120 for a plate on its plate).
+  A plant a design puts down (catalogue category Plant) is seated by its hole
+  from as far as a stud across (`ExactCheck.FAR_SEAT_REACH`, `far_seat`; up or
+  down no further than any part), where other parts seat within 8 LDU: written
+  by its box's corner a 2423's hole lands a stud off. `foliage_probe`: 10197's
+  leaf tree (bar through round bricks, leaves at 30 degrees) passes opened and
+  as a design; the leaf written a stud off is seated on its trunk and passes;
+  fronds into a post, a brick through the trunk, a hub sunk in a brick stay
+  refused. A plant that meets a stud where written but runs into solid there
+  is moved across to where it meets the most and runs into nothing
+  (`ExactCheck._reseat_clear`): a 3470/3471, anchored by its centre tube as a
+  stud's middle, written centred on a 2 x 2 by its box came down with three
+  studs in its solid; it stands on all four now, and on a 1 x 1 round neck by
+  its tube it stays where written (`foliage_probe`).
 - `shells of hinged panels` (`src/ai/shells.gd`, read by
   `Assistant._with_shells` before anything else in a design): `{"pattern":
   "shell", "kind": "dome" | "ball", "across", "at", "color", "frame_color"}`

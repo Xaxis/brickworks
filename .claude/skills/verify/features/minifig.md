@@ -206,7 +206,12 @@ the model, and the design assistant doing the same with `add_minifig`.
   meet, and says whether it stands without its headwear or the nearest spot
   within two studs where it does (`FigureTool._in_the_way`; walk180's captain
   took five looks to find the roof plate over his hat). `minifig_probe` checks
-  a figure refused by a post names it and stands at the spot it offers. Words
+  a figure refused by a post names it and stands at the spot it offers.
+  Where only what a hand holds is in the way, turned every way the hand lets
+  it, the figure stands with empty hands and the answer says what it let go,
+  what that runs into and where it would stand holding it
+  (`FigureTool._let_go_said`); never the whole figure refused for its sack.
+  `held_item_probe`: a spear and a sack each against a plate only they meet. Words
   match whole words of a part's name (`FigureTool.choose`; "cap" is no captain,
   a face's "happy" or "angry" read as LDraw's Smile, Grin, Frown, `SAID_AS`),
   and never a part only a licence or a named cast wears, nor a head of another
