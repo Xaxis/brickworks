@@ -300,6 +300,8 @@ try {
   // the desktop's traced Hero draws it (254): in a browser the frames averaged finished on a grey card of 220,
   // duller than its own draft (uxaudit8 #6). Each corner of the PNG, where only the backdrop is, 245 or more.
   {
+    // The Hero is a picture's: Picture's tab first (a turntable's choices have none of it).
+    await press("render_kind_picture");
     const download = page.waitForEvent("download", { timeout: 20 * 60000 }).catch(() => null);
     const started = Date.now();
     await press("render_hero");
