@@ -22855,3 +22855,18 @@ msgstr "Aún no hay nada que guardar: pon antes una pieza en la placa base"
 
 msgid "Nothing to share yet: put a part on the baseplate first"
 msgstr "Aún no hay nada que compartir: pon antes una pieza en la placa base"
+
+msgid "Welcome back, %s"
+msgstr "Bienvenido de nuevo, %s"
+
+msgid "A model saved here, or a file"
+msgstr "Un modelo guardado aquí, o un archivo"
+
+msgid "Shared by you"
+msgstr "Compartidos por ti"
+
+msgid "Open “%s” to build on it: Publish updates its link"
+msgstr "Abrir «%s» para seguir construyendo: Publicar actualiza su enlace"
+
+msgid "“%s” is on this device now: Publish updates its link"
+msgstr "«%s» ya está en este dispositivo: Publicar actualiza su enlace"

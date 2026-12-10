@@ -6306,6 +6306,11 @@ func _maybe_copy() -> void:
 			_not_copied(shared, name, result)
 			return
 		_credit_copy(shared)
+		if _copy_own:
+			_store.share_id = _copying
+			_store.remixed_from = ""
+			_store.remixed_from_version = 0
+			_store.credit = {}
 		AskedCopy.mark_shown(_copying)
 		_bar.opened.emit(int(result["placed"]))
 	# This week's quick build, when the link is its template: asked once the
@@ -6347,6 +6352,10 @@ func _maybe_copy() -> void:
 	_camera.frame(_built_bounds())
 	if _offer != null:
 		_offer.visible = false
+	if _copy_own:
+		_copy_own = false
+		_bar.say(tr("“%s” is on this device now: Publish updates its link") % kept)
+		return
 	_bar.say("“%s” is in your models now, yours to change — %s"
 		% [kept, ModelBar.credit_words(_store.credit)])
 	await _offer_first_acts(kept, person)
@@ -16994,12 +17003,25 @@ func _maybe_start() -> void:
 			clear_model()
 			_start_bare = true
 			_camera.frame(_built_bounds())
+		# Signed in is somebody seen before, if not on this device: Welcome
+		# back, by name, with the account's kept and shared models, New and
+		# Open. The first visit's card only for nobody signed in: the pool
+		# account on a new computer was told to build its first house, and
+		# Ctrl+O under that card did nothing (uxaudit7 #8).
+		if _account.signed_in():
+			_welcome_back(saved, false)
+			return
 		if _still_bare():
 			call_deferred("_welcome")
 		return
 	_start_decided = true
-	# Welcome back.
-	_studio_start_now().call("open", saved, saved.is_empty())
+	_welcome_back(saved, saved.is_empty())
+
+
+## Welcome back (StudioStart) over the studio: [param saved] in Continue, and
+## the account's list while its models come ([param bringing]).
+func _welcome_back(saved: Array[ModelStore.Entry], bringing: bool) -> void:
+	_studio_start_now().call("open", saved, bringing)
 	if saved.is_empty() and _cloud != null:
 		_studio_start.call("set_listed", _cloud.account_list)
 
@@ -17061,9 +17083,18 @@ func _studio_start_now() -> Control:
 	_studio_start.set("came_wanted", _open_came)
 	_studio_start.set("came_listed", _ask_pins_ahead)
 	_studio_start.set("begin_new", func() -> void: _bar.ask_for_new())
+	# Open beside New, and the account's own links opened as theirs.
+	_studio_start.set("open_file", func() -> void: _bar._on_open())
+	_studio_start.set("open_own", _start_copy.bind(true))
 	# Over the HUD's panels; the sign-in screen is over it, on a layer of its
 	# own (_over_dialogs).
 	$HUD.add_child(_studio_start)
+	# Welcome back by their name, as Account's face says who it is.
+	if _account_panel != null:
+		_studio_start.call("show_person", _account_panel.person)
+		_account_panel.person_told.connect(func(person: Variant) -> void:
+			if _studio_start != null and is_instance_valid(_studio_start):
+				_studio_start.call("show_person", person))
 	# On a phone or a tablet, its words in points and its targets a
 	# fingertip, as every panel over the model (TouchSizing).
 	if _touch != null:
@@ -17112,12 +17143,19 @@ func _start_state() -> Dictionary:
 ## A gallery model or this week's template, [param id], opened as a copy of
 ## the person's own in this tab, as Open in Brickworks makes one (_maybe_copy):
 ## their work on the baseplate kept first.
-func _start_copy(id: String) -> void:
+func _start_copy(id: String, own: bool = false) -> void:
 	if not SharedModels.is_id(id) or not _viewing.is_empty():
 		return
 	_copying = id
+	_copy_own = own
 	_copy_started = false
 	_maybe_copy()
+
+
+## The account's own link opened from Welcome back's Shared by you
+## (StudioStart.open_own): theirs at its link, which Publish updates
+## (_maybe_copy), never a copy credited to itself.
+var _copy_own: bool = false
 
 
 ## What came back on a model of theirs, chosen on the first screen: a

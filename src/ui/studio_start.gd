@@ -96,6 +96,18 @@ var _title: Label
 var _lead: Label
 var _close: Button
 var _new: Button
+var _open_button: Button
+## The account's links ([method _ask_mine]), and their title.
+var _shared_title: Label
+var _shared_grid: GridContainer
+## The account's links as api/share.js ?op=mine lists them, newest first:
+## {id, name, parts, updated_at}.
+var mine: Array = []
+## Whom it welcomes back by name ([method show_person]), "" for none.
+var person_name: String = ""
+## File, Open, and the account's link opened as their own (Main sets them).
+var open_file: Callable = Callable()
+var open_own: Callable = Callable()
 var _continue: GridContainer
 ## Where Continue says it has nothing (a BwStateRow), under its grid.
 var _continue_none: VBoxContainer
@@ -222,6 +234,18 @@ func _ready() -> void:
 		if begin_new.is_valid():
 			begin_new.call())
 	_head.add_child(_new)
+	# Open beside New, as File, Open does it: a builder on a new device has
+	# a file of theirs to hand more often than a model kept here (uxaudit7 #8:
+	# Ctrl+O under the first-visit card did nothing).
+	_open_button = _button("Open…", false)
+	_open_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_open_button.tooltip_text = "A model saved here, or a file"
+	_open_button.pressed.connect(func() -> void:
+		_chose({"what": "open"})
+		if open_file.is_valid():
+			open_file.call())
+	_head.add_child(_open_button)
+	_name("start_open", _open_button)
 	# The system's close, as every dialog's x (BwDialog.close_control): it
 	# was a "×" at 22, off the type scale, on faces of its own (uxaudit E1).
 	_close = BwDialog.close_control(func() -> void: close("closed"),
@@ -238,6 +262,18 @@ func _ready() -> void:
 	_continue_none = VBoxContainer.new()
 	_continue_none.visible = false
 	column.add_child(_continue_none)
+
+	# The models they shared, the account's links, each opened as their own
+	# with its link (Main._start_own): on a new device the account's models
+	# are those it kept and those it shared. Hidden while there are none.
+	_shared_title = _section("Shared by you")
+	_shared_title.visible = false
+	column.add_child(_shared_title)
+	_shared_grid = GridContainer.new()
+	_shared_grid.add_theme_constant_override("h_separation", 12)
+	_shared_grid.add_theme_constant_override("v_separation", 12)
+	_shared_grid.visible = false
+	column.add_child(_shared_grid)
 
 	_middle = GridContainer.new()
 	_middle.add_theme_constant_override("h_separation", 18)
@@ -317,6 +353,7 @@ func open(saved: Array, bringing: bool = false) -> void:
 	_bringing = bringing
 	_lay()
 	set_models(saved)
+	_ask_mine()
 	var now: int = Time.get_ticks_msec()
 	if asked == "ok" and now - _asked_ms < FRESH_MS:
 		_fill_prompt()
@@ -347,6 +384,68 @@ func forget() -> void:
 	asked = ""
 	answer = {}
 	_asked_ms = -1000000
+	mine = []
+	_fill_mine()
+	show_person(null)
+
+
+## Welcomed back by name, as the account's profile says it ({name, handle},
+## AccountPanel.person): "Welcome back, Ann". With none, "Welcome back".
+func show_person(person: Variant) -> void:
+	var said: Dictionary = person if person is Dictionary else {}
+	person_name = str(said.get("name", said.get("handle", ""))).strip_edges()
+	if _title != null:
+		_title.text = tr("Welcome back") if person_name.is_empty() \
+			else tr("Welcome back, %s") % person_name
+
+
+## The account's links (api/share.js ?op=mine), newest first, for Shared by
+## you; nothing signed out or when it cannot be asked.
+func _ask_mine() -> void:
+	if shared == null or account == null or not account.signed_in():
+		mine = []
+		_fill_mine()
+		return
+	var token: String = await account.access_token()
+	if token.is_empty():
+		return
+	var got: Dictionary = await shared.mine(token)
+	var body: Variant = got.get("body")
+	var listed: Array = []
+	if int(got.get("code", 0)) == 200 and body is Dictionary and (body as Dictionary).get("shared") is Array:
+		for one: Variant in (body as Dictionary)["shared"]:
+			if listed.size() >= CONTINUE_MOST:
+				break
+			if one is Dictionary and bool((one as Dictionary).get("published", true)) \
+					and SharedModels.is_id(str((one as Dictionary).get("id", ""))):
+				listed.append(one)
+	mine = listed
+	_fill_mine()
+
+
+func _fill_mine() -> void:
+	if _shared_grid == null:
+		return
+	_clear(_shared_grid)
+	_shared_title.visible = not mine.is_empty()
+	_shared_grid.visible = not mine.is_empty()
+	var n: int = 0
+	for one: Dictionary in mine:
+		var id: String = str(one.get("id", ""))
+		var parts: Variant = one.get("parts")
+		var facts: String = "%s · %s" % [_parts_words(int(parts) if parts is float or parts is int else 0),
+			_ago_iso(str(one.get("updated_at", "")))]
+		var tile: Button = _tile(str(one.get("name", "")), facts, _picture_of(id), PICTURE)
+		tile.tooltip_text = tr("Open “%s” to build on it: Publish updates its link") % str(one.get("name", ""))
+		tile.pressed.connect(func() -> void:
+			_chose({"what": "shared", "id": id})
+			if open_own.is_valid():
+				open_own.call(id))
+		_shared_grid.add_child(tile)
+		_name("start_shared_%d" % n, tile)
+		n += 1
+	_counted()
+	_lay()
 
 
 ## Continue from the account's list (CloudModels.listed), newest first,
@@ -843,6 +942,7 @@ func _lay() -> void:
 	# Columns as wide as a picture, or as wide as its words grown for a finger.
 	_continue.columns = clampi(floori((inner + 12.0) / (PICTURE.x * maxf(1.0, text_k * 0.9) + 12.0)), 2,
 		CONTINUE_MOST)
+	_shared_grid.columns = _continue.columns
 	_found_grid.columns = clampi(floori((inner + 12.0) / (PICTURE.x * 0.82 * maxf(1.0, text_k * 0.75) + 12.0)),
 		2, FOUND_MOST)
 	_middle.columns = 1 if narrow else 2
@@ -854,7 +954,7 @@ func _lay() -> void:
 			_head.move_child(_titles, 0)
 	_head_gap.visible = narrow
 	_under_head.visible = narrow
-	for tile: Control in _continue.get_children() + _found_grid.get_children():
+	for tile: Control in _continue.get_children() + _shared_grid.get_children() + _found_grid.get_children():
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
