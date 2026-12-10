@@ -41,7 +41,7 @@
 // talk to itself and a short list of others.
 //
 // Each card is web/card.js's, the one every page of the site draws.
-import { FEED_SIZES, counted, iconButtonHtml, langAt, likeName, modelCard, pickParts, say, sayIn, themeSaid } from "/card.js";
+import { FEED_SIZES, challengeLineHtml, counted, iconButtonHtml, langAt, likeName, modelCard, pickParts, say, sayIn, themeSaid } from "/card.js";
 // The toast, and Filters closing on a click elsewhere as a "more" menu does.
 import { toast } from "/kit.js";
 // The pick's picture turning in 3D under a resting mouse.
@@ -451,20 +451,9 @@ export function modelsList(page) {
     const line = $("challenge-line");
     const challenge = front && front.challenge;
     line.hidden = !challenge;
-    line.replaceChildren();
-    if (!challenge) return;
-    const day = (iso) => new Intl.DateTimeFormat(document.documentElement.lang === "en" ? "en-GB" : document.documentElement.lang,
-      { day: "numeric", month: "long", timeZone: "UTC" })
-      .format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`));
-    const link = document.createElement("a");
-    link.href = `${langAt()}/challenge${tests ? "?tests=1" : ""}`;
-    link.textContent = String(challenge.title);
-    if (challenge.state === "open") {
-      line.append(say("This month’s challenge: "), link,
-        say(", open until {day}. Enter a model of yours, or vote.", { day: day(challenge.ends_on) }));
-    } else {
-      line.append(say("The next challenge: "), link, say(", opens on {day}.", { day: day(challenge.starts_on) }));
-    }
+    // One drawing with the page as served (card.js challengeLineHtml): over
+    // the served pick, a line that came later pushed it down (seo2).
+    line.innerHTML = challenge ? challengeLineHtml(challenge, { tests }) : "";
   }
 
   /// The front's shelves, asked once; drawn whenever the question changes.

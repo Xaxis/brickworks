@@ -29,6 +29,8 @@ PICK = {"chosen": False, "week": {"builds": 2, "remixes": 0, "tested": False},
                   "description": "A crane that turns, on a quay of its own.", "thumb": "/m/AbCdEfGh12.webp?v=mx1",
                   "listed_at": "2026-12-01T10:00:00Z", "by": {"handle": "ann-builds", "name": "Ann"}}}
 TOP = {"models": [{**PICK["model"], "likes": 7, "builds": 3}], "kinds": [{"id": "town", "label": "Town and buildings"}]}
+CHALLENGE = {"id": 4, "title": "Winter village", "state": "open", "starts_on": "2026-12-01", "ends_on": "2026-12-31"}
+LINE = '<p class="note" id="challenge-line" data-list="models">'
 
 
 def written(given: dict, code: str = "", copied: dict | None = None) -> str:
@@ -54,9 +56,14 @@ def served(page: str) -> str:
 @pytest.mark.parametrize("code", ["", "de", "fr", "es"])
 def test_the_pick_is_in_the_page_with_its_picture_first(code):
     before = (ROOT / "web" / code / "gallery.html").read_text(encoding="utf-8")
-    page = written({"shelves": {"pick": PICK}, "top": TOP}, code,
+    page = written({"shelves": {"pick": PICK, "challenge": CHALLENGE}, "top": TOP}, code,
                    {"/m/AbCdEfGh12.webp?v=mx1": "/img/home/m-AbCdEfGh12-mx1.webp"})
     card = served(page)
+    # The month's challenge in its line over the pick, there from the first
+    # frame too: drawn later, it pushed the pick down (CLS 0.023 -> 0.041 at 1280).
+    line = re.search(re.escape(LINE) + r"(.*?)</p>", page, re.S)
+    assert line and f'<a href="{"/" + code if code else ""}/challenge">Winter village</a>' in line.group(1)
+    assert page.index(LINE) < page.index('id="pick-card"')
     # Shown from the first frame, the card the browser draws, and marked as served.
     assert '<section class="pick" id="pick" aria-labelledby="pick-h" data-list="models">' in page
     assert '<section class="pick" id="pick" aria-labelledby="pick-h" data-list="models" hidden>' in before
@@ -73,6 +80,8 @@ def test_the_pick_is_in_the_page_with_its_picture_first(code):
     assert words.get("Week’s pick", "Week’s pick") in card
     assert words.get("Town and buildings", "Town and buildings") in card
     assert words.get("Build it", "Build it") in card
+    open_until = words.get(", open until {day}. Enter a model of yours, or vote.", ", open until {day}. Enter a model of yours, or vote.")
+    assert open_until.split("{day}")[0] in line.group(1)
     # Only the pick: the list's skeletons wait for the list, as before.
     assert page.count('class="skeleton-card skeleton"') == before.count('class="skeleton-card skeleton"')
 
@@ -81,6 +90,12 @@ def test_nothing_to_show_leaves_the_page_as_it_was():
     before = (ROOT / "web/gallery.html").read_text(encoding="utf-8")
     for given in ({}, {"shelves": {"pick": None}}, {"shelves": {"pick": {"model": {"id": "not an id"}}}}):
         assert written(given) == before
+
+
+def test_a_challenge_without_a_pick_is_its_line_alone():
+    page = written({"shelves": {"pick": None, "challenge": {**CHALLENGE, "state": "next"}}})
+    assert LINE + "The next challenge: " in page and ", opens on 1 December." in page
+    assert served(page) == "" and '<div class="models feed" id="feed">' in page
 
 
 def test_words_typed_to_break_the_page_stay_words():

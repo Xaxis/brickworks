@@ -37,7 +37,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cardHtml, escapeHtml, pickParts, pictureOf, say } from "../../web/card.js";
+import { cardHtml, challengeLineHtml, escapeHtml, pickParts, pictureOf, say } from "../../web/card.js";
 import { EAGER, FIRST, compose, postHtml } from "../../web/home-feed.js";
 import { gateOfModel } from "../../api/_showcase.js";
 
@@ -168,30 +168,43 @@ export function filled(page, code, items, copied) {
     .replace('<div class="stream" id="stream" data-stream="skeleton"', '<div class="stream" id="stream" data-stream="served"');
 }
 
-// The gallery's front as web/gallery.html opens it: the pick's place,
-// hidden and empty until web/models.js draws it, and the grid it leads.
+// The gallery's front as web/gallery.html opens it: the month's challenge
+// in a line and the pick's place, hidden and empty until web/models.js
+// draws them, and the grid they lead.
+const CHALLENGE_LINE = '<p class="note" id="challenge-line" data-list="models" hidden></p>';
 const PICK_SECTION = '<section class="pick" id="pick" aria-labelledby="pick-h" data-list="models" hidden>';
 const PICK_HOLDER = '<div id="pick-card"></div>';
 const FEED = '<div class="models feed" id="feed">';
 
-/// The pick the gallery's front opens with, from [given] (ASKS' answers):
+/// What the gallery's front opens with, from [given] (ASKS' answers):
 /// {pick, model (the pick's model with the list's own word on it, as
-/// web/models.js draws it), kinds (the list's, to name its kind)}, or null
-/// when the shelves name none.
+/// web/models.js draws it), kinds (the list's, to name its kind),
+/// challenge}; pick null when the shelves name none, and null for neither.
 export function galleryPick(given) {
   const marked = gated(given);
-  const pick = marked.shelves?.pick;
-  if (!pick?.model || !/^[A-Za-z0-9]{10}$/.test(String(pick.model.id))) return null;
-  const listed = (marked.top?.models || []).find((one) => String(one?.id) === String(pick.model.id));
-  return { pick, model: { ...pick.model, ...(listed || {}) }, kinds: Array.isArray(marked.top?.kinds) ? marked.top.kinds : [] };
+  const named = marked.shelves?.pick;
+  const pick = named?.model && /^[A-Za-z0-9]{10}$/.test(String(named.model.id)) ? named : null;
+  const challenge = marked.shelves?.challenge?.title ? marked.shelves.challenge : null;
+  if (!pick && !challenge) return null;
+  const listed = pick ? (marked.top?.models || []).find((one) => String(one?.id) === String(pick.model.id)) : null;
+  return { pick, model: pick ? { ...pick.model, ...(listed || {}) } : null, challenge,
+    kinds: Array.isArray(marked.top?.kinds) ? marked.top.kinds : [] };
 }
 
-/// [page] (a copy of web/gallery.html) with [front] (galleryPick) drawn as
-/// its first card, in [code]'s language, marked data-served; [copied] the
-/// pictures' copies. The page as it was with no pick, or without its places.
+/// [page] (a copy of web/gallery.html) with [front] (galleryPick) drawn in
+/// [code]'s language: the month's challenge in its line over the cards
+/// (card.js challengeLineHtml) and the pick as their first card, marked
+/// data-served; [copied] the pictures' copies. The page as it was with
+/// neither, or without their places.
 export function galleryFilled(page, code, front, copied = new Map()) {
-  if (!front || !page.includes(PICK_SECTION) || !page.includes(PICK_HOLDER) || !page.includes(FEED)) return page;
+  if (!front || ![CHALLENGE_LINE, PICK_SECTION, PICK_HOLDER, FEED].every((place) => page.includes(place))) return page;
   const words = code ? wordsOf(page) : null;
+  let made = page;
+  if (front.challenge) {
+    const line = inLanguage(code, words, () => challengeLineHtml(front.challenge));
+    made = made.replace(CHALLENGE_LINE, () => CHALLENGE_LINE.replace(" hidden></p>", `>${line}</p>`));
+  }
+  if (!front.pick) return made;
   let drawn = inLanguage(code, words, () => {
     const kindSaid = (id) => {
       const one = front.kinds.find((kind) => String(kind?.id) === id);
@@ -201,7 +214,7 @@ export function galleryFilled(page, code, front, copied = new Map()) {
   });
   drawn = drawn.replace('<article class="model pick-card"', '<article class="model pick-card" data-served');
   for (const [src, copy] of copied) drawn = drawn.replaceAll(`src="${escapeHtml(src)}"`, `src="${copy}" data-from="${escapeHtml(src)}"`);
-  return page.replace(PICK_SECTION, () => PICK_SECTION.replace(" hidden>", ">"))
+  return made.replace(PICK_SECTION, () => PICK_SECTION.replace(" hidden>", ">"))
     .replace(PICK_HOLDER, () => `<div id="pick-card">${drawn}</div>`)
     .replace(FEED, () => '<div class="models feed" id="feed" data-front="pick">');
 }
@@ -241,7 +254,7 @@ async function main() {
     writeFileSync(SNAPSHOT, `${JSON.stringify({ at: new Date().toISOString().slice(0, 10), answers: keep }, null, 1)}\n`);
   }
   const front = galleryPick(given);
-  const wanted = [...new Set([...picturesOf(items), ...(front ? [pictureOf(front.model)] : [])])].filter((src) => src.startsWith("/"));
+  const wanted = [...new Set([...picturesOf(items), ...(front?.pick ? [pictureOf(front.model)] : [])])].filter((src) => src.startsWith("/"));
   const copied = args.offline ? new Map() : await copyPictures(wanted, join(out, "img/home"));
   let pages = 0;
   for (const code of LANGS) {
@@ -263,7 +276,8 @@ async function main() {
   }
   const kinds = items.map((item) => item.kind).join(", ");
   console.log(`home_shelf: ${items.length ? `${items.length} posts (${kinds})` : "NOTHING to show: the skeletons stay, and web/landing.js asks"}; `
-    + `${front ? `the gallery's pick ${front.pick.model.id} on ${galleries} pages` : "NO pick for the gallery: its page asks"}; `
+    + `${front?.pick ? `the gallery's pick ${front.pick.model.id}` : "NO pick for the gallery"}${front?.challenge ? " and its challenge line" : ""}`
+    + ` on ${galleries} pages; `
     + `${copied.size} pictures copied; ${pages} pages; ${said.join(", ")}`);
 }
 

@@ -1353,6 +1353,22 @@ export function pickFacts(model, kindSaid = () => "") {
   return said.join(" · ");
 }
 
+/// This month's challenge in one line over the gallery's cards (web/models.js
+/// sayChallenge, supabase/challenges.sql): the one open now, or the next to
+/// open, its title a link to it; the same in the page as served
+/// (tools/web/home_shelf.mjs, seo2), so it is there before the pick under
+/// it and never pushes it down. [tests]: a probe's page, which links the
+/// challenge's tests copy.
+export function challengeLineHtml(challenge, { tests = false } = {}) {
+  const lang = globalThis.document?.documentElement?.lang || globalThis.brickworksLang?.code || "en";
+  const day = (iso) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", timeZone: "UTC" })
+    .format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`));
+  const link = `<a href="${escapeHtml(`${langAt()}/challenge${tests ? "?tests=1" : ""}`)}">${escapeHtml(String(challenge.title))}</a>`;
+  return challenge.state === "open"
+    ? `${escapeHtml(say("This month’s challenge: "))}${link}${escapeHtml(say(", open until {day}. Enter a model of yours, or vote.", { day: day(challenge.ends_on) }))}`
+    : `${escapeHtml(say("The next challenge: "))}${link}${escapeHtml(say(", opens on {day}.", { day: day(challenge.starts_on) }))}`;
+}
+
 /// The gallery's front's pick, drawn across the grid (cardHtml [picked]),
 /// the same in the browser (web/models.js drawShelves) and in the page as
 /// served (tools/web/home_shelf.mjs, seo2: its picture the first screen's
