@@ -418,3 +418,92 @@ def test_branching_tree_forks_into_leaning_limbs(size: str, limbs: int) -> None:
     olive = lib2.Model("olive")
     lib2.branching_tree(olive, 6, 1, 6, size, seed=5, leaves=((lib2.GREEN, 1), (lib2.OLIVE_GREEN, 3)))
     assert olive.problems == [], olive.problems[:3]
+
+
+def _box_gap(a: dict, b: dict) -> float:
+    return max(max(a["lo"][i] - b["hi"][i], b["lo"][i] - a["hi"][i]) for i in range(3))
+
+
+@pytest.mark.parametrize("depth", [9, 10, 12, 13])
+def test_beam_roof_halves_meet_a_ridge_beam_under_bargeboards(depth: int) -> None:
+    # 21325's roof (ideas4): two halves stop short of the apex under a level beam on the gables' posts, a ridge
+    # board hung between them, and on each verge a brick-and-tile bargeboard on the half's own edge studs
+    m = lib2.Model("beam")
+    out = lib2.beam_roof(m, 0, 10, 0, 10, depth, "slate", seed=3)
+    assert m.problems == [], m.problems[:3]
+    back, front = out["pitch"]
+    assert 35 <= back <= 62 and 35 <= front <= 62, out
+    kb, first, rows = out["beam"]
+    assert rows == (3 if depth % 2 else 4)
+    # the beam level (its parts square to the grid) over the apex, its cap the slate's dark grey, a row the
+    # roof's length: 45-degree slopes back to back over four rows, cheese slopes and tiles over three
+    beam = [p for p in m.parts if p["note"] == "ridge beam"]
+    cap = [p for p in m.parts if p["note"] == "ridge cap"]
+    assert beam and all(abs(p["M"][1][1] - 1) < 1e-9 for p in beam + cap)
+    assert {p["colour"] for p in cap} == {lib2.DBG}
+    assert {p["part"] for p in cap} == ({"3040b"} if rows == 4 else {"54200", "3023b", "3024", "3460", "3666",
+                                                                         "4477", "3710", "3623", "3069b",
+                                                                         "3070b", "2431", "6636", "4162",
+                                                                         "63864"} & {p["part"] for p in cap})
+    # the gables' middle rows built up to the beam's underside: posts under it at both ends
+    posts = [p for p in m.parts if p["note"] == "gable column" and abs(p["hi"][1] - kb * lib2.PLATE) < 0.5]
+    assert {round(p["lo"][0] / lib2.STUD) for p in posts} == {0, 9}
+    # the ridge board between the halves, within 2 LDU of each, box to box (the audit's cap that joins them)
+    board = [p for p in m.parts if p["note"] == "ridge board"]
+    panels = [p for p in m.parts if p["note"] == "slate panel"]
+    assert board and panels
+    for lean in (True, False):
+        half = [p for p in panels if (p["M"][2][1] > 0) == lean]
+        assert min(_box_gap(b, p) for b in board for p in half) <= 2.0
+    # the bargeboards: brick and tiles on both verges of both halves, one colour, tilted with their half
+    boards = [p for p in m.parts if p["note"] in ("bargeboard", "bargeboard end")]
+    assert {p["colour"] for p in boards} == {lib2.DARK_BROWN}
+    assert {round(p["lo"][0] / lib2.STUD) for p in boards} == {-1, 10}
+    assert {p["M"][2][1] > 0 for p in boards} == {True, False}
+    assert any(p["part"] in lib2.BRICK1.values() for p in boards) and any(p["part"] == "11477" for p in boards)
+    assert _clashes(m) == []
+    again = lib2.Model("again")
+    lib2.beam_roof(again, 0, 10, 0, 10, depth, "slate", seed=3)
+    assert again.ldr_lines() == m.ldr_lines()
+
+
+@pytest.mark.parametrize("size", ["apple", "apple_small", "young_dense"])
+def test_apple_crowns_are_clouded_with_small_leaves_and_hung_apples(size: str) -> None:
+    # 21325's apple tree: a cloud of 1 x 1 leaves (three-leaf and five-petal plates) on every twig end, apples
+    # through it; ideas4's sizes put a leaf plate on each free stud of each leaf and hang apples on the leaves
+    m = lib2.Model(size)
+    out = lib2.branching_tree(m, 6, 1, 6, size, fruit="apple", seed=5)
+    assert m.problems == [], m.problems[:3]
+    assert out["limbs"] == 4
+    leaves = [p for p in m.parts if p["part"] in ("2417", "2423")]
+    tufts = [p for p in m.parts if p["note"].endswith(" tuft")]
+    assert len(tufts) >= (1.5 if size == "young_dense" else 2) * len(leaves), (len(tufts), len(leaves))
+    assert {p["part"] for p in tufts} == {"32607", "24866"}
+    hung = [p for p in m.parts if p["note"].endswith(" fruit") and p["colour"] in (lib2.RED, lib2.DARK_RED)]
+    assert len(hung) >= out["limbs"]
+    if size != "young_dense":
+        assert [p["part"] for p in m.parts if p["note"] == "trunk"][0] == "3941", "a round trunk"
+    assert any(p["note"] == "fork sprout" for p in m.parts)
+    assert _clashes(m) == []
+
+
+def test_edge_course_steps_from_pebbles_to_stone_to_grass() -> None:
+    # 21325's and 21318's base edges (ideas4): a pebble ledge, a stone kerb a brick high, the grass over it
+    m = lib2.Model("edge")
+    rng = random.Random(4)
+    cells = {(i, k) for i in range(12) for k in range(9)}
+    lib2.woven(m, cells, 0, lib2.DARK_BROWN, rng, note="base earth")
+    ledge, kerb = lib2.edge_rings(cells)
+    assert len(ledge) == 2 * (12 + 9) - 4 and len(kerb) == 2 * (10 + 7) - 4
+    out = lib2.edge_course(m, cells, ledge, kerb, 2, rng)
+    lib2.fill(m, cells - ledge - kerb, 2, lib2.DARK_TAN, rng, "brick", note="base fill")
+    assert out == {"top": 5, "lip": 7}
+    assert m.problems == [] and m.floating() == []
+    pebbles = [p for p in m.parts if p["note"] == "edge pebbles"]
+    assert len(pebbles) == len(ledge) and {p["colour"] for p in pebbles} <= {lib2.DARK_TAN, lib2.TAN}
+    stones = [p for p in m.parts if p["note"] == "edge stone"]
+    assert {p["part"] for p in stones} <= {"98283", "3005"} and all(p["lo"][1] == 16 for p in stones)
+    assert sum(2 if p["part"] == "98283" else 1 for p in stones) == len(kerb)
+    lips = [p for p in m.parts if p["note"] == "edge grass lip"]
+    assert len(kerb) // 2 <= len(lips) < len(kerb), "the grass rolls over most of the kerb, not all"
+    assert _clashes(m) == []

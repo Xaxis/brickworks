@@ -383,3 +383,70 @@ caps. Gable walls are built up under each course. Joints are staggered course to
 - Two tools there: `tools/clash.py FILE.ldr` lists parts whose bodies, as oriented boxes, run into each other
   (the audit's collision check in a second, before queueing it); `pippin/treespot.py` places trees in a scene,
   and `pippin/treespot2.py` adds the roof audit's reading of a limb as a roof's half (above).
+
+## Read from the sets' own files (ideas4, 2026-12-10)
+
+Every fresh critic of Pippin Hollow (techlib2's v33, 30 rounds) said no for the same four things: bargeboards that
+read as heavy slabs with square ends, no ridge cap seen, trees with no readable trunk and crown, a plain base.
+Those had been built from memory. These four are read from the official models in LDraw's Official Model
+Repository (CCAL 2.0): 21325 Medieval Blacksmith, modelled by Vincent Messenet [Cheenzo], and 21318 Tree House,
+modelled by Orion Pobursky [OrionP]. Each part's place was read in the roof's own frame (along the slope, out of
+it) from the flattened file; the reference renders and sheets are in bench/results/ideas4-2026-12-10/.
+
+
+### Bargeboards on the roof's own edge (`beam_roof`)
+- Source: 21325 "Steps 213 to 230" and "220 and 228". The board is not a plate turned in the gable's plane: it is
+  a 1 x 12 brick (6112) standing studs-out on the roof panel's outermost stud column, tilted with the half (58
+  degrees), a 1 x 6 tile (6636) on it, all reddish brown, the panel's own plates reddish brown too, so panel edge,
+  brick side and tile read as one band about 48 LDU deep. Its eave end runs on past the roof: under it an inverted
+  curved slope (24201) and an inverted 45 (3665a) make a bracket, a curved-top brick (6091) turns up at the tip.
+- Here: on each half's verge columns, every row from the eave to the beam's corner, a run of 1-wide bricks and
+  tiles over the panel (two plates proud of the slates), the eave's last two studs a curved slope (11477) easing
+  down: one straight band in one colour, panel edge, brick and tile, 48 LDU as 21325's. The panel is laid in the
+  boards' colour, as 21325's: a fascia line along the eave. A verge two studs out (`gable_overhang` 2) also hangs a
+  1-wide brick under the panel (not under the top two rows, where the halves' hung bricks would meet), so the
+  gable's stepped top under the roof is hidden; one stud out, the face's top shows under the board.
+- Tried and dropped after the first fresh critic (i2): two plates and a tile over the panel with the hung brick
+  (64 LDU) and a kicked foot past the eave (an inverted 45 under, a curved slope turned up): "thick, stepped stacks
+  of plates that fan out like the pages of a book", "a curled hook".
+
+### A ridge beam over both halves (`beam_roof`)
+- Source: 21325 "Steps 150 to 309", "Step 308": the halves stop about four studs apart; across the gables a level
+  beam of 2-wide plates (2 x 12, 2 x 3) stands on 1 x 1 round-brick posts (3062b) down between the halves, plates
+  over them, sand green 2 x 6 and 2 x 2 plates on top: the ridge cap, a row seen the length of the roof. At each
+  end a horn: a 1 x 1 brick, an inverted 1 x 3 x 2 arch and a curved-top brick standing on the beam's end.
+- Here: the beam on the apex, 4 studs wide over an even depth, 3 over an odd one (a 4-wide beam half a stud off
+  the apex left no pitch at which both halves meet it: searched); a lower layer of 1 x 4 (1 x 3) plates across
+  every stud, strips of plates along it; the cap in the slate's dark grey: 45-degree 2 x 1 slopes back to back
+  (3040b) over four rows, cheese slopes turned out on a plate-and-tile middle over three. Each half's pitch is
+  solved on its own (near 45; 58.9 over depths 8-10, 21325's own 58) so its top edge stands at the beam's lower
+  edge, 0-4 LDU outside it (the bargeboard's top end then passes outside the beam's corner), and its end 1-1.9 LDU
+  off the ridge board: a run of bricks hung under the beam between the halves, which the audit reads as the cap
+  joining them (within its 2 LDU, box to box; at up to 3 LDU off the audit said "ridge gap"). The beam stands on
+  the gables' middle rows (`snot_gable(..., exact=)` builds those columns up to its underside).
+- Tried and dropped after the critic (i2): tiles on a 3-wide beam with a turned finial on each end ("a wide flat
+  slab carrying cone spikes"; "a single row of double 45-degree slopes" asked).
+
+### An apple tree's crown (`branching_tree(..., size='apple' | 'apple_small' | 'young_dense')`)
+- Source: 21325's apple tree (in the main model and "Steps 70 to 94"): a curved dark brown trunk of two 5 x 5
+  corner rounds (24599) on their sides and curved slopes, limbs of plant stems with bars (24855, 87994) and
+  animal tails, and a cloud of 1 x 1 leaves on every twig end: 29 lime and 11 bright green three-leaf plates
+  (32607), 25 bright green five-petal plates (24866), apples (33051) hung among them. 21318's crown: arms on hinge
+  plates, each with 6 x 5 leaves.
+- Here: techlib2's limbs on hinges kept (a curved trunk of corner rounds on their sides was not tried in the
+  time), each crown now clouded the way 21325's is: a three-leaf or five-petal plate on every free stud of every
+  leaf (lime, green, bright green), apples (red round plates) hung out on the leaves' studs as well as on the hub,
+  and five-petal sprouts on each fork's open studs (the critic's "flat ledge halfway up"). 'apple' and
+  'apple_small' stand on a round trunk of 2 x 2 round bricks (the bark-dressed square trunk read as "square
+  bricks stacked in steps"); 'apple': four limbs on two forks over a four-brick trunk; 'young_dense': the young
+  tree's two-leaf crowns clouded the same way.
+
+### A base's edge (`edge_rings`, `edge_course`)
+- Source: 21325's base (the main model's ground): low, its edge of earth-toned round tiles (19 dark tan 98138),
+  sand green and olive plates and lime leaves at the rim, no tall skirt; 21318: the turf rolling over the edge in
+  slopes facing out.
+- Here: the outer ring a pebble ledge a plate over the earth (round tiles and 1 x 1 tiles in dark tan and tan); the
+  ring inside it a dry-stone kerb a brick high of 1 x 2 embossed bricks (98283) in two greys and a dark tan; on the
+  kerb the grass, mostly rolled over it in cheese slopes turned out, here and there lying flat or in a tussock, so
+  the bank's line wanders: earth, pebbles, stone, grass from outside in, where a plain stack of bricks stood. (The
+  first pebbles in six colours and one unbroken row of slopes read as "a picture frame".)
