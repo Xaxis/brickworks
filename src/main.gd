@@ -1401,7 +1401,12 @@ func _tell_page_now() -> void:
 		# tools/web/browser.mjs).
 		"columns": {"parts": _bin_dock.is_open(), "assistant": _chat_dock.is_open(),
 			"properties": _props_dock.is_open() if _props_dock != null else _bin_dock.is_open(),
-			"share": _columns},
+			"share": _columns,
+			# Build together's tab in the right column, and on its rail while
+			# that is folded (tools/web/invite_flow.mjs, uxaudit7 #6).
+			"together": _frame != null and _frame.inspector != null \
+				and bool(_frame.inspector.call("together_lent")),
+			"rail_right": _right_rail != null and _right_rail.visible},
 		# Settings, Assistant (AI): whether the assistant is in the window at
 		# all (tools/web/noai_flow.mjs), and the first visit's line offering it.
 		"assistant": _shell.assistant_shown if _shell != null else false,

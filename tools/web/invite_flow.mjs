@@ -257,12 +257,12 @@ try {
     const landed = await tab.evaluate(() => {
       const st = window.brickworksState || {};
       const named = window.brickworksControls || {};
-      return { columns: st.columns || {}, search: Boolean(named.parts_search),
-        together: Boolean(named.rail_right_together) };
+      return { columns: st.columns || {}, search: Boolean(named.parts_search) };
     });
     check(`at 1024, B lands on Parts with its search (${JSON.stringify(landed.columns)})`,
       landed.columns.share === "turns" && landed.columns.parts === true && landed.search);
-    check("...and Build together on the right rail, a press away", landed.together);
+    check("...and Build together is the right column's tab, on its rail, a press away",
+      landed.columns.together === true && landed.columns.rail_right === true && landed.columns.properties === false);
 
     console.log("\n4. Ann takes B out");
     const ann = await api("join", { s }, people.ann.access_token);
