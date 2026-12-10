@@ -4802,6 +4802,11 @@ godot --headless --path . --script src/dev/instructions_probe.gd  # a booklet co
 #   31009 Skaters House from vendor/omr when it is there
 godot --headless --path . --script src/dev/held_steps_probe.gd    # worked-out steps pass the Tested mark's steps test
 #   the fox, pagoda and robot as the designer saved them, red without the mend
+godot --headless --path . --script src/dev/step_support_probe.gd  # every bundled model's own steps build from the ground up
+#   each of models/*.ldr with 0 STEP lines: no step puts a part down with nothing under it
+#   shown yet, the floor the finished model's lowest point (the steps test takes the first
+#   step as standing wherever it is: the corner shop's step 1 was a brick 32 LDU in the air).
+#   -- --only=NAME --tested --how=mend|planned|alone --write=DIR re-steps one that fails
 godot --headless --path . --script src/dev/steps_score.gd -- --selftest  # the steps score's measures give known answers
 python3 tools/minitest.py tests/test_steps_score.py                # ...and its maths (tau-b, intervals, samples)
 python3 tools/steps_score.py run --which proof --out build/steps_score/proof   # ~10 min under heavy, then
