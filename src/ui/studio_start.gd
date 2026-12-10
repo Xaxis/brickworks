@@ -32,10 +32,6 @@ const NARROW := 700.0
 const CONTINUE_MOST := 4
 const CAME_MOST := 5
 const FOUND_MOST := 6
-## How far under a picture's width a gallery tile may go to hold one more in
-## its row: the desk's card held five and two-thirds, so five went in a row
-## and the sixth alone under them (uxaudit8 #9). At 0.9 the card holds six.
-const FOUND_SQUEEZE := 0.9
 ## The models' pictures, 4:3 as the gallery's cards.
 const PICTURE := Vector2(176, 132)
 const SMALL := Vector2(56, 42)
@@ -1024,8 +1020,8 @@ func _lay() -> void:
 	_continue.columns = clampi(floori((inner + 12.0) / (PICTURE.x * maxf(1.0, text_k * 0.9) + 12.0)), 2,
 		CONTINUE_MOST)
 	_shared_grid.columns = _continue.columns
-	_found_grid.columns = clampi(floori((inner + 12.0) / (PICTURE.x * 0.82 * FOUND_SQUEEZE
-		* maxf(1.0, text_k * 0.75) + 12.0)), 2, FOUND_MOST)
+	_found_grid.columns = clampi(floori((inner + 12.0) / (PICTURE.x * 0.82 * maxf(1.0, text_k * 0.75) + 12.0)),
+		2, FOUND_MOST)
 	_whole_rows(_found_grid)
 	_middle.columns = 1 if narrow else 2
 	var titles_at: Container = _under_head if narrow else _head
