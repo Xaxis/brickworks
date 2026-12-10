@@ -1121,6 +1121,9 @@ func _show_rows() -> void:
 	_listing_cheap = false
 	_costs_shown = false
 	_swap_now.visible = true
+	# The table's head over the rows again (the costs and Make it cheaper are
+	# lists of their own, with no Count or Colour column to head).
+	_table_head.visible = not (Phone.on() and not Phone.wide())
 	if _stock != null:
 		_heading.text = _counts()
 	_say_rare()
@@ -1764,6 +1767,7 @@ func show_costs() -> void:
 	_costs_shown = true
 	_listing_cheap = false
 	_listing_own = false
+	_table_head.visible = false
 	_scroll.visible = false
 	(_find.get_parent() as Control).visible = false
 	_rare_row.visible = false
@@ -1888,6 +1892,7 @@ func show_cheaper() -> void:
 	_listing_cheap = true
 	_listing_own = false
 	_costs_shown = false
+	_table_head.visible = false
 	_swapping = true
 	_scroll.visible = false
 	(_find.get_parent() as Control).visible = false

@@ -295,17 +295,38 @@ func _run() -> void:
 	_hide(list)
 
 	print("\nthe colours")
-	var picker := ColourPicker.new()
-	picker.library = _main.get("_library") as PartLibrary
-	picker.part = "3001"
-	picker.custom_minimum_size = Vector2(600, 500)
-	var holder := PanelContainer.new()
-	holder.position = Vector2(40, 40)
-	# In the app's own layer, its theme and all (HudFront, as a dialog is).
-	(_main.get("_hud_front") as Node).add_child(holder)
-	holder.add_child(picker)
-	await _frames(4)
-	picker.fill()
+	# As a person gets them at a desk: 3001 in hand from the parts' search, and
+	# the panel's All colours, the picker grown in place (allcolours_probe's
+	# way). On a phone, and wherever the panel has no room, the one picker on
+	# its own over the window.
+	var picker: ColourPicker = null
+	var holder: PanelContainer = null
+	var dock: PartsDock = _main.call("parts_dock") as PartsDock if not _phone else null
+	var all_link: Button = null
+	if dock != null:
+		dock.search_for("3001")
+		await _until(func() -> bool: return dock.answered_for == "3001" and not dock.searching(), 20.0)
+		dock.take_first()
+		await _frames(10)
+		all_link = dock.controls_by_name().get("parts_all_colours") as Button
+		if all_link != null:
+			all_link.pressed.emit()
+			await _frames(20)
+			picker = dock.docked_picker()
+	if picker == null:
+		picker = ColourPicker.new()
+		picker.library = _main.get("_library") as PartLibrary
+		picker.part = "3001"
+		picker.by_finger = _phone
+		holder = PanelContainer.new()
+		holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		# In the app's own layer, its theme and all (HudFront, as a dialog is).
+		(_main.get("_hud_front") as Node).add_child(holder)
+		holder.add_child(picker)
+		await _frames(4)
+		picker.fill()
+	_check("the picker shows 3001's colours first (%s)" % ("in the Parts panel" if holder == null else "on its own"),
+		picker.part == "3001")
 	await _until(func() -> bool: return _marks(picker).size() >= 3, 40.0)
 	var marks: Array = _marks(picker)
 	_check("the part's colours carry $, $$ and $$$ (%d marked: %s)" % [marks.size(), str(marks.slice(0, 8))],
@@ -319,7 +340,12 @@ func _run() -> void:
 	_check("Hide colours with no sales leaves out those none sold of (%d -> %d)" % [shown_before, _part_tiles(picker)],
 		_part_tiles(picker) < shown_before or unsold == 0)
 	ShellPrefs.put("hide_unsold_colours", false)
-	holder.queue_free()
+	if holder != null:
+		holder.queue_free()
+	elif all_link != null:
+		all_link.pressed.emit()
+		(_main.get("_builder") as Builder).empty_hand()
+	await _frames(6)
 
 	print("\nthe keys forgotten")
 	ShopPrices.forget_keys()
