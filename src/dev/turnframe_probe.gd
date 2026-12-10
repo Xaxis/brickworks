@@ -226,11 +226,15 @@ func _turn(to: Vector2i, label: String) -> void:
 ## Each control heard once, however often it enters the tree (a turn moves
 ## the tools' column and the parts browser).
 func _added(node: Node) -> void:
-	if node is Control and not (node as Control).theme_changed.is_connected(_theme_heard):
-		(node as Control).theme_changed.connect(_theme_heard)
+	if node is Control and not node.has_meta(&"turnframe_heard"):
+		node.set_meta(&"turnframe_heard", true)
+		(node as Control).theme_changed.connect(_theme_heard.bind(node))
 
 
-func _theme_heard() -> void:
+## One control's theme change heard; with --whence, one in 25 traced to the
+## script that made it, or, told by the engine's deferred calls, to the theme
+## the control is under (its nearest holder's) and whether it is shown.
+func _theme_heard(control: Control) -> void:
 	_heard += 1
 	if not _whence or _heard % 25 != 1:
 		return
@@ -241,8 +245,21 @@ func _theme_heard() -> void:
 		calls.append("%s.%s" % [str(frame.get("source", "")).get_file().get_basename(), str(frame.get("function", ""))])
 		if calls.size() >= 3:
 			break
-	var said: String = " < ".join(calls) if not calls.is_empty() else "the engine's deferred calls"
+	var said: String = " < ".join(calls) if not calls.is_empty() else "the engine's deferred calls, under %s, %s" % [
+		_holder_of(control), "shown" if control.is_visible_in_tree() else "hidden"]
 	_from[said] = int(_from.get(said, 0)) + 25
+
+
+## The theme [param control] is drawn in: its nearest holder's, by its file
+## or its holder's name, or the default.
+func _holder_of(control: Control) -> String:
+	var up: Node = control
+	while up != null:
+		var theme: Theme = up.get("theme") as Theme if (up is Control or up is Window) else null
+		if theme != null:
+			return theme.resource_path.get_file() if not theme.resource_path.is_empty() else "a theme of %s's" % up.name
+		up = up.get_parent()
+	return "the default theme"
 
 
 ## [every control in the tree, those shown].
