@@ -314,6 +314,10 @@ async function signedIn(browser) {
     if (memory) await memory.route(first);
     const page = await first.newPage();
     await visit(page, "/settings");
+    // Settings shows one section at a time, Account first (uxaudit5, web/
+    // settings.js showSection): the theme is under Appearance, a press on
+    // its name in the list beside the panel, as a person opens it.
+    await page.click('.page-toc a[data-section="appearance"]');
     await page.waitForSelector("#theme-part [data-theme-choice]", { state: "visible", timeout: 20000 });
     const sent = page.waitForResponse((r) => r.url().includes("op=theme") && r.request().method() === "POST", { timeout: 15000 });
     await press(page, "dark", "settings");
