@@ -120,6 +120,11 @@ func _lay() -> void:
 	_words.size_flags_horizontal = Control.SIZE_FILL if _bar else Control.SIZE_EXPAND_FILL
 	_words.custom_minimum_size = Vector2.ZERO if _bar else Vector2(120, 0)
 	_gap.visible = _bar
+	# A phone held upright has the three acts and × on one line only with a
+	# tool row's room between them (4, where a desk's buttons have 8): with
+	# 8 its × went alone onto a second line at 390 (Main._words_over_buttons
+	# takes this room for the row it wraps).
+	_row.theme_type_variation = &"ButtonRow" if _bar else &"ToolRow"
 	for act: String in ACTS:
 		var button: Button = _buttons[act]
 		button.icon = StudioLook.icon(str(PICTURES[act]), 16.0, self) if _bar else null
@@ -192,7 +197,7 @@ func _fit() -> void:
 ## holds the model's column wide (a clipped label asks for no width of its
 ## own, so its width is given here, from the room the rest of the row leaves).
 func _fit_words() -> void:
-	if _words == null or not _bar or not is_inside_tree():
+	if _words == null or not _bar or not is_inside_tree() or not is_instance_valid(_row):
 		return
 	var room: float = size.x
 	var box: StyleBox = get_theme_stylebox(&"panel")
