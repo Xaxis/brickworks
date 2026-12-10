@@ -440,13 +440,22 @@ def test_beam_roof_halves_meet_a_ridge_beam_under_bargeboards(depth: int) -> Non
     beam = [p for p in m.parts if p["note"] == "ridge beam"]
     cap = [p for p in m.parts if p["note"] == "ridge cap"]
     assert beam and all(abs(p["M"][1][1] - 1) < 1e-9 for p in beam + cap)
-    assert {p["colour"] for p in cap} == {lib2.DBG}
     assert {p["part"] for p in cap} == ({"3040b"} if rows == 4 else {"54200", "3023b", "3024", "3460", "3666",
                                                                          "4477", "3710", "3623", "3069b",
                                                                          "3070b", "2431", "6636", "4162",
                                                                          "63864"} & {p["part"] for p in cap})
-    # a short finial (a round brick under a cone) on each end of the ridge, over the apex
-    cones = [p for p in m.parts if p["note"] == "ridge finial" and p["part"] == "4589"]
+    # over three rows the ridge stops at the bargeboards: the cap over the verges' columns in the boards' colour,
+    # the slate's dark grey between them; no finial unless asked for
+    ends = [p for p in cap if round(p["lo"][0] / lib2.STUD) in (-1, 10)]
+    if rows == 3:
+        assert ends and {p["colour"] for p in ends} == {lib2.DARK_BROWN}
+    assert {p["colour"] for p in cap if p not in ends or rows == 4} == {lib2.DBG}
+    assert not [p for p in m.parts if p["note"] == "ridge finial"]
+    # with finials, a short one (a round brick under a cone) on each end of the ridge, over the apex
+    fin = lib2.Model("finials")
+    lib2.beam_roof(fin, 0, 10, 0, 10, depth, "slate", seed=3, finials=True)
+    assert fin.problems == []
+    cones = [p for p in fin.parts if p["note"] == "ridge finial" and p["part"] == "4589"]
     assert {round(p["lo"][0] / lib2.STUD) for p in cones} == {-1, 10}
     mid = (first + rows / 2) * lib2.STUD
     assert all(abs((p["lo"][2] + p["hi"][2]) / 2 - mid) < 0.5 for p in cones)
@@ -494,8 +503,9 @@ def test_apple_crowns_are_clouded_with_small_leaves_and_hung_apples(size: str) -
     assert out["limbs"] == 4
     leaves = [p for p in m.parts if p["part"] in ("2417", "2423")]
     tufts = [p for p in m.parts if p["note"].endswith(" tuft")]
-    assert len(tufts) >= (1.5 if size == "young_dense" else 2) * len(leaves), (len(tufts), len(leaves))
-    assert {p["part"] for p in tufts} == {"32607", "24866"}
+    # every stud a leaf leaves bare carries a small leaf too (fill_studs): no flat leaf shows its studs
+    assert len(tufts) >= (2.2 if size == "young_dense" else 3.5) * len(leaves), (len(tufts), len(leaves))
+    assert {"32607", "24866"} <= {p["part"] for p in tufts} <= {"32607", "24866", "6141"}
     hung = [p for p in m.parts if p["note"].endswith(" fruit") and p["colour"] in (lib2.RED, lib2.DARK_RED)]
     assert len(hung) >= out["limbs"]
     if size != "young_dense":
@@ -504,29 +514,48 @@ def test_apple_crowns_are_clouded_with_small_leaves_and_hung_apples(size: str) -
     assert _clashes(m) == []
 
 
-def test_edge_course_steps_from_pebbles_to_stone_to_grass() -> None:
-    # 21325's and 21318's base edges (ideas4): a pebble ledge, a stone kerb a brick high, the grass over it
+@pytest.mark.parametrize("seed", [4, 7, 11])
+def test_edge_course_moves_the_outline_in_and_out_with_flush_tops(seed: int) -> None:
+    # 21325's and 21318's base edges (ideas4): the ground reaches the edge in places and stops one or two studs
+    # short in others, a step at a time; the corners cut; every top flush (tiles, no slopes), no scattered round tiles
     m = lib2.Model("edge")
-    rng = random.Random(4)
-    cells = {(i, k) for i in range(12) for k in range(9)}
-    lib2.woven(m, cells, 0, lib2.DARK_BROWN, rng, note="base earth")
+    rng = random.Random(seed)
+    w, d = 24, 16
+    cells = {(i, k) for i in range(w) for k in range(d)}
+    lib2.woven(m, cells, 0, lib2.DARK_TAN, rng, note="base earth")
     ledge, kerb = lib2.edge_rings(cells)
-    assert len(ledge) == 2 * (12 + 9) - 4 and len(kerb) == 2 * (10 + 7) - 4
+    assert len(ledge) == 2 * (w + d) - 4 and len(kerb) == 2 * (w - 2 + d - 2) - 4
     out = lib2.edge_course(m, cells, ledge, kerb, 2, rng)
     lib2.fill(m, cells - ledge - kerb, 2, lib2.DARK_TAN, rng, "brick", note="base fill")
-    assert out == {"top": 5, "lip": 7}
+    assert out["top"] == 5
     assert m.problems == [] and m.floating() == []
-    # the ledge in patches: pebbles in two earth tones and grey stones, and the grass come down to the edge
-    pebbles = [p for p in m.parts if p["note"] == "edge pebbles"]
-    down = [p for p in m.parts if p["note"] == "edge grass" and p["lo"][1] == 16]
-    assert len(pebbles) + len(down) == len(ledge) and pebbles and down
-    assert {p["colour"] for p in pebbles} <= {lib2.DARK_TAN, lib2.TAN, lib2.DBG, lib2.LBG}
-    assert {p["colour"] for p in down} == {lib2.OLIVE_GREEN}
-    stones = [p for p in m.parts if p["note"] == "edge stone"]
-    assert {p["part"] for p in stones} <= {"98283", "3005"} and all(p["lo"][1] == 16 for p in stones)
-    assert sum(2 if p["part"] == "98283" else 1 for p in stones) == len(kerb)
-    lips = [p for p in m.parts if p["note"] == "edge grass lip"]
-    assert len(kerb) // 2 <= len(lips) < len(kerb), "the grass rolls over most of the kerb, not all"
+    depth = out["depth"]
+    assert set(depth) == ledge and set(depth.values()) <= {0, 1, 2}
+    # the outline moves: both a reach to the edge and a stop short; neighbours differ by a stud at most
+    assert 0 in depth.values() and len(set(depth.values())) == 3
+    for c in ledge:
+        for a, b in ((1, 0), (0, 1)):
+            n = (c[0] + a, c[1] + b)
+            if n in depth:
+                assert abs(depth[c] - depth[n]) <= 1, (c, n)
+    # the corners cut: two studs short within two of each corner
+    corners = {(0, 0), (w - 1, 0), (0, d - 1), (w - 1, d - 1)}
+    assert all(depth[c] == 2 for c in ledge if any(abs(c[0] - k[0]) + abs(c[1] - k[1]) <= 2 for k in corners))
+    edge = [p for p in m.parts if p["note"].startswith("edge")]
+    # flush tops: tiles over the reaching cells at the ground's level, earth tiles where it stops short; no slope,
+    # and round tiles only on the four corners
+    assert {p["part"] for p in edge} <= {"3005", "3004", "3070b", "3069b", "98138"}
+    assert sorted((round(p["lo"][0] / lib2.STUD), round(p["lo"][2] / lib2.STUD)) for p in edge
+                  if p["part"] == "98138") == sorted(corners)
+    grass = [p for p in edge if p["note"] == "edge grass"]
+    assert grass and all(round(p["lo"][1] / lib2.PLATE) == 5 and p["colour"] == lib2.OLIVE_GREEN for p in grass)
+    earth = [p for p in edge if p["note"] == "edge earth"]
+    assert all(round(p["lo"][1] / lib2.PLATE) == 2 and p["colour"] == lib2.DARK_TAN for p in earth)
+    # every ring cell covered once: a bank brick under grass, or earth
+    covered = sum(2 if p["part"] in ("3004", "3069b") else 1 for p in edge if p["note"] in ("edge grass", "edge earth"))
+    assert covered == len(ledge) + len(kerb)
+    bank = [p for p in edge if p["note"] == "edge bank"]
+    assert sum(p["colour"] == lib2.DARK_TAN for p in bank) >= 0.75 * len(bank)
     assert _clashes(m) == []
 
 

@@ -428,8 +428,13 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
   off the ridge board: a run of bricks hung under the beam between the halves, which the audit reads as the cap
   joining them (within its 2 LDU, box to box; at up to 3 LDU off the audit said "ridge gap"). The beam stands on
   the gables' middle rows (`snot_gable(..., exact=)` builds those columns up to its underside).
-- Tried and dropped after the critic (i2): tiles on a 3-wide beam with a turned finial on each end ("a wide flat
-  slab carrying cone spikes"; "a single row of double 45-degree slopes" asked).
+- Over three rows the cap's verge columns are in the boards' colour, so the grey ridge stops at the bargeboards
+  and the two boards meet over the apex in one brown cap (i10: "a flat grey strip running past the gable ends...
+  an official ridge stops at the bargeboards"). Finials only when asked for (`finials=True`).
+- Tried and dropped after the critics: tiles on a 3-wide beam with a turned finial on each end (i2: "a wide flat
+  slab carrying cone spikes"; "a single row of double 45-degree slopes" asked); a round brick and cone on every
+  ridge end (i8: "the same cone finial on every gable makes it look repetitive"; i10: "a spiky cone finial at
+  every end").
 
 ### A gable filled studs up to the roof line (`slope_gable`, `beam_roof(..., gable='slope')`)
 - Source: 21325 "Steps 213 to 230": under the bargeboards the gable's white infill ends in slopes, white 45-degree
@@ -438,8 +443,11 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
 - Here: on the gable wall's top a timber sill, then courses of 1-wide bricks, each as wide as the roof over it
   allows with 1 LDU to spare, each end a 33-degree 3 x 1 (4286) or a 45-degree 2 x 1 slope (3040b) running down and
   out under the halves; two rows symmetric about the middle in the timber's colour (posts); a ridge beam's middle
-  rows built up to its underside. Rows only partly under the halves (open above them to the beam) rise to the
-  lowest underside over them.
+  rows built up to its underside in timber wherever they stand alone over the plaster (a king post: in the
+  plaster's colour the critic saw "a column of white wall bricks poking up between the boards to the ridge", i8).
+  Rows only partly under the halves (open above them to the beam) rise to the lowest underside over them.
+- Two roofs side by side: where a lower roof's verge runs up toward a higher roof's (Pippin's apple store under
+  the house's eave), the two boards cross in an X from the front (i8); leave the lower roof's board off that verge.
 - Why: the SNOT gable (`snot_gable`), smooth plaster tiles on side studs, steps a whole stud each row; under the
   beam roof's boards the fresh critics saw it every time ("the white infill climbs in one-stud steps... a jagged
   staircase edge", i7; "the plaster fills the gable in visible stair-steps", i4). Its tops in the timber's colour
@@ -460,16 +468,27 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
   and went back to reddish brown). 'apple' and
   'apple_small' stand on a round trunk of 2 x 2 round bricks (the bark-dressed square trunk read as "square
   bricks stacked in steps"); 'apple': four limbs on two forks over a four-brick trunk; 'young_dense': the young
-  tree's two-leaf crowns clouded the same way.
+  tree's two-leaf crowns clouded the same way. `fill_studs` (on for the three apple sizes): every stud still bare
+  on a leaf, and every open stud of a limb's 4 x 4 hub, carries a five-petal plate (else a green round plate), so
+  no flat leaf or hub shows its studs: the hub's dark green round tiles and the 4 x 3s' bare studs read to the
+  fresh critic as "a flat disc of green plates with leaves pinned round the rim" (i8).
 
 ### A base's edge (`edge_rings`, `edge_course`)
 - Source: 21325's base (the main model's ground): low, its edge of earth-toned round tiles (19 dark tan 98138),
   sand green and olive plates and lime leaves at the rim, no tall skirt; 21318: the turf rolling over the edge in
   slopes facing out.
-- Here: the outer ring a ledge a plate over the earth, in patches a few studs long round the ring: pebbles (round
-  tiles and 1 x 1 tiles in dark tan and tan), grey stones, and the grass come down to the edge; the ring inside it a
-  dry-stone kerb a brick high of 1 x 2 embossed bricks (98283) in two greys and a dark tan; on the kerb the grass,
-  mostly rolled over it in cheese slopes turned out, here and there lying flat or in a tussock, so the bank's line
-  wanders: earth, pebbles, stone, grass from outside in, where a plain stack of bricks stood. (Pebbles in six
-  colours all round and one unbroken row of slopes read as "a picture frame"; one even ring of round tiles in two
-  tones over a dark brown rim, as "a display border".)
+- Here: an outline that moves, no border, every top flush. Round the outer ring, in patches of three to seven
+  studs, the ground reaches the very edge, stops a stud short or two, one step at a time from patch to patch;
+  within two studs of a corner it always stops two short, so the corners are cut and the outline never reads as a
+  rectangle. Where the ground reaches, the two outer rings are built a brick up in earth (a grey stone now and then
+  on a face that shows) under flush grass tiles (1 x 2 where they can); where it stops short, earth tiles a plate
+  high; the base's corner itself a round tile. The earth under it all is the base's own colour (dark tan).
+- Tried and dropped, after fresh critics: a stud-deep ragged edge of cheese slopes rolled over earth banks with a
+  round pebble one cell in four (i10: "a sawtooth of olive-green slopes at uneven heights, sprinkled with single
+  tan round plates... take the upward-pointing slopes off the rim"); a pebble ledge and a dry-stone kerb of grey
+  embossed bricks all round
+  (i8: "a framed, striped rectangle... layered like a cake: a dark tan edge, an unbroken ring of tan and grey round
+  tiles, a grey stone strip, then olive grass"); pebbles in six colours all round and one unbroken row of slopes
+  ("a picture frame"); one even ring of round tiles in two tones over a dark brown rim ("a display border"). 21325's
+  own edge has 19 dark tan round tiles, but its ground is a raised, irregular mound; on a flat rectangle the same
+  ring reads as a frame.

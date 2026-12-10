@@ -941,10 +941,13 @@ def slope_gable(m: Model, gx: int, y: int, z: int, depth: int, under, rng: rando
                     elif fits([(o1, 0.5, h0 + 14), (o1, f_out, h0 + 4)]):
                         ends[side] = ('3040b', rot, min(e, o1), (o1,))
             bricks = [i for i in seg if not (('hi' in ends and i == hi) or ('lo' in ends and i == lo))]
+            # a course of the ridge beam's rows alone, over the plaster's last: the king post, in timber (in the
+            # plaster's colour the fresh critic saw "a column of white wall bricks poking up between the boards")
+            king = all(i in exact for i in seg)
             for sub in _segments(bricks):
                 cols = {}
                 for i in sub:
-                    cols.setdefault(timber if i in post_rows else colour, []).append(i)
+                    cols.setdefault(timber if i in post_rows or king else colour, []).append(i)
                 for col, rows in cols.items():
                     for piece in _segments(rows):
                         seams = run(m, BRICK1, col, gx, h0 / PLATE, z + piece[0], len(piece), 'z', rng,
@@ -955,12 +958,11 @@ def slope_gable(m: Model, gx: int, y: int, z: int, depth: int, under, rng: rando
             for i in seg:
                 tops[i] = h1
         course += 1
-    # the ridge beam's posts up to its underside, in plates under the last brick
+    # the ridge beam's posts up to its underside, in plates under the last brick, in timber
     for i, hb in exact.items():
         plates = int(round((hb - tops[i]) / PLATE))
         if plates > 0:
-            _column(m, timber if i in post_rows else colour, gx, int(round(tops[i] / PLATE)), z + i, plates, rng,
-                    note='gable column')
+            _column(m, timber, gx, int(round(tops[i] / PLATE)), z + i, plates, rng, note='gable column')
     return {'courses': course, 'slopes': slopes, 'cells': {i for i in range(depth) if tops[i] > base}}
 
 
@@ -976,7 +978,7 @@ def _half_corner(a: float, n: int, pin_y: float, pin_z: float, front: bool, perp
 def beam_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str = 'slate', seed: int = 1,
               pitch: float = 45.0, overhang: int = 1, gable_overhang=1, gable_colour=WHITE,
               boards=DARK_BROWN, timber=DARK_BROWN, cap_colour=None, gable: str | None = 'snot',
-              board_rise: int = 3, finials: bool = True) -> dict:
+              board_rise: int = 3, finials: bool = False) -> dict:
     """A pitched roof as 21325 Medieval Blacksmith builds its own (ideas4, from the set's file): two halves on
     tilting hinges that stop short of the apex, a level ridge beam across the gables over their top edges under a
     cap of 45-degree slopes, and on each verge a bargeboard standing on the half's own edge studs.
@@ -1144,13 +1146,21 @@ def beam_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: 
                 m.on_stud('3062b', boards, fx, kb + 6, beam_rows[1] + 0.5, note='ridge finial')
                 m.on_stud('4589', capc, fx, kb + 9, beam_rows[1] + 0.5, note='ridge finial')
     else:
-        # over three rows: cheese slopes turned out on the outer two, a plate and tiles between: a rolled ridge
+        # over three rows: cheese slopes turned out on the outer two, a plate and tiles between: a rolled ridge;
+        # over the verges' columns in the boards' colour, so the ridge stops at the bargeboards and the two boards
+        # meet over the apex in one cap (the critic, i10: "a flat grey strip running past the gable ends... an
+        # official ridge stops at the bargeboards")
         for i in range(L):
-            m.add('54200', capc, x0 + i, kb + 2, beam_rows[0], 2, note='ridge cap')
-            m.add('54200', capc, x0 + i, kb + 2, beam_rows[2], 0, note='ridge cap')
-        run(m, PLATE1, capc, x0, kb + 2, beam_rows[1], L, 'x', rng, note='ridge cap')
-        x_t, n_t = (x0 + 1, L - 2) if fin else (x0, L)
+            c = boards if i in (0, L - 1) and made_in('54200', boards) else capc
+            m.add('54200', c, x0 + i, kb + 2, beam_rows[0], 2, note='ridge cap')
+            m.add('54200', c, x0 + i, kb + 2, beam_rows[2], 0, note='ridge cap')
+        run(m, PLATE1, capc, x0 + 1, kb + 2, beam_rows[1], L - 2, 'x', rng, note='ridge cap')
+        x_t, n_t = (x0 + 1, L - 2)
         run(m, TILE1, capc, x_t, kb + 3, beam_rows[1], n_t, 'x', rng, note='ridge cap')
+        for ex in (x0, x0 + L - 1):
+            m.add(PLATE1[1], boards, ex, kb + 2, beam_rows[1], note='ridge cap')
+            if not fin:
+                m.add(TILE1[1], boards, ex, kb + 3, beam_rows[1], note='ridge cap')
         if fin:
             for fx in (x0, x0 + L - 1):
                 m.add('3062b', boards, fx, kb + 3, beam_rows[1], note='ridge finial')
@@ -1885,13 +1895,14 @@ BRANCHING = {
     # ideas4, 21325's apple tree: a trunk a layer taller, four limbs on two forks (their ledges sprouting), each
     # crown clouded with 1 x 1 leaves on every free leaf stud and apples hung out through it
     'apple': dict(trunk=4, between=2, forks=[[(0, 30, 1), (2, 36, 2)], [(1, 34, 2), (3, 28, 1)]],
-                  cluster='full', tufts=4, fruit_out=3, ledge_tufts=True, round_trunk=True),
+                  cluster='full', tufts=4, fruit_out=3, ledge_tufts=True, round_trunk=True, fill_studs=True),
     # the young tree clouded the same way, where a full crown has no room
     'young_dense': dict(trunk=1, between=1, forks=[[(0, 22, 1), (2, 26, 1)], [(1, 20, 1), (3, 24, 1)]],
-                        cluster='hub', tufts=4, roots=False, fruit_out=1, ledge_tufts=True),
+                        cluster='hub', tufts=4, roots=False, fruit_out=1, ledge_tufts=True, fill_studs=True),
     # the same at orchard size, for a second tree in a row of them
     'apple_small': dict(trunk=2, between=1, forks=[[(0, 22, 1), (2, 26, 1)], [(1, 24, 1), (3, 20, 1)]],
-                        cluster='full', tufts=4, fruit_out=2, ledge_tufts=True, round_trunk=True),
+                        cluster='full', tufts=4, fruit_out=2, ledge_tufts=True, round_trunk=True,
+                        fill_studs=True),
 }
 FRUIT = {'apple': ('6141', ((RED, 3), (DARK_RED, 1))), 'blossom': ('33291', ((WHITE, 2), (BRIGHT_PINK, 3))),
          None: None}
@@ -2076,6 +2087,16 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
                             f'{tag} fruit') is not None:
                         n_out += 1
                         break
+        if sp.get('fill_studs'):
+            # every stud still bare on a leaf carries a small leaf: a five-petal plate (within its own stud), else
+            # a round plate in green (ideas4: the bare studs of the 4 x 3s read to the fresh critic as "a flat disc
+            # of green plates", where 21325's crown is all 1 x 1 leaves)
+            for li in laid:
+                for (dx, dz) in ((0, 0), (20, 20), (-20, 20), (20, 40), (-20, 40), (0, 60)):
+                    c = LIME if rng.random() < 0.45 else BRIGHT_GREEN
+                    if seat(local, li, '24866', c if made_in('24866', c) else GREEN, dx, dz,
+                            rng.choice((0, 90, 180, 270)), f'{tag} tuft') is None:
+                        seat(local, li, '6141', GREEN, dx, dz, 0, f'{tag} tuft')
         # the apples on the hub's inner studs, under the leaves
         if fr and sp.get('fruit', True) and spec != 'hub':
             spots = [(1, 1), (2, 1), (2, 2), (1, 2)]
@@ -2095,12 +2116,18 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
             # the hub's open studs: dark green round tiles, so the hub never shows as a bare brown platform of
             # studs (v29's orchard tree, seen from the hero). (Three-leaf plates there reached under the corner
             # leaves: the audit found one 1.2 LDU into a leaf.)
-            _x, y98, *_ = body('98138')
+            # (ideas4, fill_studs: five-petal plates in the crown's greens instead, within their own studs; the
+            # dark green tiles read to the fresh critic as "a flat disc of green plates")
+            cover = '24866' if sp.get('fill_studs') else '98138'
+            _x, y98, *_ = body(cover)
             for i in range(4):
                 for j in range(4):
                     o = ((hx - 1 + i) * STUD + STUD / 2, top * PLATE - y98, (hz - 1 + j) * STUD + STUD / 2)
-                    if fits(local, '98138', o, yaw(0)):
-                        local.add_at('98138', DARK_GREEN, o, yaw(0), note=f'{tag} hub leaf', check=False)
+                    d = rng.choice((0, 90, 180, 270)) if cover == '24866' else 0
+                    c = (rng.choice((LIME, BRIGHT_GREEN, BRIGHT_GREEN, GREEN)) if cover == '24866' else DARK_GREEN)
+                    if fits(local, cover, o, yaw(d)):
+                        local.add_at(cover, c if made_in(cover, c) else GREEN, o, yaw(d), note=f'{tag} hub leaf',
+                                     check=False)
 
     def items(local: Model) -> list:
         return [(p['part'], p['colour'], p['origin'], p['M'], p['note']) for p in local.parts]
@@ -2921,72 +2948,87 @@ def edge_rings(cells: set, skip: set = frozenset()) -> tuple:
 
 
 def edge_course(m: Model, cells: set, ledge: set, kerb: set, y: int, rng: random.Random,
-                stone=((DBG, 3), (LBG, 2), (DARK_TAN, 1)), pebbles=((DARK_TAN, 5), (TAN, 2)),
-                turf=OLIVE_GREEN, tufts: float = 0.0) -> dict:
-    """A base's edge as 21325 Medieval Blacksmith and 21318 Tree House finish theirs (ideas4): not a tall striped
-    skirt but a deliberate, stepped edge. On the earth at y (plates), the outer ring (ledge) is a pebble strip a
-    plate high: round tiles in earth tones (21325's base edge: dark tan round tiles), a grey stone now and then, a
-    grass tuft here and there; one stud in, the kerb: a dry-stone course a brick high of 1 x 2 embossed bricks
-    (98283, 21325's ground floor) in greys and a dark tan, joints wherever the run turns, and the grass rolling
-    over its top in cheese slopes turned out (21318's turf over the edge). So the edge reads, from outside in:
-    earth, pebbles, stone, grass. cells: the whole base (for which side is out). Returns {'top': the kerb's top in
-    plates (the ground's level), 'lip': y plates of the grass lip's top}."""
-    sm, pm = mix(*stone), mix(*pebbles)
-    # the ledge in patches along the ring, not one even row (the critic: "a uniform ring of round tiles... a
-    # display border"): pebbles, the grass come down to the edge, a grey stone; each patch a few studs long
-    cx = sum(c[0] for c in cells) / len(cells)
-    cz = sum(c[1] for c in cells) / len(cells)
-    kind = 'pebbles'
-    for c in sorted(ledge, key=lambda c: math.atan2(c[1] + 0.5 - cz, c[0] + 0.5 - cx)):
-        if rng.random() < 0.4:
-            kind = rng.choices(('pebbles', 'grass', 'stone'), (5, 3, 2))[0]
-        if tufts and rng.random() < tufts:
-            m.on_stud('32607', OLIVE_GREEN if made_in('32607', OLIVE_GREEN) else GREEN, c[0], y, c[1],
-                      rng.choice((0, 90, 180, 270)), note='edge tuft')
-            continue
-        if kind == 'grass':
-            part, col = ('3070b' if rng.random() < 0.7 else '98138'), turf
-        elif kind == 'stone':
-            part, col = '98138', rng.choice((DBG, LBG, DBG))
-        else:
-            part, col = ('98138' if rng.random() < 0.72 else '3070b'), pm(rng)
-        m.add(part, col if made_in(part, col) else DARK_TAN, c[0], y, c[1],
-              note='edge grass' if kind == 'grass' else 'edge pebbles')
+                bank=((DARK_TAN, 7), (DBG, 1)), turf=OLIVE_GREEN, earth=DARK_TAN) -> dict:
+    """A base's edge as 21325 Medieval Blacksmith and 21318 Tree House end their ground (ideas4): no border, an
+    outline that moves in and out, every top flush. On the earth at y (plates), round the outer ring (ledge) in
+    patches of three to seven studs, the ground runs out to the very edge (depth 0), stops a stud short (1) or two
+    (2), one step at a time from patch to patch; within two studs of a corner it always stops two short, so the
+    corners are cut. Where the ground reaches, the ring is built a brick up in earth (a grey stone now and then on
+    a face that shows) under flush grass tiles; where it stops short, earth tiles a plate high, the corner itself a
+    round tile. kerb: the ring inside the ledge. (ideas4's first three, a pebble ring and a dry-stone kerb all round,
+    then a stud-deep edge of cheese slopes and scattered round tiles, read to the fresh critics as "a display
+    border", "a framed, striped rectangle, layered like a cake" and "a sawtooth of olive-green slopes at uneven
+    heights, sprinkled with single tan round plates"; the critic of the third: "move the edge in and out by 2 to 4
+    studs, finish the top flush with tiles, keep the sides as calm layers of dark tan".) cells: the whole base
+    (for which side is out). Returns {'top': the ground's level in plates, 'depth': {ledge cell: 0-2}}."""
+    bm = mix(*bank)
+    tc = turf if made_in('3070b', turf) and made_in('3069b', turf) else GREEN
+    ec = earth if made_in('3070b', earth) and made_in('3069b', earth) else DARK_TAN
 
-    def out_dir(c):
+    def outs(c):
+        return [(a, b) for (a, b) in NB4 if (c[0] + a, c[1] + b) not in cells]
+
+    def along_of(c):
         for (a, b) in NB4:
             if (c[0] + a, c[1] + b) not in cells or (c[0] + a, c[1] + b) in ledge:
-                return (a, b)
-        return (0, 1)
-    # the stones: pair each kerb cell with its neighbour along the ring where it can, else a 1 x 1 brick
-    used = set()
-    for c in sorted(kerb):
-        if c in used:
+                return (1, 0) if b else (0, 1)
+        return (1, 0)
+
+    corners = {c for c in ledge if len(outs(c)) >= 2}
+    near_corner = {c for c in ledge if any(abs(c[0] - k[0]) + abs(c[1] - k[1]) <= 2 for k in corners)}
+    cx = sum(c[0] for c in cells) / len(cells)
+    cz = sum(c[1] for c in cells) / len(cells)
+    ring = sorted(ledge, key=lambda c: math.atan2(c[1] + 0.5 - cz, c[0] + 0.5 - cx))
+    # start the walk at a corner, so its forced depth meets the patches without a jump
+    k0 = next((i for i, c in enumerate(ring) if c in near_corner), 0)
+    ring = ring[k0:] + ring[:k0]
+    depth, d, left = {}, 2, 0
+    for c in ring:
+        if c in near_corner:
+            depth[c], d, left = 2, 2, 0
             continue
-        d = out_dir(c)
-        along = (1, 0) if d[1] else (0, 1)
-        n = (c[0] + along[0], c[1] + along[1])
-        col = sm(rng)
-        if n in kerb and n not in used and rng.random() < 0.85:
-            m.add('98283', col, c[0], y, c[1], 0 if along == (1, 0) else 1, note='edge stone')
-            used |= {c, n}
-        else:
-            m.add('3005', col, c[0], y, c[1], note='edge stone')
-            used.add(c)
-    # the grass over the stone: mostly rolled over it in cheese slopes, here and there lying flat or in a tuft, so
-    # the bank's line wanders (the first, one unbroken row of slopes, read as "a continuous olive bank")
-    tc = turf if made_in('54200', turf) else GREEN
-    for c in sorted(kerb):
-        r = rng.random()
-        if r < 0.68:
-            m.add('54200', tc, c[0], y + 3, c[1], OUT_ROT[out_dir(c)], note='edge grass lip')
-        elif r < 0.9:
-            m.add('3070b', tc if made_in('3070b', tc) else GREEN, c[0], y + 3, c[1], note='edge grass')
-        else:
-            m.add('3024', tc if made_in('3024', tc) else GREEN, c[0], y + 3, c[1], note='edge grass')
-            # a tussock (a three-leaf plate here reached into its neighbours' slopes)
-            m.on_stud('6141', tc if made_in('6141', tc) else GREEN, c[0], y + 4, c[1], note='edge grass')
-    return {'top': y + 3, 'lip': y + 5}
+        if left == 0:
+            d = max(0, min(2, d + rng.choice((-1, 1)))) if d != 2 else 1
+            left = rng.randint(3, 7)
+        left -= 1
+        depth[c] = d
+    # beside a corner's zone at least a stud short, so the outline steps a stud at a time all round (the walk's
+    # ends meet there)
+    for c in ledge - near_corner:
+        if any((c[0] + a, c[1] + b) in near_corner for a, b in NB4):
+            depth[c] = max(depth[c], 1)
+    # the ring inside: as deep as the deepest ledge cell beside it
+    kd = {k: max([depth[(k[0] + a, k[1] + b)] for a, b in NB4 if (k[0] + a, k[1] + b) in depth] or [0])
+          for k in kerb}
+    up = {c for c in ledge if depth[c] == 0} | {k for k in kerb if kd[k] <= 1}
+    low = (ledge | kerb) - up
+
+    def lay(cs, yy, one, two, colour_of, note):
+        # 1 x 2s along the ring where two neighbours share a colour, else 1 x 1s
+        used = set()
+        for c in sorted(cs):
+            if c in used:
+                continue
+            al = along_of(c)
+            n = (c[0] + al[0], c[1] + al[1])
+            col = colour_of(c)
+            if n in cs and n not in used and colour_of(n) == col and not {c, n} & corners:
+                m.add(two, col, c[0], yy, c[1], 0 if al == (1, 0) else 1, note=note)
+                used |= {c, n}
+            else:
+                m.add(one, col, c[0], yy, c[1], note=note)
+                used.add(c)
+
+    # a face shows where the cell outside it is low (or off the base): there a grey stone now and then
+    face = {c for c in up if any((c[0] + a, c[1] + b) not in cells or (c[0] + a, c[1] + b) in low
+                                 for a, b in NB4)}
+    stone = {c: bm(rng) if c in face else earth for c in up}
+    lay(up, y, '3005', '3004', lambda c: stone[c], 'edge bank')
+    lay(up, y + 3, '3070b', '3069b', lambda c: tc, 'edge grass')
+    for c in sorted(low & corners):
+        m.add('98138', ec, c[0], y, c[1], note='edge earth')            # the base's corner, rounded
+    lay(low - corners, y, '3070b', '3069b', lambda c: ec, 'edge earth')
+    return {'top': y + 3, 'depth': depth}
 
 
 def landscaped_base(m: Model, x: int, y: int, z: int, w: int, d: int, seed: int = 1,
