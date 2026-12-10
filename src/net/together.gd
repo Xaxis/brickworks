@@ -686,6 +686,74 @@ func join_as_guest(address: String, name: String) -> String:
 	return trouble
 
 
+## The name this side was in by as a guest before it signed in ("" for
+## none): what Build together's name field offers them to keep (reds10).
+var was_guest: String = ""
+## Asking op=member now: a second ask waits for none.
+var _becoming: bool = false
+## Whether the age question was answered 13 or over when the chat words were
+## last asked: answered since, they are asked again ([method become_member]).
+var _chat_over_13: Variant = null
+
+
+## Somebody in as a guest who signed in since (reds10): their account a member
+## of the session from now on, as api/together.js member makes it, the model,
+## what they put down and what is on its way all kept, never joined again.
+## The guest they were has left; their parts stay named as the guest's. Chat
+## opens once the account may chat (comments' rule: the age question answered,
+## 13 or over), and once it has answered since, the chat words are asked
+## again here. Called whenever the account changes; does nothing otherwise.
+## "" when done or nothing to do, or why not.
+func become_member() -> String:
+	if not live or _becoming or account == null or not account.signed_in():
+		return ""
+	var as_guest: bool = not guest.is_empty()
+	# A member already: the chat words asked again only once the age question
+	# was answered since they were last said, as no poll says them again.
+	if not as_guest and (chat_words.is_empty() or account.over_13 != true or _chat_over_13 == true):
+		return ""
+	_becoming = true
+	var token: String = _token
+	var asked: Dictionary = {"s": token}
+	if as_guest:
+		asked["pass"] = str(guest.get("pass", ""))
+	_chat_over_13 = account.over_13
+	var got: Array = await _ask("member", asked)
+	_becoming = false
+	if not live or token != _token:
+		return ""
+	if int(got[0]) != 200:
+		return _trouble(got, "Could not keep you in with your account")
+	var body: Dictionary = got[1]
+	if as_guest:
+		# What is on its way goes as the guest sent it, under their pass; from
+		# here on what this side puts down comes from the account's client,
+		# and is named as theirs (authorOf).
+		while _sending and live:
+			await get_tree().process_frame
+		if not live or token != _token:
+			return ""
+		was_guest = str(guest.get("name", ""))
+		guest = {}
+		_session_token = await account.access_token()
+		_client = _new_client()
+		_keep_place()
+		# A poll waiting with the pass is let go; the next asks as the account.
+		_poll_loop()
+	people = TogetherWords.people(body.get("people"))
+	_seen = str(body.get("seen", ""))
+	chat_words = str(body.get("chat", ""))
+	changed.emit()
+	if as_guest:
+		said.emit(String(TranslationServer.translate(
+			"You're in with your account now: everything you put down is still here, named as yours.")) \
+			if chat_words.is_empty() else String(TranslationServer.translate(
+			"You're in with your account now. Chat opens once you answer one question.")))
+	elif chat_words.is_empty():
+		said.emit(String(TranslationServer.translate("Chat is open: say hello to the others.")))
+	return ""
+
+
 ## In: the session's model opened here as [param body] (a join's answer) has
 ## it, as a guest when [param as_guest] is their pass ({} for an account).
 func _joined(token: String, body: Dictionary, by: Builder.Intent, rejoining: bool, as_guest: Dictionary) -> String:
@@ -756,6 +824,7 @@ func _joined(token: String, body: Dictionary, by: Builder.Intent, rejoining: boo
 	people = TogetherWords.people(body.get("people"))
 	_seen = str(body.get("seen", ""))
 	chat_words = str(body.get("chat", ""))
+	_chat_over_13 = account.over_13 if account != null and guest.is_empty() else null
 	_keep_place()
 	live = true
 	set_process(true)
@@ -938,6 +1007,8 @@ func _reset() -> void:
 	owns = false
 	link = ""
 	guest = {}
+	was_guest = ""
+	_chat_over_13 = null
 	link_off = false
 	_who_of_client.clear()
 	_names_seen.clear()
@@ -3677,7 +3748,9 @@ func _tell_page() -> void:
 		"held": hold_sends, "looks": looks_shown(),
 		# togetherguest: in as a guest (by the name typed, never the pass), the
 		# link off, and who put each part down that another put down.
-		"guest": str(guest.get("name", "")), "link_off": link_off, "made_by": _made_by_words()}), true)
+		"guest": str(guest.get("name", "")), "link_off": link_off, "made_by": _made_by_words(),
+		# reds10: the guest's name this side was in by before it signed in.
+		"was_guest": was_guest}), true)
 
 
 ## Each part another put down, by uid, named as theirs: what a check reads.
@@ -3756,14 +3829,16 @@ func _answer_page() -> void:
 func _ask(op: String, body: Dictionary, timeout: float = 20.0) -> Array:
 	# A guest's pass (togetherguest), or the account's sign-in; joining as a
 	# guest asks with neither (_authorization).
+	# A guest becoming a member (reds10) asks with the account's sign-in,
+	# while every other ask goes on with the pass until the answer is in.
 	var session: String = ""
-	if not guest.is_empty():
+	if not guest.is_empty() and op != "member":
 		session = str(guest.get("pass", ""))
 	elif op != "guest_join":
 		session = await account.access_token() if account != null else ""
 		if session.is_empty():
 			return [401, {"error": "Sign in to build together."}]
-	if session != _session_token and op != "guest_join":
+	if session != _session_token and op != "guest_join" and op != "member":
 		_session_token = session
 		if not _pending.is_empty():
 			_keep_pending()
@@ -3859,10 +3934,10 @@ func _ask_page(op: String, body: Dictionary, session: String, timeout: float) ->
 
 
 ## The authorization a request carries with [param session]: a guest's pass
-## ("Guest", api/together.js GUEST_PASS) while this side is in as one, else
-## the account's sign-in.
+## ("Guest", api/together.js GUEST_PASS) while this side is in as one and asks
+## with it, else the account's sign-in (a guest becoming a member asks so).
 func _authorization(session: String) -> String:
-	return ("Guest " if not guest.is_empty() else "Bearer ") + session
+	return ("Guest " if not guest.is_empty() and session == str(guest.get("pass", "")) else "Bearer ") + session
 
 
 func _page_headers(session: String) -> Dictionary:

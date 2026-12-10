@@ -23300,3 +23300,67 @@ msgstr "La photo vedette n’a pas pu être dessinée : un rendu est-il en cours
 
 msgid "The model changed while its Hero was drawn: press again."
 msgstr "Le modèle a changé pendant le dessin de sa photo vedette : appuyez à nouveau."
+
+msgid "Build it with a friend"
+msgstr "Construire avec un ami"
+
+msgid "Starts a Build together session and copies its link to send"
+msgstr "Lance une session Construire ensemble et copie son lien à envoyer"
+
+msgid "The link is copied: send it to a friend, and you build this together, live."
+msgstr "Le lien est copié : envoyez-le à un ami, et vous construisez ensemble, en direct."
+
+msgid "You're in with your account now: everything you put down is still here, named as yours."
+msgstr "Vous êtes maintenant là avec votre compte : tout ce que vous avez posé est encore là, à votre nom."
+
+msgid "You're in with your account now. Chat opens once you answer one question."
+msgstr "Vous êtes maintenant là avec votre compte. Le chat s’ouvre dès que vous avez répondu à une question."
+
+msgid "Chat is open: say hello to the others."
+msgstr "Le chat est ouvert : dites bonjour aux autres."
+
+msgid "Sign in to chat"
+msgstr "Se connecter pour discuter"
+
+msgid "You stay in this build, with every part you put down still yours"
+msgstr "Vous restez dans cette construction, et chaque pièce posée reste la vôtre"
+
+msgid "You stay in this build, and every part you put down stays yours. Chat opens once you are in and have answered one question."
+msgstr "Vous restez dans cette construction, et chaque pièce posée reste la vôtre. Le chat s’ouvre une fois connecté, après une question."
+
+msgid "Could not keep you in with your account"
+msgstr "Impossible de vous garder ici avec votre compte"
+
+msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link: it shows them the model, and they join with just a name, no account needed. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
+msgstr "Construisez ce modèle avec quelqu'un d'autre, en direct, chacun dans son navigateur ou dans l'application. Démarrez une session et envoyez-lui son lien : il lui montre le modèle, et la personne vous rejoint avec un simple nom, sans compte. Chacun voit les pièces de l'autre au fur et à mesure, et votre Annuler ne reprend que les vôtres."
+# fixit: Fix it, the fix for a model that would not stand, in one line with
+# its reason (src/ui/fix_offer.gd, Strengthen.offer).
+msgid "Fix it"
+msgstr "Réparer"
+
+msgid "Fixed: %s"
+msgstr "Réparé : %s"
+
+msgid "Fix it adds %s"
+msgstr "Réparer ajoute %s"
+
+msgid "The model changed: check its stability again"
+msgstr "Le modèle a changé : vérifiez de nouveau sa stabilité"
+
+msgid "Ties the %s to the %s: then it holds %sx the load"
+msgstr "Relie %s à %s : il tient alors %s fois la charge"
+
+msgid "Ties the %s to the %s: then nothing levers it"
+msgstr "Relie %s à %s : plus rien ne fait alors levier dessus"
+
+msgid "Props the %s from below: then it holds %sx the load"
+msgstr "Soutient %s par-dessous : il tient alors %s fois la charge"
+
+msgid "Props the %s from below: then nothing levers it"
+msgstr "Soutient %s par-dessous : plus rien ne fait alors levier dessus"
+
+msgid "Pins the %s on a second line: then it cannot turn"
+msgstr "Fixe %s par un axe sur une deuxième ligne : il ne peut alors plus tourner"
+
+msgid "Puts a foot under the side it tips toward: then it stands, %s studs inside"
+msgstr "Pose un pied sous le côté où il bascule : il tient alors debout, à %s tenons en deçà"

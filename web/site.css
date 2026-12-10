@@ -1611,7 +1611,8 @@ dialog.keep-panel.at-foot::backdrop { background: var(--scrim); }
 .model small.moves, .model small.owned.all { color: var(--ink); font-weight: 600; }
 .model small.owned { color: var(--ink-soft); }
 /* Its "· Build it" (canbuild): over the card's link, which covers the card
-   (.model .open::after), a link of its own, 24 px tall to press. */
+   (.model .open::after), a link of its own, 24 px tall under a mouse and
+   by finger a 44-point box round it (the "targets" lists below). */
 .model small.owned .build-it, .post-owned .build-it {
 	position: relative; z-index: 1; display: inline-block; min-height: 24px; line-height: 24px;
 	color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-strong);
@@ -3293,7 +3294,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
-		.beta-bar .tester) { position: relative; }
+		.beta-bar .tester, .model small.owned .build-it, .post-owned .build-it) { position: relative; }
 	:where(a.pill, button.pill, summary.pill, label.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
 		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
@@ -3301,7 +3302,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
-		.beta-bar .tester)::after, .table th .sort::before {
+		.beta-bar .tester, .model small.owned .build-it, .post-owned .build-it)::after, .table th .sort::before {
 		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
 		height: var(--control-h); min-height: 100%; transform: translate(-50%, -50%);
 	}
@@ -3358,6 +3359,11 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	   title's link and the like button lay over it: 34 points). */
 	.post-made { height: calc(1.45em + 24px); padding-block: 12px; margin-block: -8px -4px; pointer-events: none; }
 	.post-made > .made { padding-block: 12px; margin-block: -12px; pointer-events: auto; }
+	/* And its line of what you own (canbuild): Build it's box (above) reaches
+	   10 over and under its 24 px line, so the line's clip does too, drawn
+	   where it was; a touch on the room round its words goes through. */
+	.post-owned { padding-block: 10px; margin-block: -12px -10px; pointer-events: none; }
+	.post-owned > * { pointer-events: auto; }
 	/* A post's name and title clip their own words (one line, a "…"; two
 	   lines), and a clip cuts the box round them: the name's own room is
 	   its padding, the title's reaches up from its foot over the picture's

@@ -121,6 +121,11 @@ class Report extends RefCounted:
 	## there is no pose to weigh, rather than weigh the same again: on
 	## Orthanc that was 2 s of its 4.8 (bigmodels2).
 	var balance: Balance.Report = null
+	## ...and the tree of what holds what it was weighed by (Balance.past):
+	## Fix it reads what comes off with a weak joint from it rather than read
+	## the model's joints again, a third of its look on the corner shop
+	## (fixit). Its lattice and library let go of: only the tree is kept.
+	var tree: Balance = null
 
 	func is_stable() -> bool:
 		return risks.is_empty()
@@ -620,15 +625,28 @@ class Weighing extends RefCounted:
 ## weighs: a stud pressed on holds whatever presses it, and a joint fails by
 ## being levered or pulled off.
 func _weigh_margins(bricks: Array, graph: Dictionary, report: Report) -> void:
-	_margins_from(_weigher().measure(bricks, [], null, graph), bricks, graph, report)
+	var weigher: Balance = _weigher()
+	_margins_from(weigher.measure(bricks, [], null, graph), bricks, graph, report)
+	report.tree = _tree_of(weigher)
 
 
 ## [method _weigh_margins] a slice a frame (Balance.measure_paced): what
 ## [method check_stepped] weighs Stress's and Check stability's margins with.
 func _weigh_margins_paced(bricks: Array, graph: Dictionary, report: Report, pace: FramePace) -> void:
-	var weighed: Balance.Report = await _weigher().measure_paced(bricks, graph, pace)
+	var weigher: Balance = _weigher()
+	var weighed: Balance.Report = await weigher.measure_paced(bricks, graph, pace)
 	if not stopped:
 		_margins_from(weighed, bricks, graph, report)
+		report.tree = _tree_of(weigher)
+
+
+## [param weigher] kept as the tree of what holds what (Report.tree): what it
+## read the model with let go of.
+static func _tree_of(weigher: Balance) -> Balance:
+	weigher.lattice = null
+	weigher.library = null
+	weigher.stop = null
+	return weigher
 
 
 ## The Balance [method _weigh_margins] weighs with, set as this judge is.

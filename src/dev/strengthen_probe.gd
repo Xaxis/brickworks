@@ -223,7 +223,7 @@ func _model(name: String, text: String) -> void:
 	var fix: Variant = panel.get("fix")
 	_check("Strengthen is offered: \"%s\"" % shown.get("offer", ""), fix != null
 		and bool(shown.get("strengthen", false))
-		and str(shown.get("offer", "")).begins_with("Strengthen adds "))
+		and str(shown.get("offer", "")).contains(". Fix it adds "))
 	if fix == null:
 		return
 	var parts: Array = fix.get("parts")
@@ -386,7 +386,7 @@ func _tips_whole() -> void:
 		and str(shown["tips"]).begins_with("The whole model tips over"))
 	_check("...and with no row stepped to, offers a foot: \"%s\"" % shown["offer"], fix != null
 		and str(fix.get("kind")) == "foot" and bool(shown["strengthen"])
-		and str(shown["offer"]).begins_with("Strengthen adds ")
+		and str(shown["offer"]).contains(". Fix it adds ")
 		and str(shown["offer"]).contains("under its right side, down to "))
 	# The walk's own press: its first row, a joint that holds.
 	await _click(panel.call("controls_by_name").get("stress_row_0"))
