@@ -380,6 +380,9 @@ import {
   sweepPhotos, uploadsLeft,
 } from "./_builds.js";
 import { compareTimes } from "./_time_order.js";
+// A model's and a set's page drawn first by its own CSS, the site's sheets
+// named so that no browser waits for them (seo2).
+import { firstScreenHere } from "./_critical.js";
 
 export const MAX_MODEL_BYTES = 2 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 600 * 1024;
@@ -2925,8 +2928,8 @@ async function read(request, response) {
     // page keeps the half minute the checks were written for; asked with
     // kept=1, the way a real one is kept, for tools/web/pagecache_probe.mjs
     // to take one down on a preview.
-    const drawn = speak(() => sharePage(origin, id, page, versions, shown, publicMark(mark), ordered, next, counted,
-      lists, parts, lang, words, clipShown(origin, id, clip, versions[0], lang === "en" ? "" : `/${lang}`)));
+    const drawn = firstScreenHere(speak(() => sharePage(origin, id, page, versions, shown, publicMark(mark), ordered, next, counted,
+      lists, parts, lang, words, clipShown(origin, id, clip, versions[0], lang === "en" ? "" : `/${lang}`))));
     const asReal = !tests || request.query?.kept === "1";
     if (!asReal) return html(response, 200, drawn);
     if (own?.listed !== true || own?.barred === true) return html(response, 200, drawn, { cache: TESTS_CACHE });
@@ -3179,8 +3182,8 @@ async function setPage(response, origin, id, tests = false, lang = "en") {
   const text = await storeFile(entry).catch(() => null);
   const parts = text ? partsOf(entry.file, Buffer.from(text)) : null;
   const next = { by: [], like: setsBeside(await librarySets(libraryOf(tests)), entry), gallery: [] };
-  return html(response, 200, speak(() => sharePage(origin, id, setModel(entry, { authors: authorsIn(text), steps: fileSteps(text) }),
-    [], null, null, [], next, null, undefined, parts, lang, words)), { cache: tests ? TESTS_CACHE : SET_PAGE_CACHE });
+  return html(response, 200, firstScreenHere(speak(() => sharePage(origin, id, setModel(entry, { authors: authorsIn(text), steps: fileSteps(text) }),
+    [], null, null, [], next, null, undefined, parts, lang, words))), { cache: tests ? TESTS_CACHE : SET_PAGE_CACHE });
 }
 
 /// A set's pictures, each drawn by the app's own renderer
@@ -3399,8 +3402,8 @@ async function catalogSetPage(response, origin, number, lang = "en") {
   const lots = entry.lots ? catalogLots(rows) : null;
   const inside = entry.inside.map(([one, n]) => [catalogSet(one), n]).filter(([one]) => one);
   const next = catalogBeside(catalogue.sets, entry).map((one) => catalogCard(one, by));
-  return html(response, 200, inLanguage(lang, words, () => catalogPage({ origin, entry, chrome: siteChrome(lang),
-    held: by.get(entry.set.toLowerCase()) || null, inside, next, lots: lots ? lots.lots : [], cardHtml, lang, words })),
+  return html(response, 200, firstScreenHere(inLanguage(lang, words, () => catalogPage({ origin, entry, chrome: siteChrome(lang),
+    held: by.get(entry.set.toLowerCase()) || null, inside, next, lots: lots ? lots.lots : [], cardHtml, lang, words }))),
   { cache: CATALOG_CACHE });
 }
 
