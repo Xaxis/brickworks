@@ -405,6 +405,10 @@ for page in .vercel/output/static/*.html; do
   overrides="$overrides${overrides:+,}\"$name.html\": { \"path\": \"$name\", \"contentType\": \"text/html; charset=utf-8\" }"
 done
 echo "deploy: pages at /${pages//|/, /}"
+# So a route that rewrites to one of these pages names its bare address
+# (/live, /de/together): its .html file is found at nothing else, and a dest
+# of /live.html answered every watch page with the site's 404 until
+# invitepage found it (2026-12-09; tests/test_invite_page.py).
 # The landing page and the download page in German, French and Spanish
 # (tools/site_lang.py): /de is de/index.html, /de/download de/download.html,
 # each .html address and a trailing slash redirected below. A folder of
@@ -667,8 +671,8 @@ $docs_moved
     { "src": "/oembed/?", "dest": "/api/share?op=oembed" },
     { "src": "/u/([a-z0-9-]{3,24})/?", "dest": "/api/people?op=page&handle=\$1" },
     { "src": "/c/([A-Za-z0-9]{10})/?", "dest": "/api/people?op=list_page&id=\$1" },
-    { "src": "/live/[A-Za-z0-9]{12}/?", "dest": "/live.html" },
-    { "src": "/together/[A-Za-z0-9_-]{32}/?", "dest": "/together.html",
+    { "src": "/live/[A-Za-z0-9]{12}/?", "dest": "/live" },
+    { "src": "/together/[A-Za-z0-9_-]{32}/?", "dest": "/together",
       "headers": $invite_headers },
     { "src": "/library/fig/(fig-[0-9]{6})[.]page[.]webp", "dest": "/api/share?op=fig_photo&fig=\$1&as=page" },
     { "src": "/library/fig/(fig-[0-9]{6})[.]webp", "dest": "/api/share?op=fig_photo&fig=\$1&as=card" },
@@ -688,8 +692,8 @@ $docs_moved
     { "src": "/($langs)/u/([a-z0-9-]{3,24})/?", "dest": "/api/people?op=page&handle=\$2&lang=\$1" },
     { "src": "/($langs)/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})/?", "dest": "/api/share?op=set&id=\$2&lang=\$1" },
     { "src": "/($langs)/c/([A-Za-z0-9]{10})/?", "dest": "/api/people?op=list_page&id=\$2&lang=\$1" },
-    { "src": "/($langs)/live/[A-Za-z0-9]{12}/?", "dest": "/\$1/live.html" },
-    { "src": "/($langs)/together/[A-Za-z0-9_-]{32}/?", "dest": "/\$1/together.html",
+    { "src": "/($langs)/live/[A-Za-z0-9]{12}/?", "dest": "/\$1/live" },
+    { "src": "/($langs)/together/[A-Za-z0-9_-]{32}/?", "dest": "/\$1/together",
       "headers": $invite_headers },
     { "src": "/talk/?", "dest": "/api/people?op=talk_page" },
     { "src": "/talk[.]rss", "dest": "/api/people?op=talk_rss" },
