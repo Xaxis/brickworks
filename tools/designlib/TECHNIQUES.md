@@ -400,15 +400,17 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
   degrees), a 1 x 6 tile (6636) on it, all reddish brown, the panel's own plates reddish brown too, so panel edge,
   brick side and tile read as one band about 48 LDU deep. Its eave end runs on past the roof: under it an inverted
   curved slope (24201) and an inverted 45 (3665a) make a bracket, a curved-top brick (6091) turns up at the tip.
-- Here: on each half's verge columns, every row from the eave to the beam's corner, a run of 1-wide bricks and
-  tiles over the panel (two plates proud of the slates), the eave's last two studs a curved slope (11477) easing
-  down: one straight band in one colour, panel edge, brick and tile, 48 LDU as 21325's. The panel is laid in the
-  boards' colour, as 21325's: a fascia line along the eave. A verge two studs out (`gable_overhang` 2) also hangs a
-  1-wide brick under the panel (not under the top two rows, where the halves' hung bricks would meet), so the
-  gable's stepped top under the roof is hidden; one stud out, the face's top shows under the board.
-- Tried and dropped after the first fresh critic (i2): two plates and a tile over the panel with the hung brick
-  (64 LDU) and a kicked foot past the eave (an inverted 45 under, a curved slope turned up): "thick, stepped stacks
-  of plates that fan out like the pages of a book", "a curled hook".
+- Here: on each half's verge columns, every row from the eave to the beam's corner, one straight run in one
+  colour: `board_rise` plates (1, flush with the slates; 3, 21325's brick, two plates proud) and tiles over the
+  panel. The panel is laid in the boards' colour, as 21325's: a fascia line along the eave. A verge two studs out
+  (`gable_overhang` 2, or a pair for the low and high ends) also hangs a 1-wide brick under the panel (not under
+  the top two rows, where the halves' hung bricks would meet) and a ridge-board brick under the beam's end
+  between the two boards' tops, so the gable's stepped top under the roof is hidden and the apex closed; one stud
+  out the face's top shows under the board (a hung brick there would meet the face's tiles).
+- Tried and dropped, after fresh critics: two plates and a tile over the panel with the hung brick and a kicked
+  foot past the eave (i2: "thick, stepped stacks of plates that fan out like the pages of a book", "a curled
+  hook"); 21325's brick and tile with a curved slope easing the eave end (i4: "thick separate slabs", "they kink
+  partway down, they flare out at the bottom": the curved slope stands a plate over the tiles).
 
 ### A ridge beam over both halves (`beam_roof`)
 - Source: 21325 "Steps 150 to 309", "Step 308": the halves stop about four studs apart; across the gables a level
@@ -436,7 +438,8 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
 - Here: techlib2's limbs on hinges kept (a curved trunk of corner rounds on their sides was not tried in the
   time), each crown now clouded the way 21325's is: a three-leaf or five-petal plate on every free stud of every
   leaf (lime, green, bright green), apples (red round plates) hung out on the leaves' studs as well as on the hub,
-  and five-petal sprouts on each fork's open studs (the critic's "flat ledge halfway up"). 'apple' and
+  and five-petal sprouts on each fork's open studs, the fork's plate in the leaves' dark green (the critic's "flat
+  brown plates across the trunk like shelves"). 'apple' and
   'apple_small' stand on a round trunk of 2 x 2 round bricks (the bark-dressed square trunk read as "square
   bricks stacked in steps"); 'apple': four limbs on two forks over a four-brick trunk; 'young_dense': the young
   tree's two-leaf crowns clouded the same way.
@@ -445,8 +448,10 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
 - Source: 21325's base (the main model's ground): low, its edge of earth-toned round tiles (19 dark tan 98138),
   sand green and olive plates and lime leaves at the rim, no tall skirt; 21318: the turf rolling over the edge in
   slopes facing out.
-- Here: the outer ring a pebble ledge a plate over the earth (round tiles and 1 x 1 tiles in dark tan and tan); the
-  ring inside it a dry-stone kerb a brick high of 1 x 2 embossed bricks (98283) in two greys and a dark tan; on the
-  kerb the grass, mostly rolled over it in cheese slopes turned out, here and there lying flat or in a tussock, so
-  the bank's line wanders: earth, pebbles, stone, grass from outside in, where a plain stack of bricks stood. (The
-  first pebbles in six colours and one unbroken row of slopes read as "a picture frame".)
+- Here: the outer ring a ledge a plate over the earth, in patches a few studs long round the ring: pebbles (round
+  tiles and 1 x 1 tiles in dark tan and tan), grey stones, and the grass come down to the edge; the ring inside it a
+  dry-stone kerb a brick high of 1 x 2 embossed bricks (98283) in two greys and a dark tan; on the kerb the grass,
+  mostly rolled over it in cheese slopes turned out, here and there lying flat or in a tussock, so the bank's line
+  wanders: earth, pebbles, stone, grass from outside in, where a plain stack of bricks stood. (Pebbles in six
+  colours all round and one unbroken row of slopes read as "a picture frame"; one even ring of round tiles in two
+  tones over a dark brown rim, as "a display border".)

@@ -455,16 +455,30 @@ def test_beam_roof_halves_meet_a_ridge_beam_under_bargeboards(depth: int) -> Non
     for lean in (True, False):
         half = [p for p in panels if (p["M"][2][1] > 0) == lean]
         assert min(_box_gap(b, p) for b in board for p in half) <= 2.0
-    # the bargeboards: brick and tiles on both verges of both halves, one colour, tilted with their half
-    boards = [p for p in m.parts if p["note"] in ("bargeboard", "bargeboard end")]
+    # the bargeboards: plates and tiles (board_rise 1) on both verges of both halves, one colour, tilted with their
+    # half, no brick
+    boards = [p for p in m.parts if p["note"] == "bargeboard"]
     assert {p["colour"] for p in boards} == {lib2.DARK_BROWN}
     assert {round(p["lo"][0] / lib2.STUD) for p in boards} == {-1, 10}
     assert {p["M"][2][1] > 0 for p in boards} == {True, False}
-    assert any(p["part"] in lib2.BRICK1.values() for p in boards) and any(p["part"] == "11477" for p in boards)
+    kinds = {p["part"] for p in boards}
+    assert kinds & set(lib2.PLATE1.values()) and kinds & set(lib2.TILE1.values())
+    assert not kinds & set(lib2.BRICK1.values())
     assert _clashes(m) == []
     again = lib2.Model("again")
     lib2.beam_roof(again, 0, 10, 0, 10, depth, "slate", seed=3)
     assert again.ldr_lines() == m.ldr_lines()
+    # 21325's brick (board_rise 3), and a verge two studs out at the high end: a brick hung under its panel and a
+    # ridge-board brick under the beam's end, closing the apex; the low end, one stud out, hangs nothing
+    deep = lib2.Model("deep")
+    lib2.beam_roof(deep, 0, 10, 0, 10, depth, "slate", seed=3, board_rise=3, gable_overhang=(1, 2))
+    assert deep.problems == []
+    bricks = [p for p in deep.parts if p["note"] == "bargeboard" and p["part"] in lib2.BRICK1.values()]
+    hung = [p for p in bricks if p["lo"][0] >= 11 * lib2.STUD - 1 and p["hi"][1] < kb * lib2.PLATE]
+    assert {round(p["lo"][0] / lib2.STUD) for p in bricks} == {-1, 11} and hung
+    ends = [p for p in deep.parts if p["note"] == "ridge board" and round(p["lo"][0] / lib2.STUD) == 11]
+    assert ends and not [p for p in deep.parts if p["note"] == "ridge board" and round(p["lo"][0] / lib2.STUD) < 1]
+    assert _clashes(deep) == []
 
 
 @pytest.mark.parametrize("size", ["apple", "apple_small", "young_dense"])
@@ -499,8 +513,12 @@ def test_edge_course_steps_from_pebbles_to_stone_to_grass() -> None:
     lib2.fill(m, cells - ledge - kerb, 2, lib2.DARK_TAN, rng, "brick", note="base fill")
     assert out == {"top": 5, "lip": 7}
     assert m.problems == [] and m.floating() == []
+    # the ledge in patches: pebbles in two earth tones and grey stones, and the grass come down to the edge
     pebbles = [p for p in m.parts if p["note"] == "edge pebbles"]
-    assert len(pebbles) == len(ledge) and {p["colour"] for p in pebbles} <= {lib2.DARK_TAN, lib2.TAN}
+    down = [p for p in m.parts if p["note"] == "edge grass" and p["lo"][1] == 16]
+    assert len(pebbles) + len(down) == len(ledge) and pebbles and down
+    assert {p["colour"] for p in pebbles} <= {lib2.DARK_TAN, lib2.TAN, lib2.DBG, lib2.LBG}
+    assert {p["colour"] for p in down} == {lib2.OLIVE_GREEN}
     stones = [p for p in m.parts if p["note"] == "edge stone"]
     assert {p["part"] for p in stones} <= {"98283", "3005"} and all(p["lo"][1] == 16 for p in stones)
     assert sum(2 if p["part"] == "98283" else 1 for p in stones) == len(kerb)

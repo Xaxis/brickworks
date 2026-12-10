@@ -878,7 +878,8 @@ def _half_corner(a: float, n: int, pin_y: float, pin_z: float, front: bool, perp
 
 def beam_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str = 'slate', seed: int = 1,
               pitch: float = 45.0, overhang: int = 1, gable_overhang=1, gable_colour=WHITE,
-              boards=DARK_BROWN, timber=DARK_BROWN, cap_colour=None, gable: str | None = 'snot') -> dict:
+              boards=DARK_BROWN, timber=DARK_BROWN, cap_colour=None, gable: str | None = 'snot',
+              board_rise: int = 1) -> dict:
     """A pitched roof as 21325 Medieval Blacksmith builds its own (ideas4, from the set's file): two halves on
     tilting hinges that stop short of the apex, a level ridge beam across the gables over their top edges under a
     cap of 45-degree slopes, and on each verge a bargeboard standing on the half's own edge studs.
@@ -973,7 +974,6 @@ def beam_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: 
         local = Model('half')
         rows = list(range(row - (n - 1), row + overhang + 1)) if front else list(range(row - overhang, row + n))
         top_row = rows[0] if front else rows[-1]
-        eave_row = rows[-1] if front else rows[0]
         for hx in hinge_xs:
             local.add('3938', DBG, hx, y + 1, row, 0 if front else 2, note=f'{style} hinge top')
         woven(local, {(x0 + i, r) for i in range(L) for r in rows}, y + 3, boards, rng, note=f'{style} panel')
@@ -987,15 +987,20 @@ def beam_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: 
             _dress(local, st, style, x0 + 1, L - 2, y + 5, r, 1 if front else 0, rng, topmix, k)
         # the bargeboards: every row, a brick run and tiles over the panel, the eave's two studs a curved slope
         z_lo, z_n = min(rows), len(rows)
-        e_lo = eave_row - 1 if front else eave_row          # the two cells at the eave end
         for vx in (x0, x0 + L - 1):
             if hang[vx]:
                 # not under the top two rows: there the two halves' hung bricks meet down between them
                 run(local, BRICK1, boards, vx, y, z_lo + 2 if front else z_lo, z_n - 2, 'z', rng, note='bargeboard')
-            run(local, BRICK1, boards, vx, y + 5, z_lo, z_n, 'z', rng, note='bargeboard')
-            t_lo, t_n = (z_lo, z_n - 2) if front else (z_lo + 2, z_n - 2)
-            run(local, TILE1, boards, vx, y + 8, t_lo, t_n, 'z', rng, note='bargeboard')
-            local.add('11477', boards, vx, y + 8, e_lo, 0 if front else 2, note='bargeboard end')
+            # one straight run to the eave (a curved slope on its last two studs, a plate taller than the tiles,
+            # read to the critic as a kink and a flare): board_rise plates under the tiles (3: 21325's brick)
+            if board_rise == 3:
+                run(local, BRICK1, boards, vx, y + 5, z_lo, z_n, 'z', rng, note='bargeboard')
+            else:
+                seams = frozenset()
+                for q in range(board_rise):
+                    seams = run(local, PLATE1, boards, vx, y + 5 + q, z_lo, z_n, 'z', rng, avoid=seams,
+                                note='bargeboard')
+            run(local, TILE1, boards, vx, y + 5 + board_rise, z_lo, z_n, 'z', rng, note='bargeboard')
         R = _rx(a if front else -a)
         pin = (0.0, pin_y, pf if front else pb)
         for p in local.parts:
@@ -1015,9 +1020,11 @@ def beam_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: 
     for i in range(L):
         m.add({3: '3623', 4: '3710'}[W], boards, x0 + i, kb, beam_rows[0], 1, note='ridge beam')
     # the ridge board hung under it between the halves' top ends (21325's ridge stands on round-brick posts
-    # down between its halves): a brick deep, the posts' rows wide, from post to post (outside the gables it would
-    # meet the gable face's tiles)
-    for seg in _segments(list(range(x + 1, x + length - 1))):
+    # down between its halves): a brick deep, the posts' rows wide, from post to post, and on a verge two studs out
+    # under the beam's end too, closing the apex between the two bargeboards' top ends (one stud out it would meet
+    # the gable face's tiles)
+    cols = list(range(x + 1, x + length - 1)) + [vx for vx in (x0, x0 + L - 1) if hang[vx]]
+    for seg in _segments(sorted(cols)):
         for r in post_rows:
             run(m, BRICK1, boards, seg[0], kb - 3, r, len(seg), 'x', rng, note='ridge board')
     seams = set()
@@ -1757,13 +1764,13 @@ BRANCHING = {
     # ideas4, 21325's apple tree: a trunk a layer taller, four limbs on two forks (their ledges sprouting), each
     # crown clouded with 1 x 1 leaves on every free leaf stud and apples hung out through it
     'apple': dict(trunk=4, between=2, forks=[[(0, 30, 1), (2, 36, 2)], [(1, 34, 2), (3, 28, 1)]],
-                  cluster='full', tufts=4, fruit_out=3, ledge_tufts=True, round_trunk=True),
+                  cluster='full', tufts=4, fruit_out=3, ledge_tufts=True, round_trunk=True, ledge=DARK_GREEN),
     # the young tree clouded the same way, where a full crown has no room
     'young_dense': dict(trunk=1, between=1, forks=[[(0, 22, 1), (2, 26, 1)], [(1, 20, 1), (3, 24, 1)]],
-                        cluster='hub', tufts=4, roots=False, fruit_out=1, ledge_tufts=True),
+                        cluster='hub', tufts=4, roots=False, fruit_out=1, ledge_tufts=True, ledge=DARK_GREEN),
     # the same at orchard size, for a second tree in a row of them
     'apple_small': dict(trunk=2, between=1, forks=[[(0, 22, 1), (2, 26, 1)], [(1, 24, 1), (3, 20, 1)]],
-                        cluster='full', tufts=4, fruit_out=2, ledge_tufts=True, round_trunk=True),
+                        cluster='full', tufts=4, fruit_out=2, ledge_tufts=True, round_trunk=True, ledge=DARK_GREEN),
 }
 FRUIT = {'apple': ('6141', ((RED, 3), (DARK_RED, 1))), 'blossom': ('33291', ((WHITE, 2), (BRIGHT_PINK, 3))),
          None: None}
@@ -1989,8 +1996,10 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
         # the fork's ledge: a 2 x 6 across the trunk toward the sides its limbs leave by, the hinges on its end
         # rows a stud clear of the trunk climbing on between them (a tipped hinge's foot swings in 2 LDU)
         along_z = fork[0][0] % 2 == 0
-        m.add('3795', REDDISH_BROWN, x if along_z else x - 2, h, z - 2 if along_z else z, 1 if along_z else 0,
-              note='fork')
+        # (ideas4: the apple sizes lay it in the leaves' dark green, so with its sprouts it reads as foliage, not
+        # the critic's "flat brown plates across the trunk like shelves")
+        m.add('3795', sp.get('ledge', REDDISH_BROWN), x if along_z else x - 2, h, z - 2 if along_z else z,
+              1 if along_z else 0, note='fork')
         tree.append(_obb_of('3795', m.parts[-1]['M'], m.parts[-1]['origin']))
         h += 1
         for (k, tilt, logs) in fork:
@@ -2802,15 +2811,26 @@ def edge_course(m: Model, cells: set, ledge: set, kerb: set, y: int, rng: random
     earth, pebbles, stone, grass. cells: the whole base (for which side is out). Returns {'top': the kerb's top in
     plates (the ground's level), 'lip': y plates of the grass lip's top}."""
     sm, pm = mix(*stone), mix(*pebbles)
-    for c in sorted(ledge):
-        r = rng.random()
-        if r < tufts:
+    # the ledge in patches along the ring, not one even row (the critic: "a uniform ring of round tiles... a
+    # display border"): pebbles, the grass come down to the edge, a grey stone; each patch a few studs long
+    cx = sum(c[0] for c in cells) / len(cells)
+    cz = sum(c[1] for c in cells) / len(cells)
+    kind = 'pebbles'
+    for c in sorted(ledge, key=lambda c: math.atan2(c[1] + 0.5 - cz, c[0] + 0.5 - cx)):
+        if rng.random() < 0.4:
+            kind = rng.choices(('pebbles', 'grass', 'stone'), (5, 3, 2))[0]
+        if tufts and rng.random() < tufts:
             m.on_stud('32607', OLIVE_GREEN if made_in('32607', OLIVE_GREEN) else GREEN, c[0], y, c[1],
                       rng.choice((0, 90, 180, 270)), note='edge tuft')
             continue
-        col = pm(rng)
-        part = '98138' if r < 0.72 else '3070b'
-        m.add(part, col if made_in(part, col) else DARK_TAN, c[0], y, c[1], note='edge pebbles')
+        if kind == 'grass':
+            part, col = ('3070b' if rng.random() < 0.7 else '98138'), turf
+        elif kind == 'stone':
+            part, col = '98138', rng.choice((DBG, LBG, DBG))
+        else:
+            part, col = ('98138' if rng.random() < 0.72 else '3070b'), pm(rng)
+        m.add(part, col if made_in(part, col) else DARK_TAN, c[0], y, c[1],
+              note='edge grass' if kind == 'grass' else 'edge pebbles')
 
     def out_dir(c):
         for (a, b) in NB4:
