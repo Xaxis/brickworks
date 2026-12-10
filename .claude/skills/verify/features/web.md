@@ -3839,9 +3839,11 @@ plan with Claude as the client.
   kinds' names) drawn into each language's `gallery.html` (`galleryFilled`,
   web/card.js `pickParts`, the drawing web/models.js `drawShelves` uses),
   `#pick` shown, the card `data-served`, its picture eager and
-  `fetchpriority="high"` from `/img/home/` with the home's; /library and
-  the gallery's other copies left as they are. The log says `the gallery's
-  pick <id> on 4 pages` (or `NO pick`). In the browser the served card
+  `fetchpriority="high"` from `/img/home/` with the home's, and the
+  month's challenge line over it (card.js `challengeLineHtml`, else it
+  pushed the pick down at 1280); /library and the gallery's other copies
+  left as they are. The log says `the gallery's pick <id> and its
+  challenge line on 4 pages` (or `NO pick`). In the browser the served card
   stays until `?op=shelves` answers, then is drawn again around the same
   `<img>` (no picture asked twice, no blank); another tab, a question in
   the address or shelves that could not be read take it away.
