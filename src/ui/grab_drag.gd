@@ -1725,6 +1725,7 @@ func _process(_delta: float) -> void:
 	# An edit, a press and a part's shape coming wake it.
 	if grab == null and chain == null and _swinging == null and _falling.is_empty() \
 			and _laying == null and _settling == null and _readying < 0 and _copying == null \
+			and _pacing == null \
 			and _shapes_reading < 0 \
 			and _lay_task < 0 and (world == null or (is_ready() and (not show_marks or _mark_warmed))) \
 			and (unread_shapes.is_empty() or not Wake.owed(_unread_looked_at)) \
@@ -1923,10 +1924,48 @@ func _ready_ahead() -> void:
 	if grab != null or is_ready() or now - _changed_at < READY_AFTER_MS:
 		return
 	if OS.has_feature("nothreads"):
-		_ready_now()
+		# A slice a frame on this thread: read here in one frame, the joints
+		# held the window after every edit (_read_paced).
+		if _pacing == null:
+			_read_paced()
 		return
 	_read_off_thread()
 	_copy_step()
+
+
+## The reading ahead a slice a frame under way where there are no threads
+## (_read_paced): asked to stop when the model changes or a press reads now.
+var _pacing: WorkerTasks.Stop = null
+
+
+## The joints read ahead a slice a frame on this thread, where there are no
+## threads: what a reading on a worker is where there are (_read_off_thread).
+## Read in one frame (_ready_now), the corner shop's 797 parts held the window
+## 0.7 to 0.9 s 250 ms after every edit and Orthanc's 10,101 5.9 to 7.6 s
+## (paceweigh, 2026-12-10). The model changed or another opened before it is
+## done, it stops and is read again once the model stands still; a press
+## meanwhile reads at once (_ready_now), stopping it.
+func _read_paced() -> void:
+	var stop := WorkerTasks.Stop.new()
+	_pacing = stop
+	var revision: int = world.revision
+	var pace := ModelPace.new(world, builder.lattice, stop, &"grab.read")
+	var started: int = Time.get_ticks_msec()
+	var part_ids: Dictionary = {}
+	for brick: BrickWorld.Brick in world.bricks():
+		part_ids[brick.part_id] = true
+	var unread: Dictionary = _unknown_shapes(part_ids.keys())
+	var read: Array = await GrabDrag._read_all_paced(world, library, builder.lattice, scenery,
+		builder.locked.duplicate(), stop, pace)
+	pace.ended()
+	if _pacing == stop:
+		_pacing = null
+	if stop.asked() or read[0] == null or not is_instance_valid(world) or world.revision != revision:
+		return
+	_adopt([read[0], read[1], read[2], Time.get_ticks_msec() - started, read[3], read[4]], revision)
+	unread_shapes = unread
+	ready_off_thread = false
+	_read_shapes_ahead(part_ids.keys())
 
 
 ## The reading on a worker taken in once it is done, kept when it is of the
@@ -2107,6 +2146,10 @@ func _ready_for_session() -> void:
 ## reading, and two at once run the same code on two threads. Otherwise
 ## read here, on this thread.
 func _ready_now() -> void:
+	# A reading ahead a slice a frame stopped: this one is whole now.
+	if _pacing != null:
+		_pacing.ask()
+		_pacing = null
 	# A copy under way made whole, and its reading begun and waited for, as
 	# a reading begun at once would have been.
 	_copy_step(true)
@@ -2206,11 +2249,15 @@ func read_again() -> void:
 static func _read_all(from: BrickWorld, parts: PartLibrary, cells: BrickLattice,
 		floor_ids: Dictionary, held: Dictionary, stop: WorkerTasks.Stop = null) -> Array:
 	var clock: int = Time.get_ticks_msec()
+	var lap: int = Time.get_ticks_usec()
 	var bodies: Bodies = Bodies.read(from, parts, cells, floor_ids, held, stop)
+	FrameLaps.add(&"grab.bodies", lap)
 	if stop != null and stop.asked():
 		return [null, null, null, {}, {}]
 	# Pinions in racks, read here too, not on the press.
+	lap = Time.get_ticks_usec()
 	bodies.racks()
+	FrameLaps.add(&"grab.racks", lap)
 	var took: Dictionary = {"bodies": Time.get_ticks_msec() - clock}
 	clock = Time.get_ticks_msec()
 	var judge := Balance.new()
@@ -2223,7 +2270,51 @@ static func _read_all(from: BrickWorld, parts: PartLibrary, cells: BrickLattice,
 	if stop != null and stop.asked():
 		return [null, null, null, {}, {}]
 	took["balance"] = Time.get_ticks_msec() - clock
+	return _read_rest(from, parts, floor_ids, bodies, judge, took)
+
+
+## [method _read_all] a slice a frame on the window's own thread, where there
+## are no threads (_read_paced): the bodies and the balance read by
+## Bodies.read_paced and Balance.prepare_paced, the frame given back whenever
+## [param pace]'s slice is spent. In one frame the corner shop's held the
+## window 0.7 to 0.9 s after every edit, Orthanc's 5.9 to 7.6 s (paceweigh).
+## [null, ...] when [param stop] was asked meanwhile.
+static func _read_all_paced(from: BrickWorld, parts: PartLibrary, cells: BrickLattice,
+		floor_ids: Dictionary, held: Dictionary, stop: WorkerTasks.Stop, pace: FramePace) -> Array:
+	var clock: int = Time.get_ticks_msec()
+	var bodies: Bodies = await Bodies.read_paced(from, parts, cells, floor_ids, held, stop, pace)
+	if pace.due():
+		await pace.next()
+	if stop.asked():
+		return [null, null, null, {}, {}]
+	var lap: int = Time.get_ticks_usec()
+	bodies.racks()
+	FrameLaps.add(&"grab.racks", lap)
+	var took: Dictionary = {"bodies": Time.get_ticks_msec() - clock}
 	clock = Time.get_ticks_msec()
+	var judge := Balance.new()
+	judge.library = parts
+	judge.lattice = cells
+	judge.floor_ids = floor_ids
+	judge.stop = stop
+	if pace.due():
+		await pace.next()
+	if stop.asked() or not await judge.prepare_paced(from.bricks(), pace):
+		judge = null
+	if pace.due():
+		await pace.next()
+	if stop.asked():
+		return [null, null, null, {}, {}]
+	took["balance"] = Time.get_ticks_msec() - clock
+	return _read_rest(from, parts, floor_ids, bodies, judge, took)
+
+
+## The rest of [method _read_all] once the bodies and the balance are read:
+## the gear trains and the hoses' bends.
+static func _read_rest(from: BrickWorld, parts: PartLibrary, floor_ids: Dictionary, bodies: Bodies,
+		judge: Balance, took: Dictionary) -> Array:
+	var clock: int = Time.get_ticks_msec()
+	var lap: int = Time.get_ticks_usec()
 	# The gear trains, read once for every grab of a gear (Grab._gears): the
 	# anchors are the ground.
 	var mechanism: Mechanism = null
@@ -2245,10 +2336,13 @@ static func _read_all(from: BrickWorld, parts: PartLibrary, cells: BrickLattice,
 		mechanism = Mechanism.build(list, ground)
 		mechanism.join_universals(bodies.universals(), bodies)
 	took["gears"] = Time.get_ticks_msec() - clock
+	FrameLaps.add(&"grab.gears", lap)
 	clock = Time.get_ticks_msec()
+	lap = Time.get_ticks_usec()
 	# Each hose's bend, for the drag that bends it (FlexFollow).
 	var fits: Dictionary = FlexFollow.fit_all(from, parts, bodies)
 	took["hoses"] = Time.get_ticks_msec() - clock
+	FrameLaps.add(&"grab.hoses", lap)
 	return [bodies, judge, mechanism, took, fits]
 
 
