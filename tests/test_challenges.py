@@ -153,7 +153,9 @@ def test_the_admin_sets_a_test_one_only_when_asked() -> None:
     part = ADMIN[ADMIN.index("async function setChallenge("):ADMIN.index("async function endChallenge(")]
     assert 'const tests = String(request.query?.tests || "") === "1";' in part
     assert "test: tests" in part
-    assert "keyed([...(record.p || []), ...(record.s || [])])" in part
+    # The set's parts and its spares, as every set's box is counted (canbuild,
+    # api/_owned.js setHolds; tests/test_set_holds.py).
+    assert "setHolds(record, { spares: true })" in part
 
 
 def test_the_stand_in_answers_what_the_api_asks() -> None:

@@ -48,6 +48,8 @@ import { askToSignIn, call, nameFirst, signedIn } from "/account.js";
 import { altCardSaid, appAt, counted, langAt, modelCard, number, pictureOf, say, told } from "/card.js";
 import { ago } from "/kit.js";
 import { start3d } from "/start3d.js";
+// How much of each version's and alternate build's model they own (canbuild).
+import "/owned.js";
 
 const SET = /^[A-Za-z0-9][A-Za-z0-9.-]{0,29}$/;
 // A list's link (api/_mylists.js): ten letters and digits.

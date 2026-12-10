@@ -1610,6 +1610,28 @@ dialog.keep-panel.at-foot::backdrop { background: var(--scrim); }
 /* How much of it the signed-in person's collection holds, and what moves. */
 .model small.moves, .model small.owned.all { color: var(--ink); font-weight: 600; }
 .model small.owned { color: var(--ink-soft); }
+/* Its "· Build it" (canbuild): over the card's link, which covers the card
+   (.model .open::after), a link of its own, 24 px tall to press. */
+.model small.owned .build-it, .post-owned .build-it {
+	position: relative; z-index: 1; display: inline-block; min-height: 24px; line-height: 24px;
+	color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-strong);
+}
+/* Never the yellow: the screen's one yellow stays the page's own (onecta). */
+.model small.owned .build-it:hover, .post-owned .build-it:hover { text-decoration-color: currentColor; }
+/* A build post's line of what the person owns of it (canbuild), under how
+   it was made: one quiet line, the share in the ink of words, held to one
+   line as the post's others are. */
+.post-owned {
+	margin: -2px 0 0; overflow: hidden; color: var(--ink-soft); font-size: var(--t-small); line-height: 24px;
+	white-space: nowrap; text-overflow: ellipsis;
+}
+.post-owned.all > span { color: var(--ink); font-weight: 600; }
+/* A model's page, under its Build it (canbuild): how much of it they own,
+   and Missing N parts, which opens the Parts tab with Missing chosen. */
+.owned-line { margin: var(--s-2) 0 0; color: var(--ink-soft); font-size: var(--t-small); line-height: 1.5; }
+.owned-line.all { color: var(--ink); font-weight: 600; }
+.owned-line > span { color: var(--ink); font-weight: 600; }
+.owned-line a { display: inline-block; min-height: 24px; color: var(--ink); font-weight: 600; }
 /* Its numbers on that line, after its size: likes (where the like is not
    a button), builds and comments, each an icon and a count. The card used
    to end in a row of them, which held only an empty heart on every card. */

@@ -49,6 +49,10 @@
 //                            lists of only those (the Parts tab's What
 //                            you're missing, ownedparts); with v=N, of
 //                            version N's; never kept by the CDN
+//   GET  ?op=owned&ids=A,B   with the session: how much of each model the
+//                            person owns, as the gallery's cards count it
+//                            (canbuild: the feed's posts, a model's page);
+//                            only ever their own; never kept by the CDN
 //   GET  ?op=scene&id=X      /m/X/scene.json: the model packed for its page's
 //                            3D view (api/_parts.js sceneOf), every part's
 //                            place, turn and colour, its geometry in the
@@ -298,7 +302,7 @@ import { originOf } from "./_oauth.js";
 import {
   ASSISTANT_TAGS, KINDS, LICENCES, MADES, MINE_SORTS, MOVES, NOTICE, PAGE_KEPT, PAGE_TAGS, SCORE, SHELF, SIZES, SORTS, STYLES, TESTS_CACHE,
   forgetPages, keptFor, madeMarked, tagged,
-  Unacceptable, WINDOWS, cardOf,
+  Unacceptable, WINDOWS, canBuild, cardOf,
   cleanDescription, cleanKind, cleanLicence, cleanTags, count, escapeHtml, isTechnic, kindLabel,
   LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesHtml, partFacts,
   inLanguage, SITE_LANGS, asText, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey,
@@ -2725,6 +2729,7 @@ async function read(request, response) {
   if (op === "catalog_fig") return figPageAnswer(response, origin, String(request.query?.fig || ""), String(request.query?.lang || "en"));
   if (op === "fig_photo") return figPhoto(response, String(request.query?.fig || ""), String(request.query?.as || "card"));
   if (op === "parts_missing") return partsMissing(request, response, origin, id);
+  if (op === "owned") return ownedShares(request, response, origin);
   if (op === "sitemap_index") return sitemapIndex(response, origin);
   if (op === "sitemap_models") return sitemapOfModels(response, origin, String(request.query?.lang || ""));
   if (op === "sitemap_sets") return sitemapOfSets(response, origin, String(request.query?.n || ""), String(request.query?.lang || "en"));
@@ -3463,6 +3468,59 @@ async function partsMissing(request, response, origin, id) {
   return response.status(200).json(missingAnswer(parts, held, said, String(request.query?.lang || "en")));
 }
 
+/// The most models op=owned counts at once: a feed's page and its pick.
+export const MOST_OWNED_ASKED = 60;
+
+/// How much of each of the models asked (ids=A,B,C, at most
+/// MOST_OWNED_ASKED) the person signed in owns (canbuild): the home feed's
+/// posts, this week's pick, a model's page; every place a model is shown
+/// that the gallery's list (gallery_models, which says it of its own cards)
+/// does not answer. Counted as those cards are (supabase/canbuild.sql
+/// owned_shares_of: their pool against each model's needs, part and colour
+/// by part and colour, the app's Collection.coverage and SetRanking rules),
+/// kept per person and model until their collection or the model changes,
+/// their pool counted again first when their collection changed
+/// (api/_owned.js freshPool). {collection, shares: {id: {pieces, have,
+/// shaped}}, unknown}: a model not counted (no needs kept, not published,
+/// never one) is left out; no collection is {collection: false, shares:
+/// {}}. The account is the session's alone, never a parameter: nobody's
+/// share is ever told to anybody else. Never kept by anything between.
+/// Before canbuild.sql is applied it says so ({counted: false}) and the
+/// pages show nothing.
+async function ownedShares(request, response, origin) {
+  response.setHeader("Cache-Control", "no-store");
+  const fail = (status, error) => response.status(status).json({ error });
+  const ids = [...new Set(String(request.query?.ids ?? "").split(",").map((one) => one.trim()).filter(Boolean))];
+  if (!ids.length || ids.length > MOST_OWNED_ASKED || !ids.every((one) => ID.test(one))) {
+    return fail(400, `ids is 1 to ${MOST_OWNED_ASKED} models' links, ten letters and digits each, between commas`);
+  }
+  let claims;
+  try {
+    claims = await verify(bearer(request), request);
+  } catch (trouble) {
+    return fail(trouble?.status || 401, trouble?.message || "Sign in to see how much of it you own.");
+  }
+  const pool = await freshPool(claims.sub, origin);
+  if (!pool) return response.status(200).json({ collection: false, shares: {} });
+  const unknown = Array.isArray(pool.unknown) ? pool.unknown.length : Number(pool.unknown) || 0;
+  let kept;
+  try {
+    kept = await db("rpc/owned_shares_of", { method: "POST", body: { account: claims.sub, models: ids } });
+  } catch (trouble) {
+    if (!/: 404$/.test(String(trouble?.message || ""))) throw trouble;
+    return response.status(200).json({ collection: true, counted: false, shares: {}, unknown });
+  }
+  const shares = {};
+  for (const id of ids) {
+    const one = kept && typeof kept === "object" ? kept[id] : null;
+    const pieces = Number(one?.pieces);
+    if (!one || !Number.isInteger(pieces) || pieces < 1) continue;
+    const have = Math.min(Math.max(Number(one.have) || 0, 0), pieces);
+    shares[id] = { pieces, have, shaped: Math.min(Math.max(Number(one.shaped) || 0, have), pieces) };
+  }
+  return response.status(200).json({ collection: true, shares, unknown });
+}
+
 /// op=parts_missing's answer when they have a collection: model [parts]
 /// (partsOf) less what [held] holds ({held, unknown}: heldOf), [said] its
 /// id, versions and name first; in [lang] as /m/X/parts.json is. Its own
@@ -3599,6 +3657,10 @@ async function gallery(request, response, origin) {
   // gallery_models asks itself once supabase/made_with_shown.sql is
   // applied. Before, its rows say nothing shown, and none is listed.
   if (asked.made === "assistant") rows = rows.filter((row) => row.made_with_shown === true);
+  // I can build now (canbuild): the list is in the order of the share they
+  // own, the largest first, so what they can build is its head, cut where
+  // a share falls under CAN_BUILD; the next page goes on from there.
+  if (said.can) rows = rows.filter((row) => canBuild(row.owned));
   const mades = tabs ? await madesOffered(Boolean(said.tests), asked.made === "assistant" ? rows : null) : null;
   // Signed in: nothing of anybody they blocked (supabase/block.sql). A
   // page may then hold fewer; the next is where it was.

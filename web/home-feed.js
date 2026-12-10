@@ -27,8 +27,14 @@
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
   appAt, avatarHtml, counted, escapeHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic, motionsHtml, number,
-  personOf, photoSrc, pictureOf, saidLineHtml, saidUnderTitle, say,
+  ownedHtml, personOf, photoSrc, pictureOf, saidLineHtml, saidUnderTitle, say,
 } from "./card.js";
+
+/// A build post's line of how much of it the person signed in owns
+/// (canbuild): "You have 87% · Build it", from half up, as a gallery card
+/// says it (card.js ownedHtml), or "" (signed out, under half, not
+/// counted). The same line web/owned.js puts into a post drawn without it.
+export const postOwnedHtml = (owned, id) => ownedHtml(owned, { id, tag: "p", className: "post-owned" });
 
 /// The cards the deploy writes into the page: a laptop's first two rows of
 /// three, a phone's first three screens. The rest come from the answers.
@@ -206,7 +212,12 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
   const open = `<a class="cta ghost small go-studio" href="${escapeHtml(appAt(`view=${id}`))}" data-verb="open">`
     + `<span class="go-long">${escapeHtml(say("Open in the studio"))}</span>`
     + `<span class="go-short" aria-hidden="true">${escapeHtml(say("Studio"))}</span></a>`;
-  return `<article class="post build" data-kind="build" data-id="${id}"${pick ? ' data-pick="yes"' : ""}${mine ? ' data-mine="yes"' : ""} aria-labelledby="post-${id}">`
+  // Asked as the person (mine=1) with a collection: how much of it they own
+  // was counted, whatever it is; web/owned.js asks for a post without.
+  const pieces = Number(model.owned?.pieces);
+  const counted_ = Number.isInteger(pieces) && pieces > 0
+    ? ` data-owned="${Math.min(Math.max(Number(model.owned.have) || 0, 0), pieces)}/${pieces}"` : "";
+  return `<article class="post build" data-kind="build" data-id="${id}"${pick ? ' data-pick="yes"' : ""}${mine ? ' data-mine="yes"' : ""}${counted_} aria-labelledby="post-${id}">`
     + headHtml(model.by, `${escapeHtml(what)}${when ? ` · ${when}` : ""}`, { author: String(model.author || "") })
     + `<div class="post-pic"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true" data-scene="/m/${id}/scene.json">${image}</a>`
     + `${marks.length ? `<div class="marks">${marks.join("")}</div>` : ""}`
@@ -214,6 +225,7 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     + `<span class="word" aria-hidden="true">3D</span></button></div>`
     + `<div class="post-words"><h3 class="post-title" id="post-${id}"><a href="${page}">${escapeHtml(name)}</a></h3>`
     + madeHtml(model, { size })
+    + postOwnedHtml(model.owned, id)
     + `<div class="post-acts">${acts}<span class="post-go">${open}${more}</span></div>${saidHtml(id, said, model.comments)}</div></article>`;
 }
 

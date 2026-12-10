@@ -47,6 +47,8 @@ import { appAt, brokenSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, nu
 import { PAGE_SIZE, pageAsked, pager } from "/pager.js";
 import { openShare, saidAct, sheetFor } from "/share-sheet.js";
 import { startTabs } from "/tabs.js";
+// How much of each entry's model they own (canbuild).
+import "/owned.js";
 
 const $ = (id) => document.getElementById(id);
 
