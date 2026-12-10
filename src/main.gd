@@ -11936,7 +11936,7 @@ func _save_seller_pack(to: String) -> String:
 	if pdf.begin("", read):
 		pages = await read.read_all(_booklet_out.source(), func(page: RefCounted) -> void:
 			if cover[0] == null:
-				cover[0] = drawer.one_page(page, SELLER_COVER_DPI / 25.4)
+				cover[0] = drawer.one_page_png(page, SELLER_COVER_DPI / 25.4)
 			pdf.page(page), 0 if web else 8)
 	var bytes: PackedByteArray = pdf.finish(read.title) if pages > 0 else PackedByteArray()
 	_pdf_missed = pdf.missed_said()
@@ -11945,14 +11945,14 @@ func _save_seller_pack(to: String) -> String:
 	var stock: Inventory = Inventory.of(_world, _library, _store.scenery)
 	var listed: Dictionary = ShopLists.rebrickable_csv(stock)
 	var check: String = ShopLists.rebrickable_check(stock)
+	var drawn: bool = cover[0] is PackedByteArray and not (cover[0] as PackedByteArray).is_empty()
 	var files: Array = [[stem + ".pdf", bytes]]
-	if cover[0] is Image:
-		files.append([stem + "_cover.png", BookletPng.with_dpi((cover[0] as Image).save_png_to_buffer(),
-			SELLER_COVER_DPI / 25.4)])
+	if drawn:
+		files.append([stem + "_cover.png", cover[0]])
 	files.append([stem + "_rebrickable.csv", str(listed["text"]).to_utf8_buffer()])
 	if not check.is_empty():
 		files.append([stem + "_check.txt", check.to_utf8_buffer()])
-	var ok: bool = pages > 0 and pdf.ok() and cover[0] is Image
+	var ok: bool = pages > 0 and pdf.ok() and drawn
 	var zip := ZIPPacker.new()
 	if ok and zip.open(part) == OK:
 		for file: Array in files:
