@@ -1774,16 +1774,22 @@
 					"tip": "Comments pinned to the model's parts, kept with it, and a new one on the part selected"
 				},
 				{
-					"name": "challenge",
-					"words": "This month's challenge…",
-					"key": "",
-					"tip": "The challenge open now: its rules ticked on this model as you build, and Publish to enter"
-				},
-				{
-					"name": "challenge_enter",
-					"words": "Enter the challenge…",
-					"key": "",
-					"tip": "Open Share: Enter there publishes and enters it in one press"
+					"submenu": "challenges",
+					"words": "Challenge",
+					"items": [
+						{
+							"name": "challenge",
+							"words": "This month's challenge…",
+							"key": "",
+							"tip": "The challenge open now: its rules ticked on this model as you build, and Publish to enter"
+						},
+						{
+							"name": "challenge_enter",
+							"words": "Enter the challenge…",
+							"key": "",
+							"tip": "Open Share: Enter there publishes and enters it in one press"
+						}
+					]
 				},
 				{
 					"line": true
