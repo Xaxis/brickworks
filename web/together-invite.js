@@ -7,11 +7,12 @@
 // them, and who invites, by the name a visitor may be shown or none ("a
 // builder"). It draws the model in 3D (web/live3d.js, built from
 // tools/viewer/live.js) and offers Join the build, which opens the studio on
-// /app?together=<secret>: the studio's door asks a person signed out to sign
-// in for it, saying whose build of what they join, and joins once they are
-// in (Main._together_door). A link nobody made, an ended session and a
-// person the designer took out are said in place of Join; the designer and
-// somebody already in it are offered Back to the build.
+// /app?together=<secret>: the studio asks a person signed out their name,
+// and that is all joining takes (togetherguest, Main._together_guest_ask),
+// or the door signs them in. A link nobody made, an ended session, a person
+// the designer took out and a link the designer turned off are said in place
+// of Join; the designer and somebody already in it are offered Back to the
+// build.
 //
 // Every word goes on the page as text. window.brickworksInvite is what a
 // check reads (tools/web/invite_flow.mjs): the state the page is in, what it
@@ -171,6 +172,11 @@ async function open() {
       join: say("Back to the build") });
   } else if (state.you === "in") {
     card("in", { title, line: say("You are in this build already."), join: say("Back to the build") });
+  } else if (answer.off === true) {
+    // The designer turned the link off (togetherguest): nobody new joins by it.
+    state.off = true;
+    card("off", { title, line: say("The designer turned this link off, so nobody new can join by it just now."),
+      other: { words: say("See the gallery"), href: `${langAt()}/gallery` } });
   } else {
     card("invited", { title, line: invitedBy(state.by), join: say("Join the build") });
     acted("together.invite_open");

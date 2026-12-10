@@ -4757,8 +4757,8 @@ msgstr "Enviar"
 msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link: it shows them the model, and they join once signed in. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
 msgstr "Construye este modelo con otra persona, en directo, cada uno en su propio navegador o en la aplicación. Inicia una sesión y envíale su enlace: le muestra el modelo, y se une al iniciar sesión. Cada uno ve las piezas del otro a medida que se colocan, y tu Deshacer solo deshace las tuyas."
 
-msgid "Send this link to whoever you are building with. It shows them the model and who invites them, and they join once signed in, until you end the session. The model stays yours and saves as usual."
-msgstr "Envía este enlace a quien construya contigo. Le muestra el modelo y quién lo invita, y se une al iniciar sesión, hasta que termines la sesión. El modelo sigue siendo tuyo y se guarda como siempre."
+msgid "Send this link to whoever you are building with. It shows them the model and who invites them, and they join with just a name or signed in, until you end the session or turn the link off. The model stays yours and saves as usual."
+msgstr "Envía este enlace a quien construya contigo. Le muestra el modelo y quién lo invita, y se une solo con un nombre o con su cuenta, hasta que termines la sesión o desactives el enlace. El modelo sigue siendo tuyo y se guarda como siempre."
 
 msgid "End the session"
 msgstr "Terminar la sesión"
@@ -4772,8 +4772,8 @@ msgstr "Lo seleccionado, o los datos del modelo"
 msgid "Who is building with you, and the chat"
 msgstr "Quién construye contigo, y el chat"
 
-msgid "Anyone with this link sees the build and can sign in to join you."
-msgstr "Quien tenga este enlace ve la construcción y puede iniciar sesión para unirse."
+msgid "Anyone with this link sees the build and can join you."
+msgstr "Quien tenga este enlace ve la construcción y puede unirse."
 
 msgid "here"
 msgstr "aquí"
@@ -22915,3 +22915,69 @@ msgstr "No se pudo guardar ahora. Inténtalo de nuevo en un minuto."
 
 msgid "Tell the others your name: Build together, on the right."
 msgstr "Di tu nombre a los demás: Construir juntos, a la derecha."
+
+msgid "Shown only to the others in this build. Chat opens once you sign in."
+msgstr "Solo lo ven los demás en esta construcción. El chat se abre cuando inicies sesión."
+
+msgid "Joining…"
+msgstr "Uniéndote…"
+
+msgid "Join the build"
+msgstr "Unirse a la construcción"
+
+msgid "Sign in instead"
+msgstr "Mejor iniciar sesión"
+
+msgid "Take their parts away"
+msgstr "Quitar sus piezas"
+
+msgid "Turn the link on"
+msgstr "Activar el enlace"
+
+msgid "Turn the link off"
+msgstr "Desactivar el enlace"
+
+msgid "Let people join by this link again"
+msgstr "Dejar que se unan otra vez con este enlace"
+
+msgid "Nobody new joins by this link; whoever is in builds on"
+msgstr "Nadie nuevo se une con este enlace; quien ya está sigue construyendo"
+
+msgid "The link is off: nobody new can join."
+msgstr "El enlace está desactivado: nadie nuevo puede unirse."
+
+msgid "Anyone with the link can join, with an account or just a name."
+msgstr "Quien tenga el enlace puede unirse, con cuenta o solo con un nombre."
+
+msgid "%s is out. What they put down stays, named as theirs."
+msgstr "%s ha salido. Lo que puso se queda, con su nombre."
+
+msgid "Took away what they put down. Undo puts it back."
+msgstr "Se quitó lo que puso. Deshacer lo devuelve."
+
+msgid "%s (guest)"
+msgstr "%s (invitado)"
+
+msgid "%s invites you to build “%s” with them, live. No account needed: tell them your name."
+msgstr "%s te invita a construir «%s» en directo. No hace falta cuenta: di tu nombre."
+
+msgid "You are invited to build “%s”, live. No account needed: tell the others your name."
+msgstr "Te invitan a construir «%s» en directo. No hace falta cuenta: di tu nombre a los demás."
+
+msgid "You are invited to build with them, live. No account needed: tell the others your name."
+msgstr "Te invitan a construir en directo. No hace falta cuenta: di tu nombre a los demás."
+
+msgid "%s put down their first part. Each one they add is named as theirs."
+msgstr "%s puso su primera pieza. Cada una que añada lleva su nombre."
+
+msgid "That build has ended."
+msgstr "Esa construcción ha terminado."
+
+msgid "The owner turned this link off."
+msgstr "El propietario desactivó este enlace."
+
+msgid "That Build together link opens nothing."
+msgstr "Ese enlace para construir juntos no abre nada."
+
+msgid "You're in as %s. What you put down shows for everyone, named as yours."
+msgstr "Estás dentro como %s. Lo que pongas lo ven todos, con tu nombre."
