@@ -1017,9 +1017,14 @@ def snot_gable(m: Model, gx: int, y: int, z: int, depth: int, face: str, under, 
                 m.add_face(TILE1[q], col, face, (xt, cell_y(i, at), (z + i) * STUD), 0,
                            note='gable post' if i in post_cols else 'gable plaster')
                 at += q
-    # the boards: a 2-wide plate on the pivot, smooth tiles on it, turned to the pitch about the pivot's stud
+    # the boards: a 2-wide plate on the pivot, smooth tiles on it, turned to the pitch about the pivot's stud. The
+    # plate is hidden under the tiles but for its edge: where the board's colour has no plate that long (dark brown
+    # stops at 2 x 6), the nearest dark one that has it (round 3 dropped a depth-13 house's boards without a word:
+    # its stepped gable showed bare, "jagged plaster")
+    def carrier(p):
+        return next((c for c in (board, BLACK, DARK_BROWN, REDDISH_BROWN) if made_in(p, c)), None)
     if pivots:
-        PL = {k: p for k, p in PLATE2.items() if made_in(p, board)}
+        PL = {k: p for k, p in PLATE2.items() if carrier(p) is not None}
         xp = xt - 8 if face == '-x' else xt + 8          # the board plate's low x, on the face
         xtile = xt - 16 if face == '-x' else xt + 16
         for (i, k), side in pivots.items():
@@ -1028,6 +1033,7 @@ def snot_gable(m: Model, gx: int, y: int, z: int, depth: int, face: str, under, 
             info = chosen[side]
             N = min((n for n in PL if n >= info['N']), default=None)
             if N is None:
+                m.problems.append(f'snot_gable: no 2-wide plate {info["N"]} long for the {side} board')
                 continue
             extra = N - info['N']
             zc, yc = info['c']
@@ -1036,7 +1042,7 @@ def snot_gable(m: Model, gx: int, y: int, z: int, depth: int, face: str, under, 
             below = info['j'] if side == 'front' else info['k2'] + extra
             z_lo, y_lo = zc - 10 - 20 * below, yc - 10 - 20 * info['rp']
             local = Model('board')
-            local.add_face(PL[N], board, face, (xp, y_lo, z_lo), 1, note='bargeboard', check=False)
+            local.add_face(PL[N], carrier(PL[N]), face, (xp, y_lo, z_lo), 1, note='bargeboard', check=False)
             # tiled smooth in the board's colour, both rows: one board two studs deep from the eave to the apex
             # (21325's thick bargeboards); a lower row in the plaster's colour read as loose white tiles
             for row, col in ((1, board), (0, board)):

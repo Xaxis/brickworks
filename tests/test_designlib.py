@@ -356,10 +356,14 @@ def test_closed_ridge_meets_flush_under_a_cap(style: str, depth: int) -> None:
 
 @pytest.mark.parametrize("style", ["slate", "thatch", "pantile"])
 def test_snot_gable_faces_out_under_bargeboards(style: str) -> None:
+    # in dark brown, whose 2-wide plates stop at 2 x 6: a depth-13 gable's 2 x 10 board stands on a plate of
+    # another dark colour, its tiles dark brown (round 3 dropped both boards without a word)
     m = lib2.Model("gable")
-    out = lib2.hinged_roof(m, 0, 10, 0, 11, 13, style, seed=2, closed=True, boards=lib2.REDDISH_BROWN,
+    out = lib2.hinged_roof(m, 0, 10, 0, 11, 13, style, seed=2, closed=True, boards=lib2.DARK_BROWN,
                            gable="snot")
     assert m.problems == []
+    tiles = [p for p in m.parts if p["note"] == "bargeboard" and p["part"] in lib2.TILE1.values()]
+    assert tiles and {p["colour"] for p in tiles} == {lib2.DARK_BROWN}
     left, right = out["gables"]
     for g, face in ((left, "-x"), (right, "+x")):
         assert g["columns"] >= 8 and len(g["cells"]) >= 20
