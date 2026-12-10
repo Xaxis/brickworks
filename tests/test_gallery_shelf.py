@@ -1,0 +1,112 @@
+"""The gallery's first card in the page as the deploy writes it (seo2, 2026-12-10).
+
+The gallery's front leads with this week's pick across the grid, and its
+picture is the first screen's largest. It was drawn only once the list and
+the shelves had been asked, so its LCP waited on both. tools/web/home_shelf.mjs
+now draws it into each language's gallery.html from the same answers it
+reads for the home (web/card.js pickParts, the drawing web/models.js
+drawShelves uses), marked data-served, its picture copied beside the page.
+These drive its real galleryPick() and galleryFilled() on the pages as they
+are in this checkout, and its whole run on a copy of the site.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="no node here")
+
+PICK = {"chosen": False, "week": {"builds": 2, "remixes": 0, "tested": False},
+        "model": {"id": "AbCdEfGh12", "name": "Harbour crane", "parts": 412, "kind": "town", "steps": 30,
+                  "description": "A crane that turns, on a quay of its own.", "thumb": "/m/AbCdEfGh12.webp?v=mx1",
+                  "listed_at": "2026-12-01T10:00:00Z", "by": {"handle": "ann-builds", "name": "Ann"}}}
+TOP = {"models": [{**PICK["model"], "likes": 7, "builds": 3}], "kinds": [{"id": "town", "label": "Town and buildings"}]}
+
+
+def written(given: dict, code: str = "", copied: dict | None = None) -> str:
+    """The gallery page in [code]'s language as home_shelf writes it from [given] (its answers by name)."""
+    script = f"""
+import {{ readFileSync }} from "node:fs";
+import {{ galleryFilled, galleryPick }} from "./tools/web/home_shelf.mjs";
+const page = readFileSync("web/{code + '/' if code else ''}gallery.html", "utf8");
+console.log(JSON.stringify(galleryFilled(page, {json.dumps(code)}, galleryPick({json.dumps(given)}),
+  new Map(Object.entries({json.dumps(copied or {})})))));
+"""
+    done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr[-2000:]
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+def served(page: str) -> str:
+    """The pick's card as the page is served, or ""."""
+    found = re.search(r'<div id="pick-card">(.*?)</div>\s*</section>', page, re.S)
+    return found.group(1) if found else ""
+
+
+@pytest.mark.parametrize("code", ["", "de", "fr", "es"])
+def test_the_pick_is_in_the_page_with_its_picture_first(code):
+    before = (ROOT / "web" / code / "gallery.html").read_text(encoding="utf-8")
+    page = written({"shelves": {"pick": PICK}, "top": TOP}, code,
+                   {"/m/AbCdEfGh12.webp?v=mx1": "/img/home/m-AbCdEfGh12-mx1.webp"})
+    card = served(page)
+    # Shown from the first frame, the card the browser draws, and marked as served.
+    assert '<section class="pick" id="pick" aria-labelledby="pick-h" data-list="models">' in page
+    assert '<section class="pick" id="pick" aria-labelledby="pick-h" data-list="models" hidden>' in before
+    assert card.startswith('<article class="model pick-card" data-served data-id="AbCdEfGh12"')
+    assert 'data-chosen="no"' in card and '<div class="models feed" id="feed" data-front="pick">' in page
+    # Its picture: the copy beside the page, asked at once and first.
+    img = re.search(r"<img [^>]*>", card).group(0)
+    assert 'src="/img/home/m-AbCdEfGh12-mx1.webp"' in img and 'data-from="/m/AbCdEfGh12.webp?v=mx1"' in img
+    assert 'loading="eager"' in img and 'fetchpriority="high"' in img and 'width="1200" height="630"' in img
+    # Why it is picked, its own words, what it is (its kind by the list's name), the ways into the studio.
+    assert '<p class="why">' in card and "A crane that turns, on a quay of its own." in card
+    assert 'class="pick-go"' in card and f'href="{"/" + code if code else ""}/m/AbCdEfGh12/steps"' in card
+    words = json.loads((ROOT / "web" / code / "words.json").read_text(encoding="utf-8")) if code else {}
+    assert words.get("Week’s pick", "Week’s pick") in card
+    assert words.get("Town and buildings", "Town and buildings") in card
+    assert words.get("Build it", "Build it") in card
+    # Only the pick: the list's skeletons wait for the list, as before.
+    assert page.count('class="skeleton-card skeleton"') == before.count('class="skeleton-card skeleton"')
+
+
+def test_nothing_to_show_leaves_the_page_as_it_was():
+    before = (ROOT / "web/gallery.html").read_text(encoding="utf-8")
+    for given in ({}, {"shelves": {"pick": None}}, {"shelves": {"pick": {"model": {"id": "not an id"}}}}):
+        assert written(given) == before
+
+
+def test_words_typed_to_break_the_page_stay_words():
+    hostile = {**PICK, "model": {**PICK["model"], "name": "</section><script>x()</script>", "description": '"><b>bold</b>'}}
+    card = served(written({"shelves": {"pick": hostile}}))
+    assert "<script>" not in card and "<b>bold</b>" not in card
+    assert "&lt;/section&gt;&lt;script&gt;x()&lt;/script&gt;" in card
+
+
+def test_a_deploy_serves_the_pick_on_the_gallery_alone(tmp_path):
+    """The whole run, offline (web/_home.json's answers): every language's
+    gallery has the pick; the home has its posts; /library, which opens on
+    its Sets tab, is left as it is."""
+    for rel in ["index.html", "gallery.html", "library.html", *[f"{code}/{page}" for code in ("de", "fr", "es")
+                                                                for page in ("index.html", "gallery.html")]]:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / "web" / rel, tmp_path / rel)
+    done = subprocess.run(["node", "tools/web/home_shelf.mjs", str(tmp_path), "--offline"], cwd=ROOT,
+                          capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr[-2000:]
+    kept = json.loads((ROOT / "web/_home.json").read_text(encoding="utf-8"))["answers"]
+    pick = (kept.get("/api/share?op=shelves") or {}).get("pick")
+    if not pick:
+        pytest.skip("web/_home.json keeps no pick")
+    assert "the gallery's pick" in done.stdout and "on 4 pages" in done.stdout
+    for code in ("", "de", "fr", "es"):
+        card = served((tmp_path / code / "gallery.html").read_text(encoding="utf-8"))
+        assert f'data-served data-id="{pick["model"]["id"]}"' in card
+    assert (tmp_path / "library.html").read_text(encoding="utf-8") == (ROOT / "web/library.html").read_text(encoding="utf-8")

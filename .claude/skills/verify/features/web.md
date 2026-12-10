@@ -3834,6 +3834,22 @@ plan with Claude as the client.
   typed to break the page (escaped; a thread's address from the answer
   never trusted), the German copy, a test challenge (never written) and
   an open one with its days in French.
+  The same run serves the gallery's first card (seo2): this week's pick
+  (`galleryPick`, the shelves' pick with the list's own word on it and its
+  kinds' names) drawn into each language's `gallery.html` (`galleryFilled`,
+  web/card.js `pickParts`, the drawing web/models.js `drawShelves` uses),
+  `#pick` shown, the card `data-served`, its picture eager and
+  `fetchpriority="high"` from `/img/home/` with the home's; /library and
+  the gallery's other copies left as they are. The log says `the gallery's
+  pick <id> on 4 pages` (or `NO pick`). In the browser the served card
+  stays until `?op=shelves` answers, then is drawn again around the same
+  `<img>` (no picture asked twice, no blank); another tab, a question in
+  the address or shelves that could not be read take it away.
+  `tests/test_gallery_shelf.py` (minitest): each language's card, its
+  picture's copy and words, nothing to show (the page byte for byte),
+  words typed to break it, and a whole `--offline` run on a copy of the
+  pages. Its LCP and CLS against the tree before it, at 1280 and 390,
+  light and dark: `bench/results/seo2-2026-12-10/feed/`.
 - `homefeed check` (`tools/web/homefeed_check.mjs`): see `the home page's
   feed`. Signed out at 390 and 1280: the served HTML's posts and links, the
   first post within 600 px on a phone, a build's parts, Like / Add a

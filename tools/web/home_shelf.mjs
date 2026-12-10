@@ -23,10 +23,21 @@
 //
 // It changes nothing it cannot fill: a page without the feed's markers is
 // refused and said; nothing to show leaves the skeletons, and says so.
+//
+// And the gallery's front (seo2): its first card, the week's pick across
+// the grid, whose picture is the first screen's largest, was drawn only
+// once the list and the shelves had been asked (3.3 s on a phone's slow
+// 4G). From the same answers (the shelves' pick, the list's own word on it
+// and its kinds' names), each OUT/<lang>/gallery.html is served with the
+// pick drawn as web/models.js drawShelves draws it (web/card.js
+// pickParts), marked data-served, its picture copied beside the page with
+// the home's. web/models.js keeps it where it is until the shelves answer,
+// then draws it again with the served picture in it. /library and the
+// gallery's other copies open on another tab, so they are left as they are.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { escapeHtml, pictureOf } from "../../web/card.js";
+import { cardHtml, escapeHtml, pickParts, pictureOf, say } from "../../web/card.js";
 import { EAGER, FIRST, compose, postHtml } from "../../web/home-feed.js";
 import { gateOfModel } from "../../api/_showcase.js";
 
@@ -157,9 +168,49 @@ export function filled(page, code, items, copied) {
     .replace('<div class="stream" id="stream" data-stream="skeleton"', '<div class="stream" id="stream" data-stream="served"');
 }
 
+// The gallery's front as web/gallery.html opens it: the pick's place,
+// hidden and empty until web/models.js draws it, and the grid it leads.
+const PICK_SECTION = '<section class="pick" id="pick" aria-labelledby="pick-h" data-list="models" hidden>';
+const PICK_HOLDER = '<div id="pick-card"></div>';
+const FEED = '<div class="models feed" id="feed">';
+
+/// The pick the gallery's front opens with, from [given] (ASKS' answers):
+/// {pick, model (the pick's model with the list's own word on it, as
+/// web/models.js draws it), kinds (the list's, to name its kind)}, or null
+/// when the shelves name none.
+export function galleryPick(given) {
+  const marked = gated(given);
+  const pick = marked.shelves?.pick;
+  if (!pick?.model || !/^[A-Za-z0-9]{10}$/.test(String(pick.model.id))) return null;
+  const listed = (marked.top?.models || []).find((one) => String(one?.id) === String(pick.model.id));
+  return { pick, model: { ...pick.model, ...(listed || {}) }, kinds: Array.isArray(marked.top?.kinds) ? marked.top.kinds : [] };
+}
+
+/// [page] (a copy of web/gallery.html) with [front] (galleryPick) drawn as
+/// its first card, in [code]'s language, marked data-served; [copied] the
+/// pictures' copies. The page as it was with no pick, or without its places.
+export function galleryFilled(page, code, front, copied = new Map()) {
+  if (!front || !page.includes(PICK_SECTION) || !page.includes(PICK_HOLDER) || !page.includes(FEED)) return page;
+  const words = code ? wordsOf(page) : null;
+  let drawn = inLanguage(code, words, () => {
+    const kindSaid = (id) => {
+      const one = front.kinds.find((kind) => String(kind?.id) === id);
+      return one ? say(String(one.label)) : "";
+    };
+    return cardHtml(front.model, { like: true, eager: true, keep: true, picked: pickParts(front.pick, front.model, kindSaid) });
+  });
+  drawn = drawn.replace('<article class="model pick-card"', '<article class="model pick-card" data-served');
+  for (const [src, copy] of copied) drawn = drawn.replaceAll(`src="${escapeHtml(src)}"`, `src="${copy}" data-from="${escapeHtml(src)}"`);
+  return page.replace(PICK_SECTION, () => PICK_SECTION.replace(" hidden>", ">"))
+    .replace(PICK_HOLDER, () => `<div id="pick-card">${drawn}</div>`)
+    .replace(FEED, () => '<div class="models feed" id="feed" data-front="pick">');
+}
+
 /// Only what a first screen and its posts show, of each answer, to keep.
 function kept(name, answer) {
-  if (name === "top" || name === "newest") return { models: (answer.models || []).slice(0, FIRST + 4) };
+  // Top's kinds too: the gallery's pick says its kind by their names.
+  if (name === "top") return { models: (answer.models || []).slice(0, FIRST + 4), kinds: answer.kinds || [] };
+  if (name === "newest") return { models: (answer.models || []).slice(0, FIRST + 4) };
   if (name === "shelves") return { pick: answer.pick || null, challenge: answer.challenge || null, prompt_now: answer.prompt_now || null };
   if (name === "challenge") {
     const c = answer.challenge;
@@ -189,7 +240,9 @@ async function main() {
     const keep = Object.fromEntries(Object.entries(ASKS).filter(([name]) => given[name]).map(([name, path]) => [path, kept(name, given[name])]));
     writeFileSync(SNAPSHOT, `${JSON.stringify({ at: new Date().toISOString().slice(0, 10), answers: keep }, null, 1)}\n`);
   }
-  const copied = args.offline ? new Map() : await copyPictures(picturesOf(items), join(out, "img/home"));
+  const front = galleryPick(given);
+  const wanted = [...new Set([...picturesOf(items), ...(front ? [pictureOf(front.model)] : [])])].filter((src) => src.startsWith("/"));
+  const copied = args.offline ? new Map() : await copyPictures(wanted, join(out, "img/home"));
   let pages = 0;
   for (const code of LANGS) {
     const where = join(out, code, "index.html");
@@ -197,8 +250,20 @@ async function main() {
     writeFileSync(where, filled(readFileSync(where, "utf8"), code, items, copied));
     pages += 1;
   }
+  let galleries = 0;
+  for (const code of LANGS) {
+    const where = join(out, code, "gallery.html");
+    if (!existsSync(where)) continue;
+    const page = readFileSync(where, "utf8");
+    const made = galleryFilled(page, code, front, copied);
+    if (made !== page) {
+      writeFileSync(where, made);
+      galleries += 1;
+    }
+  }
   const kinds = items.map((item) => item.kind).join(", ");
   console.log(`home_shelf: ${items.length ? `${items.length} posts (${kinds})` : "NOTHING to show: the skeletons stay, and web/landing.js asks"}; `
+    + `${front ? `the gallery's pick ${front.pick.model.id} on ${galleries} pages` : "NO pick for the gallery: its page asks"}; `
     + `${copied.size} pictures copied; ${pages} pages; ${said.join(", ")}`);
 }
 
