@@ -1491,6 +1491,9 @@ func _tell_page_now() -> void:
 			# Let in from what this browser kept, the renewal still out.
 			"renewing": _account.renewing,
 			"gated": _gated(),
+			# What the way in says while it is up: its title and the line
+			# under it ("Sign in to join Ann’s build of “…”", invitepage).
+			"door": _gate.said() if _gate != null and _gate.visible else {},
 			# The age question (supabase/trust.sql): whether it is asked,
 			# and the answer as the deployment keeps it.
 			"age_ask": _account.age_ask,
@@ -14525,8 +14528,13 @@ func open_pins() -> void:
 ## A Build together link opened: joined once whatever was here is back and
 ## somebody is signed in (_on_account_changed asks again then).
 func _maybe_join_together() -> void:
-	if not _first_open_done or _account == null or not _account.signed_in() \
-			or (_together_made != null and _together_made.live):
+	if not _first_open_done or _account == null or (_together_made != null and _together_made.live):
+		return
+	if not _account.signed_in():
+		# Signed out: the way in says what the link is for. Not while the
+		# session kept here is still being looked at (CHECKING).
+		if _account.state == Account.State.SIGNED_OUT:
+			_together_door()
 		return
 	# The session this tab was in before a reload or a restart, gone back
 	# into by itself: its model is the session's, so nothing is asked.
@@ -14546,6 +14554,44 @@ func _maybe_join_together() -> void:
 		_bar.say("Back in the session: %s" % _store.title)
 		return
 	open_together()
+
+
+## The link the way in was last said for ([method _together_door]), and what
+## it said: once a link, and its words cleared only by the one who set them.
+var _together_door_for: String = ""
+var _together_door_said: String = ""
+
+
+## A Build together link opened by somebody signed out (invitepage,
+## 2026-12-09): the way in says whose build of what they are joining, from
+## what the link's own page is told (TogetherLink.invitation), "Sign in to
+## join Ann’s build of “Kingfisher Lock”", and what signing in then does
+## under it. Once they are in, _on_account_changed joins them
+## (_maybe_join_together). A link that opens nothing (404) or a build that
+## ended (410) leaves the way in as it was: the join says why once they are
+## in. Not now puts the screen back to the way in. The sign-in screen's
+## purpose mode is the door every act that needs an account goes through.
+func _together_door() -> void:
+	if _gate == null or _together_wanted.is_empty() or _together_door_for == _together_wanted:
+		return
+	var secret: String = _together_wanted
+	_together_door_for = secret
+	var told: Dictionary = await TogetherLink.invitation(self, Deployment.api_base(), secret)
+	# In meanwhile, or another link asked for since: nothing to say for this one.
+	if _account.signed_in() or _together_wanted != secret or int(told["code"]) in [404, 410]:
+		return
+	_together_door_said = TogetherLink.door_words(str(told["by"]), str(told["title"]))
+	if not _gate.let_in.is_connected(_together_door_done):
+		_gate.let_in.connect(_together_door_done)
+		_gate.dismissed.connect(_together_door_done)
+	_gate.ask_for(_together_door_said, TogetherLink.door_reason())
+
+
+## In, or Not now: the way in is itself again, if it still says the link's words.
+func _together_door_done() -> void:
+	if _gate != null and not _together_door_said.is_empty() and _gate.purpose == _together_door_said:
+		_together_door_said = ""
+		_gate.ask_for("")
 
 
 ## Export's picture and shop lists (Exports), made the first time something

@@ -97,6 +97,13 @@ import { byTime, compareTimes } from "../../web/time-order.js";
 export const ORIGIN = process.env.STAND_IN_ORIGIN || "http://design.test";
 export const DB = "https://stub.supabase.test";
 export const MODEL_ID = "DesignAbc1";
+// A Build together link the stand-in answers op=invite for (invitepage): a
+// small tower of three colours, invited by a designer with a shown name.
+export const INVITE_SECRET = "DesignInviteLink0123456789abcdef";
+const INVITE_AT = (x, y, z) => [1, 0, 0, 0, 1, 0, 0, 0, 1, x, y, z];
+const INVITE = { title: "Harbour crane", by: "Ada Brickwell", you: "", parts: 9,
+  bricks: Array.from({ length: 9 }, (_, n) => ["3001", [4, 1, 14][n % 3], INVITE_AT((n % 3) * 80 - 80, 24 * Math.floor(n / 3), 0)]),
+  meshes: {}, colours: { 4: ["Red", "c91a09", 255], 1: ["Blue", "0055bf", 255], 14: ["Yellow", "f2cd37", 255] }, root: "" };
 export const HANDLE = "design-tester";
 export const LIST_ID = "ListAbcde1";
 export const EMAIL = "designer@example.com";
@@ -2648,6 +2655,12 @@ function answered({ url, method = "GET", body, state = {} }) {
     }
     case "people": return people(verb, params, body, who, state);
     case "share": return share(verb, params, who, state, body);
+    // A Build together link's own page (invitepage): op=invite for the
+    // stand-in's one live link, a link nobody made else.
+    case "together": {
+      if (params.get("op") !== "invite" || verb !== "POST") return answer(400, { error: "which op?" });
+      return body?.s === INVITE_SECRET ? answer(200, INVITE) : answer(404, { error: "no such session" });
+    }
     case "admin": return admin(verb, params, who, state);
     case "oauth": return oauth(verb, params, body, who);
     // What you own (api/collection.js): the sets and loose parts.
@@ -2738,11 +2751,12 @@ function staticFile(web, pathname) {
   if (pathname === "/changelog.json") {
     return { status: 200, body: execFileSync("python3", [path.join(web, "../tools/site.py"), "--whats-new"]), type: TYPES[".json"] };
   }
-  const named = { "/oauth/authorize": "oauth/authorize.html" }[rest];
+  const named = { "/oauth/authorize": "oauth/authorize.html" }[rest]
+    || (/^\/together\/[A-Za-z0-9_-]{32}$/.test(rest) ? "together.html" : undefined);
   const own = lang ? `${lang}/` : "";
   // A folder's page is its index.html: /de, a language's landing page.
   const bare = pathname.slice(1).replace(/\/$/, "");
-  const candidates = pathname === "/" ? ["index.html"] : named ? [lang ? `${own}${named}` : "authorize.html"]
+  const candidates = pathname === "/" ? ["index.html"] : named ? [lang ? `${own}${named}` : named.replace(/^oauth\//, "")]
     : [pathname.slice(1), `${bare}.html`, `${bare}/index.html`];
   for (const name of candidates) {
     if (!name || name.includes("..")) continue;

@@ -239,8 +239,9 @@ func _pair() -> void:
 	(a["store"] as ModelStore).title = "Together house"
 	_check("the owner's house opens", int(opened.get("placed", 0)) > 10, str(opened.get("placed", 0)))
 	var trouble: String = await ta.start()
-	_check("the owner starts a session and has a link", trouble.is_empty() and ta.live and ta.link.contains("together="),
-		trouble)
+	# Its own page's link (invitepage), which joins as the studio's did.
+	_check("the owner starts a session and has a link", trouble.is_empty() and ta.live
+		and not TogetherLink.secret_in(ta.link).is_empty(), trouble)
 	trouble = await tb.join(ta.link)
 	_check("the second joins by the link", trouble.is_empty() and tb.live, trouble)
 	await _settle([a, b])

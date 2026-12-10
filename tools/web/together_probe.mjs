@@ -81,9 +81,27 @@ try {
     snapshot: { text: `0 Probe house\n0 !BRICKWORKS PIN ${JSON.stringify(pinned)}\n`, lift: 0,
       bricks: [["0.1", ...brick(0)], ["0.2", ...brick(20)]], meta: { "~pin:aa11": JSON.stringify(pinned) } },
   });
-  check("the owner starts a session and is given a link", started.status === 200 && /\/app\?together=/.test(started.value.link || ""),
-    `${started.status}`);
+  check("the owner starts a session and is given its page's link", started.status === 200
+    && /\/together\/[A-Za-z0-9_-]{32}$/.test(started.value.link || ""), `${started.status}`);
   const s = started.value.s;
+  // The link's own page (invitepage): what anybody with it is told, signed in or not.
+  const invited = await ask("", "invite", { s });
+  check("the link's page is told the title, two parts and who invites, and no comment's words",
+    invited.status === 200 && invited.value.title === "Probe house" && invited.value.parts === 2
+      && typeof invited.value.by === "string" && invited.value.you === ""
+      && (invited.value.bricks || []).every((one) => one.length === 3)
+      && !JSON.stringify(invited.value).includes("Roof starts here"), `${invited.status} ${Object.keys(invited.value || {})}`);
+  const ownPage = await ask(tokens[0], "invite", { s });
+  check("...and the owner, signed in, that it is their own", ownPage.status === 200 && ownPage.value.you === "owner",
+    `${ownPage.status} ${ownPage.value?.you}`);
+  const kidStart = await ask(tokens[3], "start", { title: "Kid's house", snapshot: { text: "0 Kid's house\n", lift: 0,
+    bricks: [["0.1", ...brick(0)]], meta: {} } });
+  const kidPage = await ask("", "invite", { s: kidStart.value?.s || "" });
+  check("an inviter under 13 is named to nobody on the link's page", kidStart.status === 200 && kidPage.status === 200
+    && kidPage.value.by === "", `${kidStart.status} ${kidPage.status} "${kidPage.value?.by}"`);
+  await ask(tokens[3], "end", { s: kidStart.value?.s || "" });
+  const nobody = await ask("", "invite", { s: "x".repeat(32) });
+  check("a made-up link's page is told so (404)", nobody.status === 404, `${nobody.status}`);
   const joined = await ask(tokens[1], "join", { s });
   check("a second account joins by the link and is given the model", joined.status === 200
     && joined.value.snapshot?.bricks?.length === 2 && joined.value.owner === false, `${joined.status}`);
@@ -275,6 +293,10 @@ try {
   const again = await ask(tokens[1], "join", { s });
   check("...and it is refused: poll, send, and joining again by the link", after1.status === 403 && after2.status === 403
     && again.status === 403, `${after1.status}, ${after2.status}, ${again.status}`);
+  const outPage = await ask(tokens[1], "invite", { s });
+  const strangerPage = await ask(tokens[2], "invite", { s });
+  check("...and the link's page tells them so (403), where anybody else is invited", outPage.status === 403
+    && strangerPage.status === 200 && strangerPage.value.you === "", `${outPage.status}, ${strangerPage.status}`);
 
   console.log("5. the owner ends it");
   const notOwner = await ask(tokens[2], "end", { s });
@@ -289,6 +311,8 @@ try {
   check("ended: said to the owner's own poll; a send and a join refused", ended.status === 200
     && (told.value.ended === true || (told.value.ops || []).length > 0) && late.status === 410 && lateJoin.status === 410,
     `${ended.status}, ${told.value.ended}, ${late.status}, ${lateJoin.status}`);
+  const endedPage = await ask("", "invite", { s });
+  check("...and the link's page is told it ended (410)", endedPage.status === 410, `${endedPage.status}`);
 } finally {
   for (const email of emails) await deleteAccount(email).catch(() => {});
 }

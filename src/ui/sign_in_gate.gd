@@ -63,6 +63,10 @@ signal dismissed
 ## What it is asked for, in its title ("Sign in to post your build"); empty
 ## for the way into the app, which is up whenever nobody is signed in.
 var purpose: String = ""
+## Under [member purpose]'s title, what signing in then does ("You join as
+## soon as you are in…", a Build together link's: TogetherLink.door_reason),
+## or "" for no line (invitepage, 2026-12-09).
+var reason: String = ""
 ## Asked for [member purpose], and not answered yet ([member asked] is the
 ## model a stranger asked for, firstminute's).
 var asking: bool = false
@@ -259,6 +263,16 @@ func setup(with_account: Account) -> void:
 ## Up for [member purpose], until the visitor is let in or says Not now.
 func ask() -> void:
 	asking = true
+	_follow()
+
+
+## Up for [param words] as its purpose, [param why] under it, until the
+## visitor is let in or says Not now; "" puts the screen back to the way in
+## (Main._together_door: a Build together link opened signed out).
+func ask_for(words: String, why: String = "") -> void:
+	reason = why
+	purpose = words
+	asking = not words.is_empty()
 	_follow()
 
 
@@ -532,6 +546,13 @@ func controls_by_name() -> Dictionary:
 	return named
 
 
+## What the screen says now, its title and the line under it, for a check to
+## read off the page (Main's window.brickworksAccount "door", invitepage).
+func said() -> Dictionary:
+	return {"title": _title.text if _title != null else "",
+		"line": _asked_line.text if _asked_line != null and _asked_line.visible else ""}
+
+
 ## What an account is and where the models are kept, true in every way
 ## they stand with it (CloudModels.standing): saved on this device and,
 ## signed in, with the account too (2026-10-23), so they open wherever the
@@ -605,9 +626,11 @@ func _follow() -> void:
 		"Sign in to make it yours" if not asked.is_empty() and state == Account.State.SIGNED_OUT
 		else "Sign in to start building")))))
 	_put_off.visible = not purpose.is_empty() and not welcoming and not thanking
-	_asked_line.text = "“%s” opens as your own copy, saved in your models, to change as you like." % asked
-	_asked_line.visible = not asked.is_empty() and state == Account.State.SIGNED_OUT and not told \
-		and purpose.is_empty()
+	var reasoned: bool = not purpose.is_empty() and not reason.is_empty()
+	_asked_line.text = reason if reasoned \
+		else "“%s” opens as your own copy, saved in your models, to change as you like." % asked
+	_asked_line.visible = state == Account.State.SIGNED_OUT and not told \
+		and (reasoned or (not asked.is_empty() and purpose.is_empty()))
 	_beta_mark.visible = welcoming or thanking
 	_welcome.visible = welcoming
 	_thanks.visible = thanking
