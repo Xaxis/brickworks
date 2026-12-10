@@ -1081,12 +1081,20 @@ try {
     "the owner's line numbered", 20).catch(() => null);
   check("the owner's line is in the chat", Boolean(said));
   // Lines enough to fill it: the panel keeps its size, and Close its place.
+  // Each typed straight after the last one's Enter, as a person chats: the
+  // field let go on Enter, so the next line's letters were the studio's keys
+  // and one of them opened the Minifigure dialog over the owner's model
+  // (reds7, rel-m417's preview), which left 5f to 5h nothing to point at.
+  const unsaid = [];
   for (const line of ["Walls first", "Then the windows", "A door at the front", "And a chimney", "Done by lunch"]) {
     await owner.page.keyboard.type(line, { delay: 20 });
     await owner.page.keyboard.press("Enter");
-    await until(async () => ((await together(owner.page)).messages || []).some((m) => m.text === line),
+    const numbered = await until(async () => ((await together(owner.page)).messages || []).some((m) => m.text === line),
       `"${line}" numbered`, 20).catch(() => null);
+    if (!numbered) unsaid.push(line);
   }
+  check("five more lines typed one after another, each in the chat", unsaid.length === 0,
+    unsaid.length ? `not said: ${unsaid.join("; ")}` : "");
   await wait(1500);
   const closeAfter = (await controls(owner.page)).together_close;
   check("six lines said, and Close is where it was", Boolean(closeBefore && closeAfter)

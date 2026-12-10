@@ -207,6 +207,13 @@ func _ready() -> void:
 	_chat_field.max_length = 280
 	_chat_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chat_field.text_submitted.connect(func(_text: String) -> void: _on_chat())
+	# A chat goes on: Enter sends the line and the next is typed straight
+	# after. Let go on Enter (FocusGuard), the next line's letters went to the
+	# studio as keys: "And a chimney" typed after a line sent opened the
+	# Minifigure dialog over the owner's model (together_flow on rel-m417's
+	# preview, reds7). Escape and a click outside still give the keys back.
+	_chat_field.keep_editing_on_text_submit = true
+	_chat_field.set_meta("keep_focus_on_enter", true)
 	_chat_field.focus_entered.connect(func() -> void: LaidOut.into_view(_body, _chat_box))
 	_chat_row.add_child(_chat_field)
 	_chat_send = Button.new()

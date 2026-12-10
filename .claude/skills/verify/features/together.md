@@ -31,7 +31,10 @@ app, joined by a link (docs/TOGETHER.md).
   **Remove** beside the others), and **End the session** (owner) or
   **Leave**, and a short chat (`together_chat_field`, `together_chat_send`;
   for an account under 13 or not yet asked its age, a line saying why
-  instead). A browser opened at `/app?together=<secret>` (the shell maps it
+  instead). The chat's field keeps the keys after Enter, so the next line is
+  typed straight on (`keep_focus_on_enter`; let go, its letters were the
+  studio's keys and opened the Minifigure dialog over the model: together_flow
+  5d "five more lines … each in the chat", reds7). A browser opened at `/app?together=<secret>` (the shell maps it
   to `--together=`) joins once signed in and the first model is down
   (`Main._maybe_join_together`), then shows the panel. Controls for checks:
   `together_start`, `together_join_field`, `together_join`, `together_copy`,
