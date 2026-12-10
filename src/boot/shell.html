@@ -678,6 +678,23 @@ $GODOT_HEAD_INCLUDE
 	// says Reload anyway (Safari on an iPhone asks nothing before a reload);
 	// once they are, the work is kept and the button says Reload. Watched
 	// on, both ways, for as long as the screen is up.
+	//
+	// And the studio opens again by itself (reds9, 2026-12-10), once and only
+	// once what reopens it is true: the moment the browser's storage holds
+	// the latest model byte for byte (the watch's count at 0, byte-exact
+	// since phonefeel3; the self-reload pfrev2 took away was before it, on a
+	// watch that took an older copy of the same length for the newer) and
+	// the page is in view, it reloads, and the studio opens the working model
+	// from that storage. Godot's renderer cannot make its textures, meshes
+	// and shaders again in a context the browser hands back, so a reload is
+	// the only way the drawing comes back. A test browser's GPU process dies
+	// now and then under load (SwiftShader, rel-m420 and rel-m424's placing),
+	// and a person's could. Once a tab in REOPEN_GAP_MS: a drawing taken
+	// again soon after (a device that takes it at every load, pfrev's loop)
+	// waits on the person's Reload, and so does a tab whose sessionStorage
+	// cannot be written, where nothing could count the reloads.
+	const REOPEN_KEY = "brickworks.drawingReopened";
+	const REOPEN_GAP_MS = 5 * 60 * 1000;
 	let lost = false;
 	window.addEventListener("webglcontextlost", function (event) {
 		if (event.target !== canvas) return;
@@ -706,9 +723,36 @@ $GODOT_HEAD_INCLUDE
 			button.addEventListener("click", function () { location.reload(); });
 			note.after(button);
 		}
+		// This tab may open the studio again by itself: not within
+		// REOPEN_GAP_MS of the last time it did.
+		let mayReopen = false;
+		try {
+			mayReopen = !(Date.now() - Number(sessionStorage.getItem(REOPEN_KEY) || 0) < REOPEN_GAP_MS);
+		} catch (e) {}
 		let said = "";
 		function check() {
 			const stored = typeof window.brickworksUnstored !== "function" || window.brickworksUnstored() === 0;
+			if (stored && mayReopen && document.visibilityState === "visible") {
+				// Counted before the reload, or it is not made.
+				try {
+					sessionStorage.setItem(REOPEN_KEY, String(Date.now()));
+				} catch (e) {
+					mayReopen = false;
+				}
+				if (mayReopen) {
+					const opening = "The browser took the studio's drawing back. Your work is kept: the studio is opening again.";
+					said = opening;
+					window.brickworksDrawingSaid = opening;
+					window.brickworksDrawingReopening = Date.now();
+					if (note) {
+						note.textContent = loaderSays(opening);
+						note.classList.remove("bad");
+					}
+					if (button) button.textContent = loaderSays("Reload");
+					setTimeout(function () { location.reload(); }, 250);
+					return;
+				}
+			}
 			const english = stored
 				? "The browser took the studio's drawing back while it was away. Your work is kept."
 				: "The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.";
@@ -1121,6 +1165,7 @@ const loaderSays = (function () {
 			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine letzten Änderungen sind noch nicht im Speicher dieses Browsers: Wenn du jetzt neu lädst, gehen sie verloren.",
 			"Reload": "Neu laden",
 			"Reload anyway": "Trotzdem neu laden",
+			"The browser took the studio's drawing back. Your work is kept: the studio is opening again.": "Der Browser hat dem Studio die Grafik genommen. Deine Arbeit ist aufbewahrt: Das Studio öffnet sich wieder.",
 			"Ready": "Bereit",
 			"This browser is missing: {what}.": "Diesem Browser fehlt: {what}.",
 			"Threads need the page served with {headers}.": "Threads brauchen die Seite mit {headers}.",
@@ -1192,6 +1237,7 @@ const loaderSays = (function () {
 			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "Le navigateur a repris l'affichage du studio pendant son absence. Vos dernières modifications ne sont pas encore dans le stockage de ce navigateur : recharger maintenant les perdrait.",
 			"Reload": "Recharger",
 			"Reload anyway": "Recharger quand même",
+			"The browser took the studio's drawing back. Your work is kept: the studio is opening again.": "Le navigateur a repris l'affichage du studio. Votre travail est conservé : le studio se rouvre.",
 			"Ready": "Prêt",
 			"This browser is missing: {what}.": "Il manque à ce navigateur : {what}.",
 			"Threads need the page served with {headers}.": "Les threads demandent une page servie avec {headers}.",
@@ -1263,6 +1309,7 @@ const loaderSays = (function () {
 			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tus últimos cambios aún no están en el almacenamiento de este navegador: si recargas ahora, se perderán.",
 			"Reload": "Recargar",
 			"Reload anyway": "Recargar de todos modos",
+			"The browser took the studio's drawing back. Your work is kept: the studio is opening again.": "El navegador le quitó la imagen al estudio. Tu trabajo se conserva: el estudio se está abriendo de nuevo.",
 			"Ready": "Listo",
 			"This browser is missing: {what}.": "A este navegador le falta: {what}.",
 			"Threads need the page served with {headers}.": "Los hilos necesitan que la página se sirva con {headers}.",

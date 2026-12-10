@@ -26,14 +26,18 @@
 //   tabs   two tabs of one browser on one saved model; one saves, the other
 //          (an edit of its own pending) is hidden, then the other way round:
 //          the saved file's bytes after each, and each tab's autosave.
-//   lost   the drawing taken: the screen's words watched (never a reload of
-//          the page's own, phonefeel3; "kept" with Reload once stored), its
-//          Reload pressed, and what comes back (parts, name, undo) beside
-//          what was there; the words in en/de/fr/es; then with the storage
-//          refusing every write: never "kept", Reload anyway, and the words
-//          just before the press true of what the reload brings back.
+//   lost   the drawing taken: the screen's words watched ("kept" once
+//          stored, and since reds9 the page reopening the studio by itself
+//          then, once a tab in five minutes; before, phonefeel3, it never
+//          did), its Reload pressed if it did not, and what comes back
+//          (parts, name, undo) beside what was there; the words in
+//          en/de/fr/es; then, in the same tab, with the storage refusing
+//          every write: never "kept", no reload of its own, Reload anyway,
+//          and the words just before the press true of what the reload
+//          brings back.
 //   loop   the drawing taken again at every load for 90 s: how many
-//          reloads (none: the page waits on the person's Reload).
+//          reloads (one: the page reopens the studio once, then waits on
+//          the person's Reload).
 //   keys   (finger configs) the keyboard: the model's name typed (one undo
 //          step?), a field switched mid-word, paste, an IME word, the hidden
 //          element's words once its field is gone; (desktop) typing exactly as
@@ -507,11 +511,16 @@ async function stepTabs(browser, config) {
 
 // -- lost ------------------------------------------------------------------
 // What the drawing-taken screen may say (phonefeel3), read in each language.
-// The page never reloads on its own: it says whether the latest changes are
-// in the browser's storage, and the reload is the person's.
+// It says whether the latest changes are in the browser's storage; once they
+// are, the page opens the studio again by itself, once a tab in five minutes
+// (reds9), and otherwise the reload is the person's.
 const KEPT_WORDS = "The browser took the studio's drawing back while it was away. Your work is kept.";
+// Said in the moment the page opens the studio again by itself (reds9).
+const OPENING_WORDS = "The browser took the studio's drawing back. Your work is kept: the studio is opening again.";
+const KEPT = /Your work is kept/;
 const LOST_WORDS = [
   KEPT_WORDS,
+  OPENING_WORDS,
   "The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.",
   "Reload",
   "Reload anyway",
@@ -585,14 +594,15 @@ async function stepLost(browser, config) {
   await page.waitForTimeout(400);
   r.note = await page.evaluate(() => (document.getElementById("note") || {}).textContent || "");
   await shot(page, "lost-note");
-  // The page stays on its words (never a reload of its own), and they say
-  // the work is kept once it is in the browser's storage, with Reload.
-  r.watched = await watchLost(page, 12000, before.loads);
+  // The words say the work is kept once it is in the browser's storage,
+  // and the page then opens the studio again by itself (reds9).
+  r.watched = await watchLost(page, 30000, before.loads);
   r.reloaded_on_its_own = r.watched.reloaded_on_its_own;
-  r.said_kept = Boolean(r.watched.last && r.watched.last.english === KEPT_WORDS && r.watched.last.button === "Reload");
+  r.said_kept = Boolean(r.watched.last && KEPT.test(r.watched.last.english) && r.watched.last.button === "Reload");
   await shot(page, "lost-offer");
-  // Reload pressed, as the person would.
-  r.press = await pressAgain(page, config, before.loads);
+  // Reload pressed, as the person would, where the page did not reopen.
+  r.press = r.reloaded_on_its_own ? { pressed: false, reloaded: true, back: await studioUp(page) }
+    : await pressAgain(page, config, before.loads);
   r.back = r.press.back;
   const after = await state(page);
   r.after = after;
