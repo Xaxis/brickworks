@@ -1031,8 +1031,8 @@ func _build_preview() -> void:
 		child.queue_free()
 	_textures.clear()
 	var tint: PartLibrary.BrickColor = library.color(colour_code)
-	_plain.set_shader_parameter("tint_override", tint.shown)
-	_plain.set_shader_parameter("finish_override", tint.instance_custom)
+	_plain.set_shader_parameter("tint_override", BrickWorld.shader_colour(tint.shown))
+	_plain.set_shader_parameter("finish_override", BrickWorld.shader_colour(tint.instance_custom))
 	for area: PartPrints.Area in _areas:
 		_textures[area.key] = ImageTexture.create_from_image(
 			(_papers[area.key] as PrintPaint).composite())
@@ -1047,7 +1047,7 @@ func _build_preview() -> void:
 		var own: int = int(piece["colour"])
 		if own != Lbm.COLOR_INHERIT:
 			material = _plain.duplicate()
-			material.set_shader_parameter("tint_override", library.color(own).shown)
+			material.set_shader_parameter("tint_override", BrickWorld.shader_colour(library.color(own).shown))
 		if not str(piece["area"]).is_empty():
 			material = PartPrints.material_for(_plain, _textures[piece["area"]],
 				bool(piece["two_sided"]))
