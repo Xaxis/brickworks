@@ -64,9 +64,12 @@ import { collectionsList } from "/collections.js";
     /// How many pictures to ask for at once: as many as the first screen
     /// has places for while a list is asked anew (the skeletons, or the
     /// cards it replaces, that are on it), none for Show more's. Twelve
-    /// left the third row lazy at 1920.
-    eager: () => (root.dataset.browse === "ready" ? 0
-      : [...grid.children].filter((one) => one.getBoundingClientRect().top < innerHeight).length || FIRST_SCREEN),
+    /// left the third row lazy at 1920. Twelve only for a list with no
+    /// places yet: under the pick the page is served with (seo2), a phone's
+    /// first screen has none, and "none on it" read as twelve made twelve
+    /// cards below it eager, 90 KB more picture before anyone scrolled.
+    eager: () => (root.dataset.browse === "ready" ? 0 : !grid.children.length ? FIRST_SCREEN
+      : [...grid.children].filter((one) => one.getBoundingClientRect().top < innerHeight).length),
   };
   const models = modelsList(page);
   const lists = [models, setsList(page), figsList(page), buildsList(page), collectionsList(page)];
