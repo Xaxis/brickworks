@@ -86,9 +86,9 @@ On a phone, **Share the files** hands the kit to your phone's own share sheet, w
 ui:a kit to post a model elsewhere
 -->
 
-## Share a model's file from the site {#from-a-file}
+## Upload a model file {#from-a-file}
 
-A model made in BrickLink Studio, LDCad, MLCad or another LDraw program can be shared without opening it in the app: **Share yours** in [the gallery](/docs/gallery) opens [brickworks.diy/share-model](/share-model).
+A model made in BrickLink Studio, LDCad, MLCad or another LDraw program can be shared without opening it in the app: **Upload a model file**, beside **Share a build** on the home page once you are signed in and at the foot of [the gallery](/docs/gallery), or **Share yours** by the gallery's title, opens [brickworks.diy/share-model](/share-model), **Upload a model file**.
 
 1. **Choose a file**, or drop it on the page: an LDraw file (`.ldr`, `.mpd` or `.dat`) or a BrickLink Studio file (`.io`). It is read in your browser, and nothing is sent until you share it. A file that is no model is refused, saying why.
 2. Its **Name** is read from the file; change it if you like. **What it is**, the **Licence** and **List it in the gallery** are as in the app.

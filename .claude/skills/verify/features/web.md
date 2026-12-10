@@ -2993,7 +2993,8 @@ plan with Claude as the client.
   `[data-copy]`, `.share-to` `a[data-to]` reddit, bluesky, pinterest (only
   with a picture), x, facebook, email (each the network's own share page
   with the link, a new tab, `noopener`), `#share-embed` where the page has
-  one (a model's), `[data-share-app]` where `navigator.share` is;
+  one (a model's), `[data-share-app]` (More ways to share, with the share
+  icon) where `navigator.share` is;
   `html[data-shared]` `open`, `copied`, `embed`, `sheet`, a network's key
   or `failed`. The server's pages draw it in their markup, `/profile` and
   `/challenge` with `sheetFor`. The embed `/m/X/embed` loads
@@ -7016,8 +7017,8 @@ plan with Claude as the client.
   (see `the home page's feed`), the first just under the fold; Show more
   (`#feed-more`). Signed in: the band is `.home-acts` alone, `form#find`
   with `#find-q` (a combobox whose `#find-list` lists models, builders and
-  sets as it is typed) with Share a build and Share a file from another
-  program (`.mine`) beside it, and the tabs. The band's foot: `--s-7`
+  sets as it is typed) with Share a build and Upload a model file
+  (`.mine`) beside it, and the tabs. The band's foot: `--s-7`
   under its last line and over the feed's heading, `--s-5` on a phone
   (landing_check's "room", each at least 24 px, the two within 8 px;
   homefix, 2026-11-23). Then `#beta`, `#why` (the studio, `#sets-models`
@@ -10168,7 +10169,7 @@ each card's comments. Pictures `gallery_<width>_<theme>[_fold].png` and
 each step's. `design_flow` judges `gallery` for controls, the scale and
 zeros.
 
-### Share a model you made (/share-model), from its file
+### Upload a model file (/share-model)
 
 docs/SOCIAL.md round 8. A model made in BrickLink Studio or any LDraw
 program shared from the site: the file read in the browser
