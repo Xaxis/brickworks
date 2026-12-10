@@ -4098,6 +4098,9 @@ func _on_account_changed() -> void:
 	# Signed in, the guest's offer of the account is answered.
 	if signed_in_now:
 		Notices.drop("keep_offer")
+	# On a tablet and a phone, Sign in on the top bar while it applies.
+	if _phone != null:
+		_phone.call("show_sign_in", _guest())
 	# A viewer is nobody's session: no connector, ever.
 	if not _viewing.is_empty():
 		return
@@ -4342,24 +4345,51 @@ func _offer_share(name: String) -> void:
 const KEEP_OFFERED := "keep_offered"
 
 
+## Whether somebody is building with no account on a deployment that has
+## accounts, in front of the window (the door is made): a guest
+## (trystudio), whose first save is offered the account, and who is never
+## shown the storage warning before it (StorageOffer: signed in only).
+func _guest() -> bool:
+	return _gate != null and _account != null and _account.known() and not _account.signed_in() \
+		and _account.state != Account.State.NOT_NEEDED
+
+
 ## A guest's first save on this device (the studio is anybody's,
 ## trystudio): offered the account once, in the bell's list, an offer and
-## never a block ("Saved on this device. Sign in to keep it on every device
-## and share it"), its Sign in the door (Account.ask_for "keep"). Signed in,
-## what was saved here goes up by the account's own sync (CloudModels). True
-## when it was offered, or is for a guest offered before: Share it is not
-## offered to somebody with no account to publish with.
+## never a block ("Saved on this device. Sign in to keep it on every device"),
+## its Sign in the door (Account.ask_for "keep"). The storage warning's
+## place for a guest too: nothing before the first save, then this one line,
+## with Download a copy only where the browser would not agree to keep the
+## models ([method _post_keep_offer]). Signed in, what was saved here goes up
+## by the account's own sync (CloudModels). True when it was offered, or is
+## for a guest offered before: Share it is not offered to somebody with no
+## account to publish with.
 func _offer_keep() -> bool:
-	if _account == null or _account.signed_in() or _account.state == Account.State.NOT_NEEDED \
-			or _gate == null:
+	if not _guest():
 		return false
 	if bool(ShellPrefs.value(KEEP_OFFERED)):
 		return true
 	ShellPrefs.put(KEEP_OFFERED, true)
-	Notices.post("keep_offer", tr("Saved on this device. Sign in to keep it on every device and share it."),
-		tr("Sign in"), func() -> void: _account.ask_for("keep"),
-		tr("Building needs no account: nothing here is lost if you never do."), "share")
+	_post_keep_offer()
 	return true
+
+
+## Whether the offer was last posted with Download a copy (the browser said
+## it would not keep the models): posted again once when that comes to be.
+var _keep_offer_risk: bool = false
+
+
+## The guest's offer, in the bell: Sign in, and Download a copy where the
+## browser may clear the models (StorageKeep.at_risk), said in the line
+## under it.
+func _post_keep_offer() -> void:
+	_keep_offer_risk = StorageKeep.at_risk()
+	Notices.post("keep_offer", tr("Saved on this device. Sign in to keep it on every device"),
+		tr("Sign in"), func() -> void: _account.ask_for("keep"),
+		tr("This browser may clear it when it runs short of space.") if _keep_offer_risk
+		else tr("Building needs no account: nothing here is lost if you never do."), "share",
+		false, false, tr("Download a copy") if _keep_offer_risk else "",
+		(func() -> void: await _exports.all_models()) if _keep_offer_risk else Callable())
 
 
 ## Turn this run into a shared model's viewer (/app?view=<id>).
@@ -10180,6 +10210,8 @@ func _build_ui() -> void:
 		_gate.visibility_changed.connect(func() -> void:
 			if not _gate.visible:
 				_maybe_start())
+		if _phone != null:
+			_phone.call("show_sign_in", _guest())
 
 	# Last, so the buttons above are all there for it to give a
 	# pointing hand to; any made later are caught as they arrive.
@@ -15977,8 +16009,16 @@ func _watch_other_tabs() -> void:
 	if _update_offer != null and not _update_offer.showing():
 		_update_offer.offer(NewerBuild.live())
 	# And, once, whether this browser may clear the models (StorageKeep):
-	# shown when there are saved models for it to clear.
-	if _storage_offer != null and _store.keeps and not _store.read_only \
+	# shown when there are saved models for it to clear. Never to a guest
+	# (trystudio): a four-line paragraph and three buttons led their first
+	# screen before they had built anything (rel-m418 at 1024). Theirs is the
+	# save's one line (_offer_keep), its Download a copy given once the
+	# browser has said it will not keep the models.
+	if _guest():
+		if not _keep_offer_risk and StorageKeep.at_risk() \
+				and Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "keep_offer"):
+			_post_keep_offer()
+	elif _storage_offer != null and _store.keeps and not _store.read_only \
 			and not _storage_offer.showing() and StorageKeep.at_risk():
 		_storage_offer.offer_if_due(ModelStore.any_saved())
 	# A window says it still holds its session (TabSession._held).

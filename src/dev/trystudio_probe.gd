@@ -9,7 +9,9 @@
 ##       nobody signed in;
 ##   (c) that first save offers the account once, in the bell's list, never
 ##       over the model: "Saved on this device. Sign in to keep it on every
-##       device and share it", with Sign in; the next save offers nothing;
+##       device", with Sign in (and Download a copy where the browser would
+##       not keep the models), and no storage warning; the next save offers
+##       nothing;
 ##   (d) Share, signed out, has one act, Sign in to publish; pressed, the
 ##       panel goes and the door comes up saying what for and what the
 ##       account gives, with the form and Not now; Not now puts it away and
@@ -18,9 +20,17 @@
 ##       Publish, and the offer in the bell is gone; File, Open lists the
 ##       model saved before signing in (CloudModels sends it up at its
 ##       next look);
-##   (f) Account on the bar, signed out again, is the door too.
+##   (f) Account on the bar, signed out again, is the door too;
+##   (g) on a tablet or a phone, the top bar has a quiet Sign in, whole
+##       inside it, opening the door, as More's Account tile does; signed
+##       in it is gone.
+##
+## The browser is taken to have refused to keep the models (StorageKeep),
+## as the rel-m418 preview's at 1024: a guest is shown no storage warning,
+## and the save's offer carries Download a copy.
 ##
 ##   PROBE_SIZE=1280x800 tools/probe.sh trystudio_probe -- --pictures=DIR
+##   PROBE_SIZE=1024x768 tools/probe.sh trystudio_probe -- --tablet --pictures=DIR   a tablet
 ##   PROBE_SIZE=390x844 tools/probe.sh trystudio_probe -- --pictures=DIR      a phone
 ##   PROBE_SIZE=1280x800 tools/probe.sh trystudio_probe -- --light --pictures=DIR
 ##   godot --path . --resolution 1280x800 --script src/dev/trystudio_probe.gd -- --pictures=DIR
@@ -40,19 +50,29 @@ var _tag: String = ""
 func _run() -> void:
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
 	var light: bool = false
+	var tablet: bool = false
 	for given: String in OS.get_cmdline_user_args():
 		if given.begins_with("--pictures="):
 			_pictures = given.substr("--pictures=".length())
 		elif given == "--light":
 			light = true
+		elif given == "--tablet":
+			tablet = true
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var window: Vector2i = DisplayServer.window_get_size()
-	var touch: bool = mini(window.x, window.y) < int(Phone.NARROW)
+	var touch: bool = tablet or mini(window.x, window.y) < int(Phone.NARROW)
 	Phone._on = 1 if touch else 0
+	Phone._wide = tablet
+	# A browser that would not agree to keep the models (StorageKeep), as the
+	# rel-m418 preview's at 1024 was: a guest is shown no storage warning, and
+	# the save's offer carries Download a copy.
+	StorageKeep._pretended = {"web": true, "asked": true, "answered": true, "kept": false,
+		"safari": false, "account": "out"}
 	_tag = "%d_%s" % [window.x, "light" if light else "dark"]
-	print("trystudio_probe: a %dx%d window, %s" % [window.x, window.y, "a phone" if touch else "a desktop"])
+	print("trystudio_probe: a %dx%d window, %s" % [window.x, window.y,
+		"a tablet" if tablet else "a phone" if touch else "a desktop"])
 	if DirAccess.dir_exists_absolute(ModelStore.SAVE_DIR) and not DirAccess.get_files_at(ModelStore.SAVE_DIR).is_empty():
 		_check(false, "a data folder with no saved model: run it through tools/probe.sh")
 		_finish()
@@ -123,13 +143,28 @@ func _run() -> void:
 
 	print("\n(c) the first save offers the account once, in the bell")
 	var offers: Array = Notices.items().filter(func(item: Dictionary) -> bool: return str(item["id"]) == OFFER)
-	_check(offers.size() == 1 and str(offers[0]["words"]).contains("Saved on this device. Sign in to keep it on every device and share it")
+	_check(offers.size() == 1 and str(offers[0]["words"]) == "Saved on this device. Sign in to keep it on every device"
 		and str(offers[0]["act_words"]) == "Sign in" and Notices.unread() > 0,
 		"\"%s\" with %s" % [str(offers[0]["words"]) if not offers.is_empty() else "nothing",
 			str(offers[0]["act_words"]) if not offers.is_empty() else "-"])
+	_check(not offers.is_empty() and str(offers[0].get("also_words", "")) == "Download a copy",
+		"...and Download a copy, as this browser would not agree to keep the models: \"%s\""
+		% (str(offers[0].get("also_words", "")) if not offers.is_empty() else "-"))
 	_check(not Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "share_offer"),
 		"...and not Share it, which needs an account")
 	_check(not gate.visible, "...an offer, never a block: no screen")
+	# The storage warning's own look (once a second, Main._watch_other_tabs)
+	# given its time: never shown to a guest, whose is the line above. Asked
+	# as a person's window asks it: a probe's store keeps nothing of its own
+	# (Main), and the warning is never asked then; this run's data folder is
+	# its own (tools/probe.sh).
+	store.keeps = true
+	ShellPrefs.put("storage_warned", false)
+	await create_timer(2.5).timeout
+	await _settle()
+	var storage: StorageOffer = _main.get("_storage_offer")
+	_check(storage != null and not storage.showing(),
+		"no storage warning for a guest: its paragraph and three buttons are the offer's line")
 	var bar: ModelBar = _main.get("_bar")
 	var list: BwPopover = Notices.open_list(bar.bell)
 	await _settle()
@@ -142,6 +177,61 @@ func _run() -> void:
 	await _a_while(10)
 	_check(not Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == OFFER),
 		"...and the next save offers nothing")
+
+	var phone: Control = _main.get("_phone")
+	if phone != null:
+		print("\n(g) a tablet's or phone's top bar, signed out: Sign in")
+		var bar_named: Dictionary = phone.call("controls_by_name")
+		var sign_in: Button = bar_named.get("phone_sign_in")
+		_check(sign_in != null and sign_in.is_visible_in_tree()
+			and (sign_in.text == "Sign in" or sign_in.accessibility_name == "Sign in"),
+			"Sign in on the top bar: \"%s\"" % (sign_in.text if sign_in != null else "none"))
+		var top: Rect2 = (bar_named.get("app_header") as Control).get_global_rect() if bar_named.has("app_header") \
+			else Rect2()
+		_check(sign_in != null and top.encloses(sign_in.get_global_rect()),
+			"...whole inside the bar (%s in %s)" % [sign_in.get_global_rect() if sign_in != null else Rect2(), top])
+		await _picture("%s_8_top_bar_sign_in.png" % _tag)
+		if sign_in != null:
+			await _press_now(sign_in)
+			await _settle()
+			var door_said: String = _text_on(gate)
+			_check(gate.visible and door_said.contains("Sign in to Brickworks"),
+				"pressed, the door with what an account gives: %s" % door_said.get_slice("\n", 1))
+			await _picture("%s_9_top_bar_door.png" % _tag)
+			await _press_now(gate.controls_by_name()["signin_not_now"])
+			await _settle()
+		# More's Account tile, the same door.
+		var more: Control = phone.call("controls_by_name").get("phone_more")
+		if more != null:
+			await _press_now(more)
+			await _settle()
+			var tile: Control = phone.call("controls_by_name").get("phone_tile_account")
+			_check(tile != null and tile.is_visible_in_tree(), "More has its Account tile")
+			if tile != null:
+				# Pressed as a finger does, once More's sheet has come to rest (it
+				# slides in): the command waits on the sheet going (Shell.attend).
+				await _a_while(60)
+				# The tile is More's last, under the fold on a tablet: scrolled to,
+				# as a finger scrolls to it.
+				await _into_sight(tile)
+				await _settle()
+				await _press_now(tile)
+				for _n: int in 300:
+					if gate.visible:
+						break
+					await process_frame
+				await _settle()
+				_check(gate.visible and _text_on(gate).contains("Sign in to Brickworks"),
+					"...which opens the same door")
+				await _picture("%s_10_more_account_door.png" % _tag)
+				if gate.controls_by_name().has("signin_not_now"):
+					await _press_now(gate.controls_by_name()["signin_not_now"])
+				await _settle()
+			# More put away whatever came of it, for the rest of the walk.
+			var more_sheet: Variant = phone.get("_more")
+			if more_sheet is Control and (more_sheet as Control).visible:
+				(more_sheet as Control).call("close")
+				await _settle()
 
 	print("\n(d) Share, signed out: the door")
 	_main.call("share_it")
@@ -184,6 +274,9 @@ func _run() -> void:
 	_check(not gate.visible and share.visible and shown.has("share_publish") and not shown.has("share_sign_in"),
 		"signed in, the door goes and Share is back with Publish: %s" % [shown.keys()])
 	await _picture("%s_5_share_signed_in.png" % _tag)
+	if _main.get("_phone") != null:
+		_check(not (_main.get("_phone") as Control).call("controls_by_name").has("phone_sign_in"),
+			"signed in, the top bar's Sign in is gone")
 	share.visible = false
 	await _settle()
 	var names: Array = store.list_saved().map(func(entry: ModelStore.Entry) -> String:
