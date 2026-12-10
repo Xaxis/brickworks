@@ -394,6 +394,26 @@ class Report extends RefCounted:
 	func needs_help() -> bool:
 		return not empty and margin < Balance.SPARE
 
+	## Whether it stands, in a sentence a builder says, and what to do where
+	## it needs it: the status bar's line (uxfixK, uxaudit6 item 6). Simulate
+	## said "Stands, 15.4 studs inside the right edge (a 39° tilt tips it)
+	## with Crank 273.92 turns in, its worst of 73 poses" there; the studs,
+	## the tilt and the poses are [method words]' (Balance's fold, a session).
+	func plain() -> String:
+		# One sentence each, so each is one entry in a language's words.
+		if empty:
+			return "Nothing to weigh."
+		if margin < 0.0:
+			return "Tips over to the %s: add weight on the other side." % edge if counterweight > 0.0 \
+				else "Tips over to the %s." % edge
+		if needs_help():
+			if counterweight > 0.0:
+				return "Stands, only just: add weight on the other side."
+			if widen > 0:
+				return "Stands, only just: widen it to the %s." % widen_toward
+			return "Stands, only just."
+		return "Stands all the way round." if poses > 0 else "Stands."
+
 	## The margin in plain words, for the person: the status bar's line, so
 	## short enough to be read there whole.
 	func words() -> String:

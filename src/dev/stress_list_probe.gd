@@ -242,7 +242,13 @@ func _weak_model() -> void:
 	_check("...and pressed again folds it", not bool((panel.call("fields") as Dictionary)["colours"]))
 
 	print("Close")
-	await _click(_shell.controls_by_name().get("stress_close"))
+	# At a desk Stress is the right column's tab, its × on the tab (uxfixK);
+	# the panel's own × where it stands beside the model.
+	var page: Dictionary = _main.call("_page_controls")
+	var shut: Variant = page.get("panel_tab_tool_close")
+	if not (shut is Control and (shut as Control).is_visible_in_tree()):
+		shut = _shell.controls_by_name().get("stress_close")
+	await _click(shut)
 	await _frames(5)
 	_check("Close turns Stress off: the panel gone, every part its own colour, the menu unticked",
 		not (panel as Control).visible and not _world.is_stressed() and _shell.ticked("stress") == 0)
@@ -271,9 +277,17 @@ func _hotel() -> void:
 		and _count_in(said) == shown["tally"] and _counted(stress.report) == [0, 0])
 	var entries: Array = panel.get("entries")
 	var weakest: int = _weakest_joint(stress.report)
-	var holds: String = "Holds: the weakest joint carries %s of what it can." % StressView.used_words(
+	var holds: String = "Holds well: the weakest joint carries %s of what it can." % StressView.used_words(
 		_ratio(stress.report, weakest))
 	_check("its verdict: \"%s\"" % shown["count"], shown["count"] == holds)
+	# Nothing near its limit: the list is detail, folded under Details until
+	# it is opened (uxfixK).
+	var details: Button = _shell.controls_by_name().get("stress_details")
+	_check("...its weakest joints folded under Details", details != null and details.is_visible_in_tree()
+		and not (_shell.controls_by_name().get("stress_next") as Control).is_visible_in_tree())
+	if details != null:
+		await _click(details)
+		await _frames(10)
 	_table_reads(shown, entries)
 	_check("the list is its %d weakest, the weakest first (#%d, margin %s): %s" % [entries.size(),
 		weakest, StressView.margin_words(stress.margin_of(weakest)), _first_row(shown)],

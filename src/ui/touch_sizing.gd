@@ -317,6 +317,20 @@ func fit_panel(panel: Control, across: float = -1.0, squeezed: bool = false) -> 
 		_fit_least(panel, width)
 
 
+## [param panel] held inside [param across] units at a desk too: its long
+## lines wrapped and no least width in it past [param across]. A tool's panel
+## in the right column (uxfixK) was laid out for a column of 360 and more:
+## its words' least of 320 held the 300-wide column wider. Its rows are not
+## let flow here: moving a row's buttons into a flow as the column is lent
+## entered them into the tree three times in a frame (probe_watch's layout
+## loop); a row too wide for the column is made a flow where it is built.
+static func fit_within(panel: Control, across: float) -> void:
+	if not is_instance_valid(panel) or across <= 0.0:
+		return
+	_wrap_words(panel, across)
+	_fit_least(panel, across)
+
+
 ## Nothing in [param root] held wider than [param across] by a least width
 ## it was given for more room: the room shrinks under a panel already sized
 ## when Settings, Interface size makes the window's units fewer. The

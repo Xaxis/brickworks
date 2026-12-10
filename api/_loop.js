@@ -93,5 +93,5 @@ export async function loopRead(request, tests) {
     if (/: 404$/.test(String(trouble?.message || ""))) return { ready: false, tests, from, to, filters };
     throw trouble;
   }
-  return { ready: true, tests, from, to, filters, hashed: Boolean(process.env.VIEW_SECRET), accounts: accounts.length, ...read };
+  return { ready: true, tests, from, to, filters, hashed: Boolean(process.env.VIEW_SECRET || process.env.SUPABASE_SECRET_KEY), accounts: accounts.length, ...read };
 }

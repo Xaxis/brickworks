@@ -451,10 +451,19 @@ func cover(entry: Dictionary) -> Texture2D:
 	return picture(got["bytes"]) if int(got["code"]) == 200 else null
 
 
-## A WebP, PNG or JPEG as a texture, or null.
+## A WebP, PNG or JPEG as a texture, or null. The colour at its corner rides
+## along as the texture's "corner" meta, read here from the decoded image:
+## asking the texture for its image later reads it back from the GPU, which on
+## the web waits for a whole frame each time (twelve start tiles stalled the
+## returning visitor's first screen 2-20 s, rel-m415).
 static func picture(bytes: PackedByteArray) -> Texture2D:
 	var image: Image = picture_image(bytes)
-	return ImageTexture.create_from_image(image) if image != null else null
+	if image == null:
+		return null
+	var texture := ImageTexture.create_from_image(image)
+	if not image.is_empty() and not image.is_compressed():
+		texture.set_meta(&"corner", image.get_pixel(0, 0))
+	return texture
 
 
 ## [param bytes] (WebP, PNG or JPEG) as an image, null when they are none

@@ -641,7 +641,7 @@ const FIRST_USE: Dictionary = {
 	"ask_claude": [&"Assistant", "_assistant"], "brace": [&"Assistant", "_assistant"],
 	"panel_assistant": [&"ChatPanel", "_chat"], "connector": [&"ChatPanel", "_chat"],
 	"instructions": [&"BookletMaker", ""], "together": [&"TogetherDialog", ""],
-	"comments": [&"PinsDialog", ""],
+	"comments": [&"PinsPanel", ""],
 }
 
 
@@ -1143,7 +1143,7 @@ func _define() -> void:
 	# src/net/together.gd, src/ui/together_dialog.gd.
 	_add("together", "Build together…", 0, func() -> void: app.call("open_together"), Callable(),
 		"Build this model with someone else, live, each in their own browser or the app")
-	# src/assembly/pinned_comments.gd, src/ui/pins_dialog.gd.
+	# src/assembly/pinned_comments.gd, src/ui/pins_panel.gd.
 	_add("comments", "Comments…", 0, func() -> void: app.call("open_pins"), Callable(),
 		"Comments pinned to the model's parts, kept with it, and a new one on the part selected")
 	# pointat (APP_UX8 #17): a part pointed out to everyone in a Build
@@ -2716,7 +2716,8 @@ var balance_shown: Balance.Report = null
 func balance_line() -> String:
 	if _balance_mark == null or _balance_mark.report == null:
 		return ""
-	return _balance_mark.report.words()
+	# In a builder's words (uxfixK); the studs and the tilt are Balance's.
+	return _balance_mark.report.plain()
 
 
 ## Whether the model stands on what it stands on (Balance), over the poses

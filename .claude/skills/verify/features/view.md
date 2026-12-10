@@ -5498,6 +5498,16 @@ take, which is what made a design run give up on looking at itself.
   also looks like.
 - **Framing uses `_built_bounds()`**, not the world's bounds; the baseplate is
   scenery and would frame the scenery.
+<!-- covers: cli:openframe probe -->
+- **Every open frames its model as Fit does** (`Main._frame_opened` on the
+  bar's `opened`, which every caller of `ModelBar.open_with_progress` emits:
+  File › Open's cards, Recent, the library, a session's open_model).
+  `open_with_progress` alone frames nothing: a probe that opens with it and
+  no `opened` sees the model before's zoom (the go-kart tiny after the
+  orrery). Proof: `PROBE_SIZE=1440x900 tools/probe.sh openframe_probe
+  --pictures=DIR` opens the house, the go-kart and the orrery in turn by
+  File › Open's cards, dark and light, each whole in the room and within 6%
+  of Shift+F's framing.
 - `_ground_for_the_model` must not be called inside the `built` signal — it
   rebuilds the ground from inside the signal that says the ground changed, and the
   run hangs with no output. `call_deferred` it.
