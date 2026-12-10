@@ -4747,10 +4747,14 @@ func step_box(at: Instructions.Step) -> AABB:
 	# on may not be up yet (the corner shop's first step is a 1×1 that comes
 	# before its plate), and the ground round it says where it goes. Low on
 	# the model, down to the floor.
+	# Never past the whole model's own footprint: a big step's reach is three
+	# times its size, and 346-2's step 5 came out a ninth of the view.
 	var foot: float = whole.position.y if fresh.position.y - whole.position.y <= ON_THE_FLOOR \
 		else box.position.y
-	box = box.merge(AABB(Vector3(near.position.x, foot, near.position.z),
-		Vector3(near.size.x, 0.0, near.size.z)))
+	var low := Vector2(maxf(near.position.x, whole.position.x), maxf(near.position.z, whole.position.z))
+	var high := Vector2(minf(near.end.x, whole.end.x), minf(near.end.z, whole.end.z))
+	if high.x > low.x and high.y > low.y:
+		box = box.merge(AABB(Vector3(low.x, foot, low.y), Vector3(high.x - low.x, 0.0, high.y - low.y)))
 	return box
 
 
