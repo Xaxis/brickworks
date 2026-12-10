@@ -5125,7 +5125,7 @@
       "kind": "ui",
       "label": "strengthen a weak joint",
       "entry": "src/assembly/strengthen.gd",
-      "reach": "tools/probe.sh strengthen && PROBE_SIZE=1280x720 tools/probe.sh strengthen   (by hand: View, Stress; press a red or amber row: the fewest parts that make it hold, a plate across the seam, a brick under it or a second pin, drawn as a ghost; Strengthen puts them down, one undo; From my bricks, shown with a collection, makes it of the person's parts; a session: weakest_joints answers each such joint with its fix as an edit_model call, mine=true of their parts)",
+      "reach": "tools/probe.sh strengthen && PROBE_SIZE=1280x720 tools/probe.sh strengthen && tools/probe.sh fixit   (by hand: View, Stress; press a red or amber row: the fewest parts that make it hold, a plate across the seam, a brick under it or a second pin, drawn as a ghost, its reason first (\"Ties the Plate 1 x 6 to the Brick 2 x 2: then it holds 4x the load. Fix it adds ...\"); Fix it puts them down, one undo; every part in a colour it was made in; From my bricks, shown with a collection, makes it of the person's parts; a session: weakest_joints answers each such joint with its fix as an edit_model call, mine=true of their parts)",
       "area": "view"
     },
     {
@@ -8536,6 +8536,41 @@
       "entry": "api/together.js",
       "reach": "a Build together link opened signed out (/together/<secret>, Join the build): the session's tab asks \"What should the others call you?\" (together_name_field) with Join the build (together_guest_join) and Sign in instead (together_guest_sign_in, the door as before); Join posts /api/together?op=guest_join {s, name, device} and the guest builds with \"Authorization: Guest <pass>\" (join, send, poll, point, leave, snapshot only), from a client the server gave (g + 15 hex). No chat or comment either way; the name checked as a profile's (no web address, email or the session's own words) and shown only inside the session. The owner's tab: guests marked (guest) with their parts counted, the first part said on the status line, Remove in one press (that device and address kept out) then Take their parts away (together_take_away), and Turn the link off/on (together_link_switch, op=link). supabase/togetherguest.sql (together_guests, together_sessions.link_off, together_guest_join with the per-link, per-address and per-session limits, together_guest_append). Proven by tests/test_together_guest.py (the attacks: a forged pass, a guest's chat, past the limits, a removed guest back), tools/web/invite_flow.mjs 3g (strangers at 1280 and 390, timed, named in Ann's studio, removed, refused, link off) and tools/web/together_flow.mjs 6g",
       "area": "together"
+    },
+    {
+      "kind": "ui",
+      "label": "a guest signs in mid-session",
+      "entry": "src/net/together.gd",
+      "reach": "in a Build together session as a guest (a link opened signed out, a name typed): Sign in to chat (together_chat_sign_in) under the chat's note puts up the door (Account.DOORS.chat); once signed in and the age question answered, Together.become_member asks POST /api/together?op=member {s, pass} with the account's sign-in and this side goes on in the same session as the account (never joined again: the model kept, the guest's parts still named as theirs, a client of the account's from then on), chat open at 13 or over (window.brickworksTogether.guest \"\", .was_guest the name). Proven by tests/test_together_guest.py (member) and tools/web/invite_flow.mjs 3m (Kit at 1280: a part as a guest, Sign in to chat, the code, in with the account in place, a line reaching Ann)",
+      "area": "together"
+    },
+    {
+      "kind": "ui",
+      "label": "build it with a friend",
+      "entry": "src/ui/first_build.gd",
+      "reach": "the first build's end card (Build your first model, finished and saved): Build it with a friend (first_build_friend) beside Share it puts the card away as done, opens Build together, starts a session on the house (the account asked in place first) and copies its invite link, said on the status line (Main.build_with_friend, TogetherDialog.start_and_copy). Proven by tools/probe.sh first_build_probe (the three answers whole inside the card) and PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --friend --together-api=http://127.0.0.1:PORT against a relay holding the together tables (a session started, its link on the clipboard)",
+      "area": "together"
+    },
+    {
+      "kind": "ui",
+      "label": "fix it: stability proposes the fix",
+      "entry": "src/ui/fix_offer.gd",
+      "reach": "tools/probe.sh fixit_look -- --pictures=@out && PROBE_SIZE=390x844 tools/probe.sh fixit_look -- --touch --pictures=@out   (by hand: build a deck on one stud of a column and load its end; Tools > Check stability (Alt+K): one line at the head of the model's column, never a dialog, the reason first (\"Ties the Plate 1 x 6 to the Brick 2 x 2: then it holds 4x the load\"), Fix it and x, the fix a ghost where it goes; Fix it puts it down as one step and the status bar says it stands; Ctrl+Z takes it back; in Simple the same line comes by itself once the model is weighed, folded to Fix it on a phone; x keeps that place unoffered until the model changes)",
+      "area": "view"
+    },
+    {
+      "kind": "cli",
+      "label": "fixit probe",
+      "entry": "src/dev/fixit_probe.gd",
+      "reach": "tools/probe.sh fixit   (headless: twenty small models each with one seeded weakness, the first offer (Strengthen.offer) makes 16 or more stand by Stability with margins; every offer with room, in colours made, with its reason; one step down, one undo to the byte; the corner shop with a seeded cantilever offered in 300 ms or less; looked for a slice a frame on the shop and Orthanc, the worst frame said)",
+      "area": "view"
+    },
+    {
+      "kind": "cli",
+      "label": "fixit look probe",
+      "entry": "src/dev/fixit_look_probe.gd",
+      "reach": "tools/probe.sh fixit_look -- --pictures=@out   (windowed, 1280 x 800, dark then light: Check stability's Fix it line and ghost, pressed it stands, one undo back to the byte; Simple's line by itself; PROBE_SIZE=390x844 -- --touch: Simple on a phone, folded, opened, pressed)",
+      "area": "view"
     }
   ]
 }

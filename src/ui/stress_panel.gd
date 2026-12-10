@@ -487,9 +487,7 @@ func _look_for_fix(one: StressView.Weak) -> void:
 			"brace it by hand." if one.joint != null else "hold it with studs by hand.")
 		_fit_later()
 		return
-	_offer.text = "Strengthen adds %s. %s.%s" % [found.what, Later.script(&"Strengthen").held_words(found),
-		"" if fixer.owned.is_empty() else (" All from your bricks." if found.mine
-			else " Not all from your bricks: you have none of one left.")]
+	_offer.text = _offer_words(found)
 	_strengthen.disabled = false
 	_show_ghost(found)
 	_fit_later()
@@ -527,12 +525,20 @@ func _look_for_foot() -> void:
 		_offer.visible = not why.is_empty()
 		_fit_later()
 		return
-	_offer.text = "Strengthen adds %s. %s.%s" % [found.what, Later.script(&"Strengthen").held_words(found),
-		"" if fixer.owned.is_empty() else (" All from your bricks." if found.mine
-			else " Not all from your bricks: you have none of one left.")]
+	_offer.text = _offer_words(found)
 	_strengthen.disabled = false
 	_show_ghost(found)
 	_fit_later()
+
+
+## The fix found, as Fix it's line says it (FixOffer): why it holds, with how
+## much, then what it adds, and whether it is all from the person's bricks.
+## "Ties the Plate 2 x 10 to the Brick 1 x 1: then it holds 4x the load. Fix
+## it adds a Plate 1 x 4 across the seam, onto the Brick 1 x 1 beside it."
+func _offer_words(found: RefCounted) -> String:
+	return "%s. Fix it adds %s.%s" % [str(found.get("reason")), found.what,
+		"" if fixer.owned.is_empty() else (" All from your bricks." if found.mine
+			else " Not all from your bricks: you have none of one left.")]
 
 
 ## The Strengthen that finds the fixes, made the first time one is wanted;
@@ -560,7 +566,7 @@ func strengthen() -> void:
 	for id: int in made:
 		fixer.builder.selection[id] = true
 	fixer.builder.selection_changed.emit(fixer.builder.selection.size())
-	view.say.call(Keymap.filled("Strengthened: %s — {undo|takes it back}") % put.what)
+	view.say.call(Keymap.filled("Fixed: %s — {undo|takes it back}") % put.what)
 	edited.call()
 
 
@@ -745,7 +751,9 @@ func _build() -> void:
 	var fixing := HBoxContainer.new()
 	fixing.theme_type_variation = &"ButtonRow"
 	column.add_child(fixing)
-	_strengthen = _button(fixing, "Strengthen", strengthen, HOLDS_TIP)
+	# Fix it, as the line Check stability and Simple offer is (FixOffer): one
+	# name for one act.
+	_strengthen = _button(fixing, "Fix it", strengthen, HOLDS_TIP)
 	_strengthen.visible = false
 	_strengthen.disabled = true
 	_mine = CheckBox.new()

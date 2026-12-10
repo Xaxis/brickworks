@@ -76,9 +76,52 @@ var scenery: Dictionary = {}
 ## when a fix is to be made of it; empty for any part.
 var owned: Dictionary = {}
 
+## Whether the looking is done a slice a frame on the window's own thread
+## (ModelPace, Balance.prepare_paced and measure_paced): where there are no
+## threads, where in one go a fix's weighings held the window the whole look
+## (paceweigh's rule, fixit). A probe sets it to measure the frames.
+var paced: bool = OS.has_feature("nothreads")
+
 ## The tree of what holds what, read once a revision of the model.
 var _tree: Balance = null
 var _tree_revision: int = -1
+## Paced, the model and its lattice copied for the fixes' weighings, and the
+## revision they are of ([method _reading_copy]).
+var _copy: BrickWorld.ReadingCopy = null
+var _copy_revision: int = -1
+
+
+## Paced, the model and its lattice copied a slice a frame, once a revision:
+## null when the model changed while it was copied.
+func _reading_copy() -> BrickWorld.ReadingCopy:
+	if _copy != null and _copy_revision == world.revision and not _copy.dropped:
+		return _copy
+	_drop_copy()
+	var copy := BrickWorld.ReadingCopy.new(world, builder.lattice)
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	while not copy.step(Time.get_ticks_usec() + Stability.step_us()):
+		if copy.dropped:
+			return null
+		IdleDraw.keep_awake()
+		await tree.process_frame
+	_copy = copy
+	_copy_revision = world.revision
+	# The weighing that follows begins a slice of its own in the next frame,
+	# not a second slice in the copy's last.
+	IdleDraw.keep_awake()
+	await tree.process_frame
+	if copy.dropped or world.revision != _copy_revision:
+		_drop_copy()
+		return null
+	return copy
+
+
+## The copy let go of once the look is over.
+func _drop_copy() -> void:
+	if _copy != null and _copy.world != null:
+		_copy.world.free()
+	_copy = null
+	_copy_revision = -1
 
 
 ## One fix: its parts, where they go, and what it does.
@@ -106,12 +149,23 @@ class Fix extends RefCounted:
 	## Judged swung (a swing's row): seconds in the part then comes away,
 	## INF when it holds through the swing; -1 judged standing.
 	var swung_at: float = -1.0
+	## Why it holds, read before what it is, with how much it then holds:
+	## "Ties the Plate 2 x 10 to the Brick 1 x 1: then it holds 4x the load"
+	## (Fix it, [method offer]).
+	var reason: String = ""
 
 
 ## The fix for the weak place [param weak] (StressView.Weak) in the model as
 ## [param weighed] has it, or null when no part of up to three makes it hold.
 ## A coroutine: a big model's tree and weighing are read on a worker.
 func find(weighed: Stability.Report, weak: StressView.Weak) -> Fix:
+	var found: Fix = await _find(weighed, weak)
+	if not _keep_copy:
+		_drop_copy()
+	return found
+
+
+func _find(weighed: Stability.Report, weak: StressView.Weak) -> Fix:
 	if weighed == null or weak == null or world.get_brick(weak.id) == null:
 		return null
 	var revision: int = world.revision
@@ -122,6 +176,12 @@ func find(weighed: Stability.Report, weak: StressView.Weak) -> Fix:
 		for id: Variant in weak.ids:
 			side[int(id)] = true
 	elif side.is_empty():
+		# The weighing's own tree, read with its margins (Stability.Report.tree),
+		# when it is of the model as it stands: the joints read once, not twice.
+		if weighed.tree != null and weighed.margins.has(weak.joint.beyond) \
+				and (_tree == null or _tree_revision != revision):
+			_tree = weighed.tree
+			_tree_revision = revision
 		if _tree == null or _tree_revision != revision:
 			_tree = await _read_tree()
 			_tree_revision = revision
@@ -168,8 +228,86 @@ func find(weighed: Stability.Report, weak: StressView.Weak) -> Fix:
 		fix.what = one["what"]
 		fix.revision = revision
 		fix.swung_at = then
+		fix.reason = _reason(fix, one, side)
 		return fix
 	return null
+
+
+## Fix it (beatall #8): the one fix offered for the model as [param weighed]
+## has it, the fewest parts that make it stand. Studio's check colours parts
+## and stops; View, Stress names each weak joint, and this is what a builder
+## told "the deck is on one stud" adds. The weakest place past its working
+## load first, a piece that falls off a touch before a joint (StressView.
+## ranked), up to [constant OFFER_PLACES] of them, each as [method find]
+## finds its fix; then, when the whole model tips over, a foot
+## ([method find_tip]). Null when there is nothing past its working load, or
+## no fix of up to three parts with room holds it. A coroutine, paced where
+## there are no threads ([member paced]).
+func offer(weighed: Stability.Report) -> Fix:
+	if weighed == null:
+		return null
+	var revision: int = world.revision
+	var tried: int = 0
+	var found: Fix = null
+	_keep_copy = true
+	for weak: StressView.Weak in StressView.ranked(weighed, world, scenery, 0):
+		if weak.margin >= StressView.WEAK or scenery.has(weak.id):
+			continue
+		if tried >= OFFER_PLACES or world.revision != revision:
+			break
+		tried += 1
+		found = await find(weighed, weak)
+		if found != null:
+			break
+	if found == null and world.revision == revision:
+		for risk: Stability.Risk in weighed.risks:
+			if risk.kind == "tips":
+				found = await find_tip(weighed)
+				break
+	_keep_copy = false
+	_drop_copy()
+	return found if found != null and world.revision == revision else null
+
+
+## Whether the copy the fixes are weighed on is kept from one look to the
+## next: through [method offer]'s looks, and let go of at its end.
+var _keep_copy: bool = false
+
+
+## How many weak places [method offer] looks at, worst first, before it
+## gives up: each is a look of its own, weighed with the model.
+const OFFER_PLACES := 3
+
+
+## Why [param fix] holds, in a few words a person reads before what it is,
+## and how much it then holds: each kind one sentence the language tables
+## have whole. [param one] is the candidate it was made of, [param side] what
+## comes off with the joint.
+func _reason(fix: Fix, one: Dictionary, side: Dictionary) -> String:
+	if fix.swung_at >= 0.0:
+		return held_words(fix)
+	var weak: String = _brick_name(fix.weak)
+	var nothing_levers: bool = fix.held >= 100.0
+	var times: String = Balance.tidy(fix.held)
+	match fix.kind:
+		"pin":
+			return "Pins the %s on a second line: then it cannot turn" % weak
+		"prop":
+			return ("Props the %s from below: then nothing levers it" % weak) if nothing_levers \
+				else "Props the %s from below: then it holds %sx the load" % [weak, times]
+		"foot":
+			return "Puts a foot under the side it tips toward: then it stands, %s studs inside" \
+				% Balance.studs(fix.held)
+	# A tie joins a part past the joint and one of the side that holds: the
+	# one named is the side that holds.
+	var joined: Array = one.get("joined", [0, 0])
+	var other: int = int(joined[1])
+	for id: Variant in joined:
+		if int(id) > 0 and not side.has(int(id)):
+			other = int(id)
+	var to: String = _brick_name(other)
+	return ("Ties the %s to the %s: then nothing levers it" % [weak, to]) if nothing_levers \
+		else "Ties the %s to the %s: then it holds %sx the load" % [weak, to, times]
 
 
 ## Put [param fix] down: one step to undo, called what it is, into the
@@ -267,6 +405,13 @@ var tip_why: String = ""
 ## The walk's tower of 2 x 4s on one corner stud read "2 weak joints (tips)"
 ## and Strengthen offered nothing (APP_UX9, smalls4).
 func find_tip(weighed: Stability.Report) -> Fix:
+	var found: Fix = await _find_tip(weighed)
+	if not _keep_copy:
+		_drop_copy()
+	return found
+
+
+func _find_tip(weighed: Stability.Report) -> Fix:
 	tip_why = ""
 	var tip: Stability.Risk = null
 	if weighed != null:
@@ -380,6 +525,7 @@ func find_tip(weighed: Stability.Report) -> Fix:
 		fix.mine = one["mine"]
 		fix.what = one["what"]
 		fix.revision = revision
+		fix.reason = _reason(fix, one, side)
 		return fix
 	tip_why = ("No foot of up to three parts has room under its %s side to stand it: widen its base that way, or move weight back over it, by hand"
 		if not found.is_empty() else "No foot of up to three parts reaches the floor under its %s side far enough out to stand it: widen its base that way, or move weight back over it, by hand") % tip.edge
@@ -420,6 +566,15 @@ func _read_tree() -> Balance:
 	var tree := Balance.new()
 	tree.library = library
 	tree.floor_ids = scenery.duplicate()
+	if paced:
+		# A slice a frame (Balance.prepare_paced), the window drawing and
+		# answering meanwhile; given up when the model changes under it.
+		tree.lattice = builder.lattice
+		tree.stop = WorkerTasks.Stop.new()
+		var pace := ModelPace.new(world, builder.lattice, tree.stop, &"fixit.tree")
+		var ready: bool = await tree.prepare_paced(world.bricks(), pace)
+		pace.ended()
+		return tree if ready and not tree.stop.asked() else null
 	if world.brick_count() < Stability.ON_A_WORKER_FROM or OS.has_feature("nothreads"):
 		tree.lattice = builder.lattice
 		return tree if tree.prepare(world.bricks()) else null
@@ -1209,6 +1364,30 @@ func _weigh_with(parts: Array) -> Balance.Report:
 	var weigher := Balance.new()
 	weigher.library = library
 	weigher.floor_ids = scenery.duplicate()
+	if paced:
+		# A slice a frame (Balance.measure_paced) on a copy of the model and
+		# its lattice copied a slice a frame too, the fix's parts in the copy
+		# alone: in the model's own lattice, a part put down meanwhile would
+		# find them in its way. One copy for every fix tried ([method offer]).
+		var copy: BrickWorld.ReadingCopy = await _reading_copy()
+		if copy == null:
+			return null
+		for twin: BrickWorld.Brick in added:
+			copy.lattice.occupy_boxes(twin.id, builder.boxes_for(
+				library.mesh_for(twin.part_id), twin.transform))
+		weigher.lattice = copy.lattice
+		weigher.stop = WorkerTasks.Stop.new()
+		var pace := ModelPace.new(world, builder.lattice, weigher.stop, &"fixit.weigh")
+		var weighed: Balance.Report = await weigher.measure_paced(copy.world.bricks() + added, {}, pace)
+		pace.ended()
+		for twin: BrickWorld.Brick in added:
+			copy.lattice.release(twin.id)
+		# What reads the weighing (_holds, _past: every joint of it) in a
+		# frame of its own: on Orthanc it was 14 ms more on the weighing's own
+		# last frame, the look's worst.
+		IdleDraw.keep_awake()
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		return null if weigher.stop.asked() or world.revision != _copy_revision else weighed
 	if world.brick_count() < Stability.ON_A_WORKER_FROM or OS.has_feature("nothreads"):
 		weigher.lattice = builder.lattice
 		for twin: BrickWorld.Brick in added:
@@ -1315,7 +1494,10 @@ func _colour(one: Dictionary) -> bool:
 			else:
 				var key: String = Collection.key_of(str(item["part"]), code, library)
 				left[key] = int(left.get(key, 0)) - 1
-		item["color"] = code
+		# A colour the part was made in, the nearest to the one wanted (the
+		# Tested mark's real colours, PartLibrary.made_nearest): the colour of
+		# the part it holds may be one the fix's own part never came in.
+		item["color"] = library.made_nearest(library.resolve(str(item["part"])), code)
 	one["mine"] = mine and not owned.is_empty()
 	one["what"] = _what(one)
 	return true

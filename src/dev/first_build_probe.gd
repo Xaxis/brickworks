@@ -36,6 +36,10 @@
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --simple --pictures=DIR
 ##   PROBE_SIZE=1440x900 tools/probe.sh first_build_probe -- --light --pictures=DIR
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --skip
+##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --friend [--together-api=http://127.0.0.1:PORT]
+##       (i') Build it with a friend in place of Share it (reds10): the card put
+##       away, Build together open, and against a relay holding the together
+##       tables (.env read) a session started on the house, its link copied
 ##   godot --path . --resolution 1280x800 --script src/dev/first_build_probe.gd -- --pictures=DIR
 ##
 ## No network: studio_start_probe's FakeShared answers. Its data folder must
@@ -50,6 +54,10 @@ const NO_AI: Array[String] = ["assistant", "Claude", " AI", "Describe"]
 var _size: String = ""
 var _touch: bool = false
 var _tag: String = ""
+## --friend: the end's Build it with a friend pressed, not Share it (reds10);
+## --together-api=URL: against that relay, signed in for real.
+var _friend: bool = false
+var _together_api: String = ""
 
 
 func _run() -> void:
@@ -69,6 +77,10 @@ func _run() -> void:
 			light = true
 		elif given == "--skip":
 			skip = true
+		elif given == "--friend":
+			_friend = true
+		elif given.begins_with("--together-api="):
+			_together_api = given.substr("--together-api=".length())
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
@@ -341,7 +353,110 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	_check(str(ShellPrefs.value("first_build")) == "done", "...kept as done (%s)" % ShellPrefs.value("first_build"))
 	await _settle()
 	await _picture("%s_%02d_end.png" % [_tag, seen.size() + 3])
+	if _friend:
+		await _friend_the_house(guide, seen.size() + 4)
+		return
 	await _share_the_house(guide, store, seen.size() + 4)
+
+
+## Build it with a friend beside Share it (reds10), the end's three answers
+## each whole inside the card, their words never cut.
+func _three_answers(guide: FirstBuild) -> void:
+	var named: Dictionary = guide.controls_by_name()
+	var share: Button = named.get("first_build_share")
+	var friend: Button = named.get("first_build_friend")
+	var card: Control = (guide.get("_callout") as Control).find_child("first_build_card", true, false) as Control
+	var outside: Array[String] = []
+	for button: Variant in [named.get("first_build_keep"), friend, share]:
+		if not button is Button or card == null:
+			continue
+		var one: Button = button
+		var wants: float = one.get_theme_font(&"font").get_string_size(one.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			one.get_theme_font_size(&"font_size")).x
+		if not card.get_global_rect().grow(0.5).encloses(one.get_global_rect()) or one.size.x + 0.5 < wants:
+			outside.append(one.text)
+	_check(friend != null and share != null and friend.get_parent() == share.get_parent() and outside.is_empty(),
+		"...and Build it with a friend beside Share it, every answer whole inside the card (cut or outside: %s)"
+		% (", ".join(outside) if not outside.is_empty() else "none"))
+
+
+## (i') --friend (reds10): Build it with a friend pressed at the end: the card
+## put away as done, Build together's tab open, and a session started on the
+## house with its link on the clipboard, said on the status line. With
+## --together-api=URL (a relay holding the together tables, .env read) and a
+## throwaway account signed in by the password grant, the session is real;
+## without, the press is followed to the start, which no server answers.
+func _friend_the_house(guide: FirstBuild, shot: int) -> void:
+	var friend: Button = guide.controls_by_name().get("first_build_friend")
+	_check(friend != null, "(i') Build it with a friend on the end card")
+	if friend == null:
+		return
+	_three_answers(guide)
+	var together: Node = _main.get("_together")
+	var said: Array[String] = []
+	together.connect("said", func(words: String) -> void: said.append(words))
+	if not _together_api.is_empty():
+		var email: String = "delivered+bwfirstfriend-%d@resend.dev" % (Time.get_ticks_usec() % 1000000)
+		await _sign_in_for_real(_main.get("_account"), email)
+		together.set("base_url", _together_api)
+	DisplayServer.clipboard_set("")
+	await _press_now(friend)
+	for _n: int in 1200:
+		await process_frame
+		if bool(together.get("live")) or not said.is_empty() and _together_api.is_empty():
+			break
+	await _a_while(10)
+	await _settle()
+	var dialog: Control = _main.get("_together_dialog")
+	_check(not guide.is_running() and str(ShellPrefs.value("first_build")) == "done"
+		and dialog != null and dialog.is_visible_in_tree(),
+		"...one press puts the card away as done and opens Build together beside the model")
+	if _together_api.is_empty():
+		_check(not said.is_empty(), "...and starts a session on the house (offline here: \"%s\")"
+			% (said[0] if not said.is_empty() else "nothing said"))
+	else:
+		var link: String = str(together.get("link"))
+		_check(bool(together.get("live")) and bool(together.get("owns")) and not link.is_empty()
+			and DisplayServer.clipboard_get() == link and said.any(func(words: String) -> bool:
+				return words.contains("copied")),
+			"...a session started on the house, its link on the clipboard and said (%s; \"%s\")"
+			% [link.get_slice("/together/", 0) + "/together/<secret>" if not link.is_empty() else "no link",
+				said.back() if not said.is_empty() else ""])
+		await together.call("end")
+		await SignInHelper.delete_accounts("delivered+bwfirstfriend", root)
+	await _picture("%s_%02d_friend.png" % [_tag, shot])
+
+
+## A throwaway account signed in by the password grant, as together_probe's
+## are, put on the app's own account.
+func _sign_in_for_real(account: Account, email: String) -> void:
+	var url: String = SignInHelper.env("SUPABASE_URL").rstrip("/")
+	var secret: String = SignInHelper.env("SUPABASE_SECRET_KEY")
+	var key: String = SignInHelper.env("SUPABASE_PUBLISHABLE_KEY")
+	var hmac := HMACContext.new()
+	hmac.start(HashingContext.HASH_SHA256, secret.to_utf8_buffer())
+	hmac.update(("brickworks test session " + email.to_lower()).to_utf8_buffer())
+	var password: String = Marshalls.raw_to_base64(hmac.finish()).replace("+", "-").replace("/", "_") \
+		.replace("=", "") + "-Aa1"
+	await SignInHelper.admin(root, HTTPClient.METHOD_POST, "/auth/v1/admin/users",
+		JSON.stringify({"email": email, "password": password, "email_confirm": true}))
+	var http := HTTPRequest.new()
+	root.add_child(http)
+	http.request(url + "/auth/v1/token?grant_type=password", PackedStringArray([
+		"apikey: " + key, "content-type: application/json"]), HTTPClient.METHOD_POST,
+		JSON.stringify({"email": email, "password": password}))
+	var done: Array = await http.request_completed
+	http.queue_free()
+	var body: Variant = JSON.parse_string((done[3] as PackedByteArray).get_string_from_utf8())
+	if not body is Dictionary or str((body as Dictionary).get("access_token", "")).is_empty():
+		_check(false, "a throwaway account signed in (%d)" % int(done[1]))
+		return
+	account._url = url
+	account._key = key
+	account._keep(body as Dictionary)
+	account.state = Account.State.SIGNED_IN
+	await SignInHelper.admin(root, HTTPClient.METHOD_POST, "/rest/v1/rpc/answer_age",
+		JSON.stringify({"account": account.user_id, "at_least_13": true}))
 
 
 ## (i) The end offers Share it beside Keep building (firstshare): pressed, the
@@ -357,6 +472,7 @@ func _share_the_house(guide: FirstBuild, store: ModelStore, shot: int) -> void:
 	_check(share != null and keep != null and share.theme_type_variation == &"PrimaryButton"
 		and not named.has("first_build_skip") and words.contains("link"),
 		"(i) the end card offers Share it (the one primary) beside Keep building: \"%s\"" % words)
+	_three_answers(guide)
 	_check(not Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "share_offer"),
 		"...and the first save's offer in the bell waited, the card offering it in place")
 	if share == null:
