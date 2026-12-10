@@ -919,10 +919,12 @@ def slope_gable(m: Model, gx: int, y: int, z: int, depth: int, under, rng: rando
     tops = {i: base for i in range(depth)}
     course = slopes = 0
     seams = frozenset()
+    held = {}               # row -> the course a 65-degree slope from the course under it fills there
     while True:
         h0 = base + 24 * course
         h1 = h0 + 24
-        full = [i for i in range(depth) if clear(i, h1)]
+        taken = {i for i, c in held.items() if c == course}
+        full = [i for i in range(depth) if clear(i, h1) and i not in taken]
         if not full:
             break
         for seg in _segments(full):
@@ -934,7 +936,14 @@ def slope_gable(m: Model, gx: int, y: int, z: int, depth: int, under, rng: rando
                     e = hi if side == 'hi' else lo
                     o1, o2 = e + step, e + 2 * step
                     f_in, f_out = (0, 1) if step > 0 else (1, 0)
-                    if o1 in exact or o2 in exact or o1 in full:
+                    if o1 in exact or o2 in exact or o1 in full or o1 in taken:
+                        continue
+                    # under a steep roof (21325's store gables, 58 degrees) a 65-degree 2 x 1 x 2 two courses
+                    # tall where its high cell stands clear that far and the next course would lay no brick
+                    # beside it (45-degree ends a course apart read as "a staircase edge with brown holes")
+                    if e not in exact and clear(e, h0 + 48) and not clear(o1, h0 + 48) and \
+                            fits([(o1, f_in, h0 + 44), (o1, 0.5, h0 + 26), (o1, f_out, h0 + 4)]):
+                        ends[side] = ('60481', rot, min(e, o1), (o1,))
                         continue
                     if o2 in full:
                         if fits([(o1, 0.5, h0 + 14), (o1, f_out, h0 + 4)]):
@@ -959,8 +968,13 @@ def slope_gable(m: Model, gx: int, y: int, z: int, depth: int, under, rng: rando
             for side, (part, rot, low, outs) in ends.items():
                 m.add(part, colour, gx, h0 / PLATE, z + low, rot, note='gable slope')
                 slopes += 1
+                if part == '60481':
+                    e = hi if side == 'hi' else lo
+                    held[e] = held[outs[0]] = course + 1
+                    tops[e] = tops[outs[0]] = h1 + 24
             for i in seg:
-                tops[i] = h1
+                if held.get(i) != course + 1:
+                    tops[i] = h1
         course += 1
     # the ridge beam's posts up to its underside, in plates under the last brick, in timber
     for i, hb in exact.items():
@@ -2049,7 +2063,10 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
             corners = []
             laid = [a] + ([b] if b is not None else [])
         else:
-            local.add('3031', REDDISH_BROWN, hx - 1, hy, hz - 1, note=f'{tag} hub')
+            # (fill_studs: in the leaves' dark green, its open studs carrying five-petal plates, so its edge reads as
+            # the crown's underside: the brown hub read to the critic as "flat brown plates with almost no leaves")
+            local.add('3031', DARK_GREEN if sp.get('fill_studs') else REDDISH_BROWN, hx - 1, hy, hz - 1,
+                      note=f'{tag} hub')
             # bottom to top, fanned forward along the limb (0 is out along it): the inner corners 35 degrees off
             # it, the outer 12, so the crown is no wider than a limb's reach (leaves turned square across it met
             # the other fork's limbs) and none points back toward the trunk, where the forks above climb
@@ -2967,7 +2984,7 @@ def edge_rings(cells: set, skip: set = frozenset()) -> tuple:
 
 
 def edge_course(m: Model, cells: set, ledge: set, kerb: set, y: int, rng: random.Random,
-                bank=((DARK_TAN, 7), (DBG, 1)), turf=OLIVE_GREEN, earth=DARK_TAN) -> dict:
+                turf=OLIVE_GREEN, earth=DARK_TAN) -> dict:
     """A base's edge as 21325 Medieval Blacksmith and 21318 Tree House end their ground (ideas4): no border, the
     ground stepping down a plate at a time, every top flush in tiles. On the earth at y (plates), round the outer
     ring (ledge) in patches of four to nine studs, the grass reaches the very edge (depth 0) or stops a stud short
@@ -2980,7 +2997,6 @@ def edge_course(m: Model, cells: set, ledge: set, kerb: set, y: int, rng: random
     stair-steps like pixel terrain"; i12: "step down one plate at a time, and finish the edge with tiles".) cells:
     the whole base (for which side is out). Returns {'top': the ground's level in plates, 'depth': {ledge cell:
     0 or 1}}."""
-    bm = mix(*bank)
     tc = turf if made_in('3070b', turf) and made_in('3069b', turf) else GREEN
     ec = earth if made_in('3070b', earth) and made_in('3069b', earth) else DARK_TAN
 
@@ -2988,8 +3004,11 @@ def edge_course(m: Model, cells: set, ledge: set, kerb: set, y: int, rng: random
         return [(a, b) for (a, b) in NB4 if (c[0] + a, c[1] + b) not in cells]
 
     def along_of(c):
+        # the ring's direction at c: square to its outward side (off the base for the ledge, the ledge for the
+        # ring inside; a ledge cell's ledge neighbours lie along it, not outward)
         for (a, b) in NB4:
-            if (c[0] + a, c[1] + b) not in cells or (c[0] + a, c[1] + b) in ledge:
+            n = (c[0] + a, c[1] + b)
+            if (n not in cells) if c in ledge else (n in ledge):
                 return (1, 0) if b else (0, 1)
         return (1, 0)
 
@@ -3012,32 +3031,27 @@ def edge_course(m: Model, cells: set, ledge: set, kerb: set, y: int, rng: random
     up = {c for c in ledge if depth[c] == 0} | set(kerb)
     step = (ledge - up) - corners
 
-    def lay(cs, yy, one, two, colour_of, note):
-        # 1 x 2s along the ring where two neighbours share a colour, else 1 x 1s
-        used = set()
-        for c in sorted(cs):
-            if c in used:
-                continue
+    def lay(cs, yy, table, colour, note):
+        # long pieces: each straight stretch of the ring's cells along it, as one run of the table's lengths
+        # (1 x 1s and 1 x 2s all round read to the critic as "a thick stack of short tan plates... patchy")
+        rows = {}
+        for c in cs:
             al = along_of(c)
-            n = (c[0] + al[0], c[1] + al[1])
-            col = colour_of(c)
-            if n in cs and n not in used and colour_of(n) == col and not {c, n} & corners:
-                m.add(two, col, c[0], yy, c[1], 0 if al == (1, 0) else 1, note=note)
-                used |= {c, n}
-            else:
-                m.add(one, col, c[0], yy, c[1], note=note)
-                used.add(c)
+            rows.setdefault((al, c[1] if al == (1, 0) else c[0]), []).append(c[0] if al == (1, 0) else c[1])
+        for (al, k), ks in sorted(rows.items()):
+            for seg in _segments(sorted(ks)):
+                if al == (1, 0):
+                    run(m, table, colour, seg[0], yy, k, len(seg), 'x', rng, note=note)
+                else:
+                    run(m, table, colour, k, yy, seg[0], len(seg), 'z', rng, note=note)
 
-    # the ground: an earth brick under flush grass tiles, a grey stone now and then on a face that shows
-    face = {c for c in up if any((c[0] + a, c[1] + b) not in cells or (c[0] + a, c[1] + b) in ledge - up
-                                 for a, b in NB4)}
-    stone = {c: bm(rng) if c in face else earth for c in up}
-    lay(up, y, '3005', '3004', lambda c: stone[c], 'edge bank')
-    lay(up, y + 3, '3070b', '3069b', lambda c: tc, 'edge grass')
+    # the ground: an earth brick under flush grass tiles, in long runs
+    lay(up, y, BRICK1, earth, 'edge bank')
+    lay(up, y + 3, TILE1, tc, 'edge grass')
     # the step a plate down: two earth plates under an earth tile; the corner a plate lower again, rounded
-    lay(step, y, '3024', '3023b', lambda c: earth, 'edge step')
-    lay(step, y + 1, '3024', '3023b', lambda c: earth, 'edge step')
-    lay(step, y + 2, '3070b', '3069b', lambda c: ec, 'edge earth')
+    lay(step, y, PLATE1, earth, 'edge step')
+    lay(step, y + 1, PLATE1, earth, 'edge step')
+    lay(step, y + 2, TILE1, ec, 'edge earth')
     for c in sorted(corners):
         m.add('3024', earth, c[0], y, c[1], note='edge step')
         m.add('98138', ec, c[0], y + 1, c[1], note='edge earth')

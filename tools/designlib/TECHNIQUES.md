@@ -459,6 +459,10 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
   rows built up to its underside in timber wherever they stand alone over the plaster (a king post: in the
   plaster's colour the critic saw "a column of white wall bricks poking up between the boards to the ridge", i8).
   Rows only partly under the halves (open above them to the beam) rise to the lowest underside over them.
+- Under a steep roof (58.9 degrees, 21325's store pitch) an end is a 65-degree 2 x 1 x 2 (60481) wherever its high
+  cell stands clear two courses up and the course over it would lay no brick beside it: it fills both courses at
+  that end. 45-degree ends a course apart under that pitch read to the critics as "a staircase edge with brown
+  holes along its lower edge" (i13, i14). Shallow roofs keep their 45 and 33-degree ends.
 - Two roofs side by side: where a lower roof's verge runs up toward a higher roof's (Pippin's apple store under
   the house's eave), the two boards cross in an X from the front (i8); leave the lower roof's board off that verge.
 - Why: the SNOT gable (`snot_gable`), smooth plaster tiles on side studs, steps a whole stud each row; under the
@@ -484,7 +488,11 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
   tree's two-leaf crowns clouded the same way. `fill_studs` (on for the three apple sizes): every stud still bare
   on a leaf, and every open stud of a limb's 4 x 4 hub, carries a five-petal plate (else a green round plate), so
   no flat leaf or hub shows its studs: the hub's dark green round tiles and the 4 x 3s' bare studs read to the
-  fresh critic as "a flat disc of green plates with leaves pinned round the rim" (i8).
+  fresh critic as "a flat disc of green plates with leaves pinned round the rim" (i8). The hub itself is then dark
+  green, so its edge reads as the crown's underside (brown, "flat brown plates with almost no leaves", i14).
+- Still short of the bar after ideas4 (every fresh critic, i8-i14): limbs of tipped log bricks on hinges read as
+  "a staircase of stacked brown bricks" and the crown hubs as trays; the critics ask for 21325's own method, branches
+  of bars and clips with leaves clipped at mixed angles, which this library does not build yet.
 
 ### A base's edge (`edge_rings`, `edge_course`)
 - Source: 21325's base (the main model's ground): low, its edge of earth-toned round tiles (19 dark tan 98138),
@@ -494,8 +502,9 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
   in patches of four to nine studs, the grass reaches the very edge (an earth brick under a grass tile) or stops a
   stud short over an earth step a plate below it (two earth plates under an earth tile); beside each corner always
   the step, and the corner itself a plate lower again under a round tile. The ring inside is always the grass's.
-  Tiles are 1 x 2 where two neighbours share a colour; a grey stone now and then on a face that shows. The earth
-  under it all is the base's own colour (dark tan).
+  Each straight stretch is one run of long bricks, plates and tiles (1 x 1s and 1 x 2s all round with a grey stone
+  now and then read as "a thick stack of short tan plates with stray grey 1x1s... patchy", i14). The earth under
+  it all is the base's own colour (dark tan).
 - Tried and dropped, after fresh critics: the outline cut in and out by up to two studs a brick at a time, the
   corners cut two deep (i12: "square stair-steps like pixel terrain... step down one plate at a time, and finish
   the edge with tiles"); a stud-deep ragged edge of cheese slopes rolled over earth banks with a

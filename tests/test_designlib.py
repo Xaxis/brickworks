@@ -539,7 +539,12 @@ def test_edge_course_steps_the_ground_down_a_plate_at_a_time(seed: int) -> None:
     edge = [p for p in m.parts if p["note"].startswith("edge")]
     # flush tops in tiles, no slope: the grass at the ground's level (5 plates up), the step's earth a plate under
     # it (4), the corners' rounds a plate lower again (3)
-    assert {p["part"] for p in edge} <= {"3005", "3004", "3024", "3023b", "3070b", "3069b", "98138"}
+    allowed = set(lib2.BRICK1.values()) | set(lib2.PLATE1.values()) | set(lib2.TILE1.values()) | {"98138"}
+    assert {p["part"] for p in edge} <= allowed
+    # in long pieces along each straight stretch, not a patchwork of 1 x 1s (i14: "a thick stack of short tan
+    # plates... fewer, longer plates")
+    tiles = [p for p in edge if p["note"] in ("edge grass", "edge earth") and p["part"] != "98138"]
+    assert sum(max(p["hi"][0] - p["lo"][0], p["hi"][2] - p["lo"][2]) for p in tiles) / len(tiles) >= 2.5 * lib2.STUD
     tops = {}
     for p in edge:
         if p["note"] in ("edge grass", "edge earth"):
@@ -572,7 +577,7 @@ def test_slope_gable_fills_the_triangle_up_to_the_roof_in_slopes(depth: int) -> 
         assert g["courses"] >= 4 and g["slopes"] >= 2
         assert g["cells"] == set(range(1, depth - 1)), g["cells"]       # every row between the eave walls
     slopes = [p for p in m.parts if p["note"] == "gable slope"]
-    assert {p["part"] for p in slopes} <= {"3040b", "4286"} and {p["colour"] for p in slopes} == {lib2.WHITE}
+    assert {p["part"] for p in slopes} <= {"3040b", "4286", "60481"} and {p["colour"] for p in slopes} == {lib2.WHITE}
     # both gable walls, studs up (no SNOT here), the posts reaching the beam's underside
     face = [p for p in m.parts if p["note"] in ("gable plaster", "gable post", "gable slope")]
     assert {round(p["lo"][0] / lib2.STUD) for p in face} == {0, 9}
@@ -608,4 +613,27 @@ def test_tile_roof_lays_flat_tiles_in_a_running_bond() -> None:
             half = sorted((p for p in ps if (p["M"][2][1] > 0) == lean), key=lambda p: p["lo"][0])
             if half:
                 assert half[0]["part"] == ("3070b" if k % 2 else "3069b"), (note, lean)
+    assert [c for c in _clashes(m) if "gable slope" not in (c[1], c[3])] == []
+
+
+@pytest.mark.parametrize("depth", [9, 10])
+def test_steep_gable_ends_its_courses_in_65_degree_slopes(depth: int) -> None:
+    # under a 58.9-degree beam roof (21325's store pitch) the gable's infill ends in 65-degree 2 x 1 x 2 slopes
+    # (60481, as 21325's own), each filling two courses at its end, where 45-degree ends a course apart stepped
+    m = lib2.Model("steep gable")
+    out = lib2.beam_roof(m, 0, 10, 0, 12, depth, "tile", seed=3, gable="slope")
+    assert m.problems == [], m.problems[:3]
+    assert out["pitch"][0] > 55
+    steep = [p for p in m.parts if p["note"] == "gable slope" and p["part"] == "60481"]
+    assert len(steep) >= 4 and {round(p["lo"][0] / lib2.STUD) for p in steep} == {0, 11}
+    # nothing else stands in a 65-degree slope's two cells over its first course (the course it fills)
+    for s in steep:
+        over = [p for p in m.parts if p is not s and p["note"].startswith("gable")
+                and abs(p["lo"][0] - s["lo"][0]) < 1 and p["lo"][1] >= s["lo"][1] + 23 and p["lo"][1] < s["hi"][1] - 1
+                and p["lo"][2] < s["hi"][2] - 1 and p["hi"][2] > s["lo"][2] + 1]
+        assert over == [], over[:2]
+    # a shallow roof keeps its 45-degree and 33-degree ends
+    flat = lib2.Model("shallow gable")
+    lib2.beam_roof(flat, 0, 10, 0, 12, 13, "tile", seed=3, gable="slope")
+    assert not [p for p in flat.parts if p["part"] == "60481"]
     assert [c for c in _clashes(m) if "gable slope" not in (c[1], c[3])] == []
