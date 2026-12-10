@@ -412,8 +412,10 @@ func _process(_delta: float) -> void:
 	if builder == null or world == null or library == null:
 		Wake.rest(self)
 		return
+	var began: int = Time.get_ticks_usec()
 	_follow_model()
 	_follow_hand()
+	FrameLaps.add(&"marks.follow", began)
 	# Asleep at rest (Wake): the hand, the part under the pointer and the
 	# model change only with a press, an edit or a drawn frame.
 	if not _partial:
@@ -960,6 +962,8 @@ static func _batch(over: bool) -> MultiMeshInstance3D:
 	batch.multimesh = marks
 	batch.material_override = _material(over)
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Drawn round the hand, and with it (HandFreeze): on the hand's layer.
+	batch.layers = HandFreeze.HAND_LAYER
 	# Turned to the eye and drawn toward it past the quad's own box.
 	batch.extra_cull_margin = 24.0
 	batch.visible = false

@@ -1307,6 +1307,9 @@ func _tell_page_now() -> void:
 		# paints one by a swatch and undoes it).
 		"selected_colours": _selected_colours(),
 		"carrying": _builder.is_carrying(),
+		# ...and whether the model is drawn as a picture under the hand while
+		# it is dragged, and how many times it has been (HandFreeze).
+		"freeze": _hand_freeze.page_state() if _hand_freeze != null else {},
 		# The taps of two and three fingers and the double taps the camera
 		# has said, and the steps there are to undo and redo: a browser
 		# check counts an undo no gesture asked for (phonefingers).
@@ -3054,6 +3057,14 @@ func _ready() -> void:
 	# The first part picked finds its ghost's and its marks' shaders made.
 	if OS.has_feature("web") and _renders_when_idle:
 		_warm_first_pick()
+	else:
+		# Off the web too, what the first part lifted runs, compiled on a
+		# worker now rather than in that frame: the marks round the hand, and
+		# Select by's reading of what rests on a section dragged (Carry.riders).
+		# They were 0.32 and 0.26 s of the first drag's frame on the corner
+		# shop (bigdrag).
+		Later.script_in_background(&"JointMarks", null)
+		Later.script_in_background(&"SelectBy", null)
 	_warm_panels()
 	# The window is up and the model back: a copy just updated says so to the
 	# helper waiting on it, and the day's check is made (Updater).
@@ -3504,6 +3515,20 @@ func _watch_frame_cost() -> void:
 	_budget.setup(get_viewport(), ($WorldEnvironment as WorldEnvironment).environment,
 		$Sun as DirectionalLight3D, _sun_unshadowed)
 	_budget.for_the_app()
+	# A section dragged on a device the budget judged slow: the model drawn
+	# once and only the hand each frame (bigdrag).
+	_hand_freeze = HandFreeze.new()
+	_hand_freeze.name = "HandFreeze"
+	_hand_freeze.camera = _camera
+	_hand_freeze.world = _world
+	_hand_freeze.builder = _builder
+	_hand_freeze.budget = _budget
+	# And the turning point drawn with it (the pivot mark, the main view's own).
+	_hand_freeze.hand_layers = HandFreeze.HAND_LAYER | SplitView.MAIN_ONLY
+	add_child(_hand_freeze)
+
+
+var _hand_freeze: HandFreeze = null
 
 
 ## A check's word to the frame budget (tools/web/look_cost.mjs):
@@ -16139,7 +16164,13 @@ func _on_rebuilt(brick_count: int, batch_count: int, triangle_count: int) -> voi
 ## after every move, undo and part placed, 42004-1's 248 parts 1.2 to 2.2
 ## s. The worker reads copies of the world and the lattice, made here in a
 ## few milliseconds, and the library holds new parts aside meanwhile.
-func _weigh() -> void:
+##
+## Not while parts lifted off the model are in hand (a drag, a move), unless
+## [param asked] (Check stability, View, Weak joints): they go down or back as
+## the next change, and the model is weighed as it stands then. Weighed
+## without them, a drag of 50 parts on Orthanc set the workers weighing for
+## 1.8 s, the window copying for them meanwhile (bigdrag).
+func _weigh(asked: bool = false) -> void:
 	# The viewer says nothing of whether it stands (its status bar shows
 	# only the work), and weighing a big model copied it whole first.
 	if not _viewing.is_empty():
@@ -16154,6 +16185,8 @@ func _weigh() -> void:
 		_stability_text = ""
 	if _stability == null or _world == null or _counts == null or _weighing \
 			or _world.revision == _stability_revision or _world.is_being_laid():
+		return
+	if not asked and not _world.hand().is_empty():
 		return
 	var now: int = Time.get_ticks_msec()
 	if now - _stability_at <= 900:
@@ -16221,7 +16254,7 @@ func set_weak_joints(on: bool) -> void:
 	# Turned on with no weighing of the model as it is: one now, on a worker.
 	if on and weighed == null:
 		_stability_at = 0
-		_weigh()
+		_weigh(true)
 
 
 ## The parts on a joint that is weak right now, tinted a little in the model
@@ -16254,7 +16287,7 @@ func weighed_now(meanwhile: Callable = Callable()) -> Stability.Report:
 		if not _weighing and _weighed_revision != _world.revision \
 				and not OS.has_feature("nothreads"):
 			_stability_at = 0
-			_weigh()
+			_weigh(true)
 		if attempt == 0 and meanwhile.is_valid():
 			meanwhile.call()
 		while _weighing:
