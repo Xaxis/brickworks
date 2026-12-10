@@ -4,6 +4,10 @@
 ##   godot --path . --resolution 1170x2532 --script src/dev/phone_signin_settle_probe.gd
 ##   tools/probe.sh phone_signin_settle_probe
 ##   ... -- --measure     count only, the settle guard silent: pre261's numbers
+##   godot --path . --resolution 1170x2532 -d --profiling --script src/dev/phone_signin_settle_probe.gd -- --profile
+##                        (stdin fed "c") each change's first frames held 1.1 s, so the
+##                        local debugger's once-a-second profile prints them, each after a
+##                        "PROFILE MARK <step> frame <n>" line: where a turn's frame goes
 ##
 ## In a window: headless has no window size, so the room (Room.across) is 0,
 ## the phone's units a point stay 1 and no density is ever matched.
@@ -58,6 +62,11 @@ const PHONE := Vector2i(390, 844)
 
 var _failures: int = 0
 var _measure: bool = false
+## --profile: each change's first PROFILED_FRAMES frames held for a -d
+## --profiling run to print, each after a "PROFILE MARK" line.
+var _profile: bool = false
+var _profile_name: String = ""
+const PROFILED_FRAMES := 4
 var _main: Node
 var _gate: Control
 var _form: Control
@@ -96,6 +105,9 @@ func _check(ok: bool, what: String) -> bool:
 
 func _run() -> void:
 	_measure = OS.get_cmdline_user_args().has("--measure")
+	_profile = OS.get_cmdline_user_args().has("--profile")
+	if _profile:
+		SettleGuard.measuring = true
 	if _measure:
 		SettleGuard.measuring = true
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -159,17 +171,17 @@ func _run() -> void:
 	# they are drawn at another (1.85 to 1.23 units a point, measured).
 	var upright: Vector2i = root.size
 	print("\n1. the phone turned on its side, and upright again, the sign-in screen put away")
-	await _changed(func() -> void: root.size = Vector2i(upright.y, upright.x), true)
-	await _changed(func() -> void: root.size = upright, true)
+	await _changed(func() -> void: root.size = Vector2i(upright.y, upright.x), true, "side_away")
+	await _changed(func() -> void: root.size = upright, true, "upright_away")
 	print("\n2. Share asks for an account: the sign-in screen up; turned on its side and upright again")
 	_gate.call("ask", "share", "")
 	await _frames(20)
 	_check(_gate.visible, "the sign-in screen is up")
-	await _changed(func() -> void: root.size = Vector2i(upright.y, upright.x), true)
-	await _changed(func() -> void: root.size = upright, true)
+	await _changed(func() -> void: root.size = Vector2i(upright.y, upright.x), true, "side_up")
+	await _changed(func() -> void: root.size = upright, true, "upright_up")
 	print("\n3. Settings > Interface size 130% and back, the sign-in screen up")
-	await _changed(func() -> void: _size_to(1.3), false)
-	await _changed(func() -> void: _size_to(1.0), false)
+	await _changed(func() -> void: _size_to(1.3), false, "size_130")
+	await _changed(func() -> void: _size_to(1.0), false, "size_100")
 	print("\n4. light and dark: each way in in the theme's own faces, the mark's room before it")
 	var was: bool = BwTheme.dark
 	for dark: bool in [not was, was]:
@@ -243,7 +255,8 @@ func _size_to(size: float) -> void:
 
 ## [param act] done, and the frames after it counted; with [param rescaled],
 ## the pictures must have been drawn at a new scale.
-func _changed(act: Callable, rescaled: bool) -> void:
+func _changed(act: Callable, rescaled: bool, label: String) -> void:
+	_profile_name = label
 	var scale_was: float = BwTheme.icon_scale
 	var guard: SettleGuard = SettleGuard.on(self)
 	var said_was: int = guard.said.size() if guard != null else 0
@@ -251,6 +264,15 @@ func _changed(act: Callable, rescaled: bool) -> void:
 	_log.clear()
 	_form_reentered = 0
 	act.call()
+	if _profile:
+		# Each of the change's first frames held 1.1 s, so the -d --profiling
+		# run's once-a-second profile prints exactly those frames (perfmap's
+		# --catch), each after its mark.
+		for n: int in PROFILED_FRAMES:
+			print("PROFILE MARK %s frame %d" % [_profile_name, n])
+			OS.delay_msec(1100)
+			await process_frame
+		print("PROFILE MARK end")
 	await _frames(QUIET + 10)
 	var line: String = "the pictures drawn at %.2f (was %.2f), %.2f units a point" % [BwTheme.icon_scale, scale_was,
 		Phone.per_point(root)]
