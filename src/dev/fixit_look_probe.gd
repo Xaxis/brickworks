@@ -15,7 +15,7 @@
 ##   bar's own weighing); the line goes; one undo gives the model back to the
 ##   byte;
 ## - Check stability again on it, standing: the verdict in the line's place
-##   ("Stands: its weakest joint holds 4x what hangs on it · green on the
+##   ("Stands: its weakest joint holds 4x the load · green on the
 ##   floor is what it stands on..."), Done in Fix it's place, the status bar
 ##   not saying it again; Done puts the line and the floor's marks away
 ##   (uxaudit8 #7);
@@ -147,10 +147,17 @@ func _verdict(line: Control, theme: String) -> void:
 	var words: String = _words(line)
 	_check("Check stability on a standing model says so where Fix it was, with its margin: \"%s\"" % words,
 		bool(line.get("verdict_shown")) and line.is_visible_in_tree() and BwDialog.newest() == null
-		and words.begins_with("Stands") and (words.contains("x what hangs on it")
+		and words.begins_with("Stands") and (words.contains("x the load")
 			or words.contains("no part hangs out")))
 	_check("  and names the colour drawn on the floor and what it is",
 		words.contains("green on the floor is what it stands on"))
+	var said: Label = line.get("_words") as Label
+	_check("  drawn whole, never cut (%d line%s of at most 2, %d px of %d)" % [
+		said.get_line_count() if said != null else 0, "" if said != null and said.get_line_count() == 1 else "s",
+		roundi(said.size.x) if said != null else 0, roundi(line.size.x)],
+		said != null and said.is_visible_in_tree() and said.get_line_count() <= 2
+		and (said.get_line_count() > 1 or said.get_theme_font(&"font").get_string_size(said.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, said.get_theme_font_size(&"font_size")).x <= said.size.x + 1.0))
 	var named: Dictionary = line.call("controls_by_name")
 	var done: Button = named.get("stability_done") as Button
 	_check("  with Done, and no Fix it or Not now", done != null and done.is_visible_in_tree()

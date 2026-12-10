@@ -434,10 +434,10 @@ class Report extends RefCounted:
 		elif needs_help():
 			said.append("Stands, only just")
 		elif loaded and poses > 0:
-			said.append("Stands in every pose: its weakest joint holds %sx what hangs on it" % Balance.studs(
+			said.append("Stands in every pose: its weakest joint holds %sx the load" % Balance.studs(
 				1.0 / weakest.ratio))
 		elif loaded:
-			said.append("Stands: its weakest joint holds %sx what hangs on it" % Balance.studs(1.0 / weakest.ratio))
+			said.append("Stands: its weakest joint holds %sx the load" % Balance.studs(1.0 / weakest.ratio))
 		elif poses > 0:
 			said.append("Stands in every pose: no part hangs out past what holds it")
 		else:
@@ -450,11 +450,11 @@ class Report extends RefCounted:
 		# What the floor shows, in the colour it is drawn (BalanceMark.colour).
 		if support.size() >= 3:
 			if margin < 0.0:
-				said.append("red on the floor is what it stands on, and the ring, its centre of weight, is past its edge")
+				said.append("red on the floor is what it stands on, the ring its centre of weight, past the edge")
 			elif needs_help():
-				said.append("amber on the floor is what it stands on, and the ring, its centre of weight, is near its edge")
+				said.append("amber on the floor is what it stands on, the ring its centre of weight, near the edge")
 			else:
-				said.append("green on the floor is what it stands on, and the ring its centre of weight")
+				said.append("green on the floor is what it stands on, the ring its centre of weight")
 		# And the parts tinted (Shell._tints), where any are.
 		if loaded and weakest.ratio >= 0.5:
 			said.append("parts in amber or red are on joints carrying half what they hold or more")
