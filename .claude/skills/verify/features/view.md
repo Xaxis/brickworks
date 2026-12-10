@@ -2431,6 +2431,17 @@ picture the assistant is shown.
   line mixing directions as poppler reads any PDF of what the page shows
   (Chromium's own print too): "Step 3: 2 בנה...x4", the 2 set left of the
   Hebrew by the bidi algorithm.
+- `Print opens its tab at once` (uxfixO 12-10, uxaudit7 #5): in a browser the
+  Booklet's Print opens the booklet's tab in the press (`BookletTab.open`), its
+  pages put in as each is drawn (BookletOut), and asks that tab to print once
+  it is whole (`BookletTab.print_tab`); a browser that blocks the tab has it
+  drawn into the window's frame as before (`print_frame`). The whole booklet
+  is drawn in the studio's idle time: while the person acts (`Wake.acting`, a
+  key, click, drag or wheel in the last 1.5 s) no picture starts and none is
+  put in, and over 100 ms frames one picture at a time
+  (`BookletMaker._idle_turn`, `_lanes_now`); Ctrl+K took 80 s to open during
+  the corner shop's print before. Check: booklet_flow (the tab at once, its
+  pages, its print).
 - `the booklet`: build instructions laid out as a LEGO booklet, one HTML
   file that prints on A4 and Letter (landscape; `Booklet.PAGE` is 269 x 199 mm,
   inside both) and reads on screen (`--mm` scales the same millimetres to the

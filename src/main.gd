@@ -11891,13 +11891,23 @@ func _booklet_wanted() -> void:
 	if BookletTab.tab_asked():
 		await booklet_to("tab")
 		return
-	# Printed from the window (uxaudit5 #1): drawn into a frame of the app's
-	# own page, out of sight, and the browser's print asked for once it is
-	# whole. It opened a tab of its own, with its own bar, type and mark.
-	BookletTab.open_frame()
+	# Printed from a tab opened at once, in the press (a browser opens one only
+	# in answer to a click), its pages put in as each is drawn: the cover first,
+	# read while the rest come, and the browser's print asked for once it is
+	# whole. Drawn out of sight into a frame of the window's page, the corner
+	# shop's Print showed a 12 px bar for minutes and no tab (uxaudit7 #5). The
+	# tab is the booklet's own pages, the app's mark on them (uxaudit5 #1).
+	# A browser that blocks the tab has it drawn into the frame, as before.
+	BookletTab.open()
+	var in_tab: bool = BookletTab.is_open()
+	if not in_tab:
+		BookletTab.open_frame()
 	var made: String = await _export_booklet()
 	if is_instance_valid(_booklet_out) and _booklet_out.shown and made != BOOKLET_CHANGED:
-		BookletTab.print_frame()
+		if in_tab:
+			BookletTab.print_tab()
+		else:
+			BookletTab.print_frame()
 
 
 ## Whether a booklet is being drawn (BookletMaker.busy), or its bar is up

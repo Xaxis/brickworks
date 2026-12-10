@@ -1393,6 +1393,7 @@ func _seen_from(entry: Booklet.Entry, from: Vector3) -> float:
 func _measure(asks: Array, keys: Array, seen: Dictionary) -> void:
 	const AT_ONCE := 48
 	for from: int in range(0, asks.size(), AT_ONCE):
+		await _idle_turn()
 		if _stopped():
 			return
 		var some: Array = await _studio.measure_all(asks.slice(from, from + AT_ONCE))
@@ -2031,6 +2032,7 @@ var _going: Array = []
 ## done with it put in place. No work, only the waiting: [code]_soon(
 ## Callable(), 1)[/code] is until all of it is done.
 func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
+	await _idle_turn()
 	while true:
 		while not _going.is_empty() and bool(_going[0]["done"]):
 			_pending.append_array(_going.pop_front()["later"])
@@ -2038,7 +2040,7 @@ func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
 		for one: Dictionary in _going:
 			if not bool(one["done"]):
 				busy += 1
-		if busy < most:
+		if busy < _lanes_now(most):
 			break
 		await get_tree().process_frame
 	await _keep_up()
@@ -2047,6 +2049,36 @@ func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
 	var one: Dictionary = {"done": false, "later": []}
 	_going.append(one)
 	_run_soon.call(work, one)
+
+
+## The whole booklet is drawn in the studio's idle time (uxaudit7 #5): while
+## the person acts (Wake.acting: a key, a click, a drag in the last moment)
+## no picture starts and none is put in, those under way finishing, so their
+## act gets its frames; Ctrl+K took 80 s to open while the corner shop's
+## steps were drawn. A page laid out by hand ([member only]) is what the
+## person is looking at, and is drawn at once.
+func _idle_turn() -> void:
+	while only.is_empty() and Wake.acting() and not _stopped():
+		await get_tree().process_frame
+
+
+## How many pictures may be under way at once, of [param most]: one while the
+## window's frames are over [constant FRAME_BUDGET_MS], so an act begun
+## meanwhile waits for the one frame a picture's drawing costs, not for four
+## (a browser drawing in software takes seconds over a frame of four).
+func _lanes_now(most: int) -> int:
+	return 1 if only.is_empty() and _frame_ms > FRAME_BUDGET_MS else most
+
+
+## The longest frame, in ms, the booklet's drawing leaves the window before it
+## draws one picture at a time ([method _lanes_now]).
+const FRAME_BUDGET_MS := 100.0
+## How long the last frame took, in ms.
+var _frame_ms: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_frame_ms = delta * 1000.0
 
 
 func _run_soon(work: Callable, one: Dictionary) -> void:
