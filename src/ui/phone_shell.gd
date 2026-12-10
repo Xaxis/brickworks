@@ -2286,39 +2286,49 @@ func _show_recent() -> void:
 	_recent.open("fit")
 
 
-## A tablet's notices strip kept in the model's room: what it says in the
-## middle of the room rather than under a panel.
+## A tablet's notices strip and its busy line kept in the model's room: what
+## they say in the middle of the room rather than under a panel. The busy
+## line ran the whole column under the open parts panel, its words starting
+## mid-sentence at the panel's edge ("…35 again from every side", phone390).
 func _lay_beside(free: Rect2) -> void:
-	var notices: Control = app.get("_notices")
-	if notices != null:
-		# Kept from the room's edges where the strip runs past them: in from
-		# its own edges, not the window's. The tools' column beside the model
-		# was taken off the strip's left twice, once by where the strip
-		# starts and again by its margin, and the strip held the layout 28
-		# units past a 1024-point tablet's edge, the browser's warning's
-		# Download my models and Got it and the busy line's Cancel with it
-		# (dialogs_1024, uifix).
-		var strip: Rect2 = notices.get_global_rect()
-		var left: float = maxf(free.position.x - strip.position.x, 0.0)
-		var right: float = maxf(minf(strip.end.x, get_viewport().get_visible_rect().size.x)
-			- free.end.x, 0.0)
-		# Its own copy of its role's box (FrameNotices), made again when the
-		# theme's is another (a turn of light and dark): the role's box is
-		# the theme's, shared, and a room set on it would be every theme's.
-		var role: StyleBoxFlat = null
-		if notices.theme != null:
-			role = notices.theme.get_stylebox(&"panel", notices.theme_type_variation) as StyleBoxFlat
-		if role == null:
-			return
-		var face: StyleBoxFlat = notices.get_meta(&"own_face") as StyleBoxFlat \
-			if notices.has_meta(&"own_face") else null
-		if face == null or not face.has_meta(&"of") or face.get_meta(&"of") != role:
-			face = role.duplicate() as StyleBoxFlat
-			face.set_meta(&"of", role)
-			notices.set_meta(&"own_face", face)
-			notices.add_theme_stylebox_override(&"panel", face)
-		BwTheme.room(face, SIDE_LEFT, role.content_margin_left + left, SIDE_RIGHT,
-			role.content_margin_right + right)
+	_keep_in_room(app.get("_notices") as Control, free)
+	var shell: Variant = app.get("_shell")
+	if shell is Object:
+		_keep_in_room((shell as Object).get("status") as Control, free)
+
+
+## [param holder] (a panel over the model's whole column) given margins that
+## keep what it holds inside [param free]. Kept from the room's edges where
+## it runs past them: in from its own edges, not the window's. The tools'
+## column beside the model was taken off the strip's left twice, once by
+## where the strip starts and again by its margin, and the strip held the
+## layout 28 units past a 1024-point tablet's edge, the browser's warning's
+## Download my models and Got it and the busy line's Cancel with it
+## (dialogs_1024, uifix).
+func _keep_in_room(holder: Control, free: Rect2) -> void:
+	if holder == null or not is_instance_valid(holder):
+		return
+	var across: Rect2 = holder.get_global_rect()
+	var left: float = maxf(free.position.x - across.position.x, 0.0)
+	var right: float = maxf(minf(across.end.x, get_viewport().get_visible_rect().size.x)
+		- free.end.x, 0.0)
+	# Its own copy of its role's box (FrameNotices, StatusBar), made again
+	# when the theme's is another (a turn of light and dark): the role's box
+	# is the theme's, shared, and a room set on it would be every theme's.
+	var role: StyleBoxFlat = null
+	if holder.theme != null:
+		role = holder.theme.get_stylebox(&"panel", holder.theme_type_variation) as StyleBoxFlat
+	if role == null:
+		return
+	var face: StyleBoxFlat = holder.get_meta(&"own_face") as StyleBoxFlat \
+		if holder.has_meta(&"own_face") else null
+	if face == null or not face.has_meta(&"of") or face.get_meta(&"of") != role:
+		face = role.duplicate() as StyleBoxFlat
+		face.set_meta(&"of", role)
+		holder.set_meta(&"own_face", face)
+		holder.add_theme_stylebox_override(&"panel", face)
+	BwTheme.room(face, SIDE_LEFT, role.content_margin_left + left, SIDE_RIGHT,
+		role.content_margin_right + right)
 
 
 ## Show everything's top: under the notices strip while it shows, on a
