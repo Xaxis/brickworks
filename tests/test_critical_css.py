@@ -135,7 +135,7 @@ def test_theme_js_applies_each_sheet_as_it_loads_before_anything_else() -> None:
     theme = (ROOT / "web/theme.js").read_text(encoding="utf-8")
     first = theme.index('document.addEventListener("load"')
     assert first < theme.index("(() => {"), "the listener must run before anything that could stop the script"
-    assert 'hasAttribute("data-later")' in theme[first:first + 300] and 'sheet.media = "all"' in theme[first:first + 300]
+    assert 'hasAttribute("data-later")' in theme[first:first + 300] and 'e.target.media = "all"' in theme[first:first + 300]
     assert "}, true);" in theme[first:first + 300], "a capture listener: a link's load does not bubble"
 
 
