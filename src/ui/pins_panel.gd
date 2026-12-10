@@ -66,6 +66,10 @@ func _ready() -> void:
 	_field.max_length = PinnedComments.TEXT_MOST
 	_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_field.text_submitted.connect(func(_text: String) -> void: _on_post())
+	# A comment posted, the next is typed straight on, as Build together's chat
+	# does (reds7): let go on Enter, its letters were the studio's keys.
+	_field.keep_editing_on_text_submit = true
+	_field.set_meta(FocusGuard.KEEP_ON_ENTER, true)
 	row.add_child(_field)
 	_post = Button.new()
 	_post.text = "Post"
