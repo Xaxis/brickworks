@@ -545,6 +545,12 @@ func controls_by_name() -> Dictionary:
 			for at: int in _months.size():
 				asked_for["age_month_%d" % (at + 1)] = _months[at]
 		asked_for["signin_not_now"] = _put_off
+		# Asked with nowhere to sign in, Try again is on the screen above Not
+		# now: the page is told of it too. Since every way in is asked for
+		# (trystudio), this branch is the main door's, and it left Try again
+		# out, so a check could not press it.
+		if _unreachable.visible:
+			asked_for["signin_retry"] = _retry
 		return asked_for
 	if _age.visible:
 		var asked: Dictionary = {"age_year": _year, "age_go": _age_go, "age_news": _news}
