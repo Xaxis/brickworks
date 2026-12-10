@@ -202,6 +202,8 @@ class Model:
         for i, p in enumerate(self.parts):
             if p['lo'][1] <= 0.5:
                 continue
+            if abs(p['M'][1][1]) < 0.999:
+                continue                 # tipped off the grid (a hinged roof's half): the audit's to judge
             touch = False
             for j in tops.get(round(p['lo'][1]), []):
                 o = self.parts[j]
@@ -383,6 +385,47 @@ def run(m: Model, table: dict, colour, x: int, y: float, z: int, n: int, along: 
     return {base + j for j in joints_of(pieces)}
 
 
+def _segments(vals: list) -> list:
+    """Runs of consecutive integers in a sorted list."""
+    out = []
+    for v in vals:
+        if out and v == out[-1][-1] + 1:
+            out[-1].append(v)
+        else:
+            out.append([v])
+    return out
+
+
+def woven(m: Model, cells: set, y: float, colour, rng: random.Random, note: str = ''):
+    """Two plates over cells, at y and y + 1, woven: the lower in 2-wide runs along x row pair by row pair, the
+    upper in 2-wide runs along z column pair by column pair (1-wide where a row or column is left over), so every
+    plate of one layer crosses plates of the other and the whole is one piece whatever stands on it. (Two
+    greedy fills of big plates can leave an edge column 1 wide in both layers, an island the audit lifts off.)"""
+    for layer, along in ((0, 'x'), (1, 'z')):
+        yy = y + layer
+        left = set(cells)
+        ax = (lambda c: c[1]) if along == 'x' else (lambda c: c[0])      # the row (or column) key
+        pos = (lambda c: c[0]) if along == 'x' else (lambda c: c[1])     # the place along it
+        mk = (lambda r, p: (p, r)) if along == 'x' else (lambda r, p: (r, p))
+        rows = sorted({ax(c) for c in cells})
+        # the other layer's pairs break every second stud from its first: a run's joints keep off those lines,
+        # so no seam runs straight through both layers (two layers broken on one line are two pieces)
+        first = min(pos(c) for c in cells)
+        seams = {first + 2 * k for k in range(1, 64)}
+        for r in range(rows[0], rows[-1] + 1, 2):
+            ps = sorted(pos(c) for c in left if ax(c) == r and mk(r + 1, pos(c)) in left)
+            for seg in _segments(ps):
+                if len(seg) < 2:
+                    continue
+                at = mk(r, seg[0])
+                run(m, PLATE2, colour, at[0], yy, at[1], len(seg), along, rng, avoid=seams, note=note)
+                left -= {mk(r, p) for p in seg} | {mk(r + 1, p) for p in seg}
+        for r in rows:
+            for seg in _segments(sorted(pos(c) for c in left if ax(c) == r)):
+                at = mk(r, seg[0])
+                run(m, PLATE1, colour, at[0], yy, at[1], len(seg), along, rng, avoid=seams, note=note)
+
+
 def mix(*pairs) -> callable:
     """A colour chooser: mix((TAN, 5), (DARK_TAN, 3)) picks by weight."""
     cols = [c for c, _ in pairs]
@@ -390,11 +433,15 @@ def mix(*pairs) -> callable:
     return lambda rng: rng.choices(cols, w)[0]
 
 
-def fill(m: Model, cells: set, y: float, colour, rng: random.Random, kind: str = 'plate', note: str = ''):
-    """Cover cells at height y with the biggest plates (or bricks, tiles) that fit, either way round."""
+def fill(m: Model, cells: set, y: float, colour, rng: random.Random, kind: str = 'plate', note: str = '',
+         from_front: bool = False, along: str = 'z'):
+    """Cover cells at height y with the biggest plates (or bricks, tiles) that fit, either way round, long side
+    along z first (along='x': along x first). The scan runs from the back (low z) unless from_front: then the
+    front rows get the long pieces, reaching back from the front edge."""
     tables = {'plate': PLATES_ALL, 'brick': BRICKS_ALL, 'tile': TILES_ALL}[kind]
     left = set(cells)
-    for (x, z) in sorted(cells, key=lambda c: (c[1], c[0])):
+    sgn = -1 if from_front else 1
+    for (x, z) in sorted(cells, key=lambda c: (sgn * c[1], c[0])):
         if (x, z) not in left:
             continue
         c = colour(rng) if callable(colour) else colour
@@ -402,10 +449,12 @@ def fill(m: Model, cells: set, y: float, colour, rng: random.Random, kind: str =
             if not made_in(part, c):
                 continue
             done = False
-            for (w, d, rot) in ((a, b, 1), (b, a, 0)) if a != b else ((a, b, 0),):
-                cc = [(x + i, z + k) for i in range(w) for k in range(d)]
+            turns = ((a, b, 1), (b, a, 0)) if along == 'z' else ((b, a, 0), (a, b, 1))
+            for (w, d, rot) in turns if a != b else ((a, b, 0),):
+                z0 = z if not from_front else z - d + 1
+                cc = [(x + i, z0 + k) for i in range(w) for k in range(d)]
                 if all(q in left for q in cc):
-                    m.add(part, c, x, y, z, rot, note=note)
+                    m.add(part, c, x, y, z0, rot, note=note)
                     left -= set(cc)
                     done = True
                     break
@@ -460,11 +509,11 @@ def _course_plates(m, x0, length, y, z, rng, colour, avoid, note):
 
 ROOF_STYLES = {
     # rise: plates per stud up the pitch; top: what dresses each course's front row.
-    'thatch': dict(rise=2, under=DARK_TAN, top=('54200', '85984'), top_w=(3, 2),
-                   colours=((TAN, 5), (DARK_TAN, 4)), moss=OLIVE_GREEN, ridge='3044b', ridge_colour=TAN,
-                   eave='3665b'),
-    'slate': dict(rise=2, under=DBG, top=('85984', '54200'), top_w=(5, 3),
-                  colours=((DBG, 8), (BLACK, 2)), moss=DARK_GREEN, ridge='3044b', ridge_colour=DBG, eave=None),
+    'thatch': dict(rise=2, under=DARK_TAN, top=('54200', '2412b', '6141', None), top_w=(13, 3, 2, 1),
+                   colours=((TAN, 5), (DARK_TAN, 5), (OLIVE_GREEN, 1)), moss=None, ridge='30367b',
+                   ridge_colour=DARK_TAN, eave='3665b'),
+    'slate': dict(rise=2, under=DBG, top=('85984',), top_w=(1,), colours=((DBG, 12), (BLACK, 1)), moss=None,
+                  ridge='3044b', ridge_colour=DBG, eave=None),
     'pantile': dict(rise=2, under=REDDISH_BROWN, top=('98138', '54200'), top_w=(1, 1),
                     colours=((DARK_ORANGE, 6), (REDDISH_BROWN, 3), (MEDIUM_NOUGAT, 1)), ridge='3044b',
                     ridge_colour=DARK_ORANGE, eave=None),
@@ -517,13 +566,21 @@ def stepped_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, styl
     # a thick, rounded eave (thatch): inverted slopes stand on the eave walls a brick below y (the walls end
     # there) and run out under the overhang, the first course on their studs
     gx = [g for g in gables if g is not None] or [x, x + length - 1]
-    if st.get('eave') and overhang == 1:
-        for i in range(L):
-            m.add(st['eave'], under, x0 + i, y - 3, z - 1, 2, note=f'{style} eave')
-            m.add(st['eave'], under, x0 + i, y - 3, z + depth - 1, 0, note=f'{style} eave')
+    if st.get('eave') and overhang in (1, 2):
+        # one layer of inverted slopes per stud of overhang, each standing on the outer stud of the one below
+        # (the walls end overhang bricks below y), a brick filling the wall row beside the upper layers
+        for layer in range(overhang):
+            yl = y - 3 * (overhang - layer)
+            for i in range(L):
+                m.add(st['eave'], under, x0 + i, yl, z - 1 - layer, 2, note=f'{style} eave')
+                m.add(st['eave'], under, x0 + i, yl, z + depth - 1 + layer, 0, note=f'{style} eave')
+                for zz in range(z, z - layer, -1) if layer else ():
+                    m.add('3005', under, x0 + i, yl, zz, note=f'{style} eave fill')
+                for zz in range(z + depth - 1, z + depth - 1 + layer) if layer else ():
+                    m.add('3005', under, x0 + i, yl, zz, note=f'{style} eave fill')
         for gxx in gx:
             for zz in range(z + 1, z + depth - 1):
-                _column(m, gable_colour, gxx, y - 3, zz, 3, rng, note=f'{style} gable')
+                _column(m, gable_colour, gxx, y - 3 * overhang, zz, 3 * overhang, rng, note=f'{style} gable')
     # gables: wall columns built up to each course's underside
     for gxx in gx:
         for zz in range(z, z + depth):
@@ -533,6 +590,121 @@ def stepped_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, styl
             if under_h > y:
                 _column(m, gable_colour, gxx, y, zz, under_h - y, rng, note=f'{style} gable')
     return {'top': top + (4 if st['ridge'] == '6091' else 3), 'heights': heights}
+
+
+def _rx(a: float) -> tuple:
+    c, s = math.cos(a), math.sin(a)
+    return ((1, 0, 0), (0, c, -s), (0, s, c))
+
+
+def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str = 'thatch', seed: int = 1,
+                pitch: float = 40.0, overhang: int = 1, gable_colour=WHITE) -> dict:
+    """A pitched roof as 21325 and 21343 build theirs: two halves tipped on tilting hinges (3937 on the eave
+    walls, 3938 under each half), ridge along x. Each half is a panel of two plates woven across each other
+    (one piece whatever is on it) dressed in the style's courses as on a flat (thatch bands of grilles and
+    cheese lips, a slate bond), tipped as one. The back half's top edge stands under the front half's underside
+    by half an LDU, the front running a stud on past it as the ridge's cap; the pitch is the one nearest
+    `pitch` (and at most 45 degrees) at which they meet so. Gables: plates stepped up the gable walls to just
+    under the halves.
+
+    x, y, z: the outer corner of the walls' tops (y plates up); length studs along the ridge (gable wall to gable
+    wall), depth eave wall to eave wall. Returns {'top': the ridge's top in plates, 'pitch': degrees}."""
+    st = ROOF_STYLES[style]
+    rng = random.Random(seed)
+    zf, zb = z + depth - 1, z                           # the eave walls' rows: front (+z) and back
+    pin_y = y * PLATE + 14                              # a tilting hinge's pin: 14 LDU over its base's foot
+    pf, pb = zf * STUD + 10, zb * STUD + 10
+    D = pf - pb
+    T0, T1, TOP = 10, 26, 34                            # a panel's underside, top, dressed top over its pin
+    best = None
+    for nb in range(2, 24):
+        s_end = STUD * (nb - 1) + 10
+
+        def f(a):
+            return -D * math.sin(a) + s_end * math.sin(2 * a) + TOP * math.cos(2 * a) - (T0 - 0.5)
+        lo, hi = math.radians(15), math.radians(45)
+        if f(lo) * f(hi) > 0:
+            continue
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            if f(lo) * f(mid) <= 0:
+                hi = mid
+            else:
+                lo = mid
+        a = (lo + hi) / 2
+        if best is None or abs(math.degrees(a) - pitch) < abs(math.degrees(best[1]) - pitch):
+            best = (nb, a)
+    if best is None:
+        m.problems.append(f'hinged_roof: no pitch meets over a depth of {depth}')
+        return {'top': y, 'pitch': 0}
+    nb, a = best
+    s_end = STUD * (nb - 1) + 10
+    sa, ca = math.sin(a), math.cos(a)
+    # the contact point C (the back half's dressed top edge), in the front half's slope distance
+    cy = pin_y + s_end * sa + TOP * ca
+    cz = pb + s_end * ca - TOP * sa
+    s_c = (cy - pin_y) * sa - (cz - pf) * ca
+    nf = math.ceil(s_c / STUD) + 1
+    x0, L = x - 1, length + 2
+    topmix = mix(*st['colours'])
+    hinge_xs = list(range(x + 1, x + length - 2, 3))
+
+    def half(front: bool):
+        n = nf if front else nb
+        row = zf if front else zb
+        local = Model('half')
+        rows = list(range(row - (n - 1), row + overhang + 1)) if front else list(range(row - overhang, row + n))
+        # a tilting hinge tips one way only (probed: unturned, its top tips up toward -z): the back's turned half
+        # round so it tips up toward the front
+        for hx in hinge_xs:
+            local.add('3938', DBG, hx, y + 1, row, 0 if front else 2, note=f'{style} hinge top')
+        cells = {(x0 + i, r) for i in range(L) for r in rows}
+        woven(local, cells, y + 3, st['under'], rng, note=f'{style} panel')
+        # the dressing, course by course from the eave up; the back half's top course flat tiles (the front's
+        # underside rests on its edge), the front's courses past the ridge the cap
+        order = sorted(rows, reverse=front)             # eave first
+        for k, r in enumerate(order):
+            up = (row - r) if front else (r - row)      # courses above the hinge row
+            if (not front and up == n - 1) or (front and STUD * up + 10 > s_c - 10):
+                run(local, TILE1, st['ridge_colour'] if front else topmix, x0, y + 5, r, L, 'x', rng,
+                    note=f'{style} {"cap" if front else "top"}')
+                continue
+            _dress(local, st, style, x0, L, y + 5, r, 1 if front else 0, rng, topmix, k)
+        R = _rx(a if front else -a)
+        pin = (0.0, pin_y, pf if front else pb)
+        for p in local.parts:
+            o = p['origin']
+            rel = (o[0] - pin[0], o[1] - pin[1], o[2] - pin[2])
+            w = apply(R, rel)
+            m.add_at(p['part'], p['colour'], (w[0] + pin[0], w[1] + pin[1], w[2] + pin[2]), mul(R, p['M']),
+                     note=p['note'], check=False)
+        m.problems.extend(local.problems)
+
+    for hx in hinge_xs:
+        m.add('3937', DBG, hx, y, zf, 0, note=f'{style} hinge base')
+        m.add('3937', DBG, hx, y, zb, 2, note=f'{style} hinge base')
+    half(False)
+    half(True)
+    # gables: plates up each gable wall to just under the halves (their undersides, studs and all, clear): the
+    # lowest a half's underside comes over the cell, where the half reaches over it (from its eave overhang to
+    # its top edge)
+    s_lo = -(10 + STUD * overhang)
+    for gx in (x, x + length - 1):
+        for zz in range(z, z + depth):
+            under = []
+            for (front, pz, n) in ((True, pf, nf), (False, pb, nb)):
+                s_hi = STUD * (n - 1) + 10
+                for zc in (zz * STUD, zz * STUD + STUD):
+                    s = (((pz - zc) if front else (zc - pz)) + T0 * sa) / ca
+                    if s_lo <= s <= s_hi:
+                        under.append(pin_y + s * sa + T0 * ca)
+            if not under:
+                continue
+            plates = math.floor((min(under) - 4.5 - y * PLATE) / PLATE)
+            if plates > 0:
+                _column(m, gable_colour, gx, y, zz, plates, rng, note=f'{style} gable')
+    ridge_top = (cy + 26) / PLATE
+    return {'top': math.ceil(ridge_top), 'pitch': round(math.degrees(a), 1)}
 
 
 def _row_course(zz, z, depth, overhang, rows):
@@ -571,16 +743,60 @@ def _dress(m, st, style, x0, L, y, r, side, rng, topmix, k):
                 c = DARK_ORANGE
             m.add(part, c, x0 + i, y, r, 0 if part == '98138' else rot, note=f'pantile {k}')
         return
+    if style == 'slate':
+        # 1 x 2 slates in a running bond: every second course starts with a half slate, so each joint sits over
+        # the middle of the slate below and the courses read as courses; the eave course doubled in black
+        at = 0
+        if k % 2:
+            m.add('54200', topmix(rng), x0, y, r, rot, note=f'slate {k}')
+            at = 1
+        while at < L:
+            c = BLACK if k == 0 else topmix(rng)
+            if at + 2 <= L:
+                m.add('85984', c, x0 + at, y, r, rot, note=f'slate {k}')
+                at += 2
+            else:
+                m.add('54200', c, x0 + at, y, r, rot, note=f'slate {k}')
+                at += 1
+        return
+    if style == 'thatch':
+        # straw laid in courses: each course mostly one tone (tan and dark tan in turn, a little olive), every
+        # second course a band of grille tiles lying flat between cheese lips, the others a full row of cheese
+        # slopes, so the eye reads rows of bundles with a shadow line under each; the outer stud each end runs
+        # down sideways (the thatch rolls over the verge)
+        tone = (TAN, DARK_TAN)[k % 2]
+        while at < L:
+            edge = at in (0, L - 1)
+            if edge:
+                part = '54200'
+            elif k % 2 == 0:
+                part = '2412b' if rng.random() < 0.8 else '54200'
+            else:
+                part = '54200' if rng.random() < 0.9 else '6141'
+            if part == '2412b' and (at + 2 > L - 1):
+                part = '54200'
+            c = tone if rng.random() < 0.8 else topmix(rng)
+            if part is not None and not made_in(part, c):
+                c = TAN
+            if part == '54200':
+                turn = (3 if at == 0 else 1) if edge else rot
+                m.add('54200', c, x0 + at, y, r, turn, note=f'thatch {k}')
+                at += 1
+            elif part == '2412b':
+                m.add('2412b', c, x0 + at, y, r, 0, note=f'thatch {k} grille')
+                at += 2
+            elif part == '6141':
+                m.add('6141', c, x0 + at, y, r, note=f'thatch {k} stud')
+                at += 1
+            else:
+                at += 1                  # the strip's own stud shows
+        return
     while at < L:
         part = rng.choices(parts, weights)[0]
         w = round((body(part)[3] - body(part)[0]) / STUD)
         if at + w > L:
-            part, w = parts[-1] if style == 'thatch' else '54200', 1
-            if style == 'thatch':
-                part = '54200'
+            part, w = '54200', 1
         c = topmix(rng)
-        if st.get('moss') and k <= 1 and rng.random() < 0.035:
-            c = st['moss']          # a little moss low on the roof, where it stays damp
         if not made_in(part, c):
             c = st['colours'][0][0]
         m.add(part, c, x0 + at, y, r, rot, note=f'{style} {k}')
@@ -592,11 +808,17 @@ def _ridge(m, st, style, x0, L, y, zr, rng):
     roof's own colour. (Curved 4 x 1 double slopes, a rolled ridge, only rest there: their underside's pin falls
     between the strip's studs, so the audit finds them held by nothing.)"""
     part, c = st['ridge'], st['ridge_colour']
-    for i in range(L):
-        if part == '93273':
-            m.add('93273', c, x0 + i, y, zr - 1, 0, note=f'{style} ridge roll')
+    i = 0
+    while i < L:
+        if part == '30367b' and i + 2 <= L:
+            # a plump scalloped roll: 2 x 2 domes along the ridge strip. (2 x 2 curved slopes back to back
+            # were the first try: the audit finds a curved slope's tubes 8 LDU over the studs it stands on.)
+            m.add('30367b', c, x0 + i, y, zr, note=f'{style} ridge roll')
+            i += 2
         else:
-            m.add(part, c, x0 + i, y, zr, 0, note=f'{style} ridge')
+            m.add('3044b', c if made_in('3044b', c) else st['colours'][0][0], x0 + i, y, zr, 0,
+                  note=f'{style} ridge')
+            i += 1
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -724,8 +946,12 @@ def _tufts(m: Model, leaf_idx: int, colours, rng: random.Random, n: int, part='3
 
 
 TREE_SPECIES = {
+    # the oak's crown opens into clumps: branches of 3 to 5 plates between its tiers, dark green low, green in
+    # the middle, bright green where the light falls on top
     'oak': dict(leaves=((GREEN, 4), (DARK_GREEN, 3), (BRIGHT_GREEN, 2)), top=((BRIGHT_GREEN, 2), (GREEN, 1)),
-                tufts=(LIME, BRIGHT_GREEN, GREEN), tuft='32607', trunk=4),
+                tufts=(LIME, BRIGHT_GREEN, GREEN), tuft='32607', trunk=4, gaps=(3, 5, 5), core=5,
+                by_tier=(((DARK_GREEN, 3), (GREEN, 1)), ((GREEN, 3), (DARK_GREEN, 1)),
+                         ((GREEN, 2), (BRIGHT_GREEN, 2)), ((BRIGHT_GREEN, 3), (GREEN, 1)))),
     'blossom': dict(leaves=((BRIGHT_PINK, 4), (WHITE, 2), (DARK_PINK, 0)), top=((BRIGHT_PINK, 2), (WHITE, 1)),
                     tufts=(WHITE, BRIGHT_PINK, DARK_PINK), tuft='33291', trunk=3),
     'apple': dict(leaves=((GREEN, 3), (BRIGHT_GREEN, 3), (DARK_GREEN, 1)), top=((BRIGHT_GREEN, 1),),
@@ -762,57 +988,93 @@ def deciduous_tree(m: Model, x: int, y: int, z: int, species: str = 'oak', seed:
     h0 = yt + 3
     first = [((cx - 1, cz - 5), yt + 1, 2), ((cx + 4, cz - 1), yt + 2, 1), ((cx, cz + 4), yt + 1, 0),
              ((cx - 5, cz), yt + 2, 3)]
+    by_tier = [mix(*c) for c in sp.get('by_tier', ())]
     tiers = [[]]
     for (ax, az), base, rot in first:
         for yy in range(int(base), h0):
             m.add('6141', REDDISH_BROWN, ax, yy, az, note='twig')
-        tiers[0].append(_leaf(m, '2417', lc(leafmix), ax, h0, az, rot, 'leaves 0'))
+        tiers[0].append(_leaf(m, '2417', lc(by_tier[0] if by_tier else leafmix), ax, h0, az, rot, 'leaves 0'))
     # the trunk climbs on through the crown's middle, the leaves of each tier clear of it
     n_tiers = 4
-    for k in range(3):
+    core = sp.get('core', 3)
+    for k in range(core):
         m.add('3941', REDDISH_BROWN, cx - 1, yt + 2 + 3 * k, cz - 1, note='crown trunk')
-    col_top = yt + 11
-    _crown_tiers(m, cx, cz, h0, tiers, [5.2 - 1.15 * t for t in range(1, n_tiers)],
-                 lambda t: lc(topmix if t >= n_tiers - 2 else leafmix))
-    # a cap on the trunk's top: small leaves turned across each other
-    m.add('3022', GREEN, cx - 1, col_top, cz - 1, note='crown cap')
-    for (ax, az, rot) in ((cx - 1, cz - 1, 2), (cx, cz, 0)):
-        c = topmix(rng)
-        m.on_stud('2423', c if made_in('2423', c) else GREEN, ax, col_top + 1, az, 90 * rot, note='crown top')
+    col_top = yt + 2 + 3 * core
+
+    def colour_of(t):
+        if by_tier:
+            return lc(by_tier[min(t, len(by_tier) - 1)])
+        return lc(topmix if t >= n_tiers - 2 else leafmix)
+    def cap():
+        # a cap on the trunk's top: small leaves turned across each other
+        m.add('3022', GREEN, cx - 1, col_top, cz - 1, note='crown cap')
+        for (ax, az, rot) in ((cx - 1, cz - 1, 2), (cx, cz, 0)):
+            c = topmix(rng)
+            m.on_stud('2423', c if made_in('2423', c) else GREEN, ax, col_top + 1, az, 90 * rot, note='crown top')
+    # an open crown (branches between its tiers) reaches the cap's height: the cap first, the tiers round it
+    if 'gaps' in sp:
+        cap()
+    _crown_tiers(m, cx, cz, h0, tiers, [5.2 - 1.15 * t for t in range(1, n_tiers)], colour_of,
+                 gaps=sp.get('gaps', (2,)), rng=rng)
+    if 'gaps' not in sp:
+        cap()
     for tier in tiers:
         for li in tier:
             _tufts(m, li, sp['tufts'], rng, 3, part=sp['tuft'], note=f'{species} tuft')
     return {'top': col_top + 2}
 
 
-def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list, colour_of, per_tier: int = 6):
-    """Tiers of 6 x 5 leaves above a first tier (tiers[0]): each leaf on a round plate on a stud of a leaf of the
-    tier below, two plates up, chosen nearest a point on the tier's circle (radii[t - 1] studs from (cx, cz)) in
-    each of per_tier directions, facing out, where its box touches no other part."""
+def _crown_tiers(m: Model, cx: int, cz: int, h0: float, tiers: list, radii: list, colour_of, per_tier: int = 6,
+                 gaps=(2,), rng: random.Random | None = None):
+    """Tiers of 6 x 5 leaves above a first tier (tiers[0]): each leaf on a stud of a leaf of the tier below,
+    chosen nearest a point on the tier's circle (radii[t - 1] studs from (cx, cz)) in each of per_tier
+    directions, facing out, where its box touches no other part. gaps: how many plates over the leaf below each
+    leaf stands, drawn per leaf: 2 is a round plate seat (the clusters overlap closely); 3 or more a branch of
+    reddish brown round bricks and plates showing between the clusters, so the crown opens into separate
+    clumps at different heights."""
     for t in range(1, len(radii) + 1):
-        ht = h0 + 2 * t
         radius = radii[t - 1]
         tiers.append([])
         below = tiers[t - 1]
         targets = [(math.cos(a) * radius, math.sin(a) * radius)
                    for a in [math.radians(30 * t + 360 / per_tier * i) for i in range(per_tier)]]
         for (tx, tz) in targets:
+            gap = gaps[0] if len(gaps) == 1 else rng.choice(gaps)
             best = None
             for li in below:
+                hb = round(m.parts[li]['lo'][1] / PLATE)
+                ht = hb + gap
                 for (sx, sz) in _leaf_studs(m, li):
                     for rot in range(4):
                         f = apply(rot_y(rot), (0, 0, 10))
                         lx, lz = sx + 0.5 + f[0] / STUD - cx, sz + 0.5 + f[2] / STUD - cz
                         out = (lx * tx + lz * tz) / (math.hypot(lx, lz) * math.hypot(tx, tz) + 1e-6)
                         d = math.hypot(lx - tx, lz - tz) - 0.6 * out
-                        if (best is None or d < best[0]) and _fits_leaf(m, sx, ht, sz, rot):
-                            best = (d, sx, sz, rot)
+                        if (best is None or d < best[0]) and _fits_leaf(m, sx, ht, sz, rot) \
+                                and _column_clear(m, sx, hb + 1, ht - 1, sz):
+                            best = (d, sx, sz, rot, hb, ht)
             if best is None:
                 continue
-            _, sx, sz, rot = best
-            m.on_stud('6141', GREEN, sx, ht - 1, sz, note='leaf seat')
+            _, sx, sz, rot, hb, ht = best
+            yy = hb + 1
+            while ht - 1 - yy >= 3:
+                m.on_stud('3062b', REDDISH_BROWN, sx, yy, sz, note='branch')
+                yy += 3
+            while yy < ht - 1:
+                m.on_stud('6141', REDDISH_BROWN, sx, yy, sz, note='branch')
+                yy += 1
+            m.on_stud('6141', GREEN if gap == 2 else REDDISH_BROWN, sx, ht - 1, sz, note='leaf seat')
             tiers[t].append(_leaf(m, '2417', colour_of(t), sx, ht, sz, rot, f'leaves {t}'))
     return tiers
+
+
+def _column_clear(m: Model, sx: int, y0: float, y1: float, sz: int) -> bool:
+    """Is the 1 x 1 column over stud (sx, sz) from plate y0 up to y1 empty (a branch would stand there)?"""
+    if y1 <= y0:
+        return True
+    lo, hi = (sx * STUD + 1, y0 * PLATE + 0.5, sz * STUD + 1), (sx * STUD + STUD - 1, y1 * PLATE, sz * STUD + STUD - 1)
+    return not any(all(min(hi[i], m.parts[j]['hi'][i]) - max(lo[i], m.parts[j]['lo'][i]) > 1.0 for i in range(3))
+                   for j in m._near(lo, hi))
 
 
 LEAF_STUDS = [(0, 0), (40, -40), (-40, -40), (20, -40), (-20, -40), (40, -20), (-40, -20), (40, 0), (-40, 0),
@@ -851,53 +1113,43 @@ def _fits_leaf(m: Model, sx: int, ht: float, sz: int, rot: int) -> bool:
     return True
 
 
-def conifer(m: Model, x: int, y: int, z: int, tiers: int = 5, seed: int = 1,
-            greens=((DARK_GREEN, 4), (GREEN, 1))) -> dict:
-    """A fir: tiers of slopes round a core, each on a 4 x 4 plate, overhanging the tier below like whorls of
-    branches: wide 33-degree tiers at the foot (3 x 2 slopes, 3 x 3 double-convex corners), 45-degree tiers above
-    (2 x 2 slopes, 2 x 2 double-convex corners), and a cone on top. An 8 x 8 footprint at (x, z) on the surface
-    at y; the trunk shows below the first tier and between some tiers. (Tried and dropped: a pinwheel of 4 x 3
-    leaves between tiers, hidden under the slopes; tiers of 6 x 5 leaves drawn in toward the middle, which made a
-    flat mushroom, not a cone: a 6 x 5 leaf reaches 2.5 studs behind its stud.)"""
+def conifer(m: Model, x: int, y: int, z: int, seed: int = 1, snow: bool = False) -> dict:
+    """A fir: flared roots and a bark trunk, then tiers of drooping branches up a reddish brown stem: each tier
+    two leaves back to back on the stem's stud (6 x 5 leaves low, 4 x 3 higher, one 4 x 3 at the top), turned a
+    quarter or a half from the tier below, a round brick of stem showing between tiers, all dark green with a
+    little green: a ragged, narrowing silhouette of layered fronds. snow whitens the upper leaf of every second
+    tier. An 8 x 8 footprint at (x, z) on the surface at y.
+    (Dropped after the lead's looks: tiers of slopes round a core, which read as a pagoda; a stack of inverted
+    dishes, read as a cake even with leaves between.)"""
     rng = random.Random(seed)
-    gm = mix(*greens)
-
-    def g(part):
-        c = gm(rng)
-        return c if made_in(part, c) else DARK_GREEN
-
     cx, cz = x + 3, z + 3
-    m.add('3941', REDDISH_BROWN, cx, y, cz, note='fir trunk')
-    m.add('3941', REDDISH_BROWN, cx, y + 3, cz, note='fir trunk')
+    roots(m, cx, y, cz, rng)
+    bark_trunk(m, cx, y, cz, 2, rng)
     h = y + 6
-    for t in range(tiers):
-        big = t < (tiers + 1) // 2
-        tone = DARK_GREEN if t % 2 == 0 else GREEN
-        gm = mix((tone, 5), (DARK_GREEN if tone == GREEN else GREEN, 1))
-        if t in (1, 3):
-            # a stretch of trunk between whorls, the way a fir shows its stem
-            m.add('3941', REDDISH_BROWN, cx, h, cz, note='fir trunk')
+    mid = (cx + 1, cz + 1)                    # the corner the trunk's four cells share: the stem's axis
+    # the stem stands on a jumper plate's middle stud over the trunk's four
+    m.add('87580', REDDISH_BROWN, cx, h, cz, note='fir collar')
+    h += 1
+    tiers = [('2417', 2), ('2417', 2), ('2417', 2), ('2423', 2), ('2423', 2), ('2423', 1)]
+    turn = rng.randrange(4)
+    for n, (leaf, k) in enumerate(tiers):
+        # a round brick of stem, a plate less now and then, so the tiers' gaps differ
+        if n == 0 or rng.random() < 0.6:
+            m.on_stud('3062b', REDDISH_BROWN, mid[0] - 0.5, h, mid[1] - 0.5, note='fir stem')
             h += 3
-        m.add('3031', DARK_GREEN, cx - 1, h, cz - 1, note=f'fir tier {t} plate')
-        m.add('3941', g('3941'), cx, h + 1, cz, note=f'fir core {t}')
-        if big:
-            sides = [(cx, cz - 3, 2), (cx, cz + 2, 0), (cx - 3, cz, 3), (cx + 2, cz, 1)]
-            for (sx, sz, rot) in sides:
-                m.add('3298', g('3298'), sx, h + 1, sz, rot, note=f'fir tier {t}')
-            corners = [(cx + 2, cz + 2, 0), (cx + 2, cz - 3, 1), (cx - 3, cz - 3, 2), (cx - 3, cz + 2, 3)]
-            for (sx, sz, rot) in corners:
-                m.add('3675', g('3675'), sx, h + 1, sz, rot, note=f'fir tier {t} corner')
         else:
-            sides = [(cx, cz - 2, 2), (cx, cz + 2, 0), (cx - 2, cz, 3), (cx + 2, cz, 1)]
-            for (sx, sz, rot) in sides:
-                m.add('3039', g('3039'), sx, h + 1, sz, rot, note=f'fir tier {t}')
-            corners = [(cx + 2, cz + 2, 0), (cx + 2, cz - 2, 1), (cx - 2, cz - 2, 2), (cx - 2, cz + 2, 3)]
-            for (sx, sz, rot) in corners:
-                m.add('3045', g('3045'), sx, h + 1, sz, rot, note=f'fir tier {t} corner')
-        h += 4
-    m.add('3942c', DARK_GREEN, cx, h, cz, note='fir top')
-    m.add('4589', GREEN, cx + 0.5, h + 6, cz + 0.5, note='fir tip')
-    return {'top': h + 9}
+            for _ in range(2):
+                m.on_stud('6141', REDDISH_BROWN, mid[0] - 0.5, h, mid[1] - 0.5, note='fir stem')
+                h += 1
+        turn = (turn + rng.choice((1, 1, 3))) % 4
+        for j in range(k):
+            c = WHITE if snow and j == 1 and n % 2 else rng.choice((DARK_GREEN, DARK_GREEN, DARK_GREEN, GREEN))
+            m.on_stud(leaf, c if made_in(leaf, c) else DARK_GREEN, mid[0] - 0.5, h, mid[1] - 0.5,
+                      90 * ((turn + 2 * j) % 4), note=f'fir branch {n}')
+            h += 1
+    m.add('4589', DARK_GREEN if made_in('4589', DARK_GREEN) else GREEN, mid[0] - 0.5, h, mid[1] - 0.5,
+          note='fir tip')
+    return {'top': h + 3}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1252,7 +1504,7 @@ def place_model(dst: Model, src: Model, x: float, y: float, z: float, rot: int =
 
 
 def cottage(m: Model, x: int, y: int, z: int, w: int = 11, d: int = 8, roof: str = 'slate', seed: int = 1,
-            units: int = 2) -> dict:
+            units: int = 2, pitched: bool = False) -> dict:
     """A cottage w x d on the surface at y: four half-timbered walls on a stone plinth (timber_wall, turned to
     face out on every side; a latticed window and flower box in the front, +z), gables of plaster, and a
     stepped_roof of the style asked over them, ridge along x."""
@@ -1272,8 +1524,15 @@ def cottage(m: Model, x: int, y: int, z: int, w: int = 11, d: int = 8, roof: str
     place_model(m, side_a, x - proud, y, z + 1, 3)
     place_model(m, side_b, x + w - 1, y, z + 1, 1)
     del rng
-    yr = y + top + (3 if ROOF_STYLES[roof].get('eave') else 0)
-    out = stepped_roof(m, x, yr, z, w, d, roof, seed=seed + 4, gable_colour=WHITE)
+    if pitched:
+        # halves tipped on hinges (21325, 21343), dressed as the style's courses
+        out = hinged_roof(m, x, y + top, z, w, d, roof, seed=seed + 4, gable_colour=WHITE)
+        return {'top': out['top'], 'walls': y + top, 'pitch': out['pitch']}
+    # an eaved roof (thatch) overhangs two studs on two layers of inverted slopes
+    eaved = bool(ROOF_STYLES[roof].get('eave'))
+    over = 2 if eaved else 1
+    yr = y + top + (3 * over if eaved else 0)
+    out = stepped_roof(m, x, yr, z, w, d, roof, seed=seed + 4, gable_colour=WHITE, overhang=over)
     return {'top': out['top'], 'walls': y + top}
 
 
@@ -1290,12 +1549,13 @@ def _polyline_dist(px, pz, pts):
 
 
 def stream(m: Model, x: int, y: int, z: int, w: int, d: int, path: list, width: float = 1.8, seed: int = 1,
-           grass=((DARK_GREEN, 4), (GREEN, 3), (OLIVE_GREEN, 1)), stones: int = 2) -> dict:
-    """A stream through a bank of grass, on the surface at y over w x d at (x, z). path: the stream's line in
-    cells (local). The bed is plates shaded by depth (dark blue in the middle, blue, dark azure, then sand), the
-    water trans light blue and trans clear tiles running with the flow a plate over it, foam round plates where
-    it breaks round stones, lily pads; the banks stand a plate over the water, their edge rolled down to it with
-    cheese slopes, grass in tiles of three greens, reeds and flowers at the water's edge."""
+           grass=((GREEN, 7), (DARK_GREEN, 2), (OLIVE_GREEN, 1)), stones: int = 2) -> dict:
+    """A stream sunk between its banks, on the surface at y over w x d at (x, z). path: the stream's line in
+    cells (local). The bed is plates shaded by depth (dark blue, blue at the edges), the water trans light blue
+    and trans clear tiles running with the flow a plate over it, its top three plates below the grass; the banks
+    step down to it: a shore of stones (round tiles and plates in greys) and dark tan earth a plate over the
+    water, then a face of earth bricks with the grass's edge rolling over it in cheese slopes. Reeds (sea grass)
+    stand in the shallows, foam round plates line the shore and break round boulders, lily pads float."""
     rng = random.Random(seed)
     gm = mix(*grass)
     dist = {(x + i, z + k): _polyline_dist(i + 0.5, k + 0.5, path) for i in range(w) for k in range(d)}
@@ -1306,7 +1566,7 @@ def stream(m: Model, x: int, y: int, z: int, w: int, d: int, path: list, width: 
     for c in water:
         v = dist[c] / width
         dist[c] = v
-    bands = [(0.45, DARK_BLUE), (0.75, BLUE), (9, DARK_AZURE)]
+    bands = [(0.55, DARK_BLUE), (9, BLUE)]
     for (upto, colour) in bands:
         cells = {c for c in water if dist[c] <= upto and all(dist[c] > u for (u, _) in bands if u < upto)}
         fill(m, cells, y, colour if made_in('3020', colour) else BLUE, rng, 'plate', note='stream bed')
@@ -1337,6 +1597,22 @@ def stream(m: Model, x: int, y: int, z: int, w: int, d: int, path: list, width: 
         if rng.random() < 0.6:
             m.on_stud('33291', rng.choice((WHITE, BRIGHT_PINK)), c[0], y + 2, c[1], 0, note='lily flower')
         used.add(c)
+    # water plants in the shallows by the shore: three-leaf plants in dark green and olive on round plates, a
+    # clump here and there, never two side by side (their leaves reach past the cell). (Grass stems were tried:
+    # their curled tips read as fern fronds, or tentacles; a scatter of white foam over open water read as snow.)
+    # (a cell in from the shore: the leaves reach 18 LDU past their cell, into the shore's stones and the bank)
+    shore_water = [c for c in water if c not in used and dist[c] > 0.45
+                   and all((c[0] + a, c[1] + b) in water for a in (-1, 0, 1) for b in (-1, 0, 1))
+                   and any((c[0] + a, c[1] + b) in ground for a in (-2, 0, 2) for b in (-2, 0, 2))]
+    rng.shuffle(shore_water)
+    for c in shore_water[:6]:
+        if any((c[0] + a, c[1] + b) in used for a in (-1, 0, 1) for b in (-1, 0, 1)):
+            continue
+        m.on_stud('6141', DARK_GREEN if made_in('6141', DARK_GREEN) else GREEN, c[0], y + 1, c[1],
+                  note='reed seat')
+        m.on_stud('32607', rng.choice((DARK_GREEN, OLIVE_GREEN, DARK_GREEN)), c[0], y + 2, c[1],
+                  rng.choice((0, 90, 180, 270)), note='reeds')
+        used.add(c)
     # the water: tiles along the flow (x), trans light blue over the deep, trans clear over the shallows
     left = water - used
     for k in range(z, z + d):
@@ -1355,42 +1631,54 @@ def stream(m: Model, x: int, y: int, z: int, w: int, d: int, path: list, width: 
                 m.add(TILE1[p], colour, cc[0], y + 1, cc[1], note='water')
                 at += p
             i = j + 1
-    # the banks: earth plates, a turf top a plate over the water, its edge rolled down to it
+    # the banks, stepped: earth plates under all of them; a shore (the cells by the water) a plate up in dark
+    # tan with stones on it; behind it the bank proper, a brick of earth with the grass on top, its edge over
+    # the shore rolled down in cheese slopes, three plates over the water
     fill(m, ground, y, DARK_TAN, rng, 'plate', note='bank earth')
-    edge = {c for c in ground if any((c[0] + a, c[1] + b) in water for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
-    for c in sorted(edge):
+
+    def by(cells_a, cells_b):
+        return {c for c in cells_a if any((c[0] + a, c[1] + b) in cells_b
+                                          for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    shore = by(ground, water)
+    bank = ground - shore
+    lip = by(bank, shore)
+    # the shore: sand and gravel (tan and dark tan tiles and round tiles) with grey stones, some a plate up
+    for c in sorted(shore):
+        r = rng.random()
+        if r < 0.3:
+            m.add('98138', rng.choice((LBG, DBG, LBG)), c[0], y + 1, c[1], note='shore stone')
+        elif r < 0.5:
+            m.add('3024', DARK_TAN, c[0], y + 1, c[1], note='shore')
+            m.add('98138' if rng.random() < 0.5 else '6141', rng.choice((LBG, DBG)), c[0], y + 2, c[1],
+                  note='shore stone')
+        elif r < 0.75:
+            m.add('98138', rng.choice((TAN, DARK_TAN)), c[0], y + 1, c[1], note='shore')
+        else:
+            m.add('3070b', rng.choice((DARK_TAN, TAN)), c[0], y + 1, c[1], note='shore')
+    fill(m, bank, y + 1, DARK_TAN, rng, 'brick', note='bank face')
+    for c in sorted(lip):
         for (a, b), rot in (((0, 1), 0), ((0, -1), 2), ((1, 0), 1), ((-1, 0), 3)):
-            if (c[0] + a, c[1] + b) in water:
-                m.add('54200', gm(rng), c[0], y + 1, c[1], rot, note='bank edge')
+            if (c[0] + a, c[1] + b) in shore:
+                m.add('54200', gm(rng), c[0], y + 4, c[1], rot, note='bank edge')
                 break
-    inner = ground - edge
-    plants = [c for c in inner if any(abs(c[0] - e[0]) + abs(c[1] - e[1]) == 1 for e in edge)]
+    inner = bank - lip
+    plants = [c for c in inner if any(abs(c[0] - e[0]) + abs(c[1] - e[1]) == 1 for e in lip)]
     rng.shuffle(plants)
     flora = set()
     for c in plants[:max(3, len(plants) // 5)]:
-        if any((c[0] + a, c[1] + b) in flora for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2)):
-            continue
-        kind = rng.random()
-        if any((c[0] + a, c[1] + b) in edge for a in (-1, 0, 1) for b in (-1, 0, 1)):
-            kind = 0.0                   # by the bank's rolled edge only reeds: a tuft's leaves would meet it
-        if kind < 0.45:
-            # reeds: a round brick with three bamboo leaves, a plate up so its leaves clear the turf round it
-            m.on_stud('6141', DARK_TAN, c[0], y + 1, c[1], note='reed seat')
-            m.on_stud('30176', rng.choice((GREEN, SAND_GREEN, GREEN)), c[0], y + 2, c[1],
-                      rng.choice((0, 90, 180, 270)), note='reeds')
-        elif kind < 0.75:
-            # a tuft and a flower each stand a plate up on a round plate: their leaves reach past the cell
-            m.on_stud('6141', GREEN, c[0], y + 1, c[1], note='tuft seat')
-            m.on_stud('32607', rng.choice((GREEN, BRIGHT_GREEN, DARK_GREEN)), c[0], y + 2, c[1],
+        if any((c[0] + a, c[1] + b) in flora | lip for a in (-1, 0, 1) for b in (-1, 0, 1)):
+            continue                     # a tuft's leaves or a flower's tabs reach past its cell
+        if rng.random() < 0.5:
+            m.on_stud('6141', GREEN, c[0], y + 4, c[1], note='tuft seat')
+            m.on_stud('32607', rng.choice((GREEN, BRIGHT_GREEN, DARK_GREEN)), c[0], y + 5, c[1],
                       rng.choice((0, 90, 180, 270)), note='grass tuft')
         else:
-            m.on_stud('6141', GREEN, c[0], y + 1, c[1], note='flower seat')
+            m.on_stud('6141', GREEN, c[0], y + 4, c[1], note='flower seat')
             m.on_stud('33291', rng.choice((WHITE, YELLOW if made_in('33291', YELLOW) else WHITE, BRIGHT_PINK)),
-                      c[0], y + 2, c[1], 0, note='flower')
+                      c[0], y + 5, c[1], 0, note='flower')
         flora.add(c)
-    turf = inner - flora
-    _turf(m, turf, y + 1, gm, rng)
-    return {'water': water, 'ground': ground, 'top': y + 2}
+    _turf(m, inner - flora, y + 4, gm, rng)
+    return {'water': water, 'ground': ground, 'top': y + 5}
 
 
 def _turf(m: Model, cells: set, y: float, gm, rng: random.Random):
@@ -1454,23 +1742,34 @@ def waterfall(m: Model, x: int, y: int, z: int, w: int = 12, d: int = 12, height
     top = y + 3 * (height - 1)
     fall = set()
     front, back = Z(pool_d), Z(pool_d + 1)
-    for cx in (fx, fx + 1):
+    # the sheet: in the notch's back row a column of bricks, its top part 32952s whose side studs (every 20 LDU)
+    # hold 1 x 4 tiles on end in front of it, trans light blue and trans clear: one smooth falling sheet. Below
+    # it the water breaks into spray (clear round bricks and plates) onto the pool; a clear cheese slope on the
+    # column's top is the lip, curling toward the viewer
+    # the column behind is white: through the trans tiles it reads as white water, never as a dark grid of studs
+    units = (top - (y + 1)) // 5
+    foot = top - 5 * units
+    for n, cx in enumerate((fx, fx + 1)):
         yy = y + 1
-        while yy + 3 <= top:
-            m.add('3005', TRANS_LIGHT_BLUE, cx, yy, back, note='fall sheet')
+        while yy + 3 <= foot:
+            m.add('3005', WHITE, cx, yy, back, note='fall back')
             yy += 3
-        while yy < top:
-            m.add('3024', TRANS_LIGHT_BLUE, cx, yy, back, note='fall sheet')
+        while yy < foot:
+            m.add('3024', WHITE, cx, yy, back, note='fall back')
             yy += 1
+        for u in range(units):
+            m.add('32952', WHITE, cx, foot + 5 * u, back, 0, note='fall back')
+        _vertical_tiles(m, cx, foot, front, 5 * units, TRANS_LIGHT_BLUE if n == 0 else TRANS_CLEAR, rng,
+                        'fall sheet')
+        # the spray stops a plate short of the sheet: the tiles on end hang 4 LDU below the side studs' course
         yy = y + 1
-        while yy + 3 <= top:
-            m.add('3062b', TRANS_CLEAR, cx, yy, front, note='falling water')
+        while yy + 3 <= foot - 1:
+            m.add('3062b', TRANS_CLEAR, cx, yy, front, note='fall spray')
             yy += 3
-        while yy < top:
-            m.add('3024', TRANS_CLEAR, cx, yy, front, note='falling water')
+        while yy < foot - 1:
+            m.add('6141', TRANS_CLEAR if yy < foot - 2 else WHITE, cx, yy, front, note='fall spray')
             yy += 1
-        m.add('54200', TRANS_CLEAR, cx, top, front, 0, note='fall lip')
-        m.add('3070b', TRANS_CLEAR, cx, top, back, note='fall top')
+        m.add('54200', TRANS_CLEAR, cx, top, back, 0, note='fall lip')
         fall |= {(cx, front), (cx, back)}
     # the channel's water on top, on the cells whose rock ends in studs at its level (an edge cell of the cliff
     # can end in a slope's face, where a tile would rest held by nothing)
@@ -1495,45 +1794,90 @@ def waterfall(m: Model, x: int, y: int, z: int, w: int = 12, d: int = 12, height
 
 def landscaped_base(m: Model, x: int, y: int, z: int, w: int, d: int, seed: int = 1,
                     path: list | None = None, terrace: bool = True,
-                    turf=((DARK_GREEN, 4), (GREEN, 3), (OLIVE_GREEN, 1)), edge=DARK_BROWN,
-                    reserve: set = frozenset()) -> dict:
-    """A display base on the surface at y over w x d, finished as a set's is: a plate of earth, a course of dark
-    bricks round the edge topped with tiles (one clean frame, no studs), the ground inside a brick up, flush with
-    it, tiled in patches of greens; turf spilling over the frame here and there in curved slopes; a path of tan
-    and dark tan tiles with round stepping stones winding across; a terrace a brick higher at the back behind a
-    retaining course of embossed stone with a coping; flowers in clumps of one colour a plate up on round plates,
-    grass tufts. reserve: cells left as open studs at the ground's top for a building or a tree to stand on.
-    Returns {'top': plates of the ground's top, 'terrace': cells, 'terrace_top': plates}."""
+                    turf=((DARK_GREEN, 4), (GREEN, 3), (OLIVE_GREEN, 1)), edge=DARK_BROWN, trim=DARK_TAN,
+                    reserve: set = frozenset(), pond: bool = True, pond_at: float = 0.3) -> dict:
+    """A display base on the surface at y over w x d at (x, z), finished as an Ideas set's is, never a plain
+    rectangle: two corners cut away in steps; a frame of dark bricks round the outline with a trim of tiles in
+    a second colour; a pond at the front edge where the frame drops to the water's level, its bed dark blue under
+    trans tiles, a shore of stones and a bank of earth stepping up from it with the grass rolling over in cheese
+    slopes; the ground a brick up, tiled in patches of greens with a few mounds a plate higher; a path of tan and
+    dark tan tiles with round stepping stones bending across, edged with gravel; a terrace a brick higher at the
+    back behind a course of embossed stone; flowers in clumps a plate up on round plates, tufts. reserve: cells
+    left as open studs at the ground's top for a building or a tree. Returns {'top': plates of the ground's top,
+    'terrace': cells, 'terrace_top': plates, 'cells': the outline's cells}."""
     rng = random.Random(seed)
     tm = mix(*turf)
     cells = {(x + i, z + k) for i in range(w) for k in range(d)}
-    fill(m, cells, y, DARK_TAN, rng, 'plate', note='base earth')
+    # two corners cut in steps (a stud, then two): the outline is never a rectangle
+    for (cx0, cz0, sx, sz) in ((x, z, 1, 1), (x + w - 1, z + d - 1, -1, -1)):
+        cells -= {(cx0 + sx * i, cz0 + sz * k) for i in range(3) for k in range(3) if i + k <= 2}
+    # the earth: two plates woven across each other, so the base is one piece whatever stands on it (the pond,
+    # the low frame and the side frame carry nothing that would tie the plates under them to the rest)
+    woven(m, cells, y, DARK_TAN, rng, note='base earth')
+    y += 1
     yy = y + 1
-    # the frame: front and back rows along x, the sides between them along z, then tiles over it
-    run(m, BRICK1, edge, x, yy, z, w, 'x', rng, note='base frame')
-    run(m, BRICK1, edge, x, yy, z + d - 1, w, 'x', rng, note='base frame')
-    run(m, BRICK1, edge, x, yy, z + 1, d - 2, 'z', rng, note='base frame')
-    run(m, BRICK1, edge, x + w - 1, yy, z + 1, d - 2, 'z', rng, note='base frame')
-    run(m, TILE1, edge, x, yy + 3, z, w, 'x', rng, note='base frame top')
-    run(m, TILE1, edge, x, yy + 3, z + d - 1, w, 'x', rng, note='base frame top')
-    run(m, TILE1, edge, x, yy + 3, z + 1, d - 2, 'z', rng, note='base frame top')
-    run(m, TILE1, edge, x + w - 1, yy + 3, z + 1, d - 2, 'z', rng, note='base frame top')
-    ring0 = {c for c in cells if c[0] in (x, x + w - 1) or c[1] in (z, z + d - 1)}
-    used = set(ring0)
+    ring0 = {c for c in cells if any((c[0] + a, c[1] + b) not in cells for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    # the pond at the front edge, a third of the way along, and the frame lowered round it
+    P = set()
+    if pond:
+        pc = (x + round(w * pond_at), z + d - 0.5)
+        P = {c for c in cells if math.hypot(c[0] + 0.5 - pc[0], (c[1] + 0.5 - pc[1]) * 1.3) < 2.6} - set(reserve)
+    low = {c for c in ring0 - P if math.hypot(c[0] + 0.5 - pc[0], c[1] + 0.5 - pc[1]) < 4.2} if P else set()
+    high = ring0 - P - low
+    fill(m, high, yy, edge, rng, 'brick', note='base frame')
+    fill(m, high, yy + 3, trim, rng, 'tile', note='base frame top')
+    fill(m, low, yy, edge, rng, 'plate', note='base frame low')
+    fill(m, low, yy + 1, trim, rng, 'tile', note='base frame top')
+    if P:
+        # a dark bed (the water reads deep, not as a bright blue plate), trans clear over it in the biggest tiles
+        # that fit, trans light blue over the deepest, a lily pad
+        deep = {c for c in P if c not in ring0 and all((c[0] + a, c[1] + b) in P for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+        fill(m, P, yy, DARK_BLUE, rng, 'plate', note='pond bed')
+        pads = sorted(deep)
+        rng.shuffle(pads)
+        for c in pads[:1]:
+            m.on_stud('6141', GREEN, c[0], yy + 1, c[1], note='lily pad')
+        fill(m, deep - set(pads[:1]), yy + 1, TRANS_LIGHT_BLUE, rng, 'tile', note='pond')
+        fill(m, P - deep, yy + 1, TRANS_CLEAR, rng, 'tile', note='pond')
+    used = set(ring0) | P
     inside = cells - used
+    # the shore round the pond: earth a plate up with stones; the bank behind it a brick up
+    shore = {c for c in inside if any((c[0] + a, c[1] + b) in P for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    shore -= set(reserve)
+    # the shore's earth in plates as long as fit (they tie the pond's ground to the bank), stones on them
+    fill(m, shore, yy, DARK_TAN, rng, 'plate', note='shore')
+    for c in sorted(shore):
+        r = rng.random()
+        if r < 0.55:
+            m.add('98138', rng.choice((LBG, DBG, LBG)), c[0], yy + 1, c[1], note='shore stone')
+        elif r < 0.8:
+            m.add('6141', rng.choice((LBG, DBG)), c[0], yy + 1, c[1], note='shore stone')
+        else:
+            m.add('3070b', rng.choice((DARK_TAN, TAN)), c[0], yy + 1, c[1], note='shore')
+    lip = {c for c in inside - shore if any((c[0] + a, c[1] + b) in shore for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    lip -= set(reserve)
+    inside -= shore
+    used |= shore
     # a terrace at the back: a brick higher behind a wall of embossed stone along its front
     terr = set()
     if terrace and d >= 9:
-        tz = z + d - 5
+        tz = z + 4                       # the back is low z: the wall's embossed face looks to +z, the front
         tx0, tx1 = x + 2 + rng.randint(0, 2), x + w - 2 - rng.randint(0, 2)
-        terr = {c for c in inside if tx0 <= c[0] < tx1 and c[1] >= tz} - set(reserve)
-    # the ground: a brick of fill, the terrace a second
+        terr = {c for c in inside if tx0 <= c[0] < tx1 and c[1] < tz} - set(reserve)
+    # the ground: a brick of fill, the terrace a second; the bank's edge over the shore rolled down to it
     fill(m, inside, yy, DARK_TAN, rng, 'brick', note='base fill')
     top = yy + 3
+    for c in sorted(lip):
+        for (a, b), rot in (((0, 1), 0), ((0, -1), 2), ((1, 0), 1), ((-1, 0), 3)):
+            if (c[0] + a, c[1] + b) in shore:
+                m.add('54200', tm(rng), c[0], top, c[1], rot, note='bank edge')
+                break
+    inside -= lip
+    used |= lip
     if terr:
-        front = {c for c in terr if c[1] == min(q[1] for q in terr)}
+        front = {c for c in terr if c[1] == max(q[1] for q in terr)}
         xs = sorted(q[0] for q in front)
-        masonry_courses(m, xs[0], top, min(q[1] for q in front), len(xs), 1, rng,
+        masonry_courses(m, xs[0], top, max(q[1] for q in front), len(xs), 1, rng,
                         tones=((DBG, 3), (LBG, 2)), moss=((SAND_GREEN, 1),), note='terrace wall')
         rest = terr - front
         fill(m, rest, top, DARK_TAN, rng, 'brick', note='terrace fill')
@@ -1551,7 +1895,13 @@ def landscaped_base(m: Model, x: int, y: int, z: int, w: int, d: int, seed: int 
             m.add('98138', rng.choice((TAN, DARK_TAN, LBG)), c[0], top, c[1], note='path stone')
         else:
             m.add('3070b', rng.choice((TAN, TAN, DARK_TAN)), c[0], top, c[1], note='path')
-    grass = open_cells - pcells
+    # gravel at the path's edges, round tiles in greys
+    gravel = {c for c in open_cells - pcells
+              if any((c[0] + a, c[1] + b) in pcells for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+              and rng.random() < 0.3}
+    for c in sorted(gravel):
+        m.add('98138', rng.choice((LBG, DBG, DARK_TAN)), c[0], top, c[1], note='gravel')
+    grass = open_cells - pcells - gravel
     # turf rolling down to the frame: a cheese slope on a plate at the ground's edge, facing out (a curved
     # slope reaching over the frame would rest on its tiles held by nothing: its pin needs two studs)
     out_dir = {}
@@ -1592,7 +1942,8 @@ def landscaped_base(m: Model, x: int, y: int, z: int, w: int, d: int, seed: int 
         if not grass - flora:
             break
         c = rng.choice(sorted(grass - flora))
-        if any((c[0] + a, c[1] + b) in flora | spill for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2)):
+        if any((c[0] + a, c[1] + b) in flora | spill | lip | shore for a in (-2, -1, 0, 1, 2)
+               for b in (-2, -1, 0, 1, 2)):
             continue
         if any((c[0] + a, c[1] + b) in reserve or (c[0] + a, c[1] + b) not in cells - ring0
                for a in (-1, 0, 1) for b in (-1, 0, 1)):
@@ -1601,26 +1952,60 @@ def landscaped_base(m: Model, x: int, y: int, z: int, w: int, d: int, seed: int 
         m.on_stud('32607', rng.choice((GREEN, BRIGHT_GREEN, LIME)), c[0], top + 1, c[1], rng.choice((0, 90, 180, 270)),
                   note='tuft')
         flora.add(c)
-    _turf(m, grass - flora, top, tm, rng)
+    # a few mounds a plate higher: a 2 x 2 plate under tiles, clear of anything that reaches over its cells
+    mounds = set()
+    for c in sorted(grass - flora):
+        quad = {(c[0] + a, c[1] + b) for a in (0, 1) for b in (0, 1)}
+        ring = {(q[0] + a, q[1] + b) for q in quad for a in (-1, 0, 1) for b in (-1, 0, 1)}
+        if len(mounds) < 12 and quad <= grass - flora - mounds and not ring & (flora | spill) \
+                and ring <= cells - ring0 and rng.random() < 0.08:
+            m.add('3022', tm(rng), c[0], top, c[1], note='mound')
+            fill(m, quad, top + 1, tm, rng, 'tile', note='mound turf')
+            mounds |= quad
+    _turf(m, grass - flora - mounds, top, tm, rng)
     if terr:
         tt = top + 3
-        tcells = terr - {c for c in terr if c[1] == min(q[1] for q in terr)}
+        tcells = terr - {c for c in terr if c[1] == max(q[1] for q in terr)}
         _turf(m, tcells, tt, tm, rng)
-    return {'top': top, 'terrace': terr, 'terrace_top': top + 3}
+    return {'top': top, 'terrace': terr, 'terrace_top': top + 3, 'cells': cells}
 
 
 # ---------------------------------------------------------------------------------------------------------------
 # Props
 
-def barrel(m: Model, x: int, y: int, z: int, colour=REDDISH_BROWN, lid=BLACK):
-    m.add('2489', colour, x, y, z, note='barrel')
-    m.add('14769', lid, x, y + 5, z, note='barrel lid')
+def barrel(m: Model, x: int, y: int, z: int, colour=DARK_BROWN, band=DBG, tall: bool = False):
+    """A banded cask, 2 x 2: round plates in a metal grey for the hoops at its foot and head (and its waist when
+    tall), dark round bricks for the staves between, a round tile for the head."""
+    m.add('4032a', band, x, y, z, note='barrel hoop')
+    m.add('3941', colour, x, y + 1, z, note='barrel staves')
+    h = y + 4
+    if tall:
+        m.add('4032a', band, x, h, z, note='barrel hoop')
+        m.add('3941', colour, x, h + 1, z, note='barrel staves')
+        h += 4
+    m.add('4032a', band, x, h, z, note='barrel hoop')
+    m.add('14769', colour if made_in('14769', colour) else REDDISH_BROWN, x, h + 1, z, note='barrel head')
 
 
-def crate(m: Model, x: int, y: int, z: int, colour=REDDISH_BROWN):
-    """A 2 x 2 x 2 crate. It has no studs on top: nothing stacks on it (the audit finds a second crate or a lid
-    on it held by nothing), so crates stand side by side."""
-    m.add('61780', colour, x, y, z, note='crate')
+def crate(m: Model, x: int, y: int, z: int, colour=REDDISH_BROWN, lid=DARK_TAN) -> float:
+    """A slatted crate 2 x 2 x 2: two courses of 1 x 2 bricks with grilles (their grooves are the slats) side by
+    side, a tile lid in a lighter wood, or no lid (lid=None) so a second crate stacks on its studs. Returns its
+    top in plates."""
+    for k in range(2):
+        for j in range(2):
+            m.add('2877', colour, x, y + 3 * k, z + j, note='crate slats')
+    if lid is None:
+        return y + 6
+    m.add('3068b', lid, x, y + 6, z, note='crate lid')
+    return y + 7
+
+
+def sacks(m: Model, x: int, y: int, z: int, rng: random.Random):
+    """Grain sacks over 4 x 2 cells: two 2 x 2 domed cylinders side by side, tan and dark tan, tied off at the
+    dome's stud. (A 1.4 x 1.4 dome beside them reached into their cells.)"""
+    first = rng.choice((TAN, DARK_TAN))
+    m.add('30367b', first, x, y, z, note='sack')
+    m.add('30367b', DARK_TAN if first == TAN else TAN, x + 2, y, z, note='sack')
 
 
 def lamp_post(m: Model, x: int, y: int, z: int, colour=BLACK, light=TRANS_YELLOW):
@@ -1657,11 +2042,11 @@ def fence(m: Model, x: int, y: int, z: int, n: int, along='x', colour=REDDISH_BR
             m.add('30055', colour, x, y, z + 4 * i, 1, note='fence')
 
 
-def props_yard(m: Model, x: int, y: int, z: int, seed: int = 1) -> dict:
-    """A yard of props on cobbles 12 x 8: a barrel pair, a stack of crates, a log pile, a street lamp, a fence
-    along the back, a bench of a plate on two round bricks."""
+def props_yard(m: Model, x: int, y: int, z: int, seed: int = 1, w: int = 12) -> dict:
+    """A yard of props on cobbles w (at least 12) x 8: banded barrels (one tall), slatted crates two high beside a
+    single one, grain sacks, a log pile, a street lamp, fences, a bench of a plate on two round bricks."""
     rng = random.Random(seed)
-    cells = {(x + i, z + k) for i in range(12) for k in range(8)}
+    cells = {(x + i, z + k) for i in range(w) for k in range(8)}
     # cobbles: a plate, then tiles and round tiles in greys and tans, open studs only under the props
     props = {}
     fill(m, cells, y, DBG, rng, 'plate', note='yard plate')
@@ -1670,16 +2055,19 @@ def props_yard(m: Model, x: int, y: int, z: int, seed: int = 1) -> dict:
     def claim(cx, cz, w, d):
         occupied.update({(cx + i, cz + k) for i in range(w) for k in range(d)})
     yy = y + 1
-    barrel(m, x + 1, yy, z + 1)
+    barrel(m, x + 1, yy, z + 1, tall=True)
     claim(x + 1, z + 1, 2, 2)
-    barrel(m, x + 3, yy, z + 2, colour=REDDISH_BROWN, lid=REDDISH_BROWN)
+    barrel(m, x + 3, yy, z + 2, colour=REDDISH_BROWN)
     claim(x + 3, z + 2, 2, 2)
-    crate(m, x + 1, yy, z + 4)
+    top = crate(m, x + 1, yy, z + 4, lid=None)
+    crate(m, x + 1, top, z + 4, colour=TAN, lid=REDDISH_BROWN)
     claim(x + 1, z + 4, 2, 2)
-    m.add('61780', REDDISH_BROWN, x + 3, yy, z + 5, note='crate')
+    crate(m, x + 3, yy, z + 5, lid=TAN)
     claim(x + 3, z + 5, 2, 2)
-    log_pile(m, x + 6, yy, z + 5, 3, 2, rng)
-    claim(x + 6, z + 5, 3, 2)
+    sacks(m, x + 5, yy, z + 4, rng)
+    claim(x + 5, z + 4, 4, 2)
+    log_pile(m, x + 6, yy, z + 6, 3, 2, rng)
+    claim(x + 6, z + 6, 3, 2)
     lamp_post(m, x + 10, yy, z + 1)
     claim(x + 10, z + 1, 2, 2)
     fence(m, x + 2, yy, z + 7, 1)

@@ -3802,7 +3802,8 @@ Their VQA and ELO need Gemma 4 31B in about 62 GB of GPU memory: not run here.
 slate and pantiles; broadleaf trees with bark and layered crowns, a fir; rockwork; a stream and a waterfall;
 half-timbering on a stone plinth with a latticed window and flower box; a framed landscaped base; props) as
 LDraw parts at a place and a size. `tools/designlib/TECHNIQUES.md` says which official set each comes from;
-`tools/designlib/demos.py OUT` writes one file per technique (`--scene` all of them, about 2,200 parts).
+`tools/designlib/demos.py OUT` writes one file per technique, and `vignette` seven of them composed on one base
+(about 1,070 parts); `--scene` all of them side by side.
 
 ```sh
 python3 tools/minitest.py tests/test_designlib.py          # clean, deterministic, shaped as its technique says
