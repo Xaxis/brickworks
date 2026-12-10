@@ -297,6 +297,41 @@ const SCRIPT = /<script\b[^>]*\ssrc="(\/[\w./-]+\.js)"/g;
 /// (src): the words of a script of the site and every script it imports
 /// (a Set), or null where it is not known. A page already drawn so, or one
 /// that names none of the sheets, is [html] as it is.
+/// The page's first-screen picture (its first <img fetchpriority="high">,
+/// or the <picture> it is in) asked for before the CSS inline: that CSS is
+/// 15-21 KB of brotli in the <head>, so a phone on slow 4G read the <img>
+/// a round trip or two later, and the set page's LCP came 0.6 s later than
+/// with the sheets blocking (Lighthouse, seo2). A <picture>'s each source
+/// is asked for where its media holds, and the <img> where none of theirs
+/// does; "" for a page with no such picture.
+export function firstPicture(page) {
+  const body = String(page).slice(Math.max(0, String(page).indexOf("<body")));
+  const img = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*\bfetchpriority="high"(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(body);
+  if (!img) return "";
+  const attr = (tag, name) => {
+    const m = new RegExp(`\\s${name}="([^"]*)"`, "i").exec(tag);
+    return m ? m[1] : "";
+  };
+  const asked = (tag, media = "") => {
+    const src = attr(tag, "src");
+    const srcset = attr(tag, "srcset");
+    const href = src || srcset.split(/\s+/)[0] || "";
+    if (!href.startsWith("/") || href.startsWith("//")) return "";
+    return `<link rel="preload" as="image" href="${href}"${srcset ? ` imagesrcset="${srcset}"` : ""}`
+      + `${srcset && attr(tag, "sizes") ? ` imagesizes="${attr(tag, "sizes")}"` : ""}${media ? ` media="${media}"` : ""} fetchpriority="high">\n`;
+  };
+  const before = body.slice(0, img.index);
+  const open = before.lastIndexOf("<picture");
+  if (open < 0 || before.lastIndexOf("</picture") > open) return asked(img[0]);
+  const sources = [...before.slice(open).matchAll(/<source\b[^>]*>/gi)].map((m) => m[0]);
+  const medias = sources.map((one) => attr(one, "media"));
+  // Only sources that say when they hold, one simple query each, so the
+  // <img>'s own is what none of them hold; a type-only source is left alone.
+  if (!sources.length || medias.some((media) => !/^\([^(),]*\)$/.test(media))) return "";
+  return sources.map((one) => asked(one, attr(one, "media"))).join("")
+    + asked(img[0], medias.map((media) => `not all and ${media}`).join(" and "));
+}
+
 export function firstScreen(html, { sheet, words }) {
   const page = String(html);
   if (page.includes("data-critical")) return page;
@@ -316,7 +351,7 @@ export function firstScreen(html, { sheet, words }) {
     const deferred = `<link rel="stylesheet" href="${href}" media="print" data-later>`;
     if (!first) return deferred;
     first = false;
-    return `<style data-critical>${css}</style>\n${deferred}`;
+    return `${firstPicture(page)}<style data-critical>${css}</style>\n${deferred}`;
   });
   const plain = links.map((m) => m[0]).join("");
   const last = made.lastIndexOf("data-later>");

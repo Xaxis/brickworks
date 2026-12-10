@@ -222,3 +222,26 @@ def test_an_attribute_a_script_sets_by_its_dataset_name_is_had() -> None:
     assert ":root[data-betabar] body{padding-top: 32px;}" in css
     assert ":root[data-list-open] body{top: 0;}" in css
     assert "data-never-set" not in css
+
+
+def test_the_first_screen_s_picture_is_asked_for_before_the_inline_css() -> None:
+    """15-21 KB of inline CSS put the LCP <img> a round trip later on slow 4G (the set page's LCP 0.6 s later):
+    the page's first fetchpriority="high" picture is preloaded ahead of it, a <picture>'s sources each where
+    their media holds and its <img> where none does; a page with none asks nothing more."""
+    if shutil.which("node") is None:
+        return
+    def first(page: str) -> str:
+        return node("const c = await import('./api/_critical.js');"
+                    f"process.stdout.write(c.firstPicture({json.dumps(page)}));")
+    plain = first('<html><head></head><body><img src="/a.webp" alt="" width="1" height="1">'
+                  '<img src="/b.webp" srcset="/b.webp 600w, /c.webp 1200w" sizes="100vw" fetchpriority="high"></body></html>')
+    assert plain == ('<link rel="preload" as="image" href="/b.webp" imagesrcset="/b.webp 600w, /c.webp 1200w" '
+                     'imagesizes="100vw" fetchpriority="high">\n')
+    framed = first('<body><picture><source media="(width < 600px)" srcset="/p.webp 360w" sizes="180px">'
+                   '<img src="/d.webp" fetchpriority="high"></picture></body>')
+    assert 'href="/p.webp" imagesrcset="/p.webp 360w" imagesizes="180px" media="(width < 600px)"' in framed
+    assert 'href="/d.webp" media="not all and (width < 600px)"' in framed
+    assert first('<body><img src="/a.webp"><img src="https://x.y/b.webp" fetchpriority="high"></body>') == ""
+    made = kept(SHEET, '<html><head><link rel="stylesheet" href="/site.css"></head><body>'
+                       '<img src="/b.webp" fetchpriority="high" class="card"></body></html>', {})
+    assert made.index('rel="preload" as="image" href="/b.webp"') < made.index("<style data-critical>")
