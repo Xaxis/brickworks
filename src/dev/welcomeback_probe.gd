@@ -45,6 +45,12 @@ class MineShared extends FakeShared:
 			{"id": MINE_TWO, "name": "Tiny Lighthouse", "parts": 64, "published": true,
 				"updated_at": "2026-12-01T10:00:00Z"}]}}
 
+	# A link of theirs as api/share.js ?op=fetch answers it, named as listed.
+	func fetch(id: String, _version: int = 0) -> Dictionary:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		return {"code": 200, "body": {"id": id, "name": "Harbour Crane" if id == MINE_ONE else "Tiny Lighthouse",
+			"author": "Ann Probe", "licence": "CC-BY-4.0", "parts": 25, "model": model_text, "version": 1}}
+
 
 func _run() -> void:
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
