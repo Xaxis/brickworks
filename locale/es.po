@@ -22834,3 +22834,6 @@ msgstr "Inicia sesión para comentar"
 
 msgid "Your comment goes on the model's page with your name, and replies come to your bell."
 msgstr "Tu comentario va a la página del modelo con tu nombre, y las respuestas llegan a tu campana."
+
+msgid "Another model was opened meanwhile: press it again on the model you want."
+msgstr "Mientras tanto se abrió otro modelo: púlsalo de nuevo en el modelo que quieras."
