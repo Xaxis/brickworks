@@ -6,6 +6,7 @@ demos' files (bench/results/techlib-*/audit); these hold the generator to what t
 
 from __future__ import annotations
 
+import math
 import sys
 from collections import Counter
 from pathlib import Path
@@ -92,6 +93,26 @@ def test_thatch_has_bulk_texture_and_a_rolled_ridge() -> None:
     assert colours[lib2.TAN] and colours[lib2.DARK_TAN]
     verge = [p for p in m.parts if p["part"] == "54200" and p["M"] in (lib2.rot_y(1), lib2.rot_y(3))]
     assert verge, "the thatch rolls over the verges"
+
+
+def test_hinged_roof_tips_two_halves_on_tilting_hinges() -> None:
+    m = lib2.Model("pitched")
+    lib2.plinth(m, 0, 0, 16, 16)
+    out = lib2.cottage(m, 2, 1, 3, 11, 8, "thatch", seed=2, pitched=True)
+    assert m.problems == []
+    assert 20 <= out["pitch"] <= 45, out
+    bases = [p for p in m.parts if p["part"] == "3937"]
+    tops = [p for p in m.parts if p["part"] == "3938"]
+    assert len(bases) == len(tops) >= 4, "a tilting hinge's two halves, along both eaves"
+    # every hinge top and everything on the halves is tipped by the pitch, one half each way
+    c = math.cos(math.radians(out["pitch"]))
+    tipped = [p for p in m.parts if abs(abs(p["M"][1][1]) - c) < 1e-3]
+    s = math.sin(math.radians(out["pitch"]))
+    tilt = {round(p["M"][2][1] / s) for p in tipped}       # the pitch said back is rounded to a tenth
+    assert tilt == {1, -1}, tilt
+    assert {p["part"] for p in tipped} >= {"3938", "2412b", "54200"}, "the halves are dressed as thatch"
+    # the gables are built up under the halves
+    assert sum(p["note"] == "thatch gable" for p in m.parts) > 4
 
 
 def test_slate_courses_run_in_a_bond() -> None:

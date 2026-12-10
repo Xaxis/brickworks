@@ -202,6 +202,8 @@ class Model:
         for i, p in enumerate(self.parts):
             if p['lo'][1] <= 0.5:
                 continue
+            if abs(p['M'][1][1]) < 0.999:
+                continue                 # tipped off the grid (a hinged roof's half): the audit's to judge
             touch = False
             for j in tops.get(round(p['lo'][1]), []):
                 o = self.parts[j]
@@ -406,18 +408,22 @@ def woven(m: Model, cells: set, y: float, colour, rng: random.Random, note: str 
         pos = (lambda c: c[0]) if along == 'x' else (lambda c: c[1])     # the place along it
         mk = (lambda r, p: (p, r)) if along == 'x' else (lambda r, p: (r, p))
         rows = sorted({ax(c) for c in cells})
+        # the other layer's pairs break every second stud from its first: a run's joints keep off those lines,
+        # so no seam runs straight through both layers (two layers broken on one line are two pieces)
+        first = min(pos(c) for c in cells)
+        seams = {first + 2 * k for k in range(1, 64)}
         for r in range(rows[0], rows[-1] + 1, 2):
             ps = sorted(pos(c) for c in left if ax(c) == r and mk(r + 1, pos(c)) in left)
             for seg in _segments(ps):
                 if len(seg) < 2:
                     continue
                 at = mk(r, seg[0])
-                run(m, PLATE2, colour, at[0], yy, at[1], len(seg), along, rng, note=note)
+                run(m, PLATE2, colour, at[0], yy, at[1], len(seg), along, rng, avoid=seams, note=note)
                 left -= {mk(r, p) for p in seg} | {mk(r + 1, p) for p in seg}
         for r in rows:
             for seg in _segments(sorted(pos(c) for c in left if ax(c) == r)):
                 at = mk(r, seg[0])
-                run(m, PLATE1, colour, at[0], yy, at[1], len(seg), along, rng, note=note)
+                run(m, PLATE1, colour, at[0], yy, at[1], len(seg), along, rng, avoid=seams, note=note)
 
 
 def mix(*pairs) -> callable:
@@ -584,6 +590,121 @@ def stepped_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, styl
             if under_h > y:
                 _column(m, gable_colour, gxx, y, zz, under_h - y, rng, note=f'{style} gable')
     return {'top': top + (4 if st['ridge'] == '6091' else 3), 'heights': heights}
+
+
+def _rx(a: float) -> tuple:
+    c, s = math.cos(a), math.sin(a)
+    return ((1, 0, 0), (0, c, -s), (0, s, c))
+
+
+def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str = 'thatch', seed: int = 1,
+                pitch: float = 40.0, overhang: int = 1, gable_colour=WHITE) -> dict:
+    """A pitched roof as 21325 and 21343 build theirs: two halves tipped on tilting hinges (3937 on the eave
+    walls, 3938 under each half), ridge along x. Each half is a panel of two plates woven across each other
+    (one piece whatever is on it) dressed in the style's courses as on a flat (thatch bands of grilles and
+    cheese lips, a slate bond), tipped as one. The back half's top edge stands under the front half's underside
+    by half an LDU, the front running a stud on past it as the ridge's cap; the pitch is the one nearest
+    `pitch` (and at most 45 degrees) at which they meet so. Gables: plates stepped up the gable walls to just
+    under the halves.
+
+    x, y, z: the outer corner of the walls' tops (y plates up); length studs along the ridge (gable wall to gable
+    wall), depth eave wall to eave wall. Returns {'top': the ridge's top in plates, 'pitch': degrees}."""
+    st = ROOF_STYLES[style]
+    rng = random.Random(seed)
+    zf, zb = z + depth - 1, z                           # the eave walls' rows: front (+z) and back
+    pin_y = y * PLATE + 14                              # a tilting hinge's pin: 14 LDU over its base's foot
+    pf, pb = zf * STUD + 10, zb * STUD + 10
+    D = pf - pb
+    T0, T1, TOP = 10, 26, 34                            # a panel's underside, top, dressed top over its pin
+    best = None
+    for nb in range(2, 24):
+        s_end = STUD * (nb - 1) + 10
+
+        def f(a):
+            return -D * math.sin(a) + s_end * math.sin(2 * a) + TOP * math.cos(2 * a) - (T0 - 0.5)
+        lo, hi = math.radians(15), math.radians(45)
+        if f(lo) * f(hi) > 0:
+            continue
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            if f(lo) * f(mid) <= 0:
+                hi = mid
+            else:
+                lo = mid
+        a = (lo + hi) / 2
+        if best is None or abs(math.degrees(a) - pitch) < abs(math.degrees(best[1]) - pitch):
+            best = (nb, a)
+    if best is None:
+        m.problems.append(f'hinged_roof: no pitch meets over a depth of {depth}')
+        return {'top': y, 'pitch': 0}
+    nb, a = best
+    s_end = STUD * (nb - 1) + 10
+    sa, ca = math.sin(a), math.cos(a)
+    # the contact point C (the back half's dressed top edge), in the front half's slope distance
+    cy = pin_y + s_end * sa + TOP * ca
+    cz = pb + s_end * ca - TOP * sa
+    s_c = (cy - pin_y) * sa - (cz - pf) * ca
+    nf = math.ceil(s_c / STUD) + 1
+    x0, L = x - 1, length + 2
+    topmix = mix(*st['colours'])
+    hinge_xs = list(range(x + 1, x + length - 2, 3))
+
+    def half(front: bool):
+        n = nf if front else nb
+        row = zf if front else zb
+        local = Model('half')
+        rows = list(range(row - (n - 1), row + overhang + 1)) if front else list(range(row - overhang, row + n))
+        # a tilting hinge tips one way only (probed: unturned, its top tips up toward -z): the back's turned half
+        # round so it tips up toward the front
+        for hx in hinge_xs:
+            local.add('3938', DBG, hx, y + 1, row, 0 if front else 2, note=f'{style} hinge top')
+        cells = {(x0 + i, r) for i in range(L) for r in rows}
+        woven(local, cells, y + 3, st['under'], rng, note=f'{style} panel')
+        # the dressing, course by course from the eave up; the back half's top course flat tiles (the front's
+        # underside rests on its edge), the front's courses past the ridge the cap
+        order = sorted(rows, reverse=front)             # eave first
+        for k, r in enumerate(order):
+            up = (row - r) if front else (r - row)      # courses above the hinge row
+            if (not front and up == n - 1) or (front and STUD * up + 10 > s_c - 10):
+                run(local, TILE1, st['ridge_colour'] if front else topmix, x0, y + 5, r, L, 'x', rng,
+                    note=f'{style} {"cap" if front else "top"}')
+                continue
+            _dress(local, st, style, x0, L, y + 5, r, 1 if front else 0, rng, topmix, k)
+        R = _rx(a if front else -a)
+        pin = (0.0, pin_y, pf if front else pb)
+        for p in local.parts:
+            o = p['origin']
+            rel = (o[0] - pin[0], o[1] - pin[1], o[2] - pin[2])
+            w = apply(R, rel)
+            m.add_at(p['part'], p['colour'], (w[0] + pin[0], w[1] + pin[1], w[2] + pin[2]), mul(R, p['M']),
+                     note=p['note'], check=False)
+        m.problems.extend(local.problems)
+
+    for hx in hinge_xs:
+        m.add('3937', DBG, hx, y, zf, 0, note=f'{style} hinge base')
+        m.add('3937', DBG, hx, y, zb, 2, note=f'{style} hinge base')
+    half(False)
+    half(True)
+    # gables: plates up each gable wall to just under the halves (their undersides, studs and all, clear): the
+    # lowest a half's underside comes over the cell, where the half reaches over it (from its eave overhang to
+    # its top edge)
+    s_lo = -(10 + STUD * overhang)
+    for gx in (x, x + length - 1):
+        for zz in range(z, z + depth):
+            under = []
+            for (front, pz, n) in ((True, pf, nf), (False, pb, nb)):
+                s_hi = STUD * (n - 1) + 10
+                for zc in (zz * STUD, zz * STUD + STUD):
+                    s = (((pz - zc) if front else (zc - pz)) + T0 * sa) / ca
+                    if s_lo <= s <= s_hi:
+                        under.append(pin_y + s * sa + T0 * ca)
+            if not under:
+                continue
+            plates = math.floor((min(under) - 4.5 - y * PLATE) / PLATE)
+            if plates > 0:
+                _column(m, gable_colour, gx, y, zz, plates, rng, note=f'{style} gable')
+    ridge_top = (cy + 26) / PLATE
+    return {'top': math.ceil(ridge_top), 'pitch': round(math.degrees(a), 1)}
 
 
 def _row_course(zz, z, depth, overhang, rows):
@@ -1383,7 +1504,7 @@ def place_model(dst: Model, src: Model, x: float, y: float, z: float, rot: int =
 
 
 def cottage(m: Model, x: int, y: int, z: int, w: int = 11, d: int = 8, roof: str = 'slate', seed: int = 1,
-            units: int = 2) -> dict:
+            units: int = 2, pitched: bool = False) -> dict:
     """A cottage w x d on the surface at y: four half-timbered walls on a stone plinth (timber_wall, turned to
     face out on every side; a latticed window and flower box in the front, +z), gables of plaster, and a
     stepped_roof of the style asked over them, ridge along x."""
@@ -1403,6 +1524,10 @@ def cottage(m: Model, x: int, y: int, z: int, w: int = 11, d: int = 8, roof: str
     place_model(m, side_a, x - proud, y, z + 1, 3)
     place_model(m, side_b, x + w - 1, y, z + 1, 1)
     del rng
+    if pitched:
+        # halves tipped on hinges (21325, 21343), dressed as the style's courses
+        out = hinged_roof(m, x, y + top, z, w, d, roof, seed=seed + 4, gable_colour=WHITE)
+        return {'top': out['top'], 'walls': y + top, 'pitch': out['pitch']}
     # an eaved roof (thatch) overhangs two studs on two layers of inverted slopes
     eaved = bool(ROOF_STYLES[roof].get('eave'))
     over = 2 if eaved else 1
@@ -1817,7 +1942,8 @@ def landscaped_base(m: Model, x: int, y: int, z: int, w: int, d: int, seed: int 
         if not grass - flora:
             break
         c = rng.choice(sorted(grass - flora))
-        if any((c[0] + a, c[1] + b) in flora | spill for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2)):
+        if any((c[0] + a, c[1] + b) in flora | spill | lip | shore for a in (-2, -1, 0, 1, 2)
+               for b in (-2, -1, 0, 1, 2)):
             continue
         if any((c[0] + a, c[1] + b) in reserve or (c[0] + a, c[1] + b) not in cells - ring0
                for a in (-1, 0, 1) for b in (-1, 0, 1)):

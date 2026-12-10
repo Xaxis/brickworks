@@ -38,23 +38,24 @@ def _walls(m: Model, x, y, z, w, d, h, colour, seed=0, note='wall'):
 MEADOW = lib2.mix((lib2.DARK_GREEN, 4), (lib2.GREEN, 3), (lib2.OLIVE_GREEN, 1))
 
 
-def _cottage_demo(name, roof, seed) -> Model:
+def _cottage_demo(name, roof, seed, pitched=False) -> Model:
     """A roof shown on a cottage of the library's own half-timbered walls (the roof is the technique; the
     walls show it where it belongs)."""
     m = Model(name)
     footprint = {(2 + i, 3 + k) for i in range(11) for k in range(8)}
     ground = lib2.landscaped_base(m, 0, 0, 0, 16, 16, seed=seed + 10, path=[(6.5, 17.0), (6.0, 12.0)],
                                   terrace=False, reserve=footprint, pond_at=0.8)
-    lib2.cottage(m, 2, ground['top'], 3, 11, 8, roof, seed=seed)
+    lib2.cottage(m, 2, ground['top'], 3, 11, 8, roof, seed=seed, pitched=pitched)
     return m
 
 
 def demo_thatch() -> Model:
-    return _cottage_demo('Thatched roof', 'thatch', 2)
+    # pitched on hinges, as 21343's straw roof: the critic read the stepped courses as a staircase
+    return _cottage_demo('Thatched roof', 'thatch', 2, pitched=True)
 
 
 def demo_slate() -> Model:
-    return _cottage_demo('Slate roof', 'slate', 3)
+    return _cottage_demo('Slate roof', 'slate', 3, pitched=True)
 
 
 def demo_pantile() -> Model:
@@ -166,7 +167,7 @@ def demo_vignette() -> Model:
     def place(mm, top):
         """Everything that stands on the ground: built once in a scratch model to find the cells it takes,
         then on the base."""
-        lib2.cottage(mm, cottage[0], top, cottage[1], cottage[2], cottage[3], 'thatch', seed=5)
+        lib2.cottage(mm, cottage[0], top, cottage[1], cottage[2], cottage[3], 'thatch', seed=5, pitched=True)
         lib2.rockwork(mm, rock[0], top, rock[1], rock[2], rock[3], layers=3, seed=13)
         lib2.conifer(mm, fir[0], top, fir[1], seed=6)
         lib2.deciduous_tree(mm, oak[0], top, oak[1], 'oak', seed=4)

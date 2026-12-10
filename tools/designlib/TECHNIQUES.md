@@ -56,6 +56,21 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   run down the roof as barrel ribs over troughs; dark orange, reddish brown, a little dark red; the ridge
   capped with dark orange 2 x 1 double slopes.
 
+### Pitched on hinges (`hinged_roof`, `cottage(..., pitched=True)`)
+- Source: 21325's roof halves on tilting joints, 21343's straw roof a tilted panel of tiles; the app's own
+  `src/ai/roofs.gd`, which pitches halves on the tilting hinge 3937/3938. Why: a fresh critic read every
+  stepped, studs-up roof as a staircase.
+- Here: tilting hinges along both eave walls (3937 on the wall, 3938 under the half; a tilting hinge tips one
+  way only, so the back's pair is turned half round, as a probe found), each half a panel of two plates woven
+  across each other and dressed in the style's courses as on a flat (thatch bands, the slate bond, pantile
+  ribs), then tipped as one about the hinges' pins. The back half's dressed top edge stands half an LDU under
+  the front half's underside, the front running on past it as the ridge's cap; the pitch is solved for each
+  length of the back half and the one nearest 40 degrees (at most 45) is laid, 37.9 on an 8-deep cottage.
+  Gables: plates stepped up the gable walls to just under both halves, studs clear. The thatch and slate demos
+  and the vignette's cottage use it; the pantiles keep their stepped courses (approved).
+- The weave's joints keep off the other layer's pair lines: a panel whose two layers broke on one line came
+  apart in two pieces in the audit.
+
 ### Shown on a cottage (`cottage`)
 - The three roofs' demos stand on a cottage of the library's own walls: four `timber_wall`s turned to face out
   on every side (`place_model` turns and places a part list built along x), the front with the window and
