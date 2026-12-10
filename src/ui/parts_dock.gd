@@ -2200,13 +2200,9 @@ func _all_pressed() -> void:
 		colours_wanted.emit(_hand_all)
 		return
 	if _picker_on:
-		if _tall_before >= 0.0 and _tall_before < PICKER_FROM:
-			_split.set_second_tall(_tall_before)
-		else:
+		if not fold_all_colours():
+			# Pulled that tall by hand: back as it was out of the box.
 			_split.reset()
-		if _folded_before:
-			_split.fold(true)
-		_tall_before = -1.0
 		return
 	if not show_all_colours():
 		_hand_all.set_pressed_no_signal(false)
@@ -2217,15 +2213,105 @@ func _all_pressed() -> void:
 ## picker there with the keys in its search (All colours, Shift+C). False
 ## where it cannot be: no split (a phone's sheet), not in sight, or a panel
 ## too short for the picker; the host shows its own then.
+##
+## Grown for the moment, as a popover is open: never kept as the colours'
+## height (BwSplit's by_person), and folded back as they were by Escape, a
+## press anywhere outside the colours, and the selection it opened over
+## going ([method fold_all_colours]). Folded only by its own press, it stood
+## over two thirds of the panel for the rest of the session, one row of
+## parts left above it, still saying the colour of a part long deselected
+## (uxaudit8 #10); kept, it came back so at the next visit.
 func show_all_colours() -> bool:
 	if _split == null or not _split.is_visible_in_tree() or _split.most_second() < PICKER_FROM:
 		return false
 	if not _picker_on:
 		_tall_before = _split.asked_tall() if not _split.is_folded() else -1.0
 		_folded_before = _split.is_folded()
-		_split.grow_full()
+		_split.grow_full(false)
+		_grown = true
+		_grown_over_selection = builder != null and not builder.selection.is_empty()
+		if not _split.moved.is_connected(_sized_by_hand):
+			_split.moved.connect(_sized_by_hand)
+		if builder != null and not builder.selection_changed.is_connected(_grown_selection_changed):
+			builder.selection_changed.connect(_grown_selection_changed)
 	_focus_picker.call_deferred()
 	return true
+
+
+## Whether the colours stand grown by All colours now ([method show_all_colours]),
+## and whether they were grown over a selection, to paint it.
+var _grown: bool = false
+var _grown_over_selection: bool = false
+
+
+## The colours grown by All colours put back as they were before it: their
+## height and fold, never kept. False where they were not grown so (pulled
+## tall by hand, which is the person's own height).
+func fold_all_colours() -> bool:
+	if not _grown or _split == null:
+		return false
+	_grown = false
+	_grown_over_selection = false
+	if _tall_before >= 0.0 and _tall_before < PICKER_FROM:
+		_split.set_second_tall(_tall_before, false)
+	else:
+		_split.reset(false)
+	if _folded_before:
+		_split.fold(true, false)
+	_tall_before = -1.0
+	return true
+
+
+## Whether All colours' growth is up now: for a check.
+func all_colours_grown() -> bool:
+	return _grown and _picker_on
+
+
+## The colours' handle dragged, a key or the chevron: the height is the
+## person's now, and stays.
+func _sized_by_hand(_tall: float) -> void:
+	if _grown and _split.is_folded():
+		# Folded by its chevron while grown: folded, at the height it had
+		# before, and that kept (the chevron's own keep held the grown one).
+		_folded_before = false
+		fold_all_colours()
+		_split.fold(true)
+		return
+	_grown = false
+	_grown_over_selection = false
+
+
+## The selection All colours was opened to paint gone: folded back.
+func _grown_selection_changed(count: int) -> void:
+	if count == 0 and _grown and _grown_over_selection:
+		fold_all_colours()
+
+
+## Escape, or a press outside the colours, while All colours has them grown:
+## folded back as a popover goes. Escape does nothing else then, as a
+## popover's; a press goes on to do what it does where it lands (a part
+## taken, a part selected, the view turned).
+func _input(event: InputEvent) -> void:
+	if not _grown or _split == null or not is_visible_in_tree():
+		return
+	if event is InputEventKey:
+		var key: InputEventKey = event
+		if key.pressed and not key.echo and key.keycode == KEY_ESCAPE \
+				and BwPopover.current() == null and BwDialog.newest() == null:
+			fold_all_colours()
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton:
+		var press: InputEventMouseButton = event
+		if not press.pressed or press.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT,
+				MOUSE_BUTTON_MIDDLE]:
+			return
+		# The colours themselves and the handle that sizes them are inside.
+		var at: Vector2 = press.position
+		if _hand.get_global_rect().has_point(at) \
+				or _split.handle().get_global_rect().grow(4.0).has_point(at):
+			return
+		fold_all_colours()
 
 
 func _focus_picker() -> void:
