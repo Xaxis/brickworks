@@ -244,8 +244,7 @@ func _run() -> void:
 	if not shown.has("share_sign_in"):
 		_finish()
 		return
-	await _press_now(shown["share_sign_in"])
-	await _settle()
+	await _tap_button(shown["share_sign_in"], gate)
 	var said: String = _text_on(gate)
 	_check(gate.visible and not share.visible and said.contains("Sign in to publish")
 		and said.contains("A link anyone can open"),
@@ -259,8 +258,7 @@ func _run() -> void:
 
 	print("\n(e) signed in from the door")
 	shown = share.call("controls_by_name")
-	await _press_now(shown["share_sign_in"])
-	await _settle()
+	await _tap_button(shown["share_sign_in"], gate)
 	_check(gate.visible, "pressed again, the door is up")
 	account.email = "delivered+trystudio-app@resend.dev"
 	account.user_id = "00000000-0000-4000-8000-0000007a51e0"
@@ -305,6 +303,24 @@ func _run() -> void:
 		"Account asks with what an account gives: %s" % said.get_slice("\n", 1))
 	await _picture("%s_7_account_door.png" % _tag)
 	_finish()
+
+
+## [param button] tapped where it is drawn: its middle through its canvas
+## transform, which a tablet's dialog scales for a finger (TouchSizing), so
+## its rect's middle is not where it is drawn there. [param gate] the screen
+## the tap should bring up.
+func _tap_button(button: Control, _gate: Control) -> void:
+	var at: Vector2 = button.get_global_transform_with_canvas() * (button.size * 0.5)
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		event.position = _as_event(at)
+		event.global_position = event.position
+		Input.parse_input_event(event)
+		await process_frame
+	await _settle()
 
 
 ## Every Label's and Button's words now shown in the window.
