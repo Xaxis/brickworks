@@ -73,6 +73,17 @@ const DEFAULTS: Dictionary = {
 	"colour_height": 0.0,
 	"colour_open": true,
 	"bin_open": true,
+	# Hide colours with no sales (Settings › Shops, with the builder's own
+	# BrickLink keys): off until asked for. Without it here, ShellPrefs.value
+	# gave null, and bool(null) stopped ColourPicker._part_colours.
+	"hide_unsold_colours": false,
+	# The shops' price guide (ShopPrices): the currency asked in and new or
+	# used parts' prices.
+	"shop_currency": "USD",
+	"shop_condition": "N",
+	# The studio's start screen on opening (StudioStart): "off" once the
+	# builder unticks it.
+	"studio_start": "on",
 	# In a window with room for one column beside the model, the one
 	# showing: "parts" (the bin), "properties" (the model tree and the
 	# properties), "assistant", or "" for none (Main._fit_panels). A first
