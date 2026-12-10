@@ -34,6 +34,9 @@ src/ui/studio/folds.gd; each zone folds in its own order, each fold under its wi
 |---|---|---|
 | tool bar | the tools' words (pictures alone, words in tooltips) | 1200 |
 | tool bar | Snap's and Turn's names (their choice stays; the status line says both) | 920 |
+| tool bar | Steps, Stability, Booklet and Render into More (⋯) at the bar's right end, its menu under it | 700 |
+| tool bar | Paint, Clone, Hide and Delete into More too | 580 |
+| tool bar | Snap and Turn into More, each a submenu of its choices; the six tools stay | 440 |
 | app bar | the search 200 wide saying "Search"; the History's chevron (the arrows' hold opens it) | 1200 |
 | app bar | the search its picture alone | 1040 |
 | app bar | Simple \| Full one control: the mode on now and a chevron, both modes in its menu | 1000 |
