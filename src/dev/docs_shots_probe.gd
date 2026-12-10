@@ -337,6 +337,11 @@ func _take(shot: Dictionary) -> void:
 		_main.set("_viewing", viewing)
 	root.add_child(_main)
 	var world: BrickWorld = null
+	# The studio up and its start decided: the example car on the baseplate,
+	# or a stranger's bare plate under the first visit's welcome. Since the
+	# studio is anybody's (trystudio, 1b6e8074f) a first visit is that bare
+	# plate signed out, never the car behind a sign-in screen, and waiting
+	# for the car here took no picture at all ("no model came up").
 	for _n: int in 1800 if not viewing.is_empty() else 900:
 		await process_frame
 		world = _main.get("_world")
@@ -345,7 +350,8 @@ func _take(shot: Dictionary) -> void:
 		if not viewing.is_empty():
 			if view != null and str((view as Object).get("state")) in ["ready", "failed", "gone"]:
 				break
-		elif world != null and world.brick_count() > 1 and _shell != null and _main.get("_bin") != null:
+		elif world != null and _shell != null and _main.get("_bin") != null \
+				and (world.brick_count() > 1 or bool(_main.get("_start_decided"))):
 			break
 	if not viewing.is_empty():
 		var view: Variant = _main.get("_share_view")
@@ -354,8 +360,8 @@ func _take(shot: Dictionary) -> void:
 				str((view as Object).get("state")) if view != null else "no viewer"]})
 			quit(1)
 			return
-	elif world == null or world.brick_count() <= 1:
-		_say(id, {"ok": false, "why": "no model came up on the baseplate"})
+	elif world == null or (world.brick_count() <= 1 and not bool(_main.call("_still_bare"))):
+		_say(id, {"ok": false, "why": "no model came up on the baseplate, and it was not left bare for a first visit"})
 		quit(1)
 		return
 	_stop_playback()
@@ -380,6 +386,11 @@ func _take(shot: Dictionary) -> void:
 		var welcome: Variant = _main.get("_welcome_shown")
 		if welcome is Object and bool((welcome as Object).call("is_open")):
 			(welcome as Object).call("put_away")
+			await _frames(10)
+		# And Welcome back, which a start decided once signed in puts up.
+		var back: Variant = _main.get("_studio_start")
+		if back is Object and bool((back as Object).call("is_open")):
+			(back as Object).call("close")
 			await _frames(10)
 		if bool(_main.call("_still_bare")):
 			# As Main opened it for an account with nothing saved before.
