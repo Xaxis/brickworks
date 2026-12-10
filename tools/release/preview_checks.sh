@@ -67,6 +67,7 @@ declare -A CMD=(
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: mail_desk_flow.mjs. Only over a local relay holding announcements and supabase/mail_desk.sql (--hold=announce) with MASTER_EMAIL a resend.dev throwaway: a preview's console is the owner's own (mailer1); announce on previews keeps the Write tab's own checks.
+  # local only: weekly_flow.mjs. Only over a local relay holding announcements with supabase/weekly.sql (--hold=announce), MASTER_EMAIL a resend.dev throwaway and the relay's own made-up CRON_SECRET: it runs the Monday cron and presses Send, which a preview shares with live; tests/test_weekly.py holds the same on every merge.
   # local only: cheers_flow.mjs. Only over a local relay whose MASTER_EMAIL is a resend.dev throwaway, which sets its own test challenge: a preview's console is the owner's own (cheers); challenges keeps the blind vote and the rules on previews.
   # local only: sweepfast_flow.mjs. A timing of Simulate's stop check on a local web export of the orrery (sweepfast); sweepfast_probe and showcase_turns hold what it finds on every build.
   # local only: simopen_flow.mjs. A timing of opening Simulate on the orrery on a local web export (simopen); simopen_probe holds the readout under 1 s and no frame past 50 ms on every build.

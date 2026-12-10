@@ -8880,6 +8880,12 @@ msgstr "Année"
 msgid "Carry on"
 msgstr "Continuer"
 
+msgid "Tell me about challenges and new builds, once a week"
+msgstr "Me parler des défis et des nouvelles créations, une fois par semaine"
+
+msgid "At most one email a week. Stop it from any of them, or in Settings."
+msgstr "Un e-mail par semaine au plus. Arrêtez-les depuis n'importe lequel, ou dans les Réglages."
+
 msgid "Choose the month, and type the year as four digits."
 msgstr "Choisissez le mois et saisissez l'année en quatre chiffres."
 
