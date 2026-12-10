@@ -288,6 +288,9 @@ const DOORS := {
 		+ "device, and see their parts go down as they place them."],
 	"join": ["Sign in to join the build", "Someone sent you a link to build with them, live. You join as "
 		+ "soon as you are in."],
+	# In a build as a guest (reds10): signing in keeps them in it as themselves.
+	"chat": ["Sign in to chat", "You stay in this build, and every part you put down stays yours. "
+		+ "Chat opens once you are in and have answered one question."],
 	"ask": ["Sign in to ask the builders", "Your question goes to Talk's Help with your name on it, and "
 		+ "the answers come to your bell."],
 	"connector": ["Sign in to connect Claude", "A Claude connector belongs to an account: Claude builds in "

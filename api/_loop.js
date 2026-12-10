@@ -86,6 +86,10 @@ export const LOOP = [
   // (web/share-sheet.js saidAct). A cheer itself is a like (people.like),
   // which hearing back reads from the likes kept.
   ["shared", "site", "act", "share.entry"],
+  // reds10 (2026-12-10): Build it with a friend at the end of the first
+  // build, a Build together session started on the house and its link
+  // copied to send, in the press (Main.build_with_friend).
+  ["shared", "studio", "press", "first_build_friend"],
 ];
 
 export const STEPS = ["discovered", "opened", "changed", "shared", "heard_back", "came_back"];

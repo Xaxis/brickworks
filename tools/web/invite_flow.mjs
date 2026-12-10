@@ -32,6 +32,11 @@
 //      timed (the bar: 20 s). Ann takes Robin out in one press and takes
 //      Robin's part away; Robin is refused coming back by the same link;
 //      Ann turns the link off (a stranger refused, the page told) and on.
+//   3m. (--studio) A guest signs in mid-session (reds10): Kit joins with a
+//      name, puts a part down, presses Sign in to chat under the chat's
+//      note, types the code, and is in with the account without joining
+//      again (the model and the session kept), chat open; Kit's line reaches
+//      Ann, and Kit's part as a guest is still named Kit's.
 //   5. One under 13 starts a session: the page never shows their name, only
 //      "A builder", and the API says none.
 //   6. A link nobody made, and Ann's session once she ends it: each says so,
@@ -64,6 +69,7 @@ const emails = {
   ann: `delivered+bw-invite-ann-${rand}@resend.dev`,
   guest: `delivered+bw-invite-guest-${rand}@resend.dev`,
   kid: `delivered+bw-invite-kid-${rand}@resend.dev`,
+  kit: `delivered+bw-invite-kit-${rand}@resend.dev`,
 };
 // Plain names, as a person's pictures would have them (the docs' picture is
 // this flow's): a profile's name and a session's title need not be unique.
@@ -387,6 +393,113 @@ try {
     const again = await fetch(`${site}/api/together?op=guest_join`, { method: "POST",
       headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ s, name: "Lee" }) });
     check(`...and on again: a stranger is let in (${again.status})`, again.status === 200);
+    await guestSignsIn(ann, annNow);
+  }
+
+  // 3m. A guest who signs in mid-session (reds10): Kit joins with a name and
+  // puts a part down, then presses Sign in to chat under the chat's note; the
+  // code typed, Kit is in with the account without joining again (the model,
+  // Kit's part and the session all kept), chat open as the account answered
+  // the age question, a line said reaching Ann, and Kit's part as a guest
+  // still named as Kit's in Ann's studio.
+  async function guestSignsIn(ann, annNow) {
+    console.log("\n3m. a guest signs in mid-session and stays in, with the account");
+    people.kit = await mintSession(emails.kit);
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: "dark",
+      extraHTTPHeaders: headers });
+    opened.push(ctx);
+    const kit = await ctx.newPage();
+    kit.on("pageerror", (e) => console.log(`        [Kit's page error] ${String(e).slice(0, 160)}`));
+    const kst = () => kit.evaluate(() => window.brickworksState || {});
+    const kt = () => kit.evaluate(() => window.brickworksTogether || {});
+    await kit.goto(`${site}/app?together=${s}`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    await clickStill(kit, "together_name_field", { seconds: 300 });
+    await kit.keyboard.type("Kit", { delay: 20 });
+    await clickStill(kit, "together_guest_join", { seconds: 30 });
+    const asGuest = await until(async () => {
+      const kept = (await kit.evaluate(() => window.brickworksControls || {})).replace_discard;
+      if (kept) await kit.mouse.click(kept.x, kept.y);
+      const t = await kt();
+      return t.live && t.guest === "Kit" && (await kst()).awaited === 0 ? t : null;
+    }, "Kit in as a guest", 120).catch(() => null);
+    const offered = await clickStill(kit, "together_chat_sign_in", { seconds: 60, optional: true, act: async () => {} });
+    check(`3m: Kit in as a guest, chat a note with Sign in to chat under it ("${asGuest?.chat_words}")`,
+      Boolean(asGuest) && Boolean(offered));
+    // A part down by hand, as a guest: Parts, its search, 3001, the model.
+    const before = (await kst()).bricks || 0;
+    const known = new Set(Object.keys((await annNow()).made_by || {}));
+    await clickStill(kit, "part search", { seconds: 60 });
+    await kit.keyboard.type("3001", { delay: 30 });
+    await until(async () => ((await kst()).found || [])[0] === "3001", "3001 found", 30).catch(() => null);
+    await clickStill(kit, "first part", { seconds: 30 });
+    await until(async () => (await kst()).held === "3001", "3001 in hand", 20).catch(() => null);
+    const view = await kit.evaluate(() => (window.brickworksControls || {}).view || null);
+    const mid = view ? { x: view.x, y: view.y } : { x: 640, y: 360 };
+    let put = false;
+    for (const [dx, dy] of [[0, 0], [0, -50], [-60, 30], [60, 30], [0, 90], [-90, -30], [90, -30]]) {
+      await kit.mouse.move(mid.x + dx, mid.y + dy, { steps: 3 });
+      await wait(300);
+      await kit.mouse.click(mid.x + dx, mid.y + dy);
+      put = await until(async () => ((await kst()).bricks || 0) > before, "the part down", 6).catch(() => false);
+      if (put) break;
+    }
+    const landed = await until(async () => {
+      const fresh = Object.entries((await annNow()).made_by || {}).filter(([uid]) => !known.has(uid));
+      return fresh.length ? fresh : null;
+    }, "Kit's part in Ann's studio", 60).catch(() => null);
+    check(`3m: Kit put a part down as a guest, named so in Ann's studio ("${landed?.[0]?.[1]}")`,
+      Boolean(put) && landed?.[0]?.[1] === "Kit (guest)");
+    const kitPart = landed?.[0]?.[0] || "";
+    await kit.keyboard.press("Escape");
+    await caughtUp(kit).catch(() => 0);
+    await shot(kit, "3m_guest.png");
+    // Sign in to chat: the door, in place, saying what signing in keeps.
+    const bricks = (await kst()).bricks || 0;
+    await clickStill(kit, "together_chat_sign_in", { seconds: 60 });
+    const door = await until(() => kit.evaluate(() => {
+      const d = (window.brickworksAccount || {}).door || {};
+      return d.title && (window.brickworksControls || {}).signin_email ? d : null;
+    }), "the way in", 120).catch(() => ({}));
+    check(`3m: the door says "${door.title}": "${door.line}"`, door.title === "Sign in to chat"
+      && /stay in this build/.test(door.line || ""));
+    await caughtUp(kit).catch(() => 0);
+    await shot(kit, "3m_door.png");
+    await clickStill(kit, "signin_email", { seconds: 60 });
+    await kit.keyboard.type(emails.kit, { delay: 10 });
+    await wait(1500);
+    await clickStill(kit, "signin_send", { seconds: 60 });
+    await until(() => kit.evaluate(() => Boolean((window.brickworksControls || {}).signin_code)), "the code boxes", 180);
+    const code = await mintCode(emails.kit);
+    await clickStill(kit, "signin_code", { seconds: 60 });
+    await kit.keyboard.type(code, { delay: 30 });
+    const signedAt = Date.now();
+    const member = await until(async () => {
+      const t = await kt();
+      return t.live && !t.guest && t.was_guest === "Kit" && t.chat_words === "" ? t : null;
+    }, "Kit in with the account", 180).catch(async () => kt());
+    const mine = (member.people || []).find((one) => one.me) || {};
+    const bricksNow = (await kst()).bricks || 0;
+    check(`3m: signed in, Kit is in with the account in ${((Date.now() - signedAt) / 1000).toFixed(1)} s, never `
+      + `joined again: still in, ${bricksNow} of ${bricks} parts, a member and not a guest, chat open`,
+      member.live === true && !member.guest && member.was_guest === "Kit" && member.chat_words === ""
+        && mine.guest !== true && bricksNow === bricks, JSON.stringify({ guest: member.guest, chat: member.chat_words, me: mine }));
+    await caughtUp(kit).catch(() => 0);
+    await shot(kit, "3m_member.png");
+    // A line said reaches Ann; Kit's part as a guest is still named Kit's.
+    await clickStill(kit, "together_chat_field", { seconds: 60 });
+    await kit.keyboard.type("Hello from Kit", { delay: 20 });
+    await kit.keyboard.press("Enter");
+    const heard = await until(async () => ((await annNow()).messages || [])
+      .some((line) => line.text === "Hello from Kit") ? true : null, "Kit's line in Ann's chat", 60).catch(() => false);
+    const stillKits = ((await annNow()).made_by || {})[kitPart];
+    check(`3m: Kit's line reaches Ann, and Kit's part as a guest is still named "${stillKits}"`,
+      heard === true && stillKits === "Kit (guest)");
+    const annPeople = ((await annNow()).people || []).filter((one) => !one.me);
+    check(`3m: Ann's tab has Kit's account in, the guest Kit gone (${annPeople.map((one) =>
+      `${one.name}${one.guest ? " (guest)" : ""}${one.here ? "" : " gone"}`).join(", ")})`,
+      annPeople.some((one) => !one.guest && one.here) && !annPeople.some((one) => one.guest && one.name === "Kit" && one.here));
+    await caughtUp(ann).catch(() => 0);
+    await shot(ann, "3m_ann.png");
   }
 
   console.log("\n2. signed out, at 390 and 1280, dark and light");

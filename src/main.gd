@@ -4140,6 +4140,7 @@ func _on_account_changed() -> void:
 	_maybe_share()
 	_maybe_open_settings()
 	_maybe_join_together()
+	_become_together_member()
 	# Signed out: what the first screen asked as them goes with it, the pins
 	# asked ahead of its rows too.
 	if not _account.signed_in():
@@ -14890,6 +14891,17 @@ func open_together() -> void:
 	_together_dialog.open()
 
 
+## The first build's end, Build it with a friend (reds10): a Build together
+## session started on the house and its invite link copied, in one press;
+## the account asked for in place first where there is none (the session's
+## door, TogetherDialog._door), and the session's tab open with the link.
+func build_with_friend() -> void:
+	if not _viewing.is_empty() or not _built:
+		return
+	open_together()
+	_together_dialog.call("start_and_copy")
+
+
 ## Share's Invite to build: the session's tab (or sheet), a session started
 ## first when none is live, so its link is there to copy and send.
 func _invite_to_build() -> void:
@@ -15136,6 +15148,21 @@ func open_pins() -> void:
 
 ## A Build together link opened: joined once whatever was here is back and
 ## somebody is signed in (_on_account_changed asks again then).
+## In a Build together session as a guest, and signed in since (reds10): a
+## member of it with the account from now on, never joined again, once the
+## age question and the beta's welcome are answered (Account.wholly_in), as
+## every act asked waits; and, a member already, chat asked again once that
+## question is answered (Together.become_member). Their name offered to keep
+## when the session asks a builder with no name for one.
+func _become_together_member() -> void:
+	if _together_made == null or not bool(_together_made.get("live")) or _account == null \
+			or not _account.signed_in() or not _account.wholly_in():
+		return
+	var trouble: String = await _together_made.call("become_member")
+	if not trouble.is_empty():
+		_bar.say(tr(trouble))
+
+
 func _maybe_join_together() -> void:
 	if not _first_open_done or _account == null or (_together_made != null and _together_made.live):
 		return

@@ -158,6 +158,7 @@ var _tag: Label
 var _words: Label
 var _skip: Button
 var _keep: Button
+var _friend: Button
 var _share: Button
 var _ring: Ring
 var _ghost: MeshInstance3D
@@ -231,8 +232,9 @@ class Callout extends Control:
 	var head: HBoxContainer
 	var tag: Label
 	var words: Label
-	## The end's row: Keep building and Share it.
-	var foot: HBoxContainer
+	## The end's answers: Keep building, Build it with a friend and Share it,
+	## at the right, a second line where the card is too narrow for them.
+	var foot: HFlowContainer
 	## The side it stands on now ("" before it is placed) and the tail's
 	## tip, in its own points.
 	var side: String = ""
@@ -272,12 +274,16 @@ class Callout extends Control:
 		words.accessibility_name = "Next step"
 		words.accessibility_live = AccessibilityServer.LIVE_POLITE
 		column.add_child(words)
-		# The end's two answers under its words: Keep building, and Share it
-		# at the right, the one primary.
-		foot = HBoxContainer.new()
+		# The end's answers under its words: Keep building, Build it with a
+		# friend, and Share it at the right, the one primary. Three do not fit
+		# the card's 300 across on one line (in German least of all): they
+		# flow, so Build it with a friend and Share it stand together under
+		# Keep building, each whole (reds10).
+		foot = HFlowContainer.new()
 		foot.name = "first_build_foot"
-		foot.theme_type_variation = &"ButtonRow"
-		foot.alignment = BoxContainer.ALIGNMENT_END
+		foot.alignment = FlowContainer.ALIGNMENT_END
+		foot.add_theme_constant_override(&"h_separation", BwTokens.SPACE["s2"])
+		foot.add_theme_constant_override(&"v_separation", BwTokens.SPACE["s2"])
 		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.visible = false
 		column.add_child(foot)
@@ -468,6 +474,13 @@ func _ready() -> void:
 	_keep.visible = true
 	_keep.pressed.connect(func() -> void: stop("done"))
 	_callout.foot.add_child(_keep)
+	# Build it with a friend (reds10): a Build together session on the house,
+	# its invite link copied, in one press (Main.build_with_friend).
+	_friend = _button("Build it with a friend", "Starts a Build together session and copies its link to send")
+	_friend.name = "first_build_friend"
+	_friend.visible = true
+	_friend.pressed.connect(_build_with_friend)
+	_callout.foot.add_child(_friend)
 	_share = _button("Share it", "A link to your house that anyone can open, with no account")
 	_share.name = "first_build_share"
 	_share.theme_type_variation = &"PrimaryButton"
@@ -582,6 +595,13 @@ func stop(how: String = "skipped") -> void:
 func _share_it() -> void:
 	stop("done")
 	shell.app.call("share_it")
+
+
+## Build it with a friend, at the end: the card put away as done, a session
+## started on the house and its link copied (Main.build_with_friend).
+func _build_with_friend() -> void:
+	stop("done")
+	shell.app.call("build_with_friend")
 
 
 ## Kept for Main, which put the old offer away: ends it without a mark.
@@ -728,7 +748,8 @@ func cards() -> Array:
 ## counter keeps (api/_loop.js counts first_build_share as a share).
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
-	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_share", _share]]:
+	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
+			["first_build_share", _share]]:
 		var button: Button = named[1]
 		if button.is_visible_in_tree():
 			out[str(named[0])] = button

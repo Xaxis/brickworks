@@ -23178,3 +23178,36 @@ msgstr "Ese enlace para construir juntos no abre nada."
 
 msgid "You're in as %s. What you put down shows for everyone, named as yours."
 msgstr "Estás dentro como %s. Lo que pongas lo ven todos, con tu nombre."
+
+msgid "Build it with a friend"
+msgstr "Construir con un amigo"
+
+msgid "Starts a Build together session and copies its link to send"
+msgstr "Inicia una sesión de Construir juntos y copia su enlace para enviarlo"
+
+msgid "The link is copied: send it to a friend, and you build this together, live."
+msgstr "El enlace está copiado: envíaselo a un amigo y construid esto juntos, en directo."
+
+msgid "You're in with your account now: everything you put down is still here, named as yours."
+msgstr "Ya estás con tu cuenta: todo lo que pusiste sigue aquí, a tu nombre."
+
+msgid "You're in with your account now. Chat opens once you answer one question."
+msgstr "Ya estás con tu cuenta. El chat se abre cuando respondas una pregunta."
+
+msgid "Chat is open: say hello to the others."
+msgstr "El chat está abierto: saluda a los demás."
+
+msgid "Sign in to chat"
+msgstr "Inicia sesión para chatear"
+
+msgid "You stay in this build, with every part you put down still yours"
+msgstr "Sigues en esta construcción, y cada pieza que pusiste sigue siendo tuya"
+
+msgid "You stay in this build, and every part you put down stays yours. Chat opens once you are in and have answered one question."
+msgstr "Sigues en esta construcción, y cada pieza que pusiste sigue siendo tuya. El chat se abre cuando hayas entrado y respondido una pregunta."
+
+msgid "Could not keep you in with your account"
+msgstr "No se pudo mantenerte aquí con tu cuenta"
+
+msgid "Build this model with someone else, live, each in your own browser or the app. Start a session and send them its link: it shows them the model, and they join with just a name, no account needed. Each of you sees the other's parts as they go down, and your Undo takes back only your own."
+msgstr "Construye este modelo con otra persona, en directo, cada uno en su propio navegador o en la aplicación. Inicia una sesión y envíale su enlace: le muestra el modelo, y se une solo con un nombre, sin cuenta. Cada uno ve las piezas del otro a medida que se colocan, y tu Deshacer solo deshace las tuyas."

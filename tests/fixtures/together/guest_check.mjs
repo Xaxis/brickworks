@@ -18,7 +18,11 @@ process.env.SUPABASE_PUBLISHABLE_KEY = "publishable";
 const OWNER = "11111111-1111-4111-8111-111111111111";
 const MEMBER = "22222222-2222-4222-8222-222222222222";
 const STRANGER = "33333333-3333-4333-8333-333333333333";
-const NAMES = { [OWNER]: "Ann", [MEMBER]: "Bo" };
+// A new account that has not answered the age question yet (reds10), until
+// it has: NEWBIE_AGE.over_13 set true below.
+const NEWBIE = "44444444-4444-4444-8444-444444444444";
+const NEWBIE_AGE = { ask: true, over_13: null };
+const NAMES = { [OWNER]: "Ann", [MEMBER]: "Bo", [NEWBIE]: "Kit Ray" };
 
 const pair = await webcrypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
 const jwk = { ...(await webcrypto.subtle.exportKey("jwk", pair.publicKey)), kid: "k1", alg: "ES256" };
@@ -31,7 +35,8 @@ async function tokenOf(sub) {
     new TextEncoder().encode(`${head}.${claims}`));
   return `${head}.${claims}.${b64(signature)}`;
 }
-const tokens = { [OWNER]: await tokenOf(OWNER), [MEMBER]: await tokenOf(MEMBER), [STRANGER]: await tokenOf(STRANGER) };
+const tokens = { [OWNER]: await tokenOf(OWNER), [MEMBER]: await tokenOf(MEMBER), [STRANGER]: await tokenOf(STRANGER),
+  [NEWBIE]: await tokenOf(NEWBIE) };
 
 // The project besides the held tables: the sign-in's keys, the age question
 // (everyone 13 or over), nobody barred, and Ann's and Bo's profile names.
@@ -43,7 +48,7 @@ globalThis.fetch = async (url, options = {}) => {
   if (where.pathname === "/realtime/v1/api/broadcast") return new Response("", { status: 202 });
   const table = where.pathname.replace("/rest/v1/", "");
   const body = options.body ? JSON.parse(options.body) : {};
-  if (table === "rpc/age_of") return json({ ask: false, over_13: true });
+  if (table === "rpc/age_of") return json(body.account === NEWBIE ? NEWBIE_AGE : { ask: false, over_13: true });
   if (table === "rpc/is_barred") return json(false);
   if (table === "rpc/shown_publicly") return json(Boolean(NAMES[body.account]));
   if (table === "rpc/together_sweep") return json(0);
@@ -237,5 +242,43 @@ out.private = {
   email_to_guest: everything.some((text) => /@example\.test|@/.test(text)),
   stored: held.rowsOf("together_guests").map((one) => Object.keys(one).sort().join(","))[0],
   address_kept: JSON.stringify(held.rowsOf("together_guests")).includes("203.0.113"),
+};
+
+// 10. A guest who signs in mid-session (reds10): op=member with the account's
+// sign-in and the guest's pass makes the account a member without joining
+// again, the guest they were gone and their parts still theirs; chat opens
+// once the account answered the age question. Nobody else's pass, a
+// removed guest's, or an account not in it.
+const party = await started();
+const kit = await guestIn(party, "Kit", { device: "devkit0001" }, "198.51.100.150");
+const kitPass = kit.body?.guest?.pass || "";
+const kitClient = kit.body?.guest?.client || "";
+await ask("send", { s: party, client: kitClient, ops: [{ cid: 0, changes: { [`${kitClient}.0`]: brick() } }] },
+  { pass: kitPass });
+const became = await ask("member", { s: party, pass: kitPass }, { who: NEWBIE });
+const kitMe = became.body?.people?.find((one) => one.me);
+const kitGuest = became.body?.people?.find((one) => one.guest);
+const chatEarly = said(await ask("send", { s: party, client: "kitacct01", ops: [{ cid: 0, changes: { "~chat": "hi" } }] },
+  { who: NEWBIE }));
+NEWBIE_AGE.ask = false;
+NEWBIE_AGE.over_13 = true;
+const again = await ask("member", { s: party }, { who: NEWBIE });
+const chatNow = said(await ask("send", { s: party, client: "kitacct01", ops: [{ cid: 1, changes: { "~chat": "hi all" } }] },
+  { who: NEWBIE }));
+const partyPoll = await ask("poll", { s: party, after: 0, seen: "" }, { who: OWNER });
+const kitOp = partyPoll.body?.ops?.find((one) => one.client === kitClient);
+const kitShown = partyPoll.body?.people?.find((one) => one.guest);
+const removedPass = pass;
+out.member = {
+  status: became.status, chat: became.body?.chat, me: kitMe ? { guest: Boolean(kitMe.guest), name: kitMe.name } : null,
+  guest_left: kitGuest ? kitGuest.here === false : null,
+  chat_before_age: chatEarly, again: { status: again.status, chat: again.body?.chat }, chat_after_age: chatNow,
+  part_still_guests: Boolean(kitOp && kitShown && kitOp.who === kitShown.who),
+  joined_again: held.rowsOf("together_people").filter((one) => one.account === NEWBIE).length,
+  forged: said(await ask("member", { s: party, pass: "y".repeat(32) }, { who: MEMBER })),
+  removed_pass: said(await ask("member", { s, pass: removedPass }, { who: MEMBER })),
+  not_in: said(await ask("member", { s: party }, { who: MEMBER })),
+  as_guest: said(await ask("member", { s: party, pass: kitPass }, { pass: kitPass })),
+  bad_pass: said(await ask("member", { s: party, pass: "short" }, { who: MEMBER })),
 };
 console.log(JSON.stringify(out));
