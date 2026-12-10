@@ -110,6 +110,11 @@ static func delete_accounts(prefix: String, host: Node) -> int:
 ## carryrest, fingertools, phonepanels, binrow, subexport and hpreview, on a
 ## phone and a tablet). Waits for the app to decide; returns whether a
 ## screen was put away.
+## The first screen is Welcome back (StudioStart) for somebody signed in, and
+## since firstbuild4 a first visit's welcome (FirstWelcome, "Welcome to
+## Brickworks") for nobody signed in, at every size. A probe that opens signed
+## out and then signs a throwaway in found that welcome still up over its
+## model, and the desktop's drag landed on it (carryrest on pre261, reds11).
 static func put_away_first_screen(main: Node) -> bool:
 	var tree: SceneTree = main.get_tree()
 	for _n: int in 600:
@@ -117,17 +122,27 @@ static func put_away_first_screen(main: Node) -> bool:
 			break
 		await tree.process_frame
 	var start: Control = null
+	var welcome: Object = null
 	for _n: int in 60:
 		start = main.get("_studio_start")
-		if start != null and start.visible:
+		var shown: Variant = main.get("_welcome_shown")
+		welcome = shown if shown is Object and is_instance_valid(shown) and bool((shown as Object).call("is_open")) \
+			else null
+		if (start != null and start.visible) or welcome != null:
 			break
 		await tree.process_frame
-	if start == null or not start.visible:
-		return false
-	start.call("close")
-	await tree.process_frame
-	print("    (the studio's first screen put away, as its ✕ does)")
-	return true
+	var put: bool = false
+	if welcome != null:
+		welcome.call("put_away")
+		print("    (the first visit's welcome put away, as its ✕ does)")
+		put = true
+	if start != null and start.visible:
+		start.call("close")
+		print("    (the studio's first screen put away, as its ✕ does)")
+		put = true
+	if put:
+		await tree.process_frame
+	return put
 
 
 static func _mine(email: String) -> void:
