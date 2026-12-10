@@ -330,25 +330,37 @@ export function modelsList(page) {
     // anywhere else, or once they could not be read, it goes.
     const served = holder.querySelector(":scope > .pick-card[data-served]");
     const waiting = !front && document.documentElement.dataset.shelves !== "broken";
+    // Drawn again around the served card when it is the same pick: its
+    // picture, already painted, never leaves the page (no picture asked
+    // again, no blank while it comes, and no second paint of the page's
+    // largest picture for the browser to count as a later LCP).
+    const same = Boolean(served && pick && served.dataset.id === String(pick.model.id));
     if (served && shown && waiting) {
       $("pick").hidden = false;
     } else {
       $("pick").hidden = !pick;
-      holder.replaceChildren();
+      if (!same) holder.replaceChildren();
     }
     if (pick) {
       // Card, marks, why, its own words and the ways into the studio: one
       // drawing with the page as served (card.js pickParts).
       const model = { ...pick.model, ...(listed.get(String(pick.model.id)) || {}) };
-      const picked = modelCard(model, { like: true, eager: true, keep: true, picked: pickParts(pick, model, kindSaid) });
-      const frame = picked.querySelector(".frame");
-      // The served pick's picture, already drawn, kept in the new card in
-      // place of its own: no picture asked again, no blank while it comes.
-      const shownPicture = served && served.dataset.id === picked.dataset.id ? served.querySelector(".frame > img") : null;
-      if (shownPicture) frame.querySelector(":scope > img")?.replaceWith(shownPicture);
+      let picked = modelCard(model, { like: true, eager: true, keep: true, picked: pickParts(pick, model, kindSaid) });
+      if (same) {
+        const frame = served.querySelector(":scope > .frame");
+        const shownPicture = frame.querySelector(":scope > img");
+        const fresh = picked.querySelector(":scope > .frame");
+        for (const child of [...frame.children]) if (child !== shownPicture) child.remove();
+        frame.append(...[...fresh.children].filter((child) => child.tagName !== "IMG"));
+        frame.className = fresh.className;
+        served.querySelector(":scope > .words").replaceWith(picked.querySelector(":scope > .words"));
+        for (const { name, value } of [...picked.attributes]) served.setAttribute(name, value);
+        served.removeAttribute("data-served");
+        picked = served;
+      }
       // Featured across the grid's width, turning in 3D under a resting mouse.
-      turnOnHover(picked, frame, { id: String(pick.model.id), name: String(pick.model.name || "") });
-      holder.append(picked);
+      turnOnHover(picked, picked.querySelector(".frame"), { id: String(pick.model.id), name: String(pick.model.name || "") });
+      if (!same) holder.append(picked);
       // Not twice on one screen: the pick leads, the list goes on without it.
       grid.querySelector(`.model[data-id="${pick.model.id}"]`)?.remove();
     }
