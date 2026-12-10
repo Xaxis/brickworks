@@ -15842,10 +15842,17 @@ func weigh_joints(margins: bool = true) -> Stability.Report:
 			floor_grams += Stability.grams(info)
 	var report: Stability.Report
 	if OS.has_feature("nothreads"):
-		_stability.floor_ids = scenery
-		_stability.with_margins = margins
-		report = _stability.check(_world)
-		_stability.with_margins = true
+		# A slice a frame on this thread (Stability.check_stepped), the edit
+		# drawn meanwhile: in one frame it held the window after every edit,
+		# Orthanc's 10,101 parts 2.3 s (paceweigh). Its own judge, as a
+		# worker's is, so Check stability's meanwhile weighs with margins.
+		# A change before it is done supersedes it: null, weighed again.
+		var judge := Stability.new()
+		judge.library = _library
+		judge.lattice = _builder.lattice
+		judge.floor_ids = scenery
+		judge.with_margins = margins
+		report = await judge.check_stepped(_world)
 	else:
 		# The model and its lattice copied a slice a frame, and let go of on
 		# a worker after: copied and freed each in one frame, Orthanc's 10,119

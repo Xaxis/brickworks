@@ -3626,7 +3626,16 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   (`Main._weigh`) is on a worker too, its copies made and let go of the same way
   (`Main.weigh_joints`: a change while they are copied is weighed next; `tools/probe.sh weighsame_probe`,
   headless, prints WEIGHSAME md5 lines of every margin, what stands and the Stress tints after
-  the same edits, to match against a checkout from before). Both read a version of the library
+  the same edits, to match against a checkout from before). Without threads (the iPhone's engine,
+  a prerendered studio) it and Check stability weigh a slice a frame on the main thread instead
+  (`Stability.check_stepped`, `Stability.Weighing`, 8 ms slices; since paceweigh 2026-12-10: in one
+  frame the shop's 797 parts held it ~0.1 s and Orthanc's 2.3 s after every edit), a change before it
+  is done giving null and a weigh again; `tools/probe.sh paceweigh_probe` (headless, about 2 min) holds
+  pre261's Stability (`src/dev/fixtures/stability_before.gd.txt`), the new one in one go and in
+  slices as small as they go to one report on 20 models and three that do not stand, and no 8 ms
+  slice past 20 ms on Orthanc. A slow frame on the web carries what held it by name (`FrameLaps`,
+  `Main._watch_own_frames`' fifth field), and `tools/web/cad_frames.mjs` prints each act's slowest
+  frames' laps (`slow_laps`). Both read a version of the library
   (`PartLibrary.begin_reading`, since libread 2026-11-28), so a model
   opened with parts of its own adds them at once and neither is stopped:
   the add copies a table a version still shares before it writes it
