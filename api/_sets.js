@@ -770,7 +770,11 @@ export const plainHub = (ask) => !ask.q && !ask.decade && !ask.year && !ask.size
 export function hubHtml(shell, { origin, theme, sets, found, cards, lang = "en", plain = true }) {
   const at = SITE_LANGS.includes(lang) ? `/${lang}` : "";
   const path = pathOf(theme);
-  const said = markedName(path.map(themeSaid).join(" > "));
+  // The head says a theme the LEGO Group names for itself ("LEGO Art",
+  // "LEGO Brand Store") without its "LEGO": the line round it says LEGO®
+  // already, and "LEGO® Art" is the Group's line only as "LEGO® Art sets",
+  // which German's "Art-Sets" never is (tools/trademarks.py, seo_audit).
+  const said = markedName(path.map(themeSaid).join(" > ")).replace(/^LEGO®\s+/, "");
   const n = found.page;
   const page = (one) => (one > 1 ? `${say("Page {n}", { n: number(one) })} · ` : "");
   const title = `${page(n)}${say("{theme} sets · Every LEGO® set and its parts, in Brickworks", { theme: said })}`;

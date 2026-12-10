@@ -126,6 +126,26 @@ console.log(JSON.stringify({ one, two, narrow, de, none: [none.status, none.body
 
 
 @needs_node
+def test_a_theme_the_lego_group_names_for_itself_keeps_the_mark_right_in_every_language() -> None:
+    # "LEGO Art" as a theme: the head says "Art" where LEGO® is said beside it already, never
+    # "LEGO® LEGO® Art" or German's "LEGO® Art-Sets" (tools/trademarks.py MARK_FAULTS).
+    art = {**CATALOG, "themes": {**CATALOG["themes"], "709": ["LEGO Art", None]},
+           "sets": CATALOG["sets"] + [["31197-1", "Andy Warhol's Marilyn Monroe", 2021, 709, 3341, 0, 20, 0]]}
+    said = node(SITE.replace(json.dumps(WIDE), json.dumps(art)) + """
+const heads = [];
+for (const lang of ["en", "de", "fr", "es"]) {
+  const page = (await call({ op: "library_hub", theme: "LEGO Art", lang })).body;
+  heads.push(page.match(/<title>([^<]*)/)[1], page.match(/<meta name="description" content="([^"]*)"/)[1]);
+}
+console.log(JSON.stringify(heads));""")
+    from trademarks import MARK_FAULTS
+    assert said[0] == "Art sets · Every LEGO® set and its parts, in Brickworks"
+    assert said[1].startswith("Every LEGO® Art set there is, 1 set,")
+    for head in said:
+        assert not [why for pattern, why, _ in MARK_FAULTS if pattern.search(head)], head
+
+
+@needs_node
 def test_library_names_every_theme_as_a_link_at_deploy(tmp_path: Path) -> None:
     # tools/web/library_themes.mjs fills the mark tools/browse_pages.py leaves in /library and its copies.
     page = (ROOT / "web/library.html").read_text(encoding="utf-8")
