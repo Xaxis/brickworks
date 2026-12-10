@@ -108,8 +108,16 @@ static var reduce_override: int = -1
 
 ## The theme for [param is_dark], its touch form for [param is_touch]
 ## (every target a finger's 44 units: the phone's and a tablet's layouts
-## take it), loaded once and kept.
+## take it), loaded once and kept, its pictures by the point as the app's are
+## now ([method icons_by_the_point]).
 static func theme(is_dark: bool = dark, is_touch: bool = touch) -> Theme:
+	var made: Theme = _loaded(is_dark, is_touch)
+	if not is_equal_approx(float(made.get_meta(&"bw_icon_scale", 1.0)), icon_scale):
+		_scale_icons([made])
+	return made
+
+
+static func _loaded(is_dark: bool, is_touch: bool) -> Theme:
 	var at: String = path(is_dark, is_touch)
 	var made: Theme = _held.get(at) as Theme
 	if made == null:
@@ -145,6 +153,9 @@ static var icon_scale: float = 1.0
 ## 1. Each picture keeps its own first scale (a slider's knob is 1.5 on
 ## touch); the themes then say they changed, so every control takes the new
 ## size. The default theme shares the desk theme's pictures (dress_window).
+## The themes in use now, light or dark as the app is, and the default
+## theme: the others as [method theme] next hands them out. All four were
+## drawn again at each turn of a phone, two of them never shown (turnframe).
 static func icons_by_the_point(per_point: float) -> void:
 	var factor: float = maxf(per_point, 0.25)
 	if is_equal_approx(factor, icon_scale):
@@ -152,11 +163,17 @@ static func icons_by_the_point(per_point: float) -> void:
 	var began: int = Time.get_ticks_usec()
 	icon_scale = factor
 	var themes: Array[Theme] = []
-	for is_dark: bool in [true, false]:
-		for is_touch: bool in [false, true]:
-			if ResourceLoader.exists(path(is_dark, is_touch)):
-				themes.append(theme(is_dark, is_touch))
+	for is_touch: bool in [false, true]:
+		if ResourceLoader.exists(path(dark, is_touch)):
+			themes.append(_loaded(dark, is_touch))
 	themes.append(ThemeDB.get_default_theme())
+	_scale_icons(themes)
+	FrameLaps.add(&"theme.icons", began)
+
+
+## [param themes]' pictures and their roles' icon widths at [member
+## icon_scale], each theme saying it changed once, after.
+static func _scale_icons(themes: Array) -> void:
 	# One change a theme, said once everything is set: each picture's scale
 	# and each role's width set was a theme change of its own, told to every
 	# control, several hundred in one frame, and a control that does work on
@@ -167,6 +184,7 @@ static func icons_by_the_point(per_point: float) -> void:
 		each.set_block_signals(true)
 	var done: Dictionary = {}
 	for each: Theme in themes:
+		each.set_meta(&"bw_icon_scale", icon_scale)
 		for type: StringName in each.get_icon_type_list():
 			for icon_name: StringName in each.get_icon_list(type):
 				var picture := each.get_icon(icon_name, type) as DPITexture
@@ -175,17 +193,20 @@ static func icons_by_the_point(per_point: float) -> void:
 				done[picture.get_instance_id()] = true
 				if not picture.has_meta(&"bw_base_scale"):
 					picture.set_meta(&"bw_base_scale", picture.base_scale)
-				picture.base_scale = float(picture.get_meta(&"bw_base_scale")) * factor
+				# Drawn again only at a new size: one shared with a theme drawn
+				# at this scale already is left as it is.
+				var want: float = float(picture.get_meta(&"bw_base_scale")) * icon_scale
+				if not is_equal_approx(picture.base_scale, want):
+					picture.base_scale = want
 		# A button's picture is held to its role's icon_max_width, in units
 		# too: the phone's Share, its picture made 18 points, was held to 18
 		# units, half its word's height (the lead, 12-09).
 		var widths: Dictionary = _icon_widths(each)
 		for type: StringName in widths:
-			each.set_constant(&"icon_max_width", type, roundi(int(widths[type]) * factor))
+			each.set_constant(&"icon_max_width", type, roundi(int(widths[type]) * icon_scale))
 	for each: Theme in themes:
 		each.set_block_signals(false)
 		each.emit_changed()
-	FrameLaps.add(&"theme.icons", began)
 
 
 ## Each role's own icon_max_width in [param of], as the theme was made: kept
