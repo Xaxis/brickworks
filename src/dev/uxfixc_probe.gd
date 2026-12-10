@@ -136,7 +136,14 @@ func _keys(theme: String) -> void:
 	if on != null and DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		var image: Image = root.get_texture().get_image()
-		var spot: Vector2 = on.get_screen_transform() * Vector2(-2.0, on.size.y * 0.5)
+		# The middle of the ring's left line, where its box draws it: 2 units
+		# left of the control read the ground beside a ring drawn on the
+		# control's own edge (uxfixM's, no margin out), and failed while the
+		# ring stood round Tools in both themes (reds7).
+		var inset: float = -2.0
+		if ring != null:
+			inset = -ring.expand_margin_left + maxf(1.0, float(ring.border_width_left)) * 0.5
+		var spot: Vector2 = on.get_screen_transform() * Vector2(inset, on.size.y * 0.5)
 		seen = image.get_pixel(clampi(int(spot.x), 0, image.get_width() - 1),
 			clampi(int(spot.y), 0, image.get_height() - 1))
 	await _shot("1440_%s_keys_ring" % theme)

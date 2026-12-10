@@ -61,10 +61,10 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-## The screen's line about what an account is: the one that says where the
-## models are.
+## The screen's line at its foot that says where the models are
+## (SignInGate._keeps). It was found by its first words, "An account is…",
+## until uxaudit5 made it speak of the models alone ("Your models are…",
+## polish6): then no label matched and all 24 checks read "".
 func _line(gate: Node) -> String:
-	for label: Node in gate.find_children("*", "Label", true, false):
-		if (label as Label).text.begins_with("An account is"):
-			return (label as Label).text
-	return ""
+	var keeps: Label = gate.get("_keeps") as Label
+	return keeps.text if keeps != null else ""
