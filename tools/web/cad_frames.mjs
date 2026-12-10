@@ -32,7 +32,7 @@
 // --engine=webkit times them in WebKit instead.
 //   node tools/web/cad_frames.mjs --url=URL/app --bypass=X --gate --arrive=300 \
 //     --only=orbit,select_all,step --out=DIR vendor/omr/files/75969-1.mpd
-import { launch, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
+import { clickStill, framesDrawn, launch, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
 import { devices } from "playwright";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
@@ -202,6 +202,22 @@ async function scripts(engineFrom) {
     scripts_kept: Array.isArray(s.busy), told_most_ms: s.told_most_ms || 0,
     scripts_each: each.slice(0, 80), told_ms: s.told_ms || 0, slow_laps: laps };
 }
+// --iphone: File, Open by its keys (Ctrl+O) and From a file… pressed: the
+// chooser it brings.
+async function phoneOpen() {
+  for (let n = 0; n < 3; n++) {
+    choosers.length = 0;
+    await page.focus("canvas").catch(() => {});
+    await page.keyboard.press("Control+o");
+    await framesDrawn(page, 6);
+    await clickStill(page, "open_from_file", { shots: out, optional: true, seconds: 30 });
+    for (let wait = 0; wait < 60 && choosers.length === 0; wait++) await page.waitForTimeout(500);
+    if (choosers.length > 0) return choosers.shift();
+    await page.keyboard.press("Escape");
+    await framesDrawn(page, 3);
+  }
+  throw new Error("on the phone, Ctrl+O and From a file… brought no file chooser");
+}
 // How long the status bar's weighing took to answer for the model as it
 // stands (window.brickworksState.weigh: [revision, changed at, revision said
 // for, said at], engine ms; paceweigh): waited for up to [seconds]. Null on a
@@ -255,7 +271,8 @@ for (const model of models) {
   console.log(`frames: ${basename(model)}`);
   const row = { file: basename(model) };
   // File, Open, From a file: the file handed over is the press.
-  const chooser = await openFromFile(page, null, { choosers, shots: out });
+  // On a phone Open is behind the menu: Ctrl+O, then From a file…
+  const chooser = args.iphone ? await phoneOpen() : await openFromFile(page, null, { choosers, shots: out });
   const before = (await state()).bricks || 0;
   const openEngineFrom = await engineNow();
   const opened = await now();

@@ -16,17 +16,22 @@ extends RefCounted
 static var on: bool = OS.has_feature("web")
 ## name -> usec, this frame's laps so far.
 static var _laps: Dictionary = {}
+## When this frame's laps began (the last [method take]): a lap begun in an
+## earlier frame, work paced over frames, counts only its share of this one.
+static var _frame_began: int = 0
 
 
-## The time from [param began_us] to now counted to [param name] in this frame.
+## The time from [param began_us] to now counted to [param name] in this
+## frame: from the frame's beginning, where it began before.
 static func add(name: StringName, began_us: int) -> void:
 	if not on or OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return
-	_laps[name] = int(_laps.get(name, 0)) + Time.get_ticks_usec() - began_us
+	_laps[name] = int(_laps.get(name, 0)) + Time.get_ticks_usec() - maxi(began_us, _frame_began)
 
 
 ## This frame's laps, name -> ms to a tenth, and a new frame begun.
 static func take() -> Dictionary:
+	_frame_began = Time.get_ticks_usec()
 	if _laps.is_empty():
 		return {}
 	var out: Dictionary = {}

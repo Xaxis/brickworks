@@ -16333,7 +16333,9 @@ func _process_main(_delta: float) -> void:
 			_drop_dragged(_pointer())
 	_follow_unseen_move()
 	if _store != null:
+		var ticking: int = Time.get_ticks_usec()
 		_store.tick()
+		FrameLaps.add(&"main.store_tick", ticking)
 		_watch_other_tabs()
 	# The window's other documents keep their work too, shown or not: one an
 	# actor builds in while another is shown is written to its own journal.
@@ -16365,9 +16367,11 @@ func _process_main(_delta: float) -> void:
 	var weighing: int = Time.get_ticks_usec()
 	_weigh()
 	_weighed_us = Time.get_ticks_usec() - weighing
+	FrameLaps.add(&"main.weigh", weighing)
 	var telling: int = Time.get_ticks_usec()
 	_tell_page()
 	_told_this_frame_us = Time.get_ticks_usec() - telling
+	FrameLaps.add(&"main.tell_page", telling)
 	if _counts == null:
 		return
 	# Frame time belongs beside the counts: the whole point of batching is

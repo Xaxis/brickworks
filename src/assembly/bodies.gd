@@ -794,7 +794,9 @@ func _read() -> void:
 	if pace != null and pace.due() and await _paused():
 		return
 	lap = Time.get_ticks_usec()
-	_lodge(entries, candidates)
+	await _lodge(entries, candidates)
+	if _stopping():
+		return
 	# A pin keyed to nothing is part of the first thing it is in, and what
 	# else it is in turns against that on its line (Mechanism's rule): a
 	# beam pinned to a frame turns on the frame, the pin with the frame.
@@ -922,7 +924,7 @@ func _read() -> void:
 		return
 	lap = Time.get_ticks_usec()
 	_lift_rests(info_of)
-	_anchor_and_grow()
+	await _anchor_and_grow()
 	FrameLaps.add(&"bodies.grow", lap)
 	took_ms = Time.get_ticks_msec() - started
 
@@ -1049,6 +1051,8 @@ func _lodge(entries: Array, candidates: Array) -> void:
 	var parts_of_piece: Dictionary = {}   ## piece -> Array of part keys
 	var held: Dictionary = {}
 	for entry: Array in entries:
+		if pace != null and pace.due() and await _paused():
+			return
 		var key: int = int(entry[0])
 		var piece: int = Bodies._piece_find(up, _find(key))
 		if not parts_of_piece.has(piece):
@@ -1073,11 +1077,16 @@ func _lodge(entries: Array, candidates: Array) -> void:
 	var bending: Dictionary = {}   ## part -> true: a hose, a string, a chain
 	var world_box: Dictionary = {}   ## part -> its box where it stands
 	for entry: Array in entries:
+		# Paced (read_paced): the frame given back in each long loop here.
+		if pace != null and pace.due() and await _paused():
+			return
 		world_box[int(entry[0])] = (entry[1] as Transform3D) * (entry[2] as Lbm.PartMesh).bounds
 		if Bodies.bends(library, str(entry[3])):
 			bending[int(entry[0])] = true
 			held[Bodies._piece_find(up, _find(int(entry[0])))] = true
 	for piece: int in parts_of_piece:
+		if pace != null and pace.due() and await _paused():
+			return
 		var keys: Array = parts_of_piece[piece]
 		# A piece with a hose, a string or a chain in it hangs on it: 42042-1's
 		# hook block on its winch's string, joined to the drum the string's end
@@ -1573,6 +1582,9 @@ func _anchor_and_grow() -> void:
 	# hung from them and stayed when the arm it is on was raised.
 	flexible.clear()
 	for body: int in members:
+		# Paced (read_paced): the frame given back in each long loop here.
+		if pace != null and pace.due() and await _paused():
+			return
 		var strung: bool = true
 		for key: int in members[body]:
 			var brick: BrickWorld.Brick = world.get_brick(key)
@@ -1584,6 +1596,8 @@ func _anchor_and_grow() -> void:
 	var seen: Dictionary = {}
 	var pieces: Array = []
 	for body: int in members:
+		if pace != null and pace.due() and await _paused():
+			return
 		if seen.has(body):
 			continue
 		var piece: Array = []
@@ -1679,6 +1693,8 @@ func _anchor_and_grow() -> void:
 	var used: Dictionary = {}
 	var head: int = 0
 	while head < queue.size():
+		if pace != null and pace.due() and await _paused():
+			return
 		var at: int = queue[head]
 		head += 1
 		for link: Link in touching.get(at, []):
