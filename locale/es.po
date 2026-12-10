@@ -23032,3 +23032,6 @@ msgstr "Muro y tejado"
 
 msgid "Draw walls and lay roofs"
 msgstr "Trazar muros y poner tejados"
+
+msgid "no pitch lets the two halves meet over walls %d studs apart"
+msgstr "ninguna pendiente une las dos mitades sobre muros a %d espigas de distancia"

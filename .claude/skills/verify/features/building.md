@@ -263,29 +263,36 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   Shift-drag; a drag from the end of the wall just drawn carries it on (laid again
   whole, one undo), and one back to its start closes it. Height in bricks by the
   wheel while dragging, typed digits or the panel's stepper (11, two storeys, at
-  first). HouseKit.wall lays it as techlib's half-timber wall (lib2.timber_wall):
-  1 x N bricks in a running bond off the course below's joints, every corner
-  woven (a corner cell one leg's on a course, the other's on the next), a plinth
-  of embossed stone two courses high, mossy at its foot; Timber frame (dark posts
-  at corners and between bays of 4-5, sill, rail and head beams, white plaster),
-  Brick (the colour in hand, white lintels) or Stone. A click on a wall it laid
-  sets a window (60594 + latticed 60607) in that bay, a door (60596 + 60623)
-  when low down; the courses are cut round it and a 1 x 6 lintel laid over it
-  (the next bay's lintel shared over the post between); a click on one takes it
-  out. Roof (tool bar, Shift-U): a click on a room's wall lays HouseKit.roof,
-  lib2.stepped_roof: 2-deep plate courses up the pitch, a stud of overhang at
-  eaves and gables, pantile (round tiles and cheese troughs), slate or thatch
-  dressing, a ridge of 3044b, gables built up under each course; the ridge along
-  the longer side (an odd span across is refused, said why); Low, Medium, Steep
-  (1-3 plates a stud) and the tiles in its panel lay the last roof again. Each
+  first). HouseKit.wall lays 1 x N bricks in a running bond off the course
+  below's joints, every corner woven (a corner cell one leg's on a course, the
+  other's on the next), on a plinth of embossed stone two courses high, mossy at
+  its foot. The panel's Style (kept in ShellPrefs wall_style): Brick, the
+  default, in the colour in hand (white lintels and frames); Timber frame,
+  techlib's half-timber look (lib2.timber_wall: dark posts at corners and
+  between bays of 4-5, sill, rail and head beams, white plaster); or Stone. A
+  click on a wall it laid sets a window (60594 + latticed 60607) in that bay
+  (the same bays in every style), a door (60596 + 60623) when low down; the
+  courses are cut round it and a 1 x 6 lintel laid over it (the next bay's
+  lintel shared over the post between); a click on one takes it out. Roof
+  (tool bar, Shift-U): a click on a room's wall lays HouseKit.roof, a stud of
+  overhang at eaves and gables, the ridge along the longer side: Pantile is
+  lib2.stepped_roof (2-deep plate courses up the pitch, round tiles and cheese
+  troughs, a ridge of 3044b; an odd span across is refused, said why); Slate and
+  Thatch are lib2.hinged_roof (two woven panels dressed in slates or straw
+  courses, tipped on 3937/3938 tilting hinges until the back's top edge meets
+  the front's underside, the front running on as the cap; the pitch solved
+  nearest 25, 35 or 45 degrees). The gables are built up under it in the walls'
+  own colour, a dark rafter plate over each step and a dark post every third
+  row. Low, Medium, Steep and the look in its panel lay the last roof again. Each
   act is one undo step (Builder.swap_bricks then record); everything is checked
   by Builder.room_for first (a wall through the house is refused, naming what is
   in the way). What it laid is kept by brick ids (HouseTool.laid; the newest
   standing record wins, so Undo and Redo keep it right). `house_probe` (1280 x
   800 by the mouse; `-- --by-tool` headless, the suite's): 16 x 12 two-storey
-  room, a door and 4 windows, a roof, in 9 actions; bond, weave, lintels,
-  overhang, ridge, Undo/Redo, Steep, refusal, Tested; `--house-file=` for
-  `roof_audit --gate` (AUDIT PASS, 529 parts, one piece, stands).
+  room, a door and 4 windows, a roof, in 9 actions; brick in the colour in hand,
+  bond, weave, lintels, overhang, ridge, framed gables, Undo/Redo, Steep, slate
+  and thatch on hinges, a timber room beside it, refusal, Tested;
+  `--pantile-file=`, `--slate-file=`, `--house-file=` for `roof_audit --gate`.
 - `patterns` (`src/assembly/pattern.gd`, `src/ui/pattern_dialog.gd`; APP_UX B6):
   copies laid out at once. Straight after a `Ctrl-D` or Clone copy is put down,
   `11x` (or `11*`, `*11`) makes it one of 11 in the row, each the same move

@@ -128,6 +128,15 @@ func _run() -> void:
 		_builder.history_depth()], "")
 	var laid_walls: int = _world.brick_count() - count
 	print("     %d parts" % laid_walls)
+	# Brick by default, in the colour in hand (the lead, 12-10).
+	var held: int = _builder.held_color
+	var in_hand: int = 0
+	for id: int in record["ids"]:
+		var b: BrickWorld.Brick = _world.get_brick(id)
+		if b != null and b.color_code == held and b.part_id in HouseKit.BRICKS.values():
+			in_hand += 1
+	_ok(str(record["look"]) == "brick" and in_hand >= 50,
+		"brick by default, in the colour in hand (%d bricks in %d, style %s)" % [in_hand, held, record["look"]], "")
 	_check_bond(record)
 	await _picture("2_room")
 
@@ -159,10 +168,11 @@ func _run() -> void:
 		var b: BrickWorld.Brick = _world.get_brick(id)
 		if b != null and b.part_id in ["60594", "60596"]:
 			frames += 1
-		if b != null and b.part_id == "3009" and b.color_code == HouseKit.DARK_BROWN:
+		# A brick wall's lintels are white over it (a white wall's dark tan).
+		if b != null and b.part_id in ["3009", "3010"] and b.color_code == HouseKit.WHITE:
 			lintels += 1
 	_ok(frames == 5, "five frames stand in the wall (%d)" % frames, "")
-	_ok(lintels >= 5, "a lintel over each (%d dark 1 x 6s)" % lintels, "")
+	_ok(lintels >= 5, "a lintel over each (%d white 1 x 6s and 1 x 4s)" % lintels, "")
 
 	print("\n4. the Roof tool's click on the wall lays a roof")
 	await _press_tool("mode_roof")
@@ -201,6 +211,76 @@ func _run() -> void:
 	await _picture("5_steep")
 	await _house.choose_rise(2)
 	await _settle()
+	await _tested("the brick house under its pantiles")
+	_save("--pantile-file=")
+
+	print("\n5b. the hinged slate and thatch, laid again from the panel")
+	for named: String in ["slate", "thatch"]:
+		depth = _builder.history_depth()
+		await _house.choose_roof(named)
+		await _settle()
+		var hinged: Dictionary = _newest("roof")
+		_ok(not hinged.is_empty() and str(hinged["look"]) == named and _builder.history_depth() == depth + 1,
+			"%s lays the roof again: one step (%s)" % [named, _house.refused], _house.refused)
+		if not hinged.is_empty():
+			_check_hinged(hinged, walls)
+		await _picture("5_%s" % named)
+		if named == "slate":
+			_save("--slate-file=")
+	# The brick house under slate again, for the pictures and the docs.
+	await _house.choose_roof("slate")
+	await _settle()
+
+	print("\n5c. a timber-framed room beside it, roofed in slate, then thatch")
+	await _press_tool("mode_wall")
+	_house.choose_look("timber")
+	_ok(ShellPrefs.value(HouseTool.KEPT_STYLE) == "timber", "the style chosen is kept for the next wall", "")
+	# In front of the house, nearer the eye, so the plate there is in sight;
+	# four studs clear of it, room for both roofs' eaves.
+	await _drag(Vector2i(-6, 10), Vector2i(1, 17), true)
+	await _settle()
+	var timbered: Dictionary = _newest("wall")
+	_ok(str(timbered.get("look", "")) == "timber" and HouseKit.closed(timbered.get("path", [])),
+		"a timber-framed room 8 x 8 (%s)" % _house.refused, _house.refused)
+	if not timbered.is_empty():
+		_check_bond(timbered)
+		await _press_tool("mode_roof")
+		await _click_wall(timbered, _front_leg(timbered), 3, 10)
+		await _settle()
+		var over: Dictionary = _newest("roof")
+		_ok(not over.is_empty() and over["low"] == HouseTool._bounds(timbered["path"])[0],
+			"a %s roof over it (%s)" % [str(over.get("look", "")), _house.refused], _house.refused)
+		await _house.choose_roof("thatch")
+		await _settle()
+		over = _newest("roof")
+		_ok(not over.is_empty() and str(over["look"]) == "thatch"
+			and over["low"] == HouseTool._bounds(timbered["path"])[0],
+			"Thatch lays the roof just laid again, not the other house's", "")
+		if not over.is_empty():
+			_check_hinged(over, timbered)
+	await _picture("5_timber_room")
+
+	print("\n5d. a roof that would run into its neighbour's is refused")
+	await _press_tool("mode_wall")
+	var before: int = _world.brick_count()
+	# Two studs right of the timber room: its gable overhang and this one's
+	# would both fill the column between. Laid as the docs' pictures lay one
+	# (the timber room hides those cells from the eye).
+	await _house.draw_room(3, 10, 8, 15)
+	await _settle()
+	var beside: Dictionary = _newest("wall")
+	_ok(not beside.is_empty() and HouseTool._bounds(beside["path"])[0] == Vector2i(3, 10),
+		"a room beside it (%s)" % _house.refused, _house.refused)
+	if not beside.is_empty() and HouseTool._bounds(beside["path"])[0] == Vector2i(3, 10):
+		await _press_tool("mode_roof")
+		var walled: int = _world.brick_count()
+		await _house.roof_room()
+		await _settle()
+		_ok(_world.brick_count() == walled and _house.refused.contains("in the way"),
+			"its roof refused: %s" % _house.refused, "")
+		await _shell_run("undo")
+		await _settle()
+		_ok(_world.brick_count() == before, "Undo takes the room away again", "")
 
 	print("\n6. a wall through the house is refused")
 	await _press_tool("mode_wall")
@@ -211,18 +291,8 @@ func _run() -> void:
 		"refused: %s" % _house.refused, "")
 
 	print("\n7. Tested: the share's own check")
-	var store: ModelStore = _main.get("_store")
-	var library: PartLibrary = _main.get("_library")
-	var steps: Array[Instructions.Step] = Instructions.plan(_world, library, store.scenery.duplicate(), {}, true)
-	var found: Dictionary = await Tested.check(_world, _builder.lattice, library, steps, store.scenery,
-		Working.Job.new())
-	print("     " + Tested.words(found))
-	_ok(Tested.passed(found), "Tested passes (%s failed)" % ", ".join(Tested.failed(found)),
-		JSON.stringify(found.get("tests", {})))
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--house-file="):
-			var path: String = arg.trim_prefix("--house-file=")
-			_ok(bool(_main.call("save_model", path)), "saved to %s" % path, "")
+	await _tested("both houses, thatched")
+	_save("--house-file=")
 	await _shell_run("fit_model")
 	await _frames(30)
 	await _picture("6_fit")
@@ -233,6 +303,72 @@ func _run() -> void:
 		if arg.begins_with("--render=") and _real():
 			await _product(arg.trim_prefix("--render="))
 	_end()
+
+
+## Tested, the share's own check, on all the model: stands at every step,
+## every step reached, real colours, every part held.
+func _tested(what: String) -> void:
+	var store: ModelStore = _main.get("_store")
+	var library: PartLibrary = _main.get("_library")
+	var steps: Array[Instructions.Step] = Instructions.plan(_world, library, store.scenery.duplicate(), {}, true)
+	var found: Dictionary = await Tested.check(_world, _builder.lattice, library, steps, store.scenery,
+		Working.Job.new())
+	print("     " + Tested.words(found))
+	_ok(Tested.passed(found), "Tested passes, %s (%s failed)" % [what, ", ".join(Tested.failed(found))],
+		JSON.stringify(found.get("tests", {})))
+
+
+## The model saved where the argument starting [param flag] says, if given.
+func _save(flag: String) -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(flag):
+			var path: String = arg.trim_prefix(flag)
+			_ok(bool(_main.call("save_model", path)), "saved to %s" % path, "")
+
+
+## A hinged roof (lib2.hinged_roof): its halves tipped on tilting hinges, a
+## pair a hinge, over the walls with a stud of overhang past the gables, its
+## ridge above the walls, the gables framed under it.
+func _check_hinged(roofed: Dictionary, walls: Dictionary) -> void:
+	var bases: int = 0
+	var tops: int = 0
+	var tipped: int = 0
+	var rafters: int = 0
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	var along_x: bool = true
+	for id: int in roofed["ids"]:
+		var b: BrickWorld.Brick = _world.get_brick(id)
+		if b == null:
+			continue
+		if b.part_id == "3937":
+			bases += 1
+		elif b.part_id == "3938":
+			tops += 1
+		if not BrickLattice.is_square_to_grid(b.transform.basis):
+			tipped += 1
+			var box: AABB = _box(b)
+			lo = lo.min(box.position)
+			hi = hi.max(box.end)
+		if b.part_id == "3024" and b.color_code == HouseKit.DARK_BROWN:
+			rafters += 1
+	_ok(bases >= 4 and bases == tops, "%s: its halves on tilting hinges (%d bases, %d tops)"
+		% [roofed["look"], bases, tops], "")
+	_ok(tipped > 100, "  its panels tipped to the pitch (%d parts)" % tipped, "")
+	var wall_box: Array = HouseTool._bounds(walls["path"])
+	var wlo: Vector2i = wall_box[0]
+	var whi: Vector2i = wall_box[1]
+	var w: int = whi.x - wlo.x + 1
+	var d: int = whi.y - wlo.y + 1
+	if w >= d:
+		_ok(lo.x <= (wlo.x - 1) * 20.0 + 0.5 and hi.x >= (whi.x + 2) * 20.0 - 0.5,
+			"  a stud past each gable (x %.0f..%.0f)" % [lo.x, hi.x], "")
+	else:
+		_ok(lo.z <= (wlo.y - 1) * 20.0 + 0.5 and hi.z >= (whi.y + 2) * 20.0 - 0.5,
+			"  a stud past each gable (z %.0f..%.0f)" % [lo.z, hi.z], "")
+	var top: float = (int(walls["base"]) + HouseKit.COURSE * int(walls["courses"])) * HouseKit.PLATE
+	_ok(hi.y > top + 60.0, "  its ridge %.0f LDU over the walls" % (hi.y - top), "")
+	_ok(rafters >= 6, "  the gables framed: a dark rafter up each (%d)" % rafters, "")
 
 
 ## The house in Render's Product look, the hero view on the gradient, at
@@ -287,7 +423,13 @@ func _check_bond(record: Dictionary) -> void:
 			for z: int in range(roundi(box.position.z / 20.0), roundi(box.end.z / 20.0)):
 				cells[Vector3i(x, course, z)] = id
 	_ok(plinth >= 10, "a plinth of embossed stone (%d)" % plinth, "")
-	_ok(timber >= 40, "a timber frame: posts and beams (%d dark brown)" % timber, "")
+	if str(record["look"]) == "timber":
+		# posts at the corners and between bays, sill, rail and head beams: more
+		# dark parts than the room has studs of wall
+		var span: Array = HouseTool._bounds(record["path"])
+		var round_studs: int = 2 * ((span[1] - span[0]).x + (span[1] - span[0]).y)
+		_ok(timber >= round_studs, "a timber frame: posts and beams (%d dark brown, %d studs round)"
+			% [timber, round_studs], "")
 	# Corners: each corner cell's brick runs one way on a course and the other
 	# way on the next.
 	var box: Array = HouseTool._bounds(record["path"])
@@ -337,6 +479,8 @@ func _check_roof(roofed: Dictionary, walls: Dictionary) -> void:
 	var hi := -lo
 	var ridge: int = 0
 	var tiles: int = 0
+	var rafters: int = 0
+	var gable: int = 0
 	for id: int in roofed["ids"]:
 		var b: BrickWorld.Brick = _world.get_brick(id)
 		if b == null:
@@ -348,6 +492,12 @@ func _check_roof(roofed: Dictionary, walls: Dictionary) -> void:
 			ridge += 1
 		if b.part_id == "98138":
 			tiles += 1
+		if b.part_id == "3024" and b.color_code == HouseKit.DARK_BROWN:
+			rafters += 1
+		if b.part_id in ["3005", "3024"] and b.color_code == int(roofed.get("gable", -1)):
+			gable += 1
+	_ok(rafters >= 10, "its gables' steps framed: a dark rafter plate on each (%d)" % rafters, "")
+	_ok(gable >= 10, "its gables in the walls' own colour (%d)" % gable, "")
 	var wall_box: Array = HouseTool._bounds(walls["path"])
 	var wlo: Vector2i = wall_box[0]
 	var whi: Vector2i = wall_box[1]

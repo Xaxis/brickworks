@@ -61,25 +61,34 @@ const MASONRY: Dictionary = {1: "3005", 2: "98283", 4: "15533"}
 const PLATE1: Dictionary = {1: "3024", 2: "3023b", 3: "3623", 4: "3710", 6: "3666", 8: "3460", 10: "4477"}
 const PLATE2: Dictionary = {2: "3022", 3: "3021", 4: "3020", 6: "3795", 8: "3034", 10: "3832", 12: "2445"}
 
-## The wall's looks, in the order the tool offers them.
-const LOOKS: Array[String] = ["timber", "brick", "stone"]
+## The wall's styles, in the order the tool offers them: brick in the colour
+## picked first (the lead, 12-10: a red picked and white walls laid was the
+## colour not respected).
+const LOOKS: Array[String] = ["brick", "timber", "stone"]
 const LOOK_WORDS: Dictionary = {"timber": "Timber frame", "brick": "Brick", "stone": "Stone"}
 
-## The roof's looks: what dresses each course's front row, the plates under
-## it, the ridge, and the colours mixed by weight (lib2.ROOF_STYLES).
+## The roof's looks: the plates under it, the colours mixed by weight, the
+## ridge (lib2.ROOF_STYLES), and whether it is stepped up the pitch, studs up
+## (lib2.stepped_roof: pantiles), or two panels tipped on tilting hinges
+## (lib2.hinged_roof: slate and thatch, as 21325 and 21343 build theirs).
 const ROOFS: Dictionary = {
 	"pantile": {"under": REDDISH_BROWN, "colours": [[DARK_ORANGE, 6], [REDDISH_BROWN, 3], [MEDIUM_NOUGAT, 1]],
-		"ridge": "3044b", "ridge_colour": DARK_ORANGE, "gable": WHITE},
-	"slate": {"under": DBG, "colours": [[DBG, 8], [BLACK, 2]], "top": ["85984", "54200"], "top_w": [5, 3],
-		"moss": DARK_GREEN, "ridge": "3044b", "ridge_colour": DBG, "gable": WHITE},
-	"thatch": {"under": DARK_TAN, "colours": [[TAN, 5], [DARK_TAN, 4]], "top": ["54200", "85984"],
-		"top_w": [3, 2], "moss": OLIVE_GREEN, "ridge": "3044b", "ridge_colour": TAN, "gable": WHITE},
+		"ridge": "3044b", "ridge_colour": DARK_ORANGE, "hinged": false},
+	"slate": {"under": DBG, "colours": [[DBG, 12], [BLACK, 1]], "ridge_colour": DBG, "hinged": true},
+	"thatch": {"under": DARK_TAN, "colours": [[TAN, 5], [DARK_TAN, 5], [OLIVE_GREEN, 1]],
+		"ridge_colour": DARK_TAN, "hinged": true},
 }
 const ROOF_ORDER: Array[String] = ["pantile", "slate", "thatch"]
 const ROOF_WORDS: Dictionary = {"pantile": "Pantile", "slate": "Slate", "thatch": "Thatch"}
-## Plates the roof climbs for each stud in: low, medium and steep.
+## Low, medium and steep: plates a stepped roof climbs for each stud in, and
+## the degrees a hinged one is tipped nearest to.
 const RISES: Array[int] = [1, 2, 3]
 const RISE_WORDS: Array[String] = ["Low", "Medium", "Steep"]
+const PITCHES: Dictionary = {1: 25.0, 2: 35.0, 3: 45.0}
+## A run of 1 x 2 grille tiles, a 1 x 1 tile for an odd stud (a thatch's cap),
+## and of tiles (a slate's).
+const GRILLE1: Dictionary = {1: "3070b", 2: "2412b"}
+const TILE1: Dictionary = {1: "3070b", 2: "3069b", 3: "63864", 4: "2431", 6: "6636", 8: "4162"}
 
 ## A window and a door as their sets build them: [part, colour, LDraw position,
 ## LDraw turn], the first the anchor (lib2.WINDOW_1x4x3, DOOR_1x4x6).
@@ -252,6 +261,19 @@ static func split(n: int, avail: Array, rng: RandomNumberGenerator, avoid: Dicti
 			best_bad = bad
 		if bad == 0 and t > 0:
 			break
+	if best_bad > 0:
+		# Picks among the longest three can miss the only clean splits (18 studs
+		# with every even joint barred needs an odd piece): the fewest pieces with
+		# no joint barred, where there is such a split.
+		var way: Dictionary = {n: []}
+		for r: int in range(n - 1, -1, -1):
+			if r > 0 and avoid.has(r):
+				continue
+			for k: int in sizes:
+				if way.has(r + k) and (not way.has(r) or (way[r + k] as Array).size() + 1 < (way[r] as Array).size()):
+					way[r] = [k] + (way[r + k] as Array)
+		if way.has(0):
+			best = way[0]
 	return best
 
 
@@ -410,20 +432,20 @@ static func opening_near(path: Array, look: String, courses: int, leg: int, alon
 		why.append(["the wall is %d bricks high: a %s needs %d, and a course over it", [courses, kind,
 			base + tall + 1]])
 		return {}
+	# In the bay clicked, in every style: a timber frame's bays between its
+	# posts, and the same bays in brick and stone, so openings stand evenly
+	# with a stud of wall between them.
 	var at: int = -1
-	if look == "timber":
-		var p: Array = posts(n)
-		for i: int in p.size() - 1:
-			var a: int = p[i]
-			var b: int = p[i + 1]
-			if along >= a and along <= b:
-				if b - a - 1 < OPENING_WIDE:
-					why.append(["this bay is %d studs wide: a %s needs %d", [b - a - 1, kind, OPENING_WIDE]])
-					return {}
-				at = a + 1 + (b - a - 1 - OPENING_WIDE) / 2
-				break
-	else:
-		at = clampi(along - OPENING_WIDE / 2, 1, n - 1 - OPENING_WIDE)
+	var p: Array = posts(n)
+	for i: int in p.size() - 1:
+		var a: int = p[i]
+		var b: int = p[i + 1]
+		if along >= a and along <= b:
+			if b - a - 1 < OPENING_WIDE:
+				why.append(["this bay is %d studs wide: a %s needs %d", [b - a - 1, kind, OPENING_WIDE]])
+				return {}
+			at = a + 1 + (b - a - 1 - OPENING_WIDE) / 2
+			break
 	if at < 1 or at + OPENING_WIDE > n - 1:
 		why.append(["this wall is %d studs long: a %s needs %d and a stud each side", [n, kind,
 			OPENING_WIDE + 2]])
@@ -614,49 +636,63 @@ static func _flipped(places: Dictionary, span: int, step: Vector2i) -> Dictionar
 # -- roofs ------------------------------------------------------------------------
 
 
-## A stepped roof over the walls whose outer corners are [param low] and
-## [param high] (cells) and whose tops are at [param y] plates: its ridge
-## along the longer side, laid as lib2.stepped_roof lays it. [param look]
-## one of ROOFS, [param rise] plates up a course for each stud in.
-## {parts, top, along_x} or {} with why in [param why]: the span across the
-## ridge must be even, to meet at the ridge in whole studs.
+## A roof over the walls whose outer corners are [param low] and [param high]
+## (cells) and whose tops are at [param y] plates: its ridge along the longer
+## side, a stud of overhang at the eaves and the gables. [param look] one of
+## ROOFS: stepped (lib2.stepped_roof, [param rise] plates a stud) or hinged
+## (lib2.hinged_roof, tipped nearest PITCHES[rise]). The gables are built up
+## under it in [param gable_colour], framed in timber over their steps.
+## {parts, top, along_x, pitch} or {} with why in [param why]: a stepped
+## roof's span across the ridge must be even, to meet there in whole studs.
 static func roof(library: PartLibrary, low: Vector2i, high: Vector2i, y: int, look: String, rise: int,
-		why: Array, seed: int = 1, overhang: int = 1) -> Dictionary:
+		why: Array, seed: int = 1, overhang: int = 1, gable_colour: int = WHITE) -> Dictionary:
 	var w: int = high.x - low.x + 1
 	var d: int = high.y - low.y + 1
 	if w < 4 or d < 4:
 		why.append(["a roof goes over walls at least 4 studs each way (these are %d x %d)", [w, d]])
 		return {}
+	var hinged: bool = bool((ROOFS.get(look, ROOFS["pantile"]) as Dictionary)["hinged"])
 	var along_x: bool = w >= d
-	if along_x and d % 2 == 1 and w % 2 == 0:
+	if not hinged and along_x and d % 2 == 1 and w % 2 == 0:
 		along_x = false
-	elif not along_x and w % 2 == 1 and d % 2 == 0:
+	elif not hinged and not along_x and w % 2 == 1 and d % 2 == 0:
 		along_x = true
 	var across: int = d if along_x else w
-	if across % 2 == 1:
+	if not hinged and across % 2 == 1:
 		why.append(["a roof needs an even number of studs across its ridge: these walls are %d x %d", [w, d]])
 		return {}
 	var out: Array = []
-	if along_x:
-		_stepped(out, library, low.x, y, low.y, w, d, look, rise, seed, overhang)
+	var said: Dictionary = {}
+	# Laid with its ridge along x; along z in a frame turned a quarter: its x
+	# is the world's -z, its z the world's x, so a cell i along it is the
+	# world's cell -i - 1.
+	var lx: int = low.x if along_x else -high.y - 1
+	var lz: int = low.y if along_x else low.x
+	var length: int = w if along_x else d
+	var local: Array = out if along_x else []
+	if hinged:
+		said = _hinged(local, library, lx, y, lz, length, across, look, float(PITCHES.get(rise, 35.0)), seed,
+			overhang, gable_colour)
+		if said.is_empty():
+			why.append(["no pitch lets the two halves meet over walls %d studs apart", [across]])
+			return {}
 	else:
-		# Laid along x in a frame turned a quarter: its x is the world's -z,
-		# its z the world's x, so a cell i along it is the world's cell -i - 1.
-		var local: Array = []
-		_stepped(local, library, -high.y - 1, y, low.x, d, w, look, rise, seed, overhang)
+		_stepped(local, library, lx, y, lz, length, across, look, rise, seed, overhang, gable_colour)
+		var rows: int = across / 2 + overhang
+		said = {"top": y + rise * (rows - 1) + 1 + COURSE, "pitch": rad_to_deg(atan2(rise * PLATE, STUD))}
+	if not along_x:
 		var t: Basis = turn(1)
 		for one: Dictionary in local:
 			var at: Transform3D = one["at"]
 			one["at"] = Transform3D(t * at.basis, t * at.origin)
 			out.append(one)
-	var rows: int = across / 2 + overhang
-	return {"parts": out, "top": y + rise * (rows - 1) + 1 + COURSE, "along_x": along_x}
+	return {"parts": out, "top": said["top"], "along_x": along_x, "pitch": said["pitch"]}
 
 
 ## lib2.stepped_roof, its ridge along x: [param x], [param z] the walls'
 ## outer corner, [param length] studs along the ridge, [param depth] across.
 static func _stepped(out: Array, library: PartLibrary, x: int, y: int, z: int, length: int, depth: int,
-		look: String, rise: int, seed: int, overhang: int) -> void:
+		look: String, rise: int, seed: int, overhang: int, gable_colour: int) -> void:
 	var st: Dictionary = ROOFS.get(look, ROOFS["pantile"])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -689,13 +725,26 @@ static func _stepped(out: Array, library: PartLibrary, x: int, y: int, z: int, l
 		put(out, library, ridge, ridge_colour if made_in(library, ridge, ridge_colour) else DBG, x0 + i, top, zr,
 			0, "ridge")
 	# The gables: a column up each gable wall's cell to the underside of the
-	# course over it.
+	# course over it, framed in timber.
 	for gx: int in [x, x + length - 1]:
 		for zz: int in range(z, z + depth):
 			var k: int = _row_course(zz, z, depth, overhang, rows)
 			var under_h: int = y + r_ * k
 			if under_h > y:
-				_column(out, library, int(st["gable"]), gx, y, zz, under_h - y)
+				_gable_column(out, library, gable_colour, gx, y, zz, under_h - y, zz - z, depth)
+
+
+## A gable's column of [param plates] at cell [param gx], [param zz] from
+## [param y] plates, framed as lib2.hinged_roof frames its gables: the top
+## plate of every column dark, so a rafter runs up under the roof over the
+## steps, and a dark post up every third row ([param at] of [param depth]),
+## the rest the wall's [param colour].
+static func _gable_column(out: Array, library: PartLibrary, colour: int, gx: int, y: int, zz: int, plates: int,
+		at: int, depth: int) -> void:
+	var post: bool = at % 3 == 1 and at > 0 and at < depth - 1
+	if plates > 1:
+		_column(out, library, DARK_BROWN if post else colour, gx, y, zz, plates - 1)
+	put(out, library, str(PLATE1[1]), DARK_BROWN, gx, y + plates - 1, zz, 0, "gable rafter")
 
 
 ## The lowest course whose strip covers row [param zz].
@@ -738,21 +787,227 @@ static func _dress(out: Array, library: PartLibrary, st: Dictionary, look: Strin
 				c = DARK_ORANGE
 			put(out, library, part, c, x0 + i, y, r, 0 if part == "98138" else rot, "pantile")
 		return
-	var parts: Array = st["top"]
-	var weights: Array = st["top_w"]
 	var at: int = 0
+	if look == "slate":
+		# 1 x 2 slates in a running bond: every second course starts with a
+		# half slate, so each joint sits over the middle of the slate below;
+		# the eave course doubled in black.
+		if k % 2 == 1:
+			put(out, library, "54200", pick(mix, rng), x0, y, r, rot, "slate")
+			at = 1
+		while at < l:
+			var c: int = BLACK if k == 0 else pick(mix, rng)
+			if at + 2 <= l:
+				put(out, library, "85984", c, x0 + at, y, r, rot, "slate")
+				at += 2
+			else:
+				put(out, library, "54200", c, x0 + at, y, r, rot, "slate")
+				at += 1
+		return
+	# Thatch: straw laid in courses, each mostly one tone (tan and dark tan in
+	# turn, a little olive), every second course a band of grille tiles between
+	# cheese lips, the others a row of cheese slopes; the outer stud each end
+	# runs down sideways, the thatch rolled over the verge.
+	var tone: int = [TAN, DARK_TAN][k % 2]
 	while at < l:
-		var part: String = str(parts[0]) if rng.randf() * (float(weights[0]) + float(weights[1])) \
-			< float(weights[0]) else str(parts[1])
-		var b: Array = body(library, part)
-		var w: int = roundi(((b[1] as Vector3).x - (b[0] as Vector3).x) / STUD)
-		if at + w > l:
-			part = "54200"
-			w = 1
-		var c: int = pick(mix, rng)
-		if st.has("moss") and k <= 1 and rng.randf() < 0.035:
-			c = int(st["moss"])
+		var edge: bool = at == 0 or at == l - 1
+		var part: String = "54200"
+		if not edge and k % 2 == 0 and rng.randf() < 0.85 and at + 2 <= l - 1:
+			part = "2412b"
+		var c: int = tone if rng.randf() < 0.93 else pick(mix, rng)
 		if not made_in(library, part, c):
-			c = int((mix[0] as Array)[0])
-		put(out, library, part, c, x0 + at, y, r, rot, look)
-		at += w
+			c = TAN
+		if part == "54200":
+			put(out, library, part, c, x0 + at, y, r, ((3 if at == 0 else 1) if edge else rot), "thatch")
+			at += 1
+		else:
+			put(out, library, part, c, x0 + at, y, r, 0, "thatch grille")
+			at += 2
+
+
+## Runs of consecutive whole numbers in a sorted list (lib2._segments).
+static func _segments(values: Array) -> Array:
+	var out: Array = []
+	for v: int in values:
+		if not out.is_empty() and v == int((out[out.size() - 1] as Array)[-1]) + 1:
+			(out[out.size() - 1] as Array).append(v)
+		else:
+			out.append([v])
+	return out
+
+
+## Two plates over [param cells] (Vector2i -> true) at [param y] and y + 1,
+## woven (lib2.woven): the lower in 2-wide runs along x row pair by row pair,
+## the upper along z column pair by column pair (1-wide where one is left
+## over), every plate of one layer crossing the other's, so the whole is one
+## piece whatever stands on it.
+static func woven(out: Array, library: PartLibrary, cells: Dictionary, y: int, colour: int,
+		rng: RandomNumberGenerator, role: String) -> void:
+	for layer: int in 2:
+		var along_x: bool = layer == 0
+		var yy: int = y + layer
+		var left: Dictionary = cells.duplicate()
+		var rows: Array = []
+		var first: int = 1 << 30
+		for c: Vector2i in cells:
+			var row: int = c.y if along_x else c.x
+			if not rows.has(row):
+				rows.append(row)
+			first = mini(first, c.x if along_x else c.y)
+		rows.sort()
+		# The other layer's pairs break every second stud from its first: a
+		# run's joints keep off those lines, so no seam runs through both.
+		var seams: Array = []
+		for k: int in range(1, 64):
+			seams.append(first + 2 * k)
+		for r: int in range(int(rows[0]), int(rows[rows.size() - 1]) + 1, 2):
+			var ps: Array = []
+			for c: Vector2i in left:
+				var p: int = c.x if along_x else c.y
+				if (c.y if along_x else c.x) == r and left.has(_cell(r + 1, p, along_x)):
+					ps.append(p)
+			ps.sort()
+			for seg: Array in _segments(ps):
+				if seg.size() < 2:
+					continue
+				var at: Vector2i = _cell(r, int(seg[0]), along_x)
+				run(out, library, PLATE2, [[colour, 1]], at.x, yy, at.y, seg.size(), along_x, rng,
+					_from(seams, int(seg[0])), role)
+				for p: int in seg:
+					left.erase(_cell(r, p, along_x))
+					left.erase(_cell(r + 1, p, along_x))
+		for r: int in rows:
+			var ps: Array = []
+			for c: Vector2i in left:
+				if (c.y if along_x else c.x) == r:
+					ps.append(c.x if along_x else c.y)
+			ps.sort()
+			for seg: Array in _segments(ps):
+				var at: Vector2i = _cell(r, int(seg[0]), along_x)
+				run(out, library, PLATE1, [[colour, 1]], at.x, yy, at.y, seg.size(), along_x, rng,
+					_from(seams, int(seg[0])), role)
+
+
+static func _cell(row: int, place: int, along_x: bool) -> Vector2i:
+	return Vector2i(place, row) if along_x else Vector2i(row, place)
+
+
+## Places in [param places] past [param start], counted from it.
+static func _from(places: Array, start: int) -> Dictionary:
+	var out: Dictionary = {}
+	for p: int in places:
+		if p > start:
+			out[p - start] = true
+	return out
+
+
+## lib2.hinged_roof, its ridge along x: two halves tipped on tilting hinges
+## (3937 on the eave walls, 3938 under each half), each a panel of two woven
+## plates dressed in the look's courses, tipped as one; the back half's top
+## edge just under the front half's underside, the front running on past it
+## as the ridge's cap; the pitch the one nearest [param pitch] (15 to 45
+## degrees) at which they meet so. Gables stepped up the gable walls to just
+## under the halves, framed in timber. {top, pitch} or {} when no pitch meets.
+static func _hinged(out: Array, library: PartLibrary, x: int, y: int, z: int, length: int, depth: int,
+		look: String, pitch: float, seed: int, overhang: int, gable_colour: int) -> Dictionary:
+	var st: Dictionary = ROOFS[look]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var zf: int = z + depth - 1
+	var zb: int = z
+	# A tilting hinge's pin: 14 LDU over its base's foot.
+	var pin_y: float = y * PLATE + 14.0
+	var pf: float = zf * STUD + 10.0
+	var pb: float = zb * STUD + 10.0
+	var span: float = pf - pb
+	# A panel's underside and dressed top over its pin.
+	var t0: float = 10.0
+	var top: float = 34.0
+	var nb: int = -1
+	var a: float = 0.0
+	for n: int in range(2, 24):
+		var s_end: float = STUD * (n - 1) + 10.0
+		var f := func(angle: float) -> float:
+			return -span * sin(angle) + s_end * sin(2.0 * angle) + top * cos(2.0 * angle) - (t0 - 0.5)
+		var lo: float = deg_to_rad(15.0)
+		var hi: float = deg_to_rad(45.0)
+		if float(f.call(lo)) * float(f.call(hi)) > 0.0:
+			continue
+		for _i: int in 60:
+			var mid: float = (lo + hi) * 0.5
+			if float(f.call(lo)) * float(f.call(mid)) <= 0.0:
+				hi = mid
+			else:
+				lo = mid
+		var angle: float = (lo + hi) * 0.5
+		if nb < 0 or absf(rad_to_deg(angle) - pitch) < absf(rad_to_deg(a) - pitch):
+			nb = n
+			a = angle
+	if nb < 0:
+		return {}
+	var s_end: float = STUD * (nb - 1) + 10.0
+	var sa: float = sin(a)
+	var ca: float = cos(a)
+	# The back half's dressed top edge, in the front half's slope distance.
+	var cy: float = pin_y + s_end * sa + top * ca
+	var cz: float = pb + s_end * ca - top * sa
+	var s_c: float = (cy - pin_y) * sa - (cz - pf) * ca
+	var nf: int = ceili(s_c / STUD) + 1
+	var x0: int = x - 1
+	var l: int = length + 2
+	var mix: Array = st["colours"]
+	var hinge_xs: Array = range(x + 1, x + length - 2, 3)
+	for hx: int in hinge_xs:
+		put(out, library, "3937", DBG, hx, y, zf, 0, "roof hinge")
+		put(out, library, "3937", DBG, hx, y, zb, 2, "roof hinge")
+	for front: bool in [false, true]:
+		var n: int = nf if front else nb
+		var row: int = zf if front else zb
+		var local: Array = []
+		var rows: Array = range(row - (n - 1), row + overhang + 1) if front else range(row - overhang, row + n)
+		# A tilting hinge tips one way only: the back's is turned half round.
+		for hx: int in hinge_xs:
+			put(local, library, "3938", DBG, hx, y + 1, row, 0 if front else 2, "roof hinge")
+		var cells: Dictionary = {}
+		for i: int in l:
+			for r: int in rows:
+				cells[Vector2i(x0 + i, r)] = true
+		woven(local, library, cells, y + 3, int(st["under"]), rng, "roof panel")
+		var order: Array = rows.duplicate()
+		order.sort()
+		if front:
+			order.reverse()
+		for k: int in order.size():
+			var r: int = order[k]
+			var up: int = (row - r) if front else (r - row)
+			if (not front and up == n - 1) or (front and STUD * up + 10.0 > s_c - 10.0):
+				# The cap: one run along the top, grille tiles for thatch, tiles
+				# for slate, the front's in the ridge's colour.
+				run(local, library, GRILLE1 if look == "thatch" else TILE1,
+					[[int(st["ridge_colour"]), 1]] if front else mix, x0, y + 5, r, l, true, rng, {}, "ridge")
+				continue
+			_dress(local, library, st, look, x0, l, y + 5, r, 1 if front else 0, rng, k)
+		var tip := Basis(Vector3.RIGHT, a if front else -a)
+		var pin := Vector3(0.0, pin_y, pf if front else pb)
+		for one: Dictionary in local:
+			var at: Transform3D = one["at"]
+			one["at"] = Transform3D(tip * at.basis, tip * (at.origin - pin) + pin)
+			out.append(one)
+	# The gables: up each gable wall to just under the halves, where a half
+	# reaches over the cell (from its eave overhang to its top edge).
+	var s_lo: float = -(10.0 + STUD * overhang)
+	for gx: int in [x, x + length - 1]:
+		for zz: int in range(z, z + depth):
+			var lowest: float = INF
+			for half: Array in [[true, pf, nf], [false, pb, nb]]:
+				var s_hi: float = STUD * (int(half[2]) - 1) + 10.0
+				for zc: float in [zz * STUD, zz * STUD + STUD]:
+					var s: float = (((float(half[1]) - zc) if bool(half[0]) else (zc - float(half[1]))) + t0 * sa) / ca
+					if s >= s_lo and s <= s_hi:
+						lowest = minf(lowest, pin_y + s * sa + t0 * ca)
+			if lowest == INF:
+				continue
+			var plates: int = floori((lowest - 4.5 - y * PLATE) / PLATE)
+			if plates > 0:
+				_gable_column(out, library, gable_colour, gx, y, zz, plates, zz - z, depth)
+	return {"top": ceili((cy + 26.0) / PLATE), "pitch": snappedf(rad_to_deg(a), 0.1)}

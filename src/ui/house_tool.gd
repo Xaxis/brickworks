@@ -49,12 +49,18 @@ var say: Callable = func(_words: String) -> void: pass
 var panel: PanelContainer
 ## "wall", "roof", or "" while another tool is in use.
 var tool: String = ""
-## The wall's look (HouseKit.LOOKS) and height in bricks.
-var look: String = "timber"
+## The wall's style (HouseKit.LOOKS: brick in the colour in hand, unless
+## another was chosen before on this device) and height in bricks.
+var look: String = "brick"
 var courses: int = HouseKit.TWO_STOREYS
-## The roof's look (HouseKit.ROOF_ORDER) and its pitch, plates a stud.
+## The roof's look (HouseKit.ROOF_ORDER) and its pitch: low, medium, steep.
 var roof_look: String = "pantile"
 var rise: int = 2
+
+## Where the last choices are kept on this device (ShellPrefs).
+const KEPT_STYLE := "wall_style"
+const KEPT_ROOF := "roof_style"
+const KEPT_PITCH := "roof_pitch"
 
 ## What was laid, newest last: walls {kind, path, base, courses, look,
 ## colour, openings, seed, toward, ids} and roofs {kind, low, high, y, look,
@@ -86,6 +92,15 @@ var _told: Label
 
 
 func _ready() -> void:
+	var kept: Variant = ShellPrefs.value(KEPT_STYLE)
+	if kept != null and HouseKit.LOOKS.has(str(kept)):
+		look = str(kept)
+	kept = ShellPrefs.value(KEPT_ROOF)
+	if kept != null and HouseKit.ROOFS.has(str(kept)):
+		roof_look = str(kept)
+	kept = ShellPrefs.value(KEPT_PITCH)
+	if kept != null and HouseKit.RISES.has(int(kept)):
+		rise = int(kept)
 	_build_panel()
 	panel.visible = false
 
@@ -397,7 +412,7 @@ func click(pressed: Dictionary) -> void:
 				return
 			var box: Array = _bounds(path)
 			await lay_roof(box[0], box[1], int(record["base"]) + HouseKit.COURSE * int(record["courses"]),
-				_roof_over(box[0], box[1]))
+				_roof_over(box[0], box[1]), _gable_colour(record))
 			return
 		_refuse(tr("Click a room's wall laid with the Wall tool, or drag a box over the tops of walls"))
 		return
@@ -531,9 +546,10 @@ func _relay_wall(record: Dictionary, openings: Array, words: String) -> void:
 ## A roof over walls whose outer corners are [param low] and [param high],
 ## their tops at [param y] plates, as the panel says; [param over] the roof
 ## it lays again, if one.
-func lay_roof(low: Vector2i, high: Vector2i, y: int, over: Dictionary = {}) -> PackedInt64Array:
+func lay_roof(low: Vector2i, high: Vector2i, y: int, over: Dictionary = {}, gable: int = -1) -> PackedInt64Array:
 	refused = ""
 	var record: Dictionary = {"kind": "roof", "low": low, "high": high, "y": y, "look": roof_look, "rise": rise,
+		"gable": gable if gable >= 0 else int(over.get("gable", HouseKit.WHITE)),
 		"seed": int(over.get("seed", 1 + laid.size())), "ids": PackedInt64Array()}
 	return await _lay(record, over.get("ids", PackedInt64Array()),
 		"laid a roof" if over.is_empty() else "laid the roof again")
@@ -558,7 +574,13 @@ func _lay(record: Dictionary, replacing: PackedInt64Array, words: String) -> Pac
 	var skip: Dictionary = {}
 	for id: int in replacing:
 		skip[id] = true
-	var why: String = _room(parts, skip)
+	var own: Dictionary = {}
+	if str(record["kind"]) == "roof":
+		for one: Dictionary in laid:
+			if str(one["kind"]) == "wall" and _standing(one) and _bounds(one["path"]) == [record["low"], record["high"]]:
+				for id: int in one["ids"]:
+					own[id] = true
+	var why: String = _room(parts, skip, own)
 	if not why.is_empty():
 		_busy = false
 		_refuse(why)
@@ -599,7 +621,7 @@ func _layout(record: Dictionary) -> Array:
 		return out["parts"]
 	var why: Array = []
 	var roof: Dictionary = HouseKit.roof(library, record["low"], record["high"], int(record["y"]),
-		str(record["look"]), int(record["rise"]), why, int(record["seed"]))
+		str(record["look"]), int(record["rise"]), why, int(record["seed"]), 1, int(record.get("gable", HouseKit.WHITE)))
 	if roof.is_empty():
 		_refuse(_said(why) if not why.is_empty() else tr("No roof fits there"))
 		return []
@@ -609,29 +631,50 @@ func _layout(record: Dictionary) -> Array:
 ## Why [param parts] cannot go down ("" when they can): each against the
 ## model, bar [param skip], and the ones before it, by the rule a part put
 ## down meets (Builder.room_for, as Pattern.check asks it). A pane in its
-## frame and a door in its own are their frame's.
-func _room(parts: Array, skip: Dictionary) -> String:
+## frame and a door in its own are their frame's. A hinged roof's tipped
+## panels lap each other, ride their hinges and lean over their own room's
+## walls and gables as their sets build them (lib2.hinged_roof, held to the
+## audit), which the lattice's rounded-out covers of a turned part read as
+## clashes: they are asked last, against everything bar those and
+## [param own], the room under them.
+func _room(parts: Array, skip: Dictionary, own: Dictionary = {}) -> String:
 	var standing: Array[int] = []
 	var number: int = -1
 	var why: String = ""
+	var tipped: Array = []
+	var joins: String = builder.joins_section(builder.place_group)
 	for one: Dictionary in parts:
 		var mesh: Lbm.PartMesh = library.mesh_for(str(one["part"]))
 		if mesh == null:
 			why = tr("%s has no shape here") % str(one["part"])
 			break
+		if not BrickLattice.is_square_to_grid((one["at"] as Transform3D).basis):
+			tipped.append(one)
+			continue
 		if not bool(one.get("in", false)) and not builder.room_for(str(one["part"]), one["at"], true, false, 0,
-				skip, true, builder.joins_section(builder.place_group)):
-			var blocker: BrickWorld.Brick = world.get_brick(builder.room_blocker) \
-				if builder.room_blocker > 0 else null
-			why = tr("Not laid: %s is in the way") % (_name_of(blocker.part_id) if blocker != null
-				else tr("the ground or what it lays"))
+				skip, true, joins):
+			why = _blocked()
 			break
 		builder.lattice.occupy_boxes(number, builder.boxes_for(mesh, one["at"]))
 		standing.append(number)
 		number -= 1
+	if why.is_empty() and not tipped.is_empty():
+		var past: Dictionary = skip.merged(own)
+		for id: int in standing:
+			past[id] = true
+		for one: Dictionary in tipped:
+			if not builder.room_for(str(one["part"]), one["at"], true, false, 0, past, true, joins):
+				why = _blocked()
+				break
 	for id: int in standing:
 		builder.lattice.release(id)
 	return why
+
+
+func _blocked() -> String:
+	var blocker: BrickWorld.Brick = world.get_brick(builder.room_blocker) if builder.room_blocker > 0 else null
+	return tr("Not laid: %s is in the way") % (_name_of(blocker.part_id) if blocker != null
+		else tr("the ground or what it lays"))
 
 
 func _name_of(part_id: String) -> String:
@@ -807,7 +850,7 @@ func roof_room() -> void:
 		return
 	var box: Array = _bounds(wall["path"])
 	await lay_roof(box[0], box[1], int(wall["base"]) + HouseKit.COURSE * int(wall["courses"]),
-		_roof_over(box[0], box[1]))
+		_roof_over(box[0], box[1]), _gable_colour(wall))
 
 
 ## Where the wall is seen from, in studs across the plate.
@@ -826,29 +869,44 @@ func set_courses(to: int) -> void:
 	say.call(tr("Walls %d bricks high") % courses)
 
 
+## The wall's style, kept on this device for the next wall.
 func choose_look(to: String) -> void:
 	if HouseKit.LOOKS.has(to):
 		look = to
+		ShellPrefs.put(KEPT_STYLE, to)
 		for i: int in _looks.size():
 			_looks[i].set_pressed_no_signal(HouseKit.LOOKS[i] == look)
 
 
-## The roof's tiles: the roof just laid, still standing, laid again in them.
+## The roof's look: the roof just laid, still standing, laid again in it.
 func choose_roof(to: String) -> void:
 	if not HouseKit.ROOFS.has(to):
 		return
 	roof_look = to
+	ShellPrefs.put(KEPT_ROOF, to)
 	for i: int in _roof_looks.size():
 		_roof_looks[i].set_pressed_no_signal(HouseKit.ROOF_ORDER[i] == roof_look)
 	await _relay_last_roof()
 
 
-## The roof's pitch, plates a stud: the roof just laid laid again at it.
+## The roof's pitch, low, medium or steep: the roof just laid laid again at it.
 func choose_rise(to: int) -> void:
 	rise = clampi(to, 1, 3)
+	ShellPrefs.put(KEPT_PITCH, rise)
 	for i: int in _rises.size():
 		_rises[i].set_pressed_no_signal(HouseKit.RISES[i] == rise)
 	await _relay_last_roof()
+
+
+## A roof's gables in its walls' own: the brick's colour, the timber frame's
+## plaster, the stone's grey.
+static func _gable_colour(wall: Dictionary) -> int:
+	match str(wall.get("look", "brick")):
+		"timber":
+			return HouseKit.WHITE
+		"stone":
+			return HouseKit.LBG
+	return int(wall.get("colour", HouseKit.RED))
 
 
 func _relay_last_roof() -> void:
@@ -883,7 +941,7 @@ func _build_panel() -> void:
 	column.add_child(_wall_box)
 	var look_label := Label.new()
 	look_label.theme_type_variation = &"FieldLabel"
-	look_label.text = tr("Look")
+	look_label.text = tr("Style")
 	_wall_box.add_child(look_label)
 	var words: Array = HouseKit.LOOKS.map(func(one: String) -> String: return tr(str(HouseKit.LOOK_WORDS[one])))
 	_looks = BwSegmented.row_of(_wall_box, words, HouseKit.LOOKS.find(look))

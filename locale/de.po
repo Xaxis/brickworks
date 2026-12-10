@@ -23033,3 +23033,6 @@ msgstr "Wand und Dach"
 
 msgid "Draw walls and lay roofs"
 msgstr "Wände zeichnen und Dächer legen"
+
+msgid "no pitch lets the two halves meet over walls %d studs apart"
+msgstr "bei keiner Neigung treffen sich die beiden Hälften über Wänden mit %d Noppen Abstand"
