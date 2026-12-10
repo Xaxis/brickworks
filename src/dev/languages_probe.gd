@@ -542,11 +542,15 @@ func _gather() -> void:
 	for card: Array in first.cards():
 		_add("first build and tour", str(card[0]), first)
 		_add("first build and tour", str(card[1]), first)
-	# Its line's two quiet buttons, the status line's (firstbuild4: Go went
-	# with the cards).
-	for button: String in ["_skip", "_done"]:
-		_add("first build and tour", (first.get(button) as Button).text, first.get(button))
-		_add("first build and tour", (first.get(button) as Button).tooltip_text, first.get(button))
+	# Its line's quiet buttons, the status line's (firstbuild4: Go went with
+	# the cards), and its end's Keep building and Share it (firstshare: Done
+	# went with them).
+	for button: String in ["_skip", "_keep", "_share"]:
+		var pressed: Button = first.get(button) as Button
+		if not _check("the first build has its %s button" % button.trim_prefix("_"), pressed != null):
+			continue
+		_add("first build and tour", pressed.text, pressed)
+		_add("first build and tour", pressed.tooltip_text, pressed)
 
 	var counts: PackedStringArray = []
 	for kind: String in _words:
