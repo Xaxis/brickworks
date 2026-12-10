@@ -877,6 +877,10 @@
                 "description": "then degrees its +x side lifts",
                 "type": "number"
               },
+              "swivel": {
+                "description": "it swings on one stud (a gate on a 1 x 1 round plate, a door on a turntable): its yaw turns it about the middle of its first stud, not its corner.",
+                "type": "boolean"
+              },
               "within": {
                 "description": "the section this one is built in: x, y, z (and its hinge's base) are then that section's own coordinates, and it goes where it goes. Panels hinged on panels, a chain round a dome.",
                 "type": "string"
@@ -1899,6 +1903,10 @@
               "roll": {
                 "description": "then degrees its +x side lifts",
                 "type": "number"
+              },
+              "swivel": {
+                "description": "it swings on one stud (a gate on a 1 x 1 round plate, a door on a turntable): its yaw turns it about the middle of its first stud, not its corner.",
+                "type": "boolean"
               },
               "within": {
                 "description": "the section this one is built in: x, y, z (and its hinge's base) are then that section's own coordinates, and it goes where it goes. Panels hinged on panels, a chain round a dome.",
@@ -3169,6 +3177,10 @@
                 "description": "then degrees its +x side lifts",
                 "type": "number"
               },
+              "swivel": {
+                "description": "it swings on one stud (a gate on a 1 x 1 round plate, a door on a turntable): its yaw turns it about the middle of its first stud, not its corner.",
+                "type": "boolean"
+              },
               "within": {
                 "description": "the section this one is built in: x, y, z (and its hinge's base) are then that section's own coordinates, and it goes where it goes. Panels hinged on panels, a chain round a dome.",
                 "type": "string"
@@ -3263,7 +3275,7 @@
       "readOnlyHint": false,
       "title": "Add a minifigure"
     },
-    "description": "Stand a minifigure in the model, made from real parts in their real places: who lives in it, guards it, works in it — or the subject itself, where the brief asks for a person at minifigure scale (a pilot, a knight on a horse). Add them once what they stand on is built — submitting a whole new design replaces them. Each slot takes a part number or a few words matched against the names of the parts made for it (\"wizard hat\", \"long beard\", \"robe\", \"staff\"); leave a slot out for a plain one. It stands on whatever is highest under its feet, two studs side by side, and is refused if something is in the way or its feet would be on a slope's slant; a refusal names the nearest clear spot. Its parts are not counted in the model's variety, as a set's figures are not.",
+    "description": "Stand a minifigure in the model, made from real parts in their real places: who lives in it, guards it, works in it — or the subject itself, where the brief asks for a person at minifigure scale (a pilot, a knight on a horse). Add them once what they stand on is built — submitting a whole new design replaces them. Each slot takes a part number or a few words matched against the names of the parts made for it (\"wizard hat\", \"long beard\", \"robe\", \"staff\"); leave a slot out for a plain one. It stands on whatever is highest under its feet, two studs side by side, and is refused if something is in the way or its feet would be on a slope's slant; a refusal names the nearest clear spot. Where only what a hand holds is in the way, it stands with empty hands and says what it let go and why. Its parts are not counted in the model's variety, as a set's figures are not.",
     "input_schema": {
       "additionalProperties": false,
       "properties": {
@@ -4172,6 +4184,10 @@
               "roll": {
                 "description": "then degrees its +x side lifts",
                 "type": "number"
+              },
+              "swivel": {
+                "description": "it swings on one stud (a gate on a 1 x 1 round plate, a door on a turntable): its yaw turns it about the middle of its first stud, not its corner.",
+                "type": "boolean"
               },
               "within": {
                 "description": "the section this one is built in: x, y, z (and its hinge's base) are then that section's own coordinates, and it goes where it goes. Panels hinged on panels, a chain round a dome.",
