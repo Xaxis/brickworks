@@ -98,6 +98,8 @@ console.log(JSON.stringify({ one, two, narrow, de, none: [none.status, none.body
     assert '<ol class="pager-pages">' in one and 'href="/library?theme=Star%20Wars&amp;page=2" rel="next"' in one
     assert 'data-pages="2" data-total="32"' in one and ">32 sets</p>" in one
     # Every set of the theme by year, each its number and name a link: 32, none of another theme.
+    # (Said with its theme, so web/library.js hides it when another theme is asked in place.)
+    assert 'aria-labelledby="set-years-h" data-list="sets" data-theme="Star Wars"' in one
     years = one.split('id="set-years-h"')[1].split("</section>")[0]
     assert "Every Star Wars set, by year" in years and "<h3>2007</h3>" in years
     assert len(re.findall(r'<li><a href="/library/set/', years)) == 32

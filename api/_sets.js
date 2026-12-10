@@ -745,7 +745,8 @@ export function yearsHtml(sets, theme, at = "") {
   }
   if (!by.size) return "";
   const said = path.map(themeSaid).join(" > ");
-  return `<section class="wrap wide set-years" aria-labelledby="set-years-h" data-list="sets">`
+  // Its theme said as web/library.js asks it, which hides it for another.
+  return `<section class="wrap wide set-years" aria-labelledby="set-years-h" data-list="sets" data-theme="${escapeHtml(path.join(" > "))}">`
     + "<style>.set-years h3{margin:var(--s-4) 0 var(--s-2);font-size:var(--t-body)}"
     + ".set-years .set-index{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);margin:0;padding:0;list-style:none;font-size:var(--t-small)}</style>"
     + `<h2 id="set-years-h">${asText(say("Every {theme} set, by year", { theme: said }))}</h2>`
