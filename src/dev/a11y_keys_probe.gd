@@ -122,10 +122,12 @@ func _run() -> void:
 	# the toolbar's "Select" was the Tools menu's "Select tool" (cmdregistry).
 	# The frame's bar begins with it (toolcolumn): Shift+Tab walks back to it
 	# from the tool Right went on to; the old bar had it further on.
+	# Known by its key, V: the frame's bar says it in its own short word
+	# (Commands.SHORT, "Select, V"), the old bar its menu row's.
 	var select: Control = null
 	for _n: int in 40:
 		var on: Control = _focused()
-		if on != null and on.accessibility_name == "Select tool, V":
+		if on != null and on.accessibility_name.begins_with("Select") and on.accessibility_name.ends_with(", V"):
 			select = on
 			break
 		await _key(KEY_TAB, bar != _shell.toolbar)
@@ -232,7 +234,16 @@ func _way_in(live: bool) -> void:
 		await account.changed
 	await _frames(10)
 	# The studio is anybody's (trystudio): the screen is up only once an act
-	# asks for the account, as Account's own face pressed signed out does.
+	# asks for the account, as Account's own face pressed signed out does. A
+	# stranger's first visit is welcomed first (a dialog over the frame, which
+	# keeps the keys while it shows), and put away, as gate_probe has it.
+	for _n: int in 240:
+		var welcome: RefCounted = _main.get("_welcome_shown")
+		if welcome != null and bool(welcome.call("is_open")):
+			welcome.call("put_away")
+			break
+		await process_frame
+	await _frames(10)
 	var asking: Callable = func() -> void: await account.ask_for("account")
 	asking.call()
 	await _frames(10)
