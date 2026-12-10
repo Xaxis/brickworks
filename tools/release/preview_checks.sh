@@ -654,6 +654,12 @@ declare -A CMD=(
   # said so: "the API's database needs supabase/together_big.sql").
   [together_probe]="tools/web/together_probe.mjs --url=$P"
   [together]="tools/web/together_flow.mjs --url=$P --out=$S/${TAG}_together"
+  # A Build together link's own page (invitepage): signed out at 390 and 1280
+  # in both themes, whose build of what with Join the build, the model in 3D;
+  # its no-store, noindex and no-referrer; Join into the studio's way in
+  # naming the inviter and the build, signed in by the code and in the
+  # session with every part; removed, under 13, made up and ended said so.
+  [invite]="tools/web/invite_flow.mjs --url=$P --out=$S/${TAG}_invite"
   # pointat (APP_UX8 #17): a part pointed out by Alt+W in a room of two
   # tabs, drawn in the other within 500 ms (p95 of 20) with the pointer's
   # name, gone after 5 s or on the pointer's Esc, put away by the other's

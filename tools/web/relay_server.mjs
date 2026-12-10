@@ -289,7 +289,9 @@ const MAPPED = [
 const PAGES = [[/^\/oauth\/authorize\/?$/, "authorize.html"], [/^\/gallery\/?$/, "gallery.html"],
   [/^\/profile\/?$/, "profile.html"], [/^\/settings\/?$/, "settings.html"],
   // A build being watched (buildlive), its name read by the page itself.
-  [/^\/live\/[A-Za-z0-9]{12}\/?$/, "live.html"]];
+  [/^\/live\/[A-Za-z0-9]{12}\/?$/, "live.html"],
+  // A Build together link's own page (invitepage), its secret read by the page.
+  [/^\/together\/[A-Za-z0-9_-]{32}\/?$/, "together.html"]];
 // .mjs as the host serves it: a module script, which a browser refuses as
 // anything else (orangecheck's button, web/oc-button.mjs).
 const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript", mjs: "text/javascript", svg: "image/svg+xml",
@@ -334,6 +336,7 @@ function page(pathname) {
     const rest = (lang[2] || "/").replace(/\/$/, "") || "/";
     const copy = rest === "/" ? "index.html" : rest === "/oauth/authorize" ? "oauth/authorize.html"
       : /^\/live\/[A-Za-z0-9]{12}$/.test(rest) ? "live.html"
+      : /^\/together\/[A-Za-z0-9_-]{32}$/.test(rest) ? "together.html"
       : /^\/[a-z0-9_-]+\.[a-z]+$/.test(rest) ? rest.slice(1) : `${rest.slice(1)}.html`;
     if (!/^(?:oauth\/)?[a-z0-9_-]+\.[a-z]+$/.test(copy)) return null;
     // A site put together as the deploy does it (--static=DIR, tools/site.py

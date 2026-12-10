@@ -60,6 +60,11 @@ BwToast.
   the panel across itself (`TouchSizing.fit_sheet`, `BwSheet.body_across`;
   designreds, 12-09): long lines wrapped, rows wider than the sheet let
   flow, least widths held to it, again as rows come into it while it is up.
+  A flowed row's children are moved into an HFlowContainer inside it, so a
+  panel holds each row's label and controls itself, never `row.get_child(n)`
+  (reds6: Settings threw a script error at 150%; Render's saved views, the
+  share view's seats, Build it's chips and the parts list's swaps read the
+  same way; `tools/probe.sh rowflow` flows each and reads it).
 
 ## Recipes
 
