@@ -20,8 +20,8 @@ const Folds := preload("res://src/ui/studio/folds.gd")
 
 ## The rows, in the layout's order: each a group of commands, the pickers
 ## between the second and the last.
-const TOOLS: Array[String] = ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
-	"mode_connect"]
+const TOOLS: Array[String] = ["mode_select", "mode_place", "mode_wall", "mode_roof", "mode_move",
+	"mode_rotate", "mode_hinge", "mode_connect"]
 const EDITS: Array[String] = ["mode_paint", "mode_clone", "mode_hide", "mode_delete"]
 ## Booklet opens the Booklet's page tools beside the model (stepsbar), Print
 ## instructions… among them; it printed at once.

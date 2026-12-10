@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e2e5ec" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The studio's one icon set (docs/STUDIO_LAYOUT.md). A pitched roof over walls. -->
+  <path d="M2 11.5 12 4l10 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/>
+</svg>

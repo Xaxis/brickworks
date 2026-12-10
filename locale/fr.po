@@ -22849,3 +22849,186 @@ msgstr "Votre commentaire va sur la page du modèle avec votre nom, et les répo
 
 msgid "Another model was opened meanwhile: press it again on the model you want."
 msgstr "Un autre modèle a été ouvert entre-temps : appuyez à nouveau sur le modèle voulu."
+
+msgid "Wall"
+msgstr "Mur"
+
+msgid "Roof"
+msgstr "Toit"
+
+msgid "Wall tool"
+msgstr "Outil Mur"
+
+msgid "Roof tool"
+msgstr "Outil Toit"
+
+msgid "Drag on the plate to draw a wall, round a corner for an L, Shift-drag for a room; click a wall for a window, low down for a door"
+msgstr "Faites glisser sur la plaque pour tracer un mur, autour d'un angle pour un L, avec Maj pour une pièce ; cliquez un mur pour une fenêtre, tout en bas pour une porte"
+
+msgid "Click a room's wall to lay a roof over it, or drag a box over the tops of walls"
+msgstr "Cliquez le mur d'une pièce pour poser un toit dessus, ou tracez un cadre sur le haut des murs"
+
+msgid "Drag on the plate to draw a wall; round a corner for an L, Shift-drag for a room. Click a wall for a window in that bay, low down for a door. The wheel or a number sets its height."
+msgstr "Faites glisser sur la plaque pour tracer un mur ; autour d'un angle pour un L, avec Maj pour une pièce. Cliquez un mur pour une fenêtre dans cette travée, tout en bas pour une porte. La molette ou un nombre règle sa hauteur."
+
+msgid "Click a room's wall to lay a roof over it, or drag a box over the tops of walls. Choose its tiles and pitch here: the roof just laid takes them."
+msgstr "Cliquez le mur d'une pièce pour poser un toit dessus, ou tracez un cadre sur le haut des murs. Choisissez ici ses tuiles et sa pente : le toit qui vient d'être posé les prend."
+
+msgid "Height: %s…"
+msgstr "Hauteur : %s…"
+
+msgid "Roof over %d x %d studs: let go to lay it"
+msgstr "Toit sur %d x %d tenons : relâchez pour le poser"
+
+msgid "Wall %s studs, %d bricks high: let go to lay it. Shift for a room; the wheel or a number for its height"
+msgstr "Mur de %s tenons, %d briques de haut : relâchez pour le poser. Maj pour une pièce ; la molette ou un nombre pour sa hauteur"
+
+msgid "A roof goes over a room: carry the wall round to where it began first"
+msgstr "Un toit se pose sur une pièce : faites d'abord le tour du mur jusqu'à son départ"
+
+msgid "Click a room's wall laid with the Wall tool, or drag a box over the tops of walls"
+msgstr "Cliquez le mur d'une pièce posé avec l'outil Mur, ou tracez un cadre sur le haut des murs"
+
+msgid "Click a wall laid with the Wall tool to put a window or door in it"
+msgstr "Cliquez un mur posé avec l'outil Mur pour y mettre une fenêtre ou une porte"
+
+msgid "No %s here: %s"
+msgstr "Pas de %s ici : %s"
+
+msgid "No %s here: a %s is there already"
+msgstr "Pas de %s ici : il y a déjà une %s"
+
+msgctxt "opening"
+msgid "window"
+msgstr "fenêtre"
+
+msgctxt "opening"
+msgid "door"
+msgstr "porte"
+
+msgid "Drag further to draw a wall"
+msgstr "Faites glisser plus loin pour tracer un mur"
+
+msgid "Could not fetch the parts for it; try again"
+msgstr "Impossible de charger ses pièces ; réessayez"
+
+msgid "%s: %d parts, %d bricks high"
+msgstr "%s : %d pièces, %d briques de haut"
+
+msgid "%s: %d parts"
+msgstr "%s : %d pièces"
+
+msgid "No roof fits there"
+msgstr "Aucun toit ne va là"
+
+msgid "%s has no shape here"
+msgstr "%s n'a pas de forme ici"
+
+msgid "Not laid: %s is in the way"
+msgstr "Pas posé : %s gêne"
+
+msgid "the ground or what it lays"
+msgstr "le sol ou ce qu'il pose"
+
+msgid "Fetching %d parts…"
+msgstr "Chargement de %d pièces…"
+
+msgid "Walls %d bricks high"
+msgstr "Murs de %d briques de haut"
+
+msgid "%d bricks high"
+msgstr "%d briques de haut"
+
+msgid "Height"
+msgstr "Hauteur"
+
+msgctxt "roof"
+msgid "Tiles"
+msgstr "Tuiles"
+
+msgid "Pitch"
+msgstr "Pente"
+
+msgid "A brick lower"
+msgstr "Une brique plus bas"
+
+msgid "A brick higher"
+msgstr "Une brique plus haut"
+
+msgid "put in a %s"
+msgstr "%s posée"
+
+msgid "took out a %s"
+msgstr "%s retirée"
+
+msgid "put in a window"
+msgstr "fenêtre posée"
+
+msgid "put in a door"
+msgstr "porte posée"
+
+msgid "took out a window"
+msgstr "fenêtre retirée"
+
+msgid "took out a door"
+msgstr "porte retirée"
+
+msgid "drew a room"
+msgstr "pièce tracée"
+
+msgid "drew a wall"
+msgstr "mur tracé"
+
+msgid "laid a roof"
+msgstr "toit posé"
+
+msgid "laid the roof again"
+msgstr "toit reposé"
+
+msgid "the wall is %d bricks high: a %s needs %d, and a course over it"
+msgstr "le mur fait %d briques de haut : une %s en demande %d, et une rangée au-dessus"
+
+msgid "this bay is %d studs wide: a %s needs %d"
+msgstr "cette travée fait %d tenons de large : une %s en demande %d"
+
+msgid "this wall is %d studs long: a %s needs %d and a stud each side"
+msgstr "ce mur fait %d tenons de long : une %s en demande %d et un tenon de chaque côté"
+
+msgid "that is not on a wall"
+msgstr "ce n'est pas sur un mur"
+
+msgid "a roof goes over walls at least 4 studs each way (these are %d x %d)"
+msgstr "un toit se pose sur des murs d'au moins 4 tenons dans chaque sens (ceux-ci font %d x %d)"
+
+msgid "a roof needs an even number of studs across its ridge: these walls are %d x %d"
+msgstr "un toit demande un nombre pair de tenons en travers du faîte : ces murs font %d x %d"
+
+msgid "Timber frame"
+msgstr "Colombages"
+
+msgid "Stone"
+msgstr "Pierre"
+
+msgid "Pantile"
+msgstr "Tuiles canal"
+
+msgid "Slate"
+msgstr "Ardoise"
+
+msgid "Thatch"
+msgstr "Chaume"
+
+msgid "Low"
+msgstr "Faible"
+
+msgid "Medium"
+msgstr "Moyenne"
+
+msgid "Steep"
+msgstr "Forte"
+
+msgid "Wall and roof"
+msgstr "Mur et toit"
+
+msgid "Draw walls and lay roofs"
+msgstr "Tracer des murs et poser des toits"

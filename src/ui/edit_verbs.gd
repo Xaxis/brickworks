@@ -1515,7 +1515,9 @@ func unlock_all() -> int:
 ## so turning one brick was three gestures: Shift-click it, press R, press
 ## Escape. Studio and Mecabricks both have tools a click acts through.
 const MODES: Array[String] = ["select", "place", "move", "rotate", "hinge", "connect",
-	"clone", "paint", "hide", "delete", "orbit", "pan", "zoom"]
+	"clone", "paint", "hide", "delete", "orbit", "pan", "zoom",
+	# A wall drawn as a line and a roof laid over it (HouseTool, wallroof).
+	"wall", "roof"]
 ## Select is where the app rests, as Studio does: nothing in hand, a click
 ## picks a part out and a drag moves it. A part chosen from the bin (or Q,
 ## or Alt-click on one in the model) is in hand — "place" — until Escape

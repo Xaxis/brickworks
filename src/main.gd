@@ -746,6 +746,8 @@ var _exports_made: Node = null
 var _measure: Node3D = null
 ## Laying a hose, a tube or a chain: src/ui/flex_tool.gd.
 var _flex: FlexTool
+## The Wall and Roof tools (wallroof).
+var _house: HouseTool
 ## The assistant (src/ai/assistant.gd, a Later class): made the first time
 ## anything asks for it once the window is built, wired as it is made
 ## (_make_assistant). A first screen never asks.
@@ -10078,6 +10080,20 @@ func _build_ui() -> void:
 	_give_fold(_flex.panel)
 	_flex.panel.visibility_changed.connect(_tool_column_shown)
 	_flex.changed.connect(_on_model_edited)
+	# The Wall and Roof tools (wallroof): on while their mode is.
+	_house = HouseTool.new()
+	_house.world = _world
+	_house.builder = _builder
+	_house.library = _library
+	_house.camera = _camera
+	_house.verbs = _verbs
+	_house.say = _bar.say
+	add_child(_house)
+	_tool_panels.add_child(_house.panel)
+	_give_fold(_house.panel)
+	_house.panel.visibility_changed.connect(_tool_column_shown)
+	_house.changed.connect(_on_model_edited)
+	_verbs.mode_changed.connect(_house.set_tool)
 	_make_grab_drag()
 
 	# Asked (a BwDialog) when a model opened with parts a fraction of a stud
@@ -13212,6 +13228,7 @@ func _tool_tab() -> Array:
 	var known: Array = [[_simulate_made, "Simulate", "Simulate mechanism"],
 		[_pose_made, "Motions", "The model's motions"],
 		[_flex.panel if _flex != null else null, "Hose", "Hose, cable or chain"],
+		[_house.panel if _house != null else null, "Wall and roof", "Draw walls and lay roofs"],
 		[_hidden_colours_made, "Hidden colours", "Colour the hidden parts"],
 		[_shell.stress.panel if _shell != null else null, "Stress", "How much each joint carries"],
 		[_finish_made, "Finish", "Finish surfaces"],
@@ -13231,6 +13248,9 @@ func _close_tools() -> void:
 			continue
 		if _flex != null and panel == _flex.panel:
 			_flex.leave()
+			continue
+		if _house != null and panel == _house.panel:
+			_verbs.set_mode("select")
 			continue
 		var close: Button = _tool_close_of(panel as Control)
 		if close != null:
@@ -13888,6 +13908,7 @@ func _tool_items() -> Array:
 	var known: Array = [[_simulate_made, "simulate", "pulse", "Simulate mechanism"],
 		[_pose_made, "pose", "rotate", "Motions"],
 		[_flex.panel if _flex != null else null, "flex", "wand", "Hose, cable or chain"],
+		[_house.panel if _house != null else null, "house", "home", "Wall and roof"],
 		[_hidden_colours_made, "hidden_colours", "paint", "Colour the hidden parts"],
 		[_shell.stress.panel if _shell != null else null, "stress", "pulse", "Stress"],
 		[_finish_made, "finish", "paint", "Finish surfaces"],
@@ -17460,6 +17481,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_builder.hide_preview()
 		return
 	if _flex != null and _flex.takes(event):
+		_builder.hide_preview()
+		return
+	if _house != null and _house.takes(event):
 		_builder.hide_preview()
 		return
 	# Touch handles only what a mouse has no gesture for: holding a

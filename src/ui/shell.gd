@@ -1761,6 +1761,11 @@ func _define() -> void:
 			["hinge", "Hinge", 0, "Click a part on a hinge, clip or turntable to swing it about the joint"],
 			["connect", "Connect", KEY_N,
 				"A point on the part, then the point it goes on: with a part in hand, click the pin, hole or bar it goes on by, then the one it goes on. With nothing in hand, click a part of the model first"],
+			# wallroof: a house drawn, not stacked a brick at a time (HouseTool).
+			["wall", "Wall", SHIFT | KEY_W,
+				"Drag on the plate to draw a wall, round a corner for an L, Shift-drag for a room; click a wall for a window, low down for a door"],
+			["roof", "Roof", SHIFT | KEY_U,
+				"Click a room's wall to lay a roof over it, or drag a box over the tops of walls"],
 			["clone", "Clone", 0, "Click a part to hold a copy of it, then click where the copy goes"],
 			["paint", "Paint", 0, "Click a part to paint it the colour in hand"],
 			["hide", "Hide", 0, "Click a part to hide it, to reach what is behind it"],
