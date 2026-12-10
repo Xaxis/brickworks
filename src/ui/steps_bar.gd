@@ -4142,7 +4142,7 @@ func _build_find(row: Container, column: Container) -> void:
 	# Enter again goes to the next, so the field stays being typed in (and
 	# keeps the keys: FocusGuard lets a field go on Enter).
 	_find.keep_editing_on_text_submit = true
-	_find.set_meta("keep_focus_on_enter", true)
+	_find.set_meta(FocusGuard.KEEP_ON_ENTER, true)
 	# Escape empties it and keeps the keys for the next words, as the
 	# library's search does, and empty is any field's Escape (FocusGuard:
 	# given on, the first Escape had put the timeline away with the find).

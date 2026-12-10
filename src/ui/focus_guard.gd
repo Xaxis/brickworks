@@ -28,6 +28,9 @@ extends Node
 
 ## Marks a control that Tab and the arrows reach, and a click does not keep.
 const BY_KEYBOARD := &"by_keyboard"
+## Marks a field that keeps the keys after Enter: the steps' search (Enter
+## goes to the next) and Build together's chat (the next line typed on).
+const KEEP_ON_ENTER := &"keep_focus_on_enter"
 ## The group of what lies over the frame and has the keys while it shows: the
 ## sign-in screen, and every dialog Main insets over the model. Tab and F6 go
 ## into the one showing rather than the frame behind it, and Tab in one of
@@ -242,7 +245,7 @@ func _kept(text: String, field: LineEdit) -> void:
 
 func _submitted(_text: String, field: LineEdit) -> void:
 	if is_instance_valid(field) and field.has_focus() \
-			and not bool(field.get_meta("keep_focus_on_enter", false)):
+			and not bool(field.get_meta(KEEP_ON_ENTER, false)):
 		field.release_focus()
 
 
