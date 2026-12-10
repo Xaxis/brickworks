@@ -4,14 +4,16 @@
 ## saved met "Welcome to Brickworks · Build your first model" over a bare
 ## plate: no name, none of the account's models, and Ctrl+O did nothing.
 ##
-##   PROBE_SIZE=1440x900 tools/probe.sh welcomeback_probe -- --pictures=DIR
-##   PROBE_SIZE=390x844 tools/probe.sh welcomeback_probe -- --light --pictures=DIR
-##   godot --path . --resolution 1440x900 --script src/dev/welcomeback_probe.gd -- --pictures=DIR
+##   PROBE_SIZE=1440x900 tools/probe.sh welcomeback_probe -- --signed-in --pictures=DIR
+##   PROBE_SIZE=390x844 tools/probe.sh welcomeback_probe -- --signed-in --light --pictures=DIR
+##   godot --path . --resolution 1440x900 --script src/dev/welcomeback_probe.gd -- --signed-in --pictures=DIR
 ##
 ## No network: the deployment is a port nobody answers, and the session is
 ## one kept on this device (Account.where, a file of the probe's own), so the
 ## start lets the builder in at once as a returning one is, with the face the
-## account panel kept for them (AccountPanel.KEPT). FakeShared answers as
+## account panel kept for them (AccountPanel.KEPT). --signed-in is the app's
+## own (Main._gate_wanted): the window reads the session kept, as a person's
+## does, where a probe's otherwise starts signed out. FakeShared answers as
 ## api/share.js ?op=mine (two links of theirs) and ?op=fetch.
 ## (a) Signed in with nothing saved here and nothing kept with the account:
 ##     Welcome back (StudioStart), never the first visit's card (FirstWelcome).
@@ -63,6 +65,10 @@ func _run() -> void:
 		"a phone" if touch else "a desktop", "light" if light else "dark"])
 	if DirAccess.dir_exists_absolute(ModelStore.SAVE_DIR) and not DirAccess.get_files_at(ModelStore.SAVE_DIR).is_empty():
 		_check(false, "a data folder with no saved model: run it through tools/probe.sh")
+		_finish()
+		return
+	if not OS.get_cmdline_user_args().has("--signed-in"):
+		_check(false, "run with -- --signed-in, so the window reads the session kept (its header)")
 		_finish()
 		return
 	# A session kept on this device, and the face kept for it: a returning

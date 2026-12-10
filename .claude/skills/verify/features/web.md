@@ -10936,9 +10936,10 @@ and Open… at its head (`start_new`, `start_open` -> File, Open), Continue's
 (`GET /api/share?op=mine`, `StudioStart._ask_mine`, tiles `start_shared_N`),
 each opened as their own at its link (`Main._start_copy(id, true)`: its
 `share_id` kept, no remix credit, so Publish updates it).
-`welcomeback_probe` (windowed; a session kept on the device, the face kept
-for it, FakeShared's `mine`; PROBE_SIZE 1440x900, 390x844 `--light`) checks
-it. In a window, with a stand-in server:
+`welcomeback_probe -- --signed-in` (windowed; `--signed-in` makes the window
+read the session kept, a file of the probe's own, as a person's does; the
+face kept for it, FakeShared's `mine`; PROBE_SIZE 1440x900, 390x844
+`--light`) checks it. In a window, with a stand-in server:
 
 ```sh
 tools/probe.sh studio_start_probe -- --pictures=shots/studio_start

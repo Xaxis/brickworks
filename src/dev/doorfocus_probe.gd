@@ -109,7 +109,10 @@ func _run() -> void:
 	print("\n(d) Escape")
 	await _key(KEY_ESCAPE, false)
 	await _a_while(20)
-	_check(dialog.is_shown(), "the Welcome under the door is still there")
+	_check(is_instance_valid(dialog) and dialog.is_shown(), "the Welcome under the door is still there")
+	if not is_instance_valid(dialog):
+		_finish()
+		return
 
 	print("\n(e) Not now")
 	var door: Dictionary = gate.controls_by_name()
