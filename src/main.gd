@@ -13275,6 +13275,11 @@ func _seat_tools() -> bool:
 		_tool_column.visible = false
 		_tool_column.theme_type_variation = &"FrameLeft"
 		_tool_column.custom_minimum_size.x = SIMULATE_WIDTH
+		# Its own width again, as it was made: the right column's lend gives
+		# it the column's whole width (EXPAND_FILL), and kept beside the model
+		# it took half the row from the model's room, so the Booklet's page
+		# was drawn 612 of 1440 wide where it had been 826 (reds9, bookletws).
+		_tool_column.size_flags_horizontal = Control.SIZE_FILL
 		var beside: Control = _bin_dock.get_parent() as Control
 		beside.add_child(_tool_column)
 		beside.move_child(_tool_column, _bin_dock.get_index() + 1)
