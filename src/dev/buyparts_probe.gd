@@ -158,10 +158,12 @@ func _run() -> void:
 		priced and float(_times["cold_s"]) <= COLD_MOST_S)
 	_check("each row's Price says something", _rows_said(list))
 	var calls: int = int(after["calls"]) - int(before["calls"])
-	_check("one call a lot (%d calls for %d lots asked), none refused (%d) or badly signed (%d), %d at most in a second" % [
+	# One call a lot at most: two lots BrickLink numbers alike are asked once.
+	_check("a call a lot at most (%d calls for %d lots), none refused (%d) or badly signed (%d), %d at most in a second" % [
 		calls, int(result.get("priced", 0)) + int(result.get("none", 0)), int(after["refused"]) - int(before["refused"]),
 		int(after["unsigned"]) - int(before["unsigned"]), int(after["most_in_a_second"])],
-		calls == int(result.get("priced", 0)) + int(result.get("none", 0)) and int(after["refused"]) == int(before["refused"])
+		calls > 0 and calls <= int(result.get("priced", 0)) + int(result.get("none", 0))
+		and int(after["refused"]) == int(before["refused"])
 		and int(after["unsigned"]) == int(before["unsigned"]) and int(after["most_in_a_second"]) <= ShopPrices.PER_SECOND)
 	var row_words: String = (list.controls_by_name()["parts_cost"] as Button).text
 	_check("the row says the total: \"%s\"" % row_words, row_words.contains(" at BrickLink"))

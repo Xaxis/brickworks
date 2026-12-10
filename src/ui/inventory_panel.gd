@@ -1782,7 +1782,9 @@ func show_costs() -> void:
 	for lot: Inventory.Lot in _stock.lots:
 		var key: String = "%s/%d" % [lot.part_id, lot.color_code]
 		if float(per_lot.get(key, -1.0)) > 0.0:
-			each[key] = float(per_lot[key]) / lot.count
+			# A part's share by the bricks it is drawn as (a hose is one piece
+			# of many), so the steps' costs add to the lot's.
+			each[key] = float(per_lot[key]) / maxi(1, lot.bricks.size())
 	# Sub-models: each brick's group, "" for the model's own.
 	var groups: Dictionary = {}         ## group -> [cost, pieces, brick ids]
 	var key_of: Dictionary = {}         ## brick id -> its lot key

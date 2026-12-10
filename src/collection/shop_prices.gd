@@ -93,7 +93,14 @@ static func of(tree: SceneTree) -> ShopPrices:
 static func has_keys() -> bool:
 	if _keys_read:
 		return not _keys.is_empty()
-	return KeyStore.kept(KEY_FILE)
+	# Asked once a run (every row of a parts list asks it).
+	if _kept < 0:
+		_kept = 1 if KeyStore.kept(KEY_FILE) else 0
+	return _kept == 1
+
+
+## Whether KeyStore holds keys, as first asked (-1 not yet).
+static var _kept: int = -1
 
 
 ## The keys as kept, or {}.
@@ -344,6 +351,9 @@ func _pace() -> void:
 ## once, a second after the last went and never beside another's: each
 ## {status, body} in its order. Counted against the day's calls.
 func send(batch: Array) -> Array:
+	# Made by of() a frame ago at most: its requests go once it is in the tree.
+	while not is_inside_tree():
+		await (Engine.get_main_loop() as SceneTree).process_frame
 	while _sending:
 		await get_tree().process_frame
 	_sending = true

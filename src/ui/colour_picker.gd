@@ -332,9 +332,8 @@ func _price_marks(info: PartLibrary.PartInfo, colours: Array) -> Dictionary:
 	if not ShopPrices.has_keys() or not is_inside_tree():
 		return {}
 	var prices: ShopPrices = ShopPrices.of(get_tree())
-	var item: String = library.by_shop(info.id)
-	if item.is_empty():
-		item = info.id
+	# The number BrickLink sells it under, as the wanted list writes it.
+	var item: String = library.shop_part(info.id, "BrickLink")
 	var out: Dictionary = {}
 	var each: Array = []
 	var asked: Array = []

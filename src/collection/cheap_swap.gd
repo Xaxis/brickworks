@@ -129,9 +129,7 @@ func _want(asked: Array, stock_lot: Inventory.Lot, part: String, colour: int) ->
 func _item(stock_lot: Inventory.Lot, part: String, colour: int) -> Array:
 	var bricklink: int = library.bricklink_colour(colour)
 	var item: String = stock_lot.bricklink_id if part == stock_lot.part_id and not stock_lot.bricklink_id.is_empty() \
-		else library.by_shop(part)
-	if item.is_empty():
-		item = part
+		else library.shop_part(part, "BrickLink")
 	if bricklink < 0 or RegEx.create_from_string(ShopPrices.ITEM_SHAPE).search(item) == null:
 		return []
 	return [item, bricklink]
