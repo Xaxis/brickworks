@@ -363,8 +363,18 @@ async function dragSection(view) {
   await fenced(page);
   got.steady_ms = Math.round((await now()) - steadyFrom);
   got.steady_moves = sent.length;
-  got.steady_drawn = (await since(steadyFrom)).filter(([, , g]) => g > 1).length;
+  const steadyDrawn = (await since(steadyFrom)).filter(([, , g]) => g > 1);
+  got.steady_drawn = steadyDrawn.length;
   got.steady_frame_ms = Math.round(got.steady_ms / Math.max(1, got.steady_drawn));
+  // ...and the time from each drawn frame to the next while the moves came:
+  // how often the picture moved.
+  const gaps = [];
+  for (let k = 1; k < steadyDrawn.length; k++) {
+    if (steadyDrawn[k][0] - steadyFrom <= steadyFor) gaps.push(steadyDrawn[k][0] - steadyDrawn[k - 1][0]);
+  }
+  gaps.sort((a, b) => a - b);
+  got.steady_gap_median_ms = gaps.length ? Math.round(gaps[Math.floor(gaps.length / 2)]) : null;
+  got.steady_gap_p95_ms = gaps.length ? Math.round(gaps[Math.min(gaps.length - 1, Math.ceil(gaps.length * 0.95) - 1)]) : null;
   got.freeze_after = (await state()).freeze || null;
   const letGo = await now();
   await page.mouse.up();
