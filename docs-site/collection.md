@@ -112,6 +112,10 @@ Your keys stay on your device. Brickworks signs each call there, so the two secr
 
 <!-- covers
 ui:prices with your own keys
+ui:settings shops
+ui:make it cheaper
+lib:shop prices
+api:/api/collection?op=shops
 -->
 
 ## Make a model easier to buy {#rare}

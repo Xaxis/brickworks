@@ -398,39 +398,29 @@ func _send(batch: Array) -> Array:
 	return out
 
 
+## One call straight to BrickLink (the desktop), through PageFetch as every
+## request of the app's goes.
 func _direct(call: Dictionary, n: int, done: Callable) -> void:
-	var request := HTTPRequest.new()
-	request.timeout = CALL_SECONDS
-	add_child(request)
 	var origin: String = origin_for_checks if not origin_for_checks.is_empty() else ORIGIN
-	var failed: int = request.request(origin + BASE + str(call["path"]),
-		PackedStringArray(["Authorization: " + str(call["auth"]), "Accept: application/json"]))
-	if failed != OK:
-		request.queue_free()
-		done.call(n, 0, null)
-		return
-	var got: Array = await request.request_completed
-	request.queue_free()
+	var got: Array = await PageFetch.ask(self, origin + BASE + str(call["path"]),
+		PackedStringArray(["Authorization: " + str(call["auth"]), "Accept: application/json"]),
+		HTTPClient.METHOD_GET, "", CALL_SECONDS)
 	var status: int = int(got[1]) if int(got[0]) == HTTPRequest.RESULT_SUCCESS else 0
 	done.call(n, status, JSON.parse_string((got[3] as PackedByteArray).get_string_from_utf8()) if status > 0 else null)
 
 
+## A second's calls through this deployment's relay (a browser, which
+## BrickLink answers no page from), each answered in its order.
 func _through_relay(calls: Array) -> Array:
-	var request := HTTPRequest.new()
-	request.timeout = CALL_SECONDS + 5.0
-	add_child(request)
 	var at: String = relay_for_checks if not relay_for_checks.is_empty() else Deployment.api_base()
-	var failed: int = request.request(at + "/api/collection?op=shops",
+	var got: Array = await PageFetch.ask(self, at + "/api/collection?op=shops",
 		PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST,
-		JSON.stringify({"shop": SHOP, "calls": calls}))
+		JSON.stringify({"shop": SHOP, "calls": calls}), CALL_SECONDS + 5.0)
 	var out: Array = []
-	if failed == OK:
-		var got: Array = await request.request_completed
-		var read: Variant = JSON.parse_string((got[3] as PackedByteArray).get_string_from_utf8()) \
-			if int(got[0]) == HTTPRequest.RESULT_SUCCESS and int(got[1]) == 200 else null
-		if read is Dictionary and read.get("answers") is Array:
-			out = read["answers"]
-	request.queue_free()
+	var read: Variant = JSON.parse_string((got[3] as PackedByteArray).get_string_from_utf8()) \
+		if int(got[0]) == HTTPRequest.RESULT_SUCCESS and int(got[1]) == 200 else null
+	if read is Dictionary and read.get("answers") is Array:
+		out = read["answers"]
 	while out.size() < calls.size():
 		out.append({"status": 0, "body": null})
 	return out

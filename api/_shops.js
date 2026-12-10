@@ -120,8 +120,10 @@ async function forward(call, fetcher, origin) {
       const kept = {};
       for (const name of KEPT) if (data[name] !== undefined) kept[name] = data[name];
       const meta = read?.meta && typeof read.meta === "object" ? read.meta : {};
-      body = { meta: { code: Number(meta.code) || answer.status, message: String(meta.message || "").slice(0, 80),
-        description: String(meta.description || "").slice(0, 200) }, data: kept };
+      // BrickLink's code and its word for it (BAD_OAUTH_REQUEST), never its
+      // longer description: the app says its own words.
+      body = { meta: { code: Number(meta.code) || answer.status, message: String(meta.message || "").slice(0, 80) },
+        data: kept };
     } catch {
       body = null;
     }

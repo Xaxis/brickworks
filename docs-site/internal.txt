@@ -10,6 +10,7 @@
 entry:src/dev/*  # probes and dumps: how the app is tested (tools/check.sh)
 entry:ui/*  # the design system's themes and components (themecore, docs/APP_DESIGN_SYSTEM.md): nothing a person meets uses them yet, as the project's gui/theme/custom is unset; the migration that moves a screen onto them shows that screen in its own page
 entry:tools/web/*  # browser flows and checks, run against a deployment by the release
+cli:shops relay test  # the shops relay's secret checks against the stand-in BrickLink (tests/test_shops_relay.py): how the project is tested
 entry:tools/docs_shots.py  # how the docs' own pictures are made from the app and the site
 entry:tools/site_shots.sh  # how every picture and clip of the app on the site and in the docs is taken again (siteshots)
 entry:tools/bench/*  # the design benches: the project's measures of Claude's designs

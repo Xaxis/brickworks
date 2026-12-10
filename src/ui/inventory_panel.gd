@@ -1688,10 +1688,11 @@ func _show_prices() -> void:
 		if per_lot.has(key):
 			var cost: float = float(per_lot[key])
 			cell.text = ShopPrices.money(cost) if cost >= 0.0 else "no sales"
-			cell.modulate = Color(1, 1, 1, 1.0 if cost >= 0.0 else 0.6)
+			# No price in the quiet ink of a note (the theme's role), a price in the row's.
+			cell.theme_type_variation = &"" if cost >= 0.0 else &"PanelNote"
 		elif ShopPrices.item_of(lot, library).is_empty():
 			cell.text = "not sold"
-			cell.modulate = Color(1, 1, 1, 0.6)
+			cell.theme_type_variation = &"PanelNote"
 			cell.tooltip_text = "BrickLink has no number for it: a part made here, or a colour it does not list"
 		else:
 			cell.text = "…"
