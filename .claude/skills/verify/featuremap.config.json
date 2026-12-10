@@ -6140,7 +6140,7 @@
       "kind": "lib",
       "label": "this week's Monday draft",
       "entry": "api/_weekly.js",
-      "reach": "GET /api/plans/weekly-draft with CRON_SECRET (Vercel's cron, Mondays 06:07 UTC; /admin#site's Run now)   (the week's builds listed with a picture, the open challenge's entries and days left, Talk's busiest answered threads, drafted under /admin#announcements to {kind: news} for the owner's press, never sent; once a week; a quiet week drafts nothing; supabase/weekly.sql adds the news audience. python3 tools/minitest.py tests/test_weekly.py; node tools/apply_sql.mjs supabase/weekly.sql --dry --try=tools/weekly_try.sql; pictures: bench/results/weekly-2026-12-09/shots.mjs)",
+      "reach": "GET /api/plans/weekly-draft with CRON_SECRET (Vercel's cron, Mondays 06:07 UTC; /admin#site's Run now)   (the week's builds listed, shown only with their own picture, never the share card, the rest counted on the one button; the open challenge's entries and days left; Talk's busiest threads a line each; two buttons in all; drafted under /admin#announcements to {kind: news} for the owner's press, never sent; once a week; a quiet week drafts nothing; supabase/weekly.sql adds the news audience. python3 tools/minitest.py tests/test_weekly.py; node tools/apply_sql.mjs supabase/weekly.sql --dry --try=tools/weekly_try.sql; in a browser: tools/web/weekly_flow.mjs over a local relay --hold=announce)",
       "area": "web"
     },
     {

@@ -27,7 +27,8 @@
 //   button     {label, href}    the one accent
 //   code       {code, label?}   a sign-in code: big, and copied as typed
 //   picture    {src, alt, href?, width?, height?, caption?}
-//   model      {name, by?, parts?, picture?, href}      a model's card
+//   model      {name, by?, parts?, picture?, href}      a model's card, its
+//                               picture and name the link (no button)
 //   card       {title?, meta?, text?, quote?, href?, label?, kind?}  one
 //                               item of a list (a comment, an event)
 //   quote      {text, by?}      someone's words, set apart
@@ -169,8 +170,11 @@ function blockOf(block, origin) {
           + `style="display:block;width:100%;max-width:${INNER - 2}px;height:auto;border:0;border-radius:13px 13px 0 0"></a></td></tr>` : "")
         + `<tr><td style="padding:16px 18px 18px"><p class="bw-ink" style="margin:0;${font(700, 17, 24)};color:${LOOK.ink}">`
         + `<a href="${escapeHtml(href)}" class="bw-ink" style="color:${LOOK.ink};text-decoration:none">${escapeHtml(b.name)}</a></p>`
-        + (facts ? `<p class="bw-soft" style="margin:2px 0 12px;${font(400, 14, 20)};color:${LOOK.soft}">${escapeHtml(facts)}</p>` : `<p style="margin:0 0 12px"></p>`)
-        + `${buttonHtml(b.label || "See it on Brickworks", href, { small: true })}</td></tr></table>`, 20),
+        // Its picture and its name are the link, never a button of its own:
+        // the mail's one accent is its one button (weekly, 2026-12-09: four
+        // cards made five yellow buttons).
+        + (facts ? `<p class="bw-soft" style="margin:2px 0 0;${font(400, 14, 20)};color:${LOOK.soft}">${escapeHtml(facts)}</p>` : "")
+        + `</td></tr></table>`, 20),
       text: `${b.name}${facts ? ` (${facts})` : ""}: ${href}` };
     }
     case "card": {

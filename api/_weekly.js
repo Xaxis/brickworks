@@ -21,8 +21,9 @@
 //                                    the week's draft, once a week; a quiet
 //                                    week drafts nothing and says so
 
+import { createHash } from "node:crypto";
 import { cronNoted, isCron } from "./_cron.js";
-import { db } from "./_db.js";
+import { db, reach } from "./_db.js";
 import { listQuery, cardOf } from "./_directory.js";
 import { challengeLine } from "./_challenges.js";
 import { siteOrigin } from "./_mail_template.js";
@@ -59,15 +60,50 @@ export function daysLeft(day, now = Date.now()) {
   return Number.isFinite(end) ? Math.max(0, Math.ceil((end - now) / DAY) - 1) : null;
 }
 
-/// The builds listed in the gallery in the week before [now], newest first,
-/// each with a picture: cards as the gallery draws them.
+/// The site's share card (web/share.png, by its SHA-256): what a model
+/// published with no picture of its own was given as one (the checks' models
+/// are), never a build's own picture. tests/test_weekly.py holds it to the
+/// file.
+export const STAND_IN = "7c6608e4e85c28435650c828d4fd60bf03642f2bbabd913d1540613940121bd2";
+/// How many of a week's newest builds are looked at, at most.
+const LOOKED_AT = 40;
+
+const project = () => String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+
+/// The fewest bytes a drawn picture has: a model's render is tens of KB or
+/// more; a flat fill a check uploads as one (the probes') is a few hundred.
+export const DRAWN_BYTES = 8192;
+
+/// Whether model [id]'s picture (/m/ID.png, in shared-models) is its own:
+/// there, drawn (not a flat fill), and not the share card stand-in.
+async function ownPicture(id) {
+  const key = process.env.SUPABASE_SECRET_KEY;
+  const answer = await reach("storage GET shared-models", 20, `${project()}/storage/v1/object/shared-models/${encodeURIComponent(id)}.png`,
+    { headers: { apikey: key, authorization: `Bearer ${key}` } });
+  if (!answer.ok) return false;
+  const bytes = Buffer.from(await answer.arrayBuffer());
+  return bytes.length >= DRAWN_BYTES && createHash("sha256").update(bytes).digest("hex") !== STAND_IN;
+}
+
+/// The builds listed in the gallery in the week before [now], newest first:
+/// {shown, total}. Only one with its own picture is shown (four at most):
+/// four stand-ins in a row read as an advert, and a card with no picture as
+/// a gap; [total] counts every one listed that week, so the mail says how
+/// many more there are.
 async function buildsOf(tests, now, origin) {
-  const { asked } = listQuery({ sort: "newest", ...(tests ? { tests: "1" } : {}) }, WEEK_BUILDS * 4, 1);
+  const { asked } = listQuery({ sort: "newest", ...(tests ? { tests: "1" } : {}) }, LOOKED_AT, 1);
   const rows = (await db("rpc/gallery_models", { method: "POST", body: { query: asked } })) || [];
   const since = now - WEEK_DAYS * DAY;
-  return rows.map((row) => cardOf(origin, row))
-    .filter((card) => card.image && !card.wip && Date.parse(card.listed_at || "") >= since)
-    .slice(0, WEEK_BUILDS);
+  const week = rows.map((row) => cardOf(origin, row)).filter((card) => !card.wip && Date.parse(card.listed_at || "") >= since);
+  const shown = [];
+  for (const card of week) {
+    if (shown.length >= WEEK_BUILDS) break;
+    if (card.image && await ownPicture(card.id)) shown.push(card);
+  }
+  // A full page all of this week (one more than was asked for): over
+  // LOOKED_AT, said so, never a number that only counts the page.
+  const full = rows.length > LOOKED_AT && week.length === rows.length;
+  return { shown, total: full ? LOOKED_AT : week.length, more: full };
 }
 
 /// The challenge open now (or the next to open): {id, title, brief, state,
@@ -84,22 +120,23 @@ async function challengeOf(tests, now) {
     until, days_left: daysLeft(until, now) };
 }
 
-/// Talk's busiest threads begun in the week: the most replies, then views;
-/// only those somebody answered. Each linked by its number, which its page
+/// Talk's busiest threads begun in the week: the most replies, then views,
+/// three at most, one waiting for its first reply too. Each linked by its number, which its page
 /// answers with or without the title's words (deploy.sh's /talk/t/ route):
 /// api/_talk.js's threadPath would bring the parts' table into this
 /// function's package (tests/test_packaged_facts.py).
 async function threadsOf(tests) {
   const listed = await db("rpc/talk2_list", { method: "POST", body: { p_board: null, p_tests: tests, viewer: null, p_sort: "top",
     p_page: 1, p_per: WEEK_THREADS, p_q: null, p_in: "week" } });
-  return (listed?.threads || []).filter((one) => Number(one?.replies) > 0)
+  return (listed?.threads || []).filter((one) => Number(one?.id) > 0 && String(one?.title || "").trim())
     .map((one) => ({ id: Number(one.id), title: String(one.title || ""), replies: Number(one.replies) || 0, path: `/talk/t/${Number(one.id)}` }));
 }
 
-/// What happened in the week before [now]: {builds, challenge, threads,
-/// missing}. Each part is asked on its own; one the database cannot answer
-/// (its file not applied, a moment's trouble) is left out and named in
-/// [missing], so the rest of the week still drafts.
+/// What happened in the week before [now]: {builds (those shown, each with
+/// its own picture), builds_total (every one listed that week), challenge,
+/// threads, missing}. Each part is asked on its own; one the database cannot
+/// answer (its file not applied, a moment's trouble) is left out and named
+/// in [missing], so the rest of the week still drafts.
 export async function weekOf(tests, now = Date.now(), origin = siteOrigin()) {
   const missing = [];
   const part = async (name, ask, none) => {
@@ -110,9 +147,9 @@ export async function weekOf(tests, now = Date.now(), origin = siteOrigin()) {
       return none;
     }
   };
-  const [builds, challenge, threads] = await Promise.all([part("builds", () => buildsOf(tests, now, origin), []),
+  const [builds, challenge, threads] = await Promise.all([part("builds", () => buildsOf(tests, now, origin), { shown: [], total: 0 }),
     part("challenge", () => challengeOf(tests, now), null), part("talk", () => threadsOf(tests), [])]);
-  return { builds, challenge, threads, missing };
+  return { builds: builds.shown, builds_total: builds.total, ...(builds.more ? { builds_more: true } : {}), challenge, threads, missing };
 }
 
 /// The draft of [week] for the week to [monday]: {title, body, link, mail
@@ -121,13 +158,16 @@ export async function weekOf(tests, now = Date.now(), origin = siteOrigin()) {
 /// words.
 export function weeklyDesign(week, monday) {
   const builds = week?.builds || [];
+  const total = Math.max(Number(week?.builds_total) || 0, builds.length);
   const threads = week?.threads || [];
   const challenge = week?.challenge || null;
   const open = challenge?.state === "open";
-  if (!builds.length && !threads.length && !challenge) return null;
+  if (!total && !threads.length && !challenge) return null;
   const to = DATE.format(new Date(`${monday}T00:00:00Z`));
+  // A count that is only how many were looked at says so ("over 40").
+  const over = week?.builds_more === true ? "over " : "";
   const said = [];
-  if (builds.length) said.push(builds.length === 1 ? "a new build" : `${builds.length} new builds`);
+  if (total) said.push(total === 1 && !over ? "a new build" : `${over}${total} new builds`);
   if (open) said.push(`${plural(challenge.entries, "entry", "entries")} in ${quoted(challenge.title)}`);
   else if (challenge) said.push(`${quoted(challenge.title)} opening soon`);
   if (threads.length) said.push("what Talk talked about");
@@ -136,10 +176,16 @@ export function weeklyDesign(week, monday) {
     { type: "heading", text: "This week on Brickworks" },
     { type: "paragraph", text: `What builders made and talked about in the week to Monday ${to}: ${summary}.` },
   ];
-  if (builds.length) {
-    blocks.push({ type: "heading", level: 2, text: builds.length === 1 ? "A new build" : "New builds" });
+  // The builds: each with its own picture a card (picture and name the
+  // link), the rest counted on the one button under them. One of the
+  // mail's two buttons; the challenge's is the other.
+  if (total) {
+    const more = total - builds.length;
+    blocks.push({ type: "heading", level: 2, text: total === 1 ? "A new build" : "New builds" });
     for (const card of builds) blocks.push({ type: "model", id: card.id });
-    blocks.push({ type: "button", label: "See every new build", href: "/gallery?sort=newest" });
+    blocks.push({ type: "button", href: "/gallery?sort=newest", label: !builds.length
+      ? (total === 1 && !over ? "See the new build" : `See the ${over}${total} new builds`)
+      : more > 0 ? `See every new build, and ${over}${more} more` : "See every new build" });
   }
   if (challenge) {
     blocks.push({ type: "heading", level: 2, text: `The challenge: ${challenge.title}`.slice(0, 200) });
@@ -152,11 +198,12 @@ export function weeklyDesign(week, monday) {
     blocks.push({ type: "paragraph", text: short ? `${facts}\n\n${short}` : facts });
     blocks.push({ type: "button", label: open ? "Enter the challenge" : "See the challenge", href: "/challenge" });
   }
+  // Talk: a line a thread, its title the link, and Talk itself a link, not
+  // a third button.
   if (threads.length) {
     blocks.push({ type: "heading", level: 2, text: "Busiest in Talk" });
-    blocks.push({ type: "paragraph", text: threads.map((one) => `[${one.title.replace(/[[\]]/g, "")}](${one.path}): `
-      + `${plural(one.replies, "reply", "replies")}`).join("\n") });
-    blocks.push({ type: "button", label: "Open Talk", href: "/talk" });
+    blocks.push({ type: "paragraph", text: [...threads.map((one) => `[${one.title.replace(/[[\]]/g, "")}](${one.path}): `
+      + `${one.replies ? plural(one.replies, "reply", "replies") : "waiting for a first reply"}`), "[Everything in Talk](/talk)"].join("\n") });
   }
   // Why it came and the one-click unsubscribe are the template's foot
   // (api/_announce.js NEWS_WHY, announceMail), as on all news.
@@ -177,7 +224,9 @@ export async function weeklyDraft(request, now = Date.now()) {
   const had = listed.find((one) => one?.made_by === by);
   if (had) return { outcome: "had", id: had.id, monday };
   const week = await weekOf(tests, now);
-  const counted = { builds: week.builds.length, challenge: week.challenge?.title || null, threads: week.threads.length };
+  const counted = { builds: week.builds.length, builds_total: week.builds_total, builds_more: week.builds_more === true,
+    challenge: week.challenge?.title || null,
+    threads: week.threads.length };
   const drafted = weeklyDesign(week, monday);
   if (!drafted) return { outcome: "quiet", monday, week: counted, missing: week.missing };
   const words = wordsOf(drafted);

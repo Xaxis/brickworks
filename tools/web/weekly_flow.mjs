@@ -233,6 +233,19 @@ try {
   const drawn = await api("/api/admin?op=announce_mail_view", owner, { method: "POST",
     body: JSON.stringify({ title: one?.title, body: one?.body, link: one?.link, mail: one?.mail }) });
   writeFileSync(path.join(out, "mail.html"), String(drawn.json?.html || ""));
+  // Two buttons, no more; each build's picture its own, never the share card a check gave it.
+  const html = String(drawn.json?.html || "");
+  const buttons = (html.match(/bgcolor="#f2cd37" style="background:#f2cd37;border-radius:10px/g) || []).length;
+  const cards = (one?.mail?.blocks || []).filter((block) => block.type === "model");
+  const { createHash } = await import("node:crypto");
+  const { readFileSync } = await import("node:fs");
+  const shareCard = createHash("sha256").update(readFileSync(new URL("../../web/share.png", import.meta.url))).digest("hex");
+  const pictures = await Promise.all(cards.map(async (card) => {
+    const reply = await fetch(`${site}/m/${card.id}.png`);
+    return reply.ok ? createHash("sha256").update(Buffer.from(await reply.arrayBuffer())).digest("hex") : "none";
+  }));
+  check(`7. the email's buttons are two at most (${buttons}), no card has one, and the ${cards.length} builds shown each have their own picture`,
+    buttons <= 2 && !/See it on Brickworks/.test(html) && pictures.every((hash) => hash !== "none" && hash !== shareCard), JSON.stringify(pictures));
   writeFileSync(path.join(out, "mail.txt"), `Subject: ${drawn.json?.subject}\n\n${drawn.json?.text || ""}`);
   for (const theme of ["light", "dark"]) {
     const context = await browser.newContext({ viewport: SIZES[390], colorScheme: theme, deviceScaleFactor: 2, isMobile: true });

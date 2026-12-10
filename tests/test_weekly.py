@@ -86,6 +86,14 @@ def test_the_sql_only_adds_and_widens() -> None:
     assert "mail_desk.sql\tannounce_audience\tweekly.sql\t" in (ROOT / "supabase/later.tsv").read_text()
 
 
+def test_the_stand_in_it_leaves_out_is_the_share_card() -> None:
+    # A model the checks published has web/share.png as its picture; the
+    # letter never shows it (api/_weekly.js STAND_IN, by its bytes' SHA-256).
+    import hashlib
+    said = re.search(r'export const STAND_IN = "([0-9a-f]{64})"', (ROOT / "api/_weekly.js").read_text())
+    assert said and said.group(1) == hashlib.sha256((ROOT / "web/share.png").read_bytes()).hexdigest()
+
+
 def test_the_cron_is_weekly_and_the_sites_own() -> None:
     deploy = (ROOT / "tools/deploy.sh").read_text()
     assert '{ "path": "/api/plans/weekly-draft", "schedule": "7 6 * * 1" }' in deploy

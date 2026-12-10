@@ -27,29 +27,42 @@ check("pure: the week is named for its Monday, UTC, whatever day it runs",
 check("pure: days left to the end of a day, never below 0", daysLeft("2026-12-07", NOW) === 0 && daysLeft("2026-12-19", NOW) === 12
   && daysLeft("2026-12-01", NOW) === 0, [daysLeft("2026-12-07", NOW), daysLeft("2026-12-19", NOW)]);
 const week = {
-  builds: [{ id: "WeekModel1", name: "Harbour crane" }, { id: "WeekModel2", name: "Tram stop" }],
+  builds: [{ id: "WeekModel1", name: "Harbour crane" }, { id: "WeekModel2", name: "Tram stop" }], builds_total: 5,
   challenge: { id: 4, title: "Small houses", brief: "Build a house in at most 200 parts. ".repeat(12), state: "open",
     entries: 5, this_week: 2, until: "2026-12-19", days_left: 12 },
   threads: [{ id: 12, title: "How do I join two [plates]?", replies: 8, path: "/talk/t/12/how-do-i-join-two-plates" },
-    { id: 15, title: "Show: my castle", replies: 1, path: "/talk/t/15/show-my-castle" }],
+    { id: 15, title: "Show: my castle", replies: 1, path: "/talk/t/15/show-my-castle" },
+    { id: 16, title: "Which hinge for a drawbridge?", replies: 0, path: "/talk/t/16" }],
 };
 const drafted = weeklyDesign(week, "2026-12-07");
 const blocks = drafted?.mail?.blocks || [];
 const text = blocks.map((one) => one.text || one.label || "").join("\n");
 check("draft: the title, a summary for the bell, the home as its link", drafted?.title === "This week on Brickworks"
-  && drafted.body === "2 new builds, 5 entries in “Small houses” and what Talk talked about." && drafted.link === "/", drafted);
+  && drafted.body === "5 new builds, 5 entries in “Small houses” and what Talk talked about." && drafted.link === "/", drafted);
 check("draft: the subject and preview text say what is in it", drafted?.mail?.subject
-  === "This week on Brickworks: 2 new builds, 5 entries in “Small houses” and what Talk talked about"
+  === "This week on Brickworks: 5 new builds, 5 entries in “Small houses” and what Talk talked about"
   && /^The week to 7 December: /.test(drafted.mail.preheader), drafted?.mail);
-check("draft: each new build a model block, then a button to every new build",
+check("draft: each build shown a model block (picture and name the link), the rest counted on the one button to every new build",
   blocks.filter((one) => one.type === "model").map((one) => one.id).join() === "WeekModel1,WeekModel2"
-  && blocks.some((one) => one.type === "button" && one.href === "/gallery?sort=newest"), blocks);
+  && blocks.some((one) => one.type === "button" && one.href === "/gallery?sort=newest" && one.label === "See every new build, and 3 more"), blocks);
+check("draft: two buttons, no more: every new build and the challenge",
+  blocks.filter((one) => one.type === "button").map((one) => one.label).join(" | ") === "See every new build, and 3 more | Enter the challenge",
+  blocks.filter((one) => one.type === "button"));
+const busy = weeklyDesign({ ...week, builds_total: 40, builds_more: true }, "2026-12-07");
+check("draft: a full page of this week's builds is said as over that many, never as all of them",
+  busy?.body?.startsWith("Over 40 new builds") && busy.mail.blocks.some((one) => one.type === "button"
+    && one.label === "See every new build, and over 38 more"), busy?.body);
+const unpictured = weeklyDesign({ builds: [], builds_total: 3, threads: [], challenge: null }, "2026-12-07");
+check("draft: builds with no picture of their own are counted, never shown",
+  !unpictured?.mail?.blocks?.some((one) => one.type === "model")
+  && unpictured?.mail?.blocks?.some((one) => one.type === "button" && one.label === "See the 3 new builds"), unpictured?.mail?.blocks);
 check("draft: the challenge with its entries, this week's, the days left and its brief cut at a word",
   /\*\*5 entries\*\* so far, 2 of them this week\. \*\*12 days left\*\* to enter\./.test(text) && /…$/m.test(text)
   && blocks.some((one) => one.type === "button" && one.label === "Enter the challenge" && one.href === "/challenge"), text);
-check("draft: Talk's busiest as links to each thread, with its replies, brackets out of the words",
+check("draft: Talk's busiest a line each, linked, with its replies (or waiting for one), brackets out of the words, Talk a link",
   text.includes("[How do I join two plates?](/talk/t/12/how-do-i-join-two-plates): 8 replies")
-  && text.includes("[Show: my castle](/talk/t/15/show-my-castle): 1 reply"), text);
+  && text.includes("[Show: my castle](/talk/t/15/show-my-castle): 1 reply")
+  && text.includes("[Which hinge for a drawbridge?](/talk/t/16): waiting for a first reply") && text.includes("[Everything in Talk](/talk)"), text);
 const said = [drafted?.title, drafted?.body, drafted?.mail?.subject, drafted?.mail?.preheader, ...blocks.map((one) => one.text || one.label || "")];
 check("draft: nothing of any one reader in it (no name, no address, no handle of theirs, nothing filled in per reader)",
   said.every((words) => typeof words === "string" && !/\{[a-z_]+\}|@|^(Hi|Dear|Hello) /.test(words)), said);
@@ -69,6 +82,8 @@ if (process.argv.includes("--no-db")) {
 const { announceWorld } = await import("../announce/world.mjs");
 const { askAdmin, askPlans, SUPABASE_URL, world } = await import("../billing/world.mjs");
 const db = await announceWorld();
+// The share card the checks give a model as its picture (web/share.png).
+const shareCard = (await import("node:fs")).readFileSync(new URL("../../../web/share.png", import.meta.url));
 try {
   const w = await world({ billing: "test" });
   const fromWorld = globalThis.fetch;
@@ -98,6 +113,14 @@ try {
       }
     }
     if (url.origin === SUPABASE_URL && call?.[1] === "cron_noted") return new Response("null", { status: 200 });
+    // A model's picture in storage: its own, the share card a check gave it, or none.
+    const picture = /^\/storage\/v1\/object\/shared-models\/([A-Za-z0-9]+)\.png$/.exec(url.pathname);
+    if (url.origin === SUPABASE_URL && picture) {
+      const kind = (sources.pictures || {})[picture[1]];
+      return kind === "own" ? new Response(Buffer.alloc(40000, `its own picture, ${picture[1]}`), { status: 200 })
+        : kind === "flat" ? new Response(Buffer.alloc(300, 7), { status: 200 })
+          : kind === "stand-in" ? new Response(shareCard, { status: 200 }) : new Response("{}", { status: 400 });
+    }
     if (url.origin === SUPABASE_URL && /^\/rest\/v1\/shared_models$/.test(url.pathname)) {
       const id = (url.searchParams.get("id") || "").replace(/^eq\./, "");
       const card = (sources.cards || {})[id];
@@ -168,8 +191,10 @@ try {
   const row = (id, name, listed, extra = {}) => ({ id, name, listed_at: listed, has_image: true, parts: 300, by: { handle: "dee", name: "Dee" },
     updated_at: listed, ...extra });
   sources = {
-    gallery_models: [row("WeekModel1", "Harbour crane", recent), row("WeekModel2", "Tram stop", recent, { has_image: false }),
-      row("WeekModel3", "Old mill", old), row("WeekModel4", "Lighthouse", recent, { wip: true })],
+    gallery_models: [row("WeekModel5", "Stand-in shed", recent), row("WeekModel1", "Harbour crane", recent),
+      row("WeekModel2", "Tram stop", recent, { has_image: false }), row("WeekModel3", "Old mill", old),
+      row("WeekModel4", "Lighthouse", recent, { wip: true }), row("WeekModel6", "Probe square", recent)],
+    pictures: { WeekModel1: "own", WeekModel3: "own", WeekModel4: "own", WeekModel5: "stand-in", WeekModel6: "flat" },
     challenge_settle_due: null,
     challenge_shown: { id: 4, title: "Small houses", brief: "Build a house.", starts_on: ago(10, Date.now()).slice(0, 10),
       ends_on: new Date(Date.now() + 12 * DAY).toISOString().slice(0, 10), test: true },
@@ -184,16 +209,18 @@ try {
   const id = first.json?.id;
   const kept = id ? await db.call("announce_one", { p_id: id, p_test: true }) : null;
   const models = (kept?.mail?.blocks || []).filter((one) => one.type === "model");
-  check("cron: the week drafted: only builds listed this week with a picture, not one still being built",
-    first.status === 200 && first.json.outcome === "made" && first.json.week?.builds === 1 && models.length === 1
-    && models[0].name === "Harbour crane" && models[0].by === "dee", first.json);
+  check("cron: the week drafted: only a build listed this week with its own drawn picture shown, never the share card a check gave one, "
+    + "a flat fill, one with none, nor one still being built; the other three counted on the button",
+    first.status === 200 && first.json.outcome === "made" && first.json.week?.builds === 1 && first.json.week?.builds_total === 4
+    && models.length === 1 && models[0].name === "Harbour crane" && models[0].by === "dee"
+    && kept.mail.blocks.some((one) => one.type === "button" && one.label === "See every new build, and 3 more"), first.json);
   check("cron: a draft to those who asked for news, by the week's name, sending nothing",
     kept?.status === "draft" && kept.audience?.kind === "news" && kept.made_by === `This week's draft, ${mondayOf(Date.now())}`
     && kept.sent_at === null && sent.length === 0, kept);
   const words = JSON.stringify(kept?.mail || {});
-  check("cron: the challenge's entries (two of them this week) and Talk's answered threads only",
+  check("cron: the challenge's entries (two of them this week) and Talk's busiest, a line each",
     /3 entries\*\* so far, 2 of them this week/.test(words) && /Joining plates\]\(\/talk\/t\/12\): 3 replies/.test(words)
-    && !/Nobody answered/.test(words), words.slice(0, 1500));
+    && /Nobody answered\]\(\/talk\/t\/13\): waiting for a first reply/.test(words), words.slice(0, 1500));
   const again = await askPlans({ query: { op: "weekly_draft" }, headers: cron });
   check("cron: run again the same week, it finds its draft and makes none", again.json?.outcome === "had" && again.json.id === id
     && (await db.q("select count(*)::int as n from public.announcements where made_by like 'This week''s draft,%'"))[0].n === 1, again.json);

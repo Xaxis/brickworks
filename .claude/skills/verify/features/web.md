@@ -5760,10 +5760,13 @@ plan with Claude as the client.
 - `this week's Monday draft` (`api/_weekly.js`, `GET
   /api/plans/weekly-draft` with CRON_SECRET: Vercel's cron, Mondays 06:07
   UTC, and /admin#site's Run now; docs/ADMIN.md § This week): the week's
-  builds listed in the gallery with a picture (at most four, not work in
-  progress), the open challenge's entries, this week's of them and the
-  days left to enter, Talk's busiest threads begun that week that somebody
-  answered, drafted under /admin#announcements in the desk's template to
+  builds listed in the gallery, shown only with their own picture (at most
+  four, not work in progress, never the share card web/share.png by its
+  SHA-256, api/_weekly.js STAND_IN, nor a flat fill under DRAWN_BYTES), the rest counted on the one button
+  ("See every new build, and N more"); a model card's picture and name are
+  its link, no button (api/_mail_template.js); the open challenge's
+  entries, this week's of them and the days left to enter; Talk's busiest
+  threads begun that week, a line each; two buttons in all; drafted under /admin#announcements in the desk's template to
   `{kind: "news"}` (supabase/weekly.sql: only those whose news is on),
   made by "This week's draft, <Monday>" so a second run that week makes
   none; a quiet week drafts nothing; a source that fails is left out and
@@ -5773,8 +5776,14 @@ plan with Claude as the client.
   after weekly.sql, the cron once a week, the desk's email, the press
   reaching only those who asked), and `node tools/apply_sql.mjs
   supabase/weekly.sql --dry --try=tools/weekly_try.sql` on the project
-  rolled back. Pictures of the draft in the desk and the mail at 390:
-  `heavy node bench/results/weekly-2026-12-09/shots.mjs`.
+  rolled back. In a browser, with pictures of the box at sign-up, the
+  draft in the desk and the mail at 390: `tools/web/weekly_flow.mjs`
+  (local only) over `relay_server.mjs PORT --hold=announce` started with
+  only SUPABASE_URL, the two keys, `MASTER_EMAIL=delivered+...@resend.dev`,
+  a made-up CRON_SECRET and NEWS_UNSUB_SECRET, PG_MODULE, PG_BIN (and
+  RESEND_API_KEY for the one test to Resend's test inbox); run `heavy node
+  --env-file=<the same> tools/web/weekly_flow.mjs --url=http://127.0.0.1:PORT
+  --out=DIR`, passing on "weekly: all ok".
 - `news asked at sign-up` (`web/sign-in.js` askAge, `#age-news`; the
   app's door `src/ui/sign_in_gate.gd`, control `age_news`, and
   `Account.choose_news`): beside the age question, a new account's box

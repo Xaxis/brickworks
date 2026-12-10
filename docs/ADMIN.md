@@ -839,10 +839,17 @@ nothing goes without the owner's press.
 - **The Monday draft.** Mondays at 06:07 UTC the cron
   (`/api/plans/weekly-draft`, `api/_weekly.js`) drafts **This week on
   Brickworks** in the desk's one template: the builds listed in the gallery
-  that week with a picture (at most four, each a Model block), the challenge
-  open now with its entries (and how many came that week) and the days left
-  to enter, and Talk's busiest threads begun that week that somebody answered
-  (at most three, each a link with its replies). The same words for every
+  that week, of which only those with their own picture are shown (at most
+  four, each a Model block, its picture and name the link; never one with
+  none, nor one whose picture is the site's share card or a flat fill under
+  8 KB, as the checks' models have), every other one counted on the button
+  under them ("See every new build, and 3 more"; "over 40" when a page of
+  forty is all that week's); the challenge open now with its entries
+  (and how many came that week) and the days left to enter; and Talk's
+  busiest threads begun that week (at most three, a line each: its title
+  the link, its replies or "waiting for a first reply", and Everything in
+  Talk as a link). Two buttons and no more: every new build, and the
+  challenge. The same words for every
   reader; why it came and their own unsubscribe are the template's foot. A
   part the database cannot answer is left out and named in the run; a week
   with nothing in it drafts nothing. Its maker is "This week's draft,
