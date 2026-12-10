@@ -48,6 +48,10 @@ check("draft: each build shown a model block (picture and name the link), the re
 check("draft: two buttons, no more: every new build and the challenge",
   blocks.filter((one) => one.type === "button").map((one) => one.label).join(" | ") === "See every new build, and 3 more | Enter the challenge",
   blocks.filter((one) => one.type === "button"));
+const none = weeklyDesign({ builds: [], threads: [], challenge: { ...week.challenge, entries: 0, this_week: 0, days_left: 21 } }, "2026-12-07");
+check("draft: a challenge with no entry yet says so, never \"0 entries\"", none?.body === "“Small houses” waiting for its first entry."
+  && /\*\*No entries yet\*\*: yours could be the first\. \*\*21 days left\*\* to enter\./.test(none.mail.blocks.map((one) => one.text || "").join("\n"))
+  && !/0 entries/.test(JSON.stringify(none)), none?.body);
 const busy = weeklyDesign({ ...week, builds_total: 40, builds_more: true }, "2026-12-07");
 check("draft: a full page of this week's builds is said as over that many, never as all of them",
   busy?.body?.startsWith("Over 40 new builds") && busy.mail.blocks.some((one) => one.type === "button"

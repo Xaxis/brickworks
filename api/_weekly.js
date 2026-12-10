@@ -168,7 +168,10 @@ export function weeklyDesign(week, monday) {
   const over = week?.builds_more === true ? "over " : "";
   const said = [];
   if (total) said.push(total === 1 && !over ? "a new build" : `${over}${total} new builds`);
-  if (open) said.push(`${plural(challenge.entries, "entry", "entries")} in ${quoted(challenge.title)}`);
+  if (open) {
+    said.push(challenge.entries ? `${plural(challenge.entries, "entry", "entries")} in ${quoted(challenge.title)}`
+      : `${quoted(challenge.title)} waiting for its first entry`);
+  }
   else if (challenge) said.push(`${quoted(challenge.title)} opening soon`);
   if (threads.length) said.push("what Talk talked about");
   const summary = said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said.at(-1)}` : said[0];
@@ -192,7 +195,8 @@ export function weeklyDesign(week, monday) {
     const brief = String(challenge.brief || "").trim();
     const short = brief.length > BRIEF ? `${brief.slice(0, BRIEF).replace(/\s+\S*$/, "")}…` : brief;
     const facts = open
-      ? `**${plural(challenge.entries, "entry", "entries")}** so far${challenge.this_week ? `, ${challenge.this_week} of them this week` : ""}. `
+      ? (challenge.entries ? `**${plural(challenge.entries, "entry", "entries")}** so far${challenge.this_week ? `, ${challenge.this_week} of them this week` : ""}. `
+        : "**No entries yet**: yours could be the first. ")
         + (challenge.days_left === 0 ? "**Today** is the last day to enter." : `**${plural(challenge.days_left, "day", "days")} left** to enter.`)
       : `It opens on ${DATE.format(new Date(`${challenge.starts_on}T00:00:00Z`))}.`;
     blocks.push({ type: "paragraph", text: short ? `${facts}\n\n${short}` : facts });
