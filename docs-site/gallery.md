@@ -85,6 +85,7 @@ The gallery's list can also be asked for the models built from a set, as its pag
 - **Size**: Any size; Small, under 200 parts; Medium, 200 to 999; Large, 1,000 parts or more.
 - **Made**: **With the assistant** lists the models whose builders chose to say so; **Hand-built** every other. How a model was made is its builder's to say, and nothing on the site says it until they do: **Say it was made with the assistant** as they share it, or under **More** on its page ([Model pages](/docs/model-pages#actions)).
 - **Has instructions** (steps laid out by whoever built it), **Technic or mechanism**, **Tested only**.
+- **I can build now**, signed in with [your collection](/docs/collection): only the models you own nine in ten of the parts for or more, the most complete first. The rest are a few bricks to find or buy, which [the model's page](/docs/model-pages#missing) lists. Its address is `/gallery?can=1`.
 
 Each filter that is on shows as a pill beside Filters; press its × to drop it, or **Clear all** when there are two or more. **Clear the filters** in the sheet drops them all. On a phone, Top's time is in the sheet too, as **Top over**.
 
@@ -134,7 +135,7 @@ lib:the gallery's card as a photograph
 
 A card's picture is a photograph of the model standing on a desk: path traced in daylight where the computer's graphics card traces rays (the same stage as [Render's](/docs/render) Best), and under a studio's soft lights in a browser. It is drawn just after the model is shared, so sharing waits for nothing: for those seconds, and for a model shared from a phone, the card is the model on the page's own ground, and Brickworks draws the photograph of those on its own graphics card later.
 
-Signed in with [your collection](/docs/collection), a card also says how much of the model you have: **You have 87%** from half its parts up, **✓ You have every part** when you have them all, and nothing under half. Parts are matched by part, colour and how many, each set counting as many times as you own it (**You own** on [its page](/docs/lists#own)). Only you see it, and the gallery counts it for the whole page at once.
+Signed in with [your collection](/docs/collection), a card also says how much of the model you have, with **Build it** beside it, the guided build from step 1 in the studio: **You have 87% · Build it** from half its parts up, **✓ You have every part · Build it** when you have them all, and nothing under half. Every card says it, wherever it is: the gallery, the posts of the home page's feed and of [your feed](/docs/profiles#feed), a profile's models, a set's versions, a list. Parts are matched by part, colour and how many, another moulding of a part standing in for it, each set counting as many times as you own it (**You own** on [its page](/docs/lists#own)): the same count as the app's **What can I build?**. Only you see it, and the page asks for all its cards at once. It is counted again when your collection changes or the model gets a new version.
 
 ![Four gallery cards seen signed in with a collection: the corner shop says You have every part with a check, the fire station, under half, says nothing of it, the barn owl You have 64% and the three-core rocket You have 69%.](/docs/img/gallery-owned.webp "What you have of each model, on its card.")
 
@@ -143,6 +144,7 @@ Signed in with [your collection](/docs/collection), a card also says how much of
 <!-- covers
 ui:model card
 lib:what moves on a gallery card
+lib:what you own of every model
 -->
 
 ## Builds {#builds}

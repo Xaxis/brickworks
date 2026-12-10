@@ -264,6 +264,16 @@ async function draw({ first = false, kept = false } = {}) {
     const got = await answers(feeds(tab, 1));
     if (mine !== run) return;
     items = compose(got, { tab });
+    // How much of each they own (canbuild), as the lists asked as them say
+    // it, on a post made from an answer that does not (the week's pick, from
+    // the shelves the CDN keeps for everybody): drawn with it, not after.
+    const owned = new Map([...(got.top?.models || []), ...(got.newest?.models || [])]
+      .filter((model) => model?.owned).map((model) => [String(model.id), model.owned]));
+    for (const item of items) {
+      if (item.kind === "build" && item.model && !item.model.owned && owned.has(String(item.model.id))) {
+        item.model = { ...item.model, owned: owned.get(String(item.model.id)) };
+      }
+    }
     ended = !(got.top?.more || got.newest?.more);
   }
   if (mine !== run) return;

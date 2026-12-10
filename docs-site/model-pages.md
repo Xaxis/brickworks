@@ -217,7 +217,9 @@ The **Parts** tab lists every part by **Colour** or by **Kind**. Download it for
 
 ### What you're missing {#missing}
 
-Signed in, the tab says how much of the model [your collection](/docs/collection) holds, counted as the gallery's cards count it: *You have 138 of its 187 parts (73%): 49 missing, in 19 lots.* Under it, **All**, **Missing** and **Have all** show every lot, only the lots you are short of (each with how many more you need and how many you have), or the lots you have every one of. With **Missing** chosen, **BrickLink XML**, **Rebrickable CSV** and **LEGO® Pick a Brick CSV** download just the missing parts, to buy them. When you have every part it says *Have all 187 of its parts.*
+Signed in with [your collection](/docs/collection), the page says under **Build it** how much of the model you own: *You have 87% of its parts (97% in any colour) · Missing 14 parts*, or *✓ You have every part*. *In any colour* counts a part you have in another colour too, for a model you would build in your own colours. **Missing 14 parts** opens the Parts tab with **Missing** chosen, its shops' lists of just those parts.
+
+The tab says how much of the model [your collection](/docs/collection) holds, counted as the gallery's cards count it: *You have 138 of its 187 parts (73%): 49 missing, in 19 lots.* Under it, **All**, **Missing** and **Have all** show every lot, only the lots you are short of (each with how many more you need and how many you have), or the lots you have every one of. With **Missing** chosen, **BrickLink XML**, **Rebrickable CSV** and **LEGO® Pick a Brick CSV** download just the missing parts, to buy them. When you have every part it says *Have all 187 of its parts.*
 
 Parts nobody owns on their own (stickers, parts made for the model) are not counted, and the Pick a Brick list leaves off a part with no LEGO® element number known; the tab says how many of each. The element numbers come from Rebrickable's list of LEGO® elements; whether Pick a Brick has each one in stock today, its own upload tells you.
 
