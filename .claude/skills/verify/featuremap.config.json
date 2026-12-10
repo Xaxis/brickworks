@@ -8424,6 +8424,13 @@
       "entry": "tools/web/sitecollection_flow.mjs",
       "reach": "node --env-file=.env tools/web/relay_server.mjs PORT; heavy node --env-file=.env tools/web/sitecollection_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (local only: a throwaway account, deleted after)",
       "area": "collection"
+    },
+    {
+      "kind": "cli",
+      "label": "openframe probe",
+      "entry": "src/dev/openframe_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh openframe_probe --pictures=DIR (the house, the go-kart and the orrery opened in turn by File > Open's cards, dark and light: each whole in the model's room and framed as Fit the model frames it, none keeping the zoom of the model before)",
+      "area": "view"
     }
   ]
 }
