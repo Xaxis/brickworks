@@ -23483,3 +23483,21 @@ msgstr "%d × %s (%s) en %s"
 
 msgid "The %s that cost the most, each with a colour of its finish or the plain part under its print that costs less at BrickLink. Only a close colour starts picked: pick any other yourself%s"
 msgstr "Los %s que más cuestan, cada uno con un color de su acabado o la pieza lisa bajo su estampado que cuesta menos en BrickLink. Solo un color cercano empieza marcado: marca tú cualquier otro%s"
+
+msgid "Wall: drag on the plate to draw a wall"
+msgstr "Muro: arrastra sobre la placa para trazar un muro"
+
+msgid "Shift-drag for a room"
+msgstr "con Mayús para una habitación"
+
+msgid "click a wall for a window, low down for a door"
+msgstr "haz clic en un muro para una ventana, abajo del todo para una puerta"
+
+msgid "a number typed sets its height"
+msgstr "un número tecleado fija su altura"
+
+msgid "Roof: click a room's wall to lay a roof over it"
+msgstr "Tejado: haz clic en el muro de una habitación para poner un tejado encima"
+
+msgid "or drag a box over the tops of walls"
+msgstr "o arrastra un recuadro sobre lo alto de los muros"
