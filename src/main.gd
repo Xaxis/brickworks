@@ -6345,8 +6345,14 @@ func _offer_first_acts(kept: String, person: String) -> void:
 		await get_tree().create_timer(0.25).timeout
 	# Let go once the copy is in this tab's storage, the offer not waiting.
 	_address_once_kept("")
-	if _store.title == kept:
-		_first_acts.offer(kept, person)
+	if _store.title == kept and _first_acts.offer(kept, person) and _first_acts.is_bar():
+		# At a desk it takes the head of the model's column, and the copy was
+		# framed before it did: framed again once it is laid, so the model
+		# stands clear of it (_model_over), never under it.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if _store.title == kept and _first_acts.visible:
+			_camera.frame(_built_bounds())
 
 
 ## A copy of the link [param person] made a moment ago on this device,
@@ -9937,7 +9943,19 @@ func _build_ui() -> void:
 	# (_on_model_edited) and when another model is opened or begun.
 	_first_acts = FirstActs.new()
 	_first_acts.acts = {"recolour": _first_recolour, "add": _first_add, "build": _first_build_it}
-	_notices.get_child(0).add_child(_first_acts)
+	if _frame != null and _phone == null:
+		# At a desk, a bar of the frame at the head of the model's column,
+		# under a sub-assembly's path, as that path is: the strip it was a
+		# line of stays down under the frame, its notes the bell's, so a
+		# stranger saw nothing to do with their copy (firstacts, 12-10).
+		var head: Control = _notices.get_parent_control()
+		head.add_child(_first_acts)
+		var after: Control = _shell.banner if _shell.banner != null \
+			and _shell.banner.get_parent() == head else _notices
+		head.move_child(_first_acts, after.get_index() + 1)
+		_first_acts.as_bar()
+	else:
+		_notices.get_child(0).add_child(_first_acts)
 	_bar.opened.connect(func(_bricks: int) -> void:
 		if _store.title != _copy_made:
 			_first_acts.dismiss())

@@ -1974,6 +1974,14 @@
       "tests": []
     },
     {
+      "id": "cli:firstacts probe",
+      "kind": "cli",
+      "entry": "src/dev/firstacts_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh firstacts_probe --pictures=DIR   (windowed: a stranger's copy at 1280x800 and 1440x900, dark and light: the first acts a bar of the studio's frame at the head of the model's column, one row, never over the model, in the theme, not a bell line too; ×, Recolour a part and Escape put it away; PROBE_SIZE=390x844 ... --phone a line of the strip)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:firststart probe",
       "kind": "cli",
       "entry": "src/dev/firststart_probe.gd",
@@ -7524,7 +7532,7 @@
       "id": "ui:a copy's first acts",
       "kind": "ui",
       "entry": "src/ui/first_acts.gd",
-      "reach": "a copy just made by Open in Brickworks: Recolour a part (the Paint tool), Add a part (the parts, search ready) and Build it (the timeline from step 1) along the top of the model, once a person on a device; gone at the first edit, Escape or \u00d7",
+      "reach": "a copy just made by Open in Brickworks: Recolour a part (the Paint tool), Add a part (the parts, search ready) and Build it (the timeline from step 1): at a desk a bar of the studio's frame at the head of the model's column, on a phone a line of the notices' strip; once a person on a device; gone at the first edit, Escape or \u00d7",
       "area": "building",
       "tests": []
     },
