@@ -315,6 +315,9 @@ echo "deploy: the engine at /e/$engine/, the build at /b/$sha/"
 # At 41 past each hour /api/share/prompts (api/_prompts.js): the weekly
 # quick build's house work, each template published, the house's two
 # entries, and once a week ends the stack of its entries.
+# Mondays at 06:07 /api/plans/weekly-draft (api/_weekly.js): the week's
+# mail drafted under /admin › Announcements for the owner's press, to those
+# who asked for news; it never sends.
 # Its pages send their own
 # security policy; the app's below does not change, since the viewer talks
 # only to its own site.
@@ -584,7 +587,8 @@ cat > .vercel/output/config.json <<EOF
              { "path": "/api/plans/tally-daily", "schedule": "27 3 * * *" },
              { "path": "/api/plans/owner-notify", "schedule": "*/5 * * * *" },
              { "path": "/api/plans/announce-due", "schedule": "8,23,38,53 * * * *" },
-             { "path": "/api/share/prompts", "schedule": "41 * * * *" } ],
+             { "path": "/api/share/prompts", "schedule": "41 * * * *" },
+             { "path": "/api/plans/weekly-draft", "schedule": "7 6 * * 1" } ],
   "overrides": { $overrides },
   "routes": [
     { "src": "/index[.]html", "status": 308, "headers": { "Location": "/" } },
@@ -616,6 +620,7 @@ $docs_moved
     { "src": "/api/plans/tally-daily", "dest": "/api/plans?op=tally_daily" },
     { "src": "/api/plans/owner-notify", "dest": "/api/plans?op=owner_notify" },
     { "src": "/api/plans/announce-due", "dest": "/api/plans?op=announce_due" },
+    { "src": "/api/plans/weekly-draft", "dest": "/api/plans?op=weekly_draft" },
     { "src": "/auth/(google|github)/?", "dest": "/api/otp?op=way_start&with=\$1" },
     { "src": "/auth/callback/(google|github)/?", "dest": "/api/otp?op=way_back&with=\$1" },
     { "src": "/sitemap[.]xml", "dest": "/api/share?op=sitemap" },

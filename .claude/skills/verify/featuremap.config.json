@@ -6137,6 +6137,20 @@
       "area": "web"
     },
     {
+      "kind": "lib",
+      "label": "this week's Monday draft",
+      "entry": "api/_weekly.js",
+      "reach": "GET /api/plans/weekly-draft with CRON_SECRET (Vercel's cron, Mondays 06:07 UTC; /admin#site's Run now)   (the week's builds listed with a picture, the open challenge's entries and days left, Talk's busiest answered threads, drafted under /admin#announcements to {kind: news} for the owner's press, never sent; once a week; a quiet week drafts nothing; supabase/weekly.sql adds the news audience. python3 tools/minitest.py tests/test_weekly.py; node tools/apply_sql.mjs supabase/weekly.sql --dry --try=tools/weekly_try.sql; pictures: bench/results/weekly-2026-12-09/shots.mjs)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "news asked at sign-up",
+      "entry": "web/sign-in.js",
+      "reach": "a new account's age question on the site (One question first) and in the app's door (src/ui/sign_in_gate.gd, control age_news): the box 'Tell me about challenges and new builds, once a week', unticked; ticked, POST /api/people?op=news once the answer lets them in (13 or over), never for an account it ends; not offered to an orangecheck address. Settings › Email shows it as News from Brickworks. tests/test_weekly.py (the audience), the age browser flow",
+      "area": "web"
+    },
+    {
       "kind": "ui",
       "label": "an announcement on a person's Notifications",
       "entry": "web/notice-view.js",

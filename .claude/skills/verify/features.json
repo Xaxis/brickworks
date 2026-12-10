@@ -157,6 +157,7 @@
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_console3.py",
         "tests/test_social.py",
+        "tests/test_weekly.py",
         "tests/fixtures/console/api2_check.mjs",
         "tests/fixtures/owner_notify/came_check.mjs",
         "tests/test_announce.py",
@@ -339,6 +340,7 @@
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_console3.py",
         "tests/test_social.py",
+        "tests/test_weekly.py",
         "tests/fixtures/console/api2_check.mjs",
         "tests/fixtures/owner_notify/came_check.mjs",
         "tests/test_announce.py",
@@ -448,6 +450,7 @@
         "tests/fixtures/console/api2_check.mjs",
         "tests/test_console2.py",
         "tests/test_flows_for.py",
+        "tests/test_weekly.py",
         "tests/test_beta.py",
         "tests/test_beta_join.py",
         "tests/fixtures/announce/api_check.mjs",
@@ -488,7 +491,8 @@
         "tests/test_owner_notify.py",
         "tests/test_saved_models_plan.py",
         "tests/test_site_shell.py",
-        "tests/test_social.py"
+        "tests/test_social.py",
+        "tests/test_weekly.py"
       ]
     },
     {
@@ -513,7 +517,8 @@
         "tests/test_mail_desk.py",
         "tests/test_saved_models_plan.py",
         "tests/test_site_shell.py",
-        "tests/test_social.py"
+        "tests/test_social.py",
+        "tests/test_weekly.py"
       ]
     },
     {
@@ -7130,6 +7135,14 @@
       ]
     },
     {
+      "id": "lib:this week's Monday draft",
+      "kind": "lib",
+      "entry": "api/_weekly.js",
+      "reach": "GET /api/plans/weekly-draft with CRON_SECRET (Vercel's cron, Mondays 06:07 UTC; /admin#site's Run now)   (the week's builds listed with a picture, the open challenge's entries and days left, Talk's busiest answered threads, drafted under /admin#announcements to {kind: news} for the owner's press, never sent; once a week; a quiet week drafts nothing; supabase/weekly.sql adds the news audience. python3 tools/minitest.py tests/test_weekly.py; node tools/apply_sql.mjs supabase/weekly.sql --dry --try=tools/weekly_try.sql; pictures: bench/results/weekly-2026-12-09/shots.mjs)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "lib:true colour",
       "kind": "lib",
       "entry": "src/render/brick_world.gd",
@@ -7907,7 +7920,8 @@
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
         "tests/test_mail_desk.py",
-        "tests/test_site_lang.py"
+        "tests/test_site_lang.py",
+        "tests/test_weekly.py"
       ]
     },
     {
@@ -8530,6 +8544,7 @@
         "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/owner_notify/came_check.mjs",
         "tests/fixtures/social/api_check.mjs",
+        "tests/fixtures/weekly/check.mjs",
         "tests/test_booklet_follow.py",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
@@ -9015,6 +9030,16 @@
       "tests": []
     },
     {
+      "id": "ui:news asked at sign-up",
+      "kind": "ui",
+      "entry": "web/sign-in.js",
+      "reach": "a new account's age question on the site (One question first) and in the app's door (src/ui/sign_in_gate.gd, control age_news): the box 'Tell me about challenges and new builds, once a week', unticked; ticked, POST /api/people?op=news once the answer lets them in (13 or over), never for an account it ends; not offered to an orangecheck address. Settings \u203a Email shows it as News from Brickworks. tests/test_weekly.py (the audience), the age browser flow",
+      "area": "web",
+      "tests": [
+        "tests/test_assistant_pages.py"
+      ]
+    },
+    {
       "id": "ui:notifications done",
       "kind": "ui",
       "entry": "web/notifications.html",
@@ -9262,7 +9287,8 @@
         "tests/test_owner_notify.py",
         "tests/test_saved_models_plan.py",
         "tests/test_site_shell.py",
-        "tests/test_social.py"
+        "tests/test_social.py",
+        "tests/test_weekly.py"
       ]
     },
     {
@@ -10238,6 +10264,7 @@
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/inbox_world.mjs",
         "tests/fixtures/insights/names_check.mjs",
+        "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
@@ -10296,6 +10323,7 @@
         "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/owner_notify/came_check.mjs",
         "tests/fixtures/social/api_check.mjs",
+        "tests/fixtures/weekly/check.mjs",
         "tests/test_booklet_follow.py",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
@@ -10635,6 +10663,7 @@
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/inbox_world.mjs",
         "tests/fixtures/insights/names_check.mjs",
+        "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
@@ -10698,6 +10727,7 @@
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/inbox_world.mjs",
         "tests/fixtures/insights/names_check.mjs",
+        "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
@@ -11072,7 +11102,8 @@
         "tests/test_loop.py",
         "tests/test_mail_desk.py",
         "tests/test_realset.py",
-        "tests/test_start_abba.py"
+        "tests/test_start_abba.py",
+        "tests/test_weekly.py"
       ]
     },
     {

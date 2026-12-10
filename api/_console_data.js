@@ -61,6 +61,8 @@ export const RUNNABLE = {
     + "its cap and its digest's time" },
   announce_due: { path: "/api/plans/announce-due", said: "Sends only the announcements you pressed Schedule on whose time came, "
     + "and their mail to those who asked for news, each person once" },
+  weekly_draft: { path: "/api/plans/weekly-draft", said: "Drafts this week's mail under Announcements for you to read and send; "
+    + "it sends nothing, and again the same week finds its draft made" },
 };
 /// What is never run from here, and why.
 export const NOT_RUNNABLE = {
