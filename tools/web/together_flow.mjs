@@ -1510,8 +1510,10 @@ try {
   await press(owner.page, "together_take_away", 30);
   await settled([owner.page, guest.page], null, 60).catch(() => null);
   const after = await Promise.all([owner.page, guest.page].map(async (page) => (await ask(page, [{ text: true }]))[0]));
+  // The second person is under 13: their file is the owner's without the
+  // comments pinned to parts (5g), so the two are compared without them.
   check("Take their parts away: Wren's part goes on every side", after.every((one) => !(one.uids || []).includes(placed?.uid))
-    && after[0].hash === after[1].hash);
+    && withoutPins(after[0].text) === withoutPins(after[1].text));
   await shot(owner.page, "6g_owner_removed.png");
   await visitorContext.close().catch(() => {});
   }
