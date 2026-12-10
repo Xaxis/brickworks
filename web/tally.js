@@ -305,6 +305,9 @@ const NOT_ACTS = new Set(["tally", "social_visit", "notice", "feed_count", "seen
 // to post a model elsewhere, taken, for each place (web/post-kit.js).
 const KIT_ACTS = ["share.kit_legomoc", "share.kit_lego", "share.kit_instagram", "share.kit_ideas", "share.kit_rebrickable",
   "share.kit_flickr"];
+// And the others a page says itself (web/share-sheet.js saidAct): Share your
+// entry, pressed once a model is entered in a challenge (cheers).
+const SAID_ACTS = ["share.entry"];
 
 /// The page's own fetch, watched for writes to the site's API: their name
 /// and op, whether they went, never what they sent or got; and the bearer
@@ -652,6 +655,12 @@ function start() {
     addEventListener("brickworks:kit", (event) => {
       const name = `share.kit_${event.detail?.place}`;
       if (!KIT_ACTS.includes(name)) return;
+      count("act", name, { ok: true });
+      acted("act", name);
+    });
+    addEventListener("brickworks:act", (event) => {
+      const name = String(event.detail?.name || "");
+      if (!SAID_ACTS.includes(name)) return;
       count("act", name, { ok: true });
       acted("act", name);
     });

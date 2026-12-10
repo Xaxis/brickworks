@@ -87,6 +87,8 @@ def acts() -> set[str]:
     out = {"account.signed_in"}
     # The acts a page says itself (a kit to post a model elsewhere, taken).
     out.update(re.findall(r'"(share\.kit_[a-z]+)"', re.search(r"const KIT_ACTS = \[([^\]]+)\]", src).group(1)))
+    # And the others a page says itself (SAID_ACTS: Share your entry, cheers).
+    out.update(re.findall(r'"([a-z_]+\.[a-z_]+)"', re.search(r"const SAID_ACTS = \[([^\]]+)\]", src).group(1)))
     for fn in fns:
         files = [ROOT / "api" / f"{fn}.js"]
         text = "\n".join(f.read_text(encoding="utf-8") for f in files if f.exists())

@@ -64,6 +64,11 @@ export const LOOP = [
   ["shared", "site", "act", "people.talk_start"],
   ["shared", "site", "act", "people.talk_reply"],
   ["shared", "site", "act", "people.enter"],
+  // cheers (2026-12-09, growth1's PLAN § 4): Share your entry, pressed once a
+  // model is entered in a challenge, its link's words asking for cheers
+  // (web/share-sheet.js saidAct). A cheer itself is a like (people.like),
+  // which hearing back reads from the likes kept.
+  ["shared", "site", "act", "share.entry"],
 ];
 
 export const STEPS = ["discovered", "opened", "changed", "shared", "heard_back", "came_back"];

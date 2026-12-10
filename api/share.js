@@ -345,7 +345,7 @@ import { DRAWN as LOTS_DRAWN, indexOf as lotIndexOf, lotSheet, withGeometry } fr
 import { parseLbm } from "./_lbm.js";
 import { heightOf, promptNow, promptOnPublish, runPrompts } from "./_prompts.js";
 import { indexOf as searchIndex } from "./_search.js";
-import { challengeLine, withWins } from "./_challenges.js";
+import { challengeLine, enteredIn, withWins } from "./_challenges.js";
 // What a model is based on (docs/SOCIAL.md section 7, item 5).
 import { bases, basesOf, basesPut, setBased, setFind } from "./_bases.js";
 import { altRowsOf, altSaid, keepAlts } from "./_alts.js";
@@ -1203,6 +1203,26 @@ function designerRow(model) {
     + `<span class="names"><b>${escapeHtml(model.author)}</b></span></span></div>${modelledLine(model)}`;
 }
 
+/// Its entry in the challenge open now (cheers, growth1's PLAN § 4), under
+/// who made it, so in the first screen: "Entered in Winter village · 12
+/// cheers · 22 days left", the challenge a link to its page. No count of
+/// none is said. web/model-page.js says the days again by the visitor's
+/// clock (data-ends: its last day, which counts) and the cheers as they
+/// are, the page being one the CDN keeps. "" when it is in none.
+function enteredLine(model, at = "") {
+  const entered = model.entered;
+  if (!entered) return "";
+  const page = `${at}/challenge?id=${Number(entered.id)}${entered.test ? "&tests=1" : ""}`;
+  // A challenge's name is its maker's, in English on every copy, and marked so.
+  const named = `<a href="${escapeHtml(page)}" lang="en">${escapeHtml(entered.title)}</a>`;
+  const left = Math.ceil((Date.parse(`${entered.ends_on}T00:00:00Z`) + 86400000 - Date.now()) / 86400000);
+  const likes = Number(model.likes) || 0;
+  return `<p class="entered" id="entered" data-challenge="${Number(entered.id)}" data-ends="${escapeHtml(entered.ends_on)}">`
+    + `${iconHtml("award")}<span>${sayHtml("Entered in {challenge}", { challenge: named })}</span>`
+    + `<span data-cheers${likes ? "" : " hidden"}> · ${escapeHtml(counted(likes, "cheer"))}</span>`
+    + `<span data-left> · ${escapeHtml(left > 1 ? say("{days} left", { days: counted(left, "day") }) : say("Last day"))}</span></p>`;
+}
+
 /// Who shares a model, by name, as its page heads it.
 const sharerOf = (model) => (model.by && model.by.name) || model.author || say("whoever shares it");
 
@@ -1385,9 +1405,16 @@ function actionBar(origin, id, model, url = links(origin, id).url, file = "") {
       + `${iconHtml("more")}</summary><div class="menu-list">${download}<a href="${langAt()}/takedown">${asText(say("Takedown requests"))}</a></div></details>`
       + `</div>` + shareSheet(origin, id, model, url);
   }
+  // In a challenge open now (cheers), its Like is Cheer: a like all the
+  // same, which the challenge's page shows and the vote never counts.
+  // data-cheer names whose entry it is, for the sign-in's words.
+  const cheer = model.entered ? { whose: model.by ? model.by.name : model.author || "" } : null;
   return `<div class="action-bar" id="marks" data-id="${id}" role="group" aria-label="${asText(say("What you can do with it"))}">`
-    + iconButtonHtml({ icon: "like", name: say("Like"), count: model.likes, one: "like", many: "likes", pressed: false,
-      labelled: true, attrs: `data-mark="like" title="${asText(say("Like it"))}"` })
+    + (cheer ? iconButtonHtml({ icon: "like", name: say("Cheer"), count: model.likes, one: "cheer", many: "cheers", pressed: false,
+      labelled: true, attrs: `data-mark="like" data-cheer="${escapeHtml(cheer.whose)}" title="${asText(say("Cheer for it: a like the "
+        + "challenge shows. Cheers are not votes."))}"` })
+      : iconButtonHtml({ icon: "like", name: say("Like"), count: model.likes, one: "like", many: "likes", pressed: false,
+        labelled: true, attrs: `data-mark="like" title="${asText(say("Like it"))}"` }))
     + keepHtml(`model:${id}`, model.name)
     + iconButtonHtml({ icon: "share", name: say("Share"),
       attrs: `data-share aria-haspopup="dialog" aria-controls="share-sheet" title="${asText(say("Share it: its link, and the code to embed it"))}"` })
@@ -1406,7 +1433,11 @@ function actionBar(origin, id, model, url = links(origin, id).url, file = "") {
 /// page. A set has no embed.
 function shareSheet(origin, id, model, url) {
   const link = links(origin, id);
-  return shareSheetHtml({ url, name: model.name, text: say("{name} on Brickworks", { name: model.name }),
+  // An entry in the challenge open now (cheers): its words name it, so a
+  // post of its link asks for cheers.
+  return shareSheetHtml({ url, name: model.name, text: model.entered
+    ? say("{name}, an entry in {challenge} on Brickworks: cheer for it", { name: model.name, challenge: model.entered.title })
+    : say("{name} on Brickworks", { name: model.name }),
     about: say("Its link opens this page, where anybody can turn it in 3D and build it, with no account."),
     image: model.has_image || model.library ? link.image : "", embed: link.embed, post: !model.library });
 }
@@ -1644,6 +1675,7 @@ ${header}
     <div class="side">
       <h1 class="obj-title"${model.name.length > 48 ? ` title="${escapeHtml(model.name)}"` : ""}>${escapeHtml(model.name)}</h1>
       ${designerRow(model)}
+      ${set ? "" : enteredLine(model, at)}
       <div class="actions">
         ${set ? `<a class="cta" href="${escapeHtml(viewer)}" title="${asText(say("Opens it in the studio in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
         ${stepsLink(`${at}/library/${id}/steps`)}`
@@ -2751,7 +2783,7 @@ async function read(request, response) {
     // Its clip (unit turntable): the model turning in its link's preview,
     // named only on the newest version's page and while it is of that
     // version; none read is none, and the picture card it always had.
-    const [mark, photos, next, { counted, parts }, lists, based, clip, tree, alts] = await Promise.all([
+    const [mark, photos, next, { counted, parts }, lists, based, clip, tree, alts, entered] = await Promise.all([
       orUnknown("share", markOf(db, id, shown.n)),
       orUnknown("share", photosWhere(`model=eq.${id}`, shownPublicly)), nextOf(origin, id, page, own),
       countedOf(versionFile(id, shown.n, versions[0].n, "mpd")),
@@ -2763,7 +2795,12 @@ async function read(request, response) {
       // changed (supabase/remix_changes.sql): null before that, and the
       // page is as it was.
       page.library ? null : orUnknown("share", treeOf(id)),
-      orUnknown("share", altRowsOf([id]))]);
+      orUnknown("share", altRowsOf([id])),
+      // The challenge open now that it is entered in (cheers): its entry
+      // line, Cheer for its Like, and its sheet's words naming it. None
+      // read is none, and the page is as it was.
+      page.library ? null : orUnknown("share", enteredIn(id, tests))]);
+    page.entered = entered || null;
     // What it is based on, under its remix line and in its structured data.
     page.based = based || [];
     page.tree = tree;

@@ -38,7 +38,7 @@ import { ask, assistantOn, avatarHtml } from "/kit.js";
 import { makeComposer, wireComposer } from "/composer.js";
 import { HOWS, basedHtml, brokenSaid, counted, langAt, mentionPieces, number, photoSrc, pinPart, pinSaid, rulesSaid, say, setPhoto,
   sharpPhotos, themeSaid, told } from "/card.js";
-import { copy, wireShare } from "/share-sheet.js";
+import { copy, openShare, saidAct, sheetWords, wireShare } from "/share-sheet.js";
 // Save and your lists, as on every card (api/share.js actionBar, lists2a).
 import "/keep.js";
 import { start3d } from "/start3d.js";
@@ -63,6 +63,51 @@ function sayInto(into, said, parts) {
 let commentsLoaded = null;
 const marks = document.getElementById("marks");
 const id = marks && marks.dataset.id;
+
+// Cheers (growth1's PLAN § 4): a model in the challenge open now has its
+// entry line under who made it (api/share.js enteredLine) and Cheer in
+// place of Like, a like all the same, which the challenge's page shows and
+// its vote never counts. The page is one the CDN keeps, so the line's days
+// are said again by this browser's clock and its cheers as the like's count
+// stands; once its last day is over the line goes and Cheer is Like again.
+const entered = document.getElementById("entered");
+const likeButton = () => marks?.querySelector('[data-mark="like"]');
+const cheering = () => Boolean(likeButton()?.hasAttribute("data-cheer"));
+
+/// The like's count [n], as Cheer's while it is one: on the button, and in
+/// the entry line (none said at none).
+function likeCount(n) {
+  const value = Number(n) || 0;
+  if (!cheering()) return setCount(likeButton(), value, say("Like"), "like");
+  setCount(likeButton(), value, say("Cheer"), "cheer");
+  const cheers = entered?.querySelector("[data-cheers]");
+  if (!cheers) return;
+  cheers.hidden = !value;
+  cheers.textContent = ` · ${counted(value, "cheer")}`;
+}
+
+/// The entry line's days left, by this browser's clock (its last day
+/// counts); after it, no line, and Like.
+function enteredDays() {
+  if (!entered) return;
+  const left = Math.ceil((Date.parse(`${entered.dataset.ends}T00:00:00Z`) + 86400000 - Date.now()) / 86400000);
+  if (!Number.isFinite(left)) return;
+  if (left > 0) {
+    const days = entered.querySelector("[data-left]");
+    if (days) days.textContent = ` · ${left > 1 ? say("{days} left", { days: counted(left, "day") }) : say("Last day")}`;
+    return;
+  }
+  entered.remove();
+  const like = likeButton();
+  if (!like) return;
+  const count = Number(like.querySelector(".n")?.textContent.replace(/\D/g, "")) || 0;
+  like.removeAttribute("data-cheer");
+  like.title = say("Like it");
+  const word = like.querySelector(".word");
+  if (word) word.textContent = say("Like");
+  likeCount(count);
+}
+enteredDays();
 // A photo of a build half posted in this tab: the viewer keeps it while a
 // sign-in takes the page away (src/main.gd _keep_make), and a reload or the
 // site's sign-in coming back lands on the viewer's address, this page, which
@@ -1197,7 +1242,7 @@ function startComments(section) {
     state = answer.body;
     // Its likes and builds as they are now, over what the kept page said.
     if (state.counts) {
-      setCount(marks?.querySelector('[data-mark="like"]'), state.counts.likes, say("Like"), "like");
+      likeCount(state.counts.likes);
       const builds = document.querySelector('#page-tabs a[data-tab="builds"]');
       if (builds) tabCount(builds, state.counts.builds);
     }
@@ -2274,13 +2319,20 @@ function start() {
 
   // Drawn at once, as a card's like is, then as the server counts it; back
   // as it was, and why, if it refuses. Waiting on it took 420-470 ms (site273).
+  // Cheer, signed out, names whose entry it is (data-cheer: its designer).
+  const why = () => {
+    if (!cheering()) return "Sign in to like it: we email you a code, no password.";
+    const whose = like.dataset.cheer || "";
+    return whose ? say("Sign in to cheer for {name}’s entry: we email you a code, no password.", { name: whose })
+      : say("Sign in to cheer for this entry: we email you a code, no password.");
+  };
   like.addEventListener("click", async () => {
-    if (!(await ready("Sign in to like it: we email you a code, no password."))) return;
+    if (!(await ready(why()))) return;
     asked += 1;
     const was = Boolean(state.liked);
     const count = Number(like.querySelector(".n")?.textContent.replace(/\D/g, "")) || 0;
     state.liked = !was;
-    setCount(like, Math.max(0, count + (was ? -1 : 1)), say("Like"), "like");
+    likeCount(Math.max(0, count + (was ? -1 : 1)));
     tell("");
     draw();
     like.disabled = true;
@@ -2289,12 +2341,12 @@ function start() {
     like.disabled = false;
     if (answer.status !== 200) {
       state.liked = was;
-      setCount(like, count, say("Like"), "like");
+      likeCount(count);
       draw();
       return tell(told(answer.body.error, say("That did not work just now. Try again.")));
     }
     state.liked = answer.body.liked;
-    setCount(like, answer.body.likes, say("Like"), "like");
+    likeCount(answer.body.likes);
     draw();
   });
 
@@ -2569,13 +2621,35 @@ function enterDialog(said) {
     rules.remove();
     lede.textContent = way === "assistant" ? say("It is in, built with the assistant. People signed in vote until the challenge ends.")
       : say("It is in, built by hand. People signed in vote until the challenge ends.");
+    // Share your entry (cheers): its page's own sheet, its words naming the
+    // challenge, so the people it is shared with come to cheer.
+    const ask = document.createElement("p");
+    ask.textContent = say("Share your entry: the people you share it with can cheer for it, and the challenge’s page shows its cheers.");
+    lede.after(ask);
+    const share = document.createElement("button");
+    share.className = "cta";
+    share.type = "button";
+    share.dataset.shareEntry = "";
+    share.textContent = say("Share your entry");
     const done = document.createElement("button");
-    done.className = "cta";
+    done.className = "cta ghost";
     done.type = "button";
     done.textContent = say("Close");
     done.addEventListener("click", end);
-    dialog.append(done);
-    done.focus();
+    const sheet = document.getElementById("share-sheet");
+    share.addEventListener("click", () => {
+      end();
+      sheetWords(sheet, { text: say("{name}, my entry in {challenge} on Brickworks: cheer for it",
+        { name: document.querySelector("h1.obj-title")?.textContent.trim() || "", challenge: said.challenge.title }) });
+      openShare(sheet);
+      saidAct("share.entry");
+    });
+    share.hidden = !sheet;
+    const after = document.createElement("div");
+    after.className = "actions";
+    after.append(share, done);
+    form.append(after);
+    (sheet ? share : done).focus();
     await challengeEntry();
   });
   dialog.showModal();
