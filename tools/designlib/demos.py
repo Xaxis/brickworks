@@ -49,17 +49,17 @@ def _cottage_demo(name, roof, seed, pitched=False, d=8, **roof_kw) -> Model:
 # techlib2: the gable built sideways under bargeboards, and the closed ridge, on each roof texture
 def demo_gable_slate() -> Model:
     return _cottage_demo('SNOT gable, closed ridge: slate', 'slate', 3, pitched=True, d=9, closed=True,
-                         boards=lib2.REDDISH_BROWN, gable='snot')
+                         boards=lib2.DARK_BROWN, gable='snot')
 
 
 def demo_gable_thatch() -> Model:
     return _cottage_demo('SNOT gable, closed ridge: thatch', 'thatch', 2, pitched=True, d=9, closed=True,
-                         boards=lib2.REDDISH_BROWN, gable='snot')
+                         boards=lib2.DARK_BROWN, gable='snot')
 
 
 def demo_gable_pantile() -> Model:
     return _cottage_demo('SNOT gable, closed ridge: pantile', 'pantile', 4, pitched=True, d=9, closed=True,
-                         boards=lib2.REDDISH_BROWN, gable='snot')
+                         boards=lib2.DARK_BROWN, gable='snot')
 
 
 def _branching_demo(name, size, seed, w) -> Model:

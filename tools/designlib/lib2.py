@@ -513,12 +513,12 @@ ROOF_STYLES = {
     # rise: plates per stud up the pitch; top: what dresses each course's front row.
     'thatch': dict(rise=2, under=DARK_TAN, top=('54200', '2412b', '6141', None), top_w=(13, 3, 2, 1),
                    colours=((TAN, 5), (DARK_TAN, 5), (OLIVE_GREEN, 1)), moss=None, ridge='30367b',
-                   ridge_colour=DARK_TAN, eave='3665b'),
-    'slate': dict(rise=2, under=DBG, top=('85984',), top_w=(1,), colours=((DBG, 12), (BLACK, 1)), moss=None,
-                  ridge='3044b', ridge_colour=DBG, eave=None),
+                   ridge_colour=DARK_TAN, eave='3665b', cap_colour=DARK_TAN),
+    'slate': dict(rise=2, under=DBG, top=('85984',), top_w=(1,), colours=((LBG, 2), (DBG, 1)), moss=None,
+                  ridge='3044b', ridge_colour=DBG, eave=None, cap_colour=DBG),
     'pantile': dict(rise=2, under=REDDISH_BROWN, top=('98138', '54200'), top_w=(1, 1),
                     colours=((DARK_ORANGE, 6), (REDDISH_BROWN, 3), (MEDIUM_NOUGAT, 1)), ridge='3044b',
-                    ridge_colour=DARK_ORANGE, eave=None),
+                    ridge_colour=DARK_ORANGE, eave=None, cap_colour=REDDISH_BROWN),
 }
 
 
@@ -761,17 +761,25 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                 # the cap: one continuous ridge along the top, grille tiles for thatch (a bound roll of
                 # straw), plain tiles for the rest; closed, both halves' top courses in the ridge colour
                 cap = GRILLE1 if style == 'thatch' else TILE1
-                lift = 0 if front else raise_
+                # closed, the front's top row is the ridge's cap: two plates up, a plate over every course (a
+                # slate or cheese lip is two plates), in the style's darker cap colour, so it sits on the ridge
+                # its whole length, seen from the front and the side (the lead's look: "a cap row that clearly
+                # sits on top of the ridge"). Its end runs on along its normal past the back's top edge: under 45
+                # degrees that is steeper than the back's face, so it stands clear of it
+                lift = (2 if closed else 0) if front else raise_
+                cc = st['cap_colour'] if (closed and front and ridge_colour is None) else rc
                 xs, n_x = (x0 + 1, L - 2) if boards is not None else (x0, L)
                 for q in range(lift):
-                    run(local, PLATE1, rc if made_in('3024', rc) else st['under'], xs, y + 5 + q, r, n_x, 'x',
+                    run(local, PLATE1, cc if made_in('3024', cc) else st['under'], xs, y + 5 + q, r, n_x, 'x',
                         rng, note=f'{style} ridge course')
-                run(local, cap, rc if (front or closed) else topmix, xs, y + 5 + lift, r, n_x, 'x', rng,
+                run(local, cap, cc if (front or closed) else topmix, xs, y + 5 + lift, r, n_x, 'x', rng,
                     note=f'{style} {"cap" if front else "top"}')
                 if boards is not None:
-                    # the back's top row bears the front's underside: its verge studs no prouder than its cap
+                    # the back's top row bears the front's underside: its verge studs no prouder than its cap;
+                    # the closed front's cap and its verge one height
                     for vx in (x0, x0 + L - 1):
-                        _verge(local, boards, vx, y + 5, r, lift + (1 if front else 0), style)
+                        _verge(local, boards, vx, y + 5, r,
+                               lift if (closed and front) else lift + (1 if front else 0), style)
                 continue
             if boards is not None:
                 # a verge trim: the courses end a stud in from each verge, the end studs a plate and a tile in the
@@ -1075,13 +1083,15 @@ def _dress(m, st, style, x0, L, y, r, side, rng, topmix, k):
         return
     if style == 'slate':
         # 1 x 2 slates in a running bond: every second course starts with a half slate, so each joint sits over
-        # the middle of the slate below and the courses read as courses; the eave course doubled in black
+        # the middle of the slate below and the courses read as courses; two greys by course, light with every
+        # third dark, the eave course dark (the lead: "the scattered black tiles are back: two greys in courses")
+        tone = DBG if k % 3 == 0 else LBG
         at = 0
         if k % 2:
-            m.add('54200', topmix(rng), x0, y, r, rot, note=f'slate {k}')
+            m.add('54200', tone, x0, y, r, rot, note=f'slate {k}')
             at = 1
         while at < L:
-            c = BLACK if k == 0 else topmix(rng)
+            c = tone
             if at + 2 <= L:
                 m.add('85984', c, x0 + at, y, r, rot, note=f'slate {k}')
                 at += 2
@@ -1507,13 +1517,13 @@ def conifer(m: Model, x: int, y: int, z: int, seed: int = 1, snow: bool = False)
 BRANCHING = {
     # an apple tree pruned to an open centre: four scaffold limbs on two forks, no leader
     'orchard': dict(trunk=2, between=1, forks=[[(0, 38, 1), (2, 30, 1)], [(1, 44, 1), (3, 34, 2)]],
-                    cluster=((2.0, 1.2), 3), tufts=3),
+                    cluster='full', tufts=2),
     # five limbs on three forks, the last nearly upright and longest, over the others
     'big': dict(trunk=4, between=2, forks=[[(0, 36, 2), (2, 44, 3)], [(1, 40, 3), (3, 30, 2)], [(0, 12, 4)]],
-                cluster=((2.4, 1.6, 0.8), 4), tufts=3),
-    # a young tree: short limbs, a leaf or two on each (four ways, so a tree against a wall keeps two or three)
+                cluster='full', tufts=2),
+    # a young tree: short limbs, two leaves on each (four ways, so a tree against a wall keeps two or three)
     'young': dict(trunk=1, between=1, forks=[[(0, 22, 1), (2, 26, 1)], [(1, 20, 1), (3, 24, 1)]],
-                  cluster=((1.4,), 1), tufts=2, roots=False, hub='2423'),
+                  cluster='hub', tufts=1, roots=False, fruit=False),
 }
 FRUIT = {'apple': ('6141', ((RED, 3), (DARK_RED, 1))), 'blossom': ('33291', ((WHITE, 2), (BRIGHT_PINK, 3))),
          None: None}
@@ -1562,9 +1572,32 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
             out.append((part, colour, (w[0] + C[0], w[1], w[2] + C[2]), mul(Ry, M), note))
         return out
 
+    # what the trunk lays after each fork (its round bricks, the next forks' ledges, the sawn top), as oriented
+    # boxes by the fork before them: a limb's crown keeps off them too, laid later or not
+    ahead = []
+    hh = h
+    for f, fork in enumerate(sp['forks']):
+        if f:
+            lo, _hi = box_of('3941', FACE['up'], (0, 0, 0))
+            for _ in range(sp['between']):
+                ahead.append((f, _obb_of('3941', FACE['up'], (x * STUD - lo[0], hh * PLATE - lo[1],
+                                                              z * STUD - lo[2]))))
+                hh += 3
+            along = fork[0][0] % 2 == 0
+            M3795 = rot_y(1 if along else 0)
+            lo, _hi = box_of('3795', M3795, (0, 0, 0))
+            o = ((x if along else x - 2) * STUD - lo[0], hh * PLATE - lo[1], (z - 2 if along else z) * STUD - lo[2])
+            ahead.append((f, _obb_of('3795', M3795, o)))
+        hh += 1
+    lo, _hi = box_of('3068b', FACE['up'], (0, 0, 0))
+    ahead.append((len(sp['forks']), _obb_of('3068b', FACE['up'],
+                                            (x * STUD - lo[0], hh * PLATE - lo[1], z * STUD - lo[2]))))
+    fork_now = [0]
+
     def clashes(parts) -> int:
         # a leaf's moulding droops a little past its lattice body: keep 1 LDU clear, not just touching
-        return sum(1 for (p, _c, o, M, _n) in parts if _hits_any(_obb_of(p, M, o), tree, tol=-1.0))
+        later = [ob for (f, ob) in ahead if f > fork_now[0]]
+        return sum(1 for (p, _c, o, M, _n) in parts if _hits_any(_obb_of(p, M, o), tree + later, tol=-1.0))
 
     def lay(parts) -> int:
         for (p, c, o, M, note) in parts:
@@ -1572,49 +1605,105 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
             tree.append(_obb_of(p, M, o))
         return sum(1 for (p, *_r) in parts if p in ('2417', '2423'))
 
-    def cluster(local: Model, hx: int, hy: int, hz: int, spec, turn0: int, tag: str):
-        """Leaves round a 2 x 2 hub plate at (hx, hz) on the surface at hy: one 6 x 5 leaf on the hub, turned
-        turn0, then tiers of leaves each seated on a stud of a leaf below (21318's arms: level layers stepping
-        up and in), clear of each other; fruit on the lower leaves' studs where there is room under the leaves
-        above."""
-        radii, per = spec
-        local.add('3022', REDDISH_BROWN, hx, hy, hz, note=f'{tag} hub')
-        hub = sp.get('hub', '2417')
-        c = tier_mix(0)(rng)
-        l0 = _leaf(local, hub, c if made_in(hub, c) else GREEN, hx, hy + 1, hz + 1, turn0, f'{tag} leaves')
-        tiers = [[l0]]
+    def leaf_colour(t):
+        c = tier_mix(t)(rng)
+        return c if made_in('2423', c) else GREEN
 
-        def tier_colour(t):
-            c = tier_mix(t)(rng)
-            return c if made_in('2417', c) else GREEN           # (olive is a 4 x 3's colour, never a 6 x 5's)
-        # (leaves turned off the quarter turns on their one stud put two 6 x 5s 1.4 LDU into each other in the
-        # audit, a lattice box's turn being no bound on the moulding's: they stay on quarter turns)
-        _crown_tiers(local, hx + 1, hz + 1, hy + 1, tiers, list(radii), tier_colour, per_tier=per,
-                     gaps=(2, 3), rng=rng, arc=(35, 145))
-        if fr and hub == '2417':
-            # the fruit on the hub leaf only, a stud or two with room under the leaves above: among the leaves,
-            # not on top of them (the critic: "apples sitting on top like studs"); a 4 x 3 hub carries none (its
-            # studs are not where a 6 x 5's are: Pippin's audit found them in the air)
-            leaf = local.parts[l0]
-            top = leaf['lo'][1] / PLATE + 1
-            spots = [s for s in _leaf_studs_any(local, l0)
-                     if _column_clear(local, s[0], top, top + 1.6, s[1])]
+    def fits(local: Model, part, origin, M, skip=()):
+        ob = _obb_of(part, M, origin)
+        return not _hits_any(ob, [_obb_of(p['part'], p['M'], p['origin'])
+                                  for i, p in enumerate(local.parts) if i not in skip], tol=0.5)
+
+    def seat(local: Model, host: int, part, colour, dx, dz, deg, note):
+        """part on the host's top stud at (dx, dz) in the host's own frame, turned deg more; None if it would
+        meet what is laid."""
+        h = local.parts[host]
+        w = apply(h['M'], (dx, 0, dz))
+        o = (h['origin'][0] + w[0], h['origin'][1] + PLATE, h['origin'][2] + w[2])
+        M = mul(h['M'], yaw(deg))
+        if not fits(local, part, o, M, skip=(host,)):
+            return None
+        return local.add_at(part, colour, o, M, note=note, check=False)
+
+    def cluster(local: Model, hx: int, hy: int, hz: int, spec, turn0: int, tag: str):
+        """A crown of small leaves at the limb's end, as 21325's apple tree: many 4 x 3 leaves and three-leaf
+        plates, not big fans (the lead's look: "the 8-point fan clusters read as plastic stars"). On a 4 x 4
+        hub centred on the limb, a 4 x 3 leaf on each corner stud points out from its corner (corners 60 LDU
+        apart, so no leaf covers another's twig), the four climbing a plate apart on twigs of round plates (a
+        spiral) and turned up to 15 degrees off square; over them a centre twig of round bricks carries a leaf
+        pointing out along the limb. Lime three-leaf plates on each leaf's two tip studs: densest at the outer
+        crown. Apples on the hub's inner studs, under the leaves. Dark green low, green over, lime at the tips.
+        spec: 'full', 'half' (the two outward corners) or 'hub' (one leaf)."""
+        top = hy + 1
+        if spec == 'hub':
+            # the smallest: a 2 x 2 hub, a leaf on a stud pointing out and a second on that leaf's own middle stud,
+            # turned half a right angle (a 4 x 3 on one stud covers the hub's others: no twig rises beside it)
+            local.add('3022', REDDISH_BROWN, hx, hy, hz, note=f'{tag} hub')
+            a = local.on_stud('2423', leaf_colour(0), hx, top, hz + 1, -12 + rng.uniform(-10, 10),
+                              note=f'{tag} leaves', check=False)
+            b = seat(local, a, '2423', leaf_colour(1), 0, 0, 50 if rng.random() < 0.5 else -50, f'{tag} leaves')
+            corners = []
+            laid = [a] + ([b] if b is not None else [])
+        else:
+            local.add('3031', REDDISH_BROWN, hx - 1, hy, hz - 1, note=f'{tag} hub')
+            # bottom to top, fanned forward along the limb (0 is out along it): the inner corners 35 degrees off
+            # it, the outer 12, so the crown is no wider than a limb's reach (leaves turned square across it met
+            # the other fork's limbs) and none points back toward the trunk, where the forks above climb
+            corners = [((0, 0), -35), ((3, 0), 35), ((0, 3), -12), ((3, 3), 12)]
+            if spec == 'half':
+                corners = corners[2:]
+            laid = []
+        if spec == 'full':
+            # the centre twig, two round bricks over the corners' leaves and their tips, and its leaf outward
+            for q in range(2):
+                local.add('3062b', REDDISH_BROWN, hx, top + 3 * q, hz + 1, note=f'{tag} twig', check=False)
+            laid.append(local.on_stud('2423', leaf_colour(1), hx, top + 6, hz + 1, rng.uniform(-15, 15),
+                                      note=f'{tag} leaves', check=False))
+        for lvl, ((i, j), deg) in enumerate(corners):
+            cx, cz = hx - 1 + i, hz - 1 + j
+            _x, y6, *_ = body('6141')
+            twigs = [(cx * STUD + STUD / 2, (top + q) * PLATE - y6, cz * STUD + STUD / 2) for q in range(lvl)]
+            if not all(fits(local, '6141', o6, yaw(0)) for o6 in twigs):
+                continue                         # a lower leaf lies over this corner: no twig through it
+            for o6 in twigs:
+                local.add_at('6141', REDDISH_BROWN, o6, yaw(0), note=f'{tag} twig', check=False)
+            x0b, y0b, *_ = body('2423')
+            o = (cx * STUD + STUD / 2, (top + lvl) * PLATE - y0b, cz * STUD + STUD / 2)
+            twig = len(local.parts) - 1 if lvl else -1
+            for d in (deg + rng.uniform(-10, 10), deg):
+                if fits(local, '2423', o, yaw(d), skip=(twig,)):
+                    laid.append(local.add_at('2423', leaf_colour(0 if lvl < 2 else 1), o, yaw(d),
+                                             note=f'{tag} leaves', check=False))
+                    break
+        # tips: a three-leaf plate on each leaf's tip stud and on an outer one, turned out (its leaves reach 18 LDU
+        # past its cell, toward its own +x +z: the side one turned half round). A 4 x 3's studs, from its file:
+        # (0, 0), (+-20, 20), (+-20, 40), (0, 60) (round 3's first guess, (+-20, 60), left every tuft in the air)
+        for li in laid:
+            for (dx, dz, deg) in ((0, 60, 0), (-20, 40, 180))[:sp.get('tufts', 2)]:
+                c = LIME if rng.random() < 0.7 else GREEN
+                seat(local, li, '32607', c if made_in('32607', c) else GREEN, dx, dz, deg, f'{tag} tuft')
+        # the apples on the hub's inner studs, under the leaves
+        if fr and sp.get('fruit', True) and spec != 'hub':
+            spots = [(1, 1), (2, 1), (2, 2), (1, 2)]
             rng.shuffle(spots)
-            for (sx, sz) in spots[:2]:
+            n = 0
+            for (i, j) in spots:
+                if n >= 2:
+                    break
                 col = mix(*fr[1])(rng)
-                local.on_stud(fr[0], col if made_in(fr[0], col) else RED, sx, top, sz, note=f'{tag} fruit')
-        # small leaf tufts on the leaves' free studs: a dense, ragged crown rather than separate leaf plates
-        for k, tier in enumerate(tiers):
-            for li in tier:
-                if local.parts[li]['part'] == '2417':            # _tufts knows a 6 x 5's studs only
-                    _tufts(local, li, (DARK_GREEN, GREEN) if k == 0 else (GREEN, BRIGHT_GREEN), rng,
-                           sp.get('tufts', 0), note=f'{tag} tuft')
+                col = col if made_in(fr[0], col) else RED
+                x0b, y0b, *_ = body(fr[0])
+                o = ((hx - 1 + i) * STUD + STUD / 2, top * PLATE - y0b, (hz - 1 + j) * STUD + STUD / 2)
+                if fits(local, fr[0], o, yaw(0)):
+                    local.add_at(fr[0], col, o, yaw(0), note=f'{tag} fruit', check=False)
+                    n += 1
 
     def items(local: Model) -> list:
         return [(p['part'], p['colour'], p['origin'], p['M'], p['note']) for p in local.parts]
 
     limbs = leaves_laid = 0
     for f, fork in enumerate(sp['forks']):
+        fork_now[0] = f
         if f:
             # the trunk climbs on to the next fork in round bricks
             for _ in range(sp['between']):
@@ -1639,8 +1728,8 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
             # the limb's own lean, or the nearest that keeps its parts off what is laid; failing every lean, a
             # smaller cluster (its first tier, then the hub leaf alone); failing that, the limb is left off
             best = None
-            radii, per = sp['cluster']
-            for spec in ((radii, per), (radii[:1], per), ((), 0)):
+            specs = ('full', 'half', 'hub')
+            for spec in specs[specs.index(sp['cluster']):]:
                 local = Model('limb')
                 local.add('3938', REDDISH_BROWN, x, h + 1, z + 3, 0, note='limb hinge')
                 for j in range(logs):
@@ -1672,7 +1761,8 @@ def branching_tree(m: Model, x: int, y: int, z: int, size: str = 'orchard', frui
 def _leaf_studs_any(m: Model, idx: int) -> list:
     """The cells of a leaf's top studs (6 x 5 or 4 x 3), on the lattice."""
     leaf = m.parts[idx]
-    studs = LEAF_STUDS if leaf['part'] == '2417' else [(0, 0), (20, 20), (-20, 20), (0, 40), (20, 60), (-20, 60)]
+    # a 4 x 3's studs from its LDraw file (z turned to this frame): (0, 0), (+-20, 20), (+-20, 40), (0, 60)
+    studs = LEAF_STUDS if leaf['part'] == '2417' else [(0, 0), (20, 20), (-20, 20), (20, 40), (-20, 40), (0, 60)]
     ox, _, oz = leaf['origin']
     out = []
     for (dx, dz) in studs:

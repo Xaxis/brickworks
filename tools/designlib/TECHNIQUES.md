@@ -86,8 +86,15 @@ caps. Gable walls are built up under each course. Joints are staggered course to
   square end and the other half's face are one plane, so from the back the courses run on into the front's end
   with no step. The pitch is solved for each length of the back half, and for the back's top course standing on
   0, 1 or 2 plates (a raised ridge course), and the one whose front rows end nearest that line (and nearest 45
-  degrees) is laid: within 6 LDU for depths 6-14 (0.6 at depth 8, 4.9 at 13). Both top courses are the ridge
-  colour, a cap seen from either side. No studs or holes show.
+  degrees) is laid: within 6 LDU for depths 6-14 (0.6 at depth 8, 4.9 at 13). No studs or holes show.
+- The cap (after the lead's look: "a cap row that clearly sits on top of the ridge along its whole length"): the
+  front half's top row stands on two plates, its tiles a plate over every course (a slate or cheese lip is two
+  plates), in the style's darker `cap_colour` (slate dark bluish grey, thatch dark tan, pantile reddish brown),
+  the verge trim level with it. Its end runs on along the front's normal past the back's top edge; under 45
+  degrees that line is steeper than the back's face (48 against 42 degrees at 42), so it stands clear. Seen from
+  the front it is the roof's top line; from the side, a step at the apex.
+- Slate in two greys by course, light bluish grey with every third course dark, the eave course dark; no black
+  (the lead: "the scattered black tiles are back").
 
 ### Gables built sideways under bargeboards (`hinged_roof(..., boards=colour, gable='snot')`, `snot_gable`)
 - Why: the critic's other standing ask: "stair-stepped gables", "the bargeboards a staircase". Studs-up plates
@@ -105,7 +112,8 @@ caps. Gable walls are built up under each course. Joints are staggered course to
     apart), each column on its own 0-4 plates so its top comes within 8 LDU of the roof; tiles stand on end up
     the columns (smooth plaster, two dark posts symmetric about the middle); the eave corners, too low for a
     32952, are plates up to the roof so no dark gap shows the hinges.
-  - The bargeboards: on each side a 2-wide plate (2 x 4 to 2 x 12) tiled smooth in the boards' colour, turned in
+  - The bargeboards (the demos and Pippin: boards and verge trim one dark colour, dark brown, as the lead asked):
+    on each side a 2-wide plate (2 x 4 to 2 x 12) tiled smooth in the boards' colour, turned in
     the gable's plane to the roof's pitch about one stud of the face (a 1 x 1 plate, or a jumper over two cells
     for a half-stud place, instead of a tile there). The pivot is chosen so the board's top edge runs 1-4 LDU
     under the roof all along and its end stops nearest where it must: the front board at the apex, the back
@@ -131,19 +139,25 @@ caps. Gable walls are built up under each course. Joints are staggered course to
 - Here: flared roots and a bark-dressed 2 x 2 trunk; at each fork a 2 x 6 plate across the trunk carries tilting
   hinges (3937/3938, the roof's hinge) on its end rows, a stud clear of the trunk climbing on between them in
   round bricks; on each hinge a limb of log bricks (30136) leans out at its own angle (12-44 degrees off
-  upright) in its own direction; at its end a cluster: a 6 x 5 leaf on a hub plate, then tiers of leaves each
-  seated on a stud of a leaf below (2-3 plates up, toward the limb's outward side), small leaf tufts on free
-  studs, red and dark red round plates (apples), one or two, on the hub leaf under the tiers above. Leaves by
-  tier: dark green on the hub, green over it, a little bright green on top (after the first critic: "four greens
-  read as noise", "apples on top like studs"). Leaves turned off the quarter turns on their one stud put two
-  6 x 5s 1.4 LDU into each other in the audit: they stay on quarter turns. The open centre
+  upright) in its own direction; at its end a crown of small leaves, as 21325's apple tree (round 3, the lead:
+  "the big 8-point fan clusters read as plastic stars"): a 4 x 4 hub plate centred on the limb, a 4 x 3 leaf on
+  each corner stud (corners 60 LDU apart, so no leaf covers another's twig), fanned out along the limb (the inner
+  pair 35 degrees off it, the outer 12; turned square across it, the crowns met the other fork's limbs), climbing
+  a plate apart on twigs of round plates and turned up to 10 degrees more; over them a centre twig of two round
+  bricks with a leaf pointing out; a lime three-leaf plate on each leaf's tip stud and one side stud (densest at
+  the outer crown); red apples on the hub's inner studs under the leaves. Dark green low, green over, lime at the
+  tips. A 4 x 3's studs, from its file: (0, 0), (+-20, 20), (+-20, 40), (0, 60) (a guess at (+-20, 60) left
+  every tuft in the air in the audit). A smaller crown: the two outer corners; the smallest (the young tree's):
+  a 2 x 2 hub with a leaf, and a second on that leaf's own middle stud, turned half a right angle. Each part is
+  checked against what the crown has laid (no twig through a leaf). The open centre
   is capped with a tile (an apple tree is pruned to an open centre). 'orchard': 4 limbs on 2 forks, about 12
   studs across; 'big': 5 limbs on 3 forks, the last nearly upright, about 18 across; 'young': 4 short limbs, a
   4 x 3 leaf and a tier each, no root buttresses.
 - Every part is checked as an oriented box against what is laid (and `clear`: what stands near, as a house or
   another tree); a limb takes the nearest lean that clears, then a smaller cluster, else it is left off and said;
   `away` names sides no limb grows toward (a wall there). The roots yield to what already stands (a wall, a
-  base's edge): a root that would run into it is left off.
+  base's edge): a root that would run into it is left off. A limb's crown keeps off what the trunk lays after
+  it too (the round bricks up to the next forks, their ledges, the sawn top), computed before they are laid.
 - Near a roof: the roof audit takes any tilted plates, bricks and hinges leaning one way, joined in one piece,
   for a roof's half. A limb leans like a half, and its limbs only lean along x or z, as the roofs do. A limb
   leaning opposite a roof's half within 80 LDU, on the side it leans to, is read as its other half ("ridge gap"),

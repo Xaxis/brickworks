@@ -311,11 +311,17 @@ def test_closed_ridge_meets_flush_under_a_cap(style: str, depth: int) -> None:
     assert 33 <= out["pitch"] <= 45.5, out
     # the front half's end stands at most 6 LDU off the back half's top line (the ridge closes, no step)
     assert -1.5 <= out["step"] <= 6.0, out
-    # both halves' top courses are the ridge colour: a cap from either side
-    rc = lib2.ROOF_STYLES[style]["ridge_colour"]
-    caps = [p for p in m.parts if p["note"] in (f"{style} cap", f"{style} top")]
-    assert caps and {p["colour"] for p in caps} == {rc}
-    assert {round(p["M"][2][1], 3) > 0 for p in caps} == {True, False}, "a cap course on each half"
+    # the back half's top course in the ridge colour; the front's top row the cap, in the style's darker cap
+    # colour, two plates up so it stands a plate over every course
+    st = lib2.ROOF_STYLES[style]
+    caps = [p for p in m.parts if p["note"] == f"{style} cap"]
+    tops = [p for p in m.parts if p["note"] == f"{style} top"]
+    assert caps and {p["colour"] for p in caps} == {st["cap_colour"]}
+    assert tops and {p["colour"] for p in tops} == {st["ridge_colour"]}
+    assert {round(p["M"][2][1], 3) > 0 for p in caps + tops} == {True, False}, "a cap course on each half"
+    lean = round(caps[0]["M"][2][1], 3)
+    raised = [p for p in m.parts if p["note"] == f"{style} ridge course" and round(p["M"][2][1], 3) == lean]
+    assert raised and {p["colour"] for p in raised} == {st["cap_colour"]}, "the cap stands on two plates"
     # and the open lap is gone: nothing runs into anything
     assert _clashes(m) == []
 
