@@ -18057,7 +18057,9 @@ func _dress_for_phone() -> void:
 	# A finger that came down on a part with the Select tool moves it, as
 	# the desktop's left drag does: the view does not turn with it.
 	_camera.finger_taken = func() -> bool:
-		return _press_brick != 0 or _grabbing or _dragging_part
+		# A wall drawn by a finger is the Wall tool's, not a turn of the view.
+		return _press_brick != 0 or _grabbing or _dragging_part \
+			or (_house != null and _house.has_finger())
 	_phone_hold = Timer.new()
 	_phone_hold.one_shot = true
 	_phone_hold.wait_time = HOLD_MS / 1000.0

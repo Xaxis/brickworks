@@ -116,6 +116,12 @@ func active() -> bool:
 	return not tool.is_empty()
 
 
+## Whether a press of the tool's is down now: a finger drawing a wall on a
+## phone is the tool's, and the view does not turn under it (CadCamera.finger_taken).
+func has_finger() -> bool:
+	return active() and _press_at != Vector2.INF
+
+
 func _hint() -> String:
 	if tool == "wall":
 		return tr("Drag on the plate to draw a wall; round a corner for an L, Shift-drag for a room. "
