@@ -363,7 +363,8 @@ try {
       await until(page, () => document.documentElement.dataset.gallery === "ready", `the gallery, ${width} px`);
       await page.waitForTimeout(1500);
       const cards = await page.evaluate(() => [...document.querySelectorAll("#models .model[data-id]")].map((card) => ({
-        id: card.dataset.id, owned: card.dataset.owned || "", line: card.querySelector("small.owned")?.textContent || "" })));
+        // The line's words, before its "· Build it" (canbuild).
+        id: card.dataset.id, owned: card.dataset.owned || "", line: card.querySelector("small.owned > span")?.textContent || "" })));
       const expected = new Map(findings.cards.filter((one) => one.who === "bo").map((one) => [one.id, one.line]));
       const drawnWrong = cards.filter((card) => expected.has(card.id) && card.line !== expected.get(card.id));
       // An ask for one card is the cost a page must not pay per card. The

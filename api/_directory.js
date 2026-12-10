@@ -116,6 +116,16 @@ export { ASSISTANT_TAGS };
 /// (supabase/discovery.sql directory_models, api/_owned.js).
 export const MINE_SORTS = { owned: "Parts I own" };
 
+/// The share of a model's pieces the gallery's "I can build now" asks the
+/// asker's collection to hold (canbuild, can=1): nine in ten, the rest a
+/// few bricks to find or buy, which the model's page lists.
+export const CAN_BUILD = 0.9;
+
+/// Whether a card's share ([owned]: {pieces, have}) is one "I can build
+/// now" lists.
+export const canBuild = (owned) => Boolean(owned) && Number(owned.pieces) > 0
+  && Number(owned.have) >= CAN_BUILD * Number(owned.pieces);
+
 /// What Top builds and this week's pick weigh: a build finished, a remix,
 /// the Tested mark. supabase/discovery.sql gallery_score is the sum; these
 /// are its weights, for the page to say, and tests/test_discovery.py holds
@@ -492,6 +502,18 @@ export function listQuery(query, perPage, mostPages, { mine = false, signedIn = 
     if (sort !== "top") throw new Unacceptable("a window is Top's: ask it with sort=top");
     said.window = span;
     asked.days = WINDOWS[span].days;
+  }
+  // What the asker can build now (canbuild): CAN_BUILD of its pieces or
+  // more in their collection, the most complete first. Asked of the list
+  // in the order of what they own (gallery_models' "owned", the largest
+  // share first), which the caller cuts where a share falls under it.
+  const can = String(query.can ?? "").toLowerCase();
+  if (can && can !== "0" && can !== "false") {
+    if (!YES.has(can)) throw new Unacceptable("can is 1 or left out");
+    if (!mine) throw new Unacceptable("sign in, and ask with mine=1, to see what you can build now", 401);
+    if (said.window) throw new Unacceptable("a window is Top's: ask what you can build without it");
+    said.can = true;
+    said.sort = asked.sort = "owned";
   }
   // Only what the asker can build now, every piece in their collection.
   const ready = String(query.ready ?? "").toLowerCase();

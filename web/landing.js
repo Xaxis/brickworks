@@ -37,7 +37,10 @@
 import { askToSignIn, call, signedIn } from "/account.js";
 import { appAt, counted, escapeHtml, iconButtonHtml, langAt, likeName, number, pictureOf, say, told } from "/card.js";
 import { commentsInCard, replyInCard } from "/composer.js";
-import { FIRST, compose, feedItem, keyOf, postHtml, postSkeletonHtml } from "/home-feed.js";
+import { FIRST, compose, feedItem, keyOf, postHtml, postOwnedHtml, postSkeletonHtml } from "/home-feed.js";
+// Signed in with a collection: how much of each post's model they own, on
+// a post drawn without it (Following, this week's pick, the served page's).
+import "/owned.js";
 import { ago, toast } from "/kit.js";
 import { studioAhead } from "/studio-ahead.js";
 
@@ -157,6 +160,14 @@ function freshen(post, item) {
     const fresh = made.content.firstElementChild;
     comments.setAttribute("aria-label", fresh.getAttribute("aria-label"));
     comments.replaceChildren(...fresh.childNodes);
+  }
+  // How much of it they own (canbuild), as the list asked as them said it:
+  // a post the page was served with is drawn for everybody, without it.
+  const pieces = Number(model.owned?.pieces);
+  if (Number.isInteger(pieces) && pieces > 0 && !post.querySelector(".owned")) {
+    post.dataset.owned = `${Math.min(Math.max(Number(model.owned.have) || 0, 0), pieces)}/${pieces}`;
+    const line = postOwnedHtml(model.owned, String(model.id));
+    if (line) (post.querySelector(".post-made") || post.querySelector(".post-title"))?.insertAdjacentHTML("afterend", line);
   }
   // What was said, and "n more", where nobody is saying something there.
   const talk = post.querySelector(".post-talk");

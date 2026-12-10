@@ -136,7 +136,7 @@ const arrivals = process.argv.includes("--arrivals") ? [] : null;
 // at /__held/<table>, on this machine only, and a check may POST a row there.
 const holding = (process.argv.find((a) => a.startsWith("--hold=")) || "").slice(7).split(",").filter(Boolean);
 const tables = holding.filter((name) => !["model_comments", "follows", "gallery_picks", "model_opens", "challenges",
-  "notifications", "replies", "pins", "feedback", "announce", "talk"].includes(name));
+  "notifications", "replies", "pins", "feedback", "announce", "talk", "owned_shares"].includes(name));
 const heldTables = tables.length ? await import("./held_tables.mjs") : null;
 if (heldTables) {
   heldTables.hold(tables, { origin: `http://127.0.0.1:${port}` });
@@ -167,6 +167,11 @@ if (heldReplies) heldReplies.hold();
 // Over that: it reads the project's comments (and the replies' held list).
 const heldPins = holding.includes("pins") ? await import("./pins_stand_in.mjs") : null;
 if (heldPins) heldPins.hold();
+// --hold=owned_shares holds supabase/canbuild.sql: owned_shares_of counted
+// read-only by its own sums (tools/web/canbuild_stand_in.mjs), for
+// tools/web/canbuild_flow.mjs, until the lead applies the file.
+const heldShares = holding.includes("owned_shares") ? await import("./canbuild_stand_in.mjs") : null;
+if (heldShares) heldShares.hold();
 // Apart from the rest: its functions and bucket are no other stand-in's.
 const heldFeedback = holding.includes("feedback") ? await import("./feedback_stand_in.mjs") : null;
 if (heldFeedback) await heldFeedback.hold();

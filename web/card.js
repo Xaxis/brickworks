@@ -533,21 +533,34 @@ export function ownedLine(owned) {
   const have = Math.min(Math.max(Number(owned.have) || 0, 0), pieces);
   if (have >= pieces) return `✓ ${say("You have every part")}`;
   if (2 * have < pieces) return "";
-  const share = (Math.floor((100 * have) / pieces) / 100)
+  return say("You have {share}", { share: shareSaid(have, pieces) });
+}
+
+/// A share of a model's parts as the site says it, in the page's language:
+/// "87%", whole percent rounded down, never 100% while one piece is short
+/// (percentOf). The one way a card, a post, a model's page and a set's page
+/// say how much of something is owned (canbuild).
+export function shareSaid(have, pieces) {
+  return (percentOf(have, pieces) / 100)
     .toLocaleString(globalThis.brickworksLang?.locale || "en-US", { style: "percent", maximumFractionDigits: 0 });
-  return say("You have {share}", { share });
 }
 
 /// The card's line of [owned] (ownedLine), with the count it is made of on
 /// hover, or "": a gallery card's, and the home feed's build posts', the one
-/// way.
-export function ownedHtml(owned) {
+/// way. With model [id], "· Build it" after it (canbuild): the guided build
+/// in the studio from step 1, one press from what they nearly have.
+export function ownedHtml(owned, { id = "", tag = "small", className = "" } = {}) {
   const line = ownedLine(owned);
   if (!line) return "";
   const pieces = Number(owned.pieces);
   const have = Math.min(Math.max(Number(owned.have) || 0, 0), pieces);
   const count = say("You have {have} of its {pieces} parts", { have: number(have), pieces: number(pieces) });
-  return `<small class="${have >= pieces ? "owned all" : "owned"}" title="${escapeHtml(count)}">${escapeHtml(line)}</small>`;
+  const build = /^[A-Za-z0-9]{10}$/.test(String(id))
+    ? ` · <a class="build-it" href="${escapeHtml(appAt(`view=${id}&build`))}" data-verb="build" `
+      + `title="${escapeHtml(say("Build it with real bricks, one step at a time"))}">${escapeHtml(say("Build it"))}</a>` : "";
+  const classes = [className, have >= pieces ? "owned all" : "owned"].filter(Boolean).join(" ");
+  return `<${tag} class="${classes}" title="${escapeHtml(count)}" data-share="${have}/${pieces}">`
+    + `<span>${escapeHtml(line)}</span>${build}</${tag}>`;
 }
 
 /// The names the app gives the motions it offers a model (src/assembly/
@@ -882,7 +895,7 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
   }
   // Signed in with a collection: how much of it is theirs already, from
   // half up; what was counted is on the card whatever it is.
-  const theirs = ownedHtml(model.owned);
+  const theirs = ownedHtml(model.owned, { id: set ? "" : id });
   if (theirs) lines.push(theirs);
   if (model.owned && Number(model.owned.pieces) >= 1) {
     data.push(`data-owned="${Number(model.owned.have) || 0}/${Number(model.owned.pieces)}"`);
