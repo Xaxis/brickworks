@@ -103,6 +103,8 @@ var _fit: Button
 var _top_gap: Control
 ## Share at the top bar's right end (phone.png).
 var _share: Button
+## Signed out, Sign in on the top bar (show_sign_in, trystudio).
+var _sign_in: Button
 var _mark: Button
 ## The model's unsaved dot beside its name (studio3).
 var _dirty: TextureRect
@@ -564,6 +566,23 @@ func _build() -> void:
 	# across that opened in Full had Full cut off at its edge.
 	_switch.minimum_size_changed.connect(_share_top, CONNECT_DEFERRED)
 	_switch.item_rect_changed.connect(func() -> void: header_moved.emit())
+	# Signed out, a quiet Sign in where a signed-in person's account is
+	# reached (trystudio): the door, saying what an account gives (Account,
+	# More's Account tile, the same). A tablet and a phone had no way to sign
+	# in in sight. Its word gives way to its picture where the bar has no
+	# room (_share_top); shown only while it applies (show_sign_in).
+	_sign_in = Button.new()
+	_sign_in.name = "phone_sign_in"
+	StudioLook.dress_header(_sign_in, &"QuietButton")
+	_sign_in.focus_mode = Control.FOCUS_NONE
+	_sign_in.add_theme_font_size_override("font_size", ceili(p(15)))
+	_sign_in.custom_minimum_size = Vector2(0, p(Phone.TARGET))
+	_sign_in.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sign_in.accessibility_name = "Sign in"
+	_sign_in.pressed.connect(func() -> void: shell.run("account"))
+	_sign_in.visible = false
+	_sign_in_worded(true)
+	top_row.add_child(_sign_in)
 	_share = Button.new()
 	_share.name = "phone_share"
 	StudioLook.dress_header(_share, &"PrimaryButton")
@@ -1476,8 +1495,9 @@ func _share_top() -> void:
 	var row: HBoxContainer = _name.get_parent() as HBoxContainer
 	var gap: float = row.get_theme_constant("separation")
 	# Share with its word, unless that word is what the assistant's button
-	# needs (below).
+	# needs (below); Sign in with its word, unless that is the name's.
 	_share_worded(true)
+	_sign_in_worded(true)
 	var inside: float = get_viewport().get_visible_rect().size.x - p(AppHeader.GUTTER_NARROW) * 2.0
 	# Everything but the name, Redo and Fit shown, each with its gap before
 	# it, and a unit each for the box rounding its children's places:
@@ -1522,6 +1542,12 @@ func _share_top() -> void:
 		_fit.visible = not _phone_bar() and room >= p(WIDE_NAME if wide else NAME)
 		if not _fit.visible:
 			room += _fit.get_combined_minimum_size().x + gap + 1.0
+	# Then Sign in's word (a guest's, trystudio), its picture kept, before
+	# Redo: at 390 the word took Redo off the bar and the name to "Guest H…".
+	if room < p(NAME_LEAST) and _sign_in != null and _sign_in.visible:
+		var said: float = _sign_in.get_combined_minimum_size().x
+		_sign_in_worded(false)
+		room += said - _sign_in.get_combined_minimum_size().x
 	redo.visible = room >= p(NAME_LEAST)
 	if not redo.visible:
 		room += redo.get_combined_minimum_size().x + gap
@@ -1618,6 +1644,26 @@ func _switch_compact_width() -> float:
 
 ## Share on the top bar with its word, or its picture alone, a fingertip
 ## square, named in its tooltip and to a screen reader.
+## Sign in shown or not (Main: a guest on a deployment with accounts), the
+## bar shared again for it.
+func show_sign_in(on: bool) -> void:
+	if _sign_in == null or _sign_in.visible == on:
+		return
+	_sign_in.visible = on
+	_share_top()
+
+
+## Sign in with its word, or its picture alone (the account's), said by its
+## word all the same.
+func _sign_in_worded(worded: bool) -> void:
+	if _sign_in == null:
+		return
+	_sign_in.text = "Sign in" if worded else ""
+	_sign_in.icon = null if worded else StudioLook.icon("user", p(20), self)
+	_sign_in.tooltip_text = "" if worded else "Sign in"
+	_sign_in.custom_minimum_size.x = 0.0 if worded else p(Phone.TARGET)
+
+
 func _share_worded(worded: bool) -> void:
 	if _share == null:
 		return
@@ -2763,6 +2809,8 @@ func controls_by_name() -> Dictionary:
 	for what: String in _tool_buttons:
 		out["phone_" + what] = _tool_buttons[what]
 	out["phone_fit"] = _fit
+	if _sign_in != null and _sign_in.is_visible_in_tree():
+		out["phone_sign_in"] = _sign_in
 	if _show_all != null and _show_all.is_visible_in_tree():
 		out["phone_show_all"] = _show_all
 	out["phone_name"] = _name

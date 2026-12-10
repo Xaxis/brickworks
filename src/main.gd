@@ -4098,6 +4098,9 @@ func _on_account_changed() -> void:
 	# Signed in, the guest's offer of the account is answered.
 	if signed_in_now:
 		Notices.drop("keep_offer")
+	# On a tablet and a phone, Sign in on the top bar while it applies.
+	if _phone != null:
+		_phone.call("show_sign_in", _guest())
 	# A viewer is nobody's session: no connector, ever.
 	if not _viewing.is_empty():
 		return
@@ -4342,24 +4345,51 @@ func _offer_share(name: String) -> void:
 const KEEP_OFFERED := "keep_offered"
 
 
+## Whether somebody is building with no account on a deployment that has
+## accounts, in front of the window (the door is made): a guest
+## (trystudio), whose first save is offered the account, and who is never
+## shown the storage warning before it (StorageOffer: signed in only).
+func _guest() -> bool:
+	return _gate != null and _account != null and _account.known() and not _account.signed_in() \
+		and _account.state != Account.State.NOT_NEEDED
+
+
 ## A guest's first save on this device (the studio is anybody's,
 ## trystudio): offered the account once, in the bell's list, an offer and
-## never a block ("Saved on this device. Sign in to keep it on every device
-## and share it"), its Sign in the door (Account.ask_for "keep"). Signed in,
-## what was saved here goes up by the account's own sync (CloudModels). True
-## when it was offered, or is for a guest offered before: Share it is not
-## offered to somebody with no account to publish with.
+## never a block ("Saved on this device. Sign in to keep it on every device"),
+## its Sign in the door (Account.ask_for "keep"). The storage warning's
+## place for a guest too: nothing before the first save, then this one line,
+## with Download a copy only where the browser would not agree to keep the
+## models ([method _post_keep_offer]). Signed in, what was saved here goes up
+## by the account's own sync (CloudModels). True when it was offered, or is
+## for a guest offered before: Share it is not offered to somebody with no
+## account to publish with.
 func _offer_keep() -> bool:
-	if _account == null or _account.signed_in() or _account.state == Account.State.NOT_NEEDED \
-			or _gate == null:
+	if not _guest():
 		return false
 	if bool(ShellPrefs.value(KEEP_OFFERED)):
 		return true
 	ShellPrefs.put(KEEP_OFFERED, true)
-	Notices.post("keep_offer", tr("Saved on this device. Sign in to keep it on every device and share it."),
-		tr("Sign in"), func() -> void: _account.ask_for("keep"),
-		tr("Building needs no account: nothing here is lost if you never do."), "share")
+	_post_keep_offer()
 	return true
+
+
+## Whether the offer was last posted with Download a copy (the browser said
+## it would not keep the models): posted again once when that comes to be.
+var _keep_offer_risk: bool = false
+
+
+## The guest's offer, in the bell: Sign in, and Download a copy where the
+## browser may clear the models (StorageKeep.at_risk), said in the line
+## under it.
+func _post_keep_offer() -> void:
+	_keep_offer_risk = StorageKeep.at_risk()
+	Notices.post("keep_offer", tr("Saved on this device. Sign in to keep it on every device"),
+		tr("Sign in"), func() -> void: _account.ask_for("keep"),
+		tr("This browser may clear it when it runs short of space.") if _keep_offer_risk
+		else tr("Building needs no account: nothing here is lost if you never do."), "share",
+		false, false, tr("Download a copy") if _keep_offer_risk else "",
+		(func() -> void: await _exports.all_models()) if _keep_offer_risk else Callable())
 
 
 ## Turn this run into a shared model's viewer (/app?view=<id>).
@@ -5045,12 +5075,12 @@ func _comment_door() -> bool:
 	var account: Account = _visitor_account()
 	if account == null or account.state == Account.State.NOT_NEEDED:
 		return false
-	if account.signed_in():
+	if account.wholly_in():
 		return true
 	if _comment_gate == null:
 		_comment_gate = SignInGate.new()
 		_comment_gate.setup(account)
-		$HUD.add_child(_comment_gate)
+		_over_dialogs(_comment_gate)
 		account.ask_wanted.connect(func(purpose: String, gives: String) -> void:
 			# Over every panel, the step player's too.
 			_comment_gate.move_to_front()
@@ -5062,6 +5092,22 @@ func _comment_door() -> bool:
 
 ## The viewer's door for comments (_comment_door), made when first asked.
 var _comment_gate: SignInGate
+## The layer the sign-in screens are in (_over_dialogs), made with the first.
+var _gate_layer: CanvasLayer
+
+
+## [param gate] put over every dialog (BwTheme.GATE_LAYER), not in the HUD:
+## a dialog is a layer of its own over the HUD, so the screen in the HUD was
+## drawn under any dialog up, and a new account's age question came up
+## behind Share, every press going to the question nobody could see
+## (uxaudit7 #1). Each move_to_front then orders the screens among themselves.
+func _over_dialogs(gate: SignInGate) -> void:
+	if _gate_layer == null:
+		_gate_layer = CanvasLayer.new()
+		_gate_layer.name = "SignInLayer"
+		_gate_layer.layer = BwTheme.GATE_LAYER
+		add_child(_gate_layer)
+	_gate_layer.add_child(gate)
 
 
 func _make_visitor_account() -> void:
@@ -6025,7 +6071,7 @@ func _ask_make_sign_in(card: Control) -> void:
 		_make_gate = SignInGate.new()
 		_make_gate.purpose = "Sign in to post your build"
 		_make_gate.setup(account)
-		$HUD.add_child(_make_gate)
+		_over_dialogs(_make_gate)
 		_make_gate.let_in.connect(_make_let_in)
 		_make_gate.dismissed.connect(_make_dismissed)
 	_make_for = card
@@ -6350,8 +6396,14 @@ func _offer_first_acts(kept: String, person: String) -> void:
 		await get_tree().create_timer(0.25).timeout
 	# Let go once the copy is in this tab's storage, the offer not waiting.
 	_address_once_kept("")
-	if _store.title == kept:
-		_first_acts.offer(kept, person)
+	if _store.title == kept and _first_acts.offer(kept, person) and _first_acts.is_bar():
+		# At a desk it takes the head of the model's column, and the copy was
+		# framed before it did: framed again once it is laid, so the model
+		# stands clear of it (_model_over), never under it.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if _store.title == kept and _first_acts.visible:
+			_camera.frame(_built_bounds())
 
 
 ## A copy of the link [param person] made a moment ago on this device,
@@ -9942,7 +9994,19 @@ func _build_ui() -> void:
 	# (_on_model_edited) and when another model is opened or begun.
 	_first_acts = FirstActs.new()
 	_first_acts.acts = {"recolour": _first_recolour, "add": _first_add, "build": _first_build_it}
-	_notices.get_child(0).add_child(_first_acts)
+	if _frame != null and _phone == null:
+		# At a desk, a bar of the frame at the head of the model's column,
+		# under a sub-assembly's path, as that path is: the strip it was a
+		# line of stays down under the frame, its notes the bell's, so a
+		# stranger saw nothing to do with their copy (firstacts, 12-10).
+		var head: Control = _notices.get_parent_control()
+		head.add_child(_first_acts)
+		var after: Control = _shell.banner if _shell.banner != null \
+			and _shell.banner.get_parent() == head else _notices
+		head.move_child(_first_acts, after.get_index() + 1)
+		_first_acts.as_bar()
+	else:
+		_notices.get_child(0).add_child(_first_acts)
 	_bar.opened.connect(func(_bricks: int) -> void:
 		if _store.title != _copy_made:
 			_first_acts.dismiss())
@@ -10169,7 +10233,7 @@ func _build_ui() -> void:
 		_gate = SignInGate.new()
 		_gate.steps_owed = true
 		_gate.setup(_account)
-		$HUD.add_child(_gate)
+		_over_dialogs(_gate)
 		_account.ask_wanted.connect(func(purpose: String, gives: String) -> void:
 			# Over every panel made since, one surface at a time.
 			_gate.move_to_front()
@@ -10180,6 +10244,8 @@ func _build_ui() -> void:
 		_gate.visibility_changed.connect(func() -> void:
 			if not _gate.visible:
 				_maybe_start())
+		if _phone != null:
+			_phone.call("show_sign_in", _guest())
 
 	# Last, so the buttons above are all there for it to give a
 	# pointing hand to; any made later are caught as they arrive.
@@ -14639,6 +14705,11 @@ func _maybe_join_together() -> void:
 		if _account.state == Account.State.SIGNED_OUT:
 			_together_door()
 		return
+	# In by a code with the age question or the beta's welcome still up: the
+	# join waits until they are answered, as every act asked does
+	# (Account.wholly_in), and the next change of the account comes back here.
+	if not _account.wholly_in():
+		return
 	# The session this tab was in before a reload or a restart, gone back
 	# into by itself: its model is the session's, so nothing is asked.
 	var kept: String = TogetherLink.kept_secret() if not _together_tried else ""
@@ -15977,8 +16048,16 @@ func _watch_other_tabs() -> void:
 	if _update_offer != null and not _update_offer.showing():
 		_update_offer.offer(NewerBuild.live())
 	# And, once, whether this browser may clear the models (StorageKeep):
-	# shown when there are saved models for it to clear.
-	if _storage_offer != null and _store.keeps and not _store.read_only \
+	# shown when there are saved models for it to clear. Never to a guest
+	# (trystudio): a four-line paragraph and three buttons led their first
+	# screen before they had built anything (rel-m418 at 1024). Theirs is the
+	# save's one line (_offer_keep), its Download a copy given once the
+	# browser has said it will not keep the models.
+	if _guest():
+		if not _keep_offer_risk and StorageKeep.at_risk() \
+				and Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "keep_offer"):
+			_post_keep_offer()
+	elif _storage_offer != null and _store.keeps and not _store.read_only \
 			and not _storage_offer.showing() and StorageKeep.at_risk():
 		_storage_offer.offer_if_due(ModelStore.any_saved())
 	# A window says it still holds its session (TabSession._held).
@@ -16977,9 +17056,9 @@ func _studio_start_now() -> Control:
 	_studio_start.set("came_wanted", _open_came)
 	_studio_start.set("came_listed", _ask_pins_ahead)
 	_studio_start.set("begin_new", func() -> void: _bar.ask_for_new())
+	# Over the HUD's panels; the sign-in screen is over it, on a layer of its
+	# own (_over_dialogs).
 	$HUD.add_child(_studio_start)
-	if _gate != null:
-		$HUD.move_child(_studio_start, _gate.get_index())
 	# On a phone or a tablet, its words in points and its targets a
 	# fingertip, as every panel over the model (TouchSizing).
 	if _touch != null:

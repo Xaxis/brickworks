@@ -21,7 +21,9 @@
 // Then, for each: the asked-for model on the baseplate (its name, credited
 // to the model it came from) with no sign-in screen over it, never the
 // example car at any moment, framed, the three first acts offered (Recolour
-// a part, Add a part, Build it), a change made and saved, timed from the
+// a part, Add a part, Build it) and in sight (at a desk a bar of the studio's
+// frame, on a phone a line of the strip: firstacts, 12-10), a change made
+// (at a desk by Recolour a part, pressed where it is drawn) and saved, timed from the
 // press of Open in Brickworks (the bar: 180 s). Once per size the copy
 // reloaded and opened again in a second tab: no second copy. And the acts
 // gone after the edit and not offered again.
@@ -116,6 +118,7 @@ async function contextAt(width) {
 const look = (page) => page.evaluate(() => ({
   account: window.brickworksAccount || {}, share: window.brickworksShare || {},
   bricks: (window.brickworksState || {}).bricks, history: (window.brickworksState || {}).history,
+  mode: (window.brickworksState || {}).mode,
   selected: (window.brickworksState || {}).selected, colours: (window.brickworksState || {}).selected_colours,
   said: (window.brickworksState || {}).said, url: location.pathname + location.search,
   writes: (() => { try { return JSON.parse(localStorage.getItem("fm.writes") || "[]"); } catch { return []; } })(),
@@ -167,7 +170,9 @@ async function watchCopy(page, seconds, madeBefore = false) {
 // A change, as a person makes one: a part selected and recoloured (the
 // first act's way), or one taken off when every part tried is the colour in
 // hand; then saved (Save on the toolbar, or More's Save on a phone).
-async function changeAndSave(page, press, phone) {
+// [painting]: the Paint tool is on (Recolour a part pressed), so a click on
+// a part not of the colour in hand paints it.
+async function changeAndSave(page, press, phone, painting = false) {
   const box = await page.evaluate(() => {
     const c = document.querySelector("canvas");
     const r = c ? c.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
@@ -191,6 +196,13 @@ async function changeAndSave(page, press, phone) {
     else await page.mouse.click(at.x, at.y);
     await page.waitForTimeout(900);
     const s = await look(page);
+    if (painting) {
+      if ((s.history || [0])[0] > history0) {
+        changed = true;
+        break;
+      }
+      continue;
+    }
     if (!s.selected) continue;
     const red = (s.colours || []).includes(4);
     if (phone) {
@@ -281,10 +293,28 @@ async function walk(width, way) {
         check(`${tag}: the acts offered before the reload, and not again after it: ${JSON.stringify(acts?.acts || [])}`, !acts);
       } else {
         check(`${tag}: the three first acts offered: ${JSON.stringify(acts?.acts || [])}`, Boolean(acts) && acts.acts?.length === 3);
+        // Seen, not only offered: under the studio's frame the strip it was
+        // a line of stays down, its notes the bell's, and a stranger at a
+        // desk saw nothing (firstacts, 12-10). At a desk a bar of the frame,
+        // on a phone a line of the strip.
+        const where = phone ? "strip" : "bar";
+        check(`${tag}: ...in sight, ${phone ? "a line of the strip" : "a bar of the frame"} (${acts?.where}, in sight ${acts?.in_sight})`,
+          Boolean(acts) && acts.in_sight === true && acts.where === where);
       }
       check(`${tag}: credited to the original (${got.s?.share?.copied?.from})`, got.s?.share?.copied?.from === id);
     }
-    const change = await changeAndSave(into, press(into), phone);
+    // At a desk the change is the first act's own: Recolour a part pressed
+    // where it is drawn, then a part painted with the colour in hand.
+    let painting = false;
+    if (!before && !phone && !result.acts_before_reload && result.acts?.in_sight) {
+      const pressed = await press(into)("first_recolour", 20, true);
+      await into.waitForTimeout(800);
+      const s = await look(into);
+      painting = Boolean(pressed) && s.mode === "paint" && !s.share.acts?.shown;
+      check(`${tag}: Recolour a part, pressed where it is drawn, takes the Paint tool and goes (${s.mode}, offered ${Boolean(s.share.acts?.shown)})`,
+        painting);
+    }
+    const change = await changeAndSave(into, press(into), phone, painting);
     result.changed = change.changed;
     result.saved = change.saved;
     result.saved_s = Math.round((Date.now() - t0) / 1000);
