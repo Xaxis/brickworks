@@ -319,9 +319,11 @@ func _ready() -> void:
 	_search.name = "StudioStartSearch"
 	_search.placeholder_text = "Search: a tug, a castle, a 6-wide car…"
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search.custom_minimum_size = Vector2(0, 34)
+	# On the size scale (BwTokens.HEIGHTS) in the field's own words, its
+	# Search beside it as tall: given 34 and 14-unit words, both stood 34,
+	# off it (lookrules, once a walk reached Welcome back; reds21).
+	_search.custom_minimum_size = Vector2(0, BwTokens.HEIGHTS.md)
 	_search.clear_button_enabled = true
-	_search.add_theme_font_size_override("font_size", 14)
 	_search.text_submitted.connect(func(_words: String) -> void: _find_now())
 	_search.text_changed.connect(func(_words: String) -> void: _typed.start())
 	search_row.add_child(_search)
