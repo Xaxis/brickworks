@@ -96,11 +96,15 @@ def clip_files() -> list[Path]:
         home = plan_path.name == "hero_capture.json"
         into = ROOT / ("web/img/hero" if home else plan.get("into", "web/img"))
         named = plan.get("files", "studio-{cut}")
-        for cut, spec in plan["cuts"].items():
-            stem = named.format(cut=cut)
-            w = spec.get("out", [1440, 900])[0]
-            out += [into / f"{stem}.av1.mp4", into / f"{stem}.h264.mp4", into / f"{stem}-{w}.webp",
-                    into / f"{stem}-{w // 2}.webp"]
+        # The home's loop once in each of the studio's languages too, for its
+        # copies (hero_capture.py --lang, uxaudit9 #9).
+        folders = [into] + ([into / p.stem for p in sorted((ROOT / "locale").glob("*.po"))] if home else [])
+        for folder in folders:
+            for cut, spec in plan["cuts"].items():
+                stem = named.format(cut=cut)
+                w = spec.get("out", [1440, 900])[0]
+                out += [folder / f"{stem}.av1.mp4", folder / f"{stem}.h264.mp4", folder / f"{stem}-{w}.webp",
+                        folder / f"{stem}-{w // 2}.webp"]
     return out
 
 

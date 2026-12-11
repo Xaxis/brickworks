@@ -771,6 +771,8 @@ def translated_text(text: str, name: str, code: str, words: dict) -> tuple[str, 
         href = attrs.get("href")
         if href is not None:
             new = attribute(new, "href", link(href, code, tag, attrs))
+        if name == "index.html":
+            new = hero_loop(new, code, tag, attrs)
         if tag == "meta" and attrs.get("property") == "og:url" and name in PAGES:
             new = attribute(new, "content", SITE + address(code, PAGES[name]))
         if new != raw:
@@ -831,6 +833,30 @@ def attribute(tag: str, name: str, value: str) -> str:
     if pattern.search(tag):
         return pattern.sub(lambda m: m.group(1) + escaped + m.group(3), tag, count=1)
     return tag
+
+
+HERO_RECORD = WEB / "hero" / "studio.json"
+
+
+def hero_loop(raw: str, code: str, tag: str, attrs: dict) -> str:
+    """A tag of the home's copy with the loop of the studio in [code]'s
+    language, where tools/site/hero_capture.py --lang has taken one: its
+    poster's pictures, #hero-loop's data-loop (what web/landing.js plays) and
+    its cues, that loop's (uxaudit9 #9: /de played the English studio beside
+    German words). Without one, the English loop, as it was."""
+    record = json.loads(HERO_RECORD.read_text(encoding="utf-8")) if HERO_RECORD.exists() else {}
+    own = record.get("languages", {}).get(code)
+    if not own:
+        return raw
+    for attr in ("src", "srcset"):
+        if tag in ("img", "source") and "/img/hero/studio-" in attrs.get(attr, ""):
+            raw = attribute(raw, attr, attrs[attr].replace("/img/hero/studio-", f"/img/hero/{code}/studio-"))
+    if attrs.get("id") == "hero-loop":
+        raw = attribute(raw, "data-loop", f"/img/hero/{code}/studio")
+        for cut, made in own.get("cuts", {}).items():
+            cues = ",".join(f"{t:g}:{w}" for t, w in made["cues"])
+            raw = attribute(raw, f"data-cues-{cut}", f'{made["seconds"]:g};{cues}')
+    return raw
 
 
 def link(href: str, code: str, tag: str, attrs: dict) -> str:

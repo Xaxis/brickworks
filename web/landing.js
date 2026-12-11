@@ -964,7 +964,10 @@ near("sets", sets);
 // Pause stops it and its captions until Play. Signed in, the band is not
 // shown and none of it is asked for. <html data-hero>: what it came to
 // (poster, still, loading, playing, paused, kept-failed), which
-// tools/web/hero_check.mjs reads.
+// tools/web/hero_check.mjs reads. Each language's copy plays the studio in
+// its language (#hero-loop's data-loop, /img/hero/de/studio, which
+// tools/site_lang.py writes with the copy's poster): /de played the English
+// studio beside German words (uxaudit9 #9).
 const heroLoop = document.getElementById("hero-loop");
 const PHONE_CUT = matchMedia("(width < 600px)");
 const CUE_WORDS = {
@@ -1001,13 +1004,14 @@ function heroVideo() {
   video.tabIndex = -1;
   let cut = "";
   let cues = [0, []];
+  const loop = heroLoop.dataset.loop || "/img/hero/studio";
   const pick = () => {
     const now = PHONE_CUT.matches ? "phone" : "desktop";
     if (now === cut) return;
     cut = now;
     cues = cuesOf(heroLoop.dataset[now === "phone" ? "cuesPhone" : "cuesDesktop"]);
     const av1 = video.canPlayType('video/mp4; codecs="av01.0.08M.08"');
-    video.src = `/img/hero/studio-${cut}.${av1 ? "av1" : "h264"}.mp4`;
+    video.src = `${loop}-${cut}.${av1 ? "av1" : "h264"}.mp4`;
     video.dataset.cut = cut;
     if (!stop.hidden && stop.getAttribute("aria-pressed") === "true") return;
     video.play().catch(() => {});
@@ -1037,7 +1041,7 @@ function heroVideo() {
   // is given the H.264 cut; one that plays neither keeps the poster.
   video.addEventListener("error", () => {
     if (video.src.endsWith(".av1.mp4")) {
-      video.src = `/img/hero/studio-${cut}.h264.mp4`;
+      video.src = `${loop}-${cut}.h264.mp4`;
       video.play().catch(() => {});
       return;
     }

@@ -3,8 +3,14 @@
 ## studio that is gone. tools/site/hero_capture.py runs this, then cuts and
 ## encodes what it writes into web/img/hero/studio-*.
 ##
-##   tools/probe.sh hero_capture_probe -- --frames=DIR [--only=desktop,phone] [--plan=FILE]
+##   tools/probe.sh hero_capture_probe -- --frames=DIR [--only=desktop,phone] [--plan=FILE] [--lang=de]
 ##   godot --path . --resolution 1680x1400 --script src/dev/hero_capture_probe.gd -- --frames=DIR
+##
+## --lang: the studio in that language, as a visitor from /de opens it (the
+## app's own --lang=, which ?lang= is in a browser): the German home showed a
+## studio saying File, Edit and "Search commands and parts" beside its German
+## words (uxaudit9 #9). Each cut's window is given it; the words noted are
+## the drawn ones too, so the tool can say the loop is in that language.
 ##
 ## The owner, 26 Nov: the hero a signed-out visitor sees should be "an
 ## animated screenshot of the actual studio so people immediately know what
@@ -63,6 +69,7 @@ const PLAN := "res://tools/site/hero_capture.json"
 const CUT := "BRICKWORKS_HERO_CUT"
 const CUT_OUT := "BRICKWORKS_HERO_OUT"
 const CUT_PLAN := "BRICKWORKS_HERO_PLAN"
+const CUT_LANG := "BRICKWORKS_HERO_LANG"
 ## How long one cut's window may take, its start and its render included,
 ## by the wall's clock.
 const SECONDS_A_CUT := 2400
@@ -72,6 +79,8 @@ const WRITES_WAITING := 12
 
 var _plan_path: String = PLAN
 var _frames_dir: String = ""
+## The studio's language in the loop: "" for English.
+var _lang: String = ""
 ## This cut's folder of frames (DIR/<cut>).
 var _cut_out: String = ""
 ## The segment being recorded (its folder), or "" between them.
@@ -101,6 +110,7 @@ func _start() -> void:
 	if not cut.is_empty():
 		_frames_dir = OS.get_environment(CUT_OUT)
 		_plan_path = OS.get_environment(CUT_PLAN)
+		_lang = OS.get_environment(CUT_LANG)
 		await _record_cut(cut)
 		return
 	var only: PackedStringArray = PackedStringArray()
@@ -111,6 +121,12 @@ func _start() -> void:
 			only = arg.substr(7).split(",", false)
 		elif arg.begins_with("--plan="):
 			_plan_path = arg.substr(7)
+		elif arg.begins_with("--lang="):
+			_lang = arg.substr(7)
+	if not _lang.is_empty() and not _lang in Language.codes():
+		print("hero capture probe FAIL: no language %s (%s)" % [_lang, ", ".join(Language.codes())])
+		quit(2)
+		return
 	if _frames_dir.is_empty():
 		print("hero capture probe FAIL: no --frames=DIR")
 		quit(2)
@@ -163,10 +179,15 @@ func _every_cut(plan: Dictionary, only: PackedStringArray) -> void:
 		OS.set_environment(CUT, name)
 		OS.set_environment(CUT_OUT, _frames_dir)
 		OS.set_environment(CUT_PLAN, _plan_path)
+		OS.set_environment(CUT_LANG, _lang)
 		var args: PackedStringArray = PackedStringArray(["--path", ProjectSettings.globalize_path("res://")])
 		args.append_array(engine)
 		args.append_array(["--resolution", str(cut.get("window", "1680x1050")), "--fixed-fps", str(FPS),
 			"--script", "res://src/dev/hero_capture_probe.gd"])
+		# The app's own --lang= (Language.start), read as its settings load:
+		# the window comes up in the language, as /de's link into it does.
+		if not _lang.is_empty():
+			args.append_array(["--", "--lang=" + _lang])
 		var began: int = Time.get_ticks_msec()
 		var pid: int = OS.create_process(OS.get_executable_path(), args)
 		if pid <= 0:
@@ -296,7 +317,7 @@ func _record_cut(name: String) -> void:
 		quit(1)
 		return
 	_tell(out, {"ok": true, "size": "%dx%d" % [size.x, size.y], "fps": FPS, "scale": _scale,
-		"segments": told})
+		"lang": Language.current(), "segments": told})
 	_main.queue_free()
 	await process_frame
 	quit(0)
@@ -369,23 +390,23 @@ func _note_texts() -> void:
 		if control is RichTextLabel:
 			_note(kept, "RichTextLabel", (control as RichTextLabel).get_parsed_text())
 		elif control is Label:
-			_note(kept, "Label", (control as Label).text)
+			_note_drawn(kept, "Label", control, (control as Label).text)
 		elif control is LineEdit:
 			var line: LineEdit = control
 			if line.text.is_empty():
-				_note(kept, "placeholder", line.placeholder_text)
+				_note_drawn(kept, "placeholder", control, line.placeholder_text)
 			else:
 				_note(kept, "LineEdit", line.text)
 		elif control is TextEdit:
 			var box: TextEdit = control
 			if box.text.is_empty():
-				_note(kept, "placeholder", box.placeholder_text)
+				_note_drawn(kept, "placeholder", control, box.placeholder_text)
 			else:
 				_note(kept, "TextEdit", box.text)
 		elif control is Button:
-			_note(kept, "Button", (control as Button).text)
+			_note_drawn(kept, "Button", control, (control as Button).text)
 		elif control is LinkButton:
-			_note(kept, "LinkButton", (control as LinkButton).text)
+			_note_drawn(kept, "LinkButton", control, (control as LinkButton).text)
 		elif control is ItemList:
 			var items: ItemList = control
 			for n: int in items.item_count:
@@ -394,12 +415,25 @@ func _note_texts() -> void:
 		var window: Window = node
 		if not window.visible:
 			continue
-		_note(kept, "Window", window.title)
+		_note_drawn(kept, "Window", window, window.title)
 		if window is PopupMenu:
 			var menu: PopupMenu = window
 			for n: int in menu.item_count:
-				_note(kept, "PopupMenu", menu.get_item_text(n))
+				_note_drawn(kept, "PopupMenu", menu, menu.get_item_text(n))
 	_texts[_segment] = kept
+
+
+## [param words] as the control holds them, and in a loop in another language
+## as it draws them too (its own translation, the auto-translated words a
+## Label shows), kind "Label (de)": what tools/site/hero_capture.py reads to
+## say the loop is in its language, and refuses words of work under way in.
+func _note_drawn(kept: Array, kind: String, node: Node, words: String) -> void:
+	_note(kept, kind, words)
+	if _lang.is_empty() or words.strip_edges().is_empty() or not node.can_auto_translate():
+		return
+	var drawn: String = node.atr(words)
+	if drawn != words:
+		_note(kept, "%s (%s)" % [kind, _lang], drawn)
 
 
 func _note(kept: Array, kind: String, words: String) -> void:
@@ -513,6 +547,14 @@ func _step(step: Variant) -> void:
 		_failed.append("a step that is not an object: %s" % str(step))
 		return
 	var one: Dictionary = step
+	# A command run on camera runs at once, as on a computer that is not
+	# also running a release's checks: the box's load had timed the setup's
+	# Save over Working.SAY_FIRST_MS, so the recorded one was said first and
+	# the German loop filmed "Wird gespeichert…" (uxfixV, 12-11).
+	if one.has("run") and not _recording.is_empty():
+		for key: Variant in Working.costs.keys():
+			if str(key).begins_with(str(one["run"]) + "@"):
+				Working.costs.erase(key)
 	# First: a picture's own "look" and "view" are the render's, not a step's.
 	if one.has("picture"):
 		await _picture(one)

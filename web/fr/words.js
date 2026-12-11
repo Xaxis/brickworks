@@ -2099,6 +2099,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "fr": {
 "Stein": "Chope",
 "Step": "Étape",
 "Step 1 is as they were in version {n}: a builder who got that far can carry on.": "L’étape 1 n’a pas changé depuis la version {n} : qui en était arrivé là peut continuer.",
+"Step by step in 3D": "Pas à pas en 3D",
 "Step {n}": "Étape {n}",
 "Step {n} of version {version}": "Étape {n} de la version {version}",
 "Step {n} of {steps}": "Étape {n} sur {steps}",

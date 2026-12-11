@@ -24,10 +24,13 @@
 //   begins, not again on the next page in that tab, and again when a
 //   pointer comes onto it;
 // - for somebody who asks for less motion, or to save data: the poster
-//   alone, no loop asked for, and a mark that never turns.
+//   alone, no loop asked for, and a mark that never turns;
+// - each language's copy (/de, /fr, /es) shows and plays the studio in its
+//   own language: its poster and its loop are from /img/hero/<code>/
+//   (uxaudit9 #9: /de's loop was the English studio beside German words).
 //
 // --out keeps the pictures: each first paint, and each loop half way.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { launch } from "./browser.mjs";
 import { serveDir } from "./static_server.mjs";
@@ -53,7 +56,7 @@ const browser = await launch({ signedOut: true });
 const problems = [];
 const said = (line) => console.log(`  ${line}`);
 
-async function open(width, height, theme, { still = false, saveData = false, context = null } = {}) {
+async function open(width, height, theme, { still = false, saveData = false, context = null, path = "/" } = {}) {
   const phone = width < 600;
   const holder = context || await browser.newContext({ viewport: { width, height }, colorScheme: theme, isMobile: phone, hasTouch: phone,
     reducedMotion: still ? "reduce" : "no-preference" });
@@ -99,7 +102,7 @@ async function open(width, height, theme, { still = false, saveData = false, con
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
     if (saving) Object.defineProperty(navigator, "connection", { value: { saveData: true, effectiveType: "4g" }, configurable: true });
   }, saveData);
-  await page.goto(`${base}/`, { waitUntil: "load", timeout: 60000 });
+  await page.goto(`${base}${path}`, { waitUntil: "load", timeout: 60000 });
   return { page, errors, asked, sizes, context: holder };
 }
 
@@ -267,6 +270,32 @@ for (const [name, given] of [["less motion", { still: true }], ["saving data", {
     if (errors.length) problems.push(`${where}: page errors: ${errors.slice(0, 3).join("; ")}`);
     if (out) await page.screenshot({ path: `${out}/${given.still ? "still" : "savedata"}_${width}_dark.png` });
     said(`${where.padEnd(17)} ${s.hero}, ${loops} loops asked for, the poster ${poster ? "drawn" : "NOT DRAWN"}${given.still ? `, the mark ${m?.turning || m?.running ? "TURNS" : "still"} under a pointer` : ""}`);
+    await context.close();
+  }
+}
+
+// Each language's copy of the home: its poster and its loop the studio in that
+// language (tools/site/hero_capture.py --lang), never the English one's.
+const CODES = readdirSync(new URL("../../web/_lang/", import.meta.url)).filter((f) => /^[a-z]{2}\.json$/.test(f))
+  .map((f) => f.slice(0, 2)).sort();
+for (const code of CODES) {
+  for (const [label, width, height] of [["laptop", 1280, 800], ["phone", 390, 844]]) {
+    const cut = width < 600 ? "phone" : "desktop";
+    const where = `/${code} ${label}`;
+    const { page, errors, context } = await open(width, height, "dark", { path: `/${code}/` });
+    const first = await page.evaluate(() => ({ lang: document.documentElement.lang,
+      poster: document.querySelector("#hero-loop .loop-poster")?.currentSrc || "" }));
+    await page.waitForFunction(() => ["playing", "kept-failed", "still"].includes(document.documentElement.dataset.hero), null, { timeout: 20000 }).catch(() => null);
+    await page.waitForTimeout(1500);
+    const s = await loopNow(page);
+    if (first.lang !== code) problems.push(`${where}: the page is in ${first.lang || "no language"}`);
+    if (!new RegExp(`/img/hero/${code}/studio-${cut}-\\d+\\.webp$`).test(first.poster)) problems.push(`${where}: the poster is ${first.poster || "none"}, not the studio in ${code}`);
+    if (s.hero !== "playing" || !s.video) problems.push(`${where}: the loop is not playing (data-hero ${s.hero || "none"})`);
+    else if (!new RegExp(`/img/hero/${code}/studio-${cut}\\.(av1|h264)\\.mp4$`).test(s.video.src)) problems.push(`${where}: the loop plays ${s.video.src}, not the studio in ${code}`);
+    else if (s.video.paused || !(s.video.time > 0.3)) problems.push(`${where}: the loop is not moving (at ${s.video.time.toFixed(2)} s)`);
+    if (errors.length) problems.push(`${where}: page errors: ${errors.slice(0, 3).join("; ")}`);
+    if (out) await page.screenshot({ path: `${out}/${code}_${width}_dark.png` });
+    said(`${where.padEnd(13)} poster ${first.poster.replace(/^.*\/img\/hero\//, "")}; loop ${s.hero} ${s.video ? s.video.src.replace(/^.*\/img\/hero\//, "") : "-"}`);
     await context.close();
   }
 }
