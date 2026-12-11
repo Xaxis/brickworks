@@ -153,7 +153,7 @@
 // a screen at a time as a reader scrolls them (<code>-<page>-<width>-1.png),
 // since a whole phone page repeats itself past about 16,000 px.
 import { chromium } from "playwright";
-import { SOFTWARE, launch } from "./browser.mjs";
+import { SOFTWARE, instantScroll, launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -267,7 +267,9 @@ const check = (ok, what) => {
 const FLASH_KEYS = Object.fromEntries(["de", "fr", "es"].map((code) => {
   const said = JSON.parse(readFileSync(path.join(root, "web", code, "words.json"), "utf8"));
   // A script word the language says otherwise; a name or a bare symbol is no flash.
-  return [code, Object.keys(said).filter((key) => said[key] !== key && /[a-z]{3}/.test(key) && !key.includes("\x04"))];
+  // And none the language itself says for another word (French says "Remix" for "Remixes").
+  const its = new Set(Object.values(said));
+  return [code, Object.keys(said).filter((key) => said[key] !== key && !its.has(key) && /[a-z]{3}/.test(key) && !key.includes("\x04"))];
 }));
 
 /// Watches the page from its first byte for a script word in English
@@ -395,8 +397,11 @@ async function wordsKept(browser, code, at) {
   // A profile on disk, as a visitor's browser is: an incognito context keeps
   // its cache in memory and asked words.js again on the next page (load_check).
   const dir = mkdtempSync(path.join(tmpdir(), "site_lang_words-"));
-  const context = await chromium.launchPersistentContext(dir, { args: SOFTWARE, headless: true,
+  // No service worker: it answers the stylesheet itself (web/sw.js DRAWN_WITH),
+  // which would read as the cache's.
+  const context = await chromium.launchPersistentContext(dir, { args: SOFTWARE, headless: true, serviceWorkers: "block",
     extraHTTPHeaders: { ...headers, "accept-language": ASKED[code].header }, locale: ASKED[code].locale });
+  await instantScroll(context);
   const tab = context.pages()[0] || await context.newPage();
   // Each page's words file and the site's stylesheet (kept a year since
   // pagecache), with what each cost the network (0: the browser's cache).
