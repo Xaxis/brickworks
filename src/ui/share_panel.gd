@@ -2583,7 +2583,10 @@ func _pictures() -> Dictionary:
 		var thumb_hero: PackedByteArray = _card_bytes(_covered(card, THUMB * 2), true)
 		return {"png": png_hero, "cutout": _png_under(shot), "thumb": thumb_hero, "hero": true}
 	var png: PackedByteArray = _png_under(card)
-	var cutout: PackedByteArray = _png_under(shot)
+	# And no cut-out: its page shows the picture in its place, as an app's
+	# before cut-outs (api/share.js), and a PNG the card's size is a second
+	# more to write on a browser's software renderer.
+	var cutout: PackedByteArray = PackedByteArray() if _quick_pictures else _png_under(shot)
 	# A quick publish (an ask's, a stranger's first link: uxfixW) cuts its card
 	# from the picture it took, never drawing the model a second time: on a
 	# browser's software renderer a take and its read-back are seconds.

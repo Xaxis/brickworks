@@ -11217,7 +11217,8 @@ visit's Show the assistant waits for another visit while `_copying`.
   The links' account is nobody (`tests/test_unlisted_account.py`, and
   share_flow's n-checks live): made confirmed with `app_metadata.unlisted_links`
   true and no mail; `api/otp.js` makes no code for its address and every sender
-  of an account's mail drops it (`mailable`); it has no people or profiles row;
+  of an account's mail drops it (`mailable`); it has no people row and its age is
+  never answered (its profiles row is the sign-up trigger's);
   `api/_console.js allUsers` (People, Find, the overview, Analytics' accounts),
   `api/admin.js report` and a person's panel leave it out. Adoption is one
   statement, `unlisted_adopt` (held in the relay as `held_tables.mjs` answers it).

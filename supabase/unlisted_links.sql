@@ -31,7 +31,8 @@
 -- The links' account is nobody: its app_metadata says unlisted_links = true from the moment the API makes it
 -- (with the admin API, its address confirmed, no invitation and no confirmation mail), and every list of
 -- people and count of accounts leaves it out (api/_console.js allUsers, api/admin.js report); it has no row in
--- people or profiles, so no profile, search, follow or Building now ever names it; no mail is ever sent to
+-- people (its profiles row, the sign-up trigger's, never has its age answered), so no profile, search, follow
+-- or Building now ever names it; no mail is ever sent to
 -- its address nor a code made for it (api/_unlisted.js mailable, api/otp.js). In SQL:
 --   auth.users.raw_app_meta_data->>'unlisted_links' = 'true'.
 --
