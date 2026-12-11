@@ -42,6 +42,47 @@ function drawGallery(data) {
   drawListed(data);
   drawPicks(data.picks);
   drawTested(data.tested);
+  loadLinks();
+}
+
+// --- Links, no account (uxfixW) ----------------------------------------------
+
+/// The links made with Share and no account, newest first (api/admin.js
+/// ?op=unlisted), each with Take down while it is shared.
+async function loadLinks() {
+  const body = $("links");
+  if (!body) return;
+  let data;
+  try {
+    data = await adminJson({ op: "unlisted" });
+  } catch (problem) {
+    say("links-note", problem.message, true);
+    return;
+  }
+  const limits = data.limits?.device;
+  if (limits) $("links-limits").textContent = `${limits.hour} an hour and ${limits.day} a day`;
+  body.replaceChildren();
+  const links = data.links || [];
+  $("tab-links").textContent = links.length ? String(links.length) : "";
+  for (const link of links) {
+    const row = make("tr");
+    row.dataset.model = link.id;
+    modelCell(row, link.id, link.name);
+    cell(row, Number(link.parts).toLocaleString(), "n").dataset.value = String(link.parts);
+    timeCell(row, link.made_at);
+    cell(row, link.taken_down_at ? "taken down" : !link.shared ? "taken down by its owner"
+      : link.adopted ? "shared, adopted by an account" : "shared", link.shared ? "" : "faint");
+    const acts = make("td", "acts");
+    if (link.shared) {
+      acts.append(act("Take down", async () => (await ask({ title: `Take "${link.name}" down?`,
+        body: "Its link stops working: its page says it is no longer shared.", yes: "Take it down", danger: true }))
+        && post({ op: "unlisted_down", id: link.id }, "links-note", `"${link.name}" is taken down.`, { after: loadLinks })));
+    }
+    row.append(acts);
+    body.append(row);
+  }
+  say("links-note", data.ready === false ? "Not open yet: supabase/unlisted_links.sql is not applied."
+    : links.length ? "" : "No link has been made without an account.");
 }
 
 /// The search over a tab's table, as typed.

@@ -1267,6 +1267,9 @@ func _tell_page_now() -> void:
 		"floor": _store.model_floor.to_meta().trim_prefix(ModelFloor.META),
 		"scenery": _store.scenery.size(),
 		"own_plate": _floor != null and _floor.has_own_plate(),
+		# Whether what is laid is what the floor says (FloorLayer.is_stale):
+		# a tab brought back stood on nothing (uxaudit10 #3, tabsfloor_flow).
+		"floor_laid": _floor != null and not _floor.is_stale(),
 		"held": _builder.held_part,
 		# The window's tabs (documents step 5, tools/web/doctabs_flow.mjs):
 		# each one's title, dot and camera, the one shown, the close question
@@ -4429,8 +4432,15 @@ func _keep_watched(watched: Dictionary) -> void:
 ## File › Share…: the panel that publishes this model as the signed-in
 ## account and hands back its link.
 func _share_wanted() -> void:
-	if _viewing.is_empty() and _built:
-		_share_panel.open()
+	if not (_viewing.is_empty() and _built):
+		return
+	# Signed out, Share is Share it: the link at once, listed nowhere, for a
+	# model with parts and no link yet (uxfixW). Signed in, the panel's form.
+	if _account != null and not _account.signed_in() and _store.share_id.is_empty() and _store.has_parts() \
+			and not _share_panel.visible and bool(_share_panel.call("guest")):
+		share_it()
+		return
+	_share_panel.open()
 
 
 ## Share it (the first build's end, the bell's offer at a model's first
@@ -4445,7 +4455,10 @@ func share_it() -> void:
 		return
 	if not _share_panel.visible:
 		_share_panel.open()
-	if _store.share_id.is_empty() and _account != null and _account.signed_in():
+	# Signed out, an unlisted link from this browser in the same press
+	# (uxfixW: SharePanel.guest); the deployment without it asks for the account.
+	if _store.share_id.is_empty() and _account != null \
+			and (_account.signed_in() or bool(_share_panel.call("guest"))):
 		_share_panel.call("publish")
 
 
@@ -4501,7 +4514,10 @@ func keep_wanted() -> bool:
 			return false
 	if not _built or not _viewing.is_empty() or _store.read_only or _store.example or _gated():
 		return false
-	if _shell == null or (_shell.first_build != null and _shell.first_build.is_running()):
+	# The guide's house is kept once it is built (its Save card, uxaudit10 #1)
+	# or the guide is left; never under the guide's hands before.
+	if _shell == null or (_shell.first_build != null and _shell.first_build.is_running()
+			and _shell.first_build.lesson != "save"):
 		return false
 	if _together_made != null and bool(_together_made.get("live")):
 		return false
@@ -8669,7 +8685,9 @@ func _show_document(view: DocView, was: DocView) -> void:
 	else:
 		_camera.put_state(view.camera)
 	# A tab brought back at the start: its work read now, the first time it
-	# is shown (documents step 5).
+	# is shown (documents step 5), and its floor laid once it has landed
+	# (uxaudit10 #3: a house brought back in its tab stood on a grey void,
+	# its model still saying BASEPLATE 32 32). A new tab lays its own (New).
 	if not view.pending.is_empty():
 		_load_journal(view, view.pending)
 	# What the panels show of the model: drawn again, its selection, its name.
@@ -9026,6 +9044,12 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		_bar._name.text = doc.store.title
 		_bar.model_named.emit(doc.store.title)
 		_bar.show_unsaved()
+		# What it stands on, as its model says, under what landed (uxaudit10
+		# #3): the floor is laid on open, New and the first show, and a tab
+		# brought back was none of those.
+		# Laid as this tab's own edit, whoever pressed what showed it.
+		if _floor != null and _floor.store == doc.store and _floor.is_stale():
+			Builder.on(Builder.Intent.new("", doc.ticket()), _lay_baseplate)
 		await get_tree().process_frame
 		if view.camera.is_empty():
 			_camera.frame(_built_bounds())
@@ -11416,6 +11440,10 @@ var _looks_warm: LookWarm = null
 func _warm_panels() -> void:
 	await get_tree().create_timer(PANELS_WARM_AFTER).timeout
 	await _after_pick_warm()
+	# The selection card's row of colours and its words, which the first
+	# click on a part paid for (SelectionCard.warm, reds18).
+	if _selection_card != null:
+		_selection_card.call(&"warm")
 	for name: StringName in PANELS_FIRST:
 		await Later.script_in_background(name, null)
 	# Their look: the theme, the dialog's and the sheet's scenes and the

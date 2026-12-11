@@ -1585,6 +1585,7 @@
   "Sign-in didn't finish. Try again.": "El inicio de sesión no terminó. Vuelve a intentarlo.",
   "Accounts are not configured here.": "Aquí no hay cuentas configuradas.",
   "That address takes no email. Sign in with orangecheck instead.": "Esa dirección no recibe correo. Inicia sesión con orangecheck.",
+  "That address takes no email.": "Esa dirección no recibe correo.",
   "Email is not configured here.": "El correo no está configurado aquí.",
   "We could not start a sign-in just now. Try again in a minute.": "No hemos podido iniciar la sesión ahora mismo. Vuelve a intentarlo en un minuto.",
   "Too many codes asked for. Wait a few minutes and try again.": "Se han pedido demasiados códigos. Espera unos minutos y vuelve a intentarlo.",

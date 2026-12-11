@@ -284,6 +284,9 @@ const DOORS := {
 	"keep": ["Keep your models with an account", "What you saved on this device goes up to your account "
 		+ "and opens wherever you sign in. Nothing here is lost."],
 	"publish": ["Sign in to publish", "A link anyone can open, with your name on it."],
+	# Share's line under a link made with no account (uxfixW).
+	"list": ["Sign in to list it in the gallery", "Anyone can find it there, with your name on it. "
+		+ "The link you made stays the same, and becomes yours."],
 	"together": ["Sign in to build together", "Build this model live with someone else, each on your own "
 		+ "device, and see their parts go down as they place them."],
 	"join": ["Sign in to join the build", "Someone sent you a link to build with them, live. You join as "

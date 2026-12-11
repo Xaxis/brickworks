@@ -38,6 +38,9 @@
 ##   7. As the app has it (not standing): a new challenge a line of the bell's
 ##      list, unread; the next start in it again, read; its Rules shows the
 ##      line and takes it from the list; its × hides it there too.
+##   8. Main freed (as a check done with it frees it): the line, and the
+##      dialog holding it in the window, go in the same frame; nothing of it
+##      ticks on to read the freed world (shots438's script error).
 ##
 ## Pictures in shots/challenge_line/: line-<w>.png, rules-<w>.png, enter-<w>.png.
 extends SceneTree
@@ -382,6 +385,24 @@ func _run() -> void:
 	await _frames(5)
 	_check("its × hides it for this challenge, in the list too (%s)" % JSON.stringify(_listed()),
 		not _line.visible and _listed().is_empty())
+
+	# 8. Main freed, as a check done with it frees it: what it held over its
+	# window goes in the same frame. The rules, held in a dialog in the
+	# window (BwPanel), ticked on with Main's world freed (shots438, reds18).
+	fake.challenge = _challenge(80, parts + 5, [], true, "Last light")
+	_line.call("ask")
+	await _until_ticked()
+	var held: BwPanel = BwPanel.of(_line)
+	var dialog_id: int = held.dialog.get_instance_id() if held != null else 0
+	var line_id: int = _line.get_instance_id()
+	_main.queue_free()
+	await _frames(2)
+	_check("Main freed: its challenge line (%s) goes with it" % ("in a dialog over the window" if held != null
+		else "in Main's own rows"), instance_from_id(line_id) == null
+		and (dialog_id == 0 or instance_from_id(dialog_id) == null))
+	# Two of the line's ticks: one reading the freed world is a script error,
+	# which fails the run.
+	await create_timer(0.6).timeout
 	_finish()
 
 

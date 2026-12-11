@@ -10,6 +10,15 @@
 ## the tool, so a key bound to nothing fails:
 ## - the app's own keys: each of the twelve tools by its key, and C with
 ##   nothing selected painting nothing;
+## - by hand, under the studio's frame (handbuild_probe's, retired in reds18,
+##   re-homed in reds19): R turns a selected bay of three where it stands, on
+##   its studs, still selected, one undo back and four turns home; L locks a
+##   part, the tool bar's Delete leaves it and says it is locked, Shift-L
+##   unlocks it and Delete takes it; the tool bar's Snap at ½ stud snaps to
+##   10 LDU and an arrow moves the selection half a stud, Stud 20 again;
+##   Ctrl-H names the keys that show it again, H (the Pan tool) not one of
+##   them; and View › Panels › Key strip shows the strip of keys over the
+##   model's foot and hides it again;
 ## - Keys like BrickLink Studio, chosen in the keys sheet: Studio's own keys
 ##   (V, H, C, L, Ctrl-L, Ctrl-Shift-L, Ctrl-Shift-V, WASD, the arrows, Shift
 ##   and an arrow, Ctrl-G, Ctrl-U, Ctrl-T, Ctrl-0, Ctrl-= and -, Ctrl-F) each
@@ -80,6 +89,7 @@ func _run() -> void:
 		var window := DisplayServer.window_get_size()
 		print("  a %d x %d window" % [window.x, window.y])
 		await _own_keys()
+		await _by_hand()
 		await _studio()
 		await _mecabricks_and_ldcad()
 		await _set_a_key()
@@ -133,6 +143,198 @@ func _own_keys() -> void:
 	_check("...and with a part selected, paints it (%s)" % str(_colours()),
 		_colours() != colours)
 	await _shot("own_keys")
+
+
+# -- by hand ---------------------------------------------------------------------
+
+## A bay of three and a lone brick on the floor, worked on by the keys and
+## the frame's tool bar as a person does (what handbuild_probe checked until
+## reds18 retired it).
+func _by_hand() -> void:
+	print("\n  by hand: a turn where it stands, a lock, half a stud, hiding, the key strip")
+	var shell: Shell = _main.get("_shell")
+	var frame: Node = _main.get("_frame")
+	_verbs.set_mode("select")
+	_main.call("clear_model")
+	var bay: Array = [_put("3001", 4, Vector3(-60, 24, 20)), _put("3004", 1, Vector3(-60, 48, 10)),
+		_put("3022", 14, Vector3(-60, 56, 20))]
+	_put("3001", 1, Vector3(60, 24, 20))
+	_builder.clear_selection()
+	_camera.frame(AABB(Vector3(-160, 0, -100), Vector3(320, 80, 240)), 1.0)
+	await create_timer(1.0).timeout
+	await _frames(10)
+
+	# R turns the selection where it stands.
+	_builder.clear_selection()
+	for brick_id: int in bay:
+		_builder.select_brick(brick_id, true)
+	await _frames(2)
+	var before: Dictionary = _places(bay)
+	await _press(KEY_R)
+	var after: Dictionary = _places(bay)
+	var turned: bool = after.size() == 3
+	for brick_id: int in bay:
+		turned = turned and after.has(brick_id) and not (before[brick_id] as Transform3D).basis.is_equal_approx(
+			(after[brick_id] as Transform3D).basis)
+	var moved: float = _middle(before).distance_to(_middle(after))
+	_check("R turns the selected bay of three where it stands (its middle %.1f LDU off)" % moved,
+		turned and moved < BrickLattice.STUD)
+	_check("...still on the studs", _all_on_studs())
+	_check("...still three selected (%d)" % _builder.selection.size(), _builder.selection.size() == 3)
+	await _shot("turned_in_place")
+	await _press(KEY_Z, CTRL)
+	_check("one undo turns it back", _same_places(before, _places(bay)))
+	for _n: int in 4:
+		await _press(KEY_R)
+	_check("four turns bring it back exactly where it was", _same_places(before, _places(bay)))
+
+	# L locks; the tool bar's Delete leaves a locked part alone and says so.
+	var tools: Dictionary = frame.call("controls_by_name") if frame != null else {}
+	var delete: Control = tools.get("tool_mode_delete")
+	var blue: int = _near(Vector3(60, 0, 20))
+	_select(blue)
+	await _press(KEY_L)
+	_check("L locks the selection (%s)" % _status(shell), _builder.is_locked(blue))
+	_check("the tool bar has Delete", delete != null and delete.is_visible_in_tree())
+	if delete != null:
+		await _click(delete.get_global_rect().get_center())
+	_check("...and a click on it takes the Delete tool (%s)" % _verbs.mode, _verbs.mode == "delete")
+	var count: int = _ids().size()
+	await _click(_camera.unproject_position(Vector3(60, 24, 20)))
+	_check("the Delete tool leaves a locked part alone (%d parts, %d before)" % [_ids().size(), count],
+		_ids().size() == count and _near(Vector3(60, 0, 20)) == blue)
+	_check("...and says it is locked (%s)" % _status(shell), _status(shell).contains("locked"))
+	await _press(KEY_L, SHIFT)
+	_check("Shift-L unlocks it (%s)" % _status(shell), not _builder.is_locked(blue))
+	await _click(_camera.unproject_position(Vector3(60, 24, 20)))
+	_check("then the Delete tool takes the part clicked off (%d parts)" % _ids().size(),
+		_ids().size() == count - 1 and _near(Vector3(60, 0, 20)) == 0)
+	await _press(KEY_Z, CTRL)
+	_check("...and undo puts it back (%d parts)" % _ids().size(), _ids().size() == count)
+	await _press(KEY_ESCAPE)
+	_verbs.set_mode("select")
+	blue = _near(Vector3(60, 0, 20))
+
+	# The tool bar's Snap: ½ stud, an arrow half a stud, then Stud again.
+	var picker: Control = tools.get("picker_snap")
+	_check("the tool bar has Snap", picker != null and picker.is_visible_in_tree())
+	if picker != null and picker.is_visible_in_tree():
+		await _snap_to(frame, picker, "½ stud")
+		_check("½ stud on the Snap snaps to half a stud (%.0f LDU)" % _builder.snap_across,
+			is_equal_approx(_builder.snap_across, 10.0))
+		_select(blue)
+		var was: Vector3 = _at(blue)
+		await _press(KEY_RIGHT)
+		var step: Vector3 = _at(blue) - was
+		_check("...and an arrow then moves the selection half a stud (%s)" % _short(step),
+			is_equal_approx(absf(step.x) + absf(step.z), 10.0))
+		await _press(KEY_Z, CTRL)
+		await _snap_to(frame, picker, "Stud")
+		_check("Stud snaps to whole studs again (%.0f LDU)" % _builder.snap_across,
+			is_equal_approx(_builder.snap_across, 20.0))
+
+	# Ctrl-H says what shows it again, and H alone is the Pan tool.
+	_select(blue)
+	await _press(KEY_H, CTRL)
+	var said: String = _status(shell)
+	_check("Ctrl-H hides it and says the keys that show it again (%s)" % said,
+		_builder.lattice.unseen.has(blue) and said.contains(Keymap.listed("show_all"))
+		and said.contains(Keymap.listed("hide") + " with nothing selected") and not said.contains(" H with"))
+	await _press(KEY_H)
+	_check("...and H, the Pan tool, is not one of them (%s, still hidden: %s)" % [_verbs.mode,
+		_builder.lattice.unseen.has(blue)], _verbs.mode == "pan" and _builder.lattice.unseen.has(blue))
+	await _press(KEY_ESCAPE)
+	_verbs.set_mode("select")
+	await _press(KEY_H, KEY_MASK_ALT)
+	_check("Alt-H shows it again", _builder.lattice.unseen.is_empty())
+
+	# View › Panels › Key strip: the strip of keys over the model's foot.
+	var hint: Control = _main.get("_hint")
+	var was_shown: bool = shell.key_strip_shown()
+	await _menu_row(shell, "View", "Panels", "Key strip")
+	await _frames(10)
+	var room: Rect2 = root.get_visible_rect()
+	var strip: Rect2 = hint.get_global_rect() if hint != null else Rect2()
+	_check("View › Panels › Key strip shows the strip of keys (shown before: %s, now %s, at %s)"
+		% [was_shown, shell.key_strip_shown(), strip], not was_shown and shell.key_strip_shown()
+		and hint.is_visible_in_tree() and room.encloses(strip) and strip.size.y > 10.0
+		and strip.end.y <= shell.status.get_global_rect().position.y + 0.5)
+	await _shot("key_strip")
+	await _menu_row(shell, "View", "Panels", "Key strip")
+	await _frames(10)
+	_check("...and again hides it", not shell.key_strip_shown() and not hint.is_visible_in_tree())
+
+
+## The tool bar's Snap clicked open, and its row [param row] chosen from the
+## keys, as a person moves down a menu.
+func _snap_to(frame: Node, picker: Control, row: String) -> void:
+	await _click(picker.get_global_rect().get_center())
+	await _frames(6)
+	var menu: PopupMenu = (frame.get("tool_bar") as Node).get("_menu")
+	_check("Snap drops its choices under it", menu != null and menu.visible)
+	if menu == null or not menu.visible:
+		return
+	await _to_row(menu, row)
+
+
+## Menu [param title] on the app bar clicked open, Down to [param row],
+## Right into it, Down to [param sub_row], Return (edges_probe's way).
+func _menu_row(shell: Shell, title: String, row: String, sub_row: String) -> void:
+	var button: MenuButton = shell.menu(title)
+	if button == null or not button.is_visible_in_tree():
+		_check("the %s menu on the app bar" % title, false)
+		return
+	await _click(button.get_global_rect().get_center())
+	await _frames(6)
+	var popup: PopupMenu = button.get_popup()
+	if not popup.visible:
+		button.show_popup()
+		await _frames(6)
+	var at: int = _row_in(popup, row)
+	if at < 0:
+		_check("%s has a row %s" % [title, row], false)
+		popup.hide()
+		return
+	for _n: int in 40:
+		if popup.get_focused_item() == at:
+			break
+		await _press(KEY_DOWN)
+	await _press(KEY_RIGHT)
+	await _frames(4)
+	var sub: PopupMenu = null
+	for child: Node in popup.get_children():
+		if child is PopupMenu and (child as PopupMenu).visible:
+			sub = child
+	if sub == null:
+		_check("%s › %s opens with Right" % [title, row], false)
+		popup.hide()
+		return
+	await _to_row(sub, sub_row)
+	if popup.visible:
+		popup.hide()
+	await _frames(4)
+
+
+## Down through [param menu] to the row reading [param row], then Return.
+func _to_row(menu: PopupMenu, row: String) -> void:
+	var target: int = _row_in(menu, tr(row))
+	if target < 0:
+		_check("the menu has a row %s" % row, false)
+		menu.hide()
+		return
+	for _n: int in 20:
+		if menu.get_focused_item() == target:
+			break
+		await _press(KEY_DOWN)
+	await _press(KEY_ENTER)
+	await _frames(4)
+
+
+func _row_in(menu: PopupMenu, words: String) -> int:
+	for n: int in menu.item_count:
+		if menu.get_item_text(n) == words:
+			return n
+	return -1
 
 
 # -- BrickLink Studio's ----------------------------------------------------------
@@ -407,6 +609,70 @@ func _scene() -> void:
 		var brick_id: int = _world.add_brick("3001", 4, where)
 		_builder.register(brick_id, "3001", where)
 	_builder.clear_selection()
+
+
+func _put(part: String, colour: int, at: Vector3) -> int:
+	var where := Transform3D(Basis.IDENTITY, at)
+	var brick_id: int = _world.add_brick(part, colour, where)
+	_builder.register(brick_id, part, where)
+	return brick_id
+
+
+## The part whose middle is within a stud of [param point] across the
+## floor, or 0.
+func _near(point: Vector3) -> int:
+	for brick_id: int in _ids():
+		var at: Vector3 = _at(brick_id)
+		if absf(at.x - point.x) <= 20.0 and absf(at.z - point.z) <= 20.0:
+			return brick_id
+	return 0
+
+
+func _places(ids: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for brick_id: int in ids:
+		var brick: BrickWorld.Brick = _world.get_brick(brick_id)
+		if brick != null:
+			out[brick_id] = brick.transform
+	return out
+
+
+func _same_places(a: Dictionary, b: Dictionary) -> bool:
+	if a.size() != b.size():
+		return false
+	for brick_id: int in a:
+		if not b.has(brick_id) or not (a[brick_id] as Transform3D).is_equal_approx(b[brick_id]):
+			return false
+	return true
+
+
+## The middle of [param places]' origins across the floor.
+func _middle(places: Dictionary) -> Vector3:
+	var sum := Vector3.ZERO
+	for at: Transform3D in places.values():
+		sum += Vector3(at.origin.x, 0.0, at.origin.z)
+	return sum / maxf(places.size(), 1.0)
+
+
+## Whether every part sits where snapping would have put it: its middle on
+## the stud grid for its own footprint, as a part put down by hand is.
+func _all_on_studs() -> bool:
+	var library: PartLibrary = _main.get("_library")
+	for brick_id: int in _ids():
+		var brick: BrickWorld.Brick = _world.get_brick(brick_id)
+		var part: Lbm.PartMesh = library.mesh_for(brick.part_id)
+		var box: AABB = (Transform3D(brick.transform.basis, Vector3.ZERO) * part.bounds).abs()
+		var footprint := Vector2i(roundi(box.size.x / BrickLattice.STUD), roundi(box.size.z / BrickLattice.STUD))
+		var snapped: Vector3 = BrickLattice.snap_to_studs(brick.transform.origin, footprint)
+		if not snapped.is_equal_approx(brick.transform.origin):
+			print("    off the studs: %s at %s" % [brick.part_id, brick.transform.origin])
+			return false
+	return true
+
+
+## What the status line says now, on its left.
+func _status(shell: Shell) -> String:
+	return str(shell.status.fields()["message"])
 
 
 func _ids() -> Array:

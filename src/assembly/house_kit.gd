@@ -541,41 +541,50 @@ static func wall(library: PartLibrary, path: Array, base: int, courses: int, loo
 			# timber body course (laid as posts).
 			var taken: Dictionary = {}
 			var fixed: Array = []        ## [from, to, part, colour, role]
+			# Every opening's own columns on this course first, its body's or
+			# its lintel's: a lintel laid a stud past its opening each side
+			# never laps another's. Taken in the order the openings came, a
+			# lintel moved along at a corner lapped the next bay's columns
+			# before that bay was counted, and a window over a door between two
+			# windows was refused, its lintel in the next one's way (uxaudit10 #5).
+			var lintels: Array[int] = []
 			for o: Dictionary in openings:
 				if int(o["leg"]) != i:
 					continue
 				var tall: int = DOOR_TALL if str(o["kind"]) == "door" else WINDOW_TALL
 				var ob: int = int(o["base"])
 				var at: int = int(o["at"])
-				if k >= ob and k < ob + tall:
+				if k >= ob and k <= ob + tall:
 					for cell: int in range(at, at + OPENING_WIDE):
 						taken[cell] = true
-				elif k == ob + tall:
-					# The lintel: a stud past the opening each side, in one piece;
-					# moved along where a corner this course is the other leg's.
-					var from: int = at - 1
-					var to: int = at + OPENING_WIDE
-					if from < first:
-						to += first - from
-						from = first
-					if to > last:
-						from -= to - last
-						to = last
-					var lintel: String = str(BRICKS[to - from + 1]) if BRICKS.has(to - from + 1) else ""
-					# The next bay's lintel over the post between already: this
-					# one over its own opening alone.
-					var shared: bool = false
-					for cell: int in range(from, to + 1):
-						if taken.has(cell):
-							shared = true
-					if from > at or to < at + OPENING_WIDE - 1 or lintel.is_empty() or shared:
-						from = at
-						to = at + OPENING_WIDE - 1
-						lintel = str(BRICKS[OPENING_WIDE])
-					var lc: int = trim if made_in(library, lintel, trim) else DARK_BROWN
-					fixed.append([from, to, lintel, lc, "lintel"])
-					for cell: int in range(from, to + 1):
-						taken[cell] = true
+				if k == ob + tall:
+					lintels.append(at)
+			for at: int in lintels:
+				# The lintel: a stud past the opening each side, in one piece;
+				# moved along where a corner this course is the other leg's.
+				var from: int = at - 1
+				var to: int = at + OPENING_WIDE
+				if from < first:
+					to += first - from
+					from = first
+				if to > last:
+					from -= to - last
+					to = last
+				var lintel: String = str(BRICKS[to - from + 1]) if BRICKS.has(to - from + 1) else ""
+				# The next bay's opening or lintel over the post between
+				# already: this one over its own opening alone.
+				var shared: bool = false
+				for cell: int in range(from, to + 1):
+					if (cell < at or cell >= at + OPENING_WIDE) and taken.has(cell):
+						shared = true
+				if from > at or to < at + OPENING_WIDE - 1 or lintel.is_empty() or shared:
+					from = at
+					to = at + OPENING_WIDE - 1
+					lintel = str(BRICKS[OPENING_WIDE])
+				var lc: int = trim if made_in(library, lintel, trim) else DARK_BROWN
+				fixed.append([from, to, lintel, lc, "lintel"])
+				for cell: int in range(from, to + 1):
+					taken[cell] = true
 			if timber and kind == "body":
 				for p: int in post_at[i]:
 					if not taken.has(p) and p >= first and p <= last:

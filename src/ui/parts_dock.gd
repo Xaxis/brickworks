@@ -215,7 +215,10 @@ var _kinds: Array[String] = []
 var _kind_counts: Dictionary = {}
 var _all_cache: Array = []
 var _fits_cache: Array = []
+## The colour the swatch and the tiles were last shown in ([method _show_colour]).
 var _held_colour: int = -1
+## The colour for new parts where there is no builder to hold it.
+var _own_colour: int = -1
 var _lit: String = ""
 var _asked_at: int = 0
 var _waiting_index: bool = false
@@ -1136,7 +1139,7 @@ func _on_swatch(from: Control) -> void:
 func held_colour() -> int:
 	if builder != null:
 		return builder.held_color
-	return _held_colour if _held_colour >= 0 else 4
+	return _own_colour if _own_colour >= 0 else 4
 
 
 ## A swatch of the palette pressed: the colour in hand, what is selected
@@ -1147,9 +1150,13 @@ func _palette_pressed(code: int) -> void:
 	swatch_pressed.emit(code)
 
 
-## [param code] the colour for new parts, as a press on a colour here.
+## [param code] the colour for new parts, as a press on a colour here: the
+## tiles in sight drawn in it from the press (_show_colour). This set what it
+## was last shown in to the new colour before asking, so _show_colour found
+## nothing changed, and the tiles kept the old colour until a scroll bound
+## them again, for minutes (uxaudit10 #6).
 func choose_colour(code: int) -> void:
-	_held_colour = code
+	_own_colour = code
 	color_chosen.emit(code)
 	_show_colour()
 

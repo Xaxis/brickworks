@@ -329,7 +329,8 @@
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_comment_mentions.py",
-        "tests/test_relay_signed_out.py"
+        "tests/test_relay_signed_out.py",
+        "tests/test_unlisted_account.py"
       ]
     },
     {
@@ -542,6 +543,27 @@
         "tests/test_site_shell.py",
         "tests/test_social.py",
         "tests/test_weekly.py"
+      ]
+    },
+    {
+      "id": "api:unlisted links with no account",
+      "kind": "api",
+      "entry": "api/_unlisted.js",
+      "reach": "POST /api/share?op=unlisted {claim, name, model, ...} (no account: an unlisted link, 5 an hour and 20 a day a browser, 20 and 60 an address); POST ?op=adopt {claim} signed in; /api/admin?op=unlisted and ?op=unlisted_down&id=X (the console's Gallery \u203a Links); supabase/unlisted_links.sql; tools/web/unlisted_run.sh",
+      "area": "web",
+      "tests": [
+        "tests/fixtures/console/db_check.mjs",
+        "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
+        "tests/fixtures/together/poll_check.mjs",
+        "tests/test_feedback.py",
+        "tests/test_flows_for.py",
+        "tests/test_gallery_builds.py",
+        "tests/test_insights.py",
+        "tests/test_model_page.py",
+        "tests/test_oauth_clients.py",
+        "tests/test_push.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -1746,7 +1768,7 @@
       "id": "cli:dockfill probe",
       "kind": "cli",
       "entry": "src/dev/dockfill_probe.gd",
-      "reach": "tools/probe.sh dockfill_probe --pictures=DIR (1280x860, Full: Techniques under More\u2026 as tiles, the window held whole; the camera in the search field, its terms first, a photo's answer in its colour; 3001 in hand with its colours and sets at the foot; an element number's colour; New; the colour popover about the part in hand); PROBE_SIZE=390x844 with --phone, mounted as the Parts sheet would be",
+      "reach": "tools/probe.sh dockfill_probe --pictures=DIR (1280x860, Full: Techniques under More\u2026 as tiles, the window held whole; the camera in the search field, its terms first, a photo's answer in its colour; 3001 in hand with its colours and sets at the foot, a swatch pressed pointing every tile in sight at its colour the next frame and 3001's tile drawn in it within 2 s (uxaudit10 #6); an element number's colour; New; the colour popover about the part in hand); PROBE_SIZE=390x844 with --phone, mounted as the Parts sheet would be",
       "area": "parts",
       "tests": []
     },
@@ -1983,7 +2005,7 @@
       "id": "cli:first build probe",
       "kind": "cli",
       "entry": "src/dev/first_build_probe.gd",
-      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card; its end's Share it publishes the house by link in the press, the link with Copy link and See its page in 2 presses, 3 on a phone; another model's first save offers Share it once in the bell, firstshare)",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card; each press of the turn's Rotate draws the part in hand on its glow in sight, a press short of it saying how many more (uxaudit10 #4); its end's Share it publishes the house by link in the press, the link with Copy link and See its page in 2 presses, 3 on a phone; another model's first save offers Share it once in the bell, firstshare)",
       "area": "building",
       "tests": []
     },
@@ -4188,7 +4210,7 @@
       "id": "cli:share browser flow",
       "kind": "cli",
       "entry": "tools/web/share_flow.mjs",
-      "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/share_flow.mjs --url=<deployment>/app --out=shots/share_web   (with .env sourced)",
+      "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/share_flow.mjs --url=<deployment>/app --out=shots/share_web   (with .env sourced); --signed-out: tools/web/unlisted_run.sh (a link with no account on a local relay holding supabase/unlisted_links.sql: within 10 s, noindex, in no list, the limits in words, adopted at sign-in, /admin's Links and Take down)",
       "area": "web",
       "tests": [
         "tests/test_release_train.py"
@@ -4841,6 +4863,14 @@
       "entry": "tools/web/tabs_flow.mjs",
       "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/tabs_flow.mjs --url=<deployment>/app --out=shots/tabs   (with .env sourced)",
       "area": "model-io",
+      "tests": []
+    },
+    {
+      "id": "cli:tabs floor browser flow",
+      "kind": "cli",
+      "entry": "tools/web/tabsfloor_flow.mjs",
+      "reach": "node tools/web/tabsfloor_flow.mjs --url=http://127.0.0.1:PORT/app --out=DIR   (relay_server.mjs --static=build/web; two tabs, a reload, each model on its floor: brickworksState.floor_laid and plates laid)",
+      "area": "web",
       "tests": []
     },
     {
@@ -11201,7 +11231,7 @@
       "id": "ui:wall and roof tools",
       "kind": "ui",
       "entry": "src/ui/house_tool.gd",
-      "reach": "godot --path .  (the tool bar's Wall or Shift-W: drag on the plate for a wall, round a corner for an L, Shift-drag for a room, wheel or a typed number for its height in bricks, its Style Brick (the colour in hand, the default), Timber frame or Stone; click a wall it laid for a window in that bay, low down for a door, a window or door again to take it out; the tool bar's Roof or Shift-U: click a room's wall for a stepped pantile roof or a slate or thatch roof of two panels on hinges, Low, Medium or Steep from its panel, which lays the last roof again; each act one Ctrl+Z; at a desk the panel is the right column's Wall and roof tab, opened for it (uxfixQ), its controls told to the page as wall_look_*, wall_height, wall_lower/higher, roof_look_*, roof_pitch_*, house_told, and the status line says the tool's hint, \"Wall: drag on the plate to draw a wall\")  /  tools/probe.sh house_probe -- --by-tool  /  PROBE_SIZE=1440x900 tools/probe.sh house_probe --pictures=DIR [--light]  /  tools/web/house_flow.mjs (the panels' controls on the page)",
+      "reach": "godot --path .  (the tool bar's Wall or Shift-W: drag on the plate for a wall, round a corner for an L, Shift-drag for a room, wheel or a typed number for its height in bricks, its Style Brick (the colour in hand, the default), Timber frame or Stone; click a wall it laid for a window in that bay, low down for a door, a window or door clicked again at its own height to take it out (a click higher up on a door puts a window over it in its bay, or says why none fits there and keeps the door, uxaudit10 #5); the tool bar's Roof or Shift-U: click a room's wall for a stepped pantile roof or a slate or thatch roof of two panels on hinges, Low, Medium or Steep from its panel, which lays the last roof again; each act one Ctrl+Z; at a desk the panel is the right column's Wall and roof tab, opened for it (uxfixQ), its controls told to the page as wall_look_*, wall_height, wall_lower/higher, roof_look_*, roof_pitch_*, house_told, and the status line says the tool's hint, \"Wall: drag on the plate to draw a wall\")  /  tools/probe.sh house_probe -- --by-tool  /  PROBE_SIZE=1440x900 tools/probe.sh house_probe --pictures=DIR [--light]  /  tools/web/house_flow.mjs (the panels' controls on the page)",
       "area": "building",
       "tests": []
     },

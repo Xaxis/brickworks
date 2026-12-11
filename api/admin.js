@@ -246,6 +246,7 @@ import { noted } from "./_noted.js";
 import { AuthError, authConfigured, bearer, isMaster, standingOf, verify } from "./_auth.js";
 import { db, reach, reachStorage } from "./_db.js";
 import { PAGE_TAGS, forgetPages, modelHash } from "./_directory.js";
+import { isLinksAccount } from "./_unlisted.js";
 import { heldFromFeaturing, heldSaid } from "./_showcase.js";
 import { BuildRefusal, photoFileForAdmin, photosReported, removePhoto } from "./_builds.js";
 import { AvatarRefusal, removeAvatar } from "./_avatars.js";
@@ -364,6 +365,8 @@ async function handler(request, response) {
   forgetSettings();
   const op = String(request.query?.op || "");
   const acts = { unlist, bar, unbar, dismiss, untest, uncomment, remove_photo: takePhotoOut,
+    // A link made with no account taken down (uxfixW, api/_unlisted.js).
+    unlisted_down: unlistedDown,
     remove_avatar: takeAvatarOut, pick, unpick, challenge: setChallenge, end_challenge: endChallenge, plan: planYear,
     // A challenge's rounds, guest judge, cover and shortlist (challengehonours, api/_console_challenges.js).
     challenge_rounds: challengeRounds, shortlist: challengeShortlist, challenge_words: challengeWordsSet,
@@ -458,6 +461,8 @@ async function handler(request, response) {
     announce_model: () => modelRead(request),
     find: () => findRead(String(request.query?.q || ""), tests),
     talk: () => talkRead(request, tests),
+    // The links made with no account, newest first (uxfixW, Gallery › Links).
+    unlisted: () => import("./_unlisted.js").then((part) => part.unlistedLinks(tests)),
     challenge_view: () => {
       const id = Number(request.query?.challenge);
       if (!Number.isInteger(id) || id < 1) throw new AuthError("name a challenge: ?challenge=<number>", 400);
@@ -618,6 +623,22 @@ async function unlist(request, response) {
   // page is drawn again kept nowhere (api/share.js), the lists without it.
   await forgetPages([PAGE_TAGS.model(id), PAGE_TAGS.gallery]);
   return response.status(200).json({ id, listed: false, barred: true, file_barred: file });
+}
+
+/// A link made with no account taken down (?op=unlisted_down&id=X): its
+/// model unpublished as its owner's Unpublish does, its page saying it is
+/// no longer shared, and the link marked so its browser's next Share makes
+/// a new one (api/share.js takeUnlistedDown).
+async function unlistedDown(request, response) {
+  const id = String(request.query?.id || "");
+  if (!ID.test(id)) return response.status(400).json({ error: "name a link: ?id=<ten characters>" });
+  const { takeUnlistedDown, Refusal } = await import("./share.js");
+  try {
+    return response.status(200).json(await takeUnlistedDown(id));
+  } catch (trouble) {
+    if (trouble instanceof Refusal) return response.status(trouble.status).json({ error: trouble.message });
+    throw trouble;
+  }
 }
 
 /// The account that shares a model, or one named, out of the gallery: none
@@ -1094,7 +1115,9 @@ async function report(tests = false) {
   const barredAt = barredModels.length ? await asServer(`/rest/v1/barred_models?model=in.(${barredModels.map((m) => m.id)
     .filter((id) => ID.test(id)).join(",")})&select=model,at`).catch(() => []) : [];
   const since = new Map(barredAt.map((one) => [one.model, one.at]));
-  const users = listed.users || [];
+  // Every person's account; never the one holding the links made with no
+  // account (api/_unlisted.js), which is nobody: its links are under Gallery › Links.
+  const users = (listed.users || []).filter((user) => !isLinksAccount(user));
   const emails = new Map(users.map((user) => [user.id, user.email || null]));
   const comments = await commentsShown([...new Set(reports.map((one) => one.comment).filter(Boolean))]);
   const commentsById = new Map(comments.map((one) => [one.id, one]));

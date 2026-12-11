@@ -1,7 +1,8 @@
 ## The frame's look finished to the layout (studio3, 12-07; docs/STUDIO_LAYOUT.md
 ## and docs/layout/desk.png): the inspector's Position and Rotation as plain
 ## number fields with the axis's letter inside, in studs, plates and degrees,
-## that move the part when typed in or dragged on and undo in one step; its
+## that move the part when typed in or dragged on and undo in one step (a tilt
+## of 30° typed tips it 30° off the grid, handbuild_probe's until reds18); its
 ## Step a stepper; its Colour the swatches and one link; the parts' palette at
 ## the left panel's foot, never a part; the search's words in its field and
 ## the tiles' counts inside their corners.
@@ -263,6 +264,42 @@ func _inspector(shell: Shell, builder: Builder, world: BrickWorld, chosen: Brick
 	turn_edit.release_focus()
 	shell.run("undo")
 	await _settle()
+
+	# Typed tilt: Rotation's X at 30° tips it 30° off the grid, as a hinged
+	# panel is (handbuild_probe's, re-homed in reds19). Lifted clear of the
+	# car first by Y, so the tip puts no corner through its neighbours.
+	var tilt: SpinBox = fields.get("prop_tilt")
+	var y_edit: LineEdit = y.get_line_edit()
+	var stood: Transform3D = world.get_brick(chosen.id).transform
+	depth = builder.history_depth()
+	y_edit.grab_focus()
+	await _frames(3)
+	y_edit.text = SelectionCard.AxisBox.said(at.y / 8.0 + 40.0)
+	y_edit.text_submitted.emit(y_edit.text)
+	await _settle()
+	var lifted: Vector3 = world.get_brick(chosen.id).transform.origin
+	_check("Y typed 40 plates up lifts it clear (%s to %s)" % [at, lifted], is_equal_approx(lifted.y - at.y, 320.0))
+	y_edit.release_focus()
+	var tilt_edit: LineEdit = tilt.get_line_edit() if tilt != null else null
+	if tilt_edit != null:
+		tilt_edit.grab_focus()
+		await _frames(3)
+		tilt_edit.text = "30"
+		tilt_edit.text_submitted.emit("30")
+		await _settle()
+		tilt_edit.release_focus()
+	var tipped: Vector2 = Inspector._tilt_of(world.get_brick(chosen.id).transform.basis)
+	_check("Rotation's X typed 30° tips it 30° off the grid (%.1f°, the box says %s)" % [tipped.x,
+		tilt_edit.text if tilt_edit != null else "?"], tilt != null and absf(tipped.x - 30.0) < 0.5
+		and absf(tilt.value - 30.0) < 0.5)
+	_check("...lifted and tipped, two steps in the history (%d)" % (builder.history_depth() - depth),
+		builder.history_depth() - depth == 2)
+	shell.run("undo")
+	await _settle()
+	shell.run("undo")
+	await _settle()
+	_check("two undos put it back as it stood (%s)" % world.get_brick(chosen.id).transform.origin,
+		world.get_brick(chosen.id).transform.is_equal_approx(stood))
 
 	# The stepper and the colour block.
 	var stepper: Control = _find(card, "inspect_stepper")

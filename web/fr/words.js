@@ -2185,6 +2185,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "fr": {
 "Thank you. Your report is in.": "Merci. Votre signalement est bien arrivé.",
 "Thanks. We will write to you once, when it opens, and not before.": "Merci. Nous vous écrirons une fois, à son ouverture, et pas avant.",
 "That GitHub sign-in took too long, or was for another account. Sign in with GitHub again.": "Cette connexion avec GitHub a pris trop de temps, ou était pour un autre compte. Reconnectez-vous avec GitHub.",
+"That address takes no email.": "Cette adresse ne reçoit pas d’e-mail.",
 "That address takes no email. Sign in with orangecheck instead.": "Cette adresse ne reçoit pas d’e-mail. Connectez-vous plutôt avec orangecheck.",
 "That changed on another device: you have none now.": "Cela a changé sur un autre appareil : vous n’en avez plus.",
 "That changed on another device: you have {n} now.": "Cela a changé sur un autre appareil : vous en avez {n} maintenant.",

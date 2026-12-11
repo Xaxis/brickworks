@@ -36,8 +36,9 @@
 ##
 ## Skip on the card ends it in one press and it is never offered again
 ## ("first_build" in ShellPrefs: "skipped" or "done"). At the end the house is
-## the person's own model, saved under [constant MODEL_NAME] by their own
-## press of Save, and the card offers Share it beside Keep building: one press
+## the person's own model, saved under [constant MODEL_NAME] by the Save on
+## the card (or kept by that name at a pause, keep_by_name.gd, or on leaving the
+## guide), and the card offers Share it beside Keep building: one press
 ## publishes it by link (Main.share_it) and shows the link with Copy link and
 ## See its page (firstshare, 12-09: not one of 40 people had shared a model).
 ##
@@ -146,6 +147,14 @@ var _doc: ModelDocument = null
 ## Running, with another tab shown than its own.
 var _away: bool = false
 
+## The hand's quarter turn as the turn lesson began, -1 out of it: a press
+## since says how many more it needs ([method _turns_said]).
+var _turn_began: int = -1
+## The step whose part in hand is held on its glow while the pointer is off
+## the model ([method _hand_on_glow]): its turn lesson's, kept after the press
+## that matched it till the pointer comes back onto the model; -1 none.
+var _holding_at: int = -1
+
 ## Places put down off the glow and refused, for a check.
 var refusals: int = 0
 ## When a place was last refused ([method _may_put]), -1 never.
@@ -182,6 +191,8 @@ var _go_on: Button
 var _keep: Button
 var _friend: Button
 var _share: Button
+## The Save card's own Save, its primary (uxaudit10 #1).
+var _save: Button
 var _ring: Ring
 var _ghost: MeshInstance3D
 var _glow: ShaderMaterial
@@ -603,6 +614,15 @@ func _ready() -> void:
 	_keep.visible = true
 	_keep.pressed.connect(func() -> void: stop("done"))
 	_callout.foot.add_child(_keep)
+	# The Save card's one press (uxaudit10 #1): it asked a stranger to find the
+	# 10 px dot on the house's tab, 500 px from the card, and 1 of 17 who put
+	# a part down in 28 days saved. Save here keeps the house as the person's
+	# own Save does, and the card turns into the end card.
+	_save = _button("Save", "Keeps your house on this device, under its name")
+	_save.name = "first_build_save"
+	_save.theme_type_variation = &"PrimaryButton"
+	_save.pressed.connect(_save_it)
+	_callout.answers.add_child(_save)
 	# Skip says what it skips, at the head's end away from the glow and never
 	# within Callout.MIN_AWAY of it. It asks once before it ends anything.
 	_skip = _button("Skip guide", "End it here. Help, Take the tour brings it back.")
@@ -789,12 +809,14 @@ func asking() -> bool:
 	return _asking_at >= 0 and _asking_at == _at and Time.get_ticks_msec() - _asked_ms < ASK_MS
 
 
-## The card's foot: the end's answers ("end"), Bring it back ("back"), Skip's
-## question ("ask"), or nothing ("").
+## The card's foot: the end's answers ("end"), the Save card's Save ("save"),
+## Bring it back ("back"), Skip's question ("ask"), or nothing ("").
 func _answers(mode: String) -> void:
 	for button: Button in [_friend, _share, _keep]:
 		if button.visible != (mode == "end"):
 			button.visible = mode == "end"
+	if _save.visible != (mode == "save"):
+		_save.visible = mode == "save"
 	if _back.visible != (mode == "back"):
 		_back.visible = mode == "back"
 	for button: Button in [_end_guide, _go_on]:
@@ -836,6 +858,21 @@ func _resume() -> void:
 		began_ms = _skipped_began
 	_step()
 	_follow()
+
+
+## Save, on the Save card: the person's own Save of the house, under its name
+## (numbered where a saved model has it: never a question over the card), and
+## the card is the end card at the next look ([method _step]: saved, nothing
+## unsaved).
+func _save_it() -> void:
+	if _at != HOUSE.size() or shell.bar == null:
+		return
+	var name: String = ModelStore.free_name(shell.store.title) if not shell.store.has_own_file() \
+		else shell.store.title
+	if await shell.bar.call("save_named", name):
+		_saved = true
+		_step()
+		_follow()
 
 
 ## Share it, at the end: the card put away as done, and the house shared
@@ -978,7 +1015,9 @@ func said() -> Dictionary:
 		"lit": str(lit.name) if lit != null else "", "card": _callout.drawn_rect(),
 		"side": _callout.side, "squeezed": _callout.squeezed, "glow": _glow_box,
 		# Skip's box, which stands Callout.MIN_AWAY points from the glow.
-		"skip": _callout.held_rect(), "points": _callout.scale.x}
+		"skip": _callout.held_rect(), "points": _callout.scale.x,
+		# The turn lesson's part in hand on the screen (hand_said), {} out of it.
+		"hand": hand_said()}
 
 
 ## Where it is, for a browser check (window.brickworksState.guide; the canvas
@@ -1004,7 +1043,18 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 		# After Skip: the card's Bring it back is up.
 		"back": backing,
 		# Skip pressed: its question is up, the guide going on under it.
-		"asking": drawn and asking()}
+		"asking": drawn and asking(),
+		# The turn lesson: the part in hand, {drawn, on_glow, turns_left, box
+		# ({x, y, w, h} on the page)}, {} out of it (uxaudit10 #4).
+		"hand": _hand_on_page(on_page) if drawn else {}}
+
+
+func _hand_on_page(on_page: Callable) -> Dictionary:
+	var hand: Dictionary = hand_said()
+	if hand.is_empty():
+		return {}
+	return {"drawn": hand["drawn"], "on_glow": hand["on_glow"], "turns_left": hand["turns_left"],
+		"box": on_page.call(hand["box"])}
 
 
 ## Every line it can say, for a check of its words: each lesson with a
@@ -1016,6 +1066,9 @@ func cards() -> Array:
 			out.append([_title_for(0), _say(one, touch, "3001", WHITE)])
 		for part: String in ["3001", SLOPE]:
 			out.append([_title_for(0), _say("refused", touch, part, WHITE)])
+		# A press of Rotate that does not match yet: how many more.
+		for left: int in [1, 2, 3]:
+			out.append([_title_for(0), _turn_words(touch, left)])
 	out.append([_end_title(), _end_words()])
 	# Skip's question, and the line after it.
 	out.append([_title_for(0), atr(ASKED)])
@@ -1029,7 +1082,7 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
 			["first_build_share", _share], ["first_build_back", _back], ["first_build_end", _end_guide],
-			["first_build_go_on", _go_on]]:
+			["first_build_go_on", _go_on], ["first_build_save", _save]]:
 		var button: Button = named[1]
 		# Skip stood down where it cannot keep from the glow is not there.
 		if button.is_visible_in_tree() and (button != _skip or _callout.held_up):
@@ -1438,6 +1491,7 @@ func _follow() -> void:
 	if _at < 0:
 		return
 	lesson = _lesson()
+	_hand_on_glow()
 	var ending: bool = lesson == "end"
 	var touch: bool = _touch()
 	var part: String = str(HOUSE[mini(_at, HOUSE.size() - 1)][0])
@@ -1453,7 +1507,7 @@ func _follow() -> void:
 		_tag.text = tag
 	if _words.text != words:
 		_words.text = words
-	_answers("end" if ending else ("ask" if asked else ""))
+	_answers("end" if ending else ("ask" if asked else ("save" if lesson == "save" else "")))
 	if _skip.visible == (ending or asked):
 		_skip.visible = not (ending or asked)
 	# The ghost of the step, in its colour, where it goes.
@@ -1565,15 +1619,7 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 			return atr("Make it white: click white under the parts.") if white \
 				else atr("The roof is red: click red under the parts.")
 		"turn":
-			# The control rung (_target): a phone's or Simple's Turn, else the
-			# tool bar's Rotate.
-			if touch or _simple() != null:
-				return (atr("Turn it to match the glow: tap %s.") if touch
-					else atr("Turn it to match the glow: click %s.")) % _named("rotate_held")
-			var key: String = Keymap.written("rotate_held")
-			if key.is_empty():
-				return atr("Turn it to match the glow: click %s.") % _named("mode_rotate")
-			return atr("Turn it to match the glow: click %s, or press %s.") % [_named("mode_rotate"), key]
+			return _turn_words(touch, _turns_said())
 		"put":
 			return atr("Tap the glowing brick to put yours there.") if touch \
 				else atr("Click the glowing brick to put yours there.")
@@ -1608,17 +1654,142 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 			return atr("Not there: tap the glowing brick.") if touch \
 				else atr("Not there: put it on the glowing brick.")
 		"save":
-			var save: String = _named("save")
-			if phone_full:
-				# More, then its Save tile (_target).
-				return atr("Every part is in. Save your house: tap %s, then %s.") % [atr(Commands.MORE), save]
+			# Its Save is on the card, the card's primary (uxaudit10 #1): the
+			# words say what it does, and a desk's key beside it.
 			var save_key: String = Keymap.written("save")
-			if touch:
-				return atr("Every part is in. Save your house: tap %s.") % save
-			if save_key.is_empty():
-				return atr("Every part is in. Save your house: click the dot on its tab.")
-			return atr("Every part is in. Save your house: click the dot on its tab, or press %s.") % save_key
+			if touch or phone_full or save_key.is_empty():
+				return atr("Every part is in. Save keeps your house as yours.")
+			return atr("Every part is in. Save keeps your house as yours (or press %s).") % save_key
 	return ""
+
+
+## The turn lesson's words: [param left] the presses still to come once one
+## has turned the hand and it does not match yet, 0 before the first. The
+## control rung (_target): a phone's or Simple's Turn, else the tool bar's
+## Rotate. The words stayed the same through every press, the third press
+## matching with nothing said between (uxaudit10 #4).
+func _turn_words(touch: bool, left: int) -> String:
+	var simple: bool = _simple() != null
+	var button: String = _named("rotate_held") if touch or simple else _named("mode_rotate")
+	var key: String = "" if touch or simple else Keymap.written("rotate_held")
+	if touch:
+		if left == 0:
+			return atr("Turn it to match the glow: tap %s.") % button
+		return atr("Turn it once more: tap %s.") % button if left == 1 \
+			else atr("Turn it %d more times: tap %s.") % [left, button]
+	if key.is_empty():
+		if left == 0:
+			return atr("Turn it to match the glow: click %s.") % button
+		return atr("Turn it once more: click %s.") % button if left == 1 \
+			else atr("Turn it %d more times: click %s.") % [left, button]
+	if left == 0:
+		return atr("Turn it to match the glow: click %s, or press %s.") % [button, key]
+	return atr("Turn it once more: click %s, or press %s.") % [button, key] if left == 1 \
+		else atr("Turn it %d more times: click %s, or press %s.") % [left, button, key]
+
+
+## The presses of Rotate the hand still needs to stand as its glow, said once
+## a press in this lesson has turned it ([member _turn_began]) and it does not
+## match yet; 0 before then.
+func _turns_said() -> int:
+	if _turn_began < 0 or shell.builder.held_rotation == _turn_began:
+		return 0
+	return turns_left()
+
+
+## The presses of Rotate (a quarter each, R) that turn the part in hand to
+## stand as the step's ghost: 0 when it does, or its turn is not one about up.
+func turns_left() -> int:
+	if _at < 0 or _at >= _targets.size():
+		return 0
+	var now: int = _quarters(BrickLattice.basis_for(shell.builder.held_face, shell.builder.held_rotation))
+	if now < 0:
+		return 0
+	var least: int = 4
+	for counted: Variant in _targets[_at][4]:
+		least = mini(least, posmod(int(counted) - now, 4))
+	return least if least < 4 else 0
+
+
+## The turn lesson: the part in hand drawn on its glow while the pointer is
+## off the model (on Rotate, a phone's or Simple's Turn), so each press
+## turns it where it is seen; and the glow brought into the view as it
+## begins where a turned view had left it out. The hand was drawn under the
+## pointer alone: with the pointer on Rotate it was nowhere on screen, and a
+## press changed nothing a person could see (uxaudit10 #4). The pointer on the
+## model, the hand follows it as ever, drawn onto the glow near it (_magnet).
+func _hand_on_glow() -> void:
+	# Another tab's hand is nobody's guide's (_on_tab).
+	if _away:
+		return
+	var turning: bool = lesson == "turn" and _at >= 0 and _at < _targets.size()
+	if not turning:
+		_turn_began = -1
+		# Turned to match by the last press: kept on its glow, matched, till
+		# the pointer comes back onto the model to put it there.
+		if _holding_at != _at or lesson not in TEACH:
+			_holding_at = -1
+			return
+	if shell.camera == null:
+		return
+	var camera: CadCamera = shell.camera
+	var box: AABB = _targets[_at][3]
+	var room: Rect2 = shell.app.call("_model_rect")
+	if turning and _turn_began < 0:
+		_turn_began = shell.builder.held_rotation
+		_holding_at = _at
+		if not _seen_whole(box, room):
+			_frame_house()
+	var pointer: Vector2 = shell.app.call("_pointer")
+	if room.has_point(pointer) and not bool(shell.app.call("_over_panel_at", pointer)):
+		if not turning:
+			_holding_at = -1
+		return
+	var builder: Builder = shell.builder
+	var goes: Transform3D = _targets[_at][2]
+	var basis: Basis = BrickLattice.basis_for(builder.held_face, builder.held_rotation)
+	var now: Transform3D = builder.ghost_transform()
+	if builder.has_preview() and now.origin.distance_to(goes.origin) < 0.5 and now.basis.is_equal_approx(basis):
+		return
+	if camera.is_position_behind(box.get_center()):
+		return
+	shell.app.call("_aim_at", camera.unproject_position(box.get_center()))
+
+
+## Whether every corner of [param box] is in front of the camera and inside
+## [param room] on the screen.
+func _seen_whole(box: AABB, room: Rect2) -> bool:
+	var camera: Camera3D = shell.camera
+	for corner: int in 8:
+		var point: Vector3 = box.get_endpoint(corner)
+		if camera.is_position_behind(point) or not room.has_point(camera.unproject_position(point)):
+			return false
+	return true
+
+
+## Where the part in hand is drawn on the screen during the turn lesson, and
+## while it is held on its glow after it, for a check: {drawn, on_glow (where
+## its ghost stands), box (the screen's units), turns_left}; {} out of it.
+func hand_said() -> Dictionary:
+	if (lesson != "turn" and _holding_at != _at) or _at < 0 or _at >= _targets.size() or shell.camera == null:
+		return {}
+	var builder: Builder = shell.builder
+	var drawn: bool = builder.has_preview()
+	var now: Transform3D = builder.ghost_transform()
+	var screen := Rect2()
+	if drawn:
+		var mesh: Lbm.PartMesh = builder.library.mesh_for(builder.held_part)
+		var box: AABB = now * mesh.bounds if mesh != null else AABB(now.origin, Vector3.ZERO)
+		var any: bool = false
+		for corner: int in 8:
+			var point: Vector3 = box.get_endpoint(corner)
+			if shell.camera.is_position_behind(point):
+				continue
+			var at: Vector2 = shell.camera.unproject_position(point)
+			screen = Rect2(at, Vector2.ZERO) if not any else screen.expand(at)
+			any = true
+	return {"drawn": drawn, "on_glow": drawn and now.origin.distance_to((_targets[_at][2] as Transform3D).origin) < 0.5,
+		"box": screen, "turns_left": turns_left()}
 
 
 func _end_title() -> String:
@@ -1700,17 +1871,8 @@ func _target(said: String, part: String, colour: int) -> Control:
 			if phone != null and simple == null:
 				return named.get("phone_undo")
 			return named.get("tool_undo", named.get("simple_undo"))
-		"save":
-			if phone != null and simple == null:
-				# More, then its Save tile; back to its grid from a feature.
-				if not named.has("phone_sheet_more"):
-					return named.get("phone_more")
-				var tile: Control = named.get("phone_quick_save")
-				if tile != null and tile.is_visible_in_tree():
-					return tile
-				return named.get("phone_sheet_more_back", named.get("phone_more"))
-			return named.get("save", named.get("simple_save"))
-	# The end rings nothing: its Share it is on the card, the one primary.
+	# Save and the end ring nothing: Save, and Share it, are on the card, its
+	# one primary (uxaudit10 #1: the dot on the tab was 500 px away).
 	return null
 
 

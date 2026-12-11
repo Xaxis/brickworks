@@ -14,7 +14,8 @@
 ##       the frame, the ring clear of the model's room; a picture of the window;
 ##   (e) the house finished by pressing what the card names and the glowing
 ##       ghost alone, in 40 presses or fewer: every part standing, saved as the
-##       person's own by their press of Save, and it is kept as done;
+##       person's own by their press of the Save on the card (uxaudit10 #1),
+##       and it is kept as done;
 ##   (f) --skip: Skip ends it in one press, kept as skipped, and Help, Take
 ##       the tour brings it back.
 ##   (g) --car: Help, Take the tour over the example car untouched: the car
@@ -30,6 +31,10 @@
 ##       2 presses (3 on a phone), See its page opening it (firstshare);
 ##   (j) another model's first save offers Share it once in the bell's list,
 ##       which publishes it by link; its next save offers nothing.
+##   (l) each press of the turn lesson's Rotate (the pointer on it, off the
+##       model): the part in hand drawn on its glow in sight, turning there,
+##       and a press short of it says how many more (uxaudit10 #4); a picture
+##       after each press.
 ##
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR
 ##   PROBE_SIZE=390x844 tools/probe.sh first_build_probe -- --pictures=DIR      a phone
@@ -331,6 +336,33 @@ func _skip_and_back(guide: FirstBuild, shell: Shell) -> void:
 	_check(guide.is_running(), "...and Help, Take the tour brings it back (%s)" % guide.step_name())
 
 
+## (l) After a press of the turn lesson's control (the pointer on it, off the
+## model): the part in hand drawn on its glow, inside the model's room, and
+## while it does not match yet the card saying how many more (uxaudit10 #4:
+## the hand was drawn under the pointer alone, nowhere on screen, and the
+## words stayed the same till the third press matched). "" when so, else what
+## was seen. Read off the builder and the card, as the app shows them.
+func _turn_seen(guide: FirstBuild, camera: Camera3D, before: String) -> String:
+	var builder: Builder = _main.get("_builder")
+	var at: int = guide.step_index()
+	var target: Dictionary = guide.target(at)
+	var said: Dictionary = guide.said()
+	var model: Rect2 = _main.call("_model_rect")
+	var drawn: bool = builder.has_preview()
+	var where: Transform3D = builder.ghost_transform()
+	var on_glow: bool = drawn and not target.is_empty() \
+		and where.origin.distance_to((target["at"] as Transform3D).origin) < 0.5
+	var in_sight: bool = on_glow and not camera.is_position_behind(where.origin) \
+		and model.has_point(camera.unproject_position(where.origin))
+	var words: String = str(said.get("words"))
+	var still: bool = str(said.get("lesson")) == "turn"
+	var told: bool = not still or (words != before and (words.contains("once more") or words.contains("more times")))
+	if in_sight and told:
+		return ""
+	return "part %d: drawn %s, on its glow %s, in sight %s; \"%s\" after \"%s\"" % [at + 1, drawn, on_glow,
+		in_sight, words, before]
+
+
 ## (d), (e) The house, one press at a time on what the line names.
 func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	var camera: Camera3D = _main.get("_camera")
@@ -345,6 +377,8 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	var skip_near: PackedStringArray = []
 	var nearest_skip: float = INF
 	var refused_once: bool = false
+	var turns_seen: int = 0
+	var turns_wrong: PackedStringArray = []
 	while presses < MOST_PRESSES:
 		await _a_while(16)
 		var said: Dictionary = guide.said()
@@ -406,6 +440,17 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 			var box: AABB = guide.target(guide.step_index()).get("box", AABB())
 			var at: Vector2 = camera.unproject_position(box.get_center() + Vector3(0, box.size.y * 0.3, 0))
 			await _click_at(at)
+		elif lesson == "save":
+			# Its Save is on the card, the card's primary (uxaudit10 #1): no ring
+			# far away, the press on the card itself.
+			var save: Control = guide.controls_by_name().get("first_build_save")
+			if save == null:
+				unnamed.append(lesson)
+				await _a_while(30)
+				if unnamed.size() > 4:
+					break
+				continue
+			await _press_now(save)
 		else:
 			var lit: Control = guide.get("lit")
 			if lit == null or not lit.is_visible_in_tree():
@@ -415,6 +460,14 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 					break
 				continue
 			await _press_now(lit)
+			if lesson == "turn":
+				await _a_while(12)
+				var turned: String = _turn_seen(guide, camera, str(said.get("words")))
+				turns_seen += 1
+				await _settle()
+				await _picture("%s_turn_press_%d.png" % [_tag, turns_seen])
+				if not turned.is_empty():
+					turns_wrong.append(turned)
 		presses += 1
 		await _a_while(12)
 	_check(over.is_empty(), "(d) no ring over the model (%s)" % (", ".join(over) if not over.is_empty() else "none"))
@@ -427,6 +480,10 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	_check(skip_near.is_empty() and nearest_skip < INF,
 		"...Skip at least %d points from the glow at every step (nearest %.0f; %s)" % [
 		roundi(FirstBuild.Callout.MIN_AWAY), nearest_skip, ", ".join(skip_near) if not skip_near.is_empty() else "none nearer"])
+	_check(turns_seen >= 2 and turns_wrong.is_empty(),
+		("(l) each of %d presses of the turn: the part in hand drawn on its glow in sight, the pointer on the "
+		+ "button, and a press short of the glow says how many more (%s)")
+		% [turns_seen, " | ".join(turns_wrong) if not turns_wrong.is_empty() else "all"])
 	_check(refused_once, "(h) a place off the glow was tried")
 	_check(unnamed.is_empty(), "...every step's control ringed where it lives (%s)" % (
 		", ".join(unnamed) if not unnamed.is_empty() else "all"))

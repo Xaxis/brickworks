@@ -170,6 +170,9 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 		tall: float = 0.0) -> BwDialog:
 	var made: BwDialog = create(host, title_words, "", "", "")
 	made.kept = true
+	# It stands in the window, not under its host, so it goes when its host
+	# is freed ([method _host_freed]).
+	host.tree_exiting.connect(made._host_freed.bind(host))
 	made.width = wide
 	made.height = tall
 	# A panel is a form or a list a person works in: a stray click beside it
@@ -203,6 +206,21 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 	content.minimum_size_changed.connect(made._content_grew)
 	host.get_viewport().add_child(made)
 	return made
+
+
+## A kept panel's [param host] leaving the tree to be freed (it, or a node
+## over it, queued for deletion): the panel goes in the same frame, with all
+## it holds. Added to the window, never to its host, a panel outlived it: the
+## challenge's rules, held over Main's window, read Main's freed world four
+## times a second after a check freed Main (shots438, reds18). A host only
+## moved in the tree keeps its panel.
+func _host_freed(host: Node) -> void:
+	var at: Node = host
+	while at != null:
+		if at.is_queued_for_deletion():
+			queue_free()
+			return
+		at = at.get_parent()
 
 
 ## The scene at [param path], loaded once: opening a dialog loads nothing.
@@ -871,10 +889,15 @@ func _trap_focus() -> void:
 	for stop: Control in stops:
 		if (stop is LineEdit or stop is TextEdit) and field == null:
 			field = stop
-		# Return in a one-line field answers as the primary button would,
-		# once: the dialog is closing after the first.
-		if stop is LineEdit and not (stop as LineEdit).text_submitted.is_connected(_submitted):
-			(stop as LineEdit).text_submitted.connect(_submitted)
+	# Return in a one-line field answers as the primary button would, once:
+	# the dialog is closing after the first. Every field, shown now or later:
+	# Pattern's grid, Round and hose fields come out as a kind is chosen, and
+	# Return in them did nothing since Pattern became a BwDialog (reds19).
+	var lines: Array[LineEdit] = []
+	_one_line_fields(_panel, lines)
+	for line: LineEdit in lines:
+		if not line.text_submitted.is_connected(_submitted):
+			line.text_submitted.connect(_submitted)
 	_typed_in = field != null
 	if field != null:
 		field.grab_focus()
@@ -898,6 +921,18 @@ func _on_top() -> bool:
 func _submitted(_text: String) -> void:
 	if _primary.visible and not _primary.disabled:
 		close(Result.PRIMARY)
+
+
+## Every one-line field under [param node], hidden ones too (a number box's
+## own field among them).
+static func _one_line_fields(node: Node, into: Array[LineEdit]) -> void:
+	for child: Node in node.get_children():
+		if child is SpinBox:
+			into.append((child as SpinBox).get_line_edit())
+		elif child is LineEdit:
+			into.append(child as LineEdit)
+		else:
+			_one_line_fields(child, into)
 
 
 static func _focusable(node: Node, into: Array[Control]) -> void:

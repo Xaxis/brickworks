@@ -78,6 +78,7 @@ import { db, dbConfigured } from "./_db.js";
 import { EARLY, KNOWN, NEW } from "./_early.js";
 import { mailOf, siteOrigin } from "./_mail_template.js";
 import { projectBeta, setSetting, settingOf } from "./_settings.js";
+import { mailable } from "./_unlisted.js";
 
 /// "open" or "off" where [request] was made: the owner's switch from the
 /// console there, else the project's (BRICKWORKS_BETA).
@@ -372,7 +373,8 @@ export function framedMail(words, origin = siteOrigin(), replyTo = "") {
 export async function resend(email, mail, what = "email", kind = "beta") {
   const replyTo = String(process.env.BETA_REPLY_TO || "").trim();
   const key = process.env.RESEND_API_KEY;
-  if (!email || ORANGECHECK_ADDRESS.test(email)) return { state: "failed", id: null };
+  // Nor ever the account that holds the links made with no account (api/_unlisted.js).
+  if (!email || ORANGECHECK_ADDRESS.test(email) || mailable([email]).length === 0) return { state: "failed", id: null };
   if (!key) return { state: TEST_INBOX.test(email) ? "dry" : "failed", id: null };
   try {
     const reply = await fetch("https://api.resend.com/emails", {

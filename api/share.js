@@ -336,6 +336,8 @@ import { countSaid, sideSaid, stepCount, stepsSaid } from "./_steps.js";
 // The header's search as it is typed (headsearch).
 import { EACH, EACH_ALL, askedOf, suggestGroups } from "./_suggest.js";
 import { publicTrouble, shownPublicly } from "./_trust.js";
+import { CLAIM as UNLISTED_CLAIM, LIMIT_SAID as UNLISTED_LIMIT_SAID, NOT_YET as UNLISTED_NOT_YET, addressOf as unlistedAddress,
+  claimHash, deviceOf as unlistedDevice, linksOwner, mayMake as mayMakeUnlisted, ownLink, unlistedReady } from "./_unlisted.js";
 import { freshPool, heldOf, keyed, missingOf, ownedKey, poolOf, readShard, shardOf } from "./_owned.js";
 // Every set in the catalogue, a page each (sets364), and the picture drawn
 // of one LDraw has no model of.
@@ -1691,11 +1693,14 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
   const own = at ? `${origin}${at}${set ? `/library/${id}` : `/m/${id}`}` : links(origin, id).url;
   // The copy's words, for what the page's own scripts say (web/card.js say).
   const scriptWords = words ? wordsScript(lang) : "";
+  // An older version, and a model shared by link only (never listed: a link
+  // made with no account is always one, uxfixW): no search engine lists it.
+  const unindexed = old || model.listed !== true;
   return `<!doctype html>
 <html lang="${lang}">
 <head>
 ${pageHead(origin, model, id, title, { about, canonical: own, url: own, alternates, clip: old ? null : clip })}
-${old ? '<meta name="robots" content="noindex">\n' : ""}${scriptWords}${head}
+${unindexed ? '<meta name="robots" content="noindex">\n' : ""}${scriptWords}${head}
 <link rel="stylesheet" href="${STYLES.site}">
 <link rel="stylesheet" href="${STYLES.directory}">
 <link rel="stylesheet" href="/view3d.css">
@@ -2972,6 +2977,9 @@ async function read(request, response) {
     // CDN keeps (and stands in with) the whole page it had (uxaudit8 #8).
     if (parts?.unread) return html(response, 200, drawn, { cache: "no-store" });
     const asReal = !tests || request.query?.kept === "1";
+    // Shared by link only: said in the answer too, for a crawler that reads
+    // no page (its meta robots says the same).
+    if (page.listed !== true) response.setHeader("X-Robots-Tag", "noindex");
     if (!asReal) return html(response, 200, drawn);
     if (own?.listed !== true || own?.barred === true) return html(response, 200, drawn, { cache: TESTS_CACHE });
     tagged(response, [PAGE_TAGS.model(id), PAGE_TAGS.account(own.owner)]);
@@ -4442,11 +4450,111 @@ async function publish(request, response) {
   return response.status(status).json(answer);
 }
 
+// A name that is a web address or an email (api/together.js's guest names):
+// a link with no account carries no way to reach anybody.
+const LINKISH = /:\/\/|www\.|@|\b[a-z0-9-]+\.(com|net|org|io|co|me|ly|gg|tv|xyz|info|biz|app|dev|site|online|link|shop|store|club|live|top|ru|cn|uk|de|fr|es|us|ai)\b/i;
+// What a link made with no account takes of a POST's body.
+const UNLISTED_CARRIES = ["name", "model", "image", "cutout", "thumb", "tested", "moves", "description", "tags", "kind",
+  "licence", "remixed_from", "remixed_from_version"];
+
+/// ?op=unlisted (POST, no account; uxfixW, api/_unlisted.js): the model in
+/// [body] shared by link only from this browser, {claim, name, model, image?,
+/// cutout?, thumb?, tested?, moves?, remixed_from?, remixed_from_version?,
+/// id?}. Never listed, credited to nobody, owned by the links' own account;
+/// [id] updates a link only this browser made and nobody adopted or took
+/// down, else it is a new link. Counted per browser and per address
+/// (LIMITS), refused in words past them; checked, capped and stripped of
+/// what a file says of its builder as every publish is. Answers as a
+/// publish does, with unlisted: true.
+async function publishUnlisted(request, response) {
+  const body = request.body && typeof request.body === "object" ? request.body : {};
+  const claim = String(body.claim || "");
+  if (!UNLISTED_CLAIM.test(claim)) {
+    throw new Refusal("this browser's key for its links is missing: reload the page and share again");
+  }
+  if (!(await unlistedReady())) throw new Refusal(UNLISTED_NOT_YET, 503);
+  const name = cleanText(body.name, MAX_NAME);
+  if (name && LINKISH.test(name)) throw new Refusal("a model's name is never a web address or an email: name it another way", 422);
+  const owner = await linksOwner();
+  let id = ID.test(String(body.id || "")) ? String(body.id) : "";
+  if (id && !(await ownLink(id, claim))) id = "";
+  // Only what a link with no account carries: never a credit, a listing,
+  // work in progress or a quick build's entry. publishModel holds the model
+  // to every rule a publish is held to (its private lines left out first).
+  const sent = { ...Object.fromEntries(UNLISTED_CARRIES.filter((key) => body[key] !== undefined)
+    .map((key) => [key, body[key]])), listed: false, wip: false, ...(id ? { id } : {}) };
+  const device = unlistedDevice(claim);
+  const address = unlistedAddress(request);
+  const limit = async () => {
+    const said = await mayMakeUnlisted(device, address);
+    return said === "ok" ? "ok" : UNLISTED_LIMIT_SAID[said];
+  };
+  const { status, answer } = await publishModel({ sub: owner.id, email: owner.email }, sent, request,
+    { test: owner.test, limit, quiet: true });
+  if (!id) {
+    try {
+      await db("unlisted_links", { method: "POST", body: { model: answer.id, claim: claimHash(claim) } });
+    } catch (trouble) {
+      // A link nobody could ever adopt or update is not left up.
+      await unpublishModel(owner.id, answer.id).catch(() => {});
+      throw trouble;
+    }
+  }
+  return response.status(status).json({ ...answer, author: null, unlisted: true });
+}
+
+/// ?op=adopt (POST, signed in) {claim}: the links this browser made with no
+/// account become the account's own, as its models kept on the device
+/// become its at sign-in (CloudModels): its owner is the account from now,
+/// in My models, and its next Share updates it. Not for an account under 13,
+/// which shares nothing. {adopted: [ids]}.
+async function adoptUnlisted(request, response) {
+  const claims = await verify(bearer(request), request);
+  const claim = String(request.body?.claim || "");
+  if (!UNLISTED_CLAIM.test(claim)) throw new Refusal("send this browser's key for its links: claim");
+  if (!(await unlistedReady())) return response.status(200).json({ adopted: [] });
+  const rows = await db(`unlisted_links?claim=eq.${claimHash(claim)}&claimed_at=is.null&taken_down_at=is.null&select=model`);
+  const ids = rows.map((row) => row.model).filter((one) => ID.test(one));
+  if (ids.length === 0) return response.status(200).json({ adopted: [] });
+  const young = await publicTrouble(claims.sub, { account: "kept" });
+  if (young) throw new Refusal(young, 422);
+  const owner = await linksOwner();
+  // Marked adopted and moved in one statement (supabase/unlisted_links.sql
+  // unlisted_adopt): never one without the other, never twice.
+  const moved = await db("rpc/unlisted_adopt", { method: "POST",
+    body: { p_claim: claimHash(claim), p_account: claims.sub, p_owner: owner.id } });
+  const adopted = (Array.isArray(moved) ? moved : []).map((row) => (typeof row === "string" ? row : row?.unlisted_adopt))
+    .filter((one) => ID.test(String(one || "")));
+  if (adopted.length) await forgetPages(adopted.map((one) => PAGE_TAGS.model(one)));
+  return response.status(200).json({ adopted });
+}
+
+/// The link [id] made with no account taken down by the site's owner
+/// (api/admin.js ?op=unlisted_down): unpublished as its owner's own Unpublish
+/// would (its files and versions gone, its page saying it is no longer
+/// shared), and marked, so this browser's next Share makes a new link
+/// rather than put it up again. Whoever owns it now, adopted or not.
+export async function takeUnlistedDown(id) {
+  if (!ID.test(String(id || ""))) throw new Refusal("name a link: ten characters");
+  const rows = await db(`unlisted_links?model=eq.${id}&select=model,taken_down_at`);
+  if (!rows.length) throw new Refusal("that link was not made without an account", 404);
+  const [model] = await db(`shared_models?id=eq.${id}&select=owner,published`);
+  if (!model) throw new Refusal("no model at that link", 404);
+  if (model.published) await unpublishModel(model.owner, id);
+  const now = new Date().toISOString();
+  await db(`unlisted_links?model=eq.${id}`, { method: "PATCH", body: { taken_down_at: rows[0].taken_down_at || now } });
+  return { id, taken_down: true, published: false };
+}
+
 /// A publish by [claims]' account of [body] (the POST's, above), [request]
 /// the one it came in on (its origin and scope): {status, answer}. The
 /// house publishes through it too (api/_prompts.js, its own claims), and
-/// says which pool its model is in ([test]).
-export async function publishModel(claims, body, request, { test = isTestAccount(claims) } = {}) {
+/// says which pool its model is in ([test]). A link made with no account
+/// (?op=unlisted) comes through it as the links' own account, counted by
+/// its browser and address in place of the account ([limit]: "ok" or why
+/// not, in words), and told to nobody as a person's first model ([quiet]).
+export async function publishModel(claims, body, request, { test = isTestAccount(claims), limit = null,
+  quiet = false } = {}) {
   const owner = claims.sub;
   // What a file says of its builder without their asking (an Author line
   // with an email address, a place on their computer: web/private-lines.js)
@@ -4586,7 +4694,9 @@ export async function publishModel(claims, body, request, { test = isTestAccount
 
   // Counted as one of each or as neither (supabase/publish_listed.sql): a
   // listed publish refused for the hour's publishes costs no listing.
-  const allowed = newlyListed ? await mayPublishListed(owner) : (await mayPublish(owner)) ? "ok" : "publishes";
+  const allowed = limit ? await limit() : newlyListed ? await mayPublishListed(owner)
+    : (await mayPublish(owner)) ? "ok" : "publishes";
+  if (limit && allowed !== "ok") throw new Refusal(allowed, 429);
   if (allowed === "listings") {
     throw new Refusal("you have listed a lot in the gallery in a short time: try again in an hour, "
       + "or publish it without listing it", 429);
@@ -4726,7 +4836,7 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // the owner's index), and once by its owner's key, so two published at
   // once tell of one. After the answer (api/_after.js): never in the way
   // of the publish.
-  if (!existing) {
+  if (!existing && !quiet) {
     const scope = scopeOf(request);
     afterAnswer(async () => {
       const other = await db(`shared_models?owner=eq.${owner}&id=neq.${id}&created_at=lt.${now}&select=id&limit=1`, { seconds: 5 });
@@ -5404,6 +5514,8 @@ async function handler(request, response) {
     if (op === "bases") return await basesPut(request, response);
     if (op === "clip") return await clipPut(request, response);
     if (op === "made") return await madeShown(request, response);
+    if (op === "unlisted") return await publishUnlisted(request, response);
+    if (op === "adopt") return await adoptUnlisted(request, response);
     if (op === "") return await publish(request, response);
     return response.status(400).json({ error: `unknown op ${op}` });
   } catch (trouble) {
