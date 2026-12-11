@@ -2403,6 +2403,21 @@ func _layout_for_page(to_window: Transform2D, per_css: float) -> Dictionary:
 		var panel: Control = named[name]
 		if panel != null and panel.is_visible_in_tree():
 			panels[name] = css.call(floating_transform(panel) * panel.get_global_rect())
+	# How far right a tool panel's own controls reach while it is open: past
+	# the window's edge is a control cut off. Simulate's ran off a 1024
+	# window's right column (uxaudit10 #7; tools/web/fit_check.mjs).
+	var reach: Dictionary = {}
+	if _simulate_made != null and _simulate_made.is_visible_in_tree():
+		var furthest: float = 0.0
+		var walk: Array[Node] = [_simulate_made]
+		while not walk.is_empty():
+			var node: Node = walk.pop_back()
+			var control := node as Control
+			if control == null or not control.is_visible_in_tree():
+				continue
+			furthest = maxf(furthest, (floating_transform(control) * control.get_global_rect()).end.x)
+			walk.append_array(node.get_children())
+		reach["simulate"] = roundi((to_window * Vector2(furthest, 0.0)).x / per_css)
 	# Where the middle of the model is drawn, and parts a click should
 	# find: tools/web/centre_check.mjs checks the first is the middle of
 	# the view and clicks the others.
@@ -2414,7 +2429,7 @@ func _layout_for_page(to_window: Transform2D, per_css: float) -> Dictionary:
 		targets.append((point.call(one["at"]) as Dictionary).merged({"brick": one["brick"],
 			"part": _world.get_brick(int(one["brick"])).part_id}))
 	return {"view": css.call(cover["view"]), "samples": cover["samples"],
-		"covered": covered, "panels": panels, "columns": _columns,
+		"covered": covered, "panels": panels, "reach": reach, "columns": _columns,
 		# The second view's picture, while View, Split shows it.
 		"split": css.call(_split.picture_rect()) if _split != null and _split.is_showing() else [],
 		"centre": point.call(_camera.unproject_position(_built_bounds().get_center())),
