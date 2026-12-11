@@ -23069,6 +23069,18 @@ msgstr "Die Teile dafür konnten nicht geladen werden; versuch es noch einmal"
 msgid "%s: %d parts, %d bricks high"
 msgstr "%s: %d Teile, %d Steine hoch"
 
+msgid "%s: %d parts, %d bricks high. Click a wall for a window, low down for a door"
+msgstr "%s: %d Teile, %d Steine hoch. Klick eine Wand für ein Fenster, weit unten für eine Tür"
+
+msgid "Click a wall for a window in that bay, low down for a door. Then Roof lays a roof over the room."
+msgstr "Klick eine Wand für ein Fenster in diesem Feld, weit unten für eine Tür. Dann legt Dach ein Dach über den Raum."
+
+msgid "Drag on the plate to draw a wall, round a corner for an L, then from its end on round to where it began for a room. Tap a wall for a window in that bay, low down for a door. − and + set its height."
+msgstr "Zieh auf der Platte, um eine Wand zu zeichnen, um eine Ecke für ein L, dann von ihrem Ende weiter rundherum bis zum Anfang für einen Raum. Tippe eine Wand an für ein Fenster in diesem Feld, weit unten für eine Tür. − und + stellen ihre Höhe ein."
+
+msgid "Wall %s studs, %d bricks high: let go to lay it"
+msgstr "Wand %s Noppen, %d Steine hoch: loslassen, um sie zu legen"
+
 msgid "%s: %d parts"
 msgstr "%s: %d Teile"
 

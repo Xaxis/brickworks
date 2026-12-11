@@ -10277,6 +10277,9 @@ func _build_ui() -> void:
 	add_child(_house)
 	_tool_panels.add_child(_house.panel)
 	_give_fold(_house.panel)
+	# A few choices and a line: under the model on a phone, a sheet only as
+	# tall as that (_size_tool_sheet).
+	_house.panel.set_meta(SHEET_FITS, true)
 	_house.panel.visibility_changed.connect(_tool_column_shown)
 	_house.changed.connect(_on_model_edited)
 	_verbs.mode_changed.connect(_house.set_tool)
@@ -13381,6 +13384,12 @@ const PHONE_SHEET := 0.9
 ## The most of that room the sheet takes for its panel's least
 ## (Main._size_tool_sheet): the model keeps at least the rest.
 const SHEET_MOST := 0.6
+## Meta on a tool panel of a few choices and a line of words (the Wall and
+## Roof tools'): under the model its sheet is only as tall as it is, and the
+## model keeps the rest. At the share, the Wall's sheet stood half the phone
+## high with two thirds of it empty, and the plate the walls are drawn on was
+## pushed into the top third (uxaudit9 #1).
+const SHEET_FITS := &"sheet_fits_its_content"
 
 
 ## A panel in the column opened or closed: the column shown while any is.
@@ -19060,10 +19069,17 @@ func _fit_drawers() -> void:
 func _size_for_a_finger() -> void:
 	# And the sign-in screen, which comes back over everything on Sign out:
 	# its address field was 199 by 20 points on a phone (fig257).
+	# The Wall and Roof tools' too: left out, their sheet held the desk's
+	# looks, height and words, a third of a phone's size, the − and + a
+	# fingertip wide (uxaudit9 #1).
 	for panel: Control in [_pose_made, _hidden_colours_made, _simulate_made, _shell.stress.panel,
-			_shell.status, _gate]:
+			_shell.status, _gate, _house.panel if _house != null else null]:
 		if panel != null:
 			_touch.size_panel(panel)
+	# Its sheet only as tall as it is, again as its words or tool change it.
+	if _house != null:
+		_house.panel.minimum_size_changed.connect(_size_tool_sheet, CONNECT_DEFERRED)
+		_house.panel.visibility_changed.connect(_size_tool_sheet, CONNECT_DEFERRED)
 	# The tools' panels kept to the column's room as they fill: Simulate's
 	# row of Play, its speed, Worst balance and Go to the stop ran the
 	# layout 24 points past a 390-point phone's edge, and its Close with it.
@@ -19209,15 +19225,38 @@ func _tool_grip() -> Control:
 ## under a row between its header and its foot (smalls7, docs/PHONE.md
 ## fault 6). Where the share is enough, on every larger phone, it is the
 ## share, as before.
+##
+## Only as tall as what it holds where every panel shown in it asks that
+## (SHEET_FITS): the Wall and Roof tools' few choices and line of words.
 func _size_tool_sheet() -> void:
 	if _tool_column == null:
 		return
 	var least: float = 0.0
+	var fits: bool = false
 	if _tool_sheet and _tool_column.visible:
+		var grip: Control = _tool_panels.get_node_or_null(^"SheetGrip") as Control
+		var others: bool = false
 		for panel: Node in _tool_panels.get_children():
-			if panel is Control and (panel as Control).visible and panel.has_method(&"least_tall"):
+			if not (panel is Control and (panel as Control).visible) or panel == grip:
+				continue
+			if panel.has_method(&"least_tall"):
 				least = maxf(least, float(panel.call(&"least_tall")))
-		least = minf(least, (_tool_column.size.y + _over_model.size.y) * SHEET_MOST)
+			if panel.has_meta(SHEET_FITS):
+				fits = true
+			else:
+				others = true
+		fits = fits and not others
+		var room: float = (_tool_column.size.y + _over_model.size.y) * SHEET_MOST
+		if fits:
+			# What it holds and its face's margins, measured as laid out, not
+			# from its own size: the same either way the column stands.
+			var frame: StyleBox = _tool_column.get_theme_stylebox(&"panel")
+			least = _tool_panels.get_combined_minimum_size().y \
+				+ (frame.get_minimum_size().y if frame != null else 0.0)
+		least = minf(least, room)
+	var flags: int = Control.SIZE_FILL if fits else Control.SIZE_EXPAND_FILL
+	if _tool_column.size_flags_vertical != flags:
+		_tool_column.size_flags_vertical = flags
 	if not is_equal_approx(_tool_column.custom_minimum_size.y, least):
 		_tool_column.custom_minimum_size.y = least
 

@@ -211,11 +211,31 @@ static func finger_words(text: String) -> String:
 		out += text.substr(at, found.get_start() - at) + finger
 		at = found.get_end()
 	out += text.substr(at)
-	for pair: Array in [["Shift-drag", "Two fingers"], ["Ctrl-drag", "Drag"],
-			["the pointer", "your finger"], [" — Esc when done", ""],
+	# A key's drag said in a sentence's own case: capital only where a
+	# sentence begins ("round a corner for an L, Two fingers for a room",
+	# uxaudit9 #1).
+	for pair: Array in [["Shift-drag", "Two fingers"], ["Ctrl-drag", "Drag"]]:
+		out = _in_case(out, str(pair[0]), str(pair[1]))
+	for pair: Array in [["the pointer", "your finger"], [" — Esc when done", ""],
 			["Esc or a hold lets go", "Select lets go"]]:
 		out = out.replace(str(pair[0]), str(pair[1]))
 	return out
+
+
+## [param text] with each [param mouse] said as [param finger], capital where
+## a sentence or a line begins, in small letters within one.
+static func _in_case(text: String, mouse: String, finger: String) -> String:
+	var out: String = ""
+	var at: int = 0
+	var found: int = text.find(mouse)
+	while found >= 0:
+		var before: String = text.substr(0, found).strip_edges(false, true)
+		var opens: bool = before.is_empty() or before.right(1) in [".", "!", "?"] \
+			or text.substr(0, found).right(1) == "\n"
+		out += text.substr(at, found - at) + (finger if opens else finger.to_lower())
+		at = found + mouse.length()
+		found = text.find(mouse, at)
+	return out + text.substr(at)
 
 
 ## Every English line the window draws said for a finger from now on: a

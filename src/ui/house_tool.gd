@@ -8,8 +8,10 @@
 ## brick in the colour in hand, or stone). A drag that starts at the end of
 ## the wall just drawn carries it on round the next corner, and one that ends
 ## where it began closes it into a room. Its height is in bricks: the wheel
-## while dragging, a number typed, or the panel's − and +. A click on a wall
-## it laid puts a window in that bay (low down, a door): the courses are cut
+## while dragging, a number typed, or the panel's − and +; until one is
+## chosen a wall is a storey high and the first room as high as its
+## footprint has it (HouseKit.courses_for), the house's from then on. A
+## click on a wall it laid puts a window in that bay (low down, a door): the courses are cut
 ## round it and a lintel laid over it. A click on a window or door there
 ## takes it out again.
 ##
@@ -52,7 +54,14 @@ var tool: String = ""
 ## The wall's style (HouseKit.LOOKS: brick in the colour in hand, unless
 ## another was chosen before on this device) and height in bricks.
 var look: String = "brick"
-var courses: int = HouseKit.TWO_STOREYS
+var courses: int = HouseKit.ONE_STOREY
+## Whether [member courses] is the person's (the − and +, the wheel, a
+## number). Until it is, and while no room of this tool's stands in the model
+## (a first room, or the first after New), a room is as high as its footprint
+## has it (HouseKit.courses_for), and that is the house's height after it.
+var _height_chosen: bool = false
+## The last line said of an act, for a browser check (page_state).
+var _said_last: String = ""
 ## The roof's look (HouseKit.ROOF_ORDER) and its pitch: low, medium, steep.
 var roof_look: String = "pantile"
 var rise: int = 2
@@ -140,6 +149,12 @@ func has_finger() -> bool:
 
 
 func _hint() -> String:
+	if tool == "wall" and Phone.on():
+		# A finger has no Shift, wheel or keys: its room is the L carried on
+		# round, its height the − and + (uxaudit9 #1: "round a corner for an
+		# L, Two fingers for a room", and two fingers turn the view).
+		return tr("Drag on the plate to draw a wall, round a corner for an L, then from its end on round to where "
+			+ "it began for a room. Tap a wall for a window in that bay, low down for a door. − and + set its height.")
 	if tool == "wall":
 		return tr("Drag on the plate to draw a wall; round a corner for an L, Shift-drag for a room. "
 			+ "Click a wall for a window in that bay, low down for a door. The wheel or a number sets its height.")
@@ -325,8 +340,29 @@ func _drag_to(at: Vector2) -> void:
 	var lengths := PackedStringArray()
 	for leg: Array in legs:
 		lengths.append(str(int(leg[3])))
+	if Phone.on():
+		say.call(tr("Wall %s studs, %d bricks high: let go to lay it") % [", ".join(lengths), _courses_for(shown)])
+		return
 	say.call(tr("Wall %s studs, %d bricks high: let go to lay it. Shift for a room; the wheel or a number for its height")
-		% [", ".join(lengths), courses])
+		% [", ".join(lengths), _courses_for(shown)])
+
+
+## How high a wall along [param path] is laid: the height in the panel (the
+## person's, or the house's once a room stands), else a first room's from its
+## footprint (HouseKit.courses_for).
+func _courses_for(path: Array) -> int:
+	if _height_chosen or not HouseKit.closed(path) or _a_room_stands():
+		return courses
+	var box: Array = _bounds(path)
+	return HouseKit.courses_for(box[0], box[1])
+
+
+## Whether a room this tool laid stands in the model.
+func _a_room_stands() -> bool:
+	for one: Dictionary in laid:
+		if str(one["kind"]) == "wall" and HouseKit.closed(one["path"]) and _standing(one):
+			return true
+	return false
 
 
 ## A path with no leg of no length, and no bend that goes straight on.
@@ -549,11 +585,18 @@ func lay_wall(path: Array, base: int) -> PackedInt64Array:
 	var carried: Array = _carried(tidy, base)
 	tidy = carried[0]
 	var chain: Dictionary = carried[1]
-	var record: Dictionary = {"kind": "wall", "path": tidy, "base": base, "courses": courses, "look": look,
+	var high: int = _courses_for(tidy)
+	var record: Dictionary = {"kind": "wall", "path": tidy, "base": base, "courses": high, "look": look,
 		"colour": _brick_colour(), "openings": (chain.get("openings", []) as Array).duplicate(true),
 		"seed": int(chain.get("seed", 1 + laid.size())), "toward": _toward(), "ids": PackedInt64Array()}
 	var words: String = "drew a room" if HouseKit.closed(tidy) else "drew a wall"
-	return await _lay(record, chain.get("ids", PackedInt64Array()), words)
+	var made: PackedInt64Array = await _lay(record, chain.get("ids", PackedInt64Array()), words)
+	# The first room's height, from its footprint, is the house's: the walls
+	# drawn on from it stand as high, and the panel says so.
+	if not made.is_empty() and HouseKit.closed(tidy) and not _height_chosen and courses != high:
+		courses = high
+		_show_height()
+	return made
 
 
 ## The wall of [param record] laid again with [param openings].
@@ -624,14 +667,32 @@ func _lay(record: Dictionary, replacing: PackedInt64Array, words: String) -> Pac
 	laid.append(record)
 	builder.clear_selection()
 	var said: String = _in_words(words)
-	if str(record["kind"]) == "wall":
+	# A room just drawn: what comes next said with it, in the bar and the
+	# panel (uxaudit9 #5: "Drew a room: 62 parts, 11 bricks high" and then
+	# nothing on screen said a click on a wall makes a window).
+	var room: bool = words == "drew a room" and _opens(record)
+	if room:
+		said = tr("%s: %d parts, %d bricks high. Click a wall for a window, low down for a door") \
+			% [said, made.size(), int(record["courses"])]
+	elif str(record["kind"]) == "wall":
 		said = tr("%s: %d parts, %d bricks high") % [said, made.size(), int(record["courses"])]
 	else:
 		said = tr("%s: %d parts") % [said, made.size()]
-	say.call(said[0].to_upper() + said.substr(1))
-	_tell(_hint())
+	_said_last = said[0].to_upper() + said.substr(1)
+	say.call(_said_last)
+	_tell(tr("Click a wall for a window in that bay, low down for a door. Then Roof lays a roof over the room.")
+		if room else _hint())
 	changed.emit()
 	return made
+
+
+## Whether a wall of [param record] has a leg long enough for a window or a
+## door (HouseKit.opening_near: four studs and one each side).
+static func _opens(record: Dictionary) -> bool:
+	for leg: Array in HouseKit.legs_of(record["path"]):
+		if int(leg[3]) >= HouseKit.OPENING_WIDE + 2:
+			return int(record["courses"]) > HouseKit.DOOR_TALL
+	return false
 
 
 ## [param record]'s parts as HouseKit lays them; [] with why said.
@@ -764,6 +825,10 @@ func page_state() -> Dictionary:
 	var openings: int = 0
 	var newest_wall: bool = false
 	var closed: bool = false
+	# The newest wall's height and its footprint in studs (uxaudit9 #5: a
+	# first room's proportion, which no check read).
+	var high: int = 0
+	var across: Array = []
 	for i: int in range(laid.size() - 1, -1, -1):
 		var one: Dictionary = laid[i]
 		if not _standing(one):
@@ -776,11 +841,16 @@ func page_state() -> Dictionary:
 			walls += 1
 			openings = (one["openings"] as Array).size()
 			closed = HouseKit.closed(one["path"])
+			high = int(one["courses"])
+			var box: Array = _bounds(one["path"])
+			var size: Vector2i = (box[1] as Vector2i) - (box[0] as Vector2i) + Vector2i.ONE
+			across = [size.x, size.y]
 		else:
 			roofs += 1
 		parts += (one["ids"] as PackedInt64Array).size()
 	return {"tool": tool, "walls": walls, "closed": closed, "roofs": roofs, "openings": openings,
-		"parts": parts, "refused": refused, "courses": courses, "busy": _busy}
+		"parts": parts, "refused": refused, "courses": courses, "busy": _busy, "high": high, "across": across,
+		"said": _said_last, "told": _told.text if _told != null else ""}
 
 
 ## Where a browser check's pointer goes, as it asks (window.brickworksAskHouse):
@@ -888,6 +958,7 @@ func _toward() -> Vector2:
 ## The wall's height, in bricks.
 func set_courses(to: int) -> void:
 	courses = clampi(to, HouseKit.LEAST_COURSES, HouseKit.MOST_COURSES)
+	_height_chosen = true
 	_show_height()
 	say.call(tr("Walls %d bricks high") % courses)
 
@@ -1062,7 +1133,7 @@ func _step_button(named: String, glyph: String, words: String, action: Callable)
 ## colour it would be.
 func _draw_path(path: Array, base: int) -> void:
 	var boxes: Array = []
-	var tall: float = courses * HouseKit.COURSE * HouseKit.PLATE
+	var tall: float = _courses_for(path) * HouseKit.COURSE * HouseKit.PLATE
 	for leg: Array in HouseKit.legs_of(path):
 		var a: Vector2i = leg[0]
 		var b: Vector2i = leg[1]

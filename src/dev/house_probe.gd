@@ -24,6 +24,8 @@
 ## - Undo takes the roof off whole, Redo puts it back; a steeper pitch chosen
 ##   in the panel lays it again;
 ## - a drag through the house is refused, saying what is in the way;
+## - on a cleared model, a first 8 x 6 room is one storey (7 bricks), not 11,
+##   the line after it says windows and a door, and its door fits (uxaudit9 #5);
 ## - the house Tested passes (stands at every step, real colours, every part
 ##   held, none in another): the share's own check;
 ## - --house-file= saves it, for roof_audit --gate; --pictures= keeps the
@@ -326,7 +328,49 @@ func _run() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--render=") and _real():
 			await _product(arg.trim_prefix("--render="))
+	await _first_room()
 	_end()
+
+
+## A stranger's first room on a cleared model (uxaudit9 #5: every first room
+## came up 11 bricks high, an 8 x 6 a tower in a hat): as high as its
+## footprint has it, a storey for 8 x 6 and two for 16 x 12, holding the door
+## and the window the line after it offers, which it says.
+func _first_room() -> void:
+	print("\n8. a first room on a cleared model is as high as its footprint has it")
+	_ok(HouseKit.courses_for(Vector2i(0, 0), Vector2i(7, 5)) == HouseKit.ONE_STOREY
+		and HouseKit.courses_for(Vector2i(-8, -6), Vector2i(7, 5)) == HouseKit.TWO_STOREYS,
+		"8 x 6 is %d bricks, 16 x 12 is %d" % [HouseKit.courses_for(Vector2i(0, 0), Vector2i(7, 5)),
+			HouseKit.courses_for(Vector2i(-8, -6), Vector2i(7, 5))], "")
+	_main.call("clear_model")
+	await _settle()
+	await _press_tool("mode_wall")
+	await _house.draw_room(-4, -3, 3, 2)
+	await _settle()
+	var room: Dictionary = _newest("wall")
+	var high: int = int(room.get("courses", 0))
+	_ok(not room.is_empty() and high == HouseKit.ONE_STOREY and high <= 6 + 1,
+		"an 8 x 6 room is %d bricks high, one storey (%s)" % [high, _house.refused], _house.refused)
+	var state: Dictionary = _house.page_state()
+	_ok(str(state.get("said", "")).contains("window") and str(state.get("said", "")).contains("door")
+		and str(state.get("told", "")).contains("window"),
+		"the line after it says the next act: \"%s\"" % state.get("said", ""), str(state))
+	_ok(_house.courses == high, "the panel's height is the room's now (%d)" % _house.courses, "")
+	await _picture("8_first_room")
+	if room.is_empty():
+		return
+	# The next act it offers, done: a door low on its front, the tallest it
+	# offers; and a window on the storey fits its height as well.
+	var openings: int = (room["openings"] as Array).size()
+	await _house.open_at(0, 1)
+	await _settle()
+	var after: Dictionary = _newest("wall")
+	_ok((after.get("openings", []) as Array).size() == openings + 1,
+		"its door fits it (%d openings; %s)" % [(after.get("openings", []) as Array).size(), _house.refused],
+		_house.refused)
+	var why: Array = []
+	_ok(not HouseKit.opening_near(room["path"], "brick", high, 0, 3, 4, "window", why).is_empty(),
+		"a window on its storey fits it (%s)" % str(why), str(why))
 
 
 ## Tested, the share's own check, on all the model: stands at every step,

@@ -23068,6 +23068,18 @@ msgstr "Impossible de charger ses pièces ; réessayez"
 msgid "%s: %d parts, %d bricks high"
 msgstr "%s : %d pièces, %d briques de haut"
 
+msgid "%s: %d parts, %d bricks high. Click a wall for a window, low down for a door"
+msgstr "%s : %d pièces, %d briques de haut. Cliquez un mur pour une fenêtre, tout en bas pour une porte"
+
+msgid "Click a wall for a window in that bay, low down for a door. Then Roof lays a roof over the room."
+msgstr "Cliquez un mur pour une fenêtre dans cette travée, tout en bas pour une porte. Puis Toit pose un toit sur la pièce."
+
+msgid "Drag on the plate to draw a wall, round a corner for an L, then from its end on round to where it began for a room. Tap a wall for a window in that bay, low down for a door. − and + set its height."
+msgstr "Faites glisser sur la plaque pour tracer un mur, autour d'un angle pour un L, puis de son bout tout autour jusqu'au départ pour une pièce. Touchez un mur pour une fenêtre dans cette travée, tout en bas pour une porte. − et + règlent sa hauteur."
+
+msgid "Wall %s studs, %d bricks high: let go to lay it"
+msgstr "Mur de %s tenons, %d briques de haut : relâchez pour le poser"
+
 msgid "%s: %d parts"
 msgstr "%s : %d pièces"
 

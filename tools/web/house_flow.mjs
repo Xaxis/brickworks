@@ -8,7 +8,9 @@
 // Wall tool; two drags, each round a corner, the second closing the room
 // where the first began (a finger has no Shift); five taps; More, Tools, Roof
 // tool and a tap: the bar is 15 or fewer. Each act is read back off the app
-// (brickworksState.house: walls, openings, roofs, parts, why not).
+// (brickworksState.house: walls, openings, roofs, parts, why not). The first
+// room is no taller in bricks than its shorter side in studs, and the line and
+// the panel after it say windows and a door (uxaudit9 #5).
 //
 //   python3 tools/web/serve.py build/web PORT &
 //   node --env-file=.env tools/web/house_flow.mjs --url=http://127.0.0.1:PORT/index.html --out=DIR [--phone]
@@ -234,6 +236,18 @@ try {
   s = await acted((h) => h.walls >= 1 && h.closed);
   check(`a room was laid: ${(s.house || {}).parts} parts (${actions} actions)`,
     (s.house || {}).walls === 1 && (s.house || {}).closed === true, JSON.stringify(s.house));
+  // A house, not a tower (uxaudit9 #5): a first room every stranger drew came up 11 bricks high whatever its
+  // footprint. No taller in bricks than its shorter side in studs; and the line after it says the next act.
+  {
+    const h = s.house || {};
+    const across = h.across || [];
+    const shorter = across.length === 2 ? Math.min(across[0], across[1]) : 0;
+    check(`the first room is ${h.high} bricks high on ${across.join(" x ")} studs: no taller than its shorter side`,
+      h.high > 0 && shorter > 0 && h.high <= shorter, JSON.stringify(h));
+    check(`the line after it says the next act: windows and a door ("${h.said || ""}")`,
+      /window/i.test(h.said || "") && /door/i.test(h.said || "")
+        && /window/i.test(h.told || "") && /door/i.test(h.told || ""), JSON.stringify({ said: h.said, told: h.told }));
+  }
   await picture("room");
 
   log("\n3. a door and four windows, a press each");
