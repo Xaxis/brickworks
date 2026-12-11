@@ -20,6 +20,8 @@
    "setup": [
     {"call": "_welcome_shown.put_away"},
     {"frames": 30},
+    {"call": "_first_part.put_away"},
+    {"frames": 10},
     {"run": "tour"},
     {"frames": 60}
    ],
