@@ -541,6 +541,47 @@ function cardWords() {
   return found;
 }
 
+/// A set's page (api/_sets.js setPage): one name for each place its side's
+/// links and buttons go, never one word for two of them (uxaudit9 #8: our
+/// steps' "Instructions" over the LEGO Group's "Building instructions",
+/// in German "Bauanleitung" over "Bauanleitungen"). Each shown act of the
+/// side (its ways in, its keep bar) is a place (its href, or its kind), the
+/// instructions line one place with its heading and its links; two places
+/// sharing a word of five letters or more (lowered, accents off, a plural
+/// ending off) is the fault. The modeller's line is prose, not an act. Run in
+/// the page; returns [what, why].
+function setLabels() {
+  const side = document.querySelector(".set-page .side");
+  if (!side) return [["the set's page", "has no side"]];
+  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  const words = (text) => String(text).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .split(/[^a-z0-9ß]+/).map((w) => w.replace(/(en|es|s)$/, "")).filter((w) => w.length >= 5);
+  const said = (el) => {
+    const copy = el.cloneNode(true);
+    copy.querySelectorAll(".visually-hidden").forEach((hidden) => hidden.remove());
+    return copy.textContent.replace(/\s+/g, " ").trim();
+  };
+  const places = new Map();
+  const line = side.querySelector(".set-instructions");
+  if (line && shown(line)) places.set("the LEGO Group's instructions", [said(line)]);
+  for (const el of side.querySelectorAll(":is(.actions, .keep-bar) :is(a, button)")) {
+    if (!shown(el)) continue;
+    const where = el.getAttribute("href") || el.dataset.tab || el.className || el.tagName;
+    if (!places.has(where)) places.set(where, []);
+    places.get(where).push(said(el));
+  }
+  const found = [];
+  const all = [...places.entries()].map(([where, labels]) => [where, labels.join(" / "), new Set(labels.flatMap(words))]);
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const both = [...all[i][2]].filter((w) => all[j][2].has(w));
+      if (both.length) found.push(["two places", `"${all[i][1]}" (${all[i][0]}) and "${all[j][1]}" (${all[j][0]}) share "${both.join(", ")}"`]);
+    }
+  }
+  if (!found.length) console.log(`set labels: ${all.map(([, label]) => `"${label}"`).join(", ")}`);
+  return found;
+}
+
 function pageEdges() {
   const drawn = (el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0;
   const head = document.querySelector(".site-head > .wrap");
@@ -704,7 +745,7 @@ try {
   // web/<code>/ (tools/site_lang.py) or one the server makes in each
   // language (/m/, /u/, /c/, /library/).
   // --only=langs alone: every page; with page names beside it, those.
-  const named = only ? only.filter((name) => name !== "langs" && name !== "cards") : [];
+  const named = only ? only.filter((name) => !["langs", "cards", "setlabels"].includes(name)) : [];
   if (widths.some((width) => width < 600) && (!only || only.includes("langs"))) {
     for (const code of ["de", "fr", "es"]) {
       for (const one of PAGES) {
@@ -778,6 +819,35 @@ try {
     else {
       passed += 1;
       console.log(`  ok    cards: ${across.length} models on two or more of home, gallery, profile and More by, each with one set of ways into the studio`);
+    }
+  }
+  // A set's page names each place it goes once (setLabels, uxaudit9 #8): a
+  // set LDraw modelled (Build it and its steps beside the LEGO Group's
+  // instructions), where uxaudit9 met it: 1280 and 390 in English, German,
+  // French and Spanish at 1024.
+  if (!only || only.includes("setlabels")) {
+    const SET = "/library/set/6080-1";
+    for (const [width, lang] of [[1280, "en"], [390, "en"], [1024, "de"], [1024, "fr"], [1024, "es"]]) {
+      const label = `set labels ${width} ${lang}`;
+      const one = { name: "set", path: SET };
+      const context = await visit(browser, one, { width, theme: themes[0], signedIn: false, web, api, remote, headers, remoteDb });
+      const page = await context.newPage();
+      page.on("console", (m) => { if (m.text().startsWith("set labels:")) console.log(`        ${m.text()}`); });
+      try {
+        await page.goto(`${base}${lang === "en" ? "" : `/${lang}`}${SET}`, { waitUntil: "load", timeout: 60000 });
+        await page.waitForTimeout(400);
+        const found = await page.evaluate(setLabels);
+        if (out) await page.locator(".set-page .side").screenshot({ path: path.join(out, `setlabels_${width}_${lang}.png`) }).catch(() => null);
+        for (const [what, why] of found) fail(label, `${what}: ${why}`);
+        if (!found.length) {
+          passed += 1;
+          console.log(`  ok    ${label}: one name for each place its side goes`);
+        }
+      } catch (trouble) {
+        fail(label, `could not be visited: ${String(trouble).split("\n")[0]}`);
+      } finally {
+        await context.close();
+      }
     }
   }
 } finally {

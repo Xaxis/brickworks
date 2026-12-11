@@ -481,7 +481,11 @@ export function keepBarHtml(entry, { more = "" } = {}) {
 /// added to the address. LEGO files instructions under a number of digits
 /// (21325 for 21325-1), so a number of another shape (a promotional
 /// "COMCON001-1") has Rebrickable's alone; a set with no parts (a book,
-/// gear) has nothing to build, and no line.
+/// gear) has nothing to build, and no line. The LEGO Group's booklets are
+/// the only thing on the page called instructions: LDraw's model's steps,
+/// beside Build it, are "Step by step in 3D" (uxaudit9 #8: "Instructions" over
+/// "Building instructions", in German "Bauanleitung" over "Bauanleitungen",
+/// and a fan could not tell the real booklet from a fan model's steps).
 export const LEGO_INSTRUCTIONS = "https://www.lego.com/service/building-instructions/";
 export const REBRICKABLE_INSTRUCTIONS = "https://rebrickable.com/instructions/";
 export function instructionsHtml(entry) {
@@ -694,7 +698,7 @@ ${chrome.header}
       ${model ? modellerHtml(model, at) : ""}
       <div class="actions">
         ${model ? `<a class="cta" href="${escapeHtml(libraryLink(model, true))}" data-build3d title="${asText(say("Open LDraw's 3D model of it in Brickworks at its first step, and build it step by step"))}">${asText(say("Build it"))}</a>
-        <a class="cta ghost" href="${escapeHtml(`${at}/library/${model.id}/steps`)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Instructions"))}</a>`
+        <a class="cta ghost" href="${escapeHtml(`${at}/library/${model.id}/steps`)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Step by step in 3D"))}</a>`
     : entry.lots ? binHtml("cta") : ""}
       </div>
       ${keepBarHtml(entry, { more: `${model ? `<a href="${escapeHtml(viewer)}" data-version title="${asText(say("Open a copy of it in Brickworks, credited to whoever modelled it: change it, publish it, and it is listed on this page"))}">${asText(say("Make your own version"))}</a>`

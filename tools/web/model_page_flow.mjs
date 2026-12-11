@@ -134,7 +134,7 @@
 //      model of, most of the 21,300, had no way to its instructions), for
 //      one set with an LDraw model (6080-1) and one without (21325-1), at
 //      each width and theme and in German: the Parts tab, Build it and our
-//      Instructions (the model's) or Open its parts in the studio (none),
+//      Step by step in 3D (the model's) or Open its parts in the studio (none),
 //      Add to a BrickLink wanted list, and one Building instructions line
 //      after them: LEGO's own page for the number (lego.com) first and
 //      Rebrickable's list second, each in a new tab, saying so, with no
@@ -1539,7 +1539,7 @@ try {
             sideways: document.documentElement.scrollWidth > innerWidth,
           };
         });
-        const ways = one.model ? `Build it ("${seen.build}") and our Instructions (${seen.steps})` : `Open its parts in the studio ("${seen.bin}")`;
+        const ways = one.model ? `Build it ("${seen.build}") and our Step by step in 3D (${seen.steps})` : `Open its parts in the studio ("${seen.bin}")`;
         check(`${label}: its Parts tab, ${ways}, and Add to a BrickLink wanted list`,
           seen.parts && seen.buy && (one.model ? Boolean(seen.build) && /\/library\/omr-[^/]+\/steps$/.test(seen.steps) : Boolean(seen.bin)));
         const lego = seen.links.find((l) => l.which === "lego");
@@ -1553,7 +1553,7 @@ try {
           seen.links.length === 2 && seen.links.every((l) => l.target === "_blank" && l.rel.includes("noopener") && l.rel.includes("noreferrer")
             && !/[?#]/.test(l.href) && /\(.+\)$/.test(l.words))
           && lego.title.includes(one.lego) && rebrickable.title.includes(one.set));
-        check(`${label}: after the page's ways in (${one.model ? "Build it, Instructions" : "Open its parts"}, I have it), `
+        check(`${label}: after the page's ways in (${one.model ? "Build it, Step by step in 3D" : "Open its parts"}, I have it), `
           + `its foot at ${seen.bottom} px of a ${seen.vh} px screen`, seen.after
           && seen.bottom !== null && seen.bottom <= (phone ? 2 : 1) * seen.vh);
         check(`${label}: each link whole in its column, nothing sideways`, seen.links.every((l) => l.shown && l.whole) && !seen.sideways);

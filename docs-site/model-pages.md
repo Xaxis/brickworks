@@ -131,7 +131,7 @@ ui:a model's log
 
 ## The buttons {#actions}
 
-- **Build it**, **Instructions**, and **Open in the studio** ([a copy in your own models](#open), to change yourself). With the assistant on, **More** also has **Change it with your Claude** ([below](#with-your-claude)).
+- **Build it**, **Step by step in 3D** (its steps on a page of their own), and **Open in the studio** ([a copy in your own models](#open), to change yourself). With the assistant on, **More** also has **Change it with your Claude** ([below](#with-your-claude)).
 - **Like**, and **Save** (into Saved at a tap, or by its arrow into any of [your lists](/docs/lists#save-card): the same control a card has). Each signs you in on the way if it must.
 - **Share**: **Copy link**; **Post it to** Reddit, Bluesky, Pinterest, X, Facebook or Email, each in a new tab; and **Embed it in a page**, whose **Copy code** puts the model's picture and name, with View in 3D and Build it, in a page of your own (`/m/<id>/embed`). Pasted into a blog, Notion or a forum that reads oEmbed, the bare link becomes that embed by itself. Where the device has a share sheet of its own (a phone, a tablet, some computers), **More ways to share** opens it with the link, for messages and the apps you have.
 - **Built** says you built it, with a photo if you like; what the camera wrote into it is taken out first. Building it with [Build it](#build-it), its last step offers the same photo where you finish ([Show your build](#show-your-build)).
