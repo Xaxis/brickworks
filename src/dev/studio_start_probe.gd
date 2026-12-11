@@ -71,6 +71,19 @@ class FakeShared extends SharedModels:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		return {}
 
+	# Share with no account (uxfixW): [member unlisted_answer] where a probe
+	# gives one, else what a deployment without its SQL says (503), and the
+	# panel's door is Sign in to publish as before.
+	var unlisted_answer: Dictionary = {}
+	var unlisted_asked: int = 0
+
+	func publish_unlisted(_body: Dictionary) -> Dictionary:
+		unlisted_asked += 1
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		if not unlisted_answer.is_empty():
+			return unlisted_answer.duplicate(true)
+		return {"code": 503, "body": {"error": "Sharing without an account is not open here yet: sign in to share."}}
+
 
 ## The pictures, from the fixtures' photos, as the gallery would send them.
 class FakePictures extends ModelLibrary:

@@ -12,6 +12,7 @@
 //   ... --parts=2                              parts put down at each size (the default)
 //   ... --skip-at=1                            Skip pressed at part 1 instead, nothing down yet (uxaudit9 #1)
 //   ... --walk                                 first, uxaudit8's walk's own presses, for the record (below)
+//   ... --to-end                               also the whole house at 1440 dark to its Save card (uxaudit10 #1)
 //
 // At each size, in a browser of its own with nothing kept:
 //   1. the welcome's first door: the card says "Part 1 of 8", its glow drawn on the plate;
@@ -31,6 +32,7 @@
 // Exits 1 on any FAIL.
 import { framesDrawn, launch } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
+import { cpus, loadavg } from "node:os";
 import path from "node:path";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -263,6 +265,76 @@ for (const spec of SIZES) {
         + `kept "${now.kept}")`, Boolean(next), JSON.stringify(now));
       await v.shot("after_back_next_part");
     } else check(`${tag}: Bring it back on the card after Skip`, false);
+  }
+  await v.context.close().catch(() => {});
+}
+
+// --to-end (uxaudit10 #1): the whole guided house at 1440 dark, every lesson done as its card asks (the tile, the
+// colour, R to turn, Ctrl+Z, the part put back), to its last card: Save. That card is where a stranger's first
+// house is kept or not (in 28 days to 12-10: 17 put a part down, 1 saved), and it asked them to "click the dot
+// on its tab", a 10 px dot in the tab strip, with no button on the card. Asked: a Save on the card itself, its
+// press keeping the house, and within 10 s the end card's Share it. No check walked past part 6 before.
+if (args["to-end"]) {
+  console.log("\n== to the end: all eight parts and the Save card, 1440 x 900 dark");
+  const v = await firstVisit(1440, 900, "dark", "end_1440_dark");
+  if (check("end: the welcome offers Build your first model", Boolean(v.door)) && await v.press("welcome_guide")) {
+    await v.until(v.guide, (g) => g.step === 1 && g.glow && g.glow.w > 0, 60);
+    const began = Date.now();
+    let g = await v.guide();
+    for (let tries = 0; tries < 60 && Date.now() - began < 480000 && g.step > 0 && g.lesson !== "save"; tries++) {
+      if (g.lesson === "pick" || g.lesson === "colour") g = await ready(v, g.step);
+      else if (g.lesson === "turn") {
+        await v.page.keyboard.press("r");
+        await v.until(v.guide, (s) => s.lesson !== "turn", 4);
+      } else if (g.lesson === "undo") {
+        await v.page.keyboard.press("Control+z");
+        await v.until(v.guide, (s) => s.lesson !== "undo", 6);
+      } else if (g.glow && g.glow.w > 0) {
+        const b0 = (await v.state()).bricks || 0;
+        await v.pressAt({ x: g.glow.x, y: g.glow.y });
+        await v.until(v.state, (s) => (s.bricks || 0) !== b0, 10);
+      } else await v.page.waitForTimeout(1000);
+      g = await v.guide();
+    }
+    await v.shot("save_card");
+    check(`end: all eight parts down and the Save card up ("${g.words}")`, g.lesson === "save", JSON.stringify(g));
+    if (g.lesson === "save") {
+      const named = await v.controls();
+      check(`end: the Save card holds a Save of its own (first_build_save), not only "${g.words}"`,
+        Boolean(named.first_build_save), Object.keys(named).filter((k) => /^first_build_/.test(k)).join(" "));
+      if (named.first_build_save) await v.press("first_build_save", 5);
+      else await v.page.keyboard.press("Control+s");
+      const end = await v.until(v.controls, (c) => c.first_build_share, 10);
+      check("end: within 10 s of the save the end card offers Share it", Boolean(end));
+      await v.shot("end_card");
+      const kept = String(await v.page.evaluate(() => (window.brickworksShare || {}).title || "").catch(() => ""));
+      check(`end: the house kept by its name ("${kept}")`, /first house/i.test(kept));
+      // Signed out, Share it makes an unlisted link at once (uxfixW, uxaudit10's eleventh line): the share
+      // panel shows it with Copy link within 10 s, and asks for no account. Needs a deployment or relay with
+      // supabase/unlisted_links.sql (relay_server.mjs --hold=unlisted_links,unlisted_shares).
+      if (end) {
+        const panel = () => v.page.evaluate(() => (window.brickworksShare || {}).panel || {}).catch(() => ({}));
+        // Timed from the click itself: the pointer is brought over Share it first, as a person's is.
+        const at = (await v.controls()).first_build_share;
+        await v.page.mouse.move(at.x - 12, at.y + 8);
+        await v.page.mouse.move(at.x, at.y, { steps: 4 });
+        const began = Date.now();
+        await v.page.mouse.click(at.x, at.y);
+        const shared = await v.until(panel, (p) => /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.state === "published", 10);
+        const took = Math.round((Date.now() - began) / 100) / 10;
+        // The page is told the panel's controls every 2 s at rest: Copy link read once it has been.
+        const named = await v.until(v.controls, (c) => c.share_copy_link, 6) || await v.controls();
+        // The 10 s judged where the box can draw it (invite_flow's rule), said at any load.
+        const load = loadavg()[0];
+        const quick = took <= 10 || load > cpus().length * 2;
+        if (took > 10 && quick) console.log(`  --    end: the link came in ${took} s at load ${load.toFixed(0)}: the time not judged`);
+        check(`end: Share it, signed out, gives a link within 10 s of the click (${shared ? shared.url : "none"}, ${took} s; `
+          + `"${shared ? shared.intro : ""}"), Copy link beside it, no sign-in asked`,
+          Boolean(shared) && quick && Boolean(named.share_copy_link) && !named.share_sign_in,
+          shared ? Object.keys(named).filter((k) => /^share_/.test(k)).join(" ") : JSON.stringify(await panel()).slice(0, 300));
+        await v.shot("shared_link");
+      }
+    }
   }
   await v.context.close().catch(() => {});
 }

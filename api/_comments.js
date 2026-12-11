@@ -104,6 +104,7 @@ import { blockedHandles, blockedModels, commentsShown, hiddenComments, refuseFor
 import { PIN, pinOf, pinPart, pinTurn } from "./_card.js";
 import { getFile } from "./_builds.js";
 import { mailOf } from "./_mail_template.js";
+import { mailable } from "./_unlisted.js";
 
 export const MOST_CHARACTERS = 1000;
 // How often, as comments.sql counts it (may_act): [an hour, a day].
@@ -794,7 +795,10 @@ export async function sendCommentDigests({ origin, owner = null }) {
     // A test account's, or an orangecheck account's (api/orangecheck.js): its
     // address is made up, at a domain that takes no mail. Recorded, never sent.
     // Or one whose every line came from somebody its owner blocked since.
+    // And the account that holds the links made with no account
+    // (api/_unlisted.js), which is nobody: recorded, never sent.
     if (digest.test === true || /@(resend\.dev|oc\.brickworks\.diy)$/i.test(String(digest.email || ""))
+      || mailable([digest.email]).length === 0
       || (!digest.comments.length && !digest.feed.length && !digest.notices.length)) {
       await finish("dry");
       done.push({ id: digest.digest, owner: digest.owner, state: "dry" });
