@@ -22,6 +22,10 @@
 ## saves or names it themselves. Main decides when it may (keep_wanted).
 ## The page is told brickworks:kept (ModelStore.KEPT_JS), counted as
 ## studio.kept_by_name, never as the person's Save. Made by Later.
+##
+## The guided build's house is kept so too, by its own name ("My first
+## house"), once it is built or the guide is left (uxaudit10 #1: [method
+## keepable]).
 class_name KeepByName
 extends Node
 
@@ -92,10 +96,10 @@ func look(now_: bool = false) -> void:
 		if store.has_unsaved_work():
 			if await bar.call("keep_again"):
 				kept_again_count += 1
-	elif store.title == ModelStore.UNTITLED and not store.has_own_file() \
-			and store.world.brick_count() - store.scenery.size() >= PARTS:
-		var name: String = free_name()
-		if not name.is_empty() and await bar.call("keep_by_name", name):
+	elif keepable(store):
+		var was: String = store.title
+		var name: String = free_name() if was == ModelStore.UNTITLED else free_name(was)
+		if not name.is_empty() and await bar.call("keep_by_name", name, was):
 			kept_model = store.model_now()
 			kept_name = name
 			kept_count += 1
@@ -103,10 +107,31 @@ func look(now_: bool = false) -> void:
 	_busy = false
 
 
-## [constant NAME], or the first "My build 2", "My build 3"… no saved model
-## has.
-static func free_name() -> String:
-	var wanted: String = TranslationServer.translate(NAME)
+## Whether [param store]'s model is one to keep by a name now: nobody's named
+## yet with [constant PARTS] parts of the person's own, or the guided build's
+## house (FirstBuild.MODEL_NAME, which the guide named and nobody saved) with
+## any part of theirs. The house was never kept: a stranger who left at its
+## Save card had a tab with a dot and nothing in Open or Welcome back
+## (uxaudit10 #1). Main's keep_wanted holds it while the guide builds it.
+static func keepable(store: ModelStore) -> bool:
+	if store.has_own_file():
+		return false
+	var own: int = store.world.brick_count() - store.scenery.size()
+	if store.title == ModelStore.UNTITLED:
+		return own >= PARTS
+	return own > 0 and is_guide_house(store.title)
+
+
+## Whether [param title] is the guided build's house's name, numbered or not.
+static func is_guide_house(title: String) -> bool:
+	var house: String = TranslationServer.translate(FirstBuild.MODEL_NAME)
+	return title == house or title == FirstBuild.MODEL_NAME or title.begins_with(house + " ")
+
+
+## [param base] ([constant NAME] by default), or the first "My build 2",
+## "My build 3"… no saved model has.
+static func free_name(base: String = NAME) -> String:
+	var wanted: String = TranslationServer.translate(base)
 	if not FileAccess.file_exists(ModelStore.saved_path(wanted)):
 		return wanted
 	for n: int in range(2, 1000):

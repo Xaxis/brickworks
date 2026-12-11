@@ -720,6 +720,20 @@ const TABLES = {
       : !/^[a-z_]{1,20}$/.test(String(row.fn)) ? "owner_notify_errors_fn"
         : !(row.status >= 500 && row.status <= 599) ? "owner_notify_errors_status" : ""),
   },
+  // supabase/unlisted_links.sql (uxfixW): a link made with no account, and the counts of them.
+  unlisted_links: {
+    parents: [],
+    key: ["model"],
+    defaults: () => ({ made_at: new Date().toISOString(), claimed_by: null, claimed_at: null, taken_down_at: null }),
+    check: (row) => (!/^[0-9a-f]{64}$/.test(String(row.claim)) ? "unlisted_links_claim_check" : ""),
+  },
+  unlisted_shares: {
+    parents: [],
+    key: ["id"],
+    defaults: () => ({ id: (heldIds.unlisted += 1), address: "", at: new Date().toISOString() }),
+    check: (row) => (!/^[0-9a-f]{64}$/.test(String(row.device)) ? "unlisted_shares_device_check"
+      : !/^([0-9a-f]{64})?$/.test(String(row.address)) ? "unlisted_shares_address_check" : ""),
+  },
   // supabase/versions.sql
   share_versions: {
     key: ["model", "n"],
@@ -748,7 +762,7 @@ const TABLES = {
 
 const held = new Map();
 // The identities of the held tables that number their own rows.
-const heldIds = { events: 0, errors: 0 };
+const heldIds = { events: 0, errors: 0, unlisted: 0 };
 
 /// admin_claude_month as supabase/admin_claude.sql makes it: settled costs,
 /// holds left unsettled six minutes counted whole, and what is still held.

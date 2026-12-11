@@ -423,6 +423,18 @@ const ABOUT_TALL := 66.0
 const INTRO := "A link anyone can open, with no account: the model in 3D, its building steps, the booklet " \
 	+ "and the parts list. It is a copy as it is now; publish again to update it."
 const INTRO_SIMPLE := "A link anyone can open, with no account."
+## Signed out, the panel's first line says exactly what Share it does (uxfixW).
+const INTRO_GUEST := "A link anyone with it can open. Not listed anywhere."
+
+## Signed out: Share it, the one primary, makes an unlisted link from this
+## browser with no account (uxfixW, uxaudit10's eleventh line; api/share.js
+## ?op=unlisted). The gallery and a name on the link still need the account
+## and the age question: one line under the link says so and is the door.
+var _share_guest: Button
+var _list_sign_in: LinkButton
+## The deployment said sharing with no account is not open there (503, its
+## SQL not applied): Sign in to publish is the door again, as before.
+var _guest_closed: bool = false
 
 
 func setup() -> void:
@@ -659,11 +671,20 @@ func setup() -> void:
 	# first, one surface at a time, and comes back once they are in, Publish
 	# where Sign in to publish was.
 	_sign_in.pressed.connect(func() -> void: _door("publish"))
+	# Signed out: the link at once, from this browser, listed nowhere.
+	_share_guest = Button.new()
+	_share_guest.text = "Share it"
+	_share_guest.name = "share_unlisted"
+	_share_guest.theme_type_variation = &"PrimaryButton"
+	_share_guest.tooltip_text = "Makes a link anyone with it can open, from this browser, with no account. " \
+		+ "It is listed nowhere."
+	_share_guest.visible = false
+	_share_guest.pressed.connect(func() -> void: publish(false))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_answers_gap = gap
-	for act: Control in [_progress, gap, _sign_in, _publish]:
+	for act: Control in [_progress, gap, _sign_in, _share_guest, _publish]:
 		acts.add_child(act)
 	# What publishing agrees to, where it is agreed to: just over Publish,
 	# the link inside its sentence. A label and a link side by side drew the
@@ -843,6 +864,19 @@ func setup() -> void:
 	_link_box.add_child(see)
 	_link_box.move_child(see, _copy_simple.get_index() + 1)
 	_open_link = see
+	# Signed out, under the link: the gallery and a name on it ask for the
+	# account and the age question, as ever, in one line that is its door.
+	_list_sign_in = LinkButton.new()
+	_list_sign_in.name = "share_list_sign_in"
+	_list_sign_in.text = "List it in the gallery: sign in"
+	_list_sign_in.tooltip_text = "Listing it, or showing who made it, needs an account. Signing in here keeps " \
+		+ "this link as yours."
+	_list_sign_in.focus_mode = Control.FOCUS_NONE
+	_list_sign_in.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_list_sign_in.visible = false
+	_list_sign_in.pressed.connect(func() -> void: _door("publish"))
+	_link_box.add_child(_list_sign_in)
+	_link_box.move_child(_list_sign_in, see.get_index() + 1)
 	var quiet_gap := Control.new()
 	quiet_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quiet_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1096,10 +1130,13 @@ func _dress() -> void:
 	_answers_gap.visible = not phone
 	if phone:
 		_answers.move_child(_publish, 0)
-		_answers.move_child(_sign_in, 1)
+		_answers.move_child(_share_guest, 1)
+		_answers.move_child(_sign_in, 2)
 	else:
 		_answers.move_child(_publish, _answers.get_child_count() - 1)
-		_answers.move_child(_sign_in, _answers.get_child_count() - 2)
+		_answers.move_child(_share_guest, _answers.get_child_count() - 2)
+		_answers.move_child(_sign_in, _answers.get_child_count() - 3)
+	_list_sign_in.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if phone or BwTheme.touch or BwTheme.surface_touch else 0.0
 	_shot_card.custom_minimum_size.y = SHOT_TALL_PHONE if phone else SHOT_TALL
 	# Its links a finger's height wherever a finger works it, as the touch
 	# theme sizes the buttons beside them: "guidelines" was a word 58 by 15
@@ -1748,9 +1785,12 @@ func _show_link(id: String) -> void:
 	_copy_simple.disabled = not up
 	_copy_embed.disabled = not up
 	_open_link.disabled = not up
-	_show(_unpublish, up)
+	# Signed out, taking a link down needs the account that keeps it.
+	_show(_unpublish, up and not guest())
 	_publish.text = "Publish" if id.is_empty() else (
 		"Publish as finished" if up and wip else "Update the link" if up else "Publish again")
+	_share_guest.text = "Share it" if id.is_empty() else "Update the link"
+	_list_sign_in.visible = guest() and not id.is_empty()
 	# Brought into sight as it comes: under the picture, it may be scrolled by.
 	if not id.is_empty() and is_visible_in_tree():
 		_whole.ensure_control_visible.call_deferred(_link_box)
@@ -1828,13 +1868,34 @@ func _door(act: String) -> bool:
 	return yes
 
 
-## Signed out ([param out]): one act, Sign in to publish, the one primary,
-## and no Publish or Share progress, which wait on it; signed in, Publish is
-## the one primary.
+## Signed out ([param out]): one act, Share it, the one primary (an unlisted
+## link from this browser, uxfixW), or Sign in to publish where the
+## deployment has no sharing without an account; no Publish, Share progress,
+## List it in the gallery or Show who made it, which need the account, and
+## under a link the line that asks for it. Signed in, Publish is the one
+## primary.
 func _signed_out(out: bool) -> void:
-	_sign_in.visible = out
+	var guest_now: bool = out and not _guest_closed
+	_sign_in.visible = out and not guest_now
+	_share_guest.visible = guest_now
+	_share_guest.text = "Share it" if store == null or store.share_id.is_empty() else "Update the link"
 	_show(_publish, not out)
 	_show(_progress, not out)
+	_list.visible = not guest_now
+	_show(_credit, not guest_now)
+	if guest_now:
+		_show(_author_field, false)
+	_show(_unpublish, not guest_now and _link_box.visible and state != "unpublished")
+	_list_sign_in.visible = guest_now and store != null and not store.share_id.is_empty()
+	var intro: String = INTRO_GUEST if guest_now else INTRO_SIMPLE
+	if _intro.text != intro:
+		_intro.text = intro
+
+
+## Whether Share it makes an unlisted link with no account now: nobody signed
+## in nor being signed in again, on a deployment that has it.
+func guest() -> bool:
+	return _wants_sign_in() and not _guest_closed
 
 
 ## The account's renewal answered while the panel said it waited on it.
@@ -1920,6 +1981,8 @@ func publish(as_wip: bool = false, quick: bool = false) -> String:
 	_quick = false
 	BwSpinner.busy(_publish, false)
 	_publish.disabled = false
+	BwSpinner.busy(_share_guest, false)
+	_share_guest.disabled = false
 	_follow_age()
 	_end_act(press)
 	return up
@@ -1945,7 +2008,9 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	var token: String = await account.access_token()
 	if _not_on(press, name):
 		return ""
-	if token.is_empty():
+	# Signed out: an unlisted link from this browser, no account (uxfixW).
+	var unlisted: bool = token.is_empty() and guest() and not as_wip
+	if token.is_empty() and not unlisted:
 		_fail("Sign in to Brickworks to share a model.")
 		_signed_out(_wants_sign_in())
 		return ""
@@ -1960,7 +2025,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		return ""
 	state = "publishing"
 	# Busy with a ring before its word, and not pressable twice, while it publishes.
-	BwSpinner.busy(_publish, true)
+	BwSpinner.busy(_share_guest if unlisted else _publish, true)
 	var revision: int = store.world.revision
 	_follow_enter()
 	_progress.disabled = true
@@ -2069,11 +2134,21 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	var note: String = _note.text.strip_edges()
 	if body.has("id") and _wants(_note) and not note.is_empty():
 		body["note"] = note
-	var answer: Dictionary = await shared.publish(token, body)
+	var answer: Dictionary = {}
+	if unlisted:
+		# Listed nowhere, credited to nobody; a link of this browser's own is
+		# updated, any other (an account's, one adopted or taken down) gets a
+		# link of its own from the server.
+		answer = await shared.publish_unlisted(body)
+		if int(answer["code"]) == 503:
+			_guest_closed = true
+			_signed_out(_wants_sign_in())
+	else:
+		answer = await shared.publish(token, body)
 	# A link that is not this account's — the model came from somebody
 	# else's link, or another account shared it on this device — or one
 	# that has gone: the model gets a link of its own.
-	if int(answer["code"]) in [403, 404] and body.has("id"):
+	if not unlisted and int(answer["code"]) in [403, 404] and body.has("id"):
 		# Nothing went up: not sent again once another model is open.
 		if _not_on(press, name):
 			return ""
@@ -2099,7 +2174,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	store.share_id = str(said.get("id", ""))
 	# Its card a photograph, drawn now the publish has answered (_card_after):
 	# not waited for. A Hero's card is its own photograph already (heroshot).
-	if not bool(pictures.get("hero", false)):
+	if not bool(pictures.get("hero", false)) and not unlisted:
 		_card_after(token, store.share_id, revision, Time.get_ticks_msec())
 	# Kept with the model, so the next Publish updates this link.
 	store.touch()
@@ -2129,6 +2204,12 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		+ "at brickworks.diy/gallery — no account needed." if listed
 		else "%s at this link, %d parts. Anyone with it can look — no account needed.") % [
 		"Updated" if bool(said.get("updated", false)) else "Shared", int(said.get("parts", 0))]
+	if unlisted:
+		# Signed out: what it is, and the one line under the link that lists it.
+		_status.text = ("%s at this link, %d parts: anyone with it can open it, and it is listed nowhere. "
+			+ "Copy it and send it.") % ["Updated" if bool(said.get("updated", false)) else "Shared",
+			int(said.get("parts", 0))]
+		_signed_out(_wants_sign_in())
 	# A new version: what changed, and that the one before is kept.
 	if version > 1:
 		_status.text = "Version %d is up at this link%s, and version %d is kept at its own. %s" % [
@@ -2154,7 +2235,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		tested_said = "Not tested: %s." % str((kept as Dictionary).get("why", "it could not be kept"))
 	_status.text = "%s %s" % [_status.text, tested_said]
 	# Entered in this week's quick build, or why not.
-	var entry: Variant = said.get("prompt")
+	var entry: Variant = said.get("prompt") if not unlisted else null
 	if entry is Dictionary and (entry as Dictionary).get("title") is String:
 		Language.keep_name(str((entry as Dictionary)["title"]))
 	prompt_said = entry_words(entry)
@@ -2594,6 +2675,11 @@ func controls_by_name() -> Dictionary:
 	# Signed out, the door (trystudio): pressed by name as a person presses it.
 	if _sign_in.is_visible_in_tree():
 		named_controls["share_sign_in"] = _sign_in
+	# Signed out (uxfixW): Share it, and under its link the door to the gallery.
+	if _share_guest.is_visible_in_tree():
+		named_controls["share_unlisted"] = _share_guest
+	if _list_sign_in.is_visible_in_tree():
+		named_controls["share_list_sign_in"] = _list_sign_in
 	# Only what it shows, Simple's or Full's few, so nothing pressed by name
 	# presses a control put away behind More options.
 	for name: String in named_controls.keys():
@@ -2620,6 +2706,10 @@ func controls_shown() -> PackedStringArray:
 func page_state() -> Dictionary:
 	return {"open": visible, "state": state, "id": store.share_id if store != null else "",
 		"url": url, "embed": embed, "status": _status.text if _status != null else "",
+		# Signed out (uxfixW): whether Share it makes an unlisted link, and the
+		# first line the panel says.
+		"guest": guest() if account != null else false,
+		"intro": _intro.text if _intro != null else "",
 		"link": link(), "playing": playing,
 		"opens": _wants(_opens_row) if _opens_row != null else false,
 		"simple": _compact, "more": _more, "shown": Array(controls_shown()) if visible else [],

@@ -42,6 +42,37 @@
 // own picture as og_image.png. Both accounts are deleted at the end, and
 // their rows with them; both models were taken down first, so no file is
 // left in the bucket.
+//
+// --signed-out instead (uxfixW, uxaudit10's eleventh line): Share with no
+// account, on a local relay with the real API's code and supabase/
+// unlisted_links.sql's two tables held in it, its links' account and its
+// console's owner throwaways of the run's (never the owner's, never
+// production data; tools/web/unlisted_run.sh starts it so):
+//
+//   UNLISTED_OWNER_EMAIL=<links> MASTER_EMAIL=<master> node tools/web/relay_server.mjs PORT \
+//     --static=build/web --hold=unlisted_links,unlisted_shares
+//   node tools/web/share_flow.mjs --signed-out --url=http://127.0.0.1:PORT/app --links-owner=<links> \
+//     --master=<master> --out=DIR
+//
+//   a. a browser that never signed in, the example on the baseplate: the top
+//      bar's Share gives a link /m/<id> within 10 s, with Copy link, the
+//      panel's first line "A link anyone with it can open. Not listed
+//      anywhere.", "List it in the gallery: sign in" under the link, and
+//      no sign-in asked;
+//   b. the link opens its page for anyone (its name, noindex in its meta
+//      and its X-Robots-Tag), and it is in none of the gallery's list, its
+//      search, the sitemap;
+//   c. the limits, said in words: a sixth link from one browser in the
+//      hour (429), a name the gallery refuses, a web address for a name;
+//   d. /admin?tests=1, Gallery › Links, as the run's console owner: the
+//      link listed first, newest first;
+//   e. a sign-in in the same browser: the link is the account's (the app
+//      says so; op=mine lists it, published);
+//   f. Take down on it in /admin: its page answers 410, "This model is no
+//      longer shared".
+// Pictures u1_shared.png, u2_page.png, u3_admin.png, u4_adopted.png,
+// u5_taken_down.png; the throwaways deleted at the end (the links' account
+// with every test link it holds).
 import { allPictures, clickStill, launch } from "./browser.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { placed } from "./gallery_order.mjs";
@@ -203,6 +234,175 @@ async function galleryCards(name, query = "", settled = () => true) {
   await shot(page, name);
   await made.close();
   return cards;
+}
+
+// --- --signed-out: Share with no account (uxfixW) ---------------------------
+if (args["signed-out"]) {
+  const linksOwner = String(args["links-owner"] || "");
+  const master = String(args.master || "");
+  if (!/@resend\.dev$/.test(linksOwner) || !/@resend\.dev$/.test(master) || /(^|\.)brickworks\.diy$/.test(new URL(site).hostname)) {
+    console.error("share_flow --signed-out: a local relay, and --links-owner= and --master= at resend.dev (unlisted_run.sh)");
+    process.exit(2);
+  }
+  const adopter = `delivered+bw-unlisted-adopt-${rand}@resend.dev`;
+  let madeAdopter = false;
+  let unlistedId = "";
+  try {
+    console.log("a stranger shares with no account");
+    const made = await context();
+    const page = await made.newPage();
+    listen(page, "stranger");
+    await page.goto(appUrl, { waitUntil: "domcontentloaded", timeout: 180000 });
+    await until(page, () => (window.brickworksState || {}).bricks > 0, "a model on the baseplate", 300);
+    await page.waitForTimeout(Number(args.load || 15000));
+    const signedOut = await page.evaluate(() => (window.brickworksAccount || {}).state || "");
+    check(`nobody signed in ("${signedOut}")`, signedOut !== "signed_in");
+    await press(page, "tool_share");
+    const began = Date.now();
+    const panel = await until(page, () => {
+      const p = (window.brickworksShare || {}).panel || {};
+      return /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.state === "published" ? p : null;
+    }, "a link", 60).catch(() => null);
+    const took = Math.round((Date.now() - began) / 100) / 10;
+    check(`a. one press of Share, signed out: a link within 10 s (${panel ? panel.url : "none"}, ${took} s)`,
+      Boolean(panel) && took <= 10);
+    unlistedId = panel ? String(panel.id || "") : "";
+    const named = await controls(page);
+    check(`a. its first line says what happens ("${panel?.intro}")`,
+      panel?.intro === "A link anyone with it can open. Not listed anywhere.");
+    check("a. Copy link beside it, and \"List it in the gallery: sign in\" under it, with no sign-in asked",
+      Boolean(named.share_copy_link) && Boolean(named.share_list_sign_in) && !named.share_sign_in && !named.sign_in_email);
+    check(`a. the status says where it is ("${panel?.status}")`, /listed nowhere/.test(String(panel?.status || "")));
+    await shot(page, "u1_shared.png");
+    const claim = await page.evaluate(() => localStorage.getItem("brickworks.claim") || "");
+    check("a. this browser keeps a claim key, and nothing about the person", /^[0-9a-f]{64}$/.test(claim));
+
+    if (unlistedId) {
+      console.log("anyone opens the link; it is listed nowhere");
+      const linkUrl = `${site}/m/${unlistedId}`;
+      const pageReply = await fetch(`${linkUrl}?fresh=${Date.now()}`, { headers });
+      const html = await pageReply.text();
+      check(`b. the link's page answers ${pageReply.status} with the model, noindex in its meta and X-Robots-Tag `
+        + `(${pageReply.headers.get("x-robots-tag")})`, pageReply.status === 200
+        && /<meta name="robots" content="noindex">/.test(html) && /noindex/.test(pageReply.headers.get("x-robots-tag") || ""));
+      const visitor = await context();
+      const look = await visitor.newPage();
+      listen(look, "visitor");
+      await look.goto(linkUrl, { waitUntil: "load", timeout: 120000 });
+      await look.waitForTimeout(2000);
+      check("b. a browser that never signed in sees the model's page", (await look.title()).length > 0
+        && !/no longer shared|There is no model/.test(await look.evaluate(() => document.body.innerText)));
+      await shot(look, "u2_page.png");
+      await visitor.close();
+      const listed = await (await fetch(`${site}/api/share?op=list&tests=1&sort=newest&fresh=${Date.now()}`, { headers })).json()
+        .catch(() => ({}));
+      const searched = await (await fetch(`${site}/api/share?op=list&tests=1&q=${encodeURIComponent(panel.name || "car")}`
+        + `&fresh=${Date.now()}`, { headers })).json().catch(() => ({}));
+      const sitemap = await (await fetch(`${site}/api/share?op=sitemap_models&fresh=${Date.now()}`, { headers })).text()
+        .catch(() => "");
+      check(`b. in none of the gallery (${(listed.models || []).length} read), its search, the sitemap`,
+        !(listed.models || []).some((m) => m.id === unlistedId) && !(searched.models || []).some((m) => m.id === unlistedId)
+        && !sitemap.includes(unlistedId));
+    }
+
+    console.log("the limits, in words");
+    const fresh = randomBytes(32).toString("hex");
+    const tiny = "0 Rate check\n0 Name: rate.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n1 15 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\n";
+    const sendUnlisted = async (body) => {
+      const reply = await fetch(`${site}/api/share?op=unlisted`, { method: "POST",
+        headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) });
+      return { status: reply.status, body: await reply.json().catch(() => ({})) };
+    };
+    const owned = await sendUnlisted({ claim: fresh, name: "Star Wars house", model: tiny });
+    check(`c. a name the gallery refuses is refused in words (${owned.status}: "${owned.body.error}")`,
+      owned.status >= 400 && owned.status < 500 && /Star Wars/.test(String(owned.body.error || "")));
+    const linkish = await sendUnlisted({ claim: fresh, name: "see www.example.com", model: tiny });
+    check(`c. a web address for a name is refused in words (${linkish.status}: "${linkish.body.error}")`,
+      linkish.status === 422 && /web address/.test(String(linkish.body.error || "")));
+    const ids = [];
+    let last = null;
+    for (let n = 1; n <= 6; n++) {
+      last = await sendUnlisted({ claim: fresh, name: `Rate check ${n}`, model: tiny });
+      if (last.status === 201 && last.body.id) ids.push(last.body.id);
+      if (last.status !== 201) break;
+    }
+    check(`c. five links from one browser in the hour, then the sixth refused in words (${ids.length} made; `
+      + `${last?.status}: "${last?.body?.error}")`, ids.length === 5 && last?.status === 429
+      && /5 links in the last hour/.test(String(last?.body?.error || "")));
+    check("c. each one listed nowhere and credited to nobody", ids.length > 0 && last && ids.every(Boolean));
+
+    console.log("the console lists it, newest first");
+    const console1 = await context({ as: master });
+    const adminPage = await console1.newPage();
+    listen(adminPage, "console");
+    await adminPage.goto(`${site}/admin?tests=1#gallery/links`, { waitUntil: "load", timeout: 120000 });
+    const rows = await until(adminPage, () => {
+      const all = [...document.querySelectorAll("#links tr[data-model]")].map((tr) => tr.dataset.model);
+      return all.length ? all : null;
+    }, "the console's Links", 60).catch(() => []);
+    check(`d. Gallery › Links lists the stranger's link among the newest (${rows.slice(0, 3).join(", ")})`,
+      Boolean(unlistedId) && rows.slice(0, 8).includes(unlistedId) && rows.indexOf(ids[ids.length - 1] || "") === 0);
+    await adminPage.waitForTimeout(800);
+    await shot(adminPage, "u3_admin.png");
+
+    console.log("a sign-in in the same browser adopts the link");
+    const { kept, access_token: token } = await mintSession(adopter);
+    madeAdopter = true;
+    await page.evaluate(([name, value]) => localStorage.setItem(name, value), [STORAGE_KEY, JSON.stringify(kept)]);
+    await page.goto(appUrl, { waitUntil: "domcontentloaded", timeout: 180000 });
+    await until(page, () => (window.brickworksAccount || {}).state === "signed_in", "signed in", 180);
+    const adopted = await until(page, (want) => {
+      const c = ((window.brickworksState || {}).cloud || {}).adopted || [];
+      return c.includes(want) ? c : null;
+    }, "the link adopted", 90, unlistedId).catch(() => null);
+    check(`e. signed in, the link is the account's (${JSON.stringify(adopted)})`, Boolean(adopted));
+    const mine = await (await fetch(`${site}/api/share?op=mine`, { headers: { ...headers, authorization: `Bearer ${token}` } }))
+      .json().catch(() => ({}));
+    const theirs = (mine.shared || []).find((one) => one.id === unlistedId);
+    check(`e. My models lists it, published and not listed (${theirs ? `${theirs.name}, listed ${theirs.listed}` : "absent"})`,
+      Boolean(theirs) && theirs.published === true && theirs.listed === false);
+    await shot(page, "u4_adopted.png");
+
+    console.log("the console takes it down");
+    await adminPage.reload({ waitUntil: "load", timeout: 120000 });
+    await until(adminPage, (want) => document.querySelector(`#links tr[data-model="${want}"]`), "its row", 60, unlistedId);
+    await adminPage.click(`#links tr[data-model="${unlistedId}"] button:has-text("Take down")`);
+    await adminPage.click('dialog[open] button:has-text("Take it down"), [role="dialog"] button:has-text("Take it down")',
+      { timeout: 15000 });
+    const note = await until(adminPage, () => {
+      const said = (document.getElementById("links-note") || {}).textContent || "";
+      return /taken down/.test(said) ? said : null;
+    }, "the take-down said", 60).catch(() => "");
+    let gone = await fetch(`${site}/m/${unlistedId}?fresh=${Date.now()}`, { headers });
+    const goneText = await gone.text();
+    check(`f. Take down: "${note}"; the link answers ${gone.status}, "This model is no longer shared"`,
+      gone.status === 410 && goneText.includes("This model is no longer shared"));
+    await shot(adminPage, "u5_taken_down.png");
+    // The rest of the run's links, down too.
+    for (const one of ids) {
+      await adminJsonAs(master, `op=unlisted_down&id=${one}&tests=1`).catch(() => {});
+    }
+  } catch (trouble) {
+    check(String(trouble.stack || trouble).split("\n").slice(0, 3).join(" | "), false);
+  } finally {
+    check(`no script errors or refused requests (${errors.length})`, errors.length === 0);
+    for (const e of errors.slice(0, 8)) console.log(`        ${e}`);
+    const gone = await Promise.all([deleteAccount(linksOwner), madeAdopter ? deleteAccount(adopter) : true,
+      deleteAccount(master)]);
+    check(`the run's throwaways deleted (links' account, adopter, console owner: ${gone.join(", ")})`,
+      gone[0] && gone[1]);
+    await browser.close();
+  }
+  console.log(failed ? `${failed} FAILED` : "share_flow --signed-out: a link with no account, listed nowhere, adopted, taken down");
+  process.exit(failed ? 1 : 0);
+}
+
+/// POST /api/admin?[query] as [email]'s minted session (the run's console owner).
+async function adminJsonAs(email, query) {
+  const { access_token: token } = await mintSession(email);
+  const reply = await fetch(`${site}/api/admin?${query}`, { method: "POST",
+    headers: { ...headers, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" });
+  return reply.json();
 }
 
 let id = "";

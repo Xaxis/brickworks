@@ -36,8 +36,9 @@
 ##
 ## Skip on the card ends it in one press and it is never offered again
 ## ("first_build" in ShellPrefs: "skipped" or "done"). At the end the house is
-## the person's own model, saved under [constant MODEL_NAME] by their own
-## press of Save, and the card offers Share it beside Keep building: one press
+## the person's own model, saved under [constant MODEL_NAME] by the Save on
+## the card (or kept by that name at a pause, KeepByName, or on leaving the
+## guide), and the card offers Share it beside Keep building: one press
 ## publishes it by link (Main.share_it) and shows the link with Copy link and
 ## See its page (firstshare, 12-09: not one of 40 people had shared a model).
 ##
@@ -182,6 +183,8 @@ var _go_on: Button
 var _keep: Button
 var _friend: Button
 var _share: Button
+## The Save card's own Save, its primary (uxaudit10 #1).
+var _save: Button
 var _ring: Ring
 var _ghost: MeshInstance3D
 var _glow: ShaderMaterial
@@ -603,6 +606,15 @@ func _ready() -> void:
 	_keep.visible = true
 	_keep.pressed.connect(func() -> void: stop("done"))
 	_callout.foot.add_child(_keep)
+	# The Save card's one press (uxaudit10 #1): it asked a stranger to find the
+	# 10 px dot on the house's tab, 500 px from the card, and 1 of 17 who put
+	# a part down in 28 days saved. Save here keeps the house as the person's
+	# own Save does, and the card turns into the end card.
+	_save = _button("Save", "Keeps your house on this device, under its name")
+	_save.name = "first_build_save"
+	_save.theme_type_variation = &"PrimaryButton"
+	_save.pressed.connect(_save_it)
+	_callout.answers.add_child(_save)
 	# Skip says what it skips, at the head's end away from the glow and never
 	# within Callout.MIN_AWAY of it. It asks once before it ends anything.
 	_skip = _button("Skip guide", "End it here. Help, Take the tour brings it back.")
@@ -789,12 +801,14 @@ func asking() -> bool:
 	return _asking_at >= 0 and _asking_at == _at and Time.get_ticks_msec() - _asked_ms < ASK_MS
 
 
-## The card's foot: the end's answers ("end"), Bring it back ("back"), Skip's
-## question ("ask"), or nothing ("").
+## The card's foot: the end's answers ("end"), the Save card's Save ("save"),
+## Bring it back ("back"), Skip's question ("ask"), or nothing ("").
 func _answers(mode: String) -> void:
 	for button: Button in [_friend, _share, _keep]:
 		if button.visible != (mode == "end"):
 			button.visible = mode == "end"
+	if _save.visible != (mode == "save"):
+		_save.visible = mode == "save"
 	if _back.visible != (mode == "back"):
 		_back.visible = mode == "back"
 	for button: Button in [_end_guide, _go_on]:
@@ -836,6 +850,21 @@ func _resume() -> void:
 		began_ms = _skipped_began
 	_step()
 	_follow()
+
+
+## Save, on the Save card: the person's own Save of the house, under its name
+## (numbered where a saved model has it: never a question over the card), and
+## the card is the end card at the next look ([method _step]: saved, nothing
+## unsaved).
+func _save_it() -> void:
+	if _at != HOUSE.size() or shell.bar == null:
+		return
+	var name: String = KeepByName.free_name(shell.store.title) if not shell.store.has_own_file() \
+		else shell.store.title
+	if await shell.bar.call("save_named", name):
+		_saved = true
+		_step()
+		_follow()
 
 
 ## Share it, at the end: the card put away as done, and the house shared
@@ -1453,7 +1482,7 @@ func _follow() -> void:
 		_tag.text = tag
 	if _words.text != words:
 		_words.text = words
-	_answers("end" if ending else ("ask" if asked else ""))
+	_answers("end" if ending else ("ask" if asked else ("save" if lesson == "save" else "")))
 	if _skip.visible == (ending or asked):
 		_skip.visible = not (ending or asked)
 	# The ghost of the step, in its colour, where it goes.
@@ -1608,16 +1637,12 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 			return atr("Not there: tap the glowing brick.") if touch \
 				else atr("Not there: put it on the glowing brick.")
 		"save":
-			var save: String = _named("save")
-			if phone_full:
-				# More, then its Save tile (_target).
-				return atr("Every part is in. Save your house: tap %s, then %s.") % [atr(Commands.MORE), save]
+			# Its Save is on the card, the card's primary (uxaudit10 #1): the
+			# words say what it does, and a desk's key beside it.
 			var save_key: String = Keymap.written("save")
-			if touch:
-				return atr("Every part is in. Save your house: tap %s.") % save
-			if save_key.is_empty():
-				return atr("Every part is in. Save your house: click the dot on its tab.")
-			return atr("Every part is in. Save your house: click the dot on its tab, or press %s.") % save_key
+			if touch or phone_full or save_key.is_empty():
+				return atr("Every part is in. Save keeps your house as yours.")
+			return atr("Every part is in. Save keeps your house as yours (or press %s).") % save_key
 	return ""
 
 
@@ -1700,17 +1725,8 @@ func _target(said: String, part: String, colour: int) -> Control:
 			if phone != null and simple == null:
 				return named.get("phone_undo")
 			return named.get("tool_undo", named.get("simple_undo"))
-		"save":
-			if phone != null and simple == null:
-				# More, then its Save tile; back to its grid from a feature.
-				if not named.has("phone_sheet_more"):
-					return named.get("phone_more")
-				var tile: Control = named.get("phone_quick_save")
-				if tile != null and tile.is_visible_in_tree():
-					return tile
-				return named.get("phone_sheet_more_back", named.get("phone_more"))
-			return named.get("save", named.get("simple_save"))
-	# The end rings nothing: its Share it is on the card, the one primary.
+	# Save and the end ring nothing: Save, and Share it, are on the card, its
+	# one primary (uxaudit10 #1: the dot on the tab was 500 px away).
 	return null
 
 

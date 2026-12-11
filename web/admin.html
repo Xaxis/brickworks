@@ -677,6 +677,7 @@
             <a href="#gallery/listed" data-tab-link="listed">In the gallery <span class="n" id="tab-listed"></span></a>
             <a href="#gallery/pick" data-tab-link="pick">This week’s pick</a>
             <a href="#gallery/tested" data-tab-link="tested">Tested</a>
+            <a href="#gallery/links" data-tab-link="links">Links, no account <span class="n" id="tab-links"></span></a>
           </nav>
 
           <div data-tab="listed" hidden>
@@ -750,6 +751,25 @@
               </table>
             </div>
             <p class="note" id="tested-note" role="status"></p>
+          </div>
+
+          <div data-tab="links" hidden>
+            <p class="note">Links people made with Share without an account, newest first: never in the gallery, the
+              feed, search or the sitemap, and no search engine lists them. Nothing about who made one is kept; a
+              browser may make <span id="links-limits">a few an hour</span>. A sign-in in the same browser adopts its
+              links into that account. Take down unpublishes one: its page then says it is no longer shared.</p>
+            <div class="table" tabindex="0" role="region" aria-label="Links made without an account">
+              <table data-sortable>
+                <thead><tr>
+                  <th scope="col" data-sort="text">Model</th><th scope="col" class="n" data-sort="number">Parts</th>
+                  <th scope="col" data-sort="time" aria-sort="descending">Made</th>
+                  <th scope="col" data-sort="text">Now</th>
+                  <th scope="col"><span class="visually-hidden">What to do</span></th>
+                </tr></thead>
+                <tbody id="links"></tbody>
+              </table>
+            </div>
+            <p class="note" id="links-note" role="status"></p>
           </div>
         </section>
 

@@ -290,6 +290,23 @@ if (args["to-end"]) {
       const end = await v.until(v.controls, (c) => c.first_build_share, 10);
       check("end: within 10 s of the save the end card offers Share it", Boolean(end));
       await v.shot("end_card");
+      const kept = String(await v.page.evaluate(() => (window.brickworksShare || {}).title || "").catch(() => ""));
+      check(`end: the house kept by its name ("${kept}")`, /first house/i.test(kept));
+      // Signed out, Share it makes an unlisted link at once (uxfixW, uxaudit10's eleventh line): the share
+      // panel shows it with Copy link within 10 s, and asks for no account. Needs a deployment or relay with
+      // supabase/unlisted_links.sql (relay_server.mjs --hold=unlisted_links,unlisted_shares).
+      if (end) {
+        const panel = () => v.page.evaluate(() => (window.brickworksShare || {}).panel || {}).catch(() => ({}));
+        const began = Date.now();
+        await v.press("first_build_share", 5);
+        const shared = await v.until(panel, (p) => /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.state === "published", 10);
+        const took = Math.round((Date.now() - began) / 100) / 10;
+        const named = await v.controls();
+        check(`end: Share it, signed out, gives a link within 10 s (${shared ? shared.url : "none"}, ${took} s; `
+          + `"${shared ? shared.intro : ""}")`, Boolean(shared) && Boolean(named.share_copy_link) && !named.share_sign_in,
+          shared ? "" : JSON.stringify(await panel()).slice(0, 300));
+        await v.shot("shared_link");
+      }
     }
   }
   await v.context.close().catch(() => {});

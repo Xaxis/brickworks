@@ -237,6 +237,64 @@ static func device_key() -> String:
 	return made
 
 
+## This browser's claim key for the links it shares with no account (uxfixW,
+## api/_unlisted.js): 64 lowercase hex, made the first time a link is shared
+## signed out and kept beside the device key. The server keeps only its hash
+## on each link, so a sign-in here, and only here, adopts them ([method
+## adopt]); it is never shown. "" from [method has_claim_key] where none was
+## made.
+const CLAIM_KEY := "brickworks.claim"
+const CLAIM := "^[0-9a-f]{64}$"
+
+
+static func claim_key() -> String:
+	var kept: String = _kept_claim()
+	if not kept.is_empty():
+		return kept
+	var made: String = Crypto.new().generate_random_bytes(32).hex_encode()
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(function(){try{localStorage.setItem(%s,%s)}catch(e){}})()"
+			% [JSON.stringify(CLAIM_KEY), JSON.stringify(made)], true)
+	else:
+		var file := ConfigFile.new()
+		file.load(kept_at)
+		file.set_value("device", "claim", made)
+		file.save(kept_at)
+	return made
+
+
+## Whether this browser ever shared a link with no account: its key, or "".
+static func has_claim_key() -> String:
+	return _kept_claim()
+
+
+static func _kept_claim() -> String:
+	var kept: String = ""
+	if OS.has_feature("web"):
+		var text: Variant = JavaScriptBridge.eval(
+			"(function(){try{return localStorage.getItem(%s)||''}catch(e){return ''}})()"
+			% JSON.stringify(CLAIM_KEY), true)
+		kept = str(text) if text is String else ""
+	else:
+		var file := ConfigFile.new()
+		if file.load(kept_at) == OK:
+			var value: Variant = file.get_value("device", "claim", "")
+			kept = value if value is String else ""
+	return kept if RegEx.create_from_string(CLAIM).search(kept) != null else ""
+
+
+## [param body] published by link only from this browser, with no account
+## (api/share.js ?op=unlisted): never listed, credited to nobody. Only what a
+## link with no account carries is sent, with this browser's claim key.
+func publish_unlisted(body: Dictionary) -> Dictionary:
+	var sent: Dictionary = {"claim": claim_key()}
+	for key: String in ["name", "model", "image", "cutout", "thumb", "tested", "moves", "description", "tags",
+			"kind", "licence", "remixed_from", "remixed_from_version", "id"]:
+		if body.has(key):
+			sent[key] = body[key]
+	return await _fetch("/api/share?op=unlisted", HTTPClient.METHOD_POST, "", JSON.stringify(sent))
+
+
 ## Whether this device's finish of [param link] has been counted: then it
 ## is not sent again.
 static func built_counted(link: String) -> bool:

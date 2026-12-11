@@ -23660,3 +23660,33 @@ msgstr "Volver a la pieza en la que va la guía"
 
 msgid "End the guide? Help, Take the tour brings it back any time."
 msgstr "¿Terminar la guía? Ayuda, Hacer el recorrido la trae de vuelta cuando quieras."
+
+msgid "Keeps your house on this device, under its name"
+msgstr "Guarda tu casa en este dispositivo, con su nombre"
+
+msgid "Every part is in. Save keeps your house as yours."
+msgstr "Ya están todas las piezas. Guardar conserva tu casa como tuya."
+
+msgid "Every part is in. Save keeps your house as yours (or press %s)."
+msgstr "Ya están todas las piezas. Guardar conserva tu casa como tuya (o pulsa %s)."
+
+msgid "A link anyone with it can open. Not listed anywhere."
+msgstr "Un enlace que puede abrir cualquiera que lo tenga. No aparece en ninguna lista."
+
+msgid "Makes a link anyone with it can open, from this browser, with no account. It is listed nowhere."
+msgstr "Crea desde este navegador, sin cuenta, un enlace que puede abrir cualquiera que lo tenga. No aparece en ninguna lista."
+
+msgid "List it in the gallery: sign in"
+msgstr "Ponerlo en la galería: inicia sesión"
+
+msgid "Listing it, or showing who made it, needs an account. Signing in here keeps this link as yours."
+msgstr "Para ponerlo en la galería o mostrar quién lo hizo hace falta una cuenta. Si inicias sesión aquí, este enlace es tuyo."
+
+msgid "%s at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
+msgstr "%s en este enlace, %d piezas: cualquiera que lo tenga puede abrirlo, y no aparece en ninguna lista. Cópialo y envíalo."
+
+msgid "Your shared link is in your account now."
+msgstr "Tu enlace compartido ya está en tu cuenta."
+
+msgid "Your %d shared links are in your account now."
+msgstr "Tus %d enlaces compartidos ya están en tu cuenta."
