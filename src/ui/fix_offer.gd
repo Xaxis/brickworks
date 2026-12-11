@@ -146,13 +146,20 @@ func _build() -> void:
 
 ## Fix it and × under a fix, Done under a verdict. At a desk a verdict may
 ## take a second line rather than be cut: it is the whole answer, where a
-## fix's reason is a line with its ghost in the model beside it.
+## fix's reason is a line with its ghost in the model beside it. Wrapping, it
+## neither clips nor trims: a wrapping Label that does either asks for one
+## pixel of height (Label.get_minimum_size), so the row stayed a button high
+## and no line of it was drawn at all. Its width is the bar's room
+## ([method _fit_words]), never its own, so its height follows from that.
 func _show_buttons() -> void:
 	_fix_it.visible = not verdict_shown
 	_close.visible = not verdict_shown
 	_done.visible = verdict_shown
 	if _bar and _words != null:
 		_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if verdict_shown else TextServer.AUTOWRAP_OFF
+		_words.clip_text = not verdict_shown
+		_words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if verdict_shown \
+			else TextServer.OVERRUN_TRIM_ELLIPSIS
 		_words.max_lines_visible = 2 if verdict_shown else -1
 
 

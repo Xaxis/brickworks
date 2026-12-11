@@ -151,12 +151,17 @@ func _verdict(line: Control, theme: String) -> void:
 			or words.contains("no part hangs out")))
 	_check("  and names the colour drawn on the floor and what it is",
 		words.contains("green on the floor is what it stands on"))
+	# What is drawn, not what is held: a wrapping label one button high drew
+	# none of its two lines while its text and line count were all there.
 	var said: Label = line.get("_words") as Label
-	_check("  drawn whole, never cut (%d line%s of at most 2, %d px of %d)" % [
-		said.get_line_count() if said != null else 0, "" if said != null and said.get_line_count() == 1 else "s",
-		roundi(said.size.x) if said != null else 0, roundi(line.size.x)],
-		said != null and said.is_visible_in_tree() and said.get_line_count() <= 2
-		and (said.get_line_count() > 1 or said.get_theme_font(&"font").get_string_size(said.text,
+	var lines: int = said.get_line_count() if said != null else 0
+	var drawn: int = said.get_visible_line_count() if said != null else 0
+	_check("  drawn whole, never cut: %d of its %d line%s drawn (at most 2), %d x %d px" % [drawn, lines,
+		"" if lines == 1 else "s", roundi(said.size.x) if said != null else 0,
+		roundi(said.size.y) if said != null else 0],
+		said != null and said.is_visible_in_tree() and lines >= 1 and lines <= 2 and drawn >= lines
+		and said.size.y >= lines * said.get_line_height() - 0.5
+		and (lines > 1 or said.get_theme_font(&"font").get_string_size(said.text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, said.get_theme_font_size(&"font_size")).x <= said.size.x + 1.0))
 	var named: Dictionary = line.call("controls_by_name")
 	var done: Button = named.get("stability_done") as Button
