@@ -108,8 +108,16 @@ static var reduce_override: int = -1
 
 ## The theme for [param is_dark], its touch form for [param is_touch]
 ## (every target a finger's 44 units: the phone's and a tablet's layouts
-## take it), loaded once and kept.
+## take it), loaded once and kept, its pictures by the point as the app's are
+## now ([method icons_by_the_point]).
 static func theme(is_dark: bool = dark, is_touch: bool = touch) -> Theme:
+	var made: Theme = _loaded(is_dark, is_touch)
+	if not is_equal_approx(float(made.get_meta(&"bw_icon_scale", 1.0)), icon_scale):
+		_scale_icons([made])
+	return made
+
+
+static func _loaded(is_dark: bool, is_touch: bool) -> Theme:
 	var at: String = path(is_dark, is_touch)
 	var made: Theme = _held.get(at) as Theme
 	if made == null:
@@ -145,17 +153,27 @@ static var icon_scale: float = 1.0
 ## 1. Each picture keeps its own first scale (a slider's knob is 1.5 on
 ## touch); the themes then say they changed, so every control takes the new
 ## size. The default theme shares the desk theme's pictures (dress_window).
+## The themes in use now, light or dark as the app is, and the default
+## theme: the others as [method theme] next hands them out. All four were
+## drawn again at each turn of a phone, two of them never shown (turnframe).
 static func icons_by_the_point(per_point: float) -> void:
 	var factor: float = maxf(per_point, 0.25)
 	if is_equal_approx(factor, icon_scale):
 		return
+	var began: int = Time.get_ticks_usec()
 	icon_scale = factor
 	var themes: Array[Theme] = []
-	for is_dark: bool in [true, false]:
-		for is_touch: bool in [false, true]:
-			if ResourceLoader.exists(path(is_dark, is_touch)):
-				themes.append(theme(is_dark, is_touch))
+	for is_touch: bool in [false, true]:
+		if ResourceLoader.exists(path(dark, is_touch)):
+			themes.append(_loaded(dark, is_touch))
 	themes.append(ThemeDB.get_default_theme())
+	_scale_icons(themes)
+	FrameLaps.add(&"theme.icons", began)
+
+
+## [param themes]' pictures and their roles' icon widths at [member
+## icon_scale], each theme saying it changed once, after.
+static func _scale_icons(themes: Array) -> void:
 	# One change a theme, said once everything is set: each picture's scale
 	# and each role's width set was a theme change of its own, told to every
 	# control, several hundred in one frame, and a control that does work on
@@ -166,6 +184,7 @@ static func icons_by_the_point(per_point: float) -> void:
 		each.set_block_signals(true)
 	var done: Dictionary = {}
 	for each: Theme in themes:
+		each.set_meta(&"bw_icon_scale", icon_scale)
 		for type: StringName in each.get_icon_type_list():
 			for icon_name: StringName in each.get_icon_list(type):
 				var picture := each.get_icon(icon_name, type) as DPITexture
@@ -174,16 +193,35 @@ static func icons_by_the_point(per_point: float) -> void:
 				done[picture.get_instance_id()] = true
 				if not picture.has_meta(&"bw_base_scale"):
 					picture.set_meta(&"bw_base_scale", picture.base_scale)
-				picture.base_scale = float(picture.get_meta(&"bw_base_scale")) * factor
+				# Drawn again only at a new size: one shared with a theme drawn
+				# at this scale already is left as it is. Saying nothing itself:
+				# a theme that merged these pictures into its own (the parts
+				# browser's, PartsDockLook) told each of its controls once for
+				# every picture, a frame later, 28,875 times in a phone's turn
+				# with the browser put away (turnframe's --whence). The theme
+				# told below tells every control.
+				var want: float = float(picture.get_meta(&"bw_base_scale")) * icon_scale
+				if not is_equal_approx(picture.base_scale, want):
+					picture.set_block_signals(true)
+					picture.base_scale = want
+					picture.set_block_signals(false)
 		# A button's picture is held to its role's icon_max_width, in units
 		# too: the phone's Share, its picture made 18 points, was held to 18
 		# units, half its word's height (the lead, 12-09).
 		var widths: Dictionary = _icon_widths(each)
 		for type: StringName in widths:
-			each.set_constant(&"icon_max_width", type, roundi(int(widths[type]) * factor))
+			each.set_constant(&"icon_max_width", type, roundi(int(widths[type]) * icon_scale))
+	# The default theme's change is told to every control at once, whatever
+	# theme it holds (Godot 4.7, measured): told it alone where it is one of
+	# them. Each other theme told its own holders again a frame later, each
+	# control under a theme of its own once for every holder above it, 31,000
+	# times in a phone's turn (turnframe's --whence).
+	var told: Theme = ThemeDB.get_default_theme()
 	for each: Theme in themes:
 		each.set_block_signals(false)
-		each.emit_changed()
+	for each: Theme in themes:
+		if not themes.has(told) or each == told:
+			each.emit_changed()
 
 
 ## Each role's own icon_max_width in [param of], as the theme was made: kept
@@ -329,7 +367,7 @@ static func smooth(face: StyleBoxFlat, dense: float, thin: float = -1.0) -> Styl
 		else:
 			base = now
 		face.set_meta(&"bw_smooth_base", base)
-	face.set_meta(&"bw_smooth_at", Vector2(dense, thin))
+	face.set_meta(&"bw_smooth_at", smooth_key(dense, thin))
 	# The fill its line was laid on (a state's tint given after).
 	face.set_meta(&"bw_smooth_fill", face.bg_color)
 	# Each property set says the box changed, and each saying redraws (and
@@ -400,8 +438,28 @@ static func _smooth_due(face: StyleBoxFlat, dense: float, thin: float) -> bool:
 		return false
 	if face.get_meta(&"bw_smooth_base", []).is_empty() or _edges(face) != face.get_meta(&"bw_smooth_out", []):
 		return true
-	return not face.get_meta(&"bw_smooth_at", Vector2.ZERO).is_equal_approx(Vector2(dense, thin)) \
+	return not same_key(face.get_meta(&"bw_smooth_at", Vector2.ZERO), smooth_key(dense, thin)) \
 		or face.get_meta(&"bw_smooth_fill", Color.TRANSPARENT) != face.bg_color
+
+
+## What [method smooth] reads of a density: [param dense] (how many sides a
+## corner has) and the fewest units a line is drawn with at [param thin]
+## (least_line). A phone turned has as many pixels a point whichever way it
+## is held, and its lines are a unit either way, while its units a pixel go
+## from 1.62 to 2.44: compared as two densities, the turn smoothed every box
+## of the app again and settled each of its 18,167 controls, changing
+## nothing (1.0 to 1.5 s of the turn's 5.5 s frame, turnframe).
+static func smooth_key(dense: float, thin: float) -> Vector2:
+	return Vector2(dense, float(least_line(thin)))
+
+
+## Whether boxes smoothed at key [param a] are as they would be at [param b]
+## ([method smooth_key]): the same least line, and pixels a unit within half
+## a percent, a tenth of a corner's side. A phone's pixels a point, read from
+## its window's units, came out 3.0005 upright and 2.9989 on its side: the
+## window's size in units is laid out in whole units.
+static func same_key(a: Vector2, b: Vector2) -> bool:
+	return is_equal_approx(a.y, b.y) and absf(a.x - b.x) <= 0.005 * maxf(absf(a.x), absf(b.x))
 
 
 ## What [method smooth] changes of a box: its lines' widths, colour and blend,
@@ -522,9 +580,11 @@ static func smooth_themes(themes: Array, dense: float, thin: float = -1.0) -> vo
 					due.append(flat)
 	if due.is_empty():
 		return
+	var began: int = Time.get_ticks_usec()
 	as_one(due, func() -> void:
 		for flat: StyleBoxFlat in due:
 			smooth(flat, dense, thin))
+	FrameLaps.add(&"smooth.themes", began)
 
 
 ## [param change] made to the resources [param things] (a theme's boxes, its
@@ -757,23 +817,41 @@ class Smoother extends Node:
 			_later = {}
 			_drain()
 		# A content scale set with the window's size unchanged (Settings,
-		# Interface size; a phone's browser that tells its width late).
-		var window: float = _window_density()
-		if not is_equal_approx(window * maxf(BwTheme.surface_scale, 1.0), dense) \
-				or not is_equal_approx(window * minf(BwTheme.surface_scale, 1.0), thin):
+		# Interface size; a phone's browser that tells its width late), or the
+		# surfaces' scale told after the window changed (TouchSizing).
+		if not Vector2(_window_density(), BwTheme.surface_scale).is_equal_approx(_seen):
 			_check()
 
 	func _window_density() -> float:
 		return maxf(absf(_window.get_final_transform().get_scale().y), 0.01)
 
+	## What the boxes were smoothed at, as smoothing reads a density
+	## (BwTheme.smooth_key), and the window's density and the surfaces' scale
+	## as the last look read them (_process watches those for a change).
+	var _key: Vector2 = Vector2.ZERO
+	var _seen: Vector2 = Vector2.ZERO
+
 	func _check() -> void:
 		var window: float = _window_density()
-		var most: float = window * maxf(BwTheme.surface_scale, 1.0)
-		var least: float = window * minf(BwTheme.surface_scale, 1.0)
-		if is_equal_approx(most, dense) and is_equal_approx(least, thin):
+		# The surfaces' scale as it is now, not as last told: a window's size
+		# is told before the scale that goes with it (TouchSizing hears it
+		# after), and read between the two, a phone's turn smoothed the app at
+		# a density it never had, and then again at its own (reds11's
+		# profile: three walks of the tree in the turn's frame).
+		var surface: float = BwTheme.surface_scale_now()
+		_seen = Vector2(window, BwTheme.surface_scale)
+		var most: float = window * maxf(surface, 1.0)
+		var least: float = window * minf(surface, 1.0)
+		var key: Vector2 = BwTheme.smooth_key(most, least)
+		# As it was smoothed (BwTheme.same_key): drawn at the density it was
+		# smoothed at still, so a box made after a turn is smoothed as those
+		# made before it were.
+		if BwTheme.same_key(key, _key):
 			return
+		var began: int = Time.get_ticks_usec()
 		dense = most
 		thin = least
+		_key = key
 		_themes.clear()
 		# The four themes and the default theme as one change: they share boxes.
 		var themes: Array = []
@@ -783,7 +861,7 @@ class Smoother extends Node:
 					themes.append(BwTheme.theme(is_dark, is_touch))
 		themes.append(ThemeDB.get_default_theme())
 		for theme: Theme in themes:
-			_themes[theme.get_instance_id()] = Vector2(dense, thin)
+			_themes[theme.get_instance_id()] = _key
 		BwTheme.smooth_themes(themes, dense, thin)
 		var walk: Array[Node] = [get_tree().root]
 		while not walk.is_empty():
@@ -794,15 +872,16 @@ class Smoother extends Node:
 				_follow_control(node as Control)
 				_soon[node.get_instance_id()] = node
 		_drain()
+		FrameLaps.add(&"smooth.check", began)
 
 	## Each theme a control holds (the frame's, Simple's at its scale, the
 	## parts browser's) smoothed once at this density, by its id.
 	var _themes: Dictionary = {}
 
 	func _theme_once(theme: Theme) -> void:
-		if theme == null or _themes.get(theme.get_instance_id(), Vector2.ZERO) == Vector2(dense, thin):
+		if theme == null or _themes.get(theme.get_instance_id(), Vector2.ZERO) == _key:
 			return
-		_themes[theme.get_instance_id()] = Vector2(dense, thin)
+		_themes[theme.get_instance_id()] = _key
 		BwTheme.smooth_theme(theme, dense, thin)
 
 	func _added(node: Node) -> void:
@@ -868,6 +947,7 @@ class Smoother extends Node:
 		if _draining:
 			return  # the drain under way takes what was queued
 		_draining = true
+		var began: int = Time.get_ticks_usec()
 		_done.clear()
 		var left_changing: Dictionary = {}
 		while not _soon.is_empty():
@@ -891,6 +971,7 @@ class Smoother extends Node:
 		_now_id = 0
 		_draining = false
 		_done.clear()
+		FrameLaps.add(&"smooth.drain", began)
 		# A control that is still changing after eight settles in eight frames
 		# has a writer that never comes to rest: said once, as the 44,020
 		# stack overflows should have been said once, and still followed.

@@ -286,10 +286,11 @@ func _sized_again() -> void:
 	var k: float = Phone.per_point(get_viewport())
 	if _sized_at <= 0.0 or absf(k - _sized_at) < 0.01 * k:
 		return
+	var began: int = Time.get_ticks_usec()
 	_sized_at = k
 	for panel: Node in get_tree().get_nodes_in_group(SIZED):
 		if panel is Control and is_instance_valid(panel):
-			size_tree(panel)
+			_size_when_shown(panel as Control)
 	# And the dialogs open across it, each sized as it was when it showed,
 	# then placed again at its new size: a phone turned upright with Share
 	# open kept its words and buttons in the units of its side, two thirds
@@ -302,6 +303,39 @@ func _sized_again() -> void:
 			_size_window(held as Window)
 		size_tree(held as Node)
 		_place_later(held as Node)
+	FrameLaps.add(&"touch.sized_again", began)
+
+
+## [param panel] sized at the points to the unit of the moment: now where it
+## is shown, else as it is next shown. A phone's turn sized every panel it
+## has, nearly all of them put away (the tools' panels, the timeline, the
+## drawers), 737 controls and their words' sizes in the turn's frame, each
+## new size told to its control (turnframe).
+func _size_when_shown(panel: Control) -> void:
+	if panel.is_visible_in_tree():
+		panel.remove_meta(SIZE_OWED)
+		size_tree(panel)
+		return
+	panel.set_meta(SIZE_OWED, true)
+	if not panel.has_meta(SIZE_HEARD):
+		panel.set_meta(SIZE_HEARD, true)
+		panel.visibility_changed.connect(_shown_owed.bind(panel))
+
+
+## Set on a panel put away when the points to the unit changed: sized as it
+## is next shown ([method _size_when_shown]).
+const SIZE_OWED := &"touch_size_owed"
+## Set once its showing is listened to for that.
+const SIZE_HEARD := &"touch_size_heard"
+
+
+func _shown_owed(held: Variant) -> void:
+	if not is_instance_valid(held):
+		return
+	var panel: Control = held
+	if panel.has_meta(SIZE_OWED) and panel.is_visible_in_tree():
+		panel.remove_meta(SIZE_OWED)
+		size_tree(panel)
 
 
 ## One of those made to fit across the room it has, as a dialog is, or
