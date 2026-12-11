@@ -23074,6 +23074,12 @@ msgstr "Hier kein(e) %s: %s"
 msgid "No %s here: a %s is there already"
 msgstr "Hier kein(e) %s: Dort ist schon ein(e) %s"
 
+msgid "No room for a window over the door: that needs a wall %d bricks high. Click low on the door to take it out"
+msgstr "Kein Platz für ein Fenster über der Tür: Dafür muss die Wand %d Steine hoch sein. Klick unten auf die Tür, um sie herauszunehmen"
+
+msgid "No room for a window over the door: that needs a wall %d bricks high. Tap low on the door to take it out"
+msgstr "Kein Platz für ein Fenster über der Tür: Dafür muss die Wand %d Steine hoch sein. Tippe unten auf die Tür, um sie herauszunehmen"
+
 msgctxt "opening"
 msgid "window"
 msgstr "Fenster"

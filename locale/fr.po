@@ -23073,6 +23073,12 @@ msgstr "Pas de %s ici : %s"
 msgid "No %s here: a %s is there already"
 msgstr "Pas de %s ici : il y a déjà une %s"
 
+msgid "No room for a window over the door: that needs a wall %d bricks high. Click low on the door to take it out"
+msgstr "Pas de place pour une fenêtre au-dessus de la porte : il faut un mur de %d briques de haut. Cliquez en bas de la porte pour l'enlever"
+
+msgid "No room for a window over the door: that needs a wall %d bricks high. Tap low on the door to take it out"
+msgstr "Pas de place pour une fenêtre au-dessus de la porte : il faut un mur de %d briques de haut. Touchez le bas de la porte pour l'enlever"
+
 msgctxt "opening"
 msgid "window"
 msgstr "fenêtre"

@@ -10,7 +10,10 @@
 // tool and a tap: the bar is 15 or fewer. Each act is read back off the app
 // (brickworksState.house: walls, openings, roofs, parts, why not). The first
 // room is no taller in bricks than its shorter side in studs, and the line and
-// the panel after it say windows and a door (uxaudit9 #5).
+// the panel after it say windows and a door (uxaudit9 #5). Then, at a desk, a
+// stranger's first room of 10 x 8 (7 bricks, one bay a side): a door low on
+// it, and a click higher up on the door keeps it and says why no window goes
+// over it, where it took the door out (uxaudit10 #5).
 //
 //   python3 tools/web/serve.py build/web PORT &
 //   node --env-file=.env tools/web/house_flow.mjs --url=http://127.0.0.1:PORT/index.html --out=DIR [--phone]
@@ -292,6 +295,38 @@ try {
   // at 3x, is said.
   if (PHONE) log(`  ${seconds.toFixed(1)} s by the finger, in software GL on this box`);
   else check(`in ${seconds.toFixed(1)} s (3 minutes or less), in software GL on this box`, seconds <= 180);
+
+  // A stranger's first room, 10 x 8 and 7 bricks high: one bay a side, so its door fills the bay. The window the
+  // panel offers there, a click higher up, landed on the door and took it out (uxaudit10 #5). Now the door stays
+  // and the line says why no window goes over it; a click low on the door takes it out, said so. Not counted in
+  // the bar above.
+  if (!PHONE) {
+    log("\n6. a first room of 10 x 8: a door, then a click higher up on it");
+    await blank();
+    await chooseTool("mode_wall");
+    await until((now) => (now.house || {}).tool === "wall", 20);
+    const small = await spots({ cells: [[-5, -4], [4, 3]] });
+    await drag([small.cells[0], small.cells[1]], true);
+    s = await acted((h) => h.walls >= 1 && h.closed);
+    check(`a first room of ${((s.house || {}).across || []).join(" x ")}, ${(s.house || {}).high} bricks high`,
+      (s.house || {}).closed === true && (s.house || {}).high === 7, JSON.stringify(s.house));
+    const one = await spots({ faces: [] });
+    const bay = (one.posts || []).length >= 2 ? Math.floor((one.posts[0] + one.posts[1]) / 2) : 4;
+    await tap((await spots({ faces: [[bay, 1]] })).faces[0]);
+    s = await acted((h) => (h.openings || 0) >= 1 || String(h.refused || "").length > 0, 60);
+    check(`a click low on its front: a door (${(s.house || {}).openings} openings)`, (s.house || {}).openings === 1,
+      (s.house || {}).refused || JSON.stringify(s.house));
+    await picture("first_room_door");
+    await tap((await spots({ faces: [[bay, 4]] })).faces[0]);
+    s = await acted((h) => (h.openings || 0) !== 1 || String(h.refused || "").length > 0, 60);
+    check(`a click higher up on the door keeps it, saying why no window ("${(s.house || {}).refused || ""}")`,
+      (s.house || {}).openings === 1 && /over the door/.test((s.house || {}).refused || ""), JSON.stringify(s.house));
+    await picture("first_room_window_on_door");
+    await tap((await spots({ faces: [[bay, 1]] })).faces[0]);
+    s = await acted((h) => (h.openings || 0) === 0 || String(h.refused || "").length > 0, 60);
+    check(`a click low on the door takes it out, said so ("${(s.house || {}).said || ""}")`,
+      (s.house || {}).openings === 0 && /^Took out a door/.test((s.house || {}).said || ""), JSON.stringify(s.house));
+  }
   check("no page errors", errors.length === 0, errors.join("\n        "));
 } catch (error) {
   check(`the flow ran to its end: ${error.message}`, false);

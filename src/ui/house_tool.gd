@@ -516,21 +516,35 @@ func _roof_over(low: Vector2i, high: Vector2i) -> Dictionary:
 
 
 ## The window or door the click on [param brick_id] in [param record]'s wall
-## asks for: out again when it is one, else put in that bay.
+## asks for, by its height as on a bare wall (low down a door, higher a
+## window): on an opening of that kind, it out again; on a door asked for a
+## window, a window over the door in its bay, or why there is none, the door
+## kept; else one put in that bay. Any click on a door's frame took it out: a
+## first room's door fills its bay, so the window the panel offers there, a
+## click higher up, took the door out instead (uxaudit10 #5).
 func opening_at(record: Dictionary, brick_id: int, pressed: Dictionary) -> void:
 	var path: Array = record["path"]
 	var legs: Array = HouseKit.legs_of(path)
 	var cell: Vector2i = pressed["cell"]
 	var course: int = floori((int(pressed.get("plate", 0)) - int(record["base"])) / float(HouseKit.COURSE))
 	var openings: Array = (record["openings"] as Array).duplicate(true)
-	# A click on a frame or door: that opening out again.
+	var kind: String = "door" if course <= HouseKit.PLINTH else "window"
+	var over_door: Dictionary = {}
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick != null and brick.part_id in ["60594", "60607", "60596", "60623"]:
 		for o: Dictionary in openings:
-			if _opening_has(legs, o, cell):
+			if not _opening_has(legs, o, cell):
+				continue
+			if str(o["kind"]) == kind:
 				openings.erase(o)
-				await _relay_wall(record, openings, "took out a %s" % str(o["kind"]))
+				await _relay_wall(record, openings, "took out a %s" % kind)
 				return
+			if str(o["kind"]) == "door":
+				# Over the door, on the first storey whose window clears its
+				# lintel; opening_near keeps it under the wall's top.
+				over_door = o
+				course = int(o["base"]) + HouseKit.DOOR_TALL + 1
+			break
 	var leg: int = -1
 	var along: int = 0
 	for i: int in legs.size():
@@ -544,10 +558,14 @@ func opening_at(record: Dictionary, brick_id: int, pressed: Dictionary) -> void:
 				break
 		if leg >= 0:
 			break
-	var kind: String = "door" if course <= HouseKit.PLINTH else "window"
 	var why: Array = []
 	var o: Dictionary = HouseKit.opening_near(path, str(record["look"]), int(record["courses"]), leg, along, course,
 		kind, why)
+	if not over_door.is_empty() and (o.is_empty() or HouseKit.clash(o, over_door)):
+		_refuse((tr("No room for a window over the door: that needs a wall %d bricks high. Tap low on the door "
+			+ "to take it out") if Phone.on() else tr("No room for a window over the door: that needs a wall %d "
+			+ "bricks high. Click low on the door to take it out")) % _over_door_needs(over_door))
+		return
 	if o.is_empty():
 		_refuse(tr("No %s here: %s") % [tr(kind, "opening"), _said(why)])
 		return
@@ -557,6 +575,15 @@ func opening_at(record: Dictionary, brick_id: int, pressed: Dictionary) -> void:
 			return
 	openings.append(o)
 	await _relay_wall(record, openings, "put in a %s" % kind)
+
+
+## How many bricks high a wall stands with a window over [param door]: the
+## first storey's window clear of its lintel, and a course over that.
+static func _over_door_needs(door: Dictionary) -> int:
+	var base: int = HouseKit.PLINTH + 1
+	while base <= int(door["base"]) + HouseKit.DOOR_TALL:
+		base += HouseKit.STOREY
+	return base + HouseKit.WINDOW_TALL + 1
 
 
 static func _opening_has(legs: Array, o: Dictionary, cell: Vector2i) -> bool:
