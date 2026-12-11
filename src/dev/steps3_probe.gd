@@ -27,6 +27,11 @@
 ## Ctrl+D and Ctrl+A move the selection a step on the timeline, and Ctrl+A
 ## off it still selects all. The keys sheet names them.
 ##
+## And (handbuild_probe's until reds18, re-homed in reds20) the pointer
+## passes through what the timeline has not put on yet: gatehouse.mpd's
+## yellow brick clicked under the white one still to come is taken, not the
+## white one, and Shift-] moves it to the blue brick's step, one Ctrl+Z back.
+##
 ## Pictures in shots/steps3/, named by the window's size.
 extends SceneTree
 
@@ -104,6 +109,7 @@ func _run() -> void:
 	await _by_mcp()
 	await _four_keys()
 	await _presets()
+	await _ahead()
 	if _failures == 0:
 		print("steps3 probe: all checks passed")
 	else:
@@ -414,6 +420,82 @@ func _presets() -> void:
 	Keymap.use("brickworks")
 	await _timeline_up()
 	await _shot("timeline")
+
+
+# -- what the timeline has not put on yet ------------------------------------------
+
+
+## While the timeline is up, the pointer passes through the parts it has not
+## put on yet (BrickLattice.ahead; handbuild_probe's until reds18, re-homed in
+## reds20). gatehouse.mpd opened as File, Open opens it, the timeline on its
+## yellow brick's step: a click on the yellow brick where the white one still
+## to come will stand over it takes the yellow one (it took the white one, and
+## Shift-] moved that); Shift-] then puts it in the next step, the blue
+## brick's, and Ctrl+Z takes that back.
+func _ahead() -> void:
+	print("\nthe pointer through what the timeline has not put on yet")
+	_steps.stop()
+	_builder.clear_selection()
+	await _frames(6)
+	var bar: ModelBar = _main.get("_bar")
+	var placed: int = await bar.open_with_progress(ProjectSettings.globalize_path(
+		"res://tests/fixtures/steps/gatehouse.mpd"))
+	bar.opened.emit(placed)
+	await _frames(60)
+	# Main's own, read again after an open (document tabs).
+	_world = _main.get("_world")
+	_builder = _main.get("_builder")
+	_store = _main.get("_store")
+	_steps = _main.get("_steps")
+	_store.keeps = false
+	var yellow: int = _brick_of("3003", 14)
+	var blue: int = _brick_of("3005", 1)
+	var white: int = _brick_of("3004", 15)
+	_check("gatehouse.mpd opens in its author's steps, %d parts (yellow %d, blue %d, white %d)" % [placed,
+		yellow, blue, white], placed == 14 and yellow != 0 and blue != 0 and white != 0
+		and AuthorSteps.any(_world, _store.scenery))
+	if yellow == 0 or blue == 0 or white == 0:
+		return
+	_shell.run("timeline")
+	for _n: int in 600:
+		if _steps.is_playing_back() and not _steps.is_starting():
+			break
+		await process_frame
+	await _frames(10)
+	await _go_to_step(_step_of(yellow))
+	_check("the timeline on the yellow brick's step %d of %d (on %d), the white one over it still to come"
+		% [_step_of(yellow), _plan().size(), _steps.current_step().number if _steps.current_step() != null else 0],
+		not _builder.is_ahead(yellow) and _builder.is_ahead(white))
+	await _shot("ahead")
+	# The yellow brick's top, under the white brick's middle.
+	var top: float = _world.get_brick(yellow).transform.origin.y
+	var over: Vector3 = _world.get_brick(white).transform.origin
+	var at: Vector2 = _camera.unproject_position(Vector3(over.x, top, over.z))
+	await _mouse_move(at)
+	await _mouse_button(at, true)
+	await _mouse_button(at, false)
+	await _frames(6)
+	_check("a click on the yellow brick under the white one to come takes the yellow one (%s; yellow %d, white %d)"
+		% [str(_builder.selection.keys()), yellow, white], _builder.selection.keys() == [yellow])
+	if _builder.selection.keys() != [yellow]:
+		_select(yellow)
+		await _frames(2)
+	await _press(Keymap.SHIFT | KEY_BRACKETRIGHT)
+	_check("Shift-] puts it in the next step, the blue brick's (yellow in %d, blue in %d)" % [_step_of(yellow),
+		_step_of(blue)], _step_of(yellow) == _step_of(blue))
+	var was: int = _step_of(blue) - 1
+	await _undo()
+	_check("...and Ctrl+Z takes it back (yellow in %d)" % _step_of(yellow), _step_of(yellow) == was
+		and _step_of(yellow) != _step_of(blue))
+	_steps.stop()
+	_builder.clear_selection()
+
+
+func _brick_of(part: String, colour: int) -> int:
+	for brick: BrickWorld.Brick in _world.bricks():
+		if brick.part_id == part and brick.color_code == colour and not _store.scenery.has(brick.id):
+			return brick.id
+	return 0
 
 
 # -- input -----------------------------------------------------------------------
