@@ -717,7 +717,12 @@ func _the_shell() -> void:
 		shell.first_build.is_running())
 	await _shot("tour")
 	await _click(shell.first_build.controls_by_name()["first_build_skip"].get_global_rect().get_center())
-	_check("...and Skip leaves it", not shell.first_build.is_running())
+	# Skip asks once (uxaudit9 #10): End guide ends it.
+	await _frames(6)
+	var end: Control = shell.first_build.controls_by_name().get("first_build_end")
+	if end != null:
+		await _click(end.get_global_rect().get_center())
+	_check("...and Skip, End guide leaves it", not shell.first_build.is_running())
 	_builder.clear_selection()
 	await _frames(3)
 	await _shot("shell")

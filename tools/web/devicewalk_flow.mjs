@@ -462,7 +462,8 @@ async function appUp(page, seconds = 400) {
 }
 /// Whatever the studio puts over the model on a first visit, put away as a person does.
 async function firstScreen(D, page) {
-  for (const name of ["start_close", "first_build_skip"]) {
+  // Skip asks once (uxaudit9 #10): End guide ends it.
+  for (const name of ["start_close", "first_build_skip", "first_build_end"]) {
     if (await where(page, name, 3)) { await press(D, page, name, 3); await settle(page, 600); }
   }
 }

@@ -85,6 +85,15 @@ static func empty_words(on_plate: bool) -> String:
 		else "Nothing built yet: pick a part, then click the ground"
 
 
+## What an empty model's status line says with [param part] (its name) in
+## hand: what a click or a tap does with it, as the first part's card says
+## (FirstPart). It said "pick a part" with a part in hand (uxaudit9 #7).
+static func hand_words(part: String, on_plate: bool, touch: bool) -> String:
+	if touch:
+		return ("Tap the baseplate to put the %s down" if on_plate else "Tap the ground to put the %s down") % part
+	return ("Click the baseplate to put the %s down" if on_plate else "Click the ground to put the %s down") % part
+
+
 ## Light or dark changed (BwTheme.set_dark): its face laid in the new one.
 func retheme() -> void:
 	PanelStack.dress_section(self)

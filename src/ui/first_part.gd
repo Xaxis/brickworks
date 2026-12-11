@@ -68,6 +68,11 @@ func _ready() -> void:
 
 ## The brick in hand and the card over the plate.
 func offer() -> void:
+	# By a finger, its ghost at the plate's middle, where the card points,
+	# until the first touch (Main._pointer): it stood where the Welcome's ×
+	# was tapped, half off the plate (uxaudit9 #7).
+	if _touch():
+		shell.app.set("_aim_plate", true)
 	shell.app.call("_on_part_chosen", PART)
 	_callout.tag.text = atr(TAG)
 	_callout.words.text = atr(SAY_FINGER if _touch() else SAY_MOUSE)
@@ -106,7 +111,20 @@ func controls_by_name() -> Dictionary:
 func _end() -> void:
 	_shown = false
 	_callout.visible = false
+	shell.app.set("_aim_plate", false)
 	set_process(false)
+
+
+## Where a finger's first part waits on the screen: the plate's middle the
+## card points at, or null where that is behind the camera.
+func aim_point() -> Variant:
+	var camera: Camera3D = shell.camera
+	if camera == null or not camera.is_inside_tree():
+		return null
+	var middle: Vector3 = _plate_top()
+	if camera.is_position_behind(middle):
+		return null
+	return camera.unproject_position(middle)
 
 
 func _process(_delta: float) -> void:

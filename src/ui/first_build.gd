@@ -165,8 +165,20 @@ var _back_until: int = -1
 var _skipped_undo: int = 0
 var _skipped_began: int = -1
 ## How long, ms, the card stays after Skip with Bring it back: a mis-click
-## is undone in one press (the lead, 12-11; uxaudit8 #1).
+## is undone in one press (the lead, 12-11; uxaudit8 #1). A part put down
+## meanwhile keeps it (uxaudit9 #10: the click the person was about to make
+## put the brick down and took the offer with it).
 const BACK_MS := 10000
+## Skip asks once ("End the guide?", End guide and Keep going in the card's
+## foot), for this long, ms, or until the step moves on: a press on Skip by a
+## hand aiming near the card ended the guide in one press, the third time a
+## walk's click did (uxaudit9 #10). [member _asking_at] is the step it was
+## asked at, -1 while it is not asking.
+const ASK_MS := 12000
+var _asking_at: int = -1
+var _asked_ms: int = -1
+var _end_guide: Button
+var _go_on: Button
 var _keep: Button
 var _friend: Button
 var _share: Button
@@ -592,11 +604,21 @@ func _ready() -> void:
 	_keep.pressed.connect(func() -> void: stop("done"))
 	_callout.foot.add_child(_keep)
 	# Skip says what it skips, at the head's end away from the glow and never
-	# within Callout.MIN_AWAY of it.
+	# within Callout.MIN_AWAY of it. It asks once before it ends anything.
 	_skip = _button("Skip guide", "End it here. Help, Take the tour brings it back.")
 	_skip.name = "first_build_skip"
-	_skip.pressed.connect(_skipped)
+	_skip.pressed.connect(_ask_skip)
 	_callout.hold(_skip)
+	# Skip's question: End guide, quiet, and Keep going, the card's primary.
+	_end_guide = _button("End guide", "End it here. Help, Take the tour brings it back.")
+	_end_guide.name = "first_build_end"
+	_end_guide.pressed.connect(_skipped)
+	_callout.answers.add_child(_end_guide)
+	_go_on = _button("Keep going", "Back to the part the guide is at")
+	_go_on.name = "first_build_go_on"
+	_go_on.theme_type_variation = &"PrimaryButton"
+	_go_on.pressed.connect(func() -> void: _asking_at = -1)
+	_callout.answers.add_child(_go_on)
 	# After Skip, for BACK_MS: the guide again at the step it was at.
 	_back = _button("Bring it back", "The guide again, at the part it was at")
 	_back.name = "first_build_back"
@@ -630,12 +652,13 @@ func _ready() -> void:
 			_waiting_for_new = false
 			_room_made())
 	shell.store.saved.connect(func(_name: String) -> void: _saved = true)
-	# The end goes once the person builds on: their house now.
+	# The end goes once the person builds on: their house now. Bring it back
+	# stays its while whatever is put down: the part a hand put down in the
+	# click after a stray Skip took it away (uxaudit9 #10).
 	shell.builder.placed.connect(func(_id: int, _part: String) -> void:
-		# A part put down after Skip: building on their own, the offer goes.
-		_end_back()
 		if _at > HOUSE.size():
 			stop("done"))
+	_answers("")
 	set_process(false)
 
 
@@ -714,6 +737,7 @@ func stop(how: String = "skipped") -> void:
 ## vanishing after one brick (uxaudit8 #1). A person who mis-clicks it is
 ## told the same.
 func _skipped() -> void:
+	_asking_at = -1
 	var undo: int = _undo
 	var began: int = began_ms
 	var was: int = _at
@@ -736,30 +760,64 @@ func _offer_back() -> void:
 	_tag.text = ""
 	# No step and no Skip: the head's empty row goes, the words at the top.
 	_callout.head.visible = false
-	_words.text = atr("The guide ended here: Help, Take the tour brings it back.")
+	_words.text = atr(ENDED)
 	_skip.visible = false
-	for button: Button in [_friend, _share, _keep]:
-		button.visible = false
-	_back.visible = true
-	_callout.foot.visible = true
+	_answers("back")
 	set_process(true)
 	_place_card(false)
 	Wake.all("guide")
 
 
-## Bring it back put away, and the card with it; the end's own answers as
-## they were.
-func _end_back() -> void:
+## What the card says after Skip, and the status line once the card has gone.
+const ENDED := "The guide ended here: Help, Take the tour brings it back."
+## Skip's question on the card.
+const ASKED := "End the guide? Help, Take the tour brings it back any time."
+
+
+## Skip pressed: asked once on the card, the guide going on under the
+## question (a part put on the glow moves it on, and the question goes).
+func _ask_skip() -> void:
+	if not is_running():
+		return
+	_asking_at = _at
+	_asked_ms = Time.get_ticks_msec()
+	_follow()
+
+
+## Whether Skip's question is up: asked at this step, a while ago at most.
+func asking() -> bool:
+	return _asking_at >= 0 and _asking_at == _at and Time.get_ticks_msec() - _asked_ms < ASK_MS
+
+
+## The card's foot: the end's answers ("end"), Bring it back ("back"), Skip's
+## question ("ask"), or nothing ("").
+func _answers(mode: String) -> void:
+	for button: Button in [_friend, _share, _keep]:
+		if button.visible != (mode == "end"):
+			button.visible = mode == "end"
+	if _back.visible != (mode == "back"):
+		_back.visible = mode == "back"
+	for button: Button in [_end_guide, _go_on]:
+		if button.visible != (mode == "ask"):
+			button.visible = mode == "ask"
+	if _callout.foot.visible == mode.is_empty():
+		_callout.foot.visible = not mode.is_empty()
+
+
+## Bring it back put away, and the card with it. [param said]: its time ran
+## out, and the status line says the way back for a while after
+## (uxaudit9 #10: nothing on screen said the guide had ended, or how to get
+## it back).
+func _end_back(said: bool = false) -> void:
 	if _back_until < 0:
 		return
 	_back_until = -1
-	_back.visible = false
 	_callout.head.visible = true
-	for button: Button in [_friend, _share, _keep]:
-		button.visible = true
-	_callout.foot.visible = false
+	_answers("")
 	if not is_running():
 		_callout.visible = false
+		if said and shell.bar != null:
+			shell.bar.say_again(ENDED)
 
 
 ## Bring it back pressed: the guide again on its own model, at the part the
@@ -944,7 +1002,9 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 		"glow": on_page.call(_glow_box) if drawn and _ghost.visible else {},
 		"card": on_page.call(_callout.drawn_rect()) if (drawn or backing) and _callout.visible else {},
 		# After Skip: the card's Bring it back is up.
-		"back": backing}
+		"back": backing,
+		# Skip pressed: its question is up, the guide going on under it.
+		"asking": drawn and asking()}
 
 
 ## Every line it can say, for a check of its words: each lesson with a
@@ -957,6 +1017,9 @@ func cards() -> Array:
 		for part: String in ["3001", SLOPE]:
 			out.append([_title_for(0), _say("refused", touch, part, WHITE)])
 	out.append([_end_title(), _end_words()])
+	# Skip's question, and the line after it.
+	out.append([_title_for(0), atr(ASKED)])
+	out.append(["", atr(ENDED)])
 	return out
 
 
@@ -965,7 +1028,8 @@ func cards() -> Array:
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
-			["first_build_share", _share], ["first_build_back", _back]]:
+			["first_build_share", _share], ["first_build_back", _back], ["first_build_end", _end_guide],
+			["first_build_go_on", _go_on]]:
 		var button: Button = named[1]
 		# Skip stood down where it cannot keep from the glow is not there.
 		if button.is_visible_in_tree() and (button != _skip or _callout.held_up):
@@ -1183,7 +1247,8 @@ func _process(_delta: float) -> void:
 		if _back_until >= 0 and Time.get_ticks_msec() < _back_until and _shown_doc() == _doc:
 			_place_card(false)
 			return
-		_end_back()
+		# Its time out on its own tab: the line says the way back after.
+		_end_back(_back_until >= 0 and _shown_doc() == _doc)
 		set_process(false)
 		return
 	if _at < HOUSE.size():
@@ -1378,15 +1443,19 @@ func _follow() -> void:
 	var part: String = str(HOUSE[mini(_at, HOUSE.size() - 1)][0])
 	var colour: int = int(HOUSE[mini(_at, HOUSE.size() - 1)][1])
 	var tag: String = _end_title() if ending else (atr("Save") if lesson == "save" else _title_for(_at))
-	var words: String = _end_words() if ending else _say(lesson, touch, part, colour)
+	# Skip's question, the guide going on under it: gone once the step moves
+	# on, Keep going is pressed or its while is out.
+	var asked: bool = not ending and asking()
+	if not asked:
+		_asking_at = -1
+	var words: String = _end_words() if ending else (atr(ASKED) if asked else _say(lesson, touch, part, colour))
 	if _tag.text != tag:
 		_tag.text = tag
 	if _words.text != words:
 		_words.text = words
-	if _callout.foot.visible != ending:
-		_callout.foot.visible = ending
-	if _skip.visible == ending:
-		_skip.visible = not ending
+	_answers("end" if ending else ("ask" if asked else ""))
+	if _skip.visible == (ending or asked):
+		_skip.visible = not (ending or asked)
 	# The ghost of the step, in its colour, where it goes.
 	var showing: bool = _at < HOUSE.size() and _undo != 1 and _at < _targets.size()
 	_ghost.visible = showing
