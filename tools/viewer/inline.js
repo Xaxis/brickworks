@@ -107,8 +107,11 @@ export function open3d(shell, given) {
   let scene = null;
   // Asked for with a mouse or the keys, it is the person's at once; by
   // touch, not until they take hold of it, so the page still scrolls. So
-  // too opened by the page itself, turning ("auto": a model's page, loop2),
-  // which never takes the focus, the wheel or a finger from the page.
+  // too opened by the page itself ("auto": a model's page, loop2), which
+  // never takes the focus, the wheel or a finger from the page: it turns
+  // until taken hold of, its tools at rest as a card's, and takes the
+  // picture's place only once every part is in (no half-drawn model over a
+  // whole picture).
   const own = given.how === "auto";
   let engaged = given.how !== "touch" && !own;
   let full = false;
@@ -118,7 +121,7 @@ export function open3d(shell, given) {
   // third of its size (pillroom2). As a video in a list does, they show
   // while somebody touches, hovers or focuses it, and go REST after the
   // last; full screen is no card, and there they stay.
-  const card = given.card === true;
+  const card = given.card === true || own;
 
   const tell = (words, busy = false) => {
     said.textContent = words || "";
@@ -406,7 +409,7 @@ export function open3d(shell, given) {
     // it is taken hold of, as the view's own autoRotate stops then; never
     // for somebody who asked for less motion (still).
     view = new View(stage, data, {
-      still, spin: given.spin === true, ...(LOOKS[given.look] || LOOKS.corner), errors, touchAction, shapeOf: counted,
+      still, spin: given.spin === true || own, ...(LOOKS[given.look] || LOOKS.corner), errors, touchAction, shapeOf: counted,
       margin: Number(given.margin) || 0,
       over,
       // A steps page's parts in the order they are put down: the step it
@@ -456,7 +459,7 @@ export function open3d(shell, given) {
         return;
       }
       tell(say("Loading its parts: {share}%", { share: Math.round(share * 100) }), true);
-      if (share >= SHOWN_AT) shown();
+      if (share >= SHOWN_AT && !own) shown();
     });
     mark("loaded");
     shown();

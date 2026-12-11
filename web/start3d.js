@@ -61,7 +61,7 @@ export function start3d(big, pins = {}) {
     viewing = import("/viewer3d.js")
       .then((made) => made.open3d(shell, { ...pins, scene: big.dataset.scene, name, app: big.getAttribute("href"), how,
         look: big.dataset.scene.startsWith("/library/") ? "corner" : "app", timings: { asked }, closed,
-        changes: big.dataset.changes || "", changesOn, spin: how === "auto" }))
+        changes: big.dataset.changes || "", changesOn }))
       .catch(() => {
         viewing = null;
         if (how === "auto") { shell.remove(); shell = null; return null; }
