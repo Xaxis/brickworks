@@ -91,6 +91,17 @@ async function spots(ask) {
   throw new Error(`the app never said where ${JSON.stringify(ask)} is`);
 }
 
+// The page's controls once one matching [pattern] is there, or after [seconds]:
+// a control is told to the page only while it is drawn (Main._page_places).
+async function panelNamed(pattern, seconds) {
+  let named = await controls();
+  for (let n = 0; n < seconds * 2 && !Object.keys(named).some((k) => pattern.test(k)); n++) {
+    await page.waitForTimeout(500);
+    named = await controls();
+  }
+  return named;
+}
+
 let actions = 0;
 let began = 0;
 // A press, by the mouse or a fingertip.
@@ -193,6 +204,16 @@ try {
   await chooseTool("mode_wall");
   let s = await until((now) => (now.house || {}).tool === "wall", 20);
   check(`Wall is on (${actions} actions)`, (s.house || {}).tool === "wall", JSON.stringify(s.house));
+  // Its panel in sight, as a person needs it: the looks, the height and the
+  // words on how to draw. At a desk it went into the right column, which never
+  // opened for it (uxaudit8 #2: Main._tool_column_shown left the house panel
+  // out), so the state above said "wall" while nothing on screen did.
+  if (!PHONE) {
+    const named = await panelNamed(/^wall_look_/, 20);
+    check("the Wall panel is in sight: its looks, its height and how to draw",
+      Object.keys(named).some((k) => /^wall_look_/.test(k)) && Boolean(named.wall_height),
+      `controls of the house panel shown: ${Object.keys(named).filter((k) => /^(wall|roof|house)_/.test(k)).join(" ") || "none"}`);
+  }
   await picture("wall_tool");
 
   log("\n2. a room 16 x 12 across the plate");
@@ -236,6 +257,12 @@ try {
   await chooseTool("mode_roof");
   s = await until((now) => (now.house || {}).tool === "roof", 20);
   check("Roof is on", (s.house || {}).tool === "roof", JSON.stringify(s.house));
+  if (!PHONE) {
+    const named = await panelNamed(/^roof_look_/, 20);
+    check("the Roof panel is in sight: its tiles and its pitch",
+      Object.keys(named).some((k) => /^roof_look_/.test(k)) && Object.keys(named).some((k) => /^roof_pitch_/.test(k)),
+      `controls of the house panel shown: ${Object.keys(named).filter((k) => /^(wall|roof|house)_/.test(k)).join(" ") || "none"}`);
+  }
   const top = (await spots({ faces: [[middles[1], 10]] })).faces[0];
   await tap(top);
   s = await acted((h) => (h.roofs || 0) >= 1 || String(h.refused || "").length > 0, 120);

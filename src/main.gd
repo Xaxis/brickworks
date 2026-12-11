@@ -2105,6 +2105,8 @@ func _page_controls() -> Dictionary:
 		named.merge(_booklet_page.call("controls_by_name"))
 	if _flex != null:
 		named.merge(_flex.controls_by_name())
+	if _house != null:
+		named.merge(_house.controls_by_name())
 	# And the model's own part of the window, the column the box select
 	# is laid over (the box itself is hidden until one is drawn): a
 	# browser test aiming at the model found a panel there at a device
@@ -13290,7 +13292,11 @@ func _tool_column_shown() -> void:
 	# The list of comments and answers on parts too (PartPins): seated here
 	# and left out, it opened in a column never shown, so nothing in it could
 	# be pressed (partpins' own probe, 0 of 10, 2026-11-23).
+	# The Wall and Roof tools' panel too: left out, Wall and Roof were on with
+	# nothing on screen saying so at a desk, no style, height, tiles, pitch or
+	# how to draw (uxaudit8 #2; the phone's sheet showed it).
 	var open: bool = _shown(_simulate_made) or _flex.panel.visible or _shown(_pose_made) \
+		or _house != null and _house.panel.visible \
 		or _shown(_hidden_colours_made) or _shell.stress.panel.visible \
 		or _shown(_finish_made) and _finish_made.get_parent() == _tool_panels \
 		or _part_pins != null and _part_pins.list_open() \
@@ -16355,6 +16361,17 @@ func offer_fix(report: Stability.Report) -> void:
 		await line.call("look", report)
 
 
+## Check stability's verdict on a model with nothing to fix, in Fix it's line
+## (Shell._check_stability, uxaudit8 #7): [param words] said there with Done,
+## [param more] its tooltip. False where there is no line to say it in.
+func offer_verdict(words: String, more: String) -> bool:
+	var line: PanelContainer = _fix_offer_now()
+	if line == null:
+		return false
+	line.call("show_verdict", words, more)
+	return true
+
+
 ## Fix it's line, made the first time a fix is offered (Later: none of its
 ## code is in the first screen's compile). Where a copy's first acts are: at
 ## a desk a bar at the head of the model's column, which the studio's frame
@@ -16371,6 +16388,7 @@ func _fix_offer_now() -> PanelContainer:
 	_fix_offer.set("scenery", func() -> Dictionary: return _store.scenery)
 	_fix_offer.set("say", _bar.say)
 	_fix_offer.set("edited", _on_model_edited)
+	_fix_offer.set("clear_marks", func() -> void: _shell.clear_balance())
 	_fix_offer.set("make_fixer", func() -> RefCounted:
 		var fixer: RefCounted = Later.make(&"Strengthen") as RefCounted
 		fixer.world = _world
@@ -17023,7 +17041,11 @@ func _process_main(_delta: float) -> void:
 	# And not while Build your first model's card says what to do first
 	# (FirstBuild): one instruction at a time (uxaudit5 item 3).
 	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.guiding()
-	if first_words or _counts_base.begins_with("Nothing built yet") and (_model_tab_shown() or guided):
+	# Nor while Wall or Roof is on: "pick a part, then click the baseplate"
+	# is not what either does, and the tool's own hint says what does
+	# (uxaudit8 #2).
+	var housing: bool = _house != null and _house.active()
+	if first_words or _counts_base.begins_with("Nothing built yet") and (_model_tab_shown() or guided or housing):
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()

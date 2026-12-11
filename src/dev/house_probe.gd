@@ -2,7 +2,7 @@
 ## mouse as a person uses them: a 16 x 12 two-storey house with a door, four
 ## windows and a roof, in nine actions.
 ##
-##   godot --path . --resolution 1280x800 --script src/dev/house_probe.gd [-- --house-file=FILE] [--pictures=DIR]
+##   godot --path . --resolution 1280x800 --script src/dev/house_probe.gd [-- --house-file=FILE] [--pictures=DIR] [--light]
 ##   godot --headless --path . --script src/dev/house_probe.gd -- --by-tool
 ##
 ## In a window the mouse's events go through the window as a person's do;
@@ -55,10 +55,13 @@ func _run() -> void:
 	create_timer(WATCHDOG).timeout.connect(func() -> void:
 		print("house_probe: not finished in %d s" % int(WATCHDOG))
 		quit(1))
+	var light: bool = false
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pictures="):
 			_pictures = arg.trim_prefix("--pictures=")
 			DirAccess.make_dir_recursive_absolute(_pictures)
+		elif arg == "--light":
+			light = true
 	SaveTo.native = false
 	Account.where = "user://probe_house_session.json"
 	Account._clear()
@@ -73,6 +76,8 @@ func _run() -> void:
 	var playback: Variant = _main.get("_playback")
 	if playback is BuildPlayback:
 		(playback as BuildPlayback).stop()
+	if light:
+		BwTheme.set_dark(self, false)
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
 	_house = _main.get("_house")
@@ -105,8 +110,14 @@ func _run() -> void:
 	_began = Time.get_ticks_msec()
 	await _press_tool("mode_wall")
 	var verbs: EditVerbs = _main.get("_verbs")
-	_ok(verbs.mode == "wall" and _house.panel.visible and _house.active(),
-		"Wall is on, its panel in the tools' column (mode %s)" % verbs.mode, "")
+	_ok(verbs.mode == "wall" and _house.active(), "Wall is on (mode %s)" % verbs.mode, "")
+	# In sight, not only made visible: the panel stood visible inside a column
+	# never shown at a desk, and this check passed (uxaudit8 #2).
+	await _frames(10)
+	_ok(_house.panel.is_visible_in_tree() and _named_in_sight(["wall_look_brick", "wall_height", "house_told"]),
+		"its panel is in sight: the looks, the height and how to draw (%s)" % _named_shown(), "")
+	_ok(verbs.hint_phrase().begins_with("Wall: "), "the status line says what Wall does (\"%s\")"
+		% verbs.hint_phrase(), "")
 	await _picture("1_wall_tool")
 
 	print("\n2. a Shift-drag lays a room 16 x 12, two storeys")
@@ -177,6 +188,12 @@ func _run() -> void:
 	print("\n4. the Roof tool's click on the wall lays a roof")
 	await _press_tool("mode_roof")
 	_ok(verbs.mode == "roof", "Roof is on", "")
+	await _frames(10)
+	_ok(_house.panel.is_visible_in_tree() and _named_in_sight(["roof_look_pantile", "roof_pitch_2"])
+		and not _named_in_sight(["wall_height"]),
+		"its panel is in sight: the tiles and the pitch (%s)" % _named_shown(), "")
+	_ok(verbs.hint_phrase().begins_with("Roof: "), "the status line says what Roof does (\"%s\")"
+		% verbs.hint_phrase(), "")
 	depth = _builder.history_depth()
 	count = _world.brick_count()
 	await _click_wall(_newest("wall"), front, int(middles[1]), 10)
@@ -694,6 +711,29 @@ func _picture(named: String) -> void:
 	_shot += 1
 	var image: Image = root.get_texture().get_image()
 	image.save_png(_pictures.path_join("%02d_%s.png" % [_shot, named]))
+
+
+## Whether each of [param names], a control of the house panel the page is
+## told of (HouseTool.controls_by_name), is drawn in the window: in the tree,
+## shown, and inside the window's room.
+func _named_in_sight(names: Array) -> bool:
+	var named: Dictionary = _house.controls_by_name()
+	var room: Rect2 = root.get_visible_rect()
+	for one: String in names:
+		var control: Control = named.get(one) as Control
+		if control == null or not control.is_visible_in_tree() \
+				or not room.intersects(control.get_global_rect()):
+			return false
+	return true
+
+
+func _named_shown() -> String:
+	var shown := PackedStringArray()
+	var named: Dictionary = _house.controls_by_name()
+	for one: String in named:
+		if (named[one] as Control).is_visible_in_tree():
+			shown.append(one)
+	return " ".join(shown) if not shown.is_empty() else "none shown"
 
 
 func _ok(ok: bool, what: String, detail: String) -> void:
