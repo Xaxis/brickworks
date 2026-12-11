@@ -145,6 +145,13 @@ geometry in front of them.
   any selection. `uxfixd probe` (`src/dev/uxfixd_probe.gd`, 1440 x 900, and
   PROBE_SIZE=390x844 -- --phone) selects the car's 61 parts, presses Blue,
   Undoes; checks the pickers, tile names and count line, and Simple's phone bar.
+  A colour the selection is already paints nothing, makes no undo step and
+  opens nothing: the line says "The selection is Red already"
+  (`Builder.paints_any`; walkfix 12-10: Red pressed on a red brick ran Paint,
+  whose answer for the colour in hand opened All colours over the selection,
+  and Red taken there opened it again). Paint (C) itself still opens the
+  picker for it. `walkfix probe` (1280 x 800, --only=colour) presses the
+  Parts panel's Red, then Blue, then Red in Paint's picker, as the mouse does.
 - `part tiles' names` (`PartsDock.short_name`, `count_starts`, uxfixD): a name
   longer than a tile's two lines loses the first words other listed parts
   share ("…Gear 24 Tooth with 3 Axleholes"), never so far that it reads as

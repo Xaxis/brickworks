@@ -26,6 +26,9 @@ signal progress(said: String)
 ## The booklet's file, a piece at a time as it is drawn: the pieces one
 ## after another are the file. See [method _make].
 signal wrote(piece: String)
+## The steps worked out ([member plan]), before anything is laid out: the
+## page editor draws its quick pictures of them meanwhile (PageEditor).
+signal planned(steps: Array)
 
 ## The colours the pictures are laid on: see Booklet's stylesheet. A step's
 ## picture is laid on its page's colour as its designer set it up
@@ -72,6 +75,10 @@ var _studio: BookletStudio
 ## The steps the booklet was made from, as planned: an entry's "step" meta
 ## is its index here (the page editor finds a page's steps by it).
 var plan: Array[Instructions.Step] = []
+## The steps already worked out for the model as it is now, used as they are
+## rather than worked out again: the page editor's own lay-out's plan, given
+## to the pass that draws its page (PageEditor._draw_pictures).
+var given_plan: Array[Instructions.Step] = []
 ## Draw the pictures of only these steps, by number ([method draw_steps]):
 ## the page being laid out by hand. Empty draws every one.
 var only: Dictionary = {}
@@ -202,7 +209,9 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 	var held: bool = not dry and only.is_empty() and BookletTab.is_open()
 	if held:
 		GpuFence.hold()
-	if job != null:
+	if not given_plan.is_empty():
+		steps = given_plan
+	elif job != null:
 		steps = await Instructions.plan_paced(world, library, scenery, {}, _PlanJob.under(job, _stopped), true)
 	else:
 		steps = Instructions.plan(world, library, scenery, {}, true)
@@ -211,6 +220,7 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 			GpuFence.let_go()
 		return ""
 	plan = steps
+	planned.emit(steps)
 	_say("Setting out %d steps…" % steps.size(), 0)
 	for index: int in steps.size():
 		if steps[index].attaches():

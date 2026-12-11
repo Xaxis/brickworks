@@ -56,6 +56,18 @@ class_name PageEditor
 extends Control
 
 const BrickShape := preload("res://src/ui/studio/brick_shape.gd")
+const StepPicturesScript := preload("res://src/ui/studio/step_pictures.gd")
+
+## Each step's quick picture (StepPictures, as the Steps list draws them: the
+## booklet's camera, the model so far, its new parts marked), drawn in a
+## step's picture box until the booklet's own picture of it lands. The
+## booklet's own come after it has laid out every page up to this one twice
+## (where each is, then how each is seen), and on the corner shop the first
+## page still showed placeholders 4 s after Booklet was pressed (beatall's
+## walk, 15_booklet.png; 30 s in a browser drawing in software). Asked for as
+## soon as the steps are worked out, the timeline's step and the three after
+## it, then the page's own once it is laid out (walkfix).
+var _quick: Node = null
 
 ## The page asked to be laid out by hand (in the view: a click on it).
 signal lay_out_wanted
@@ -627,6 +639,7 @@ func _lay_out(number: int) -> void:
 	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker := BookletMaker.new()
 	maker.library = app.get("_library")
+	maker.planned.connect(_quick_planned.bind(number))
 	app.add_child(maker)
 	var pages: Array[Booklet.Page] = await maker.lay_out_only(_world, store.scenery, "Model")
 	_plan = maker.plan
@@ -668,6 +681,54 @@ func _lay_out(number: int) -> void:
 	_guide_lines = BookletLooks.guides(_world)
 	_laying = false
 	_show_page()
+
+
+## The steps worked out by the lay-out under way ([param steps], its plan):
+## their quick pictures readied, the timeline's step's ([param number]) and the
+## three after it asked for first, as the page it opens on most likely holds.
+func _quick_planned(steps: Array, number: int) -> void:
+	if not StepPicturesScript.can_draw() or steps.is_empty():
+		return
+	if _quick == null:
+		_quick = StepPicturesScript.new()
+		_quick.name = "QuickPictures"
+		_quick.set("library", app.get("_library"))
+		_quick.connect(&"drawn", func(_index: int) -> void: _canvas.queue_redraw())
+		add_child(_quick)
+	_quick.call("use", _world, steps, [_world.get_instance_id(), _seen_history])
+	var first: int = 0
+	for index: int in steps.size():
+		if (steps[index] as Instructions.Step).number == number:
+			first = index
+			break
+	_quick_want(range(first, mini(first + 4, steps.size())))
+
+
+## The quick pictures of steps [param indices] (their places in the plan)
+## drawn, nearest first, and no others still waiting.
+func _quick_want(indices: Array) -> void:
+	if _quick != null and not indices.is_empty():
+		_quick.call("want", indices)
+
+
+## The page shown's steps, by their places in the plan.
+func _page_indices() -> Array:
+	var out: Array = []
+	if _at < 0 or _at >= _pages.size():
+		return out
+	for entry: Booklet.Entry in _pages[_at].entries:
+		var index: int = int(entry.get_meta("step", -1))
+		if index >= 0:
+			out.append(index)
+	return out
+
+
+## Step [param entry]'s quick picture, or null (see [member _quick]).
+func _quick_of(entry: Booklet.Entry) -> Texture2D:
+	if _quick == null:
+		return null
+	var index: int = int(entry.get_meta("step", -1))
+	return _quick.call("picture", index) if index >= 0 else null
 
 
 ## The steps on the page shown, by number.
@@ -793,12 +854,18 @@ func _draw_pictures() -> void:
 			numbers[number] = true
 	if numbers.is_empty() or DisplayServer.get_name() == "headless":
 		return
+	_quick_want(_page_indices())
 	var job := Working.Job.new()
 	_drawing = job
 	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker := BookletMaker.new()
 	maker.library = app.get("_library")
 	maker.job = job
+	# The steps the page was laid out from, while the model is as it was then:
+	# worked out again here, the castle's plan was 23 frames of a browser's.
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	if not _plan.is_empty() and _world.broken_out.is_empty() and _state_now(builder) == _seen_history:
+		maker.given_plan = _plan
 	# Of the model as it is now: pictures of one changed while they were drawn
 	# are not shown (the page is laid out and drawn again after a change).
 	maker.bound = store.still_as_now()
@@ -1299,6 +1366,14 @@ func _draw_item(item: Dictionary, k: float, font: Font) -> void:
 				if entry.place.has("picture") \
 				else Rect2(rect.position + (entry.free.position - entry.rect.position) * k,
 					entry.free.size * k)
+			# The step's quick picture until the booklet's own lands (_quick),
+			# square in the model's room, as big as the room's shorter side.
+			var quick: Texture2D = _quick_of(entry)
+			if quick != null:
+				var side: float = minf(free.size.x, free.size.y)
+				_canvas.draw_texture_rect(quick, Rect2(free.get_center() - Vector2(side, side) * 0.5,
+					Vector2(side, side)), false)
+				return
 			_canvas.draw_rect(free, Color(0.24, 0.43, 0.59, 0.16))
 			# A brick's shape until it is drawn: words in a small box were cut to
 			# "Ste" (uxaudit5 item 8).
@@ -2396,6 +2471,12 @@ func page_state() -> Dictionary:
 		# The page's steps whose pictures are drawn on it so far.
 		"drawn": _page_steps().filter(func(number: int) -> bool:
 			return _shots.has(_shot_key(_pages[_at].number if _at >= 0 and _at < _pages.size() else 0, number))),
+		# ...and those showing their quick picture meanwhile, or their own
+		# (walkfix): a picture in every box, not a placeholder.
+		"pictured": (_pages[_at].entries if _at >= 0 and _at < _pages.size() else []).filter(
+			func(entry: Booklet.Entry) -> bool:
+				return _shots.has(_shot_key(_pages[_at].number, entry.number)) or _quick_of(entry) != null).map(
+			func(entry: Booklet.Entry) -> int: return entry.number),
 		"kind": _pages[_at].kind if _at >= 0 and _at < _pages.size() else "",
 		# pagetools: the page locked or frozen, and the inspector's reading
 		# of the selected item while Alt is held.
