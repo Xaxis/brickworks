@@ -17,7 +17,9 @@
 ##   3039 first and takes the photo's blue for new parts;
 ## - 3001 taken: the foot shows it with every colour it comes in, the most
 ##   used first, Red's swatch saying in how many sets, as the part's colours
-##   file counts them; a swatch pressed makes it the colour;
+##   file counts them; a swatch pressed makes it the colour, every tile in
+##   sight pointed at it the next frame and 3001's drawn in it within 2 s
+##   (uxaudit10 #6: they kept the last colour for minutes);
 ## - an element number (300121) draws and takes its part in its colour;
 ## - New lists the newest parts;
 ## - the colour popover by the swatch speaks of 3001, the part in hand.
@@ -196,9 +198,17 @@ func _window() -> void:
 	var blue: BaseButton = hand.get("parts_hand_colour1")
 	if blue != null:
 		blue.pressed.emit()
-	await _frames(3)
-	_check("a swatch pressed there makes it the colour (%d)" % builder.held_color,
-		blue == null or builder.held_color == 1)
+	await process_frame
+	# The tiles take it at the press (uxaudit10 #6): choose_colour marked the
+	# colour shown before it asked whether it had changed, and the tiles kept
+	# the old one until a scroll bound them again, for minutes.
+	var pointed: Array = dock.grid().visible_cells().filter(func(cell: PartsDock.Cell) -> bool:
+		return cell.tile.in_sight and cell.info != null and cell.info.fixed_colour < 0)
+	var stale: Array = pointed.filter(func(cell: PartsDock.Cell) -> bool: return cell.tile.color_code != 1)
+	_check(("a swatch pressed there makes it the colour (%d), and every tile in sight is pointed at it the "
+		+ "next frame (%d of %d still in the old)") % [builder.held_color, stale.size(), pointed.size()],
+		blue == null or (builder.held_color == 1 and not pointed.is_empty() and stale.is_empty()))
+	await _tile_turns(dock, "3001", tag)
 	BwTheme.set_dark(self, false)
 	dock.dark = false
 	await _settle()
@@ -341,6 +351,40 @@ func _window() -> void:
 		await _shot(tag + "_10_colours_popover")
 		BwPopover.close_any()
 		await _settle()
+
+
+## Blue just pressed over Red: [param part]'s tile, its middle as the screen
+## draws it, read until it is blue, for 2 s at most (uxaudit10 #6: the tiles
+## stayed in the last colour for minutes). Windowed only: no picture is drawn
+## headless.
+func _tile_turns(dock: PartsDock, part: String, tag: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var cell: PartsDock.Cell = null
+	for one: PartsDock.Cell in dock.grid().visible_cells():
+		if one.info != null and one.info.id == part and one.tile.in_sight:
+			cell = one
+			break
+	if cell == null:
+		_check("%s's tile is in sight to read its colour" % part, false)
+		return
+	var began: int = Time.get_ticks_msec()
+	var seen := Color()
+	var blue: bool = false
+	while Time.get_ticks_msec() - began < 2000:
+		await RenderingServer.frame_post_draw
+		var middle: Vector2 = cell.tile.get_global_rect().get_center()
+		var image: Image = root.get_texture().get_image()
+		var at := Vector2i(middle * root.get_final_transform().get_scale())
+		if image == null or not Rect2i(Vector2i.ZERO, image.get_size()).has_point(at):
+			break
+		seen = image.get_pixelv(at)
+		blue = seen.b - seen.r > 0.15
+		if blue:
+			break
+	_check("...and %s's tile draws it blue %d ms after the press (its middle %s)" % [part,
+		Time.get_ticks_msec() - began, seen.to_html(false)], blue)
+	await _shot(tag + "_7b_blue_pressed")
 
 
 ## On a phone's width, as its Parts sheet would be: over the foot of the

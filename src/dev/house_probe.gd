@@ -19,6 +19,8 @@
 ##   timber frame; one step to undo;
 ## - a click low on the front wall sets a door in that bay, and a click higher
 ##   a window, two on each storey: each one step to undo, each with its lintel;
+##   a click higher up on the door puts a window over it in its bay, the door
+##   kept (uxaudit10 #5);
 ## - the Roof tool's click on the wall lays a pantile roof over it, an
 ##   overhang a stud past the walls on every side, a ridge, gables: one step;
 ## - Undo takes the roof off whole, Redo puts it back; a steeper pitch chosen
@@ -26,6 +28,9 @@
 ## - a drag through the house is refused, saying what is in the way;
 ## - on a cleared model, a first 8 x 6 room is one storey (7 bricks), not 11,
 ##   the line after it says windows and a door, and its door fits (uxaudit9 #5);
+##   a click higher up on that door keeps it, saying why no window goes over
+##   it (the wall needs 11 bricks) and how to take it out, and a click low on
+##   it takes it out, said so (uxaudit10 #5: the window click took the door out);
 ## - the house Tested passes (stands at every step, real colours, every part
 ##   held, none in another): the share's own check;
 ## - --house-file= saves it, for roof_audit --gate; --pictures= keeps the
@@ -174,6 +179,28 @@ func _run() -> void:
 			_house.refused)
 		_ok(_builder.history_depth() == depth + 1, "  one step to undo", "")
 		await _picture("3_%s_%d_%d" % [ask[2], ask[0], ask[1]])
+	# A window asked for on the door (a click on it higher up, as the panel
+	# says for a window): one over it in its bay, the door kept, not the door
+	# out (uxaudit10 #5). Undone after, and not counted among the house's acts.
+	var acts: int = _actions
+	var had: Array = (_newest("wall").get("openings", []) as Array).duplicate(true)
+	await _click_wall(_newest("wall"), front, int(middles[1]), 4)
+	await _settle()
+	var with_over: Array = _newest("wall").get("openings", [])
+	var doors: Array = with_over.filter(func(o: Dictionary) -> bool: return str(o["kind"]) == "door")
+	var over_door: Array = []
+	for o: Dictionary in with_over:
+		if str(o["kind"]) == "window" and not doors.is_empty() and int(o["leg"]) == int(doors[0]["leg"]) \
+				and int(o["at"]) == int(doors[0]["at"]) and int(o["base"]) > int(doors[0]["base"]) + HouseKit.DOOR_TALL:
+			over_door.append(o)
+	_ok(doors.size() == 1 and over_door.size() == 1 and with_over.size() == had.size() + 1,
+		"a click on the door higher up: a window over it in its bay, the door kept (%d openings, %d doors; %s)"
+		% [with_over.size(), doors.size(), _house.refused], _house.refused)
+	await _picture("3_window_over_door")
+	if with_over.size() != had.size():
+		await _shell_run("undo")
+		await _settle()
+	_actions = acts
 	var walls: Dictionary = _newest("wall")
 	var lintels: int = 0
 	var frames: int = 0
@@ -371,6 +398,28 @@ func _first_room() -> void:
 	var why: Array = []
 	_ok(not HouseKit.opening_near(room["path"], "brick", high, 0, 3, 4, "window", why).is_empty(),
 		"a window on its storey fits it (%s)" % str(why), str(why))
+	# The window the line offers, asked for by a click higher up on the door
+	# that fills the bay (uxaudit10 #5: it took the door out, said "Took out a
+	# door"): the door kept, and why no window, with the way to take it out.
+	var doors: Array = (after.get("openings", []) as Array).filter(func(o: Dictionary) -> bool:
+		return str(o["kind"]) == "door")
+	if doors.is_empty():
+		return
+	var door: Dictionary = doors[0]
+	var count: int = (after.get("openings", []) as Array).size()
+	await _click_wall(after, int(door["leg"]), int(door["at"]) + 1, 4)
+	await _settle()
+	var kept: Array = _newest("wall").get("openings", [])
+	_ok(kept.size() == count and kept.any(func(o: Dictionary) -> bool: return str(o["kind"]) == "door")
+		and _house.refused.contains("over the door") and _house.refused.contains("11"),
+		"a click higher up on its door keeps the door, saying why no window (\"%s\"; %d openings)"
+		% [_house.refused, kept.size()], _house.refused)
+	await _picture("8_window_on_door")
+	await _click_wall(_newest("wall"), int(door["leg"]), int(door["at"]) + 1, 1)
+	await _settle()
+	var said: String = str(_house.page_state().get("said", ""))
+	_ok((_newest("wall").get("openings", []) as Array).size() == count - 1 and said.begins_with("Took out a door"),
+		"a click low on it takes it out, said so (\"%s\")" % said, _house.refused)
 
 
 ## Tested, the share's own check, on all the model: stands at every step,

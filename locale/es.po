@@ -21446,6 +21446,24 @@ msgstr "Gíralo como el brillo: haz clic en %s."
 msgid "Turn it to match the glow: click %s, or press %s."
 msgstr "Gíralo como el brillo: haz clic en %s o pulsa %s."
 
+msgid "Turn it once more: tap %s."
+msgstr "Gíralo una vez más: toca %s."
+
+msgid "Turn it once more: click %s."
+msgstr "Gíralo una vez más: haz clic en %s."
+
+msgid "Turn it once more: click %s, or press %s."
+msgstr "Gíralo una vez más: haz clic en %s o pulsa %s."
+
+msgid "Turn it %d more times: tap %s."
+msgstr "Gíralo %d veces más: toca %s."
+
+msgid "Turn it %d more times: click %s."
+msgstr "Gíralo %d veces más: haz clic en %s."
+
+msgid "Turn it %d more times: click %s, or press %s."
+msgstr "Gíralo %d veces más: haz clic en %s o pulsa %s."
+
 msgid "Tap the glowing brick to put yours there."
 msgstr "Toca el ladrillo que brilla para poner el tuyo ahí."
 
@@ -23054,6 +23072,12 @@ msgstr "Aquí no cabe una %s: %s"
 
 msgid "No %s here: a %s is there already"
 msgstr "Aquí no cabe una %s: ya hay una %s"
+
+msgid "No room for a window over the door: that needs a wall %d bricks high. Click low on the door to take it out"
+msgstr "No cabe una ventana sobre la puerta: hace falta un muro de %d ladrillos de alto. Haz clic abajo en la puerta para quitarla"
+
+msgid "No room for a window over the door: that needs a wall %d bricks high. Tap low on the door to take it out"
+msgstr "No cabe una ventana sobre la puerta: hace falta un muro de %d ladrillos de alto. Toca la puerta abajo para quitarla"
 
 msgctxt "opening"
 msgid "window"
