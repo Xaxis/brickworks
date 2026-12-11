@@ -709,6 +709,8 @@ func _skipped() -> void:
 func _offer_back() -> void:
 	_back_until = Time.get_ticks_msec() + BACK_MS
 	_tag.text = ""
+	# No step and no Skip: the head's empty row goes, the words at the top.
+	_callout.head.visible = false
 	_words.text = atr("The guide ended here: Help, Take the tour brings it back.")
 	_skip.visible = false
 	for button: Button in [_friend, _share, _keep]:
@@ -727,6 +729,7 @@ func _end_back() -> void:
 		return
 	_back_until = -1
 	_back.visible = false
+	_callout.head.visible = true
 	for button: Button in [_friend, _share, _keep]:
 		button.visible = true
 	_callout.foot.visible = false
