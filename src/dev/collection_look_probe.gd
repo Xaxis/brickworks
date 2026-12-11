@@ -27,6 +27,10 @@ var _main: Node
 var _out: String = ""
 var _tag: String = "dark"
 
+## The lists every place writes (ShopMenu.WORDS' keys): the parts list's Buy or
+## export, What do I need?'s and File › Export.
+const SHARED_LISTS: Array[String] = ["csv", "bricklink", "rebrickable", "pickabrick"]
+
 
 ## The deployment's set pictures, read from the vendor's downloads.
 class Stand extends ModelLibrary:
@@ -318,10 +322,20 @@ func _run() -> void:
 	for one: String in words:
 		every = every and list_rows.has(one)
 	_check("its rows are the one vocabulary: %s" % ", ".join(list_rows), every)
-	var shortfall: bool = not words.is_empty()
-	for one: String in words:
-		if one != words[0]:
-			shortfall = shortfall and need_rows.has(one)
+	# The four files every place writes, by the same names (docs-site/exports.md
+	# "Buy the parts": File › Export has the same four, What do I need? the
+	# same menu). The parts list's own Add to a BrickLink wanted list and Brick
+	# Owl wishlist (buyparts, 12-10) are its alone: read from WORDS as a whole,
+	# this check and File › Export's failed on every build since (reds21).
+	var shared: Array = []
+	if shop is GDScript:
+		var by_key: Dictionary = (shop as GDScript).get("WORDS") as Dictionary
+		for key: String in SHARED_LISTS:
+			if by_key.has(key):
+				shared.append(by_key[key])
+	var shortfall: bool = shared.size() == SHARED_LISTS.size()
+	for one: String in shared:
+		shortfall = shortfall and need_rows.has(one)
 	_check("What do I need?'s menu says the same words (%s)" % ", ".join(need_rows), shortfall)
 	_main.call("_toggle_parts")
 	await _frames(10)
@@ -350,8 +364,8 @@ func _run() -> void:
 				export_words.append(sub.get_item_text(at))
 			sub.hide()
 		popup.hide()
-	var file_has: bool = not words.is_empty()
-	for one: String in words:
+	var file_has: bool = shared.size() == SHARED_LISTS.size()
+	for one: String in shared:
 		file_has = file_has and export_words.has(one)
 	_check("File › Export says the same words: %s" % ", ".join(export_words), file_has)
 
