@@ -457,8 +457,8 @@ func show_state() -> void:
 ## The facts of the sub-assembly being edited, [count, size, weight], and
 ## its name on the block's head; empty, and "Model" on it, outside one.
 ## Worked out once a sub-assembly and change of the model, not every look,
-## and never in the frame that asks: a slice a frame from the next
-## ([method _walk_inside]), each row "…" until then. Walked and measured
+## and never in the frame that asks or the one after: a slice a frame from
+## then ([method _walk_inside]), each row "…" until then. Walked and measured
 ## where it was asked, it was 25 to 30 ms of the first click inside a
 ## sub-assembly of Orthanc or 10030-1 (clickfast, reds17).
 func _inside_facts() -> PackedStringArray:
@@ -488,7 +488,7 @@ func _inside_facts() -> PackedStringArray:
 
 ## The parts of the sub-assembly [param key] names walked and measured light
 ## slices a frame (FramePace.light, as SelectionFacts walks a big selection),
-## from the frame after the one that asked; then said. Left when another
+## from the second frame after the one that asked; then said. Left when another
 ## sub-assembly or model is asked for meanwhile.
 func _walk_inside(key: Array) -> void:
 	var world: BrickWorld = shell.world
@@ -497,12 +497,18 @@ func _walk_inside(key: Array) -> void:
 	var bricks: Array = []
 	var tally := ModelSize.Tally.new(shell.library)
 	var next: int = 0
+	# Not in the frame after the one that asked either, which is a click's
+	# own to a person (it outlines the part): from the one after that, as
+	# SelectionFacts starts.
+	var from_frame: int = Engine.get_process_frames() + 2
 	while next < all.size():
 		IdleDraw.keep_awake()
 		await get_tree().process_frame
 		if key != _inside_walking or not is_inside_tree() or shell.world != world \
 				or world.generation() != int(key[1]):
 			return
+		if Engine.get_process_frames() < from_frame:
+			continue
 		var pace: FramePace = FramePace.light()
 		while next < all.size() and not pace.due():
 			var until: int = mini(next + 64, all.size())
