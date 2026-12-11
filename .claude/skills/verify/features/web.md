@@ -75,6 +75,24 @@ plan with Claude as the client.
   is read before it ships. Proves it: the export log's
   `wasm_proxy_fix: build/web/index.wasm: mended 2 places` line, and
   `python3 tools/minitest.py tests/test_wasm_proxy_fix.py` (5 passed).
+  The web engine is our own template, not Godot's stock one (speed2,
+  2026-12-11): `tools/web/engine_template.sh build` builds both (threads and
+  no threads) from the pinned 4.7.2-stable source with Emscripten 4.0.20,
+  under heavy, into `~/.cache/brickworks/engine/templates/<key>/`, the key the
+  pins, the options and `tools/web/engine/profile.json` (Godot's build
+  profile: 21 modules and 7 options off, the scene and resource classes no
+  shipped file names). `tools/export.sh web` first runs `engine_template.sh
+  ensure`, which copies them to `build/engine/`, where both web presets'
+  `custom_template/release` point; with no cached build for the recipe the
+  export fails, naming `build`. A class the web engine is without, named
+  outright by a shipped script, would stop that script compiling on the web
+  (and the start with it): `python3 tools/web/engine_profile.py --check` and
+  `tests/test_engine_profile.py` hold every shipped script, scene and import
+  to the profile's `absent` list; name such a class by string
+  (`ClassDB.class_exists`, `is_class`), as `mesh_file.gd` does FBX and
+  `access_tree.gd` TouchScreenButton, or `--write` the profile again from the
+  engine source and build. Proves it: the export's wasm size line, and a
+  local export's studio (check.mjs, studiostart_flow).
   `--unit` (unit_preview.sh's) sets `OC_SIGNING_SECRET`, `OC_CONNECT_KEY`
   (orangecheck Connect's, 2026-10-24), `RESEND_API_KEY` and
   `ANTHROPIC_API_KEY` to nothing for that deployment alone, since it runs
