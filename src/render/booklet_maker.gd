@@ -565,6 +565,13 @@ func _part_pictures(stock: Inventory) -> Dictionary:
 				waiting.erase(id)
 	var lots: Dictionary = {}
 	var count: int = 0
+	# Every part's telling view set going on the workers at once, before the
+	# first is waited for (views_ahead).
+	var ahead: Dictionary = {}
+	for lot: Inventory.Lot in stock.lots:
+		if not ahead.has(lot.part_id):
+			ahead[lot.part_id] = library.mesh_for(lot.part_id)
+	views_ahead(ahead)
 	for lot: Inventory.Lot in stock.lots:
 		count += 1
 		if count % 10 == 1:
@@ -598,6 +605,7 @@ func _part_pictures(stock: Inventory) -> Dictionary:
 			_soon_then(func() -> void: lots[key] = made)
 			continue
 		await _soon(_part_picture.bind(lot, made, extent, from, lots))
+	settle_views()
 	_lap("parts sized")
 	await _soon(Callable(), 1)
 	await _keep_up(0)
@@ -641,16 +649,47 @@ func _part_picture(into: Array, lot: Inventory.Lot, made: Booklet.Lot, extent: R
 static func telling_view(part_id: String, part: Lbm.PartMesh) -> Vector3:
 	if not _views_of.has(part_id):
 		var views: Array[Vector3] = part_views()
-		var shown: PackedFloat32Array = telling_faces(part)
-		var best: int = 0
-		for n: int in shown.size():
-			if shown[n] > shown[best] * 1.001:
-				best = n
-		var box: Rect2 = BookletStudio.extent([part.bounds], BookletStudio.FRONT)
-		var clearly: bool = shown[best] >= shown[0] * TELLS_MORE \
-			and shown[best] - shown[0] >= box.get_area() * TELLS_SHARE
-		_views_of[part_id] = views[best] if clearly else views[0]
+		var shown: PackedFloat32Array
+		# Set going ahead on a worker (views_ahead): waited for, not worked out
+		# again here.
+		var going: Array = _views_going.get(part_id, [])
+		if not going.is_empty():
+			_views_going.erase(part_id)
+			WorkerThreadPool.wait_for_task_completion(int(going[0]))
+			shown = (going[1] as Array)[0]
+		if shown.size() != views.size():
+			shown = telling_faces(part)
+		_views_of[part_id] = _view_from(shown, part.bounds)
 	return _views_of[part_id]
+
+
+## The way [method telling_faces]' [param shown] says a part of [param bounds]
+## faces the reader.
+static func _view_from(shown: PackedFloat32Array, bounds: AABB) -> Vector3:
+	var views: Array[Vector3] = part_views()
+	var best: int = 0
+	for n: int in shown.size():
+		if shown[n] > shown[best] * 1.001:
+			best = n
+	var box: Rect2 = BookletStudio.extent([bounds], BookletStudio.FRONT)
+	var clearly: bool = shown[best] >= shown[0] * TELLS_MORE \
+		and shown[best] - shown[0] >= box.get_area() * TELLS_SHARE
+	return views[best] if clearly else views[0]
+
+
+## The workers' telling views that are done kept as views, their tasks let go:
+## every task is waited for once, and a part set going but never asked for
+## (views_ahead's guess at a model's parts) would hold its task.
+static func settle_views() -> void:
+	for part_id: String in _views_going.keys():
+		var going: Array = _views_going[part_id]
+		if not WorkerThreadPool.is_task_completed(int(going[0])):
+			continue
+		_views_going.erase(part_id)
+		WorkerThreadPool.wait_for_task_completion(int(going[0]))
+		var shown: PackedFloat32Array = (going[1] as Array)[0]
+		if shown.size() == part_views().size():
+			_views_of[part_id] = _view_from(shown, going[2])
 
 
 ## The two ways a part can face the reader in its parts box: as it stands
@@ -674,6 +713,49 @@ static func part_views() -> Array[Vector3]:
 ## drawn here, small and on the processor ([constant MEASURED] across), only
 ## for a part that has such faces.
 static func telling_faces(part: Lbm.PartMesh) -> PackedFloat32Array:
+	return _telling_faces_of(_arrays_of(part), part.bounds)
+
+
+## [param part]'s surfaces' arrays, read off the graphics card (the part's own
+## are not kept once its meshes are made): the main thread's.
+static func _arrays_of(part: Lbm.PartMesh) -> Array:
+	var out: Array = []
+	for surface: ArrayMesh in part.surfaces:
+		out.append(surface.surface_get_arrays(0))
+	return out
+
+
+## The telling views of [param parts] (part id -> PartMesh) not known yet set
+## going on the worker threads, each part's arrays read here first, on the main
+## thread: a lay-out then waits ([method telling_view]) only for what is not
+## done. On the corner shop they were 900 ms of the Booklet's first page, one
+## part after another, 25 of its 88 parts drawn small to measure their slants
+## at 30 ms each (reds12). Where there are no threads, nothing: each is worked
+## out as it is asked for, as before.
+static func views_ahead(parts: Dictionary) -> void:
+	if not OS.has_feature("threads"):
+		return
+	settle_views()
+	for part_id: String in parts:
+		var part: Lbm.PartMesh = parts[part_id]
+		if part == null or _views_of.has(part_id) or _views_going.has(part_id):
+			continue
+		var arrays: Array = _arrays_of(part)
+		var bounds: AABB = part.bounds
+		var into: Array = [PackedFloat32Array()]
+		var task: int = WorkerThreadPool.add_task(func() -> void:
+			into[0] = _telling_faces_of(arrays, bounds), false, "a part's telling view")
+		_views_going[part_id] = [task, into, bounds]
+
+
+## Part id -> [the worker's task, [what it found], its bounds], for [method
+## views_ahead]'s parts not yet asked for. The main thread's.
+static var _views_going: Dictionary = {}
+
+
+## [method telling_faces] of a part's [param arrays] and [param bounds]: any
+## thread.
+static func _telling_faces_of(arrays_list: Array, bounds: AABB) -> PackedFloat32Array:
 	var views: Array[Vector3] = part_views()
 	var shown := PackedFloat32Array()
 	shown.resize(views.size())
@@ -687,8 +769,9 @@ static func telling_faces(part: Lbm.PartMesh) -> PackedFloat32Array:
 	var most: float = 0.0
 	var could := PackedFloat32Array()
 	could.resize(views.size())
-	for surface: ArrayMesh in part.surfaces:
-		var arrays: Array = surface.surface_get_arrays(0)
+	for arrays: Array in arrays_list:
+		if arrays.size() <= Mesh.ARRAY_INDEX or arrays[Mesh.ARRAY_VERTEX] == null:
+			continue
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] \
 			if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
@@ -714,11 +797,11 @@ static func telling_faces(part: Lbm.PartMesh) -> PackedFloat32Array:
 		most = maxf(most, could[n])
 	# A part whose slanted faces could not fill enough of any picture to
 	# turn it for ([constant TELLS_SHARE]) is not drawn: most parts.
-	if most < BookletStudio.extent([part.bounds], BookletStudio.FRONT).get_area() * TELLS_SHARE:
+	if most < BookletStudio.extent([bounds], BookletStudio.FRONT).get_area() * TELLS_SHARE:
 		return shown
 	for n: int in views.size():
 		var turn: Basis = BookletStudio.basis_for(views[n])
-		var frame: Rect2 = BookletStudio.extent([part.bounds], views[n])
+		var frame: Rect2 = BookletStudio.extent([bounds], views[n])
 		var pixel: float = maxf(frame.size.x, frame.size.y) / MEASURED
 		if pixel <= 0.0:
 			continue

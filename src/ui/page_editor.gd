@@ -758,6 +758,27 @@ func _quick_want(indices: Array) -> void:
 		_quick.call("want", indices)
 
 
+## Until steps [param indices]' quick pictures are all drawn, a second at most,
+## or [param job] is cancelled; at once where none can be drawn.
+func _quick_in(indices: Array, job: Working.Job) -> void:
+	if _quick == null or indices.is_empty():
+		return
+	var until: int = Time.get_ticks_msec() + QUICK_FIRST_MS
+	while Time.get_ticks_msec() < until and not job.cancelled and is_inside_tree():
+		var all_in: bool = true
+		for index: int in indices:
+			if _quick.call("picture", index) == null:
+				all_in = false
+				break
+		if all_in:
+			return
+		await get_tree().process_frame
+
+
+## How long the booklet's own drawing waits for the page's quick pictures, ms.
+const QUICK_FIRST_MS := 1000
+
+
 ## The page shown's steps, by their places in the plan.
 func _page_indices() -> Array:
 	var out: Array = []
@@ -904,6 +925,13 @@ func _draw_pictures() -> void:
 	_quick_want(_page_indices())
 	var job := Working.Job.new()
 	_drawing = job
+	# The page's quick pictures in first: the booklet's own drawing sets its
+	# whole model on a stage of its own before its first picture, a second of
+	# the main thread on the corner shop, and the quick pictures waited
+	# behind it, 850 ms after the page was laid (reds12). A second at most.
+	await _quick_in(_page_indices(), job)
+	if job.cancelled or _drawing != job or not visible:
+		return
 	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker := BookletMaker.new()
 	maker.library = app.get("_library")
