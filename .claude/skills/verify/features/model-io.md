@@ -1075,6 +1075,15 @@ Whether what you built is still there tomorrow, and still means the same thing.
   ahmerge, each laid out a unit a point: `Main._match_screen_density` sets
   the window's scale on any change, not 1% or more, or a window moved a few
   units kept the units it came from, foldsfix),
+  `src/dev/appbar_probe.gd` (windowed, 1920x1080: the bar on one line at
+  1280, 1366, 1400, 1440, 1536, 1600, 1920 and 1024 x 768, 1180 x 820, with
+  1, 3 and 6 tabs, signed in and out, the Claude chip off and on, dark and
+  light, en and de; every control whole, inside the window, none over
+  another, Share and the account shown, each tab at its fair least
+  (`DocTabs.WORDS_LEAST`) or whole, a tab in ⌄ only once the search is its
+  picture; the chip's words go first (`ModelBar.chip_folded`); `--diag`
+  prints each control's width at 1536 with three tabs, `--quick` dark and
+  English alone; appbar, 12-11),
   `tools/web/doctabs_flow.mjs` (1280, 1024, 390;
   since tabfix every press is the pointer over the drawn control, then a
   click: first the strip's + twice and × three ways, a phone's sheet New and
