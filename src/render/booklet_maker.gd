@@ -29,6 +29,10 @@ signal wrote(piece: String)
 ## The steps worked out ([member plan]), before anything is laid out: the
 ## page editor draws its quick pictures of them meanwhile (PageEditor).
 signal planned(steps: Array)
+## Laying out alone ([member dry]): the pages laid so far, the newest last,
+## each time another is laid. Pages said are as they will stay: the page
+## editor shows the one it wants at once (PageEditor._lay_out).
+signal laid(pages: Array)
 
 ## The colours the pictures are laid on: see Booklet's stylesheet. A step's
 ## picture is laid on its page's colour as its designer set it up
@@ -87,6 +91,12 @@ var _wanted_lots: Dictionary = {}
 ## Lay the pages out and draw nothing ([method lay_out_only]): which steps
 ## go on which page, read in a moment where the pictures take minutes.
 var dry: bool = false
+## Laying out alone, the window is given a frame each time this many ms have
+## gone on it since the last ([signal laid]): the page editor's, so the page
+## it shows is drawn while the rest are laid out. 0, as a session's and a
+## probe's lay-out, lays every page out without a pause.
+var pace_ms: int = 0
+var _paced_at: int = 0
 var _world: BrickWorld
 ## The page the booklet is laid out on (BookletSheet.of the model).
 var _sheet: BookletSheet = BookletSheet.new()
@@ -220,6 +230,7 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 			GpuFence.let_go()
 		return ""
 	plan = steps
+	_lap("planned")
 	planned.emit(steps)
 	_say("Setting out %d steps…" % steps.size(), 0)
 	for index: int in steps.size():
@@ -322,11 +333,13 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 	var entries: Array[Booklet.Entry] = _entries(steps, lots)
 	_find_apart(entries)
 	_pull_out(entries)
+	_lap("entries")
 	var layout := Booklet.Layout.new(entries, 2,
 		int(BookletLooks.booklet(world).get("per_page", 0)), _sheet)
 	var pages: Array[Booklet.Page] = []
 	var decided: int = 0
 	var drawn: int = 0
+	_paced_at = Time.get_ticks_msec()
 	while not layout.done():
 		# The views of the steps the next page may take, a few at a time: the
 		# first page is drawn after its own steps are seen, not the booklet's.
@@ -353,6 +366,8 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 			pages.append(page)
 			for entry: Booklet.Entry in page.entries:
 				_adds(entry)
+			if pages.size() == 1:
+				_lap("first page")
 			if dry:
 				continue
 			for entry: Booklet.Entry in page.entries:
@@ -374,6 +389,17 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 				await _soon(_draw.bind(entry))
 		for page: Booklet.Page in some if cover != null else []:
 			_soon_then(func() -> void: _emit(Booklet.page_html(page, document)))
+		# Laid out alone, each page said as it is laid, and the window given
+		# a frame now and then ([member pace_ms]): the corner shop's first
+		# page was laid in 60 ms and then waited 600 ms more for the other
+		# 140 steps' pages before the page editor could show it (reds12).
+		if dry:
+			laid.emit(pages)
+			if pace_ms > 0 and Time.get_ticks_msec() - _paced_at >= pace_ms:
+				await get_tree().process_frame
+				_paced_at = Time.get_ticks_msec()
+				if _stopped():
+					return _forget_all()
 	await _soon(Callable(), 1)
 	await _keep_up(0)
 	_lap("steps drawn")
@@ -539,6 +565,13 @@ func _part_pictures(stock: Inventory) -> Dictionary:
 				waiting.erase(id)
 	var lots: Dictionary = {}
 	var count: int = 0
+	# Every part's telling view set going on the workers at once, before the
+	# first is waited for (views_ahead).
+	var ahead: Dictionary = {}
+	for lot: Inventory.Lot in stock.lots:
+		if not ahead.has(lot.part_id):
+			ahead[lot.part_id] = library.mesh_for(lot.part_id)
+	views_ahead(ahead)
 	for lot: Inventory.Lot in stock.lots:
 		count += 1
 		if count % 10 == 1:
@@ -572,6 +605,8 @@ func _part_pictures(stock: Inventory) -> Dictionary:
 			_soon_then(func() -> void: lots[key] = made)
 			continue
 		await _soon(_part_picture.bind(lot, made, extent, from, lots))
+	settle_views()
+	_lap("parts sized")
 	await _soon(Callable(), 1)
 	await _keep_up(0)
 	return lots
@@ -614,16 +649,47 @@ func _part_picture(into: Array, lot: Inventory.Lot, made: Booklet.Lot, extent: R
 static func telling_view(part_id: String, part: Lbm.PartMesh) -> Vector3:
 	if not _views_of.has(part_id):
 		var views: Array[Vector3] = part_views()
-		var shown: PackedFloat32Array = telling_faces(part)
-		var best: int = 0
-		for n: int in shown.size():
-			if shown[n] > shown[best] * 1.001:
-				best = n
-		var box: Rect2 = BookletStudio.extent([part.bounds], BookletStudio.FRONT)
-		var clearly: bool = shown[best] >= shown[0] * TELLS_MORE \
-			and shown[best] - shown[0] >= box.get_area() * TELLS_SHARE
-		_views_of[part_id] = views[best] if clearly else views[0]
+		var shown: PackedFloat32Array
+		# Set going ahead on a worker (views_ahead): waited for, not worked out
+		# again here.
+		var going: Array = _views_going.get(part_id, [])
+		if not going.is_empty():
+			_views_going.erase(part_id)
+			WorkerThreadPool.wait_for_task_completion(int(going[0]))
+			shown = (going[1] as Array)[0]
+		if shown.size() != views.size():
+			shown = telling_faces(part)
+		_views_of[part_id] = _view_from(shown, part.bounds)
 	return _views_of[part_id]
+
+
+## The way [method telling_faces]' [param shown] says a part of [param bounds]
+## faces the reader.
+static func _view_from(shown: PackedFloat32Array, bounds: AABB) -> Vector3:
+	var views: Array[Vector3] = part_views()
+	var best: int = 0
+	for n: int in shown.size():
+		if shown[n] > shown[best] * 1.001:
+			best = n
+	var box: Rect2 = BookletStudio.extent([bounds], BookletStudio.FRONT)
+	var clearly: bool = shown[best] >= shown[0] * TELLS_MORE \
+		and shown[best] - shown[0] >= box.get_area() * TELLS_SHARE
+	return views[best] if clearly else views[0]
+
+
+## The workers' telling views that are done kept as views, their tasks let go:
+## every task is waited for once, and a part set going but never asked for
+## (views_ahead's guess at a model's parts) would hold its task.
+static func settle_views() -> void:
+	for part_id: String in _views_going.keys():
+		var going: Array = _views_going[part_id]
+		if not WorkerThreadPool.is_task_completed(int(going[0])):
+			continue
+		_views_going.erase(part_id)
+		WorkerThreadPool.wait_for_task_completion(int(going[0]))
+		var shown: PackedFloat32Array = (going[1] as Array)[0]
+		if shown.size() == part_views().size():
+			_views_of[part_id] = _view_from(shown, going[2])
 
 
 ## The two ways a part can face the reader in its parts box: as it stands
@@ -647,6 +713,49 @@ static func part_views() -> Array[Vector3]:
 ## drawn here, small and on the processor ([constant MEASURED] across), only
 ## for a part that has such faces.
 static func telling_faces(part: Lbm.PartMesh) -> PackedFloat32Array:
+	return _telling_faces_of(_arrays_of(part), part.bounds)
+
+
+## [param part]'s surfaces' arrays, read off the graphics card (the part's own
+## are not kept once its meshes are made): the main thread's.
+static func _arrays_of(part: Lbm.PartMesh) -> Array:
+	var out: Array = []
+	for surface: ArrayMesh in part.surfaces:
+		out.append(surface.surface_get_arrays(0))
+	return out
+
+
+## The telling views of [param parts] (part id -> PartMesh) not known yet set
+## going on the worker threads, each part's arrays read here first, on the main
+## thread: a lay-out then waits ([method telling_view]) only for what is not
+## done. On the corner shop they were 900 ms of the Booklet's first page, one
+## part after another, 25 of its 88 parts drawn small to measure their slants
+## at 30 ms each (reds12). Where there are no threads, nothing: each is worked
+## out as it is asked for, as before.
+static func views_ahead(parts: Dictionary) -> void:
+	if not OS.has_feature("threads"):
+		return
+	settle_views()
+	for part_id: String in parts:
+		var part: Lbm.PartMesh = parts[part_id]
+		if part == null or _views_of.has(part_id) or _views_going.has(part_id):
+			continue
+		var arrays: Array = _arrays_of(part)
+		var bounds: AABB = part.bounds
+		var into: Array = [PackedFloat32Array()]
+		var task: int = WorkerThreadPool.add_task(func() -> void:
+			into[0] = _telling_faces_of(arrays, bounds), false, "a part's telling view")
+		_views_going[part_id] = [task, into, bounds]
+
+
+## Part id -> [the worker's task, [what it found], its bounds], for [method
+## views_ahead]'s parts not yet asked for. The main thread's.
+static var _views_going: Dictionary = {}
+
+
+## [method telling_faces] of a part's [param arrays] and [param bounds]: any
+## thread.
+static func _telling_faces_of(arrays_list: Array, bounds: AABB) -> PackedFloat32Array:
 	var views: Array[Vector3] = part_views()
 	var shown := PackedFloat32Array()
 	shown.resize(views.size())
@@ -660,8 +769,9 @@ static func telling_faces(part: Lbm.PartMesh) -> PackedFloat32Array:
 	var most: float = 0.0
 	var could := PackedFloat32Array()
 	could.resize(views.size())
-	for surface: ArrayMesh in part.surfaces:
-		var arrays: Array = surface.surface_get_arrays(0)
+	for arrays: Array in arrays_list:
+		if arrays.size() <= Mesh.ARRAY_INDEX or arrays[Mesh.ARRAY_VERTEX] == null:
+			continue
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] \
 			if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
@@ -687,11 +797,11 @@ static func telling_faces(part: Lbm.PartMesh) -> PackedFloat32Array:
 		most = maxf(most, could[n])
 	# A part whose slanted faces could not fill enough of any picture to
 	# turn it for ([constant TELLS_SHARE]) is not drawn: most parts.
-	if most < BookletStudio.extent([part.bounds], BookletStudio.FRONT).get_area() * TELLS_SHARE:
+	if most < BookletStudio.extent([bounds], BookletStudio.FRONT).get_area() * TELLS_SHARE:
 		return shown
 	for n: int in views.size():
 		var turn: Basis = BookletStudio.basis_for(views[n])
-		var frame: Rect2 = BookletStudio.extent([part.bounds], views[n])
+		var frame: Rect2 = BookletStudio.extent([bounds], views[n])
 		var pixel: float = maxf(frame.size.x, frame.size.y) / MEASURED
 		if pixel <= 0.0:
 			continue
@@ -2099,9 +2209,12 @@ func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
 ## act gets its frames; Ctrl+K took 80 s to open while the corner shop's
 ## steps were drawn. A render being drawn (StudioRender.drawing) is waited
 ## for the same way. A page laid out by hand ([member only]) is what the
-## person is looking at, and is drawn at once.
+## person is looking at, and is drawn at once. So is a lay-out alone ([member
+## dry]): it draws nothing, and it is the Booklet's page the person just
+## pressed for (PageEditor), which waited out the press itself, 1.5 s of
+## Wake.ACTING_MS, before its parts were sized (reds12).
 func _idle_turn() -> void:
-	while only.is_empty() and (Wake.acting() or StudioRender.drawing > 0) and not _stopped():
+	while only.is_empty() and not dry and (Wake.acting() or StudioRender.drawing > 0) and not _stopped():
 		await get_tree().process_frame
 
 

@@ -3,6 +3,7 @@
 //
 //   node tools/web/app_a11y_flow.mjs --url=<preview>/app --bypass=… --out=DIR
 //   node tools/web/app_a11y_flow.mjs --url=http://127.0.0.1:9063/ --out=shots/app_a11y
+//   node tools/web/app_a11y_flow.mjs --url=… --size=844x390 --throttle=6   (one size, a slow CPU)
 //
 // At 1280 x 800 by the mouse, then at 390 x 844 and 844 x 390 at 3x by a
 // finger (the phone layout, PhoneShell): Settings (the comma key), Interface
@@ -52,13 +53,22 @@ const check = (line, passed) => {
 const SIZES = ["85%", "100%", "115%", "130%", "150%"];
 
 const browser = await launch();
+// --size=844x390 runs one size alone; --throttle=<n> slows each page's CPU n
+// times (Chromium's Emulation.setCPUThrottlingRate), as a loaded box does:
+// rel-m430's and rel-m434's 150% reds came only under load.
+const ALL = [[1280, 800, false], [390, 844, true], [844, 390, true]];
+const throttle = Number(args.throttle || 1);
 
-for (const [width, height, phone] of [[1280, 800, false], [390, 844, true], [844, 390, true]]) {
+for (const [width, height, phone] of ALL.filter(([w, h]) => !args.size || args.size === `${w}x${h}`)) {
   console.log(`\n${width} x ${height}${phone ? " at 3x, by a finger" : ", by the mouse"}`);
   const context = await browser.newContext(phone
     ? { viewport: { width, height }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
     : { viewport: { width, height } });
   const page = await context.newPage();
+  if (throttle > 1) {
+    const slow = await context.newCDPSession(page);
+    await slow.send("Emulation.setCPUThrottlingRate", { rate: throttle });
+  }
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
   page.on("console", (m) => {
@@ -183,13 +193,53 @@ for (const [width, height, phone] of [[1280, 800, false], [390, 844, true], [844
     const done = await where("settings_done", 10);
     if (done) await hit(done);
     await page.waitForTimeout(2500);
+    // Done heard and Settings gone, and the app's controls then holding
+    // still, before anything is measured. A new size lays the whole app out
+    // again, and under load (rel-m430, rel-m434) the page still had Settings'
+    // controls from the telling before Done was heard: its sections and
+    // reduce_motion read as clipped in a 192-tall list, where a person sees
+    // the studio, and a check alone at a calm moment passed.
+    await closed("settings_done");
+    await settled();
     return true;
+  };
+
+  // Until the app no longer tells the page about [name]: the dialog it
+  // belongs to has heard its close. Its next telling may come seconds after
+  // the press while a frame is slow, so it is waited for, never assumed.
+  const closed = async (name, seconds = 60) => {
+    for (let n = 0; n < seconds * 4; n++) {
+      if (!(await controls())[name]) return true;
+      await page.waitForTimeout(250);
+    }
+    console.log(`  --    ${name} still told after ${seconds} s`);
+    return false;
+  };
+  // The controls as told unchanged for 2.5 s: longer than the app's telling
+  // at rest (Main.TELL_RESTING_MS, 2 s), so two tellings at least agree, and
+  // a layout still settling has moved something between them.
+  const settled = async (seconds = 30) => {
+    let was = JSON.stringify(await controls());
+    let since = Date.now();
+    const until = Date.now() + seconds * 1000;
+    while (Date.now() < until) {
+      await page.waitForTimeout(500);
+      const now = JSON.stringify(await controls());
+      if (now !== was) {
+        was = now;
+        since = Date.now();
+      } else if (Date.now() - since >= 2500) {
+        return JSON.parse(now);
+      }
+    }
+    console.log(`  --    the controls still moving after ${seconds} s`);
+    return JSON.parse(was);
   };
 
   const sized = {};
   const measured = async (size, what = "") => {
     if (!(await choose(size))) return;
-    const now = await controls();
+    const now = await settled();
     const shown = Object.entries(now);
     sized[size] = now[mark] ? now[mark].h : 0;
     await picture(`${height}_${size.replace("%", "")}${what ? `_${what}` : ""}`);

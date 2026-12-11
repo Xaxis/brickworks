@@ -30,6 +30,11 @@ var _more: Button
 ## Each level's path, the model's "" first, as the path shows them.
 var _levels: PackedStringArray = []
 var _more_to: String = ""
+## Whether the copies' words have something to say (copies follow the level
+## being edited); shown only where they fit whole ([method _fit_path]).
+var _copies_wanted: bool = false
+## Room the copies' words are given over their own width, in units.
+const COPIES_SLACK := 4.0
 
 
 func _ready() -> void:
@@ -43,9 +48,22 @@ func _ready() -> void:
 	if theme_type_variation.is_empty():
 		theme_type_variation = &"Notice"
 	size_flags_horizontal = Control.SIZE_FILL
+	# The row in a room that asks for no width: the bar is never wider than
+	# the column it heads. In a 390 window with the parts panel open the
+	# model's column is 90 across, and the bar's Done and its margins asked
+	# 98, so the column, the app bar and the status bar stood past the
+	# window's edge (room_steady, reds12). That narrow, the row's end is cut
+	# rather than the window's.
+	var room := ScrollContainer.new()
+	room.name = "AssemblyRoom"
+	room.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	room.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	room.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(room)
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"ButtonRow"
-	add_child(row)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.add_child(row)
 	# The path takes the room Done leaves and gives way at its right, the
 	# level being edited scrolled into sight: Done is never pushed off, at
 	# 150% on a phone either (wingreview3 F5: 264 units in a window of 232).
@@ -71,7 +89,16 @@ func _ready() -> void:
 	_copies = Label.new()
 	_copies.theme_type_variation = &"StatusText"
 	_copies.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_copies.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_copies.mouse_filter = Control.MOUSE_FILTER_PASS
+	# Its words ask the row for no width (clipped): they take what the path
+	# leaves, shown whole or not at all, the tooltip saying them either way
+	# (_fit_path). Asked for in full they held the model's column 485 wide in
+	# a 390 window with the parts panel open beside it, the app bar and the
+	# status bar past the window's edge (room_steady, reds12).
+	_copies.clip_text = true
+	_copies.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_copies.size_flags_stretch_ratio = 0.0
 	row.add_child(_copies)
 	_done = Look.strip_button("Done", false)
 	_done.name = "AssemblyDone"
@@ -123,7 +150,11 @@ func _show(path: String) -> void:
 	var copies: int = assemblies.copies_of(path).size()
 	# Whole lines, each with an entry in every language (langsweep).
 	_copies.text = "" if copies == 0 else ("its copy follows" if copies == 1 else "%d copies follow" % copies)
-	_copies.visible = copies > 0
+	# Shown once the path is fitted and they fit whole beside it (_fit_path):
+	# shown here first, with no room of their own yet, they were a word cut to
+	# one unit (wide150).
+	_copies.visible = false
+	_copies_wanted = copies > 0
 	tooltip_text = ("What you put down goes into it, and a click takes one part of it. "
 		+ "Every other copy is changed with it, mirrored where it is mirrored. "
 		+ "Esc or Done when finished.")
@@ -142,7 +173,10 @@ func _show(path: String) -> void:
 func _fit_path() -> void:
 	if _path == null or not is_instance_valid(_more) or _path_view.size.x <= 0.0:
 		return
-	var room: float = _path_view.size.x
+	# The room the path and the copies' words share: both ask the row for no
+	# width, so it is the bar's less Done's, whatever either shows.
+	var row_gap: float = float((_path_view.get_parent() as Control).get_theme_constant(&"separation"))
+	var room: float = _path_view.size.x + (_copies.size.x + row_gap if _copies.visible else 0.0)
 	var gap: float = float(_path.get_theme_constant(&"separation"))
 	# The levels and the "›" before each, as _show laid them: [level, "›",
 	# level, …], after "…".
@@ -182,6 +216,26 @@ func _fit_path() -> void:
 		var above: String = Assemblies.label(_more_to) if not _more_to.is_empty() \
 			else str(model_name.call()).strip_edges()
 		_more.tooltip_text = tr("Back to %s") % (above if not above.is_empty() else tr("Model"))
+	# The copies' words in what the path leaves, whole or not at all: the
+	# path's room and theirs set by the row's stretch, which asks for no
+	# width, so the bar is never wider than the model's column (reds12).
+	var path_wide: float = -gap
+	for n: int in drawn.size():
+		if drawn[n].visible:
+			path_wide += widths[n] + gap
+	if _more.visible:
+		path_wide += more_wide
+	var font: Font = _copies.get_theme_font(&"font")
+	var words: float = ceilf(font.get_string_size(tr(_copies.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
+		_copies.get_theme_font_size(&"font_size")).x) if font != null else 0.0
+	# A few units over their own width, so the row's rounding never trims the
+	# last letter to an ellipsis.
+	words += COPIES_SLACK
+	var fits: bool = _copies_wanted and room - maxf(path_wide, 0.0) - row_gap >= words
+	_copies.visible = fits
+	var for_words: float = roundf(words) if fits else 0.0
+	_copies.size_flags_stretch_ratio = for_words
+	_path_view.size_flags_stretch_ratio = maxf(roundf(room - row_gap - for_words), 1.0) if fits else 1.0
 	_to_end.call_deferred()
 
 

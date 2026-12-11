@@ -2082,7 +2082,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   finger on the list the app says it is in (its `list` rect: Settings'
   sections down the dialog's left at 844 x 390 and 150% stood still under
   a drag at the screen's middle, rel-m401), dragging the list by its words: a field keeps a press for itself,
-  Godot's LineEdit, so a list dragged by its key field does not move), and whether a
+  Godot's LineEdit, so a list dragged by its key field does not move; each
+  size measured once Settings' Done is heard and the controls have held
+  still across two tellings, 2.5 s: under load rel-m430 and rel-m434 read the
+  closing Settings' rows as clipped, reds12; `--size=844x390 --throttle=N`
+  runs one size on a slowed CPU), and whether a
   screen reader in the browser hears the app: it does not, Godot builds no
   AccessKit for the web). Orca on the desktop: in a private
   `dbus-run-session` (never the owner's bus) start an Xvfb,
@@ -2871,7 +2875,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   all fit, those nearest the model give way to "…", back to the level above
   the first shown, or with no room for that the level being edited alone,
   never a level cut at the room's edge: `_fit_path`,
-  `wide150_probe` inside the wing at 150%, reds7), the model staying where it was
+  `wide150_probe` inside the wing at 150%, reds7; the copies' words take what
+  the path leaves, whole or not at all, and the bar's row stands in a room
+  that asks for no width, so the bar is never wider than the model's column:
+  at 390 with the parts panel open it held the column 485 wide, then 398,
+  `room_steady_probe` inside the wing, reds12), the model staying where it was
   under the pointer, so a second double-click there goes a level deeper
   (view.md's `centred on the model's column`), a click takes one part, a part put
   down goes into it — and `Esc` steps out a level. The parts bin searched for a
