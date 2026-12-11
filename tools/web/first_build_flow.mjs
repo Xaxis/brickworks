@@ -244,7 +244,13 @@ for (const spec of SIZES) {
         again.step >= at && again.kept === "" && again.glow && again.glow.w > 0, JSON.stringify(again));
       await v.shot("brought_back");
       // And built on from there (uxaudit9 #1): at 1440 the part put down after Bring it back took the card, the
-      // glow and the guide away with nothing said, as uxaudit8 #1's first part had.
+      // glow and the guide away with nothing said, as uxaudit8 #1's first part had. The part put down while the
+      // guide was ended went where the pointer was, not where the glow pulls it: the card says to take it back
+      // (Undo), and a person does.
+      if ((await v.guide()).lesson === "astray") {
+        await v.page.keyboard.press("Control+z");
+        await v.until(v.guide, (s) => s.lesson !== "astray", 6);
+      }
       const g = await ready(v, again.step);
       const b1 = (await v.state()).bricks || 0;
       if (g.glow && g.glow.w > 0) await v.pressAt({ x: g.glow.x, y: g.glow.y });

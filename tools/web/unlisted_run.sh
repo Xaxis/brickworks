@@ -25,6 +25,15 @@ UNLISTED_OWNER_EMAIL="$links" MASTER_EMAIL="$master" node tools/web/relay_server
 relay=$!
 trap 'kill $relay 2>/dev/null' EXIT
 for _ in $(seq 1 120); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; read -t 0.5 <> <(:) || true; done
+# One link made first, as a deployment's function has made one before a person's: a fresh relay's first publish
+# reads the parts table and the library's index (4 s more than the next, measured 12-11), which no flow is about.
+node --input-type=module -e "
+  import { randomBytes } from 'node:crypto';
+  const r = await fetch('http://127.0.0.1:$port/api/share?op=unlisted', { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ claim: randomBytes(32).toString('hex'),
+    name: 'Warm the relay', model: '0 Warm\n0 Name: warm.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n' }) });
+  console.log('unlisted_run: the relay warmed by one link (' + r.status + ')');
+" 2>&1 | tail -1
 failed=0
 shared=0
 for flow in "${flows[@]}"; do

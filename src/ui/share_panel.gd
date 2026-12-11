@@ -435,6 +435,8 @@ var _list_sign_in: LinkButton
 ## The deployment said sharing with no account is not open there (503, its
 ## SQL not applied): Sign in to publish is the door again, as before.
 var _guest_closed: bool = false
+## While a quick publish takes its pictures: its card cut from the one take.
+var _quick_pictures: bool = false
 
 
 func setup() -> void:
@@ -2045,7 +2047,9 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	var quick: bool = _quick or (unlisted and store.share_id.is_empty())
 	if not quick:
 		_status.text = "Taking its picture…"
+	_quick_pictures = quick
 	var pictures: Dictionary = await _pictures()
+	_quick_pictures = false
 	if _not_on(press, name):
 		return ""
 	var png: PackedByteArray = pictures["png"]
@@ -2580,7 +2584,11 @@ func _pictures() -> Dictionary:
 		return {"png": png_hero, "cutout": _png_under(shot), "thumb": thumb_hero, "hero": true}
 	var png: PackedByteArray = _png_under(card)
 	var cutout: PackedByteArray = _png_under(shot)
-	var thumb: PackedByteArray = _card_bytes(await picture.take(THUMB * 2), false)
+	# A quick publish (an ask's, a stranger's first link: uxfixW) cuts its card
+	# from the picture it took, never drawing the model a second time: on a
+	# browser's software renderer a take and its read-back are seconds.
+	var thumb: PackedByteArray = _card_bytes(_covered(shot, THUMB * 2), false) if _quick_pictures \
+		else _card_bytes(await picture.take(THUMB * 2), false)
 	return {"png": png, "cutout": cutout, "thumb": thumb}
 
 
