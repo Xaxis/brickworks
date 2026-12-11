@@ -5,7 +5,7 @@
 ##
 ## The owner asked that a person can search in the library (2026-10-29). A
 ## stand-in store and gallery (tools/web/serve.py --library
-## tests/fixtures/library, on port 8934: library_probe's is 8901, so the
+## tests/fixtures/library, on port 8934 or the next free: library_probe's is 8901, so the
 ## two can run at once) play eight sets and three community models, and
 ## BRICKWORKS_API points this app at it.
 ##
@@ -76,16 +76,24 @@ func _run() -> void:
 	# Gone with this run however it ends (PDEATHSIG): OS.create_process starts
 	# it in a session of its own, so a run the watchdog ended left it on the
 	# port, and the next run's own could not start and talked to it (reds19's
-	# 17 FAILs on pre261, 12-11).
-	_server = OS.create_process("setpriv", ["--pdeathsig", "TERM", "python3",
-		ProjectSettings.globalize_path("res://tools/web/serve.py"), fixture, str(PORT), "--library", fixture,
-		"--omr", ProjectSettings.globalize_path("res://vendor/omr/files")])
-	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:%d" % PORT)
-	await create_timer(1.5).timeout
-	if _server <= 0 or not OS.is_process_running(_server):
-		_check("the stand-in store started on port %d (not: it is taken, or serve.py failed above)" % PORT, false)
+	# 17 FAILs on pre261, 12-11). A port another run holds (a base and a
+	# branch run at once) is passed for the next: serve.py ends at once when
+	# it cannot bind.
+	var port: int = 0
+	for tried: int in range(PORT, PORT + 10):
+		_server = OS.create_process("setpriv", ["--pdeathsig", "TERM", "python3",
+			ProjectSettings.globalize_path("res://tools/web/serve.py"), fixture, str(tried), "--library", fixture,
+			"--omr", ProjectSettings.globalize_path("res://vendor/omr/files")])
+		await create_timer(1.5).timeout
+		if _server > 0 and OS.is_process_running(_server):
+			port = tried
+			break
+	if port == 0:
+		_check("the stand-in store started on one of ports %d to %d (serve.py said why above)" % [PORT, PORT + 9],
+			false)
 		_done()
 		return
+	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:%d" % port)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
