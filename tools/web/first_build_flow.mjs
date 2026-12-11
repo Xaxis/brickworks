@@ -12,6 +12,7 @@
 //   ... --parts=2                              parts put down at each size (the default)
 //   ... --skip-at=1                            Skip pressed at part 1 instead, nothing down yet (uxaudit9 #1)
 //   ... --walk                                 first, uxaudit8's walk's own presses, for the record (below)
+//   ... --to-end                               also the whole house at 1440 dark to its Save card (uxaudit10 #1)
 //
 // At each size, in a browser of its own with nothing kept:
 //   1. the welcome's first door: the card says "Part 1 of 8", its glow drawn on the plate;
@@ -247,6 +248,49 @@ for (const spec of SIZES) {
         + `kept "${now.kept}")`, Boolean(next), JSON.stringify(now));
       await v.shot("after_back_next_part");
     } else check(`${tag}: Bring it back on the card after Skip`, false);
+  }
+  await v.context.close().catch(() => {});
+}
+
+// --to-end (uxaudit10 #1): the whole guided house at 1440 dark, every lesson done as its card asks (the tile, the
+// colour, R to turn, Ctrl+Z, the part put back), to its last card: Save. That card is where a stranger's first
+// house is kept or not (in 28 days to 12-10: 17 put a part down, 1 saved), and it asked them to "click the dot
+// on its tab", a 10 px dot in the tab strip, with no button on the card. Asked: a Save on the card itself, its
+// press keeping the house, and within 10 s the end card's Share it. No check walked past part 6 before.
+if (args["to-end"]) {
+  console.log("\n== to the end: all eight parts and the Save card, 1440 x 900 dark");
+  const v = await firstVisit(1440, 900, "dark", "end_1440_dark");
+  if (check("end: the welcome offers Build your first model", Boolean(v.door)) && await v.press("welcome_guide")) {
+    await v.until(v.guide, (g) => g.step === 1 && g.glow && g.glow.w > 0, 60);
+    const began = Date.now();
+    let g = await v.guide();
+    for (let tries = 0; tries < 60 && Date.now() - began < 480000 && g.step > 0 && g.lesson !== "save"; tries++) {
+      if (g.lesson === "pick" || g.lesson === "colour") g = await ready(v, g.step);
+      else if (g.lesson === "turn") {
+        await v.page.keyboard.press("r");
+        await v.until(v.guide, (s) => s.lesson !== "turn", 4);
+      } else if (g.lesson === "undo") {
+        await v.page.keyboard.press("Control+z");
+        await v.until(v.guide, (s) => s.lesson !== "undo", 6);
+      } else if (g.glow && g.glow.w > 0) {
+        const b0 = (await v.state()).bricks || 0;
+        await v.pressAt({ x: g.glow.x, y: g.glow.y });
+        await v.until(v.state, (s) => (s.bricks || 0) !== b0, 10);
+      } else await v.page.waitForTimeout(1000);
+      g = await v.guide();
+    }
+    await v.shot("save_card");
+    check(`end: all eight parts down and the Save card up ("${g.words}")`, g.lesson === "save", JSON.stringify(g));
+    if (g.lesson === "save") {
+      const named = await v.controls();
+      check(`end: the Save card holds a Save of its own (first_build_save), not only "${g.words}"`,
+        Boolean(named.first_build_save), Object.keys(named).filter((k) => /^first_build_/.test(k)).join(" "));
+      if (named.first_build_save) await v.press("first_build_save", 5);
+      else await v.page.keyboard.press("Control+s");
+      const end = await v.until(v.controls, (c) => c.first_build_share, 10);
+      check("end: within 10 s of the save the end card offers Share it", Boolean(end));
+      await v.shot("end_card");
+    }
   }
   await v.context.close().catch(() => {});
 }
