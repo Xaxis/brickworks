@@ -8526,8 +8526,11 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 			packed)
 		if not kept.is_empty():
 			_tell_page_wrote(kept, FileAccess.get_file_as_bytes(kept))
-		# A browser asked to keep the person's models, now that there are some.
-		StorageKeep.ask()
+		# A browser asked to keep the person's models, now that there are some;
+		# never at the studio's own keeping (KeepByName), where Firefox's
+		# question would come out of nowhere at a pause (the lead, 12-11).
+		if not keeping_by_name:
+			StorageKeep.ask()
 		kept_save.emit(path)
 	# Last, as what this call wrote: a write the signal led to is not it.
 	if keep:
