@@ -29,20 +29,22 @@ failed=0
 shared=0
 for flow in "${flows[@]}"; do
   mkdir -p "$out/$flow"
+  code=0
   case "$flow" in
     share) node tools/web/share_flow.mjs --signed-out --url="http://127.0.0.1:$port/app" --links-owner="$links" \
-             --master="$master" --out="$out/$flow" > "$out/$flow/run.log" 2>&1; shared=1 ;;
+             --master="$master" --out="$out/$flow" > "$out/$flow/run.log" 2>&1 || code=$? ;;
     first_build) node tools/web/first_build_flow.mjs --to-end --sizes=1024x768:light --url="http://127.0.0.1:$port" \
-             --out="$out/$flow" > "$out/$flow/run.log" 2>&1 ;;
+             --out="$out/$flow" > "$out/$flow/run.log" 2>&1 || code=$? ;;
     tabsfloor) node tools/web/tabsfloor_flow.mjs --url="http://127.0.0.1:$port/app" --out="$out/$flow" \
-             > "$out/$flow/run.log" 2>&1 ;;
+             > "$out/$flow/run.log" 2>&1 || code=$? ;;
     *) echo "unlisted_run: no flow $flow"; continue ;;
   esac
-  code=$?
+  # share_flow deletes the links' account at its end: a flow after it would make it again.
+  [ "$flow" = share ] && shared=1 || shared=0
   echo "$flow: exit $code ($(tail -1 "$out/$flow/run.log"))"
   [ $code -ne 0 ] && failed=1
 done
-# Without share_flow, the links' account (and its test links) is taken down here.
+# Unless share_flow ran last, the links' account (and its test links) is taken down here.
 if [ $shared -eq 0 ]; then
   node --input-type=module -e "
     import { deleteAccount, mintSession } from './tools/web/session.mjs';
