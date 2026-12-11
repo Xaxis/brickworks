@@ -380,16 +380,18 @@ try {
     check(`...that view a picture of the model, not one colour (its pixels' spread ${spreadView}; the draft's `
       + `${spreadDraft})`, (spreadView === null && landed && landed.ms < 1000) || (spreadView !== null && spreadView > 8));
     await press("render_close");
-    await page.focus("canvas").catch(() => {});
-    await page.keyboard.press("Alt+Shift+W");
+    // The shown tab's own × (doctabs_flow's doc_close), as a person closes it.
+    await clickStill(page, "doc_close", { after: 1100 });
     let back = null;
+    let now = {};
     for (let n = 0; n < 120 && !back; n++) {
-      const now = await page.evaluate(() => window.brickworksState || {});
-      if (now.tabs && now.tabs.asking) await press("close_discard");
+      now = await page.evaluate(() => window.brickworksState || {});
+      if (now.tabs && now.tabs.asking) await clickStill(page, "close_discard", { after: 1100 });
       if (now.bricks === car) back = now;
       else await page.waitForTimeout(500);
     }
-    check(`its tab closed, back to the car (${back ? back.bricks : "not"} parts)`, Boolean(back));
+    check(`its tab closed, back to the car (${back ? back.bricks : `not: ${now.bricks} parts, the car ${car}`} parts)`,
+      Boolean(back));
     await page.waitForTimeout(3000);
     await resetStall();
   }
