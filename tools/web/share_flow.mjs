@@ -257,8 +257,13 @@ if (args["signed-out"]) {
     await page.waitForTimeout(Number(args.load || 15000));
     const signedOut = await page.evaluate(() => (window.brickworksAccount || {}).state || "");
     check(`nobody signed in ("${signedOut}")`, signedOut !== "signed_in");
-    await press(page, "tool_share");
+    // Timed from the click itself, the pointer brought over Share first as a person's is.
+    const shareAt = await until(page, () => (window.brickworksControls || {}).tool_share, "Share on the top bar", 60);
+    await page.mouse.move(shareAt.x - 12, shareAt.y + 8);
+    await page.mouse.move(shareAt.x, shareAt.y, { steps: 4 });
+    await page.waitForTimeout(400);
     const began = Date.now();
+    await page.mouse.click(shareAt.x, shareAt.y);
     const panel = await until(page, () => {
       const p = (window.brickworksShare || {}).panel || {};
       return /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.state === "published" ? p : null;
@@ -267,7 +272,11 @@ if (args["signed-out"]) {
     check(`a. one press of Share, signed out: a link within 10 s (${panel ? panel.url : "none"}, ${took} s)`,
       Boolean(panel) && took <= 10);
     unlistedId = panel ? String(panel.id || "") : "";
-    const named = await controls(page);
+    // The page is told the panel's controls every 2 s at rest: read once it has been.
+    const named = await until(page, () => {
+      const c = window.brickworksControls || {};
+      return c.share_copy_link && c.share_list_sign_in ? c : null;
+    }, "Copy link and the line under it", 8).catch(() => controls(page));
     check(`a. its first line says what happens ("${panel?.intro}")`,
       panel?.intro === "A link anyone with it can open. Not listed anywhere.");
     check("a. Copy link beside it, and \"List it in the gallery: sign in\" under it, with no sign-in asked",
@@ -336,9 +345,9 @@ if (args["signed-out"]) {
       const again = await (await fetch(`${site}/m/${unlistedId}?fresh=${Date.now()}`, { headers })).text();
       const named = await (await fetch(`${site}/api/share?op=page&id=${unlistedId}&fresh=${Date.now()}`, { headers })).text()
         .catch(() => "");
+      // A designer is named by their profile (model.by: a byline and "More by"); the links' account has none.
       check("c. its page names no designer and shows none of the links' account's other links",
-        !ids.some((one) => again.includes(one) || named.includes(one)) && !/href="\/u\//.test(again.split("<footer")[0]
-          .split("</header>").slice(1).join("")));
+        !ids.some((one) => again.includes(one) || named.includes(one)) && !/more-by|More by/.test(again));
     }
 
     console.log("the console lists it, newest first");

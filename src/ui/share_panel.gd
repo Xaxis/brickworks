@@ -2038,8 +2038,11 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	var revision: int = store.world.revision
 	_follow_enter()
 	_progress.disabled = true
-	# An ask's publish says the ask, as it was said at the press.
-	var quick: bool = _quick
+	# An ask's publish says the ask, as it was said at the press. A stranger's
+	# first link (uxfixW) goes up as quickly too, with no steps carried and no
+	# tests: the link in seconds is the point, its viewer works the steps out
+	# as an old link's does, and Update the link carries and tests them.
+	var quick: bool = _quick or (unlisted and store.share_id.is_empty())
 	if not quick:
 		_status.text = "Taking its picture…"
 	var pictures: Dictionary = await _pictures()
@@ -2239,10 +2242,10 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	# Whether it is marked Tested, or which test it failed and why: a note
 	# to its designer, which nobody else is shown.
 	var kept: Variant = said.get("tested")
-	tested_said = "Not tested yet: Publish tests it." if quick else Tested.words(tested)
+	tested_said = ("" if unlisted else "Not tested yet: Publish tests it.") if quick else Tested.words(tested)
 	if kept is Dictionary and not bool((kept as Dictionary).get("kept", false)) and tested.has("tests"):
 		tested_said = "Not tested: %s." % str((kept as Dictionary).get("why", "it could not be kept"))
-	_status.text = "%s %s" % [_status.text, tested_said]
+	_status.text = ("%s %s" % [_status.text, tested_said]).strip_edges()
 	# Entered in this week's quick build, or why not.
 	var entry: Variant = said.get("prompt") if not unlisted else null
 	if entry is Dictionary and (entry as Dictionary).get("title") is String:

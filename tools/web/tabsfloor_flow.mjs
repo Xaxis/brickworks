@@ -96,7 +96,12 @@ try {
   check(`2. + made a second tab and shows it (${(two || {}).titles})`, Boolean(two));
   s = await until(state, onItsFloor, 30) || await state();
   check(`2. the new tab on its floor (${floorOf(s)})`, onItsFloor(s) && /^BASEPLATE/.test(String(s.floor || "")));
-  // A Brick 2 x 4 from Parts, put down on the plate's middle, as a person puts one down.
+  // A Brick 2 x 4 from Parts (found by its number in the search, as a person finds one off the first screen),
+  // put down on the plate's middle.
+  if (!(await controls()).parts_tile_3001) {
+    await press("parts_search", 30);
+    await page.keyboard.type("3001", { delay: 40 });
+  }
   await press("parts_tile_3001", 30);
   const room = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
   await pressAt({ x: Math.round(room.w * 0.6), y: Math.round(room.h * 0.55) });
