@@ -131,7 +131,9 @@ func show_tabs(count: int) -> void:
 	_tabs_open = count
 	if _tabs_button != null:
 		_tabs_button.visible = count > 1
-		_share_top.call_deferred()
+		# In the same call, as the dot (_process): never laid out a frame
+		# wider than the window.
+		_share_top()
 ## Simple | Full (AppHeader.controls_switch), before Menu.
 var _switch: PanelContainer
 ## Simple's controls are up (set_simple): only the header is this shell's.
@@ -2055,7 +2057,11 @@ func _process(_delta: float) -> void:
 		var unsaved: bool = bar != null and bar.tabs != null and bar.tabs.controls_by_name().has("save")
 		if _dirty.visible != unsaved:
 			_dirty.visible = unsaved
-			_share_top.call_deferred()
+			# Shared in the same call, never a frame on: laid out first with the
+			# dot and the name's old width, the bar grew past the window and
+			# kept that width once the name gave way, Share ending 3 points past
+			# a 390 phone's edge on a fresh visit (reds21).
+			_share_top()
 	# A tooltip a finger raised: the desktop's words for a mouse, over what
 	# the finger is on (walk180's "Right-click to keep it in Favourites").
 	for sub: Window in get_window().get_embedded_subwindows():
