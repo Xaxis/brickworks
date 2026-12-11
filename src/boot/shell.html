@@ -2864,6 +2864,14 @@ brickworksEngine.ready.then(function (chosen) {
 		const state = packState("code");
 		if (state.written) return true;
 		if (!started) return false;
+		if (codeRest) {
+			try {
+				codeRest();
+			} catch (trouble) {
+				state.failed = String(trouble);
+			}
+			return Boolean(state.written);
+		}
 		if (!packBytes.code && codeShared) {
 			const ctl = new Int32Array(codeShared.ctl);
 			const until = performance.now() + CODE_WAIT_MS;
@@ -2898,6 +2906,12 @@ brickworksEngine.ready.then(function (chosen) {
 			}
 		}
 		writePacks();
+		// Asked for now: what writePacks left for later turns, now.
+		try {
+			if (codeRest) codeRest();
+		} catch (trouble) {
+			state.failed = String(trouble);
+		}
 		return Boolean(state.written);
 	};
 	function writePacks() {
@@ -2916,9 +2930,11 @@ brickworksEngine.ready.then(function (chosen) {
 					state.files = 1;
 				} else if (name === "code") {
 					// Each script where res:// finds a file no pack has: the
-					// engine's files from /, as Godot's own pack is read.
-					state.files = writeBundle(bytes, "/");
-					codeShared = null;
+					// engine's files from /, as Godot's own pack is read. A few
+					// files a turn, as the studio may be up by then: in one go
+					// it held this thread 40-54 ms on the box (speed1).
+					writeCodeInTurns(bytes, state);
+					continue;
 				} else {
 					state.files = writeBundle(bytes, "/packs/" + name + "/");
 				}
@@ -2930,6 +2946,72 @@ brickworksEngine.ready.then(function (chosen) {
 				console.error("could not put " + name + " in place", trouble);
 			}
 		}
+	}
+	// The late code's files written a few at a time, CODE_TURN_MS of this
+	// thread a turn, then /packs/code.here. codeRest writes what is left at
+	// once (brickworksCodeNow: a class of it asked for meanwhile).
+	const CODE_TURN_MS = 6;
+	let codeRest = null;
+	function writeCodeInTurns(bytes, state) {
+		state.began = performance.now();
+		let files;
+		try {
+			files = bundleFiles(bytes);
+		} catch (trouble) {
+			state.failed = String(trouble);
+			state.gave_up = true;
+			return;
+		}
+		let n = 0;
+		const one = function () {
+			const file = files[n++];
+			engine.copyToFS("/" + file.name, bytes.slice(file.at, file.at + file.size));
+		};
+		const done = function () {
+			codeRest = null;
+			codeShared = null;
+			engine.copyToFS("/packs/code.here", new Uint8Array([1]).buffer);
+			state.files = files.length;
+			state.written = performance.now();
+		};
+		const turn = function () {
+			if (state.written) return;
+			try {
+				const until = performance.now() + CODE_TURN_MS;
+				while (n < files.length && performance.now() < until) one();
+				if (n < files.length) setTimeout(turn, 0);
+				else done();
+			} catch (trouble) {
+				codeRest = null;
+				state.failed = String(trouble);
+				state.gave_up = true;
+				console.error("could not put the late code in place", trouble);
+			}
+		};
+		codeRest = function () {
+			while (n < files.length) one();
+			done();
+		};
+		turn();
+	}
+	// A bundle's files: each one's name, where its bytes start and how many.
+	function bundleFiles(bytes) {
+		const view = new DataView(bytes);
+		if (view.getUint32(0, true) !== 0x31505742) throw new Error("not a bundle of files");
+		const count = view.getUint32(4, true);
+		const text = new TextDecoder();
+		const out = [];
+		let at = 8;
+		for (let n = 0; n < count; n++) {
+			const length = view.getUint16(at, true);
+			out.push({ name: text.decode(new Uint8Array(bytes, at + 2, length)), size: view.getUint32(at + 2 + length, true) });
+			at += 6 + length;
+		}
+		for (const file of out) {
+			file.at = at;
+			at += file.size;
+		}
+		return out;
 	}
 	// "BWP1", the count, each file's name and size, then the files: written
 	// under [dir]. How many there were.
