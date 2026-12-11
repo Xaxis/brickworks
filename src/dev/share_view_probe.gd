@@ -331,8 +331,9 @@ func _run() -> void:
 		and inventory.controls_by_name().has("parts_rebrickable"),
 		"it opens, with BrickLink and Rebrickable lists")
 	_save("4_parts.png")
-	inventory.shop_wanted.emit("bricklink")
-	inventory.shop_wanted.emit("rebrickable")
+	# The parts to leave off are the signal's second (buyparts): none here.
+	inventory.shop_wanted.emit("bricklink", {})
+	inventory.shop_wanted.emit("rebrickable", {})
 	var wanted: String = FileAccess.get_file_as_string(OUT_DIR + "probe_house_bricklink.xml")
 	var listed: String = FileAccess.get_file_as_string(OUT_DIR + "probe_house_rebrickable.csv")
 	_ok(wanted.contains("<INVENTORY>") and wanted.contains("<ITEMID>"),
