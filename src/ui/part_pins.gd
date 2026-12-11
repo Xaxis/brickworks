@@ -725,6 +725,8 @@ func open_list() -> void:
 		if seat.is_valid():
 			seat.call(_panel)
 		else:
+			# Alone over the model, its own width; in the column, the column's.
+			_panel.custom_minimum_size.x = PartPinsPanel.WIDE
 			add_child(_panel)
 	_panel.fill(open_ones(), resolved_ones(), line_of)
 	_panel.open()

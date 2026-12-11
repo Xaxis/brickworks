@@ -18,6 +18,11 @@ signal resolve_wanted(one: Dictionary, done: bool)
 ## Put away by Close.
 signal closed
 
+## Its width standing alone over the model. Seated in the tool column it is
+## the column's width: its words wrap to it (asking for no width of their
+## own), and a row's Resolve stays in the column. Every line asked for 360
+## of the column's 286 there, and each row's Resolve stood past the
+## window's edge, where no press could reach it (reds15).
 const WIDE := 360.0
 ## The list's rows seen at once before it scrolls, in units.
 const TALLEST := 380.0
@@ -78,7 +83,7 @@ func _words(into: Control, size: int, alpha: float) -> Label:
 	var label := Label.new()
 	label.add_theme_font_size_override("font_size", size)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(WIDE, 0)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.modulate = Color(1, 1, 1, alpha)
 	into.add_child(label)
 	return label
@@ -148,7 +153,7 @@ func fill(open_ones: Array, done_ones: Array, line_of: Callable) -> void:
 
 func _hold_height() -> void:
 	if is_instance_valid(_scroll):
-		_scroll.custom_minimum_size = Vector2(WIDE, minf(_list.get_combined_minimum_size().y, TALLEST))
+		_scroll.custom_minimum_size = Vector2(0, minf(_list.get_combined_minimum_size().y, TALLEST))
 
 
 func _row(one: Dictionary, done: bool) -> Control:
@@ -194,7 +199,7 @@ func _row(one: Dictionary, done: bool) -> Control:
 	var body := Label.new()
 	body.text = str(one.get("body", ""))
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size = Vector2(WIDE - 120.0, 0)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_font_size_override("font_size", 13)
 	middle.add_child(body)
 	var where := Button.new()
@@ -202,7 +207,7 @@ func _row(one: Dictionary, done: bool) -> Control:
 	where.flat = true
 	where.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	where.custom_minimum_size = Vector2(WIDE - 120.0, 0)
+	where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	where.focus_mode = Control.FOCUS_NONE
 	where.add_theme_font_size_override("font_size", 12)
 	where.add_theme_color_override("font_color", Color(1.0, 0.72, 0.5))

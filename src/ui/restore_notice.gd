@@ -79,13 +79,22 @@ func offer_report(report: Callable) -> void:
 func tell(said: String) -> void:
 	_words.text = said
 	visible = true
-	# In the bell's list too (Notices), its Report this the one action.
-	Notices.post(key, title, tr("Report this") if _report.is_valid() else "",
-		func() -> void:
-			if _report.is_valid():
-				_report.call()
-			dismiss(),
-		said, "refresh")
+	# In the bell's list too (Notices), with every button of its row but Got
+	# it, in the row's order: Report this, and what its maker put there.
+	# Under the studio's frame the strip stays down and the bell's line is
+	# all a person sees: PartPins' Show was on the strip alone, so the
+	# list of comments on a model's parts could never be opened (reds15).
+	var acts: Array = []
+	for child: Node in _words.get_parent().get_children():
+		var button := child as Button
+		if button == null or button == _close or not button.visible or button.text.strip_edges().is_empty():
+			continue
+		acts.append([tr(button.text), func() -> void:
+			if is_instance_valid(button):
+				button.pressed.emit()])
+	var first: Array = acts[0] if not acts.is_empty() else ["", Callable()]
+	Notices.post(key, title, str(first[0]), first[1], said, "refresh", false, false, "", Callable(),
+		acts.slice(1))
 
 
 func dismiss() -> void:

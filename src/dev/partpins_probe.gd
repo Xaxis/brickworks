@@ -212,6 +212,23 @@ func _the_viewer(text: String) -> void:
 	var world: BrickWorld = _main.get("_world")
 	var store: ModelStore = _main.get("_store")
 	var comments: StepComments = view.comments
+	# The viewer tells the lattice of its parts once the model is up, a slice
+	# a frame two seconds on (ModelStore.lattice_later, Main's timer): till
+	# then nothing is under a pointer. A person's first right click comes
+	# after that; the probe's came in the first second (reds15).
+	var builder: Builder = _main.get("_builder")
+	var since: int = Time.get_ticks_msec()
+	var told: int = 0
+	while Time.get_ticks_msec() - since < 15000:
+		told = 0
+		for brick: BrickWorld.Brick in world.bricks():
+			if not store.scenery.has(brick.id) and not builder.lattice.boxes_of(brick.id).is_empty():
+				told += 1
+		if told >= _count():
+			break
+		await process_frame
+	_check(told >= _count(), "(a) the viewer's parts are under a pointer within %.1f s (%d of %d told to the lattice)"
+		% [(Time.get_ticks_msec() - since) / 1000.0, told, _count()])
 
 	# Twenty right clicks, each a pin sent.
 	var tried: int = 0
@@ -277,7 +294,8 @@ func _the_viewer(text: String) -> void:
 	_check(right == 20 and wrong.is_empty(),
 		"(a) 20 right clicks on parts: each pin sends the part the viewer picked, where the file put it (%d of 20, %d tried)"
 			% [right, tried])
-	_check(words_seen.begins_with("On the ") and words_seen.contains(" × "),
+	# One part name everywhere (rel-m409): "On the 2×4 brick", no spaces round ×.
+	_check(words_seen.begins_with("On the ") and words_seen.contains("×"),
 		"(a) the box says which part it goes on (\"%s\")" % words_seen)
 	await _settle()
 	var said: Dictionary = pins.page_state()
@@ -290,8 +308,8 @@ func _the_viewer(text: String) -> void:
 	var by_finger: bool = false
 	if finger_at.x >= 0.0:
 		_touch(finger_at, true)
-		var since: int = Time.get_ticks_msec()
-		while Time.get_ticks_msec() - since < 2000 and not pins.menu_open():
+		var held_since: int = Time.get_ticks_msec()
+		while Time.get_ticks_msec() - held_since < 2000 and not pins.menu_open():
 			await process_frame
 		by_finger = pins.menu_open()
 		_touch(finger_at, false)
@@ -315,6 +333,12 @@ func _the_viewer(text: String) -> void:
 	if pill != null:
 		await _press(pill)
 	var line: Control = comments.controls_by_name().get("view_pin_1")
+	if (fake.comment_answer["comments"] as Array).is_empty():
+		_check(false, "(a) a pinned comment's line lights its part (no pin was sent)")
+		_main.queue_free()
+		for _n: int in 10:
+			await process_frame
+		return
 	var first: Dictionary = (fake.comment_answer["comments"] as Array)[0]
 	var meant: int = _brick_coloured(world, int((first["pin"] as Dictionary)["colour"]))
 	if line != null:
@@ -392,14 +416,26 @@ func _the_studio(text: String) -> void:
 		"(b) opened with its link and signed in, its comments are asked for as its builder (%d asks)" % fake.asked_comments)
 	if pins == null:
 		return
-	var named: Dictionary = pins.controls_by_name()
 	var notice: String = str(pins.page_state().get("notice", ""))
-	_check(named.has("pins_notice_show") and notice == "12 comments on parts of this model"
-		and (_main.get("_notices") as Control).visible,
-		"(b) the notice with the model's others: \"%s\"" % notice)
-	if not named.has("pins_notice_show"):
+	# Under the studio's frame nothing is laid over the model (studio2): the
+	# notice is a line of the bell's list (RestoreNotice.tell), its Show that
+	# line's button. The bell pressed, as a person presses it.
+	var bell_line: Dictionary = {}
+	for item: Dictionary in Notices.items():
+		if str(item["id"]) == "pins_notice_close":
+			bell_line = item
+	await _press(bar.bell)
+	var show: Button = null
+	for key: String in Notices.controls_by_name():
+		if (Notices.controls_by_name()[key] as Button).text == "Show":
+			show = Notices.controls_by_name()[key]
+	_check(notice == "12 comments on parts of this model" and str(bell_line.get("detail", "")) == notice
+		and show != null and show.is_visible_in_tree(),
+		"(b) the notice with the model's others, a line of the bell's list with Show: \"%s\" (%s: %s, %s)"
+			% [notice, bell_line.get("words", "no line"), bell_line.get("detail", ""), bell_line.get("acts", [])])
+	if show == null:
 		return
-	await _press(named["pins_notice_show"])
+	await _press(show)
 	var listing: Dictionary = pins.page_state().get("list", {})
 	var rows: Array = listing.get("rows", [])
 	var bodies: Array = rows.map(func(row: Dictionary) -> String: return str(row["body"]))
@@ -408,6 +444,19 @@ func _the_studio(text: String) -> void:
 	_check(bool(listing.get("open", false)) and bodies == answered and numbers == range(1, 13),
 		"(b) Show lists the same pins as the answer, in its order, numbered 1 to 12 (%d of %d)"
 			% [bodies.size(), answered.size()])
+	# Each row's Resolve where a person can press it: across, inside the
+	# window (the list scrolls down to the rest). In the tool column every
+	# line asked for 360 of its 286, and each Resolve stood past the window's
+	# right edge (reds15).
+	var room: Rect2 = root.get_visible_rect()
+	var outside: Array = []
+	for key: String in pins.controls_by_name():
+		if key.begins_with("part_pin_resolve_"):
+			var at: Rect2 = (pins.controls_by_name()[key] as Control).get_global_rect()
+			if at.position.x < room.position.x or at.end.x > room.end.x:
+				outside.append("%s at %s" % [key, at])
+	_check(outside.is_empty(), "(b) every row's Resolve is across the window, not past its edge (%s)" % (
+		"all" if outside.is_empty() else ", ".join(outside.slice(0, 3))))
 	var moved_words: String = str((rows[10] as Dictionary).get("where", "")) if rows.size() > 10 else ""
 	var gone_row: Dictionary = rows[11] if rows.size() > 11 else {}
 	_check(moved_words.ends_with(", moved since") and str(gone_row.get("where", "")) == "On version 1"
