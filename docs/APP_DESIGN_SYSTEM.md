@@ -55,7 +55,9 @@ unset, and the screens move onto it one by one ("Migration", below).
   it); the search to 200 saying "Search" (the History's chevron with
   it) while the tabs would not all stand whole, then to its picture alone
   while they would not all stand at a fair seven letters
-  (`DocTabs.WORDS_LEAST`); only then a tab into ⌄. Narrower still, the fold
+  (`DocTabs.WORDS_LEAST`); then the menus' words into one Menu, and Simple |
+  Full into one toggle, before fewer than two tabs would stand whole
+  (`DocTabs.two_whole`); only then a tab into ⌄. Narrower still, the fold
   table's rows (src/ui/studio/folds.gd). Each step is worked out from the row
   as the folds alone have it (`ModelBar._needs_with`, `_fit_mark`), never
   from what it gave last, and asked at every fit of the row, not only when
