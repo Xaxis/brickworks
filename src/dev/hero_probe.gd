@@ -112,6 +112,7 @@ func _run() -> void:
 	await _own_light()
 	_render.close()
 	await _frames(4)
+	await _while_set_up()
 	print("\nhero: %d failures" % _failures)
 	print("hero: %s" % ("passed" if _failures == 0 else "FAILED"))
 	quit(0 if _failures == 0 else 1)
@@ -436,3 +437,92 @@ func _own_light() -> void:
 		status.text.contains("is over 32 MB") and StudioRender.own_name == "dropped_daylight.hdr")
 	DirAccess.remove_absolute(junk)
 	await _idle()
+
+
+## A big model's Render (reds17): the corner shop opened, Render opens on the
+## studio's own view of it at once, never an empty card, saying "Setting up
+## the model" until its draft lands, then the draft. Each frame from the
+## open's first: what the preview shows, and at a second in (and at the
+## draft) how much the preview's pixels differ, an empty card's being one
+## colour.
+func _while_set_up() -> void:
+	print("\n  The corner shop: Render while the model is set up")
+	_main.call("_open", "res://models/corner_shop.ldr")
+	for _n: int in 900:
+		await process_frame
+		if (_main.get("_world") as BrickWorld).brick_count() > 500:
+			break
+	await create_timer(1.0).timeout
+	_main.call("open_render")
+	var preview: TextureRect = _named().get("render_preview") as TextureRect
+	var status: Label = _render.get("_status") as Label
+	var began: int = Time.get_ticks_msec()
+	var frames: int = 0
+	var empty: int = 0
+	var viewed: int = 0
+	var unsaid: PackedStringArray = []
+	var spread_view: float = -1.0
+	var drafted_ms: int = -1
+	while frames < 3000:
+		await RenderingServer.frame_post_draw
+		frames += 1
+		var shows_view: bool = _render.shows_studio_view()
+		if preview.texture == null:
+			empty += 1
+		if shows_view:
+			viewed += 1
+			if status.text != "Setting up the model" and unsaid.size() < 3:
+				unsaid.append(status.text)
+			if spread_view < 0.0 and Time.get_ticks_msec() - began >= 1000:
+				spread_view = _spread(preview)
+				await _shot("render_setting_up_corner_shop")
+		elif preview.texture != null:
+			drafted_ms = Time.get_ticks_msec() - began
+			break
+	await _frames(4)
+	var spread_draft: float = _spread(preview)
+	await _shot("render_draft_corner_shop")
+	_check("Render on the corner shop: never an empty card (%d of %d frames empty), the studio's view from the first frame for %d frames"
+		% [empty, frames, viewed], empty == 0 and viewed >= 1)
+	_check("...saying \"Setting up the model\" all the while (%s)" % (", ".join(unsaid) if not unsaid.is_empty()
+		else "it did"), unsaid.is_empty())
+	_check("...the view a picture of the model, not one colour (a second in: spread %.1f; the draft's %.1f)"
+		% [spread_view, spread_draft], (spread_view < 0.0 and drafted_ms >= 0 and drafted_ms < 1000)
+		or spread_view > 8.0)
+	_check("...then the draft, in %d ms, saying so (\"%s\")" % [drafted_ms, status.text],
+		drafted_ms >= 0 and not _render.shows_studio_view() and spread_draft > 8.0
+		and not status.text.begins_with("Setting up"))
+	_render.close()
+	await _frames(4)
+
+
+## How much the pixels the preview draws differ: the standard deviation of
+## their luminance, 0 to 255, over the picture kept to its aspect in the
+## preview's rect.
+func _spread(preview: TextureRect) -> float:
+	var image: Image = root.get_texture().get_image()
+	var rect: Rect2 = preview.get_global_rect()
+	var scale: Vector2 = Vector2(image.get_size()) / root.get_visible_rect().size
+	var texture: Texture2D = preview.texture
+	if texture != null and texture.get_height() > 0:
+		var aspect: float = float(texture.get_width()) / float(texture.get_height())
+		var size := Vector2(rect.size.x, rect.size.x / aspect)
+		if size.y > rect.size.y:
+			size = Vector2(rect.size.y * aspect, rect.size.y)
+		rect = Rect2(rect.get_center() - size * 0.5, size)
+	var area := Rect2i(Vector2i(rect.position * scale), Vector2i(rect.size * scale)).intersection(
+		Rect2i(Vector2i.ZERO, image.get_size()))
+	if area.size.x <= 4 or area.size.y <= 4:
+		return 0.0
+	var sum: float = 0.0
+	var squares: float = 0.0
+	var count: int = 0
+	for y: int in range(area.position.y, area.end.y, 3):
+		for x: int in range(area.position.x, area.end.x, 3):
+			var c: Color = image.get_pixel(x, y)
+			var l: float = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 255.0
+			sum += l
+			squares += l * l
+			count += 1
+	var mean: float = sum / float(count)
+	return sqrt(maxf(squares / float(count) - mean * mean, 0.0))
