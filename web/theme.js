@@ -333,6 +333,57 @@ window.brickworksCountingNo = (driven = true) => {
   }
 })();
 
+// A picture that does not come (uxaudit8 #8). Storage answered 429 and 502
+// in bursts on 2026-12-10, and for as long the home showed broken-image
+// icons, a model's name in alt text across its Tested badge and grey
+// circles for faces. Every picture on every page, the site's and those its
+// scripts add later, is caught here, in each page's head: an <img>'s error
+// never bubbles, so one listener on the document in its capture phase sees
+// them all. The first failure is asked once more a second later, the
+// picture out of sight meanwhile (never its alt text over the card); a
+// second gives way to the calm face its place has with no picture: a
+// person's minifigure (web/card.js avatarHtml's data-face), else the
+// card's "No picture", else nothing where it is too small for words.
+document.addEventListener("error", (event) => {
+  const img = event.target;
+  if (!(img instanceof HTMLImageElement) || !img.getAttribute("src") || /^(data|blob):/.test(img.currentSrc || img.src)) return;
+  if (img.dataset.retried !== "1") {
+    img.dataset.retried = "1";
+    img.style.visibility = "hidden";
+    img.addEventListener("load", () => { img.style.visibility = ""; }, { once: true });
+    setTimeout(() => {
+      // Set again as they were: the browser asks for the picture anew.
+      const set = img.getAttribute("srcset");
+      if (set) img.setAttribute("srcset", set);
+      img.setAttribute("src", img.getAttribute("src"));
+    }, 1000);
+    return;
+  }
+  const face = img.closest(".avatar");
+  if (face) {
+    face.classList.remove("pictured");
+    if (face.dataset.face) {
+      for (const tone of [...face.classList]) if (/^c\d+$/.test(tone)) face.classList.remove(tone);
+      face.classList.add("minifig", ...(face.dataset.faceTone ? [face.dataset.faceTone] : []));
+      face.style.backgroundImage = face.dataset.face;
+    }
+    img.remove();
+    return;
+  }
+  const held = img.parentElement?.tagName === "PICTURE" ? img.parentElement : img;
+  const room = held.parentElement;
+  if (img.getBoundingClientRect().width < 96 || !room) {
+    img.style.visibility = "hidden";
+    return;
+  }
+  const none = document.createElement("span");
+  none.className = "none picture-none";
+  none.textContent = window.brickworksLang?.say?.("No picture") || "No picture";
+  held.replaceWith(none);
+  room.classList.add("picture-gone");
+  if (room.classList.contains("frame") || room.classList.contains("people-pic")) room.classList.add("none");
+}, true);
+
 // The header's mark turns (web/mark.js), asked for once the page is in.
 addEventListener("load", () => {
   if (!document.querySelector(".site-head .mark") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;

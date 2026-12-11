@@ -265,7 +265,43 @@ let pageParts = null;
 // it knows what is missing (startParts sets it).
 let showMissing = null;
 if (partsPart && partsPart.dataset.parts) startParts(partsPart);
+else if (partsPart && "unread" in partsPart.dataset) fillUnread(partsPart);
 sayOwned();
+
+/// Its parts not read when the page was drawn (storage failing just then,
+/// api/share.js UNREAD; uxaudit8 #8): the page asked for again, a few
+/// seconds apart, and its Parts tab and panel put in these ones' place once
+/// the file is read; after a fourth try, the panel says so with Retry. A
+/// page drawn then had no Parts tab at all, kept a day by the CDN.
+async function fillUnread(section, tries = 0) {
+  const note = section.querySelector(".note");
+  if (tries >= 4) {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "link";
+    retry.textContent = say("Retry");
+    retry.addEventListener("click", () => {
+      note.textContent = say("Counting its parts…");
+      fillUnread(section);
+    }, { once: true });
+    note.replaceChildren(`${say("The parts list did not load just now.")} `, retry);
+    section.querySelector(".lot-list")?.removeAttribute("aria-busy");
+    return;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 1500 * (tries + 1)));
+  const answer = await fetch(location.pathname + location.search, { cache: "no-store" }).catch(() => null);
+  const made = answer && answer.ok ? new DOMParser().parseFromString(await answer.text(), "text/html") : null;
+  const fresh = made?.getElementById("parts");
+  if (!fresh || "unread" in fresh.dataset || !fresh.dataset.parts) return fillUnread(section, tries + 1);
+  // Shown or not as the panel it stands in for: the tab chosen stays chosen.
+  fresh.hidden = section.hidden;
+  const tab = document.querySelector('#page-tabs a[data-tab="parts"]');
+  const counted = made.querySelector('#page-tabs a[data-tab="parts"]');
+  if (tab && counted) tab.replaceChildren(...[...counted.childNodes].map((node) => document.importNode(node, true)));
+  const placed = document.importNode(fresh, true);
+  section.replaceWith(placed);
+  startParts(placed);
+}
 addEventListener("brickworks:signed-in-done", () => sayOwned());
 
 /// How much of it the person signed in owns (canbuild), under its Build it:

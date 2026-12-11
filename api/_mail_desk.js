@@ -20,7 +20,7 @@
 
 import { createHash } from "node:crypto";
 import { AuthError } from "./_auth.js";
-import { db, reach } from "./_db.js";
+import { db, reach, reachStorage } from "./_db.js";
 import { cardOf } from "./_directory.js";
 import { hrefOf, siteOrigin } from "./_mail_template.js";
 
@@ -202,7 +202,7 @@ export async function mailPicture(request, response) {
   const name = String(request.query?.name || "");
   const match = /^[0-9a-f]{32}\.(png|jpg|webp|gif)$/.exec(name);
   if (!match) return response.status(404).json({ error: "no such picture" });
-  const answer = await reach(`storage GET ${BUCKET}`, 20, `${project()}/storage/v1/object/public/${BUCKET}/${name}`, {});
+  const answer = await reachStorage(`storage GET ${BUCKET}`, 20, `${project()}/storage/v1/object/public/${BUCKET}/${name}`, {});
   if (!answer.ok) {
     response.setHeader("Cache-Control", "public, max-age=60");
     return response.status(404).json({ error: "no such picture" });

@@ -282,7 +282,16 @@ export function avatarHtml({ handle = "", name = "", picture = "" } = {}, { size
   if (known && !pictured) return minifigHtml(minifigOf(handle || name), { size, id });
   const classes = ["avatar", size, known ? `c${avatarTone(handle || name)}` : "unknown", pictured ? "pictured" : ""]
     .filter(Boolean).join(" ");
-  return `<span class="${classes}"${id ? ` id="${escapeHtml(id)}"` : ""} aria-hidden="true">${pictured
+  // Their picture not coming (storage failing just then), the minifigure
+  // made from their handle stands in (web/theme.js; uxaudit8 #8): grey
+  // circles with a broken-picture icon were what the home showed.
+  let face = "";
+  if (pictured && known) {
+    const recipe = minifigOf(handle || name);
+    const layers = minifigLayers(recipe, size === "big" || size === "huge" ? 256 : 128).map((file) => `url(${file})`).join(",");
+    face = ` data-face="${escapeHtml(layers)}" data-face-tone="c${escapeHtml(String(recipe.background))}"`;
+  }
+  return `<span class="${classes}"${id ? ` id="${escapeHtml(id)}"` : ""}${face} aria-hidden="true">${pictured
     ? `<img src="${escapeHtml(picture)}" alt="" width="112" height="112" loading="lazy" decoding="async">` : ""}</span>`;
 }
 

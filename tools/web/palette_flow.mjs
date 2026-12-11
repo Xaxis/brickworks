@@ -152,6 +152,7 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
     await until(page, async () => (await box()).typed === words, 10);
     await page.waitForTimeout(600);
     const found = await box();
+    await page.screenshot({ path: `${out}/find_${words.replace(/ /g, "_")}.png` });
     const head = String((found.rows || [])[0] || "");
     check(`"${words}" puts a command first, not a part (${(found.rows || []).slice(0, 3).join(", ") || "nothing"})`,
       head.length > 0 && !head.startsWith("part:"));
@@ -166,6 +167,7 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
   await until(page, async () => (await box()).typed === "parts list", 10);
   await page.waitForTimeout(600);
   const listed = await box();
+  await page.screenshot({ path: `${out}/find_parts_list.png` });
   check(`"parts list" puts the Parts list first (${(listed.rows || []).slice(0, 3).join(", ")})`,
     String((listed.rows || [])[0] || "") === "parts_list");
   await page.keyboard.press("Escape");
