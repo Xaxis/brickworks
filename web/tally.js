@@ -90,15 +90,22 @@ export function pageOf(path = location.pathname, canonical = document.querySelec
 // ---------------------------------------------------------------------------
 // The visit.
 
+// The visit as this page last wrote it, kept here too: a tab whose storage
+// keeps nothing (Safari's Block All Cookies throws at sessionStorage) read
+// none back at each beacon and made a new visit of every one, so one iPad's
+// two studio sessions were counted as 64 visits of 15 s (funnel, 12-10).
+let held = null;
+
 function sessionRead() {
   try {
-    return JSON.parse(sessionStorage.getItem(VISIT) || "null");
+    return JSON.parse(sessionStorage.getItem(VISIT) || "null") || held;
   } catch {
-    return null;
+    return held;
   }
 }
 
 function sessionWrite(value) {
+  held = value;
   try {
     sessionStorage.setItem(VISIT, JSON.stringify(value));
   } catch {
