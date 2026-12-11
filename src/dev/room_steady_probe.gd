@@ -259,11 +259,43 @@ func _watch() -> void:
 				fields.append("%s %.0f%s" % [c.get_class(), c.get_combined_minimum_size().x,
 					" \"%s\"" % (c as Label).text.left(40) if c is Label else ""])
 		layout += " | wider than the window %.0f: %s" % [window, ", ".join(fields)]
+		# And the column's children's least widths, down the widest: the status
+		# bar is only as wide as the column, and it was the tool bar that held
+		# it 702 wide at 390 (walkfix).
+		var asks: String = _widest_chain(column)
+		if asks != _last_asks:
+			_last_asks = asks
+			print("    [frame %d, %s] what asks for the width: %s" % [_frame, _doing, asks])
 	if layout != _last_layout:
 		_changes += 1
 		if _changes <= 80:
 			print("    [frame %d, %s] %s" % [_frame, _doing, layout])
 		_last_layout = layout
+
+
+var _last_asks: String = ""
+
+
+## [param c]'s least width, then its widest visible child's, and so on down
+## while one child asks for most of it: "VBox 485 > HBox 485 > Banner 405 ...".
+func _widest_chain(c: Control) -> String:
+	var chain := PackedStringArray()
+	var at: Control = c
+	for _depth: int in 8:
+		var script: Script = at.get_script()
+		var kind: String = script.get_global_name() if script != null and not script.get_global_name().is_empty() \
+			else at.get_class()
+		chain.append("%s(%s) %.0f" % [at.name, kind, at.get_combined_minimum_size().x])
+		var widest: Control = null
+		for child: Node in at.get_children():
+			var k := child as Control
+			if k != null and k.visible and (widest == null
+					or k.get_combined_minimum_size().x > widest.get_combined_minimum_size().x):
+				widest = k
+		if widest == null or widest.get_combined_minimum_size().x < at.get_combined_minimum_size().x * 0.4:
+			break
+		at = widest
+	return " > ".join(chain)
 
 
 ## The status bar inside the window, and each of its lines whole or cut at a

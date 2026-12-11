@@ -6,9 +6,10 @@
 ## shown and scrolled, and a row is drawn again when its picture lands
 ## ([signal drawn]).
 ##
-## The model is put on the booklet's stage once a plan, in the plan's order
+## The model is put on the booklet's stage in the plan's order
 ## (BookletStudio.stage), so the picture after any step is the first so many
-## bricks and costs the same at step 1 as at step 100. Nothing is drawn with
+## bricks and costs the same at step 1 as at step 100; only as many as the
+## pictures wanted show, grown by doubling as later ones are wanted. Nothing is drawn with
 ## no window to draw in (headless), where each picture would be waited for in
 ## vain, as the page editor's are not (PageEditor._draw_pictures).
 extends Node
@@ -29,6 +30,8 @@ var library: PartLibrary
 
 var _studio: BookletStudio
 var _stage: BookletStudio.Stage
+## How many of the plan's bricks, from its first, are on [member _stage].
+var _staged: int = 0
 ## What the pictures are of: [the world's instance, its revision], as the list
 ## keys its plan.
 var _key: Array = []
@@ -79,6 +82,7 @@ func use(world: BrickWorld, steps: Array, key: Array) -> void:
 	if _stage != null:
 		_old.append(_stage)
 		_stage = null
+	_staged = 0
 	_let_go()
 	var rank: int = 0
 	for step: Variant in steps:
@@ -120,14 +124,25 @@ func _process(_delta: float) -> void:
 	if _wanted.is_empty():
 		set_process(false)
 		return
-	if _stage == null:
+	var need: int = _need()
+	if _stage == null or _staged < need:
 		if _studio == null:
 			_studio = BookletStudio.new()
 			_studio.library = library
 			_studio.mark_new = true
 			add_child(_studio)
 			return
-		_stage = _studio.stage(_order)
+		if _stage != null:
+			_old.append(_stage)
+			_stage = null
+			_let_go()
+		# The plan's first bricks, as many as the pictures wanted show, room to
+		# grow doubled: staged whole, the corner shop's 797 bricks were most of
+		# a second before its first step's picture of four, and many seconds in
+		# a browser drawing in software (walkfix). A list scrolled to its end
+		# stages its plan at most twice over.
+		_staged = mini(_order.size(), maxi(need, _staged * 2))
+		_stage = _studio.stage(_order.slice(0, _staged))
 		return
 	# From the top as they come: the first alone, so the top row's picture
 	# lands in the time of one, then as many at once as the lanes take; in a
@@ -139,6 +154,15 @@ func _process(_delta: float) -> void:
 	var most: int = AT_ONCE if made > 0 and not OS.has_feature("web") else 1
 	while _drawing < most and not _wanted.is_empty():
 		_shoot(_wanted.pop_front())
+
+
+## How many of the plan's bricks the pictures wanted show: up to the last
+## brick of the latest step wanted.
+func _need() -> int:
+	var most: int = 0
+	for index: int in _wanted:
+		most = maxi(most, int(_ranks[index][1]))
+	return most
 
 
 func _shoot(index: int) -> void:

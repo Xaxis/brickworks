@@ -56,6 +56,23 @@ var run_simple: Callable
 var simple_can: Callable
 ## Full's groups, lines and pickers, and Simple's group: one shown at a time.
 var _full_pieces: Array[Control] = []
+## The groups a window under the frame's least width folds into More, and
+## the lines before them (Folds making_more, edits_more, pickers_more).
+var _edits_group: Control
+var _line_edits: Control
+var _pickers_group: Control
+var _line_pickers: Control
+var _making_group: Control
+## More at the bar's right end: what folded into it, in a menu under it
+## (Folds making_more, edits_more, pickers_more). Under 760 across the bar
+## stood 702 wide in a 390 window, and the whole window's column with it, the
+## app bar, the room and the status bar run off the right edge (reds11's
+## room_steady, walkfix).
+var _more: Button
+var _more_holder: Control
+var _more_menu: PopupMenu
+## The More menu's rows: id -> command.
+var _more_ids: Array[String] = []
 var _simple_group: Control
 var _simple_buttons: Dictionary = {}
 var simple: bool = false
@@ -71,15 +88,19 @@ func _ready() -> void:
 	row.theme_type_variation = &"FrameRow"
 	add_child(row)
 	_full_pieces.append(_group(row, TOOLS, buttons))
-	_full_pieces.append(_line(row))
-	_full_pieces.append(_group(row, EDITS, buttons))
-	_full_pieces.append(_line(row))
+	_line_edits = _line(row)
+	_full_pieces.append(_line_edits)
+	_edits_group = _group(row, EDITS, buttons)
+	_full_pieces.append(_edits_group)
+	_line_pickers = _line(row)
+	_full_pieces.append(_line_pickers)
 	var pickers := HBoxContainer.new()
 	pickers.name = "Pickers"
 	pickers.theme_type_variation = &"PickerRow"
 	pickers.alignment = BoxContainer.ALIGNMENT_CENTER
-	_full_pieces.append(_padded(pickers))
-	row.add_child(_full_pieces.back())
+	_pickers_group = _padded(pickers)
+	_full_pieces.append(_pickers_group)
+	row.add_child(_pickers_group)
 	snap_picker = _picker(pickers, "snap", "Snap", "snap")
 	turn_picker = _picker(pickers, "turn", "Turn", "angle")
 	_simple_group = _group(row, SIMPLE_TOOLS, _simple_buttons)
@@ -88,7 +109,11 @@ func _ready() -> void:
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(push)
-	_full_pieces.append(_group(row, MAKING, buttons))
+	_making_group = _group(row, MAKING, buttons)
+	_full_pieces.append(_making_group)
+	_more_holder = _padded(_make_more())
+	_more_holder.visible = false
+	row.add_child(_more_holder)
 	get_viewport().size_changed.connect(_fit)
 	minimum_size_changed.connect(_refit_if_changed)
 	_fit()
@@ -139,23 +164,124 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 			var turn_key: String = commands.key("rotate_held")
 			button.tooltip_text += "\n" + (tr("With a part in hand, it turns that part a quarter, as %s does.")
 				% turn_key if not turn_key.is_empty() else tr("With a part in hand, it turns that part a quarter."))
-		button.pressed.connect(func() -> void:
-			if simple_one and run_simple.is_valid():
-				run_simple.call(command)
-			elif command == "mode_rotate" and _hand_full():
-				# A part in hand from Parts: Rotate turns it, as R does, and
-				# the hand keeps it. Choosing the Rotate tool put it away,
-				# and the press turned nothing (firstbuild4: Build your first
-				# model's turn, by clicks alone).
-				shell.run_key("rotate_held")
-			else:
-				commands.run(command)
-			show_state())
+		button.pressed.connect(_press_command.bind(command, simple_one))
 		group.add_child(button)
 		into[command] = button
 	var holder: MarginContainer = _padded(group)
 	row.add_child(holder)
 	return holder
+
+
+## [param command] pressed, on the bar or in its More: Simple's own way for
+## Simple's ([param simple_one]).
+func _press_command(command: String, simple_one: bool = false) -> void:
+	if simple_one and run_simple.is_valid():
+		run_simple.call(command)
+	elif command == "mode_rotate" and _hand_full():
+		# A part in hand from Parts: Rotate turns it, as R does, and
+		# the hand keeps it. Choosing the Rotate tool put it away,
+		# and the press turned nothing (firstbuild4: Build your first
+		# model's turn, by clicks alone).
+		shell.run_key("rotate_held")
+	else:
+		commands.run(command)
+	show_state()
+
+
+## More, a tool's size with its picture alone: a press drops what folded
+## into it under it.
+func _make_more() -> Button:
+	var button := ToolButton.new()
+	button.name = "tool_more"
+	StudioLook.dress(button, &"FrameTool")
+	FocusGuard.by_keyboard(button)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.custom_minimum_size = TOOL_TIGHT
+	button.picture = StudioLook.icon("more", 18.0, self)
+	button.tooltip_text = "More tools"
+	button.accessibility_name = "More tools"
+	button.pressed.connect(_open_more)
+	_more = button
+	return button
+
+
+## What folded into More, in the bar's order, under it: Paint, Clone, Hide
+## and Delete; Snap and Turn, each its choices; Steps, Stability, Booklet and
+## Render. Each as the bar has it: greyed where it cannot run, ticked where
+## it is on.
+func _open_more() -> void:
+	if _more_menu == null:
+		_more_menu = PopupMenu.new()
+		_more_menu.name = "tool_more_menu"
+		BwMenu.dress(_more_menu)
+		add_child(_more_menu)
+		_more_menu.id_pressed.connect(func(id: int) -> void:
+			if id >= 0 and id < _more_ids.size():
+				_press_command(_more_ids[id]))
+	_more_menu.clear()
+	for child: Node in _more_menu.get_children():
+		_more_menu.remove_child(child)
+		child.queue_free()
+	_more_ids.clear()
+	var groups: Array = []
+	if Folds.on(&"edits_more"):
+		groups.append(EDITS)
+	if Folds.on(&"pickers_more"):
+		groups.append(["@snap", "@turn"])
+	if Folds.on(&"making_more"):
+		groups.append(MAKING)
+	for group: Array in groups:
+		if _more_menu.item_count > 0:
+			_more_menu.add_separator()
+		for command: String in group:
+			if command.begins_with("@"):
+				_add_picker_menu(command.substr(1))
+				continue
+			if not buttons.has(command):
+				continue
+			var at: int = _more_menu.item_count
+			_more_menu.add_item(tr(commands.label(command)), _more_ids.size())
+			_more_ids.append(command)
+			_more_menu.set_item_icon(at, StudioLook.icon(_picture(command), 16.0, self))
+			_more_menu.set_item_tooltip(at, commands.tip(command))
+			_more_menu.set_item_disabled(at, not commands.can(command))
+			if (buttons[command] as Button).toggle_mode:
+				_more_menu.set_item_as_checkable(at, true)
+				_more_menu.set_item_checked(at, commands.ticked(command) == 1)
+	BwMenu.tint(_more_menu)
+	_more_menu.reset_size()
+	var at_rect: Rect2 = _more.get_global_rect()
+	var room: float = get_viewport().get_visible_rect().size.x
+	var x: float = clampf(at_rect.end.x - float(_more_menu.size.x), 0.0, maxf(room - float(_more_menu.size.x), 0.0))
+	_more_menu.popup(Rect2i(Vector2i(roundi(x), roundi(at_rect.end.y + 4.0)), Vector2i.ZERO))
+
+
+## Snap's or Turn's choices as a submenu of More, the one now ticked.
+func _add_picker_menu(kind: String) -> void:
+	var sub := PopupMenu.new()
+	sub.name = "tool_more_" + kind
+	BwMenu.dress(sub)
+	if kind == "snap":
+		for n: int in Toolbar.SNAP_CHOICES.size():
+			sub.add_radio_check_item(tr(str(Toolbar.SNAP_CHOICES[n][1])), n)
+			sub.set_item_checked(n, shell.verbs.snap == str(Toolbar.SNAP_CHOICES[n][0]))
+	else:
+		for n: int in Toolbar.TURN_CHOICES.size():
+			sub.add_radio_check_item("%d°" % roundi(Toolbar.TURN_CHOICES[n]), n)
+			sub.set_item_checked(n, is_equal_approx(shell.verbs.turn_step, Toolbar.TURN_CHOICES[n]))
+	sub.id_pressed.connect(func(id: int) -> void:
+		if kind == "snap":
+			shell.set_snap(str(Toolbar.SNAP_CHOICES[id][0]))
+		else:
+			shell.set_turn_step(Toolbar.TURN_CHOICES[id])
+		show_state())
+	var picker: Button = snap_picker if kind == "snap" else turn_picker
+	var value: Label = picker.find_child("Value", true, false) as Label if picker != null else null
+	_more_menu.add_submenu_node_item("%s: %s" % [tr("Snap" if kind == "snap" else "Turn"),
+		value.text if value != null else ""], sub)
+	_more_menu.set_item_icon(_more_menu.item_count - 1, StudioLook.icon("snap" if kind == "snap" else "angle",
+		16.0, self))
 
 
 ## Whether a part is in hand to put down: taken from Parts, or a copy carried.
@@ -352,6 +478,18 @@ func _apply_folds() -> void:
 	for command: String in ["mode_wall", "mode_roof"]:
 		if buttons.has(command) and (buttons[command] as Control).visible != house:
 			(buttons[command] as Control).visible = house
+	# Under the frame's least width the groups after the tools fold into More,
+	# the making first, then the edits, then Snap and Turn; the six tools stay.
+	var edits_in: bool = Folds.on(&"edits_more")
+	var pickers_in: bool = Folds.on(&"pickers_more")
+	var making_in: bool = Folds.on(&"making_more")
+	if not simple:
+		_shown(_edits_group, not edits_in)
+		_shown(_line_edits, not edits_in)
+		_shown(_pickers_group, not pickers_in)
+		_shown(_line_pickers, not pickers_in)
+		_shown(_making_group, not making_in)
+	_shown(_more_holder, not simple and (edits_in or pickers_in or making_in))
 	# Snap's and Turn's words, their name and their choice: the picture and
 	# the chevron stay, the choice in the tooltip and on the status line.
 	var named: bool = not Folds.on(&"picker_words")
@@ -371,6 +509,11 @@ func _apply_folds() -> void:
 			picker.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, BwTokens.CONTROL)
 			var value: Label = picker.find_child("Value", true, false) as Label
 			_say(picker, value.text if value != null else "")
+
+
+func _shown(piece: Control, yes: bool) -> void:
+	if piece != null and piece.visible != yes:
+		piece.visible = yes
 
 
 ## Lit and greyed as things stand: the tool on, the timeline up; a command
@@ -434,6 +577,8 @@ func controls_by_name() -> Dictionary:
 		out["booklet"] = buttons["booklet_tools"]
 	out["picker_snap"] = snap_picker
 	out["picker_turn"] = turn_picker
+	if _more_holder != null and _more_holder.visible:
+		out["tool_more"] = _more
 	return out
 
 

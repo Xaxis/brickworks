@@ -2712,7 +2712,19 @@ picture the assistant is shown.
   light (`prefers-color-scheme`). Check: `uxfixb_probe` (1280 x 720, and
   PROBE_SIZE=390x844 --phone): the page in the zone with its pictures and
   parts list, the panel beside it, it follows to the last step, a click lays
-  it out and Escape comes back, the panel shut brings the model back.
+  it out and Escape comes back, the panel shut brings the model back. Each
+  step's box shows its quick picture (the Steps list's StepPictures: the
+  booklet's camera, the model so far) until the booklet's own lands, asked
+  for once the steps are worked out (`BookletMaker.planned`), the
+  timeline's step and the three after it first; the drawing pass takes the
+  lay-out's plan (`given_plan`) instead of working it out again
+  (walkfix, 12-10: the corner shop's first page stood as placeholders 4 s on
+  a desktop and 30 s in a software-drawn browser). `pictured` in its state
+  lists the page's steps with a picture of either kind. Check: `walkfix
+  probe` (1280 x 800, --only=booklet) times each from Booklet's press and
+  fails a box of the first page not pictured within 600 ms of its lay-out or
+  not before the booklet's own (after walkfix, 1.6 s from the press on a
+  desktop, where the page's own lay-out pass takes about 1 s).
 - `the booklet page by hand` (the Booklet row's Lay out page…, or Build,
   Booklet page, Lay out the page…; `src/ui/page_editor.gd`): the step's page
   to scale, from `BookletMaker.lay_out_only`, then its steps' pictures and
