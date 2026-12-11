@@ -69,6 +69,9 @@ export function buildsList(page) {
     tabs: ["builds"],
     tab: () => "builds",
     title: () => say("Builds · Real models built from the Brickworks gallery"),
+    // Its shelf's own title and line (sitefixB), as tools/browse_pages.py writes them in /builds.
+    heading: () => ({ h1: say("Builds"),
+      lede: say("Photos of real builds of models from the Brickworks gallery, each linked to its model and its builder.") }),
     search: () => ({ label: say("Search the builds"), placeholder: say("Search builds by the model built") }),
     enter() {},
     leave() {},

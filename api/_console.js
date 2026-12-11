@@ -402,6 +402,7 @@ const TARGETS = {
   unpick: (q) => ["pick", q.pick],
   challenge: (_, b, a) => ["challenge", a?.challenge ?? b.title],
   end_challenge: (q) => ["challenge", q.challenge],
+  challenge_words: (q, b) => ["challenge", q.challenge ?? b.challenge],
   plan: () => ["challenges", "a year of themes"],
   beta_decide: (q) => ["account", q.account],
   beta_waitlist: (q) => ["account", q.account],

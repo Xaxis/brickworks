@@ -11,7 +11,7 @@
 // posts' HTML it draws (api/_talk.js postsHtml); nothing typed is put on
 // the page here but as text.
 import { askToSignIn, call, nameFirst, say, signedIn } from "/account.js";
-import { langAt, number, partSaid, told } from "/card.js";
+import { langAt, number, partSaid, sharedLink, told } from "/card.js";
 import { replyInCard, wireComposer } from "/composer.js";
 import { openReport } from "/report.js";
 import { blockPerson } from "/block.js";
@@ -438,7 +438,8 @@ function keptDraft(field, key) {
 /// [post]'s own address copied, said on [button] a moment.
 async function copyLink(post, button) {
   const link = $("a[data-post-link]", post);
-  const url = new URL(link?.getAttribute("href") || postHref(post.dataset.post), location.href).href;
+  // Its one address, in no language: whoever opens it reads it in theirs.
+  const url = sharedLink(new URL(link?.getAttribute("href") || postHref(post.dataset.post), location.href).href);
   let copied = false;
   try {
     await navigator.clipboard.writeText(url);

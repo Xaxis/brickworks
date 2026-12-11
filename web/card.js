@@ -350,7 +350,7 @@ export function pageHeadHtml({ title, lede = "", acts = "", tabs = "" }) {
 /// The icons there are (web/icons.svg).
 export const ICONS = ["like", "save", "share", "comment", "more", "build", "search", "filter", "award", "zoom-in", "zoom-out",
   "stand", "gear", "move", "file", "book", "people", "devices", "camera", "spark", "eye", "monitor", "gauge", "globe", "library",
-  "download", "check", "back", "next", "reset", "expand", "shrink", "close", "plus", "down", "pause", "play", "remix", "help", "news", "bell",
+  "download", "check", "back", "next", "away", "reset", "expand", "shrink", "close", "plus", "down", "pause", "play", "remix", "help", "news", "bell",
   "menu"];
 
 /// An icon from the sprite, in the words' colour.
@@ -488,7 +488,10 @@ export const postPlaces = () => [["legomoc", "r/legomoc"], ["lego", "r/lego"], [
 /// opens, [text] is what a post says. Closed, and inert with no script.
 /// With [post], a model's: Post it elsewhere (postPlaces), hidden until
 /// its page knows the person looking is its designer (web/model-page.js).
-export function shareSheetHtml({ url, name, about = "", text = name, image = "", embed = "", post = false }) {
+/// [url] is given as its one address (sharedLink), whichever language's
+/// page gives it, and so is every place it is posted to.
+export function shareSheetHtml({ url: asked, name, about = "", text = name, image = "", embed = "", post = false }) {
+  const url = sharedLink(asked);
   const places = post ? `<div class="post-kits" id="post-kits" role="group" aria-labelledby="post-kits-h" hidden>`
     + `<p id="post-kits-h">${escapeHtml(say("Post it elsewhere"))} <small>${escapeHtml(say("A kit for each place, in its own "
       + "form and rules, with this link: its pictures, its words and its files. You post it, from your own account."))}</small></p>`
@@ -678,6 +681,39 @@ export const langAt = () => {
   return /^(?:de|fr|es)$/.test(code || "") ? `/${code}` : "";
 };
 
+/// A challenge's [field], "title" or "brief", in the page's language: its
+/// words in it where the console gave them (the API's [challenge].words,
+/// supabase/challenge_words.sql), else as it was set, in English. {text,
+/// lang}: lang is ' lang="en"' for English on a page in another language,
+/// to put in its element, else "".
+export function challengeSaid(challenge, field) {
+  const code = (globalThis.document?.documentElement?.lang || globalThis.brickworksLang?.code || "en").slice(0, 2);
+  const own = code !== "en" ? challenge?.words?.[code]?.[field] : "";
+  if (typeof own === "string" && own.trim()) return { text: own.trim(), lang: "" };
+  return { text: String(challenge?.[field] ?? ""), lang: code === "en" ? "" : ' lang="en"' };
+}
+
+/// [node] saying [challenge]'s [field] as challengeSaid says it, marked
+/// lang="en" only while it is English on a page in another language. The
+/// words said.
+export function challengeInto(node, challenge, field) {
+  const said = challengeSaid(challenge, field);
+  node.textContent = said.text;
+  if (said.lang) node.lang = "en";
+  else node.removeAttribute("lang");
+  return said.text;
+}
+
+/// [href] (a path, or an address) as a link to give somebody: the page's
+/// one address, without the language of the page it was taken from, so
+/// whoever opens it reads it in their own (web/theme.js moves it there;
+/// sitewalk 12-10: a French member's link sent every reader to French).
+export function sharedLink(href) {
+  const url = new URL(String(href), globalThis.location?.origin || "https://brickworks.diy");
+  url.pathname = url.pathname.replace(/^\/(?:de|fr|es)(?=\/|$)/, "") || "/";
+  return url.href;
+}
+
 /// A link into the app with [query], in the language web/theme.js
 /// carries into the links a page is served with (brickworksLang.app: the
 /// one chosen, else the page's, else the browser's where not English): a
@@ -786,7 +822,10 @@ export function keepHtml(key, name) {
 /// how many, stepped in place: − n +, the minus at one taking it out with an
 /// Undo. [key] "set:<number>" or "fig:<number>"; [name] in each label, so a
 /// page of them says which; [lists] the lists button (a set's: a minifigure
-/// is never in a list of the person's own).
+/// is never in a list of the person's own). Each says a short word of its
+/// own on the card, "Have" and "Want" (sayIn "card"), kept on a phone's two
+/// to a row in every language (sitefixB; sitewalk #8: they went to a bare +
+/// and heart there), each the start of its name for a screen reader too.
 export function haveHtml(key, name, { lists = true, had = 0, wanted = false } = {}) {
   const what = String(name || "").trim();
   // How many the person has, and whether they want it, where the page that
@@ -797,14 +836,14 @@ export function haveHtml(key, name, { lists = true, had = 0, wanted = false } = 
     + `aria-label="${escapeHtml(say("{name} in your collection", { name: what }))}"${n ? " data-had" : ""}>`
     + `<button type="button" class="have-it" data-keep-main aria-pressed="${n ? "true" : "false"}" aria-label="${escapeHtml(say("I have {name}", { name: what }))}" `
     + `title="${escapeHtml(say("I have it"))}"><span class="off">${iconHtml("plus")}</span><span class="on">${iconHtml("check")}</span>`
-    + `<span class="word">${escapeHtml(say("I have it"))}</span></button>`
+    + `<span class="word">${escapeHtml(sayIn("card", "Have"))}</span></button>`
     + `<span class="have-n" data-keep-count${n ? "" : " hidden"} role="group" aria-label="${escapeHtml(n
       ? say("You have {n} of {name}", { n, name: what }) : say("How many you have"))}">`
     + `<button type="button" data-keep-step="-1" aria-label="${escapeHtml(say("One fewer"))}">−</button>`
     + `<b class="n-shown">${n || 1}</b>`
     + `<button type="button" data-keep-step="1" aria-label="${escapeHtml(say("One more"))}">+</button></span>`
     + `<button type="button" class="want-it" data-keep-want aria-pressed="${wanted ? "true" : "false"}" aria-label="${escapeHtml(say("I want {name}", { name: what }))}" `
-    + `title="${escapeHtml(say("I want it"))}">${iconHtml("like")}<span class="word">${escapeHtml(say("Want"))}</span></button>`
+    + `title="${escapeHtml(say("I want it"))}">${iconHtml("like")}<span class="word">${escapeHtml(sayIn("card", "Want"))}</span></button>`
     + (lists ? `<button type="button" class="lists" data-keep-more aria-haspopup="dialog" aria-expanded="false" `
       + `aria-label="${escapeHtml(say("Add {name} to a list", { name: what }))}" title="${escapeHtml(say("Your lists"))}">${iconHtml("more")}</button>` : "")
     + "</div>";
@@ -1376,7 +1415,8 @@ export function challengeLineHtml(challenge, { tests = false } = {}) {
   const lang = globalThis.document?.documentElement?.lang || globalThis.brickworksLang?.code || "en";
   const day = (iso) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", timeZone: "UTC" })
     .format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`));
-  const link = `<a href="${escapeHtml(`${langAt()}/challenge${tests ? "?tests=1" : ""}`)}">${escapeHtml(String(challenge.title))}</a>`;
+  const title = challengeSaid(challenge, "title");
+  const link = `<a href="${escapeHtml(`${langAt()}/challenge${tests ? "?tests=1" : ""}`)}"${title.lang}>${escapeHtml(title.text)}</a>`;
   return challenge.state === "open"
     ? `${escapeHtml(say("This month’s challenge: "))}${link}${escapeHtml(say(", open until {day}. Enter a model of yours, or vote.", { day: day(challenge.ends_on) }))}`
     : `${escapeHtml(say("The next challenge: "))}${link}${escapeHtml(say(", opens on {day}.", { day: day(challenge.starts_on) }))}`;

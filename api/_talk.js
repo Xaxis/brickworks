@@ -70,7 +70,7 @@ import { db } from "./_db.js";
 import { sayBeta } from "./_settings.js";
 import {
   PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, forgetPages, keptFor, madeMarked, tagged, Unacceptable, asText, escapeHtml,
-  inLanguage, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey,
+  inLanguage, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey, wordsScript,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
 import { storeRoot } from "./_omr_credit.js";
@@ -1260,7 +1260,7 @@ function talkShell(origin, { title, about, path, lang, words, robots = "", main,
   const alternates = ["en", ...SITE_LANGS, "x-default"].map((code) =>
     `<link rel="alternate" hreflang="${code}" href="${escapeHtml(copy(code))}">`).join("\n");
   const picture = image || `${origin}/share.png`;
-  const scriptWords = words ? `<script type="application/json" id="site-words">${JSON.stringify(words).replace(/</g, "\\u003c")}</script>\n` : "";
+  const scriptWords = words ? wordsScript(lang) : "";
   return `<!doctype html>
 <html lang="${lang}">
 <head>

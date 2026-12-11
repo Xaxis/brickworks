@@ -15,7 +15,7 @@
 // server. --offline reads web/_home.json alone (tests, a checkout's look).
 //
 // Each post is the site's own (web/home-feed.js postHtml), in the page's
-// language from the words its copy carries (#site-words); each picture of a
+// language from its copy's words (web/<code>/words.json); each picture of a
 // model in them is copied into OUT/img/home/, so the first screen's pictures
 // come from the CDN beside the page and never wait on a function or the
 // bucket. web/landing.js asks each answer again once the page is in, tells
@@ -136,10 +136,12 @@ async function copyPictures(wanted, dir) {
   return copied;
 }
 
-/// The words a copy's scripts say ([page]'s #site-words), or none in English.
-function wordsOf(page) {
-  const found = /<script type="application\/json" id="site-words">(.*?)<\/script>/s.exec(page);
-  return found ? JSON.parse(found[1].replace(/<\\\//g, "</")) : null;
+/// The words a copy's scripts say in [code] (tools/site_lang.py's
+/// web/<code>/words.json, the table its /<code>/words.js gives the page),
+/// or none in English.
+function wordsOf(code) {
+  const at = join(ROOT, "web", code, "words.json");
+  return existsSync(at) ? JSON.parse(readFileSync(at, "utf8")) : null;
 }
 
 /// [draw] in [code]'s language, as the server draws a page in one
@@ -161,7 +163,7 @@ const MARKERS = /<!--feed-->[\s\S]*?<!--\/feed-->/;
 export function filled(page, code, items, copied) {
   if (!MARKERS.test(page)) throw new Error("the feed has no <!--feed--> markers");
   if (!items.length) return page;
-  const words = code ? wordsOf(page) : null;
+  const words = code ? wordsOf(code) : null;
   let posts = inLanguage(code, words, () => items.map((item, i) => postHtml(item, { eager: i < EAGER })).join("\n"));
   for (const [src, copy] of copied) posts = posts.replaceAll(`src="${escapeHtml(src)}"`, `src="${copy}" data-from="${escapeHtml(src)}"`);
   return page.replace(MARKERS, () => `<!--feed-->${posts}<!--/feed-->`)
@@ -198,7 +200,7 @@ export function galleryPick(given) {
 /// neither, or without their places.
 export function galleryFilled(page, code, front, copied = new Map()) {
   if (!front || ![CHALLENGE_LINE, PICK_SECTION, PICK_HOLDER, FEED].every((place) => page.includes(place))) return page;
-  const words = code ? wordsOf(page) : null;
+  const words = code ? wordsOf(code) : null;
   let made = page;
   if (front.challenge) {
     const line = inLanguage(code, words, () => challengeLineHtml(front.challenge));

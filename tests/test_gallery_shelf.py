@@ -62,7 +62,9 @@ def test_the_pick_is_in_the_page_with_its_picture_first(code):
     # The month's challenge in its line over the pick, there from the first
     # frame too: drawn later, it pushed the pick down (CLS 0.023 -> 0.041 at 1280).
     line = re.search(re.escape(LINE) + r"(.*?)</p>", page, re.S)
-    assert line and f'<a href="{"/" + code if code else ""}/challenge">Winter village</a>' in line.group(1)
+    # A challenge with no words in the copy's language: English, marked so (sitefixA).
+    marked = ' lang="en"' if code else ""
+    assert line and f'<a href="{"/" + code if code else ""}/challenge"{marked}>Winter village</a>' in line.group(1)
     assert page.index(LINE) < page.index('id="pick-card"')
     # Shown from the first frame, the card the browser draws, and marked as served.
     assert '<section class="pick" id="pick" aria-labelledby="pick-h" data-list="models">' in page

@@ -28,7 +28,7 @@
 // but for the catalogue's read: tests/test_figs.py drives it.
 
 import { existsSync, readFileSync } from "node:fs";
-import { SITE_LANGS, STYLES, asText, escapeHtml, sayHtml } from "./_directory.js";
+import { SITE_LANGS, STYLES, asText, escapeHtml, sayHtml, wordsScript } from "./_directory.js";
 import { counted, iconHtml, say, themeSaid } from "./_card.js";
 import { setCatalog, catalogSet, catalogCard, CREDIT, markedName } from "./_sets.js";
 import { byKey, search } from "./_search.js";
@@ -246,7 +246,7 @@ export function figPage({ origin, entry, chrome, cardHtml, lang = "en", words = 
     : `<p class="obj-empty">${asText(say("Rebrickable lists no set it comes in."))}</p>`;
   const facts = [entry.year ? say("From {year}", { year: entry.year }) : "", counted(entry.parts, "part"),
     sets.length ? counted(sets.length, "set") : ""].filter(Boolean).map((one) => `<li class="pill">${escapeHtml(one)}</li>`).join("");
-  const scriptWords = words ? `<script type="application/json" id="site-words">${JSON.stringify(words).replace(/</g, "\\u003c")}</script>\n` : "";
+  const scriptWords = words ? wordsScript(lang) : "";
   // Its copies in each language, each naming the others, and what it is as
   // schema.org says it, with the way to it (seoaudit: a minifigure's page
   // had neither, where a set's had both).

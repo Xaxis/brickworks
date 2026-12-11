@@ -559,7 +559,14 @@ const CHALLENGE = { id: 3, title: "Off-world October", brief: "Build something t
   starts_on: "2026-10-01", ends_on: "2026-10-31", state: "open", test: false, settled: false,
   rules: { most_parts: 1500, set: null, tested: true },
   entries: [[MODEL_ID, "hand"], ["MikaRobot1", "hand"], ["PriyaSpc01", "assistant"], ["DesignGea1", "assistant"]],
-  you: { voted: { hand: null, assistant: "PriyaSpc01" }, entries: [] } };
+  you: { voted: { hand: null, assistant: "PriyaSpc01" }, entries: [] },
+  // Its words in each language, as the console gives them (supabase/challenge_words.sql):
+  // the pages say it in the visitor's; September's has none, and stays English, marked.
+  words: {
+    de: { title: "Oktober auf fremden Welten", brief: "Baue etwas, das dorthin fährt, wo es keine Straßen gibt, mit weniger als 1.500 Teilen." },
+    fr: { title: "Octobre hors de ce monde", brief: "Construisez un engin qui va là où il n’y a pas de routes, en moins de 1 500 pièces." },
+    es: { title: "Octubre en otros mundos", brief: "Construye algo que llegue adonde no hay carreteras, con menos de 1.500 piezas." },
+  } };
 // Between months (supabase/challenge_year.sql): what ran before, September's
 // won by Robin's watchtower by hand, August's that nobody entered, and
 // November's theme, told a month ahead from the owner's year of themes.
@@ -571,7 +578,12 @@ const PAST = [
     rules: { most_parts: 200, set_number: null, set_name: null, tested: false }, brief: "Anything at all, in 200 parts or fewer." },
 ];
 const NEXT = { id: 4, title: "Winter village", brief: "A street of houses under snow: a bakery, a station, lights in the windows.",
-  starts_on: "2026-11-01", ends_on: "2026-11-30", announced_at: "2026-10-01T00:00:00Z" };
+  starts_on: "2026-11-01", ends_on: "2026-11-30", announced_at: "2026-10-01T00:00:00Z",
+  words: {
+    de: { title: "Winterdorf", brief: "Eine Straße mit Häusern unter Schnee: eine Bäckerei, ein Bahnhof, Licht in den Fenstern." },
+    fr: { title: "Village d’hiver", brief: "Une rue de maisons sous la neige : une boulangerie, une gare, de la lumière aux fenêtres." },
+    es: { title: "Pueblo de invierno", brief: "Una calle de casas bajo la nieve: una panadería, una estación, luces en las ventanas." },
+  } };
 const CHALLENGES_LISTED = [
   { id: NEXT.id, title: NEXT.title, test: false, starts_on: NEXT.starts_on, ends_on: NEXT.ends_on, announced_at: NEXT.announced_at,
     state: "upcoming", settled: false, rules: { most_parts: null, set_number: null, set_name: null, tested: false },
@@ -1002,6 +1014,9 @@ const RPC = {
   achievement_read: () => ({ read: 0 }),
   // supabase/challenge_notices.sql
   challenge_read: () => ({ read: true }),
+  // supabase/challenge_words.sql: each asked for that has words.
+  challenge_words: ({ ids }) => Object.fromEntries([CHALLENGE, NEXT].filter((one) => (ids || []).map(Number).includes(one.id))
+    .map((one) => [String(one.id), one.words])),
   // The challenge shown now (challenge_page), which a model's page reads to
   // say it is entered, with Cheer (cheers, api/_challenges.js enteredIn):
   // this month's, kept open three weeks past today's date so its line has
@@ -1297,6 +1312,7 @@ const PAGES = [
   [/^\/talk\/?$/, "people", "talk_page"],
   [/^\/talk\/b\/(show|help|ideas|challenges|news)\/?$/, "people", "talk_board"],
   [/^\/talk\/new\/?$/, "people", "talk_new"],
+  [/^\/(de|fr|es)\/talk\/?$/, "people", "talk_page_lang"],
   // A challenge's link (/challenge?id=N), its head the challenge's own.
   [/^\/challenge\/?$/, "people", "challenge_page"],
   [/^\/(de|fr|es)\/challenge\/?$/, "people", "challenge_page_lang"],
@@ -1359,6 +1375,7 @@ function routeOf(pathname) {
     if (op === "page_lang") return { name, query: { op: "page", handle: found[2], lang: found[1] } };
     if (op === "list_page_lang") return { name, query: { op: "list_page", id: found[2], lang: found[1] } };
     if (op === "talk_page") return { name, query: { op } };
+    if (op === "talk_page_lang") return { name, query: { op: "talk_page", lang: found[1] } };
     if (op === "talk_board") return { name, query: { op: "talk_page", board: found[1] } };
     if (op === "talk_new") return { name, query: { op: "talk_page", new: "1" } };
     if (op === "challenge_page") return { name, query: { op } };
@@ -1635,7 +1652,7 @@ function challengePage(who, asked = null) {
   const c = CHALLENGE;
   const entryOf = ([id, way], at) => ({ ...cardFor(id), way,
     entered_at: `2026-10-0${at + 2}T10:00:00Z`, keeps: true, votes: null, winner: false, won: [] });
-  const challenge = { id: c.id, title: c.title, brief: c.brief, starts_on: c.starts_on, ends_on: c.ends_on, state: c.state,
+  const challenge = { id: c.id, title: c.title, brief: c.brief, words: c.words, starts_on: c.starts_on, ends_on: c.ends_on, state: c.state,
     test: c.test, settled: c.settled, rules: c.rules, rules_said: CHALLENGE_RULES, days_said: "1 Oct 2026 to 31 Oct 2026",
     groups: [["hand", "Built by hand"], ["assistant", "Built with the assistant"]].map(([way, label]) => ({ way, label,
       entries: c.entries.map(entryOf).filter((one) => one.way === way) })), winners: [] };
@@ -1644,7 +1661,7 @@ function challengePage(who, asked = null) {
     winners: one.winners.map(([id, way, votes]) => ({ ...cardFor(id), way, votes,
       label: way === "hand" ? "Built by hand" : "Built with the assistant" })) }));
   return answer(200, { ready: true, challenge, year: true,
-    next: { id: NEXT.id, title: NEXT.title, brief: NEXT.brief, starts_on: NEXT.starts_on, ends_on: NEXT.ends_on, test: false,
+    next: { id: NEXT.id, title: NEXT.title, brief: NEXT.brief, words: NEXT.words, starts_on: NEXT.starts_on, ends_on: NEXT.ends_on, test: false,
       days_said: monthDays(NEXT.starts_on, NEXT.ends_on) }, past,
     ...(who ? { you: { signed_in: true, ...c.you, may_vote: true, why_not: null } } : {}) });
 }
@@ -2226,7 +2243,7 @@ function share(method, params, who, state = {}, body = undefined) {
             library: { set: "6080-1", theme: "Castle", year: 1984 } } },
         };
       })()),
-      challenge: { id: CHALLENGE.id, title: CHALLENGE.title, state: CHALLENGE.state, starts_on: CHALLENGE.starts_on,
+      challenge: { id: CHALLENGE.id, title: CHALLENGE.title, words: CHALLENGE.words, state: CHALLENGE.state, starts_on: CHALLENGE.starts_on,
         ends_on: CHALLENGE.ends_on } });
   }
   if (op === "tested") {
@@ -2897,7 +2914,7 @@ export async function serveSite(context, { web, api, remote = "", headers = {}, 
     if (remote) return route.continue({ headers: { ...request.headers(), ...headers } });
     if (/^\/(m|u|c|library|(?:de|fr|es)\/(?:library|m|u|c)|sitemaps)\//.test(url.pathname)
       || /^\/oembed\/?$|^\/sitemap[.]xml$/.test(url.pathname)
-      || /^\/talk(?:\/(?:new|b\/[a-z]+))?\/?$/.test(url.pathname)
+      || /^\/((?:de|fr|es)\/)?talk(?:\/(?:new|b\/[a-z]+))?\/?$/.test(url.pathname)
       || (/^\/((?:de|fr|es)\/)?challenge\/?$/.test(url.pathname) && /^[1-9][0-9]{0,15}$/.test(url.searchParams.get("id") || ""))) {
       const made = await serverPage(api, url.pathname + url.search);
       // With the security policy the server sends with it. A picture the
