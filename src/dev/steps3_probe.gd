@@ -343,7 +343,9 @@ func _four_keys() -> void:
 ## Whether a menu's row shows its command's key, drawn or after its words.
 func _shows_key(menu: PopupMenu, at: int, named: String) -> bool:
 	var key: int = Keymap.key_of(named)
-	return key != 0 and (menu.get_item_accelerator(at) == key
+	# As the menus draw it: [ and ] as their font's look-alikes ⁅ and ⁆
+	# (Shell.menu_accel, menus2), so Alt+[ is never the row's accelerator.
+	return key != 0 and (menu.get_item_accelerator(at) in [key, Shell.menu_accel(key)]
 		or menu.get_item_text(at).ends_with(Shell.key_text(key)))
 
 
