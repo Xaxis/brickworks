@@ -10,10 +10,10 @@ const say = (words, values = {}) => (globalThis.brickworksLang ? globalThis.bric
   .replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
 
 /// The 3D view over [big], the picture (a link to the app): a click, Enter
-/// or a drag opens it in the picture's frame (a key held, the app's tab), the
-/// frame saying how far it has got. {open(how, changesOn), close(),
-/// pinsChanged(), showPin(id, how), light(index)}: [changesOn] opens a
-/// remix's What changed (data-changes); [pins], a model page's, go to
+/// or a drag opens it in its frame (a key held, the app's tab), saying how
+/// far it has got; open("auto") is the page's own, turning, failing unsaid
+/// (loop2). {open(how, changesOn), close(), pinsChanged(), showPin(id, how),
+/// light(index)}: [changesOn] opens a remix's What changed; [pins] go to
 /// inline.js open3d as they are.
 export function start3d(big, pins = {}) {
   // The model's name, from the picture's label as its page wrote it.
@@ -54,18 +54,16 @@ export function start3d(big, pins = {}) {
     shell.querySelector(".stage").setAttribute("aria-label", say("{name} in 3D", { name }));
     shell.querySelector(".view3d-said").textContent = say("Getting the model in 3D…");
     shell.dataset.how = how;
-    // An old picture's own ground: the 3D view drawn on it too, so nothing jumps.
+    // An old picture's own ground: the 3D view on it too, so nothing jumps.
     if (img && img.complete && img.naturalWidth && opaqueCorners(img)) shell.dataset.ground = "render";
     big.after(shell);
     const closed = () => { big.focus({ preventScroll: true }); };
-    // "auto": opened by the page itself, turning, the page's until taken hold of (loop2).
     viewing = import("/viewer3d.js")
       .then((made) => made.open3d(shell, { ...pins, scene: big.dataset.scene, name, app: big.getAttribute("href"), how,
         look: big.dataset.scene.startsWith("/library/") ? "corner" : "app", timings: { asked }, closed,
         changes: big.dataset.changes || "", changesOn, spin: how === "auto" }))
       .catch(() => {
         viewing = null;
-        // Opened by the page: the picture stays, nothing said.
         if (how === "auto") { shell.remove(); shell = null; return null; }
         // Not even the code came: said, and asked again on the next try.
         shell.dataset.state = "failed";
@@ -87,7 +85,7 @@ export function start3d(big, pins = {}) {
     open("key");
   });
   // The first drag across: a mouse's at once, a finger's once it goes
-  // across (up or down scrolls the page).
+  // across (up or down scrolls).
   big.addEventListener("dragstart", (event) => { event.preventDefault(); open("mouse"); });
   let from = null;
   big.addEventListener("pointerdown", (event) => {
