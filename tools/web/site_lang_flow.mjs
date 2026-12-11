@@ -220,9 +220,9 @@ const PAGES = [
   // Their lists drawn first: what their scripts say about them is checked too.
   { name: "gallery", path: "/gallery", title: "Gallery · Models built in Brickworks", heading: "#gallery-h",
     says: "Gallery", ready: "gallery", count: "#found", noun: ["model", "models"] },
-  // The gallery's Sets tab (/library, tools/browse_pages.py): the gallery's heading.
+  // The gallery's Sets tab (/library, tools/browse_pages.py): a shelf of its own, its own heading (sitefixB).
   { name: "library", path: "/library", title: "Sets · Every LEGO® set and its parts, in Brickworks",
-    heading: "#gallery-h", says: "Gallery", ready: "library", count: "#found-said", noun: ["set", "sets"] },
+    heading: "#gallery-h", says: "Sets", ready: "library", count: "#found-said", noun: ["set", "sets"] },
   // A set built in 3D whose theme is a word in each language.
   { name: "set", path: "/library/set/10297-1", set: { number: "10297-1", name: "Boutique Hotel", theme: "Modular Buildings" },
     title: (code) => script(code, "{name}, LEGO® set {set}: every part — Brickworks", { name: "Boutique Hotel", set: "10297-1" }),

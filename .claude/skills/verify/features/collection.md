@@ -911,7 +911,14 @@ My collection itself: a set or minifigure had on the site is in the app.
   true, name, src: "hand"}`), its want `POST /api/people?op=keep {list:
   "want", items: ["fig:fig-000123"], on}` into `wanted_figs`
   (`supabase/wanted_figs.sql`). `tests/test_figs.py` drives the op, the
-  cards and the catalogue.
+  cards and the catalogue. The card says short words of its own, Have and
+  Want (`sayIn("card", ...)`: Hab ich/Will ich, J’ai/Je veux,
+  Tengo/Quiero), kept at every width (sitefixB): under a 250 px card
+  (`@container keep-row`, the card's `.words`) Have is over Want and the
+  lists button beside them; `design_flow.mjs` (pages `sets`,
+  `minifigures`) fails a card's button with no word or a word cut, and
+  `bench/results/sitefixB-2026-12-11/pics.mjs --only=cards` measures it at
+  390 and 360 in four languages.
 - `a minifigure's page` (`api/_figs.js` `figPage`, `?op=catalog_fig`):
   `/library/fig/fig-000144`, its sets as cards, I have it and I want it.
 - `your collection tab` (`web/collection-view.js` `collectionView`, the one view by theme that

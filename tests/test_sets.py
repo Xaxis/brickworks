@@ -255,7 +255,7 @@ const page = (n, extra = {}) => S.setPage({ origin: "https://brickworks.test", e
 const lots = [{ count: 48, name: "Slope Brick 31 1 x 2 x 0.667", colour_name: "Light Bluish Grey" },
   { count: 12, name: "Plate 1 x 2", colour_name: "Blue" }];
 console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4488-1"), 2]] }),
-  explorer: page("10497-1", { lots }), chain: page("853900-1"),
+  explorer: page("10497-1", { lots }), chain: page("853900-1"), dot: page("214.1-1"),
   other: page("4488-1", { held: { main: null, more: [{ id: "omr-4488-1_B", name: "Millennium Falcon - Mini — B model" }] } }),
   brief: S.starterBrief(S.catalogSet("10497-1"), lots), files: S.sitemapSets(catalog.sets, "https://b.test"),
   de: S.sitemapSets(catalog.sets, "https://b.test", "de"), fig: minifigHtml(minifigOf("Roland Dahl")) }));""")
@@ -264,8 +264,10 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
         assert 'Set and inventory data: <a href="https://rebrickable.com/">Rebrickable</a>' in page
         data = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page)
         assert data and '"@type":"CreativeWork"' in data[0] and '"@type":"BreadcrumbList"' in data[0]
-        # Never a product: no offer, no price, and nobody's photograph.
-        assert not re.search(r"Product|offers|price|cdn\.rebrickable|lego\.com", data[0] + page, re.I)
+        # Never a product: no offer, no price, and nobody's photograph; lego.com
+        # only for its building instructions (sitefixB), never its shop.
+        unshop = re.sub(r"https://www\.lego\.com/service/building-instructions/\d+\"|on lego\.com|>lego\.com<", "", page)
+        assert not re.search(r"Product|offers|price|cdn\.rebrickable|lego\.com", data[0] + unshop, re.I)
         assert "LEGO® set" in page
     assert '<link rel="canonical" href="https://brickworks.test/library/set/10179-1">' in falcon
     # Its LDraw model: Build it in the app at its first step, Make your own
@@ -318,6 +320,28 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     assert 'data-parts="/library/set/10497-1/parts.json"' in explorer and 'id="owned" data-set="10497-1"' in explorer
     assert said["brief"].startswith("Design something new of your own with the parts of LEGO® set 10497-1 Galaxy Explorer")
     assert "48 × Slope Brick 31 1 x 2 x 0.667 in Light Bluish Grey" in said["brief"]
+    # Its building instructions on every set's page with parts (sitefixB; sitewalk #1: a
+    # set LDraw has no model of had no way to them): one line under its ways in, LEGO's
+    # own page for the number first, Rebrickable's list second, each in a new tab with
+    # nothing of ours carried; after Build it and our own Instructions where LDraw has a
+    # model. A number LEGO does not file instructions under has Rebrickable's alone.
+    def instructions(page: str) -> list[tuple[str, str, str]]:
+        line = re.search(r'<p class="set-instructions">(.*?)</p>', page, re.S)
+        assert line, "no Instructions line"
+        assert re.search(r'<span class="said">.*?Building instructions</span>', line.group(1))
+        links = re.findall(r'<a href="([^"]+)" target="_blank" rel="noopener noreferrer" data-instructions="([a-z]+)" '
+                           r'title="([^"]+)">([^<]+)<svg[^>]*><use href="/icons.svg#away"></use></svg>'
+                           r'<span class="visually-hidden"> \(opens in a new tab\)</span></a>', line.group(1))
+        assert len(links) == line.group(1).count("<a "), line.group(1)
+        assert all("utm_" not in href and "?" not in href for href, *_ in links)
+        return [(which, href, words) for href, which, _title, words in links]
+    assert instructions(explorer) == [("lego", "https://www.lego.com/service/building-instructions/10497", "lego.com"),
+                                      ("rebrickable", "https://rebrickable.com/instructions/10497-1/", "Rebrickable")]
+    assert instructions(falcon)[0] == ("lego", "https://www.lego.com/service/building-instructions/10179", "lego.com")
+    assert falcon.index("data-build3d") < falcon.index("data-steps-page") < falcon.index('class="set-instructions"')
+    assert explorer.index("data-bin") < explorer.index('class="set-instructions"') < explorer.index('class="facts')
+    assert instructions(said["dot"]) == [("rebrickable", "https://rebrickable.com/instructions/214.1-1/", "Rebrickable")]
+    assert 'class="set-instructions"' not in chain
     # Nothing to build: not for a search engine, and nothing to open.
     assert '<meta name="robots" content="noindex">' in chain and "data-bin" not in chain and 'id="owned"' not in chain
     assert '<meta name="robots"' not in explorer

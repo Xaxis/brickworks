@@ -39,6 +39,14 @@ export function sitePages({ remote = "" } = {}) {
     // builds as the gallery's cards, newest first.
     { name: "builds", path: "/builds",
       ready: (page) => until(page, () => ["ready", "none"].includes(document.documentElement.dataset.builds)) },
+    // The gallery's Sets and Minifigures tabs (/library, /minifigures):
+    // shelves of their own (sitefixB), each card with Have and Want.
+    { name: "sets", path: "/library",
+      ready: (page) => until(page, () => ["ready", "none"].includes(document.documentElement.dataset.library)
+        && document.querySelectorAll("#models .model").length > 0) },
+    { name: "minifigures", path: "/minifigures",
+      ready: (page) => until(page, () => ["ready", "none"].includes(document.documentElement.dataset.figs)
+        && document.querySelectorAll("#models .model").length > 0) },
     { name: "model", path: `/m/${stand.MODEL_ID}`,
       // The comments listed (in their tab, unseen until it is chosen:
       // pagekit), and signed out Report it made live in More. On a

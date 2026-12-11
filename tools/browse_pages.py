@@ -52,6 +52,8 @@ COPIES = {
                        "open its parts in Brickworks, and build the ones LDraw's Official Model Repository has in 3D.",
         "card": "Every LEGO® set, in Brickworks",
         "card_said": "Every LEGO® set there is, with its parts list: the ones LDraw has modelled in 3D to turn and build in Brickworks.",
+        "h1": "Sets",
+        "lede": "Every LEGO® set there is, with its parts list and its building instructions: keep the ones you have and want.",
         "label": "Search every set", "placeholder": "Search sets by name, number, theme or year",
     },
     "minifigures.html": {
@@ -61,6 +63,8 @@ COPIES = {
                        "tap I have it and I want it to keep your collection.",
         "card": "Every LEGO® minifigure, in Brickworks",
         "card_said": "Every LEGO® minifigure there is, with the sets it comes in: keep the ones you have and want.",
+        "h1": "Minifigures",
+        "lede": "Every LEGO® minifigure there is, with the sets it comes in: keep the ones you have and want.",
         "label": "Search every minifigure", "placeholder": "Search minifigures by name, number, theme or year",
     },
     "builds.html": {
@@ -70,6 +74,8 @@ COPIES = {
                        "the model it was built from and to its builder.",
         "card": "Builds in the Brickworks gallery",
         "card_said": "Photos of real builds of models from the Brickworks gallery, each linked to its model and its builder.",
+        "h1": "Builds",
+        "lede": "Photos of real builds of models from the Brickworks gallery, each linked to its model and its builder.",
         "label": "Search the builds", "placeholder": "Search builds by the model built",
     },
     "gallery-lists.html": {
@@ -79,6 +85,8 @@ COPIES = {
                        "Follow one to see what is put in it.",
         "card": "Lists in the Brickworks gallery",
         "card_said": "Lists of sets and models made by the people who build them: follow one to see what is put in it.",
+        "h1": "Lists",
+        "lede": "Lists of sets and models made by the people who build them: follow one to see what is put in it.",
         "label": "Search the lists", "placeholder": "Search lists by name or builder",
     },
 }
@@ -119,6 +127,12 @@ def copy(name: str, gallery: str) -> str:
         out = replaced(out, rf'<meta name="{prop}" content="[^"]*">', f'<meta name="{prop}" content="{attribute(said)}">', prop)
     out = replaced(out, r'(<form class="finder" id="finder" role="search" action=")/gallery(")',
                    lambda found: f"{found.group(1)}{one['path']}{found.group(2)}", "search form")
+    # Its own title and line (sitefixB; sitewalk #5: Sets, Minifigures and
+    # Lists wore the Gallery's), as its list's heading() says them once the
+    # page has switched to it (web/gallery.js).
+    out = replaced(out, r'<h1 id="gallery-h">[^<]*</h1>', f'<h1 id="gallery-h">{one["h1"]}</h1>', "h1")
+    out = replaced(out, r'<p class="lede" id="gallery-lede">[^<]*</p>', f'<p class="lede" id="gallery-lede">{one["lede"]}</p>',
+                   "the title's line")
     out = replaced(out, r'<span class="visually-hidden" id="q-said">[^<]*</span>',
                    f'<span class="visually-hidden" id="q-said">{one["label"]}</span>', "search's name")
     out = replaced(out, r'placeholder="Search models, builders, tags"', f'placeholder="{attribute(one["placeholder"])}"', "search's placeholder")

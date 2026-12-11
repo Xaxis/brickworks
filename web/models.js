@@ -681,6 +681,9 @@ export function modelsList(page) {
     tabs: ["top", "new", "following"],
     tab,
     title: () => say("Gallery · Models built in Brickworks"),
+    // The gallery's own title and line (web/gallery.html), each other shelf its own (sitefixB).
+    heading: () => ({ h1: say("Gallery"),
+      lede: say("Models people built and shared in Brickworks: turn one in 3D, build it step by step, or make it yours.") }),
     search: () => ({ label: say("Search the gallery"), placeholder: say("Search models, builders, tags") }),
     /// The address's question, put in the controls: what the selects may
     /// hold is filled in when the list says, so what is wanted waits on

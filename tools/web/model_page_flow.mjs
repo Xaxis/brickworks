@@ -129,9 +129,21 @@
 //      words, nothing copied; Connect Claude keeps the message for the
 //      connect page; Escape closes it, back on the button. On a phone with
 //      a share sheet, Share to Claude hands it the message.
+//  20. A set's page offers its parts, the studio, buying them and its
+//      building instructions (sitefixB; sitewalk #1: a set LDraw has no
+//      model of, most of the 21,300, had no way to its instructions), for
+//      one set with an LDraw model (6080-1) and one without (21325-1), at
+//      each width and theme and in German: the Parts tab, Build it and our
+//      Instructions (the model's) or Open its parts in the studio (none),
+//      Add to a BrickLink wanted list, and one Building instructions line
+//      after them: LEGO's own page for the number (lego.com) first and
+//      Rebrickable's list second, each in a new tab, saying so, with no
+//      referrer and nothing added to the address; on the first screen at
+//      1280, the first two at 390; each link whole, nothing sideways.
 //
 // Pictures in --out: each page whole and its first screen (-fold), and
-// Save's lists and More open, and Change it with your Claude open (_claude).
+// Save's lists and More open, and Change it with your Claude open (_claude);
+// each set's page's first screen (set_<number>_<width>_<theme>_<lang>).
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
 import { PICK_A_BRICK_LINES, PICK_A_BRICK_MOST, pickABrick } from "../../api/_parts.js";
@@ -1481,6 +1493,73 @@ try {
         check(`${label}: visited (${String(trouble).split("\n")[0]})`, false);
       } finally {
         release();
+        await context.close();
+      }
+    }
+  }
+
+  // 20. A set's page: its parts, the studio, buying them, its instructions.
+  const SETS = [{ set: "6080-1", lego: "6080", model: true }, { set: "21325-1", lego: "21325", model: false }];
+  const runs = [...widths.flatMap((width) => themes.map((theme) => [width, theme, "en"])), [390, themes[0], "de"]];
+  for (const one of SETS) {
+    for (const [width, theme, lang] of runs) {
+      const label = `set ${one.set} ${width} ${theme} ${lang}`;
+      const phone = width < 600;
+      console.log(label);
+      const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, colorScheme: theme,
+        extraHTTPHeaders: headers, ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+      await stand.serveSite(context, { web: path.join(root, "web"), api: path.join(root, "api"), remote, headers, remoteDb });
+      const page = await context.newPage();
+      page.on("pageerror", (e) => errors.push(`${label}: ${String(e).slice(0, 200)}`));
+      try {
+        await page.goto(`${base}${lang === "en" ? "" : `/${lang}`}/library/set/${one.set}`, { waitUntil: "load", timeout: 60000 });
+        await page.waitForTimeout(400);
+        if (out) await page.screenshot({ path: path.join(out, `set_${one.set}_${width}_${theme}_${lang}.png`) });
+        const seen = await page.evaluate(() => {
+          const side = document.querySelector(".set-page .side");
+          const line = side?.querySelector(".set-instructions");
+          const box = (el) => el && el.getBoundingClientRect();
+          const before = (a, b) => Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+          const links = [...(line?.querySelectorAll("a") || [])].map((a) => ({
+            which: a.dataset.instructions, href: a.getAttribute("href"), target: a.target, rel: a.rel.split(/\s+/),
+            words: a.textContent.replace(/\s+/g, " ").trim(), title: a.title,
+            whole: a.scrollWidth <= a.clientWidth + 1 && box(a).right <= box(side).right + 1 && box(a).left >= box(side).left - 1,
+            shown: a.getClientRects().length > 0,
+          }));
+          return {
+            parts: Boolean(document.querySelector('#tab-parts[role="tab"]')) && Boolean(document.getElementById("parts")),
+            build: side?.querySelector("[data-build3d]")?.textContent.trim() || "",
+            steps: side?.querySelector("[data-steps-page]")?.getAttribute("href") || "",
+            bin: side?.querySelector(".actions a.cta[data-bin]")?.textContent.trim() || "",
+            buy: Boolean(document.querySelector('#parts [data-buy="bricklink"]')),
+            said: line?.querySelector(".said")?.textContent.trim() || "",
+            links,
+            after: before(side?.querySelector(".actions"), line) && before(side?.querySelector(".keep-bar"), line),
+            bottom: line ? Math.round(box(line).bottom + scrollY) : null, vh: innerHeight,
+            sideways: document.documentElement.scrollWidth > innerWidth,
+          };
+        });
+        const ways = one.model ? `Build it ("${seen.build}") and our Instructions (${seen.steps})` : `Open its parts in the studio ("${seen.bin}")`;
+        check(`${label}: its Parts tab, ${ways}, and Add to a BrickLink wanted list`,
+          seen.parts && seen.buy && (one.model ? Boolean(seen.build) && /\/library\/omr-[^/]+\/steps$/.test(seen.steps) : Boolean(seen.bin)));
+        const lego = seen.links.find((l) => l.which === "lego");
+        const rebrickable = seen.links.find((l) => l.which === "rebrickable");
+        check(`${label}: one Building instructions line ("${seen.said}"): ${seen.links.map((l) => `${l.words} ${l.href}`).join(", ") || "none"}`,
+          seen.said.length > 0 && seen.links.length === 2 && seen.links[0] === lego
+          && lego?.href === `https://www.lego.com/service/building-instructions/${one.lego}`
+          && rebrickable?.href === `https://rebrickable.com/instructions/${one.set}/`
+          && /lego\.com/.test(lego.words) && /Rebrickable/.test(rebrickable.words));
+        check(`${label}: each in a new tab, saying where it goes and that it opens a tab, no referrer, nothing added to its address`,
+          seen.links.length === 2 && seen.links.every((l) => l.target === "_blank" && l.rel.includes("noopener") && l.rel.includes("noreferrer")
+            && !/[?#]/.test(l.href) && /\(.+\)$/.test(l.words))
+          && lego.title.includes(one.lego) && rebrickable.title.includes(one.set));
+        check(`${label}: after the page's ways in (${one.model ? "Build it, Instructions" : "Open its parts"}, I have it), `
+          + `its foot at ${seen.bottom} px of a ${seen.vh} px screen`, seen.after
+          && seen.bottom !== null && seen.bottom <= (phone ? 2 : 1) * seen.vh);
+        check(`${label}: each link whole in its column, nothing sideways`, seen.links.every((l) => l.shown && l.whole) && !seen.sideways);
+      } catch (trouble) {
+        check(`${label}: visited (${String(trouble).split("\n")[0]})`, false);
+      } finally {
         await context.close();
       }
     }

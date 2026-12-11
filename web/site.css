@@ -1478,25 +1478,36 @@ main > section + section { border-top: 1px solid var(--line); }
 .keep.have > .have-n > button:hover { background: var(--accent-soft); }
 .keep.have > .have-n > button:disabled { opacity: 0.4; cursor: default; }
 .keep.have > .have-n > b { min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; text-decoration: none; }
-.keep.have > .lists { margin-left: auto; padding: 0 var(--s-2); border-color: transparent; }
+/* Its own width, its icon in the middle: drawn from its padding, its
+   contents stood 5 px past its edge and the row scrolled by them. */
+.keep.have > .lists { margin-left: auto; width: 36px; padding: 0; justify-content: center; border-color: transparent; }
 .keep.have > .lists[data-in]::after { top: 5px; right: 3px; }
 .model .words:has(> .keep.have) { display: flex; flex-direction: column; }
 .model .by .meta { color: var(--ink-faint); }
-/* One row whatever the card's width: the row is its own container, and as
-   it narrows Want's word goes, then I have it's, then the pills tighten (a
-   phone's two to a row, a profile's narrower column, a set page's compact
-   grid). Each keeps its name for a screen reader. */
-.model .keep.have { container-type: inline-size; flex-wrap: nowrap; }
-@container (width < 250px) {
-	.keep.have > .want-it .word { display: none; }
-	.keep.have > .want-it { padding: 0 var(--s-2); }
+/* Its words kept at every width, short ("Have", "Want", web/card.js
+   haveHtml; sitefixB, sitewalk #8: on a phone's two to a row they went,
+   leaving a bare + and heart): one row where the card is wide enough for
+   both in every language, else Have over Want, each across the column, the
+   lists button beside the two. The card's words are the container (named,
+   so the row itself can be laid out by it): a phone's two to a row, a
+   tablet's three, a profile's narrower column, a set page's compact grid. */
+.model .words:has(> .keep.have) { container: keep-row / inline-size; }
+.model .keep.have { flex-wrap: nowrap; }
+@container keep-row (width < 250px) {
+	.model .keep.have { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-1) var(--s-2); align-items: center; }
+	.model .keep.have:has(> .lists) { grid-template-columns: minmax(0, 1fr) auto; }
+	.keep.have > :is(.have-it, .have-n) { grid-area: 1 / 1; }
+	.keep.have > .want-it { grid-area: 2 / 1; }
+	.keep.have > :is(.have-it, .want-it) { justify-content: center; min-width: 0; padding: 0 var(--s-2); }
+	.keep.have > .have-n { justify-content: space-between; }
+	.keep.have > .lists { grid-area: 1 / 2 / 3 / 3; margin-left: 0; }
+	.keep.have .word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-@container (width < 196px) {
-	.keep.have .word { display: none; }
-	.keep.have > button { padding: 0 var(--s-2); }
-	.keep.have > .have-n > button { width: 24px; }
-	.keep.have > .have-n > b { min-width: 1.2em; }
-	.keep.have > .lists { padding: 0 var(--s-1); }
+/* Narrower still (a 360 px phone's two to a row: 132 px), the words alone,
+   their + and heart left out, so German's "Hab ich" fits whole; pressed,
+   each is still the accent's. */
+@container keep-row (width < 140px) {
+	.keep.have > .have-it > :is(.off, .on), .keep.have > .want-it > .icon { display: none; }
 }
 /* A minifigure's card and page: one surface for every figure, in either
    theme, its picture cut from its photo's ground onto this same colour
