@@ -542,11 +542,10 @@ func refresh() -> void:
 	_note_field.visible = one and pin_note.is_valid()
 	_note_head.visible = _note_field.visible
 	_show_step(first.id if one else 0)
-	# Meet for two at once; Hinge where the selection hangs from a joint a
-	# swing turns it about, asked as the Hinge tool asks
-	# (Builder.hinge_offered) from the second frame after ([method
-	# _joint_later]). Another selection shows no Hinge till then; the same one
-	# moved or turned keeps what it showed.
+	# Meet for two at once; Hinge, with its angle, where the selection hangs
+	# from a joint a swing turns it about (Builder.hinge_angle), from the
+	# second frame after ([method _joint_later]). Another selection shows no
+	# Hinge till then; the same one moved or turned keeps what it showed.
 	if shell.builder.selection_revision != _joint_selection:
 		_joint_selection = shell.builder.selection_revision
 		_show_joint(false, ids.size() == 2)
@@ -835,9 +834,10 @@ func _show_joint(hinged: bool, two: bool) -> void:
 		_angle_later()
 
 
-## Whether the selection hangs from a joint, asked from the second frame after
-## what changed: it reads the joints of the parts round it with one another,
-## 3 ms for a part never read and 13 under load, in the click's own frame on
+## Whether the selection hangs from a joint, and at what angle, asked from the
+## second frame after what changed: it reads the joints of the parts round it
+## with one another, 3 ms for a part never read and 13 under load, in the
+## click's own frame on
 ## 10030-1 (reds18, clickfast), and the frame after a click is still the
 ## click's to a person (it outlines the part), as the Inspector's walk keeps
 ## out of it.
@@ -854,7 +854,16 @@ func _joint_later() -> void:
 		# Asked again when it is shown (refresh).
 		_joint_asked = []
 		return
-	_show_joint(shell.builder.hinge_offered(), shell.builder.selection.size() == 2)
+	# The joint's angle answers both: none where it hangs from no joint. Asked
+	# whether it hangs (hinge_offered) and then its angle a frame on, the
+	# joints round it were read twice in two frames.
+	var angle: Variant = shell.builder.hinge_angle()
+	if angle != null:
+		_angle_for = asked
+		_hinged = float(angle)
+		_hinge.set_value_no_signal(snappedf(_hinged, 0.01))
+		(_hinge as AxisBox).tidy(false)
+	_show_joint(angle != null, shell.builder.selection.size() == 2)
 
 
 ## The Hinge's angle, a frame after what changed. Worked out in full it reads
