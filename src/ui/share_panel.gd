@@ -874,7 +874,7 @@ func setup() -> void:
 	_list_sign_in.focus_mode = Control.FOCUS_NONE
 	_list_sign_in.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_list_sign_in.visible = false
-	_list_sign_in.pressed.connect(func() -> void: _door("publish"))
+	_list_sign_in.pressed.connect(func() -> void: _door("list"))
 	_link_box.add_child(_list_sign_in)
 	_link_box.move_child(_list_sign_in, see.get_index() + 1)
 	var quiet_gap := Control.new()

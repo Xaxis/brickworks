@@ -23690,3 +23690,9 @@ msgstr "Tu enlace compartido ya está en tu cuenta."
 
 msgid "Your %d shared links are in your account now."
 msgstr "Tus %d enlaces compartidos ya están en tu cuenta."
+
+msgid "Sign in to list it in the gallery"
+msgstr "Inicia sesión para ponerlo en la galería"
+
+msgid "Anyone can find it there, with your name on it. The link you made stays the same, and becomes yours."
+msgstr "Cualquiera puede encontrarlo allí, con tu nombre. El enlace que hiciste sigue siendo el mismo, y pasa a ser tuyo."

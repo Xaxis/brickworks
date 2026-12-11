@@ -265,8 +265,8 @@ func _run() -> void:
 		return
 	await _tap_button(shown["share_list_sign_in"], gate)
 	var said: String = _text_on(gate)
-	_check(gate.visible and not share.visible and said.contains("Sign in to publish")
-		and said.contains("A link anyone can open"),
+	_check(gate.visible and not share.visible and said.contains("Sign in to list it in the gallery")
+		and said.contains("The link you made stays the same"),
 		"the panel goes and the door says what for and what it gives: %s" % said.get_slice("\n", 1))
 	var door: Dictionary = gate.controls_by_name()
 	_check(door.has("signin_email") and door.has("signin_not_now"), "...with the form and Not now: %s" % [door.keys()])
