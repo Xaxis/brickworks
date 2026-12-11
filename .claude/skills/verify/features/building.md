@@ -2428,6 +2428,24 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the card names in 40 presses or fewer, the ring never over the model's room, the card in it beside the
   glow at every step, no status-line hint under it, a place 4.5 studs off the glow refused (h), saved,
   kept as done, and Skip then Help.
+  **In a browser** (uxfixR, 12-10, uxaudit8 #1): the page is told where it is
+  (`window.brickworksState.guide`, `FirstBuild.page_state`: step 1-8, 9 Save, 10 the end, 0 not running;
+  lesson, the card's words, away, kept, and the glow's and card's boxes on the page), so a check puts a
+  part on the glow's middle. uxaudit8's walk aimed round the card and its second click, 20 px left of
+  Skip's word, was inside Skip's box: the guide ended with nothing said, and read as vanishing after one
+  brick. Skip ("Skip guide") now stands at the card's head end away from the glow, and the card steps
+  back along its side until Skip is `Callout.MIN_AWAY` (80) points from the glow (`Callout._held_away`,
+  the tail reaching all the way). After Skip the card stays `FirstBuild.BACK_MS` (10 s) saying "The guide
+  ended here: Help, Take the tour brings it back." with **Bring it back** (`first_build_back`,
+  `FirstBuild._resume`: the guide on its model again at the part it was at, Undo's lesson kept, no longer
+  kept as skipped); a part put down, another model or tab, or the time ends it (`_end_back`).
+  `first build probe` checks Skip's distance at every step and, with `--skip`, Bring it back, the step it
+  returns to and the card going when left alone (the lead, 12-11). `first build browser flow` (`tools/web/first_build_flow.mjs
+  --url=<relay with --static=build/web> --out=DIR`, preview check `first_build`; `--walk` replays the
+  walk's presses for the record) checks a stranger's /app?start at 1024 light and 1440 dark: Part 1 of 8
+  beside the glow, two parts each on the glow's middle and the next part's card and glow within 10 s,
+  Skip 80 px or more from the glow at each, then Skip ending it with those words and Bring it back
+  returning it to the part it was at.
   **Its own tab's** (uxfixN, 12-10, uxaudit7 #2): `FirstBuild._doc` is the document shown as it began
   and its glow lives under that tab's builder; another tab shown (`DocumentManager.active_changed` ->
   `FirstBuild._on_tab`), its card, ring and glow go, that tab's hand is free (`Main._make_document`

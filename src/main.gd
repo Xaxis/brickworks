@@ -1263,6 +1263,10 @@ func _tell_page_now() -> void:
 		# each one's title, dot and camera, the one shown, the close question
 		# while it is up, and each open or closed tab's saved file by its bytes.
 		"tabs": tabs_state(),
+		# Build your first model: its step, its card's words and where its
+		# glow is (tools/web/first_build_flow.mjs puts each part on the glow).
+		"guide": _shell.first_build.page_state(to_window, per_css) \
+			if _shell != null and _shell.first_build != null else {},
 		# ...or a minifigure, and the one on the Minifigure builder's bench
 		# while it is open, part by slot (tools/web/dialogs_flow.mjs builds
 		# one by finger and stands it in the model).
@@ -2978,6 +2982,15 @@ func _ready() -> void:
 		# A link to a model that is not there, with nothing of theirs here:
 		# the plain new model under its notice, never the example car.
 		if placed == 0 and not empty and not _start_bare and link_missed:
+			_store.begin(ModelStore.UNTITLED)
+			empty = true
+		# A Build together link (?together=), nothing of theirs here: an empty
+		# plate under the session's question, which says whose build of what
+		# they are asked to (_together_guest_ask), never a model of the
+		# studio's own. The example car stood there, "Opened Car · 61 parts",
+		# for somebody the link's page had just shown a house (uxaudit8 #3).
+		# Joining lays the session's model on it, as on any untouched tab.
+		if placed == 0 and not empty and not _start_bare and not _together_wanted.is_empty():
 			_store.begin(ModelStore.UNTITLED)
 			empty = true
 		if placed == 0 and not empty and not _start_bare:

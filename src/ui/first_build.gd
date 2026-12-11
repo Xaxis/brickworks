@@ -157,6 +157,16 @@ var _callout: Callout
 var _tag: Label
 var _words: Label
 var _skip: Button
+## After Skip: Bring it back, on the card for [constant BACK_MS], and when
+## that ends (ticks, -1 while it is not offered); what Undo's lesson and the
+## start were at Skip, put back with the guide ([method _resume]).
+var _back: Button
+var _back_until: int = -1
+var _skipped_undo: int = 0
+var _skipped_began: int = -1
+## How long, ms, the card stays after Skip with Bring it back: a mis-click
+## is undone in one press (the lead, 12-11; uxaudit8 #1).
+const BACK_MS := 10000
 var _keep: Button
 var _friend: Button
 var _share: Button
@@ -301,8 +311,20 @@ class Callout extends Control:
 		_tail.draw.connect(_draw_tail)
 		add_child(_tail)
 
-	## A button at the head's right end: Skip.
+	## How far, in points, the held button (Skip) stands from the glow at
+	## least: a click meant for the glow never ends the guide. uxaudit8's
+	## walk aimed round the card and its click 20 px left of Skip's word was
+	## inside Skip's box (uxaudit8 #1), the misclick a newcomer makes too (the
+	## lead, 12-11: never within 80 px of the glow).
+	const MIN_AWAY := 80.0
+
+	## The button in the head: Skip, at its end away from the glow ([method
+	## place]).
+	var held: Button
+
+	## A button in the head: Skip.
 	func hold(button: Button) -> void:
+		held = button
 		head.add_child(button)
 
 	## The card fitted to its words at [param wide] points, and its size.
@@ -371,20 +393,27 @@ class Callout extends Control:
 				at = Vector2(glow.position.x - gap - made.x, glow.get_center().y - made.y * 0.5)
 		at.x = clampf(at.x, inner.position.x, inner.end.x - made.x)
 		at.y = clampf(at.y, inner.position.y, inner.end.y - made.y)
+		if held != null and held.visible:
+			at = _held_away(glow, at, made, inner, chosen, points)
 		# The tail's tip at the glow, along the card's facing edge, clear of
-		# its rounded corners.
+		# its rounded corners: as long as the gap the card keeps (a card held
+		# away for Skip's sake points all the way to it).
 		var corner: float = 14.0 * points
 		var aim: Vector2 = glow.get_center()
 		var point: Vector2
 		match chosen:
 			"above":
-				point = Vector2(clampf(aim.x, at.x + corner, at.x + made.x - corner), at.y + made.y + TAIL * points)
+				point = Vector2(clampf(aim.x, at.x + corner, at.x + made.x - corner),
+					maxf(at.y + made.y + TAIL * points, glow.position.y - GAP * points))
 			"below":
-				point = Vector2(clampf(aim.x, at.x + corner, at.x + made.x - corner), at.y - TAIL * points)
+				point = Vector2(clampf(aim.x, at.x + corner, at.x + made.x - corner),
+					minf(at.y - TAIL * points, glow.end.y + GAP * points))
 			"right":
-				point = Vector2(at.x - TAIL * points, clampf(aim.y, at.y + corner, at.y + made.y - corner))
+				point = Vector2(minf(at.x - TAIL * points, glow.end.x + GAP * points),
+					clampf(aim.y, at.y + corner, at.y + made.y - corner))
 			_:
-				point = Vector2(at.x + made.x + TAIL * points, clampf(aim.y, at.y + corner, at.y + made.y - corner))
+				point = Vector2(maxf(at.x + made.x + TAIL * points, glow.position.x - GAP * points),
+					clampf(aim.y, at.y + corner, at.y + made.y - corner))
 		var shaken: float = 0.0
 		if _shaken_ms >= 0:
 			var gone: float = float(Time.get_ticks_msec() - _shaken_ms)
@@ -413,6 +442,65 @@ class Callout extends Control:
 				return glow.end.x + gap + made.x <= inner.end.x
 			_:
 				return glow.position.x - gap - made.x >= inner.position.x
+
+	## [param at] stepped back from [param glow] along [param chosen] until the
+	## held button stands [constant MIN_AWAY] points from it, inside [param
+	## inner], the button at the head's end away from the glow. Above or under
+	## the glow the card's own height left Skip 50 to 60 points from it.
+	func _held_away(glow: Rect2, at: Vector2, made: Vector2, inner: Rect2, chosen: String,
+			points: float) -> Vector2:
+		var first: bool = chosen == "left" or (chosen != "right" and glow.get_center().x > at.x + made.x * 0.5)
+		var wanted: int = 0 if first else head.get_child_count() - 1
+		if held.get_index() != wanted:
+			head.move_child(held, wanted)
+		# Where the button stands in the card, in the card's own points.
+		var within: Vector2 = (get_global_transform().affine_inverse() * held.get_global_transform()).origin
+		var need: float = MIN_AWAY * points
+		var out: Vector2 = at
+		for _round: int in 6:
+			var box := Rect2(out + within * points, held.size * points)
+			var short: float = need - _apart(box, glow)
+			if short <= 0.5:
+				break
+			var step: Vector2 = {"above": Vector2(0.0, -short), "below": Vector2(0.0, short),
+				"right": Vector2(short, 0.0)}.get(chosen, Vector2(-short, 0.0))
+			var moved := Vector2(clampf(out.x + step.x, inner.position.x, inner.end.x - made.x),
+				clampf(out.y + step.y, inner.position.y, inner.end.y - made.y))
+			if moved.is_equal_approx(out):
+				break
+			out = moved
+		# Where no step back keeps it away (a phone's room squeezed by a sheet
+		# risen over the model), it stands down: drawn clear and taking no
+		# press, its room kept so the card does not change size under the
+		# finger. 23 points from the glow on a phone with Parts open
+		# (first_build_probe at 390).
+		_stand_held(_apart(Rect2(out + within * points, held.size * points), glow) >= need - 0.5)
+		return out
+
+	## Whether the held button is up now ([method _held_away]).
+	var held_up: bool = true
+
+	func _stand_held(up: bool) -> void:
+		if held_up == up:
+			return
+		held_up = up
+		held.modulate.a = 1.0 if up else 0.0
+		held.mouse_filter = Control.MOUSE_FILTER_STOP if up else Control.MOUSE_FILTER_IGNORE
+		held.disabled = not up
+
+	## The held button's box in the HUD, as the card stands now; empty while
+	## it is not shown. For a check.
+	func held_rect() -> Rect2:
+		if held == null or not held.is_visible_in_tree() or not held_up:
+			return Rect2()
+		var within: Vector2 = (get_global_transform().affine_inverse() * held.get_global_transform()).origin
+		return Rect2(position + within * scale.x, held.size * scale.x)
+
+	## How far apart two boxes are, 0 where they touch or overlap.
+	static func _apart(a: Rect2, b: Rect2) -> float:
+		var dx: float = maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
+		var dy: float = maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))
+		return Vector2(dx, dy).length()
 
 	## Its box in the HUD, for a check.
 	func drawn_rect() -> Rect2:
@@ -495,9 +583,18 @@ func _ready() -> void:
 	_keep.visible = true
 	_keep.pressed.connect(func() -> void: stop("done"))
 	_callout.foot.add_child(_keep)
-	_skip = _button("Skip", "End it here. Help, Take the tour brings it back.")
-	_skip.pressed.connect(func() -> void: stop("skipped"))
+	# Skip says what it skips, at the head's end away from the glow and never
+	# within Callout.MIN_AWAY of it.
+	_skip = _button("Skip guide", "End it here. Help, Take the tour brings it back.")
+	_skip.name = "first_build_skip"
+	_skip.pressed.connect(_skipped)
 	_callout.hold(_skip)
+	# After Skip, for BACK_MS: the guide again at the step it was at.
+	_back = _button("Bring it back", "The guide again, at the part it was at")
+	_back.name = "first_build_back"
+	_back.theme_type_variation = &"PrimaryButton"
+	_back.pressed.connect(_resume)
+	_callout.answers.add_child(_back)
 	shell.app.get_node("HUD").add_child(_callout)
 	_ring = Ring.new()
 	_ring.name = "FirstBuildRing"
@@ -517,6 +614,7 @@ func _ready() -> void:
 	# there, kept as skipped, never laid over somebody's model. One opened in
 	# a tab of its own leaves the house in its tab, waiting ([method _on_tab]).
 	shell.bar.opened.connect(func(_bricks: int) -> void:
+		_end_back()
 		if is_running() and not _away and _shown_doc() == _doc:
 			stop("skipped"))
 	shell.bar.started_new.connect(func() -> void:
@@ -526,6 +624,8 @@ func _ready() -> void:
 	shell.store.saved.connect(func(_name: String) -> void: _saved = true)
 	# The end goes once the person builds on: their house now.
 	shell.builder.placed.connect(func(_id: int, _part: String) -> void:
+		# A part put down after Skip: building on their own, the offer goes.
+		_end_back()
 		if _at > HOUSE.size():
 			stop("done"))
 	set_process(false)
@@ -576,6 +676,7 @@ func start() -> void:
 
 
 func begin() -> void:
+	_end_back()
 	# Its tab closed while it waited there: ended, and begun afresh.
 	if is_running() and (_doc == null or not _doc.is_open):
 		_withdraw()
@@ -596,6 +697,79 @@ func stop(how: String = "skipped") -> void:
 	if is_running():
 		_put_away()
 	ShellPrefs.put("first_build", how)
+
+
+## Skip pressed: ended in that press, and the status line says so and the
+## way back, where the card stood a moment before. uxaudit8's walk put its
+## first brick down with a click 20 px left of Skip's word, inside its box:
+## the card, ring and glow went with nothing said, and it read as the guide
+## vanishing after one brick (uxaudit8 #1). A person who mis-clicks it is
+## told the same.
+func _skipped() -> void:
+	var undo: int = _undo
+	var began: int = began_ms
+	var was: int = _at
+	stop("skipped")
+	if was < 0 or was > HOUSE.size():
+		return
+	_skipped_undo = undo
+	_skipped_began = began
+	_offer_back()
+
+
+## The card after Skip, where it stood, for [constant BACK_MS]: the guide
+## ended, and Bring it back, one press to the step it was at. Not the status
+## line at the window's foot, where uxaudit5 #3 found nobody read the guide's
+## words, nor a phone's, which holds no button: the card is the same at every
+## size. It goes at the end of its time, at a part put down, or at another
+## model or tab.
+func _offer_back() -> void:
+	_back_until = Time.get_ticks_msec() + BACK_MS
+	_tag.text = ""
+	# No step and no Skip: the head's empty row goes, the words at the top.
+	_callout.head.visible = false
+	_words.text = atr("The guide ended here: Help, Take the tour brings it back.")
+	_skip.visible = false
+	for button: Button in [_friend, _share, _keep]:
+		button.visible = false
+	_back.visible = true
+	_callout.foot.visible = true
+	set_process(true)
+	_place_card(false)
+	Wake.all("guide")
+
+
+## Bring it back put away, and the card with it; the end's own answers as
+## they were.
+func _end_back() -> void:
+	if _back_until < 0:
+		return
+	_back_until = -1
+	_back.visible = false
+	_callout.head.visible = true
+	for button: Button in [_friend, _share, _keep]:
+		button.visible = true
+	_callout.foot.visible = false
+	if not is_running():
+		_callout.visible = false
+
+
+## Bring it back pressed: the guide again on its own model, at the part the
+## house is at (read from the model, as every step is), Undo's lesson where
+## it was, and no longer kept as skipped.
+func _resume() -> void:
+	if _back_until < 0:
+		return
+	_end_back()
+	if is_running() or _doc == null or not _doc.is_open or _shown_doc() != _doc:
+		return
+	ShellPrefs.put("first_build", "")
+	_room_made()
+	_undo = _skipped_undo
+	if _skipped_began >= 0:
+		began_ms = _skipped_began
+	_step()
+	_follow()
 
 
 ## Share it, at the end: the card put away as done, and the house shared
@@ -736,7 +910,33 @@ func standing() -> int:
 func said() -> Dictionary:
 	return {"step": _tag.text, "words": _words.text, "lesson": lesson,
 		"lit": str(lit.name) if lit != null else "", "card": _callout.drawn_rect(),
-		"side": _callout.side, "squeezed": _callout.squeezed, "glow": _glow_box}
+		"side": _callout.side, "squeezed": _callout.squeezed, "glow": _glow_box,
+		# Skip's box, which stands Callout.MIN_AWAY points from the glow.
+		"skip": _callout.held_rect(), "points": _callout.scale.x}
+
+
+## Where it is, for a browser check (window.brickworksState.guide; the canvas
+## has no card a page can read): {step (1 to 8 a part, 9 Save, 10 the end, 0
+## not running), of (8), lesson, words (the card's), away (on another tab),
+## kept (ShellPrefs' "first_build": "", "skipped" or "done"), glow and card
+## (each {x, y, w, h} on the page, {} while not drawn)}. A check puts a part
+## on the glow's middle, as a person aims at it, never round the card,
+## whose Skip ended it in one press (uxaudit8 #1, its walk's own click).
+func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
+	var on_page: Callable = func(box: Rect2) -> Dictionary:
+		if box.size == Vector2.ZERO:
+			return {}
+		var shown: Rect2 = to_window * box
+		return {"x": roundi(shown.get_center().x / per_css), "y": roundi(shown.get_center().y / per_css),
+			"w": roundi(shown.size.x / per_css), "h": roundi(shown.size.y / per_css)}
+	var drawn: bool = is_running() and not _away
+	var backing: bool = _back_until >= 0 and _callout.visible
+	return {"step": _at + 1 if is_running() else 0, "of": HOUSE.size(), "lesson": lesson if is_running() else "",
+		"words": _words.text if drawn or backing else "", "away": _away, "kept": str(ShellPrefs.value("first_build")),
+		"glow": on_page.call(_glow_box) if drawn and _ghost.visible else {},
+		"card": on_page.call(_callout.drawn_rect()) if (drawn or backing) and _callout.visible else {},
+		# After Skip: the card's Bring it back is up.
+		"back": backing}
 
 
 ## Every line it can say, for a check of its words: each lesson with a
@@ -757,9 +957,10 @@ func cards() -> Array:
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
-			["first_build_share", _share]]:
+			["first_build_share", _share], ["first_build_back", _back]]:
 		var button: Button = named[1]
-		if button.is_visible_in_tree():
+		# Skip stood down where it cannot keep from the glow is not there.
+		if button.is_visible_in_tree() and (button != _skip or _callout.held_up):
 			out[str(named[0])] = button
 	return out
 
@@ -970,6 +1171,11 @@ func _read() -> void:
 
 func _process(_delta: float) -> void:
 	if not is_running():
+		# After Skip, the card with Bring it back for its while, on its tab.
+		if _back_until >= 0 and Time.get_ticks_msec() < _back_until and _shown_doc() == _doc:
+			_place_card(false)
+			return
+		_end_back()
 		set_process(false)
 		return
 	if _at < HOUSE.size():

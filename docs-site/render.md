@@ -31,7 +31,7 @@ lib:studio renderer
 
 ![The car as Render's Hero draws it: the Product look from three quarters, lit soft, on white paper, standing on a floor that faintly mirrors it.](/docs/img/render-hero.webp "Hero: one press to a picture worth posting.")
 
-**Hero**, first among a picture's choices, is one press to a picture worth posting. It sets every choice below for it and draws it: **Best** in the **Product** look, from three quarters above as a box's front shows a set, through a 70 mm lens so a long model's near end is not drawn bigger than its far one, with room round the model (it fills about 70% of the picture), lit soft by the studio's key, fill and rim, standing on a floor that mirrors it and fades away. It is 4K in the desktop app and 1080p in a browser. Beside it choose what is behind the model:
+**Hero**, first among a picture's choices, is one press to a picture worth posting. It sets every choice below for it and draws it: **Best** in the **Product** look, from three quarters above as a box's front shows a set, through a 70 mm lens so a long model's near end is not drawn bigger than its far one, with room round the model (it fills about 70% of the picture), lit soft by the studio's key, fill and rim, standing on a floor that mirrors it and fades away. It is 4K in the desktop app and 1080p in a browser, where its frames are averaged and the finished picture is metered off itself, so its paper comes out as white as the desktop's. Beside it choose what is behind the model:
 
 - **Light**: white paper, as a product photograph is taken on. Judged blind beside photographs of real sets, this is called a photograph more often than Best on white was.
 - **Dark**: a dark backdrop with a pool of light under the model, the floor's reflection plain in it.
