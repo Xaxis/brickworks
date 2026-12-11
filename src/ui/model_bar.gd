@@ -129,6 +129,7 @@ const NAME_NARROW := 120.0
 const FINDER_WIDE := 300.0
 const FINDER_SHORT := 200.0
 ## The Claude chip folded to its dot: the room it keeps, a target to press.
+## Shorter of room still it keeps none (_fold_chip): it yields before any fold.
 const CHIP_FOLDED := 20.0
 ## Units kept spare when the fold table measures the row: its least widths are
 ## worked out, not read, and a row a unit wider than the bar wraps.
@@ -375,7 +376,8 @@ func _build() -> void:
 	# (ClaudeTabView.badge): quiet, always there while Claude can reach it.
 	# A press opens Account, where the chats are and a new chat for this tab.
 	# The first thing on the row to give way (_fit_mark): short of room it is
-	# its dot alone, its words in its tooltip, still pressed for Account.
+	# its dot alone, its words in its tooltip, still pressed for Account;
+	# shorter still, nothing (Account says the same).
 	_claude_tab = HBoxContainer.new()
 	_claude_tab.name = "claude_tab"
 	_claude_tab.add_theme_constant_override("separation", 6)
@@ -889,8 +891,9 @@ func _needs_with(held: Dictionary) -> float:
 			if not plain and not simple and step == 0:
 				wide = history_button.get_combined_minimum_size().x
 		elif control == _claude_tab:
+			# Its least: nothing (_fold_chip). It never folds anything.
 			if _claude_tab.visible:
-				wide = CHIP_FOLDED
+				wide = 0.0
 		elif control == controls:
 			if switched and not one:
 				wide = controls.get_combined_minimum_size().x
@@ -1085,23 +1088,35 @@ func show_claude_tab(said: Array) -> void:
 		_fit_header.call_deferred()
 
 
-## The chip folded to its dot ([param folded], _fit_mark) or with its words:
-## folded, its words and what they mean are its tooltip and its name.
-func _fold_chip(folded: bool) -> void:
-	if _claude_words.visible == folded:
-		_claude_words.visible = not folded
+## The chip as the row has room for it (_fit_mark): [param shown] 2 its dot
+## and words, 1 its dot alone (its words and what they mean its tooltip and
+## its name, still pressed for Account), 0 nothing at all, no room kept.
+func _fold_chip(shown: int) -> void:
+	if _claude_words.visible != (shown >= 2):
+		_claude_words.visible = shown >= 2
+	if _claude_dot.visible != (shown >= 1):
+		_claude_dot.visible = shown >= 1
+	var least: float = CHIP_FOLDED if shown >= 1 else 0.0
+	if not is_equal_approx(_claude_tab.custom_minimum_size.x, least):
+		_claude_tab.custom_minimum_size.x = least
+	_claude_tab.mouse_filter = Control.MOUSE_FILTER_STOP if shown >= 1 else Control.MOUSE_FILTER_IGNORE
 	_say_chip()
 
 
+## How much of the chip shows now, as [method _fold_chip] takes it.
+func _chip_shown() -> int:
+	return 2 if _claude_words.visible else (1 if _claude_dot.visible else 0)
+
+
 func _say_chip() -> void:
-	var folded: bool = not _claude_words.visible
+	var folded: bool = not _claude_words.visible and _claude_dot.visible
 	var tip: String = (_claude_words.text + "\n" + _claude_words.tooltip_text).strip_edges() if folded else ""
 	if _claude_tab.tooltip_text != tip:
 		_claude_tab.tooltip_text = tip
-	_claude_tab.accessibility_name = _claude_words.text
+	_claude_tab.accessibility_name = _claude_words.text if _claude_dot.visible else ""
 
 
-## Whether the chip shows its words now, or its dot alone (_fold_chip).
+## Whether the chip has given way: its dot alone, or nothing (_fold_chip).
 func chip_folded() -> bool:
 	return _claude_tab != null and _claude_tab.visible and not _claude_words.visible
 
@@ -1547,7 +1562,7 @@ func _fit_mark() -> void:
 		elif control == history_button:
 			would = history_button.get_combined_minimum_size().x if _history_wanted() else -1.0
 		elif control == _claude_tab and control.visible:
-			would = CHIP_FOLDED
+			would = 0.0
 		if would >= 0.0:
 			as_if += gap + would
 	# Account's count comes seconds in, signed in, over its corner
@@ -1572,8 +1587,9 @@ func _fit_mark() -> void:
 		var tabs_room: float = INF if row.size.x <= 0.0 else floorf(row.size.x - wide - bare) - 2.0 \
 			+ tabs.shown_without_name()
 		tabs.fit(tabs_room)
-		# What gives the tabs room, in turn (appbar, 12-11): the Claude chip's
-		# words first, then the search, to 200 saying "Search" (the History's
+		# What gives the tabs room, in turn (appbar, 12-11): the Claude chip
+		# first, its words and then its dot (it shows what the row has to spare
+		# with the tabs whole), then the search, to 200 saying "Search" (the History's
 		# chevron with it) while the tabs would not all stand whole, and to its
 		# picture alone while they would not all stand at their fair least
 		# (DocTabs.WORDS_LEAST); only then do tabs go into ⌄. Shots438 saw
@@ -1586,17 +1602,18 @@ func _fit_mark() -> void:
 			var room: float = floorf(row.size.x - as_if - bare) - 2.0 + tabs.shown_without_name()
 			var name_box: float = maxf(DocTabsScript.NAME_LEAST, minf(tabs.name_wants(), NAME_WIDE))
 			var whole: float = tabs.across(INF, name_box)
-			var words: bool = _claude_tab.visible and room - whole >= _chip_words_wide()
+			var spare: float = room - whole
+			var chip: int = 2 if spare >= _chip_words_wide() else (1 if spare >= CHIP_FOLDED else 0)
 			var step: int = 0
-			if not words and tabs.count() > 1 and whole > room:
+			if tabs.count() > 1 and whole > room:
 				step = 1
 				if tabs.across(DocTabsScript.WORDS_LEAST, name_box) > room + _given_at(1):
 					step = 2
 			# Nothing to give at a step the folds have the search at already.
 			if step <= _finder_step():
 				step = 0
-			if _claude_tab.visible and _claude_words.visible != words:
-				_fold_chip(not words)
+			if _claude_tab.visible and _chip_shown() != chip:
+				_fold_chip(chip)
 			if step != _finder_gives:
 				_finder_gives = step
 				_fit_studio_buttons()
@@ -1609,11 +1626,11 @@ func _fit_mark() -> void:
 		brand.text = ""
 
 
-## What the Claude chip's words take on the row beyond its folded dot.
+## What the Claude chip takes on the row with its dot and its words.
 func _chip_words_wide() -> float:
 	var whole: float = _claude_dot.get_combined_minimum_size().x \
 		+ float(_claude_tab.get_theme_constant("separation")) + _claude_words.get_combined_minimum_size().x
-	return maxf(whole - CHIP_FOLDED, 0.0)
+	return maxf(whole, CHIP_FOLDED)
 
 
 ## The tabs across without the name, whatever other tabs stand beside the one

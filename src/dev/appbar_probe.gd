@@ -222,18 +222,34 @@ func _measure(size: Vector2i, said: String) -> void:
 			wrong.append("%s not shown" % must.name)
 		elif must.size.x < must.get_combined_minimum_size().x - 0.5:
 			wrong.append("%s cut" % must.name)
-	# The tabs: each on the strip at its fair least or whole; one in ⌄ only
-	# once the search is its picture alone.
+	# The tabs: each on the strip given its fair least or whole (the room its
+	# words are cut to, DocTab._most; the cut words themselves end at a whole
+	# letter within it, "A smal…" in 56); one in ⌄ only once the search is its
+	# picture alone.
 	var strip: Dictionary = _strip()
 	for tab: Dictionary in strip["tabs"]:
-		if not bool(tab["shown"]) and float(tab["words"]) + 0.5 < minf(float(tab["natural"]), _fair):
-			wrong.append("\"%s\" cut to %d units of words" % [tab["title"], roundi(float(tab["words"]))])
+		if not bool(tab["shown"]) and float(tab["given"]) + 0.5 < minf(float(tab["natural"]), _fair):
+			wrong.append("\"%s\" given %d units of words" % [tab["title"], roundi(float(tab["given"]))])
 	var finder: String = "icon" if _bar.finder.text.is_empty() else _bar.finder.text
 	if int(strip["folded"]) > 0 and finder != "icon":
 		wrong.append("%d tab%s in ⌄ while the search is \"%s\"" % [strip["folded"],
 			"" if int(strip["folded"]) == 1 else "s", finder])
 	var chip: String = _bar.claude_tab_words()
-	var chip_said: String = "-" if chip.is_empty() else ("words" if _chip_words_shown() else "dot")
+	var chip_said: String = "-" if chip.is_empty() else _chip_state()
+	# The chip yields first: while any of it shows, no tab is in ⌄, the search
+	# gives the tabs nothing, and the app bar holds no fold the window's width
+	# alone does not (Folds.forced).
+	if chip_said in ["words", "dot"]:
+		var forced: Dictionary = (load("res://src/ui/studio/folds.gd") as Script).call("forced", &"app",
+			float(size.x))
+		var beyond: PackedStringArray = []
+		for fold: String in _folds():
+			if not forced.has(StringName(fold)):
+				beyond.append(fold)
+		if int(strip["folded"]) > 0 or int(_bar.get("_finder_gives")) > 0 or not beyond.is_empty():
+			wrong.append("the chip shows its %s while %s" % [chip_said, "a tab is in ⌄" if int(strip["folded"]) > 0
+				else ("the search gives the tabs room" if int(_bar.get("_finder_gives")) > 0
+				else "the bar folds %s" % ",".join(beyond))])
 	var cells: PackedStringArray = []
 	for tab: Dictionary in strip["tabs"]:
 		cells.append(("[%s]" if bool(tab["shown"]) else "%s") % tab["drawn"])
@@ -257,7 +273,7 @@ func _strip() -> Dictionary:
 		out.append({"title": str(tab.get("title")), "shown": shown,
 			"drawn": _bar.model_name() if shown else str(tab.call("cut")),
 			"words": words.custom_minimum_size.x if words != null else 0.0,
-			"natural": float(tab.call("natural_words"))})
+			"natural": float(tab.call("natural_words")), "given": float(tab.get("_most"))})
 	return {"tabs": out, "folded": folded}
 
 
@@ -274,10 +290,13 @@ func _strip_parts() -> Array[Control]:
 	return out
 
 
-## Whether the chip shows its words now, or its dot alone.
-func _chip_words_shown() -> bool:
+## How much of the chip shows: "words" (and its dot), "dot", or "none".
+func _chip_state() -> String:
 	var words: Control = _bar.get("_claude_words")
-	return words != null and words.is_visible_in_tree()
+	var dot: Control = _bar.get("_claude_dot")
+	if words != null and words.is_visible_in_tree():
+		return "words"
+	return "dot" if dot != null and dot.is_visible_in_tree() else "none"
 
 
 func _folds() -> PackedStringArray:
