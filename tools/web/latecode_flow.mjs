@@ -12,7 +12,8 @@
 //      the start did not wait for it;
 //   2. Settings asked for at once (Ctrl+,; ControlsDialog, one of the late
 //      code's classes): Later brings the code on the page's thread
-//      (brickworksCodeNow) and Settings opens, its class loaded once;
+//      (brickworksCodeNow) and Settings' class loads, once (the dialog
+//      itself is not read: the Welcome is still up over the studio);
 //   3. then the line let go: the worker's copy of the code comes and is not
 //      written twice, and no page error said a late class did not come.
 // And /app?assistant=on (an address that opens something), the line held the
@@ -102,7 +103,7 @@ const summary = { url, mbps };
       const opened = await until(page, (s) => Boolean(s.loaded.ControlsDialog), 120000);
       const loaded = Boolean(opened && opened.loaded.ControlsDialog);
       summary.settings = opened && { at: Math.round(opened.now), code: opened.code, loaded: opened.loaded.ControlsDialog };
-      check(loaded, `Settings asked for at once opens: ControlsDialog loaded ${loaded ? `at ${(opened.loaded.ControlsDialog[0] / 1000).toFixed(1)} s` : "never"}`);
+      check(loaded, `Settings asked for at once: its class (ControlsDialog) loaded ${loaded ? `at ${(opened.loaded.ControlsDialog[0] / 1000).toFixed(1)} s` : "never"}`);
       check(opened && opened.code && opened.code.written, `the late code was written in for it (${early ? "brought at once" : "it had come"}: ${JSON.stringify(opened && opened.code)})`);
       await page.waitForTimeout(1500);
       await page.screenshot({ path: join(out, "settings.png") }).catch(() => {});
