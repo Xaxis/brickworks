@@ -2318,7 +2318,7 @@ plan with Claude as the client.
   `/beta` (the beta's hub; `/beta-hub` answers 308 there); the footer's `/terms`, `/privacy`,
   `/guidelines`, `/takedown` and `/changelog`; the page not found and the
   connector's consent page (`/de/oauth/authorize`, `web/de/oauth/
-  authorize.html`). Only the docs stay English. The feed's and the
+  authorize.html`). The docs have copies too, their words English (below). The feed's and the
   notifications' lines are said whole by the server in the language asked
   (`?op=feed&lang=`, `?op=notifications&lang=`: `api/_follows.js`
   `feedSaid` and `api/_notifications.js` `noticeSaid` return `line` with
@@ -10847,6 +10847,28 @@ menus from `docs-site/generated/menus.json`, and the changelog from
 `src/dev/docs_menus.gd` (the command is in its header), and
 `tests/test_docs_site.py` fails when `src/ui/shell.gd`'s menus no longer
 match it.
+
+**In German, French and Spanish** (sitefixC, sitewalk 12-10 #6): each page
+has a copy, `/de/docs` and `/de/docs/<page>` (`<code>/docs.html`,
+`<code>/docs/<page>.html` in the build, served by `tools/deploy.sh` and the
+stand-in), its frame said from `web/_lang/<code>.json` by
+`tools/site_lang.py` `translated_text` (header and footer, the bar, search,
+breadcrumb, previous and next, the help line), one line under the
+breadcrumb that the pages are in English (`.docs-lang`,
+`docs_site.LANGUAGE_LINE`), and the page's own words held out of the frame
+while it is said (`docs_site.Holes`) and put back marked `lang="en"`. Every
+page and copy names the others (`hreflang`), so `web/theme.js` takes a
+visitor whose language is German from `/docs/x` to `/de/docs/x` and the
+footer's language choice goes between them; a copy's links (header,
+sidebar, pager, article) are the copy's (`site_lang.link`: `/docs` to
+`/de/docs`), and `web/docs.js` says its words through `say()` and sends
+search results to the copy's pages. `tools/site_lang.py --check` fails on
+a word of the frame with no entry (`docs_site.chrome_words`).
+
+```sh
+python3 tools/site_lang.py --check && python3 tools/minitest.py tests/test_docs_site.py
+node tools/web/site_lang_flow.mjs --pages=docs --langs=de,fr,es   # lands on /de/docs/<page>, the line, search, Gallery back to /de/gallery
+```
 
 And every AI app's page, `/docs/connect-<id>` (Claude's at its old address,
 `/docs/connect-claude`), is made from one template, `docs-site/_connect.md`,

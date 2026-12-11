@@ -452,13 +452,25 @@ for page in .vercel/output/static/docs/*.html; do
   docs=$((docs + 1))
 done
 [ "$docs" -gt 0 ] || { echo "deploy FAILED: tools/site.py wrote no documentation pages (docs/)"; exit 1; }
+# And each one's copy in each language (tools/docs_site.py: its frame in the
+# language, its words English): /de/docs is de/docs.html, a language's page
+# as above; /de/docs/<name> is de/docs/<name>.html.
+for page in .vercel/output/static/*/docs/*.html; do
+  [ -e "$page" ] || continue
+  name=$(basename "$page" .html)
+  lang=$(basename "$(dirname "$(dirname "$page")")")
+  overrides="$overrides,\"$lang/docs/$name.html\": { \"path\": \"$lang/docs/$name\", \"contentType\": \"text/html; charset=utf-8\" }"
+done
 # A docs page that moved (docs-site/_moved.json) answers at its old address
 # with a 308 to its new one, so a link anyone kept still lands. A section
 # that moved ("page#anchor") is the old page's to send on: no fragment
 # reaches the server.
-docs_moved=$(python3 -c 'import json; m = json.load(open("docs-site/_moved.json"))
+# Each language's copy of it too (/de/docs/<old> to /de/docs/<new>).
+docs_moved=$(python3 -c 'import json, sys; m = json.load(open("docs-site/_moved.json"))
 print("".join("    { \"src\": \"/docs/%s(/|[.]html)?\", \"status\": 308, \"headers\": { \"Location\": \"/docs/%s\" } },\n" % (a, b)
-               for a, b in sorted(m.items()) if not a.startswith("$") and "#" not in a), end="")') || {
+               + "    { \"src\": \"/(%s)/docs/%s(/|[.]html)?\", \"status\": 308, \"headers\": { \"Location\": \"/$1/docs/%s\" } },\n"
+               % (sys.argv[1], a, b)
+               for a, b in sorted(m.items()) if not a.startswith("$") and "#" not in a), end="")' "$langs") || {
   echo "deploy FAILED: could not read docs-site/_moved.json"; exit 1; }
 echo "deploy: $docs documentation pages at /docs/"
 
@@ -637,6 +649,7 @@ cat > .vercel/output/config.json <<EOF
     { "src": "/([A-Za-z0-9_-]+)[.]html", "status": 308, "headers": { "Location": "/\$1" } },
 $docs_moved
     { "src": "/docs/([A-Za-z0-9_-]+)[.]html", "status": 308, "headers": { "Location": "/docs/\$1" } },
+    { "src": "/($langs)/docs/([A-Za-z0-9_-]+)([.]html|/)", "status": 308, "headers": { "Location": "/\$1/docs/\$2" } },
     { "src": "/($langs)/index([.]html)?/?", "status": 308, "headers": { "Location": "/\$1" } },
     { "src": "/($langs)/([A-Za-z0-9_-]+)([.]html|/)", "status": 308, "headers": { "Location": "/\$1/\$2" } },
     { "src": "/($langs)/", "status": 308, "headers": { "Location": "/\$1" } },

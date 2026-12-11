@@ -131,6 +131,52 @@ def test_the_pages_are_built_whole(tmp_path: Path) -> None:
     assert any(row["u"].startswith("/docs/build-together") for row in index)
 
 
+def test_each_page_has_a_copy_whose_frame_is_in_the_language(tmp_path: Path) -> None:
+    """sitewalk 12-10 #6: Docs dropped a German, French or Spanish visitor
+    into a site wholly English with no word. Each page's copy, /de/docs/<page>,
+    has its frame in the language, one line that the pages are English, the
+    page's own words as written and marked so, and its links in the copy."""
+    docs_site.build(tmp_path)
+    english = (tmp_path / "docs/build-together.html").read_text(encoding="utf-8")
+    german = (tmp_path / "de/docs/build-together.html").read_text(encoding="utf-8")
+    words = json.loads((ROOT / "web/_lang/de.json").read_text(encoding="utf-8"))["pages"]
+    assert '<html lang="de">' in german and '<html lang="en">' in english
+    # The frame in German: the bar, search, the line under the page.
+    for said in ("Browse the docs", "Search the docs", "On this page", "Previous", "Next", "Skip to content"):
+        assert f">{words[said]}" in german, said
+        assert f">{said}<" not in german and f">{said} ·" not in german, said
+    assert f'<p class="docs-lang">{words[docs_site.LANGUAGE_LINE]}</p>' in german
+    assert docs_site.LANGUAGE_LINE not in english and 'class="docs-lang"' not in english
+    # The page's own words English, as written, and said to be.
+    article = re.search(r'<article class="docs-article"( lang="en")?>(.*?)</article>', german, re.S)
+    assert article and article.group(1), "the copy's article is not marked English"
+    whole = re.search(r'<article class="docs-article">(.*?)</article>', english, re.S).group(1)
+    assert re.sub(r'href="[^"]*"', "", article.group(2)) == re.sub(r'href="[^"]*"', "", whole)
+    assert "<!--held:" not in german and "⟦" not in german
+    # Its links in the copy: the header's and the sidebar's, previous and next.
+    assert 'href="/de/gallery"' in german and 'href="/de/docs"' in german and 'href="/de/docs/talk"' in german
+    assert 'href="/docs/' not in re.sub(r'href="/docs/img/[^"]+"', "", german)
+    # Each names the other, so web/theme.js takes a German visitor to the copy.
+    for text in (english, german):
+        for code, at in (("en", ""), ("de", "/de"), ("fr", "/fr"), ("es", "/es"), ("x-default", "")):
+            assert f'<link rel="alternate" hreflang="{code}" href="https://brickworks.diy{at}/docs/build-together">' in text, code
+    assert '<link rel="canonical" href="https://brickworks.diy/de/docs/build-together">' in german
+    assert (tmp_path / "fr/docs.html").exists() and (tmp_path / "es/docs/build-together.html").exists()
+    # The copies are as many as the pages, in each language.
+    assert len(list((tmp_path / "es/docs").glob("*.html"))) == len(list((tmp_path / "docs").glob("*.html")))
+
+
+def test_a_word_of_the_frame_with_no_entry_is_said() -> None:
+    """tools/site_lang.py --check fails on a word of a docs copy's frame
+    that a language has no entry for (docs_site.chrome_words)."""
+    words = json.loads((ROOT / "web/_lang/fr.json").read_text(encoding="utf-8"))
+    keys, missing, broken = docs_site.chrome_words("fr", words)
+    assert not missing and not broken, (missing, broken)
+    assert {"Browse the docs", docs_site.LANGUAGE_LINE, *docs_site.TITLED} <= set(keys)
+    del words["pages"]["Browse the docs"]
+    assert "Browse the docs" in docs_site.chrome_words("fr", words)[1]
+
+
 def test_a_feature_named_twice_or_unknown_is_said() -> None:
     page = docs_site.Page("x", {}, "")
     docs_site.render(page, "## A\n<!-- covers\nui:one\n-->\n## B\n<!-- covers\nui:two\n-->\n")

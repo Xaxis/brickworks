@@ -145,7 +145,10 @@
 //                written, lang="en";
 //   missing      an address with nothing at it, /de/<it> after the
 //                browser's language, answered 404 in it.
-// The docs alone stay English: choosing above opens them.
+// The docs (--pages=docs, sitefixC): a copy of each page whose frame is in
+// the language and whose own words stay English, with one line saying so;
+// a browser in the language lands on it, its search and header lead to the
+// copy's pages.
 //
 // With no --url nothing leaves this machine: the pages are served by
 // design_stand_in.mjs from this checkout's web/. Pictures with --out:
@@ -797,6 +800,56 @@ async function firstSteps(browser, code, width) {
   }
 }
 
+/// The docs, for a visitor whose browser asks for [code] (sitewalk 12-10
+/// #6: Docs dropped them into a site wholly English with no word). A docs
+/// page opened bare lands on its copy (/de/docs/<page>, tools/docs_site.py),
+/// its frame in the language: the bar, search, the line that the pages are
+/// in English; its own words marked English; search finds the copy's pages;
+/// and the header's Gallery goes back to the visitor's copy of the site.
+async function docsSaid(browser, code, width) {
+  const context = await newContext(browser, code, width);
+  const tab = await context.newPage();
+  const label = `docs ${code} ${width}`;
+  try {
+    await tab.goto(`${base}/docs/build-together`, { waitUntil: "domcontentloaded", timeout: 60000 });
+    const landed = await tab.waitForURL((url) => url.pathname === `/${code}/docs/build-together`, { timeout: 20000 })
+      .then(() => true, () => false);
+    check(landed, `${label}: /docs/build-together lands on /${code}/docs/build-together (at ${new URL(tab.url()).pathname})`);
+    if (!landed) return;
+    await tab.waitForLoadState("load");
+    const shown = await tab.evaluate(() => ({
+      lang: document.documentElement.lang,
+      line: document.querySelector(".docs-main .docs-lang")?.textContent.trim() || "",
+      browse: document.querySelector(".docs-menu-button")?.textContent.trim() || "",
+      title: document.querySelector(".docs-search-title")?.textContent.trim() || "",
+      article: document.querySelector(".docs-article")?.lang || "",
+      gallery: [...document.querySelectorAll(".site-head a")].filter((a) => /\/gallery$/.test(a.getAttribute("href") || ""))
+        .map((a) => a.getAttribute("href")),
+    }));
+    check(shown.lang === code, `${label}: <html lang> ${shown.lang}`);
+    check(shown.line === page(code, "These pages are in English."), `${label}: the line "${shown.line}"`);
+    check(shown.browse === page(code, "Browse the docs") && shown.title === page(code, "Search the docs"),
+      `${label}: its bar and search in the language ("${shown.browse}", "${shown.title}")`);
+    check(shown.article === "en", `${label}: the page's own words are marked English (lang="${shown.article}")`);
+    check(shown.gallery.length > 0 && shown.gallery.every((href) => href === `/${code}/gallery`),
+      `${label}: the header's Gallery is the copy's (${shown.gallery.join(", ") || "none"})`);
+    // Search: opened, a word typed, the first result the copy's own page.
+    await tab.click(width >= 900 ? ".docs-side .docs-search-open" : ".docs-bar .docs-search-open");
+    await tab.fill("dialog.docs-search input", "together");
+    const first = await tab.waitForFunction(() => document.querySelector(".docs-results li a")?.getAttribute("href"), null,
+      { timeout: 10000 }).then((handle) => handle.jsonValue(), () => "");
+    check(first.startsWith(`/${code}/docs/`), `${label}: search's first result is the copy's (${first || "none"})`);
+    await tab.click('dialog.docs-search button[value="close"]');
+    if (width >= 900) {
+      await Promise.all([tab.waitForURL((url) => url.pathname === `/${code}/gallery`, { timeout: 20000 }).catch(() => null),
+        tab.click(`.site-head .nav a[href="/${code}/gallery"]`)]);
+      check(new URL(tab.url()).pathname === `/${code}/gallery`, `${label}: the header's Gallery goes back to /${code}/gallery`);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 async function choosing(browser) {
   const context = await newContext(browser, "de", 1280);
   const tab = await context.newPage();
@@ -817,25 +870,30 @@ async function choosing(browser) {
     check(new URL(tab.url()).pathname === "/de", "and / opens /de from then on");
     await tab.goto(`${base}/gallery`, { waitUntil: "load" });
     check(new URL(tab.url()).pathname === "/de/gallery", "and /gallery opens /de/gallery");
+    // The docs have a copy too (sitefixC): its frame in German, its pages English.
     await tab.goto(`${base}/docs`, { waitUntil: "load" });
+    await tab.waitForURL((url) => url.pathname === "/de/docs", { timeout: 20000 }).catch(() => null);
+    await tab.waitForLoadState("load");
     const shown = await tab.locator(".site-foot select[data-lang-choice]").inputValue();
     const into = await tab.evaluate(() => [...document.querySelectorAll('a[href^="/app"]')].map((a) => new URL(a.href).searchParams.get("lang")));
-    check(new URL(tab.url()).pathname === "/docs" && shown === "de" && into.length >= 1 && into.every((lang) => lang === "de"),
-      `and the docs, still in English, show Deutsch chosen (${shown}) and open the app in it (${into.length} links)`);
+    check(new URL(tab.url()).pathname === "/de/docs" && shown === "de" && into.length >= 1 && into.every((lang) => lang === "de"),
+      `and /docs opens /de/docs (${new URL(tab.url()).pathname}), Deutsch shown chosen (${shown}), the app in it (${into.length} links)`);
   } catch (trouble) {
     check(false, `choosing: ${String(trouble.message || trouble).split("\n")[0]}`);
   } finally {
     await context.close();
   }
-  // A page with no copy (the docs, since languages7) still carries the
-  // browser's language into the app.
+  // The docs (a copy in each language since sitefixC) take a French
+  // browser to theirs, and from it into a French app.
   const french = await newContext(browser, "fr", 1280);
   const changes = await french.newPage();
   try {
     await changes.goto(`${base}/docs`, { waitUntil: "load" });
+    await changes.waitForURL((url) => url.pathname === "/fr/docs", { timeout: 20000 }).catch(() => null);
+    await changes.waitForLoadState("load");
     const langs = await changes.evaluate(() => [...document.querySelectorAll('a[href^="/app"]')].map((a) => new URL(a.href).searchParams.get("lang")));
-    check(new URL(changes.url()).pathname === "/docs" && langs.length >= 1 && langs.every((lang) => lang === "fr"),
-      `the docs, in English, send a French browser into a French app (${langs.length} links)`);
+    check(new URL(changes.url()).pathname === "/fr/docs" && langs.length >= 1 && langs.every((lang) => lang === "fr"),
+      `the docs send a French browser to /fr/docs (${new URL(changes.url()).pathname}) and into a French app (${langs.length} links)`);
   } catch (trouble) {
     check(false, `docs: ${String(trouble.message || trouble).split("\n")[0]}`);
   } finally {
@@ -1929,6 +1987,12 @@ try {
   if (!only || only.includes("firststeps")) {
     for (const code of langs) {
       for (const width of widths) await firstSteps(browser, code, width);
+    }
+  }
+  // The docs, a copy in each language (--pages=docs).
+  if (!only || only.includes("docs")) {
+    for (const code of langs.filter((one) => one !== "en")) {
+      for (const width of widths) await docsSaid(browser, code, width);
     }
   }
   if (app) await loader(browser);
