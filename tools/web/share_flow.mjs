@@ -330,6 +330,16 @@ if (args["signed-out"]) {
       + `${last?.status}: "${last?.body?.error}")`, ids.length === 5 && last?.status === 429
       && /5 links in the last hour/.test(String(last?.body?.error || "")));
     check("c. each one listed nowhere and credited to nobody", ids.length > 0 && last && ids.every(Boolean));
+    // The links' own account is nobody: no profile, so a link's page names no designer and leads to none of
+    // the other links it holds (More by, a credit, a profile link).
+    if (unlistedId) {
+      const again = await (await fetch(`${site}/m/${unlistedId}?fresh=${Date.now()}`, { headers })).text();
+      const named = await (await fetch(`${site}/api/share?op=page&id=${unlistedId}&fresh=${Date.now()}`, { headers })).text()
+        .catch(() => "");
+      check("c. its page names no designer and shows none of the links' account's other links",
+        !ids.some((one) => again.includes(one) || named.includes(one)) && !/href="\/u\//.test(again.split("<footer")[0]
+          .split("</header>").slice(1).join("")));
+    }
 
     console.log("the console lists it, newest first");
     const console1 = await context({ as: master });

@@ -2,14 +2,28 @@
 panels: SharePanel#share
 ai: Sharing publishes a model at brickworks.diy/m/<id>, and in the gallery only when List it in the gallery is ticked, with its steps, booklet, motions and moving parts. It is tested for being buildable, gets new versions when shared again, and credits what it was remixed from. Share progress publishes a version as work in progress, to followers and one Talk thread, kept out of Top and the challenges until it is published as finished.
 rules:
-  - Sharing needs the person signed in, and is the person's to do: no tool shares a model.
+  - Sharing is the person's to do: no tool shares a model. By link it needs no account (an unlisted link from that browser, adopted at sign-in); the gallery and a name need the person signed in.
   - Names, tags and words are checked; brands and trademarks are refused in titles, tags and handles.
 title: Sharing a model
 nav: Sharing a model
 description: Publish a model at a link anyone can open in 3D, step through and build, list it in the gallery, share its progress version by version, update it, or take it down.
 ---
 
-Sharing gives a model a link anyone can open with no account: the model in 3D, its building steps, the booklet and the parts list. It is **File › Share…**, or **Share** on the toolbar, once there are parts on the baseplate: on an empty one it is greyed, and says why when you press it. You need to be signed in: signed out, the panel's one button is **Sign in to publish**, and **Publish** comes in its place once you are (a new account first answers [the age question](/docs/sign-in#age)); on a phone the greyed Share row in **More** says why.
+Sharing gives a model a link anyone can open with no account: the model in 3D, its building steps, the booklet and the parts list. It is **File › Share…**, or **Share** on the toolbar, once there are parts on the baseplate: on an empty one it is greyed, and says why when you press it. You do not need an account to share by link: signed out, one press makes the link at once (see [Share with no account](#no-account)). Listing it in the gallery or putting your name on it needs you signed in: **Publish** is the panel's button then (a new account first answers [the age question](/docs/sign-in#age)).
+
+## Share with no account {#no-account}
+
+Signed out, **Share** on the toolbar, **Share it** on [your first house's](/docs/first-model#tour) last card, and **Share it** in the panel all do one thing: the model is published by link from this browser, there and then, and the panel shows the link with **Copy link** and **See its page**. Its first line says what it is: *A link anyone with it can open. Not listed anywhere.* It is not in the gallery, the feed, search, anybody's profile or the sitemap, and its page asks search engines to leave it out. Nothing about you is asked or kept: no name, no email. Its name is checked as every shared model's is (nothing the gallery would refuse, and never a web address), and it is capped in size as any shared model is.
+
+Under the link, **List it in the gallery: sign in** is the way to more: listing it, or showing who made it, needs an account and the age question, as always. Your browser keeps a key for the links it made, so when you sign in in that same browser they become your account's, in your models, and the next **Share** updates the same link. Press **Share it** again before you sign in (it reads **Update the link** then) and the same link shows the model as it is now.
+
+A browser can make 5 such links an hour and 20 a day, and many browsers on one network 20 an hour and 60 a day; past that, the panel says so and when to try again, or to sign in. Brickworks can take any of these links down (the [guidelines](/guidelines) say what for): its page then says the model is no longer shared.
+
+<!-- covers
+api:unlisted links with no account
+-->
+
+![Share signed out: the picture of the model, the line A link anyone with it can open. Not listed anywhere., the link with Copy link, See its page, List it in the gallery: sign in under it, and Update the link at the foot.](/docs/img/sharing-no-account.webp "Share with no account, once the link is made.")
 
 ## Share a model {#share}
 
@@ -52,7 +66,7 @@ ui:the model turning in its link's preview
 
 ## Share it in one press {#share-it}
 
-When [your first model](/docs/first-model#tour) is built and saved, its card offers **Share it** beside **Keep building**. **Share it** opens Share and publishes the house by link in the same press, not in the gallery, so the link is there at once with **Copy link** and **See its page**. Later, the first time you save any new model, the bell at the top right offers **Share it** for it once, the same way. Both are offers: leave them and nothing is shared. Signed out, Share asks you to sign in first and says why.
+When [your first model](/docs/first-model#tour) is built and saved, its card offers **Share it** beside **Keep building**. **Share it** opens Share and publishes the house by link in the same press, not in the gallery, so the link is there at once with **Copy link** and **See its page**. Later, the first time you save any new model, the bell at the top right offers **Share it** for it once, the same way. Both are offers: leave them and nothing is shared. Signed out, it is the same press, with no account (see [Share with no account](#no-account)).
 
 ## Post it elsewhere {#post-elsewhere}
 
