@@ -57,7 +57,16 @@ const BIG_SECTION := 40
 ## A pause this long, ms, is when a turn moved on trust is checked.
 const PAUSE_MS := 120
 
-var world: BrickWorld
+## The model dragged in; a tab shown rebinds it (DocRebind). Each one's
+## [signal BrickWorld.clearing] drops what was let go of it first
+## ([method _world_clearing]).
+var world: BrickWorld:
+	set(value):
+		if world != null and world.clearing.is_connected(_world_clearing):
+			world.clearing.disconnect(_world_clearing)
+		world = value
+		if world != null and not world.clearing.is_connected(_world_clearing):
+			world.clearing.connect(_world_clearing)
 var builder: Builder
 ## The part library: on a worker reading it (a session's move, a section let
 ## go, a motion paced), the version that work reads (PartLibrary.here).
@@ -880,6 +889,34 @@ func cancel() -> void:
 	_unlean()
 	_clear_marks()
 	say.call("Put back where it was")
+
+
+## The model about to be taken off ([signal BrickWorld.clearing]: Clear, New
+## in place, a file opened over it, a session's clear_model): what was let go
+## and is still being checked, laid, swung or let fall is dropped, nothing of
+## it kept, the worker reading it waited out first. Left running, the check
+## read parts the clear took away (grab_probe, the next set opened while a
+## tractor's gear let go was checked: 81 script errors in Grab._swing_inner),
+## and keeping it then would have moved the next model's parts that took the
+## same numbers.
+func _world_clearing() -> void:
+	if grab == null and chain == null and not is_settling() and _verify_task < 0 and _lay_task < 0:
+		return
+	if _verify_task >= 0:
+		_collect_verify()
+	if _lay_task >= 0:
+		WorkerTasks.collect(_lay_task)
+		_lay_task = -1
+	_settling = null
+	_laying = null
+	_lay_keys = []
+	_swinging = null
+	_falling = {}
+	grab = null
+	chain = null
+	world.set_drawn({})
+	_unlean()
+	_clear_marks()
 
 
 func _capital(words: String) -> String:

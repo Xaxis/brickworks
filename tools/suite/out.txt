@@ -49,7 +49,7 @@ ux15_phone        # three people on a phone (ux15): the steps followed, a model 
 ux16_desktop      # three people's first hour at a desktop (ux16): a house from nothing, a set's own version, the newer features untold; pictures at 1280x800 and 1920x1080, past ten minutes
 new_parts         # needs the numbers of the parts a library update added: tools/update_parts.py prints them, then tools/probe.sh new_parts_probe N N N
 ldrawnew          # a library update's check, run with the month's list (tests/fixtures/ldraw/) in the tree with the update and in one before it (-- --counts=FILE each), the counts compared by hand; opens twenty models, Orthanc among them, past ten minutes at load
-grab              # 23-25 min in a window; headless its presses land 25x off (35 of 227 fail); coast's 3 fail at load 40 with m146
+grab              # 23-25 min in a window; headless (20 min) its presses land since reds14, and 20 of 518 still fail there: reduced motion and undrawn frames (falling, coasting) and the window run's own 6; coast's 3 fail at load 40 with m146
 photo_search      # asks Brickognize, a third party, live over the internet: photo_search_stub runs in its place (bin238)
 oc_native         # needs orangecheck's test stack, its signing secret and a browser: tools/web/oc_native_flow.mjs runs it by hand
 ways_app          # needs the relay with --ways-stand-in and a throwaway address (WAYS_APP_EMAIL): its runner deletes the account (signin3)

@@ -20,9 +20,15 @@ const OTHER := "Clear Undo Other"
 
 var _failures: int = 0
 var _main: Node
-var _store: ModelStore
-var _world: BrickWorld
-var _builder: Builder
+## The model shown, read from Main each time: New opens a tab of its own
+## since document tabs, and a world and store kept from the start were the
+## arm's tab's, 15 parts after New (reds14; the 12-10 nightly's one FAIL).
+var _store: ModelStore:
+	get:
+		return _main.get("_store")
+var _world: BrickWorld:
+	get:
+		return _main.get("_world")
 var _bar: ModelBar
 var _verbs: EditVerbs
 var _tools: AppTools
@@ -43,9 +49,6 @@ func _run() -> void:
 	var playback: BuildPlayback = _main.get("_playback")
 	if playback != null:
 		playback.stop()
-	_store = _main.get("_store")
-	_world = _main.get("_world")
-	_builder = _main.get("_builder")
 	_bar = _main.get("_bar")
 	_verbs = _main.get("_verbs")
 	_store.keeps = true
