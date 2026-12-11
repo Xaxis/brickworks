@@ -386,6 +386,22 @@ func across(most: float, name_box: float) -> float:
 	return total
 
 
+## Across the tab shown and the neighbour beside it the strip would stand
+## first (the one before it, else the one after: _lay's run), each with its
+## words whole and the shown one's name [param name_box] wide: what two whole
+## tabs take, for the app bar to fold its menus before fewer stand
+## (ModelBar._fit_mark). 0 with one tab.
+func two_whole(name_box: float) -> float:
+	if _tabs.size() < 2:
+		return 0.0
+	var shown: int = clampi(_shown, 0, _tabs.size() - 1)
+	var beside: float = INF
+	for n: int in [shown - 1, shown + 1]:
+		if n >= 0 and n < _tabs.size():
+			beside = minf(beside, float(_tabs[n].call("natural_width")))
+	return shown_without_name() + name_box + float(get_theme_constant(&"separation")) + beside
+
+
 ## The room the tabs have now (ModelBar._fit_mark), INF before it says.
 func room() -> float:
 	return _room

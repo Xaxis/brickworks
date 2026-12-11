@@ -129,7 +129,9 @@ const NAME_NARROW := 120.0
 const FINDER_WIDE := 300.0
 const FINDER_SHORT := 200.0
 ## The Claude chip folded to its dot: the room it keeps, a target to press.
-## Shorter of room still it keeps none (_fold_chip): it yields before any fold.
+## Its last form at every width (the lead, 12-11: whoever has the assistant
+## acting on their model always sees it), counted by the fold table as any
+## control is, so the search goes to its picture before the dot would go.
 const CHIP_FOLDED := 20.0
 ## Units kept spare when the fold table measures the row: its least widths are
 ## worked out, not read, and a row a unit wider than the bar wraps.
@@ -375,9 +377,9 @@ func _build() -> void:
 	# This tab as Claude knows it, and whether a Claude chat is working in it
 	# (ClaudeTabView.badge): quiet, always there while Claude can reach it.
 	# A press opens Account, where the chats are and a new chat for this tab.
-	# The first thing on the row to give way (_fit_mark): short of room it is
-	# its dot alone, its words in its tooltip, still pressed for Account;
-	# shorter still, nothing (Account says the same).
+	# Its words are the first thing on the row to give way (_fit_mark): short
+	# of room it is its dot alone, its words in its tooltip, still pressed for
+	# Account. The dot itself never goes while Claude reaches this tab.
 	_claude_tab = HBoxContainer.new()
 	_claude_tab.name = "claude_tab"
 	_claude_tab.add_theme_constant_override("separation", 6)
@@ -824,8 +826,25 @@ func _fit_folds() -> void:
 		if _needs_with(held) + ROW_SPARE <= room:
 			break
 		held[fold[0]] = true
+	_own_folds = held.duplicate()
+	# The tabs' claim (_fit_mark): the menus in one Menu and Simple | Full one
+	# toggle, before fewer than two tabs would stand whole.
+	if _tabs_take_menus:
+		held[&"switch_one"] = true
+		held[&"menus_one"] = true
 	Folds.hold(&"app", held)
 	_apply_folds()
+
+
+## The app bar's folds as the window and the row's own widths have them
+## ([method _fit_folds]), before the tabs' claim on the menus: what every
+## judgement of the tabs' room is asked against, whatever the tabs took.
+var _own_folds: Dictionary = {}
+## The tabs have the menus folded into one Menu and Simple | Full into one
+## toggle ([method _fit_mark]): with the search its picture alone, fewer than
+## two tabs would otherwise stand whole (German at 1180, any language at 1024
+## stood one tab and ⌄ 2 beside six menus' words).
+var _tabs_take_menus: bool = false
 
 
 ## The search, Share, Simple | Full and the menus as the folds hold now.
@@ -860,8 +879,6 @@ func _needs_with(held: Dictionary) -> float:
 	var row: HFlowContainer = brand.get_parent()
 	var gap: float = float(row.get_theme_constant("h_separation"))
 	var step: int = 2 if held.has(&"finder_icon") else (1 if held.has(&"finder_short") else 0)
-	var switched: bool = simple or not plain
-	var one: bool = held.has(&"switch_one")
 	var units: float = 0.0
 	var first: bool = true
 	for child: Node in row.get_children():
@@ -875,15 +892,8 @@ func _needs_with(held: Dictionary) -> float:
 			if tabs.visible:
 				wide = tabs.least_without_name(true) + maxf(DocTabsScript.NAME_LEAST,
 					minf(tabs.name_wants(), NAME_NARROW))
-		elif control == menus:
-			if menus.visible:
-				wide = 0.0
-				if not held.has(&"menus_one"):
-					for button: MenuButton in _menu_buttons():
-						wide += _menu_width(button) + float(menus.get_theme_constant("separation"))
-		elif control == more:
-			if held.has(&"menus_one") and not plain:
-				wide = _menu_width(more, "Menu")
+		elif control in [menus, more, controls, mode_button]:
+			wide = _folded_wide(control, held)
 		elif finder != null and control == finder.get_parent():
 			if control.visible:
 				wide = _finder_wide(step) if finder.visible else 0.0
@@ -891,14 +901,10 @@ func _needs_with(held: Dictionary) -> float:
 			if not plain and not simple and step == 0:
 				wide = history_button.get_combined_minimum_size().x
 		elif control == _claude_tab:
-			# Its least: off the row (_fold_chip). It never folds anything.
-			pass
-		elif control == controls:
-			if switched and not one:
-				wide = controls.get_combined_minimum_size().x
-		elif control == mode_button:
-			if switched and one:
-				wide = mode_button.get_combined_minimum_size().x
+			# Its least: its dot (_fold_chip), kept at every width. Its words
+			# never fold anything.
+			if _chip_wanted():
+				wide = CHIP_FOLDED
 		elif control == share_button:
 			if share_button.visible:
 				wide = _wide_with(share_button, "" if held.has(&"share_icon") else "Share")
@@ -910,6 +916,29 @@ func _needs_with(held: Dictionary) -> float:
 		first = false
 	var ground: StyleBox = get_theme_stylebox("panel")
 	return units + (ground.get_minimum_size().x if ground != null else 0.0)
+
+
+## The menus, "…"/Menu, Simple | Full or its one toggle across with the app
+## bar's folds [param held], whatever they show now; less than nothing where
+## [param control] is not on the row with them.
+func _folded_wide(control: Control, held: Dictionary) -> float:
+	var one: bool = held.has(&"switch_one")
+	var switched: bool = simple or not plain
+	if control == menus:
+		if not menus.visible:
+			return -1.0
+		var wide: float = 0.0
+		if not held.has(&"menus_one"):
+			for button: MenuButton in _menu_buttons():
+				wide += _menu_width(button) + float(menus.get_theme_constant("separation"))
+		return wide
+	if control == more:
+		return _menu_width(more, "Menu") if held.has(&"menus_one") and not plain else -1.0
+	if control == controls:
+		return controls.get_combined_minimum_size().x if switched and not one else -1.0
+	if control == mode_button:
+		return mode_button.get_combined_minimum_size().x if switched and one else -1.0
+	return -1.0
 
 
 ## Whether a command can be used now (Shell.can), for Undo and Redo greyed
@@ -1098,9 +1127,10 @@ var _chip_fits: int = 2
 
 ## The chip as the row has room for it (_fit_mark): [param shown] 2 its dot
 ## and words, 1 its dot alone (its words and what they mean its tooltip and
-## its name, still pressed for Account), 0 off the row, no room kept, not
-## even the row's gap before it.
+## its name, still pressed for Account). Never less than its dot while Claude
+## reaches this tab.
 func _fold_chip(shown: int) -> void:
+	shown = maxi(shown, 1)
 	_chip_fits = shown
 	if _claude_words.visible != (shown >= 2):
 		_claude_words.visible = shown >= 2
@@ -1553,6 +1583,7 @@ func _fit_mark() -> void:
 	# given last (a fit that undoes its own never leaves the frame).
 	var as_if: float = 0.0
 	var push: Control = finder.get_parent() as Control if finder != null else null
+	var desk: bool = framed and not Phone.on()
 	for child: Node in row.get_children():
 		var control: Control = child as Control
 		if control == null or control == brand:
@@ -1570,8 +1601,11 @@ func _fit_mark() -> void:
 		elif control == history_button:
 			would = history_button.get_combined_minimum_size().x if _history_wanted() else -1.0
 		elif control == _claude_tab:
-			# Off the row, gap and all: what it may take is decided below.
-			would = -1.0
+			# At its dot, which always stands: its words are decided below.
+			would = CHIP_FOLDED if _chip_wanted() else -1.0
+		elif desk and control in [menus, more, controls, mode_button]:
+			# As the window's folds alone have them, whatever the tabs took.
+			would = _folded_wide(control, _own_folds)
 		if would >= 0.0:
 			as_if += gap + would
 	# Account's count comes seconds in, signed in, over its corner
@@ -1596,9 +1630,9 @@ func _fit_mark() -> void:
 		var tabs_room: float = INF if row.size.x <= 0.0 else floorf(row.size.x - wide - bare) - 2.0 \
 			+ tabs.shown_without_name()
 		tabs.fit(tabs_room)
-		# What gives the tabs room, in turn (appbar, 12-11): the Claude chip
-		# first, its words and then its dot (it shows what the row has to spare
-		# with the tabs whole), then the search, to 200 saying "Search" (the History's
+		# What gives the tabs room, in turn (appbar, 12-11): the Claude chip's
+		# words first (shown only where the row has them to spare with the tabs
+		# whole; its dot stays at every width), then the search, to 200 saying "Search" (the History's
 		# chevron with it) while the tabs would not all stand whole, and to its
 		# picture alone while they would not all stand at their fair least
 		# (DocTabs.WORDS_LEAST); only then do tabs go into ⌄. Shots438 saw
@@ -1611,14 +1645,23 @@ func _fit_mark() -> void:
 			var room: float = floorf(row.size.x - as_if - bare) - 2.0 + tabs.shown_without_name()
 			var name_box: float = maxf(DocTabsScript.NAME_LEAST, minf(tabs.name_wants(), NAME_WIDE))
 			var whole: float = tabs.across(INF, name_box)
-			# The chip takes the row's gap before it as well as its own width.
-			var spare: float = room - whole - float(gap)
-			var chip: int = 2 if spare >= _chip_words_wide() else (1 if spare >= CHIP_FOLDED else 0)
+			# The dot (and the gap before it) is in as_if already: the words
+			# want only what they add to it.
+			var spare: float = room - whole
+			var chip: int = 2 if spare >= _chip_words_wide() - CHIP_FOLDED else 1
 			var step: int = 0
 			if tabs.count() > 1 and whole > room:
 				step = 1
 				if tabs.across(DocTabsScript.WORDS_LEAST, name_box) > room + _given_at(1):
 					step = 2
+			# Then the menus' words into one Menu (Simple | Full one toggle with
+			# them), before fewer than two tabs would stand whole beside the
+			# search at its picture (the lead, 12-11: German at 1180 and any
+			# language at 1024 stood one tab and ⌄ 2 beside File ... Help).
+			var take: bool = desk and tabs.count() > 1 and not _own_folds.has(&"menus_one") \
+				and tabs.two_whole(name_box) > room + _given_at(2)
+			if take:
+				step = 2
 			# Nothing to give at a step the folds have the search at already.
 			if step <= _finder_step():
 				step = 0
@@ -1627,6 +1670,10 @@ func _fit_mark() -> void:
 			if step != _finder_gives:
 				_finder_gives = step
 				_fit_studio_buttons()
+				_fit_soon()
+			if take != _tabs_take_menus:
+				_tabs_take_menus = take
+				_fit_folds()
 				_fit_soon()
 		wide += box
 	# The mark alone, as Figma's and Linear's bars have theirs (studioshell):
