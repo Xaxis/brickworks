@@ -201,7 +201,15 @@ func _door(picture: String, title: String, line: String, first: bool, sheet: boo
 func controls_by_name() -> Dictionary:
 	if not is_open():
 		return {}
-	var out: Dictionary = _buttons.duplicate()
+	# Each door by its name, said here so the counter keeps its press
+	# (tools/insights_names.py reads this body): named only where they are
+	# made, welcome_guide, welcome_blank and welcome_open were dropped as
+	# unknown, so nobody could tell which door a first visit took (funnel).
+	var out: Dictionary = {}
+	for door: Array in DOORS:
+		var key: String = "welcome_" + str(door[0])
+		if _buttons.has(key):
+			out[key] = _buttons[key]
 	out["welcome_close"] = dialog.close_button()
 	for button: Button in _choice.buttons():
 		out[str(button.name)] = button
