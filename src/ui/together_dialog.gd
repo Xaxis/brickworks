@@ -288,15 +288,19 @@ signal name_declined
 ## asks their name, and Join the build lets them in with it alone
 ## ([signal guest_join_asked]); Sign in instead puts the door up
 ## ([signal guest_sign_in_asked]). Main sets [member guest_invite] to
-## {secret, words}; {} for none.
+## {secret, words}; {} for none. Set again for the same link (its words, once
+## the server says whose build of what), what they typed and a join under way
+## stay as they are.
 signal guest_join_asked(name: String)
 signal guest_sign_in_asked
 var guest_invite: Dictionary = {}:
 	set(value):
+		var again: bool = not value.is_empty() and str(value.get("secret", "")) == str(guest_invite.get("secret", ""))
 		guest_invite = value
 		if _name_box != null:
-			_name_save.disabled = false
-			_name_said.text = GUEST_HELP
+			if not again:
+				_name_save.disabled = false
+				_name_said.text = GUEST_HELP
 			if visible:
 				fill()
 const GUEST_HELP := "Shown only to the others in this build. Chat opens once you sign in."
