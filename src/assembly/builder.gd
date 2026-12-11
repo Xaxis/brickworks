@@ -1879,6 +1879,16 @@ func _living_selection() -> PackedInt64Array:
 	return alive
 
 
+## Whether painting the selection [param color_code] would change a part: one
+## of them is another colour.
+func paints_any(color_code: int) -> bool:
+	for brick_id: int in selection:
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		if brick != null and brick.color_code != color_code:
+			return true
+	return false
+
+
 func paint_selection(color_code: int) -> int:
 	if _in_edit():
 		return _paint_selection_now(color_code)

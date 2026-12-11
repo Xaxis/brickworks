@@ -14,6 +14,11 @@
 ## - Fix it puts the parts shown down, and the model then stands (the status
 ##   bar's own weighing); the line goes; one undo gives the model back to the
 ##   byte;
+## - Check stability again on it, standing: the verdict in the line's place
+##   ("Stands: its weakest joint holds 4x the load · green on the
+##   floor is what it stands on..."), Done in Fix it's place, the status bar
+##   not saying it again; Done puts the line and the floor's marks away
+##   (uxaudit8 #7);
 ## - in Simple, nothing asked for, the same line comes by itself once the
 ##   model is weighed, quiet; Fix it there makes it stand too.
 ## Under a finger (--touch) on a 390 x 844 phone, Simple's the same. Each step
@@ -120,9 +125,60 @@ func _full(theme: String) -> void:
 	await _shot("full_%s_before" % theme)
 	await _press(line, before, "Full, %s" % theme)
 	await _shot("full_%s_after" % theme)
+	await _verdict(line, theme)
 	_main.get("_shell").call("run", "undo")
 	await _weighed()
 	_check("one undo gives the model back to the byte", _store.to_text(MODEL, true) == before)
+
+
+## Check stability again on the model now standing: the verdict in the line's
+## place, with its margin and what the colours drawn mean, never only
+## "Stands." in the status bar's foot beside a green floor nobody explained
+## (uxaudit8 #7); Done puts the line and the marks away, changing nothing.
+func _verdict(line: Control, theme: String) -> void:
+	var shell: Node = _main.get("_shell")
+	var after: String = _store.to_text(MODEL, true)
+	await shell.call("_check_stability")
+	for _n: int in 600:
+		if bool(line.get("verdict_shown")):
+			break
+		await process_frame
+	await _settle()
+	var words: String = _words(line)
+	_check("Check stability on a standing model says so where Fix it was, with its margin: \"%s\"" % words,
+		bool(line.get("verdict_shown")) and line.is_visible_in_tree() and BwDialog.newest() == null
+		and words.begins_with("Stands") and (words.contains("x the load")
+			or words.contains("no part hangs out")))
+	_check("  and names the colour drawn on the floor and what it is",
+		words.contains("green on the floor is what it stands on"))
+	# What is drawn, not what is held: a wrapping label one button high drew
+	# none of its two lines while its text and line count were all there.
+	var said: Label = line.get("_words") as Label
+	var lines: int = said.get_line_count() if said != null else 0
+	var drawn: int = said.get_visible_line_count() if said != null else 0
+	_check("  drawn whole, never cut: %d of its %d line%s drawn (at most 2), %d x %d px" % [drawn, lines,
+		"" if lines == 1 else "s", roundi(said.size.x) if said != null else 0,
+		roundi(said.size.y) if said != null else 0],
+		said != null and said.is_visible_in_tree() and lines >= 1 and lines <= 2 and drawn >= lines
+		and said.size.y >= lines * said.get_line_height() - 0.5
+		and (lines > 1 or said.get_theme_font(&"font").get_string_size(said.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, said.get_theme_font_size(&"font_size")).x <= said.size.x + 1.0))
+	var named: Dictionary = line.call("controls_by_name")
+	var done: Button = named.get("stability_done") as Button
+	_check("  with Done, and no Fix it or Not now", done != null and done.is_visible_in_tree()
+		and not named.has("fix_it") and line.call("ghost") == null)
+	_check("  the status bar keeps no second readout of it once its message goes (\"%s\")"
+		% str(shell.call("balance_line")), str(shell.call("balance_line")).is_empty())
+	var mark: BalanceMark = shell.get("_balance_mark") as BalanceMark
+	_check("  the floor's marks it explains are drawn", mark != null and mark.visible and mark.report != null)
+	await _shot("full_%s_verdict" % theme)
+	if done == null:
+		return
+	await _click(done)
+	await _settle()
+	_check("Done puts the line and the marks away, the model as it was",
+		not line.visible and (mark == null or not mark.visible) and _world.tinted_ids().is_empty()
+		and _store.to_text(MODEL, true) == after)
 
 
 ## Simple: the line comes by itself once the model is weighed.

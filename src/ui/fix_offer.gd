@@ -45,14 +45,24 @@ var scenery: Callable = func() -> Dictionary: return {}
 var say: Callable = func(_line: String) -> void: pass
 var edited: Callable = func() -> void: pass
 
+## Main's: Check stability's marks put away (the floor's shape and ring, the
+## tinted parts: Shell.clear_balance), as Done clears them.
+var clear_marks: Callable = func() -> void: pass
+
 ## The fix offered, null while none is; and its model's generation.
 var fix: RefCounted = null
 var fixer: RefCounted = null
 ## Whether a look is under way (a probe waits for it).
 var looking: bool = false
+## Check stability's verdict shown in the line instead of a fix (a model
+## with nothing to fix: [method show_verdict]), and the model's revision it
+## was said of.
+var verdict_shown: bool = false
+var _verdict_revision: int = -1
 
 var _words: Label
 var _fix_it: Button
+var _done: Button
 var _close: Button
 var _row: Container
 var _gap: Control
@@ -114,6 +124,13 @@ func _build() -> void:
 	_fix_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_fix_it.pressed.connect(fix_it)
 	_row.add_child(_fix_it)
+	# In its place under a verdict: the marks and the line put away.
+	_done = Look.strip_button("Done", false)
+	_done.name = "stability_done"
+	_done.tooltip_text = "Put away the colours Check stability drew"
+	_done.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_done.pressed.connect(done)
+	_row.add_child(_done)
 	if _bar:
 		_gap = Control.new()
 		_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -123,7 +140,27 @@ func _build() -> void:
 	_row.add_child(_close)
 	if fix != null:
 		_words.text = str(fix.get("reason"))
+	_show_buttons()
 	_fit()
+
+
+## Fix it and × under a fix, Done under a verdict. At a desk a verdict may
+## take a second line rather than be cut: it is the whole answer, where a
+## fix's reason is a line with its ghost in the model beside it. Wrapping, it
+## neither clips nor trims: a wrapping Label that does either asks for one
+## pixel of height (Label.get_minimum_size), so the row stayed a button high
+## and no line of it was drawn at all. Its width is the bar's room
+## ([method _fit_words]), never its own, so its height follows from that.
+func _show_buttons() -> void:
+	_fix_it.visible = not verdict_shown
+	_close.visible = not verdict_shown
+	_done.visible = verdict_shown
+	if _bar and _words != null:
+		_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if verdict_shown else TextServer.AUTOWRAP_OFF
+		_words.clip_text = not verdict_shown
+		_words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if verdict_shown \
+			else TextServer.OVERRUN_TRIM_ELLIPSIS
+		_words.max_lines_visible = 2 if verdict_shown else -1
 
 
 ## A bar of the studio's frame at the head of the model's column, in the
@@ -165,10 +202,43 @@ func look(weighed: Stability.Report, asked: bool = false) -> void:
 	if asked:
 		_put_away.erase(_key_of(found))
 	fix = found
+	verdict_shown = false
 	_words.text = str(found.get("reason"))
+	_words.tooltip_text = ""
+	_show_buttons()
 	_show_ghost()
 	visible = true
 	_fit()
+
+
+## Check stability's answer for a model with nothing to fix, in the line's
+## place (uxaudit8 #7): [param words], the verdict with its margin and what
+## the colours drawn mean (Balance.Report.verdict); [param more], the
+## figures behind it, on its tooltip; Done puts the line and the marks away.
+## "Stands." in the status bar's foot and a green plinth with no legend were
+## the whole answer, beside a finder that had promised the joints that would
+## give way.
+func show_verdict(words: String, more: String = "") -> void:
+	if world == null:
+		return
+	_asked += 1
+	looking = false
+	fix = null
+	if _ghost != null:
+		_ghost.visible = false
+	verdict_shown = true
+	_verdict_revision = world.revision
+	_words.text = words
+	_words.tooltip_text = (words + "\n" + more) if not more.is_empty() else words
+	_show_buttons()
+	visible = true
+	_fit()
+
+
+## Done under a verdict: the line goes, and the colours it explained.
+func done() -> void:
+	dismiss()
+	clear_marks.call()
 
 
 ## Whether [param weighed] has a place past its working load, or tips whole:
@@ -213,14 +283,21 @@ func dismiss() -> void:
 	looking = false
 	fix = null
 	visible = false
+	if verdict_shown:
+		verdict_shown = false
+		_show_buttons()
 	if _ghost != null:
 		_ghost.visible = false
 
 
-## The model changed since the fix was found: it goes (the next look offers
-## what the model needs now).
+## The model changed since the fix was found, or the verdict said: it goes
+## (the next look offers what the model needs now; the marks a verdict
+## explained go by themselves, BalanceMark).
 func follow() -> void:
-	if fix != null and world != null and int(fix.get("revision")) != world.revision:
+	if world == null:
+		return
+	if fix != null and int(fix.get("revision")) != world.revision \
+			or verdict_shown and _verdict_revision != world.revision:
 		dismiss()
 
 
@@ -244,7 +321,10 @@ func ghost() -> MeshInstance3D:
 func _input(event: InputEvent) -> void:
 	if visible and event is InputEventKey and (event as InputEventKey).pressed \
 			and (event as InputEventKey).keycode == KEY_ESCAPE:
-		dismiss()
+		if verdict_shown:
+			done()
+		else:
+			dismiss()
 
 
 func _notification(what: int) -> void:
@@ -270,8 +350,9 @@ func _fit_words() -> void:
 	if box != null:
 		room -= box.get_minimum_size().x
 	var gap: float = float(_row.get_theme_constant(&"separation"))
-	room -= _fix_it.get_combined_minimum_size().x + gap
-	room -= _close.get_combined_minimum_size().x + gap
+	for button: Button in [_fix_it, _close, _done]:
+		if button.visible:
+			room -= button.get_combined_minimum_size().x + gap
 	var font: Font = _words.get_theme_font(&"font")
 	var shown: String = tr(_words.text)
 	var wide: float = ceilf(font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1,
@@ -290,13 +371,16 @@ func is_bar() -> bool:
 func controls_by_name() -> Dictionary:
 	if not is_visible_in_tree():
 		return {}
+	if verdict_shown:
+		return {"stability_done": _done, "stability_verdict": _words}
 	return {"fix_it": _fix_it, "fix_not_now": _close}
 
 
 ## Offered ([code]shown[/code]), in sight, where ("bar" or "strip"), its
-## words and the fix's kind and parts.
+## words and the fix's kind and parts; or a verdict ([code]verdict[/code]).
 func page_state() -> Dictionary:
 	return {"shown": visible, "in_sight": is_visible_in_tree(), "where": "bar" if _bar else "strip",
+		"verdict": verdict_shown,
 		"words": _words.text if _words != null else "", "looking": looking,
 		"kind": str(fix.get("kind")) if fix != null else "",
 		"parts": (fix.get("parts") as Array).size() if fix != null else 0}

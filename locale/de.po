@@ -21981,6 +21981,9 @@ msgstr "Deine Seite auf brickworks.diy, in deinem Browser"
 msgid "The selection is %s already: pick another colour in Colour"
 msgstr "Die Auswahl ist schon %s: wähle unter Farbe eine andere Farbe"
 
+msgid "The selection is %s already"
+msgstr "Die Auswahl ist schon %s"
+
 msgid "Paint the selection: pick its colour"
 msgstr "Auswahl färben: wähle ihre Farbe"
 
@@ -23484,3 +23487,60 @@ msgstr "%d × %s (%s) in %s"
 
 msgid "The %s that cost the most, each with a colour of its finish or the plain part under its print that costs less at BrickLink. Only a close colour starts picked: pick any other yourself%s"
 msgstr "Die %s, die am meisten kosten, jeweils mit einer Farbe ihrer Oberfläche oder dem schlichten Teil unter ihrem Aufdruck, das bei BrickLink weniger kostet. Nur eine nahe Farbe ist vorab gewählt: jede andere wählst du selbst%s"
+
+msgid "Wall: drag on the plate to draw a wall"
+msgstr "Wand: Zieh auf der Platte, um eine Wand zu zeichnen"
+
+msgid "Shift-drag for a room"
+msgstr "mit Umschalt ziehen für einen Raum"
+
+msgid "click a wall for a window, low down for a door"
+msgstr "klick eine Wand für ein Fenster, weit unten für eine Tür"
+
+msgid "a number typed sets its height"
+msgstr "eine getippte Zahl stellt ihre Höhe ein"
+
+msgid "Roof: click a room's wall to lay a roof over it"
+msgstr "Dach: Klick die Wand eines Raums, um ein Dach darauf zu legen"
+
+msgid "or drag a box over the tops of walls"
+msgstr "oder zieh einen Rahmen über die Oberkanten von Wänden"
+
+msgid "Stands: its weakest joint holds %sx the load"
+msgstr "Steht: Seine schwächste Verbindung hält das %s-Fache der Last"
+
+msgid "Stands in every pose: its weakest joint holds %sx the load"
+msgstr "Steht in jeder Pose: Seine schwächste Verbindung hält das %s-Fache der Last"
+
+msgid "Stands: no part hangs out past what holds it"
+msgstr "Steht: Kein Teil ragt über das hinaus, was es hält"
+
+msgid "Stands in every pose: no part hangs out past what holds it"
+msgstr "Steht in jeder Pose: Kein Teil ragt über das hinaus, was es hält"
+
+msgid "Tips over to the %s"
+msgstr "Kippt zur Kante %s"
+
+msgid "Stands, only just"
+msgstr "Steht, gerade noch"
+
+msgid "add weight on the other side"
+msgstr "gib Gewicht auf die andere Seite"
+
+msgid "widen it to the %s"
+msgstr "verbreitere es zur Kante %s"
+
+msgid "red on the floor is what it stands on, the ring its centre of weight, past the edge"
+msgstr "Rot auf dem Boden ist, worauf es steht, der Ring sein Schwerpunkt, jenseits der Kante"
+
+msgid "amber on the floor is what it stands on, the ring its centre of weight, near the edge"
+msgstr "Gelb auf dem Boden ist, worauf es steht, der Ring sein Schwerpunkt, nah an der Kante"
+
+msgid "green on the floor is what it stands on, the ring its centre of weight"
+msgstr "Grün auf dem Boden ist, worauf es steht, der Ring sein Schwerpunkt"
+
+msgid "parts in amber or red are on joints carrying half what they hold or more"
+msgstr "gelbe oder rote Teile sitzen auf Verbindungen, die die Hälfte dessen tragen, was sie halten, oder mehr"
+
+msgid "Put away the colours Check stability drew"
+msgstr "Die Farben wegräumen, die „Stabilität prüfen“ gezeichnet hat"

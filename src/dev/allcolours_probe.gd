@@ -128,6 +128,7 @@ func _paths(tag: String) -> void:
 		await _settle()
 		_check("  \"%s\" again: the colours back as they were" % link.text, dock.docked_picker() == null)
 	builder.empty_hand()
+	await _folds(tag, dock, link)
 	# Selected as a person selects, with Select (a colour picked with Place on
 	# is the next part's, Main._swatch_paints).
 	shell.run("mode_select")
@@ -175,6 +176,72 @@ func _paths(tag: String) -> void:
 		then)
 	dock.colours_split().reset()
 	builder.empty_hand()
+	await _settle()
+
+
+## All colours grown in the Parts panel folds back as a popover goes
+## (uxaudit8 #10: it stood over two thirds of the panel for the rest of the
+## session, Escape did nothing, one row of parts left): Escape, a press on the
+## model, and the selection it was opened over going each put the colours
+## back as they were and the parts grid has its room again; Escape does
+## nothing else, and the grown height is never kept as the colours' own.
+func _folds(tag: String, dock: PartsDock, link: Button) -> void:
+	var builder: Builder = _main.get("_builder")
+	var world: BrickWorld = _main.get("_world")
+	var shell: Shell = _main.get("_shell")
+	var grid: Control = dock.find_child("Grid", true, false) as Control
+	var split: BwSplit = dock.colours_split()
+	if grid == null or split == null:
+		_check("the parts grid and the colours' split are there", false)
+		return
+	shell.run("mode_select")
+	await _settle()
+	var tall_before: float = grid.size.y
+	var kept_before: Variant = (ShellPrefs.value(BwSplit.KEPT) as Dictionary).duplicate() \
+		if ShellPrefs.value(BwSplit.KEPT) is Dictionary else null
+	var some: BrickWorld.Brick = null
+	for brick: Variant in (world.get("_bricks") as Dictionary).values():
+		if brick is BrickWorld.Brick:
+			some = brick
+			break
+	for way: String in ["Escape", "a press on the model", "the selection going"]:
+		if way == "the selection going" and some != null:
+			builder.select_brick(some.id, false)
+			await _settle()
+		var selected: int = builder.selection.size()
+		await _click(link)
+		await _settle()
+		_check("%s: All colours grows the colours over the parts (grid %d of %d high)" % [way, roundi(grid.size.y),
+			roundi(tall_before)], dock.all_colours_grown() and grid.size.y < tall_before - 40.0)
+		if way == "Escape":
+			await _shot(tag + "_4_grown")
+		var parts: int = world.brick_count()
+		match way:
+			"Escape":
+				for down: bool in [true, false]:
+					var key := InputEventKey.new()
+					key.keycode = KEY_ESCAPE
+					key.physical_keycode = KEY_ESCAPE
+					key.pressed = down
+					root.push_input(key)
+					await process_frame
+			"a press on the model":
+				var room: Rect2 = _main.call("_model_rect")
+				await _click_at(room.position + room.size * Vector2(0.5, 0.85))
+			_:
+				builder.clear_selection()
+		await _settle()
+		_check("  %s folds them back, the parts grid as tall as before (%d, %d before)" % [way,
+			roundi(grid.size.y), roundi(tall_before)], not dock.all_colours_grown()
+			and dock.docked_picker() == null and absf(grid.size.y - tall_before) <= 2.0)
+		if way == "Escape":
+			_check("  and does nothing else (%d selected, %d before; %d parts, %d before)" % [
+				builder.selection.size(), selected, world.brick_count(), parts],
+				builder.selection.size() == selected and world.brick_count() == parts)
+			await _shot(tag + "_5_folded")
+	var kept_now: Variant = ShellPrefs.value(BwSplit.KEPT)
+	_check("the grown height was never kept as the colours' own", str(kept_now) == str(kept_before))
+	builder.clear_selection()
 	await _settle()
 
 

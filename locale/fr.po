@@ -21980,6 +21980,9 @@ msgstr "Votre page sur brickworks.diy, dans votre navigateur"
 msgid "The selection is %s already: pick another colour in Colour"
 msgstr "La sélection est déjà %s : choisissez une autre couleur dans Couleur"
 
+msgid "The selection is %s already"
+msgstr "La sélection est déjà %s"
+
 msgid "Paint the selection: pick its colour"
 msgstr "Peindre la sélection : choisissez sa couleur"
 
@@ -23483,3 +23486,60 @@ msgstr "%d × %s (%s) en %s"
 
 msgid "The %s that cost the most, each with a colour of its finish or the plain part under its print that costs less at BrickLink. Only a close colour starts picked: pick any other yourself%s"
 msgstr "Les %s qui coûtent le plus, chacun avec une couleur de sa finition ou la pièce unie sous son impression qui coûte moins chez BrickLink. Seule une couleur proche est cochée d'office : cochez vous-même toute autre%s"
+
+msgid "Wall: drag on the plate to draw a wall"
+msgstr "Mur : faites glisser sur la plaque pour tracer un mur"
+
+msgid "Shift-drag for a room"
+msgstr "avec Maj pour une pièce"
+
+msgid "click a wall for a window, low down for a door"
+msgstr "cliquez un mur pour une fenêtre, tout en bas pour une porte"
+
+msgid "a number typed sets its height"
+msgstr "un nombre tapé règle sa hauteur"
+
+msgid "Roof: click a room's wall to lay a roof over it"
+msgstr "Toit : cliquez le mur d'une pièce pour poser un toit dessus"
+
+msgid "or drag a box over the tops of walls"
+msgstr "ou tracez un cadre sur le haut des murs"
+
+msgid "Stands: its weakest joint holds %sx the load"
+msgstr "Tient debout : sa liaison la plus faible tient %s fois la charge"
+
+msgid "Stands in every pose: its weakest joint holds %sx the load"
+msgstr "Tient debout dans chaque pose : sa liaison la plus faible tient %s fois la charge"
+
+msgid "Stands: no part hangs out past what holds it"
+msgstr "Tient debout : aucune pièce ne dépasse de ce qui la tient"
+
+msgid "Stands in every pose: no part hangs out past what holds it"
+msgstr "Tient debout dans chaque pose : aucune pièce ne dépasse de ce qui la tient"
+
+msgid "Tips over to the %s"
+msgstr "Bascule vers le bord %s"
+
+msgid "Stands, only just"
+msgstr "Tient debout, de justesse"
+
+msgid "add weight on the other side"
+msgstr "ajoutez du poids de l'autre côté"
+
+msgid "widen it to the %s"
+msgstr "élargissez-le vers le bord %s"
+
+msgid "red on the floor is what it stands on, the ring its centre of weight, past the edge"
+msgstr "le rouge au sol est ce sur quoi il repose, l'anneau son centre de gravité, au-delà du bord"
+
+msgid "amber on the floor is what it stands on, the ring its centre of weight, near the edge"
+msgstr "l'orange au sol est ce sur quoi il repose, l'anneau son centre de gravité, près du bord"
+
+msgid "green on the floor is what it stands on, the ring its centre of weight"
+msgstr "le vert au sol est ce sur quoi il repose, l'anneau son centre de gravité"
+
+msgid "parts in amber or red are on joints carrying half what they hold or more"
+msgstr "les pièces en orange ou en rouge sont sur des liaisons qui portent la moitié de ce qu'elles tiennent, ou plus"
+
+msgid "Put away the colours Check stability drew"
+msgstr "Retirer les couleurs dessinées par Vérifier la stabilité"
