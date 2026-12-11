@@ -8670,14 +8670,11 @@ func _show_document(view: DocView, was: DocView) -> void:
 	else:
 		_camera.put_state(view.camera)
 	# A tab brought back at the start: its work read now, the first time it
-	# is shown (documents step 5), and its floor laid once it has landed.
-	# Any other: its floor laid where what is laid is not what it says
+	# is shown (documents step 5), and its floor laid once it has landed
 	# (uxaudit10 #3: a house brought back in its tab stood on a grey void,
-	# its model still saying BASEPLATE 32 32).
+	# its model still saying BASEPLATE 32 32). A new tab lays its own (New).
 	if not view.pending.is_empty():
 		_load_journal(view, view.pending)
-	elif _floor != null and _floor.is_stale():
-		_lay_baseplate()
 	# What the panels show of the model: drawn again, its selection, its name.
 	view.doc.world.rebuilt.emit(view.doc.world.brick_count(), _drawn[0], _drawn[1])
 	view.doc.builder.selection_changed.emit(view.doc.builder.selection.size())
@@ -9035,8 +9032,9 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		# What it stands on, as its model says, under what landed (uxaudit10
 		# #3): the floor is laid on open, New and the first show, and a tab
 		# brought back was none of those.
+		# Laid as this tab's own edit, whoever pressed what showed it.
 		if _floor != null and _floor.store == doc.store and _floor.is_stale():
-			_lay_baseplate()
+			Builder.on(Builder.Intent.new("", doc.ticket()), _lay_baseplate)
 		await get_tree().process_frame
 		if view.camera.is_empty():
 			_camera.frame(_built_bounds())

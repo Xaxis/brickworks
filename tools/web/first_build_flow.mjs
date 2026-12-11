@@ -297,14 +297,20 @@ if (args["to-end"]) {
       // supabase/unlisted_links.sql (relay_server.mjs --hold=unlisted_links,unlisted_shares).
       if (end) {
         const panel = () => v.page.evaluate(() => (window.brickworksShare || {}).panel || {}).catch(() => ({}));
+        // Timed from the click itself: the pointer is brought over Share it first, as a person's is.
+        const at = (await v.controls()).first_build_share;
+        await v.page.mouse.move(at.x - 12, at.y + 8);
+        await v.page.mouse.move(at.x, at.y, { steps: 4 });
         const began = Date.now();
-        await v.press("first_build_share", 5);
+        await v.page.mouse.click(at.x, at.y);
         const shared = await v.until(panel, (p) => /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.state === "published", 10);
         const took = Math.round((Date.now() - began) / 100) / 10;
-        const named = await v.controls();
-        check(`end: Share it, signed out, gives a link within 10 s (${shared ? shared.url : "none"}, ${took} s; `
-          + `"${shared ? shared.intro : ""}")`, Boolean(shared) && Boolean(named.share_copy_link) && !named.share_sign_in,
-          shared ? "" : JSON.stringify(await panel()).slice(0, 300));
+        // The page is told the panel's controls every 2 s at rest: Copy link read once it has been.
+        const named = await v.until(v.controls, (c) => c.share_copy_link, 6) || await v.controls();
+        check(`end: Share it, signed out, gives a link within 10 s of the click (${shared ? shared.url : "none"}, ${took} s; `
+          + `"${shared ? shared.intro : ""}"), Copy link beside it, no sign-in asked`,
+          Boolean(shared) && took <= 10 && Boolean(named.share_copy_link) && !named.share_sign_in,
+          shared ? Object.keys(named).filter((k) => /^share_/.test(k)).join(" ") : JSON.stringify(await panel()).slice(0, 300));
         await v.shot("shared_link");
       }
     }
