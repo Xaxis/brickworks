@@ -198,7 +198,7 @@ In the page's 3D view, or in the app's viewer of a shared model, right-click a p
 
 Each one shows in 3D as a small numbered dot on its part, and its comment says where: "on the 2×4 brick, step 12". Press that line to turn the view to the part. On a newer version, the dot stays on the same part. A part that moved up to 20 LDU since is followed, marked *moved since*. A part that was taken off, recoloured or swapped gets no dot, and its comment names the version it was made on ("on version 1"), so a comment is never shown on a part it was not about.
 
-When the model's designer opens it in the app, the notices say how many comments on parts are still open. **Show** lists them, and choosing one lights its part and frames it. **Resolve** marks one done: on the page it folds away under **Resolved**, and **Open it again** brings it back. A comment on a part notifies its designer like any comment, saying it is "on a part".
+When the model's designer opens it in the app, the bell's list says how many comments on parts are still open. **Show** on that line lists them in the tool column, and choosing one lights its part and frames it. **Resolve** marks one done: on the page it folds away under **Resolved**, and **Open it again** brings it back. A comment on a part notifies its designer like any comment, saying it is "on a part".
 
 <!-- covers
 ui:comment threads on a model page

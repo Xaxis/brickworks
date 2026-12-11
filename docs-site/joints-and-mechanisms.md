@@ -65,6 +65,8 @@ lib:axles and gears on a line
 
 It is laid at the real part's length and saved as parts any LDraw program reads. **Build › Make › Reshape the hose or chain** opens a laid one again. For track, see [Lay train track](/docs/placing-parts#tracks).
 
+A chain on two sprockets or more turns them together, by their teeth, and runs round them in **Simulate mechanism…**: its links go round the loop as the sprockets turn, also when an arm carries the chain round, as a tellurion's keeps its Earth facing one way. Its links are held by the sprockets they sit on, so the stability and Tested checks do not call them loose.
+
 A motor's cable is laid the same way: **Power Functions cable**, **Powered Up cable** or **9 V wire**, from the motor's outlet to the battery box, receiver, hub or plug it goes on, in the motor's own cable's length; or from contacts to contacts, an extension wire. **Turn the plug** turns its plug half round, so the motor runs the other way. Reshape opens a laid cable again, also after the model is saved and opened.
 
 <!-- covers
