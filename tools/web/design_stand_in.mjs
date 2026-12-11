@@ -2769,14 +2769,19 @@ function docsBuilt(web) {
 /// the landing page, /oauth/authorize for the connector's sign-in, and the
 /// 404 page for anything else; each in a language at /de/... too (the 404
 /// page for anything there is nothing at in it). The changelog filled as
-/// tools/site.py fills it (and its changelog.json), and the docs (/docs, /docs/<page>, English
-/// only) as tools/docs_site.py builds them.
+/// tools/site.py fills it (and its changelog.json), and the docs (/docs, /docs/<page>, and each
+/// in a language at /de/docs/<page>: its frame in the language) as tools/docs_site.py builds them.
 function staticFile(web, pathname) {
   const lang = /^\/(de|fr|es)(?=\/|$)/.exec(pathname)?.[1] || "";
   const rest = pathname.slice(lang ? lang.length + 1 : 0).replace(/\/$/, "") || "/";
-  if (!lang && /^\/docs(?:\/[\w-]+)?$/.test(rest)) {
-    const file = path.join(docsBuilt(web), rest === "/docs" ? "docs.html" : `${rest.slice(1)}.html`);
+  if (/^\/docs(?:\/[\w-]+)?$/.test(rest)) {
+    const file = path.join(docsBuilt(web), lang, rest === "/docs" ? "docs.html" : `${rest.slice(1)}.html`);
     if (existsSync(file)) return { status: 200, body: readFileSync(file), type: TYPES[".html"] };
+  }
+  // What the docs' pages load beside them: their search's index, their pictures.
+  if (!lang && /^\/docs\/(?:img\/)?[\w-]+\.(?:json|txt|webp)$/.test(rest)) {
+    const file = path.join(docsBuilt(web), rest.slice(1));
+    if (existsSync(file)) return { status: 200, body: readFileSync(file), type: TYPES[path.extname(file)] || "application/octet-stream" };
   }
   // The newest releases' heads, which tools/site.py writes beside the
   // changelog for the beta's page.

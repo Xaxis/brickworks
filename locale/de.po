@@ -23596,3 +23596,9 @@ msgstr "Als „%s“ auf diesem Gerät behalten"
 
 msgid "Kept as “%s” on this computer"
 msgstr "Als „%s“ auf diesem Computer behalten"
+
+msgid "Saved here. Tap to sign in and keep it everywhere"
+msgstr "Gespeichert. Tippe zum Anmelden für alle Geräte"
+
+msgid "Saved. Tap to share it with a link"
+msgstr "Gespeichert. Tippe, um es per Link zu teilen"

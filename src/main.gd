@@ -4444,13 +4444,14 @@ func _offer_share(name: String) -> void:
 	# (another tab, File, Open), it shares nothing and says so, never the
 	# model open then under this one's offer.
 	var offered: int = _store.model_now()
+	var share_act: Callable = func() -> void:
+		if _store.model_now() != offered:
+			_bar.say(tr("“%s” is not the model open now: open it, then Share.") % name)
+			return
+		share_it()
 	Notices.post("share_offer", tr("“%s” is saved. Share it with a link?") % name, tr("Share it"),
-		func() -> void:
-			if _store.model_now() != offered:
-				_bar.say(tr("“%s” is not the model open now: open it, then Share.") % name)
-				return
-			share_it(),
-		tr("Anyone can open the link, with no account."), "share")
+		share_act, tr("Anyone can open the link, with no account."), "share")
+	_phone_offer("share_offer", tr("Saved. Tap to share it with a link"), share_act)
 
 
 ## Whether the studio may keep the person's unnamed build by a name now
@@ -4543,7 +4544,27 @@ func _post_keep_offer() -> void:
 		else tr("Building needs no account: nothing here is lost if you never do."), "share",
 		false, false, tr("Download a copy") if _keep_offer_risk else "",
 		(func() -> void: await _exports.all_models()) if _keep_offer_risk else Callable())
+	# Posted again when the browser's answer changes (the Download a copy
+	# line): on a phone's status line only the first time.
+	if not _phone_kept_offered:
+		_phone_kept_offered = true
+		_phone_offer("keep_offer", tr("Saved here. Tap to sign in and keep it everywhere"),
+			func() -> void: _account.ask_for("keep"))
 
+
+var _phone_kept_offered: bool = false
+
+
+## The bell's line where there is no bell: a phone's top bar has none, so
+## the offer stands on its status line a while and a tap does it
+## (PhoneShell.offer, loop1). Posted where the bell's line is, so once as
+## that is. On a desk the bell is the place, and nothing more. Done from
+## the line, the bell's line [param id] goes with it.
+func _phone_offer(id: String, words: String, act: Callable) -> void:
+	if _phone != null and Phone.on() and _phone.has_method("offer"):
+		_phone.call("offer", words, func() -> void:
+			Notices.drop(id)
+			act.call())
 
 ## Turn this run into a shared model's viewer (/app?view=<id>).
 ##

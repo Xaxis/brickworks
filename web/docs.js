@@ -6,8 +6,17 @@
 // Search is the docs' own, in the browser: /docs/search.json, every page cut
 // at its headings, fetched the first time search opens. Ctrl+K (Cmd+K on a
 // Mac) or / opens it anywhere on a docs page; the arrows choose, Enter goes.
+//
+// A docs page's copy in German, French or Spanish (/de/docs/<page>,
+// tools/docs_site.py) says this script's words in its language
+// (web/theme.js brickworksLang.say), and its search goes to the copy's pages.
 (() => {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const say = window.brickworksLang?.say
+    || ((english, values = {}) => english.replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all)));
+  // Where this copy's pages are: /de before /docs/<page>, none in English.
+  const code = (document.documentElement.lang || "en").slice(0, 2);
+  const at = /^(de|fr|es)$/.test(code) ? `/${code}` : "";
 
   // -- a section that moved to another page (docs-site/_moved.json) -----------
   // A link to it, or a desktop app's Help for its panel, still lands there:
@@ -57,35 +66,38 @@
     }
   })();
   const head = document.querySelector(".docs-article > .docs-head");
-  if (kept && head && /^\/docs\/connect(-claude)?$/.test(location.pathname.replace(/\.html$/, ""))) {
+  if (kept && head && /^(?:\/(?:de|fr|es))?\/docs\/connect(-claude)?$/.test(location.pathname.replace(/\.html$/, ""))) {
     const box = document.createElement("aside");
     box.className = "callout accent kept-ask";
-    box.setAttribute("aria-label", "Your message for Claude");
+    // In the copy's language, inside a page whose own words are English.
+    box.lang = code;
+    box.setAttribute("aria-label", say("Your message for Claude"));
     const title = document.createElement("p");
     title.className = "callout-title";
-    title.textContent = "Your message for Claude";
+    title.textContent = say("Your message for Claude");
     const words = document.createElement("p");
-    words.textContent = `About “${String(kept.name || "the model")}”: once Claude has the Brickworks connector, paste it into a new chat there.`;
+    words.textContent = say("About “{name}”: once Claude has the Brickworks connector, paste it into a new chat there.",
+      { name: String(kept.name || say("the model")) });
     const text = document.createElement("textarea");
     text.readOnly = true;
     text.rows = 5;
     text.value = kept.text;
-    text.setAttribute("aria-label", "Your message for Claude");
+    text.setAttribute("aria-label", say("Your message for Claude"));
     const row = document.createElement("p");
     row.className = "actions";
     const copyIt = document.createElement("button");
     copyIt.type = "button";
     copyIt.className = "cta ghost small";
-    copyIt.textContent = "Copy it";
+    copyIt.textContent = say("Copy it");
     copyIt.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(kept.text);
-        copyIt.textContent = "Copied";
+        copyIt.textContent = say("Copied");
       } catch {
         text.select();
-        copyIt.textContent = "Select it";
+        copyIt.textContent = say("Select it");
       }
-      setTimeout(() => { copyIt.textContent = "Copy it"; }, 1600);
+      setTimeout(() => { copyIt.textContent = say("Copy it"); }, 1600);
     });
     row.append(copyIt);
     if (/^https?:\/\/[^/]+\/(?:[a-z]{2}\/)?m\/[A-Za-z0-9]{10}/.test(String(kept.url || ""))
@@ -93,13 +105,13 @@
       const back = document.createElement("a");
       back.className = "cta ghost small";
       back.href = kept.url;
-      back.textContent = "Back to the model";
+      back.textContent = say("Back to the model");
       row.append(back);
     }
     const forget = document.createElement("button");
     forget.type = "button";
     forget.className = "link";
-    forget.textContent = "Forget it";
+    forget.textContent = say("Forget it");
     forget.addEventListener("click", () => {
       try {
         localStorage.removeItem("brickworks.claude.ask");
@@ -119,16 +131,17 @@
     const button = document.createElement("button");
     button.type = "button";
     button.className = "cta ghost small copy";
-    button.textContent = "Copy";
-    button.setAttribute("aria-label", "Copy the code");
+    button.lang = code;
+    button.textContent = say("Copy");
+    button.setAttribute("aria-label", say("Copy the code"));
     button.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(block.querySelector("code").textContent);
-        button.textContent = "Copied";
+        button.textContent = say("Copied");
       } catch {
-        button.textContent = "Select it";
+        button.textContent = say("Select it");
       }
-      setTimeout(() => { button.textContent = "Copy"; }, 1600);
+      setTimeout(() => { button.textContent = say("Copy"); }, 1600);
     });
     block.append(button);
   }
@@ -188,7 +201,7 @@
       })
       .catch(() => {
         loading = null;
-        said.textContent = "Search could not load. Try again in a moment.";
+        said.textContent = say("Search could not load. Try again in a moment.");
         return null;
       });
     return loading;
@@ -252,10 +265,13 @@
     }
     found = rows.map((row) => [score(row, terms, query), row]).filter(([s]) => s > 0)
       .sort((a, b) => b[0] - a[0]).slice(0, 20).map(([, row]) => row);
-    list.innerHTML = found.map((row, i) => `<li id="docs-hit-${i}" role="option" aria-selected="false">
-      <a href="${escape(row.u)}" tabindex="-1"><small>${escape(row.s)} › ${escape(row.p)}</small>
+    // A copy's results are its own pages (/de/docs/<page>), their words English.
+    list.innerHTML = found.map((row, i) => `<li id="docs-hit-${i}" role="option" aria-selected="false"${at ? ' lang="en"' : ""}>
+      <a href="${escape(at + row.u)}" tabindex="-1"><small>${escape(row.s)} › ${escape(row.p)}</small>
       <b>${escape(row.h || row.p)}</b>${snippet(row, terms)}</a></li>`).join("");
-    said.textContent = found.length ? `${found.length === 20 ? "The first 20" : found.length} result${found.length === 1 ? "" : "s"}` : `Nothing found for “${input.value.trim()}”.`;
+    said.textContent = !found.length ? say("Nothing found for “{words}”.", { words: input.value.trim() })
+      : found.length === 20 ? say("The first 20 results") : found.length === 1 ? say("1 result")
+        : say("{n} results", { n: found.length });
     input.setAttribute("aria-expanded", String(found.length > 0));
     list.dataset.for = input.value.trim();
     active = -1;
@@ -265,13 +281,13 @@
   function go(n) {
     const row = found[n];
     if (!row) return;
-    const here = new URL(row.u, location.href);
+    const here = new URL(at + row.u, location.href);
     dialog.close();
     if (here.pathname === location.pathname && here.hash) {
       location.hash = here.hash;
       document.getElementById(decodeURIComponent(here.hash.slice(1)))?.focus?.();
     } else {
-      location.href = row.u;
+      location.href = at + row.u;
     }
   }
 
