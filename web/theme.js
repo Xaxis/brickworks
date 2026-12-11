@@ -55,7 +55,7 @@
 // chosen here or in the app, else the browser's, else English. An English
 // page gives way to its copy (tools/site_lang.py, /de/...) before it is
 // drawn; links into the app carry it (/app?lang=de); brickworksLang.say
-// gives a script the copy's words (#site-words).
+// gives a script the copy's words (/<code>/words.js).
 (() => {
   const KEY = "brickworks.lang";
   const CODES = ["en", "de", "fr", "es"];
@@ -91,17 +91,26 @@
   const copy = wanted && wanted !== page ? copyIn(wanted) : null;
   if (copy && copy !== location.pathname) location.replace(copy + location.search + location.hash);
   let words = null;
-  // [english] as this page says it, each {name} in it filled from [values].
-  const say = (english, values = {}) => {
-    if (!words) {
-      try {
-        words = JSON.parse(document.getElementById("site-words")?.textContent || "{}");
-      } catch {
-        words = {};
-      }
+  // The page's words: its language's /<code>/words.js (tools/site_lang.py),
+  // a deferred script ahead of the page's own, so it has run before any of
+  // them says a word; or a page made before that file, the table it carries
+  // (#site-words, a page a CDN kept from before). Kept once found, never
+  // while there are none yet.
+  const table = () => {
+    if (words) return words;
+    const loaded = globalThis.brickworksWords?.[page];
+    if (loaded) return (words = loaded);
+    try {
+      const carried = document.getElementById("site-words");
+      if (carried) return (words = JSON.parse(carried.textContent || "{}"));
+    } catch {
+      // Unreadable: said in English.
     }
-    return String(words[english] ?? english).replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
+    return {};
   };
+  // [english] as this page says it, each {name} in it filled from [values].
+  const say = (english, values = {}) => String(table()[english] ?? english)
+    .replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
   // The app's language, as the address into it says it: only once a
   // language is chosen or is not English, so the app's own choice stands
   // for somebody who never made one here.

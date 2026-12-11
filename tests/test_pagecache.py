@@ -106,6 +106,30 @@ def test_the_stylesheets_are_served_under_names_that_say_their_bytes() -> None:
         assert (out / "site.css").exists()
 
 
+def test_a_language_s_words_are_one_file_kept_a_year_that_every_page_names_alike() -> None:
+    # sitewalk (12-10): every de/fr/es page carried the site's ~290 KB of
+    # script words inline, on every page a visitor opened. Now one file a
+    # language, /<code>/words.js?v=<its bytes>, which the copies
+    # (tools/site_lang.py) and the server's pages (api/_directory.js
+    # wordsScript) name the same, so one download serves every page.
+    import site_lang
+    asked = json.loads(node("const d = await import('./api/_directory.js');"
+                            "console.log(JSON.stringify(['de','fr','es','en','xx'].map((c) => d.wordsScript(c))));"))
+    for code, tag in zip(("de", "fr", "es"), asked):
+        at = site_lang.words_at(code, (ROOT / "web" / code / "words.js").read_text(encoding="utf-8"))
+        assert tag == f'<script defer src="{at}"></script>\n', (code, tag)
+        assert tag in (ROOT / "web" / code / "gallery.html").read_text(encoding="utf-8")
+    assert asked[3:] == ["", ""]
+    # Kept a year by the browser only when asked by its bytes.
+    deploy = (ROOT / "tools" / "deploy.sh").read_text(encoding="utf-8")
+    route = re.search(r'\{ "src": "/\(\$langs\)/words\[\.\]js",\s*"has": \[ \{ "type": "query", "key": "v", '
+                      r'"value": "\[0-9a-f\]\{10\}" \} \],\s*"headers": \{ "Cache-Control": "public, max-age=31536000, '
+                      r'immutable" \},\s*"continue": true \}', deploy)
+    assert route and route.start() < deploy.index('{ "handle": "filesystem" }')
+    # And beside the functions that make pages in a language.
+    assert 'cp "web/$lang/words.js" "$fn/_words_$lang.js"' in (ROOT / "tools" / "package_api.sh").read_text(encoding="utf-8")
+
+
 def test_a_first_visit_never_loads_the_sign_in_nor_preloads_a_chain() -> None:
     graph = site_tool.module_graph()
     module_script = re.compile(r'<script src="(/[\w./-]+\.js)"[^>]*type="module"|<script type="module"[^>]*src="(/[\w./-]+\.js)"')

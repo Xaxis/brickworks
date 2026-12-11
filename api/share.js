@@ -309,7 +309,7 @@ import {
   Unacceptable, WINDOWS, canBuild, cardOf,
   cleanDescription, cleanKind, cleanLicence, cleanTags, count, escapeHtml, isTechnic, kindLabel,
   LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesHtml, partFacts,
-  inLanguage, SITE_LANGS, asText, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey,
+  inLanguage, SITE_LANGS, asText, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey, wordsScript,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
 import { withoutPrivateLines } from "./_private_lines.js";
@@ -1686,7 +1686,7 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
     .map(([code, where]) => `<link rel="alternate" hreflang="${code}" href="${escapeHtml(`${origin}${where}${page}`)}">`).join("\n");
   const own = at ? `${origin}${at}${set ? `/library/${id}` : `/m/${id}`}` : links(origin, id).url;
   // The copy's words, for what the page's own scripts say (web/card.js say).
-  const scriptWords = words ? `<script type="application/json" id="site-words">${JSON.stringify(words).replace(/</g, "\\u003c")}</script>\n` : "";
+  const scriptWords = words ? wordsScript(lang) : "";
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -2208,7 +2208,7 @@ function embedCard(origin, id, row, lang = "en", words = null, clip = null, blin
   const page = at ? `${origin}${at}/m/${id}` : link.url;
   const viewer = at ? `${link.viewer}&lang=${lang}` : link.viewer;
   const away = `<span class="visually-hidden"> ${asText(say("(opens in a new tab)"))}</span>`;
-  const scriptWords = words ? `<script type="application/json" id="site-words">${JSON.stringify(words).replace(/</g, "\\u003c")}</script>\n` : "";
+  const scriptWords = words ? wordsScript(lang) : "";
   return `<!doctype html>
 <html lang="${lang}" data-embed>
 <head>

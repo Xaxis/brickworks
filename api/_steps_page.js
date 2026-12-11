@@ -23,7 +23,7 @@
 
 import { inflateSync } from "node:zlib";
 import { authoredSteps, carriedSteps, partsTable, sceneOf, sceneTable } from "./_parts.js";
-import { asText, escapeHtml, sayHtml } from "./_directory.js";
+import { asText, escapeHtml, sayHtml, wordsScript } from "./_directory.js";
 import { counted, number, say } from "./_card.js";
 
 /// What is kept of each file's steps, by the file: a model's page asks for
@@ -116,7 +116,7 @@ export function stepsPage(given) {
   // studio's address. In the page, so step 1 waits on no fetch of its own.
   const data = JSON.stringify({ kind, id, name, back: `${at}${back}`, app, steps: made.steps, from: made.from, at: made.at,
     scene: made.scene }).replace(/</g, "\\u003c");
-  const scriptWords = words ? `<script type="application/json" id="site-words">${JSON.stringify(words).replace(/</g, "\\u003c")}</script>\n` : "";
+  const scriptWords = words ? wordsScript(lang) : "";
   // The first step's geometry asked for beside the code: each is named by
   // its content, immutable, a year in the browser's cache, and the view
   // asks for it the same way (view.js shapes: no credentials).

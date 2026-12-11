@@ -67,10 +67,51 @@ def test_each_copy_has_the_english_page_s_markup() -> None:
     for code in site_lang.LANGUAGES:
         for name, where in site_lang.PAGES.items():
             copy = (ROOT / "web" / code / (f"{where}.html" if where else "index.html")).read_text(encoding="utf-8")
-            copy = re.sub(r'<script type="application/json" id="site-words">.*?</script>\n', "", copy, flags=re.S)
+            copy = re.sub(rf'<script defer src="/{code}/words\.js\?v=[0-9a-f]{{10}}"></script>\n', "", copy, count=1)
             # A rule page's copy adds one line: that the English binds.
             copy = re.sub(r'\n\t*<p class="binding">.*?</p>', "", copy, count=name in site_lang.BINDING)
             assert shape(copy) == shape((ROOT / "web" / name).read_text(encoding="utf-8")), (code, name)
+
+
+def test_a_copy_weighs_about_what_its_english_page_does() -> None:
+    # sitewalk (12-10): each copy carried every word the site's scripts say
+    # inline, 290 KB, so /de was 334 KB against /'s 45 (gzip 100 against
+    # 13), on every page a visitor opened. The words are one file a
+    # language now (/<code>/words.js), kept by the browser.
+    heavy = []
+    for code in site_lang.LANGUAGES:
+        for name, where in site_lang.PAGES.items():
+            copy = (ROOT / "web" / code / (f"{where}.html" if where else "index.html")).stat().st_size
+            english = (ROOT / "web" / name).stat().st_size
+            if copy > 1.5 * english:
+                heavy.append(f"web/{code}/{where or 'index'}.html {copy} bytes, English {english}")
+    assert not heavy, heavy
+
+
+def test_a_copy_asks_its_language_s_words_by_their_bytes_before_its_scripts() -> None:
+    # One file a language, named by a hash of its bytes, which a browser
+    # keeps a year (tools/deploy.sh) and the server's pages name alike
+    # (api/_directory.js wordsScript): deferred, ahead of every script of
+    # the page that runs after parsing, so each has its words when it runs
+    # (web/theme.js brickworksLang.say) and none says English first.
+    import hashlib
+    for code in site_lang.LANGUAGES:
+        js = (ROOT / "web" / code / "words.js").read_bytes()
+        at = f"/{code}/words.js?v={hashlib.sha256(js).hexdigest()[:10]}"
+        # The same table the sign-in reads (/<code>/words.json), a key a line.
+        table = json.loads(re.search(rb'\{ "' + code.encode() + rb'": (\{.*\}) \}\);\n$', js, re.S).group(1))
+        assert table == json.loads((ROOT / "web" / code / "words.json").read_text(encoding="utf-8")), code
+        for name, where in site_lang.PAGES.items():
+            copy = (ROOT / "web" / code / (f"{where}.html" if where else "index.html")).read_text(encoding="utf-8")
+            assert 'id="site-words"' not in copy, (code, name)
+            tag = f'<script defer src="{at}"></script>'
+            assert copy.count(tag) == 1, (code, name)
+            scripts = [found.group(0) for found in re.finditer(r"<script\b[^>]*>", copy)]
+            later = [s for s in scripts if 'type="module"' in s or " defer" in s or " async" in s]
+            # Only the visit counter (/ov/s.js, deferred, says nothing) may come first.
+            first = [s for s in later if "/ov/s.js" not in s][0]
+            assert first == tag[:-len("</script>")], (code, name, first)
+            assert copy.index(tag) < copy.index("</head>"), (code, name)
 
 
 def test_the_runs_are_the_words_a_reader_meets() -> None:

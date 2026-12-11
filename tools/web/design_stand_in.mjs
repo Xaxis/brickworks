@@ -1297,6 +1297,7 @@ const PAGES = [
   [/^\/talk\/?$/, "people", "talk_page"],
   [/^\/talk\/b\/(show|help|ideas|challenges|news)\/?$/, "people", "talk_board"],
   [/^\/talk\/new\/?$/, "people", "talk_new"],
+  [/^\/(de|fr|es)\/talk\/?$/, "people", "talk_page_lang"],
   // A challenge's link (/challenge?id=N), its head the challenge's own.
   [/^\/challenge\/?$/, "people", "challenge_page"],
   [/^\/(de|fr|es)\/challenge\/?$/, "people", "challenge_page_lang"],
@@ -1359,6 +1360,7 @@ function routeOf(pathname) {
     if (op === "page_lang") return { name, query: { op: "page", handle: found[2], lang: found[1] } };
     if (op === "list_page_lang") return { name, query: { op: "list_page", id: found[2], lang: found[1] } };
     if (op === "talk_page") return { name, query: { op } };
+    if (op === "talk_page_lang") return { name, query: { op: "talk_page", lang: found[1] } };
     if (op === "talk_board") return { name, query: { op: "talk_page", board: found[1] } };
     if (op === "talk_new") return { name, query: { op: "talk_page", new: "1" } };
     if (op === "challenge_page") return { name, query: { op } };

@@ -363,12 +363,18 @@ def test_a_model_s_page_in_each_language_of_the_site() -> None:
         assert day[code] in html and "28 September 2026" not in html
         # Its links stay in the language: the gallery, the remix line, cards.
         assert f'href="/{code}/m/DesignRmx1"' in html and 'class="open" href="/m/' not in html
-        # The page's own scripts say the copy's words.
-        assert '<script type="application/json" id="site-words">' in html
+        # The page's own scripts say the copy's words: the language's one
+        # file, named by its bytes, ahead of every script after parsing;
+        # none of the words in the page itself (sitewalk 12-10: 290 KB inline).
+        tag = re.search(rf'<script defer src="/{code}/words\.js\?v=[0-9a-f]{{10}}"></script>', html)
+        assert tag and 'id="site-words"' not in html
+        assert all(tag.start() < found.start() for found in re.finditer(r'<script\b[^>]*(?:type="module"|\sdefer)', html)
+                   if found.start() != tag.start())
+        assert len(html.encode()) <= 1.5 * len(english["html"].encode()), (code, len(html), len(english["html"]))
     assert older["status"] == 200 and '<html lang="de">' in older["html"]
     assert f'<link rel="alternate" hreflang="fr" href="{origin}/fr/m/DesignAbc1/v/1">' in older["html"]
     # English as it was, naming its copies.
-    assert '<html lang="en">' in english["html"] and ">About it<" in english["html"] and "site-words" not in english["html"]
+    assert '<html lang="en">' in english["html"] and ">About it<" in english["html"] and "words.js" not in english["html"]
     assert f'<link rel="alternate" hreflang="de" href="{origin}/de/m/DesignAbc1">' in english["html"]
     assert unknown["status"] == 404
     assert missing["status"] == 404 and '<html lang="de">' in missing["html"]
@@ -406,7 +412,12 @@ def test_a_profile_a_library_set_and_an_embed_in_each_language() -> None:
         assert f'<link rel="canonical" href="{origin}/{code}{path}">' in html
         for lang, where in (("en", ""), ("de", "/de"), ("fr", "/fr"), ("es", "/es"), ("x-default", "")):
             assert f'<link rel="alternate" hreflang="{lang}" href="{origin}{where}{path}">' in html
-        assert '<script type="application/json" id="site-words">' in html
+        assert re.search(rf'<script defer src="/{code}/words\.js\?v=[0-9a-f]{{10}}"></script>', html)
+        assert 'id="site-words"' not in html
+    # A copy about as heavy as the English page (sitewalk 12-10: 7-27x).
+    assert len(de_person["html"].encode()) <= 1.5 * len(english["html"].encode())
+    for code, page in (("de", de_embed), ("es", es_embed)):
+        assert re.search(rf'<script defer src="/{code}/words\.js\?v=[0-9a-f]{{10}}"></script>', page["html"])
     for code, page in (("de", de_person), ("es", es_person)):
         html = page["html"]
         for key in ("Edit profile", "Pinned", "Follows"):

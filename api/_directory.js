@@ -791,6 +791,32 @@ export function siteWords(code) {
   return words.get(code);
 }
 
+const wordsAsked = new Map();
+
+/// The tag that gives a page made here in [code] its scripts' words: the
+/// language's one file, /<code>/words.js (tools/site_lang.py, beside this
+/// file as _words_<code>.js in a deployment), named by its bytes as the
+/// copies name it (words_at), so a browser keeps it a year (tools/deploy.sh)
+/// and every page in the language shares it. Deferred: it runs before the
+/// page's own scripts after it, and holds nothing up before. "" for English
+/// or a language with none.
+export function wordsScript(code) {
+  if (!SITE_LANGS.includes(code)) return "";
+  if (!wordsAsked.has(code)) {
+    let tag = "";
+    for (const where of [`./_words_${code}.js`, `../web/${code}/words.js`]) {
+      const url = new URL(where, import.meta.url);
+      if (existsSync(url)) {
+        const version = createHash("sha256").update(readFileSync(url)).digest("hex").slice(0, 10);
+        tag = `<script defer src="/${code}/words.js?v=${version}"></script>\n`;
+        break;
+      }
+    }
+    wordsAsked.set(code, tag);
+  }
+  return wordsAsked.get(code);
+}
+
 /// What [draw] makes, in [code]'s words ([said], siteWords): the site's
 /// say(), counted() and number() (web/card.js) speak it while it runs, as a
 /// copy's page does in the browser. [draw] runs to its end at once, so no

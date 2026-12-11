@@ -40,7 +40,7 @@
 // (hreflang) and is its own canonical.
 
 import { existsSync, readFileSync } from "node:fs";
-import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml } from "./_directory.js";
+import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml, wordsScript } from "./_directory.js";
 import { avatarHtml, counted, iconHtml, number, say, themeSaid } from "./_card.js";
 import { SET_SORTS } from "./_library.js";
 import { pagerHtml, pagerLinks } from "./_pager.js";
@@ -618,7 +618,7 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
       ? say("More {theme}", { theme: themeSaid(last) }) : say("More sets"))}</h2>`
       + `<div class="models compact">${next.map((card) => cardHtml(card)).join("")}</div></section>` : "";
   // The copy's words, for what the page's own scripts say (web/card.js say).
-  const scriptWords = words ? `<script type="application/json" id="site-words">${JSON.stringify(words).replace(/</g, "\\u003c")}</script>\n` : "";
+  const scriptWords = words ? wordsScript(lang) : "";
   return `<!doctype html>
 <html lang="${lang}">
 <head>
