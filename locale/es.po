@@ -23595,3 +23595,9 @@ msgstr "Guardado como «%s» en este dispositivo"
 
 msgid "Kept as “%s” on this computer"
 msgstr "Guardado como «%s» en este ordenador"
+
+msgid "Saved here. Tap to sign in and keep it everywhere"
+msgstr "Guardado aquí. Toca para tenerlo en todas partes"
+
+msgid "Saved. Tap to share it with a link"
+msgstr "Guardado. Toca para compartirlo con un enlace"

@@ -693,6 +693,8 @@ func _build() -> void:
 	_strip.add_theme_stylebox_override("panel", strip_face)
 	# A tap on it is no tap on the model (covers).
 	_strip.mouse_filter = Control.MOUSE_FILTER_STOP
+	# And, while the bell's offer stands on it, the offer's act (offer).
+	_strip.gui_input.connect(_on_strip_input)
 	_strip_words = Label.new()
 	_strip_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_strip_words.clip_text = true
@@ -2117,6 +2119,48 @@ func say(words: String) -> void:
 const SAID_MS := 4000
 
 
+## The bell's one offer, where a phone has no bell (loop1, 12-11): a build
+## kept, a guest's Sign in to keep it everywhere or an account's Share it,
+## said on the status line for [constant OFFER_MS] and done by a tap on that
+## line ([member phone_offer] in [method controls_by_name]). One line in the
+## status line's place, never a sheet over the model; Main posts it once,
+## as it posts the bell's line once (Main._phone_offer).
+func offer(words: String, act: Callable) -> void:
+	_offer_words = Phone.touch_words(words)
+	_offer_act = act
+	_offer_until = Time.get_ticks_msec() + OFFER_MS
+	if is_inside_tree():
+		_lay_strip()
+
+
+## Whether the offer stands on the status line now.
+func offering() -> bool:
+	return _offer_act.is_valid() and Time.get_ticks_msec() < _offer_until
+
+
+## How long the offer stands on the status line, in ms.
+const OFFER_MS := 12000
+
+var _offer_words: String = ""
+var _offer_act: Callable = Callable()
+var _offer_until: int = 0
+
+
+## A tap on the status line while the offer stands: done, and gone.
+func _on_strip_input(event: InputEvent) -> void:
+	var tapped: bool = (event is InputEventMouseButton and not (event as InputEventMouseButton).pressed
+		and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) \
+		or (event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed)
+	if not tapped or not offering():
+		return
+	var act: Callable = _offer_act
+	_offer_act = Callable()
+	_offer_until = 0
+	_strip.accept_event()
+	_lay_strip()
+	act.call()
+
+
 ## The status line's place: over the dock along the foot, along the foot
 ## beside the rail on a phone on its side, and in Simple over its tray
 ## (SimpleLayer.strip_rect). A zone of its own: the model's room ends over it
@@ -2141,10 +2185,14 @@ func strip_height() -> float:
 	return p(STRIP)
 
 
-## What the status line says: in Simple, Simple's own (SimpleLayer
-## .status_words); else what was just said, for a while; else what a finger
+## What the status line says: the bell's offer while it stands ([method
+## offer]); in Simple, Simple's own (SimpleLayer.status_words); else what was just said, for a while; else what a finger
 ## does now; else the model's facts.
 func status_words() -> String:
+	# The bell's offer first, in Simple too: the line a tap acts on is the
+	# line shown (offer).
+	if offering():
+		return _offer_words
 	var layer: Node = app.get("_simple") if simple and app != null else null
 	if layer != null and layer.has_method("status_words"):
 		return str(layer.call("status_words"))
@@ -2905,6 +2953,11 @@ func controls_by_name() -> Dictionary:
 		out["phone_tabs"] = _tabs_button
 	# The status line: what was just said, what a finger does, the facts.
 	if _strip != null and _strip.is_visible_in_tree():
+		# The bell's offer standing on it, told by a name of its own, first,
+		# so a tap on it is counted as the offer's (web/tally.js takes the
+		# first of two controls of one size under a press).
+		if offering():
+			out["phone_offer"] = _strip
 		out["phone_status"] = _strip
 	# The desktop's mark is hidden here: the menu button is the app's menu,
 	# one picture at every touch size.
