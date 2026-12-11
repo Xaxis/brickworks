@@ -99,9 +99,12 @@ static func set_icon(popup: PopupMenu, index: int, icon: String) -> void:
 
 
 ## Every picture of [param popup] in the menu's tint of the moment: as it
-## opens, after light and dark have changed.
+## opens, after light and dark have changed. A colour's picture
+## (ColourFace.MARK, the right-click menu's Paint) as it is: in the light
+## theme's tint the colour in hand was drawn near black.
 static func tint(popup: PopupMenu) -> void:
 	var tint_now: Color = popup.get_theme_color(&"icon_color", TYPE)
 	for index: int in popup.item_count:
-		if popup.get_item_icon(index) != null:
-			popup.set_item_icon_modulate(index, tint_now)
+		var icon: Texture2D = popup.get_item_icon(index)
+		if icon != null:
+			popup.set_item_icon_modulate(index, Color.WHITE if icon.has_meta(ColourFace.MARK) else tint_now)

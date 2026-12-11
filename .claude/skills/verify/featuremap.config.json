@@ -1296,7 +1296,21 @@
       "kind": "cli",
       "label": "share browser flow",
       "entry": "tools/web/share_flow.mjs",
-      "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/share_flow.mjs --url=<deployment>/app --out=shots/share_web   (with .env sourced)",
+      "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/share_flow.mjs --url=<deployment>/app --out=shots/share_web   (with .env sourced); --signed-out: tools/web/unlisted_run.sh (a link with no account on a local relay holding supabase/unlisted_links.sql: within 10 s, noindex, in no list, the limits in words, adopted at sign-in, /admin's Links and Take down)",
+      "area": "web"
+    },
+    {
+      "kind": "api",
+      "label": "unlisted links with no account",
+      "entry": "api/_unlisted.js",
+      "reach": "POST /api/share?op=unlisted {claim, name, model, ...} (no account: an unlisted link, 5 an hour and 20 a day a browser, 20 and 60 an address); POST ?op=adopt {claim} signed in; /api/admin?op=unlisted and ?op=unlisted_down&id=X (the console's Gallery › Links); supabase/unlisted_links.sql; tools/web/unlisted_run.sh",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "tabs floor browser flow",
+      "entry": "tools/web/tabsfloor_flow.mjs",
+      "reach": "node tools/web/tabsfloor_flow.mjs --url=http://127.0.0.1:PORT/app --out=DIR   (relay_server.mjs --static=build/web; two tabs, a reload, each model on its floor: brickworksState.floor_laid and plates laid)",
       "area": "web"
     },
     {

@@ -134,7 +134,7 @@ var _hint: Label
 var _readout_said: String = ""
 ## What turns: a row a body, its name, its ratio, the real one and the error.
 var _table: GridContainer
-var _turns_head: HBoxContainer
+var _turns_head: HFlowContainer
 var _summary: Label
 var _travel: Label
 var _more_rows: Button
@@ -146,7 +146,7 @@ var _trouble_said: String = ""
 var _legend: VBoxContainer
 var _legend_free: Control
 var _legend_floating: Control
-var _scrub_row: HBoxContainer
+var _scrub_row: HFlowContainer
 ## Each fold by its key: [its heading, its body]. Range, Balance, Power,
 ## Program and Record, each folded under its heading until opened.
 var _folds: Dictionary = {}
@@ -929,7 +929,9 @@ func _fill_table() -> void:
 				cell.mouse_filter = Control.MOUSE_FILTER_PASS
 			else:
 				cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-				cell.custom_minimum_size.x = 52.0
+				# Steady as the numbers change, and room left for the name in
+				# a 1024 window's column ("Mercu" at 52 and 12 apart).
+				cell.custom_minimum_size.x = 44.0
 			# An error a builder would see on the real thing in the bad colour.
 			if column == 3 and not str(row[3]).is_empty() and absf(str(row[3]).to_float()) >= ERROR_SEEN:
 				cell.theme_type_variation = &"FieldError"
@@ -2131,29 +2133,42 @@ func _build() -> void:
 	_show_me.visible = false
 	_driver = _words(column, 1.0)
 	_hint = _words(column, 0.6)
-	var playing := HBoxContainer.new()
-	playing.theme_type_variation = &"ButtonRow"
+	# Flowing: the speed beside Play where the column has room for its words
+	# whole, under it where it has not (a long language, a narrow column).
+	var playing := HFlowContainer.new()
+	playing.theme_type_variation = &"ButtonFlow"
 	column.add_child(playing)
 	_play = _button(playing, "Play", play, "Turn the driver at the speed chosen (Escape closes)")
-	# As wide for Pause as for Play, so the speed beside it never jumps.
-	_play.custom_minimum_size.x = 72.0
+	# As wide for Pause as for Play, so the speed beside it never jumps: the
+	# wider of the two in the language shown, not 72 of its own, which with
+	# the speed was 3 more than a 1024 window's right column.
+	_play.text = "Pause"
+	var pause_wide: float = _play.get_minimum_size().x
+	_play.text = "Play"
+	_play.custom_minimum_size.x = maxf(pause_wide, _play.get_minimum_size().x)
 	_speed = OptionButton.new()
 	_speed.accessibility_name = "Speed"
 	_speed.focus_mode = Control.FOCUS_NONE
 	_speed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The room Play leaves, never its longest row's ("0.25 turns a second"
+	# held the panel past a 1024 window's right column).
+	_speed.fit_to_longest_item = false
 	for each: float in SPEEDS:
 		_speed.add_item(Language.count(each, "%s turn a second", "%s turns a second")
 			% Simulation.figure(each))
 	_speed.select(SPEEDS.find(speed))
 	_speed.item_selected.connect(func(index: int) -> void: speed = float(SPEEDS[index]))
 	playing.add_child(_speed)
-	_scrub_row = HBoxContainer.new()
-	_scrub_row.theme_type_variation = &"ButtonRow"
+	# Flowing, as the player's row: where in the cycle whole beside the
+	# slider, or under it where the column is too narrow for both. 160 and 96
+	# of their own were more than a 1024 window's right column (uxaudit10 #7).
+	_scrub_row = HFlowContainer.new()
+	_scrub_row.theme_type_variation = &"ButtonFlow"
 	column.add_child(_scrub_row)
 	_scrub = HSlider.new()
 	_scrub.accessibility_name = "Where in the cycle"
 	_scrub.focus_mode = Control.FOCUS_NONE
-	_scrub.custom_minimum_size = Vector2(160, 18)
+	_scrub.custom_minimum_size = Vector2(110, 18)
 	_scrub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scrub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	# The theme's track (line_strong), seen on the light column too: white
@@ -2164,16 +2179,16 @@ func _build() -> void:
 	_scrub_row.add_child(_scrub)
 	_at = Label.new()
 	_at.theme_type_variation = &"StatusText"
-	_at.custom_minimum_size.x = 96.0
 	_at.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_at.clip_text = true
-	_at.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_at.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_scrub_row.add_child(_at)
 	var rule := HSeparator.new()
 	column.add_child(rule)
 	# What turns: its heading, with what the ratios are counted in beside it.
-	_turns_head = HBoxContainer.new()
-	_turns_head.theme_type_variation = &"ButtonRow"
+	# Flowing: in a narrow column what the ratios are counted in goes under
+	# the heading, the column's width, rather than past its edge.
+	_turns_head = HFlowContainer.new()
+	_turns_head.theme_type_variation = &"ButtonFlow"
 	column.add_child(_turns_head)
 	var turns_words := Label.new()
 	turns_words.text = "What turns"
@@ -2189,7 +2204,9 @@ func _build() -> void:
 	# of the 24 tooth gear" widened the whole tool column past Stress's.
 	_reference.fit_to_longest_item = false
 	_reference.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_reference.custom_minimum_size.x = 150.0
+	# Room for "Periods in turns of Earth" whole: under the heading in a
+	# narrow column, beside it in a wide one.
+	_reference.custom_minimum_size.x = 180.0
 	_reference.item_selected.connect(func(index: int) -> void:
 		if _quiet:
 			return
@@ -2198,7 +2215,7 @@ func _build() -> void:
 	_turns_head.add_child(_reference)
 	_table = GridContainer.new()
 	_table.columns = 4
-	_table.add_theme_constant_override("h_separation", 12)
+	_table.add_theme_constant_override("h_separation", 8)
 	_table.add_theme_constant_override("v_separation", 4)
 	column.add_child(_table)
 	_more_rows = Button.new()
@@ -2277,7 +2294,7 @@ func _build() -> void:
 		_frames.add_item("%d frames" % count)
 	recording.add_child(_frames)
 	_frame = TextureRect.new()
-	_frame.custom_minimum_size = Vector2(300, 120)
+	_frame.custom_minimum_size = Vector2(0, 120)
 	_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_frame.visible = false
@@ -2367,6 +2384,9 @@ func _key(into: Control, rows: Array) -> VBoxContainer:
 		var words := Label.new()
 		words.text = each[1]
 		words.theme_type_variation = &"PanelNote"
+		# Wrapped in the column's width beside its chip, never past it.
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(words)
 	return legend
 
@@ -2409,6 +2429,8 @@ func _for_a_finger(column: VBoxContainer, playing: Control) -> void:
 	_at.custom_minimum_size.x = 0.0
 	_at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_at.size_flags_stretch_ratio = 0.67
+	_at.clip_text = true
+	_at.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_scrub.custom_minimum_size.x = 0.0
 	# The program next, under the player (hubprogram): Run a fingertip tall
 	# beside its title, the box four lines of 14-point type the sheet's
@@ -2615,7 +2637,7 @@ func _build_program(column: VBoxContainer) -> void:
 	_program_box.tooltip_text = title.tooltip_text
 	_program_box.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_program_box.placeholder_text = "repeat 3\n  to 90° at 50%\n  wait 1 s\n  to 0° at 50%"
-	_program_box.custom_minimum_size = Vector2(300, 4 * 18 + 10)
+	_program_box.custom_minimum_size = Vector2(0, 4 * 18 + 10)
 	_program_box.text_changed.connect(_typed)
 	_program_box.focus_exited.connect(_left_box)
 	_program_box.focus_entered.connect(_program_into_view)
@@ -2628,7 +2650,10 @@ func _build_program(column: VBoxContainer) -> void:
 func _words(into: Control, alpha: float) -> Label:
 	var label := Label.new()
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(320, 0)
+	# Wrapped to the column's width, whatever it is: each asked 320, and the
+	# frame's right column at 1024 is 259, so the panel ran past the window's
+	# edge, its hint, speed and table's Error cut there (uxaudit10 #7).
+	label.custom_minimum_size = Vector2(0, 0)
 	# Quieter words in the theme's soft or faint ink, never a fade of it.
 	label.theme_type_variation = BwTheme.words_role(alpha)
 	into.add_child(label)

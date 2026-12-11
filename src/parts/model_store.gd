@@ -1721,6 +1721,21 @@ signal saved_by_another(name: String)
 ## › Open that differ by a space no one sees, and Versions lost its history
 ## (rfrev3 L1a). Never renamed: a window of an older build names it the same,
 ## so the two still save one file.
+## [param base] in the person's language, or the first "<base> 2", "<base> 3"…
+## no saved model has: the name the studio keeps a model under with no
+## question (KeepByName, the guided house's Save on its card). "" when all
+## up to 999 are taken.
+static func free_name(base: String) -> String:
+	var wanted: String = TranslationServer.translate(base)
+	if not FileAccess.file_exists(saved_path(wanted)):
+		return wanted
+	for n: int in range(2, 1000):
+		var tried: String = "%s %d" % [wanted, n]
+		if not FileAccess.file_exists(saved_path(tried)):
+			return tried
+	return ""
+
+
 static func saved_path(name: String) -> String:
 	var clean: String = _safe_name(name)
 	var was: String = _safe_name_was(name)

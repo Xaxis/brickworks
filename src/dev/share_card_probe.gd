@@ -97,6 +97,7 @@ func _run() -> void:
 	var traced: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
 	for model: Array in MODELS:
 		await _one(str(model[0]), str(model[1]) if not str(model[1]).is_empty() else _mosaic(), traced)
+	await _signed_in(_mosaic())
 	print("\nshare_card: %d failures" % _failures)
 	print("share_card: %s" % ("passed" if _failures == 0 else "FAILED"))
 	quit(0 if _failures == 0 else 1)
@@ -133,6 +134,9 @@ func _one(name: String, path: String, traced: bool) -> void:
 	_main.call("_share_wanted")
 	await _frames(40)
 	await create_timer(1.0).timeout
+	# Signed out, the panel that makes a link with no account (uxfixW).
+	_check("%s: Share is the signed-out panel, Share it making the link (guest %s)" % [name, panel.call("guest")],
+		bool(panel.call("guest")))
 	var pictures: Dictionary = await panel.call("_pictures")
 	_judge(name, "card", pictures, false, panel)
 	await _shot("share_%s" % name)
@@ -151,6 +155,49 @@ func _one(name: String, path: String, traced: bool) -> void:
 	_check("%s: the publish's picture is the Hero's" % name, bool(with_hero.get("hero", false)))
 	_judge(name, "hero", with_hero, true, panel)
 	await _shot("share_hero_%s" % name)
+	_close(panel)
+	await _frames(6)
+
+
+## Signed in, the account's panel shows the same picture as the link's; and a
+## quick publish's card (an ask's, a stranger's first link: one take, no second
+## drawing) is cut round the model with its ground clear, the wide mosaic whole.
+func _signed_in(path: String) -> void:
+	print("\n  signed in, the mosaic")
+	var account: Account = _main.get("_account")
+	await account.deployment.wait()
+	account.email = "delivered+sharecard@resend.dev"
+	account._access = "probe"
+	account._expires_at = Time.get_unix_time_from_system() + 3600.0
+	account.over_13 = true
+	account.state = Account.State.SIGNED_IN
+	account.changed.emit()
+	await _frames(10)
+	var placed: int = int(_main.call("_open", path))
+	(_main.get("_bar") as ModelBar).opened.emit(placed)
+	await create_timer(1.5).timeout
+	var panel: SharePanel = _main.get("_share_panel") as SharePanel
+	_main.call("_share_wanted")
+	await _frames(40)
+	await create_timer(1.0).timeout
+	_check("signed in, Share is the account's panel (guest %s)" % panel.call("guest"), not bool(panel.call("guest")))
+	var pictures: Dictionary = await panel.call("_pictures")
+	_judge("mosaic", "signed_in", pictures, false, panel)
+	await _shot("share_signed_in_mosaic")
+	panel.set("_quick_pictures", true)
+	var quick: Dictionary = await panel.call("_pictures")
+	panel.set("_quick_pictures", false)
+	var thumb := Image.new()
+	var read: int = thumb.load_webp_from_buffer(quick.get("thumb", PackedByteArray()))
+	var drawn: Rect2i = thumb.get_used_rect() if read == OK else Rect2i()
+	_check("a quick publish's card: no cut-out sent, its card %s, its ground clear" % [thumb.get_size() if read == OK
+		else "none"], (quick.get("cutout", PackedByteArray()) as PackedByteArray).is_empty() and read == OK
+		and thumb.detect_alpha() != Image.ALPHA_NONE and thumb.get_pixel(1, 1).a < 0.1)
+	_check("...the wide mosaic whole in it, cut round it (%s of %s)" % [drawn, thumb.get_size()], read == OK
+		and drawn.position.x >= 2 and drawn.end.x <= thumb.get_width() - 2
+		and maxf(float(drawn.size.x) / thumb.get_width(), float(drawn.size.y) / thumb.get_height()) >= FILLS)
+	if read == OK and not _out.is_empty():
+		thumb.save_png(_out.path_join("quick_thumb_mosaic.png"))
 	_close(panel)
 	await _frames(6)
 

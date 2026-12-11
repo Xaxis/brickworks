@@ -720,6 +720,38 @@ const TABLES = {
       : !/^[a-z_]{1,20}$/.test(String(row.fn)) ? "owner_notify_errors_fn"
         : !(row.status >= 500 && row.status <= 599) ? "owner_notify_errors_status" : ""),
   },
+  // supabase/unlisted_links.sql (uxfixW): a link made with no account, and the counts of them.
+  unlisted_links: {
+    parents: [],
+    key: ["model"],
+    defaults: () => ({ made_at: new Date().toISOString(), claimed_by: null, claimed_at: null, taken_down_at: null }),
+    check: (row) => (!/^[0-9a-f]{64}$/.test(String(row.claim)) ? "unlisted_links_claim_check" : ""),
+    rpc: {
+      // unlisted_adopt as the file makes it: the claim's links still the links' account's, moved in the real
+      // shared_models (the one PATCH, conditional on the owner) and marked here for exactly the rows it moved.
+      async unlisted_adopt(real, base, url, init, rows) {
+        const { p_claim: claim, p_account: account, p_owner: owner } = JSON.parse(String(init.body || "{}"));
+        const mine = rows.filter((one) => one.claim === claim && !one.claimed_at && !one.taken_down_at);
+        if (mine.length === 0) return jsonReply(200, []);
+        const answer = await real(`${base}/rest/v1/shared_models?id=in.(${mine.map((one) => one.model).join(",")})`
+          + `&owner=eq.${owner}`, { method: "PATCH", headers: { ...init.headers, "content-type": "application/json",
+          prefer: "return=representation" }, body: JSON.stringify({ owner: account }) });
+        const moved = answer.ok ? (await answer.json()).map((one) => one.id) : [];
+        const at = new Date().toISOString();
+        for (const one of mine) {
+          if (moved.includes(one.model)) Object.assign(one, { claimed_by: account, claimed_at: at });
+        }
+        return jsonReply(200, moved);
+      },
+    },
+  },
+  unlisted_shares: {
+    parents: [],
+    key: ["id"],
+    defaults: () => ({ id: (heldIds.unlisted += 1), address: "", at: new Date().toISOString() }),
+    check: (row) => (!/^[0-9a-f]{64}$/.test(String(row.device)) ? "unlisted_shares_device_check"
+      : !/^([0-9a-f]{64})?$/.test(String(row.address)) ? "unlisted_shares_address_check" : ""),
+  },
   // supabase/versions.sql
   share_versions: {
     key: ["model", "n"],
@@ -748,7 +780,7 @@ const TABLES = {
 
 const held = new Map();
 // The identities of the held tables that number their own rows.
-const heldIds = { events: 0, errors: 0 };
+const heldIds = { events: 0, errors: 0, unlisted: 0 };
 
 /// admin_claude_month as supabase/admin_claude.sql makes it: settled costs,
 /// holds left unsettled six minutes counted whole, and what is still held.

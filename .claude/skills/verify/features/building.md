@@ -326,9 +326,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `Builder.room_for` against the model and the copies before it (stood in the
   lattice under negative ids), drawn as ghosts, red where it has no room, and a
   refusal says which copy and what is in the way; nothing is put down unless all
-  fit. `handbuild_probe -- only=patterns`: a fence of 12 posts in 5 actions, `/4`,
-  a row through a brick refused, a ring of 16 bricks on turntables in 6 actions,
-  four along a pneumatic tube, each one Ctrl+Z. In a grid (APP_UX4 grid, LeoCAD's
+  fit. `grid_probe` (its patterns section, reds19): a fence of 12 posts in 5
+  actions through the tool bar's Clone, `/4`, a row through a brick refused, a
+  ring of 16 bricks on turntables in 6 actions, four along a pneumatic tube, each
+  one Ctrl+Z. Return in any kind's numbers puts it down, the fields a kind shows
+  after the dialog opened too (BwDialog answers Return in every one-line field it
+  holds; since 12-06 only those shown at the start did). In a grid (APP_UX4 grid, LeoCAD's
   Array): columns along x, rows along z and levels up, each a count from the
   selection's own and a spacing in studs or plates (starting at the selection's
   size), laid by `Pattern.grid` over `Pattern.grid_places` (capped at 501 so a huge
@@ -1198,7 +1201,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `Main.model_cover()` samples a 12 x 8 grid over the model and says
   what a click at each point would reach instead (the app's own list of
   panels, and any control on any canvas layer that takes the mouse);
-  `assembly_probe` and `handbuild_probe` call it, and
+  `roomfit_probe` (nothing but the view cube over the model), `flex_room`,
+  `panel_room`, `split` and `handles` call it, and
   `tools/web/fit_check.mjs` reads it on the page (`window.brickworksLayout`,
   asked for with `brickworksAskLayout`). From a build that publishes only
   centres it works the model's rectangle out from the rails and the toolbar,
@@ -4343,11 +4347,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   Plain parts, whose box and sockets agree, are placed as before, and only
   sockets on the half-stud grid count: a wedge plate's (51739) and 6157's are
   not, and taken at their word put those 2 to 16 LDU off their studs in the
-  build flow's run. `handbuild_probe -- only=build_from_a_booklet` aims both
-  clips by the pointer and checks place and turn exactly, and checks every
-  upright part of the CAD task's three sets against where its file has it
-  across the grid: 97 of 140 by the sockets' rule, 87 by the box alone,
-  worse for none.
+  build flow's run. `placing_probe` (its parts section) aims both clips by the
+  pointer and checks place and turn exactly. The tally of every upright part of
+  the CAD task's three sets against where its file has it across the grid (99 of
+  140 by the sockets' rule, 87 by the box alone, worse for none, on 12-11) is
+  `placing_probe`'s too, at the end of its parts section (handbuild_probe's
+  until 12-11, re-homed in reds20).
 - `seated where it takes studs` (`Builder._takes_studs`,
   `Builder._on_struck_studs`, `Builder._studded_clear`, 2026-11-05): a part
   goes on studs by where it takes them, the receivers it draws
@@ -4394,9 +4399,9 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   moved off the stud onto a clip pressed 2 LDU into its side, which
   `technic_hand_probe`'s "a clip on a bar" refuses by hand and by
   check_design. Run it from a checkout whose catalogue was built
-  with on_receivers: on an older one the scorpion's three fail. `handbuild_probe -- only=build_from_a_booklet`
-  99 of 140 across the grid, worse for none; `placing_probe` keeps 8643-1's
-  bracket under its plate and 5762-1's clip plates on theirs.
+  with on_receivers: on an older one the scorpion's three fail. The 140-part
+  tally across the grid (99, worse for none) and 8643-1's bracket under its
+  plate and 5762-1's clip plates on theirs are `placing_probe`'s.
 - `rests by its own shape` (`Builder._sinks_by`, 2026-10-17): a part
   dropped onto what is under it rests where each box of its cover meets what
   is under that box's own columns (`BrickLattice.rise_onto`, as a copy in
@@ -6285,10 +6290,16 @@ node tools/web/floor_flow.mjs --url=http://127.0.0.1:8761/index.html --out=shots
 # building by hand as a person does (handbuild_probe until 12-11, retired by
 # reds18: its sections are checked by typed_moves, pasteexact, handkeep,
 # handkeep2, keys, keys3, swapfind, undotimeline, partsdock, mirror, steps3,
-# palette, floor, columns, studio2 and handles; what only it checked is in
-# bench/results/reds18-2026-12-11/HANDBUILD_GAPS.md)
+# palette, floor, columns, studio2 and handles; the seven only it checked were
+# re-homed by reds19: Pattern's fence, ring and hose in grid, the seat offer in
+# seat_offer, a turn where it stands, the lock, Snap's half stud, Ctrl-H's keys
+# and the key strip in keys, under an overhang and onto a side stud in placing,
+# Recent in partsdock, a typed tilt in studio3)
 tools/probe.sh typed_moves_probe
 tools/probe.sh handkeep_probe
+tools/probe.sh keys_probe
+tools/probe.sh grid_probe
+tools/probe.sh seat_offer_probe
 # what the ghost shows is where the part goes: each click sent as a browser
 # sends one (the move fractional, the press cut to the whole pixel), 35 across
 # a plate's edge, then a clip plate, a bar in its clip, a hinge, slopes, a pin
@@ -6494,14 +6505,17 @@ Orthanc no frame does more than 16 ms of the lock's work",
 `balljoints` says "balljoints: a ball joint is seated by hand as the real sets
 seat it, ..." (look at `shots/balljoints/1280x720/2_seated.png`: the red
 socket plate on the towball out in front of the grey stand, lined up),
-`handbuild` says "by hand: ... all work as a person uses them", `outline` says
+`typed_moves` says "typed moves: every check passed", `keys` says "keys probe:
+all checks passed", `grid` says "grid probe: a block of copies in one dialog
+...", `seat_offer` says "seat_offer probe: an old model's loose parts offered,
+seated in a click, one undo back", `outline` says
 "a selection is drawn as a line round its silhouette, never over it, ..." (look
 at `shots/outline/<tag>/*.png`: a thin yellow line hugging each selection, the
-chain's inner edge too, no box anywhere). Look at
-`shots/handbuild/*.png` too: the ghosts in their colours, `shell.png`,
-`edit_menu.png`, `tools_menu.png`, `select_tool.png`, `properties.png`,
-`grid.png`, `tour.png`, the Select by and History menus, the seat offer and
-the 1280 x 720 window. In a browser, the deploy's `fit_check.mjs` finds New
+chain's inner edge too, no box anywhere). Look at `shots/typed/*.png`,
+`shots/grid/fence_after_*.png` and `ring_after_*.png` (12 posts in a row, 16
+turntables in a ring), `shots/seat_offer/seat_offer.png` (the Loose parts
+question saying how many) and keys' `--shots=DIR` pictures (`turned_in_place`,
+`key_strip`) too. In a browser, the deploy's `fit_check.mjs` finds New
 and Save on the toolbar at every size, and on a preview
 
 ```sh
@@ -6538,9 +6552,11 @@ For the scene itself, launch it and read the brick count in the status bar: with
   scenery bricks as well as forgetting them. It once only forgot them, and a
   stale baseplate blocked every edit underneath it.
 - ~15–20s of catalogue loading before anything appears. Not a hang.
-- **The system clipboard is the person's.** `handbuild_probe` copies, which writes
-  LDraw to it; it keeps what was there and puts it back at the end. On a real
-  desktop session a probe run still briefly replaces it.
+- **The system clipboard is the person's.** `typed_moves_probe` and
+  `radial_menu_probe` copy, which writes LDraw to it, and neither puts back what
+  was there (handbuild_probe did, until 12-11). tools/probe.sh runs them under
+  Xvfb, whose clipboard is its own; run by hand on a real desktop they replace
+  the person's.
 - **A connector is aimed at by the pointer's line, not by the lattice.** A
   hole is empty in the cover, so a line looking down it meets nothing, or
   the baseplate behind; the hole is found by its distance from the line

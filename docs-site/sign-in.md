@@ -7,7 +7,7 @@ nav: Signing in
 description: Sign in with a code by email, Google, GitHub or orangecheck, the orangecheck account signing in makes and how to claim it, and the age question.
 ---
 
-Signing in keeps your models, your collection and your profile with you, on the site and in the app: a browser signed in to one is signed in to the other. There is no password. Building in the studio needs no account: the app asks only for what needs one (publishing, Build together, asking the builders, connecting Claude), saying what it is for, and what you saved before signing in goes up to your account then. On the site it is **Sign in** at the top right; in the app, **Account** at the top right.
+Signing in keeps your models, your collection and your profile with you, on the site and in the app: a browser signed in to one is signed in to the other. There is no password. Building in the studio needs no account, nor does sharing a model by link ([Share with no account](/docs/sharing#no-account)): the app asks only for what needs one (listing a model in the gallery or putting your name on it, Build together, asking the builders, connecting Claude), saying what it is for, and what you saved before signing in goes up to your account then, with the links this browser shared. On the site it is **Sign in** at the top right; in the app, **Account** at the top right.
 
 ## Sign in {#sign-in}
 

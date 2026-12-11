@@ -2240,8 +2240,8 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 ## names it, then the same Save, with no question, no chime, and the page
 ## told it was the studio's keeping (ModelStore.KEPT_JS). True when it was
 ## saved. Never over a saved model: [param name] is one nobody has.
-func keep_by_name(name: String) -> bool:
-	if store == null or store.has_own_file() or model_name() != ModelStore.UNTITLED:
+func keep_by_name(name: String, was: String = ModelStore.UNTITLED) -> bool:
+	if store == null or store.has_own_file() or model_name() != was:
 		return false
 	# A name being typed in the field (emptied, and thought about) is the
 	# person's to give: never typed over.
@@ -2254,6 +2254,19 @@ func keep_by_name(name: String) -> bool:
 	var saved: bool = await _on_save(model)
 	s.keeping_by_name = false
 	return saved
+
+
+## The person's own Save of the model on the bar under [param name], with no
+## question: the guided house's Save on its card (FirstBuild._save_it), its
+## name one no saved model has (KeepByName.free_name). A chime and a Save,
+## as Save's own press.
+func save_named(name: String) -> bool:
+	if store == null:
+		return false
+	var s: ModelStore = store
+	if not s.has_own_file() and model_name() != name:
+		_call_model(s, name)
+	return await _on_save(s.model_now())
 
 
 ## The model on the bar saved again under its own name by the studio's

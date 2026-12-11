@@ -272,7 +272,9 @@ func _welcome() -> void:
 	var card: PanelContainer = start.get("_card") as PanelContainer if start != null else null
 	if not _check("Welcome back is up", card != null and card.is_visible_in_tree()):
 		return
-	var column: Control = (card.get_child(0) as Control).get_child(0) as Control
+	# What it holds, in its scroll (StudioStart._column; since uxfixY the scroll
+	# stands over a phone sheet's foot in the card).
+	var column: Control = start.get("_column") as Control
 	var held: float = column.get_combined_minimum_size().y + card.get_theme_stylebox("panel").get_minimum_size().y
 	var room: float = (start as Control).size.y
 	_check("its card is no taller than what it holds (%.0f tall, holding %.0f, in %.0f)" % [card.size.y, held, room],

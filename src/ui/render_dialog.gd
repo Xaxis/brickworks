@@ -532,9 +532,13 @@ func _build() -> void:
 	# pictures drawn one after another and the model's saved views are a
 	# view of their own beside the kinds, its count on it, in the choices'
 	# place when chosen, never a card over the model.
-	var head := HBoxContainer.new()
+	# A BoxContainer, turned upright in a sheet (_lay_out_for_room): Queue
+	# under the kinds there. Beside them on a phone it stood two rows tall
+	# by the kinds' two lines (uxaudit10 #9).
+	var head := BoxContainer.new()
 	head.name = "Head"
 	head.theme_type_variation = &"ButtonRow"
+	_head = head
 	column.add_child(head)
 	var kinds := HBoxContainer.new()
 	kinds.name = "Kinds"
@@ -938,6 +942,8 @@ func _note(into: Control) -> Label:
 
 ## The picture beside the choices, or over them.
 var _body: BoxContainer
+## The kinds with Queue beside them, or over it in a sheet.
+var _head: BoxContainer
 ## The choices' notes, 330 wide beside the picture.
 var _notes: Array[Label] = []
 
@@ -951,6 +957,7 @@ func _lay_out_for_room() -> void:
 	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x
 		/ BwTheme.surface_scale_now())
 	_body.vertical = narrow
+	_head.vertical = narrow
 	# The foot upright on a phone: its answers one over another.
 	if _foot != null:
 		_foot.vertical = narrow

@@ -42,7 +42,7 @@ import "/scroller.js";
 
 const SECTIONS = ["overview", "analytics", "people", "moderation", "talk", "gallery", "challenges", "beta", "feedback", "social", "announcements",
   "plans", "mail", "notifications", "connector", "site", "data", "switches", "claude", "audit"];
-const TABS = { moderation: ["queue", "comments", "barred"], talk: ["reports", "threads", "bans"], gallery: ["listed", "pick", "tested"], beta: ["applications", "testers"],
+const TABS = { moderation: ["queue", "comments", "barred"], talk: ["reports", "threads", "bans"], gallery: ["listed", "pick", "tested", "links"], beta: ["applications", "testers"],
   social: ["inbox", "write", "sent", "accounts"], analytics: ANALYTICS_TABS, notifications: ["settings", "sent"],
   announcements: ["write", "sent", "banner", "settings"] };
 // The sections drawn from the one report (admin-gallery.js loadReport).
@@ -356,7 +356,7 @@ async function drawSwitches(set) {
 // ---------------------------------------------------------------------------
 // The audit's words.
 
-const OPS = { unlist: "Took a model out", bar: "Took an account out", unbar: "Let an account back in", dismiss: "Let a report go",
+const OPS = { unlist: "Took a model out", unlisted_down: "Took down a link made without an account", bar: "Took an account out", unbar: "Let an account back in", dismiss: "Let a report go",
   untest: "Cleared a Tested mark", uncomment: "Removed a comment", remove_photo: "Took a photo out", talk_act: "Moderated Talk",
   remove_avatar: "Took a profile's picture out", pick: "Made a model the pick", unpick: "Ended a pick",
   challenge: "Set a challenge", end_challenge: "Ended a challenge", plan: "Set a year of themes",

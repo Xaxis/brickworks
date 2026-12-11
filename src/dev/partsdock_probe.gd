@@ -25,7 +25,14 @@
 ##   step's own work and the frames, p95 under 16.7 ms;
 ## - --place: 3001 dragged from today's bin into the model and from the dock
 ##   to the same point, and clicked then clicked at that point, each undone
-##   after: what Save writes is the same, byte for byte.
+##   after: what Save writes is the same, byte for byte; then a part taken by
+##   a click on its tile first in PartShelf.recent(), and the Recent chip
+##   clicked listing it first (handbuild_probe's, re-homed in reds19); then
+##   (handbuild's, re-homed in reds20) Next step by hand: two parts taken by
+##   their tile and E a step, two more and E the next, Ctrl+Z and
+##   Ctrl+Shift+Z, E with nothing since making no empty step; the tile
+##   clicked last keeping no keys, B on the steps just made, Right and Left
+##   stepping it.
 extends SceneTree
 
 ## [what is typed, the parts any one of which is meant]: a builder's words,
@@ -301,6 +308,8 @@ func _window(place: bool) -> void:
 	await _scroll(dock)
 	if place and not _phone:
 		await _place(dock, bin_dock, world)
+		await _recent(dock)
+		await _steps_by_hand(dock)
 
 
 ## [param dock] where today's parts column is: in its place on a desk, as
@@ -469,6 +478,181 @@ func _place(dock: PartsDock, bin_dock: Control, world: BrickWorld) -> void:
 	_check("clicked from the dock, Save writes what it writes clicked from the bin", dock_click == bin_click)
 	if by_dock != by_bin:
 		_diff(by_bin, by_dock)
+
+
+## Recent (handbuild_probe's until reds18, re-homed in reds19): a part taken
+## by a click on its tile goes first in PartShelf.recent(), and the dock's
+## Recent, chosen by a click on its chip, lists it first.
+func _recent(dock: PartsDock) -> void:
+	print("")
+	print("  Recent")
+	dock.search_for("3023")
+	await _until_answered(dock, "3023")
+	await _settle()
+	var first: PackedStringArray = dock.first_found(1)
+	var chosen: String = first[0] if not first.is_empty() else ""
+	var cell: Control = dock.controls_by_name().get("parts_tile_" + chosen)
+	_check("the dock shows %s's tile for \"3023\"" % chosen, cell != null and cell.is_visible_in_tree())
+	if cell == null:
+		return
+	var at: Vector2 = cell.get_global_rect().get_center()
+	await _mouse_move(at, false)
+	await _mouse_button(at, true)
+	await _mouse_button(at, false)
+	await _frames(5)
+	_check("a click on its tile puts %s first in Recent (%s)" % [chosen, ", ".join(PartShelf.recent().slice(0, 3))],
+		not PartShelf.recent().is_empty() and PartShelf.recent()[0] == chosen)
+	var builder: Builder = _main.get("_builder")
+	builder.empty_hand()
+	(_main.get("_verbs") as EditVerbs).set_mode("select")
+	dock.search_for("")
+	await _until_answered(dock, "")
+	var named: Dictionary = dock.controls_by_name()
+	var filter: Control = named.get("parts_filter")
+	if filter != null and filter.is_visible_in_tree():
+		await _mouse_move(filter.get_global_rect().get_center(), false)
+		await _mouse_button(filter.get_global_rect().get_center(), true)
+		await _mouse_button(filter.get_global_rect().get_center(), false)
+		await _settle()
+		named = dock.controls_by_name()
+	var chip: Control = named.get("parts_place_recent")
+	_check("the dock has a Recent chip in sight", chip != null and chip.is_visible_in_tree())
+	if chip == null or not chip.is_visible_in_tree():
+		return
+	await _mouse_move(chip.get_global_rect().get_center(), false)
+	await _mouse_button(chip.get_global_rect().get_center(), true)
+	await _mouse_button(chip.get_global_rect().get_center(), false)
+	await _settle()
+	var listed: PackedStringArray = dock.first_found(3)
+	_check("a click on Recent lists it first (%s: %s)" % [dock.get("_place"), ", ".join(listed)],
+		str(dock.get("_place")) == PartsDock.RECENT and not listed.is_empty() and listed[0] == chosen)
+	await _shot("recent")
+	dock.show_place(PartsDock.ALL)
+	await _settle()
+
+
+## Next step as a builder following a booklet uses it, each part taken by a
+## click on its tile (handbuild_probe's until reds18, re-homed in reds20):
+## two parts down and E makes them step 1; two more and E makes step 2;
+## Ctrl+Z takes that step back, the parts staying; Ctrl+Shift+Z makes it
+## again; E with nothing put down since says so and makes no empty step. The
+## tile clicked last kept no keys, so B opens the timeline on the two steps
+## just made and Right and Left step it: a tile that kept them walked them
+## round the parts instead (the CAD task test's browser run, 2026-10-16).
+func _steps_by_hand(dock: PartsDock) -> void:
+	print("")
+	print("  Next step by hand, then the timeline by its keys")
+	_main.call("clear_model")
+	await _settle()
+	var world: BrickWorld = _main.get("_world")
+	var builder: Builder = _main.get("_builder")
+	var camera: CadCamera = _main.get("_camera")
+	var steps: StepsBar = _main.get("_steps")
+	var store: ModelStore = _main.get("_store")
+	var said: Array[String] = []
+	(_main.get("_bar") as ModelBar).said.connect(func(text: String) -> void: said.append(text))
+	camera.frame(AABB(Vector3(-160, 0, -160), Vector3(320, 40, 320)))
+	await _settle()
+	var first: Array[int] = await _two_by_tile(dock, "3001", [Vector3(-80, 0, -60), Vector3(80, 0, -60)])
+	await _key(KEY_E)
+	var stepped: Callable = func(ids: Array[int]) -> Array:
+		return ids.map(func(id: int) -> int: return world.get_brick(id).step if world.get_brick(id) != null else -9)
+	_check("two parts down by their tile and E: they are step 1 (%s; \"%s\")" % [str(stepped.call(first)),
+		said.back() if not said.is_empty() else ""], first.size() == 2
+		and stepped.call(first).all(func(s: int) -> bool: return s == 0))
+	var second: Array[int] = await _two_by_tile(dock, "3003", [Vector3(-80, 0, 80), Vector3(80, 0, 80)])
+	await _key(KEY_E)
+	_check("two more and E: step 2, the first still step 1 (%s, %s; \"%s\")" % [str(stepped.call(second)),
+		str(stepped.call(first)), said.back() if not said.is_empty() else ""], second.size() == 2
+		and stepped.call(second).all(func(s: int) -> bool: return s == 1)
+		and stepped.call(first).all(func(s: int) -> bool: return s == 0))
+	var count: int = world.brick_count()
+	await _key(KEY_Z, true)
+	_check("Ctrl+Z takes the step back and leaves the parts (%s, %d parts of %d)" % [str(stepped.call(second)),
+		world.brick_count(), count], world.brick_count() == count
+		and stepped.call(second).all(func(s: int) -> bool: return s == -1))
+	await _key(KEY_Z, true, true)
+	_check("...and Ctrl+Shift+Z makes it again (%s)" % str(stepped.call(second)),
+		stepped.call(second).all(func(s: int) -> bool: return s == 1))
+	await _key(KEY_E)
+	var made: int = AuthorSteps.steps_in(world, "", store.scenery).size()
+	_check("E with nothing put down since says so and makes no empty step (%d steps; \"%s\")" % [made,
+		said.back() if not said.is_empty() else ""], made == 2 and not said.is_empty()
+		and str(said.back()).contains("Step 2 is done"))
+	var owner: Control = root.gui_get_focus_owner()
+	_check("the tile clicked last kept no keys (%s)" % (str(owner.get_path()) if owner != null else "none"),
+		owner == null or not dock.is_ancestor_of(owner))
+	await _key(KEY_ESCAPE)
+	await _key(KEY_B)
+	for _n: int in 600:
+		if steps.is_playing_back() and not steps.is_starting():
+			break
+		await process_frame
+	await _frames(20)
+	var on: Callable = func() -> String:
+		return "%d of %d" % [steps.current_step().number if steps.current_step() != null else 0,
+			int(steps.row_state()["cells"])]
+	_check("B opens the timeline on the steps just made (%s)" % on.call(), steps.is_playing_back()
+		and on.call() == "1 of 2")
+	await _key(KEY_RIGHT)
+	_check("Right steps it on (%s)" % on.call(), on.call() == "2 of 2")
+	await _key(KEY_LEFT)
+	_check("...and Left back (%s)" % on.call(), on.call() == "1 of 2")
+	await _shot("steps_by_hand")
+	steps.stop()
+	await _key(KEY_ESCAPE)
+	_main.call("clear_model")
+	await _settle()
+
+
+## [param part] taken by a click on its tile in the dock, then put down by a
+## click at each of [param spots] on the floor: the parts it made.
+func _two_by_tile(dock: PartsDock, part: String, spots: Array) -> Array[int]:
+	var world: BrickWorld = _main.get("_world")
+	var camera: CadCamera = _main.get("_camera")
+	dock.search_for(part)
+	await _until_answered(dock, part)
+	await _settle()
+	var made: Array[int] = []
+	var cell: Control = dock.controls_by_name().get("parts_tile_" + part)
+	_check("the dock shows %s's tile" % part, cell != null and cell.is_visible_in_tree())
+	if cell == null:
+		return made
+	var from: Vector2 = cell.get_global_rect().get_center()
+	await _mouse_move(from, false)
+	await _mouse_button(from, true)
+	await _mouse_button(from, false)
+	await _frames(5)
+	for spot: Vector3 in spots:
+		var had: Dictionary = {}
+		for brick: BrickWorld.Brick in world.bricks():
+			had[brick.id] = true
+		var point: Vector2 = camera.unproject_position(spot)
+		for n: int in range(1, 9):
+			await _mouse_move(from.lerp(point, n / 8.0), false)
+		await _frames(10)
+		await _mouse_button(point, true)
+		await _mouse_button(point, false)
+		await _settle()
+		for brick: BrickWorld.Brick in world.bricks():
+			if not had.has(brick.id):
+				made.append(brick.id)
+		from = point
+	return made
+
+
+func _key(code: Key, ctrl: bool = false, shift: bool = false) -> void:
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.ctrl_pressed = ctrl
+		key.shift_pressed = shift
+		key.pressed = down
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+		await process_frame
+	await _frames(6)
 
 
 func _bin_tile(bin: PartsBin, part: String) -> Control:

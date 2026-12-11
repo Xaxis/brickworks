@@ -1093,6 +1093,7 @@ static func swatch_icon(colour: PartLibrary.BrickColor, tall: float, dense: floa
 	# draws a picture; the browser's own square keeps its pixels' size.
 	if round:
 		texture.set_size_override(Vector2i(maxi(roundi(tall), 1), maxi(roundi(tall), 1)))
+	ColourFace.marked(texture, shown)
 	_swatches[key] = texture
 	return texture
 

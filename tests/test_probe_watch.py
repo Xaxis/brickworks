@@ -207,6 +207,44 @@ def test_the_whole_group_goes_and_a_run_deaf_to_term_is_killed(tmp_path):
         assert not _alive(pid), pid
 
 
+## A stand-in server as Godot's OS.create_process starts one: in a session of its own (setsid),
+## holding the run's output open, quiet between requests.
+_SERVER = "python3 -c 'import os, time\nos.setsid()\ntime.sleep(300)' & echo $! > {pids}; "
+
+
+def test_a_server_the_probe_left_running_is_ended_when_it_quits(tmp_path):
+    """library_search's stand-in store outlived its run and held port 8934 for the next (reds19):
+    the run still ends when the command does, not when its output closes, and what it left goes,
+    said in a line of its own; the exit is the command's."""
+    pids = tmp_path / "pids"
+    out, took = _watch(_SERVER.format(pids=pids) + "sleep 1; echo 'all checks passed'; exit 0")
+    text = out.stdout.decode()
+    assert out.returncode == 0, text
+    assert took < 1 + 5 + 10 + 5, took  # its drain and the TERM, never the hour of SILENCE
+    server = int(pids.read_text())
+    assert not _alive(server), server
+    left = [line for line in text.splitlines() if " left 1 process running when it ended " in line]
+    assert len(left) == 1 and "os.setsid()" in left[0] and left[0].endswith(": ended it"), text
+    assert ENDED not in text
+
+
+def test_a_server_left_by_a_run_the_watchdog_ends_goes_too_and_the_verdict_stays_last(tmp_path):
+    """The run probe.sh saw: a script error, quiet, the watchdog's end; the server went on."""
+    pids = tmp_path / "pids"
+    out, _ = _watch(_SERVER.format(pids=pids) + "echo 'SCRIPT ERROR: x'; exec sleep 300", "--grace", "2")
+    text = out.stdout.decode()
+    assert out.returncode == 1, text
+    assert not _alive(int(pids.read_text()))
+    assert text.rstrip("\n").splitlines()[-1].endswith(ENDED + ": failed"), text
+    assert " left 1 process running when it ended " in text
+
+
+def test_a_run_that_leaves_nothing_says_nothing_more():
+    out, _ = _watch("echo 'all checks passed'")
+    assert out.returncode == 0
+    assert out.stdout == b"all checks passed\n"
+
+
 def test_a_death_by_a_signal_is_passed_on_as_that_signal():
     """heavy says a job's death by a signal as 256 minus it, and probe.sh reads both forms."""
     out, _ = _watch("echo x; kill -TERM $$")

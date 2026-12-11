@@ -889,10 +889,15 @@ func _trap_focus() -> void:
 	for stop: Control in stops:
 		if (stop is LineEdit or stop is TextEdit) and field == null:
 			field = stop
-		# Return in a one-line field answers as the primary button would,
-		# once: the dialog is closing after the first.
-		if stop is LineEdit and not (stop as LineEdit).text_submitted.is_connected(_submitted):
-			(stop as LineEdit).text_submitted.connect(_submitted)
+	# Return in a one-line field answers as the primary button would, once:
+	# the dialog is closing after the first. Every field, shown now or later:
+	# Pattern's grid, Round and hose fields come out as a kind is chosen, and
+	# Return in them did nothing since Pattern became a BwDialog (reds19).
+	var lines: Array[LineEdit] = []
+	_one_line_fields(_panel, lines)
+	for line: LineEdit in lines:
+		if not line.text_submitted.is_connected(_submitted):
+			line.text_submitted.connect(_submitted)
 	_typed_in = field != null
 	if field != null:
 		field.grab_focus()
@@ -916,6 +921,18 @@ func _on_top() -> bool:
 func _submitted(_text: String) -> void:
 	if _primary.visible and not _primary.disabled:
 		close(Result.PRIMARY)
+
+
+## Every one-line field under [param node], hidden ones too (a number box's
+## own field among them).
+static func _one_line_fields(node: Node, into: Array[LineEdit]) -> void:
+	for child: Node in node.get_children():
+		if child is SpinBox:
+			into.append((child as SpinBox).get_line_edit())
+		elif child is LineEdit:
+			into.append(child as LineEdit)
+		else:
+			_one_line_fields(child, into)
 
 
 static func _focusable(node: Node, into: Array[Control]) -> void:
@@ -961,6 +978,11 @@ func _input(event: InputEvent) -> void:
 	# Escape is the panel's on top: under the sign-in screen it put this
 	# dialog away unseen.
 	if event.is_action_pressed(&"ui_cancel", false, true) and _on_top():
+		# A search in it with words in it that Escape empties takes this one
+		# (FocusGuard); the next, the search empty, puts the dialog away.
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		if focused != null and is_ancestor_of(focused) and FocusGuard.clears_on_escape(focused):
+			return
 		get_viewport().set_input_as_handled()
 		if Engine.get_process_frames() - _up_frame >= ESCAPE_AFTER_FRAMES:
 			close(Result.DISMISSED)

@@ -19,6 +19,11 @@
 ## So here every key goes in before one frame, as a busy frame has them,
 ## and the name must be what was typed. Escape before Enter still puts the
 ## old name back, as it is meant to.
+##
+## Then a view key the moment a field ends (handbuild_probe's, re-homed in
+## reds20): Enter, a click on the status line and Escape each end the typing
+## and 1 then looks from the front at once; Tab ends it and Left turns the
+## view at once.
 extends SceneTree
 
 var _failures: int = 0
@@ -106,7 +111,79 @@ func _run() -> void:
 	await _frames(6)
 	_check("in one frame: \"%s\"" % _field.text, _field.text == "Typing Probe Kept")
 
+	await _view_keys_after(main)
 	_done()
+
+
+## A view key the moment a field ends (handbuild_probe's until reds18,
+## re-homed in reds20): Enter, a click on the status line, Escape and Tab
+## each end the typing in the model's name, and the next key acts on the
+## view at once, a frame later, as a person's next key comes. The owner:
+## "the text input never loses focus and can't control the CAD controls."
+func _view_keys_after(main: Node) -> void:
+	print("\na view key the moment the typing ends, each way")
+	var camera: CadCamera = main.get("_camera")
+	var shell: Shell = main.get("_shell")
+	var front := func() -> bool:
+		return is_zero_approx(camera._target_yaw) and is_zero_approx(camera._target_pitch)
+	for way: String in ["Enter", "a click on the status line", "Escape", "Tab"]:
+		_type_now("0")
+		await _frames(4)
+		var turned: bool = not front.call()
+		_click_now()
+		await _frames(2)
+		_key_now(KEY_A, true)
+		await _frames(1)
+		_type_now("Typing Probe View")
+		await _frames(2)
+		match way:
+			"Enter":
+				_key_now(KEY_ENTER)
+			"Escape":
+				_key_now(KEY_ESCAPE)
+			"Tab":
+				_key_now(KEY_TAB)
+			_:
+				_click_at(shell.status.get_global_rect().get_center())
+		# FocusGuard lets go a frame after Enter has done its work.
+		await _frames(2)
+		var ended: bool = not _field.has_focus()
+		if way == "Tab":
+			var yaw: float = camera._target_yaw
+			_key_now(KEY_LEFT)
+			await _frames(3)
+			_check("%s ends it, and Left turns the view at once (yaw %.2f to %.2f; name \"%s\")" % [way, yaw,
+				camera._target_yaw, _field.text], ended and not is_equal_approx(camera._target_yaw, yaw)
+				and not _field.text.contains("View1"))
+		else:
+			# As a keyboard sends it, its character with it: a field still
+			# typing would take it as a 1.
+			_type_now("1")
+			await _frames(3)
+			_check("%s ends it, and 1 looks from the front at once (from %s; yaw %.2f, pitch %.2f; name \"%s\")" % [
+				way, "the turned view" if turned else "?", camera._target_yaw, camera._target_pitch, _field.text],
+				ended and turned and front.call() and not _field.text.ends_with("1"))
+	_type_now("0")
+	await _frames(4)
+
+
+## A press and release at [param at] (the root's units), queued for the next frame.
+func _click_at(at: Vector2) -> void:
+	var rect: Vector2 = root.get_visible_rect().size
+	var window := Vector2(DisplayServer.window_get_size())
+	if window.x > 0.0 and window.y > 0.0:
+		at *= window / rect
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	Input.parse_input_event(motion)
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = at
+		event.global_position = at
+		Input.parse_input_event(event)
 
 
 func _name_it(name: String) -> void:

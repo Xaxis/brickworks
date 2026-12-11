@@ -66,6 +66,7 @@ import { mailOf, siteOrigin } from "./_mail_template.js";
 import { cronNoted, isCron } from "./_cron.js";
 import { noticeGroups } from "./_notifications.js";
 import { designOf, pickedAudience, pickedOf, TESTS_AN_HOUR } from "./_mail_desk.js";
+import { mailable } from "./_unlisted.js";
 
 const DAY = 864e5;
 const notYet = (trouble) => /: 404$/.test(String(trouble?.message || ""));
@@ -796,8 +797,18 @@ export async function mailRound(id, most = ROUND) {
   // edit, is new mail to it, never the same request with another body.
   const words = createHash("sha256").update(JSON.stringify([row.title, row.body, row.link])).digest("hex");
   for (let batch = 0; batch < most; batch += 1) {
-    const taken = await db("rpc/announce_mail_take", { method: "POST", body: { p_id: id, p_limit: BATCH } });
-    if (!Array.isArray(taken) || taken.length === 0) break;
+    const took = await db("rpc/announce_mail_take", { method: "POST", body: { p_id: id, p_limit: BATCH } });
+    if (!Array.isArray(took) || took.length === 0) break;
+    // Never the address of the account that holds the links made with no
+    // account (api/_unlisted.js), whatever chose it: done, as not sent.
+    const taken = mailable(took);
+    const never = took.filter((one) => !taken.includes(one));
+    if (never.length) {
+      await db("rpc/announce_mail_done", { method: "POST", body: { p_id: id,
+        p_results: never.map((one) => ({ account: one.account, state: "failed", sent_id: null })) } });
+      out.failed += never.length;
+    }
+    if (taken.length === 0) continue;
     out.batches += 1;
     let results;
     {

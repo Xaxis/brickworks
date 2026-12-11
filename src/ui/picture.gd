@@ -173,8 +173,11 @@ static func card_of(shot: Image) -> Image:
 ## its opaque pixels; on a backdrop of its own, the pixels unlike their row's
 ## two ends (a sweep is lighter at the top, alike across), looked for in a
 ## copy at most [constant LOOKED_AT] wide. Opaque: a clear one goes on the
-## ground with a shadow ([method on_ground]).
-static func cut_to_model(image: Image, size: Vector2i, room: float = CARD_ROOM) -> Image:
+## ground with a shadow ([method on_ground]), unless [param keep_clear]. A
+## clear one is never cut into: where its shape needs more than the picture
+## has (a wide mosaic cut to four by three), the room round it is clear.
+static func cut_to_model(image: Image, size: Vector2i, room: float = CARD_ROOM,
+		keep_clear: bool = false) -> Image:
 	var whole: Image = image
 	if whole.get_format() != Image.FORMAT_RGBA8:
 		whole = image.duplicate()
@@ -182,19 +185,33 @@ static func cut_to_model(image: Image, size: Vector2i, room: float = CARD_ROOM) 
 	var clear: bool = whole.detect_alpha() != Image.ALPHA_NONE and whole.get_pixel(0, 0).a < 0.5
 	var model: Rect2i = whole.get_used_rect() if clear else _unlike_backdrop(whole)
 	var wide: float = float(size.x) / float(size.y)
-	var cut := Rect2i(Vector2i.ZERO, whole.get_size())
+	var bounds := Rect2i(Vector2i.ZERO, whole.get_size())
+	var cut := bounds
 	if model.size.x > 1 and model.size.y > 1:
 		var tall: float = maxf(model.size.y / (1.0 - 2.0 * room), model.size.x / (wide - 2.0 * room))
-		# Never more than the picture has: a model filling it whole keeps less room.
-		tall = minf(tall, minf(whole.get_height(), whole.get_width() / wide))
+		# On a backdrop of its own, never more than the picture has: a model
+		# filling it whole keeps less room.
+		if not clear:
+			tall = minf(tall, minf(whole.get_height(), whole.get_width() / wide))
 		var across: float = tall * wide
 		var middle: Vector2 = Vector2(model.position) + Vector2(model.size) * 0.5
-		var at := Vector2(clampf(middle.x - across * 0.5, 0.0, whole.get_width() - across),
-			clampf(middle.y - tall * 0.5, 0.0, whole.get_height() - tall))
+		var at := middle - Vector2(across, tall) * 0.5
+		if not clear:
+			at = Vector2(clampf(at.x, 0.0, whole.get_width() - across), clampf(at.y, 0.0, whole.get_height() - tall))
 		cut = Rect2i(Vector2i(roundi(at.x), roundi(at.y)), Vector2i(roundi(across), roundi(tall)))
-		cut = cut.intersection(Rect2i(Vector2i.ZERO, whole.get_size()))
-	var out: Image = whole.get_region(cut)
+		if not clear:
+			cut = cut.intersection(bounds)
+	var out: Image
+	if clear:
+		out = Image.create(maxi(cut.size.x, 1), maxi(cut.size.y, 1), false, Image.FORMAT_RGBA8)
+		var inside: Rect2i = cut.intersection(bounds)
+		if inside.has_area():
+			out.blit_rect(whole, inside, inside.position - cut.position)
+	else:
+		out = whole.get_region(cut)
 	out.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	if clear and keep_clear:
+		return out
 	if clear:
 		return on_ground(out, true)
 	out.convert(Image.FORMAT_RGB8)

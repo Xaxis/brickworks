@@ -61,7 +61,9 @@
 ## "model_file" is read into its body's model), and "view": an id, the app
 ## opened as that link (/app?view=<id>), its model the answer to fetch.
 ## Each starts as someone who has been here before (Build your first model
-## skipped, the offer of the assistant closed) unless "first_visit": true.
+## skipped, the offer of the assistant closed) unless "first_visit": true;
+## signed in, unless "signed_out": true (and "unlisted" answers Share with no
+## account).
 ## And the picture: "crop" ("window", a path, "@opened" for the panel or
 ## window the setup put in sight, "path@picture" for the picture a
 ## TextureRect draws without the room round it, "@pointer" for where a step left the
@@ -110,6 +112,11 @@ class Answered extends SharedModels:
 	func publish(_token: String, _body: Dictionary) -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		return said.get("publish", {"code": 503, "body": {"error": "no answer given"}})
+
+	## Share with no account (uxfixW), as "unlisted" says.
+	func publish_unlisted(_body: Dictionary) -> Dictionary:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		return said.get("unlisted", {"code": 503, "body": {"error": "no answer given"}})
 
 	func built(_id: String, _device: String, _version: int = 1) -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
@@ -363,7 +370,7 @@ func _take(shot: Dictionary) -> void:
 		_hold_phone_scale()
 	elif shot.has("ratio"):
 		_hold_ratio(float(shot["ratio"]))
-	await _let_in()
+	await _let_in(bool(shot.get("signed_out", false)))
 	await _frames(20)
 	# Unless the picture is of a first visit.
 	if not bool(shot.get("first_visit", false)):
@@ -609,7 +616,7 @@ func _as_someone_back() -> void:
 ## about 20 s, as gate_probe waits): let in before, its start-up check ended
 ## after and put the sign-in screen back over the window, so a picture taken
 ## late in its window came out dimmed under it (connect-your-ai, 11-09).
-func _let_in() -> void:
+func _let_in(out: bool = false) -> void:
 	var account: Account = _main.get("_account")
 	if account == null:
 		return
@@ -621,6 +628,13 @@ func _let_in() -> void:
 		await process_frame
 	if account.state == Account.State.CHECKING:
 		_failed.append("the account was still asking who is here after 10 s")
+	# "signed_out": nobody, on a deployment with accounts (Share with no
+	# account, uxfixW): the studio as a stranger has it.
+	if out:
+		account.state = Account.State.SIGNED_OUT
+		account.changed.emit()
+		await _frames(10)
+		return
 	account.email = "you@example.com"
 	account._access = "docs.shots.signed.in"
 	account._expires_at = Time.get_unix_time_from_system() + 36000.0

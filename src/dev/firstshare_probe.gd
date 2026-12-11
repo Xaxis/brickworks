@@ -14,8 +14,9 @@
 ## asked who it is, the new account owes the age question; its answer lets
 ## it in. The session is kept in a file of the probe's own (Account.where).
 ##
-## (a) Share, signed out: Sign in to publish puts the door up, the panel
-##     away. Sign in with orangecheck on it is the design system's secondary
+## (a) Share, signed out, on a deployment with no sharing without an account
+##     (its link refused 503, as before supabase/unlisted_links.sql): Sign in
+##     to publish puts the door up, the panel away. Sign in with orangecheck on it is the design system's secondary
 ##     button in the theme of the moment: its words against its ground at 4.5
 ##     to 1 or more, the theme turned light after the door was made (the walk's
 ##     light phone had near-black words on a black button).
@@ -123,6 +124,13 @@ func _run() -> void:
 	_main.call("share_it")
 	await _settle()
 	var share: Control = _main.get("_share_panel")
+	# Signed out, Share tries a link with no account first (uxfixW); this
+	# deployment has none (503, FakeShared), so its door is Sign in to publish.
+	for _n: int in 1200:
+		if share == null or str(share.get("state")) != "publishing":
+			break
+		await process_frame
+	await _settle()
 	var shown: Dictionary = share.call("controls_by_name") if share != null else {}
 	_check(share != null and share.visible and shown.has("share_sign_in"),
 		"Share has Sign in to publish: %s" % [shown.keys()])

@@ -329,7 +329,8 @@
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_comment_mentions.py",
-        "tests/test_relay_signed_out.py"
+        "tests/test_relay_signed_out.py",
+        "tests/test_unlisted_account.py"
       ]
     },
     {
@@ -542,6 +543,27 @@
         "tests/test_site_shell.py",
         "tests/test_social.py",
         "tests/test_weekly.py"
+      ]
+    },
+    {
+      "id": "api:unlisted links with no account",
+      "kind": "api",
+      "entry": "api/_unlisted.js",
+      "reach": "POST /api/share?op=unlisted {claim, name, model, ...} (no account: an unlisted link, 5 an hour and 20 a day a browser, 20 and 60 an address); POST ?op=adopt {claim} signed in; /api/admin?op=unlisted and ?op=unlisted_down&id=X (the console's Gallery \u203a Links); supabase/unlisted_links.sql; tools/web/unlisted_run.sh",
+      "area": "web",
+      "tests": [
+        "tests/fixtures/console/db_check.mjs",
+        "tests/fixtures/owner_notify/api_check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
+        "tests/fixtures/together/poll_check.mjs",
+        "tests/test_feedback.py",
+        "tests/test_flows_for.py",
+        "tests/test_gallery_builds.py",
+        "tests/test_insights.py",
+        "tests/test_model_page.py",
+        "tests/test_oauth_clients.py",
+        "tests/test_push.py",
+        "tests/test_together_guest.py"
       ]
     },
     {
@@ -4188,7 +4210,7 @@
       "id": "cli:share browser flow",
       "kind": "cli",
       "entry": "tools/web/share_flow.mjs",
-      "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/share_flow.mjs --url=<deployment>/app --out=shots/share_web   (with .env sourced)",
+      "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/share_flow.mjs --url=<deployment>/app --out=shots/share_web   (with .env sourced); --signed-out: tools/web/unlisted_run.sh (a link with no account on a local relay holding supabase/unlisted_links.sql: within 10 s, noindex, in no list, the limits in words, adopted at sign-in, /admin's Links and Take down)",
       "area": "web",
       "tests": [
         "tests/test_release_train.py"
@@ -4841,6 +4863,14 @@
       "entry": "tools/web/tabs_flow.mjs",
       "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/tabs_flow.mjs --url=<deployment>/app --out=shots/tabs   (with .env sourced)",
       "area": "model-io",
+      "tests": []
+    },
+    {
+      "id": "cli:tabs floor browser flow",
+      "kind": "cli",
+      "entry": "tools/web/tabsfloor_flow.mjs",
+      "reach": "node tools/web/tabsfloor_flow.mjs --url=http://127.0.0.1:PORT/app --out=DIR   (relay_server.mjs --static=build/web; two tabs, a reload, each model on its floor: brickworksState.floor_laid and plates laid)",
+      "area": "web",
       "tests": []
     },
     {
