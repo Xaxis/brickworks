@@ -36,7 +36,12 @@ Otherwise it is the command: the same bytes in the same order, the same exit,
 a death by a signal passed on as that signal (core dumps off first, as GNU
 timeout does), and a TERM, INT or HUP sent to it passed to the command's group
 (KILL 10 s on). The command dies with the watchdog (PDEATHSIG): a watchdog
-killed outright leaves no Godot running outside any slot.
+killed outright leaves no Godot running outside any slot. And whatever the
+command started in a session of its own (Godot's OS.create_process does, so a
+probe's stand-in server is outside its group) and left running when it ended,
+however it ended, comes to the watchdog as its subreaper and is ended with it,
+said in one line ("left N processes running"); the run ends when the command
+does, not when such a leftover lets go of its output.
 
 The caller runs it inside heavy and gpu, round Godot alone (inside xvfb-run),
 so the time a run waits for a slot never counts. Its output and its errors
@@ -78,6 +83,7 @@ import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 ERROR = re.compile(rb"SCRIPT ERROR|Parse Error|Failed to load script")
 # The settle guard's line (src/ui/settle_guard.gd's MARK): a frame that may never end.
@@ -89,7 +95,9 @@ REPEATS = 50  # the same script error line more often than this is a loop
 CAP = 200 * 1024 * 1024  # bytes passed on, the rest dropped
 ESCALATE = 10.0  # TERM, then KILL this long after
 DRAIN = 5.0  # once the group is gone, what still holds its output open is not waited for longer
-PR_SET_PDEATHSIG, PR_SET_DUMPABLE = 1, 4
+PR_SET_PDEATHSIG, PR_SET_DUMPABLE, PR_SET_CHILD_SUBREAPER = 1, 4, 36
+# Woken this often while the command runs, to see whether it ended with its output still held open.
+LOOK = 1.0
 LIBC = ctypes.CDLL(None, use_errno=True)
 ASKED = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 
@@ -295,9 +303,98 @@ class Run:
             self.signal_group(signal.SIGKILL)
             self.proc.wait()
         self.signal_group(signal.SIGKILL)  # what it started in its group and left behind
+        self.end_leftovers()
+        self.drain()
+
+    def finish(self) -> None:
+        """After the command ended on its own: its last words passed on, then whatever it started
+        and left running ended and said, and what they still printed passed on."""
+        self.drain()
+        self.end_leftovers()
+        self.drain()
+
+    def drain(self) -> None:
         until = time.monotonic() + DRAIN
         while time.monotonic() < until and self.read_some(until - time.monotonic()) is not None:
             pass
+
+    def end_leftovers(self) -> None:
+        """What the command started outside its group and left running when it ended, handed to
+        the watchdog as their subreaper: TERM to each one's group, KILL ESCALATE s on, reaped, and
+        said in one line. Godot's OS.create_process starts a child in a session of its own (setsid),
+        so the group's TERM above never reached the stand-in server a probe started: a probe the
+        watchdog ended left library_search's on port 8934 for the next run, which then talked to
+        it and failed 17 checks (reds19, 12-11), and a server holding the output open kept this
+        watchdog waiting on it."""
+        left = _adopted(self.proc.pid)
+        if not left:
+            return
+        said = [_cmdline(pid) for pid in left]
+        for pid in left:
+            _signal_own_group(pid, signal.SIGTERM)
+        until = time.monotonic() + ESCALATE
+        while left and time.monotonic() < until:
+            time.sleep(0.05)
+            left = [pid for pid in left if not _reaped(pid)]
+        for pid in left:
+            _signal_own_group(pid, signal.SIGKILL)
+            try:
+                os.waitpid(pid, 0)
+            except ChildProcessError:
+                pass
+        line = "%s left %d process%s running when it ended (%s): ended %s" % (
+            self.label, len(said), "" if len(said) == 1 else "es", "; ".join(said)[:400],
+            "it" if len(said) == 1 else "them")
+        _write(("\n" if self.tail[-1:] not in (b"", b"\n") else "").encode() + (line + "\n").encode())
+        self.tail = b"\n"
+
+
+def _adopted(own: int) -> list[int]:
+    """The watchdog's children but the command: processes the command started and left, which
+    came here when their parent ended (PR_SET_CHILD_SUBREAPER). Zombies among them are reaped."""
+    me, found = os.getpid(), []
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit() or int(entry) == own:
+            continue
+        try:
+            fields = Path("/proc/%s/stat" % entry).read_text().rsplit(")", 1)[1].split()
+        except (OSError, IndexError):
+            continue
+        if int(fields[1]) != me:
+            continue
+        if fields[0] == "Z":
+            _reaped(int(entry))
+        else:
+            found.append(int(entry))
+    return found
+
+
+def _reaped(pid: int) -> bool:
+    try:
+        done, _ = os.waitpid(pid, os.WNOHANG)
+    except ChildProcessError:
+        return True
+    return done == pid
+
+
+def _signal_own_group(pid: int, signum: int) -> None:
+    """SIGNUM to PID's group when it leads one (a session of its own), else to PID alone."""
+    try:
+        if os.getpgid(pid) == pid:
+            os.killpg(pid, signum)
+        else:
+            os.kill(pid, signum)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def _cmdline(pid: int) -> str:
+    try:
+        words = Path("/proc/%d/cmdline" % pid).read_bytes().split(b"\0")
+    except OSError:
+        return str(pid)
+    # One line: an argument may hold its own (python3 -c's script).
+    return " ".join(" ".join(w.decode(errors="replace") for w in words if w).split())[:160] or str(pid)
 
 
 def _passed_on(code: int) -> int:
@@ -346,6 +443,9 @@ def main(argv: list[str]) -> int:
     cmd = args[1:]
     for s in ASKED:
         signal.signal(s, _asked)
+    # What the command starts in a session of its own comes here when the command ends, to be
+    # ended with it (Run.end_leftovers).
+    LIBC.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0)
     try:
         try:
             run = Run(cmd, label, repeats, cap)
@@ -358,7 +458,7 @@ def main(argv: list[str]) -> int:
                     deadline = run.last + silence
                 else:
                     deadline = min(run.last + grace, run.erred + silence)
-                got = run.read_some(deadline - time.monotonic())
+                got = run.read_some(min(LOOK, deadline - time.monotonic()))
                 if run.looped is not None:  # a frame whose layout never settles: ended at once
                     run.end()
                     said = "%s printed a layout that never settles (%s), %s: failed" % (
@@ -372,11 +472,16 @@ def main(argv: list[str]) -> int:
                         label, times, line.decode(errors="replace")[:160], ENDED)
                     _write(("\n" if run.tail[-1:] not in (b"", b"\n") else "").encode() + (said + "\n").encode())
                     return 1
-                if got is None:  # its output closed: it ends, within the same bounds
+                # Its output closed: it ends, within the same bounds. Or it ended with its output
+                # held open by what it started and left running.
+                if got is None or run.proc.poll() is not None:
                     try:
-                        return _passed_on(run.proc.wait(max(0.0, deadline - time.monotonic())))
+                        code = run.proc.wait(max(0.0, deadline - time.monotonic()))
                     except subprocess.TimeoutExpired:
                         pass
+                    else:
+                        run.finish()
+                        return _passed_on(code)
                 elif got or time.monotonic() < deadline:
                     continue
                 now = time.monotonic()

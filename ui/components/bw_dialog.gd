@@ -978,6 +978,11 @@ func _input(event: InputEvent) -> void:
 	# Escape is the panel's on top: under the sign-in screen it put this
 	# dialog away unseen.
 	if event.is_action_pressed(&"ui_cancel", false, true) and _on_top():
+		# A search in it with words in it that Escape empties takes this one
+		# (FocusGuard); the next, the search empty, puts the dialog away.
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		if focused != null and is_ancestor_of(focused) and FocusGuard.clears_on_escape(focused):
+			return
 		get_viewport().set_input_as_handled()
 		if Engine.get_process_frames() - _up_frame >= ESCAPE_AFTER_FRAMES:
 			close(Result.DISMISSED)
