@@ -1834,6 +1834,15 @@ msgstr "Terminar aquí. Ayuda, Hacer el recorrido lo trae de vuelta."
 msgid "The guide ended here: Help, Take the tour brings it back."
 msgstr "La guía terminó aquí: Ayuda, Hacer el recorrido la trae de vuelta."
 
+msgid "Skip guide"
+msgstr "Saltar guía"
+
+msgid "Bring it back"
+msgstr "Recuperarla"
+
+msgid "The guide again, at the part it was at"
+msgstr "La guía otra vez, en la pieza donde estaba"
+
 msgid "Click a part to select it, then press %s, %s, %s or %s to move it."
 msgstr "Haz clic en una pieza para seleccionarla y pulsa %s, %s, %s o %s para moverla."
 

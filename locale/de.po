@@ -1834,6 +1834,15 @@ msgstr "Hier beenden. Hilfe, Rundgang starten bringt es zurück."
 msgid "The guide ended here: Help, Take the tour brings it back."
 msgstr "Die Anleitung endet hier: Hilfe, Rundgang starten bringt sie zurück."
 
+msgid "Skip guide"
+msgstr "Überspringen"
+
+msgid "Bring it back"
+msgstr "Zurückholen"
+
+msgid "The guide again, at the part it was at"
+msgstr "Die Anleitung wieder, beim Teil, bei dem sie war"
+
 msgid "Click a part to select it, then press %s, %s, %s or %s to move it."
 msgstr "Klicke auf ein Teil, um es auszuwählen, und drücke dann %s, %s, %s oder %s, um es zu verschieben."
 
