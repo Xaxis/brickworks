@@ -29,7 +29,7 @@ var _phone: bool = false
 var _tablet: bool = false
 var _themes: PackedStringArray = PackedStringArray(["dark", "light"])
 var _parts: PackedStringArray = PackedStringArray(["frame", "menus", "popovers", "dialogs", "settings",
-	"simple", "sheets"])
+	"simple", "sheets", "start"])
 var _only: PackedStringArray = PackedStringArray()
 var _theme: String = "dark"
 var _rows: Array = []
@@ -165,6 +165,8 @@ func _run() -> void:
 				await _sheets()
 			if "simple" in _parts:
 				await _simple()
+			if "start" in _parts:
+				await _welcome_back()
 	var file := FileAccess.open(_out.path_join("rows.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(_rows, " "))
 	file.close()
@@ -350,6 +352,41 @@ func _settings() -> void:
 	_shell.run("keys")
 	await _settle()
 	await _picture("settings", "keys", "Keys and controls", null)
+	await _put_away_all()
+
+
+# -- Welcome back ----------------------------------------------------------------------
+
+
+## Welcome back (StudioStart), as a returning builder's start shows it with
+## nothing saved here and Brickworks not answering (port 9, never the hosted
+## API): Continue's empty row, and the quick build's and what came back's
+## rows saying so with Retry. No walk reached it, and in light its Retry
+## stood black and its words pale for a release (reds21).
+func _welcome_back() -> void:
+	var api: String = OS.get_environment("BRICKWORKS_API")
+	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	_tried += 1
+	var none: Array[ModelStore.Entry] = []
+	_main.call("_welcome_back", none, false)
+	var start: Control = _main.get("_studio_start") as Control
+	# Its rows come once the asks have failed: a few frames on port 9.
+	for _n: int in 300:
+		await process_frame
+		if start != null and start.find_children("StateError", "", true, false).size() >= 2:
+			break
+	await _settle()
+	if start != null and start.is_visible_in_tree():
+		_opened += 1
+		await _picture("start", "welcome_back", "Welcome back, nothing saved, Brickworks not answering", start)
+		start.call("close")
+		await _frames(8)
+	else:
+		print("  --   welcome_back: not shown")
+	if api.is_empty():
+		OS.unset_environment("BRICKWORKS_API")
+	else:
+		OS.set_environment("BRICKWORKS_API", api)
 	await _put_away_all()
 
 
