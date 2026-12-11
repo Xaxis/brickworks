@@ -674,7 +674,7 @@ func _lay(record: Dictionary, replacing: PackedInt64Array, words: String) -> Pac
 	var room: bool = words == "drew a room" and _opens(record)
 	if room and Phone.on():
 		# A phone's line holds one short sentence: the act, the room's height
-		# being in the panel above it ("Tap a wall for a …" was cut there).
+		# being in the panel above it: the line with both was cut mid-act.
 		said = tr("Click a wall for a window, low down for a door")
 	elif room:
 		said = tr("%s: %d parts, %d bricks high. Click a wall for a window, low down for a door") \
