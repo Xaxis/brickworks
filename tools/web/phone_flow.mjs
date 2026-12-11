@@ -621,6 +621,10 @@ try {
       const gone = await until((now) => !(now.studio_start || {}).shown, 15);
       check(`welcome_back: a tap on its x puts it away (${(gone.studio_start || {}).shown ? "still up" : "gone"})`,
         Boolean(close) && !(gone.studio_start || {}).shown);
+      // The studio it leaves, signed in, judged as every other step's screen: the top bar's Share stood 3
+      // points past a 390 screen's edge signed in only (uxfixY's run; reds21), where every step before it
+      // was a guest's.
+      if (!(gone.studio_start || {}).shown) await audit("signed_in");
     }
 
     check(`no script errors (${errors.length}${errors.length ? `: ${errors[0]}` : ""})`, errors.length === 0);
