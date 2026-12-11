@@ -3847,13 +3847,16 @@ plan with Claude as the client.
   stays until `?op=shelves` answers, then is drawn again around the same
   `<img>` (no picture asked twice, no blank); another tab, a question in
   the address or shelves that could not be read take it away. An address
-  with any query never shows it at all: the gallery's one inline script
+  that asks for another view (the keys models.js takes it away for: a sort
+  but Top, a later page, q, kind, tag, a filter, following) never shows it at
+  all, while a link's tracking (utm_*, ref, fbclid, gclid) shows it from the
+  first frame: the gallery's one inline script
   (in its head, before the sheets; the copies have none) marks
   `html.asked` before the first frame and its style hides
   `#pick:has([data-served])`; the site's CSP allows that script by its
   sha256 alone (`tools/deploy.sh` `site_hashes`, read from the pages as
   served). Seen at first paint with every module refused:
-  `bench/results/seo2-2026-12-10/firstpaint/` (fixed vs unfixed preview).
+  `bench/results/seo2-2026-12-10/firstpaint/` (fixed vs unfixed preview) and `firstpaint2/` (tracking vs view keys).
   `tests/test_gallery_shelf.py` (minitest): each language's card, its
   picture's copy and words, nothing to show (the page byte for byte),
   words typed to break it, and a whole `--offline` run on a copy of the
