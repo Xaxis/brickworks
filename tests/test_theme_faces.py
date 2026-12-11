@@ -47,6 +47,7 @@ EXEMPT = {
     "stud_grid.gd": "the stud grid on the baseplate",
     "colour_face.gd": "a part colour's swatch",
     "part_thumbnails.gd": "a part's picture, its colour and light",
+    "picture.gd": "a picture of the model: a shared link's card, its warm ground and the shadow round its foot",
 }
 
 # Every other file's literals today: each may only fall (themefaces, 12-09:
@@ -98,7 +99,6 @@ CEILING = {
     "parts_dock.gd": 7,
     "parts_dock_look.gd": 1,
     "phone_shell.gd": 4,
-    "picture.gd": 2,
     "picture_marks.gd": 3,
     "pins_view.gd": 3,
     "pose_panel.gd": 1,
