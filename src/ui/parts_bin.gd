@@ -127,6 +127,9 @@ var _colour_find: LineEdit
 ## The colour Enter would take there, or -1 (brickworksState.colour_first).
 var _found_first: int = -1
 var _colour_note: Label
+## Whether the palette's dots, tooltips and note are owed a marking, asked
+## for while it was out of sight ([method _mark_swatches]).
+var _marks_owed: bool = false
 ## No note under the palette (the studio's frame, 12-06: no prose in the
 ## column; its tooltip still says it).
 var wordless: bool = false:
@@ -712,6 +715,11 @@ func _build() -> void:
 	_palette.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_palette.add_theme_constant_override("separation", 2)
 	_palette_scroll.add_child(_palette)
+	# Marked as it comes into sight, if anything changed while it was not
+	# (_mark_swatches).
+	_palette.visibility_changed.connect(func() -> void:
+		if _marks_owed and _palette.is_visible_in_tree():
+			_mark_swatches())
 	_palette.minimum_size_changed.connect(_fit_palette)
 	resized.connect(_fit_palette)
 
@@ -2066,6 +2074,15 @@ func _subject() -> PartLibrary.PartInfo:
 func _mark_swatches() -> void:
 	if library == null:
 		return
+	# Out of sight (under the studio's frame the bin's palette is put away,
+	# the parts browser's colours the ones a person sees): marked when it
+	# comes into sight, not at every click. Its 90 swatches' dots and
+	# tooltips and the note under them were 2.4 to 8.4 ms of each click on
+	# a part, on a palette nobody could see (clickfast, reds17).
+	if _palette != null and not _palette.is_visible_in_tree():
+		_marks_owed = true
+		return
+	_marks_owed = false
 	var info: PartLibrary.PartInfo = _subject()
 	# In sight with another part, or its sets just come: its own colours
 	# listed first again (made only while seen: a selection's every change

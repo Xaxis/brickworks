@@ -1473,6 +1473,14 @@ static func _draw_alone(views: Array) -> void:
 		CONNECT_ONE_SHOT)
 
 
+## Whether the stage holds [param world] as it stands: a draft of it is then
+## a frame or two away, not the seconds of setting it up ([method _stage_model]).
+func staged_for(world: BrickWorld) -> bool:
+	return _staged.size() >= 3 and is_instance_valid(world) \
+		and _staged[0] == world.get_instance_id() and _staged[1] == world.generation() \
+		and _staged[2] == world.revision
+
+
 ## Copy the model on to the stage, a slice a frame (FramePace), unless what
 ## is there already is it.
 func _stage_model(world: BrickWorld, seating: float = 0.0, play: float = 0.0) -> bool:

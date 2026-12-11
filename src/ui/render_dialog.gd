@@ -327,8 +327,13 @@ func open() -> void:
 	# picture read back waited for it.
 	get_viewport().disable_3d = true
 	_loop.clear()
-	_status.text = "Choose how it should look; the picture is a quick draft of it." \
-		if gone.is_empty() else gone
+	# The studio's own view of the model at once, never an empty card, and
+	# while the renderer sets the model up for the draft (seconds on a big
+	# one) that is what it says, until the draft lands (_draft).
+	_show_studio_view()
+	var setting_up: bool = shows_studio_view() and not renderer.staged_for(world)
+	_status.text = gone if not gone.is_empty() else "Setting up the model" if setting_up \
+		else "Choose how it should look; the picture is a quick draft of it."
 	_progress.value = 0.0
 	_ask_preview(0)
 
@@ -406,6 +411,7 @@ func _put_away() -> void:
 		renderer.cancel()
 	get_viewport().disable_3d = _nobody_looking()
 	_loop.clear()
+	_drop_studio_view()
 	closed.emit()
 
 
@@ -1823,15 +1829,7 @@ func _draft() -> void:
 		_status.text = "There is nothing on the baseplate to render yet."
 		return
 	_working = "draft"
-	var draft: RenderSettings = settings.copy()
-	draft.quality = RenderSettings.Quality.QUICK
-	var aspect: float = float(settings.size.x) / float(maxi(settings.size.y, 1))
-	var wide: int = PREVIEW.x
-	var tall: int = roundi(float(wide) / aspect)
-	if tall > PREVIEW.y:
-		tall = PREVIEW.y
-		wide = roundi(float(tall) * aspect)
-	draft.size = Vector2i(maxi(wide, 16), maxi(tall, 16))
+	var draft: RenderSettings = _draft_settings()
 	_drafting = true
 	var image: Image = await renderer.render(world, draft)
 	_drafting = false
@@ -1848,9 +1846,100 @@ func _draft() -> void:
 		_progress.value = 0.0
 
 
+## The draft's settings: the render's, Quick, at the preview's size in the
+## picture's shape.
+func _draft_settings() -> RenderSettings:
+	var draft: RenderSettings = settings.copy()
+	draft.quality = RenderSettings.Quality.QUICK
+	var aspect: float = float(settings.size.x) / float(maxi(settings.size.y, 1))
+	var wide: int = PREVIEW.x
+	var tall: int = roundi(float(wide) / aspect)
+	if tall > PREVIEW.y:
+		tall = PREVIEW.y
+		wide = roundi(float(tall) * aspect)
+	draft.size = Vector2i(maxi(wide, 16), maxi(tall, 16))
+	return draft
+
+
 func _show(image: Image) -> void:
 	_shown = image
 	_preview.texture = ImageTexture.create_from_image(image)
+	_drop_studio_view()
+
+
+## The studio's own view of the model, shown in the preview the moment Render
+## opens, until the draft takes its place (reds17). The draft waits on the
+## renderer setting the model up on its own stage, a slice a frame: seconds on
+## the corner shop or Orthanc, and all that while the preview was an empty
+## card. A viewport of its own on the window's world (as HandFreeze's), drawn
+## once from where the draft will look (StudioRender.aim), so the draft lands
+## on the same framing: nothing is read back, nothing set up.
+var _studio_view: SubViewport = null
+var _studio_lens: Camera3D = null
+
+
+func _show_studio_view() -> void:
+	if world == null or renderer == null or eye == null or not eye.is_inside_tree():
+		return
+	var box: AABB = _model_box()
+	if box.size == Vector3.ZERO:
+		return
+	var draft: RenderSettings = _draft_settings()
+	var shot: StudioRender.Shot = renderer.aim(draft, box)
+	if _studio_view == null:
+		_studio_view = SubViewport.new()
+		_studio_view.name = "StudioView"
+		_studio_view.world_3d = eye.get_world_3d()
+		_studio_view.gui_disable_input = true
+		_studio_view.audio_listener_enable_3d = false
+		_studio_lens = Camera3D.new()
+		_studio_view.add_child(_studio_lens)
+		add_child(_studio_view)
+		_studio_lens.current = true
+	_studio_view.size = draft.size
+	_studio_view.msaa_3d = get_viewport().msaa_3d
+	_studio_lens.global_transform = Transform3D(shot.basis, shot.origin)
+	_studio_lens.fov = shot.fov
+	_studio_lens.near = shot.near
+	_studio_lens.far = shot.far
+	_studio_lens.environment = eye.environment
+	_studio_lens.attributes = eye.attributes
+	_studio_lens.cull_mask = eye.cull_mask
+	# Drawn before the window's frame that shows it, then kept as drawn.
+	_studio_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_preview.texture = _studio_view.get_texture()
+
+
+## The box round what the render stages (StudioRender._stage_model): every
+## part but the scenery and the hidden.
+func _model_box() -> AABB:
+	var box := AABB()
+	var first: bool = true
+	for brick: BrickWorld.Brick in world.bricks():
+		if scenery.has(brick.id) or brick.hidden:
+			continue
+		var info: PartLibrary.PartInfo = world.library.parts.get(brick.part_id)
+		if info == null:
+			continue
+		var part: AABB = brick.transform * info.bounds
+		box = part if first else box.merge(part)
+		first = false
+	return box
+
+
+## Whether the preview shows the studio's own view (a check reads it).
+func shows_studio_view() -> bool:
+	return _studio_view != null and _preview.texture == _studio_view.get_texture()
+
+
+func _drop_studio_view() -> void:
+	if _studio_view == null:
+		return
+	if shows_studio_view():
+		_preview.texture = null
+	_studio_view.queue_free()
+	_studio_view = null
+	_studio_lens = null
 
 
 ## Said when another model was opened while one was rendered: nothing of it
@@ -2386,6 +2475,10 @@ func _tell_page() -> void:
 		# And the lift its frames were shown at as they landed (uxaudit9 #4).
 		state["shown_lift"] = snappedf(renderer.last_shown_lift, 0.001)
 		state["frames_shown"] = frames_shown
+	# What the preview shows: the studio's own view while the model is set up,
+	# a picture drawn (the draft or a render's), or nothing (reds17).
+	state["preview"] = "view" if shows_studio_view() \
+		else "" if _preview.texture == null else "drawn"
 	for key: String in ["kind", "width", "height", "bytes", "name", "frames", "motion", "parts", "steps"]:
 		if _last.has(key):
 			state[key] = _last[key]
