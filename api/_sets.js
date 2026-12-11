@@ -40,7 +40,7 @@
 // (hreflang) and is its own canonical.
 
 import { existsSync, readFileSync } from "node:fs";
-import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml } from "./_directory.js";
+import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml, wordsScript } from "./_directory.js";
 import { avatarHtml, counted, iconHtml, number, say, themeSaid } from "./_card.js";
 import { SET_SORTS } from "./_library.js";
 import { pagerHtml, pagerLinks } from "./_pager.js";
@@ -471,6 +471,33 @@ export function keepBarHtml(entry, { more = "" } = {}) {
     + `<span class="word">${asText(say("Add to a list"))}</span></button>${more}</div></details></div>`;
 }
 
+/// Where its building instructions are (sitefixB; sitewalk #1: a set's page
+/// had no way to them unless LDraw modelled it, and most of the 21,300 have
+/// no model, so a visitor from a search for "21325 instructions" met a dead
+/// end): one line under the set's ways in, the LEGO Group's own page for the
+/// number first (lego.com shows it in the reader's own country and language), then
+/// Rebrickable's list of them. Each opens in a new tab and says so, is named
+/// for where it goes, and carries nothing of ours: no referrer, nothing
+/// added to the address. LEGO files instructions under a number of digits
+/// (21325 for 21325-1), so a number of another shape (a promotional
+/// "COMCON001-1") has Rebrickable's alone; a set with no parts (a book,
+/// gear) has nothing to build, and no line.
+export const LEGO_INSTRUCTIONS = "https://www.lego.com/service/building-instructions/";
+export const REBRICKABLE_INSTRUCTIONS = "https://rebrickable.com/instructions/";
+export function instructionsHtml(entry) {
+  if (!entry.lots) return "";
+  const lego = /^([0-9]{3,7})-[0-9]+$/.exec(String(entry.set))?.[1] || "";
+  const away = `${iconHtml("away")}<span class="visually-hidden"> ${asText(say("(opens in a new tab)"))}</span>`;
+  const link = (href, name, title, which) => `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" `
+    + `data-instructions="${which}" title="${asText(title)}">${name}${away}</a>`;
+  return `<p class="set-instructions"><span class="said">${iconHtml("book")}${asText(say("Building instructions"))}</span> <span class="ways">`
+    + (lego ? link(`${LEGO_INSTRUCTIONS}${lego}`, "lego.com",
+      say("The LEGO Group's own building instructions for set {number}, on lego.com", { number: lego }), "lego") : "")
+    + link(`${REBRICKABLE_INSTRUCTIONS}${encodeURIComponent(entry.set)}/`, "Rebrickable",
+      say("Rebrickable's list of the building instructions for set {set}", { set: entry.set }), "rebrickable")
+    + "</span></p>";
+}
+
 /// Its parts to buy (uxaudit8 #4), first on a model's or a set's Parts bar:
 /// Add to a BrickLink wanted list, the list copied and BrickLink's upload
 /// page opened in one press, as the studio's parts list does (rel-m432;
@@ -618,7 +645,7 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
       ? say("More {theme}", { theme: themeSaid(last) }) : say("More sets"))}</h2>`
       + `<div class="models compact">${next.map((card) => cardHtml(card)).join("")}</div></section>` : "";
   // The copy's words, for what the page's own scripts say (web/card.js say).
-  const scriptWords = words ? `<script type="application/json" id="site-words">${JSON.stringify(words).replace(/</g, "\\u003c")}</script>\n` : "";
+  const scriptWords = words ? wordsScript(lang) : "";
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -672,6 +699,7 @@ ${chrome.header}
       </div>
       ${keepBarHtml(entry, { more: `${model ? `<a href="${escapeHtml(viewer)}" data-version title="${asText(say("Open a copy of it in Brickworks, credited to whoever modelled it: change it, publish it, and it is listed on this page"))}">${asText(say("Make your own version"))}</a>`
         + (entry.lots ? binHtml("") : "") : ""}${entry.lots ? `<a href="${escapeHtml(designLink(entry, lots))}" data-design hidden title="${asText(say("Open the studio with the assistant on and a brief naming these parts, for your own AI to design with"))}">${asText(say("Design with these parts"))}</a>` : ""}` })}
+      ${instructionsHtml(entry)}
       <ul class="facts pills">${facts(entry, model, at)}</ul>
     </div>
     <div class="rest">

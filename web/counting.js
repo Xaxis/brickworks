@@ -30,7 +30,15 @@ function kept(key) {
 /// Whether the browser's own settings ask not to be tracked.
 export function browserSaysNo() {
   const dnt = String(navigator.doNotTrack ?? window.doNotTrack ?? navigator.msDoNotTrack ?? "");
-  return dnt === "1" || dnt === "yes" || navigator.globalPrivacyControl === true;
+  return dnt === "1" || dnt === "yes" || navigator.globalPrivacyControl === true || crawler();
+}
+
+/// Whether this browser is a search engine's or a link preview's, drawing
+/// the page to read it (Googlebot, bingbot, Applebot, a crawler, a
+/// spider): no person, so never a visit (sitefixA: rendered pages of each
+/// language's sitemap read as 2-second visits).
+export function crawler(agent = navigator.userAgent) {
+  return /bot\/|bot;|crawl|spider|slurp|facebookexternalhit|bingpreview|lighthouse/i.test(String(agent || ""));
 }
 
 // Time zones where a yes is asked first: Europe's, and the EU's islands and

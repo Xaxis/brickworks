@@ -81,6 +81,10 @@
 //                                        cover (supabase/challenge_rounds.sql)
 //   POST /api/admin?op=shortlist&challenge=N  {models}: the judges'
 //                                        shortlist, up to five in each group
+//   POST /api/admin?op=challenge_words&challenge=N  {words: {de: {title,
+//                                        brief}, fr, es}}: its title and brief
+//                                        in other languages, the pages' in
+//                                        each (supabase/challenge_words.sql)
 //   GET  /api/admin?op=beta[&status=S][&tests=1]  the beta's applications,
 //                                        with what was read of each, and its
 //                                        spots (api/_beta.js, supabase/beta.sql)
@@ -260,7 +264,7 @@ import { noticeClear, noticeSet, signInSwitch, switchesRead } from "./_console_s
 import { phoneEngineSet, phoneSet } from "./_phone.js";
 import { dataRead, runCron, withRunNow } from "./_console_data.js";
 import { deleteAccount, exportAccount, findRead, personMore, signOut } from "./_console_people.js";
-import { challengeRounds, challengeShortlist, challengeView } from "./_console_challenges.js";
+import { challengeRounds, challengeShortlist, challengeView, challengeWordsAsked, challengeWordsSet } from "./_console_challenges.js";
 import { TalkRefusal, talkAct, talkRead } from "./_console_talk.js";
 import { socialConnect, socialConnected, socialDisconnect, socialDraft, socialDrop, socialMark, socialNotes, socialPosted,
   socialRead, socialRules, socialSend, socialSync, socialUnschedule } from "./_social.js";
@@ -362,7 +366,7 @@ async function handler(request, response) {
   const acts = { unlist, bar, unbar, dismiss, untest, uncomment, remove_photo: takePhotoOut,
     remove_avatar: takeAvatarOut, pick, unpick, challenge: setChallenge, end_challenge: endChallenge, plan: planYear,
     // A challenge's rounds, guest judge, cover and shortlist (challengehonours, api/_console_challenges.js).
-    challenge_rounds: challengeRounds, shortlist: challengeShortlist,
+    challenge_rounds: challengeRounds, shortlist: challengeShortlist, challenge_words: challengeWordsSet,
     beta_decide: betaDecide, beta_grant: betaGrant, beta_waitlist: betaWaitlist, beta_switch: betaSwitchRoute,
     feedback_triage: feedbackTriage, feedback_reply: feedbackReply,
     // A reported list's name and words taken down (lists1, docs/ADMIN.md).
@@ -855,6 +859,9 @@ async function setPrompt(request, response, given) {
     .replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   if (!title) return response.status(400).json({ error: "Give it a title." });
   if (title.length > 80) return response.status(400).json({ error: `A title is at most 80 characters: this is ${title.length}.` });
+  // Its words in other languages, given with it (supabase/challenge_words.sql).
+  const worded = challengeWordsAsked(given.words);
+  if (worded.error) return response.status(400).json({ error: worded.error });
   if (!brief) return response.status(400).json({ error: "Give it a brief: a line or two of what to build." });
   if (brief.length > 600) return response.status(400).json({ error: `A brief is at most 600 characters: this is ${brief.length}.` });
   const starts = String(given.starts_on || "");
@@ -880,8 +887,18 @@ async function setPrompt(request, response, given) {
       + "choose other days." });
   }
   if (made?.refused) return response.status(422).json({ error: PROMPT_REFUSED[made.refused] || "That was refused." });
+  const words = await wordsKept(made.challenge, worded.words);
   return response.status(200).json({ challenge: made.challenge, kind: "prompt", starts_on: made.starts_on,
-    ends_on: made.ends_on, template: template || null, test: tests });
+    ends_on: made.ends_on, template: template || null, test: tests, ...(words ? { words } : {}) });
+}
+
+/// Challenge [id]'s [words] in other languages kept (challenge_words_set),
+/// once it is set: "kept", "refused", "not_open" before
+/// supabase/challenge_words.sql (the challenge stands), "failed"; null for none given.
+async function wordsKept(id, words) {
+  if (!id || !Object.keys(words || {}).length) return null;
+  return db("rpc/challenge_words_set", { method: "POST", body: { challenge_id: id, words } })
+    .then((said) => (said?.set ? "kept" : "refused"), (trouble) => (/: 404$/.test(String(trouble?.message || "")) ? "not_open" : "failed"));
 }
 
 /// A challenge set: refused, in words, for one sharing a day with another.
@@ -891,6 +908,9 @@ async function setChallenge(request, response) {
   if (given.kind === "prompt") return setPrompt(request, response, given);
   const asked = challengeAsked(given);
   if (asked.error) return response.status(400).json({ error: asked.error });
+  // Its words in other languages, given with it (supabase/challenge_words.sql).
+  const worded = challengeWordsAsked(given.words);
+  if (worded.error) return response.status(400).json({ error: worded.error });
   let setName = null;
   let setParts = null;
   if (asked.set_number) {
@@ -921,8 +941,12 @@ async function setChallenge(request, response) {
       + "choose other days." });
   }
   if (made?.refused) return response.status(422).json({ error: CHALLENGE_REFUSED[made.refused] || "That was refused." });
+  // Its words in other languages, once it is there; before that file the
+  // challenge stands, and the answer says they were not kept.
+  const words = await wordsKept(made.challenge, worded.words);
   return response.status(200).json({ challenge: made.challenge, starts_on: made.starts_on, ends_on: made.ends_on,
-    set: setName ? { number: asked.set_number, name: setName, lots: setParts.length } : null, test: tests });
+    set: setName ? { number: asked.set_number, name: setName, lots: setParts.length } : null, test: tests,
+    ...(words ? { words } : {}) });
 }
 
 const MONTH = /^(\d{4})-(\d{2})$/;

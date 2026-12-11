@@ -55,7 +55,7 @@
 // chosen here or in the app, else the browser's, else English. An English
 // page gives way to its copy (tools/site_lang.py, /de/...) before it is
 // drawn; links into the app carry it (/app?lang=de); brickworksLang.say
-// gives a script the copy's words (#site-words).
+// gives a script the copy's words (/<code>/words.js).
 (() => {
   const KEY = "brickworks.lang";
   const CODES = ["en", "de", "fr", "es"];
@@ -91,17 +91,17 @@
   const copy = wanted && wanted !== page ? copyIn(wanted) : null;
   if (copy && copy !== location.pathname) location.replace(copy + location.search + location.hash);
   let words = null;
-  // [english] as this page says it, each {name} in it filled from [values].
-  const say = (english, values = {}) => {
-    if (!words) {
-      try {
-        words = JSON.parse(document.getElementById("site-words")?.textContent || "{}");
-      } catch {
-        words = {};
-      }
-    }
-    return String(words[english] ?? english).replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
+  // Its words: /<code>/words.js (tools/site_lang.py), deferred ahead of the
+  // page's scripts; or the table a page made before it carries.
+  const table = () => {
+    try {
+      words = words || globalThis.brickworksWords?.[page] || JSON.parse(document.getElementById("site-words")?.textContent || "null");
+    } catch {}
+    return words || {};
   };
+  // [english] as this page says it, each {name} in it filled from [values].
+  const say = (english, values = {}) => String(table()[english] ?? english)
+    .replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
   // The app's language, as the address into it says it: only once a
   // language is chosen or is not English, so the app's own choice stands
   // for somebody who never made one here.

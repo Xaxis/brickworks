@@ -31,8 +31,14 @@ with no entry stops the copy being written, so nothing is ever half in
 English, and so does an entry whose markup is not its English's (a link
 lost). An entry no page says any more fails the check.
 web/_lang/<code>.json's "scripts" are the words the page's scripts say
-(window.brickworksLang.say, web/theme.js), put in the copy for them, with
-the app's names for the Library's themes (locale/<code>.po, "theme"). Each
+(window.brickworksLang.say, web/theme.js), with the app's names for the
+Library's themes (locale/<code>.po, "theme"): one file a language,
+/<code>/words.js, that every copy and every page the server makes in the
+language names by its bytes (?v=, words_at), so a browser keeps it a year
+(tools/deploy.sh) and the page carries none of them (sitewalk 12-10: the
+whole table inline made each copy 7-27x its English page). It is a deferred
+script ahead of the page's own, which run after it, so none says a word in
+English first. Each
 say("...") and counted(n, "one", "many") in a script a copy loads (and in
 what it imports), and the labels the API hands the gallery and the library
 to show (API_WORDS), must have its entry too, or the check fails.
@@ -95,6 +101,7 @@ once, as the binding line's link to the English text asks.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -693,6 +700,22 @@ def script_table(code: str, words: dict) -> dict[str, str]:
     return {**{f"theme\x04{english}": said for english, said in themes(code).items()}, **words.get("scripts", {})}
 
 
+def words_file(code: str, table: dict) -> str:
+    """/<code>/words.js: [table] (script_table) as web/theme.js reads it,
+    brickworksWords[code], an entry a line."""
+    said = json.dumps(table, ensure_ascii=False, sort_keys=True, indent=0)
+    return (f"// The words the site's scripts say in {LANGUAGES[code]}, written by tools/site_lang.py from\n"
+            f"// web/_lang/{code}.json: change that and run it, never this.\n"
+            f"self.brickworksWords = Object.assign(self.brickworksWords || {{}}, {{ {json.dumps(code)}: {said} }});\n")
+
+
+def words_at(code: str, text: str) -> str:
+    """Where a page asks for [code]'s words.js ([text]): its address and the
+    first ten hex of its bytes' sha256, as api/_directory.js wordsScript
+    names it too."""
+    return f"/{code}/words.js?v={hashlib.sha256(text.encode('utf-8')).hexdigest()[:10]}"
+
+
 def address(code: str, where: str) -> str:
     return f"/{code}" + (f"/{where}" if where else "")
 
@@ -766,13 +789,17 @@ def translated_text(text: str, name: str, code: str, words: dict) -> tuple[str, 
         return '<script type="application/ld+json">\n' + json.dumps(data, ensure_ascii=False, indent="\t") + "\n</script>"
 
     out = re.sub(r'<script type="application/ld\+json">(.*?)</script>', ld, out, flags=re.S)
-    # Its words for the page's scripts, and where it was made from.
-    data = json.dumps(script_table(code, words), ensure_ascii=False, sort_keys=True).replace("</", "<\\/")
-    # Its scripts' words, which web/theme.js reads: a page whose head is
-    # left to end by itself would carry none, and say everything in English.
+    # Its scripts' words, which web/theme.js reads: the language's one file,
+    # deferred, so it runs before every script of the page after it (a
+    # module is deferred too) and holds nothing up before. A page whose
+    # head is left to end by itself would ask none, and say all in English.
     if "</head>" not in out:
         raise ValueError(f"web/{name} has no </head> to put its scripts' words before")
-    out = out.replace("</head>", f'<script type="application/json" id="site-words">{data}</script>\n</head>', 1)
+    at = words_at(code, words_file(code, script_table(code, words)))
+    head = out[:out.index("</head>")]
+    first = re.search(r'<script\b(?=[^>]*(?:\stype="module"|\sdefer\b))(?![^>]*src="/ov/s\.js")[^>]*>', head)
+    where = first.start() if first else len(head)
+    out = f'{out[:where]}<script defer src="{at}"></script>\n{out[where:]}'
     out = re.sub(r"<!--.*?-->", f"<!-- web/{name} in {LANGUAGES[code]}, written by tools/site_lang.py from it and "
                  f"web/_lang/{code}.json: change those and run it, never this. -->", out, count=1, flags=re.S)
     return out, list(dict.fromkeys(missing)), list(dict.fromkeys(broken))
@@ -846,8 +873,10 @@ def written() -> dict[Path, tuple[str, list[str], list[str]]]:
         words = table(code)
         for name, where in PAGES.items():
             out[WEB / code / (f"{where}.html" if where else "index.html")] = translated(name, code, words)
-        said = json.dumps(script_table(code, words), ensure_ascii=False, sort_keys=True, indent=0)
+        scripts = script_table(code, words)
+        said = json.dumps(scripts, ensure_ascii=False, sort_keys=True, indent=0)
         out[WEB / code / "words.json"] = (said + "\n", [], [])
+        out[WEB / code / "words.js"] = (words_file(code, scripts), [], [])
     return out
 
 

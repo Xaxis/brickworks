@@ -58,6 +58,12 @@
 //   a page off the site's one layout: its container, its h1 or its tabs
 //     not where the pattern puts them (tools/web/layout_audit.mjs, run
 //     here after the rest, listkit 2026-11-23; --no-layout leaves it out);
+//   a shelf of the gallery whose h1 is not its tab's name (sitefixB;
+//     sitewalk #5: Sets, Minifigures and Lists all said "Gallery"), the
+//     models' tabs (Top, New, Following) the Gallery's;
+//   a card's Have or Want with no word shown, or a word or button cut
+//     (scrollWidth over clientWidth) at any width (sitefixB; sitewalk #8:
+//     a phone's two to a row showed a bare + and heart);
 //   and, in any stylesheet or page style the page has, a font size, a
 //     corner or a colour off the token scale (site.css :root): a size not
 //     var(--t-*), a corner not var(--r-*) (or 0, or 50%), a colour written
@@ -501,6 +507,37 @@ const PHONES = [320, 360, 390];
 /// What is wrong with the page's width, as [what, why]: its main
 /// container's edges are the header's (site.css .wrap, one width for every
 /// page). Run in the page.
+/// A shelf of the gallery (web/gallery.html and its copies): its h1 its
+/// tab's name, or the Gallery's on the models' tabs (sitefixB).
+function shelfHead() {
+  const h1 = document.getElementById("gallery-h");
+  const tab = document.querySelector('#tabs [aria-current="page"]');
+  if (!h1 || !tab) return [];
+  // The models' tabs are the Gallery's: the header's own word for it.
+  const models = ["top", "new", "following"].includes(tab.dataset.tab);
+  const want = (models ? document.querySelector('header a[href$="/gallery"]') : tab)?.textContent.trim() || "";
+  const said = h1.textContent.trim();
+  return said === want ? [] : [["the shelf's h1", `says "${said}", not "${want}" (its tab ${tab.dataset.tab})`]];
+}
+
+/// Each card's Have and Want (web/card.js haveHtml): its word shown and
+/// whole, and the button whole, at this width (sitefixB).
+function cardWords() {
+  const found = [];
+  for (const button of document.querySelectorAll(".model .keep.have > :is(.have-it, .want-it)")) {
+    if (!button.getClientRects().length) continue;
+    const word = button.querySelector(".word");
+    const shown = word && getComputedStyle(word).display !== "none" ? word.textContent.trim() : "";
+    const name = button.getAttribute("aria-label") || button.className;
+    if (!shown) found.push([name, "shows no word, only its icon"]);
+    else if (word.scrollWidth > word.clientWidth + 1 || button.scrollWidth > button.clientWidth + 1) {
+      found.push([name, `"${shown}" is cut (${word.scrollWidth} px in ${word.clientWidth})`]);
+    }
+    if (found.length >= 3) break;
+  }
+  return found;
+}
+
 function pageEdges() {
   const drawn = (el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0;
   const head = document.querySelector(".site-head > .wrap");
@@ -631,7 +668,8 @@ try {
             if (one.ready && !(await one.ready(page, { width, signedIn }))) fail(label, "did not finish drawing");
             await page.waitForTimeout(300);
             if (!one.dialogOnly) {
-              await judge(page, label, "page", null, `${stem}.png`, [...await headerOrder(page, signedIn), ...await headerGutter(page), ...await page.evaluate(pageEdges)]);
+              await judge(page, label, "page", null, `${stem}.png`, [...await headerOrder(page, signedIn), ...await headerGutter(page),
+                ...await page.evaluate(pageEdges), ...await page.evaluate(shelfHead), ...await page.evaluate(cardWords)]);
               // Each other tab of an object's page, pressed: the page as it
               // then shows, its picture whole; then the first tab again, for
               // the dialogs.

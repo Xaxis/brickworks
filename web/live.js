@@ -24,7 +24,7 @@
 // Every word goes on the page as text. window.brickworksLive is what a check
 // reads (tools/web/live_flow.mjs): when each change came and was drawn.
 import { askToSignIn, call, signedIn } from "/account.js";
-import { langAt, say, told } from "/card.js";
+import { langAt, say, sharedLink, told } from "/card.js";
 import { openReport } from "/report.js";
 
 const W = /\/live\/([A-Za-z0-9]{12})\/?$/.exec(location.pathname)?.[1] || "";
@@ -374,7 +374,7 @@ $("live-ask").addEventListener("click", async () => {
 
 $("live-share").addEventListener("click", async () => {
   try {
-    await navigator.clipboard.writeText(location.origin + location.pathname);
+    await navigator.clipboard.writeText(sharedLink(location.origin + location.pathname));
     $("live-share").textContent = say("Copied");
   } catch {
     $("live-share").textContent = location.origin + location.pathname;

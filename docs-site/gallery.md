@@ -98,7 +98,7 @@ lib:Top builds and this week's pick
 
 ## The tabs {#tabs}
 
-The tabs are **Top**, **New**, **Following** (signed in: what the people you follow made), **Builds** ([photos of real builds](#builds)), **Lists** (the [directory of public lists](/docs/lists#directory)), **Sets** (every [real LEGO® set](/docs/ldraw-library#website)) and **Minifigures** (every LEGO® minifigure: [keep the ones you have and want](/docs/my-sets-and-minifigures)). A tab keeps the search's words, and has an address of its own (`/builds`, `/gallery-lists`, `/library`, `/minifigures`) to reload or send.
+The tabs are **Top**, **New**, **Following** (signed in: what the people you follow made), **Builds** ([photos of real builds](#builds)), **Lists** (the [directory of public lists](/docs/lists#directory)), **Sets** (every [real LEGO® set](/docs/ldraw-library#website)) and **Minifigures** (every LEGO® minifigure: [keep the ones you have and want](/docs/my-sets-and-minifigures)). A tab keeps the search's words, and has an address of its own (`/builds`, `/gallery-lists`, `/library`, `/minifigures`) to reload or send. Each is a shelf of its own, its title and the line under it its own (**Sets**, **Minifigures**, **Lists**, **Builds**); **Upload a model file** is beside the search on the models' tabs (Top, New, Following).
 
 ## More than 24 {#pages}
 

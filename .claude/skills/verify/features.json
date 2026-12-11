@@ -6934,7 +6934,8 @@
         "tests/test_inbox.py",
         "tests/test_insights.py",
         "tests/test_seo.py",
-        "tests/test_suggest.py"
+        "tests/test_suggest.py",
+        "tests/test_tally_names.py"
       ]
     },
     {
@@ -7145,6 +7146,7 @@
       "area": "web",
       "tests": [
         "tests/test_challenges.py",
+        "tests/test_challenge_words.py",
         "tests/test_challenge_year.py",
         "tests/test_release_train.py",
         "tests/test_talk.py"
@@ -8628,7 +8630,8 @@
         "tests/test_billing.py",
         "tests/test_coming_soon.py",
         "tests/test_site_lang.py",
-        "tests/test_site_shell.py"
+        "tests/test_site_shell.py",
+        "tests/test_tally_names.py"
       ]
     },
     {
@@ -8804,11 +8807,13 @@
         "tests/test_insights.py",
         "tests/test_lean.py",
         "tests/test_loop.py",
+        "tests/test_one_name.py",
         "tests/test_release_train.py",
         "tests/test_seo.py",
         "tests/test_site_lang.py",
         "tests/test_site_shell.py",
-        "tests/test_social.py"
+        "tests/test_social.py",
+        "tests/test_tally_names.py"
       ]
     },
     {
@@ -9957,9 +9962,11 @@
       "id": "ui:share a model file from the site",
       "kind": "ui",
       "entry": "web/share-model.js",
-      "reach": "<deployment>/share-model, or the gallery's Share yours (a word beside the title on a phone too), its empty state and Put yours here   (web/share-model.html: an LDraw .ldr/.mpd/.dat or a BrickLink Studio .io chosen or dropped, read in the browser and refused in words when it is no model; an LDD .lxf sent to the app; its name, words, licence and List it in the gallery; signed in and 13 or over, published once by POST /api/share listed as chosen, its pictures drawn here from /m/<id>/scene.json by web/viewer3d.js and put on its version 1 by POST /api/share?op=pictures, its link never taken down; a lost answer's Share it again uses the link it made (op=mine); to /m/<id>; tools/web/share_model_flow.mjs)",
+      "reach": "<deployment>/share-model, or the gallery's Upload a model file (beside its search on the models' tabs: Top, New, Following; one name for one place, tests/test_one_name.py), its empty state and Put yours here   (web/share-model.html: an LDraw .ldr/.mpd/.dat or a BrickLink Studio .io chosen or dropped, read in the browser and refused in words when it is no model; an LDD .lxf sent to the app; its name, words, licence and List it in the gallery; signed in and 13 or over, published once by POST /api/share listed as chosen, its pictures drawn here from /m/<id>/scene.json by web/viewer3d.js and put on its version 1 by POST /api/share?op=pictures, its link never taken down; a lost answer's Share it again uses the link it made (op=mine); to /m/<id>; tools/web/share_model_flow.mjs)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_one_name.py"
+      ]
     },
     {
       "id": "ui:share panel",
@@ -10252,7 +10259,8 @@
         "tests/test_inbox.py",
         "tests/test_insights.py",
         "tests/test_seo.py",
-        "tests/test_suggest.py"
+        "tests/test_suggest.py",
+        "tests/test_tally_names.py"
       ]
     },
     {
@@ -10631,11 +10639,13 @@
         "tests/test_insights.py",
         "tests/test_lean.py",
         "tests/test_loop.py",
+        "tests/test_one_name.py",
         "tests/test_release_train.py",
         "tests/test_seo.py",
         "tests/test_site_lang.py",
         "tests/test_site_shell.py",
-        "tests/test_social.py"
+        "tests/test_social.py",
+        "tests/test_tally_names.py"
       ]
     },
     {
@@ -10937,7 +10947,8 @@
         "tests/test_inbox.py",
         "tests/test_insights.py",
         "tests/test_seo.py",
-        "tests/test_suggest.py"
+        "tests/test_suggest.py",
+        "tests/test_tally_names.py"
       ]
     },
     {

@@ -529,7 +529,7 @@ try {
       const yours = lookPage.locator(".page-head .share-yours");
       const box = await yours.boundingBox().catch(() => null);
       ok(Boolean(box) && box.width >= 44 && box.height >= 44 && box.x + box.width <= width,
-        `${width} ${scheme}: the gallery's Share yours is on screen, ${box ? `${Math.round(box.width)}x${Math.round(box.height)}` : "missing"}`);
+        `${width} ${scheme}: the gallery's Upload a model file is on screen, ${box ? `${Math.round(box.width)}x${Math.round(box.height)}` : "missing"}`);
       await lookPage.screenshot({ path: path.join(out, `look_${width}_${scheme}_gallery.png`) });
       await look.close();
     }

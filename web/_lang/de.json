@@ -804,7 +804,8 @@
   "<a href=\"/\">brickworks.diy</a> · <a href=\"/privacy\">What Brickworks keeps</a> · <a href=\"/terms\">Terms of use</a> · <a href=\"/guidelines\">Community guidelines</a>": "<a href=\"/\">brickworks.diy</a> · <a href=\"/privacy\">Was Brickworks speichert</a> · <a href=\"/terms\">Nutzungsbedingungen</a> · <a href=\"/guidelines\">Community-Richtlinien</a>",
   "LEGO® is a trademark of the LEGO Group of companies which does not sponsor, authorize or endorse this site.": "LEGO® ist eine Marke der LEGO Unternehmensgruppe, die diese Website weder sponsert noch autorisiert oder unterstützt.",
   "you@example.com": "du@example.com",
-  "Models people built and shared in Brickworks, and every LEGO® set with its parts. Turn one in 3D, build it step by step, or make it yours.": "Modelle, die Leute in Brickworks gebaut und geteilt haben, und jedes LEGO® Set mit seinen Teilen. Dreh eines in 3D, bau es Schritt für Schritt nach oder mach es zu deinem.",
+  "Models people built and shared in Brickworks: turn one in 3D, build it step by step, or make it yours.": "Modelle, die Leute in Brickworks gebaut und geteilt haben: Dreh eines in 3D, bau es Schritt für Schritt nach oder mach es zu deinem.",
+  "Every LEGO® set there is, with its parts list and its building instructions: keep the ones you have and want.": "Jedes LEGO® Set, das es gibt, mit seiner Teileliste und seiner Bauanleitung: halte fest, welche du hast und willst.",
   "Browse every set": "Alle Sets durchstöbern",
   "Nothing in the gallery matches that.": "Nichts in der Galerie passt dazu.",
   "No set matches that.": "Kein Set passt dazu.",
@@ -1021,7 +1022,6 @@
   "Some challenges run in rounds. Entries come in first. Then the judges, Brickworks or a guest judge named on the page, choose a shortlist of up to five in each group. Then everyone votes once in each group, for the shortlist alone.": "Manche Challenges laufen in Runden. Zuerst kommen die Beiträge. Dann wählt die Jury, Brickworks oder ein auf der Seite genannter Gastjuror, eine Auswahl von bis zu fünf in jeder Gruppe. Danach stimmt jeder einmal in jeder Gruppe ab, nur für die Auswahl.",
   "The winners are This week’s pick in the gallery the week after, and each carries the win on their profile.": "Die Gewinner sind in der Woche danach die Auswahl der Woche in der Galerie, und jeder trägt den Sieg auf seinem Profil.",
   "Its rounds": "Die Runden",
-  "Share yours": "Teile deins",
   "Upload a model file": "Modelldatei hochladen",
   "Made it in BrickLink Studio, LDCad or another LDraw program? Share its file here, with its parts list, its steps and a picture.": "In BrickLink Studio, LDCad oder einem anderen LDraw-Programm gebaut? Teile die Datei hier, mit Teileliste, Bauschritten und einem Bild.",
   "Upload a model file · Brickworks": "Modelldatei hochladen · Brickworks",
@@ -3099,7 +3099,6 @@
   "sort is added or manual": "Die Reihenfolge ist added oder manual",
   "the cover is one of what is in the list": "das Titelbild ist etwas aus der Liste",
   "{name} in your sets and lists": "{name} in deinen Sets und Listen",
-  "Want": "Will ich",
   "Add to a list": "Zu einer Liste",
   "Wishlist": "Wunschliste",
   "Download as CSV": "Als CSV herunterladen",
@@ -4811,6 +4810,16 @@
   "The list downloaded for Brick Owl, and your wishlists opened: Import, and choose the file.": "Die Liste für Brick Owl ist heruntergeladen und deine Wunschlisten sind geöffnet: „Import“, dann die Datei wählen.",
   "The list downloaded for Brick Owl: on your wishlists, Import, and choose the file.": "Die Liste für Brick Owl ist heruntergeladen: Bei deinen Wunschlisten „Import“, dann die Datei wählen.",
   "Open your Brick Owl wishlists": "Deine Brick-Owl-Wunschlisten öffnen",
-  "Counting its parts…": "Teile werden gezählt…"
+  "Counting its parts…": "Teile werden gezählt…",
+  "card\u0004Have": "Hab ich",
+  "card\u0004Want": "Will ich",
+  "Building instructions": "Bauanleitungen",
+  "The LEGO Group's own building instructions for set {number}, on lego.com": "Die offizielle Bauanleitung der LEGO Gruppe für das Set {number}, auf lego.com",
+  "Rebrickable's list of the building instructions for set {set}": "Rebrickables Liste der Bauanleitungen für das Set {set}",
+  "Models people built and shared in Brickworks: turn one in 3D, build it step by step, or make it yours.": "Modelle, die Leute in Brickworks gebaut und geteilt haben: Dreh eines in 3D, bau es Schritt für Schritt nach oder mach es zu deinem.",
+  "Every LEGO® set there is, with its parts list and its building instructions: keep the ones you have and want.": "Jedes LEGO® Set, das es gibt, mit seiner Teileliste und seiner Bauanleitung: halte fest, welche du hast und willst.",
+  "Every LEGO® minifigure there is, with the sets it comes in: keep the ones you have and want.": "Jede LEGO® Minifigur, die es gibt, mit den Sets, in denen sie vorkommt: halte fest, welche du hast und willst.",
+  "Photos of real builds of models from the Brickworks gallery, each linked to its model and its builder.": "Fotos echter Nachbauten von Modellen aus der Brickworks-Galerie, jedes verlinkt mit seinem Modell und seinem Baumeister.",
+  "Lists of sets and models made by the people who build them: follow one to see what is put in it.": "Listen von Sets und Modellen, zusammengestellt von den Leuten, die sie bauen: Folge einer, um zu sehen, was hineinkommt."
  }
 }

@@ -2228,12 +2228,17 @@ plan with Claude as the client.
   (`tools/web/home_shelf.mjs`), say their lines as each is drawn
   (`web/home-feed.js` `buildPostHtml`), never while composing. The scripts' words (`web/download.js`,
   `web/card.js` `say`/`number`, the header's account in `web/follow.js`) come
-  from the copy's `#site-words`. The app's loading page (`src/boot/shell.html`)
+  from the language's one words file, `/<code>/words.js?v=<its bytes>`
+  (`tools/site_lang.py` `words_at`; server pages `api/_directory.js`
+  `wordsScript`), deferred ahead of the page's own scripts and kept a year
+  (`tools/deploy.sh`; sitefixA: the inline `#site-words` made each copy
+  7-27x its English page; `web/theme.js` still reads one on a page kept
+  from before). The app's loading page (`src/boot/shell.html`)
   says its words in `?lang` or the kept language. The sign-in's dialogs
   (`web/account.js`: the way in, the code's step, the server's answers from
   `api/otp.js` and orangecheck's, orangecheck's own words, the age question
   with its months by `Intl`) say every word through `say()`: from the copy's
-  `#site-words`, or on a page with no copy (/profile, where the header's
+  words file, or on a page with no copy (/profile, where the header's
   Sign in and the app's orangecheck go) from `/<code>/words.json`, which
   `tools/site_lang.py` writes beside the copies; a literal with an English
   word left in account.js fails `--check` (`SAID_ALL`), and so does one in
@@ -2249,7 +2254,7 @@ plan with Claude as the client.
   through the same `say`/`counted`/`themeSaid`/`number` (their words a
   `SAID_ALL` scope), with the copy's chrome (`_site_<code>.html`, the
   gallery's copy) and its words (`_words_<code>.json`, the copy's
-  words.json, also put in the page as `#site-words` for `web/set-page.js` and
+  words.json, and its `_words_<code>.js` named in the page for `web/set-page.js` and
   the parts list in `web/model-page.js`); `<html lang>`, a canonical and
   og:url of its own, hreflang en/de/fr/es and x-default (English) on every
   set page, English too, links to the library and other sets in the
@@ -2387,7 +2392,25 @@ plan with Claude as the client.
   them), and `tests/test_site_lang.py` fails on a theme of the catalogue
   with no entry.
 - `site language flow` (`tools/web/site_lang_flow.mjs`, preview check
-  `[site_lang]`): below.
+  `[site_lang]`): below. Its `--pages=words` (sitefixA): each page in
+  de/fr/es at most 1.5x its English bytes, its words file asked before its
+  scripts, no script word drawn in English first (a watcher from the
+  document's first byte), the share sheet's link/targets/embed the bare
+  `/m/<id>`, the challenge in the language where it has words (English
+  marked `lang="en"` where not), and a second page taking `words.js` from
+  the cache (`tools/web/serve.py --cached`, or the deployment). Python:
+  `tests/test_site_lang.py` (copies' bytes and order), `tests/test_pagecache.py`
+  (one name for copies and server pages, the immutable route).
+- `a challenge in other languages` (`supabase/challenge_words.sql`, sitefixA,
+  **not applied**: additive, the lead applies it): `challenges.words`
+  `{de|fr|es: {title, brief}}`, `challenge_words(ids)` read by
+  `api/_challenges.js` `challengeWords` (404 before the file: no words, the
+  pages as before), `challenge_words_set` by /admin > Challenges > a
+  challenge > In other languages (`op=challenge_words`, audited) and by
+  `op=challenge`'s `words`. `web/card.js` `challengeSaid`/`challengeInto`
+  say it on the home card, the gallery's strip, `/challenge` (title, brief,
+  next, past) and the head of `/challenge?id=N`. Proof: `tests/test_challenge_words.py`,
+  `bench/results/sitefixA-2026-12-11/sqlcheck.mjs` on a throwaway local Postgres.
 - `comments on a shared model` (`supabase/comments.sql`, `api/_comments.js`,
   `api/people.js`, 2026-10-18; **not applied to the live project**: the
   owner applies it at release, after `trust.sql` and before the deploy;
@@ -3846,7 +3869,7 @@ plan with Claude as the client.
   out), `--save` keeps them in `web/_home.json`, `--offline` reads only
   that. Writes the feed's first six posts (`decide`, home-feed.js
   `compose`) between `<!--feed-->` and `<!--/feed-->` in each language's
-  copy (`filled`, the words from its `#site-words`), one picture eager,
+  copy (`filled`, the words from `web/<code>/words.json`), one picture eager,
   copies the posts' pictures to `/img/home/`, and says how many posts of
   which kinds and whether each answer was live or kept. Never fails a
   deploy for an answer it could not read. `tests/test_home_shelf.py`
@@ -4847,7 +4870,14 @@ plan with Claude as the client.
   you own (`?op=catalog_owned`, signed in, `web/set-page.js`), Open its
   parts in Brickworks (`/app?parts=N`: `cli:set parts probe`), Design with
   these parts (`&assistant=on&brief=`), Build it in 3D and its LDraw
-  model's page, which links back; for everybody, Built from this set
+  model's page, which links back; **Building instructions** on every set
+  with parts (sitefixB, `api/_sets.js` `instructionsHtml`,
+  `p.set-instructions` after the ways in and the keep bar): lego.com's
+  `/service/building-instructions/<digits>` first (left out for a number
+  of another shape), Rebrickable's `/instructions/<set>/` second, each
+  `target=_blank rel="noopener noreferrer"`, "(opens in a new tab)" for a
+  screen reader, de/fr/es words (`tests/test_sets.py`, and in a browser
+  `model_page_flow.mjs` part 20 for 6080-1 and 21325-1); for everybody, Built from this set
   (`section#built-from`, `web/set-page.js`, `?op=set_based`, `<html
   data-based>` the count), the gallery's models counted or said to be
   built from it (`alternate builds counted`), a row on the scroller before
@@ -7540,8 +7570,8 @@ plan with Claude as the client.
   (and `-- off` against the server without the switch), at 1400x900 and
   1280x720 (PROBE_SIZE).
 - `share a model file from the site` (`web/share-model.html`,
-  `web/share-model.js`; the gallery's Share yours, its empty state and Put
-  yours here), `a BrickLink Studio file read in the browser`
+  `web/share-model.js`; the gallery's Upload a model file on its models'
+  tabs, its empty state and Put yours here), `a BrickLink Studio file read in the browser`
   (`web/studio-io.js`) and `share model browser flow`
   (`tools/web/share_model_flow.mjs`): bringyours, 2026-11-20. A model made
   in Studio or any LDraw program shared from its file, nothing installed:
@@ -10325,7 +10355,7 @@ link (one link of that name); a pictures answer lost, and Try again
 putting them on with no second publish;
 signed out, Share it asks to sign in and sends nothing; an account under
 13 told so in words, nothing kept; and at 390, 768 and 1280, light and
-dark, nothing wider than the window and the gallery's Share yours at
+dark, nothing wider than the window and the gallery's Upload a model file at
 least 44 px on screen. Pictures in `--out` (`look_<width>_<theme>_*.png`,
 each step's). `design_flow` judges `share-model` (an LDD file, then its
 form) with every page.

@@ -297,6 +297,10 @@ export function setsList(page) {
     tabs: ["sets"],
     tab: () => "sets",
     title: () => say("Sets · Every LEGO® set and its parts, in Brickworks"),
+    // Its shelf's own title and line (sitefixB; sitewalk #5: it wore the Gallery's), as
+    // tools/browse_pages.py writes them in /library.
+    heading: () => ({ h1: say("Sets"),
+      lede: say("Every LEGO® set there is, with its parts list and its building instructions: keep the ones you have and want.") }),
     search: () => ({ label: say("Search every set"), placeholder: say("Search sets by name, number, theme or year"),
       short: say("Search sets") }),
     /// The address's question, put in the controls before the answer:

@@ -27,8 +27,8 @@
 //   photo      a photo of a real build of a model
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
-  appAt, avatarHtml, counted, escapeHtml, goHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic, motionsHtml,
-  number, ownedHtml, personOf, photoSrc, pictureOf, saidLineHtml, saidUnderTitle, say,
+  appAt, avatarHtml, challengeSaid, counted, escapeHtml, goHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
+  motionsHtml, number, ownedHtml, personOf, photoSrc, pictureOf, saidLineHtml, saidUnderTitle, say,
 } from "./card.js";
 
 /// A build post's line of how much of it the person signed in owns
@@ -275,8 +275,9 @@ export function daysOf(from, to) {
 }
 
 /// The month's challenge as a post (/api/share?op=shelves's, or /api/people
-/// ?op=challenge's with its entries): its name and brief as its maker wrote
-/// them (English), its days, up to four entries' pictures, and the way in.
+/// ?op=challenge's with its entries): its name and brief in the page's
+/// language where the console gave them, else as its maker wrote them
+/// (English, marked so), its days, up to four entries' pictures, and the way in.
 /// Its badges and line keep their ids, which web/landing.js says again with
 /// the days left once it has asked. [week], this week's quick build (the
 /// answers' prompt_now), a line under its days: its name, to its page,
@@ -284,6 +285,9 @@ export function daysOf(from, to) {
 export function challengePostHtml(c, entries = [], week = null) {
   if (!c || !c.title) return "";
   const at = langAt();
+  // In the page's language where the console gave it its words, else in
+  // English, marked so.
+  const [title, brief] = [challengeSaid(c, "title"), challengeSaid(c, "brief")];
   const shown = entries.filter((one) => one && MODEL.test(String(one.id)) && pictureOf(one)).slice(0, 4);
   const span = c.starts_on && c.ends_on ? daysOf(c.starts_on, c.ends_on) : "";
   // Its entries' pictures fill the room between its words and its way in
@@ -299,8 +303,8 @@ export function challengePostHtml(c, entries = [], week = null) {
     + `<div class="post-words"><p class="badges"><span class="badge accent" id="challenge-when">${escapeHtml(say("This month"))}</span>`
     + `<span class="badge good" id="challenge-left" hidden></span></p>`
     + `<p class="eyebrow">${escapeHtml(say("The month’s challenge"))}</p>`
-    + `<h3 class="post-title" id="challenge-h" lang="en">${escapeHtml(String(c.title))}</h3>`
-    + `${c.brief ? `<p id="challenge-brief" lang="en">${escapeHtml(String(c.brief))}</p>` : `<p id="challenge-brief"></p>`}`
+    + `<h3 class="post-title" id="challenge-h"${title.lang}>${escapeHtml(title.text)}</h3>`
+    + `${brief.text ? `<p id="challenge-brief"${brief.lang}>${escapeHtml(brief.text)}</p>` : `<p id="challenge-brief"></p>`}`
     + `<p class="note" id="challenge-days">${escapeHtml(span)}</p>${weekLineHtml(week)}${strip}`
     + `<p class="go-on"><a class="cta ghost small" href="${at}/challenge" id="challenge-go">${escapeHtml(say("Enter the challenge"))}</a>`
     + `<a class="cta ghost small" href="${at}/challenge#entries">${escapeHtml(say("See the entries"))}</a></p></div></article>`;
@@ -310,8 +314,9 @@ export function challengePostHtml(c, entries = [], week = null) {
 function weekLineHtml(w) {
   if (!w || w.test || !/^[1-9][0-9]{0,15}$/.test(String(w.id)) || !w.title) return "";
   const [before, after = ""] = say("This week’s quick build: {title}").split("{title}");
-  return `<p class="note week-line" id="challenge-week">${escapeHtml(before)}<a id="challenge-week-go" lang="en" `
-    + `href="${langAt()}/challenge?id=${w.id}">${escapeHtml(String(w.title))}</a>${escapeHtml(after)}</p>`;
+  const title = challengeSaid(w, "title");
+  return `<p class="note week-line" id="challenge-week">${escapeHtml(before)}<a id="challenge-week-go"${title.lang} `
+    + `href="${langAt()}/challenge?id=${w.id}">${escapeHtml(title.text)}</a>${escapeHtml(after)}</p>`;
 }
 
 /// The studio itself in the stream: [model] on it, opened in the card on a

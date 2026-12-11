@@ -141,6 +141,11 @@ for handler in api/*.js; do
     for words in web/*/words.json; do
       lang=$(basename "$(dirname "$words")")
       cp "$words" "$fn/_words_$lang.json"
+      # Its words as the browser is given them (/<lang>/words.js), which a
+      # page made here names by its bytes (api/_directory.js wordsScript).
+      if ! cp "web/$lang/words.js" "$fn/_words_$lang.js"; then
+        echo "deploy FAILED: no web/$lang/words.js for /api/$route (tools/site_lang.py)"; exit 1
+      fi
       python3 tools/site_shell.py --dated "web/$lang/gallery.html" > "$fn/_site_$lang.html" || {
         echo "deploy FAILED: could not date web/$lang/gallery.html's footer for /api/$route"; exit 1; }
     done
