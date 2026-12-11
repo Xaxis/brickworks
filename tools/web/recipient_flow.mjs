@@ -169,9 +169,36 @@ const webkit = SIDES.includes("phone") ? await launch({ signedOut: true, realCou
 async function recipient(side) {
   const phone = side === "phone";
   const browser = phone ? webkit : desk;
+  // On a local relay the parts come from this machine's copy of the bucket, at an http address (relay_server.mjs,
+  // storage_mirror.mjs), and the 3D view draws only from an https one (tools/viewer/scene.js sceneShape): a local
+  // page's 3D never drew. So the scene's root is put at a stand-in https address answered from that copy, as a
+  // deployment's CDN answers it, which the page's own policy does not name (bypassCSP; the policy is model_page's
+  // check, not this walk's). Nothing reaches the bucket itself. A deployment's pages are left as they are.
+  const local = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(site);
   const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-    extraHTTPHeaders: headers, timezoneId: "America/New_York", locale: "en-US",
+    extraHTTPHeaders: headers, timezoneId: "America/New_York", locale: "en-US", bypassCSP: local,
     ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+  if (local) {
+    const STAND_IN = "https://parts.recipient.test/";
+    let copyAt = "";
+    await context.route(/\/(m|library)\/[A-Za-z0-9-]+(?:\/v\/\d+)?\/scene\.json(?:\?|$)/, async (route) => {
+      const reply = await route.fetch();
+      let body = await reply.text();
+      try {
+        const scene = JSON.parse(body);
+        if (/^http:\/\/127\.0\.0\.1:\d+\/$/.test(String(scene.root || ""))) {
+          copyAt = scene.root;
+          body = JSON.stringify({ ...scene, root: STAND_IN });
+        }
+      } catch { /* not a scene: as it came */ }
+      return route.fulfill({ response: reply, body });
+    });
+    await context.route(`${STAND_IN}**`, async (route) => {
+      if (!copyAt) return route.abort();
+      const reply = await route.fetch({ url: route.request().url().replace(STAND_IN, copyAt) });
+      return route.fulfill({ response: reply, headers: { ...reply.headers(), "access-control-allow-origin": "*" } });
+    });
+  }
   // A person's browser, not a driven one: the studio keeps a person's build at a pause only when no check drives
   // it (Main.keep_wanted, navigator.webdriver), and counts as it counts a person (web/counting.js). Every beacon
   // is kept in the page's own storage as it is sent and answered there, so none is lost to a page going (a
@@ -261,6 +288,7 @@ async function recipient(side) {
     return (img && img.complete && img.naturalWidth > 0) || drawn ? Math.round(performance.now()) : null;
   }, 60);
   const shownAt = Date.now();
+  const bytesToPicture = bytes;
   // The model turning on its own: the 3D view drawn and its turntable on, or a clip playing.
   const turning = await until(page, () => {
     const v = window.brickworks3d?.view;
@@ -279,10 +307,10 @@ async function recipient(side) {
   const tallying = await page.evaluate(() => ({ on: Boolean(window.brickworksTallying), webdriver: navigator.webdriver,
     no: window.brickworksCountingNo ? window.brickworksCountingNo() : null })).catch(() => ({}));
   r.steps.page = { picture_ms: pictured, turning_ms: turning, from_press_s: seconds(shownAt - t0), ...timing,
-    bytes, requests, tallying };
+    bytes, bytes_to_picture: bytesToPicture, requests, tallying };
   await shot(page, "model-page");
   console.log(`  --    the page: picture at ${pictured} ms, turning ${turning === null ? "never (in 45 s)" : `at ${turning} ms`}, `
-    + `FCP ${timing.fcp} ms, ${Math.round(bytes / 1024)} KB in ${requests} requests`);
+    + `FCP ${timing.fcp} ms, ${Math.round(bytesToPicture / 1024)} KB to the picture, ${Math.round(bytes / 1024)} KB in all (${requests} requests)`);
   judge(`2. the model shown within 3 s of the press (${pictured} ms)`, pictured !== null && pictured <= 3000);
   judge(`2. ...and turning on its own (${turning === null ? "never" : `${turning} ms`})`, turning !== null);
 
