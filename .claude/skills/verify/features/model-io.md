@@ -87,7 +87,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   this device" (`Main.say_kept`); each pause after a change keeps it again
   (`ModelBar.keep_again`) while it is that model under that name. Its first
   save brings the first save's one offer once a device (`Main._offer_share`, prefs `keep_offered` and `kept_share_offered`; the browser never asked to keep storage for it, pref `kept_only`): a guest's
-  keep offer, an account's Share it). Never for a command line's or a
+  keep offer, an account's Share it). A phone has no bell: the same offer
+  stands 12 s on its status line as one line ("Saved here. Tap to sign in
+  and keep it everywhere", "Saved. Tap to share it with a link"), the
+  control `phone_offer` while it stands, a tap its act and the bell's line
+  gone with it (`PhoneShell.offer`, `Main._phone_offer`). Never for a command line's or a
   probe's run (`ModelStore.keeps` false) unless the probe sets
   `Main.keep_for_probe`, nor a driven browser without `?start`, an example,
   a viewer, Build your first model, a live Build together, a sign-in screen,
@@ -96,7 +100,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   `studio.kept_by_name` (web/tally.js, api/_loop.js changed). Words in
   de/fr/es. **Check:** `PROBE_SIZE=1280x800 tools/probe.sh keep_by_name_probe`
   and `PROBE_SIZE=390x844` (windowed): a stranger's eight parts kept as "My
-  build" (bar, file, status, keep offer in the bell, nothing unsaved); two
+  build" (bar, file, status, keep offer in the bell, nothing unsaved; at
+  390 the status line's offer, whole in en/de/fr/es, tapped to the sign-in
+  door and gone); two
   more kept again (file holds ten); signed in, a new model kept as "My build
   2" with Share it offered; keep_for_probe off keeps nothing; builds 2 and 3 kept as their own models (first file untouched), all three pictured in File › Open and Welcome back, the offer one bell line never over the model and gone for good once put away, the browser never asked to keep storage by five keeps while a person's own Save still asks (28 checks). In a browser,
   bench/results/loop1-2026-12-11/walk.mjs (ana/ben/cy) on a local export with

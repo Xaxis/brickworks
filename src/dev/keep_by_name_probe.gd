@@ -106,18 +106,38 @@ func _run() -> void:
 	_check(_nothing_over(), "...nothing put over the model or a panel: no dialog, no sign-in screen, the bell's list shut")
 	_check(not StorageKeep._asked and bool(ShellPrefs.value("kept_only")),
 		"...and the browser is not asked to keep storage for the studio's keeping (Firefox would ask the person)")
+	var shell: Control = _main.get("_phone")
+	if phone:
+		await _phone_line(shell, KEEP_LINE)
 	await _picture("keep_%s_1_kept.png" % size)
-	# The person opens the bell: the line is in its list under the bell.
-	var bell_bar: ModelBar = bar as ModelBar
-	var list: BwPopover = Notices.open_list(bell_bar.bell)
-	await _settle()
-	await _picture("keep_%s_1b_bell.png" % size)
-	_check(list != null and Notices.unread() == 0, "...the bell opened: the offer in its list, read (%d unread)" % Notices.unread())
-	if list != null:
-		list.call("close")
-	await _settle()
-	# Put away as acting on it would take it away.
-	Notices.drop("keep_offer")
+	if phone:
+		# A phone has no bell: a tap on the line is the offer's act, the
+		# sign-in door for keeping it everywhere, and the line is done.
+		await _press_now((shell.call("controls_by_name") as Dictionary)["phone_offer"])
+		await _settle()
+		var gate: Control = _main.get("_gate")
+		_check(gate != null and gate.visible and account.asked_for == tr(str(Account.DOORS["keep"][0]))
+			and not bool(shell.call("offering"))
+			and not _notice("keep_offer"),
+			"...tapped: the sign-in door for keeping it (%s), the line done and the bell's line with it (%s)"
+			% [account.asked_for, _notice_ids()])
+		await _picture("keep_%s_1b_tapped.png" % size)
+		await _press_now(gate.controls_by_name()["signin_not_now"])
+		await _settle()
+		_check(not gate.visible and not str(shell.call("status_words")).contains("Tap to"),
+			"...Not now: the door goes, and the line does not come back (\"%s\")" % shell.call("status_words"))
+	else:
+		# The person opens the bell: the line is in its list under the bell.
+		var bell_bar: ModelBar = bar as ModelBar
+		var list: BwPopover = Notices.open_list(bell_bar.bell)
+		await _settle()
+		await _picture("keep_%s_1b_bell.png" % size)
+		_check(list != null and Notices.unread() == 0, "...the bell opened: the offer in its list, read (%d unread)" % Notices.unread())
+		if list != null:
+			list.call("close")
+		await _settle()
+		# Put away as acting on it would take it away.
+		Notices.drop("keep_offer")
 
 	# (2) Two parts more and a pause: kept again, the file holding them, and
 	# nothing in the bell again.
@@ -127,6 +147,9 @@ func _run() -> void:
 	_check(again and _parts_in(file) == more and store.title == KeepByName.NAME and not store.has_unsaved_work(),
 		"two parts more and a pause: kept again under the same name, the file holding all %d (%d)" % [more, _parts_in(file)])
 	_check(Notices.items().is_empty() and Notices.unread() == 0, "...and the bell stays empty (%s)" % _notice_ids())
+	if phone:
+		_check(not bool(shell.call("offering")), "...and the phone's status line offers nothing again (\"%s\")"
+			% shell.call("status_words"))
 
 	# (3) A second and a third build: each its own model, never over the
 	# first, and the offer, put away, stays gone.
@@ -212,6 +235,10 @@ func _run() -> void:
 	_check(sent.has(four), "...and handed to the account's sync as any save is (kept_save: %s)" % [sent])
 	_check(_notice("share_offer") and Notices.unread() == 1 and _nothing_over(),
 		"...and Share it offered once, in the bell, nothing over the model (%s)" % _notice_ids())
+	var share_posted: int = 0
+	if phone:
+		await _phone_line(shell, SHARE_LINE)
+		share_posted = int(shell.get("_offer_until"))
 	await _picture("keep_%s_5_signed_in.png" % size)
 	Notices.drop("share_offer")
 	await bar.call("ask_for_new", false)
@@ -225,6 +252,9 @@ func _run() -> void:
 	_check(fifth and store.title == KeepByName.NAME + " 5" and sent.has(KeepByName.NAME + " 5")
 		and Notices.items().is_empty(),
 		"a fifth build kept as \"%s\" and sent too; Share it, put away, stays gone (%s)" % [store.title, _notice_ids()])
+	if phone:
+		_check(int(shell.get("_offer_until")) == share_posted and not bool(shell.call("offering")),
+			"...and the phone's line was not posted again: it stood its while and went (\"%s\")" % shell.call("status_words"))
 
 	# (6) A command line's run keeps nothing.
 	_main.set("keep_for_probe", false)
@@ -243,6 +273,41 @@ func _run() -> void:
 	store.save_as("Saved by hand")
 	_check(not asked_before and StorageKeep._asked, "a person's own Save asks the browser to keep storage, as before")
 	_finish()
+
+
+const KEEP_LINE := "Saved here. Tap to sign in and keep it everywhere"
+const SHARE_LINE := "Saved. Tap to share it with a link"
+
+
+## A phone's offer where there is no bell: [param words] on its status line,
+## a control of its own to tap, whole on the line in every language, and
+## nothing over the model.
+func _phone_line(shell: Control, words: String) -> void:
+	await _settle()
+	var named: Dictionary = shell.call("controls_by_name")
+	var line: Label = shell.get("_strip_words")
+	_check(bool(shell.call("offering")) and named.has("phone_offer") and line != null and line.text == words,
+		"...a phone has no bell: the offer stands on its status line, over the dock: \"%s\"" % (line.text if line else ""))
+	var strip: Control = named.get("phone_status")
+	var dock: Rect2 = shell.call("strip_rect")
+	_check(strip != null and strip.get_global_rect().is_equal_approx(dock) and _nothing_over(),
+		"...in the status line's own place (%s), no sheet or dialog over the model" % dock)
+	# Whole on the line in each language, never cut to "…".
+	var inner: float = dock.size.x - strip.get_theme_stylebox("panel").get_minimum_size().x
+	var font: Font = line.get_theme_font("font")
+	var font_size: int = line.get_theme_font_size("font_size")
+	var widths: Array = []
+	var fits: bool = true
+	for lang: String in ["en", "de", "fr", "es"]:
+		var said: String = words
+		# Each language's own file, as Language.apply loads it.
+		var book: Translation = load("res://locale/%s.po" % lang) as Translation if lang != "en" else null
+		if book != null:
+			said = str(book.get_message(words))
+		var wide: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		widths.append("%s %d" % [lang, roundi(wide)])
+		fits = fits and wide <= inner and (lang == "en" or said != words)
+	_check(fits, "...one line, whole in en/de/fr/es: %s of %d" % [", ".join(widths), roundi(inner)])
 
 
 ## [param count] parts put down by clicks (taps) round [param at].
