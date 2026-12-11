@@ -28,6 +28,40 @@ export async function reach(what, seconds, url, init = {}) {
   }
 }
 
+/// A read of Supabase Storage that rides out a burst: asked once more, a
+/// short and jittered pause later, where storage answered 429 or 5xx or
+/// was not reached; given up after [seconds] is never asked again, which
+/// would double a wait already too long. Storage answered 502 in bursts
+/// twice on 2026-12-10 (rel-m430's and rel-m434's previews): every
+/// /m/<id>.webp, .mpd, cutout and avatar asked in them failed, and a
+/// model's page was drawn without its parts (uxaudit8 #8). The parts
+/// bucket's reads do the same (api/_omr_credit.js storeBytes). Only for a
+/// read: a write asked twice may land twice. The answer as reach gives it,
+/// the last one where both failed.
+export const STORAGE_TRIES = 2;
+const STORAGE_WAIT_MS = 400;
+export async function reachStorage(what, seconds, url, init = {}) {
+  for (let tried = 1; ; tried += 1) {
+    let answer = null;
+    try {
+      answer = await reach(what, seconds, url, init);
+    } catch (trouble) {
+      if (tried >= STORAGE_TRIES || !/: not reached/.test(String(trouble?.message || ""))) throw trouble;
+    }
+    if (answer && answer.status !== 429 && answer.status < 500) return answer;
+    if (tried >= STORAGE_TRIES) return answer;
+    await answer?.body?.cancel().catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, STORAGE_WAIT_MS * (1 + Math.random())));
+  }
+}
+
+/// What the CDN may serve of a picture or a file it kept while Brickworks
+/// answers 5xx (Vercel honours stale-if-error): its last good copy for a
+/// day, rather than a broken picture (uxaudit8 #8). A taken-down model
+/// answers 404 or 410, which no stale copy stands in for, and its pages
+/// and pictures leave the CDN by their tags (api/_directory.js forgetPages).
+export const STALE_IF_ERROR = "stale-if-error=86400";
+
 /// [read], a lookup beside what was asked for (a count, a mark, a credit,
 /// what a model is based on), or null when it fails: the answer it is part
 /// of still goes out with that field unknown, and the failure is logged by

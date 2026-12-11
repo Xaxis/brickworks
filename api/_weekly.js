@@ -23,7 +23,7 @@
 
 import { createHash } from "node:crypto";
 import { cronNoted, isCron } from "./_cron.js";
-import { db, reach } from "./_db.js";
+import { db, reachStorage } from "./_db.js";
 import { listQuery, cardOf } from "./_directory.js";
 import { siteOrigin } from "./_mail_template.js";
 import { scopeOf } from "./_settings.js";
@@ -77,7 +77,7 @@ export const DRAWN_BYTES = 8192;
 /// there, drawn (not a flat fill), and not the share card stand-in.
 async function ownPicture(id) {
   const key = process.env.SUPABASE_SECRET_KEY;
-  const answer = await reach("storage GET shared-models", 20, `${project()}/storage/v1/object/shared-models/${encodeURIComponent(id)}.png`,
+  const answer = await reachStorage("storage GET shared-models", 20, `${project()}/storage/v1/object/shared-models/${encodeURIComponent(id)}.png`,
     { headers: { apikey: key, authorization: `Bearer ${key}` } });
   if (!answer.ok) return false;
   const bytes = Buffer.from(await answer.arrayBuffer());

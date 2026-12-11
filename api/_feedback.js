@@ -34,7 +34,7 @@
 // a picture and a model are each at most MOST.picture and MOST.model.
 import { AuthError, bearer, verify } from "./_auth.js";
 import { framedMail, Refusal, resend, siteOrigin } from "./_beta.js";
-import { db, dbConfigured, reach } from "./_db.js";
+import { db, dbConfigured, reach, reachStorage } from "./_db.js";
 import { afterAnswer } from "./_after.js";
 import { raise } from "./_notify.js";
 import { scopeOf } from "./_settings.js";
@@ -189,7 +189,7 @@ async function putFile(name, bytes, type) {
 }
 
 async function getFile(name) {
-  const answer = await reach(`storage GET ${BUCKET}`, 30, `${project()}/storage/v1/object/${BUCKET}/${name}`, {
+  const answer = await reachStorage(`storage GET ${BUCKET}`, 30, `${project()}/storage/v1/object/${BUCKET}/${name}`, {
     headers: storageHeaders() });
   if (answer.status === 400 || answer.status === 404) return null;
   if (!answer.ok) throw new Error(`storage GET ${BUCKET}: ${answer.status}`);

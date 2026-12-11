@@ -125,10 +125,11 @@ async function pressAt(page, selector, touch) {
   return hit;
 }
 
-async function open(where, { width = 1280, height = 800, session = null, theme = "light" } = {}) {
+async function open(where, { width = 1280, height = 800, session = null, theme = "light", route = null } = {}) {
   const phone = width < 600;
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, extraHTTPHeaders: headers,
     ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+  if (route) await route(context);
   if (session) {
     await context.addInitScript(([name, value]) => {
       try {
@@ -231,6 +232,50 @@ try {
       && feed.includes(`href="/app?view=${id}"`) && feed.includes(`href="/app?copy=${id}"`)));
   check(`   one picture asked for at once, the rest lazy: ${(feed.match(/loading="eager"/g) || []).length} eager, `
     + `${(feed.match(/loading="lazy"/g) || []).length} lazy`, (feed.match(/loading="eager"/g) || []).length === 1);
+
+  // --- 1b. Pictures that fail (uxaudit8 #8) ---------------------------------
+  // Storage answered 429 and 502 in bursts on 12-10, and the home showed
+  // broken-image icons, a model's name in alt text over its Tested badge
+  // and grey avatar circles for as long. Every picture the server makes
+  // (/m/, /api/, /library/, /u/) answered 502 here: once, each comes on the
+  // page's one retry a second later; every time, none in sight is left
+  // broken, each in its place's calm face (web/theme.js). At 1440 dark, as
+  // uxaudit8's picture.
+  for (const [how, fails] of [["once", 1], ["always", Infinity]]) {
+    const failed = new Map();
+    const route = (context) => context.route((url) => /^\/(m|api|library|u)\//.test(url.pathname) && url.origin === new URL(site).origin,
+      async (request) => {
+        if (request.request().resourceType() !== "image") return request.continue();
+        const url = request.request().url();
+        const times = failed.get(url) || 0;
+        if (times >= fails) return request.continue();
+        failed.set(url, times + 1);
+        return request.fulfill({ status: 502, contentType: "application/json", body: '{"error":"storage GET webp: 502"}' });
+      });
+    const { context, page } = await open("/", { width: 1440, height: 900, theme: "dark", route });
+    // Down the page and back, so the lazy pictures are asked for too.
+    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < Math.min(tall, 9000); y += 700) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await page.waitForTimeout(350);
+    }
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(800);
+    await shot(page, `pictures_fail_${how}_1440_dark.png`);
+    const seen = await page.evaluate(() => {
+      const imgs = [...document.querySelectorAll("img")].filter((img) => img.complete && img.getAttribute("src")
+        && getComputedStyle(img).visibility !== "hidden" && img.getClientRects().length);
+      return { asked: imgs.length, broken: imgs.filter((img) => img.naturalWidth === 0).map((img) => img.getAttribute("src")).slice(0, 4),
+        brokenN: imgs.filter((img) => img.naturalWidth === 0).length,
+        faces: document.querySelectorAll(".picture-none, .avatar[data-face].minifig").length };
+    });
+    const hit = [...failed.values()].length;
+    check(`1b. pictures failing ${how}: ${hit} picture addresses answered 502, ${seen.asked} pictures shown, `
+      + `${seen.brokenN} left broken${seen.brokenN ? ` (${seen.broken.join(", ")})` : ""}, ${seen.faces} calm faces`,
+      hit > 0 && seen.brokenN === 0 && (how === "once" ? seen.faces === 0 : seen.faces > 0));
+    await context.close();
+  }
 
   for (const [label, width, height] of [["phone", 390, 844], ["laptop", 1280, 800]]) {
     // --- 2. The first screen ------------------------------------------------

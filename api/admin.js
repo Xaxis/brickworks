@@ -240,7 +240,7 @@
 
 import { noted } from "./_noted.js";
 import { AuthError, authConfigured, bearer, isMaster, standingOf, verify } from "./_auth.js";
-import { db, reach } from "./_db.js";
+import { db, reach, reachStorage } from "./_db.js";
 import { PAGE_TAGS, forgetPages, modelHash } from "./_directory.js";
 import { heldFromFeaturing, heldSaid } from "./_showcase.js";
 import { BuildRefusal, photoFileForAdmin, photosReported, removePhoto } from "./_builds.js";
@@ -521,7 +521,7 @@ async function handler(request, response) {
 /// files went (taken down by its owner).
 async function modelText(id) {
   const secret = process.env.SUPABASE_SECRET_KEY;
-  const reply = await reach("storage GET mpd", 20, `${project()}/storage/v1/object/shared-models/${id}.mpd`, {
+  const reply = await reachStorage("storage GET mpd", 20, `${project()}/storage/v1/object/shared-models/${id}.mpd`, {
     headers: { apikey: secret, authorization: `Bearer ${secret}` },
   });
   return reply.ok ? reply.text() : null;

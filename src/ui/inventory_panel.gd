@@ -1880,6 +1880,25 @@ func _cost_line(words: String, note: String, cost: float) -> HBoxContainer:
 	return line
 
 
+## Make it cheaper asked by name (Find a command, Build › My collection;
+## uxaudit8 #5), the list just opened: its swaps once the lots shown are
+## priced, as the row's press lists them; or, where none could be priced,
+## why. A minute at most for BrickLink to answer.
+func cheaper_asked() -> void:
+	var until: int = Time.get_ticks_msec() + 60000
+	while is_inside_tree() and (_filling or _pricing) and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if not can_swap():
+		tell("Make it cheaper changes the model's parts: open the model in the studio to use it")
+	elif _priced.is_empty() or int(_priced.get("priced", 0)) == 0:
+		tell("Nothing could be priced at BrickLink just now, so nothing to make cheaper yet: open the list again "
+			+ "to ask again")
+	else:
+		await show_cheaper()
+
+
 ## Make it cheaper: the dearest lots' cheaper swaps in the rows' place,
 ## worked out once their swaps are priced (CheapSwap.cheaper_of).
 func show_cheaper() -> void:

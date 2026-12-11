@@ -36,7 +36,7 @@
 
 import { createHmac, randomBytes } from "node:crypto";
 import { sweepHeld } from "./_cron.js";
-import { db, orUnknown, reach } from "./_db.js";
+import { db, orUnknown, reach, reachStorage } from "./_db.js";
 import { cardSize, photoUrls } from "./_card.js";
 import { PAGE_TAGS, forgetPages } from "./_directory.js";
 import { cardPhoto, cleanPhoto, jpegSize, MAX_PHOTO_BYTES, PhotoTrouble, TYPES } from "./_photo.js";
@@ -131,8 +131,10 @@ function storageHeaders(extra = {}) {
   return { apikey: key, authorization: `Bearer ${key}`, ...extra };
 }
 
+/// Asked twice through a burst of 5xx (reachStorage): an avatar asked while
+/// storage answered 429 and 502 was a broken picture (uxaudit8 #8).
 export async function getFile(bucket, name) {
-  const answer = await reach(`storage GET ${bucket}`, 30, `${project()}/storage/v1/object/${bucket}/${name}`, {
+  const answer = await reachStorage(`storage GET ${bucket}`, 30, `${project()}/storage/v1/object/${bucket}/${name}`, {
     headers: storageHeaders() });
   if (answer.status === 400 || answer.status === 404) return null;
   if (!answer.ok) throw new Error(`storage GET ${bucket}: ${answer.status}`);

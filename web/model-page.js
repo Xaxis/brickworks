@@ -40,6 +40,7 @@ import { HOWS, basedHtml, brokenSaid, counted, langAt, mentionPieces, number, ph
   shareSaid, sharpPhotos, themeSaid, told } from "/card.js";
 import { shareOf } from "/owned.js";
 import { copy, openShare, saidAct, sheetWords, wireShare } from "/share-sheet.js";
+import { wireBuy } from "/buy-parts.js";
 // Save and your lists, as on every card (api/share.js actionBar, lists2a).
 import "/keep.js";
 import { start3d } from "/start3d.js";
@@ -264,7 +265,43 @@ let pageParts = null;
 // it knows what is missing (startParts sets it).
 let showMissing = null;
 if (partsPart && partsPart.dataset.parts) startParts(partsPart);
+else if (partsPart && "unread" in partsPart.dataset) fillUnread(partsPart);
 sayOwned();
+
+/// Its parts not read when the page was drawn (storage failing just then,
+/// api/share.js UNREAD; uxaudit8 #8): the page asked for again, a few
+/// seconds apart, and its Parts tab and panel put in these ones' place once
+/// the file is read; after a fourth try, the panel says so with Retry. A
+/// page drawn then had no Parts tab at all, kept a day by the CDN.
+async function fillUnread(section, tries = 0) {
+  const note = section.querySelector(".note");
+  if (tries >= 4) {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "link";
+    retry.textContent = say("Retry");
+    retry.addEventListener("click", () => {
+      note.textContent = say("Counting its parts…");
+      fillUnread(section);
+    }, { once: true });
+    note.replaceChildren(`${say("The parts list did not load just now.")} `, retry);
+    section.querySelector(".lot-list")?.removeAttribute("aria-busy");
+    return;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 1500 * (tries + 1)));
+  const answer = await fetch(location.pathname + location.search, { cache: "no-store" }).catch(() => null);
+  const made = answer && answer.ok ? new DOMParser().parseFromString(await answer.text(), "text/html") : null;
+  const fresh = made?.getElementById("parts");
+  if (!fresh || "unread" in fresh.dataset || !fresh.dataset.parts) return fillUnread(section, tries + 1);
+  // Shown or not as the panel it stands in for: the tab chosen stays chosen.
+  fresh.hidden = section.hidden;
+  const tab = document.querySelector('#page-tabs a[data-tab="parts"]');
+  const counted = made.querySelector('#page-tabs a[data-tab="parts"]');
+  if (tab && counted) tab.replaceChildren(...[...counted.childNodes].map((node) => document.importNode(node, true)));
+  const placed = document.importNode(fresh, true);
+  section.replaceWith(placed);
+  startParts(placed);
+}
 addEventListener("brickworks:signed-in-done", () => sayOwned());
 
 /// How much of it the person signed in owns (canbuild), under its Build it:
@@ -984,6 +1021,16 @@ function startParts(section) {
   partLots = () => Promise.resolve(load()).then(() => lots);
   // The same list, for a kit to post it elsewhere (web/post-kit.js).
   pageParts = load;
+  // Buying them in one press (uxaudit8 #4, web/buy-parts.js): only what
+  // they are missing while Missing is chosen, as the files beside it are.
+  wireBuy(section.querySelector(".parts-buy"), section.querySelector(".buy-said"), {
+    mine: () => {
+      const text = show === "missing" ? mine?.body?.files?.bricklink : null;
+      if (typeof text !== "string" || !text) return null;
+      const base = String(mine.body.name || ofModel?.[1] || "model").replace(/[^A-Za-z0-9 ._-]+/g, "").trim() || "model";
+      return { text, name: `${base}-missing-brickowl.xml` };
+    },
+  });
   for (const choice of choices) {
     choice.addEventListener("click", () => {
       group = choice.dataset.group;
@@ -1168,9 +1215,10 @@ function startParts(section) {
     pab.forEach((text, n) => download(pab.length > 1
       ? say("LEGO® Pick a Brick CSV, {n} of {all}", { n: number(n + 1), all: number(pab.length) }) : say("LEGO® Pick a Brick CSV"),
     text, "text/csv", `${base}-missing-pickabrick${pab.length > 1 ? `-${n + 1}` : ""}.csv`, what));
+    // Under More lists, in the whole model's lists' place (api/_sets.js buyHtml).
     const whole = section.querySelector(".parts-shops:not(.missing)");
     if (whole) whole.after(shops);
-    else section.querySelector(".parts-bar")?.append(shops);
+    else (section.querySelector(".parts-more .menu-list") || section.querySelector(".parts-bar"))?.append(shops);
     // What the lists leave off: what nobody owns on its own is in no count;
     // a lot with no LEGO® element number known is not on Pick a Brick's.
     const notes = [];
@@ -1188,7 +1236,9 @@ function startParts(section) {
       note.className = "note pab-note missing";
       note.hidden = show !== "missing";
       note.textContent = notes.join(" ");
-      (section.querySelector(".pab-note:not(.missing)") || section.querySelector(".parts-bar"))?.after(note);
+      const wholeNote = section.querySelector(".pab-note:not(.missing)");
+      if (wholeNote) wholeNote.after(note);
+      else (section.querySelector(".parts-more .menu-list") || section.querySelector(".parts-bar"))?.append(note);
     }
   }
   // Signed in on this page after the list came (the header's Sign in).

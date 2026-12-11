@@ -462,6 +462,11 @@ func _score_in(typed: PackedStringArray, words: String, where_words: String,
 		total += best
 	if squeezed.begins_with("".join(typed)):
 		total += 3
+		# Its whole name typed ("parts list" is Parts list) over a name it
+		# only begins (Parts list (.csv)): that one came first by the menus'
+		# order, and Return downloaded a CSV in place of the list (uxaudit8 #5).
+		if own.size() == typed.size():
+			total += 2
 	return total
 
 
