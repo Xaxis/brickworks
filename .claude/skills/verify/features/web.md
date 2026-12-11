@@ -3846,7 +3846,14 @@ plan with Claude as the client.
   challenge line on 4 pages` (or `NO pick`). In the browser the served card
   stays until `?op=shelves` answers, then is drawn again around the same
   `<img>` (no picture asked twice, no blank); another tab, a question in
-  the address or shelves that could not be read take it away.
+  the address or shelves that could not be read take it away. An address
+  with any query never shows it at all: the gallery's one inline script
+  (in its head, before the sheets; the copies have none) marks
+  `html.asked` before the first frame and its style hides
+  `#pick:has([data-served])`; the site's CSP allows that script by its
+  sha256 alone (`tools/deploy.sh` `site_hashes`, read from the pages as
+  served). Seen at first paint with every module refused:
+  `bench/results/seo2-2026-12-10/firstpaint/` (fixed vs unfixed preview).
   `tests/test_gallery_shelf.py` (minitest): each language's card, its
   picture's copy and words, nothing to show (the page byte for byte),
   words typed to break it, and a whole `--offline` run on a copy of the
