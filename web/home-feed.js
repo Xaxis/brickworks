@@ -12,10 +12,11 @@
 //   build      a model shared to the gallery, as quiet as Printables' and
 //              MakerWorld's cards (feedcards, APP_UX13): who made it, its
 //              picture (a 3D turn on hover or tap, web/landing.js), its name,
-//              one line of how it was made and its size, then four controls
-//              at rest: like and comments, each with its count once there is
-//              one, Open in the studio, and More (Remix, Build it, Parts,
-//              Share, Follow its builder). What was said of it shows only
+//              one line of how it was made and its size, the ways into the
+//              studio every model's card has (card.js goHtml: Build it where
+//              it has steps, Open in the studio), then like and comments,
+//              each with its count once there is one, and More (Remix,
+//              Parts, Share, Follow its builder). What was said of it shows only
 //              once something has been, the newest two lines, with a comment
 //              made in the card (web/composer.js)
 //   talk       a thread of Talk: who started it, on which board, its first
@@ -26,15 +27,16 @@
 //   photo      a photo of a real build of a model
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
-  appAt, avatarHtml, challengeSaid, counted, escapeHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic, motionsHtml, number,
-  ownedHtml, personOf, photoSrc, pictureOf, saidLineHtml, saidUnderTitle, say,
+  appAt, avatarHtml, challengeSaid, counted, escapeHtml, goHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
+  motionsHtml, number, ownedHtml, personOf, photoSrc, pictureOf, saidLineHtml, saidUnderTitle, say,
 } from "./card.js";
 
 /// A build post's line of how much of it the person signed in owns
-/// (canbuild): "You have 87% · Build it", from half up, as a gallery card
-/// says it (card.js ownedHtml), or "" (signed out, under half, not
-/// counted). The same line web/owned.js puts into a post drawn without it.
-export const postOwnedHtml = (owned, id) => ownedHtml(owned, { id, tag: "p", className: "post-owned" });
+/// (canbuild): "You have 87%", from half up, as a gallery card says it
+/// (card.js ownedHtml), its Build it the post's own under it, or ""
+/// (signed out, under half, not counted). The same line web/owned.js puts
+/// into a post drawn without it.
+export const postOwnedHtml = (owned) => ownedHtml(owned, { tag: "p", className: "post-owned" });
 
 /// The cards the deploy writes into the page: a laptop's first two rows of
 /// three, a phone's first three screens. The rest come from the answers.
@@ -177,9 +179,11 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     : `<span class="none">${escapeHtml(say("No picture"))}</span>`;
   const by = personOf(model.by);
   const credit = by ? by.name : String(model.author || "");
-  // At rest, four controls (feedcards, APP_UX13: the card carried seven and
-  // an empty comment box): like and comments, each with its count once
-  // there is one, then the studio's door and More.
+  // At rest, the ways into the studio every model's card has (card.js
+  // goHtml, sitewalk 12-10 #7), secondary, so the screen's one yellow stays
+  // the page's own (onecta); under them like and comments, each with its
+  // count once there is one, and More (feedcards, APP_UX13: the card
+  // carried seven controls and an empty comment box).
   const acts = [
     iconButtonHtml({ icon: "like", name: likeName(name), count: model.likes, one: "like", pressed: model.liked === true, small: true,
       attrs: `data-like="${id}"` }),
@@ -189,7 +193,7 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
   const size = Number(model.parts) > 0 ? counted(Number(model.parts), "part") : "";
   // The rest of the studio's verbs, in More: a copy of it as yours to
   // change, whose page will say whose it was (api/share.js remixed_from);
-  // its steps one at a time with real bricks; its parts, to list and to buy
+  // its parts, to list and to buy
   // (the model's page's Parts: BrickLink, Rebrickable, Pick a Brick); the
   // link, shared; and its builder followed, as X's post menu does. A
   // <details> (site.css .more-menu), so it opens with no script.
@@ -200,18 +204,9 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     + `<a href="${escapeHtml(appAt(`copy=${id}`))}" data-verb="remix" title="${escapeHtml(credit
       ? say("A copy of it in the studio, yours to change; its page will say it came from {name}’s", { name: credit })
       : say("A copy of it in the studio, yours to change"))}">${escapeHtml(say("Remix"))}</a>`
-    + `<a href="${escapeHtml(appAt(`view=${id}&build`))}" data-verb="build" title="${escapeHtml(say("Build it with real bricks, one step at a time"))}">${escapeHtml(say("Build it"))}</a>`
     + `<a href="${page}#parts" data-verb="parts" title="${escapeHtml(say("Its parts, to list and to buy"))}">${escapeHtml(say("Parts"))}</a>`
     + `<button type="button" data-share="${id}" data-name="${escapeHtml(name)}" aria-label="${escapeHtml(say("Share {name}", { name }))}">`
     + `${escapeHtml(say("Share"))}</button>${follow}</div></details>`;
-  // A secondary button: a post's verbs are never the yellow, so the screen's
-  // one yellow stays the page's own (site.css "One yellow a screen", onecta).
-  // Its words whole where the card has room for them on the controls' one
-  // line, else "Studio" (site.css .go-short, foryougrid): its name stays
-  // "Open in the studio" either way, the short word inside it.
-  const open = `<a class="cta ghost small go-studio" href="${escapeHtml(appAt(`view=${id}`))}" data-verb="open">`
-    + `<span class="go-long">${escapeHtml(say("Open in the studio"))}</span>`
-    + `<span class="go-short" aria-hidden="true">${escapeHtml(say("Studio"))}</span></a>`;
   // Asked as the person (mine=1) with a collection: how much of it they own
   // was counted, whatever it is; web/owned.js asks for a post without.
   const pieces = Number(model.owned?.pieces);
@@ -225,8 +220,8 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     + `<span class="word" aria-hidden="true">3D</span></button></div>`
     + `<div class="post-words"><h3 class="post-title" id="post-${id}"><a href="${page}">${escapeHtml(name)}</a></h3>`
     + madeHtml(model, { size })
-    + postOwnedHtml(model.owned, id)
-    + `<div class="post-acts">${acts}<span class="post-go">${open}${more}</span></div>${saidHtml(id, said, model.comments)}</div></article>`;
+    + postOwnedHtml(model.owned) + goHtml(model)
+    + `<div class="post-acts">${acts}<span class="post-go">${more}</span></div>${saidHtml(id, said, model.comments)}</div></article>`;
 }
 
 /// A thread of Talk as a post (talk_latest's, with &reply=1): who started

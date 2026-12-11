@@ -11,8 +11,8 @@ own addresses, the sets, the builds and the lists (tools/browse_pages.py),
 this month's challenge, your own profile and your settings; the
 account menu's feed, notifications, builds, feedback and beta pages; the
 footer's terms, privacy, guidelines, takedown and changelog; the page not
-found and the connector's consent page: PAGES; only the docs stay English)
-are written in English, in web/, as every page is. Each
+found and the connector's consent page: PAGES) are written in English, in
+web/, as every page is. Each
 language's copy is made from them here, at /de, /de/download and so on, and
 kept beside them in web/de/ (tests/test_site_lang.py fails when a copy is
 not what this would write): the same markup with its words in the
@@ -82,6 +82,14 @@ headings, dates and links in the language (the scripts' months and "{day}
 {month} {year}") and each release's notes as they were written, in
 English, marked lang="en". The terms, privacy, guidelines and takedown
 pages open with a line saying the English text binds (BOUND, BINDING).
+The docs are written by tools/docs_site.py in each copy too, at
+/<code>/docs: their frame (the header and footer, the search, the
+buttons, the breadcrumb, previous and next) in the language from these
+words, with one line that the pages are in English, and each page's own
+words as written, marked lang="en" (sitewalk 12-10 #6: Docs dropped a
+German visitor into English with no word). A word of that frame with no
+entry fails the check as a page's does (docs_site.chrome_words), and a
+copy's links to /docs go to its own.
 The feed's and the notifications' lines are said by the server in the
 language asked (api/_follows.js feedSaid, api/_notifications.js
 noticeSaid, ?lang=), whole sentences with {who} where the name goes.
@@ -136,6 +144,9 @@ BOUND = 'This is a translation. The <a href="{english}">English text</a> is the 
 # The pages the server makes in each language too, at /<code>/<where>: a
 # copy's link to one opens it in the copy's language.
 SERVED = ("c/", "u/", "m/", "library/", "talk", "talk/")
+# The docs' pages, each at /<code>/docs/<page> too: the same English pages
+# in a frame in the language (tools/docs_site.py copy, sitewalk 12-10 #6).
+DOCS = re.compile(r"/docs(?:/[A-Za-z0-9_-]+)?")
 
 BLOCK = {"html", "head", "body", "header", "nav", "main", "section", "article", "aside", "footer",
          "div", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "figure", "figcaption",
@@ -229,6 +240,9 @@ SAID_ALL = {"web/account.js": (), "web/sign-in.js": (), "web/first-steps.js": ()
             "web/live.js": (), "web/live-now.js": (),
             # A Build together link's own page (invitepage).
             "web/together-invite.js": (),
+            # The docs' search, Copy and kept message, on their copies too
+            # (tools/docs_site.py copy).
+            "web/docs.js": (),
             # What a remix changed, under its credit and in its Remixes tab (remixdiff).
             "api/_remix.js": ("changedLineHtml", "nodeLine", "nodeHtml", "treeHtml"), "api/_remix_changes.js": ("changeLine",),
             # In your room (APP_UX5 #13, arview).
@@ -637,6 +651,29 @@ def table(code: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"pages": {}, "scripts": {}}
 
 
+# French sets ? ! : ; off from the word before them by a no-break thin space
+# (U+202F), so the mark never falls to a line of its own (sitewalk 12-10 #9:
+# the sign-in's "Qu’est-ce que c’est ?" left its "?" alone on a phone): a
+# mark that ends a clause (a space, the end, markup or a closing quote after
+# it), never one inside a tag, <code> or a {placeholder}, an entity's ";",
+# an address's "://" or a time's "10:30".
+THIN = chr(0x202F)
+HELD = chr(1)  # where french_spaced holds a piece it never changes
+FRENCH_MARK = re.compile(r"(?<=\S)[ " + chr(0xA0) + THIN + r"]?([?!:;])(?=[\s" + HELD + r"\"”»)\]]|$)")
+FRENCH_KEPT = re.compile(r"<code>.*?</code>|\{[^{}]*\}|<[^>]*>|&#?\w+;", re.S)
+
+
+def french_spaced(words: str) -> str:
+    """[words] (French, with markup) with U+202F before each ? ! : ; that
+    ends a clause, and only there."""
+    kept = FRENCH_KEPT.findall(words)
+    # Each kept piece is held as one mark, read as markup is.
+    text = FRENCH_MARK.sub(lambda found: THIN + found.group(1), FRENCH_KEPT.sub(HELD, words))
+    for one in kept:
+        text = text.replace(HELD, one, 1)
+    return text
+
+
 def theme_entries(code: str) -> dict[str, str]:
     """Every theme's entry in locale/<code>.po (context "theme"): its name as
     the app draws it (LEGO® with its mark, LEGOLAND®), and the language's,
@@ -691,7 +728,13 @@ def translated(name: str, code: str, words: dict) -> tuple[str, list[str], list[
     """web/[name] in [code]'s language, the English it has no entry for, and
     the entries whose markup is not the English's (a link lost, a tag
     broken)."""
-    text = (WEB / name).read_text(encoding="utf-8")
+    return translated_text((WEB / name).read_text(encoding="utf-8"), name, code, words)
+
+
+def translated_text(text: str, name: str, code: str, words: dict) -> tuple[str, list[str], list[str]]:
+    """[text], a page as web/[name] would be, in [code]'s language: a docs
+    page's frame (tools/docs_site.py copy) is said so too, under a [name]
+    that is none of PAGES."""
     page = Page(text)
     said: dict = words["pages"]
     missing: list[str] = []
@@ -728,7 +771,7 @@ def translated(name: str, code: str, words: dict) -> tuple[str, list[str], list[
         href = attrs.get("href")
         if href is not None:
             new = attribute(new, "href", link(href, code, tag, attrs))
-        if tag == "meta" and attrs.get("property") == "og:url":
+        if tag == "meta" and attrs.get("property") == "og:url" and name in PAGES:
             new = attribute(new, "content", SITE + address(code, PAGES[name]))
         if new != raw:
             edits.append((start, tokens.ends[n], new))
@@ -807,7 +850,21 @@ def link(href: str, code: str, tag: str, attrs: dict) -> str:
             return address(code, where) + (f"?{query}" if query else "") + rest
     if any(path == f"/{where}" if not where.endswith("/") else path.startswith(f"/{where}") for where in SERVED):
         return f"/{code}{href}"
+    # The docs, whose pages are English in a frame in the language
+    # (tools/docs_site.py copy): /de/docs, /de/docs/<page>.
+    if DOCS.fullmatch(path):
+        return f"/{code}{href}"
     return href
+
+
+def _docs_site():
+    """tools/docs_site.py, by its path, only when asked: it reads this file
+    for the docs' copies, so it is never loaded as this one is."""
+    import importlib.util  # only the check needs it
+    spec = importlib.util.spec_from_file_location("brickworks_docs_site", Path(__file__).resolve().parent / "docs_site.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def written() -> dict[Path, tuple[str, list[str], list[str]]]:
@@ -891,9 +948,27 @@ def main(argv: list[str]) -> int:
         if short:
             problems.append(f"web/_lang/{code}.json's scripts have no words for {len(short)} a script says, first "
                             f"{short[0]!r} ({said_by_scripts[short[0]]}; tools/site_lang.py --missing={code})")
+    # French punctuation, in every word of the table (french_spaced).
+    french = table("fr")
+    unspaced = [english for section in ("pages", "scripts") for english, said in french.get(section, {}).items()
+                if french_spaced(said) != said]
+    if unspaced:
+        problems.append(f"web/_lang/fr.json has {len(unspaced)} entries without a no-break thin space (U+202F) before "
+                        f"? ! : or ;, first {unspaced[0]!r}: French sets each off from its word (site_lang.french_spaced)")
+    # The docs' frame in each language (tools/docs_site.py copy): a word of
+    # it with no entry would leave the copy unwritten at the deploy.
+    docs = _docs_site()
+    for code in LANGUAGES:
+        _, missing, broken = docs.chrome_words(code, table(code))
+        if missing:
+            problems.append(f"the docs' frame (tools/docs_site.py): {len(missing)} without words in web/_lang/{code}.json, "
+                            f"first {missing[0]!r}")
+        if broken:
+            problems.append(f"the docs' frame: web/_lang/{code}.json's words for {broken[0]!r} have other markup than it")
     # An entry no page says any more: its English was changed or taken out.
     for code in LANGUAGES:
         said = {key_of(k) for name in PAGES for k in Page((WEB / name).read_text(encoding="utf-8")).keys()} | {BOUND}
+        said |= set(docs.chrome_words(code, table(code))[0])
         unused = [key for key in table(code)["pages"] if key not in said]
         if unused:
             problems.append(f"web/_lang/{code}.json has {len(unused)} entries no page says, first {unused[0]!r}: "

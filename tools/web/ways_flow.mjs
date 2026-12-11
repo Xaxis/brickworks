@@ -163,7 +163,7 @@ try {
       && await page.evaluate((href) => Boolean(JSON.parse(localStorage.getItem("bw_way_takes") || "{}")[new URL(href, location.href)
         .searchParams.get("take")]?.v), looks.google.href), JSON.stringify(looks));
     check(`1. ${width}: no box; one line that signing in makes the orangecheck account, with what that is`,
-      looks.boxes === 0 && looks.lineShown && looks.line === "Signing in without orangecheck also makes your orangecheck account. What is that?"
+      looks.boxes === 0 && looks.lineShown && looks.line === "You also get an orangecheck account, yours to claim. What is that?"
       && looks.link === "/docs/account#orangecheck", JSON.stringify(looks));
     check(`1. ${width}: nothing sideways`, !(await sideways(page)));
     // Its open animation done before the picture, and still open after it

@@ -66,7 +66,7 @@ def links(html: str) -> list[tuple[str, str]]:
     """The Parts bar's Pick a Brick links: (href, words)."""
     bar = re.search(r'<div class="parts-bar">(.*?)</div>\s*(?:<p|<ul)', html, re.S)
     assert bar, "no parts bar"
-    return re.findall(r'<a class="cta ghost small" href="([^"]*/parts-pab[^"]*)" download title="[^"]+">([^<]+)</a>',
+    return re.findall(r'<a href="([^"]*/parts-pab[^"]*)" download title="[^"]+">([^<]+)</a>',
                       bar.group(1))
 
 

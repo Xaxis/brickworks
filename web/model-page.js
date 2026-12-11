@@ -1193,7 +1193,6 @@ function startParts(section) {
       if (typeof text !== "string" || !text) return;
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "cta ghost small";
       button.textContent = words;
       button.dataset.missing = name;
       if (title) button.title = title;

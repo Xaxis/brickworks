@@ -459,20 +459,27 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 /* Buying them (uxaudit8 #4, api/_sets.js buyHtml, web/buy-parts.js): Add
    to a BrickLink wanted list first and in heavier words, Brick Owl wishlist
    beside it, and More lists, the shops' files, as a menu; one group, which
-   wraps as a whole beside Colour and Kind or under them. Secondary buttons:
-   a set's page keeps its one primary act. On a phone the wanted list has a
-   row of its own and the other two share the next, half each. */
+   wraps as a whole beside Colour and Kind or under them. Secondary buttons
+   of the site's one small style (sitefixC: Add to a BrickLink wanted list
+   was a weight of its own): a set's page keeps its one primary act. On a
+   phone the wanted list has a row of its own and the other two share the
+   next, half each, while both labels fit; where one does not (fr, es:
+   "Liste de souhaits Brick Owl" was 191 px in 186, sitewalk 12-10 #10),
+   each has a row of its own, and a label longer than a whole row wraps in
+   its button, never cut. */
 .parts-buy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
-.parts-buy .buy-main, #owned-wanted .buy-main { font-weight: 600; }
+.parts-buy > .cta, .parts-buy > .parts-more > summary { white-space: normal; text-wrap: balance; text-align: center; }
 .parts-more > summary .icon { width: 16px; height: 16px; margin-left: 4px; transition: transform var(--motion) var(--ease); }
 .parts-more[open] > summary .icon { transform: rotate(180deg); }
 .parts-more .menu-list { min-width: 264px; }
+/* Its lists to download, items of its menu as every menu's are
+   (site.css .menu-list a), never buttons inside it. */
 .parts-more .parts-shops { display: grid; gap: 2px; }
-.parts-more .parts-shops > .cta {
-	justify-content: flex-start; width: 100%; min-height: 40px; border-color: transparent; background: none; box-shadow: none;
-	color: var(--ink-soft); font-weight: 400;
+.parts-more .parts-shops > button {
+	justify-content: flex-start; width: 100%; min-height: 0; padding: 10px 12px; border: 0; border-radius: var(--r-1);
+	background: none; box-shadow: none; color: var(--ink-soft); font-size: var(--t-body); font-weight: 400; text-align: left;
 }
-.parts-more .parts-shops > .cta:hover { background: var(--panel-hi); color: var(--ink); }
+.parts-more .parts-shops > button:hover { background: var(--panel-hi); color: var(--ink); }
 .parts-more .parts-shops[hidden] { display: none; }
 .model-page .parts .parts-more .pab-note {
 	max-width: 36ch; margin: 6px 0 0; padding: 10px 12px 4px; border-top: 1px solid var(--line); font-size: var(--t-small);
@@ -486,7 +493,7 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 @media (width < 600px) {
 	.parts-buy { flex: 1 1 100%; }
 	.parts-buy > .buy-main { flex: 1 1 100%; }
-	.parts-buy > [data-buy="brickowl"], .parts-buy > .parts-more { flex: 1 1 0; min-width: 0; }
+	.parts-buy > [data-buy="brickowl"], .parts-buy > .parts-more { flex: 1 1 0; min-width: fit-content; }
 	.parts-buy > .parts-more > summary { width: 100%; }
 }
 /* What somebody signed in has of a model's parts (ownedparts,

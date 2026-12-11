@@ -36,17 +36,19 @@ function paint(holder) {
   holder.dataset.owned = share ? `${share.have}/${share.pieces}` : "";
   if (!share || holder.querySelector(".owned")) return;
   if (holder.matches("article.post")) {
-    const html = ownedHtml(share, { id, tag: "p", className: "post-owned" });
+    const html = ownedHtml(share, { tag: "p", className: "post-owned" });
     const after = holder.querySelector(".post-made") || holder.querySelector(".post-title");
     if (html && after) after.insertAdjacentHTML("afterend", html);
     return;
   }
   // A set of the library's card says what is owned of it its own way.
   if (holder.querySelector("[data-keep^='set:']")) return;
-  const html = ownedHtml(share, { id });
+  const html = ownedHtml(share);
   const words = holder.querySelector(".words");
   if (!html || !words) return;
-  const social = words.querySelector(":scope > .social");
+  // Over the card's ways into the studio (card.js goHtml), its Build it
+  // right under the line that says how much of it they have.
+  const social = words.querySelector(":scope > :is(.go, .pick-go, .social)");
   if (social) social.insertAdjacentHTML("beforebegin", html);
   else words.insertAdjacentHTML("beforeend", html);
 }

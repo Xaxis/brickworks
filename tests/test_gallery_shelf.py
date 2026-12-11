@@ -77,7 +77,13 @@ def test_the_pick_is_in_the_page_with_its_picture_first(code):
     assert 'loading="eager"' in img and 'fetchpriority="high"' in img and 'width="1200" height="630"' in img
     # Why it is picked, its own words, what it is (its kind by the list's name), the ways into the studio.
     assert '<p class="why">' in card and "A crane that turns, on a quay of its own." in card
-    assert 'class="pick-go"' in card and f'href="{"/" + code if code else ""}/m/AbCdEfGh12/steps"' in card
+    # The ways into the studio every model's card has (card.js goHtml):
+    # Build it, then Open in the studio, in the page's language.
+    go = re.search(r'<p class="pick-go">(.*?)</p>', card).group(1)
+    lang = f"&amp;lang={code}" if code else ""
+    assert re.findall(r'data-verb="(\w+)"', go) == ["build", "open"]
+    assert f'href="/app?view=AbCdEfGh12&amp;build{lang}"' in go and f'href="/app?copy=AbCdEfGh12{lang}"' in go
+    assert "/steps" not in go
     words = json.loads((ROOT / "web" / code / "words.json").read_text(encoding="utf-8")) if code else {}
     assert words.get("Week’s pick", "Week’s pick") in card
     assert words.get("Town and buildings", "Town and buildings") in card

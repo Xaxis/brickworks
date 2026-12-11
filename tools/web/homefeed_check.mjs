@@ -213,8 +213,11 @@ const buildPost = (page, id = "") => page.evaluate((wanted) => {
   };
 }, id);
 
-const verbsRight = (one) => one && one.verbs[0] === `/app?view=${one.id}` && one.verbs[1] === `/app?copy=${one.id}`
-  && one.verbs[2] === `/app?view=${one.id}&build` && /\/m\/[A-Za-z0-9]{10}#parts$/.test(one.verbs[3]);
+// The ways into the studio every model's card has (web/card.js goHtml,
+// sitefixC): Open in the studio a copy of your own, as a model's page's;
+// Build it the guided build where it has steps; Remix and Parts in More.
+const verbsRight = (one) => one && one.verbs[0] === `/app?copy=${one.id}` && one.verbs[1] === `/app?copy=${one.id}`
+  && ["", `/app?view=${one.id}&build`].includes(one.verbs[2]) && /\/m\/[A-Za-z0-9]{10}#parts$/.test(one.verbs[3]);
 
 const people = {};
 let modelId = "";
@@ -229,7 +232,7 @@ try {
   const builds = [...feed.matchAll(/<article class="post build" data-kind="build" data-id="([A-Za-z0-9]{10})"/g)].map((one) => one[1]);
   check(`1. served: ${posts.length} posts in the page (${posts.join(", ")}), each build linked for a crawler`,
     posts.length >= 4 && builds.length >= 2 && builds.every((id) => feed.includes(`<a href="/m/${id}">`)
-      && feed.includes(`href="/app?view=${id}"`) && feed.includes(`href="/app?copy=${id}"`)));
+      && feed.includes(`href="/app?copy=${id}"`) && feed.includes(`data-verb="open"`)));
   check(`   one picture asked for at once, the rest lazy: ${(feed.match(/loading="eager"/g) || []).length} eager, `
     + `${(feed.match(/loading="lazy"/g) || []).length} lazy`, (feed.match(/loading="eager"/g) || []).length === 1);
 

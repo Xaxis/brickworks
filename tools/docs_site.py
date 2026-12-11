@@ -103,6 +103,7 @@ site_shell = _tool("site_shell")  # the site's one header and footer
 assistants = _tool("assistants")  # every AI app Brickworks connects to, assets/assistants.json
 docs_shots = _tool("docs_shots")  # the pictures of the app and the site, docs-site/pictures/
 site_shots = _tool("site/site_shots")  # the site's pictures of the app, and their stamp (tools/site_shots.sh)
+site_lang = _tool("site_lang")  # the site's words in German, French and Spanish, for the docs' copies
 SHOTS = SRC / "img"  # each made by tools/docs_shots.py, served at /docs/img/
 
 # -- Markdown -----------------------------------------------------------------
@@ -1074,7 +1075,70 @@ ICON_SEARCH = ('<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 2
                '<path d="m20 20-3.5-3.5"/></svg>')
 
 
-def sidebar(nav: list[dict], pages: dict[str, Page], here: Page) -> str:
+# -- the docs in German, French and Spanish -------------------------------------
+# sitewalk 12-10 #6: Docs, in the header and footer of every copy, dropped a
+# German, French or Spanish visitor into a site wholly English, header,
+# search and buttons too, with no word. Each page has a copy at
+# /<code>/docs/<page> (/<code>/docs for the start): its frame (the site's
+# header and footer, the bar, search, the breadcrumb, previous and next,
+# the line under the page) said from web/_lang/<code>.json as the site's
+# copies are (tools/site_lang.py), one line under the breadcrumb that the
+# pages are in English (LANGUAGE_LINE), and the page's own words as written,
+# marked lang="en". Each page names its copies (hreflang), so web/theme.js
+# takes a visitor whose language is German to /de/docs/<page>, and the
+# footer's choice of language goes between them. The docs' words are held
+# out of the frame while it is said (Holes) and put back after.
+
+# The copy's one line, under the breadcrumb.
+LANGUAGE_LINE = "These pages are in English."
+# Words of the frame said whole, a page's title in them: its tab's title.
+TITLED = ("{title} · Brickworks docs", "Brickworks documentation")
+
+
+class Holes:
+    """A copy's frame with the docs' own words held out of it while it is
+    said in the language: each a comment in its place in a run (text), or
+    a letterless mark in an attribute (attr), so no run of the frame is
+    one page's alone. English holds nothing."""
+
+    def __init__(self, code: str = "en") -> None:
+        self.code = code
+        self.held: list[str] = []
+        self.english = "" if code == "en" else ' lang="en"'
+
+    def text(self, fragment: str) -> str:
+        if self.code == "en":
+            return fragment
+        self.held.append(localized(fragment, self.code))
+        return f"<!--held:{len(self.held) - 1}-->"
+
+    def attr(self, value: str) -> str:
+        if self.code == "en":
+            return value
+        self.held.append(value)
+        return f"⟦{len(self.held) - 1}⟧"
+
+    def filled(self, text: str) -> str:
+        text = re.sub(r"<!--held:(\d+)-->", lambda found: self.held[int(found.group(1))], text)
+        return re.sub(r"⟦(\d+)⟧", lambda found: self.held[int(found.group(1))], text)
+
+
+def localized(fragment: str, code: str) -> str:
+    """[fragment]'s links as a copy's are (tools/site_lang.py link): a page
+    with copies to its copy, the docs to theirs, the studio in the language."""
+    return re.sub(r'(<a\b[^>]*?\shref=")([^"]*)(")',
+                  lambda found: found.group(1) + site_lang.link(found.group(2), code, "a", {}) + found.group(3), fragment)
+
+
+def alternates(url: str) -> str:
+    """Where [url] (a docs page's address) is in each language, for a search
+    engine and for web/theme.js, which goes to a visitor's own."""
+    return "\n".join(f'<link rel="alternate" hreflang="{code}" href="{SITE}{at}{url}">'
+                     for code, at in [("en", ""), *((code, f"/{code}") for code in site_lang.LANGUAGES), ("x-default", "")])
+
+
+def sidebar(nav: list[dict], pages: dict[str, Page], here: Page, english: str = "") -> str:
+    """The pages, by group; [english] (' lang="en"') marks their names on a copy."""
     groups = []
     for n, group in enumerate(nav):
         links = []
@@ -1082,68 +1146,100 @@ def sidebar(nav: list[dict], pages: dict[str, Page], here: Page) -> str:
             page = pages[name]
             current = ' aria-current="page"' if page is here else ""
             links.append(f'<li><a href="{page.url}"{current}>{html.escape(page.nav)}</a></li>')
-        groups.append(f'<p class="docs-group" id="g{n}">{html.escape(group["title"])}</p>'
-                      f'<ul aria-labelledby="g{n}">{"".join(links)}</ul>')
+        groups.append(f'<p class="docs-group" id="g{n}"{english}>{html.escape(group["title"])}</p>'
+                      f'<ul aria-labelledby="g{n}"{english}>{"".join(links)}</ul>')
     return "".join(groups)
 
 
-def toc(page: Page) -> str:
+def toc(page: Page, holes: Holes) -> str:
     depth = int(page.meta.get("toc", "3"))
     items = [(lvl, anchor, words) for lvl, anchor, words in page.headings if lvl <= depth]
     if len(items) < 2:
         return ""
     links = "".join(f'<li class="l{lvl}"><a href="#{anchor}">{plain(words)}</a></li>' for lvl, anchor, words in items)
     return (f'<aside class="docs-toc" aria-labelledby="toc-title"><p class="docs-toc-title" id="toc-title">On this page</p>'
-            f'<ul>{links}</ul></aside>')
+            f'{holes.text(f"<ul{holes.english}>{links}</ul>")}</aside>')
 
 
-def pager(order: list[Page], page: Page) -> str:
+def pager(order: list[Page], page: Page, holes: Holes) -> str:
     at = order.index(page)
     parts = []
-    if at > 0:
-        prev = order[at - 1]
-        parts.append(f'<a class="prev" rel="prev" href="{prev.url}"><small>Previous · {html.escape(prev.section)}</small>'
-                     f'<span>{html.escape(prev.nav)}</span></a>')
-    if at + 1 < len(order):
-        nxt = order[at + 1]
-        parts.append(f'<a class="next" rel="next" href="{nxt.url}"><small>Next · {html.escape(nxt.section)}</small>'
-                     f'<span>{html.escape(nxt.nav)}</span></a>')
+    for one, kind, rel, said in ((order[at - 1] if at > 0 else None, "prev", "prev", "Previous"),
+                                 (order[at + 1] if at + 1 < len(order) else None, "next", "next", "Next")):
+        if one is None:
+            continue
+        section = f" · <span{holes.english}>{html.escape(one.section)}</span>" if holes.english else f" · {html.escape(one.section)}"
+        parts.append(f'<a class="{kind}" rel="{rel}" href="{one.url}"><small>{said}{holes.text(section)}</small>'
+                     f'{holes.text(f"<span{holes.english}>{html.escape(one.nav)}</span>")}</a>')
     return f'<nav class="docs-pager" aria-label="Previous and next page">{"".join(parts)}</nav>'
 
 
-def document(nav: list[dict], pages: dict[str, Page], order: list[Page], page: Page) -> str:
+def document(nav: list[dict], pages: dict[str, Page], order: list[Page], page: Page, code: str = "en",
+             words: dict | None = None) -> str:
+    """[page] as served at /docs/<name>, or its copy in [code]'s language
+    (from [words], web/_lang/<code>.json) at /<code>/docs/<name>."""
+    if code == "en":
+        return frame(nav, pages, order, page)[0]
+    words = words if words is not None else site_lang.table(code)
+    text, holes = frame(nav, pages, order, page, code, words)
+    said, missing, broken = site_lang.translated_text(text, "docs.html", code, words)
+    if missing or broken:
+        raise SystemExit(f"docs: the frame of /{code}/docs has no words in web/_lang/{code}.json for "
+                         f"{(missing or broken)[0]!r} (tools/site_lang.py --check)")
+    said = re.sub(r"<!--.*?-->", f"<!-- Made by tools/docs_site.py from docs-site/{page.name}.md, its frame in "
+                  f"{site_lang.LANGUAGES[code]} from web/_lang/{code}.json: edit those, not this. -->", said, count=1, flags=re.S)
+    return holes.filled(said)
+
+
+def frame(nav: list[dict], pages: dict[str, Page], order: list[Page], page: Page, code: str = "en",
+          words: dict | None = None) -> tuple[str, Holes]:
+    """[page] as English serves it; or, for [code], the frame of its copy
+    with its own words held out ([Holes]), to be said in the language."""
     head, header, footer = site_shell.shell()
+    holes = Holes(code)
+    at = "" if code == "en" else f"/{code}"
     title = "Brickworks documentation" if page.name == "index" else f"{page.title} · Brickworks docs"
-    description = html.escape(page.description, quote=True)
+    if code != "en":
+        # The tab's title in the language, the page's own title as written.
+        said = (words or {}).get("pages", {})
+        title = said.get(TITLED[1], TITLED[1]) if page.name == "index" \
+            else said.get(TITLED[0], TITLED[0]).replace("{title}", page.title)
+    description = holes.attr(html.escape(page.description, quote=True))
     crumbs = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="/docs">Docs</a>'
-              + ("" if page.name == "index" else f' <span aria-hidden="true">›</span> {html.escape(page.section)}')
+              + ("" if page.name == "index" else f' <span aria-hidden="true">›</span> '
+                 + holes.text(f"<span{holes.english}>{html.escape(page.section)}</span>" if holes.english
+                              else html.escape(page.section)))
               + "</nav>")
-    lede = f'<p class="lede">{inline(page.description)}</p>' if page.description else ""
+    # A copy's one line: the pages themselves are in English.
+    line = f'\n<p class="docs-lang">{LANGUAGE_LINE}</p>' if code != "en" else ""
+    lede = holes.text(f'<p class="lede">{inline(page.description)}</p>') if page.description else ""
     # The start page opens on its search, as a docs site's front door does.
     # The part of the docs a page is in is its breadcrumb's, not an eyebrow
     # over its title: the site's page head is a title and one line (onecta,
     # 2026-12-06; listkit's one page head, docs/DESIGN_SYSTEM.md).
-    start =(f'<button type="button" class="docs-search-open big" data-docs-search aria-label="Search the docs">{ICON_SEARCH}'
+    start =(f'<button type="button" class="docs-search-open big" data-docs-search aria-label="Search the docs"'
+             f'{f" lang={chr(34)}{code}{chr(34)}" if code != "en" else ""}>{ICON_SEARCH}'
              '<span>Search the docs</span><kbd class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></kbd></button>'
              if page.name == "index" else "")
-    return f"""<!DOCTYPE html>
+    text = f"""<!DOCTYPE html>
 <!-- Made by tools/docs_site.py from docs-site/{page.name}.md: edit that, not this. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <script defer src="/ov/s.js" data-api="https://overlook.technology/e" data-site="ws_3frcuzvdsh" data-exclude="/m/**,/u/**,/c/**,/oauth/**,/admin"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{html.escape(title)}</title>
+<title>{holes.text(html.escape(title))}</title>
 <meta name="description" content="{description}">
-<link rel="canonical" href="{SITE}{page.url}">
+<link rel="canonical" href="{SITE}{at}{page.url}">
+{alternates(page.url)}
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Brickworks">
-<meta property="og:title" content="{html.escape(title, quote=True)}">
+<meta property="og:title" content="{holes.attr(html.escape(title, quote=True))}">
 <meta property="og:description" content="{description}">
-<meta property="og:url" content="{SITE}{page.url}">
+<meta property="og:url" content="{SITE}{at}{page.url}">
 <meta property="og:image" content="{SITE}/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -1165,22 +1261,22 @@ def document(nav: list[dict], pages: dict[str, Page], order: list[Page], page: P
 </div>
 <nav class="docs-side" id="docs-side" aria-label="Documentation">
 <button type="button" class="docs-search-open wide" data-docs-search aria-keyshortcuts="Control+K Meta+K" aria-label="Search the docs">{ICON_SEARCH}<span>Search</span><kbd class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></kbd></button>
-{sidebar(nav, pages, page)}
+{holes.text(sidebar(nav, pages, page, holes.english))}
 </nav>
-<main id="main" class="docs-main" tabindex="-1"{moved_here(page)}>
-{crumbs}
-<article class="docs-article">
+<main id="main" class="docs-main" tabindex="-1"{moved_here(page, at)}>
+{crumbs}{line}
+<article class="docs-article"{holes.english}>
 <header class="docs-head{' start' if page.name == 'index' else ''}">
-<h1>{html.escape(page.title)}</h1>
+<h1>{holes.text(html.escape(page.title))}</h1>
 {lede}
 {start}
 </header>
-{page.html}
+{holes.text(page.html)}
 </article>
 <p class="docs-help">Something missing, or not as the app does it? <a href="https://github.com/Xaxis/brickworks-releases/issues">Say so on GitHub</a>, or see <a href="/faq">the questions people ask</a>.</p>
-{pager(order, page)}
+{pager(order, page, holes)}
 </main>
-{toc(page)}
+{toc(page, holes)}
 </div>
 {footer}
 <dialog class="docs-search" aria-labelledby="docs-search-title">
@@ -1198,6 +1294,31 @@ def document(nav: list[dict], pages: dict[str, Page], order: list[Page], page: P
 </body>
 </html>
 """
+    return text, holes
+
+
+def chrome_words(code: str, words: dict) -> tuple[list[str], list[str], list[str]]:
+    """The words of a docs copy's frame (tools/site_lang.py --check): every
+    English entry it says, those [words] (web/_lang/<code>.json) have no
+    entry for, and those whose entry's markup is not the English's. Read
+    from the start page's frame and another's with all a page can show (a
+    section, previous and next, what is on it)."""
+    start, other, last = Page("index", {"title": "Docs"}, ""), Page("x", {"title": "X"}, ""), Page("y", {"title": "Y"}, "")
+    for one in (start, other, last):
+        one.section = "S"
+    other.headings = [(2, "a", "A"), (2, "b", "B")]
+    order = [start, other, last]
+    nav = [{"title": "S", "pages": [one.name for one in order]}]
+    keys: list[str] = [*TITLED]
+    missing = [key for key in TITLED if key not in words.get("pages", {})]
+    broken: list[str] = []
+    for page in (start, other):
+        text = frame(nav, {one.name: one for one in order}, order, page, code, words)[0]
+        keys += site_lang.Page(text).keys()
+        _, lost, wrong = site_lang.translated_text(text, "docs.html", code, words)
+        missing += lost
+        broken += wrong
+    return list(dict.fromkeys(keys)), list(dict.fromkeys(missing)), list(dict.fromkeys(broken))
 
 
 def search_index(pages: list[Page]) -> list[dict]:
@@ -1226,6 +1347,14 @@ def build(out: Path) -> int:
     for page in pages:
         target = out / "docs.html" if page.name == "index" else docs / f"{page.name}.html"
         target.write_text(document(nav, by_name, pages, page), encoding="utf-8")
+    # And each page's copy in each of the site's languages, /<code>/docs/<page>:
+    # its frame in the language, its words English (Holes).
+    for code in site_lang.LANGUAGES:
+        words = site_lang.table(code)
+        (out / code / "docs").mkdir(parents=True, exist_ok=True)
+        for page in pages:
+            target = out / code / ("docs.html" if page.name == "index" else f"docs/{page.name}.html")
+            target.write_text(document(nav, by_name, pages, page, code, words), encoding="utf-8")
     (docs / "search.json").write_text(json.dumps(search_index(pages), ensure_ascii=False, separators=(",", ":")),
                                       encoding="utf-8")
     (docs / "llms.txt").write_text(llms_txt(nav, pages), encoding="utf-8")
@@ -1452,12 +1581,13 @@ def moved() -> dict[str, str]:
     return {old: new for old, new in found.items() if not old.startswith("$")}
 
 
-def moved_here(page: Page) -> str:
+def moved_here(page: Page, at: str = "") -> str:
     """The attribute that sends a link to a section that moved off [page]
     on to where it went: a fragment never reaches the server, so no 308 can,
     and web/docs.js follows it when the page has no such id. A desktop app
-    already installed opens its panels' old sections (src/ui/docs_pages.gd)."""
-    sections = {old.partition("#")[2]: "/docs/" + new for old, new in moved().items()
+    already installed opens its panels' old sections (src/ui/docs_pages.gd).
+    On a copy, [at] (/de) first: to the copy's page."""
+    sections = {old.partition("#")[2]: f"{at}/docs/" + new for old, new in moved().items()
                 if old.partition("#")[0] == page.name and "#" in old}
     if not sections:
         return ""
