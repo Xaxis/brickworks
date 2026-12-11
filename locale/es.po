@@ -23543,3 +23543,15 @@ msgstr "las piezas en ámbar o rojo están en uniones que cargan la mitad de lo 
 
 msgid "Put away the colours Check stability drew"
 msgstr "Quitar los colores que dibujó Comprobar la estabilidad"
+
+msgid "Your first part"
+msgstr "Tu primera pieza"
+
+msgid "A Brick 2×4 is in your hand: click the baseplate to put it down. Parts has every other part."
+msgstr "Tienes un ladrillo 2×4 en la mano: haz clic en la placa base para ponerlo. En Piezas está cualquier otra pieza."
+
+msgid "A Brick 2×4 is in your hand: tap the baseplate to put it down. Parts has every other part."
+msgstr "Tienes un ladrillo 2×4 en la mano: toca la placa base para ponerlo. En Piezas está cualquier otra pieza."
+
+msgid "Put the brick back"
+msgstr "Devolver el ladrillo"

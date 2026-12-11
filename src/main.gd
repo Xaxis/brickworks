@@ -198,6 +198,10 @@ var start_for_probe: bool = false
 ## The first visit's welcome while it is up (FirstWelcome, a RefCounted
 ## holding its dialog), so a second start never puts up a second.
 var _welcome_shown: RefCounted = null
+## A first part in hand with its card, once the welcome is put away without
+## the door that builds (FirstPart, made then); and when it was answered so.
+var _first_part: Node = null
+var _first_part_asked_ms: int = -1
 ## /app?tour began Build your first model already (_maybe_start).
 var _tour_begun: bool = false
 var _studio_start: Control
@@ -1444,6 +1448,9 @@ func _tell_page_now() -> void:
 		# The studio's first screen (tools/web/studiostart_flow.mjs): what it
 		# shows, and when it held three real things after the studio was up.
 		"studio_start": _start_state(),
+		# The first part's card up (FirstPart): web/tally.js counts it as the
+		# panel first_part, the step before a first part put down.
+		"first_part": _first_part != null and bool(_first_part.call("is_shown")),
 		# What the last 3D model brickified came to, for brickify_flow.mjs.
 		"brickified": _brickify_made.last_summary if _brickify_made != null else "",
 		# The size the panel will lay it at, so a flow knows what it typed was taken.
@@ -2005,6 +2012,9 @@ func _page_controls() -> Dictionary:
 	# A first visit's welcome: its doors while it is up.
 	if _welcome_shown != null:
 		named.merge(_welcome_shown.call("controls_by_name"))
+	# The first part's card, after it: its ×.
+	if _first_part != null:
+		named.merge(_first_part.call("controls_by_name"))
 	if _bin != null:
 		named.merge(_bin.controls_by_name())
 	# The parts' search a person sees, over the bin's names where the studio's
@@ -17829,6 +17839,43 @@ func _welcome() -> void:
 		"controls": use_controls,
 		"controls_now": controls_layer,
 	})
+	var dialog: Variant = _welcome_shown.get("dialog")
+	if dialog is BwDialog:
+		(dialog as BwDialog).answered.connect(_welcome_answered, CONNECT_ONE_SHOT)
+
+
+## The welcome answered. Put away by its × or Escape, or Start from a blank
+## plate: a first part in hand over the bare plate (FirstPart; funnel, 12-10:
+## the plate it left had nothing to say what a click does). A model opened
+## behind it, Open a file and Build your first model have their own way on.
+func _welcome_answered(result: BwDialog.Result) -> void:
+	var chosen: String = str(_welcome_shown.get("chosen")) if _welcome_shown != null else ""
+	_first_part_asked_ms = Time.get_ticks_msec()
+	if chosen == "blank":
+		# Its new plate comes first: offered once the bar has begun it.
+		_bar.started_new.connect(func() -> void: call_deferred("_offer_first_part"), CONNECT_ONE_SHOT)
+	elif chosen.is_empty() and result == BwDialog.Result.DISMISSED:
+		call_deferred("_offer_first_part")
+
+
+## A Brick 2×4 in hand and one card over the plate, while the plate is still
+## bare and the welcome was answered a moment ago (a File › New much later
+## is somebody who knows the way). Full only: Simple has its own tray.
+func _offer_first_part() -> void:
+	if _first_part_asked_ms < 0 or Time.get_ticks_msec() - _first_part_asked_ms > 20000:
+		return
+	_first_part_asked_ms = -1
+	if controls_layer() != &"full" or not _viewing.is_empty() or _store.read_only or _shell == null:
+		return
+	if _shell.first_build != null and _shell.first_build.is_running():
+		return
+	if _builder.history_depth() > 0 or _world.brick_count() > _store.scenery.size():
+		return
+	if _first_part == null:
+		_first_part = Later.make(&"FirstPart") as Node
+		_first_part.set("shell", _shell)
+		add_child(_first_part)
+	_first_part.call("offer")
 
 
 ## StudioStart, made the first time: over the model, under the sign-in screen.

@@ -400,6 +400,9 @@ const PANELS = {
   see_inside: (s) => s.cut?.on, xray: (s) => s.xray > 0, step_playback: (s) => s.playing, reference: (s) => s.reference?.shown,
   minifig: (s) => Boolean(s.bench && Object.keys(s.bench).length), simulate: () => window.brickworksSimulate?.open,
   render: () => window.brickworksRender?.open,
+  // A first visit's brick in hand and its card (src/ui/first_part.gd): the
+  // step between the welcome put away and a first part put down (funnel).
+  first_part: (s) => s.first_part === true,
 };
 const RUN_MS = 6 * 3600 * 1000;
 

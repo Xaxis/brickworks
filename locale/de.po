@@ -23544,3 +23544,15 @@ msgstr "gelbe oder rote Teile sitzen auf Verbindungen, die die Hälfte dessen tr
 
 msgid "Put away the colours Check stability drew"
 msgstr "Die Farben wegräumen, die „Stabilität prüfen“ gezeichnet hat"
+
+msgid "Your first part"
+msgstr "Dein erstes Teil"
+
+msgid "A Brick 2×4 is in your hand: click the baseplate to put it down. Parts has every other part."
+msgstr "Ein Stein 2×4 ist in deiner Hand: Klicke auf die Grundplatte, um ihn abzusetzen. Unter Teile findest du jedes andere Teil."
+
+msgid "A Brick 2×4 is in your hand: tap the baseplate to put it down. Parts has every other part."
+msgstr "Ein Stein 2×4 ist in deiner Hand: Tippe auf die Grundplatte, um ihn abzusetzen. Unter Teile findest du jedes andere Teil."
+
+msgid "Put the brick back"
+msgstr "Den Stein zurücklegen"
