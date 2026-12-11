@@ -86,6 +86,10 @@ const SAMPLES: Array = [16, 32, 64, 128]
 
 var _preview: TextureRect
 var _shown: Image
+## The draft is being drawn ([method _draft]). Its pieces are the draft's
+## even while Render, pressed meanwhile, waits for it with [member _working]
+## already the picture's ([method _start]): [method _on_piece] leaves them.
+var _drafting: bool = false
 var _progress: ProgressBar
 ## The work's words and its bar together (BwProgress): _status and _progress.
 var _meter: BwProgress
@@ -1828,7 +1832,9 @@ func _draft() -> void:
 		tall = PREVIEW.y
 		wide = roundi(float(tall) * aspect)
 	draft.size = Vector2i(maxi(wide, 16), maxi(tall, 16))
+	_drafting = true
 	var image: Image = await renderer.render(world, draft)
+	_drafting = false
 	# Render pressed meanwhile waits for this draft (_start) and is working
 	# now: the draft is shown, and the rest is the render's.
 	var rendering: bool = is_rendering()
@@ -2239,13 +2245,20 @@ func _on_frame(shown: Texture2D, n: int, _of: int) -> void:
 var frames_shown: int = 0
 
 
-## A finished piece of a picture drawn in pieces, shown as it comes.
+## A finished piece of a picture drawn in pieces, shown as it comes, on a
+## card of the pieces' own. Not a piece of the draft: Render pressed while the
+## draft was drawn took the draft's one piece for the picture's and blitted it
+## into the last picture shown, an RGB image (StudioRender keeps an opaque
+## picture in RGB8), so a browser logged "format != p_src->format" at Good and
+## Best (reds13); had the formats agreed, a small draft would have shown in
+## its corner.
 func _on_piece(piece: Image, at: Vector2i) -> void:
-	if _working != "picture" or (piece.get_width() >= settings.size.x
+	if _working != "picture" or _drafting or (piece.get_width() >= settings.size.x
 			and piece.get_height() >= settings.size.y):
 		return
 	var scale: float = float(PREVIEW.x * 2) / float(maxi(settings.size.x, 1))
-	if _shown == null or _shown.get_width() != PREVIEW.x * 2:
+	if _shown == null or _shown.get_width() != PREVIEW.x * 2 \
+			or _shown.get_format() != Image.FORMAT_RGBA8:
 		_shown = Image.create(PREVIEW.x * 2, maxi(roundi(float(settings.size.y) * scale), 1),
 			false, Image.FORMAT_RGBA8)
 	var small: Image = piece.duplicate() as Image
