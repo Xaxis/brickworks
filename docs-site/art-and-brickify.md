@@ -62,7 +62,7 @@ lib:brickify from a collection
 lib:brickify steps
 -->
 
-![The fox brickified on the baseplate in orange, brown, white and black, on a black stand, and the panel saying it is down: 250 parts, buildable in one piece, in 17 steps, with Booklet, BrickLink and Rebrickable, and its × to close it.](/docs/img/art-brickified.webp "The fox, brickified at 24 studs.")
+![The fox brickified on the baseplate in orange, brown, white and black, on a black stand, and the panel saying it is down, under the account button: 250 parts, buildable in one piece, in 17 steps, with Booklet, BrickLink and Rebrickable, Done, and its × to close it.](/docs/img/art-brickified.webp "The fox, brickified at 24 studs.")
 
 ### From a link {#brickify-link}
 

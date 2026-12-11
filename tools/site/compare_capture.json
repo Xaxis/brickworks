@@ -1,68 +1,78 @@
 {
-	"about": "The compare page's three clips (web/compare.html), played in the real app by src/dev/hero_capture_probe.gd and cut by tools/site/hero_capture.py --plan=tools/site/compare_capture.json into web/img/compare-<cut>.{av1,h264}.mp4 and its posters (siteshots, 2026-12-07; they were a browser window filmed in October). A laptop's layout (1280 x 800) at 1.5 pixels a point, cut to 1200 x 750. tabs: three models (a castle, a lighthouse, a tree) open as the studio's own tabs, each brought to the front in turn. stability: Check stability on the tool bar, over a tree; the view turned to show its base. simulate: Simulate mechanism on the orrery, its stop check done (half a second since pre261 5f0ee7d1b; the cut was held until then, its \"Checking where it stops…\" under every take), Play pressed and the planets turned round the Sun beside the panel's years. tools/site_shots.sh takes them with everything else.",
+	"about": "The compare page's three clips (web/compare.html), played in the real app by src/dev/hero_capture_probe.gd and cut by tools/site/hero_capture.py --plan=tools/site/compare_capture.json into web/img/compare-<cut>.{av1,h264}.mp4 and its posters (siteshots, 2026-12-07; they were a browser window filmed in October). A laptop's layout (1280 x 800) at 1.5 pixels a point, cut to 1200 x 750. tabs (held, below): three models (a castle, a lighthouse, a tree) open as the studio's own tabs, each brought to the front in turn. stability: Check stability on the tool bar, over a tree; the view turned to show its base. simulate: Simulate mechanism on the orrery, its stop check done (half a second since pre261 5f0ee7d1b; the cut was held until then, its \"Checking where it stops\u2026\" under every take), Play pressed and the planets turned round the Sun beside the panel's years. tools/site_shots.sh takes them with everything else.",
 	"into": "web/img",
 	"files": "compare-{cut}",
 	"cuts": {
-		"tabs": {
-			"window": "1920x1200",
-			"scale": 1.25,
-			"out": [1200, 750],
-			"bytes": {"av1": 600000, "h264": 600000},
-			"poster": {"segment": "tabs", "at": "end"},
-			"loop_fade": 12,
-			"segments": [
-				{
-					"name": "tabs",
-					"setup": [
-						{"open": "res://models/castle.ldr", "after": 60},
-						{"run": "fit_model", "after": 30},
-						{"call": "open_document"},
-						{"open": "res://models/lighthouse.ldr", "after": 60},
-						{"run": "fit_model", "after": 30},
-						{"call": "open_document"},
-						{"open": "res://models/tree.ldr", "after": 60},
-						{"run": "fit_model", "after": 30},
-						{"call": "_bar.tabs.pick", "args": [0], "after": 40},
-						{"glide": {"xy": [0.5, 0.5]}, "frames": 1}
-					],
-					"steps": [
-						{"frames": 30},
-						{"tap": "_bar.tabs._tabs.1", "frames": 16},
-						{"glide": {"xy": [0.55, 0.55]}, "frames": 30},
-						{"frames": 20},
-						{"tap": "_bar.tabs._tabs.2", "frames": 16},
-						{"glide": {"xy": [0.6, 0.5]}, "frames": 30},
-						{"frames": 20},
-						{"tap": "_bar.tabs._tabs.0", "frames": 16},
-						{"glide": {"xy": [0.5, 0.5]}, "frames": 30},
-						{"frames": 20}
-					],
-					"hold": 10
-				}
-			]
-		},
 		"stability": {
 			"window": "1920x1200",
 			"scale": 1.25,
-			"out": [1200, 750],
-			"bytes": {"av1": 450000, "h264": 450000},
-			"poster": {"segment": "check", "at": "end"},
+			"out": [
+				1200,
+				750
+			],
+			"bytes": {
+				"av1": 450000,
+				"h264": 450000
+			},
+			"poster": {
+				"segment": "check",
+				"at": "end"
+			},
 			"loop_fade": 12,
 			"segments": [
 				{
 					"name": "check",
 					"setup": [
-						{"open": "res://models/tree.ldr", "after": 60},
-						{"run": "fit_model", "after": 40},
-						{"glide": {"xy": [0.55, 0.55]}, "frames": 1}
+						{
+							"open": "res://models/tree.ldr",
+							"after": 60
+						},
+						{
+							"run": "fit_model",
+							"after": 40
+						},
+						{
+							"glide": {
+								"xy": [
+									0.55,
+									0.55
+								]
+							},
+							"frames": 1
+						}
 					],
 					"steps": [
-						{"frames": 20},
-						{"tap": "_frame.tool_bar.#tool_stability", "frames": 20},
-						{"frames": 60},
-						{"glide": {"xy": [0.62, 0.45]}, "frames": 20},
-						{"turn": [-160, 30], "frames": 60, "drag": true, "after": 4},
-						{"frames": 40}
+						{
+							"frames": 20
+						},
+						{
+							"tap": "_frame.tool_bar.#tool_stability",
+							"frames": 20
+						},
+						{
+							"frames": 60
+						},
+						{
+							"glide": {
+								"xy": [
+									0.62,
+									0.45
+								]
+							},
+							"frames": 20
+						},
+						{
+							"turn": [
+								-160,
+								30
+							],
+							"frames": 60,
+							"drag": true,
+							"after": 4
+						},
+						{
+							"frames": 40
+						}
 					],
 					"hold": 10
 				}
@@ -71,30 +81,211 @@
 		"simulate": {
 			"window": "1920x1200",
 			"scale": 1.25,
-			"out": [1200, 750],
-			"bytes": {"av1": 600000, "h264": 600000},
-			"poster": {"segment": "play", "at": "end"},
+			"out": [
+				1200,
+				750
+			],
+			"bytes": {
+				"av1": 600000,
+				"h264": 600000
+			},
+			"poster": {
+				"segment": "play",
+				"at": "end"
+			},
 			"loop_fade": 12,
-			"words_ok": ["a share done"],
+			"words_ok": [
+				"a share done"
+			],
 			"segments": [
 				{
 					"name": "play",
 					"setup": [
-						{"open": "res://models/orrery.ldr", "after": 60},
-						{"run": "fit_model", "after": 40},
-						{"run": "simulate", "after": 60},
-						{"until": "_shell.status.working.visible", "is": false, "within": 300},
-						{"run": "fit_model", "after": 40},
-						{"zoom": 0.65, "frames": 10, "after": 20},
-						{"glide": {"xy": [0.6, 0.6]}, "frames": 1}
+						{
+							"open": "res://models/orrery.ldr",
+							"after": 60
+						},
+						{
+							"run": "fit_model",
+							"after": 40
+						},
+						{
+							"run": "simulate",
+							"after": 60
+						},
+						{
+							"until": "_shell.status.working.visible",
+							"is": false,
+							"within": 300
+						},
+						{
+							"run": "fit_model",
+							"after": 40
+						},
+						{
+							"zoom": 0.65,
+							"frames": 10,
+							"after": 20
+						},
+						{
+							"glide": {
+								"xy": [
+									0.6,
+									0.6
+								]
+							},
+							"frames": 1
+						}
 					],
 					"steps": [
-						{"frames": 10},
-						{"tap": "_simulate._play", "frames": 16},
-						{"glide": {"xy": [0.86, 0.8]}, "frames": 20},
-						{"frames": 190}
+						{
+							"frames": 10
+						},
+						{
+							"tap": "_simulate._play",
+							"frames": 16
+						},
+						{
+							"glide": {
+								"xy": [
+									0.68,
+									0.88
+								]
+							},
+							"frames": 20
+						},
+						{
+							"frames": 190
+						}
 					],
 					"hold": 4
+				}
+			]
+		}
+	},
+	"held": {
+		"why": "Cuts not taken, and their files not asked for, until the app can play them as a selling clip: hero_capture.py and site_shots.py read only cuts. tabs: in this 1920 x 1200 window at 1.25 (1536 points wide) the app bar no longer has room for three short tabs: the castle's is cut to \"Ca...\", the tree's folds into the bar's \"1 more\", and the clip's tap on the third tab finds nothing (shots438, 12-10, pre261 cdd8ec5e3; 12-09's take showed Castle, Lighthou..., Tree side by side). The page keeps 12-09's clip (compare-tabs.av1.mp4, .h264.mp4, -1200.webp, -600.webp) until the bar fits three again. Then move it into cuts, take it (tools/site/hero_capture.py --plan=tools/site/compare_capture.json --only=tabs) and look at it.",
+		"tabs": {
+			"window": "1920x1200",
+			"scale": 1.25,
+			"out": [
+				1200,
+				750
+			],
+			"bytes": {
+				"av1": 600000,
+				"h264": 600000
+			},
+			"poster": {
+				"segment": "tabs",
+				"at": "end"
+			},
+			"loop_fade": 12,
+			"segments": [
+				{
+					"name": "tabs",
+					"setup": [
+						{
+							"open": "res://models/castle.ldr",
+							"after": 60
+						},
+						{
+							"run": "fit_model",
+							"after": 30
+						},
+						{
+							"call": "open_document"
+						},
+						{
+							"open": "res://models/lighthouse.ldr",
+							"after": 60
+						},
+						{
+							"run": "fit_model",
+							"after": 30
+						},
+						{
+							"call": "open_document"
+						},
+						{
+							"open": "res://models/tree.ldr",
+							"after": 60
+						},
+						{
+							"run": "fit_model",
+							"after": 30
+						},
+						{
+							"call": "_bar.tabs.pick",
+							"args": [
+								0
+							],
+							"after": 40
+						},
+						{
+							"glide": {
+								"xy": [
+									0.5,
+									0.5
+								]
+							},
+							"frames": 1
+						}
+					],
+					"steps": [
+						{
+							"frames": 30
+						},
+						{
+							"tap": "_bar.tabs._tabs.1",
+							"frames": 16
+						},
+						{
+							"glide": {
+								"xy": [
+									0.55,
+									0.55
+								]
+							},
+							"frames": 30
+						},
+						{
+							"frames": 20
+						},
+						{
+							"tap": "_bar.tabs._tabs.2",
+							"frames": 16
+						},
+						{
+							"glide": {
+								"xy": [
+									0.6,
+									0.5
+								]
+							},
+							"frames": 30
+						},
+						{
+							"frames": 20
+						},
+						{
+							"tap": "_bar.tabs._tabs.0",
+							"frames": 16
+						},
+						{
+							"glide": {
+								"xy": [
+									0.5,
+									0.5
+								]
+							},
+							"frames": 30
+						},
+						{
+							"frames": 20
+						}
+					],
+					"hold": 10
 				}
 			]
 		}
