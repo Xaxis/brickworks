@@ -122,6 +122,13 @@ def copy(name: str, gallery: str) -> str:
     out = replaced(out, r'<span class="visually-hidden" id="q-said">[^<]*</span>',
                    f'<span class="visually-hidden" id="q-said">{one["label"]}</span>', "search's name")
     out = replaced(out, r'placeholder="Search models, builders, tags"', f'placeholder="{attribute(one["placeholder"])}"', "search's placeholder")
+    # The gallery's one inline script (the head's mark of an address that
+    # asks anything, which keeps its served pick out of the first frame,
+    # seo2) is the front's alone: no copy is served with a pick, and a theme's
+    # own page, drawn from /library by the share function under a policy
+    # with no inline script, would refuse it.
+    out = replaced(out, r'<script>location\.search&&document\.documentElement\.classList\.add\("asked"\)</script>\n', "",
+                   "the pick's inline script")
     # The tab it opens on marked, Top no longer.
     out = replaced(out, r'(<a href="/gallery" data-tab="top") aria-current="page"', lambda found: found.group(1), "Top's mark")
     out = replaced(out, rf'(<a href="[^"]*" data-tab="{one["tab"]}")', lambda found: f'{found.group(1)} aria-current="page"',

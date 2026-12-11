@@ -125,3 +125,28 @@ def test_a_deploy_serves_the_pick_on_the_gallery_alone(tmp_path):
         card = served((tmp_path / code / "gallery.html").read_text(encoding="utf-8"))
         assert f'data-served data-id="{pick["model"]["id"]}"' in card
     assert (tmp_path / "library.html").read_text(encoding="utf-8") == (ROOT / "web/library.html").read_text(encoding="utf-8")
+
+
+def test_an_address_that_asks_anything_never_shows_the_served_pick() -> None:
+    """The pick the gallery is served with is the front's: /gallery?sort=newest and every other address with a
+    query is marked html.asked before the first frame by the head's one inline script, and the pick is hidden under
+    it; the copies of the page carry no such script; the deploy allows that script by its hash alone."""
+    import base64
+    import hashlib
+    script = 'location.search&&document.documentElement.classList.add("asked")'
+    for code in ("", "de", "fr", "es"):
+        page = (ROOT / "web" / code / "gallery.html").read_text(encoding="utf-8")
+        head = page[: page.index("</head>")]
+        assert head.count(f"<script>{script}</script>") == 1, code
+        # Before the sheets and the page's own style, so the first frame already has the mark.
+        assert head.index(f"<script>{script}</script>") < head.index('<link rel="stylesheet"'), code
+        assert "html.asked #pick:has([data-served]) { display: none; }" in head, code
+    for name in ("library.html", "builds.html", "gallery-lists.html", "minifigures.html"):
+        assert "<script>" not in (ROOT / "web" / name).read_text(encoding="utf-8"), name
+    deploy = (ROOT / "tools/deploy.sh").read_text(encoding="utf-8")
+    assert "script-src 'self' ${site_hashes};" in deploy
+    hashed = subprocess.run(["python3", "-c", deploy.split("site_hashes=\"$(python3 - .vercel/output/static <<'PY'\n")[1].split("\nPY\n")[0],
+                             str(ROOT / "web")], capture_output=True, text=True, timeout=60)
+    assert hashed.returncode == 0, hashed.stderr
+    wanted = "'sha256-%s'" % base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    assert hashed.stdout.split() == [wanted], hashed.stdout

@@ -533,7 +533,26 @@ reach="'self' https://overlook.technology https://commons.wikimedia.org https://
 closed="object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 # blob: in the site's connect-src: a model page's In your room writes its GLB
 # in the page and hands <model-viewer> its blob: address (web/room.js).
-site_csp="default-src 'self'; script-src 'self'; worker-src 'self' blob:; connect-src ${reach} blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' blob:; ${closed}"
+# And the hashes of the site's own inline scripts, the pages as served (the
+# app's build and engine, under b/ and e/, have their own): the gallery's
+# one line that marks an address that asks anything before the first frame,
+# so the pick it was served with never shows there (seo2). Any other inline
+# script a page carries is allowed by its bytes alone, never by 'unsafe-inline'.
+site_hashes="$(python3 - .vercel/output/static <<'PY'
+import base64, hashlib, pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+seen = []
+for page in sorted(root.rglob("*.html")):
+    if page.relative_to(root).parts[0] in ("b", "e"):
+        continue
+    for body in re.findall(r"<script>(.*?)</script>", page.read_text(encoding="utf-8", errors="replace"), re.S):
+        made = "'sha256-%s'" % base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
+        if made not in seen:
+            seen.append(made)
+print(" ".join(seen))
+PY
+)" || { echo "deploy FAILED: could not hash the site's inline scripts"; exit 1; }
+site_csp="default-src 'self'; script-src 'self' ${site_hashes}; worker-src 'self' blob:; connect-src ${reach} blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' blob:; ${closed}"
 # The app may be framed by the site's own pages, and only by them: the home
 # page's feed opens the studio in a post (Try it here, web/landing.js
 # tryHere; homefeed, 2026-11-23). Every page of the origin is the site's,
