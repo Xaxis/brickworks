@@ -37,7 +37,7 @@
 ## Skip on the card ends it in one press and it is never offered again
 ## ("first_build" in ShellPrefs: "skipped" or "done"). At the end the house is
 ## the person's own model, saved under [constant MODEL_NAME] by the Save on
-## the card (or kept by that name at a pause, KeepByName, or on leaving the
+## the card (or kept by that name at a pause, keep_by_name.gd, or on leaving the
 ## guide), and the card offers Share it beside Keep building: one press
 ## publishes it by link (Main.share_it) and shows the link with Copy link and
 ## See its page (firstshare, 12-09: not one of 40 people had shared a model).
@@ -859,7 +859,7 @@ func _resume() -> void:
 func _save_it() -> void:
 	if _at != HOUSE.size() or shell.bar == null:
 		return
-	var name: String = KeepByName.free_name(shell.store.title) if not shell.store.has_own_file() \
+	var name: String = ModelStore.free_name(shell.store.title) if not shell.store.has_own_file() \
 		else shell.store.title
 	if await shell.bar.call("save_named", name):
 		_saved = true

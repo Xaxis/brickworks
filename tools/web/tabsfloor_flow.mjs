@@ -11,12 +11,13 @@
 // says whether what is laid is what the floor says (brickworksState.floor_laid, FloorLayer.is_stale).
 //
 // At 1280 x 800, signed out, nothing kept (a first visit's browser):
-//   1. the first visit's model on its plate: its floor said and laid (scenery plates under it);
-//   2. the strip's + : a second tab, shown; its floor laid;
-//   3. the page reloaded: both tabs back, the one shown (the second) on its floor laid;
-//   4. the first tab pressed: its model, read from its kept work now (a tab brought back), on its floor laid
-//      (the plate under it, not a void: before the fix its floor said BASEPLATE and no plate was laid);
-//   5. and back: the first again on its own.
+//   1. the first visit's model (the car, on a grid): its floor said and laid;
+//   2. the strip's + : a second tab on a 32 x 32 baseplate, a Brick 2 x 4 put down on it from Parts; its plate
+//      laid; then the car's tab shown again, so the baseplate's is the one brought back unseen;
+//   3. the page reloaded: both tabs back, the car's shown, on its floor;
+//   4. the brick's tab pressed: its model read from its kept work now (Main._load_journal), the brick back, and
+//      the plate under it, not a grey void (before the fix: BASEPLATE said, 0 plates laid);
+//   5. and back: the car again on its own floor.
 // Pictures <nn>_<stage>.png in --out. Exits 0 when every check passed.
 import { framesDrawn, launch, START_MS } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
@@ -81,7 +82,7 @@ const floorOf = (s) => `${s.floor || "-"}, ${s.scenery ?? "-"} plates laid, laid
 const onItsFloor = (s) => s.floor_laid === true && (!/^BASEPLATE/.test(String(s.floor || "")) || Number(s.scenery) > 0);
 
 try {
-  console.log("== a first visit's model, then a second tab with a part in it");
+  console.log("== a first visit's model, then a second tab with a brick in it");
   await page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 180000 });
   const up = await until(state, (s) => (s.bricks || 0) > 0 && s.floor !== undefined, START_MS / 1000);
   check("the studio came up with a model", Boolean(up));
@@ -94,29 +95,38 @@ try {
   const two = await until(tabs, (t) => (t.titles || []).length === 2 && t.shown === 1, 30);
   check(`2. + made a second tab and shows it (${(two || {}).titles})`, Boolean(two));
   s = await until(state, onItsFloor, 30) || await state();
-  check(`2. the new tab on its floor (${floorOf(s)})`, onItsFloor(s));
+  check(`2. the new tab on its floor (${floorOf(s)})`, onItsFloor(s) && /^BASEPLATE/.test(String(s.floor || "")));
+  // A Brick 2 x 4 from Parts, put down on the plate's middle, as a person puts one down.
+  await press("parts_tile_3001", 30);
+  const room = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+  await pressAt({ x: Math.round(room.w * 0.6), y: Math.round(room.h * 0.55) });
+  const built = await until(state, (now) => (now.bricks || 0) >= 1, 20);
+  check(`2. a brick put down in it (${(built || {}).bricks} parts)`, Boolean(built));
+  await page.keyboard.press("Escape");
   await shot("second_tab");
+  await press("doc_tab_0", 30);
+  await until(tabs, (t) => t.shown === 0, 30);
+  check("2. the car's tab shown again", ((await tabs()).shown) === 0);
 
   console.log("== reloaded");
   // The tabs and their work are kept as they change: a moment for the last to be written.
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(5000);
   await page.reload({ waitUntil: "domcontentloaded", timeout: 180000 });
   const back = await until(tabs, (t) => (t.titles || []).length === 2, START_MS / 1000);
-  check(`3. both tabs back (${(back || {}).titles}), tab ${(back || {}).shown} shown`, Boolean(back));
+  check(`3. both tabs back (${(back || {}).titles}), tab ${(back || {}).shown} shown`, Boolean(back) && back.shown === 0);
   await page.waitForTimeout(Number(args.load || 8000));
   s = await until(state, onItsFloor, 30) || await state();
-  check(`3. the tab shown on its floor (${floorOf(s)})`, onItsFloor(s));
+  check(`3. the car's tab shown on its floor (${floorOf(s)})`, onItsFloor(s));
   await shot("reloaded_shown");
-  const other = back && back.shown === 1 ? 0 : 1;
-  await press(other === 0 ? "doc_tab_0" : "doc_tab_1", 30).catch(async () => press("doc_tab", 30));
-  const switched = await until(tabs, (t) => t.shown === other, 30);
-  check(`4. the other tab pressed and shown ("${(switched || {}).titles?.[other]}")`, Boolean(switched));
-  s = await until(state, (now) => (other !== 0 || (now.bricks || 0) > 0) && onItsFloor(now), 60) || await state();
-  check(`4. its model, read now, on its floor: the plate under it, not a void (${floorOf(s)}, ${s.bricks} parts)`,
-    onItsFloor(s) && (other !== 0 || (s.bricks || 0) > 0));
-  await shot("other_tab_on_its_floor");
-  await press(other === 0 ? "doc_tab_1" : "doc_tab_0", 30).catch(() => {});
-  await until(tabs, (t) => t.shown !== other, 30);
+  await press("doc_tab_1", 30);
+  const switched = await until(tabs, (t) => t.shown === 1, 30);
+  check(`4. the brick's tab pressed and shown ("${(switched || {}).titles?.[1]}")`, Boolean(switched));
+  s = await until(state, (now) => (now.bricks || 0) >= 1 && onItsFloor(now), 60) || await state();
+  check(`4. its model, read now, on its plate, not a grey void (${floorOf(s)}, ${s.bricks} parts)`,
+    onItsFloor(s) && (s.bricks || 0) >= 1 && /^BASEPLATE/.test(String(s.floor || "")) && Number(s.scenery) > 0);
+  await shot("brought_back_on_its_plate");
+  await press("doc_tab_0", 30).catch(() => {});
+  await until(tabs, (t) => t.shown === 0, 30);
   s = await until(state, onItsFloor, 30) || await state();
   check(`5. and back, on its own floor (${floorOf(s)}; the first was "${firstTitle}")`, onItsFloor(s));
   await shot("back");

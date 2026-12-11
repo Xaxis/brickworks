@@ -129,13 +129,6 @@ static func is_guide_house(title: String) -> bool:
 
 
 ## [param base] ([constant NAME] by default), or the first "My build 2",
-## "My build 3"… no saved model has.
+## "My build 3"… no saved model has (ModelStore.free_name).
 static func free_name(base: String = NAME) -> String:
-	var wanted: String = TranslationServer.translate(base)
-	if not FileAccess.file_exists(ModelStore.saved_path(wanted)):
-		return wanted
-	for n: int in range(2, 1000):
-		var tried: String = "%s %d" % [wanted, n]
-		if not FileAccess.file_exists(ModelStore.saved_path(tried)):
-			return tried
-	return ""
+	return ModelStore.free_name(base)
