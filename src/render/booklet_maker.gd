@@ -220,6 +220,7 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 			GpuFence.let_go()
 		return ""
 	plan = steps
+	_lap("planned")
 	planned.emit(steps)
 	_say("Setting out %d steps…" % steps.size(), 0)
 	for index: int in steps.size():
@@ -322,6 +323,7 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 	var entries: Array[Booklet.Entry] = _entries(steps, lots)
 	_find_apart(entries)
 	_pull_out(entries)
+	_lap("entries")
 	var layout := Booklet.Layout.new(entries, 2,
 		int(BookletLooks.booklet(world).get("per_page", 0)), _sheet)
 	var pages: Array[Booklet.Page] = []
@@ -353,6 +355,8 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 			pages.append(page)
 			for entry: Booklet.Entry in page.entries:
 				_adds(entry)
+			if pages.size() == 1:
+				_lap("first page")
 			if dry:
 				continue
 			for entry: Booklet.Entry in page.entries:
@@ -572,6 +576,7 @@ func _part_pictures(stock: Inventory) -> Dictionary:
 			_soon_then(func() -> void: lots[key] = made)
 			continue
 		await _soon(_part_picture.bind(lot, made, extent, from, lots))
+	_lap("parts sized")
 	await _soon(Callable(), 1)
 	await _keep_up(0)
 	return lots
@@ -2099,9 +2104,12 @@ func _soon(work: Callable, most: int = BookletStudio.PICTURE_LANES) -> void:
 ## act gets its frames; Ctrl+K took 80 s to open while the corner shop's
 ## steps were drawn. A render being drawn (StudioRender.drawing) is waited
 ## for the same way. A page laid out by hand ([member only]) is what the
-## person is looking at, and is drawn at once.
+## person is looking at, and is drawn at once. So is a lay-out alone ([member
+## dry]): it draws nothing, and it is the Booklet's page the person just
+## pressed for (PageEditor), which waited out the press itself, 1.5 s of
+## Wake.ACTING_MS, before its parts were sized (reds12).
 func _idle_turn() -> void:
-	while only.is_empty() and (Wake.acting() or StudioRender.drawing > 0) and not _stopped():
+	while only.is_empty() and not dry and (Wake.acting() or StudioRender.drawing > 0) and not _stopped():
 		await get_tree().process_frame
 
 
