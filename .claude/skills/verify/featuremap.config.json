@@ -124,6 +124,20 @@
       "area": "model-io"
     },
     {
+      "kind": "ui",
+      "label": "kept by name at a pause",
+      "entry": "src/ui/keep_by_name.gd",
+      "reach": "/app?start signed out: the Welcome's x, eight parts down, then a pause of 12 s (the bar says My build)",
+      "area": "model-io"
+    },
+    {
+      "kind": "cli",
+      "label": "keep by name probe",
+      "entry": "src/dev/keep_by_name_probe.gd",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh keep_by_name_probe   (windowed, ~2 min; PROBE_SIZE=390x844 a phone; -- --pictures=DIR)",
+      "area": "model-io"
+    },
+    {
       "kind": "lib",
       "label": "ldr read and write",
       "entry": "src/parts/ldr_model.gd",

@@ -18,6 +18,8 @@ Every model you save is kept in this browser and, signed in, with your account, 
 1. Press [[Ctrl+S]] (**File › Save**).
 2. The first time, say what to call the model and press **Save**. A name another saved model has is said under the name as you type it, in any letter case ("tower" is "Tower"'s), and **Save** waits for a name of its own; **Use “Tower 2”** under it takes the next free one.
 
+You need not press Save to keep a new model. Once a model you have not named has eight parts or more and you pause, or turn to another window or tab, Brickworks saves it for you as **My build** (or **My build 2**, never over a model you saved), with no question: the name is in the bar and the tab, the status line says **Kept as “My build” on this device**, and the model is in **File › Open** and in the first screen's **Continue** next time. Each pause after a change keeps it again, until you give it a name or save it yourself; rename it in the bar whenever you like. That first keep brings the one offer a first save brings, in the bell: signed out, to keep it on every device with an account; signed in, to share it with a link.
+
 **File › Save as…** ([[Ctrl+Shift+S]]) saves a copy under a new name, and you go on working in the copy. Every name Brickworks asks for (a saved model's, a step's, a sub-assembly's, a palette's, a render preset's, a saved view's) is asked the same way: the name chosen whole so typing replaces it, **Enter** to keep it, **Esc** to leave it as it was.
 
 A model of a few hundred parts or more is saved in the background: the status bar says **Saving “its name”…** for the moment it takes, and you can go on building, turning the view and dragging parts meanwhile. What is saved is the model as it was when you pressed Save; **Cancel** on the status bar stops it and writes nothing.
@@ -28,6 +30,7 @@ Save never writes over a save it has not seen. If another tab or window, another
 
 <!-- covers
 ui:name asked at the first save
+ui:kept by name at a pause
 lib:the one name question
 lib:save and reopen
 lib:browser keeps the models

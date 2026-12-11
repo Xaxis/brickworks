@@ -2,7 +2,7 @@
 
 Whether what you built is still there tomorrow, and still means the same thing.
 
-<!-- covers: lib:save and reopen, lib:ldr read and write, cli:export a model, ui:seat an old model, ui:picture of the model, ui:parts lists for shops, ui:save dialog on the desktop, cli:save dialog probe, ui:open a studio model, ui:save as a studio model, ui:open an ldd model, ui:3d model export, lib:a session per tab, ui:reload a model saved elsewhere, cli:tabs browser flow, cli:two windows check, ui:new tab or window, cli:new window probe, cli:new tab browser flow, ui:library, cli:library probe, ui:put a model into this one, cli:into model probe, cli:into model review probes, ui:library search, cli:library search probe, cli:library browser flow, lib:model versions, ui:versions of a model, ui:compare with a save, lib:model diff, lib:browser keeps the models, ui:models may be cleared warning, cli:versions probe, cli:empty save probe, cli:autosave paths probe, cli:keep browser flow, lib:models kept with the account, lib:a plan's limit on models kept with the account, api:/api/models, cli:cloud library browser flow, ui:rename or delete saved models, ui:account full offer, cli:desktop cloud probe, ui:name asked at the first save, ui:working model that could not open, cli:unrestored probe, cli:cad task test, cli:round trip probe, cli:fidelity probe, cli:flex skin probe, cli:flexible parts in a browser, cli:carried fetch probe, cli:carried parts at once, cli:worker first run, cli:table race, cli:carried parts in a browser, cli:LDraw files in storage, cli:own copies read as their parts, cli:a line placing a part at no size, cli:empty open probe, ui:open over unsaved work, cli:unsaved open probe, cli:library tab browser flow, cli:open time probe, cli:open list time probe, cli:picklist probe, cli:direct colour probe, cli:print3mf probe, cli:3mf strict reader, ui:each sub-model as its own file, cli:subexport probe, cli:wirekeep probe, cli:open faults probe, cli:askfirst probe, ui:missing and moved parts on open, cli:movedparts probe, cli:movedparts phone probe, cli:mvreview probe, cli:exactsave probe, cli:pasteexact probe, cli:mirrorsave probe -->
+<!-- covers: lib:save and reopen, lib:ldr read and write, cli:export a model, ui:seat an old model, ui:picture of the model, ui:parts lists for shops, ui:save dialog on the desktop, cli:save dialog probe, ui:open a studio model, ui:save as a studio model, ui:open an ldd model, ui:3d model export, lib:a session per tab, ui:reload a model saved elsewhere, cli:tabs browser flow, cli:two windows check, ui:new tab or window, cli:new window probe, cli:new tab browser flow, ui:library, cli:library probe, ui:put a model into this one, cli:into model probe, cli:into model review probes, ui:library search, cli:library search probe, cli:library browser flow, lib:model versions, ui:versions of a model, ui:compare with a save, lib:model diff, lib:browser keeps the models, ui:models may be cleared warning, cli:versions probe, cli:empty save probe, cli:autosave paths probe, cli:keep browser flow, lib:models kept with the account, lib:a plan's limit on models kept with the account, api:/api/models, cli:cloud library browser flow, ui:rename or delete saved models, ui:account full offer, cli:desktop cloud probe, ui:name asked at the first save, ui:working model that could not open, cli:unrestored probe, cli:cad task test, cli:round trip probe, cli:fidelity probe, cli:flex skin probe, cli:flexible parts in a browser, cli:carried fetch probe, cli:carried parts at once, cli:worker first run, cli:table race, cli:carried parts in a browser, cli:LDraw files in storage, cli:own copies read as their parts, cli:a line placing a part at no size, cli:empty open probe, ui:open over unsaved work, cli:unsaved open probe, cli:library tab browser flow, cli:open time probe, cli:open list time probe, cli:picklist probe, cli:direct colour probe, cli:print3mf probe, cli:3mf strict reader, ui:each sub-model as its own file, cli:subexport probe, cli:wirekeep probe, cli:open faults probe, cli:askfirst probe, ui:missing and moved parts on open, cli:movedparts probe, cli:movedparts phone probe, cli:mvreview probe, cli:exactsave probe, cli:pasteexact probe, cli:mirrorsave probe, ui:kept by name at a pause, cli:keep by name probe -->
 
 ## Sub-features
 
@@ -79,6 +79,28 @@ Whether what you built is still there tomorrow, and still means the same thing.
   every file it writes. And `wholekeep_probe`: every sub-model's lines as the
   file had them after each edit; the castle with a part put down changes its
   line and the floor's.
+- `kept by name at a pause` (`src/ui/keep_by_name.gd`, made with the studio
+  by Main; loop1, 2026-12-11): a person's own unnamed model with 8 parts or
+  more, left still 12 s or the window left (focus out), is saved as Save saves it under "My build" ("My
+  build 2"…, never over a saved model) with no question and no chime
+  (`ModelBar.keep_by_name`), the status line saying "Kept as “My build” on
+  this device" (`Main.say_kept`); each pause after a change keeps it again
+  (`ModelBar.keep_again`) while it is that model under that name. Its first
+  save brings the first save's one offer (`Main._offer_share`: a guest's
+  keep offer, an account's Share it). Never for a command line's or a
+  probe's run (`ModelStore.keeps` false) unless the probe sets
+  `Main.keep_for_probe`, nor a driven browser without `?start`, an example,
+  a viewer, Build your first model, a live Build together, a sign-in screen,
+  a question up or parts in hand (`Main.keep_wanted`). The page is told
+  `brickworks:kept` (`ModelStore.KEPT_JS`, never `SAVED_JS`), counted
+  `studio.kept_by_name` (web/tally.js, api/_loop.js changed). Words in
+  de/fr/es. **Check:** `PROBE_SIZE=1280x800 tools/probe.sh keep_by_name_probe`
+  and `PROBE_SIZE=390x844` (windowed): a stranger's eight parts kept as "My
+  build" (bar, file, status, keep offer in the bell, nothing unsaved); two
+  more kept again (file holds ten); signed in, a new model kept as "My build
+  2" with Share it offered; keep_for_probe off keeps nothing. In a browser,
+  bench/results/loop1-2026-12-11/walk.mjs (ana/ben/cy) on a local export with
+  the relay.
 - `working model that could not open` (`ModelStore.restore`,
   `src/ui/restore_notice.gd`): at start-up a working model none of whose parts
   can be had (not in this build's catalogue, or not LDraw) is kept as it was,
