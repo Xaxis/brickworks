@@ -68,6 +68,7 @@ func _run() -> void:
 	_doubtful()
 	_worm()
 	await _orrery()
+	_parallel()
 	_ring()
 	_chain()
 	_gearbox()
@@ -357,6 +358,51 @@ func _orrery() -> void:
 	# One Earth year is 1/1.4 of a crank turn; draw two of them.
 	await _draw("orrery", model, kit.colours, 24, TAU / 1.4 * 2.0 / 24.0, crank,
 		[[earth_arm, 1.4, "Earth's arm"], [mars_arm, 20.0 / 28.0, "Mars's arm"]])
+
+
+## A tellurion's arm: an 8 held still at the middle, an arm turning round it
+## that carries an 8 meshing it and a second 8 beyond, so the last one
+## keeps its line (it turns not at all against the frame) while the arm
+## carries it round, as a tellurion keeps the Earth's axis pointing one way
+## all year. It goes round all the same: Simulate once left it where it
+## stood, since it never turns, and the arm swept through it.
+func _parallel() -> void:
+	print("  a tellurion's parallel arm: the last 8 keeps its line and still goes round")
+	var kit := Kit.new(_library)
+	var up := _turn_z_to(Y)
+	var upright := _turn_x_to(Y)
+	var shaft: int = kit.add("3706", Transform3D(upright, Vector3(0, 30, 0)), 0)
+	var sun: int = kit.add("3647", Transform3D(up, Vector3(0, 20, 0)), 14)
+	kit.held = [shaft, sun]
+	# The arm: a beam whose first hole turns on the shaft, its others along z.
+	var arm: int = kit.add("32524", Transform3D(Basis.IDENTITY, Vector3(0, 40, 60)), 4)
+	kit.add("3705", Transform3D(upright, Vector3(0, 30, 20)), 0)
+	kit.add("3647", Transform3D(up, Vector3(0, 20, 20)), 71)
+	kit.add("3705", Transform3D(upright, Vector3(0, 30, 40)), 0)
+	var earth: int = kit.add("3647", Transform3D(up, Vector3(0, 20, 40)), 1)
+	var model: Mechanism = kit.build()
+	var result: Dictionary = model.solve({model.body_of(arm): 1.0})
+	_check("it turns from the arm through two meshes (%s; %s)" % [result["said"], model.couplings_said()],
+		result["ok"] and model.couplings.size() == 2)
+	var body: int = model.body_of(earth)
+	_check("the last 8 keeps its line: it turns %.6f against the frame" % model.spin(body, Y),
+		absf(model.spin(body, Y)) < 1e-6)
+	_check("and moves all the same, carried round", model.moves(body, Simulation.STILL))
+	_check("the frame does not move", not model.moves(model.ground, Simulation.STILL))
+	# As Simulate reads and turns it: the parts it shows and sweeps for meets.
+	var bricks: Array = []
+	var held: Dictionary = {}
+	for entry: Dictionary in kit.list:
+		bricks.append(BrickWorld.Brick.new(int(entry["key"]), str(entry["part"]), 71, entry["at"]))
+		if kit.held.has(int(entry["key"])):
+			held[int(entry["key"])] = true
+	var read: Simulation = Simulation.read(bricks, _library, held)
+	read.drive(read.model.body_of(arm))
+	var at: Dictionary = read.placed(0.25)
+	var went: float = ((at.get(earth, Transform3D.IDENTITY) as Transform3D).origin
+		- (read.model.rest[earth] as Transform3D).origin).length() if at.has(earth) else 0.0
+	_check("Simulate moves it a quarter turn round with the arm (%.1f LDU, 56.6 for a radius of 40)"
+		% went, read.moving.has(earth) and absf(went - 40.0 * sqrt(2.0)) < 0.5)
 
 
 ## The four quarter rings stand still, a 12 tooth double bevel inside them

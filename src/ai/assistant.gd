@@ -4108,9 +4108,14 @@ func _tool_answer(block: Dictionary, by: Builder.Intent) -> Variant:
 					+ "edit_selection the same change without check_only to make it.")
 			# The "before" the panel shows, if nothing has drawn it yet: a
 			# session may change a selection without reading it first.
-			if scoped and focus.before == null and ModelShot.possible():
+			# The checks above wait (a castle's is half a minute on a loaded
+			# box), and anything may let the selection go meanwhile: read
+			# focus afresh after every wait, never as it was when scoped was.
+			if scoped and focus != null and focus.before == null and ModelShot.possible():
 				_ensure_shot().highlight = {}
-				focus.before = await _shot.take(world, "corner", scenery, focus.region)
+				var before: Image = await _shot.take(world, "corner", scenery, focus.region)
+				if focus != null:
+					focus.before = before
 			# No wait from here to the edit's last part. Asked of a model no
 			# longer open (another opened, New, Clear or a restore while it was
 			# checked): refused, nothing of it lands, and the person is told
@@ -4120,6 +4125,13 @@ func _tool_answer(block: Dictionary, by: Builder.Intent) -> Variant:
 			if not by.admitted():
 				progress.emit("tried a change on a model no longer open")
 				return "Not applied: %s" % ModelDocument.last_refusal
+			# About a selection let go of while it was checked (the chip
+			# taken off, its parts gone): nothing of it lands either, since
+			# what it would land is about that selection (focus.followed).
+			if scoped and not _focus_alive():
+				progress.emit("tried a change on a selection no longer there")
+				return ("Not applied: the selection it was about was let go of while it was "
+					+ "checked. Select the parts again and ask once more.")
 			var plan: Array = _edit_plan(edited)
 			var moved_on: String = _changed_since_read(edited, plan)
 			if not moved_on.is_empty():
@@ -4166,15 +4178,17 @@ func _tool_answer(block: Dictionary, by: Builder.Intent) -> Variant:
 					return CommandSocket.refused_answer(_focus_refused)
 				# Counted and judged as the copies that followed it left the
 				# model, which the words after it name.
-				said = str(recounted(said, focus.followed, world.brick_count() - had, false))
+				# Read once, before the wait below can let the selection go.
+				var followed: int = focus.followed
+				said = str(recounted(said, followed, world.brick_count() - had, false))
 				var judged: Dictionary = _judged_said
 				_judged_said = {}
-				if focus.followed > 0:
+				if followed > 0:
 					said = str(await _judged_again(said, judged, false))
 				# What held is known for the edit as it landed; copies that
 				# followed it are new parts, and asked about afresh.
 				_hanging_before = [world.revision] + _hanging_after \
-					if focus.followed == 0 else []
+					if followed == 0 else []
 				return await _focus_answer(said, words)
 			# A pass laying its own proposal shows one picture of all of it
 			# afterwards (SurfacePass): a picture per edit is time thrown away.
@@ -25302,12 +25316,15 @@ func selection_said() -> Variant:
 	var words: String = _focus_words()
 	if not ModelShot.possible():
 		return words
-	_ensure_shot().highlight = focus.ids.duplicate()
-	var close: Image = await _shot.take(world, "corner", scenery, focus.region)
+	# The selection said, kept across the pictures' waits, which may let
+	# [member focus] go (unfocus) meanwhile.
+	var scope: SelectionScope = focus
+	_ensure_shot().highlight = scope.ids.duplicate()
+	var close: Image = await _shot.take(world, "corner", scenery, scope.region)
 	var whole: Image = await _shot.take(world, "corner", scenery)
 	_shot.highlight = {}
-	if focus.before == null:
-		focus.before = await _shot.take(world, "corner", scenery, focus.region)
+	if scope.before == null:
+		scope.before = await _shot.take(world, "corner", scenery, scope.region)
 	var blocks: Array = [{"type": "text", "text": words}]
 	for pair: Array in [[close, "Close up, from the corner, the selection in magenta (only in "
 			+ "the picture: they are the colours listed):"],
@@ -26431,13 +26448,16 @@ func recounted(answer: Variant, followed: int, more: int, named: bool = true) ->
 ## room as it now is in its own colours, the picture the panel shows
 ## beside the one from before.
 func _focus_answer(said: String, words: String) -> Variant:
+	# The selection the edit landed in, kept across the picture's wait, which
+	# may let [member focus] go (unfocus) before the answer is written.
+	var scope: SelectionScope = focus
 	var after: Image = null
 	if ModelShot.possible():
 		_ensure_shot().highlight = {}
-		after = await _shot.take(world, "corner", scenery, focus.region)
-	focus_edited.emit(words, focus.before, after)
+		after = await _shot.take(world, "corner", scenery, scope.region)
+	focus_edited.emit(words, scope.before, after)
 	var numbers := PackedStringArray()
-	for brick_id: Variant in focus.ids:
+	for brick_id: Variant in scope.ids:
 		numbers.append(str(brick_id))
 	var text: String = ("%s Changed: %s. One undo takes the whole request back. "
 		% [said, words] + "The selection is now #%s." % ", #".join(numbers))

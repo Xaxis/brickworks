@@ -230,11 +230,13 @@ func _unhide(path: String, file: Restepped, now: Dictionary) -> Dictionary:
 		file.text()
 		var line: int = -1
 		var number: int = -1
+		var hidden_id: int = 0
 		for hidden_at: Array in now["hidden"]:
 			var at: int = _hidden_line(now, int(hidden_at[0]), int(hidden_at[1]), file)
 			if not asked.has(at):
 				line = at
 				number = int(hidden_at[0])
+				hidden_id = int(hidden_at[1])
 				break
 		if line < 0 and number < 0:
 			break
@@ -263,6 +265,10 @@ func _unhide(path: String, file: Restepped, now: Dictionary) -> Dictionary:
 				best_measure = tried
 		if best < 0:
 			file.block[line] = own
+			var grouped: Dictionary = await _unhide_with_holders(line, own, number, hidden_id, now, file)
+			if not grouped.is_empty():
+				now = grouped
+				continue
 			print("  hidden: line %d (%s, %s step %d), in sight in no earlier step where it is held"
 				% [line + 1, file.lines[line].strip_edges(), file.section_name(line), own + 1])
 			continue
@@ -273,6 +279,75 @@ func _unhide(path: String, file: Restepped, now: Dictionary) -> Dictionary:
 			(now["floats"] as Array).size(), (now["hidden"] as Array).size()])
 	# The measure of the file as written now (the text the lines map to).
 	return await _measure(file.text())
+
+
+## The most lines moved with a hidden one (a figure is eleven), so a part
+## never drags a wall's worth of the model with it.
+const WITH_HOLDERS := 16
+
+
+## A hidden part that no earlier step shows where it is held, because what
+## holds it went down after the walls round it (the corner shop's shopkeeper:
+## the head on a torso put in the shop after its walls; reds14): moved earlier
+## together with what it rests on in its own section (the planner's reading,
+## as step_support_probe judges a step: Node2.boxed and the studs that carry
+## it), down to what is already there by the step tried, to the latest
+## earlier step where none of them is hidden or in the air and fewer are
+## hidden overall. Never by Tested's near alone: it does not join a head to
+## its torso, so a head went down floating ten steps before its body, which
+## the steps test let pass as a sub-assembly built in the hand. Tried a step at
+## a time from the one before its own. The measure of [param file] as it is
+## left, {} when no step does and nothing moved.
+func _unhide_with_holders(line: int, own: int, number: int, id: int, now: Dictionary,
+		file: Restepped) -> Dictionary:
+	var depth: int = _depth_of(now, number, id)
+	var section: int = file.section_of[line]
+	# What rests on what is the model's shape, the same whatever the steps:
+	# read once, by line, from a measure of the file as it stands.
+	var shaped: Dictionary = await _measure(file.text(), true)
+	var line_of: Dictionary = {}        # id in [shaped] -> its line in this section
+	for other: Variant in shaped["origin"]:
+		var at: int = _at_depth(shaped, int(other), depth, file)
+		if at >= 0 and file.block.has(at) and file.section_of[at] == section:
+			line_of[int(other)] = at
+	var rests_on: Dictionary = {}       # line -> the lines it rests on
+	for other: int in line_of:
+		var under: Array = []
+		for below: int in (shaped["needs"] as Dictionary).get(other, PackedInt64Array()):
+			if line_of.has(below):
+				under.append(int(line_of[below]))
+		rests_on[int(line_of[other])] = under
+	for to: int in range(own - 1, -1, -1):
+		# The hidden part and everything under it, through what each rests
+		# on, put down after [param to].
+		var group: Dictionary = {line: true}
+		var queue: Array = [line]
+		while not queue.is_empty() and group.size() <= WITH_HOLDERS:
+			var here: int = queue.pop_back()
+			for at: int in rests_on.get(here, []):
+				if not group.has(at) and int(file.block[at]) > to:
+					group[at] = true
+					queue.append(at)
+		if group.size() > WITH_HOLDERS:
+			return {}
+		var was: Dictionary = {}
+		for at: int in group:
+			was[at] = int(file.block[at])
+			file.block[at] = to
+		var tried: Dictionary = await _measure(file.text())
+		var ok: bool = (tried["floats"] as Array).size() <= (now["floats"] as Array).size() \
+			and (tried["hidden"] as Array).size() < (now["hidden"] as Array).size()
+		for at: int in group:
+			var flags: Array = _flags_of(tried, at, file)
+			ok = ok and not bool(flags[0]) and not bool(flags[1])
+		if ok:
+			print("  hidden: line %d (%s, %s) from step %d to %d with %d it rests on, in sight there; now %d in the air, %d hidden"
+				% [line + 1, file.lines[line].strip_edges(), file.section_name(line), own + 1, to + 1,
+				group.size() - 1, (tried["floats"] as Array).size(), (tried["hidden"] as Array).size()])
+			return tried
+		for at: int in was:
+			file.block[at] = was[at]
+	return {}
 
 
 ## The line of the file placing what step [param number] hid, whose first
@@ -325,9 +400,13 @@ func _reopened(path: String, into: String, made: String, measured: Dictionary) -
 	var same: int = 0
 	for n: int in mini(opened.size(), (measured["plan"] as Array).size()):
 		same += 1 if opened[n] == measured["plan"][n] else 0
+	# An author's steps (AUTHORED_STEPS: the shop, the owl) open as the
+	# author's, never as the app's own saved ones (steps_own), and are kept.
+	var authored: bool = made.contains(LdrModel.AUTHORED_META)
 	_check("%s: opened, its steps its own (%s), %d of %d steps the ones measured (%d)"
-		% [path, _world.steps_own, same, opened.size(), (measured["plan"] as Array).size()],
-		_world.steps_own and same == opened.size() and opened.size() == (measured["plan"] as Array).size())
+		% [path, "the author's" if authored else str(_world.steps_own), same, opened.size(),
+		(measured["plan"] as Array).size()],
+		(_world.steps_own or authored) and same == opened.size() and opened.size() == (measured["plan"] as Array).size())
 	var shared: Array = await _shared_count(made)
 	_check("%s: the share's steps test, %d in the air, %d hidden" % [path, shared[0], shared[1]],
 		shared[0] == (measured["floats"] as Array).size())
@@ -359,7 +438,7 @@ func _reopened(path: String, into: String, made: String, measured: Dictionary) -
 ## "hidden": [step number, id], "origin": id -> the lines placing it
 ## (Placement.origin), "took": step number -> [[section, ids]...], "plan":
 ## each step's origins}.
-func _measure(text: String) -> Dictionary:
+func _measure(text: String, with_needs: bool = false) -> Dictionary:
 	var model: LdrModel = LdrModel.parse(text, "model")
 	var world := BrickWorld.new()
 	world.library = _library
@@ -426,9 +505,50 @@ func _measure(text: String) -> Dictionary:
 			(took[step.number] as Array).append([section, thing])
 		test.take(step, things)
 	test.finish()
+	# What each part rests on, as the planner reads it and step_support_probe
+	# judges a step by (Node2.boxed, and the parts whose studs carry it): a
+	# figure's head rests on its torso, which Tested's near does not join.
+	var needs: Dictionary = {}
+	if with_needs:
+		var nodes: Array[Instructions.Node2] = Instructions._survey(world, _library, {})
+		Instructions._find_supports(nodes, world, _library)
+		Instructions._find_joints(nodes, world, _library)
+		Instructions._tidy_needs(nodes)
+		for node: Instructions.Node2 in nodes:
+			needs[node.id] = PackedInt64Array(node.boxed)
+		for node: Instructions.Node2 in nodes:
+			for other: int in node.carries:
+				if needs.has(other):
+					var mine: PackedInt64Array = needs[other]
+					mine.append(node.id)
+					needs[other] = mine
+		# And what is right under its foot by the parts' boxes, which neither
+		# reading joins for a figure: a head on its torso, a torso on its
+		# hips. Moved to step 1 on neither, a head stood alone in the air in
+		# the first step, which the steps test takes as standing wherever it is.
+		var boxes: Dictionary = {}
+		for brick: BrickWorld.Brick in bricks:
+			boxes[brick.id] = brick.transform * _library.mesh_for(brick.part_id).bounds
+		for id: int in boxes:
+			var box: AABB = boxes[id]
+			var foot: AABB = box.grow(-1.0)
+			var mine: PackedInt64Array = needs.get(id, PackedInt64Array())
+			for other: int in boxes:
+				var under: AABB = boxes[other]
+				# The world's y is up: under it, its top within a stud's height
+				# of this one's foot (a head sits over its torso's neck stud),
+				# never above this one's top (hair round a head holds nothing
+				# up), and its own foot below this one's.
+				if other != id and under.end.y <= box.end.y \
+						and under.end.y >= box.position.y - 4.0 and under.position.y < box.position.y - 1.0 \
+						and under.position.x < foot.end.x and under.end.x > foot.position.x \
+						and under.position.z < foot.end.z and under.end.z > foot.position.z \
+						and not mine.has(other):
+					mine.append(other)
+			needs[id] = mine
 	world.queue_free()
 	return {"floats": test.floating, "hidden": test.hidden, "origin": origin, "took": took,
-		"plan": plan, "near": holding["near"]}
+		"plan": plan, "near": holding["near"], "needs": needs}
 
 
 ## The line in the file of what step [param number] put down in the air

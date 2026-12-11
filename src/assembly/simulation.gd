@@ -795,7 +795,7 @@ func drive(body: int, loops_now: bool = true) -> Dictionary:
 	turning.sort_custom(func(a: int, b: int) -> bool:
 		return absf(float(rates[a])) > absf(float(rates[b])))
 	for one: int in model.bodies:
-		if not model.is_frame(one) and not model.floating.has(one) and model.omega(one).length() > STILL:
+		if not model.is_frame(one) and not model.floating.has(one) and model.moves(one, STILL):
 			moving.append_array(model.bodies[one])
 	_take_hold(body)
 	if grab == null:
@@ -899,7 +899,7 @@ func _hold_begin(driver_body: int) -> void:
 	var by_gears: Dictionary = {}   ## brick id -> true
 	var undecided: Array = solved.get("free", [])
 	for one: int in model.bodies:
-		if not undecided.has(one) and not model.is_frame(one) and model.omega(one).length() > STILL:
+		if not undecided.has(one) and not model.is_frame(one) and model.moves(one, STILL):
 			for key: int in model.bodies[one]:
 				by_gears[key] = true
 	_hold_plan["asked"] = asked

@@ -2073,7 +2073,16 @@ picture the assistant is shown.
   only by parts in the air with it, and they by another sub-model's (the
   sports car's 23). A part hidden behind what its section built before it
   goes earlier, to the latest step where it is in sight and held (`_unhide`,
-  by halves; the castle's two floor plates, so it is Tested, keepfix). `Instructions.plan(...,
+  by halves; the castle's two floor plates, so it is Tested, keepfix); one held
+  by what went down after the walls round it goes earlier with what it rests
+  on, at most 16 lines (`_unhide_with_holders`: the planner's needs and, by
+  the boxes, what is right under its foot, so a head goes with its torso and
+  never floats into step 1, which the steps test excuses; the corner shop's
+  shopkeeper and two stacked 1×1 plates: its 37 hidden to 0, and the owl's 3,
+  reds14). The shop's two crowded steps then split by hand, floor, figure, the
+  rest, and the shop's interior by level: 132 steps, at most 12 parts a step,
+  Tested (`step_support_probe -- --only=corner_shop --tested`). An author's steps (`AUTHORED_STEPS`) open as the
+  author's, not as `steps_own`. `Instructions.plan(...,
   authored=true)` groups by those steps (`_authored_plan`; on Timeline and a
   share, `plan_paced`, what holds what is read a slice at a time, as for a
   worked-out plan: in one go the Wizard's Tower's own steps held a frame for
@@ -5144,6 +5153,11 @@ node tools/web/render_flow.mjs --url=<preview>/app --bypass=$VERCEL_BYPASS --out
 # (also: a crane opened from a file with a motion in its head, rendered from
 # Animation framed on what moves: "<model> Turn the turret.webp", 25 frames,
 # decoded at 1280x720; tools/release/preview_checks.sh runs it as `render`)
+# Any engine or script error fails it and is said where it lands, between the
+# steps, with the lines Godot prints after it. To have its GDScript caller
+# too, export with debug/settings/gdscript/always_track_call_stacks=true in
+# project.godot (not committed): that is how reds13 found the draft's piece
+# blitted into the last picture ("format != p_src->format" at Good and Best).
 # File, Render's Animation pressed as a person presses it
 # (src/dev/motions_render_probe.gd): 1484-1's doors as I see it and framed
 # on what moves (every frame, frames that differ where the doors move, the

@@ -288,7 +288,9 @@ if (app.status !== 200) {
       fail(`${whose} policy does not let the visit counter report`);
     }
   }
-  if (!/^default-src 'self'; script-src 'self';/.test(siteCsp)) fail(`the site's policy is not its own: ${siteCsp.slice(0, 120)}`);
+  // Its own scripts, and an inline one only by its hash (the gallery's head line that marks an asked address
+  // before the first frame, 44c51aef8): never 'unsafe-inline' or a script from elsewhere.
+  if (!/^default-src 'self'; script-src 'self'( 'sha256-[A-Za-z0-9+\/]+=*')*;/.test(siteCsp)) fail(`the site's policy is not its own: ${siteCsp.slice(0, 120)}`);
   // The providers a person's own key goes to, straight from the app.
   for (const host of ["https://api.anthropic.com", "https://api.openai.com",
       "https://generativelanguage.googleapis.com", "https://openrouter.ai", "https://api.mistral.ai"]) {

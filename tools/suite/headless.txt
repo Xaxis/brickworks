@@ -121,6 +121,7 @@ tested
 new_window
 best_of_two
 selection_fit
+selection_gone
 swing_bound
 table_race:--tries=8
 technic_hand

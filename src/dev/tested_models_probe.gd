@@ -83,7 +83,8 @@ func _run() -> void:
 	_ok(Tested.passed(tiled), "two bricks stacked with a tile on top are Tested: %s" % _why(tiled, "whole"))
 	var resting: Dictionary = await _test(_model("resting", stack + [[["3004", 2, Vector3(-20, -56, -10)]]]))
 	print("  %s" % _said(resting))
-	_ok(not Tested.passed(resting) and _why(resting, "whole").contains("Brick 1 x 2 rests on Tile 1 x 2"),
+	# Names as the app spells them (PartWords.english: "Brick 1×2").
+	_ok(not Tested.passed(resting) and _why(resting, "whole").contains(PartWords.english("Brick 1 x 2 rests on Tile 1 x 2")),
 		"...a 1 x 2 brick resting on the tile is not, and says what it rests on: %s" % _why(resting, "whole"))
 	var two: Dictionary = await _test(_model("two", stack.slice(0, 2)
 		+ [[["3001", 4, Vector3(200, 0, 0)]], [["3001", 1, Vector3(200, -24, 0)]]]))
@@ -93,7 +94,8 @@ func _run() -> void:
 	var leant: Dictionary = await _test(_model("against", stack.slice(0, 2)
 		+ [[["4073", 14, Vector3(50, 16, 0)]]]))
 	print("  %s" % _said(leant))
-	_ok(not Tested.passed(leant) and _why(leant, "whole").contains("Plate 1 x 1 Round stands against Brick 2 x 4"),
+	_ok(not Tested.passed(leant) and _why(leant, "whole").contains(
+			PartWords.english("Plate 1 x 1 Round stands against Brick 2 x 4")),
 		"...a round plate left on the floor against the stack is not: %s" % _why(leant, "whole"))
 	# As exact_probe stands it, outline161 model-078's.
 	var rim: Dictionary = await _test(_model("rim", [[["11213", 71, Vector3(80, -8, -100)]],
@@ -106,7 +108,8 @@ func _run() -> void:
 	var filed: String = FileAccess.get_file_as_string(AMBULANCE)
 	var ambulance: Dictionary = await _test(filed)
 	print("  %s" % _said(ambulance))
-	_ok(_why(ambulance, "whole") == "1 pair of parts passes into each other: Plate 1 x 6 into Plate 1 x 2 by 8 LDU",
+	_ok(_why(ambulance, "whole") == PartWords.english(
+			"1 pair of parts passes into each other: Plate 1 x 6 into Plate 1 x 2 by 8 LDU"),
 		"6680-1's figures and stretcher are builds of their own; its file puts a 1 x 2 plate inside a 1 x 6 one: %s"
 		% _why(ambulance, "whole"))
 	_ok(filed.contains(MISPLACED), "...the plate's line is in the file as filed")

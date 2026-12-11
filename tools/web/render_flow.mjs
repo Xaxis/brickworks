@@ -83,11 +83,29 @@ const context = await browser.newContext({ viewport: { width: 1400, height: 900 
 const page = await context.newPage();
 page.choosers = [];
 page.on("filechooser", (chooser) => page.choosers.push(chooser));
+// An error is also said as it lands, between the steps' lines, with the
+// indented lines Godot prints after it (where in the engine, and the
+// script's calls when the build tracks them): uxfixR's "format !=
+// p_src->format" came with no step and no caller (reds13).
 const errors = [];
-page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
+let errorTail = 0;
+page.on("pageerror", (e) => {
+  errors.push(String(e).slice(0, 200));
+  console.log(`      (page error: ${String(e).slice(0, 300)})`);
+});
 page.on("console", (m) => {
-  if (/SCRIPT ERROR|Parse Error|ERROR:/.test(m.text())) errors.push(m.text().slice(0, 200));
-  if (/^render: /.test(m.text())) console.log(`      (${m.text()})`);
+  const text = m.text();
+  if (/SCRIPT ERROR|Parse Error|ERROR:/.test(text)) {
+    errors.push(text.slice(0, 200));
+    console.log(`      (${text.slice(0, 1500)})`);
+    errorTail = 16;
+  } else if (errorTail > 0 && /^\s/.test(text)) {
+    console.log(`      (${text.slice(0, 300)})`);
+    errorTail -= 1;
+  } else {
+    errorTail = 0;
+  }
+  if (/^render: /.test(text)) console.log(`      (${text})`);
 });
 let failed = 0;
 // The page's longest wait before the Hero's step, whose own is a fact of its own (below).
