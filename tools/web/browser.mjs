@@ -780,8 +780,24 @@ export async function chooseAssistant(page, on) {
       if (view) await page.mouse.click(view.x, view.y);
     }
     // Settings open on another of its sections (panels, 12-06): its
-    // Assistant row in the list, as a person picks it.
-    const row = (await named()).settings_section_assistant;
+    // Assistant row in the list, as a person picks it: scrolled into the
+    // list's sight first where the list cuts it off (clipped, as the app
+    // says). On a phone on its side Settings' sections list shows five rows,
+    // Assistant the sixth half under its foot, and a click at the row's
+    // middle met the dialog's edge: the assistant was never turned on and
+    // Settings stayed over the model (fit_check 844 x 390, reds12).
+    let row = (await named()).settings_section_assistant;
+    for (let n = 0; row && row.clipped && row.list && n < 8; n++) {
+      await page.mouse.move(row.list.x, row.list.y);
+      await page.mouse.wheel(0, row.y - row.list.y);
+      await page.waitForTimeout(500);
+      let still = null;
+      for (let wait = 0; wait < 12 && !still; wait++) {
+        still = (await named()).settings_section_assistant;
+        if (!still) await page.waitForTimeout(250);
+      }
+      row = still;
+    }
     if (row) await page.mouse.click(row.x, row.y);
     else if (tries % 8 === 0) await page.keyboard.press("Comma");
     await page.waitForTimeout(500);
