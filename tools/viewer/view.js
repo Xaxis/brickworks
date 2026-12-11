@@ -494,19 +494,30 @@ export class View {
         });
       }
       if (pass === 2) break;
-      // The box in the middle of the frame as it is first seen.
-      const { back, right, up } = axes(0);
+      // The box in the middle of the frame as it is first seen. Turning,
+      // the point it turns about stays on the model's own upright axis,
+      // only raised or lowered to the middle of what every turn sees: moved
+      // across to the middle of the first view, the model swung from side to
+      // side of a link's clip as it turned, and drifted to a corner of it
+      // (uxfixZ: the house at half a turn sat at the frame's right edge).
       const across = [Infinity, -Infinity];
       const high = [Infinity, -Infinity];
-      corners(centre, (v) => {
-        const d = distance - v.dot(back);
-        const x = v.dot(right) / d;
-        const y = v.dot(up) / d;
-        across[0] = Math.min(across[0], x); across[1] = Math.max(across[1], x);
-        high[0] = Math.min(high[0], y); high[1] = Math.max(high[1], y);
-      });
-      centre.addScaledVector(right, ((across[0] + across[1]) / 2) * distance)
-        .addScaledVector(up, ((high[0] + high[1]) / 2) * distance);
+      for (let k = 0; k < (turns > 1 ? turns : 1); k++) {
+        const { back, right, up } = axes(k);
+        corners(centre, (v) => {
+          const d = distance - v.dot(back);
+          const x = v.dot(right) / d;
+          const y = v.dot(up) / d;
+          across[0] = Math.min(across[0], x); across[1] = Math.max(across[1], x);
+          high[0] = Math.min(high[0], y); high[1] = Math.max(high[1], y);
+        });
+      }
+      const { right, up } = axes(0);
+      if (turns > 1) centre.y += (((high[0] + high[1]) / 2) * distance) / Math.max(up.y, 0.2);
+      else {
+        centre.addScaledVector(right, ((across[0] + across[1]) / 2) * distance)
+          .addScaledVector(up, ((high[0] + high[1]) / 2) * distance);
+      }
     }
     // The share of the frame the picture takes across and up as frame()
     // draws it, at every turn it is fitted for.
