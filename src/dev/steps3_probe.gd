@@ -232,11 +232,24 @@ func _by_part_menu() -> void:
 	_steps.stop()
 	await _frames(6)
 	var menu: PopupMenu = await _right_click(_moved)
+	# Since menus2 the step moves are a level down, in Build steps › (as
+	# palette_probe reads them): the top level has no Move to step…, and
+	# pressing row -1 there pressed id 0, File › New, so every check after
+	# ran on an empty tab (reds20).
+	var held: PopupMenu = menu
 	var at: int = _shell.item_index(menu, "step_to")
-	_check("the menu on a part has Move to step… with its key (%s)" % (
-		"%s, %s" % [menu.get_item_text(at), Shell.key_text(menu.get_item_accelerator(at))]
-		if at >= 0 else "none"), at >= 0 and _shows_key(menu, at, "step_to"))
-	menu.id_pressed.emit(menu.get_item_id(at))
+	for sub: Node in menu.get_children():
+		if at < 0 and sub is PopupMenu:
+			(sub as PopupMenu).about_to_popup.emit()
+			if _shell.item_index(sub as PopupMenu, "step_to") >= 0:
+				held = sub
+				at = _shell.item_index(held, "step_to")
+	_check("the menu on a part has Move to step…%s with its key (%s)" % [
+		"" if held == menu else " in " + str(held.name) + " ›",
+		"%s, %s" % [held.get_item_text(at), Shell.key_text(held.get_item_accelerator(at))]
+		if at >= 0 else "none"], at >= 0 and _shows_key(held, at, "step_to"))
+	if at >= 0:
+		held.id_pressed.emit(held.get_item_id(at))
 	menu.hide()
 	await _frames(8)
 	var asked: BwDialog = _steps.get("_ask")
@@ -267,8 +280,14 @@ func _by_mcp() -> void:
 		and said.get_slice("\n", 17).contains("#%d" % _moved))
 	await _undo()
 	depth = _builder.history_depth()
+	# Past the last step is a new one after it, said so (9e523d901, 11-18: a
+	# session's "three steps later" near the end); this read "refused" since.
 	said = await _say("edit_steps", {"op": "to", "bricks": [_moved], "step": 99})
-	_check("a step that is not there is refused: %s" % said, said.begins_with("There is no step 99"))
+	_check("a step past the last makes one after it, said so (in step %d): %s" % [_step_of(_moved), said],
+		said.contains("so step 21 is a new one after the last") and _step_of(_moved) == 21)
+	await _undo()
+	said = await _say("edit_steps", {"op": "to", "bricks": [_moved], "step": 0})
+	_check("a step that is not there is refused: %s" % said, said.begins_with("There is no step 0"))
 	said = await _say("edit_steps", {"op": "to", "bricks": [_moved]})
 	_check("no step= is refused: %s" % said, said.begins_with("Give step="))
 	_check("...and nothing changed (step %d, %d undo steps more)" % [_step_of(_moved),
@@ -480,13 +499,15 @@ func _ahead() -> void:
 	if _builder.selection.keys() != [yellow]:
 		_select(yellow)
 		await _frames(2)
+	# Read off the plan: the yellow brick's step, alone, goes when it moves,
+	# and the steps after it are numbered one less.
+	var was: Array = [_step_of(yellow), _step_of(blue)]
 	await _press(Keymap.SHIFT | KEY_BRACKETRIGHT)
-	_check("Shift-] puts it in the next step, the blue brick's (yellow in %d, blue in %d)" % [_step_of(yellow),
-		_step_of(blue)], _step_of(yellow) == _step_of(blue))
-	var was: int = _step_of(blue) - 1
+	_check("Shift-] puts it in the next step, the blue brick's (yellow in %d, blue in %d; %s before)" % [
+		_step_of(yellow), _step_of(blue), str(was)], _step_of(yellow) == _step_of(blue))
 	await _undo()
-	_check("...and Ctrl+Z takes it back (yellow in %d)" % _step_of(yellow), _step_of(yellow) == was
-		and _step_of(yellow) != _step_of(blue))
+	_check("...and Ctrl+Z takes it back (yellow in %d, blue in %d)" % [_step_of(yellow), _step_of(blue)],
+		[_step_of(yellow), _step_of(blue)] == was)
 	_steps.stop()
 	_builder.clear_selection()
 
