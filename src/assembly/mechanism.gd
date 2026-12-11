@@ -2179,6 +2179,26 @@ func omega(body: int) -> Vector3:
 	return out
 
 
+## Whether [param body] stands anywhere else as the driver turns: it turns,
+## or what carries it moves it. A tellurion's Earth, kept parallel by its
+## gears while the arm carries it round the Sun, turns not at all against
+## the ground and still goes round; one carried about its own line with its
+## turn undone stands still. [param still] is the least that counts, in
+## radians (and LDU) for one of the driver's.
+func moves(body: int, still: float) -> bool:
+	var joints: Array = path(body)
+	if joints.is_empty():
+		return false
+	var here: Vector3 = (joints[-1] as Joint).point
+	var turn := Vector3.ZERO
+	var speed := Vector3.ZERO
+	for joint: Joint in joints:
+		var by: Vector3 = joint.way * joint.rate
+		turn += by
+		speed += by.cross(here - joint.point)
+	return turn.length() > still or speed.length() > still
+
+
 ## How fast [param body] turns about [param about].
 func spin(body: int, about: Vector3) -> float:
 	return omega(body).dot(about.normalized())
