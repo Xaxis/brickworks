@@ -43,6 +43,12 @@ src/ui/studio/folds.gd; each zone folds in its own order, each fold under its wi
 | sides | the right column on its rail (the panels take turns) | 1350 |
 | sides | the left panel on its rail too (back as the window widens, if the fold put it there) | 800 |
 
+The app bar is one line at every width, never two rows (appbar, 12-11). Before any fold of the table, it gives way by
+priority: the Claude chip's words (its dot stays at every width); the search to 200 saying "Search" while the tabs
+would not all stand whole, then to its picture while they would not all stand at a fair seven letters; then the menus
+in one Menu and Simple | Full one toggle before fewer than two tabs would stand whole; only then a tab into ⌄. The
+logo, Share and the account stay whole. appbar_probe holds it at 1024-1920 with 1, 3 and 6 tabs, in English and German.
+
 A bar still wider than the window (another language, a larger Interface size, a long name) takes its zone's next
 folds in this order until it fits. The bars keep 44, 56 and 28 at every width. narrowfit_probe measures 760-1100
 across at 600, 700 and 800 down and 760 x 560, at 1x and 2x; fit_check asks 1024 x 640, 933 x 600 @2x and 800 x 600.
