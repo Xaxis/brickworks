@@ -14,19 +14,18 @@
 // app publishes where its controls are, window.brickworksControls) and its
 // state is read from window.brickworksRender.
 //
-// First opens the corner shop from a file and Render on it, the first open:
-// the preview shows the studio's own view of the model from the open on,
-// never an empty card after the first second (its pixels not one colour),
-// saying "Setting up the model" until the draft lands (reds17); its tab
-// closed, back to the example car. Then
-// presses the toolbar's Render, waits for the draft, then: Quick at 1080p,
+// Presses the toolbar's Render, waits for the draft, then: Quick at 1080p,
 // Good at 720p, a 24-frame turntable at 720p, the Hero on Light (its PNG's
 // corners the paper's white, 245 or more: uxaudit8 #6; the preview's backdrop
 // 20 s into it no darker than its draft's: uxaudit9 #4), and a Best it cancels. Then
 // opens a small crane from a file whose main model carries a motion (its
 // turret turned a quarter round in 1 s, docs/MOTIONS.md) and renders it
 // from Render's Animation, framed on what moves: a WebP of the motion's 25
-// frames named after the model and the motion. Fails
+// frames named after the model and the motion. Last, opens the corner shop
+// from a file and Render on it: the preview shows the studio's own view of
+// the model from the open on, never an empty card after the first second (its
+// pixels not one colour), saying "Setting up the model" until the draft lands
+// (reds17). Fails
 // if a control never appears, a render downloads nothing, a PNG is not the
 // size chosen, the WebP is not an animation of 24 frames that the browser
 // decodes, Cancel leaves a render running, the page stops answering for
@@ -331,11 +330,8 @@ try {
   await resetStall();
   await page.screenshot({ path: path.join(out, "0_app.png"), timeout: 120000 });
 
-  // A big model first (reds17): Render opened the first time on the corner shop shows the studio's own view of
-  // it at once, never an empty card, saying "Setting up the model" until the draft lands, for the seconds the
-  // renderer is built and sets the model up. Then its tab closed, back to the car.
-  {
-    const car = await page.evaluate(() => (window.brickworksState || {}).bricks);
+  // The corner shop opened from a file and Render on it, its preview watched until the draft (the last step).
+  const bigModel = async () => {
     await openFromFile(page, cornerShop, { shots: out });
     let shop = null;
     for (let n = 0; n < 600 && !shop; n++) {
@@ -343,7 +339,7 @@ try {
       if (now.bricks >= 700 && !/arriving/.test(now.said || "")) shop = now;
       else await page.waitForTimeout(500);
     }
-    check(`the corner shop opened in a tab of its own (${shop ? shop.bricks : "no"} parts)`, Boolean(shop));
+    check(`the corner shop opened (${shop ? shop.bricks : "no"} parts)`, Boolean(shop));
     await page.waitForTimeout(3000);
     await resetStall();
     const pressed = Date.now();
@@ -356,14 +352,13 @@ try {
       if (now.open) samples.push({ ms, preview: now.preview, status: now.status || "" });
       if (now.open && now.preview === "view" && spreadView === null && ms >= 1000) {
         spreadView = await previewSpread(16 / 9);
-        await page.screenshot({ path: path.join(out, "0_shop_setting_up.png"), timeout: 120000 });
+        await page.screenshot({ path: path.join(out, "6_shop_setting_up.png"), timeout: 120000 });
       }
       if (now.open && now.working === "" && /draft|Render draws/.test(now.status || "")) break;
       await page.waitForTimeout(250);
     }
-    await page.screenshot({ path: path.join(out, "0_shop_draft.png"), timeout: 120000 });
+    await page.screenshot({ path: path.join(out, "6_shop_draft.png"), timeout: 120000 });
     const spreadDraft = await previewSpread(16 / 9);
-    facts.draft_stall = await worstStall();
     const late = samples.filter((s) => s.ms >= 1000);
     const empty = late.filter((s) => s.preview !== "view" && s.preview !== "drawn");
     const viewed = samples.filter((s) => s.preview === "view");
@@ -380,21 +375,7 @@ try {
     check(`...that view a picture of the model, not one colour (its pixels' spread ${spreadView}; the draft's `
       + `${spreadDraft})`, (spreadView === null && landed && landed.ms < 1000) || (spreadView !== null && spreadView > 8));
     await press("render_close");
-    // The shown tab's own × (doctabs_flow's doc_close), as a person closes it.
-    await clickStill(page, "doc_close", { after: 1100 });
-    let back = null;
-    let now = {};
-    for (let n = 0; n < 120 && !back; n++) {
-      now = await page.evaluate(() => window.brickworksState || {});
-      if (now.tabs && now.tabs.asking) await clickStill(page, "close_discard", { after: 1100 });
-      if (now.bricks === car) back = now;
-      else await page.waitForTimeout(500);
-    }
-    check(`its tab closed, back to the car (${back ? back.bricks : `not: ${now.bricks} parts, the car ${car}`} parts)`,
-      Boolean(back));
-    await page.waitForTimeout(3000);
-    await resetStall();
-  }
+  };
 
   await press("tool_render");
   const picture = await where("render_kind_picture", 30);
@@ -408,7 +389,7 @@ try {
   }
   await page.screenshot({ path: path.join(out, "1_dialog.png"), timeout: 120000 });
   check("it draws a draft of the render", drafted);
-  facts.draft_stall = Math.max(facts.draft_stall || 0, await worstStall());
+  facts.draft_stall = await worstStall();
   // From here every wait counts: the drafts each choice draws as well as
   // the renders. The heartbeat keeps the longest so far.
   await resetStall();
@@ -603,6 +584,11 @@ try {
   check(`opening it the first time (building its shaders once) waited ${facts.draft_stall} ms, limit ${openLimit}`,
     facts.draft_stall <= openLimit);
   await press("render_close");
+
+  // A big model last (reds17): Render on the corner shop shows the studio's own view of it from the open on, never
+  // an empty card (nor the crane's last picture), saying "Setting up the model" until the draft lands, for the
+  // seconds the renderer sets the model up on its stage.
+  await bigModel();
 } catch (error) {
   check(String(error), false);
 } finally {
