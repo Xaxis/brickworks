@@ -1718,7 +1718,7 @@ ${header}
     <div class="media">
     <a class="picture" id="model-picture" href="${escapeHtml(viewer)}" aria-label="${escapeHtml(say("View {name} in 3D", { name: model.name }))}"
       data-scene="${sceneAt}/scene.json"${changed?.drawn ? ` data-changes="/m/${id}/changes.json?n=${changed.n}"` : ""} data-parts="${Number(shownModel.parts) || 0}">${picture
-      ? `<span class="waiting"><span class="visually-hidden">${asText(say("Loading its picture…"))}</span></span><img ${mainPicture} alt="${escapeHtml(model.name)}" width="1200" height="630" fetchpriority="high">`
+      ? `<span class="waiting"><span class="visually-hidden">${asText(say("Loading its picture…"))}</span></span><img ${mainPicture} alt="${escapeHtml(model.name)}" width="1200" height="630" fetchpriority="high" data-own-retry>`
       : `<span class="none">${asText(say("No picture"))}</span>`}<span class="go" aria-hidden="true">${asText(say("View in 3D"))}</span></a>
     ${mediaStrip(model, picture, photos, small)}
     </div>

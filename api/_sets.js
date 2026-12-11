@@ -556,7 +556,7 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
     : say("Some of the parts of {name}, drawn by Brickworks", { name: entry.name });
   const pictureHtml = picture
     ? `<span class="waiting" aria-hidden="true">${asText(say("Loading its picture…"))}</span><img src="${escapeHtml(picture)}" `
-      + `alt="${escapeHtml(alt)}" width="1200" height="630" fetchpriority="high">`
+      + `alt="${escapeHtml(alt)}" width="1200" height="630" fetchpriority="high" data-own-retry>`
       + `${model ? `<span class="go" aria-hidden="true">${asText(say("View in 3D"))}</span>` : ""}`
     : `<span class="none">${asText(say("No picture: Rebrickable lists no parts for it"))}</span>`;
   // Its own picture is Rebrickable's, and said so under it, short. A set

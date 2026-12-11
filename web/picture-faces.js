@@ -15,9 +15,11 @@
 
 import { say } from "/card.js";
 
-/// [img] did not come: asked again once, then its place's calm face.
+/// [img] did not come: asked again once, then its place's calm face. Not a
+/// picture that asks again itself (data-own-retry: a model's or a set's
+/// page's own, web/model-page.js startPicture, which says it is coming).
 function failed(img) {
-  if (!img.getAttribute("src") || /^(data|blob):/.test(img.currentSrc || img.src)) return;
+  if (img.hasAttribute("data-own-retry") || !img.getAttribute("src") || /^(data|blob):/.test(img.currentSrc || img.src)) return;
   if (img.dataset.retried !== "1") {
     img.dataset.retried = "1";
     img.style.visibility = "hidden";
