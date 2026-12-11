@@ -2363,6 +2363,10 @@ func _tell_page() -> void:
 		# picture's grain as last measured.
 		state["kept_frames"] = renderer.kept_frames
 		state["noise"] = renderer.last_noise
+		# Frames averaged lifted to the backdrop's colour, and how light it
+		# came out before (uxaudit8 #6: the Hero's paper finished grey).
+		state["lift"] = snappedf(renderer.last_lift, 0.001)
+		state["backdrop_seen"] = snappedf(renderer.last_backdrop_seen, 0.001)
 	for key: String in ["kind", "width", "height", "bytes", "name", "frames", "motion", "parts", "steps"]:
 		if _last.has(key):
 			state[key] = _last[key]

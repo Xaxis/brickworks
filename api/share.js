@@ -298,8 +298,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { AuthError, bearer, isTestAccount, verify } from "./_auth.js";
 import { cronNoted, isCron, sweepHeld } from "./_cron.js";
-import { WIDTHS as CUTOUT_WIDTHS, cutoutWebp } from "./_cutout.js";
-import { db, dbConfigured, orUnknown, reach } from "./_db.js";
+import { WIDTHS as CUTOUT_WIDTHS, cutoutWebp, thumbWebp } from "./_cutout.js";
+import { STALE_IF_ERROR, db, dbConfigured, orUnknown, reach, reachStorage } from "./_db.js";
 import { raise } from "./_notify.js";
 import { betaSaid, sayBeta, scopeOf } from "./_settings.js";
 import { originOf } from "./_oauth.js";
@@ -342,7 +342,7 @@ import { freshPool, heldOf, keyed, missingOf, ownedKey, poolOf, readShard, shard
 import {
   CREDIT as SETS_CREDIT, PER_PAGE as CATALOG_PER_PAGE, SETS_SORTS, askSets, catalogCard, catalogSet, modelsBySet, ownedOf,
   searchCatalog, setCatalog, setPage as catalogPage, setsBeside as catalogBeside, sitemapSets, themeTree, titleOf,
-  yearsOf, libraryLink, SITEMAP_SETS,
+  yearsOf, libraryLink, SITEMAP_SETS, hubHtml, hubOf, isTheme, plainHub, BUY_SAID, buyHtml,
 } from "./_sets.js";
 // Every minifigure, a card and a page each (collect1).
 import {
@@ -361,7 +361,7 @@ import { bases, basesOf, basesPut, setBased, setFind } from "./_bases.js";
 import { altRowsOf, altSaid, keepAlts } from "./_alts.js";
 // The one model card, the browser's too (web/card.js): a model's remixes,
 // more by its designer and similar models.
-import { MADE_WITH, altHtml, basedHtml, cardHtml, counted, keepHtml, langAt, madeOf, madePublic, marksOf, number, photoAttrs, photoSrc, quietMarks,
+import { MADE_WITH, THUMB_WIDTHS, altHtml, basedHtml, cardHtml, counted, keepHtml, langAt, madeOf, madePublic, marksOf, number, photoAttrs, photoSrc, quietMarks,
   say, themeSaid } from "./_card.js";
 // The kit, made in the card's file: the designer's avatar and the action
 // bar's buttons.
@@ -763,9 +763,11 @@ async function putFile(name, body, type) {
   if (!answer.ok) throw new Error(`${what}: ${answer.status}`);
 }
 
+/// The bucket's file [name]: null where there is none; asked twice through
+/// a burst of 5xx (reachStorage), then a failure naming the call.
 export async function getFile(name) {
   const what = `storage GET ${name.split(".").pop()}`;
-  const answer = await reach(what, 20, `${project()}/storage/v1/object/${bucketOf(name)}/${name}`, {
+  const answer = await reachStorage(what, 20, `${project()}/storage/v1/object/${bucketOf(name)}/${name}`, {
     headers: storageHeaders(),
   });
   if (answer.status === 400 || answer.status === 404) return null;
@@ -1579,7 +1581,7 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
   const copyLink = set ? viewer : `/app?copy=${id}${old ? `&v=${version.n}` : ""}`;
   // Its parts as the app counts them, where its file was read: the count
   // the Parts list under it says.
-  const shownModel = { ...model, parts: parts ? parts.pieces : old ? version.parts : model.parts };
+  const shownModel = { ...model, parts: parts && !parts.unread ? parts.pieces : old ? version.parts : model.parts };
   const fileAt = set ? `/library/${id}` : `/m/${id}${old ? `/v/${version.n}` : ""}`;
   // Its 3D view's scene by the version this page shows, the newest's too:
   // /m/X/scene.json is kept by the CDN as long as the page, so a page drawn
@@ -1716,7 +1718,7 @@ ${header}
     <div class="media">
     <a class="picture" id="model-picture" href="${escapeHtml(viewer)}" aria-label="${escapeHtml(say("View {name} in 3D", { name: model.name }))}"
       data-scene="${sceneAt}/scene.json"${changed?.drawn ? ` data-changes="/m/${id}/changes.json?n=${changed.n}"` : ""} data-parts="${Number(shownModel.parts) || 0}">${picture
-      ? `<span class="waiting"><span class="visually-hidden">${asText(say("Loading its picture…"))}</span></span><img ${mainPicture} alt="${escapeHtml(model.name)}" width="1200" height="630" fetchpriority="high">`
+      ? `<span class="waiting"><span class="visually-hidden">${asText(say("Loading its picture…"))}</span></span><img ${mainPicture} alt="${escapeHtml(model.name)}" width="1200" height="630" fetchpriority="high" data-own-retry>`
       : `<span class="none">${asText(say("No picture"))}</span>`}<span class="go" aria-hidden="true">${asText(say("View in 3D"))}</span></a>
     ${mediaStrip(model, picture, photos, small)}
     </div>
@@ -1818,7 +1820,7 @@ function pageTabs(model, newest, inLists = 0, parts = null, log = newest > 1) {
   return tabsHtml([
     { key: "overview", name: say("Overview"), also: "about" },
     !library && { key: "comments", name: say("Comments") },
-    parts && { key: "parts", name: say("Parts"), n: parts.pieces },
+    parts && { key: "parts", name: say("Parts"), n: parts.unread ? null : parts.pieces },
     !library && { key: "builds", name: say("Builds"), n: model.builds },
     !library && { key: "remixes", name: say("Remixes"), n: model.remixes },
     log && { key: "versions", name: say("Log"), n: newest },
@@ -1830,8 +1832,18 @@ function pageTabs(model, newest, inLists = 0, parts = null, log = newest > 1) {
 /// web/model-page.js asks for (/m/X/parts.json) as the section nears the
 /// screen, a row a lot under a row a colour, or a kind. Nothing where
 /// this deployment cannot list them. [at] is /m/X, or /m/X/v/N for an older
-/// version.
+/// version. Its file not read just now (UNREAD): the panel says its list is
+/// coming, its skeleton rows breathing, and the page asks for itself again
+/// to put the whole Parts tab in its place (web/model-page.js, data-unread).
 function partsSection(at, parts) {
+  if (parts?.unread) {
+    return `<section class="parts" id="parts"${panelAttrs("parts")} data-unread>`
+      + `<h2 class="visually-hidden" id="parts-h">${asText(say("Parts"))}</h2>`
+      + `<p class="note" role="status">${escapeHtml(say("Counting its parts…"))}</p>`
+      + `<ul class="lot-list" aria-busy="true" style="min-height:${4 * LOT_ROW}px">`
+      + '<li class="skeleton" aria-hidden="true"><span class="bone"></span><span class="bone"></span><span class="bone"></span></li>'
+        .repeat(4) + "</ul></section>";
+  }
   if (!parts || !parts.lots.length) return "";
   const rows = listRows(parts.lots);
   const pab = pickABrick(parts);
@@ -1842,11 +1854,12 @@ function partsSection(at, parts) {
     + `<div class="parts-bar"><div class="segmented" role="group" aria-label="${asText(say("Group them by"))}">`
     + `<button type="button" data-group="colour" aria-pressed="true">${asText(say("Colour"))}</button>`
     + `<button type="button" data-group="kind" aria-pressed="false">${asText(say("Kind"))}</button></div>`
-    // The shops' lists together: beside Colour and Kind where they fit, on
-    // a row of their own where not, so a phone's rows read shop by shop.
-    + `<div class="parts-shops"><a class="cta ghost small" href="${at}/parts.xml" download>BrickLink XML</a>`
-    + `<a class="cta ghost small" href="${at}/parts.csv" download>Rebrickable CSV</a>${pickABrickLinks(at, pab)}</div></div>`
-    + pickABrickNote(pab)
+    // Buying them first, in one press (uxaudit8 #4), beside Colour and Kind
+    // where it fits and on a row of its own where not; the shops' files
+    // under More lists, with what Pick a Brick's leaves off.
+    + buyHtml(`${at}/parts.xml`, `<a class="cta ghost small" href="${at}/parts.xml" download>BrickLink XML</a>`
+      + `<a class="cta ghost small" href="${at}/parts.csv" download>Rebrickable CSV</a>${pickABrickLinks(at, pab)}`, pickABrickNote(pab))
+    + `</div>${BUY_SAID}`
     // A skeleton row for each row it will show first, a lot's shape in
     // bones (its picture, its name, how many), breathing in the room kept,
     // so the list's place never stands empty while it comes (web/directory.css
@@ -2329,14 +2342,66 @@ function embedCsp() {
 /// each time. The cost is that a model taken down, unlisted or taken out
 /// leaves within a minute rather than at once (2026-10-13; it was no-cache
 /// before the directory, when the probe found a picture outliving its
-/// model by a minute at max-age=60).
-export const SHARED_CACHE = "public, max-age=0, s-maxage=30, stale-while-revalidate=30";
+/// model by a minute at max-age=60). And while this answers 5xx (storage in
+/// a burst of 502s, uxaudit8 #8), the CDN's last good copy for a day
+/// (STALE_IF_ERROR): a taken-down model answers 404 or 410, never stood in for.
+export const SHARED_CACHE = `public, max-age=0, s-maxage=30, stale-while-revalidate=30, ${STALE_IF_ERROR}`;
 
 /// The page's picture at the screen's size, at an address that says which
 /// upload or version it is (pagecache): a day in a browser and at the CDN,
 /// and given while it is asked again for a week after. Taken down, its
 /// page is gone at once and it follows within a day.
-const CUTOUT_CACHE = "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800";
+const CUTOUT_CACHE = `public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800, ${STALE_IF_ERROR}`;
+
+/// Where a card's copy reads the small picture it is made from: this
+/// deployment's own address for it, through its CDN, never the bucket; ""
+/// for a host the request names that is none of ours, which reads nothing,
+/// so no request can have another site's picture kept under one of ours.
+/// Only this project's deployments: any *.vercel.app would let a request that
+/// named another project's host have its picture kept under ours.
+const OWN_HOST = /^(?:brickworks\.diy|brickworks-[a-z0-9-]+-xaxis-projects\.vercel\.app|127\.0\.0\.1:\d{1,5}|localhost:\d{1,5})$/;
+function thumbFrom(request) {
+  const origin = originOf(request);
+  return OWN_HOST.test(new URL(origin).host) ? origin : "";
+}
+
+/// A card's narrower copy of a model's small picture (/m/X.webp?v=V&w=W,
+/// one of web/card.js THUMB_WIDTHS, seo2): a grid of four at 1280 px draws
+/// the 480 px thumb 290 wide, and a page of them carried 260 KB it never
+/// showed. Made here from the thumb as the site serves it (its address
+/// with the same v, asked of this deployment, so the CDN answers it as it
+/// answers any visitor's card): it reads nothing from storage that a
+/// visitor's card would not have read, and is kept a day at an address that
+/// says which version it is (CUTOUT_CACHE), filed with its page
+/// (PAGE_TAGS) so a takedown takes it too. A width not in the list, or no
+/// v, is refused; one that cannot be made sends the browser to the thumb.
+async function thumbCopy(request, response, row, id) {
+  const w = Number(request.query?.w);
+  const v = String(request.query?.v ?? "");
+  if (!THUMB_WIDTHS.includes(w) || !/^[a-z0-9]{1,16}$/.test(v)) {
+    return response.status(400).setHeader("Cache-Control", "no-store")
+      .json({ error: `w is ${THUMB_WIDTHS.join(" or ")}, with the thumb's v` });
+  }
+  if (!row || !row.has_thumb) return response.status(404).setHeader("Cache-Control", "no-store").end("");
+  const whole = `/m/${id}.webp?v=${v}`;
+  const from = thumbFrom(request);
+  // Past a preview's protection, as the docs' index is read (docsIndex).
+  const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+  const reply = from ? await fetch(`${from}${whole}`, { signal: AbortSignal.timeout(8000),
+    headers: { accept: "image/webp", ...(bypass ? { "x-vercel-protection-bypass": bypass } : {}) } }).catch(() => null) : null;
+  const bytes = reply && reply.ok && /^image\/webp\b/.test(reply.headers.get("content-type") || "")
+    ? Buffer.from(await reply.arrayBuffer()) : null;
+  const made = bytes && bytes.length <= MAX_THUMB_BYTES ? await thumbWebp(bytes, w).catch((trouble) => {
+    console.error(`share: thumb ${id} at ${w}: ${String(trouble?.message || trouble).slice(0, 200)}`);
+    return null;
+  }) : null;
+  if (!made) return response.status(302).setHeader("Location", whole).setHeader("Cache-Control", "no-store").end("");
+  response.setHeader("Content-Type", "image/webp");
+  response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  tagged(response, [PAGE_TAGS.model(id)]);
+  response.setHeader("Cache-Control", CUTOUT_CACHE);
+  return response.status(200).end(made);
+}
 
 function html(response, status, body, { embed = false, cache = SHARED_CACHE } = {}) {
   if (!embed && response.betaSaid) body = sayBeta(body, response.betaSaid);
@@ -2347,6 +2412,10 @@ function html(response, status, body, { embed = false, cache = SHARED_CACHE } = 
   response.setHeader("Cache-Control", cache);
   return response.status(status).end(body);
 }
+
+/// A model's parts not read just now (countedOf): no count, no lots, and
+/// the page's Parts tab says they are coming.
+const UNREAD = Object.freeze({ unread: true, pieces: null, lots: [] });
 
 /// A link that does not answer with a model: taken down (410) or never
 /// there (404).
@@ -2364,8 +2433,19 @@ async function missing(id) {
 /// the 0 STEP lines of its first model until steps206, and is not shown.
 /// Null for none known, or no file. And [parts], its parts list as the app
 /// counts it (partsOf), or null.
+/// Where the file could not be read just now (storage failing, asked twice:
+/// getFile), [parts] is UNREAD: the page says its list is coming and fetches
+/// itself again for it (web/model-page.js), and is kept by no cache. A page
+/// drawn then had no Parts tab at all, and the CDN kept it a day over the
+/// good one (rel-m434's #parts links, uxaudit8 #8).
 async function countedOf(name) {
-  const file = await getFile(name).catch(() => null);
+  let unread = false;
+  const file = await getFile(name).catch((trouble) => {
+    console.error(`share: ${String(trouble?.message || trouble).slice(0, 160)}`);
+    unread = true;
+    return null;
+  });
+  if (unread) return { counted: null, parts: UNREAD };
   if (!file) return { counted: null, parts: null };
   let counted = null;
   try {
@@ -2753,6 +2833,8 @@ async function read(request, response) {
   // With tests=1, the OMR's arrivals staged for the lead to let out too
   // (tools/library_import.py), which nobody else is shown.
   if (op === "library") return library(request, response);
+  // A theme's own page, /library?theme=<path> (seo2).
+  if (op === "library_hub") return libraryHub(request, response, origin, String(request.query?.lang || "en"));
   if (op === "suggest") return suggest(request, response, origin);
   if (op === "catalog_set") {
     return catalogSetPage(response, origin, String(request.query?.set || ""), String(request.query?.lang || "en"));
@@ -2774,6 +2856,7 @@ async function read(request, response) {
   if (op === "sitemap_index") return sitemapIndex(response, origin);
   if (op === "sitemap_models") return sitemapOfModels(response, origin, String(request.query?.lang || ""));
   if (op === "sitemap_sets") return sitemapOfSets(response, origin, String(request.query?.n || ""), String(request.query?.lang || "en"));
+  if (op === "sitemap_themes") return sitemapOfThemes(response, origin);
   if (op === "sitemap_figs") return sitemapOfFigs(response, origin, String(request.query?.n || ""), String(request.query?.lang || "en"));
   if (op === "set") return setPage(response, origin, id, testsAsked(request.query || {}), String(request.query?.lang || "en"));
   if (op === "set_cover") return setCover(response, id, String(request.query?.as || "card"), testsAsked(request.query || {}));
@@ -2876,6 +2959,9 @@ async function read(request, response) {
     // to take one down on a preview.
     const drawn = speak(() => sharePage(origin, id, page, versions, shown, publicMark(mark), ordered, next, counted,
       lists, parts, lang, words, clipShown(origin, id, clip, versions[0], lang === "en" ? "" : `/${lang}`)));
+    // Drawn without its parts while storage failed: kept by no cache, so the
+    // CDN keeps (and stands in with) the whole page it had (uxaudit8 #8).
+    if (parts?.unread) return html(response, 200, drawn, { cache: "no-store" });
     const asReal = !tests || request.query?.kept === "1";
     if (!asReal) return html(response, 200, drawn);
     if (own?.listed !== true || own?.barred === true) return html(response, 200, drawn, { cache: TESTS_CACHE });
@@ -2919,6 +3005,11 @@ async function read(request, response) {
       response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     }
     return html(response, 200, speak(() => embedCard(origin, id, shown, lang, words, playing, blind)), { embed: true });
+  }
+
+  // A card's narrower copy of the small picture (/m/X.webp?v=V&w=W).
+  if (op === "thumb" && request.query?.w !== undefined && request.query?.n === undefined) {
+    return thumbCopy(request, response, row, id);
   }
 
   if (op === "image" || op === "cutout" || op === "thumb") {
@@ -2979,8 +3070,9 @@ async function read(request, response) {
     // minutes too; a republish is a new address.
     // A version's, at an address that says when it was published (?at=), is
     // that version's for good: kept long, so the Log costs storage little.
-    response.setHeader("Cache-Control", small !== null && request.query?.at ? "public, max-age=86400, s-maxage=2592000, immutable"
-      : op === "thumb" && request.query?.v ? "public, max-age=300, s-maxage=600" : SHARED_CACHE);
+    response.setHeader("Cache-Control", small !== null && request.query?.at
+      ? `public, max-age=86400, s-maxage=2592000, immutable, ${STALE_IF_ERROR}`
+      : op === "thumb" && request.query?.v ? `public, max-age=300, s-maxage=600, ${STALE_IF_ERROR}` : SHARED_CACHE);
     return response.status(200).end(picture);
   }
 
@@ -3287,6 +3379,47 @@ async function catalogRows(entry, origin) {
 function catalogLots(rows) {
   const table = partsTable();
   return table && rows ? inventoryOfLots(rows, table) : null;
+}
+
+/// /library's own page in [lang] (web/library.html, or its copy; beside
+/// this function as _library.html and _library_<code>.html in a
+/// deployment, tools/package_api.sh), its stylesheets named as a
+/// deployment serves them (STYLES); "" where it is not there.
+const shells = new Map();
+function libraryShell(lang) {
+  if (!shells.has(lang)) {
+    let page = "";
+    const names = lang === "en" ? ["./_library.html", "../web/library.html"] : [`./_library_${lang}.html`, `../web/${lang}/library.html`];
+    for (const where of names) {
+      const url = new URL(where, import.meta.url);
+      if (existsSync(url)) {
+        page = readFileSync(url, "utf8");
+        break;
+      }
+    }
+    shells.set(lang, page.replace('href="/site.css"', `href="${STYLES.site}"`).replace('href="/directory.css"', `href="${STYLES.directory}"`));
+  }
+  return shells.get(lang);
+}
+
+/// /library?theme=<path> (seo2): the library opened on a theme, drawn
+/// here (api/_sets.js hubHtml), its first page on every set of it by year;
+/// /de/library?theme=... in German. 404 for a theme no set with parts is
+/// of, and for a page past its last.
+async function libraryHub(request, response, origin, lang = "en") {
+  const catalogue = setCatalog();
+  const words = lang === "en" ? null : siteWords(lang);
+  const query = request.query || {};
+  const asked = askSets(query);
+  const shell = libraryShell(lang);
+  const none = () => html(response, 404, gonePage(origin, "", false, lang));
+  if (!catalogue || !shell || (lang !== "en" && !words) || !isTheme(catalogue.sets, asked.theme)) return none();
+  const by = modelsBySet(await librarySets().catch(() => []));
+  const found = searchCatalog(catalogue.sets, asked, by);
+  if (asked.page > found.pages) return none();
+  const made = inLanguage(lang, words, () => hubHtml(shell, { origin, theme: asked.theme, sets: catalogue.sets, found, lang,
+    plain: plainHub(asked), cards: found.sets.map((entry, i) => cardHtml(catalogCard(entry, by), { eager: i < 4 })).join("\n") }));
+  return html(response, 200, made, { cache: CATALOG_CACHE });
 }
 
 /// /library/set/N: the set's page.
@@ -3625,7 +3758,9 @@ function sitemapIndex(response, origin) {
   // tools/docs_site.py writes beside the site's pages).
   const figs = ["", ...SITE_LANGS.map((code) => `${code}-`)]
     .flatMap((lang) => Array.from({ length: figSitemaps(origin).length }, (_, k) => `${origin}/sitemaps/figs-${lang}${k + 1}.xml`));
-  const rows = [`${origin}/sitemap.xml`, ...named, ...models, ...figs, `${origin}/sitemaps/talk.xml`, `${origin}/sitemaps/docs.xml`]
+  // Each theme's own page (seo2), /sitemaps/themes.xml.
+  const rows = [`${origin}/sitemap.xml`, ...named, ...(catalogue ? [`${origin}/sitemaps/themes.xml`] : []), ...models, ...figs,
+    `${origin}/sitemaps/talk.xml`, `${origin}/sitemaps/docs.xml`]
     .map((loc) => `  <sitemap><loc>${escapeHtml(loc)}</loc></sitemap>`);
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=3600");
@@ -3633,6 +3768,22 @@ function sitemapIndex(response, origin) {
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${rows.join("\n")}
 </sitemapindex>
+`);
+}
+
+/// /sitemaps/themes.xml (seo2): every top theme's own page,
+/// /library?theme=<name>, in English and each language the site has.
+function sitemapOfThemes(response, origin) {
+  const catalogue = setCatalog();
+  if (!catalogue) return response.status(404).setHeader("Cache-Control", "no-store").end("");
+  const rows = themeTree(catalogue.sets).flatMap((one) => ["", ...SITE_LANGS.map((code) => `/${code}`)]
+    .map((at) => `  <url><loc>${escapeHtml(`${origin}${hubOf(one.name, at)}`)}</loc></url>`));
+  response.setHeader("Content-Type", "application/xml; charset=utf-8");
+  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=3600");
+  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${rows.join("\n")}
+</urlset>
 `);
 }
 

@@ -295,8 +295,10 @@ const SUBMENUS: Dictionary = {
 		"printed_versions"],
 	# What is drawn over the model to check it.
 	"overlays": ["stress", "weak_joints", "stud_map", "joint_marks"],
-	# The sets a person owns, and the model against them.
-	"collection": ["collection", "collection_build", "collection_need"],
+	# The sets a person owns, and the model against them; and what buying the
+	# rest costs (buyparts): Make it cheaper and the keys that price it, which
+	# no menu reached, so "shops" found three stickers (uxaudit8 #5).
+	"collection": ["collection", "collection_build", "collection_need", "-", "make_cheaper", "shop_settings"],
 	# A sub-assembly: made, gone into, named, ungrouped.
 	"assembly": ["make_submodel", "enter_assembly", "leave_assembly", "rename_assembly",
 		"make_unique", "-", "leave_submodel"],
@@ -803,7 +805,9 @@ const SYNONYMS: Dictionary = {
 	"measure": ["ruler", "distance", "dimension"], "timeline": ["steps", "playback", "animation"],
 	"instructions": ["booklet", "manual", "pdf", "print", "steps"],
 	"booklet_tools": ["booklet", "instructions", "page", "layout", "callout"],
-	"parts_list": ["bom", "bill of materials", "inventory"],
+	"parts_list": ["bom", "bill of materials", "inventory", "price", "prices", "cost", "cheaper"],
+	"make_cheaper": ["cheaper", "save money", "cost less", "budget"],
+	"shop_settings": ["prices", "price", "bricklink keys", "api keys", "currency"],
 	"render": ["photo", "photoreal", "raytrace", "image"], "export_picture": ["png", "screenshot", "image"],
 	"export_ldraw": ["ldr", "mpd"], "export_io": ["studio", "io"],
 	"export_3d": ["stl", "obj", "glb", "gltf", "3mf", "print"], "import_io": ["studio"],

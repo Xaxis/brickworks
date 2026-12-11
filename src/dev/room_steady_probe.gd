@@ -286,6 +286,26 @@ func _widest_chain(c: Control) -> String:
 		var kind: String = script.get_global_name() if script != null and not script.get_global_name().is_empty() \
 			else at.get_class()
 		chain.append("%s(%s) %.0f" % [at.name, kind, at.get_combined_minimum_size().x])
+		# A row's width is its children's together, not its widest's: each
+		# is named with what asks most inside it, so the one that grew shows
+		# (inside a wing at 390 the widest was the parts panel's 260, and the
+		# model's column beside it, held 185 by the sub-assembly's bar, was
+		# what had grown: reds12).
+		if at is HBoxContainer:
+			var parts := PackedStringArray()
+			for child: Node in at.get_children():
+				var k := child as Control
+				if k == null or not k.visible:
+					continue
+				var inner: Control = null
+				for grand: Node in k.get_children():
+					var g := grand as Control
+					if g != null and g.visible and (inner == null
+							or g.get_combined_minimum_size().x > inner.get_combined_minimum_size().x):
+						inner = g
+				parts.append("%s %.0f%s" % [k.name, k.get_combined_minimum_size().x,
+					(" (%s %.0f)" % [inner.name, inner.get_combined_minimum_size().x]) if inner != null else ""])
+			chain.append("[%s]" % ", ".join(parts))
 		var widest: Control = null
 		for child: Node in at.get_children():
 			var k := child as Control

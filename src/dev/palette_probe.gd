@@ -336,7 +336,13 @@ func _words() -> void:
 	for case: Array in [["same colour", "select_colour", 1], ["colour same", "select_colour", 3],
 			["turn left", "turn_left", 1], ["xray", "xray", 1], ["export picture", "export_picture", 1],
 			["lock", "lock", 1], ["lock", "unlock", 3], ["swing", "swing", 2],
-			["bricklink", "export_bricklink", 3], ["import ldraw", "import_ldraw", 1]]:
+			["bricklink", "export_bricklink", 3], ["import ldraw", "import_ldraw", 1],
+			# Buying by the words a person types for it (uxaudit8 #5): "shops"
+			# listed stickers and Return took one into hand; "parts list" put
+			# its CSV export first, and Return downloaded a file.
+			["shops", "shop_settings", 1], ["prices", "shop_settings", 1], ["bricklink keys", "shop_settings", 1],
+			["make it cheaper", "make_cheaper", 1], ["cheaper", "make_cheaper", 2],
+			["parts list", "parts_list", 1], ["cost", "parts_list", 2]]:
 		await _keys_from(KEY_K, true)
 		await _type(case[0])
 		var rows: Array = _palette.get("_names")
@@ -353,6 +359,18 @@ func _words() -> void:
 	_shell.set_assistant(true)
 	found = _palette.matches("claude")
 	_check("...and on again, Ask Claude is back (%s)" % ", ".join(found.slice(0, 3)), "ask_claude" in found)
+	# Make it cheaper… run with no BrickLink keys (this run's own data):
+	# Settings › Shops, where they go, and the bar saying why (uxaudit8 #5).
+	_shell.run("make_cheaper")
+	await _frames(30)
+	var controls: Control = _main.get("_controls")
+	_check("Make it cheaper… with no keys opens Settings › Shops (%s, %s)" % [
+		"shown" if controls != null and controls.is_visible_in_tree() else "not shown",
+		str(controls.get("section_shown")) if controls != null else "none"],
+		controls != null and controls.is_visible_in_tree() and str(controls.get("section_shown")) == "shops")
+	if controls != null:
+		controls.hide()
+	await _frames(5)
 
 
 ## A part's number lists the part, and Return takes it into hand.

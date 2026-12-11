@@ -26,7 +26,7 @@
   back to .io (never opened in Studio). The owner's rule: claim nothing we
   cannot show. So each row and point carries its evidence in a comment
   beside it; where we lead, the cell links to a page a visitor can check;
-  where we are behind (no desktop app offered, no prices, an .io not tried
+  where we are behind (no desktop app offered, prices only with your own keys, an .io not tried
   in Studio, the booklet's page tools) the page says so. No row counts
   as ours merely because another tool lacks it: "—" says only that none
   was found. Products are named only as facts about them
@@ -285,8 +285,8 @@
 						<tr><th scope="row">Making parts</th><td><a href="/docs/figures-and-prints#make-a-part">Any size or any change, in the app</a>; prints and stickers; your own minifig hair, sculpted or from a 3D file</td><td>PartDesigner, a separate app; decals on 28 parts</td><td>Prints; no new shapes</td><td>Textures; a minifig wizard</td><td>Textures; flexible parts by template</td></tr>
 						<!-- Files. Ours: docs-site/saving-and-files.md, docs-site/exports.md; our .io never opened in Studio (studiogap row 28). Studio: [st-imp], [st-exp]. -->
 						<tr><th scope="row">Files</th><td>In: LDraw, <code>.io</code>, <code>.lxf</code>, and 3D models to brickify. Out: LDraw, glTF, OBJ, STL, 3MF, and an <code>.io</code> not yet opened in Studio</td><td>In: <code>.io</code>, LDraw, <code>.lxf</code>. Out: LDraw, LXFML, COLLADA, POV-Ray</td><td>In: LDD, Studio. Out: OBJ, DAE, STL</td><td>In: LDraw, LDD. Out: OBJ, 3DS, COLLADA</td><td>LDraw; glTF out</td></tr>
-						<!-- Shops. Ours: docs-site/exports.md#shop-lists (files the person uploads), docs-site/collection.md; no prices (studiogap row 23). Studio: [st-price] 5705572363159, [st-wl] 5705925898135, [st-coll] 20062101879447. -->
-						<tr><th scope="row">Shops and collections</th><td>BrickLink, Rebrickable and LEGO® Pick a Brick lists to upload yourself; your collection; no prices</td><td>BrickLink prices; a wanted list in one click; your collection</td><td>CSV, BrickLink XML</td><td>BrickLink XML</td><td>Rebrickable inventories as bins</td></tr>
+						<!-- Shops. Ours (buyparts, rel-m432; the site's Parts tabs, uxaudit8 #4): docs-site/exports.md#shop-lists (Add to a BrickLink wanted list copies the list and opens BrickLink's upload page, src/ui/exports.gd _to_bricklink, web/buy-parts.js; Brick Owl's wishlist; the files), docs-site/collection.md#prices (BrickLink's six-month averages, with the builder's own API keys only; Make it cheaper), docs-site/collection.md. Studio: [st-price] 5705572363159, [st-wl] 5705925898135, [st-coll] 20062101879447. -->
+						<tr><th scope="row">Shops and collections</th><td><a href="/docs/exports#shop-lists">A BrickLink wanted list in one press</a>, and Brick Owl, Rebrickable and LEGO® Pick a Brick lists; <a href="/docs/collection#prices">BrickLink prices with your own keys</a> and Make it cheaper; your collection</td><td>BrickLink prices; a wanted list in one click; your collection</td><td>CSV, BrickLink XML</td><td>BrickLink XML</td><td>Rebrickable inventories as bins</td></tr>
 						<!-- Building together. Ours: docs-site/build-together.md (pointers, chat, own undo). Studio: Build Together "is no longer available", 2.26.11 (1 Dec 2026): [st-req] 45414176709783; docs/COMPETITIVE.md Working together. -->
 						<tr><th scope="row">Building together</th><td><a href="/docs/build-together">Live, by a link</a>: pointers, chat, your own Undo</td><td>Build Together, removed on 1 December 2026</td><td>—</td><td>—</td><td>—</td></tr>
 						<!-- Sharing. Ours: /gallery, docs-site/model-pages.md, docs-site/gallery.md. Studio: [st-gal] 5705436653847 (like, comment, download, buy the parts). -->
@@ -306,8 +306,8 @@
 			<div class="prose">
 				<!-- Desktop: web/download.html says coming soon and links no installer (owner paused downloads 2026-11-07); studiogap row 1. Studio: [st-intro]. -->
 				<p><b>A desktop app.</b> Studio installs on Windows and Mac. Brickworks offers only the studio in your browser today: <a href="/download">its desktop app</a> is coming soon.</p>
-				<!-- Prices: no prices, lists are files the person uploads (docs-site/exports.md#shop-lists; studiogap row 23). Studio: [st-price], [st-wl]. -->
-				<p><b>Prices.</b> Studio is BrickLink’s own app: it shows BrickLink’s prices and puts a model on a wanted list in one click. Brickworks writes the wanted list and the Rebrickable list, with no prices.</p>
+				<!-- Prices: ours with the builder's own BrickLink API keys only (Settings › Shops, docs-site/collection.md#prices; buyparts, rel-m432), the wanted list in one press for anyone (docs-site/exports.md#shop-lists). Studio, BrickLink's own app, prices with nothing to set up: [st-price], [st-wl]. -->
+				<p><b>Prices.</b> Studio is BrickLink’s own app: it shows BrickLink’s prices with nothing to set up. Brickworks puts a model on a BrickLink wanted list in one press too, but prices its parts only with your own BrickLink keys.</p>
 				<!-- .io back to Studio: the writer (src/ui/exports.gd:190) is untried in Studio and its fix line parked (studiogap rows 28 and 4a.3). -->
 				<p><b>Back to Studio.</b> Studio’s own <code>.io</code> files are its home ground. Brickworks opens them, but nobody has yet opened an <code>.io</code> it wrote in Studio to check.</p>
 				<!-- Booklet pages: Studio [st-page], [st-flip], [st-callout] 5679958311191; MOC designers' standard (Eurobricks thread 167643, LDraw forum post 29415). Ours: docs-site/booklet-layout.md; no flip mark, page tools parked (studiogap row 14, APP_UX14 B3). -->

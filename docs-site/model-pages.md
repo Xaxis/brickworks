@@ -3,7 +3,7 @@ panels: ShareView#viewer, BuildMode#build-it
 ai: A shared model's page: its picture turned in 3D, Build it (the steps played as a booklet, a step or a part at a time), moving its parts, pictures, likes, comments, builds, remixes, its Log of versions (work in progress marked) and its parts list to download; and With your Claude, beside Open in the studio, a message for the person's own Claude that opens a copy (open_model link=) and changes it as asked, credited to the model when the copy is published.
 rules:
   - Anyone can open a model's page with no account.
-  - Its parts download as a BrickLink XML, a Rebrickable CSV or a LEGO® Pick a Brick CSV, and the model as LDraw (.mpd).
+  - Its parts go on a BrickLink wanted list in one press (the list copied, BrickLink's upload page opened) or a Brick Owl wishlist; under More lists they download as a BrickLink XML, a Rebrickable CSV or a LEGO® Pick a Brick CSV; the model downloads as LDraw (.mpd).
 title: A model's page
 nav: A model's page
 description: Look at a shared model in 3D, build it step by step or part by part, move it, and like, save, comment on or download it.
@@ -213,13 +213,13 @@ ui:comments on parts in the studio
 
 ## Parts and download {#parts}
 
-The **Parts** tab lists every part by **Colour** or by **Kind**. Download it for a shop: **BrickLink XML** (`/m/<id>/parts.xml`), **Rebrickable CSV** (`/m/<id>/parts.csv`) or **LEGO® Pick a Brick CSV**.
+The **Parts** tab lists every part by **Colour** or by **Kind**, and buys them in one press, with no account. **Add to a BrickLink wanted list** copies the model's wanted list and opens BrickLink's upload page in a new tab: choose **Upload BrickLink XML format**, paste, and **Proceed**. **Brick Owl wishlist** downloads the same list and opens your Brick Owl wishlists: **Import**, and choose the file. The line under the buttons says what was done; where your browser keeps the new tab from opening it offers BrickLink's page as a link, and where it will not copy, it shows the list for you to copy. **More lists** has each shop's file: **BrickLink XML** (`/m/<id>/parts.xml`), **Rebrickable CSV** (`/m/<id>/parts.csv`) and **LEGO® Pick a Brick CSV**, with what the Pick a Brick list leaves off. A set's page buys its parts the same way.
 
 ### What you're missing {#missing}
 
 Signed in with [your collection](/docs/collection), the page says under **Build it** how much of the model you own: *You have 87% of its parts (97% in any colour) · Missing 14 parts*, or *✓ You have every part*. *In any colour* counts a part you have in another colour too, for a model you would build in your own colours. The minifigures that came in your sets are not counted yet (Brickworks has no list of what each is made of), so a figure's parts can be among the missing. **Missing 14 parts** opens the Parts tab with **Missing** chosen, its shops' lists of just those parts.
 
-The tab says how much of the model [your collection](/docs/collection) holds, counted as the gallery's cards count it: *You have 138 of its 187 parts (73%): 49 missing, in 19 lots.* Under it, **All**, **Missing** and **Have all** show every lot, only the lots you are short of (each with how many more you need and how many you have), or the lots you have every one of. With **Missing** chosen, **BrickLink XML**, **Rebrickable CSV** and **LEGO® Pick a Brick CSV** download just the missing parts, to buy them. When you have every part it says *Have all 187 of its parts.*
+The tab says how much of the model [your collection](/docs/collection) holds, counted as the gallery's cards count it: *You have 138 of its 187 parts (73%): 49 missing, in 19 lots.* Under it, **All**, **Missing** and **Have all** show every lot, only the lots you are short of (each with how many more you need and how many you have), or the lots you have every one of. With **Missing** chosen, **Add to a BrickLink wanted list**, **Brick Owl wishlist** and the files under **More lists** are of just the missing parts. When you have every part it says *Have all 187 of its parts.*
 
 Parts nobody owns on their own (stickers, parts made for the model) are not counted, and the Pick a Brick list leaves off a part with no LEGO® element number known; the tab says how many of each. The element numbers come from Rebrickable's list of LEGO® elements; whether Pick a Brick has each one in stock today, its own upload tells you.
 

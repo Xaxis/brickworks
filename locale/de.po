@@ -1831,6 +1831,18 @@ msgstr "Überspringen"
 msgid "End it here. Help, Take the tour brings it back."
 msgstr "Hier beenden. Hilfe, Rundgang starten bringt es zurück."
 
+msgid "The guide ended here: Help, Take the tour brings it back."
+msgstr "Die Anleitung endet hier: Hilfe, Rundgang starten bringt sie zurück."
+
+msgid "Skip guide"
+msgstr "Überspringen"
+
+msgid "Bring it back"
+msgstr "Zurückholen"
+
+msgid "The guide again, at the part it was at"
+msgstr "Die Anleitung wieder, beim Teil, bei dem sie war"
+
 msgid "Click a part to select it, then press %s, %s, %s or %s to move it."
 msgstr "Klicke auf ein Teil, um es auszuwählen, und drücke dann %s, %s, %s oder %s, um es zu verschieben."
 
@@ -23544,3 +23556,22 @@ msgstr "gelbe oder rote Teile sitzen auf Verbindungen, die die Hälfte dessen tr
 
 msgid "Put away the colours Check stability drew"
 msgstr "Die Farben wegräumen, die „Stabilität prüfen“ gezeichnet hat"
+# Buying found by name (uxaudit8 #5): Build › My collection and Find a command
+# (src/ui/shell.gd make_cheaper, shop_settings; src/main.gd make_cheaper).
+msgid "Shops and prices…"
+msgstr "Shops und Preise …"
+
+msgid "The lots that cost the most at BrickLink, each with a colour of the same finish or the plain part under a print that costs less: priced with your own BrickLink keys"
+msgstr "Die Posten, die bei BrickLink am meisten kosten, jeweils mit einer Farbe derselben Oberfläche oder dem schlichten Teil unter einem Aufdruck, das weniger kostet: bepreist mit deinen eigenen BrickLink-Schlüsseln"
+
+msgid "Settings › Shops: your own BrickLink keys, to see what a model's parts cost, in your currency, new or used"
+msgstr "Einstellungen › Shops: deine eigenen BrickLink-Schlüssel, um zu sehen, was die Teile eines Modells kosten, in deiner Währung, neu oder gebraucht"
+
+msgid "Make it cheaper needs your own BrickLink keys: add them here"
+msgstr "Günstiger machen braucht deine eigenen BrickLink-Schlüssel: Trag sie hier ein"
+
+msgid "Make it cheaper changes the model's parts: open the model in the studio to use it"
+msgstr "Günstiger machen ändert die Teile des Modells: Öffne das Modell im Studio, um es zu nutzen"
+
+msgid "Nothing could be priced at BrickLink just now, so nothing to make cheaper yet: open the list again to ask again"
+msgstr "Bei BrickLink ließ sich gerade nichts bepreisen, also noch nichts günstiger zu machen: Öffne die Liste noch einmal, um erneut zu fragen"

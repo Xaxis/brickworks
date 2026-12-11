@@ -64,6 +64,7 @@
         "tests/test_designers.py",
         "tests/test_gallery_builds.py",
         "tests/test_gallery_crons.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_late_tickets.py",
         "tests/test_library.py",
@@ -237,6 +238,7 @@
       "area": "web",
       "tests": [
         "tests/test_flows_for.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
         "tests/test_model_bases.py",
@@ -447,6 +449,7 @@
         "tests/test_figs.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
         "tests/test_mail_desk.py",
@@ -6426,6 +6429,7 @@
         "tests/test_alts.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
         "tests/test_model_bases.py",
@@ -6967,6 +6971,7 @@
         "tests/test_achievements.py",
         "tests/test_discovery.py",
         "tests/test_gallery_crons.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -7626,6 +7631,7 @@
       "area": "web",
       "tests": [
         "tests/test_library.py",
+        "tests/test_library_hubs.py",
         "tests/test_library_site.py",
         "tests/test_alts.py",
         "tests/test_browse_pages.py",
@@ -7666,6 +7672,7 @@
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
@@ -7861,7 +7868,7 @@
       "id": "ui:a model's parts and its download",
       "kind": "ui",
       "entry": "api/_parts.js",
-      "reach": "https://brickworks.diy/m/<id>#parts (Parts: by Colour or Kind, Show all; BrickLink XML /m/<id>/parts.xml, Rebrickable CSV /m/<id>/parts.csv, LEGO\u00ae Pick a Brick CSV /m/<id>/parts-pab.csv (past 400 elements also parts-pab-2.csv and on; what it leaves off under the buttons), the list /m/<id>/parts.json; Download /m/<id>.mpd, /m/<id>/v/<n>.mpd; signed in: how much of it you have and All \u00b7 Missing \u00b7 Have all, Missing the lots short with BrickLink XML, Rebrickable CSV and Pick a Brick CSV of only those (api/share.js ?op=parts_missing, ownedparts: tools/web/ownedparts_flow.mjs))",
+      "reach": "https://brickworks.diy/m/<id>#parts and /library/set/<n>#parts (Parts: by Colour or Kind, Show all; Add to a BrickLink wanted list: the list copied and BrickLink's upload page opened in one press, said under the bar, Brick Owl wishlist beside it (web/buy-parts.js, uxaudit8 #4; model_page_flow presses it); More lists: BrickLink XML /m/<id>/parts.xml, Rebrickable CSV /m/<id>/parts.csv, LEGO\u00ae Pick a Brick CSV /m/<id>/parts-pab.csv (past 400 elements also parts-pab-2.csv and on; what it leaves off in the menu), the list /m/<id>/parts.json; Download /m/<id>.mpd, /m/<id>/v/<n>.mpd; a page drawn while its file failed says Counting its parts\u2026 and fills in by itself (data-unread, tests/test_storage_bursts.py); signed in: how much of it you have and All \u00b7 Missing \u00b7 Have all, Missing: the buy acts and files of only the lots short (api/share.js ?op=parts_missing, ownedparts: tools/web/ownedparts_flow.mjs))",
       "area": "web",
       "tests": []
     },
@@ -8791,6 +8798,7 @@
         "tests/test_loop.py",
         "tests/test_release_train.py",
         "tests/test_seo.py",
+        "tests/test_site_lang.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
       ]
@@ -10549,6 +10557,7 @@
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
@@ -10579,6 +10588,7 @@
         "tests/test_discovery.py",
         "tests/test_figs.py",
         "tests/test_gallery_crons.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
         "tests/test_model_page.py",
@@ -10615,6 +10625,7 @@
         "tests/test_loop.py",
         "tests/test_release_train.py",
         "tests/test_seo.py",
+        "tests/test_site_lang.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
       ]
@@ -10962,6 +10973,7 @@
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
@@ -11026,6 +11038,7 @@
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
@@ -11323,8 +11336,10 @@
       "area": "web",
       "tests": [
         "tests/test_account_erase.py",
+        "tests/test_card_widths.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_site_lang.py"
       ]
     },

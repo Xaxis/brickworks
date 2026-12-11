@@ -246,13 +246,38 @@ func _the_name_shown(shell: Shell) -> void:
 			shown.get_global_rect(), field.get_theme_color("font_color")])
 
 
-## (f) Skip in one press, kept as skipped; Help, Take the tour again.
+## (f) Skip in one press, kept as skipped, the card saying so with Bring it
+## back for FirstBuild.BACK_MS, which puts the guide back at its step (the
+## lead, 12-11: a misclick undone in one press); left alone the card goes;
+## Help, Take the tour again.
 func _skip_and_back(guide: FirstBuild, shell: Shell) -> void:
+	var at: int = guide.step_index()
+	var card: Control = guide.get("_callout")
 	await _press_now(guide.controls_by_name()["first_build_skip"])
 	await _a_while(10)
+	var named: Dictionary = guide.controls_by_name()
 	_check(not guide.is_running() and str(ShellPrefs.value("first_build")) == "skipped"
-		and not (guide.get("_callout") as Control).visible,
-		"(f) Skip ends it in one press, kept as skipped (%s)" % ShellPrefs.value("first_build"))
+		and card.visible and named.has("first_build_back"),
+		"(f) Skip ends it in one press, kept as skipped, the card saying so with Bring it back (%s; card %s; %s)"
+		% [ShellPrefs.value("first_build"), card.visible, named.keys()])
+	await _settle()
+	await _picture("%s_f1_skipped.png" % _tag)
+	if named.has("first_build_back"):
+		await _press_now(named["first_build_back"])
+		await _a_while(20)
+	_check(guide.is_running() and guide.step_index() == at and str(ShellPrefs.value("first_build")) == "",
+		"...Bring it back: the guide again at its step (%d, was %d), no longer kept as skipped (\"%s\")"
+		% [guide.step_index(), at, ShellPrefs.value("first_build")])
+	await _settle()
+	await _picture("%s_f2_brought_back.png" % _tag)
+	# Skipped again and left alone: the card goes after its while.
+	await _press_now(guide.controls_by_name()["first_build_skip"])
+	var until: int = Time.get_ticks_msec() + FirstBuild.BACK_MS + 1500
+	while Time.get_ticks_msec() < until:
+		await process_frame
+	await _a_while(5)
+	_check(not guide.is_running() and not card.visible and not guide.controls_by_name().has("first_build_back"),
+		"...left alone, the card goes after %d s (card %s)" % [FirstBuild.BACK_MS / 1000, card.visible])
 	shell.run("tour")
 	await _a_while(60)
 	_check(guide.is_running(), "...and Help, Take the tour brings it back (%s)" % guide.step_name())
@@ -269,6 +294,8 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	var on_glow: PackedStringArray = []
 	var unseen: PackedStringArray = []
 	var squeezes: PackedStringArray = []
+	var skip_near: PackedStringArray = []
+	var nearest_skip: float = INF
 	var refused_once: bool = false
 	while presses < MOST_PRESSES:
 		await _a_while(16)
@@ -307,6 +334,15 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 				on_glow.append("%s card %s glow %s (%d%% covered)" % [lesson, card, glow, roundi(covered * 100.0)])
 		if not card.has_area():
 			unseen.append(lesson)
+		# Skip never within Callout.MIN_AWAY points of the glow (uxaudit8 #1;
+		# the lead, 12-11): a click meant for the glow never ends the guide.
+		var skip: Rect2 = said.get("skip", Rect2())
+		if skip.has_area() and glow.has_area() and lesson not in ["save", "end", "undo"]:
+			var apart: float = _apart(skip, glow)
+			var need: float = FirstBuild.Callout.MIN_AWAY * float(said.get("points", 1.0)) - 1.0
+			nearest_skip = minf(nearest_skip, apart / float(said.get("points", 1.0)))
+			if apart < need:
+				skip_near.append("%s skip %s glow %s (%d apart)" % [lesson, skip, glow, roundi(apart)])
 		var key: String = "%s_%d" % [lesson, guide.step_index()]
 		if not seen.has(key):
 			seen[key] = true
@@ -340,6 +376,9 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	_check(on_glow.is_empty(), "...beside the glow, never over it (%s; squeezed by a sheet at: %s)"
 		% [", ".join(on_glow) if not on_glow.is_empty() else "none",
 		", ".join(squeezes) if not squeezes.is_empty() else "no step"])
+	_check(skip_near.is_empty() and nearest_skip < INF,
+		"...Skip at least %d points from the glow at every step (nearest %.0f; %s)" % [
+		roundi(FirstBuild.Callout.MIN_AWAY), nearest_skip, ", ".join(skip_near) if not skip_near.is_empty() else "none nearer"])
 	_check(refused_once, "(h) a place off the glow was tried")
 	_check(unnamed.is_empty(), "...every step's control ringed where it lives (%s)" % (
 		", ".join(unnamed) if not unnamed.is_empty() else "all"))
@@ -674,3 +713,10 @@ func _finish() -> void:
 	print("")
 	print("%d FAILED" % _failures if _failures else "first_build: every check passed")
 	quit(1 if _failures else 0)
+
+
+## How far apart two boxes are, 0 where they touch or overlap.
+static func _apart(a: Rect2, b: Rect2) -> float:
+	var dx: float = maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
+	var dy: float = maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))
+	return Vector2(dx, dy).length()

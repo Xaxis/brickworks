@@ -109,6 +109,9 @@ var person_name: String = ""
 var open_file: Callable = Callable()
 var open_own: Callable = Callable()
 var _continue: GridContainer
+## Continue's heading: only over something to continue, or coming. Over
+## nothing it headed the line "Nothing saved yet" (uxaudit8 #9).
+var _continue_title: Label
 ## Where Continue says it has nothing (a BwStateRow), under its grid.
 var _continue_none: VBoxContainer
 var _middle: GridContainer
@@ -254,7 +257,8 @@ func _ready() -> void:
 	_name("start_new", _new)
 	_name("start_close", _close)
 
-	column.add_child(_section("Continue"))
+	_continue_title = _section("Continue")
+	column.add_child(_continue_title)
 	_continue = GridContainer.new()
 	_continue.add_theme_constant_override("h_separation", 12)
 	_continue.add_theme_constant_override("v_separation", 12)
@@ -655,6 +659,7 @@ func _fill_continue() -> void:
 	_clear(_continue)
 	_clear(_continue_none)
 	_continue_none.visible = models.is_empty() and not _bringing
+	_continue_title.visible = not models.is_empty() or _bringing
 	if models.is_empty():
 		if _bringing:
 			# Their models on their way from the account: as many tiles as
@@ -929,6 +934,7 @@ func _fill_found(answered: bool) -> void:
 		if from_skeleton:
 			BwSkeleton.reveal(tile)
 		n += 1
+	_whole_rows(_found_grid)
 	_counted()
 
 
@@ -941,6 +947,20 @@ func _found_skeletons() -> void:
 	_found_said.visible = false
 	for _n: int in FOUND_MOST:
 		_found_grid.add_child(_tile_skeleton(PICTURE * 0.82))
+	_whole_rows(_found_grid)
+
+
+## Only whole rows of [param grid]'s tiles shown, or the one row there is: a
+## tile left alone under a full row went (uxaudit8 #9: the gallery's sixth
+## under five, its name cut by the card's foot).
+static func _whole_rows(grid: GridContainer) -> void:
+	var tiles: Array[Node] = grid.get_children()
+	var columns: int = maxi(1, grid.columns)
+	var shown: int = tiles.size() if tiles.size() <= columns else tiles.size() - tiles.size() % columns
+	for n: int in tiles.size():
+		var tile: Control = tiles[n] as Control
+		if tile != null and tile.visible != (n < shown):
+			tile.visible = n < shown
 
 
 ## Three real things shown (a model of theirs, a notice, the week's build,
@@ -1002,6 +1022,7 @@ func _lay() -> void:
 	_shared_grid.columns = _continue.columns
 	_found_grid.columns = clampi(floori((inner + 12.0) / (PICTURE.x * 0.82 * maxf(1.0, text_k * 0.75) + 12.0)),
 		2, FOUND_MOST)
+	_whole_rows(_found_grid)
 	_middle.columns = 1 if narrow else 2
 	var titles_at: Container = _under_head if narrow else _head
 	if _titles.get_parent() != titles_at:
@@ -1230,6 +1251,12 @@ func page_state() -> Dictionary:
 		"continue": models.size(), "came": mini(came.size(), CAME_MOST), "pins": pins,
 		"prompt": str((prompt as Dictionary).get("title", "")) if prompt is Dictionary else "",
 		"found": found.size(), "found_for": found_for,
+		# The gallery's row as laid out: its columns and the tiles in sight,
+		# whole rows only (uxaudit8 #9); and whether Continue is headed.
+		"found_columns": _found_grid.columns if _found_grid != null else 0,
+		"found_shown": _found_grid.get_children().filter(func(tile: Node) -> bool:
+			return (tile as Control).visible).size() if _found_grid != null else 0,
+		"continue_headed": _continue_title != null and _continue_title.visible,
 		"found_title": _found_title.text if _found_title != null else "", "real": real_items(), "asked": asked,
 		"shown_ms": shown_ms, "filled_ms": filled_ms, "chosen": chosen, "items": items,
 		"names": models.map(func(one: Dictionary) -> String: return str(one["name"])),

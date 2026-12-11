@@ -237,6 +237,13 @@ try {
       const asked = Date.now();
       const door = await tab.evaluate(() => Boolean((window.brickworksControls || {}).signin_email));
       check(`${width}: signed out, the session's tab asks the name: no sign-in, no code`, Boolean(field) && !door);
+      // What is drawn behind the question is the build they were asked to, or
+      // nothing yet: never a model of the studio's own. A fresh browser opened
+      // the first-visit Car (61 parts, "Opened Car") under "You are invited to
+      // build House", so a stranger joining a house was shown a car (uxaudit8 #3).
+      const behind = await tab.evaluate(() => ({ title: document.title, bricks: (window.brickworksState || {}).bricks || 0 }));
+      check(`${width}: behind the name question, the invited build or nothing (${behind.bricks} parts, "${behind.title}")`,
+        behind.bricks === 0 || /lighthouse/i.test(behind.title), JSON.stringify(behind));
       await tab.keyboard.type(name, { delay: 20 });
       // The question's picture, its time left out of the person's.
       const pictured = Date.now();
@@ -503,6 +510,13 @@ try {
     const stillKits = ((await annNow()).made_by || {})[kitPart];
     check(`3m: Kit's line reaches Ann, and Kit's part as a guest is still named "${stillKits}"`,
       heard === true && stillKits === "Kit (guest)");
+    // Who is in reaches Ann by her own poll, and Kit's line can come before the guest's leaving does: read
+    // once, right after the line, it named "Kit (guest)" still here (uxfixR, a sign-in of 5.8 s; one of 14 s
+    // passed). Waited for, 20 s at most: a guest never marked as gone stays here for 45 s (HERE_MS).
+    const kitGone = (people) => people.some((one) => !one.guest && one.here)
+      && !people.some((one) => one.guest && one.name === "Kit" && one.here);
+    await until(async () => (kitGone(((await annNow()).people || []).filter((one) => !one.me)) ? true : null),
+      "the guest Kit gone from Ann's tab", 20).catch(() => false);
     const annPeople = ((await annNow()).people || []).filter((one) => !one.me);
     check(`3m: Ann's tab has Kit's account in, the guest Kit gone (${annPeople.map((one) =>
       `${one.name}${one.guest ? " (guest)" : ""}${one.here ? "" : " gone"}`).join(", ")})`,

@@ -11,6 +11,8 @@
 // only here; the PNG is read by api/_photo.js, every chunk checked.
 
 import { decodePicture } from "./_photo.js";
+// The card's copies' widths, which the cards' srcset names (web/card.js).
+import { THUMB_WIDTHS } from "./_card.js";
 
 /// The widths it is made at: the page's srcset names these two, and a
 /// width not among them is refused, so nobody can make the server encode
@@ -21,6 +23,9 @@ export const WIDTHS = [600, 1200];
 const QUALITY = 80;
 /// The most bytes of PNG it reads: the cut-out is ~240 KB.
 const MOST_PNG = 4 * 1024 * 1024;
+/// The most bytes of a model's small picture it reads (api/share.js
+/// MAX_THUMB_BYTES, what an upload may be).
+const MOST_THUMB = 64 * 1024;
 
 let encoder = null;
 
@@ -93,8 +98,22 @@ export function shrink(image, w) {
 /// caller then gives the PNG itself.
 export async function cutoutWebp(png, w) {
   if (!WIDTHS.includes(w)) throw new Error(`a width of ${WIDTHS.join(" or ")}`);
-  const picture = await decodePicture(png, "image/png", MOST_PNG);
-  const made = shrink(picture, w);
+  return encodeWebp(shrink(await decodePicture(png, "image/png", MOST_PNG), w));
+}
+
+/// A model's small picture [webp] (its bytes, the app's 480 x 360 WebP) as
+/// a WebP [w] wide (one of web/card.js THUMB_WIDTHS), its shape and any
+/// clear ground kept: a card's copy at the width a grid draws it (seo2).
+/// Throws on one it cannot read, a width not among them, or an encoder that
+/// fails.
+export async function thumbWebp(webp, w) {
+  if (!THUMB_WIDTHS.includes(w)) throw new Error(`a width of ${THUMB_WIDTHS.join(" or ")}`);
+  return encodeWebp(shrink(await decodePicture(webp, "image/webp", MOST_THUMB), w));
+}
+
+/// [made] ({width, height, data: RGBA}) as a lossy WebP at QUALITY, its
+/// transparency kept losslessly: a Buffer.
+async function encodeWebp(made) {
   const module = await webpEncoder();
   const data = made.data instanceof Uint8ClampedArray ? made.data : new Uint8ClampedArray(made.data.buffer, made.data.byteOffset, made.data.length);
   const result = module.encode(data, made.width, made.height, {

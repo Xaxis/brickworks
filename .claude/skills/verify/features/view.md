@@ -2724,7 +2724,19 @@ picture the assistant is shown.
   probe` (1280 x 800, --only=booklet) times each from Booklet's press and
   fails a box of the first page not pictured within 600 ms of its lay-out or
   not before the booklet's own (after walkfix, 1.6 s from the press on a
-  desktop, where the page's own lay-out pass takes about 1 s).
+  desktop, where the page's own lay-out pass takes about 1 s). Since reds12
+  the lay-out (`lay_out_only`, `dry`) no longer waits out the press's own 1.5 s
+  of Wake.ACTING_MS; it says each page as it is laid (`BookletMaker.laid`)
+  and the page editor shows the one wanted at once, the rest laid out a 12 ms
+  slice a frame behind it (`pace_ms`, `LAY_OUT_SLICE_MS`; a model changed
+  between slices stops it, `bound`); the parts' telling views are set going
+  on the worker threads at Booklet's press (`BookletMaker.views_ahead`, from
+  `Main.toggle_booklet`; none without threads) and the lay-out waits only for
+  what is not done; and the page's own drawing waits for its quick pictures, a
+  second at most (`PageEditor._quick_in`). StepPictures makes its studio,
+  stages and begins a picture in the frame it is asked for, and the press
+  starts the page editor's script compiling on a worker. The maker's laps say
+  planned, parts sized, entries, first page.
 - `the booklet page by hand` (the Booklet row's Lay out page…, or Build,
   Booklet page, Lay out the page…; `src/ui/page_editor.gd`): the step's page
   to scale, from `BookletMaker.lay_out_only`, then its steps' pictures and

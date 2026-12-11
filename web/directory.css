@@ -435,11 +435,43 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 @media (width < 600px) {
 	.parts-bar .segmented { flex: 1 1 100%; margin-right: 0; }
 	.parts-bar .segmented > button { flex: 1; }
-	.parts-bar > .cta { flex: 1 1 0; min-width: 0; }
 }
 /* The shops' lists, one group: it wraps as a whole beside Colour and Kind
    or under them, never one shop a row apart from the rest. */
 .parts-shops { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+/* Buying them (uxaudit8 #4, api/_sets.js buyHtml, web/buy-parts.js): Add
+   to a BrickLink wanted list first and in heavier words, Brick Owl wishlist
+   beside it, and More lists, the shops' files, as a menu; one group, which
+   wraps as a whole beside Colour and Kind or under them. Secondary buttons:
+   a set's page keeps its one primary act. On a phone the wanted list has a
+   row of its own and the other two share the next, half each. */
+.parts-buy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.parts-buy .buy-main, #owned-wanted .buy-main { font-weight: 600; }
+.parts-more > summary .icon { width: 16px; height: 16px; margin-left: 4px; transition: transform var(--motion) var(--ease); }
+.parts-more[open] > summary .icon { transform: rotate(180deg); }
+.parts-more .menu-list { min-width: 264px; }
+.parts-more .parts-shops { display: grid; gap: 2px; }
+.parts-more .parts-shops > .cta {
+	justify-content: flex-start; width: 100%; min-height: 40px; border-color: transparent; background: none; box-shadow: none;
+	color: var(--ink-soft); font-weight: 400;
+}
+.parts-more .parts-shops > .cta:hover { background: var(--panel-hi); color: var(--ink); }
+.parts-more .parts-shops[hidden] { display: none; }
+.model-page .parts .parts-more .pab-note {
+	max-width: 36ch; margin: 6px 0 0; padding: 10px 12px 4px; border-top: 1px solid var(--line); font-size: var(--t-small);
+}
+/* What the press did, under the bar: and where the browser would not copy,
+   the list itself to copy by hand. */
+.buy-said[hidden] { display: none; }
+.buy-said .buy-text {
+	display: block; width: 100%; margin-top: var(--s-2); font: var(--t-small) / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (width < 600px) {
+	.parts-buy { flex: 1 1 100%; }
+	.parts-buy > .buy-main { flex: 1 1 100%; }
+	.parts-buy > [data-buy="brickowl"], .parts-buy > .parts-more { flex: 1 1 0; min-width: 0; }
+	.parts-buy > .parts-more > summary { width: 100%; }
+}
 /* What somebody signed in has of a model's parts (ownedparts,
    web/model-page.js startMine): the line that says it, then All · Missing ·
    Have all, each with how many lots; the row is kept from the start, a

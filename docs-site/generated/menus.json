@@ -1501,6 +1501,21 @@
 							"words": "What do I need?",
 							"key": "",
 							"tip": "What this model uses that you do not own, and what could stand in"
+						},
+						{
+							"line": true
+						},
+						{
+							"name": "make_cheaper",
+							"words": "Make it cheaper…",
+							"key": "",
+							"tip": "The lots that cost the most at BrickLink, each with a colour of the same finish or the plain part under a print that costs less: priced with your own BrickLink keys"
+						},
+						{
+							"name": "shop_settings",
+							"words": "Shops and prices…",
+							"key": "",
+							"tip": "Settings › Shops: your own BrickLink keys, to see what a model's parts cost, in your currency, new or used"
 						}
 					]
 				},
@@ -2471,6 +2486,8 @@
 		"collection": "",
 		"collection_need": "",
 		"collection_build": "",
+		"make_cheaper": "",
+		"shop_settings": "",
 		"make_submodel": "Ctrl-G",
 		"leave_submodel": "Ctrl-shift-G",
 		"enter_assembly": "Enter",

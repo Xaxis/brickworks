@@ -281,7 +281,7 @@ import { noted } from "./_noted.js";
 import { randomBytes } from "node:crypto";
 import { AuthError, bearer, verify } from "./_auth.js";
 import { billingMode } from "./_billing.js";
-import { db, dbConfigured, dbCount, orUnknown } from "./_db.js";
+import { STALE_IF_ERROR, db, dbConfigured, dbCount, orUnknown } from "./_db.js";
 import { betaSaid, sayBeta } from "./_settings.js";
 import { originOf } from "./_oauth.js";
 import {
@@ -326,7 +326,7 @@ import { ownMould } from "./_minifig_parts.js";
 // The one model card, the browser's too (web/card.js): the page needs no
 // script to show its models.
 // counted as countedSaid: "1 part", "1.234 Teile", in the page's language.
-import { FIRST_SCREEN, cardHtml, counted as countedSaid, marksOf, number, quietMarks, say, skeletonHtml, themeSaid } from "./_card.js";
+import { FIRST_SCREEN, GRID_SIZES, cardHtml, counted as countedSaid, marksOf, number, quietMarks, say, skeletonHtml, themeSaid } from "./_card.js";
 // The kit, made in the card's file: an avatar made from a handle, the
 // icons and an icon button, drawn as a browser draws them.
 import { avatarHtml, awardsHtml, iconButtonHtml, iconHtml, langAt, levelAwards, mosaicHtml, photoAttrs, photoUrls, shareSheetHtml, minifigOf, HOUSE_HANDLE } from "./_card.js";
@@ -830,7 +830,7 @@ async function mouldServe(request, response) {
 
 // The minifigure made from a handle never changes (web/card.js minifigOf),
 // so its picture is kept a day in a browser and a month at the CDN.
-const MINIFIG_CACHE = "public, max-age=86400, s-maxage=2592000";
+const MINIFIG_CACHE = `public, max-age=86400, s-maxage=2592000, ${STALE_IF_ERROR}`;
 
 /// GET ?op=avatar&id=P: a person's own picture, while it may be shown.
 /// &handle=X instead: the minifigure made from their handle, the avatar
@@ -856,11 +856,16 @@ async function avatarServe(request, response) {
   response.setHeader("Content-Type", "image/jpeg");
   response.setHeader("X-Content-Type-Options", "nosniff");
   // Kept at the CDN for PICTURE_KEPT seconds, never stale, so a picture
-  // taken out or taken off is gone from every cache that soon. A new
-  // picture has a new address.
-  response.setHeader("Cache-Control", PICTURE_CACHE);
+  // taken out or taken off is gone from every cache that soon: one gone
+  // answers 404, which no copy stands in for. A new picture has a new
+  // address. Only while this answers 5xx (storage in a burst of 429s and
+  // 502s, uxaudit8 #8) does the CDN show its last copy, ten minutes at most.
+  response.setHeader("Cache-Control", AVATAR_CACHE);
   return response.status(200).end(file);
 }
+
+/// A person's own picture as the CDN keeps it (avatarServe).
+const AVATAR_CACHE = `${PICTURE_CACHE}, stale-if-error=600`;
 
 // ---------------------------------------------------------------------------
 // Likes, favourites and lists.
@@ -1896,7 +1901,7 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
     ${earned && counts.models > 1 && earned.builds + earned.remixes > 0 ? `<p class="note">${asText(say("Most built first: a build finished counts most, then a remix and the Tested mark."))}</p>` : ""}
     ${pager.earlier}
     <div class="models" id="models" data-models data-page="${shown.page}">${cards.map((card, i) => cardHtml(card, { earned: Boolean(earned),
-      eager: i < (showcase.pins.length ? 4 : FIRST_SCREEN) })).join("")}</div>
+      eager: i < (showcase.pins.length ? 4 : FIRST_SCREEN), sizes: GRID_SIZES })).join("")}</div>
     ${pager.after}`
       : shown.page > 1 ? pastEnd(shown.page, pageHref("models"))
       : `<p class="obj-empty">${sayHtml("Nothing in the gallery yet. The models {name} shares in the gallery with their name show here.", { name })}</p>`;
@@ -1918,7 +1923,7 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
     if (likedAt) paged = pagerLinks({ at: likedAt.page, more: likedAt.more, href: pageHref("likes") });
     panel = cards.length ? `<p class="note">${sayHtml("{name} chose to show the models they liked, newest first.", { name })}</p>
     ${pager.earlier}
-    <div class="models" id="models" data-models data-page="${likedAt.page}">${cards.map((card, i) => cardHtml(card, { eager: i < 4 })).join("")}</div>
+    <div class="models" id="models" data-models data-page="${likedAt.page}">${cards.map((card, i) => cardHtml(card, { eager: i < 4, sizes: GRID_SIZES })).join("")}</div>
     ${pager.after}`
       : likedAt && likedAt.page > 1 ? pastEnd(likedAt.page, pageHref("likes"))
       : `<p class="obj-empty">${sayHtml("No likes yet. The models {name} likes in the gallery show here, as they chose.", { name })}</p>`;
@@ -2112,7 +2117,7 @@ function listHtml(origin, { id, list, shown, covers, follows, at, tests, lang, w
   </aside>
   <div class="obj-main">
   ${cards.length ? `${pager.earlier}
-  <div class="models" id="models">${cards.map((card, i) => cardHtml(card, { eager: i < FIRST_SCREEN })).join("")}</div>
+  <div class="models" id="models">${cards.map((card, i) => cardHtml(card, { eager: i < FIRST_SCREEN, sizes: GRID_SIZES })).join("")}</div>
   ${pager.after}`
     : at > 1 ? pastEnd(at, pageHref)
     : `<p class="obj-empty">${asText(say("Nothing in it is in the gallery just now. The models put in it show here once they are."))}</p>`}
