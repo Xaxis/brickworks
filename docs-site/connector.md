@@ -45,9 +45,9 @@ Claude asks before each Brickworks tool until you choose **Always allow** for th
 
 ## Several tabs, several chats {#tabs}
 
-Each tab has a short name while your AI can reach it, on the toolbar: `Tab k7qd`. A press on it opens **Account**.
+Each tab has a short name while your AI can reach it, on the toolbar: `Tab k7qd`. When the toolbar is short of room it folds to its dot, which shows the name when you point at it. A press on it opens **Account**.
 
-![The toolbar's right end while a Claude chat works in the tab: a green dot and Claude working · tab k7qd, then Simple and Full, Share, the bell and Account.](/docs/img/connector-toolbar.webp "The toolbar names the tab, and says when a chat is working in it.")
+![The toolbar's right end, 1400 points wide, while a Claude chat works in the tab: a green dot, then Simple and Full, Share, the bell and Account.](/docs/img/connector-toolbar.webp "A green dot on the toolbar: a chat is working in this tab. Point at it for Claude working · tab k7qd, which stands beside it when the toolbar has room.")
 
 - **Start the chat from the tab.** **New chat for this tab**, in **Account** and under *Connect your AI*, opens claude.ai on a new chat whose first message names the tab: *Use my Brickworks tab k7qd ("Castle") for this chat.* Add what to build and send it. For another app it copies that message, or a command for Claude Code, Codex or Gemini CLI.
 - **A chat that has not chosen asks first.** With one tab open, a new chat works there. With several, its first change does nothing until it chooses a tab, by its name or its model's (*work in the castle tab*).

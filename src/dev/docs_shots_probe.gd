@@ -590,6 +590,16 @@ func _as_someone_back() -> void:
 		(_main.get("_camera") as CadCamera).frame(_main.call("_built_bounds"))
 		_stop_playback()
 		await _frames(30)
+	# And the first part's card put away by its ×. The welcome put away by its
+	# × puts a Brick 2×4 in hand over the bare plate (FirstPart, 142bc653d),
+	# and the car laid after it here is no person's open (Main._open says
+	# nothing to the bar, whose opened ends the card), so the card and the
+	# brick in hand stood over the car in every picture and the home loop
+	# (shots449). Somebody back never meets it.
+	var first_part: Variant = _main.get("_first_part")
+	if first_part is Object and bool((first_part as Object).call("is_shown")):
+		(first_part as Object).call("put_away")
+		await _frames(10)
 	await _frames(10)
 
 
