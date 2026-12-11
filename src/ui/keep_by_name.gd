@@ -1,0 +1,116 @@
+## A person's own model, nobody's named yet, kept by a name of its own at
+## the first pause once it is a build (loop1, 2026-12-11).
+##
+## In 28 days 32 studio visits put a part down, and none saved and none
+## pressed Share: the studio's offers to keep a model on every device (a
+## guest's) and to share it with a link (an account's) came only at a first
+## Save, which nobody pressed (1 Save in 28 days). A guest's build was in
+## the tab's autosave, called Untitled, and nothing said it was kept: a
+## closed tab came back to it in the same browser, with no name and no
+## word, and File › Open and Welcome back never listed it.
+##
+## So once the model on the plate has [constant PARTS] parts of the
+## person's own and nothing has changed for [constant STILL_S] seconds (a
+## pause, a look at it), it is saved as Save saves it, under "My build"
+## (or "My build 2"…, never over a saved model), with no question and no
+## chime (ModelBar.keep_by_name); the bar and the tab say its name, the
+## status line says where it is kept, and that first save's one offer comes
+## in the bell as it always has (Main._offer_share: a guest's Sign in to keep
+## it on every device, an account's Share it). From then on, each pause
+## after a change keeps it again (ModelBar.keep_again), so the saved model
+## is what is on the plate, until another model is opened or the person
+## saves or names it themselves. Main decides when it may (keep_wanted).
+## The page is told brickworks:kept (ModelStore.KEPT_JS), counted as
+## studio.kept_by_name, never as the person's Save. Made by Later.
+class_name KeepByName
+extends Node
+
+## Parts of the person's own on the plate before the model is kept.
+const PARTS := 8
+## Seconds with nothing changed: a pause.
+const STILL_S := 12.0
+## The name a kept model is given, numbered when a saved model has it.
+const NAME := "My build"
+## How often it looks, in seconds.
+const EVERY_S := 2.0
+
+## Main: its store, its bar, and whether it may keep now (keep_wanted).
+var app: Node = null
+## The model it kept, by ModelStore.model_now, while it keeps it again; -1
+## for none.
+var kept_model: int = -1
+## The name it kept it under.
+var kept_name: String = ""
+## How many times it kept a model, and kept one again, this run (probes).
+var kept_count: int = 0
+var kept_again_count: int = 0
+
+var _revision: int = -1
+var _still_since_ms: int = 0
+var _busy: bool = false
+
+
+func _ready() -> void:
+	var timer := Timer.new()
+	timer.wait_time = EVERY_S
+	timer.timeout.connect(look)
+	add_child(timer)
+	timer.start()
+
+
+## The window left (another tab or program in front, the browser's tab
+## hidden): as good as a pause, so a build is kept by name as the person
+## goes, not only once they have sat still.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		look(true)
+
+
+## One look: the pause timed from the model's last change, and the model
+## kept, or kept again, when it has lasted, or at once when [param now_]
+## (the window left).
+func look(now_: bool = false) -> void:
+	if _busy or app == null:
+		return
+	var store: ModelStore = app.get("_store")
+	if store == null or store.world == null:
+		return
+	var now: int = Time.get_ticks_msec()
+	if store.world.revision != _revision and not now_:
+		_revision = store.world.revision
+		_still_since_ms = now
+		return
+	if now - _still_since_ms < int(STILL_S * 1000.0) and not now_:
+		return
+	if not bool(app.call("keep_wanted")):
+		return
+	var bar: Node = app.get("_bar")
+	_busy = true
+	# Kept again only while it is the model it kept, under the name it gave:
+	# one the person saved or named themselves is theirs to save.
+	if kept_model >= 0 and store.model_now() == kept_model and store.has_own_file() and store.title == kept_name:
+		if store.has_unsaved_work():
+			if await bar.call("keep_again"):
+				kept_again_count += 1
+	elif store.title == ModelStore.UNTITLED and not store.has_own_file() \
+			and store.world.brick_count() - store.scenery.size() >= PARTS:
+		var name: String = free_name()
+		if not name.is_empty() and await bar.call("keep_by_name", name):
+			kept_model = store.model_now()
+			kept_name = name
+			kept_count += 1
+			app.call("say_kept", name)
+	_busy = false
+
+
+## [constant NAME], or the first "My build 2", "My build 3"… no saved model
+## has.
+static func free_name() -> String:
+	var wanted: String = TranslationServer.translate(NAME)
+	if not FileAccess.file_exists(ModelStore.saved_path(wanted)):
+		return wanted
+	for n: int in range(2, 1000):
+		var tried: String = "%s %d" % [wanted, n]
+		if not FileAccess.file_exists(ModelStore.saved_path(tried)):
+			return tried
+	return ""

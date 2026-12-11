@@ -2390,6 +2390,14 @@
       "tests": []
     },
     {
+      "id": "cli:keep by name probe",
+      "kind": "cli",
+      "entry": "src/dev/keep_by_name_probe.gd",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh keep_by_name_probe   (windowed, ~2 min; PROBE_SIZE=390x844 a phone; -- --pictures=DIR)",
+      "area": "model-io",
+      "tests": []
+    },
+    {
       "id": "cli:keep the mcp in step",
       "kind": "cli",
       "entry": "src/dev/mcp_sync_probe.gd",
@@ -8948,6 +8956,14 @@
       "entry": "src/ui/language.gd",
       "reach": "godot --path .  (Tools, Settings\u2026, Language: Deutsch, Fran\u00e7ais or Espa\u00f1ol, kept; /app?lang=de, --lang=de on the desktop; words in locale/<code>.po)",
       "area": "building",
+      "tests": []
+    },
+    {
+      "id": "ui:kept by name at a pause",
+      "kind": "ui",
+      "entry": "src/ui/keep_by_name.gd",
+      "reach": "/app?start signed out: the Welcome's x, eight parts down, then a pause of 12 s (the bar says My build)",
+      "area": "model-io",
       "tests": []
     },
     {

@@ -8655,6 +8655,20 @@
       "entry": "src/dev/firstpart_probe.gd",
       "reach": "PROBE_SIZE=1280x800 tools/probe.sh firstpart_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh firstpart_probe   (windowed; a stranger signed out: the welcome's doors told by name; Start from a blank plate and the welcome's x each put a Brick 2x4 in hand with one card over the plate, its x puts it back, a click on the plate's middle puts one part down and the card goes; funnel)",
       "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "kept by name at a pause",
+      "entry": "src/ui/keep_by_name.gd",
+      "reach": "/app?start signed out: the Welcome's x, eight parts down, then a pause of 12 s (the bar says My build)",
+      "area": "model-io"
+    },
+    {
+      "kind": "cli",
+      "label": "keep by name probe",
+      "entry": "src/dev/keep_by_name_probe.gd",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh keep_by_name_probe   (windowed, ~2 min; PROBE_SIZE=390x844 a phone; -- --pictures=DIR)",
+      "area": "model-io"
     }
   ]
 }
