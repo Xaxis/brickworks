@@ -18445,6 +18445,10 @@ msgstr "Detenido: se abrió otro modelo, y no se construyó nada más"
 msgid "Takes it into hand, to put down with a click."
 msgstr "La toma en la mano, para ponerla con un clic."
 
+# Search commands and parts, nothing found: the words in their place as typed.
+msgid "No command or part has the words “%s”."
+msgstr "Ningún comando ni pieza tiene las palabras «%s»."
+
 # simplemore: Simple's sheets of every part and every colour
 msgid "Every brick"
 msgstr "Todos los ladrillos"
