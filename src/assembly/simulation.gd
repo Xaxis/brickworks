@@ -797,6 +797,10 @@ func drive(body: int, loops_now: bool = true) -> Dictionary:
 	for one: int in model.bodies:
 		if not model.is_frame(one) and not model.floating.has(one) and model.moves(one, STILL):
 			moving.append_array(model.bodies[one])
+	# And a chain's links, run round by its sprockets.
+	for chain: Mechanism.Chain in model.chains:
+		if model.chain_runs(chain):
+			moving.append_array(chain.links)
 	_take_hold(body)
 	if grab == null:
 		_hold_begin(body)
@@ -1695,13 +1699,29 @@ func _ready_clear() -> void:
 	_grid.clear()
 	_forgiven.clear()
 	_moves.clear()
+	_run_links.clear()
 	unshaped = 0
 	for key: Variant in moving:
 		_moves[int(key)] = true
+	for chain: Mechanism.Chain in model.chains:
+		if model.chain_runs(chain):
+			for key: int in chain.links:
+				_run_links[key] = true
+
+
+## A chain's links as it runs (Mechanism.chain_runs): never tested for room.
+## Each goes only where another of its links stood, round the loop the
+## carrier holds, so what one could meet a link as built meets already; and
+## on their sprockets' teeth they are where they work. Tested, a tellurion's
+## chain stopped Earth's sprocket at 7.5°, its teeth into a link that stood
+## still (ideas7).
+var _run_links: Dictionary = {}
 
 
 ## And one part of it: its shape, and where it stands or how it moves.
 func _ready_part(key: int) -> void:
+	if _run_links.has(key):
+		return
 	var piece: Mechanism.Piece = model.parts[key]
 	var shape: Exact.Shape = Exact.shape_for(library, piece.part)
 	if shape == null or not shape.has_pieces():
@@ -3080,7 +3100,14 @@ func trouble_lines() -> PackedStringArray:
 		lines.append(("Floating (on no axle, pin or turntable that reaches the base, so it "
 			+ "cannot turn): %s. Put its hole on an axle's line, within the axle's length.")
 			% "; ".join(said))
-	var others: int = model.floating.size() - lost.size()
+	# A chain's links on its sprockets are carried round by them (Mechanism.chain_runs).
+	var chained: Dictionary = {}
+	for chain: Mechanism.Chain in model.chains:
+		if model.chain_runs(chain):
+			for key: int in chain.links:
+				chained[model.body_of(key)] = true
+	var others: int = model.floating.filter(func(body: int) -> bool: return not chained.has(body)).size() \
+		- lost.size()
 	if others > 0:
 		lines.append(Language.count(others,
 			"%d other part group touches nothing the app reads as holding it (no gear in it).",
