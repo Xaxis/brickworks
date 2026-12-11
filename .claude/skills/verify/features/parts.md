@@ -230,7 +230,9 @@ geometry in front of them.
   and a builder's word ("cheese slope", "jumper") is put in LDraw's. The bin
   asked in neither: "brick 2x4" found nothing there (brickworks.diy at dd5c10c,
   2026-10-12). `vocab_probe` holds both spellings to the same answer;
-  `handbuild_probe` types them into the bin's field.
+  `print_search_probe` asks the bin "brick 2x4", "2x4 brick", "plate 2x8" and
+  "cheese slope", and `partsdock_probe --search` the browser 20 builder queries
+  (typed key by key only in `bin_keys`, which times them).
   A print is found by what is printed on it: the bin and the assistant match
   one index, `PartLibrary.matched` over `PartInfo.own_words` (number, name,
   category, and "print" or "sticker" for what is on the part,
@@ -670,7 +672,8 @@ geometry in front of them.
   `Main._on_swatch_pressed`, Edit, Paint the selection), as Studio's palette
   does: it only changed the colour in hand, and the brick a person had
   selected stayed red (2026-10-12). With a part in hand it is the colour of
-  what goes down next. `handbuild_probe` clicks one. The bracket keys and the
+  what goes down next. `walkfix_probe --only=colour` clicks one (blue paints a
+  red selection), and `allcolours_probe` takes one into hand. The bracket keys and the
   eyedropper go through `_on_colour` without painting, which opens the long
   palette for a colour the short one does not show. A colour by its name or
   number (2026-10-16): the field beside Colour (`Shift-C` puts the keys in
@@ -683,8 +686,10 @@ geometry in front of them.
   field emptied and the keys given back. The old greys (7 Light Grey, 8 Dark Grey), all over older sets,
   are not in the short palette and look like the bluish greys beside them
   under All: the CAD task test put 3 parts of 8 in the wrong colour for want
-  of them. `handbuild_probe -- only=build_from_a_booklet` types "light grey",
-  "dark gray", "71" and "Light Bluish" and reads the colour in hand. The mosaic keeps its own 44 (`Mosaic.PALETTE`). The palette
+  of them. handbuild_probe typed "light grey", "dark gray", "71" and "Light
+  Bluish" and read the colour in hand after Enter; no listed probe has since it
+  was retired (12-11): `languages_probe` lists the de/fr/es names first and
+  `controls_probe` puts the keys in the field with Shift-C. The mosaic keeps its own 44 (`Mosaic.PALETTE`). The palette
   is a section of its own at the foot of the left-hand column
   (`PartsBin.colours`, under the parts bin), as tall as
   what it holds up to 14% of the column and a scroll beyond
@@ -1034,10 +1039,10 @@ Runtime:
 ```sh
 godot --headless --path . --script src/dev/search_probe.gd          # what it returns; names as LDraw writes them (Théoden, 90°)
 godot --headless --path . --script src/dev/search_probe.gd -- --catalogue=PATH  # a corrected catalogue, before it is swapped in
-tools/probe.sh search_rank_probe   # the search's order (Recent: handbuild_probe's, retired 12-11; HANDBUILD_GAPS.md)
+tools/probe.sh search_rank_probe   # the search's order
 tools/probe.sh partsdock_probe --search        # the parts browser: 30 queries' first results p95 under 50 ms; 20 builder queries' part in the first row; "red 2x4"; 3001's prints fold and open; Favourites; Slope; a pool of tiles, not 28,000
 tools/probe.sh dockfill_probe --pictures=DIR   # the old bin's Techniques, photo search, colour sets, element colour and New, in the parts browser (add PROBE_SIZE=390x844 and --phone for the phone's width)
-PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place  # mounted where the parts column is: dark, light, a search, versions, a list; 60 rows scrolled with pictures under 16.7 ms; 3001 dragged and clicked from the dock and from the bin, Save's bytes the same
+PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place  # mounted where the parts column is: dark, light, a search, versions, a list; 60 rows scrolled with pictures under 16.7 ms; 3001 dragged and clicked from the dock and from the bin, Save's bytes the same; a tile clicked first in Recent (PartShelf.recent), the Recent chip listing it first (reds19, handbuild's)
 PROBE_SIZE=390x844 tools/probe.sh partsdock_probe --pictures=DIR --phone  # as the phone's Parts sheet
 godot --path . --resolution 1280x860 --script src/dev/bin_techniques_probe.gd  # Techniques: window in a wall onto a wall, three more; shots/bin_techniques/
 tools/probe.sh palettes_probe                  # Palettes: Castle made by New palette and Add, 12 parts in their colours and Gatepost whole; in the file and in the app started again; another model opens it in 2 presses, a part in hand in its colour, Gatepost put down whole as one assembly, one undo; Favourites unchanged; two windows' changes merged; a later build's entries and words kept, a damaged file kept beside it; Techniques/Palettes never list a search's tiles; shots/palettes/ (PROBE_SIZE=1400x900 too)
@@ -1103,10 +1108,11 @@ handful of queries — read them, they are the point. `vocab` is the one that fa
 when the index stops answering a plain English word.
 
 For the bin, launch the app, press `P`, type "wedge": the results are parts whose
-titles contain it, drawn in the current colour. `handbuild_probe` types into
-the search field key by key ("brick 2x4", "plate 2x8", "2X4 brick", "cheese
-slope") and reads what leads; the rest of the panel is hands-only, so say so
-rather than claiming it. The palette below
+titles contain it, drawn in the current colour. `print_search_probe` asks
+"brick 2x4", "plate 2x8", "2x4 brick" and "cheese slope" and reads what leads
+(none types "2X4" in capitals now: handbuild_probe did, until 12-11), and
+`partsdock_probe --search` the browser's 20 builder queries; the rest of the
+panel is hands-only, so say so rather than claiming it. The palette below
 it is covered by `colour_probe` (windowed, in the suite): the short palette has
 today's colours and not retired ones, every one of the 320 can be pressed and
 held, the eyedropper on a retired colour shows it chosen, and the held part's
