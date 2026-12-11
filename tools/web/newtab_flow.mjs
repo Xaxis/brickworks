@@ -204,7 +204,8 @@ for (const spec of SIZES) {
   const up = async () => {
     await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
     if (!(await until(controls, (c) => c.doc_new, START_MS / 1000))) throw new Error("the app never showed its tab strip");
-    for (const name of ["start_close", "first_build_skip"]) {
+    // Skip asks once (uxaudit9 #10): End guide ends it.
+    for (const name of ["start_close", "first_build_skip", "first_build_end"]) {
       if (await where(name, 4)) await press(name);
     }
     await page.waitForTimeout(1500);

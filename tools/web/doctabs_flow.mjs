@@ -134,7 +134,8 @@ for (const size of SIZES) {
     // A phone's ⌄ shows only with a second model open: its name first.
     const there = await until(controls, (c) => c[phone ? "phone_name" : "doc_new"], START_MS / 1000);
     if (!there) throw new Error("the app never came up with its tabs");
-    for (const name of ["start_close", "first_build_skip"]) {
+    // Skip asks once (uxaudit9 #10): End guide ends it.
+    for (const name of ["start_close", "first_build_skip", "first_build_end"]) {
       if (await where(name, 4)) await press(name, 5);
     }
     await page.waitForTimeout(1500);

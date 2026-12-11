@@ -12,6 +12,14 @@
 ## few milliseconds. Pictures are drawn only for the rows in sight, nearest
 ## first, as the parts browser's are (PartThumbnails), and come in as they land.
 ##
+## Its steps are the model's steps, counted as the timeline counts them
+## (uxaudit9 #6): a sub-assembly built in steps of its own (a booklet's
+## callout box) is one step of the model, the one that puts it on, "Step 6 ·
+## Crank goes in" with its picture, and its own steps are rows nested under it,
+## folded until that step is shown or its "Built in 3 steps" line is pressed.
+## The tab said "151 steps" beside a timeline's "Step 40 of 87", and the step
+## that puts the crank on read "Step 6 · 0 parts".
+##
 ## The plan is the booklet's (the author's steps when the model has them,
 ## Instructions.plan): worked out at once for a small model, a light slice a
 ## frame for a big one (Instructions.plan_paced), and ahead of time once a model
@@ -133,18 +141,35 @@ func open() -> void:
 	opened_ms = (Time.get_ticks_usec() - began) / 1000.0
 
 
-## How many steps are listed, and whether they are the model's as it stands.
+## How many steps are listed, and whether they are the model's as it stands:
+## rows (every row, nested ones too), steps (the model's, the count the note
+## says), nested (rows inside a sub-assembly's step) and shown of them, and
+## how many rows say they put no part on ("0 parts").
 func state() -> Dictionary:
+	var steps: int = 0
+	var shown_nested: int = 0
+	var none: int = 0
+	for row: Row in _rows:
+		if row.depth == 0:
+			steps += 1
+		elif row.visible:
+			shown_nested += 1
+		if row.parts == 0:
+			none += 1
 	return {"rows": _rows.size(), "current": _plan_key == _key_now() and _job == null,
 		"note": _note.text if _note != null else "", "lit": _lit.number if _lit != null else -1,
-		"pictures": _pictures.get("made") if _pictures != null else 0}
+		"pictures": _pictures.get("made") if _pictures != null else 0,
+		"steps": steps, "nested": _rows.size() - steps, "nested_shown": shown_nested, "no_parts": none,
+		"first_picture_ms": first_picture_ms}
 
 
-## Every row by the name a check presses it by.
+## Every row in sight by the name a check presses it by: a folded step's own
+## steps are not there to press.
 func rows_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for row: Row in _rows:
-		out[str(row.name)] = row
+		if row.visible:
+			out[str(row.name)] = row
 	return out
 
 
@@ -267,11 +292,11 @@ func _show(steps: Array, key: Array) -> void:
 	_rows.clear()
 	if _note == null:
 		return
-	_note.text = tr("No parts yet: the steps come as the model is built.") if steps.is_empty() \
-		else Language.count(steps.size(), "%d step", "%d steps") % steps.size()
 	_pictures.call("use", shell.world, steps, key)
 	var big: float = (64.0 if finger else 52.0) * point
 	var small: float = (28.0 if finger else 22.0) * point
+	# A callout's steps by its number, to nest under the step that puts it on.
+	var inside: Dictionary = {}
 	for index: int in steps.size():
 		var step: Instructions.Step = steps[index]
 		var row := Row.new()
@@ -285,17 +310,34 @@ func _show(steps: Array, key: Array) -> void:
 		row.thumbnails = thumbnails
 		row.pictures = _pictures
 		row.title = tr("Step %d") % step.number
-		if step.callout_step > 0:
-			row.title += "  ·  %s %d/%d" % [step.assembly, step.callout_step, step.callout_steps]
-		elif not step.name.is_empty():
-			row.title += "  ·  " + step.name
 		row.lots = _lots_of(step)
 		var parts: int = 0
 		for lot: Array in row.lots:
 			parts += int(lot[2])
-		row.said = Language.count(parts, "%d part", "%d parts") % parts
+		if step.callout_step > 0:
+			# Nested under its step, which says the number: the sub-assembly's
+			# own count.
+			row.title = "%s %d/%d" % [step.assembly, step.callout_step, step.callout_steps]
+			row.depth = 1
+			if not inside.has(step.callout):
+				inside[step.callout] = []
+			(inside[step.callout] as Array).append(row)
+		elif step.attaches():
+			# The step that puts the built sub-assembly on, its copies' parts
+			# counted with the loose ones beside it: it was "0 parts".
+			var what: String = step.assembly + (" (%dx)" % step.times if step.times > 1 else "")
+			row.title += "  ·  " + tr("%s goes in") % what
+			for copy: PackedInt64Array in step.copies:
+				parts += copy.size()
+			for kid: Row in inside.get(step.callout, []):
+				kid.parent = row
+				row.kids.append(kid)
+		elif not step.name.is_empty():
+			row.title += "  ·  " + step.name
+		row.parts = parts
+		row.said = tr_n("%d part", "%d parts", parts) % parts
 		row.tooltip_text = "%s: %s" % [row.title, ", ".join(row.lots.map(func(lot: Array) -> String:
-			return "%d × %s" % [int(lot[2]), str(lot[3])]))]
+			return "%d × %s" % [int(lot[2]), str(lot[3])]))] if not row.lots.is_empty() else row.title
 		row.accessibility_name = row.tooltip_text
 		# One list and the timeline one model (uxaudit6 #3): its menu is the
 		# timeline's own (Commands.CONTEXT "step"), its name typed in place.
@@ -303,11 +345,62 @@ func _show(steps: Array, key: Array) -> void:
 		row.pressed.connect(_pressed.bind(row))
 		row.asked.connect(_menu_of.bind(row))
 		row.rename_wanted.connect(rename.bind(row))
-		_list.add_child(row)
+		row.fold_pressed.connect(_fold.bind(row))
 		_rows.append(row)
+	# In the list as a tree: each step of the model, then the steps of what it
+	# puts on, under it. A callout whose step was not found stands alone.
+	var steps_said: int = 0
+	for row: Row in _rows:
+		if row.depth == 1 and row.parent != null:
+			continue
+		_list.add_child(row)
+		steps_said += 1 if row.depth == 0 else 0
+		for kid: Row in row.kids:
+			_list.add_child(kid)
+	_note.text = tr("No parts yet: the steps come as the model is built.") if steps.is_empty() \
+		else Language.count(steps_said, "%d step", "%d steps") % steps_said
+	_folds.clear()
+	_shown_at = Time.get_ticks_msec()
+	first_picture_ms = -1
 	_light_shown()
+	_refold()
 	_ask_soon()
 	filled.emit()
+
+
+## Folds a person set by a step's "Built in N steps" line: the callout's
+## step number -> shown. A step with none shows its own steps while the
+## timeline is on one of them or on it.
+var _folds: Dictionary = {}
+## When the rows were last made, and how long after the first picture of a
+## row in sight came, ms (-1 till then), for a check.
+var _shown_at: int = 0
+var first_picture_ms: int = -1
+
+
+## Each sub-assembly's steps shown or folded under the step that puts it on.
+func _refold() -> void:
+	var any: bool = false
+	for row: Row in _rows:
+		if row.kids.is_empty():
+			continue
+		var auto: bool = _lit != null and (_lit == row or _lit.parent == row)
+		var open: bool = bool(_folds.get(row.number, auto))
+		if row.open != open:
+			row.open = open
+			row.queue_redraw()
+		for kid: Row in row.kids:
+			if kid.visible != open:
+				kid.visible = open
+				any = true
+	if any:
+		_ask_soon()
+
+
+## A step's "Built in N steps" line pressed: its own steps shown or folded.
+func _fold(row: Row) -> void:
+	_folds[row.number] = not row.open
+	_refold()
 
 
 ## A step's parts as a booklet's box lists them: by part and colour, the most
@@ -365,7 +458,7 @@ func rename(row: Row) -> void:
 	field.select_all_on_focus = true
 	field.accessibility_name = tr("The name of step %d") % step.number
 	row.add_child(field)
-	var left: float = row.get_theme_stylebox(&"normal").get_margin(SIDE_LEFT) + row.big * 1.2
+	var left: float = row.tile_rect().end.x + row.big * 0.2
 	field.position = Vector2(left, 2.0)
 	field.size = Vector2(maxf(row.size.x - left - 8.0, 60.0), field.get_combined_minimum_size().y)
 	var done: Array = [false]
@@ -430,25 +523,53 @@ func _light_shown() -> void:
 	if row != _lit:
 		_light(row)
 		if row != null:
-			ensure_control_visible(row)
+			# Once laid out: a row made or unfolded this frame has no place
+			# yet. Its pictures are asked for once it is in sight, not those of
+			# the rows at the top it scrolls away from.
+			_bringing = true
+			_bring_into_sight.call_deferred(row)
+
+
+## A lit row being scrolled into sight: the rows' pictures are asked for once
+## it is there.
+var _bringing: bool = false
+
+
+func _bring_into_sight(row: Row) -> void:
+	if is_inside_tree():
+		await get_tree().process_frame
+	_bringing = false
+	if is_instance_valid(row) and row.is_inside_tree() and row.visible:
+		ensure_control_visible(row)
+	_ask_pictures()
 
 
 func _light(row: Row) -> void:
 	for one: Row in _rows:
 		one.set_pressed_no_signal(one == row)
 	_lit = row
+	# Its sub-assembly's steps shown while it is one of them or the step that
+	# puts it on, whatever its fold said before.
+	var holder: Row = (row.parent if row.parent != null else row) if row != null else null
+	if holder != null:
+		_folds.erase(holder.number)
+	_refold()
 
 
 ## The rows in sight and a screen's either side ask for their pictures,
 ## those in sight first.
 func _ask_pictures() -> void:
-	if _rows.is_empty() or not is_visible_in_tree():
+	if _rows.is_empty() or not is_visible_in_tree() or _bringing:
 		return
 	var top: float = scroll_vertical
 	var bottom: float = top + size.y
 	var shown: Array = []
 	var near: Array = []
-	for row: Row in _rows:
+	# Top down as they stand, a folded step's own steps not at all.
+	for child: Node in _list.get_children():
+		var row: Row = child as Row
+		if row == null or not row.visible:
+			continue
 		var y: float = row.position.y + _list.position.y
 		var end: float = y + row.size.y
 		if end >= top and y <= bottom:
@@ -462,6 +583,8 @@ func _ask_pictures() -> void:
 func _picture_came(index: int) -> void:
 	if index >= 0 and index < _rows.size():
 		_rows[index].queue_redraw()
+		if first_picture_ms < 0:
+			first_picture_ms = Time.get_ticks_msec() - _shown_at
 
 
 func _part_came(_key: String) -> void:
@@ -469,6 +592,8 @@ func _part_came(_key: String) -> void:
 		return
 	var top: float = scroll_vertical
 	for row: Row in _rows:
+		if not row.visible:
+			continue
 		var y: float = row.position.y + _list.position.y
 		if y + row.size.y >= top and y <= top + size.y:
 			row.queue_redraw()
@@ -488,9 +613,22 @@ class Row extends Button:
 	var small: float = 22.0
 	var thumbnails: PartThumbnails
 	var pictures: Node
+	## How many parts it puts on (a sub-assembly's with the step that puts it
+	## on).
+	var parts: int = 0
+	## 0 a step of the model; 1 a step of a sub-assembly, nested under
+	## [member parent], the model's step that puts it on.
+	var depth: int = 0
+	var parent: Row = null
+	## A model's step that puts a sub-assembly on: that sub-assembly's own
+	## steps, nested under it, and whether they are shown.
+	var kids: Array[Row] = []
+	var open: bool = false
 	## Right-clicked, or held a moment under a finger: the step's menu, at
 	## [param at] in the window.
 	signal asked(at: Vector2)
+	## Its "Built in N steps" line pressed: its own steps shown or folded.
+	signal fold_pressed
 	## Double-clicked: its name typed in place.
 	signal rename_wanted
 	## How long a finger holds a row for its menu, as the model's parts are.
@@ -518,6 +656,14 @@ class Row extends Button:
 	## takes the press: the menu, the name in place, the menu.
 	func _gui_input(event: InputEvent) -> void:
 		var button := event as InputEventMouseButton
+		# Its "Built in N steps" line folds its own steps, and goes to no step.
+		if button != null and button.button_index == MOUSE_BUTTON_LEFT and not kids.is_empty() \
+				and fold_rect().has_point(button.position):
+			accept_event()
+			_down_at = -1
+			if not button.pressed:
+				fold_pressed.emit()
+			return
 		if button != null and button.button_index == MOUSE_BUTTON_RIGHT:
 			accept_event()
 			if not button.pressed:
@@ -567,11 +713,30 @@ class Row extends Button:
 			if thumbnails.request(str(lot[0]), int(lot[1])) != null:
 				queue_redraw()
 
+	## How far a sub-assembly's step stands in from the model's.
+	func indent() -> float:
+		return big * 0.45 * depth
+
+	## The step's picture's box in the row.
+	func tile_rect() -> Rect2:
+		var box: StyleBox = get_theme_stylebox(&"normal")
+		return Rect2(box.get_margin(SIDE_LEFT) + indent(), (size.y - big) * 0.5, big, big)
+
+	## Where its "Built in N steps" line is pressed: the row's lower half right
+	## of its picture.
+	func fold_rect() -> Rect2:
+		var tile: Rect2 = tile_rect()
+		var x: float = tile.end.x + big * 0.1
+		return Rect2(x, size.y * 0.5, size.x - x, size.y * 0.5)
+
+	## "Built in 3 steps", for the step that puts a sub-assembly on.
+	func fold_words() -> String:
+		return tr_n("Built in %d step", "Built in %d steps", kids.size()) % kids.size()
+
 	func _draw() -> void:
 		var box: StyleBox = get_theme_stylebox(&"normal")
-		var left: float = box.get_margin(SIDE_LEFT)
 		var right: float = size.x - box.get_margin(SIDE_RIGHT)
-		var tile_at := Rect2(left, (size.y - big) * 0.5, big, big)
+		var tile_at: Rect2 = tile_rect()
 		# The parts browser's tile ground under the step's picture.
 		draw_style_box(get_theme_stylebox(&"normal", &"CardButton"), tile_at)
 		var font: Font = get_theme_font(&"font")
@@ -587,20 +752,44 @@ class Row extends Button:
 			BrickShape.draw(self, tile_at, waiting)
 		var x: float = tile_at.end.x + big * 0.2
 		var room: float = right - x
-		var said_wide: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		# The step that puts a sub-assembly on says its count on the line under
+		# its name, so "Step 6 · Crank goes in" reads whole in the panel's width.
+		var said_top: String = said if kids.is_empty() else ""
+		var said_wide: float = font.get_string_size(said_top, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		var first: float = tile_at.position.y + font.get_ascent(font_size) + 2.0
 		# A long name cut with an ellipsis before the count, never under it.
 		var line := TextLine.new()
 		line.add_string(title, font, font_size)
-		line.width = maxf(1.0, room - said_wide - 8.0)
+		line.width = maxf(1.0, room - said_wide - (8.0 if not said_top.is_empty() else 0.0))
 		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		line.draw(get_canvas_item(), Vector2(x, first - font.get_ascent(font_size)), ink)
-		draw_string(font, Vector2(right - said_wide, first), said, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			font_size, faint)
+		if not said_top.is_empty():
+			draw_string(font, Vector2(right - said_wide, first), said_top, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				font_size, faint)
 		# The parts, as a booklet's box shows them: each picture, how many beside.
 		var count_size: int = maxi(9, font_size - 2)
 		var y: float = tile_at.end.y - small
 		var at: float = x
+		# A sub-assembly's own steps, folded or shown under it: a chevron as
+		# the model tree's, and how many.
+		if not kids.is_empty():
+			var mid: float = y + small * 0.5
+			var arm: float = small * 0.22
+			var tip := Vector2(at + arm * 1.2, mid)
+			var chevron: PackedVector2Array = PackedVector2Array([Vector2(at + arm * 0.4, mid - arm),
+				Vector2(at + arm * 1.4, mid), Vector2(at + arm * 0.4, mid + arm)]) if not open \
+				else PackedVector2Array([Vector2(tip.x - arm, mid - arm * 0.5), Vector2(tip.x, mid + arm * 0.5),
+					Vector2(tip.x + arm, mid - arm * 0.5)])
+			draw_polyline(chevron, ink, maxf(1.0, small * 0.07), true)
+			at += arm * 2.6 + 2.0
+			var words: String = fold_words()
+			var base: float = mid + font.get_ascent(count_size) * 0.5 - 1.0
+			draw_string(font, Vector2(at, base), words, HORIZONTAL_ALIGNMENT_LEFT, maxf(1.0, right - at), count_size, ink)
+			at += font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size).x
+			var count: String = "  ·  " + said
+			draw_string(font, Vector2(at, base), count, HORIZONTAL_ALIGNMENT_LEFT, maxf(1.0, right - at), count_size,
+				faint)
+			at += font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size).x + small * 0.4
 		for n: int in lots.size():
 			var lot: Array = lots[n]
 			var times: String = "%d×" % int(lot[2])

@@ -66,7 +66,7 @@ func _run() -> void:
 	await _press_now(doors["welcome_blank"] as Control)
 	var part: Node = await _card_up()
 	await _picture("firstpart_%s_1_blank.png" % size)
-	_say_card(part, "Start from a blank plate", phone)
+	await _say_card(part, "Start from a blank plate", phone)
 	# Its ×: the brick put back as Escape puts it (the Select tool, so a
 	# click on the plate puts nothing down), the card gone.
 	var close: Control = (part.call("controls_by_name") as Dictionary).get("first_part_close") if part != null else null
@@ -95,7 +95,7 @@ func _run() -> void:
 		return
 	await _press_now((welcome.call("controls_by_name") as Dictionary)["welcome_close"] as Control)
 	part = await _card_up()
-	_say_card(part, "the welcome's ×", phone)
+	await _say_card(part, "the welcome's ×", phone)
 	await _picture("firstpart_%s_3_closed.png" % size)
 	var before: int = world.brick_count() - store.scenery.size()
 	var aim: Vector2 = _plate_middle(part)
@@ -158,6 +158,34 @@ func _say_card(part: Node, after: String, phone: bool) -> void:
 	var said: String = "tap the baseplate" if phone else "click the baseplate"
 	_check(words.contains(said) and words.contains("Parts"), "...it says \"%s\"" % words)
 	_check(_page_state().get("first_part") == true, "...and the page is told it is up (first_part)")
+	await _a_while(10)
+	if not phone:
+		# The status line says what the card says, the part in hand named: it
+		# said "Nothing built yet: pick a part" under it (uxaudit9 #7).
+		var line: String = (_main.get("_counts") as Label).text
+		_check(line.begins_with("Click the baseplate to put the ") and line.contains("Brick 2")
+			and line.ends_with(" down"), "...and the status line names the part in hand: \"%s\"" % line)
+	else:
+		# A finger's ghost at the plate's middle, where the card points, never
+		# where the last tap was: it waited half off the plate's edge, where the
+		# Welcome's × was tapped (uxaudit9 #7).
+		var ghost: Variant = builder.ghost_place()
+		var middle: Vector3 = part.call("_plate_top")
+		var off: float = Vector2(ghost.x - middle.x, ghost.z - middle.z).length() if ghost is Vector3 else INF
+		_check(off <= 60.0, "...its ghost at the plate's middle, not under the last tap (%.0f LDU off; at %s)"
+			% [off, str(ghost)])
+
+
+## A press as a hand's or a finger's: the pointer there first (the ghost of a
+## part in hand follows it), then pressed and let go.
+func _press_now(control: Control) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = _as_event(control.get_global_rect().get_center())
+	move.global_position = move.position
+	move.relative = Vector2(1.0, 1.0)
+	Input.parse_input_event(move)
+	await process_frame
+	await super(control)
 
 
 ## The plate's middle on the screen, where the card's tail points.

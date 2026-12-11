@@ -23628,3 +23628,35 @@ msgstr "Enregistré ici. Touchez pour l’avoir partout"
 
 msgid "Saved. Tap to share it with a link"
 msgstr "Enregistré. Touchez pour le partager par un lien"
+
+msgid "%s goes in"
+msgstr "%s se met en place"
+
+msgid "Built in %d step"
+msgid_plural "Built in %d steps"
+msgstr[0] "Construit en %d étape"
+msgstr[1] "Construit en %d étapes"
+
+msgid "Click the baseplate to put the %s down"
+msgstr "Cliquez sur la plaque de base pour poser la pièce %s"
+
+msgid "Click the ground to put the %s down"
+msgstr "Cliquez sur le sol pour poser la pièce %s"
+
+msgid "Tap the baseplate to put the %s down"
+msgstr "Touchez la plaque de base pour poser la pièce %s"
+
+msgid "Tap the ground to put the %s down"
+msgstr "Touchez le sol pour poser la pièce %s"
+
+msgid "End guide"
+msgstr "Arrêter le guide"
+
+msgid "Keep going"
+msgstr "Continuer"
+
+msgid "Back to the part the guide is at"
+msgstr "Revenir à la pièce où en est le guide"
+
+msgid "End the guide? Help, Take the tour brings it back any time."
+msgstr "Arrêter le guide ? Aide, Faire la visite le relance à tout moment."
