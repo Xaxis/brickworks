@@ -49,8 +49,9 @@ unset, and the screens move onto it one by one ("Migration", below).
 - **A bar is one line, and gives way by priority** (appbar, 12-11). Never a
   second row, never a control under another. The app bar keeps the logo,
   Share and the account whole at every width; short of room it gives way in
-  this order: the Claude chip's words (its dot stays, the words in its
-  tooltip); the search to 200 saying "Search" (the History's chevron with
+  this order: the Claude chip (it takes only what the row has to spare with
+  every tab whole: its words, else its dot with the words in its tooltip,
+  else nothing); the search to 200 saying "Search" (the History's chevron with
   it) while the tabs would not all stand whole, then to its picture alone
   while they would not all stand at a fair seven letters
   (`DocTabs.WORDS_LEAST`); only then a tab into ⌄. Narrower still, the fold
