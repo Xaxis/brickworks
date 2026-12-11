@@ -195,7 +195,8 @@ for (const spec of SIZES) {
     await v.shot(`part_${k + 1}`);
     if (!next) break;
   }
-  if (first) {
+  // (With --skip-at=1 no part went down before Skip, so there is no distance to judge.)
+  if (first && LOOP > 0) {
     check(`${tag}: Skip stood 80 px or more from the glow at every part (nearest ${Math.round(nearest)} px)`,
       nearest >= 79 && nearest < Infinity);
   }
