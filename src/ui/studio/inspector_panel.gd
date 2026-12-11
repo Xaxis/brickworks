@@ -63,6 +63,9 @@ var _model_head: Label
 ## generation then, and what they said ([method _inside_facts]).
 var _inside_for: Array = []
 var _inside_said: PackedStringArray = []
+## The sub-assembly whose facts are being worked out over frames, as
+## [member _inside_for] keys them ([method _walk_inside]).
+var _inside_walking: Array = []
 ## The head's fold (FoldRail.fold_button) and what it does: the frame folds
 ## the right column to its rail (Main.fold_side).
 var fold: Callable
@@ -453,7 +456,11 @@ func show_state() -> void:
 
 ## The facts of the sub-assembly being edited, [count, size, weight], and
 ## its name on the block's head; empty, and "Model" on it, outside one.
-## Worked out once a sub-assembly and change of the model, not every look.
+## Worked out once a sub-assembly and change of the model, not every look,
+## and never in the frame that asks: a slice a frame from the next
+## ([method _walk_inside]), each row "…" until then. Walked and measured
+## where it was asked, it was 25 to 30 ms of the first click inside a
+## sub-assembly of Orthanc or 10030-1 (clickfast, reds17).
 func _inside_facts() -> PackedStringArray:
 	var tree: Assemblies = shell.assemblies
 	var path: String = tree.entered if tree != null else ""
@@ -468,19 +475,54 @@ func _inside_facts() -> PackedStringArray:
 		_model_head.tooltip_text = "" if path.is_empty() else tr("Editing %s") % head
 	if path.is_empty():
 		_inside_for = []
+		_inside_walking = []
 		return PackedStringArray()
 	var key: Array = [path, shell.world.generation()]
-	if key != _inside_for:
-		_inside_for = key
-		var bricks: Array = []
-		for brick: BrickWorld.Brick in shell.world.bricks():
-			if not shell.store.scenery.has(brick.id) and Assemblies.within(Assemblies.path_of(brick), path):
-				bricks.append(brick)
-		var size: ModelSize = ModelSize.of_bricks(bricks, shell.library)
-		_inside_said = PackedStringArray([
-			Language.count(bricks.size(), "%s brick", "%s bricks") % PartsBin._comma(bricks.size()),
-			size.words(), size.grams_words() if not size.is_empty() else ""])
-	return _inside_said
+	if key == _inside_for:
+		return _inside_said
+	if key != _inside_walking:
+		_inside_walking = key
+		_walk_inside(key)
+	return PackedStringArray(["…", "…", "…"])
+
+
+## The parts of the sub-assembly [param key] names walked and measured light
+## slices a frame (FramePace.light, as SelectionFacts walks a big selection),
+## from the frame after the one that asked; then said. Left when another
+## sub-assembly or model is asked for meanwhile.
+func _walk_inside(key: Array) -> void:
+	var world: BrickWorld = shell.world
+	var path: String = key[0]
+	var all: Array = world.bricks()
+	var bricks: Array = []
+	var tally := ModelSize.Tally.new(shell.library)
+	var next: int = 0
+	while next < all.size():
+		IdleDraw.keep_awake()
+		await get_tree().process_frame
+		if key != _inside_walking or not is_inside_tree() or shell.world != world \
+				or world.generation() != int(key[1]):
+			return
+		var pace: FramePace = FramePace.light()
+		while next < all.size() and not pace.due():
+			var until: int = mini(next + 64, all.size())
+			var from: int = bricks.size()
+			for n: int in range(next, until):
+				var brick: BrickWorld.Brick = all[n]
+				if is_instance_valid(brick) and not shell.store.scenery.has(brick.id) \
+						and Assemblies.within(Assemblies.path_of(brick), path):
+					bricks.append(brick)
+			tally.add_many(bricks, from, bricks.size())
+			next = until
+	if key != _inside_walking:
+		return
+	var size: ModelSize = tally.result()
+	_inside_said = PackedStringArray([
+		Language.count(bricks.size(), "%s brick", "%s bricks") % PartsBin._comma(bricks.size()),
+		size.words(), size.grams_words() if not size.is_empty() else ""])
+	_inside_for = key
+	_inside_walking = []
+	show_state()
 
 
 func _fact(fact: StringName, words: String) -> void:
