@@ -177,12 +177,15 @@ static func _ends_lists(node: Node) -> bool:
 static func _has_role(node: Node) -> bool:
 	if node is Container and (node as Container).accessibility_region:
 		return true
+	# TouchScreenButton by name: the web engine has no 2D physics, and with it no
+	# TouchScreenButton, so naming it outright would stop this script compiling
+	# there (tools/web/engine_profile.py).
 	return node is BaseButton or node is Label or node is LineEdit or node is TextEdit \
 		or node is ScrollContainer or node is GraphNode or node is ColorPicker or node is MenuBar \
 		or node is RichTextLabel or node is Range or node is ItemList or node is Tree \
 		or node is TabBar or node is Panel or node is VideoStreamPlayer or node is Window \
 		or node is AudioStreamPlayer or node is Sprite2D or node is AnimatedSprite2D \
-		or node is TouchScreenButton
+		or node.is_class("TouchScreenButton")
 
 
 func _seal(node: Node) -> void:

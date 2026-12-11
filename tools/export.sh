@@ -299,8 +299,12 @@ esac
 mkdir -p build && touch build/.gdignore
 case "$target" in
   web|web-nothreads|all)
+    # The engine the presets name (custom_template/release, build/engine/): our own template, built
+    # without the modules and classes the app never uses (tools/web/engine_template.sh, speed2), a
+    # smaller wasm for every first visit than the stock one.
+    bash tools/web/engine_template.sh ensure || { echo "export FAILED: no web engine template"; exit 1; }
     python3 tools/web_pack.py || { echo "export FAILED: web pack"; exit 1; }
-    took "web pack" ;;
+    took "engine template, web pack" ;;
 esac
 # Every LDraw primitive goes in every build (PartForge.SHIPPED: 10 MB of text,
 # about 1 MB over the wire): what LDCad draws a flexible part's skin with,
