@@ -710,7 +710,12 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   --ask-claude-code="..."` selects the parts whose middles are in the box.
   On the shipped Orthanc (9,429 parts) an edit is ~30 s, three checks of
   ten; the next edit reuses what held after the last. `selection_probe`,
-  `handbuild_probe` (only=first_timer), `mcp_probe`.
+  `handbuild_probe` (only=first_timer), `mcp_probe`. The selection let go
+  of while an edit is checked (unfocus: the chip off, Clear, New, an open)
+  refuses the edit in words, nothing landed; focus is read afresh after
+  every wait (reds14: the castle's check outlasted a nightly's 20 s socket
+  wait, the next model opened, and `focus.before` was read on null).
+  `selection_gone_probe` (headless) lets go at `_ground_only`, both ways.
   A real run, on the subscription (2026-10-12): the shipped Orthanc, the 158
   parts of its west horn selected with `--ask-about=4,15,235,300,22,34`,
   "make this horn more jagged and menacing: two or three smaller spikes
