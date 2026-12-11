@@ -17151,6 +17151,9 @@ var _press_copies: bool = false
 ## back (_second_finger): null when the part was in it, as the drag carries
 ## the selection and putting it back selects it again.
 var _press_selection: Variant = null
+## The selection a grab made of the part it took hold of (_grab_on_joint),
+## while it stands as the grab left it: the grab's choice, not the person's.
+var _grab_chose: Dictionary = {}
 ## A part (with its selection) picked up by a drag and following it.
 var _dragging_part: bool = false
 ## A part grabbed by a drag and moved about its joint (GrabDrag).
@@ -18170,7 +18173,15 @@ func _second_finger() -> void:
 func _grab_on_joint(brick_id: int) -> bool:
 	if _grab_drag == null or _press_copies or _builder.is_locked(brick_id):
 		return false
-	var selected: Dictionary = _builder.selection if _builder.selection.has(brick_id) else {}
+	# A selection the person made moves as one about what joins it to the
+	# rest. Not the one the last grab made (below): the sub-assembly it
+	# selected was never chosen to move whole, and a press on another of its
+	# parts takes hold of that part, as the first press did. After a worm's
+	# crank was turned, a press on its gear carried the whole winch off its
+	# studs (42042-1, 1067 LDU) or swung all 718 parts of 8063-1's tractor on
+	# its hitch, where a worm holds a gear pressed alone (reds15).
+	var selected: Dictionary = _builder.selection if _builder.selection.has(brick_id) \
+		and _builder.selection != _grab_chose else {}
 	# Held still on it a moment before dragging: by its chain of joints.
 	var chained: bool = _press_hold.held_ms() >= CHAIN_HOLD_MS
 	if not _grab_drag.press(brick_id, _press_at, selected, chained):
@@ -18189,6 +18200,7 @@ func _grab_on_joint(brick_id: int) -> bool:
 	var recording: bool = _pose_made != null and bool(_pose_made.call("is_recording"))
 	if _grab_drag.is_grabbing() and not recording and not _builder.selection.has(brick_id):
 		_builder.select_brick(brick_id, false)
+		_grab_chose = _builder.selection.duplicate()
 	return true
 
 
@@ -18485,6 +18497,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _press_brick != 0 and not button.pressed:
 		_press_brick = 0
 		if not _camera.swallowing_click():
+			# Chosen by the person now, even where it is what a grab chose.
+			_grab_chose = {}
 			_verbs.click(button.position, button.shift_pressed or button.ctrl_pressed
 				or button.meta_pressed)
 		return

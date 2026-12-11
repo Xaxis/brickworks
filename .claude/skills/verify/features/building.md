@@ -3916,7 +3916,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   sower (1/24, its gear's side a loop), 8049-1's grabber and 8062-1's crane
   winch, each worm turned two turns by the pointer and its gear checked
   against the teeth its name gives every frame, then the gear's side
-  pressed. On 8062-1 the winch's shafts go through two universal joints
+  pressed, first with nothing selected and again after the worm's turn: the
+  sub-assembly a grab selects (`Main._grab_chose`) is the grab's choice, not
+  a selection to move whole, so a press on its gear takes the gear (reds15:
+  42042-1's winch was carried off its studs, 8063-1's 718-part tractor swung
+  on its hitch). On 8062-1 the winch's shafts go through two universal joints
   (`Bodies.universals`, `Mechanism.join_universals`, `Grab._pose_crosses`;
   MECHANISMS §15): every frame the shaft past each joint turns as the one
   before it (in line, one for one), with pictures of the driveline drawn

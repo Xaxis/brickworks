@@ -2474,8 +2474,10 @@ func _worm_none_said(train: Mechanism) -> void:
 
 ## Turn a worm by the pointer, as a person turns its crank, two whole turns:
 ## every frame its gear has turned a tooth for each turn of the worm (1/24 of
-## a turn for a 24, by hand from the teeth its name gives). Then take hold of
-## the gear's side: nothing turns, and the status bar says the worm holds it.
+## a turn for a 24, by hand from the teeth its name gives). The gear's side
+## taken hold of, first with nothing selected and again after the worm's
+## turn (what that grab selected still selected): nothing turns, and the
+## status bar says the worm holds it.
 func _worm_case(name: String, path: String) -> void:
 	print("\n%s: %s" % [name, path.get_file()])
 	if not await _open(path):
@@ -2548,6 +2550,12 @@ func _worm_case(name: String, path: String) -> void:
 	_camera.look_from(Vector3(0.6, 0.7, 1.0).normalized())
 	_frame_on(around)
 	await _frames(20)
+	# Driven from the gear first, with nothing selected: the worm holds the
+	# train. Its refused grab leaves the gear's sub-assembly selected, as a
+	# person's next press on the worm finds it.
+	_builder.clear_selection()
+	await _gear_side(name, wheel_key, "pressed first, nothing selected")
+	bodies = _grab._bodies
 	var before: Dictionary = _snapshot()
 	var depth: int = _builder.history_depth()
 	var revision: int = _world.revision
@@ -2693,10 +2701,21 @@ func _worm_case(name: String, path: String) -> void:
 	await _frames(3)
 	_check("%s: one undo puts every part back exactly (%s)" % [name, _differs(before)],
 		_differs(before) == "none differs")
-	# The other way round: the gear's side taken hold of does not turn the worm.
+	# The other way round: the gear's side taken hold of does not turn the
+	# worm. Here with the sub-assembly the worm's grab selected still
+	# selected, as a person's next press finds it: 42042-1's winch was carried
+	# off its studs whole, and 8063-1's 718-part tractor swung on its hitch
+	# (reds15).
+	await _gear_side(name, wheel_key, "after the worm's turn, what its grab selected still selected")
+
+
+## A drag on the side of a worm's gear, [param wheel_key]'s body: nothing
+## turns, the status bar says the worm holds it (self-locking), and let go,
+## nothing is kept. [param when] says what was selected at the press.
+func _gear_side(name: String, wheel_key: int, when: String) -> void:
 	_grab._ready_now()
-	bodies = _grab._bodies
-	wheel_body = int(bodies.body_of[wheel_key])
+	var bodies: Bodies = _grab._bodies
+	var wheel_body: int = int(bodies.body_of[wheel_key])
 	var wheel_link: Bodies.Link = bodies.parent_link.get(wheel_body)
 	if wheel_link == null:
 		print("    (the gear's body is an anchor here: nothing to take hold of on its side)")
@@ -2709,40 +2728,33 @@ func _worm_case(name: String, path: String) -> void:
 		await _frames(10)
 		back_press = _press_off_line(bodies.members[wheel_body], wheel_link.point,
 			wheel_link.axis.normalized())
-	if not back_press.is_empty():
-		var trial_back := Grab.new()
-		trial_back.world = _world
-		trial_back.builder = _builder
-		trial_back.library = _library
-		trial_back.bodies = bodies
-		trial_back.shared_mechanism = _grab._mechanism
-		var pressed_back: int = int(back_press["brick"])
-		print("    (a grab of #%d %s reads: %s, %s %s)" % [pressed_back, _world.get_brick(pressed_back).part_id,
-			trial_back.begin(pressed_back, _world.get_brick(pressed_back).transform.origin), trial_back.said,
-			trial_back.gear_note])
 	if back_press.is_empty():
 		_check("%s: the gear's side is under the pointer somewhere" % name, false)
 		return
-	revision = _world.revision
-	depth = _builder.history_depth()
-	before = _snapshot()
+	var revision: int = _world.revision
+	var depth: int = _builder.history_depth()
+	var before: Dictionary = _snapshot()
 	var at: Vector2 = back_press["screen"]
+	var selected: int = _builder.selection.size()
 	await _move(at, 0)
 	await _button(at, true)
 	for step: int in range(1, 6):
 		await _move(at + Vector2(6.0 * step, 4.0 * step), MOUSE_BUTTON_MASK_LEFT)
 	var held: Grab = _grab.grab
 	var drawn_moved: bool = held != null and held.state == "moves" and not held.changed().is_empty()
+	var carried: bool = bool(_main.get("_dragging_part"))
 	var status: String = _grab.last_words
-	print("    pressed the gear's side, #%d %s: %s" % [int(back_press["brick"]),
-		_world.get_brick(int(back_press["brick"])).part_id, status])
-	_check("%s: a drag on the gear's side turns nothing: the worm holds it, said (\"%s\")" % [name,
-		status.get_slice("(", 0).strip_edges()], held != null and held.state == "locked" and not drawn_moved
+	print("    pressed the gear's side, #%d %s, %d parts selected: %s" % [int(back_press["brick"]),
+		_world.get_brick(int(back_press["brick"])).part_id, selected, status])
+	_check("%s: %s, a drag on the gear's side turns nothing: the worm holds it, said (\"%s\")%s" % [name, when,
+		status.get_slice("(", 0).strip_edges(), "; carried instead" if carried else (
+			"; %d parts moved instead" % held.changed().size() if drawn_moved else "")],
+		held != null and held.state == "locked" and not drawn_moved and not carried
 		and status.contains("self-locking") and _world.revision == revision)
 	await _button(_last_screen, false)
 	await _frames(3)
-	_check("%s: let go, nothing was kept (%s)" % [name, _differs(before)], _builder.history_depth() == depth
-		and _differs(before) == "none differs")
+	_check("%s: %s, let go, nothing was kept (%s)" % [name, when, _differs(before)],
+		_builder.history_depth() == depth and _differs(before) == "none differs")
 
 
 ## A picture of [param keys] alone, from one side, as a drag has them drawn,

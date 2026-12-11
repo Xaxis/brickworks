@@ -343,7 +343,8 @@ func _audit(path: String) -> Dictionary:
 		var placement: Assistant.Placement = model.placements[int(entry[0])]
 		return entry + [Assemblies.path_from(placement.group, placement.unit)])
 	var app_joints: Dictionary = {}   ## "a,b" -> true, item indices
-	for found: Dictionary in [joined, Joints.rounds(entries), Joints.held_otherwise(with_paths, _library)]:
+	for found: Dictionary in [joined, Joints.rounds(entries), Joints.held_otherwise(with_paths, _library),
+			Joints.chains_on(with_paths, _library)]:
 		for p: Variant in found:
 			for q: Variant in found[p]:
 				if placement_brick.has(int(p)) and placement_brick.has(int(q)):

@@ -4153,7 +4153,11 @@ plan with Claude as the client.
 - `comments on parts in the studio` (`src/ui/part_pins_panel.gd`,
   `src/ui/part_pins.gd`, `main._look_for_pins`): opening a model you
   published (any version) shows "N comments on parts of this model" with the
-  other notices; **Show** opens the panel, each pin lights and frames its
+  other notices, under the studio's frame a line of the bell's list with
+  **Show** (`RestoreNotice.tell` posts every button of its row, reds15: the
+  strip's Show was the only way in, and the strip stays down); **Show** opens
+  the panel in the tool column, its words wrapped to the column so each
+  Resolve stays inside the window; each pin lights and frames its
   part, **Resolve** / **Open it again** (`op=pin_resolve`), counted as the
   studio run `pin_resolved` (`window.brickworksPins`, `web/tally.js`).
 - `partpins probe` (`src/dev/partpins_probe.gd -- --pictures=DIR`): the

@@ -1074,9 +1074,11 @@ static func holds_into(out: Dictionary, bricks: Array, lattice: BrickLattice,
 	if job != null:
 		await job.next()
 	var otherwise: Dictionary = Joints.held_otherwise(with_paths, library)
+	# A chain by the sprockets it runs on (Joints.chains_on).
+	var chained: Dictionary = Joints.chains_on(with_paths, library)
 	if job != null:
 		await job.next()
-	for held: Dictionary in [both, rounds, otherwise]:
+	for held: Dictionary in [both, rounds, otherwise, chained]:
 		for one: Variant in held:
 			for other: Variant in (held[one] as Dictionary):
 				link.call(one, other)
@@ -1089,7 +1091,7 @@ static func holds_into(out: Dictionary, bricks: Array, lattice: BrickLattice,
 		if not jointed.has(a):
 			jointed[a] = {}
 		(jointed[a] as Dictionary)[b] = true
-	for held: Dictionary in [both, rounds, otherwise]:
+	for held: Dictionary in [both, rounds, otherwise, chained]:
 		for one: Variant in held:
 			for other: Variant in (held[one] as Dictionary):
 				joint.call(one, other)
