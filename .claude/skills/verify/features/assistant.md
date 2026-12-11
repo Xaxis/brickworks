@@ -709,8 +709,11 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   `--model=res://models/orthanc.ldr --ask-about=x0,x1,y0,y1,z0,z1
   --ask-claude-code="..."` selects the parts whose middles are in the box.
   On the shipped Orthanc (9,429 parts) an edit is ~30 s, three checks of
-  ten; the next edit reuses what held after the last. `selection_probe`,
-  `handbuild_probe` (only=first_timer), `mcp_probe`. The selection let go
+  ten; the next edit reuses what held after the last. `selection_probe` (the
+  chip's words, one undo step), `app_tools_probe`, `stress_view_probe` (the
+  context menu's Ask Claude about this…), `mcp_probe`; Ctrl+Shift+K's chip is
+  checked only by `noai_probe`, in no suite list, and the chip's × by none since
+  handbuild_probe's first_timer was retired (12-11). The selection let go
   of while an edit is checked (unfocus: the chip off, Clear, New, an open)
   refuses the edit in words, nothing landed; focus is read afresh after
   every wait (reds14: the castle's check outlasted a nightly's 20 s socket
