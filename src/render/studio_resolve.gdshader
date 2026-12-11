@@ -12,6 +12,10 @@ uniform sampler2D base_tex : filter_nearest, repeat_disable;
 uniform sampler2D sum_tex : filter_nearest, repeat_disable;
 uniform bool floats = true;
 uniform float dither = 1.0;
+// The exposure the frames averaged are shown at, metered once on the first
+// of them (StudioRender._picture): each frame lands as light as the last,
+// on a gamma-encoded scale as Image.adjust_bcs's brightness is.
+uniform float lift = 1.0;
 
 float noise(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -21,6 +25,7 @@ float noise(vec2 p) {
 
 void fragment() {
 	vec4 c = floats ? texture(base_tex, UV) + texture(sum_tex, UV) : texture(sum_tex, UV);
+	c.rgb *= lift;
 	// Triangular, a step either way at most.
 	float n = noise(FRAGCOORD.xy) + noise(FRAGCOORD.xy + 41.7) - 1.0;
 	c.rgb += vec3(n * dither / 255.0);

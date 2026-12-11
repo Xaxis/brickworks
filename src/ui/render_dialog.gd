@@ -2342,6 +2342,9 @@ func controls_by_name() -> Dictionary:
 	named_controls["render_preset_save"] = _preset_save
 	named_controls["render_preset_remove"] = _preset_remove
 	named_controls["render_choices"] = _choices
+	# Where the picture is shown as it draws, for a check that reads it off
+	# the page as a person sees it (uxaudit9 #4).
+	named_controls["render_preview"] = _preview
 	# lights (APP_UX5 #7).
 	named_controls["render_lamp"] = _lamp
 	named_controls["render_lamp_colour"] = _lamp_colour
@@ -2380,6 +2383,9 @@ func _tell_page() -> void:
 		# came out before (uxaudit8 #6: the Hero's paper finished grey).
 		state["lift"] = snappedf(renderer.last_lift, 0.001)
 		state["backdrop_seen"] = snappedf(renderer.last_backdrop_seen, 0.001)
+		# And the lift its frames were shown at as they landed (uxaudit9 #4).
+		state["shown_lift"] = snappedf(renderer.last_shown_lift, 0.001)
+		state["frames_shown"] = frames_shown
 	for key: String in ["kind", "width", "height", "bytes", "name", "frames", "motion", "parts", "steps"]:
 		if _last.has(key):
 			state[key] = _last[key]
