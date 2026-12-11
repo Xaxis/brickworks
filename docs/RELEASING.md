@@ -455,7 +455,12 @@ rather than planned. The Windows installer is NSIS, as Reelwright's is.
 ## Gotchas
 
 - **Export templates must match the engine**: Godot 4.7.2, in
-  `~/.local/share/godot/export_templates/4.7.2.stable/`.
+  `~/.local/share/godot/export_templates/4.7.2.stable/`. The web's two are
+  our own build instead (smaller: the modules and classes the app never
+  uses left out): `tools/web/engine_template.sh build` makes them once per
+  recipe into `~/.cache/brickworks/engine/`, and `tools/export.sh web` puts
+  them at `build/engine/`, where the web presets point. A new machine runs
+  `build` once (about an hour under heavy) before its first web export.
 - **A release build is not the editor.** Every probe runs the editor, a
   debug build, and an export template leaves out what is under
   `DEBUG_ENABLED`. 0.12.0's Best refused every shape at `blas_create`

@@ -27,6 +27,8 @@ fix = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(fix)
 
 TEMPLATE = Path(os.path.expanduser("~/.local/share/godot/export_templates/4.7.2.stable/web_release.zip"))
+# Our own build of it, which the web presets use (tools/web/engine_template.sh): put there by an export.
+OURS = ROOT / "build/engine/web_release.zip"
 
 
 def leb(n: int) -> bytes:
@@ -157,9 +159,11 @@ def test_a_build_without_threads_has_nothing_to_mend():
     assert fix.mend(plain) == (plain, "no threads: nothing to mend")
 
 
-@pytest.mark.skipif(not TEMPLATE.exists(), reason="no Godot 4.7.2 web template on this machine")
-def test_the_template_the_web_build_is_made_from(tmp_path):
-    data = zipfile.ZipFile(TEMPLATE).read("godot.wasm")
+@pytest.mark.parametrize("template", [TEMPLATE, OURS])
+def test_the_template_the_web_build_is_made_from(tmp_path, template):
+    if not template.exists():
+        pytest.skip(f"no {template} on this machine")
+    data = zipfile.ZipFile(template).read("godot.wasm")
     mended, said = fix.mend(data)
     assert said == "mended 2 places (a call cancelled, a call done): signal before unlock"
     changed = [i for i in range(len(data)) if data[i] != mended[i]] if len(data) == len(mended) else None
