@@ -21446,6 +21446,24 @@ msgstr "Gíralo como el brillo: haz clic en %s."
 msgid "Turn it to match the glow: click %s, or press %s."
 msgstr "Gíralo como el brillo: haz clic en %s o pulsa %s."
 
+msgid "Turn it once more: tap %s."
+msgstr "Gíralo una vez más: toca %s."
+
+msgid "Turn it once more: click %s."
+msgstr "Gíralo una vez más: haz clic en %s."
+
+msgid "Turn it once more: click %s, or press %s."
+msgstr "Gíralo una vez más: haz clic en %s o pulsa %s."
+
+msgid "Turn it %d more times: tap %s."
+msgstr "Gíralo %d veces más: toca %s."
+
+msgid "Turn it %d more times: click %s."
+msgstr "Gíralo %d veces más: haz clic en %s."
+
+msgid "Turn it %d more times: click %s, or press %s."
+msgstr "Gíralo %d veces más: haz clic en %s o pulsa %s."
+
 msgid "Tap the glowing brick to put yours there."
 msgstr "Toca el ladrillo que brilla para poner el tuyo ahí."
 

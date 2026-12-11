@@ -21446,6 +21446,24 @@ msgstr "Tournez-la comme la lueur : cliquez sur %s."
 msgid "Turn it to match the glow: click %s, or press %s."
 msgstr "Tournez-la comme la lueur : cliquez sur %s, ou appuyez sur %s."
 
+msgid "Turn it once more: tap %s."
+msgstr "Tournez-la encore une fois : touchez %s."
+
+msgid "Turn it once more: click %s."
+msgstr "Tournez-la encore une fois : cliquez sur %s."
+
+msgid "Turn it once more: click %s, or press %s."
+msgstr "Tournez-la encore une fois : cliquez sur %s, ou appuyez sur %s."
+
+msgid "Turn it %d more times: tap %s."
+msgstr "Tournez-la encore %d fois : touchez %s."
+
+msgid "Turn it %d more times: click %s."
+msgstr "Tournez-la encore %d fois : cliquez sur %s."
+
+msgid "Turn it %d more times: click %s, or press %s."
+msgstr "Tournez-la encore %d fois : cliquez sur %s, ou appuyez sur %s."
+
 msgid "Tap the glowing brick to put yours there."
 msgstr "Touchez la brique lumineuse pour y poser la vôtre."
 

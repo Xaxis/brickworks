@@ -21447,6 +21447,24 @@ msgstr "Dreh ihn wie das Leuchten: klicke auf %s."
 msgid "Turn it to match the glow: click %s, or press %s."
 msgstr "Dreh ihn wie das Leuchten: klicke auf %s oder drücke %s."
 
+msgid "Turn it once more: tap %s."
+msgstr "Dreh ihn noch einmal: tippe auf %s."
+
+msgid "Turn it once more: click %s."
+msgstr "Dreh ihn noch einmal: klicke auf %s."
+
+msgid "Turn it once more: click %s, or press %s."
+msgstr "Dreh ihn noch einmal: klicke auf %s oder drücke %s."
+
+msgid "Turn it %d more times: tap %s."
+msgstr "Dreh ihn noch %d-mal: tippe auf %s."
+
+msgid "Turn it %d more times: click %s."
+msgstr "Dreh ihn noch %d-mal: klicke auf %s."
+
+msgid "Turn it %d more times: click %s, or press %s."
+msgstr "Dreh ihn noch %d-mal: klicke auf %s oder drücke %s."
+
 msgid "Tap the glowing brick to put yours there."
 msgstr "Tippe auf den leuchtenden Stein, um deinen dort hinzusetzen."
 

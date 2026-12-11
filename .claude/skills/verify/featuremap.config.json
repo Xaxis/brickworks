@@ -4243,7 +4243,7 @@
       "kind": "cli",
       "label": "first build probe",
       "entry": "src/dev/first_build_probe.gd",
-      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card; its end's Share it publishes the house by link in the press, the link with Copy link and See its page in 2 presses, 3 on a phone; another model's first save offers Share it once in the bell, firstshare)",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card; each press of the turn's Rotate draws the part in hand on its glow in sight, a press short of it saying how many more (uxaudit10 #4); its end's Share it publishes the house by link in the press, the link with Copy link and See its page in 2 presses, 3 on a phone; another model's first save offers Share it once in the bell, firstshare)",
       "area": "building"
     },
     {
