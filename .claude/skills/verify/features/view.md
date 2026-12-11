@@ -5026,7 +5026,7 @@ godot --headless --path . --script src/dev/step_edit_cost_probe.gd
 # steps > New step from selection, the timeline's Back, Merge with next,
 # Earlier, Delete step, a copy pasted into the step showing, and ] alone still
 # a colour. Every check passed is the pass.
-godot --path . --resolution 1400x900 --script src/dev/handbuild_probe.gd -- only=author_steps
+tools/probe.sh steps3_probe   # (handbuild_probe's author_steps, retired 12-11, reds18)
 # The timeline draws exactly the parts of its step, however soon after it
 # opens Next is pressed: nine 2 x 4 bricks a step each, with and without a
 # reference picture, Next a frame apart or after a wait, TIMELINE_RUNS (5)

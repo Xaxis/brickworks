@@ -477,7 +477,7 @@
   {
    "id": "model-claude",
    "source": "site",
-   "route": "/m/DocsSprt01",
+   "route": "/settings",
    "viewport": [
     1280,
     900
@@ -495,8 +495,20 @@
      "ask": "Make the roof dark blue"
     }
    },
-   "wait": "a.picture img",
+   "wait": "#assistant-out input[data-assistant-show]",
    "steps": [
+    {
+     "click": "#assistant-out input[data-assistant-show]"
+    },
+    {
+     "goto": "/m/DocsSprt01"
+    },
+    {
+     "wait": "a.picture img"
+    },
+    {
+     "click": "#more > summary"
+    },
     {
      "click": "[data-open-claude]"
     },
@@ -513,7 +525,7 @@
     "#claude-panel"
    ],
    "pad": 12,
-   "alt": "A model's page with Open in the studio and its second half, With your Claude, pressed: under them Change it with your Claude, What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.",
+   "alt": "A model's page with the assistant turned on in Settings: Build it, Step by step in 3D and Open in the studio, and under them Change it with your Claude, opened from More: What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.",
    "caption": "With your Claude, on a model's page.",
    "features": [
     "ui:change a model with your Claude"
@@ -1033,6 +1045,9 @@
      "click": ".parts-mine [data-show=\"missing\"]"
     },
     {
+     "click": ".parts-more > summary"
+    },
+    {
      "wait": ".parts-shops.missing:not([hidden])"
     },
     {
@@ -1041,10 +1056,11 @@
    ],
    "crop": [
     "#parts-h",
-    "#parts .lot-list li.lot >> nth=3"
+    "#parts .lot-list li.lot >> nth=3",
+    ".parts-more[open] .menu-list"
    ],
    "pad": 12,
-   "alt": "A model's Parts tab, signed in with a collection: You have 138 of its 187 parts (73%): 49 missing, in 19 lots; All, Missing and Have all with how many lots each, Missing chosen; BrickLink XML, Rebrickable CSV and LEGO® Pick a Brick CSV of just those; and the lots short, each with how many more.",
+   "alt": "A model's Parts tab, signed in with a collection: You have 138 of its 187 parts (73%): 49 missing, in 19 lots; All, Missing and Have all, Missing chosen; Add to a BrickLink wanted list, Brick Owl wishlist, and More lists open on the three shops' files of just those; and the lots short, each with how many more.",
    "caption": "What you're missing, on a model's Parts tab.",
    "features": [
     "ui:a model's parts and its download"
@@ -1079,6 +1095,9 @@
      "click": ".parts-mine [data-show=\"missing\"]"
     },
     {
+     "click": ".parts-more > summary"
+    },
+    {
      "wait": ".parts-shops.missing:not([hidden])"
     },
     {
@@ -1087,10 +1106,11 @@
    ],
    "crop": [
     "#parts-h",
-    "#parts .lot-list li.lot >> nth=1"
+    "#parts .lot-list li.lot >> nth=1",
+    ".parts-more[open] .menu-list"
    ],
    "pad": 8,
-   "alt": "What you're missing on a phone: how much of the model you have, All, Missing and Have all, the three shops' lists of the missing parts on rows of their own, and the first lots short.",
+   "alt": "What you're missing on a phone: how much of the model you have, All, Missing and Have all, Add to a BrickLink wanted list and Brick Owl wishlist, More lists open on the three shops' lists of the missing parts, and the first lots short.",
    "caption": "What you're missing, on a phone.",
    "features": [
     "ui:a model's parts and its download"
