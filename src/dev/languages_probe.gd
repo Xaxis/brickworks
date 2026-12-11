@@ -309,7 +309,7 @@ func _gather() -> void:
 		_add("menu rows", button.text, button)
 		_rows(button.get_popup())
 	_rows(bar.mark.get_popup())
-	var tools: Dictionary = _shell.toolbar.controls_by_name()
+	var tools: Dictionary = _tools()
 	var select: Variant = tools.get("tool_select")
 	if select is MenuButton:
 		_rows((select as MenuButton).get_popup())
@@ -406,15 +406,15 @@ func _gather() -> void:
 	_walk("panels", right_dock, [])
 	builder.select_brick(_brick, false)
 	_names["Probe group"] = true
+	await _inspector_out()
 	if not _shell.assemblies.make("Probe group").is_empty():
 		# Once the properties say it, as a person reads them.
 		for _n: int in 120:
-			if str(_shell.inspector.get("_title").text) == "Probe group":
+			if _title_label().text == "Probe group":
 				break
 			await process_frame
-		_check("the properties of a sub-assembly selected whole read (%s)" %
-			str(_shell.inspector.get("_title").text),
-			str(_shell.inspector.get("_title").text) == "Probe group")
+		_check("the properties of a sub-assembly selected whole read (%s)" % _title_label().text,
+			_title_label().text == "Probe group")
 		_walk("panels", right_dock, [])
 		_shell.run("undo")
 		await _frames(4)
@@ -742,10 +742,14 @@ func _open_dialog(name: String) -> void:
 			# Asked only over a change not saved: one made first (the part
 			# selected taken off, put back after), else it would start a new
 			# model. A mirror of a 2 x 4 is the same 2 x 4, nothing changed.
+			# With document tabs File › New opens a tab beside and asks nothing
+			# (it left every later check on an empty Untitled, the part put down
+			# gone with the car's tab: reds16); the question is asked in place,
+			# as closing the last tab asks it (ModelBar.close_tab).
 			_shell.run("delete")
 			await _frames(4)
 			if (_main.get("_store") as ModelStore).has_unsaved_work():
-				_shell.run("new")
+				(_main.get("_bar") as ModelBar).ask_for_new(false)
 			else:
 				print("    new: not asked, as nothing is unsaved")
 		_:
@@ -1115,9 +1119,11 @@ func _two_senses(code: String) -> void:
 		code, white.text, colour], white.text == backdrop and backdrop != "White"
 		and colour == white_said and not white_said.is_empty())
 	await _close("render", shown[0])
-	# The model tree open in the column on the right, where a person reads it
-	# (folded, it is not worked out).
+	# The model tree open where a person reads it (folded or out of sight, it
+	# is not worked out): the left panel's Model tab under the studio frame,
+	# the column on the right before it.
 	(_main.get("_props_dock") as SideDock).set_open(true, false)
+	var tab_was: String = await _left_tab("Model")
 	_shell.outliner.set_open(true)
 	(_main.get("_builder") as Builder).select_brick(_brick, false)
 	var made: String = _shell.assemblies.make("Car")
@@ -1142,6 +1148,8 @@ func _two_senses(code: String) -> void:
 		"Car" in opened and not Language.says("Car") in opened)
 	_shell.run("undo")
 	await _frames(4)
+	if not tab_was.is_empty():
+		await _left_tab(tab_was)
 
 
 ## Parts named as LEGO's own sites in each language name them, through a
@@ -1209,10 +1217,11 @@ func _part_names(code: String) -> void:
 	builder.register(print_brick, UNWORDED, world.get_brick(print_brick).transform)
 	var titles: Array[String] = []
 	var titled: bool = true
+	await _inspector_out()
 	for brick: int in [_brick, print_brick]:
 		builder.select_brick(brick, false)
 		await _frames(6)
-		var title: Label = _shell.inspector.get("_title")
+		var title: Label = _title_label()
 		var english: String = PartWords.english((library.parts[world.get_brick(brick).part_id]
 			as PartLibrary.PartInfo).name)
 		var said: String = _say_part(english, code)
@@ -1224,6 +1233,8 @@ func _part_names(code: String) -> void:
 	builder.clear_selection()
 	builder.remove_brick_id(print_brick)
 	builder.forget_history()
+	# The parts' column back out, as the checks after this read the studio.
+	await _left_tab("Parts")
 	await _frames(6)
 	# The colour under the palette with its finish: Red's, and a colour no
 	# glossary words, each whole.
@@ -1468,8 +1479,9 @@ func _german_fits() -> void:
 ## English it was given, and inside the window.
 func _german_tooltips() -> void:
 	var widest: Array = []
-	for name: String in _shell.toolbar.controls_by_name():
-		var tool: Control = _shell.toolbar.controls_by_name()[name]
+	var tools: Dictionary = _tools()
+	for name: String in tools:
+		var tool: Control = tools[name]
 		if tool.tooltip_text.is_empty() or not tool.is_visible_in_tree():
 			continue
 		var font: Font = tool.get_theme_default_font()
@@ -1640,6 +1652,59 @@ func _opened(button: MenuButton) -> Vector2:
 func _frames(n: int) -> void:
 	for _i: int in n:
 		await process_frame
+
+
+# -- the controls as the studio frame draws them (reds16) ----------------------
+# Under the frame the shell's toolbar and inspector are made and hidden; the
+# tool bar, the selection card and the left panel's Model tab are what a
+# person reads. The hidden toolbar's Place tooltip was never made again in
+# the language and its tooltips never showed; the hidden inspector's title
+# read "" for a sub-assembly.
+
+
+## The tool bar drawn: the frame's, else the shell's.
+func _tools() -> Dictionary:
+	var frame: Node = _main.get("_frame")
+	var bar: Control = frame.get("tool_bar") if frame != null else null
+	if bar != null and bar.is_visible_in_tree():
+		return bar.call("controls_by_name")
+	return _shell.toolbar.controls_by_name()
+
+
+## The selection's title as drawn: the frame's selection card's, else the
+## shell's inspector's.
+func _title_label() -> Label:
+	var frame: Node = _main.get("_frame")
+	var panel: Node = frame.get("inspector") if frame != null else null
+	var card: Node = panel.get("card") if panel != null else null
+	if card != null and (card as Control).is_visible_in_tree():
+		return card.get("_title")
+	return _shell.inspector.get("_title")
+
+
+## The left panel's tab [param page] chosen as its rail's press chooses it,
+## the panel brought out (the model tree is worked out only while it is in
+## sight; under 1350 across the columns take turns, so at 1280 the left one
+## is on its rail while the inspector shows); the tab chosen before, to
+## choose again after. "" without the frame's left panel.
+func _left_tab(page: String) -> String:
+	var frame: Node = _main.get("_frame")
+	var left: Node = frame.get("left") if frame != null else null
+	if left == null:
+		return ""
+	var was: String = str(left.call("chosen"))
+	_main.call("_rail_chosen", page.to_lower(), "left")
+	await _frames(10)
+	return was
+
+
+## The right column brought out on the Inspector, as its rail's press does,
+## where the columns take turns.
+func _inspector_out() -> void:
+	if _main.get("_frame") == null:
+		return
+	_main.call("_rail_chosen", "inspector", "right")
+	await _frames(10)
 
 
 func _shot(named: String) -> void:
