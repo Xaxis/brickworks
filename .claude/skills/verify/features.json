@@ -6934,7 +6934,8 @@
         "tests/test_inbox.py",
         "tests/test_insights.py",
         "tests/test_seo.py",
-        "tests/test_suggest.py"
+        "tests/test_suggest.py",
+        "tests/test_tally_names.py"
       ]
     },
     {
@@ -7145,6 +7146,7 @@
       "area": "web",
       "tests": [
         "tests/test_challenges.py",
+        "tests/test_challenge_words.py",
         "tests/test_challenge_year.py",
         "tests/test_release_train.py",
         "tests/test_talk.py"
@@ -8628,7 +8630,8 @@
         "tests/test_billing.py",
         "tests/test_coming_soon.py",
         "tests/test_site_lang.py",
-        "tests/test_site_shell.py"
+        "tests/test_site_shell.py",
+        "tests/test_tally_names.py"
       ]
     },
     {
@@ -8808,7 +8811,8 @@
         "tests/test_seo.py",
         "tests/test_site_lang.py",
         "tests/test_site_shell.py",
-        "tests/test_social.py"
+        "tests/test_social.py",
+        "tests/test_tally_names.py"
       ]
     },
     {
@@ -10252,7 +10256,8 @@
         "tests/test_inbox.py",
         "tests/test_insights.py",
         "tests/test_seo.py",
-        "tests/test_suggest.py"
+        "tests/test_suggest.py",
+        "tests/test_tally_names.py"
       ]
     },
     {
@@ -10635,7 +10640,8 @@
         "tests/test_seo.py",
         "tests/test_site_lang.py",
         "tests/test_site_shell.py",
-        "tests/test_social.py"
+        "tests/test_social.py",
+        "tests/test_tally_names.py"
       ]
     },
     {
@@ -10937,7 +10943,8 @@
         "tests/test_inbox.py",
         "tests/test_insights.py",
         "tests/test_seo.py",
-        "tests/test_suggest.py"
+        "tests/test_suggest.py",
+        "tests/test_tally_names.py"
       ]
     },
     {

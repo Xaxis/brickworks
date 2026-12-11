@@ -287,7 +287,7 @@ import { originOf } from "./_oauth.js";
 import {
   PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, keptFor, madeMarked, tagged, Unacceptable, asText, cardOf, escapeHtml,
   inLanguage, sayHtml, siteChrome,
-  siteWords, summary, testsAsked, visitorKey,
+  siteWords, summary, testsAsked, visitorKey, wordsScript,
 } from "./_directory.js";
 import { handleTrouble, namesTrouble } from "./_names.js";
 import { mayBeNamed, publicTrouble, sendDigest, shownPublicly } from "./_trust.js";
@@ -1470,7 +1470,7 @@ function listData(origin, { url, here, list, about, image, updated, follows, car
 /// its structured data (structuredHtml).
 function head(origin, { title, about, url, image, robots = "", mine = false, share = false, paged = "", lang = "en", words = null,
   alternates = "", photos = false, data = "" }) {
-  const scriptWords = words ? `<script type="application/json" id="site-words">${JSON.stringify(words).replace(/</g, "\\u003c")}</script>\n` : "";
+  const scriptWords = words ? wordsScript(lang) : "";
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escapeHtml(title)}</title>

@@ -76,7 +76,7 @@ beacon is one request with at most 80 rows.
 
 | Kind | Where | Name | How often |
 |---|---|---|---|
-| view | site | the page's template: `/m/:id`, `/u/:handle`, `/c/:id`, `/library/set/:n`, else its canonical path, else `/other` | each page |
+| view | site | the page's template: `/m/:id`, `/m/:id/steps`, `/u/:handle`, `/c/:id`, `/library/set/:n`, `/library/fig/:fig`, `/library/:id/steps`, else its canonical path, else `/other`; the same for each language's copy, its language its own field. A crawler drawing the page (Googlebot, bingbot...) is never counted | each page |
 | act | site | an API write: `people.like`, `people.comment`, `people.follow`, `people.challenge_entry`, `account.signed_in`…; failed when it answered 400 or more | each |
 | load | site | `site_lcp`, `site_inp`, `site_cls` (×1000), `site_fcp`, `site_ttfb` | 1 visit in 4 |
 | load | studio | each start mark (`studio_compiled`… `studio_ui`) and `studio_ttfb` | each start |

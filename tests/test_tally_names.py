@@ -1,0 +1,101 @@
+"""The visit counter names every page the site serves, in every language
+(sitefixA, 2026-12-11).
+
+funnel (12-10) found 92 visits in 28 days whose first page the server could
+not name, almost all de/fr/es, desktop, about 2 seconds, rising from 12-06:
+web/tally.js named a minifigure's page and a model's or a set's steps by
+their canonical, with the id in it, which api/_analytics.js nameKnown
+refuses, so each such visit was kept with no page at all. The language's
+redirect was not it: a German browser sent off / counts /de, with its page.
+Every page, its English and its three copies, must name itself as one of
+NAMES.exact.site.view (tools/insights_names.py), with its language its own
+field; and a crawler drawing a page to read it is no visit.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# The pages the server makes (tools/deploy.sh's routes), by an address of each.
+SERVED = ["/m/AbCdEfGh12", "/m/AbCdEfGh12/v/2", "/m/AbCdEfGh12/steps", "/u/robin-castell", "/c/AbCdEfGh12",
+          "/library/set/10497-1", "/library/fig/fig-000123", "/library/omr-6080-1", "/library/omr-6080-1/steps",
+          "/talk", "/talk/t/42/a-thread", "/talk/b/show", "/talk/new"]
+
+SCRIPT = r"""
+import { readFileSync, readdirSync } from "node:fs";
+const src = readFileSync("web/tally.js", "utf8");
+const body = src.slice(src.indexOf("const LANGS ="), src.indexOf("// ---------------------------------------------------------------------------\n// The visit."))
+  .replace("export function pageOf", "function pageOf");
+const pageOf = new Function("location", "document", `${body}; return pageOf;`)({ pathname: "/" },
+  { querySelector: () => null, documentElement: { lang: "en" } });
+const { NAMES } = await import("./api/_insights_names.js");
+const known = new Set(NAMES.exact.site.view);
+const SERVED = JSON.parse(process.argv[1]);
+const out = [];
+for (const code of ["", "de", "fr", "es"]) {
+  for (const file of readdirSync(`web/${code}`).filter((f) => f.endsWith(".html") && !f.startsWith("_"))) {
+    if (!code && !readdirSync("web/de").includes(file)) continue;
+    const html = readFileSync(`web/${code}/${file}`, "utf8");
+    const canonical = (/<link rel="canonical" href="([^"]+)"/.exec(html) || [])[1];
+    const lang = (/<html lang="([a-z]{2})/.exec(html) || [])[1];
+    const path = `${code ? `/${code}` : ""}/${file === "index.html" ? "" : file.replace(/\.html$/, "")}`.replace(/(.)\/$/, "$1");
+    out.push({ path, ...pageOf(path, canonical, lang) });
+  }
+  for (const page of SERVED) {
+    const path = `${code ? `/${code}` : ""}${page}`;
+    out.push({ path, ...pageOf(path, `https://brickworks.diy${path}`, code || "en") });
+  }
+}
+console.log(JSON.stringify({ named: out.map((one) => ({ ...one, known: known.has(one.name) })) }));
+"""
+
+
+def run(script: str, *args: str) -> dict:
+    done = subprocess.run(["node", "--input-type=module", "-e", script, *args], cwd=ROOT, capture_output=True, text=True,
+                          timeout=120, stdin=subprocess.DEVNULL)
+    assert done.returncode == 0, done.stdout + done.stderr
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+def test_every_page_in_every_language_is_named_as_the_server_knows() -> None:
+    if shutil.which("node") is None:
+        return
+    named = run(SCRIPT, json.dumps(SERVED))["named"]
+    assert len(named) > 4 * len(SERVED)
+    unknown = [f"{one['path']} -> {one['name']}" for one in named if not one["known"]]
+    assert not unknown, unknown
+    # The language is its own field; the name is the English page's.
+    by_path = {one["path"]: one for one in named}
+    for code in ("de", "fr", "es"):
+        for page in SERVED + ["/gallery", "/download"]:
+            english, copy = by_path[page], by_path[f"/{code}{page}"]
+            assert copy["name"] == english["name"] and copy["lang"] == code and english["lang"] == "en", page
+    assert by_path["/de/library/fig/fig-000123"]["name"] == "/library/fig/:fig"
+    assert by_path["/fr/m/AbCdEfGh12/steps"]["name"] == "/m/:id/steps"
+    assert by_path["/es/library/omr-6080-1/steps"]["name"] == "/library/:id/steps"
+
+
+def test_a_crawler_drawing_the_page_is_no_visit() -> None:
+    if shutil.which("node") is None:
+        return
+    said = run(r"""
+const { crawler } = await import("./web/counting.js");
+const agents = JSON.parse(process.argv[1]);
+console.log(JSON.stringify(agents.map((one) => crawler(one))));""", json.dumps([
+        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/131.0 Safari/537.36",
+        "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15 (Applebot/0.1)",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36",
+    ]))
+    assert said == [True, True, True, True, False, False, False]
+    # And the counter asks it first, before anything is counted.
+    counting = (ROOT / "web/counting.js").read_text(encoding="utf-8")
+    assert "navigator.globalPrivacyControl === true || crawler();" in counting

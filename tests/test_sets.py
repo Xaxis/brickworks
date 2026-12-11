@@ -415,10 +415,12 @@ console.log(JSON.stringify({ de: de.body, es: es.body, en: en.body, statuses: [d
             assert f'<link rel="alternate" hreflang="{other}" href="https://brickworks.test{at}/library/set/{number}">' in page
         # Its links stay in the language; the scripts on it read its words.
         assert (f'<a href="/{code}/gallery">{words[code]["Gallery"]}</a> <span aria-hidden="true">›</span> '
-                f'<a href="/{code}/library">{words[code]["Sets"]}</a>') in page and 'id="site-words"' in page
+                f'<a href="/{code}/library">{words[code]["Sets"]}</a>') in page
+        assert re.search(rf'<script defer src="/{code}/words\.js\?v=[0-9a-f]{{10}}"></script>', page)
         assert f'<a class="skip" href="#main">{words[code]["Skip to content"]}</a>' in page
-    # What it shows, its words for its scripts left out.
-    de, es = (re.sub(r'<script [^>]*id="site-words".*?</script>', "", said[code], flags=re.S) for code in ("de", "es"))
+    # A copy about as heavy as the English page (sitewalk 12-10: 322 KB against 39).
+    assert len(said["de"].encode()) <= 1.5 * len(said["en"].encode())
+    de, es = said["de"], said["es"]
     assert '<h1 class="obj-title">Galaxy Explorer</h1>' in de and words["de"]["Open its parts in the studio"] in de
     assert "Open its parts in the studio" not in de and "every part" not in de and "Skip to content" not in es
     # Gear is a word, so said in Spanish; the set's name is a name.

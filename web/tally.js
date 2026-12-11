@@ -63,10 +63,16 @@ const LANGS = /^\/(de|fr|es)(?=\/|$)/;
 // a script's links reads a quoted page address as one).
 // Talk's pages are the server's (api/_talk.js), so they are templates too: a
 // thread never by its number, a board by none of its names.
-const TEMPLATE_NAMES = "/m/:id/v/:n /m/:id /u/:handle /c/:id /library/set/:n /library/:id /app /talk/t/:n /talk/b/:board /talk/new /talk"
+// A minifigure's page and a model's or a library set's steps were named by
+// their canonical, with their id, which no row may hold: the server let
+// each such visit go without its page (sitefixA, funnel's 92 unnamed
+// visits, 12-10), so they are templates too.
+// (One string: tools/insights_names.py reads it as one.)
+const TEMPLATE_NAMES = "/m/:id/v/:n /m/:id/steps /m/:id /u/:handle /c/:id /library/set/:n /library/fig/:fig /library/:id/steps /library/:id /app /talk/t/:n /talk/b/:board /talk/new /talk"
   .split(" ");
-const TEMPLATES = [/^\/m\/[A-Za-z0-9]{10}\/v\/\d+\/?$/, /^\/m\/[A-Za-z0-9]{10}\/?$/, /^\/u\/[a-z0-9-]{3,24}\/?$/,
-  /^\/c\/[A-Za-z0-9]{10}\/?$/, /^\/library\/set\/[^/]+\/?$/, /^\/library\/[a-z]{2,8}-[^/]+\/?$/,
+const TEMPLATES = [/^\/m\/[A-Za-z0-9]{10}\/v\/\d+\/?$/, /^\/m\/[A-Za-z0-9]{10}\/steps\/?$/, /^\/m\/[A-Za-z0-9]{10}\/?$/,
+  /^\/u\/[a-z0-9-]{3,24}\/?$/, /^\/c\/[A-Za-z0-9]{10}\/?$/, /^\/library\/set\/[^/]+\/?$/, /^\/library\/fig\/fig-[0-9]{6}\/?$/,
+  /^\/library\/[a-z]{2,8}-[^/]+\/steps\/?$/, /^\/library\/[a-z]{2,8}-[^/]+\/?$/,
   /^\/(?:app|b\/[0-9a-f]{7,40})(?:\/.*)?$/, /^\/talk\/t\/[1-9][0-9]{0,11}(?:\/[a-z0-9-]{0,80})?\/?$/,
   /^\/talk\/b\/[a-z]{2,12}\/?$/, /^\/talk\/new\/?$/, /^\/talk\/?$/].map((pattern, at) => [pattern, TEMPLATE_NAMES[at]]);
 
