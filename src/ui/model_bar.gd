@@ -124,8 +124,18 @@ const MARK := "res://assets/ui/mark.svg"
 ## narrow window (_fit_mark).
 const NAME_WIDE := 200.0
 const NAME_NARROW := 120.0
-## The command search's width in the app bar (docs/STUDIO_LAYOUT.md: 300).
+## The command search's width in the app bar (docs/STUDIO_LAYOUT.md: 300),
+## and saying "Search" (folded short, or giving the tabs its room).
 const FINDER_WIDE := 300.0
+const FINDER_SHORT := 200.0
+## The Claude chip folded to its dot: the room it keeps, a target to press.
+## Its last form at every width (the lead, 12-11: whoever has the assistant
+## acting on their model always sees it), counted by the fold table as any
+## control is, so the search goes to its picture before the dot would go.
+const CHIP_FOLDED := 20.0
+## Units kept spare when the fold table measures the row: its least widths are
+## worked out, not read, and a row a unit wider than the bar wraps.
+const ROW_SPARE := 4.0
 
 var _name: LineEdit
 ## Written by say(); the status bar shows it (use_status).
@@ -367,9 +377,21 @@ func _build() -> void:
 	# This tab as Claude knows it, and whether a Claude chat is working in it
 	# (ClaudeTabView.badge): quiet, always there while Claude can reach it.
 	# A press opens Account, where the chats are and a new chat for this tab.
+	# Its words are the first thing on the row to give way (_fit_mark): short
+	# of room it is its dot alone, its words in its tooltip, still pressed for
+	# Account. The dot itself never goes while Claude reaches this tab.
 	_claude_tab = HBoxContainer.new()
+	_claude_tab.name = "claude_tab"
 	_claude_tab.add_theme_constant_override("separation", 6)
+	_claude_tab.alignment = BoxContainer.ALIGNMENT_CENTER
+	_claude_tab.custom_minimum_size = Vector2(CHIP_FOLDED, 0)
 	_claude_tab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_claude_tab.mouse_filter = Control.MOUSE_FILTER_STOP
+	_claude_tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_claude_tab.gui_input.connect(func(event: InputEvent) -> void:
+		var press := event as InputEventMouseButton
+		if press != null and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
+			account_wanted.emit())
 	_claude_tab.visible = false
 	row.add_child(_claude_tab)
 	_claude_dot = ColorRect.new()
@@ -378,6 +400,7 @@ func _build() -> void:
 	_claude_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_claude_tab.add_child(_claude_dot)
 	_claude_words = Button.new()
+	_claude_words.name = "claude_words"
 	_claude_words.flat = true
 	_claude_words.focus_mode = Control.FOCUS_NONE
 	_claude_words.add_theme_font_size_override("font_size", 12)
@@ -678,23 +701,64 @@ func _place_finder_key() -> void:
 		and not (_finder_key.get_child(0) as Label).text.is_empty()
 
 
-## Find a command and Share as the frame's folds say (Folds, narrowfit): the
-## search 300 wide in its words, 200 saying "Search" (finder_short), its
-## picture alone (finder_icon); Share in words or its picture (share_icon),
-## the words in their tooltips. Off the frame (a phone's top bar is its own),
-## the window's width alone says, as it did.
+## Find a command and Share as the frame's folds say (Folds, narrowfit) and
+## the tabs ask ([member _finder_gives]): the search 300 wide in its words, 200
+## saying "Search" (finder_short), its picture alone (finder_icon); Share in
+## words or its picture (share_icon), the words in their tooltips. Off the
+## frame (a phone's top bar is its own), the window's width alone says, as it
+## did.
 func _fit_studio_buttons() -> void:
 	if finder == null or share_button == null:
 		return
-	var narrow: bool = Folds.on(&"finder_icon") if framed else _narrow()
-	var short: bool = _finder_short() or _finder_gives
+	var step: int = maxi(_finder_step(), _finder_gives)
 	# At 200 wide "Search commands and parts" ran under its "Ctrl K" chip
 	# (uxaudit2, 1024 x 768): "Search" there, the whole in its tooltip.
-	finder.text = "" if narrow else ("Search" if short
+	finder.text = "" if step >= 2 else ("Search" if step == 1
 		else str(finder.get_meta("words", "Search commands and parts")))
-	finder.custom_minimum_size.x = 0.0 if narrow else (200.0 if short else FINDER_WIDE)
+	finder.custom_minimum_size.x = 0.0 if step >= 2 else (FINDER_SHORT if step == 1 else FINDER_WIDE)
 	share_button.text = "" if (Folds.on(&"share_icon") if framed else _narrow()) else "Share"
 	_show_history_button()
+
+
+## The search as the folds alone have it, whatever the tabs ask: 0 in its
+## words, 1 saying "Search", 2 its picture alone.
+func _finder_step() -> int:
+	if Folds.on(&"finder_icon") if framed else _narrow():
+		return 2
+	return 1 if _finder_short() else 0
+
+
+## The search's least width at [param step] (as [method _finder_step]),
+## worked out rather than read, so a fit can ask it of a step the search is
+## not at without setting it: a fit that set its row's widths to measure
+## them sorted the row again, and never settled (gdscript-traps).
+func _finder_wide(step: int) -> float:
+	if step <= 0:
+		return maxf(FINDER_WIDE, _wide_with(finder, str(finder.get_meta("words", "Search commands and parts"))))
+	if step == 1:
+		return maxf(FINDER_SHORT, _wide_with(finder, "Search"))
+	return _wide_with(finder, "")
+
+
+## [param button]'s least width with [param words] on it, its picture kept,
+## as a Button works its own out (its stylebox, the picture no wider than the
+## theme's icon_max_width, the gap between picture and words, the words).
+func _wide_with(button: Button, words: String) -> float:
+	var style: StyleBox = button.get_theme_stylebox(&"normal")
+	var across: float = style.get_minimum_size().x if style != null else 0.0
+	var picture: float = 0.0
+	if button.icon != null:
+		picture = float(button.icon.get_width())
+		var most: int = button.get_theme_constant(&"icon_max_width")
+		if most > 0:
+			picture = minf(picture, float(most))
+	across += picture
+	if not words.is_empty():
+		across += button.get_theme_font(&"font").get_string_size(button.atr(words), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			button.get_theme_font_size(&"font_size")).x
+		if picture > 0.0:
+			across += float(button.get_theme_constant(&"h_separation"))
+	return ceilf(across)
 
 
 ## The History's chevron after Redo: in Full, where the row has room for it.
@@ -708,7 +772,7 @@ func _show_history_button() -> void:
 		# gives them its own: at 1280 with three models it took the room a
 		# second tab stood in (docedit7's strip before it came), and every
 		# other model was reached through ⌄ alone (docedit8, doctabs_flow).
-		history_button.visible = _history_wanted() and not _finder_gives
+		history_button.visible = _history_wanted() and _finder_gives == 0
 
 
 ## Whether the History's chevron stands on the row, the tabs' needs aside.
@@ -724,16 +788,23 @@ func _finder_short() -> bool:
 
 
 ## The room the search and the History's chevron give the tabs now
-## ([member _finder_gives]): the search's last 100 units and the chevron with
-## the gap before it; none while they keep it, or while the window has them
-## short anyway. Both judgements of the row add it back, so each is asked as
-## if the room were not given, whichever it is: the tabs' (_fit_mark), and the
-## fold table's (row_needs), which would otherwise fold less while the tabs
-## held the room and leave the row too wide once they gave it back.
+## ([member _finder_gives]): see [method _given_at].
 func _given() -> float:
-	if not _finder_gives or _finder_short():
+	return _given_at(_finder_gives)
+
+
+## The room the search and the History's chevron give the tabs with the
+## search at [param step] for them: what it is narrower than the folds alone
+## have it, and the chevron with the gap before it where the folds alone show
+## it; none at a step the folds have it at anyway. Every judgement of the row
+## asks as if nothing were given, whichever it is: the tabs' (_fit_mark), and
+## the fold table's (_needs_with), which would otherwise fold less while the
+## tabs held the room and leave the row too wide once they gave it back.
+func _given_at(step: int) -> float:
+	var own: int = _finder_step()
+	if step <= own or finder == null:
 		return 0.0
-	var given: float = FINDER_WIDE - finder.custom_minimum_size.x
+	var given: float = _finder_wide(own) - _finder_wide(step)
 	if _history_wanted():
 		given += float(brand.get_parent().get_theme_constant("h_separation")) \
 			+ history_button.get_combined_minimum_size().x
@@ -741,10 +812,22 @@ func _given() -> float:
 
 
 ## The app bar folded to the window (Folds, narrowfit): the table's folds for
-## its width, and the next while the row is still wider than the bar.
+## its width, and the next while the row is still wider than the bar, worked
+## out from the folds' widths (_needs_with) and then laid out once. Asked at
+## every fit of the row, not only as the window changes: the Claude chip's
+## words, a face or the offline mark coming changed the row's width with no
+## fold taken, and the row wrapped, the account under the mark (shots438).
 func _fit_folds() -> void:
 	var room: float = get_viewport().get_visible_rect().size.x
-	Folds.fit(&"app", room, _apply_folds, func() -> bool: return row_needs() <= room)
+	var held: Dictionary = Folds.forced(&"app", room)
+	for fold: Array in Folds.TABLE:
+		if fold[1] != &"app" or held.has(fold[0]):
+			continue
+		if _needs_with(held) + ROW_SPARE <= room:
+			break
+		held[fold[0]] = true
+	Folds.hold(&"app", held)
+	_apply_folds()
 
 
 ## The search, Share, Simple | Full and the menus as the folds hold now.
@@ -755,34 +838,82 @@ func _apply_folds() -> void:
 	_fold_menus(0 if Folds.on(&"menus_one") else _menu_buttons().size())
 
 
-## The app bar's row on one line, in units: each control it shows with the
-## gap before it, the model's tab at its narrowest (_fit_mark), every other
-## tab in ⌄ whatever the strip shows now (DocTabs.least_without_name), the
-## room the search gives the tabs now (_given) and the bar's own margins: what
-## the tabs have at the moment never moves the folds. Wider than the window,
-## the row wraps (HFlowContainer) or runs off it.
+## The app bar's row on one line, in units, as the folds hold now: see
+## [method _needs_with].
 func row_needs() -> float:
+	var held: Dictionary = {}
+	for fold: Array in Folds.TABLE:
+		if fold[1] == &"app" and Folds.on(fold[0]):
+			held[fold[0]] = true
+	return _needs_with(held)
+
+
+## The app bar's row on one line, in units, with the app bar's folds
+## [param held] ({fold: true}), whatever it shows now: each control with the
+## gap before it, the model's tab at its narrowest (_fit_mark), every other
+## tab in ⌄ (DocTabs.least_without_name), the search and the History's chevron
+## as the folds alone have them (the tabs' asking aside, _given_at), the
+## Claude chip at its dot (its words are the first thing to give way, and
+## never fold anything), and the bar's own margins. Nothing the row decides
+## for itself moves the folds; worked out, never laid out, so the fold table
+## can ask it of folds it does not hold. Wider than the window, the row wraps
+## (HFlowContainer).
+func _needs_with(held: Dictionary) -> float:
 	var row: HFlowContainer = brand.get_parent()
 	var gap: float = float(row.get_theme_constant("h_separation"))
+	var step: int = 2 if held.has(&"finder_icon") else (1 if held.has(&"finder_short") else 0)
+	var switched: bool = simple or not plain
+	var one: bool = held.has(&"switch_one")
 	var units: float = 0.0
 	var first: bool = true
 	for child: Node in row.get_children():
 		var control: Control = child as Control
-		if control == null or not control.visible:
+		if control == null:
 			continue
-		units += 0.0 if first else gap
-		first = false
+		# Its width on the row with these folds, or less than nothing where
+		# it is not on it.
+		var wide: float = -1.0
 		if control == tabs:
-			units += tabs.least_without_name(true) + maxf(DocTabsScript.NAME_LEAST,
-				minf(tabs.name_wants(), NAME_NARROW))
+			if tabs.visible:
+				wide = tabs.least_without_name(true) + maxf(DocTabsScript.NAME_LEAST,
+					minf(tabs.name_wants(), NAME_NARROW))
 		elif control == menus:
-			for button: MenuButton in _menu_buttons():
-				if button.visible:
-					units += _menu_width(button) + float(menus.get_theme_constant("separation"))
-		else:
-			units += control.get_combined_minimum_size().x
+			if menus.visible:
+				wide = 0.0
+				if not held.has(&"menus_one"):
+					for button: MenuButton in _menu_buttons():
+						wide += _menu_width(button) + float(menus.get_theme_constant("separation"))
+		elif control == more:
+			if held.has(&"menus_one") and not plain:
+				wide = _menu_width(more, "Menu")
+		elif finder != null and control == finder.get_parent():
+			if control.visible:
+				wide = _finder_wide(step) if finder.visible else 0.0
+		elif control == history_button:
+			if not plain and not simple and step == 0:
+				wide = history_button.get_combined_minimum_size().x
+		elif control == _claude_tab:
+			# Its least: its dot (_fold_chip), kept at every width. Its words
+			# never fold anything.
+			if _chip_wanted():
+				wide = CHIP_FOLDED
+		elif control == controls:
+			if switched and not one:
+				wide = controls.get_combined_minimum_size().x
+		elif control == mode_button:
+			if switched and one:
+				wide = mode_button.get_combined_minimum_size().x
+		elif control == share_button:
+			if share_button.visible:
+				wide = _wide_with(share_button, "" if held.has(&"share_icon") else "Share")
+		elif control.visible:
+			wide = control.get_combined_minimum_size().x
+		if wide < 0.0:
+			continue
+		units += wide + (0.0 if first else gap)
+		first = false
 	var ground: StyleBox = get_theme_stylebox("panel")
-	return units + _given() + (ground.get_minimum_size().x if ground != null else 0.0)
+	return units + (ground.get_minimum_size().x if ground != null else 0.0)
 
 
 ## Whether a command can be used now (Shell.can), for Undo and Redo greyed
@@ -945,18 +1076,67 @@ func show_claude_tab(said: Array) -> void:
 		return
 	var text: String = str(said[0])
 	var was: bool = _claude_tab.visible
-	_claude_tab.visible = not text.is_empty() and not plain
-	if _claude_words.text != text:
-		_claude_words.text = text
-	if was != _claude_tab.visible:
-		_fit_header.call_deferred()
 	_claude_dot.color = said[1]
 	_claude_words.tooltip_text = str(said[2])
+	if _claude_words.text != text:
+		_claude_words.text = text
+		# New words are another width: whether they stand, or the chip is its
+		# dot, is the row's to say again (_fit_mark). "Tab k7qd" turning
+		# "Claude working · tab k7qd" refitted nothing, and at 1400 the row
+		# wrapped, the account under the mark (shots438).
+		_fit_soon()
+	_claude_tab.visible = _chip_wanted() and _chip_fits > 0
+	_say_chip()
+	if was != _claude_tab.visible:
+		_fit_header.call_deferred()
 
 
-## What it says now, for probes.
+## Whether the chip has words to show, on the studio's bar.
+func _chip_wanted() -> bool:
+	return _claude_words != null and not _claude_words.text.is_empty() and not plain
+
+
+## How much of the chip the row has room for (_fit_mark, _fold_chip).
+var _chip_fits: int = 2
+
+
+## The chip as the row has room for it (_fit_mark): [param shown] 2 its dot
+## and words, 1 its dot alone (its words and what they mean its tooltip and
+## its name, still pressed for Account). Never less than its dot while Claude
+## reaches this tab.
+func _fold_chip(shown: int) -> void:
+	shown = maxi(shown, 1)
+	_chip_fits = shown
+	if _claude_words.visible != (shown >= 2):
+		_claude_words.visible = shown >= 2
+	_claude_tab.visible = _chip_wanted() and shown > 0
+	_say_chip()
+
+
+## How much of the chip shows now, as [method _fold_chip] takes it.
+func _chip_shown() -> int:
+	if not _claude_tab.visible:
+		return 0
+	return 2 if _claude_words.visible else 1
+
+
+func _say_chip() -> void:
+	var folded: bool = not _claude_words.visible
+	var tip: String = (_claude_words.text + "\n" + _claude_words.tooltip_text).strip_edges() if folded else ""
+	if _claude_tab.tooltip_text != tip:
+		_claude_tab.tooltip_text = tip
+	_claude_tab.accessibility_name = _claude_words.text
+
+
+## Whether the chip has given way: its dot alone, or off the row (_fold_chip).
+func chip_folded() -> bool:
+	return _claude_tab != null and _chip_wanted() and _chip_shown() < 2
+
+
+## What it says now, for probes and the page: the words Claude's line has
+## for this tab, shown whole, as the dot's tooltip, or (no room) in Account.
 func claude_tab_words() -> String:
-	return _claude_words.text if _claude_tab != null and _claude_tab.visible else ""
+	return _claude_words.text if _claude_tab != null and _chip_wanted() else ""
 
 
 ## The header at the site's size in points (AppHeader), and the mark at
@@ -1217,12 +1397,13 @@ func _menu_buttons() -> Array[MenuButton]:
 	return out
 
 
-## [param button]'s width on the row, in the words it is drawn in, whether
-## or not it shows now: a folded menu's own least is not kept up to date.
-func _menu_width(button: Button) -> float:
+## [param button]'s width on the row, in the words it is drawn in (or
+## [param said] in its place), whether or not it shows now: a folded menu's
+## own least is not kept up to date.
+func _menu_width(button: Button, said: String = "") -> float:
 	var font: Font = button.get_theme_font("font")
-	var words: float = font.get_string_size(button.atr(button.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
-		button.get_theme_font_size("font_size")).x
+	var words: float = font.get_string_size(button.atr(said if not said.is_empty() else button.text),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x
 	return ceilf(words + button.get_theme_stylebox("normal").get_minimum_size().x)
 
 
@@ -1275,7 +1456,7 @@ func set_plain(yes: bool) -> void:
 	_show_switch()
 	more.visible = not yes and (menus_shown < _menu_buttons().size() or switch_folded)
 	if _claude_tab != null:
-		_claude_tab.visible = not yes and not _claude_words.text.is_empty()
+		_claude_tab.visible = _chip_wanted() and _chip_fits > 0
 	_fit_soon()
 
 
@@ -1340,6 +1521,10 @@ func _fit_now() -> void:
 		_fits_in_frame = 0
 	_fits_in_frame += 1
 	fits += 1
+	# The folds first, then what the row has left: both worked out from the
+	# row as the folds alone have it, so a fit never undoes its own.
+	if framed and not Phone.on() and brand.get_parent().visible:
+		_fit_folds()
 	_fit_mark()
 
 
@@ -1367,11 +1552,33 @@ func _fit_mark() -> void:
 	var wide: float = 0.0
 	# The name in its tab on this row (a phone's top bar takes it away).
 	var mine: bool = tabs.visible and _name.visible and tabs.is_ancestor_of(_name)
+	# And the row as it would stand with the search and the History's chevron
+	# as the folds alone have them and the Claude chip at its dot: what the
+	# tabs and the chip are given is worked out from this, never from what was
+	# given last (a fit that undoes its own never leaves the frame).
+	var as_if: float = 0.0
+	var push: Control = finder.get_parent() as Control if finder != null else null
 	for child: Node in row.get_children():
 		var control: Control = child as Control
-		if control == null or control == brand or not control.visible:
+		if control == null or control == brand:
 			continue
-		wide += gap + (_tab_without_name() if mine and control == tabs else control.get_combined_minimum_size().x)
+		var now: float = -1.0
+		if control.visible:
+			now = _tab_without_name() if mine and control == tabs else control.get_combined_minimum_size().x
+			wide += gap + now
+		var would: float = now
+		if mine and control == tabs:
+			# ⌄ as it reads with every other tab in it, not as it reads now.
+			would = tabs.least_without_name(true)
+		elif control == push and control.visible and finder.visible:
+			would = _finder_wide(_finder_step())
+		elif control == history_button:
+			would = history_button.get_combined_minimum_size().x if _history_wanted() else -1.0
+		elif control == _claude_tab:
+			# At its dot, which always stands: its words are decided below.
+			would = CHIP_FOLDED if _chip_wanted() else -1.0
+		if would >= 0.0:
+			as_if += gap + would
 	# Account's count comes seconds in, signed in, over its corner
 	# (_count), so Account is as wide with it as without: nothing in the row
 	# moves when it comes (rel-m223's app_menu_flow found the mark gone when
@@ -1394,21 +1601,37 @@ func _fit_mark() -> void:
 		var tabs_room: float = INF if row.size.x <= 0.0 else floorf(row.size.x - wide - bare) - 2.0 \
 			+ tabs.shown_without_name()
 		tabs.fit(tabs_room)
-		# The search gives the tabs its last 100 units (300 to 200, as under
-		# 1200 across) while they would not all stand whole beside it at 300:
-		# at 1280 three tabs had room for one and ⌄. Asked of the row as it
-		# stands NOT giving, whichever it is now (_given): giving also puts the
-		# History's chevron away (_show_history_button), and counting only the
-		# search's 100 back, tabs that fit with the chevron's room too gave,
-		# fitted, took it back, and gave again, each turn queueing two more:
-		# the docs' window with Car, Boat and House at 1400 ran the message
-		# queue out of memory (siteshots2, 12-07). Only while the folds leave
-		# the search its 300: folded short (finder_short, and every fold of the
-		# bar after it), it has nothing to give.
-		if tabs_room < INF and not _finder_short():
-			var gives: bool = tabs.count() > 1 and not tabs.fits_whole(tabs_room - _given())
-			if gives != _finder_gives:
-				_finder_gives = gives
+		# What gives the tabs room, in turn (appbar, 12-11): the Claude chip's
+		# words first (shown only where the row has them to spare with the tabs
+		# whole; its dot stays at every width), then the search, to 200 saying "Search" (the History's
+		# chevron with it) while the tabs would not all stand whole, and to its
+		# picture alone while they would not all stand at their fair least
+		# (DocTabs.WORDS_LEAST); only then do tabs go into ⌄. Shots438 saw
+		# "Ca..." and ⌄ at 1536 beside a search still 200 wide. Each asked of
+		# the row as it stands giving nothing (as_if), whichever it gives now:
+		# giving also puts the chevron away, and a rule that counted only the
+		# search's room back gave, fitted, took it back and gave again until
+		# the message queue ran out of memory (siteshots2, 12-07).
+		if row.size.x > 0.0:
+			var room: float = floorf(row.size.x - as_if - bare) - 2.0 + tabs.shown_without_name()
+			var name_box: float = maxf(DocTabsScript.NAME_LEAST, minf(tabs.name_wants(), NAME_WIDE))
+			var whole: float = tabs.across(INF, name_box)
+			# The dot (and the gap before it) is in as_if already: the words
+			# want only what they add to it.
+			var spare: float = room - whole
+			var chip: int = 2 if spare >= _chip_words_wide() - CHIP_FOLDED else 1
+			var step: int = 0
+			if tabs.count() > 1 and whole > room:
+				step = 1
+				if tabs.across(DocTabsScript.WORDS_LEAST, name_box) > room + _given_at(1):
+					step = 2
+			# Nothing to give at a step the folds have the search at already.
+			if step <= _finder_step():
+				step = 0
+			if _chip_wanted() and _chip_shown() != chip:
+				_fold_chip(chip)
+			if step != _finder_gives:
+				_finder_gives = step
 				_fit_studio_buttons()
 				_fit_soon()
 		wide += box
@@ -1417,6 +1640,13 @@ func _fit_mark() -> void:
 	# tooltip and what a screen reader says.
 	if not brand.text.is_empty():
 		brand.text = ""
+
+
+## What the Claude chip takes on the row with its dot and its words.
+func _chip_words_wide() -> float:
+	var whole: float = _claude_dot.get_combined_minimum_size().x \
+		+ float(_claude_tab.get_theme_constant("separation")) + _claude_words.get_combined_minimum_size().x
+	return maxf(whole, CHIP_FOLDED)
 
 
 ## The tabs across without the name, whatever other tabs stand beside the one
@@ -2831,8 +3061,9 @@ var new_document: Callable = Callable()
 ## tab's × starts a new model in its place, asking first, as New does.
 var close_document: Callable = Callable()
 var _confirm_close: BwDialog
-## The search narrowed to 200 for the tabs (_fit_mark).
-var _finder_gives: bool = false
+## The search narrowed for the tabs (_fit_mark), as [method _finder_step]
+## counts: 0 not at all, 1 to 200 saying "Search", 2 to its picture alone.
+var _finder_gives: int = 0
 
 
 ## The tab shown closed: its ×, the middle button on it, File › Close tab
