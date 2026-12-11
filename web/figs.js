@@ -170,6 +170,9 @@ export function figsList(page) {
     tabs: ["figs"],
     tab: () => "figs",
     title: () => say("Minifigures · Every LEGO® minifigure, in Brickworks"),
+    // Its shelf's own title and line (sitefixB), as tools/browse_pages.py writes them in /minifigures.
+    heading: () => ({ h1: say("Minifigures"),
+      lede: say("Every LEGO® minifigure there is, with the sets it comes in: keep the ones you have and want.") }),
     search: () => ({ label: say("Search every minifigure"),
       placeholder: say("Search minifigures by name, number, theme or year"), short: say("Search minifigures") }),
     enter(given) {

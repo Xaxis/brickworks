@@ -95,10 +95,14 @@ import { collectionsList } from "/collections.js";
     return lists.find((one) => `/${one.page}` === path) || null;
   }
 
-  /// The page's head as the tab says: its title, its canonical link and
-  /// its other languages', the search's words, the form's address.
+  /// The page's head as the tab says: its title, its h1 and the line under
+  /// it (each shelf its own, sitefixB), its canonical link and its other
+  /// languages', the search's words, the form's address.
   function drawHead() {
     document.title = on.title();
+    const heading = on.heading();
+    $("gallery-h").textContent = heading.h1;
+    $("gallery-lede").textContent = heading.lede;
     const path = `/${on.page}`;
     const canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.href = `${SITE}${at}${path}`;

@@ -350,7 +350,7 @@ export function pageHeadHtml({ title, lede = "", acts = "", tabs = "" }) {
 /// The icons there are (web/icons.svg).
 export const ICONS = ["like", "save", "share", "comment", "more", "build", "search", "filter", "award", "zoom-in", "zoom-out",
   "stand", "gear", "move", "file", "book", "people", "devices", "camera", "spark", "eye", "monitor", "gauge", "globe", "library",
-  "download", "check", "back", "next", "reset", "expand", "shrink", "close", "plus", "down", "pause", "play", "remix", "help", "news", "bell",
+  "download", "check", "back", "next", "away", "reset", "expand", "shrink", "close", "plus", "down", "pause", "play", "remix", "help", "news", "bell",
   "menu"];
 
 /// An icon from the sprite, in the words' colour.
@@ -822,7 +822,10 @@ export function keepHtml(key, name) {
 /// how many, stepped in place: − n +, the minus at one taking it out with an
 /// Undo. [key] "set:<number>" or "fig:<number>"; [name] in each label, so a
 /// page of them says which; [lists] the lists button (a set's: a minifigure
-/// is never in a list of the person's own).
+/// is never in a list of the person's own). Each says a short word of its
+/// own on the card, "Have" and "Want" (sayIn "card"), kept on a phone's two
+/// to a row in every language (sitefixB; sitewalk #8: they went to a bare +
+/// and heart there), each the start of its name for a screen reader too.
 export function haveHtml(key, name, { lists = true, had = 0, wanted = false } = {}) {
   const what = String(name || "").trim();
   // How many the person has, and whether they want it, where the page that
@@ -833,14 +836,14 @@ export function haveHtml(key, name, { lists = true, had = 0, wanted = false } = 
     + `aria-label="${escapeHtml(say("{name} in your collection", { name: what }))}"${n ? " data-had" : ""}>`
     + `<button type="button" class="have-it" data-keep-main aria-pressed="${n ? "true" : "false"}" aria-label="${escapeHtml(say("I have {name}", { name: what }))}" `
     + `title="${escapeHtml(say("I have it"))}"><span class="off">${iconHtml("plus")}</span><span class="on">${iconHtml("check")}</span>`
-    + `<span class="word">${escapeHtml(say("I have it"))}</span></button>`
+    + `<span class="word">${escapeHtml(sayIn("card", "Have"))}</span></button>`
     + `<span class="have-n" data-keep-count${n ? "" : " hidden"} role="group" aria-label="${escapeHtml(n
       ? say("You have {n} of {name}", { n, name: what }) : say("How many you have"))}">`
     + `<button type="button" data-keep-step="-1" aria-label="${escapeHtml(say("One fewer"))}">−</button>`
     + `<b class="n-shown">${n || 1}</b>`
     + `<button type="button" data-keep-step="1" aria-label="${escapeHtml(say("One more"))}">+</button></span>`
     + `<button type="button" class="want-it" data-keep-want aria-pressed="${wanted ? "true" : "false"}" aria-label="${escapeHtml(say("I want {name}", { name: what }))}" `
-    + `title="${escapeHtml(say("I want it"))}">${iconHtml("like")}<span class="word">${escapeHtml(say("Want"))}</span></button>`
+    + `title="${escapeHtml(say("I want it"))}">${iconHtml("like")}<span class="word">${escapeHtml(sayIn("card", "Want"))}</span></button>`
     + (lists ? `<button type="button" class="lists" data-keep-more aria-haspopup="dialog" aria-expanded="false" `
       + `aria-label="${escapeHtml(say("Add {name} to a list", { name: what }))}" title="${escapeHtml(say("Your lists"))}">${iconHtml("more")}</button>` : "")
     + "</div>";

@@ -93,6 +93,9 @@ export function collectionsList(page) {
     tabs: ["collections"],
     tab: () => "collections",
     title: () => say("Lists — the Brickworks gallery"),
+    // Its shelf's own title and line (sitefixB), as tools/browse_pages.py writes them in /gallery-lists.
+    heading: () => ({ h1: say("Lists"),
+      lede: say("Lists of sets and models made by the people who build them: follow one to see what is put in it.") }),
     search: () => ({ label: say("Search the lists"), placeholder: say("Search lists by name or builder") }),
     enter(given) {
       order = given.get("sort") === "followed" ? "followed" : "recent";

@@ -217,7 +217,7 @@ html.asked #pick:has([data-served]) { display: none; }
 .yours h2 { margin: 0 0 var(--s-3); }
 .yours .actions { margin-top: var(--s-5); }
 </style>
-<script defer src="/es/words.js?v=ba844307c8"></script>
+<script defer src="/es/words.js?v=3034cd9a86"></script>
 <script src="/follow.js" type="module"></script>
 </head>
 <body>
@@ -271,14 +271,19 @@ html.asked #pick:has([data-served]) { display: none; }
 </header>
 
 <main id="main">
-	<!-- The page's head, the site's one (site.css .page-hero): the title, the
-	     search and Share yours, and the tabs; the list and its bar of filters under it. -->
+	<!-- The page's head, the site's one (site.css .page-hero): the title and
+	     its line, the search, Upload a model file on the models' tabs, and
+	     the tabs; the list and its bar of filters under it. Each tab is a
+	     shelf of its own (sitefixB; sitewalk #5: Sets, Minifigures and Lists
+	     wore the Gallery's title and line): its h1 and line are its own,
+	     written in each copy by tools/browse_pages.py and switched with the
+	     tab by gallery.js (each list's heading()). -->
 	<div class="page-hero">
 		<div class="wrap">
 			<div class="page-head">
 				<div class="page-title">
-					<h1 id="gallery-h">Galería</h1>
-					<p class="lede">Modelos que la gente ha construido en Brickworks y ha compartido, y todos los sets LEGO® con sus piezas. Gira uno en 3D, constrúyelo paso a paso o hazlo tuyo.</p>
+					<h1 id="gallery-h">Construcciones</h1>
+					<p class="lede" id="gallery-lede">Fotos de construcciones reales de modelos de la galería de Brickworks, cada una enlazada a su modelo y a quien la construyó.</p>
 				</div>
 				<div class="page-acts">
 					<!-- Answered by gallery.js, never sent: the page asks its lists itself.
@@ -294,7 +299,11 @@ html.asked #pick:has([data-served]) { display: none; }
 							<kbd class="hint" aria-hidden="true">/</kbd>
 						</label>
 					</form>
-					<a class="cta ghost share-yours" href="/es/share-model" aria-label="Comparte el tuyo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#plus"></use></svg><span class="word">Comparte el tuyo</span></a>
+					<!-- A model file made in another program, shared to the gallery:
+					     the models' alone, named as everywhere else (rel-m431; the
+					     one-name lint, tests/test_one_name.py). A shelf of LEGO®
+					     sets, minifigures, builds or lists has no file to upload. -->
+					<a class="cta ghost share-yours" href="/es/share-model" data-list="models"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#plus"></use></svg><span class="word">Subir un archivo de modelo</span></a>
 				</div>
 			</div>
 			<div class="tab-bar gallery-bar">

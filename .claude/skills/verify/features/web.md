@@ -4846,7 +4846,14 @@ plan with Claude as the client.
   you own (`?op=catalog_owned`, signed in, `web/set-page.js`), Open its
   parts in Brickworks (`/app?parts=N`: `cli:set parts probe`), Design with
   these parts (`&assistant=on&brief=`), Build it in 3D and its LDraw
-  model's page, which links back; for everybody, Built from this set
+  model's page, which links back; **Building instructions** on every set
+  with parts (sitefixB, `api/_sets.js` `instructionsHtml`,
+  `p.set-instructions` after the ways in and the keep bar): lego.com's
+  `/service/building-instructions/<digits>` first (left out for a number
+  of another shape), Rebrickable's `/instructions/<set>/` second, each
+  `target=_blank rel="noopener noreferrer"`, "(opens in a new tab)" for a
+  screen reader, de/fr/es words (`tests/test_sets.py`, and in a browser
+  `model_page_flow.mjs` part 20 for 6080-1 and 21325-1); for everybody, Built from this set
   (`section#built-from`, `web/set-page.js`, `?op=set_based`, `<html
   data-based>` the count), the gallery's models counted or said to be
   built from it (`alternate builds counted`), a row on the scroller before
@@ -7539,8 +7546,8 @@ plan with Claude as the client.
   (and `-- off` against the server without the switch), at 1400x900 and
   1280x720 (PROBE_SIZE).
 - `share a model file from the site` (`web/share-model.html`,
-  `web/share-model.js`; the gallery's Share yours, its empty state and Put
-  yours here), `a BrickLink Studio file read in the browser`
+  `web/share-model.js`; the gallery's Upload a model file on its models'
+  tabs, its empty state and Put yours here), `a BrickLink Studio file read in the browser`
   (`web/studio-io.js`) and `share model browser flow`
   (`tools/web/share_model_flow.mjs`): bringyours, 2026-11-20. A model made
   in Studio or any LDraw program shared from its file, nothing installed:
@@ -10324,7 +10331,7 @@ link (one link of that name); a pictures answer lost, and Try again
 putting them on with no second publish;
 signed out, Share it asks to sign in and sends nothing; an account under
 13 told so in words, nothing kept; and at 390, 768 and 1280, light and
-dark, nothing wider than the window and the gallery's Share yours at
+dark, nothing wider than the window and the gallery's Upload a model file at
 least 44 px on screen. Pictures in `--out` (`look_<width>_<theme>_*.png`,
 each step's). `design_flow` judges `share-model` (an LDD file, then its
 form) with every page.
