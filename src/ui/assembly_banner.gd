@@ -33,6 +33,8 @@ var _more_to: String = ""
 ## Whether the copies' words have something to say (copies follow the level
 ## being edited); shown only where they fit whole ([method _fit_path]).
 var _copies_wanted: bool = false
+## Room the copies' words are given over their own width, in units.
+const COPIES_SLACK := 4.0
 
 
 func _ready() -> void:
@@ -46,9 +48,22 @@ func _ready() -> void:
 	if theme_type_variation.is_empty():
 		theme_type_variation = &"Notice"
 	size_flags_horizontal = Control.SIZE_FILL
+	# The row in a room that asks for no width: the bar is never wider than
+	# the column it heads. In a 390 window with the parts panel open the
+	# model's column is 90 across, and the bar's Done and its margins asked
+	# 98, so the column, the app bar and the status bar stood past the
+	# window's edge (room_steady, reds12). That narrow, the row's end is cut
+	# rather than the window's.
+	var room := ScrollContainer.new()
+	room.name = "AssemblyRoom"
+	room.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	room.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	room.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(room)
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"ButtonRow"
-	add_child(row)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.add_child(row)
 	# The path takes the room Done leaves and gives way at its right, the
 	# level being edited scrolled into sight: Done is never pushed off, at
 	# 150% on a phone either (wingreview3 F5: 264 units in a window of 232).
@@ -135,7 +150,10 @@ func _show(path: String) -> void:
 	var copies: int = assemblies.copies_of(path).size()
 	# Whole lines, each with an entry in every language (langsweep).
 	_copies.text = "" if copies == 0 else ("its copy follows" if copies == 1 else "%d copies follow" % copies)
-	_copies.visible = copies > 0
+	# Shown once the path is fitted and they fit whole beside it (_fit_path):
+	# shown here first, with no room of their own yet, they were a word cut to
+	# one unit (wide150).
+	_copies.visible = false
 	_copies_wanted = copies > 0
 	tooltip_text = ("What you put down goes into it, and a click takes one part of it. "
 		+ "Every other copy is changed with it, mirrored where it is mirrored. "
@@ -210,6 +228,9 @@ func _fit_path() -> void:
 	var font: Font = _copies.get_theme_font(&"font")
 	var words: float = ceilf(font.get_string_size(tr(_copies.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
 		_copies.get_theme_font_size(&"font_size")).x) if font != null else 0.0
+	# A few units over their own width, so the row's rounding never trims the
+	# last letter to an ellipsis.
+	words += COPIES_SLACK
 	var fits: bool = _copies_wanted and room - maxf(path_wide, 0.0) - row_gap >= words
 	_copies.visible = fits
 	var for_words: float = roundf(words) if fits else 0.0
