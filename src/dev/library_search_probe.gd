@@ -73,10 +73,19 @@ func _run() -> void:
 		Phone._on = 1
 		Phone._wide = false
 	var fixture: String = ProjectSettings.globalize_path("res://tests/fixtures/library")
-	_server = OS.create_process("python3", [ProjectSettings.globalize_path("res://tools/web/serve.py"),
-		fixture, str(PORT), "--library", fixture, "--omr", ProjectSettings.globalize_path("res://vendor/omr/files")])
+	# Gone with this run however it ends (PDEATHSIG): OS.create_process starts
+	# it in a session of its own, so a run the watchdog ended left it on the
+	# port, and the next run's own could not start and talked to it (reds19's
+	# 17 FAILs on pre261, 12-11).
+	_server = OS.create_process("setpriv", ["--pdeathsig", "TERM", "python3",
+		ProjectSettings.globalize_path("res://tools/web/serve.py"), fixture, str(PORT), "--library", fixture,
+		"--omr", ProjectSettings.globalize_path("res://vendor/omr/files")])
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:%d" % PORT)
 	await create_timer(1.5).timeout
+	if _server <= 0 or not OS.is_process_running(_server):
+		_check("the stand-in store started on port %d (not: it is taken, or serve.py failed above)" % PORT, false)
+		_done()
+		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
@@ -111,9 +120,15 @@ func _run() -> void:
 	_check("the field is above the shelf's note: %d < %d" % [int(_field.get_global_rect().position.y),
 		int(note.get_global_rect().position.y)],
 		_field.get_global_rect().end.y <= note.get_global_rect().position.y)
+	# The theme filter beside it (the design system's Field and FieldOption
+	# share the line colour since 12-06; Look.OUTLINE was the old look's).
 	var edge: StyleBoxFlat = _field.get_theme_stylebox("normal") as StyleBoxFlat
-	_check("...edged as the buttons beside it are",
-		edge != null and edge.border_color == Look.OUTLINE and edge.border_width_left == 1)
+	var beside: StyleBoxFlat = (_dialog.get("_theme") as Control).get_theme_stylebox("normal") as StyleBoxFlat
+	_check("...edged as the buttons beside it are (%s, %d; theirs %s, %d)" % [
+		edge.border_color.to_html() if edge != null else "-", edge.border_width_left if edge != null else 0,
+		beside.border_color.to_html() if beside != null else "-", beside.border_width_left if beside != null else 0],
+		edge != null and beside != null and edge.border_color == beside.border_color
+		and edge.border_width_left == beside.border_width_left and edge.border_width_left >= 1)
 	_check("...with a magnifier at its end while empty", _field.right_icon != null)
 	_check("...named for a screen reader: \"%s\" (%s)" % [_field.accessibility_name,
 		_field.accessibility_description],
@@ -143,8 +158,20 @@ func _run() -> void:
 	_check("Escape clears it: \"%s\", the keys still there" % _field.text,
 		_field.text.is_empty() and _field.has_focus())
 	_check("...and the shelf is as it was: %s" % str(_state()), _state() == before)
+	# The field empty, Escape is the dialog's, as in every field of a dialog
+	# (FocusGuard: the minifigure builder's search): the Library goes. Opened
+	# again by File, Library…, as it was.
 	await _key(KEY_ESCAPE)
-	_check("Escape again, the field empty, leaves it", not _field.has_focus())
+	await _until(func() -> bool: return not _dialog.is_visible_in_tree(), 5.0)
+	_check("Escape again, the field empty, puts the Library away", not _field.has_focus()
+		and not _dialog.is_visible_in_tree())
+	await create_timer(0.5).timeout
+	if menu != null:
+		menu.get_popup().id_pressed.emit(shell.menu_id("library"))
+	else:
+		_dialog.open()
+	await _until(func() -> bool: return _dialog.is_visible_in_tree() and _state() == before, 20.0)
+	_check("...and File, Library… opens it again as it was: %s" % str(_state()), _state() == before)
 
 	print("\nwhat the words match")
 	await _search("house")
