@@ -85,8 +85,17 @@ func use(world: BrickWorld, steps: Array, key: Array) -> void:
 	_staged = 0
 	_let_go()
 	var rank: int = 0
+	# Where each callout's first step began: the step that puts its
+	# sub-assembly on marks the whole of it new, as the booklet's arrow does,
+	# not only the loose parts beside it (none, most often: uxaudit9 #6).
+	var callout_from: Dictionary = {}
 	for step: Variant in steps:
 		var from: int = rank + 1
+		var callout: int = int(step.get("callout"))
+		if callout > 0 and int(step.get("callout_step")) > 0 and not callout_from.has(callout):
+			callout_from[callout] = from
+		elif callout > 0 and int(step.get("callout_step")) == 0:
+			from = int(callout_from.get(callout, from))
 		for brick_id: int in (step.get("brick_ids") as PackedInt64Array):
 			var brick: BrickWorld.Brick = world.get_brick(brick_id)
 			if brick == null or library.mesh_for(brick.part_id) == null:
@@ -155,16 +164,20 @@ func _process(_delta: float) -> void:
 	# such picture in a frame.
 	var most: int = AT_ONCE if made > 0 and not OS.has_feature("web") else 1
 	while _drawing < most and not _wanted.is_empty():
+		# A row past what is staged waits for the stage to grow (next frame).
+		if int(_ranks[_wanted[0]][1]) > _staged:
+			break
 		_shoot(_wanted.pop_front())
 
 
-## How many of the plan's bricks the pictures wanted show: up to the last
-## brick of the latest step wanted.
+## How many of the plan's bricks the next picture shows: up to the last brick
+## of the first step wanted, the top row in sight. Staged for every row
+## wanted, a screen below the list's foot as well, the top row's picture
+## waited on bricks no row in sight shows (uxaudit9 #6: every row the same
+## grey brick as the tab opened); the stage grows by doubling as later rows
+## come, so it is made a few times over at most.
 func _need() -> int:
-	var most: int = 0
-	for index: int in _wanted:
-		most = maxi(most, int(_ranks[index][1]))
-	return most
+	return int(_ranks[_wanted[0]][1]) if not _wanted.is_empty() else 0
 
 
 func _shoot(index: int) -> void:

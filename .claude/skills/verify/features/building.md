@@ -472,8 +472,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`src/ui/studio/left_panel.gd`, 288, 260 under 1200, 240-420 dragged): Parts (the parts
   browser, `Main.parts_dock()`, its kinds wrapping, three tiles across, the part in hand's
   colours at its foot), Model (the Outliner), Steps (`src/ui/studio/steps_list.gd`,
-  uxfixG: a row a step, the booklet's picture of it drawn by `BookletStudio` for the rows
-  in sight (`step_pictures.gd`), "Step 3" and how many parts, the parts as the parts
+  uxfixG: a row a step, counted as the timeline counts them (uxaudit9 #6: "151 steps"
+  beside "Step 40 of 87"): a sub-assembly built in steps of its own is the one step that
+  puts it on, "Step 6 · Crank goes in" with "Built in 3 steps · 6 parts" under it, its own
+  steps rows nested under it, folded until the timeline is on one of them or its line is
+  pressed (`StepsList._refold`, `Row.fold_rect`), and no row says "0 parts"; the page is
+  told `steps_list` (`StepsList.state`) while it shows, `stepsnest probe` (1440x900, the
+  orrery) and `steps browser flow` check the count; the booklet's picture of it drawn by
+  `BookletStudio` for the rows in sight, the top row's first on a stage of just its bricks
+  (`step_pictures.gd` `_need`), "Step 3" and how many parts, the parts as the parts
   browser's pictures with how many; a press shows the timeline on it, the row of the step
   it shows lit and followed; the plan the booklet's, worked out at once under 120 parts, a
   light slice a frame over, and ahead as a model of up to 2,500 opens, so 10194-1's 86
@@ -2408,7 +2415,13 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   words on a phone), its × (`first_part_close`, Not now) putting the brick back. Gone at the first part put
   down, Escape or another tool, another model opened, or the first build begun. Offered only within 20 s of
   the welcome's answer. The page is told `first_part` (web/tally.js counts it as the panel `first_part`).
-  `firstpart probe` checks it at 1280 and 390.
+  With any part in hand (the Place tool) over a bare plate, the status line's facts say what a click does
+  with it, the part named, as the card says: "Click the baseplate to put the Brick 2×4 down" (a tap's
+  words by touch, "the ground" with no plate; `Outliner.hand_words`, `Main._hand_part`; uxaudit9 #7: it
+  said "Nothing built yet: pick a part"); the page is told it as `counts`. By a finger the part's ghost
+  waits at the plate's middle where the card points until the first touch (`Main._aim_plate`,
+  `FirstPart.aim_point`), never where the Welcome's × was tapped. `firstpart probe` checks it at 1280 and
+  390, the status line at 1280 and the ghost at 390.
 - `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model (firstbuild4), a house of eight
   parts (four 2 x 4 bricks, four 2 x 2 slopes: every one in Simple's tray as well as Full's Parts) in
   the studio's own places, nothing over the model; the tab says "My first house" from the first step,

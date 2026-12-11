@@ -114,6 +114,19 @@ await press("tool_timeline");
 const up = await until((s) => (s.timeline || {}).caption, 60);
 ok(Boolean(up) && up.timeline.order === "Author's steps" && /^Step 1 of 6/.test(up.timeline.caption),
   `Timeline comes up in the author's steps: ${up ? `${up.timeline.order}, "${up.timeline.caption}"` : "nothing"}`);
+
+// The left panel's Steps tab counts the steps the timeline counts, the window's own three nested under the
+// step that puts it on, and no row says 0 parts (uxaudit9 #6: "151 steps" beside "Step 40 of 87", and the step
+// that put the crank on said "Step 6 · 0 parts").
+await press("panel_tab_steps");
+const listed = await until((s) => (s.steps_list || {}).current && (s.steps_list || {}).rows > 0, 60);
+const list = (listed || await state()).steps_list || {};
+const last = Number(((up || {}).timeline || {}).caption?.match(/^Step \d+ of (\d+)/)?.[1] || 0);
+ok(Boolean(listed) && last > 0 && list.steps === last && list.note === `${last} steps` && list.no_parts === 0,
+  `the Steps tab says "${list.note}" beside the timeline's ${last}: ${list.steps} steps, ${list.nested} nested, `
+  + `${list.no_parts} saying 0 parts`);
+await shot("0_steps_tab.png");
+await press("panel_tab_parts");
 await press("steps_next");
 await press("steps_next");
 const third = await until((s) => /^Step 3 of 6/.test((s.timeline || {}).caption || ""), 30);

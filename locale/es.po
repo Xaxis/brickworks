@@ -23601,3 +23601,23 @@ msgstr "Guardado aquí. Toca para tenerlo en todas partes"
 
 msgid "Saved. Tap to share it with a link"
 msgstr "Guardado. Toca para compartirlo con un enlace"
+
+msgid "%s goes in"
+msgstr "Se coloca %s"
+
+msgid "Built in %d step"
+msgid_plural "Built in %d steps"
+msgstr[0] "Construido en %d paso"
+msgstr[1] "Construido en %d pasos"
+
+msgid "Click the baseplate to put the %s down"
+msgstr "Haz clic en la placa base para poner la pieza %s"
+
+msgid "Click the ground to put the %s down"
+msgstr "Haz clic en el suelo para poner la pieza %s"
+
+msgid "Tap the baseplate to put the %s down"
+msgstr "Toca la placa base para poner la pieza %s"
+
+msgid "Tap the ground to put the %s down"
+msgstr "Toca el suelo para poner la pieza %s"

@@ -1481,6 +1481,12 @@ func _tell_page_now() -> void:
 		"xray": _world.xray_ids().size(),
 		# What the status bar says just now (it clears after a few seconds).
 		"said": _shell.status.message.text if _shell != null else "",
+		# And its facts at the right: the parts, or over a bare plate what a
+		# click does with the part in hand (uxaudit9 #7).
+		"counts": _counts.text if _counts != null else "",
+		# The left panel's Steps list while it shows: its count beside the
+		# timeline's (uxaudit9 #6; steps_flow).
+		"steps_list": _steps_list_state(),
 		# And what the app is busy with, if anything (Working): its words,
 		# how far along, and how long it has been going.
 		"working": Working.page_state(),
@@ -17053,7 +17059,7 @@ func _process_main(_delta: float) -> void:
 	_steer_from_keys(_delta)
 	# Aimed from the keyboard: the ghost keeps to the middle of the view as
 	# the keys slide and turn it.
-	if _aim_by_keys and _camera.global_transform != _aimed_from:
+	if (_aim_by_keys or _aim_plate) and _camera.global_transform != _aimed_from:
 		_aimed_from = _camera.global_transform
 		_refresh_preview()
 	# Held is what the frames saw (PressHold).
@@ -17170,7 +17176,15 @@ func _process_main(_delta: float) -> void:
 	# is not what either does, and the tool's own hint says what does
 	# (uxaudit8 #2).
 	var housing: bool = _house != null and _house.active()
-	if first_words or _counts_base.begins_with("Nothing built yet") and (_model_tab_shown() or guided or housing):
+	# A part in hand over a bare plate: what a click does with it, the part
+	# named, as the first part's card says it (FirstPart). "Nothing built yet:
+	# pick a part" stood under "A Brick 2×4 is in your hand" (uxaudit9 #7).
+	var bare: bool = _counts_base.begins_with("Nothing built yet")
+	if bare and not first_words and not guided and not housing and controls_layer() != &"simple" \
+			and not _hand_part().is_empty():
+		line = Outliner.hand_words(_part_said(_hand_part()), _store != null and _store.model_floor.is_plate(),
+			_phone != null or DisplayServer.is_touchscreen_available())
+	elif first_words or bare and (_model_tab_shown() or guided or housing):
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()
@@ -17184,6 +17198,24 @@ func _process_main(_delta: float) -> void:
 	_counts.text = line
 	# No empty pill before the first count.
 	_counts.self_modulate.a = 0.0 if line.is_empty() else 1.0
+
+
+## The left panel's Steps list as a check reads it (StepsList.state), {}
+## while it is not shown.
+func _steps_list_state() -> Dictionary:
+	var left: Control = _frame.get("left") as Control if _frame != null else null
+	var list: Variant = left.get("steps_list") if left != null else null
+	if list == null or not is_instance_valid(list) or not (list as Control).is_visible_in_tree():
+		return {}
+	return (list as Control).call("state")
+
+
+## The part in hand to put down with the Place tool, "" for none (a carry, a
+## figure or another tool holds no part to put down).
+func _hand_part() -> String:
+	if _verbs == null or _verbs.mode != "place" or _builder == null or _builder.is_carrying():
+		return ""
+	return _builder.held_part
 
 
 ## Whether the model tree is in sight as a tab: the left panel's Model page at
@@ -17328,6 +17360,11 @@ func _pointer() -> Vector2:
 	# and Return puts it down there.
 	if _aim_by_keys:
 		return _model_rect().get_center()
+	# A finger's first part waits at the plate's middle, where its card points.
+	if _aim_plate and _first_part != null:
+		var middle: Variant = _first_part.call("aim_point")
+		if middle is Vector2:
+			return middle
 	var system: Vector2 = get_viewport().get_mouse_position()
 	if _pointer_at.x > -INF and system.distance_to(_system_at) <= _css_pixel() * 1.5:
 		return _pointer_at
@@ -17339,6 +17376,11 @@ func _pointer() -> Vector2:
 ## middle of the view.
 var _aim_by_keys: bool = false
 var _aimed_from: Transform3D = Transform3D()
+## Set while a phone's first part is in hand and no finger has touched since
+## (FirstPart): [method _pointer] is then the plate's middle. A finger raises
+## no hover, so the ghost stood where the last touch was, the Welcome's ×,
+## half off the plate's edge like a brick put down askew (uxaudit9 #7).
+var _aim_plate: bool = false
 
 
 ## A move the app never saw, followed as it would have been.
@@ -19920,9 +19962,14 @@ func _input(event: InputEvent) -> void:
 		return
 	# And where every move left it, to the fraction of a pixel, or a press
 	# put it, and where the system said it was then (_true_point, _pointer).
+	# The first touch or press: the pointer is where the person put it.
+	if _aim_plate and (event is InputEventScreenTouch or event is InputEventScreenDrag \
+			or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed)):
+		_aim_plate = false
 	if event is InputEventMouseMotion:
 		if (event as InputEventMouseMotion).relative != Vector2.ZERO:
 			_aim_by_keys = false
+			_aim_plate = false
 		if event.device != InputEvent.DEVICE_ID_EMULATION:
 			_mouse_seen = true
 		_pointer_at = (event as InputEventMouseMotion).position

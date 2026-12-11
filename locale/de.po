@@ -23602,3 +23602,23 @@ msgstr "Gespeichert. Tippe zum Anmelden für alle Geräte"
 
 msgid "Saved. Tap to share it with a link"
 msgstr "Gespeichert. Tippe, um es per Link zu teilen"
+
+msgid "%s goes in"
+msgstr "%s wird eingesetzt"
+
+msgid "Built in %d step"
+msgid_plural "Built in %d steps"
+msgstr[0] "In %d Schritt gebaut"
+msgstr[1] "In %d Schritten gebaut"
+
+msgid "Click the baseplate to put the %s down"
+msgstr "Klicke auf die Grundplatte, um das Teil %s abzusetzen"
+
+msgid "Click the ground to put the %s down"
+msgstr "Klicke auf den Boden, um das Teil %s abzusetzen"
+
+msgid "Tap the baseplate to put the %s down"
+msgstr "Tippe auf die Grundplatte, um das Teil %s abzusetzen"
+
+msgid "Tap the ground to put the %s down"
+msgstr "Tippe auf den Boden, um das Teil %s abzusetzen"
