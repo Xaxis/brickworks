@@ -1478,9 +1478,7 @@ main > section + section { border-top: 1px solid var(--line); }
 .keep.have > .have-n > button:hover { background: var(--accent-soft); }
 .keep.have > .have-n > button:disabled { opacity: 0.4; cursor: default; }
 .keep.have > .have-n > b { min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; text-decoration: none; }
-/* Its own width, its icon in the middle: drawn from its padding, its
-   contents stood 5 px past its edge and the row scrolled by them. */
-.keep.have > .lists { margin-left: auto; width: 36px; padding: 0; justify-content: center; border-color: transparent; }
+.keep.have > .lists { margin-left: auto; padding: 0 var(--s-2); border-color: transparent; }
 .keep.have > .lists[data-in]::after { top: 5px; right: 3px; }
 .model .words:has(> .keep.have) { display: flex; flex-direction: column; }
 .model .by .meta { color: var(--ink-faint); }
