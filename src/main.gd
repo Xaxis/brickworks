@@ -6662,9 +6662,39 @@ func _maybe_copy() -> void:
 		_copy_own = false
 		_bar.say(tr("“%s” is on this device now: Publish updates its link") % kept)
 		return
+	_copy_is_theirs(kept)
 	_bar.say("“%s” is in your models now, yours to change — %s"
 		% [kept, ModelBar.credit_words(_store.credit)])
 	await _offer_first_acts(kept, person)
+
+
+## The link's copy [param kept], on the plate as the person's own (made now,
+## or made a moment ago and opened again): the studio saved it, so the
+## studio keeps it at each pause after a change, as a build it kept by a
+## name (KeepByName.adopt); and the page is told, step by step from here
+## (web/tally.js COPY_ACTS, loop2): opened, its first change, that change
+## kept, and their own version shared. Before, a changed copy kept only at a
+## Save nobody pressed, and nothing counted a link's way to a copy.
+func _copy_is_theirs(kept: String) -> void:
+	_copy_changed = false
+	if _keep_by_name != null:
+		_keep_by_name.call("adopt", _store.model_now(), kept)
+	Account.tell_page(COPY_OPENED)
+
+
+## What the page is told of a link's copy (web/tally.js COPY_ACTS; its
+## share, SharePanel.COPY_SHARED).
+const COPY_OPENED := "brickworks:copy-opened"
+const COPY_CHANGED := "brickworks:copy-changed"
+const COPY_KEPT := "brickworks:copy-kept"
+## Whether the copy on the plate was changed since it was made or opened.
+var _copy_changed: bool = false
+
+
+## Whether the model on the plate is the link's copy this run made or opened.
+func _on_copy() -> bool:
+	return not _copy_made.is_empty() and _store != null and _store.title == _copy_made \
+		and not _store.remixed_from.is_empty()
 
 
 ## A link's model [param name] that did not open here ([param result], its
@@ -6746,6 +6776,8 @@ func _open_made(person: String, by: Builder.Intent) -> bool:
 		if opened is int and int(opened) >= 0:
 			_bar.opened.emit(int(opened))
 	_asked_open = false
+	if _store.title == made and not _copy_own:
+		_copy_is_theirs(made)
 	_bar.say("“%s” is your copy of it, made a moment ago: opened, not copied again" % made)
 	await _offer_first_acts(made, person)
 	return true
@@ -10387,6 +10419,11 @@ func _build_ui() -> void:
 	# only on the file the offer was raised for (rfrev3 L2).
 	_store.saved.connect(func(_name: String) -> void: _reload_offer.dismiss())
 	_store.saved.connect(_offer_share)
+	# A link's copy saved after its change, by the studio's keeping at a
+	# pause or by a Save: told to the page (loop2).
+	_store.saved.connect(func(_name: String) -> void:
+		if _copy_changed and _on_copy():
+			Account.tell_page(COPY_KEPT))
 	# A person's unnamed build kept by a name at its first pause, and kept
 	# since at each pause after a change (KeepByName): the first save's
 	# offer above then comes without a Save nobody presses.
@@ -15052,6 +15089,10 @@ func _on_model_edited() -> void:
 	if _store != null:
 		_store.adopt()
 		_store.touch()
+	# A link's copy changed by the person a link reached: told once (loop2).
+	if not _copy_changed and _on_copy():
+		_copy_changed = true
+		Account.tell_page(COPY_CHANGED)
 	# A model's own baseplate taken off, or brought back by an undo: the
 	# floor's plate goes back under it, or comes away.
 	if _floor != null and _floor.is_stale():

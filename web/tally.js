@@ -324,7 +324,16 @@ const KIT_ACTS = ["share.kit_legomoc", "share.kit_lego", "share.kit_instagram", 
 // (web/together-invite.js); and Share your entry, pressed once a model is
 // entered in a challenge (cheers, web/share-sheet.js saidAct).
 // tools/insights_names.py reads PAGE_ACTS.
-const PAGE_ACTS = ["together.invite_open", "together.invite_join", "share.entry"];
+// And Make your own version, pressed on a model's page (loop2, web/model-page.js).
+const PAGE_ACTS = ["together.invite_open", "together.invite_join", "share.entry", "model.make_own"];
+// The person a shared link reaches, in the studio (loop2): the link's copy on
+// the plate as theirs, its first change, that change kept (by the studio at a
+// pause or by a Save) and their own version shared, each told by the studio
+// (src/main.gd _copy_is_theirs, SharePanel.COPY_SHARED) and counted once a
+// visit, so a visit that landed on /m/:id reads link -> copy -> changed ->
+// kept -> shared. tools/insights_names.py reads COPY_ACTS.
+const COPY_ACTS = [["brickworks:copy-opened", "studio.copy_opened"], ["brickworks:copy-changed", "studio.copy_changed"],
+  ["brickworks:copy-kept", "studio.copy_kept"], ["brickworks:copy-shared", "studio.copy_shared"]];
 
 /// The page's own fetch, watched for writes to the site's API: their name
 /// and op, whether they went, never what they sent or got; and the bearer
@@ -463,6 +472,16 @@ function watchStudio() {
     count("act", "studio.kept_by_name");
     acted("act", "studio.kept_by_name");
   });
+  // A link's copy, step by step (COPY_ACTS, loop2): once a visit each.
+  for (const [event, name] of COPY_ACTS) {
+    let told = false;
+    addEventListener(event, () => {
+      if (told) return;
+      told = true;
+      count("act", name);
+      acted("act", name);
+    });
+  }
   // Whether nobody is signed in to the studio (window.brickworksAccount, as
   // Main tells the page): signed out or unreachable, never still checking.
   const guest = () => ["signed_out", "unreachable"].includes(window.brickworksAccount?.state);

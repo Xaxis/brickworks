@@ -142,6 +142,10 @@ signal relaid
 ## Its width at most at a desk (BwPanel): the picture, and the form's fields
 ## a line each.
 const WIDE := 540.0
+## Told to the page when a model copied from a link is published, with an
+## account or none: the person a link reached shared their own version
+## (web/tally.js COPY_ACTS, studio.copy_shared; loop2).
+const COPY_SHARED := "brickworks:copy-shared"
 ## A question's first line is its thread's title: 3 to 120 characters.
 const MOST_TITLE := 120
 ## The longest question Talk takes (a post's 4,000 characters): a longer one
@@ -2200,6 +2204,8 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	if said.get("author") is String and body.has("author"):
 		_author.text = str(said["author"])
 	state = "published"
+	if not store.remixed_from.is_empty():
+		Account.tell_page(COPY_SHARED)
 	_published_for = store.share_id
 	_published_revision = revision
 	_checked_for = store.share_id
