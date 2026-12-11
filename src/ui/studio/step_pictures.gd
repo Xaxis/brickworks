@@ -126,12 +126,15 @@ func _process(_delta: float) -> void:
 		return
 	var need: int = _need()
 	if _stage == null or _staged < need:
+		# The studio made, the bricks staged and the first picture begun in one
+		# frame: a frame each, the Booklet's first page waited three of them
+		# (each 90 ms with the rest of its pages being laid out) for its quick
+		# picture (reds12).
 		if _studio == null:
 			_studio = BookletStudio.new()
 			_studio.library = library
 			_studio.mark_new = true
 			add_child(_studio)
-			return
 		if _stage != null:
 			_old.append(_stage)
 			_stage = null
@@ -143,7 +146,6 @@ func _process(_delta: float) -> void:
 		# stages its plan at most twice over.
 		_staged = mini(_order.size(), maxi(need, _staged * 2))
 		_stage = _studio.stage(_order.slice(0, _staged))
-		return
 	# From the top as they come: the first alone, so the top row's picture
 	# lands in the time of one, then as many at once as the lanes take; in a
 	# browser one at a time, top down. The lanes draw in the same frames, so

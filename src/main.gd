@@ -14812,6 +14812,10 @@ func toggle_booklet() -> void:
 		if not parts.has(brick.part_id):
 			parts[brick.part_id] = _library.mesh_here(brick.part_id)
 	Later.script(&"BookletMaker").call("views_ahead", parts)
+	# And the page editor's script compiled on a worker meanwhile, the first
+	# time: made after the timeline opens, its making held the main thread
+	# 325 ms, its compile among it (Later.make waits for this load).
+	Later.script_in_background(&"PageEditor", null)
 	# Opened here, the timeline is the Booklet's to shut again as it closes
 	# (uxaudit7 #3: closed, it left the corner shop cut at step 16).
 	var opening: bool = not _steps.is_playing_back()
