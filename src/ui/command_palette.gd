@@ -85,6 +85,9 @@ var recent: Array[String] = []
 
 static var _apart: RegEx
 static var _accented: RegEx
+## Each text's words as typing compares them (words_of), at most WORDS_KEPT.
+static var _words_made: Dictionary = {}
+const WORDS_KEPT := 6000
 
 
 func _ready() -> void:
@@ -404,16 +407,23 @@ func controls_by_name() -> Dictionary:
 ## "stabilitat" finds Stabilität prüfen, as a keyboard without umlauts types
 ## it, and "écran" and "ecran" are one word (uxaudit9 #3).
 static func words_of(text: String) -> PackedStringArray:
+	# 235 commands' names, menus and tips, in English and in the language,
+	# are compared at every key: each text's words are made once.
+	var known: Variant = _words_made.get(text)
+	if known != null:
+		return known
 	if _apart == null:
 		# Letters of any language: "öffnen", "écran".
 		_apart = RegEx.create_from_string("[^\\p{L}\\p{N}]+")
 		_accented = RegEx.create_from_string("[^\\x00-\\x7F]")
 	var lowered: String = text.to_lower()
-	# Only words with a letter past ASCII walk the table: 235 commands'
-	# names, menus and tips are compared at every key.
 	if _accented.search(lowered) != null:
 		lowered = PartWords.plain(lowered)
-	return _apart.sub(lowered, " ", true).split(" ", false)
+	var words: PackedStringArray = _apart.sub(lowered, " ", true).split(" ", false)
+	if _words_made.size() >= WORDS_KEPT:
+		_words_made.clear()
+	_words_made[text] = words
+	return words
 
 
 ## A key typed as its keys ("ctrl s", "ctrl+shift+z", "f9") lists its
