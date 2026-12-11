@@ -3462,7 +3462,15 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   whole too and fails where the two answer differently. Over MCP: `move_part` (degrees=, along=, or to= [x, y, z]
   studs: the part drawn there by its chain, `GrabDrag._chain_for_session`).
   Headless gear check without a pointer: `grab_probe -- --gears` (8020's
-  crank turns the sails 1 in 9).
+  crank turns the sails 1 in 9). A model cleared while a let-go is still being
+  checked (Clear, New in place, an open over it, a session's clear_model) drops
+  the let-go first and keeps nothing of it (`BrickWorld.clearing`,
+  `GrabDrag._world_clearing`): left running, the check read parts the clear took
+  away (81 script errors in `Grab._swing_inner` as grab_probe opened its next
+  set, reds14). grab_probe's own presses go through the root's final transform,
+  so a headless run lands them on the part (they landed 25x off: ~40 FAIL);
+  headless it still fails what reduced motion and undrawn frames change
+  (falling, coasting, ~14 checks): its bar is the window run.
   A copy of a shared sub-assembly posed is made its own first, in the same
   step (`GrabDrag._own_copies`; `grab_probe -- --only=copies`, two alike
   minifigures and move_part). Held still 0.4 s, then dragged: the part by its
