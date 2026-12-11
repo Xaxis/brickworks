@@ -2733,8 +2733,10 @@ picture the assistant is shown.
   on the worker threads at Booklet's press (`BookletMaker.views_ahead`, from
   `Main.toggle_booklet`; none without threads) and the lay-out waits only for
   what is not done; and the page's own drawing waits for its quick pictures, a
-  second at most (`PageEditor._quick_in`). The maker's laps say planned, parts
-  sized, entries, first page.
+  second at most (`PageEditor._quick_in`). StepPictures makes its studio,
+  stages and begins a picture in the frame it is asked for, and the press
+  starts the page editor's script compiling on a worker. The maker's laps say
+  planned, parts sized, entries, first page.
 - `the booklet page by hand` (the Booklet row's Lay out page…, or Build,
   Booklet page, Lay out the page…; `src/ui/page_editor.gd`): the step's page
   to scale, from `BookletMaker.lay_out_only`, then its steps' pictures and
