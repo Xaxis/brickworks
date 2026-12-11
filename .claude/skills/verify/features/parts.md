@@ -686,10 +686,16 @@ geometry in front of them.
   field emptied and the keys given back. The old greys (7 Light Grey, 8 Dark Grey), all over older sets,
   are not in the short palette and look like the bluish greys beside them
   under All: the CAD task test put 3 parts of 8 in the wrong colour for want
-  of them. handbuild_probe typed "light grey", "dark gray", "71" and "Light
-  Bluish" and read the colour in hand after Enter; no listed probe has since it
-  was retired (12-11): `languages_probe` lists the de/fr/es names first and
-  `controls_probe` puts the keys in the field with Shift-C. The mosaic keeps its own 44 (`Mosaic.PALETTE`). The palette
+  of them. Under the frame the field is the colour picker's search, grown in
+  the Parts panel by Shift-C; Enter there empties it as it takes the colour
+  (`ColourPicker._entered`), and Shift-C chooses what it says: the picker
+  stays as a colour is taken, and kept the words, so "dark gray" typed after
+  "light grey" read "light greydark gray" and found nothing (reds20).
+  `allcolours_probe` types "light grey", "dark gray", "71", "Light Bluish"
+  and "light grey" after Shift-C with 3001 in hand and reads the colour in
+  hand after each Enter (handbuild_probe's until 12-11, re-homed in reds20);
+  `languages_probe` lists the de/fr/es names first and `controls_probe` puts
+  the keys in the field with Shift-C. The mosaic keeps its own 44 (`Mosaic.PALETTE`). The palette
   is a section of its own at the foot of the left-hand column
   (`PartsBin.colours`, under the parts bin), as tall as
   what it holds up to 14% of the column and a scroll beyond

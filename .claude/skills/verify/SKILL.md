@@ -131,7 +131,12 @@ inside heavy, by `tools/probe_watch.py`: a script error followed by 120 s of
 quiet (a coroutine's error ends its function, not Godot) is ended and failed
 at exit 1, and a run silent for an hour NEVER RAN to its end, exit 124, each
 said once as the watchdog's (`PROBE_GRACE`, `PROBE_SILENCE` in seconds; its
-proof: `tests/test_probe_watch.py`). Every Python tool that runs Godot and
+proof: `tests/test_probe_watch.py`). What a run started in a session of its
+own (a stand-in server by `OS.create_process`) and left running when it
+ended, however it ended, comes to the watchdog as its subreaper and is ended
+with it, named in a "left N processes running" line; the run ends with Godot,
+not when such a leftover lets go of its output (reds20: library_search's
+server outlived a dead run on 8934). Every Python tool that runs Godot and
 waits on it puts the same watchdog just before `godot`, inside heavy, gpu,
 xvfb-run and its timeout, by `probe_watch.command(label, grace, silence)`,
 with bounds fitted to that tool's longest quiet on record (connection_audit,
