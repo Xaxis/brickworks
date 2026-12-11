@@ -71,6 +71,8 @@ var _socket: CommandSocket
 var _next: int = 0
 var _tag: String = ""
 var _said: String = ""
+## The same, as the status line has it: its keys too.
+var _said_whole: String = ""
 ## What the status bar said when the grid was put down.
 var _put_down: String = ""
 var _autosave: PackedByteArray = PackedByteArray()
@@ -108,7 +110,12 @@ func _run() -> void:
 	_library = _main.get("_library")
 	_verbs = _main.get("_verbs")
 	_shell = _main.get("_shell")
-	(_main.get("_bar") as ModelBar).said.connect(func(text: String) -> void: _said = text)
+	# The status line's words as they were said, keys and all: ModelBar.said
+	# carries them without the keys (the undo's are the note's own Undo).
+	var bar: ModelBar = _main.get("_bar")
+	bar.said.connect(func(text: String) -> void:
+		_said = text
+		_said_whole = (bar.get("_status") as Label).text)
 	var size: Vector2i = DisplayServer.window_get_size()
 	_tag = "%dx%d" % [size.x, size.y]
 	print("  Pattern's grid in a %s window" % _tag)
@@ -211,8 +218,8 @@ func _a_grid() -> bool:
 		_builder.history_depth() == depth + 1)
 	_check("...the copies selected (%d)" % _builder.selection.size(),
 		_builder.selection.size() == COLUMNS * ROWS * LEVELS - 1)
-	var status: String = _status()
-	_put_down = status
+	var status: String = _said_whole
+	_put_down = _status()
 	_check("the status bar says it and its undo: \"%s\"" % status,
 		status.contains("23 copies") and status.contains("takes them all back"))
 	_builder.clear_selection()
@@ -442,9 +449,11 @@ func _ring() -> void:
 	await _shot("ring_after")
 	await _key(KEY_Z, true)
 	_check("one Ctrl+Z takes the ring back (%d parts)" % _world.bricks().size(), _world.bricks().size() == count)
-	var edit: MenuButton = _shell.menu("Edit")
-	_check("Edit has Pattern… with its key (%s)" % _shell.key_words("pattern"), edit != null
-		and edit.get_popup().get_item_index(_shell.menu_id("pattern")) >= 0
+	# Pattern is building, beside Mirror, on Build since 12-07 (Commands.MENUS).
+	var build: MenuButton = _shell.menu("Build")
+	var row: int = build.get_popup().get_item_index(_shell.menu_id("pattern")) if build != null else -1
+	_check("Build has Pattern… with its key (%s, %s)" % [build.get_popup().get_item_text(row) if row >= 0 else "no row",
+		_shell.key_words("pattern")], row >= 0 and build.get_popup().get_item_accelerator(row) != 0
 		and not _shell.key_words("pattern").is_empty())
 
 
@@ -752,7 +761,7 @@ func _kinds(controls: Dictionary) -> String:
 	return ", ".join(out)
 
 
-## What the status bar said last (ModelBar.said).
+## What the bar last said as news (ModelBar.said), its keys left out.
 func _status() -> String:
 	return _said
 
