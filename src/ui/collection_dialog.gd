@@ -386,13 +386,11 @@ func _own_page() -> Control:
 	# each with I have it; Enter or I have it with numbers typed adds those.
 	# Flowing: on a phone's sheet I have it and Bring in from… go under the
 	# field rather than past the sheet's edge.
-	var typed := HFlowContainer.new()
-	typed.theme_type_variation = &"ButtonFlow"
-	page.add_child(typed)
+	var typed: Container = _form_row(page)
 	_typed = LineEdit.new()
 	_typed.placeholder_text = "Add a set: its number or name, like 10237 or Tower of Orthanc"
 	_typed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_typed.custom_minimum_size.x = 240.0
+	_typed.custom_minimum_size.x = 0.0 if typed is VBoxContainer else 240.0
 	_typed.clear_button_enabled = true
 	_typed.text_submitted.connect(func(_t: String) -> void: _add_typed())
 	_typed.text_changed.connect(func(_t: String) -> void: _match_wait.start())
@@ -458,20 +456,20 @@ func _own_page() -> Control:
 ## like the one chosen), its colour, how many, Add; and under it, the part
 ## chosen and the others found.
 func _loose_row(page: Container) -> void:
-	# Flowing, as the add field's row: on a phone its parts go onto a second
-	# line rather than past the sheet's edge.
-	var row := HFlowContainer.new()
-	row.theme_type_variation = &"ButtonFlow"
-	page.add_child(row)
+	# Flowing, as the add field's row; on a phone's sheet one to a line, Add
+	# at its foot (_form_row).
+	var row: Container = _form_row(page)
+	var stacked: bool = row is VBoxContainer
 	# Its own width: a clipped label beside a field that fills the row had
 	# none, and the row went unnamed.
-	var named: Label = _label("Loose parts", 12, 0.75)
+	# Over its fields on a phone's sheet, in full ink as a heading.
+	var named: Label = _label("Loose parts", 12, 1.0 if stacked else 0.75)
 	named.clip_text = false
 	row.add_child(named)
 	_loose_search = LineEdit.new()
 	_loose_search.placeholder_text = "A part: its number or words, like red 2x4 brick"
 	_loose_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_loose_search.custom_minimum_size.x = 200.0
+	_loose_search.custom_minimum_size.x = 0.0 if stacked else 200.0
 	_loose_search.add_theme_font_size_override("font_size", 12)
 	_loose_search.clear_button_enabled = true
 	_loose_search.text_submitted.connect(func(text: String) -> void:
@@ -493,11 +491,11 @@ func _loose_row(page: Container) -> void:
 	_button(row, "Like this", like_loose, "collection_loose_like",
 		"Parts like the one chosen: its other sizes and kinds")
 	_loose_colour = OptionButton.new()
-	_loose_colour.add_theme_font_size_override("font_size", 12)
-	_loose_colour.custom_minimum_size = Vector2(170, 0)
 	# Its rows' pictures the colours as they are (ColourFace.MARK): a plain
 	# drop-down tinted "Red"'s chip near black in the light theme.
 	_loose_colour.theme_type_variation = &"ColourOption"
+	_loose_colour.add_theme_font_size_override("font_size", 12)
+	_loose_colour.custom_minimum_size = Vector2(0 if stacked else 170, 0)
 	_loose_colour.fit_to_longest_item = false
 	_loose_colour.clip_text = true
 	_loose_colour.tooltip_text = "Its colour: the colours the part was made in first"
@@ -515,8 +513,12 @@ func _loose_row(page: Container) -> void:
 	_loose_count.step = 1
 	_loose_count.value = 1
 	_loose_count.select_all_on_focus = true
-	_loose_count.custom_minimum_size = Vector2(76, 0)
+	_loose_count.custom_minimum_size = Vector2(0 if stacked else 76, 0)
 	_loose_count.tooltip_text = "How many"
+	# The design system's count (BwField's): its arrows inside its box. A
+	# plain SpinBox's floated outside it, past the field's edge.
+	_loose_count.theme_type_variation = &"FieldSpin"
+	_loose_count.get_line_edit().theme_type_variation = &"FieldSpinText"
 	_loose_count.get_line_edit().add_theme_font_size_override("font_size", 12)
 	_loose_count.get_line_edit().text_submitted.connect(func(text: String) -> void:
 		if text.strip_edges().is_valid_int():
@@ -696,6 +698,23 @@ func _button(row: Container, text: String, action: Callable, named: String = "",
 	if not named.is_empty():
 		_controls[named] = button
 	return button
+
+
+## A row of [param page]'s fields and buttons: flowing at a desk; on a
+## phone's sheet one to a line, each the sheet's width, its primary (Add, I
+## have it) after its field, as the design system's sheet stacks its answers
+## (uxaudit10 #10: the desk's row wrapped where it fell, "Bring in from…"
+## alone on a line and Add small at the left).
+func _form_row(page: Container) -> Container:
+	var row: Container
+	if Phone.on() and not Phone.wide():
+		row = VBoxContainer.new()
+		row.theme_type_variation = &"ButtonStack"
+	else:
+		row = HFlowContainer.new()
+		row.theme_type_variation = &"ButtonFlow"
+	page.add_child(row)
+	return row
 
 
 func _field(row: Container, hint: String, secret: bool, named: String) -> LineEdit:
@@ -2215,10 +2234,14 @@ func _show_chosen() -> void:
 	_loose_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_loose_found.add_child(_loose_picture)
 	if _loose_part.is_empty():
-		# Its own width, or a clipped label in a flowing row has none.
+		# The line's whole width, wrapped, under the row: beside the empty
+		# picture's room it stood indented by it (uxaudit10 #10).
+		_loose_picture.visible = false
 		var hint: Label = _label("Find a part above, by its number or words, from a photo, or "
 			+ "by choosing it in the parts bin; then how many, and Add.", 11, 0.55)
 		hint.clip_text = false
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_loose_found.add_child(hint)
 		return
 	var listed: Array[PartLibrary.PartInfo] = _loose_listed.duplicate()
@@ -2229,17 +2252,13 @@ func _show_chosen() -> void:
 		pick.toggle_mode = true
 		pick.button_pressed = info.id == _loose_part
 		pick.focus_mode = Control.FOCUS_NONE
-		pick.add_theme_font_size_override("font_size", 11)
+		# A chip, lit while it is the one chosen (the theme's Chip): a box
+		# drawn here with no room above or below its words stood the chosen
+		# one under a finger's height on a phone's sheet.
+		pick.theme_type_variation = &"Chip"
 		pick.text = "%s %s%s" % [info.id, PartWords.english(info.name).left(28),
 			" · %d%%" % roundi(100.0 * float(_loose_sure[info.id])) if _loose_sure.has(info.id) else ""]
 		pick.tooltip_text = "%s %s" % [info.id, PartWords.english(info.name)]
-		var lit := StyleBoxFlat.new()
-		lit.bg_color = Look.CHOSEN
-		lit.set_corner_radius_all(4)
-		lit.content_margin_left = 6
-		lit.content_margin_right = 6
-		pick.add_theme_stylebox_override("pressed", lit)
-		pick.add_theme_stylebox_override("hover_pressed", lit)
 		var id: String = info.id
 		pick.pressed.connect(func() -> void:
 			var sure: Dictionary = _loose_sure
