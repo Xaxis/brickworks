@@ -167,6 +167,13 @@ func _tell(words: String) -> void:
 	_told.text = words
 
 
+## Whether the panel says what to do with the tool, in sight: a phone's line
+## under its sheet then keeps to the facts (PhoneShell.hint; uxaudit10: the
+## Wall sheet's how-to and the line under it said the same thing).
+func telling() -> bool:
+	return active() and _told != null and _told.is_visible_in_tree() and not _told.text.is_empty()
+
+
 # -- the pointer -------------------------------------------------------------------
 
 

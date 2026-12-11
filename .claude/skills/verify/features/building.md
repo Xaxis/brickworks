@@ -4349,10 +4349,10 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   not, and taken at their word put those 2 to 16 LDU off their studs in the
   build flow's run. `placing_probe` (its parts section) aims both clips by the
   pointer and checks place and turn exactly. The tally of every upright part of
-  the CAD task's three sets against where its file has it across the grid (97 of
-  140 by the sockets' rule, 87 by the box alone, worse for none) was
-  handbuild_probe's alone, and no listed probe has made it since reds18 retired
-  it (12-11).
+  the CAD task's three sets against where its file has it across the grid (99 of
+  140 by the sockets' rule, 87 by the box alone, worse for none, on 12-11) is
+  `placing_probe`'s too, at the end of its parts section (handbuild_probe's
+  until 12-11, re-homed in reds20).
 - `seated where it takes studs` (`Builder._takes_studs`,
   `Builder._on_struck_studs`, `Builder._studded_clear`, 2026-11-05): a part
   goes on studs by where it takes them, the receivers it draws
@@ -4400,9 +4400,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   `technic_hand_probe`'s "a clip on a bar" refuses by hand and by
   check_design. Run it from a checkout whose catalogue was built
   with on_receivers: on an older one the scorpion's three fail. The 140-part
-  tally across the grid (99 then, worse for none) was handbuild_probe's alone and
-  has had no listed probe since 12-11; `placing_probe` keeps 8643-1's
-  bracket under its plate and 5762-1's clip plates on theirs.
+  tally across the grid (99, worse for none) and 8643-1's bracket under its
+  plate and 5762-1's clip plates on theirs are `placing_probe`'s.
 - `rests by its own shape` (`Builder._sinks_by`, 2026-10-17): a part
   dropped onto what is under it rests where each box of its cover meets what
   is under that box's own columns (`BrickLattice.rise_onto`, as a copy in

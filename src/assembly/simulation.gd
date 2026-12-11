@@ -1431,7 +1431,9 @@ func poses(turns: float, frames: int) -> Array:
 static func turned(turns: float) -> String:
 	if turns < 1.0 - 1e-6:
 		return "at %d°" % roundi(turns * 360.0)
-	return "%s turns in" % Simulation.figure(turns)
+	# To one decimal: a count running on as it plays, its four figures
+	# ("Crank 8.1914 turns in") ran past the panel's edge (uxaudit10 #7).
+	return "%s turns in" % Simulation.figure(snappedf(turns, 0.1))
 
 
 ## A number as a person reads it: four figures, no trailing zeros.

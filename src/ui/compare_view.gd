@@ -529,7 +529,7 @@ func _chip(colour: Color) -> Texture2D:
 	if not _chips.has(key):
 		var image := Image.create(10, 10, false, Image.FORMAT_RGBA8)
 		image.fill(colour)
-		_chips[key] = ImageTexture.create_from_image(image)
+		_chips[key] = ColourFace.marked(ImageTexture.create_from_image(image), colour)
 	return _chips[key]
 
 
@@ -1440,6 +1440,9 @@ func _fill_set() -> void:
 			row.custom_minimum_size.x = SET_WIDE - 40.0
 			row.add_theme_font_size_override("font_size", 12)
 			row.icon = _chip(set_colour_of(change.kind))
+			# Its key's colour as it is: a plain button tints its picture
+			# with its words' ink, near black in the light theme.
+			row.theme_type_variation = &"ColourButton"
 			row.text = checked.line_words(change, library)
 			row.tooltip_text = "Select it and frame it in the view"
 			row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

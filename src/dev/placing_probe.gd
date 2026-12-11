@@ -19,7 +19,11 @@
 ## overhang's underside hangs under it and goes there, never under the ground
 ## from the view under the floor; and a 1 x 2 plate turned on its side, aimed
 ## at a brick's side stud, has a socket on it, fits flat against the face and
-## goes there. Pictures in shots/placing/, the rows in shots/placing/placing.json.
+## goes there. And (reds20, handbuild's) every upright part of the CAD task's
+## three sets (5762-1's plane, 8643-1, 8841-1's balance) put across the stud
+## grid by the sockets' rule against where its file has it: more by it than
+## by the box alone, and worse for none. Pictures in shots/placing/, the rows
+## in shots/placing/placing.json.
 extends SceneTree
 
 var _failures: int = 0
@@ -358,6 +362,51 @@ func _awkward() -> void:
 			_world.get_brick(plate).transform.origin.is_equal_approx(Vector3(0, 8, 0))
 			and _world.get_brick(bracket) == null)
 	await _shot("below_the_ground")
+	_tally_by_sockets()
+
+
+## Where across the stud grid each upright part of the CAD task's three sets
+## goes, by the rule the ghost uses, against where its file has it: the
+## sockets' rule (Builder._socket_phase) must agree wherever the box's did,
+## and more (handbuild_probe's until reds18, re-homed in reds20). A first
+## version took a wedge plate's off-grid sockets at their word and put 51739
+## 2 LDU off its studs (the build flow, 2026-10-16).
+func _tally_by_sockets() -> void:
+	var by_box: int = 0
+	var by_rule: int = 0
+	var parts: int = 0
+	var worse := PackedStringArray()
+	for name: String in ["5762-1_Plane.mpd", "8643-1_Combination-with-8644.mpd", "8841-1_Balance.mpd"]:
+		var text: String = FileAccess.get_file_as_string("res://vendor/omr/files/" + name)
+		for line: String in text.split("\n"):
+			var w: PackedStringArray = line.strip_edges().split(" ", false)
+			if w.size() < 15 or w[0] != "1":
+				continue
+			var id: String = " ".join(w.slice(14)).to_lower().trim_suffix(".dat")
+			var mesh: Lbm.PartMesh = _library.mesh_for(_library.resolve(id))
+			if mesh == null:
+				continue
+			var at: Transform3D = _ldr(Array(w.slice(2, 14))) * _library.moved_by(id)
+			if absf((at.basis * Vector3.UP).y) < 0.99 or not BrickLattice.is_square_to_grid(at.basis):
+				continue
+			parts += 1
+			var box: AABB = _builder._rotated_bounds(mesh, at.basis)
+			var footprint := Vector2i(int(round(box.size.x / 20.0)), int(round(box.size.z / 20.0)))
+			var boxed: Vector3 = BrickLattice.snap_to_studs(at.origin, footprint)
+			var phase: Variant = _builder._socket_phase(_builder._takes_studs(_library.resolve(id), mesh),
+				at.basis, footprint)
+			var ruled: Vector3 = boxed if phase == null else Vector3(
+				round((at.origin.x - (phase as Vector2).x) / 20.0) * 20.0 + (phase as Vector2).x, at.origin.y,
+				round((at.origin.z - (phase as Vector2).y) / 20.0) * 20.0 + (phase as Vector2).y)
+			var box_ok: bool = absf(boxed.x - at.origin.x) < 0.6 and absf(boxed.z - at.origin.z) < 0.6
+			var rule_ok: bool = absf(ruled.x - at.origin.x) < 0.6 and absf(ruled.z - at.origin.z) < 0.6
+			by_box += 1 if box_ok else 0
+			by_rule += 1 if rule_ok else 0
+			if box_ok and not rule_ok:
+				worse.append(id)
+	_check("across the stud grid as the CAD task's three sets have them: %d of %d upright parts by " % [by_rule,
+		parts] + "the sockets' rule, %d by the box alone; worse for none (%s)" % [by_box, ", ".join(worse)],
+		parts > 100 and worse.is_empty() and by_rule > by_box)
 
 
 ## 8841-1 Balance's step 4: two Technic plates (4262) hang from an axle in

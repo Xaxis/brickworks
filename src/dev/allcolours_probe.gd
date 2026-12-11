@@ -20,6 +20,10 @@
 ## the picker goes; opened again the same way, Escape, its × and a click
 ## beside it each put it away. Dark, then light. --pictures=DIR (not --out,
 ## the app's export).
+## Then (handbuild's, re-homed in reds20) a colour by its name typed, as a
+## builder reads it off a parts list: with 3001 in hand, Shift+C, "light
+## grey", "dark gray", "71", "Light Bluish" each named first and Enter taking
+## it into hand, the field emptied and the keys given back.
 ## Since splitpanel (12-09) the parts' All colours and the colours' command
 ## grow the Parts panel's docked colours in place into the same picker, no
 ## popover (_judge_docked); the inspector's keeps its popover, as there is
@@ -94,7 +98,83 @@ func _run() -> void:
 		print("\n%s" % ("dark" if dark else "light"))
 		await _paths(tag + ("_dark" if dark else "_light"))
 	BwTheme.set_dark(self, true)
+	await _settle()
+	await _by_name(tag)
 	_finish()
+
+
+## A colour by its name or number, typed (handbuild_probe's until reds18,
+## re-homed in reds20): with a part in hand, Shift+C puts the keys in the
+## colours' search, the words name the colour first, and Enter takes it into
+## hand, the field emptied and the keys given back; each time again from
+## Shift+C, as a builder reading a parts list does. The old greys (7 Light
+## Grey, 8 Dark Grey), all over older sets, are not in Common and look like
+## the bluish greys beside them: the CAD task test put 3 parts of 8 in the
+## wrong colour for want of them.
+func _by_name(tag: String) -> void:
+	print("\na colour by its name, typed")
+	var builder: Builder = _main.get("_builder")
+	var dock: PartsDock = _main.call("parts_dock")
+	builder.clear_selection()
+	dock.search_for("3001")
+	for _n: int in 600:
+		if dock.answered_for == "3001" and not dock.searching():
+			break
+		await process_frame
+	dock.take_first()
+	await _settle()
+	var n: int = 0
+	for asked: Array in [["light grey", 7], ["dark gray", 8], ["71", 71], ["Light Bluish", 71], ["light grey", 7]]:
+		n += 1
+		await _key(KEY_C, true)
+		await _settle()
+		var picker: ColourPicker = dock.docked_picker()
+		var field: LineEdit = picker.search_field() if picker != null else null
+		_check("Shift+C puts the keys in the colours' search (%s; it says \"%s\")" % [root.gui_get_focus_owner(),
+			field.text if field != null else ""], field != null and field.is_visible_in_tree() and field.has_focus())
+		if field == null:
+			break
+		await _type(str(asked[0]))
+		await _frames(6)
+		var listed: Array[int] = picker.listed()
+		_check("  \"%s\" names %d first (%s)" % [asked[0], asked[1], str(listed.slice(0, 3))],
+			not listed.is_empty() and listed[0] == int(asked[1]))
+		if n == 1:
+			await _shot(tag + "_8_by_name")
+		await _key(KEY_ENTER)
+		await _settle()
+		_check("  Enter: %d in hand (%d), the field emptied (\"%s\") and the keys given back (%s)" % [asked[1],
+			builder.held_color, field.text, root.gui_get_focus_owner()], builder.held_color == int(asked[1])
+			and field.text.is_empty() and not field.has_focus())
+	dock.colours_split().reset()
+	builder.empty_hand()
+	await _settle()
+
+
+func _key(code: Key, shift: bool = false) -> void:
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.shift_pressed = shift
+		key.pressed = down
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+		await process_frame
+	await _frames(3)
+
+
+## Words as a keyboard types them, a character a key.
+func _type(text: String) -> void:
+	for letter: String in text:
+		for down: bool in [true, false]:
+			var key := InputEventKey.new()
+			key.keycode = OS.find_keycode_from_string(letter.to_upper()) if letter != " " else KEY_SPACE
+			key.unicode = letter.unicode_at(0)
+			key.pressed = down
+			Input.parse_input_event(key)
+			Input.flush_buffered_events()
+			await process_frame
 
 
 func _paths(tag: String) -> void:

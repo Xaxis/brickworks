@@ -452,6 +452,8 @@ func _build() -> void:
 	_limit.suffix = "colours"
 	colour_row.add_child(_limit)
 	_one = OptionButton.new()
+	# Its rows' pictures the colours as they are (ColourFace.MARK).
+	_one.theme_type_variation = &"ColourOption"
 	_one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	colour_row.add_child(_one)
 
@@ -721,7 +723,8 @@ func _on_colours_changed() -> void:
 				continue
 			var swatch := Image.create(14, 14, false, Image.FORMAT_RGBA8)
 			swatch.fill(colour.rgb)
-			_one.add_icon_item(ImageTexture.create_from_image(swatch), colour.name, code)
+			_one.add_icon_item(ColourFace.marked(ImageTexture.create_from_image(swatch), colour.rgb), colour.name,
+				code)
 		_one.select(maxi(0, BrickifySize.PALETTE.find(71)))
 	_limit.visible = _colours.selected == 2
 	_one.visible = _colours.selected == 1

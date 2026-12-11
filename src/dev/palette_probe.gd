@@ -29,6 +29,10 @@
 ## - The menu on a part holds Duplicate, Replace, and in its submenus
 ##   (menus2) the same part and colour, the moves a step earlier and later
 ##   and the swing on a hinge, each with its key, and each runs from there.
+## - Its Ask Claude about this… opens the assistant with a chip saying what
+##   the next request is about, Ctrl+Shift+K on two parts says two, and the
+##   chip's ×, clicked, takes it back to the whole model (handbuild's,
+##   re-homed in reds20).
 ##
 ## Pictures in shots/palette/, named by the window's size.
 extends SceneTree
@@ -623,6 +627,72 @@ func _part_menu() -> void:
 	var angle: float = rad_to_deg(turned.basis.get_rotation_quaternion().angle_to(
 		_world.get_brick(hinged).transform.basis.get_rotation_quaternion()))
 	_check("...and swings it %.1f degrees on its pin" % angle, absf(angle - EditVerbs.SWING) < 0.5)
+	await _ask_claude()
+
+
+## Ask Claude about this… from the menu on a part, and Ctrl+Shift+K
+## (handbuild_probe's until reds18, re-homed in reds20; noai_probe presses
+## the key only with the assistant off and back on): the assistant opens
+## with a chip saying what the next request is about, Ctrl+Shift+K on two
+## parts says two, and the chip's ×, clicked, takes it back to the whole
+## model.
+func _ask_claude() -> void:
+	print("\nAsk Claude about a part: its chip, Ctrl+Shift+K and the chip's ×")
+	var chat: ChatPanel = _main.get("_chat")
+	var assistant: Assistant = _main.get("_assistant")
+	var blue: int = _brick_of("3001", 1)
+	var red: int = _brick_of("3001", 4)
+	await _from_menu(blue, "ask_claude")
+	await create_timer(SideDock.SLIDE_SECONDS + 0.3).timeout
+	await _frames(6)
+	var words: Label = chat.get("_chip_words")
+	var chip: Control = chat.get("_chip")
+	_check("Ask Claude about this… on a part opens the assistant with a chip: \"%s\"" % words.text,
+		chip.is_visible_in_tree() and words.text == "About 1 selected part" and assistant.focus != null
+		and assistant.focus.ids.keys() == [blue])
+	await _shot("ask_claude_chip")
+	# Two picked in the model, which takes the keys back from the brief box.
+	root.gui_release_focus()
+	_builder.clear_selection()
+	_builder.select_brick(blue, false)
+	_builder.select_brick(red, true)
+	await _frames(4)
+	_check("Ask Claude has its key, %s" % _shell.key_words("ask_claude"),
+		_shell.key_words("ask_claude") == "Ctrl+Shift+K")
+	await _keys_from(KEY_K, true, true)
+	await _frames(6)
+	_check("Ctrl+Shift+K asks about the two (\"%s\", %d)" % [words.text,
+		assistant.focus.ids.size() if assistant.focus != null else 0],
+		chip.is_visible_in_tree() and words.text == "About 2 selected parts" and assistant.focus != null
+		and assistant.focus.ids.size() == 2)
+	var cross: Button = chat.get("_chip_clear")
+	_check("the chip's × is in sight", cross != null and cross.is_visible_in_tree())
+	if cross != null and cross.is_visible_in_tree():
+		var at: Vector2 = cross.get_global_rect().get_center()
+		# The window's own pointer there too: a button counts a press only
+		# while hovered (BaseButton).
+		Input.warp_mouse(_as_event(at))
+		var move := InputEventMouseMotion.new()
+		move.position = _as_event(at)
+		move.global_position = move.position
+		Input.parse_input_event(move)
+		await _frames(3)
+		for down: bool in [true, false]:
+			var press := InputEventMouseButton.new()
+			press.button_index = MOUSE_BUTTON_LEFT
+			press.pressed = down
+			press.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+			press.position = _as_event(at)
+			press.global_position = press.position
+			Input.parse_input_event(press)
+			await _frames(2)
+		await _frames(4)
+		_check("...and clicked takes it back to the whole model (chip %s, focus %s)" % [
+			"shown" if chip.visible else "gone", "on %d" % assistant.focus.ids.size() if assistant.focus != null else "none"],
+			not chip.visible and assistant.focus == null)
+	_builder.clear_selection()
+	(_main.get("_chat_dock") as SideDock).set_open(false)
+	await _frames(6)
 
 
 ## The menu, or the submenu of it, that holds [param named]'s row, and the

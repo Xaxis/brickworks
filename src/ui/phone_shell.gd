@@ -2275,6 +2275,12 @@ func _line(fact: String, tip: String = "") -> String:
 	return tip if fact.is_empty() else fact + " · " + tip
 
 
+## Whether the Wall or Roof tool's sheet says what a finger does, in sight.
+func _house_tells() -> bool:
+	var house: Variant = app.get("_house") if app != null else null
+	return house is HouseTool and (house as HouseTool).telling()
+
+
 ## What is so now, and while they are new, what a finger does with it.
 func hint() -> String:
 	var builder: Builder = DocumentManager.active_doc(app).builder
@@ -2307,9 +2313,15 @@ func hint() -> String:
 			return _line("Tap a part to take it off", "Delete again when done")
 		"paint":
 			return _line("Tap a part to paint it")
+		# Said once: by the tool's sheet while it is up and says it
+		# (HouseTool.telling), else here.
 		"wall":
+			if _house_tells():
+				return ""
 			return _line("Drag on the plate for a wall", "round a corner for an L · tap a wall for a window")
 		"roof":
+			if _house_tells():
+				return ""
 			return _line("Tap a room's wall to lay its roof")
 	if verbs.adding and verbs.mode == "select":
 		var many: int = builder.selection.size()

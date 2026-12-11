@@ -62,6 +62,17 @@ static func along(container: Control) -> void:
 ## [param control] in the keyboard's order: Tab and the arrows reach it, and
 ## a press of Return or the space bar there is a click. A click still leaves
 ## the keys with the model.
+## Whether an Escape now is [param focused]'s own: a search marked
+## [constant CLEAR_ON_ESCAPE] with words in it, which the Escape empties. A
+## dialog the search is in leaves that Escape to it (BwDialog._input): since
+## the Library became a design-system dialog (12-06) its Escape put the
+## Library away with "6056" still in the search its own words say Escape
+## clears (reds20).
+static func clears_on_escape(focused: Control) -> bool:
+	var field: LineEdit = focused as LineEdit
+	return field != null and field.has_meta(CLEAR_ON_ESCAPE) and not field.text.is_empty()
+
+
 static func by_keyboard(control: Control) -> void:
 	control.focus_mode = Control.FOCUS_ALL
 	control.set_meta(BY_KEYBOARD, true)
@@ -303,7 +314,7 @@ func _input(event: InputEvent) -> void:
 	match key.keycode:
 		KEY_ESCAPE:
 			var field: LineEdit = focused as LineEdit
-			if field != null and field.has_meta(CLEAR_ON_ESCAPE) and not field.text.is_empty():
+			if clears_on_escape(field):
 				# Said as typing is (clear() sends text_changed).
 				field.clear()
 				get_viewport().set_input_as_handled()

@@ -578,8 +578,10 @@ picture the assistant is shown.
   (renames it), the text input never loses focus and can't control the CAD
   controls." `typing_probe` ends a field by Enter and by Escape,
   `a11y_keys_probe` and `toolcolumn_probe` by Tab, and `uxfixm_keys_probe` turns
-  the view by an arrow once the keys are the model's; no listed probe presses a
-  view key right after a field ends since handbuild_probe was retired (12-11).
+  the view by an arrow once the keys are the model's; `typing_probe` also
+  ends the model's name by Enter, a click on the status line, Escape and Tab
+  and presses a view key the frame after, 1 looking from the front and Left
+  turning at once (handbuild_probe's until 12-11, re-homed in reds20).
   `tools/web/focus_check.mjs --url=…` ends a field each way in a browser and reads the
   picture, so it fails on a build from before (9 failures on 2026-10-11's
   live site) and passes after. What Enter kept is what a later Escape puts
@@ -595,9 +597,11 @@ picture the assistant is shown.
   were buttons that kept the focus once clicked, and Right on the timeline
   then walked the focus round the bin instead of stepping (the CAD task
   test's browser run). `controls_probe` presses Right and Left on the
-  timeline, but no listed probe takes a part by its tile first since
-  handbuild_probe was retired (12-11; `a11y_keys_probe` checks only Return on a
-  tile); `focus_check` does both in a browser, reading the timeline's place.
+  timeline; `partsdock_probe --place` takes parts by a click on their tile in
+  the parts browser, checks the tile kept no keys, then opens the timeline by
+  B and steps it by Right and Left (handbuild_probe's until 12-11, re-homed
+  in reds20; `a11y_keys_probe` checks Return on a tile); `focus_check` does
+  both in a browser, reading the timeline's place.
 - `status line`: bricks, whether it stands and what it weighs, of the model and
   not the baseplate under it (`Main._on_rebuilt` takes `ModelStore.scenery` off
   the count and the weight): it said 62 bricks and 149 g over the 61-brick
@@ -2130,9 +2134,11 @@ picture the assistant is shown.
   no steps the parts so far are step 1; with nothing put down since, it says
   so and makes no empty step ("step 2 is done: the next part starts step
   3"). `controls_probe` presses E and undoes it, `steps_to_probe` reads the
-  number Next step says, and `uxfixm_steps_probe` the "is done" line; redo and
-  the timeline opened on the steps just made have had no listed probe since
-  handbuild_probe was retired (12-11). Each edit is one undo
+  number Next step says, and `uxfixm_steps_probe` the "is done" line;
+  `partsdock_probe --place` makes two steps by E from parts put down by
+  their tiles, Ctrl+Z and Ctrl+Shift+Z the second, E with nothing since
+  making none, and B opening the timeline on the two (handbuild_probe's
+  until 12-11, re-homed in reds20). Each edit is one undo
   (`restep`/`unitstep` in `Builder._apply`, `AuthorSteps.squash`: an undo
   group is applied in the order kept, so a part renumbered after a move came
   back to its middle step). The first edit of a model with no steps copies the
@@ -2159,9 +2165,9 @@ picture the assistant is shown.
   say "Shift+[" in their words (`Shell.UNDRAWN`). While the timeline is up,
   the pointer passes through the parts it has not put on yet
   (`BrickLattice.ahead`, set on every reveal): a click on the step showing
-  took the invisible part above it, and Shift-] moved that one. handbuild_probe
-  clicked the yellow brick under the white one to come; no listed probe has
-  since it was retired (12-11).
+  took the invisible part above it, and Shift-] moved that one. `steps3_probe`
+  clicks gatehouse.mpd's yellow brick under the white one to come and moves
+  it by Shift-] (handbuild_probe's until 12-11, re-homed in reds20).
 - `any step in one go` (steps3, APP_UX3 gap 2): the selection into any step
   at once, as Studio's step list and Move To do, where Shift-[ and ] took 14
   presses from step 3 to 17. Under the timeline's slider a row of the steps
