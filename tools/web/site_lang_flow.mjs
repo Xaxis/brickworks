@@ -10,7 +10,7 @@
 //   [--pages=home,download,plans,faq,compare,gallery,library,set,model,sitemaps,signin,firststeps,
 //            profile,ldraw,embed,viewer,server,challenge,collections,account,
 //            feed,notifications,builds,feedback,beta,terms,privacy,guidelines,takedown,
-//            changelog,missing,consent]
+//            changelog,missing,consent,words]   [--port=16061: words's cached server]
 //
 // The landing page and the download page, and the app's loading page
 // between them and the app, in German, French and Spanish (2026-11-01);
@@ -152,9 +152,12 @@
 // <code>-<page>-<width>.png, the whole page; the pages languages5 reads,
 // a screen at a time as a reader scrolls them (<code>-<page>-<width>-1.png),
 // since a whole phone page repeats itself past about 16,000 px.
-import { launch } from "./browser.mjs";
+import { chromium } from "playwright";
+import { SOFTWARE, launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
-import { mkdirSync, readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -242,6 +245,194 @@ const check = (ok, what) => {
   console.log(`  ${ok ? "ok  " : "FAIL"}  ${what}`);
   return ok;
 };
+
+// --- A copy's words, one kept file (sitefixA, 12-11; sitewalk's TEN #2-#4) ---
+// Every copy and server page in a language carried the site's whole table of
+// script words inline (~290 KB, 7-27x the English page). Now each names its
+// language's /<code>/words.js?v=<bytes>, deferred ahead of its own scripts.
+// On the home, the gallery, a set's page, a model's page, Talk, a profile and
+// the challenge, in each language at each width:
+//   light   the page at most 1.5x the English page's bytes, with none of the
+//           words in it and its words file asked before any script of its own;
+//   no flash a watcher from the document's first byte sees every text and
+//           label a script puts in: none is a script word the language says
+//           otherwise (English first, then the language);
+// and on the model's page the share sheet, and on the gallery the sign-in,
+// watched the same; the sheet's link, every place it posts to and its embed
+// the model's one address, /m/<id>, in no language (TEN #4); the challenge
+// in the language where it has its words, English marked lang="en" where it
+// has none (TEN #3). Then with a server that caches as the deployment does
+// (tools/web/serve.py --cached, or --url's own), a second page in the
+// language takes words.js from the browser's cache.
+const FLASH_KEYS = Object.fromEntries(["de", "fr", "es"].map((code) => {
+  const said = JSON.parse(readFileSync(path.join(root, "web", code, "words.json"), "utf8"));
+  // A script word the language says otherwise; a name or a bare symbol is no flash.
+  return [code, Object.keys(said).filter((key) => said[key] !== key && /[a-z]{3}/.test(key) && !key.includes("\x04"))];
+}));
+
+/// Watches the page from its first byte for a script word in English
+/// ([keys]) put into its text or its labels: window.__flash.
+function watchFlash(keys) {
+  const english = new Set(keys);
+  window.__flash = [];
+  const seen = (text, where) => {
+    const said = String(text || "").trim();
+    if (said && english.has(said)) window.__flash.push(`${where}: ${said}`);
+  };
+  const mine = (node) => !node.parentElement?.closest('script, style, template, [lang="en"], [lang=""], code');
+  const look = (node) => {
+    if (node.nodeType === 3) {
+      if (mine(node)) seen(node.data, node.parentElement?.tagName.toLowerCase());
+      return;
+    }
+    if (node.nodeType !== 1 || node.closest('script, style, template, [lang="en"], [lang=""]')) return;
+    for (const name of ["aria-label", "title", "placeholder", "alt"]) if (node.hasAttribute(name)) seen(node.getAttribute(name), name);
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) if (mine(walker.currentNode)) seen(walker.currentNode.data, walker.currentNode.parentElement?.tagName.toLowerCase());
+  };
+  new MutationObserver((changes) => {
+    for (const change of changes) {
+      if (change.type === "childList") change.addedNodes.forEach(look);
+      else if (change.type === "characterData") { if (mine(change.target)) seen(change.target.data, "text"); }
+      else if (change.type === "attributes" && !change.target.closest('[lang="en"], [lang=""]')) seen(change.target.getAttribute(change.attributeName), change.attributeName);
+    }
+  }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true,
+    attributeFilter: ["aria-label", "title", "placeholder", "alt"] });
+}
+
+/// What [tab]'s document says of its words: their file, whether it comes
+/// before every script that runs after parsing, and whether the table is inline.
+const wordsShape = () => {
+  const scripts = [...document.querySelectorAll("script[src]")];
+  const file = scripts.find((one) => /\/(?:de|fr|es)\/words\.js\?v=[0-9a-f]{10}$/.test(one.getAttribute("src")));
+  const later = scripts.filter((one) => (one.type === "module" || one.defer) && !one.src.includes("/ov/s.js"));
+  return { file: file?.getAttribute("src") || "", first: Boolean(file) && later[0] === file, inline: Boolean(document.getElementById("site-words")) };
+};
+
+async function wordsSaid(browser, code, width) {
+  const context = await newContext(browser, code, width);
+  await context.addInitScript(watchFlash, FLASH_KEYS[code]);
+  const tab = await context.newPage();
+  const label = `${code} words ${width}`;
+  const pages = [["home", ""], ["gallery", "/gallery"], ["set page", "/library/set/10297-1"], ["model page", `/m/${stand.MODEL_ID}`],
+    ["Talk", "/talk"], ["profile", "/u/design-tester"], ["challenge", "/challenge"]];
+  const flashes = [];
+  try {
+    for (const [name, where] of pages) {
+      const answer = await tab.goto(`${base}/${code}${where}`, { waitUntil: "load" });
+      await tab.waitForTimeout(1500);
+      const bytes = Buffer.byteLength(await answer.text());
+      const english = await tab.evaluate(async (at) => (await (await fetch(at, { headers: { "accept-language": "en" } })).arrayBuffer()).byteLength,
+        where || "/");
+      const shape = await tab.evaluate(wordsShape);
+      check(answer.status() === 200 && bytes <= 1.5 * english && !shape.inline && shape.file.startsWith(`/${code}/words.js?v=`) && shape.first,
+        `${label}: the ${name} ${Math.round(bytes / 1024)} KB against English ${Math.round(english / 1024)} KB (x${(bytes / english).toFixed(2)}), `
+        + `its words ${shape.file || "not asked"}${shape.first ? ", before its scripts" : ", NOT before its scripts"}${shape.inline ? ", and inline" : ""}`);
+      if (name === "model page") {
+        await tab.locator("#marks [data-share]").first().click();
+        await tab.waitForFunction(() => document.querySelector("dialog.share-sheet[open]"), null, { timeout: 15000 });
+        const sheet = await tab.evaluate(() => ({ link: document.getElementById("share-link")?.value || "",
+          to: [...document.querySelectorAll("dialog.share-sheet a[data-to]")].map((one) => one.href),
+          embed: document.getElementById("share-embed")?.value || "" }));
+        const own = `${base}/m/${stand.MODEL_ID}`;
+        const away = [sheet.link, ...sheet.to, sheet.embed].filter((one) => one.includes(`/${code}/`) || one.includes(`%2F${code}%2F`));
+        check(sheet.link === own && sheet.to.length >= 5 && sheet.to.every((one) => one.includes(encodeURIComponent(own)) || one.includes(own))
+          && sheet.embed.includes(`${own}/embed`) && !away.length,
+          `${label}: the share sheet gives ${sheet.link}, ${sheet.to.length} places and the embed at its one address${away.length ? `; in ${code}: ${away[0]}` : ""}`);
+        if (out) await tab.locator("dialog.share-sheet").screenshot({ path: path.join(out, `${code}-words-share-${width}.png`) });
+        await tab.keyboard.press("Escape");
+      }
+      if (name === "gallery") {
+        await tab.waitForFunction(() => document.documentElement.dataset.gallery === "ready", null, { timeout: 30000 }).catch(() => null);
+        await tab.locator("[data-like]").first().click();
+        await tab.waitForFunction(() => document.querySelector("dialog.sign-in[open]"), null, { timeout: 20000 });
+        await tab.waitForTimeout(400);
+        await tab.keyboard.press("Escape");
+      }
+      if (name === "challenge") {
+        const said = await tab.evaluate(() => {
+          const read = (id) => ({ text: document.getElementById(id)?.textContent.trim() || "", lang: document.getElementById(id)?.getAttribute("lang") || "" });
+          const past = [...document.querySelectorAll("a.open")].map((one) => ({ text: one.textContent.trim(), lang: one.getAttribute("lang") || "" }));
+          return { title: read("title"), brief: read("brief"), next: read("next-title"), past };
+        });
+        // What the API gives the page: in the language where it has its words, else English marked.
+        const words = await tab.evaluate(async () => (await fetch("/api/people?op=challenge")).json()).catch(() => null);
+        const own = (c) => c?.words?.[code]?.title || "";
+        const want = own(words?.challenge) || words?.challenge?.title || "";
+        const plain = (shown, c) => (own(c) ? shown.text === own(c) && !shown.lang : shown.text === (c?.title || "") && shown.lang === "en");
+        const castle = said.past.find((one) => one.text === "Castle September");
+        check(Boolean(want) && plain(said.title, words.challenge) && said.brief.text && (!words.next || plain(said.next, words.next))
+          && (!castle || castle.lang === "en"),
+          `${label}: the challenge "${said.title.text}" (${said.title.lang || code}), next "${said.next.text}", `
+          + `one with no words English, marked (${castle ? castle.lang : "none shown"})`);
+        if (out) await tab.screenshot({ path: path.join(out, `${code}-words-challenge-${width}.png`) });
+        // And where the home and the gallery say it.
+        for (const [at, find] of [["", "#challenge-h"], ["/gallery", "#challenge-line a"]]) {
+          await tab.goto(`${base}/${code}${at}`, { waitUntil: "load" });
+          const shown = await tab.waitForFunction((css) => {
+            const node = document.querySelector(css);
+            return node && node.textContent.trim() ? { text: node.textContent.trim(), lang: node.getAttribute("lang") || "" } : null;
+          }, find, { timeout: 20000 }).then((handle) => handle.jsonValue()).catch(() => null);
+          check(shown && shown.text === want && (own(words.challenge) ? !shown.lang : shown.lang === "en"),
+            `${label}: ${at || "the home"}'s challenge says "${shown?.text}"${shown?.lang ? ` (${shown.lang})` : ""}`);
+        }
+      }
+      flashes.push(...(await tab.evaluate(() => window.__flash || [])).map((one) => `${name}: ${one}`));
+    }
+    check(!flashes.length, `${label}: no script word drawn in English first on ${pages.length} pages, the sign-in and the share sheet`
+      + `${flashes.length ? `; ${flashes.length}, first ${flashes.slice(0, 3).join(" | ")}` : ""}`);
+  } catch (trouble) {
+    check(false, `${label}: ${String(trouble.message || trouble).split("\n")[0]}`);
+  } finally {
+    await context.close();
+  }
+}
+
+/// A second page in the language takes its words from the browser's cache:
+/// [at] a server that caches as the deployment does (serve.py --cached), or
+/// the deployment.
+async function wordsKept(browser, code, at) {
+  // A profile on disk, as a visitor's browser is: an incognito context keeps
+  // its cache in memory and asked words.js again on the next page (load_check).
+  const dir = mkdtempSync(path.join(tmpdir(), "site_lang_words-"));
+  const context = await chromium.launchPersistentContext(dir, { args: SOFTWARE, headless: true,
+    extraHTTPHeaders: { ...headers, "accept-language": ASKED[code].header }, locale: ASKED[code].locale });
+  const tab = context.pages()[0] || await context.newPage();
+  // Each page's words file and the site's stylesheet (kept a year since
+  // pagecache), with what each cost the network (0: the browser's cache).
+  const read = () => tab.evaluate(() => performance.getEntriesByType("resource")
+    .filter((e) => /\/words\.js\?v=|\/site(?:\.[0-9a-f]{10})?\.css/.test(e.name))
+    .map((e) => ({ words: /words\.js/.test(e.name), url: e.name, sent: e.transferSize })));
+  try {
+    const [first, second] = remote ? [`/${code}`, `/${code}/gallery`] : [`/${code}/`, `/${code}/gallery.html`];
+    await tab.goto(`${at}${first}`, { waitUntil: "load" });
+    await tab.waitForTimeout(800);
+    const one = await read();
+    const named = one.find((e) => e.words)?.url || "";
+    const kept = named ? await tab.evaluate(async (url) => (await fetch(url, { method: "HEAD" })).headers.get("cache-control") || "", named) : "";
+    await tab.goto(`${at}${second}`, { waitUntil: "load" });
+    await tab.waitForTimeout(800);
+    const two = await read();
+    const again = two.find((e) => e.words);
+    const style = two.find((e) => !e.words);
+    check(Boolean(named) && again?.url === named && /max-age=31536000/.test(kept) && /immutable/.test(kept),
+      `${code} words kept: both pages ask ${named.replace(/^.*\/(\w\w\/words)/, "/$1") || "nothing"} by the same bytes, sent ${kept || "with no Cache-Control"}`);
+    // Whether this browser takes it from its cache: only where it takes
+    // anything from it (this box's headless Chromium asked even the kept
+    // stylesheet again on every page, 12-11, from serve.py and a plain server alike).
+    if (style && style.sent === 0) {
+      check(again.sent === 0, `${code} words kept: the second page took it from the cache (${again.sent} bytes sent)`);
+    } else {
+      console.log(`  --    ${code} words kept: this browser takes nothing from its cache across pages (the stylesheet sent `
+        + `${style?.sent ?? "?"} bytes again too), so the reuse itself is the cache's of a browser that keeps what it is told`);
+    }
+  } catch (trouble) {
+    check(false, `${code} words kept: ${String(trouble.message || trouble).split("\n")[0]}`);
+  } finally {
+    await context.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 async function newContext(browser, code, width, state = {}) {
   const phone = width < 600;
@@ -1842,6 +2033,29 @@ try {
   for (const code of langs.includes("en") ? langs : ["en", ...langs]) {
     for (const one of PAGES.filter((page) => !only || only.includes(page.name))) {
       for (const width of widths) await onePage(browser, code, one, width);
+    }
+  }
+  if (!only || only.includes("words")) {
+    for (const code of langs.filter((one) => one !== "en")) {
+      for (const width of widths) await wordsSaid(browser, code, width);
+    }
+    // Kept: the deployment's own caching, or this checkout's web/ served as it caches.
+    let server = null;
+    let at = remote;
+    if (!remote) {
+      const port = Number(args.port || 16061);
+      server = spawn("python3", [path.join(root, "tools/web/serve.py"), path.join(root, "web"), String(port), "--cached"],
+        { stdio: "ignore", detached: true });
+      at = `http://127.0.0.1:${port}`;
+      for (let i = 0; i < 50; i += 1) {
+        if (await fetch(`${at}/de/`).then((r) => r.ok, () => false)) break;
+        await new Promise((done) => setTimeout(done, 200));
+      }
+    }
+    try {
+      for (const code of langs.filter((one) => one !== "en")) await wordsKept(browser, code, at);
+    } finally {
+      if (server) process.kill(-server.pid);
     }
   }
   if (!only || only.includes("model")) {

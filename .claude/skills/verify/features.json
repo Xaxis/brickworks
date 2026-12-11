@@ -7137,6 +7137,7 @@
       "area": "web",
       "tests": [
         "tests/test_challenges.py",
+        "tests/test_challenge_words.py",
         "tests/test_challenge_year.py",
         "tests/test_release_train.py",
         "tests/test_talk.py"
