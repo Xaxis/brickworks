@@ -160,10 +160,42 @@ def test_what_the_start_reads_is_a_pack_beside_it(split: Path) -> None:
     # And the scripts the first screen does not compile, mounted before any
     # of them is asked for (tools/web/start_closure.py). Not the booklet's
     # type: 1.1 MB the start waited for, read only when a PDF is made.
+    # The assistant is not among them: no first visit runs it before its
+    # Welcome, so it comes after the start (index.code.bin, below).
     assert sorted(data) == sorted(["assets/web/catalogue.json", "assets/web/parts/eab5.lbm",
                                    "assets/web/all_order.txt", "models/car.ldr",
-                                   "assets/ldraw/part_names.json", "assets/ldraw/stud.dat",
-                                   "src/ai/assistant.gdc", "src/ai/assistant.gd.remap"])
+                                   "assets/ldraw/part_names.json", "assets/ldraw/stud.dat"])
+
+
+def test_the_code_no_welcome_runs_comes_after_the_start_as_files(split: Path) -> None:
+    """index.code.bin: each late script's tokens and its .remap under the path
+    res:// reads them by, which the page writes at / (speed1)."""
+    assert read_bundle(split / "index.code.bin") == {
+        "src/ai/assistant.gdc": FILES["src/ai/assistant.gdc"],
+        "src/ai/assistant.gd.remap": FILES["src/ai/assistant.gd.remap"],
+    }
+
+
+def test_the_start_keeps_what_the_welcome_and_its_doors_run() -> None:
+    """The app's own split, read from its sources: what the start loads before
+    the Welcome (PartsDock, FirstWelcome...) and what the first screen loads by
+    a path in a string (shell.gd's render queue, a sub-model's canonical forms)
+    come with the data pack; the assistant and the booklet's makers after it.
+    None of the design system's (ui/) goes late."""
+    sys.path.insert(0, str(ROOT / "tools/web"))
+    import start_closure
+    late = start_closure.late_code()
+    kept = start_closure.start_code()
+    assert late and not late & kept
+    assert {"res://src/ui/parts_dock.gd", "res://src/ui/first_welcome.gd", "res://src/ui/first_part.gd",
+            "res://src/ui/phone_shell.gd", "res://src/ui/open_dialog.gd", "res://src/ui/render_queue.gd",
+            "res://src/parts/canonical_forms.gd"} <= kept
+    assert {"res://src/ai/assistant.gd", "res://src/ui/chat_panel.gd", "res://src/render/booklet_pdf.gd",
+            "res://src/ui/render_dialog.gd"} <= late
+    assert not [p for p in late if p.startswith("res://ui/")]
+    code = pck_split.code_scripts()
+    assert pck_split.where("src/ai/assistant.gdc", pck_split.later_scripts(), frozenset(), code) == "index.code.bin"
+    assert pck_split.where("src/ui/parts_dock.gdc", pck_split.later_scripts(), frozenset(), code) == "index.data.pck"
 
 
 def test_every_preload_of_the_first_screen_goes_with_the_engine() -> None:
@@ -252,6 +284,9 @@ def test_every_file_is_in_one_place_byte_for_byte(split: Path) -> None:
     fonts = read_bundle(split / "index.fonts.bin")
     found[".godot/imported/LiberationSans-Regular.ttf-abc.fontdata"] = fonts["LiberationSans-Regular.ttf.fontdata"]
     found[".godot/imported/NotoEmoji-Regular.ttf-e4e3.fontdata"] = fonts["NotoEmoji-Regular.ttf.fontdata"]
+    for name, body in read_bundle(split / "index.code.bin").items():
+        assert name not in found
+        found[name] = body
     # The .import that pointed res:// at a texture or a booklet's face is not
     # needed by one read from its own path, and is the only file not carried;
     # the design system's type is read through its .import, which stays.
@@ -265,6 +300,8 @@ def test_the_page_counts_progress_against_the_code_pack(split: Path) -> None:
     config = json.JSONDecoder().raw_decode(page, page.index("const GODOT_CONFIG = ") + len("const GODOT_CONFIG = "))[0]
     assert config["fileSizes"] == {"index.pck": size, "index.wasm": 42}
     assert config["executable"] == "index"
+    # And the late code's, for the memory the page shares with its fetch.
+    assert config["codeSize"] == (split / "index.code.bin").stat().st_size
     assert size < 999999
 
 

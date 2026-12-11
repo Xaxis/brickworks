@@ -67,6 +67,7 @@ declare -A CMD=(
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: studio_ahead_flow.mjs. Its model page is the stand-in's (design_stand_in.mjs) and its /app a placed page made up to count the engine's files asked (prestart); homefeed carries the home's on previews.
+  # local only: latecode_flow.mjs. It holds a local export's line to 2 Mbps with the browser's own throttling so the late code (index.code.bin) is still coming at the Welcome; a preview's CDN answers in its own time (speed1).
   # local only: mail_desk_flow.mjs. Only over a local relay holding announcements and supabase/mail_desk.sql (--hold=announce) with MASTER_EMAIL a resend.dev throwaway: a preview's console is the owner's own (mailer1); announce on previews keeps the Write tab's own checks.
   # local only: weekly_flow.mjs. Only over a local relay holding announcements with supabase/weekly.sql (--hold=announce), MASTER_EMAIL a resend.dev throwaway and the relay's own made-up CRON_SECRET: it runs the Monday cron and presses Send, which a preview shares with live; tests/test_weekly.py holds the same on every merge.
   # local only: cheers_flow.mjs. Only over a local relay whose MASTER_EMAIL is a resend.dev throwaway, which sets its own test challenge: a preview's console is the owner's own (cheers); challenges keeps the blind vote and the rules on previews.

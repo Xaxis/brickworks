@@ -30,6 +30,13 @@ exports is cut in four, by path:
   index.hdri.bin        Studio's photographed light, each panorama's imported
                         texture as a bundle of files: fetched the first time
                         Studio lights a picture by one (StudioRender).
+  index.code.bin        the scripts no first visit runs before its Welcome
+                        (start_closure.late_code: the assistant, the
+                        booklet's makers, Render, prints, Brickify...), each
+                        file under its own path: fetched after the data pack
+                        and written where res:// finds a file the packs do
+                        not have (the engine's files, at /), which the start
+                        does not wait for (speed1, 2026-12-11).
   index.fonts.bin       the booklet's type (assets/fonts/), each face as
                         Godot imported it: fetched the first time a booklet's
                         PDF or pages are made (BookletPdf, BookletPng).
@@ -73,6 +80,7 @@ DATA = "index.data.pck"
 PRIMITIVES = "index.primitives.bin"
 HDRI = "index.hdri.bin"
 FONTS = "index.fonts.bin"
+CODE = "index.code.bin"
 
 
 class Entry:
@@ -166,14 +174,18 @@ AT_CLASS_LOAD = {"assets/ldraw/gears.json", "assets/ldraw/known_fits.json",
                  "assets/web/first_order.txt"}
 
 
-def where(path: str, later: frozenset[str] = frozenset(), first: frozenset[str] = frozenset()) -> str:
-    """Which of the five a file of the pack goes in, by its own path or, for
+def where(path: str, later: frozenset[str] = frozenset(), first: frozenset[str] = frozenset(),
+          code: frozenset[str] = frozenset()) -> str:
+    """Which of the six a file of the pack goes in, by its own path or, for
     what Godot imported, its source's (imported_from). [later]: the scripts
     the first screen does not compile, as src/....gd. [first]: the files
     besides scripts that the first screen's scripts preload (start_closure
-    first_reads), as ui/....tres."""
+    first_reads), as ui/....tres. [code]: those of [later] no first visit
+    runs before its Welcome (start_closure.late_code)."""
     if path in AT_CLASS_LOAD:
         return "index.pck"
+    if script_of(path) in code:
+        return CODE
     if script_of(path) in later:
         return DATA
     if path.startswith("assets/ldraw/p/"):
@@ -224,6 +236,17 @@ def later_scripts() -> frozenset[str]:
     return out
 
 
+def code_scripts() -> frozenset[str]:
+    """The scripts that come after the start in index.code.bin
+    (start_closure.late_code), as the pack names them."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import start_closure
+    try:
+        return frozenset(path.removeprefix("res://") for path in start_closure.late_code())
+    except ValueError as error:
+        sys.exit(f"pck_split: could not tell which scripts come after the start: {error}")
+
+
 def first_reads() -> frozenset[str]:
     """The files besides scripts the first screen preloads, and theirs
     (start_closure.first_reads), as res:// paths."""
@@ -258,13 +281,14 @@ def main() -> None:
     pack = os.path.join(build, "index.pck")
     header, data, entries = read_pack(pack)
     base = len(header)
-    groups: dict[str, list[Entry]] = {"index.pck": [], DATA: [], PRIMITIVES: [], HDRI: [], FONTS: []}
+    groups: dict[str, list[Entry]] = {"index.pck": [], DATA: [], PRIMITIVES: [], HDRI: [], FONTS: [], CODE: []}
     sources = imported_from(data, base, entries)
     later = later_scripts()
     first = first_reads()
+    code = code_scripts()
     for entry in entries:
-        groups[where(sources.get(entry.path, entry.path), later, first)].append(entry)
-    for name in (DATA, PRIMITIVES, HDRI, FONTS):
+        groups[where(sources.get(entry.path, entry.path), later, first, code)].append(entry)
+    for name in (DATA, PRIMITIVES, HDRI, FONTS, CODE):
         if not groups[name]:
             sys.exit(f"pck_split: nothing in the export for {name}")
     for kept in ["project.binary"] + sorted(AT_CLASS_LOAD):
@@ -299,10 +323,15 @@ def main() -> None:
             or len({name for name, _ in fonts}) != len(fonts):
         sys.exit("pck_split: a face without its imported font, or one twice")
 
+    # Each script's tokens and the .remap that points res:// at them, under
+    # the path res:// reads them by when no pack has them.
+    late = [(e.path, body(data, base, e)) for e in sorted(groups[CODE], key=lambda e: e.path)]
+
     write_pack(os.path.join(build, DATA), header, data, groups[DATA])
     write_bundle(os.path.join(build, PRIMITIVES), primitives)
     write_bundle(os.path.join(build, HDRI), hdri)
     write_bundle(os.path.join(build, FONTS), fonts)
+    write_bundle(os.path.join(build, CODE), late)
     write_pack(pack, header, data, groups["index.pck"])
 
     # Read back: every file once, byte for byte.
@@ -313,7 +342,7 @@ def main() -> None:
             if e.path in seen:
                 sys.exit(f"pck_split: {e.path} is in two packs")
             seen[e.path] = body(d, len(h), e)
-    for e in groups[PRIMITIVES] + groups[HDRI] + groups[FONTS]:
+    for e in groups[PRIMITIVES] + groups[HDRI] + groups[FONTS] + groups[CODE]:
         seen[e.path] = body(data, base, e)
     for e in entries:
         if seen.get(e.path) != body(data, base, e):
@@ -332,10 +361,13 @@ def main() -> None:
     if "index.pck" not in config.get("fileSizes", {}):
         sys.exit("pck_split: no size for index.pck in index.html's GODOT_CONFIG")
     config["fileSizes"]["index.pck"] = os.path.getsize(pack)
+    # The late code's size, for the memory the page shares with the worker
+    # that fetches it (src/boot/shell.html, brickworksCodeNow).
+    config["codeSize"] = os.path.getsize(os.path.join(build, CODE))
     text = text[:found.end()] + json.dumps(config, separators=(",", ":")) + text[end:]
     open(page, "w", encoding="utf-8").write(text)
 
-    for name in ("index.pck", DATA, PRIMITIVES, HDRI, FONTS):
+    for name in ("index.pck", DATA, CODE, PRIMITIVES, HDRI, FONTS):
         count = len(groups[name])
         print(f"pck_split: {name:<21} {os.path.getsize(os.path.join(build, name)) / 1e6:6.1f} MB, {count} files")
 

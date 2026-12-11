@@ -19,7 +19,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 URL = "https://brickworks-stand-in.vercel.app"
-SENT_BR = ["index.wasm", "index.pck", "index.data.pck", "index.parts.bin", "index.primitives.bin",
+SENT_BR = ["index.wasm", "index.pck", "index.data.pck", "index.code.bin", "index.parts.bin", "index.primitives.bin",
            "index.hdri.bin", "index.fonts.bin", "index.js"]
 
 # Stands in for node: each check sleeps and exits as the test says (STUB_<NAME>_SLEEP and
