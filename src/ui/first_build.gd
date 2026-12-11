@@ -171,6 +171,12 @@ var _skip: Button
 ## start were at Skip, put back with the guide ([method _resume]).
 var _back: Button
 var _back_until: int = -1
+## Why the last Bring it back went ([method _end_back]): "time" (its
+## [constant BACK_MS] ran out on this clock), "pressed", "model" (another
+## model opened), "tab" (another tab shown), "begun" (Take the tour), "" for
+## none yet. A check reads it to tell its own slowness from an offer taken
+## away (first_build_flow, reds21).
+var _back_ended: String = ""
 var _skipped_undo: int = 0
 var _skipped_began: int = -1
 ## How long, ms, the card stays after Skip with Bring it back: a mis-click
@@ -664,7 +670,7 @@ func _ready() -> void:
 	# there, kept as skipped, never laid over somebody's model. One opened in
 	# a tab of its own leaves the house in its tab, waiting ([method _on_tab]).
 	shell.bar.opened.connect(func(_bricks: int) -> void:
-		_end_back()
+		_end_back(false, "model")
 		if is_running() and not _away and _shown_doc() == _doc:
 			stop("skipped"))
 	shell.bar.started_new.connect(func() -> void:
@@ -727,7 +733,7 @@ func start() -> void:
 
 
 func begin() -> void:
-	_end_back()
+	_end_back(false, "begun")
 	# Its tab closed while it waited there: ended, and begun afresh.
 	if is_running() and (_doc == null or not _doc.is_open):
 		_withdraw()
@@ -773,10 +779,11 @@ func _skipped() -> void:
 ## ended, and Bring it back, one press to the step it was at. Not the status
 ## line at the window's foot, where uxaudit5 #3 found nobody read the guide's
 ## words, nor a phone's, which holds no button: the card is the same at every
-## size. It goes at the end of its time, at a part put down, or at another
-## model or tab.
+## size. It goes at the end of its time, or at another model or tab; a part
+## put down meanwhile keeps it (uxaudit9 #10).
 func _offer_back() -> void:
 	_back_until = Time.get_ticks_msec() + BACK_MS
+	_back_ended = ""
 	_tag.text = ""
 	# No step and no Skip: the head's empty row goes, the words at the top.
 	_callout.head.visible = false
@@ -829,11 +836,12 @@ func _answers(mode: String) -> void:
 ## Bring it back put away, and the card with it. [param said]: its time ran
 ## out, and the status line says the way back for a while after
 ## (uxaudit9 #10: nothing on screen said the guide had ended, or how to get
-## it back).
-func _end_back(said: bool = false) -> void:
+## it back). [param why]: what took it ([member _back_ended]).
+func _end_back(said: bool = false, why: String = "") -> void:
 	if _back_until < 0:
 		return
 	_back_until = -1
+	_back_ended = why
 	_callout.head.visible = true
 	_answers("")
 	if not is_running():
@@ -848,7 +856,7 @@ func _end_back(said: bool = false) -> void:
 func _resume() -> void:
 	if _back_until < 0:
 		return
-	_end_back()
+	_end_back(false, "pressed")
 	if is_running() or _doc == null or not _doc.is_open or _shown_doc() != _doc:
 		return
 	ShellPrefs.put("first_build", "")
@@ -1040,8 +1048,12 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 		"words": _words.text if drawn or backing else "", "away": _away, "kept": str(ShellPrefs.value("first_build")),
 		"glow": on_page.call(_glow_box) if drawn and _ghost.visible else {},
 		"card": on_page.call(_callout.drawn_rect()) if (drawn or backing) and _callout.visible else {},
-		# After Skip: the card's Bring it back is up.
+		# After Skip: the card's Bring it back is up, for this many ms more on
+		# the app's clock, and why the last one went (_back_ended): a check
+		# on a busy box tells its own lateness ("time") from an offer taken.
 		"back": backing,
+		"back_left": maxi(_back_until - Time.get_ticks_msec(), 0) if backing else 0,
+		"back_ended": _back_ended,
 		# Skip pressed: its question is up, the guide going on under it.
 		"asking": drawn and asking(),
 		# The turn lesson: the part in hand, {drawn, on_glow, turns_left, box
@@ -1301,7 +1313,8 @@ func _process(_delta: float) -> void:
 			_place_card(false)
 			return
 		# Its time out on its own tab: the line says the way back after.
-		_end_back(_back_until >= 0 and _shown_doc() == _doc)
+		_end_back(_back_until >= 0 and _shown_doc() == _doc,
+			"time" if Time.get_ticks_msec() >= _back_until else "tab")
 		set_process(false)
 		return
 	if _at < HOUSE.size():
