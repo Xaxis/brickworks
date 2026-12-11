@@ -39,6 +39,7 @@
 //  10. A finger held on a part, where it is drawn now: its actions, the
 //      desktop's right-click menu.
 //  11. More: every menu's commands.
+//  12. The Wall tool from More: its panel's looks, height and words (uxaudit9 #2).
 //
 // At every one of those the app is asked (window.brickworksAskPhone) for
 // every target a finger has on the screen and every line of text, in points:
@@ -538,6 +539,19 @@ try {
     s = await state();
     check(`and no part was put down or taken off by the fingers (${s.bricks})`, s.bricks >= 8);
     await audit("turned");
+
+    // 12. The Wall tool by More, as a phone opens it: its panel at a finger's size (uxaudit9 #2: its sheet
+    // came up half the screen high with the desk's Brick / Timber frame / Stone and height stepper in it,
+    // their words a third of the phone's and its - and + a fingertip's width).
+    const wallRow = await moreRow("mode_wall");
+    if (check(`More holds the Wall tool (${wallRow ? "phone_row_mode_wall" : "none"})`, Boolean(wallRow))) {
+      await tap(wallRow);
+      const more = (await controls()).phone_sheet_more_done;
+      if (more) await tap(more);
+      const walled = await until((now) => (now.house || {}).tool === "wall", 15);
+      check(`Wall is on (${((walled || {}).house || {}).tool || "no tool"})`, ((walled || {}).house || {}).tool === "wall");
+      await audit("wall_tool");
+    }
 
     check(`no script errors (${errors.length}${errors.length ? `: ${errors[0]}` : ""})`, errors.length === 0);
     await context.close();
