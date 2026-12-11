@@ -547,6 +547,14 @@ func _step(step: Variant) -> void:
 		_failed.append("a step that is not an object: %s" % str(step))
 		return
 	var one: Dictionary = step
+	# A command run on camera runs at once, as on a computer that is not
+	# also running a release's checks: the box's load had timed the setup's
+	# Save over Working.SAY_FIRST_MS, so the recorded one was said first and
+	# the German loop filmed "Wird gespeichert…" (uxfixV, 12-11).
+	if one.has("run") and not _recording.is_empty():
+		for key: Variant in Working.costs.keys():
+			if str(key).begins_with(str(one["run"]) + "@"):
+				Working.costs.erase(key)
 	# First: a picture's own "look" and "view" are the render's, not a step's.
 	if one.has("picture"):
 		await _picture(one)
