@@ -543,6 +543,10 @@ try {
     // 12. The Wall tool by More, as a phone opens it: its panel at a finger's size (uxaudit9 #2: its sheet
     // came up half the screen high with the desk's Brick / Timber frame / Stone and height stepper in it,
     // their words a third of the phone's and its - and + a fingertip's width).
+    // More opened first, as a person does: moreRow finds a row from More's grid, and after the fingers
+    // above no sheet is up, so it found none ("More holds the Wall tool (none)" at every size).
+    if (!(await sheetNow()).more) await press("phone_more");
+    for (let n = 0; n < 20 && !(await sheetNow()).more; n++) await page.waitForTimeout(250);
     const wallRow = await moreRow("mode_wall");
     if (check(`More holds the Wall tool (${wallRow ? "phone_row_mode_wall" : "none"})`, Boolean(wallRow))) {
       await tap(wallRow);
