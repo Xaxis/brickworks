@@ -1972,6 +1972,10 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 func keep_by_name(name: String) -> bool:
 	if store == null or store.has_own_file() or model_name() != ModelStore.UNTITLED:
 		return false
+	# A name being typed in the field (emptied, and thought about) is the
+	# person's to give: never typed over.
+	if _name.has_focus():
+		return false
 	var s: ModelStore = store
 	var model: int = s.model_now()
 	_call_model(s, name)
