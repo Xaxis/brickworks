@@ -517,6 +517,9 @@ export async function askAgeIfAsked({ pending = false } = {}) {
   const dialogs = await signInDialogs();
   const kept = refusedHere() ? await dialogs.refuseAgain() : await dialogs.askAge();
   if (kept && kept.over_13 === true) {
+    // A new account's sign-up finished, counted (web/tally.js
+    // account.signed_up), as the studio's own sign-in says it.
+    dispatchEvent(new Event("brickworks:signed-up"));
     if (pending) {
       keepStepsDue(email());
       offerFirstSteps().catch(() => null);

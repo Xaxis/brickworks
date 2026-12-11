@@ -677,7 +677,25 @@ func _signed_in_with(body: Dictionary) -> void:
 	asking_who = not _access.is_empty()
 	state = State.SIGNED_IN
 	changed.emit()
+	tell_page(SIGNED_IN_EVENT)
 	_ask_who(true)
+
+
+## What the page is told of a sign-in made here, as the site's pages tell
+## theirs (web/account.js), so the visit counts it (web/tally.js:
+## account.signed_in); and of a new account's sign-up finished, its age
+## question answered 13 or over (account.signed_up), which the site's
+## pages tell too. The studio's own sign-in went uncounted: 37 accounts made
+## in 28 days, most at the studio's door, and 5 visits counted as signing
+## in (funnel, 2026-12-10).
+const SIGNED_IN_EVENT := "brickworks:signed-in"
+const SIGNED_UP_EVENT := "brickworks:signed-up"
+
+
+## [param event] dispatched on the page's window, in a browser.
+static func tell_page(event: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("dispatchEvent(new Event(%s))" % JSON.stringify(event), true)
 
 
 ## Sign out of this device. This session is revoked with Supabase (other
@@ -878,6 +896,8 @@ func answer_age(month: int, year: int) -> String:
 	var code: int = int(reply.get("code", 0))
 	if code == 200 and body is Dictionary:
 		_take_age((body as Dictionary).get("age"))
+		if over_13 is bool and over_13:
+			tell_page(SIGNED_UP_EVENT)
 		changed.emit()
 		return ""
 	if code == 403 and body is Dictionary and (body as Dictionary).get("deleted") == true:

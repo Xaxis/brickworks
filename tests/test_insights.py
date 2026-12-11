@@ -564,6 +564,43 @@ def test_every_name_the_studio_tells_the_page_is_kept() -> None:
     assert json.loads(done.stdout) == ["made_up_control"]
 
 
+def test_a_sign_in_and_a_sign_up_in_the_studio_are_counted_and_kept() -> None:
+    # 37 accounts made in 28 days, most at the studio's door, against 5 visits
+    # counted as signing in (funnel, 12-10): the studio's sign-in runs in
+    # Godot and told the page nothing, and every act the studio's page counted
+    # (a publish from Share, a code asked) was dropped as unknown on the
+    # studio's surface. Now the studio says both, as the site's pages do.
+    account = (ROOT / "src/account/account.gd").read_text()
+    consts = dict(re.findall(r'^const (SIGNED_(?:IN|UP)_EVENT) := "([^"]+)"$', account, re.M))
+    assert consts == {"SIGNED_IN_EVENT": "brickworks:signed-in", "SIGNED_UP_EVENT": "brickworks:signed-up"}, consts
+    told = re.search(r'JavaScriptBridge\.eval\("((?:[^"\\]|\\.)*)" % JSON\.stringify\(event\), true\)', account)
+    assert told, "tell_page no longer evaluates the event on the page"
+    template = json.loads(f'"{told.group(1)}"')
+    # Told where a session is handed out (a code, orangecheck, Google or
+    # GitHub all end in _signed_in_with), and where the age answer lets a new
+    # account in.
+    assert re.search(r"func _signed_in_with\(body: Dictionary\) -> void:\n(\t.*\n)*?\ttell_page\(SIGNED_IN_EVENT\)", account)
+    assert re.search(r"func answer_age\([^)]*\) -> String:\n(\t.*\n)*?\t\t\ttell_page\(SIGNED_UP_EVENT\)", account)
+    said = [template.replace("%s", json.dumps(consts[name])) for name in ("SIGNED_IN_EVENT", "SIGNED_UP_EVENT")]
+    done = subprocess.run(["node", "tests/fixtures/insights/signin_check.mjs", *said], cwd=ROOT, capture_output=True,
+                          text=True, timeout=60, stdin=subprocess.DEVNULL)
+    assert done.returncode == 0, done.stderr[-3000:]
+    got = json.loads(done.stdout.strip().splitlines()[-1])
+    assert got["studio"] and got["acts"] == ["account.signed_in", "account.signed_up"], got
+    # And kept by the server on the studio's surface, as the site's are, with
+    # a publish from the studio's Share; a made-up act is still dropped.
+    script = ("const m = await import(process.argv[1] + '/api/_analytics.js'); const sets = await m.namesKnown();"
+              "console.log(JSON.stringify(process.argv.slice(2).filter((n) => !m.nameKnown(sets, 'studio', 'act', n))))")
+    done = subprocess.run(["node", "--input-type=module", "-e", script, str(ROOT), "account.signed_in", "account.signed_up",
+                           "share.post", "otp.post", "studio.guest_kept", "made.up"],
+                          capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == ["made.up"]
+    # The site's page says a sign-up too, once the age question lets it in.
+    assert re.search(r'kept\.over_13 === true\) \{\n(.*\n){0,3}\s*dispatchEvent\(new Event\("brickworks:signed-up"\)\)',
+                     (ROOT / "web/account.js").read_text())
+
+
 def test_a_field_sent_false_or_null_is_taken_as_absent() -> None:
     if _api() is None:
         return
