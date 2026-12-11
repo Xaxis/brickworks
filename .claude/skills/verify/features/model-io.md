@@ -2040,11 +2040,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   browser, `share_flow.mjs` on a local export (2026-10-13) got a card
   (`og_image.png`) with the car's middle 0.0% off the picture's, filling 88%.
   The link's picture (the og:image, 1200 x 630; uxfixZ, uxaudit10 de1024_34)
-  is framed again on its own drawn pixels (`take(size, Picture.CARD_ROOM)`: a
-  third-size first look, the lens narrowed to what it drew, 5% room round
-  it), on the studio's warm ground with a soft shadow under the model
-  (`Picture.card_of`); a model's Hero is cut round the model the same way
-  (`Picture.cut_to_model`: it was the house small in a white field), and
+  is that picture on the studio's warm ground with a soft shadow round the
+  model's foot (`Picture.card_of`: its lowest pixels softened and dropped);
+  a model's Hero is cut round the model's own pixels to fill it the same way,
+  5% room round it (`Picture.cut_to_model`: it was the house small in a
+  white field), and
   Share's own picture at its top is that very picture. The link's turning clip
   turns on the same warm ground (`web/turntable-clip.js` BACKDROP).
   `src/dev/share_card_probe.gd`: a house, the car, the tower and a flat mosaic,

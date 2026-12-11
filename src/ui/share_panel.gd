@@ -1177,7 +1177,7 @@ func _show_picture() -> void:
 	# The link's own picture (_pictures), at the card's shape and as tall as
 	# the card here: framed to fill it, on its warm ground. It was the model
 	# cut out at the card's own shape here, a picture no link ever showed.
-	var shot: Image = await picture.take(_preview_size(), Picture.CARD_ROOM)
+	var shot: Image = await picture.take(_preview_size())
 	if not is_instance_valid(_shot):
 		return
 	BwSkeleton.clear(_shot_card)
@@ -2460,7 +2460,7 @@ func _pictures() -> Dictionary:
 	var none := {"png": PackedByteArray(), "cutout": PackedByteArray(), "thumb": PackedByteArray()}
 	if picture == null:
 		return none
-	var shot: Image = await picture.take(CARD, Picture.CARD_ROOM)
+	var shot: Image = await picture.take(CARD)
 	if shot == null or shot.is_empty():
 		return none
 	shot.convert(Image.FORMAT_RGBA8)
