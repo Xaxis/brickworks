@@ -1081,7 +1081,7 @@ Whether what you built is still there tomorrow, and still means the same thing.
   light, en and de; every control whole, inside the window, none over
   another, Share and the account shown, each tab at its fair least
   (`DocTabs.WORDS_LEAST`) or whole, a tab in ⌄ only once the search is its
-  picture; the chip's words go first (`ModelBar.chip_folded`); `--diag`
+  picture; the chip's words go first and its dot stays at every width (`ModelBar.chip_folded`); `--diag`
   prints each control's width at 1536 with three tabs, `--quick` dark and
   English alone; appbar, 12-11),
   `tools/web/doctabs_flow.mjs` (1280, 1024, 390;

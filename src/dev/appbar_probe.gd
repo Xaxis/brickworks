@@ -5,10 +5,10 @@
 ## Lighthouse shown, where 12-09's app kept all three), and at 1400 with the
 ## Claude chip saying "Claude working · tab k7qd" the account button dropped
 ## to a second row under the logo. The bar lays out by priority now
-## (ModelBar._fit_mark, _fit_folds): the Claude chip's words go first, then
-## the search gives the tabs its room down to its picture, and only then do
-## tabs go into ⌄, each tab standing at its fair least (DocTabs.WORDS_LEAST);
-## Share and the account are always whole.
+## (ModelBar._fit_mark, _fit_folds): the Claude chip's words go first (its
+## dot stays at every width), then the search gives the tabs its room down to
+## its picture, and only then do tabs go into ⌄, each tab standing at its fair
+## least (DocTabs.WORDS_LEAST); Share and the account are always whole.
 ##
 ## Each layout, laid out as a browser at one pixel a point (Main.scaled_as_web):
 ## 1280, 1366, 1400, 1440, 1536, 1600 and 1920 across, and a tablet held
@@ -17,7 +17,9 @@
 ## dark and light; English and German. Each must keep the bar's row on one
 ## line, every control on it whole and inside the window, none over another,
 ## Share and the account shown, every tab on the strip at its fair least or its
-## whole title, and a tab in ⌄ only once the search is its picture alone.
+## whole title, a tab in ⌄ only once the search is its picture alone, and with
+## the chip on, its dot at every width, its words only where nothing else
+## gives way.
 ##
 ##   godot --path . --resolution 1920x1080 --script src/dev/appbar_probe.gd -- [--pictures=DIR] [--diag] [--quick]
 ##   PROBE_SIZE=1920x1080 tools/probe.sh appbar_probe --pictures=DIR
@@ -48,9 +50,6 @@ var _out: String = ""
 var _diag: bool = false
 var _quick: bool = false
 var _fair: float = 0.0
-## Each case's bar with the chip off ("folds | search | strip"), by its
-## settings and size, to hold the same case with the chip on to it.
-var _without_chip: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -175,7 +174,7 @@ func _layouts(count: int, lang: String, dark: bool, signed: bool, chip: bool) ->
 			await _chip(chip)
 		var case: String = "%d tab%s %s %s %s" % [count, "" if count == 1 else "s", lang,
 			"dark" if dark else "light", "in" if signed else "out"]
-		await _measure(size, case + (" chip" if chip else " -"), "%s %dx%d" % [case, size.x, size.y], chip)
+		await _measure(size, case + (" chip" if chip else " -"), chip)
 		if not _out.is_empty() and count == 3 and chip and signed and lang == "en" and size.x in [1400, 1536]:
 			await _shot("appbar_%dx%d_%s" % [size.x, size.y, "dark" if dark else "light"])
 
@@ -192,7 +191,7 @@ func _resize(size: Vector2i) -> void:
 
 
 ## One window size: the bar settled, then the row read.
-func _measure(size: Vector2i, said: String, case: String, chip_on: bool) -> void:
+func _measure(size: Vector2i, said: String, chip_on: bool) -> void:
 	await _settle()
 	var label: String = "%dx%d %s" % [size.x, size.y, said]
 	var window := Rect2(Vector2.ZERO, root.get_visible_rect().size)
@@ -252,16 +251,17 @@ func _measure(size: Vector2i, said: String, case: String, chip_on: bool) -> void
 			"" if int(strip["folded"]) == 1 else "s", finder])
 	var chip: String = _bar.claude_tab_words()
 	var chip_said: String = "-" if chip.is_empty() else _chip_state()
-	# The chip yields first: it takes only what the bar has to spare, so with
-	# it on, the folds, the search and the tabs on the strip are as they are
-	# with it off at the same size (laid out just before).
-	var rest: String = "%s | %s | %s" % [",".join(_folds()), finder, " ".join(_strip_words().split(" "))]
-	if not chip_on:
-		_without_chip[case] = rest
-	elif _without_chip.has(case) and _without_chip[case] != rest:
-		wrong.append("the chip moved the rest of the bar (%s without it, %s with it)" % [_without_chip[case], rest])
+	# The chip: its dot at every width while it is on (whoever has Claude
+	# acting on their model always sees it, the lead, 12-11), and its words
+	# the first thing to give way: shown only with no tab in ⌄ and the search
+	# giving the tabs nothing.
 	if chip_on and chip.is_empty():
 		wrong.append("the chip was not shown")
+	elif chip_on and chip_said not in ["words", "dot"]:
+		wrong.append("the chip's dot is gone")
+	if chip_said == "words" and (int(strip["folded"]) > 0 or int(_bar.get("_finder_gives")) > 0):
+		wrong.append("the chip keeps its words while %s" % ("a tab is in ⌄" if int(strip["folded"]) > 0
+			else "the search gives the tabs room"))
 	var cells: PackedStringArray = []
 	for tab: Dictionary in strip["tabs"]:
 		cells.append(("[%s]" if bool(tab["shown"]) else "%s") % tab["drawn"])
