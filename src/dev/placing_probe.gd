@@ -767,13 +767,12 @@ func _under_an_overhang() -> void:
 	await _frames(3)
 	await _hold("3024")
 	await _turn_to(Basis.IDENTITY)
-	# The eye 16 up, looking level: under the plate's underside (24), over the
-	# floor the camera keeps above (CadCamera.floor_at).
-	_camera.look_from(Vector3(0.25, 0.0, 1.0).normalized())
-	_camera.frame(AABB(Vector3(-100, 8, -40), Vector3(200, 16, 120)), 1.0)
-	await create_timer(1.5).timeout
-	await _frames(10)
-	var aim: Vector2 = _screen(Vector3(70, 23.5, 30))
+	# The eye 12 up, looking a little up: under the plate's underside (24),
+	# over the floor the camera keeps above (CadCamera.floor_at). The pointer
+	# on the underside where it overhangs, in under the plate's front edge.
+	_camera.frame(AABB(Vector3(-100, 0, -40), Vector3(200, 40, 120)), 1.0)
+	await _look_level(Vector3(0.25, 0.0, 1.0), 12.0)
+	var aim: Vector2 = _screen(Vector3(70, 24, 15))
 	await _move(aim + Vector2(0, 1))
 	await _move(aim)
 	var aimed: bool = _builder.ghost_place() != null
@@ -823,11 +822,11 @@ func _onto_a_side_stud() -> void:
 	if stud == null:
 		return
 	await _hold("3023")
-	_camera.look_from((out + Vector3(0.3, 0.35, 0.0)).normalized())
+	# Looked at from the side the stud faces, level with it, as a person
+	# turns the view to reach a side stud.
 	_camera.frame(AABB(Vector3(-40, 0, -40), Vector3(100, 60, 100)), 1.0)
-	await create_timer(1.5).timeout
-	await _frames(10)
-	var aim: Vector2 = _screen(stud)
+	await _look_level(out + Vector3(out.z, 0.0, -out.x) * 0.25, (stud as Vector3).y + 2.0)
+	var aim: Vector2 = _screen(stud as Vector3 + out * 3.0)
 	# Turned as a person turns it, R between rounds of T, till its studs face
 	# out from the side stud and it fits there.
 	var fits: bool = false
@@ -866,6 +865,21 @@ func _onto_a_side_stud() -> void:
 	_check("...and a click puts it there, where its ghost stood (%s)" % row.get("put"),
 		row.get("put") != null and bool(row.get("same", false)))
 	await _key(KEY_ESCAPE)
+
+
+## The view turned to look from [param way]'s side (level across the floor),
+## tipped just so far that the eye stands [param height] over the floor, at
+## the distance and on the focus the last framing gave.
+func _look_level(way: Vector3, height: float) -> void:
+	await _frames(2)
+	var focus: Vector3 = _camera.get("_target_focus")
+	var far: float = float(_camera.get("_target_distance"))
+	var rise: float = clampf((height - focus.y) / maxf(far, 1.0), -0.99, 0.99)
+	var flat: Vector3 = Vector3(way.x, 0.0, way.z).normalized() * sqrt(1.0 - rise * rise)
+	_camera.look_from(flat + Vector3(0.0, rise, 0.0))
+	await create_timer(1.5).timeout
+	await _frames(10)
+	print("    the eye at %s, looking at %s" % [_camera.global_transform.origin, focus])
 
 
 func _put_at(part: String, colour: int, at: Vector3) -> int:
