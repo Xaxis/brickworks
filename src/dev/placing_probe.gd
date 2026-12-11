@@ -767,12 +767,13 @@ func _under_an_overhang() -> void:
 	await _frames(3)
 	await _hold("3024")
 	await _turn_to(Basis.IDENTITY)
-	# The eye 12 up, looking a little up: under the plate's underside (24),
-	# over the floor the camera keeps above (CadCamera.floor_at). The pointer
-	# on the underside where it overhangs, in under the plate's front edge.
-	_camera.frame(AABB(Vector3(-100, 0, -40), Vector3(200, 40, 120)), 1.0)
-	await _look_level(Vector3(0.25, 0.0, 1.0), 12.0)
-	var aim: Vector2 = _screen(Vector3(70, 24, 15))
+	# Close to the overhang, the eye 9 up and looking up at it: under the
+	# plate's underside (24), over the floor the camera keeps above
+	# (CadCamera.floor_at), so the underside is a band of the screen, not an
+	# edge. The pointer in its middle, in under the plate's front edge.
+	_camera.frame(AABB(Vector3(40, 0, 0), Vector3(60, 40, 60)), 1.0)
+	await _look_level(Vector3(0.25, 0.0, 1.0), 9.0)
+	var aim: Vector2 = _screen(Vector3(70, 24, 20))
 	await _move(aim + Vector2(0, 1))
 	await _move(aim)
 	var aimed: bool = _builder.ghost_place() != null
