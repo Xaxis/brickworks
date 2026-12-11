@@ -82,7 +82,8 @@ build() {
     [ -n "$(find "$lock" -maxdepth 0 -mmin +240 2>/dev/null)" ] && { rm -rf "$lock"; continue; }
     sleep 10
   done
-  trap 'rm -rf "$lock"' EXIT
+  # shellcheck disable=SC2064 # the path now: lock is build()'s own, gone when the trap runs
+  trap "rm -rf '$lock'" EXIT
   rm -f "$SRC"/bin/godot.web.template_release.wasm32*.zip
   local t0=$SECONDS
   # The full-LTO link holds the whole engine at once; heavy's queue can be long behind a release.
