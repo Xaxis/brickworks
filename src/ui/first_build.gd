@@ -469,12 +469,29 @@ class Callout extends Control:
 			if moved.is_equal_approx(out):
 				break
 			out = moved
+		# Where no step back keeps it away (a phone's room squeezed by a sheet
+		# risen over the model), it stands down: drawn clear and taking no
+		# press, its room kept so the card does not change size under the
+		# finger. 23 points from the glow on a phone with Parts open
+		# (first_build_probe at 390).
+		_stand_held(_apart(Rect2(out + within * points, held.size * points), glow) >= need - 0.5)
 		return out
+
+	## Whether the held button is up now ([method _held_away]).
+	var held_up: bool = true
+
+	func _stand_held(up: bool) -> void:
+		if held_up == up:
+			return
+		held_up = up
+		held.modulate.a = 1.0 if up else 0.0
+		held.mouse_filter = Control.MOUSE_FILTER_STOP if up else Control.MOUSE_FILTER_IGNORE
+		held.disabled = not up
 
 	## The held button's box in the HUD, as the card stands now; empty while
 	## it is not shown. For a check.
 	func held_rect() -> Rect2:
-		if held == null or not held.is_visible_in_tree():
+		if held == null or not held.is_visible_in_tree() or not held_up:
 			return Rect2()
 		var within: Vector2 = (get_global_transform().affine_inverse() * held.get_global_transform()).origin
 		return Rect2(position + within * scale.x, held.size * scale.x)
@@ -942,7 +959,8 @@ func controls_by_name() -> Dictionary:
 	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
 			["first_build_share", _share], ["first_build_back", _back]]:
 		var button: Button = named[1]
-		if button.is_visible_in_tree():
+		# Skip stood down where it cannot keep from the glow is not there.
+		if button.is_visible_in_tree() and (button != _skip or _callout.held_up):
 			out[str(named[0])] = button
 	return out
 
