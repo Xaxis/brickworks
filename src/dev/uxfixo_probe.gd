@@ -14,10 +14,11 @@
 ##
 ## #7: the timeline opened on step 1 of the shop showed one 1×1 on a 32×32
 ## plate from across the room. Here the step's new parts are measured on the
-## screen as the timeline opens on step 1 and as Next goes on: framed on what
-## the step adds and what it stands on, the new parts a real share of the
-## view, not a speck; shut, the whole shop is back in view. The Steps tab's
-## first row picture is timed and pictured.
+## screen as the timeline opens on step 1 and as Next goes on: step 1, the
+## plate itself since the shop's steps were put in building order, framed
+## whole; step 2's walls framed on what they add and what they stand on, the
+## new parts a real share of the view, not a speck; shut, the whole shop is
+## back in view. The Steps tab's first row picture is timed and pictured.
 ##
 ## #4: Render showed a black (grey on a phone) box for the whole render and,
 ## on a phone, the shop a third of the picture's width. Here a picture "As
@@ -238,17 +239,32 @@ func _framing(steps: StepsBar) -> void:
 	var first: Instructions.Step = steps.current_step()
 	if not _check("the timeline opens on step 1", first != null and first.number == 1):
 		return
-	var share: float = _share_of_view(first)
-	var box: AABB = _main.call("step_box", first)
-	var whole: Rect2 = _on_screen(box)
 	var room: Rect2 = (_main.get("_camera") as CadCamera).seen_rect()
-	_check("step 1's new part is no speck, nor the whole view: %.1f%% of it (it was about 1%%)"
-		% (share * 100.0), share >= 0.04 and share <= 0.5)
-	_check("framed with what it stands on, which takes the view (%.0f%% across, %.0f%% down)"
+	# Step 1 is the shop's 32×32 plate since its steps were put in building
+	# order (40b3bd6ee, 12-10: they began with a 1×1 in the air). A step that
+	# is the whole footprint is the view, and is framed whole; the measure of
+	# a small step framed with what it stands on is step 2's, the first walls
+	# on that plate. Measured on step 1 still, the plate read as "the whole
+	# view" (67%) on every run since (walkfix, reds12).
+	var share: float = _share_of_view(first)
+	var drawn: Rect2 = _on_screen(_fresh_box(first))
+	_check("step 1, the plate, framed whole: %.0f%% of the view, all of it in sight (%s in %s)"
+		% [share * 100.0, str(drawn), str(room)],
+		share >= 0.5 and room.grow(room.size.x * 0.05).encloses(drawn))
+	await _shot("steps_first")
+	steps.step_forward()
+	await _frames(4)
+	await create_timer(1.5).timeout
+	var second: Instructions.Step = steps.current_step()
+	share = _share_of_view(second)
+	var whole: Rect2 = _on_screen(_main.call("step_box", second))
+	_check("step %d's new parts are no speck, nor the whole view: %.1f%% of it (step 1's 1×1 was about 1%%)"
+		% [second.number if second != null else -1, share * 100.0], share >= 0.04 and share <= 0.5)
+	_check("framed with what they stand on, which takes the view (%.0f%% across, %.0f%% down)"
 		% [whole.size.x / room.size.x * 100.0, whole.size.y / room.size.y * 100.0],
 		maxf(whole.size.x / room.size.x, whole.size.y / room.size.y) >= 0.5)
-	await _shot("steps_first")
-	for _n: int in 20:
+	await _shot("steps_second")
+	for _n: int in 19:
 		steps.step_forward()
 		await _frames(4)
 	await create_timer(1.5).timeout
