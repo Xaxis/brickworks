@@ -273,7 +273,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   its foot. The panel's Style (kept in ShellPrefs wall_style): Brick, the
   default, in the colour in hand (white lintels and frames); Timber frame,
   techlib's half-timber look (lib2.timber_wall: dark posts at corners and
-  between bays of 4-5, sill, rail and head beams, white plaster); or Stone. A
+  between bays of 4-5, sill, rail and head beams, white plaster); or Stone. The
+  three words are a wall's materials, drawn in context "wall" (`HouseKit.LOOK_CONTEXT`,
+  msgctxt "wall"): German Ziegel | Fachwerk | Naturstein, never the part's
+  "Stein" twice (uxaudit9 #2; `tests/test_choice_words.py` holds every `*_WORDS`
+  set to different words in de/fr/es, in its declared context). A
   click on a wall it laid sets a window (60594 + latticed 60607) in that bay
   (the same bays in every style), a door (60596 + 60623) when low down; the
   courses are cut round it and a 1 x 6 lintel laid over it (the next bay's
@@ -877,6 +881,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   Typing filters every command by the words of its name and of its menu
   (each word typed begins a word there, or is inside the name; at three
   letters a word of its tooltip): "same colour", "turn left", "xray".
+  Words are compared lowered with their accents off (`words_of`,
+  `PartWords.plain`): German "stabilitat" finds Stabilität prüfen. Nothing
+  found says so in the language, the typed words in their place ("Kein
+  Befehl und kein Teil hat die Wörter „…“."). In a browser, words that come
+  as text and not as keys (dictation, the emoji picker, a check's
+  keyboard.type of ä) reach the field: `src/boot/shell.html` hands each
+  `beforeinput` insertText on Godot's IME element to Godot as an IME's
+  finished words (uxaudit9 #3: "Stabilität prüfen" came in "Stabilitt
+  prfen"). `palette_flow.mjs`'s German part types it at `?lang=de`, 1024.
   Each row says its key and its menu ("Edit › Select by"); one that cannot
   be used now stays, greyed, saying why (`Shell.why_not`, `Command.needs`),
   and Return runs nothing. Return runs the lit row through `Shell.run`, as

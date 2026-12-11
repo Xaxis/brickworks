@@ -4877,7 +4877,13 @@ plan with Claude as the client.
   you own (`?op=catalog_owned`, signed in, `web/set-page.js`), Open its
   parts in Brickworks (`/app?parts=N`: `cli:set parts probe`), Design with
   these parts (`&assistant=on&brief=`), Build it in 3D and its LDraw
-  model's page, which links back; **Building instructions** on every set
+  model's page, which links back, and its steps on a page of their own as
+  **Step by step in 3D** (`data-steps-page`; a model's page names it so
+  too, `api/share.js` `stepsLink`), so the LEGO Group's are the only thing
+  called instructions (uxaudit9 #8: "Instructions" over "Building
+  instructions", Bauanleitung over Bauanleitungen; `design_flow.mjs
+  --only=setlabels` fails two places a set's side goes sharing a word, at
+  1280 and 390 in English and 1024 in de/fr/es); **Building instructions** on every set
   with parts (sitefixB, `api/_sets.js` `instructionsHtml`,
   `p.set-instructions` after the ways in and the keep bar): lego.com's
   `/service/building-instructions/<digits>` first (left out for a number
