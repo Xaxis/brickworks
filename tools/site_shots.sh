@@ -56,6 +56,15 @@ step() {
 for cut in desktop phone; do
   step "hero-$cut" python3 tools/site/hero_capture.py --only="$cut" --snapshot="$snap" --sheets="$run/sheets"
 done
+# And in each of the studio's languages, for the home's copies: /de's loop is
+# the studio in German (uxaudit9 #9).
+for po in locale/*.po; do
+  lang="$(basename "$po" .po)"
+  for cut in desktop phone; do
+    step "hero-$lang-$cut" python3 tools/site/hero_capture.py --only="$cut" --lang="$lang" --snapshot="$snap" \
+      --sheets="$run/sheets/$lang"
+  done
+done
 # Its cuts: a cut the app cannot yet play as a selling clip waits under "held",
 # untaken (the orrery's Simulate did, 12-07, until its stop check was quick).
 for cut in $(python3 -c 'import json; print(*json.load(open("tools/site/compare_capture.json"))["cuts"])'); do

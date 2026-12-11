@@ -13,6 +13,16 @@
                                                15th frame, to look at before it ships
     tools/site/hero_capture.py --check         say whether web/img/hero has every file
                                                the page names, each under its size
+    tools/site/hero_capture.py --lang=de       the loop of the studio in German, for /de:
+                                               its files in web/img/hero/de/, its record
+                                               under the record's "languages"
+
+Each language's copy of the home plays the studio in its own language
+(uxaudit9 #9: /de's words were all German while the studio beside them said
+File, Edit and "Search commands and parts"). A --lang run plays the same plan
+in a studio started with --lang= and is refused unless the words it drew were
+that language's; tools/site_lang.py points the copy's poster, its loop
+(#hero-loop's data-loop, which web/landing.js plays) and its cues at them.
 
 The owner, 2026-11-26: the hero a signed-out visitor sees should be "an
 animated screenshot of the actual studio so people immediately know what
@@ -104,6 +114,43 @@ REFUSED = [
 ]
 
 
+# A loop in another language: at least this many of the words it drew are
+# that language's own (the probe notes each drawn translation as "Label (de)").
+SAID_IN_LANGUAGE = 10
+
+
+def languages() -> list[str]:
+    """The studio's languages besides English: those with a locale/<code>.po."""
+    return sorted(p.stem for p in (ROOT / "locale").glob("*.po"))
+
+
+def _po_lines(code: str) -> list[tuple[str, str]]:
+    """[msgid, msgstr] of locale/<code>.po's one-line entries (a status line is one)."""
+    text = (ROOT / "locale" / f"{code}.po").read_text(encoding="utf-8")
+    found = re.findall(r'^msgid "((?:[^"\\]|\\.)+)"\nmsgstr "((?:[^"\\]|\\.)+)"$', text, re.M)
+    return [(a.replace('\\"', '"'), b.replace('\\"', '"')) for a, b in found]
+
+
+def refusals(code: str = "") -> list[tuple[str, str]]:
+    """REFUSED, and in [code]'s loop each of its own lines for words REFUSED
+    names: "Wird gespeichert…" is a save at work as "Saving…" is. A line's
+    places (%s, %d) take any words; its "…" may be cut."""
+    out = list(REFUSED)
+    if not code:
+        return out
+    for english, said in _po_lines(code):
+        for pattern, why in REFUSED:
+            if pattern.startswith(r"/") or why.startswith("the session") or why == "a share done":
+                continue
+            if re.search(pattern, english):
+                pieces = re.split(r"%[sd]", said.rstrip("…").strip().replace("%%", "%"))
+                words = ".*?".join(re.escape(piece) for piece in pieces)
+                if len(said) >= 4:
+                    out.append((words, f"{why} ({code}: {english!r})"))
+                break
+    return out
+
+
 @dataclass(frozen=True)
 class Still:
     """A frame of a still segment: [path] covering the cut, [zoom] times."""
@@ -143,24 +190,32 @@ def still_frames(path: Path, seconds: float, push: float) -> list[Still]:
     return [Still(path, 1.0 + (push - 1.0) * ease(i / (count - 1))) for i in range(count)]
 
 
-def refused(cut_dir: Path, allowed: tuple = ()) -> list[str]:
+def refused(cut_dir: Path, allowed: tuple = (), lang: str = "") -> list[str]:
     """What the probe saw in [cut_dir]'s recorded frames that the loop must
     never show, each as "segment, frame n: why: the words"; and a cut with no
     record of its words is refused whole, as one that was never looked at.
     [allowed]: the whys a cut's plan says are its subject ("words_ok": the
     compare page's gear train shows each planet's year within 0.35%, a
-    figure, not a share of work done)."""
+    figure, not a share of work done). In a loop of [lang], its own words for
+    those too, and the loop itself unless it drew that language's words
+    (a studio that came up in English for /de)."""
     file = cut_dir / "texts.json"
     if not file.exists():
         return [f"{cut_dir.name}: no texts.json, so its words were never looked at"]
     seen = json.loads(file.read_text()).get("segments", {})
     out = []
+    said_in = 0
+    patterns = refusals(lang)
     for segment, rows in seen.items():
         for frame, kind, words in rows:
-            for pattern, why in REFUSED:
-                if why not in allowed and re.search(pattern, words):
+            said_in += kind.endswith(f"({lang})") if lang else 0
+            for pattern, why in patterns:
+                if why.split(" (")[0] not in allowed and re.search(pattern, words):
                     out.append(f"{segment}, frame {frame}: {why} ({kind}): {words!r}")
                     break
+    if lang and said_in < SAID_IN_LANGUAGE:
+        out.append(f"{cut_dir.name}: {said_in} of its words drawn in {lang}, under {SAID_IN_LANGUAGE}: "
+                   "the studio was not in that language")
     return out
 
 
@@ -306,12 +361,14 @@ def sheets(video: Path, name: str, seconds: float, into: Path) -> list[Path]:
     return made
 
 
-def run_probe(frames: Path, only: list[str], plan: Path, where: Path = ROOT) -> None:
+def run_probe(frames: Path, only: list[str], plan: Path, where: Path = ROOT, lang: str = "") -> None:
     """The probe, in [where]: this checkout, or a locked snapshot of it
-    (tools/site_shots.sh plays every picture in one)."""
+    (tools/site_shots.sh plays every picture in one); the studio in [lang]."""
     args = ["bash", "tools/probe.sh", "hero_capture_probe", "--", f"--frames={frames}"]
     if only:
         args.append("--only=" + ",".join(only))
+    if lang:
+        args.append(f"--lang={lang}")
     if plan.resolve() != PLAN or where != ROOT:
         args.append(f"--plan={plan.resolve()}")
     code = subprocess.run(args, cwd=where).returncode
@@ -324,9 +381,7 @@ def write_page(record: dict) -> bool:
     text = PAGE.read_text()
     new = text
     for name, cut in record["cuts"].items():
-        words = ",".join(f"{t:g}:{w}" for t, w in cut["cues"])
-        value = f'{cut["seconds"]:g};{words}'
-        new = re.sub(rf'data-cues-{name}="[^"]*"', f'data-cues-{name}="{value}"', new)
+        new = re.sub(rf'data-cues-{name}="[^"]*"', f'data-cues-{name}="{cues_value(cut)}"', new)
     if new != text:
         PAGE.write_text(new)
         return True
@@ -337,26 +392,53 @@ def most_bytes(plan_cut: dict, codec: str) -> int:
     return min(BYTES, int(plan_cut.get("bytes", {}).get(codec, BYTES)))
 
 
+def cues_value(cut: dict) -> str:
+    """#hero-loop's data-cues-* for a cut of the record: its seconds, then each caption's start."""
+    words = ",".join(f"{t:g}:{w}" for t, w in cut["cues"])
+    return f'{cut["seconds"]:g};{words}'
+
+
 def check(out: Path, plan: dict) -> int:
+    """Every file the record names, each under its bytes, and each page's cues
+    the record's: the English page's, and each language's copy, whose loop
+    (data-loop) is its own language's (uxaudit9 #9)."""
     bad = 0
     record = json.loads(RECORD.read_text())
-    for name, cut in record["cuts"].items():
-        plan_cut = plan["cuts"].get(name, {})
-        for file in cut["files"]:
-            path = out / file
-            codec = "av1" if ".av1." in file else "h264"
-            if not path.exists():
-                print(f"hero_capture: {path} is missing")
+    pages = [("", out, record["cuts"], PAGE)]
+    for code in languages():
+        own = record.get("languages", {}).get(code)
+        if own is None:
+            print(f"hero_capture: no loop in {code} (tools/site/hero_capture.py --lang={code})")
+            bad += 1
+            continue
+        pages.append((code, out / code, own["cuts"], ROOT / "web" / code / "index.html"))
+    for code, folder, cuts, page in pages:
+        text = page.read_text(encoding="utf-8") if page.exists() else ""
+        for name, cut in cuts.items():
+            plan_cut = plan["cuts"].get(name, {})
+            for file in cut["files"]:
+                path = folder / file
+                codec = "av1" if ".av1." in file else "h264"
+                if not path.exists():
+                    print(f"hero_capture: {path} is missing")
+                    bad += 1
+                elif path.suffix == ".mp4" and path.stat().st_size > most_bytes(plan_cut, codec):
+                    print(f"hero_capture: {path} is {path.stat().st_size} bytes, over {most_bytes(plan_cut, codec)}")
+                    bad += 1
+            if f'data-cues-{name}="{cues_value(cut)}"' not in text:
+                print(f"hero_capture: {page.relative_to(ROOT)}'s data-cues-{name} is not the record's")
                 bad += 1
-            elif path.suffix == ".mp4" and path.stat().st_size > most_bytes(plan_cut, codec):
-                print(f"hero_capture: {path} is {path.stat().st_size} bytes, over {most_bytes(plan_cut, codec)}")
-                bad += 1
-        words = ",".join(f"{t:g}:{w}" for t, w in cut["cues"])
-        if f'data-cues-{name}="{cut["seconds"]:g};{words}"' not in PAGE.read_text():
-            print(f"hero_capture: web/index.html's data-cues-{name} is not the record's")
+        if f'data-loop="{loop_at(code)}"' not in text:
+            print(f"hero_capture: {page.relative_to(ROOT)}'s loop is not {loop_at(code)}")
             bad += 1
     print("hero_capture: " + ("ok" if not bad else f"{bad} wrong"))
     return 1 if bad else 0
+
+
+def loop_at(code: str = "") -> str:
+    """Where a page's loop and poster are, by its language, as #hero-loop's
+    data-loop says it: /img/hero/studio, /img/hero/de/studio."""
+    return f"/img/hero/{code}/studio" if code else "/img/hero/studio"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -368,12 +450,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sheets", type=Path)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--snapshot", type=Path)
+    parser.add_argument("--lang", default="")
     a = parser.parse_args(argv)
     plan = json.loads(a.plan.read_text())
     # Another plan (tools/site/compare_capture.json, the compare page's clips)
     # says its own folder and names: "into" and "files" ("compare-{cut}").
     home = a.plan.resolve() == PLAN
-    into = OUT if home else ROOT / plan.get("into", "web/img")
+    if a.lang and (not home or a.lang not in languages()):
+        raise SystemExit(f"hero_capture: --lang is the home's loop in one of {', '.join(languages())}")
+    into = (OUT / a.lang if a.lang else OUT) if home else ROOT / plan.get("into", "web/img")
     named = plan.get("files", "studio-{cut}")
     a.out = a.out or into
     if a.check:
@@ -384,7 +469,7 @@ def main(argv: list[str] | None = None) -> int:
     frames = a.frames
     if frames is None:
         frames = Path(tempfile.mkdtemp(prefix="hero_capture."))
-        run_probe(frames, only, a.plan, a.snapshot.resolve() if a.snapshot else ROOT)
+        run_probe(frames, only, a.plan, a.snapshot.resolve() if a.snapshot else ROOT, a.lang)
     names = [name for name in plan["cuts"] if not only or name in only]
     # Every cut looked at before any is encoded: a refused word in one
     # refuses the run, and the files already in web/img/hero stay as they are.
@@ -392,7 +477,9 @@ def main(argv: list[str] | None = None) -> int:
         told = json.loads((frames / name / "cut.json").read_text())
         if not told.get("ok"):
             raise SystemExit(f"hero_capture: {name} was not recorded: {told.get('why')}")
-        wrong = refused(frames / name, tuple(plan["cuts"][name].get("words_ok", [])))
+        if told.get("lang", "en") != (a.lang or "en"):
+            raise SystemExit(f"hero_capture: {name} was recorded in {told.get('lang', 'en')}, not {a.lang or 'en'}")
+        wrong = refused(frames / name, tuple(plan["cuts"][name].get("words_ok", [])), a.lang)
         if wrong:
             # A status line held for 400 frames is one fault: the first ten, and a count.
             for line in wrong[:10]:
@@ -401,7 +488,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"hero_capture: and {len(wrong) - 10} more", file=sys.stderr)
             raise SystemExit(f"hero_capture: {name} is refused: it shows {len(wrong)} thing(s) a loop must not")
     a.out.mkdir(parents=True, exist_ok=True)
-    record = json.loads(RECORD.read_text()) if RECORD.exists() else {"cuts": {}}
+    whole = json.loads(RECORD.read_text()) if RECORD.exists() else {"cuts": {}}
+    # A language's loop is kept in the record under its code; the English one at its top.
+    record = whole.setdefault("languages", {}).setdefault(a.lang, {"cuts": {}}) if a.lang else whole
     for name in names:
         plan_cut = plan["cuts"][name]
         told = json.loads((frames / name / "cut.json").read_text())
@@ -434,13 +523,15 @@ def main(argv: list[str] | None = None) -> int:
         record["cuts"][name] = {"size": list(size), "seconds": round(seconds, 2), "cues": cues,
                                 "files": sorted(files)}
         print(f"hero_capture: {name}'s captions {cues}")
-    if a.out.resolve() != OUT or not home:
+    if a.out.resolve() != into or not home:
         # A trial elsewhere, or another plan's clips: the files alone, the
         # home page and its record as they were.
         return 0
     RECORD.parent.mkdir(parents=True, exist_ok=True)
-    RECORD.write_text(json.dumps(record, indent="\t") + "\n")
-    if write_page(record):
+    RECORD.write_text(json.dumps(whole, indent="\t") + "\n")
+    if a.lang:
+        print(f"hero_capture: the {a.lang} loop is recorded; run tools/site_lang.py for web/{a.lang}/index.html")
+    elif write_page(record):
         print("hero_capture: web/index.html's cues written; run tools/site_lang.py for the language copies")
     return 0
 
