@@ -107,7 +107,10 @@ static var _kept: int = -1
 static func keys() -> Dictionary:
 	if not _keys_read:
 		_keys_read = true
-		var parsed: Variant = JSON.parse_string(KeyStore.read(KEY_FILE))
+		# None kept is nothing to read: parsed, "" printed "Parse JSON failed"
+		# at every first Settings of a builder with no keys (reds21).
+		var text: String = KeyStore.read(KEY_FILE)
+		var parsed: Variant = JSON.parse_string(text) if not text.is_empty() else null
 		_keys = parsed if parsed is Dictionary and problem_with(parsed).is_empty() else {}
 	return _keys
 
