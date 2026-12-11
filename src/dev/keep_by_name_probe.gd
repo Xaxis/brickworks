@@ -220,6 +220,8 @@ func _run() -> void:
 	await _settle()
 	await _build(KeepByName.PARTS, aim, phone)
 	var fifth: bool = await _until(func() -> bool: return int(keeper.get("kept_count")) >= 5, KeepByName.STILL_S + 10.0)
+	_check(not StorageKeep._asked,
+		"five builds kept, guest and signed in: the browser never asked to keep storage (StorageKeep.ask, Firefox's prompt)")
 	_check(fifth and store.title == KeepByName.NAME + " 5" and sent.has(KeepByName.NAME + " 5")
 		and Notices.items().is_empty(),
 		"a fifth build kept as \"%s\" and sent too; Share it, put away, stays gone (%s)" % [store.title, _notice_ids()])
@@ -235,6 +237,11 @@ func _run() -> void:
 	_check(store.title == ModelStore.UNTITLED and int(keeper.get("kept_count")) == 5,
 		"a run of the command line (the store keeps nothing): left Untitled (%s, kept %d)"
 		% [store.title, int(keeper.get("kept_count"))])
+	# And a person's own Save still asks the browser, as before: the check
+	# above is not one that nothing could fail.
+	var asked_before: bool = StorageKeep._asked
+	store.save_as("Saved by hand")
+	_check(not asked_before and StorageKeep._asked, "a person's own Save asks the browser to keep storage, as before")
 	_finish()
 
 

@@ -98,9 +98,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   and `PROBE_SIZE=390x844` (windowed): a stranger's eight parts kept as "My
   build" (bar, file, status, keep offer in the bell, nothing unsaved); two
   more kept again (file holds ten); signed in, a new model kept as "My build
-  2" with Share it offered; keep_for_probe off keeps nothing; builds 2 and 3 kept as their own models (first file untouched), all three pictured in File › Open and Welcome back, the offer one bell line never over the model and gone for good once put away, no storage ask (26 checks). In a browser,
+  2" with Share it offered; keep_for_probe off keeps nothing; builds 2 and 3 kept as their own models (first file untouched), all three pictured in File › Open and Welcome back, the offer one bell line never over the model and gone for good once put away, the browser never asked to keep storage by five keeps while a person's own Save still asks (28 checks). In a browser,
   bench/results/loop1-2026-12-11/walk.mjs (ana/ben/cy) on a local export with
-  the relay; keepacct.mjs there: a signed-in person's two kept builds reach the account as two models.
+  the relay; keepacct.mjs there: a signed-in person's two kept builds reach the account as two models; persist_check.mjs: navigator.storage.persist() (Firefox's prompt) never called by a keep or the next start, called by a person's Ctrl+S.
 - `working model that could not open` (`ModelStore.restore`,
   `src/ui/restore_notice.gd`): at start-up a working model none of whose parts
   can be had (not in this build's catalogue, or not LDraw) is kept as it was,
