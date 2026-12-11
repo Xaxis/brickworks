@@ -93,7 +93,7 @@ func build() -> void:
 		_search.placeholder_text = tr("Find a colour by name or number")
 		_search.clear_button_enabled = true
 		_search.text_changed.connect(find)
-		_search.text_submitted.connect(func(_t: String) -> void: take_first())
+		_search.text_submitted.connect(_entered)
 		add_child(_search)
 	if only_made != null:
 		var mirror := CheckBox.new()
@@ -137,6 +137,20 @@ func take_first() -> void:
 		_pick(_listed[0])
 
 
+## Enter in its search: the first colour the words name taken, and the search
+## emptied, so the next name typed (Shift+C, then the name) is that name
+## alone. The picker in the Parts panel stays as a colour is taken, and kept
+## the words: a builder reading colours off a parts list typed "dark gray"
+## after "light grey" and found nothing (reds20). Words that name nothing
+## stay, to be put right.
+func _entered(_text: String) -> void:
+	if _listed.is_empty():
+		return
+	take_first()
+	if is_instance_valid(_search) and not _search.text.is_empty():
+		_search.clear()
+
+
 ## The colours listed, in order (the first is what Enter takes).
 func listed() -> Array[int]:
 	return _listed
@@ -150,6 +164,9 @@ func search_field() -> LineEdit:
 func focus_search() -> void:
 	if _search != null and _search.is_inside_tree():
 		_search.grab_focus()
+		# What it says chosen, so the next words replace it (as Ctrl+F in
+		# the Library does): words left by an Escape were typed after.
+		_search.select_all()
 
 
 ## The swatch of [param code] in sight (the groups' first, a part's colours
