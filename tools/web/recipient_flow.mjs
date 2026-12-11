@@ -356,6 +356,12 @@ async function recipient(side) {
   const copied = await until(page, () => (window.brickworksShare || {}).copied?.made ? window.brickworksShare : null, 30);
   r.steps.copy_s = seconds(Date.now() - t1);
   r.presses_to_copy = r.presses.length;
+  // Ready to change: the copy's first acts in sight (a bar of the frame at a desk, a line of the strip on a
+  // phone), pictured as the person sees the studio say what to do.
+  const ready = await until(page, () => (window.brickworksShare || {}).acts?.in_sight || null, 20);
+  r.steps.ready_s = seconds(Date.now() - t1);
+  await page.waitForTimeout(800);
+  await shot(page, ready ? "studio-ready" : "studio-no-acts");
   const studio = await page.evaluate(() => ({ said: (window.brickworksState || {}).said || "", acts: (window.brickworksShare || {}).acts || {},
     title: (window.brickworksShare || {}).title, from: (window.brickworksShare || {}).copied?.from,
     account: (window.brickworksAccount || {}).state, url: location.pathname + location.search })).catch(() => ({}));
@@ -504,7 +510,7 @@ results.load = `${loadavg()[0].toFixed(0)} on ${cpus().length} cores`;
 writeFileSync(path.join(out, "results.json"), `${JSON.stringify(results, null, 1)}\n`);
 for (const [side, r] of Object.entries(results.sides)) {
   console.log(`${side}: ${r.presses_to_copy} presses to the copy, ${r.presses_total} to their own link; page ${r.steps.page?.picture_ms} ms, `
-    + `copy ${r.steps.copy_s} s, change ${r.steps.change?.s} s, kept ${r.steps.keep?.by} ${r.steps.keep?.s} s, share ${r.steps.share?.s} s`);
+    + `copy ${r.steps.copy_s} s, ready ${r.steps.ready_s} s, turning ${r.steps.page?.turning_ms} ms, change ${r.steps.change?.s} s, kept ${r.steps.keep?.by} ${r.steps.keep?.s} s, share ${r.steps.share?.s} s`);
 }
 console.log(failed ? `${failed} FAILED` : "recipient_flow: from the chat to their own link");
 process.exit(failed ? 1 : 0);
