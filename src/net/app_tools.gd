@@ -967,6 +967,9 @@ func definitions() -> Array:
 				+ "targets= ({name: period}). It names a locked train's meshes and the free and "
 				+ "floating parts by number, and weighs the balance over the whole cycle: the "
 				+ "worst frame, the arm furthest past the base's edge, a picture of it there. "
+				+ "Where parts meet is checked over the cycle, or over turns= turns of the "
+				+ "reference when that is more (parts carried round at two rates can meet only "
+				+ "on a later turn). "
 				+ "record=true also renders turns= turns of the reference (1) in frames= frames "
 				+ "(24) as a WebP and an MP4 where Render saves, as a job (job gives the result). "
 				+ "program= sets the program for the model's motors (kept in its file; undo takes "
@@ -991,7 +994,7 @@ func definitions() -> Array:
 				"targets": {"type": "object", "description": "name -> the period wanted, in the reference's turns",
 					"additionalProperties": {"type": "number"}},
 				"frames": {"type": "integer", "description": "frames in a recording, 2 to 240; 24 when omitted"},
-				"turns": {"type": "number", "description": "turns of the reference (or the driver) a recording covers; 1 when omitted"},
+				"turns": {"type": "number", "description": "turns of the reference (or the driver) a recording covers, 1 when omitted; where parts meet is checked over this many when it is more than the cycle"},
 				"record": {"type": "boolean"},
 				"program": {"type": "string", "description": "the program for the model's motors, its lines joined by \\n, set and run at once; \"\" takes it out"},
 				"power": {"type": "string", "enum": ["on", "off"], "description": "every battery box, IR receiver, pole reverser and hub switched on or off before it turns; not given, what the driver's cable reaches is switched on where it is off, as Play does"},

@@ -852,6 +852,18 @@ async function withYourClaude(page, context, { label, stem, phone, width }) {
 }
 
 const browser = await launch({ signedOut: true });
+// On the stand-in, no service worker: at a secure origin (STAND_IN_ORIGIN=
+// https://design.test) the first page registers the site's worker, and from
+// then on it answers each page. Its own fetch is the browser's, which this
+// context's routes never see, so design.test is unreachable to it and every
+// reload or #comments came back as the offline page (reds16: 42 FAIL; "the
+// assistant off/on", "visited (page.focus timeout)", "#comments opens on
+// comments"). A deployment's worker reaches its own network, and the page is
+// what this flow judges; homescreen_flow judges the worker.
+if (!remote) {
+  const made = browser.newContext.bind(browser);
+  browser.newContext = (options = {}) => made({ serviceWorkers: "block", ...options });
+}
 const errors = [];
 try {
   for (const one of PAGES) {

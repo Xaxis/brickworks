@@ -440,6 +440,17 @@ func _step_button(command: String, words: String) -> Button:
 	return button
 
 
+## Another language chosen: the card worked out again. The part's name
+## (PartWords.shown) and its size are said in the language as the card is
+## worked out, and it is worked out only when the selection changes, so a part
+## selected across a change of language kept the last one's name: "Stein 2×4"
+## in French (reds16, languages_probe).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_shown_for = ""
+		refresh.call_deferred()
+
+
 ## Shown again for the selection as it is now, while it is in sight.
 func refresh() -> void:
 	if shell == null or not is_visible_in_tree():
