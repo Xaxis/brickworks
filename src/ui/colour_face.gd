@@ -29,6 +29,20 @@ const F := PartLibrary.BrickColor.Finish
 ## design tool shows what is behind a colour with alpha.
 const CHECK_LIGHT := Color(0.97, 0.97, 0.98)
 const CHECK_DARK := Color(0.78, 0.79, 0.81)
+## The meta a colour's picture carries, the colour it shows: the swatches
+## (PartsDock.swatch_icon), a menu row's (the right-click menu's Paint) and a
+## check's keyed rows. Whatever tints its pictures with its words' ink leaves
+## one with it as it is: a button by its role (ColourOption, ColourButton,
+## SwatchButton, white), a menu by BwMenu.tint. Tinted, the light theme's ink
+## drew "Red" beside a square of RGB 12, 0, 0 (uxaudit10 #8).
+const MARK := &"colour_shown"
+
+
+## [param texture] marked as the picture of [param colour] ([constant MARK]),
+## given back.
+static func marked(texture: Texture2D, colour: Color) -> Texture2D:
+	texture.set_meta(MARK, colour)
+	return texture
 
 
 ## [param colour]'s face in a box [param across] wide, from its top left:

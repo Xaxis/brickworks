@@ -2032,6 +2032,9 @@ func _swatch(colour: PartLibrary.BrickColor, tall: float) -> ImageTexture:
 	var pixels: int = maxi(roundi(tall * Icons.density(model_area)), 1)
 	var texture := ImageTexture.create_from_image(ColourFace.picture(colour, pixels))
 	texture.set_size_override(Vector2i(roundi(tall), roundi(tall)))
+	# As it is, never in the menu's tint (BwMenu.tint): tinted, the light
+	# theme's ink drew the colour in hand near black.
+	ColourFace.marked(texture, colour.shown)
 	return texture
 
 

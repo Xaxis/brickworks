@@ -24,6 +24,10 @@
 ##            smooth: anti-aliasing off, softened over under a pixel as the
 ##            window draws it, or fewer sides to a corner than BwTheme.smooth
 ##            gives its radius at this density
+##   chip     a colour's picture (ColourFace.MARK: a colour drop-down's chip,
+##            a swatch, the right-click menu's Paint) tinted: its button's
+##            icon colour for its state, or its menu row's, not white, so the
+##            light theme's ink drew "Red" beside a black square (uxaudit10 #8)
 ##
 ## Each fault is counted once (a box by its resource, a control by its path)
 ## and named; the last line is the count. 0 is the bar.
@@ -38,7 +42,8 @@ extends "res://src/dev/uxaudit_probe.gd"
 
 ## Every fault by its key, once: {key: {"check", "where", "what"}}.
 var _faults: Dictionary = {}
-var _by_check: Dictionary = {"border": 0, "height": 0, "padding": 0, "gap": 0, "corner": 0}
+var _by_check: Dictionary = {"border": 0, "height": 0, "padding": 0, "gap": 0, "corner": 0, "chip": 0}
+var _read_chips: int = 0
 var _read_boxes: int = 0
 var _read_buttons: int = 0
 var _read_words: int = 0
@@ -100,11 +105,47 @@ func _measure(scope: Node, where: String) -> void:
 	for window: Window in windows:
 		if window is PopupMenu and window.visible:
 			_menu_boxes(window as PopupMenu, where)
+			_menu_chips(window as PopupMenu, where)
 	for control: Control in controls:
 		_boxes_of(control, where)
 		_height_of(control, where)
 		_gaps_of(control, where)
+		_chip_of(control, where)
 	await _words_of(controls, where)
+
+
+# -- a colour's picture --------------------------------------------------------
+
+
+## [param control]'s picture, where it is a colour's (ColourFace.MARK; an
+## OptionButton's is its chosen row's), drawn as it is: its icon colour for
+## the state it is in white.
+func _chip_of(control: Control, where: String) -> void:
+	var button := control as Button
+	if button == null or button.icon == null or not button.icon.has_meta(&"colour_shown"):
+		return
+	_read_chips += 1
+	var item: StringName = &"icon_disabled_color" if button.disabled else &"icon_normal_color"
+	var tint: Color = button.get_theme_color(item)
+	if minf(tint.r, minf(tint.g, tint.b)) < 0.99:
+		var shown: Color = button.icon.get_meta(&"colour_shown")
+		_fault("chip", "own:%s" % _path(button), where, "%s (%s): the picture of %s tinted %s, drawn as %s" % [
+			_path(button).right(56), _role(button), shown.to_html(false), tint.to_html(false),
+			(shown * tint).to_html(false)])
+
+
+## Each row of [param menu] whose picture is a colour's drawn as it is.
+func _menu_chips(menu: PopupMenu, where: String) -> void:
+	for index: int in menu.item_count:
+		var icon: Texture2D = menu.get_item_icon(index)
+		if icon == null or not icon.has_meta(&"colour_shown"):
+			continue
+		_read_chips += 1
+		var tint: Color = menu.get_item_icon_modulate(index)
+		if minf(tint.r, minf(tint.g, tint.b)) < 0.99:
+			_fault("chip", "menu:%s:%d" % [menu.name, index], where, "%s row %d \"%s\": the picture of %s tinted %s"
+				% [menu.name, index, menu.get_item_text(index), (icon.get_meta(&"colour_shown") as Color).to_html(false),
+				tint.to_html(false)])
 
 
 func _on_screen(control: Control) -> bool:
@@ -730,10 +771,11 @@ func _report() -> void:
 	file.store_string(JSON.stringify({"counts": _by_check, "faults": rows}, " "))
 	file.close()
 	print("")
-	print("  read %d boxes, %d heights, %d buttons' words, %d gaps" % [_read_boxes, _read_buttons, _read_words,
-		_read_gaps])
-	print("lookrules: %d off the rules (border %d, height %d, padding %d, gap %d, corner %d)" % [_faults.size(),
-		_by_check["border"], _by_check["height"], _by_check["padding"], _by_check["gap"], _by_check["corner"]])
+	print("  read %d boxes, %d heights, %d buttons' words, %d gaps, %d colours' pictures" % [_read_boxes,
+		_read_buttons, _read_words, _read_gaps, _read_chips])
+	print("lookrules: %d off the rules (border %d, height %d, padding %d, gap %d, corner %d, chip %d)" % [
+		_faults.size(), _by_check["border"], _by_check["height"], _by_check["padding"], _by_check["gap"],
+		_by_check["corner"], _by_check["chip"]])
 	print("  %s  lookrules: %s" % ["ok  " if _faults.is_empty() else "FAIL", "0 faults" if _faults.is_empty()
 		else "%d faults (%s)" % [_faults.size(), _out.path_join("lookrules.json")]])
 	if _opened == 0:

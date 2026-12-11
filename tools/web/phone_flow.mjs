@@ -40,12 +40,16 @@
 //      desktop's right-click menu.
 //  11. More: every menu's commands.
 //  12. The Wall tool from More: its panel's looks, height and words (uxaudit9 #2).
+//  13. My collection from More: a sheet, one control to a line (uxaudit10 #10).
+//  14. Welcome back (/app?start, the house kept here): a sheet, its title beside
+//      a 44-point x, New model and Open… at its foot (uxaudit10 #10).
 //
 // At every one of those the app is asked (window.brickworksAskPhone) for
 // every target a finger has on the screen and every line of text, in points:
 // no target under 44 on either side, no text under 12, nothing off the
 // screen. Pictures of each go to --out, <size>_<n>_<what>.png, to look at.
 import { askApp, clickStill, launch, START_MS } from "./browser.mjs";
+import { canSignIn, signInContext } from "./session.mjs";
 import { mkdirSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -555,6 +559,68 @@ try {
       const walled = await until((now) => (now.house || {}).tool === "wall", 15);
       check(`Wall is on (${((walled || {}).house || {}).tool || "no tool"})`, ((walled || {}).house || {}).tool === "wall");
       await audit("wall_tool");
+    }
+
+    // 13. My collection from More: the design system's sheet, its fields one to a line and every target a
+    // finger's (uxaudit10 #10: the desk's row wrapped where it fell, Add small at the left).
+    if (!(await sheetNow()).more) await press("phone_more");
+    for (let n = 0; n < 20 && !(await sheetNow()).more; n++) await page.waitForTimeout(250);
+    const collectionRow = await moreRow("collection");
+    if (check(`More holds My collection (${collectionRow ? "phone_row_collection" : "none"})`, Boolean(collectionRow))) {
+      await tap(collectionRow);
+      const more = (await controls()).phone_sheet_more_done;
+      if (more) await tap(more);
+      const typed = await where("collection_sets", 20);
+      check(`My collection is up (${typed ? "its set field in sight" : "no set field"})`, Boolean(typed));
+      await audit("collection");
+    }
+
+    // 14. Welcome back, as a returning builder's start shows it on their phone (signed in as the checks'
+    // shared account, /app?start): a sheet with its title beside a finger's x, New model and Open… at its
+    // foot (uxaudit10 #10: the buttons and an 8-point x over its own title). Signed out with nothing kept
+    // here a start is the first visit's card, and a check's browser keeps nothing by a name (keep_wanted).
+    // A new visit, not this tab's reload: the tab's own model coming back put the start away again.
+    if (check(`this machine can sign a check in for Welcome back (.env sourced)`, canSignIn())) {
+      await signInContext(context);
+    }
+    await context.addInitScript(() => {
+      try { if (/[?&]start\b/.test(location.search)) sessionStorage.clear(); } catch {}
+    });
+    await page.goto(`${first}${first.includes("?") ? "&" : "?"}start`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    const back = await until((now) => Boolean((now.studio_start || {}).shown), 180);
+    if (check(`Welcome back is up for a returning visitor (${(back.studio_start || {}).title || "not shown"})`,
+      Boolean((back.studio_start || {}).shown))) {
+      await page.waitForTimeout(3000);
+      const here = await controls();
+      const close = here.start_close;
+      const made = here.start_new;
+      check(`Welcome back: its x a finger's (${close ? `${close.w}x${close.h}` : "none"}) at the head, above New model `
+        + `(${made ? `at ${made.y}` : "none"})`, Boolean(close) && close.w >= 44 && close.h >= 44
+        && Boolean(made) && made.y > close.y);
+      // Its own targets and words, as audit() judges a screen's: the bar behind its scrim is the
+      // studio's, judged at the other steps.
+      const told = await askApp(page, "Phone");
+      await picture("welcome_back");
+      const still = Boolean(((await state()).studio_start || {}).shown);
+      const mine = (told ? told.targets : []).filter((t) => String(t.name).startsWith("StudioStart"));
+      const words = (told ? told.texts : []).filter((t) => String(t.name).startsWith("StudioStart"));
+      const small = mine.filter((t) => t.box[2] < 44 || t.box[3] < 44);
+      const tiny = words.filter((t) => t.px < 12);
+      const off = mine.concat(words).filter((t) => t.off);
+      check(`welcome_back: still up as it is judged`, still);
+      check(`welcome_back: ${mine.length} targets, none under 44 points`
+        + (small.length ? ` (${small.slice(0, 4).map((t) => `${t.name} ${t.box[2]}x${t.box[3]}`).join("; ")})` : ""),
+        mine.length > 0 && small.length === 0);
+      check(`welcome_back: ${words.length} lines of text, none under 12 points`
+        + (tiny.length ? ` (${tiny.slice(0, 4).map((t) => `"${t.text}" ${t.px}`).join("; ")})` : ""), tiny.length === 0);
+      check(`welcome_back: nothing of it off the screen`
+        + (off.length ? ` (${off.slice(0, 4).map((t) => `${t.name} at ${t.box}`).join("; ")})` : ""), off.length === 0);
+      // In front, as a finger finds it: its x tapped puts it away. Laid out under something else, the
+      // app still says it is up and its controls are named, so the tap is the proof.
+      if (close) await tap(close);
+      const gone = await until((now) => !(now.studio_start || {}).shown, 15);
+      check(`welcome_back: a tap on its x puts it away (${(gone.studio_start || {}).shown ? "still up" : "gone"})`,
+        Boolean(close) && !(gone.studio_start || {}).shown);
     }
 
     check(`no script errors (${errors.length}${errors.length ? `: ${errors[0]}` : ""})`, errors.length === 0);

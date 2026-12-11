@@ -254,6 +254,16 @@ for (const [width, height, ratio, wanted, share, pointer] of CASES) {
   console.log(`        ${label}: up in ${waited} s`);
   await context.close();
 }
+// A tool's panel open in the right column, at the narrowest desktop that has
+// one: Simulate on the orrery, played, at 1024 x 768 (uxaudit10 #7: its table's
+// Error, its speed and its hint ran past the window's right edge, the
+// frame's measures taken only on each size's first screen). Not --quick or
+// --phones: a full run's.
+if (!args.quick && !args.phones) {
+  const ok = await simulateFits(browser, 1024, 768);
+  if (ok === null) unstarted++;
+  if (!ok) failed++;
+}
 await browser.close();
 // 2 when the only failures are sizes the app never started at.
 const misfits = failed - unstarted;
@@ -394,4 +404,67 @@ async function fits(page, label, wanted, share, width, height) {
       : `the bars at the layout's heights (${heights.join(", ")})`}`);
   }
   return inPage && clear && zones.length === 0;
+}
+
+// Simulate open on the orrery and played in a width x height window: every
+// control of the panel inside the window (the layout's reach.simulate, the
+// right edge of its furthest control). True when it holds, null when the app
+// never came up.
+async function simulateFits(browser, width, height) {
+  const label = `${width}x${height}@1x Simulate on the orrery`;
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  const opened = Date.now();
+  const address = `${first}${first.includes("?") ? "&" : "?"}model=res://models/orrery.ldr`;
+  let trouble = "";
+  await page.goto(address, { waitUntil: "domcontentloaded", timeout: startWithin })
+    .catch((error) => { trouble = `: ${error.message.split("\n")[0]}`; });
+  const up = trouble ? null : await started(page, opened + startWithin);
+  if (!up) {
+    console.log(`  FAIL  ${label}: the app did not start${trouble}`);
+    await context.close();
+    return null;
+  }
+  // Every part in: the count the same for five seconds.
+  let last = -1;
+  let same = 0;
+  for (let n = 0; n < 480 && same < 10; n++) {
+    await page.waitForTimeout(500);
+    const now = await page.evaluate(() => (window.brickworksState || {}).bricks || 0).catch(() => 0);
+    same = now > 0 && now === last ? same + 1 : 0;
+    last = now;
+  }
+  const sim = () => page.evaluate(() => window.brickworksSimulate || {}).catch(() => ({}));
+  let read = {};
+  for (let attempt = 0; attempt < 3 && !read.open; attempt++) {
+    await page.mouse.move(width / 2, height / 2);
+    await page.keyboard.press("Alt+U");
+    for (let n = 0; n < 60 && !read.open; n++) {
+      await page.waitForTimeout(500);
+      read = await sim();
+    }
+  }
+  if (!read.open) {
+    console.log(`  FAIL  ${label}: Alt+U opened no Simulate on ${last} parts`);
+    await page.screenshot({ path: `${out}/simulate_${width}.png`, timeout: 120000 }).catch(() => {});
+    await context.close();
+    return false;
+  }
+  for (let n = 0; n < 8 && !read.playing; n++) {
+    const play = (await page.evaluate(() => window.brickworksControls || {}))["simulate_play"];
+    if (play) await page.mouse.click(play.x, play.y);
+    for (let wait = 0; wait < 10 && !read.playing; wait++) {
+      await page.waitForTimeout(500);
+      read = await sim();
+    }
+  }
+  await page.waitForTimeout(3000);
+  const layout = await layoutOf(page);
+  const reach = layout && layout.reach ? layout.reach.simulate : undefined;
+  await page.screenshot({ path: `${out}/simulate_${width}.png`, timeout: 120000 }).catch(() => {});
+  const ok = Number.isFinite(reach) && reach <= width + 1 && Boolean(read.playing);
+  console.log(`  ${ok ? "ok  " : "FAIL"}  ${label}: ${read.playing ? "playing" : "NOT playing"}, its controls reach `
+    + `${Number.isFinite(reach) ? reach : "(not published)"} of the window's ${width}`);
+  await context.close();
+  return ok;
 }
