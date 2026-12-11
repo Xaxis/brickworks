@@ -123,6 +123,14 @@ async function ready(v, k) {
     await v.press(/red/i.test(now.words || "") ? "parts_hand_colour4" : "parts_hand_colour15", 10);
     await v.until(v.guide, (s) => s.lesson !== "colour", 6);
   }
+  // And turned as its ghost lies, as the card asks (R): part 3 lies across. Unturned, the hand's part put down
+  // at the glow while the guide was ended stood there wrong, and Bring it back read it as astray (uxfixW's run).
+  for (let tries = 0; tries < 4; tries++) {
+    const now = await v.guide();
+    if (now.lesson !== "turn") break;
+    await v.page.keyboard.press("r");
+    await v.until(v.guide, (s) => s.lesson !== "turn", 4);
+  }
   return v.guide();
 }
 
@@ -210,7 +218,8 @@ for (const spec of SIZES) {
   const aimed = first ? await ready(v, at) : null;
   if (first && await v.press("first_build_skip", 10)) {
     const asked = await v.until(v.guide, (g) => g.asking, 10) || await v.guide();
-    const named = await v.controls();
+    // The page is told the card's controls every 2 s at rest: read once it has been.
+    const named = await v.until(v.controls, (c) => c.first_build_end && c.first_build_go_on, 6) || await v.controls();
     check(`${tag}: Skip asks once ("${asked.words}"), the guide still at part ${at}, End guide and Keep going on the card`,
       asked.asking && asked.step === at && /^End the guide\?/.test(asked.words || "")
       && Boolean(named.first_build_end) && Boolean(named.first_build_go_on), JSON.stringify(asked));
