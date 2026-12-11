@@ -15528,7 +15528,8 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 	## (_exact_unheld): the pins, rounds and glue, not what is only pushed in
 	## or worn on a post, which a head clamps or nothing does.
 	var jointed: Dictionary = {}
-	var holding: Array = [rounds, Joints.held_otherwise(with_paths, library), pushed]
+	var holding: Array = [rounds, Joints.held_otherwise(with_paths, library),
+		Joints.chains_on(with_paths, library), pushed]
 	for n: int in holding.size():
 		var held: Dictionary = holding[n]
 		if n == holding.size() - 1:

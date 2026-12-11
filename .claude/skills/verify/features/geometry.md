@@ -889,7 +889,7 @@ P1a did. The other cases are 8020's windmill from the OMR (9:1, crank to sails; 
 (Mars's year 1.96 Earth years against 1.8808), a 12 carried round inside four
 24121 quarter rings (140/12 on its arm), a quarter held by nothing turning on its
 rim (12/140, the same way), a Flex-laid chain from a 24 to an 8 (3:1, the same
-way), a gearbox whose driving ring is in neutral and pushed into each clutch gear
+way; it runs, `chainrun` below), a gearbox whose driving ring is in neutral and pushed into each clutch gear
 (free, then 1:1, then 3:1), and a 62821 differential (one driver leaves one
 freedom; two drivers decide it, and the sides' rates sum to twice the casing's to
 1e-6, the 32-bit transforms' precision). It first checks that the catalogue it
@@ -905,6 +905,24 @@ the file draws (42082 stands two 24s 2 LDU off their axles) or in a group that
 touches nothing else (42055's mine truck, a second model in the file), read
 again on its own with nothing floating there. Anything else fails, said with what
 stands on its axis and the holes its axles nearly turn in.
+
+`chains run` (`Mechanism.chain_runs`, `_chain_read`, `_pose_chain`;
+`Simulation.drive`'s moving and `_run_links`; `Joints.chains_on`; reds15): a
+Technic chain or tread on two sprockets or more is read round its loop (each
+link's far pin the next one's place), carried by the deepest body that holds
+both sprockets' lines (the ground, or a tellurion's arm), and as the driver
+turns each link goes on round the loop by the sprocket's turn against the
+carrier over its pitch, from one link's place to the next's. Simulate moves the
+links and never tests them for room (each goes only where another link stood,
+and on the teeth they work on); the design check, AUDIT (`roof_audit.gd`) and the
+Tested mark hold each link that sits on a sprocket's pitch circle by that
+sprocket (not `held_otherwise`'s: Bodies would weld the sprockets together).
+ideas7's tellurion stopped Simulate at 7.5° (Earth's teeth into a link that
+stood still) and failed AUDIT with 42 links held by nothing. **Check:**
+`tools/probe.sh chainrun_probe` (headless; `-- --file=PATH` for a model of one's
+own): a 24 and an 8 with a Flex-laid chain, a link's pitch putting every link
+exactly where the next stood, the 8 at 3x the same way, nothing meeting in 3
+turns, every link held from the sprocket; with `--file=` the tellurion's 42.
 
 `gear ratio search` (`src/assembly/gear_ratios.gd`, `GearRatios`, docs/MECHANISMS.md
 section 9; over MCP the assistant's `search_gear_ratio`): the trains of real spur

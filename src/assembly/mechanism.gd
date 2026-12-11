@@ -298,6 +298,17 @@ class Joint extends RefCounted:
 class Chain extends RefCounted:
 	var links: Array[int] = []
 	var sprockets: Array[Gear] = []
+	## How it runs as its sprockets turn (Mechanism._chain_read), read at its
+	## first pose: its links in order round the loop, each going on to the
+	## next one's place; the body that carries both sprockets' lines (the
+	## ground, or an arm a tellurion's chain goes round with); the sprocket
+	## it is reckoned by; and how many links it goes on a radian of that
+	## sprocket's turn against the carrier, signed. [member carrier] -2 until
+	## read, -1 where it does not run so (open, its sprockets apart).
+	var loop: Array[int] = []
+	var carrier: int = -2
+	var by: Gear = null
+	var per_radian: float = 0.0
 
 
 # -- the model -----------------------------------------------------------------
@@ -2233,7 +2244,126 @@ func pose(angle: float) -> Dictionary:
 	for key: int in parts:
 		out[key] = (at.get(body_of(key), Transform3D.IDENTITY) as Transform3D) \
 			* (rest[key] as Transform3D)
+	for chain: Chain in chains:
+		_pose_chain(chain, angle, at, out, {})
 	return out
+
+
+## Whether [param chain] runs as the driver turns: read as a loop round
+## sprockets a carrier holds, its sprocket turning against that carrier.
+func chain_runs(chain: Chain) -> bool:
+	return _chain_read(chain) and absf(_chain_rate(chain)) > 1e-9
+
+
+## [param chain]'s links as it runs ([method chain_runs]), the driver
+## turned [param angle]: each goes on round the loop by the sprocket's turn
+## against the carrier over its pitch, from one link's place towards the
+## next's, and is carried with the carrier. Into [param out], only those in
+## [param only] where it has any. A link of a tellurion's chain stood where
+## it was built while its sprockets turned, and Simulate stopped at 7.5°
+## where Earth's teeth met one (ideas7, reds15).
+func _pose_chain(chain: Chain, angle: float, at: Dictionary, out: Dictionary, only: Dictionary) -> void:
+	if not _chain_read(chain):
+		return
+	var travel: float = _chain_rate(chain) * angle * chain.per_radian
+	var n: int = chain.loop.size()
+	var carry: Transform3D = at.get(chain.carrier, Transform3D.IDENTITY)
+	for i: int in n:
+		var key: int = chain.loop[i]
+		if not only.is_empty() and not only.has(key):
+			continue
+		var u: float = float(i) + travel
+		var k: int = floori(u)
+		var f: float = u - float(k)
+		var from: Transform3D = rest[chain.loop[posmod(k, n)]]
+		var to: Transform3D = rest[chain.loop[posmod(k + 1, n)]]
+		var basis: Basis = from.basis
+		if from.basis.determinant() > 0.0 and to.basis.determinant() > 0.0:
+			basis = Basis(Quaternion(from.basis.orthonormalized()).slerp(
+				Quaternion(to.basis.orthonormalized()), f))
+		out[key] = carry * Transform3D(basis, from.origin.lerp(to.origin, f))
+
+
+## The turn of [param chain]'s sprocket against its carrier for a radian of
+## the driver: each joint from the carrier to it on a line along its axis
+## (a chain runs in one plane, its sprockets and its carrier turning about
+## parallel lines).
+func _chain_rate(chain: Chain) -> float:
+	var axis: Vector3 = chain.by.axis.normalized()
+	var rate: float = 0.0
+	for joint: Joint in path(body_of(chain.by.key)):
+		rate += joint.rate * joint.way.normalized().dot(axis)
+	for joint: Joint in path(chain.carrier):
+		rate -= joint.rate * joint.way.normalized().dot(axis)
+	return rate
+
+
+## Read once ([member Chain.carrier]): the links in order round the loop,
+## the carrier, the sprocket and how far a radian of it takes the chain.
+## False for a chain that does not run so: on fewer than two sprockets, not
+## a closed loop, or with sprockets that the deepest of their carriers does
+## not hold where they are.
+func _chain_read(chain: Chain) -> bool:
+	if chain.carrier != -2:
+		return chain.carrier >= 0
+	chain.carrier = -1
+	if chain.sprockets.size() < 2 or chain.links.size() < 3:
+		return false
+	var pitch: float = Flex.CHAIN_PITCH
+	# Round the loop: each link's far pin is the next one's place.
+	var next_of: Dictionary = {}
+	for key: int in chain.links:
+		var at: Transform3D = rest[key]
+		var far: Vector3 = at.origin - at.basis.z.normalized() * pitch
+		for other: int in chain.links:
+			if other != key and (rest[other] as Transform3D).origin.distance_to(far) < CHAIN_SLACK * 2.0:
+				next_of[key] = other
+				break
+	var loop: Array[int] = [chain.links[0]]
+	while loop.size() <= chain.links.size():
+		var next: Variant = next_of.get(loop[-1])
+		if next == null:
+			return false
+		if int(next) == loop[0]:
+			break
+		loop.append(int(next))
+	if loop.size() != chain.links.size():
+		return false
+	# The carrier: of the bodies that hold each sprocket's line, the deepest.
+	var holders: Array[int] = []
+	for gear: Gear in chain.sprockets:
+		var body: int = body_of(gear.key)
+		var joint: Joint = _joint_of.get(body)
+		holders.append(joint.parent if joint != null else body)
+	var carrier: int = holders[0]
+	for holder: int in holders:
+		if path(holder).size() > path(carrier).size():
+			carrier = holder
+	for holder: int in holders:
+		var above: Array = path(carrier)
+		if holder != carrier and not path(holder).is_empty() \
+				and not above.has(path(holder)[-1] as Joint):
+			return false
+	# Which way it runs: a sprocket's teeth go round its axis, the chain on
+	# them from one link's place to the next's.
+	var by: Gear = chain.sprockets[0]
+	var circle: float = pitch * 0.5 / sin(PI / float(maxi(by.links, 3)))
+	var way: float = 0.0
+	for i: int in loop.size():
+		var here: Vector3 = (rest[loop[i]] as Transform3D).origin
+		var gap: Vector3 = here - by.centre
+		var along: float = gap.dot(by.axis)
+		if absf((gap - by.axis * along).length() - circle) < CHAIN_SLACK:
+			var onward: Vector3 = (rest[loop[(i + 1) % loop.size()]] as Transform3D).origin - here
+			way = signf(by.axis.normalized().cross(gap).dot(onward))
+			break
+	if way == 0.0:
+		return false
+	chain.loop = loop
+	chain.by = by
+	chain.per_radian = way * float(by.links) / TAU
+	chain.carrier = carrier
+	return true
 
 
 ## [method pose] for [param keys] (key -> anything) alone: a part dragged on
@@ -2252,6 +2382,9 @@ func pose_of(angle: float, keys: Dictionary) -> Dictionary:
 	for key: Variant in keys:
 		out[key] = (at.get(body_of(int(key)), Transform3D.IDENTITY) as Transform3D) \
 			* (rest[int(key)] as Transform3D)
+	for chain: Chain in chains:
+		if not keys.is_empty() and chain.links.any(func(key: int) -> bool: return keys.has(key)):
+			_pose_chain(chain, angle, at, out, keys)
 	return out
 
 

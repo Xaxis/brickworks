@@ -46,6 +46,23 @@ unset, and the screens move onto it one by one ("Migration", below).
   `BwTheme.duration`): nothing moves under the system's reduced motion.
 - **Every control has a name** a screen reader says (its words, or
   `accessibility_name` for a picture alone), and the keyboard reaches it.
+- **A bar is one line, and gives way by priority** (appbar, 12-11). Never a
+  second row, never a control under another. The app bar keeps the logo,
+  Share and the account whole at every width; short of room it gives way in
+  this order: the Claude chip's words (shown only where the row has them to
+  spare with every tab whole; its dot, the words in its tooltip, stays at
+  every width: whoever has the assistant acting on their model always sees
+  it); the search to 200 saying "Search" (the History's chevron with
+  it) while the tabs would not all stand whole, then to its picture alone
+  while they would not all stand at a fair seven letters
+  (`DocTabs.WORDS_LEAST`); only then a tab into ⌄. Narrower still, the fold
+  table's rows (src/ui/studio/folds.gd). Each step is worked out from the row
+  as the folds alone have it (`ModelBar._needs_with`, `_fit_mark`), never
+  from what it gave last, and asked at every fit of the row, not only when
+  the window changes: new words on the chip once wrapped the account under
+  the logo. `src/dev/appbar_probe.gd` holds it at 1280 to 1920 and a tablet's
+  sideways widths, 1, 3 and 6 tabs, signed in and out, chip on and off, both
+  themes, English and German.
 
 ### Closing: one law for every surface
 

@@ -326,9 +326,13 @@ func _lay() -> void:
 	_redraw_tabs()
 
 
-## The fewest units another tab's words are squeezed to (about five letters
-## and "…") before tabs go into ⌄.
-const WORDS_LEAST := 32.0
+## The fewest units another tab's words are squeezed to before tabs go into
+## ⌄: a tab's fair least, about seven letters and "…" ("Lightho…"), or its
+## whole title where that is shorter. At 32 (two letters, "Ca…") a tab said
+## nothing a person could pick it by (shots438, 1536 across); the app bar's
+## search gives the tabs its room, to its picture alone, before any tab is
+## squeezed past this (ModelBar._fit_mark).
+const WORDS_LEAST := 56.0
 
 
 ## The most units each other tab's words may take for every tab to stand in
@@ -364,6 +368,22 @@ func fits_whole(room: float) -> bool:
 	for n: int in _tabs.size():
 		total += float(_tabs[n].call("natural_width")) + (gap if n > 0 else 0.0)
 	return total <= room
+
+
+## Across every tab on the strip, as [method _lay] lays them in the room
+## [method fit] gives: each other tab's words at most [param most] units (INF:
+## whole; WORDS_LEAST: its fair least) and the shown one with its name
+## [param name_box] units wide. For the app bar to ask what the tabs need of
+## it before it gives them room (ModelBar._fit_mark).
+func across(most: float, name_box: float) -> float:
+	var gap: float = float(get_theme_constant(&"separation"))
+	var shown: int = clampi(_shown, 0, _tabs.size() - 1)
+	var total: float = 0.0
+	for n: int in _tabs.size():
+		var wide: float = shown_without_name() + name_box if n == shown \
+			else float(_tabs[n].call("width_with", most))
+		total += wide + (gap if n > 0 else 0.0)
+	return total
 
 
 ## The room the tabs have now (ModelBar._fit_mark), INF before it says.

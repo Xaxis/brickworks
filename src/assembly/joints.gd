@@ -1252,6 +1252,44 @@ static func held_otherwise(entries: Array, library: PartLibrary) -> Dictionary:
 	return held
 
 
+## Each link of Technic chain or tread that sits on a sprocket, with the
+## sprocket: its pin on the sprocket's pitch circle, in its plane, as
+## Mechanism._find_chains reads a chain onto the gears it runs on. The links
+## are one thing with each other (Flex.one_thing); this holds them by what
+## they run on. A tellurion's 42-link chain keeping Earth parallel was
+## "held by nothing" to the design check and the whole test (ideas7,
+## reds15). Not one of [method held_otherwise]'s: what Bodies fixes there is
+## one rigid body, and a chain does not weld its sprockets together, it
+## turns them. [param entries] as [method held_otherwise]'s.
+static func chains_on(entries: Array, library: PartLibrary) -> Dictionary:
+	var held: Dictionary = {}
+	var kinds: Dictionary = {str(Flex.KINDS["chain"]["link"]): true, str(Flex.KINDS["tread"]["link"]): true}
+	var links: Array = []
+	var sprockets: Array = []           ## [key, Mechanism.Gear]
+	for entry: Array in entries:
+		var id: String = str(entry[3])
+		if kinds.has(id):
+			links.append(entry)
+		elif library.parts.has(id) and not Mechanism.spec_of(id).is_empty():
+			for gear: Mechanism.Gear in GearMesh.gears_at(id, entry[1], entry[2], int(entry[0])):
+				if gear.links > 0:
+					sprockets.append([entry[0], gear])
+	if links.is_empty() or sprockets.is_empty():
+		return held
+	for link: Array in links:
+		var pin: Vector3 = (link[1] as Transform3D).origin
+		for one: Array in sprockets:
+			var gear: Mechanism.Gear = one[1]
+			var circle: float = Flex.CHAIN_PITCH * 0.5 / sin(PI / float(gear.links))
+			var gap: Vector3 = pin - gear.centre
+			var along: float = gap.dot(gear.axis)
+			if absf(along) < Mechanism.CHAIN_SLACK * 2.0 \
+					and absf((gap - gear.axis * along).length() - circle) < Mechanism.CHAIN_SLACK:
+				_add(held, link[0], one[0])
+				_add(held, one[0], link[0])
+	return held
+
+
 ## Whether a part carries a magnet: the magnet family's own, and a train's
 ## buffer beam or coupling with its magnet in it. The Emerald Night (10194)
 ## couples its tender with 64422, "Train Buffer Beam with Sealed Magnet",
