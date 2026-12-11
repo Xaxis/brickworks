@@ -333,7 +333,6 @@
   "In: LDraw, LDD. Out: OBJ, 3DS, COLLADA": "Entrada: LDraw, LDD. Salida: OBJ, 3DS, COLLADA",
   "LDraw; glTF out": "LDraw; salida glTF",
   "Shops and collections": "Tiendas y colecciones",
-  "BrickLink, Rebrickable and LEGO® Pick a Brick lists to upload yourself; your collection; no prices": "Listas de BrickLink, Rebrickable y LEGO® Pick a Brick para subir tú mismo; tu colección; sin precios",
   "BrickLink prices; a wanted list in one click; your collection": "Precios de BrickLink; una lista de deseos con un clic; tu colección",
   "CSV, BrickLink XML": "CSV, XML de BrickLink",
   "BrickLink XML": "XML de BrickLink",
@@ -359,7 +358,6 @@
   "<b>A desktop app.</b> Studio installs on Windows and Mac. Brickworks offers only the studio in your browser today: <a href=\"/download\">its desktop app</a> is coming soon.": "<b>Una aplicación de escritorio.</b> Studio se instala en Windows y Mac. Brickworks hoy solo ofrece el estudio en tu navegador: <a href=\"/download\">su aplicación de escritorio</a> llega pronto.",
   "<b>Back to Studio.</b> Studio’s own <code>.io</code> files are its home ground. Brickworks opens them, but nobody has yet opened an <code>.io</code> it wrote in Studio to check.": "<b>De vuelta a Studio.</b> Los archivos <code>.io</code> son el terreno propio de Studio. Brickworks los abre, pero nadie ha abierto aún en Studio, para comprobarlo, un <code>.io</code> escrito por él.",
   "<b>Renders.</b> Best here is path traced, as Studio’s Eyesight is, on any graphics card; Eyesight traces on the CPU or an NVIDIA card. Eyesight has five light setups to our three skies, and POV-Ray as a second engine; Mecabricks has a Blender add-on. Nobody has yet judged Best beside Eyesight.": "<b>Renderizados.</b> Aquí «Máxima» es trazado de rutas, como Eyesight de Studio, en cualquier tarjeta gráfica; Eyesight traza en la CPU o en una tarjeta NVIDIA. Eyesight tiene cinco configuraciones de luz frente a nuestros tres cielos, y POV-Ray como segundo motor; Mecabricks tiene un complemento de Blender. Nadie ha juzgado aún «Máxima» junto a Eyesight.",
-  "<b>Prices.</b> Studio is BrickLink’s own app: it shows BrickLink’s prices and puts a model on a wanted list in one click. Brickworks writes the wanted list and the Rebrickable list, with no prices.": "<b>Precios.</b> Studio es la aplicación de la propia BrickLink: muestra los precios de BrickLink y pone un modelo en una lista de deseos con un clic. Brickworks escribe la lista de deseos y la lista de Rebrickable, sin precios.",
   "<b>Instruction pages.</b> Studio’s Page Design is the more finished page tool: it adds flip marks by itself, draws buffer exchanges, and is what MOC designers sell instructions from. Brickworks lays the pages out for you and by hand, with callouts and guides, but has no flip marks, and its finer page tools are not finished.": "<b>Páginas de instrucciones.</b> Page Design de Studio es la herramienta de páginas más acabada: añade sola las marcas de giro, dibuja los intercambios de piezas y es con la que los diseñadores de MOC venden sus instrucciones. Brickworks maqueta las páginas por ti y a mano, con recuadros y guías, pero no tiene marcas de giro, y sus herramientas de página más finas no están terminadas.",
   "<b>Years.</b> Studio has years of users, BrickLink’s audience in its gallery, a tutorial at first launch and official videos. Brickworks has a seven-step first build and a young gallery.": "<b>Años.</b> Studio tiene años de usuarios, el público de BrickLink en su galería, un tutorial en el primer inicio y vídeos oficiales. Brickworks tiene un primer modelo guiado en siete pasos y una galería joven.",
   "Try it on a model of yours": "Pruébalo con un modelo tuyo",
@@ -1236,7 +1234,9 @@
   "You are invited to build a LEGO® model together, live: every part either of you puts down shows for both.": "Te invitan a construir juntos un modelo LEGO®, en directo: cada pieza que pone cualquiera de los dos aparece para ambos.",
   "The model, as the build began": "El modelo, tal como empezó la construcción",
   "Then Share your entry: the people you share it with cheer for it, and the most cheered lead the entries.": "Luego Comparte tu participación: quienes la reciben la animan, y las más animadas van primero.",
-  "A cheer is a like, shown to everyone while the challenge runs. Cheers order the entries and are never counted as votes.": "Un ánimo es un me gusta, visible para todos mientras dura el desafío. Los ánimos ordenan las participaciones y nunca cuentan como votos."
+  "A cheer is a like, shown to everyone while the challenge runs. Cheers order the entries and are never counted as votes.": "Un ánimo es un me gusta, visible para todos mientras dura el desafío. Los ánimos ordenan las participaciones y nunca cuentan como votos.",
+  "<a href=\"/docs/exports#shop-lists\">A BrickLink wanted list in one press</a>, and Brick Owl, Rebrickable and LEGO® Pick a Brick lists; <a href=\"/docs/collection#prices\">BrickLink prices with your own keys</a> and Make it cheaper; your collection": "<a href=\"/docs/exports#shop-lists\">Una lista de deseos de BrickLink con un clic</a>, y listas de Brick Owl, Rebrickable y LEGO® Pick a Brick; <a href=\"/docs/collection#prices\">precios de BrickLink con tus propias claves</a> y Abaratarlo; tu colección",
+  "<b>Prices.</b> Studio is BrickLink’s own app: it shows BrickLink’s prices with nothing to set up. Brickworks puts a model on a BrickLink wanted list in one press too, but prices its parts only with your own BrickLink keys.": "<b>Precios.</b> Studio es la aplicación de BrickLink: muestra los precios de BrickLink sin nada que configurar. Brickworks también pone un modelo en una lista de deseos de BrickLink con un clic, pero solo pone precio a sus piezas con tus propias claves de BrickLink."
  },
  "scripts": {
   "Tell me about challenges and new builds, once a week": "Cuéntame de los desafíos y las nuevas construcciones, una vez por semana",
@@ -4767,6 +4767,23 @@
   "Sign in to cheer for this entry: we email you a code, no password.": "Inicia sesión para animar esta participación: te enviamos un código por correo, sin contraseña.",
   "Entered in {challenge}": "Participa en {challenge}",
   "Cheer for it: a like the challenge shows. Cheers are not votes.": "Anímala: un me gusta que el desafío muestra. Un ánimo no es un voto.",
-  "{name}, an entry in {challenge} on Brickworks: cheer for it": "{name}, una participación en {challenge} en Brickworks: anímala"
+  "{name}, an entry in {challenge} on Brickworks: cheer for it": "{name}, una participación en {challenge} en Brickworks: anímala",
+  "Add to a BrickLink wanted list": "Añadir a una lista de deseos de BrickLink",
+  "The list copied, and BrickLink's upload page opened: paste it under Upload BrickLink XML format": "La lista copiada y la página de subida de BrickLink abierta: pégala en «Upload BrickLink XML format»",
+  "The parts in BrickLink's XML, which Brick Owl's wishlist import reads, and your Brick Owl wishlists opened": "Las piezas en el XML de BrickLink, que lee la importación de listas de deseos de Brick Owl, y tus listas de deseos de Brick Owl abiertas",
+  "Brick Owl wishlist": "Lista de deseos de Brick Owl",
+  "More lists": "Más listas",
+  "The BrickLink wanted list, to copy": "La lista de deseos de BrickLink, para copiar",
+  "No lot has a BrickLink number: nothing to put on a wanted list.": "Ningún lote tiene número de BrickLink: nada que poner en una lista de deseos.",
+  "the {lots} you're missing": "los {lots} que te faltan",
+  "Your browser would not copy it: copy this list, then on BrickLink's upload page choose Upload BrickLink XML format, paste, and Proceed.": "Tu navegador no quiso copiarla: copia esta lista y, en la página de subida de BrickLink, elige «Upload BrickLink XML format», pega y pulsa «Proceed».",
+  "Open BrickLink's upload page": "Abrir la página de subida de BrickLink",
+  "Copied {what} for BrickLink, and its upload page opened: choose Upload BrickLink XML format, paste, and Proceed.": "Copiado para BrickLink: {what}; su página de subida está abierta. Elige «Upload BrickLink XML format», pega y pulsa «Proceed».",
+  "Copied {what} for BrickLink: on its upload page, choose Upload BrickLink XML format, paste, and Proceed.": "Copiado para BrickLink: {what}. En su página de subida, elige «Upload BrickLink XML format», pega y pulsa «Proceed».",
+  "BrickLink's list could not be made just now. Try again in a moment.": "No se pudo hacer la lista para BrickLink ahora mismo. Vuelve a intentarlo en un momento.",
+  "The list downloaded for Brick Owl, and your wishlists opened: Import, and choose the file.": "La lista para Brick Owl se ha descargado y tus listas de deseos están abiertas: «Import» y elige el archivo.",
+  "The list downloaded for Brick Owl: on your wishlists, Import, and choose the file.": "La lista para Brick Owl se ha descargado: en tus listas de deseos, «Import» y elige el archivo.",
+  "Open your Brick Owl wishlists": "Abrir tus listas de deseos de Brick Owl",
+  "Counting its parts…": "Contando sus piezas…"
  }
 }

@@ -637,7 +637,8 @@ const FIRST_USE: Dictionary = {
 	"sticker": [&"PrintStudio", "_studio"], "part_maker": [&"ElementDialog", "_elements"],
 	"parts_list": [&"InventoryPanel", "_inventory"], "minifig": [&"MinifigDialog", "_figures"],
 	"settings": [&"ControlsDialog", "_controls"], "keys": [&"ControlsDialog", "_controls"],
-	"sound_settings": [&"ControlsDialog", "_controls"],
+	"sound_settings": [&"ControlsDialog", "_controls"], "shop_settings": [&"ControlsDialog", "_controls"],
+	"make_cheaper": [&"InventoryPanel", "_inventory"],
 	"ask_claude": [&"Assistant", "_assistant"], "brace": [&"Assistant", "_assistant"],
 	"panel_assistant": [&"ChatPanel", "_chat"], "connector": [&"ChatPanel", "_chat"],
 	"instructions": [&"BookletMaker", ""], "together": [&"TogetherDialog", ""],
@@ -795,6 +796,7 @@ const DOING: Dictionary = {
 	"make_unique": "Making the copy unique…",
 	"timeline": "Opening the timeline…", "parts_list": "Listing the parts…",
 	"collection": "Opening My collection…", "collection_need": "Working out what you need…",
+	"make_cheaper": "Pricing the parts…", "shop_settings": "Opening Settings › Shops…",
 	"minifig": "Opening the minifigure builder…", "versions": "Opening the versions…",
 	"cut_x": "Cutting away…", "cut_y": "Cutting away…", "cut_z": "Cutting away…",
 	"cut_box": "Cutting away…", "cut_sphere": "Cutting away…", "cut_cylinder": "Cutting away…",
@@ -1638,6 +1640,15 @@ func _define() -> void:
 		something, "What this model uses that you do not own, and what could stand in")
 	_add("collection_build", "What can I build?", 0, func() -> void: collection.open("build"),
 		Callable(), "Models ranked by how much of each you already own")
+	# What buying the parts costs (buyparts), by name in Find a command as in
+	# Build › My collection: "shops", "prices" and "make it cheaper" found
+	# nothing of it, and "shops" put a sticker in hand (uxaudit8 #5).
+	_add("make_cheaper", "Make it cheaper…", 0, func() -> void: await app.call("make_cheaper"), something,
+		"The lots that cost the most at BrickLink, each with a colour of the same finish or the plain part "
+			+ "under a print that costs less: priced with your own BrickLink keys")
+	_add("shop_settings", "Shops and prices…", 0, func() -> void:
+		(app.get("_controls") as Control).call("open_at", "shops"), Callable(),
+		"Settings › Shops: your own BrickLink keys, to see what a model's parts cost, in your currency, new or used")
 	var assembly: Callable = func() -> bool:
 		return not assemblies.selected_assembly().is_empty()
 	_add("make_submodel", "Make a sub-assembly…", CTRL | KEY_G,

@@ -400,6 +400,9 @@ try {
         + `${after.shops.join(", ")} in the whole model's place`, after.lots === body.missing.length && after.whole
         && after.shops.includes("BrickLink XML") && /You have [\d,]+ of its [\d,]+ parts/.test(before.said) && !(await sideways(page)));
       if (width === 1280 && !dark) {
+        // The shops' files are under More lists since uxaudit8 #4, the
+        // missing ones in the whole model's place there.
+        await page.click("#parts .parts-more > summary");
         const [download] = await Promise.all([page.waitForEvent("download"), page.click('.parts-shops.missing [data-missing$="bricklink.xml"]')]);
         const file = path.join(out, download.suggestedFilename());
         await download.saveAs(file);

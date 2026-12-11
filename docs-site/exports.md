@@ -50,6 +50,8 @@ ui:each sub-model as its own file
 
 The parts list ([[P]], or **Build › Parts list**) counts every part by colour, and its **Buy or export** menu writes it for a shop or a spreadsheet: **Parts list (.csv)**, **BrickLink wanted list (.xml)**, **Rebrickable parts list (.csv)** and **LEGO® Pick a Brick list (.csv)**. **File › Export** has the same four by the same names, and What do I need? the same menu for what is short. The BrickLink and Rebrickable lists group the parts by lot, the way shops sell them. With [your collection](/docs/collection) set up, what you own is taken off first. The parts list's menu also has **Add to a BrickLink wanted list**, which copies the list and opens BrickLink's upload page in one press, and **Brick Owl wishlist (.xml)**; with your own BrickLink keys it prices every lot: see [What it costs](/docs/collection#prices).
 
+On the site, a shared model's and a set's **Parts** tab buys them the same way, with no account: **Add to a BrickLink wanted list** first, **Brick Owl wishlist** beside it, and the files under **More lists** (see [A model's page](/docs/model-pages#parts)).
+
 **LEGO® Pick a Brick** ([[Alt+L]]) writes the list LEGO® Pick a Brick uploads: each part's LEGO® element number and how many. Its upload takes 400 lines a file and 999 of an element, so a bigger model comes as several files (in a browser, one .zip of them). A part with no element number known (a few prints, old moulds, parts you made) is left off, and Brickworks names it, to buy elsewhere.
 
 <!-- covers

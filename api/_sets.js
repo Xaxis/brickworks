@@ -471,6 +471,33 @@ export function keepBarHtml(entry, { more = "" } = {}) {
     + `<span class="word">${asText(say("Add to a list"))}</span></button>${more}</div></details></div>`;
 }
 
+/// Its parts to buy (uxaudit8 #4), first on a model's or a set's Parts bar:
+/// Add to a BrickLink wanted list, the list copied and BrickLink's upload
+/// page opened in one press, as the studio's parts list does (rel-m432;
+/// web/buy-parts.js); Brick Owl's wishlist beside it, whose Import reads the
+/// same file; and under More lists the files to download ([files], their
+/// links), which were all the page offered: "BrickLink XML" and
+/// "Rebrickable CSV" asked a visitor to know what a wanted list's file is
+/// and where it goes. [xml] is the BrickLink list's address, [note] what a
+/// list leaves off, said in the menu with the files.
+export function buyHtml(xml, files, note = "") {
+  const at = escapeHtml(xml);
+  return `<div class="parts-buy" data-xml="${at}">`
+    + `<button type="button" class="cta ghost small buy-main" data-buy="bricklink" title="${asText(say(
+      "The list copied, and BrickLink's upload page opened: paste it under Upload BrickLink XML format"))}">`
+    + `${asText(say("Add to a BrickLink wanted list"))}</button>`
+    + `<a class="cta ghost small" href="${at}" download data-buy="brickowl" title="${asText(say(
+      "The parts in BrickLink's XML, which Brick Owl's wishlist import reads, and your Brick Owl wishlists opened"))}">`
+    + `${asText(say("Brick Owl wishlist"))}</a>`
+    + `<details class="more-menu end parts-more"><summary class="cta ghost small">${asText(say("More lists"))}${iconHtml("down")}</summary>`
+    + `<div class="menu-list"><div class="parts-shops">${files}</div>${note}</div></details></div>`;
+}
+
+/// The line under the Parts bar that says what Add to a BrickLink wanted
+/// list or Brick Owl wishlist did (web/buy-parts.js), and offers BrickLink's
+/// page as a link where the browser kept it from opening.
+export const BUY_SAID = '<p class="note buy-said" role="status" hidden></p>';
+
 /// How many of the set they own, to change in place (ownedparts): You own
 /// − n +, the number typed (1 to 99, 0 takes it out) or stepped, shown by
 /// web/keep.js once they own it. In Parts you own, which only somebody
@@ -530,7 +557,7 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
     : say("Some of the parts of {name}, drawn by Brickworks", { name: entry.name });
   const pictureHtml = picture
     ? `<span class="waiting" aria-hidden="true">${asText(say("Loading its picture…"))}</span><img src="${escapeHtml(picture)}" `
-      + `alt="${escapeHtml(alt)}" width="1200" height="630" fetchpriority="high">`
+      + `alt="${escapeHtml(alt)}" width="1200" height="630" fetchpriority="high" data-own-retry>`
       + `${model ? `<span class="go" aria-hidden="true">${asText(say("View in 3D"))}</span>` : ""}`
     : `<span class="none">${asText(say("No picture: Rebrickable lists no parts for it"))}</span>`;
   // Its own picture is Rebrickable's, and said so under it, short. A set
@@ -555,9 +582,13 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
     ? `<section class="owned" id="owned" data-set="${escapeHtml(entry.set)}" aria-live="polite" hidden>`
       + `<h2 id="owned-h">${asText(say("Parts you own"))}</h2>${ownCountHtml(entry)}<p class="owned-said" id="owned-said"></p>`
       + `<div class="actions" id="owned-wanted" hidden><span class="note">${asText(say("What you are missing, as a wanted list:"))}</span>`
+      // In one press too (uxaudit8 #4): only what they are missing, copied
+      // and BrickLink's upload page opened (web/buy-parts.js).
+      + `<button type="button" class="cta ghost small buy-main" data-wanted-buy>${asText(say("Add to a BrickLink wanted list"))}</button>`
       + `<button type="button" class="cta ghost small" data-wanted="bricklink">BrickLink XML</button>`
       + `<button type="button" class="cta ghost small" data-wanted="rebrickable">Rebrickable CSV</button>`
-      + `<button type="button" class="cta ghost small" data-wanted="pickabrick" hidden>${asText(say("LEGO® Pick a Brick CSV"))}</button></div></section>`
+      + `<button type="button" class="cta ghost small" data-wanted="pickabrick" hidden>${asText(say("LEGO® Pick a Brick CSV"))}</button></div>`
+      + `${BUY_SAID}</section>`
     : "";
   // The parts are its page's first tab, what you own of them at its top.
   // Its list's rows, lots and the colours over them, as the page will draw
@@ -572,8 +603,9 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
       + `<div class="parts-bar"><div class="segmented" role="group" aria-label="${asText(say("Group them by"))}">`
       + `<button type="button" data-group="colour" aria-pressed="true">${asText(say("Colour"))}</button>`
       + `<button type="button" data-group="kind" aria-pressed="false">${asText(say("Kind"))}</button></div>`
-      + `<a class="cta ghost small" href="${pageOf(entry)}/parts.xml" download>BrickLink XML</a>`
-      + `<a class="cta ghost small" href="${pageOf(entry)}/parts.csv" download>Rebrickable CSV</a></div>`
+      + buyHtml(`${pageOf(entry)}/parts.xml`, `<a class="cta ghost small" href="${pageOf(entry)}/parts.xml" download>BrickLink XML</a>`
+        + `<a class="cta ghost small" href="${pageOf(entry)}/parts.csv" download>Rebrickable CSV</a>`)
+      + `</div>${BUY_SAID}`
       + `<ul class="lot-list" style="min-height:${Math.min(LOTS_SHOWN, rows || entry.lots) * LOT_ROW}px"></ul>`
       + (!rows || rows > LOTS_SHOWN ? `<button type="button" class="cta ghost small" data-all${rows ? "" : " hidden"}>${asText(say("Show all {lots}",
         { lots: counted(entry.lots, "lot") }))}</button>` : "")

@@ -197,7 +197,9 @@ SIGN_IN_WHY = re.compile(r'"(Sign in\b(?:[^"\\\n]|\\.)*\.)"')
 # their words too: a set's page, which the server makes, and its scripts.
 SAID_ALL = {"web/account.js": (), "web/sign-in.js": (), "web/first-steps.js": (), "web/beta-welcome.js": (), "web/set-page.js": (),
             "web/model-page.js": (), "web/post-kit.js": (), "web/post-rules.js": (), "api/_sets.js": ("setPage", "facts", "structured", "keepBarHtml", "ownCountHtml", "asksHtml",
-                                                                                                                 "themesHtml", "yearsHtml", "hubHtml"),
+                                                                                                                 "themesHtml", "yearsHtml", "hubHtml", "buyHtml"),
+            # Buying a model's or a set's parts in one press (uxaudit8 #4).
+            "web/buy-parts.js": (),
             "api/_figs.js": ("figPage", "figKeepHtml"),
             "api/share.js": ("sharePage", "describe", "pageHead", "creditOf", "licenceWords", "setFacts", "testedMark", "madeFact",
                              "designerRow", "enteredLine", "modelledLine", "nextRow", "actionBar", "shareSheet", "mediaStrip", "pageTabs",

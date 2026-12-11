@@ -47,6 +47,7 @@
 import { askToSignIn, call, nameFirst, signedIn } from "/account.js";
 import { altCardSaid, appAt, counted, langAt, modelCard, number, pictureOf, say, told } from "/card.js";
 import { ago } from "/kit.js";
+import { addToBricklink } from "/buy-parts.js";
 import { start3d } from "/start3d.js";
 // How much of each version's and alternate build's model they own (canbuild).
 import "/owned.js";
@@ -490,6 +491,12 @@ async function start(section) {
   // What each download button gives, as the newest answer has it.
   const files = {};
   if (wanted) {
+    // What they are missing put on a BrickLink wanted list in one press
+    // (uxaudit8 #4, web/buy-parts.js), said under the row.
+    wanted.querySelector("[data-wanted-buy]")?.addEventListener("click", () => {
+      const text = files.bricklink?.[0];
+      if (typeof text === "string") addToBricklink(text, section.querySelector(".buy-said"), { missing: true });
+    });
     wanted.addEventListener("click", (event) => {
       const button = event.target.closest?.("[data-wanted]");
       const [text, type, name] = files[button?.dataset.wanted] || [];
@@ -547,6 +554,8 @@ async function start(section) {
       if (n > 0) wanted.append(button);
     });
     for (const button of wanted.querySelectorAll("[data-wanted]")) button.hidden = typeof files[button.dataset.wanted]?.[0] !== "string";
+    const buy = wanted.querySelector("[data-wanted-buy]");
+    if (buy) buy.hidden = typeof files.bricklink?.[0] !== "string";
   };
   addEventListener("brickworks:owned", (event) => {
     if (event.detail?.key === `set:${set.toLowerCase()}`) ask();

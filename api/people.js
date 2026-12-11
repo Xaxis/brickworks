@@ -281,7 +281,7 @@ import { noted } from "./_noted.js";
 import { randomBytes } from "node:crypto";
 import { AuthError, bearer, verify } from "./_auth.js";
 import { billingMode } from "./_billing.js";
-import { db, dbConfigured, dbCount, orUnknown } from "./_db.js";
+import { STALE_IF_ERROR, db, dbConfigured, dbCount, orUnknown } from "./_db.js";
 import { betaSaid, sayBeta } from "./_settings.js";
 import { originOf } from "./_oauth.js";
 import {
@@ -830,7 +830,7 @@ async function mouldServe(request, response) {
 
 // The minifigure made from a handle never changes (web/card.js minifigOf),
 // so its picture is kept a day in a browser and a month at the CDN.
-const MINIFIG_CACHE = "public, max-age=86400, s-maxage=2592000";
+const MINIFIG_CACHE = `public, max-age=86400, s-maxage=2592000, ${STALE_IF_ERROR}`;
 
 /// GET ?op=avatar&id=P: a person's own picture, while it may be shown.
 /// &handle=X instead: the minifigure made from their handle, the avatar
@@ -856,11 +856,16 @@ async function avatarServe(request, response) {
   response.setHeader("Content-Type", "image/jpeg");
   response.setHeader("X-Content-Type-Options", "nosniff");
   // Kept at the CDN for PICTURE_KEPT seconds, never stale, so a picture
-  // taken out or taken off is gone from every cache that soon. A new
-  // picture has a new address.
-  response.setHeader("Cache-Control", PICTURE_CACHE);
+  // taken out or taken off is gone from every cache that soon: one gone
+  // answers 404, which no copy stands in for. A new picture has a new
+  // address. Only while this answers 5xx (storage in a burst of 429s and
+  // 502s, uxaudit8 #8) does the CDN show its last copy, ten minutes at most.
+  response.setHeader("Cache-Control", AVATAR_CACHE);
   return response.status(200).end(file);
 }
+
+/// A person's own picture as the CDN keeps it (avatarServe).
+const AVATAR_CACHE = `${PICTURE_CACHE}, stale-if-error=600`;
 
 // ---------------------------------------------------------------------------
 // Likes, favourites and lists.

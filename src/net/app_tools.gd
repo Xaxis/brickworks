@@ -195,6 +195,9 @@ const WINDOW_ONLY: Dictionary = {
 	# buildsound: what building sounds and feels like in the person's hand.
 	"sound": "the person's own ears: the sounds of their own hand building, on or off; a session's edits make none",
 	"sound_settings": "the person's preferences of sound and a phone's buzz: theirs to choose",
+	# buyparts' prices, found by name (uxaudit8 #5).
+	"shop_settings": "the person's own BrickLink keys, kept on their device and never seen by a session, and the currency they price in: theirs to set",
+	"make_cheaper": "priced with the person's own BrickLink keys, which stay on their device; a session swaps colours with edit_model recolor and replace_parts",
 	"palette": "finds one of the person's commands by its words; a session calls the tool itself",
 	"keys": "help for the person",
 	"tour": "help for the person",
