@@ -5132,6 +5132,11 @@ node tools/web/render_flow.mjs --url=<preview>/app --bypass=$VERCEL_BYPASS --out
 # (also: a crane opened from a file with a motion in its head, rendered from
 # Animation framed on what moves: "<model> Turn the turret.webp", 25 frames,
 # decoded at 1280x720; tools/release/preview_checks.sh runs it as `render`)
+# Any engine or script error fails it and is said where it lands, between the
+# steps, with the lines Godot prints after it. To have its GDScript caller
+# too, export with debug/settings/gdscript/always_track_call_stacks=true in
+# project.godot (not committed): that is how reds13 found the draft's piece
+# blitted into the last picture ("format != p_src->format" at Good and Best).
 # File, Render's Animation pressed as a person presses it
 # (src/dev/motions_render_probe.gd): 1484-1's doors as I see it and framed
 # on what moves (every frame, frames that differ where the doors move, the
