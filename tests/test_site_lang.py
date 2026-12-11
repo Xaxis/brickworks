@@ -512,3 +512,21 @@ def test_the_account_and_rule_pages_scripts_say_every_word() -> None:
         assert site_lang.unsaid(planted) == ['"Mark all read"'] and len(site_lang.untold(planted)) == 1, path
     for server in ("api/_beta.js", "api/_notifications.js", "api/oauth.js"):
         assert server in site_lang.TOLD, server
+
+
+def test_french_sets_each_mark_off_by_a_thin_no_break_space():
+    """sitewalk 12-10 #9: "Qu’est-ce que c’est ?" left its "?" alone on a
+    phone's line. Every French word has U+202F before ? ! : ; that end a
+    clause, and nothing inside markup, code or a placeholder is touched."""
+    thin = chr(0x202F)
+    said = site_lang.french_spaced
+    assert said("Qu’est-ce que c’est ?") == f"Qu’est-ce que c’est{thin}?"
+    assert said("Prix : 3 €; bien!") == f"Prix{thin}: 3 €{thin}; bien{thin}!"
+    assert said('<a href="https://x.y/z?a=b">lien</a> : ici') == f'<a href="https://x.y/z?a=b">lien</a>{thin}: ici'
+    assert said("à 10:30, voir ?lang=en") == "à 10:30, voir ?lang=en"
+    assert said("a &amp; b") == "a &amp; b"
+    assert said("<code>did:oc:</code> et {picture: <b64>, type}") == "<code>did:oc:</code> et {picture: <b64>, type}"
+    assert said(said("Quoi ?")) == said("Quoi ?")
+    table = site_lang.table("fr")
+    wrong = [english for section in ("pages", "scripts") for english, words in table[section].items() if said(words) != words]
+    assert not wrong, f"{len(wrong)} French entries without U+202F before ? ! : ;, first {wrong[0]!r}"

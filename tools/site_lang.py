@@ -644,6 +644,29 @@ def table(code: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"pages": {}, "scripts": {}}
 
 
+# French sets ? ! : ; off from the word before them by a no-break thin space
+# (U+202F), so the mark never falls to a line of its own (sitewalk 12-10 #9:
+# the sign-in's "Qu’est-ce que c’est ?" left its "?" alone on a phone): a
+# mark that ends a clause (a space, the end, markup or a closing quote after
+# it), never one inside a tag, <code> or a {placeholder}, an entity's ";",
+# an address's "://" or a time's "10:30".
+THIN = chr(0x202F)
+HELD = chr(1)  # where french_spaced holds a piece it never changes
+FRENCH_MARK = re.compile(r"(?<=\S)[ " + chr(0xA0) + THIN + r"]?([?!:;])(?=[\s" + HELD + r"\"”»)\]]|$)")
+FRENCH_KEPT = re.compile(r"<code>.*?</code>|\{[^{}]*\}|<[^>]*>|&#?\w+;", re.S)
+
+
+def french_spaced(words: str) -> str:
+    """[words] (French, with markup) with U+202F before each ? ! : ; that
+    ends a clause, and only there."""
+    kept = FRENCH_KEPT.findall(words)
+    # Each kept piece is held as one mark, read as markup is.
+    text = FRENCH_MARK.sub(lambda found: THIN + found.group(1), FRENCH_KEPT.sub(HELD, words))
+    for one in kept:
+        text = text.replace(HELD, one, 1)
+    return text
+
+
 def theme_entries(code: str) -> dict[str, str]:
     """Every theme's entry in locale/<code>.po (context "theme"): its name as
     the app draws it (LEGO® with its mark, LEGOLAND®), and the language's,
@@ -896,6 +919,13 @@ def main(argv: list[str]) -> int:
         if short:
             problems.append(f"web/_lang/{code}.json's scripts have no words for {len(short)} a script says, first "
                             f"{short[0]!r} ({said_by_scripts[short[0]]}; tools/site_lang.py --missing={code})")
+    # French punctuation, in every word of the table (french_spaced).
+    french = table("fr")
+    unspaced = [english for section in ("pages", "scripts") for english, said in french.get(section, {}).items()
+                if french_spaced(said) != said]
+    if unspaced:
+        problems.append(f"web/_lang/fr.json has {len(unspaced)} entries without a no-break thin space (U+202F) before "
+                        f"? ! : or ;, first {unspaced[0]!r}: French sets each off from its word (site_lang.french_spaced)")
     # The docs' frame in each language (tools/docs_site.py copy): a word of
     # it with no entry would leave the copy unwritten at the deploy.
     docs = _docs_site()

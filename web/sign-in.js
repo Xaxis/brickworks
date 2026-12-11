@@ -586,7 +586,10 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
 
     // Every way in but orangecheck's own makes the person's orangecheck
     // account too, where Connect is set up here: said in one line, with
-    // what it is, true for whichever is pressed (signinreview F11).
+    // what it is, true for whichever is pressed (signinreview F11), as what
+    // they get (sitewalk 12-10 #9: "Signing in without orangecheck also
+    // makes your orangecheck account" read to somebody who came to like a
+    // model as a second service signing them up).
     const madeLine = document.createElement("p");
     madeLine.className = "note made-line";
     madeLine.id = "oc-made-line";
@@ -595,7 +598,7 @@ export async function askToSignIn(why, { prefer = "", back = null, later = false
     madeWhat.target = "_blank";
     madeWhat.rel = "noopener";
     madeWhat.textContent = say("What is that?");
-    madeLine.append(say("Signing in without orangecheck also makes your orangecheck account."), " ", madeWhat);
+    madeLine.append(say("You also get an orangecheck account, yours to claim."), " ", madeWhat);
     madeLine.hidden = true;
 
     // Each drawn once the deployment has said it is offered here, and its
