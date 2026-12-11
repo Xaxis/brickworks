@@ -2073,7 +2073,14 @@ picture the assistant is shown.
   only by parts in the air with it, and they by another sub-model's (the
   sports car's 23). A part hidden behind what its section built before it
   goes earlier, to the latest step where it is in sight and held (`_unhide`,
-  by halves; the castle's two floor plates, so it is Tested, keepfix). `Instructions.plan(...,
+  by halves; the castle's two floor plates, so it is Tested, keepfix); one held
+  by what went down after the walls round it goes earlier with what it rests
+  on, at most 16 lines (`_unhide_with_holders`: the planner's needs and, by
+  the boxes, what is right under its foot, so a head goes with its torso and
+  never floats into step 1, which the steps test excuses; the corner shop's
+  shopkeeper and two stacked 1×1 plates: its 37 hidden to 0, 127 steps, and
+  the owl's 3, reds14). An author's steps (`AUTHORED_STEPS`) open as the
+  author's, not as `steps_own`. `Instructions.plan(...,
   authored=true)` groups by those steps (`_authored_plan`; on Timeline and a
   share, `plan_paced`, what holds what is read a slice at a time, as for a
   worked-out plan: in one go the Wizard's Tower's own steps held a frame for
