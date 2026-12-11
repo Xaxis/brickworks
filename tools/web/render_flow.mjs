@@ -21,7 +21,11 @@
 // opens a small crane from a file whose main model carries a motion (its
 // turret turned a quarter round in 1 s, docs/MOTIONS.md) and renders it
 // from Render's Animation, framed on what moves: a WebP of the motion's 25
-// frames named after the model and the motion. Fails
+// frames named after the model and the motion. Last, opens the corner shop
+// from a file and Render on it: the preview shows the studio's own view of
+// the model from the open on, never an empty card after the first second (its
+// pixels not one colour), saying "Setting up the model" until the draft lands
+// (reds17). Fails
 // if a control never appears, a render downloads nothing, a PNG is not the
 // size chosen, the WebP is not an animation of 24 frames that the browser
 // decodes, Cancel leaves a render running, the page stops answering for
@@ -33,6 +37,10 @@
 import { clickStill, launch, openFromFile } from "./browser.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// The checkout's own corner shop, wherever the flow is run from.
+const cornerShop = fileURLToPath(new URL("../../models/corner_shop.ldr", import.meta.url));
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -244,6 +252,36 @@ async function previewBackdrop(aspect) {
   }, png.toString("base64"));
 }
 
+// How much the pixels of the picture in Render's preview differ, as a person sees it: their luminance's
+// standard deviation, 0 to 255. An empty card is one colour (0); the model drawn is many (reds17).
+async function previewSpread(aspect) {
+  const at = await where("render_preview", 5);
+  if (!at) return null;
+  let w = at.w;
+  let h = at.w / aspect;
+  if (h > at.h) { h = at.h; w = at.h * aspect; }
+  const clip = { x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2), width: Math.round(w), height: Math.round(h) };
+  const png = await page.screenshot({ clip, timeout: 120000 });
+  return page.evaluate(async (b64) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const g = canvas.getContext("2d");
+    g.drawImage(bitmap, 0, 0);
+    const d = g.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    let sum = 0;
+    let squares = 0;
+    let count = 0;
+    for (let i = 0; i < d.length; i += 16) {
+      const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      sum += l;
+      squares += l * l;
+      count += 1;
+    }
+    const mean = sum / count;
+    return Math.round(Math.sqrt(Math.max(squares / count - mean * mean, 0)) * 10) / 10;
+  }, png.toString("base64"));
+}
+
 function pngSize(file) {
   const bytes = readFileSync(file);
   if (bytes.slice(1, 4).toString() !== "PNG") return null;
@@ -291,6 +329,53 @@ try {
   console.log(`      (the app alone, turning the view: the page's longest wait ${facts.app_stall} ms)`);
   await resetStall();
   await page.screenshot({ path: path.join(out, "0_app.png"), timeout: 120000 });
+
+  // The corner shop opened from a file and Render on it, its preview watched until the draft (the last step).
+  const bigModel = async () => {
+    await openFromFile(page, cornerShop, { shots: out });
+    let shop = null;
+    for (let n = 0; n < 600 && !shop; n++) {
+      const now = await page.evaluate(() => window.brickworksState || {});
+      if (now.bricks >= 700 && !/arriving/.test(now.said || "")) shop = now;
+      else await page.waitForTimeout(500);
+    }
+    check(`the corner shop opened (${shop ? shop.bricks : "no"} parts)`, Boolean(shop));
+    await page.waitForTimeout(3000);
+    await resetStall();
+    const pressed = Date.now();
+    await clickStill(page, "tool_render", { after: 0 });
+    const samples = [];
+    let spreadView = null;
+    for (let n = 0; n < 1200; n++) {
+      const now = await state();
+      const ms = Date.now() - pressed;
+      if (now.open) samples.push({ ms, preview: now.preview, status: now.status || "" });
+      if (now.open && now.preview === "view" && spreadView === null && ms >= 1000) {
+        spreadView = await previewSpread(16 / 9);
+        await page.screenshot({ path: path.join(out, "6_shop_setting_up.png"), timeout: 120000 });
+      }
+      if (now.open && now.working === "" && /draft|Render draws/.test(now.status || "")) break;
+      await page.waitForTimeout(250);
+    }
+    await page.screenshot({ path: path.join(out, "6_shop_draft.png"), timeout: 120000 });
+    const spreadDraft = await previewSpread(16 / 9);
+    const late = samples.filter((s) => s.ms >= 1000);
+    const empty = late.filter((s) => s.preview !== "view" && s.preview !== "drawn");
+    const viewed = samples.filter((s) => s.preview === "view");
+    const unsaid = viewed.filter((s) => !/^Setting up/.test(s.status));
+    const landed = samples.find((s) => s.preview === "drawn" && /draft|Render draws/.test(s.status));
+    facts.shop = { samples: samples.length, empty: empty.length, viewed: viewed.length, spread_view: spreadView,
+      spread_draft: spreadDraft, draft_ms: landed ? landed.ms : null, first: samples[0] || null };
+    check(`Render on the corner shop: the preview never empty after the first second (${empty.length} of `
+      + `${late.length} looks empty${empty.length ? `, first at ${empty[0].ms} ms: "${empty[0].preview}"` : ""}; `
+      + `the studio's view in ${viewed.length}, the draft at ${landed ? landed.ms : "never"} ms)`,
+      late.length > 0 && empty.length === 0 && Boolean(landed));
+    check(`...saying "Setting up the model" while the studio's view shows (${unsaid.length
+      ? `"${unsaid[0].status}" at ${unsaid[0].ms} ms` : "so"})`, unsaid.length === 0);
+    check(`...that view a picture of the model, not one colour (its pixels' spread ${spreadView}; the draft's `
+      + `${spreadDraft})`, (spreadView === null && landed && landed.ms < 1000) || (spreadView !== null && spreadView > 8));
+    await press("render_close");
+  };
 
   await press("tool_render");
   const picture = await where("render_kind_picture", 30);
@@ -499,6 +584,11 @@ try {
   check(`opening it the first time (building its shaders once) waited ${facts.draft_stall} ms, limit ${openLimit}`,
     facts.draft_stall <= openLimit);
   await press("render_close");
+
+  // A big model last (reds17): Render on the corner shop shows the studio's own view of it from the open on, never
+  // an empty card (nor the crane's last picture), saying "Setting up the model" until the draft lands, for the
+  // seconds the renderer sets the model up on its stage.
+  await bigModel();
 } catch (error) {
   check(String(error), false);
 } finally {

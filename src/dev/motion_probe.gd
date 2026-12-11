@@ -239,10 +239,16 @@ func _arm_and_wall() -> void:
 	_check("the arm's brick and the beam that meet are tinted red",
 		tints.get(wall) == Simulation.LOCKED and tints.get(int(meets.get("key", 0))) == Simulation.LOCKED)
 	_check("Go to the stop is there to press", stop_button != null and not stop_button.disabled)
-	if stop_button != null:
-		await _click(stop_button.get_global_rect().get_center())
+	# A jam is said at the panel's head with Show me beside it, and Range,
+	# Go to the stop's fold, stays folded (uxfixK): pressed where it stood
+	# folded, the click went to whatever was drawn there and nothing turned.
+	var show_me: Button = _panel.controls_by_name().get("simulate_show_me")
+	_check("Show me stands beside the verdict (\"%s\"), Range folded" % _panel.verdict_words(),
+		show_me != null and show_me.is_visible_in_tree() and not _panel.is_unfolded("range"))
+	if show_me != null and show_me.is_visible_in_tree():
+		await _click(show_me.get_global_rect().get_center())
 		await _frames(3)
-	_check("Go to the stop turns the arm to where it meets (%.2f°) and says so: %s" % [
+	_check("Show me turns the arm to where it meets (%.2f°) and says so: %s" % [
 		_panel.turns * 360.0, _panel.said()["status"]], absf(_panel.turns - met) < 1e-9
 		and str(_panel.said()["status"]).contains("meets") and _drawn_as(sim.placed(_panel.turns)))
 	await _shot("2_arm_meets")
@@ -328,8 +334,16 @@ func _four_bar() -> void:
 	_check("...said as its range, stopped by the loop at each end", stops.contains("Range of")
 		and stops.contains("in all") and stops.contains("the loop it closes goes no further")
 		and _found(sim, "meets").is_empty() and _found(sim, "meets_back").is_empty())
+	# Go to the stop as a person reaches it: Range opened by its head first.
 	var stop_button: Button = _panel.controls_by_name().get("simulate_stop")
-	if stop_button != null:
+	var range_head: Button = _panel.controls_by_name().get("simulate_fold_range")
+	if range_head != null and not _panel.is_unfolded("range"):
+		await _click(range_head.get_global_rect().get_center())
+		await _frames(3)
+	_check("Range opens by its head, Go to the stop in sight to press",
+		_panel.is_unfolded("range") and stop_button != null and stop_button.is_visible_in_tree()
+		and not stop_button.disabled)
+	if stop_button != null and stop_button.is_visible_in_tree():
 		await _click(stop_button.get_global_rect().get_center())
 		await _frames(3)
 	_check("Go to the stop turns the crank to the end of its range (%.2f°): %s" % [

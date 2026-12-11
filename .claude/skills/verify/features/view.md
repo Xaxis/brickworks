@@ -3485,6 +3485,15 @@ picture the assistant is shown.
   keeping, Studio's Eyesight and Mecabricks' Workshop being the bar. The panel's
   picture is a Quick draft drawn again a moment after any choice changes, so
   the framing, backdrop, light and lens are seen before Render is pressed.
+  Until the first draft lands (the renderer setting the model up on its own
+  stage: seconds on the corner shop or Orthanc) it shows the studio's own view
+  of the model from where the draft will look (`RenderDialog._show_studio_view`,
+  a viewport on the window's world drawn once from `StudioRender.aim`; nothing
+  read back), never an empty card, and says "Setting up the model" while the
+  stage is not the model (`StudioRender.staged_for`); the page's
+  `brickworksRender.preview` says "view", "drawn" or "" (reds17). Check:
+  hero_probe's corner shop section, render_flow's first step (the preview
+  never empty after the first second, its pixels not one colour).
   Choices: Quick, Good or Best; the look, As in the window or Product (see
   `product look`); 720p, 1080p, 4K, a square or a custom size;
   a white, gradient, grey, dark or coloured sweep, or none (transparent, the
