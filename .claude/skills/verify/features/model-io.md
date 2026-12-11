@@ -2049,6 +2049,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   sizes. `centring_probe` measures all three, with either column folded. In a
   browser, `share_flow.mjs` on a local export (2026-10-13) got a card
   (`og_image.png`) with the car's middle 0.0% off the picture's, filling 88%.
+  The link's picture (the og:image, 1200 x 630; uxfixZ, uxaudit10 de1024_34)
+  is that picture on the studio's warm ground with a soft shadow round the
+  model's foot (`Picture.card_of`: its lowest pixels softened and dropped);
+  a model's Hero is cut round the model's own pixels to fill it the same way,
+  5% room round it (`Picture.cut_to_model`: it was the house small in a
+  white field), and
+  Share's own picture at its top is that very picture. The link's turning clip
+  turns on the same warm ground (`web/turntable-clip.js` BACKDROP).
+  `src/dev/share_card_probe.gd`: a house, the car, the tower and a flat mosaic,
+  each card and Hero card filling 80%+ the way its shape lets it.
 - `each sub-model as its own file` (`src/parts/submodel_file.gd`, `Exports.submodel`
   and `each_submodel` in `src/ui/exports.gd`, the model tree's row menu in
   `src/ui/outliner.gd`; APP_UX7 #19): a right click on a sub-model's row in the

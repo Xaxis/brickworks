@@ -44,7 +44,11 @@ app, joined by a link (docs/TOGETHER.md).
   `api/together.js` `guest_join`/`GUEST_OPS`, `supabase/togetherguest.sql`,
   `Together.join_as_guest`, `Main._together_guest_ask`/`_join_as_guest`,
   `TogetherDialog.guest_invite`): a link opened signed out asks "What should
-  the others call you?" in the session's tab (the name-at-join's field,
+  the others call you?" in the session's tab from the frame the page's screen
+  lifts on (`Main._together_invite_early`, uxfixZ: it was an empty studio with
+  Parts open until the account and the invitation answered; the status line
+  says no "Nothing built yet" under it; `src/dev/uxfixz_probe.gd` guest)
+  (the name-at-join's field,
   `together_name_field`) with **Join the build** (`together_guest_join`) and
   **Sign in instead** (`together_guest_sign_in`, the door as before). In as a
   guest: a pass for join, send, poll, point, leave and snapshot only
@@ -316,7 +320,8 @@ app, joined by a link (docs/TOGETHER.md).
   `drawn[seq]`, `bricks`, `channel`, `verified`, `dropped`, `ended`.
 - `Build together asks a nameless builder's name` (uxfixP, 12-10, the lead's
   call): an account 13 or over with no profile name, in a live session it
-  joined or started, is asked once in the session's tab, over who is in it,
+  joined (never one it owns: uxfixZ, uxaudit10, `Together.owns`), is asked
+  once in the session's tab, over who is in it,
   "What should the others call you?" (`TogetherDialog.ask_name`, controls
   `together_name_field`, `together_name_save`, `together_name_later`).
   `Main._check_together_name` asks `op=feed_count`'s `me` once a session;

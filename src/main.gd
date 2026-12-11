@@ -3095,6 +3095,7 @@ func _ready() -> void:
 	# (uxaudit5 item 8).
 	if placed > 0:
 		_frame_opened()
+	_together_invite_early()
 	_mark_shown()
 
 	# Wait a frame so the deferred batch rebuild has run and the bounds are
@@ -15311,13 +15312,14 @@ func _show_together() -> void:
 	_show_rails()
 
 
-## Somebody in a live session with no name of their own (no profile) was
-## shown to the others as "Builder 2" or "The owner" (uxaudit7; the lead's
-## call, 12-10): asked once, in Build together's panel, "What should the
-## others call you?", and what they type saved as their profile's name by
+## Somebody who joined a live session with no name of their own (no profile)
+## was shown to the others as "Builder 2" (uxaudit7; the lead's call, 12-10):
+## asked once, in Build together's panel, "What should the others call
+## you?", and what they type saved as their profile's name by
 ## api/people.js's own save, its rules and all (_save_together_name). Never
-## for one under 13 (no profile is theirs to make), never with a name, and
-## once an account on this device: saved or "Not now". Nothing of their email
+## the session's owner, never for one under 13 (no profile is theirs to
+## make), never with a name, and once an account on this device: saved or
+## "Not now". Nothing of their email
 ## is shown or used.
 var _together_name_wanted: bool = false
 ## The session (its link) whose name was looked into: once a session, not at
@@ -15330,6 +15332,11 @@ func _check_together_name() -> void:
 		return
 	# In as a guest, by the name they typed (togetherguest): theirs already.
 	if _together != null and not (_together.get("guest") as Dictionary).is_empty():
+		return
+	# Never the session's owner (uxaudit10, the third audit to see it): the
+	# question is a guest's, in somebody else's build. The owner started it
+	# from their own studio, and the others came by the owner's invitation.
+	if _together != null and bool(_together.get("owns")):
 		return
 	var session: String = str(_together_made.get("link"))
 	if session == _together_name_for:
@@ -15498,6 +15505,9 @@ func _maybe_join_together() -> void:
 	_together_wanted = ""
 	_set_address("")
 	var trouble: String = await _together.join(secret, secret == kept)
+	# In by their account (signed in while its invitation was up as a
+	# guest's, _together_invite_early): the guest's question goes.
+	_drop_guest_invite()
 	if not trouble.is_empty():
 		_bar.say(trouble)
 		return
@@ -15558,6 +15568,7 @@ func _together_guest_ask() -> void:
 	if int(told["code"]) in [404, 410] or bool(told["off"]):
 		_together_wanted = ""
 		_set_address("")
+		_drop_guest_invite()
 		_bar.say(tr("That build has ended.") if int(told["code"]) == 410 else tr("The owner turned this link off.")
 			if bool(told["off"]) else tr("That Build together link opens nothing."))
 		return
@@ -15566,6 +15577,39 @@ func _together_guest_ask() -> void:
 	_together_dialog.set("guest_invite", {"secret": secret,
 		"words": TogetherLink.guest_words(str(told["by"]), str(told["title"]))})
 	open_together()
+
+
+## A Build together link opened (?together=): its invitation up as the studio
+## first shows, in the session's tab or its sheet, the name asked at once
+## (uxaudit10: the guest's first seconds were an empty studio, Parts open and
+## "Nothing built yet: pick a part", until the account and the invitation
+## had answered, and then the panels flipped). Its words are the plain ones
+## until the server says whose build of what (_together_guest_ask), and Join
+## the build works from the first frame: the join itself says what the link
+## no longer opens. Not for somebody signed in already, whom the join takes
+## in (_maybe_join_together).
+func _together_invite_early() -> void:
+	if _together_wanted.is_empty() or not _viewing.is_empty() or _account == null or _account.signed_in():
+		return
+	_make_together_dialog()
+	_together_guest_link = _together_wanted
+	_together_dialog.set("guest_invite", {"secret": _together_wanted, "words": TogetherLink.guest_words("", "")})
+	open_together()
+
+
+## The invitation put away, the studio theirs alone: the link opened nothing,
+## or they are in by their account.
+func _drop_guest_invite() -> void:
+	_together_guest_link = ""
+	if _together_dialog == null or (_together_dialog.get("guest_invite") as Dictionary).is_empty():
+		return
+	_together_dialog.set("guest_invite", {})
+	if _together != null and bool(_together.get("live")):
+		return
+	if Phone.on():
+		_together_dialog.close()
+	else:
+		_put_together_away()
 
 
 ## Join the build pressed with [param called] typed: in as a guest, with no
@@ -17238,6 +17282,10 @@ func _process_main(_delta: float) -> void:
 	# is not what either does, and the tool's own hint says what does
 	# (uxaudit8 #2).
 	var housing: bool = _house != null and _house.active()
+	# Nor under a Build together link's invitation (uxaudit10): what comes
+	# first there is a name, then the session's model, never a part picked.
+	var invited: bool = _together_dialog != null \
+		and not (_together_dialog.get("guest_invite") as Dictionary).is_empty()
 	# A part in hand over a bare plate: what a click does with it, the part
 	# named, as the first part's card says it (FirstPart). "Nothing built yet:
 	# pick a part" stood under "A Brick 2×4 is in your hand" (uxaudit9 #7).
@@ -17246,7 +17294,7 @@ func _process_main(_delta: float) -> void:
 			and not _hand_part().is_empty():
 		line = Outliner.hand_words(_part_said(_hand_part()), _store != null and _store.model_floor.is_plate(),
 			_phone != null or DisplayServer.is_touchscreen_available())
-	elif first_words or bare and (_model_tab_shown() or guided or housing):
+	elif first_words or bare and (_model_tab_shown() or guided or housing or invited):
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()

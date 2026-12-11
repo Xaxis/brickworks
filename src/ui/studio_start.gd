@@ -91,6 +91,8 @@ static var _covers: Dictionary = {}
 var _scrim: Panel
 var _card: PanelContainer
 var _scroll: ScrollContainer
+## What the card holds, in its scroll: its height the card's at a desk (_lay).
+var _column: VBoxContainer
 ## Under the scrolled body on a phone's sheet: New model and Open…
 var _foot: VBoxContainer
 var _title: Label
@@ -355,6 +357,10 @@ func _ready() -> void:
 	_name("start_keep", _keep)
 
 	resized.connect(_lay)
+	# At a desk the card is as tall as what it holds (_lay): laid again as
+	# that changes (a skeleton's place filled, a row of models come).
+	_column = column
+	column.minimum_size_changed.connect(_lay, CONNECT_DEFERRED)
 	_fill_prompt()
 	_fill_came()
 
@@ -1033,6 +1039,13 @@ func _lay() -> void:
 	var margin: float = 8.0 if narrow else 28.0
 	var wide: float = minf(WIDEST, room.x - margin * 2.0)
 	var tall: float = room.y - margin * 2.0 if narrow else minf(room.y - margin * 2.0, 760.0)
+	# At a desk, no taller than what it holds: at 1440 x 900 its lower
+	# third stood empty under the gallery's row (uxaudit10, 1440in_02). A
+	# phone's sheet keeps the screen's height, as every sheet does.
+	if not narrow and _column != null:
+		var held: float = _column.get_combined_minimum_size().y \
+			+ _card.get_theme_stylebox("panel").get_minimum_size().y
+		tall = minf(tall, ceilf(held))
 	_card.position = Vector2(floorf((room.x - wide) * 0.5), floorf((room.y - tall) * 0.5))
 	_card.size = Vector2(wide, tall)
 	var finger: float = Phone.px(get_viewport(), Phone.TARGET)

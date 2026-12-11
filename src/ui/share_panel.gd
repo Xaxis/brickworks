@@ -1213,18 +1213,25 @@ func _show_picture() -> void:
 		BwSkeleton.clear(_shot_card)
 		return
 	_shot_for = revision
-	var room: Vector2 = _shot_card.size
-	var scale: float = Icons.density(self)
-	var size := Vector2i(maxi(roundi(room.x * scale), 64), maxi(roundi(room.y * scale), 48))
-	var shot: Image = await picture.take(size)
+	# The link's own picture (_pictures), at the card's shape and as tall as
+	# the card here: framed to fill it, on its warm ground. It was the model
+	# cut out at the card's own shape here, a picture no link ever showed.
+	var shot: Image = await picture.take(_preview_size())
 	if not is_instance_valid(_shot):
 		return
 	BwSkeleton.clear(_shot_card)
 	if shot != null and not shot.is_empty():
 		var fresh: bool = _shot.texture == null
-		_shot.texture = ImageTexture.create_from_image(shot)
+		_shot.texture = ImageTexture.create_from_image(Picture.card_of(shot))
 		if fresh:
 			BwSkeleton.reveal(_shot)
+
+
+## The link's picture's shape (CARD), as tall as the card at the top is in
+## pixels here.
+func _preview_size() -> Vector2i:
+	var tall: int = maxi(roundi(_shot_card.size.y * Icons.density(self)), 48)
+	return Vector2i(roundi(tall * float(CARD.x) / CARD.y), tall)
 
 
 const HERO_TIP := ("Render's Hero, drawn now for the link: the Product look from three quarters, "
@@ -1241,14 +1248,15 @@ func _offer_hero() -> void:
 		and not (_compact and not _more)
 
 
-## [param hero] as the link's picture, at the top in place of the window's.
+## [param hero] as the link's picture, at the top in place of the window's:
+## cut round the model as the link's is (_pictures).
 func _show_hero(hero: Image) -> void:
 	_hero_used = hero
 	_hero_button.visible = false
 	_shot_for = -1
 	BwSkeleton.clear(_shot_card)
 	var fresh: bool = _shot.texture == null
-	_shot.texture = ImageTexture.create_from_image(hero)
+	_shot.texture = ImageTexture.create_from_image(Picture.cut_to_model(hero, _preview_size()))
 	if fresh:
 		BwSkeleton.reveal(_shot)
 
@@ -1275,25 +1283,6 @@ func _use_hero() -> void:
 		_said_or_not()
 		return
 	_show_hero(drawn)
-
-
-## [param image] cut to [param size]'s shape round its middle and scaled
-## to it, as a card's picture is filled.
-static func _covered(image: Image, size: Vector2i) -> Image:
-	var out: Image = image.duplicate()
-	var wide: float = float(size.x) / float(size.y)
-	var w: int = out.get_width()
-	var h: int = out.get_height()
-	var cut := Rect2i(0, 0, w, h)
-	if float(w) / float(h) > wide:
-		cut.size.x = roundi(h * wide)
-		cut.position.x = (w - cut.size.x) / 2
-	else:
-		cut.size.y = roundi(w / wide)
-		cut.position.y = (h - cut.size.y) / 2
-	out = out.get_region(cut)
-	out.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
-	return out
 
 
 ## The status line only while it says something: empty, it stood as a blank
@@ -2554,14 +2543,16 @@ func _fail(words: String) -> void:
 
 
 ## The link's pictures: the model from where the view is looking. For link
-## previews on other sites, a PNG on a plain ground (Picture.on_ground),
-## whatever their theme. For the site's own pages (2026-10-24, docs/SOCIAL.md
-## U15), the same with nothing behind it, so the model sits on the page's
-## own ground in its light theme and its dark one alike, and a WebP four
-## to three, drawn so, for the cards. {png, cutout, thumb}, each empty when
-## there is none to be had (a run with nothing to draw with), or when it
-## came out too large to send. The card goes as the cut-out, and is drawn
-## as a photograph once the publish has answered (_card_after).
+## previews on other sites, a PNG framed to fill the card, a little room
+## round the model, on the studio's warm ground with a soft shadow under it
+## (Picture.card_of), whatever their theme. For the site's own pages
+## (2026-10-24, docs/SOCIAL.md U15), the same with nothing behind it, so the
+## model sits on the page's own ground in its light theme and its dark one
+## alike, and a WebP four to three, drawn so, for the cards. {png, cutout,
+## thumb}, each empty when there is none to be had (a run with nothing to
+## draw with), or when it came out too large to send. The card goes as the
+## cut-out, and is drawn as a photograph once the publish has answered
+## (_card_after).
 func _pictures() -> Dictionary:
 	var none := {"png": PackedByteArray(), "cutout": PackedByteArray(), "thumb": PackedByteArray()}
 	if picture == null:
@@ -2570,17 +2561,15 @@ func _pictures() -> Dictionary:
 	if shot == null or shot.is_empty():
 		return none
 	shot.convert(Image.FORMAT_RGBA8)
-	var card: Image = Picture.on_ground(shot)
+	var card: Image = Picture.card_of(shot)
 	# heroshot: the model's Hero is the link's picture and its card's: a
-	# photograph already, opaque on its own sweep (a Clear one on the ground).
+	# photograph already, opaque on its own sweep (a Clear one on the
+	# ground), cut round the model to fill each as the window's picture does.
 	var hero: Image = _hero_used if _hero_used != null and hero_of.is_valid() \
 		and hero_of.call() == _hero_used else null
 	if hero != null:
-		var filled: Image = _covered(hero, CARD)
-		filled.convert(Image.FORMAT_RGBA8)
-		card = Picture.on_ground(filled)
-		var png_hero: PackedByteArray = _png_under(card)
-		var thumb_hero: PackedByteArray = _card_bytes(_covered(card, THUMB * 2), true)
+		var png_hero: PackedByteArray = _png_under(Picture.cut_to_model(hero, CARD))
+		var thumb_hero: PackedByteArray = _card_bytes(Picture.cut_to_model(hero, THUMB * 2), true)
 		return {"png": png_hero, "cutout": _png_under(shot), "thumb": thumb_hero, "hero": true}
 	var png: PackedByteArray = _png_under(card)
 	# And no cut-out: its page shows the picture in its place, as an app's
@@ -2589,9 +2578,11 @@ func _pictures() -> Dictionary:
 	var cutout: PackedByteArray = PackedByteArray() if _quick_pictures else _png_under(shot)
 	# A quick publish (an ask's, a stranger's first link: uxfixW) cuts its card
 	# from the picture it took, never drawing the model a second time: on a
-	# browser's software renderer a take and its read-back are seconds.
-	var thumb: PackedByteArray = _card_bytes(_covered(shot, THUMB * 2), false) if _quick_pictures \
-		else _card_bytes(await picture.take(THUMB * 2), false)
+	# browser's software renderer a take and its read-back are seconds. Cut
+	# round the model, its ground kept clear (uxfixZ): cut round the middle, a
+	# wide model lost its ends to four by three.
+	var thumb: PackedByteArray = _card_bytes(Picture.cut_to_model(shot, THUMB * 2, Picture.CARD_ROOM, true),
+		false) if _quick_pictures else _card_bytes(await picture.take(THUMB * 2), false)
 	return {"png": png, "cutout": cutout, "thumb": thumb}
 
 
