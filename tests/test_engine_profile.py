@@ -68,6 +68,9 @@ def test_what_the_app_reaches_on_the_web_is_kept():
     for module in ("gltf", "fbx", "zip", "regex", "jpg", "webp", "tga", "bmp", "hdr", "svg", "text_server_adv",
                    "freetype", "msdfgen", "gdscript", "mbedtls"):
         assert options.get(f"module_{module}_enabled", True), module
+    # The engine's own default font, which the view cube's labels are drawn in, is WOFF2: brotli
+    # opens it (off, the labels were boxes).
+    assert options.get("brotli", True)
     for name in ("GLTFDocument", "FBXDocument", "ZIPPacker", "RegEx", "DPITexture", "TextServerAdvanced",
                  "MeshInstance3D", "Skeleton3D", "AnimationPlayer", "StandardMaterial3D", "HTTPRequest",
                  "JavaScriptBridge", "AudioStreamPlayer", "AudioStreamWAV", "SubViewport", "GraphEdit"):

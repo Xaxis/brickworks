@@ -144,9 +144,12 @@ def test_the_command_mends_in_place(tmp_path):
     assert done.returncode == 1 and "FAILED" in done.stdout
 
 
-@pytest.mark.parametrize("template", ["web_release", "web_nothreads_release", "web_debug", "web_nothreads_debug"])
+@pytest.mark.parametrize("template", ["web_release", "web_nothreads_release", "web_debug", "web_nothreads_debug",
+                                      "ours/web_release", "ours/web_nothreads_release"])
 def test_each_installed_template_mends_in_one_place(template):
-    zipped = TEMPLATES / f"{template}.zip"
+    # ours/: our own build, which the web presets use (tools/web/engine_template.sh), put there by an export.
+    zipped = (ROOT / "build/engine" / f"{template.removeprefix('ours/')}.zip" if template.startswith("ours/")
+              else TEMPLATES / f"{template}.zip")
     if not zipped.exists():
         pytest.skip(f"no {zipped}")
     with zipfile.ZipFile(zipped) as z:

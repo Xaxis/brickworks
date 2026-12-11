@@ -71,8 +71,13 @@ OPTIONS_OFF = {
     "disable_physics_3d": "no physics body, shape, ray or area is named",
     "disable_xr": "no XR",
     "graphite": "no SIL Graphite font (the app's faces are Inter, Liberation Sans and Noto Emoji)",
-    "brotli": "no WOFF2 face and no COMPRESSION_BROTLI read (the faces are TrueType; packs are gzip, deflate, zstd)",
 }
+# Kept on purpose, each tried off and seen to break something only a browser shows:
+#   brotli: the engine's own default font (ThemeDB.fallback_font, Open Sans) is built in as WOFF2,
+#     which only brotli opens; without it the view cube's labels were drawn as empty boxes (speed2).
+#   text_server_adv: the app breaks names by grapheme (submodel_file.gd) and matches without
+#     accents (strip_diacritics, the finder) through ICU, and Inter's kerning is OpenType (GPOS),
+#     which the fallback server does not apply.
 
 # Families the engine makes and hands out itself, whatever the scripts name: the editor's own five
 # (EditorBuildProfileManager::_detect_from_project), what a theme, a picture and a mesh are made of, and
@@ -202,13 +207,25 @@ class Engine:
             self.hands[name] = [(m, t.removesuffix("[]")) for m, t in given]
             # A property is the class's own data, set from a scene as well as a script: always kept.
             self.holds[name] = {m.get("type", "").removesuffix("[]") for m in root.iter("member")}
-        # Classes the export templates build: a GDCLASS outside the editor's own folders.
+        # Classes the export templates build: a GDCLASS outside the editor's own folders; and the
+        # names each one's own source (its header and the .cpp beside it) uses.
         self.in_templates: set[str] = set()
+        self.source_names: dict[str, set[str]] = {}
         for path in source.rglob("*.h"):
             rel = path.relative_to(source).as_posix()
             if rel.startswith(("editor/", "tests/", "thirdparty/")) or "/editor/" in rel:
                 continue
-            self.in_templates.update(GDCLASS.findall(path.read_text(encoding="utf-8", errors="replace")))
+            text = path.read_text(encoding="utf-8", errors="replace")
+            found = GDCLASS.findall(text)
+            if not found:
+                continue
+            self.in_templates.update(found)
+            body = path.with_suffix(".cpp")
+            if body.exists():
+                text += body.read_text(encoding="utf-8", errors="replace")
+            words = set(IDENT.findall(text))
+            for name in found:
+                self.source_names.setdefault(name, set()).update(words)
 
     def registered_under(self, source: Path, defined: set[str]) -> set[str]:
         """The classes whose registration a build with [defined] macros skips: a GDREGISTER inside an
@@ -264,6 +281,9 @@ def work_out(engine: Engine, files: list[Path]) -> tuple[list[str], dict[str, li
     for family in KEEP:
         keep.update(c for c in engine.inherits if engine.is_a(c, family))
     keep.update(KEEP_ONE)
+    # A kept module's classes stay whole, and what their code makes stays with them (GLTFDocument
+    # and FBXDocument build a person's file into nodes).
+    keep.update(c for c, m in engine.module.items() if m and m != "platform" and m not in MODULES_OFF)
     while True:
         grown = set(keep)
         for name in keep:
@@ -273,6 +293,11 @@ def work_out(engine: Engine, files: list[Path]) -> tuple[list[str], dict[str, li
                     if member in words and given in engine.inherits:
                         grown.add(given)
                 grown.update(c for c in engine.holds.get(base, ()) if c in engine.inherits)
+                # What a kept class's own C++ makes or hands round (a TextureButton's BitMap, a
+                # ColorPicker's ColorPalette, a Viewport's Camera2D): its code stays in the wasm
+                # whatever the profile says, so leaving it out of ClassDB saves nothing and only
+                # breaks a script or a save that meets one.
+                grown.update(c for c in engine.source_names.get(base, ()) if c in engine.inherits)
         grown.update(b for c in list(grown) for b in engine.bases(c))
         if grown == keep:
             break
