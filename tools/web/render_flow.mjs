@@ -389,8 +389,10 @@ try {
     }
     check(`Hero (Light): the picture never gets worse as it draws: its backdrop at 20 s ${at20 && at20.backdrop} `
       + `(${at20 && at20.frames} frames shown, lifted ${at20 && at20.lift}, "${at20 && at20.words}"), `
-      + `its draft's ${draftBackdrop}, no darker (8 levels allowed: the finished paper is 252, a hair under white)`,
-      Boolean(at20) && draftBackdrop !== null && at20.backdrop !== null && at20.backdrop >= draftBackdrop - 8);
+      + `its draft's ${draftBackdrop}, no darker (8 levels allowed: the finished paper is 252, a hair under white), `
+      + "and once frames show, the paper's white (245 or more) as the finished picture's is",
+      Boolean(at20) && draftBackdrop !== null && at20.backdrop !== null && at20.backdrop >= draftBackdrop - 8
+        && (!at20.frames || at20.backdrop >= 245));
     check(`Hero (Light): drawn and held for Save (held ${seen && seen.held}, ${Math.round((Date.now() - started) / 1000)} s; `
       + `lifted ${seen && seen.lift} from a backdrop of ${seen && seen.backdrop_seen})`, Boolean(seen && seen.held));
     await press("render_save");
