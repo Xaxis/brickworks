@@ -153,21 +153,30 @@ func _layouts(count: int, lang: String, dark: bool, signed: bool, chip: bool) ->
 	# Widest first, as a window dragged narrower goes, then back up once.
 	sizes.reverse()
 	for size: Vector2i in sizes:
-		_chip(chip)
+		# The window laid out with the chip's short words, then they grow.
+		if chip:
+			_bar.show_claude_tab(["Tab k7qd", Color(0.55, 0.57, 0.6), "Your AI knows this tab as k7qd."])
+		await _resize(size)
+		await _chip(chip)
 		await _measure(size, "%d tab%s %s %s %s %s" % [count, "" if count == 1 else "s", lang,
 			"dark" if dark else "light", "in" if signed else "out", "chip" if chip else "-"])
 		if not _out.is_empty() and count == 3 and chip and signed and lang == "en" and size.x in [1400, 1536]:
 			await _shot("appbar_%dx%d_%s" % [size.x, size.y, "dark" if dark else "light"])
 
 
-## One window size: the bar settled, then the row read.
-func _measure(size: Vector2i, said: String) -> void:
+## The window [param size] across and down, the bar settled.
+func _resize(size: Vector2i) -> void:
 	if root.size != size:
 		root.size = size
 		await _frames(3)
 		if root.size != size:
 			root.size = size
 		root.size_changed.emit()
+	await _settle()
+
+
+## One window size: the bar settled, then the row read.
+func _measure(size: Vector2i, said: String) -> void:
 	await _settle()
 	var label: String = "%dx%d %s" % [size.x, size.y, said]
 	var window := Rect2(Vector2.ZERO, root.get_visible_rect().size)
@@ -280,8 +289,14 @@ func _folds() -> PackedStringArray:
 	return out
 
 
+## The chip as a person meets it: Claude reaches the tab ("Tab k7qd"), and
+## then a chat starts working in it, the words growing while the chip shows.
+## That growth refitted nothing on pre261, and the account wrapped (shots438).
 func _chip(on: bool) -> void:
 	if on:
+		if _bar.claude_tab_words().is_empty():
+			_bar.show_claude_tab(["Tab k7qd", Color(0.55, 0.57, 0.6), "Your AI knows this tab as k7qd."])
+			await _settle()
 		_bar.show_claude_tab([CHIP, Color(0.35, 0.8, 0.45), "A Claude chat is working in this tab."])
 	else:
 		_bar.show_claude_tab(["", Color.TRANSPARENT, ""])
@@ -334,6 +349,8 @@ func _diagnose() -> void:
 	for tab: Control in _bar.tabs.get("_tabs"):
 		print("    as glyphs: tab %-12s least %4d  close %d" % [tab.get("title"),
 			roundi(tab.get_combined_minimum_size().x), roundi((tab.get("close") as Button).get_combined_minimum_size().x)])
+	print("    as glyphs: + least %d, the tabs' room %d" % [roundi(new_button.get_combined_minimum_size().x),
+		roundi(float(_bar.tabs.call("room")))])
 	print("  diag as 12-09's glyphs: %s" % _strip_words())
 	for tab: Control in _bar.tabs.get("_tabs"):
 		var close: Button = tab.get("close")
@@ -369,12 +386,14 @@ func _strip_words() -> String:
 	return " ".join(cells) + (" ⌄%d" % strip["folded"] if int(strip["folded"]) > 0 else "")
 
 
+## Opened as File › Open opens one (doctabs_probe): in place of an untouched
+## Untitled, else in a new tab of its own.
 func _open(n: int) -> void:
 	var path: String = MODELS + "appbar_%d.ldr" % n
 	var by: Builder.Intent = Builder.carry()
-	if n > 0:
-		_main.call("open_document")
-		await _frames(4)
+	if not await _bar.ask_to_replace("“%s”" % path.get_file(), by):
+		_check(false, "%s opened" % path.get_file())
+		return
 	var landed: Variant = await Builder.on_wait(by, _bar.open_with_progress.bind(path))
 	var placed: int = landed if landed is int else -1
 	if placed >= 0:
