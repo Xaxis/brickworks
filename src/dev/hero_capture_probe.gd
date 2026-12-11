@@ -224,15 +224,18 @@ func _record_cut(name: String) -> void:
 		server.said = (cut["answers"] as Dictionary).duplicate(true)
 		_main.set("_shared", server)
 	root.add_child(_main)
+	# The start as docs_shots_probe waits for it: since the studio is anybody's
+	# a window with no arguments starts as a stranger's first visit, on a bare
+	# plate, and waiting for the car filmed nothing (shots438, 12-10).
 	var world: BrickWorld = null
 	for _n: int in 900:
 		await process_frame
 		world = _main.get("_world")
 		_shell = _main.get("_shell")
-		if world != null and world.brick_count() > 1 and _shell != null and _main.get("_bin") != null:
+		if _start_settled():
 			break
-	if world == null or world.brick_count() <= 1:
-		_tell(out, {"ok": false, "why": "no model came up on the baseplate"})
+	if world == null or (world.brick_count() <= 1 and not bool(_main.call("_still_bare"))):
+		_tell(out, {"ok": false, "why": "no model came up on the baseplate, and it was not left bare for a first visit"})
 		quit(1)
 		return
 	_stop_playback()
@@ -241,16 +244,10 @@ func _record_cut(name: String) -> void:
 	_hold_scale(float(cut.get("scale", 1.0)))
 	await _let_in()
 	await _frames(20)
-	if _shell != null and _shell.first_build != null:
-		_press(_shell.first_build.get("_skip"))
-	_press(_main.get("_offer_close"))
-	await _frames(10)
-	# The first visit's welcome put away by its ×, as docs_shots_probe does:
-	# the new studio's loop filmed it over the plate (siteshots, 12-07).
-	var welcome: Variant = _main.get("_welcome_shown")
-	if welcome is Object and bool((welcome as Object).call("is_open")):
-		(welcome as Object).call("put_away")
-		await _frames(10)
+	# The first visit's welcome and Welcome back put away, as docs_shots_probe
+	# does: the new studio's loop filmed the welcome over the plate (siteshots,
+	# 12-07).
+	await _as_someone_back()
 	_away()
 	_arrow = _make_arrow(_scale)
 	RenderingServer.frame_post_draw.connect(_on_drawn)
