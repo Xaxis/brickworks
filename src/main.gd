@@ -10292,6 +10292,11 @@ func _build_ui() -> void:
 	_bin.column = colours_column
 	if _frame != null:
 		_mount_selection_card()
+		# The tools' column lent to the right column now, while it is empty:
+		# lent at a tool's first open, it took Stress's, the Wall tool's and
+		# the hose tool's panels out of the tree and back with it, 40 ms of
+		# the press that opened Simulate (simopen's 50 ms limit; reds21).
+		_seat_tools()
 		_make_fold_rails()
 		# Tab along the frame in its drawn order, the arrows along its bars
 		# (toolcolumn, 12-07: no tool could be reached by keys).

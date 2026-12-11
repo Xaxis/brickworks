@@ -28,6 +28,10 @@
 ##            a swatch, the right-click menu's Paint) tinted: its button's
 ##            icon colour for its state, or its menu row's, not white, so the
 ##            light theme's ink drew "Red" beside a black square (uxaudit10 #8)
+##   theme    a control given a theme of its own of the other kind than the
+##            surface it is in (a dark theme's row in a light dialog), with no
+##            ground of its own to stand on: Welcome back's Retry stood black
+##            and its words pale on light's card (reds21)
 ##
 ## Each fault is counted once (a box by its resource, a control by its path)
 ## and named; the last line is the count. 0 is the bar.
@@ -42,8 +46,10 @@ extends "res://src/dev/uxaudit_probe.gd"
 
 ## Every fault by its key, once: {key: {"check", "where", "what"}}.
 var _faults: Dictionary = {}
-var _by_check: Dictionary = {"border": 0, "height": 0, "padding": 0, "gap": 0, "corner": 0, "chip": 0}
+var _by_check: Dictionary = {"border": 0, "height": 0, "padding": 0, "gap": 0, "corner": 0, "chip": 0,
+	"theme": 0}
 var _read_chips: int = 0
+var _read_themes: int = 0
 var _read_boxes: int = 0
 var _read_buttons: int = 0
 var _read_words: int = 0
@@ -111,7 +117,47 @@ func _measure(scope: Node, where: String) -> void:
 		_height_of(control, where)
 		_gaps_of(control, where)
 		_chip_of(control, where)
+		_theme_of(control, where)
 	await _words_of(controls, where)
+
+
+# -- a theme of the other kind ---------------------------------------------------
+
+
+## [param control]'s own theme, where it has one, against the theme of the
+## surface it is in (its nearest ancestor with one): of the other kind (dark
+## in light, light in dark) with no ground of its own drawn under it (a
+## PanelContainer's or Panel's face: the dark bar of a light window, a
+## toast's inverted ground stand on theirs), it is drawn in the wrong ink on
+## the surface's ground.
+func _theme_of(control: Control, where: String) -> void:
+	if control.theme == null:
+		return
+	var own: int = _darkness(control.theme)
+	if own < 0:
+		return
+	var above: Node = control.get_parent()
+	while above != null and not (above is Control and (above as Control).theme != null):
+		above = above.get_parent()
+	if above == null:
+		return
+	var surface: int = _darkness((above as Control).theme)
+	_read_themes += 1
+	if surface < 0 or surface == own:
+		return
+	if control is PanelContainer or control is Panel:
+		return
+	_fault("theme", "own:%s" % _path(control), where, "%s (%s): dressed %s in a %s surface (%s)" % [
+		_path(control).right(56), _role(control), "dark" if own == 1 else "light", "dark" if surface == 1 else "light",
+		_path(above).right(40)])
+
+
+## 1 for a dark theme, 0 for a light one, -1 for one that says neither: by the
+## ink of its words (a Label's font_color), light ink on a dark theme.
+func _darkness(of: Theme) -> int:
+	if of == null or not of.has_color(&"font_color", &"Label"):
+		return -1
+	return 1 if of.get_color(&"font_color", &"Label").get_luminance() > 0.5 else 0
 
 
 # -- a colour's picture --------------------------------------------------------
@@ -771,11 +817,11 @@ func _report() -> void:
 	file.store_string(JSON.stringify({"counts": _by_check, "faults": rows}, " "))
 	file.close()
 	print("")
-	print("  read %d boxes, %d heights, %d buttons' words, %d gaps, %d colours' pictures" % [_read_boxes,
-		_read_buttons, _read_words, _read_gaps, _read_chips])
-	print("lookrules: %d off the rules (border %d, height %d, padding %d, gap %d, corner %d, chip %d)" % [
+	print("  read %d boxes, %d heights, %d buttons' words, %d gaps, %d colours' pictures, %d own themes" % [
+		_read_boxes, _read_buttons, _read_words, _read_gaps, _read_chips, _read_themes])
+	print("lookrules: %d off the rules (border %d, height %d, padding %d, gap %d, corner %d, chip %d, theme %d)" % [
 		_faults.size(), _by_check["border"], _by_check["height"], _by_check["padding"], _by_check["gap"],
-		_by_check["corner"], _by_check["chip"]])
+		_by_check["corner"], _by_check["chip"], _by_check["theme"]])
 	print("  %s  lookrules: %s" % ["ok  " if _faults.is_empty() else "FAIL", "0 faults" if _faults.is_empty()
 		else "%d faults (%s)" % [_faults.size(), _out.path_join("lookrules.json")]])
 	if _opened == 0:
