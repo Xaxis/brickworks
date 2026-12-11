@@ -90,15 +90,22 @@ export function pageOf(path = location.pathname, canonical = document.querySelec
 // ---------------------------------------------------------------------------
 // The visit.
 
+// The visit as this page last wrote it, kept here too: a tab whose storage
+// keeps nothing (Safari's Block All Cookies throws at sessionStorage) read
+// none back at each beacon and made a new visit of every one, so one iPad's
+// two studio sessions were counted as 64 visits of 15 s (funnel, 12-10).
+let held = null;
+
 function sessionRead() {
   try {
-    return JSON.parse(sessionStorage.getItem(VISIT) || "null");
+    return JSON.parse(sessionStorage.getItem(VISIT) || "null") || held;
   } catch {
-    return null;
+    return held;
   }
 }
 
 function sessionWrite(value) {
+  held = value;
   try {
     sessionStorage.setItem(VISIT, JSON.stringify(value));
   } catch {
@@ -393,6 +400,9 @@ const PANELS = {
   see_inside: (s) => s.cut?.on, xray: (s) => s.xray > 0, step_playback: (s) => s.playing, reference: (s) => s.reference?.shown,
   minifig: (s) => Boolean(s.bench && Object.keys(s.bench).length), simulate: () => window.brickworksSimulate?.open,
   render: () => window.brickworksRender?.open,
+  // A first visit's brick in hand and its card (src/ui/first_part.gd): the
+  // step between the welcome put away and a first part put down (funnel).
+  first_part: (s) => s.first_part === true,
 };
 const RUN_MS = 6 * 3600 * 1000;
 

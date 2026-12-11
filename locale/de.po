@@ -23575,3 +23575,15 @@ msgstr "Günstiger machen ändert die Teile des Modells: Öffne das Modell im St
 
 msgid "Nothing could be priced at BrickLink just now, so nothing to make cheaper yet: open the list again to ask again"
 msgstr "Bei BrickLink ließ sich gerade nichts bepreisen, also noch nichts günstiger zu machen: Öffne die Liste noch einmal, um erneut zu fragen"
+
+msgid "Your first part"
+msgstr "Dein erstes Teil"
+
+msgid "A Brick 2×4 is in your hand: click the baseplate to put it down. Parts has every other part."
+msgstr "Ein Stein 2×4 ist in deiner Hand: Klicke auf die Grundplatte, um ihn abzusetzen. Unter Teile findest du jedes andere Teil."
+
+msgid "A Brick 2×4 is in your hand: tap the baseplate to put it down. Parts has every other part."
+msgstr "Ein Stein 2×4 ist in deiner Hand: Tippe auf die Grundplatte, um ihn abzusetzen. Unter Teile findest du jedes andere Teil."
+
+msgid "Put the brick back"
+msgstr "Den Stein zurücklegen"

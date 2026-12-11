@@ -23574,3 +23574,15 @@ msgstr "Abaratarlo cambia las piezas del modelo: abre el modelo en el estudio pa
 
 msgid "Nothing could be priced at BrickLink just now, so nothing to make cheaper yet: open the list again to ask again"
 msgstr "Ahora mismo no se pudo poner precio a nada en BrickLink, así que aún no hay nada que abaratar: abre la lista otra vez para volver a pedirlo"
+
+msgid "Your first part"
+msgstr "Tu primera pieza"
+
+msgid "A Brick 2×4 is in your hand: click the baseplate to put it down. Parts has every other part."
+msgstr "Tienes un ladrillo 2×4 en la mano: haz clic en la placa base para ponerlo. En Piezas está cualquier otra pieza."
+
+msgid "A Brick 2×4 is in your hand: tap the baseplate to put it down. Parts has every other part."
+msgstr "Tienes un ladrillo 2×4 en la mano: toca la placa base para ponerlo. En Piezas está cualquier otra pieza."
+
+msgid "Put the brick back"
+msgstr "Devolver el ladrillo"
