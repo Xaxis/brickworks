@@ -4453,6 +4453,9 @@ async function publish(request, response) {
 // A name that is a web address or an email (api/together.js's guest names):
 // a link with no account carries no way to reach anybody.
 const LINKISH = /:\/\/|www\.|@|\b[a-z0-9-]+\.(com|net|org|io|co|me|ly|gg|tv|xyz|info|biz|app|dev|site|online|link|shop|store|club|live|top|ru|cn|uk|de|fr|es|us|ai)\b/i;
+// What a link made with no account takes of a POST's body.
+const UNLISTED_CARRIES = ["name", "model", "image", "cutout", "thumb", "tested", "moves", "description", "tags", "kind",
+  "licence", "remixed_from", "remixed_from_version"];
 
 /// ?op=unlisted (POST, no account; uxfixW, api/_unlisted.js): the model in
 /// [body] shared by link only from this browser, {claim, name, model, image?,
@@ -4475,10 +4478,11 @@ async function publishUnlisted(request, response) {
   const owner = await linksOwner();
   let id = ID.test(String(body.id || "")) ? String(body.id) : "";
   if (id && !(await ownLink(id, claim))) id = "";
-  const sent = { name: body.name, model: body.model, image: body.image, cutout: body.cutout, thumb: body.thumb,
-    tested: body.tested, moves: body.moves, description: body.description, tags: body.tags, kind: body.kind,
-    licence: body.licence, remixed_from: body.remixed_from,
-    remixed_from_version: body.remixed_from_version, listed: false, wip: false, ...(id ? { id } : {}) };
+  // Only what a link with no account carries: never a credit, a listing,
+  // work in progress or a quick build's entry. publishModel holds the model
+  // to every rule a publish is held to (its private lines left out first).
+  const sent = { ...Object.fromEntries(UNLISTED_CARRIES.filter((key) => body[key] !== undefined)
+    .map((key) => [key, body[key]])), listed: false, wip: false, ...(id ? { id } : {}) };
   const device = unlistedDevice(claim);
   const address = unlistedAddress(request);
   const limit = async () => {
