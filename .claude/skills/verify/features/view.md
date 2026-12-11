@@ -3875,7 +3875,12 @@ picture the assistant is shown.
   is the model's until its next edit (`BrickWorld.model_revision`) or
   another model: Share's link and card use it (an opaque PNG cut to the
   card's 1200x630, its thumb from it, no CardPhoto after); with none, Share
-  offers Use a Hero picture, which draws one at 1920x1008 there. Check:
+  offers Use a Hero picture, which draws one at 1920x1008 there. Where its
+  frames are lit from the sky (a browser's Best), they are metered once on the
+  first four (`StudioRender.METER_AFTER`, `_lift_for`, the resolve shader's
+  `lift`) and every frame shown after is at that lift, the draft up till then,
+  so the picture never gets worse as it draws (uxaudit9 #4; render_flow reads
+  the preview's backdrop 20 s in against its draft's). Check:
   `tools/probe.sh hero_probe -- --pictures=DIR` (41 checks: the section, the
   press and every choice, 3840x2160 drawn, Save the primary, the model's
   span under 70% and roomier than FILL's, Share with and without a Hero,

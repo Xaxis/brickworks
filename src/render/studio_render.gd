@@ -629,6 +629,9 @@ var last_level: float = 1.0
 ## backdrop was before, as the picture shows it (0 to 1).
 var last_lift: float = 1.0
 var last_backdrop_seen: float = 0.0
+## The lift its frames were shown at as they landed, metered on the first
+## of them ([method _picture]); 1 for none.
+var last_shown_lift: float = 1.0
 ## Where the model is in the sweep's metering picture.
 var _floor_mask: Image
 ## The staging the contact shadow was drawn for.
@@ -2680,6 +2683,11 @@ func _contact_shadow() -> bool:
 ## The picture, piece by piece and sample by sample.
 func _picture(settings: RenderSettings, from: float, to: float, words: String = "",
 		raster: bool = false) -> Image:
+	# Every picture resolved at its own exposure: a Hero's, cancelled, left
+	# the next draft lifted.
+	if _resolve_material != null:
+		_resolve_material.set_shader_parameter("lift", 1.0)
+	last_shown_lift = 1.0
 	if _line_asked != null:
 		return await _line_picture(settings, from, to, words)
 	var plan: Plan = plan_for(settings, raster)
@@ -2743,6 +2751,14 @@ func _picture(settings: RenderSettings, from: float, to: float, words: String = 
 		live = AtlasTexture.new()
 		live.atlas = _out.get_texture()
 		live.region = Rect2(Vector2(margin, margin), Vector2(picture))
+	# Frames lit from all over the sky, which come out darker than the
+	# backdrop was levelled for: metered once on the first few averaged, and
+	# every frame and piece after resolved at that lift, so the picture never
+	# gets worse as it draws. They were shown as drawn, a grey card of 220 for
+	# a minute between a white draft and a white end (uxaudit9 #4). None is
+	# shown before it is metered: the draft stays up till then.
+	var metering: bool = plan.sky_samples and samples > METER_AFTER and _lifts(settings)
+	var shown_lift: float = 1.0
 	for tile: Rect2i in tiles:
 		for sample: int in samples:
 			var pixel := Vector2.ZERO
@@ -2760,13 +2776,26 @@ func _picture(settings: RenderSettings, from: float, to: float, words: String = 
 			var views: Array = [_scene, _sums[which]]
 			if sample == 0:
 				views.append(_base)
-			if sample == samples - 1 or live != null:
-				if live != null:
+			var metered_here: bool = metering and tile == tiles[0] and sample == METER_AFTER - 1
+			if sample == samples - 1 or live != null or metered_here:
+				if live != null or metered_here:
 					_resolve_material.set_shader_parameter("sum_tex", _sums[which].get_texture())
 				views.append(_out)
 			if not await _draw(views):
 				return null
-			if live != null:
+			if metered_here:
+				_doing("metering the frames")
+				var first: Image = await _read(_out)
+				if first == null or _cancelled:
+					return null
+				var inside: Rect2i = tile.intersection(Rect2i(Vector2i.ZERO, picture))
+				shown_lift = _lift_for(_backdrop_seen(first.get_region(Rect2i(Vector2i(margin, margin), inside.size)),
+					_floor_mask, Rect2i(inside.position, picture)), settings)
+				last_shown_lift = shown_lift
+				_resolve_material.set_shader_parameter("lift", shown_lift)
+				if not await _draw([_out]):
+					return null
+			if live != null and (not metering or sample >= METER_AFTER - 1):
 				frame_landed.emit(live, sample + 1, samples)
 			if OS.has_feature("web") and samples > 1 and sample < samples - 1:
 				# Wait for this frame here, not for all of them at the end: a
@@ -2802,7 +2831,7 @@ func _picture(settings: RenderSettings, from: float, to: float, words: String = 
 	if plan.sky_samples and not settings.transparent:
 		await get_tree().process_frame
 		_doing("metering the picture")
-		_lift_to_backdrop(result, settings)
+		_lift_to_backdrop(result, settings, shown_lift)
 	if not settings.transparent:
 		await get_tree().process_frame
 		_doing("converting")
@@ -2827,20 +2856,45 @@ const LIFT_MOST := 1.5
 ## a white one the photograph's white (as the tracer meters paper:
 ## [constant PAPER_WHITE], [member RenderSettings.high_key]), the model with it.
 ## Only lifted, never darkened, and at most [constant LIFT_MOST].
-func _lift_to_backdrop(picture: Image, settings: RenderSettings) -> void:
-	if _floor_mask == null or not _backdrop.visible or settings.lighting == "dark" or picture == null:
+##
+## [param shown] is the lift its frames were already resolved at (metered on
+## the first of them, [method _picture]): the picture is lifted the rest of
+## the way to what the whole of it meters at, never below what was shown.
+func _lift_to_backdrop(picture: Image, settings: RenderSettings, shown: float = 1.0) -> void:
+	if not _lifts(settings) or picture == null:
 		return
-	var seen: float = _backdrop_seen(picture, _floor_mask)
+	var seen: float = _backdrop_seen(picture, _floor_mask) / maxf(shown, 0.001)
 	last_backdrop_seen = seen
+	last_lift = maxf(_lift_for(seen, settings), shown)
+	# Gamma-encoded, so a scale here is light scaled by its 2.2nd power: the
+	# picture exposed brighter, its colours kept.
+	if last_lift / shown > 1.001:
+		picture.adjust_bcs(last_lift / shown, 1.0, 1.0)
+
+
+## How many of a picture's frames lit from the sky are averaged before it is
+## metered and shown ([method _picture]): a few, so one light's shadow does not
+## set it, and soon, the draft up meanwhile (about 6 s of a browser's Hero).
+const METER_AFTER := 4
+
+
+## Whether a picture of [param settings] is lifted to its backdrop: one on a
+## backdrop that is not the dark studio's, with its sweep metered.
+func _lifts(settings: RenderSettings) -> bool:
+	return _floor_mask != null and _backdrop.visible and settings.lighting != "dark" \
+		and not settings.transparent
+
+
+## The lift a picture whose backdrop is [param seen] light takes to its
+## backdrop's colour: 1 where it is there already or nothing is seen, at
+## most [constant LIFT_MOST].
+func _lift_for(seen: float, settings: RenderSettings) -> float:
 	var lum: float = settings.backdrop.get_luminance()
 	var goal: float = minf(lum, PAPER_GOAL) if settings.look == "product" and lum >= PAPER_WHITE \
 		else minf(lum, 0.95)
 	if seen <= 0.05 or seen >= goal:
-		return
-	# Gamma-encoded, so a scale here is light scaled by its 2.2nd power: the
-	# picture exposed brighter, its colours kept.
-	last_lift = minf(goal / seen, LIFT_MOST)
-	picture.adjust_bcs(last_lift, 1.0, 1.0)
+		return 1.0
+	return minf(goal / seen, LIFT_MOST)
 
 
 ## How light a white backdrop is drawn at the end: the paper of a product
@@ -2853,17 +2907,25 @@ const PAPER_GOAL := 0.99
 ## part (its 70th in a hundred) of the pixels [param mask] (the sweep's
 ## metering picture, [method _meter_floor]) leaves out of the model, so the
 ## model's shadow on it does not count.
-static func _backdrop_seen(picture: Image, mask: Image) -> float:
-	var across: float = float(picture.get_width()) / float(maxi(mask.get_width(), 1))
-	var down: float = float(picture.get_height()) / float(maxi(mask.get_height(), 1))
+##
+## [param picture] may be a piece of the whole, [param piece] where it is in
+## a whole picture of its size (a picture drawn in pieces, metered on its
+## first: [method _picture]); only the mask's pixels inside it count.
+static func _backdrop_seen(picture: Image, mask: Image, piece: Rect2i = Rect2i()) -> float:
+	var whole: Vector2i = piece.size if piece.size != Vector2i.ZERO else picture.get_size()
+	var across: float = float(whole.x) / float(maxi(mask.get_width(), 1))
+	var down: float = float(whole.y) / float(maxi(mask.get_height(), 1))
+	var inside := Rect2i(piece.position, picture.get_size())
 	var levels := PackedFloat32Array()
 	for y: int in mask.get_height():
 		for x: int in mask.get_width():
 			if mask.get_pixel(x, y).a >= 0.1:
 				continue
-			var at := Vector2i(mini(int((float(x) + 0.5) * across), picture.get_width() - 1),
-				mini(int((float(y) + 0.5) * down), picture.get_height() - 1))
-			levels.append(picture.get_pixelv(at).get_luminance())
+			var at := Vector2i(mini(int((float(x) + 0.5) * across), whole.x - 1),
+				mini(int((float(y) + 0.5) * down), whole.y - 1))
+			if not inside.has_point(at):
+				continue
+			levels.append(picture.get_pixelv(at - piece.position).get_luminance())
 	if levels.is_empty():
 		return 0.0
 	levels.sort()

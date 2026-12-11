@@ -16,7 +16,8 @@
 //
 // Presses the toolbar's Render, waits for the draft, then: Quick at 1080p,
 // Good at 720p, a 24-frame turntable at 720p, the Hero on Light (its PNG's
-// corners the paper's white, 245 or more: uxaudit8 #6), and a Best it cancels. Then
+// corners the paper's white, 245 or more: uxaudit8 #6; the preview's backdrop
+// 20 s into it no darker than its draft's: uxaudit9 #4), and a Best it cancels. Then
 // opens a small crane from a file whose main model carries a motion (its
 // turret turned a quarter round in 1 s, docs/MOTIONS.md) and renders it
 // from Render's Animation, framed on what moves: a WebP of the motion's 25
@@ -215,6 +216,34 @@ async function renderAndKeep(button, label, minutes) {
   return { file, seen, stall, seconds };
 }
 
+// How light the backdrop of the picture shown in Render's preview is, as a person sees it: the page's own
+// pixels where the picture is drawn (render_preview, the picture kept to its aspect inside it), the mean
+// luminance of its two top corners, where only the backdrop is (uxaudit9 #4).
+async function previewBackdrop(aspect) {
+  const at = await where("render_preview", 5);
+  if (!at) return null;
+  let w = at.w;
+  let h = at.w / aspect;
+  if (h > at.h) { h = at.h; w = at.h * aspect; }
+  const clip = { x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2), width: Math.round(w), height: Math.round(h) };
+  const png = await page.screenshot({ clip, timeout: 120000 });
+  return page.evaluate(async (b64) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const g = canvas.getContext("2d");
+    g.drawImage(bitmap, 0, 0);
+    const side = Math.max(4, Math.round(bitmap.width * 0.04));
+    const inset = Math.max(2, Math.round(bitmap.width * 0.02));
+    const mean = (x, y) => {
+      const d = g.getImageData(x, y, side, side).data;
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      return sum / (d.length / 4);
+    };
+    return Math.round((mean(inset, inset) + mean(bitmap.width - inset - side, inset)) / 2);
+  }, png.toString("base64"));
+}
+
 function pngSize(file) {
   const bytes = readFileSync(file);
   if (bytes.slice(1, 4).toString() !== "PNG") return null;
@@ -326,20 +355,44 @@ try {
     // (StudioRender._picture), seconds apiece in software, which the page-answered check below was never
     // set for (it saw only a Best cancelled after 5 s). Kept apart, and the longest before it carried on.
     stallBeforeHero = await worstStall();
+    // The Hero's own draft first, as a person picks Light beside the button and looks: its backdrop is the
+    // bar the picture being drawn must not fall under (uxaudit9 #4: a white draft, then a grey card of 220
+    // for the minute it drew).
+    await press("render_hero_light");
+    let drafted = null;
+    for (let n = 0; n < 240; n++) {
+      const now = await state();
+      if (now.open && now.working === "" && /draft|Render draws/.test(now.status || "")) { drafted = now; break; }
+      await page.waitForTimeout(500);
+    }
+    const draftBackdrop = drafted ? await previewBackdrop(16 / 9) : null;
+    await page.screenshot({ path: path.join(out, "3b_hero_draft.png"), timeout: 120000 });
     await resetStall();
     const download = page.waitForEvent("download", { timeout: 20 * 60000 }).catch(() => null);
     const started = Date.now();
     await press("render_hero");
     let seen = null;
     let began = false;
+    let at20 = null;
     for (let n = 0; n < 20 * 120; n++) {
       seen = await state();
       began = began || seen.working === "picture";
       if (!began && n > 60) break;
       if (began && seen.working === "") break;
+      if (at20 === null && Date.now() - started >= 20000) {
+        at20 = { backdrop: await previewBackdrop(16 / 9), frames: seen.frames_shown, lift: seen.shown_lift,
+          words: seen.words };
+        await page.screenshot({ path: path.join(out, "3b_hero_20s.png"), timeout: 120000 });
+      }
       if (n % 20 === 0 && seen.working) console.log(`      hero: ${seen.words || ""} ${Math.round((seen.fraction || 0) * 100)}%`);
       await page.waitForTimeout(500);
     }
+    check(`Hero (Light): the picture never gets worse as it draws: its backdrop at 20 s ${at20 && at20.backdrop} `
+      + `(${at20 && at20.frames} frames shown, lifted ${at20 && at20.lift}, "${at20 && at20.words}"), `
+      + `its draft's ${draftBackdrop}, no darker (8 levels allowed: the finished paper is 252, a hair under white), `
+      + "and once frames show, the paper's white (245 or more) as the finished picture's is",
+      Boolean(at20) && draftBackdrop !== null && at20.backdrop !== null && at20.backdrop >= draftBackdrop - 8
+        && (!at20.frames || at20.backdrop >= 245));
     check(`Hero (Light): drawn and held for Save (held ${seen && seen.held}, ${Math.round((Date.now() - started) / 1000)} s; `
       + `lifted ${seen && seen.lift} from a backdrop of ${seen && seen.backdrop_seen})`, Boolean(seen && seen.held));
     await press("render_save");

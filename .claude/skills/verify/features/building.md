@@ -266,8 +266,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   same, two drags round a corner each for a room; the tool keeps the finger, so a
   drag is no phone hold (main._tool_has_the_finger, as for the ruler and Flex),
   and the phone's line says what Wall and Roof do. Height in bricks by the
-  wheel while dragging, typed digits or the panel's stepper (11, two storeys, at
-  first). HouseKit.wall lays 1 x N bricks in a running bond off the course
+  wheel while dragging, typed digits or the panel's stepper; until one is chosen
+  a wall is one storey (7) and a first room, on a model with none of the tool's
+  standing, is as high as its footprint (HouseKit.courses_for: 7, two storeys of
+  11 from a shorter side of 12), the house's height after it, and the bar and
+  panel then say "Click a wall for a window, low down for a door" (uxaudit9 #5;
+  house_probe section 8, house_flow's proportion check). On a phone the panel is
+  sized by the point (Main._size_for_a_finger) in a sheet only as tall as it is
+  (Main.SHEET_FITS), its words a finger's (no Shift, wheel or keys; uxaudit9 #1,
+  phone_flow's wall_tool audit). HouseKit.wall lays 1 x N bricks in a running bond off the course
   below's joints, every corner woven (a corner cell one leg's on a course, the
   other's on the next), on a plinth of embossed stone two courses high, mossy at
   its foot. The panel's Style (kept in ShellPrefs wall_style): Brick, the
