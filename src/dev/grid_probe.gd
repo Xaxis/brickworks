@@ -30,6 +30,20 @@
 ## refused with its column, row and level and its number, nothing changed;
 ## and with no spacing given the copies touch, a 2 x 2 brick's own 2 studs
 ## and 3 plates, answered with a picture. Pictures go to shots/grid/.
+##
+## And Pattern's other kinds, as APP_UX2 B6 measures them (handbuild_probe's
+## until reds18 retired it; re-homed here in reds19), through the frame's tool
+## bar and the keys:
+## * a fence: the Clone tool, a click on a post holds a copy, a click two
+##   studs over puts one down, "11x" reads as the row and Enter makes 12 posts
+##   2 studs apart in at most 5 actions, none in another's room, one undo
+##   step, redo all 11 back; "/4" puts three between, the gap cut in four; a
+##   row through a brick said red, and Enter puts none of it down;
+## * a ring: a brick on a turntable, a click and a Shift-click, Ctrl+Shift+D,
+##   Round, 16 typed: 16 turntables 22.5° apart, each with its brick, in at
+##   most 6 actions, one undo; Edit has Pattern… with its key;
+## * along a hose: a tube laid between two Technic bricks, a 1 x 1 brick over
+##   its start copied four times two studs apart along it and as far off it.
 extends SceneTree
 
 const BRICK := "3003"     ## Brick 2 x 2
@@ -103,6 +117,7 @@ func _run() -> void:
 		await _one_undo()
 		await _in_the_way()
 	await _over_mcp()
+	await _patterns()
 	_put_back_autosave()
 	print("")
 	print("grid probe: a block of copies in one dialog and in one call, one undo, a copy with no room said where"
@@ -262,6 +277,265 @@ func _in_the_way() -> void:
 	await _key(KEY_ESCAPE)
 	await _frames(4)
 	_check("Escape closes Pattern, the copies' ghosts gone", not dialog.is_open())
+
+
+## Pattern's other kinds, each from the keys and the tool bar: a fence of
+## posts in a row, the gap cut in four, a row through a brick refused; a ring
+## of turntables; copies along a hose.
+func _patterns() -> void:
+	print("")
+	print("  patterns: a fence of posts, a ring on turntables, copies along a hose")
+	const POST := "2453b"
+	await _fresh()
+	_put(POST, RED, Vector3(-210, 120, 10))
+	await _frames(3)
+	_camera.frame(AABB(Vector3(-240, 0, -80), Vector3(500, 140, 160)), 1.0)
+	_camera.look_from(Vector3(0.0, 0.5, 1.0).normalized())
+	await create_timer(1.5).timeout
+	await _frames(10)
+	await _shot("fence_before")
+	var acts: int = await _clone_post()
+	_check("the tool bar's Clone, then a click on the post, holds a copy (%s)" % _verbs.mode,
+		_builder.is_carrying() and _verbs.mode == "clone")
+	await _click(_screen(Vector3(-170, 0, 10)))
+	acts += 1
+	_check("a click two studs over puts it down (%d posts), another in hand" % _of(POST).size(),
+		_of(POST).size() == 2 and _builder.is_carrying())
+	var depth: int = _builder.history_depth()
+	await _type("11x")
+	acts += 1
+	var meaning: Label = _verbs.typed.find_child("Meaning", true, false) if _verbs.typed != null else null
+	_check("“11x” reads as the row: %s" % (meaning.text if meaning != null else "nothing"),
+		meaning != null and _verbs.typed.is_open() and meaning.text.contains("11 in the row"))
+	await _shot("fence_typed")
+	await _key(KEY_ENTER)
+	acts += 1
+	await _frames(4)
+	var posts: Array = _of(POST)
+	var xs: Array = posts.map(func(b: BrickWorld.Brick) -> float: return b.transform.origin.x)
+	xs.sort()
+	var spaced: bool = xs.size() == 12
+	for n: int in xs.size():
+		spaced = spaced and absf(float(xs[n]) - (-210.0 + 40.0 * n)) < 0.01
+	_check("a fence of 12 posts two studs apart (%s)" % str(xs), spaced)
+	_check("...in %d actions (bar: 5)" % acts, acts <= 5)
+	_check("...none in another's room", _none_overlap(posts))
+	_check("...the whole row one step to undo (%d steps since the copy)" % (_builder.history_depth() - depth + 1),
+		_builder.history_depth() == depth)
+	await _shot("fence_after")
+	await _key(KEY_Z, true)
+	_check("one Ctrl+Z takes every copy back (%d posts)" % _of(POST).size(), _of(POST).size() == 1)
+	await _key(KEY_Z, true, true)
+	_check("...and redo puts all 11 back (%d posts)" % _of(POST).size(), _of(POST).size() == 12)
+	await _key(KEY_ESCAPE)
+
+	# "/4": the gap between the two cut in four.
+	await _fresh()
+	_put(POST, RED, Vector3(-210, 120, 10))
+	await _frames(3)
+	await _clone_post()
+	await _click(_screen(Vector3(-90, 0, 10)))
+	await _type("/4")
+	await _key(KEY_ENTER)
+	await _frames(4)
+	var between: Array = _of(POST).map(func(b: BrickWorld.Brick) -> float: return b.transform.origin.x)
+	between.sort()
+	_check("“/4” puts three between, the gap cut in four (%s)" % str(between),
+		between.size() == 5 and absf(float(between[1]) + 180.0) < 0.01 and absf(float(between[3]) + 120.0) < 0.01)
+	await _key(KEY_ESCAPE)
+
+	# A row through a brick: no room said red, and none of it put down.
+	await _fresh()
+	_put(POST, RED, Vector3(-210, 120, 10))
+	_put("3005", BLUE, Vector3(110, 24, 10))
+	await _frames(3)
+	await _clone_post()
+	await _click(_screen(Vector3(-170, 0, 10)))
+	var count: int = _world.bricks().size()
+	await _type("11x")
+	meaning = _verbs.typed.find_child("Meaning", true, false) if _verbs.typed != null else null
+	_check("a row through a brick is said red: %s" % (meaning.text if meaning != null else "nothing"),
+		meaning != null and meaning.text.contains("no room"))
+	await _key(KEY_ENTER)
+	await _frames(4)
+	_check("...and Enter puts none of it down (%d parts, %d before)" % [_world.bricks().size(), count],
+		_world.bricks().size() == count and _verbs.typed.is_open())
+	await _key(KEY_ESCAPE)
+	await _key(KEY_ESCAPE)
+	await _ring()
+	await _along_a_hose()
+
+
+## The tool bar's Clone pressed, then a click on the post: what a person
+## does to hold a copy of it. The actions it took.
+func _clone_post() -> int:
+	var frame: Node = _main.get("_frame")
+	var clone: Control = (frame.call("controls_by_name") as Dictionary).get("tool_mode_clone") if frame != null else null
+	if clone == null or not clone.is_visible_in_tree():
+		_check("the tool bar has Clone", false)
+		return 0
+	await _click(clone.get_global_rect().get_center())
+	await _click(_screen(Vector3(-210, 100, 10)))
+	return 2
+
+
+## A ring of 16: a 1 x 2 brick on a 2 x 2 turntable, on a 16 x 16 plate.
+func _ring() -> void:
+	await _fresh()
+	var plate: int = await _drop("91405", 71, Vector3(0, 0, 0), 0)
+	var turntable: int = await _drop("3680c02", 0, Vector3(140, 0, 0), 0)
+	var wall: int = await _drop("3004", RED, Vector3(150, 0, 0), 1)
+	_check("a plate, a turntable on it and a brick on that (%d, %d, %d)" % [plate, turntable, wall],
+		plate != 0 and turntable != 0 and wall != 0)
+	if plate == 0 or turntable == 0 or wall == 0:
+		return
+	_camera.frame(AABB(Vector3(-200, 0, -200), Vector3(400, 80, 400)), 1.0)
+	_camera.look_from(Vector3(0.45, 0.55, 0.7).normalized())
+	await create_timer(1.5).timeout
+	await _frames(10)
+	await _shot("ring_before")
+	var acts: int = 0
+	await _click(_screen(_world.get_brick(wall).transform.origin + Vector3(0, -6, 0)))
+	acts += 1
+	await _click(_screen(_world.get_brick(turntable).transform.origin + Vector3(-10, -4, 10)), true)
+	acts += 1
+	_check("a click and a Shift-click select the brick and its turntable (%s)" % str(_builder.selection.keys()),
+		_builder.selection.has(wall) and _builder.selection.has(turntable) and _builder.selection.size() == 2)
+	await _key(KEY_D, true, true)
+	acts += 1
+	var dialog: PatternDialog = _shell.pattern_dialog
+	_check("Ctrl+Shift+D opens Pattern", dialog.is_open())
+	var round_button: Button = dialog.controls_by_name().get("pattern_round")
+	if round_button == null:
+		_check("Pattern has Round", false)
+		return
+	await _click(round_button.get_global_rect().get_center())
+	acts += 1
+	_check("Round is chosen (%s): %s" % [dialog.kind, dialog.page_state()["said"]],
+		dialog.kind == "round" and str(dialog.page_state()["said"]).contains("stands on"))
+	await _type("16")
+	acts += 1
+	await _frames(4)
+	_check("16 in all, shown first: %s" % dialog.page_state()["said"],
+		int(dialog.page_state()["in_all"]) == 16 and bool(dialog.page_state()["can_put"]))
+	await _shot("ring_dialog")
+	var count: int = _world.bricks().size()
+	var depth: int = _builder.history_depth()
+	await _key(KEY_ENTER)
+	acts += 1
+	await _frames(4)
+	var rings: Array = _of("3680c02")
+	var round_ok: bool = rings.size() == 16
+	var angles: Array = []
+	for brick: BrickWorld.Brick in rings:
+		var at: Vector3 = brick.transform.origin
+		round_ok = round_ok and absf(Vector2(at.x, at.z).length() - 140.0) < 0.05
+		angles.append(snappedf(fposmod(rad_to_deg(atan2(-at.z, at.x)), 360.0), 0.01))
+	angles.sort()
+	for n: int in angles.size():
+		round_ok = round_ok and absf(float(angles[n]) - 22.5 * n) < 0.05
+	_check("a ring of 16 turntables, each with its brick, 22.5° apart (%d parts, %s)"
+		% [_world.bricks().size(), str(angles)], round_ok and _world.bricks().size() == count + 30)
+	_check("...in %d actions (bar: 6)" % acts, acts <= 6)
+	_check("...none in another's room", _none_overlap(_of("3680c02") + _of("3004")))
+	_check("...one step to undo (%d)" % (_builder.history_depth() - depth), _builder.history_depth() == depth + 1)
+	await _shot("ring_after")
+	await _key(KEY_Z, true)
+	_check("one Ctrl+Z takes the ring back (%d parts)" % _world.bricks().size(), _world.bricks().size() == count)
+	var edit: MenuButton = _shell.menu("Edit")
+	_check("Edit has Pattern… with its key (%s)" % _shell.key_words("pattern"), edit != null
+		and edit.get_popup().get_item_index(_shell.menu_id("pattern")) >= 0
+		and not _shell.key_words("pattern").is_empty())
+
+
+## Along a hose: a tube laid between two Technic bricks, and a 1 x 1 brick
+## over its start copied along it, two studs apart.
+func _along_a_hose() -> void:
+	await _fresh()
+	_put("3700", 15, Vector3(-150, 24, 10))
+	_put("3700", 15, Vector3(150, 24, 10))
+	await _frames(3)
+	var holes: Array = []
+	for anchor: Flex.Anchor in Flex.anchors_in(_world, _library, "pneumatic_tube"):
+		if not holes.any(func(a: Flex.Anchor) -> bool: return a.brick == anchor.brick):
+			holes.append(anchor)
+	var flex_tool: FlexTool = _main.get("_flex")
+	var laid: Flex.Laid = await flex_tool.lay("pneumatic_tube", holes, [], 0) if holes.size() == 2 else null
+	var items: Dictionary = Flex.items_in(_world)
+	var line := PackedVector3Array()
+	for path: String in items:
+		var pieces: Array = (items[path]["bricks"] as Array).map(
+			func(b: BrickWorld.Brick) -> Dictionary: return {"part": b.part_id, "at": b.transform})
+		line = Flex.centreline(str(items[path]["kind"]), pieces, Vector3(-150, 24, 10))
+	_check("a tube is laid between them (%d points along it)" % line.size(), laid != null and line.size() >= 2)
+	if line.size() < 2:
+		return
+	var first: int = _put("3005", 14, line[0] + Vector3(0, 40, 0))
+	await _frames(3)
+	_camera.frame(AABB(Vector3(-200, 0, -120), Vector3(400, 120, 240)), 1.0)
+	_camera.look_from(Vector3(0.45, 0.55, 0.7).normalized())
+	await create_timer(1.5).timeout
+	await _frames(10)
+	await _click(_screen(line[0] + Vector3(0, 36, 0)))
+	_check("a click selects the 1 x 1 brick over the tube's start (%s)" % str(_builder.selection.keys()),
+		_builder.selection.size() == 1 and _builder.selection.has(first))
+	await _key(KEY_D, true, true)
+	var dialog: PatternDialog = _shell.pattern_dialog
+	var hose_button: Button = dialog.controls_by_name().get("pattern_path")
+	if hose_button == null or not dialog.is_open():
+		_check("Pattern opens with Along a hose", false)
+		return
+	await _click(hose_button.get_global_rect().get_center())
+	await _type("4")
+	await _frames(4)
+	_check("Along a hose: %s" % dialog.page_state()["said"], dialog.kind == "path"
+		and bool(dialog.page_state()["can_put"]))
+	await _shot("hose_dialog")
+	await _key(KEY_ENTER)
+	await _frames(4)
+	var along: Array = []
+	var off: Array = []
+	for brick: BrickWorld.Brick in _of("3005"):
+		var nearest: float = INF
+		var at: float = 0.0
+		var run: float = 0.0
+		for n: int in line.size() - 1:
+			var span: Vector3 = line[n + 1] - line[n]
+			var t: float = clampf((brick.transform.origin - line[n]).dot(span)
+				/ maxf(span.length_squared(), 1e-9), 0.0, 1.0)
+			var gap: float = (line[n] + span * t).distance_to(brick.transform.origin)
+			if gap < nearest:
+				nearest = gap
+				at = run + span.length() * t
+			run += span.length()
+		along.append(snappedf(at, 0.1))
+		off.append(snappedf(nearest, 0.1))
+	along.sort()
+	var even: bool = along.size() == 4
+	for n: int in range(1, along.size()):
+		even = even and absf(float(along[n]) - float(along[n - 1]) - 40.0) < 2.0
+	for gap: float in off:
+		even = even and absf(gap - 40.0) < 2.0
+	_check("...four bricks, two studs apart along the tube and as far off it (%s, %s)" % [str(along), str(off)], even)
+	await _shot("hose_after")
+
+
+## A part dropped from above at [param at] (x and z), turned [param turns]
+## quarters, onto whatever is under it, as a click there puts it: its id, or 0.
+func _drop(part: String, colour: int, at: Vector3, turns: int) -> int:
+	_main.call("_on_part_chosen", part)
+	for _n: int in 600:
+		if _library.mesh_for(part) != null:
+			break
+		await process_frame
+	_builder.held_color = colour
+	_builder.held_rotation = turns
+	_builder.update_preview(at + Vector3(0, 2000, 0), Vector3.DOWN)
+	var made: int = _builder.place()
+	_verbs.set_mode("select")
+	_builder.hide_preview()
+	await _frames(3)
+	return made
 
 
 ## The face of Pattern's dialog in the window (its BwDialog's panel), or an
@@ -465,11 +739,9 @@ func _of(part: String) -> Array:
 	return _world.bricks().filter(func(b: BrickWorld.Brick) -> bool: return b.part_id == part)
 
 
+## A part's name as the app says it to a person (PartWords: "Brick 1×4").
 func _name(part: String) -> String:
-	var name: String = (_library.parts[part] as PartLibrary.PartInfo).name
-	while name.contains("  "):
-		name = name.replace("  ", " ")
-	return name
+	return PartWords.english((_library.parts[part] as PartLibrary.PartInfo).name)
 
 
 func _kinds(controls: Dictionary) -> String:
@@ -524,16 +796,18 @@ func _as_event(at: Vector2) -> Vector2:
 	return at * (window / rect)
 
 
-func _click(at: Vector2) -> void:
+func _click(at: Vector2, shift: bool = false) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = _as_event(at)
 	motion.global_position = motion.position
+	motion.shift_pressed = shift
 	Input.parse_input_event(motion)
 	await _frames(3)
 	for down: bool in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = down
+		event.shift_pressed = shift
 		event.position = _as_event(at)
 		event.global_position = event.position
 		Input.parse_input_event(event)

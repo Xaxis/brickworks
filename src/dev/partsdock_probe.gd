@@ -25,7 +25,9 @@
 ##   step's own work and the frames, p95 under 16.7 ms;
 ## - --place: 3001 dragged from today's bin into the model and from the dock
 ##   to the same point, and clicked then clicked at that point, each undone
-##   after: what Save writes is the same, byte for byte.
+##   after: what Save writes is the same, byte for byte; then a part taken by
+##   a click on its tile first in PartShelf.recent(), and the Recent chip
+##   clicked listing it first (handbuild_probe's, re-homed in reds19).
 extends SceneTree
 
 ## [what is typed, the parts any one of which is meant]: a builder's words,
@@ -301,6 +303,7 @@ func _window(place: bool) -> void:
 	await _scroll(dock)
 	if place and not _phone:
 		await _place(dock, bin_dock, world)
+		await _recent(dock)
 
 
 ## [param dock] where today's parts column is: in its place on a desk, as
@@ -469,6 +472,57 @@ func _place(dock: PartsDock, bin_dock: Control, world: BrickWorld) -> void:
 	_check("clicked from the dock, Save writes what it writes clicked from the bin", dock_click == bin_click)
 	if by_dock != by_bin:
 		_diff(by_bin, by_dock)
+
+
+## Recent (handbuild_probe's until reds18, re-homed in reds19): a part taken
+## by a click on its tile goes first in PartShelf.recent(), and the dock's
+## Recent, chosen by a click on its chip, lists it first.
+func _recent(dock: PartsDock) -> void:
+	print("")
+	print("  Recent")
+	dock.search_for("3023")
+	await _until_answered(dock, "3023")
+	await _settle()
+	var first: PackedStringArray = dock.first_found(1)
+	var chosen: String = first[0] if not first.is_empty() else ""
+	var cell: Control = dock.controls_by_name().get("parts_tile_" + chosen)
+	_check("the dock shows %s's tile for \"3023\"" % chosen, cell != null and cell.is_visible_in_tree())
+	if cell == null:
+		return
+	var at: Vector2 = cell.get_global_rect().get_center()
+	await _mouse_move(at, false)
+	await _mouse_button(at, true)
+	await _mouse_button(at, false)
+	await _frames(5)
+	_check("a click on its tile puts %s first in Recent (%s)" % [chosen, ", ".join(PartShelf.recent().slice(0, 3))],
+		not PartShelf.recent().is_empty() and PartShelf.recent()[0] == chosen)
+	var builder: Builder = _main.get("_builder")
+	builder.empty_hand()
+	(_main.get("_verbs") as EditVerbs).set_mode("select")
+	dock.search_for("")
+	await _until_answered(dock, "")
+	var named: Dictionary = dock.controls_by_name()
+	var filter: Control = named.get("parts_filter")
+	if filter != null and filter.is_visible_in_tree():
+		await _mouse_move(filter.get_global_rect().get_center(), false)
+		await _mouse_button(filter.get_global_rect().get_center(), true)
+		await _mouse_button(filter.get_global_rect().get_center(), false)
+		await _settle()
+		named = dock.controls_by_name()
+	var chip: Control = named.get("parts_place_recent")
+	_check("the dock has a Recent chip in sight", chip != null and chip.is_visible_in_tree())
+	if chip == null or not chip.is_visible_in_tree():
+		return
+	await _mouse_move(chip.get_global_rect().get_center(), false)
+	await _mouse_button(chip.get_global_rect().get_center(), true)
+	await _mouse_button(chip.get_global_rect().get_center(), false)
+	await _settle()
+	var listed: PackedStringArray = dock.first_found(3)
+	_check("a click on Recent lists it first (%s: %s)" % [dock.get("_place"), ", ".join(listed)],
+		str(dock.get("_place")) == PartsDock.RECENT and not listed.is_empty() and listed[0] == chosen)
+	await _shot("recent")
+	dock.show_place(PartsDock.ALL)
+	await _settle()
 
 
 func _bin_tile(bin: PartsBin, part: String) -> Control:
