@@ -510,6 +510,13 @@ try {
     const stillKits = ((await annNow()).made_by || {})[kitPart];
     check(`3m: Kit's line reaches Ann, and Kit's part as a guest is still named "${stillKits}"`,
       heard === true && stillKits === "Kit (guest)");
+    // Who is in reaches Ann by her own poll, and Kit's line can come before the guest's leaving does: read
+    // once, right after the line, it named "Kit (guest)" still here (uxfixR, a sign-in of 5.8 s; one of 14 s
+    // passed). Waited for, 20 s at most: a guest never marked as gone stays here for 45 s (HERE_MS).
+    const kitGone = (people) => people.some((one) => !one.guest && one.here)
+      && !people.some((one) => one.guest && one.name === "Kit" && one.here);
+    await until(async () => (kitGone(((await annNow()).people || []).filter((one) => !one.me)) ? true : null),
+      "the guest Kit gone from Ann's tab", 20).catch(() => false);
     const annPeople = ((await annNow()).people || []).filter((one) => !one.me);
     check(`3m: Ann's tab has Kit's account in, the guest Kit gone (${annPeople.map((one) =>
       `${one.name}${one.guest ? " (guest)" : ""}${one.here ? "" : " gone"}`).join(", ")})`,
