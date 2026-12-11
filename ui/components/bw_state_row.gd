@@ -21,15 +21,14 @@ var button: Button
 
 
 ## What failed, in [param said], and Retry calling [param retry].
-static func error(said: String, retry: Callable, is_dark: int = -1) -> BwStateRow:
-	return _made(Kind.ERROR, said, "Retry", retry, is_dark)
+static func error(said: String, retry: Callable) -> BwStateRow:
+	return _made(Kind.ERROR, said, "Retry", retry)
 
 
 ## What is empty, in [param said], and the one thing to do about it:
 ## [param action] called by a button [param doing] (none without one).
-static func empty(said: String, doing: String = "", action: Callable = Callable(),
-		is_dark: int = -1) -> BwStateRow:
-	return _made(Kind.EMPTY, said, doing, action, is_dark)
+static func empty(said: String, doing: String = "", action: Callable = Callable()) -> BwStateRow:
+	return _made(Kind.EMPTY, said, doing, action)
 
 
 ## A picture's place with nothing to show, a saved model with no parts in
@@ -80,16 +79,16 @@ static func empty_picture(place: Control, said: String = "Empty") -> Control:
 const EMPTY_GLYPH := 32.0
 
 
-static func _made(of: Kind, said: String, doing: String, action: Callable, is_dark: int) -> BwStateRow:
+static func _made(of: Kind, said: String, doing: String, action: Callable) -> BwStateRow:
 	var row := BwStateRow.new()
 	row.kind = of
 	row.name = "StateError" if of == Kind.ERROR else "StateEmpty"
 	row.theme_type_variation = &"ButtonRow"
 	row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	# Dressed as the app is unless something above it is (a dock, a dialog);
-	# in the dark form on a surface that is dark in both (the welcome's card).
-	if is_dark >= 0:
-		row.theme = BwTheme.theme(is_dark == 1, BwTheme.touch)
+	# Dressed as the app is unless something above it is (a dock, a dialog,
+	# Welcome back): never a theme of its own. Asked dark for the welcome's
+	# card after that card followed the theme, its Retry stood black and its
+	# words pale on light's white card (reds21).
 	row.words = Label.new()
 	row.words.name = "Words"
 	row.words.text = said

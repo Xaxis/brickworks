@@ -123,7 +123,7 @@ func fill(entries: Array, manage: bool) -> void:
 		(examples if entry.example else saved).append(n)
 	if saved.is_empty():
 		_list.add_child(BwStateRow.empty(
-			"Nothing saved yet: a model you save is here, newest first.", "", Callable(), 1))
+			"Nothing saved yet: a model you save is here, newest first."))
 	else:
 		_section("Your models", saved, entries, "open_saved_%d")
 	if not examples.is_empty():
@@ -200,7 +200,7 @@ func _card(entry: ModelStore.Entry, place: int) -> Button:
 	elif entry.bricks <= 0 and not entry.example:
 		BwStateRow.empty_picture(frame)
 	elif draw_picture.is_valid():
-		BwSkeleton.cover(frame, -1, 6.0)
+		BwSkeleton.cover(frame, 6.0)
 		draw_picture.call(shown, entry.path)
 	var called := Label.new()
 	called.name = "NameLine"

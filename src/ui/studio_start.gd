@@ -475,7 +475,7 @@ func _shared_picture(shown: TextureRect, one: Dictionary) -> void:
 	if one.get("has_image") == false:
 		_mark_into(shown)
 		return
-	BwSkeleton.cover(shown.get_parent() as Control, 1, 6.0)
+	BwSkeleton.cover(shown.get_parent() as Control, 6.0)
 	var page: String = str(one.get("image", "")) if one.get("image") is String else ""
 	if page.begins_with("/"):
 		page = Deployment.api_base() + page
@@ -668,8 +668,7 @@ func _fill_continue() -> void:
 				_continue.add_child(_tile_skeleton(PICTURE))
 		else:
 			_continue_none.add_child(BwStateRow.empty(
-				"Nothing saved yet: a model you save is here next time, on any device you sign in on.",
-				"", Callable(), 1))
+				"Nothing saved yet: a model you save is here next time, on any device you sign in on."))
 		_counted()
 		return
 	_keep_seen("continue", models.size())
@@ -706,10 +705,9 @@ func _fill_prompt() -> void:
 		if asked == "asking" or asked.is_empty():
 			_prompt_box.add_child(_prompt_card({}))
 		elif asked == "ok":
-			_prompt_box.add_child(BwStateRow.empty("No quick build this week: the month's challenge is on its page.",
-				"", Callable(), 1))
+			_prompt_box.add_child(BwStateRow.empty("No quick build this week: the month's challenge is on its page."))
 		else:
-			_prompt_box.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask, 1))
+			_prompt_box.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask))
 		_counted()
 		return
 	var box: PanelContainer = _prompt_card(prompt)
@@ -798,10 +796,9 @@ func _fill_came() -> void:
 		elif asked == "ok":
 			_keep_seen("came", 0)
 			_came_list.add_child(BwStateRow.empty(
-				"Nothing yet. Share a model, and comments, builds and remixes of it come back here.",
-				"", Callable(), 1))
+				"Nothing yet. Share a model, and comments, builds and remixes of it come back here."))
 		else:
-			_came_list.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask, 1))
+			_came_list.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask))
 		_counted()
 		return
 	var n: int = 0
@@ -910,9 +907,9 @@ func _fill_found(answered: bool) -> void:
 		_found_said.add_child(BwStateRow.empty("Nothing in the gallery matches. Try fewer words.",
 			"Clear the search", func() -> void:
 				_search.text = ""
-				_find(""), 1) if answered and not words.is_empty()
-			else (BwStateRow.empty("Nothing is in the gallery yet.", "", Callable(), 1) if answered
-				else BwStateRow.error("The gallery could not be reached just now.", func() -> void: _find(words), 1)))
+				_find("")) if answered and not words.is_empty()
+			else (BwStateRow.empty("Nothing is in the gallery yet.") if answered
+				else BwStateRow.error("The gallery could not be reached just now.", func() -> void: _find(words))))
 	var n: int = 0
 	for one: Dictionary in found:
 		var id: String = str(one["id"])
@@ -1079,7 +1076,7 @@ func _tile(title: String, facts: String, picture: String, picture_size: Vector2,
 	# drawn: a model is shown as itself, never as a letter. Its place
 	# breathes until one lands (_landed).
 	if not picture.is_empty() or not model_path.is_empty():
-		BwSkeleton.cover(frame, 1, 6.0)
+		BwSkeleton.cover(frame, 6.0)
 	if not picture.is_empty():
 		_picture_into(shown, picture, func() -> void:
 			if not model_path.is_empty():
@@ -1107,7 +1104,7 @@ func _tile_skeleton(picture_size: Vector2) -> Button:
 	tile.disabled = true
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	BwSkeleton.cover(tile.find_child("Frame", true, false) as Control, -1, 6.0)
+	BwSkeleton.cover(tile.find_child("Frame", true, false) as Control, 6.0)
 	BwSkeleton.on_line(tile.find_child("NameLine", true, false) as Label, 0.7)
 	BwSkeleton.on_line(tile.find_child("FactsLine", true, false) as Label, 0.45)
 	return tile
