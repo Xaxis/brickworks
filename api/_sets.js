@@ -707,9 +707,15 @@ export function sitemapSets(sets, origin, lang = "en") {
 /// Where /library's every theme goes (tools/browse_pages.py THEMES_MARK).
 export const THEMES_MARK = "<!--set-themes-->";
 
+/// A theme's name as an address carries it: encodeURIComponent and its
+/// apostrophe too, so "Pharaoh's Quest" is %27 in a link and never &#39;
+/// once the link is made safe for HTML, which a checker that reads the
+/// address as written (tools/web/site_check.mjs) took for a fragment.
+const themeAsked = (theme) => encodeURIComponent(theme).replace(/['()*!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
 /// A theme's own page, [theme] a path ("Star Wars", "Star Wars > Ultimate
 /// Collector Series"), in [at] ("" or "/de"), its page [n].
-export const hubOf = (theme, at = "", n = 1) => `${at}/library?theme=${encodeURIComponent(theme)}${n > 1 ? `&page=${n}` : ""}`;
+export const hubOf = (theme, at = "", n = 1) => `${at}/library?theme=${themeAsked(theme)}${n > 1 ? `&page=${n}` : ""}`;
 
 /// The path of themes [theme] asks, each a top theme's or one inside it.
 const pathOf = (theme) => String(theme || "").split(">").map((one) => one.trim()).filter(Boolean);
@@ -782,7 +788,7 @@ export function hubHtml(shell, { origin, theme, sets, found, cards, lang = "en",
     { theme: said, sets: counted(found.total, "set") })}`;
   // Each address of the head (its canonical, its copies, its card's) the
   // theme's, at the page shown; a narrower question's canonical the theme's.
-  const own = (lead) => `${origin}${lead}/library?theme=${encodeURIComponent(theme)}${plain && n > 1 ? `&amp;page=${n}` : ""}`;
+  const own = (lead) => `${origin}${lead}/library?theme=${themeAsked(theme)}${plain && n > 1 ? `&amp;page=${n}` : ""}`;
   const [head, body] = [shell.slice(0, shell.indexOf("</head>")), shell.slice(shell.indexOf("</head>"))];
   let top = head
     .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)

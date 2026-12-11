@@ -165,3 +165,7 @@ def test_library_names_every_theme_as_a_link_at_deploy(tmp_path: Path) -> None:
     themes = re.findall(r'<li><a class="pill" href="/library\?theme=([^"]+)">', english)
     assert len(themes) > 100 and len(set(themes)) == len(themes) and "Star%20Wars" in themes
     assert 'href="/de/library?theme=Star%20Wars"' in german
+    # A name with an apostrophe ("Pharaoh's Quest") is %27 in its address, never &#39;: a checker that reads
+    # the address as written (tools/web/site_check.mjs) took "&#39;s..." for a fragment and the rest for a 404.
+    assert not [one for one in themes if "&" in one or "'" in one]
+    assert "Pharaoh%27s%20Quest" in themes
