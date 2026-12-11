@@ -67,16 +67,20 @@ func _run() -> void:
 	var part: Node = await _card_up()
 	await _picture("firstpart_%s_1_blank.png" % size)
 	_say_card(part, "Start from a blank plate", phone)
-	# Its ×: the brick back, the Select tool, the card gone.
+	# Its ×: the brick put back as Escape puts it (the Select tool, so a
+	# click on the plate puts nothing down), the card gone.
 	var close: Control = (part.call("controls_by_name") as Dictionary).get("first_part_close") if part != null else null
 	_check(close != null, "...the card's × told by name (first_part_close)")
 	if close != null:
 		await _press_now(close)
 		await _settle()
 		var verbs: EditVerbs = _main.get("_verbs")
-		_check(not bool(part.call("is_shown")) and builder.held_part.is_empty() and verbs.mode == "select",
-			"...its × puts the brick back: the hand %s, the %s tool, the card %s"
-			% ["empty" if builder.held_part.is_empty() else builder.held_part, verbs.mode,
+		var was: int = world.brick_count()
+		await _put_at(_plate_middle(part))
+		await _settle()
+		_check(not bool(part.call("is_shown")) and verbs.mode == "select" and world.brick_count() == was,
+			"...its × puts the brick back: the %s tool, a %s on the plate puts down %d, the card %s"
+			% [verbs.mode, "tap" if phone else "click", world.brick_count() - was,
 				"up" if bool(part.call("is_shown")) else "gone"])
 		await _picture("firstpart_%s_2_put_back.png" % size)
 

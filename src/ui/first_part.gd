@@ -76,12 +76,13 @@ func offer() -> void:
 	set_process(true)
 
 
-## Not now: the card goes, and the brick with it (the Select tool in hand).
+## Not now: the card goes, and the brick with it: the Select tool, as
+## Escape leaves the Place tool (the Place tool keeps the part for its next
+## use, as it does for anybody's).
 func put_away() -> void:
 	if not _shown:
 		return
 	_end()
-	shell.builder.empty_hand()
 	if shell.verbs != null:
 		shell.verbs.set_mode("select")
 
