@@ -94,9 +94,9 @@ func _run() -> void:
 	# on a house (designfric).
 	_ok(_passes(parked, "whole") and _why(parked, "whole").begins_with("One build")
 		and _why(parked, "whole").contains("1 piece rests unjoined on it")
-		and _why(parked, "whole").ends_with(" and 22 parts with it, on Plate 6 x 6")
+		and _why(parked, "whole").ends_with(PartWords.english(" and 22 parts with it, on Plate 6 x 6"))
 		and (not Tested.passed(parked) or (Tested.words(parked).contains("1 piece rests unjoined on it")
-			and Tested.words(parked).contains(" and 22 parts with it, on Plate 6 x 6"))),
+			and Tested.words(parked).contains(PartWords.english(" and 22 parts with it, on Plate 6 x 6")))),
 		"928-1's buggy, its driver's arm raised, parked on a plate's studs, is a build of its own, "
 		+ "said: %s / %s" % [_why(parked, "whole"), Tested.words(parked)])
 
@@ -107,7 +107,7 @@ func _run() -> void:
 		["1 16 0 -4 80 1 0 0 0 1 0 0 0 1 928 - Space Buggy.ldr"]], buggy))
 	print("  %s" % _said(off_edge))
 	_ok((Tested.said_all.get("whole", []) as Array).size() == 1
-		and str(Tested.said_all["whole"][0]).ends_with(" and 22 parts with it falls off Plate 6 x 6")
+		and str(Tested.said_all["whole"][0]).ends_with(PartWords.english(" and 22 parts with it falls off Plate 6 x 6"))
 		and not Tested.said_all.has("parked"),
 		"the buggy parked with its back wheels off the plate's edge falls off it: %s" % _why(off_edge, "whole"))
 	var floating: Dictionary = await _test(_model("floating", [stack,
@@ -143,7 +143,7 @@ func _run() -> void:
 	print("  %s" % _said(ringed))
 	var against: Array = Tested.said_all.get("whole", [])
 	_ok(against.size() == 4 and against.all(func(one: String) -> bool:
-		return one == "Brick 1 x 1 stands against Brick 2 x 4"),
+		return one == PartWords.english("Brick 1 x 1 stands against Brick 2 x 4")),
 		"four 1 x 1 bricks against a stack each stand against it, the fourth named as the first: %s"
 		% str(against))
 
@@ -158,9 +158,10 @@ func _test(text: String) -> Dictionary:
 
 ## Whether the whole test says a part falls: [param part], when given, the
 ## part said.
+## [param part] as the app spells a part's name (PartWords.english: "Brick 1×2").
 func _falls(found: Dictionary, part: String = "") -> bool:
 	for one: String in (Tested.said_all.get("whole", []) as Array):
-		if (one.contains(" falls off ") or one.ends_with(" falls")) and one.begins_with(part):
+		if (one.contains(" falls off ") or one.ends_with(" falls")) and one.begins_with(PartWords.english(part)):
 			return true
 	return false
 

@@ -1415,7 +1415,27 @@ func _back_to(depth: int) -> void:
 	await _frames(4)
 
 
+## A call that outlasts the socket's wait comes back as a job (CommandSocket:
+## "Started job N (still going after 20 s)"), as the castle's edit_selection
+## did at a load of 85 in the 12-10 nightly: followed to its answer, as a
+## session polls job, so the case reads what the change did.
 func _say(tool: String, arguments: Dictionary) -> String:
+	var said: String = await _said_once(tool, arguments)
+	var job := RegEx.create_from_string("^Started job (\\d+)")
+	var found: RegExMatch = job.search(said)
+	var polls: int = 0
+	while found != null and polls < 240:
+		said = await _said_once("job", {"id": int(found.get_string(1))})
+		polls += 1
+		if not said.contains("is still going"):
+			# The call's own answer, past the job's "Job 1 (...) is done, after 31 s:".
+			if said.begins_with("Job ") and said.contains(" is done, after ") and said.contains("\n"):
+				said = said.substr(said.find("\n") + 1)
+			break
+	return said
+
+
+func _said_once(tool: String, arguments: Dictionary) -> String:
 	_rpc_id += 1
 	var answer: Variant = await _socket.answer_rpc({"jsonrpc": "2.0", "id": _rpc_id,
 		"method": "tools/call", "params": {"name": tool, "arguments": arguments}})
