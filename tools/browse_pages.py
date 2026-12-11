@@ -127,7 +127,7 @@ def copy(name: str, gallery: str) -> str:
     # seo2) is the front's alone: no copy is served with a pick, and a theme's
     # own page, drawn from /library by the share function under a policy
     # with no inline script, would refuse it.
-    out = replaced(out, r'<script>location\.search&&document\.documentElement\.classList\.add\("asked"\)</script>\n', "",
+    out = replaced(out, r'<script>[^<]*classList\.add\("asked"\)</script>\n', "",
                    "the pick's inline script")
     # The tab it opens on marked, Top no longer.
     out = replaced(out, r'(<a href="/gallery" data-tab="top") aria-current="page"', lambda found: found.group(1), "Top's mark")

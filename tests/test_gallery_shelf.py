@@ -133,7 +133,8 @@ def test_an_address_that_asks_anything_never_shows_the_served_pick() -> None:
     it; the copies of the page carry no such script; the deploy allows that script by its hash alone."""
     import base64
     import hashlib
-    script = 'location.search&&document.documentElement.classList.add("asked")'
+    page = (ROOT / "web/gallery.html").read_text(encoding="utf-8")
+    script = re.search(r'<script>([^<]*classList\.add\("asked"\))</script>', page).group(1)
     for code in ("", "de", "fr", "es"):
         page = (ROOT / "web" / code / "gallery.html").read_text(encoding="utf-8")
         head = page[: page.index("</head>")]
@@ -150,3 +151,32 @@ def test_an_address_that_asks_anything_never_shows_the_served_pick() -> None:
     assert hashed.returncode == 0, hashed.stderr
     wanted = "'sha256-%s'" % base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     assert hashed.stdout.split() == [wanted], hashed.stdout
+
+
+def test_only_an_address_that_asks_for_another_view_is_marked() -> None:
+    """A shared link's tracking (utm_*, ref, fbclid, gclid) asks for no view: the front, its served pick drawn from
+    the first frame, never hidden and then popped in. The keys that mark are the ones web/models.js takes the pick
+    away for, the same list."""
+    page = (ROOT / "web/gallery.html").read_text(encoding="utf-8")
+    script = re.search(r'<script>([^<]*classList\.add\("asked"\))</script>', page).group(1)
+    listed = re.search(r"\^\(([a-z|]+)\)\$", script).group(1).split("|")
+    models = (ROOT / "web/models.js").read_text(encoding="utf-8")
+    takes = re.search(r'\? value !== "top" : key === "page" \? Number\(value\) > 1\s*: \[([^\]]*)\]\.includes\(key\)', models)
+    assert takes and listed == re.findall(r'"([a-z]+)"', takes.group(1))
+    cases = {"": False, "?utm_source=x&utm_medium=social": False, "?ref=abc": False, "?fbclid=1": False, "?gclid=2": False,
+             "?sort=top": False, "?page=1": False, "?sort=newest": True, "?page=2": True, "?q=castle": True,
+             "?kind=town": True, "?tag=snow": True, "?following=1": True, "?utm_source=x&sort=newest": True}
+    run = f"""
+const marked = {{}};
+for (const search of {json.dumps(list(cases))}) {{
+  const classes = new Set();
+  globalThis.location = {{ search }};
+  globalThis.document = {{ documentElement: {{ classList: {{ add: (name) => classes.add(name) }} }} }};
+  {script};
+  marked[search] = classes.has("asked");
+}}
+process.stdout.write(JSON.stringify(marked));
+"""
+    done = subprocess.run(["node", "-e", run], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == cases

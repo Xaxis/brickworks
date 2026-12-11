@@ -33,7 +33,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <meta name="apple-mobile-web-app-title" content="Brickworks">
-<script>location.search&&document.documentElement.classList.add("asked")</script>
+<script>for(const[k,v]of new URLSearchParams(location.search))if(k=="sort"?v!="top":k=="page"?v>1:/^(following|window|q|kind|tag|size|made|instructions|technic|tested|can)$/.test(k))document.documentElement.classList.add("asked")</script>
 <link rel="stylesheet" href="/site.css">
 <style>
 .listing { padding: 0 0 72px; }
@@ -115,11 +115,11 @@ html[data-tab="builds"] .toolbar { position: static; }
    picked, what people did with it and the ways into the studio. */
 .feed > .pick { min-width: 0; display: grid; grid-column: 1 / -1; }
 /* The pick the page is served with (tools/web/home_shelf.mjs, data-served)
-   is the front's. An address that asks anything (?sort=newest, a later
-   page, a search) is marked html.asked by the head's one-line script before
-   the first frame, so that pick never shows there; on the front with a
-   query that changes nothing, web/models.js fills it in place and it shows
-   once the shelves answer, as it did before it was served (seo2). */
+   is the front's. An address that asks for another view (?sort=newest, a
+   later page, a search or filter: the keys web/models.js takes the pick away
+   for) is marked html.asked by the head's one-line script before the first
+   frame, so that pick never shows there. A link's tracking (utm_*, ref,
+   fbclid) asks for no view: the front, its pick drawn from the first frame (seo2). */
 html.asked #pick:has([data-served]) { display: none; }
 /* On a phone the pick comes first and the month's challenge under it: over
    it, its two lines put the first picture 425 px down (the lead,
