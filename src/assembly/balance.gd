@@ -414,6 +414,52 @@ class Report extends RefCounted:
 			return "Stands, only just."
 		return "Stands all the way round." if poses > 0 else "Stands."
 
+	## Check stability's verdict on a model with nothing to fix (FixOffer's
+	## line where Fix it would be, uxaudit8 #7): whether it stands and by how
+	## much its weakest joint holds what hangs on it, then what the colours
+	## drawn mean (BalanceMark: the floor's shape, the ring dropped from the
+	## centre of weight, the parts tinted on joints carrying half or more).
+	## "Stands." in the status bar's foot and a green plinth nobody explained
+	## were the whole answer. One line of parts joined by " · ", as the status
+	## line's are, each part one entry in a language's words.
+	func verdict() -> String:
+		if empty:
+			return "Nothing to weigh."
+		var said := PackedStringArray()
+		# Most loaded first; a joint nothing levers carries nothing.
+		var weakest: JointLoad = joints[0] if not joints.is_empty() else null
+		var loaded: bool = weakest != null and weakest.ratio > 0.01 and not weakest.holds_nothing()
+		if margin < 0.0:
+			said.append("Tips over to the %s" % edge)
+		elif needs_help():
+			said.append("Stands, only just")
+		elif loaded and poses > 0:
+			said.append("Stands in every pose: its weakest joint holds %sx the load" % Balance.studs(
+				1.0 / weakest.ratio))
+		elif loaded:
+			said.append("Stands: its weakest joint holds %sx the load" % Balance.studs(1.0 / weakest.ratio))
+		elif poses > 0:
+			said.append("Stands in every pose: no part hangs out past what holds it")
+		else:
+			said.append("Stands: no part hangs out past what holds it")
+		if margin < Balance.SPARE:
+			if counterweight > 0.0:
+				said.append("add weight on the other side")
+			elif widen > 0:
+				said.append("widen it to the %s" % widen_toward)
+		# What the floor shows, in the colour it is drawn (BalanceMark.colour).
+		if support.size() >= 3:
+			if margin < 0.0:
+				said.append("red on the floor is what it stands on, the ring its centre of weight, past the edge")
+			elif needs_help():
+				said.append("amber on the floor is what it stands on, the ring its centre of weight, near the edge")
+			else:
+				said.append("green on the floor is what it stands on, the ring its centre of weight")
+		# And the parts tinted (Shell._tints), where any are.
+		if loaded and weakest.ratio >= 0.5:
+			said.append("parts in amber or red are on joints carrying half what they hold or more")
+		return " · ".join(said)
+
 	## The margin in plain words, for the person: the status bar's line, so
 	## short enough to be read there whole.
 	func words() -> String:

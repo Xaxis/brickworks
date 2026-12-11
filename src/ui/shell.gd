@@ -2712,21 +2712,43 @@ func _check_stability() -> void:
 	# its margins from.
 	var balance: Balance.Report = await weigh_balance(poses, true, true,
 		report.balance if poses.is_empty() else null)
-	if balance != null and not balance.empty:
-		bar.say(balance.words() if weak.is_empty() and leans.is_empty() and floating.is_empty()
-			else "%s. %s" % [said, balance.words()])
+	if balance == null or balance.empty:
+		return
+	# Nothing to fix: the verdict in Fix it's place, where the eye goes after
+	# asking, with its weakest joint's margin and what the colours drawn mean,
+	# and Done to put them away (uxaudit8 #7). It was "Stands." in the status
+	# bar's foot and a green plinth nobody explained. The status bar says the
+	# balance's figures for a while, as it says what every command did, and
+	# then nothing of it while the line stays (balance_line).
+	if report.risks.is_empty() and generation == world.generation() and app.has_method("offer_verdict") \
+			and bool(app.call("offer_verdict", balance.verdict(), balance.words())):
+		_verdict_of = balance
+	bar.say(balance.words() if weak.is_empty() and leans.is_empty() and floating.is_empty()
+		else "%s. %s" % [said, balance.words()])
 
 
 var _balance_mark: BalanceMark = null
 ## The last balance weighed, for a probe.
 var balance_shown: Balance.Report = null
+## The balance a verdict line says (Main.offer_verdict): while its marks are
+## up the line says it, and the status bar not again.
+var _verdict_of: Balance.Report = null
+
+
+## Check stability's marks put away: the floor's shape and ring, the parts
+## tinted (a verdict's Done, FixOffer).
+func clear_balance() -> void:
+	if _balance_mark != null:
+		_balance_mark.clear()
+	_verdict_of = null
 
 
 ## The balance readout while its marks are on the floor: what the status
 ## bar's line says once the message has gone (StatusBar), so the words stay
-## as long as the picture of them does.
+## as long as the picture of them does; nothing while a verdict line says
+## them (Main.offer_verdict).
 func balance_line() -> String:
-	if _balance_mark == null or _balance_mark.report == null:
+	if _balance_mark == null or _balance_mark.report == null or _balance_mark.report == _verdict_of:
 		return ""
 	# In a builder's words (uxfixK); the studs and the tilt are Balance's.
 	return _balance_mark.report.plain()

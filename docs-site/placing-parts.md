@@ -137,6 +137,8 @@ A house goes up in a handful of moves, not a brick at a time.
 3. Click a wall for a window in that bay, or low down for a door. The courses are cut round it and a lintel laid over it. Click a window or door again to take it out.
 4. **Roof** ([[Shift+U]]): click a room's wall and a roof is laid over it, a stud past the walls all round, with a ridge and the gables built up under it. Or drag a box over the tops of walls. Choose its look and a **Low**, **Medium** or **Steep** pitch in its panel; the roof just laid takes them.
 
+While either tool is on, its panel is the right column's **Wall and roof** tab (on a phone, the sheet under the model), and the status line says what the next drag or click does.
+
 The walls are laid as a builder lays them: a running bond whose joints never line up, every corner woven, on a plinth of stone. The panel's **Style** is **Brick** at first, in the colour you picked; **Timber frame** puts dark posts and beams round white plaster, and **Stone** is stone all the way up. The style you choose is kept for your next wall.
 
 ![A timber-framed house under a thatched roof of two panels tipped on hinges to meet at the ridge, beside the red brick house now under slate; their gables framed with a dark rafter over each step.](/docs/img/placing-parts-hinged-roof.webp "Slate and Thatch: two panels on hinges, as official sets build their roofs.")

@@ -89,6 +89,8 @@ var _roof_looks: Array[Button] = []
 var _rises: Array[Button] = []
 var _height: Label
 var _told: Label
+## The height's − and +.
+var _steps: Array[Button] = []
 
 
 func _ready() -> void:
@@ -980,7 +982,8 @@ func _build_panel() -> void:
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"ToolRow"
 	stepper.add_child(row)
-	row.add_child(_step_button("wall_lower", "minus", tr("A brick lower"), func() -> void: set_courses(courses - 1)))
+	_steps.append(_step_button("wall_lower", "minus", tr("A brick lower"), func() -> void: set_courses(courses - 1)))
+	row.add_child(_steps[0])
 	_height = Label.new()
 	_height.name = "wall_height"
 	_height.theme_type_variation = &"StepperText"
@@ -988,7 +991,8 @@ func _build_panel() -> void:
 	_height.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_height.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_height)
-	row.add_child(_step_button("wall_higher", "plus", tr("A brick higher"), func() -> void: set_courses(courses + 1)))
+	_steps.append(_step_button("wall_higher", "plus", tr("A brick higher"), func() -> void: set_courses(courses + 1)))
+	row.add_child(_steps[1])
 	_show_height()
 
 	_roof_box = VBoxContainer.new()
@@ -1022,6 +1026,20 @@ func _build_panel() -> void:
 	_told.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_told.custom_minimum_size = Vector2(200, 0)
 	column.add_child(_told)
+
+
+## Where each control of its panel is, by the name a browser check presses it
+## by, while a tool is on (Main._page_controls tells those in sight): its
+## looks, the height and its steps, the tiles and pitches, and its line on
+## how to draw. Nothing named it, so no check could see the panel was never
+## shown at a desk (uxaudit8 #2).
+func controls_by_name() -> Dictionary:
+	if not active() or panel == null:
+		return {}
+	var out: Dictionary = {"house_told": _told, "wall_height": _height}
+	for button: Button in _looks + _roof_looks + _rises + _steps:
+		out[str(button.name)] = button
+	return out
 
 
 func _step_button(named: String, glyph: String, words: String, action: Callable) -> Button:

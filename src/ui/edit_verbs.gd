@@ -1931,6 +1931,13 @@ func hint() -> String:
 			return Keymap.filled("Hide: click a part to hide it — {show_all|shows everything} · %s") % look
 		"delete":
 			return "Delete: click a part to take it off · %s" % look
+		# The Wall and Roof tools (HouseTool), which have the left button. They
+		# said nothing here, and the status line kept "pick a part, then click
+		# the baseplate" with Wall on (uxaudit8 #2).
+		"wall":
+			return "Wall: drag on the plate to draw a wall · Shift-drag for a room · click a wall for a window, low down for a door · a number typed sets its height"
+		"roof":
+			return "Roof: click a room's wall to lay a roof over it · or drag a box over the tops of walls"
 	return ""
 
 
