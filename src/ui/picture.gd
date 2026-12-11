@@ -39,7 +39,13 @@ static func possible() -> bool:
 
 ## Draw the model and return the picture, or null if there is nothing to
 ## draw or nothing can be drawn ([method possible]). Takes a few frames.
-func take(size: Vector2i = SIZE) -> Image:
+## With [param room] (a share of the picture's height), framed on what is
+## drawn, not on the parts' boxes: a small first picture says where the
+## model's own pixels are, and the lens is narrowed to them with that room
+## round them on every side ([method _fit_drawn]). A link's picture is
+## framed so (SharePanel, uxfixZ): framed on the boxes, a roof's slopes and
+## a car's round wheels left it a fifth empty.
+func take(size: Vector2i = SIZE, room: float = -1.0) -> Image:
 	if not possible():
 		return null
 	var corners: PackedVector3Array = await _corners()
@@ -86,6 +92,14 @@ func take(size: Vector2i = SIZE) -> Image:
 		was_visible.append(node.visible)
 		node.visible = false
 
+	if room >= 0.0:
+		view.size = Vector2i(maxi(size.x / FIRST_LOOK, 64), maxi(size.y / FIRST_LOOK, 32))
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		_fit_drawn(lens, view.get_texture().get_image(), float(size.x) / float(size.y), room)
+		view.size = size
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -110,16 +124,31 @@ static func keep(image: Image, file_name: String, into: String = "") -> String:
 	return Download.give_bytes(image.save_png_to_buffer(), file_name, "image/png", into)
 
 
-## The ground a link's picture is on (SharePanel), lighter at the top.
-const GROUND_TOP := Color(0.93, 0.94, 0.96)
-const GROUND_FOOT := Color(0.80, 0.83, 0.87)
+## The ground a link's picture is on (SharePanel), lighter at the top: the
+## studio's warm light, as the gallery's cards (CardPhoto's desk) and the
+## link's turning clip (web/turntable-clip.js BACKDROP) have it. It was a
+## cold blue-white, the model small in it (uxaudit10's de1024_34).
+const GROUND_TOP := Color(0.957, 0.941, 0.914)
+const GROUND_FOOT := Color(0.859, 0.824, 0.769)
+## The shadow under a link's picture's model: a warm dark, at most this
+## opaque where it is darkest.
+const SHADOW_INK := Color(0.24, 0.19, 0.14)
+const SHADOW_MOST := 0.42
+## The room a link's picture keeps round the model on every side, a share of
+## its height (SharePanel.CARD: 32 of 630).
+const CARD_ROOM := 0.05
+## The first picture [method take] frames a link's picture by, this many
+## times smaller each way.
+const FIRST_LOOK := 3
 
 
 ## [param shot], a picture with nothing behind it, on a soft ground lighter
 ## at the top, so the model reads on a page of any colour and with a viewer
 ## that shows no transparency: a link's preview on another site, and a
 ## model shown to a session (GalleryTool). No transparency left in it.
-static func on_ground(shot: Image) -> Image:
+## With [param shadow], a soft shadow on the ground under the model's foot,
+## as a lamp over a table lays one (a link's picture, [method card_of]).
+static func on_ground(shot: Image, shadow: bool = false) -> Image:
 	var size: Vector2i = shot.get_size()
 	var card := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for y: int in size.y:
@@ -129,9 +158,138 @@ static func on_ground(shot: Image) -> Image:
 	if model.get_format() != Image.FORMAT_RGBA8:
 		model = shot.duplicate()
 		model.convert(Image.FORMAT_RGBA8)
+	if shadow:
+		var drawn: Rect2i = model.get_used_rect()
+		if drawn.size.x > 1 and drawn.size.y > 1:
+			_shadow(card, drawn)
 	card.blend_rect(model, Rect2i(Vector2i.ZERO, size), Vector2i.ZERO)
 	card.convert(Image.FORMAT_RGB8)
 	return card
+
+
+## A link's picture of [param shot], the model with nothing behind it framed
+## with room round it ([method take] with [constant CARD_ROOM]): on the
+## warm ground, a soft shadow under it. Opaque.
+static func card_of(shot: Image) -> Image:
+	return on_ground(shot, true)
+
+
+## [param image] cut round the model in it to [param size]'s shape, with
+## [param room] (a share of the height) kept round the model on every side,
+## and scaled to [param size]: a Hero picture as a link's picture (SharePanel).
+## Render frames its Hero to fill 70% of a 16:9 picture
+## (RenderSettings.HERO_FRAMING), and cut to the card round its middle it was
+## the house small in a white field (uxaudit10's de1024_34). The model is
+## found as what is unlike the backdrop: in a picture with a clear backdrop,
+## its opaque pixels; on a backdrop of its own, the pixels unlike their row's
+## two ends (a sweep is lighter at the top, alike across), looked for in a
+## copy at most [constant LOOKED_AT] wide. Opaque: a clear one goes on the
+## ground with a shadow ([method on_ground]).
+static func cut_to_model(image: Image, size: Vector2i, room: float = CARD_ROOM) -> Image:
+	var whole: Image = image
+	if whole.get_format() != Image.FORMAT_RGBA8:
+		whole = image.duplicate()
+		whole.convert(Image.FORMAT_RGBA8)
+	var clear: bool = whole.detect_alpha() != Image.ALPHA_NONE and whole.get_pixel(0, 0).a < 0.5
+	var model: Rect2i = whole.get_used_rect() if clear else _unlike_backdrop(whole)
+	var wide: float = float(size.x) / float(size.y)
+	var cut := Rect2i(Vector2i.ZERO, whole.get_size())
+	if model.size.x > 1 and model.size.y > 1:
+		var tall: float = maxf(model.size.y / (1.0 - 2.0 * room), model.size.x / (wide - 2.0 * room))
+		# Never more than the picture has: a model filling it whole keeps less room.
+		tall = minf(tall, minf(whole.get_height(), whole.get_width() / wide))
+		var across: float = tall * wide
+		var middle: Vector2 = Vector2(model.position) + Vector2(model.size) * 0.5
+		var at := Vector2(clampf(middle.x - across * 0.5, 0.0, whole.get_width() - across),
+			clampf(middle.y - tall * 0.5, 0.0, whole.get_height() - tall))
+		cut = Rect2i(Vector2i(roundi(at.x), roundi(at.y)), Vector2i(roundi(across), roundi(tall)))
+		cut = cut.intersection(Rect2i(Vector2i.ZERO, whole.get_size()))
+	var out: Image = whole.get_region(cut)
+	out.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	if clear:
+		return on_ground(out, true)
+	out.convert(Image.FORMAT_RGB8)
+	return out
+
+
+## The widest copy [method cut_to_model] looks for a model in.
+const LOOKED_AT := 320
+## How unlike its row's ends a pixel is to be the model's, in any channel:
+## more than the sweep's own shading and the floor's soft shadow.
+const UNLIKE := 0.12
+
+
+## The box round [param image]'s pixels unlike its backdrop, in [param
+## image]'s own pixels; empty where there are none.
+static func _unlike_backdrop(image: Image) -> Rect2i:
+	var step: int = maxi(1, ceili(float(image.get_width()) / LOOKED_AT))
+	var small: Image = image.duplicate()
+	small.resize(maxi(image.get_width() / step, 2), maxi(image.get_height() / step, 2), Image.INTERPOLATE_BILINEAR)
+	var w: int = small.get_width()
+	var low := Vector2i(w, small.get_height())
+	var high := Vector2i(-1, -1)
+	for y: int in small.get_height():
+		var left: Color = small.get_pixel(0, y)
+		var right: Color = small.get_pixel(w - 1, y)
+		for x: int in w:
+			var seen: Color = small.get_pixel(x, y)
+			var ground: Color = left.lerp(right, float(x) / float(w - 1))
+			if maxf(maxf(absf(seen.r - ground.r), absf(seen.g - ground.g)), absf(seen.b - ground.b)) > UNLIKE:
+				low = low.min(Vector2i(x, y))
+				high = high.max(Vector2i(x, y))
+	if high.x < 0:
+		return Rect2i()
+	var scale: Vector2 = Vector2(image.get_size()) / Vector2(small.get_size())
+	return Rect2i(Vector2i(Vector2(low) * scale), Vector2i(Vector2(high - low + Vector2i.ONE) * scale))
+
+
+## A soft shadow on [param card] under [param model], the box round the
+## model's pixels: an oval as wide as the model nearly, its middle a little
+## above the model's foot, so a lamp's soft edge shows round the foot.
+static func _shadow(card: Image, model: Rect2i) -> void:
+	var w: int = maxi(roundi(model.size.x * 0.94), 8)
+	var h: int = clampi(roundi(model.size.x * 0.17), 6, maxi(roundi(card.get_height() * 0.16), 6))
+	var blob := Image.create(64, 32, false, Image.FORMAT_RGBA8)
+	for y: int in 32:
+		for x: int in 64:
+			var far: float = Vector2((x + 0.5) / 32.0 - 1.0, (y + 0.5) / 16.0 - 1.0).length()
+			blob.set_pixel(x, y, Color(SHADOW_INK, SHADOW_MOST * pow(clampf(1.0 - far, 0.0, 1.0), 1.5)))
+	blob.resize(w, h, Image.INTERPOLATE_BILINEAR)
+	card.blend_rect(blob, Rect2i(Vector2i.ZERO, Vector2i(w, h)),
+		Vector2i(model.get_center().x - w / 2, model.end.y - roundi(h * 0.72)))
+
+
+## [param lens] narrowed to what [param first] (a picture it drew, smaller)
+## shows of the model, with [param room] round it, for a picture [param
+## wide] times as wide as tall. Perspective, the near plane's window moved
+## and shrunk (set_frustum), which from one eye is the same picture moved and
+## enlarged; straight-on, the lens slid in its plane and its size shrunk.
+func _fit_drawn(lens: Camera3D, first: Image, wide: float, room: float) -> void:
+	if first == null or first.is_empty():
+		return
+	if first.get_format() != Image.FORMAT_RGBA8:
+		first.convert(Image.FORMAT_RGBA8)
+	var drawn: Rect2i = first.get_used_rect()
+	if drawn.size.x < 2 or drawn.size.y < 2:
+		return
+	var w: float = first.get_width()
+	var h: float = first.get_height()
+	# Its window, as tall as the lens's size and as wide as the first picture's
+	# shape makes it, and the model's part of it (across, up from its middle).
+	var tall: float = lens.size
+	var middle: Vector2 = lens.frustum_offset if lens.projection == Camera3D.PROJECTION_FRUSTUM else Vector2.ZERO
+	var left: float = middle.x + (drawn.position.x / w - 0.5) * tall * w / h
+	var right: float = middle.x + (drawn.end.x / w - 0.5) * tall * w / h
+	var top: float = middle.y + (0.5 - drawn.position.y / h) * tall
+	var foot: float = middle.y + (0.5 - drawn.end.y / h) * tall
+	var model := Vector2((left + right) * 0.5, (top + foot) * 0.5)
+	var needed: float = maxf((top - foot) / (1.0 - 2.0 * room), (right - left) / (wide - 2.0 * room))
+	if lens.projection == Camera3D.PROJECTION_FRUSTUM:
+		lens.set_frustum(needed, model, lens.near, lens.far)
+	elif lens.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		var axes: Basis = lens.global_transform.basis
+		lens.global_transform.origin += axes.x * model.x + axes.y * model.y
+		lens.size = needed
 
 
 ## The scene's own environment, clearing to nothing instead of the sky.
