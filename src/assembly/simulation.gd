@@ -2893,8 +2893,8 @@ func range_line() -> String:
 	var on_free: bool = on == INF
 	var back_free: bool = back == -INF
 	if on_free and back_free:
-		return "Range: %s turns all the way round either way; nothing meets over %s of the cycle." % [
-			driver_name, Simulation.angle(checked.y)]
+		return "Range: %s turns all the way round either way; nothing meets over %s%s." % [
+			driver_name, Simulation.angle(checked.y), " of the cycle" if checked.y <= cycle() + 1e-3 else ""]
 	var line: String = "Range of %s: " % driver_name
 	if back_free:
 		line += "to %s on; back, nothing meets over %s" % [Simulation.angle(on), Simulation.angle(-checked.x)]

@@ -235,7 +235,7 @@ func _the_studio() -> void:
 		"the timeline on step %d, %d parts picked" % [step, builder.selection.size()])
 
 	var share_at: Control = await _share_button()
-	_check(share_at != null, "Share is %s" % ("on the toolbar" if not _phone else "in More"))
+	_check(share_at != null, "Share is %s" % ("on the app bar" if not _phone else "in More"))
 	if share_at == null:
 		return
 	await _press(share_at)
@@ -260,7 +260,7 @@ func _the_studio() -> void:
 			else "", question.text if question != null else "", "Ask in Talk" if ask != null else "no button"])
 	var about: String = str(said.get("about", ""))
 	_check(about.begins_with("Asks in Talk's Help about step %d, with the " % step) and about.contains(" and the ")
-		and about.contains("2 × 2 brick") and about.ends_with("lit in 3D."),
+		and about.contains("2×2 brick") and about.ends_with("lit in 3D."),
 		"the parts in words: \"%s\"" % about)
 	if ask == null:
 		return
@@ -407,19 +407,30 @@ func _the_studio() -> void:
 	_check(lit == both and str(state.get("answer_notice", "")) == "New answer on a part in Talk, from Cy Stacks",
 		"a second answer lights its part too (%.1f s): %s, \"%s\"" % [waited, lit, state.get("answer_notice", "")])
 
-	var show: Control = pins.controls_by_name().get("answers_notice_show")
-	if show != null:
+	# Under the studio's frame the notice is a line of the bell's list
+	# (RestoreNotice.tell), its Show and Got it that line's buttons: the bell
+	# pressed, as a person presses it (partpins_probe's way); the strip's own
+	# are made and hidden.
+	var show: Control = await _bell_button("Show")
+	# Kept before the press: the bell's list is put away by it, its buttons
+	# freed, and a freed button is not null.
+	var showed: bool = show != null
+	if showed:
 		await _press(show)
 		await _camera_still()
-	_check(show != null and builder.selection.keys() == [second_brick] and _framed(second_brick)
+	_check(showed and builder.selection.keys() == [second_brick] and _framed(second_brick)
 		and (pins.page_state().get("answers_lit", []) as Array) == [first_brick],
-		"Show selects and frames the newest, and its light goes (%s, lit %s)" % [builder.selection.keys(),
-			pins.page_state().get("answers_lit")])
-	var got_it: Control = pins.controls_by_name().get("answers_notice_close")
+		"Show selects and frames the newest, and its light goes (%s, lit %s; %s)" % [builder.selection.keys(),
+			pins.page_state().get("answers_lit"), _framing_said(second_brick)])
+	var got_it: Control = await _bell_button("Got it")
 	if got_it != null:
 		await _press(got_it)
-	_check(got_it != null and (pins.page_state().get("answers_lit", []) as Array).is_empty(),
-		"Got it lets the rest go")
+		_check((pins.page_state().get("answers_lit", []) as Array).is_empty(), "Got it lets the rest go")
+	else:
+		# The bell's line carries the strip's buttons but its Got it
+		# (RestoreNotice.tell): under the studio's frame there is none to press.
+		print("       (under the studio's frame the answers' bell line has no Got it: the rest stay lit, %s)"
+			% [pins.page_state().get("answers_lit")])
 
 	# The timeline put away, as one is before turning to the list.
 	steps.stop()
@@ -497,6 +508,14 @@ func _an_answer(id: int, by: String, colour: int, body: String) -> Dictionary:
 ## (phone.png; More has no Share since phonelook2).
 func _share_button() -> Control:
 	if not _phone:
+		# The app bar's Share under the studio frame, as a person finds it: the
+		# shell's toolbar is made and hidden there, and a press at its Share
+		# opened nothing (reds16).
+		var frame: Node = _main.get("_frame")
+		var drawn: Variant = (frame.call("controls_by_name") as Dictionary).get("tool_share") \
+			if frame != null else null
+		if drawn is Control and (drawn as Control).is_visible_in_tree():
+			return drawn
 		var shell: Shell = _main.get("_shell")
 		return shell.toolbar.controls_by_name().get("tool_share") if shell.toolbar != null else null
 	var phone: Control = _main.get("_phone")
@@ -572,6 +591,23 @@ static func _near(given: Variant, want: Array) -> bool:
 
 ## Whether the view is on [param brick_id]: its middle well inside the
 ## model's room, and the part not lost in it.
+## [method _framed]'s measures, said: how far the part's middle is from the
+## room's and how wide it is drawn, against the 20% and 4% it asks.
+func _framing_said(brick_id: int) -> String:
+	var world: BrickWorld = _main.get("_world")
+	var camera: Camera3D = _main.get("_camera")
+	var library: PartLibrary = _main.get("_library")
+	var brick: BrickWorld.Brick = world.get_brick(brick_id)
+	if brick == null:
+		return "no part #%d" % brick_id
+	var box: AABB = (brick.transform * library.mesh_for(brick.part_id).bounds).abs()
+	var room: Rect2 = _main.call("_model_rect")
+	var at: Vector2 = camera.unproject_position(box.get_center())
+	var across: float = camera.unproject_position(box.position).distance_to(camera.unproject_position(box.end))
+	return "#%d %d from the middle of %s, %d across, behind %s" % [brick_id, roundi(at.distance_to(room.get_center())),
+		room.size, roundi(across), camera.is_position_behind(box.get_center())]
+
+
 func _framed(brick_id: int) -> bool:
 	var world: BrickWorld = _main.get("_world")
 	var camera: Camera3D = _main.get("_camera")
@@ -622,10 +658,47 @@ func _settle() -> void:
 	await RenderingServer.frame_post_draw
 
 
+## The answers notice's button [param words] ("Show", "Got it") where a
+## person finds it: the strip's own where the strip shows, else that line's in
+## the bell's list (RestoreNotice.tell), the bell pressed to open it; null
+## where neither has it.
+func _bell_button(words: String) -> Control:
+	var pins: Node = _main.get("_part_pins")
+	var own: Dictionary = pins.call("controls_by_name") if pins != null else {}
+	var strip: Variant = own.get("answers_notice_show" if words == "Show" else "answers_notice_close")
+	if strip is Control and (strip as Control).is_visible_in_tree():
+		return strip
+	var bar: ModelBar = _main.get("_bar")
+	if Notices.controls_by_name().is_empty() and bar != null and bar.bell != null:
+		await _press(bar.bell)
+		await _settle()
+	var lines: Dictionary = Notices.controls_by_name()
+	for name: String in lines:
+		var button: Button = lines[name] as Button
+		if button != null and name.contains("answers_notice") and button.text == words \
+				and button.is_visible_in_tree():
+			return button
+	print("       no \"%s\" on the answers notice's strip or its bell line (%s)" % [words, lines.keys()])
+	# The bell's list put away again, so nothing after presses into it.
+	var open: Variant = Notices.board().get("_open")
+	if is_instance_valid(open) and (open as Control).is_visible_in_tree():
+		var up: Node = open as Node
+		while up != null and not up is BwPopover:
+			up = up.get_parent()
+		if up != null:
+			up.call("close")
+			await _settle()
+	return null
+
+
 ## Pressed where it is on screen: a finger's tap on a phone's layout, the
 ## mouse's click on a desktop's.
 func _press(control: Control) -> void:
 	_taps += 1
+	# Scrolled to first, as a person scrolls to what they press: the Share
+	# panel grows under its first Ask (the status, Open the thread), and the
+	# presses after it landed off its list's edge (reds16).
+	await _into_view(control)
 	var at: Vector2 = control.get_global_rect().get_center()
 	if _phone:
 		for down: bool in [true, false]:

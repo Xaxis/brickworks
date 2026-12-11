@@ -110,7 +110,13 @@ func _run() -> void:
 	before = _parts()
 	var base_at: Vector2 = _point_on(_base)
 	_check("the 2 x 4 is under the point (%s)" % base_at, base_at != Vector2.INF)
-	held = await _drag_from(base_at, base_at + Vector2(0.0, _reach() * 0.4))
+	# Far enough to leave where it stood on a phone too: a part carried goes
+	# with its middle where the pointer's line meets the floor, so the 2 x 4,
+	# pressed on its front face, was a stud back the moment it was lifted
+	# (the phone's view looks down less steeply since the studio frame), and
+	# 0.4 of the reach toward the viewer brought it to where it stood, put
+	# down unmoved (reds16; at 1280 it went past).
+	held = await _drag_from(base_at, base_at + Vector2(0.0, _reach() * 0.8))
 	_check("...carried (%s), not taken hold of on a joint (%s)" % [held[1], held[0]],
 		bool(held[1]) and not bool(held[0]))
 	var put: Array = _builder.selection.keys()

@@ -1164,7 +1164,11 @@ the readout says it, in the theme's bad (`FieldError`) only when something stops
 driver; a train that goes all the way round with nothing meeting is said in the readout's
 ink (orreryclip, 2026-12-08: motion_probe's arm checks both, alone and against the beam). **Go to the stop** turns the driver there, the slider and Play go
 no further, and `simulate_mechanism` returns the same lines with its picture taken at
-the stop. `tools/probe.sh motion_probe` (`PROBE_SIZE=1280x720` for the small window,
+the stop. Over MCP the meets are checked over the cycle, or over `turns=` of the reference
+when that is more (reds16: the tellurion's cycle is 24 crank turns, its Moon on the Lid's arm
+is back only after 120): `tools/probe.sh simturns_probe` ends "simturns: PASS (0 failed)", a
+1 x 1 round plate just outside the Moon's globe on a turn of the second year (the one nearest 30
+nothing reached in the first) met only over 48 turns. `tools/probe.sh motion_probe` (`PROBE_SIZE=1280x720` for the small window,
 `-- only=arm|fourbar|motor|spike|loose|pul|hub|pieces`) builds eight models part by part and ends on
 "motion: an arm meeting a beam at 140° said there, a four-bar's range against its closed
 form, a Power Functions M, a SPIKE Prime large and a Powered Up L motor that stall

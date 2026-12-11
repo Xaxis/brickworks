@@ -785,8 +785,9 @@ func check_stops() -> void:
 
 ## [method Simulation.stops_step] a slice a frame, so the window keeps
 ## drawing; [param panel]'s stops given up once the panel reads another.
-func find_stops(simulation: Simulation, panel: bool = false) -> void:
-	simulation.begin_stops(simulation.cycle())
+## Over [param span] turns of the driver, the cycle when 0.
+func find_stops(simulation: Simulation, panel: bool = false, span: float = 0.0) -> void:
+	simulation.begin_stops(span if span > 0.0 else simulation.cycle())
 	while not simulation.stops_step(STOP_SLICE_MS):
 		await get_tree().process_frame
 		if panel and (sim != simulation or _wanted >= 0):
@@ -1845,13 +1846,21 @@ func for_session(input: Dictionary, work: Working.Job = null) -> Variant:
 			lines.append("  " + line)
 	lines.append_array(simulation.trouble_lines())
 	lines.append_array(power_words(wired))
-	# Where it stops: what meets, its range, a motor's stall.
+	# Where it stops: what meets, its range, a motor's stall. Over the cycle,
+	# or turns= of the reference when that is more: parts carried round at
+	# two rates (a moon on a year's arm) can meet only on a later turn
+	# (ideas7 asked 96 and 240 of the tellurion's 24 and got 24).
 	if not simulation.moving.is_empty():
+		var asked: float = simulation.turns_for(ref) * float(input.get("turns", 0.0)) \
+			if input.get("turns") is float or input.get("turns") is int else 0.0
 		job = Working.begin("Checking where it stops…")
 		await job.shown()
-		await find_stops(simulation)
+		await find_stops(simulation, false, maxf(simulation.cycle(), asked))
 		job.end()
 		lines.append_array(simulation.stop_lines())
+		if asked > simulation.checked.y + 1e-3 and simulation.stop_on() == INF:
+			lines.append("Checked over %s of the %s asked, the most it checks of this mechanism." % [
+				Simulation.angle(simulation.checked.y), Simulation.angle(asked)])
 	# The balance over the cycle, through the same weighing the panel uses,
 	# drawn nowhere: the person's window is left as it was.
 	var worst: float = 0.0
