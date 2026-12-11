@@ -23071,6 +23071,9 @@ msgstr "%s : %d pièces, %d briques de haut"
 msgid "%s: %d parts, %d bricks high. Click a wall for a window, low down for a door"
 msgstr "%s : %d pièces, %d briques de haut. Cliquez un mur pour une fenêtre, tout en bas pour une porte"
 
+msgid "Click a wall for a window, low down for a door"
+msgstr "Cliquez un mur pour une fenêtre, tout en bas pour une porte"
+
 msgid "Click a wall for a window in that bay, low down for a door. Then Roof lays a roof over the room."
 msgstr "Cliquez un mur pour une fenêtre dans cette travée, tout en bas pour une porte. Puis Toit pose un toit sur la pièce."
 

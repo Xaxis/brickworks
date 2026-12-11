@@ -131,6 +131,7 @@ func set_tool(mode: String) -> void:
 	if tool.is_empty():
 		return
 	builder.hide_preview()
+	_size_steps()
 	_title.text = tr("Wall") if tool == "wall" else tr("Roof")
 	_wall_box.visible = tool == "wall"
 	_roof_box.visible = tool == "roof"
@@ -671,7 +672,11 @@ func _lay(record: Dictionary, replacing: PackedInt64Array, words: String) -> Pac
 	# panel (uxaudit9 #5: "Drew a room: 62 parts, 11 bricks high" and then
 	# nothing on screen said a click on a wall makes a window).
 	var room: bool = words == "drew a room" and _opens(record)
-	if room:
+	if room and Phone.on():
+		# A phone's line holds one short sentence: the act, the room's height
+		# being in the panel above it ("Tap a wall for a …" was cut there).
+		said = tr("Click a wall for a window, low down for a door")
+	elif room:
 		said = tr("%s: %d parts, %d bricks high. Click a wall for a window, low down for a door") \
 			% [said, made.size(), int(record["courses"])]
 	elif str(record["kind"]) == "wall":
@@ -1111,6 +1116,20 @@ func controls_by_name() -> Dictionary:
 	for button: Button in _looks + _roof_looks + _rises + _steps:
 		out[str(button.name)] = button
 	return out
+
+
+## The − and + drawn a fingertip's size on a touch screen, as their targets
+## are: sized for a finger, the buttons were 44 points with a 6-point glyph in
+## each (uxaudit9 #1). Asked as the tool comes on: a browser tells its points
+## only after the first frames.
+func _size_steps() -> void:
+	var tall: float = Phone.px(get_viewport(), STEP_POINTS) if Phone.on() and is_inside_tree() else 12.0
+	for i: int in _steps.size():
+		Icons.glyph_button(_steps[i], str(_steps[i].get_meta(&"glyph", "")), _steps[i].tooltip_text, tall)
+
+
+## How tall the − and + are on a touch screen, in points.
+const STEP_POINTS := 16.0
 
 
 func _step_button(named: String, glyph: String, words: String, action: Callable) -> Button:
