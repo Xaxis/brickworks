@@ -163,7 +163,7 @@ The assistant is off until you turn it on, and nothing of AI shows on a model's 
 
 No connector yet? **Connect Claude** goes to [Connect your AI](/docs/connect#with-your-claude), and your message waits at the top of that page, to copy once Claude is connected.
 
-![A model's page with Open in the studio and its second half, With your Claude, pressed: under them Change it with your Claude, What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.](/docs/img/model-claude.webp "With your Claude, on a model's page.")
+![A model's page with the assistant turned on in Settings: Build it, Step by step in 3D and Open in the studio, and under them Change it with your Claude, opened from More: What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.](/docs/img/model-claude.webp "With your Claude, on a model's page.")
 
 <!-- covers
 ui:change a model with your Claude
@@ -223,9 +223,9 @@ The tab says how much of the model [your collection](/docs/collection) holds, co
 
 Parts nobody owns on their own (stickers, parts made for the model) are not counted, and the Pick a Brick list leaves off a part with no LEGO® element number known; the tab says how many of each. The element numbers come from Rebrickable's list of LEGO® elements; whether Pick a Brick has each one in stock today, its own upload tells you.
 
-![A model's Parts tab, signed in with a collection: You have 138 of its 187 parts (73%): 49 missing, in 19 lots; All, Missing and Have all with how many lots each, Missing chosen; BrickLink XML, Rebrickable CSV and LEGO® Pick a Brick CSV of just those; and the lots short, each with how many more.](/docs/img/parts-missing.webp "What you're missing, on a model's Parts tab.")
+![A model's Parts tab, signed in with a collection: You have 138 of its 187 parts (73%): 49 missing, in 19 lots; All, Missing and Have all, Missing chosen; Add to a BrickLink wanted list, Brick Owl wishlist, and More lists open on the three shops' files of just those; and the lots short, each with how many more.](/docs/img/parts-missing.webp "What you're missing, on a model's Parts tab.")
 
-![What you're missing on a phone: how much of the model you have, All, Missing and Have all, the three shops' lists of the missing parts on rows of their own, and the first lots short.](/docs/img/parts-missing-phone.webp "What you're missing, on a phone.")
+![What you're missing on a phone: how much of the model you have, All, Missing and Have all, Add to a BrickLink wanted list and Brick Owl wishlist, More lists open on the three shops' lists of the missing parts, and the first lots short.](/docs/img/parts-missing-phone.webp "What you're missing, on a phone.")
 
 <!-- covers
 ui:a model's parts and its download

@@ -124,13 +124,13 @@ async function ready(v, k) {
     await v.press(/red/i.test(now.words || "") ? "parts_hand_colour4" : "parts_hand_colour15", 10);
     await v.until(v.guide, (s) => s.lesson !== "colour", 6);
   }
-  // And turned as its ghost lies, as the card asks (R): part 3 lies across. Unturned, the hand's part put down
-  // at the glow while the guide was ended stood there wrong, and Bring it back read it as astray (uxfixW's run).
+  // Turned as the card asks, a press of R at a time (part 3 lies across): the hand put down unturned there was
+  // refused, and the check after Bring it back failed on the part's turn, not on the guide.
   for (let tries = 0; tries < 4; tries++) {
     const now = await v.guide();
     if (now.lesson !== "turn") break;
     await v.page.keyboard.press("r");
-    await v.until(v.guide, (s) => s.lesson !== "turn", 4);
+    await v.until(v.guide, (s) => s.lesson !== "turn" || (s.hand || {}).turns_left !== (now.hand || {}).turns_left, 4);
   }
   return v.guide();
 }
@@ -219,8 +219,9 @@ for (const spec of SIZES) {
   const aimed = first ? await ready(v, at) : null;
   if (first && await v.press("first_build_skip", 10)) {
     const asked = await v.until(v.guide, (g) => g.asking, 10) || await v.guide();
-    // The page is told the card's controls every 2 s at rest: read once it has been.
-    const named = await v.until(v.controls, (c) => c.first_build_end && c.first_build_go_on, 6) || await v.controls();
+    // Controls that came since the last telling are owed the next half second's (Main._page_places): the state
+    // said asking a telling before the page had End guide and Keep going, and the check read too soon.
+    const named = await v.until(v.controls, (c) => c.first_build_end && c.first_build_go_on, 5) || await v.controls();
     check(`${tag}: Skip asks once ("${asked.words}"), the guide still at part ${at}, End guide and Keep going on the card`,
       asked.asking && asked.step === at && /^End the guide\?/.test(asked.words || "")
       && Boolean(named.first_build_end) && Boolean(named.first_build_go_on), JSON.stringify(asked));
@@ -246,13 +247,13 @@ for (const spec of SIZES) {
       await v.shot("brought_back");
       // And built on from there (uxaudit9 #1): at 1440 the part put down after Bring it back took the card, the
       // glow and the guide away with nothing said, as uxaudit8 #1's first part had. The part put down while the
-      // guide was ended went where the pointer was, not where the glow pulls it: the card says to take it back
-      // (Undo), and a person does.
+      // guide was off went where the click's ray met the house, with no glow drawing it on: where the card then
+      // says it is astray, Undo takes it back, as the card asks.
       if ((await v.guide()).lesson === "astray") {
         await v.page.keyboard.press("Control+z");
         await v.until(v.guide, (s) => s.lesson !== "astray", 6);
       }
-      const g = await ready(v, again.step);
+      const g = await ready(v, (await v.guide()).step);
       const b1 = (await v.state()).bricks || 0;
       if (g.glow && g.glow.w > 0) await v.pressAt({ x: g.glow.x, y: g.glow.y });
       const down = await v.until(v.state, (s) => (s.bricks || 0) > b1, 10);

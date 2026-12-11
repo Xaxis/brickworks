@@ -11425,6 +11425,10 @@ var _looks_warm: LookWarm = null
 func _warm_panels() -> void:
 	await get_tree().create_timer(PANELS_WARM_AFTER).timeout
 	await _after_pick_warm()
+	# The selection card's row of colours and its words, which the first
+	# click on a part paid for (SelectionCard.warm, reds18).
+	if _selection_card != null:
+		_selection_card.call(&"warm")
 	for name: StringName in PANELS_FIRST:
 		await Later.script_in_background(name, null)
 	# Their look: the theme, the dialog's and the sheet's scenes and the

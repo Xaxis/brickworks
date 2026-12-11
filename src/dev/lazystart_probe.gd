@@ -12,8 +12,10 @@
 ##   main.tscn loaded, none of Later's scripts is (ResourceLoader.has_cached),
 ##   and how long the load took, which is main.gd's compile;
 ##   the window up and settled, still none, and nothing asked Later for one
-##   (but the desktop's updater, which a web build never makes, and the parts
-##   browser the studio's frame shows on the first screen), nor once
+##   (but the desktop's updater, which a web build never makes, and its
+##   first lift's code compiled on a worker; the parts browser the studio's
+##   frame shows on the first screen; and the pause watcher every start
+##   makes, KeepByName), nor once
 ##   My collection is made and the person's collection has come;
 ##   each member asked for as a probe or a check asks (main.get), made once,
 ##   over the window under the sign-in screens, or in the tools' column
@@ -86,7 +88,13 @@ func _run() -> void:
 
 ## The desktop's own, made as its window is (Main, where not on the web):
 ## it looks for a newer version as the app starts.
-const DESKTOP_START: Array[StringName] = [&"Updater", &"Updates", &"UpdateNotice", &"UpdateDialog"]
+## And on the desktop, compiled on a worker once the first model is back, so
+## the first part lifted does not compile them in its frame (bigdrag,
+## 2356e6914): the marks round the hand, and Select by's reading of what
+## rests on a section dragged. The web warms them a frame at a time
+## (Main._warm_first_pick).
+const DESKTOP_START: Array[StringName] = [&"Updater", &"Updates", &"UpdateNotice", &"UpdateDialog",
+	&"JointMarks", &"SelectBy"]
 
 
 ## What the first screen shows by design, made as the window is: the parts
@@ -95,18 +103,27 @@ const DESKTOP_START: Array[StringName] = [&"Updater", &"Updates", &"UpdateNotice
 const FIRST_SCREEN: Array[StringName] = [&"PartsDock"]
 
 
-## Later's classes whose scripts are loaded, but the desktop's own and the
-## first screen's.
+## What watches every window from its start, in any layout: a person's
+## unnamed build kept by a name at a pause (KeepByName, loop1, 5cb43d6f2),
+## looking every 2 s. The web's start waits for it with the data pack
+## (tools/web/start_closure.py START_LATER: loaded before the Welcome).
+const EVERY_START: Array[StringName] = [&"KeepByName"]
+
+
+## Later's classes whose scripts are loaded, but the desktop's own, the
+## first screen's and every start's (once the window is made: main.gd's own
+## compile never takes them).
 func _loaded() -> PackedStringArray:
 	var out := PackedStringArray()
 	for name: StringName in Later.PATHS:
 		if Later.loaded(name) and not (name in DESKTOP_START and not OS.has_feature("web")) \
-				and not (name in FIRST_SCREEN and _framed()):
+				and not (name in FIRST_SCREEN and _framed()) and not (name in EVERY_START and _main != null):
 			out.append(name)
 	return out
 
 
-## What Later was asked for, but the desktop's own and the first screen's.
+## What Later was asked for, but the desktop's own, the first screen's and
+## every start's.
 func _took() -> Dictionary:
 	var out: Dictionary = Later.took.duplicate()
 	if not OS.has_feature("web"):
@@ -115,6 +132,8 @@ func _took() -> Dictionary:
 	if _framed():
 		for name: StringName in FIRST_SCREEN:
 			out.erase(name)
+	for name: StringName in EVERY_START:
+		out.erase(name)
 	return out
 
 
