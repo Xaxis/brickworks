@@ -181,8 +181,11 @@ function audit(scope) {
       if (browserType(style) || style.borderTopStyle === "outset") {
         findings.push([name(el), `the browser's own button (${style.fontSize} ${style.fontFamily.split(",")[0]}, ${style.borderTopStyle} border)`]);
       }
-      // Underlined words take the size of the words around them.
-      if (el.classList.contains("link")) continue;
+      // Underlined words take the size of the words around them: a .link,
+      // or a button drawn as one where it has no room for its box (a narrow
+      // card's Build it and Open in the studio, site.css card-words).
+      if (el.classList.contains("link")
+        || (style.textDecorationLine.includes("underline") && style.borderTopStyle === "none" && parseFloat(style.paddingLeft) === 0)) continue;
       // A .cta of one size is one button, primary or not; any other button
       // is like the others in the same place. The header's nav and the
       // beta's strip (32 px from 600 px wide, d2ed4ae41) are chrome of their

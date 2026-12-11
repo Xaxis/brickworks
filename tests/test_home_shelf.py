@@ -113,8 +113,12 @@ def test_todays_answers_lead_with_the_newest_real_build_and_the_challenge_third(
     assert len(builds) >= 3
     for model in builds:
         post = re.search(rf'<article class="post build" data-kind="build" data-id="{model}".*?</article>', posts, re.S).group(0)
-        for href in (f"/app?view={model}", f"/app?copy={model}", f"/app?view={model}&amp;build", f"/m/{model}#parts"):
+        # The ways into the studio every model's card has (card.js goHtml):
+        # Open in the studio a copy of your own, Build it where it has steps.
+        for href in (f"/app?copy={model}", f"/m/{model}#parts"):
             assert f'href="{href}"' in post, (model, href)
+        assert re.search(rf'<p class="go">(<a [^>]*href="/app\?view={model}&amp;build"[^>]*data-verb="build"[^>]*>[^<]*</a>)?'
+                         rf'<a [^>]*href="/app\?copy={model}"[^>]*data-verb="open"', post), (model, "Build it, then Open in the studio")
         assert f'<a href="/m/{model}">' in post
         assert re.search(r'class="made" href="/docs/[a-z-]+" data-made="', post), "how it was made, to its docs"
         assert f'data-like="{model}"' in post and f'data-say="{model}"' in post and 'data-follow="' in post

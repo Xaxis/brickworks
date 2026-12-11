@@ -2079,7 +2079,10 @@ plan with Claude as the client.
   `/app?copy=ID`, a model page's words and place), small ghost buttons
   (the pick's Build it alone yellow); never a bare "Studio". They share a
   row while both labels fit (`flex: 1 1 0; min-width: fit-content`) and
-  take a row each where not. `design_flow` "cards" compares each model's set
+  take a row each where not; on a card whose words are under 200 px (two a
+  row on a phone, `@container card-words`) they are the card's underlined
+  links, same words and order (design_flow judges an underlined, unboxed
+  `.cta` as a `.link`). `design_flow` "cards" compares each model's set
   on home, gallery, profile and More by; `homefeed_check`, `canbuild_flow`
   and tests/test_gallery_shelf.py read it.
 - `label fit` (sitefixC, sitewalk #10; `tools/web/design_flow.mjs`

@@ -1624,17 +1624,30 @@ dialog.keep-panel.at-foot::backdrop { background: var(--scrim); }
    then Open in the studio, secondary and small, so the screen's one yellow
    stays the page's own (onecta). Over the card's link, which covers the
    card (.model .open::after). They share a row, half each, while both
-   labels fit it; where one does not (a narrow card, a long language), each
-   has a row of its own, and a label longer than the whole row wraps inside
-   its button: never cut, never a short word for it (the post's "Studio"). */
+   labels fit it; where one does not, each has a row of its own: never cut,
+   never a short word for it (the post's "Studio"). */
 :is(.model, .post) .go { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0 0; }
-:is(.model, .post) .go > .cta {
-	position: relative; z-index: 1; flex: 1 1 0; min-width: fit-content; white-space: normal; text-wrap: balance; text-align: center;
-}
+:is(.model, .post) .go > .cta { position: relative; z-index: 1; flex: 1 1 0; min-width: fit-content; }
 /* At the card's foot with its like and comments under it, level with its
    neighbours' in a row. */
 .model .words > .go { margin-top: auto; padding-top: var(--s-2); }
 .model :is(.go, .pick-go) + .social { margin-top: 0; }
+/* A card too narrow for the words of a button (two a row on a phone, 147 px
+   of words: "Open in the studio" is a 160 px button, French's 177): the
+   same two, in the same words and order, as the card's quiet links, which
+   wrap as words do (sitefixC: as buttons they broke onto two lines, taller
+   than every other small button). Each its own line's height under a
+   mouse, and by finger a 44-point box round it (the "targets" lists). */
+.model .words { container: card-words / inline-size; }
+@container card-words (width < 200px) {
+	.model .go { gap: var(--s-1) var(--s-3); }
+	.model .go > .cta {
+		flex: 0 1 auto; min-width: 0; display: inline-block; min-height: 24px; padding: 0; border: 0; border-radius: 0;
+		background: none; box-shadow: none; color: var(--ink); line-height: 24px; white-space: normal; text-align: start;
+		text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px;
+	}
+	.model .go > .cta:hover { background: none; text-decoration-color: currentColor; }
+}
 /* A build post's line of what the person owns of it (canbuild), under how
    it was made: one quiet line, the share in the ink of words, held to one
    line as the post's others are. */
@@ -3307,7 +3320,7 @@ a.picture-gone { text-decoration: none; }
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
-		.beta-bar .tester) { position: relative; }
+		.beta-bar .tester, .model .go > .cta) { position: relative; }
 	:where(a.pill, button.pill, summary.pill, label.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
 		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
@@ -3315,7 +3328,7 @@ a.picture-gone { text-decoration: none; }
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
-		.beta-bar .tester)::after, .table th .sort::before {
+		.beta-bar .tester, .model .go > .cta)::after, .table th .sort::before {
 		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
 		height: var(--control-h); min-height: 100%; transform: translate(-50%, -50%);
 	}
