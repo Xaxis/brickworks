@@ -322,8 +322,10 @@ try {
     check(`a click higher up on the door keeps it, saying why no window ("${(s.house || {}).refused || ""}")`,
       (s.house || {}).openings === 1 && /over the door/.test((s.house || {}).refused || ""), JSON.stringify(s.house));
     await picture("first_room_window_on_door");
+    // The refusal above is still on the state until this click is taken: wait on the house or its line changing.
+    const saidBefore = (s.house || {}).said || "";
     await tap((await spots({ faces: [[bay, 1]] })).faces[0]);
-    s = await acted((h) => (h.openings || 0) === 0 || String(h.refused || "").length > 0, 60);
+    s = await acted((h) => (h.openings || 0) !== 1 || (h.said || "") !== saidBefore, 60);
     check(`a click low on the door takes it out, said so ("${(s.house || {}).said || ""}")`,
       (s.house || {}).openings === 0 && /^Took out a door/.test((s.house || {}).said || ""), JSON.stringify(s.house));
   }
