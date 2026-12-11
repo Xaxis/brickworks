@@ -2465,8 +2465,8 @@ Runtime:
 
 ```sh
 # opening an old model offers to seat its parts; one click does, one undo
-# takes it back (the "seating an old model" section)
-godot --path . --resolution 1400x900 --script src/dev/handbuild_probe.gd
+# takes it back: handbuild_probe's "seating an old model" section checked it
+# until 12-11 (retired, reds18); no probe does now (HANDBUILD_GAPS.md)
 godot --headless --path . --script src/dev/store_probe.gd    # survives save and reopen
 godot --headless --path . --script src/dev/own_file_probe.gd # Save goes only into its own file, or asks
 #   also: the build order is written as 0 STEP (a 1 x 1 plate in a step before

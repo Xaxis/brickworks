@@ -6277,22 +6277,18 @@ MESA_VK_WSI_DEBUG=sw xvfb-run -a -s "-screen 0 1400x900x24" godot --path . \
 # a file's own plate; pictures on each floor. Pictures in shots/floor/
 MESA_VK_WSI_DEBUG=sw xvfb-run -a -s "-screen 0 1400x900x24" godot --path . \
   --resolution 1400x900 --script src/dev/floor_probe.gd
-# ...View, Floor and the properties by hand (handbuild's floor_menu section)
-MESA_VK_WSI_DEBUG=sw xvfb-run -a -s "-screen 0 1400x900x24" godot --path . \
-  --resolution 1400x900 --script src/dev/handbuild_probe.gd -- only=floor_menu
 # ...and in a browser: View > Floor switched to none, grid and a 16 x 16, a part
 # put down on each, Tan, and the plate made part of the model
 PARTS_URL=http://127.0.0.1:8761/parts/ tools/export.sh web
 python3 tools/web/serve.py build/web 8761 --parts assets/generated/parts &
 node tools/web/floor_flow.mjs --url=http://127.0.0.1:8761/index.html --out=shots/floor_web
-# building by hand as a person does: copy, paste, duplicate, cut, move, turn,
-# select by, hide, the menus, the toolbar and its tools, the properties, the
-# status bar, the tour, replace, history, the parts shelf, the seat offer and
-# a 1280 x 720 window with nothing over the model, and the columns taking
-# turns (a first visit on the parts with no assistant, the assistant turned on
-# opening its column, Q bringing the parts bin out, a rail's click switching)
-# — every step a key or a click, with pictures in shots/handbuild/
-godot --path . --resolution 1400x900 --script src/dev/handbuild_probe.gd
+# building by hand as a person does (handbuild_probe until 12-11, retired by
+# reds18: its sections are checked by typed_moves, pasteexact, handkeep,
+# handkeep2, keys, keys3, swapfind, undotimeline, partsdock, mirror, steps3,
+# palette, floor, columns, studio2 and handles; what only it checked is in
+# bench/results/reds18-2026-12-11/HANDBUILD_GAPS.md)
+tools/probe.sh typed_moves_probe
+tools/probe.sh handkeep_probe
 # what the ghost shows is where the part goes: each click sent as a browser
 # sends one (the move fractional, the press cut to the whole pixel), 35 across
 # a plate's edge, then a clip plate, a bar in its clip, a hinge, slopes, a pin
