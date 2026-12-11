@@ -1186,7 +1186,17 @@ plan with Claude as the client.
   own fetch from this site (`sec-fetch-site: same-origin`) whose user agent
   is not a robot's, a link preview's, a command line's or a headless
   browser's; it answers `{counted}` and nothing else. `/m/<id>.webp`
-  (`op=thumb`) is the small picture.
+  (`op=thumb`) is the small picture (480 x 360). `/m/<id>.webp?v=V&w=240|320`
+  is a card's narrower copy (seo2, `thumbCopy`): made from the thumb as this
+  deployment serves it (its own address, through the CDN; never the bucket),
+  kept a day (`CUTOUT_CACHE`) and tagged `m-<id>`; any other `w`, or no `v`,
+  is a 400; a thumb it cannot read, or a host not ours, is a 302 to the
+  whole thumb. A card in the gallery's grid (`FEED_SIZES`) or a profile's or
+  list's `.models` grid (`GRID_SIZES`) names them in its `srcset` with that
+  grid's `sizes`, never `auto` (a script-made card chose before it was in the
+  page, so Chrome read `auto` as the whole window; `web/card.js
+  thumbAttrs`); every other card keeps the one picture. Check: `tests/test_card_widths.py`; in a browser,
+  each grid card's `naturalWidth` is at most ~1.25x its drawn width x DPR.
 - `GET/POST /api/people` (`api/people.js`, `supabase/people.sql`, applied to
   the live project 2026-10-13 with `tools/apply_sql.mjs`, dry-run first; the
   first dry run found `public.profiles` already there — schema.sql's, a row
@@ -3824,6 +3834,34 @@ plan with Claude as the client.
   typed to break the page (escaped; a thread's address from the answer
   never trusted), the German copy, a test challenge (never written) and
   an open one with its days in French.
+  The same run serves the gallery's first card (seo2): this week's pick
+  (`galleryPick`, the shelves' pick with the list's own word on it and its
+  kinds' names) drawn into each language's `gallery.html` (`galleryFilled`,
+  web/card.js `pickParts`, the drawing web/models.js `drawShelves` uses),
+  `#pick` shown, the card `data-served`, its picture eager and
+  `fetchpriority="high"` from `/img/home/` with the home's, and the
+  month's challenge line over it (card.js `challengeLineHtml`, else it
+  pushed the pick down at 1280); /library and the gallery's other copies
+  left as they are. The log says `the gallery's pick <id> and its
+  challenge line on 4 pages` (or `NO pick`). In the browser the served card
+  stays until `?op=shelves` answers, then is drawn again around the same
+  `<img>` (no picture asked twice, no blank); another tab, a question in
+  the address or shelves that could not be read take it away. An address
+  that asks for another view (the keys models.js takes it away for: a sort
+  but Top, a later page, q, kind, tag, a filter, following) never shows it at
+  all, while a link's tracking (utm_*, ref, fbclid, gclid) shows it from the
+  first frame: the gallery's one inline script
+  (in its head, before the sheets; the copies have none) marks
+  `html.asked` before the first frame and its style hides
+  `#pick:has([data-served])`; the site's CSP allows that script by its
+  sha256 alone (`tools/deploy.sh` `site_hashes`, read from the pages as
+  served). Seen at first paint with every module refused:
+  `bench/results/seo2-2026-12-10/firstpaint/` (fixed vs unfixed preview) and `firstpaint2/` (tracking vs view keys).
+  `tests/test_gallery_shelf.py` (minitest): each language's card, its
+  picture's copy and words, nothing to show (the page byte for byte),
+  words typed to break it, and a whole `--offline` run on a copy of the
+  pages. Its LCP and CLS against the tree before it, at 1280 and 390,
+  light and dark: `bench/results/seo2-2026-12-10/feed/`.
 - `homefeed check` (`tools/web/homefeed_check.mjs`): see `the home page's
   feed`. Signed out at 390 and 1280: the served HTML's posts and links, the
   first post within 600 px on a phone, a build's parts, Like / Add a
@@ -4814,6 +4852,28 @@ plan with Claude as the client.
   all on a deployment (preview_checks.sh `sets_flow`). Locally:
   `node tools/web/relay_server.mjs 8364` serves the pages but not LDraw's
   `/library/<id>` ones.
+- **A theme's own page, every set three clicks from the home** (seo2,
+  2026-12-10): `/library` names every top theme as a plain link
+  (`section.set-themes`, "Every theme", each pill `/library?theme=<name>`
+  with its count), written into the page at deploy by
+  `tools/web/library_themes.mjs` from the shipped catalogue where
+  `tools/browse_pages.py` leaves `<!--set-themes-->` (a checkout's page
+  shows nothing there). `/library?theme=<path>` and `/de|fr|es/library?theme=`
+  go to `api/share.js` `?op=library_hub` (deploy.sh routes it on the query,
+  the relay too): `/library`'s own page (`_library.html`, `_library_<code>.html`
+  beside the function, tools/package_api.sh) drawn by `api/_sets.js`
+  `hubHtml`: the theme's own title, description, canonical, hreflang and
+  rel prev/next; its page of 24 set cards in place of the skeletons (the
+  same cards `web/library.js` draws over them); the pager's numbered links
+  (`?theme=X&page=N`); on page 1 "Every <theme> set, by year", every set of
+  the theme with parts as a link; the themes again under it. Another
+  question (`&size=`, `&q=`...) keeps the theme page's canonical; an
+  unknown theme or a page past the last is a 404 with noindex; kept by the
+  CDN a day. `/sitemaps/themes.xml` (named in the index) lists every top
+  theme's page in four languages. Proof: `tests/test_library_hubs.py`;
+  on a served site (tools/site.py + library_themes.mjs + relay --static)
+  `tools/web/seo_audit.mjs` says "within three clicks of the home: 500 of
+  500 sampled sets".
 - **A set in 3D on its own page** (set3d, 2026-11-23): a set's page whose set
   LDraw modelled (1,323 sets) turns it in its picture's frame with
   `ui:a model in 3D on its page`'s viewer and lazy path (the picture is

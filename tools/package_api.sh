@@ -120,6 +120,18 @@ for handler in api/*.js; do
       echo "deploy FAILED: could not date web/gallery.html's footer for /api/$route"; exit 1
     fi
   fi
+  # A theme's own page, /library?theme=<name> (seo2): /library's own page,
+  # drawn on that theme (api/share.js libraryHub), in each language.
+  if [ "$route" = share ]; then
+    if ! python3 tools/site_shell.py --dated web/library.html > "$fn/_library.html"; then
+      echo "deploy FAILED: could not date web/library.html's footer for /api/share"; exit 1
+    fi
+    for words in web/*/words.json; do
+      lang=$(basename "$(dirname "$words")")
+      python3 tools/site_shell.py --dated "web/$lang/library.html" > "$fn/_library_$lang.html" || {
+        echo "deploy FAILED: could not date web/$lang/library.html's footer for /api/share"; exit 1; }
+    done
+  fi
   # A page in German, French or Spanish (/de/library/set/<n>, /de/m/<id>,
   # /de/u/<handle>): the gallery's copy for its header and footer, and the
   # words the site says in each language (tools/site_lang.py), as

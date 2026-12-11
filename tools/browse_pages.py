@@ -38,6 +38,8 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 SITE = "https://brickworks.diy"
 GALLERY = WEB / "gallery.html"
+# Where the sets' every theme goes in /library (api/_sets.js THEMES_MARK).
+THEMES_MARK = "<!--set-themes-->"
 
 # Each copy: its file, its address, its tab (gallery.html's data-tab), its
 # head's words, and its search's (each list's own in web/*.js says the same
@@ -120,10 +122,24 @@ def copy(name: str, gallery: str) -> str:
     out = replaced(out, r'<span class="visually-hidden" id="q-said">[^<]*</span>',
                    f'<span class="visually-hidden" id="q-said">{one["label"]}</span>', "search's name")
     out = replaced(out, r'placeholder="Search models, builders, tags"', f'placeholder="{attribute(one["placeholder"])}"', "search's placeholder")
+    # The gallery's one inline script (the head's mark of an address that
+    # asks anything, which keeps its served pick out of the first frame,
+    # seo2) is the front's alone: no copy is served with a pick, and a theme's
+    # own page, drawn from /library by the share function under a policy
+    # with no inline script, would refuse it.
+    out = replaced(out, r'<script>[^<]*classList\.add\("asked"\)</script>\n', "",
+                   "the pick's inline script")
     # The tab it opens on marked, Top no longer.
     out = replaced(out, r'(<a href="/gallery" data-tab="top") aria-current="page"', lambda found: found.group(1), "Top's mark")
     out = replaced(out, rf'(<a href="[^"]*" data-tab="{one["tab"]}")', lambda found: f'{found.group(1)} aria-current="page"',
                    f"{one['tab']} tab")
+    # The sets' every theme, each a link a crawler reads before scripts run
+    # (seo2): filled in where this mark is, from the catalogue the deploy
+    # ships, by tools/web/library_themes.mjs, and by api/share.js on a
+    # theme's own page. A checkout's page leaves it empty.
+    if one["tab"] == "sets":
+        out = replaced(out, r'(\t<section class="wrap wide yours" aria-labelledby="sources-h")',
+                       lambda found: f"\t{THEMES_MARK}\n{found.group(1)}", "sets' sources")
     # The header's own link marked as the shell marks this page: each tab's
     # copy is the Gallery (tools/site_shell.py OWN).
     return site_shell.HEADER.sub(lambda _: site_shell.marked(site_shell.shell()[1], name), out, count=1)

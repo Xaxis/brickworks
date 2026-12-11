@@ -180,6 +180,10 @@ export function setsList(page) {
     for (const pill of document.querySelectorAll("#themes [data-pick]")) {
       pill.setAttribute("aria-pressed", String(pill.dataset.pick === theme));
     }
+    // A theme's own page's every set by year (api/_sets.js yearsHtml, seo2):
+    // shown while its theme is the one asked, and no other.
+    const years = document.querySelector(".set-years[data-theme]");
+    if (years) years.hidden = years.dataset.theme !== (pick("sub") ? `${theme} > ${pick("sub")}` : theme);
   }
 
   /// The Order filter as the list is ordered: Best match while words are

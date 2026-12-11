@@ -64,6 +64,7 @@
         "tests/test_designers.py",
         "tests/test_gallery_builds.py",
         "tests/test_gallery_crons.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_late_tickets.py",
         "tests/test_library.py",
@@ -237,6 +238,7 @@
       "area": "web",
       "tests": [
         "tests/test_flows_for.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
         "tests/test_model_bases.py",
@@ -447,6 +449,7 @@
         "tests/test_figs.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
         "tests/test_mail_desk.py",
@@ -6426,6 +6429,7 @@
         "tests/test_alts.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
         "tests/test_model_bases.py",
@@ -6967,6 +6971,7 @@
         "tests/test_achievements.py",
         "tests/test_discovery.py",
         "tests/test_gallery_crons.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -7626,6 +7631,7 @@
       "area": "web",
       "tests": [
         "tests/test_library.py",
+        "tests/test_library_hubs.py",
         "tests/test_library_site.py",
         "tests/test_alts.py",
         "tests/test_browse_pages.py",
@@ -7666,6 +7672,7 @@
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
@@ -8791,6 +8798,7 @@
         "tests/test_loop.py",
         "tests/test_release_train.py",
         "tests/test_seo.py",
+        "tests/test_site_lang.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
       ]
@@ -10549,6 +10557,7 @@
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
@@ -10579,6 +10588,7 @@
         "tests/test_discovery.py",
         "tests/test_figs.py",
         "tests/test_gallery_crons.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
         "tests/test_model_page.py",
@@ -10615,6 +10625,7 @@
         "tests/test_loop.py",
         "tests/test_release_train.py",
         "tests/test_seo.py",
+        "tests/test_site_lang.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
       ]
@@ -10962,6 +10973,7 @@
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
@@ -11026,6 +11038,7 @@
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/weekly/check.mjs",
         "tests/test_beta_strip_room.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
@@ -11323,8 +11336,10 @@
       "area": "web",
       "tests": [
         "tests/test_account_erase.py",
+        "tests/test_card_widths.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_site_lang.py"
       ]
     },

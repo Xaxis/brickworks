@@ -605,6 +605,48 @@ export function pictureOf(model) {
     : model.image ? `/m/${model.id}.png` : "";
 }
 
+/// A model's small picture is 480 by 360 (the app's share_panel.gd THUMB);
+/// a card in a grid of four at 1280 px draws it 290 wide, a profile's 230,
+/// so a page of them carried 260 KB it never showed (seo2). These narrower
+/// copies are made from it on the server (api/share.js op=thumb&w=, through
+/// the CDN, never the bucket) and kept a day, at an address that says which
+/// version they are. Only these widths: a card asks for one of them.
+export const THUMB_WIDTHS = [240, 320];
+/// The thumb's own width, the widest a card is offered.
+export const THUMB_WIDTH = 480;
+/// How wide a grid draws a card's picture, never narrower than it is, so a
+/// browser takes a copy at least that wide. Never "auto": a card a script
+/// makes (modelCard) chooses its picture before it is in the page, so
+/// Chrome read "auto" as the whole window and took the whole thumb for every
+/// lazy card of the gallery (seo2's look at 1280 px). The gallery's one, two,
+/// three and then four across (web/gallery.html .feed), one on a phone the
+/// window less its 16 px gutters. Each the window less its gutters (32 px
+/// from 1200, 24 from 600) and the gaps (24 from 900, else 16), its .wrap
+/// 1600 at most: as 25vw, Lighthouse's 1350 px window asked 337 for a card
+/// drawn 303 and took the whole thumb.
+export const FEED_SIZES = "(min-width: 1200px) min(calc(25vw - 34px), 382px), (min-width: 900px) calc(33.4vw - 32px), "
+  + "(min-width: 600px) calc(50vw - 32px), calc(100vw - 32px)";
+/// .models' two, three and then four across (web/site.css), a profile's
+/// at least 220 px each from 900 px (web/directory.css .obj-main .models);
+/// on a phone two in the window less its gutters and the 16 px gap between
+/// (171 at 390 px: as 50vw, Chrome took the whole thumb at 1.75 DPR).
+export const GRID_SIZES = "(min-width: 900px) max(220px, calc(25vw - 34px)), (min-width: 600px) 34vw, calc(50vw - 24px)";
+
+/// [picture] (pictureOf) as a card's <img> asks for it: its src, and, where
+/// the page says how wide its grid draws the card ([sizes], FEED_SIZES or
+/// GRID_SIZES) and the picture is a model's small one at an address that
+/// says its version, a srcset of the narrower copies and that sizes, so a
+/// browser takes the one its card is drawn at. A card drawn anywhere else
+/// (a feed's row, the week's pick across most of a row) says no sizes and
+/// keeps the whole thumb, as a guess too narrow would draw it soft.
+/// Escaped, for the tag.
+export function thumbAttrs(picture, { sizes = "" } = {}) {
+  const src = `src="${escapeHtml(picture)}"`;
+  if (!sizes || !/^\/m\/[A-Za-z0-9]{10}\.webp\?v=[a-z0-9]+$/.test(picture)) return src;
+  const set = [...THUMB_WIDTHS.map((w) => `${picture}&w=${w} ${w}w`), `${picture} ${THUMB_WIDTH}w`].join(", ");
+  return `${src} srcset="${escapeHtml(set)}" sizes="${escapeHtml(sizes)}"`;
+}
+
 /// Whether a card is a set of the LDraw library (api/_library.js setCard):
 /// its page is /library/<id>, and it says which set it is.
 const isSet = (model) => Boolean(model.library) && typeof model.library === "object";
@@ -811,7 +853,14 @@ const catalogueSet = (model) => (isSet(model) && typeof model.library.set === "s
 /// page's shelf: Week's pick its first mark, as the gallery's front marks it.
 /// [inWords]: a set's own Versions (web/set-page.js): a model somebody
 /// modelled and another shares says "Modelled by" them, in words.
-export function cardHtml(model, { earned = false, like = false, eager = false, keep = false, pick = false, inWords = false } = {}) {
+/// [sizes]: how wide the page's grid draws the card (FEED_SIZES,
+/// GRID_SIZES), so its picture is offered narrower copies (thumbAttrs);
+/// none, the whole thumb.
+/// [picked]: the gallery's front's pick across the grid (pickParts): Week's
+/// pick its first mark, why it is picked and what it is under its maker,
+/// and the ways into the studio at its foot.
+export function cardHtml(model, { earned = false, like = false, eager = false, keep = false, pick = false, inWords = false,
+  sizes = "", picked = null } = {}) {
   if (model.figure && typeof model.figure === "object") return figCardHtml(model, { eager });
   const id = String(model.id);
   const name = escapeHtml(model.name);
@@ -820,6 +869,10 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
   if (earned) data.push(`data-remixes="${Number(model.remixes) || 0}"`, `data-comments="${Number(model.comments) || 0}"`);
   // Over the picture's corner: the week's pick, the Tested mark.
   const marks = [];
+  if (picked) {
+    marks.push(`<span class="pill new">${escapeHtml(say("Week’s pick"))}</span>`);
+    data.push(`data-chosen="${picked.chosen ? "yes" : "no"}"`);
+  }
   if (pick) {
     marks.push(`<span class="pill new">${escapeHtml(say("Week’s pick"))}</span>`);
     data.push('data-pick="yes"');
@@ -952,15 +1005,15 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
   const owned = catalogueSet(model);
   const kept = !owned && keep && !set && MODEL_ID.test(id) ? keepHtml(`model:${id}`, model.name) : "";
   if (owned) lines.push(haveHtml(`set:${owned}`, model.name, { had: Number(model.owned_qty) || 0, wanted: model.wanted === true }));
-  return `<article class="model" ${data.join(" ")}>`
+  return `<article class="model${picked ? " pick-card" : ""}" ${data.join(" ")}>`
     + `<div class="frame${picture ? "" : " none"}">${picture
-      ? `<img src="${escapeHtml(picture)}" alt="${name}" width="1200" height="630" ${eager
+      ? `<img ${thumbAttrs(picture, { sizes })} alt="${name}" width="1200" height="630" ${eager
         ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
       : escapeHtml(say("No picture"))}${marks.length ? `<div class="marks">${marks.join("")}</div>` : ""}${kept}</div>`
     + `<div class="words"><a class="open" href="${escapeHtml(set ? setPageOf(model, id) : `${langAt()}/m/${id}`)}"><b title="${name}">${name}</b></a>`
     + `<span class="by">${who}${Number(model.parts) > 0 ? `<span class="parts">${escapeHtml(counted(model.parts, "part"))}</span>` : ""}`
     + `${tallies ? `<small class="acts">${tallies}</small>` : ""}</span>`
-    + `${lines.join("")}${doing}</div></article>`;
+    + `${picked ? picked.under : ""}${lines.join("")}${doing}${picked ? picked.go : ""}</div></article>`;
 }
 
 /// A model's id as a link is built from (api/share.js newId).
@@ -1254,6 +1307,101 @@ export function modelCard(model, options) {
 }
 let watching = false;
 let keeping = false;
+
+/// A week, as the pick's week is counted: the past seven days.
+const WEEK_MS = 7 * 24 * 3600 * 1000;
+
+/// "24 Oct", or "24 Oct 2025" in another year: the day a model was shared,
+/// as the page's language writes it.
+function sharedOn(at) {
+  const lang = globalThis.document?.documentElement?.lang || globalThis.brickworksLang?.code || "en";
+  const year = new Date(at).getUTCFullYear() === new Date().getUTCFullYear() ? {} : { year: "numeric" };
+  return new Intl.DateTimeFormat(lang && lang !== "en" ? lang : "en-GB", { day: "numeric", month: "short", timeZone: "UTC", ...year })
+    .format(at);
+}
+
+/// Why the pick is the pick, in a line of only what is true of it: what
+/// its week was; with nothing done with it this week, that it is new this
+/// week (listed in the past seven days, as gallery_week counts a week),
+/// else the day it was shared; and that the site's owner chose it. A
+/// quiet week's pick is often older: the cron kept a cactus of 24 Oct
+/// for the week of 23 Nov, and this said "New this week, and Tested"
+/// (weekpick, 2026-11-28).
+export function whyPicked(pick, now = Date.now()) {
+  const times = (n) => (n === 1 ? say("once") : n === 2 ? say("twice") : say("{n} times", { n: number(n) }));
+  const week = pick.week || {};
+  const said = [];
+  if (week.builds) said.push(say("built {times} this week", { times: times(week.builds) }));
+  if (week.remixes) said.push(say("remixed {times} this week", { times: times(week.remixes) }));
+  const listed = Date.parse(String(pick.model?.listed_at || ""));
+  if (!said.length && Number.isFinite(listed)) {
+    if (now - listed <= WEEK_MS) said.push(week.tested ? say("new this week, and Tested") : say("new this week"));
+    else said.push(week.tested ? say("shared {day}, and Tested", { day: sharedOn(listed) }) : say("shared {day}", { day: sharedOn(listed) }));
+  }
+  const line = said.join(", ");
+  if (pick.chosen) return line ? `${say("Chosen by Brickworks")} · ${line}` : say("Chosen by Brickworks");
+  return line ? line[0].toUpperCase() + line.slice(1) : "";
+}
+
+/// What the pick is, in one quiet line under its words: its kind as the
+/// kinds' pills name it ([kindSaid], the pill's words for a kind's id),
+/// its steps, and what moves ("Town and buildings · 81 steps · Moves:
+/// doors"); "" for none of them.
+export function pickFacts(model, kindSaid = () => "") {
+  const said = [];
+  const kind = model.kind ? kindSaid(String(model.kind)) : "";
+  if (kind) said.push(kind);
+  if (Number(model.steps) > 1) said.push(counted(Number(model.steps), "step"));
+  const moves = Array.isArray(model.moves) ? model.moves.filter((one) => typeof one === "string" && one) : [];
+  if (moves.length) said.push(`${say("Moves:")} ${moves.slice(0, 2).map((one) => say(one)).join(", ")}`);
+  return said.join(" · ");
+}
+
+/// This month's challenge in one line over the gallery's cards (web/models.js
+/// sayChallenge, supabase/challenges.sql): the one open now, or the next to
+/// open, its title a link to it; the same in the page as served
+/// (tools/web/home_shelf.mjs, seo2), so it is there before the pick under
+/// it and never pushes it down. [tests]: a probe's page, which links the
+/// challenge's tests copy.
+export function challengeLineHtml(challenge, { tests = false } = {}) {
+  const lang = globalThis.document?.documentElement?.lang || globalThis.brickworksLang?.code || "en";
+  const day = (iso) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", timeZone: "UTC" })
+    .format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`));
+  const link = `<a href="${escapeHtml(`${langAt()}/challenge${tests ? "?tests=1" : ""}`)}">${escapeHtml(String(challenge.title))}</a>`;
+  return challenge.state === "open"
+    ? `${escapeHtml(say("This month’s challenge: "))}${link}${escapeHtml(say(", open until {day}. Enter a model of yours, or vote.", { day: day(challenge.ends_on) }))}`
+    : `${escapeHtml(say("The next challenge: "))}${link}${escapeHtml(say(", opens on {day}.", { day: day(challenge.starts_on) }))}`;
+}
+
+/// The gallery's front's pick, drawn across the grid (cardHtml [picked]),
+/// the same in the browser (web/models.js drawShelves) and in the page as
+/// served (tools/web/home_shelf.mjs, seo2: its picture the first screen's
+/// largest, there before the list is asked): {chosen, under, go}. [model]
+/// is the pick's model with the list's own word on it; [kindSaid] as
+/// pickFacts. Featured across the grid's width (sitebold, 2026-11-23): its
+/// picture large, and the ways into the studio beside it: Build it from
+/// step 1, its Instructions where it has steps, or a copy of your own, in
+/// the model page's own words for them (api/share.js): "Open in
+/// Brickworks" told a newcomer on Brickworks nothing (sitewalk2). Its own
+/// words and what it is under why it is picked, so its half of the row
+/// says something (uxaudit7: half of it was blank under the why).
+export function pickParts(pick, model = pick.model, kindSaid = () => "", now = Date.now()) {
+  const id = escapeHtml(String(model.id));
+  const words = String(pick.model?.description || "").trim();
+  const facts = pickFacts(pick.model || model, kindSaid);
+  const link = (cls, href, title, text, attrs = "") => `<a class="${cls}" href="${escapeHtml(href)}" title="${escapeHtml(title)}"${attrs}>${escapeHtml(text)}</a>`;
+  const build = link("cta", appAt(`view=${id}&build`), say("Build it with real bricks, one step at a time from step 1: no account needed"), say("Build it"));
+  const open = link("cta ghost", appAt(`copy=${id}`), say("Copy it into your own models, to change and make yours"), say("Open in the studio"));
+  const steps = Number(pick.model?.steps) > 1 ? link("cta ghost", `${langAt()}/m/${id}/steps`,
+    say("Follow its steps in 3D on a page of their own: no app to install"), say("Instructions"), " data-steps-page") : "";
+  return {
+    chosen: Boolean(pick.chosen),
+    under: `<p class="why">${escapeHtml(whyPicked(pick, now))}</p>`
+      + (words ? `<p class="pick-about">${escapeHtml(words)}</p>` : "")
+      + (facts ? `<p class="pick-facts">${escapeHtml(facts)}</p>` : ""),
+    go: `<p class="pick-go">${build}${steps}${open}</p>`,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // What a model is based on (api/_bases.js, docs/SOCIAL.md section 7, item 5).

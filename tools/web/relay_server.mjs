@@ -291,6 +291,8 @@ const MAPPED = [
   [/^\/sitemaps\/figs-([1-9][0-9]{0,2})[.]xml$/, "share", "sitemap_figs"],
   [/^\/sitemaps\/figs-(de|fr|es)-([1-9][0-9]{0,2})[.]xml$/, "share", "sitemap_figs_lang"],
   [/^\/sitemaps\/talk[.]xml$/, "people", "talk_sitemap"],
+  // Each theme's own page (seo2).
+  [/^\/sitemaps\/themes[.]xml$/, "share", "sitemap_themes"],
   // A model's or a set's steps on a page of their own (api/_steps_page.js):
   // the model page links them, so a check that followed the link met a 404 here.
   [/^\/m\/([A-Za-z0-9]{10})\/steps\/?$/, "share", "steps"],
@@ -385,7 +387,12 @@ function page(pathname) {
   // loop's height, and a check of the home measured that (sitereds390).
   // Each folder's name begins with a letter or digit: never "..".
   if (!/^(?:[a-z0-9][a-z0-9_.-]*\/)*[a-z0-9_-]+(?:\.[a-z0-9]+)+$/.test(name)) return null;
-  const file = new URL(name, web);
+  // A site put together as the deploy does it (--static=DIR) serves its own
+  // English page too, as the copies above: what deploy.sh writes into a page
+  // after tools/site.py (the gallery's first cards, the stylesheets' hashed
+  // names, the first screen's CSS inline) is what a check here reads (seo2).
+  const built = site && name.endsWith(".html") ? join(site, name) : "";
+  const file = built && existsSync(built) ? built : new URL(name, web);
   if (!existsSync(file) || !statSync(file).isFile()) return null;
   return { body: readFileSync(file), type: TYPES[name.split(".").pop()] || "application/octet-stream" };
 }
@@ -573,6 +580,13 @@ http.createServer(async (incoming, outgoing) => {
   if (!handler && challenged && /^[1-9][0-9]{0,15}$/.test(query.id || "")) {
     handler = await route("people");
     Object.assign(query, { op: "challenge_page" }, challenged[1] ? { lang: challenged[1] } : {});
+  }
+  // /library?theme=<name>, and its copies, are that theme's own page (seo2),
+  // drawn by the function, as deploy.sh routes them.
+  const themed = /^\/(?:(de|fr|es)\/)?library\/?$/.exec(url.pathname);
+  if (!handler && themed && query.theme) {
+    handler = await route("share");
+    Object.assign(query, { op: "library_hub" }, themed[1] ? { lang: themed[1] } : {});
   }
   // /challenge.png: the picture of the challenge shown now (challengehonours).
   if (!handler && url.pathname === "/challenge.png") {

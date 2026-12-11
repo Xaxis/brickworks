@@ -18,7 +18,7 @@ import { age, askAgeIfAsked, askToSignIn, call, signOut, signedIn } from "/accou
 import { bindWay, takeWay, wayFailed } from "/sign-in.js";
 import { followsSent, showFeedCount } from "/follow.js";
 import { ask, avatarHtml, awardsHtml, iconHtml, toast } from "/kit.js";
-import { counted, langAt, minifigOf, number, say, setPhoto, sharpPhotos, told } from "/card.js";
+import { GRID_SIZES, counted, langAt, minifigOf, number, say, setPhoto, sharpPhotos, told } from "/card.js";
 import { openShare, sheetFor } from "/share-sheet.js";
 import { collectionView } from "/collection-view.js";
 // How much of each of their models the person looking owns (canbuild).
@@ -242,7 +242,7 @@ async function showModels({ focus = false, first = false } = {}) {
     models.more = Boolean(answer.body.more);
     models.queue = (answer.body.models || []).filter((one) => ID.test(String(one.id)));
   }
-  const next = models.queue.splice(0, step(first)).map((model) => modelCard(model, { earned: models.earned }));
+  const next = models.queue.splice(0, step(first)).map((model) => modelCard(model, { earned: models.earned, sizes: GRID_SIZES }));
   grid.append(...next);
   $("models-paging").hidden = !(models.queue.length || models.more);
   // A keyboard is taken to the first new card, not left at the end.
@@ -313,7 +313,7 @@ async function moreLikes({ focus = false } = {}) {
   }
   liked.page += 1;
   liked.more = Boolean(answer.body.more);
-  const next = (answer.body.models || []).filter((one) => ID.test(String(one.id))).map((model) => modelCard(model));
+  const next = (answer.body.models || []).filter((one) => ID.test(String(one.id))).map((model) => modelCard(model, { sizes: GRID_SIZES }));
   $("my-likes").append(...next);
   $("likes-paging").hidden = !liked.more;
   if (focus) next[0]?.querySelector("a.open")?.focus({ preventScroll: true });
