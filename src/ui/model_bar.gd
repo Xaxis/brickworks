@@ -2188,9 +2188,42 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 				else "could not write %s" % known.path])
 			return false
 	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
-	# autosave.
-	if saved:
+	# autosave, nor the studio's own keeping (keep_by_name).
+	if saved and not s.keeping_by_name:
 		FeelEvents.fire(FeelEvents.SAVE, {"name": name})
+	return saved
+
+
+## The model on the bar, nobody's named yet, kept as Save keeps it under
+## [param name] (KeepByName, loop1): named in the field as a name typed there
+## names it, then the same Save, with no question, no chime, and the page
+## told it was the studio's keeping (ModelStore.KEPT_JS). True when it was
+## saved. Never over a saved model: [param name] is one nobody has.
+func keep_by_name(name: String) -> bool:
+	if store == null or store.has_own_file() or model_name() != ModelStore.UNTITLED:
+		return false
+	# A name being typed in the field (emptied, and thought about) is the
+	# person's to give: never typed over.
+	if _name.has_focus():
+		return false
+	var s: ModelStore = store
+	var model: int = s.model_now()
+	_call_model(s, name)
+	s.keeping_by_name = true
+	var saved: bool = await _on_save(model)
+	s.keeping_by_name = false
+	return saved
+
+
+## The model on the bar saved again under its own name by the studio's
+## keeping (KeepByName): what changed since it kept it, kept too.
+func keep_again() -> bool:
+	if store == null or not store.has_own_file():
+		return false
+	var s: ModelStore = store
+	s.keeping_by_name = true
+	var saved: bool = await _on_save(s.model_now())
+	s.keeping_by_name = false
 	return saved
 
 

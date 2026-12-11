@@ -5208,6 +5208,18 @@ plan with Claude as the client.
   attacks via attacks_check.mjs, `--big` timing a flooded day) and the
   insights browser flow. Dry runs: `tools/analytics_try.sql`, then
   `tools/analytics2_try.sql` for analytics2.sql.
+  A sign-in made in the studio (`Account._signed_in_with`: a code,
+  orangecheck, Google, GitHub) tells the page `brickworks:signed-in` and a
+  new account's age answer 13 or over `brickworks:signed-up`
+  (`Account.tell_page`), as the site's pages do (web/account.js
+  `askAgeIfAsked`); web/tally.js counts both on either surface
+  (`account.signed_in`, `account.signed_up`), and the studio's surface keeps
+  every act the site's does (a publish from Share is `share.post` there):
+  until loop1 (2026-12-11) all were dropped as unknown on the studio's
+  surface, so 37 accounts made in 28 days showed as 5 sign-ins.
+  `tests/test_insights.py` `test_a_sign_in_and_a_sign_up_in_the_studio_are_counted_and_kept`
+  runs tally.js in node with the JS the studio evaluates
+  (tests/fixtures/insights/signin_check.mjs).
 - `the loop's read` (`api/_loop.js`, `GET /api/admin?op=loop`, through
   `public.insights_loop` in `supabase/loop_funnel.sql`; docs/ANALYTICS.md
   "The loop"): each step's person-days (discovered, opened, changed,

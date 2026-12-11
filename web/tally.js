@@ -453,6 +453,16 @@ function watchStudio() {
       count("act", "studio.guest_kept");
     }
   });
+  // The person's unnamed build kept by a name of its own at a pause
+  // (src/ui/keep_by_name.gd, ModelStore.KEPT_JS, loop1): the studio's own
+  // save, never counted as the person's; once a visit.
+  let keptByName = false;
+  addEventListener("brickworks:kept", () => {
+    if (keptByName) return;
+    keptByName = true;
+    count("act", "studio.kept_by_name");
+    acted("act", "studio.kept_by_name");
+  });
   // Whether nobody is signed in to the studio (window.brickworksAccount, as
   // Main tells the page): signed out or unreachable, never still checking.
   const guest = () => ["signed_out", "unreachable"].includes(window.brickworksAccount?.state);
@@ -664,6 +674,18 @@ function start() {
   watchActs();
   let timings = () => {};
   let stopTool = () => {};
+  // A sign-in made here, and a new account's sign-up finished (its age
+  // question answered 13 or over), as the site's pages say them
+  // (web/account.js) and the studio's own sign-in says them
+  // (src/account/account.gd tell_page): the studio's went uncounted, 37
+  // accounts made in 28 days against 5 visits counted as signing in
+  // (funnel, 2026-12-10; loop1).
+  for (const [event, name] of [["brickworks:signed-in", "account.signed_in"], ["brickworks:signed-up", "account.signed_up"]]) {
+    addEventListener(event, () => {
+      count("act", name, { ok: true });
+      acted("act", name);
+    });
+  }
   if (studio) {
     count("view", "/app");
     acted("view", "/app");
@@ -680,10 +702,6 @@ function start() {
         return out;
       };
     }
-    addEventListener("brickworks:signed-in", () => {
-      count("act", "account.signed_in", { ok: true });
-      acted("act", "account.signed_in");
-    });
     // A kit to post a model elsewhere, taken (web/post-kit.js): made in
     // the browser, so no request of the API's says it. Each place its own
     // act, and only these (tools/insights_names.py reads KIT_ACTS).

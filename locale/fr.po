@@ -23586,3 +23586,12 @@ msgstr "Une brique 2×4 est dans votre main : touchez la plaque de base pour la 
 
 msgid "Put the brick back"
 msgstr "Reposer la brique"
+
+msgid "My build"
+msgstr "Ma construction"
+
+msgid "Kept as “%s” on this device"
+msgstr "Gardé sous « %s » sur cet appareil"
+
+msgid "Kept as “%s” on this computer"
+msgstr "Gardé sous « %s » sur cet ordinateur"

@@ -84,7 +84,10 @@ def acts() -> set[str]:
     src = tally_js()
     fns = re.findall(r'"([a-z_]+)"', re.search(r"const ACTS = new Set\(\[([^\]]+)\]\)", src).group(1))
     skip = set(re.findall(r'"([a-z_]+)"', re.search(r"const NOT_ACTS = new Set\(\[([^\]]+)\]\)", src).group(1)))
-    out = {"account.signed_in"}
+    # Said by the page itself (web/tally.js): a sign-in made there, and a new
+    # account's sign-up finished (its age question answered), on the site's
+    # pages and in the studio (src/account/account.gd tell_page).
+    out = {"account.signed_in", "account.signed_up"}
     # The acts a page says itself (a kit to post a model elsewhere, taken).
     out.update(re.findall(r'"(share\.kit_[a-z]+)"', re.search(r"const KIT_ACTS = \[([^\]]+)\]", src).group(1)))
     # And those a page pushes to window.brickworksActs (invitepage, cheers).
@@ -249,8 +252,15 @@ def build() -> dict:
                           | {f"render_{k}" for k in render_kinds}),
             "milestone": ["first_part", "first_save", "studio"],
             # Somebody signed out putting a part down and saving on the device
-            # (web/tally.js, trystudio: the studio is anybody's).
-            "act": ["studio.guest_kept", "studio.guest_part"],
+            # (web/tally.js, trystudio: the studio is anybody's). And the
+            # site's acts, which the studio makes through the same API and
+            # web/tally.js counts the same way, on the studio's surface: a
+            # publish from Share (share.post), a code asked (otp.post), a
+            # sign-in and a sign-up made at the studio's door. Every one was
+            # dropped as unknown until loop1 (2026-12-11).
+            # And the studio keeping a person's unnamed build by a name at a
+            # pause (src/ui/keep_by_name.gd, loop1).
+            "act": sorted(acts() | {"studio.guest_kept", "studio.guest_part", "studio.kept_by_name"}),
             "part": ["placed"],
             "save": ["model"],
             "load": sorted(f"studio_{m}" for m in ["compiled", "made", "ready", "data", "catalogue", "ui", "ttfb"]),

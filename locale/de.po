@@ -23587,3 +23587,12 @@ msgstr "Ein Stein 2×4 ist in deiner Hand: Tippe auf die Grundplatte, um ihn abz
 
 msgid "Put the brick back"
 msgstr "Den Stein zurücklegen"
+
+msgid "My build"
+msgstr "Mein Modell"
+
+msgid "Kept as “%s” on this device"
+msgstr "Als „%s“ auf diesem Gerät behalten"
+
+msgid "Kept as “%s” on this computer"
+msgstr "Als „%s“ auf diesem Computer behalten"

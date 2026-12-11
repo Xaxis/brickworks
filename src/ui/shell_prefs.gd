@@ -120,6 +120,12 @@ const DEFAULTS: Dictionary = {
 	# A guest's first save on this device offered the account once
 	# (Main._offer_keep, trystudio): never again unasked.
 	"keep_offered": false,
+	# A build the studio kept by a name (KeepByName, loop1) offered Share it
+	# once on this device: never again at the next build it keeps.
+	"kept_share_offered": false,
+	# Every saved model on this device so far is one the studio kept by a
+	# name (Main.KEPT_ONLY): the browser is not asked to keep storage at start.
+	"kept_only": false,
 	# partplaces: the booklet's parts boxes say where each part is kept
 	# ("from drawer 3"), from My collection's places. Turned off on Where
 	# it's kept, for a booklet made for somebody else.

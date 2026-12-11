@@ -202,6 +202,11 @@ var _welcome_shown: RefCounted = null
 ## the door that builds (FirstPart, made then); and when it was answered so.
 var _first_part: Node = null
 var _first_part_asked_ms: int = -1
+## A person's unnamed build kept by a name of its own at a pause (KeepByName,
+## loop1), made with the studio; and for a probe, kept though it is a run of
+## the command line ([method keep_wanted]).
+var _keep_by_name: Node = null
+var keep_for_probe: bool = false
 ## /app?tour began Build your first model already (_maybe_start).
 var _tour_begun: bool = false
 var _studio_start: Control
@@ -3109,8 +3114,10 @@ func _ready() -> void:
 	_maybe_join_together()
 	_maybe_start()
 	# Somebody with saved models: the browser is asked to keep them, as it
-	# is at a first save (StorageKeep, ModelStore._write).
-	if ModelStore.any_saved():
+	# is at a first save (StorageKeep, ModelStore._write). Not while the only
+	# ones are what the studio kept by a name (KeepByName): Firefox would ask
+	# a guest who never saved anything at their next visit.
+	if ModelStore.any_saved() and not bool(ShellPrefs.value(KEPT_ONLY)):
 		StorageKeep.ask()
 
 	_unthrottle_if_nobody_is_watching()
@@ -4417,12 +4424,22 @@ func share_it() -> void:
 ## end card offers it in place. Signed out, the account instead, once on
 ## this device ([method _offer_keep]).
 func _offer_share(name: String) -> void:
+	# A person's own Save: their models are theirs to have the browser keep.
+	if not _store.keeping_by_name and bool(ShellPrefs.value(KEPT_ONLY)):
+		ShellPrefs.put(KEPT_ONLY, false)
 	if not _viewing.is_empty() or (_shell.first_build != null and _shell.first_build.guiding()):
 		return
 	if _offer_keep():
 		return
 	if not _store.first_save or not _store.share_id.is_empty():
 		return
+	# A build the studio kept by a name (KeepByName) is offered Share it once
+	# on this device, as a guest's keep offer is: the second and third builds
+	# it keeps bring nothing to the bell (the lead, 12-11: once a person).
+	if _store.keeping_by_name:
+		if bool(ShellPrefs.value(KEPT_SHARE_OFFERED)):
+			return
+		ShellPrefs.put(KEPT_SHARE_OFFERED, true)
 	# The model it names, kept with it: pressed once another model is open
 	# (another tab, File, Open), it shares nothing and says so, never the
 	# model open then under this one's offer.
@@ -4436,8 +4453,49 @@ func _offer_share(name: String) -> void:
 		tr("Anyone can open the link, with no account."), "share")
 
 
+## Whether the studio may keep the person's unnamed build by a name now
+## (KeepByName): a person's own run (never a command line's or a probe's,
+## whose store keeps nothing, nor a browser a check drives unless it asked
+## for a person's start, ?start), their own model and not an example, a
+## shared model's viewer, Build your first model (which names its own), a
+## Build together session (the model is everybody's there), a sign-in
+## screen, a question up or parts held in hand.
+func keep_wanted() -> bool:
+	if not keep_for_probe:
+		if not _store.keeps:
+			return false
+		if OS.has_feature("web") and not _has_argument("--start") \
+				and bool(JavaScriptBridge.eval("navigator.webdriver === true", true)):
+			return false
+	if not _built or not _viewing.is_empty() or _store.read_only or _store.example or _gated():
+		return false
+	if _shell == null or (_shell.first_build != null and _shell.first_build.is_running()):
+		return false
+	if _together_made != null and bool(_together_made.get("live")):
+		return false
+	return Working.asking == 0 and (_builder == null or not _builder.holds_lift())
+
+
+## Said once the studio kept the build by a name: where, in the status line,
+## quietly. The first save's one offer follows in the bell (_offer_share).
+func say_kept(name: String) -> void:
+	_bar.say((tr("Kept as “%s” on this device") if OS.has_feature("web")
+		else tr("Kept as “%s” on this computer")) % name)
+	# The device's first saved model, and the studio's: the browser is not
+	# asked to keep storage at the next start for it (KEPT_ONLY).
+	if _store.list_saved().size() == 1:
+		ShellPrefs.put(KEPT_ONLY, true)
+
+
+## Whether every saved model on this device so far is one the studio kept
+## by a name; a person's own Save makes it false ([method _offer_share]).
+const KEPT_ONLY := "kept_only"
+
+
 ## The preference that keeps that a guest was offered the account once.
 const KEEP_OFFERED := "keep_offered"
+## And that a build the studio kept was offered Share it once.
+const KEPT_SHARE_OFFERED := "kept_share_offered"
 
 
 ## Whether somebody is building with no account on a deployment that has
@@ -10265,6 +10323,12 @@ func _build_ui() -> void:
 	# only on the file the offer was raised for (rfrev3 L2).
 	_store.saved.connect(func(_name: String) -> void: _reload_offer.dismiss())
 	_store.saved.connect(_offer_share)
+	# A person's unnamed build kept by a name at its first pause, and kept
+	# since at each pause after a change (KeepByName): the first save's
+	# offer above then comes without a Save nobody presses.
+	_keep_by_name = Later.make(&"KeepByName") as Node
+	_keep_by_name.set("app", self)
+	add_child(_keep_by_name)
 	_store.saved_by_another.connect(_reload_offer.offer)
 	# The working model could not be opened at start-up and was kept, not
 	# written over: said, with where it is (ModelStore.restore).

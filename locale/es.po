@@ -23586,3 +23586,12 @@ msgstr "Tienes un ladrillo 2×4 en la mano: toca la placa base para ponerlo. En 
 
 msgid "Put the brick back"
 msgstr "Devolver el ladrillo"
+
+msgid "My build"
+msgstr "Mi construcción"
+
+msgid "Kept as “%s” on this device"
+msgstr "Guardado como «%s» en este dispositivo"
+
+msgid "Kept as “%s” on this computer"
+msgstr "Guardado como «%s» en este ordenador"

@@ -90,6 +90,10 @@ export const LOOP = [
   // build, a Build together session started on the house and its link
   // copied to send, in the press (Main.build_with_friend).
   ["shared", "studio", "press", "first_build_friend"],
+  // loop1 (2026-12-11): a person's unnamed build kept by a name at a pause
+  // (src/ui/keep_by_name.gd), which brings the first save's offer (Share
+  // it, or a guest's Sign in to keep it) without a Save nobody pressed.
+  ["changed", "studio", "act", "studio.kept_by_name"],
 ];
 
 export const STEPS = ["discovered", "opened", "changed", "shared", "heard_back", "came_back"];

@@ -290,6 +290,13 @@ signal saved(name: String)
 ## by the browser's own path (/userfs/...), which the tally's old test for
 ## "user://models/" never matched: 0 saves counted from 11-18 (firstshare).
 const SAVED_JS := "dispatchEvent(new Event(\"brickworks:saved\"))"
+## What the page is told instead when the save was the studio's own, keeping
+## a person's unnamed model by a name of its own at a pause (KeepByName,
+## loop1): counted apart (studio.kept_by_name), never as the person's Save.
+const KEPT_JS := "dispatchEvent(new Event(\"brickworks:kept\"))"
+## Set while the studio itself saves the model (KeepByName): its save is
+## told to the page as [constant KEPT_JS].
+var keeping_by_name: bool = false
 ## A file of the person's models was written, by Save or a session's
 ## save_model: the account is sent it too (CloudModels).
 signal kept_save(path: String)
@@ -1463,7 +1470,9 @@ var first_save: bool = false
 ## [param first]: the model had no file of its own before ([member first_save]).
 func _say_saved(name: String, first: bool) -> void:
 	first_save = first
-	if OS.has_feature("web"):
+	if OS.has_feature("web") and keeping_by_name:
+		JavaScriptBridge.eval(KEPT_JS, true)
+	elif OS.has_feature("web"):
 		JavaScriptBridge.eval(SAVED_JS, true)
 	saved.emit(name)
 
@@ -8517,8 +8526,11 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 			packed)
 		if not kept.is_empty():
 			_tell_page_wrote(kept, FileAccess.get_file_as_bytes(kept))
-		# A browser asked to keep the person's models, now that there are some.
-		StorageKeep.ask()
+		# A browser asked to keep the person's models, now that there are some;
+		# never at the studio's own keeping (KeepByName), where Firefox's
+		# question would come out of nowhere at a pause (the lead, 12-11).
+		if not keeping_by_name:
+			StorageKeep.ask()
 		kept_save.emit(path)
 	# Last, as what this call wrote: a write the signal led to is not it.
 	if keep:
