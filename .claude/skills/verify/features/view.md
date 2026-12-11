@@ -2078,8 +2078,10 @@ picture the assistant is shown.
   on, at most 16 lines (`_unhide_with_holders`: the planner's needs and, by
   the boxes, what is right under its foot, so a head goes with its torso and
   never floats into step 1, which the steps test excuses; the corner shop's
-  shopkeeper and two stacked 1×1 plates: its 37 hidden to 0, 127 steps, and
-  the owl's 3, reds14). An author's steps (`AUTHORED_STEPS`) open as the
+  shopkeeper and two stacked 1×1 plates: its 37 hidden to 0, and the owl's 3,
+  reds14). The shop's two crowded steps then split by hand, floor, figure, the
+  rest, and the shop's interior by level: 132 steps, at most 12 parts a step,
+  Tested (`step_support_probe -- --only=corner_shop --tested`). An author's steps (`AUTHORED_STEPS`) open as the
   author's, not as `steps_own`. `Instructions.plan(...,
   authored=true)` groups by those steps (`_authored_plan`; on Timeline and a
   share, `plan_paced`, what holds what is read a slice at a time, as for a

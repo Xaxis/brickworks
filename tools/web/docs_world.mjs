@@ -33,7 +33,7 @@ const M = [
     { tested: true, made_with: "hand", builds: 14, likes: 23, remixes: 2, comments: 3, moves: ["steering"],
       description: "A red two-seater with its driver, and a steering wheel that turns the front wheels. "
         + "Built to be built: each step stands on its own." }],
-  ["DocsShop01", "corner_shop", "Corner shop", 797, 127, "town", ["modular", "shop", "town"],
+  ["DocsShop01", "corner_shop", "Corner shop", 797, 132, "town", ["modular", "shop", "town"],
     { tested: true, made_with: "hand", builds: 11, likes: 31, remixes: 1, comments: 4 }],
   ["DocsFire01", "station", "Fire station", 535, 120, "town", ["fire", "station", "town"],
     { tested: true, made_with: "assistant", builds: 9, likes: 19, remixes: 1, comments: 2 }],
