@@ -124,7 +124,7 @@ compress_web() {
   for p in "${pids[@]}"; do
     wait "$p" || { echo "export FAILED: compressing $dir"; return 1; }
   done
-  for f in "$dir/index.wasm" "$dir/index.pck" "$dir/index.data.pck" "$dir/index.parts.bin" \
+  for f in "$dir/index.wasm" "$dir/index.pck" "$dir/index.data.pck" "$dir/index.code.bin" "$dir/index.parts.bin" \
       "$dir/index.primitives.bin" "$dir/index.hdri.bin" "$dir/index.fonts.bin" "$dir/index.js"; do
     [ -f "$f.br" ] || { echo "export FAILED: no .br beside $f"; return 1; }
   done
@@ -138,6 +138,7 @@ report_web() {
   printf "  pck  %-9s br %s\n" "$(human "$(bytes "$pck")")" "$(human "$(bytes "$pck.br")")"
   local f
   for f in "data.pck:what the start reads, fetched while the scripts compile" \
+      "code.bin:the code no first visit runs before its Welcome, after the data pack" \
       "parts.bin:parts fetched after the start" \
       "primitives.bin:LDraw's primitives, when a part needs them" \
       "hdri.bin:Studio's photographed light, when a picture is lit by it" \
@@ -255,7 +256,7 @@ build_engine() {
     wait "$p" || { echo "export FAILED: compressing $dir's engine"; return 1; }
   done
   local same=0
-  for f in index.pck index.data.pck index.parts.bin index.primitives.bin index.hdri.bin index.fonts.bin \
+  for f in index.pck index.data.pck index.code.bin index.parts.bin index.primitives.bin index.hdri.bin index.fonts.bin \
       index.audio.worklet.js index.audio.position.worklet.js; do
     [ -f "$from/$f" ] || continue
     cmp -s "$from/$f" "$dir/$f" || { echo "export FAILED: $dir/$f is not $from/$f byte for byte: the two exports' packs differ"; return 1; }

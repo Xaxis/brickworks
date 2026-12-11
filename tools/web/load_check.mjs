@@ -128,7 +128,8 @@ if (!args.url) {
 }
 const bypass = args.bypass && args.bypass !== true ? String(args.bypass) : (process.env.BW_BYPASS || "");
 const assistant = Boolean(args.assistant);
-const asked = assistant ? withAssistant(String(args.url)) : String(args.url);
+const asStart = (u) => `${u}${u.includes("?") ? "&" : "?"}start`;
+const asked = assistant ? withAssistant(String(args.url)) : args.stranger ? asStart(String(args.url)) : String(args.url);
 const bypassed = (u) => (bypass
   ? `${u}${u.includes("?") ? "&" : "?"}x-vercel-protection-bypass=${bypass}&x-vercel-set-bypass-cookie=true`
   : u);
@@ -147,11 +148,21 @@ if (fromPath && new URL(String(args.url)).pathname !== "/app") {
   process.exit(2);
 }
 const shots = Boolean(args.shots);
+// fast4g and cable are the two lines a stranger's first visit is timed on
+// (speed1, 2026-12-11): Chrome's Fast 4G and a home's cable.
 const PROFILES = {
   broadband: { down: 20, up: 5, rtt: 40 },
   slow: { down: 5, up: 1, rtt: 100 },
+  fast4g: { down: 9, up: 1.5, rtt: 150 },
+  cable: { down: 50, up: 10, rtt: 20 },
   none: null,
 };
+// --stranger: a first visit as a stranger makes it since BUILD FIRST: not
+// signed in, the studio opened as a person's own start (?start: a driven
+// browser is otherwise shown the example and no Welcome), and timed to the
+// first frame a first part can be taken in: the Welcome's doors told to the
+// page (its x puts a brick in hand), at a desk and on a phone alike.
+const stranger = Boolean(args.stranger);
 const profiles = String(args.profiles || "broadband").split(",");
 for (const p of profiles) if (!(p in PROFILES)) { console.error(`load_check: no profile ${p}`); process.exit(2); }
 const runs = Number(args.runs || 3);
@@ -186,8 +197,8 @@ const WINDOW = phone ? { viewport: { width: 390, height: 844 }, deviceScaleFacto
 // The seconds after the first frame whose long tasks (the page's frames of
 // 50 ms or more) are said: how the first seconds feel once something shows.
 const FIRST_SECONDS = 10;
-const goal = (m) => (phone ? m?.firstFrame : m?.interactive);
-const goalSaid = phone ? "first frame" : "interactive";
+const goal = (m) => (phone && !stranger ? m?.firstFrame : m?.interactive);
+const goalSaid = stranger ? "the Welcome" : phone ? "first frame" : "interactive";
 // What a trace records: the page's tasks and console stamps (the page's
 // clock is found from load_check's own), V8's sampled CPU profile of every
 // thread (the engine's workers too), its GC, the wasm compiler's tiers.
@@ -470,10 +481,12 @@ async function load(context, profile, label, at = url) {
       return { at: { ...window.__load, boot: window.brickworksBoot || {}, later: window.brickworksLater || null,
         packs: window.brickworksPacks || null }, bin: Boolean(c["part search"] && c["first part"]),
         panel: ["brief", "connect_claude", "key_field"].some((name) => c[name]),
+        welcome: Boolean(c.welcome_close),
         found: Array.isArray(s.found) ? s.found.length : 0, now: performance.now() };
     }).catch(() => null);
-    if (now && phone && now.at.firstFrame) { marks = { ...now.at, interactive: NaN }; cpu1 = await cpuNow(cdp); break; }
-    if (now && !phone && (assistant ? now.panel : now.bin && now.found > 0)) { marks = { ...now.at, interactive: now.now }; cpu1 = await cpuNow(cdp); break; }
+    if (now && stranger && now.welcome) { marks = { ...now.at, interactive: now.now }; cpu1 = await cpuNow(cdp); break; }
+    if (now && phone && !stranger && now.at.firstFrame) { marks = { ...now.at, interactive: NaN }; cpu1 = await cpuNow(cdp); break; }
+    if (now && !phone && !stranger && (assistant ? now.panel : now.bin && now.found > 0)) { marks = { ...now.at, interactive: now.now }; cpu1 = await cpuNow(cdp); break; }
     if (Date.now() > deadline) { marks = now ? { ...now.at, interactive: NaN } : null; break; }
     await page.waitForTimeout(100);
   }
@@ -559,9 +572,12 @@ async function load(context, profile, label, at = url) {
 // byte, and whether it came from the browser's cache. The engine starts once
 // its script, wasm and pack are all here (its banner after); Main waits for
 // the data pack after its compile ("data" against "ready"); nothing waits
-// for the rest of the parts, which are written in when they come.
+// for the rest of the parts, which are written in when they come; nor, on a
+// person's plain start, for the code that comes after the start
+// (index.code.bin, speed1), which a link that opens something waits for.
 const KINDS = [
-  ["engine", /\/index\.(js|wasm|pck)$/], ["data", /\/index\.data\.pck$/], ["parts", /\/index\.parts\.bin$/],
+  ["engine", /\/index\.(js|wasm|pck)$/], ["data", /\/index\.data\.pck$/], ["code", /\/index\.code\.bin$/],
+  ["parts", /\/index\.parts\.bin$/],
 ];
 function startAccount(files, marks, until) {
   const kind = (f) => (KINDS.find(([, re]) => re.test(f.path)) || ["rest"])[0];
@@ -587,6 +603,7 @@ function startAccount(files, marks, until) {
   account.data.handed = m.packs?.data?.came ?? NaN;
   account.data.waited = Number.isFinite(b.ready) ? (b.data ?? b.ready) - b.ready : NaN;
   account.parts.written = m.later?.written ?? NaN;
+  account.code.written = m.packs?.code?.written ?? NaN;
   return account;
 }
 
@@ -597,6 +614,7 @@ function sayStart(run) {
   const each = Object.entries(a.engine.each).sort((x, y) => y[1] - x[1]).map(([f, n]) => `${f.replace(/^index\./, "")} ${mb(n)}`).join(", ");
   console.log(`    what the start waited for: the engine's files ${mb(a.engine.bytes)} MB (${each}) ${span("engine")}, its banner ${sec(a.banner)} s; `
     + `the data pack ${mb(a.data.bytes)} MB ${span("data")}, handed to the page ${sec(a.data.handed)} s, Main waited ${sec(a.data.waited)} s for it; `
+    + `the code after the start ${mb(a.code.bytes)} MB ${span("code")}, written ${sec(a.code.written)} s; `
     + `the rest of the parts ${mb(a.parts.bytes)} MB ${span("parts")}, written ${sec(a.parts.written)} s, waited for by nothing; `
     + `the rest ${mb(a.rest.bytes)} MB in ${a.rest.files} files`);
 }
@@ -688,7 +706,8 @@ async function visitor() {
   // The bucket itself, not this machine's copy of it (storage_mirror.mjs): a
   // first visit's parts come from there, and are part of what is timed.
   const context = await chromium.launchPersistentContext(dir, { args: SOFTWARE, ...WINDOW, realStore: true });
-  if (canSignIn()) await signInContext(context).catch((e) => console.log(`  (could not sign in: ${e.message})`));
+  if (stranger) console.log("  (a stranger: not signed in, the studio as a person's own start)");
+  else if (canSignIn()) await signInContext(context).catch((e) => console.log(`  (could not sign in: ${e.message})`));
   else console.log("  (not signed in: no Supabase keys in the environment, so the app shows its sign-in screen)");
   return { context, done: async () => { await context.close().catch(() => {}); rmSync(dir, { recursive: true, force: true }); } };
 }

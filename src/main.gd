@@ -2804,6 +2804,16 @@ func _ready() -> void:
 		GpuFence.let_go()
 		get_tree().paused = false
 		_boot_mark("data")
+	# And the code no first visit runs before its Welcome (WebPacks.CODE),
+	# fetched after the data pack: waited for the same way unless this is a
+	# person's plain start, whose Welcome needs none of it (speed1).
+	if not WebPacks.here(WebPacks.CODE) and _start_needs_code():
+		get_tree().paused = true
+		GpuFence.hold()
+		await WebPacks.need(WebPacks.CODE)
+		GpuFence.let_go()
+		get_tree().paused = false
+		_boot_mark("code")
 	_library = PartLibrary.new()
 	# The search's index is made ahead of need once the start's model is laid
 	# (_search_ahead_after_start), not as the bin first fills.
@@ -17885,6 +17895,25 @@ func _start_wanted() -> bool:
 			and bool(JavaScriptBridge.eval("navigator.webdriver === true", true)):
 		return false
 	return true
+
+
+## Whether the web start waits for the late code (WebPacks.CODE) as it waits
+## for the data pack. Not on a person's plain start (/app, ?start, a language
+## or a campaign's tag), which shows the Welcome and runs none of it before a
+## door is chosen: a stranger's first visit on a slow line waited 2.3 s more
+## for it (speed1, 2026-12-11). An address that opens something (a model, a
+## set, a file, Build together, the assistant...), a new tab or a file
+## given, and a driven browser without ?start (the example car) wait as they
+## always have. Later brings it at once if one of its classes is asked for
+## sooner (WebPacks.code_for).
+func _start_needs_code() -> bool:
+	for argument: String in OS.get_cmdline_user_args():
+		if not (argument.begins_with("--lang") or argument.begins_with("--tests") or argument.begins_with("--utm_")
+				or argument == "--start"):
+			return true
+	if TabSession.opened_new() or not TabSession.given_file().is_empty():
+		return true
+	return not _has_argument("--start") and bool(JavaScriptBridge.eval("navigator.webdriver === true", true))
 
 
 ## The baseplate left bare for the first screen, and still so: nothing put

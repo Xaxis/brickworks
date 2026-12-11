@@ -266,6 +266,87 @@ def outside(root: Path = ROOT) -> set[str]:
     return set(scripts(root)) - closure(root)
 
 
+# Later's classes the start loads, or that a first visit can reach in its
+# first seconds, and those a worker may ask for: their code, and all it
+# names, comes with the data pack, which the start waits for. Every other
+# Later class (the assistant, the booklet's makers, Render, prints, Brickify,
+# figures, Simulate's tests, the dialogs a menu opens...) and what only they
+# name comes after it in index.code.bin, which the start does not wait for
+# (speed1, 2026-12-11): 2.7 MB of the data pack's 5.9 (brotli) that a
+# stranger's first visit waited for and never ran before the Welcome. Main
+# still waits for it when the address opens something (Main._needs_code), and
+# Later asks the page for it at once when a class of it is wanted sooner
+# (WebPacks.code_now). Measured on the box (load_check --stranger): PartsDock
+# or PhoneShell, KeepByName, StudioStart, FirstWelcome, JointMarks and
+# SelectBy load before the Welcome; the rest here are its doors (Open a file,
+# the first build, a part in hand) and what the first screen or a worker asks
+# for at a rarer moment.
+START_LATER = (
+    "PartsDock", "PhoneShell", "SimpleLayer", "HistoryTimeline", "StudioStart", "FirstWelcome", "FirstPart",
+    "KeepByName", "JointMarks", "SelectBy", "RadialRings", "OpenDialog", "HeldSteps", "Handles", "DoneNote",
+    "FixOffer", "PinPlace", "ChallengeLine", "ChallengeRules", "MinifigData", "ExactCheck", "Booklet", "Linkage",
+    "HingeAlign", "Tested", "BuildMode", "Measure", "ConnectTool", "Mirror", "Pattern", "Sections", "SectionsUi",
+    "CommandPalette", "UpdateNotice", "Updates",
+)
+
+RES_SCRIPT = re.compile(r'"(res://[^"]+\.gd)"')
+# Scripts whose script paths are a table, not a load(): Later's own (each
+# loaded by Later, which asks for the late code first), DocRebind's fields by
+# script, WebPacks' file each pack is told by (asked whether it exists), and
+# LookWarm's NOT_WARMED (what it leaves alone; its LOOKS it does load, read
+# apart below).
+PATH_TABLES = {"res://src/later.gd", "res://src/parts/doc_rebind.gd", "res://src/net/web_packs.gd",
+               "res://src/render/look_warm.gd"}
+
+
+def _named_by_path(path: str, text: str) -> list[str]:
+    """The scripts [path] names by path in a string: what a load() of one
+    reads, which no class name says."""
+    if path == "res://src/render/look_warm.gd":
+        table = text[text.find("const LOOKS"):]
+        return RES_SCRIPT.findall(table[:table.find("\n}")])
+    if path in PATH_TABLES:
+        return []
+    return RES_SCRIPT.findall(strip_comments(text))
+
+
+def start_code(root: Path = ROOT) -> set[str]:
+    """The scripts outside the first screen that come with the data pack: the
+    START_LATER classes and all they name, any script a kept or first-screen
+    script loads by its path in a string, and any script a scene or resource
+    of the app holds."""
+    texts = scripts(root)
+    _, deps = graph(root)
+    paths = later(root)
+    unknown = [name for name in START_LATER if name not in paths]
+    if unknown:
+        raise ValueError(f"START_LATER names {unknown}, which are not Later classes")
+    first = closure(root)
+    kept: set[str] = set()
+    queue = [paths[name] for name in START_LATER]
+    for file in [*root.joinpath("src").rglob("*.tscn"), *root.joinpath("src").rglob("*.tres"),
+                 *root.joinpath("ui").rglob("*.tscn"), *root.joinpath("ui").rglob("*.tres")]:
+        queue += re.findall(r'path="(res://[^"]+\.gd)"', file.read_text(errors="replace"))
+    for path in first:
+        queue += _named_by_path(path, texts.get(path, ""))
+    while queue:
+        path = queue.pop()
+        if path in first or path in kept or path not in texts:
+            continue
+        kept.add(path)
+        queue += deps.get(path, ())
+        queue += _named_by_path(path, texts[path])
+    return kept
+
+
+def late_code(root: Path = ROOT) -> set[str]:
+    """The app's scripts that come after the start (index.code.bin): neither
+    the first screen's nor start_code's, and none of the design system's
+    (ui/ goes with the data pack whole)."""
+    kept = start_code(root)
+    return {p for p in outside(root) - kept if not p.startswith("res://ui/")}
+
+
 def compile_cycles(root: Path = ROOT, engine: bool = False) -> list[list[str]]:
     """The first screen's cycles (scripts that name each other round and
     round compile together whatever is asked first), each after all it

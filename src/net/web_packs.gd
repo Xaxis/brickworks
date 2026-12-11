@@ -19,6 +19,15 @@
 ##   pages are made (BookletPdf, BookletPng). In the data pack it was 1.1 MB
 ##   the start waited for, Noto Emoji 0.6 of it (webfaults, 2026-11-14).
 ##
+##   [constant CODE]: the scripts no first visit runs before its Welcome (the
+##   assistant, the booklet's makers, Render, prints, Brickify...; the list is
+##   tools/web/start_closure.py START_LATER's other side), 2.7 MB of the data
+##   pack's 5.9 (brotli) that a stranger's start waited for (speed1,
+##   2026-12-11). Fetched after the data pack and written as files where
+##   res:// finds what no pack has, so nothing is mounted; the start does not
+##   wait for it unless its address opens something (Main), and Later asks
+##   for it at once when a class of it is wanted sooner ([method code_for]).
+##
 ## Only [constant DATA] is a pack: it is mounted before any worker opens a
 ## file. A pack mounted while the app runs changes the engine's table of
 ## files while a worker may be reading it. Elsewhere than the web, and in a
@@ -32,13 +41,21 @@ const DATA := "data"
 const PRIMITIVES := "primitives"
 const HDRI := "hdri"
 const FONTS := "fonts"
+const CODE := "code"
 ## A file each is whole without: how a build that was not split is told.
 const _IN_THE_PACK: Dictionary = {
 	DATA: "res://assets/web/catalogue.bin",
 	PRIMITIVES: "res://assets/ldraw/p/stud.dat",
 	HDRI: "res://assets/hdri/studio_small_09.hdr",
 	FONTS: "res://assets/fonts/LiberationSans-Regular.ttf",
+	CODE: "res://src/ai/assistant.gd",
 }
+## Whether [constant CODE] is written in: read by a worker's Later too, so a
+## plain flag rather than [member _here].
+static var _code_here: bool = false
+## How long a worker's Later waits for the page's thread to write the late
+## code in ([method code_for]).
+const WORKER_WAIT_MS := 30000
 
 ## Those mounted or found here, by name; those that came and would not
 ## mount. The page's thread only.
@@ -52,10 +69,11 @@ static func here(name: String) -> bool:
 	if _here.has(name) or not OS.has_feature("web"):
 		return true
 	var whole: String = str(_IN_THE_PACK.get(name, ""))
-	var in_the_pack: bool = ResourceLoader.exists(whole) if name in [HDRI, FONTS] \
+	var in_the_pack: bool = ResourceLoader.exists(whole) if name in [HDRI, FONTS, CODE] \
 		else FileAccess.file_exists(whole)
 	if in_the_pack:
 		_here[name] = true
+		_code_here = _code_here or name == CODE
 		return true
 	if _broken.has(name) or not FileAccess.file_exists(DIR + name + ".here"):
 		return false
@@ -64,7 +82,32 @@ static func here(name: String) -> bool:
 		_broken[name] = true
 		return false
 	_here[name] = true
+	_code_here = _code_here or name == CODE
 	return true
+
+
+## Before the script at [param path] is loaded: on the web, the late code
+## written in if that script is part of it and has not come yet. The page is
+## asked to write what it has, or to fetch it now and wait (the page's
+## brickworksCodeNow: a request of its own for the same file, which the
+## browser answers from the fetch already under way). On a worker, which
+## cannot ask the page, it waits up to [constant WORKER_WAIT_MS] for the
+## page's thread to write it. Anywhere else, or a script of the start's,
+## nothing to do.
+static func code_for(path: String) -> void:
+	if _code_here or not OS.has_feature("web"):
+		return
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		var until: int = Time.get_ticks_msec() + WORKER_WAIT_MS
+		while not FileAccess.file_exists(DIR + CODE + ".here") and not ResourceLoader.exists(path) \
+				and Time.get_ticks_msec() < until:
+			OS.delay_msec(20)
+		return
+	if here(CODE) or ResourceLoader.exists(path):
+		return
+	JavaScriptBridge.eval("window.brickworksCodeNow && window.brickworksCodeNow()", true)
+	if not here(CODE):
+		push_error("WebPacks: %s is in the code that comes after the start, and it did not come" % path)
 
 
 ## Ask the page for [param name], once: it is fetched and written while

@@ -58,7 +58,8 @@ ENGINE = ["index.js", "index.wasm", "index.audio.worklet.js", "index.audio.posit
 NEEDED = ["index.js", "index.wasm"]
 # What both engines read, which a second engine must find the same: the
 # packs (tools/web/pck_split.py) and the parts after the start.
-PACKS = ["index.pck", "index.data.pck", "index.parts.bin", "index.primitives.bin", "index.hdri.bin", "index.fonts.bin"]
+PACKS = ["index.pck", "index.data.pck", "index.code.bin", "index.parts.bin", "index.primitives.bin", "index.hdri.bin",
+         "index.fonts.bin"]
 # What the export without threads may set otherwise in its page's
 # GODOT_CONFIG, besides the wasm's size: Godot's own settings for threads.
 THREAD_KEYS = ["emscriptenPoolSize", "godotPoolSize", "ensureCrossOriginIsolationHeaders"]
