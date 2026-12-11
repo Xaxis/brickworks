@@ -107,9 +107,16 @@ func _run() -> void:
 
 	# (3) Signed in, a new model: kept as "My build 2", Share it offered once.
 	Notices.drop("keep_offer")
+	# Signed in as trystudio_probe signs in: a session that holds while
+	# nothing can reach the deployment.
+	account.email = "delivered+keepbyname@resend.dev"
+	account.user_id = "00000000-0000-4000-8000-00000000cee9"
+	account._access = "probe-token"
+	account._expires_at = Time.get_unix_time_from_system() + 3600.0
 	account.state = Account.State.SIGNED_IN
-	account.email = "probe@example.com"
 	account.changed.emit()
+	await _a_while(10)
+	_check(account.signed_in() and not bool(_main.call("_guest")), "signed in: no guest now (%s)" % account.state)
 	await bar.call("ask_for_new", false)
 	await _settle()
 	_check(store.title == ModelStore.UNTITLED and world.brick_count() - store.scenery.size() == 0,
