@@ -570,6 +570,25 @@ def test_the_account_and_rule_pages_scripts_say_every_word() -> None:
         assert server in site_lang.TOLD, server
 
 
+def test_each_copy_of_the_home_plays_the_studio_in_its_language():
+    """uxaudit9 #9: /de's words were all German while the studio playing
+    beside them said File, Edit and "Search commands and parts". Each copy's
+    poster and loop (#hero-loop's data-loop, which web/landing.js plays) are
+    the studio in its own language (tools/site/hero_capture.py --lang), and
+    every file they name is there."""
+    for code in site_lang.LANGUAGES:
+        copy = (ROOT / "web" / code / "index.html").read_text(encoding="utf-8")
+        assert f'data-loop="/img/hero/{code}/studio"' in copy, code
+        named = set(re.findall(r"/img/hero/[a-z/]*studio-[a-z0-9-]+\.webp", copy))
+        assert named and all(f"/img/hero/{code}/" in one for one in named), (code, named)
+        for one in named | {f"/img/hero/{code}/studio-{cut}.{codec}.mp4" for cut in ("desktop", "phone")
+                            for codec in ("av1", "h264")}:
+            assert (ROOT / "web" / one.lstrip("/")).is_file(), one
+    english = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert 'data-loop="/img/hero/studio"' in english
+    assert "${loop}-${cut}." in (ROOT / "web" / "landing.js").read_text(encoding="utf-8")
+
+
 def test_french_sets_each_mark_off_by_a_thin_no_break_space():
     """sitewalk 12-10 #9: "Qu’est-ce que c’est ?" left its "?" alone on a
     phone's line. Every French word has U+202F before ? ! : ; that end a

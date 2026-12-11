@@ -3844,6 +3844,18 @@ plan with Claude as the client.
   It refuses a cut whose words in sight (the probe's `texts.json`) show a
   path, the session's names, a form's placeholder or work under way:
   `python3 tools/minitest.py tests/test_hero_capture.py` plants one.
+  Each language's copy plays the studio in its language (uxaudit9 #9: /de
+  played the English studio beside German words): `hero_capture.py
+  --lang=de` plays the plan in a studio started with the app's `--lang=`,
+  into `web/img/hero/de/`, its record under `web/hero/studio.json`'s
+  "languages", refused unless at least 10 of the words it drew were that
+  language's and for that language's own words of work under way;
+  `tools/site_lang.py` (`hero_loop`) points the copy's poster, `#hero-loop`'s
+  `data-loop` (`/img/hero/de/studio`, which `web/landing.js` plays) and
+  its cues at them; `tools/site_shots.sh` takes each language's two cuts
+  too, and `hero_capture.py --check` wants all of them. `hero_check.mjs`
+  opens /de, /fr and /es at 1280 and 390 and fails a poster or a loop not
+  from `/img/hero/<code>/`.
   Check: `node tools/web/hero_check.mjs --dir=web` (or `--dir=OUT
   [--from=<preview>]`, or `--url=<deployment>`) `[--out=DIR]`: at 1280 and
   390, light and dark, the width's poster by the load, the loop after it
