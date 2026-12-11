@@ -438,7 +438,19 @@ def test_a_profile_a_library_set_and_an_embed_in_each_language() -> None:
     title = words["de"]["A Brickworks model"]
     # The model's copy opens its designer's copy, More by too.
     assert 'href="/de/u/design-tester"' in de_model["html"] and 'href="/u/' not in de_model["html"]
-    assert f'&lt;iframe src=&quot;{origin}/de/m/DesignAbc1/embed&quot;' in de_model["html"]
+    # What its Share gives is the model's one address, in no language
+    # (sitewalk 12-10: a French member sent every reader to French): its
+    # link, every place it posts to and the embed; whoever opens it reads it
+    # in their own. Its canonical and alternates stay the copy's.
+    sheet = re.search(r'<dialog class="share-sheet".*?</dialog>', de_model["html"], re.S).group(0)
+    assert f'id="share-link" value="{origin}/m/DesignAbc1"' in sheet and "/de/" not in sheet
+    assert "%2Fde%2F" not in sheet and f'href="mailto:?subject=' in sheet
+    assert f'&lt;iframe src=&quot;{origin}/m/DesignAbc1/embed&quot;' in de_model["html"]
+    assert f'<link rel="canonical" href="{origin}/de/m/DesignAbc1">' in de_model["html"]
+    # The embed's one address names its copies, so web/theme.js opens the reader's.
+    for code, page in (("de", de_embed), ("es", es_embed)):
+        for lang, where in (("en", ""), ("de", "/de"), ("fr", "/fr"), ("es", "/es")):
+            assert f'<link rel="alternate" hreflang="{lang}" href="{origin}{where}/m/DesignAbc1/embed">' in page["html"]
     assert f'title=&quot;{title}&quot;' in de_model["html"] and "title=&quot;A Brickworks model&quot;" not in de_model["html"]
     assert unknown["status"] == 404
     assert missing["status"] == 404 and '<html lang="de">' in missing["html"]

@@ -905,14 +905,16 @@ function links(origin, id) {
     return { url, image: `${url}.cover.webp`, viewer: `${origin}/app?new=1&library=${id}`, embed: "" };
   }
   const url = `${origin}/m/${id}`;
-  // Its card in the language of the page that gives the code (/de/m/X/embed),
-  // named in it for a screen reader.
-  const at = langAt();
+  // Its card at its own address, in no language (sitewalk 12-10: a French
+  // member's code showed every reader French): the card names its copies
+  // and web/theme.js opens the one in the reader's own (embedCard). Its
+  // frame named for a screen reader in the language of the page the code
+  // is pasted into, the one that gave it.
   return {
     url,
     image: `${url}.png`,
     viewer: `${origin}/app?view=${id}`,
-    embed: `<iframe src="${origin}${at}/m/${id}/embed" width="560" height="420" style="border:0;max-width:100%" `
+    embed: `<iframe src="${origin}/m/${id}/embed" width="560" height="420" style="border:0;max-width:100%" `
       + `title="${asText(say("A Brickworks model"))}" loading="lazy" allowfullscreen></iframe>`,
   };
 }
@@ -2189,11 +2191,12 @@ async function oembed(request, response, origin) {
 /// from the site's own (most do, inside somebody else's page), their
 /// device's light or dark. data-embed: it never asks their account.
 ///
-/// In German, French or Spanish at /de/m/X/embed (and /fr, /es), the code a
-/// copy of its page gives (links): its words, its 3D view's too ([words],
-/// as on the page), and its links to the page's copy and into the app in
-/// the language. It names no other copy, so it stays in the one its code
-/// asked for, whatever the browser around it reads.
+/// In German, French or Spanish at /de/m/X/embed (and /fr, /es): its words,
+/// its 3D view's too ([words], as on the page), and its links to the
+/// page's copy and into the app in the language. The code every page gives
+/// is its one address, /m/X/embed (links, sitefixA): it names each copy,
+/// so web/theme.js opens the one in the language the reader's browser
+/// asks for (or they chose), as a model's link does; a copy stays itself.
 ///
 /// [blind] (?blind=1, a challenge's vote two at a time, web/challenge.js,
 /// unit challengestudio): the model alone, nobody's name anywhere in it,
@@ -2209,10 +2212,14 @@ function embedCard(origin, id, row, lang = "en", words = null, clip = null, blin
   const viewer = at ? `${link.viewer}&lang=${lang}` : link.viewer;
   const away = `<span class="visually-hidden"> ${asText(say("(opens in a new tab)"))}</span>`;
   const scriptWords = words ? wordsScript(lang) : "";
+  // Its copies, so the code's one address (links) opens in the reader's
+  // language, as the page's link does (web/theme.js).
+  const alternates = [["en", ""], ...SITE_LANGS.map((code) => [code, `/${code}`])]
+    .map(([code, where]) => `<link rel="alternate" hreflang="${code}" href="${escapeHtml(`${origin}${where}/m/${id}/embed`)}">`).join("\n");
   return `<!doctype html>
 <html lang="${lang}" data-embed>
 <head>
-${pageHead(origin, row, id, say("{name} — a Brickworks model", { name: row.name }), { url: page })}
+${pageHead(origin, row, id, say("{name} — a Brickworks model", { name: row.name }), { url: page, alternates })}
 ${scriptWords}${siteChrome().head}
 <base target="_blank">
 <link rel="stylesheet" href="${STYLES.site}">

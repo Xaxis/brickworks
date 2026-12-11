@@ -510,7 +510,8 @@ async function like(button) {
 async function share(button) {
   const id = button.dataset.share;
   if (!MODEL.test(id)) return;
-  const url = `${location.origin}${langAt()}/m/${id}`;
+  // Its one address: whoever opens it reads it in their own language.
+  const url = `${location.origin}/m/${id}`;
   const name = button.dataset.name || nameOf(button.closest(".post"));
   if (navigator.share) {
     try {

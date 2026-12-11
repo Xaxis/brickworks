@@ -488,7 +488,10 @@ export const postPlaces = () => [["legomoc", "r/legomoc"], ["lego", "r/lego"], [
 /// opens, [text] is what a post says. Closed, and inert with no script.
 /// With [post], a model's: Post it elsewhere (postPlaces), hidden until
 /// its page knows the person looking is its designer (web/model-page.js).
-export function shareSheetHtml({ url, name, about = "", text = name, image = "", embed = "", post = false }) {
+/// [url] is given as its one address (sharedLink), whichever language's
+/// page gives it, and so is every place it is posted to.
+export function shareSheetHtml({ url: asked, name, about = "", text = name, image = "", embed = "", post = false }) {
+  const url = sharedLink(asked);
   const places = post ? `<div class="post-kits" id="post-kits" role="group" aria-labelledby="post-kits-h" hidden>`
     + `<p id="post-kits-h">${escapeHtml(say("Post it elsewhere"))} <small>${escapeHtml(say("A kit for each place, in its own "
       + "form and rules, with this link: its pictures, its words and its files. You post it, from your own account."))}</small></p>`
@@ -677,6 +680,16 @@ export const langAt = () => {
   const code = globalThis.brickworksLang?.code;
   return /^(?:de|fr|es)$/.test(code || "") ? `/${code}` : "";
 };
+
+/// [href] (a path, or an address) as a link to give somebody: the page's
+/// one address, without the language of the page it was taken from, so
+/// whoever opens it reads it in their own (web/theme.js moves it there;
+/// sitewalk 12-10: a French member's link sent every reader to French).
+export function sharedLink(href) {
+  const url = new URL(String(href), globalThis.location?.origin || "https://brickworks.diy");
+  url.pathname = url.pathname.replace(/^\/(?:de|fr|es)(?=\/|$)/, "") || "/";
+  return url.href;
+}
 
 /// A link into the app with [query], in the language web/theme.js
 /// carries into the links a page is served with (brickworksLang.app: the
