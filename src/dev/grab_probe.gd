@@ -4986,7 +4986,7 @@ func _flick(ids: PackedInt64Array, bodies: Bodies, rate: float, seconds: float, 
 		# One slow frame between the last move and the button coming up, slow
 		# in its drawing, after the app's own work for it (a browser drawing
 		# in software): the release is read at the start of the next.
-		await RenderingServer.frame_post_draw
+		await _drawn_frame()
 		OS.delay_msec(slow_ms)
 	var let_go_us: int = Time.get_ticks_usec()
 	await _button(_last_screen, false)
@@ -5646,7 +5646,7 @@ func _chain_case(name: String, path: String, end: String) -> void:
 	# move is read at the start of the next.
 	await _move(screen, 0)
 	await _button(screen, true)
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	OS.delay_msec(CHAIN_SLOW_FRAME_MS)
 	await _move(screen + Vector2(0, 7), MOUSE_BUTTON_MASK_LEFT)
 	_check("%s: pressed and dragged at once across a %d ms frame, it is not taken by its chain (%s)"
@@ -5691,7 +5691,7 @@ func _chain_case(name: String, path: String, end: String) -> void:
 	down.button_mask = MOUSE_BUTTON_MASK_LEFT
 	Input.parse_input_event(down)
 	await process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn_frame()
 	var drew: int = Time.get_ticks_msec()
 	OS.delay_msec(CHAIN_SLOW_FRAME_MS)
 	drew = Time.get_ticks_msec() - drew
@@ -8431,12 +8431,14 @@ func _still_for(ms: float) -> void:
 		await process_frame
 
 
+## [param at], a point of the root viewport, where an event from the window
+## must say it is: through the viewport's own final transform, which Input
+## undoes. Scaled by window size / visible rect, as this was, a headless run
+## (a 0 x 0 window) passed the point as it was, and the stretch put every
+## press 25x off the part: 35-40 of its checks failed headless on every tree
+## (reds14; bigdrag's memory of the same trap).
 func _as_event(at: Vector2) -> Vector2:
-	var rect: Vector2 = root.get_visible_rect().size
-	var window := Vector2(DisplayServer.window_get_size())
-	if window.x <= 0.0 or rect.x <= 0.0:
-		return at
-	return at * (window / rect)
+	return root.get_final_transform() * at
 
 
 func _move(at: Vector2, mask: int) -> void:
@@ -8483,6 +8485,16 @@ func _button(at: Vector2, down: bool) -> void:
 	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
 	Input.parse_input_event(event)
 	await _frames(2)
+
+
+## A frame drawn: its post-draw in a window, the next frame headless, which
+## draws none, so a wait on frame_post_draw there never ended (the flywheel
+## let go across a 600 ms frame held a headless run for good, reds14).
+func _drawn_frame() -> void:
+	if _windowed:
+		await RenderingServer.frame_post_draw
+	else:
+		await process_frame
 
 
 func _shot(name: String, when: String) -> void:
