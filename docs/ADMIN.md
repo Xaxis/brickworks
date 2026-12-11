@@ -100,7 +100,7 @@ neither. Every POST is kept in the audit (below) before it answers.
 | `remove_photo` | POST `&photo=` | A build's photo out, its files deleted | build_photos, storage |
 | `remove_avatar` | POST `&handle=` | A profile's picture out, its file deleted | people, storage |
 | `pick`, `unpick` | POST | This week's pick chosen for N days, or ended | gallery_choose_pick, gallery_end_pick |
-| `unlisted` | GET | The links made with Share and no account, newest first, with the limits a browser has (api/_unlisted.js) | unlisted_links, shared_models |
+| `unlisted` | GET | The links made with Share and no account, newest first, with the limits a browser has (api/_unlisted.js). The one account that holds them (app_metadata unlisted_links, unlisted-links@brickworks.diy) is in no list of people and no count: only its links show, here | unlisted_links, shared_models |
 | `unlisted_down` | POST `&id=` | A link made without an account taken down: unpublished as its owner's Unpublish does, its page saying it is no longer shared, marked so its browser's next Share makes a new link | unlisted_links, shared_models, share_versions, storage |
 | `challenge`, `end_challenge` | POST | A challenge set, or ended today | challenge_set, challenge_end |
 | `plan` | POST | A year of monthly themes | challenge_plan |

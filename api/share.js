@@ -4519,14 +4519,13 @@ async function adoptUnlisted(request, response) {
   const young = await publicTrouble(claims.sub, { account: "kept" });
   if (young) throw new Refusal(young, 422);
   const owner = await linksOwner();
-  const moved = await db(`shared_models?id=in.(${ids.join(",")})&owner=eq.${owner.id}`, {
-    method: "PATCH", body: { owner: claims.sub }, prefer: "return=representation" });
-  const adopted = (Array.isArray(moved) ? moved : []).map((row) => row.id);
-  if (adopted.length) {
-    await db(`unlisted_links?model=in.(${adopted.join(",")})&claimed_at=is.null`, {
-      method: "PATCH", body: { claimed_by: claims.sub, claimed_at: new Date().toISOString() } });
-    await forgetPages(adopted.map((one) => PAGE_TAGS.model(one)));
-  }
+  // Marked adopted and moved in one statement (supabase/unlisted_links.sql
+  // unlisted_adopt): never one without the other, never twice.
+  const moved = await db("rpc/unlisted_adopt", { method: "POST",
+    body: { p_claim: claimHash(claim), p_account: claims.sub, p_owner: owner.id } });
+  const adopted = (Array.isArray(moved) ? moved : []).map((row) => (typeof row === "string" ? row : row?.unlisted_adopt))
+    .filter((one) => ID.test(String(one || "")));
+  if (adopted.length) await forgetPages(adopted.map((one) => PAGE_TAGS.model(one)));
   return response.status(200).json({ adopted });
 }
 

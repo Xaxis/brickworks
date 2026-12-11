@@ -246,6 +246,7 @@ import { noted } from "./_noted.js";
 import { AuthError, authConfigured, bearer, isMaster, standingOf, verify } from "./_auth.js";
 import { db, reach, reachStorage } from "./_db.js";
 import { PAGE_TAGS, forgetPages, modelHash } from "./_directory.js";
+import { isLinksAccount } from "./_unlisted.js";
 import { heldFromFeaturing, heldSaid } from "./_showcase.js";
 import { BuildRefusal, photoFileForAdmin, photosReported, removePhoto } from "./_builds.js";
 import { AvatarRefusal, removeAvatar } from "./_avatars.js";
@@ -1114,7 +1115,9 @@ async function report(tests = false) {
   const barredAt = barredModels.length ? await asServer(`/rest/v1/barred_models?model=in.(${barredModels.map((m) => m.id)
     .filter((id) => ID.test(id)).join(",")})&select=model,at`).catch(() => []) : [];
   const since = new Map(barredAt.map((one) => [one.model, one.at]));
-  const users = listed.users || [];
+  // Every person's account; never the one holding the links made with no
+  // account (api/_unlisted.js), which is nobody: its links are under Gallery › Links.
+  const users = (listed.users || []).filter((user) => !isLinksAccount(user));
   const emails = new Map(users.map((user) => [user.id, user.email || null]));
   const comments = await commentsShown([...new Set(reports.map((one) => one.comment).filter(Boolean))]);
   const commentsById = new Map(comments.map((one) => [one.id, one]));

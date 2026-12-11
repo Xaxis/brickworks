@@ -66,8 +66,15 @@
 //      hour (429), a name the gallery refuses, a web address for a name;
 //   d. /admin?tests=1, Gallery › Links, as the run's console owner: the
 //      link listed first, newest first;
-//   e. a sign-in in the same browser: the link is the account's (the app
-//      says so; op=mine lists it, published);
+//   n. the links' account is nobody: made by the admin API, confirmed,
+//      flagged, never invited nor sent a confirmation; no sign-in code for
+//      its address; no people or profiles row (so no profile, search,
+//      Building now or follower count); not in /admin's People, Find or
+//      the overview;
+//   e. a sign-in in another browser adopts nothing of this one's; a sign-in
+//      in the same browser: the link is the account's (the app says so;
+//      op=mine lists it, published); the same claim from another account
+//      afterwards takes nothing (adopted once, in one statement);
 //   f. Take down on it in /admin: its page answers 410, "This model is no
 //      longer shared".
 // Pictures u1_shared.png, u2_page.png, u3_admin.png, u4_adopted.png,
@@ -245,7 +252,9 @@ if (args["signed-out"]) {
     process.exit(2);
   }
   const adopter = `delivered+bw-unlisted-adopt-${rand}@resend.dev`;
+  const other = `delivered+bw-unlisted-other-${rand}@resend.dev`;
   let madeAdopter = false;
+  let madeOther = false;
   let unlistedId = "";
   try {
     console.log("a stranger shares with no account");
@@ -364,7 +373,53 @@ if (args["signed-out"]) {
     await adminPage.waitForTimeout(800);
     await shot(adminPage, "u3_admin.png");
 
+    console.log("the links' account is nobody");
+    const supa = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+    const secret = process.env.SUPABASE_SECRET_KEY || "";
+    const server = { apikey: secret, authorization: `Bearer ${secret}` };
+    const found = await (await fetch(`${supa}/auth/v1/admin/users?page=1&per_page=50&filter=${encodeURIComponent(linksOwner)}`,
+      { headers: server })).json().catch(() => ({}));
+    const account = (found.users || []).find((one) => String(one.email || "").toLowerCase() === linksOwner) || {};
+    check(`n1. made by the admin API, its address confirmed, flagged, never invited nor sent a confirmation `
+      + `(${account.email_confirmed_at ? "confirmed" : "unconfirmed"}, invited ${account.invited_at || "never"}, `
+      + `confirmation sent ${account.confirmation_sent_at || "never"}, flag ${account.app_metadata?.unlisted_links})`,
+      Boolean(account.id && account.email_confirmed_at) && !account.invited_at && !account.confirmation_sent_at
+      && account.app_metadata?.unlisted_links === true);
+    const otp = await fetch(`${site}/api/otp`, { method: "POST", headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({ email: linksOwner }) });
+    check(`n1. no sign-in code is made for its address (${otp.status}: "${(await otp.json().catch(() => ({}))).error}")`,
+      otp.status === 422);
+    const rowsOf = async (path) => (await fetch(`${supa}/rest/v1/${path}`, { headers: server })).json().catch(() => null);
+    const [personRow, profileRow, follows] = await Promise.all([rowsOf(`people?account=eq.${account.id}&select=handle`),
+      rowsOf(`profiles?id=eq.${account.id}&select=id`), rowsOf(`follows?or=(follower.eq.${account.id},followed.eq.${account.id})&select=follower`)]);
+    check(`n2. no profile, so no /u/ page, people search, Building now or follower count names it (people ${JSON.stringify(personRow)}, `
+      + `profiles ${JSON.stringify(profileRow)})`, Array.isArray(personRow) && personRow.length === 0
+      && Array.isArray(profileRow) && profileRow.length === 0 && !(Array.isArray(follows) && follows.length));
+    const adminRead = async (query) => {
+      const { access_token: t } = await mintSession(master);
+      return (await fetch(`${site}/api/admin?${query}`, { headers: { ...headers, authorization: `Bearer ${t}` } })).json()
+        .catch(() => ({}));
+    };
+    const [listedPeople, findings, overview] = await Promise.all([adminRead("op=people&tests=1"),
+      adminRead(`op=find&tests=1&q=${encodeURIComponent(linksOwner.split("@")[0])}`), adminRead("op=overview&tests=1")]);
+    const inPeople = (listedPeople.people || []).some((one) => one.id === account.id);
+    const inFind = (findings.accounts || []).some((one) => one.id === account.id);
+    check(`n3. /admin's People (${(listedPeople.people || []).length} read) and Find leave it out; its links are under `
+      + `Gallery › Links alone`, Array.isArray(listedPeople.people) && !inPeople && Array.isArray(findings.accounts) && !inFind);
+    check("n3. the overview's counts are of people (read without it)", overview && !JSON.stringify(overview).includes(account.id || "-"));
+
     console.log("a sign-in in the same browser adopts the link");
+    // Another browser's sign-in (a claim of its own) takes nothing of this one's.
+    const adoptAs = async (who, key) => {
+      const { access_token: t } = await mintSession(who);
+      const reply = await fetch(`${site}/api/share?op=adopt`, { method: "POST",
+        headers: { ...headers, authorization: `Bearer ${t}`, "content-type": "application/json" }, body: JSON.stringify({ claim: key }) });
+      return (await reply.json().catch(() => ({}))).adopted;
+    };
+    const elsewhere = await adoptAs(other, randomBytes(32).toString("hex"));
+    madeOther = true;
+    check(`e. a sign-in in another browser adopts none of this one's links (${JSON.stringify(elsewhere)})`,
+      Array.isArray(elsewhere) && elsewhere.length === 0);
     const { kept, access_token: token } = await mintSession(adopter);
     madeAdopter = true;
     await page.evaluate(([name, value]) => localStorage.setItem(name, value), [STORAGE_KEY, JSON.stringify(kept)]);
@@ -380,6 +435,10 @@ if (args["signed-out"]) {
     const theirs = (mine.shared || []).find((one) => one.id === unlistedId);
     check(`e. My models lists it, published and not listed (${theirs ? `${theirs.name}, listed ${theirs.listed}` : "absent"})`,
       Boolean(theirs) && theirs.published === true && theirs.listed === false);
+    // The same claim again, from another account (two sign-ins at once): adopted once, so nothing.
+    const twice = await adoptAs(other, claim);
+    check(`e. adopted once: this browser's claim from another account then takes nothing (${JSON.stringify(twice)})`,
+      Array.isArray(twice) && twice.length === 0);
     await shot(page, "u4_adopted.png");
 
     console.log("the console takes it down");
@@ -407,9 +466,9 @@ if (args["signed-out"]) {
     check(`no script errors or refused requests (${errors.length})`, errors.length === 0);
     for (const e of errors.slice(0, 8)) console.log(`        ${e}`);
     const gone = await Promise.all([deleteAccount(linksOwner), madeAdopter ? deleteAccount(adopter) : true,
-      deleteAccount(master)]);
-    check(`the run's throwaways deleted (links' account, adopter, console owner: ${gone.join(", ")})`,
-      gone[0] && gone[1]);
+      deleteAccount(master), madeOther ? deleteAccount(other) : true]);
+    check(`the run's throwaways deleted (links' account, adopter, console owner, the other browser's: ${gone.join(", ")})`,
+      gone[0] && gone[1] && gone[3]);
     await browser.close();
   }
   console.log(failed ? `${failed} FAILED` : "share_flow --signed-out: a link with no account, listed nowhere, adopted, taken down");

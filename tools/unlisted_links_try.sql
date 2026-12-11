@@ -20,10 +20,18 @@ select count(*) as "address, this day" from public.unlisted_shares where address
 -- Refused as the table says: a key not 64 hex digits, an address that is not a hash.
 do $$ begin insert into public.unlisted_links (model, claim) values ('UnlTry0001', 'not a hash'); raise exception 'took a claim that is not a hash'; exception when check_violation then raise notice 'claim refused: ok'; end $$;
 do $$ begin insert into public.unlisted_shares (device, address) values (repeat('b', 64), '10.0.0.1'); raise exception 'took an address'; exception when check_violation then raise notice 'address refused: ok'; end $$;
--- Ada signs in in that browser: the link becomes hers (the API's op=adopt), and it shows among her models.
-update public.shared_models set owner = '00000000-0000-4000-8000-0000000000f2' where id = 'UnlTry0001' and owner = '00000000-0000-4000-8000-0000000000f1';
-update public.unlisted_links set claimed_by = '00000000-0000-4000-8000-0000000000f2', claimed_at = now() where model = 'UnlTry0001' and claimed_at is null;
-select s.id, s.owner = '00000000-0000-4000-8000-0000000000f2' as "hers now", s.listed, l.claimed_at is not null as adopted from public.shared_models s join public.unlisted_links l on l.model = s.id where s.id = 'UnlTry0001';
+-- Another browser's link, of another claim: no sign-in in Ada's browser ever takes it.
+insert into public.shared_models (id, owner, name, author, parts, bytes, listed, test, published) values ('UnlTry0002', '00000000-0000-4000-8000-0000000000f1', 'Someone else''s shed', null, 4, 300, false, true, true);
+insert into public.unlisted_links (model, claim) values ('UnlTry0002', repeat('d', 64));
+-- Bob signs in in a browser with no claim of Ada's: nothing.
+insert into auth.users (id, instance_id, aud, role, email) values ('00000000-0000-4000-8000-0000000000f3', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'unlisted-bob-try@resend.dev');
+select count(*) as "adopted by a claim that is no browser's" from public.unlisted_adopt(repeat('e', 64), '00000000-0000-4000-8000-0000000000f3', '00000000-0000-4000-8000-0000000000f1');
+-- Ada signs in in her browser: her link alone becomes hers (op=adopt), marked and moved in the one statement.
+select array_agg(id) as "adopted by Ada's claim" from public.unlisted_adopt(repeat('a', 64), '00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000f1') as id;
+select s.id, s.owner = '00000000-0000-4000-8000-0000000000f2' as "hers now", s.listed, l.claimed_by = s.owner as "marked by her", l.claimed_at is not null as adopted from public.shared_models s join public.unlisted_links l on l.model = s.id where s.id like 'UnlTry%' order by s.id;
+-- Her claim again, from Bob's account (a second sign-in at once): it was adopted, so nothing.
+select count(*) as "adopted the second time" from public.unlisted_adopt(repeat('a', 64), '00000000-0000-4000-8000-0000000000f3', '00000000-0000-4000-8000-0000000000f1');
+select has_function_privilege('anon', 'public.unlisted_adopt(text, uuid, uuid)', 'execute') as "anon adopts", has_function_privilege('authenticated', 'public.unlisted_adopt(text, uuid, uuid)', 'execute') as "a session adopts", has_function_privilege('service_role', 'public.unlisted_adopt(text, uuid, uuid)', 'execute') as "server adopts";
 -- The site's owner takes it down from /admin: marked, the model unpublished as op=unpublish does.
 update public.unlisted_links set taken_down_at = now() where model = 'UnlTry0001';
 update public.shared_models set published = false where id = 'UnlTry0001';

@@ -26,9 +26,18 @@
 -- published name passes (api/_names.js namesTrouble), and is never a web address or an email; its file loses
 -- what it says of its builder (api/_private_lines.js); its size is capped as every shared model's is.
 --
+--   unlisted_adopt    the adoption at a sign-in, marked and moved in one statement (below).
+--
+-- The links' account is nobody: its app_metadata says unlisted_links = true from the moment the API makes it
+-- (with the admin API, its address confirmed, no invitation and no confirmation mail), and every list of
+-- people and count of accounts leaves it out (api/_console.js allUsers, api/admin.js report); it has no row in
+-- people or profiles, so no profile, search, follow or Building now ever names it; no mail is ever sent to
+-- its address nor a code made for it (api/_unlisted.js mailable, api/otp.js). In SQL:
+--   auth.users.raw_app_meta_data->>'unlisted_links' = 'true'.
+--
 -- Only the server reaches them: row level security on with no policies, and nothing granted to the
--- publishable key's roles. Additions only: two new tables, their indexes; no existing row, table, column or
--- function is changed. Until it is applied, a signed-out Share says sharing without an account is not open
+-- publishable key's roles. Additions only: two new tables, their indexes, one new function; no existing row,
+-- table, column or function is changed. Until it is applied, a signed-out Share says sharing without an account is not open
 -- here yet and offers the sign-in, as today.
 --
 -- Applied by the lead, before the release that carries uxfixW:
@@ -67,3 +76,31 @@ revoke all on public.unlisted_links from public, anon, authenticated;
 revoke all on public.unlisted_shares from public, anon, authenticated;
 grant select, insert, update, delete on public.unlisted_links to service_role;
 grant select, insert, delete on public.unlisted_shares to service_role;
+
+-- A sign-in adopting this browser's links (api/share.js op=adopt), in one statement: the links whose claim is
+-- p_claim's hash, not adopted nor taken down, and still the links' account's (p_owner), are marked adopted by
+-- p_account and given to it together, so no link is ever marked and not moved, or moved and not marked. Two
+-- sign-ins at once with the same claim: the second waits on the rows the first locked, finds them adopted,
+-- and takes nothing. A claim hash is only ever its own browser's, so no sign-in takes another browser's links.
+-- Answers the links it moved.
+create or replace function public.unlisted_adopt(p_claim text, p_account uuid, p_owner uuid)
+returns setof text
+language sql
+security definer
+set search_path = public
+as $$
+    with marked as (
+        update public.unlisted_links l
+           set claimed_by = p_account, claimed_at = now()
+         where l.claim = p_claim and l.claimed_at is null and l.taken_down_at is null
+           and exists (select 1 from public.shared_models s where s.id = l.model and s.owner = p_owner)
+        returning l.model
+    )
+    update public.shared_models s
+       set owner = p_account
+      from marked
+     where s.id = marked.model and s.owner = p_owner
+    returning s.id
+$$;
+revoke all on function public.unlisted_adopt(text, uuid, uuid) from public, anon, authenticated;
+grant execute on function public.unlisted_adopt(text, uuid, uuid) to service_role;

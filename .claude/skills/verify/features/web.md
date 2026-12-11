@@ -11214,6 +11214,14 @@ visit's Show the assistant waits for another visit while `_copying`.
   first with Take down (`/api/admin?op=unlisted`, `op=unlisted_down`, audited),
   and the page then answers 410 "This model is no longer shared". Until the SQL
   is applied the op answers 503 and the panel offers Sign in to publish again.
+  The links' account is nobody (`tests/test_unlisted_account.py`, and
+  share_flow's n-checks live): made confirmed with `app_metadata.unlisted_links`
+  true and no mail; `api/otp.js` makes no code for its address and every sender
+  of an account's mail drops it (`mailable`); it has no people or profiles row;
+  `api/_console.js allUsers` (People, Find, the overview, Analytics' accounts),
+  `api/admin.js report` and a person's panel leave it out. Adoption is one
+  statement, `unlisted_adopt` (held in the relay as `held_tables.mjs` answers it).
+  In SQL it is `auth.users.raw_app_meta_data->>'unlisted_links' = 'true'`.
   Prove it with `tools/web/unlisted_run.sh PORT OUT share first_build tabsfloor`
   (under `heavy`, `.env` sourced, a local export in build/web): a relay holding
   the two tables with throwaway links' and console accounts, then

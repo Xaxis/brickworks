@@ -41,6 +41,24 @@ export const NOT_YET = "Sharing without an account is not open here yet: sign in
 export const ownerEmail = () => String(process.env.UNLISTED_OWNER_EMAIL || "unlisted-links@brickworks.diy")
   .trim().toLowerCase();
 
+/// Whether [user] (a GoTrue user, as the admin API gives one) is the links' own account, which is never a
+/// person: its app_metadata says so from the moment it is made ([linksOwner]), and only the server's key
+/// can set app_metadata. Left out of every list of people and every count of accounts (api/_console.js
+/// allUsers, api/admin.js report, api/_console_people.js person). SQL finds it the same way:
+/// auth.users.raw_app_meta_data->>'unlisted_links' = 'true'.
+export const isLinksAccount = (user) => user?.app_metadata?.unlisted_links === true;
+
+/// Whether [email] is the links' account's address: no mail is ever sent to it and no code is ever made for
+/// it (api/otp.js), whatever a list says ([mailable]).
+export const isLinksAddress = (email) => String(email || "").trim().toLowerCase() === ownerEmail();
+
+/// [addresses] (strings, or rows with an email) without the links' account's: what every sender that mails
+/// an account's address takes from its list before it sends (api/_announce.js, _comments.js, _beta.js,
+/// _oc.js).
+export function mailable(addresses) {
+  return (addresses || []).filter((one) => !isLinksAddress(typeof one === "string" ? one : one?.email));
+}
+
 const keyed = (text) => createHmac("sha256", String(process.env.SUPABASE_SECRET_KEY || "")).update(text).digest("hex");
 
 /// What a link keeps of [claim]: its SHA-256, which nobody turns back into the key.

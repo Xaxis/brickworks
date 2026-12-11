@@ -329,7 +329,8 @@
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_comment_mentions.py",
-        "tests/test_relay_signed_out.py"
+        "tests/test_relay_signed_out.py",
+        "tests/test_unlisted_account.py"
       ]
     },
     {

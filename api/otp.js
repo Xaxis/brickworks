@@ -41,6 +41,7 @@ import { reach } from "./_db.js";
 import { raiseSignup } from "./_notify.js";
 import { scopeOf } from "./_settings.js";
 import { mailOf, siteOrigin } from "./_mail_template.js";
+import { isLinksAddress } from "./_unlisted.js";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const TTL_MINUTES = 10;
@@ -299,6 +300,11 @@ async function handler(request, response) {
   // whether or not this deployment can send mail (a unit's preview cannot).
   if (/@oc\.brickworks\.diy$/.test(email)) {
     return response.status(422).json({ error: "That address takes no email. Sign in with orangecheck instead." });
+  }
+  // The account that holds the links made with no account (api/_unlisted.js)
+  // is nobody's: no code is made for it and nothing is mailed to it.
+  if (isLinksAddress(email)) {
+    return response.status(422).json({ error: "That address takes no email." });
   }
   if (!process.env.RESEND_API_KEY && !TEST_INBOX.test(email)) {
     return response.status(503).json({ error: "Email is not configured here." });
