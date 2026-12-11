@@ -337,11 +337,6 @@ func _take(shot: Dictionary) -> void:
 		_main.set("_viewing", viewing)
 	root.add_child(_main)
 	var world: BrickWorld = null
-	# The studio up and its start decided: the example car on the baseplate,
-	# or a stranger's bare plate under the first visit's welcome. Since the
-	# studio is anybody's (trystudio, 1b6e8074f) a first visit is that bare
-	# plate signed out, never the car behind a sign-in screen, and waiting
-	# for the car here took no picture at all ("no model came up").
 	for _n: int in 1800 if not viewing.is_empty() else 900:
 		await process_frame
 		world = _main.get("_world")
@@ -350,8 +345,7 @@ func _take(shot: Dictionary) -> void:
 		if not viewing.is_empty():
 			if view != null and str((view as Object).get("state")) in ["ready", "failed", "gone"]:
 				break
-		elif world != null and _shell != null and _main.get("_bin") != null \
-				and (world.brick_count() > 1 or bool(_main.get("_start_decided"))):
+		elif _start_settled():
 			break
 	if not viewing.is_empty():
 		var view: Variant = _main.get("_share_view")
@@ -371,36 +365,9 @@ func _take(shot: Dictionary) -> void:
 		_hold_ratio(float(shot["ratio"]))
 	await _let_in()
 	await _frames(20)
-	# Someone who has been here before: Build your first model skipped and
-	# the offer of the assistant closed, as their buttons do, unless the
-	# picture is of a first visit.
+	# Unless the picture is of a first visit.
 	if not bool(shot.get("first_visit", false)):
-		if _shell != null and _shell.first_build != null:
-			_press(_shell.first_build.get("_skip"))
-		_press(_main.get("_offer_close"))
-		# The first visit's welcome put away by its ×, and the example car
-		# on the baseplate as this run's pictures have it: a first visit with
-		# nothing saved now starts on a bare plate under the welcome
-		# (firstbuild4), which no picture of someone back is of.
-		await _frames(10)
-		var welcome: Variant = _main.get("_welcome_shown")
-		if welcome is Object and bool((welcome as Object).call("is_open")):
-			(welcome as Object).call("put_away")
-			await _frames(10)
-		# And Welcome back, which a start decided once signed in puts up.
-		var back: Variant = _main.get("_studio_start")
-		if back is Object and bool((back as Object).call("is_open")):
-			(back as Object).call("close")
-			await _frames(10)
-		if bool(_main.call("_still_bare")):
-			# As Main opened it for an account with nothing saved before.
-			_main.call("_open", "res://models/car.ldr")
-			_main.set("_sample_untouched", true)
-			_main.call("_lay_baseplate")
-			(_main.get("_camera") as CadCamera).frame(_main.call("_built_bounds"))
-			_stop_playback()
-			await _frames(30)
-		await _frames(10)
+		await _as_someone_back()
 	# The pointer off the window, as a person's is while the window is read:
 	# nothing hovered unless a step puts it there.
 	_away()
@@ -583,6 +550,47 @@ func _stop_playback() -> void:
 	var playback: Variant = _main.get("_playback")
 	if playback is BuildPlayback:
 		(playback as BuildPlayback).stop()
+
+
+## The studio up and its start decided: the example car on the baseplate, or
+## a stranger's bare plate under the first visit's welcome. Since the studio
+## is anybody's (trystudio, 1b6e8074f) a first visit is that bare plate signed
+## out, never the car behind a sign-in screen, and waiting for the car took no
+## picture at all ("no model came up"; the home loop's too, until shots438).
+func _start_settled() -> bool:
+	var world: Variant = _main.get("_world")
+	return world != null and _main.get("_shell") != null and _main.get("_bin") != null \
+		and ((world as BrickWorld).brick_count() > 1 or bool(_main.get("_start_decided")))
+
+
+## Someone who has been here before: Build your first model skipped and the
+## offer of the assistant closed, as their buttons do; the first visit's
+## welcome put away by its × and Welcome back closed; and the example car on
+## the baseplate, as Main opens it for an account with nothing saved before.
+## A first visit with nothing saved starts on a bare plate under the welcome
+## (firstbuild4), which no picture of someone back is of.
+func _as_someone_back() -> void:
+	if _shell != null and _shell.first_build != null:
+		_press(_shell.first_build.get("_skip"))
+	_press(_main.get("_offer_close"))
+	await _frames(10)
+	var welcome: Variant = _main.get("_welcome_shown")
+	if welcome is Object and bool((welcome as Object).call("is_open")):
+		(welcome as Object).call("put_away")
+		await _frames(10)
+	# And Welcome back, which a start decided once signed in puts up.
+	var back: Variant = _main.get("_studio_start")
+	if back is Object and bool((back as Object).call("is_open")):
+		(back as Object).call("close")
+		await _frames(10)
+	if bool(_main.call("_still_bare")):
+		_main.call("_open", "res://models/car.ldr")
+		_main.set("_sample_untouched", true)
+		_main.call("_lay_baseplate")
+		(_main.get("_camera") as CadCamera).frame(_main.call("_built_bounds"))
+		_stop_playback()
+		await _frames(30)
+	await _frames(10)
 
 
 ## Through the sign-in screen as somebody is let in (gate_probe): an account
