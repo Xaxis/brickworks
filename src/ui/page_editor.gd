@@ -640,10 +640,59 @@ func _lay_out(number: int) -> void:
 	var maker := BookletMaker.new()
 	maker.library = app.get("_library")
 	maker.planned.connect(_quick_planned.bind(number))
+	# The page wanted shown the moment it is laid, the rest laid out after it a
+	# slice a frame: the corner shop's first page was laid 60 ms into the
+	# lay-out and shown 600 ms later, after the other 140 steps' pages (reds12).
+	# Of the model as it is now: changed between two slices, it stops, and
+	# _process lays it out again.
+	maker.pace_ms = LAY_OUT_SLICE_MS
+	maker.bound = store.still_as_now()
+	var early: Array = [null]
+	maker.laid.connect(func(laid: Array) -> void:
+		if early[0] != null or not visible or _callout_shown >= 0 or not _has_step(laid, number):
+			return
+		_plan = maker.plan
+		_take_pages(laid, number)
+		early[0] = _pages[_at] if _at < _pages.size() else null
+		_show_page())
 	app.add_child(maker)
 	var pages: Array[Booklet.Page] = await maker.lay_out_only(_world, store.scenery, "Model")
-	_plan = maker.plan
 	maker.queue_free()
+	if maker.changed:
+		_laying = false
+		return
+	_plan = maker.plan
+	_take_pages(pages, number)
+	_laying = false
+	# The page shown as soon as it was laid stays as it is, its pictures coming:
+	# only the pages after it are new.
+	if early[0] != null and _at < _pages.size() and _pages[_at] == early[0]:
+		return
+	_show_page()
+
+
+## Whether [param pages] (laid so far) hold the page step [param number] is on,
+## or, for none (-1), a page of steps at all.
+static func _has_step(pages: Array, number: int) -> bool:
+	for page: Booklet.Page in pages:
+		if page.kind != "steps":
+			continue
+		if number < 0:
+			return true
+		for entry: Booklet.Entry in page.entries:
+			if entry.number == number:
+				return true
+	return false
+
+
+## How long the lay-out works between the window's frames once the page wanted
+## is shown ([member BookletMaker.pace_ms]), in ms.
+const LAY_OUT_SLICE_MS := 12
+
+
+## [param pages] as laid out, taken as the pages shown: the pages of steps and
+## of sub-assemblies, the one step [param number] is on chosen.
+func _take_pages(pages: Array, number: int) -> void:
 	# A picture kept for a page and number that another step has now.
 	for page: Booklet.Page in pages:
 		for entry: Booklet.Entry in page.entries:
@@ -679,8 +728,6 @@ func _lay_out(number: int) -> void:
 		if _pages[index].kind == "callout" and _pages[index].number == _callout_shown:
 			_at = index
 	_guide_lines = BookletLooks.guides(_world)
-	_laying = false
-	_show_page()
 
 
 ## The steps worked out by the lay-out under way ([param steps], its plan):

@@ -29,6 +29,10 @@ signal wrote(piece: String)
 ## The steps worked out ([member plan]), before anything is laid out: the
 ## page editor draws its quick pictures of them meanwhile (PageEditor).
 signal planned(steps: Array)
+## Laying out alone ([member dry]): the pages laid so far, the newest last,
+## each time another is laid. Pages said are as they will stay: the page
+## editor shows the one it wants at once (PageEditor._lay_out).
+signal laid(pages: Array)
 
 ## The colours the pictures are laid on: see Booklet's stylesheet. A step's
 ## picture is laid on its page's colour as its designer set it up
@@ -87,6 +91,12 @@ var _wanted_lots: Dictionary = {}
 ## Lay the pages out and draw nothing ([method lay_out_only]): which steps
 ## go on which page, read in a moment where the pictures take minutes.
 var dry: bool = false
+## Laying out alone, the window is given a frame each time this many ms have
+## gone on it since the last ([signal laid]): the page editor's, so the page
+## it shows is drawn while the rest are laid out. 0, as a session's and a
+## probe's lay-out, lays every page out without a pause.
+var pace_ms: int = 0
+var _paced_at: int = 0
 var _world: BrickWorld
 ## The page the booklet is laid out on (BookletSheet.of the model).
 var _sheet: BookletSheet = BookletSheet.new()
@@ -329,6 +339,7 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 	var pages: Array[Booklet.Page] = []
 	var decided: int = 0
 	var drawn: int = 0
+	_paced_at = Time.get_ticks_msec()
 	while not layout.done():
 		# The views of the steps the next page may take, a few at a time: the
 		# first page is drawn after its own steps are seen, not the booklet's.
@@ -378,6 +389,17 @@ func _made(world: BrickWorld, scenery: Dictionary, title: String) -> String:
 				await _soon(_draw.bind(entry))
 		for page: Booklet.Page in some if cover != null else []:
 			_soon_then(func() -> void: _emit(Booklet.page_html(page, document)))
+		# Laid out alone, each page said as it is laid, and the window given
+		# a frame now and then ([member pace_ms]): the corner shop's first
+		# page was laid in 60 ms and then waited 600 ms more for the other
+		# 140 steps' pages before the page editor could show it (reds12).
+		if dry:
+			laid.emit(pages)
+			if pace_ms > 0 and Time.get_ticks_msec() - _paced_at >= pace_ms:
+				await get_tree().process_frame
+				_paced_at = Time.get_ticks_msec()
+				if _stopped():
+					return _forget_all()
 	await _soon(Callable(), 1)
 	await _keep_up(0)
 	_lap("steps drawn")
