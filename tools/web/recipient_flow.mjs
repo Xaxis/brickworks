@@ -29,8 +29,11 @@
 // --before: an older build, recorded and pictured only (nothing judged but what it is). Without it, the
 // presses and the events are judged: at most 2 presses from the chat to the copy on the plate, at most 6 to
 // their own link, and each step's event by name. Pictures <side>-<n>-<what>.png and results.json in --out.
-import { cpus, loadavg } from "node:os";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { cpus, loadavg, tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import http from "node:http";
+import https from "node:https";
 import path from "node:path";
 import { clickStill, controlsWith, launch } from "./browser.mjs";
 
@@ -166,21 +169,44 @@ const chatCard = (u, width) => `<!doctype html><meta charset=utf-8><body style="
 // --- 2.-8. The recipient --------------------------------------------------------------------------------
 const webkit = SIDES.includes("phone") ? await launch({ signedOut: true, realCounter: true, engine: "webkit" }) : null;
 
+// On a local relay the parts come from this machine's copy of the bucket, at an http address (relay_server.mjs,
+// storage_mirror.mjs), and the 3D view draws only from an https one (tools/viewer/scene.js sceneShape): a local
+// page's 3D never drew. So the scene's root is put at an https address of this walk's own, a proxy to that copy
+// with a certificate made for the run (the browsers told to take it), as a deployment's CDN answers the bucket;
+// the page's own policy does not name it (bypassCSP: the policy is model_page's check, not this walk's). Routing
+// the parts instead worked in Chromium, but WebKit's route let most of a model's parts go to the network
+// unanswered, and it drew them as boxes. Nothing reaches the bucket itself. A deployment is left as it is.
+const local = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(site);
+let copyAt = "";
+let tls = null;
+if (local) {
+  const dir = mkdtempSync(path.join(tmpdir(), "recipient-tls-"));
+  const made = spawnSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", path.join(dir, "key.pem"),
+    "-out", path.join(dir, "cert.pem"), "-days", "1", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"],
+  { stdio: "ignore", timeout: 60000 });
+  if (made.status === 0) {
+    const server = https.createServer({ key: readFileSync(path.join(dir, "key.pem")), cert: readFileSync(path.join(dir, "cert.pem")) },
+      (asked, answer) => {
+        if (!copyAt) { answer.writeHead(503); answer.end(); return; }
+        http.get(new URL(asked.url, copyAt), (copy) => {
+          answer.writeHead(copy.statusCode || 502, { ...copy.headers, "access-control-allow-origin": "*" });
+          copy.pipe(answer);
+        }).on("error", () => { answer.writeHead(502); answer.end(); });
+      });
+    await new Promise((done) => server.listen(0, "127.0.0.1", done));
+    tls = { server, dir, root: `https://127.0.0.1:${server.address().port}/` };
+  } else {
+    console.log("  --    no certificate made (openssl): the page's 3D cannot draw on this relay");
+  }
+}
+
 async function recipient(side) {
   const phone = side === "phone";
   const browser = phone ? webkit : desk;
-  // On a local relay the parts come from this machine's copy of the bucket, at an http address (relay_server.mjs,
-  // storage_mirror.mjs), and the 3D view draws only from an https one (tools/viewer/scene.js sceneShape): a local
-  // page's 3D never drew. So the scene's root is put at a stand-in https address answered from that copy, as a
-  // deployment's CDN answers it, which the page's own policy does not name (bypassCSP; the policy is model_page's
-  // check, not this walk's). Nothing reaches the bucket itself. A deployment's pages are left as they are.
-  const local = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(site);
   const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-    extraHTTPHeaders: headers, timezoneId: "America/New_York", locale: "en-US", bypassCSP: local,
+    extraHTTPHeaders: headers, timezoneId: "America/New_York", locale: "en-US", bypassCSP: Boolean(tls), ignoreHTTPSErrors: Boolean(tls),
     ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
-  if (local) {
-    const STAND_IN = "https://parts.recipient.test/";
-    let copyAt = "";
+  if (tls) {
     await context.route(/\/(m|library)\/[A-Za-z0-9-]+(?:\/v\/\d+)?\/scene\.json(?:\?|$)/, async (route) => {
       const reply = await route.fetch();
       let body = await reply.text();
@@ -188,19 +214,10 @@ async function recipient(side) {
         const scene = JSON.parse(body);
         if (/^http:\/\/127\.0\.0\.1:\d+\/$/.test(String(scene.root || ""))) {
           copyAt = scene.root;
-          body = JSON.stringify({ ...scene, root: STAND_IN });
+          body = JSON.stringify({ ...scene, root: tls.root });
         }
       } catch { /* not a scene: as it came */ }
       return route.fulfill({ response: reply, body });
-    });
-    await context.route(`${STAND_IN}**`, async (route) => {
-      if (!copyAt) return route.abort();
-      const reply = await route.fetch({ url: route.request().url().replace(STAND_IN, copyAt) });
-      // Its body as fetched, already decoded: no encoding or length of the copy's said again (WebKit decoded a
-      // part's shape twice and drew it as a box).
-      const said = Object.fromEntries(Object.entries(reply.headers())
-        .filter(([name]) => !["content-encoding", "content-length", "transfer-encoding"].includes(name.toLowerCase())));
-      return route.fulfill({ status: reply.status(), body: await reply.body(), headers: { ...said, "access-control-allow-origin": "*" } });
     });
   }
   // A person's browser, not a driven one: the studio keeps a person's build at a pause only when no check drives
@@ -538,6 +555,10 @@ try {
 } finally {
   await desk?.close().catch(() => {});
   await webkit?.close().catch(() => {});
+  if (tls) {
+    tls.server.close();
+    rmSync(tls.dir, { recursive: true, force: true });
+  }
 }
 results.load = `${loadavg()[0].toFixed(0)} on ${cpus().length} cores`;
 writeFileSync(path.join(out, "results.json"), `${JSON.stringify(results, null, 1)}\n`);
