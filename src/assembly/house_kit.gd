@@ -105,10 +105,29 @@ const PLINTH := 2
 const STOREY := 4
 ## A bay between posts at most this wide (lib2's timber bays, a window's).
 const BAY := 4
-## The height a wall is drawn at first: two storeys, beams at 2, 6 and 10.
-const TWO_STOREYS := 11
+## One storey: the plinth, a storey and the head beam (beams at 2 and 6).
+## The least a door (6 courses from the foot) and the course over it stand
+## in, and a window on the storey: the height a wall is drawn at first.
+const ONE_STOREY := PLINTH + STOREY + 1
+## Two storeys, beams at 2, 6 and 10.
+const TWO_STOREYS := PLINTH + 2 * STOREY + 1
+## A room's shorter side from which it stands two storeys high.
+const TWO_STOREYS_FROM := 12
 const LEAST_COURSES := 3
 const MOST_COURSES := 40
+
+
+## How high a room from [param low] to [param high] (cells, corner to
+## corner) is drawn when its height was not chosen: by its footprint, as a
+## house's walls go with its plan. Every first room was 11 bricks whatever
+## its size, an 8 x 6 a chimney 2.2 times taller than deep with its roof a hat
+## on it (uxaudit9 #5). One storey under a shorter side of 12 studs, two from
+## there, so a room is no taller in bricks than its shorter side in studs once
+## it can hold a door: never under one storey, the least a door and a window
+## stand in, as the line after a room tells the next act (HouseTool._lay).
+static func courses_for(low: Vector2i, high: Vector2i) -> int:
+	var shorter: int = mini(absi(high.x - low.x), absi(high.y - low.y)) + 1
+	return TWO_STOREYS if shorter >= TWO_STOREYS_FROM else ONE_STOREY
 
 
 # -- parts in the frame ---------------------------------------------------------
