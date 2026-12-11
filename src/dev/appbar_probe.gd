@@ -48,6 +48,9 @@ var _out: String = ""
 var _diag: bool = false
 var _quick: bool = false
 var _fair: float = 0.0
+## Each case's bar with the chip off ("folds | search | strip"), by its
+## settings and size, to hold the same case with the chip on to it.
+var _without_chip: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -158,8 +161,14 @@ func _layouts(count: int, lang: String, dark: bool, signed: bool, chip: bool) ->
 			_bar.show_claude_tab(["Tab k7qd", Color(0.55, 0.57, 0.6), "Your AI knows this tab as k7qd."])
 		await _resize(size)
 		await _chip(chip)
-		await _measure(size, "%d tab%s %s %s %s %s" % [count, "" if count == 1 else "s", lang,
-			"dark" if dark else "light", "in" if signed else "out", "chip" if chip else "-"])
+		await _settle()
+		# Main may tell the bar its own chip in between (ClaudeTabView.badge,
+		# nobody connected here): asked again, so the chip measured is ours.
+		if chip and _bar.claude_tab_words() != CHIP:
+			await _chip(chip)
+		var case: String = "%d tab%s %s %s %s" % [count, "" if count == 1 else "s", lang,
+			"dark" if dark else "light", "in" if signed else "out"]
+		await _measure(size, case + (" chip" if chip else " -"), "%s %dx%d" % [case, size.x, size.y], chip)
 		if not _out.is_empty() and count == 3 and chip and signed and lang == "en" and size.x in [1400, 1536]:
 			await _shot("appbar_%dx%d_%s" % [size.x, size.y, "dark" if dark else "light"])
 
@@ -176,7 +185,7 @@ func _resize(size: Vector2i) -> void:
 
 
 ## One window size: the bar settled, then the row read.
-func _measure(size: Vector2i, said: String) -> void:
+func _measure(size: Vector2i, said: String, case: String, chip_on: bool) -> void:
 	await _settle()
 	var label: String = "%dx%d %s" % [size.x, size.y, said]
 	var window := Rect2(Vector2.ZERO, root.get_visible_rect().size)
@@ -236,20 +245,16 @@ func _measure(size: Vector2i, said: String) -> void:
 			"" if int(strip["folded"]) == 1 else "s", finder])
 	var chip: String = _bar.claude_tab_words()
 	var chip_said: String = "-" if chip.is_empty() else _chip_state()
-	# The chip yields first: while any of it shows, no tab is in ⌄, the search
-	# gives the tabs nothing, and the app bar holds no fold the window's width
-	# alone does not (Folds.forced).
-	if chip_said in ["words", "dot"]:
-		var forced: Dictionary = (load("res://src/ui/studio/folds.gd") as Script).call("forced", &"app",
-			float(size.x))
-		var beyond: PackedStringArray = []
-		for fold: String in _folds():
-			if not forced.has(StringName(fold)):
-				beyond.append(fold)
-		if int(strip["folded"]) > 0 or int(_bar.get("_finder_gives")) > 0 or not beyond.is_empty():
-			wrong.append("the chip shows its %s while %s" % [chip_said, "a tab is in ⌄" if int(strip["folded"]) > 0
-				else ("the search gives the tabs room" if int(_bar.get("_finder_gives")) > 0
-				else "the bar folds %s" % ",".join(beyond))])
+	# The chip yields first: it takes only what the bar has to spare, so with
+	# it on, the folds, the search and the tabs on the strip are as they are
+	# with it off at the same size (laid out just before).
+	var rest: String = "%s | %s | %s" % [",".join(_folds()), finder, " ".join(_strip_words().split(" "))]
+	if not chip_on:
+		_without_chip[case] = rest
+	elif _without_chip.has(case) and _without_chip[case] != rest:
+		wrong.append("the chip moved the rest of the bar (%s without it, %s with it)" % [_without_chip[case], rest])
+	if chip_on and chip.is_empty():
+		wrong.append("the chip was not shown")
 	var cells: PackedStringArray = []
 	for tab: Dictionary in strip["tabs"]:
 		cells.append(("[%s]" if bool(tab["shown"]) else "%s") % tab["drawn"])

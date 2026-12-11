@@ -891,9 +891,8 @@ func _needs_with(held: Dictionary) -> float:
 			if not plain and not simple and step == 0:
 				wide = history_button.get_combined_minimum_size().x
 		elif control == _claude_tab:
-			# Its least: nothing (_fold_chip). It never folds anything.
-			if _claude_tab.visible:
-				wide = 0.0
+			# Its least: off the row (_fold_chip). It never folds anything.
+			pass
 		elif control == controls:
 			if switched and not one:
 				wide = controls.get_combined_minimum_size().x
@@ -1073,7 +1072,6 @@ func show_claude_tab(said: Array) -> void:
 		return
 	var text: String = str(said[0])
 	var was: bool = _claude_tab.visible
-	_claude_tab.visible = not text.is_empty() and not plain
 	_claude_dot.color = said[1]
 	_claude_words.tooltip_text = str(said[2])
 	if _claude_words.text != text:
@@ -1083,47 +1081,57 @@ func show_claude_tab(said: Array) -> void:
 		# "Claude working · tab k7qd" refitted nothing, and at 1400 the row
 		# wrapped, the account under the mark (shots438).
 		_fit_soon()
+	_claude_tab.visible = _chip_wanted() and _chip_fits > 0
 	_say_chip()
 	if was != _claude_tab.visible:
 		_fit_header.call_deferred()
 
 
+## Whether the chip has words to show, on the studio's bar.
+func _chip_wanted() -> bool:
+	return _claude_words != null and not _claude_words.text.is_empty() and not plain
+
+
+## How much of the chip the row has room for (_fit_mark, _fold_chip).
+var _chip_fits: int = 2
+
+
 ## The chip as the row has room for it (_fit_mark): [param shown] 2 its dot
 ## and words, 1 its dot alone (its words and what they mean its tooltip and
-## its name, still pressed for Account), 0 nothing at all, no room kept.
+## its name, still pressed for Account), 0 off the row, no room kept, not
+## even the row's gap before it.
 func _fold_chip(shown: int) -> void:
+	_chip_fits = shown
 	if _claude_words.visible != (shown >= 2):
 		_claude_words.visible = shown >= 2
-	if _claude_dot.visible != (shown >= 1):
-		_claude_dot.visible = shown >= 1
-	var least: float = CHIP_FOLDED if shown >= 1 else 0.0
-	if not is_equal_approx(_claude_tab.custom_minimum_size.x, least):
-		_claude_tab.custom_minimum_size.x = least
-	_claude_tab.mouse_filter = Control.MOUSE_FILTER_STOP if shown >= 1 else Control.MOUSE_FILTER_IGNORE
+	_claude_tab.visible = _chip_wanted() and shown > 0
 	_say_chip()
 
 
 ## How much of the chip shows now, as [method _fold_chip] takes it.
 func _chip_shown() -> int:
-	return 2 if _claude_words.visible else (1 if _claude_dot.visible else 0)
+	if not _claude_tab.visible:
+		return 0
+	return 2 if _claude_words.visible else 1
 
 
 func _say_chip() -> void:
-	var folded: bool = not _claude_words.visible and _claude_dot.visible
+	var folded: bool = not _claude_words.visible
 	var tip: String = (_claude_words.text + "\n" + _claude_words.tooltip_text).strip_edges() if folded else ""
 	if _claude_tab.tooltip_text != tip:
 		_claude_tab.tooltip_text = tip
-	_claude_tab.accessibility_name = _claude_words.text if _claude_dot.visible else ""
+	_claude_tab.accessibility_name = _claude_words.text
 
 
-## Whether the chip has given way: its dot alone, or nothing (_fold_chip).
+## Whether the chip has given way: its dot alone, or off the row (_fold_chip).
 func chip_folded() -> bool:
-	return _claude_tab != null and _claude_tab.visible and not _claude_words.visible
+	return _claude_tab != null and _chip_wanted() and _chip_shown() < 2
 
 
-## What it says now, for probes.
+## What it says now, for probes and the page: the words Claude's line has
+## for this tab, shown whole, as the dot's tooltip, or (no room) in Account.
 func claude_tab_words() -> String:
-	return _claude_words.text if _claude_tab != null and _claude_tab.visible else ""
+	return _claude_words.text if _claude_tab != null and _chip_wanted() else ""
 
 
 ## The header at the site's size in points (AppHeader), and the mark at
@@ -1443,7 +1451,7 @@ func set_plain(yes: bool) -> void:
 	_show_switch()
 	more.visible = not yes and (menus_shown < _menu_buttons().size() or switch_folded)
 	if _claude_tab != null:
-		_claude_tab.visible = not yes and not _claude_words.text.is_empty()
+		_claude_tab.visible = _chip_wanted() and _chip_fits > 0
 	_fit_soon()
 
 
@@ -1561,8 +1569,9 @@ func _fit_mark() -> void:
 			would = _finder_wide(_finder_step())
 		elif control == history_button:
 			would = history_button.get_combined_minimum_size().x if _history_wanted() else -1.0
-		elif control == _claude_tab and control.visible:
-			would = 0.0
+		elif control == _claude_tab:
+			# Off the row, gap and all: what it may take is decided below.
+			would = -1.0
 		if would >= 0.0:
 			as_if += gap + would
 	# Account's count comes seconds in, signed in, over its corner
@@ -1602,7 +1611,8 @@ func _fit_mark() -> void:
 			var room: float = floorf(row.size.x - as_if - bare) - 2.0 + tabs.shown_without_name()
 			var name_box: float = maxf(DocTabsScript.NAME_LEAST, minf(tabs.name_wants(), NAME_WIDE))
 			var whole: float = tabs.across(INF, name_box)
-			var spare: float = room - whole
+			# The chip takes the row's gap before it as well as its own width.
+			var spare: float = room - whole - float(gap)
 			var chip: int = 2 if spare >= _chip_words_wide() else (1 if spare >= CHIP_FOLDED else 0)
 			var step: int = 0
 			if tabs.count() > 1 and whole > room:
@@ -1612,7 +1622,7 @@ func _fit_mark() -> void:
 			# Nothing to give at a step the folds have the search at already.
 			if step <= _finder_step():
 				step = 0
-			if _claude_tab.visible and _chip_shown() != chip:
+			if _chip_wanted() and _chip_shown() != chip:
 				_fold_chip(chip)
 			if step != _finder_gives:
 				_finder_gives = step
