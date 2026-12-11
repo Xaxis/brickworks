@@ -12,7 +12,9 @@
 ##       device", with Sign in (and Download a copy where the browser would
 ##       not keep the models), and no storage warning; the next save offers
 ##       nothing;
-##   (d) Share, signed out, has one act, Sign in to publish; pressed, the
+##   (d) Share, signed out, makes the link at once with no account (uxfixW:
+##       a link listed nowhere, its first line saying so, Share it its one
+##       act); List it in the gallery: sign in, under the link, pressed, the
 ##       panel goes and the door comes up saying what for and what the
 ##       account gives, with the form and Not now; Not now puts it away and
 ##       Share comes back as it was;
@@ -78,7 +80,12 @@ func _run() -> void:
 		_finish()
 		return
 	_main = load("res://src/main.tscn").instantiate()
-	_main.set("_shared", _fake())
+	# Share with no account (uxfixW) answers a link, as a deployment with
+	# supabase/unlisted_links.sql does.
+	var fake: FakeShared = _fake()
+	fake.unlisted_answer = {"code": 201, "body": {"id": "Pr0beUnl01", "url": "https://brickworks.diy/m/Pr0beUnl01",
+		"name": MODEL, "parts": 8, "updated": false, "listed": false, "unlisted": true, "version": 1, "author": null}}
+	_main.set("_shared", fake)
 	# The door is made as it is for a person (Main._gate_wanted), and the
 	# first screen comes as it does for one (Main._start_wanted).
 	_main.set("gate_for_probe", true)
@@ -233,18 +240,30 @@ func _run() -> void:
 				(more_sheet as Control).call("close")
 				await _settle()
 
-	print("\n(d) Share, signed out: the door")
+	print("\n(d) Share, signed out: a link with no account, and the door under it")
 	_main.call("share_it")
 	await _settle()
 	var share: Control = _main.get("_share_panel")
+	for _n: int in 1200:
+		if share == null or str(share.get("state")) == "published":
+			break
+		await process_frame
+	await _settle()
 	var shown: Dictionary = share.call("controls_by_name") if share != null else {}
-	_check(share != null and share.visible and shown.has("share_sign_in") and not shown.has("share_publish"),
-		"Share has one act, Sign in to publish: %s" % [shown.keys()])
+	var said_share: Dictionary = share.call("page_state") if share != null else {}
+	_check(share != null and share.visible and shown.has("share_unlisted") and not shown.has("share_publish")
+		and not shown.has("share_sign_in") and str(said_share.get("url", "")).ends_with("/m/Pr0beUnl01"),
+		"Share, signed out, made the link at once (uxfixW), its one act Share it: %s, %s" % [shown.keys(),
+			said_share.get("url", "")])
+	_check(str(said_share.get("intro", "")) == "A link anyone with it can open. Not listed anywhere."
+		and shown.has("share_copy_link") and shown.has("share_list_sign_in") and not shown.has("share_list"),
+		"...its first line says so, Copy link beside it, and List it in the gallery: sign in under it: \"%s\""
+			% said_share.get("intro", ""))
 	await _picture("%s_3_share_signed_out.png" % _tag)
-	if not shown.has("share_sign_in"):
+	if not shown.has("share_list_sign_in"):
 		_finish()
 		return
-	await _tap_button(shown["share_sign_in"], gate)
+	await _tap_button(shown["share_list_sign_in"], gate)
 	var said: String = _text_on(gate)
 	_check(gate.visible and not share.visible and said.contains("Sign in to publish")
 		and said.contains("A link anyone can open"),
@@ -258,7 +277,7 @@ func _run() -> void:
 
 	print("\n(e) signed in from the door")
 	shown = share.call("controls_by_name")
-	await _tap_button(shown["share_sign_in"], gate)
+	await _tap_button(shown["share_list_sign_in"], gate)
 	_check(gate.visible, "pressed again, the door is up")
 	account.email = "delivered+trystudio-app@resend.dev"
 	account.user_id = "00000000-0000-4000-8000-0000007a51e0"

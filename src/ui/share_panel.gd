@@ -1875,7 +1875,7 @@ func _door(act: String) -> bool:
 ## under a link the line that asks for it. Signed in, Publish is the one
 ## primary.
 func _signed_out(out: bool) -> void:
-	var guest_now: bool = out and not _guest_closed
+	var guest_now: bool = out and not _guest_closed and not _in_session()
 	_sign_in.visible = out and not guest_now
 	_share_guest.visible = guest_now
 	_share_guest.text = "Share it" if store == null or store.share_id.is_empty() else "Update the link"
@@ -1893,9 +1893,18 @@ func _signed_out(out: bool) -> void:
 
 
 ## Whether Share it makes an unlisted link with no account now: nobody signed
-## in nor being signed in again, on a deployment that has it.
+## in nor being signed in again, on a deployment that has it, and not in a
+## Build together session (whose model is its owner's: a guest there builds
+## and never publishes; Sign in to publish is their door, as before).
 func guest() -> bool:
-	return _wants_sign_in() and not _guest_closed
+	return _wants_sign_in() and not _guest_closed and not _in_session()
+
+
+func _in_session() -> bool:
+	if not together_now.is_valid():
+		return false
+	var now: Variant = together_now.call()
+	return now is Dictionary and bool((now as Dictionary).get("live", false))
 
 
 ## The account's renewal answered while the panel said it waited on it.

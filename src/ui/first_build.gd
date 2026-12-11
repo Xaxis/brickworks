@@ -1058,7 +1058,7 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
 			["first_build_share", _share], ["first_build_back", _back], ["first_build_end", _end_guide],
-			["first_build_go_on", _go_on]]:
+			["first_build_go_on", _go_on], ["first_build_save", _save]]:
 		var button: Button = named[1]
 		# Skip stood down where it cannot keep from the glow is not there.
 		if button.is_visible_in_tree() and (button != _skip or _callout.held_up):

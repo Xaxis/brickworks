@@ -14,7 +14,8 @@
 ##       the frame, the ring clear of the model's room; a picture of the window;
 ##   (e) the house finished by pressing what the card names and the glowing
 ##       ghost alone, in 40 presses or fewer: every part standing, saved as the
-##       person's own by their press of Save, and it is kept as done;
+##       person's own by their press of the Save on the card (uxaudit10 #1),
+##       and it is kept as done;
 ##   (f) --skip: Skip ends it in one press, kept as skipped, and Help, Take
 ##       the tour brings it back.
 ##   (g) --car: Help, Take the tour over the example car untouched: the car
@@ -406,6 +407,17 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 			var box: AABB = guide.target(guide.step_index()).get("box", AABB())
 			var at: Vector2 = camera.unproject_position(box.get_center() + Vector3(0, box.size.y * 0.3, 0))
 			await _click_at(at)
+		elif lesson == "save":
+			# Its Save is on the card, the card's primary (uxaudit10 #1): no ring
+			# far away, the press on the card itself.
+			var save: Control = guide.controls_by_name().get("first_build_save")
+			if save == null:
+				unnamed.append(lesson)
+				await _a_while(30)
+				if unnamed.size() > 4:
+					break
+				continue
+			await _press_now(save)
 		else:
 			var lit: Control = guide.get("lit")
 			if lit == null or not lit.is_visible_in_tree():
