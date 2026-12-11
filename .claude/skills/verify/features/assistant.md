@@ -711,9 +711,12 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   On the shipped Orthanc (9,429 parts) an edit is ~30 s, three checks of
   ten; the next edit reuses what held after the last. `selection_probe` (the
   chip's words, one undo step), `app_tools_probe`, `stress_view_probe` (the
-  context menu's Ask Claude about this…), `mcp_probe`; Ctrl+Shift+K's chip is
-  checked only by `noai_probe`, in no suite list, and the chip's × by none since
-  handbuild_probe's first_timer was retired (12-11). The selection let go
+  context menu's Ask Claude about this…), `mcp_probe`; `palette_probe` opens
+  the chip from the menu on a part ("About 1 selected part"), presses
+  Ctrl+Shift+K on two ("About 2 selected parts") and clicks the chip's ×,
+  which takes it back to the whole model (handbuild_probe's first_timer until
+  12-11, re-homed in reds20; `noai_probe` presses the key with the assistant
+  off and back on). The selection let go
   of while an edit is checked (unfocus: the chip off, Clear, New, an open)
   refuses the edit in words, nothing landed; focus is read afresh after
   every wait (reds14: the castle's check outlasted a nightly's 20 s socket

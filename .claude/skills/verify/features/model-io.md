@@ -1580,7 +1580,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   showing; the words go with the person to the other shelf. Asked 0.35 s after
   the last key, at once when emptied. Ctrl+F (Cmd+F) gives it the keys while
   the library shows (`LibraryDialog._input`), Escape clears it and keeps the
-  keys (`FocusGuard.CLEAR_ON_ESCAPE`; empty, Escape leaves it), Enter opens the
+  keys (`FocusGuard.CLEAR_ON_ESCAPE`; the dialog leaves that Escape to the
+  search, `FocusGuard.clears_on_escape` in `BwDialog._input`: from 12-06 to
+  reds20 the Library went with the words still typed), and empty, Escape
+  puts the Library away as in any dialog's field, Enter opens the
   first found as its Open does (on the phone layout Enter only asks). Words
   that find nothing are said where the covers were (`_none`), with Clear the
   search, "Any theme, year and size" when a filter is chosen, and the other
@@ -1588,11 +1591,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   nothing-found line are polite live regions. The library is in
   `FocusGuard.OVER`, so F6 lands on the search and Tab goes on from it.
 - `library search probe`: `tools/probe.sh library_search_probe` (a window,
-  1400 x 900; serves `tests/fixtures/library` on 8934, so it runs beside
-  `library_probe`'s 8901). Opened empty, the shelf is exactly what
-  `ModelLibrary.search` answers no words; the field above the note, edged,
-  magnifier, named. Ctrl+F, "6056" typed key by key asked once after the
-  pause, Escape clears and the shelf is as before (list, count, page, cards);
+  1400 x 900; serves `tests/fixtures/library` on 8934 or the next free port,
+  so it runs beside `library_probe`'s 8901 and beside another run of itself;
+  the server dies with the run, `setpriv --pdeathsig`, and probe_watch ends
+  what any probe left: reds19's 17 FAILs on pre261 were a dead run's server
+  still on 8934). Opened empty, the shelf is exactly what
+  `ModelLibrary.search` answers no words; the field above the note, edged as
+  the theme filter beside it, magnifier, named. Ctrl+F, "6056" typed key by
+  key asked once after the pause, Escape clears and the shelf is as before
+  (list, count, page, cards), Escape again puts the Library away and File,
+  Library… opens it as it was;
   "house" finds a set and, on Community, Stub Lighthouse; "launch command"
   (theme) and "heidemann" (designer); "town" in Castle says none and "Any
   theme, year and size" brings three back; "zzqx" on both shelves, Clear the
