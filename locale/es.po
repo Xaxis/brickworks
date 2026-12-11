@@ -23621,3 +23621,15 @@ msgstr "Toca la placa base para poner la pieza %s"
 
 msgid "Tap the ground to put the %s down"
 msgstr "Toca el suelo para poner la pieza %s"
+
+msgid "End guide"
+msgstr "Terminar la guía"
+
+msgid "Keep going"
+msgstr "Seguir"
+
+msgid "Back to the part the guide is at"
+msgstr "Volver a la pieza en la que va la guía"
+
+msgid "End the guide? Help, Take the tour brings it back any time."
+msgstr "¿Terminar la guía? Ayuda, Hacer el recorrido la trae de vuelta cuando quieras."

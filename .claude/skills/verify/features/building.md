@@ -2466,14 +2466,23 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the tail reaching all the way). After Skip the card stays `FirstBuild.BACK_MS` (10 s) saying "The guide
   ended here: Help, Take the tour brings it back." with **Bring it back** (`first_build_back`,
   `FirstBuild._resume`: the guide on its model again at the part it was at, Undo's lesson kept, no longer
-  kept as skipped); a part put down, another model or tab, or the time ends it (`_end_back`).
-  `first build probe` checks Skip's distance at every step and, with `--skip`, Bring it back, the step it
-  returns to and the card going when left alone (the lead, 12-11). `first build browser flow` (`tools/web/first_build_flow.mjs
+  kept as skipped); another model or tab, or the time ends it (`_end_back`), and when its time runs out
+  the status line keeps those words 30 s. A part put down meanwhile no longer takes it away (uxaudit9
+  #10: the click the hand was about to make put the brick down and took the offer). Skip asks once
+  (uxaudit9 #10, a walk's click round the card the third time): "End the guide? Help, Take the tour
+  brings it back any time." with **End guide** (`first_build_end`) and **Keep going** (`first_build_go_on`,
+  the card's primary) in its foot, the guide going on under the question (`FirstBuild.asking`, the page's
+  `guide.asking`), which goes with Keep going, the step moving on or `ASK_MS` (12 s).
+  `first build probe` checks Skip's distance at every step and, with `--skip`, the question, Keep going,
+  End guide, a part put down keeping Bring it back, the step it returns to, the card going when left
+  alone and the status line's words after (the lead, 12-11). `first build browser flow` (`tools/web/first_build_flow.mjs
   --url=<relay with --static=build/web> --out=DIR`, preview check `first_build`; `--walk` replays the
   walk's presses for the record) checks a stranger's /app?start at 1024 light and 1440 dark: Part 1 of 8
   beside the glow, two parts each on the glow's middle and the next part's card and glow within 10 s,
-  Skip 80 px or more from the glow at each, then Skip ending it with those words and Bring it back
-  returning it to the part it was at.
+  Skip 80 px or more from the glow at each, then Skip asking, End guide ending it with those words, a
+  part put down where the glow was keeping Bring it back, and Bring it back returning the guide, the
+  next part's card within 10 s of its part put down. Flows that put the guide away press
+  `first_build_skip` then `first_build_end`.
   **Its own tab's** (uxfixN, 12-10, uxaudit7 #2): `FirstBuild._doc` is the document shown as it began
   and its glow lives under that tab's builder; another tab shown (`DocumentManager.active_changed` ->
   `FirstBuild._on_tab`), its card, ring and glow go, that tab's hand is free (`Main._make_document`

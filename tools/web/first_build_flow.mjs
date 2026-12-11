@@ -200,33 +200,50 @@ for (const spec of SIZES) {
     check(`${tag}: Skip stood 80 px or more from the glow at every part (nearest ${Math.round(nearest)} px)`,
       nearest >= 79 && nearest < Infinity);
   }
-  // Skip pressed: ended in one press, the card saying so with Bring it back; pressed, the guide again at the
-  // part it was at (uxaudit8's walk pressed Skip by mistake, and nothing brought it back but Help).
+  // Skip pressed: it asks once, the guide still on under the question (uxaudit9 #10: a hand aiming near the card
+  // pressed it, the third walk to); End guide ends it, the card saying so with Bring it back, which the part put
+  // down next no longer takes away; pressed, the guide again (uxaudit8's walk pressed Skip by mistake, and
+  // nothing brought it back but Help).
   const at = (await v.guide()).step;
   // The hand ready for that part first, as uxaudit9's stranger had it (a white Brick 2×4) when Skip was pressed.
-  if (first) await ready(v, at);
+  const aimed = first ? await ready(v, at) : null;
   if (first && await v.press("first_build_skip", 10)) {
+    const asked = await v.until(v.guide, (g) => g.asking, 10) || await v.guide();
+    const named = await v.controls();
+    check(`${tag}: Skip asks once ("${asked.words}"), the guide still at part ${at}, End guide and Keep going on the card`,
+      asked.asking && asked.step === at && /^End the guide\?/.test(asked.words || "")
+      && Boolean(named.first_build_end) && Boolean(named.first_build_go_on), JSON.stringify(asked));
+    await v.shot("skip_asks");
+    await v.press("first_build_end", 5);
     const ended = await v.until(v.guide, (g) => g.step === 0 && g.back, 10) || await v.guide();
-    check(`${tag}: Skip ends it in one press, kept as skipped, the card saying so with Bring it back ("${ended.words}")`,
+    check(`${tag}: End guide ends it, kept as skipped, the card saying so with Bring it back ("${ended.words}")`,
       ended.step === 0 && ended.kept === "skipped" && ended.back && /guide ended here/i.test(ended.words || ""),
       JSON.stringify(ended));
     await v.shot("skipped");
+    // The click the hand was about to make, where the glow was: the part goes down, and Bring it back stays.
+    const b0 = (await v.state()).bricks || 0;
+    if (aimed && aimed.glow && aimed.glow.w > 0) await v.pressAt({ x: aimed.glow.x, y: aimed.glow.y });
+    const put = await v.until(v.state, (s) => (s.bricks || 0) > b0, 10);
+    const still = await v.guide();
+    check(`${tag}: a part put down after End guide (${b0} -> ${put ? put.bricks : b0} parts): Bring it back still on the card`,
+      Boolean(put) && still.back === true, JSON.stringify(still));
+    await v.shot("part_after_skip");
     if (await v.press("first_build_back", 5)) {
-      const again = await v.until(v.guide, (g) => g.step === at && g.glow && g.glow.w > 0, 10) || await v.guide();
-      check(`${tag}: Bring it back: the guide again at part ${at} with its glow, kept "${again.kept}"`,
-        again.step === at && again.kept === "" && again.glow && again.glow.w > 0, JSON.stringify(again));
+      const again = await v.until(v.guide, (g) => g.step >= at && g.glow && g.glow.w > 0, 10) || await v.guide();
+      check(`${tag}: Bring it back: the guide again (part ${again.step}, was ${at}) with its glow, kept "${again.kept}"`,
+        again.step >= at && again.kept === "" && again.glow && again.glow.w > 0, JSON.stringify(again));
       await v.shot("brought_back");
       // And built on from there (uxaudit9 #1): at 1440 the part put down after Bring it back took the card, the
       // glow and the guide away with nothing said, as uxaudit8 #1's first part had.
-      const g = await ready(v, at);
+      const g = await ready(v, again.step);
       const b1 = (await v.state()).bricks || 0;
       if (g.glow && g.glow.w > 0) await v.pressAt({ x: g.glow.x, y: g.glow.y });
       const down = await v.until(v.state, (s) => (s.bricks || 0) > b1, 10);
       const began = Date.now();
-      const next = down && await v.until(v.guide, (s) => s.step === at + 1 && s.glow && s.glow.w > 0 && s.card && s.card.w > 0, NEXT_S);
+      const next = down && await v.until(v.guide, (s) => s.step === again.step + 1 && s.glow && s.glow.w > 0 && s.card && s.card.w > 0, NEXT_S);
       const now = next || await v.guide();
-      check(`${tag}: after Bring it back, part ${at} goes down on the glow (${b1} -> ${down ? down.bricks : b1} parts) and within `
-        + `${NEXT_S} s the card says Part ${at + 1} of 8 (${((Date.now() - began) / 1000).toFixed(1)} s: step ${now.step}, "${now.words}", `
+      check(`${tag}: after Bring it back, part ${again.step} goes down on the glow (${b1} -> ${down ? down.bricks : b1} parts) and within `
+        + `${NEXT_S} s the card says Part ${again.step + 1} of 8 (${((Date.now() - began) / 1000).toFixed(1)} s: step ${now.step}, "${now.words}", `
         + `kept "${now.kept}")`, Boolean(next), JSON.stringify(now));
       await v.shot("after_back_next_part");
     } else check(`${tag}: Bring it back on the card after Skip`, false);

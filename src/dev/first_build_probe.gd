@@ -246,39 +246,87 @@ func _the_name_shown(shell: Shell) -> void:
 			shown.get_global_rect(), field.get_theme_color("font_color")])
 
 
-## (f) Skip in one press, kept as skipped, the card saying so with Bring it
-## back for FirstBuild.BACK_MS, which puts the guide back at its step (the
-## lead, 12-11: a misclick undone in one press); left alone the card goes;
-## Help, Take the tour again.
+## (f) Skip asks once ("End the guide?", End guide and Keep going): a stray
+## press ends nothing (uxaudit9 #10, a walk's click round the card the third
+## time); Keep going puts the step back. End guide: kept as skipped, the card
+## saying so with Bring it back for FirstBuild.BACK_MS, which a part put down
+## meanwhile no longer takes away (the click a person was about to make took
+## it), and which puts the guide back at its step; left alone the card goes,
+## the status line saying the way back; Help, Take the tour again.
 func _skip_and_back(guide: FirstBuild, shell: Shell) -> void:
 	var at: int = guide.step_index()
 	var card: Control = guide.get("_callout")
 	await _press_now(guide.controls_by_name()["first_build_skip"])
 	await _a_while(10)
 	var named: Dictionary = guide.controls_by_name()
+	_check(guide.is_running() and guide.asking() and str(guide.said().get("words")).begins_with("End the guide?")
+		and named.has("first_build_end") and named.has("first_build_go_on") and not named.has("first_build_skip"),
+		"(f) Skip asks once, the guide still on at its step (%s; \"%s\"; %s)"
+		% [guide.step_name(), guide.said().get("words"), named.keys()])
+	await _settle()
+	await _picture("%s_f0_asked.png" % _tag)
+	if named.has("first_build_go_on"):
+		await _press_now(named["first_build_go_on"])
+		await _a_while(10)
+	_check(guide.is_running() and not guide.asking() and guide.step_index() == at
+		and guide.controls_by_name().has("first_build_skip"),
+		"...Keep going: the step's own words again (\"%s\"), Skip back" % guide.said().get("words"))
+	await _press_now(guide.controls_by_name()["first_build_skip"])
+	await _a_while(10)
+	named = guide.controls_by_name()
+	if named.has("first_build_end"):
+		await _press_now(named["first_build_end"])
+		await _a_while(10)
+	named = guide.controls_by_name()
 	_check(not guide.is_running() and str(ShellPrefs.value("first_build")) == "skipped"
 		and card.visible and named.has("first_build_back"),
-		"(f) Skip ends it in one press, kept as skipped, the card saying so with Bring it back (%s; card %s; %s)"
+		"...End guide ends it, kept as skipped, the card saying so with Bring it back (%s; card %s; %s)"
 		% [ShellPrefs.value("first_build"), card.visible, named.keys()])
 	await _settle()
 	await _picture("%s_f1_skipped.png" % _tag)
+	# The part the hand was about to put down, put down: Bring it back stays.
+	var builder: Builder = _main.get("_builder")
+	var world: BrickWorld = _main.get("_world")
+	var before: int = world.brick_count()
+	var target: Dictionary = guide.target(at)
+	if not target.is_empty():
+		var place: Vector3 = (target["at"] as Transform3D).origin
+		builder.held_part = str(target["part"])
+		builder.update_preview(place + Vector3(0.0, 2000.0, 0.0), Vector3.DOWN)
+		builder.place()
+		await _a_while(10)
+	_check(world.brick_count() > before and card.visible and guide.controls_by_name().has("first_build_back"),
+		"...a part put down meanwhile (%d parts, was %d): Bring it back still there" % [world.brick_count(), before])
+	named = guide.controls_by_name()
 	if named.has("first_build_back"):
 		await _press_now(named["first_build_back"])
 		await _a_while(20)
-	_check(guide.is_running() and guide.step_index() == at and str(ShellPrefs.value("first_build")) == "",
-		"...Bring it back: the guide again at its step (%d, was %d), no longer kept as skipped (\"%s\")"
-		% [guide.step_index(), at, ShellPrefs.value("first_build")])
+	_check(guide.is_running() and str(ShellPrefs.value("first_build")) == "",
+		"...Bring it back: the guide again (at part %d, was %d), no longer kept as skipped (\"%s\")"
+		% [guide.step_index() + 1, at + 1, ShellPrefs.value("first_build")])
 	await _settle()
 	await _picture("%s_f2_brought_back.png" % _tag)
-	# Skipped again and left alone: the card goes after its while.
+	# Skipped again and left alone: the card goes after its while, and the
+	# status line says the way back.
 	await _press_now(guide.controls_by_name()["first_build_skip"])
+	await _a_while(10)
+	await _press_now(guide.controls_by_name()["first_build_end"])
 	var until: int = Time.get_ticks_msec() + FirstBuild.BACK_MS + 1500
 	while Time.get_ticks_msec() < until:
 		await process_frame
 	await _a_while(5)
+	var line: String = str(shell.bar.status_text())
 	_check(not guide.is_running() and not card.visible and not guide.controls_by_name().has("first_build_back"),
 		"...left alone, the card goes after %d s (card %s)" % [FirstBuild.BACK_MS / 1000, card.visible])
+	_check(line.contains("Take the tour brings it back"), "...and the status line says the way back: \"%s\"" % line)
+	await _picture("%s_f3_line.png" % _tag)
 	shell.run("tour")
+	await _a_while(30)
+	# The part put down above is work the tour's new plate asks about first.
+	if not guide.is_running():
+		var asked: BwDialog = BwDialog.newest()
+		if asked != null:
+			asked.close(BwDialog.Result.EXTRA if asked.extra_button().visible else BwDialog.Result.PRIMARY)
 	await _a_while(60)
 	_check(guide.is_running(), "...and Help, Take the tour brings it back (%s)" % guide.step_name())
 

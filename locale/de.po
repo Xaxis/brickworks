@@ -23622,3 +23622,15 @@ msgstr "Tippe auf die Grundplatte, um das Teil %s abzusetzen"
 
 msgid "Tap the ground to put the %s down"
 msgstr "Tippe auf den Boden, um das Teil %s abzusetzen"
+
+msgid "End guide"
+msgstr "Anleitung beenden"
+
+msgid "Keep going"
+msgstr "Weitermachen"
+
+msgid "Back to the part the guide is at"
+msgstr "Zurück zum Teil, bei dem die Anleitung ist"
+
+msgid "End the guide? Help, Take the tour brings it back any time."
+msgstr "Anleitung beenden? Hilfe, Rundgang starten bringt sie jederzeit zurück."
