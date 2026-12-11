@@ -303,9 +303,9 @@ if (app.status !== 200) {
   if (built.status !== 200 || built.headers.get("content-security-policy") !== appCsp) {
     fail(`/b/${sha}/ answered ${built.status}, or with another policy`);
   }
-  // The code pack and what the start reads beside it, the parts after it,
-  // and what is fetched when wanted (tools/web/pck_split.py).
-  for (const file of ["index.pck", "index.data.pck", "index.parts.bin",
+  // The code pack and what the start reads beside it, the code and the parts
+  // after it, and what is fetched when wanted (tools/web/pck_split.py).
+  for (const file of ["index.pck", "index.data.pck", "index.code.bin", "index.parts.bin",
       "index.primitives.bin", "index.hdri.bin", "index.fonts.bin", "version.json"]) {
     const r = await get(`/b/${sha}/${file}`, "HEAD");
     const cache = r.headers.get("cache-control") || "";

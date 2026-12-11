@@ -247,7 +247,25 @@ plan with Claude as the client.
   (`Main.save_booklet_as`, "Fetching the booklet's type…", `_pdf_file`,
   `SeeTools._booklet_page`; `WebPacks.font` names the imported `.fontdata` there).
   Those three are BWP1 bundles written as files under `/packs/<name>/`, since a pack
-  mounted while workers open files is not safe. `window.brickworksPacks`
+  mounted while workers open files is not safe. The scripts no first visit
+  runs before its Welcome (`start_closure.late_code`: every Later class
+  but `START_LATER`'s, and what only they name, minus anything a scene
+  holds or a kept script loads by a path string; 308 files, 2.6 MB brotli
+  of the data pack's 5.9; speed1, 2026-12-11) are `index.code.bin`, the
+  same kind of bundle, fetched by the worker after the data pack and
+  before `index.parts.bin`, and written at `/` where `res://` finds a file
+  no pack holds (Godot reads the file system when the packs miss), with
+  `/packs/code.here`. `Main` waits for it after the data pack
+  (`_start_needs_code`, boot mark `code`) unless the start is a person's
+  plain one (`/app`, `?start`, `--lang`/`--utm_`; not a driven browser
+  without `?start`), and `Later.script`/`script_in_background` call
+  `WebPacks.code_for`, which on the page's thread asks
+  `window.brickworksCodeNow` (a synchronous request the browser answers
+  from the worker's fetch under way) and on a worker waits up to 30 s for
+  it. `tools/web/latecode_flow.mjs` (local only, a throttled local export):
+  the Welcome before the code is written, Ctrl+, (Settings, a late class)
+  opening at once, the worker's copy not written twice, and
+  `/app?assistant=on` waiting for it. `window.brickworksPacks`
   says when each was asked, came and was written; the data pack that
   never comes after three tries stops the start with "Brickworks could
   not fetch its parts catalogue". Before the engine starts: 10.3 MB
@@ -289,7 +307,10 @@ plan with Claude as the client.
   usable (its search and first tile told to the page, and `found`), when the
   build's last byte came (net), the main thread's CPU before then (Chrome's
   ThreadTime, which the load stretches too, if less than the wall clock), and the bytes before it.
-  `--profiles=broadband,slow --warm` for the full table; `--laps` prints
+  `--profiles=broadband,slow --warm` for the full table (and `fast4g`, 9
+  Mbps/150 ms, and `cable`, 50 Mbps/20 ms); `--stranger` times a stranger's
+  first visit (not signed in, `?start`) to the Welcome's doors told, at a
+  desk or with `--phone` (speed1); `--laps` prints
   every `brickworksBoot` mark; `--assistant` opens `/app?assistant=on` and
   counts it usable at the assistant's panel (its brief, or Connect Claude
   or the key field; at 1280 the bin is folded beside it); each median row is followed by the

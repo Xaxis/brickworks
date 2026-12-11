@@ -2686,7 +2686,17 @@ brickworksEngine.ready.then(function (chosen) {
 	// as its files), then /packs/<name>.here, which the app looks for
 	// (WebPacks). What came and when is window.brickworksPacks
 	// (tools/web/load_check.mjs).
-	const PACKS = { data: ".data.pck", primitives: ".primitives.bin", hdri: ".hdri.bin", fonts: ".fonts.bin" };
+	//
+	// The scripts no first visit runs before its Welcome (the assistant, the
+	// booklet's makers, Render...) are index.code.bin, asked for after the
+	// data pack and before the rest of the parts: 2.7 MB (brotli) a
+	// stranger's start waited for in the data pack (speed1, 2026-12-11).
+	// Written as files where res:// finds what no pack has (the engine's
+	// files at /), so nothing is mounted while the app runs; the app waits
+	// for it only when its address opens something (Main._start_needs_code),
+	// and asks for it at once, holding this thread, when one of its classes
+	// is wanted sooner (brickworksCodeNow, below; WebPacks.code_for).
+	const PACKS = { data: ".data.pck", code: ".code.bin", primitives: ".primitives.bin", hdri: ".hdri.bin", fonts: ".fonts.bin" };
 	const packs = window.brickworksPacks = {};
 	const packBytes = {};
 	function packState(name) {
@@ -2700,13 +2710,23 @@ brickworksEngine.ready.then(function (chosen) {
 	// than during it (load250). The app holds a part of them asked for
 	// before they are written in (PartLibrary._later_coming). The worker
 	// fetches what it is given one after another.
+	// One of them may come with memory shared with the page ({ at, bytes,
+	// ctl }): its bytes are copied there too and ctl[0] set to 1 (ctl[1] the
+	// length), or 2 when it failed, so the page's thread can take them while
+	// it holds itself, when no message of ours can reach it (the late code
+	// asked for at once, brickworksCodeNow).
 	const FETCH_IN_A_WORKER = "onmessage = function (event) {"
-		+ " var each = event.data, n = 0;"
+		+ " var each = event.data.each || event.data, shared = event.data.shared || null, n = 0;"
+		+ " function tell(at, state, bytes) { if (!shared || shared.at !== at) return;"
+		+ " var ctl = new Int32Array(shared.ctl);"
+		+ " if (state === 1 && bytes.byteLength <= shared.bytes.byteLength) {"
+		+ " new Uint8Array(shared.bytes).set(new Uint8Array(bytes)); Atomics.store(ctl, 1, bytes.byteLength); }"
+		+ " else state = 2; Atomics.store(ctl, 0, state); }"
 		+ " (function next() { if (n >= each.length) return; var at = n++;"
 		+ " fetch(each[at]).then(function (answer) {"
 		+ " if (!answer.ok) throw new Error('HTTP ' + answer.status); return answer.arrayBuffer(); })"
-		+ ".then(function (bytes) { postMessage({ at: at, bytes: bytes }, [bytes]); },"
-		+ " function (trouble) { postMessage({ at: at, trouble: String(trouble) }); })"
+		+ ".then(function (bytes) { tell(at, 1, bytes); postMessage({ at: at, bytes: bytes }, [bytes]); },"
+		+ " function (trouble) { tell(at, 2, null); postMessage({ at: at, trouble: String(trouble) }); })"
 		+ ".then(next); })(); };";
 	function newFetcher() {
 		try {
@@ -2725,8 +2745,9 @@ brickworksEngine.ready.then(function (chosen) {
 			return answer.arrayBuffer();
 		});
 	}
-	// [addresses], fetched in turn by a worker: a promise for each.
-	function fetchInTurn(addresses) {
+	// [addresses], fetched in turn by a worker: a promise for each. [shared]:
+	// one of them also copied into memory shared with this page (above).
+	function fetchInTurn(addresses, shared) {
 		const worker = fetcher || newFetcher();
 		fetcher = null;
 		if (!worker) return addresses.map(fetchHere);
@@ -2754,7 +2775,8 @@ brickworksEngine.ready.then(function (chosen) {
 			done();
 			settled.forEach(function (one, n) { fetchHere(addresses[n]).then(one.resolve, one.reject); });
 		};
-		worker.postMessage(addresses.map(function (address) { return new URL(address, location.href).href; }));
+		const each = addresses.map(function (address) { return new URL(address, location.href).href; });
+		worker.postMessage(shared ? { each: each, shared: shared } : each);
 		return settled.map(function (one) { return one.promise; });
 	}
 	function fetchBytes(address) {
@@ -2766,16 +2788,33 @@ brickworksEngine.ready.then(function (chosen) {
 	// where it is in the cache: read from there as the page opened, beside
 	// the engine's own files, the engine started 0.3 s later.
 	let startAsked = false;
+	let codeShared = null;
 	function fetchStart() {
 		if (startAsked) return;
 		startAsked = true;
 		if (packs.data) {
+			fetchPack("code", 0);
 			fetchLater(0);
 			return;
 		}
-		const coming = fetchInTurn([GODOT_CONFIG.executable + PACKS.data, LATER_AT]);
+		// The late code's bytes copied into memory this page shares with the
+		// worker as well, so one asked for before its message can be read
+		// waits for this fetch rather than fetching it again (brickworksCodeNow).
+		// Its size is the build's (tools/web/pck_split.py); only where memory
+		// can be shared (cross-origin isolated).
+		const size = Number(GODOT_CONFIG.codeSize) || 0;
+		if (size > 0 && window.crossOriginIsolated === true && typeof SharedArrayBuffer === "function") {
+			try {
+				codeShared = { at: 1, bytes: new SharedArrayBuffer(size), ctl: new SharedArrayBuffer(8) };
+			} catch (e) {
+				codeShared = null;
+			}
+		}
+		const coming = fetchInTurn([GODOT_CONFIG.executable + PACKS.data, GODOT_CONFIG.executable + PACKS.code, LATER_AT],
+			codeShared);
 		fetchPack("data", 0, coming[0]);
-		fetchLater(0, coming[1]);
+		fetchPack("code", 0, coming[1]);
+		fetchLater(0, coming[2]);
 	}
 	function fetchLater(tries, coming) {
 		if (later.asked && !tries && !coming) return;
@@ -2813,17 +2852,73 @@ brickworksEngine.ready.then(function (chosen) {
 	window.brickworksPack = function (name) {
 		if (Object.prototype.hasOwnProperty.call(PACKS, name)) fetchPack(name, 0);
 	};
+	// The late code asked for before it has come (WebPacks.code_for, a class
+	// of Later's wanted in the first seconds on a slow line), this thread held
+	// until it is here, then written in. True once it is. Where the worker
+	// shares its copy (codeShared), its own fetch is waited for: done, or
+	// done the moment it is, though its message cannot reach a thread that
+	// holds itself. Otherwise a request of this thread's own for the same
+	// file. Never before the engine has started: nothing asks before then.
+	const CODE_WAIT_MS = 120000;
+	window.brickworksCodeNow = function () {
+		const state = packState("code");
+		if (state.written) return true;
+		if (!started) return false;
+		if (!packBytes.code && codeShared) {
+			const ctl = new Int32Array(codeShared.ctl);
+			const until = performance.now() + CODE_WAIT_MS;
+			while (Atomics.load(ctl, 0) === 0 && performance.now() < until) { /* the worker's fetch */ }
+			if (Atomics.load(ctl, 0) === 1) {
+				const length = Atomics.load(ctl, 1);
+				const bytes = new Uint8Array(length);
+				bytes.set(new Uint8Array(codeShared.bytes, 0, length));
+				state.came = state.came || performance.now();
+				state.now = performance.now();
+				state.shared = true;
+				packBytes.code = bytes.buffer;
+			}
+		}
+		if (!packBytes.code) {
+			try {
+				const ask = new XMLHttpRequest();
+				ask.open("GET", new URL(GODOT_CONFIG.executable + PACKS.code, location.href).href, false);
+				ask.overrideMimeType("text/plain; charset=x-user-defined");
+				ask.send();
+				if (ask.status !== 200) throw new Error("HTTP " + ask.status);
+				const text = ask.responseText;
+				const bytes = new Uint8Array(text.length);
+				for (let n = 0; n < text.length; n++) bytes[n] = text.charCodeAt(n) & 0xff;
+				state.asked = state.asked || performance.now();
+				state.came = state.came || performance.now();
+				state.now = performance.now();
+				packBytes.code = bytes.buffer;
+			} catch (trouble) {
+				state.failed = String(trouble);
+				return false;
+			}
+		}
+		writePacks();
+		return Boolean(state.written);
+	};
 	function writePacks() {
 		if (!started) return;
 		for (const name of Object.keys(packBytes)) {
 			const bytes = packBytes[name];
 			delete packBytes[name];
 			const state = packs[name];
+			// The late code written already, asked for at once (brickworksCodeNow)
+			// before the worker's copy came.
+			if (state.written) continue;
 			state.began = performance.now();
 			try {
 				if (name === "data") {
 					engine.copyToFS("/packs/index.data.pck", bytes);
 					state.files = 1;
+				} else if (name === "code") {
+					// Each script where res:// finds a file no pack has: the
+					// engine's files from /, as Godot's own pack is read.
+					state.files = writeBundle(bytes, "/");
+					codeShared = null;
 				} else {
 					state.files = writeBundle(bytes, "/packs/" + name + "/");
 				}

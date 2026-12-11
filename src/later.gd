@@ -242,6 +242,9 @@ static func script(name: StringName) -> GDScript:
 	var path: String = PATHS[name]
 	if ResourceLoader.has_cached(path):
 		return load(path)
+	# On the web most of these come after the start (WebPacks.CODE): asked
+	# for sooner, the page brings them now.
+	WebPacks.code_for(path)
 	var started: int = Time.get_ticks_msec()
 	var loaded: GDScript = load(path)
 	_note(name, started)
@@ -259,6 +262,8 @@ static func script_in_background(name: StringName, job: Working.Job) -> GDScript
 	var path: String = PATHS[name]
 	if ResourceLoader.has_cached(path):
 		return load(path)
+	# Written in on this thread first: the worker that compiles it cannot ask.
+	WebPacks.code_for(path)
 	var started: int = Time.get_ticks_msec()
 	if ResourceLoader.load_threaded_request(path, "GDScript") == OK:
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
