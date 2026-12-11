@@ -23574,3 +23574,15 @@ msgstr "Le rendre moins cher change les pièces du modèle : ouvrez le modèle d
 
 msgid "Nothing could be priced at BrickLink just now, so nothing to make cheaper yet: open the list again to ask again"
 msgstr "Rien n'a pu être estimé chez BrickLink pour l'instant, donc rien à rendre moins cher : rouvrez la liste pour redemander"
+
+msgid "Your first part"
+msgstr "Votre première pièce"
+
+msgid "A Brick 2×4 is in your hand: click the baseplate to put it down. Parts has every other part."
+msgstr "Une brique 2×4 est dans votre main : cliquez sur la plaque de base pour la poser. Pièces contient toutes les autres pièces."
+
+msgid "A Brick 2×4 is in your hand: tap the baseplate to put it down. Parts has every other part."
+msgstr "Une brique 2×4 est dans votre main : touchez la plaque de base pour la poser. Pièces contient toutes les autres pièces."
+
+msgid "Put the brick back"
+msgstr "Reposer la brique"

@@ -74,6 +74,8 @@ const PATHS: Dictionary[StringName, String] = {
 	&"StudioStart": "res://src/ui/studio_start.gd",
 	# A first visit's welcome: three doors, building first (firstbuild4).
 	&"FirstWelcome": "res://src/ui/first_welcome.gd",
+	# Its × or a blank plate: a brick in hand and one card (funnel).
+	&"FirstPart": "res://src/ui/first_part.gd",
 	&"PinPlace": "res://src/net/pin_place.gd",
 	# The month's challenge in the studio: its line over the model and its
 	# rules ticked on it.

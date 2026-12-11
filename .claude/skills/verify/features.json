@@ -2036,6 +2036,14 @@
       "tests": []
     },
     {
+      "id": "cli:firstpart probe",
+      "kind": "cli",
+      "entry": "src/dev/firstpart_probe.gd",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh firstpart_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh firstpart_probe   (windowed; a stranger signed out: the welcome's doors told by name; Start from a blank plate and the welcome's x each put a Brick 2x4 in hand with one card over the plate, its x puts it back, a click on the plate's middle puts one part down and the card goes; funnel)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:firststart probe",
       "kind": "cli",
       "entry": "src/dev/firststart_probe.gd",

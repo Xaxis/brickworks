@@ -332,6 +332,14 @@ class Callout extends Control:
 		var inner: float = wide - card.get_theme_stylebox(&"panel").get_minimum_size().x
 		if not is_equal_approx(words.custom_minimum_size.x, inner):
 			words.custom_minimum_size.x = inner
+		# A card not drawn yet: its words measured again at the width they are
+		# laid out at now. Shaped before they had one, a long line was a letter
+		# a line, 1,468 units tall, and the card hid itself as taller than the
+		# room; hidden, nothing drew it to shape them again, so it stayed hidden
+		# for good (FirstPart's 92 letters, funnel 12-10; a label reshapes on
+		# drawing, and its parents keep the height they measured until told).
+		if not is_visible_in_tree():
+			words.update_minimum_size()
 		var made: Vector2 = Vector2(wide, card.get_combined_minimum_size().y)
 		if card.size != made:
 			card.size = made

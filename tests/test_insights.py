@@ -530,6 +530,19 @@ def test_a_persons_save_in_the_studio_is_counted() -> None:
     assert got["first_saves"] == 1, got
 
 
+def test_a_tab_that_keeps_nothing_is_one_visit_a_page() -> None:
+    # One iPad's two studio sessions were 64 visits of 15 s on 12-10 (funnel's
+    # FUNNEL.md): its storage threw, so each beacon made a new visit. Three
+    # beacons of one page are one visit, whether the storage keeps or throws.
+    for how in ("keeps", "throws"):
+        done = subprocess.run(["node", "tests/fixtures/insights/visit_check.mjs", how], cwd=ROOT, capture_output=True,
+                              text=True, timeout=60, stdin=subprocess.DEVNULL)
+        assert done.returncode == 0, done.stderr[-3000:]
+        got = json.loads(done.stdout.strip().splitlines()[-1])
+        assert got["beacons"] == 3, got
+        assert got["visits"] == 1 and got["firsts"] == 1, got
+
+
 def test_every_name_the_studio_tells_the_page_is_kept() -> None:
     # The names a real studio told the page in tools/web/insights_flow.mjs
     # and the server once dropped: keys with spaces, keys picked from a list
@@ -538,7 +551,10 @@ def test_every_name_the_studio_tells_the_page_is_kept() -> None:
     told = ["all_colours", "all_parts", "colour_find", "first_fold", "first_part", "make_part", "new", "new_parts",
             "open", "save", "part_search", "photo_search", "parts_list", "only_made_in_it", "tool_select",
             "offer_close", "offer_show", "palettes", "parts_rail", "properties_rail", "technique_staggered_wall",
-            "tile_picture_#", "motion_pick_#"]  # the page sends a number as #
+            "tile_picture_#", "motion_pick_#",  # the page sends a number as #
+            # A first visit's Welcome: which door it took (funnel, 12-10: named
+            # only where they were made, all three were dropped).
+            "welcome_guide", "welcome_blank", "welcome_open", "welcome_close"]
     # The server's own test (api/_analytics.js nameKnown), families and all.
     script = ("const m = await import(process.argv[1] + '/api/_analytics.js'); const sets = await m.namesKnown();"
               "console.log(JSON.stringify(process.argv.slice(2).filter((n) => !m.nameKnown(sets, 'studio', 'press', n))))")
