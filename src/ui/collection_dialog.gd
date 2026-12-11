@@ -495,6 +495,9 @@ func _loose_row(page: Container) -> void:
 	_loose_colour = OptionButton.new()
 	_loose_colour.add_theme_font_size_override("font_size", 12)
 	_loose_colour.custom_minimum_size = Vector2(170, 0)
+	# Its rows' pictures the colours as they are (ColourFace.MARK): a plain
+	# drop-down tinted "Red"'s chip near black in the light theme.
+	_loose_colour.theme_type_variation = &"ColourOption"
 	_loose_colour.fit_to_longest_item = false
 	_loose_colour.clip_text = true
 	_loose_colour.tooltip_text = "Its colour: the colours the part was made in first"
