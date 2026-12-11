@@ -785,6 +785,27 @@ $GODOT_HEAD_INCLUDE
 		return inset;
 	};
 
+	// -- Words typed as text, not as keys --------------------------------
+	//
+	// Godot hears typing by its keys (a keydown's key) and an IME's words by
+	// their composition, both on its own element (GodotIME's contenteditable
+	// div, focused while a field of the studio's edits). Words a browser puts
+	// in with neither, an insertText (dictation, the emoji picker, a tablet's
+	// keyboard on a desk, and a check's keyboard.type of a letter its layout
+	// lacks), only changed that element, which Godot never reads: German's
+	// "Stabilität prüfen" came into the finder as "Stabilitt prfen" (uxaudit9
+	// #3). Each is handed to Godot as an IME's finished words, as a
+	// composition's end hands them, and the element is left as it was.
+	document.addEventListener("beforeinput", function (event) {
+		const target = event.target;
+		if (!target || !target.classList || !target.classList.contains("ime")) return;
+		if (event.isComposing || !event.data) return;
+		if (event.inputType !== "insertText" && event.inputType !== "insertReplacementText") return;
+		event.preventDefault();
+		target.dispatchEvent(new CompositionEvent("compositionstart", { data: "" }));
+		target.dispatchEvent(new CompositionEvent("compositionend", { data: event.data }));
+	}, true);
+
 	// -- The on-screen keyboard (WebKeyboard, src/ui/web_keyboard.gd) ------
 	//
 	// A browser brings its keyboard up only for an element it types in, and

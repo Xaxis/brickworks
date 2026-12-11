@@ -84,6 +84,10 @@ var _order: Array[String] = []
 var recent: Array[String] = []
 
 static var _apart: RegEx
+static var _accented: RegEx
+## Each text's words as typing compares them (words_of), at most WORDS_KEPT.
+static var _words_made: Dictionary = {}
+const WORDS_KEPT := 6000
 
 
 func _ready() -> void:
@@ -386,7 +390,7 @@ func page_state() -> Dictionary:
 	var room: Rect2 = _room() if is_inside_tree() else Rect2()
 	var over: Rect2 = shell.model_area.get_global_rect() if shell.model_area != null else room
 	return {"open": visible, "typed": _field.text if _field != null else "",
-		"rows": _names.slice(0, 12), "lit": lit,
+		"rows": _names.slice(0, 12), "lit": lit, "foot": _foot.text if _foot != null else "",
 		"why": shell.why_not(lit) if not lit.is_empty() and not lit.begins_with(PART) else "",
 		"rect": [position.x, position.y, size.x, size.y], "room": [room.size.x, room.size.y],
 		"floor": roundi(over.position.y)}
@@ -398,11 +402,28 @@ func controls_by_name() -> Dictionary:
 	return {"palette_field": _field, "palette_rows": _list} if visible else {}
 
 
+## The words of [param text] as typing compares them: lowered, and their
+## accents taken off as the part search takes them (PartWords.plain), so
+## "stabilitat" finds Stabilität prüfen, as a keyboard without umlauts types
+## it, and "écran" and "ecran" are one word (uxaudit9 #3).
 static func words_of(text: String) -> PackedStringArray:
+	# 235 commands' names, menus and tips, in English and in the language,
+	# are compared at every key: each text's words are made once.
+	var known: Variant = _words_made.get(text)
+	if known != null:
+		return known
 	if _apart == null:
 		# Letters of any language: "öffnen", "écran".
 		_apart = RegEx.create_from_string("[^\\p{L}\\p{N}]+")
-	return _apart.sub(text.to_lower(), " ", true).split(" ", false)
+		_accented = RegEx.create_from_string("[^\\x00-\\x7F]")
+	var lowered: String = text.to_lower()
+	if _accented.search(lowered) != null:
+		lowered = PartWords.plain(lowered)
+	var words: PackedStringArray = _apart.sub(lowered, " ", true).split(" ", false)
+	if _words_made.size() >= WORDS_KEPT:
+		_words_made.clear()
+	_words_made[text] = words
+	return words
 
 
 ## A key typed as its keys ("ctrl s", "ctrl+shift+z", "f9") lists its
@@ -494,7 +515,10 @@ func _fill() -> void:
 	_lit = -1
 	_light(0)
 	if _names.is_empty():
-		_foot.text = "No command or part has the words “%s”." % _field.text.strip_edges()
+		# Said in the language, the words as they were typed in its place:
+		# left to the foot's own translation, a typed "Brick" came back
+		# "Stein", and German read the line in English (uxaudit9 #3).
+		_foot.text = atr("No command or part has the words “%s”.") % _field.text.strip_edges()
 	if _filled_to < _names.size():
 		_fill_rest.call_deferred(_fill_round)
 

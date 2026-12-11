@@ -1042,7 +1042,8 @@ func _build_panel() -> void:
 	look_label.theme_type_variation = &"FieldLabel"
 	look_label.text = tr("Style")
 	_wall_box.add_child(look_label)
-	var words: Array = HouseKit.LOOKS.map(func(one: String) -> String: return tr(str(HouseKit.LOOK_WORDS[one])))
+	var words: Array = HouseKit.LOOKS.map(func(one: String) -> String:
+		return tr(str(HouseKit.LOOK_WORDS[one]), HouseKit.LOOK_CONTEXT))
 	_looks = BwSegmented.row_of(_wall_box, words, HouseKit.LOOKS.find(look))
 	for i: int in _looks.size():
 		var chosen: String = HouseKit.LOOKS[i]

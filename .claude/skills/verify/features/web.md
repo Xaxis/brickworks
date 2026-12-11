@@ -3844,6 +3844,18 @@ plan with Claude as the client.
   It refuses a cut whose words in sight (the probe's `texts.json`) show a
   path, the session's names, a form's placeholder or work under way:
   `python3 tools/minitest.py tests/test_hero_capture.py` plants one.
+  Each language's copy plays the studio in its language (uxaudit9 #9: /de
+  played the English studio beside German words): `hero_capture.py
+  --lang=de` plays the plan in a studio started with the app's `--lang=`,
+  into `web/img/hero/de/`, its record under `web/hero/studio.json`'s
+  "languages", refused unless at least 10 of the words it drew were that
+  language's and for that language's own words of work under way;
+  `tools/site_lang.py` (`hero_loop`) points the copy's poster, `#hero-loop`'s
+  `data-loop` (`/img/hero/de/studio`, which `web/landing.js` plays) and
+  its cues at them; `tools/site_shots.sh` takes each language's two cuts
+  too, and `hero_capture.py --check` wants all of them. `hero_check.mjs`
+  opens /de, /fr and /es at 1280 and 390 and fails a poster or a loop not
+  from `/img/hero/<code>/`.
   Check: `node tools/web/hero_check.mjs --dir=web` (or `--dir=OUT
   [--from=<preview>]`, or `--url=<deployment>`) `[--out=DIR]`: at 1280 and
   390, light and dark, the width's poster by the load, the loop after it
@@ -4877,7 +4889,13 @@ plan with Claude as the client.
   you own (`?op=catalog_owned`, signed in, `web/set-page.js`), Open its
   parts in Brickworks (`/app?parts=N`: `cli:set parts probe`), Design with
   these parts (`&assistant=on&brief=`), Build it in 3D and its LDraw
-  model's page, which links back; **Building instructions** on every set
+  model's page, which links back, and its steps on a page of their own as
+  **Step by step in 3D** (`data-steps-page`; a model's page names it so
+  too, `api/share.js` `stepsLink`), so the LEGO Group's are the only thing
+  called instructions (uxaudit9 #8: "Instructions" over "Building
+  instructions", Bauanleitung over Bauanleitungen; `design_flow.mjs
+  --only=setlabels` fails two places a set's side goes sharing a word, at
+  1280 and 390 in English and 1024 in de/fr/es); **Building instructions** on every set
   with parts (sitefixB, `api/_sets.js` `instructionsHtml`,
   `p.set-instructions` after the ways in and the keep bar): lego.com's
   `/service/building-instructions/<digits>` first (left out for a number

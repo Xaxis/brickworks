@@ -1540,10 +1540,12 @@ function madeFact(model) {
 /// read (api/_steps.js), or null where they are not known; [parts] its
 /// parts list (partsOf), or null.
 ///
-/// Instructions beside a page's Build it: its steps on a page of their own
-/// (api/_steps_page.js, pagesteps), [href] in the page's language. The
-/// secondary style: the page's one yellow is its Build it (onecta).
-const stepsLink = (href) => `<a class="cta ghost" href="${escapeHtml(href)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Instructions"))}</a>`;
+/// Step by step in 3D beside a page's Build it: its steps on a page of their
+/// own (api/_steps_page.js, pagesteps), [href] in the page's language, named
+/// as a set's page names them, where "Instructions" are the LEGO Group's
+/// booklets (uxaudit9 #8). The secondary style: the page's one yellow is its
+/// Build it (onecta).
+const stepsLink = (href) => `<a class="cta ghost" href="${escapeHtml(href)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Step by step in 3D"))}</a>`;
 
 /// A set of the LDraw library (api/_library.js setModel, model.library) has
 /// its page made here too (library333): its picture, who modelled it for

@@ -4973,6 +4973,7 @@
         "tests/test_hero_capture.py",
         "tests/test_insights.py",
         "tests/test_plans.py",
+        "tests/test_site_lang.py",
         "tests/test_start_abba.py"
       ]
     },

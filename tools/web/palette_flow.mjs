@@ -173,6 +173,58 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
   await page.keyboard.press("Escape");
   await until(page, async () => !(await box()).open, 10);
 }
+
+// German, at 1024 as uxaudit9 #3 met it: "Stabilität prüfen" typed as a
+// person's text comes whole into the field (keyboard.type sends ä and ü as
+// text, as dictation, an IME and a phone's keyboard do, which never reached
+// Godot's field: "Stabilitt prfen"), and the first row is Check stability;
+// typed without its umlauts it is still found; and the line for nothing
+// found is German.
+{
+  const de = await browser.newPage({ viewport: { width: 1024, height: 768 }, locale: "de-DE" });
+  de.on("pageerror", (error) => thrown.push(`de: ${error}`));
+  await de.goto(`${first}${first.includes("?") ? "&" : "?"}lang=de`, { waitUntil: "domcontentloaded", timeout: 180000 });
+  const deBox = async () => (await de.evaluate(() => window.brickworksState || {})).palette || {};
+  const deUp = await until(de, async () => Boolean((await de.evaluate(() => window.brickworksControls || {})).app_home),
+    START_MS / 1000);
+  if (check("German (?lang=de): the app comes up", deUp)) {
+    const open = async () => {
+      await de.focus("canvas");
+      await de.keyboard.press("Escape");
+      await de.keyboard.press("Control+k");
+      return until(de, async () => (await deBox()).open === true, 20);
+    };
+    check("...Ctrl+K opens the finder", await open());
+    await de.keyboard.type("Stabilität prüfen", { delay: 80 });
+    const whole = await until(de, async () => (await deBox()).typed === "Stabilität prüfen", 10);
+    const found = await deBox();
+    await de.screenshot({ path: `${out}/de_stabilitaet.png` });
+    check(`..."Stabilität prüfen" typed comes whole into the field ("${found.typed}")`, whole);
+    check(`...and its first row is Check stability (${(found.rows || []).slice(0, 3).join(", ") || "nothing"})`,
+      (found.rows || [])[0] === "stability");
+    await de.keyboard.press("Escape");
+    await until(de, async () => !(await deBox()).open, 10);
+    check("...opened again", await open());
+    await de.keyboard.type("stabilitat", { delay: 60 });
+    await until(de, async () => (await deBox()).typed === "stabilitat", 10);
+    await de.waitForTimeout(400);
+    const plain = await deBox();
+    check(`..."stabilitat", no umlaut, finds it too (${(plain.rows || []).slice(0, 3).join(", ") || "nothing"})`,
+      (plain.rows || [])[0] === "stability");
+    await de.keyboard.press("Escape");
+    await until(de, async () => !(await deBox()).open, 10);
+    check("...opened again", await open());
+    await de.keyboard.type("xqzwv", { delay: 60 });
+    await until(de, async () => (await deBox()).typed === "xqzwv", 10);
+    await de.waitForTimeout(400);
+    const none = await deBox();
+    await de.screenshot({ path: `${out}/de_nothing.png` });
+    check(`...nothing found is said in German ("${none.foot || ""}")`,
+      (none.rows || []).length === 0 && /^Kein Befehl/.test(none.foot || "") && (none.foot || "").includes("„xqzwv“"));
+    await de.keyboard.press("Escape");
+  }
+  await de.close();
+}
 check(`no script error thrown${thrown.length ? ": " + thrown.slice(0, 3).join(" | ") : ""}`, thrown.length === 0);
 await browser.close();
 console.log(failed ? `palette flow: ${failed} checks failed` : "palette flow: all checks passed");

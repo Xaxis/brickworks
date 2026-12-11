@@ -88,3 +88,28 @@ def test_a_refusal_names_ten_and_counts_the_rest(tmp_path):
     assert run.returncode != 0
     assert run.stderr.count("refused, desktop's drop, frame") == 10
     assert "and 390 more" in run.stderr and "400 thing(s)" in run.stderr
+
+
+# A loop for a language's copy of the home (uxaudit9 #9: /de played the studio in English).
+SAID_DE = [[n, "Label (de)", f"Wort {n}"] for n in range(12)]
+
+
+def test_a_language_s_loop_must_draw_that_language(tmp_path):
+    wrong = tool().refused(recorded(tmp_path / "en", CLEAN) / "desktop", lang="de")
+    assert any("not in that language" in line for line in wrong), wrong
+    assert tool().refused(recorded(tmp_path / "de", CLEAN + SAID_DE) / "desktop", lang="de") == []
+
+
+def test_a_language_s_own_words_for_work_under_way_are_refused(tmp_path):
+    planted = CLEAN + SAID_DE + [[30, "Label (de)", "„Hütte“ wird gespeichert"]]
+    wrong = tool().refused(recorded(tmp_path, planted) / "desktop", lang="de")
+    assert len(wrong) == 1 and wrong[0].startswith("drop, frame 30: a save at work"), wrong
+
+
+def test_a_language_run_writes_its_own_folder_and_says_its_language(tmp_path):
+    frames = recorded(tmp_path / "frames", CLEAN)
+    run = subprocess.run([sys.executable, str(TOOL), f"--frames={frames}", "--only=desktop", "--lang=de",
+                          f"--out={tmp_path / 'out'}"], capture_output=True, text=True, timeout=120)
+    # Its cut.json says no language: recorded in English, so refused before anything is made.
+    assert run.returncode != 0 and "recorded in en, not de" in run.stderr
+    assert not (tmp_path / "out").exists()
