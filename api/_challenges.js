@@ -569,10 +569,15 @@ export async function challenge(request, response, { origin }) {
   // entries and its stack; no rules, no vote.
   if (asked) {
     const prompt = await orUnknown("prompts", promptAnswer(origin, asked, tests));
-    if (prompt) return response.status(200).json(await withFaces({ ready: true, challenge: null, prompt }));
+    if (prompt) {
+      return response.status(200).json(await withFaces({ ready: true, challenge: null,
+        prompt: worded(prompt, await challengeWords([prompt.id])) }));
+    }
   }
-  // The hub names the week's quick build beside the month's challenge.
-  const week = asked ? null : await orUnknown("prompts", promptNow(origin, tests));
+  // The hub names the week's quick build beside the month's challenge, in
+  // the page's language where it has its words as a challenge does.
+  const now = asked ? null : await orUnknown("prompts", promptNow(origin, tests));
+  const week = now ? worded(now, await challengeWords([now.id])) : now;
   const { ready, page } = await pageOf(tests, asked);
   if (!ready) return response.status(200).json({ ready: false, challenge: null, ...(week ? { prompt_now: week } : {}) });
   if (asked && !page) return response.status(404).json({ error: "There is no challenge at that number to show." });

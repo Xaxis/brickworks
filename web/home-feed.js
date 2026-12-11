@@ -319,8 +319,9 @@ export function challengePostHtml(c, entries = [], week = null) {
 function weekLineHtml(w) {
   if (!w || w.test || !/^[1-9][0-9]{0,15}$/.test(String(w.id)) || !w.title) return "";
   const [before, after = ""] = say("This week’s quick build: {title}").split("{title}");
-  return `<p class="note week-line" id="challenge-week">${escapeHtml(before)}<a id="challenge-week-go" lang="en" `
-    + `href="${langAt()}/challenge?id=${w.id}">${escapeHtml(String(w.title))}</a>${escapeHtml(after)}</p>`;
+  const title = challengeSaid(w, "title");
+  return `<p class="note week-line" id="challenge-week">${escapeHtml(before)}<a id="challenge-week-go"${title.lang} `
+    + `href="${langAt()}/challenge?id=${w.id}">${escapeHtml(title.text)}</a>${escapeHtml(after)}</p>`;
 }
 
 /// The studio itself in the stream: [model] on it, opened in the card on a

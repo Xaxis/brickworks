@@ -129,7 +129,42 @@ revoke all on function public.challenge_words_set(bigint, jsonb) from public, an
 grant execute on function public.challenge_words_set(bigint, jsonb) to service_role;
 
 -- ---------------------------------------------------------------------------
--- The words of the challenge open now and of the next one told.
--- (Pending: their rows as production has them, which this unit may not
--- read; each update below will name its row by id and title and write the
--- new column only while it is null.)
+-- The words of the challenge and the quick builds open now and told next,
+-- as production had them on 2026-12-11 (read-only, the lead's:
+-- bench/results/sitefixA-2026-12-11/LEAD_challenges_prod.json). Each names
+-- its row by id and title and writes the new column only while it is empty,
+-- so it is a no-op on any other row and when applied again. A quick
+-- build's words are its row's (prompt_set; its template model only quotes
+-- them), so these are all there is to say. German says du, French vous and
+-- Spanish tú, as the site's copies do; French keeps a no-break space before
+-- its colons and question marks.
+
+update public.challenges set words = $words${
+  "de": {"title": "Winterdorf",
+         "brief": "Eine Hütte im Schnee, ein Marktstand, ein Teich zum Schlittschuhlaufen, ein Zug durch die Hügel. Bring es zum Leuchten: Transparente Teile werden zu Lampen, Laternen und erleuchteten Fenstern."},
+  "fr": {"title": "Village d’hiver",
+         "brief": "Un chalet sous la neige, un étal de marché, un étang pour patiner, un train à travers les collines. Illuminez-le : les pièces transparentes font des lampes, des lanternes et des fenêtres éclairées."},
+  "es": {"title": "Pueblo de invierno",
+         "brief": "Una cabaña en la nieve, un puesto de mercado, un estanque para patinar, un tren entre las colinas. Ilumínalo: las piezas transparentes sirven de lámparas, farolillos y ventanas iluminadas."}
+}$words$::jsonb
+ where id = 109 and title = 'Winter village' and words is null;
+
+update public.challenges set words = $words${
+  "de": {"title": "Kleine Werkstatt",
+         "brief": "Eine Werkstatt auf einer 8×8-Platte: die Werkbank eines Spielzeugmachers, ein Fahrradständer, ein Roboterlabor. Höchstens 10 Steine hoch: Jeder Beitrag kommt in den Stapel der Woche."},
+  "fr": {"title": "Petit atelier",
+         "brief": "L’atelier de quelqu’un sur une plaque 8×8 : l’établi d’un fabricant de jouets, un support à vélos, un labo de robots. Pas plus de 10 briques de haut : chaque participation rejoint la pile de la semaine."},
+  "es": {"title": "Pequeño taller",
+         "brief": "El taller de alguien sobre una placa de 8×8: el banco de un juguetero, un soporte para bicis, un laboratorio de robots. Como mucho 10 ladrillos de alto: cada participación va a la pila de la semana."}
+}$words$::jsonb
+ where id = 739 and title = 'Tiny workshop' and words is null;
+
+update public.challenges set words = $words${
+  "de": {"title": "Was ist in der Schachtel?",
+         "brief": "Eine Geschenkschachtel auf einer 8×8-Platte, geöffnet, damit man sieht, was drin ist. Höchstens 10 Steine hoch: Jeder Beitrag kommt in den Stapel der Woche."},
+  "fr": {"title": "Qu’y a-t-il dans la boîte ?",
+         "brief": "Une boîte cadeau sur une plaque 8×8, ouverte pour montrer ce qu’elle contient. Pas plus de 10 briques de haut : chaque participation rejoint la pile de la semaine."},
+  "es": {"title": "¿Qué hay en la caja?",
+         "brief": "Una caja de regalo sobre una placa de 8×8, abierta para mostrar lo que hay dentro. Como mucho 10 ladrillos de alto: cada participación va a la pila de la semana."}
+}$words$::jsonb
+ where id = 740 and title = 'What''s in the box' and words is null;

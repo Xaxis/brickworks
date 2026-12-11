@@ -1211,14 +1211,11 @@ function drawWeek(week) {
   $("week").hidden = !week;
   if (!week) return;
   const page = pageOf(week.id);
-  // Its name and brief as Brickworks wrote them, in English on every copy
-  // (a challenge's words are its maker's, as the home's challenge post says
-  // its own: web/home-feed.js, web/landing.js), and marked so.
-  $("week-title").textContent = week.title;
-  $("week-title").lang = "en";
+  // Its name and brief in the page's language where the console gave them
+  // (supabase/challenge_words.sql), else as Brickworks wrote them, marked English.
+  challengeInto($("week-title"), week, "title");
   $("week-title").href = page;
-  $("week-brief").textContent = week.brief;
-  $("week-brief").lang = "en";
+  challengeInto($("week-brief"), week, "brief");
   $("week-days").textContent = say("Until {day}", { day: SHORT.format(startOf(week.ends_on)) });
   $("week-count").textContent = week.entries ? counted(week.entries, "entry", "entries") : say("Be the first to publish one.");
   $("week-start").hidden = !week.start;
@@ -1261,15 +1258,15 @@ function drawPrompt(p) {
   root.dataset.year = "no";
   for (const id of ["winners", "entries", "how", "next", "past", "week", "rules-part", "enter", "enter-note", "again"]) $(id).hidden = true;
   $("crumbs").hidden = false;
-  $("crumb").textContent = p.title;
+  challengeInto($("crumb"), p, "title");
   const status = $("status");
   status.hidden = false;
   status.className = `badge ${open ? "good" : coming ? "accent" : ""}`.trim();
   status.textContent = open ? say("Open") : coming ? say("Opens soon") : say("Ended");
   $("eyebrow").textContent = open ? say("This week’s quick build") : coming ? say("The next quick build") : say("A past quick build");
-  $("title").textContent = p.title;
-  document.title = say("{title} · a Brickworks quick build", { title: p.title });
-  $("brief").textContent = p.brief;
+  const named = challengeInto($("title"), p, "title");
+  document.title = say("{title} · a Brickworks quick build", { title: named });
+  challengeInto($("brief"), p, "brief");
   // The way in: the template, a copy of it in the studio.
   $("start").hidden = !open || !p.start;
   if (p.start) $("start").href = p.start;
@@ -1278,8 +1275,8 @@ function drawPrompt(p) {
   $("to-hub").href = `${langAt()}/challenge${tests ? "?tests=1" : ""}`;
   $("share").hidden = false;
   const at = { from: dayOf(p.starts_on), to: dayOf(p.ends_on) };
-  $("share").onclick = () => openShare(sheetFor({ url: `${location.origin}${pageOf(p.id)}`, name: p.title,
-    text: say("{title}: Brickworks' quick build of the week, {from} to {to}", { title: p.title, ...at }),
+  $("share").onclick = () => openShare(sheetFor({ url: `${location.origin}${pageOf(p.id)}`, name: named,
+    text: say("{title}: Brickworks' quick build of the week, {from} to {to}", { title: named, ...at }),
     about: say("Its link opens this quick build: its brief, its template to start from, and every entry.") }));
   // Where it stands: a countdown to its end, or the days it ran.
   $("clock").hidden = false;

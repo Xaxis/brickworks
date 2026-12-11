@@ -88,6 +88,21 @@ def test_a_copy_weighs_about_what_its_english_page_does() -> None:
     assert not heavy, heavy
 
 
+def test_one_word_changed_letter_for_letter_names_a_new_words_file() -> None:
+    # The file is named by a hash of its bytes (sha256, 10 hex), never by
+    # their count: a fix that swaps a word for one as long would otherwise
+    # leave every browser on the old file for the year it is kept.
+    words = site_lang.table("de")
+    table = site_lang.script_table("de", words)
+    key = next(k for k, v in table.items() if len(v) > 4 and v[-1].isalpha())
+    changed = dict(table, **{key: table[key][:-1] + ("x" if table[key][-1] != "x" else "y")})
+    before = site_lang.words_file("de", table)
+    after = site_lang.words_file("de", changed)
+    assert len(before) == len(after) and before != after
+    assert re.fullmatch(r"/de/words\.js\?v=[0-9a-f]{10}", site_lang.words_at("de", before))
+    assert site_lang.words_at("de", before) != site_lang.words_at("de", after)
+
+
 def test_a_copy_asks_its_language_s_words_by_their_bytes_before_its_scripts() -> None:
     # One file a language, named by a hash of its bytes, which a browser
     # keeps a year (tools/deploy.sh) and the server's pages name alike

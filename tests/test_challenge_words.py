@@ -57,6 +57,31 @@ def test_the_file_only_adds() -> None:
         assert update.startswith("words = ") and "words is null" in update and " title = " in update, update
 
 
+def test_the_challenge_and_the_quick_builds_open_now_are_said_in_each_language() -> None:
+    # As production had them on 2026-12-11 (the lead's read): the month's
+    # challenge and both weekly quick builds, each by id and title, each
+    # language's title and brief within what challenge_words_ok allows.
+    fills = re.findall(r"update public\.challenges set words = \$words\$(.*?)\$words\$::jsonb\s+where id = (\d+) and title = '((?:[^']|'')*)' and words is null;",
+                       SQL, re.S)
+    named = {int(id_): title.replace("''", "'") for _, id_, title in fills}
+    assert named == {109: "Winter village", 739: "Tiny workshop", 740: "What's in the box"}
+    for words, id_, _ in fills:
+        said = json.loads(words)
+        assert set(said) == {"de", "fr", "es"}, id_
+        for code, one in said.items():
+            assert set(one) == {"title", "brief"} and 1 <= len(one["title"].strip()) <= 80 and 1 <= len(one["brief"].strip()) <= 600
+            # French keeps a no-break space before : and ?, as the site's copies do.
+            if code == "fr":
+                assert not re.search(r" [:?]", one["title"] + one["brief"]), (id_, one)
+    # A quick build's words reach its pages too: its own page, the hub's week and the home's line.
+    api = (ROOT / "api/_challenges.js").read_text(encoding="utf-8")
+    assert "prompt: worded(prompt, await challengeWords([prompt.id]))" in api and "worded(now, await challengeWords([now.id]))" in api
+    page = (ROOT / "web/challenge.js").read_text(encoding="utf-8")
+    assert 'challengeInto($("week-title"), week, "title")' in page and 'challengeInto($("title"), p, "title")' in page
+    assert 'const title = challengeSaid(w, "title");' in (ROOT / "web/home-feed.js").read_text(encoding="utf-8")
+    assert "challengeWordsAsked(given.words)" in (ROOT / "api/admin.js").read_text(encoding="utf-8").split("async function setPrompt", 1)[1]
+
+
 def test_a_copy_says_the_challenge_in_its_language_and_marks_english_it_falls_back_to() -> None:
     if shutil.which("node") is None:
         return
