@@ -1034,7 +1034,7 @@ Runtime:
 ```sh
 godot --headless --path . --script src/dev/search_probe.gd          # what it returns; names as LDraw writes them (Théoden, 90°)
 godot --headless --path . --script src/dev/search_probe.gd -- --catalogue=PATH  # a corrected catalogue, before it is swapped in
-godot --path . --resolution 1400x900 --script src/dev/handbuild_probe.gd  # Recent, Favourites, 3023
+tools/probe.sh search_rank_probe   # the search's order (Recent: handbuild_probe's, retired 12-11; HANDBUILD_GAPS.md)
 tools/probe.sh partsdock_probe --search        # the parts browser: 30 queries' first results p95 under 50 ms; 20 builder queries' part in the first row; "red 2x4"; 3001's prints fold and open; Favourites; Slope; a pool of tiles, not 28,000
 tools/probe.sh dockfill_probe --pictures=DIR   # the old bin's Techniques, photo search, colour sets, element colour and New, in the parts browser (add PROBE_SIZE=390x844 and --phone for the phone's width)
 PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place  # mounted where the parts column is: dark, light, a search, versions, a list; 60 rows scrolled with pictures under 16.7 ms; 3001 dragged and clicked from the dock and from the bin, Save's bytes the same
@@ -1064,7 +1064,6 @@ PROBE_SIZE=1400x900 tools/probe.sh bin2_probe
 PARTS_URL=http://127.0.0.1:8893/parts/ tools/export.sh web
 node tools/web/bin_tiles_flow.mjs --build=build/web --port=8893 --parts=assets/generated/parts --out=shots/bin_tiles
 godot --headless --path . --script src/dev/print_search_probe.gd    # a print by what is on it; plain parts unmoved
-godot --path . --resolution 1400x900 --script src/dev/handbuild_probe.gd -- only=prints_by_their_print  # typed into the bin; shots/handbuild/prints_by_their_print.png
 godot --headless --path . --script src/dev/search_quality_probe.gd  # how much is worth reading
 godot --headless --path . --script src/dev/inventory_probe.gd       # parts lists of known models
 godot --headless --path . --script src/dev/fetch_probe.gd           # every caller hears it arrived

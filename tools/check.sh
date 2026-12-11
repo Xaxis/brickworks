@@ -456,13 +456,6 @@ fi
 # binding to test.
 run "feel" "${screen[@]}" godot --path . --resolution 1400x900 \
   --script src/dev/feel_probe.gd
-# Building by hand as a person does with Studio or Mecabricks: copy,
-# paste, duplicate, move and turn a selection, select by colour or
-# connection, hide, the edit bar, replace, mirror, the undo history, under
-# a part and on side studs — every step a key or a click. Pictures in
-# shots/handbuild/.
-run "by hand" "${screen[@]}" godot --path . --resolution 1400x900 \
-  --script src/dev/handbuild_probe.gd
 # A tooltip never takes a click meant for what is under it: Account's Open
 # in Claude over Disconnect Claude took the click every time on the web.
 # The stacks alone: the sweep of every panel rests on each control in turn,

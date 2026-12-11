@@ -125,6 +125,10 @@ var _meet: Button
 var _joint_room: Control
 ## The selection and the model the Hinge's angle was asked for, a frame on.
 var _angle_for: Array = []
+## The selection and model [method _joint_later] last asked about, and the
+## selection the joint row was last shown for.
+var _joint_asked: Array = []
+var _joint_selection: int = -1
 ## The Step's stepper, − Step 5 of 16 +: one box.
 var _stepper: PanelContainer
 var _step: Label
@@ -140,6 +144,11 @@ var _facing: float = 0.0
 var _tilted := Vector2.ZERO
 var _shown_for: String = ""
 var _swatches_for: String = ""
+## Each colour's swatch, made once and kept ([method _lay_row]), the codes of
+## the row for the part now, and the density they were drawn at.
+var _swatch_of: Dictionary = {}
+var _row_codes: Dictionary = {}
+var _swatch_dense: float = -1.0
 ## The colour the Colour row leads with and rings: the selection's own, -1
 ## for several colours.
 var _row_lead: int = -1
@@ -451,6 +460,17 @@ func _notification(what: int) -> void:
 		refresh.call_deferred()
 
 
+## Made ready while the studio is idle (Main._warm_panels), before any click
+## shows it: the row of colours, the Common 20's swatches and their pictures,
+## and every line of it measured once, its words shaped. The first click on a
+## part paid for them (reds18, clickfast).
+func warm() -> void:
+	if shell == null or not is_inside_tree() or not _swatch_of.is_empty():
+		return
+	_lay_row()
+	_column.get_combined_minimum_size()
+
+
 ## Shown again for the selection as it is now, while it is in sight.
 func refresh() -> void:
 	if shell == null or not is_visible_in_tree():
@@ -522,9 +542,14 @@ func refresh() -> void:
 	_note_field.visible = one and pin_note.is_valid()
 	_note_head.visible = _note_field.visible
 	_show_step(first.id if one else 0)
-	# Hinge where the selection hangs from a joint a swing turns it about,
-	# asked as the Hinge tool asks (Builder.hinge_offered); Meet for two.
-	_show_joint(shell.builder.hinge_offered(), ids.size() == 2)
+	# Meet for two at once; Hinge, with its angle, where the selection hangs
+	# from a joint a swing turns it about (Builder.hinge_angle), from the
+	# second frame after ([method _joint_later]). Another selection shows no
+	# Hinge till then; the same one moved or turned keeps what it showed.
+	if shell.builder.selection_revision != _joint_selection:
+		_joint_selection = shell.builder.selection_revision
+		_show_joint(false, ids.size() == 2)
+	_joint_later()
 
 
 ## "− Step 4 + of 12" for the part, once the steps are planned.
@@ -602,9 +627,24 @@ func _show_colour(first: BrickWorld.Brick, codes: Array) -> void:
 	if swatches_for == _swatches_for:
 		return
 	_swatches_for = swatches_for
-	for child: Node in _swatches.get_children():
-		_swatches.remove_child(child)
-		child.queue_free()
+	_row_lead = -1 if mixed else first.color_code
+	_lay_row()
+
+
+## The row of colours for [member _row_lead], each swatch made once a colour
+## and kept: shown, ordered and ringed for the part now. Made again for every
+## part clicked, 21 buttons and their pictures were 1.5 to 3 ms of each click
+## (reds18, clickfast).
+func _lay_row() -> void:
+	var dense: float = Icons.density(self)
+	# Drawn pixel for pixel at the window's density: a window rescaled gets
+	# swatches made at its own.
+	if dense != _swatch_dense:
+		_swatch_dense = dense
+		for child: Node in _swatches.get_children():
+			_swatches.remove_child(child)
+			child.queue_free()
+		_swatch_of.clear()
 	# The app's one row of colours (PartsBin.common_row), as the Parts
 	# panel's: the Common 20 in their order, the selection's own ringed, and
 	# first where it is not among them. It was the colours the part is made
@@ -612,10 +652,16 @@ func _show_colour(first: BrickWorld.Brick, codes: Array) -> void:
 	# sets in two orders up together (uxaudit6 item 8). What the part comes in
 	# leads All colours. Several colours: none ringed, the names on "7
 	# colours" (uxaudit4 item 1).
-	_row_lead = -1 if mixed else first.color_code
+	_row_codes.clear()
 	for code: int in PartsBin.common_row(_row_lead, PartsBin.COMMON.size() + 1):
-		if shell.library.colors.has(code):
-			_swatches.add_child(_swatch(code, code == _row_lead))
+		if not shell.library.colors.has(code):
+			continue
+		_row_codes[code] = true
+		if not _swatch_of.has(code):
+			_swatch_of[code] = _swatch(code, false)
+			_swatches.add_child(_swatch_of[code])
+	for code: int in _swatch_of:
+		(_swatch_of[code] as TextureButton).set_pressed_no_signal(code == _row_lead)
 	_fit_swatches()
 
 
@@ -788,6 +834,38 @@ func _show_joint(hinged: bool, two: bool) -> void:
 		_angle_later()
 
 
+## Whether the selection hangs from a joint, and at what angle, asked from the
+## second frame after what changed: it reads the joints of the parts round it
+## with one another, 3 ms for a part never read and 13 under load, in the
+## click's own frame on
+## 10030-1 (reds18, clickfast), and the frame after a click is still the
+## click's to a person (it outlines the part), as the Inspector's walk keeps
+## out of it.
+func _joint_later() -> void:
+	var asked: Array = [shell.builder.selection_revision, shell.world.revision]
+	if asked == _joint_asked:
+		return
+	_joint_asked = asked
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree() or asked != _joint_asked:
+		return
+	if not is_visible_in_tree() or shell.builder.selection.is_empty():
+		# Asked again when it is shown (refresh).
+		_joint_asked = []
+		return
+	# The joint's angle answers both: none where it hangs from no joint. Asked
+	# whether it hangs (hinge_offered) and then its angle a frame on, the
+	# joints round it were read twice in two frames.
+	var angle: Variant = shell.builder.hinge_angle()
+	if angle != null:
+		_angle_for = asked
+		_hinged = float(angle)
+		_hinge.set_value_no_signal(snappedf(_hinged, 0.01))
+		(_hinge as AxisBox).tidy(false)
+	_show_joint(angle != null, shell.builder.selection.size() == 2)
+
+
 ## The Hinge's angle, a frame after what changed. Worked out in full it reads
 ## the joints of the parts round the selection with one another, 7 to 12 ms
 ## of a click on 10030-1 (Builder.hinge_offered), so never in the click's
@@ -867,7 +945,8 @@ func _pin_note(text: String) -> void:
 func swatches_by_colour() -> Dictionary:
 	var out: Dictionary = {}
 	for swatch: Node in _swatches.get_children():
-		if swatch.has_meta("code") and not swatch.is_queued_for_deletion():
+		if swatch.has_meta("code") and not swatch.is_queued_for_deletion() \
+				and _row_codes.has(int(swatch.get_meta("code"))):
 			out[int(swatch.get_meta("code"))] = swatch
 	return out
 

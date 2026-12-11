@@ -170,6 +170,9 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 		tall: float = 0.0) -> BwDialog:
 	var made: BwDialog = create(host, title_words, "", "", "")
 	made.kept = true
+	# It stands in the window, not under its host, so it goes when its host
+	# is freed ([method _host_freed]).
+	host.tree_exiting.connect(made._host_freed.bind(host))
 	made.width = wide
 	made.height = tall
 	# A panel is a form or a list a person works in: a stray click beside it
@@ -203,6 +206,21 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 	content.minimum_size_changed.connect(made._content_grew)
 	host.get_viewport().add_child(made)
 	return made
+
+
+## A kept panel's [param host] leaving the tree to be freed (it, or a node
+## over it, queued for deletion): the panel goes in the same frame, with all
+## it holds. Added to the window, never to its host, a panel outlived it: the
+## challenge's rules, held over Main's window, read Main's freed world four
+## times a second after a check freed Main (shots438, reds18). A host only
+## moved in the tree keeps its panel.
+func _host_freed(host: Node) -> void:
+	var at: Node = host
+	while at != null:
+		if at.is_queued_for_deletion():
+			queue_free()
+			return
+		at = at.get_parent()
 
 
 ## The scene at [param path], loaded once: opening a dialog loads nothing.
