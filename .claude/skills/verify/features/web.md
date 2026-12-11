@@ -11245,11 +11245,13 @@ visit's Show the assistant waits for another visit while `_copying`.
   a set, over 1,500 parts, reduced motion, save-data, 2G or
   `navigator.webdriver`, so every other flow sees the still picture). In the
   studio the link's copy is kept at each pause after a change
-  (`KeepByName.adopt`, `Main._copy_is_theirs`) and the page is told each step:
-  `brickworks:copy-opened/changed/kept/shared` → `studio.copy_opened`,
-  `studio.copy_changed`, `studio.copy_kept`, `studio.copy_shared`
-  (web/tally.js COPY_ACTS, once a visit each), with `model.make_own` on the
-  page (PAGE_ACTS); all in `api/_loop.js`. Prove it with
+  (`KeepByName.adopt`, `Main._copy_is_theirs`) and the counter is told each
+  step by name, `studio.copy_opened`, `studio.copy_changed`,
+  `studio.copy_kept`, `studio.copy_shared` (`Account.tell_act` pushes to
+  `window.brickworksActs`, kept until web/tally.js loads; STUDIO_ACTS, once a
+  visit each), with `model.make_own` on the page (PAGE_ACTS; pressed before
+  the page's counter loads, carried in sessionStorage to the studio's and
+  counted as the site's); all in `api/_loop.js`. Prove it with
   `heavy bash tools/web/recipient_run.sh PORT OUT` (`.env` sourced, an export
   in build/web or `RELAY_TREE=<checkout>`): a relay with a throwaway links'
   account, a stranger's link by one press of Share signed out, then desk

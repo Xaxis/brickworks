@@ -199,17 +199,18 @@ let lastSent = "";
 let visibleSince = document.visibilityState === "visible" ? Date.now() : 0;
 let secondsHeld = 0;
 
-/// [kind] [name] counted: added up within a beacon (n, and ms for a time).
-function count(kind, name, { n = 1, ms = null, ok = null, digits = false } = {}) {
+/// [kind] [name] counted: added up within a beacon (n, and ms for a time);
+/// [on] the surface it was said on, this page's unless carried from another.
+function count(kind, name, { n = 1, ms = null, ok = null, digits = false, on = surface } = {}) {
   const safe = nameOf(name, digits);
   if (!safe) return;
-  const key = `${kind}|${safe}|${ok}`;
+  const key = `${on}|${kind}|${safe}|${ok}`;
   const had = queue.get(key);
   if (had) {
     had[3] += n;
     if (ms !== null) had[4] = (had[4] || 0) + ms;
   } else {
-    queue.set(key, [surface, kind, safe, n, ms, ok]);
+    queue.set(key, [on, kind, safe, n, ms, ok]);
   }
 }
 
@@ -324,16 +325,19 @@ const KIT_ACTS = ["share.kit_legomoc", "share.kit_lego", "share.kit_instagram", 
 // (web/together-invite.js); and Share your entry, pressed once a model is
 // entered in a challenge (cheers, web/share-sheet.js saidAct).
 // tools/insights_names.py reads PAGE_ACTS.
-// And Make your own version, pressed on a model's page (loop2, web/model-page.js).
+// And Make your own version, pressed on a model's page (loop2,
+// web/model-page.js): pressed before this has loaded there, it is carried to
+// the next page in the tab (CARRIED) and counted as the site's from there.
 const PAGE_ACTS = ["together.invite_open", "together.invite_join", "share.entry", "model.make_own"];
+const CARRIED = "brickworks.acts.carried";
 // The person a shared link reaches, in the studio (loop2): the link's copy on
 // the plate as theirs, its first change, that change kept (by the studio at a
-// pause or by a Save) and their own version shared, each told by the studio
-// (src/main.gd _copy_is_theirs, SharePanel.COPY_SHARED) and counted once a
-// visit, so a visit that landed on /m/:id reads link -> copy -> changed ->
-// kept -> shared. tools/insights_names.py reads COPY_ACTS.
-const COPY_ACTS = [["brickworks:copy-opened", "studio.copy_opened"], ["brickworks:copy-changed", "studio.copy_changed"],
-  ["brickworks:copy-kept", "studio.copy_kept"], ["brickworks:copy-shared", "studio.copy_shared"]];
+// pause or by a Save) and their own version shared, each pushed by the studio
+// to window.brickworksActs (Account.tell_act; Main._copy_is_theirs,
+// SharePanel.COPY_SHARED), kept there until this has loaded, and counted once
+// a visit, so a visit that landed on /m/:id reads link -> copy -> changed ->
+// kept -> shared. tools/insights_names.py reads STUDIO_ACTS.
+const STUDIO_ACTS = ["studio.copy_opened", "studio.copy_changed", "studio.copy_kept", "studio.copy_shared"];
 
 /// The page's own fetch, watched for writes to the site's API: their name
 /// and op, whether they went, never what they sent or got; and the bearer
@@ -472,16 +476,6 @@ function watchStudio() {
     count("act", "studio.kept_by_name");
     acted("act", "studio.kept_by_name");
   });
-  // A link's copy, step by step (COPY_ACTS, loop2): once a visit each.
-  for (const [event, name] of COPY_ACTS) {
-    let told = false;
-    addEventListener(event, () => {
-      if (told) return;
-      told = true;
-      count("act", name);
-      acted("act", name);
-    });
-  }
   // Whether nobody is signed in to the studio (window.brickworksAccount, as
   // Main tells the page): signed out or unreachable, never still checking.
   const guest = () => ["signed_out", "unreachable"].includes(window.brickworksAccount?.state);
@@ -730,16 +724,29 @@ function start() {
       count("act", name, { ok: true });
       acted("act", name);
     });
-    // An act a page says itself (PAGE_ACTS): those said before this loaded,
-    // then each as it is said, by either route.
-    const said = (name) => {
-      if (!PAGE_ACTS.includes(String(name))) return;
-      count("act", String(name), { ok: true });
-      acted("act", String(name));
-    };
-    const early = Array.isArray(window.brickworksActs) ? window.brickworksActs : [];
-    window.brickworksActs = { push: said };
-    early.forEach(said);
+  }
+  // An act a page or the studio says itself (PAGE_ACTS, STUDIO_ACTS): those
+  // said before this loaded, then each as it is said, by either route; the
+  // studio's once a visit.
+  const once = new Set();
+  const said = (name) => {
+    name = String(name);
+    if (!(studio ? STUDIO_ACTS : PAGE_ACTS).includes(name) || once.has(name)) return;
+    if (studio) once.add(name);
+    count("act", name, { ok: true });
+    acted("act", name);
+  };
+  const early = Array.isArray(window.brickworksActs) ? window.brickworksActs : [];
+  window.brickworksActs = { push: said };
+  early.forEach(said);
+  // And one a page in this tab said before this had loaded there, and left
+  // (CARRIED): counted as that page's.
+  try {
+    const carried = sessionStorage.getItem(CARRIED);
+    sessionStorage.removeItem(CARRIED);
+    if (PAGE_ACTS.includes(carried)) count("act", carried, { ok: true, on: "site" });
+  } catch {
+    // A tab that keeps nothing carries nothing.
   }
   setInterval(() => {
     if (queue.size || singles.length || seenNew.length || lastAct !== lastSent) send(false);

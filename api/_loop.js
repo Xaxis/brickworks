@@ -97,7 +97,7 @@ export const LOOP = [
   // loop2 (2026-12-11): the person a shared link reaches. Make your own
   // version pressed on its page, the copy on the studio's plate as theirs,
   // changed, that change kept, and their own version shared (web/tally.js
-  // PAGE_ACTS and COPY_ACTS).
+  // PAGE_ACTS and STUDIO_ACTS).
   ["opened", "site", "act", "model.make_own"],
   ["opened", "studio", "act", "studio.copy_opened"],
   ["changed", "studio", "act", "studio.copy_changed"],

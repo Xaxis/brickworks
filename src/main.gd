@@ -6672,21 +6672,21 @@ func _maybe_copy() -> void:
 ## or made a moment ago and opened again): the studio saved it, so the
 ## studio keeps it at each pause after a change, as a build it kept by a
 ## name (KeepByName.adopt); and the page is told, step by step from here
-## (web/tally.js COPY_ACTS, loop2): opened, its first change, that change
+## (web/tally.js STUDIO_ACTS, loop2): opened, its first change, that change
 ## kept, and their own version shared. Before, a changed copy kept only at a
 ## Save nobody pressed, and nothing counted a link's way to a copy.
 func _copy_is_theirs(kept: String) -> void:
 	_copy_changed = false
 	if _keep_by_name != null:
 		_keep_by_name.call("adopt", _store.model_now(), kept)
-	Account.tell_page(COPY_OPENED)
+	Account.tell_act(COPY_OPENED)
 
 
-## What the page is told of a link's copy (web/tally.js COPY_ACTS; its
+## What the page's counter is told of a link's copy (web/tally.js STUDIO_ACTS; its
 ## share, SharePanel.COPY_SHARED).
-const COPY_OPENED := "brickworks:copy-opened"
-const COPY_CHANGED := "brickworks:copy-changed"
-const COPY_KEPT := "brickworks:copy-kept"
+const COPY_OPENED := "studio.copy_opened"
+const COPY_CHANGED := "studio.copy_changed"
+const COPY_KEPT := "studio.copy_kept"
 ## Whether the copy on the plate was changed since it was made or opened.
 var _copy_changed: bool = false
 
@@ -10423,7 +10423,7 @@ func _build_ui() -> void:
 	# pause or by a Save: told to the page (loop2).
 	_store.saved.connect(func(_name: String) -> void:
 		if _copy_changed and _on_copy():
-			Account.tell_page(COPY_KEPT))
+			Account.tell_act(COPY_KEPT))
 	# A person's unnamed build kept by a name at its first pause, and kept
 	# since at each pause after a change (KeepByName): the first save's
 	# offer above then comes without a Save nobody presses.
@@ -15092,7 +15092,7 @@ func _on_model_edited() -> void:
 	# A link's copy changed by the person a link reached: told once (loop2).
 	if not _copy_changed and _on_copy():
 		_copy_changed = true
-		Account.tell_page(COPY_CHANGED)
+		Account.tell_act(COPY_CHANGED)
 	# A model's own baseplate taken off, or brought back by an undo: the
 	# floor's plate goes back under it, or comes away.
 	if _floor != null and _floor.is_stale():

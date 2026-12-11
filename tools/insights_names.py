@@ -81,8 +81,8 @@ def site_views() -> set[str]:
 
 
 def copy_acts() -> set[str]:
-    """A link's copy in the studio, step by step (web/tally.js COPY_ACTS, loop2)."""
-    found = re.search(r"const COPY_ACTS = \[(.+?)\];", tally_js(), re.S)
+    """A link's copy in the studio, step by step (web/tally.js STUDIO_ACTS, loop2)."""
+    found = re.search(r"const STUDIO_ACTS = \[(.+?)\];", tally_js(), re.S)
     return set(re.findall(r'"(studio\.copy_[a-z_]+)"', found.group(1))) if found else set()
 
 
@@ -266,7 +266,7 @@ def build() -> dict:
             # dropped as unknown until loop1 (2026-12-11).
             # And the studio keeping a person's unnamed build by a name at a
             # pause (src/ui/keep_by_name.gd, loop1). And a link's copy, step
-            # by step, as the studio tells it (web/tally.js COPY_ACTS, loop2).
+            # by step, as the studio tells it (web/tally.js STUDIO_ACTS, loop2).
             "act": sorted(acts() | {"studio.guest_kept", "studio.guest_part", "studio.kept_by_name"} | copy_acts()),
             "part": ["placed"],
             "save": ["model"],

@@ -174,10 +174,26 @@ async function recipient(side) {
     ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
   // A person's browser, not a driven one: the studio keeps a person's build at a pause only when no check drives
   // it (Main.keep_wanted, navigator.webdriver), and counts as it counts a person (web/counting.js). Every beacon
-  // is answered here, so no row is written anywhere.
+  // is kept in the page's own storage as it is sent and answered there, so none is lost to a page going (a
+  // beacon sent as a page unloads is not one Playwright reliably sees) and no row is written anywhere: the
+  // counter's sendBeacon is taken away, so it sends by fetch, whose string body is kept at once.
   await context.addInitScript(() => {
     try { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false, configurable: true }); } catch {}
     try { localStorage.setItem("brickworks.counting.check", "1"); } catch {}
+    try { Object.defineProperty(Navigator.prototype, "sendBeacon", { value: undefined, configurable: true }); } catch {}
+    const fetched = window.fetch;
+    window.fetch = function (input, init) {
+      const url = typeof input === "string" ? input : String(input?.url || input || "");
+      if (/\/api\/plans\?op=tally(?:&|$)/.test(url) && typeof init?.body === "string") {
+        try {
+          const kept = JSON.parse(localStorage.getItem("rf.beacons") || "[]");
+          kept.push(init.body);
+          localStorage.setItem("rf.beacons", JSON.stringify(kept.slice(-300)));
+        } catch {}
+        return Promise.resolve(new Response("{\"ok\":true}", { status: 200, headers: { "content-type": "application/json" } }));
+      }
+      return fetched.apply(this, arguments);
+    };
     let inner;
     Object.defineProperty(window, "brickworksWrote", {
       configurable: true,
@@ -454,13 +470,17 @@ async function recipient(side) {
   // 8. Counted: the beacons, the last as the tab is left.
   await page.evaluate(() => dispatchEvent(new Event("pagehide"))).catch(() => {});
   await page.waitForTimeout(2500);
+  const told = await page.evaluate(() => JSON.parse(localStorage.getItem("rf.beacons") || "[]")).catch(() => []);
+  for (const body of told) {
+    try { beacons.push(JSON.parse(body)); } catch { beacons.push({ unread: String(body).slice(0, 80) }); }
+  }
   const events = [];
   for (const b of beacons) for (const e of b.e || []) events.push(`${e[0]}:${e[1]}:${e[2]}`);
   const landing = beacons.find((b) => b.about?.landing)?.about || {};
   r.events = [...new Set(events)];
   r.landing = { landing: landing.landing, channel: landing.channel, source: landing.source };
   r.errors = errors.slice(0, 5);
-  console.log(`  --    ${beacons.length} beacons (${sent.asked} sent, ${sent.read} answered here); landing ${JSON.stringify(r.landing)}; events: ${r.events.filter((e) => !/:load:|:frame|:control/.test(e)).join(", ")}`);
+  console.log(`  --    ${beacons.length} beacons (${told.length} kept in the page, ${sent.read} reached its network); landing ${JSON.stringify(r.landing)}; events: ${r.events.filter((e) => !/:load:|:frame|:control/.test(e)).join(", ")}`);
   const has = (name) => r.events.includes(name);
   const wanted = ["site:view:/m/:id", "site:act:model.make_own", "studio:act:studio.copy_opened", "studio:act:studio.copy_changed",
     "studio:act:studio.copy_kept", "studio:act:studio.copy_shared"];

@@ -701,6 +701,15 @@ static func tell_page(event: String) -> void:
 		JavaScriptBridge.eval("dispatchEvent(new Event(%s))" % JSON.stringify(event), true)
 
 
+## [param act] told to the page's counter by name (web/tally.js STUDIO_ACTS),
+## kept in window.brickworksActs until the counter has loaded: an event
+## dispatched before then was heard by nobody, and a link's copy, made in the
+## studio's first seconds, went uncounted (loop2).
+static func tell_act(act: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(window.brickworksActs = window.brickworksActs || []).push(%s)" % JSON.stringify(act), true)
+
+
 ## Sign out of this device. This session is revoked with Supabase (other
 ## devices stay signed in), then forgotten here whatever Supabase said:
 ## a sign-out that leaves the token behind because the network was down

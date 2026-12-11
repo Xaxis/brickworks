@@ -243,8 +243,13 @@ guardPhoneOpens();
 studioAhead();
 // Make your own version pressed, counted by name (web/tally.js PAGE_ACTS,
 // loop2): the funnel's step from a link's page to a copy in the studio.
+// Pressed before the counter has loaded here (it loads once the page is
+// idle), carried to the studio's in this tab, which counts it as this page's.
 for (const own of document.querySelectorAll(".model-page .actions a[data-open-copy]")) {
-  own.addEventListener("click", () => (window.brickworksActs ||= []).push("model.make_own"));
+  own.addEventListener("click", () => {
+    if (window.brickworksTallying) (window.brickworksActs ||= []).push("model.make_own");
+    else try { sessionStorage.setItem("brickworks.acts.carried", "model.make_own"); } catch { /* not counted */ }
+  });
 }
 // Change it with your Claude (claudelink), in More: only where this browser
 // turned the assistant on (Settings > Assistant; the owner's rule, 12-06).
@@ -706,19 +711,18 @@ function startPicture(big) {
   }).observe(big);
 }
 
-/// The most parts a model's page turns in 3D on its own: a phone draws one
-/// this size in a few seconds; past it the picture stays until pressed.
-const TURN_MOST = 1500;
-
 /// Whether a shared model's picture ([big]) turns in 3D on its own (loop2):
-/// not a set's (thousands of parts, its own page's ways in), nor for
-/// somebody who asked for less motion or to save data, on a 2G line, or in
-/// a browser a check drives, which opens the 3D itself and times it
-/// (navigator.webdriver, as web/counting.js and the studio's own start).
-function turnsOnItsOwn(big) {
+/// not a set's (thousands of parts, its own page's ways in), nor one over
+/// [most] parts (a phone draws one that size in a few seconds; past it the
+/// picture stays until pressed), nor for somebody who asked for less motion
+/// or to save data, on a 2G line, or in a browser a check drives, which
+/// opens the 3D itself and times it (navigator.webdriver, as
+/// web/counting.js and the studio's own start). Called before the module's
+/// own constants below it are made: it keeps its own.
+function turnsOnItsOwn(big, most = 1500) {
   const line = navigator.connection || {};
   const parts = Number(big.dataset.parts) || 0;
-  return big.dataset.scene.startsWith("/m/") && parts > 0 && parts <= TURN_MOST && navigator.webdriver !== true
+  return big.dataset.scene.startsWith("/m/") && parts > 0 && parts <= most && navigator.webdriver !== true
     && !matchMedia("(prefers-reduced-motion: reduce)").matches && !line.saveData && !/2g/.test(line.effectiveType || "");
 }
 
