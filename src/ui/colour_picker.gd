@@ -140,9 +140,10 @@ func take_first() -> void:
 ## Enter in its search: the first colour the words name taken, and the search
 ## emptied, so the next name typed (Shift+C, then the name) is that name
 ## alone. The picker in the Parts panel stays as a colour is taken, and kept
-## the words: a builder reading colours off a parts list typed "dark gray"
-## after "light grey" and found nothing (reds20). Words that name nothing
-## stay, to be put right.
+## the words: a builder reading colours off a parts list typed dark gray
+## after light grey, read as both, and found nothing (reds20). (Unquoted:
+## tools/insights_names.py reads this file's quoted words as press names.)
+## Words that name nothing stay, to be put right.
 func _entered(_text: String) -> void:
 	if _listed.is_empty():
 		return
