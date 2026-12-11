@@ -266,6 +266,10 @@ signal reveal_ended
 ## before stops its work on hearing it (ModelStore.to_text_paced): its
 ## steps were read from bricks no longer here.
 signal cleared
+## Emitted as [method clear] begins, before anything is taken off: work that
+## reads the model on a worker (a section let go, being checked) is stopped
+## and dropped here first (GrabDrag), never left reading a model being emptied.
+signal clearing
 
 ## Goes up by one with every change to what the model is: a brick added,
 ## removed, moved or recoloured, or the world cleared. Not with what is
@@ -1314,6 +1318,7 @@ func recolor_brick(brick_id: int, color_code: int) -> bool:
 func clear(keep_numbers: bool = false) -> void:
 	if editing == 0 and document != null:
 		ModelDocument.trip_outside(self, "a clear", 0)
+	clearing.emit()
 	_stop_reveal()
 	if keep_numbers:
 		for brick: Brick in _bricks.values():
