@@ -91,8 +91,14 @@ plan with Claude as the client.
   to the profile's `absent` list; name such a class by string
   (`ClassDB.class_exists`, `is_class`), as `mesh_file.gd` does FBX and
   `access_tree.gd` TouchScreenButton, or `--write` the profile again from the
-  engine source and build. Proves it: the export's wasm size line, and a
-  local export's studio (check.mjs, studiostart_flow).
+  engine source and build. The threaded wasm is 4.88 MB brotli (the stock one
+  6.89). Proves it: the export's wasm size line, a local export's studio
+  (check.mjs, studiostart_flow), and the studio's first screen from the stock
+  engine and ours, pixel for pixel, in de/fr/es
+  (bench/results/speed2-2026-12-11/tools/lang_pair.mjs: 0 pixels apart in the
+  bars, the parts column, the status line and the view cube). That picture
+  caught brotli off: the engine's own default font is WOFF2, and the view
+  cube's labels came out as boxes.
   `--unit` (unit_preview.sh's) sets `OC_SIGNING_SECRET`, `OC_CONNECT_KEY`
   (orangecheck Connect's, 2026-10-24), `RESEND_API_KEY` and
   `ANTHROPIC_API_KEY` to nothing for that deployment alone, since it runs
