@@ -8,7 +8,7 @@ nav: Your first model
 description: Put parts down, colour and turn them, make a step, save the model and share it, in about ten minutes.
 ---
 
-This walks through one small model, from an empty baseplate to a link you can send, in about ten minutes. Open [brickworks.diy/app](/app): no account is needed to start. A first visit is welcomed with three ways in: **Build your first model**, **Start from a blank plate** and **Open a file**, with **Simple** or **Full** to build with at its foot. Signed in, on any computer or phone, you are welcomed back instead, by name, with the models kept with your account, the ones you shared, **New model** and **Open…**.
+This walks through one small model, from an empty baseplate to a link you can send, in about ten minutes. Open [brickworks.diy/app](/app): no account is needed to start. A first visit is welcomed with three ways in: **Build your first model**, **Start from a blank plate** and **Open a file**, with **Simple** or **Full** to build with at its foot. Start from a blank plate, or close the welcome with its ×, and a Brick 2×4 is already in your hand, with a card over the baseplate: click the baseplate (tap it on a phone or tablet) to put it down, or pick any other part in **Parts**; the card's × puts the brick back. Signed in, on any computer or phone, you are welcomed back instead, by name, with the models kept with your account, the ones you shared, **New model** and **Open…**.
 
 ![A first visit's welcome over the dimmed studio: three choices, Build your first model, Start from a blank plate and Open a file, and Build with Simple or Full at its foot.](/docs/img/first-model-welcome.webp "A first visit's welcome: build your first model, start on a blank plate, or open a file.")
 
