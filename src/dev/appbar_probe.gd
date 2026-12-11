@@ -17,9 +17,10 @@
 ## dark and light; English and German. Each must keep the bar's row on one
 ## line, every control on it whole and inside the window, none over another,
 ## Share and the account shown, every tab on the strip at its fair least or its
-## whole title, a tab in ⌄ only once the search is its picture alone, and with
-## the chip on, its dot at every width, its words only where nothing else
-## gives way.
+## whole title, a tab in ⌄ only once the search is its picture alone, the
+## menus' words in one Menu before fewer than two tabs stand whole (and only
+## once the search is its picture), and with the chip on, its dot at every
+## width, its words only where nothing else gives way.
 ##
 ##   godot --path . --resolution 1920x1080 --script src/dev/appbar_probe.gd -- [--pictures=DIR] [--diag] [--quick]
 ##   PROBE_SIZE=1920x1080 tools/probe.sh appbar_probe --pictures=DIR
@@ -249,6 +250,20 @@ func _measure(size: Vector2i, said: String, chip_on: bool) -> void:
 	if int(strip["folded"]) > 0 and finder != "icon":
 		wrong.append("%d tab%s in ⌄ while the search is \"%s\"" % [strip["folded"],
 			"" if int(strip["folded"]) == 1 else "s", finder])
+	# The menus' words fold into one Menu before fewer than two tabs stand
+	# whole, and only after the search is its picture (the lead, 12-11).
+	var folds_now: PackedStringArray = _folds()
+	var whole_tabs: int = 0
+	for tab: Dictionary in strip["tabs"]:
+		if bool(tab["shown"]) or float(tab["given"]) + 0.5 >= float(tab["natural"]):
+			whole_tabs += 1
+	var tab_count: int = (strip["tabs"] as Array).size() + int(strip["folded"])
+	if tab_count >= 2 and whole_tabs < 2 and not folds_now.has("menus_one"):
+		wrong.append("%d whole tab%s while the menus keep their words" % [whole_tabs, "" if whole_tabs == 1 else "s"])
+	var own: Variant = _bar.get("_own_folds")
+	if own is Dictionary and folds_now.has("menus_one") and not (own as Dictionary).has(&"menus_one") \
+			and finder != "icon":
+		wrong.append("the menus fold for the tabs while the search is \"%s\"" % finder)
 	var chip: String = _bar.claude_tab_words()
 	var chip_said: String = "-" if chip.is_empty() else _chip_state()
 	# The chip: its dot at every width while it is on (whoever has Claude
