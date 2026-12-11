@@ -2081,7 +2081,13 @@ picture the assistant is shown.
   shopkeeper and two stacked 1×1 plates: its 37 hidden to 0, and the owl's 3,
   reds14). The shop's two crowded steps then split by hand, floor, figure, the
   rest, and the shop's interior by level: 132 steps, at most 12 parts a step,
-  Tested (`step_support_probe -- --only=corner_shop --tested`). An author's steps (`AUTHORED_STEPS`) open as the
+  Tested (`step_support_probe -- --only=corner_shop --tested`). `RESTEP_STANDS=1`
+  first lets a section that hangs past where its joint lets go wait for the
+  step that ties it (`_stand_up`: its parts put on from the first step it
+  gives to the last go to the step after, with its tie), then asks the
+  share's Tested: the barn owl's two side sections hung from a 2×2 by one
+  1×1's stud at its steps 43 to 52 until plates at 52 and 53 tied them; 30
+  lines moved, 129 steps, Tested (reds15). An author's steps (`AUTHORED_STEPS`) open as the
   author's, not as `steps_own`. `Instructions.plan(...,
   authored=true)` groups by those steps (`_authored_plan`; on Timeline and a
   share, `plan_paced`, what holds what is read a slice at a time, as for a

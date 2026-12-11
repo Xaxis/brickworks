@@ -33,6 +33,9 @@
 ##
 ##   RESTEP_OUT=DIR godot --headless --path . --script src/dev/restep_probe.gd
 ##   RESTEP_FILES=res://a.ldr,res://b.ldr  those, not the three
+##   RESTEP_STANDS=1  first, each section that hangs past where its joint
+##                    lets go waits for the step that ties it ([method _stand_up]),
+##                    and the share's Tested must say it stands at every step
 extends SceneTree
 
 const FILES: Array = ["res://models/castle.ldr", "res://tools/web/gallery_seeds/potted_cactus.ldr",
@@ -100,6 +103,9 @@ func _restep(path: String, into: String) -> void:
 		% [path, first["floats"].size(), first["hidden"].size(), shared[0], shared[1]],
 		first["floats"].size() == shared[0] and first["hidden"].size() == shared[1])
 	var now: Dictionary = first
+	var stands: bool = OS.get_environment("RESTEP_STANDS") == "1"
+	if stands:
+		now = await _stand_up(file)
 	var left: Dictionary = {}           # line -> why it stays where it was
 	var passes: int = 0
 	while passes < PASSES:
@@ -208,10 +214,109 @@ func _restep(path: String, into: String) -> void:
 	var others: Array = Restepped.other_changes(text, made)
 	_check("%s: every other line the file's, in its section (%d changed: %s)" % [path, others.size(),
 		others.slice(0, 3)], others.is_empty())
+	if stands:
+		var tested: Dictionary = (await SharedPages.attach_tested(made, _library, _store))["tested"]
+		var stand: Dictionary = (tested.get("tests", {}) as Dictionary).get("stands", {})
+		_check("%s: the share's Tested says it stands at every step (%s); Tested: %s" % [path,
+			stand.get("why", "not tested"), Tested.words(tested) if tested.has("tests") else "not tested"],
+			bool(stand.get("ok", false)))
 	var written: FileAccess = FileAccess.open(into, FileAccess.WRITE)
 	written.store_string(made)
 	written.close()
 	await _reopened(path, into, made, now)
+
+
+## A section that hangs past where its joint lets go at some steps, until a
+## later step ties it to the rest (RESTEP_STANDS): the barn owl's side
+## sections hung from a 2 x 2 by one 1 x 1's stud through its steps 43 to 52,
+## 35 to 45 g, until plates at its steps 52 and 53 tied them in. Each such
+## joint's section, as it stands at the last step it gives, has the parts
+## put on it from the first step it gives to that last one moved on to the
+## step after, which ties it: it goes on whole, with its tie, as a booklet
+## puts a section on when it is ready. Nothing else is joined to those parts
+## but through the section, so nothing else waits for them. A joint whose two
+## parts are joined another way too (no section comes away there alone) is
+## left, said. Moved only later, in its own section's steps; a round more
+## while a move leaves another joint giving, each joint tried once. The
+## measure of [param file] as it is left.
+func _stand_up(file: Restepped) -> Dictionary:
+	var tried: Dictionary = {}          # "beyond:held" -> true
+	var measured: Dictionary = await _measure(file.text(), false, true)
+	for round: int in 12:
+		var gives: Array = measured["gives"]
+		if gives.is_empty():
+			print("  stands: every step stands")
+			break
+		# Each joint: the first and last steps it gives at, its section at the last.
+		var joints: Dictionary = {}
+		var order: Array = []
+		for one: Array in gives:
+			var key: String = "%d:%d" % [int(one[1]), int(one[2])]
+			if not joints.has(key):
+				joints[key] = {"first": int(one[0]), "last": int(one[0]), "past": one[3],
+					"beyond": int(one[1]), "held": int(one[2])}
+				order.append(key)
+			else:
+				joints[key]["last"] = int(one[0])
+				joints[key]["past"] = one[3]
+		var moved: int = 0
+		for key: String in order:
+			if tried.has(key):
+				continue
+			tried[key] = true
+			var joint: Dictionary = joints[key]
+			var past: PackedInt64Array = joint["past"]
+			var beyond_line: int = _at_depth(measured, int(joint["beyond"]), 0, file)
+			var held_line: int = _at_depth(measured, int(joint["held"]), 0, file)
+			var said: String = "joint of line %d (%s) and line %d (%s), giving at steps %d to %d, %d parts past it" % [
+				beyond_line + 1, file.lines[beyond_line].strip_edges() if beyond_line >= 0 else "?",
+				held_line + 1, file.lines[held_line].strip_edges() if held_line >= 0 else "?",
+				int(joint["first"]), int(joint["last"]), past.size()]
+			if past.is_empty():
+				print("  stands: %s: joined another way too, left" % said)
+				continue
+			var from: int = _block_of_step(measured, int(joint["first"]), file)
+			var upto: int = _block_of_step(measured, int(joint["last"]), file)
+			var to: int = _block_of_step(measured, int(joint["last"]) + 1, file)
+			if from < 0 or upto < 0 or to <= upto:
+				print("  stands: %s: no later step ties it (%d, %d, %d), left" % [said, from, upto, to])
+				continue
+			var lines: Array = []
+			for id: int in past:
+				var line: int = _at_depth(measured, id, 0, file)
+				if line >= 0 and file.block.has(line) and int(file.block[line]) >= from \
+						and int(file.block[line]) <= upto:
+					lines.append(line)
+			lines.sort()
+			for line: int in lines:
+				file.later(line, to)
+			moved += lines.size()
+			print("  stands: %s: %d of its lines to step %d, with what ties it: %s" % [said, lines.size(), to + 1,
+				", ".join(lines.map(func(n: int) -> String: return str(n + 1)))])
+			# One joint a round: what moved changes every later step's weighing.
+			break
+		if moved == 0:
+			break
+		measured = await _measure(file.text(), false, true)
+		print("  stands round %d: %d lines moved, now %d joints give, %d in the air, %d hidden" % [round + 1,
+			moved, (measured["gives"] as Array).size(), (measured["floats"] as Array).size(),
+			(measured["hidden"] as Array).size()])
+	for one: Array in (measured["gives"] as Array).slice(0, 12):
+		var line: int = _at_depth(measured, int(one[1]), 0, file)
+		print("    still gives: step %d, line %d (%s), %d past it" % [int(one[0]), line + 1,
+			file.lines[line].strip_edges() if line >= 0 else "?", (one[3] as PackedInt64Array).size()])
+	return measured
+
+
+## The block (its section's step, from 0) the model's step [param number]
+## puts its parts down in, as the file has them now; -1 for none.
+static func _block_of_step(measured: Dictionary, number: int, file: Restepped) -> int:
+	for entry: Array in (measured["took"] as Dictionary).get(number, []):
+		for id: int in (entry[1] as PackedInt64Array):
+			var line: int = _at_depth(measured, id, 0, file)
+			if line >= 0 and file.block.has(line):
+				return int(file.block[line])
+	return -1
 
 
 ## Each part (or copy) the steps test finds hidden behind what its section
@@ -437,8 +542,9 @@ func _reopened(path: String, into: String, made: String, measured: Dictionary) -
 ## planned and built as the steps test builds them (Tested.check): {"floats",
 ## "hidden": [step number, id], "origin": id -> the lines placing it
 ## (Placement.origin), "took": step number -> [[section, ids]...], "plan":
-## each step's origins}.
-func _measure(text: String, with_needs: bool = false) -> Dictionary:
+## each step's origins, "gives": with [param with_stands], every joint past
+## where it lets go at each step ([method _weigh_step])}.
+func _measure(text: String, with_needs: bool = false, with_stands: bool = false) -> Dictionary:
 	var model: LdrModel = LdrModel.parse(text, "model")
 	var world := BrickWorld.new()
 	world.library = _library
@@ -493,6 +599,11 @@ func _measure(text: String, with_needs: bool = false) -> Dictionary:
 	var test := Tested.Steps.new(by_id, holding, _library)
 	var took: Dictionary = {}
 	var plan: Array = []
+	# The build so far weighed after each step as Tested.check weighs it
+	# (RESTEP_STANDS): every joint past where it lets go, not only the first.
+	var weighing: Tested.Weighing = Tested.Weighing.new(_library, lattice, holding["contacts"], by_id,
+		holding["links"]) if with_stands else null
+	var gives: Array = []
 	for step: Instructions.Step in steps:
 		plan.append(_origins(step, func(id: int) -> String: return str(origin.get(id, "?"))))
 		var things: Array = test.things_of(step)
@@ -503,7 +614,9 @@ func _measure(text: String, with_needs: bool = false) -> Dictionary:
 			took[step.number] = []
 		for thing: PackedInt64Array in things:
 			(took[step.number] as Array).append([section, thing])
-		test.take(step, things)
+		var new_ids: Array[int] = test.take(step, things)
+		if weighing != null and not step.in_callout():
+			_weigh_step(weighing, new_ids, step.number, gives)
 	test.finish()
 	# What each part rests on, as the planner reads it and step_support_probe
 	# judges a step by (Node2.boxed, and the parts whose studs carry it): a
@@ -548,7 +661,49 @@ func _measure(text: String, with_needs: bool = false) -> Dictionary:
 			needs[id] = mine
 	world.queue_free()
 	return {"floats": test.floating, "hidden": test.hidden, "origin": origin, "took": took,
-		"plan": plan, "near": holding["near"], "needs": needs}
+		"plan": plan, "near": holding["near"], "needs": needs, "gives": gives}
+
+
+## [param ids] put on at step [param number] and the build so far weighed, as
+## Tested._weighed weighs it, each joint past where it lets go added to
+## [param gives] as [step number, the part past it, the part it is held by,
+## every part past it]: what is joined to that part, as the build stands,
+## other than through that joint (empty where the two are joined another way
+## too, so nothing would come away there alone).
+static func _weigh_step(weighing: Tested.Weighing, ids: Array[int], number: int, gives: Array) -> void:
+	if ids.is_empty():
+		return
+	var report: Dictionary = weighing.add(ids)
+	if report["empty"]:
+		return
+	var joints: Array = report["joints"]
+	if float(report["margin"]) < 0.0:
+		var settled: Dictionary = weighing.settle()
+		joints = [] if settled["gave"] == null else [settled["gave"]]
+		if not bool((settled["fell"] as Dictionary)["rests"]) and joints.is_empty():
+			gives.append([number, 0, 0, PackedInt64Array()])
+	for one: Balance.JointLoad in joints:
+		if one.moment > one.ultimate:
+			gives.append([number, one.beyond, one.held_by, _past(weighing, one.beyond, one.held_by)])
+
+
+## The parts put on so far joined to [param beyond] other than through its
+## joint with [param held_by]; empty where they reach [param held_by] anyway.
+static func _past(weighing: Tested.Weighing, beyond: int, held_by: int) -> PackedInt64Array:
+	var seen: Dictionary = {beyond: true}
+	var queue: Array = [beyond]
+	while not queue.is_empty():
+		var here: int = queue.pop_back()
+		for other: int in (weighing._adjacent.get(here, []) as Array):
+			if seen.has(other) or not weighing.placed.has(other):
+				continue
+			if other == held_by:
+				if here == beyond:
+					continue
+				return PackedInt64Array()
+			seen[other] = true
+			queue.append(other)
+	return PackedInt64Array(seen.keys())
 
 
 ## The line in the file of what step [param number] put down in the air

@@ -37,7 +37,7 @@ const M = [
     { tested: true, made_with: "hand", builds: 11, likes: 31, remixes: 1, comments: 4 }],
   ["DocsFire01", "station", "Fire station", 535, 120, "town", ["fire", "station", "town"],
     { tested: true, made_with: "assistant", builds: 9, likes: 19, remixes: 1, comments: 2 }],
-  ["DocsOwl001", "barn_owl", "Barn owl", 1032, 130, "nature", ["owl", "bird", "animal"],
+  ["DocsOwl001", "barn_owl", "Barn owl", 1032, 129, "nature", ["owl", "bird", "animal"],
     { tested: false, made_with: "assistant", builds: 7, likes: 27, comments: 1 }],
   ["DocsRckt01", "three_core_rocket", "Three-core rocket", 353, 65, "space", ["rocket", "space"],
     { tested: true, made_with: "assistant", builds: 6, likes: 15, remixes: 1 }],
