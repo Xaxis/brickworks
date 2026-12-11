@@ -41,6 +41,9 @@ var shell: Shell
 var _callout: FirstBuild.Callout
 var _close: Button
 var _shown: bool = false
+## The box on the screen the tail points at, and the frames that placed the card.
+var _aim: Rect2 = Rect2()
+var _placed: int = 0
 
 
 func _ready() -> void:
@@ -87,6 +90,13 @@ func is_shown() -> bool:
 	return _shown
 
 
+## What a check reads: whether it is up, the card's box and side, the box on
+## the screen its tail points at, and how many frames placed it.
+func page_state() -> Dictionary:
+	return {"shown": _shown, "visible": _callout.visible, "card": _callout.drawn_rect(), "side": _callout.side,
+		"squeezed": _callout.squeezed, "aim": _aim, "placed": _placed, "processing": is_processing()}
+
+
 ## Its × while it is up, for a check and the counter.
 func controls_by_name() -> Dictionary:
 	return {"first_part_close": _close} if _shown and _close.is_visible_in_tree() else {}
@@ -128,6 +138,8 @@ func _place_card() -> void:
 	if not any:
 		_callout.visible = false
 		return
+	_aim = screen
+	_placed += 1
 	_callout.place(screen, shell.app.call("_model_rect"))
 
 

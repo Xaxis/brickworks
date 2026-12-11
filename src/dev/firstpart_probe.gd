@@ -149,7 +149,7 @@ func _say_card(part: Node, after: String, phone: bool) -> void:
 	var card: Rect2 = callout.call("drawn_rect")
 	var room: Rect2 = _main.call("_model_rect")
 	_check(callout.visible and card.has_area() and room.grow(1.0).encloses(card),
-		"...the card in sight inside the model's room (card %s, room %s)" % [card, room])
+		"...the card in sight inside the model's room (card %s, room %s; %s)" % [card, room, part.call("page_state")])
 	var words: String = (callout.get("words") as Label).text
 	var said: String = "tap the baseplate" if phone else "click the baseplate"
 	_check(words.contains(said) and words.contains("Parts"), "...it says \"%s\"" % words)
