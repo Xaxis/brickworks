@@ -43,7 +43,7 @@
 // as the language writes it, and what the server says through told().
 import { askToSignIn, call, signedIn } from "/account.js";
 import { assistantOn } from "/kit.js";
-import { appAt, brokenSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, number, rulesSaid, say, told } from "/card.js";
+import { appAt, brokenSaid, challengeInto, challengeSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, number, rulesSaid, say, told } from "/card.js";
 import { PAGE_SIZE, pageAsked, pager } from "/pager.js";
 import { openShare, saidAct, sheetFor } from "/share-sheet.js";
 import { startTabs } from "/tabs.js";
@@ -291,7 +291,9 @@ function drawHead(c) {
   const ended = c.state === "ended";
   const round = roundOf(c);
   $("crumbs").hidden = !asked;
-  $("crumb").textContent = c.title;
+  // Its words in the page's language where the console gave them, else
+  // English, marked so (supabase/challenge_words.sql).
+  challengeInto($("crumb"), c, "title");
   const status = $("status");
   status.hidden = false;
   status.className = `badge ${open ? "good" : ended ? "" : "accent"}`.trim();
@@ -299,9 +301,9 @@ function drawHead(c) {
     : round === "vote" ? say("Fan vote") : open ? say("Open") : ended ? say("Ended") : say("Opens soon");
   $("eyebrow").textContent = open ? say("This month’s challenge") : c.state === "upcoming" ? say("The next challenge")
     : asked ? say("A past challenge") : say("The last challenge");
-  $("title").textContent = c.title;
-  document.title = say("{title} · a Brickworks challenge", { title: c.title });
-  $("brief").textContent = c.brief;
+  const named = challengeInto($("title"), c, "title");
+  document.title = say("{title} · a Brickworks challenge", { title: named });
+  challengeInto($("brief"), c, "brief");
   drawJudge(c);
   // Said from the rules themselves (web/card.js rulesSaid), as the model's
   // page says them, not as the server wrote them.
@@ -323,9 +325,9 @@ function drawHead(c) {
   // Share: its own page, which stays this challenge's after the next opens.
   const at = { from: dayOf(c.starts_on), to: dayOf(c.ends_on) };
   $("share").hidden = false;
-  $("share").onclick = () => openShare(sheetFor({ url: `${location.origin}${pageOf(c.id)}`, name: c.title,
-    text: c.state === "upcoming" ? say("{title}: a Brickworks building challenge, opens {from}", { title: c.title, ...at })
-      : say("{title}: a Brickworks building challenge, {from} to {to}", { title: c.title, ...at }),
+  $("share").onclick = () => openShare(sheetFor({ url: `${location.origin}${pageOf(c.id)}`, name: challengeSaid(c, "title").text,
+    text: c.state === "upcoming" ? say("{title}: a Brickworks building challenge, opens {from}", { title: challengeSaid(c, "title").text, ...at })
+      : say("{title}: a Brickworks building challenge, {from} to {to}", { title: challengeSaid(c, "title").text, ...at }),
     about: ended ? say("Its link opens this challenge: its brief, its entries and its winners.")
       : say("Its link opens this challenge: its brief, its rules and how to enter.") }));
 
@@ -380,7 +382,7 @@ async function enter() {
 /// and says which it breaks. [models] null: they did not come.
 function enterDialog(c, models) {
   const dialog = el("dialog", "report enter-pick");
-  const title = el("h2", "", say("Enter “{title}”", { title: c.title }));
+  const title = el("h2", "", say("Enter “{title}”", { title: challengeSaid(c, "title").text }));
   title.id = "enter-pick-title";
   dialog.setAttribute("aria-labelledby", title.id);
   const lede = el("p");
@@ -509,7 +511,7 @@ function enterDialog(c, models) {
         end();
         const name = chosen?.name || "";
         openShare(sheetFor({ url: `${location.origin}${langAt()}/m/${model}`, name,
-          text: say("{name}, my entry in {challenge} on Brickworks: cheer for it", { name, challenge: c.title }),
+          text: say("{name}, my entry in {challenge} on Brickworks: cheer for it", { name, challenge: challengeSaid(c, "title").text }),
           about: say("Its link opens your entry’s page, where anybody can turn it in 3D and cheer for it."),
           image: chosen?.picture ? `${location.origin}/m/${model}.png` : "" }));
         saidAct("share.entry");
@@ -1117,9 +1119,9 @@ function drawNext(next) {
   if (!next) return;
   $("next").dataset.next = String(next.id);
   $("next-when").textContent = say("Opens {day}", { day: SHORT.format(startOf(next.starts_on)) });
-  $("next-title").textContent = next.title;
+  challengeInto($("next-title"), next, "title");
   $("next-days").textContent = say("Opens on {from}, until {to}", { from: dayOf(next.starts_on), to: dayOf(next.ends_on) });
-  $("next-brief").textContent = next.brief;
+  challengeInto($("next-brief"), next, "brief");
 }
 
 /// The challenges that ran, the last first, each a card to its own page:
@@ -1139,7 +1141,8 @@ function drawPast(past) {
     }
     const words = el("div", "words");
     const head = el("h3");
-    const link = el("a", "open", one.title);
+    const link = el("a", "open", "");
+    challengeInto(link, one, "title");
     link.href = pageOf(one.id);
     head.append(link);
     const days = el("p", "note", `${daysOf(one.starts_on, one.ends_on)}${one.entries ? ` · ${counted(one.entries, "entry", "entries")}` : ""}`);

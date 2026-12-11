@@ -35,7 +35,7 @@
 // data-challenge, data-sets), which tools/web/landing_check.mjs and
 // tools/web/homefeed_check.mjs wait on.
 import { askToSignIn, call, signedIn } from "/account.js";
-import { appAt, counted, escapeHtml, iconButtonHtml, langAt, likeName, number, pictureOf, say, told } from "/card.js";
+import { appAt, challengeInto, counted, escapeHtml, iconButtonHtml, langAt, likeName, number, pictureOf, say, told } from "/card.js";
 import { commentsInCard, replyInCard } from "/composer.js";
 import { FIRST, compose, feedItem, keyOf, postHtml, postOwnedHtml, postSkeletonHtml } from "/home-feed.js";
 // Signed in with a collection: how much of each post's model they own, on
@@ -800,14 +800,9 @@ async function challenge() {
   const leftBadge = part("challenge-left");
   leftBadge.textContent = left;
   leftBadge.hidden = false;
-  const name = part("challenge-h");
-  name.textContent = String(c.title || "");
-  name.lang = "en";
-  const brief = part("challenge-brief");
-  if (c.brief) {
-    brief.textContent = String(c.brief);
-    brief.lang = "en";
-  }
+  // In the page's language where the console gave it its words.
+  challengeInto(part("challenge-h"), c, "title");
+  if (c.brief) challengeInto(part("challenge-brief"), c, "brief");
   // Its days in place of the line held for them, so nothing under it moves.
   const span = days(c.starts_on, c.ends_on);
   if (span) part("challenge-days").textContent = span;

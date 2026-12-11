@@ -681,6 +681,29 @@ export const langAt = () => {
   return /^(?:de|fr|es)$/.test(code || "") ? `/${code}` : "";
 };
 
+/// A challenge's [field], "title" or "brief", in the page's language: its
+/// words in it where the console gave them (the API's [challenge].words,
+/// supabase/challenge_words.sql), else as it was set, in English. {text,
+/// lang}: lang is ' lang="en"' for English on a page in another language,
+/// to put in its element, else "".
+export function challengeSaid(challenge, field) {
+  const code = (globalThis.document?.documentElement?.lang || globalThis.brickworksLang?.code || "en").slice(0, 2);
+  const own = code !== "en" ? challenge?.words?.[code]?.[field] : "";
+  if (typeof own === "string" && own.trim()) return { text: own.trim(), lang: "" };
+  return { text: String(challenge?.[field] ?? ""), lang: code === "en" ? "" : ' lang="en"' };
+}
+
+/// [node] saying [challenge]'s [field] as challengeSaid says it, marked
+/// lang="en" only while it is English on a page in another language. The
+/// words said.
+export function challengeInto(node, challenge, field) {
+  const said = challengeSaid(challenge, field);
+  node.textContent = said.text;
+  if (said.lang) node.lang = "en";
+  else node.removeAttribute("lang");
+  return said.text;
+}
+
 /// [href] (a path, or an address) as a link to give somebody: the page's
 /// one address, without the language of the page it was taken from, so
 /// whoever opens it reads it in their own (web/theme.js moves it there;
@@ -1389,7 +1412,8 @@ export function challengeLineHtml(challenge, { tests = false } = {}) {
   const lang = globalThis.document?.documentElement?.lang || globalThis.brickworksLang?.code || "en";
   const day = (iso) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", timeZone: "UTC" })
     .format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`));
-  const link = `<a href="${escapeHtml(`${langAt()}/challenge${tests ? "?tests=1" : ""}`)}">${escapeHtml(String(challenge.title))}</a>`;
+  const title = challengeSaid(challenge, "title");
+  const link = `<a href="${escapeHtml(`${langAt()}/challenge${tests ? "?tests=1" : ""}`)}"${title.lang}>${escapeHtml(title.text)}</a>`;
   return challenge.state === "open"
     ? `${escapeHtml(say("This month’s challenge: "))}${link}${escapeHtml(say(", open until {day}. Enter a model of yours, or vote.", { day: day(challenge.ends_on) }))}`
     : `${escapeHtml(say("The next challenge: "))}${link}${escapeHtml(say(", opens on {day}.", { day: day(challenge.starts_on) }))}`;

@@ -1,0 +1,128 @@
+"""A challenge's title and brief in German, French and Spanish (sitefixA,
+2026-12-11; sitewalk's TEN #3: the month's challenge was English mid-page
+on /de, /fr and /es).
+
+supabase/challenge_words.sql goes into the live project, so it may only
+add: one nullable column, its check, and new functions the service role
+alone runs; no function another file made is replaced. The pages read the
+words through challenge_words and are the same as before while it is not
+there (a 404 is no words); with them, a copy says the challenge in its
+language and marks only English it falls back to as lang="en". The
+console takes the words for a new challenge and for one already set.
+(The file's behaviour on a real Postgres: bench/results/sitefixA-2026-12-11/sqlcheck.mjs.)
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SQL = (ROOT / "supabase/challenge_words.sql").read_text(encoding="utf-8")
+
+
+def code(text: str) -> str:
+    return "\n".join(line.split("--", 1)[0] for line in text.splitlines())
+
+
+def node(script: str) -> object:
+    done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True,
+                          timeout=120, stdin=subprocess.DEVNULL)
+    assert done.returncode == 0, done.stdout + done.stderr
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+def test_the_file_only_adds() -> None:
+    body = code(SQL).lower()
+    assert "drop " not in body and "alter column" not in body and "rename" not in body and "truncate" not in body
+    assert re.findall(r"alter table public\.(\w+) add column if not exists (\w+) (\w+)", body) == [
+        ("challenges", "words", "jsonb")]
+    made = re.findall(r"create or replace function public\.([a-z_]+)\(", body)
+    assert made == ["challenge_words_ok", "challenge_words", "challenge_words_set"]
+    # None of them is a function another file made (no body taken from the repo).
+    for other in sorted((ROOT / "supabase").glob("*.sql")):
+        if other.name == "challenge_words.sql":
+            continue
+        theirs = set(re.findall(r"create or replace function public\.([a-z_]+)\(", other.read_text(encoding="utf-8").lower()))
+        assert not theirs & set(made), other.name
+    # Only the service role runs them.
+    for name in made:
+        assert re.search(rf"revoke all on function public\.{name}\([^)]*\) from public, anon, authenticated;", body), name
+        assert re.search(rf"grant execute on function public\.{name}\([^)]*\) to service_role;", body), name
+    # Its fill writes the new column alone, and only where it is still empty.
+    for update in re.findall(r"update public\.challenges set (.*?);", body, re.S):
+        assert update.startswith("words = ") and "words is null" in update and " title = " in update, update
+
+
+def test_a_copy_says_the_challenge_in_its_language_and_marks_english_it_falls_back_to() -> None:
+    if shutil.which("node") is None:
+        return
+    said = node("""
+const card = await import('./web/card.js');
+const feed = await import('./web/home-feed.js');
+const c = { id: 3, title: 'Off-world October', brief: 'Go where there are no roads.', state: 'open',
+  starts_on: '2026-10-01', ends_on: '2026-10-31',
+  words: { de: { title: 'Oktober auf fremden Welten', brief: 'Fahre dorthin, wo es keine Straßen gibt.' } } };
+const out = {};
+for (const code of ['en', 'de', 'fr']) {
+  globalThis.brickworksLang = { code, locale: code, say: (w) => w };
+  out[code] = { title: card.challengeSaid(c, 'title'), line: card.challengeLineHtml(c), post: feed.challengePostHtml(c) };
+}
+delete globalThis.brickworksLang;
+console.log(JSON.stringify(out));""")
+    assert said["en"]["title"] == {"text": "Off-world October", "lang": ""}
+    assert said["de"]["title"] == {"text": "Oktober auf fremden Welten", "lang": ""}
+    assert said["fr"]["title"] == {"text": "Off-world October", "lang": ' lang="en"'}
+    assert '<h3 class="post-title" id="challenge-h">Oktober auf fremden Welten</h3>' in said["de"]["post"]
+    assert '<p id="challenge-brief">Fahre dorthin, wo es keine Straßen gibt.</p>' in said["de"]["post"]
+    assert '<h3 class="post-title" id="challenge-h" lang="en">Off-world October</h3>' in said["fr"]["post"]
+    assert '<h3 class="post-title" id="challenge-h">Off-world October</h3>' in said["en"]["post"]
+    assert '>Oktober auf fremden Welten</a>' in said["de"]["line"] and ' lang="en">Off-world October</a>' in said["fr"]["line"]
+
+
+def test_a_challenge_s_own_link_has_its_head_in_the_language() -> None:
+    if shutil.which("node") is None:
+        return
+    said = node("""
+const { challengeHead } = await import('./api/_challenges.js');
+const { inLanguage, siteWords } = await import('./api/_directory.js');
+const html = '<title>x</title><meta name="description" content="x"><meta property="og:title" content="x">';
+const page = { id: 3, title: 'Off-world October', brief: 'Go where there are no roads.', starts_on: '2026-10-01',
+  ends_on: '2026-10-31', state: 'open',
+  words: { de: { title: 'Oktober auf fremden Welten', brief: 'Fahre dorthin, wo es keine Straßen gibt.' } } };
+const de = inLanguage('de', siteWords('de'), () => challengeHead(html, 'https://b.test', page, false, 'de'));
+const fr = inLanguage('fr', siteWords('fr'), () => challengeHead(html, 'https://b.test', page, false, 'fr'));
+console.log(JSON.stringify({ de, fr }));""")
+    assert "Oktober auf fremden Welten" in said["de"] and "Fahre dorthin" in said["de"] and "Off-world" not in said["de"]
+    assert "Off-world October" in said["fr"]
+
+
+def test_the_api_reads_the_words_and_says_none_before_the_file() -> None:
+    text = (ROOT / "api/_challenges.js").read_text(encoding="utf-8")
+    # One read for the hub's challenge, the next and the past; the strip's
+    # line; the head of /challenge?id=N.
+    assert 'db("rpc/challenge_words"' in text and ".catch(() => null)" in text
+    assert "worded(challengeOf(origin, page, wins, rounds), said)" in text
+    assert "await challengeWords([row.id])" in text and "worded(page, await challengeWords([page.id]))" in text
+
+
+def test_the_console_takes_the_words() -> None:
+    if shutil.which("node") is None:
+        return
+    said = node("""
+const { challengeWordsAsked } = await import('./api/_console_challenges.js');
+const ok = challengeWordsAsked({ de: { title: '  Winterdorf ', brief: 'Häuser unter Schnee.' }, fr: { title: '', brief: '' } });
+const half = challengeWordsAsked({ es: { title: 'Pueblo de invierno', brief: '' } });
+const long = challengeWordsAsked({ fr: { title: 'x'.repeat(81), brief: 'b' } });
+console.log(JSON.stringify({ ok, half, long, none: challengeWordsAsked(undefined) }));""")
+    assert said["ok"] == {"words": {"de": {"title": "Winterdorf", "brief": "Häuser unter Schnee."}}}
+    assert said["half"]["error"].startswith("Spanish:") and said["long"]["error"].startswith("French:")
+    assert said["none"] == {"words": {}}
+    admin = (ROOT / "api/admin.js").read_text(encoding="utf-8")
+    assert "challenge_words: challengeWordsSet" in admin and "challengeWordsAsked(given.words)" in admin
+    assert 'challenge_words: (q, b) => ["challenge"' in (ROOT / "api/_console.js").read_text(encoding="utf-8")
+    page = (ROOT / "web/admin-challenges.js").read_text(encoding="utf-8")
+    assert 'op: "challenge_words"' in page and "supabase/challenge_words.sql is not applied" in page

@@ -30,10 +30,10 @@ const NAMES = ["challenge_set", "challenge_end", "challenge_list", "challenge_sh
   "challenge_withdraw", "challenge_for_model", "challenge_vote", "challenge_settle", "challenge_page",
   "challenge_mine", "challenge_wins", "challenge_next", "challenge_past", "challenge_page_at", "challenge_plan",
   "challenge_open", "challenge_set_lots"];
-// supabase/challenge_rounds.sql's: answered as a database without that file
+// supabase/challenge_rounds.sql's and challenge_words.sql's: answered as a database without those files
 // answers them (404), so the API asks challenges.sql's own, held here, and
 // never the real tables for a challenge kept in this process.
-const NOT_HERE = ["challenge_rounds_of", "challenge_enter_round", "challenge_vote_round", "challenge_settle_rounds",
+const NOT_HERE = ["challenge_words", "challenge_words_set", "challenge_rounds_of", "challenge_enter_round", "challenge_vote_round", "challenge_settle_rounds",
   "challenge_settle_due"];
 const CARD = "id,owner,name,author,parts,published,listed,barred,test,has_image,has_thumb,listed_at,updated_at,kind,tags,"
   + "licence,steps,own_steps,technic";

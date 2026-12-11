@@ -251,6 +251,47 @@ function roundsPart(c, rounds, redraw) {
   return part;
 }
 
+/// Its title and brief in German, French and Spanish (sitefixA,
+/// supabase/challenge_words.sql): what the home feed, the gallery's strip
+/// and its page say in each language; one left empty is said in English.
+/// Saved all at once (POST op=challenge_words).
+function wordsPart(c, ready, words, redraw) {
+  const part = make("div", "part words-part");
+  part.append(make("h3", "", "In other languages"));
+  if (!ready) {
+    part.append(make("p", "note", "Its words in other languages are not open yet: supabase/challenge_words.sql is not applied."));
+    return part;
+  }
+  const form = make("form", "words-form");
+  form.noValidate = true;
+  for (const [code, name] of [["de", "German"], ["fr", "French"], ["es", "Spanish"]]) {
+    const set = make("fieldset", "words-lang");
+    const title = make("input");
+    Object.assign(title, { name: `${code}_title`, value: words?.[code]?.title || "", maxLength: 80, lang: code,
+      placeholder: c.title });
+    const brief = make("textarea");
+    Object.assign(brief, { name: `${code}_brief`, value: words?.[code]?.brief || "", maxLength: 600, rows: 3, lang: code });
+    set.append(make("legend", "", name), make("label", "", "Its title", title), make("label", "", "Its brief", brief));
+    form.append(set);
+  }
+  const note = make("p", "note");
+  note.setAttribute("role", "status");
+  const save = make("button", "cta", "Save its words");
+  save.type = "submit";
+  form.append(make("p", "faint", "A language left empty says it in English, as it was set."), make("div", "acts-row", save), note);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const body = { challenge: c.id, words: Object.fromEntries(["de", "fr", "es"].map((code) => [code,
+      { title: form.elements[`${code}_title`].value, brief: form.elements[`${code}_brief`].value }])) };
+    save.disabled = true;
+    const done = await post({ op: "challenge_words", challenge: String(c.id) }, note, "Saved.", { body });
+    save.disabled = false;
+    if (done) await redraw(note.textContent);
+  });
+  part.append(form);
+  return part;
+}
+
 /// The shortlist, while the judges choose: a tick on each entry that keeps
 /// the rules, at most five in each group, published at once (POST
 /// op=shortlist). [groups] the entries by group.
@@ -379,6 +420,7 @@ export async function challengeOf(id, told = "") {
     if (r?.rounds) parts.push(shortlistPart(c, r, one.groups || {}, redraw));
     if (c.state !== "ended") parts.push(roundsPart(c, r, redraw));
   }
+  parts.push(wordsPart(c, one.words_ready !== false, one.words || {}, redraw));
   if (told) {
     const said = make("p", "note good", told);
     said.setAttribute("role", "status");

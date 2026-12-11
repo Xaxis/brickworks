@@ -173,6 +173,23 @@ async function roundsAsked(id) {
   }
 }
 
+/// Challenges [ids]' titles and briefs in German, French and Spanish, as
+/// the console gave them (supabase/challenge_words.sql): a Map of id to
+/// {de: {title, brief}, ...}. Empty before that file, and when it cannot
+/// be read: a page then says the challenge as it was set, in English,
+/// marked so (web/card.js challengeSaid).
+export async function challengeWords(ids) {
+  const wanted = [...new Set((ids || []).map(n).filter(Boolean))].slice(0, 100);
+  if (!wanted.length) return new Map();
+  const said = await db("rpc/challenge_words", { method: "POST", body: { ids: wanted } }).catch(() => null);
+  return new Map(Object.entries(said && typeof said === "object" ? said : {})
+    .filter(([, words]) => words && typeof words === "object").map(([id, words]) => [n(id), words]));
+}
+
+/// [shown] with its words in other languages (words), from [said]
+/// (challengeWords), where it has them.
+const worded = (shown, said) => (shown && said.has(n(shown.id)) ? { ...shown, words: said.get(n(shown.id)) } : shown);
+
 /// A challenge as the pages are given it; [rounds] its
 /// challenge_rounds_of (null: one round).
 function challengeOf(origin, page, wins = new Map(), rounds = null) {
@@ -315,9 +332,12 @@ export function challengeHead(html, origin, page, tests = false, lang = "en", ro
   if (!page || !page.id || !page.title) return html;
   // A weekly quick build (api/_prompts.js) is named as one.
   const prompt = page.kind === "prompt";
+  // Its own words in the page's language where the console gave them
+  // (supabase/challenge_words.sql), else as it was set.
+  const own = lang !== "en" ? page.words?.[lang] : null;
   const title = say(prompt ? "{title} · Brickworks quick build" : "{title} · Brickworks challenge",
-    { title: String(page.title).replace(/\s+/g, " ").trim() });
-  const brief = String(page.brief || "").replace(/\s+/g, " ").trim();
+    { title: String(own?.title || page.title).replace(/\s+/g, " ").trim() });
+  const brief = String(own?.brief || page.brief || "").replace(/\s+/g, " ").trim();
   const days = lang === "en" ? daysSaid(page.starts_on, page.ends_on) : new Intl.DateTimeFormat(lang,
     { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).formatRange(dateOf(page.starts_on), dateOf(page.ends_on));
   const when = prompt ? (page.state === "ended" ? say("Ran {days}: see every entry, and the stack of them all.", { days })
@@ -365,7 +385,8 @@ export async function challengePageHtml(origin, id, tests, lang = "en") {
   const prompt = await db("rpc/prompt_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(() => UNREAD);
   const page = prompt !== UNREAD && prompt && prompt.id ? prompt
     : await db("rpc/challenge_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(() => UNREAD);
-  const found = page !== UNREAD && page && page.id ? page : null;
+  const found = page !== UNREAD && page && page.id
+    ? (code === "en" ? page : worded(page, await challengeWords([page.id]))) : null;
   const rounds = found ? await roundsAsked(found.id).catch(() => null) : null;
   const missing = !found && prompt !== UNREAD && page !== UNREAD;
   const made = inLanguage(code, code === "en" ? null : siteWords(code), () => challengeHead(html, origin, found, tests, code, rounds));
@@ -530,9 +551,10 @@ export async function challengeLine(tests = false) {
   const state = row.ended_at || String(row.ends_on) < today ? "ended" : String(row.starts_on) > today ? "upcoming" : "open";
   if (state === "ended") return null;
   const rounds = DATE.test(String(row.entries_until || "")) && DATE.test(String(row.votes_from || ""));
-  return { id: n(row.id), title: String(row.title), brief: String(row.brief || ""), state, starts_on: row.starts_on, ends_on: row.ends_on,
+  return worded({ id: n(row.id), title: String(row.title), brief: String(row.brief || ""), state, starts_on: row.starts_on, ends_on: row.ends_on,
     days_said: `${dayOf(row.starts_on)} to ${dayOf(row.ends_on)}`, test: row.test === true,
-    ...(rounds ? { entries_until: row.entries_until, votes_from: row.votes_from, shortlisted: Boolean(row.shortlisted_at) } : {}) };
+    ...(rounds ? { entries_until: row.entries_until, votes_from: row.votes_from, shortlisted: Boolean(row.shortlisted_at) } : {}) },
+  await challengeWords([row.id]));
 }
 
 /// GET ?op=challenge, and ?op=challenge&id=N.
@@ -558,7 +580,11 @@ export async function challenge(request, response, { origin }) {
   // is that challenge alone. What is beside the challenge asked for (what
   // ran before, what each entry won, your own vote) is left unsaid when it
   // cannot be read (orUnknown), and the challenge still goes out.
-  const between = asked ? {} : await orUnknown("challenges", betweenOf(origin, tests, page ? n(page.id) : null));
+  const told = asked ? {} : await orUnknown("challenges", betweenOf(origin, tests, page ? n(page.id) : null));
+  // Each challenge said in the page's language where it has its words.
+  const said = await challengeWords([page?.id, told?.next?.id, ...(told?.past || []).map((one) => one.id)]);
+  const between = told ? { ...told, ...(told.next ? { next: worded(told.next, said) } : {}),
+    ...(Array.isArray(told.past) ? { past: told.past.map((one) => worded(one, said)) } : {}) } : told;
   if (!page) {
     return response.status(200).json(await withFaces({ ready: true, challenge: null, ...between,
       ...(week ? { prompt_now: week } : {}), ...(who ? { you: { signed_in: true } } : {}) }));
@@ -566,7 +592,7 @@ export async function challenge(request, response, { origin }) {
   const [wins, rounds] = await Promise.all([
     orUnknown("challenges", winsOf((page.entries || []).map((one) => one.model), tests)).then((said) => said || new Map()),
     orUnknown("challenges", roundsAsked(n(page.id)))]);
-  const shown = challengeOf(origin, page, wins, rounds);
+  const shown = worded(challengeOf(origin, page, wins, rounds), said);
   let you = null;
   if (who) {
     const mine = await orUnknown("challenges", db("rpc/challenge_mine", { method: "POST",

@@ -64,6 +64,52 @@ const SHORTLIST_SAID = {
 };
 
 /// POST ?op=challenge_rounds: challenge N's rounds, guest judge and cover.
+/// A challenge's title and brief in other languages as the console's form
+/// gives them ({de: {title, brief}, fr: ..., es: ...}): {words} with each
+/// language that has both, its space taken off; a language left empty
+/// dropped; {error} in words for one with only one of the two, or longer
+/// than a title (80) or a brief (600) may be, as challenge_words_ok
+/// (supabase/challenge_words.sql) refuses it. Pure.
+export function challengeWordsAsked(given) {
+  const NAMES = { de: "German", fr: "French", es: "Spanish" };
+  const words = {};
+  for (const [code, name] of Object.entries(NAMES)) {
+    const one = given && typeof given === "object" ? given[code] : null;
+    const title = String(one?.title ?? "").replace(/\s+/g, " ").trim();
+    const brief = String(one?.brief ?? "").trim();
+    if (!title && !brief) continue;
+    if (!title || !brief) return { error: `${name}: give both its title and its brief, or neither.` };
+    if ([...title].length > 80) return { error: `${name}: a title is 80 characters at most.` };
+    if ([...brief].length > 600) return { error: `${name}: a brief is 600 characters at most.` };
+    words[code] = { title, brief };
+  }
+  return { words };
+}
+
+/// POST ?op=challenge_words&challenge=N {words}: challenge N's title and
+/// brief in German, French and Spanish, put in place of what it had (none
+/// takes them out); each page then says it in the visitor's language, and
+/// a language with none in English (supabase/challenge_words.sql).
+export async function challengeWordsSet(request, response) {
+  const given = body(request);
+  const id = Number(request.query?.challenge ?? given.challenge);
+  if (!Number.isInteger(id) || id < 1) return response.status(400).json({ error: "name a challenge: ?challenge=<number>" });
+  const asked = challengeWordsAsked(given.words);
+  if (asked.error) return response.status(422).json({ error: asked.error, refused: "words" });
+  let made;
+  try {
+    made = await db("rpc/challenge_words_set", { method: "POST", body: { challenge_id: id, words: asked.words } });
+  } catch (trouble) {
+    if (notYet(trouble)) {
+      return response.status(503).json({ error: "Words in other languages are not open yet: supabase/challenge_words.sql is not applied." });
+    }
+    throw trouble;
+  }
+  if (made?.refused === "none") return response.status(404).json({ error: "There is no challenge at that number.", refused: "none" });
+  if (made?.refused) return response.status(422).json({ error: "Those words were refused: a title and a brief in each.", refused: made.refused });
+  return response.status(200).json({ challenge: id, words: made?.words || {} });
+}
+
 export async function challengeRounds(request, response) {
   const given = body(request);
   const id = Number(request.query?.challenge ?? given.challenge);
@@ -146,12 +192,14 @@ export async function challengeView(id, tests) {
   }
   const one = listed.find((c) => Number(c.id) === id);
   if (!one) return null;
-  const [entries, page, users, rounds] = await Promise.all([
+  const [entries, page, users, rounds, words] = await Promise.all([
     db("rpc/challenge_admin_entries", { method: "POST", body: { p_challenge: id } }).catch((t) => (notYet(t) ? null : Promise.reject(t))),
     db("rpc/challenge_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch((t) => (notYet(t) ? undefined : Promise.reject(t))),
     allUsers().catch(() => []),
     // Its rounds, judge, shortlist and cover (supabase/challenge_rounds.sql); null before it.
     db("rpc/challenge_rounds_of", { method: "POST", body: { challenge_id: id } }).catch((t) => (notYet(t) ? null : Promise.reject(t))),
+    // Its title and brief in other languages (supabase/challenge_words.sql); null before it.
+    db("rpc/challenge_words", { method: "POST", body: { ids: [id] } }).catch((t) => (notYet(t) ? null : Promise.reject(t))),
   ]);
   const emails = new Map(users.map((user) => [user.id, user.email || null]));
   const groups = { hand: [], assistant: [] };
@@ -174,6 +222,8 @@ export async function challengeView(id, tests) {
       round: rounds.round ?? null, shortlisted_at: rounds.shortlisted_at ?? null, judge: rounds.judge ?? null,
       cover: rounds.cover?.id ? { id: rounds.cover.id, name: rounds.cover.name ?? null } : null } : null,
     entries_ready: entries !== null,
+    words_ready: words !== null,
+    words: words && typeof words === "object" ? words[String(id)] || {} : {},
     groups,
     failing: Object.values(groups).flat().filter((entry) => !entry.keeps).length,
     visitors: {

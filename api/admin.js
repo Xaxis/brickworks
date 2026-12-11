@@ -81,6 +81,10 @@
 //                                        cover (supabase/challenge_rounds.sql)
 //   POST /api/admin?op=shortlist&challenge=N  {models}: the judges'
 //                                        shortlist, up to five in each group
+//   POST /api/admin?op=challenge_words&challenge=N  {words: {de: {title,
+//                                        brief}, fr, es}}: its title and brief
+//                                        in other languages, the pages' in
+//                                        each (supabase/challenge_words.sql)
 //   GET  /api/admin?op=beta[&status=S][&tests=1]  the beta's applications,
 //                                        with what was read of each, and its
 //                                        spots (api/_beta.js, supabase/beta.sql)
@@ -260,7 +264,7 @@ import { noticeClear, noticeSet, signInSwitch, switchesRead } from "./_console_s
 import { phoneEngineSet, phoneSet } from "./_phone.js";
 import { dataRead, runCron, withRunNow } from "./_console_data.js";
 import { deleteAccount, exportAccount, findRead, personMore, signOut } from "./_console_people.js";
-import { challengeRounds, challengeShortlist, challengeView } from "./_console_challenges.js";
+import { challengeRounds, challengeShortlist, challengeView, challengeWordsAsked, challengeWordsSet } from "./_console_challenges.js";
 import { TalkRefusal, talkAct, talkRead } from "./_console_talk.js";
 import { socialConnect, socialConnected, socialDisconnect, socialDraft, socialDrop, socialMark, socialNotes, socialPosted,
   socialRead, socialRules, socialSend, socialSync, socialUnschedule } from "./_social.js";
@@ -362,7 +366,7 @@ async function handler(request, response) {
   const acts = { unlist, bar, unbar, dismiss, untest, uncomment, remove_photo: takePhotoOut,
     remove_avatar: takeAvatarOut, pick, unpick, challenge: setChallenge, end_challenge: endChallenge, plan: planYear,
     // A challenge's rounds, guest judge, cover and shortlist (challengehonours, api/_console_challenges.js).
-    challenge_rounds: challengeRounds, shortlist: challengeShortlist,
+    challenge_rounds: challengeRounds, shortlist: challengeShortlist, challenge_words: challengeWordsSet,
     beta_decide: betaDecide, beta_grant: betaGrant, beta_waitlist: betaWaitlist, beta_switch: betaSwitchRoute,
     feedback_triage: feedbackTriage, feedback_reply: feedbackReply,
     // A reported list's name and words taken down (lists1, docs/ADMIN.md).
@@ -891,6 +895,9 @@ async function setChallenge(request, response) {
   if (given.kind === "prompt") return setPrompt(request, response, given);
   const asked = challengeAsked(given);
   if (asked.error) return response.status(400).json({ error: asked.error });
+  // Its words in other languages, given with it (supabase/challenge_words.sql).
+  const worded = challengeWordsAsked(given.words);
+  if (worded.error) return response.status(400).json({ error: worded.error });
   let setName = null;
   let setParts = null;
   if (asked.set_number) {
@@ -921,8 +928,16 @@ async function setChallenge(request, response) {
       + "choose other days." });
   }
   if (made?.refused) return response.status(422).json({ error: CHALLENGE_REFUSED[made.refused] || "That was refused." });
+  // Its words in other languages, once it is there; before that file the
+  // challenge stands, and the answer says they were not kept.
+  let words = null;
+  if (Object.keys(worded.words).length && made.challenge) {
+    words = await db("rpc/challenge_words_set", { method: "POST", body: { challenge_id: made.challenge, words: worded.words } })
+      .then((said) => (said?.set ? "kept" : "refused"), (trouble) => (/: 404$/.test(String(trouble?.message || "")) ? "not_open" : "failed"));
+  }
   return response.status(200).json({ challenge: made.challenge, starts_on: made.starts_on, ends_on: made.ends_on,
-    set: setName ? { number: asked.set_number, name: setName, lots: setParts.length } : null, test: tests });
+    set: setName ? { number: asked.set_number, name: setName, lots: setParts.length } : null, test: tests,
+    ...(words ? { words } : {}) });
 }
 
 const MONTH = /^(\d{4})-(\d{2})$/;
