@@ -101,6 +101,13 @@ func _run() -> void:
 		_main.call("use_controls", &"full")
 	_bar = _main.get("_bar")
 	_docs = _main.get("_docs")
+	# Main tells the bar its own Claude line twice a minute (badge_clock):
+	# with nobody connected here, "" over the chip this probe shows. Stopped,
+	# so the chip measured is the one set.
+	for child: Node in _main.get_children():
+		var clock := child as Timer
+		if clock != null and clock.timeout.is_connected(Callable(_main, "_show_badge")):
+			clock.stop()
 	var tabs_script: Script = load("res://src/ui/studio/doc_tabs.gd")
 	_fair = float(tabs_script.get("WORDS_LEAST")) if tabs_script.get("WORDS_LEAST") != null else 32.0
 	print("appbar_probe: a tab's fair least is %d units of words (DocTabs.WORDS_LEAST)" % roundi(_fair))
