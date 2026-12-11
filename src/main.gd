@@ -14606,7 +14606,7 @@ func _toggle_parts() -> void:
 func make_cheaper() -> void:
 	if not ShopPrices.has_keys():
 		_controls.call("open_at", "shops")
-		_bar.say("Make it cheaper prices the parts at BrickLink with your own keys: add them here, then ask again")
+		_bar.say("Make it cheaper needs your own BrickLink keys: add them here")
 		return
 	if _inventory_made == null or not _inventory_made.is_showing():
 		_inventory_held()

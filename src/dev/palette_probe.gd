@@ -359,6 +359,18 @@ func _words() -> void:
 	_shell.set_assistant(true)
 	found = _palette.matches("claude")
 	_check("...and on again, Ask Claude is back (%s)" % ", ".join(found.slice(0, 3)), "ask_claude" in found)
+	# Make it cheaper… run with no BrickLink keys (this run's own data):
+	# Settings › Shops, where they go, and the bar saying why (uxaudit8 #5).
+	_shell.run("make_cheaper")
+	await _frames(30)
+	var controls: Control = _main.get("_controls")
+	_check("Make it cheaper… with no keys opens Settings › Shops (%s, %s)" % [
+		"shown" if controls != null and controls.is_visible_in_tree() else "not shown",
+		str(controls.get("section_shown")) if controls != null else "none"],
+		controls != null and controls.is_visible_in_tree() and str(controls.get("section_shown")) == "shops")
+	if controls != null:
+		controls.hide()
+	await _frames(5)
 
 
 ## A part's number lists the part, and Return takes it into hand.

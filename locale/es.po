@@ -23495,8 +23495,8 @@ msgstr "Los lotes que más cuestan en BrickLink, cada uno con un color del mismo
 msgid "Settings › Shops: your own BrickLink keys, to see what a model's parts cost, in your currency, new or used"
 msgstr "Ajustes › Tiendas: tus propias claves de BrickLink, para ver cuánto cuestan las piezas de un modelo, en tu moneda, nuevas o usadas"
 
-msgid "Make it cheaper prices the parts at BrickLink with your own keys: add them here, then ask again"
-msgstr "Abaratarlo pone precio a las piezas en BrickLink con tus propias claves: añádelas aquí y vuelve a pedirlo"
+msgid "Make it cheaper needs your own BrickLink keys: add them here"
+msgstr "Abaratarlo necesita tus propias claves de BrickLink: añádelas aquí"
 
 msgid "Make it cheaper changes the model's parts: open the model in the studio to use it"
 msgstr "Abaratarlo cambia las piezas del modelo: abre el modelo en el estudio para usarlo"
