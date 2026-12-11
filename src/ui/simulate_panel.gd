@@ -2682,11 +2682,17 @@ func shown_words() -> String:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
-	return {"simulate_play": _play, "simulate_speed": _speed, "simulate_scrub": _scrub,
+	var named: Dictionary = {"simulate_play": _play, "simulate_speed": _speed, "simulate_scrub": _scrub,
 		"simulate_worst": _worst, "simulate_stop": _where, "simulate_reference": _reference,
 		"simulate_record": _record,
 		"simulate_frames": _frames, "simulate_close": _close,
-		"simulate_program": _program_box, "simulate_run": _run}
+		"simulate_program": _program_box, "simulate_run": _run,
+		# What a person presses when it jams: Show me beside the verdict, and
+		# Go to the stop only once its fold, Range, is opened by its head.
+		"simulate_show_me": _show_me}
+	for key: String in _folds:
+		named["simulate_fold_" + key] = (_folds[key] as Array)[0]
+	return named
 
 
 ## What the panel is doing, for a browser test: window.brickworksSimulate.
