@@ -1857,8 +1857,8 @@ function partsSection(at, parts) {
     // Buying them first, in one press (uxaudit8 #4), beside Colour and Kind
     // where it fits and on a row of its own where not; the shops' files
     // under More lists, with what Pick a Brick's leaves off.
-    + buyHtml(`${at}/parts.xml`, `<a class="cta ghost small" href="${at}/parts.xml" download>BrickLink XML</a>`
-      + `<a class="cta ghost small" href="${at}/parts.csv" download>Rebrickable CSV</a>${pickABrickLinks(at, pab)}`, pickABrickNote(pab))
+    + buyHtml(`${at}/parts.xml`, `<a href="${at}/parts.xml" download>BrickLink XML</a>`
+      + `<a href="${at}/parts.csv" download>Rebrickable CSV</a>${pickABrickLinks(at, pab)}`, pickABrickNote(pab))
     + `</div>${BUY_SAID}`
     // A skeleton row for each row it will show first, a lot's shape in
     // bones (its picture, its name, how many), breathing in the room kept,
@@ -1884,7 +1884,7 @@ function pickABrickLinks(at, made) {
   const all = made.files.length;
   const what = say("A list of LEGO® element numbers to upload at LEGO® Pick a Brick");
   const why = all > 1 ? `. ${say("Pick a Brick takes {lines} elements a file.", { lines: number(PICK_A_BRICK_LINES) })}` : "";
-  return made.files.map((file, n) => `<a class="cta ghost small" href="${at}/parts-pab${n ? `-${n + 1}` : ""}.csv" download`
+  return made.files.map((file, n) => `<a href="${at}/parts-pab${n ? `-${n + 1}` : ""}.csv" download`
     + ` title="${asText(`${what}${why}`)}">${asText(all > 1
       ? say("LEGO® Pick a Brick CSV, {n} of {all}", { n: number(n + 1), all: number(all) })
       : say("LEGO® Pick a Brick CSV"))}</a>`).join("");

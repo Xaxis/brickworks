@@ -77,7 +77,7 @@ import * as stand from "./design_stand_in.mjs";
 import { onDeployment, sitePages, visit } from "./site_pages.mjs";
 import { yellowScreens } from "./yellows.mjs";
 import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -313,6 +313,72 @@ function headings(scope) {
   return found;
 }
 
+/// Every button whose words do not fit inside it (sitewalk 12-10 #10: "Liste
+/// de souhaits Brick Owl" was 191 px in a 186 px button, its words over its
+/// padding to the edge): the words' own boxes, never an icon's or a finger's
+/// room (a ::before wider than the button, touchfit2), against the button's
+/// box less its padding. A menu not open, a dialog not open and words hidden
+/// for a screen reader are not shown, so not judged. Runs in the page;
+/// returns [what, why].
+function labelFit(scope) {
+  const found = [];
+  const where = scope ? document.querySelector(scope) : document;
+  for (const el of where ? where.querySelectorAll("button, a.cta, summary.cta, a.pill, summary.pill, input[type=submit]") : []) {
+    if (!scope && el.closest("dialog")) continue;
+    if (!el.getClientRects().length) continue;
+    const style = getComputedStyle(el);
+    if (style.visibility === "hidden" || Number(style.opacity) === 0) continue;
+    const closed = el.closest("details:not([open])");
+    if ((closed && el !== closed.querySelector(":scope > summary")) || el.closest("dialog:not([open])")) continue;
+    const box = el.getBoundingClientRect();
+    if (box.width <= 2 || box.height <= 2) continue;
+    let left = Infinity;
+    let right = -Infinity;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!/[\p{L}\p{N}]/u.test(node.textContent)) continue;
+      // Words a screen reader alone is given sit in a 1 px box.
+      let hidden = false;
+      for (let up = node.parentElement; up && up !== el.parentElement; up = up.parentElement) {
+        const at = up.getBoundingClientRect();
+        if (at.width <= 2 || getComputedStyle(up).display === "none") { hidden = true; break; }
+      }
+      if (hidden) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const one of range.getClientRects()) {
+        if (one.width < 1) continue;
+        left = Math.min(left, one.left);
+        right = Math.max(right, one.right);
+      }
+    }
+    if (right < left) continue;
+    const inner = [box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+      box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight)];
+    if (left < inner[0] - 1 || right > inner[1] + 1) {
+      const words = (el.innerText || el.value || "").trim().replace(/\s+/g, " ").slice(0, 40);
+      found.push([`${el.tagName.toLowerCase()}${el.classList.length ? `.${[...el.classList].join(".")}` : ""} "${words}"`,
+        `its words are ${Math.round(right - left)} px in ${Math.round(inner[1] - inner[0])} px of button, past its padding`]);
+    }
+  }
+  return found;
+}
+
+/// The ways into the studio each model's card shows (web/card.js goHtml):
+/// {id: [words of each, in order]}, for every gallery card and home build
+/// post with a model's id. Runs in the page.
+function studioActs() {
+  const acts = {};
+  for (const card of document.querySelectorAll("article.model[data-id], article.post.build[data-id]")) {
+    if (!/^[A-Za-z0-9]{10}$/.test(card.dataset.id || "") || !card.getClientRects().length) continue;
+    acts[card.dataset.id] = [...card.querySelectorAll(":is(.go, .pick-go) > [data-verb]")]
+      .map((one) => `${one.dataset.verb}: ${one.textContent.trim()}`);
+    // A short word for the studio ("Studio", foryougrid) is never its name.
+    if ([...card.querySelectorAll("a, button")].some((one) => one.textContent.trim() === "Studio")) acts[card.dataset.id].push("Studio");
+  }
+  return acts;
+}
+
 /// A count of none said where a person reads it ("0 likes", "following
 /// 0"). Runs in the page, on what is shown; returns the words found.
 function zeroCounts() {
@@ -487,10 +553,13 @@ async function judge(page, label, what, scope, file, more = []) {
   const said = await page.evaluate(audit, scope);
   controls += said.controls;
   said.findings.push(...more, ...await page.evaluate(headings, scope));
-  // On a phone, with whatever was opened open: nothing sideways.
-  if (page.viewportSize().width < 600
-    && await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) {
-    said.findings.push(["the page", "scrolls sideways at 390 px"]);
+  // On a phone, with whatever was opened open: nothing sideways, and every
+  // button's words inside it.
+  if (page.viewportSize().width < 600) {
+    if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) {
+      said.findings.push(["the page", "scrolls sideways at 390 px"]);
+    }
+    said.findings.push(...await page.evaluate(labelFit, scope));
   }
   if (!scope) {
     // One yellow button a screen (onecta, tools/web/yellows.mjs): the page
@@ -585,6 +654,89 @@ try {
           }
         }
       }
+    }
+  }
+  // Each page with a copy, in German, French and Spanish on a phone: every
+  // button's words inside it (labelFit), each tab of an object's page
+  // chosen (sitewalk 12-10 #10: French and Spanish buy labels ran past
+  // their buttons at 390; English fit). A page with a copy is one of
+  // web/<code>/ (tools/site_lang.py) or one the server makes in each
+  // language (/m/, /u/, /c/, /library/).
+  // --only=langs alone: every page; with page names beside it, those.
+  const named = only ? only.filter((name) => name !== "langs" && name !== "cards") : [];
+  if (widths.some((width) => width < 600) && (!only || only.includes("langs"))) {
+    for (const code of ["de", "fr", "es"]) {
+      for (const one of PAGES) {
+        if (one.skip || one.dialogOnly || one.signedInOnly || (remote && one.local) || (named.length && !named.includes(one.name))) continue;
+        const [where, query = ""] = one.path.split("?");
+        const copied = /^\/(m|u|c|library)\//.test(where)
+          || existsSync(path.join(web, code, `${where === "/" ? "index" : where.slice(1)}.html`));
+        if (!copied) continue;
+        const label = `${one.name} 390 ${code}`;
+        const context = await visit(browser, one, { width: 390, theme: themes[0], signedIn: false, web, api, remote, headers, remoteDb });
+        const page = await context.newPage();
+        try {
+          await page.goto(`${base}/${code}${where === "/" ? "" : where}${query ? `?${query}` : ""}`, { waitUntil: "load", timeout: 60000 });
+          if (one.ready && !(await one.ready(page, { width: 390, signedIn: false }))) fail(label, "did not finish drawing");
+          await page.waitForTimeout(300);
+          const states = [["page", null]];
+          for (const key of await otherTabs(page)) states.push([`${key} tab`, key]);
+          for (const [what, key] of states) {
+            if (key && !(await chooseTab(page, key))) { fail(`${label} ${what}`, "was not there to open"); continue; }
+            const found = await page.evaluate(labelFit, null);
+            for (const [control, why] of found) fail(`${label} ${what}`, `${control}: ${why}`);
+            if (!found.length) {
+              passed += 1;
+              console.log(`  ok    ${label} ${what}: every button's words inside it`);
+            }
+            if (out && (found.length || key === "parts")) {
+              await page.screenshot({ path: path.join(out, `fit_${one.name}_390_${code}${key ? `_tab-${key}` : ""}.png`), fullPage: true, timeout: 60000 })
+                .catch(() => null);
+            }
+          }
+        } catch (trouble) {
+          fail(label, `could not be visited: ${String(trouble).split("\n")[0]}`);
+        } finally {
+          await context.close();
+        }
+      }
+    }
+  }
+  // One model's card offers one set of ways into the studio wherever it is
+  // (sitewalk 12-10 #7, web/card.js goHtml): the home's feed, the gallery,
+  // its builder's profile and a model page's More by, each card's Build it
+  // and Open in the studio the same, never "Studio" alone.
+  if (!only || only.includes("cards")) {
+    const seen = new Map();
+    for (const [name, where] of [["home", "/"], ["gallery", "/gallery"], ["profile", `/u/${stand.HANDLE}`], ["more by", `/m/${stand.MODEL_ID}`]]) {
+      const one = PAGES.find((page) => page.path === where) || { name, path: where };
+      if (remote && one.local) continue;
+      const context = await visit(browser, one, { width: 1280, theme: themes[0], signedIn: false, web, api, remote, headers, remoteDb });
+      const page = await context.newPage();
+      try {
+        await page.goto(base + where, { waitUntil: "load", timeout: 60000 });
+        if (one.ready) await one.ready(page, { width: 1280, signedIn: false });
+        await page.waitForTimeout(800);
+        for (const [id, acts] of Object.entries(await page.evaluate(studioActs))) {
+          if (!seen.has(id)) seen.set(id, []);
+          seen.get(id).push([name, acts.join(", ") || "none"]);
+        }
+      } catch (trouble) {
+        fail(`cards ${name}`, `could not be visited: ${String(trouble).split("\n")[0]}`);
+      } finally {
+        await context.close();
+      }
+    }
+    const across = [...seen.entries()].filter(([, places]) => new Set(places.map(([name]) => name)).size >= 2);
+    for (const [id, places] of seen) {
+      const sets = new Set(places.map(([, acts]) => acts));
+      const bad = places.filter(([, acts]) => acts === "none" || /Studio(,|$)/.test(acts));
+      if (sets.size > 1 || bad.length) fail(`cards ${id}`, `its ways into the studio differ: ${places.map(([name, acts]) => `${name}: ${acts}`).join("; ")}`);
+    }
+    if (!across.length) fail("cards", "no model's card was on two of home, gallery, profile and More by to compare");
+    else {
+      passed += 1;
+      console.log(`  ok    cards: ${across.length} models on two or more of home, gallery, profile and More by, each with one set of ways into the studio`);
     }
   }
 } finally {

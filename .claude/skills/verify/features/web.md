@@ -2070,6 +2070,29 @@ plan with Claude as the client.
   `main .wrap` at the header's left and right edges within a pixel (one
   page width, site.css `.wrap`), named page by page; Talk's server-made
   pages, which it does not visit, held by tests/test_page_width.py.
+- `one card, one set of ways into the studio` (sitefixC 2026-12-11, sitewalk
+  #7; `web/card.js` `goHtml`): every model's card (`article.model[data-id]`,
+  gallery, profile, More by, lists, the kit) and home build post
+  (`article.post.build`) ends in `.go` (the gallery's pick `.pick-go`):
+  **Build it** (`[data-verb=build]`, `/app?view=ID&build`, only where
+  `steps > 1`) then **Open in the studio** (`[data-verb=open]`,
+  `/app?copy=ID`, a model page's words and place), small ghost buttons
+  (the pick's Build it alone yellow); never a bare "Studio". They share a
+  row while both labels fit (`flex: 1 1 0; min-width: fit-content`) and
+  take a row each where not. `design_flow` "cards" compares each model's set
+  on home, gallery, profile and More by; `homefeed_check`, `canbuild_flow`
+  and tests/test_gallery_shelf.py read it.
+- `label fit` (sitefixC, sitewalk #10; `tools/web/design_flow.mjs`
+  `labelFit`): at 390 every button's words (its text's own boxes, not an
+  icon or a `::before` finger room) inside its box less padding, on every
+  page and dialog in English and, pass "langs", every page with a copy in
+  de/fr/es with each tab chosen. The buy bar (`api/_sets.js` `buyHtml`,
+  `web/directory.css` `.parts-buy`) wraps to a button a row where a label
+  does not fit; its More lists files are menu items, not buttons.
+- `French spacing` (sitefixC, sitewalk #9; `tools/site_lang.py`
+  `french_spaced`): every French word has U+202F before ? ! : ; that end a
+  clause (never in a tag, `<code>`, a `{placeholder}` or an entity);
+  `site_lang --check` fails on an entry without it.
 - `one name and one yellow button` (onecta, 2026-12-06; `tools/web/primary_flow.mjs`,
   preview check `[primary]`; the count is `tools/web/yellows.mjs`, which
   `design_flow` runs on every page too): the studio's way in is "Open the
@@ -2971,8 +2994,9 @@ plan with Claude as the client.
 - `what you own of every model` (`web/owned.js`, canbuild 2026-12-10):
   signed in with a collection, every `article.model[data-id]` card and
   `article.post.build[data-id]` post drawn without a share gets "You have
-  N% · Build it" (`small.owned` / `p.post-owned`, `[data-share]`, `.build-it`
-  to `/app?view=ID&build`) from one `/api/share?op=owned&ids=...` (at most 60;
+  N%" (`small.owned` / `p.post-owned`, `[data-share]`), put over the card's
+  own Build it (`.go`, below; sitefixC took the line's "· Build it" off) from
+  one `/api/share?op=owned&ids=...` (at most 60;
   401 signed out; `{collection:false}` with none; the account is the
   session's, never a parameter). The home feed's For you and New draw it
   from their `mine=1` lists (`landing.js` `freshen`, `home-feed.js`
