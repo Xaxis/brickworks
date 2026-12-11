@@ -23157,11 +23157,20 @@ msgstr "ein Dach gehört über Wände von mindestens 4 Noppen in jede Richtung (
 msgid "a roof needs an even number of studs across its ridge: these walls are %d x %d"
 msgstr "ein Dach braucht quer zum First eine gerade Zahl Noppen: diese Wände sind %d x %d"
 
+# The Wall tool's looks (house_kit.gd LOOK_WORDS, drawn as tr(word, "wall")):
+# what a wall is built as, never the part. German calls the LEGO brick Stein,
+# so Brick and Stone were both "Stein" side by side (uxaudit9 #2).
+msgctxt "wall"
+msgid "Brick"
+msgstr "Ziegel"
+
+msgctxt "wall"
 msgid "Timber frame"
 msgstr "Fachwerk"
 
+msgctxt "wall"
 msgid "Stone"
-msgstr "Stein"
+msgstr "Naturstein"
 
 msgid "Pantile"
 msgstr "Hohlziegel"

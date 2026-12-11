@@ -66,6 +66,11 @@ const PLATE2: Dictionary = {2: "3022", 3: "3021", 4: "3020", 6: "3795", 8: "3034
 ## colour not respected).
 const LOOKS: Array[String] = ["brick", "timber", "stone"]
 const LOOK_WORDS: Dictionary = {"timber": "Timber frame", "brick": "Brick", "stone": "Stone"}
+## The looks' words are what a wall is built as, never the part: drawn in
+## this context (tr(word, LOOK_CONTEXT); msgctxt "wall" in locale/*.po). A
+## German brick is a Stein, and Brick and Stone side by side read "Stein |
+## Fachwerk | Stein" (uxaudit9 #2); as walls they are Ziegel and Naturstein.
+const LOOK_CONTEXT := "wall"
 
 ## The roof's looks: the plates under it, the colours mixed by weight, the
 ## ridge (lib2.ROOF_STYLES), and whether it is stepped up the pitch, studs up

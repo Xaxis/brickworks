@@ -23156,9 +23156,17 @@ msgstr "un toit se pose sur des murs d'au moins 4 tenons dans chaque sens (ceux-
 msgid "a roof needs an even number of studs across its ridge: these walls are %d x %d"
 msgstr "un toit demande un nombre pair de tenons en travers du faîte : ces murs font %d x %d"
 
+# The Wall tool's looks (house_kit.gd LOOK_WORDS, drawn as tr(word, "wall")):
+# what a wall is built as, never the part (uxaudit9 #2).
+msgctxt "wall"
+msgid "Brick"
+msgstr "Brique"
+
+msgctxt "wall"
 msgid "Timber frame"
 msgstr "Colombages"
 
+msgctxt "wall"
 msgid "Stone"
 msgstr "Pierre"
 

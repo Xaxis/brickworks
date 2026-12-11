@@ -23156,9 +23156,17 @@ msgstr "un tejado va sobre muros de al menos 4 espigas en cada sentido (estos so
 msgid "a roof needs an even number of studs across its ridge: these walls are %d x %d"
 msgstr "un tejado necesita un número par de espigas a lo ancho de su cumbrera: estos muros son de %d x %d"
 
+# The Wall tool's looks (house_kit.gd LOOK_WORDS, drawn as tr(word, "wall")):
+# what a wall is built as, never the part (uxaudit9 #2).
+msgctxt "wall"
+msgid "Brick"
+msgstr "Ladrillo"
+
+msgctxt "wall"
 msgid "Timber frame"
 msgstr "Entramado de madera"
 
+msgctxt "wall"
 msgid "Stone"
 msgstr "Piedra"
 

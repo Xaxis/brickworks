@@ -6,6 +6,10 @@ Each set of words a control offers together is written in the code as one consta
 whose name ends in WORDS: house_kit.gd's LOOK_WORDS, ROOF_WORDS, RISE_WORDS, theme_choice.gd's WORDS...);
 two of its English words that differ must differ in each language's .po too. Word lists that are not one
 choice (words a search reads, a sentence's pieces) are named in NOT_CHOICES.
+
+A set drawn in a context of its own (a wall's Brick, not the part: tr(word, "wall")) says so beside it,
+`const LOOK_CONTEXT := "wall"` for LOOK_WORDS: its words are read as that context's entries, each of which
+must be there (msgctxt "wall"), or the word is drawn in English.
 """
 from __future__ import annotations
 
@@ -20,6 +24,18 @@ ROOT = Path(__file__).resolve().parent.parent
 HEAD = re.compile(r"^const\s+(\w*WORDS)\s*(?::\s*[\w\[\]]+\s*)?:?=\s*([\[{])", re.M)
 # Word lists that are no choice a person picks from: what a search or a name reads.
 NOT_CHOICES = {"READ_WORDS", "UNSEEN_WORDS"}
+
+
+def contexts() -> dict[str, str]:
+    """file:NAME -> the context its words are drawn in, for each set that says one."""
+    out: dict[str, str] = {}
+    for name, _ in word_sets():
+        path, const = name.split(":")
+        found = re.search(rf'^const\s+{const[:-5]}CONTEXT\s*(?::\s*String\s*)?:?=\s*"([^"]+)"',
+                          (ROOT / path).read_text(encoding="utf-8"), re.M)
+        if found:
+            out[name] = found.group(1)
+    return out
 
 
 def word_sets() -> list[tuple[str, list[str]]]:
@@ -56,14 +72,29 @@ def test_the_wall_tools_looks_are_found():
     assert any(name.endswith("house_kit.gd:LOOK_WORDS") for name in names), names
 
 
+def test_a_set_drawn_in_a_context_is_read_in_it():
+    # The Wall's looks are a wall's materials (uxaudit9 #2), and the tool draws them so.
+    assert contexts().get("src/assembly/house_kit.gd:LOOK_WORDS") == "wall"
+    tool = (ROOT / "src/ui/house_tool.gd").read_text(encoding="utf-8")
+    assert "HouseKit.LOOK_CONTEXT" in tool
+
+
 def test_each_set_of_choices_reads_as_different_words_in_each_language():
     clashes: list[str] = []
+    context = contexts()
     for code in LANGUAGES:
         said = dict(entries(code))
         for name, words in word_sets():
             seen: dict[str, str] = {}
             for english in dict.fromkeys(words):
-                local = said.get(english, "")
+                if name in context:
+                    # Found by that entry alone (Language's _get_message): none is English drawn.
+                    local = said.get(f"{context[name]}\x04{english}", "")
+                    if not local:
+                        clashes.append(f'{code} {name}: "{english}" has no entry in context "{context[name]}"')
+                        continue
+                else:
+                    local = said.get(english, "")
                 if not local:
                     continue
                 if local.casefold() in seen:
