@@ -106,8 +106,11 @@ export function open3d(shell, given) {
   let data = null;
   let scene = null;
   // Asked for with a mouse or the keys, it is the person's at once; by
-  // touch, not until they take hold of it, so the page still scrolls.
-  let engaged = given.how !== "touch";
+  // touch, not until they take hold of it, so the page still scrolls. So
+  // too opened by the page itself, turning ("auto": a model's page, loop2),
+  // which never takes the focus, the wheel or a finger from the page.
+  const own = given.how === "auto";
+  let engaged = given.how !== "touch" && !own;
   let full = false;
   let bytes = 0;
   // One card of many (given.card): its picture is short, and the tools and
@@ -286,6 +289,11 @@ export function open3d(shell, given) {
     state.state = "failed";
     state.errors.push(why);
     shell.dataset.state = "failed";
+    // Opened by the page, not asked for: the picture alone again, nothing said.
+    if (own) {
+      shell.hidden = true;
+      return;
+    }
     tell(say("The 3D view could not load: {why}. The picture is still here.", { why }));
     const again = document.createElement("button");
     again.type = "button";
@@ -1010,7 +1018,7 @@ export function open3d(shell, given) {
   }
 
   shell.toggleAttribute("data-engaged", engaged);
-  if (given.how !== "touch") stage.focus({ preventScroll: true });
+  if (given.how !== "touch" && !own) stage.focus({ preventScroll: true });
   state.sample = () => (view ? view.sample() : null);
   state.angle = () => (view ? view.angle() : null);
   state.shown = () => (view ? view.instances() : 0);

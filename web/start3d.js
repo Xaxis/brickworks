@@ -58,16 +58,19 @@ export function start3d(big, pins = {}) {
     if (img && img.complete && img.naturalWidth && opaqueCorners(img)) shell.dataset.ground = "render";
     big.after(shell);
     const closed = () => { big.focus({ preventScroll: true }); };
+    // "auto": opened by the page itself, turning, the page's until taken hold of (loop2).
     viewing = import("/viewer3d.js")
       .then((made) => made.open3d(shell, { ...pins, scene: big.dataset.scene, name, app: big.getAttribute("href"), how,
         look: big.dataset.scene.startsWith("/library/") ? "corner" : "app", timings: { asked }, closed,
-        changes: big.dataset.changes || "", changesOn }))
+        changes: big.dataset.changes || "", changesOn, spin: how === "auto" }))
       .catch(() => {
+        viewing = null;
+        // Opened by the page: the picture stays, nothing said.
+        if (how === "auto") { shell.remove(); shell = null; return null; }
         // Not even the code came: said, and asked again on the next try.
         shell.dataset.state = "failed";
         shell.querySelector(".view3d-said").textContent = say("The 3D view could not load. The picture is still here; try again in a moment.");
         shell.setAttribute("aria-busy", "false");
-        viewing = null;
         setTimeout(() => { if (shell && shell.dataset.state === "failed") { shell.remove(); shell = null; } }, 6000);
         return null;
       });

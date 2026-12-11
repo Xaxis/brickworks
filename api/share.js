@@ -978,7 +978,7 @@ function pageHead(origin, row, id, title, { about = "", canonical = "", url = li
   clip = null } = {}) {
   const link = links(origin, id);
   const description = about || (row
-    ? `${describe(row)}. ${say("Turn it in 3D, step through the build, and get its booklet and parts list.")}`
+    ? `${describe(row)}. ${say("Turn it in 3D, make your own version of it, or build it step by step: no account needed.")}`
     : say("A model built in Brickworks, the CAD app for LEGO® bricks in your browser."));
   const image = row && row.has_image ? link.image : `${origin}/share.png`;
   const video = clip ? `<meta property="og:video" content="${escapeHtml(clip.url)}">
@@ -1545,8 +1545,11 @@ function madeFact(model) {
 /// Step by step in 3D beside a page's Build it: its steps on a page of their
 /// own (api/_steps_page.js, pagesteps), [href] in the page's language, named
 /// as a set's page names them, where "Instructions" are the LEGO Group's
-/// booklets (uxaudit9 #8). The secondary style: the page's one yellow is its
-/// Build it (onecta).
+/// booklets (uxaudit9 #8). The secondary style: the page's one yellow
+/// (onecta) is its Make your own version, the copy of their own in the
+/// studio, since loop2 (2026-12-11): Build it opened a read-only viewer, from
+/// which a copy took a second press and a second start of the studio, and a
+/// shared link's newcomer met a viewer where they came to make one.
 const stepsLink = (href) => `<a class="cta ghost" href="${escapeHtml(href)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Step by step in 3D"))}</a>`;
 
 /// A set of the LDraw library (api/_library.js setModel, model.library) has
@@ -1738,9 +1741,9 @@ ${header}
       <div class="actions">
         ${set ? `<a class="cta" href="${escapeHtml(viewer)}" title="${asText(say("Opens it in the studio in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
         ${stepsLink(`${at}/library/${id}/steps`)}`
-    : `<a class="cta" href="${escapeHtml(`${viewer}&build`)}" title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}</a>
-        ${stepsCounted && stepsCounted.steps > 1 ? stepsLink(`${at}/m/${id}/steps`) : ""}
-        <a class="cta ghost" href="${escapeHtml(copyLink)}" data-open-copy title="${asText(say("Copy it into your own models, to change and make yours"))}">${asText(say("Open in the studio"))}</a>`}
+    : `<a class="cta" href="${escapeHtml(copyLink)}" data-open-copy title="${asText(say("Copy it into your own models, to change and make yours"))}">${asText(say("Make your own version"))}</a>
+        <a class="cta ghost" href="${escapeHtml(`${viewer}&build`)}" title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}</a>
+        ${stepsCounted && stepsCounted.steps > 1 ? stepsLink(`${at}/m/${id}/steps`) : ""}`}
       </div>
       ${set ? "" : claudePanel(origin, id, model)}
       ${actionBar(origin, id, model, old ? `${origin}${at}/m/${id}/v/${version.n}` : at ? own : links(origin, id).url, `${fileAt}.mpd`)}
