@@ -1610,15 +1610,22 @@ dialog.keep-panel.at-foot::backdrop { background: var(--scrim); }
 /* How much of it the signed-in person's collection holds, and what moves. */
 .model small.moves, .model small.owned.all { color: var(--ink); font-weight: 600; }
 .model small.owned { color: var(--ink-soft); }
-/* Its "· Build it" (canbuild): over the card's link, which covers the card
-   (.model .open::after), a link of its own, 24 px tall under a mouse and
-   by finger a 44-point box round it (the "targets" lists below). */
-.model small.owned .build-it, .post-owned .build-it {
-	position: relative; z-index: 1; display: inline-block; min-height: 24px; line-height: 24px;
-	color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-strong);
+/* The ways into the studio on every model's card and build post
+   (web/card.js goHtml, sitewalk 12-10 #7): Build it where it has steps,
+   then Open in the studio, secondary and small, so the screen's one yellow
+   stays the page's own (onecta). Over the card's link, which covers the
+   card (.model .open::after). They share a row, half each, while both
+   labels fit it; where one does not (a narrow card, a long language), each
+   has a row of its own, and a label longer than the whole row wraps inside
+   its button: never cut, never a short word for it (the post's "Studio"). */
+:is(.model, .post) .go { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0 0; }
+:is(.model, .post) .go > .cta {
+	position: relative; z-index: 1; flex: 1 1 0; min-width: fit-content; white-space: normal; text-wrap: balance; text-align: center;
 }
-/* Never the yellow: the screen's one yellow stays the page's own (onecta). */
-.model small.owned .build-it:hover, .post-owned .build-it:hover { text-decoration-color: currentColor; }
+/* At the card's foot with its like and comments under it, level with its
+   neighbours' in a row. */
+.model .words > .go { margin-top: auto; padding-top: var(--s-2); }
+.model :is(.go, .pick-go) + .social { margin-top: 0; }
 /* A build post's line of what the person owns of it (canbuild), under how
    it was made: one quiet line, the share in the ink of words, held to one
    line as the post's others are. */
@@ -3014,24 +3021,12 @@ a.picture-gone { text-decoration: none; }
 .post-acts .tally { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--ink-soft); font-size: var(--t-small); }
 .post-acts .tally + .cta { margin-left: auto; }
 .post-acts a.tally[data-replies="0"] { display: none; }
-.post.build .post-acts { margin-top: auto; }
 .post-go { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: auto; }
-.post-go > .cta { white-space: nowrap; }
-/* A build's controls keep to one line in every cell of the grid, so the
-   cards of a row end level (foryougrid): Open in the studio says "Studio"
-   where the card is narrower than its words need beside like, comments
-   and More (a phone, two or three a row up to 1280, four from 1560), its
-   whole words still its name for a screen reader (.go-long, clipped, not
-   gone). */
-.post.build .post-acts { flex-wrap: nowrap; }
-.go-studio .go-short { display: none; }
-@container (width < 420px) {
-	.go-studio .go-short { display: inline; }
-	.go-studio .go-long {
-		position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-	}
-}
-.go-studio { position: relative; }
+/* A build's ways into the studio (.go) and its controls under them keep to
+   the post's foot in every cell of the grid, so the cards of a row end
+   level (foryougrid); the controls one line. */
+.post.build .go { margin-top: auto; padding-top: var(--s-2); }
+.post.build .post-acts { flex-wrap: nowrap; margin-top: var(--s-2); }
 /* More (home-feed.js buildPostHtml): the header Menu's panel, opened up
    from the button, back from its end, so it stays inside the card. */
 .post-more .menu-list { top: auto; bottom: calc(100% + 6px); min-width: 200px; }
@@ -3303,7 +3298,7 @@ a.picture-gone { text-decoration: none; }
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
-		.beta-bar .tester, .model small.owned .build-it, .post-owned .build-it) { position: relative; }
+		.beta-bar .tester) { position: relative; }
 	:where(a.pill, button.pill, summary.pill, label.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
 		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
@@ -3311,7 +3306,7 @@ a.picture-gone { text-decoration: none; }
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
-		.beta-bar .tester, .model small.owned .build-it, .post-owned .build-it)::after, .table th .sort::before {
+		.beta-bar .tester)::after, .table th .sort::before {
 		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
 		height: var(--control-h); min-height: 100%; transform: translate(-50%, -50%);
 	}

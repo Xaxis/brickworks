@@ -166,7 +166,7 @@ function freshen(post, item) {
   const pieces = Number(model.owned?.pieces);
   if (Number.isInteger(pieces) && pieces > 0 && !post.querySelector(".owned")) {
     post.dataset.owned = `${Math.min(Math.max(Number(model.owned.have) || 0, 0), pieces)}/${pieces}`;
-    const line = postOwnedHtml(model.owned, String(model.id));
+    const line = postOwnedHtml(model.owned);
     if (line) (post.querySelector(".post-made") || post.querySelector(".post-title"))?.insertAdjacentHTML("afterend", line);
   }
   // What was said, and "n more", where nobody is saying something there.

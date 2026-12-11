@@ -556,20 +556,18 @@ export function shareSaid(have, pieces) {
 
 /// The card's line of [owned] (ownedLine), with the count it is made of on
 /// hover, or "": a gallery card's, and the home feed's build posts', the one
-/// way. With model [id], "· Build it" after it (canbuild): the guided build
-/// in the studio from step 1, one press from what they nearly have.
-export function ownedHtml(owned, { id = "", tag = "small", className = "" } = {}) {
+/// way. Its Build it (canbuild: the guided build, one press from what they
+/// nearly have) is the card's own, right under it (goHtml): the line said
+/// "· Build it" too until the card had one (sitewalk 12-10 #7).
+export function ownedHtml(owned, { tag = "small", className = "" } = {}) {
   const line = ownedLine(owned);
   if (!line) return "";
   const pieces = Number(owned.pieces);
   const have = Math.min(Math.max(Number(owned.have) || 0, 0), pieces);
   const count = say("You have {have} of its {pieces} parts", { have: number(have), pieces: number(pieces) });
-  const build = /^[A-Za-z0-9]{10}$/.test(String(id))
-    ? ` · <a class="build-it" href="${escapeHtml(appAt(`view=${id}&build`))}" data-verb="build" `
-      + `title="${escapeHtml(say("Build it with real bricks, one step at a time"))}">${escapeHtml(say("Build it"))}</a>` : "";
   const classes = [className, have >= pieces ? "owned all" : "owned"].filter(Boolean).join(" ");
   return `<${tag} class="${classes}" title="${escapeHtml(count)}" data-share="${have}/${pieces}">`
-    + `<span>${escapeHtml(line)}</span>${build}</${tag}>`;
+    + `<span>${escapeHtml(line)}</span></${tag}>`;
 }
 
 /// The names the app gives the motions it offers a model (src/assembly/
@@ -957,7 +955,7 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
   }
   // Signed in with a collection: how much of it is theirs already, from
   // half up; what was counted is on the card whatever it is.
-  const theirs = ownedHtml(model.owned, { id: set ? "" : id });
+  const theirs = ownedHtml(model.owned);
   if (theirs) lines.push(theirs);
   if (model.owned && Number(model.owned.pieces) >= 1) {
     data.push(`data-owned="${Number(model.owned.have) || 0}/${Number(model.owned.pieces)}"`);
@@ -1022,11 +1020,35 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
     + `<div class="words"><a class="open" href="${escapeHtml(set ? setPageOf(model, id) : `${langAt()}/m/${id}`)}"><b title="${name}">${name}</b></a>`
     + `<span class="by">${who}${Number(model.parts) > 0 ? `<span class="parts">${escapeHtml(counted(model.parts, "part"))}</span>` : ""}`
     + `${tallies ? `<small class="acts">${tallies}</small>` : ""}</span>`
-    + `${picked ? picked.under : ""}${lines.join("")}${doing}${picked ? picked.go : ""}</div></article>`;
+    + `${picked ? picked.under : ""}${lines.join("")}${picked ? picked.go : goHtml(model)}${doing}</div></article>`;
 }
 
 /// A model's id as a link is built from (api/share.js newId).
 const MODEL_ID = /^[A-Za-z0-9]{10}$/;
+
+/// The ways into the studio on a model's card, one set wherever the card is
+/// (sitewalk 12-10 #7: the home feed offered "Open in the studio", on a
+/// phone a bare "Studio", the gallery's pick Build it, Instructions and Open
+/// in the studio, a profile's and More by's cards none, so a stranger who
+/// learnt Build it in the gallery could not find it on the home page):
+/// Build it where it has steps to build by, then Open in the studio, in a
+/// model page's own words, to its own places (api/share.js: the guided
+/// build from step 1; a copy of your own to change). [primary]: Build it is
+/// the screen's one yellow (the gallery's pick, featured across the grid);
+/// else both are secondary and small, so a page's own yellow stays its own.
+/// "" for anything but a shared model (a set, a figure, the LDraw library's).
+export function goHtml(model, { primary = false, className = "go" } = {}) {
+  const id = String(model?.id ?? "");
+  if (!MODEL_ID.test(id)) return "";
+  const size = primary ? "" : " small";
+  const link = (cls, href, title, words, verb) => `<a class="${cls}${size}" href="${escapeHtml(href)}" data-verb="${verb}" `
+    + `title="${escapeHtml(title)}">${escapeHtml(words)}</a>`;
+  const build = Number(model.steps) > 1 ? link(primary ? "cta" : "cta ghost", appAt(`view=${id}&build`),
+    say("Build it with real bricks, one step at a time from step 1: no account needed"), say("Build it"), "build") : "";
+  const open = link("cta ghost", appAt(`copy=${id}`), say("Copy it into your own models, to change and make yours"),
+    say("Open in the studio"), "open");
+  return `<p class="${className}">${build}${open}</p>`;
+}
 
 /// Whoever modelled [model] when that is not who shares it (the app's
 /// Library's model it is: supabase/modelled_by.sql), by name; "" for none,
@@ -1388,27 +1410,22 @@ export function challengeLineHtml(challenge, { tests = false } = {}) {
 /// largest, there before the list is asked): {chosen, under, go}. [model]
 /// is the pick's model with the list's own word on it; [kindSaid] as
 /// pickFacts. Featured across the grid's width (sitebold, 2026-11-23): its
-/// picture large, and the ways into the studio beside it: Build it from
-/// step 1, its Instructions where it has steps, or a copy of your own, in
-/// the model page's own words for them (api/share.js): "Open in
-/// Brickworks" told a newcomer on Brickworks nothing (sitewalk2). Its own
-/// words and what it is under why it is picked, so its half of the row
-/// says something (uxaudit7: half of it was blank under the why).
+/// picture large, and the ways into the studio every model's card has
+/// (goHtml), Build it the screen's yellow here alone: "Open in Brickworks"
+/// told a newcomer on Brickworks nothing (sitewalk2), and its Instructions
+/// beside them made the gallery's card unlike every other (sitewalk 12-10
+/// #7; the steps page is a model page's Steps tab's). Its own words and
+/// what it is under why it is picked, so its half of the row says
+/// something (uxaudit7: half of it was blank under the why).
 export function pickParts(pick, model = pick.model, kindSaid = () => "", now = Date.now()) {
-  const id = escapeHtml(String(model.id));
   const words = String(pick.model?.description || "").trim();
   const facts = pickFacts(pick.model || model, kindSaid);
-  const link = (cls, href, title, text, attrs = "") => `<a class="${cls}" href="${escapeHtml(href)}" title="${escapeHtml(title)}"${attrs}>${escapeHtml(text)}</a>`;
-  const build = link("cta", appAt(`view=${id}&build`), say("Build it with real bricks, one step at a time from step 1: no account needed"), say("Build it"));
-  const open = link("cta ghost", appAt(`copy=${id}`), say("Copy it into your own models, to change and make yours"), say("Open in the studio"));
-  const steps = Number(pick.model?.steps) > 1 ? link("cta ghost", `${langAt()}/m/${id}/steps`,
-    say("Follow its steps in 3D on a page of their own: no app to install"), say("Instructions"), " data-steps-page") : "";
   return {
     chosen: Boolean(pick.chosen),
     under: `<p class="why">${escapeHtml(whyPicked(pick, now))}</p>`
       + (words ? `<p class="pick-about">${escapeHtml(words)}</p>` : "")
       + (facts ? `<p class="pick-facts">${escapeHtml(facts)}</p>` : ""),
-    go: `<p class="pick-go">${build}${steps}${open}</p>`,
+    go: goHtml({ ...model, steps: pick.model?.steps ?? model.steps }, { primary: true, className: "pick-go" }),
   };
 }
 
