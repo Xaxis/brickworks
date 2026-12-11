@@ -75,8 +75,9 @@ export function challengeWordsAsked(given) {
   const words = {};
   for (const [code, name] of Object.entries(NAMES)) {
     const one = given && typeof given === "object" ? given[code] : null;
-    const title = String(one?.title ?? "").replace(/\s+/g, " ").trim();
-    const brief = String(one?.brief ?? "").trim();
+    // Unicode spaces made plain and zero-width characters dropped (self_attack).
+    const title = String(one?.title ?? "").replace(/[​-‍⁠﻿]/g, "").replace(/\s+/g, " ").trim();
+    const brief = String(one?.brief ?? "").replace(/[​-‍⁠﻿]/g, "").trim();
     if (!title && !brief) continue;
     if (!title || !brief) return { error: `${name}: give both its title and its brief, or neither.` };
     if ([...title].length > 80) return { error: `${name}: a title is 80 characters at most.` };

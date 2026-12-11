@@ -267,10 +267,11 @@ function wordsPart(c, ready, words, redraw) {
   for (const [code, name] of [["de", "German"], ["fr", "French"], ["es", "Spanish"]]) {
     const set = make("fieldset", "words-lang");
     const title = make("input");
-    Object.assign(title, { name: `${code}_title`, value: words?.[code]?.title || "", maxLength: 80, lang: code,
+    // No maxLength: over the limit is refused in words, never cut (self_attack).
+    Object.assign(title, { name: `${code}_title`, value: words?.[code]?.title || "", lang: code,
       placeholder: c.title });
     const brief = make("textarea");
-    Object.assign(brief, { name: `${code}_brief`, value: words?.[code]?.brief || "", maxLength: 600, rows: 3, lang: code });
+    Object.assign(brief, { name: `${code}_brief`, value: words?.[code]?.brief || "", rows: 3, lang: code });
     set.append(make("legend", "", name), make("label", "", "Its title", title), make("label", "", "Its brief", brief));
     form.append(set);
   }
