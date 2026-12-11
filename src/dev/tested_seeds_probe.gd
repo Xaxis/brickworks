@@ -188,10 +188,11 @@ func _run() -> void:
 			"%d %s fails no more than it did: %s of at most %s" % [n, entry["name"], str(counts), str(most)])
 		var parts_said: String = " ".join(PackedStringArray(all.get("parts", [])))
 		_ok(not parts_said.contains("Rubber"), "...and no part of it is never made in a rubber colour")
+		# Each fault as the app spells a part's name (PartWords.english: 1×2).
 		for fault: Array in FAULTS:
 			if int(fault[0]) == n:
-				_ok((all.get(str(fault[1]), []) as Array).has(fault[2]),
-					"...and its file's fault is found: %s" % str(fault[2]))
+				_ok((all.get(str(fault[1]), []) as Array).has(PartWords.english(str(fault[2]))),
+					"...and its file's fault is found: %s" % PartWords.english(str(fault[2])))
 	if not _arg("dump").is_empty():
 		var file := FileAccess.open(_arg("dump"), FileAccess.WRITE)
 		file.store_string(JSON.stringify(dump, " "))

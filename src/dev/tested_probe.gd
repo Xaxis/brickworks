@@ -92,7 +92,9 @@ func _run() -> void:
 	# their own. The file puts a 1 x 2 plate inside a 1 x 6 one (6680 -
 	# main.ldr, 3023 at 30 -16 150 in the 3666 at 30 -16 110), which the exact
 	# check finds, and which is the plate its steps hide.
-	_ok(_why(real, "whole") == "1 pair of parts passes into each other: Plate 1 x 6 into Plate 1 x 2 by 8 LDU",
+	# Names as the app spells them (PartWords.english: "Plate 1×6").
+	_ok(_why(real, "whole") == PartWords.english(
+			"1 pair of parts passes into each other: Plate 1 x 6 into Plate 1 x 2 by 8 LDU"),
 		"...its figures and stretcher are builds of their own, and the whole test names only the plate the file puts in another: %s"
 		% _why(real, "whole"))
 
@@ -104,7 +106,8 @@ func _run() -> void:
 	var air: Dictionary = await _test(_model("in the air", [
 		[["3001", 4, Vector3(0, 0, 0)]], [["3001", 14, Vector3(0, -48, 0)]], [["3001", 1, Vector3(0, -24, 0)]]]))
 	print("  %s" % _said(air))
-	_ok(not _passes(air, "steps") and _why(air, "steps").contains("Step 2: Brick 2 x 4 is put down in the air"),
+	_ok(not _passes(air, "steps") and _why(air, "steps").contains(
+			PartWords.english("Step 2: Brick 2 x 4 is put down in the air")),
 		"the top one put in before what holds it fails steps, saying where: %s" % _why(air, "steps"))
 	_ok(_passes(air, "whole"), "...and is not loose, since the finished model holds it")
 	var boxed: Dictionary = await _test(_closed_box())
@@ -147,7 +150,8 @@ func _run() -> void:
 	var table: Dictionary = await _test(_table(8))
 	print("  %s" % _said(table))
 	_ok(not _passes(table, "stands") and _why(table, "stands").begins_with("At step 4 it tipped over")
-		and _why(table, "stands").contains("Plate 1 x 1 Round is held by Plate 6 x 16 on 1 stud past where it lets go"),
+		and _why(table, "stands").contains(
+			PartWords.english("Plate 1 x 1 Round is held by Plate 6 x 16 on 1 stud past where it lets go")),
 		"...a stack of eight on its one stud comes away as it lies, and fails stands at the step it goes on: %s"
 		% _why(table, "stands"))
 	_ok(_passes(table, "whole") and _passes(table, "steps"), "...though it goes together, a step at a time")
@@ -160,7 +164,7 @@ func _run() -> void:
 	var odd: Dictionary = await _test(_model("odd colour", [
 		[["3001", 4, Vector3(0, 0, 0)]], [["3005", code, Vector3(-30, -24, -10)]]]))
 	print("  %s" % _said(odd))
-	_ok(not _passes(odd, "parts") and _why(odd, "parts").contains("Brick 1 x 1")
+	_ok(not _passes(odd, "parts") and _why(odd, "parts").contains(PartWords.english("Brick 1 x 1"))
 		and _why(odd, "parts").contains("never made in %s" % HiddenColours.colour_name(_library, code)),
 		"a 1 x 1 brick in it fails parts, naming it and the colour: %s" % _why(odd, "parts"))
 	_ok(_passes(stacked, "parts"), "...where bricks in red, blue and yellow pass: %s" % _why(stacked, "parts"))
@@ -170,7 +174,7 @@ func _run() -> void:
 		[["3001", 4, Vector3(0, 0, 0)]], [["3001", 1, Vector3(0, -24, 0)]], [["3005", 14, Vector3(200, -120, 0)]]]))
 	print("  %s" % _said(loose))
 	_ok(not _passes(loose, "whole") and _why(loose, "whole").contains("1 piece is held by nothing")
-		and _why(loose, "whole").contains("Brick 1 x 1 falls"),
+		and _why(loose, "whole").contains(PartWords.english("Brick 1 x 1 falls")),
 		"a brick held by nothing fails whole, naming it: %s" % _why(loose, "whole"))
 	_ok(_passes(loose, "steps"), "...and is not held against its step too: %s" % _why(loose, "steps"))
 	_ok(Tested.words(loose).begins_with("Not marked Tested") and Tested.words(stacked).begins_with("Marked Tested"),
