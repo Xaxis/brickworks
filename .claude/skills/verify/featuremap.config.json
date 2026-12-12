@@ -4058,6 +4058,20 @@
       "area": "release"
     },
     {
+      "kind": "cli",
+      "label": "liveguard probe",
+      "entry": "src/dev/liveguard_probe.gd",
+      "reach": "tools/probe.sh liveguard_probe   (a probe's run with no BRICKWORKS_API asks Deployment.REFUSED, http://127.0.0.1:9, never brickworks.diy, said once; the account question and a code's ask sent there go nowhere; the person's app, the project's main loop on src/dev/liveguard_app.tscn, asks brickworks.diy and says nothing; the same app started from a Claude Code session, and a script's run, refused; BRICKWORKS_ALLOW_LIVE=1 lets a script's run ask it)",
+      "area": "release"
+    },
+    {
+      "kind": "cli",
+      "label": "flows refuse the live site",
+      "entry": "tools/web/live_guard.mjs",
+      "reach": "python3 tools/minitest.py tests/test_live_guard.py   (a flow given an address on brickworks.diy exits 2 before anything is made, said once; node's fetch of it is refused and any other goes through; every browser browser.mjs starts resolves it to nothing in one --host-resolver-rules, while a route the flow answers still answers; --live lets each, which preview_checks.sh --live gives every check from ship.sh, live_ab.sh and personstart_live)",
+      "area": "release"
+    },
+    {
       "kind": "ui",
       "label": "meet on hinges",
       "entry": "src/assembly/hinge_align.gd",

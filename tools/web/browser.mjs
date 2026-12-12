@@ -16,6 +16,10 @@
 // launch({ ownAccount: true }) for one that spends what an account may do
 // in an hour or a day, such as publishing: its pages are signed in as an
 // account of the run's own, deleted when the run ends (session.mjs).
+//
+// And never on the live site unless the command line says --live
+// (live_guard.mjs): first, so its refusal comes before anything is made.
+import { isLive, LIVE_RULES, refusal } from "./live_guard.mjs";
 import { steadyShots } from "./steady_shots.mjs";
 import { madeTouch } from "./fingers.mjs";
 import { pageRoute } from "./page_routes.mjs";
@@ -25,9 +29,22 @@ import "./storage_mirror.mjs";
 import { chromium, webkit } from "playwright";
 import { canSignIn, endOwnAccount, ownAccount, signInContext, TEST_EMAIL } from "./session.mjs";
 
+/// Every browser here starts with these (direct launches too), so the live
+/// site's hosts resolve to nothing in it without --live (live_guard.mjs).
 export const SOFTWARE = [
   "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+  ...(LIVE_RULES.length ? [`--host-resolver-rules=${LIVE_RULES.join(", ")}`] : []),
 ];
+
+/// [args] with every --host-resolver-rules in one: Chromium keeps only the
+/// last it is given, so NO_PROVIDERS after SOFTWARE's would let the live site
+/// resolve again, and a flow's own (sitehair_flow's) dropped NO_PROVIDERS.
+export function oneResolverRule(args) {
+  const SWITCH = "--host-resolver-rules=";
+  const rules = args.filter((a) => a.startsWith(SWITCH)).flatMap((a) => a.slice(SWITCH.length).split(",")).map((r) => r.trim()).filter(Boolean);
+  const rest = args.filter((a) => !a.startsWith(SWITCH));
+  return rules.length ? [...rest, `${SWITCH}${[...new Set(rules)].join(", ")}`] : rest;
+}
 
 /// Google's and GitHub's sign-in pages never answer a check: their hosts
 /// resolve to nothing in the flows' Chromium, so a sign-in that escapes the
@@ -179,12 +196,22 @@ export async function launch(options = {}) {
   // routes are Playwright's own (page_routes.mjs).
   const browser = engine === "webkit"
     ? await webkit.launch({ ...signals, ...rest, env: { ...process.env, ...WEBKIT_SOFTWARE, ...(rest.env || {}) } })
-    : await chromium.launch({ ...signals, ...rest, args: [...SOFTWARE, ...NO_PROVIDERS, ...(rest.args || [])] });
+    : await chromium.launch({ ...signals, ...rest, args: oneResolverRule([...SOFTWARE, ...NO_PROVIDERS, ...(rest.args || [])]) });
   const made = browser.newContext.bind(browser);
-  // Every page of every context takes a dropped picture again (steady_shots.mjs).
-  const steady = (context) => { context.on("page", (page) => steadyShots(page)); return context; };
+  // Every page of every context takes a dropped picture again (steady_shots.mjs),
+  // and a request the live site's hosts failed says why, once (live_guard.mjs).
+  // WebKit takes no resolver rules: its contexts abort the live site's
+  // requests by a route of their own instead.
+  const steady = async (context) => {
+    context.on("page", (page) => steadyShots(page));
+    context.on("requestfailed", (request) => { if (LIVE_RULES.length && isLive(request.url())) refusal(request.url()); });
+    if (engine === "webkit" && LIVE_RULES.length) {
+      await context.route((address) => isLive(address.href), (route) => route.abort("namenotresolved"));
+    }
+    return context;
+  };
   const bare = async (contextOptions) =>
-    instantScroll(steady(bypassCookie(await made(contextOptions), contextOptions && contextOptions.extraHTTPHeaders)));
+    instantScroll(await steady(bypassCookie(await made(contextOptions), contextOptions && contextOptions.extraHTTPHeaders)));
   const newContext = realCounter ? bare : async (contextOptions) => quietCounter(await bare(contextOptions));
   if (signedOut) {
     const newPage = browser.newPage.bind(browser);

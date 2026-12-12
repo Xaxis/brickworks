@@ -37,6 +37,8 @@
 // Exits 1 when anything an index needs fails (a page that does not answer,
 // a canonical elsewhere, a broken block, a 200 for what is not there, a
 // duplicate title, hreflang that does not return).
+// Never the live site without --live (live_guard.mjs).
+import "./live_guard.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";

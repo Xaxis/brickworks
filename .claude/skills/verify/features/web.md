@@ -19,7 +19,9 @@ plan with Claude as the client.
   `email` and `master`, never cached. The client is `src/net/deployment.gd`;
   `main.gd` hands `parts_url` to `PartLibrary.remote_parts`, and on the web
   part fetches wait for it; `Account` reads the rest. The desktop asks
-  brickworks.diy, or `BRICKWORKS_API` when set. `/api/otp` and `/api/admin`
+  brickworks.diy, or `BRICKWORKS_API` when set; a probe's, check's or agent's
+  run asks `http://127.0.0.1:9` instead unless `BRICKWORKS_ALLOW_LIVE=1`
+  (`liveguard probe`, [release](release.md)). `/api/otp` and `/api/admin`
   are in [account](account.md). **The person's own key never reaches the
   server** — there is nothing on it that could take one.
 - `web build and deploy`: `tools/deploy.sh` exports the WebAssembly build, puts it

@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
-# preview_checks.sh ORIGIN WORKTREE TAG [NAME...] : chosen browser checks
+# preview_checks.sh [--live] ORIGIN WORKTREE TAG [NAME...] : chosen browser checks
 # against a preview, PC_AT_ONCE at a time (3); all of them when no names
 # are given. Results: $S/TAG.out, one line a check; logs $S/TAG_NAME.log.
+# --live when ORIGIN is brickworks.diy: each check is given --live.
 # Run from a copy: bash reads a script as it goes, so an edit made while a
 # battery ran broke it at line 55 and the timing checks never ran.
 if [ -z "${PC_COPY:-}" ]; then
   copy=$(mktemp "${TMPDIR:-/tmp}/preview_checks.XXXXXX.sh"); cp "$0" "$copy"
   RELEASE_HERE=$(cd "$(dirname "$0")" && pwd) PC_COPY=1 exec bash "$copy" "$@"
 fi
+# --live first: ORIGIN is brickworks.diy itself, said by the caller (ship.sh's
+# live checks, live_ab.sh's L side), and every check is given --live; without
+# it a flow pointed at the live site refuses (tools/web/live_guard.mjs, exit 2).
+LIVE_ARG=""; [ "${1:-}" = --live ] && { LIVE_ARG=--live; shift; }
 P="$1"; WT="$2"; TAG="$3"; shift 3
 cd "$WT" || exit 1
 S=${RELEASE_OUT:-${TMPDIR:-/tmp}/brickworks-release}; mkdir -p "$S"
@@ -726,7 +731,8 @@ declare -A CMD=(
   # loading screen in a start none of them made. In STANDARD_CHECKS.
   [personstart]="tools/web/personstart_flow.mjs --url=$P $B --out=$S/${TAG}_personstart"
   # Its signed-out part on brickworks.diy after a ship (ship.sh): no account.
-  [personstart_live]="tools/web/personstart_flow.mjs --url=$P $B --parts=1 --out=$S/${TAG}_personstart_live"
+  # --live of its own: it is only ever run there (tools/web/live_guard.mjs).
+  [personstart_live]="tools/web/personstart_flow.mjs --url=$P $B --parts=1 --live --out=$S/${TAG}_personstart_live"
   # Copied in one tab, pasted in another: the newest copy in any of the
   # site's tabs, kept in its localStorage (EditVerbs.SHARED_COPY, appwalk).
   [tabpaste]="tools/web/tabpaste_flow.mjs --url=$P/app --out=$S/${TAG}_tabpaste"
@@ -1239,7 +1245,7 @@ run() {
   # checks run back to back while the box is calm.
   local gap=""
   [ -n "$solo" ] && [ "${BOX_HEAVY_PRIORITY:-}" != 1 ] && gap="BOX_HEAVY_SOLO_GAP=0"
-  env $gap "${wait_env[@]}" "$H" $solo "${lock[@]}" timeout "$limit" node ${CMD[$name]} > "$S/${TAG}_$name.log" 2>&1
+  env $gap "${wait_env[@]}" "$H" $solo "${lock[@]}" timeout "$limit" node ${CMD[$name]} $LIVE_ARG > "$S/${TAG}_$name.log" 2>&1
   local code=$?
   if [ "$code" = 124 ]; then
     echo "$name exit=124 fails=$(( $(grep -cE '^[[:space:]]*FAIL\b' "$S/${TAG}_$name.log") + 1 )) $(( $(date +%s) - t0 ))s :: FAIL stopped at its bound of ${limit}s: $(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-160)" >> "$S/$TAG.out"
