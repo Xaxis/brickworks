@@ -2357,6 +2357,15 @@ var _saving: Working.Job = null
 ## and be followed ([signal opened]), so what follows an open (its floor, its
 ## view, Simple's framing) is never done to another model (Main.show_tab).
 var opening: int = 0
+## The file each of the bar's opens of a file is opening, by the store it
+## opens into, from the call to the landing ([method open_with_progress]): a
+## tab opening a model holds it as one that has it open does (Main
+## ._view_holding).
+var _opening_files: Dictionary = {}
+## With document tabs on (Main sets it): the tab that holds the saved model at
+## a path (the path given), or is opening it, shown instead of opening it a
+## second time; true when there was one (Main._show_open).
+var show_open: Callable = Callable()
 ## The longest a tab waits for an open to land, ms: past it the tab is shown
 ## all the same (an open that never answers holds no tab for good).
 const LANDING_WAIT_MS := 60000
@@ -2374,6 +2383,18 @@ func until_landed() -> void:
 	var since: int = Time.get_ticks_msec()
 	while is_opening() and is_inside_tree() and Time.get_ticks_msec() - since < LANDING_WAIT_MS:
 		await get_tree().process_frame
+
+
+## The file an open of the bar's is opening into [param into], "" for none.
+func opening_file(into: ModelStore) -> String:
+	return str(_opening_files.get(into, ""))
+
+
+## A person's open of the saved model at [param path] (File › Open, Open
+## recent, Welcome back's Continue): true when a tab has it already and was
+## shown ([member show_open]), so it is not opened a second time.
+func shown_if_open(path: String) -> bool:
+	return show_open.is_valid() and bool(show_open.call(path))
 ## The file on the computer that Save as wrote on the desktop, which each
 ## Save writes again while the model keeps the file's name: null for none.
 ## Known by its bytes ([FileBinding]): as they were when the person chose it in
@@ -2529,6 +2550,9 @@ func _on_pick(id: int) -> void:
 	if id < 0 or id >= _entries.size():
 		return
 	var entry: ModelStore.Entry = _entries[id]
+	# Open in a tab already: that tab, never a second.
+	if shown_if_open(entry.path):
+		return
 	# The person's open, of the model open as they chose it: its question
 	# and its save are waits (open_with_progress carries from its start).
 	var by: Builder.Intent = Builder.carry()
@@ -2560,10 +2584,12 @@ func open_with_progress(path: String) -> int:
 	# under way, so that a tab pressed meanwhile waits for it (Main.show_tab).
 	var s: ModelStore = store
 	opening += 1
+	_opening_files[s] = path
 	var job: Working.Job = Working.begin("Opening %s…" % path.get_file())
 	await job.shown()
 	var opened: Variant = await Builder.on_wait(by, s.open_fetched.bind(path, job))
 	opening -= 1
+	_opening_files.erase(s)
 	if opened == null:
 		s.not_opened = ModelDocument.last_refusal
 	var placed: int = opened if opened is int else 0

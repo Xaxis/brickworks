@@ -6956,7 +6956,13 @@ func _open_made(person: String, by: Builder.Intent) -> bool:
 			known = AskedCopy.copy_of(_copying, "here")
 		_copy_of = str(known.get("of", ""))
 		_copy_sent_to_them = not bool(known.get("listed", false)) and not _copy_from_start
-	if _store.title != made:
+	# Open in a tab already (by its file: a "…, my version" copy's title keeps
+	# the comma its file name loses): that tab, never a second.
+	var there: DocView = _view_holding(ModelStore.saved_path(made))
+	if there != null:
+		if there != _docs.active():
+			show_tab(there)
+	else:
 		if not _asked_open and _store.has_unsaved_work():
 			_store.save_as(_store.unused_name(_store.title if _store.title != ModelStore.UNTITLED
 				else "Untitled"))
@@ -6969,7 +6975,7 @@ func _open_made(person: String, by: Builder.Intent) -> bool:
 		_address_once_kept("")
 		_bar.say(tr("“%s” is yours, shared at this link: Share updates it") % made)
 		return true
-	if _store.title == made and not _copy_own:
+	if _store.known_path() == ModelStore.saved_path(made) and not _copy_own:
 		_copy_is_theirs(made)
 	_bar.say(tr("“%s” is your version of it: opened, not copied again") % made)
 	await _offer_first_acts(made, person)
@@ -8758,6 +8764,48 @@ func _document_for_open(always: bool = false) -> ModelDocument:
 	return doc
 
 
+## The tab that holds the saved model at [param path]: bound to that file, an
+## open of it under way, or brought back at the start and reading it when
+## first shown (its tabs.json entry's file); null for none. By the file,
+## never the title, which is the file's own first line ("A small modular
+## corner shop" in Corner shop.ldr) or a name typed since.
+func _view_holding(path: String) -> DocView:
+	if path.is_empty() or _docs == null:
+		return null
+	var wanted: String = path.simplify_path()
+	for view: DocView in _docs.views:
+		if not view.pending.is_empty():
+			var file: String = str(_as_dict(view.pending.get("said")).get("file", ""))
+			if not file.is_empty() and (ModelStore.SAVE_DIR + file).simplify_path() == wanted:
+				return view
+			continue
+		var store: ModelStore = view.doc.store
+		if store == null or not is_instance_valid(store):
+			continue
+		for held: String in [store.known_path(), _bar.opening_file(store) if _bar != null else ""]:
+			if not held.is_empty() and held.simplify_path() == wanted:
+				return view
+	return null
+
+
+## A person's open of the saved model at [param path] when a tab holds it
+## already (_view_holding): that tab shown, and true. Every way a person opens
+## a saved model asks first (File › Open, Open recent, Welcome back's Continue,
+## a link's own version, a comment that came back): opened again, Continue on
+## the corner shop open under Welcome back made "A small modular corner shop
+## 2", the return's Continue "… 3", 797 parts each with nothing to say which
+## held a change (uxaudit12 #1).
+func _show_open(path: String) -> bool:
+	var view: DocView = _view_holding(path)
+	if view == null:
+		return false
+	if view != _docs.active():
+		show_tab(view)
+	elif not _bar.is_opening():
+		_bar.say(tr("“%s” is open already") % _title_of(view))
+	return true
+
+
 ## The tab an open or New made for itself (_document_for_open) until something
 ## lands in it: its document, the tab shown before it, and its world's
 ## generation then ({} for none). An open that did not open leaves nothing in
@@ -9677,6 +9725,7 @@ func _build_ui() -> void:
 	# opens one (ModelBar.new_tab), and its tabs switch between them.
 	if DocumentManager.tabs_on():
 		_bar.new_document = _document_for_open
+		_bar.show_open = _show_open
 		_bar.tabs.tab_picked.connect(func(n: int) -> void:
 			if n >= 0 and n < _docs.views.size():
 				show_tab(_docs.views[n]))
@@ -18246,12 +18295,14 @@ func _camera_aim() -> Array:
 ## back from this device's own copy before any of this (ModelStore.restore).
 func _open_theirs() -> void:
 	if _theirs_opened or not (car_untouched() or _still_bare()) or _cloud.newest.is_empty() \
-			or not _copying.is_empty() or not _from_library.is_empty() or _store.read_only:
+			or not _copying.is_empty() or not _from_library.is_empty() or _store.read_only \
+			or _bar.is_opening():
 		return
 	var path: String = ModelStore.SAVE_DIR + _cloud.newest + ".ldr"
-	if not FileAccess.file_exists(path):
+	if not FileAccess.file_exists(path) or _view_holding(path) != null:
 		return
 	_theirs_opened = true
+	_brought = [_docs.active().doc, path]
 	var placed: int = await _bar.open_with_progress(path)
 	if placed >= 0:
 		_bringing_theirs = true
@@ -18263,6 +18314,19 @@ func _open_theirs() -> void:
 
 ## Whether [method _open_theirs] has opened one this start.
 var _theirs_opened: bool = false
+## The document [method _open_theirs] opened it in and its file; [] for none.
+var _brought: Array = []
+
+
+## The model [method _open_theirs] brought is the one shown, as it came: the
+## app's choice, not the person's, so Welcome back's Continue on another model
+## opens in its place, not in a tab beside it (uxaudit12 #1: the phone's
+## Continue left the orrery the app chose beside the model chosen).
+func _brought_untouched() -> bool:
+	if _brought.is_empty() or _docs.active().doc != _brought[0] or _store == null \
+			or _store.known_path() != str(_brought[1]):
+		return false
+	return _builder.history_depth() == 0 and not _store.has_unsaved_work()
 ## While [method _open_theirs] says its model is open: the first screen's
 ## Continue is about it, so it stays up (_studio_start_now).
 var _bringing_theirs: bool = false
@@ -18459,7 +18523,9 @@ func _studio_start_now() -> Control:
 	_studio_start.set("pictures", _model_library)
 	_studio_start.set("library", _library)
 	_studio_start.set("open_saved", func(path: String) -> void:
-		if _store.title == path.get_file().get_basename() and not _store.example:
+		# Open in a tab already, or being opened there (the newest, which
+		# the app brings under this screen: _open_theirs): that tab.
+		if _show_open(path):
 			return
 		# Listed by the account and not here yet (StudioStart.set_listed):
 		# opened once the account's look has brought it.
@@ -18470,8 +18536,13 @@ func _studio_start_now() -> Control:
 				_bar.say("“%s” could not be brought from your account: try again in a moment"
 					% path.get_file().get_basename())
 				return
-		# Over work not saved, asked first as File › Open asks.
-		if not await _bar.ask_to_replace("“%s”" % path.get_file().get_basename()):
+		# Over work not saved, asked first as File › Open asks; in place of
+		# the model the app brought as it came, once its open has landed.
+		await _bar.until_landed()
+		if _show_open(path):
+			return
+		if not await _bar.ask_to_replace("“%s”" % path.get_file().get_basename(), null,
+				not _brought_untouched()):
 			return
 		var placed: int = await _bar.open_with_progress(path)
 		if placed >= 0:
@@ -18588,13 +18659,19 @@ func _open_came(item: Dictionary) -> void:
 				and _viewing.is_empty():
 			ahead = _ask_pins(id)
 		var placed: int = -1
-		if await _bar.ask_to_replace("“%s”" % path.get_file().get_basename(), by):
+		# Open in a tab already: that tab, never a second (_show_open).
+		var there: DocView = _view_holding(path)
+		if there != null:
+			await _bar.until_landed()
+			show_tab(there)
+		elif await _bar.ask_to_replace("“%s”" % path.get_file().get_basename(), by):
 			var opened: Variant = await Builder.on_wait(by, _bar.open_with_progress.bind(path))
 			placed = opened if opened is int else -1
-		if placed < 0:
+		if placed < 0 and there == null:
 			return
 		_came_phases["opened"] = Time.get_ticks_msec() - _came_pressed_ms
-		_bar.opened.emit(placed)
+		if there == null:
+			_bar.opened.emit(placed)
 	var who: String = str(item.get("who", "")) if item.get("who") is String else ""
 	var lit: bool = pinned and await _light_comment(int(item.get("comment", 0)), ahead)
 	# When they were answered, 0 when before the press.
