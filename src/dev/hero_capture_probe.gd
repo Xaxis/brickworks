@@ -12,6 +12,12 @@
 ## words (uxaudit9 #9). Each cut's window is given it; the words noted are
 ## the drawn ones too, so the tool can say the loop is in that language.
 ##
+## --theme=light: the studio light, as it opens on a light computer (the
+## app's System choice answered light; dark by default, as a check's run
+## keeps it): the home's light take, which a light computer's home plays
+## (uxaudit12 #9: a light site, a light studio and a dark loop between them).
+## The cut says which it drew, and the tool refuses one that drew the other.
+##
 ## The owner, 26 Nov: the hero a signed-out visitor sees should be "an
 ## animated screenshot of the actual studio so people immediately know what
 ## brickworks is". So each cut of tools/site/hero_capture.json (a desktop
@@ -70,6 +76,7 @@ const CUT := "BRICKWORKS_HERO_CUT"
 const CUT_OUT := "BRICKWORKS_HERO_OUT"
 const CUT_PLAN := "BRICKWORKS_HERO_PLAN"
 const CUT_LANG := "BRICKWORKS_HERO_LANG"
+const CUT_THEME := "BRICKWORKS_HERO_THEME"
 ## How long one cut's window may take, its start and its render included,
 ## by the wall's clock.
 const SECONDS_A_CUT := 2400
@@ -81,6 +88,8 @@ var _plan_path: String = PLAN
 var _frames_dir: String = ""
 ## The studio's language in the loop: "" for English.
 var _lang: String = ""
+## The studio's theme in the loop: "light", or "" for dark.
+var _theme: String = ""
 ## This cut's folder of frames (DIR/<cut>).
 var _cut_out: String = ""
 ## The segment being recorded (its folder), or "" between them.
@@ -111,6 +120,7 @@ func _start() -> void:
 		_frames_dir = OS.get_environment(CUT_OUT)
 		_plan_path = OS.get_environment(CUT_PLAN)
 		_lang = OS.get_environment(CUT_LANG)
+		_theme = OS.get_environment(CUT_THEME)
 		await _record_cut(cut)
 		return
 	var only: PackedStringArray = PackedStringArray()
@@ -123,6 +133,12 @@ func _start() -> void:
 			_plan_path = arg.substr(7)
 		elif arg.begins_with("--lang="):
 			_lang = arg.substr(7)
+		elif arg.begins_with("--theme="):
+			_theme = "" if arg.substr(8) == "dark" else arg.substr(8)
+	if not _theme in ["", "light"]:
+		print("hero capture probe FAIL: no theme %s (light, dark)" % _theme)
+		quit(2)
+		return
 	if not _lang.is_empty() and not _lang in Language.codes():
 		print("hero capture probe FAIL: no language %s (%s)" % [_lang, ", ".join(Language.codes())])
 		quit(2)
@@ -180,6 +196,7 @@ func _every_cut(plan: Dictionary, only: PackedStringArray) -> void:
 		OS.set_environment(CUT_OUT, _frames_dir)
 		OS.set_environment(CUT_PLAN, _plan_path)
 		OS.set_environment(CUT_LANG, _lang)
+		OS.set_environment(CUT_THEME, _theme)
 		var args: PackedStringArray = PackedStringArray(["--path", ProjectSettings.globalize_path("res://")])
 		args.append_array(engine)
 		args.append_array(["--resolution", str(cut.get("window", "1680x1050")), "--fixed-fps", str(FPS),
@@ -238,6 +255,8 @@ func _record_cut(name: String) -> void:
 	if _phone_cut:
 		Phone._on = 1
 		Phone._wide = false
+	# The computer's answer to System, before the studio asks it as it starts.
+	ThemeChoice.system_said = 0 if _theme == "light" else 1
 	_main = load("res://src/main.tscn").instantiate()
 	_main.set("gate_for_probe", true)
 	if cut.has("answers"):
@@ -317,7 +336,7 @@ func _record_cut(name: String) -> void:
 		quit(1)
 		return
 	_tell(out, {"ok": true, "size": "%dx%d" % [size.x, size.y], "fps": FPS, "scale": _scale,
-		"lang": Language.current(), "segments": told})
+		"lang": Language.current(), "theme": "dark" if BwTheme.dark else "light", "segments": told})
 	_main.queue_free()
 	await process_frame
 	quit(0)

@@ -27,7 +27,10 @@
 //   alone, no loop asked for, and a mark that never turns;
 // - each language's copy (/de, /fr, /es) shows and plays the studio in its
 //   own language: its poster and its loop are from /img/hero/<code>/
-//   (uxaudit9 #9: /de's loop was the English studio beside German words).
+//   (uxaudit9 #9: /de's loop was the English studio beside German words);
+// - each in its light take on a light computer and its dark one on a dark
+//   computer, poster and loop alike, and a Light or Dark chosen on the site
+//   over the computer's (uxaudit12 #9: a light site and studio, a dark loop).
 //
 // --out keeps the pictures: each first paint, and each loop half way.
 import { mkdirSync, readdirSync } from "node:fs";
@@ -145,15 +148,16 @@ for (const [label, width, height] of [["laptop", 1280, 800], ["phone", 390, 844]
     });
     if (out) await page.screenshot({ path: `${out}/first_${width}_${theme}.png` });
     if (!first.drawn || !first.sized) problems.push(`${where}: the poster is not drawn by the load with its size given (${first.poster || "none"})`);
-    if (!new RegExp(`/img/hero/studio-${cut}-\\d+\\.webp$`).test(first.poster)) problems.push(`${where}: the poster is ${first.poster || "none"}, not the ${cut}'s`);
+    const take = theme === "light" ? "-light" : "";
+    if (!new RegExp(`/img/hero/studio-${cut}${take}-\\d+\\.webp$`).test(first.poster)) problems.push(`${where}: the poster is ${first.poster || "none"}, not the ${cut}'s ${theme} take`);
     // Then the loop: asked for after the load, playing within 20 s.
     await page.waitForFunction(() => ["playing", "kept-failed", "still"].includes(document.documentElement.dataset.hero), null, { timeout: 20000 }).catch(() => null);
-    const loopAsked = asked.filter((a) => /\/img\/hero\/studio-[a-z]+\.(av1|h264)\.mp4/.test(a.url));
+    const loopAsked = asked.filter((a) => /\/img\/hero\/studio-[a-z-]+\.(av1|h264)\.mp4/.test(a.url));
     const loadedAt = await page.evaluate(() => window.__loadedAt);
     if (!loopAsked.length) problems.push(`${where}: the loop was never asked for`);
     else if (loopAsked[0].at < loadedAt) problems.push(`${where}: the loop was asked for ${loadedAt - loopAsked[0].at} ms before the page's load`);
     const av1 = await page.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="av01.0.08M.08"'));
-    const want = `/img/hero/studio-${cut}.${av1 ? "av1" : "h264"}.mp4`;
+    const want = `/img/hero/studio-${cut}${take}.${av1 ? "av1" : "h264"}.mp4`;
     await page.waitForTimeout(2500);
     const s = await loopNow(page);
     if (s.hero !== "playing" || !s.video) problems.push(`${where}: the loop is not playing (data-hero ${s.hero || "none"})`);
@@ -250,6 +254,28 @@ for (const [label, width, height] of [["laptop", 1280, 800], ["phone", 390, 844]
   await context.close();
 }
 
+// A Light or Dark chosen on the site (web/theme.js, brickworks.theme) over the computer's: the poster and the loop
+// in the chosen take, at a laptop's width and a phone's.
+for (const [chosen, scheme, width, height] of [["dark", "light", 1280, 800], ["light", "dark", 390, 844]]) {
+  const holder = await browser.newContext({ viewport: { width, height }, colorScheme: scheme, isMobile: width < 600, hasTouch: width < 600 });
+  await holder.addInitScript((theme) => { try { localStorage.setItem("brickworks.theme", theme); } catch { /* none kept */ } }, chosen);
+  const { page, errors, context } = await open(width, height, scheme, { context: holder });
+  const cut = width < 600 ? "phone" : "desktop";
+  const take = chosen === "light" ? "-light" : "";
+  await page.waitForFunction(() => ["playing", "kept-failed", "still"].includes(document.documentElement.dataset.hero), null, { timeout: 20000 }).catch(() => null);
+  await page.waitForTimeout(1500);
+  const poster = await page.evaluate(() => document.querySelector("#hero-loop .loop-poster")?.currentSrc || "");
+  const s = await loopNow(page);
+  const where = `${chosen} chosen on a ${scheme} computer ${width}`;
+  if (!new RegExp(`/img/hero/studio-${cut}${take}-\\d+\\.webp$`).test(poster)) problems.push(`${where}: the poster is ${poster || "none"}, not the ${chosen} take`);
+  if (s.hero !== "playing" || !s.video) problems.push(`${where}: the loop is not playing (data-hero ${s.hero || "none"})`);
+  else if (!new RegExp(`/img/hero/studio-${cut}${take}\\.(av1|h264)\\.mp4$`).test(s.video.src)) problems.push(`${where}: the loop plays ${s.video.src}, not the ${chosen} take`);
+  if (errors.length) problems.push(`${where}: page errors: ${errors.slice(0, 3).join("; ")}`);
+  if (out) await page.screenshot({ path: `${out}/chosen_${chosen}_${width}.png` });
+  said(`${where}: poster ${poster.replace(/^.*\/img\/hero\//, "")}; loop ${s.hero} ${s.video ? s.video.src.replace(/^.*\/img\/hero\//, "") : "-"}`);
+  await context.close();
+}
+
 // Less motion, and saving data: the poster alone, and a mark that never turns.
 for (const [name, given] of [["less motion", { still: true }], ["saving data", { saveData: true }]]) {
   for (const [width, height] of [[1280, 800], [390, 844]]) {
@@ -279,23 +305,25 @@ for (const [name, given] of [["less motion", { still: true }], ["saving data", {
 const CODES = readdirSync(new URL("../../web/_lang/", import.meta.url)).filter((f) => /^[a-z]{2}\.json$/.test(f))
   .map((f) => f.slice(0, 2)).sort();
 for (const code of CODES) {
-  for (const [label, width, height] of [["laptop", 1280, 800], ["phone", 390, 844]]) {
+  for (const [label, width, height, theme] of [["laptop", 1280, 800, "light"], ["laptop", 1280, 800, "dark"],
+    ["phone", 390, 844, "light"], ["phone", 390, 844, "dark"]]) {
     const cut = width < 600 ? "phone" : "desktop";
-    const where = `/${code} ${label}`;
-    const { page, errors, context } = await open(width, height, "dark", { path: `/${code}/` });
+    const take = theme === "light" ? "-light" : "";
+    const where = `/${code} ${label} ${theme}`;
+    const { page, errors, context } = await open(width, height, theme, { path: `/${code}/` });
     const first = await page.evaluate(() => ({ lang: document.documentElement.lang,
       poster: document.querySelector("#hero-loop .loop-poster")?.currentSrc || "" }));
     await page.waitForFunction(() => ["playing", "kept-failed", "still"].includes(document.documentElement.dataset.hero), null, { timeout: 20000 }).catch(() => null);
     await page.waitForTimeout(1500);
     const s = await loopNow(page);
     if (first.lang !== code) problems.push(`${where}: the page is in ${first.lang || "no language"}`);
-    if (!new RegExp(`/img/hero/${code}/studio-${cut}-\\d+\\.webp$`).test(first.poster)) problems.push(`${where}: the poster is ${first.poster || "none"}, not the studio in ${code}`);
+    if (!new RegExp(`/img/hero/${code}/studio-${cut}${take}-\\d+\\.webp$`).test(first.poster)) problems.push(`${where}: the poster is ${first.poster || "none"}, not the studio in ${code}, ${theme}`);
     if (s.hero !== "playing" || !s.video) problems.push(`${where}: the loop is not playing (data-hero ${s.hero || "none"})`);
-    else if (!new RegExp(`/img/hero/${code}/studio-${cut}\\.(av1|h264)\\.mp4$`).test(s.video.src)) problems.push(`${where}: the loop plays ${s.video.src}, not the studio in ${code}`);
+    else if (!new RegExp(`/img/hero/${code}/studio-${cut}${take}\\.(av1|h264)\\.mp4$`).test(s.video.src)) problems.push(`${where}: the loop plays ${s.video.src}, not the studio in ${code}, ${theme}`);
     else if (s.video.paused || !(s.video.time > 0.3)) problems.push(`${where}: the loop is not moving (at ${s.video.time.toFixed(2)} s)`);
     if (errors.length) problems.push(`${where}: page errors: ${errors.slice(0, 3).join("; ")}`);
-    if (out) await page.screenshot({ path: `${out}/${code}_${width}_dark.png` });
-    said(`${where.padEnd(13)} poster ${first.poster.replace(/^.*\/img\/hero\//, "")}; loop ${s.hero} ${s.video ? s.video.src.replace(/^.*\/img\/hero\//, "") : "-"}`);
+    if (out) await page.screenshot({ path: `${out}/${code}_${width}_${theme}.png` });
+    said(`${where.padEnd(19)} poster ${first.poster.replace(/^.*\/img\/hero\//, "")}; loop ${s.hero} ${s.video ? s.video.src.replace(/^.*\/img\/hero\//, "") : "-"}`);
     await context.close();
   }
 }
