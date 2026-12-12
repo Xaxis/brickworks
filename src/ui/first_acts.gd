@@ -184,6 +184,8 @@ func offer(name: String, person: String) -> bool:
 ## one primary that makes its link and sends it.
 func offer_back(of: String) -> void:
 	_show_mode("back")
+	# A press left making a link for a model another open took away.
+	BwSpinner.busy(_back, false)
 	_back_state = "offer"
 	_url = ""
 	_words.text = tr("Your version of “%s”") % of if not of.is_empty() else tr("Your version")
