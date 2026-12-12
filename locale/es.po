@@ -17399,6 +17399,24 @@ msgstr "Tu propia copia de «%s», en la placa base"
 msgid "Open “%s”"
 msgstr "Abrir «%s»"
 
+msgid "“%s” is open already"
+msgstr "«%s» ya está abierto"
+
+msgid "Your %d tabs from before Brickworks stopped are kept, not reopened"
+msgstr "Tus %d pestañas de antes de que Brickworks se detuviera se conservan, sin reabrir"
+
+msgid "“%s”, open when Brickworks stopped, is kept, not reopened"
+msgstr "«%s», abierto cuando Brickworks se detuvo, se conserva, sin reabrir"
+
+msgid "Your model from before Brickworks stopped is kept, not reopened"
+msgstr "Tu modelo de antes de que Brickworks se detuviera se conserva, sin reabrir"
+
+msgid "Open them again"
+msgstr "Reabrirlas"
+
+msgid "Open it again"
+msgstr "Reabrirlo"
+
 msgid "%d min ago"
 msgstr "hace %d min"
 

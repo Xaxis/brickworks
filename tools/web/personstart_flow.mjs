@@ -26,7 +26,8 @@
 //      throwaway account, deleted at the end; the owner's is a tester):
 //      two visits. Welcome back comes up with Continue drawn from the kept
 //      models, the newest opened under the loading screen, with no page
-//      error and no wait for the late code.
+//      error and no wait for the late code; Continue pressed on the newest
+//      leaves one tab, and back again on the model it left, no tab more.
 //   3. The page's answer to an engine that traps (src/boot/shell.html): a
 //      trap told on that page (a WebAssembly.RuntimeError, as the engine
 //      throws one) puts the loading screen back with "Brickworks stopped",
@@ -34,14 +35,16 @@
 //      sends (POST /api/plans?op=crash, answered here, never stored) carries
 //      the error, the engine's lines, the build, the browser and its GPU,
 //      and no address or token; Start without reopening opens a new tab's
-//      session on an empty baseplate, with no page error.
+//      session on an empty baseplate, with no page error, says the tabs the
+//      stop left are kept, and the next plain /app brings that session and
+//      its tabs back.
 //
 //   set -a; . ./.env; set +a
 //   BW_BYPASS=$VERCEL_BYPASS node tools/web/personstart_flow.mjs --url=<preview or relay> --out=DIR [--parts=2]
 //
 // --parts=1,2 runs only those parts. On brickworks.diy only part 1 runs (the
 // live canary's personstart_live): no account is made there.
-import { launch, START_MS } from "./browser.mjs";
+import { clickStill, launch, START_MS } from "./browser.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -198,6 +201,7 @@ try {
     const page = await context.newPage();
     const heard = listen(page, "tester");
     if (parts.has(2)) {
+      let pressed = "";
       for (const [n, label] of [[1, "a tester, first visit"], [2, "a tester, back again"]]) {
         const now = await visit(page, heard, label, `${site}/app`, { first: n === 1, signedIn: true });
         const start = now.start || {};
@@ -205,12 +209,39 @@ try {
           start.shown === true && Number(start.continue) >= 1 && start.title === "Welcome back",
           `shown ${start.shown}, continue ${start.continue}, title ${start.title}`);
         check(`${label}: their newest model opened under the loading screen`, Number(now.bricks) > 0, `${now.bricks} parts`);
+        // Continue pressed (uxaudit12 #1: each press opened the model again in a tab of its own, "… 2", "… 3"):
+        // first the newest's tile, the model the app brought under the screen (a model chosen over it opens
+        // in its place); back again, the model that first press left, open in its tab.
+        const files = Array.isArray(start.files) ? start.files : [];
+        const at = n === 1 ? 0 : Math.max(0, files.indexOf(pressed));
+        const before = ((await page.evaluate(() => (window.brickworksState || {}).tabs || {})).titles || []).length;
+        await clickStill(page, `start_continue_${at}`, { seconds: 30, shots: out }).catch((e) => console.log(`  (press: ${String(e).split("\n")[0]})`));
+        // Landed: the model pressed is the tab shown (by its title, "Steps 1000" of personstart share_steps_1000)
+        // and nothing is opening, or 90 s.
+        let tabs = [];
+        let seen = {};
+        for (let k = 0; k < 90; k++) {
+          await page.waitForTimeout(1000);
+          seen = await page.evaluate(() => ({ tabs: ((window.brickworksState || {}).tabs || {}).titles || [],
+            shownTab: ((window.brickworksState || {}).tabs || {}).shown,
+            said: String((window.brickworksState || {}).said || ""), up: ((window.brickworksState || {}).studio_start || {}).shown }));
+          tabs = seen.tabs;
+          if (k >= 10 && !/^Opening |Taking back|Reading/.test(seen.said) && seen.up !== true) break;
+        }
+        if (n === 1) pressed = files[at] || "";
+        await page.screenshot({ path: path.join(out, `${label.replace(/\W+/g, "_")}_continued.png`), timeout: 60000 }).catch(() => {});
+        check(`${label}: Continue on ${files[at] || "its first tile"} leaves ${n === 1 ? "one tab" : "the tabs as they were"}, never a second of one model`,
+          tabs.length === (n === 1 ? 1 : before) && new Set(tabs.map((t) => t.replace(/ \d+$/, ""))).size === tabs.length,
+          `${before} tab(s) before, after: ${tabs.join(" | ")}`);
       }
     } else {
       await visit(page, heard, "a tester's visit", `${site}/app`, { first: true, signedIn: true });
     }
     if (parts.has(3)) {
       console.log("\n== the engine traps");
+      // What the stop leaves: this tab's session and its tabs.
+      const stopped = await page.evaluate(() => ({ tab: window.brickworksTab || "",
+        titles: ((window.brickworksState || {}).tabs || {}).titles || [] })).catch(() => ({ tab: "", titles: [] }));
       // The report answered here: nothing is stored.
       let report = null;
       await page.route("**/api/plans?op=crash", async (route) => {
@@ -256,6 +287,34 @@ try {
         fresh && at.searchParams.has("new") === false && Number(now.bricks) === 0,
         `${at.pathname}${at.search}, ${now.bricks} parts`);
       check("Start without reopening: no page error", heard.errors.length === errorsBefore, heard.errors.slice(errorsBefore).join(" | "));
+      // The tabs the stop left kept and said, and the next plain start brings them back (uxaudit12 #2: the safe
+      // start's empty session was the most recently used, and /app opened it, the stopped tabs never again).
+      const safe = await page.evaluate(() => {
+        let tab = "";
+        let resume = "";
+        try { tab = sessionStorage.getItem("brickworks.tab") || ""; resume = localStorage.getItem("brickworks.resume") || ""; } catch {}
+        return { own: window.brickworksTab, left: window.brickworksTabLeft, tab, resume,
+          said: ((window.brickworksState || {}).notices || []).join(" | ") };
+      }).catch(() => ({}));
+      check(`Start without reopening: the stopped session (${stopped.tab}) kept as this tab's next, its own (${safe.own}) new`,
+        Boolean(stopped.tab) && safe.left === stopped.tab && safe.tab === stopped.tab && safe.resume === stopped.tab
+          && safe.own !== stopped.tab, JSON.stringify(safe));
+      check("Start without reopening: says the tabs it left are kept, not reopened",
+        /from before Brickworks stopped (are|is) kept|open when Brickworks stopped, is kept/.test(safe.said), safe.said);
+      const errorsSafe = heard.errors.length;
+      try {
+        await page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 180000 });
+      } catch (trouble) {
+        console.log(`  (load: ${String(trouble).split("\n")[0]})`);
+      }
+      const back = await up(page, heard, 15000);
+      const again = await page.evaluate(() => ({ tab: window.brickworksTab, bricks: (window.brickworksState || {}).bricks,
+        titles: ((window.brickworksState || {}).tabs || {}).titles || [] })).catch(() => ({}));
+      await page.screenshot({ path: path.join(out, "after_safe_start.png"), timeout: 60000 }).catch(() => {});
+      check(`the next /app: the stopped session back (${again.tab}), its tabs as left (${(again.titles || []).join(" | ")})`,
+        back && again.tab === stopped.tab && JSON.stringify(again.titles) === JSON.stringify(stopped.titles)
+          && Number(again.bricks) > 0 && heard.errors.length === errorsSafe,
+        `left ${stopped.tab}: ${stopped.titles.join(" | ")}; ${again.bricks} parts`);
     }
     heard.keep();
     await context.close();

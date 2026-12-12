@@ -17399,6 +17399,24 @@ msgstr "Votre propre copie de « %s », sur la plaque"
 msgid "Open “%s”"
 msgstr "Ouvrir « %s »"
 
+msgid "“%s” is open already"
+msgstr "« %s » est déjà ouvert"
+
+msgid "Your %d tabs from before Brickworks stopped are kept, not reopened"
+msgstr "Vos %d onglets d’avant l’arrêt de Brickworks sont conservés, non rouverts"
+
+msgid "“%s”, open when Brickworks stopped, is kept, not reopened"
+msgstr "« %s », ouvert à l’arrêt de Brickworks, est conservé, non rouvert"
+
+msgid "Your model from before Brickworks stopped is kept, not reopened"
+msgstr "Votre modèle d’avant l’arrêt de Brickworks est conservé, non rouvert"
+
+msgid "Open them again"
+msgstr "Les rouvrir"
+
+msgid "Open it again"
+msgstr "Le rouvrir"
+
 msgid "%d min ago"
 msgstr "il y a %d min"
 

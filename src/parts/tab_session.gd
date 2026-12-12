@@ -83,6 +83,51 @@ static func opened_new() -> bool:
 	return OS.get_cmdline_user_args().has(NEW_WINDOW) or not given_file().is_empty()
 
 
+## A safe start's (the stop screen's Start without reopening your last
+## model, src/boot/shell.html safeStart): the session the stop left, kept as it
+## was, and this tab's again at its next start until this one holds work of
+## the person's ([method keep_here]); "" for any other start, and on the
+## desktop, which has no such screen.
+static func left_behind() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var said: Variant = JavaScriptBridge.eval("window.brickworksTabLeft || ''", true)
+	return str(said) if said != null and shaped(str(said)) else ""
+
+
+## A safe start holds work of the person's now: its session is this tab's from
+## here on, and a tab with none of its own takes the newest again, not the
+## session the stop left.
+static func keep_here() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.brickworksTabKeep && window.brickworksTabKeep()", true)
+
+
+## The session the stop left opened again: the page started again on it, as
+## a plain start of this tab.
+static func go_back() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.brickworksTabBack && window.brickworksTabBack()", true)
+
+
+## The tabs [param session] left, by their titles in their order, as its
+## tabs.json says them (Main._tabs_now); its one model's for a session from
+## before tabs.json, or none.
+static func tabs_left(session: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not shaped(session):
+		return out
+	var said: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + session + "/tabs.json")) \
+		if FileAccess.file_exists(ROOT + session + "/tabs.json") else null
+	if said is Dictionary and (said as Dictionary).get("tabs") is Array:
+		for entry: Variant in (said as Dictionary)["tabs"]:
+			if entry is Dictionary:
+				out.append(str((entry as Dictionary).get("title", "Untitled")))
+	elif FileAccess.file_exists(ROOT + session + "/autosave.ldr"):
+		out.append("")
+	return out
+
+
 ## The model the system asked this window to open, or "": a model
 ## double-clicked, or dropped on the app's icon. It comes as a bare path on
 ## the command line: the file associations the Windows installer and the

@@ -17399,6 +17399,24 @@ msgstr "Eine eigene Kopie von „%s“, auf der Grundplatte"
 msgid "Open “%s”"
 msgstr "„%s“ öffnen"
 
+msgid "“%s” is open already"
+msgstr "„%s“ ist schon geöffnet"
+
+msgid "Your %d tabs from before Brickworks stopped are kept, not reopened"
+msgstr "Deine %d Tabs von vor dem Anhalten sind aufbewahrt, nicht wieder geöffnet"
+
+msgid "“%s”, open when Brickworks stopped, is kept, not reopened"
+msgstr "„%s“, beim Anhalten geöffnet, ist aufbewahrt, nicht wieder geöffnet"
+
+msgid "Your model from before Brickworks stopped is kept, not reopened"
+msgstr "Dein Modell von vor dem Anhalten ist aufbewahrt, nicht wieder geöffnet"
+
+msgid "Open them again"
+msgstr "Wieder öffnen"
+
+msgid "Open it again"
+msgstr "Wieder öffnen"
+
 msgid "%d min ago"
 msgstr "vor %d Min."
 
