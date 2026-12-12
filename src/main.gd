@@ -18350,19 +18350,22 @@ func _open_theirs() -> void:
 	if not FileAccess.file_exists(path) or _view_holding(path) != null:
 		return
 	_theirs_opened = true
-	_brought = [_docs.active().doc, path]
+	var into: ModelDocument = _docs.active().doc
 	var placed: int = await _bar.open_with_progress(path)
 	if placed >= 0:
 		_bringing_theirs = true
 		_bar.opened.emit(placed)
 		_bringing_theirs = false
+		# As it came: what was done to it is counted from here.
+		_brought = [into, path, into.builder.history_depth()]
 		_bar.say("Opened %s, the model you saved last%s" % [_cloud.newest,
 			ModelBar.unshown_words(_store)])
 
 
 ## Whether [method _open_theirs] has opened one this start.
 var _theirs_opened: bool = false
-## The document [method _open_theirs] opened it in and its file; [] for none.
+## The document [method _open_theirs] opened it in, its file and the steps to
+## undo there as it landed; [] for none.
 var _brought: Array = []
 
 
@@ -18374,7 +18377,10 @@ func _brought_untouched() -> bool:
 	if _brought.is_empty() or _docs.active().doc != _brought[0] or _store == null \
 			or _store.known_path() != str(_brought[1]):
 		return false
-	return _builder.history_depth() == 0 and not _store.has_unsaved_work()
+	# Nothing done since, by its steps (not ModelStore.has_unsaved_work: in a
+	# person's browser personstart's Continue on another model still opened
+	# beside the newest just brought).
+	return _builder.history_depth() == int(_brought[2]) and _builder._redo.is_empty()
 ## While [method _open_theirs] says its model is open: the first screen's
 ## Continue is about it, so it stays up (_studio_start_now).
 var _bringing_theirs: bool = false

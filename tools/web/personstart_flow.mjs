@@ -196,14 +196,17 @@ try {
         const at = n === 1 ? 0 : Math.max(0, files.indexOf(pressed));
         const before = ((await page.evaluate(() => (window.brickworksState || {}).tabs || {})).titles || []).length;
         await clickStill(page, `start_continue_${at}`, { seconds: 30, shots: out }).catch((e) => console.log(`  (press: ${String(e).split("\n")[0]})`));
+        // Landed: the model pressed is the tab shown (by its title, "Steps 1000" of personstart share_steps_1000)
+        // and nothing is opening, or 90 s.
         let tabs = [];
-        let opening = true;
-        for (let k = 0; k < 60 && opening; k++) {
+        let seen = {};
+        for (let k = 0; k < 90; k++) {
           await page.waitForTimeout(1000);
-          const seen = await page.evaluate(() => ({ tabs: ((window.brickworksState || {}).tabs || {}).titles || [],
-            said: String((window.brickworksState || {}).said || ""), shown: ((window.brickworksState || {}).studio_start || {}).shown }));
+          seen = await page.evaluate(() => ({ tabs: ((window.brickworksState || {}).tabs || {}).titles || [],
+            shownTab: ((window.brickworksState || {}).tabs || {}).shown,
+            said: String((window.brickworksState || {}).said || ""), up: ((window.brickworksState || {}).studio_start || {}).shown }));
           tabs = seen.tabs;
-          opening = /^Opening /.test(seen.said) || seen.shown === true;
+          if (k >= 10 && !/^Opening |Taking back|Reading/.test(seen.said) && seen.up !== true) break;
         }
         if (n === 1) pressed = files[at] || "";
         await page.screenshot({ path: path.join(out, `${label.replace(/\W+/g, "_")}_continued.png`), timeout: 60000 }).catch(() => {});
