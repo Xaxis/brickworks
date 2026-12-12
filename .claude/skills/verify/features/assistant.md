@@ -3,7 +3,7 @@
 Turning a sentence into a model that holds together, then looking at it and
 fixing what it got wrong.
 
-<!-- covers: lib:design loop, lib:a big check on a worker, cli:design from a brief, cli:measure how a model is built, cli:score designs on the bench, cli:judge design rounds in pairs, lib:model and effort settings, lib:reference pictures, lib:shapes said as patterns, lib:worked constructions, lib:find a reference picture, lib:real sets' pieces by what they are, lib:recall our own scored designs, cli:run the designer on BrickBench, cli:test designs against real sets, cli:place designs on a ladder of each real set, lib:keep a run to a list of parts, lib:the surface pass, lib:the app's finish of a design's plain faces, ui:ask claude about the selection, ui:sketch first, lib:claude's design is one undo step, cli:design undo probe, cli:design frame probe, lib:the check by real shapes, lib:placing a part by its connectors, lib:figures told of their joints, lib:characters laid on joints, cli:save_whole probe, cli:saved_without_attack probe, lib:best of two, cli:best of two probe, cli:best of two walk probe, lib:fresh eyes at the first save, cli:fresh eyes probe, lib:what a design is said first and checked as it stands, cli:check reads probe, lib:designing with any provider on the person's key, cli:design with another provider from a brief, cli:provider loop probe, ui:choose the AI that designs, cli:ai settings probe, lib:designing on Anthropic's Messages or Gemini's own API, cli:provider apis probe, lib:designing on OpenAI's Responses, lib:saying who designs, cli:designer words probe, lib:a design drawn as any provider writes it, cli:test designs on the owner's own ideas, ui:connect your AI, cli:connect any probe, lib:a person's own keys kept in the system's keychain, cli:keychain probe, cli:a keyring of a run's own, cli:key leak probe, cli:photostep bench, cli:photostep reading -->
+<!-- covers: lib:design loop, lib:a big check on a worker, cli:design from a brief, cli:measure how a model is built, cli:score designs on the bench, cli:judge design rounds in pairs, cli:rank an Ideas hero among real entries, lib:model and effort settings, lib:reference pictures, lib:shapes said as patterns, lib:worked constructions, lib:find a reference picture, lib:real sets' pieces by what they are, lib:recall our own scored designs, cli:run the designer on BrickBench, cli:test designs against real sets, cli:place designs on a ladder of each real set, lib:keep a run to a list of parts, lib:the surface pass, lib:the app's finish of a design's plain faces, ui:ask claude about the selection, ui:sketch first, lib:claude's design is one undo step, cli:design undo probe, cli:design frame probe, lib:the check by real shapes, lib:placing a part by its connectors, lib:figures told of their joints, lib:characters laid on joints, cli:save_whole probe, cli:saved_without_attack probe, lib:best of two, cli:best of two probe, cli:best of two walk probe, lib:fresh eyes at the first save, cli:fresh eyes probe, lib:what a design is said first and checked as it stands, cli:check reads probe, lib:designing with any provider on the person's key, cli:design with another provider from a brief, cli:provider loop probe, ui:choose the AI that designs, cli:ai settings probe, lib:designing on Anthropic's Messages or Gemini's own API, cli:provider apis probe, lib:designing on OpenAI's Responses, lib:saying who designs, cli:designer words probe, lib:a design drawn as any provider writes it, cli:test designs on the owner's own ideas, ui:connect your AI, cli:connect any probe, lib:a person's own keys kept in the system's keychain, cli:keychain probe, cli:a keyring of a run's own, cli:key leak probe, cli:photostep bench, cli:photostep reading -->
 
 ## Sub-features
 ### A step checked from a photo: the photostep bench
@@ -618,6 +618,17 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   subject judged A or B per dimension, both orders, fitted as Bradley-Terry ELO
   with intervals, and each lever's change with the run-to-run spread in it.
   Under How to check it, "The pairwise judge".
+- `rank an Ideas hero among real entries`: `tools/ideas_rank.sh HERO.png`, the bar
+  an Ideas build can pass (2026-12-12; a critic asked for ten weak points never
+  did): three trials, each the hero beside seven real LEGO Ideas entries that
+  reached 10,000 supporters, every picture trimmed onto the same white margin and
+  saved alike under the letters A-H in a fresh order; a fresh read-only session
+  per trial, in a folder holding only those pictures and never told one is ours,
+  ranks all eight for the front page. PASS = median rank 4 or better. The pool
+  (`pool.tsv`: URL, title, supporters, pieces) stays in the git-ignored
+  `bench/results/ideasrank-2026-12-12/pool`, never in the repo. `IDEAS_DRY=1`
+  builds the trials and prints their keys without a session; `IDEAS_HOLDOUT=`
+  a pool picture calibrates (12-12: a held-out entry ranked 6 3 4, median 4).
 - `run the designer on BrickBench`: `tools/bench/brickbench.py`, the outside
   ruler: the first ten prompts of BrickBench's Model setting through the real
   loop on the subscription, kept to BrickNet's 14,441 parts, exported as the
