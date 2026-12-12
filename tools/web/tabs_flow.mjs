@@ -43,7 +43,7 @@
 //
 // Signs in as a throwaway account of its own, deleted at the end, so the
 // tabs other flows have open on the shared test account are not among its.
-import { askApp, launch, withAssistant } from "./browser.mjs";
+import { askApp, clickStill, launch, withAssistant } from "./browser.mjs";
 import { mintSession, STORAGE_KEY } from "./session.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -250,10 +250,16 @@ async function open(page, query) {
 async function openByCard(page, name) {
   await page.focus("canvas").catch(() => {});
   await page.keyboard.press("Control+o");
-  const card = await controlAt(page, `open_card:${name}`, 60).catch(() => null);
+  // Pressed where it stands still (clickStill: two of the app's tellings agree): the dialog rises into place as it
+  // opens, and a card pressed where it was first told opened nothing in the second and third tabs (tt3p).
+  const card = await clickStill(page, `open_card:${name}`, { seconds: 60, optional: true, shots: out });
   if (!card) return false;
-  await page.mouse.click(card.x, card.y);
-  return titleBecomes(page, `${name} — Brickworks`, 120);
+  if (await titleBecomes(page, `${name} — Brickworks`, 120)) return true;
+  const now = await state(page).catch(() => ({}));
+  console.log(`        (opening "${name}": the card pressed at ${card.x}, ${card.y}; the tab says "${await page.title()}", `
+    + `${now.bricks} parts, tabs ${JSON.stringify((now.tabs || {}).titles || [])})`);
+  await page.screenshot({ path: `${out}/open_${name.replace(/\W+/g, "_")}.png` }).catch(() => {});
+  return false;
 }
 
 // Each tab, its own project.
