@@ -20,16 +20,21 @@
 //      sign-in; what it says to do. Where the page's act opened a viewer instead, its Open in Brickworks is
 //      pressed too, and counted.
 //   5. One part changed: Recolour a part (the copy's first act) and a part painted.
-//   6. Kept: by the studio at the pause, or by the person's Save when nothing keeps it (each press counted).
-//   7. Shared: Share pressed, their own link; its page credits the original as a model shared by link, naming
-//      nobody and publishing no unlisted link of another's.
+//   6. Kept: by the studio at the pause, or by the person's Save when nothing keeps it (each press counted); then
+//      the copy's bar says "Your version of <name>" with one primary, Send it back (loopfixA: uxaudit11's eleventh).
+//   7. Shared: Send it back pressed (Share where it is not offered), their own link made and sent in that press:
+//      the phone's share sheet (one stands in, kept in the page) or at a desk the link copied; its page credits
+//      the original as a model shared by link, naming nobody and publishing no unlisted link of another's, and
+//      tells them it is theirs (Yours: Open in the studio, never Make your own version); its preview's title is
+//      theirs ("<name>, my version"), not the original's.
 //   8. Counted: every beacon the site's own counter sent on the way, read by name (the counter's server is
 //      not asked: the beacons are answered here, so no row is written anywhere).
-//   9. --back (uxaudit11, opt-in: it fails until the fix): they come back as a person does, in the same
-//      browser. The link again from the chat: its page offers their version ("…your version"), not only a
-//      second copy (a day on, the link makes "<name> 2" beside their changed one). Then the studio from its
+//   9. --back (uxaudit11, opt-in): they come back as a person does, in the same browser, a day on (this
+//      browser's mark of their copy aged a day). The link again from the chat: its page offers their version
+//      (Open your version), and pressed it opens the copy they changed, never a second one (before loopfixA, a
+//      day on the link made "<name> (copy)" beside their changed one and put it first). Then the studio from its
 //      own address: Welcome back says nothing failed (signed out it said "Brickworks could not be reached
-//      just now" twice, Retry beside each, for an account it never asked for).
+//      just now" twice, Retry beside each, for an account it never asked for: unit C's, uxaudit11 #2).
 //
 // --before: an older build, recorded and pictured only (nothing judged but what it is). Without it, the
 // presses and the events are judged: at most 2 presses from the chat to the copy on the plate, at most 6 to
@@ -231,9 +236,29 @@ async function recipient(side) {
   // is kept in the page's own storage as it is sent and answered there, so none is lost to a page going (a
   // beacon sent as a page unloads is not one Playwright reliably sees) and no row is written anywhere: the
   // counter's sendBeacon is taken away, so it sends by fetch, whose string body is kept at once.
-  await context.addInitScript(() => {
+  await context.addInitScript((phone) => {
     try { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false, configurable: true }); } catch {}
     try { localStorage.setItem("brickworks.counting.check", "1"); } catch {}
+    // What the page sends: the phone's own share sheet (a WebKit or Chromium a check drives has none: one
+    // stands in, kept in the page, answering as a person who sends it), and the clipboard's text.
+    const keep = (key, value) => {
+      try {
+        const kept = JSON.parse(localStorage.getItem(key) || "[]");
+        kept.push(value);
+        localStorage.setItem(key, JSON.stringify(kept.slice(-20)));
+      } catch {}
+    };
+    if (phone) {
+      try {
+        Object.defineProperty(Navigator.prototype, "share", { configurable: true,
+          value: function (data) { keep("rf.shared", { url: String(data?.url || ""), title: String(data?.title || "") }); return Promise.resolve(); } });
+        Object.defineProperty(Navigator.prototype, "canShare", { configurable: true, value: () => true });
+      } catch {}
+    }
+    try {
+      const write = navigator.clipboard?.writeText?.bind(navigator.clipboard);
+      if (write) navigator.clipboard.writeText = (text) => { keep("rf.copied", String(text)); return write(text).catch(() => {}); };
+    } catch {}
     try { Object.defineProperty(Navigator.prototype, "sendBeacon", { value: undefined, configurable: true }); } catch {}
     const fetched = window.fetch;
     window.fetch = function (input, init) {
@@ -263,7 +288,7 @@ async function recipient(side) {
       },
       set(v) { inner = v; },
     });
-  });
+  }, phone);
   const beacons = [];
   const sent = { asked: 0, read: 0 };
   context.on("request", (request) => {
@@ -356,6 +381,8 @@ async function recipient(side) {
       }).filter((o) => o.shown);
   });
   r.steps.offers = offers;
+  // The model's own name, as its page says it: their version is to be called theirs.
+  const original = await page.evaluate(() => document.querySelector(".model-page h1")?.textContent.trim() || "").catch(() => "");
   const primaries = offers.filter((o) => o.primary);
   console.log(`  --    offers: ${offers.map((o) => `${o.primary ? "[" : ""}${o.text}${o.primary ? "]" : ""}`).join(" · ")}`);
   check(`3. one primary act in the first screen (${primaries.map((o) => o.text).join(", ") || "none"})`, primaries.length === 1);
@@ -426,6 +453,10 @@ async function recipient(side) {
   console.log(`  --    it says: "${studio.said}"; its acts: ${JSON.stringify(studio.acts?.acts || [])} "${studio.acts?.words || ""}"`);
   check(`4. their own copy on the plate, "${copied?.title}", credited to the link (${copied?.copied?.from})`,
     Boolean(copied) && copied.copied.from === id);
+  // Named as theirs (uxaudit11 #5, loopfixA): the original's name was their tab's, Welcome back's and their link's.
+  judge(`4. ...named as theirs, not as the original ("${copied?.title}" from "${original}")`,
+    Boolean(copied) && copied.title !== original && copied.title.startsWith(`${original}, my version`));
+  r.steps.copy_name = copied?.title || "";
   judge(`4. in ${r.presses.length} presses from the chat (at most 2), ${r.steps.copy_s} s from the page's act`, r.presses.length <= 2);
   judge(`4. one line says what to do with it ("${studio.acts?.words || studio.said}")`, Boolean(studio.acts?.in_sight));
 
@@ -493,10 +524,24 @@ async function recipient(side) {
   check(`6. the changed copy kept (${r.steps.keep.by}, ${r.steps.keep.s} s)`, kept);
   judge("6. ...by the studio, with no press", r.steps.keep.by === "the studio, at the pause");
 
-  // 7. Shared: their own link.
+  // 6. ...and the second turn invited (uxaudit11's eleventh, loopfixA): the copy's bar says it is their version of
+  // the model, with one primary, Send it back. Before, the bar went at the first change and nothing asked.
+  const offered = await until(page, () => {
+    const a = (window.brickworksShare || {}).acts || {};
+    return a.mode === "back" && a.in_sight ? a : null;
+  }, 20);
+  r.steps.back_offer = offered ? { words: offered.words, button: offered.button, where: offered.where } : null;
+  await shot(page, offered ? "send-it-back" : "no-send-it-back");
+  judge(`6. ...and the copy's bar says "${offered?.words || "nothing"}" with ${offered?.button || "no button"}`,
+    Boolean(offered) && /your version of/i.test(offered.words) && offered.button === "Send it back");
+
+  // 7. Shared: their own link, by Send it back where the bar offers it (one press: the link made and sent), else
+  // by Share.
   const t5 = Date.now();
   const before7 = r.presses.length;
-  if (await press(phone ? "phone_share" : "tool_share")) pressed("Share");
+  const byBack = Boolean(offered) && Boolean(await press("first_back"));
+  if (byBack) pressed("Send it back");
+  else if (await press(phone ? "phone_share" : "tool_share")) pressed("Share");
   const panel = await until(page, (orig) => {
     const p = (window.brickworksShare || {}).panel || {};
     return p.state === "published" && /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.id !== orig ? p : null;
@@ -518,13 +563,39 @@ async function recipient(side) {
     check(`7. ...and publishes no unlisted link of another's (${r.steps.share.credit_links || "none"})`, !r.steps.share.credit_links);
     check(`7. their link is their own model, not the stranger's (${panel.id} from ${panel.remixed_from})`,
       panel.id !== id && panel.remixed_from === id);
-    if (!phone) {
-      const look = await context.newPage();
-      await look.goto(`${site}/m/${panel.id}`, { waitUntil: "load", timeout: 120000 }).catch(() => {});
-      await look.waitForTimeout(2500);
-      await shot(look, "their-page");
-      await look.close();
+    // Sent in the same press: the phone's own share sheet with their link, or at a desk their link copied; the
+    // bar then says the link, with Send (or Copy link) to send it again.
+    if (byBack) {
+      const sentNow = await until(page, () => {
+        const a = (window.brickworksShare || {}).acts || {};
+        if (a.back !== "made") return null;
+        return { shared: JSON.parse(localStorage.getItem("rf.shared") || "[]").map((s) => s.url),
+          copied: JSON.parse(localStorage.getItem("rf.copied") || "[]"), words: a.words, button: a.button, link: a.link };
+      }, 30);
+      r.steps.share.sent = sentNow;
+      await shot(page, "sent-back");
+      const by = phone ? sentNow?.shared || [] : sentNow?.copied || [];
+      check(`7. ...sent in that press: ${phone ? "the phone's share sheet" : "copied"} with their link (${by.join(", ") || "nothing"}); `
+        + `the bar says "${sentNow?.words}" with ${sentNow?.button}`, by.includes(panel.url) && sentNow.link === panel.url);
     }
+    // Their own page tells them it is theirs (uxaudit11 #6): Yours, Open in the studio and Share it, never Make
+    // your own version of their own model.
+    const look = await context.newPage();
+    await look.goto(`${site}/m/${panel.id}`, { waitUntil: "load", timeout: 120000 }).catch(() => {});
+    await look.waitForTimeout(2500);
+    const own = await look.evaluate(() => ({ yours: document.querySelector(".model-page .yours")?.dataset.yours || "",
+      line: document.querySelector(".model-page .yours")?.textContent.trim().replace(/\s+/g, " ") || "",
+      acts: [...document.querySelectorAll(".model-page .actions a, .model-page .actions button")]
+        .filter((el) => el.getBoundingClientRect().width > 0).map((el) => el.textContent.trim().replace(/\s+/g, " ")) })).catch(() => ({}));
+    r.steps.share.own_page = own;
+    await shot(look, "their-page");
+    await look.close();
+    check(`7. their page tells them it is theirs ("${own.line}": ${(own.acts || []).join(" · ")})`, own.yours === "made"
+      && (own.acts || [])[0] === "Open in the studio" && !(own.acts || []).some((a) => /make your own version/i.test(a)));
+    // Their link named as theirs: its preview's title is not the original's.
+    const unfurled = await fetch(`${site}/m/${panel.id}`, { headers: { ...headers, "user-agent": AGENTS.slack } }).then((x) => x.text()).catch(() => "");
+    judge(`7. their link's preview is called theirs ("${meta(unfurled, "og:title")}", the original's "${card.title}")`,
+      Boolean(meta(unfurled, "og:title")) && meta(unfurled, "og:title") !== card.title);
   }
   r.presses_total = r.presses.length;
   r.s_total = seconds(Date.now() - t0);
@@ -553,14 +624,38 @@ async function recipient(side) {
   if (back) {
     const again = await context.newPage();
     await again.goto(link, { waitUntil: "domcontentloaded", timeout: 120000, referer: "https://discord.com/" });
+    // A day on, as uxaudit11 walked it: this browser's mark of their copy aged a day (the studio knew a copy for
+    // 30 minutes, and past that the link made a second, unchanged one and put it first), then the page again.
+    await again.evaluate(() => {
+      const kept = JSON.parse(localStorage.getItem("brickworks.copied") || "{}");
+      for (const person of Object.values(kept)) for (const one of Object.values(person || {})) if (Array.isArray(one)) one[1] -= 86400;
+      localStorage.setItem("brickworks.copied", JSON.stringify(kept));
+    }).catch(() => {});
+    await again.reload({ waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
     await again.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
     await again.waitForTimeout(3000);
     const acts = await again.evaluate(() => [...document.querySelectorAll(".model-page .actions a, .model-page .actions button")]
       .filter((el) => el.getBoundingClientRect().width > 0).map((el) => el.textContent.trim().replace(/\s+/g, " "))).catch(() => []);
-    r.steps.back = { acts };
+    const yoursLine = await again.evaluate(() => document.querySelector(".model-page .yours")?.textContent.trim().replace(/\s+/g, " ") || "").catch(() => "");
+    r.steps.back = { acts, line: yoursLine };
     await shot(again, "back-by-link");
-    check(`9. back by the link, its page offers their version (${acts.join(" · ") || "no acts"})`,
+    check(`9. back by the link, its page offers their version (${acts.join(" · ") || "no acts"}; "${yoursLine}")`,
       acts.some((a) => /\byour version\b/i.test(a)));
+    // Pressed: their version, the one they changed, never a fresh copy over it.
+    const yellow = again.locator(".model-page .actions a.cta:not(.ghost):not(.small)").first();
+    if (phone) await yellow.tap().catch(() => {});
+    else await yellow.click().catch(() => {});
+    await again.waitForURL(/\/app\?/, { timeout: 60000 }).catch(() => {});
+    const reopened = await until(again, () => {
+      const s = window.brickworksShare || {};
+      return s.copied && s.copied.made && (window.brickworksState || {}).bricks > 0 ? { made: s.copied.made, title: s.title,
+        said: (window.brickworksState || {}).said || "" } : null;
+    }, 300);
+    r.steps.back.opened = reopened;
+    await again.waitForTimeout(1500);
+    await shot(again, "back-their-version");
+    check(`9. ...pressed, it opens their version, not a second copy ("${reopened?.title}", made "${reopened?.made}": "${reopened?.said}")`,
+      Boolean(reopened) && reopened.made === r.steps.copy_name && reopened.title === r.steps.copy_name);
     await again.goto(`${site}/app?start`, { waitUntil: "domcontentloaded", timeout: 180000 });
     const tile = await until(again, () => (window.brickworksControls || {}).start_continue_0 || null, 300);
     await again.waitForTimeout(4000);
