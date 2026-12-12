@@ -39,7 +39,7 @@ api:/api/models
 -->
 
 > [!NOTE]
-> An account keeps up to 500 models today; once plans are on, Free keeps 25 and Pro any number ([Plans](/docs/plans)). Near the limit Brickworks says so, and **Delete old models…** makes room. A browser can clear what a site keeps when it runs short of space: if yours might, Brickworks says so once, and your account's copy keeps your models safe.
+> An account keeps up to 500 models today; once plans are on, Free keeps 25 and Pro any number ([Plans](/docs/plans)). Near the limit Brickworks says so, and **Delete old models…** makes room. A browser can clear what a site keeps when it runs short of space: if yours might, Brickworks says so once, and your account's copy keeps your models safe. On a phone or a tablet it is one short line, “Kept in this browser only: download a copy, or sign in”, on the line under the model the first time (a tap downloads your models), never over the model.
 
 <!-- covers
 ui:models may be cleared warning
@@ -64,6 +64,10 @@ Signed in, the studio opens on a screen of your own, over your model:
 - **This week's quick build**: its brief and its day. **Start from its template** puts your own copy of the template on the baseplate, ready to publish as your entry. A week with no template has **See it and its entries**, its page.
 - **What came back on your models**: the newest comments, photos of builds and remixes, each beside the avatar of whoever sent it. A comment on a part opens your model with that part selected. A photo or a remix opens its page. Nothing is marked read: the count on your avatar stays until you open Notifications.
 - **Find in the gallery**: the newest models, in whole rows, and a search. A model you press opens as a copy of your own, credited to its designer.
+
+Not signed in, the same screen shows what this browser has: **Continue** lists the models saved here, **This week's quick build** is there to start, and **What came back on your models** lists the links you shared from this browser, then the links you made your own version of, each with how many have opened it and remixed it; it opens its page. With none yet, one line says that is where they will be. Comments come back here once you sign in.
+
+Each model is named as you named it, punctuation and all: a version you made of a shared model is “My first house, my version” here, in **File › Open** and in **Open recent**, though the browser keeps its file without the comma.
 
 Press **Esc**, click outside the screen or start building, and it goes. Untick **Open the studio on this screen** to start straight on your model. While the studio is open, comments on parts of a shared model are checked every 30 seconds, so a new one shows on its part within a minute.
 

@@ -23764,3 +23764,43 @@ msgstr "Legt deinen Link erneut in die Zwischenablage"
 
 msgid "Opens Share, which says what it needs"
 msgstr "Öffnet Teilen, das sagt, was es braucht"
+
+msgid "Nothing yet. Share a model, and its views and remixes come back here; sign in to hear of comments too."
+msgstr "Noch nichts. Teile ein Modell, dann kommen seine Aufrufe und Remixe hierher; melde dich an, um auch von Kommentaren zu hören."
+
+msgid "Shared from this browser"
+msgstr "Aus diesem Browser geteilt"
+
+msgid "You made your version of it"
+msgstr "Du hast deine Version davon gemacht"
+
+msgid "No views yet"
+msgstr "Noch keine Aufrufe"
+
+msgid "%d view"
+msgid_plural "%d views"
+msgstr[0] "%d Aufruf"
+msgstr[1] "%d Aufrufe"
+
+msgid "%d remix"
+msgid_plural "%d remixes"
+msgstr[0] "%d Remix"
+msgstr[1] "%d Remixe"
+
+msgid "Its page, as anybody with the link sees it"
+msgstr "Seine Seite, wie jeder mit dem Link sie sieht"
+
+msgid "Kept in this browser only: download a copy"
+msgstr "Nur in diesem Browser gespeichert: lade eine Kopie herunter"
+
+msgid "Some models are kept in this browser only: download a copy"
+msgstr "Manche Modelle sind nur in diesem Browser gespeichert: lade eine Kopie herunter"
+
+msgid "Kept in this browser only: download a copy, or sign in"
+msgstr "Nur in diesem Browser gespeichert: lade eine Kopie herunter oder melde dich an"
+
+msgid "Download my models"
+msgstr "Meine Modelle herunterladen"
+
+msgid "This one for Studio"
+msgstr "Dieses für Studio"

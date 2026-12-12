@@ -1428,6 +1428,10 @@ func _tell_page_now() -> void:
 		"storage": {"state": StorageKeep.state(), "words": StorageKeep.words(),
 			"account": _account_panel.storage_words() if _account_panel != null else "",
 			"warning": _storage_offer.words() if _storage_offer != null else "",
+			# What share of the window the notices strip over the model takes, 0 to 1
+			# (phone_flow, recipient_flow: the warning stood seven lines and three
+			# buttons over half a phone on a return, uxaudit11 #10).
+			"strip": _strip_share(),
 			"versions": _shell._versions.page_state() if _shell != null and _shell._versions != null else {},
 			"title": _store.title},
 		# The models kept with the account, as the last look found them
@@ -4611,6 +4615,40 @@ func _post_keep_offer() -> void:
 
 
 var _phone_kept_offered: bool = false
+
+
+## On a phone or a tablet, the warning that this browser may clear the
+## models is one short line, never the strip's seven lines and three buttons
+## over the model, under every sheet opened after it (uxaudit11 #10): the
+## bell's line with both downloads and, the first time on this device, the
+## phone's status line a while, a tap downloading them. At a later start the
+## bell's line alone, read.
+func _storage_to_bell() -> void:
+	if _storage_belled or not ModelStore.any_saved() or StorageKeep.short_warning().is_empty():
+		return
+	_storage_belled = true
+	var first: bool = not bool(ShellPrefs.value("storage_warned"))
+	ShellPrefs.put("storage_warned", true)
+	var said: String = tr(StorageKeep.short_warning())
+	var download: Callable = func() -> void: await _exports.all_models()
+	Notices.post("storage", said, tr("Download my models"), download, "", "", not first, false, "", Callable(),
+		[[tr("This one for Studio"), func() -> void: await _exports.studio_io()]])
+	if first:
+		_phone_offer("storage", said, download)
+
+
+## Whether this run has said the storage warning in the bell (_storage_to_bell).
+var _storage_belled: bool = false
+
+
+## The share of the window the notices strip over the model covers now, 0
+## to 1: 0 while it is down (under the studio's frame, always).
+func _strip_share() -> float:
+	if _notices == null or not _notices.is_visible_in_tree():
+		return 0.0
+	var screen := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	var covered: Rect2 = _notices.get_global_rect().intersection(screen)
+	return snappedf(covered.get_area() / maxf(screen.get_area(), 1.0), 0.001)
 
 
 ## The bell's line where there is no bell: a phone's top bar has none, so
@@ -17291,14 +17329,23 @@ func _watch_other_tabs() -> void:
 	# (trystudio): a four-line paragraph and three buttons led their first
 	# screen before they had built anything (rel-m418 at 1024). Theirs is the
 	# save's one line (_offer_keep), its Download a copy given once the
-	# browser has said it will not keep the models.
-	if _guest():
+	# browser has said it will not keep the models. Who is here decides
+	# which, so nothing is said before the account has answered: a guest's
+	# return, its saved models already there, was taken for an account's in
+	# those seconds and given the paragraph and its three buttons over half a
+	# phone (uxaudit11 #10).
+	if _account != null and not _account.known():
+		pass
+	elif _guest():
 		if not _keep_offer_risk and StorageKeep.at_risk() \
 				and Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "keep_offer"):
 			_post_keep_offer()
 	elif _storage_offer != null and _store.keeps and not _store.read_only \
 			and not _storage_offer.showing() and StorageKeep.at_risk():
-		_storage_offer.offer_if_due(ModelStore.any_saved())
+		if _phone != null:
+			_storage_to_bell()
+		else:
+			_storage_offer.offer_if_due(ModelStore.any_saved())
 	# A window says it still holds its session (TabSession._held).
 	if now - _tabs_said_here > 60000:
 		_tabs_said_here = now

@@ -30,7 +30,7 @@ class LateShared extends FakeShared:
 	var late_most: int = 4
 	var failing: float = 0.0
 
-	func studio_start(_token: String, _lang: String = "en") -> Dictionary:
+	func studio_start(_token: String, _lang: String = "en", _links: PackedStringArray = PackedStringArray()) -> Dictionary:
 		asked_start += 1
 		await _late()
 		if randf() < failing:

@@ -70,10 +70,16 @@ signal closed(how: String)
 ## theirs, a notice, the week's build, a gallery model), in ticks; -1 till then.
 var shown_ms: int = -1
 var filled_ms: int = -1
-## What the server said ({ready, came, prompt}), and how asking went:
-## "" not asked, "asking", "ok", "away".
+## What the server said ({ready, came, prompt}; signed out {prompt, links}),
+## and how asking went: "" not asked, "asking", "ok", "out" (answered for
+## somebody signed out: the week's build and this browser's links), "away"
+## (it could not be asked, or did not answer).
 var answer: Dictionary = {}
 var asked: String = ""
+## Signed out, What came back's rows: this browser's links (AskedCopy), each
+## {id, name, how ("made" its Share made it, "copied" a version made of it),
+## views, remixes, counted (the counts read)}.
+var links: Array = []
 ## The gallery's models shown, and what they were found for.
 var found: Array = []
 var found_for: String = ""
@@ -383,7 +389,7 @@ func open(saved: Array, bringing: bool = false) -> void:
 	set_models(saved)
 	_ask_mine()
 	var now: int = Time.get_ticks_msec()
-	if asked == "ok" and now - _asked_ms < FRESH_MS:
+	if (asked == "ok" or asked == "out") and now - _asked_ms < FRESH_MS:
 		_fill_prompt()
 		_fill_came()
 	elif asked != "asking":
@@ -411,6 +417,7 @@ func forget() -> void:
 	close("signed out")
 	asked = ""
 	answer = {}
+	links = []
 	_asked_ms = -1000000
 	mine = []
 	_fill_mine()
@@ -419,13 +426,16 @@ func forget() -> void:
 
 ## Somebody signed in while it is up. Since the studio is anybody's (BUILD
 ## FIRST, 12-09) it can open before anybody is known: asked then as nobody
-## ("away"), it showed no week's build, nothing that came back and no pins,
-## and nothing asked again once the account said who it was.
+## ("out"), it shows the week's build and this browser's links, and is asked
+## again as them once the account says who it is.
 func signed_in() -> void:
-	if not visible or account == null or not account.signed_in() or asked == "asking" or asked == "ok":
+	if not visible or account == null or not account.signed_in() or asked == "ok":
 		return
-	_ask()
+	# Their links (Shared by you) asked now, though a signed-out ask is still
+	# on its way: that one is asked again as them when it lands (_ask).
 	_ask_mine()
+	if asked != "asking":
+		_ask()
 
 
 ## Welcomed back by name, as the account's profile says it ({name, handle},
@@ -649,28 +659,45 @@ func _input(event: InputEvent) -> void:
 
 # -- asking ------------------------------------------------------------------------
 
+## Asked as whoever is here: signed in, what came back on their models and
+## the week's build; signed out, the week's build and the views and remixes
+## of this browser's links (AskedCopy). Signed out was never asked and was
+## drawn as a failure, "Brickworks could not be reached just now" twice with
+## Retry, on every signed-out return (uxaudit11 #2).
 func _ask() -> void:
-	if shared == null or account == null or not account.signed_in():
+	if shared == null:
 		asked = "away"
 		_fill_prompt()
 		_fill_came()
 		return
+	var member: bool = account != null and account.signed_in()
 	asked = "asking"
 	# Nothing to show meanwhile (the first ask, or Retry after it failed):
 	# the skeletons in its places, not the error left up while it asks again.
 	if answer.is_empty():
 		_fill_prompt()
 		_fill_came()
-	var token: String = await account.access_token()
-	var got: Dictionary = await shared.studio_start(token, Language.current()) if not token.is_empty() \
-		else {"code": 401}
+	var got: Dictionary = {}
+	if member:
+		var token: String = await account.access_token()
+		got = await shared.studio_start(token, Language.current()) if not token.is_empty() else {"code": 401}
+	else:
+		got = await shared.studio_start("", Language.current(), _links_asked())
 	# Signed out (forget) while it was asked: not theirs to show.
 	if asked != "asking":
 		return
+	# Signed in or out while it was asked: asked again as they are now.
+	if (account != null and account.signed_in()) != member:
+		asked = ""
+		_ask()
+		return
 	var body: Variant = got.get("body")
-	if int(got.get("code", 0)) == 200 and body is Dictionary:
+	var answered: bool = int(got.get("code", 0)) == 200 and body is Dictionary
+	var out: bool = answered and (body as Dictionary).get("signed_in") == false
+	# Answered as asked: a session the server no longer knows is not theirs.
+	if answered and out != member:
 		answer = body
-		asked = "ok"
+		asked = "out" if out else "ok"
 		_asked_ms = Time.get_ticks_msec()
 	else:
 		asked = "away"
@@ -776,7 +803,7 @@ func _fill_prompt() -> void:
 	if not prompt is Dictionary:
 		if asked == "asking" or asked.is_empty():
 			_prompt_box.add_child(_prompt_card({}))
-		elif asked == "ok":
+		elif asked == "ok" or asked == "out":
 			_prompt_box.add_child(BwStateRow.empty("No quick build this week: the month's challenge is on its page."))
 		else:
 			_prompt_box.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask))
@@ -857,6 +884,10 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 
 func _fill_came() -> void:
 	var from_skeleton: bool = BwSkeleton.waiting(_came_list)
+	if asked == "out":
+		_fill_links(from_skeleton)
+		return
+	links = []
 	var came: Array = answer.get("came", []) if answer.get("came") is Array else []
 	BwSkeleton.hold(_came_list, from_skeleton and not came.is_empty())
 	_clear(_came_list)
@@ -895,10 +926,13 @@ func _came_skeleton() -> Button:
 	return _came_row({}, -1)
 
 
-func _came_row(item: Dictionary, n: int) -> Button:
-	var waiting: bool = item.is_empty()
+## A row of What came back, a card button the rows' height named
+## [param row_name]: [param lead] (a face, a picture) at the head of its line
+## and a column for its words beside it, as [row, words, line]. Pressable
+## unless [param waiting] (a skeleton's).
+func _row_of(row_name: String, lead: Control, waiting: bool = false) -> Array:
 	var row := Button.new()
-	row.name = "StartCame%d" % n if not waiting else "StartCameWaiting"
+	row.name = row_name
 	row.focus_mode = Control.FOCUS_NONE
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE if waiting else Control.MOUSE_FILTER_PASS
 	row.disabled = waiting
@@ -914,15 +948,24 @@ func _came_row(item: Dictionary, n: int) -> Button:
 	line.offset_right = -8
 	line.add_theme_constant_override("separation", 10)
 	row.add_child(line)
-	var who: String = str(item.get("who", "")) if item.get("who") is String else ""
-	var face: Control = _face_of(item.get("by"), who) if not waiting else BwSkeleton.disc(roundf(FACE * text_k))
-	line.add_child(face)
+	line.add_child(lead)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_theme_constant_override("separation", 1)
 	line.add_child(words)
+	return [row, words, line]
+
+
+func _came_row(item: Dictionary, n: int) -> Button:
+	var waiting: bool = item.is_empty()
+	var who: String = str(item.get("who", "")) if item.get("who") is String else ""
+	var face: Control = _face_of(item.get("by"), who) if not waiting else BwSkeleton.disc(roundf(FACE * text_k))
+	var made: Array = _row_of("StartCame%d" % n if not waiting else "StartCameWaiting", face, waiting)
+	var row: Button = made[0]
+	var words: VBoxContainer = made[1]
+	var line: HBoxContainer = made[2]
 	if waiting:
 		words.add_child(BwSkeleton.on_line(_label(" ", 13), 0.8))
 		words.add_child(BwSkeleton.on_line(_label(" ", 11), 0.45))
@@ -962,6 +1005,109 @@ func _came_row(item: Dictionary, n: int) -> Button:
 		if came_wanted.is_valid():
 			came_wanted.call(item))
 	_name("start_came_%d" % n, row)
+	return row
+
+
+## Signed out, what came back is what this browser knows: under it the
+## links its Share made, then those it made a version of.
+const OUT_NONE := "Nothing yet. Share a model, and its views and remixes come back here; sign in to hear of comments too."
+
+
+## The links whose counts are asked for signed out: this browser's own
+## (AskedCopy), those its Share made first, at most CAME_MOST.
+func _links_asked() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for one: Dictionary in AskedCopy.links_made(CAME_MOST) + AskedCopy.links_copied(CAME_MOST):
+		if ids.size() < CAME_MOST and not ids.has(str(one["id"])):
+			ids.append(str(one["id"]))
+	return ids
+
+
+## What came back, signed out: this browser's links, each with its views and
+## remixes where the answer counted them, a link taken down left out; one
+## quiet line for none. Never a failure: nothing was asked of an account.
+func _fill_links(from_skeleton: bool) -> void:
+	var counted: Dictionary = {}
+	var read: bool = bool(answer.get("links_read", false)) and answer.get("links") is Array
+	if read:
+		for one: Variant in answer["links"]:
+			if one is Dictionary:
+				counted[str((one as Dictionary).get("id", ""))] = one
+	links = []
+	var seen: Dictionary = {}
+	for pair: Array in [["made", AskedCopy.links_made(CAME_MOST)], ["copied", AskedCopy.links_copied(CAME_MOST)]]:
+		for one: Dictionary in pair[1]:
+			var id: String = str(one["id"])
+			if links.size() >= CAME_MOST or seen.has(id) or (read and not counted.has(id)):
+				continue
+			seen[id] = true
+			var count: Dictionary = counted.get(id, {})
+			var name: String = str(one.get("said", one.get("of", ""))) if pair[0] == "made" \
+				else str(one.get("of", ""))
+			if name.is_empty():
+				name = str(count.get("name", one.get("name", "")))
+			links.append({"id": id, "name": name, "how": pair[0], "counted": not count.is_empty(),
+				"views": int(count.get("views", 0)), "remixes": int(count.get("remixes", 0))})
+	BwSkeleton.hold(_came_list, from_skeleton and not links.is_empty())
+	_clear(_came_list)
+	if links.is_empty():
+		_keep_seen("came", 0)
+		_came_list.add_child(BwStateRow.empty(OUT_NONE))
+		_counted()
+		return
+	for n: int in links.size():
+		var row: Button = _link_row(links[n], n)
+		_came_list.add_child(row)
+		if from_skeleton:
+			BwSkeleton.reveal(row)
+	_keep_seen("came", links.size())
+	_counted()
+
+
+## A row of What came back for one of this browser's links: its picture, its
+## name, whose it is and what it has had, opening its page.
+func _link_row(item: Dictionary, n: int) -> Button:
+	var frame := Panel.new()
+	frame.theme_type_variation = &"Card"
+	frame.custom_minimum_size = SMALL * text_k
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.clip_contents = true
+	var shown := TextureRect.new()
+	shown.name = "Shown"
+	shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	shown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.add_child(shown)
+	var made: Array = _row_of("StartLink%d" % n, frame)
+	var row: Button = made[0]
+	var words: VBoxContainer = made[1]
+	var id: String = str(item["id"])
+	_picture_into(shown, _picture_of(id), _mark_into.bind(shown))
+	var name: String = str(item["name"])
+	Language.keep_name(name)
+	var head := _label(name if not name.is_empty() else "Untitled", 13)
+	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(head)
+	var facts := PackedStringArray(["Shared from this browser" if str(item["how"]) == "made"
+		else "You made your version of it"])
+	if bool(item["counted"]):
+		var views: int = int(item["views"])
+		var remixes: int = int(item["remixes"])
+		if views == 0 and remixes == 0:
+			facts.append("No views yet")
+		else:
+			facts.append(Language.count(views, "%d view", "%d views") % views)
+			facts.append(Language.count(remixes, "%d remix", "%d remixes") % remixes)
+	var meta := _label(" · ".join(facts), 11, &"StatusText")
+	meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(meta)
+	row.tooltip_text = "Its page, as anybody with the link sees it"
+	row.pressed.connect(func() -> void:
+		_chose({"what": "link", "id": id, "how": str(item["how"])})
+		Outside.open_link(SharedModels.link_for(id)))
+	_name("start_link_%d" % n, row)
 	return row
 
 
