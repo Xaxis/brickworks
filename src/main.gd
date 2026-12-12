@@ -7010,10 +7010,16 @@ func _open_asked(placed: int) -> int:
 	# whoever is signed in (its maker's Open in the studio on its page).
 	if not _shared_here().is_empty():
 		return _open(ModelStore.saved_path(_shared_here()))
-	if _account != null and _account.known():
-		var made: String = _made_here(_person())
-		if not made.is_empty() and FileAccess.file_exists(ModelStore.saved_path(made)):
-			return _open(ModelStore.saved_path(made))
+	# Their copy made here before, opened as it is, the account known or not
+	# yet (who is here as far as this device says: _person, else a guest's
+	# "here"). Asked only once the account was known, the link's model was
+	# fetched and opened at start meanwhile, and its open landed over their
+	# version a moment after _open_made had opened it: at a desk, a day on,
+	# Open your version left the original on the plate ("Opened Car · 61
+	# parts"), its tab the original's (loopfixA's recipient_flow --back).
+	var made: String = _made_here(_person())
+	if not made.is_empty() and FileAccess.file_exists(ModelStore.saved_path(made)):
+		return _open(ModelStore.saved_path(made))
 	var answer: Dictionary = await _shared.fetch(_copying, _viewing_version)
 	if int(answer["code"]) != 200 or not answer["body"] is Dictionary:
 		return 0

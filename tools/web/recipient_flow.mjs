@@ -662,10 +662,16 @@ async function recipient(side) {
       reopened = (await again.evaluate(seen).catch(() => null)) || reopened;
     }
     r.steps.back.opened = reopened;
-    await again.waitForTimeout(1500);
+    // And still theirs a few seconds on: an open of the link's own model begun at start once landed over their
+    // version just after it opened, so the plate and the tab ended on the original.
+    await again.waitForTimeout(6000);
+    const after = await again.evaluate(() => ({ title: (window.brickworksShare || {}).title,
+      said: (window.brickworksState || {}).said || "" })).catch(() => ({}));
+    r.steps.back.after = after;
     await shot(again, "back-their-version");
-    check(`9. ...pressed, it opens their version, not a second copy ("${reopened?.title}", made "${reopened?.made}": "${reopened?.said}")`,
-      Boolean(reopened) && reopened.made === r.steps.copy_name && reopened.title === r.steps.copy_name);
+    check(`9. ...pressed, it opens their version, not a second copy ("${reopened?.title}", made "${reopened?.made}": "${reopened?.said}"), `
+      + `still theirs 6 s on ("${after.title}": "${after.said}")`,
+      Boolean(reopened) && reopened.made === r.steps.copy_name && reopened.title === r.steps.copy_name && after.title === r.steps.copy_name);
     await again.goto(`${site}/app?start`, { waitUntil: "domcontentloaded", timeout: 180000 });
     const tile = await until(again, () => (window.brickworksControls || {}).start_continue_0 || null, 300);
     await again.waitForTimeout(4000);
