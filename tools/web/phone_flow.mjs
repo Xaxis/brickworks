@@ -595,9 +595,10 @@ try {
     const back = await until((now) => Boolean((now.studio_start || {}).shown), 180);
     // Not up: what the start was waiting on, as the app says it (Main._maybe_start waits for the
     // account and its models' look, CloudModels.looked): rel-m460 and rel-m466 said only its title.
-    const why = (back.studio_start || {}).shown ? "" : `; not shown: the start ${(back.studio_start || {}).decided
-      ? "decided" : "not decided"}, the account ${(await page.evaluate(() => (window.brickworksAccount || {}).state)
-      .catch(() => "")) || "unknown"}, the models' look "${(back.cloud || {}).state ?? "?"}"`;
+    const start = back.studio_start || {};
+    const why = start.shown ? "" : `; ${start.made ? "made, not up" : "never made"}: the start `
+      + `${start.decided ? "decided" : "not decided"}, the account ${(await page.evaluate(() =>
+        (window.brickworksAccount || {}).state).catch(() => "")) || "unknown"}, the models' look "${(back.cloud || {}).state ?? "?"}"`;
     if (check(`Welcome back is up for a returning visitor (${(back.studio_start || {}).title || "not shown"}${why})`,
       Boolean((back.studio_start || {}).shown))) {
       await page.waitForTimeout(3000);
