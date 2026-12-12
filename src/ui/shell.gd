@@ -5015,13 +5015,14 @@ func _show_moved(own: bool, of: String) -> void:
 		moved_offer.offer(of)
 	for row: Dictionary in store.moved.values():
 		if str(row["kind"]) == MovedParts.MISSING:
-			_review_moved()
+			# Asked by the open once its file is read, not by a press.
+			_review_moved(true)
 			return
 
 
 ## The list of them all: Review… in the strip, and an open with a part
-## that has no file.
-func _review_moved() -> void:
+## that has no file ([param unasked]: BwDialog.unasked).
+func _review_moved(unasked: bool = false) -> void:
 	if _moved == null:
 		_moved = Later.make(&"MovedPartsDialog")
 		_moved.store = store
@@ -5037,7 +5038,7 @@ func _review_moved() -> void:
 				finder.call(&"search_for", number)
 				finder.call(&"focus_search")
 		add_child(_moved)
-	_moved.call("open")
+	_moved.call("open", unasked)
 
 
 ## Update all and Replace checked: [param numbers] written as the parts they

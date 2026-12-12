@@ -5274,6 +5274,14 @@
       "tests": []
     },
     {
+      "id": "cli:unasked probe",
+      "kind": "cli",
+      "entry": "src/dev/unasked_probe.gd",
+      "reach": "PROBE_SIZE=1280x720 tools/probe.sh unasked_probe --pictures=DIR (modals1: the pointer on Share, each surface the app raises at no press raised by its own path, the press 0.3-0.8 s after it shows opens Share; a part under a question selected; a field keeps the keys; past its first second a question holds the window); tests/test_unasked_dialogs.py is its lint",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "cli:undo ids probe",
       "kind": "cli",
       "entry": "src/dev/undo_ids_probe.gd",

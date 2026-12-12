@@ -211,9 +211,40 @@ func _on_outside(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if press != null and press.pressed and not _closing and Time.get_ticks_msec() < _unasked_until:
+		var place: Transform2D = _panel.get_global_transform_with_canvas()
+		if not Rect2(place.origin, _panel.size * place.get_scale()).has_point(press.position):
+			# Not taken: its ground takes no press now, so it goes on.
+			close()
+		return
 	if not _closing and event.is_action_pressed(&"ui_cancel", false, true):
 		get_viewport().set_input_as_handled()
 		close()
+
+
+## Opened by the app, not by a press of its control (the bell's list as the
+## start says a link led nowhere): for BwDialog.UNASKED_GRACE_MS a press
+## beside it puts it away and goes on to what is under it, the pointer's
+## hover kept there meanwhile; never a press spent putting it away
+## (BwDialog.unasked, docs/APP_DESIGN_SYSTEM.md, Unasked).
+func came_unasked() -> void:
+	if _closing:
+		return
+	_unasked_until = Time.get_ticks_msec() + BwDialog.UNASKED_GRACE_MS
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_tree().create_timer(BwDialog.UNASKED_GRACE_MS / 1000.0, true, false, true).timeout.connect(_end_grace)
+
+
+## Until when (Time.get_ticks_msec) a press beside it goes on ([method came_unasked]).
+var _unasked_until: int = 0
+
+
+func _end_grace() -> void:
+	while is_inside_tree() and not _closing and Input.get_mouse_button_mask() != 0:
+		await get_tree().process_frame
+	if is_inside_tree() and not _closing:
+		_root.mouse_filter = Control.MOUSE_FILTER_STOP
 
 
 func _animate(opening: bool) -> void:

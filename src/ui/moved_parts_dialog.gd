@@ -45,10 +45,13 @@ var _of_generation: int = -1
 
 
 ## Show the list of the model on the baseplate, as its open found it.
-func open() -> void:
+## [param unasked]: raised by the open itself, once its file is read, not by
+## Review… (BwDialog.unasked).
+func open(unasked: bool = false) -> void:
 	if _dialog != null:
 		_dialog.close(BwDialog.Result.DISMISSED)
 	var dialog: BwDialog = BwDialog.create(self, TITLE, "", REPLACE, KEEP)
+	dialog.unasked = unasked
 	dialog.width = 520.0
 	var column := VBoxContainer.new()
 	column.theme_type_variation = &"DialogColumn"

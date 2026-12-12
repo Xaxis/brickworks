@@ -90,6 +90,9 @@ func _ask() -> void:
 	if not is_inside_tree() or not _pending:
 		return
 	_dialog = BwDialog.create(self, tr("Newer save"), _words, tr("Reload it"), tr("Keep mine"))
+	# Up when another tab's save is seen, not at a press here: a press aimed
+	# at the app as it comes goes on to the app (BwDialog.unasked).
+	_dialog.unasked = true
 	_dialog.primary_button().tooltip_text = tr("Open the model as it was just saved, in place of this tab's")
 	_dialog.secondary_button().tooltip_text = tr("Go on with this tab's model; saving it replaces the one saved elsewhere")
 	var answer: BwDialog.Result = await _dialog.ask()

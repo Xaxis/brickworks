@@ -1315,13 +1315,6 @@
     },
     {
       "kind": "cli",
-      "label": "recipient browser flow",
-      "entry": "tools/web/recipient_flow.mjs",
-      "reach": "heavy bash tools/web/recipient_run.sh PORT OUT [--sides=desk,phone] [--before]   (with .env sourced; a local relay of build/web whose links' account is a resend.dev throwaway: a stranger's link made with no account, its unfurl, the model page turning with Make your own version its one yellow, the copy in the studio, a part recoloured, kept at the pause, their own link; presses, seconds and the counter's acts model.make_own and studio.copy_opened/changed/kept/shared)",
-      "area": "web"
-    },
-    {
-      "kind": "cli",
       "label": "share probe",
       "entry": "tools/web/share_probe.mjs",
       "reach": "node tools/web/share_probe.mjs --url=http://127.0.0.1:8790   (relay_server running, .env sourced; BW_BYPASS for a preview)",
@@ -8133,6 +8126,13 @@
     },
     {
       "kind": "cli",
+      "label": "unasked probe",
+      "entry": "src/dev/unasked_probe.gd",
+      "reach": "PROBE_SIZE=1280x720 tools/probe.sh unasked_probe --pictures=DIR (modals1: the pointer on Share, each surface the app raises at no press raised by its own path, the press 0.3-0.8 s after it shows opens Share; a part under a question selected; a field keeps the keys; past its first second a question holds the window); tests/test_unasked_dialogs.py is its lint",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
       "label": "questions look probe",
       "entry": "src/dev/questions_look_probe.gd",
       "reach": "tools/probe.sh questions_look_probe -- --pictures=DIR [--light]; PROBE_SIZE=390x844 too; run beside a checkout from before the move for the before pictures",
@@ -8690,6 +8690,13 @@
       "entry": "src/dev/keep_by_name_probe.gd",
       "reach": "PROBE_SIZE=1280x800 tools/probe.sh keep_by_name_probe   (windowed, ~2 min; PROBE_SIZE=390x844 a phone; -- --pictures=DIR)",
       "area": "model-io"
+    },
+    {
+      "kind": "cli",
+      "label": "recipient browser flow",
+      "entry": "tools/web/recipient_flow.mjs",
+      "reach": "heavy bash tools/web/recipient_run.sh PORT OUT [--sides=desk,phone] [--before]   (with .env sourced; a local relay of build/web whose links' account is a resend.dev throwaway: a stranger's link made with no account, its unfurl, the model page turning with Make your own version its one yellow, the copy in the studio, a part recoloured, kept at the pause, their own link; presses, seconds and the counter's acts model.make_own and studio.copy_opened/changed/kept/shared)",
+      "area": "web"
     }
   ]
 }

@@ -19,7 +19,7 @@ ui:404 page
 
 ## It says "Brickworks has been updated" {#updated}
 
-Press **Reload** when it suits you. The model in that tab comes back as it is, under its name. Until then the tab keeps working, but it saves nothing to your saved models, so it can never write over what a tab on the new version keeps. Save again after the reload.
+Press **Reload** when it suits you, in the line at the window's foot or in the bell's list at the top, which keeps it. The model in that tab comes back as it is, under its name. Until then the tab keeps working, but it saves nothing to your saved models, so it can never write over what a tab on the new version keeps. Save again after the reload.
 
 ## A part will not go where I want {#placing}
 

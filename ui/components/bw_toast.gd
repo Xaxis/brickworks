@@ -103,6 +103,12 @@ func staying() -> bool:
 	return not _going and is_inside_tree()
 
 
+## Its act's button ([member act_words]), what a check presses as a person
+## would; hidden when it has none.
+func act_button() -> Button:
+	return _action if _action != null else get_node_or_null(^"%Action") as Button
+
+
 func _ready() -> void:
 	_root.theme = BwTheme.surface_theme()
 	_text.text = words

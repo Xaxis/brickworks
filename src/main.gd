@@ -16182,7 +16182,8 @@ func _link_led_nowhere(wanted: String, why: String = "") -> void:
 	get_tree().create_timer(BELL_AFTER_TROUBLE).timeout.connect(func() -> void:
 		if _bar != null and BwDialog.newest() == null and Notices.items().any(
 				func(item: Dictionary) -> bool: return str(item["id"]) == "link"):
-			_bar.open_notices())
+			# Opened by the start, not the bell's press (BwPopover.came_unasked).
+			_bar.open_notices(true))
 
 
 ## How long after the start the bell's list opens on a link's trouble, s.
