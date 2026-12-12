@@ -9,8 +9,9 @@
 // so one IndexedDB and one signed-in account, and three pages in it, as a
 // person's tabs are:
 //
-//   1. Each tab, a plain /app, meets Welcome back and opens a different
-//      model from its Open… by its card (the house, the kart, the tree),
+//   1. Each tab, /app?assistant=on (the site's address for Claude, so no
+//      first screen: the example on the baseplate), opens a different
+//      model from File › Open by its card (the house, the kart, the tree),
 //      is renamed by typing, and has a part deleted by clicking it and
 //      pressing Delete. Each has its own id (window.brickworksTab), and its
 //      own autosave reaches the browser's storage under its own session,
@@ -42,7 +43,7 @@
 //
 // Signs in as a throwaway account of its own, deleted at the end, so the
 // tabs other flows have open on the shared test account are not among its.
-import { answerStart, askApp, launch, withAssistant } from "./browser.mjs";
+import { askApp, launch, withAssistant } from "./browser.mjs";
 import { mintSession, STORAGE_KEY } from "./session.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -70,8 +71,9 @@ const join = (base, query) => `${base}${base.includes("?") ? "&" : "?"}${query}`
 
 const EMAIL = `delivered+bwtabsflow${randomBytes(3).toString("hex")}@resend.dev`;
 // A person's browser (browser.mjs launch()), its session the run's own
-// throwaway's: each tab a plain /app, Welcome back met there and a model
-// opened from its Open… by its card, as a person opens one (personflows, 12-12).
+// throwaway's: each tab the address the site gives somebody who came for
+// Claude, and a model opened from File › Open by its card, as a person opens
+// one (personflows, 12-12).
 const browser = await launch({ signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 // One session, minted here and given to the pages as a returning visitor's
@@ -240,12 +242,18 @@ async function open(page, query) {
   const target = query ? join(url, query) : url;
   await page.goto(target, { waitUntil: "domcontentloaded", timeout: 180000 });
   await controlAt(page, "model_name");
-  // Back at /app signed in, a person meets Welcome back over the model the tab brought back (Continue listing
-  // it), and puts it away by its x to go on with it.
-  const back = await answerStart(page, "close", { seconds: 30 });
-  if (back.met) check(`${(await page.title()).replace(/ — Brickworks$/, "")}: Welcome back over the tab's own model goes by its x`, back.done);
   // The parts arrive over the network; the model is whole once they have.
   await page.waitForTimeout(8000);
+}
+// File › Open as a person opens it (Ctrl+O on the studio), and the card of the model called [name] pressed where
+// it is drawn (OpenDialog's open_card:<name>); true once the tab's title says it.
+async function openByCard(page, name) {
+  await page.focus("canvas").catch(() => {});
+  await page.keyboard.press("Control+o");
+  const card = await controlAt(page, `open_card:${name}`, 60).catch(() => null);
+  if (!card) return false;
+  await page.mouse.click(card.x, card.y);
+  return titleBecomes(page, `${name} — Brickworks`, 120);
 }
 
 // Each tab, its own project.
@@ -261,12 +269,12 @@ for (const [n, tab] of TABS.entries()) {
     await page.goto(join(url, `x-vercel-protection-bypass=${bypass}&x-vercel-set-bypass-cookie=true`),
       { waitUntil: "domcontentloaded", timeout: 180000 });
   }
-  // A new tab of /app: Welcome back, its Open…, the example's card.
-  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180000 });
-  const start = await answerStart(page, "example", { example: tab.card });
-  check(`${tab.model}: a new tab of /app met ${start.met === "back" ? "Welcome back" : start.met || "no start"} and `
-    + `opened "${tab.card}" from its Open… by its card`, start.met === "back" && start.done);
-  await controlAt(page, "model_name");
+  // A new tab of the address the site gives somebody who came for Claude (/app?assistant=on): an address that
+  // opens the studio for something, so no first screen, the example on the baseplate (Main._start_wanted).
+  // Their model opened from File › Open by its card, as a person opens one.
+  await open(page, "");
+  check(`${tab.model}: a new tab of /app?assistant=on opened "${tab.card}" from File › Open by its card`,
+    await openByCard(page, tab.card));
   // The parts arrive over the network; the model is whole once they have.
   await page.waitForTimeout(8000);
   tab.page = page;
@@ -333,13 +341,8 @@ check(`...and is still there after the other two tabs changed and autosaved thei
   Boolean((await stored(house.page, savedKey))[savedKey]));
 
 console.log("\na save in one tab, offered to another that has it open");
-// File › Open as a person opens it (Ctrl+O on the studio), the saved model's card pressed where it is drawn.
-await tree.page.focus("canvas").catch(() => {});
-await tree.page.keyboard.press("Control+o");
-const card = await controlAt(tree.page, `open_card:${house.name}`, 60).catch(() => null);
-if (card) await tree.page.mouse.click(card.x, card.y);
-check(`the tree's tab opens "${house.name}" from the saved models`,
-  await titleBecomes(tree.page, `${house.name} — Brickworks`, 60));
+check(`the tree's tab opens "${house.name}" from the saved models (File › Open, its card)`,
+  await openByCard(tree.page, house.name));
 check(`the house's tab deletes another part`, await deleteAPart(house.page));
 const after = (await state(house.page)).bricks;
 // And Ctrl+S, File › Save's key, on the canvas: both ways a person saves.
