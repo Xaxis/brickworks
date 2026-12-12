@@ -204,6 +204,8 @@ func _initialize() -> void:
 static func _read_whole(bin: String, root: String) -> PartLibrary:
 	var library := PartLibrary.new()
 	library._root = root
+	# The kinds of build beside the columns, as load_catalogue reads them (PartLibrary.KINDS).
+	library._kinds_at = bin.get_base_dir().path_join(PartLibrary.KINDS)
 	var read: Dictionary = bytes_to_var(FileAccess.get_file_as_bytes(bin))
 	library._read_head(read)
 	library._read_columns(read)
