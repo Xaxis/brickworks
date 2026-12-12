@@ -74,7 +74,7 @@
 
 import { bearer, isMaster, verify } from "./_auth.js";
 import { db, dbAll, orUnknown } from "./_db.js";
-import { promptNow, promptsById } from "./_prompts.js";
+import { challengeWords, promptNow, promptsById } from "./_prompts.js";
 import { withFaces } from "./_faces.js";
 import { scopeOf } from "./_settings.js";
 import { Unacceptable, inLanguage, siteWords, testsAsked } from "./_directory.js";
@@ -453,13 +453,28 @@ export async function notifications(request, response, { origin }) {
     read.rows = read.rows.map((row) => (CHALLENGE.has(row?.kind) && prompts.has(Number(row.challenge))
       ? { ...row, prompt: prompts.get(Number(row.challenge)) } : row));
   }
-  // Each line in the language the page asks in (?lang=).
+  // Each line in the language the page asks in (?lang=), a challenge's and a
+  // quick build's name with it where the console gave its words.
   const lang = String(request.query?.lang || "en");
+  read.rows = await titlesIn(lang, read.rows);
   const grouped = inLanguage(lang, siteWords(lang), () => noticeGroups(read, origin));
   // The account menu's: the newest groups, each with its newest line.
   if (most) grouped.groups = grouped.groups.slice(0, most).map((one) => ({ ...one, rows: one.rows.slice(0, 1) }));
   return response.status(200).json(await withFaces({ ready: true, kept: !read.before, seen_at: read.seen_at ?? null,
     chosen: Boolean(prefs), view, ...grouped }));
+}
+
+/// [rows] with each challenge's and weekly quick build's title in [lang]
+/// where the console gave it its words (challengeWords); in English, and
+/// every other row, as they are.
+async function titlesIn(lang, rows) {
+  const told = (rows || []).filter((row) => CHALLENGE.has(row?.kind) && Number(row?.challenge) > 0);
+  if (lang === "en" || !told.length) return rows;
+  const said = await challengeWords(told.map((row) => row.challenge));
+  return rows.map((row) => {
+    const own = CHALLENGE.has(row?.kind) ? said.get(Number(row?.challenge))?.[lang]?.title : null;
+    return typeof own === "string" && own.trim() ? { ...row, title: own.trim() } : row;
+  });
 }
 
 /// POST ?op=notifications_done {group, at} or {all: true, at}: done up to

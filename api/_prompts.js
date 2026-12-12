@@ -37,6 +37,24 @@ const rpc = (name, body) => db(`rpc/${name}`, { method: "POST", body });
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 const dayOf = (iso) => DAY.format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`));
 
+/// Challenges [ids]' titles and briefs in German, French and Spanish, as
+/// the console gave them (supabase/challenge_words.sql): a Map of id to
+/// {de: {title, brief}, ...}. Empty before that file, and when it cannot
+/// be read: a page then says the challenge as it was set, in English,
+/// marked so (web/card.js challengeSaid). A weekly quick build is a
+/// challenge, so it has its words the same way.
+export async function challengeWords(ids) {
+  const wanted = [...new Set((ids || []).map(n).filter(Boolean))].slice(0, 100);
+  if (!wanted.length) return new Map();
+  const said = await db("rpc/challenge_words", { method: "POST", body: { ids: wanted } }).catch(() => null);
+  return new Map(Object.entries(said && typeof said === "object" ? said : {})
+    .filter(([, words]) => words && typeof words === "object").map(([id, words]) => [n(id), words]));
+}
+
+/// [shown] with its words in other languages (words), from [said]
+/// (challengeWords), where it has them.
+export const worded = (shown, said) => (shown && said.has(n(shown.id)) ? { ...shown, words: said.get(n(shown.id)) } : shown);
+
 /// Where a prompt's page is.
 export const pageOf = (origin, id, test = false) => `${origin}/challenge?id=${n(id)}${test ? "&tests=1" : ""}`;
 
@@ -65,8 +83,11 @@ export async function promptOf(origin, model) {
     throw trouble;
   }
   if (!row || !row.id) return null;
-  return { id: n(row.id), title: String(row.title), brief: String(row.brief), starts_on: row.starts_on,
-    ends_on: row.ends_on, template: row.template, open: true, page: pageOf(origin, row.id, row.test === true) };
+  // With its words in other languages: the studio names it above a copy of
+  // its template and in Share's box in the person's language.
+  return worded({ id: n(row.id), title: String(row.title), brief: String(row.brief), starts_on: row.starts_on,
+    ends_on: row.ends_on, template: row.template, open: true, page: pageOf(origin, row.id, row.test === true) },
+  await challengeWords([row.id]));
 }
 
 /// GET ?op=prompt_of&model=X. Kept by the CDN a minute: a prompt's template
@@ -120,10 +141,14 @@ export async function promptNow(origin, tests) {
   }
   const open = (Array.isArray(rows) ? rows : []).find((one) => one && one.state === "open" && (tests || !one.test));
   if (!open) return null;
-  return { id: n(open.id), title: String(open.title), brief: String(open.brief), starts_on: open.starts_on,
+  // With its words in other languages, wherever it is named (the hub, the
+  // home's line, the studio's first screen): Welcome back said "Tiny
+  // workshop" under German headings while its page said "Werkstatt"
+  // (uxaudit12 #4).
+  const [entries, said] = await Promise.all([shownEntries(open, tests), challengeWords([open.id])]);
+  return worded({ id: n(open.id), title: String(open.title), brief: String(open.brief), starts_on: open.starts_on,
     ends_on: open.ends_on, page: pageOf(origin, open.id, open.test === true),
-    start: ID.test(String(open.template || "")) ? `/app?copy=${open.template}` : null,
-    entries: await shownEntries(open, tests) };
+    start: ID.test(String(open.template || "")) ? `/app?copy=${open.template}` : null, entries }, said);
 }
 
 /// How many entries prompt [open] (a row of prompt_list's) has as its page shows them: each while its model is in
@@ -168,7 +193,10 @@ export async function promptOnPublish(origin, owner, id, remixedFrom, out) {
     const prompt = await rpc("prompt_of", { model_id: remixedFrom });
     if (!prompt || !prompt.id) return null;
     const page = pageOf(origin, prompt.id, prompt.test === true);
-    const base = { id: n(prompt.id), title: String(prompt.title), ends_on: prompt.ends_on, page };
+    // Its words with it: the studio says "Entered in this week's quick build:
+    // …" in the person's language.
+    const base = worded({ id: n(prompt.id), title: String(prompt.title), ends_on: prompt.ends_on, page },
+      await challengeWords([prompt.id]));
     if (out) {
       await rpc("prompt_withdraw", { account: owner, model_id: id });
       return { ...base, entered: false, kept_out: true };

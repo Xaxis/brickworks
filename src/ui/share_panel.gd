@@ -1031,7 +1031,7 @@ func _follow_prompt() -> void:
 	_show(_prompt_box, not prompt.is_empty())
 	if prompt.is_empty():
 		return
-	_prompt_box.text = "Enters this week's quick build: %s" % prompt["title"]
+	_prompt_box.text = "Enters this week's quick build: %s" % SharedModels.worded(prompt, "title")
 	var listed: bool = _list.button_pressed and not _list.disabled
 	_prompt_box.disabled = not listed
 	_prompt_box.set_pressed_no_signal(listed and _prompt_in)
@@ -1057,7 +1057,7 @@ func _ask_prompt() -> void:
 	store.prompt = got
 	prompt = got
 	if not prompt.is_empty():
-		Language.keep_name(str(prompt["title"]))
+		Language.keep_name(SharedModels.worded(prompt, "title"))
 	_follow_prompt()
 
 
@@ -1068,7 +1068,7 @@ static func entry_words(said: Variant) -> String:
 	if not said is Dictionary:
 		return ""
 	var entry: Dictionary = said
-	var title: String = str(entry["title"]) if entry.get("title") is String else ""
+	var title: String = SharedModels.worded(entry, "title") if entry.get("title") is String else ""
 	if entry.get("entered") == true and not title.is_empty():
 		var page: String = str(entry["page"]) if entry.get("page") is String else ""
 		if not page.begins_with("https://"):
@@ -1718,7 +1718,7 @@ func _follow_enter() -> void:
 	if _enter_row == null:
 		return
 	var c: Dictionary = challenge_line.get("challenge") if challenge_line != null else {}
-	var title: String = str(c.get("title", ""))
+	var title: String = SharedModels.worded(c, "title")
 	var shown: bool = not c.is_empty() and bool(c.get("entering", true)) and prompt.is_empty() \
 		and not _kept_private() and not _list.disabled
 	if shown and not entry.is_empty():
@@ -1834,7 +1834,7 @@ func _enter_on(press: int) -> void:
 		return
 	var answer: Dictionary = await shared.enter(token, id, way)
 	var said: Variant = answer.get("body")
-	var title: String = str(c.get("title", ""))
+	var title: String = SharedModels.worded(c, "title")
 	# What the server said is the model before's, whatever is open now: the
 	# entry is that model's alone, never shown as the entry of the model
 	# open now, and the words name it (_end_act then shows the one open).
@@ -2473,7 +2473,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	# Entered in this week's quick build, or why not.
 	var entry: Variant = said.get("prompt") if not unlisted else null
 	if entry is Dictionary and (entry as Dictionary).get("title") is String:
-		Language.keep_name(str((entry as Dictionary)["title"]))
+		Language.keep_name(SharedModels.worded(entry as Dictionary, "title"))
 	prompt_said = entry_words(entry)
 	if not prompt_said.is_empty():
 		_status.text = "%s %s" % [_status.text.strip_edges(), prompt_said]

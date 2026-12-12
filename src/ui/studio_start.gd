@@ -830,13 +830,15 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 	inside.add_theme_constant_override("separation", 6)
 	box.add_child(inside)
 	# One line, its whole on the tooltip; the brief three at most: the card
-	# is the same height whatever the week says, so its skeleton is too.
-	var title := _label(str(week.get("title", "")), 17)
+	# is the same height whatever the week says, so its skeleton is too. Both
+	# in the interface's language where the console gave them (uxaudit12 #4:
+	# "Tiny workshop" under German headings).
+	var title := _label(SharedModels.worded(week, "title"), 17)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.tooltip_text = title.text
 	title.mouse_filter = Control.MOUSE_FILTER_PASS
 	inside.add_child(BwSkeleton.on_line(title, 0.55) if waiting else title)
-	var brief := _label(str(week.get("brief", "")).left(240), 13, &"", true)
+	var brief := _label(SharedModels.worded(week, "brief").left(240), 13, &"", true)
 	brief.max_lines_visible = 3
 	brief.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	inside.add_child(BwSkeleton.on_lines(brief, [0.96, 0.9, 0.62]) if waiting else brief)
@@ -1497,7 +1499,7 @@ func page_state() -> Dictionary:
 	var prompt: Variant = answer.get("prompt")
 	return {"shown": visible, "title": _title.text if _title != null else "",
 		"continue": models.size(), "came": mini(came.size(), CAME_MOST), "pins": pins,
-		"prompt": str((prompt as Dictionary).get("title", "")) if prompt is Dictionary else "",
+		"prompt": SharedModels.worded(prompt as Dictionary, "title") if prompt is Dictionary else "",
 		"found": found.size(), "found_for": found_for,
 		# The gallery's row as laid out: its columns and the tiles in sight,
 		# whole rows only (uxaudit8 #9); and whether Continue is headed.

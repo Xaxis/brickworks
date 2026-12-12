@@ -73,9 +73,12 @@ def test_the_challenge_and_the_quick_builds_open_now_are_said_in_each_language()
             # French keeps a no-break space before : and ?, as the site's copies do.
             if code == "fr":
                 assert not re.search(r" [:?]", one["title"] + one["brief"]), (id_, one)
-    # A quick build's words reach its pages too: its own page, the hub's week and the home's line.
+    # A quick build's words reach its pages too: its own page, and the week
+    # wherever it is named (promptNow: the hub's week, the home's line, the
+    # studio's first screen; test_the_weeks_quick_build_carries_its_words...).
     api = (ROOT / "api/_challenges.js").read_text(encoding="utf-8")
-    assert "prompt: worded(prompt, await challengeWords([prompt.id]))" in api and "worded(now, await challengeWords([now.id]))" in api
+    assert "prompt: worded(prompt, await challengeWords([prompt.id]))" in api
+    assert "challengeWords([open.id])" in (ROOT / "api/_prompts.js").read_text(encoding="utf-8")
     page = (ROOT / "web/challenge.js").read_text(encoding="utf-8")
     assert 'challengeInto($("week-title"), week, "title")' in page and 'challengeInto($("title"), p, "title")' in page
     assert 'const title = challengeSaid(w, "title");' in (ROOT / "web/home-feed.js").read_text(encoding="utf-8")
@@ -108,6 +111,46 @@ console.log(JSON.stringify(out));""")
     assert '>Oktober auf fremden Welten</a>' in said["de"]["line"] and ' lang="en">Off-world October</a>' in said["fr"]["line"]
 
 
+def test_the_weeks_quick_build_carries_its_words_wherever_it_is_named() -> None:
+    """uxaudit12 #4: German Welcome back said "Tiny workshop" under German
+    headings while /de/challenge?id=739 said "Werkstatt": ?op=studio_start
+    answered the week's quick build without its words. Now the week as
+    promptNow, prompt_of and a publish's entry name it carries them, so the
+    studio's first screen, the copy's notice, Share's box and its entry line
+    draw the person's language; a notice of it says its title in the
+    language asked."""
+    if shutil.which("node") is None:
+        return
+    said = node("""
+process.env.SUPABASE_URL = "https://db.test";
+process.env.SUPABASE_SECRET_KEY = "k";
+const words = { de: { title: "Kleine Werkstatt", brief: "Eine Werkstatt auf einer 8×8-Platte." } };
+const week = { id: 739, title: "Tiny workshop", brief: "Somebody's workshop on an 8×8 plate.", starts_on: "2026-12-07",
+  ends_on: "2026-12-13", state: "open", test: false, template: "Template01", entries: 0 };
+let wordsRead = true;
+globalThis.fetch = async (url, init = {}) => {
+  const name = new URL(url).pathname.replace("/rest/v1/rpc/", "");
+  const answer = name === "prompt_list" ? [week] : name === "prompt_of" ? week
+    : name === "prompt_enter" ? { entered: true } : name === "challenge_words" && wordsRead ? { 739: words } : null;
+  return new Response(JSON.stringify(answer), { status: answer === null ? 404 : 200 });
+};
+const { promptNow, promptOf, promptOnPublish } = await import("./api/_prompts.js");
+const { studioStart } = await import("./api/_notifications.js");
+let body = null;
+const response = { setHeader() {}, status() { return this; }, json(given) { body = given; return this; } };
+await studioStart({ query: { lang: "de" }, headers: {} }, response, { origin: "https://x" });
+const out = { start: body.prompt, now: await promptNow("https://x", false), of: await promptOf("https://x", "Template01"),
+  entered: await promptOnPublish("https://x", "owner", "Copy000001", "Template01", false) };
+wordsRead = false;
+out.before = await promptNow("https://x", false);
+console.log(JSON.stringify(out));""")
+    for where in ("start", "now", "of", "entered"):
+        assert said[where]["words"]["de"]["title"] == "Kleine Werkstatt", where
+        assert said[where]["title"] == "Tiny workshop", where
+    # Before supabase/challenge_words.sql (no words read), as it was set.
+    assert "words" not in said["before"] and said["before"]["title"] == "Tiny workshop"
+
+
 def test_a_challenge_s_own_link_has_its_head_in_the_language() -> None:
     if shutil.which("node") is None:
         return
@@ -128,8 +171,10 @@ console.log(JSON.stringify({ de, fr }));""")
 def test_the_api_reads_the_words_and_says_none_before_the_file() -> None:
     text = (ROOT / "api/_challenges.js").read_text(encoding="utf-8")
     # One read for the hub's challenge, the next and the past; the strip's
-    # line; the head of /challenge?id=N.
-    assert 'db("rpc/challenge_words"' in text and ".catch(() => null)" in text
+    # line; the head of /challenge?id=N. The read itself is api/_prompts.js's,
+    # where the week's quick build is named with its words.
+    prompts = (ROOT / "api/_prompts.js").read_text(encoding="utf-8")
+    assert 'db("rpc/challenge_words"' in prompts and ".catch(() => null)" in prompts
     assert "worded(challengeOf(origin, page, wins, rounds), said)" in text
     assert "await challengeWords([row.id])" in text and "worded(page, await challengeWords([page.id]))" in text
 
