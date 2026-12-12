@@ -2873,6 +2873,97 @@ brickworksEngine.ready.then(function (chosen) {
 	window.brickworksPack = function (name) {
 		if (Object.prototype.hasOwnProperty.call(PACKS, name)) fetchPack(name, 0);
 	};
+
+	// -- A language's words ---------------------------------------------
+	//
+	// Each language the app is drawn in besides English is a file of its
+	// own beside the build (index.de.bin, .fr., .es.: locale/<code>.po,
+	// tools/web/pck_split.py), not in the engine's pack: 0.56 MB of it that
+	// every visitor waited for and an English one never read (speed3,
+	// 2026-12-11). The one this page is said in (the address's ?lang=, else
+	// the site's choice: loaderSays above, the language src/ui/language.gd
+	// starts the app in) is asked for now, beside the engine's own files,
+	// and written where res:// finds what no pack has before the engine
+	// starts, so the app's first frame is in it. Another, chosen in Settings
+	// or kept only in the app's own settings, is fetched when the app asks,
+	// this thread held for it (brickworksLanguageNow, WebPacks.words).
+	// window.brickworksLanguageState says what came and when.
+	const LANGUAGES = Array.isArray(GODOT_CONFIG.languages) ? GODOT_CONFIG.languages : [];
+	const words = window.brickworksLanguageState = { code: "", asked: 0, came: 0, written: 0, failed: "", now: "" };
+	let wordsBytes = null;
+	let wordsComing = Promise.resolve();
+	try {
+		words.code = (query.get("lang") || localStorage.getItem("brickworks.lang") || "").slice(0, 2).toLowerCase();
+	} catch (e) {}
+	if (LANGUAGES.indexOf(words.code) >= 0) {
+		words.asked = performance.now();
+		wordsComing = fetchHere(GODOT_CONFIG.executable + "." + words.code + ".bin").then(function (bytes) {
+			words.came = performance.now();
+			wordsBytes = bytes;
+		}, function (trouble) {
+			// The app asks again as it starts (brickworksLanguageNow), or draws English.
+			words.failed = String(trouble);
+		});
+	} else {
+		words.code = "";
+	}
+	// The bundle's files ("BWP1": the count, names and sizes, the files), as
+	// [name, bytes] pairs.
+	function bundleFiles(bytes) {
+		const view = new DataView(bytes);
+		if (view.getUint32(0, true) !== 0x31505742) throw new Error("not a bundle of files");
+		const count = view.getUint32(4, true);
+		const text = new TextDecoder();
+		const names = [];
+		const sizes = [];
+		let at = 8;
+		for (let n = 0; n < count; n++) {
+			const length = view.getUint16(at, true);
+			names.push(text.decode(new Uint8Array(bytes, at + 2, length)));
+			sizes.push(view.getUint32(at + 2 + length, true));
+			at += 6 + length;
+		}
+		const files = [];
+		for (let n = 0; n < count; n++) {
+			files.push([names[n], bytes.slice(at, at + sizes[n])]);
+			at += sizes[n];
+		}
+		return files;
+	}
+	// The words of [code] written in now, the engine running: those that came
+	// already, or fetched by this thread, held until they are here. True once
+	// they are. Asked by the app before it reads them (WebPacks.words), which
+	// may be before this page has heard that the engine started.
+	window.brickworksLanguageNow = function (code) {
+		if (LANGUAGES.indexOf(code) < 0) return false;
+		words.now = code;
+		let bytes = code === words.code ? wordsBytes : null;
+		if (!bytes) {
+			try {
+				const ask = new XMLHttpRequest();
+				ask.open("GET", new URL(GODOT_CONFIG.executable + "." + code + ".bin", location.href).href, false);
+				ask.overrideMimeType("text/plain; charset=x-user-defined");
+				ask.send();
+				if (ask.status !== 200) throw new Error("HTTP " + ask.status);
+				const text = ask.responseText;
+				const got = new Uint8Array(text.length);
+				for (let n = 0; n < text.length; n++) got[n] = text.charCodeAt(n) & 0xff;
+				bytes = got.buffer;
+			} catch (trouble) {
+				words.failed = String(trouble);
+				return false;
+			}
+		}
+		try {
+			for (const [name, body] of bundleFiles(bytes)) engine.copyToFS("/" + name, body);
+		} catch (trouble) {
+			words.failed = String(trouble);
+			return false;
+		}
+		if (code === words.code) wordsBytes = null;
+		words.written = words.written || performance.now();
+		return true;
+	};
 	// The late code asked for before it has come (WebPacks.code_for, a class
 	// of Later's wanted in the first seconds on a slow line), this thread held
 	// until it is here, then written in. True once it is. Where the worker
@@ -2955,24 +3046,9 @@ brickworksEngine.ready.then(function (chosen) {
 	// "BWP1", the count, each file's name and size, then the files: written
 	// under [dir]. How many there were.
 	function writeBundle(bytes, dir) {
-		const view = new DataView(bytes);
-		if (view.getUint32(0, true) !== 0x31505742) throw new Error("not a bundle of files");
-		const count = view.getUint32(4, true);
-		const text = new TextDecoder();
-		const names = [];
-		const sizes = [];
-		let at = 8;
-		for (let n = 0; n < count; n++) {
-			const length = view.getUint16(at, true);
-			names.push(text.decode(new Uint8Array(bytes, at + 2, length)));
-			sizes.push(view.getUint32(at + 2 + length, true));
-			at += 6 + length;
-		}
-		for (let n = 0; n < count; n++) {
-			engine.copyToFS(dir + names[n], bytes.slice(at, at + sizes[n]));
-			at += sizes[n];
-		}
-		return count;
+		const files = bundleFiles(bytes);
+		for (const [name, body] of files) engine.copyToFS(dir + name, body);
+		return files.length;
 	}
 	function writeLater() {
 		if (!started || !laterBytes) return;
@@ -3021,8 +3097,19 @@ brickworksEngine.ready.then(function (chosen) {
 			engine.init(GODOT_CONFIG.engine || engine.config.executable),
 			engine.preloadFile(pack, pack),
 		]).then(function () {
-			return dataInTime(pack);
+			return Promise.all([dataInTime(pack), wordsInTime()]);
 		}).then(function () {
+			// The visitor's language written in with the engine's pack, so the
+			// app's first read of its words finds them (WebPacks.words).
+			if (wordsBytes) {
+				try {
+					for (const [name, body] of bundleFiles(wordsBytes)) engine.preloadFile(body, "/" + name);
+					wordsBytes = null;
+					words.written = performance.now();
+				} catch (trouble) {
+					words.failed = String(trouble);
+				}
+			}
 			const bytes = packBytes.data;
 			if (bytes) {
 				delete packBytes.data;
@@ -3034,6 +3121,15 @@ brickworksEngine.ready.then(function (chosen) {
 			if (packs.data) packs.data.handed = bytes ? "with the engine's" : "after its start";
 			return engine.start();
 		});
+	}
+	// The visitor's language, asked for as the page opened, waited for once the
+	// engine's own files are here, WORDS_WAIT_MS at most: a fifth of a MB
+	// beside the engine's nine, it has come long before on any line. Still
+	// coming then, the app fetches it again as it starts (brickworksLanguageNow).
+	const WORDS_WAIT_MS = 5000;
+	function wordsInTime() {
+		if (!words.asked || words.came || words.failed) return Promise.resolve();
+		return Promise.race([wordsComing, new Promise(function (resolve) { setTimeout(resolve, WORDS_WAIT_MS); })]);
 	}
 	const HAND_OFF_MS = 1000;
 	let handedOff = null;

@@ -289,7 +289,19 @@ plan with Claude as the client.
   it. `tools/web/latecode_flow.mjs` (local only, a throttled local export):
   the Welcome before the code is written, Ctrl+, (Settings, a late class)
   opening at once, the worker's copy not written twice, and
-  `/app?assistant=on` waiting for it. `window.brickworksPacks`
+  `/app?assistant=on` waiting for it. Each
+  language's words are a file of their own, `index.de.bin`/`.fr.`/`.es.`
+  (`locale/<code>.po` as a BWP1 bundle, 0.19 MB brotli each, out of the
+  engine's pack; `GODOT_CONFIG.languages` names them): the page fetches
+  the one its `?lang=` or `localStorage["brickworks.lang"]` names as it
+  opens and writes it at `/` with `engine.preloadFile` before the engine
+  starts (`window.brickworksLanguageState`), and `Language.apply` calls
+  `WebPacks.words`, which asks `window.brickworksLanguageNow` (a synchronous
+  request) for any other language chosen later. Proved by
+  `bench/results/speed3-2026-12-11/tools/lang_flow.mjs` on a local
+  export: de/fr/es from the address and from the site's choice, the
+  first frame held pixel by pixel to the build before, and Settings
+  switching to a language never fetched. `window.brickworksPacks`
   says when each was asked, came and was written; the data pack that
   never comes after three tries stops the start with "Brickworks could
   not fetch its parts catalogue". Before the engine starts: 10.3 MB

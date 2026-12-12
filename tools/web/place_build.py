@@ -108,7 +108,8 @@ def second_engine(static: Path, build: Path, page: str, digest: str, other: Path
     missing = [name for name in NEEDED + [name + ".br" for name in NEEDED] if not (other / name).is_file()]
     if missing:
         raise ValueError(f"no {', '.join(missing)} in {other}")
-    for name in PACKS:
+    # And each language's words (index.de.bin...).
+    for name in PACKS + sorted(p.name for p in build.glob("index.[a-z][a-z].bin")):
         if (build / name).is_file() and not (other / name).is_file():
             raise ValueError(f"no {name} in {other}, which {build} has")
         if (build / name).is_file() and not filecmp.cmp(build / name, other / name, shallow=False):
