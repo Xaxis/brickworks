@@ -16,6 +16,17 @@ extends Node
 ## there. The web build asks its own origin.
 const HOSTED := "https://brickworks.diy"
 
+## What a probe's, a check's or an agent's run asks in place of [constant
+## HOSTED] when BRICKWORKS_API names nothing: a port on this machine nobody
+## listens on (the one probes already name for "no deployment"), so
+## every question fails at once and here. Two probes run without
+## BRICKWORKS_API made accounts on the live site (startdrops' account
+## probe, a tabs run at 20:37Z, 2026-12-12).
+const REFUSED := "http://127.0.0.1:9"
+
+## Whether the run has been told once that the live site is refused.
+static var _refusal_said: bool = false
+
 ## Where the geometry this build did not ship is served from, as the
 ## deployment reports it. Empty means beside the app.
 var parts_url: String = ""
@@ -65,13 +76,36 @@ func _ready() -> void:
 ## The base the endpoint hangs off. The deployment itself on the web, so
 ## a preview asks itself rather than production; on desktop the hosted
 ## one, unless pointed somewhere else — which is how a local `vercel dev`
-## gets exercised by the real client rather than by curl.
+## gets exercised by the real client rather than by curl. A run that is
+## not the person's own app ([method live_allowed]) is never given the
+## hosted one: [constant REFUSED], said once.
 static func api_base() -> String:
 	if OS.has_feature("web"):
 		# Absolute, not "/api/…". HTTPRequest refuses a relative URL.
 		return Origin.here()
 	var override: String = OS.get_environment("BRICKWORKS_API")
-	return override.rstrip("/") if not override.is_empty() else HOSTED
+	if not override.is_empty():
+		return override.rstrip("/")
+	if not refused():
+		return HOSTED
+	if not _refusal_said:
+		_refusal_said = true
+		print("probe: the live site is refused; set BRICKWORKS_API")
+	return REFUSED
+
+
+## Whether this run may ask the live site: the person's own app may, and a
+## probe's, a check's or an agent's run (Outside.held: a script's main loop,
+## a run under probe.sh or check.sh, one a Claude Code session started) only
+## when BRICKWORKS_ALLOW_LIVE=1 says so.
+static func live_allowed() -> bool:
+	return OS.get_environment("BRICKWORKS_ALLOW_LIVE") == "1" or not Outside.held()
+
+
+## Whether [method api_base] gives [constant REFUSED] for want of anywhere
+## allowed: a desktop run not let ask the live site, and named nowhere else.
+static func refused() -> bool:
+	return not OS.has_feature("web") and OS.get_environment("BRICKWORKS_API").is_empty() and not live_allowed()
 
 
 ## Wait for the answer if it is still out; at once if it is in.
@@ -92,6 +126,15 @@ const RETRY_AFTER: Array[float] = [2.0, 6.0, 12.0]
 
 
 func _ask() -> void:
+	# Refused (a probe's run named nowhere): nothing is there to answer, now
+	# or after RETRY_AFTER's 20 s, so it is over at once, unanswered, about
+	# when the live site's answer came before it was refused. Settled 20 s
+	# in, it would undo an account state a probe set meanwhile (Account.boot
+	# then says UNREACHABLE).
+	if refused():
+		api_base()
+		_finish.call_deferred()
+		return
 	for tries: int in RETRY_AFTER.size() + 1:
 		if tries > 0:
 			await get_tree().create_timer(RETRY_AFTER[tries - 1], true, false, true).timeout
