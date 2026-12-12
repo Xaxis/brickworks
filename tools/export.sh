@@ -187,8 +187,13 @@ build_web() {
   # without threads, the one iPhones and iPads start: with the threaded one
   # mended, Chromium's start read 1.06-1.16x in same-moment pairs both ways
   # round (A/A 1.02), so it stays as Godot made it.
+  # A save of the person's files to IndexedDB that fails (a file renamed under
+  # it: the autosave's part) is saved again, and said if it keeps failing, in
+  # both engines (startdrops): it runs after a write, never in the start.
   if [ "$preset" = "Web (no threads)" ]; then
     python3 tools/web/engine_js_fix.py "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
+  else
+    python3 tools/web/engine_js_fix.py --save-only "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
   fi
   # The working set's geometry the first screen does not draw, in a file
   # of its own (tools/web_pack.py): the page fetches it once the engine has
