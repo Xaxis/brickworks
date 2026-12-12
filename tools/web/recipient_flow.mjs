@@ -18,7 +18,8 @@
 //      turning on its own; its bytes.
 //   3. What it offers: the buttons in the first screen, and which is the one primary (yellow) act.
 //   4. That act pressed (press 2): the studio, the model on the plate as a copy of their own to change, no
-//      sign-in; what it says to do. Where the page's act opened a viewer instead, its Open in Brickworks is
+//      sign-in; what it says to do. The wait, 3 s after the press, names the copy coming ("Making your own
+//      version of “<name>”…", uxaudit11 #9), not a tip. Where the page's act opened a viewer instead, its Open in Brickworks is
 //      pressed too, and counted.
 //   5. One part changed: Recolour a part (the copy's first act) and a part painted.
 //   6. Kept: by the studio at the pause, or by the person's Save when nothing keeps it (each press counted); then
@@ -35,7 +36,9 @@
 //      (Open your version), and pressed it opens the copy they changed, never a second one (before loopfixA, a
 //      day on the link made "<name> (copy)" beside their changed one and put it first). Then the studio from its
 //      own address: Welcome back says nothing failed (signed out it said "Brickworks could not be reached
-//      just now" twice, Retry beside each, for an account it never asked for: unit C's, uxaudit11 #2).
+//      just now" twice, Retry beside each, for an account it never asked for: uxaudit11 #2), names their
+//      version as its file says it (with its comma), and lists this browser's links under What came back, with
+//      their views and remixes (loopfixC).
 //
 // --before: an older build, recorded and pictured only (nothing judged but what it is). Without it, the
 // presses and the events are judged: at most 2 presses from the chat to the copy on the plate, at most 6 to
@@ -401,6 +404,18 @@ async function recipient(side) {
   if (phone) await act.tap();
   else await act.click();
   await page.waitForURL(/\/app\?/, { timeout: 60000 }).catch(() => {});
+  // The wait names their copy (uxaudit11 #9, loopfixC): the loader said "Sorting the bin…" and a tip about F1,
+  // nothing of the house they had just watched turning. Read 3 s after the press, as a person reads it.
+  if (/[?&]copy=/.test(page.url())) {
+    const waiting = await until(page, () => {
+      const c = window.brickworksCopying;
+      return c && c.name && c.words ? { words: c.words, picture: c.picture || "" } : null;
+    }, 3);
+    r.steps.waiting = waiting;
+    await shot(page, "opening");
+    check(`4. the wait names their copy ("${waiting?.words || "a tip"}"; picture ${waiting?.picture || "none yet"})`,
+      Boolean(waiting) && waiting.words.includes(original));
+  }
   const asked = await page.locator("dialog.sign-in[open]").count().catch(() => 0);
   const came = await until(page, () => {
     const s = window.brickworksShare || {};
@@ -677,11 +692,26 @@ async function recipient(side) {
     await again.waitForTimeout(4000);
     const words = tile ? ((await askApp(again, "Words", { seconds: 8, tellings: 10 }).catch(() => null)) || []) : [];
     const failedRows = words.filter((w) => /could not be reached/i.test(String(w)));
-    r.steps.back.welcome = { tile: Boolean(tile), failed: failedRows };
+    // Signed out it shows what this browser has (loopfixC): the link they sent back, with its views and remixes,
+    // under What came back, and the week's quick build where there is one; and their version by its own name,
+    // the comma its file's name drops ("My first house my version") kept.
+    const named = await again.evaluate(() => Object.keys(window.brickworksControls || {})).catch(() => []);
+    const linkRows = words.filter((w) => /^(Shared from this browser|You made your version of it)\b/.test(String(w)));
+    r.steps.back.welcome = { tile: Boolean(tile), failed: failedRows, links: linkRows,
+      prompt: named.includes("start_prompt"), named: words.includes(r.steps.copy_name) };
     await shot(again, "back-welcome");
     check(`9. ...Welcome back lists their version (${tile ? "its Continue tile" : "no Continue tile"})`, Boolean(tile));
     check(`9. ...and says nothing failed, signed out (${failedRows.length} rows: ${failedRows.join(" | ") || "none"})`,
       Boolean(tile) && failedRows.length === 0);
+    check(`9. ...by its own name, "${r.steps.copy_name}"`, Boolean(r.steps.copy_name) && words.includes(r.steps.copy_name));
+    check(`9. ...What came back lists this browser's links (${linkRows.join(" | ") || "none"})`,
+      linkRows.length > 0 && named.includes("start_link_0"));
+    // And no storage paragraph over the model on the return (uxaudit11 #10): seven lines and three buttons over
+    // half a phone, said before the account had answered, to somebody with no account.
+    const kept = await again.evaluate(() => ((window.brickworksState || {}).storage) || {}).catch(() => ({}));
+    r.steps.back.storage = { warning: kept.warning || "", strip: kept.strip || 0 };
+    check(`9. ...no storage paragraph over the model ("${String(kept.warning || "").slice(0, 60)}"; the strip ${Math.round((kept.strip || 0) * 100)}% of the screen)`,
+      !kept.warning && Number(kept.strip || 0) <= 0.15);
     await again.close().catch(() => {});
   }
   await context.close().catch(() => {});

@@ -4867,6 +4867,14 @@
       "tests": []
     },
     {
+      "id": "cli:start out probe",
+      "kind": "cli",
+      "entry": "src/dev/start_out_probe.gd",
+      "reach": "tools/probe.sh start_out_probe   (headless: Welcome back signed out from a stand-in server, this browser's links listed with their views and remixes, the one taken down left out, no failure or Retry, a real failure still said; a model saved as \"My first house, my version\" listed so by File \u203a Open, Open recent and Continue; the storage warning's one short line)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:start scale probe",
       "kind": "cli",
       "entry": "src/dev/start_scale_probe.gd",
@@ -10085,7 +10093,7 @@
       "id": "ui:models may be cleared warning",
       "kind": "ui",
       "entry": "src/ui/storage_offer.gd",
-      "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/keep_flow.mjs --url=<deployment>/app --out=shots/keep   (with .env sourced)",
+      "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/keep_flow.mjs --url=<deployment>/app --out=shots/keep   (with .env sourced; at a desk the strip's paragraph, in the bell under the frame. On a phone or tablet one short line, StorageKeep.short_warning: the bell's line and the first time the phone's status line, never the strip over the model (Main._storage_to_bell); said only once the account has answered, so a returning guest gets none. phone_flow's every screen and recipient_flow --back read brickworksState.storage.strip <= 0.15)",
       "area": "model-io",
       "tests": []
     },
@@ -11904,7 +11912,7 @@
       "id": "ui:the loading page",
       "kind": "ui",
       "entry": "src/boot/shell.html",
-      "reach": "<deployment>/app while the app loads (#boot): our mark, the cube with its corner cut, built in CSS 3D bricks as the engine's files come (#wall, bootWall: 40 bricks, each flying in, #laid of #total), turning slowly, the name under it; a tip under that every 5 s (#tip, bootTips, window.brickworksTips): a computer's keys or a touch screen's gestures, en/de/fr/es, waiting under the pointer, the next visit at the next (localStorage brickworks.tip); dark or light by the system or the site's kept brickworks.theme; reduced motion: the mark finished and still. heavy node tools/web/bootlook_flow.mjs --dir=<build> --out=DIR [--base=<build>]",
+      "reach": "<deployment>/app while the app loads (#boot): our mark, the cube with its corner cut, built in CSS 3D bricks as the engine's files come (#wall, bootWall: 40 bricks, each flying in, #laid of #total), turning slowly, the name under it; a tip under that every 5 s (#tip, bootTips, window.brickworksTips): a computer's keys or a touch screen's gestures, en/de/fr/es, waiting under the pointer, the next visit at the next (localStorage brickworks.tip); dark or light by the system or the site's kept brickworks.theme; reduced motion: the mark finished and still. heavy node tools/web/bootlook_flow.mjs --dir=<build> --out=DIR [--base=<build>]. With ?copy=<id> (a page's Make your own version) the tip's card names the copy coming under the model's picture (/m/<id>.webp, else .png): Making your own version of \u201c<name>\u201d\u2026 from the share answer the page asks for, Opening \u201c<name>\u201d\u2026 where this browser made the link or a version of it (localStorage brickworks.shared, brickworks.copied), en/de/fr/es; window.brickworksCopying; recipient_flow step 4 reads it 3 s after the press",
       "area": "web",
       "tests": [
         "tests/test_shell_bench_keys.py",
@@ -12148,7 +12156,7 @@
       "id": "ui:the studio's first screen",
       "kind": "ui",
       "entry": "src/ui/studio_start.gd",
-      "reach": "<deployment>/app signed in (a check's browser: /app?start): over a bare baseplate, never the example car, the studio's first screen: Continue (the models saved last, here or kept with the account), this week's quick build with Start from its template (a copy in this tab), what came back on your models (comments, a pin opening the model with its part selected, builds and remixes on their pages; GET /api/people?op=studio_start, nothing marked read) and the gallery with a search (a model pressed: a copy of your own); Escape, the scrim, a shortcut or an edit puts it away; its tick Open the studio on this screen (ShellPrefs studio_start). An account with nothing saved gets the example car, and on a phone or a window a phone's width (no room for Build your first model, FirstBuild.fits_here) this screen over it: Welcome to Brickworks, New model its strong button; on a phone or tablet in Full, Start in Simple the strong one beside it (Main._offer_simple: into Simple on a new plate)",
+      "reach": "<deployment>/app signed in (a check's browser: /app?start): over a bare baseplate, never the example car, the studio's first screen: Continue (the models saved last, here or kept with the account), this week's quick build with Start from its template (a copy in this tab), what came back on your models (comments, a pin opening the model with its part selected, builds and remixes on their pages; GET /api/people?op=studio_start, nothing marked read) and the gallery with a search (a model pressed: a copy of your own); Escape, the scrim, a shortcut or an edit puts it away; its tick Open the studio on this screen (ShellPrefs studio_start). An account with nothing saved gets the example car, and on a phone or a window a phone's width (no room for Build your first model, FirstBuild.fits_here) this screen over it: Welcome to Brickworks, New model its strong button; on a phone or tablet in Full, Start in Simple the strong one beside it (Main._offer_simple: into Simple on a new plate). Signed out (a returning guest, /app?start): the models saved here, the week's quick build and, under What came back, this browser's links (AskedCopy: those its Share made, then those it made a version of) with their views and remixes (GET /api/people?op=studio_start&links=A,B with no session), one quiet line for none, never a failure for an account it did not ask (uxaudit11 #2; tools/probe.sh start_out_probe, recipient_flow --back step 9). Every saved model is named as its file's title says it, its comma kept (ModelStore._own_name)",
       "area": "web",
       "tests": [
         "tests/test_dialog_feet.py",

@@ -538,8 +538,15 @@ static func prompt_line(prompt: Dictionary, most: int = -1) -> String:
 ## back on the person's models and this week's quick build, nothing marked
 ## read: {code, body: {ready, came: [...], prompt}} (StudioStart).
 ## Its lines in [param lang], the interface's language (Language.current).
-func studio_start(token: String, lang: String = "en") -> Dictionary:
-	return await _fetch("/api/people?op=studio_start&lang=" + lang.uri_encode(), HTTPClient.METHOD_GET, token, "")
+## With no [param token], the week's build and [param links]' counts (the
+## links this browser made, AskedCopy.links_made): {ready: false,
+## signed_in: false, prompt, links: [{id, name, parts, views, remixes,
+## builds, has_image}]}.
+func studio_start(token: String, lang: String = "en", links: PackedStringArray = PackedStringArray()) -> Dictionary:
+	var asked: String = "/api/people?op=studio_start&lang=" + lang.uri_encode()
+	if token.is_empty() and not links.is_empty():
+		asked += "&links=" + ",".join(links)
+	return await _fetch(asked, HTTPClient.METHOD_GET, token, "")
 
 
 ## A page of the gallery (api/share.js ?op=list), as the library's Community

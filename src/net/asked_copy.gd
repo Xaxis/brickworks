@@ -130,6 +130,59 @@ static func mark_shared(id: String, name: String, said: String = "") -> void:
 		% [JSON.stringify(SHARED_KEY), JSON.stringify(JSON.stringify(links))], true)
 
 
+## The links this browser's Share made, newest first, at most [param most]:
+## {id, name (its model's here), said (the link's name), at (unix s)}.
+## Welcome back lists them signed out, with their views and remixes
+## (StudioStart), where it said only that Brickworks could not be reached.
+static func links_made(most: int = KEPT) -> Array:
+	var out: Array = []
+	var links: Dictionary = _read(SHARED_KEY)
+	for id: Variant in links:
+		var one: Variant = links[id]
+		if not one is Array or (one as Array).size() < 2 or not SharedModels.is_id(str(id)):
+			continue
+		var name: String = str((one as Array)[0])
+		var said: String = str((one as Array)[2]) if (one as Array).size() > 2 else ""
+		out.append({"id": str(id), "name": name, "said": said if not said.is_empty() else name,
+			"at": int((one as Array)[1]) if (one as Array)[1] is float or (one as Array)[1] is int else 0})
+	return _newest_first(out, most)
+
+
+## The links this browser made a version of, by anybody here, newest first,
+## each once, at most [param most]: {id, name (the copy's), of (the link's own
+## name), at (unix s)}.
+static func links_copied(most: int = KEPT) -> Array:
+	var by_id: Dictionary = {}
+	var copied: Dictionary = _read(MADE_KEY)
+	for person: Variant in copied:
+		if not copied[person] is Dictionary:
+			continue
+		var theirs: Dictionary = copied[person]
+		for id: Variant in theirs:
+			var one: Variant = theirs[id]
+			if not one is Array or (one as Array).size() < 2 or str((one as Array)[0]).is_empty() \
+					or not SharedModels.is_id(str(id)):
+				continue
+			var at: int = int((one as Array)[1]) if (one as Array)[1] is float or (one as Array)[1] is int else 0
+			if by_id.has(id) and int((by_id[id] as Dictionary)["at"]) >= at:
+				continue
+			by_id[id] = {"id": str(id), "name": str((one as Array)[0]),
+				"of": str((one as Array)[2]) if (one as Array).size() > 2 else "", "at": at}
+	return _newest_first(by_id.values(), most)
+
+
+## [param listed] newest first, at most [param most]: by when, and within one
+## second by the order written (each is put last as it is written).
+static func _newest_first(listed: Array, most: int) -> Array:
+	for n: int in listed.size():
+		(listed[n] as Dictionary)["n"] = n
+	listed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["at"]) > int(b["at"]) or (int(a["at"]) == int(b["at"]) and int(a["n"]) > int(b["n"])))
+	for one: Dictionary in listed:
+		one.erase("n")
+	return listed.slice(0, most)
+
+
 ## [param kept]'s newest KEPT entries (each is put last as it is written).
 static func _newest(kept: Dictionary) -> Dictionary:
 	while kept.size() > KEPT:
