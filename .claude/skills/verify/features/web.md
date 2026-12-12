@@ -282,16 +282,26 @@ plan with Claude as the client.
   `/packs/code.here`. `Main` waits for it after the data pack
   (`_start_needs_code`, boot mark `code`) unless the start is a person's
   plain one (`/app`, `?start`, `--lang`/`--utm_`; not a driven browser
-  without `?start`), and `Later.script`/`script_in_background` call
+  without `?start`), and `Later.script` calls
   `WebPacks.code_for`, which on the page's thread asks
-  `window.brickworksCodeNow` (a synchronous request the browser answers
-  from the worker's fetch under way) and on a worker waits up to 30 s for
-  it. `tools/web/latecode_flow.mjs` (local only, a throttled local export):
+  `window.brickworksCodeNow(path)` (a synchronous request the browser answers
+  from the worker's fetch under way; the path it was asked for is kept as
+  `brickworksPacks.code.by`) and on a worker waits up to 30 s for
+  it. `Later.script_in_background` never holds the page for it: it awaits
+  `WebPacks.code_soon` a frame at a time first (the booklet maker's warm-up
+  as a stranger's Welcome laid the bare plate held the page for the whole
+  late code, speed5, 2026-12-12). `tools/web/latecode_flow.mjs` (local only, a throttled local export):
   the Welcome before the code is written, Ctrl+, (Settings, a late class)
   opening at once, the worker's copy not written twice,
-  `/app?assistant=on` waiting for it, and the parts list opened (P) before
-  the code has come: its CSV carries the element numbers. The elements to
+  `/app?assistant=on` waiting for it, the first part put down without
+  bringing it at once, and the parts list opened (P) before
+  the code has come: its CSV carries the element numbers.
+  `firstpart_probe` holds the first part's put-down to Later classes of
+  `START_LATER` only. The elements to
   order (`assets/web/elements.json`, 0.45 MB brotli; speed4, 2026-12-12)
+  and the catalogue's kinds of build (`assets/web/kinds.bin`,
+  `PartLibrary.KINDS`, out of `catalogue.bin`; only the assistant reads them,
+  through the `kinds` getter; speed5)
   ride in `index.code.bin` too (`pck_split.AFTER_THE_START`):
   `PartLibrary.elements_here` says whether they have come, an
   `Inventory.Lot` made before then asks for its numbers when they are read

@@ -105,7 +105,7 @@ const summary = { url, mbps };
     // it, and an Inventory lot made at the start that asked for its number
     // pulled it in before the Welcome (speed3's try, speed4).
     check(up && !(welcome.code && welcome.code.now),
-      `nothing before the Welcome brought the late code at once (${welcome && welcome.code && welcome.code.now ? `at ${Math.round(welcome.code.now)} ms` : "no brickworksCodeNow"})`);
+      `nothing before the Welcome brought the late code at once (${welcome && welcome.code && welcome.code.now ? `at ${Math.round(welcome.code.now)} ms, for ${welcome.code.by || "?"}` : "no brickworksCodeNow"})`);
     await page.screenshot({ path: join(out, "welcome.png") }).catch(() => {});
     if (up) {
       // The key goes to the canvas, which takes the focus as the studio comes up.
@@ -178,6 +178,12 @@ const summary = { url, mbps };
       const bricks = await page.evaluate(() => (window.brickworksState || {}).bricks ?? null).catch(() => null);
       console.log(`  --    a part put down: ${bricks} on the baseplate`);
       const asked = await state(page);
+      // The first part put down asks nothing of the late code: on a slow
+      // phone line the page was held for all of it, a minute on slow 3G, at
+      // a stranger's very first act (speed5). Its "by" names what asked.
+      const held = asked && asked.code && asked.code.now ? asked.code : null;
+      check(Number(bricks) > 0 && !held,
+        `parts: putting the first part down did not bring the late code at once (${held ? `at ${Math.round(held.now)} ms, for ${held.by || "?"}` : `${bricks} part, no brickworksCodeNow`})`);
       if (view) await page.mouse.move(view.x, view.y);
       await page.keyboard.press("p");
       let open = await until(page, (s) => s.controls.includes("parts_export"), 150000);
