@@ -1180,10 +1180,10 @@ func _dress() -> void:
 	_answers.theme_type_variation = &"ButtonStack" if phone else &"ButtonRow"
 	_answers_gap.visible = not phone
 	# The primary first on a phone, last at a desk; Done the other end.
-	var order: Array[Control] = [_send, _publish, _share_guest, _sign_in, _done] if phone \
+	var order: Array = [_send, _publish, _share_guest, _sign_in, _done] if phone \
 		else [_sign_in, _done, _share_guest, _publish, _send]
 	for at: int in order.size():
-		_answers.move_child(order[at], at if phone else _answers.get_child_count() - order.size() + at)
+		_answers.move_child(order[at] as Control, at if phone else _answers.get_child_count() - order.size() + at)
 	_list_sign_in.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if phone or BwTheme.touch or BwTheme.surface_touch else 0.0
 	_shot_card.custom_minimum_size.y = SHOT_TALL_PHONE if phone else SHOT_TALL
 	# Its links a finger's height wherever a finger works it, as the touch
