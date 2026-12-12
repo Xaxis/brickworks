@@ -293,8 +293,15 @@ func _run() -> void:
 	await _a_while(10)
 	await _settle()
 	shown = share.call("controls_by_name")
-	_check(not gate.visible and share.visible and shown.has("share_publish") and not shown.has("share_sign_in"),
-		"signed in, the door goes and Share is back with Publish: %s" % [shown.keys()])
+	said_share = share.call("page_state")
+	# They signed in to list it: the tick is theirs, and Update the link, which
+	# lists it, the one primary (loopfixB2: with the link holding the model,
+	# Copy link was, and the reason for the door was lost).
+	_check(not gate.visible and share.visible and shown.has("share_publish") and not shown.has("share_sign_in")
+		and shown.has("share_list") and (shown["share_list"] as CheckBox).button_pressed
+		and str(said_share.get("primary", "")) == "Update the link",
+		"signed in, the door goes and Share is back with Publish: List it in the gallery ticked, \"%s\" the primary: %s"
+		% [said_share.get("primary", ""), shown.keys()])
 	await _picture("%s_5_share_signed_in.png" % _tag)
 	if _main.get("_phone") != null:
 		_check(not (_main.get("_phone") as Control).call("controls_by_name").has("phone_sign_in"),

@@ -459,6 +459,12 @@ var _done: Button
 ## them ([method _form_now]); [] before it has published.
 var _published_model: Array = []
 var _published_form: Array = []
+## The link whose listing the person came back signed in to make, through
+## List it in the gallery: sign in ([method _list_through_door]): its tick
+## kept so against the account's list read back meanwhile ([method
+## _check_link]), which has the link unlisted until Update the link lists it.
+## "" once that publish is done or the person ticks or unticks it themselves.
+var _listing_asked: String = ""
 ## What [method _follow_send] last laid the foot out for ([method _link_now]).
 var _send_for: String = "-"
 ## Whether the browser has a share sheet (navigator.share): -1 not asked yet.
@@ -592,8 +598,8 @@ func setup() -> void:
 	# over the person's own choice: unticked by them first, it stays so, and
 	# it can be unticked after.
 	_list.pressed.connect(func() -> void:
-		if _list.button_pressed and not _credit.disabled and not _credit.button_pressed and not _credit_chosen:
-			_credit.button_pressed = true)
+		_listing_asked = ""
+		_credit_listed())
 	form.add_child(_list)
 	# Listed with Show who made it unticked, it is in the gallery with no
 	# name: on no profile and in no follower's feed, which nothing said
@@ -925,7 +931,7 @@ func setup() -> void:
 	_list_sign_in.focus_mode = Control.FOCUS_NONE
 	_list_sign_in.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_list_sign_in.visible = false
-	_list_sign_in.pressed.connect(func() -> void: _door("list"))
+	_list_sign_in.pressed.connect(_list_through_door)
 	_link_box.add_child(_list_sign_in)
 	_link_box.move_child(_list_sign_in, see.get_index() + 1)
 	var quiet_gap := Control.new()
@@ -1886,7 +1892,9 @@ func _check_link(id: String, words: bool = true, say: bool = true) -> void:
 			_checked_for = id
 			if words:
 				_words_from(one as Dictionary)
-			_list.button_pressed = up and bool((one as Dictionary).get("listed", false)) and not barred
+			var listed: bool = up and bool((one as Dictionary).get("listed", false)) and not barred
+			# A listing the person signed in to make is theirs until it is sent.
+			_list.button_pressed = (listed or _listing_asked == id) and not barred
 			_list.disabled = barred
 			# As its link says it: shown only where its owner chose.
 			_say_made.button_pressed = bool((one as Dictionary).get("made_with_shown", false))
@@ -1896,7 +1904,7 @@ func _check_link(id: String, words: bool = true, say: bool = true) -> void:
 				return
 			_status.text = ("Shared at this link. Publish again to update what it shows."
 				if up else "Taken down. Publish again to bring it back at the same link.")
-			if up and _list.button_pressed:
+			if listed:
 				_status.text = "Shared at this link and listed in the gallery. Publish again to update it."
 			if barred:
 				_status.text += " Brickworks took it out of the gallery, so it cannot be listed there."
@@ -2007,6 +2015,28 @@ func _door(act: String) -> bool:
 	if not visible:
 		open()
 	return yes
+
+
+## List it in the gallery: sign in, under a link made with no account.
+## Signed in through it, the person came to list it: List it in the gallery
+## is ticked for them as their own tick ticks it (Show who made it with it),
+## so the one primary is Update the link, which lists it. With the link
+## holding the model, Copy link was the primary and the reason for the door
+## was lost (loopfixB2): a second press to find, then a third.
+func _list_through_door() -> void:
+	var id: String = store.share_id
+	if not await _door("list") or id.is_empty() or store.share_id != id or _list.disabled:
+		return
+	_listing_asked = id
+	_list.button_pressed = true
+	_credit_listed()
+
+
+## Listed, it shows who made it too, with the profile's name, unless the
+## person chose otherwise (_list's press, the door's tick).
+func _credit_listed() -> void:
+	if _list.button_pressed and not _credit.disabled and not _credit.button_pressed and not _credit_chosen:
+		_credit.button_pressed = true
 
 
 ## Signed out ([param out]): one act, Share it, the one primary (an unlisted
@@ -2375,6 +2405,8 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	_published_for = store.share_id
 	_published_revision = revision
 	_checked_for = store.share_id
+	# The listing asked for at the door is sent: the link says it now.
+	_listing_asked = ""
 	# Work in progress now, or finished by this one (api/_wip.js), and what
 	# Talk said of its post.
 	wip = bool(said.get("wip", false))
