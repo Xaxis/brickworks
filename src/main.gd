@@ -6761,6 +6761,17 @@ func _offer_send_back() -> void:
 var _send_back_for: String = ""
 
 
+## While Send it back shows ([param on]), the studio's Share (the bar's, a
+## phone's top bar's) steps down to secondary: one yellow on screen, the
+## act of the moment's (the lead, 12-12); yellow again once the bar goes.
+func _share_steps_down(on: bool) -> void:
+	var role: StringName = &"SecondaryButton" if on else &"PrimaryButton"
+	if _bar != null and _bar.share_button != null:
+		_bar.share_button.theme_type_variation = role
+	if _phone != null:
+		_phone.call("share_as", role)
+
+
 ## Send it back pressed: the copy's own link made in the same press, with no
 ## account (the Share panel's own publish, its panel left closed: counted as
 ## studio.copy_shared, named as the copy is), then sent: on a phone the
@@ -10543,6 +10554,7 @@ func _build_ui() -> void:
 	_first_acts = FirstActs.new()
 	_first_acts.acts = {"recolour": _first_recolour, "add": _first_add, "build": _first_build_it,
 		"back": _send_it_back}
+	_first_acts.sends_back.connect(_share_steps_down)
 	if _frame != null and _phone == null:
 		# At a desk, a bar of the frame at the head of the model's column,
 		# under a sub-assembly's path, as that path is: the strip it was a

@@ -62,6 +62,11 @@ const KEPT := 40
 ## What each act does: a Callable of no arguments, set by Main; "back" is
 ## Send it back's.
 var acts: Dictionary = {}
+## Whether Send it back shows now, the screen's one primary: the studio's
+## Share steps down to secondary meanwhile and is yellow again once it goes
+## (one yellow on screen, the lead 12-12; Main._share_steps_down).
+signal sends_back(on: bool)
+var _sends: bool = false
 
 var _words: Label
 var _buttons: Dictionary = {}
@@ -229,6 +234,14 @@ func _show_mode(mode: String) -> void:
 	if mode != "back":
 		BwSpinner.busy(_back, false)
 		_back_state = ""
+	_tell_sends()
+
+
+func _tell_sends() -> void:
+	var on: bool = visible and _mode == "back"
+	if on != _sends:
+		_sends = on
+		sends_back.emit(on)
 
 
 func _send() -> void:
@@ -296,6 +309,8 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _bar:
 		_fit_words.call_deferred()
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_tell_sends()
 
 
 func _fit() -> void:

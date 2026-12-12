@@ -6,6 +6,7 @@
 //   UNLISTED_OWNER_EMAIL=<links> node tools/web/relay_server.mjs PORT --static=build/web \
 //     --hold=unlisted_links,unlisted_shares &                       (tools/web/recipient_run.sh starts it so)
 //   node tools/web/recipient_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sides=desk,phone] [--id=<link>]
+//     [--back] [--scheme=dark|light]
 //
 // Never against brickworks.diy and never with the owner's account: the link is a stranger's, made here with no
 // account (Share, signed out, uxfixW) on the relay, whose links' account is the run's throwaway; nobody signs in.
@@ -60,6 +61,8 @@ const out = path.resolve(String(args.out || "shots/recipient"));
 const SIDES = String(args.sides || "desk,phone").split(",").filter(Boolean);
 const before = Boolean(args.before);
 const back = Boolean(args.back);
+// --scheme=dark|light: the browser's colour scheme, which the site and the studio follow (light by default).
+const scheme = args.scheme === "dark" ? "dark" : "light";
 mkdirSync(out, { recursive: true });
 const bypass = process.env.BW_BYPASS || "";
 const headers = bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
@@ -215,7 +218,7 @@ async function recipient(side) {
   const phone = side === "phone";
   const browser = phone ? webkit : desk;
   const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-    extraHTTPHeaders: headers, timezoneId: "America/New_York", locale: "en-US", bypassCSP: Boolean(tls), ignoreHTTPSErrors: Boolean(tls),
+    extraHTTPHeaders: headers, timezoneId: "America/New_York", locale: "en-US", bypassCSP: Boolean(tls), ignoreHTTPSErrors: Boolean(tls), colorScheme: scheme,
     ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
   if (tls) {
     await context.route(/\/(m|library)\/[A-Za-z0-9-]+(?:\/v\/\d+)?\/scene\.json(?:\?|$)/, async (route) => {

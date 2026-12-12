@@ -288,8 +288,11 @@ func _send_back(acts: FirstActs, kept: String, label: String) -> void:
 		_check(words != null and words.is_visible_in_tree() and words.text == "Your version of “%s”" % NAME,
 			"%s: its words: %s" % [at, words.text if words != null else "none"])
 		var back: Button = named.get("first_back")
-		_check(back != null and back.theme_type_variation == &"PrimaryButton" and back.text == "Send it back",
-			"%s: Send it back the one primary (%s)" % [at, back.theme_type_variation if back != null else &""])
+		var share: Button = _studio_share()
+		_check(back != null and back.theme_type_variation == &"PrimaryButton" and back.text == "Send it back"
+			and share != null and share.theme_type_variation == &"SecondaryButton",
+			"%s: Send it back the one primary, the studio's Share stepped down meanwhile (%s, Share %s)" % [at,
+				back.theme_type_variation if back != null else &"", share.theme_type_variation if share != null else &""])
 		var window := Rect2(Vector2.ZERO, root.get_visible_rect().size)
 		var rows: Array = []
 		for key: String in named:
@@ -319,6 +322,8 @@ func _send_back(acts: FirstActs, kept: String, label: String) -> void:
 		_check(AskedCopy.shared(BACK) == kept, "%s: this browser's record knows the link as “%s”" % [at, AskedCopy.shared(BACK)])
 		await _shot("back_%s_%s_sent" % [label, theme])
 		acts.dismiss()
+		_check(share != null and share.theme_type_variation == &"PrimaryButton",
+			"%s: the bar gone, Share is yellow again (%s)" % [at, share.theme_type_variation if share != null else &""])
 	ThemeChoice.choose("dark")
 	# A day on, the link again: their version opened, never a second copy.
 	print("\nthe link again, a day on (uxaudit11 #1)")
@@ -340,6 +345,15 @@ func _send_back(acts: FirstActs, kept: String, label: String) -> void:
 	_check(store.title == kept and store.share_id == BACK and DirAccess.get_files_at(ModelStore.SAVE_DIR) == saved,
 		"“%s” opened at its link %s, nothing copied" % [store.title, store.share_id])
 	_main.set("_copying", "")
+
+
+## The studio's own Share: a phone's top bar's, else the desk's bar's.
+func _studio_share() -> Button:
+	var phone: Node = _main.get("_phone")
+	if phone != null:
+		return phone.get("_share") as Button
+	var bar: Node = _main.get("_bar")
+	return bar.get("share_button") as Button if bar != null else null
 
 
 func _words(acts: FirstActs) -> Label:
