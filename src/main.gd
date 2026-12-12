@@ -2773,6 +2773,17 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# The app's main scene is readied inside the window's own ready pass
+	# (SceneTree.initialize), and until that pass ends the window refuses a
+	# child: "Parent node is busy setting up children". A start that made the
+	# studio before its first await (every desktop start; a person's return
+	# on the web, the data pack cached and no wait for the late code) dropped
+	# the window's smoother and Account's sheet, and a signed-in face pressed
+	# then read a null viewport (startdrops, 12-12). The window's pass ends in
+	# this same call, before any frame: the start begins as it does.
+	var window: Window = get_tree().root
+	if not window.is_node_ready():
+		await window.ready
 	# What this build is, said before the catalogue costs fifteen seconds:
 	# how a person reporting a bug, and the release smoke test, ask a
 	# downloaded build which one it is.
