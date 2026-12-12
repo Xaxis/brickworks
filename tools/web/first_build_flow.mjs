@@ -243,13 +243,18 @@ for (const spec of SIZES) {
   const aimed = first ? await ready(v, at) : null;
   if (first && await v.press("first_build_skip", 10)) {
     const asked = await v.until(v.guide, (g) => g.asking, 10) || await v.guide();
+    // Skip's question stands 12 s on the app's clock (FirstBuild.ASK_MS) and then goes by itself, the guide going
+    // on: at load 120 a picture and a press waited for two tellings took longer, and End guide was pressed after
+    // it had gone (fb1b, fb1c). So End guide is pressed where it was told as soon as it is, its picture taken only
+    // while the question has time left, and a question gone on the app's clock first is said, not failed.
+    const askedAt = Date.now();
     // Controls that came since the last telling are owed the next half second's (Main._page_places): the state
     // said asking a telling before the page had End guide and Keep going, and the check read too soon.
     const named = await v.until(v.controls, (c) => c.first_build_end && c.first_build_go_on, 5) || await v.controls();
     check(`${tag}: Skip asks once ("${asked.words}"), the guide still at part ${at}, End guide and Keep going on the card`,
       asked.asking && asked.step === at && /^End the guide\?/.test(asked.words || "")
       && Boolean(named.first_build_end) && Boolean(named.first_build_go_on), JSON.stringify(asked));
-    await v.shot("skip_asks");
+    if (Date.now() - askedAt < 4000) await v.shot("skip_asks");
     // Bring it back is up for 10 s on the app's clock (FirstBuild.BACK_MS), and the app says why it went
     // (state.guide.back_ended): everything from End guide to the press of Bring it back is done inside that
     // while, its pictures only where the app's clock leaves room for them, and an offer gone because its 10 s
@@ -259,8 +264,16 @@ for (const spec of SIZES) {
     // waiting for a telling between the part and the press.
     const late = (g) => !g.back && g.back_ended === "time";
     const lateWords = () => `its 10 s ran out on the app's clock first, at load ${loadavg()[0].toFixed(0)} on ${cpus().length} cores`;
-    await v.press("first_build_end", 5);
+    const endAt = (await v.controls()).first_build_end || named.first_build_end;
+    if (endAt) await v.pressAt(endAt);
+    const pressedAfter = Date.now() - askedAt;
     const ended = await v.until(v.guide, (g) => g.step === 0 && (g.back || late(g)), 10) || await v.guide();
+    if (ended.step !== 0 && !ended.asking && pressedAfter >= 12000) {
+      console.log(`  --    ${tag}: End guide not judged: Skip's question went on the app's clock (12 s) before the press `
+        + `landed ${(pressedAfter / 1000).toFixed(1)} s after it was asked, at load ${loadavg()[0].toFixed(0)} on ${cpus().length} cores`);
+      await v.context.close().catch(() => {});
+      continue;
+    }
     check(`${tag}: End guide ends it, kept as skipped, the card saying so with Bring it back ("${ended.words}")`
       + (late(ended) ? ` (${lateWords()})` : ""),
       ended.step === 0 && ended.kept === "skipped" && (late(ended) || (ended.back && /guide ended here/i.test(ended.words || ""))),
