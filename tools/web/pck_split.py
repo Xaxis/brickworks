@@ -196,8 +196,10 @@ AT_CLASS_LOAD = {"assets/ldraw/gears.json", "assets/ldraw/known_fits.json",
 # pack's 3.26 (speed4, 2026-12-12). PartLibrary.elements_here says whether it
 # has come; a parts list made before then (Inventory.Lot) asks for its numbers
 # when they are read, and anything else that wants them waits for the code
-# (PartLibrary._read_elements, WebPacks.code_for).
-AFTER_THE_START = {"assets/web/elements.json"}
+# (PartLibrary._read_elements, WebPacks.code_for). And the catalogue's kinds
+# of build, which only the assistant reads, and it is late code: 0.12 MB of
+# catalogue.bin (PartLibrary.KINDS, speed5).
+AFTER_THE_START = {"assets/web/elements.json", "assets/web/kinds.bin"}
 
 
 def where(path: str, later: frozenset[str] = frozenset(), first: frozenset[str] = frozenset(),

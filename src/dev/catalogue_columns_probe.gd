@@ -88,9 +88,12 @@ func _initialize() -> void:
 	# The columns, made and written as the export makes them.
 	var document: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var bytes: PackedByteArray = var_to_bytes(PartLibrary.columns_of(document))
-	document = {}
 	var bin: String = "user://catalogue_columns_probe/" + PartLibrary.COLUMNS
 	DirAccess.make_dir_recursive_absolute(bin.get_base_dir())
+	var kinds: FileAccess = FileAccess.open(bin.get_base_dir().path_join(PartLibrary.KINDS), FileAccess.WRITE)
+	kinds.store_buffer(PartLibrary.kinds_bytes(document))
+	kinds.close()
+	document = {}
 	var out: FileAccess = FileAccess.open(bin, FileAccess.WRITE)
 	out.store_buffer(bytes)
 	out.close()

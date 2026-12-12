@@ -160,6 +160,9 @@ const READ_THROUGH: Dictionary = {
 	"res://src/assembly/bodies.gd": [&"library"],
 	"res://src/assembly/grab.gd": [&"library"],
 	"res://src/assembly/motion_player.gd": [&"library"],
+	# The kinds of build, read from their own file the first time on the web,
+	# after the start's late code (PartLibrary.KINDS).
+	"res://src/parts/part_library.gd": [&"kinds"],
 	"res://src/main.gd": [&"_chat", &"_connector", &"_together", &"_share_panel", &"_page_editor",
 		&"_inventory", &"_mosaic", &"_brickify", &"_elements", &"_studio", &"_controls", &"_figures",
 		&"_render", &"_pose", &"_motions", &"_simulate", &"_hidden_colours", &"_saved_models", &"_exports",
