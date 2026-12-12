@@ -7229,6 +7229,41 @@
       "area": "web"
     },
     {
+      "kind": "cli",
+      "label": "personstart browser flow",
+      "entry": "tools/web/personstart_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 16541 --static=build/web & node tools/web/personstart_flow.mjs --url=http://127.0.0.1:16541 --out=DIR   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>; a release's STANDARD check, personstart_live --parts=1 on brickworks.diy after a ship: navigator.webdriver false as a person's browser; signed out twice and a returning beta tester with kept models twice, each start up with no page error and no wait for the late code, Welcome back with Continue; then a trap told on the page: the loading screen back with Reload and Start without reopening your last model, its report (answered by the flow, never stored) plain, and Start without reopening a new tab's session on an empty baseplate)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "the loading page when the engine stops",
+      "entry": "src/boot/shell.html",
+      "reach": "personstart_flow.mjs part 3 (a WebAssembly.RuntimeError told on the page): \"Brickworks stopped while starting\" (or \"Brickworks stopped\" once up), Reload, Start without reopening your last model (?new), in de/fr/es too",
+      "area": "web"
+    },
+    {
+      "kind": "api",
+      "label": "a crash told by the studio's page",
+      "entry": "api/_crash.js",
+      "reach": "python3 tools/minitest.py tests/test_app_crashes.py   (POST /api/plans?op=crash against supabase/app_crashes.sql in a Postgres of its own: kept plain, no address, token or quoted name; 3 an hour from a place; a check's apart; 503 before the SQL; GET /api/admin?op=crashes the owner's)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "the owner's crash list",
+      "entry": "web/admin-feedback.js",
+      "reach": "/admin#feedback, under the inbox: Crashes, newest first, each with its build, page, browser, GPU, how far the start came, its stack and the engine's last lines (?tests=1: the checks' too)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "wasm frames named",
+      "entry": "tools/web/wasm_frames.py",
+      "reach": "python3 tools/web/wasm_frames.py STACK.txt [--template ZIP] [--symbols MAP]   (or --crash row.json: each wasm-function[N] an import named from godot.js, or the engine's own $D with its size, whether its offset falls in it, the imports it calls; names with a symbol map)",
+      "area": "web"
+    },
+    {
       "kind": "ui",
       "label": "watching a build live",
       "entry": "web/live.js",
