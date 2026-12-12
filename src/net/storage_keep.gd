@@ -70,8 +70,17 @@ static func state() -> Dictionary:
 	var page: Dictionary = parsed if parsed is Dictionary else {}
 	_read = {"web": true, "asked": bool(page.get("asked", false)),
 		"answered": bool(page.get("answered", false)) or page.get("persisted") == true,
-		"kept": page.get("persisted") == true, "safari": bool(page.get("safari", false))}
+		"kept": page.get("persisted") == true, "safari": bool(page.get("safari", false)),
+		"failing": str(page.get("failing", "")), "retried": int(page.get("retried", 0))}
 	return _read
+
+
+## Why the browser's copy of the person's files still failed to save after
+## the engine saved it again (GodotFS.sync, mended by
+## tools/web/engine_js_fix.py), until a save goes through; empty while
+## saving works, and off the web.
+static func save_failing() -> String:
+	return str(state().get("failing", ""))
 
 
 ## Whether this browser may clear models the account does not have: it was
