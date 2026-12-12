@@ -4023,6 +4023,14 @@
       "tests": []
     },
     {
+      "id": "cli:rank an Ideas hero among real entries",
+      "kind": "cli",
+      "entry": "tools/ideas_rank.sh",
+      "reach": "IDEAS_DRY=1 bash tools/ideas_rank.sh HERO.png   (builds the three blind trials and prints their keys; without IDEAS_DRY three fresh read-only sessions rank them, ~2 min; the pool is git-ignored in bench/results/ideasrank-2026-12-12/pool)",
+      "area": "assistant",
+      "tests": []
+    },
+    {
       "id": "cli:rareswap probe",
       "kind": "cli",
       "entry": "src/dev/rareswap_probe.gd",
