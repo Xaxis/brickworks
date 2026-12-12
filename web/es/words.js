@@ -2554,7 +2554,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "es": {
 "Turn comments on": "Activar los comentarios",
 "Turn it anyway": "Girarlo de todos modos",
 "Turn it in 3D, build it step by step and get its parts list, free: {link}": "Gíralo en 3D, constrúyelo paso a paso y consigue su lista de piezas, gratis: {link}",
-"Turn it in 3D, step through the build, and get its booklet and parts list.": "Gíralo en 3D, recorre su montaje paso a paso y consigue su folleto y su lista de piezas.",
+"Turn it in 3D, make your own version of it, or build it step by step: no account needed.": "Gíralo en 3D, haz tu propia versión o constrúyelo paso a paso: sin cuenta.",
 "Turn off on every device ({n})": "Desactivar en todos los dispositivos ({n})",
 "Turn the model so a part is in the middle, then press again.": "Gira el modelo hasta que una pieza quede en el centro y vuelve a pulsar.",
 "Turn them off": "Desactivarlos",

@@ -219,6 +219,11 @@ if (frame) startPicture(frame);
 const in3d = frame && frame.dataset.scene ? start3d(frame, pinHooks) : null;
 const close3d = in3d ? in3d.close : null;
 pinBridge.view = in3d;
+// And turning there on its own once its picture is in and the page is idle
+// (loop2, 2026-12-11): somebody a link reaches meets the model in 3D, not a
+// still they have to find View in 3D on, and a press or a drag across takes
+// hold of it (the page keeps the wheel and a finger up or down till then).
+if (in3d && turnsOnItsOwn(frame)) picturedThenIdle(frame).then(() => in3d.open("auto"));
 // A remix's "See what changed in 3D", under its credit (api/_remix.js): the
 // 3D view, opened with What changed on, and the page brought to it.
 const seeChanges = document.querySelector(".model-page .remix-changes .what-changed");
@@ -236,6 +241,16 @@ guardPhoneOpens();
 // Brickworks or another way into it (web/studio-ahead.js, prestart): near,
 // focus or press only, never for being signed in or scrolling.
 studioAhead();
+// Make your own version pressed, counted by name (web/tally.js PAGE_ACTS,
+// loop2): the funnel's step from a link's page to a copy in the studio.
+// Pressed before the counter has loaded here (it loads once the page is
+// idle), carried to the studio's in this tab, which counts it as this page's.
+for (const own of document.querySelectorAll(".model-page .actions a[data-open-copy]")) {
+  own.addEventListener("click", () => {
+    if (window.brickworksTallying) (window.brickworksActs ||= []).push("model.make_own");
+    else try { sessionStorage.setItem("brickworks.acts.carried", "model.make_own"); } catch { /* not counted */ }
+  });
+}
 // Change it with your Claude (claudelink), in More: only where this browser
 // turned the assistant on (Settings > Assistant; the owner's rule, 12-06).
 const claudePanel = document.getElementById("claude-panel");
@@ -694,6 +709,42 @@ function startPicture(big) {
     width = big.clientWidth;
     if (img.complete && img.naturalWidth > 0) fitPicture(big, img);
   }).observe(big);
+}
+
+/// Whether a shared model's picture ([big]) turns in 3D on its own (loop2):
+/// not a set's (thousands of parts, its own page's ways in), nor one over
+/// [most] parts (a phone draws one that size in a few seconds; past it the
+/// picture stays until pressed), nor for somebody who asked for less motion
+/// or to save data, on a 2G line, or in a browser a check drives, which
+/// opens the 3D itself and times it (navigator.webdriver, as
+/// web/counting.js and the studio's own start). Called before the module's
+/// own constants below it are made: it keeps its own.
+function turnsOnItsOwn(big, most = 1500) {
+  const line = navigator.connection || {};
+  const parts = Number(big.dataset.parts) || 0;
+  return big.dataset.scene.startsWith("/m/") && parts > 0 && parts <= most && navigator.webdriver !== true
+    && !matchMedia("(prefers-reduced-motion: reduce)").matches && !line.saveData && !/2g/.test(line.effectiveType || "");
+}
+
+/// Once [big]'s picture is drawn, the page shown and the browser idle: the
+/// picture is the page's largest paint and its 3D is never asked ahead of it.
+function picturedThenIdle(big) {
+  const img = big.querySelector("img");
+  const pictured = new Promise((done) => {
+    if (!img || (img.complete && img.naturalWidth > 0)) done();
+    else img.addEventListener("load", () => done(), { once: true });
+  });
+  const shown = () => new Promise((done) => {
+    if (document.visibilityState === "visible") done();
+    else addEventListener("visibilitychange", function seen() {
+      if (document.visibilityState !== "visible") return;
+      removeEventListener("visibilitychange", seen);
+      done();
+    });
+  });
+  const idle = () => new Promise((done) => ("requestIdleCallback" in window
+    ? requestIdleCallback(() => done(), { timeout: 1500 }) : setTimeout(done, 300)));
+  return pictured.then(shown).then(idle);
 }
 
 

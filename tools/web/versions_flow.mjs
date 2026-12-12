@@ -217,7 +217,7 @@ try {
     banner: (document.querySelector(".old-version") || {}).textContent || "",
     newest: (document.querySelector(".old-version a") || {}).getAttribute?.("href") || "",
     view: (document.querySelector(".model-page a.picture") || {}).getAttribute?.("href") || "",
-    build: (document.querySelector(".actions a.cta") || {}).getAttribute?.("href") || "",
+    build: (document.querySelector(".actions a.cta[href$='&build']") || {}).getAttribute?.("href") || "",
     robots: Boolean(document.querySelector('meta[name="robots"][content="noindex"]')),
   }));
   check(`/m/${id}/v/1 is marked as older: "${old.banner.replace(/\s+/g, " ").trim()}"`,
