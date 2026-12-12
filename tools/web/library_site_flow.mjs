@@ -61,7 +61,7 @@ const check = (what, ok) => {
 };
 const problems = [];
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 async function context({ width, dark }) {
   return browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, extraHTTPHeaders: headers,
     colorScheme: dark ? "dark" : "light", isMobile: width < 600, hasTouch: width < 600 });
@@ -269,7 +269,7 @@ try {
 
   // 4. Open in the studio.
   if (!args["no-app"]) {
-    const signedIn = await launch();
+    const signedIn = await launch({ quiet: true });
     const made = await signedIn.newContext({ viewport: { width: 1400, height: 900 }, extraHTTPHeaders: headers });
     const { page } = await opened(made, "/library/omr-106-1");
     await Promise.all([page.waitForURL("**/app?**", { timeout: 60000 }).catch(() => null),

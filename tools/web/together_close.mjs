@@ -78,7 +78,7 @@ async function menu(page, title, words, shown) {
   return null;
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 async function person(email) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   const session = await mintSession(email);

@@ -46,7 +46,7 @@ const CASES = [
   [["spotty.obj", "spotty.png"], "spotty", 12, 1],
 ];
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const errors = [];
 const said = [];
 const t0 = Date.now();

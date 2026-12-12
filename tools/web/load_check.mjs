@@ -158,10 +158,15 @@ const PROFILES = {
   none: null,
 };
 // --stranger: a first visit as a stranger makes it since BUILD FIRST: not
-// signed in, the studio opened as a person's own start (?start: a driven
-// browser is otherwise shown the example and no Welcome), and timed to the
+// signed in, the studio opened as a person's own start, and timed to the
 // first frame a first part can be taken in: the Welcome's doors told to the
 // page (its x puts a brick in hand), at a desk and on a phone alike.
+// Otherwise the release's gate, as it has always been timed: the studio on
+// the example car with the bin usable and a part picked from it, which a
+// signed-in start covers with Welcome back. It asks for that start by name,
+// the quiet start a check of something else asks for (window.brickworksCheck,
+// as tools/web/browser.mjs's launch({ quiet: true }); Main.quiet_check): the
+// app reads navigator.webdriver no more (personmode, 12-12).
 const stranger = Boolean(args.stranger);
 const profiles = String(args.profiles || "broadband").split(",");
 for (const p of profiles) if (!(p in PROFILES)) { console.error(`load_check: no profile ${p}`); process.exit(2); }
@@ -710,6 +715,7 @@ async function visitor() {
   // The bucket itself, not this machine's copy of it (storage_mirror.mjs): a
   // first visit's parts come from there, and are part of what is timed.
   const context = await chromium.launchPersistentContext(dir, { args: SOFTWARE, ...WINDOW, realStore: true });
+  if (!stranger) await context.addInitScript(() => { window.brickworksCheck = "quiet"; });
   if (stranger) console.log("  (a stranger: not signed in, the studio as a person's own start)");
   else if (canSignIn()) await signInContext(context).catch((e) => console.log(`  (could not sign in: ${e.message})`));
   else console.log("  (not signed in: no Supabase keys in the environment, so the app shows its sign-in screen)");

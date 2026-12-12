@@ -37,7 +37,7 @@ const check = (what, ok) => {
 };
 
 const STEPS = ["ready", "searched", "file_menu"];
-const browser = await launch();
+const browser = await launch({ quiet: true });
 
 // Every step's picture of one build, by name.
 async function shoot(at, label) {

@@ -41,7 +41,7 @@ const width = Number(args.width || 1600);
 const height = Number(args.height || 900);
 const plan = args.plan ? JSON.parse(readFileSync(args.plan, "utf8")) : [args];
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 
 async function take(shot) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio });

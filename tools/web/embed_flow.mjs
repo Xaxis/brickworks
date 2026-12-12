@@ -76,7 +76,7 @@ if (remote) {
 }
 const embedAt = `${base}/m/${id}/embed`;
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const errors = [];
 
 /// A context with the blog's page in it, the embed's code as the share

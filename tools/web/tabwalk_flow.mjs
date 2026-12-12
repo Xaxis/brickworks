@@ -61,7 +61,7 @@ const SECOND_ROW = { dx: 30, dy: 50 };
 
 const EMAIL = `delivered+bwtabwalk${randomBytes(3).toString("hex")}@resend.dev`;
 const minted = await mintSession(EMAIL);
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 await context.addInitScript(([name, value]) => {
   try {

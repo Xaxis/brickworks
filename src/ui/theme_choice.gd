@@ -11,10 +11,12 @@
 ## app is open (the browser's prefers-color-scheme, the desktop's own).
 ##
 ## A check's run keeps the app's dark under System (a probe through
-## tools/probe.sh or check.sh, BRICKWORKS_OPEN_NOTHING; a driven browser,
-## navigator.webdriver, whose computer is light unless it asks): its
-## pictures and colours stay the ones it was written for, and a check of
-## light asks for it by the choice, as a person does.
+## tools/probe.sh or check.sh, BRICKWORKS_OPEN_NOTHING; a browser check that
+## asked for the quiet start by name, QUIET): its pictures and colours stay
+## the ones it was written for, and a check of light asks for it by the
+## choice, as a person does. Any other browser, a check's too, follows its
+## computer as a person's does (personmode, 12-12: the app read
+## navigator.webdriver, so no browser check ever saw light under System).
 ##
 ## What it keeps that others connect to (its signal, the account's hook, the
 ## browser's callbacks) lives on the app's tree (TreeKept), never in a static:
@@ -27,6 +29,8 @@ const CHOICES: PackedStringArray = ["system", "light", "dark"]
 const WORDS: PackedStringArray = ["System", "Light", "Dark"]
 ## Where a browser keeps the choice: the site's own key (web/theme.js).
 const KEY := "brickworks.theme"
+## A check's quiet start, asked by name (?check=quiet; Main.quiet_check).
+const QUIET := "--check=quiet"
 
 ## The computer's answer, as a check gives it (-1: ask the computer; 0
 ## light, 1 dark): a probe that proves System follows the computer.
@@ -93,11 +97,10 @@ static func dark_for(choice: String = "") -> bool:
 static func system_dark() -> bool:
 	if system_said >= 0:
 		return system_said == 1
-	if OS.has_environment("BRICKWORKS_OPEN_NOTHING"):
+	if OS.has_environment("BRICKWORKS_OPEN_NOTHING") or OS.get_cmdline_user_args().has(QUIET):
 		return true
 	if OS.has_feature("web"):
-		return bool(JavaScriptBridge.eval(
-			"navigator.webdriver === true || !matchMedia('(prefers-color-scheme: light)').matches", true))
+		return bool(JavaScriptBridge.eval("!matchMedia('(prefers-color-scheme: light)').matches", true))
 	if DisplayServer.is_dark_mode_supported():
 		return DisplayServer.is_dark_mode()
 	return true

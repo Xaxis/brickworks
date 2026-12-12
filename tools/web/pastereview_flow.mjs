@@ -186,7 +186,7 @@ async function inAutosave(page, part, colourCode = null) {
   return { files: Object.keys(all).length, mine: mine.map(([k]) => k), parts: lines.length, hits: hits.length };
 }
 
-const browser = await launch({ ownAccount: true });
+const browser = await launch({ quiet: true, ownAccount: true });
 const second = `delivered+bw-pastereview-b-${process.pid}-${Date.now().toString(36)}@resend.dev`;
 let secondMade = false;
 try {

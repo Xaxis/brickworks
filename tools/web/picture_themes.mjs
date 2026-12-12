@@ -144,7 +144,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   };
   const model = await (await fetch(`${site}/api/share?id=${id}`, { headers })).json().catch(() => ({}));
   console.log(`picture themes: ${model.name || "?"} (${id}) at ${site}`);
-  const browser = await launch({ signedOut: true });
+  const browser = await launch({ quiet: true, signedOut: true });
   try {
     await pictureThemes(browser, { site, id, name: String(args.name || model.name || ""), headers, out, check,
       tests: Boolean(args.tests), old: Boolean(args.old) });

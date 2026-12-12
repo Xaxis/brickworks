@@ -41,7 +41,7 @@ const photo = args.photo || "/usr/share/backgrounds/Monument_valley_by_orbitelam
 const scene = resolve("tests/fixtures/prints/scene.ldr");
 const studioFile = resolve("tests/fixtures/studio/decor_2025.io");
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const errors = [];
 const said = [];
 const t0 = Date.now();

@@ -47,7 +47,7 @@ const seconds = Number(args.seconds || 40);
 const recorded = Boolean(args.recorded);
 mkdirSync(out, { recursive: true });
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
 const seen = [];
 const t0 = Date.now();

@@ -84,7 +84,7 @@ function check(what, ok) {
 }
 const rows = [];
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 for (const [width, height] of sizes) {
   for (const layer of layers) {
     const label = `${width}x${height} ${layer}`;

@@ -99,7 +99,9 @@ async function api(pathname, { method = "GET", token, body, extra = {} } = {}) {
 }
 
 const visitId = () => randomBytes(12).toString("hex").replace(/[^a-z0-9]/g, "").slice(0, 16).padEnd(16, "a");
-const browser = await launch({ signedOut: true });
+// Playwright's own driven browser (navigator.webdriver true), told nothing: the flow proves a driven
+// browser that did not ask is never counted, and asks per visitor (brickworks.counting.check).
+const browser = await launch({ signedOut: true, driven: true });
 const beacons = [];
 
 /// A context as a visitor's: [zone] its clock, [counted] the check's own

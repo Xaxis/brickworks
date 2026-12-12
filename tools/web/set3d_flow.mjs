@@ -201,7 +201,7 @@ async function view3d(page, phone) {
 }
 
 const results = [];
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 try {
   // 1. Each modelled set, at each width and theme.
   for (const set of SETS) {

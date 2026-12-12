@@ -283,6 +283,8 @@ plan with Claude as the client.
   (`_start_needs_code`, boot mark `code`) unless the start is a person's
   plain one (`/app`, `?start`, `--lang`/`--utm_`; not a driven browser
   without `?start`), and `Later.script` calls
+  plain one (`/app`, `?start`, `--lang`/`--utm_`; not a check's quiet start,
+  `?check=quiet`), and `Later.script`/`script_in_background` call
   `WebPacks.code_for`, which on the page's thread asks
   `window.brickworksCodeNow(path)` (a synchronous request the browser answers
   from the worker's fetch under way; the path it was asked for is kept as
@@ -11296,8 +11298,9 @@ visit's Show the assistant waits for another visit while `_copying`.
   Step by step quieter; its picture turns into the model in 3D on its own once
   drawn and idle (`web/model-page.js turnsOnItsOwn`, start3d `open("auto")`,
   inline.js `how: "auto"`: not engaged, no focus, silent on failure; never for
-  a set, over 1,500 parts, reduced motion, save-data, 2G or
-  `navigator.webdriver`, so every other flow sees the still picture). In the
+  a set, over 1,500 parts, reduced motion, save-data, 2G or a check's quiet
+  page, `?check=quiet` or `window.brickworksCheck` from tools/web/browser.mjs's
+  `launch({ quiet: true })`, so the quiet flows see the still picture). In the
   studio the link's copy is kept at each pause after a change
   (`KeepByName.adopt`, `Main._copy_is_theirs`) and the counter is told each
   step by name, `studio.copy_opened`, `studio.copy_changed`,
@@ -11359,8 +11362,9 @@ who opened the studio itself, over a bare baseplate (never the example car;
 the model saved last opens under it once the account answers), Continue,
 this week's quick build, what came back on their models
 (`GET /api/people?op=studio_start`, nothing marked read) and the gallery. A
-check's browser (`navigator.webdriver`) gets it only with `/app?start`, so
-every other flow still starts on the example car.
+check about something else asks for the quiet start by name (`?check=quiet`,
+`Main.quiet_check`; tools/web/browser.mjs `launch({ quiet: true })`) and
+starts on the example car; every other browser, a check's too, gets this one.
 **Signed in is always Welcome back** (uxfixN, 12-10, uxaudit7 #8): with
 nothing saved on the device and nothing kept with the account, a signed-in
 builder still gets it (`Main._welcome_back`), never the first visit's card
@@ -11488,11 +11492,48 @@ under `tools/release/live_db.sh`) give the pair's per-pair ratio.
 
 A person's start (nullfn, 2026-12-12). `Main._start_wanted` and
 `_start_needs_code` read `navigator.webdriver`: a driven browser at /app
-opens on the example car and waits for the late code; a person's opens
-Welcome back and does not. Every other check starts the first way, so this
-one, in preview_checks.sh's `STANDARD_CHECKS` (train.sh adds it to every
-release), starts the second (Chromium's AutomationControlled off, the page's
-counting told No):
+opened on the example car and waited for the late code; a person's opens
+Welcome back and does not. This one, in preview_checks.sh's
+`STANDARD_CHECKS` (train.sh adds it to every release), starts the second:
+
+**Checks see a person's app (personmode, 12-12).** Nothing in the app or its
+pages reads `navigator.webdriver` but the counting (web/counting.js,
+web/tally.js, web/theme.js and src/boot/shell.html's cheap no, and the crash
+report's): `Main.keep_wanted`, `_start_wanted`, `_start_needs_code`,
+`ThemeChoice.system_dark` and web/model-page.js `turnsOnItsOwn` behave the
+same for everyone. A check about something other than the start asks for the
+quiet one by name: `/app?check=quiet` (the argument `--check=quiet`,
+`Main.quiet_check`), or tools/web/browser.mjs `launch({ quiet: true })`, whose
+contexts set `window.brickworksCheck = "quiet"` before the page runs and the
+studio's page turns into the same argument unless the address asks `?start`
+or names `check`. The quiet start: the example car, no first screen, the
+late code waited for, nothing kept by a name, dark under System, and a model
+page's 3D left to the flow. `launch()` makes every browser a person's:
+Chromium with `--disable-blink-features=AutomationControlled` (WebKit: the
+getter replaced), and each context's counting told No
+(`brickworks.counting`, unless the check asked to be counted); `{ counted:
+true }` leaves counting as a person's (recipient_flow), `{ driven: true }`
+keeps Playwright's own (insights_flow proves a driven browser is not
+counted). A counted check's beacons say `check` (`counting.js checking`), a
+crash report it asked for is `test`. Flows that open `/app` plainly for
+something else pass `quiet: true`, and so do the flows that press a model
+page's 3D or judge its picture and what it fetched before a press
+(model_page, arview, versions, embed, set3d, build, hero, …): 139 of them.
+Only recipient_flow is about the page turning on its own. studiostart, personstart,
+first_build, recipient, phone's Welcome back step, the deploy's tools/web/check.mjs
+and the loading page's pictures (bootlook_flow, boot_shot) start as a person,
+and so does a flow that opens the studio only for something (`?model=`,
+`?view=`, `?new`, `?library=`: no first screen there), which now sees the
+person's keep by a name and the computer's light or dark. load_check (its
+own Chromium) asks for the quiet start except `--stranger`.
+
+```sh
+set -a; . ./.env; set +a
+BW_BYPASS=$VERCEL_BYPASS node tools/web/personstart_flow.mjs --url=<preview> --out=shots/personstart
+```
+
+The person's start itself (Chromium's AutomationControlled off, the page's
+counting told No, as every flow's browser now):
 
 ```sh
 set -a; . ./.env; set +a

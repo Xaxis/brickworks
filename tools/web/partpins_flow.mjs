@@ -143,7 +143,7 @@ function movable(text) {
 
 // --- helpers --------------------------------------------------------------------
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 
 async function context({ as = null, width = 1280, height = 800, touch = false } = {}) {
   const made = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers, reducedMotion: "reduce",

@@ -105,7 +105,7 @@ async function api(pathname, { method = "GET", body, raw } = {}) {
   return { status: reply.status, headers: reply.headers, json: await reply.json().catch(() => null) };
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const person = `delivered+bw-oc-flow-${randomBytes(4).toString("hex")}@resend.dev`;
 
 // Anything the page asks of orangecheck's Connect itself: nothing, now that

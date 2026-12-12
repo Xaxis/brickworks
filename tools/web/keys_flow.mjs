@@ -63,7 +63,7 @@ async function accountKeys() {
 const before = await accountKeys();
 if (before !== null) ok(!before.status && before.keys === null, `a new account keeps no keys (${JSON.stringify(before)})`);
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const errors = [];
 // The engine's own errors; a missing file the local server has not (an
 // /api route) is not the app's.

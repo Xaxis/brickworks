@@ -29,7 +29,7 @@ const out = args.out || "shots/connector";
 mkdirSync(out, { recursive: true });
 const bypass = process.env.BW_BYPASS || "";
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
 await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(url).origin });
 // A browser stops giving a tab out of view its frames, and that is what

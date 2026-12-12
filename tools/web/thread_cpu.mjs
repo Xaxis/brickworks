@@ -77,7 +77,7 @@ function instrument() {
   });
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext(phone
   ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
   : { viewport: { width: 1400, height: 900 } });

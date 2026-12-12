@@ -27,7 +27,7 @@ const first = args.bypass
   : url;
 mkdirSync(out, { recursive: true });
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: ratio });
 await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
 const slow = ratio > 1 ? 2 : 1;

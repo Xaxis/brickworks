@@ -108,7 +108,7 @@ async function walletSignIn(popup, name) {
   await popup.getByRole("button", { name: "Sign me in" }).click();
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 if (bypass) await context.route(`${site}/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...headers } }));
 // The token, seen on its way to the server, only so a second try with it can

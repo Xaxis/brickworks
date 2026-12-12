@@ -112,7 +112,7 @@ function falconCalls() {
 }
 const calls = args.calls ? JSON.parse(readFileSync(args.calls)) : falconCalls();
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
 await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(url).origin });
 // What the page does, recorded in the page, from before the engine starts.

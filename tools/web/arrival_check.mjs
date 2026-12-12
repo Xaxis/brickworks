@@ -183,7 +183,7 @@ function instrument() {
 
 async function runCase(size, mode) {
   const tag = `${size}_${mode}${flow === "submit" ? "_submit" : ""}`;
-  const browser = await launch();
+  const browser = await launch({ quiet: true });
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(url).origin });
   await context.addInitScript(instrument);

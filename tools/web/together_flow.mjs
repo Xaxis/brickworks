@@ -279,7 +279,7 @@ async function mcp(token, session, method, params) {
   return [answer.status, body, answer.headers.get("mcp-session-id") || ""];
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 async function person(email, { under13 = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, extraHTTPHeaders: headers });
   const session = await mintSession(email, { age: !under13 });

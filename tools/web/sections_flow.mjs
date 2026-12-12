@@ -29,7 +29,7 @@ const first = args.bypass
   : url;
 mkdirSync(out, { recursive: true });
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 page.choosers = [];
 page.on("filechooser", (chooser) => page.choosers.push(chooser));
