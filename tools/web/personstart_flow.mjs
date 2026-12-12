@@ -37,7 +37,7 @@
 //
 // --parts=1,2 runs only those parts. On brickworks.diy only part 1 runs (the
 // live canary's personstart_live): no account is made there.
-import { launch, START_MS } from "./browser.mjs";
+import { clickStill, launch, START_MS } from "./browser.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";

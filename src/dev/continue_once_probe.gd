@@ -4,6 +4,9 @@
 ##
 ##   godot --headless --path . --script src/dev/continue_once_probe.gd
 ##
+## In a window (by hand, under xvfb-run, its own XDG_DATA_HOME), with
+## --pictures=DIR: Welcome back over (d)'s tabs, DIR/continue_left.png.
+##
 ## (a) The newest brought under Welcome back (Main._open_theirs), its file's
 ##     title another name ("A small modular corner shop" in Corner shop.ldr):
 ##     Continue on it while it opens, and again once open (the return), leave
@@ -33,6 +36,7 @@ var _failures: int = 0
 var _main: Node
 var _bar: ModelBar
 var _docs: DocumentManager
+var _pictures: String = ""
 
 
 func _initialize() -> void:
@@ -94,6 +98,9 @@ func _tiles(start: Control) -> Dictionary:
 
 
 func _run() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pictures="):
+			_pictures = arg.trim_prefix("--pictures=")
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
 	TabSession._id = SESSION
 	_write(CORNER, _text("A small modular corner shop", 6))
@@ -119,9 +126,9 @@ func _run() -> void:
 	(_main.get("_cloud") as Object).set("newest", "Corner shop")
 	_check(bool(_main.call("_still_bare")), "a bare plate under Welcome back")
 	_main.call("_open_theirs")
-	await process_frame
-	_check(_bar.is_opening() and _bar.opening_file(_store()) == CORNER, "the newest opening (%s)" % _bar.opening_file(_store()))
+	var opening: String = _bar.opening_file(_store())
 	open_saved.call(CORNER)
+	_check(opening == CORNER, "Continue pressed while the newest opened (%s)" % opening)
 	await _until(func() -> bool: return _shown() == CORNER)
 	_check(_docs.views.size() == 1 and _shown() == CORNER and _store().title == "A small modular corner shop",
 		"Continue pressed while it opened: one tab, the corner shop (%d tabs, \"%s\")" % [_docs.views.size(), _store().title])
@@ -190,6 +197,12 @@ func _run() -> void:
 	_check(str(facts.get(ORRERY, "")).begins_with("4 parts · "), "a model open as saved says its save: \"%s\"" % facts.get(ORRERY, ""))
 	_check(JSON.stringify(state.get("left")) == JSON.stringify([{"name": "My first house", "bricks": 12}]),
 		"the page is told which tile shows work left (%s)" % JSON.stringify(state.get("left")))
+	if not _pictures.is_empty() and DisplayServer.get_name() != "headless":
+		await _frames(90)
+		await RenderingServer.frame_post_draw
+		DirAccess.make_dir_recursive_absolute(_pictures)
+		root.get_texture().get_image().save_png(_pictures.path_join("continue_left.png"))
+		print("    picture: %s" % _pictures.path_join("continue_left.png"))
 	var tabs: int = _docs.views.size()
 	start.call("close")
 	open_saved.call(HOUSE)
