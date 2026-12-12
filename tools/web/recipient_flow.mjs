@@ -310,13 +310,14 @@ async function recipient(side) {
   }, 60);
   const shownAt = Date.now();
   const bytesToPicture = bytes;
-  // The model turning on its own: the 3D view drawn and its turntable on, or a clip playing.
+  // The model turning on its own: the 3D view drawn and its turntable on, or a clip playing. Waited up to 120 s:
+  // SwiftShader at a load of 4x the cores took over 45 s to draw what it draws in 8 (its time is said, not judged).
   const turning = await until(page, () => {
     const v = window.brickworks3d?.view;
     const ready = document.querySelector(".model-page .view3d[data-state='ready']");
     const clip = document.querySelector(".model-page video");
     return (ready && v?.controls?.autoRotate) || (clip && !clip.paused) ? Math.round(performance.now()) : null;
-  }, 45);
+  }, 120);
   const timing = await page.evaluate(() => {
     const nav = performance.getEntriesByType("navigation")[0] || {};
     const paint = Object.fromEntries(performance.getEntriesByType("paint").map((p) => [p.name, Math.round(p.startTime)]));
@@ -330,7 +331,7 @@ async function recipient(side) {
   r.steps.page = { picture_ms: pictured, turning_ms: turning, from_press_s: seconds(shownAt - t0), ...timing,
     bytes, bytes_to_picture: bytesToPicture, requests, tallying };
   await shot(page, "model-page");
-  console.log(`  --    the page: picture at ${pictured} ms, turning ${turning === null ? "never (in 45 s)" : `at ${turning} ms`}, `
+  console.log(`  --    the page: picture at ${pictured} ms, turning ${turning === null ? "never (in 120 s)" : `at ${turning} ms`}, `
     + `FCP ${timing.fcp} ms, ${Math.round(bytesToPicture / 1024)} KB to the picture, ${Math.round(bytes / 1024)} KB in all (${requests} requests)`);
   // Its time is said, not judged: SwiftShader on a box at a load over its cores is not a person's machine (share_flow's rule).
   check(`2. the model shown (${pictured} ms from the press, load ${loadavg()[0].toFixed(0)} on ${cpus().length} cores)`, pictured !== null);
