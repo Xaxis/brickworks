@@ -61,7 +61,7 @@
 // times slower. Pictures go to --out,
 // <size>_<n>_<what>.png, and every line the page wrote to its console to
 // <out>/<size>_console.txt, so a tab that crashed says what it said last.
-import { askApp, clickStill, launch, START_MS } from "./browser.mjs";
+import { askApp, caughtUpPicture, clickStill, launch, START_MS } from "./browser.mjs";
 import { appendFileSync, mkdirSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -134,7 +134,7 @@ try {
     // a page has to come up.
     const picture = async (what) => {
       shot += 1;
-      await page.screenshot({ path: `${out}/${size}_${String(shot).padStart(2, "0")}_${what}.png`,
+      await caughtUpPicture(page, { path: `${out}/${size}_${String(shot).padStart(2, "0")}_${what}.png`,
         timeout: START_MS });
     };
     const state = async () => (await page.evaluate(() => window.brickworksState || {})) || {};

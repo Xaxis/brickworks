@@ -2,7 +2,10 @@
 // web/theme.js, src/boot/shell.html)
 //
 //   node tools/web/site_lang_flow.mjs [--out=DIR]               this checkout's web/, served here
+//                         (a unit's proof of site pages before a release: the stand-in
+//                         answers every route deploy.sh gives the deployment)
 //   node tools/web/site_lang_flow.mjs --url=<deployment>        a deployment's pages, as they are
+//                         (never a local relay of an export: it answers / with the app)
 //   ... --app=<address>  the app's loading page too: a deployment's /app, or a web
 //                        export's index.html (node tools/web/relay_server.mjs PORT
 //                        --static=build/web; --app=http://127.0.0.1:PORT/index.html)
@@ -179,6 +182,18 @@ const widths = String(args.widths || "1280,390").split(",").map(Number);
 const langs = String(args.langs || "en,de,fr,es").split(",");
 const bypass = process.env.BW_BYPASS || process.env.VERCEL_BYPASS || "";
 const headers = bypass && (remote || /^https:/.test(app)) ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
+// A local relay with --static=<export> answers / with the app, not the home,
+// so every site page read there failed, which speed2 and speed3 took for the
+// site's (reds22). This checkout's site is the flow's own with no --url.
+if (remote) {
+  const home = await fetch(`${remote}/`, { headers }).then((answer) => answer.text()).catch(() => "");
+  if (/GODOT_CONFIG|brickworksEngine/.test(home) && !/class="site-head/.test(home)) {
+    console.log(`site_lang: ${remote}/ is the app (a web export), not the site, so no site page can be read there.\n`
+      + "  This checkout's site: run with no --url (web/ served as the deployment serves it, design_stand_in.mjs),\n"
+      + `  and --app=${remote}/index.html for the app's loading page from that export.`);
+    process.exit(2);
+  }
+}
 
 const ASKED = {
   en: { locale: "en-US", header: "en-US,en;q=0.9" },

@@ -48,7 +48,7 @@
 // every target a finger has on the screen and every line of text, in points:
 // no target under 44 on either side, no text under 12, nothing off the
 // screen. Pictures of each go to --out, <size>_<n>_<what>.png, to look at.
-import { askApp, clickStill, launch, START_MS } from "./browser.mjs";
+import { askApp, caughtUpPicture, clickStill, launch, START_MS } from "./browser.mjs";
 import { canSignIn, signInContext } from "./session.mjs";
 import { mkdirSync } from "node:fs";
 
@@ -91,10 +91,11 @@ try {
     let shot = 0;
     // A picture waits for a frame, drawn in software: one of a page just up
     // took over 30 s at load 40 and held rel-m236. It is not judged, so it
-    // has as long as a page has to come up.
+    // has as long as a page has to come up. And it waits for the drawing to
+    // catch up: Welcome back's was the studio from before its sheet (reds22).
     const picture = async (what) => {
       shot += 1;
-      await page.screenshot({ path: `${out}/${width}_${String(shot).padStart(2, "0")}_${what}.png`,
+      await caughtUpPicture(page, { path: `${out}/${width}_${String(shot).padStart(2, "0")}_${what}.png`,
         timeout: START_MS });
     };
     const state = async () => (await page.evaluate(() => window.brickworksState || {})) || {};

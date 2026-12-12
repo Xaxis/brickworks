@@ -31,7 +31,7 @@
 // the app's own log of its frames and the inputs it heard
 // (window.brickworksWakeTrace, Wake). A tap on Share opened nothing in 3 of
 // 14 runs at webkit_390 on a loaded box, and left no record of why (rel-m372).
-import { clickStill, framesDrawn, launch, START_MS } from "./browser.mjs";
+import { caughtUpPicture, clickStill, framesDrawn, launch, START_MS } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -164,7 +164,7 @@ for (const way of WAYS) {
     let shot = 0;
     const picture = async (what) => {
       shot += 1;
-      await page.screenshot({ path: `${out}/${tag}_${String(shot).padStart(2, "0")}_${what}.png`, timeout: START_MS })
+      await caughtUpPicture(page, { path: `${out}/${tag}_${String(shot).padStart(2, "0")}_${what}.png`, timeout: START_MS })
         .catch(() => {});
     };
     const read = (expression) => page.evaluate(expression).catch(() => null);
