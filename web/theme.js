@@ -1,4 +1,4 @@
-// The theme chosen (System, Light or Dark), set before the page is drawn
+// The theme a person chose (System, Light or Dark), set before it is drawn
 // (docs/DESIGN_SYSTEM.md "Themes"): kept here, followed by every tab, and on
 // the account (web/theme-account.js). [data-theme-choice] buttons choose.
 (() => {
@@ -151,8 +151,8 @@
   }
 })();
 
-// The beta's strip (betabar.js), its room (<html data-betabar>) decided
-// before the first frame: as the page's <meta name="brickworks-beta"> says,
+// The beta (betahome): its strip (betabar.js), its room (<html data-betabar>)
+// decided before the first frame: as the page's <meta name="brickworks-beta"> says,
 // unless what this browser heard is newer (checkdrift). Not on an embed or
 // the consent page.
 (() => {
@@ -188,7 +188,7 @@
   else load();
 })();
 
-// The owner's notice (web/notice.js, console3), not on an embed or the consent page.
+// The site's notice (web/notice.js, console3), not on an embed or the consent page.
 (() => {
   if (document.documentElement.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?oauth\//.test(location.pathname)) return;
   const load = () => import("/notice.js").catch(() => null);
@@ -287,7 +287,7 @@ window.brickworksCountingNo = (driven = true) => {
   }
 })();
 
-// A visit the owner's social desk brought (utm_campaign=bw-<id>, api/_social.js):
+// A visit a post from the owner's social desk brought (utm_campaign=bw-<id>):
 // told once with a nonce and nothing of the visitor, then taken out of the
 // address; it keeps to /counting (inreview L2), a driven check's told too.
 (() => {
