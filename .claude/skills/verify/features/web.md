@@ -288,8 +288,15 @@ plan with Claude as the client.
   from the worker's fetch under way) and on a worker waits up to 30 s for
   it. `tools/web/latecode_flow.mjs` (local only, a throttled local export):
   the Welcome before the code is written, Ctrl+, (Settings, a late class)
-  opening at once, the worker's copy not written twice, and
-  `/app?assistant=on` waiting for it. Each
+  opening at once, the worker's copy not written twice,
+  `/app?assistant=on` waiting for it, and the parts list opened (P) before
+  the code has come: its CSV carries the element numbers. The elements to
+  order (`assets/web/elements.json`, 0.45 MB brotli; speed4, 2026-12-12)
+  ride in `index.code.bin` too (`pck_split.AFTER_THE_START`):
+  `PartLibrary.elements_here` says whether they have come, an
+  `Inventory.Lot` made before then asks for its numbers when they are read
+  (the start's lists never wait for the code; inventory_probe's late
+  table), and any other ask waits for them through `WebPacks.code_for`. Each
   language's words are a file of their own, `index.de.bin`/`.fr.`/`.es.`
   (`locale/<code>.po` as a BWP1 bundle, 0.19 MB brotli each, out of the
   engine's pack; `GODOT_CONFIG.languages` names them): the page fetches

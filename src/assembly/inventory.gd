@@ -37,8 +37,14 @@ class Lot extends RefCounted:
 	## actually picks: "Brick 2 x 4 in Bright Red" is a description,
 	## 300121 is the thing you can order. Empty where the index has no
 	## entry, which is most of the library — never shown as a dash or a
-	## zero, because that reads as "no such element".
-	var element: String = ""
+	## zero, because that reads as "no such element". A lot made before the
+	## element table came (the web's start, PartLibrary.elements_here) asks
+	## for it again when it is read.
+	var element: String = "":
+		get:
+			if _asked_early != null:
+				_ask_again()
+			return element
 	## The colour as six hex digits, for anywhere that wants markup
 	## rather than a Color.
 	var rgb_hex: String = "888888"
@@ -56,7 +62,11 @@ class Lot extends RefCounted:
 	## own element and numbers stay empty: that plastic was never made.
 	var stand_in: int = -1
 	var stand_in_name: String = ""
-	var stand_in_element: String = ""
+	var stand_in_element: String = "":
+		get:
+			if _asked_early != null:
+				_ask_again()
+			return stand_in_element
 	var stand_in_rebrickable: int = -1
 	## The numbers BrickLink and Rebrickable list the part under, which
 	## are not always LDraw's (PartLibrary.shop_part).
@@ -65,9 +75,22 @@ class Lot extends RefCounted:
 	## The bricks counted in it, by id: a hose's every piece, for a lot that
 	## is one. What the parts list selects when its row is clicked.
 	var bricks: PackedInt64Array = []
+	## The library to ask for the element numbers when they are first read,
+	## where its table had not come when this lot was made: on the web, before
+	## the code after the start (elements.json rides in it, speed4). A start's
+	## parts lists (the steps' lots, the status line's count) then never wait
+	## for that code, and a list read later still has every number.
+	var _asked_early: PartLibrary = null
 
 	func total_grams() -> float:
 		return each_grams * count
+
+	func _ask_again() -> void:
+		var library: PartLibrary = _asked_early
+		_asked_early = null
+		element = library.element_for(part_id, color_code)
+		if stand_in >= 0:
+			stand_in_element = library.element_for(part_id, stand_in)
 
 
 var lots: Array[Lot] = []
@@ -394,12 +417,19 @@ func _add(by_key: Dictionary, library: PartLibrary, part_id: String, color_code:
 			lot.lego_colour = plain.lego_name
 			lot.rebrickable_colour = plain.rebrickable_id
 		lot.each_grams = Stability.grams(info) if info != null else 0.0
-		lot.element = library.element_for(part_id, color_code)
+		# Its element numbers now where the table is here, else when they are
+		# first read (Lot._asked_early): the start never waits for them.
+		var numbered: bool = library.elements_here()
+		if numbered:
+			lot.element = library.element_for(part_id, color_code)
+		else:
+			lot._asked_early = library
 		lot.stand_in = library.catalogue_nearest(color_code)
 		if lot.stand_in >= 0:
 			var stood: PartLibrary.BrickColor = library.color(lot.stand_in)
 			lot.stand_in_name = stood.name
-			lot.stand_in_element = library.element_for(part_id, lot.stand_in)
+			if numbered:
+				lot.stand_in_element = library.element_for(part_id, lot.stand_in)
 			lot.stand_in_rebrickable = stood.rebrickable_id
 		lot.bricklink_id = library.shop_part(part_id, "BrickLink")
 		lot.rebrickable_id = library.shop_part(part_id, "Rebrickable")

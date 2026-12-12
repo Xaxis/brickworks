@@ -19,14 +19,19 @@
 // And /app?assistant=on (an address that opens something), the line held the
 // same: the start waits for the late code as it did for the data pack, and the
 // assistant's panel is told (its class from the late code).
+// And the elements to order, which come with the late code (speed4): a second
+// stranger's start, the line held; the Welcome closed and P pressed over the
+// model before the late code has come, the parts list (a late class) opens,
+// and its CSV carries the element numbers (how many is printed: the same on a
+// build whose table is in the data pack).
 //
 // A local export only: the line it needs is the browser's own throttling, and
 // a preview's CDN answers in a different time. Pictures and summary.json in --out.
 import { chromium } from "playwright";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SOFTWARE, START_MS } from "./browser.mjs";
+import { SOFTWARE, START_MS, clickStill } from "./browser.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -114,6 +119,10 @@ const summary = { url, mbps };
     const after = await state(page);
     summary.after = after && after.code;
     check(after && after.code && after.code.written && after.code.files > 100, `the worker's copy came and the code is in once (${after && after.code && after.code.files} files)`);
+    if (up && after && after.code && after.code.written) {
+      summary.welcome_lead_s = Math.round(after.code.written - welcome.now) / 1000;
+      console.log(`  --    the Welcome came ${summary.welcome_lead_s.toFixed(1)} s before the late code was written`);
+    }
     const bad = errors.filter((e) => /did not come|Could not load|Parse Error|Failed loading resource/i.test(e));
     summary.errors = errors.slice(0, 20);
     check(!bad.length, `no page error says a script was missing${bad.length ? `: ${bad.slice(0, 3).join(" | ")}` : ""}`);
@@ -135,6 +144,54 @@ const summary = { url, mbps };
     await page.screenshot({ path: join(out, "assistant.png") }).catch(() => {});
     const bad = errors.filter((e) => /did not come|Could not load|Parse Error|Failed loading resource/i.test(e));
     check(!bad.length, `no page error says a script was missing${bad.length ? `: ${bad.slice(0, 3).join(" | ")}` : ""}`);
+  } finally {
+    await done();
+  }
+}
+// The parts list opened before the late code (and the element table with it)
+// has come: its numbers are there without another press (speed4).
+{
+  const { page, errors, done } = await visit("start");
+  try {
+    const welcome = await until(page, (s) => s.controls.includes("welcome_close"), START_MS);
+    const up = Boolean(welcome && welcome.controls.includes("welcome_close"));
+    check(up && !(welcome.code && welcome.code.written),
+      `parts: a second stranger's Welcome, before the late code (${up ? `${(welcome.now / 1000).toFixed(1)} s` : "never"})`);
+    if (up) {
+      await clickStill(page, "welcome_close", { seconds: 30, optional: true });
+      await page.waitForTimeout(800);
+      await page.keyboard.press("Escape");
+      const view = await page.evaluate(() => (window.brickworksControls || {}).view || null);
+      const asked = await state(page);
+      if (view) await page.mouse.move(view.x, view.y);
+      await page.keyboard.press("p");
+      let open = await until(page, (s) => s.controls.includes("parts_export"), 150000);
+      if (!(open && open.controls.includes("parts_export"))) {
+        await page.keyboard.press("p");
+        open = await until(page, (s) => s.controls.includes("parts_export"), 60000);
+      }
+      const early = Boolean(asked && !(asked.code && asked.code.written));
+      summary.parts = { asked: asked && Math.round(asked.now), code: asked && asked.code, open: open && Math.round(open.now) };
+      check(open && open.controls.includes("parts_export"),
+        `P pressed ${early ? "before the late code had come" : "(the late code had come)"}: the parts list opens`);
+      check(early, `that press came before the late code was written in (${JSON.stringify(asked && asked.code)})`);
+      await page.screenshot({ path: join(out, "parts.png") }).catch(() => {});
+      const coming = page.waitForEvent("download", { timeout: 90000 }).catch(() => null);
+      await clickStill(page, "parts_export", { seconds: 30, optional: true });
+      await page.waitForTimeout(800);
+      await clickStill(page, "parts_csv", { seconds: 30, optional: true });
+      const download = await coming;
+      const file = download ? join(out, download.suggestedFilename()) : "";
+      if (download) await download.saveAs(file).catch(() => {});
+      const rows = file ? readFileSync(file, "utf8").trim().split("\n").slice(1) : [];
+      const numbered = rows.filter((row) => /^\d{6,8}$/.test(row.split(",")[1] || "")).length;
+      summary.parts.lots = rows.length;
+      summary.parts.numbered = numbered;
+      check(rows.length > 0 && numbered > 0,
+        `its CSV (${download ? download.suggestedFilename() : "none"}): ${numbered} of ${rows.length} lots with an element number`);
+    }
+    const bad = errors.filter((e) => /did not come|Could not load|Parse Error|Failed loading resource/i.test(e));
+    check(!bad.length, `parts: no page error says a script was missing${bad.length ? `: ${bad.slice(0, 3).join(" | ")}` : ""}`);
   } finally {
     await done();
   }
