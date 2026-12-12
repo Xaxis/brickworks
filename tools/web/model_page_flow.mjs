@@ -743,7 +743,8 @@ async function threeD(page, label, stem, phone) {
 
 /// 19. Change it with your Claude (claudelink), in More, and only with the
 /// assistant on (the owner's rule, 12-06; uxfixF): off, no Claude anywhere
-/// on the page and Open in the studio a whole button across the column; on
+/// on the page and Make your own version (Open in the studio before loop2) a
+/// whole button across the column; on
 /// (localStorage brickworks.assistant), the item in More, the keyboard's
 /// way to it, the message copied, the refusal of an ask too long, the
 /// message kept for the connect page, and on a phone the share sheet. The
@@ -768,7 +769,7 @@ async function withYourClaude(page, context, { label, stem, phone, width }) {
   await page.waitForTimeout(300);
   const off = await drawn();
   check(`${label}: the assistant off (as it starts), no Claude on the page (${off.claudeWords} shown), ${off.open} across the column`,
-    !off.shown && off.claudeWords === 0 && off.open === "Open in the studio" && /^\/app\?copy=/.test(off.href) && off.whole && !off.sideways);
+    !off.shown && off.claudeWords === 0 && off.open === "Make your own version" && /^\/app\?copy=/.test(off.href) && off.whole && !off.sideways);
   await page.evaluate(() => { localStorage.setItem("brickworks.assistant", "on"); });
   await page.reload({ waitUntil: "load" });
   await until(page, () => !document.querySelector("[data-open-claude]")?.hidden, null, 8000);
@@ -1471,12 +1472,16 @@ try {
       page.on("pageerror", (e) => errors.push(`${label}: ${String(e).slice(0, 200)}`));
       try {
         await page.goto(base + first.path, { waitUntil: "domcontentloaded", timeout: 60000 });
+        // The page's one yellow is Make your own version, the copy in the
+        // studio (loop2); Build it beside it, quieter.
         const links = await page.evaluate(() => ({
-          build: document.querySelector(".model-page .actions a.cta:not(.ghost)")?.getAttribute("href") || "",
+          own: document.querySelector(".model-page .actions a.cta:not(.ghost)")?.getAttribute("href") || "",
+          build: document.querySelector(".model-page .actions a.cta.ghost[href$='&build']")?.getAttribute("href") || "",
           view: document.querySelector(".model-page a.picture")?.getAttribute("href") || "",
         }));
-        check(`${label}: Build it starts the build at step 1 (${links.build}), View in 3D is the viewer (${links.view})`,
-          links.build === `/app?view=${id}&build` && links.view === `/app?view=${id}`);
+        check(`${label}: Make your own version is the copy (${links.own}), Build it starts the build at step 1 (${links.build}), `
+          + `View in 3D is the viewer (${links.view})`,
+          links.own === `/app?copy=${id}` && links.build === `/app?view=${id}&build` && links.view === `/app?view=${id}`);
         await page.waitForTimeout(1500);
         const waiting = await page.evaluate(() => {
           const frame = document.querySelector(".model-page .picture");

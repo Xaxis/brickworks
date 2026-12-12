@@ -1,0 +1,571 @@
+// The person a shared link reaches (loop2, 2026-12-11): from the link in a chat to a version of their own,
+// shared back, as a stranger who has never seen Brickworks, by finger on a phone (WebKit, 390 x 844) and by
+// mouse at a desk (Chromium, 1440 x 900), each press counted and each step timed and pictured.
+//
+//   set -a; . ./.env; set +a
+//   UNLISTED_OWNER_EMAIL=<links> node tools/web/relay_server.mjs PORT --static=build/web \
+//     --hold=unlisted_links,unlisted_shares &                       (tools/web/recipient_run.sh starts it so)
+//   node tools/web/recipient_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sides=desk,phone] [--id=<link>]
+//
+// Never against brickworks.diy and never with the owner's account: the link is a stranger's, made here with no
+// account (Share, signed out, uxfixW) on the relay, whose links' account is the run's throwaway; nobody signs in.
+//
+//   0. A stranger shares the studio's example by link with one press of Share (or --id=, a link made before).
+//   1. The unfurl: the link's page as a chat's preview reads it (Slack, Discord, WhatsApp, iMessage, X):
+//      its picture (its size, what it shows), its words; pictured as a chat shows it.
+//   2. The link pressed (press 1): the model's page, timed from the press to its picture, and to the model
+//      turning on its own; its bytes.
+//   3. What it offers: the buttons in the first screen, and which is the one primary (yellow) act.
+//   4. That act pressed (press 2): the studio, the model on the plate as a copy of their own to change, no
+//      sign-in; what it says to do. Where the page's act opened a viewer instead, its Open in Brickworks is
+//      pressed too, and counted.
+//   5. One part changed: Recolour a part (the copy's first act) and a part painted.
+//   6. Kept: by the studio at the pause, or by the person's Save when nothing keeps it (each press counted).
+//   7. Shared: Share pressed, their own link; its page credits the original as a model shared by link, naming
+//      nobody and publishing no unlisted link of another's.
+//   8. Counted: every beacon the site's own counter sent on the way, read by name (the counter's server is
+//      not asked: the beacons are answered here, so no row is written anywhere).
+//
+// --before: an older build, recorded and pictured only (nothing judged but what it is). Without it, the
+// presses and the events are judged: at most 2 presses from the chat to the copy on the plate, at most 6 to
+// their own link, and each step's event by name. Pictures <side>-<n>-<what>.png and results.json in --out.
+import { cpus, loadavg, tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import http from "node:http";
+import https from "node:https";
+import path from "node:path";
+import { clickStill, controlsWith, launch } from "./browser.mjs";
+
+const args = Object.fromEntries(process.argv.slice(2).map((a) => {
+  const [k, ...rest] = a.replace(/^--/, "").split("=");
+  return [k, rest.join("=") || true];
+}));
+const site = new URL(String(args.url || "http://127.0.0.1:16370")).origin;
+if (/(^|\.)brickworks\.diy$/i.test(new URL(site).hostname)) {
+  console.error("recipient_flow: never against brickworks.diy");
+  process.exit(2);
+}
+const out = path.resolve(String(args.out || "shots/recipient"));
+const SIDES = String(args.sides || "desk,phone").split(",").filter(Boolean);
+const before = Boolean(args.before);
+mkdirSync(out, { recursive: true });
+const bypass = process.env.BW_BYPASS || "";
+const headers = bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
+
+let failed = 0;
+const check = (what, ok) => {
+  console.log(`  ${ok ? "ok  " : "FAIL"}  ${what}`);
+  if (!ok) failed += 1;
+  return ok;
+};
+const judge = (what, ok) => (before ? console.log(`  --    ${what}`) : check(what, ok));
+const results = { site, before, sides: {}, unfurl: null };
+const seconds = (ms) => Math.round(ms / 100) / 10;
+
+async function until(page, test, limit, arg = null) {
+  const end = Date.now() + limit * 1000;
+  for (;;) {
+    const value = await page.evaluate(test, arg).catch(() => null);
+    if (value) return value;
+    if (Date.now() > end) return null;
+    await page.waitForTimeout(300);
+  }
+}
+
+// --- 0. The link, a stranger's ----------------------------------------------------------------------------
+const desk = SIDES.includes("desk") || !args.id ? await launch({ signedOut: true, realCounter: true }) : null;
+let id = String(args.id || "");
+if (!id) {
+  console.log("0. a stranger shares the example by link, with no account");
+  const context = await desk.newContext({ viewport: { width: 1280, height: 800 }, extraHTTPHeaders: headers });
+  const page = await context.newPage();
+  await page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 180000 });
+  await until(page, () => (window.brickworksState || {}).bricks > 0, 300);
+  await page.waitForTimeout(12000);
+  const at = await until(page, () => (window.brickworksControls || {}).tool_share, 60);
+  if (at) await page.mouse.click(at.x, at.y);
+  const panel = await until(page, () => {
+    const p = (window.brickworksShare || {}).panel || {};
+    return /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.state === "published" ? p : null;
+  }, 90);
+  id = String(panel?.id || "");
+  await page.screenshot({ path: path.join(out, "0-shared.png") }).catch(() => {});
+  await context.close();
+  if (!check(`0. a link made with no account by one press of Share (${panel?.url || "none"})`, Boolean(id))) process.exit(1);
+}
+results.id = id;
+const link = `${site}/m/${id}`;
+
+// --- 1. The unfurl ----------------------------------------------------------------------------------------
+console.log(`1. the unfurl of ${link}`);
+const AGENTS = {
+  slack: "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)",
+  discord: "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+  whatsapp: "WhatsApp/2.23.20.0 A",
+  imessage: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0",
+  x: "Twitterbot/1.0",
+};
+const meta = (html, key) => {
+  const found = new RegExp(`<meta[^>]+(?:property|name)="${key.replace(/[:]/g, "[:]")}"[^>]*content="([^"]*)"`, "i").exec(html)
+    || new RegExp(`<meta[^>]+content="([^"]*)"[^>]+(?:property|name)="${key.replace(/[:]/g, "[:]")}"`, "i").exec(html);
+  return found ? found[1].replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">") : "";
+};
+function pngSize(bytes) {
+  if (bytes.length > 24 && bytes.readUInt32BE(0) === 0x89504e47) return { w: bytes.readUInt32BE(16), h: bytes.readUInt32BE(20) };
+  // JPEG: the first SOFn.
+  for (let i = 2; i + 9 < bytes.length && bytes[0] === 0xff && bytes[1] === 0xd8;) {
+    if (bytes[i] !== 0xff) break;
+    const marker = bytes[i + 1];
+    const length = bytes.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) return { w: bytes.readUInt16BE(i + 7), h: bytes.readUInt16BE(i + 5) };
+    i += 2 + length;
+  }
+  if (bytes.length > 30 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") {
+    const kind = bytes.toString("ascii", 12, 16);
+    if (kind === "VP8X") return { w: 1 + bytes.readUIntLE(24, 3), h: 1 + bytes.readUIntLE(27, 3) };
+    if (kind === "VP8 ") return { w: bytes.readUInt16LE(26) & 0x3fff, h: bytes.readUInt16LE(28) & 0x3fff };
+    if (kind === "VP8L") {
+      const b = bytes.readUInt32LE(21);
+      return { w: (b & 0x3fff) + 1, h: ((b >> 14) & 0x3fff) + 1 };
+    }
+  }
+  return null;
+}
+const unfurl = {};
+for (const [who, agent] of Object.entries(AGENTS)) {
+  const began = Date.now();
+  const reply = await fetch(link, { headers: { ...headers, "user-agent": agent } }).catch(() => null);
+  const html = reply ? await reply.text() : "";
+  unfurl[who] = { status: reply?.status || 0, ms: Date.now() - began, title: meta(html, "og:title"),
+    description: meta(html, "og:description"), image: meta(html, "og:image"), image_alt: meta(html, "og:image:alt"),
+    card: meta(html, "twitter:card"), video: meta(html, "og:video") || meta(html, "og:video:url"), site_name: meta(html, "og:site_name") };
+}
+const card = unfurl.slack;
+let picture = null;
+if (card.image) {
+  const reply = await fetch(new URL(card.image, link), { headers: { ...headers, "user-agent": AGENTS.slack } }).catch(() => null);
+  const bytes = reply && reply.ok ? Buffer.from(await reply.arrayBuffer()) : Buffer.alloc(0);
+  picture = { status: reply?.status || 0, type: reply?.headers.get("content-type") || "", bytes: bytes.length, size: pngSize(bytes) };
+  if (bytes.length) writeFileSync(path.join(out, `1-unfurl-image${/png/.test(picture.type) ? ".png" : /webp/.test(picture.type) ? ".webp" : ".jpg"}`), bytes);
+}
+results.unfurl = { agents: unfurl, picture };
+console.log(`  --    "${card.title}" / "${card.description}" / ${card.image} ${JSON.stringify(picture)}`);
+check(`1. every chat's preview gets the page (${Object.entries(unfurl).map(([w, u]) => `${w} ${u.status}`).join(", ")})`,
+  Object.values(unfurl).every((u) => u.status === 200));
+check(`1. its title and picture for every chat ("${card.title}")`, Object.values(unfurl).every((u) => u.title && u.image));
+check(`1. its picture is the model's own, big enough for a large card (${picture?.size?.w} x ${picture?.size?.h}, ${picture?.bytes} bytes)`,
+  Boolean(picture?.size) && picture.size.w >= 600 && picture.bytes > 2000 && !/\/share\.png/.test(card.image));
+judge(`1. its words name nobody and say what it is: "${card.description}"`, Boolean(card.description) && !/@/.test(card.description));
+
+// A chat's card, drawn as a chat draws one, to picture what the person sees before they press.
+const chatCard = (u, width) => `<!doctype html><meta charset=utf-8><body style="margin:0;background:#1e1f22;font:15px/1.4 system-ui,sans-serif;color:#dbdee1">
+<div style="padding:16px;max-width:${width - 32}px"><div style="color:#949ba4;font-size:13px;margin-bottom:4px">Sam &nbsp;Today at 18:02</div>
+<div style="margin-bottom:6px">look what I made <a style="color:#00a8fc" href="#">${link}</a></div>
+<div style="border-left:4px solid #f2c200;background:#2b2d31;border-radius:4px;padding:12px 14px;max-width:432px">
+<div style="font-size:12px;color:#b5bac1">${u.site_name || ""}</div><div style="color:#00a8fc;font-weight:600;margin:4px 0">${u.title}</div>
+<div style="font-size:14px">${u.description}</div>${u.image ? `<img src="${new URL(u.image, link)}" style="margin-top:10px;width:100%;border-radius:4px">` : ""}</div></div>`;
+
+// --- 2.-8. The recipient --------------------------------------------------------------------------------
+const webkit = SIDES.includes("phone") ? await launch({ signedOut: true, realCounter: true, engine: "webkit" }) : null;
+
+// On a local relay the parts come from this machine's copy of the bucket, at an http address (relay_server.mjs,
+// storage_mirror.mjs), and the 3D view draws only from an https one (tools/viewer/scene.js sceneShape): a local
+// page's 3D never drew. So the scene's root is put at an https address of this walk's own, a proxy to that copy
+// with a certificate made for the run (the browsers told to take it), as a deployment's CDN answers the bucket;
+// the page's own policy does not name it (bypassCSP: the policy is model_page's check, not this walk's). Routing
+// the parts instead worked in Chromium, but WebKit's route let most of a model's parts go to the network
+// unanswered, and it drew them as boxes. Nothing reaches the bucket itself. A deployment is left as it is.
+const local = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(site);
+let copyAt = "";
+let tls = null;
+if (local) {
+  const dir = mkdtempSync(path.join(tmpdir(), "recipient-tls-"));
+  const made = spawnSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", path.join(dir, "key.pem"),
+    "-out", path.join(dir, "cert.pem"), "-days", "1", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"],
+  { stdio: "ignore", timeout: 60000 });
+  if (made.status === 0) {
+    const server = https.createServer({ key: readFileSync(path.join(dir, "key.pem")), cert: readFileSync(path.join(dir, "cert.pem")) },
+      (asked, answer) => {
+        if (!copyAt) { answer.writeHead(503); answer.end(); return; }
+        http.get(new URL(asked.url, copyAt), (copy) => {
+          answer.writeHead(copy.statusCode || 502, { ...copy.headers, "access-control-allow-origin": "*" });
+          copy.pipe(answer);
+        }).on("error", () => { answer.writeHead(502); answer.end(); });
+      });
+    await new Promise((done) => server.listen(0, "127.0.0.1", done));
+    tls = { server, dir, root: `https://127.0.0.1:${server.address().port}/` };
+  } else {
+    console.log("  --    no certificate made (openssl): the page's 3D cannot draw on this relay");
+  }
+}
+
+async function recipient(side) {
+  const phone = side === "phone";
+  const browser = phone ? webkit : desk;
+  const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    extraHTTPHeaders: headers, timezoneId: "America/New_York", locale: "en-US", bypassCSP: Boolean(tls), ignoreHTTPSErrors: Boolean(tls),
+    ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+  if (tls) {
+    await context.route(/\/(m|library)\/[A-Za-z0-9-]+(?:\/v\/\d+)?\/scene\.json(?:\?|$)/, async (route) => {
+      const reply = await route.fetch();
+      let body = await reply.text();
+      try {
+        const scene = JSON.parse(body);
+        if (/^http:\/\/127\.0\.0\.1:\d+\/$/.test(String(scene.root || ""))) {
+          copyAt = scene.root;
+          body = JSON.stringify({ ...scene, root: tls.root });
+        }
+      } catch { /* not a scene: as it came */ }
+      return route.fulfill({ response: reply, body });
+    });
+  }
+  // A person's browser, not a driven one: the studio keeps a person's build at a pause only when no check drives
+  // it (Main.keep_wanted, navigator.webdriver), and counts as it counts a person (web/counting.js). Every beacon
+  // is kept in the page's own storage as it is sent and answered there, so none is lost to a page going (a
+  // beacon sent as a page unloads is not one Playwright reliably sees) and no row is written anywhere: the
+  // counter's sendBeacon is taken away, so it sends by fetch, whose string body is kept at once.
+  await context.addInitScript(() => {
+    try { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false, configurable: true }); } catch {}
+    try { localStorage.setItem("brickworks.counting.check", "1"); } catch {}
+    try { Object.defineProperty(Navigator.prototype, "sendBeacon", { value: undefined, configurable: true }); } catch {}
+    const fetched = window.fetch;
+    window.fetch = function (input, init) {
+      const url = typeof input === "string" ? input : String(input?.url || input || "");
+      if (/\/api\/plans\?op=tally(?:&|$)/.test(url) && typeof init?.body === "string") {
+        try {
+          const kept = JSON.parse(localStorage.getItem("rf.beacons") || "[]");
+          kept.push(init.body);
+          localStorage.setItem("rf.beacons", JSON.stringify(kept.slice(-300)));
+        } catch {}
+        return Promise.resolve(new Response("{\"ok\":true}", { status: 200, headers: { "content-type": "application/json" } }));
+      }
+      return fetched.apply(this, arguments);
+    };
+    let inner;
+    Object.defineProperty(window, "brickworksWrote", {
+      configurable: true,
+      get() {
+        return inner ? (p, ...rest) => {
+          try {
+            const kept = JSON.parse(localStorage.getItem("rf.writes") || "[]");
+            kept.push(String(p));
+            localStorage.setItem("rf.writes", JSON.stringify(kept.slice(-400)));
+          } catch {}
+          return inner(p, ...rest);
+        } : undefined;
+      },
+      set(v) { inner = v; },
+    });
+  });
+  const beacons = [];
+  const sent = { asked: 0, read: 0 };
+  context.on("request", (request) => {
+    if (/\/api\/plans\?op=tally(?:&|$)/.test(request.url()) && request.method() === "POST") sent.asked += 1;
+  });
+  await context.route(/\/api\/plans\?op=tally(?:&|$)/, (route) => {
+    sent.read += 1;
+    const body = route.request().postData() || "";
+    try { beacons.push(JSON.parse(body)); } catch { beacons.push({ unread: body.slice(0, 80) }); }
+    return route.fulfill({ status: 200, contentType: "application/json", body: "{\"ok\":true}" });
+  });
+  const r = { side, presses: [], steps: {} };
+  results.sides[side] = r;
+  let n = 0;
+  const shot = async (page, what) => {
+    n += 1;
+    await page.screenshot({ path: path.join(out, `${side}-${String(n).padStart(2, "0")}-${what}.png`), timeout: 90000 })
+      .catch((e) => console.log(`  --    no picture ${what}: ${String(e).split("\n")[0]}`));
+  };
+  const pressed = (what) => r.presses.push(what);
+  console.log(`\n${side} (${phone ? "WebKit 390 x 844, by finger" : "Chromium 1440 x 900, by mouse"})`);
+
+  // 1. The chat, and its card.
+  const chat = await context.newPage();
+  await chat.setContent(chatCard(card, phone ? 390 : 720));
+  await chat.waitForTimeout(1500);
+  await shot(chat, "chat-card");
+  await chat.close();
+
+  // 2. The link pressed: the model's page.
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
+  let bytes = 0;
+  let requests = 0;
+  const counting = { on: true };
+  page.on("requestfinished", async (request) => {
+    if (!counting.on) return;
+    requests += 1;
+    const sizes = await request.sizes().catch(() => null);
+    if (sizes) bytes += (sizes.responseBodySize || 0) + (sizes.responseHeadersSize || 0);
+  });
+  pressed("the link in the chat");
+  const t0 = Date.now();
+  await page.goto(link, { waitUntil: "domcontentloaded", timeout: 120000, referer: "https://discord.com/" });
+  const pictured = await until(page, () => {
+    const img = document.querySelector(".model-page .picture img");
+    const drawn = document.querySelector(".model-page .view3d[data-state='ready'] canvas");
+    return (img && img.complete && img.naturalWidth > 0) || drawn ? Math.round(performance.now()) : null;
+  }, 60);
+  const shownAt = Date.now();
+  const bytesToPicture = bytes;
+  // The model turning on its own: the 3D view drawn and its turntable on, or a clip playing. Waited up to 120 s:
+  // SwiftShader at a load of 4x the cores took over 45 s to draw what it draws in 8 (its time is said, not judged).
+  const turning = await until(page, () => {
+    const v = window.brickworks3d?.view;
+    const ready = document.querySelector(".model-page .view3d[data-state='ready']");
+    const clip = document.querySelector(".model-page video");
+    return (ready && v?.controls?.autoRotate) || (clip && !clip.paused) ? Math.round(performance.now()) : null;
+  }, 120);
+  const timing = await page.evaluate(() => {
+    const nav = performance.getEntriesByType("navigation")[0] || {};
+    const paint = Object.fromEntries(performance.getEntriesByType("paint").map((p) => [p.name, Math.round(p.startTime)]));
+    return { ttfb: Math.round(nav.responseStart || 0), dcl: Math.round(nav.domContentLoadedEventEnd || 0),
+      load: Math.round(nav.loadEventEnd || 0), fcp: paint["first-contentful-paint"] ?? null };
+  }).catch(() => ({}));
+  await page.waitForTimeout(3000);
+  counting.on = false;
+  const tallying = await page.evaluate(() => ({ on: Boolean(window.brickworksTallying), webdriver: navigator.webdriver,
+    no: window.brickworksCountingNo ? window.brickworksCountingNo() : null })).catch(() => ({}));
+  r.steps.page = { picture_ms: pictured, turning_ms: turning, from_press_s: seconds(shownAt - t0), ...timing,
+    bytes, bytes_to_picture: bytesToPicture, requests, tallying };
+  await shot(page, "model-page");
+  console.log(`  --    the page: picture at ${pictured} ms, turning ${turning === null ? "never (in 120 s)" : `at ${turning} ms`}, `
+    + `FCP ${timing.fcp} ms, ${Math.round(bytesToPicture / 1024)} KB to the picture, ${Math.round(bytes / 1024)} KB in all (${requests} requests)`);
+  // Its time is said, not judged: SwiftShader on a box at a load over its cores is not a person's machine (share_flow's rule).
+  check(`2. the model shown (${pictured} ms from the press, load ${loadavg()[0].toFixed(0)} on ${cpus().length} cores)`, pictured !== null);
+  judge(`2. ...and turning on its own (${turning === null ? "never" : `${turning} ms`})`, turning !== null);
+
+  // 3. What it offers in the first screen.
+  const offers = await page.evaluate(() => {
+    const h = innerHeight;
+    return [...document.querySelectorAll(".model-page .actions .cta, .model-page .actions button, .model-page .act-bar a, .model-page .act-bar button")]
+      .map((el) => {
+        const box = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return { text: el.textContent.trim().replace(/\s+/g, " ").slice(0, 40), href: el.getAttribute("href") || "",
+          primary: el.classList.contains("cta") && !el.classList.contains("ghost") && !el.classList.contains("small"),
+          bg: style.backgroundColor, top: Math.round(box.top), shown: box.width > 0 && box.height > 0 && box.top < h && box.bottom > 0 };
+      }).filter((o) => o.shown);
+  });
+  r.steps.offers = offers;
+  const primaries = offers.filter((o) => o.primary);
+  console.log(`  --    offers: ${offers.map((o) => `${o.primary ? "[" : ""}${o.text}${o.primary ? "]" : ""}`).join(" · ")}`);
+  check(`3. one primary act in the first screen (${primaries.map((o) => o.text).join(", ") || "none"})`, primaries.length === 1);
+  judge(`3. ...and it makes a version of their own ("${primaries[0]?.text}", ${primaries[0]?.href})`,
+    /\/app\?copy=/.test(primaries[0]?.href || ""));
+
+  // 4. The act pressed: the studio. A person reads the page a moment first; the site's counter is loaded once
+  // the page is in and idle (web/theme.js), so the press is counted as a person's would be.
+  await until(page, () => window.brickworksTallying || null, 15);
+  const act = page.locator(".model-page .actions a.cta:not(.ghost):not(.small)").first();
+  pressed(`the page's "${primaries[0]?.text}"`);
+  const t1 = Date.now();
+  if (phone) await act.tap();
+  else await act.click();
+  await page.waitForURL(/\/app\?/, { timeout: 60000 }).catch(() => {});
+  const asked = await page.locator("dialog.sign-in[open]").count().catch(() => 0);
+  const came = await until(page, () => {
+    const s = window.brickworksShare || {};
+    const st = window.brickworksState || {};
+    if (!(st.bricks > 0)) return null;
+    if (s.view && s.view.state === "ready") return { how: "viewer" };
+    if (s.copied && s.copied.made) return { how: "copy", made: s.copied.made };
+    return null;
+  }, 300);
+  r.steps.studio = { how: came?.how || "none", s: seconds(Date.now() - t1), url: new URL(page.url()).search };
+  await page.waitForTimeout(1500);
+  await shot(page, `studio-${came?.how || "none"}`);
+  console.log(`  --    the studio: ${came?.how || "nothing"} in ${r.steps.studio.s} s (${r.steps.studio.url})`);
+  check(`4. no sign-in asked on the way (${asked} dialogs)`, asked === 0);
+  if (came?.how === "viewer") {
+    // Its way to a copy: Open in Brickworks, a whole new start of the studio.
+    // Build it opens its step player over the whole window, the viewer's bar under it: closed first, as a
+    // person closes it to find the way to a copy (each press counted).
+    const tap = phone ? (at) => page.touchscreen.tap(at.x, at.y) : (at) => page.mouse.click(at.x, at.y);
+    const t2 = Date.now();
+    let going = false;
+    for (let attempt = 0; attempt < 3 && !going; attempt++) {
+      const named = await controlsWith(page, ["view_copy", "build_close"], 30000, { any: true });
+      if (named.build_close) {
+        await clickStill(page, "build_close", { seconds: 20, optional: true, after: 1500, act: tap });
+        pressed("the step player's Close");
+        continue;
+      }
+      if (!named.view_copy) break;
+      await clickStill(page, "view_copy", { seconds: 30, optional: true, after: 400, act: tap });
+      pressed("the viewer's Open in Brickworks");
+      going = Boolean(await until(page, () => /copy=/.test(location.search) || (window.brickworksShare || {}).copying || null, 20));
+    }
+    const made = await until(page, () => (window.brickworksShare || {}).copied?.made || null, 240);
+    r.steps.copy_from_viewer_s = seconds(Date.now() - t2);
+    await page.waitForTimeout(1500);
+    await shot(page, "studio-copy");
+    console.log(`  --    the copy, from the viewer: ${made ? `"${made}"` : "none"} in ${r.steps.copy_from_viewer_s} s more`);
+  }
+  const copied = await until(page, () => (window.brickworksShare || {}).copied?.made ? window.brickworksShare : null, 30);
+  r.steps.copy_s = seconds(Date.now() - t1);
+  r.presses_to_copy = r.presses.length;
+  // Ready to change: the copy's first acts in sight (a bar of the frame at a desk, a line of the strip on a
+  // phone), pictured as the person sees the studio say what to do.
+  const ready = await until(page, () => (window.brickworksShare || {}).acts?.in_sight || null, 20);
+  r.steps.ready_s = seconds(Date.now() - t1);
+  await page.waitForTimeout(800);
+  await shot(page, ready ? "studio-ready" : "studio-no-acts");
+  const studio = await page.evaluate(() => ({ said: (window.brickworksState || {}).said || "", acts: (window.brickworksShare || {}).acts || {},
+    title: (window.brickworksShare || {}).title, from: (window.brickworksShare || {}).copied?.from,
+    account: (window.brickworksAccount || {}).state, url: location.pathname + location.search })).catch(() => ({}));
+  r.steps.studio_said = studio;
+  console.log(`  --    it says: "${studio.said}"; its acts: ${JSON.stringify(studio.acts?.acts || [])} "${studio.acts?.words || ""}"`);
+  check(`4. their own copy on the plate, "${copied?.title}", credited to the link (${copied?.copied?.from})`,
+    Boolean(copied) && copied.copied.from === id);
+  judge(`4. in ${r.presses.length} presses from the chat (at most 2), ${r.steps.copy_s} s from the page's act`, r.presses.length <= 2);
+  judge(`4. one line says what to do with it ("${studio.acts?.words || studio.said}")`, Boolean(studio.acts?.in_sight));
+
+  // 5. One part changed: Recolour a part, then a part painted.
+  const press = (name, limit = 30) => clickStill(page, name, { seconds: limit, optional: true, after: 500,
+    act: phone ? (at) => page.touchscreen.tap(at.x, at.y) : (at) => page.mouse.click(at.x, at.y) });
+  const history0 = await page.evaluate(() => ((window.brickworksState || {}).history || [0])[0]);
+  const t3 = Date.now();
+  if (await press("first_recolour")) pressed("Recolour a part");
+  await page.waitForTimeout(800);
+  if (phone) {
+    // The colours' sheet: a colour that is not the part's own, then Done, so the model is in sight.
+    const swatch = await until(page, () => Object.keys(window.brickworksControls || {}).find((k) => /^phone_swatch_\d+$/.test(k)) || null, 10);
+    if (swatch && await press("phone_swatch_4", 5)) pressed("a colour");
+    if (await press("phone_sheet_colours_done", 5)) pressed("Done");
+  }
+  await page.evaluate(() => { window.brickworksLayout = null; window.brickworksAskLayout = true; }).catch(() => {});
+  const layout = await until(page, () => window.brickworksLayout || null, 15);
+  const box = await page.evaluate(() => {
+    const c = document.querySelector("canvas");
+    const b = c ? c.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+    return { x: b.left, y: b.top, w: b.width, h: b.height };
+  });
+  const spots = (layout?.targets || []).map((t) => ({ x: t.x, y: t.y }));
+  for (const [fx, fy] of [[0.5, 0.5], [0.55, 0.45], [0.45, 0.55], [0.5, 0.4]]) spots.push({ x: box.x + box.w * fx, y: box.y + box.h * fy });
+  let changed = false;
+  for (const at of spots.slice(0, 8)) {
+    if (phone) await page.touchscreen.tap(at.x, at.y);
+    else await page.mouse.click(at.x, at.y);
+    pressed("a part of the model");
+    await page.waitForTimeout(1200);
+    if (((await page.evaluate(() => (window.brickworksState || {}).history || [0]))[0]) > history0) {
+      changed = true;
+      break;
+    }
+  }
+  r.steps.change = { changed, s: seconds(Date.now() - t3), presses: r.presses.length - r.presses_to_copy };
+  await shot(page, "changed");
+  check(`5. one part changed (${r.steps.change.presses} presses, ${r.steps.change.s} s)`, changed);
+
+  // 6. Kept: by the studio at the pause (a person stops and looks), else by Save.
+  const writes0 = await page.evaluate(() => JSON.parse(localStorage.getItem("rf.writes") || "[]").length);
+  const t4 = Date.now();
+  const keptBy = await until(page, (k) => {
+    const all = JSON.parse(localStorage.getItem("rf.writes") || "[]");
+    return all.slice(k).find((p) => /\/models\//.test(p)) || null;
+  }, 25, writes0);
+  let kept = Boolean(keptBy);
+  r.steps.keep = { by: kept ? "the studio, at the pause" : "", s: seconds(Date.now() - t4) };
+  if (!kept) {
+    if (phone) {
+      if (await press("phone_more")) pressed("More");
+      if (await press("phone_quick_save")) pressed("Save");
+    } else if (await press("save")) {
+      pressed("Save");
+    }
+    kept = Boolean(await until(page, (k) => JSON.parse(localStorage.getItem("rf.writes") || "[]").slice(k)
+      .find((p) => /\/models\//.test(p)) || null, 30, writes0));
+    r.steps.keep = { by: kept ? "the person's Save" : "nothing", s: seconds(Date.now() - t4) };
+  }
+  const keptSaid = await page.evaluate(() => ({ said: (window.brickworksState || {}).said || "", title: (window.brickworksShare || {}).title }));
+  r.steps.keep.said = keptSaid.said;
+  await shot(page, "kept");
+  console.log(`  --    kept by ${r.steps.keep.by}: "${keptSaid.said}"`);
+  check(`6. the changed copy kept (${r.steps.keep.by}, ${r.steps.keep.s} s)`, kept);
+  judge("6. ...by the studio, with no press", r.steps.keep.by === "the studio, at the pause");
+
+  // 7. Shared: their own link.
+  const t5 = Date.now();
+  const before7 = r.presses.length;
+  if (await press(phone ? "phone_share" : "tool_share")) pressed("Share");
+  const panel = await until(page, (orig) => {
+    const p = (window.brickworksShare || {}).panel || {};
+    return p.state === "published" && /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.id !== orig ? p : null;
+  }, 90, id);
+  r.steps.share = { url: panel?.url || "", id: panel?.id || "", s: seconds(Date.now() - t5), presses: r.presses.length - before7,
+    remixed_from: panel?.remixed_from || "" };
+  await page.waitForTimeout(1500);
+  await shot(page, "shared");
+  check(`7. their own link in ${r.steps.share.presses} press (${panel?.url || "none"}, ${r.steps.share.s} s)`, Boolean(panel));
+  if (panel) {
+    const theirs = await fetch(`${site}/m/${panel.id}?fresh=${Date.now()}`, { headers }).then((x) => x.text()).catch(() => "");
+    const from = (/<p class="from">([\s\S]*?)<\/p>/.exec(theirs) || [])[1] || "";
+    r.steps.share.credit = from.replace(/<[^>]+>/g, "").trim();
+    r.steps.share.credit_links = /href="[^"]*\/m\/[A-Za-z0-9]{10}"/.test(from) ? (/href="([^"]*\/m\/[A-Za-z0-9]{10})"/.exec(from) || [])[1] : "";
+    console.log(`  --    their page's credit: "${r.steps.share.credit}" (${r.steps.share.credit_links || "no link"})`);
+    // A link made with no account names nobody; and a page never shows another's unlisted link (a remix listed
+    // in the gallery would publish it): the credit says it came from a model shared by link (directory_model).
+    check(`7. their page credits the original, naming nobody ("${r.steps.share.credit}")`, Boolean(from) && !/, by /.test(r.steps.share.credit));
+    check(`7. ...and publishes no unlisted link of another's (${r.steps.share.credit_links || "none"})`, !r.steps.share.credit_links);
+    check(`7. their link is their own model, not the stranger's (${panel.id} from ${panel.remixed_from})`,
+      panel.id !== id && panel.remixed_from === id);
+    if (!phone) {
+      const look = await context.newPage();
+      await look.goto(`${site}/m/${panel.id}`, { waitUntil: "load", timeout: 120000 }).catch(() => {});
+      await look.waitForTimeout(2500);
+      await shot(look, "their-page");
+      await look.close();
+    }
+  }
+  r.presses_total = r.presses.length;
+  r.s_total = seconds(Date.now() - t0);
+  judge(`7. ${r.presses.length} presses from the chat to their own link (at most 7): ${r.presses.join(" > ")}`, r.presses.length <= 7);
+
+  // 8. Counted: the beacons, the last as the tab is left.
+  await page.evaluate(() => dispatchEvent(new Event("pagehide"))).catch(() => {});
+  await page.waitForTimeout(2500);
+  const told = await page.evaluate(() => JSON.parse(localStorage.getItem("rf.beacons") || "[]")).catch(() => []);
+  for (const body of told) {
+    try { beacons.push(JSON.parse(body)); } catch { beacons.push({ unread: String(body).slice(0, 80) }); }
+  }
+  const events = [];
+  for (const b of beacons) for (const e of b.e || []) events.push(`${e[0]}:${e[1]}:${e[2]}`);
+  const landing = beacons.find((b) => b.about?.landing)?.about || {};
+  r.events = [...new Set(events)];
+  r.landing = { landing: landing.landing, channel: landing.channel, source: landing.source };
+  r.errors = errors.slice(0, 5);
+  console.log(`  --    ${beacons.length} beacons (${told.length} kept in the page, ${sent.read} reached its network); landing ${JSON.stringify(r.landing)}; events: ${r.events.filter((e) => !/:load:|:frame|:control/.test(e)).join(", ")}`);
+  const has = (name) => r.events.includes(name);
+  const wanted = ["site:view:/m/:id", "site:act:model.make_own", "studio:act:studio.copy_opened", "studio:act:studio.copy_changed",
+    "studio:act:studio.copy_kept", "studio:act:studio.copy_shared"];
+  for (const name of wanted) judge(`8. counted: ${name}`, has(name));
+  await context.close().catch(() => {});
+}
+
+try {
+  for (const side of SIDES) {
+    try {
+      await recipient(side);
+    } catch (e) {
+      check(`${side}: ${String(e).split("\n")[0]}`, false);
+    }
+  }
+} finally {
+  await desk?.close().catch(() => {});
+  await webkit?.close().catch(() => {});
+  if (tls) {
+    tls.server.close();
+    rmSync(tls.dir, { recursive: true, force: true });
+  }
+}
+results.load = `${loadavg()[0].toFixed(0)} on ${cpus().length} cores`;
+writeFileSync(path.join(out, "results.json"), `${JSON.stringify(results, null, 1)}\n`);
+for (const [side, r] of Object.entries(results.sides)) {
+  console.log(`${side}: ${r.presses_to_copy} presses to the copy, ${r.presses_total} to their own link; page ${r.steps.page?.picture_ms} ms, `
+    + `copy ${r.steps.copy_s} s, ready ${r.steps.ready_s} s, turning ${r.steps.page?.turning_ms} ms, change ${r.steps.change?.s} s, kept ${r.steps.keep?.by} ${r.steps.keep?.s} s, share ${r.steps.share?.s} s`);
+}
+console.log(failed ? `${failed} FAILED` : "recipient_flow: from the chat to their own link");
+process.exit(failed ? 1 : 0);

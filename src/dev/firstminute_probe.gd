@@ -16,7 +16,8 @@
 ## that person.
 ##
 ## Each act does what it says: Recolour a part takes the Paint tool, and a
-## click on the model then paints a part; Add a part opens the parts with
+## click on the model then paints a part, a change the studio keeps in the
+## copy at the next pause with no Save (loop2); Add a part opens the parts with
 ## the search ready; Build it plays the timeline from its first step. Each
 ## act's press puts the line away, as does a first change made by hand (a
 ## part put down) and Escape, and a person offered it once is never offered
@@ -155,6 +156,25 @@ func _run() -> void:
 		"a click on the model then paints a part (%d to undo, %d before)" % [
 			(_main.get("_builder") as Builder).history_depth(), history])
 	_save("3_recoloured.png")
+
+	print("\nthe change kept at a pause, with no Save (loop2)")
+	# The copy is the studio's own save, so the studio keeps a change to it at
+	# a pause as it keeps a build it named itself (KeepByName.adopt): before,
+	# it sat with an unsaved dot until a Save nobody pressed. A probe's run
+	# keeps only when it says so (Main.keep_for_probe).
+	_main.set("keep_for_probe", true)
+	var keeper: Node = _main.get("_keep_by_name")
+	var again: int = int(keeper.get("kept_again_count"))
+	var waited: float = 0.0
+	while int(keeper.get("kept_again_count")) == again and waited < KeepByName.STILL_S + 10.0:
+		await create_timer(0.5).timeout
+		waited += 0.5
+	_ok(int(keeper.get("kept_again_count")) > again and not store.has_unsaved_work() and store.title == kept
+		and _saved_like() == [kept], "the painted copy kept as “%s” %.0f s after the change, nothing left unsaved, no new file: %s"
+		% [kept, waited, _saved_like()])
+	_ok(FileAccess.get_file_as_string(ModelStore.saved_path(kept)).contains("\n1 22 "),
+		"...its file holds the part in its new colour")
+	_main.set("keep_for_probe", false)
 	(_main.get("_verbs") as EditVerbs).set_mode("select")
 
 	print("\nAdd a part")
