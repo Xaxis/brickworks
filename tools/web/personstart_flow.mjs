@@ -1,0 +1,247 @@
+// A person's start (nullfn, 2026-12-12): the studio started as a person's
+// browser starts it, not as a check's.
+//
+// Main._start_wanted and _start_needs_code read navigator.webdriver: a
+// browser a check drives opens /app on the example car and waits for the
+// late code (index.code.bin) before the studio is made; a person's opens
+// Welcome back over the model they had, and the late code comes when it
+// comes. Every release check started the first way, and rel-m463 (and
+// rel-m462 after the rollback) stopped on the owner's loading screen,
+// signed in, with "RuntimeError: null function", in a start no check made.
+// This flow makes the person's: navigator.webdriver false (Chromium's
+// AutomationControlled off), the page's counting told No, so nothing is
+// counted.
+//
+//   1. A returning person, signed out: two visits in one browser. The studio
+//      comes up with no page error, without waiting for the late code (no
+//      boot mark "code"), and the late code is written on its own after.
+//   2. A returning beta tester with models kept with their account (a
+//      throwaway account, deleted at the end; the owner's is a tester):
+//      two visits. Welcome back comes up with Continue drawn from the kept
+//      models, the newest opened under the loading screen, with no page
+//      error and no wait for the late code.
+//   3. The page's answer to an engine that traps (src/boot/shell.html): a
+//      trap told on that page (a WebAssembly.RuntimeError, as the engine
+//      throws one) puts the loading screen back with "Brickworks stopped",
+//      Reload and Start without reopening your last model; the report it
+//      sends (POST /api/plans?op=crash, answered here, never stored) carries
+//      the error, the engine's lines, the build, the browser and its GPU,
+//      and no address or token; Start without reopening opens a new tab's
+//      session on an empty baseplate, with no page error.
+//
+//   set -a; . ./.env; set +a
+//   BW_BYPASS=$VERCEL_BYPASS node tools/web/personstart_flow.mjs --url=<preview or relay> --out=DIR [--parts=2]
+//
+// --parts=1,2 runs only those parts. On brickworks.diy only part 1 runs (the
+// live canary's personstart_live): no account is made there.
+import { launch, START_MS } from "./browser.mjs";
+import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import path from "node:path";
+
+const args = Object.fromEntries(process.argv.slice(2).map((a) => {
+  const [k, ...rest] = a.replace(/^--/, "").split("=");
+  return [k, rest.join("=") || true];
+}));
+const site = String(args.url || "http://127.0.0.1:14261").replace(/\/+$/, "").replace(/\/app$/, "");
+const out = path.resolve(String(args.out || "shots/personstart"));
+mkdirSync(out, { recursive: true });
+const parts = new Set(String(args.parts || "1,2,3").split(",").map(Number));
+if (/(^|\.)brickworks\.diy$/i.test(new URL(site).hostname) && [...parts].some((n) => n !== 1)) {
+  throw new Error("personstart_flow: on brickworks.diy only --parts=1 (signed out, no account made)");
+}
+const bypass = String(args.bypass || process.env.BW_BYPASS || "");
+const headers = bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
+const MODELS = ["comments_v1.ldr", "share_steps_300.ldr", "share_steps_1000.ldr"]
+  .map((name) => [name.replace(/\.ldr$/, ""), readFileSync(new URL(`../../tests/fixtures/flow_models/${name}`, import.meta.url), "utf8")]);
+const t0 = Date.now();
+
+let failed = 0;
+const check = (what, ok, detail = "") => {
+  console.log(`  ${ok ? "ok  " : "FAIL"}  ${what}${detail ? ` (${detail})` : ""}  [${Math.round((Date.now() - t0) / 1000)}s]`);
+  if (!ok) failed += 1;
+  return ok;
+};
+
+async function api(pathname, { method = "GET", token, body } = {}) {
+  const sent = { ...headers };
+  if (token) sent.authorization = `Bearer ${token}`;
+  if (body !== undefined) sent["content-type"] = "application/json";
+  const reply = await fetch(`${site}${pathname}`, { method, headers: sent, body: body === undefined ? undefined : JSON.stringify(body) });
+  return { status: reply.status, body: await reply.json().catch(() => ({})) };
+}
+
+// A person's browser: navigator.webdriver false.
+const browser = await launch({ signedOut: true, args: ["--disable-blink-features=AutomationControlled"] });
+
+/// A context as a person's, signed in as [kept] (a session) or nobody; the
+/// page's counting told No.
+async function personContext(width, height, kept = null) {
+  const context = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers });
+  await context.addInitScript(([name, value]) => {
+    try {
+      if (value && !localStorage.getItem(name)) localStorage.setItem(name, value);
+      localStorage.setItem("brickworks.counting", "no");
+    } catch {}
+  }, [STORAGE_KEY, kept ? JSON.stringify(kept) : ""]);
+  return context;
+}
+
+/// The page's errors, kept by [who] (console_<who>.txt holds everything it said).
+function listen(page, who) {
+  const errors = [];
+  const said = [];
+  page.on("pageerror", (e) => { errors.push(String(e).slice(0, 240)); said.push(`PAGEERROR ${String(e && e.stack || e)}`); });
+  page.on("crash", () => { errors.push("the page crashed"); said.push("PAGE CRASH"); });
+  page.on("console", (m) => said.push(`${m.type()} ${m.text()}`));
+  page.on("close", () => writeFileSync(path.join(out, `console_${who}.txt`), said.join("\n")));
+  return { errors, keep: () => writeFileSync(path.join(out, `console_${who}.txt`), said.join("\n")) };
+}
+
+const told = (page) => page.evaluate(() => ({
+  webdriver: navigator.webdriver,
+  boot: window.brickworksBoot || {},
+  code: (window.brickworksPacks || {}).code || null,
+  controls: Object.keys(window.brickworksControls || {}).length,
+  start: (window.brickworksState || {}).studio_start || null,
+  bricks: (window.brickworksState || {}).bricks,
+})).catch(() => ({}));
+
+/// Up: the controls told and [settle] ms more, or the first page error.
+async function up(page, heard, settle = 15000) {
+  const end = Date.now() + START_MS;
+  let ready = 0;
+  for (;;) {
+    if (heard.errors.length) return false;
+    const n = (await told(page)).controls || 0;
+    if (n > 10 && !ready) ready = Date.now();
+    if (ready && Date.now() - ready > settle) return true;
+    if (Date.now() > end) return false;
+    await page.waitForTimeout(500);
+  }
+}
+
+async function visit(page, heard, label, address, { first = false, signedIn = false } = {}) {
+  console.log(`\n== ${label}`);
+  try {
+    if (first) await page.goto(address, { waitUntil: "domcontentloaded", timeout: 180000 });
+    else await page.reload({ waitUntil: "domcontentloaded", timeout: 180000 });
+  } catch (trouble) {
+    console.log(`  (load: ${String(trouble).split("\n")[0]})`);
+  }
+  const came = await up(page, heard, signedIn ? 25000 : 15000);
+  const now = await told(page);
+  await page.screenshot({ path: path.join(out, `${label.replace(/\W+/g, "_")}.png`), timeout: 60000 }).catch(() => {});
+  check(`${label}: the studio came up as a person's (navigator.webdriver ${now.webdriver})`, came && now.webdriver === false,
+    heard.errors[0] || "");
+  check(`${label}: no page error`, heard.errors.length === 0, heard.errors.join(" | "));
+  check(`${label}: the start did not wait for the late code (no boot mark "code")`, !("code" in (now.boot || {})),
+    Object.keys(now.boot || {}).join(" "));
+  return now;
+}
+
+const email = `delivered+bw-personstart-${randomBytes(4).toString("hex")}@resend.dev`;
+let account = null;
+try {
+  if (parts.has(1)) {
+    const context = await personContext(1440, 900);
+    const page = await context.newPage();
+    const heard = listen(page, "signed_out");
+    await visit(page, heard, "signed out, first visit", `${site}/app`, { first: true });
+    const back = await visit(page, heard, "signed out, back again", `${site}/app`);
+    // The late code written on its own once the studio is up.
+    let code = back.code;
+    for (let k = 0; k < 120 && !(code && code.written); k++) {
+      await page.waitForTimeout(500);
+      code = (await told(page)).code;
+    }
+    check("signed out: the late code came on its own after the start", Boolean(code && code.written), JSON.stringify(code));
+    heard.keep();
+    await context.close();
+  }
+  if (parts.has(2) || parts.has(3)) {
+    account = await mintSession(email);
+    const joined = await api("/api/plans?op=beta_join", { method: "POST", token: account.access_token, body: { via: "app" } });
+    check("a returning beta tester (a throwaway account joins the beta)", joined.status === 200 && joined.body.tester === true,
+      `${joined.status}`);
+    for (const [name, text] of MODELS) {
+      const kept = await api("/api/models", { method: "POST", token: account.access_token,
+        body: { name: `personstart ${name}`, base: 0, model: gzipSync(Buffer.from(text, "utf8")).toString("base64") } });
+      check(`their model ${name} kept with their account`, kept.status === 200, `${kept.status}`);
+    }
+    const context = await personContext(1440, 900, account.kept);
+    const page = await context.newPage();
+    const heard = listen(page, "tester");
+    if (parts.has(2)) {
+      for (const [n, label] of [[1, "a tester, first visit"], [2, "a tester, back again"]]) {
+        const now = await visit(page, heard, label, `${site}/app`, { first: n === 1, signedIn: true });
+        const start = now.start || {};
+        check(`${label}: Welcome back up, Continue drawn from their kept models`,
+          start.shown === true && Number(start.continue) >= 1 && start.title === "Welcome back",
+          `shown ${start.shown}, continue ${start.continue}, title ${start.title}`);
+        check(`${label}: their newest model opened under the loading screen`, Number(now.bricks) > 0, `${now.bricks} parts`);
+      }
+    } else {
+      await visit(page, heard, "a tester's visit", `${site}/app`, { first: true, signedIn: true });
+    }
+    if (parts.has(3)) {
+      console.log("\n== the engine traps");
+      // The report answered here: nothing is stored.
+      let report = null;
+      await page.route("**/api/plans?op=crash", async (route) => {
+        report = JSON.parse(route.request().postData() || "{}");
+        await route.fulfill({ status: 200, contentType: "application/json", body: '{"id":0}' });
+      });
+      await page.evaluate(() => {
+        localStorage.setItem("brickworks.crash.check", "1");
+        window.dispatchEvent(new ErrorEvent("error", { message: "Uncaught RuntimeError: null function",
+          error: new WebAssembly.RuntimeError("null function") }));
+      });
+      await page.waitForTimeout(2500);
+      const screen = await page.evaluate(() => {
+        const shown = (id) => { const el = document.getElementById(id); return Boolean(el && el.offsetParent !== null); };
+        return { back: !document.getElementById("boot").classList.contains("done"),
+          note: document.getElementById("note").textContent, reload: shown("trap_reload"), safe: shown("trap_safe"),
+          safeWords: (document.getElementById("trap_safe") || {}).textContent || "", sent: window.brickworksCrashSent };
+      });
+      await page.screenshot({ path: path.join(out, "trapped.png"), timeout: 60000 }).catch(() => {});
+      check("trapped: the loading screen is back and says Brickworks stopped", screen.back && /Brickworks stopped/.test(screen.note),
+        screen.note);
+      check("trapped: Reload and Start without reopening your last model offered", screen.reload && screen.safe
+        && /without reopening your last model/.test(screen.safeWords), JSON.stringify(screen));
+      const body = JSON.stringify(report || {});
+      check("trapped: its report went, once", report !== null && screen.sent === 200, `sent ${screen.sent}`);
+      check("trapped: the report says the error, the engine's lines, the browser, its GPU and how far the start came",
+        report && /null function/.test(report.message) && Array.isArray(report.lines) && report.lines.length > 0
+          && /Chrome/.test(report.agent || "") && typeof report.gpu === "string" && report.stage === "up"
+          && report.details && typeof report.details.reached === "string",
+        report ? `${report.lines.length} lines, gpu "${String(report.gpu).slice(0, 60)}", build "${report.build}"` : "none");
+      check("trapped: the report holds no address and no token", !body.includes(email) && !/eyJ[A-Za-z0-9_-]{8,}/.test(body)
+        && !body.includes(account.kept.refresh_token));
+      await page.unroute("**/api/plans?op=crash");
+      // A new tab's session: nothing reopened.
+      const errorsBefore = heard.errors.length;
+      await page.click("#trap_safe");
+      await page.waitForLoadState("domcontentloaded").catch(() => {});
+      const fresh = await up(page, heard, 12000);
+      const now = await told(page);
+      const at = new URL(page.url());
+      await page.screenshot({ path: path.join(out, "safe_start.png"), timeout: 60000 }).catch(() => {});
+      check("Start without reopening: a new tab's session (?new), the studio up, nothing reopened",
+        fresh && at.searchParams.has("new") === false && Number(now.bricks) === 0,
+        `${at.pathname}${at.search}, ${now.bricks} parts`);
+      check("Start without reopening: no page error", heard.errors.length === errorsBefore, heard.errors.slice(errorsBefore).join(" | "));
+    }
+    heard.keep();
+    await context.close();
+  }
+} catch (trouble) {
+  check(`the flow ran to its end`, false, String(trouble).split("\n")[0]);
+} finally {
+  await browser.close().catch(() => {});
+  if (account) check("the throwaway account deleted", await deleteAccount(email).catch(() => false));
+}
+console.log(`\npersonstart: ${failed} FAIL  [${Math.round((Date.now() - t0) / 1000)}s]`);
+process.exit(failed ? 1 : 0);
