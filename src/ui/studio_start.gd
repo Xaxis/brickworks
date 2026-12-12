@@ -373,6 +373,7 @@ func open(saved: Array, bringing: bool = false) -> void:
 	shown_ms = Time.get_ticks_msec()
 	filled_ms = -1
 	visible = true
+	_begin_grace()
 	# Over whatever was laid out after it (a phone's bars).
 	move_to_front()
 	_bringing = bringing
@@ -580,9 +581,57 @@ func is_open() -> bool:
 	return visible
 
 
+## It comes up once the account has answered, seconds into the visit and at
+## no press of the person's (BwDialog.unasked): for its first moment its
+## ground takes no press, so the pointer's hover stays with what is under it,
+## and a press beside the card is the person going on with the studio: this
+## goes, and the press does what it does (Share pressed as it came up only
+## put it away, and opened nothing).
+func _begin_grace() -> void:
+	_grace_n += 1
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_tree().create_timer(BwDialog.UNASKED_GRACE_MS / 1000.0, true, false, true).timeout.connect(
+		_end_grace.bind(_grace_n))
+
+
+func _end_grace(showing: int) -> void:
+	while is_inside_tree() and showing == _grace_n and visible and Input.get_mouse_button_mask() != 0:
+		await get_tree().process_frame
+	if not is_inside_tree() or showing != _grace_n:
+		return
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+## Whether a press beside the card goes on to the studio now (its first moment).
+func lets_presses_through() -> bool:
+	return visible and _scrim.mouse_filter == Control.MOUSE_FILTER_IGNORE
+
+
+var _grace_n: int = 0
+
+
+## A press at [param at] (the window's) beside the card in its first moment:
+## the person going on with the studio, as a shortcut is.
+func _pressed_beside(at: Vector2) -> void:
+	var place: Transform2D = _card.get_global_transform_with_canvas()
+	if not Rect2(place.origin, _card.size * place.get_scale()).has_point(at):
+		close("closed")
+
+
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if lets_presses_through():
+		var press: InputEventMouseButton = event as InputEventMouseButton
+		var touch: InputEventScreenTouch = event as InputEventScreenTouch
+		if press != null and press.pressed:
+			_pressed_beside(press.position)
+			return
+		if touch != null and touch.pressed:
+			_pressed_beside(touch.position)
+			return
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
