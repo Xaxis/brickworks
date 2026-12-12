@@ -160,7 +160,15 @@ func _run() -> void:
 		% [guide.is_running(), guide.lesson])
 	_check(hushed, "(c) ...its answers show no tooltip as the card comes (Keep building's \"%s\")"
 		% (keep.tooltip_text if keep != null else "-"))
+	# 700 ms from when the card's answers came (FirstBuild._answers_at), not
+	# from when the probe saw the lesson turn: on a loaded box the card's next
+	# follow, which shows them, came a frame (a second) later, and a fixed
+	# 0.7 s wait read them unsettled (personfixB, 2 of 6 runs at load 130).
 	await get_tree_timer(0.7)
+	for _n: int in 600:
+		if Time.get_ticks_msec() - int(guide.get("_answers_at")) >= 700:
+			break
+		await process_frame
 	_check(guide.has_method("_answers_settled") and bool(guide.call("_answers_settled"))
 		and guide.controls_by_name().has("first_build_share"),
 		"(c) ...600 ms on, its answers take a press: %s" % [guide.controls_by_name().keys()])
