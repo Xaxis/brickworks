@@ -35,7 +35,7 @@
 // Skip, and its "the card goes with the first brick" was its own press. Not a check: the record.
 //
 // Exits 1 on any FAIL.
-import { framesDrawn, launch } from "./browser.mjs";
+import { caughtUp, framesDrawn, launch } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 import { cpus, loadavg } from "node:os";
 import path from "node:path";
@@ -195,6 +195,9 @@ for (const spec of SIZES) {
     await v.context.close().catch(() => {});
     continue;
   }
+  // Once the drawing has caught up (caughtUp): three frames after the door was told, the picture was the
+  // plate from before the Welcome had faded in, on every run and every release (rel-m467's 01_welcome).
+  await caughtUp(v.page);
   await v.shot("welcome");
   await v.press("welcome_guide");
   const first = await v.until(v.guide, (g) => g.step === 1 && g.glow && g.glow.w > 0 && g.card && g.card.w > 0, 60);
