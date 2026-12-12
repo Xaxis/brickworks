@@ -100,6 +100,12 @@ const summary = { url, mbps };
     summary.welcome = welcome && { at: Math.round(welcome.now), code: welcome.code, boot: welcome.boot };
     check(up, `the Welcome is told to a stranger (${up ? `${(welcome.now / 1000).toFixed(1)} s` : "never"})`);
     check(early, `it came before the late code was written in (code: ${JSON.stringify(welcome && welcome.code)})`);
+    // Whatever the line and the box's load, the start never took the late code
+    // at once (brickworksCodeNow sets its "now"): the elements table rides in
+    // it, and an Inventory lot made at the start that asked for its number
+    // pulled it in before the Welcome (speed3's try, speed4).
+    check(up && !(welcome.code && welcome.code.now),
+      `nothing before the Welcome brought the late code at once (${welcome && welcome.code && welcome.code.now ? `at ${Math.round(welcome.code.now)} ms` : "no brickworksCodeNow"})`);
     await page.screenshot({ path: join(out, "welcome.png") }).catch(() => {});
     if (up) {
       // The key goes to the canvas, which takes the focus as the studio comes up.
@@ -158,10 +164,19 @@ const summary = { url, mbps };
     check(up && !(welcome.code && welcome.code.written),
       `parts: a second stranger's Welcome, before the late code (${up ? `${(welcome.now / 1000).toFixed(1)} s` : "never"})`);
     if (up) {
+      // Its x puts it away, the bare baseplate behind it; a part put down as
+      // a person does (its tile, then the baseplate's middle), so there is a
+      // list; then P over the model.
       await clickStill(page, "welcome_close", { seconds: 30, optional: true });
       await page.waitForTimeout(800);
-      await page.keyboard.press("Escape");
+      await clickStill(page, "parts_tile_3004", { seconds: 30, optional: true });
+      await page.waitForTimeout(600);
       const view = await page.evaluate(() => (window.brickworksControls || {}).view || null);
+      if (view) await page.mouse.click(view.x, view.y);
+      await page.waitForTimeout(1500);
+      await page.keyboard.press("Escape");
+      const bricks = await page.evaluate(() => (window.brickworksState || {}).bricks ?? null).catch(() => null);
+      console.log(`  --    a part put down: ${bricks} on the baseplate`);
       const asked = await state(page);
       if (view) await page.mouse.move(view.x, view.y);
       await page.keyboard.press("p");
