@@ -356,18 +356,28 @@ func _the_studio() -> void:
 	renamed.text = "Probe Tower Two"
 	renamed.text_changed.emit(renamed.text)
 	await _settle()
+	_check(panel.controls_by_name().has("share_publish") and str(panel.page_state().get("primary", "")) == "Update the link",
+		"...renamed in Simple's few, Update the link the primary (\"%s\")" % panel.page_state().get("primary", ""))
 	await _press(panel.controls_by_name().get("share_publish"))
 	await _published(panel, fake, 4)
 	var put_away: Dictionary = _sent(fake, 3)
-	var want: Dictionary = from_full.duplicate(true)
+	# The name is the model's own title, so the model goes up under it: its
+	# title lines and the steps' head (whose fingerprint covers the title)
+	# follow the name; every part, every step and every value the form puts
+	# away are sent exactly as Full sent them.
+	var want: Dictionary = _nameless(from_full)
 	want.erase("note")
 	want["name"] = "Probe Tower Two"
+	var got: Dictionary = _nameless(put_away)
 	# Not empty: two bodies never sent are the same, and this passed so at
 	# 375 x 667 while Publish was tapped past the screen's foot.
-	_check(not put_away.is_empty() and JSON.stringify(put_away, "", true) == JSON.stringify(want, "", true),
-		"published from Simple's few, the values put away are sent as set: %s" % _said(put_away))
-	if JSON.stringify(put_away, "", true) != JSON.stringify(want, "", true):
-		print("       differs: %s" % _diff(put_away, want))
+	var title: String = str(put_away.get("model", "")).trim_prefix(LdrModel.bom()).get_slice("\n", 0).strip_edges()
+	_check(not put_away.is_empty() and title == "0 Probe Tower Two"
+		and JSON.stringify(got, "", true) == JSON.stringify(want, "", true),
+		"published from Simple's few, the values put away are sent as set, the model under its new name: %s"
+		% _said(put_away))
+	if JSON.stringify(got, "", true) != JSON.stringify(want, "", true):
+		print("       differs: %s" % _diff(got, want))
 
 	# -- (d) Ask the builders -----------------------------------------------------
 	print("\n(d) Ask the builders")
@@ -492,6 +502,27 @@ func _sent(fake: FakeShared, at: int) -> Dictionary:
 	if body.get("tested") is Dictionary:
 		(body["tested"] as Dictionary).erase("ms")
 	return body
+
+
+## [param body] with what its name makes of the model left out: the model's
+## lines that say the name (its title, its file's name) and the steps' head,
+## whose fingerprint covers the whole text, the title with it; and the tested
+## finding's fingerprint of that text. Its parts, its steps and every field
+## are kept, to be compared whole.
+func _nameless(body: Dictionary) -> Dictionary:
+	var out: Dictionary = body.duplicate(true)
+	var name: String = str(body.get("name", ""))
+	var kept := PackedStringArray()
+	for line: String in str(body.get("model", "")).split("\n"):
+		var trimmed: String = line.strip_edges()
+		if trimmed.begins_with("0 !BRICKWORKS PAGES ") \
+				or (trimmed.begins_with("0 ") and not name.is_empty() and trimmed.contains(name)):
+			continue
+		kept.append(line)
+	out["model"] = "\n".join(kept)
+	if out.get("tested") is Dictionary:
+		(out["tested"] as Dictionary).erase("model")
+	return out
 
 
 ## The fields two bodies differ in, a text's first differing line shown.
