@@ -128,6 +128,7 @@ func _initialize() -> void:
 	var printed: String = Booklet.html(document)
 	_check("and the booklet's parts list prints the element numbers",
 		printed.contains(">300121<") and printed.contains(">302426<"))
+	_late_table(world)
 
 	# LEGO's name for a colour, which is not LDraw's: the grey modern sets
 	# are built in is Light Bluish Grey to LDraw and BrickLink and Medium
@@ -166,6 +167,52 @@ func _initialize() -> void:
 	print("")
 	print("%d failed" % _failures if _failures else "the parts list adds up")
 	quit(1 if _failures else 0)
+
+
+## A library whose element table has not come yet, as the web's has not
+## before the code after the start (PartLibrary.elements_here, speed4).
+class LateLibrary extends PartLibrary:
+	var table_here: bool = false
+	## element_for asked while the table had not come.
+	var early_asks: int = 0
+
+	func elements_here() -> bool:
+		return table_here
+
+	func element_for(part_id: String, code: int) -> String:
+		if not table_here:
+			early_asks += 1
+		return super(part_id, code)
+
+
+## On the web the element table comes with the code after the start (speed4):
+## a parts list made at the start asks none of it, so the start never waits
+## for that code, and its lots read once the table is here have every number.
+## [param world] holds a red 2x4 (300121), a black 1x1 plate (302426) and a
+## light blue 2x4 (none).
+func _late_table(world: BrickWorld) -> void:
+	var late := LateLibrary.new()
+	var loaded: bool = late.load_catalogue()
+	_check("a second library for the late table", loaded)
+	if not loaded:
+		return
+	var early: Inventory = Inventory.of(world, late)
+	var listed: Inventory = Inventory.of(world, late)
+	_check("a list made before the element table came asks none of it (%d asks)" % late.early_asks,
+		late.early_asks == 0 and early.lot_count() == 3)
+	late.table_here = true
+	var found: Dictionary = {}
+	for lot: Inventory.Lot in early.lots:
+		found["%s/%d" % [lot.part_id, lot.color_code]] = lot.element
+	_check("read once the table has come, its lots have their numbers (%s)" % found,
+		str(found.get("3001/4", "")) == "300121" and str(found.get("3024/0", "")) == "302426"
+		and str(found.get("3001/9", "x")) == "")
+	var csv: String = listed.to_csv()
+	_check("and its CSV, made from the same early list, carries them",
+		csv.contains(",300121,") and csv.contains(",302426,"))
+	_check("a list made after it came has its numbers at once",
+		Inventory.of(world, late).lots.any(func(lot: Inventory.Lot) -> bool:
+			return lot._asked_early == null and lot.element == "300121"))
 
 
 ## A hose laid along a bend is LDraw's segments, an end, rings and an end,

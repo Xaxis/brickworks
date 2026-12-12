@@ -16,7 +16,9 @@
 ## contours merged (fontTools, docs/APP_DESIGN_SYSTEM.md "Type"): a distance
 ## field drawn from a variable font's overlapping contours shows notches
 ## where two strokes cross (R, M, k, y), which the first pictures did. Each
-## a FontVariation in each theme, so a role names a weight, not a file.
+## cut to the characters the app shows (tools/web/inter_subset.py, from the
+## whole faces in tools/fonts/inter/). Each a FontVariation in each theme, so
+## a role names a weight, not a file.
 extends SceneTree
 
 ## The face for each weight, by its wght.

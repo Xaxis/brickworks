@@ -2043,6 +2043,7 @@
       "area": "pipeline",
       "tests": [
         "tests/test_engine_profile.py",
+        "tests/test_inter_subset.py",
         "tests/test_updates.py"
       ]
     },
@@ -2054,6 +2055,7 @@
       "area": "pipeline",
       "tests": [
         "tests/test_engine_profile.py",
+        "tests/test_inter_subset.py",
         "tests/test_updates.py"
       ]
     },
@@ -2065,6 +2067,7 @@
       "area": "pipeline",
       "tests": [
         "tests/test_engine_profile.py",
+        "tests/test_inter_subset.py",
         "tests/test_updates.py"
       ]
     },
