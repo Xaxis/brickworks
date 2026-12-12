@@ -33,6 +33,7 @@
 // (window.brickworksWakeTrace, Wake). A tap on Share opened nothing in 3 of
 // 14 runs at webkit_390 on a loaded box, and left no record of why (rel-m372).
 import { caughtUpPicture, clickStill, framesDrawn, launch, START_MS } from "./browser.mjs";
+import { fingersOf } from "./fingers.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -199,7 +200,27 @@ for (const way of WAYS) {
     // A phone's or a tablet's bar keeps the switch only where it leaves the name its room; otherwise Simple is
     // a tile of More (PhoneShell._share_top, _fill_tiles: phone_tile_simple_mode).
     let switched = await press("controls_simple", way.touch ? 15 : 60);
-    if (!switched && way.touch && await press("phone_more", 30)) switched = await press("phone_tile_simple_mode", 30);
+    if (!switched && way.touch && await press("phone_more", 30)) {
+      // More comes up at its half stop with Simple's tile under the list's foot (told clipped): a finger drags the
+      // list up by it first, on the list's own column, and taps it once the app tells it whole.
+      const finger = fingersOf(page, way.engine === "chromium" ? await page.context().newCDPSession(page) : null);
+      for (let n = 0; n < 4; n++) {
+        const at = await where("phone_tile_simple_mode", 15);
+        if (!at || !at.clipped || !at.list) break;
+        const list = at.list;
+        const from = { x: list.x, y: list.y + list.h * 0.3 };
+        const by = Math.min(at.y + at.h / 2 - (list.y + list.h / 2) + 16, list.h * 0.6);
+        await finger("touchStart", [from]);
+        for (let k = 1; k <= 10; k++) {
+          await finger("touchMove", [{ x: from.x, y: from.y - (by * k) / 10 }]);
+          await page.waitForTimeout(40);
+        }
+        await page.waitForTimeout(400);
+        await finger("touchEnd", []);
+        await page.waitForTimeout(800);
+      }
+      switched = await press("phone_tile_simple_mode", 30);
+    }
     const simple = await until(async () => (await state()).controls === "simple" && (await state()), 60);
     check(`Simple chosen by its switch on the top bar (pressed ${switched}), the model kept (${simple ? simple.bricks : 0} parts)`,
       switched && Boolean(simple && simple.bricks > 100));
