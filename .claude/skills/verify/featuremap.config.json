@@ -7064,14 +7064,14 @@
       "kind": "ui",
       "label": "open in brickworks for a stranger",
       "entry": "src/net/asked_copy.gd",
-      "reach": "https://brickworks.diy/m/<id> signed out: Open in Brickworks (/app?copy=<id>): that model on the baseplate behind the sign-in screen (Sign in to make it yours), never the example car; signed in by the code, by orangecheck through /profile?then=/app?copy=<id>, or in another tab, its copy saved in your models under its name, credited, framed; a reload or a second tab on the same link opens that copy, never a second",
+      "reach": "https://brickworks.diy/m/<id> signed out: Open in Brickworks (/app?copy=<id>): that model on the baseplate behind the sign-in screen (Sign in to make it yours), never the example car; signed in by the code, by orangecheck through /profile?then=/app?copy=<id>, or in another tab, its copy saved in your models as \"<its name>, my version\" (in your language), credited, framed; a reload, a second tab or the same link a day or a month later opens that copy, never a second (this browser's record, localStorage brickworks.copied, no time limit), and the link's page then offers Open your version (web/model-page.js offerYours); a link this browser's Share made (brickworks.shared) says Yours on its page with Open in the studio and Share it, and the studio opens that model for it, not a copy",
       "area": "web"
     },
     {
       "kind": "ui",
       "label": "a copy's first acts",
       "entry": "src/ui/first_acts.gd",
-      "reach": "a copy just made by Open in Brickworks: Recolour a part (the Paint tool), Add a part (the parts, search ready) and Build it (the timeline from step 1): at a desk a bar of the studio's frame at the head of the model's column, on a phone a line of the notices' strip; once a person on a device; gone at the first edit, Escape or ×",
+      "reach": "a copy just made by Open in Brickworks: Recolour a part (the Paint tool), Add a part (the parts, search ready) and Build it (the timeline from step 1): at a desk a bar of the studio's frame at the head of the model's column, on a phone a line of the notices' strip; once a person on a device; gone at the first edit, Escape or ×. For a copy of a link sent by link only: the first change kept, the bar says Your version of “<name>” with one primary, Send it back, which makes their link with no account (counted studio.copy_shared) and sends it (the phone's share sheet, or copied at a desk), then says the link with Send or Copy link; the studio's Share drops to secondary while it shows, one yellow on screen (PROBE_SIZE=1280x800 tools/probe.sh firstacts -- --pictures=DIR; PROBE_SIZE=390x844 -- --phone)",
       "area": "building"
     },
     {
@@ -8695,7 +8695,7 @@
       "kind": "cli",
       "label": "recipient browser flow",
       "entry": "tools/web/recipient_flow.mjs",
-      "reach": "heavy bash tools/web/recipient_run.sh PORT OUT [--sides=desk,phone] [--before]   (with .env sourced; a local relay of build/web whose links' account is a resend.dev throwaway: a stranger's link made with no account, its unfurl, the model page turning with Make your own version its one yellow, the copy in the studio, a part recoloured, kept at the pause, their own link; presses, seconds and the counter's acts model.make_own and studio.copy_opened/changed/kept/shared)",
+      "reach": "heavy bash tools/web/recipient_run.sh PORT OUT [--sides=desk,phone] [--before] [--back] [--scheme=dark]   (with .env sourced; a local relay of build/web whose links' account is a resend.dev throwaway: a stranger's link made with no account, its unfurl, the model page turning with Make your own version its one yellow, the copy in the studio, a part recoloured, kept at the pause, the copy named \"<name>, my version\", its bar's Send it back making and sending their own link in one press (a stand-in share sheet on the phone, the clipboard at a desk), their page saying Yours; presses, seconds and the counter's acts model.make_own and studio.copy_opened/changed/kept/shared; --back (uxaudit11): a day on in the same browser, the link's page offers Open your version and opens the copy they changed, never a second; Welcome back says nothing failed while signed out (unit C's uxaudit11 #2))",
       "area": "web"
     }
   ]

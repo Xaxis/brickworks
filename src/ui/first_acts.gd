@@ -25,6 +25,16 @@
 ## is offered to a person once ever on this device ([method offer] keeps who
 ## was offered, ShellPrefs "first_acts"), so a reload, a second copy or a
 ## second tab does not offer it again.
+##
+## And its second offer, Send it back ([method offer_back]; uxaudit11's
+## eleventh, loopfixA): once that first change to a copy of a link somebody
+## sent them is kept, the same bar says "Your version of “My first house”"
+## with one primary, Send it back. One press makes their link (no account
+## needed: Main._send_it_back, the Share panel's own publish, counted as
+## studio.copy_shared) and sends it: the phone's own share sheet, where the
+## chat they came from is one tap away, or the link copied at a desk. Then it
+## says the link, with Send (or Copy link) to send it again. Before, the bar
+## went at the first change and nothing invited the second turn.
 class_name FirstActs
 extends PanelContainer
 
@@ -49,8 +59,14 @@ const LEAST_WORDS := 96.0
 ## How many people this device remembers were offered it.
 const KEPT := 40
 
-## What each act does: a Callable of no arguments, set by Main.
+## What each act does: a Callable of no arguments, set by Main; "back" is
+## Send it back's.
 var acts: Dictionary = {}
+## Whether Send it back shows now, the screen's one primary: the studio's
+## Share steps down to secondary meanwhile and is yellow again once it goes
+## (one yellow on screen, the lead 12-12; Main._share_steps_down).
+signal sends_back(on: bool)
+var _sends: bool = false
 
 var _words: Label
 var _buttons: Dictionary = {}
@@ -59,6 +75,14 @@ var _row: HBoxContainer
 ## The room between the acts and × in a bar ([method as_bar]).
 var _gap: Control
 var _bar: bool = false
+## Which offer it shows: "acts" (the three first acts) or "back" (Send it
+## back, and the link it made).
+var _mode: String = "acts"
+## Send it back's one button, and where it stands: "offer", "making",
+## "made" (the link sent, or to send again: [member _url]) or "failed".
+var _back: Button
+var _back_state: String = ""
+var _url: String = ""
 
 
 func _ready() -> void:
@@ -89,6 +113,15 @@ func _ready() -> void:
 		button.pressed.connect(_do.bind(act))
 		_row.add_child(button)
 		_buttons[act] = button
+	# Send it back, the one primary of the second offer (the accent, as a
+	# panel's one way on is): hidden while the three acts show.
+	_back = Look.strip_button("Send it back", true)
+	_back.name = "first_back"
+	_back.tooltip_text = "Makes your version's own link, which anyone can open with no account, and sends it"
+	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_back.visible = false
+	_back.pressed.connect(_send)
+	_row.add_child(_back)
 	_gap = Control.new()
 	_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -128,6 +161,7 @@ func _lay() -> void:
 	for act: String in ACTS:
 		var button: Button = _buttons[act]
 		button.icon = StudioLook.icon(str(PICTURES[act]), 16.0, self) if _bar else null
+	_back.icon = StudioLook.icon("share", 16.0, self) if _bar else null
 	_fit()
 
 
@@ -138,10 +172,107 @@ func offer(name: String, person: String) -> bool:
 	if person.is_empty() or offered_before(person):
 		return false
 	_keep(person)
+	_show_mode("acts")
 	_words.text = tr("“%s” is yours to change:") % name
 	visible = true
 	_fit()
 	return true
+
+
+## Send it back, offered for the person's version of the link named
+## [param of] once its first change is kept: "Your version of “of”", and the
+## one primary that makes its link and sends it.
+func offer_back(of: String) -> void:
+	_show_mode("back")
+	# A press left making a link for a model another open took away.
+	BwSpinner.busy(_back, false)
+	_back_state = "offer"
+	_url = ""
+	_words.text = tr("Your version of “%s”") % of if not of.is_empty() else tr("Your version")
+	_back.text = "Send it back"
+	_back.tooltip_text = "Makes your version's own link, which anyone can open with no account, and sends it"
+	visible = true
+	_fit()
+
+
+## Send it back pressed: its link on its way.
+func sending() -> void:
+	_back_state = "making"
+	_words.text = tr("Making your version's link…")
+	BwSpinner.busy(_back, true)
+	_fit()
+
+
+## Its link [param url] made: sent by the phone's own share sheet when
+## [param sheet], else copied; said, with the button to send it again.
+func sent(url: String, sheet: bool) -> void:
+	BwSpinner.busy(_back, false)
+	_back_state = "made"
+	_url = url
+	_words.text = (tr("Your link: %s") if sheet else tr("Link copied: %s. Paste it to them.")) \
+		% url.trim_prefix("https://").trim_prefix("http://")
+	_back.text = "Send" if sheet else "Copy link"
+	_back.tooltip_text = "Opens your phone's share sheet with your link" if sheet \
+		else "Puts your link on the clipboard again"
+	_fit()
+
+
+## Its link not made: [param why] said, and the button opens Share, whose
+## panel says what to do (sign in, try again).
+func send_failed(why: String) -> void:
+	BwSpinner.busy(_back, false)
+	_back_state = "failed"
+	_words.text = why
+	_back.text = "Share…"
+	_back.tooltip_text = "Opens Share, which says what it needs"
+	_fit()
+
+
+func _show_mode(mode: String) -> void:
+	_mode = mode
+	for act: String in ACTS:
+		(_buttons[act] as Control).visible = mode == "acts"
+	_back.visible = mode == "back"
+	if mode != "back":
+		BwSpinner.busy(_back, false)
+		_back_state = ""
+	_tell_sends()
+
+
+func _tell_sends() -> void:
+	var on: bool = visible and _mode == "back"
+	if on != _sends:
+		_sends = on
+		sends_back.emit(on)
+
+
+func _send() -> void:
+	var done: Variant = acts.get("back")
+	if done is Callable and (done as Callable).is_valid():
+		(done as Callable).call()
+
+
+## The model was changed: the three first acts have done their work, and go;
+## or, where Send it back comes in their place once the change is kept
+## ([param back_coming]), stay till it does, so the bar is not taken away
+## from over the model and put back a moment later. Send it back stays: it
+## comes after a change.
+func changed(back_coming: bool = false) -> void:
+	if _mode == "acts" and not back_coming:
+		dismiss()
+
+
+## Which offer shows ("acts" or "back"), and Send it back's state and link.
+func mode() -> String:
+	return _mode if visible else ""
+
+
+func back_state() -> String:
+	return _back_state if visible and _mode == "back" else ""
+
+
+func link() -> String:
+	return _url
 
 
 ## Whether [param person] was offered it before on this device.
@@ -180,6 +311,8 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _bar:
 		_fit_words.call_deferred()
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_tell_sends()
 
 
 func _fit() -> void:
@@ -188,8 +321,9 @@ func _fit() -> void:
 	if _bar:
 		_fit_words.call_deferred()
 		return
-	# A phone held upright has room for the three acts and × alone.
-	_words.visible = get_viewport_rect().size.x >= NARROW and not (Phone.on() and not Phone.wide())
+	# A phone held upright has room for the three acts and × alone; Send it
+	# back's one button leaves its words the room, which they wrap in.
+	_words.visible = _mode == "back" or (get_viewport_rect().size.x >= NARROW and not (Phone.on() and not Phone.wide()))
 
 
 ## In a bar, the words as wide as they are where the column has the room,
@@ -204,8 +338,9 @@ func _fit_words() -> void:
 	if box != null:
 		room -= box.get_minimum_size().x
 	var gap: float = float(_row.get_theme_constant(&"separation"))
-	for act: String in ACTS:
-		room -= (_buttons[act] as Control).get_combined_minimum_size().x + gap
+	for button: Control in [_buttons["recolour"], _buttons["add"], _buttons["build"], _back]:
+		if button.visible:
+			room -= button.get_combined_minimum_size().x + gap
 	room -= _close.get_combined_minimum_size().x + gap
 	var font: Font = _words.get_theme_font(&"font")
 	var wide: float = ceilf(font.get_string_size(_words.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
@@ -228,6 +363,9 @@ func controls_by_name() -> Dictionary:
 	if not is_visible_in_tree():
 		return {}
 	var named: Dictionary = {"first_close": _close}
+	if _mode == "back":
+		named["first_back"] = _back
+		return named
 	for act: String in ACTS:
 		named["first_" + act] = _buttons[act]
 	return named
@@ -235,8 +373,11 @@ func controls_by_name() -> Dictionary:
 
 ## Offered ([code]shown[/code]); in sight ([code]in_sight[/code]: a line of a
 ## strip held down is offered and seen by nobody); and where: "bar" at a
-## desk, "strip" on a phone or a tablet.
+## desk, "strip" on a phone or a tablet. Which offer ([code]mode[/code]:
+## "acts" or "back"); Send it back's state ([code]back[/code]: offer,
+## making, made, failed), its button's words and the link it made.
 func page_state() -> Dictionary:
 	return {"shown": visible, "in_sight": is_visible_in_tree(), "where": "bar" if _bar else "strip",
-		"acts": ACTS.duplicate() if visible else [],
-		"words": _words.text if _words != null else ""}
+		"acts": ACTS.duplicate() if visible and _mode == "acts" else [],
+		"words": _words.text if _words != null else "", "mode": mode(), "back": back_state(),
+		"button": _back.text if _back != null and _mode == "back" else "", "link": _url}
