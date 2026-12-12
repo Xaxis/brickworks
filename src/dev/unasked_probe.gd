@@ -75,9 +75,11 @@ func _run() -> void:
 	await _settle()
 	var size: Vector2i = DisplayServer.window_get_size()
 	print("unasked: a %d x %d window" % [size.x, size.y])
+	# Far apart, so the view framing them puts each near the room's side,
+	# beside a question centred in the window (the model case presses one).
 	var text: String = "0 Two bricks\n0 Name: two.ldr\n0 Author: a builder\n1 4 %s 3001.dat\n1 1 %s 3001.dat\n" % [
-		LdrModel._line_numbers(Transform3D(Basis.IDENTITY, Vector3(-40, 24, 0))),
-		LdrModel._line_numbers(Transform3D(Basis.IDENTITY, Vector3(40, 24, 0)))]
+		LdrModel._line_numbers(Transform3D(Basis.IDENTITY, Vector3(-480, 24, 0))),
+		LdrModel._line_numbers(Transform3D(Basis.IDENTITY, Vector3(480, 24, 0)))]
 	if not await _open_file("two.ldr", text):
 		_finish()
 		return
@@ -311,7 +313,12 @@ func _model_case() -> void:
 	# selects it, so a miss under the question is the question's.
 	await _close_all()
 	builder.clear_selection()
+	# The part farthest from the window's middle, where a question stands.
+	var middle: float = root.get_visible_rect().size.x * 0.5
 	var brick: BrickWorld.Brick = world.bricks()[0]
+	for each: BrickWorld.Brick in world.bricks():
+		if absf(_part_point(each).x - middle) > absf(_part_point(brick).x - middle):
+			brick = each
 	await _rest_at(_part_point(brick))
 	await _press_here()
 	await _settle()
@@ -330,6 +337,13 @@ func _model_case() -> void:
 		var up: BwDialog = await _new_dialog(before)
 		if up == null:
 			_check("the newer save's question comes up", false)
+			return
+		# On its dim, never its face: a press on the face is the question's.
+		var face: Control = up.get_node(^"%Panel") as Control
+		var place: Transform2D = face.get_global_transform_with_canvas()
+		var faced: Rect2 = Rect2(place.origin, face.size * place.get_scale())
+		if faced.has_point(_resting):
+			_check("the part (%s) lies beside the question's face (%s)" % [_resting, faced], false)
 			return
 		var waited: int = await _press_after(up.shown_ms(), 0.45)
 		if waited >= BwDialog.UNASKED_GRACE_MS:
