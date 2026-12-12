@@ -1226,7 +1226,7 @@ run() {
   env $gap "${wait_env[@]}" "$H" $solo "${lock[@]}" timeout "$limit" node ${CMD[$name]} > "$S/${TAG}_$name.log" 2>&1
   local code=$?
   if [ "$code" = 124 ]; then
-    echo "$name exit=124 fails=$(( $(grep -c 'FAIL' "$S/${TAG}_$name.log") + 1 )) $(( $(date +%s) - t0 ))s :: FAIL stopped at its bound of ${limit}s: $(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-160)" >> "$S/$TAG.out"
+    echo "$name exit=124 fails=$(( $(grep -cE '^[[:space:]]*FAIL\b' "$S/${TAG}_$name.log") + 1 )) $(( $(date +%s) - t0 ))s :: FAIL stopped at its bound of ${limit}s: $(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-160)" >> "$S/$TAG.out"
     return
   fi
   # heavy --solo says the load it began at, after how long, and beside what.
@@ -1251,7 +1251,10 @@ run() {
   # non-zero with no FAIL line, proved nothing (said=0), never ran to its
   # end, printed a script error or ran out of disk. "exit=1 fails=0" was
   # read as 0 FAIL by a reader of fails= alone (12-07).
-  local fails; fails=$(grep -c 'FAIL' "$S/${TAG}_$name.log")
+  # Only a check's own FAIL lines count, never its summary: first_build_flow
+  # ends a pass with "first_build_flow: 0 FAIL", which a bare grep -c 'FAIL'
+  # counted as one, so a passing first_build held rel-m456 and rel-m458 (12-11).
+  local fails; fails=$(grep -cE '^[[:space:]]*FAIL\b' "$S/${TAG}_$name.log")
   if [ "$fails" = 0 ] && { [ "$code" != 0 ] || [ "$said" = 0 ] \
       || grep -qE 'NEVER RAN|printed a script error|Errno 28|No space left on device' "$S/${TAG}_$name.log"; }; then
     fails=1
