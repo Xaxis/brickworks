@@ -1110,7 +1110,9 @@ func _room_here() -> bool:
 
 
 func _room_made() -> void:
-	shell.app.call("_make_room", MODEL_NAME)
+	# Named in the person's language, and so on their link (uxaudit11 #7: a
+	# German guide built "My first house").
+	shell.app.call("_make_room", atr(MODEL_NAME))
 	_at = 0
 	_undo = 0
 	_saved = false

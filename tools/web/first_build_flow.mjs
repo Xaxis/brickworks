@@ -13,6 +13,9 @@
 //   ... --skip-at=1                            Skip pressed at part 1 instead, nothing down yet (uxaudit9 #1)
 //   ... --walk                                 first, uxaudit8's walk's own presses, for the record (below)
 //   ... --to-end                               also the whole house at 1440 dark to its Save card (uxaudit10 #1)
+//   ... --to-end --end-size=1024x768:light --lang=de   uxaudit11's German sharer: the house named in German, the
+//                                              keep's pause waited on the Save card, which only its own Save turns;
+//                                              Share it keeps the house saved, Copy link the panel's primary
 //
 // At each size, in a browser of its own with nothing kept:
 //   1. the welcome's first door: the card says "Part 1 of 8", its glow drawn on the plate;
@@ -53,6 +56,15 @@ const PARTS = Math.max(1, Math.min(6, Number(args.parts || 2)));
 // part 1, nothing down yet); by default after the --parts put down.
 const LOOP = args["skip-at"] ? Math.max(0, Math.min(6, Number(args["skip-at"]) - 1)) : PARTS;
 const NEXT_S = 10;
+// --lang=de: the person's language, as the site's links ask (?lang=); the guided house is named in it
+// (uxaudit11 #7: a German guide built "My first house", and its link said so).
+const LANG = /^(de|fr|es)$/.test(String(args.lang || "")) ? String(args.lang) : "";
+const HOUSE = { de: "Mein erstes Haus", fr: "Ma première maison", es: "Mi primera casa" }[LANG] || "My first house";
+// --end-size=1024x768:light: the size --to-end walks at (1440 x 900 dark by default).
+const [END_SIZE, END_THEME = "dark"] = String(args["end-size"] || "1440x900:dark").split(":");
+const [END_W, END_H] = END_SIZE.split("x").map(Number);
+// The studio keeps a person's build by its name after 12 s still (KeepByName.STILL_S), looking every 2 s.
+const KEEP_PAUSE_MS = 16000;
 
 let failed = 0;
 const t0 = Date.now();
@@ -65,14 +77,15 @@ function check(what, ok, detail = "") {
 const browser = await launch({ signedOut: true });
 
 // A first visit at [width] x [height] in [theme]: the studio up, the welcome's doors drawn.
-async function firstVisit(width, height, theme, tag) {
+// [lang]: the person's language (?lang=), "" for the browser's (English here).
+async function firstVisit(width, height, theme, tag, lang = "") {
   const context = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers,
     colorScheme: theme === "light" ? "light" : "dark" });
   await context.addInitScript((t) => { try { localStorage.setItem("brickworks.theme", t); } catch (e) { /* */ } }, theme);
   const page = await context.newPage();
   page.on("pageerror", (e) => console.log(`  [${tag}] pageerror ${String(e).slice(0, 160)}`));
   // A driven browser keeps the studio's first screen away unless the address asks (?start).
-  await page.goto(`${site}/app?start`, { waitUntil: "domcontentloaded", timeout: 180000 });
+  await page.goto(`${site}/app?start${lang ? `&lang=${lang}` : ""}`, { waitUntil: "domcontentloaded", timeout: 180000 });
   const controls = async () => (await page.evaluate(() => window.brickworksControls || {}).catch(() => ({}))) || {};
   const state = async () => (await page.evaluate(() => window.brickworksState || {}).catch(() => ({}))) || {};
   const guide = async () => (await state()).guide || {};
@@ -107,23 +120,27 @@ async function firstVisit(width, height, theme, tag) {
     await page.screenshot({ path: path.join(out, `${tag}_${String(n).padStart(2, "0")}_${what}.png`), timeout: 300000 }).catch(() => {});
   };
   const door = await where("welcome_guide", 300);
-  return { context, page, controls, state, guide, until, where, press, pressAt, shot, door };
+  return { context, page, controls, state, guide, until, where, press, pressAt, shot, door, lang };
 }
 
 // The hand ready for part [k]'s step as the card asks: the part from its tile, then white.
+// In another language (v.lang) the card's words are not read: the part and colour by the house's plan
+// (FirstBuild.HOUSE: four white 2 x 4 bricks, then four red 2 x 2 slopes).
 async function ready(v, k) {
   const g = await v.guide();
-  const want = /Slope/i.test(g.words || "") ? "3039" : "3001";
+  const roof = (g.step || k) > 4;
+  const want = (v.lang ? roof : /Slope/i.test(g.words || "")) ? "3039" : "3001";
   for (let tries = 0; tries < 4; tries++) {
     const now = await v.guide();
-    if (!/Parts|tile/i.test(now.words || "") || now.lesson !== "pick") break;
+    if ((!v.lang && !/Parts|tile/i.test(now.words || "")) || now.lesson !== "pick") break;
     await v.press(`parts_tile_${want}`, 10);
     await v.until(v.guide, (s) => s.lesson !== "pick", 6);
   }
   for (let tries = 0; tries < 3; tries++) {
     const now = await v.guide();
     if (now.lesson !== "colour") break;
-    await v.press(/red/i.test(now.words || "") ? "parts_hand_colour4" : "parts_hand_colour15", 10);
+    const red = v.lang ? (now.step || k) > 4 : /red/i.test(now.words || "");
+    await v.press(red ? "parts_hand_colour4" : "parts_hand_colour15", 10);
     await v.until(v.guide, (s) => s.lesson !== "colour", 6);
   }
   // Turned as the card asks, a press of R at a time (part 3 lies across): the hand put down unturned there was
@@ -299,10 +316,18 @@ for (const spec of SIZES) {
 // on its tab", a 10 px dot in the tab strip, with no button on the card. Asked: a Save on the card itself, its
 // press keeping the house, and within 10 s the end card's Share it. No check walked past part 6 before.
 if (args["to-end"]) {
-  console.log("\n== to the end: all eight parts and the Save card, 1440 x 900 dark");
-  const v = await firstVisit(1440, 900, "dark", "end_1440_dark");
+  console.log(`\n== to the end: all eight parts and the Save card, ${END_W} x ${END_H} ${END_THEME}${LANG ? `, ?lang=${LANG}` : ""}`);
+  const v = await firstVisit(END_W, END_H, END_THEME, `end_${END_W}_${END_THEME}${LANG ? `_${LANG}` : ""}`, LANG);
+  const tabTitle = async () => {
+    const tabs = (await v.state()).tabs || {};
+    return String((tabs.titles || [])[tabs.shown || 0] || "");
+  };
   if (check("end: the welcome offers Build your first model", Boolean(v.door)) && await v.press("welcome_guide")) {
     await v.until(v.guide, (g) => g.step === 1 && g.glow && g.glow.w > 0, 60);
+    // The house named in the person's language (uxaudit11 #7): its tab, and so its link.
+    const houseTab = await v.until(tabTitle, (t) => t === HOUSE, 10) || await tabTitle();
+    check(`end: the guide's house is named in the person's language: its tab says "${houseTab}" (want "${HOUSE}")`,
+      houseTab === HOUSE);
     const began = Date.now();
     let g = await v.guide();
     for (let tries = 0; tries < 60 && Date.now() - began < 480000 && g.step > 0 && g.lesson !== "save"; tries++) {
