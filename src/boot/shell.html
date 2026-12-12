@@ -297,9 +297,9 @@ html, body {
 /* Beside Reload when the engine stopped: Start without reopening your last
    model, the site's quiet button. */
 .again.quiet {
-	color: var(--ink, #f2efe6);
+	color: inherit;
 	background: transparent;
-	border-color: rgba(255, 255, 255, 0.28);
+	border-color: color-mix(in srgb, currentColor 35%, transparent);
 	box-shadow: none;
 }
 

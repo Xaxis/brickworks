@@ -164,8 +164,11 @@ try {
   if (parts.has(2) || parts.has(3)) {
     account = await mintSession(email);
     const joined = await api("/api/plans?op=beta_join", { method: "POST", token: account.access_token, body: { via: "app" } });
-    check("a returning beta tester (a throwaway account joins the beta)", joined.status === 200 && joined.body.tester === true,
-      `${joined.status}`);
+    // Where the beta is off (a local relay's scope), a returning account all the same.
+    const off = joined.status === 403 && joined.body.beta === "off";
+    check(off ? "a returning account (the beta is off here, so not a tester)"
+      : "a returning beta tester (a throwaway account joins the beta)",
+    off || (joined.status === 200 && joined.body.tester === true), `${joined.status}`);
     for (const [name, text] of MODELS) {
       const kept = await api("/api/models", { method: "POST", token: account.access_token,
         body: { name: `personstart ${name}`, base: 0, model: gzipSync(Buffer.from(text, "utf8")).toString("base64") } });
