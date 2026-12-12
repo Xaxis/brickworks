@@ -351,13 +351,22 @@ if (args["to-end"]) {
       const named = await v.controls();
       check(`end: the Save card holds a Save of its own (first_build_save), not only "${g.words}"`,
         Boolean(named.first_build_save), Object.keys(named).filter((k) => /^first_build_/.test(k)).join(" "));
+      // The keep's pause waited on the Save card, as uxaudit11's German walk waited (#8): the studio keeps a build by
+      // its name after 12 s still, and its keep turned the card into the end card by itself, the press meant for Save
+      // then landing on Keep building. The card stays the Save card, turned by its own Save alone.
+      await v.page.waitForTimeout(KEEP_PAUSE_MS);
+      const waited = await v.controls();
+      const still = await v.guide();
+      check(`end: ${KEEP_PAUSE_MS / 1000} s still on the Save card: still the Save card, its Save on it (lesson ${still.lesson}; `
+        + `${Object.keys(waited).filter((k) => /^first_build_/.test(k)).join(" ")})`,
+        still.lesson === "save" && Boolean(waited.first_build_save) && !waited.first_build_share && !waited.first_build_keep);
       if (named.first_build_save) await v.press("first_build_save", 5);
       else await v.page.keyboard.press("Control+s");
       const end = await v.until(v.controls, (c) => c.first_build_share, 10);
       check("end: within 10 s of the save the end card offers Share it", Boolean(end));
       await v.shot("end_card");
       const kept = String(await v.page.evaluate(() => (window.brickworksShare || {}).title || "").catch(() => ""));
-      check(`end: the house kept by its name ("${kept}")`, /first house/i.test(kept));
+      check(`end: the house kept by its name ("${kept}")`, kept === HOUSE || kept.startsWith(`${HOUSE} `));
       // Signed out, Share it makes an unlisted link at once (uxfixW, uxaudit10's eleventh line): the share
       // panel shows it with Copy link within 10 s, and asks for no account. Needs a deployment or relay with
       // supabase/unlisted_links.sql (relay_server.mjs --hold=unlisted_links,unlisted_shares).
