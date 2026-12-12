@@ -231,7 +231,9 @@ const PRODUCT_BALANCE := 1.0
 ## parts are. Judged on the photo bench one at a time and together
 ## (docs/RENDERING.md 5l): batch, studs and play each lifted the close-ups
 ## beyond the judge's noise and are the product look's own; handling lifted
-## the sets a little and lowered the close-ups more, so it is 0.
+## the sets a little and lowered the close-ups more, so it is 0. The batch's
+## bell itself (path_tracer.glsl batch_of) is measured on photographs of
+## modern sets (docs/RENDERING.md 5bx): at 1 it strays as far as they do.
 const PRODUCT_BATCH := 1.0
 const PRODUCT_HANDLING := 0.0
 const PRODUCT_STUDS := 1.0

@@ -942,20 +942,25 @@ float part_bell(uint which, uint salt) {
 	return (a + b + c - 1.5) * (2.0 / 3.0);
 }
 
-// A part's colour as its own batch moulded it (photoreal8): the colour of
-// every part of a model strays a little from the next of its colour, by the
-// batch it came from and how it has aged. Measured on the bench's three set
-// photographs, between neighbouring parts of one colour facing one way, the
-// CIEDE2000 is 2 to 4 (yellow 2.1, reds 3.2 and 4.2, whites 2.6 and 4.2),
-// hue and chroma 1.0 to 2.6 of it. Turned in Oklab, so a stray is as far to
-// the eye in every colour: at [param amount] 1 a part's hue turns by up to
-// 4 degrees, its chroma by up to 8 percent and its light by up to 12 (a
-// pale part's 4, a pale part's whites already strayed by its age), and a
-// pale part goes a hair warmer or cooler, each by a bell of its own held
-// within 1 sd (batch_bell). A saturated red's hue is lost to the camera's
-// gamut (its green and blue are 0 in the picture), so on a red the light
-// carries it. Half as far was judged too, and gained nothing
-// (docs/RENDERING.md 5l).
+// A part's colour as its own batch moulded it (photoreal8; the bell measured
+// on modern sets by the 12-12 photoreal9, docs/RENDERING.md 5bx): every part
+// of a model strays a little from the next of its colour. photoreal8 took
+// its stray from old sets (1980s, aged). Runs of one colour in 2022-24 sets
+// (reviews' own photographs, a flat face under even light, the light's slow
+// change taken out) stray far less. In light (sd of ln Y): dark bluish grey
+// 2.4 to 3.3 percent, nougat on an unlit face 1.4, tan, light nougat and
+// white under 1 (faces that mirror the lamp 5 to 7, from each part's tilt,
+// which the tracer draws itself). Hue under a degree, chroma 1 to 3 percent
+// of it, a dark grey's tint under 0.002. Each part's own shade (the 7 percent
+// in the closest hit, sd 2) already carries the light of every colour but the
+// dark greys, so at [param amount] 1 the light strays only on a dark grey, by
+// up to 2.7 percent; every part's hue by up to 1.3 degrees, its chroma by up
+// to 2.7 percent and a grey's tint by 0.0007, each by a bell of its own held
+// within 1 sd (batch_bell). The old bell (light 12 percent, hue 4 degrees,
+// chroma 8) drew Lambing Time's dark bluish grey roof's columns about 3 times
+// as far apart as the photographs' dark greys. A tint at the photographs'
+// first, looser measure (0.004) drew the roof's columns warm and cool by eye.
+// Turned in Oklab, so a stray is as far to the eye in every colour.
 vec3 oklab_of(vec3 c) {
 	vec3 lms = vec3(dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)),
 		dot(c, vec3(0.2119034982, 0.6806995451, 0.1073969566)),
@@ -987,14 +992,17 @@ float batch_bell(uint which, uint salt) {
 vec3 batch_of(vec3 body, uint which, float amount) {
 	float lum = dot(body, vec3(0.2126, 0.7152, 0.0722));
 	float spread = max(max(body.r, body.g), body.b) - min(min(body.r, body.g), body.b);
-	float pale = smoothstep(0.12, 0.55, lum) * (1.0 - smoothstep(0.04, 0.2, spread));
+	float grey = 1.0 - smoothstep(0.04, 0.2, spread);
+	float pale = smoothstep(0.12, 0.55, lum) * grey;
+	// Dark bluish grey (0.15), dark grey and black; light bluish grey (0.37) is not.
+	float dark_grey = (1.0 - smoothstep(0.2, 0.35, lum)) * grey;
 	vec3 lab = oklab_of(body);
-	float turn = radians(12.0) * batch_bell(which, 1u) * amount;
+	float turn = radians(4.0) * batch_bell(which, 1u) * amount;
 	vec2 ab = vec2(lab.y * cos(turn) - lab.z * sin(turn), lab.y * sin(turn) + lab.z * cos(turn));
-	ab *= 1.0 + 0.24 * batch_bell(which, 2u) * amount;
-	ab.y += 0.012 * batch_bell(which, 4u) * amount * pale;
+	ab *= 1.0 + 0.08 * batch_bell(which, 2u) * amount;
+	ab.y += 0.002 * grey * batch_bell(which, 4u) * amount;
 	vec3 out_colour = max(linear_of(vec3(lab.x, ab)), vec3(0.0));
-	return out_colour * (1.0 + 0.36 * (1.0 - 0.7 * pale) * batch_bell(which, 3u) * amount);
+	return out_colour * (1.0 + 0.08 * dark_grey * batch_bell(which, 3u) * amount);
 }
 
 // How much more a part has been handled than its set's age says
