@@ -2305,6 +2305,20 @@ brickworksEngine.ready.then(function (chosen) {
 		});
 	};
 	window.brickworksStorage = function () { return JSON.stringify(keep); };
+	// Each save of user:// to IndexedDB, as the engine's GodotFS.sync says
+	// it ended (tools/web/engine_js_fix.py): saved again while it fails, a
+	// file renamed under the save among the causes (the autosave's part,
+	// startdrops). How many saves needed another try, and the error of one
+	// that still failed after them, until a save goes through: the app says
+	// so in the bell while it stands (StorageKeep.save_failing).
+	keep.saves = 0;
+	keep.retried = 0;
+	keep.failing = "";
+	window.brickworksSaved = function (error, tries) {
+		keep.saves += 1;
+		if (tries > 0) keep.retried += 1;
+		keep.failing = error ? String(error).slice(0, 200) : "";
+	};
 
 	// -- Several tabs, one browser ------------------------------------
 	//

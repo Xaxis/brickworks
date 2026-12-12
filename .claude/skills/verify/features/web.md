@@ -5777,7 +5777,24 @@ plan with Claude as the client.
   stops if a template's copy_to_fs or MEMFS's canOwn branch reads otherwise;
   `python3 tools/minitest.py tests/test_engine_js_fix.py` runs the mended
   write in node (the file is the handed bytes) and mends each installed
-  template in one place. A first try wrapped copyToFS in the page with
+  template in one place. In BOTH engines (the threaded one with
+  `--save-only`) Godot's `GodotFS.sync` is mended too (startdrops, 12-12):
+  Emscripten's IDBFS failed a whole save of user:// to IndexedDB when a
+  file it had listed was gone as it read it, the autosave's
+  `autosave.ldr.<n>.part` renamed over the autosave in that moment (errno
+  44, said as "Failed to save IDB file system: undefined", on every
+  Continue and return of a signed-in builder), and the autosave it became
+  waited for a later write. Now the save is made again (0.1, 0.5, 2, 5 s);
+  only one still failing is said, by its error's name, errno and message,
+  and each save's outcome goes to the page (`window.brickworksSaved`, kept
+  in `brickworksStorage()` as saves/retried/failing), which the app reads
+  (`StorageKeep.save_failing`) to say "Your browser is not keeping your
+  latest changes" in the bell with the downloads while it stands
+  (`Main._say_save_failing`, start_drops_probe). The test runs the save in
+  node: before, one rename fails it and says undefined; after, it is saved
+  on the second try, unsaid; a save failing five times is said and told.
+  `personstart_flow` fails any visit whose console says "Failed to save
+  IDB file system" or "add_child() failed". A first try wrapped copyToFS in the page with
   Uint8Array.prototype.slice set to subarray for the call: as small in
   WebKit, but a built-in's prototype changed at every write. Chromium's
   start in same-moment pairs (bench/results/iphonemem-2026-11-29/harness/

@@ -23835,3 +23835,6 @@ msgstr "Descargar mis modelos"
 
 msgid "This one for Studio"
 msgstr "Este para Studio"
+
+msgid "Your browser is not keeping your latest changes. Brickworks keeps trying."
+msgstr "Tu navegador no está guardando tus últimos cambios. Brickworks sigue intentándolo."

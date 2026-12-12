@@ -12,6 +12,13 @@
 // AutomationControlled off), the page's counting told No, so nothing is
 // counted.
 //
+// Every visit also fails on the engine's console lines that say the start's
+// work went missing with no page error (startdrops, 12-12): "add_child()
+// failed" (a node the window refused while readying the studio: a person's
+// return dropped Account's sheet and the window's smoother) and "Failed to
+// save IDB file system" (the browser's copy of the person's files not
+// written).
+//
 //   1. A returning person, signed out: two visits in one browser. The studio
 //      comes up with no page error, without waiting for the late code (no
 //      boot mark "code"), and the late code is written on its own after.
@@ -92,15 +99,25 @@ async function personContext(width, height, kept = null) {
   return context;
 }
 
+/// What the engine says when the start's work went missing (startdrops,
+/// 12-12): a node the window refused while it was still readying the
+/// studio, dropped with no page error, and a save of the browser's files
+/// to IndexedDB that failed. Neither is a page error, so no check read them.
+const DROPPED = /add_child\(\)` failed|Failed to save IDB file system/;
+
 /// The page's errors, kept by [who] (console_<who>.txt holds everything it said).
 function listen(page, who) {
   const errors = [];
   const said = [];
+  const dropped = [];
   page.on("pageerror", (e) => { errors.push(String(e).slice(0, 240)); said.push(`PAGEERROR ${String(e && e.stack || e)}`); });
   page.on("crash", () => { errors.push("the page crashed"); said.push("PAGE CRASH"); });
-  page.on("console", (m) => said.push(`${m.type()} ${m.text()}`));
+  page.on("console", (m) => {
+    said.push(`${m.type()} ${m.text()}`);
+    if (DROPPED.test(m.text())) dropped.push(m.text().split("\n")[0].slice(0, 200));
+  });
   page.on("close", () => writeFileSync(path.join(out, `console_${who}.txt`), said.join("\n")));
-  return { errors, keep: () => writeFileSync(path.join(out, `console_${who}.txt`), said.join("\n")) };
+  return { errors, dropped, keep: () => writeFileSync(path.join(out, `console_${who}.txt`), said.join("\n")) };
 }
 
 const told = (page) => page.evaluate(() => ({
@@ -128,6 +145,7 @@ async function up(page, heard, settle = 15000) {
 
 async function visit(page, heard, label, address, { first = false, signedIn = false } = {}) {
   console.log(`\n== ${label}`);
+  const droppedBefore = heard.dropped.length;
   try {
     if (first) await page.goto(address, { waitUntil: "domcontentloaded", timeout: 180000 });
     else await page.reload({ waitUntil: "domcontentloaded", timeout: 180000 });
@@ -140,6 +158,8 @@ async function visit(page, heard, label, address, { first = false, signedIn = fa
   check(`${label}: the studio came up as a person's (navigator.webdriver ${now.webdriver})`, came && now.webdriver === false,
     heard.errors[0] || "");
   check(`${label}: no page error`, heard.errors.length === 0, heard.errors.join(" | "));
+  check(`${label}: nothing the start added was refused, no file save failed ("add_child() failed", "Failed to save IDB")`,
+    heard.dropped.length === droppedBefore, heard.dropped.slice(droppedBefore, droppedBefore + 3).join(" | "));
   check(`${label}: the start did not wait for the late code (no boot mark "code")`, !("code" in (now.boot || {})),
     Object.keys(now.boot || {}).join(" "));
   return now;
