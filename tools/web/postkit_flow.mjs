@@ -77,7 +77,7 @@ const until = (page, test, arg, ms = 8000) => page.waitForFunction(test, arg, { 
 const errors = [];
 const timings = [];
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 
 /// A context at [width] in [theme], signed in as Sam where [who] is
 /// "sam", the site served by the stand-in; [picture], where given, the

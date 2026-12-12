@@ -96,7 +96,7 @@ check(`the lit parts kept are the lines the remix changed: ${JSON.stringify(lit)
 // ---------------------------------------------------------------------------
 // In the browser.
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const errors = [];
 async function pageAt(width) {
   const phone = width < 600;

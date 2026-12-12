@@ -109,7 +109,7 @@ function copyOf(name, count, colour) {
     + `${lines.join("\r\n")}\r\n0 // prompts flow ${rand} ${name}\r\n`;
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 async function context({ width = 1280, height = 900, phone = false, dark = false, as = null } = {}) {
   const made = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers,
     colorScheme: dark ? "dark" : "light", ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });

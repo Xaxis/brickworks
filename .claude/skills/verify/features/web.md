@@ -11463,7 +11463,10 @@ true }` leaves counting as a person's (recipient_flow), `{ driven: true }`
 keeps Playwright's own (insights_flow proves a driven browser is not
 counted). A counted check's beacons say `check` (`counting.js checking`), a
 crash report it asked for is `test`. Flows that open `/app` plainly for
-something else pass `quiet: true` (118 of them); studiostart, personstart,
+something else pass `quiet: true`, and so do the flows that press a model
+page's 3D or judge its picture and what it fetched before a press
+(model_page, arview, versions, embed, set3d, build, hero, …): 139 of them.
+Only recipient_flow is about the page turning on its own. studiostart, personstart,
 first_build, recipient, phone's Welcome back step, the deploy's tools/web/check.mjs
 and the loading page's pictures (bootlook_flow, boot_shot) start as a person,
 and so does a flow that opens the studio only for something (`?model=`,

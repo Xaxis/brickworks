@@ -665,7 +665,7 @@ const fetched = async () => {
 };
 const served = await fetched();
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 try {
   for (const size of wanted) {
     const shape = SIZES[size];

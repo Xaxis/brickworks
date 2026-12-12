@@ -95,7 +95,7 @@ const check = (what, ok) => {
   return ok;
 };
 const errors = [];
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 
 /// [selector] scrolled to the middle of the window at once, as a person
 /// scrolls to what they mean to press; the page's place then.

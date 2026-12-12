@@ -80,7 +80,7 @@ const v2 = flowModel("versions_v2").text;
 
 // --- helpers ---------------------------------------------------------------
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 
 async function context({ as = null, place = null, id = "" } = {}) {
   const made = await browser.newContext({ viewport: { width: 1280, height: 860 }, extraHTTPHeaders: headers });
