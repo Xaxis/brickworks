@@ -91,7 +91,13 @@ signal deleted_elsewhere(name: String)
 ## [param pro] is where Pro is when it is the plan that is full, else "".
 signal short_of_room(words: String, pro: String)
 ## A look at the account ended, its models here as it keeps them: [member
-## newest] names the one saved last.
+## newest] names the one saved last. Or it ended with none of them, and
+## [member state] says why: the account keeps none here ("not_here") or could
+## not be reached ("away"). Told either way: the studio's first screen waits
+## for the look (Main._maybe_start), and with only the kept models' look
+## telling it, a list answered "off" (the checks' shared account, every time)
+## after the account's last change left Welcome back waiting for good
+## (rel-m460, rel-m466: never up in 5 to 8 minutes).
 signal looked
 ## The account's list answered, before any model is fetched: [member newest]
 ## says already whether it keeps any (the studio's first screen, StudioStart).
@@ -260,12 +266,14 @@ func _sync_once() -> void:
 		state = "not_here" if int(listed["code"]) == 503 else "away"
 		keeping = false
 		standing = "none" if state == "not_here" else "away"
+		looked.emit()
 		return
 	# This deployment keeps no models for this account (api/models.js off).
 	if (listed["body"] as Dictionary).get("off") is String:
 		state = "not_here"
 		keeping = false
 		standing = "none"
+		looked.emit()
 		return
 	var there: Dictionary = {}
 	# Listed the one saved last first (api/models.js).
