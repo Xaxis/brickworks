@@ -779,21 +779,32 @@ var set_norms: Array = []
 ## of. Empty when the catalogue was built without the Rebrickable
 ## tables. A catalogue read from its columns (the web's) has them in a file
 ## of their own beside it, read the first time either is asked
-## ([method _read_kinds]).
-var kinds: Dictionary = {}:
+## ([method _read_kinds]). Kept in [member _kinds]: a version of the library
+## ([method _version]) copies that, and never reads these, so it never reads
+## the file (on the web before the late code, it held the page for it).
+var kinds: Dictionary:
 	get:
 		if not _kinds_at.is_empty():
 			_read_kinds()
-		return kinds
-var kinds_measured_over: int = 0:
+		return _kinds
+	set(value):
+		_kinds = value
+var kinds_measured_over: int:
 	get:
 		if not _kinds_at.is_empty():
 			_read_kinds()
-		return kinds_measured_over
+		return _kinds_over
+	set(value):
+		_kinds_over = value
+var _kinds: Dictionary = {}
+var _kinds_over: int = 0
 ## Where [constant KINDS] is while it is still to be read: beside a catalogue
 ## read from its columns, which leave the kinds out.
 var _kinds_at: String = ""
 var _kinds_lock := Mutex.new()
+## The members read through an accessor, which a version copies the fields
+## of instead ([method _version]).
+const _READ_THROUGH: PackedStringArray = ["kinds", "kinds_measured_over"]
 ## Part and colour -> the LEGO element number to order, read from
 ## elements.json the first time anything asks. Its own file and loaded
 ## on demand because it is 0.8 MB that only a parts list needs, where
@@ -885,8 +896,8 @@ func _kinds_from(builds: Variant) -> void:
 		return
 	var by_word: Variant = (builds as Dictionary).get("kinds", {})
 	if typeof(by_word) == TYPE_DICTIONARY:
-		kinds = by_word
-		kinds_measured_over = int((builds as Dictionary).get("measured_over", 0))
+		_kinds = by_word
+		_kinds_over = int((builds as Dictionary).get("measured_over", 0))
 
 
 ## [constant KINDS], the first time the kinds are asked of a catalogue read
@@ -1879,9 +1890,10 @@ func _version() -> PartLibrary:
 	if _member_names.is_empty():
 		var names := PackedStringArray()
 		for property: Dictionary in get_property_list():
-			# Not remote_parts: set, it asks for what waits for it.
+			# Not remote_parts: set, it asks for what waits for it. Nor the
+			# kinds' accessors: read, they read their file (_READ_THROUGH).
 			if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE != 0 \
-					and str(property["name"]) != "remote_parts":
+					and str(property["name"]) != "remote_parts" and not _READ_THROUGH.has(str(property["name"])):
 				names.append(str(property["name"]))
 		_member_names = names
 	for name: String in _member_names:
