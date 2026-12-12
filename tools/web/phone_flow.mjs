@@ -612,7 +612,10 @@ try {
         (window.brickworksAccount || {}).state).catch(() => "")) || "unknown"}, the models' look "${(back.cloud || {}).state ?? "?"}"`;
     if (check(`Welcome back is up for a returning visitor (${(back.studio_start || {}).title || "not shown"}${why})`,
       Boolean((back.studio_start || {}).shown))) {
-      await page.waitForTimeout(3000);
+      // Its controls once the app has told them (Main._page_places), not 3 s after it said the sheet was up: at
+      // load 160 neither its x nor New model had been told by then (personflows, 12-12).
+      await where("start_close", 60);
+      await where("start_new", 10);
       const here = await controls();
       const close = here.start_close;
       const made = here.start_new;
