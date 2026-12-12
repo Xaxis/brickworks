@@ -369,6 +369,47 @@ func touch() -> void:
 	touched.emit()
 
 
+## The link [param id] the model is shared at now (Share: SharePanel), kept
+## with it: in the autosave as any change is, and, when its own saved file in
+## the person's models holds it as it stood, written into that file in the
+## same act, which then holds it still. Sharing a saved model marked it
+## changed: the tab's dot came back the moment it was shared, and it was
+## reopened unsaved the next day (uxaudit11 #4). A model with work not saved
+## keeps the link as that work is kept, by the next save.
+func keep_link(id: String) -> void:
+	var held: bool = id != share_id and not read_only and has_own_file() \
+		and _known_path.begins_with(SAVE_DIR) and not has_unsaved_work()
+	share_id = id
+	if held:
+		_write_link()
+	touch()
+
+
+## Set while [method _write_link] writes: the browser is not asked to keep
+## storage for it (the person's own Save asks).
+var _writing_link: bool = false
+
+
+## The model's own file with its link's line as [member share_id] says it,
+## through the gate as Save writes (a version kept, the page told); false when
+## the gate refused (another tab wrote it), the model then marked changed.
+func _write_link() -> bool:
+	var path: String = _known_path
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty():
+		return false
+	var linked: String = with_share(LdrModel.text_of(bytes), share_id, remixed_from, remixed_from_version,
+		credit, made_with)
+	# Its BOM kept where the file had one, as a save keeps it (_with_bom).
+	if bytes.size() >= 3 and bytes[0] == 0xEF and bytes[1] == 0xBB and bytes[2] == 0xBF \
+			and not linked.begins_with(LdrModel.bom()):
+		linked = LdrModel.bom() + linked
+	_writing_link = true
+	var ok: bool = _store_bytes(path, linked.to_utf8_buffer(), false, linked)
+	_writing_link = false
+	return ok
+
+
 ## An edit made and taken back whole at once, a copy of its sub-model unable
 ## to take it (Assemblies.after_edit): heard as no change. The history is as
 ## the watch ([method _hear]) last heard it, and only the world's revision
@@ -8544,7 +8585,7 @@ func _store_bytes(path: String, bytes: PackedByteArray, keep: bool = false, text
 		# A browser asked to keep the person's models, now that there are some;
 		# never at the studio's own keeping (KeepByName), where Firefox's
 		# question would come out of nowhere at a pause (the lead, 12-11).
-		if not keeping_by_name:
+		if not keeping_by_name and not _writing_link:
 			StorageKeep.ask()
 		kept_save.emit(path)
 	# Last, as what this call wrote: a write the signal led to is not it.

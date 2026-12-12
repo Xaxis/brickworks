@@ -391,6 +391,22 @@ if (args["to-end"]) {
           Boolean(shared) && quick && Boolean(named.share_copy_link) && !named.share_sign_in,
           shared ? Object.keys(named).filter((k) => /^share_/.test(k)).join(" ") : JSON.stringify(await panel()).slice(0, 300));
         await v.shot("shared_link");
+        if (shared) {
+          // Shared, the saved house stays saved (uxaudit11 #4: the tab's dot came back at Share, and was there the
+          // next day), and its link went up under its name.
+          const tabs = (await v.state()).tabs || {};
+          const dirty = (tabs.dirty || [])[tabs.shown || 0];
+          check(`end: shared, the saved house stays saved: no dot on its tab (dirty ${dirty}), the link named "${shared.name}"`,
+            dirty === false && shared.name === kept);
+          // The link made and nothing changed (uxaudit11 #3): Copy link the one primary at a desk (Send on a phone,
+          // share_flow's a2), Done beside it, no Update the link.
+          const foot = await v.until(async () => ({ p: await panel(), c: await v.controls() }),
+            (f) => f.p.primary && f.c.share_finish, 6) || { p: await panel(), c: await v.controls() };
+          check(`end: the link made: ${END_W >= 600 ? "Copy link" : "Send or Copy link"} the one primary, Done beside it, no Update `
+            + `the link (primary "${foot.p.primary}", link ${foot.p.link_now})`,
+            (END_W >= 600 ? foot.p.primary === "Copy link" : /^(Send|Copy link)$/.test(foot.p.primary || ""))
+            && Boolean(foot.c.share_finish) && !foot.c.share_unlisted && foot.p.link_now === "current");
+        }
       }
     }
   }

@@ -2329,13 +2329,15 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		_fail("Published “%s” at %s, but another model was opened meanwhile: the link was not given to it."
 			% [name, up])
 		return up
-	store.share_id = str(said.get("id", ""))
+	# Kept with the model, so the next Publish updates this link: written into
+	# its saved file in the same act when that file held it as it stood, so a
+	# saved model stays saved (uxaudit11 #4: the tab's dot came back at Share,
+	# and the house was reopened unsaved the next day).
+	store.keep_link(str(said.get("id", "")))
 	# Its card a photograph, drawn now the publish has answered (_card_after):
 	# not waited for. A Hero's card is its own photograph already (heroshot).
 	if not bool(pictures.get("hero", false)) and not unlisted:
 		_card_after(token, store.share_id, revision, Time.get_ticks_msec())
-	# Kept with the model, so the next Publish updates this link.
-	store.touch()
 	# What was said stays in the boxes, as the link now has it: the credit
 	# as the server kept it, which is the profile's name where there is one.
 	_words_for = "%s|%s" % [store.share_id, str(named.call())]

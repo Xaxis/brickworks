@@ -6,7 +6,7 @@ acts that need one (publishing, Build together, Ask the builders, the
 connector, keeping models on every device). A Claude connector belongs to the
 account that switched it on.
 
-<!-- covers: ui:sign-in screen, cli:made with probe, lib:account session, ui:account panel, api:POST /api/otp, api:GET /api/admin, ui:admin page, lib:the console's reads and audit, lib:the console's switches, lib:the console's part B reads, api:Resend's word on each mail, ui:the console's plans and revenue, ui:the console's mail, ui:the console's connector, ui:the console's site, cli:sign a machine in, cli:account browser flow, api:Claude's OAuth sign-in, ui:connect Claude sign-in page, cli:oauth probe, cli:connect Claude browser flow, ui:review sign-in page, cli:review sign-in flow, cli:ChatGPT connector flow, cli:every assistant's sign-in, ui:share panel, api:POST /api/account?op=age, api:POST /api/orangecheck, api:POST /api/account?op=claim, ui:claim your orangecheck account, ui:sign in with orangecheck, ui:sign in with google, ui:sign in with github, ui:how you sign in, ui:the console's sign-in switches, api:GET /auth/google, api:GET /auth/github, api:POST /api/otp?op=way_take, api:POST /api/otp?op=way_bind, api:GET /api/otp?op=ways, cli:ways check, cli:ways browser flow, cli:ways app probe, cli:orangecheck check, cli:orangecheck counts check, cli:orangecheck browser flow, ui:sign in with orangecheck on the desktop, cli:orangecheck desktop flow, cli:orangecheck desktop probe, cli:orangecheck listener probe, cli:orangecheck window answered, cli:signup check, api:GET /api/otp/canary, cli:canary check, ui:the console's moderation, ui:the console's challenges, ui:the console's data, ui:the console's switches section, lib:the console's part C, lib:an account's deletion, cli:deployment variables written down, ui:setting the weekly quick build, ui:the quick build in the studio, cli:prompt probe, ui:the month's challenge in the studio, ui:Enter from Share, cli:challenge line probe, cli:challenge rules probe, cli:sharesimple probe, cli:sharesimple browser flow -->
+<!-- covers: ui:sign-in screen, cli:made with probe, lib:account session, ui:account panel, api:POST /api/otp, api:GET /api/admin, ui:admin page, lib:the console's reads and audit, lib:the console's switches, lib:the console's part B reads, api:Resend's word on each mail, ui:the console's plans and revenue, ui:the console's mail, ui:the console's connector, ui:the console's site, cli:sign a machine in, cli:account browser flow, api:Claude's OAuth sign-in, ui:connect Claude sign-in page, cli:oauth probe, cli:connect Claude browser flow, ui:review sign-in page, cli:review sign-in flow, cli:ChatGPT connector flow, cli:every assistant's sign-in, ui:share panel, api:POST /api/account?op=age, api:POST /api/orangecheck, api:POST /api/account?op=claim, ui:claim your orangecheck account, ui:sign in with orangecheck, ui:sign in with google, ui:sign in with github, ui:how you sign in, ui:the console's sign-in switches, api:GET /auth/google, api:GET /auth/github, api:POST /api/otp?op=way_take, api:POST /api/otp?op=way_bind, api:GET /api/otp?op=ways, cli:ways check, cli:ways browser flow, cli:ways app probe, cli:orangecheck check, cli:orangecheck counts check, cli:orangecheck browser flow, ui:sign in with orangecheck on the desktop, cli:orangecheck desktop flow, cli:orangecheck desktop probe, cli:orangecheck listener probe, cli:orangecheck window answered, cli:signup check, api:GET /api/otp/canary, cli:canary check, ui:the console's moderation, ui:the console's challenges, ui:the console's data, ui:the console's switches section, lib:the console's part C, lib:an account's deletion, cli:deployment variables written down, ui:setting the weekly quick build, ui:the quick build in the studio, cli:prompt probe, ui:the month's challenge in the studio, ui:Enter from Share, cli:challenge line probe, cli:challenge rules probe, cli:sharesimple probe, cli:sharesimple browser flow, cli:sharer probe -->
 
 ## Sub-features
 
@@ -566,7 +566,28 @@ account that switched it on.
   what is published or exported), so publishing the same model again updates
   the same link, and "Publish again" after Unpublish brings it back there. A
   link that is another account's (403) or gone (404) is replaced by a new one;
-  New and Clear forget it. Opening the panel asks `?op=mine` whether its link
+  New and Clear forget it. Shared from a saved model, the link's line is
+  written into its saved file in the same act (`ModelStore.keep_link`,
+  `_write_link`: through the gate, a version kept, the browser not asked to
+  keep storage), so the tab's dot never comes back for a share (uxaudit11 #4,
+  loopfixB 12-12). **After the link** (uxaudit11 #3): while the link holds
+  the model as this panel published it (`_link_now` "current": the model's
+  `model_revision` in its world and generation, and every value the form
+  sends, `_form_now`), the foot's one primary is **Send** (`share_send`: the
+  device's share sheet, `navigator.share`, where a finger works the panel on
+  the web and the browser has one; "Sent." once it says) or **Copy link** at a
+  desk (`share_send` is then `share_copy_link` too, the one beside the link
+  put away), with **Done** (`share_finish`, puts the panel away); Share it /
+  Publish (Update the link) are hidden. Changed since: Update the link the
+  primary again, Done beside it. A link from before (another run, another
+  model in the panel: "unknown") shows Update the link as a secondary beside
+  Send. Work in progress keeps Publish as finished. `page_state` `primary`,
+  `link_now`. Proof: `sharer_probe` (windowed, `-- --lang=de` at 1280, English
+  at 390), `share_flow --signed-out` a. and a2. (a phone with navigator.share
+  stood in for: Send the primary, the sheet given the link),
+  `first_build_flow --to-end` (unlisted_run.sh: German 1024 light, the
+  primary, the tab not dirty after Share it). Opening the panel asks
+  `?op=mine` whether its link
   is up or taken down. Signed out, its one act is Sign in to publish (the one
   primary, `share_sign_in`), with no Publish or Share progress and no second
   line (SharePanel._signed_out, uxfixB 12-08); signed in, Publish is the one
