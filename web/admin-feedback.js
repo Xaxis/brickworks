@@ -200,7 +200,48 @@ async function load() {
       + `${counts.wont_fix ?? 0} won’t fix; ${counts.beta ?? 0} from testers.`;
     $("fb-list").replaceChildren(...said.reports.map(card));
     siftCards();
+    loadCrashes();
     if (/^#feedback-\d+$/.test(location.hash)) document.querySelector(location.hash)?.scrollIntoView({ block: "start" });
+  } catch (trouble) {
+    note.textContent = trouble.message;
+  }
+}
+
+/// The studio's crashes as its pages told them (api/_crash.js), newest
+/// first: what stopped, where in the start, the build, the browser and its
+/// GPU, and the stack and the engine's last lines to copy into
+/// tools/web/wasm_frames.py. As text: the page that sent it wrote it.
+function crashCard(crash) {
+  const details = crash.details || {};
+  const item = make("li", "", make("p", "marks", make("strong", "", crash.message || "?"), ` · ${when(crash.at)}`,
+    crash.stage ? ` · ${crash.stage === "starting" ? "while starting" : "after the start"}` : "",
+    crash.test ? " · a check" : ""));
+  const list = make("dl");
+  for (const [name, value] of [["Build", crash.build], ["Page", crash.page], ["Browser", crash.agent], ["GPU", crash.gpu],
+    ["Reached", details.reached], ["Signed in", details.signed_in === undefined ? "" : (details.signed_in ? "yes" : "no")],
+    ["Window", details.width ? `${details.width}×${details.height} at ${details.ratio}x` : ""],
+    ["Threads", details.threads === undefined ? "" : String(details.threads)], ["After", details.seconds ? `${details.seconds} s` : ""]]) {
+    if (value === undefined || value === null || value === "") continue;
+    list.append(make("dt", "", name), make("dd", "", String(value)));
+  }
+  item.append(list);
+  for (const [title, text] of [["Stack", crash.stack], ["The engine’s last lines", crash.lines]]) {
+    if (!text) continue;
+    const box = make("details", "", make("summary", "", title));
+    box.append(make("pre", "", text));
+    item.append(box);
+  }
+  return item;
+}
+
+async function loadCrashes() {
+  const note = $("crash-note");
+  if (!note) return;
+  note.textContent = "Looking…";
+  try {
+    const said = await askJson(`/api/admin?op=crashes${TESTS ? "&tests=1" : ""}`);
+    note.textContent = said.said || `${said.crashes.length} shown${TESTS ? ", the checks’ among them" : ""}.`;
+    $("crash-list").replaceChildren(...said.crashes.map(crashCard));
   } catch (trouble) {
     note.textContent = trouble.message;
   }
