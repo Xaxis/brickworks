@@ -2886,10 +2886,10 @@ brickworksEngine.ready.then(function (chosen) {
 	// and written where res:// finds what no pack has before the engine
 	// starts, so the app's first frame is in it. Another, chosen in Settings
 	// or kept only in the app's own settings, is fetched when the app asks,
-	// this thread held for it (brickworksWords, WebPacks.words).
-	// window.brickworksWordsState says what came and when.
+	// this thread held for it (brickworksLanguageNow, WebPacks.words).
+	// window.brickworksLanguageState says what came and when.
 	const LANGUAGES = Array.isArray(GODOT_CONFIG.languages) ? GODOT_CONFIG.languages : [];
-	const words = window.brickworksWordsState = { code: "", asked: 0, came: 0, written: 0, failed: "", now: "" };
+	const words = window.brickworksLanguageState = { code: "", asked: 0, came: 0, written: 0, failed: "", now: "" };
 	let wordsBytes = null;
 	let wordsComing = Promise.resolve();
 	try {
@@ -2901,7 +2901,7 @@ brickworksEngine.ready.then(function (chosen) {
 			words.came = performance.now();
 			wordsBytes = bytes;
 		}, function (trouble) {
-			// The app asks again as it starts (brickworksWords), or draws English.
+			// The app asks again as it starts (brickworksLanguageNow), or draws English.
 			words.failed = String(trouble);
 		});
 	} else {
@@ -2934,7 +2934,7 @@ brickworksEngine.ready.then(function (chosen) {
 	// already, or fetched by this thread, held until they are here. True once
 	// they are. Asked by the app before it reads them (WebPacks.words), which
 	// may be before this page has heard that the engine started.
-	window.brickworksWords = function (code) {
+	window.brickworksLanguageNow = function (code) {
 		if (LANGUAGES.indexOf(code) < 0) return false;
 		words.now = code;
 		let bytes = code === words.code ? wordsBytes : null;
@@ -3125,7 +3125,7 @@ brickworksEngine.ready.then(function (chosen) {
 	// The visitor's language, asked for as the page opened, waited for once the
 	// engine's own files are here, WORDS_WAIT_MS at most: a fifth of a MB
 	// beside the engine's nine, it has come long before on any line. Still
-	// coming then, the app fetches it again as it starts (brickworksWords).
+	// coming then, the app fetches it again as it starts (brickworksLanguageNow).
 	const WORDS_WAIT_MS = 5000;
 	function wordsInTime() {
 		if (!words.asked || words.came || words.failed) return Promise.resolve();

@@ -129,14 +129,14 @@ static func _readable(path: String) -> bool:
 ## (speed3, 2026-12-11). The page wrote in the one its address or the site
 ## named before the engine started; another (chosen in Settings, or kept only
 ## in the app's own settings) the page fetches now, its thread held until it
-## is here (the page's brickworksWords). True once [param path] can be read.
+## is here (the page's brickworksLanguageNow). True once [param path] can be read.
 ## The page's thread only: a worker cannot ask the page, and gets false.
 static func words(code: String, path: String) -> bool:
 	if not OS.has_feature("web") or FileAccess.file_exists(path):
 		return true
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return false
-	JavaScriptBridge.eval("window.brickworksWords && window.brickworksWords(%s)" % JSON.stringify(code), true)
+	JavaScriptBridge.eval("window.brickworksLanguageNow && window.brickworksLanguageNow(%s)" % JSON.stringify(code), true)
 	return FileAccess.file_exists(path)
 
 

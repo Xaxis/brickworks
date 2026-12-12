@@ -299,8 +299,8 @@ plan with Claude as the client.
   engine's pack; `GODOT_CONFIG.languages` names them): the page fetches
   the one its `?lang=` or `localStorage["brickworks.lang"]` names as it
   opens and writes it at `/` with `engine.preloadFile` before the engine
-  starts (`window.brickworksWordsState`), and `Language.apply` calls
-  `WebPacks.words`, which asks `window.brickworksWords` (a synchronous
+  starts (`window.brickworksLanguageState`), and `Language.apply` calls
+  `WebPacks.words`, which asks `window.brickworksLanguageNow` (a synchronous
   request) for any other language chosen later. Proved by
   `bench/results/speed3-2026-12-11/tools/lang_flow.mjs` on a local
   export: de/fr/es from the address and from the site's choice, the
