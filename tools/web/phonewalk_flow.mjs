@@ -76,7 +76,7 @@
 // Exits 0 when every act ran at every size and the table was written; 1 when
 // the app never came up, an act could not run at all (it threw or ran out of
 // time), or, with --bar, an act was not done or took over twice the presses.
-import { askApp, clickStill, launch, START_MS } from "./browser.mjs";
+import { askApp, caughtUpPicture, clickStill, launch, START_MS } from "./browser.mjs";
 import { fingersOf } from "./fingers.mjs";
 import { devices } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -445,7 +445,7 @@ function person(page, cdp, width, height, size, choosers) {
   };
   const picture = async (what) => {
     shot += 1;
-    await page.screenshot({ path: `${out}/${size}_${String(shot).padStart(2, "0")}_${what}.png`, timeout: START_MS });
+    await caughtUpPicture(page, { path: `${out}/${size}_${String(shot).padStart(2, "0")}_${what}.png`, timeout: START_MS });
   };
   const state = async () => (await page.evaluate(() => window.brickworksState || {})) || {};
   const read = async (key) => (await page.evaluate((k) => window[k] || {}, key)) || {};

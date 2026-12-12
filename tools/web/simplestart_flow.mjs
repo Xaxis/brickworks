@@ -22,7 +22,7 @@
 //
 // Pictures go to --out as <engine>_390_<n>_<moment>.png. Prints
 // "simplestart: all ok", and exits 1 on any FAIL.
-import { clickStill, framesDrawn, launch, START_MS, turnAssistantOn } from "./browser.mjs";
+import { caughtUpPicture, clickStill, framesDrawn, launch, START_MS, turnAssistantOn } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -142,7 +142,7 @@ for (const way of WAYS) {
     const picture = async (what) => {
       shot += 1;
       const file = `${out}/${tag}_${String(shot).padStart(2, "0")}_${what}.png`;
-      await page.screenshot({ path: file, timeout: START_MS }).catch(() => {});
+      await caughtUpPicture(page, { path: file, timeout: START_MS }).catch(() => {});
       say(`picture ${file}`);
     };
     const read = (expression) => page.evaluate(expression).catch(() => null);

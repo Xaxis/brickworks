@@ -42,7 +42,7 @@
 // controls it names (window.brickworksControls) are counted instead, and
 // the flow fails with how many are under 44 points. Pictures of each go to
 // --out, <size>_<n>_<what>.png, to look at.
-import { askApp, clickStill, launch, START_MS } from "./browser.mjs";
+import { askApp, caughtUpPicture, clickStill, launch, START_MS } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -89,7 +89,7 @@ try {
     // as a page has to come up.
     const picture = async (what) => {
       shot += 1;
-      await page.screenshot({ path: `${out}/${size}_${String(shot).padStart(2, "0")}_${what}.png`,
+      await caughtUpPicture(page, { path: `${out}/${size}_${String(shot).padStart(2, "0")}_${what}.png`,
         timeout: START_MS });
     };
     const state = async () => (await page.evaluate(() => window.brickworksState || {})) || {};

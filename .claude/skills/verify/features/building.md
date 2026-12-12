@@ -1402,7 +1402,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   section 5). The shared viewer keeps its own. The
   notices strip is drawn for a finger (`Main._for_a_finger`). Proved by
   `tools/web/phone_flow.mjs` (preview check `phone`), at 390 x 844,
-  430 x 932 and 844 x 390 at 3x with touch events: More, New; the parts sheet
+  430 x 932 and 844 x 390 at 3x with touch events (each picture once the
+  drawing has caught up, `browser.mjs` `caughtUpPicture`, as tablet, dialogs,
+  house, sharesimple, phonewalk and simplestart take theirs: 3 s after the
+  app said Welcome back was up its picture was the studio before it, reds22): More, New; the parts sheet
   half, swiped full and back (on its side a panel beside the model, the
   model past its edge); searched 3001 and picked; six bricks, a door and a roof
   slope tapped down; Select, a brick tapped, Colour, blue painting it, Undo;

@@ -22,7 +22,7 @@
 // middle of a plate cell, and a stud and course on the face of the wall most
 // facing the eye, in the page's pixels; the canvas has no cells to find.
 // A picture after each act goes to --out.
-import { askApp, launch } from "./browser.mjs";
+import { askApp, caughtUpPicture, launch } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -83,7 +83,7 @@ async function until(test, seconds = 60) {
 let shot = 0;
 async function picture(name) {
   shot += 1;
-  await page.screenshot({ path: `${out}/${W}_${String(shot).padStart(2, "0")}_${name}.png` }).catch(() => {});
+  await caughtUpPicture(page, { path: `${out}/${W}_${String(shot).padStart(2, "0")}_${name}.png` }).catch(() => {});
 }
 // Where the app says the pointer goes, asked as a check asks it.
 async function spots(ask) {
