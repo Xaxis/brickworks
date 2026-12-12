@@ -471,10 +471,11 @@ var _send_for: String = "-"
 static var _sheet_known: int = -1
 const SEND_TIP := "Opens your device's share sheet with the link: a chat, a message, an email"
 ## navigator.share with the link's name and address, its answer kept on the
-## page (window.brickworksSent: sent, closed or failed) for the panel to read;
-## false when the browser refused it at once.
-const SEND_JS := "(function(t,u){window.brickworksSent='';try{navigator.share({title:t,url:u}).then(" \
-	+ "function(){window.brickworksSent='sent'},function(e){window.brickworksSent=(e&&e.name==='AbortError')" \
+## page (window.brickworksShareSent: sent, closed or failed) for the panel to
+## read; false when the browser refused it at once. Its own name: Send it
+## back's (Main) keeps its own answers in window.brickworksSent.
+const SEND_JS := "(function(t,u){window.brickworksShareSent='';try{navigator.share({title:t,url:u}).then(" \
+	+ "function(){window.brickworksShareSent='sent'},function(e){window.brickworksShareSent=(e&&e.name==='AbortError')" \
 	+ "?'closed':'failed'});return true}catch(e){return false}})(%s,%s)"
 
 
@@ -1442,7 +1443,7 @@ func _send_the_link() -> void:
 	var said: String = ""
 	while said.is_empty() and is_visible_in_tree() and Time.get_ticks_msec() - since < 120000:
 		await get_tree().create_timer(0.25).timeout
-		said = str(JavaScriptBridge.eval("window.brickworksSent || ''", true))
+		said = str(JavaScriptBridge.eval("window.brickworksShareSent || ''", true))
 	if said == "sent":
 		_status.text = "Sent."
 	elif said == "failed":
