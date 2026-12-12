@@ -1737,6 +1737,14 @@
       "tests": []
     },
     {
+      "id": "cli:continue once probe",
+      "kind": "cli",
+      "entry": "src/dev/continue_once_probe.gd",
+      "reach": "tools/probe.sh continue_once_probe   (headless, personfixA: the newest brought under Welcome back, Continue on it while it opens and again once open, one tab; Continue on another opens in its place; File \u203a Open of the model shown says it is open already, of another a tab beside, of the first again its tab; Open recent the same; a tab brought back from tabs.json, 12 parts over a save of 8: Continue's tile \"12 parts \u00b7 not saved\" and drawn from its work, Continue shows that tab once with its 12 parts; a safe start's word of the four tabs the stop left, and its session kept once it holds work)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:contrast probe",
       "kind": "cli",
       "entry": "src/dev/contrast_probe.gd",
@@ -3571,7 +3579,7 @@
       "id": "cli:personstart browser flow",
       "kind": "cli",
       "entry": "tools/web/personstart_flow.mjs",
-      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 16541 --static=build/web & node tools/web/personstart_flow.mjs --url=http://127.0.0.1:16541 --out=DIR   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>; a release's STANDARD check, personstart_live --parts=1 on brickworks.diy after a ship: navigator.webdriver false as a person's browser; signed out twice and a returning beta tester with kept models twice, each start up with no page error and no wait for the late code, Welcome back with Continue; then a trap told on the page: the loading screen back with Reload and Start without reopening your last model, its report (answered by the flow, never stored) plain, and Start without reopening a new tab's session on an empty baseplate)",
+      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 16541 --static=build/web & node tools/web/personstart_flow.mjs --url=http://127.0.0.1:16541 --out=DIR   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>; a release's STANDARD check, personstart_live --parts=1 on brickworks.diy after a ship: navigator.webdriver false as a person's browser; signed out twice and a returning beta tester with kept models twice, each start up with no page error and no wait for the late code, Welcome back with Continue, Continue pressed on the newest leaving one tab and back again on the model it left no tab more (personfixA, uxaudit12 #1); then a trap told on the page: the loading screen back with Reload and Start without reopening your last model, its report (answered by the flow, never stored) plain, Start without reopening a new tab's session on an empty baseplate that says the tabs the stop left are kept, and the next plain /app that session back with its tabs (uxaudit12 #2))",
       "area": "web",
       "tests": []
     },
@@ -11976,7 +11984,7 @@
       "id": "ui:the loading page when the engine stops",
       "kind": "ui",
       "entry": "src/boot/shell.html",
-      "reach": "personstart_flow.mjs part 3 (a WebAssembly.RuntimeError told on the page): \"Brickworks stopped while starting\" (or \"Brickworks stopped\" once up), Reload, Start without reopening your last model (?new), in de/fr/es too",
+      "reach": "personstart_flow.mjs part 3 (a WebAssembly.RuntimeError told on the page): \"Brickworks stopped while starting\" (or \"Brickworks stopped\" once up), Reload, Start without reopening your last model (?new&left=<the stopped session>: a new session while the stopped one stays this tab's next, sessionStorage brickworks.tab, and a fresh tab's, localStorage brickworks.resume, until the new one holds work; its bell says the tabs left are kept, with Open them again), in de/fr/es too",
       "area": "web",
       "tests": [
         "tests/test_shell_bench_keys.py",
@@ -12231,7 +12239,7 @@
       "id": "ui:the studio's first screen",
       "kind": "ui",
       "entry": "src/ui/studio_start.gd",
-      "reach": "<deployment>/app signed in (a check's browser: /app?start): over a bare baseplate, never the example car, the studio's first screen: Continue (the models saved last, here or kept with the account), this week's quick build with Start from its template (a copy in this tab), what came back on your models (comments, a pin opening the model with its part selected, builds and remixes on their pages; GET /api/people?op=studio_start, nothing marked read) and the gallery with a search (a model pressed: a copy of your own); Escape, the scrim, a shortcut or an edit puts it away; its tick Open the studio on this screen (ShellPrefs studio_start). An account with nothing saved gets the example car, and on a phone or a window a phone's width (no room for Build your first model, FirstBuild.fits_here) this screen over it: Welcome to Brickworks, New model its strong button; on a phone or tablet in Full, Start in Simple the strong one beside it (Main._offer_simple: into Simple on a new plate). Signed out (a returning guest, /app?start): the models saved here, the week's quick build and, under What came back, this browser's links (AskedCopy: those its Share made, then those it made a version of) with their views and remixes (GET /api/people?op=studio_start&links=A,B with no session), one quiet line for none, never a failure for an account it did not ask (uxaudit11 #2; tools/probe.sh start_out_probe, recipient_flow --back step 9). Every saved model is named as its file's title says it, its comma kept (ModelStore._own_name)",
+      "reach": "<deployment>/app signed in (a check's browser: /app?start): over a bare baseplate, never the example car, the studio's first screen: Continue (the models saved last, here or kept with the account), this week's quick build with Start from its template (a copy in this tab), what came back on your models (comments, a pin opening the model with its part selected, builds and remixes on their pages; GET /api/people?op=studio_start, nothing marked read) and the gallery with a search (a model pressed: a copy of your own); Escape, the scrim, a shortcut or an edit puts it away; its tick Open the studio on this screen (ShellPrefs studio_start). An account with nothing saved gets the example car, and on a phone or a window a phone's width (no room for Build your first model, FirstBuild.fits_here) this screen over it: Welcome to Brickworks, New model its strong button; on a phone or tablet in Full, Start in Simple the strong one beside it (Main._offer_simple: into Simple on a new plate). Signed out (a returning guest, /app?start): the models saved here, the week's quick build and, under What came back, this browser's links (AskedCopy: those its Share made, then those it made a version of) with their views and remixes (GET /api/people?op=studio_start&links=A,B with no session), one quiet line for none, never a failure for an account it did not ask (uxaudit11 #2; tools/probe.sh start_out_probe, recipient_flow --back step 9). Every saved model is named as its file's title says it, its comma kept (ModelStore._own_name). Continue on a model open in a tab (by its file, or opening, or brought back from tabs.json) shows that tab, never a second (File \u203a Open and Open recent too); on another while the model the app brought is as it came, in its place; a tile of a model open with work its file lacks says \"12 parts \u00b7 not saved\" and is drawn from that work (personfixA; tools/probe.sh continue_once_probe)",
       "area": "web",
       "tests": [
         "tests/test_dialog_feet.py",

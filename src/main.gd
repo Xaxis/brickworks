@@ -1451,6 +1451,9 @@ func _tell_page_now() -> void:
 			"account": _bar.account_words() if _bar != null else "",
 			"bell": _bar.bell_words() if _bar != null else "",
 			"panel": _account_panel.feed_words() if _account_panel != null else ""},
+		# The bell's notices, newest first, by their words (personstart_flow
+		# reads a safe start's word of the tabs it left).
+		"notices": Notices.items().map(func(item: Dictionary) -> String: return str(item["words"])),
 		# The face Account wears (BwFace, tools/web/app_face_flow.mjs).
 		"face": _bar.face_state() if _bar != null else {},
 		# Which columns are open, and how the window shares them out: a
@@ -3138,6 +3141,11 @@ func _ready() -> void:
 	# here is back, and once somebody is signed in (_on_account_changed).
 	_first_open_done = true
 	_first_open_ms = Time.get_ticks_msec()
+	# The stop screen's Start without reopening: what it left said, and how
+	# to have it back (_tell_left_behind).
+	_left_behind = TabSession.left_behind()
+	if not _left_behind.is_empty():
+		_tell_left_behind()
 	# The first part picked finds its ghost's and its marks' shaders made.
 	if OS.has_feature("web") and _renders_when_idle:
 		_warm_first_pick()
@@ -9179,6 +9187,44 @@ func _tabs_now() -> Dictionary:
 	return {"version": 1, "active": _docs.views.find(shown), "tabs": out, "closed": _closed}
 
 
+## A safe start's (the stop screen's Start without reopening your last model,
+## src/boot/shell.html safeStart): the session the stop left, "" for none, and
+## whether this start has held work of the person's since (TabSession
+## .keep_here). Untouched, the next plain start of this tab, or of a tab with
+## none of its own, takes the session the stop left back: the safe start had
+## been the most recently used, and its empty Untitled was what /app opened
+## next, the four tabs left at the stop never brought back (uxaudit12 #2).
+var _left_behind: String = ""
+var _left_kept: bool = false
+
+
+## The tabs the stop left said over the safe start's empty plate, kept and not
+## reopened, with Open them again (TabSession.go_back): before, the plate said
+## nothing of them, nor where they were.
+func _tell_left_behind() -> void:
+	var titles: PackedStringArray = TabSession.tabs_left(_left_behind)
+	if titles.is_empty():
+		return
+	var words: String = tr("Your %d tabs from before Brickworks stopped are kept, not reopened") % titles.size()
+	if titles.size() == 1:
+		words = (tr("“%s”, open when Brickworks stopped, is kept, not reopened") % titles[0]
+			if not titles[0].is_empty() else tr("Your model from before Brickworks stopped is kept, not reopened"))
+	_bar.trouble("left_behind", words, tr("Open them again") if titles.size() > 1 else tr("Open it again"),
+		TabSession.go_back)
+
+
+## A safe start's session made this tab's once it holds work of the person's
+## (_left_behind): a part put down, a model opened or a tab of its own.
+func _keep_if_worked() -> void:
+	if _left_behind.is_empty() or _left_kept:
+		return
+	for view: DocView in _docs.views:
+		if not view.pending.is_empty() or not DocumentManager.untouched(view.doc):
+			_left_kept = true
+			TabSession.keep_here()
+			return
+
+
 ## tabs.json written as the window's tabs stand, when that has changed: at
 ## every open, close, move and switch, and every two seconds for a camera
 ## moved or a model saved or renamed (_process_main).
@@ -9186,6 +9232,7 @@ func _keep_tabs() -> void:
 	if not _tabs_ready or not DocumentManager.tabs_on() or not _viewing.is_empty() \
 			or _docs.active() == null or _bar == null or _bar.tabs == null or _camera == null:
 		return
+	_keep_if_worked()
 	var said: String = JSON.stringify(_tabs_now())
 	if said == _tabs_said:
 		return

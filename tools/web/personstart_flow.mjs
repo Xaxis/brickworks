@@ -264,6 +264,34 @@ try {
         fresh && at.searchParams.has("new") === false && Number(now.bricks) === 0,
         `${at.pathname}${at.search}, ${now.bricks} parts`);
       check("Start without reopening: no page error", heard.errors.length === errorsBefore, heard.errors.slice(errorsBefore).join(" | "));
+      // The tabs the stop left kept and said, and the next plain start brings them back (uxaudit12 #2: the safe
+      // start's empty session was the most recently used, and /app opened it, the stopped tabs never again).
+      const safe = await page.evaluate(() => {
+        let tab = "";
+        let resume = "";
+        try { tab = sessionStorage.getItem("brickworks.tab") || ""; resume = localStorage.getItem("brickworks.resume") || ""; } catch {}
+        return { own: window.brickworksTab, left: window.brickworksTabLeft, tab, resume,
+          said: ((window.brickworksState || {}).notices || []).join(" | ") };
+      }).catch(() => ({}));
+      check(`Start without reopening: the stopped session (${stopped.tab}) kept as this tab's next, its own (${safe.own}) new`,
+        Boolean(stopped.tab) && safe.left === stopped.tab && safe.tab === stopped.tab && safe.resume === stopped.tab
+          && safe.own !== stopped.tab, JSON.stringify(safe));
+      check("Start without reopening: says the tabs it left are kept, not reopened",
+        /from before Brickworks stopped (are|is) kept|open when Brickworks stopped, is kept/.test(safe.said), safe.said);
+      const errorsSafe = heard.errors.length;
+      try {
+        await page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 180000 });
+      } catch (trouble) {
+        console.log(`  (load: ${String(trouble).split("\n")[0]})`);
+      }
+      const back = await up(page, heard, 15000);
+      const again = await page.evaluate(() => ({ tab: window.brickworksTab, bricks: (window.brickworksState || {}).bricks,
+        titles: ((window.brickworksState || {}).tabs || {}).titles || [] })).catch(() => ({}));
+      await page.screenshot({ path: path.join(out, "after_safe_start.png"), timeout: 60000 }).catch(() => {});
+      check(`the next /app: the stopped session back (${again.tab}), its tabs as left (${(again.titles || []).join(" | ")})`,
+        back && again.tab === stopped.tab && JSON.stringify(again.titles) === JSON.stringify(stopped.titles)
+          && Number(again.bricks) > 0 && heard.errors.length === errorsSafe,
+        `left ${stopped.tab}: ${stopped.titles.join(" | ")}; ${again.bricks} parts`);
     }
     heard.keep();
     await context.close();
