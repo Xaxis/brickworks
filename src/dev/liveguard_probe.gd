@@ -65,16 +65,24 @@ func _parent() -> void:
 			and int(result[1]) == 0 and took < 5000,
 			"...%s, sent, goes nowhere: result %d (cannot connect), HTTP %d, in %d ms" % [ask[0], int(result[0]), int(result[1]), took])
 
-	# The app's own question at start, as Main asks it: over at once and
-	# unanswered, not after RETRY_AFTER's 20 s of asking nobody.
+	# The app's own question at start, as Main asks it: over at once, not
+	# after RETRY_AFTER's 20 s of asking nobody, with this machine's stand-in
+	# for the live site's answer (.env's Supabase project and parts), so a
+	# probe signs a throwaway in as it did; none without a .env.
+	var url: String = SignInHelper.env("SUPABASE_URL").rstrip("/")
+	var key: String = SignInHelper.env("SUPABASE_PUBLISHABLE_KEY")
+	var local: bool = not url.is_empty() and not key.is_empty()
 	var deployment := Deployment.new()
 	var began_asking: int = Time.get_ticks_msec()
 	root.add_child(deployment)
 	while not deployment.finished and Time.get_ticks_msec() - began_asking < 30_000:
 		await process_frame
 	var settled_in: int = Time.get_ticks_msec() - began_asking
-	_check(deployment.finished and not deployment.answered and not deployment.accounts and settled_in < 2000,
-		"...the app's start question is over at once, unanswered, no accounts (%d ms)" % settled_in)
+	_check(deployment.finished and settled_in < 2000 and deployment.answered == local and deployment.accounts == local
+		and deployment.accounts_url == (url if local else "") and deployment.accounts_key == (key if local else ""),
+		"...the app's start question is over at once (%d ms), answered by this machine's .env (%s): accounts %s, %s"
+		% [settled_in, "has one" if local else "none", deployment.accounts,
+			"at its project" if deployment.accounts_url == url else "not at its project"])
 	deployment.queue_free()
 
 	for name: String in ["CLAUDECODE", "BRICKWORKS_OPEN_NOTHING"]:

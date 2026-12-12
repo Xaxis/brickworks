@@ -126,13 +126,14 @@ const RETRY_AFTER: Array[float] = [2.0, 6.0, 12.0]
 
 
 func _ask() -> void:
-	# Refused (a probe's run named nowhere): nothing is there to answer, now
-	# or after RETRY_AFTER's 20 s, so it is over at once, unanswered, about
-	# when the live site's answer came before it was refused. Settled 20 s
-	# in, it would undo an account state a probe set meanwhile (Account.boot
-	# then says UNREACHABLE).
+	# Refused (a probe's run named nowhere): nothing is there to ask, so it
+	# is over at once, about when the live site's answer came before it was
+	# refused, with this machine's stand-in for that answer ([method
+	# _stand_in]). Settled 20 s in, after RETRY_AFTER's tries of nobody, it
+	# would undo an account state a probe set meanwhile (Account.boot).
 	if refused():
 		api_base()
+		_stand_in()
 		_finish.call_deferred()
 		return
 	for tries: int in RETRY_AFTER.size() + 1:
@@ -143,6 +144,37 @@ func _ask() -> void:
 		if _read(result) or not PartLibrary.may_pass(int(result[0]), int(result[1])):
 			break
 	_finish()
+
+
+## A refused run's answer, asked of nobody: the live site's as it is made
+## (api/account.js), from this machine's .env or environment, the public
+## names only: accounts at SUPABASE_URL with SUPABASE_PUBLISHABLE_KEY, parts
+## at PARTS_URL. 452 probes in the suite read these from brickworks.diy's
+## answer before it was refused (a throwaway's sign-in, a signed-out door);
+## the API itself stays [constant REFUSED]. No .env, no answer.
+func _stand_in() -> void:
+	var url: String = _local("SUPABASE_URL").rstrip("/")
+	var key: String = _local("SUPABASE_PUBLISHABLE_KEY")
+	accounts = not url.is_empty() and not key.is_empty()
+	answered = accounts
+	if accounts:
+		accounts_url = url
+		accounts_key = key
+		parts_url = _local("PARTS_URL")
+
+
+## [param name] from the environment, else from res://.env (quoted or not).
+static func _local(name: String) -> String:
+	if OS.has_environment(name):
+		return OS.get_environment(name)
+	var file: FileAccess = FileAccess.open("res://.env", FileAccess.READ)
+	if file == null:
+		return ""
+	while not file.eof_reached():
+		var line: String = file.get_line().strip_edges()
+		if line.begins_with(name + "="):
+			return line.substr(name.length() + 1).strip_edges().lstrip("\"'").rstrip("\"'")
+	return ""
 
 
 ## Take in the answer to one ask ([param result], as

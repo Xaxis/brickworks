@@ -509,6 +509,11 @@ that offers each system its own build. The cycle and its cadence are
   main loop, `BRICKWORKS_OPEN_NOTHING`, `CLAUDECODE`) `Deployment.REFUSED`,
   `http://127.0.0.1:9`, and prints `probe: the live site is refused; set
   BRICKWORKS_API` once; `BRICKWORKS_ALLOW_LIVE=1` lets it ask brickworks.diy.
+  Such a run's start question asks nobody: it is over at once with this
+  machine's stand-in for the live site's answer (`Deployment._stand_in`:
+  `.env`'s `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `PARTS_URL`), so the
+  452 suite probes that read accounts from brickworks.diy's answer still sign
+  a throwaway in and still meet the signed-out door.
   The shipped app (the project's main loop, `BrickworksLoop`, nothing set)
   still asks brickworks.diy. `src/dev/liveguard_app.tscn` is the person's
   kind of run the probe starts: that main loop on a scene that prints the
@@ -520,7 +525,7 @@ that offers each system its own build. The cycle and its cadence are
   tools/probe.sh liveguard_probe
   ```
 
-  Proves it when: 8 `PASS` lines, the person's app `asks
+  Proves it when: 9 `PASS` lines, the person's app `asks
   https://brickworks.diy and says nothing`, the script's run `says so once for
   three asks`, it ends `liveguard: every check passed`. No line asks the network.
 - `flows refuse the live site`: `tools/web/live_guard.mjs`, imported first
