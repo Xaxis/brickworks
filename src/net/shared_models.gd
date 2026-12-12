@@ -521,7 +521,7 @@ static func words_in(said: Variant) -> Dictionary:
 ## [param said]'s [param field] ("title", "brief"), a challenge's or the
 ## week's quick build's, in the interface's language where the console gave
 ## it its words ([method words_in]), else as it was set: Welcome back named
-## the week "Tiny workshop" under German headings (uxaudit12 #4).
+## the week in English under German headings (uxaudit12 #4).
 static func worded(said: Dictionary, field: String) -> String:
 	var words: Variant = said.get("words")
 	if words is Dictionary:

@@ -832,7 +832,7 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 	# One line, its whole on the tooltip; the brief three at most: the card
 	# is the same height whatever the week says, so its skeleton is too. Both
 	# in the interface's language where the console gave them (uxaudit12 #4:
-	# "Tiny workshop" under German headings).
+	# the week named in English under German headings).
 	var title := _label(SharedModels.worded(week, "title"), 17)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.tooltip_text = title.text
