@@ -19,7 +19,11 @@
 ## the app's own main scene is. Then:
 ##   - no "add_child() failed" (nor any other engine or script error) at start;
 ##   - the smoother is in the window, and Account's sheet in the tree;
-##   - signed in, the face opens the account's menu under it, with no error.
+##   - signed in, the face opens the account's menu under it, with no error;
+##   - and the browser's copy of the files failing to save after the engine
+##     saved it again (StorageKeep.save_failing, the page's answer played) is
+##     said in the bell with the download, and taken away once a save goes
+##     through (Main._say_save_failing).
 ##
 ## One "ok" or "FAIL" line per check; exits 1 on any FAIL.
 extends SceneTree
@@ -108,7 +112,28 @@ func _run() -> void:
 		popover != null and popover.is_ancestor_of(panel) and panel.is_visible_in_tree())
 	_check("opening it says no error%s" % ("" if now.is_empty() else ": " + " | ".join(now.slice(0, 3))),
 		now.is_empty())
+	panel.visible = false
+	await _frames(10)
+	# The browser's copy of the files failing to save after the engine saved
+	# it again (the page's answer, played): said in the bell, gone once a
+	# save goes through.
+	StorageKeep.pretend({"kept": true, "answered": true, "failing": "QuotaExceededError: the quota was exceeded"})
+	_look_at_other_tabs()
+	_check("a save that keeps failing is said in the bell, with the download",
+		Notices.items().any(func(item: Dictionary) -> bool:
+			return str(item["id"]) == "save_failing" and str(item["act_words"]) == "Download my models"))
+	StorageKeep.pretend({"kept": true, "answered": true, "failing": ""})
+	_look_at_other_tabs()
+	_check("once a save goes through, the bell's line is taken away",
+		not Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "save_failing"))
+	StorageKeep.pretend({})
 	_end()
+
+
+## Main's once-a-second look (_watch_other_tabs), now: its last look put back.
+func _look_at_other_tabs() -> void:
+	_main.set("_tabs_looked", -1000000)
+	_main.call("_watch_other_tabs")
 
 
 func _frames(n: int) -> void:

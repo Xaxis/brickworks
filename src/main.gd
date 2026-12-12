@@ -4657,6 +4657,27 @@ func _storage_to_bell() -> void:
 var _storage_belled: bool = false
 
 
+## The browser's copy of the person's files failing to save, [param why]
+## (the engine's error after it saved again; empty once a save went
+## through): a line in the bell with both downloads while it stands, the
+## error in the log for Send feedback, and the line taken away after.
+func _say_save_failing(why: String) -> void:
+	if why == _save_failing_said:
+		return
+	_save_failing_said = why
+	if why.is_empty():
+		Notices.drop("save_failing")
+		return
+	push_warning("The browser did not save this tab's files: %s" % why)
+	Notices.post("save_failing", tr("Your browser is not keeping your latest changes. Brickworks keeps trying."),
+		tr("Download my models"), func() -> void: await _exports.all_models(), "", "", false, false, "", Callable(),
+		[[tr("This one for Studio"), func() -> void: await _exports.studio_io()]])
+
+
+## What _say_save_failing last said: empty while saves go through.
+var _save_failing_said: String = ""
+
+
 ## The share of the window the notices strip over the model covers now, 0
 ## to 1: 0 while it is down (under the studio's frame, always).
 func _strip_share() -> float:
@@ -17340,6 +17361,11 @@ func _watch_other_tabs() -> void:
 	# site now and then: src/boot/shell.html).
 	if _update_offer != null and not _update_offer.showing():
 		_update_offer.offer(NewerBuild.live())
+	# And whether the browser's copy of the files keeps failing to save after
+	# the engine saved it again (StorageKeep.save_failing, startdrops): said
+	# in the bell while it stands, with the download, and taken away once a
+	# save goes through.
+	_say_save_failing(StorageKeep.save_failing())
 	# And, once, whether this browser may clear the models (StorageKeep):
 	# shown when there are saved models for it to clear. Never to a guest
 	# (trystudio): a four-line paragraph and three buttons led their first

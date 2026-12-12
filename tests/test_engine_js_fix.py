@@ -48,7 +48,7 @@ FS = (
     "files[path]=node;MEMFS.write({node},data,0,data.byteLength,0,opts.canOwn)}};"
 )
 GODOT = (
-    "var GodotFS={ENOENT:44,copy_to_fs:function(path,buffer){const idx=path.lastIndexOf(\"/\");let dir=\"/\";"
+    "var GodotFS={ENOENT:44," + fix.UNSAVED + "copy_to_fs:function(path,buffer){const idx=path.lastIndexOf(\"/\");let dir=\"/\";"
     "if(idx>0){dir=path.slice(0,idx)}try{FS.stat(dir)}catch(e){if(e.errno!==GodotFS.ENOENT){GodotRuntime.error(e)}"
     "FS.mkdirTree(dir)}FS.writeFile(path,new Uint8Array(buffer))}};var GodotOS={request_quit:function(){}};"
 )
@@ -70,6 +70,18 @@ RESIZE = (
     "var newSize=Math.min(maxHeapSize,alignMemory(Math.max(requestedSize,overGrownHeapSize),65536));"
     "var replacement=growMemory(newSize);if(replacement){return true}}return false};"
 )
+# A save of user:// to IndexedDB (GodotFS.sync over FS.syncfs) whose first [fails] tries fail as Emscripten's
+# IDBFS fails one when a file it listed is gone as it reads it (the autosave's part file, renamed over the
+# autosave: an ErrnoError, errno 44, with no message). The waits are run at once and kept.
+SAVES = (
+    "var said=[],told=[],waited=[],tries=0;var GodotRuntime={error:m=>said.push(m)};"
+    "class ErrnoError{constructor(errno){this.name='ErrnoError';this.errno=errno}}"
+    "FS.syncfs=(populate,done)=>{tries++;Promise.resolve().then(()=>done(tries<=fails?new ErrnoError(44):null))};"
+    "globalThis.window={brickworksSaved:(error,again)=>told.push([error,again])};"
+    "globalThis.setTimeout=(go,ms)=>{waited.push(ms);Promise.resolve().then(go)};"
+)
+SAVE = ("GodotFS.sync().then(error=>console.log(JSON.stringify({error:error?error.errno:null,tries,said,told,waited,"
+        "syncing:GodotFS._syncing})));")
 MB = 1 << 20
 # A heap of 300 MB asked for 305: the first screen's at its height on an iPhone (phonefit).
 GROW = f"size={300 * MB};_emscripten_resize_heap({305 * MB});console.log(JSON.stringify({{size}}));"
@@ -105,10 +117,30 @@ def test_after_it_the_heap_grows_to_what_is_asked_and_8_mb():
     assert run(mended, GROW) == {"size": 313 * MB}
 
 
+def test_before_the_mend_a_file_renamed_under_a_save_fails_it_and_says_undefined():
+    assert run(FS + GODOT + "var fails=1;" + SAVES, SAVE) == {
+        "error": 44, "tries": 1, "said": ["Failed to save IDB file system: undefined"], "told": [], "waited": [],
+        "syncing": False}
+
+
+def test_after_it_the_save_is_made_again_and_goes_through_unsaid():
+    mended, said = fix.mend(MEMFS_WRITE + GODOT + RESIZE)
+    assert "mended GodotFS.sync" in said
+    assert run(FS + mended + "var fails=1;" + SAVES, SAVE) == {
+        "error": None, "tries": 2, "said": [], "told": [["", 1]], "waited": [100], "syncing": False}
+
+
+def test_a_save_that_keeps_failing_is_said_by_its_error_and_told_to_the_page():
+    mended, _ = fix.mend(MEMFS_WRITE + GODOT + RESIZE)
+    assert run(FS + mended + "var fails=99;" + SAVES, SAVE) == {
+        "error": 44, "tries": 5, "said": ["Failed to save IDB file system: ErrnoError errno 44"],
+        "told": [["ErrnoError errno 44", 4]], "waited": [100, 500, 2000, 5000], "syncing": False}
+
+
 def test_a_second_run_changes_nothing():
     mended, _ = fix.mend(MEMFS_WRITE + GODOT + RESIZE)
     again, said = fix.mend(mended)
-    assert again == mended and said.startswith("already mended") and said.count("already mended") == 2
+    assert again == mended and said.startswith("already mended") and said.count("already mended") == 3
 
 
 def refused(text: str) -> bool:
@@ -129,6 +161,8 @@ def test_a_template_it_does_not_know_fails_the_build():
     # The heap grown another way, or not here at all.
     assert refused(MEMFS_WRITE + GODOT + RESIZE.replace("requestedSize+100663296", "requestedSize+50331648"))
     assert refused(MEMFS_WRITE + GODOT)
+    # The save written another way.
+    assert refused(MEMFS_WRITE + GODOT.replace("FS.syncfs(false,", "FS.syncfs(false ,") + RESIZE)
     # ...and the stand-in itself is mended, so each refusal is its change's.
     assert not refused(MEMFS_WRITE + GODOT + RESIZE)
 
@@ -144,6 +178,17 @@ def test_the_command_mends_in_place(tmp_path):
     assert done.returncode == 1 and "FAILED" in done.stdout
 
 
+def test_the_threaded_engine_mends_its_save_alone(tmp_path):
+    # --save-only (tools/export.sh's threaded engine): the save saved again, Godot's own copy and growth kept.
+    js = tmp_path / "index.js"
+    js.write_text(MEMFS_WRITE + GODOT + RESIZE, encoding="utf-8")
+    done = subprocess.run(["python3", str(SCRIPT), "--save-only", str(js)], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stdout
+    text = js.read_text(encoding="utf-8")
+    assert fix.SAVED in text and fix.UNMENDED in text and fix.UNGROWN in text
+    assert text == (MEMFS_WRITE + GODOT + RESIZE).replace(fix.UNSAVED, fix.SAVED)
+
+
 @pytest.mark.parametrize("template", ["web_release", "web_nothreads_release", "web_debug", "web_nothreads_debug",
                                       "ours/web_release", "ours/web_nothreads_release"])
 def test_each_installed_template_mends_in_one_place(template):
@@ -155,6 +200,7 @@ def test_each_installed_template_mends_in_one_place(template):
     with zipfile.ZipFile(zipped) as z:
         text = z.read("godot.js").decode("utf-8")
     mended, said = fix.mend(text)
-    assert "mended copy_to_fs" in said and "mended the heap's growth" in said
-    assert len(mended) == len(text) + len(fix.MENDED) - len(fix.UNMENDED) + len(fix.GROWN) - len(fix.UNGROWN)
+    assert "mended copy_to_fs" in said and "mended the heap's growth" in said and "mended GodotFS.sync" in said
+    assert len(mended) == len(text) + len(fix.MENDED) - len(fix.UNMENDED) + len(fix.GROWN) - len(fix.UNGROWN) \
+        + len(fix.SAVED) - len(fix.UNSAVED)
     assert fix.mend(mended)[0] == mended
