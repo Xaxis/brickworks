@@ -88,12 +88,9 @@ func _initialize() -> void:
 	# The columns, made and written as the export makes them.
 	var document: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var bytes: PackedByteArray = var_to_bytes(PartLibrary.columns_of(document))
+	document = {}
 	var bin: String = "user://catalogue_columns_probe/" + PartLibrary.COLUMNS
 	DirAccess.make_dir_recursive_absolute(bin.get_base_dir())
-	var kinds: FileAccess = FileAccess.open(bin.get_base_dir().path_join(PartLibrary.KINDS), FileAccess.WRITE)
-	kinds.store_buffer(PartLibrary.kinds_bytes(document))
-	kinds.close()
-	document = {}
 	var out: FileAccess = FileAccess.open(bin, FileAccess.WRITE)
 	out.store_buffer(bytes)
 	out.close()
@@ -204,8 +201,6 @@ func _initialize() -> void:
 static func _read_whole(bin: String, root: String) -> PartLibrary:
 	var library := PartLibrary.new()
 	library._root = root
-	# The kinds of build beside the columns, as load_catalogue reads them (PartLibrary.KINDS).
-	library._kinds_at = bin.get_base_dir().path_join(PartLibrary.KINDS)
 	var read: Dictionary = bytes_to_var(FileAccess.get_file_as_bytes(bin))
 	library._read_head(read)
 	library._read_columns(read)

@@ -777,34 +777,9 @@ var set_norms: Array = []
 ## what a brief says. Lift rather than count, so the answer is what is
 ## characteristic of castle sets and not the plates every set is made
 ## of. Empty when the catalogue was built without the Rebrickable
-## tables. A catalogue read from its columns (the web's) has them in a file
-## of their own beside it, read the first time either is asked
-## ([method _read_kinds]). Kept in [member _kinds]: a version of the library
-## ([method _version]) copies that, and never reads these, so it never reads
-## the file (on the web before the late code, it held the page for it).
-var kinds: Dictionary:
-	get:
-		if not _kinds_at.is_empty():
-			_read_kinds()
-		return _kinds
-	set(value):
-		_kinds = value
-var kinds_measured_over: int:
-	get:
-		if not _kinds_at.is_empty():
-			_read_kinds()
-		return _kinds_over
-	set(value):
-		_kinds_over = value
-var _kinds: Dictionary = {}
-var _kinds_over: int = 0
-## Where [constant KINDS] is while it is still to be read: beside a catalogue
-## read from its columns, which leave the kinds out.
-var _kinds_at: String = ""
-var _kinds_lock := Mutex.new()
-## The members read through an accessor, which a version copies the fields
-## of instead ([method _version]).
-const _READ_THROUGH: PackedStringArray = ["kinds", "kinds_measured_over"]
+## tables.
+var kinds: Dictionary = {}
+var kinds_measured_over: int = 0
 ## Part and colour -> the LEGO element number to order, read from
 ## elements.json the first time anything asks. Its own file and loaded
 ## on demand because it is 0.8 MB that only a parts list needs, where
@@ -842,11 +817,8 @@ func load_catalogue(path: String = "") -> bool:
 	# The web ships the catalogue as columns alone (COLUMNS): read those
 	# where the text is not.
 	var columns: String = path.get_base_dir().path_join(COLUMNS)
-	_kinds_at = ""
 	if path.get_file() == COLUMNS or (path.get_file() == "catalogue.json"
 			and not FileAccess.file_exists(path) and FileAccess.file_exists(columns)):
-		# The kinds of build in their own file beside them (KINDS).
-		_kinds_at = columns.get_base_dir().path_join(KINDS)
 		# Its columns let go before the indexes are made (_catalogue_read).
 		if not _read_columns_file(columns):
 			push_error("part library: %s is not a catalogue this build reads" % columns)
@@ -875,46 +847,20 @@ func load_catalogue(path: String = "") -> bool:
 
 ## What a catalogue says beside its parts: the set norms, the kinds of
 ## build, and where availability comes from. A catalogue.json's own
-## fields, which its columns (columns_of) keep as they are, but for the
-## kinds, in their own file beside them (KINDS).
+## fields, which its columns (columns_of) keep as they are.
 func _read_head(document: Dictionary) -> void:
 	var norms: Dictionary = document.get("set_norms", {})
 	var bands: Variant = norms.get("bands", [])
 	if typeof(bands) == TYPE_ARRAY:
 		set_norms = bands
-	if document.has("kinds"):
-		_kinds_at = ""
-		_kinds_from(document.get("kinds"))
+	var builds: Dictionary = document.get("kinds", {})
+	var by_word: Variant = builds.get("kinds", {})
+	if typeof(by_word) == TYPE_DICTIONARY:
+		kinds = by_word
+		kinds_measured_over = int(builds.get("measured_over", 0))
 	var made: Dictionary = document.get("availability", {})
 	recent_since = int(made.get("recent_since", 0))
 	availability_source = str(made.get("source", ""))
-
-
-## A catalogue's "kinds" ({kinds, measured_over}) as [member kinds] keeps them.
-func _kinds_from(builds: Variant) -> void:
-	if typeof(builds) != TYPE_DICTIONARY:
-		return
-	var by_word: Variant = (builds as Dictionary).get("kinds", {})
-	if typeof(by_word) == TYPE_DICTIONARY:
-		_kinds = by_word
-		_kinds_over = int((builds as Dictionary).get("measured_over", 0))
-
-
-## [constant KINDS], the first time the kinds are asked of a catalogue read
-## from its columns. On the web it comes with the code after the start
-## (pck_split.AFTER_THE_START): only the assistant reads the kinds, and it is
-## in that code, so it is here by then; asked sooner, it waits for it as a
-## late class does (WebPacks.code_for). Any thread.
-func _read_kinds() -> void:
-	var path: String = _kinds_at
-	WebPacks.code_for(path)
-	_kinds_lock.lock()
-	# Cleared once they are in: another thread that finds it clear reads them.
-	if not _kinds_at.is_empty():
-		if FileAccess.file_exists(path):
-			_kinds_from(bytes_to_var(FileAccess.get_file_as_bytes(path)))
-		_kinds_at = ""
-	_kinds_lock.unlock()
 
 
 ## The indexes over the parts once they are read, however they were.
@@ -1270,13 +1216,6 @@ func _read_part(entry: Dictionary) -> PartInfo:
 ## 2026-11-18). A file of any other format is not read.
 const COLUMNS := "catalogue.bin"
 const COLUMNS_FORMAT := 1
-## The catalogue's kinds of build ([member kinds]), which its columns leave
-## out, in a file of their own beside them ([method kinds_bytes]): only the
-## assistant reads them (kinds_for, SubjectWords), and on the web they come
-## with the code after the start, which the assistant is (index.code.bin,
-## pck_split.AFTER_THE_START), not in the data pack the start waits for:
-## 0.12 MB (brotli) of catalogue.bin's 1.65 (speed5, 2026-12-12).
-const KINDS := "kinds.bin"
 ## The whole numbers of a part, in this order, WHOLES to a part.
 const WHOLES := 9
 ## The yes-or-no fields of a part, one bit each.
@@ -1382,17 +1321,10 @@ static func columns_of(document: Dictionary) -> Dictionary:
 		"colours": colours, "colour_at": colour_at, "recent": recent, "recent_at": recent_at,
 		"joint_names": joint_names, "joint_kind": joint_kind, "joint_count": joint_count, "joint_at": joint_at,
 		"turned": turned, "turns": turns}
-	# The kinds of build are not among them: KINDS, kinds_bytes.
-	for field: String in ["set_norms", "availability"]:
+	for field: String in ["set_norms", "kinds", "availability"]:
 		if document.has(field):
 			columns[field] = document[field]
 	return columns
-
-
-## [param document]'s kinds of build as [constant KINDS] keeps them, written
-## beside its columns: what [method _read_kinds] reads.
-static func kinds_bytes(document: Dictionary) -> PackedByteArray:
-	return var_to_bytes(document.get("kinds", {}))
 
 
 ## catalogue.bin at [param path] read into the parts (_read_columns) a
@@ -1890,10 +1822,9 @@ func _version() -> PartLibrary:
 	if _member_names.is_empty():
 		var names := PackedStringArray()
 		for property: Dictionary in get_property_list():
-			# Not remote_parts: set, it asks for what waits for it. Nor the
-			# kinds' accessors: read, they read their file (_READ_THROUGH).
+			# Not remote_parts: set, it asks for what waits for it.
 			if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE != 0 \
-					and str(property["name"]) != "remote_parts" and not _READ_THROUGH.has(str(property["name"])):
+					and str(property["name"]) != "remote_parts":
 				names.append(str(property["name"]))
 		_member_names = names
 	for name: String in _member_names:

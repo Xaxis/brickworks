@@ -299,9 +299,6 @@ plan with Claude as the client.
   `firstpart_probe` holds the first part's put-down to Later classes of
   `START_LATER` only. The elements to
   order (`assets/web/elements.json`, 0.45 MB brotli; speed4, 2026-12-12)
-  and the catalogue's kinds of build (`assets/web/kinds.bin`,
-  `PartLibrary.KINDS`, out of `catalogue.bin`; only the assistant reads them,
-  through the `kinds` getter; speed5)
   ride in `index.code.bin` too (`pck_split.AFTER_THE_START`):
   `PartLibrary.elements_here` says whether they have come, an
   `Inventory.Lot` made before then asks for its numbers when they are read

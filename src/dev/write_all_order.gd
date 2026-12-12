@@ -40,15 +40,6 @@ func _initialize() -> void:
 		return
 	out.store_buffer(var_to_bytes(PartLibrary.columns_of(document)))
 	out.close()
-	# The kinds of build beside them (PartLibrary.KINDS), which the web sends
-	# with the code after the start (tools/web/pck_split.py AFTER_THE_START).
-	var kinds: FileAccess = FileAccess.open(PartLibrary.PACK_ROOT + PartLibrary.KINDS, FileAccess.WRITE)
-	if kinds == null:
-		printerr("catalogue_columns: cannot write %s%s" % [PartLibrary.PACK_ROOT, PartLibrary.KINDS])
-		quit(1)
-		return
-	kinds.store_buffer(PartLibrary.kinds_bytes(document))
-	kinds.close()
 	var back := PartLibrary.new()
 	var said: PackedStringArray = COLUMNS_PROBE.differences(library, back) \
 		if back.load_catalogue(columns) else PackedStringArray(["they do not read"])
