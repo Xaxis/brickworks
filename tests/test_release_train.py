@@ -134,6 +134,9 @@ esac
 # fails, else 60; run by turns on the preview and on the live site
 # (live_ab.sh, TAG_ab_NAME_<P|L>N), the next of STUB_AB_HERE's or
 # STUB_AB_THERE's numbers (50 when none is left), failing over the bar.
+# --live first as the real one takes it; brickworks.diy without it fails
+# every check, as tools/web/live_guard.mjs refuses each flow there.
+told=""; [ "$1" = --live ] && { told=1; shift; }
 P=$1 WT=$2 OUT=$3; shift 3
 S=$RELEASE_OUT
 # The checks it has, as the real one's table names them for train.sh stage,
@@ -181,6 +184,7 @@ for c in "$@"; do
     *_stale) sleep "${STUB_STALE_SECONDS:-0}" ;;&
     *_stale) case " ${STUB_STALE_FAILS:-} " in *" $c "*) fail="FAIL on the live site" ;; esac ;;
   esac
+  [ -z "$told" ] && [ "${P#https://brickworks.diy}" != "$P" ] && fail="FAIL flow: the live site is refused; pass --live"
   if [ -n "$fail" ]; then echo "$c exit=1 fails=1 1s :: $fail" >> "$S/$OUT.out"
   else echo "$c exit=0 fails=0 1s :: passed" >> "$S/$OUT.out"; fi
   if [ -n "$fail" ]; then said=FAIL; ms=${ms:-150}; else said=ok; ms=${ms:-60}; fi
