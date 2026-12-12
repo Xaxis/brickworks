@@ -109,6 +109,9 @@
 //                                        reads
 //   POST /api/admin?op=feedback_reply&id=N  {words}: emailed to its sender
 //                                        from BETA_REPLY_TO, and kept with it
+//   GET  /api/admin?op=crashes[&tests=1][&limit=N]  the studio's crashes as
+//                                        its pages told them, newest first
+//                                        (api/_crash.js, supabase/app_crashes.sql)
 //   POST /api/admin?op=plan              {themes: [{month: "2026-11", title,
 //                                        brief}]}: a year of themes at once, up
 //                                        to twelve, each its whole month, told
@@ -256,6 +259,7 @@ import { originOf } from "./_oauth.js";
 import { betaDecide, betaGrant, betaQueue, betaSwitchRoute, betaTesters, betaWaitlist } from "./_beta.js";
 import { audited, auditRoute, overview, people, person, switches } from "./_console.js";
 import { feedbackFile, feedbackInbox, feedbackReply, feedbackTriage } from "./_feedback.js";
+import { crashList } from "./_crash.js";
 import { forgetSettings } from "./_settings.js";
 import { plansRead } from "./_console_plans.js";
 import { mailRead } from "./_console_mail.js";
@@ -473,7 +477,7 @@ async function handler(request, response) {
     },
   };
   const readable = Object.hasOwn(reads, op);
-  const routes = ["person", "audit", "beta", "beta_testers", "feedback", "feedback_file", "photo"];
+  const routes = ["person", "audit", "beta", "beta_testers", "feedback", "feedback_file", "crashes", "photo"];
   if (op && !act && !readable && !routes.includes(op)) {
     return response.status(404).json({ error: `unknown op ${op.slice(0, 40)}` });
   }
@@ -508,6 +512,13 @@ async function handler(request, response) {
       return await (op === "feedback" ? feedbackInbox : feedbackFile)(request, response);
     } catch (error) {
       return response.status(error instanceof AuthError ? error.status : 502).json({ error: error.message });
+    }
+  }
+  if (op === "crashes") {
+    try {
+      return await crashList(request, response);
+    } catch (error) {
+      return response.status(502).json({ error: error.message });
     }
   }
   if (op === "photo") {
