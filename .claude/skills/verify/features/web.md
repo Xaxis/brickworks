@@ -11455,8 +11455,9 @@ node tools/web/relay_server.mjs 11750 --static=build/web --hold=pins &
 node tools/web/studiostart_flow.mjs --url=http://127.0.0.1:11750 --out=shots/studiostart
 ```
 
-It passes with "the studio's first screen: every check passed": before and
-after pictures at 1280 x 800 and 390 x 844, dark and light. Each browser is
+It passes with "the studio's first screen: every check passed": pictures at
+1280 x 800 and 390 x 844, dark and light (its "before" pictures of the quiet
+start, which no person meets, went with personflows). Each browser is
 first a new device (its models listed from the account, the time printed, no
 bar), then the same browser reloaded as a person comes back: three real
 things within the studio's open time + 1 s, and no example car on either

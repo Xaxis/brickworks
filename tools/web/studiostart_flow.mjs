@@ -16,9 +16,8 @@
 // published one and writes another. Never the site's owner; never
 // brickworks.diy.
 //
-//   1. Before: /app?check=quiet, the start a check about something else asks
-//      for by name (Main.quiet_check), as every studio opened before this:
-//      the example car, then their model. Pictures.
+//   1. (Gone, 12-12: a picture of the quiet start a check asks for by name,
+//      ?check=quiet, which no person meets; it checked nothing.)
 //   2. /app, as a person opens it (this browser is a person's: navigator.webdriver
 //      false, tools/web/browser.mjs), at 1280 x 800 and 390 x 844, dark and light: never the
 //      example car on the way (its title read every 250 ms from the load); the
@@ -183,20 +182,8 @@ try {
   const count = await api("/api/people?op=feed_count", { token: builder.access_token });
   summary.count_before = count.body.count;
 
-  console.log("1. before: the studio as a check about something else asks for it (?check=quiet)");
-  for (const size of SIZES) {
-    const made = await context(builder, size);
-    const page = await made.newPage();
-    listen(page, `before ${size.name}`);
-    await page.goto(`${site}/app?check=quiet`, { waitUntil: "load" });
-    await until(page, () => (window.brickworksState || {}).bricks > 0, "the studio up with a model", OPEN_S);
-    await page.waitForTimeout(4000);
-    const seen = await state(page);
-    await shot(page, `before_${size.name}.png`);
-    console.log(`  --    before at ${size.name}: “${seen.title}”, ${seen.bricks} parts, first screen ${seen.studio_start?.shown ? "shown" : "not shown"}`);
-    await made.close();
-  }
-
+  // (Step 1, a "before" picture of the quiet start a check asks for, ?check=quiet, is gone: it checked
+  // nothing, and no person ever meets that start; every studio here is a person's (personflows, 12-12).)
   console.log("2. /app, as a person opens it: their own first screen, never the example car");
   // Each browser is first a device they have not used: their models come
   // from the account, Continue listing them as its list answers. Then the
@@ -364,6 +351,16 @@ try {
 } catch (trouble) {
   check(`the flow ran to its end: ${String(trouble?.message || trouble).split("\n")[0]}`, false);
 } finally {
+  // Every link either account holds taken down first (the tower, and a copy published from it), whether the run
+  // got this far or not: an account deleted with a link up left its file in the bucket.
+  for (const who of [builder, writer]) {
+    if (!who?.access_token) continue;
+    const mine = await api("/api/share?op=mine", { token: who.access_token }).catch(() => ({ body: {} }));
+    for (const one of mine.body.shared || []) {
+      if (one.published) await api(`/api/share?op=unpublish&id=${one.id}`, { method: "POST", token: who.access_token, body: {} })
+        .catch(() => {});
+    }
+  }
   for (const email of [builderEmail, writerEmail]) await deleteAccount(email).catch(() => {});
   await browser.close().catch(() => {});
 }
