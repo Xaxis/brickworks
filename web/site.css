@@ -523,6 +523,8 @@ a:focus-visible { border-radius: var(--r-1); }
    fits the window less the strip: its foot was 1 px past the window at
    430 x 844 and 375 x 667 (the lead, 2026-11-23). */
 :root[data-betabar] .site-head .menu-list { max-height: calc(100dvh - var(--betabar-row) - var(--head-h) - var(--s-4)); }
+:root[data-countask] .site-head .menu-list { max-height: calc(100dvh - var(--countask-row) - var(--head-h) - var(--s-4)); }
+:root[data-countask][data-betabar] .site-head .menu-list { max-height: calc(100dvh - var(--betabar-row) - var(--countask-row) - var(--head-h) - var(--s-4)); }
 .site-head:has(details[open]) { z-index: 55; }
 /* Under 900 px the mark, Open the studio and Menu fill the bar (the four
    links and Sign in are on Menu), and the last keeps the page's 16 px
@@ -2235,6 +2237,49 @@ button.pill[aria-pressed="true"], a.pill[aria-current="true"] { border-color: va
 }
 /* Too narrow for all of it (a long language at 320), its name goes. */
 .beta-bar.tight > .beta-name { display: none; }
+
+/* The counting question (web/counting-ask.js, uxaudit12 #6), where the law
+   wants a yes before anything is counted: a strip of its own at the page's
+   top, the whole width, over the header (under the beta's bar when that is
+   there), in a room the page holds for it from its first frame
+   (:root[data-countask], set by web/theme.js before anything is drawn), so
+   it covers nothing and moves nothing and scrolls away with the page.
+   Floating at the window's foot it covered a model's description at 1440,
+   the home's feed at 1024 and a phone's first post. Its words, then Yes,
+   count and No alike (neither yellow: the screen's one yellow is the
+   page's), then its × (Ask me later). The room is a guess for the window and
+   the pointer, the strip at least as tall; where its words need more, the
+   strip sets the room to its own height as the page is first drawn. Under
+   900 px its answers go under its words, a finger's 44 px each. */
+:root { --countask-row: 60px; }
+@media (width < 900px) { :root { --countask-row: 116px; } }
+@media (width < 600px) { :root { --countask-row: 140px; } }
+:root[data-countask] body { padding-top: var(--countask-row); }
+:root[data-countask][data-betabar] body { padding-top: calc(var(--betabar-row) + var(--countask-row)); }
+.count-ask {
+	position: absolute; z-index: 30; top: 0; left: 0; right: 0; min-height: var(--countask-row); box-sizing: border-box;
+	display: flex; justify-content: center; border-bottom: 1px solid var(--line);
+	background: var(--bg-soft, var(--bg)); color: var(--ink);
+	opacity: 0; transition: opacity var(--motion-open) var(--ease);
+}
+:root[data-betabar] .count-ask { top: var(--betabar-row); }
+.count-ask.shown { opacity: 1; }
+.count-ask .in {
+	display: flex; align-items: center; gap: var(--s-3); width: min(1200px, 100%); box-sizing: border-box;
+	padding: var(--s-2) max(var(--s-4), env(safe-area-inset-right, 0px)) var(--s-2) max(var(--s-4), env(safe-area-inset-left, 0px));
+}
+.count-ask .body { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--s-2) var(--s-4); }
+.count-ask .words { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--t-small); line-height: 1.5; overflow-wrap: anywhere; }
+.count-ask .row { flex: none; display: flex; gap: var(--s-2); }
+.count-ask .icon-btn.small { flex: none; border-color: transparent; background: transparent; color: var(--ink-soft); }
+.count-ask .icon-btn.small:hover { background: var(--panel-hi); color: var(--ink); }
+@media (width < 900px) {
+	.count-ask .in { align-items: flex-start; padding-block: var(--s-3); }
+	.count-ask .body { flex-direction: column; align-items: stretch; }
+	.count-ask .row > .cta { min-height: var(--control-h); min-width: 96px; justify-content: center; }
+	.count-ask .icon-btn.small { min-width: var(--control-h); min-height: var(--control-h); margin: -10px -10px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .count-ask { transition: none; } }
 
 /* The site's notice (web/notice.js, console3): what the owner set in the
    console, on every page until its × hides it. A card floating at the

@@ -241,6 +241,63 @@ window.brickworksCountingNo = (driven = true) => {
     || (driven && navigator.webdriver === true && kept("brickworks.counting.check") !== "1");
 };
 
+// The counting question (web/counting-ask.js; uxaudit12 #6), where the law
+// wants a yes first and none is given: a strip at the page's top, in a room
+// held from the first frame (<html data-countask>, site.css), so it covers
+// nothing and moves nothing, as the beta's bar does; its words and answers
+// come as the page is parsed. Floating over the page's foot it covered a
+// model's description, the home's feed and a phone's first post. Decided
+// here as web/counting.js decides it (countingState's "ask", asksFirst and
+// laterHeld, repeated: change one, change them); counting-ask.js has the
+// last word and gives the room back if it asks nothing. Not on an embed's
+// card, the consent page or the console.
+window.brickworksCountingAsks = (zone = undefined) => {
+  if (zone === undefined) {
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch {
+      return true;
+    }
+  }
+  zone = String(zone ?? "");
+  return /^(?:Etc\/.*|UTC|UCT|GMT.*|Universal|Zulu|Greenwich)?$/.test(zone) || zone.startsWith("Europe/")
+    || ["Atlantic/Canary", "Atlantic/Madeira", "Atlantic/Azores", "Atlantic/Reykjavik", "Atlantic/Faroe", "Atlantic/Jan_Mayen",
+      "Arctic/Longyearbyen", "Africa/Ceuta", "America/Guadeloupe", "America/Martinique", "America/Cayenne", "America/St_Barthelemy",
+      "America/Marigot", "Indian/Reunion", "Indian/Mayotte", "Asia/Nicosia", "Asia/Famagusta"].includes(zone);
+};
+(() => {
+  const root = document.documentElement;
+  if (root.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?(?:oauth\/|admin)/.test(location.pathname)) return;
+  if (window.brickworksCountingNo()) return;
+  const kept = (store, key) => {
+    try {
+      return globalThis[store].getItem(key);
+    } catch {
+      return null;
+    }
+  };
+  if (kept("localStorage", "brickworks.counting") === "yes" || !window.brickworksCountingAsks()) return;
+  // A × holding it back (web/counting.js laterHeld).
+  let later = null;
+  try {
+    later = JSON.parse(kept("localStorage", "brickworks.counting.later") || "null");
+  } catch {
+    later = null;
+  }
+  const gap = 30 * 60 * 1000;
+  const now = Date.now();
+  if (later && typeof later === "object" && (Number(later.n) >= 2 || kept("sessionStorage", "brickworks.counting.later") === "1"
+    || now - Number(later.at || 0) < gap
+    || (later.again && kept("sessionStorage", "brickworks.counting.again") !== "1" && now - Number(later.again) >= gap))) return;
+  root.dataset.countask = "held";
+  // Fetched now, shown once the page's words have come (its copy's
+  // words.js, deferred); not loaded (offline), the room held for it goes.
+  const asking = import("/counting-ask.js");
+  const load = () => asking.then((ask) => ask.ask()).catch(() => { delete root.dataset.countask; });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
+  else load();
+})();
+
 // How the site is used, counted (insights, 2026-11-18; web/tally.js,
 // /counting): asked for once the page has loaded and gone idle, never on an
 // embed's card, the connector's consent page or the console, and never

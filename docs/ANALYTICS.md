@@ -142,10 +142,15 @@ app's menu handler (a Godot change, left for its own unit).
   in the page, and Vercel's country header on the server, which drops a
   beacon from there without the yes; the header is read and let go. A clock
   that names no place (UTC, `Etc/*`, GMT) asks first, as Europe's does. The
-  ask is a card at the window's foot on a site page (never the studio),
-  with Yes, No and Ask me later. It comes first in the Tab order, Escape
-  closes it unanswered, and focus goes back where it was or to the page's
-  next stop.
+  ask is a strip at the top of a site page (never the studio), in a room
+  the page holds from its first frame (theme.js, `<html data-countask>`),
+  so it covers nothing and moves nothing, with Yes, count and No alike and
+  its × (Ask me later). The × is an answer for the visit: not asked again
+  in it (the tab's, or 30 minutes in any tab), asked again on one later
+  visit at most, and closed on two visits never asked again (Settings ›
+  Privacy keeps the choice); nothing is counted meanwhile. It comes first
+  in the Tab order, Escape closes it as its × does, and focus goes back
+  where it was or to the page's next stop.
 - **Never counted:** a browser sending Do Not Track or GPC (checked in the
   page and again on the server's headers), anyone who said No or turned it
   off in Settings › Privacy (kept in this browser), and a browser a program

@@ -1,53 +1,58 @@
 // The ask, where the law wants a yes before counting (insights, 2026-11-18;
-// web/counting.js, /counting): a card at the window's foot, at its left, so
-// the site's notice keeps its right, moving nothing in the page. Asked on
-// site pages only, never in the studio, and only once a browser has said
-// neither. Its answer is kept in this browser and can be changed in
-// Settings › Privacy, which this wires too (#counting-on).
+// web/counting.js, /counting): a strip at the page's top, the whole width,
+// over the header, in a room the page holds for it from its first frame
+// (<html data-countask>, decided by web/theme.js before anything is drawn;
+// site.css .count-ask), so it covers nothing and moves nothing: it scrolls
+// away with the page (uxaudit12 #6: a card floating at the window's foot sat
+// over a model's description at 1440, the home's feed at 1024 and a phone's
+// first post). Its two answers alike, neither yellow: the page's one yellow
+// button stays the page's. Asked on site pages only, never in the studio,
+// and only once a browser has said neither. Its answer is kept in this
+// browser and can be changed in Settings › Privacy, which this wires too
+// (#counting-on). Its × is "Ask me later": not asked again this visit, asked
+// again on one later visit at most (web/counting.js laterHeld).
 //
-// By keyboard (inreview M5): the card is the page's first stop, before the
+// By keyboard (inreview M5): the strip is the page's first stop, before the
 // skip link, so it is reached at once and not after the whole page; Escape
-// closes it unanswered, as its close button does (nothing counted, the next
-// page asks again); and once it is gone focus goes back where it was before
-// it came into the card, or, when it came from nowhere, on to the stop after
-// the card, so the next Tab goes on through the page.
+// closes it as its × does; and once it is gone focus goes back where it was
+// before it came into the strip, or, when it came from nowhere, on to the
+// stop after it, so the next Tab goes on through the page.
 import { iconHtml, langAt, say } from "/card.js";
-import { browserSaysNo, countingState, setCounting } from "/counting.js";
+import { askLater, askNow, asked, browserSaysNo, countingState, setCounting } from "/counting.js";
 
 let card = null;
+const root = document.documentElement;
 // What a key can stop on, in the page's order.
 const STOPS = "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), "
   + "textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
-// The site notice's card (web/site.css .site-notice), at the window's left
-// so the notice keeps its right; over the notice on a phone, where both
-// span the window. Its own class: nothing that reads the notice finds it.
-const LOOK = `.count-ask { position: fixed; z-index: 55; left: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
-  display: flex; align-items: flex-start; gap: var(--s-2); width: min(420px, calc(100vw - 32px));
-  padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); border: 1px solid var(--line-strong);
-  border-left: 4px solid var(--accent-edge); border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--panel) 92%, transparent);
-  backdrop-filter: saturate(1.6) blur(16px); -webkit-backdrop-filter: saturate(1.6) blur(16px);
-  box-shadow: var(--highlight), var(--shadow); color: var(--ink); opacity: 0; transform: translateY(8px);
-  transition: opacity var(--motion-open) var(--ease), transform var(--motion-open) var(--ease); }
-.count-ask.shown { opacity: 1; transform: none; }
-.count-ask .body { flex: 1 1 auto; min-width: 0; }
-.count-ask .words { margin: 6px 0 0; font-size: var(--t-small); line-height: 1.5; overflow-wrap: anywhere; }
-.count-ask .row { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
-.count-ask .icon-btn.small { flex: none; border-color: transparent; background: transparent; color: var(--ink-soft); }
-.count-ask .icon-btn.small:hover { background: var(--panel-hi); color: var(--ink); }
-@media (width < 600px) { .count-ask { right: 0; left: 0; margin-inline: auto; }
-  :root[data-notice] .count-ask { bottom: calc(var(--s-4) + 120px + env(safe-area-inset-bottom, 0px)); } }
-@media (prefers-reduced-motion: reduce) { .count-ask { transition: none; } }`;
+/// The room fitted to the strip: held at site.css's guess for the window and
+/// pointer, made taller only where the strip's words need more (a language
+/// or a width it did not guess), as the page is first drawn.
+function fit() {
+  if (!card) return;
+  root.style.removeProperty("--countask-row");
+  const room = parseFloat(getComputedStyle(root).getPropertyValue("--countask-row")) || 0;
+  const tall = card.getBoundingClientRect().height;
+  if (tall > room + 0.5) root.style.setProperty("--countask-row", `${Math.ceil(tall)}px`);
+}
+
+/// The strip and its room gone.
+function gone() {
+  card?.remove();
+  card = null;
+  delete root.dataset.countask;
+  root.style.removeProperty("--countask-row");
+  removeEventListener("resize", fit);
+}
 
 /// The ask shown, unless it is answered, shown already, or the browser said no.
 export function ask() {
-  if (card || countingState() !== "ask") return;
-  if (!document.getElementById("count-ask-look")) {
-    const look = document.createElement("style");
-    look.id = "count-ask-look";
-    look.textContent = LOOK;
-    document.head.append(look);
+  if (card) return;
+  // Asked nothing (answered in another tab, a × holding it, a crawler): the room goes.
+  if (!askNow()) {
+    gone();
+    return;
   }
   card = document.createElement("aside");
   card.className = "count-ask";
@@ -61,7 +66,7 @@ export function ask() {
   words.append(" ", more);
   const yes = document.createElement("button");
   yes.type = "button";
-  yes.className = "cta small";
+  yes.className = "cta ghost small";
   yes.textContent = say("Yes, count");
   const no = document.createElement("button");
   no.type = "button";
@@ -80,9 +85,9 @@ export function ask() {
   // [keyed]: answered by a key, so focus lands where a key can go on from.
   const answer = (on, keyed) => {
     if (on !== null) setCounting(on);
+    else askLater();
     const had = card.contains(document.activeElement);
-    card.remove();
-    card = null;
+    gone();
     if (!had) return;
     if (before?.isConnected && before !== document.body) before.focus({ preventScroll: true });
     else if (keyed) {
@@ -93,7 +98,7 @@ export function ask() {
   // A click by Enter or Space has no pointer (its detail is 0).
   yes.addEventListener("click", (event) => answer(true, event.detail === 0));
   no.addEventListener("click", (event) => answer(false, event.detail === 0));
-  // Closed unanswered: nothing is counted, and the next page asks again.
+  // Closed unanswered: later. Nothing is counted, and this visit is not asked again.
   close.addEventListener("click", (event) => answer(null, event.detail === 0));
   card.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -106,9 +111,17 @@ export function ask() {
   const body = document.createElement("div");
   body.className = "body";
   body.append(words, row);
-  card.append(body, close);
-  // First in the page, so first by Tab; it is fixed at the window's foot, so where it sits moves nothing.
+  const inner = document.createElement("div");
+  inner.className = "in";
+  inner.append(body, close);
+  card.append(inner);
+  // First in the page, so first by Tab; drawn in the room held for it, so where it sits moves nothing.
+  root.dataset.countask = "shown";
   document.body.prepend(card);
+  asked();
+  fit();
+  addEventListener("resize", fit);
+  document.fonts?.ready.then(fit).catch(() => null);
   requestAnimationFrame(() => requestAnimationFrame(() => card?.classList.add("shown")));
 }
 
@@ -130,8 +143,7 @@ export function wireSetting(box = document.getElementById("counting-on"), said =
     if (browserSaysNo()) return draw();
     setCounting(box.checked);
     // The ask, if it is up, has its answer.
-    card?.remove();
-    card = null;
+    if (card) gone();
     draw();
   });
   draw();
