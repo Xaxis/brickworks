@@ -273,7 +273,7 @@ class Callout extends Control:
 	var tag: Label
 	var words: Label
 	## The end's answers: Build it with a friend and Share it together
-	## ([member answers]), and Keep building under them.
+	## ([member answers]), and Keep building under them at the left.
 	var foot: VBoxContainer
 	var answers: HFlowContainer
 	## The side it stands on now ("" before it is placed) and the tail's
@@ -317,8 +317,8 @@ class Callout extends Control:
 		column.add_child(words)
 		# The end's answers under its words: Build it with a friend and Share
 		# it together at the right, Share it the one primary, and Keep
-		# building, quiet, under them, as the card's words say it ("Share it
-		# ..., or keep building"). Three do not fit the card's 300 across on
+		# building, quiet, under them at the card's left, as the card's words
+		# say it ("Share it ..., or keep building"). Three do not fit the card's 300 across on
 		# one line, in any language (reds10); the two flow onto a second line
 		# only where a language's words are too long for one.
 		foot = VBoxContainer.new()
@@ -617,7 +617,11 @@ func _ready() -> void:
 	_keep = _button("Keep building", "End the first model here: it is yours to build on")
 	_keep.name = "first_build_keep"
 	_keep.theme_type_variation = &"QuietButton"
-	_keep.size_flags_horizontal = Control.SIZE_SHRINK_END
+	# At the card's left under the answers, inside its margins: at their right
+	# end it stood in the card's corner where the Save card's Save had been,
+	# under the pointer that pressed Save, its tooltip over the card's edge
+	# (uxaudit11, uxaudit12 #10).
+	_keep.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_keep.visible = true
 	_keep.pressed.connect(func() -> void:
 		if _answers_settled():
@@ -848,6 +852,7 @@ func _answers(mode: String) -> void:
 	if mode != _answers_mode:
 		_answers_mode = mode
 		_answers_at = Time.get_ticks_msec()
+		_hush_tips()
 	for button: Button in [_friend, _share, _keep]:
 		if button.visible != (mode == "end"):
 			button.visible = mode == "end"
@@ -860,6 +865,27 @@ func _answers(mode: String) -> void:
 			button.visible = mode == "ask"
 	if _callout.foot.visible == mode.is_empty():
 		_callout.foot.visible = not mode.is_empty()
+
+
+## The foot's buttons with no tooltip while they settle ([constant
+## ANSWERS_SETTLE_MS]), their words back after: the pointer that pressed what
+## stood there rests on one as the card comes, and its tooltip stood over the
+## card's corner the moment the end card came (uxaudit12 #10).
+func _hush_tips() -> void:
+	var foot: Array[Button] = [_friend, _share, _keep, _save, _back, _end_guide, _go_on]
+	for button: Button in foot:
+		if not button.has_meta(&"tip"):
+			button.set_meta(&"tip", button.tooltip_text)
+		button.tooltip_text = ""
+	if not is_inside_tree():
+		return
+	var at: int = _answers_at
+	get_tree().create_timer(ANSWERS_SETTLE_MS / 1000.0).timeout.connect(func() -> void:
+		if at != _answers_at:
+			return
+		for button: Button in foot:
+			if is_instance_valid(button):
+				button.tooltip_text = str(button.get_meta(&"tip", "")))
 
 
 ## Bring it back put away, and the card with it. [param said]: its time ran

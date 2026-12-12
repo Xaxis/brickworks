@@ -7891,7 +7891,9 @@
       "entry": "api/_prompts.js",
       "reach": "GET /api/share/prompts with the cron's key (hourly at :41; ?tests=1 a flow's): each template published as the house, the house's two entries of its own prompts, an ended week's stack, every one unlisted (listed only by owner_publish.mjs --list after a PASS line); written down in the console's Site as the job prompts",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_challenge_words.py"
+      ]
     },
     {
       "id": "lib:the weekly quick build's stack",
@@ -7899,7 +7901,9 @@
       "entry": "api/_prompts.js",
       "reach": "node tools/prompts_check.mjs OUT   (the house's eight entries stacked: each its own 0 FILE credited to its maker, the parts their sum, each foot on the studs below; OUT/stack.png and stack.mpd)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_challenge_words.py"
+      ]
     },
     {
       "id": "lib:the window's commands over mcp",

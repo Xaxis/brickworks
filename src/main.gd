@@ -7176,8 +7176,9 @@ func _ask_prompt(template: String) -> void:
 		_bar.cleared.connect(_prompt_notice.dismiss)
 		if _challenge_line != null:
 			_challenge_line.set("prompt_notice", _prompt_notice)
-	# Its name drawn as written, in every language.
-	Language.keep_name(str(prompt["title"]))
+	# Its name drawn as written, in the language where the console gave it
+	# its words (SharedModels.worded), else as it was set.
+	Language.keep_name(SharedModels.worded(prompt, "title"))
 	_prompt_notice.tell(SharedModels.prompt_line(prompt,
 		SharedModels.BRIEF_ON_A_PHONE if _phone != null else -1))
 

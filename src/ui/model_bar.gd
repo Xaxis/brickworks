@@ -872,7 +872,8 @@ func row_needs() -> float:
 
 ## The app bar's row on one line, in units, with the app bar's folds
 ## [param held] ({fold: true}), whatever it shows now: each control with the
-## gap before it, the model's tab at its narrowest (_fit_mark), every other
+## gap before it, the model's tab at its narrowest (_fit_mark) with its unsaved
+## dot counted shown or not, every other
 ## tab in ⌄ (DocTabs.least_without_name), the search and the History's chevron
 ## as the folds alone have them (the tabs' asking aside, _given_at), the
 ## Claude chip at its dot (its words are the first thing to give way, and
@@ -1647,7 +1648,7 @@ func _fit_mark() -> void:
 		# search's room back gave, fitted, took it back and gave again until
 		# the message queue ran out of memory (siteshots2, 12-07).
 		if row.size.x > 0.0:
-			var room: float = floorf(row.size.x - as_if - bare) - 2.0 + tabs.shown_without_name()
+			var room: float = floorf(row.size.x - as_if - bare) - 2.0 + tabs.shown_without_name(true)
 			var name_box: float = maxf(DocTabsScript.NAME_LEAST, minf(tabs.name_wants(), NAME_WIDE))
 			var whole: float = tabs.across(INF, name_box)
 			# The dot (and the gap before it) is in as_if already: the words
@@ -1697,9 +1698,11 @@ func _chip_words_wide() -> float:
 
 ## The tabs across without the name, whatever other tabs stand beside the one
 ## shown: its frame, the dot and ×, the list of them all (⌄) and +. The other
-## tabs take only the room left (DocTabs.fit).
+## tabs take only the room left (DocTabs.fit). The dot's room is kept while it
+## is hidden (DocTabs.dot_room), so a change or a save moves neither the
+## name's box nor which tabs stand beside it.
 func _tab_without_name() -> float:
-	return tabs.least_without_name()
+	return tabs.least_without_name() + tabs.dot_room()
 
 
 func controls_by_name() -> Dictionary:

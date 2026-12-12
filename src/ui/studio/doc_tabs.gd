@@ -380,7 +380,7 @@ func across(most: float, name_box: float) -> float:
 	var shown: int = clampi(_shown, 0, _tabs.size() - 1)
 	var total: float = 0.0
 	for n: int in _tabs.size():
-		var wide: float = shown_without_name() + name_box if n == shown \
+		var wide: float = shown_without_name(true) + name_box if n == shown \
 			else float(_tabs[n].call("width_with", most))
 		total += wide + (gap if n > 0 else 0.0)
 	return total
@@ -399,7 +399,7 @@ func two_whole(name_box: float) -> float:
 	for n: int in [shown - 1, shown + 1]:
 		if n >= 0 and n < _tabs.size():
 			beside = minf(beside, float(_tabs[n].call("natural_width")))
-	return shown_without_name() + name_box + float(get_theme_constant(&"separation")) + beside
+	return shown_without_name(true) + name_box + float(get_theme_constant(&"separation")) + beside
 
 
 ## The room the tabs have now (ModelBar._fit_mark), INF before it says.
@@ -421,12 +421,11 @@ static func _run(widths: Array[float], from: int, to: int, gap: float) -> float:
 ## reads now: what it reads follows the room the bar gives the tabs (_lay), so
 ## the bar's fold table (ModelBar.row_needs) measured the row 12 units wider
 ## while tabs were in ⌄ than while none were, and folded by the tabs' room
-## (ahmerge).
+## (ahmerge). And with it, the unsaved dot counted whether it shows or not
+## ([method dot_room]).
 func least_without_name(at_least: bool = false) -> float:
 	var gap: float = float(get_theme_constant(&"separation"))
-	var shown: Control = _tabs[clampi(_shown, 0, _tabs.size() - 1)]
-	var held: float = _name.get_combined_minimum_size().x if _name != null and shown.is_ancestor_of(_name) else 0.0
-	var across: float = shown.get_combined_minimum_size().x - held + gap + _new.get_combined_minimum_size().x
+	var across: float = shown_without_name(at_least) + gap + _new.get_combined_minimum_size().x
 	if _tabs.size() > 1:
 		across += gap + _more.get_combined_minimum_size().x
 		if at_least:
@@ -437,11 +436,27 @@ func least_without_name(at_least: bool = false) -> float:
 	return across
 
 
-## The tab shown across without the name it holds.
-func shown_without_name() -> float:
+## The tab shown across without the name it holds; with [param dot_kept], its
+## unsaved dot counted whether it shows or not ([method dot_room]).
+func shown_without_name(dot_kept: bool = false) -> float:
 	var shown: Control = _tabs[clampi(_shown, 0, _tabs.size() - 1)]
 	var held: float = _name.get_combined_minimum_size().x if _name != null and shown.is_ancestor_of(_name) else 0.0
-	return shown.get_combined_minimum_size().x - held
+	return shown.get_combined_minimum_size().x - held + (dot_room() if dot_kept else 0.0)
+
+
+## What the unsaved dot and the gap before it would add to the tab shown,
+## while it is hidden: 0 while it shows (the tab's width holds it then) or the
+## tab does not hold it (a phone's top bar has it). Every judgement of the
+## app bar's room counts it either way, so a change and a save never refold
+## the bar: at German 1024 its coming took the six menus into one "Menü" and
+## its going gave them back, the tab jumping 350 px at every part put down and
+## every save (uxaudit12 #3).
+func dot_room() -> float:
+	var shown: Control = _tabs[clampi(_shown, 0, _tabs.size() - 1)]
+	if _dot.visible or not shown.is_ancestor_of(_dot):
+		return 0.0
+	var row: Control = _dot.get_parent() as Control
+	return _dot.get_combined_minimum_size().x + float(row.get_theme_constant(&"separation"))
 
 
 ## The tabs on the strip now, by their places along it (from, to).

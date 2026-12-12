@@ -23706,8 +23706,11 @@ msgstr "Le mettre dans la galerie : se connecter"
 msgid "Listing it, or showing who made it, needs an account. Signing in here keeps this link as yours."
 msgstr "Pour le mettre dans la galerie ou montrer qui l’a fait, il faut un compte. En vous connectant ici, ce lien reste le vôtre."
 
-msgid "%s at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "%s à ce lien, %d pièces : toute personne qui l’a peut l’ouvrir, et il n’est listé nulle part. Copiez-le et envoyez-le."
+msgid "Shared at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
+msgstr "Partagé à ce lien, %d pièces : toute personne qui l’a peut l’ouvrir, et il n’est listé nulle part. Copiez-le et envoyez-le."
+
+msgid "Updated at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
+msgstr "Mis à jour à ce lien, %d pièces : toute personne qui l’a peut l’ouvrir, et il n’est listé nulle part. Copiez-le et envoyez-le."
 
 msgid "Your shared link is in your account now."
 msgstr "Votre lien partagé est maintenant dans votre compte."
