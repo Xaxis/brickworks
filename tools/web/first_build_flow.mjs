@@ -35,7 +35,7 @@
 // Skip, and its "the card goes with the first brick" was its own press. Not a check: the record.
 //
 // Exits 1 on any FAIL.
-import { caughtUp, framesDrawn, launch } from "./browser.mjs";
+import { caughtUp, clickStill, framesDrawn, launch } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 import { cpus, loadavg } from "node:os";
 import path from "node:path";
@@ -108,12 +108,10 @@ async function firstVisit(width, height, theme, tag, lang = "") {
     await page.mouse.click(at.x, at.y);
     await framesDrawn(page, 4);
   };
-  const press = async (name, seconds = 30) => {
-    const at = await where(name, seconds);
-    if (!at) return false;
-    await pressAt((await controls())[name] || at);
-    return true;
-  };
+  // Where the app tells it at two tellings that agree (browser.mjs clickStill): read once under load, End guide's
+  // place was the card's before the question laid it out again, and the click ended nothing (personflows, 12-12).
+  const press = async (name, seconds = 30) => Boolean(await clickStill(page, name,
+    { find: (n) => where(n, seconds), optional: true, act: pressAt }));
   let n = 0;
   const shot = async (what) => {
     n += 1;
