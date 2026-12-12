@@ -23723,3 +23723,15 @@ msgstr "Tout le monde peut l’y trouver, avec votre nom. Le lien que vous avez 
 
 msgid "My first house"
 msgstr "Ma première maison"
+
+msgid "Sent."
+msgstr "Envoyé."
+
+msgid "The share sheet did not open just now: Copy link puts the link on the clipboard."
+msgstr "Le menu de partage ne s'est pas ouvert : Copier le lien met le lien dans le presse-papiers."
+
+msgid "Opens your device's share sheet with the link: a chat, a message, an email"
+msgstr "Ouvre le menu de partage de votre appareil avec le lien : une discussion, un message, un e-mail"
+
+msgid "Put the panel away: the link is kept with the model"
+msgstr "Ferme le panneau : le lien reste avec le modèle"

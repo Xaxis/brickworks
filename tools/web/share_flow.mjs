@@ -297,9 +297,62 @@ if (args["signed-out"]) {
     check("a. Copy link beside it, and \"List it in the gallery: sign in\" under it, with no sign-in asked",
       Boolean(named.share_copy_link) && Boolean(named.share_list_sign_in) && !named.share_sign_in && !named.sign_in_email);
     check(`a. the status says where it is ("${panel?.status}")`, /listed nowhere/.test(String(panel?.status || "")));
+    // The link made and nothing changed (uxaudit11 #3): the one primary is Copy link at a desk, Done beside it, and
+    // no Update the link, which was the primary the moment the link came.
+    const foot = await until(page, () => {
+      const p = (window.brickworksShare || {}).panel || {};
+      const c = window.brickworksControls || {};
+      return p.primary && c.share_finish ? { primary: p.primary, linkNow: p.link_now, c } : null;
+    }, "the foot after the link", 8).catch(() => null);
+    check(`a. the link made, nothing changed: Copy link the one primary, Done beside it, no Update the link (primary "${foot?.primary}", `
+      + `link ${foot?.linkNow})`, foot?.primary === "Copy link" && Boolean(foot?.c.share_finish) && !foot?.c.share_unlisted
+      && foot?.linkNow === "current");
     await shot(page, "u1_shared.png");
     const claim = await page.evaluate(() => localStorage.getItem("brickworks.claim") || "");
     check("a. this browser keeps a claim key, and nothing about the person", /^[0-9a-f]{64}$/.test(claim));
+
+    // a2. On a phone with a share sheet (uxaudit11 #3): the one primary is Send, which opens the device's own share
+    // sheet with the link (navigator.share, as the site's pages offer it), the chat a link came from one tap away.
+    // Playwright's Chromium on Linux has no share sheet: navigator.share stood in for, keeping what it was given.
+    console.log("a stranger on a phone shares, and sends the link");
+    const phoneMade = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3,
+      isMobile: true, hasTouch: true, extraHTTPHeaders: headers });
+    await phoneMade.addInitScript(() => {
+      navigator.share = async (data) => { window.__sharedWith = JSON.stringify(data || {}); };
+      navigator.canShare = () => true;
+    });
+    const phone = await phoneMade.newPage();
+    listen(phone, "phone");
+    try {
+      await phone.goto(appUrl, { waitUntil: "domcontentloaded", timeout: 180000 });
+      await until(phone, () => (window.brickworksState || {}).bricks > 0, "a model on the phone's baseplate", 300);
+      await phone.waitForTimeout(Number(args.load || 15000));
+      const tapAt = async (name, seconds = 60) => {
+        const at = await until(phone, (n) => (window.brickworksControls || {})[n], name, seconds, name);
+        await phone.touchscreen.tap(at.x, at.y);
+        await phone.waitForTimeout(450);
+      };
+      await tapAt("phone_share");
+      const sheet = await until(phone, () => {
+        const p = (window.brickworksShare || {}).panel || {};
+        const c = window.brickworksControls || {};
+        return /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.state === "published" && c.share_send ? p : null;
+      }, "the phone's link with Send", 90).catch(() => null);
+      check(`a2. on a phone, the link made: Send the one primary, not Update the link (primary "${sheet?.primary}")`,
+        sheet?.primary === "Send");
+      await shot(phone, "u1b_phone_shared.png");
+      if (sheet) {
+        await tapAt("share_send", 10);
+        const sent = await until(phone, () => window.__sharedWith || null, "the share sheet given the link", 15).catch(() => null);
+        const given = sent ? JSON.parse(sent) : {};
+        const said = String(((await state(phone)).panel || {}).status || "");
+        check(`a2. Send opens the share sheet with the link (${given.url}, "${given.title}"), and says it went ("${said}")`,
+          given.url === sheet.url && Boolean(given.title) && /Sent/.test(said));
+        await shot(phone, "u1c_phone_sent.png");
+      }
+    } finally {
+      await phoneMade.close().catch(() => {});
+    }
 
     if (unlistedId) {
       console.log("anyone opens the link; it is listed nowhere");

@@ -251,9 +251,14 @@ func _run() -> void:
 	await _settle()
 	var shown: Dictionary = share.call("controls_by_name") if share != null else {}
 	var said_share: Dictionary = share.call("page_state") if share != null else {}
-	_check(share != null and share.visible and shown.has("share_unlisted") and not shown.has("share_publish")
-		and not shown.has("share_sign_in") and str(said_share.get("url", "")).ends_with("/m/Pr0beUnl01"),
-		"Share, signed out, made the link at once (uxfixW), its one act Share it: %s, %s" % [shown.keys(),
+	# The link made and nothing changed: Copy link the foot's one primary, Done
+	# beside it, Share it (Update the link now) put away until a change
+	# (uxaudit11 #3).
+	_check(share != null and share.visible and shown.has("share_send") and shown.has("share_finish")
+		and not shown.has("share_unlisted") and not shown.has("share_publish")
+		and not shown.has("share_sign_in") and str(said_share.get("url", "")).ends_with("/m/Pr0beUnl01")
+		and str(said_share.get("primary", "")) == "Copy link",
+		"Share, signed out, made the link at once (uxfixW), Copy link then its one primary: %s, %s" % [shown.keys(),
 			said_share.get("url", "")])
 	_check(str(said_share.get("intro", "")) == "A link anyone with it can open. Not listed anywhere."
 		and shown.has("share_copy_link") and shown.has("share_list_sign_in") and not shown.has("share_list"),
