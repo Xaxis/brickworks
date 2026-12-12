@@ -4,7 +4,9 @@
 ## Every word the app puts on screen is written in English, and Godot draws
 ## a control's words through the translation the TranslationServer holds for
 ## its locale. So a language is one file, locale/<code>.po, loaded when it is
-## chosen and not before: a first visit in English reads none of them. Each
+## chosen and not before: a first visit in English reads none of them, and
+## on the web fetches none (each is its own file beside the build, the
+## visitor's written in before the engine starts: WebPacks.words). Each
 ## control's text stays the English it was given and only what is drawn
 ## changes, so a probe or a browser check reading a label, a menu row or a
 ## tooltip reads English in any language, and the app's own code still
@@ -183,7 +185,11 @@ static func apply(code: String) -> void:
 		_words = null
 	_code = "en"
 	if code != "en":
-		var source: Translation = load("res://locale/%s.po" % code) as Translation
+		var path: String = "res://locale/%s.po" % code
+		# On the web each language's file comes on its own, the visitor's
+		# before the engine starts, another when chosen (WebPacks.words).
+		WebPacks.words(code, path)
+		var source: Translation = load(path) as Translation
 		if source == null:
 			push_error("language: no locale/%s.po" % code)
 		else:
@@ -228,6 +234,18 @@ static func left_in_english(text: String) -> Array:
 ## static check refuses the suffix (tools/plural_check.py).
 static func count(n: float, one: String, many: String) -> String:
 	return one if is_equal_approx(absf(n), 1.0) else many
+
+
+## [param value] with its thousands grouped as the language in use groups
+## them (THOUSANDS): "28.548", "28 548". Only for a count drawn beside words
+## already said in the language, which no translation passes over again (a
+## kind's chip, "Stein  1.234"). A count in an English line is written
+## "28,548" (Working.comma) and grouped by the line's translation as it is
+## drawn, in whatever language is in use then: said in the language first
+## and the count put in after, the parts panel's hint read "Rechercher
+## parmi 28,548 pièces" at a French start (reds22).
+static func grouped(value: int) -> String:
+	return Working.comma(value).replace(",", str(THOUSANDS.get(_code, ",")))
 
 
 ## [param name], a model's or a sub-model's, drawn as it is where an

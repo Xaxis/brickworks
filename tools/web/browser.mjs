@@ -302,6 +302,16 @@ export async function caughtUp(page, { frames = 2, seconds = 180 } = {}) {
   }
 }
 
+/// A picture of the app for a person to look at, [options] as
+/// page.screenshot takes them: once the drawing has caught up with what the
+/// flow waited for (caughtUp). phone_flow's Welcome back, taken 3 s after the
+/// app said its sheet was up, was the studio from before it at load 120, and
+/// the same moment caught up, 4.5 s later, showed the sheet (reds22).
+export async function caughtUpPicture(page, options) {
+  await caughtUp(page);
+  return page.screenshot(options);
+}
+
 /// [words] typed into the menu just opened, to find its row: without spaces
 /// (a space presses the row the menu is on) and all in one task, as the keys
 /// a person types during a frame reach the page together. Typed a key at a

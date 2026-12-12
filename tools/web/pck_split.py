@@ -37,9 +37,18 @@ exports is cut in four, by path:
                         and written where res:// finds a file the packs do
                         not have (the engine's files, at /), which the start
                         does not wait for (speed1, 2026-12-11).
-  index.fonts.bin       the booklet's type (assets/fonts/), each face as
+  index.fonts.bin     the booklet's type (assets/fonts/), each face as
                         Godot imported it: fetched the first time a booklet's
                         PDF or pages are made (BookletPdf, BookletPng).
+  index.<code>.bin      one language's words (locale/<code>.po: de, fr, es),
+                        under its own path: fetched by the page as the
+                        engine's files come only for a visitor whose address
+                        or site names that language, and written where
+                        res:// finds what no pack has before the engine
+                        starts, so the first frame is in it; another is
+                        fetched when Settings chooses it (WebPacks.words).
+                        0.19 MB each that an English visitor waited for in
+                        the engine's pack (speed3, 2026-12-11).
 
 The three bundles are files, not packs, so nothing is mounted while the app
 runs: a pack mounted then changes the engine's table of files while a
@@ -81,6 +90,12 @@ PRIMITIVES = "index.primitives.bin"
 HDRI = "index.hdri.bin"
 FONTS = "index.fonts.bin"
 CODE = "index.code.bin"
+# A language's words (Language), each in a file of its own: index.de.bin.
+WORDS = re.compile(r"locale/([a-z]{2})\.po")
+
+
+def words_file(code: str) -> str:
+    return f"index.{code}.bin"
 
 
 class Entry:
@@ -176,7 +191,7 @@ AT_CLASS_LOAD = {"assets/ldraw/gears.json", "assets/ldraw/known_fits.json",
 
 def where(path: str, later: frozenset[str] = frozenset(), first: frozenset[str] = frozenset(),
           code: frozenset[str] = frozenset()) -> str:
-    """Which of the six a file of the pack goes in, by its own path or, for
+    """Which file a file of the pack goes in, by its own path or, for
     what Godot imported, its source's (imported_from). [later]: the scripts
     the first screen does not compile, as src/....gd. [first]: the files
     besides scripts that the first screen's scripts preload (start_closure
@@ -184,6 +199,9 @@ def where(path: str, later: frozenset[str] = frozenset(), first: frozenset[str] 
     runs before its Welcome (start_closure.late_code)."""
     if path in AT_CLASS_LOAD:
         return "index.pck"
+    words = WORDS.fullmatch(path)
+    if words:
+        return words_file(words.group(1))
     if script_of(path) in code:
         return CODE
     if script_of(path) in later:
@@ -287,7 +305,10 @@ def main() -> None:
     first = first_reads()
     code = code_scripts()
     for entry in entries:
-        groups[where(sources.get(entry.path, entry.path), later, first, code)].append(entry)
+        groups.setdefault(where(sources.get(entry.path, entry.path), later, first, code), []).append(entry)
+    languages = sorted(WORDS.fullmatch(e.path).group(1) for e in entries if WORDS.fullmatch(e.path))
+    if any(len(groups[words_file(c)]) != 1 for c in languages):
+        sys.exit("pck_split: a language's file of words with something else in it")
     for name in (DATA, PRIMITIVES, HDRI, FONTS, CODE):
         if not groups[name]:
             sys.exit(f"pck_split: nothing in the export for {name}")
@@ -332,6 +353,10 @@ def main() -> None:
     write_bundle(os.path.join(build, HDRI), hdri)
     write_bundle(os.path.join(build, FONTS), fonts)
     write_bundle(os.path.join(build, CODE), late)
+    # A language's words under the path res:// reads them by when no pack
+    # has them (locale/de.po), as the late code's.
+    for c in languages:
+        write_bundle(os.path.join(build, words_file(c)), [(e.path, body(data, base, e)) for e in groups[words_file(c)]])
     write_pack(pack, header, data, groups["index.pck"])
 
     # Read back: every file once, byte for byte.
@@ -342,7 +367,8 @@ def main() -> None:
             if e.path in seen:
                 sys.exit(f"pck_split: {e.path} is in two packs")
             seen[e.path] = body(d, len(h), e)
-    for e in groups[PRIMITIVES] + groups[HDRI] + groups[FONTS] + groups[CODE]:
+    for e in groups[PRIMITIVES] + groups[HDRI] + groups[FONTS] + groups[CODE] \
+            + [e for c in languages for e in groups[words_file(c)]]:
         seen[e.path] = body(data, base, e)
     for e in entries:
         if seen.get(e.path) != body(data, base, e):
@@ -364,10 +390,13 @@ def main() -> None:
     # The late code's size, for the memory the page shares with the worker
     # that fetches it (src/boot/shell.html, brickworksCodeNow).
     config["codeSize"] = os.path.getsize(os.path.join(build, CODE))
+    # The languages with a file of their own (index.<code>.bin), which the
+    # page fetches for a visitor whose address or site names one.
+    config["languages"] = languages
     text = text[:found.end()] + json.dumps(config, separators=(",", ":")) + text[end:]
     open(page, "w", encoding="utf-8").write(text)
 
-    for name in ("index.pck", DATA, CODE, PRIMITIVES, HDRI, FONTS):
+    for name in ("index.pck", DATA, CODE, PRIMITIVES, HDRI, FONTS) + tuple(words_file(c) for c in languages):
         count = len(groups[name])
         print(f"pck_split: {name:<21} {os.path.getsize(os.path.join(build, name)) / 1e6:6.1f} MB, {count} files")
 

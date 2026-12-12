@@ -289,7 +289,19 @@ plan with Claude as the client.
   it. `tools/web/latecode_flow.mjs` (local only, a throttled local export):
   the Welcome before the code is written, Ctrl+, (Settings, a late class)
   opening at once, the worker's copy not written twice, and
-  `/app?assistant=on` waiting for it. `window.brickworksPacks`
+  `/app?assistant=on` waiting for it. Each
+  language's words are a file of their own, `index.de.bin`/`.fr.`/`.es.`
+  (`locale/<code>.po` as a BWP1 bundle, 0.19 MB brotli each, out of the
+  engine's pack; `GODOT_CONFIG.languages` names them): the page fetches
+  the one its `?lang=` or `localStorage["brickworks.lang"]` names as it
+  opens and writes it at `/` with `engine.preloadFile` before the engine
+  starts (`window.brickworksLanguageState`), and `Language.apply` calls
+  `WebPacks.words`, which asks `window.brickworksLanguageNow` (a synchronous
+  request) for any other language chosen later. Proved by
+  `bench/results/speed3-2026-12-11/tools/lang_flow.mjs` on a local
+  export: de/fr/es from the address and from the site's choice, the
+  first frame held pixel by pixel to the build before, and Settings
+  switching to a language never fetched. `window.brickworksPacks`
   says when each was asked, came and was written; the data pack that
   never comes after three tries stops the start with "Brickworks could
   not fetch its parts catalogue". Before the engine starts: 10.3 MB
@@ -2440,7 +2452,13 @@ plan with Claude as the client.
   them), and `tests/test_site_lang.py` fails on a theme of the catalogue
   with no entry.
 - `site language flow` (`tools/web/site_lang_flow.mjs`, preview check
-  `[site_lang]`): below. Its `--pages=words` (sitefixA): each page in
+  `[site_lang]`): below. A unit proves its site pages before a release
+  with no `--url` (this checkout's `web/` and `api/` served by
+  `design_stand_in.mjs` as the deployment's routes serve them), plus
+  `--app=http://127.0.0.1:PORT/index.html` from a relay's export for the
+  loading page; a `--url` whose `/` is a web export (a relay's
+  `--static`) is refused at once (exit 2, reds22: speed2 and speed3 read
+  every site page's FAIL off the app there). Its `--pages=words` (sitefixA): each page in
   de/fr/es at most 1.5x its English bytes, its words file asked before its
   scripts, no script word drawn in English first (a watcher from the
   document's first byte), the share sheet's link/targets/embed the bare
@@ -3714,6 +3732,11 @@ plan with Claude as the client.
   asked once the page is idle and put in under them, Show more for the
   next page. A served post is told its counts in place (`freshen`), never
   moved; `<html data-feed-live>` same / changed / none, `data-feed-tab`.
+  A post's head (`headHtml`): the name and the day beside it
+  (`.post-name`, the name giving way to an ellipsis, the day whole), what
+  they did under it (`.post-line`): at the line's end the day was cut at
+  390 in German and French (reds22; `site_lang_flow` "nothing cut short",
+  `weekpick_check` reads both).
   A build's card at rest (feedcards, APP_UX13) is its head, picture, name,
   one quiet line of how it was made and its size, and four controls: like,
   comments, Open in the studio and More (`details.more-menu.post-more`:

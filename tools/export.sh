@@ -125,10 +125,17 @@ compress_web() {
     wait "$p" || { echo "export FAILED: compressing $dir"; return 1; }
   done
   for f in "$dir/index.wasm" "$dir/index.pck" "$dir/index.data.pck" "$dir/index.code.bin" "$dir/index.parts.bin" \
-      "$dir/index.primitives.bin" "$dir/index.hdri.bin" "$dir/index.fonts.bin" "$dir/index.js"; do
+      "$dir/index.primitives.bin" "$dir/index.hdri.bin" "$dir/index.fonts.bin" "$dir/index.js" $(words_of "$dir"); do
     [ -f "$f.br" ] || { echo "export FAILED: no .br beside $f"; return 1; }
   done
   took "brotli of $dir" "$since"
+}
+
+# Each language's words beside the build DIR (index.de.bin...: pck_split.py),
+# by path.
+words_of() {
+  local f
+  for f in "$1"/index.[a-z][a-z].bin; do [ -f "$f" ] && echo "$f"; done
 }
 
 report_web() {
@@ -145,6 +152,10 @@ report_web() {
       "fonts.bin:the booklet's type, when its PDF or pages are made"; do
     printf "  %-15s %-9s br %-9s (%s)\n" "${f%%:*}" "$(human "$(bytes "$dir/index.${f%%:*}")")" \
       "$(human "$(bytes "$dir/index.${f%%:*}.br")")" "${f#*:}"
+  done
+  for f in $(words_of "$dir"); do
+    printf "  %-15s %-9s br %-9s (%s)\n" "${f##*/index.}" "$(human "$(bytes "$f")")" "$(human "$(bytes "$f.br")")" \
+      "a language's words, before the engine starts for a visitor in it"
   done
   local total=0
   for f in "$dir"/*; do
@@ -257,7 +268,7 @@ build_engine() {
   done
   local same=0
   for f in index.pck index.data.pck index.code.bin index.parts.bin index.primitives.bin index.hdri.bin index.fonts.bin \
-      index.audio.worklet.js index.audio.position.worklet.js; do
+      index.audio.worklet.js index.audio.position.worklet.js $(cd "$from" && words_of .); do
     [ -f "$from/$f" ] || continue
     cmp -s "$from/$f" "$dir/$f" || { echo "export FAILED: $dir/$f is not $from/$f byte for byte: the two exports' packs differ"; return 1; }
     same=$((same + 1))

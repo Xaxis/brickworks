@@ -88,10 +88,14 @@ const timeHtml = (iso) => {
   return day ? `<time datetime="${escapeHtml(String(iso))}">${escapeHtml(day)}</time>` : "";
 };
 
-/// Their avatar and name, each a link to their profile, and a line about
-/// what they did; Follow beside them where [follow] (a photo's post: a
-/// build's is in its More, buildPostHtml).
-function headHtml(by, line, { follow = false, author = "" } = {}) {
+/// Their avatar and name, each a link to their profile, the day beside the
+/// name ([when], an ISO time), and a line about what they did; Follow beside
+/// them where [follow] (a photo's post: a build's is in its More,
+/// buildPostHtml). The day stood at the line's end, which German and French
+/// ran past a phone's card ("hat ein Thema begonnen in Hilfe · 27. N…",
+/// site_lang, reds22): beside the name, as social sites put it, the name
+/// gives way first and the day is whole.
+function headHtml(by, line, { follow = false, author = "", when = "" } = {}) {
   const who = personOf(by);
   const at = langAt();
   const face = who ? `<a class="face" href="${at}/u/${escapeHtml(who.handle)}" tabindex="-1" aria-hidden="true">`
@@ -100,7 +104,8 @@ function headHtml(by, line, { follow = false, author = "" } = {}) {
     : `<span class="who">${escapeHtml(author || say("A builder"))}</span>`;
   const button = follow && who ? `<button type="button" class="cta ghost small follow" data-follow="${escapeHtml(who.handle)}" `
     + `data-follow-name="${escapeHtml(who.name)}" aria-pressed="false">${escapeHtml(say("Follow"))}</button>` : "";
-  return `<header class="post-head">${face}<p class="post-who">${name}<span class="post-line">${line}</span></p>${button}</header>`;
+  return `<header class="post-head">${face}<p class="post-who"><span class="post-name">${name}${when ? timeHtml(when) : ""}</span>`
+    + `<span class="post-line">${line}</span></p>${button}</header>`;
 }
 
 /// The line that says how [model] was made and what it does, each a link to
@@ -172,7 +177,6 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
   // picked on 24 Oct, a month before its week (weekpick, 2026-11-28).
   const what = line === "version" ? say("shared a new version")
     : line === "entry" ? say("entered the challenge") : say("shared a build");
-  const when = timeHtml(model.listed_at);
   const image = picture
     ? `<img src="${escapeHtml(picture)}" alt="${escapeHtml(name)}" width="480" height="360" ${eager
       ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
@@ -213,7 +217,7 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
   const counted_ = Number.isInteger(pieces) && pieces > 0
     ? ` data-owned="${Math.min(Math.max(Number(model.owned.have) || 0, 0), pieces)}/${pieces}"` : "";
   return `<article class="post build" data-kind="build" data-id="${id}"${pick ? ' data-pick="yes"' : ""}${mine ? ' data-mine="yes"' : ""}${counted_} aria-labelledby="post-${id}">`
-    + headHtml(model.by, `${escapeHtml(what)}${when ? ` · ${when}` : ""}`, { author: String(model.author || "") })
+    + headHtml(model.by, escapeHtml(what), { author: String(model.author || ""), when: model.listed_at })
     + `<div class="post-pic"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true" data-scene="/m/${id}/scene.json">${image}</a>`
     + `${marks.length ? `<div class="marks">${marks.join("")}</div>` : ""}`
     + `<button type="button" class="icon-btn small turn" data-turn="${id}" aria-label="${escapeHtml(say("Turn {name} in 3D", { name }))}">`
@@ -240,7 +244,7 @@ export function talkPostHtml(thread) {
   const words = saidUnderTitle(title, thread.said);
   const picture = THREAD_PICTURE.test(String(thread.picture || "")) ? String(thread.picture) : "";
   const board = `<a class="pill" href="${at}/talk/b/${thread.board}">${escapeHtml(say(BOARDS[thread.board]))}</a>`;
-  const line = `${escapeHtml(say("started a thread in"))} ${board}${thread.at ? ` · ${timeHtml(thread.at)}` : ""}`;
+  const line = `${escapeHtml(say("started a thread in"))} ${board}`;
   const replies = Number(thread.replies) || 0;
   const reply = thread.reply && typeof thread.reply.said === "string" ? thread.reply : null;
   // Its latest reply, once there is one; none yet, nothing is said of it
@@ -252,7 +256,7 @@ export function talkPostHtml(thread) {
   // count is the way to the whole thread, shown once there is a reply
   // (site.css: data-replies="0" is not shown; composer.js counts one more).
   return `<article class="post talk${picture ? "" : " bare"}" data-kind="talk" data-thread="${n}" aria-labelledby="thread-${n}">`
-    + headHtml(thread.by, line)
+    + headHtml(thread.by, line, { when: thread.at })
     + `${picture ? `<div class="post-pic"><a class="pic" href="${link}" tabindex="-1" aria-hidden="true">`
       + `<img src="${escapeHtml(picture)}" alt="" width="480" height="360" loading="lazy" decoding="async"></a></div>` : ""}`
     + `<div class="post-words"><h3 class="post-title" id="thread-${n}"><a href="${link}">${escapeHtml(title)}</a></h3>`
@@ -379,7 +383,7 @@ export function photoPostHtml(photo) {
   const height = Number(photo.height) || 3;
   const mine = photo.mine === true;
   return `<article class="post photo" data-kind="photo" data-photo="${id}"${mine ? ' data-mine="yes"' : ""} aria-labelledby="photo-${id}">`
-    + headHtml(photo.by, `${escapeHtml(say("built it for real"))}${photo.at ? ` · ${timeHtml(photo.at)}` : ""}`, { follow: !mine })
+    + headHtml(photo.by, escapeHtml(say("built it for real")), { follow: !mine, when: photo.at })
     + `<div class="post-pic"><a class="pic" href="${at}/m/${escapeHtml(String(photo.model))}#photo-${id}" tabindex="-1" aria-hidden="true">`
     + `<img src="${escapeHtml(photoSrc(id, { card: true }))}" alt="${escapeHtml(say("A build of {name}", { name: model }))}" width="${width}" height="${height}" loading="lazy" decoding="async"></a></div>`
     + `<div class="post-words"><h3 class="post-title" id="photo-${id}"><a href="${at}/m/${escapeHtml(String(photo.model))}#photo-${id}">`

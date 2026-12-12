@@ -304,9 +304,13 @@ if (app.status !== 200) {
     fail(`/b/${sha}/ answered ${built.status}, or with another policy`);
   }
   // The code pack and what the start reads beside it, the code and the parts
-  // after it, and what is fetched when wanted (tools/web/pck_split.py).
+  // after it, what is fetched when wanted, and each language's words, which
+  // the page names in GODOT_CONFIG.languages (tools/web/pck_split.py).
+  let languages = [];
+  try { languages = JSON.parse(config).languages || []; } catch { /* none named: said below */ }
+  if (!languages.includes("de")) fail(`/app names no language's words to fetch (GODOT_CONFIG.languages: ${JSON.stringify(languages)})`);
   for (const file of ["index.pck", "index.data.pck", "index.code.bin", "index.parts.bin",
-      "index.primitives.bin", "index.hdri.bin", "index.fonts.bin", "version.json"]) {
+      "index.primitives.bin", "index.hdri.bin", "index.fonts.bin", "version.json", ...languages.map((code) => `index.${code}.bin`)]) {
     const r = await get(`/b/${sha}/${file}`, "HEAD");
     const cache = r.headers.get("cache-control") || "";
     if (r.status !== 200) fail(`/b/${sha}/${file} answered ${r.status}`);
