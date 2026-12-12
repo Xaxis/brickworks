@@ -7,7 +7,7 @@ repository of builds only (Xaxis/brickworks-releases), and the download page
 that offers each system its own build. The cycle and its cadence are
 `docs/RELEASING.md`.
 
-<!-- covers: cli:a release written down live, cli:the live smoke and its rollback, cli:lean release lists, cli:nightly checks, cli:say which build this is, cli:build the desktop packages, cli:the desktop in one command, cli:smoke a package, ui:the boot splash, cli:publish a release, cli:check a release on three systems, ui:download page, cli:download page check, cli:coming soon check, cli:move the downloads to the releases repository, cli:check every release link, cli:a model file's picture, cli:check the .deb's thumbnails, cli:release train, ui:about and the licences, cli:about credits probe, cli:outside probe, lib:the desktop app updates itself, lib:the signed update manifest, ui:update notice, ui:check for updates reinstall and restart, cli:update helper, cli:updater probe, cli:update check -->
+<!-- covers: cli:a release written down live, cli:the live smoke and its rollback, cli:lean release lists, cli:nightly checks, cli:say which build this is, cli:build the desktop packages, cli:the desktop in one command, cli:smoke a package, ui:the boot splash, cli:publish a release, cli:check a release on three systems, ui:download page, cli:download page check, cli:coming soon check, cli:move the downloads to the releases repository, cli:check every release link, cli:a model file's picture, cli:check the .deb's thumbnails, cli:release train, ui:about and the licences, cli:about credits probe, cli:outside probe, cli:liveguard probe, scene:src/dev/liveguard_app, cli:flows refuse the live site, lib:the desktop app updates itself, lib:the signed update manifest, ui:update notice, ui:check for updates reinstall and restart, cli:update helper, cli:updater probe, cli:update check -->
 
 ## Sub-features
 
@@ -502,6 +502,71 @@ that offers each system its own build. The cycle and its cadence are
   the docs page) or the exported .ldr's path in `Outside.opened`, it ends
   `outside probe: all checks passed`, and probe.sh prints no `asked the
   desktop to open` lines.
+- `liveguard probe`: no probe, check or agent's run reaches the live site's
+  API by default (liveguard, 2026-12-12: two probes run without
+  `BRICKWORKS_API` made accounts on brickworks.diy). `Deployment.api_base()`
+  gives a run that is not the person's own app (`Outside.held`: a script's
+  main loop, `BRICKWORKS_OPEN_NOTHING`, `CLAUDECODE`) `Deployment.REFUSED`,
+  `http://127.0.0.1:9`, and prints `probe: the live site is refused; set
+  BRICKWORKS_API` once; `BRICKWORKS_ALLOW_LIVE=1` lets it ask brickworks.diy.
+  Such a run's start question asks nobody: it is over at once with this
+  machine's stand-in for the live site's answer (`Deployment._stand_in`:
+  `.env`'s `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `PARTS_URL`), so the
+  452 suite probes that read accounts from brickworks.diy's answer still sign
+  a throwaway in and still meet the signed-out door.
+  The shipped app (the project's main loop, `BrickworksLoop`, nothing set)
+  still asks brickworks.diy. `src/dev/liveguard_app.tscn` is the person's
+  kind of run the probe starts: that main loop on a scene that prints the
+  base and quits. `tools/mcp_check.py`'s gallery checks need `BRICKWORKS_API`
+  or `BRICKWORKS_ALLOW_LIVE=1` (release.py's package smoke gives it) and
+  say they were not asked otherwise.
+
+  ```sh
+  tools/probe.sh liveguard_probe
+  ```
+
+  Proves it when: 9 `PASS` lines, the person's app `asks
+  https://brickworks.diy and says nothing`, the script's run `says so once for
+  three asks`, it ends `liveguard: every check passed`. No line asks the network.
+- `flows refuse the live site`: `tools/web/live_guard.mjs`, imported first
+  by browser.mjs and session.mjs (so by every flow that opens a browser or
+  signs in) and by the checks that can be pointed anywhere (canary_check,
+  list_load, search_score, seo_audit, seo_check, start_abba): an argument
+  naming an address on brickworks.diy exits 2 before anything is made, node's
+  own fetch of it is rejected, and every Chromium started with `SOFTWARE`
+  resolves its hosts to nothing (merged into one `--host-resolver-rules` with
+  `NO_PROVIDERS` and a flow's own: Chromium keeps only the last); WebKit
+  contexts abort them by a route. Said once: `flow: the live site is refused;
+  pass --live`. A route a flow answers itself (docs_shots_flow's site at
+  brickworks.diy's address) still answers. The release's live checks pass
+  `--live`: `preview_checks.sh --live ORIGIN ...` gives it to every check
+  (ship.sh's `_stale`, `_live` and `_live2` runs, live_ab.sh's L side),
+  `personstart_live` has its own, and live_smoke.sh gives it to
+  live_smoke.mjs. library_flow's old `--live` is `--whole-library`.
+  A local relay (`tools/web/relay_server.mjs`) runs the real functions on the
+  live database, so it writes only when started `--live-db`: without it any
+  function asked anything but GET, HEAD or OPTIONS answers 403 and the relay
+  says why once. Started `--live-db` with no `UNLISTED_OWNER_EMAIL` at
+  resend.dev, its links made with no account belong to an account of its own
+  (`delivered+bw-relaylinks-…@resend.dev`, test models), deleted at its end
+  and by the next relay's start if it was killed (2026-12-12: a first_build run
+  on a relay left /m/SJyGdQQ56K up under the production links' account). The
+  scripts that write pass it (relay_probe.sh, recipient_run.sh,
+  unlisted_run.sh, oc_native_flow, buildparty_flow, realset.py, busy_tab.py).
+  `tools/web/take_down.mjs ID` takes a link made with no account down by its
+  own takedown (api/share.js takeUnlistedDown, what /admin runs), and
+  first_build_flow takes down the link its signed-out Share made at its end, on
+  an error and when stopped (`takenDownAtEnd`): on a preview, which has no
+  `UNLISTED_OWNER_EMAIL`, it lands in the production links' account.
+  `python3 tools/minitest.py tests/test_relay_live_db.py` (2 passed).
+
+  ```sh
+  python3 tools/minitest.py tests/test_live_guard.py
+  ```
+
+  Proves it when: 3 passed. Nothing in it asks the network: fetches go to a
+  stand-in, and the browser's page is port 16650 of the live host
+  (`ERR_NAME_NOT_RESOLVED`).
 - `the desktop app updates itself` (docs/UPDATES.md): `Updater`
   (src/net/updater.gd) asks once a day, 8 s after the model is back, for
   `releases/latest/download/latest.json` on Xaxis/brickworks-releases; in

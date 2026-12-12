@@ -48,7 +48,7 @@ printf '#!/bin/sh\nd="%s/home/${1:-HOME}"\nmkdir -p "$d" && echo "$d"\n' "$OUT" 
 chmod +x "$OUT/stubs/xdg-user-dir"
 RPORT=$((PORT + 1))
 ORIGIN=http://127.0.0.1:$RPORT
-setsid node --env-file=.env tools/web/relay_server.mjs "$RPORT" > "$OUT/relay.log" 2>&1 < /dev/null &
+setsid node --env-file=.env tools/web/relay_server.mjs "$RPORT" --live-db > "$OUT/relay.log" 2>&1 < /dev/null &
 relay=$!
 timeout 60 bash -c "until grep -q 'functions on' '$OUT/relay.log'; do sleep 1; done" \
   || { echo "run.sh: the relay never listened; see $OUT/relay.log" >&2; kill -TERM -- "-$relay"; exit 1; }

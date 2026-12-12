@@ -9,6 +9,10 @@
 // came back within --most-ms. Prints the spread of the times, slowest
 // question first, so a slow filter shows itself. Reads only: nothing is
 // written by asking.
+// Never the live site without --live: a load on production is a load on
+// everyone (live_guard.mjs).
+import "./live_guard.mjs";
+
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
   return [k, rest.join("=") || true];

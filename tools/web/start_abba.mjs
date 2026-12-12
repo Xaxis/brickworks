@@ -55,6 +55,8 @@
 // Files: DIR/arms.json, DIR/runs.jsonl (a line a run: its arm, block, load
 // before and after, exit), DIR/<n>_<arm>.log and DIR/<n>_<arm>/load.json
 // (load_check's), DIR/summary.txt.
+// Never the live site without --live, an --arm's address too (live_guard.mjs).
+import "./live_guard.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

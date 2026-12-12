@@ -34,6 +34,9 @@
 // accepts mail and delivers it nowhere, so a code that is sent costs no
 // one an inbox and no sender a bounce. BW_TEST_EMAIL picks another.
 
+// Never the live site unless the command line says --live (live_guard.mjs):
+// what signs a run in is what every check that writes the database imports.
+import "./live_guard.mjs";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { hostname } from "node:os";

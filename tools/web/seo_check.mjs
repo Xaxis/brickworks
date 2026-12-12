@@ -37,6 +37,8 @@
 // head and nothing visible changed.
 //
 // Reads only: no account, no write. About 20 s against a preview.
+// Never the live site without --live (live_guard.mjs).
+import "./live_guard.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

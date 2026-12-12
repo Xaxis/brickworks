@@ -50,7 +50,8 @@ set -a
 . "$keys"
 set +a
 log=$(mktemp "${TMPDIR:-/tmp}/relay_probe.$name.XXXXXX.log") || exit 2
-setsid node tools/web/relay_server.mjs "$port" "${hold[@]}" > "$log" 2>&1 < /dev/null &
+# --live-db: these probes sign throwaways in and write as them (relay_server.mjs).
+setsid node tools/web/relay_server.mjs "$port" --live-db "${hold[@]}" > "$log" 2>&1 < /dev/null &
 relay=$!
 trap 'kill -TERM -- "-$relay" 2>/dev/null' EXIT
 for _ in $(seq 1 60); do curl -s -o /dev/null "$api/" && break; sleep 1; done

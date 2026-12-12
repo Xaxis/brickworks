@@ -283,6 +283,9 @@ print(title)' "$tmp/body")
     if [ -n "$out" ]; then mkdir -p "$out"; else out=$(mktemp -d "${TMPDIR:-/tmp}/live_smoke_pictures.XXXXXX"); fi
     if [ ${#headers[@]} -gt 0 ]; then export BW_BYPASS="$VERCEL_BYPASS"; else unset BW_BYPASS; fi
     [ "$talk" = 1 ] && browser+=(--talk)
+    # --live: the live site on purpose, which a flow refuses unless told
+    # (tools/web/live_guard.mjs); this smoke only reads.
+    browser+=(--live)
     look=$(cd "$W" && BOX_HEAVY_WAIT=${LIVE_SMOKE_HEAVY_WAIT:-1200} "${LIVE_SMOKE_HEAVY:-$HOME/.claude/claude-core/bin/heavy}" \
       timeout "${LIVE_SMOKE_BROWSER_S:-420}" node tools/web/live_smoke.mjs --origin="$origin" --model="$model" --name="$name" \
       "${browser[@]}" --out="$out" 2>&1 </dev/null); lcode=$?
