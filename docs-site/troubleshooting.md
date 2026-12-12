@@ -21,6 +21,18 @@ ui:404 page
 
 Press **Reload** when it suits you, in the line at the window's foot or in the bell's list at the top, which keeps it. The model in that tab comes back as it is, under its name. Until then the tab keeps working, but it saves nothing to your saved models, so it can never write over what a tab on the new version keeps. Save again after the reload.
 
+## It says "Brickworks stopped while starting" {#stopped}
+
+<!-- covers
+ui:the loading page when the engine stops
+-->
+
+The studio hit something it could not get past, and the loading screen says so instead of turning for ever.
+
+- **Reload** tries again. Most stops are gone on the next start.
+- **Start without reopening your last model** opens the studio on an empty baseplate in a new tab of its own. The model you had open is still kept in this browser and in your account: open it again from File › Open… once the studio is up.
+- The page tells us what stopped, once, with nothing of yours in it: no model, no name, no address. If your browser asks sites not to track it, it tells us nothing; [send us feedback](/docs/feedback) instead.
+
 ## A part will not go where I want {#placing}
 
 - A part goes down only where nothing else is, as a real brick does: aim where it fits, or move what is in the way.

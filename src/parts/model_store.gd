@@ -2949,22 +2949,47 @@ func _saved_unread() -> Array[Entry]:
 
 
 ## Each saved model's bricks as counted, by its path, with the time and the
-## size its file had then: [modified, size, bricks]. A file read again only
-## once it changed, here or in another window.
+## size its file had then: [modified, size, bricks, name], the name the
+## model's own as its file says it (_own_name; "" for the file's). A file
+## read again only once it changed, here or in another window.
 var _counted: Dictionary = {}
 
 
+## [param entry]'s bricks, counted, and its name made the model's own: the
+## name a file is saved under is made safe for every platform (_safe_name),
+## so a copy called "My first house, my version" is the file "My first house
+## my version", and Welcome back, File › Open and Open recent named it so
+## (uxaudit11).
 func _counted_bricks(entry: Entry) -> int:
 	var file: FileAccess = FileAccess.open(entry.path, FileAccess.READ)
 	if file == null:
 		return 0
 	var size: int = file.get_length()
 	var known: Array = _counted.get(entry.path, [])
-	if known.size() == 3 and int(known[0]) == entry.modified and int(known[1]) == size:
+	if known.size() >= 3 and int(known[0]) == entry.modified and int(known[1]) == size:
+		# Counted as it was saved here: its name read from its head alone.
+		if known.size() < 4:
+			known.append(_own_name(entry.path, file.get_buffer(4096).get_string_from_utf8()))
+		if not str(known[3]).is_empty():
+			entry.name = str(known[3])
 		return int(known[2])
-	var bricks: int = count_in(file.get_as_text())
-	_counted[entry.path] = [entry.modified, size, bricks]
+	var text: String = file.get_as_text()
+	var bricks: int = count_in(text)
+	var own: String = _own_name(entry.path, text)
+	_counted[entry.path] = [entry.modified, size, bricks, own]
+	if not own.is_empty():
+		entry.name = own
 	return bricks
+
+
+## The model's name as the file at [param path] says it ([param text], its
+## head at least), when that name is this file's: saved under it, it is
+## saved here (saved_path), so opening, renaming or deleting by it reaches
+## this file. "" for none, or a name some other file would be saved under
+## (a file renamed outside the app keeps its own name).
+static func _own_name(path: String, text: String) -> String:
+	var said: String = title_in(text, "")
+	return said if not said.is_empty() and saved_path(said) == path else ""
 
 
 ## Whether any model is saved here: without reading each, as list_saved does.

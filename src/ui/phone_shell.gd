@@ -994,6 +994,14 @@ func _show_simple() -> void:
 	# Redo, Fit and the name's width: the bar shared again (_share_top).
 
 
+## The top bar's Share drawn as [param role]: SecondaryButton while another
+## control is the screen's one primary (FirstActs' Send it back), else
+## PrimaryButton (Main._share_steps_down).
+func share_as(role: StringName) -> void:
+	if _share != null:
+		_share.theme_type_variation = role
+
+
 ## A top bar button's command: Simple's own while Simple is up, as the
 ## desktop's bar runs it there (Main's command_wanted, SimpleLayer
 ## .run_command: the moment let go of first, its Fit its world's), else

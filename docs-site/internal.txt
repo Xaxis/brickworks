@@ -54,6 +54,8 @@ entry:tools/site.py  # puts the website together at deploy (the pages are docume
 entry:tools/docs_site.py  # makes these pages at deploy, and checks them
 entry:tools/deploy.sh  # the web build and its deploy, the project's own
 api:GET /api/admin  # the owner's admin page's API
+api:a crash told by the studio's page  # what the loading page sends when the engine stops (troubleshooting.md #stopped says so to a person); kept for the owner's admin page
+ui:the owner's crash list  # the owner's, on the admin page under Feedback
 api:GET /api/otp/canary  # a daily check that sign-in mail is delivered, run by the host
 ui:admin page  # the owner's own page
 ui:choosing this week's pick  # the owner's, on the admin page (the pick itself is in gallery.md)

@@ -770,6 +770,12 @@ export async function betaDaily(request, response) {
     console.error(`beta: daily: feedback: ${String(trouble?.message || trouble).slice(0, 160)}`);
     out.feedback = notYet(trouble) ? "feedback.sql is not applied here" : "the sweep stopped";
   }
+  // And the studio's crashes past their time (api/_crash.js), on their own.
+  try {
+    out.crashes = await (await import("./_crash.js")).sweepCrashes();
+  } catch (trouble) {
+    out.crashes = notYet(trouble) ? "app_crashes.sql is not applied here" : "the sweep stopped";
+  }
   await cronNoted(request, "beta_daily", started, out.feedback === "the sweep stopped" ? "failed" : "done",
     { months: out.months ?? null, reminded: out.reminded ?? null, feedback: out.feedback ?? null });
   return response.status(200).json(out);

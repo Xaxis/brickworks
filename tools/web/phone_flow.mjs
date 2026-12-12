@@ -187,6 +187,10 @@ try {
       check(`${what}: nothing off the screen`
         + (off.length ? ` (${off.slice(0, 4).map((t) => `${t.name} at ${t.box}`).join("; ")})` : ""),
         off.length === 0);
+      // No notice over the model past 15% of the screen (uxaudit11 #10, loopfixC): the storage warning stood
+      // seven lines and three buttons over half a phone on a return, and under every sheet opened after it.
+      const strip = Number(((await state()).storage || {}).strip || 0);
+      check(`${what}: no notice over the model past 15% of the screen (${Math.round(strip * 100)}%)`, strip <= 0.15);
       return told;
     };
     const sheet = async () => ((await page.evaluate(() => window.brickworksPhone)) || {}).phone || {};

@@ -149,7 +149,9 @@
 //   GET  ?op=studio_start         (session) the studio's first screen: what
 //                                 came back on the caller's models and this
 //                                 week's quick build, nothing marked read
-//                                 (api/_notifications.js studioStart)
+//                                 (api/_notifications.js studioStart); with
+//                                 none, the week's build and the counts of
+//                                 the links a browser made (&links=A,B,C)
 //   POST ?op=notifications_read  (session) {model}, {challenge}, {announcement, clicked?}, {achievements: true}
 //                                 or {all: true}: read
 //   POST ?op=news                 (session) {news}: Brickworks' news by email or not, off until chosen

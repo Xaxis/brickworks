@@ -566,11 +566,24 @@ const CAME_MOST = 8;
 /// marked seen or read (the avatar's count stays until Notifications is
 /// opened), and no level is written down. Nothing by anybody they blocked,
 /// as Notifications says it.
+///
+/// Signed out it answers too, as {ready: false, signed_in: false, came: [],
+/// prompt, links}: the week's quick build is everybody's, and [links] the
+/// links this browser made (?links=A,B,C, from its own record: src/net/
+/// asked_copy.gd), each still shared as linksCounted says it. It answered
+/// 401, and the studio told every signed-out visitor "Brickworks could not
+/// be reached just now", twice, with Retry, hiding the week's build from the
+/// people it is for and the sharer's own link's views (uxaudit11 #2).
 export async function studioStart(request, response, { origin }) {
   response.setHeader("Cache-Control", "private, no-store");
   const asker = await who(request);
-  if (!asker) throw new Unacceptable("Sign in to see what happened to your models: we email you a code, no password.", 401);
   const tests = testsAsked(request.query || {});
+  if (!asker) {
+    const [week, links] = await Promise.all([orUnknown("prompts", promptNow(origin, tests)),
+      orUnknown("share", linksCounted(request.query?.links))]);
+    return response.status(200).json({ ready: false, signed_in: false, came: [], prompt: week || null,
+      links: links || [], links_read: Array.isArray(links) });
+  }
   // Asked side by side, as the studio waits on it: the list, the week's
   // build and who they blocked at once, then which comments are on a part
   // and which models of the blocked to leave out at once.
@@ -602,6 +615,36 @@ export async function studioStart(request, response, { origin }) {
       });
   });
   return response.status(200).json(await withFaces({ ready: true, came, prompt }));
+}
+
+/// The most links a signed-out studio asks the counts of.
+const LINKS_MOST = 8;
+
+/// The links [asked] names (A,B,C, as a browser's record has them), each
+/// still shared, in the order asked: {id, name, parts, views, remixes,
+/// builds, has_image}. A link is its own key: whoever has it opens its page,
+/// which shows these counts to anybody, so the browser that made it is told
+/// them with no account. A link taken down, barred or never made is left
+/// out; nothing is said of who made it.
+async function linksCounted(asked) {
+  const ids = [...new Set(String(asked || "").split(",").filter((id) => ID.test(id)))].slice(0, LINKS_MOST);
+  if (ids.length === 0) return [];
+  const list = ids.join(",");
+  const [rows, stats, remixes] = await Promise.all([
+    db(`shared_models?id=in.(${list})&published=is.true&select=id,name,parts,has_image,barred`),
+    db(`model_stats?model=in.(${list})&select=model,views,builds`),
+    db(`shared_models?remixed_from=in.(${list})&published=is.true&select=remixed_from`),
+  ]);
+  const statOf = new Map((stats || []).map((one) => [one.model, one]));
+  const remixed = new Map();
+  for (const one of remixes || []) remixed.set(one.remixed_from, (remixed.get(one.remixed_from) || 0) + 1);
+  const shown = new Map((rows || []).filter((row) => row && row.barred !== true).map((row) => [row.id, row]));
+  return ids.filter((id) => shown.has(id)).map((id) => {
+    const row = shown.get(id);
+    return { id, name: String(row.name || ""), parts: Number(row.parts) || 0, has_image: row.has_image === true,
+      views: Number(statOf.get(id)?.views) || 0, builds: Number(statOf.get(id)?.builds) || 0,
+      remixes: remixed.get(id) || 0 };
+  });
 }
 
 export async function notificationsRead(request, response) {
