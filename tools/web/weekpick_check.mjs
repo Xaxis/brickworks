@@ -108,7 +108,9 @@ async function homeFirst(page, at, picked = true) {
   }
   return page.evaluate(() => {
     const post = document.querySelector("article.post.build[data-pick]");
+    // What its builder did, and the day beside their name (reds22: it was the line's end).
     return { pick: post?.dataset.id || "", line: post?.querySelector(".post-line")?.textContent.trim() || "",
+      when: post?.querySelector(".post-name time")?.textContent.trim() || "",
       marks: [...(post?.querySelectorAll(".pill") || [])].map((one) => one.textContent.trim()),
       first: document.querySelector("article.post.build")?.dataset.id || "" };
   });
@@ -159,9 +161,10 @@ if (!remote) {
       if (c.name === "old") await shot(page, `gallery_old_${width}`, "#pick");
       const h = await homeFirst(page, base);
       // A recent day is said as a time ago once the page is in (web/landing.js): "2 days ago".
-      const wantLine = c.listed === OLD ? `shared a build · ${oldSaid}` : "shared a build · 2 days ago";
-      check(h.pick && h.marks.includes("Week’s pick") && h.line === wantLine && !/pick/i.test(h.line),
-        `${c.name} ${width}: the home's pick post ${h.pick || "none"} marked ${h.marks.join(" + ") || "nothing"}, its head "${h.line}" (wanted "${wantLine}")`);
+      const wantWhen = c.listed === OLD ? oldSaid : "2 days ago";
+      check(h.pick && h.marks.includes("Week’s pick") && h.line === "shared a build" && h.when === wantWhen && !/pick/i.test(h.line),
+        `${c.name} ${width}: the home's pick post ${h.pick || "none"} marked ${h.marks.join(" + ") || "nothing"}, its head "${h.line}" `
+        + `· "${h.when}" (wanted "shared a build" · "${wantWhen}")`);
       if (c.name === "old") await shot(page, `home_old_${width}`, "article.post.build[data-pick]");
       await context.close();
     }
