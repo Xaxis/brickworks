@@ -10818,6 +10818,7 @@ func _build_ui() -> void:
 			_studio_start.call("set_listed", _cloud.account_list))
 	_cloud.looked.connect(func() -> void:
 		if _studio_start != null and _studio_start.visible:
+			_studio_start.set("left_as", _work_left())
 			_studio_start.call("set_models", _store.list_saved()))
 
 	# File, Render…: a photo-real picture or turntable, drawn off screen
@@ -18446,9 +18447,39 @@ func _maybe_start() -> void:
 ## Welcome back (StudioStart) over the studio: [param saved] in Continue, and
 ## the account's list while its models come ([param bringing]).
 func _welcome_back(saved: Array[ModelStore.Entry], bringing: bool) -> void:
-	_studio_start_now().call("open", saved, bringing)
+	_studio_start_now().set("left_as", _work_left())
+	_studio_start.call("open", saved, bringing)
 	if saved.is_empty() and _cloud != null:
 		_studio_start.call("set_listed", _cloud.account_list)
+
+
+## The saved models open in this window's tabs with work their files have not
+## got (Welcome back's Continue shows them so: StudioStart.left_as): by the
+## file's path, the parts the tab holds as its autosave keeps them, and that
+## autosave. A tab brought back and not shown yet, as tabs.json said it.
+func _work_left() -> Dictionary:
+	var out: Dictionary = {}
+	for view: DocView in _docs.views:
+		var path: String = ""
+		var work: String = ""
+		var changed: bool = false
+		if not view.pending.is_empty():
+			var file: String = str(_as_dict(view.pending.get("said")).get("file", ""))
+			path = ModelStore.SAVE_DIR + file if not file.is_empty() else ""
+			work = str(view.pending.get("journal", ""))
+			changed = view.dirty
+		else:
+			var store: ModelStore = view.doc.store
+			if store == null or not is_instance_valid(store):
+				continue
+			path = store.known_path()
+			work = store.own_autosave()
+			changed = store.has_unsaved_work()
+		if not changed or not path.begins_with(ModelStore.SAVE_DIR) or not FileAccess.file_exists(work):
+			continue
+		var kept: ModelStore.Kept = ModelStore.read_kept(work)
+		out[path] = {"bricks": ModelStore.count_in(LdrModel.text_of(kept.model)), "work": work}
+	return out
 
 
 ## A first visit's welcome (FirstWelcome): one dialog, a sheet on a phone,
