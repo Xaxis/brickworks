@@ -759,7 +759,6 @@ func setup() -> void:
 	_guidelines.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_guidelines.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_guidelines.accessibility_name = "The community guidelines"
-	_guidelines.tooltip_text = "What may be shared here, credit and licences, and what gets a model taken out"
 	_guidelines.gui_input.connect(func(event: InputEvent) -> void:
 		var press := event as InputEventMouseButton
 		if press != null and press.button_index == MOUSE_BUTTON_LEFT and not press.pressed:
@@ -974,6 +973,9 @@ func _say_agree() -> void:
 	_guidelines.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_guidelines.text = "[color=#%s][font_size=%d]%s [u]%s[/u].[/font_size][/color]" % [colour.to_html(),
 		size, tr("Publishing means you agree to the"), tr("guidelines")]
+	# Its tooltip said here too: with the line's own translation off, the
+	# tooltip was drawn in English in every language (sharer_probe (f)).
+	_guidelines.tooltip_text = tr("What may be shared here, credit and licences, and what gets a model taken out")
 
 
 ## Said again in the language chosen.
