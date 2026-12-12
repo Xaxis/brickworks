@@ -4,7 +4,9 @@
 ## Every word the app puts on screen is written in English, and Godot draws
 ## a control's words through the translation the TranslationServer holds for
 ## its locale. So a language is one file, locale/<code>.po, loaded when it is
-## chosen and not before: a first visit in English reads none of them. Each
+## chosen and not before: a first visit in English reads none of them, and
+## on the web fetches none (each is its own file beside the build, the
+## visitor's written in before the engine starts: WebPacks.words). Each
 ## control's text stays the English it was given and only what is drawn
 ## changes, so a probe or a browser check reading a label, a menu row or a
 ## tooltip reads English in any language, and the app's own code still
@@ -183,7 +185,11 @@ static func apply(code: String) -> void:
 		_words = null
 	_code = "en"
 	if code != "en":
-		var source: Translation = load("res://locale/%s.po" % code) as Translation
+		var path: String = "res://locale/%s.po" % code
+		# On the web each language's file comes on its own, the visitor's
+		# before the engine starts, another when chosen (WebPacks.words).
+		WebPacks.words(code, path)
+		var source: Translation = load(path) as Translation
 		if source == null:
 			push_error("language: no locale/%s.po" % code)
 		else:

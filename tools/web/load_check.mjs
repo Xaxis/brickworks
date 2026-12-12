@@ -575,9 +575,12 @@ async function load(context, profile, label, at = url) {
 // for the rest of the parts, which are written in when they come; nor, on a
 // person's plain start, for the code that comes after the start
 // (index.code.bin, speed1), which a link that opens something waits for.
+// A visitor in German, French or Spanish waits for that language's words
+// (index.de.bin...) with the engine's files, which an English one never
+// fetches (speed3).
 const KINDS = [
   ["engine", /\/index\.(js|wasm|pck)$/], ["data", /\/index\.data\.pck$/], ["code", /\/index\.code\.bin$/],
-  ["parts", /\/index\.parts\.bin$/],
+  ["parts", /\/index\.parts\.bin$/], ["words", /\/index\.[a-z]{2}\.bin$/],
 ];
 function startAccount(files, marks, until) {
   const kind = (f) => (KINDS.find(([, re]) => re.test(f.path)) || ["rest"])[0];
@@ -616,6 +619,7 @@ function sayStart(run) {
     + `the data pack ${mb(a.data.bytes)} MB ${span("data")}, handed to the page ${sec(a.data.handed)} s, Main waited ${sec(a.data.waited)} s for it; `
     + `the code after the start ${mb(a.code.bytes)} MB ${span("code")}, written ${sec(a.code.written)} s; `
     + `the rest of the parts ${mb(a.parts.bytes)} MB ${span("parts")}, written ${sec(a.parts.written)} s, waited for by nothing; `
+    + (a.words.files ? `a language's words ${mb(a.words.bytes)} MB ${span("words")}; ` : "")
     + `the rest ${mb(a.rest.bytes)} MB in ${a.rest.files} files`);
 }
 

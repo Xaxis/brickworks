@@ -194,6 +194,13 @@ mkdir -p ".vercel/output/static/b/$sha"
 # on the fly, which sent the wasm as 9.6 MB and the pack as 21 MB, where
 # export.sh's brotli 11 makes 6.9 and 15 (load250, 2026-10-24).
 SENT_BR="index.wasm index.pck index.data.pck index.code.bin index.parts.bin index.primitives.bin index.hdri.bin index.fonts.bin index.js"
+# And each language's words (index.de.bin...: tools/web/pck_split.py), the
+# visitor's fetched beside the engine's files.
+WORDS_BR=""
+for f in "$dir"/index.[a-z][a-z].bin; do
+  [ -f "$f" ] && WORDS_BR="$WORDS_BR $(basename "$f")"
+done
+SENT_BR="$SENT_BR$WORDS_BR"
 for f in "$dir"/*; do
   case "$f" in *.gz|*/build.json) continue ;; esac
   case "$f" in *.br) case " $SENT_BR " in *" $(basename "$f" .br) "*) ;; *) continue ;; esac ;; esac
@@ -405,6 +412,10 @@ overrides="\"e/$engine/index.wasm.br\": { \"contentType\": \"application/wasm\" 
     \"b/$sha/index.hdri.bin.br\": { \"contentType\": \"application/octet-stream\" },
     \"b/$sha/index.fonts.bin.br\": { \"contentType\": \"application/octet-stream\" },
     \"b/$sha/index.code.bin.br\": { \"contentType\": \"application/octet-stream\" }"
+for name in $WORDS_BR; do
+  overrides="$overrides,
+    \"b/$sha/$name.br\": { \"contentType\": \"application/octet-stream\" }"
+done
 if [ -n "${engine_nt:-}" ]; then
   overrides="$overrides,
     \"e/$engine_nt/index.wasm.br\": { \"contentType\": \"application/wasm\" },
@@ -814,11 +825,11 @@ $docs_moved
       "headers": { "Vary": "Accept-Encoding" },
       "continue": true },
     $nothreads_routes
-    { "src": "/b/$sha/(index[.](wasm|pck|js|data[.]pck|(parts|primitives|hdri|fonts|code)[.]bin))",
+    { "src": "/b/$sha/(index[.](wasm|pck|js|data[.]pck|(parts|primitives|hdri|fonts|code|[a-z][a-z])[.]bin))",
       "has": [ { "type": "header", "key": "accept-encoding", "value": ".*br.*" } ],
       "dest": "/b/$sha/\$1.br",
       "headers": { "Content-Encoding": "br", "Vary": "Accept-Encoding" } },
-    { "src": "/b/$sha/(index[.](wasm|pck|js|data[.]pck|(parts|primitives|hdri|fonts|code)[.]bin))",
+    { "src": "/b/$sha/(index[.](wasm|pck|js|data[.]pck|(parts|primitives|hdri|fonts|code|[a-z][a-z])[.]bin))",
       "headers": { "Vary": "Accept-Encoding" },
       "continue": true },
     { "src": "/img/(.*)",

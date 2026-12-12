@@ -28,6 +28,10 @@
 ##   wait for it unless its address opens something (Main), and Later asks
 ##   for it at once when a class of it is wanted sooner ([method code_for]).
 ##
+##   A language's words: each its own file, written before the engine starts
+##   for a visitor whose address or site names it, else when asked
+##   ([method words]).
+##
 ## Only [constant DATA] is a pack: it is mounted before any worker opens a
 ## file. A pack mounted while the app runs changes the engine's table of
 ## files while a worker may be reading it. Elsewhere than the web, and in a
@@ -108,6 +112,24 @@ static func code_for(path: String) -> void:
 	JavaScriptBridge.eval("window.brickworksCodeNow && window.brickworksCodeNow()", true)
 	if not here(CODE):
 		push_error("WebPacks: %s is in the code that comes after the start, and it did not come" % path)
+
+
+## Before a language's words are read (Language.apply): on the web, the
+## file at [param path] (res://locale/<code>.po) is not in the engine's pack
+## but in one of its own beside it (index.<code>.bin, tools/web/pck_split.py),
+## 0.19 MB each that every visitor waited for and an English one never read
+## (speed3, 2026-12-11). The page wrote in the one its address or the site
+## named before the engine started; another (chosen in Settings, or kept only
+## in the app's own settings) the page fetches now, its thread held until it
+## is here (the page's brickworksWords). True once [param path] can be read.
+## The page's thread only: a worker cannot ask the page, and gets false.
+static func words(code: String, path: String) -> bool:
+	if not OS.has_feature("web") or FileAccess.file_exists(path):
+		return true
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return false
+	JavaScriptBridge.eval("window.brickworksWords && window.brickworksWords(%s)" % JSON.stringify(code), true)
+	return FileAccess.file_exists(path)
 
 
 ## Ask the page for [param name], once: it is fetched and written while

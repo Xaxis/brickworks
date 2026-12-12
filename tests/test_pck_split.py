@@ -66,6 +66,9 @@ FILES = {
     "ui/theme/fonts/InterText-400.ttf.import":
         b"[remap]\npath=\"res://.godot/imported/InterText-400.ttf-806a.fontdata\"\n",
     ".godot/imported/InterText-400.ttf-806a.fontdata": b"inter" * 100,
+    # Two languages' words (Language), which an English visitor never reads.
+    "locale/de.po": b'msgid "Parts"\nmsgstr "Teile"\n' * 30,
+    "locale/fr.po": b'msgid "Parts"\nmsgstr "Pi\xc3\xa8ces"\n' * 30,
 }
 
 
@@ -176,6 +179,19 @@ def test_the_code_no_welcome_runs_comes_after_the_start_as_files(split: Path) ->
     }
 
 
+def test_each_language_is_a_file_of_its_own_the_page_names(split: Path) -> None:
+    """index.<code>.bin: a language's words under the path res:// reads them
+    by, which the page fetches only for a visitor in that language and
+    writes at / before the engine starts (speed3); GODOT_CONFIG names them."""
+    assert read_bundle(split / "index.de.bin") == {"locale/de.po": FILES["locale/de.po"]}
+    assert read_bundle(split / "index.fr.bin") == {"locale/fr.po": FILES["locale/fr.po"]}
+    assert not any(name.startswith("locale/") for name in read_pack(split / "index.pck"))
+    assert not any(name.startswith("locale/") for name in read_pack(split / "index.data.pck"))
+    page = (split / "index.html").read_text()
+    config = json.JSONDecoder().raw_decode(page, page.index("const GODOT_CONFIG = ") + len("const GODOT_CONFIG = "))[0]
+    assert config["languages"] == ["de", "fr"]
+
+
 def test_the_start_keeps_what_the_welcome_and_its_doors_run() -> None:
     """The app's own split, read from its sources: what the start loads before
     the Welcome (PartsDock, FirstWelcome...) and what the first screen loads by
@@ -284,9 +300,10 @@ def test_every_file_is_in_one_place_byte_for_byte(split: Path) -> None:
     fonts = read_bundle(split / "index.fonts.bin")
     found[".godot/imported/LiberationSans-Regular.ttf-abc.fontdata"] = fonts["LiberationSans-Regular.ttf.fontdata"]
     found[".godot/imported/NotoEmoji-Regular.ttf-e4e3.fontdata"] = fonts["NotoEmoji-Regular.ttf.fontdata"]
-    for name, body in read_bundle(split / "index.code.bin").items():
-        assert name not in found
-        found[name] = body
+    for bundle in ("index.code.bin", "index.de.bin", "index.fr.bin"):
+        for name, body in read_bundle(split / bundle).items():
+            assert name not in found
+            found[name] = body
     # The .import that pointed res:// at a texture or a booklet's face is not
     # needed by one read from its own path, and is the only file not carried;
     # the design system's type is read through its .import, which stays.
