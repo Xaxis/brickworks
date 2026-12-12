@@ -245,9 +245,17 @@ nothing. Three faces, one per weight, each made from Inter's variable font at
 its text optical size with its **overlapping contours merged** (fontTools'
 instancer and removeOverlaps): MSDF drawn from a variable font's overlapping
 contours shows notches where strokes cross (R, M, k, y), which the gallery's
-first pictures did. Subset to Latin, Latin Extended, Greek, Cyrillic,
-Vietnamese and the symbols (2,470 glyphs, 0.27 MB a face; 0.32 MB in all
-compressed). Each face's `.import` is committed (it says MSDF; `*.import` is
+first pictures did. Those whole faces (Latin, Latin Extended, Greek,
+Cyrillic, Vietnamese and the symbols, 2,470 glyphs, 0.27 MB a face) are the
+source, in `tools/fonts/inter/`, which nothing ships. The app's faces are cut
+from them by `tools/web/inter_subset.py` (speed4, 2026-12-12) to every
+character a shipped string uses (the words of every language, the scripts'
+strings, every part, colour, set and figure name) and what a person types in a
+title or a name (Latin-1, Latin Extended-A, Greek, Cyrillic, punctuation,
+currency): 913 glyphs, 0.11 MB a face, each kept glyph's outline, advance and
+kerning the whole face's. A word with a letter outside them fails
+`tests/test_inter_subset.py` until the faces are cut again. Each face's
+`.import` is committed (it says MSDF; `*.import` is
 ignored otherwise, and a fresh checkout would import a plain font). On the web
 the themes and faces go in the pack the engine waits for, as the studio's
 frame draws the first screen with them; a component's scene waits in the data
