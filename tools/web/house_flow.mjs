@@ -41,7 +41,7 @@ const H = PHONE ? 844 : 800;
 const MOST = PHONE ? 15 : 10;
 mkdirSync(out, { recursive: true });
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext(PHONE
   ? { viewport: { width: W, height: H }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
   : { viewport: { width: W, height: H } });

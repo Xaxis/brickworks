@@ -16,6 +16,19 @@
 // launch({ ownAccount: true }) for one that spends what an account may do
 // in an hour or a day, such as publishing: its pages are signed in as an
 // account of the run's own, deleted when the run ends (session.mjs).
+//
+// And as a person's browser (personmode, 12-12): navigator.webdriver false,
+// so every page sees what a person's sees, and the site's counting told No
+// (brickworks.counting), so nothing a check does is counted. The studio read
+// navigator.webdriver and gave every check a start no person gets, and the
+// owner's crash was in the one no check had. A flow about something other
+// than the studio's start asks for the quiet one by name, launch({ quiet:
+// true }) (Main.quiet_check: the example car, no first screen, the late code
+// waited for, nothing kept by a name, dark under System; a model page's 3D
+// left to the flow); an address with ?start in it still gets the person's.
+// launch({ counted: true }) for a flow that proves the counting itself (its
+// beacons say check, as it asks), launch({ driven: true }) for one that
+// proves a driven browser is never counted.
 import { steadyShots } from "./steady_shots.mjs";
 import { madeTouch } from "./fingers.mjs";
 import { pageRoute } from "./page_routes.mjs";
@@ -167,8 +180,35 @@ export async function instantScroll(context) {
   return context;
 }
 
+/// Chromium's switch that makes navigator.webdriver false, as a person's.
+export const AS_PERSON = "--disable-blink-features=AutomationControlled";
+
+/// What each context of a person's browser is told before its pages run
+/// ([driven]: Playwright's own, told nothing; [counted]: counting left as
+/// a person's; [quiet]: the quiet start asked for, window.brickworksCheck,
+/// which the studio's page turns into --check=quiet and the model page reads).
+/// WebKit has no switch for navigator.webdriver, so its getter is replaced.
+async function asPerson(context, { driven, counted, quiet, engine }) {
+  if (driven && !quiet) return context;
+  await context.addInitScript(([person, count, asked, getter]) => {
+    if (person && getter) {
+      try { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false, configurable: true }); } catch {}
+    }
+    if (person && !count) {
+      try {
+        if (localStorage.getItem("brickworks.counting") === null && localStorage.getItem("brickworks.counting.check") !== "1") {
+          localStorage.setItem("brickworks.counting", "no");
+        }
+      } catch { /* a page that keeps nothing */ }
+    }
+    if (asked) window.brickworksCheck = "quiet";
+  }, [!driven, Boolean(counted), Boolean(quiet), engine === "webkit"]);
+  return context;
+}
+
 export async function launch(options = {}) {
-  const { signedOut = false, realCounter = false, ownAccount: own = false, engine = "chromium", ...rest } = options;
+  const { signedOut = false, realCounter = false, ownAccount: own = false, engine = "chromium",
+    driven = false, counted = false, quiet = false, ...rest } = options;
   // A run's own account is deleted before the run ends, stopped too, so the
   // run answers its signals itself (ownAccount), not Playwright.
   const mine = own && !signedOut && canSignIn();
@@ -179,17 +219,24 @@ export async function launch(options = {}) {
   // routes are Playwright's own (page_routes.mjs).
   const browser = engine === "webkit"
     ? await webkit.launch({ ...signals, ...rest, env: { ...process.env, ...WEBKIT_SOFTWARE, ...(rest.env || {}) } })
-    : await chromium.launch({ ...signals, ...rest, args: [...SOFTWARE, ...NO_PROVIDERS, ...(rest.args || [])] });
+    : await chromium.launch({ ...signals, ...rest,
+      args: [...SOFTWARE, ...NO_PROVIDERS, ...(driven ? [] : [AS_PERSON]), ...(rest.args || [])] });
   const made = browser.newContext.bind(browser);
   // Every page of every context takes a dropped picture again (steady_shots.mjs).
   const steady = (context) => { context.on("page", (page) => steadyShots(page)); return context; };
-  const bare = async (contextOptions) =>
-    instantScroll(steady(bypassCookie(await made(contextOptions), contextOptions && contextOptions.extraHTTPHeaders)));
+  const told = { driven, counted, quiet, engine };
+  const bare = async (contextOptions) => asPerson(await instantScroll(steady(bypassCookie(await made(contextOptions),
+    contextOptions && contextOptions.extraHTTPHeaders))), told);
   const newContext = realCounter ? bare : async (contextOptions) => quietCounter(await bare(contextOptions));
   if (signedOut) {
     const newPage = browser.newPage.bind(browser);
     browser.newContext = (contextOptions) => newContext(withRatio(contextOptions));
-    browser.newPage = async (pageOptions) => steadyShots(await newPage(withRatio(pageOptions)));
+    // Its own context, told as every other is before the page goes anywhere.
+    browser.newPage = async (pageOptions) => {
+      const page = steadyShots(await newPage(withRatio(pageOptions)));
+      await asPerson(page.context(), told);
+      return page;
+    };
     return browser;
   }
   browser.newContext = async (contextOptions) => signedIn(await newContext(withRatio(contextOptions)), email);

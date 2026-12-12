@@ -99,14 +99,14 @@ async function api(pathname, { method = "GET", token, body, raw } = {}) {
     json: type.includes("json") ? await reply.json().catch(() => null) : null };
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 // A browser that keeps an HTTP cache, as a visitor's does: every route
 // launch() makes (the visit counter's, the parts bucket's mirror,
 // tools/web/page_routes.mjs) turns its pages' cache off, so this one routes
 // nothing; the counter's host is not found, and it opens only her profile,
 // which reads nothing from the bucket.
 let keeping = null;
-const keepingBrowser = async () => keeping || (keeping = await launch({ signedOut: true, realCounter: true, realStore: true,
+const keepingBrowser = async () => keeping || (keeping = await launch({ quiet: true, signedOut: true, realCounter: true, realStore: true,
   args: ["--host-resolver-rules=MAP overlook.technology ~NOTFOUND"] }));
 async function open(pathname, { width = 1280, theme = "dark", session = null, label, using = browser, watch = null }) {
   const phone = width < 600;

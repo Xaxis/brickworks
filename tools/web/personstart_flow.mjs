@@ -2,15 +2,17 @@
 // browser starts it, not as a check's.
 //
 // Main._start_wanted and _start_needs_code read navigator.webdriver: a
-// browser a check drives opens /app on the example car and waits for the
-// late code (index.code.bin) before the studio is made; a person's opens
+// browser a check drives opened /app on the example car and waited for the
+// late code (index.code.bin) before the studio was made; a person's opens
 // Welcome back over the model they had, and the late code comes when it
 // comes. Every release check started the first way, and rel-m463 (and
 // rel-m462 after the rollback) stopped on the owner's loading screen,
 // signed in, with "RuntimeError: null function", in a start no check made.
-// This flow makes the person's: navigator.webdriver false (Chromium's
+// The app reads navigator.webdriver no more (personmode): the quiet start is
+// asked by name (?check=quiet). This flow's browser is a person's, as every
+// flow's is (tools/web/browser.mjs): navigator.webdriver false (Chromium's
 // AutomationControlled off), the page's counting told No, so nothing is
-// counted.
+// counted, and no quiet start asked.
 //
 //   1. A returning person, signed out: two visits in one browser. The studio
 //      comes up with no page error, without waiting for the late code (no
@@ -73,17 +75,16 @@ async function api(pathname, { method = "GET", token, body } = {}) {
   return { status: reply.status, body: await reply.json().catch(() => ({})) };
 }
 
-// A person's browser: navigator.webdriver false.
-const browser = await launch({ signedOut: true, args: ["--disable-blink-features=AutomationControlled"] });
+// A person's browser (navigator.webdriver false), as launch() makes every one.
+const browser = await launch({ signedOut: true });
 
 /// A context as a person's, signed in as [kept] (a session) or nobody; the
-/// page's counting told No.
+/// page's counting told No (launch).
 async function personContext(width, height, kept = null) {
   const context = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers });
   await context.addInitScript(([name, value]) => {
     try {
       if (value && !localStorage.getItem(name)) localStorage.setItem(name, value);
-      localStorage.setItem("brickworks.counting", "no");
     } catch {}
   }, [STORAGE_KEY, kept ? JSON.stringify(kept) : ""]);
   return context;

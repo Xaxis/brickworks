@@ -61,7 +61,7 @@ const join = (base, query) => `${base}${base.includes("?") ? "&" : "?"}${query}`
 const origin = new URL(url).origin;
 const NAME = "Reload Flow House";
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const problems = [];
 

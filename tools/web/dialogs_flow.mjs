@@ -95,7 +95,7 @@ const check = (what, ok) => {
 const say = (what) => console.log(`  --    ${what}`);
 const sizes = (list) => list.slice(0, 4).map((t) => `${t.name} ${t.box[2]}x${t.box[3]}`).join("; ");
 
-const browser = await launch({ ownAccount: true });
+const browser = await launch({ quiet: true, ownAccount: true });
 try {
   for (const size of SIZES) {
     const [width, height] = size.split("x").map(Number);

@@ -49,7 +49,7 @@ const check = (line, passed) => {
   return passed;
 };
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 
 for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
   console.log(`\n${width} x ${height} at 3x, by a finger, at ${size}`);

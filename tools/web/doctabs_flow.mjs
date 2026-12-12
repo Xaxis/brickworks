@@ -74,7 +74,7 @@ function check(what, ok) {
   return ok;
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 for (const size of SIZES) {
   const [width, height] = size.split("x").map(Number);
   const phone = width < 600;

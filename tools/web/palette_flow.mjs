@@ -48,7 +48,7 @@ async function until(page, test, seconds) {
   return false;
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const thrown = [];
 page.on("pageerror", (error) => thrown.push(String(error)));

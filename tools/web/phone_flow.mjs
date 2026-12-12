@@ -74,7 +74,7 @@ const check = (what, ok) => {
 };
 const say = (what) => console.log(`  --    ${what}`);
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 try {
   for (const size of SIZES) {
     const [width, height] = size.split("x").map(Number);

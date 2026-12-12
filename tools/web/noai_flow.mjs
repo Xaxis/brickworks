@@ -108,7 +108,7 @@ function png(w, h) {
 const picture = resolve(out, "square.png");
 writeFileSync(picture, png(48, 32));
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
 const page = await context.newPage();
 page.choosers = [];

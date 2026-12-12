@@ -55,7 +55,7 @@ const ok = (passed, line) => {
   return passed;
 };
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
 page.choosers = [];
 page.on("filechooser", (chooser) => page.choosers.push(chooser));

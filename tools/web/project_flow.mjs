@@ -30,7 +30,7 @@ const out = args.out || "shots/project";
 const NAME = "Flow Tower";
 mkdirSync(out, { recursive: true });
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
 const page = await context.newPage();
 const problems = [];

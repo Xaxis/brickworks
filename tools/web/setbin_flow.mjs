@@ -42,7 +42,7 @@ const check = (line, passed) => {
   return passed;
 };
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const width = 1280;
 const height = 860;
 const context = await browser.newContext({ viewport: { width, height } });

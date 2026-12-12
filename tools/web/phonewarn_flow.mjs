@@ -97,7 +97,7 @@ const errors = [];
 const t0 = Date.now();
 const at = () => `${Math.round((Date.now() - t0) / 1000)}s`;
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 
 /// A fresh profile of [kind], the bypass carried, its page. A page that
 /// loads the studio carries it by the address and its cookie (studio()):

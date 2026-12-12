@@ -124,7 +124,7 @@ function instrument() {
 // phonespeed_flow.mjs makes one: the engine without threads on a phone
 // (paceweigh). Implies --engine=webkit.
 const { defaultBrowserType: _b, viewport: _v, screen: _s, ...iphone } = devices["iPhone 13"];
-const browser = await launch(args.engine === "webkit" || args.iphone ? { engine: "webkit" } : {});
+const browser = await launch({ quiet: true, ...(args.engine === "webkit" || args.iphone ? { engine: "webkit" } : {}) });
 const context = await browser.newContext(args.iphone
   ? { ...iphone, viewport: { width: 390, height: 844 } }
   : { viewport: size(args.size || "1400x900") });

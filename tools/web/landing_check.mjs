@@ -65,7 +65,7 @@ const BELOW = 1.3;
 const out = args.out ? resolve(String(args.out)) : "";
 if (out) mkdirSync(out, { recursive: true });
 
-const browser = await launch({ signedOut: true });  // a page of the site, not the app
+const browser = await launch({ quiet: true, signedOut: true });  // a page of the site, not the app
 const problems = [];
 
 async function open(width, height, { theme = "light" } = {}) {

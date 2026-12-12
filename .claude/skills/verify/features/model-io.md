@@ -93,7 +93,8 @@ Whether what you built is still there tomorrow, and still means the same thing.
   control `phone_offer` while it stands, a tap its act and the bell's line
   gone with it (`PhoneShell.offer`, `Main._phone_offer`). Never for a command line's or a
   probe's run (`ModelStore.keeps` false) unless the probe sets
-  `Main.keep_for_probe`, nor a driven browser without `?start`, an example,
+  `Main.keep_for_probe`, nor a check that asked for the quiet start
+  (`?check=quiet`, `Main.quiet_check`), an example,
   a viewer, Build your first model, a live Build together, a sign-in screen,
   a question up or parts in hand (`Main.keep_wanted`). The page is told
   `brickworks:kept` (`ModelStore.KEPT_JS`, never `SAVED_JS`), counted

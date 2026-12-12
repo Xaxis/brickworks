@@ -75,7 +75,7 @@ const ok = (passed, line) => {
   return passed;
 };
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, acceptDownloads: true });
 const page = await context.newPage();
 page.choosers = [];

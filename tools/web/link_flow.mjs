@@ -69,7 +69,7 @@ const ok = (passed, line) => {
 };
 const errors = [];
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const finish = async (code) => {
   writeFileSync(`${out}/said.txt`, said.join("\n") + "\n");
   await browser.close().catch(() => {});

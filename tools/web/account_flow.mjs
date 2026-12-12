@@ -56,7 +56,7 @@ const email = `delivered+bwflow${Date.now()}@resend.dev`;
 let failures = 0;
 const check = (ok, what) => { console.log(`  ${ok ? "ok  " : "FAIL"}  ${what}`); if (!ok) failures += 1; };
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
 const refusals = [];
 const page = await context.newPage();

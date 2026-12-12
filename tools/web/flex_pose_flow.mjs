@@ -72,7 +72,7 @@ writeFileSync(model, [
   "",
 ].join("\n"));
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true });
 const page = await context.newPage();
 page.choosers = [];

@@ -622,12 +622,11 @@ await browser.close();
 // copy loaded, and a page view sent to Overlook under the page's policy and
 // isolation. The view is answered here, never counted: a check is not a
 // visit. The counter counts nothing in a browser a program drives
-// (navigator.webdriver), so this page says it is not one.
+// (navigator.webdriver), and launch() makes a person's, whose is false.
 {
   const real = await launch({ signedOut: true, realCounter: true });
   const context = await real.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: headers });
   bypassCookie(context, headers);
-  await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
   const sent = [];
   await context.route("https://overlook.technology/**", (route) => {
     sent.push({ url: route.request().url(), body: route.request().postData() || "" });

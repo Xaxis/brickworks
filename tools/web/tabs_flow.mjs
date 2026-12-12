@@ -68,7 +68,7 @@ const USER = "/userfs/godot/app_userdata/Brickworks";
 const join = (base, query) => `${base}${base.includes("?") ? "&" : "?"}${query}`;
 
 const EMAIL = `delivered+bwtabsflow${randomBytes(3).toString("hex")}@resend.dev`;
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 // One session, minted here and given to the pages as a returning visitor's
 // browser would hold it; its access token is the person's yes to Claude
