@@ -759,7 +759,6 @@ func setup() -> void:
 	_guidelines.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_guidelines.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_guidelines.accessibility_name = "The community guidelines"
-	_guidelines.tooltip_text = "What may be shared here, credit and licences, and what gets a model taken out"
 	_guidelines.gui_input.connect(func(event: InputEvent) -> void:
 		var press := event as InputEventMouseButton
 		if press != null and press.button_index == MOUSE_BUTTON_LEFT and not press.pressed:
@@ -974,6 +973,9 @@ func _say_agree() -> void:
 	_guidelines.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_guidelines.text = "[color=#%s][font_size=%d]%s [u]%s[/u].[/font_size][/color]" % [colour.to_html(),
 		size, tr("Publishing means you agree to the"), tr("guidelines")]
+	# Its tooltip said here too: with the line's own translation off, the
+	# tooltip was drawn in English in every language (sharer_probe (f)).
+	_guidelines.tooltip_text = tr("What may be shared here, credit and licences, and what gets a model taken out")
 
 
 ## Said again in the language chosen.
@@ -1031,7 +1033,7 @@ func _follow_prompt() -> void:
 	_show(_prompt_box, not prompt.is_empty())
 	if prompt.is_empty():
 		return
-	_prompt_box.text = "Enters this week's quick build: %s" % prompt["title"]
+	_prompt_box.text = "Enters this week's quick build: %s" % SharedModels.worded(prompt, "title")
 	var listed: bool = _list.button_pressed and not _list.disabled
 	_prompt_box.disabled = not listed
 	_prompt_box.set_pressed_no_signal(listed and _prompt_in)
@@ -1057,7 +1059,7 @@ func _ask_prompt() -> void:
 	store.prompt = got
 	prompt = got
 	if not prompt.is_empty():
-		Language.keep_name(str(prompt["title"]))
+		Language.keep_name(SharedModels.worded(prompt, "title"))
 	_follow_prompt()
 
 
@@ -1068,7 +1070,7 @@ static func entry_words(said: Variant) -> String:
 	if not said is Dictionary:
 		return ""
 	var entry: Dictionary = said
-	var title: String = str(entry["title"]) if entry.get("title") is String else ""
+	var title: String = SharedModels.worded(entry, "title") if entry.get("title") is String else ""
 	if entry.get("entered") == true and not title.is_empty():
 		var page: String = str(entry["page"]) if entry.get("page") is String else ""
 		if not page.begins_with("https://"):
@@ -1718,7 +1720,7 @@ func _follow_enter() -> void:
 	if _enter_row == null:
 		return
 	var c: Dictionary = challenge_line.get("challenge") if challenge_line != null else {}
-	var title: String = str(c.get("title", ""))
+	var title: String = SharedModels.worded(c, "title")
 	var shown: bool = not c.is_empty() and bool(c.get("entering", true)) and prompt.is_empty() \
 		and not _kept_private() and not _list.disabled
 	if shown and not entry.is_empty():
@@ -1834,7 +1836,7 @@ func _enter_on(press: int) -> void:
 		return
 	var answer: Dictionary = await shared.enter(token, id, way)
 	var said: Variant = answer.get("body")
-	var title: String = str(c.get("title", ""))
+	var title: String = SharedModels.worded(c, "title")
 	# What the server said is the model before's, whatever is open now: the
 	# entry is that model's alone, never shown as the entry of the model
 	# open now, and the words name it (_end_act then shows the one open).
@@ -2421,21 +2423,32 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	_list.button_pressed = listed
 	version = int(said.get("version", 1))
 	version_said = str(said.get("said", ""))
-	_status.text = ("%s at this link and listed in the gallery, %d parts. Anyone can find it "
-		+ "at brickworks.diy/gallery — no account needed." if listed
-		else "%s at this link, %d parts. Anyone with it can look — no account needed.") % [
-		"Updated" if bool(said.get("updated", false)) else "Shared", int(said.get("parts", 0))]
+	# Each line a whole sentence of its own, Shared or Updated in it: put into
+	# one ("%s at this link, …"), the word stayed English in every language,
+	# "Shared unter diesem Link, 8 Teile" (uxaudit12 #5).
+	var updated: bool = bool(said.get("updated", false))
+	var parts: int = int(said.get("parts", 0))
 	if unlisted:
 		# Signed out: what it is, and the one line under the link that lists it.
-		_status.text = ("%s at this link, %d parts: anyone with it can open it, and it is listed nowhere. "
-			+ "Copy it and send it.") % ["Updated" if bool(said.get("updated", false)) else "Shared",
-			int(said.get("parts", 0))]
+		_status.text = ("Updated at this link, %d parts: anyone with it can open it, and it is listed nowhere. "
+			+ "Copy it and send it." if updated
+			else "Shared at this link, %d parts: anyone with it can open it, and it is listed nowhere. "
+			+ "Copy it and send it.") % parts
 		_signed_out(_wants_sign_in())
+	elif listed:
+		_status.text = ("Updated at this link and listed in the gallery, %d parts. Anyone can find it "
+			+ "at brickworks.diy/gallery — no account needed." if updated
+			else "Shared at this link and listed in the gallery, %d parts. Anyone can find it "
+			+ "at brickworks.diy/gallery — no account needed.") % parts
+	else:
+		_status.text = ("Updated at this link, %d parts. Anyone with it can look — no account needed." if updated
+			else "Shared at this link, %d parts. Anyone with it can look — no account needed.") % parts
 	# A new version: what changed, and that the one before is kept.
 	if version > 1:
-		_status.text = "Version %d is up at this link%s, and version %d is kept at its own. %s" % [
-			version, " and listed in the gallery" if listed else "", version - 1, version_said]
-		_status.text = _status.text.strip_edges()
+		_status.text = ("Version %d is up at this link and listed in the gallery, and version %d is kept at "
+			+ "its own." if listed else "Version %d is up at this link, and version %d is kept at its own.") \
+			% [version, version - 1]
+		_status.text = ("%s %s" % [_status.text, version_said]).strip_edges()
 	# Shared as work in progress, or finished: where it went, and Talk's word.
 	if wip or finished:
 		_status.text = ("Version %d is shared as work in progress: in the gallery's Newest and your followers' "
@@ -2462,7 +2475,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	# Entered in this week's quick build, or why not.
 	var entry: Variant = said.get("prompt") if not unlisted else null
 	if entry is Dictionary and (entry as Dictionary).get("title") is String:
-		Language.keep_name(str((entry as Dictionary)["title"]))
+		Language.keep_name(SharedModels.worded(entry as Dictionary, "title"))
 	prompt_said = entry_words(entry)
 	if not prompt_said.is_empty():
 		_status.text = "%s %s" % [_status.text.strip_edges(), prompt_said]

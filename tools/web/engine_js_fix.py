@@ -24,7 +24,24 @@ about 300 MB of it: the first screen asked ~330 MB at its height, and the
 fifth made that 360 (300 x 1.2); a 1,000-part model's 360 made 432 (phonefit,
 2026-11-29). Its place must read as 4.0.20 builds it, once, as above.
 
-  python3 tools/web/engine_js_fix.py build/web/index.js
+And a save of the person's files to IndexedDB that fails is saved again, and
+said if it keeps failing. Emscripten's IDBFS lists the files, then reads each
+for the store a moment later; a file gone in between fails the whole save.
+The autosave's part file (sessions/<id>/autosave.ldr.<n>.part, ModelStore)
+is renamed over the autosave in just that moment: errno 44 in loadLocalEntry,
+said as "Failed to save IDB file system: undefined" (its ErrnoError has no
+message), seven times in one returning builder's walk (startdrops, 12-12).
+The autosave it became was listed under its old time and not stored by that
+save, and only a later write saved it. Now GodotFS.sync lists and stores
+again (0.1, 0.5, 2 and 5 s later), and only a save still failing after that
+is said, with its error's name, errno and message; each save's outcome goes
+to the page (window.brickworksSaved), which tells the app (StorageKeep).
+This one in both engines: the threaded one (--save-only) keeps Godot's own
+copy and growth, which a Chromium start read slower mended, and a save runs
+only after the person's files change, never in the start.
+
+  python3 tools/web/engine_js_fix.py build/web-nothreads/index.js
+  python3 tools/web/engine_js_fix.py --save-only build/web/index.js
 """
 
 from __future__ import annotations
@@ -57,12 +74,41 @@ UNGROWN = "overGrownHeapSize=Math.min(overGrownHeapSize,requestedSize+100663296)
 GROWN = "overGrownHeapSize=Math.min(overGrownHeapSize,requestedSize+8388608)"
 
 
+# Godot's GodotFS.sync (library_godot_os.js), as 4.7.2 builds it: one FS.syncfs,
+# its error said by its message, and resolved.
+UNSAVED = ("sync:function(){if(GodotFS._syncing){GodotRuntime.error(\"Already syncing!\");return Promise.resolve()}"
+           "GodotFS._syncing=true;return new Promise(function(resolve,reject){FS.syncfs(false,function(error){"
+           "if(error){GodotRuntime.error(`Failed to save IDB file system: ${error.message}`)}"
+           "GodotFS._syncing=false;resolve(error)})})},")
+# Saved again after each wait while it fails; said, and told to the page, once it is done.
+SAVED = ("sync:function(){if(GodotFS._syncing){GodotRuntime.error(\"Already syncing!\");return Promise.resolve()}"
+         "GodotFS._syncing=true;return new Promise(function(resolve,reject){var waits=[100,500,2000,5000],tries=0;"
+         "var save=function(){FS.syncfs(false,function(error){"
+         "if(error&&tries<waits.length){setTimeout(save,waits[tries++]);return}"
+         "var said=error?String(error.name||\"Error\")+(error.errno!==undefined?\" errno \"+error.errno:\"\")"
+         "+(error.message?\": \"+error.message:\"\"):\"\";"
+         "if(error){GodotRuntime.error(`Failed to save IDB file system: ${said}`)}"
+         "try{if(typeof window!==\"undefined\"&&window.brickworksSaved){window.brickworksSaved(said,tries)}}catch(e){}"
+         "GodotFS._syncing=false;resolve(error)})};save()})},")
+
+
 def mend(text: str) -> tuple[str, str]:
-    """The script with copy_to_fs's write owned and the heap grown to what is
-    asked, and what was done."""
+    """The script with copy_to_fs's write owned, the heap grown to what is
+    asked and a failed save saved again, and what was done."""
     owned, said = _own(text)
     grown, grew = _grow(owned)
-    return grown, f"{said}; {grew}"
+    saved, saves = _save(grown)
+    return saved, f"{said}; {grew}; {saves}"
+
+
+def _save(text: str) -> tuple[str, str]:
+    old, new = text.count(UNSAVED), text.count(SAVED)
+    if (old, new) == (0, 1):
+        return text, "already mended (a failed save is saved again)"
+    if (old, new) != (1, 0):
+        raise Unmendable(f"expected GodotFS.sync as 4.7.2 builds it once, found {old}, and {new} mended: "
+                         "a template this does not know; read its platform/web/js/libs/library_godot_os.js")
+    return text.replace(UNSAVED, SAVED), "mended GodotFS.sync: a failed save is saved again, and said if it keeps failing"
 
 
 def _grow(text: str) -> tuple[str, str]:
@@ -100,14 +146,15 @@ def _own(text: str) -> tuple[str, str]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
+    save_only = len(argv) == 3 and argv[1] == "--save-only"
+    if len(argv) != 2 and not save_only:
         print((__doc__ or "").strip().splitlines()[0])
-        print("usage: python3 tools/web/engine_js_fix.py path/to/index.js")
+        print("usage: python3 tools/web/engine_js_fix.py [--save-only] path/to/index.js")
         return 2
-    path = Path(argv[1])
+    path = Path(argv[-1])
     text = path.read_text(encoding="utf-8")
     try:
-        mended, said = mend(text)
+        mended, said = _save(text) if save_only else mend(text)
     except Unmendable as why:
         print(f"engine_js_fix: {path}: FAILED: {why}")
         return 1

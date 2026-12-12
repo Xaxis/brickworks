@@ -17399,6 +17399,24 @@ msgstr "Votre propre copie de « %s », sur la plaque"
 msgid "Open “%s”"
 msgstr "Ouvrir « %s »"
 
+msgid "“%s” is open already"
+msgstr "« %s » est déjà ouvert"
+
+msgid "Your %d tabs from before Brickworks stopped are kept, not reopened"
+msgstr "Vos %d onglets d’avant l’arrêt de Brickworks sont conservés, non rouverts"
+
+msgid "“%s”, open when Brickworks stopped, is kept, not reopened"
+msgstr "« %s », ouvert à l’arrêt de Brickworks, est conservé, non rouvert"
+
+msgid "Your model from before Brickworks stopped is kept, not reopened"
+msgstr "Votre modèle d’avant l’arrêt de Brickworks est conservé, non rouvert"
+
+msgid "Open them again"
+msgstr "Les rouvrir"
+
+msgid "Open it again"
+msgstr "Le rouvrir"
+
 msgid "%d min ago"
 msgstr "il y a %d min"
 
@@ -23706,8 +23724,11 @@ msgstr "Le mettre dans la galerie : se connecter"
 msgid "Listing it, or showing who made it, needs an account. Signing in here keeps this link as yours."
 msgstr "Pour le mettre dans la galerie ou montrer qui l’a fait, il faut un compte. En vous connectant ici, ce lien reste le vôtre."
 
-msgid "%s at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "%s à ce lien, %d pièces : toute personne qui l’a peut l’ouvrir, et il n’est listé nulle part. Copiez-le et envoyez-le."
+msgid "Shared at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
+msgstr "Partagé à ce lien, %d pièces : toute personne qui l’a peut l’ouvrir, et il n’est listé nulle part. Copiez-le et envoyez-le."
+
+msgid "Updated at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
+msgstr "Mis à jour à ce lien, %d pièces : toute personne qui l’a peut l’ouvrir, et il n’est listé nulle part. Copiez-le et envoyez-le."
 
 msgid "Your shared link is in your account now."
 msgstr "Votre lien partagé est maintenant dans votre compte."
@@ -23817,3 +23838,6 @@ msgstr "Télécharger mes modèles"
 
 msgid "This one for Studio"
 msgstr "Celui-ci pour Studio"
+
+msgid "Your browser is not keeping your latest changes. Brickworks keeps trying."
+msgstr "Votre navigateur ne garde pas vos dernières modifications. Brickworks continue d’essayer."
