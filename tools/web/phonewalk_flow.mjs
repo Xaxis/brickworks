@@ -247,7 +247,7 @@ let broken = 0;
 // Signed in as an account of the run's own (session.mjs), deleted when the
 // browser closes or the run is stopped: the walk saves, likes and adds to a
 // collection, which the shared test account should not carry.
-const browser = await launch({ ownAccount: true, engine: ENGINE });
+const browser = await launch({ quiet: true, ownAccount: true, engine: ENGINE });
 try {
   for (const size of SIZES) {
     const [width, height] = size.split("x").map(Number);

@@ -60,7 +60,7 @@ writeFileSync(model, [
 ].join("\n"));
 const PARTS = 3;
 
-const browser = await launch({ ownAccount: true });
+const browser = await launch({ quiet: true, ownAccount: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
 const errors = [];
 let failed = 0;

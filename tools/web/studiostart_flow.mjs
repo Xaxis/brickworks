@@ -16,9 +16,11 @@
 // published one and writes another. Never the site's owner; never
 // brickworks.diy.
 //
-//   1. Before: /app as it opens for a check's browser (no ?start), as every
-//      studio opened before this: the example car, then their model. Pictures.
-//   2. /app?start at 1280 x 800 and 390 x 844, dark and light: never the
+//   1. Before: /app?check=quiet, the start a check about something else asks
+//      for by name (Main.quiet_check), as every studio opened before this:
+//      the example car, then their model. Pictures.
+//   2. /app, as a person opens it (this browser is a person's: navigator.webdriver
+//      false, tools/web/browser.mjs), at 1280 x 800 and 390 x 844, dark and light: never the
 //      example car on the way (its title read every 250 ms from the load); the
 //      first screen with three real things or more within the studio's open
 //      time + 1 s (Main._first_open_ms to StudioStart.filled_ms). Pictures.
@@ -181,12 +183,12 @@ try {
   const count = await api("/api/people?op=feed_count", { token: builder.access_token });
   summary.count_before = count.body.count;
 
-  console.log("1. before: the studio as it opens for a check's browser (no ?start)");
+  console.log("1. before: the studio as a check about something else asks for it (?check=quiet)");
   for (const size of SIZES) {
     const made = await context(builder, size);
     const page = await made.newPage();
     listen(page, `before ${size.name}`);
-    await page.goto(`${site}/app`, { waitUntil: "load" });
+    await page.goto(`${site}/app?check=quiet`, { waitUntil: "load" });
     await until(page, () => (window.brickworksState || {}).bricks > 0, "the studio up with a model", OPEN_S);
     await page.waitForTimeout(4000);
     const seen = await state(page);
@@ -195,7 +197,7 @@ try {
     await made.close();
   }
 
-  console.log("2. /app?start: their own first screen, never the example car");
+  console.log("2. /app, as a person opens it: their own first screen, never the example car");
   // Each browser is first a device they have not used: their models come
   // from the account, Continue listing them as its list answers. Then the
   // same browser again, as a person comes back to it: the bar (three real
@@ -225,7 +227,7 @@ try {
       const made = await context(builder, { ...size, scheme });
       const page = await made.newPage();
       listen(page, `start ${size.name} ${scheme}`);
-      await page.goto(`${site}/app?start`, { waitUntil: "load" });
+      await page.goto(`${site}/app`, { waitUntil: "load" });
       const first = await watch(page, "a new device");
       const fs = first.start;
       console.log(`  --    ${size.name} ${scheme}, a new device: ${fs.real} real things (${fs.continue} models listed), `
@@ -343,7 +345,7 @@ try {
     const made = await context(builder, SIZES[0]);
     const page = await made.newPage();
     listen(page, "copy");
-    await page.goto(`${site}/app?start`, { waitUntil: "load" });
+    await page.goto(`${site}/app`, { waitUntil: "load" });
     await until(page, () => ((window.brickworksState || {}).studio_start || {}).found > 0, "the gallery's first page", OPEN_S);
     const was = (await state(page)).title;
     await press(page, "start_found_0", false);

@@ -2105,7 +2105,7 @@ async function seventhSaid(browser, code, width, one) {
   }
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 try {
   console.log(`site in four languages on ${base}`);
   for (const code of langs.includes("en") ? langs : ["en", ...langs]) {

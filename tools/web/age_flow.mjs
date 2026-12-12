@@ -98,7 +98,7 @@ async function api(pathname, { method = "GET", token, body } = {}) {
   return { status: reply.status, json: await reply.json().catch(() => null) };
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const shared = [];
 const sessions = {};
 

@@ -60,7 +60,7 @@ function say(line) {
   console.log(`  ${line}`);
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 // The end of the engine's read of the stored list held back by window.__rfSlow
 // ms: the gap between its list of changed files and its read of their bytes.

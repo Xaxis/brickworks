@@ -33,7 +33,7 @@ const out = path.resolve(args.out || "shots/light_render_web");
 const tolerance = Number(args.tolerance || 24);
 mkdirSync(out, { recursive: true });
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
 const page = await context.newPage();
 const errors = [];

@@ -3694,6 +3694,18 @@ static func _has_argument(name: String) -> bool:
 	return OS.get_cmdline_user_args().has(name)
 
 
+## A check about something other than the start, which asked for the quiet
+## one by name (?check=quiet, or tools/web/browser.mjs's launch({ quiet:
+## true }), which the page turns into the same argument): the studio opens on
+## the example car with no first screen, waits for the late code, keeps
+## nothing by a name, and stays dark under System (ThemeChoice). Nothing else
+## tells a check from a person: the app read navigator.webdriver, so every
+## driven browser got this start unasked and the owner's crash, in a
+## person's start, was a state no check had (personmode, 12-12).
+static func quiet_check() -> bool:
+	return _has_argument(ThemeChoice.QUIET)
+
+
 ## Design on the person's Claude subscription instead of ours, or with
 ## [param copilot] on their GitHub Copilot plan (CopilotCli).
 ##
@@ -4534,8 +4546,8 @@ func _offer_share(name: String) -> void:
 
 ## Whether the studio may keep the person's unnamed build by a name now
 ## (KeepByName): a person's own run (never a command line's or a probe's,
-## whose store keeps nothing, nor a browser a check drives unless it asked
-## for a person's start, ?start), their own model and not an example, a
+## whose store keeps nothing, nor a check's that asked for the quiet start,
+## quiet_check), their own model and not an example, a
 ## shared model's viewer, Build your first model (which names its own), a
 ## Build together session (the model is everybody's there), a sign-in
 ## screen, a question up or parts held in hand. [param left]: the window is
@@ -4544,12 +4556,8 @@ func _offer_share(name: String) -> void:
 ## it (uxaudit10 #1), and one who stays is asked by the card alone, which a
 ## keep at a pause turned into the end card under their hand (uxaudit11 #8).
 func keep_wanted(left: bool = false) -> bool:
-	if not keep_for_probe:
-		if not _store.keeps:
-			return false
-		if OS.has_feature("web") and not _has_argument("--start") \
-				and bool(JavaScriptBridge.eval("navigator.webdriver === true", true)):
-			return false
+	if not keep_for_probe and (not _store.keeps or quiet_check()):
+		return false
 	if not _built or not _viewing.is_empty() or _store.read_only or _store.example or _gated():
 		return false
 	# The guide's house is kept once the guide is left or ended, or on its Save
@@ -18431,9 +18439,10 @@ var _bringing_theirs: bool = false
 ## a stranger's first visit is Welcome and the guided first build, signed
 ## out, trystudio), who opened the studio itself and not for something (a
 ## link to copy or view, a file, New tab, a design's flags, the library),
-## and has not turned it off. A browser a check drives (navigator.webdriver)
-## starts where it always has, on the example car, unless its address asks
-## (?start), as the counting asks (web/counting.js).
+## and has not turned it off. A check about something else asks for the
+## quiet start by name (quiet_check, an argument like any other here) and
+## starts on the example car; ?start, which once asked a driven browser for
+## this one, is a person's plain start.
 func _start_wanted() -> bool:
 	if _account == null or not _viewing.is_empty() or _store.read_only:
 		return false
@@ -18448,9 +18457,6 @@ func _start_wanted() -> bool:
 	for argument: String in OS.get_cmdline_user_args():
 		if not (argument.begins_with("--lang") or argument.begins_with("--tests") or argument == "--start"):
 			return false
-	if OS.has_feature("web") and not _has_argument("--start") \
-			and bool(JavaScriptBridge.eval("navigator.webdriver === true", true)):
-		return false
 	return true
 
 
@@ -18460,17 +18466,15 @@ func _start_wanted() -> bool:
 ## door is chosen: a stranger's first visit on a slow line waited 2.3 s more
 ## for it (speed1, 2026-12-11). An address that opens something (a model, a
 ## set, a file, Build together, the assistant...), a new tab or a file
-## given, and a driven browser without ?start (the example car) wait as they
-## always have. Later brings it at once if one of its classes is asked for
-## sooner (WebPacks.code_for).
+## given, and a check's quiet start (quiet_check: the example car) wait as
+## they always have. Later brings it at once if one of its classes is asked
+## for sooner (WebPacks.code_for).
 func _start_needs_code() -> bool:
 	for argument: String in OS.get_cmdline_user_args():
 		if not (argument.begins_with("--lang") or argument.begins_with("--tests") or argument.begins_with("--utm_")
 				or argument == "--start"):
 			return true
-	if TabSession.opened_new() or not TabSession.given_file().is_empty():
-		return true
-	return not _has_argument("--start") and bool(JavaScriptBridge.eval("navigator.webdriver === true", true))
+	return TabSession.opened_new() or not TabSession.given_file().is_empty()
 
 
 ## The baseplate left bare for the first screen, and still so: nothing put

@@ -919,7 +919,7 @@ for (const name of configs) {
   const config = CONFIGS[name];
   current = name;
   console.log(`== ${label} ${name}: ${config.said}`);
-  const browser = await launch({ engine: config.engine });
+  const browser = await launch({ quiet: true, engine: config.engine });
   const result = {};
   const run = async (step, fn) => {
     if (!STEPS.includes(step)) return;

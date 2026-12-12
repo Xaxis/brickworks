@@ -31,7 +31,7 @@ const ok = (passed, line) => {
   return passed;
 };
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const errors = [];
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on("console", (m) => {

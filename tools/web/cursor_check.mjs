@@ -65,7 +65,7 @@ const SYSTEM = { arrow: "default", select: "pointer", blocked: "not-allowed",
   busy: "progress", move: "move" };
 
 const failures = [];
-const browser = await launch();
+const browser = await launch({ quiet: true });
 for (const scale of scales) await run(scale);
 await browser.close();
 if (failures.length) {

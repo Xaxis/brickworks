@@ -233,7 +233,7 @@ async function german(browser, size, id) {
 }
 
 for (const size of wanted) {
-  const browser = await launch({ signedOut: true, engine: SIZES[size].engine });
+  const browser = await launch({ quiet: true, signedOut: true, engine: SIZES[size].engine });
   try {
     for (const id of ids) await oneLink(browser, size, id);
     await german(browser, size, ids[0]);

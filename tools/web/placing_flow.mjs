@@ -46,7 +46,7 @@ const W = 1600;
 const H = 900;
 mkdirSync(out, { recursive: true });
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: RATIO });
 // The drawing taken back (webglcontextlost), heard before the page's own
 // handler and kept across the reload the page then makes by itself: in a

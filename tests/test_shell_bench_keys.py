@@ -36,14 +36,16 @@ def page_block() -> str:
     return text[start:end]
 
 
-def arguments(search: str) -> list[str] | None:
-    """The app's arguments the page passes for an address's [search] part."""
+def arguments(search: str, window: dict | None = None) -> list[str] | None:
+    """The app's arguments the page passes for an address's [search] part, with
+    what a check's launch told the page before it ran in [window]."""
     script = (
         "const location = { search: %s };\n"
+        "const window = %s;\n"
         "const GODOT_CONFIG = {};\n"
         "%s\n"
         "process.stdout.write(JSON.stringify(GODOT_CONFIG.args === undefined ? null : GODOT_CONFIG.args));\n"
-    ) % (json.dumps(search), page_block())
+    ) % (json.dumps(search), json.dumps(window or {}), page_block())
     done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True,
                           text=True, timeout=60, stdin=subprocess.DEVNULL)
     assert done.returncode == 0, done.stderr
@@ -74,3 +76,31 @@ def test_other_keys_still_carry_through_beside_them() -> None:
 @needs_node
 def test_a_plain_address_passes_nothing() -> None:
     assert arguments("") is None
+
+
+# A check about something other than the start asks for the quiet one by name
+# (personmode, 12-12): ?check=quiet, or tools/web/browser.mjs's launch({ quiet:
+# true }), which sets window.brickworksCheck before the page runs. The app reads
+# nothing else to tell a check from a person (Main.quiet_check).
+QUIET = {"brickworksCheck": "quiet"}
+
+
+@needs_node
+def test_a_quiet_check_plain_address_asks_for_the_quiet_start() -> None:
+    assert arguments("", QUIET) == ["--", "--check=quiet"]
+    assert arguments("?model=a.ldr", QUIET) == ["--", "--model=a.ldr", "--check=quiet"]
+
+
+@needs_node
+def test_a_quiet_check_asking_for_the_start_or_naming_its_check_keeps_that() -> None:
+    assert arguments("?start", QUIET) == ["--", "--start"]
+    assert arguments("?check=quiet", QUIET) == ["--", "--check=quiet"]
+    assert arguments("?check=quiet") == ["--", "--check=quiet"]
+
+
+@needs_node
+def test_only_the_quiet_check_by_name_asks_for_it() -> None:
+    assert arguments("", {"brickworksCheck": "loud"}) is None
+    assert arguments("", {"brickworksCheck": True}) is None
+    code = "\n".join(line for line in page_block().splitlines() if not line.strip().startswith("//"))
+    assert "webdriver" not in code

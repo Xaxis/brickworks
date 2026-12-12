@@ -119,7 +119,7 @@ const rand = randomBytes(4).toString("hex");
 const owner = `delivered+bw-share-owner-${rand}@resend.dev`;
 const copier = `delivered+bw-share-copier-${rand}@resend.dev`;
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 // And never Vercel's preview toolbar, which it puts in a page for a browser
 // that says it is a person's (the visitor here does) and which the site's
 // own policy rightly refuses; it is never on the real site.

@@ -2025,6 +2025,13 @@ brickworksEngine.ready.then(function (chosen) {
 		if (benchKeys.has(key.split("=")[0])) continue;
 		args.push(value === "" ? "--" + key : "--" + key + "=" + value);
 	}
+	// A check about something other than the start asks for the quiet one
+	// by name: ?check=quiet, or tools/web/browser.mjs's launch({ quiet: true }),
+	// which says it here before the page runs (window.brickworksCheck) so a
+	// flow's addresses stay as a person's (Main.quiet_check). An address that
+	// asks for the start itself (?start) keeps it. Nothing else tells a check
+	// from a person: never navigator.webdriver (personmode, 12-12).
+	if (window.brickworksCheck === "quiet" && !query.has("check") && !query.has("start")) args.push("--check=quiet");
 	if (args.length) GODOT_CONFIG.args = ["--", ...args];
 	// Whether the address opens a model as the app starts: a set's Make your
 	// own version (?library=omr-…), or a shared model's link (?view=, its
@@ -3642,7 +3649,10 @@ brickworksEngine.ready.then(function (chosen) {
 			window.brickworksCrashSent = "not sent: this browser said no, or a check did not ask";
 			return;
 		}
-		if (navigator.webdriver === true) crash.test = true;
+		// A check's own: a driven browser, or one that asked for the report
+		// (brickworks.crash.check), which a person's never does; the flows
+		// launch as a person's (tools/web/browser.mjs).
+		if (asked || navigator.webdriver === true) crash.test = true;
 		window.brickworksCrashSent = "sending";
 		fetch("/api/plans?op=crash", { method: "POST", keepalive: true, headers: { "content-type": "application/json" },
 			body: JSON.stringify(crash) }).then(function (answer) {

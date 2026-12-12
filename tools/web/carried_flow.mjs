@@ -57,7 +57,7 @@ function notShown(said) {
   return { count: Number(m[1]), ids: m[2].split(", ").map((s) => s.replace(/ ×\d+$/, "").trim()).filter((s) => s && s !== "…") };
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
 const choosers = [];
 page.on("filechooser", (chooser) => choosers.push(chooser));

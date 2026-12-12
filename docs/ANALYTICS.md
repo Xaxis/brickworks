@@ -149,7 +149,10 @@ app's menu handler (a Godot change, left for its own unit).
 - **Never counted:** a browser sending Do Not Track or GPC (checked in the
   page and again on the server's headers), anyone who said No or turned it
   off in Settings › Privacy (kept in this browser), and a browser a program
-  drives (`navigator.webdriver`) unless a check asked to be counted. A no
+  drives (`navigator.webdriver`) unless a check asked to be counted. The
+  checks' own browsers are a person's (tools/web/browser.mjs: webdriver
+  false), so each tells counting No itself; a check that asks to be counted
+  (`brickworks.counting.check`) has its beacons marked `check`. A no
   costs no request: theme.js and the studio's shell check all four before
   fetching tally.js or counting.js (`window.brickworksCountingNo`).
 - **The social desk's `social_visit`** follows the same choice: never sent

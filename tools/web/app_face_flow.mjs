@@ -51,7 +51,7 @@ const own = readFileSync(new URL("../../tests/fixtures/avatar/own_lia.jpg", impo
 let me = { handle: "ada-builds", name: "Ada" };
 const asked = { feed: 0, minifig: 0, own: 0 };
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 let code = 1;
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

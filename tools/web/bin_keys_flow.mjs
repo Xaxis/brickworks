@@ -90,7 +90,7 @@ function instrument() {
   });
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
 await context.addInitScript(instrument);
 const page = await context.newPage();

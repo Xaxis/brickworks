@@ -42,7 +42,7 @@ function check(what, ok, detail = "") {
   return ok;
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, extraHTTPHeaders: headers });
 const page = await context.newPage();
 page.on("pageerror", (e) => console.log(`  pageerror ${String(e).slice(0, 160)}`));

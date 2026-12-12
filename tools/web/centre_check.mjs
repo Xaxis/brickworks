@@ -42,7 +42,7 @@ function check(what, ok) {
   if (!ok) failed += 1;
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 for (const ratio of [1, 2]) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: ratio });
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });

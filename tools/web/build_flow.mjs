@@ -115,7 +115,7 @@ async function pageIs(page, number, what, seconds = 60) {
 const shot = (page, name) => page.screenshot({ path: path.join(out, name), timeout: 120000 })
   .catch((trouble) => console.log(`  --    no picture ${name}: ${String(trouble).split("\n")[0]}`));
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 try {
   for (const size of wanted) {
     const shape = SIZES[size];

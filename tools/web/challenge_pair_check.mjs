@@ -103,7 +103,7 @@ const SITE_CSP = "default-src 'self'; script-src 'self'; worker-src 'self' blob:
 const DEPLOYED = { "cross-origin-opener-policy": "same-origin-allow-popups", "cross-origin-embedder-policy": "require-corp",
   "cross-origin-resource-policy": "same-origin", "content-security-policy": SITE_CSP };
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 async function context({ width, height, phone = false, you = null, voted = null }) {
   const made = await browser.newContext({ viewport: { width, height }, colorScheme: "light",
     ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
