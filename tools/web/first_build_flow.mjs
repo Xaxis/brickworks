@@ -1,5 +1,5 @@
 // Build your first model in a real browser, as a stranger meets it (uxaudit8 #1, uxfixR): a first visit to
-// /app?start, signed out; Welcome, Build your first model; then what the card says, part by part: the part's
+// /app, signed out, in a person's browser; Welcome, Build your first model; then what the card says, part by part: the part's
 // tile in Parts, white, and the part put down by a click on the glow's middle, where the app says the glow is
 // drawn (window.brickworksState.guide.glow), as a person aims at it. No browser check walked the guided build
 // before: newtab, doctabs and devicewalk press its Skip, first_build_probe walks it in Godot's own window.
@@ -79,13 +79,14 @@ const browser = await launch({ signedOut: true });
 // A first visit at [width] x [height] in [theme]: the studio up, the welcome's doors drawn.
 // [lang]: the person's language (?lang=), "" for the browser's (English here).
 async function firstVisit(width, height, theme, tag, lang = "") {
+  // Nothing kept, the theme the system's (System, the app's default): a stranger's browser says only whether it
+  // is light or dark, and the studio follows it (ThemeChoice).
   const context = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers,
     colorScheme: theme === "light" ? "light" : "dark" });
-  await context.addInitScript((t) => { try { localStorage.setItem("brickworks.theme", t); } catch (e) { /* */ } }, theme);
   const page = await context.newPage();
   page.on("pageerror", (e) => console.log(`  [${tag}] pageerror ${String(e).slice(0, 160)}`));
-  // A driven browser keeps the studio's first screen away unless the address asks (?start).
-  await page.goto(`${site}/app?start${lang ? `&lang=${lang}` : ""}`, { waitUntil: "domcontentloaded", timeout: 180000 });
+  // The address a person opens, /app (the site's links add ?lang=), in a person's browser (browser.mjs launch()).
+  await page.goto(`${site}/app${lang ? `?lang=${lang}` : ""}`, { waitUntil: "domcontentloaded", timeout: 180000 });
   const controls = async () => (await page.evaluate(() => window.brickworksControls || {}).catch(() => ({}))) || {};
   const state = async () => (await page.evaluate(() => window.brickworksState || {}).catch(() => ({}))) || {};
   const guide = async () => (await state()).guide || {};

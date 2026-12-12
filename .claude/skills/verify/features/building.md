@@ -2504,7 +2504,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   End guide, a part put down keeping Bring it back, the step it returns to, the card going when left
   alone and the status line's words after (the lead, 12-11). `first build browser flow` (`tools/web/first_build_flow.mjs
   --url=<relay with --static=build/web> --out=DIR`, preview check `first_build`; `--walk` replays the
-  walk's presses for the record) checks a stranger's /app?start at 1024 light and 1440 dark: Part 1 of 8
+  walk's presses for the record) checks a stranger's plain /app (a person's browser, nothing kept, the theme
+  the system's) at 1024 light and 1440 dark: Part 1 of 8
   beside the glow, two parts each on the glow's middle and the next part's card and glow within 10 s,
   Skip 80 px or more from the glow at each, then Skip asking, End guide ending it with those words, a
   part put down where the glow was keeping Bring it back, and Bring it back returning the guide, the
