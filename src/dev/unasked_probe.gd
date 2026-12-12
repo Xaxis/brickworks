@@ -167,7 +167,7 @@ func _case(label: String, after: float, raise: Callable, still_up: Callable) -> 
 		await _settle()
 		await _shot("%s_%d" % [label.get_slice(" (", 0).replace(" ", "_"), attempt])
 		_check("a press %d ms after it showed, on Share under its dim, opens Share" % waited, _share_opened())
-		_check("...and the question is still up to be answered", bool(still_up.call()) and up.is_shown())
+		_check("...and the question is still up to be answered", bool(still_up.call()) and _still(up))
 		return
 	_check("%s: a press within its first second (every try was slower)" % label, false)
 
@@ -307,13 +307,24 @@ func _model_case() -> void:
 	print("\na press on the model under a question in its first second")
 	var world: BrickWorld = _main.get("_world")
 	var builder: Builder = _main.get("_builder")
-	var camera: Camera3D = _main.get("_camera")
+	# With nothing up first: where a press on the part lands, and that it
+	# selects it, so a miss under the question is the question's.
+	await _close_all()
+	builder.clear_selection()
+	var brick: BrickWorld.Brick = world.bricks()[0]
+	await _rest_at(_part_point(brick))
+	await _press_here()
+	await _settle()
+	_check("with nothing up, a press on a part selects it (%s; under the pointer %s; %s)"
+			% [builder.selection.keys(), _hovered_path(), _bar.call("status_text")],
+		builder.selection.has(brick.id))
+	if not builder.selection.has(brick.id):
+		return
 	for attempt: int in 3:
 		await _close_all()
 		builder.clear_selection()
-		var brick: BrickWorld.Brick = world.bricks()[0]
-		var at: Vector2 = camera.unproject_position(brick.transform * Vector3(0, -12, 0))
-		await _rest_at(at)
+		await _settle()
+		await _rest_at(_part_point(brick))
 		var before: Array[BwDialog] = BwDialog.open_now()
 		_raise_reload()
 		var up: BwDialog = await _new_dialog(before)
@@ -325,12 +336,29 @@ func _model_case() -> void:
 			print("    the press came %d ms after it showed (a slow frame): again" % waited)
 			continue
 		await _settle()
-		_check("a press %d ms after it showed, on a part under its dim, selects that part (%s)"
-				% [waited, builder.selection.keys()], builder.selection.has(brick.id))
-		_check("...and the question is still up", _reload_up() and up.is_shown())
+		_check("a press %d ms after it showed, on a part under its dim, selects that part (%s; under the pointer %s)"
+				% [waited, builder.selection.keys(), _hovered_path()], builder.selection.has(brick.id))
+		_check("...and the question is still up", _reload_up() and _still(up))
 		builder.clear_selection()
 		return
 	_check("the model: a press within its first second (every try was slower)", false)
+
+
+## Where [param brick]'s top shows in the window now.
+func _part_point(brick: BrickWorld.Brick) -> Vector2:
+	var camera: Camera3D = _main.get("_camera")
+	return camera.unproject_position(brick.transform.origin)
+
+
+## What the window's pointer is over, by its path.
+func _hovered_path() -> String:
+	var over: Control = root.gui_get_hovered_control()
+	return str(over.get_path()) if over != null else "nothing"
+
+
+## Whether [param dialog] is still up (a closed one is freed once it fades).
+func _still(dialog: BwDialog) -> bool:
+	return is_instance_valid(dialog) and dialog.is_shown()
 
 
 ## A field being typed in as a question comes keeps the keys.
@@ -374,8 +402,9 @@ func _late_case() -> void:
 		not up.lets_presses_through())
 	await _press_here()
 	await _settle()
+	# Closed, it is freed once it has faded: never called on after that.
 	_check("a press beside it then is its own: it closes, and Share does not open",
-		not _share_opened() and not up.is_shown())
+		not _share_opened() and (not is_instance_valid(up) or not up.is_shown()))
 	var offer: ReloadOffer = _main.get("_reload_offer")
 	_check("...the newer save still waits to be answered at the next Save", offer.showing())
 	offer.dismiss()
