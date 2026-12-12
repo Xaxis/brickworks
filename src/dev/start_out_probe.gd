@@ -20,6 +20,9 @@
 ## (c) No link in this browser: one quiet line, nothing failed.
 ## (d) The server away while signed out: said so, with Retry (a real failure
 ##     is still said).
+## (g) Signed in while the signed-out ask is on its way (run after (d)): their
+##     links (Shared by you) asked at once, and the signed-out answer set
+##     aside for one asked as them.
 ## (e) A model saved as "My first house, my version" is listed by that name,
 ##     its comma kept (list_saved, recent_saved, describe, Continue); a file
 ##     whose title is some other file's keeps its own name.
@@ -45,12 +48,24 @@ class OutShared extends SharedModels:
 	var asked_token: String = ""
 	var asked_links: PackedStringArray = PackedStringArray()
 
+	## Held until let go, as an answer on a slow line.
+	signal let_go
+	var holding: bool = false
+	var mine_asked: int = 0
+
 	func studio_start(token: String, _lang: String = "en", links: PackedStringArray = PackedStringArray()) -> Dictionary:
 		asked += 1
 		asked_token = token
 		asked_links = links
 		await (Engine.get_main_loop() as SceneTree).process_frame
+		while holding:
+			await let_go
 		return {"code": code, "body": answer.duplicate(true) if code == 200 else null}
+
+	func mine(_token: String) -> Dictionary:
+		mine_asked += 1
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		return {"code": 200, "body": {"shared": []}}
 
 	func gallery(_words: String, _token: String = "") -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
@@ -177,6 +192,32 @@ func _run() -> void:
 	_check(str(start.asked) == "away" and words.has("Brickworks could not be reached just now.") and _retries(start) >= 1,
 		"a real failure is said, with Retry (asked: %s, %d Retry)" % [start.asked, _retries(start)])
 	shared.code = 200
+
+	print("\n(g) signed in while the signed-out ask is on its way")
+	var account := Account.new()
+	start.account = account
+	shared.holding = true
+	shared.asked = 0
+	start.set("answer", {})
+	start.call("_ask")
+	await _frames(4)
+	account.email = "delivered+startout@resend.dev"
+	account._access = "probe.out.token"
+	account._expires_at = Time.get_unix_time_from_system() + 3600.0
+	account.state = Account.State.SIGNED_IN
+	start.signed_in()
+	await _frames(4)
+	_check(shared.mine_asked == 1, "their links (Shared by you) asked at once (%d asks)" % shared.mine_asked)
+	shared.answer = {"ready": true, "came": [], "prompt": week}
+	shared.holding = false
+	shared.let_go.emit()
+	await _frames(20)
+	_check(str(start.asked) == "ok" and shared.asked == 2 and shared.asked_token == "probe.out.token",
+		"the signed-out answer set aside, asked again as them (asked: %s, %d asks)" % [start.asked, shared.asked])
+	start.account = null
+	account.free()
+	start.set("answer", {})
+	start.set("asked", "")
 
 	print("\n(e) a saved model's name as its file holds it")
 	var store := ModelStore.new()

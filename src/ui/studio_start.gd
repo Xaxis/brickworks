@@ -429,10 +429,13 @@ func forget() -> void:
 ## ("out"), it shows the week's build and this browser's links, and is asked
 ## again as them once the account says who it is.
 func signed_in() -> void:
-	if not visible or account == null or not account.signed_in() or asked == "asking" or asked == "ok":
+	if not visible or account == null or not account.signed_in() or asked == "ok":
 		return
-	_ask()
+	# Their links (Shared by you) asked now, though a signed-out ask is still
+	# on its way: that one is asked again as them when it lands (_ask).
 	_ask_mine()
+	if asked != "asking":
+		_ask()
 
 
 ## Welcomed back by name, as the account's profile says it ({name, handle},
