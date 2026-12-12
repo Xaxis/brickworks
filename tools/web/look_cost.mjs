@@ -491,7 +491,7 @@ async function actsMode(browser) {
 }
 
 const signedOut = scenes.every((s) => s === "share");
-const browser = await launch({ signedOut });
+const browser = await launch({ quiet: true, signedOut });
 let failed = 0;
 try {
   if (mode === "cuts") await cutsMode(browser);

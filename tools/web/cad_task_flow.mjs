@@ -1511,7 +1511,7 @@ return { runSet };
 
 async function main() {
   colours = palette(readFileSync(resolve("assets/generated/colors.json"), "utf8"));
-  const browser = await launch();
+  const browser = await launch({ quiet: true });
   const results = [];
   // What a report prints: per set, what was put down and how exactly, the
   // person's actions, and every gap with why. tools/bench/cadtask_klm.py

@@ -11463,8 +11463,13 @@ true }` leaves counting as a person's (recipient_flow), `{ driven: true }`
 keeps Playwright's own (insights_flow proves a driven browser is not
 counted). A counted check's beacons say `check` (`counting.js checking`), a
 crash report it asked for is `test`. Flows that open `/app` plainly for
-something else pass `quiet: true` (105 of them); studiostart, personstart,
-first_build, recipient and phone's Welcome back step start as a person.
+something else pass `quiet: true` (118 of them); studiostart, personstart,
+first_build, recipient, phone's Welcome back step, the deploy's tools/web/check.mjs
+and the loading page's pictures (bootlook_flow, boot_shot) start as a person,
+and so does a flow that opens the studio only for something (`?model=`,
+`?view=`, `?new`, `?library=`: no first screen there), which now sees the
+person's keep by a name and the computer's light or dark. load_check (its
+own Chromium) asks for the quiet start except `--stranger`.
 
 ```sh
 set -a; . ./.env; set +a

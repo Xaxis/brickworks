@@ -28,7 +28,7 @@ const ok = (passed, line) => {
   return passed;
 };
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
 const errors = [];
 // The engine's own errors; a missing file the local server has not (an
