@@ -384,23 +384,30 @@ if (!problems.some((p) => /sitemap|robots/.test(p))) ok(`sitemap.xml lists ${lis
 
 console.log("links and pictures");
 const checked = new Map();
+async function answer(href) {
+  try {
+    const r = await fetch(href, { method: "GET", redirect: "follow", headers: { "user-agent": "Mozilla/5.0 brickworks-site-check" } });
+    return r.status;
+  } catch { return 0; }
+}
+// Whether somebody else's whole site is down: its own front page fails too.
+// forums.ldraw.org answered 404 to every post while it was going down
+// (12-12), then 521 and refused; a page is gone only when its site is up.
+const hostDown = new Map();
+async function siteDown(origin) {
+  if (!hostDown.has(origin)) hostDown.set(origin, answer(origin + "/").then((s) => s === 0 || s >= 400));
+  return hostDown.get(origin);
+}
 async function resolves(href, from) {
   const url = new URL(href, base + from);
   const local = url.origin === new URL(base).origin || url.origin === SITE;
   if (!local) {
-    if (!checked.has(url.href)) {
-      let status = 0;
-      try {
-        const r = await fetch(url.href, { method: "GET", redirect: "follow", headers: { "user-agent": "Mozilla/5.0 brickworks-site-check" } });
-        status = r.status;
-      } catch { status = 0; }
-      checked.set(url.href, status);
-    }
+    if (!checked.has(url.href)) checked.set(url.href, await answer(url.href));
     const status = checked.get(url.href);
     // Somebody else's site: only a page that is gone is ours to fix. A
     // 403 or 429 is a bot wall, and a timeout is the network.
-    if (status === 404 || status === 410) fail(`${from} links to ${url.href}, which is gone (${status})`);
-    else if (status === 0 || status >= 400) console.log(`  note  ${from} links to ${url.href}: ${status || "no answer"}`);
+    if ((status === 404 || status === 410) && !(await siteDown(url.origin))) fail(`${from} links to ${url.href}, which is gone (${status})`);
+    else if (status === 0 || status >= 400) console.log(`  note  ${from} links to ${url.href}: ${status || "no answer"}${status === 404 || status === 410 ? " (its site's front page fails too: the site is down)" : ""}`);
     return;
   }
   const key = url.pathname + url.search;
