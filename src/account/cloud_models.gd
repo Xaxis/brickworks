@@ -182,6 +182,7 @@ func _notification(what: int) -> void:
 
 
 func _on_account() -> void:
+	_adopt_links()
 	if not _on():
 		keeping = false
 		standing = "offline" if keeps and account != null and account.signed_in() \
@@ -194,6 +195,37 @@ func _on_account() -> void:
 	if standing == "out" or standing == "offline":
 		standing = "looking"
 	sync()
+
+
+## The account adopted, once a sign-in, the links this browser shared with no
+## account (uxfixW, api/share.js ?op=adopt): their owner is the account from
+## now, in its My models, and the next Share of each updates it. Asked only
+## where this browser ever shared one (SharedModels.has_claim_key), as the
+## models kept on the device go up to it at sign-in. [member adopted]: the
+## links adopted at the last sign-in, for a check.
+var adopted: Array = []
+var _adopted_for: String = ""
+
+
+func _adopt_links() -> void:
+	if account == null or not account.signed_in() or account.offline or account.user_id.is_empty():
+		return
+	if _adopted_for == account.user_id:
+		return
+	var claim: String = SharedModels.has_claim_key()
+	if claim.is_empty():
+		return
+	_adopted_for = account.user_id
+	var answer: Dictionary = await _ask("POST", "/api/share?op=adopt", JSON.stringify({"claim": claim}))
+	if int(answer["code"]) != 200 or not answer["body"] is Dictionary:
+		# Asked again at the next sign-in or renewal.
+		_adopted_for = ""
+		return
+	adopted = (answer["body"] as Dictionary).get("adopted", []) if (answer["body"] as Dictionary).get("adopted") is Array \
+		else []
+	if not adopted.is_empty():
+		said.emit(tr("Your shared link is in your account now.") if adopted.size() == 1
+			else tr("Your %d shared links are in your account now.") % adopted.size())
 
 
 ## Whether models are kept with the account here and now.
@@ -683,7 +715,7 @@ func _claimed_elsewhere(name: String) -> bool:
 ## What a browser check reads (Main's page state).
 func page_state() -> Dictionary:
 	return {"state": state, "keeping": keeping, "refused": refused, "last": last,
-		"syncing": _syncing, "room": room, "short": short_words()}
+		"syncing": _syncing, "room": room, "short": short_words(), "adopted": adopted}
 
 
 ## One request as the person: {code, body}, code 0 when nothing came back.

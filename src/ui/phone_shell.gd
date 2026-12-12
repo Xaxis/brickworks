@@ -131,7 +131,9 @@ func show_tabs(count: int) -> void:
 	_tabs_open = count
 	if _tabs_button != null:
 		_tabs_button.visible = count > 1
-		_share_top.call_deferred()
+		# In the same call, as the dot (_process): never laid out a frame
+		# wider than the window.
+		_share_top()
 ## Simple | Full (AppHeader.controls_switch), before Menu.
 var _switch: PanelContainer
 ## Simple's controls are up (set_simple): only the header is this shell's.
@@ -597,10 +599,6 @@ func _build() -> void:
 	# (polish6, a tablet in light).
 	AppHeader.theme_switch(_switch, p(Phone.TARGET), ceili(p(15)))
 	top_row.add_child(_switch)
-	# Its words are measured only once it is drawn: the bar shared again
-	# then, or the name kept the room the switch needed, and a phone 390
-	# across that opened in Full had Full cut off at its edge.
-	_switch.minimum_size_changed.connect(_share_top, CONNECT_DEFERRED)
 	_switch.item_rect_changed.connect(func() -> void: header_moved.emit())
 	# Signed out, a quiet Sign in where a signed-in person's account is
 	# reached (trystudio): the door, saying what an account gives (Account,
@@ -633,6 +631,16 @@ func _build() -> void:
 	_share.gui_input.connect(_share_waits)
 	_tool_buttons["share"] = _share
 	top_row.add_child(_share)
+	# The bar shared again whenever one of its controls comes out wider or
+	# narrower than it was measured: words measured only once drawn (the
+	# switch: Full cut off at a 390 phone's edge), a face or a size come
+	# later. Shared only when the window or a fold changed, Share stood
+	# 3 points past a 390 phone's edge (uxfixY's Welcome back; reds21), as the
+	# desk's bar's Claude chip grew in place with nothing folded (appbar).
+	# The name's width is the bar's to give, never a reason to give it again.
+	for child: Node in top_row.get_children():
+		if child != _name and child != _top_gap and child is Control:
+			(child as Control).minimum_size_changed.connect(_share_soon)
 	_share_top()
 
 	# Along the foot: one row. On a phone on its side, a rail down the right
@@ -1559,6 +1567,39 @@ func _wide_share() -> float:
 	return clampf(floorf(inside / TOOLS.size()), p(Phone.TARGET), p(WIDE_TOOL))
 
 
+## A share of the top bar owed ([method _share_soon]), and how many ran in
+## this frame: a pass that does not settle costs a few a frame, never the
+## frame (ModelBar._fit_soon's rule; gdscript-traps, a deferred refit that
+## undoes itself never leaves the frame).
+var _share_owed: bool = false
+var _share_frame: int = -1
+var _shares_in_frame: int = 0
+const SHARES_A_FRAME := 4
+
+
+## The top bar shared again once this frame's changes are in: a bar control
+## grown or shrunk in place.
+func _share_soon() -> void:
+	if _share_owed:
+		return
+	_share_owed = true
+	_share_owed_now.call_deferred()
+
+
+func _share_owed_now() -> void:
+	_share_owed = false
+	var frame: int = Engine.get_process_frames()
+	if frame != _share_frame:
+		_share_frame = frame
+		_shares_in_frame = 0
+	_shares_in_frame += 1
+	if _shares_in_frame > SHARES_A_FRAME:
+		if is_inside_tree() and not get_tree().process_frame.is_connected(_share_soon):
+			get_tree().process_frame.connect(_share_soon, CONNECT_ONE_SHOT)
+		return
+	_share_top()
+
+
 ## The top bar inside the window at every interface size: the name as
 ## wide as it is wanted where there is room, narrower where there is not,
 ## and Redo in More alone once the name would be under [constant
@@ -2016,7 +2057,11 @@ func _process(_delta: float) -> void:
 		var unsaved: bool = bar != null and bar.tabs != null and bar.tabs.controls_by_name().has("save")
 		if _dirty.visible != unsaved:
 			_dirty.visible = unsaved
-			_share_top.call_deferred()
+			# Shared in the same call, never a frame on: laid out first with the
+			# dot and the name's old width, the bar grew past the window and
+			# kept that width once the name gave way, Share ending 3 points past
+			# a 390 phone's edge on a fresh visit (reds21).
+			_share_top()
 	# A tooltip a finger raised: the desktop's words for a mouse, over what
 	# the finger is on (walk180's "Right-click to keep it in Favourites").
 	for sub: Window in get_window().get_embedded_subwindows():
@@ -2275,6 +2320,12 @@ func _line(fact: String, tip: String = "") -> String:
 	return tip if fact.is_empty() else fact + " · " + tip
 
 
+## Whether the Wall or Roof tool's sheet says what a finger does, in sight.
+func _house_tells() -> bool:
+	var house: Variant = app.get("_house") if app != null else null
+	return house is HouseTool and (house as HouseTool).telling()
+
+
 ## What is so now, and while they are new, what a finger does with it.
 func hint() -> String:
 	var builder: Builder = DocumentManager.active_doc(app).builder
@@ -2307,9 +2358,15 @@ func hint() -> String:
 			return _line("Tap a part to take it off", "Delete again when done")
 		"paint":
 			return _line("Tap a part to paint it")
+		# Said once: by the tool's sheet while it is up and says it
+		# (HouseTool.telling), else here.
 		"wall":
+			if _house_tells():
+				return ""
 			return _line("Drag on the plate for a wall", "round a corner for an L · tap a wall for a window")
 		"roof":
+			if _house_tells():
+				return ""
 			return _line("Tap a room's wall to lay its roof")
 	if verbs.adding and verbs.mode == "select":
 		var many: int = builder.selection.size()

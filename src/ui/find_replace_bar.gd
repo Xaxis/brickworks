@@ -573,11 +573,14 @@ func _build() -> void:
 	if stacked:
 		grid.add_child(Control.new())
 	_find_colour = _options(grid, "The colour to find")
+	# Its rows' pictures the colours as they are (ColourFace.MARK).
+	_find_colour.theme_type_variation = &"ColourOption"
 	_label(grid, "Replace with")
 	_into_part = _field(grid, "The same part", "The part to put in its place")
 	if stacked:
 		grid.add_child(Control.new())
 	_into_colour = _options(grid, "The colour to give it")
+	_into_colour.theme_type_variation = &"ColourOption"
 	_fill_into_colours()
 	# Under it, the part Replace puts in, named: a row of its own, shown
 	# while a part is typed (a grid's hidden cell would move the others).

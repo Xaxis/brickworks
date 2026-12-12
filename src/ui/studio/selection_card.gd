@@ -520,6 +520,12 @@ func refresh() -> void:
 			ready = thumbnails.request(first.part_id, first.color_code, printed)
 		if ready != null:
 			_picture.show_picture(ready, false)
+		else:
+			# Its shape in its colour while the picture comes, as the parts
+			# bin's tiles and the step bar's show theirs (PartSketch): it was
+			# a dark empty square until then, seconds on a big model in a
+			# browser (uxaudit10, a Dark Bluish Grey Plate 6 x 16).
+			ThumbTile.sketch_for(_picture, thumbnails)
 		thumbnails.watch(self, [_picture] as Array[ThumbTile])
 	_title.text = Assemblies.label(unit) if not unit.is_empty() \
 		else (PartWords.shown(info.name, info.id) if info != null else first.part_id) if one \

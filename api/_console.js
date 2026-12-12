@@ -35,6 +35,7 @@ import { siteSummary } from "./_console_site.js";
 import { mailTrouble } from "./_console_mail.js";
 import { socialNeeds } from "./_social.js";
 import { byTime, compareTimes } from "./_time_order.js";
+import { isLinksAccount } from "./_unlisted.js";
 
 const DAY = 864e5;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -57,7 +58,11 @@ const known = (promise) => Promise.resolve(promise).catch((trouble) => {
   return null;
 });
 
-/// Every account, a thousand a page, at most ten pages.
+/// Every account, a thousand a page, at most ten pages: every person's, so
+/// never the account that holds the links made with no account, which is
+/// nobody (api/_unlisted.js isLinksAccount). People, Find, the overview's
+/// counts, plans, connectors, challenges and Analytics' accounts all read
+/// this list.
 export async function allUsers() {
   const users = [];
   for (let page = 1; page <= 10; page += 1) {
@@ -68,7 +73,7 @@ export async function allUsers() {
     users.push(...listed);
     if (listed.length < 1000) break;
   }
-  return users;
+  return users.filter((user) => !isLinksAccount(user));
 }
 
 /// How many rows [path] (a PostgREST table and filter) has.
@@ -271,7 +276,8 @@ export async function person(account, tests = false) {
   if (reply.status === 404) return null;
   if (!reply.ok) throw new Error(`server GET user: ${reply.status}`);
   const user = await reply.json();
-  if (!user?.id) return null;
+  // The links' own account is nobody's panel: its links are under Gallery › Links.
+  if (!user?.id || isLinksAccount(user)) return null;
   const mode = billingMode();
   const [profile, models, tabs, barred, member, status, feedback, plan, audit, claudes] = await Promise.all([
     known(db(`people?account=eq.${account}&select=handle,name,bio,created_at`)),

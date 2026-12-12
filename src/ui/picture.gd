@@ -110,16 +110,34 @@ static func keep(image: Image, file_name: String, into: String = "") -> String:
 	return Download.give_bytes(image.save_png_to_buffer(), file_name, "image/png", into)
 
 
-## The ground a link's picture is on (SharePanel), lighter at the top.
-const GROUND_TOP := Color(0.93, 0.94, 0.96)
-const GROUND_FOOT := Color(0.80, 0.83, 0.87)
+## The ground a link's picture is on (SharePanel), lighter at the top: the
+## studio's warm light, as the gallery's cards (CardPhoto's desk) and the
+## link's turning clip (web/turntable-clip.js BACKDROP) have it. It was a
+## cold blue-white, the model small in it (uxaudit10's de1024_34).
+const GROUND_TOP := Color(0.957, 0.941, 0.914)
+const GROUND_FOOT := Color(0.859, 0.824, 0.769)
+## The shadow round a link's picture's model's foot (_shadow): a warm dark,
+## at most this opaque where it is darkest; from the lowest share of the
+## model's height, softened in a copy this many times smaller, laid this
+## share of the picture's height below it.
+const SHADOW_INK := Color(0.24, 0.19, 0.14)
+const SHADOW_MOST := 0.6
+const SHADOW_BAND := 0.35
+const SHADOW_SOFT := 20
+const SHADOW_DROP := 0.03
+## The room a Hero cut to a link's picture keeps round the model on every
+## side, a share of its height (SharePanel.CARD: 32 of 630), as the window's
+## picture leaves (FILL).
+const CARD_ROOM := 0.05
 
 
 ## [param shot], a picture with nothing behind it, on a soft ground lighter
 ## at the top, so the model reads on a page of any colour and with a viewer
 ## that shows no transparency: a link's preview on another site, and a
 ## model shown to a session (GalleryTool). No transparency left in it.
-static func on_ground(shot: Image) -> Image:
+## With [param shadow], a soft shadow on the ground under the model's foot,
+## as a lamp over a table lays one (a link's picture, [method card_of]).
+static func on_ground(shot: Image, shadow: bool = false) -> Image:
 	var size: Vector2i = shot.get_size()
 	var card := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for y: int in size.y:
@@ -129,9 +147,128 @@ static func on_ground(shot: Image) -> Image:
 	if model.get_format() != Image.FORMAT_RGBA8:
 		model = shot.duplicate()
 		model.convert(Image.FORMAT_RGBA8)
+	if shadow:
+		var drawn: Rect2i = model.get_used_rect()
+		if drawn.size.x > 1 and drawn.size.y > 1:
+			_shadow(card, model, drawn)
 	card.blend_rect(model, Rect2i(Vector2i.ZERO, size), Vector2i.ZERO)
 	card.convert(Image.FORMAT_RGB8)
 	return card
+
+
+## A link's picture of [param shot], the model with nothing behind it framed
+## to fill it ([method take]): on the warm ground, a soft shadow round its
+## foot. Opaque.
+static func card_of(shot: Image) -> Image:
+	return on_ground(shot, true)
+
+
+## [param image] cut round the model in it to [param size]'s shape, with
+## [param room] (a share of the height) kept round the model on every side,
+## and scaled to [param size]: a Hero picture as a link's picture (SharePanel).
+## Render frames its Hero to fill 70% of a 16:9 picture
+## (RenderSettings.HERO_FRAMING), and cut to the card round its middle it was
+## the house small in a white field (uxaudit10's de1024_34). The model is
+## found as what is unlike the backdrop: in a picture with a clear backdrop,
+## its opaque pixels; on a backdrop of its own, the pixels unlike their row's
+## two ends (a sweep is lighter at the top, alike across), looked for in a
+## copy at most [constant LOOKED_AT] wide. Opaque: a clear one goes on the
+## ground with a shadow ([method on_ground]), unless [param keep_clear]. A
+## clear one is never cut into: where its shape needs more than the picture
+## has (a wide mosaic cut to four by three), the room round it is clear.
+static func cut_to_model(image: Image, size: Vector2i, room: float = CARD_ROOM,
+		keep_clear: bool = false) -> Image:
+	var whole: Image = image
+	if whole.get_format() != Image.FORMAT_RGBA8:
+		whole = image.duplicate()
+		whole.convert(Image.FORMAT_RGBA8)
+	var clear: bool = whole.detect_alpha() != Image.ALPHA_NONE and whole.get_pixel(0, 0).a < 0.5
+	var model: Rect2i = whole.get_used_rect() if clear else _unlike_backdrop(whole)
+	var wide: float = float(size.x) / float(size.y)
+	var bounds := Rect2i(Vector2i.ZERO, whole.get_size())
+	var cut := bounds
+	if model.size.x > 1 and model.size.y > 1:
+		var tall: float = maxf(model.size.y / (1.0 - 2.0 * room), model.size.x / (wide - 2.0 * room))
+		# On a backdrop of its own, never more than the picture has: a model
+		# filling it whole keeps less room.
+		if not clear:
+			tall = minf(tall, minf(whole.get_height(), whole.get_width() / wide))
+		var across: float = tall * wide
+		var middle: Vector2 = Vector2(model.position) + Vector2(model.size) * 0.5
+		var at := middle - Vector2(across, tall) * 0.5
+		if not clear:
+			at = Vector2(clampf(at.x, 0.0, whole.get_width() - across), clampf(at.y, 0.0, whole.get_height() - tall))
+		cut = Rect2i(Vector2i(roundi(at.x), roundi(at.y)), Vector2i(roundi(across), roundi(tall)))
+		if not clear:
+			cut = cut.intersection(bounds)
+	var out: Image
+	if clear:
+		out = Image.create(maxi(cut.size.x, 1), maxi(cut.size.y, 1), false, Image.FORMAT_RGBA8)
+		var inside: Rect2i = cut.intersection(bounds)
+		if inside.has_area():
+			out.blit_rect(whole, inside, inside.position - cut.position)
+	else:
+		out = whole.get_region(cut)
+	out.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	if clear and keep_clear:
+		return out
+	if clear:
+		return on_ground(out, true)
+	out.convert(Image.FORMAT_RGB8)
+	return out
+
+
+## The widest copy [method cut_to_model] looks for a model in.
+const LOOKED_AT := 320
+## How unlike its row's ends a pixel is to be the model's, in any channel:
+## more than the sweep's own shading and the floor's soft shadow.
+const UNLIKE := 0.12
+
+
+## The box round [param image]'s pixels unlike its backdrop, in [param
+## image]'s own pixels; empty where there are none.
+static func _unlike_backdrop(image: Image) -> Rect2i:
+	var step: int = maxi(1, ceili(float(image.get_width()) / LOOKED_AT))
+	var small: Image = image.duplicate()
+	small.resize(maxi(image.get_width() / step, 2), maxi(image.get_height() / step, 2), Image.INTERPOLATE_BILINEAR)
+	var w: int = small.get_width()
+	var low := Vector2i(w, small.get_height())
+	var high := Vector2i(-1, -1)
+	for y: int in small.get_height():
+		var left: Color = small.get_pixel(0, y)
+		var right: Color = small.get_pixel(w - 1, y)
+		for x: int in w:
+			var seen: Color = small.get_pixel(x, y)
+			var ground: Color = left.lerp(right, float(x) / float(w - 1))
+			if maxf(maxf(absf(seen.r - ground.r), absf(seen.g - ground.g)), absf(seen.b - ground.b)) > UNLIKE:
+				low = low.min(Vector2i(x, y))
+				high = high.max(Vector2i(x, y))
+	if high.x < 0:
+		return Rect2i()
+	var scale: Vector2 = Vector2(image.get_size()) / Vector2(small.get_size())
+	return Rect2i(Vector2i(Vector2(low) * scale), Vector2i(Vector2(high - low + Vector2i.ONE) * scale))
+
+
+## A soft shadow on [param card] round the foot of [param model] (the
+## picture of it, [param drawn] the box round its pixels): its own lowest
+## [constant SHADOW_BAND] of pixels, softened in a copy [constant
+## SHADOW_SOFT] times smaller, laid a little below it ([constant
+## SHADOW_DROP] of the height), as a lamp over a table lays one. Its shape
+## the model's: an oval under the box's middle stood clear of a car's
+## wheels and under a mosaic's middle, as if they floated.
+static func _shadow(card: Image, model: Image, drawn: Rect2i) -> void:
+	var size: Vector2i = card.get_size()
+	var small: Image = model.duplicate()
+	small.resize(maxi(size.x / SHADOW_SOFT, 2), maxi(size.y / SHADOW_SOFT, 2), Image.INTERPOLATE_LANCZOS)
+	var scale: float = float(small.get_height()) / float(size.y)
+	var band_top: float = (drawn.end.y - drawn.size.y * SHADOW_BAND) * scale
+	var foot: float = drawn.end.y * scale
+	for y: int in small.get_height():
+		var weight: float = clampf((y + 0.5 - band_top) / maxf(foot - band_top, 1.0), 0.0, 1.0)
+		for x: int in small.get_width():
+			small.set_pixel(x, y, Color(SHADOW_INK, small.get_pixel(x, y).a * weight * SHADOW_MOST))
+	small.resize(size.x, size.y, Image.INTERPOLATE_BILINEAR)
+	card.blend_rect(small, Rect2i(Vector2i.ZERO, size), Vector2i(0, roundi(size.y * SHADOW_DROP)))
 
 
 ## The scene's own environment, clearing to nothing instead of the sky.

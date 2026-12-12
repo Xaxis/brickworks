@@ -25,6 +25,7 @@ import { isMaster } from "./_auth.js";
 import { db, reach } from "./_db.js";
 import { erase } from "./_erase.js";
 import { allUsers, auditOf, isTestAddress } from "./_console.js";
+import { isLinksAccount } from "./_unlisted.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const notYet = (trouble) => /: 404$/.test(String(trouble?.message || ""));
@@ -47,7 +48,8 @@ async function userOf(account) {
   if (reply.status === 404) return null;
   if (!reply.ok) throw new Error(`server GET user: ${reply.status}`);
   const user = await reply.json();
-  return user?.id ? user : null;
+  // The links' own account is nobody (api/_unlisted.js): no panel, no acts on it.
+  return user?.id && !isLinksAccount(user) ? user : null;
 }
 
 const accountOf = (request) => String(request.query?.account || "").toLowerCase();

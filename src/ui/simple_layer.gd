@@ -437,8 +437,8 @@ var _said_until: int = 0
 var _why_held: bool = false
 ## The models told what Simple leaves alone, by their world's generation.
 var _told_left: Dictionary = {}
-## Simple's question while it is up: Open in Full or Stay in Simple ([method _offer_full]).
-var _full_question: BwDialog = null
+## Simple's offer of Full while it shows ([method _offer_full]).
+var _full_offer: BwToast = null
 ## Full's camera, put back as it was when Simple did not move it (left).
 var _camera_was: Dictionary = {}
 var _framed_pose: Array = []
@@ -2322,12 +2322,10 @@ func _settle_in() -> void:
 ## selection back where nothing was chosen in Simple.
 func left() -> void:
 	reset(false)
-	# Simple's question goes with Simple: left up over Full (the mode changed
-	# by a key, a command or a set's Build it), its dim stood over Full and the
-	# next press anywhere, the step bar's Next among them, only closed it.
-	if _full_question != null and is_instance_valid(_full_question) and _full_question.is_shown():
-		_full_question.close(BwDialog.Result.SECONDARY)
-	_full_question = null
+	# Simple's offer of Full goes with Simple: Full needs no Open in Full.
+	if is_instance_valid(_full_offer):
+		_full_offer.go()
+	_full_offer = null
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var simple_pose: Array = _pose(app.get("_camera"))
@@ -3322,21 +3320,26 @@ const WHOLE_WHY: Dictionary = {
 
 
 ## Simple can change none of the model (the orrery: its 502 parts all in
-## sub-assemblies): why, in one line, and Full offered, as the app asks a
-## question (BwDialog), once a model. It said "Simple leaves 502 parts alone:
-## Full changes them" on the line for six seconds, cut to that on a phone, and
-## every tap on a part was refused after it (uxaudit6 item 5).
+## sub-assemblies): why, in one line, with Open in Full, once a model. It said
+## "Simple leaves 502 parts alone: Full changes them" on the line for six
+## seconds, cut to that on a phone, and every tap on a part was refused after
+## it (uxaudit6 item 5).
+## Offered (BwToast), never asked: nothing waits on it, as Simple still shows,
+## steps, saves and shares such a model. As a question (BwDialog) it came up
+## unasked a second or more after the switch and held the window, so the next
+## press anywhere only put it away: Share at 1280 opened nothing (sharesimple,
+## rel-m456), as Next in the steps did not step (3c840f631).
 func _offer_full(alone: int, whys: Dictionary) -> void:
 	var why: String = str(whys.keys()[0]) if whys.size() == 1 else ""
-	var line: String = atr(str(WHOLE_WHY.get(why, WHOLE_WHY[""]))) % alone
-	_say(line, 6000, false)
-	var question: BwDialog = BwDialog.create(self, atr("Simple can't change this model"), line,
-		atr("Open in Full"), atr("Stay in Simple"))
-	_full_question = question
-	var full: bool = await question.ask() == BwDialog.Result.PRIMARY
-	if _full_question == question:
-		_full_question = null
-	if full and _up():
+	var line: String = "%s. %s" % [atr("Simple can't change this model"),
+		atr(str(WHOLE_WHY.get(why, WHOLE_WHY[""]))) % alone]
+	_full_offer = BwToast.say(self, line, atr("Open in Full"), _open_full_offered)
+
+
+## Simple's Open in Full pressed: Full, if Simple is still up.
+func _open_full_offered() -> void:
+	_full_offer = null
+	if _up():
 		app.call("use_controls", &"full")
 
 

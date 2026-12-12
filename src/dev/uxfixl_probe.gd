@@ -18,7 +18,9 @@
 ## were. The orrery: inside a sub-assembly its path at the head of the
 ## model's column, above the model, "Orrery… › Gear trains", the model's
 ## step a way back, then Done; out, the path gone. In Simple the orrery's
-## every part left alone: one line why and Open in Full, which goes to Full.
+## every part left alone: one line why and Open in Full, which goes to Full,
+## offered and never asked: a toast, with no question holding the window
+## (sharefix: the question's dim took Share's press at 1280).
 ## Under a finger (--touch): the Parts sheet's half stop with two rows of
 ## parts on a 390 x 844 phone, no colours' line in it; names cut as at a
 ## desk; Simple's colours the app's one order. --pictures=DIR keeps each.
@@ -429,30 +431,48 @@ func _submodel() -> void:
 	_check("the model's step goes back out (\"%s\"), the path gone" % tree.entered, tree.entered.is_empty()
 		and not banner.is_visible_in_tree())
 	await _shot("dark_5_back_out")
-	# Simple on the orrery: one line why, and Full offered.
+	# Simple on the orrery: one line why, and Full offered, never asked: a
+	# toast with Open in Full, and no question holding the window.
 	_main.call("use_controls", &"simple")
-	var asked: BwDialog = null
+	var offer: BwToast = null
 	for _n: int in 900:
 		await process_frame
-		asked = BwDialog.newest()
-		if asked != null and asked.is_shown():
+		for toast: BwToast in BwToast.shown():
+			if toast.act_words == "Open in Full":
+				offer = toast
+		if offer != null:
 			break
+	var act: Button = offer.find_child("Action", true, false) as Button if offer != null else null
+	# The pointer rests on it, as a person's reading it does, so it stays.
+	if act != null:
+		var over: Vector2 = act.get_screen_transform() * (act.size * 0.5)
+		Input.warp_mouse(over)
+		var rest := InputEventMouseMotion.new()
+		rest.position = over
+		rest.global_position = over
+		root.push_input(rest)
 	await _settle()
-	var text: String = ""
-	if asked != null:
-		for label: Node in asked.find_children("*", "Label", true, false):
-			text += (label as Label).text + " | "
-	_check("Simple on the orrery says why in one line and offers Full (%s)" % text, asked != null
-		and asked.is_shown() and text.contains("sub-assemblies") and asked.primary_button() != null
-		and asked.primary_button().text == "Open in Full")
+	_check("Simple on the orrery says why in one line and offers Full (%s)" % (offer.words if offer != null
+		else "no offer"), offer != null and offer.staying() and offer.words.contains("sub-assemblies")
+		and act != null and act.is_visible_in_tree())
+	_check("...offered, with no question holding the window (%d up)" % BwDialog.open_now().size(),
+		BwDialog.open_now().is_empty())
 	await _shot("dark_5_simple_offers_full")
 	BwTheme.set_dark(self, false)
 	await _settle()
 	await _shot("light_5_simple_offers_full")
 	BwTheme.set_dark(self, true)
 	await _settle()
-	if asked != null and asked.primary_button() != null:
-		await _click(asked.primary_button())
+	if act != null and is_instance_valid(act) and act.is_visible_in_tree():
+		var at: Vector2 = act.get_screen_transform() * (act.size * 0.5)
+		for down: bool in [true, false]:
+			var press := InputEventMouseButton.new()
+			press.button_index = MOUSE_BUTTON_LEFT
+			press.pressed = down
+			press.position = at
+			press.global_position = at
+			root.push_input(press)
+			await _frames(2)
 		await _settle()
 	_check("Open in Full goes to Full (%s)" % _main.call("controls_layer"), _main.call("controls_layer") == &"full")
 

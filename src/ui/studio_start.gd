@@ -91,6 +91,10 @@ static var _covers: Dictionary = {}
 var _scrim: Panel
 var _card: PanelContainer
 var _scroll: ScrollContainer
+## What the card holds, in its scroll: its height the card's at a desk (_lay).
+var _column: VBoxContainer
+## Under the scrolled body on a phone's sheet: New model and Open…
+var _foot: VBoxContainer
 var _title: Label
 ## The line under the title: what the screen is for, to whom it is shown.
 var _lead: Label
@@ -200,9 +204,20 @@ func _ready() -> void:
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_card.theme_type_variation = &"Dialog"
 	add_child(_card)
+	# Its body scrolls over its foot: on a phone's sheet New model and Open…
+	# stand there, one to a line under the thumb (_lay).
+	var outer := VBoxContainer.new()
+	outer.theme_type_variation = &"ButtonStack"
+	_card.add_child(outer)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_card.add_child(_scroll)
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(_scroll)
+	_foot = VBoxContainer.new()
+	_foot.name = "StudioStartFoot"
+	_foot.theme_type_variation = &"ButtonStack"
+	_foot.visible = false
+	outer.add_child(_foot)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 14)
@@ -253,6 +268,8 @@ func _ready() -> void:
 	# was a "×" at 22, off the type scale, on faces of its own (uxaudit E1).
 	_close = BwDialog.close_control(func() -> void: close("closed"),
 		"Put this away (Esc): the model is behind it")
+	# Its x in the middle of a phone's 44-point square (_lay).
+	_close.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_head.add_child(_close)
 	_name("start_new", _new)
 	_name("start_close", _close)
@@ -304,9 +321,11 @@ func _ready() -> void:
 	_search.name = "StudioStartSearch"
 	_search.placeholder_text = "Search: a tug, a castle, a 6-wide car…"
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search.custom_minimum_size = Vector2(0, 34)
+	# On the size scale (BwTokens.HEIGHTS) in the field's own words, its
+	# Search beside it as tall: given 34 and 14-unit words, both stood 34,
+	# off it (lookrules, once a walk reached Welcome back; reds21).
+	_search.custom_minimum_size = Vector2(0, BwTokens.HEIGHTS.md)
 	_search.clear_button_enabled = true
-	_search.add_theme_font_size_override("font_size", 14)
 	_search.text_submitted.connect(func(_words: String) -> void: _find_now())
 	_search.text_changed.connect(func(_words: String) -> void: _typed.start())
 	search_row.add_child(_search)
@@ -340,6 +359,10 @@ func _ready() -> void:
 	_name("start_keep", _keep)
 
 	resized.connect(_lay)
+	# At a desk the card is as tall as what it holds (_lay): laid again as
+	# that changes (a skeleton's place filled, a row of models come).
+	_column = column
+	column.minimum_size_changed.connect(_lay, CONNECT_DEFERRED)
 	_fill_prompt()
 	_fill_came()
 
@@ -475,7 +498,7 @@ func _shared_picture(shown: TextureRect, one: Dictionary) -> void:
 	if one.get("has_image") == false:
 		_mark_into(shown)
 		return
-	BwSkeleton.cover(shown.get_parent() as Control, 1, 6.0)
+	BwSkeleton.cover(shown.get_parent() as Control, 6.0)
 	var page: String = str(one.get("image", "")) if one.get("image") is String else ""
 	if page.begins_with("/"):
 		page = Deployment.api_base() + page
@@ -668,8 +691,7 @@ func _fill_continue() -> void:
 				_continue.add_child(_tile_skeleton(PICTURE))
 		else:
 			_continue_none.add_child(BwStateRow.empty(
-				"Nothing saved yet: a model you save is here next time, on any device you sign in on.",
-				"", Callable(), 1))
+				"Nothing saved yet: a model you save is here next time, on any device you sign in on."))
 		_counted()
 		return
 	_keep_seen("continue", models.size())
@@ -706,10 +728,9 @@ func _fill_prompt() -> void:
 		if asked == "asking" or asked.is_empty():
 			_prompt_box.add_child(_prompt_card({}))
 		elif asked == "ok":
-			_prompt_box.add_child(BwStateRow.empty("No quick build this week: the month's challenge is on its page.",
-				"", Callable(), 1))
+			_prompt_box.add_child(BwStateRow.empty("No quick build this week: the month's challenge is on its page."))
 		else:
-			_prompt_box.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask, 1))
+			_prompt_box.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask))
 		_counted()
 		return
 	var box: PanelContainer = _prompt_card(prompt)
@@ -798,10 +819,9 @@ func _fill_came() -> void:
 		elif asked == "ok":
 			_keep_seen("came", 0)
 			_came_list.add_child(BwStateRow.empty(
-				"Nothing yet. Share a model, and comments, builds and remixes of it come back here.",
-				"", Callable(), 1))
+				"Nothing yet. Share a model, and comments, builds and remixes of it come back here."))
 		else:
-			_came_list.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask, 1))
+			_came_list.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask))
 		_counted()
 		return
 	var n: int = 0
@@ -910,9 +930,9 @@ func _fill_found(answered: bool) -> void:
 		_found_said.add_child(BwStateRow.empty("Nothing in the gallery matches. Try fewer words.",
 			"Clear the search", func() -> void:
 				_search.text = ""
-				_find(""), 1) if answered and not words.is_empty()
-			else (BwStateRow.empty("Nothing is in the gallery yet.", "", Callable(), 1) if answered
-				else BwStateRow.error("The gallery could not be reached just now.", func() -> void: _find(words), 1)))
+				_find("")) if answered and not words.is_empty()
+			else (BwStateRow.empty("Nothing is in the gallery yet.") if answered
+				else BwStateRow.error("The gallery could not be reached just now.", func() -> void: _find(words))))
 	var n: int = 0
 	for one: Dictionary in found:
 		var id: String = str(one["id"])
@@ -1010,11 +1030,44 @@ func _lay() -> void:
 		return
 	# A phone is narrow whatever its units: 720 across a portrait one.
 	var narrow: bool = room.x < NARROW or text_k > 1.0
+	# A phone: the design system's sheet, as its other surfaces (uxaudit10
+	# #10), from the window's foot and the width of it, its title beside a
+	# 44-point x and New model and Open… at its foot, one to a line. It was the
+	# desk's card wrapped, the buttons and an 8-point x over its own title.
+	var sheet: bool = narrow and Phone.on() and not Phone.wide()
 	var margin: float = 8.0 if narrow else 28.0
 	var wide: float = minf(WIDEST, room.x - margin * 2.0)
 	var tall: float = room.y - margin * 2.0 if narrow else minf(room.y - margin * 2.0, 760.0)
+	# At a desk, no taller than what it holds: at 1440 x 900 its lower
+	# third stood empty under the gallery's row (uxaudit10, 1440in_02). A
+	# phone's sheet keeps the screen's height, as every sheet does.
+	if not narrow and _column != null:
+		var held: float = _column.get_combined_minimum_size().y \
+			+ _card.get_theme_stylebox("panel").get_minimum_size().y
+		tall = minf(tall, ceilf(held))
 	_card.position = Vector2(floorf((room.x - wide) * 0.5), floorf((room.y - tall) * 0.5))
 	_card.size = Vector2(wide, tall)
+	var finger: float = Phone.px(get_viewport(), Phone.TARGET)
+	if sheet:
+		var top: float = Phone.px(get_viewport(), 12.0)
+		wide = room.x
+		_card.position = Vector2(0.0, top)
+		_card.size = Vector2(room.x, room.y - top)
+	var face: StringName = &"Sheet" if sheet else &"Dialog"
+	if _card.theme_type_variation != face:
+		_card.theme_type_variation = face
+	var buttons_at: Container = _foot if sheet else _head
+	for button: Button in [_new, _open_button]:
+		if button.get_parent() != buttons_at:
+			button.get_parent().remove_child(button)
+			buttons_at.add_child(button)
+			if not sheet:
+				_head.move_child(button, _close.get_index())
+		button.custom_minimum_size.y = finger if sheet else 0.0
+	_foot.visible = sheet
+	_close.custom_minimum_size = Vector2(finger, finger) if sheet else Vector2.ZERO
+	# Level with the title's line in a sheet, not the middle of title and lead.
+	_close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if sheet else Control.SIZE_SHRINK_CENTER
 	var inner: float = wide - 44.0
 	# Columns as wide as a picture, or as wide as its words grown for a finger.
 	_continue.columns = clampi(floori((inner + 12.0) / (PICTURE.x * maxf(1.0, text_k * 0.9) + 12.0)), 2,
@@ -1024,14 +1077,14 @@ func _lay() -> void:
 		2, FOUND_MOST)
 	_whole_rows(_found_grid)
 	_middle.columns = 1 if narrow else 2
-	var titles_at: Container = _under_head if narrow else _head
+	var titles_at: Container = _under_head if narrow and not sheet else _head
 	if _titles.get_parent() != titles_at:
 		_titles.get_parent().remove_child(_titles)
 		titles_at.add_child(_titles)
-		if not narrow:
+		if titles_at == _head:
 			_head.move_child(_titles, 0)
-	_head_gap.visible = narrow
-	_under_head.visible = narrow
+	_head_gap.visible = narrow and not sheet
+	_under_head.visible = narrow and not sheet
 	for tile: Control in _continue.get_children() + _shared_grid.get_children() + _found_grid.get_children():
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -1079,7 +1132,7 @@ func _tile(title: String, facts: String, picture: String, picture_size: Vector2,
 	# drawn: a model is shown as itself, never as a letter. Its place
 	# breathes until one lands (_landed).
 	if not picture.is_empty() or not model_path.is_empty():
-		BwSkeleton.cover(frame, 1, 6.0)
+		BwSkeleton.cover(frame, 6.0)
 	if not picture.is_empty():
 		_picture_into(shown, picture, func() -> void:
 			if not model_path.is_empty():
@@ -1107,7 +1160,7 @@ func _tile_skeleton(picture_size: Vector2) -> Button:
 	tile.disabled = true
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	BwSkeleton.cover(tile.find_child("Frame", true, false) as Control, -1, 6.0)
+	BwSkeleton.cover(tile.find_child("Frame", true, false) as Control, 6.0)
 	BwSkeleton.on_line(tile.find_child("NameLine", true, false) as Label, 0.7)
 	BwSkeleton.on_line(tile.find_child("FactsLine", true, false) as Label, 0.45)
 	return tile

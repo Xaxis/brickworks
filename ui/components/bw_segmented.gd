@@ -95,29 +95,60 @@ static func row_of(into: Control, choices: Array, chosen: int, most: int = 0) ->
 		flow.add_child(segment)
 		out.append(segment)
 	flow.resized.connect(_even_lines.bind(flow, most))
+	# And again when the words change with the language (Segment).
+	flow.set_meta(&"most", most)
 	return out
 
 
-## [param flow]'s segments on one line where they fit it whole (and [param
-## most] allows), else as many to a line as make the lines even, each as
-## wide as the others.
+## The one rule of a segmented choice too long for its line, everywhere
+## (uxaudit10 #9): [param flow]'s segments on one line where they all fit it
+## whole (and [param most] allows); else on even lines, the same number on
+## each, as many to a line as fit whole; else one to a line, each the line's
+## width. Never a short last line: half of three went 2 + 1, the German
+## looks' "Ziegel | Fachwerk" over a lone "Naturstein" stretched the panel's
+## width, which read as a broken control.
 static func _even_lines(flow: HFlowContainer, most: int) -> void:
+	var count: int = per_line_of(flow, most)
 	var segments: Array[Node] = flow.get_children()
-	var count: int = segments.size()
-	if count == 0 or flow.size.x <= 0.0:
+	if count == 0:
 		return
 	var gap: float = flow.get_theme_constant(&"h_separation")
-	var need: float = gap * (count - 1)
-	for segment: Control in segments:
-		need += segment.get_minimum_size().x
-	var per_line: int = count if need <= flow.size.x else ceili(count / 2.0)
-	if most > 0:
-		per_line = mini(per_line, most)
-	var each: float = 0.0 if per_line == count \
-		else floorf((flow.size.x - gap * (per_line - 1)) / per_line)
+	# Several to a line: each as wide as the others, so the line holds that
+	# many and no more. One: over half the line, so no two share one, each
+	# stretched to it (SIZE_EXPAND_FILL); never the line's whole width, which
+	# would hold the flow that wide when its room narrows.
+	var each: float = 0.0
+	if count == 1 and segments.size() > 1:
+		each = floorf(flow.size.x / 2.0) + 1.0
+	elif count < segments.size():
+		each = floorf((flow.size.x - gap * (count - 1)) / count)
 	for segment: Control in segments:
 		if segment.custom_minimum_size.x != each:
 			segment.custom_minimum_size.x = each
+
+
+## How many of [param flow]'s segments stand on a line under the rule of
+## [method _even_lines]: all of them, a whole share of them, or one; 0
+## before it has a width. Worked out from the segments' words and the
+## flow's width alone, never from how they stand now, so a pass that
+## re-lays them asks the same.
+static func per_line_of(flow: HFlowContainer, most: int = 0) -> int:
+	var segments: Array[Node] = flow.get_children()
+	var count: int = segments.size()
+	if count == 0 or flow.size.x <= 0.0:
+		return 0
+	var gap: float = flow.get_theme_constant(&"h_separation")
+	var need: float = gap * (count - 1)
+	var widest: float = 0.0
+	for segment: Control in segments:
+		need += segment.get_minimum_size().x
+		widest = maxf(widest, segment.get_minimum_size().x)
+	if need <= flow.size.x and (most <= 0 or count <= most):
+		return count
+	for per_line: int in range(mini(count - 1, most if most > 0 else count - 1), 1, -1):
+		if count % per_line == 0 and floorf((flow.size.x - gap * (per_line - 1)) / per_line) >= widest:
+			return per_line
+	return 1
 
 
 func _ready() -> void:
@@ -212,7 +243,18 @@ func _draw() -> void:
 class Segment extends Button:
 
 	func _notification(what: int) -> void:
+		# Its words in another language: its row's lines worked out again
+		# (_even_lines), as a width's change does.
+		if what == NOTIFICATION_TRANSLATION_CHANGED and is_inside_tree():
+			_relay.call_deferred()
 		if what == NOTIFICATION_ACCESSIBILITY_UPDATE:
 			var element: RID = get_accessibility_element()
 			if element.is_valid():
 				DisplayServer.accessibility_update_set_role(element, DisplayServer.ROLE_RADIO_BUTTON)
+
+	## Its row laid out again under the one rule, where it is a row of
+	## BwSegmented.row_of's.
+	func _relay() -> void:
+		var flow := get_parent() as HFlowContainer
+		if flow != null and flow.has_meta(&"most"):
+			BwSegmented._even_lines(flow, int(flow.get_meta(&"most")))

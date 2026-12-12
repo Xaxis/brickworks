@@ -1267,6 +1267,9 @@ func _tell_page_now() -> void:
 		"floor": _store.model_floor.to_meta().trim_prefix(ModelFloor.META),
 		"scenery": _store.scenery.size(),
 		"own_plate": _floor != null and _floor.has_own_plate(),
+		# Whether what is laid is what the floor says (FloorLayer.is_stale):
+		# a tab brought back stood on nothing (uxaudit10 #3, tabsfloor_flow).
+		"floor_laid": _floor != null and not _floor.is_stale(),
 		"held": _builder.held_part,
 		# The window's tabs (documents step 5, tools/web/doctabs_flow.mjs):
 		# each one's title, dot and camera, the one shown, the close question
@@ -2403,6 +2406,21 @@ func _layout_for_page(to_window: Transform2D, per_css: float) -> Dictionary:
 		var panel: Control = named[name]
 		if panel != null and panel.is_visible_in_tree():
 			panels[name] = css.call(floating_transform(panel) * panel.get_global_rect())
+	# How far right a tool panel's own controls reach while it is open: past
+	# the window's edge is a control cut off. Simulate's ran off a 1024
+	# window's right column (uxaudit10 #7; tools/web/fit_check.mjs).
+	var reach: Dictionary = {}
+	if _simulate_made != null and _simulate_made.is_visible_in_tree():
+		var furthest: float = 0.0
+		var walk: Array[Node] = [_simulate_made]
+		while not walk.is_empty():
+			var node: Node = walk.pop_back()
+			var control := node as Control
+			if control == null or not control.is_visible_in_tree():
+				continue
+			furthest = maxf(furthest, (floating_transform(control) * control.get_global_rect()).end.x)
+			walk.append_array(node.get_children())
+		reach["simulate"] = roundi((to_window * Vector2(furthest, 0.0)).x / per_css)
 	# Where the middle of the model is drawn, and parts a click should
 	# find: tools/web/centre_check.mjs checks the first is the middle of
 	# the view and clicks the others.
@@ -2414,7 +2432,7 @@ func _layout_for_page(to_window: Transform2D, per_css: float) -> Dictionary:
 		targets.append((point.call(one["at"]) as Dictionary).merged({"brick": one["brick"],
 			"part": _world.get_brick(int(one["brick"])).part_id}))
 	return {"view": css.call(cover["view"]), "samples": cover["samples"],
-		"covered": covered, "panels": panels, "columns": _columns,
+		"covered": covered, "panels": panels, "reach": reach, "columns": _columns,
 		# The second view's picture, while View, Split shows it.
 		"split": css.call(_split.picture_rect()) if _split != null and _split.is_showing() else [],
 		"centre": point.call(_camera.unproject_position(_built_bounds().get_center())),
@@ -3077,6 +3095,7 @@ func _ready() -> void:
 	# (uxaudit5 item 8).
 	if placed > 0:
 		_frame_opened()
+	_together_invite_early()
 	_mark_shown()
 
 	# Wait a frame so the deferred batch rebuild has run and the bounds are
@@ -4414,8 +4433,15 @@ func _keep_watched(watched: Dictionary) -> void:
 ## File › Share…: the panel that publishes this model as the signed-in
 ## account and hands back its link.
 func _share_wanted() -> void:
-	if _viewing.is_empty() and _built:
-		_share_panel.open()
+	if not (_viewing.is_empty() and _built):
+		return
+	# Signed out, Share is Share it: the link at once, listed nowhere, for a
+	# model with parts and no link yet (uxfixW). Signed in, the panel's form.
+	if _account != null and not _account.signed_in() and _store.share_id.is_empty() and _store.has_parts() \
+			and not _share_panel.visible and bool(_share_panel.call("guest")):
+		share_it()
+		return
+	_share_panel.open()
 
 
 ## Share it (the first build's end, the bell's offer at a model's first
@@ -4430,7 +4456,10 @@ func share_it() -> void:
 		return
 	if not _share_panel.visible:
 		_share_panel.open()
-	if _store.share_id.is_empty() and _account != null and _account.signed_in():
+	# Signed out, an unlisted link from this browser in the same press
+	# (uxfixW: SharePanel.guest); the deployment without it asks for the account.
+	if _store.share_id.is_empty() and _account != null \
+			and (_account.signed_in() or bool(_share_panel.call("guest"))):
 		_share_panel.call("publish")
 
 
@@ -4486,7 +4515,10 @@ func keep_wanted() -> bool:
 			return false
 	if not _built or not _viewing.is_empty() or _store.read_only or _store.example or _gated():
 		return false
-	if _shell == null or (_shell.first_build != null and _shell.first_build.is_running()):
+	# The guide's house is kept once it is built (its Save card, uxaudit10 #1)
+	# or the guide is left; never under the guide's hands before.
+	if _shell == null or (_shell.first_build != null and _shell.first_build.is_running()
+			and _shell.first_build.lesson != "save"):
 		return false
 	if _together_made != null and bool(_together_made.get("live")):
 		return false
@@ -8654,7 +8686,9 @@ func _show_document(view: DocView, was: DocView) -> void:
 	else:
 		_camera.put_state(view.camera)
 	# A tab brought back at the start: its work read now, the first time it
-	# is shown (documents step 5).
+	# is shown (documents step 5), and its floor laid once it has landed
+	# (uxaudit10 #3: a house brought back in its tab stood on a grey void,
+	# its model still saying BASEPLATE 32 32). A new tab lays its own (New).
 	if not view.pending.is_empty():
 		_load_journal(view, view.pending)
 	# What the panels show of the model: drawn again, its selection, its name.
@@ -9011,6 +9045,12 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		_bar._name.text = doc.store.title
 		_bar.model_named.emit(doc.store.title)
 		_bar.show_unsaved()
+		# What it stands on, as its model says, under what landed (uxaudit10
+		# #3): the floor is laid on open, New and the first show, and a tab
+		# brought back was none of those.
+		# Laid as this tab's own edit, whoever pressed what showed it.
+		if _floor != null and _floor.store == doc.store and _floor.is_stale():
+			Builder.on(Builder.Intent.new("", doc.ticket()), _lay_baseplate)
 		await get_tree().process_frame
 		if view.camera.is_empty():
 			_camera.frame(_built_bounds())
@@ -10252,6 +10292,11 @@ func _build_ui() -> void:
 	_bin.column = colours_column
 	if _frame != null:
 		_mount_selection_card()
+		# The tools' column lent to the right column now, while it is empty:
+		# lent at a tool's first open, it took Stress's, the Wall tool's and
+		# the hose tool's panels out of the tree and back with it, 40 ms of
+		# the press that opened Simulate (simopen's 50 ms limit; reds21).
+		_seat_tools()
 		_make_fold_rails()
 		# Tab along the frame in its drawn order, the arrows along its bars
 		# (toolcolumn, 12-07: no tool could be reached by keys).
@@ -15272,13 +15317,14 @@ func _show_together() -> void:
 	_show_rails()
 
 
-## Somebody in a live session with no name of their own (no profile) was
-## shown to the others as "Builder 2" or "The owner" (uxaudit7; the lead's
-## call, 12-10): asked once, in Build together's panel, "What should the
-## others call you?", and what they type saved as their profile's name by
+## Somebody who joined a live session with no name of their own (no profile)
+## was shown to the others as "Builder 2" (uxaudit7; the lead's call, 12-10):
+## asked once, in Build together's panel, "What should the others call
+## you?", and what they type saved as their profile's name by
 ## api/people.js's own save, its rules and all (_save_together_name). Never
-## for one under 13 (no profile is theirs to make), never with a name, and
-## once an account on this device: saved or "Not now". Nothing of their email
+## the session's owner, never for one under 13 (no profile is theirs to
+## make), never with a name, and once an account on this device: saved or
+## "Not now". Nothing of their email
 ## is shown or used.
 var _together_name_wanted: bool = false
 ## The session (its link) whose name was looked into: once a session, not at
@@ -15291,6 +15337,11 @@ func _check_together_name() -> void:
 		return
 	# In as a guest, by the name they typed (togetherguest): theirs already.
 	if _together != null and not (_together.get("guest") as Dictionary).is_empty():
+		return
+	# Never the session's owner (uxaudit10, the third audit to see it): the
+	# question is a guest's, in somebody else's build. The owner started it
+	# from their own studio, and the others came by the owner's invitation.
+	if _together != null and bool(_together.get("owns")):
 		return
 	var session: String = str(_together_made.get("link"))
 	if session == _together_name_for:
@@ -15459,6 +15510,9 @@ func _maybe_join_together() -> void:
 	_together_wanted = ""
 	_set_address("")
 	var trouble: String = await _together.join(secret, secret == kept)
+	# In by their account (signed in while its invitation was up as a
+	# guest's, _together_invite_early): the guest's question goes.
+	_drop_guest_invite()
 	if not trouble.is_empty():
 		_bar.say(trouble)
 		return
@@ -15519,6 +15573,7 @@ func _together_guest_ask() -> void:
 	if int(told["code"]) in [404, 410] or bool(told["off"]):
 		_together_wanted = ""
 		_set_address("")
+		_drop_guest_invite()
 		_bar.say(tr("That build has ended.") if int(told["code"]) == 410 else tr("The owner turned this link off.")
 			if bool(told["off"]) else tr("That Build together link opens nothing."))
 		return
@@ -15527,6 +15582,39 @@ func _together_guest_ask() -> void:
 	_together_dialog.set("guest_invite", {"secret": secret,
 		"words": TogetherLink.guest_words(str(told["by"]), str(told["title"]))})
 	open_together()
+
+
+## A Build together link opened (?together=): its invitation up as the studio
+## first shows, in the session's tab or its sheet, the name asked at once
+## (uxaudit10: the guest's first seconds were an empty studio, Parts open and
+## "Nothing built yet: pick a part", until the account and the invitation
+## had answered, and then the panels flipped). Its words are the plain ones
+## until the server says whose build of what (_together_guest_ask), and Join
+## the build works from the first frame: the join itself says what the link
+## no longer opens. Not for somebody signed in already, whom the join takes
+## in (_maybe_join_together).
+func _together_invite_early() -> void:
+	if _together_wanted.is_empty() or not _viewing.is_empty() or _account == null or _account.signed_in():
+		return
+	_make_together_dialog()
+	_together_guest_link = _together_wanted
+	_together_dialog.set("guest_invite", {"secret": _together_wanted, "words": TogetherLink.guest_words("", "")})
+	open_together()
+
+
+## The invitation put away, the studio theirs alone: the link opened nothing,
+## or they are in by their account.
+func _drop_guest_invite() -> void:
+	_together_guest_link = ""
+	if _together_dialog == null or (_together_dialog.get("guest_invite") as Dictionary).is_empty():
+		return
+	_together_dialog.set("guest_invite", {})
+	if _together != null and bool(_together.get("live")):
+		return
+	if Phone.on():
+		_together_dialog.close()
+	else:
+		_put_together_away()
 
 
 ## Join the build pressed with [param called] typed: in as a guest, with no
@@ -17199,6 +17287,10 @@ func _process_main(_delta: float) -> void:
 	# is not what either does, and the tool's own hint says what does
 	# (uxaudit8 #2).
 	var housing: bool = _house != null and _house.active()
+	# Nor under a Build together link's invitation (uxaudit10): what comes
+	# first there is a name, then the session's model, never a part picked.
+	var invited: bool = _together_dialog != null \
+		and not (_together_dialog.get("guest_invite") as Dictionary).is_empty()
 	# A part in hand over a bare plate: what a click does with it, the part
 	# named, as the first part's card says it (FirstPart). "Nothing built yet:
 	# pick a part" stood under "A Brick 2×4 is in your hand" (uxaudit9 #7).
@@ -17207,7 +17299,7 @@ func _process_main(_delta: float) -> void:
 			and not _hand_part().is_empty():
 		line = Outliner.hand_words(_part_said(_hand_part()), _store != null and _store.model_floor.is_plate(),
 			_phone != null or DisplayServer.is_touchscreen_available())
-	elif first_words or bare and (_model_tab_shown() or guided or housing):
+	elif first_words or bare and (_model_tab_shown() or guided or housing or invited):
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()

@@ -134,6 +134,55 @@
    ]
   },
   {
+   "id": "sharing-no-account",
+   "source": "app",
+   "signed_out": true,
+   "answers": {
+    "unlisted": {
+     "code": 201,
+     "body": {
+      "id": "DocsSprt02",
+      "url": "https://brickworks.diy/m/DocsSprt02",
+      "parts": 187,
+      "updated": false,
+      "listed": false,
+      "unlisted": true,
+      "version": 1,
+      "said": "",
+      "author": null,
+      "tested": {
+       "kept": true
+      }
+     }
+    }
+   },
+   "setup": [
+    {
+     "open": "res://models/sports_car.ldr"
+    },
+    {
+     "run": "share",
+     "after": 30
+    },
+    {
+     "until": "_share_panel.state",
+     "is": "published",
+     "frames": 3600
+    },
+    {
+     "frames": 30
+    }
+   ],
+   "crop": "@opened",
+   "pad": 0,
+   "alt": "Share signed out: the picture of the model, the line A link anyone with it can open. Not listed anywhere., the link with Copy link, See its page, List it in the gallery: sign in under it, and Update the link at the foot.",
+   "caption": "Share with no account, once the link is made.",
+   "features": [
+    "ui:share panel",
+    "api:unlisted links with no account"
+   ]
+  },
+  {
    "source": "site",
    "route": "/m/DocsSprt01",
    "viewport": [

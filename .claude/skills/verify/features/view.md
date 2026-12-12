@@ -576,8 +576,13 @@ picture the assistant is shown.
   numbers, a minifigure's name — and every key acts on the model at once.
   Escape also puts the model's name back. Owner: "When the user names a build
   (renames it), the text input never loses focus and can't control the CAD
-  controls." `handbuild_probe` ends a field each way and presses a view key;
-  `tools/web/focus_check.mjs --url=…` does the same in a browser and reads the
+  controls." `typing_probe` ends a field by Enter and by Escape,
+  `a11y_keys_probe` and `toolcolumn_probe` by Tab, and `uxfixm_keys_probe` turns
+  the view by an arrow once the keys are the model's; `typing_probe` also
+  ends the model's name by Enter, a click on the status line, Escape and Tab
+  and presses a view key the frame after, 1 looking from the front and Left
+  turning at once (handbuild_probe's until 12-11, re-homed in reds20).
+  `tools/web/focus_check.mjs --url=…` ends a field each way in a browser and reads the
   picture, so it fails on a build from before (9 failures on 2026-10-11's
   live site) and passes after. What Enter kept is what a later Escape puts
   back: a busy tab hands every key since its last frame over in one, so a name
@@ -591,9 +596,12 @@ picture the assistant is shown.
   (2026-10-16): a part's tile, a category, Make a part, Print and Stickers
   were buttons that kept the focus once clicked, and Right on the timeline
   then walked the focus round the bin instead of stepping (the CAD task
-  test's browser run). `handbuild_probe -- only=build_from_a_booklet` takes a
-  part by its tile and presses Right and Left on the timeline;
-  `focus_check` does it in a browser, reading the timeline's place.
+  test's browser run). `controls_probe` presses Right and Left on the
+  timeline; `partsdock_probe --place` takes parts by a click on their tile in
+  the parts browser, checks the tile kept no keys, then opens the timeline by
+  B and steps it by Right and Left (handbuild_probe's until 12-11, re-homed
+  in reds20; `a11y_keys_probe` checks Return on a tile); `focus_check` does
+  both in a browser, reading the timeline's place.
 - `status line`: bricks, whether it stands and what it weighs, of the model and
   not the baseplate under it (`Main._on_rebuilt` takes `ModelStore.scenery` off
   the count and the weight): it said 62 bricks and 149 g over the 61-brick
@@ -1181,7 +1189,11 @@ picture the assistant is shown.
   box, and so does the strip. Asked for by the owner ("shouldnt their be a list of
   controls with corresponding icons"). `cursor_probe` checks the panel draws
   pictures and caps and that its middle row follows the setting, and saves
-  `shots/cursors/help_dialog.png` and `strip.png` to look at.
+  `shots/cursors/help_dialog.png` and `strip.png` to look at. The strip of
+  keys over the model's foot is off at first (since 12-06) and shown by View ›
+  Panels › Key strip; `keys_probe` (reds19) chooses it from the keys under the
+  studio's frame and checks it shows, inside the window over the status line,
+  and that choosing it again hides it.
 - `keys of one's own` (`src/ui/keymap.gd`, `src/account/keymap_sync.gd`,
   APP_UX A11, 2026-10-30): every tool has a key (Shift-X Move, Shift-O Rotate,
   Shift-I Hinge, Shift-V Clone, Shift-P Paint, Shift-G Hide, Shift-Delete
@@ -2121,9 +2133,12 @@ picture the assistant is shown.
   every step was its parts shift-clicked and Shift-N after. In a model with
   no steps the parts so far are step 1; with nothing put down since, it says
   so and makes no empty step ("step 2 is done: the next part starts step
-  3"). `handbuild_probe -- only=build_from_a_booklet` presses it twice over
-  the plane's first parts, undoes and redoes it, and opens the timeline on
-  the steps it made. Each edit is one undo
+  3"). `controls_probe` presses E and undoes it, `steps_to_probe` reads the
+  number Next step says, and `uxfixm_steps_probe` the "is done" line;
+  `partsdock_probe --place` makes two steps by E from parts put down by
+  their tiles, Ctrl+Z and Ctrl+Shift+Z the second, E with nothing since
+  making none, and B opening the timeline on the two (handbuild_probe's
+  until 12-11, re-homed in reds20). Each edit is one undo
   (`restep`/`unitstep` in `Builder._apply`, `AuthorSteps.squash`: an undo
   group is applied in the order kept, so a part renumbered after a move came
   back to its middle step). The first edit of a model with no steps copies the
@@ -2150,8 +2165,9 @@ picture the assistant is shown.
   say "Shift+[" in their words (`Shell.UNDRAWN`). While the timeline is up,
   the pointer passes through the parts it has not put on yet
   (`BrickLattice.ahead`, set on every reveal): a click on the step showing
-  took the invisible part above it, and Shift-] moved that one;
-  `handbuild_probe` clicks the yellow brick under the white one to come.
+  took the invisible part above it, and Shift-] moved that one. `steps3_probe`
+  clicks gatehouse.mpd's yellow brick under the white one to come and moves
+  it by Shift-] (handbuild_probe's until 12-11, re-homed in reds20).
 - `any step in one go` (steps3, APP_UX3 gap 2): the selection into any step
   at once, as Studio's step list and Move To do, where Shift-[ and ] took 14
   presses from step 3 to 17. Under the timeline's slider a row of the steps
@@ -5026,7 +5042,7 @@ godot --headless --path . --script src/dev/step_edit_cost_probe.gd
 # steps > New step from selection, the timeline's Back, Merge with next,
 # Earlier, Delete step, a copy pasted into the step showing, and ] alone still
 # a colour. Every check passed is the pass.
-tools/probe.sh steps3_probe   # (handbuild_probe's author_steps, retired 12-11, reds18)
+tools/probe.sh steps3_probe   # (and handbuild_probe's author_steps, retired 12-11)
 # The timeline draws exactly the parts of its step, however soon after it
 # opens Next is pressed: nine 2 x 4 bricks a step each, with and without a
 # reference picture, Next a frame apart or after a wait, TIMELINE_RUNS (5)

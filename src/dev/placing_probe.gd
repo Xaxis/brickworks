@@ -14,8 +14,16 @@
 ## held over its frame, which walk180 found stood beside it or on its studs:
 ## shut in it on its hinge, and a shutter on its window. And 8841-1's
 ## axle pushed through its brick's hole by the pointer to 1 LDU past the far
-## face, and a round plate flush on a light clip's ring. Pictures in
-## shots/placing/, the rows in shots/placing/placing.json.
+## face, and a round plate flush on a light clip's ring. And (handbuild_probe's
+## until reds18, re-homed in reds19) a 1 x 1 plate aimed from a low view at an
+## overhang's underside hangs under it and goes there, never under the ground
+## from the view under the floor; and a 1 x 2 plate turned on its side, aimed
+## at a brick's side stud, has a socket on it, fits flat against the face and
+## goes there. And (reds20, handbuild's) every upright part of the CAD task's
+## three sets (5762-1's plane, 8643-1, 8841-1's balance) put across the stud
+## grid by the sockets' rule against where its file has it: more by it than
+## by the box alone, and worse for none. Pictures in shots/placing/, the rows
+## in shots/placing/placing.json.
 extends SceneTree
 
 var _failures: int = 0
@@ -76,6 +84,10 @@ func _run() -> void:
 		await _axle_through()
 	if only.is_empty() or only == "ring":
 		await _round_on_ring()
+	if only.is_empty() or only == "under":
+		await _under_an_overhang()
+	if only.is_empty() or only == "side":
+		await _onto_a_side_stud()
 	var path: String = ProjectSettings.globalize_path("res://shots/placing/placing.json")
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var file := FileAccess.open(path, FileAccess.WRITE)
@@ -350,6 +362,51 @@ func _awkward() -> void:
 			_world.get_brick(plate).transform.origin.is_equal_approx(Vector3(0, 8, 0))
 			and _world.get_brick(bracket) == null)
 	await _shot("below_the_ground")
+	_tally_by_sockets()
+
+
+## Where across the stud grid each upright part of the CAD task's three sets
+## goes, by the rule the ghost uses, against where its file has it: the
+## sockets' rule (Builder._socket_phase) must agree wherever the box's did,
+## and more (handbuild_probe's until reds18, re-homed in reds20). A first
+## version took a wedge plate's off-grid sockets at their word and put 51739
+## 2 LDU off its studs (the build flow, 2026-10-16).
+func _tally_by_sockets() -> void:
+	var by_box: int = 0
+	var by_rule: int = 0
+	var parts: int = 0
+	var worse := PackedStringArray()
+	for name: String in ["5762-1_Plane.mpd", "8643-1_Combination-with-8644.mpd", "8841-1_Balance.mpd"]:
+		var text: String = FileAccess.get_file_as_string("res://vendor/omr/files/" + name)
+		for line: String in text.split("\n"):
+			var w: PackedStringArray = line.strip_edges().split(" ", false)
+			if w.size() < 15 or w[0] != "1":
+				continue
+			var id: String = " ".join(w.slice(14)).to_lower().trim_suffix(".dat")
+			var mesh: Lbm.PartMesh = _library.mesh_for(_library.resolve(id))
+			if mesh == null:
+				continue
+			var at: Transform3D = _ldr(Array(w.slice(2, 14))) * _library.moved_by(id)
+			if absf((at.basis * Vector3.UP).y) < 0.99 or not BrickLattice.is_square_to_grid(at.basis):
+				continue
+			parts += 1
+			var box: AABB = _builder._rotated_bounds(mesh, at.basis)
+			var footprint := Vector2i(int(round(box.size.x / 20.0)), int(round(box.size.z / 20.0)))
+			var boxed: Vector3 = BrickLattice.snap_to_studs(at.origin, footprint)
+			var phase: Variant = _builder._socket_phase(_builder._takes_studs(_library.resolve(id), mesh),
+				at.basis, footprint)
+			var ruled: Vector3 = boxed if phase == null else Vector3(
+				round((at.origin.x - (phase as Vector2).x) / 20.0) * 20.0 + (phase as Vector2).x, at.origin.y,
+				round((at.origin.z - (phase as Vector2).y) / 20.0) * 20.0 + (phase as Vector2).y)
+			var box_ok: bool = absf(boxed.x - at.origin.x) < 0.6 and absf(boxed.z - at.origin.z) < 0.6
+			var rule_ok: bool = absf(ruled.x - at.origin.x) < 0.6 and absf(ruled.z - at.origin.z) < 0.6
+			by_box += 1 if box_ok else 0
+			by_rule += 1 if rule_ok else 0
+			if box_ok and not rule_ok:
+				worse.append(id)
+	_check("across the stud grid as the CAD task's three sets have them: %d of %d upright parts by " % [by_rule,
+		parts] + "the sockets' rule, %d by the box alone; worse for none (%s)" % [by_box, ", ".join(worse)],
+		parts > 100 and worse.is_empty() and by_rule > by_box)
 
 
 ## 8841-1 Balance's step 4: two Technic plates (4262) hang from an axle in
@@ -740,6 +797,146 @@ func _doors() -> void:
 		and _builder.can_place())
 	await _shot("shutter_ghost")
 	await _one("3856 shutter on its window", side, shutter, true)
+
+
+# -- under an overhang, onto a side stud -------------------------------------------
+
+
+## A 1 x 1 plate aimed at a 2 x 8 plate's underside where it overhangs a
+## brick, from a view low enough to see under it: it hangs under it, its top
+## on the underside, and a click puts it there. Then from below the floor (6,
+## From below), aimed up at the ground away from the model: never hung under
+## the ground.
+func _under_an_overhang() -> void:
+	print("")
+	print("  under an overhang")
+	_main.call("clear_model")
+	_put_at("3001", 4, Vector3(0, 24, 20))
+	_put_at("3034", 1, Vector3(0, 32, 20))
+	await _frames(3)
+	await _hold("3024")
+	await _turn_to(Basis.IDENTITY)
+	# Close to the overhang, the eye 9 up and looking up at it: under the
+	# plate's underside (24), over the floor the camera keeps above
+	# (CadCamera.floor_at), so the underside is a band of the screen, not an
+	# edge. The pointer in its middle, in under the plate's front edge.
+	_camera.frame(AABB(Vector3(40, 0, 0), Vector3(60, 40, 60)), 1.0)
+	await _look_level(Vector3(0.25, 0.0, 1.0), 9.0)
+	var aim: Vector2 = _screen(Vector3(70, 24, 20))
+	await _move(aim + Vector2(0, 1))
+	await _move(aim)
+	var aimed: bool = _builder.ghost_place() != null
+	var at: Vector3 = _builder.ghost_transform().origin
+	_check("aimed at the overhang's underside, the part hangs under it (top at %.1f, may go: %s)"
+		% [at.y, _builder.can_place()], aimed and is_equal_approx(at.y, 24.0) and _builder.can_place())
+	await _shot("under_overhang")
+	var row: Dictionary = await _aim_and_put(aim, false)
+	var made: BrickWorld.Brick = _world.get_brick(int(row.get("id", 0))) if row.get("put") != null else null
+	_check("...and a click puts it there (%s)" % row.get("put"), made != null and bool(row.get("same", false))
+		and is_equal_approx(made.transform.origin.y, 24.0))
+	# From below the floor, at open ground.
+	await _key(KEY_6)
+	await create_timer(1.5).timeout
+	await _frames(10)
+	var below: Vector2 = _screen(Vector3(200, 0, 200))
+	await _move(below + Vector2(0, 1))
+	await _move(below)
+	var ghost: Variant = _builder.ghost_place()
+	var bottom: float = (_builder.ghost_transform() * _library.mesh_for("3024").bounds).position.y
+	_check("from below the floor it never hangs under the ground (a ghost: %s, its foot at %.1f)"
+		% [ghost != null, bottom], ghost == null or not _builder.can_place() or bottom >= -0.01)
+	await _key(KEY_ESCAPE)
+	await _key(KEY_0)
+	await _frames(10)
+
+
+## A 1 x 2 plate turned in hand (T and R) until its studs face out from a
+## brick's side stud, aimed at that stud: a socket of it on the stud, room
+## for it, flat against the face, and a click puts it there.
+func _onto_a_side_stud() -> void:
+	print("")
+	print("  a plate onto a side stud")
+	_main.call("clear_model")
+	var brick_id: int = _put_at("87087", 15, Vector3(10, 24, 10))
+	await _frames(3)
+	var brick: BrickWorld.Brick = _world.get_brick(brick_id)
+	var mesh: Lbm.PartMesh = _library.mesh_for("87087")
+	var stud: Variant = null
+	var out := Vector3.ZERO
+	for connector: Lbm.Connector in mesh.connectors:
+		var axis: Vector3 = (brick.transform.basis * connector.axis).normalized()
+		if connector.kind == "stud" and absf(axis.y) < 0.1:
+			stud = brick.transform * connector.position
+			out = axis
+	_check("the brick with a stud on its side has one (%s, facing %s)" % [str(stud), out], stud != null)
+	if stud == null:
+		return
+	await _hold("3023")
+	# Looked at from the side the stud faces, level with it, as a person
+	# turns the view to reach a side stud.
+	_camera.frame(AABB(Vector3(-40, 0, -40), Vector3(100, 60, 100)), 1.0)
+	await _look_level(out + Vector3(out.z, 0.0, -out.x) * 0.25, (stud as Vector3).y + 2.0)
+	var aim: Vector2 = _screen(stud as Vector3 + out * 3.0)
+	# Turned as a person turns it, R between rounds of T, till its studs face
+	# out from the side stud and it fits there.
+	var fits: bool = false
+	var keys: int = 0
+	for _r: int in 4:
+		for _t: int in 4:
+			var facing: Vector3 = BrickLattice.basis_for(_builder.held_face, _builder.held_rotation) * Vector3.UP
+			if facing.dot(out) > 0.99:
+				await _move(aim + Vector2(0, 1))
+				await _move(aim)
+				if _builder.ghost_place() != null and _builder.can_place():
+					fits = true
+					break
+			await _key(KEY_T)
+			keys += 1
+		if fits:
+			break
+		await _key(KEY_R)
+		keys += 1
+	var placed: Transform3D = _builder.ghost_transform()
+	var plate: Lbm.PartMesh = _library.mesh_for("3023")
+	var on_stud: bool = false
+	for socket: Vector2 in plate.sockets:
+		var under: Vector3 = placed * Vector3(socket.x, plate.bounds.position.y, socket.y)
+		var off: Vector3 = under - (stud as Vector3)
+		off -= out * off.dot(out)
+		if off.length() < 0.5:
+			on_stud = true
+	_check("a plate turned on its side (%d keys), aimed at the side stud, fits there" % keys, fits)
+	_check("...with a socket on the stud", on_stud)
+	_check("...flat against the face (%.1f LDU off it)" % absf((placed * Vector3(0, plate.bounds.position.y, 0)
+		- (stud as Vector3)).dot(out)), absf((placed * Vector3(0, plate.bounds.position.y, 0)
+		- (stud as Vector3)).dot(out)) < 4.5)
+	await _shot("side_stud")
+	var row: Dictionary = await _aim_and_put(aim, false) if fits else {}
+	_check("...and a click puts it there, where its ghost stood (%s)" % row.get("put"),
+		row.get("put") != null and bool(row.get("same", false)))
+	await _key(KEY_ESCAPE)
+
+
+## The view turned to look from [param way]'s side (level across the floor),
+## tipped just so far that the eye stands [param height] over the floor, at
+## the distance and on the focus the last framing gave.
+func _look_level(way: Vector3, height: float) -> void:
+	await _frames(2)
+	var focus: Vector3 = _camera.get("_target_focus")
+	var far: float = float(_camera.get("_target_distance"))
+	var rise: float = clampf((height - focus.y) / maxf(far, 1.0), -0.99, 0.99)
+	var flat: Vector3 = Vector3(way.x, 0.0, way.z).normalized() * sqrt(1.0 - rise * rise)
+	_camera.look_from(flat + Vector3(0.0, rise, 0.0))
+	await create_timer(1.5).timeout
+	await _frames(10)
+	print("    the eye at %s, looking at %s" % [_camera.global_transform.origin, focus])
+
+
+func _put_at(part: String, colour: int, at: Vector3) -> int:
+	var where := Transform3D(Basis.IDENTITY, at)
+	var brick_id: int = _world.add_brick(part, colour, where)
+	_builder.register(brick_id, part, where)
+	return brick_id
 
 
 func _one(name: String, at: Vector2, want: Variant = null, joint: bool = false) -> int:

@@ -37,8 +37,10 @@ const CODECS_LARGE = {
 const BITRATE = 1_800_000;
 // A key frame every two seconds, so a player can start part way.
 const KEY_EVERY = 48;
-// The ground it turns on, as the app's pictures have one, and whose it is.
-const BACKDROP = ["#f6f7f9", "#dfe2e8"];
+// The ground it turns on, as the link's still picture has one (the app's
+// Picture.GROUND_TOP and GROUND_FOOT: the studio's warm light, uxfixZ), and
+// whose it is.
+const BACKDROP = ["#f4f0e9", "#dbd2c4"];
 const WORDMARK = { words: "brickworks.diy", font: '600 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   colour: "rgba(91, 97, 112, 0.7)", margin: 14 };
 

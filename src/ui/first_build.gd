@@ -36,8 +36,9 @@
 ##
 ## Skip on the card ends it in one press and it is never offered again
 ## ("first_build" in ShellPrefs: "skipped" or "done"). At the end the house is
-## the person's own model, saved under [constant MODEL_NAME] by their own
-## press of Save, and the card offers Share it beside Keep building: one press
+## the person's own model, saved under [constant MODEL_NAME] by the Save on
+## the card (or kept by that name at a pause, keep_by_name.gd, or on leaving the
+## guide), and the card offers Share it beside Keep building: one press
 ## publishes it by link (Main.share_it) and shows the link with Copy link and
 ## See its page (firstshare, 12-09: not one of 40 people had shared a model).
 ##
@@ -170,6 +171,12 @@ var _skip: Button
 ## start were at Skip, put back with the guide ([method _resume]).
 var _back: Button
 var _back_until: int = -1
+## Why the last Bring it back went ([method _end_back]): "time" (its
+## [constant BACK_MS] ran out on this clock), "pressed", "model" (another
+## model opened), "tab" (another tab shown), "begun" (Take the tour), "" for
+## none yet. A check reads it to tell its own slowness from an offer taken
+## away (first_build_flow, reds21).
+var _back_ended: String = ""
 var _skipped_undo: int = 0
 var _skipped_began: int = -1
 ## How long, ms, the card stays after Skip with Bring it back: a mis-click
@@ -190,6 +197,8 @@ var _go_on: Button
 var _keep: Button
 var _friend: Button
 var _share: Button
+## The Save card's own Save, its primary (uxaudit10 #1).
+var _save: Button
 var _ring: Ring
 var _ghost: MeshInstance3D
 var _glow: ShaderMaterial
@@ -611,6 +620,15 @@ func _ready() -> void:
 	_keep.visible = true
 	_keep.pressed.connect(func() -> void: stop("done"))
 	_callout.foot.add_child(_keep)
+	# The Save card's one press (uxaudit10 #1): it asked a stranger to find the
+	# 10 px dot on the house's tab, 500 px from the card, and 1 of 17 who put
+	# a part down in 28 days saved. Save here keeps the house as the person's
+	# own Save does, and the card turns into the end card.
+	_save = _button("Save", "Keeps your house on this device, under its name")
+	_save.name = "first_build_save"
+	_save.theme_type_variation = &"PrimaryButton"
+	_save.pressed.connect(_save_it)
+	_callout.answers.add_child(_save)
 	# Skip says what it skips, at the head's end away from the glow and never
 	# within Callout.MIN_AWAY of it. It asks once before it ends anything.
 	_skip = _button("Skip guide", "End it here. Help, Take the tour brings it back.")
@@ -652,7 +670,7 @@ func _ready() -> void:
 	# there, kept as skipped, never laid over somebody's model. One opened in
 	# a tab of its own leaves the house in its tab, waiting ([method _on_tab]).
 	shell.bar.opened.connect(func(_bricks: int) -> void:
-		_end_back()
+		_end_back(false, "model")
 		if is_running() and not _away and _shown_doc() == _doc:
 			stop("skipped"))
 	shell.bar.started_new.connect(func() -> void:
@@ -715,7 +733,7 @@ func start() -> void:
 
 
 func begin() -> void:
-	_end_back()
+	_end_back(false, "begun")
 	# Its tab closed while it waited there: ended, and begun afresh.
 	if is_running() and (_doc == null or not _doc.is_open):
 		_withdraw()
@@ -761,10 +779,11 @@ func _skipped() -> void:
 ## ended, and Bring it back, one press to the step it was at. Not the status
 ## line at the window's foot, where uxaudit5 #3 found nobody read the guide's
 ## words, nor a phone's, which holds no button: the card is the same at every
-## size. It goes at the end of its time, at a part put down, or at another
-## model or tab.
+## size. It goes at the end of its time, or at another model or tab; a part
+## put down meanwhile keeps it (uxaudit9 #10).
 func _offer_back() -> void:
 	_back_until = Time.get_ticks_msec() + BACK_MS
+	_back_ended = ""
 	_tag.text = ""
 	# No step and no Skip: the head's empty row goes, the words at the top.
 	_callout.head.visible = false
@@ -797,12 +816,14 @@ func asking() -> bool:
 	return _asking_at >= 0 and _asking_at == _at and Time.get_ticks_msec() - _asked_ms < ASK_MS
 
 
-## The card's foot: the end's answers ("end"), Bring it back ("back"), Skip's
-## question ("ask"), or nothing ("").
+## The card's foot: the end's answers ("end"), the Save card's Save ("save"),
+## Bring it back ("back"), Skip's question ("ask"), or nothing ("").
 func _answers(mode: String) -> void:
 	for button: Button in [_friend, _share, _keep]:
 		if button.visible != (mode == "end"):
 			button.visible = mode == "end"
+	if _save.visible != (mode == "save"):
+		_save.visible = mode == "save"
 	if _back.visible != (mode == "back"):
 		_back.visible = mode == "back"
 	for button: Button in [_end_guide, _go_on]:
@@ -815,11 +836,12 @@ func _answers(mode: String) -> void:
 ## Bring it back put away, and the card with it. [param said]: its time ran
 ## out, and the status line says the way back for a while after
 ## (uxaudit9 #10: nothing on screen said the guide had ended, or how to get
-## it back).
-func _end_back(said: bool = false) -> void:
+## it back). [param why]: what took it ([member _back_ended]).
+func _end_back(said: bool = false, why: String = "") -> void:
 	if _back_until < 0:
 		return
 	_back_until = -1
+	_back_ended = why
 	_callout.head.visible = true
 	_answers("")
 	if not is_running():
@@ -834,7 +856,7 @@ func _end_back(said: bool = false) -> void:
 func _resume() -> void:
 	if _back_until < 0:
 		return
-	_end_back()
+	_end_back(false, "pressed")
 	if is_running() or _doc == null or not _doc.is_open or _shown_doc() != _doc:
 		return
 	ShellPrefs.put("first_build", "")
@@ -844,6 +866,21 @@ func _resume() -> void:
 		began_ms = _skipped_began
 	_step()
 	_follow()
+
+
+## Save, on the Save card: the person's own Save of the house, under its name
+## (numbered where a saved model has it: never a question over the card), and
+## the card is the end card at the next look ([method _step]: saved, nothing
+## unsaved).
+func _save_it() -> void:
+	if _at != HOUSE.size() or shell.bar == null:
+		return
+	var name: String = ModelStore.free_name(shell.store.title) if not shell.store.has_own_file() \
+		else shell.store.title
+	if await shell.bar.call("save_named", name):
+		_saved = true
+		_step()
+		_follow()
 
 
 ## Share it, at the end: the card put away as done, and the house shared
@@ -1011,8 +1048,12 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 		"words": _words.text if drawn or backing else "", "away": _away, "kept": str(ShellPrefs.value("first_build")),
 		"glow": on_page.call(_glow_box) if drawn and _ghost.visible else {},
 		"card": on_page.call(_callout.drawn_rect()) if (drawn or backing) and _callout.visible else {},
-		# After Skip: the card's Bring it back is up.
+		# After Skip: the card's Bring it back is up, for this many ms more on
+		# the app's clock, and why the last one went (_back_ended): a check
+		# on a busy box tells its own lateness ("time") from an offer taken.
 		"back": backing,
+		"back_left": maxi(_back_until - Time.get_ticks_msec(), 0) if backing else 0,
+		"back_ended": _back_ended,
 		# Skip pressed: its question is up, the guide going on under it.
 		"asking": drawn and asking(),
 		# The turn lesson: the part in hand, {drawn, on_glow, turns_left, box
@@ -1053,7 +1094,7 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
 			["first_build_share", _share], ["first_build_back", _back], ["first_build_end", _end_guide],
-			["first_build_go_on", _go_on]]:
+			["first_build_go_on", _go_on], ["first_build_save", _save]]:
 		var button: Button = named[1]
 		# Skip stood down where it cannot keep from the glow is not there.
 		if button.is_visible_in_tree() and (button != _skip or _callout.held_up):
@@ -1272,7 +1313,8 @@ func _process(_delta: float) -> void:
 			_place_card(false)
 			return
 		# Its time out on its own tab: the line says the way back after.
-		_end_back(_back_until >= 0 and _shown_doc() == _doc)
+		_end_back(_back_until >= 0 and _shown_doc() == _doc,
+			"time" if Time.get_ticks_msec() >= _back_until else "tab")
 		set_process(false)
 		return
 	if _at < HOUSE.size():
@@ -1478,7 +1520,7 @@ func _follow() -> void:
 		_tag.text = tag
 	if _words.text != words:
 		_words.text = words
-	_answers("end" if ending else ("ask" if asked else ""))
+	_answers("end" if ending else ("ask" if asked else ("save" if lesson == "save" else "")))
 	if _skip.visible == (ending or asked):
 		_skip.visible = not (ending or asked)
 	# The ghost of the step, in its colour, where it goes.
@@ -1625,16 +1667,12 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 			return atr("Not there: tap the glowing brick.") if touch \
 				else atr("Not there: put it on the glowing brick.")
 		"save":
-			var save: String = _named("save")
-			if phone_full:
-				# More, then its Save tile (_target).
-				return atr("Every part is in. Save your house: tap %s, then %s.") % [atr(Commands.MORE), save]
+			# Its Save is on the card, the card's primary (uxaudit10 #1): the
+			# words say what it does, and a desk's key beside it.
 			var save_key: String = Keymap.written("save")
-			if touch:
-				return atr("Every part is in. Save your house: tap %s.") % save
-			if save_key.is_empty():
-				return atr("Every part is in. Save your house: click the dot on its tab.")
-			return atr("Every part is in. Save your house: click the dot on its tab, or press %s.") % save_key
+			if touch or phone_full or save_key.is_empty():
+				return atr("Every part is in. Save keeps your house as yours.")
+			return atr("Every part is in. Save keeps your house as yours (or press %s).") % save_key
 	return ""
 
 
@@ -1846,17 +1884,8 @@ func _target(said: String, part: String, colour: int) -> Control:
 			if phone != null and simple == null:
 				return named.get("phone_undo")
 			return named.get("tool_undo", named.get("simple_undo"))
-		"save":
-			if phone != null and simple == null:
-				# More, then its Save tile; back to its grid from a feature.
-				if not named.has("phone_sheet_more"):
-					return named.get("phone_more")
-				var tile: Control = named.get("phone_quick_save")
-				if tile != null and tile.is_visible_in_tree():
-					return tile
-				return named.get("phone_sheet_more_back", named.get("phone_more"))
-			return named.get("save", named.get("simple_save"))
-	# The end rings nothing: its Share it is on the card, the one primary.
+	# Save and the end ring nothing: Save, and Share it, are on the card, its
+	# one primary (uxaudit10 #1: the dot on the tab was 500 px away).
 	return null
 
 

@@ -42,10 +42,10 @@ var kind: Kind = Kind.BLOCK
 ## A LINE's or BLOCK's share of its width: a line of words rarely runs it all.
 var share: float = 1.0
 ## Its corners; -1 for the kind's own (a line's half its height, a block's r1).
+## Light or dark as the app is (BwTheme.dark): the welcome's card, the one
+## surface that was dark in both, follows the theme since themefaces, and a
+## bone it still asked dark for stood dark on light's card (reds21).
 var radius: float = -1.0
-## Light or dark: -1 as the app is (BwTheme.dark), 1 dark, 0 light, for a
-## surface that is dark in both (the welcome's card).
-var dark: int = -1
 
 
 ## A block [param tall] units high (and [param wide], or the width it is
@@ -70,14 +70,13 @@ static func disc(across: float) -> BwSkeleton:
 ## [param label], made by the surface's own builder in the words' size and
 ## role, as a line of words still to come: one line tall, exactly as the
 ## words will be, its bone [param of] its width in the line's middle.
-static func on_line(label: Label, of: float = 0.7, is_dark: int = -1) -> Label:
+static func on_line(label: Label, of: float = 0.7) -> Label:
 	label.text = " "
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bone := BwSkeleton.new()
 	bone.kind = Kind.LINE
 	bone.share = of
-	bone.dark = is_dark
 	bone.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.add_child(bone)
 	return label
@@ -86,7 +85,7 @@ static func on_line(label: Label, of: float = 0.7, is_dark: int = -1) -> Label:
 ## [param label] as lines of words still to come, one for each of
 ## [param shares] (each its share of the width): as tall as that many lines
 ## of its words, a paragraph's place.
-static func on_lines(label: Label, shares: Array, is_dark: int = -1) -> Label:
+static func on_lines(label: Label, shares: Array) -> Label:
 	var n: int = maxi(shares.size(), 1)
 	label.text = " \n".repeat(n - 1) + " "
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -95,7 +94,6 @@ static func on_lines(label: Label, shares: Array, is_dark: int = -1) -> Label:
 		var bone := BwSkeleton.new()
 		bone.kind = Kind.LINE
 		bone.share = float(shares[i]) if i < shares.size() else 0.7
-		bone.dark = is_dark
 		bone.anchor_left = 0.0
 		bone.anchor_right = 1.0
 		bone.anchor_top = float(i) / n
@@ -116,11 +114,10 @@ static func hold(box: Control, from_skeleton: bool) -> void:
 
 ## [param place] (a picture's frame, a preview's card) breathing as a block
 ## the whole of it, until [method clear].
-static func cover(place: Control, is_dark: int = -1, corner: float = -1.0) -> BwSkeleton:
+static func cover(place: Control, corner: float = -1.0) -> BwSkeleton:
 	clear(place)
 	var bone := BwSkeleton.new()
 	bone.name = "Bone"
-	bone.dark = is_dark
 	bone.radius = corner
 	bone.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	place.add_child(bone)
@@ -181,7 +178,7 @@ func retheme() -> void:
 
 
 func _draw() -> void:
-	var colour: Color = BwTokens.colour("bone", BwTheme.dark if dark < 0 else dark == 1)
+	var colour: Color = BwTokens.colour("bone", BwTheme.dark)
 	var room := Rect2(Vector2.ZERO, size)
 	match kind:
 		Kind.ROUND:

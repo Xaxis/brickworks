@@ -44,6 +44,7 @@ import {
   _resetJwksCachesForTests, bondMeets, checkOcToken, connectClaimLink, connectDelete, connectProvision, exchangeNativeCode,
   integratorRevocationCheck, matchMergedUser, mergedHandles,
 } from "./_orangecheck.js";
+import { mailable } from "./_unlisted.js";
 
 export { audiences, nativeOffered, ocConfigured };
 
@@ -690,7 +691,8 @@ export const AFTER = "If this was not you, sign in to Brickworks with an emailed
 export async function tell(email, subject, text) {
   if (/@resend\.dev$/i.test(email)) return "dry";
   const key = process.env.RESEND_API_KEY;
-  if (!key || !email || madeUp(email)) return "failed";
+  // Never the account that holds the links made with no account (api/_unlisted.js).
+  if (!key || !email || madeUp(email) || mailable([email]).length === 0) return "failed";
   try {
     // In the site's one template (api/_mail_template.js), its words as
     // they were written, a paragraph each.

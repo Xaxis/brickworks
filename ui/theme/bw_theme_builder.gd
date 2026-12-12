@@ -122,6 +122,10 @@ const HELPERS: Dictionary = {
 	# A document tab's ×, inside the tab: the scale's 24 (lookrules; as an
 	# IconButton it was 32 and stood the app bar 46, past its 44).
 	"TabClose": "Button",
+	# A drop-down of colours and a button keyed by a colour: their pictures
+	# untinted (ColourFace.MARK).
+	"ColourOption": "OptionButton",
+	"ColourButton": "Button",
 	"TooltipText": "Label",
 	"StatusText": "Label",
 	"ToolGroupLabel": "Label",
@@ -1093,6 +1097,16 @@ func _fields() -> void:
 	for item: String in theme.get_color_list("FieldOption"):
 		theme.set_color(item, "OptionButton", theme.get_color(item, "FieldOption"))
 	theme.set_constant("modulate_arrow", "OptionButton", 1)
+	# A drop-down of colours (My collection's loose parts, Find and replace,
+	# Brickify's one colour) and a button keyed by a colour (a check's rows):
+	# their pictures the colours themselves (ColourFace.MARK), so drawn as
+	# they are. In the words' ink, the light theme drew "Red" beside a square
+	# of RGB 12, 0, 0 (uxaudit10 #8). The rest of each is its control's.
+	for type: String in ["ColourOption", "ColourButton"]:
+		for item: String in ["icon_normal_color", "icon_hover_color", "icon_focus_color", "icon_pressed_color",
+				"icon_hover_pressed_color"]:
+			theme.set_color(item, type, Color.WHITE)
+		theme.set_color("icon_disabled_color", type, Color(1, 1, 1, 0.4))
 	for type: String in ["TextEdit"]:
 		theme.set_stylebox("normal", type, theme.get_stylebox("normal", "Field"))
 		theme.set_stylebox("focus", type, theme.get_stylebox("focus", "Field"))
