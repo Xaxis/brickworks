@@ -649,11 +649,18 @@ async function recipient(side) {
     if (phone) await yellow.tap().catch(() => {});
     else await yellow.click().catch(() => {});
     await again.waitForURL(/\/app\?/, { timeout: 60000 }).catch(() => {});
-    const reopened = await until(again, () => {
+    // Read once their copy is open: the copy is known (copied.made) a moment before its file has opened in place
+    // of the working model the studio brought back, so the title is waited for too (60 s more), and read as is then.
+    const seen = () => {
       const s = window.brickworksShare || {};
       return s.copied && s.copied.made && (window.brickworksState || {}).bricks > 0 ? { made: s.copied.made, title: s.title,
         said: (window.brickworksState || {}).said || "" } : null;
-    }, 300);
+    };
+    let reopened = await until(again, seen, 300);
+    if (reopened) {
+      await until(again, () => { const s = window.brickworksShare || {}; return Boolean(s.title) && s.title === s.copied?.made; }, 60);
+      reopened = (await again.evaluate(seen).catch(() => null)) || reopened;
+    }
     r.steps.back.opened = reopened;
     await again.waitForTimeout(1500);
     await shot(again, "back-their-version");
