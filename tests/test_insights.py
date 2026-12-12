@@ -601,6 +601,49 @@ def test_a_sign_in_and_a_sign_up_in_the_studio_are_counted_and_kept() -> None:
                      (ROOT / "web/account.js").read_text())
 
 
+def test_a_links_copy_is_counted_step_by_step_from_the_page_to_its_share() -> None:
+    # loop2: nothing told a link's recipient from anybody else in the studio, so the funnel could not read
+    # link -> copy -> changed -> kept -> shared. The studio pushes each step's name to window.brickworksActs
+    # (an event dispatched before the counter loaded was heard by nobody, and the copy is made in the studio's
+    # first seconds); Make your own version pressed before the page's counter loaded is carried to the studio's.
+    account = (ROOT / "src/account/account.gd").read_text()
+    told = re.search(r'static func tell_act\(act: String\) -> void:\n(?:\t.*\n)*?\t\tJavaScriptBridge\.eval\("((?:[^"\\]|\\.)*)" '
+                     r'% JSON\.stringify\(act\), true\)', account)
+    assert told, "tell_act no longer pushes the act on the page"
+    template = json.loads(f'"{told.group(1)}"')
+    main = (ROOT / "src/main.gd").read_text()
+    names = dict(re.findall(r'^const (COPY_(?:OPENED|CHANGED|KEPT)) := "([^"]+)"$', main, re.M))
+    names.update(re.findall(r'^const (COPY_SHARED) := "([^"]+)"$', (ROOT / "src/ui/share_panel.gd").read_text(), re.M))
+    assert names == {"COPY_OPENED": "studio.copy_opened", "COPY_CHANGED": "studio.copy_changed",
+                     "COPY_KEPT": "studio.copy_kept", "COPY_SHARED": "studio.copy_shared"}, names
+    # Told where each happens: the copy made or opened again, its first change, a save after it, a publish.
+    assert re.search(r"func _copy_is_theirs\(kept: String\) -> void:\n(\t.*\n)*?\tAccount\.tell_act\(COPY_OPENED\)", main)
+    assert re.search(r"if not _copy_changed and _on_copy\(\):\n\t\t_copy_changed = true\n\t\tAccount\.tell_act\(COPY_CHANGED\)", main)
+    assert re.search(r"if _copy_changed and _on_copy\(\):\n\t\t\tAccount\.tell_act\(COPY_KEPT\)", main)
+    said = [template.replace("%s", json.dumps(names[name])) for name in ("COPY_OPENED", "COPY_CHANGED", "COPY_KEPT", "COPY_SHARED")]
+    done = subprocess.run(["node", "tests/fixtures/insights/copy_acts_check.mjs", *said], cwd=ROOT, capture_output=True,
+                          text=True, timeout=60, stdin=subprocess.DEVNULL)
+    assert done.returncode == 0, done.stderr[-3000:]
+    got = json.loads(done.stdout.strip().splitlines()[-1])
+    # Each once, the keep said twice counted once, a made-up name never; the carried press as the site's.
+    assert got["acts"] == ["site:model.make_own:1", "studio:studio.copy_changed:1", "studio:studio.copy_kept:1",
+                           "studio:studio.copy_opened:1", "studio:studio.copy_shared:1"], got
+    assert got["carried"] is None, got
+    # And kept by the server: the studio's on its surface, the press on the site's; a made-up act dropped.
+    script = ("const m = await import(process.argv[1] + '/api/_analytics.js'); const sets = await m.namesKnown();"
+              "const [surface, ...rest] = process.argv.slice(2);"
+              "console.log(JSON.stringify(rest.filter((n) => !m.nameKnown(sets, surface, 'act', n))))")
+    for surface, asked, dropped in (("studio", [*names.values(), "studio.made_up"], ["studio.made_up"]),
+                                    ("site", ["model.make_own", "studio.made_up"], ["studio.made_up"])):
+        done = subprocess.run(["node", "--input-type=module", "-e", script, str(ROOT), surface, *asked],
+                              capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        assert done.returncode == 0, done.stderr
+        assert json.loads(done.stdout) == dropped, (surface, done.stdout)
+    # The page says the press itself, or carries it when its counter has not loaded.
+    page = (ROOT / "web/model-page.js").read_text()
+    assert 'push("model.make_own")' in page and 'sessionStorage.setItem("brickworks.acts.carried", "model.make_own")' in page
+
+
 def test_a_field_sent_false_or_null_is_taken_as_absent() -> None:
     if _api() is None:
         return

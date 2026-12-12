@@ -22,7 +22,9 @@
 //   3. Skip ("Skip guide") 80 px or more from the glow at every part (FirstBuild.Callout.MIN_AWAY);
 //   4. Skip pressed: ended in one press, kept as skipped, the card saying so with Bring it back for 10 s
 //      (FirstBuild._offer_back); Bring it back pressed: the guide again at the part it was at; that part put
-//      down on its glow, and within 10 s the card says the next part (uxaudit9 #1);
+//      down on its glow, and within 10 s the card says the next part (uxaudit9 #1). The 10 s are the app's
+//      (state.guide.back_left, back_ended): an offer whose time ran out on its clock before a busy box's
+//      click landed is said, not failed; one taken by anything else fails;
 //   5. pictures of each step in --out.
 // --walk (1024 x 768, light): before the checks, the presses uxaudit8's walk made to put part 1 down, round a
 // point 130 px left of Skip (110 px left, then right, then under...). Which press did what is said, and
@@ -226,22 +228,43 @@ for (const spec of SIZES) {
       asked.asking && asked.step === at && /^End the guide\?/.test(asked.words || "")
       && Boolean(named.first_build_end) && Boolean(named.first_build_go_on), JSON.stringify(asked));
     await v.shot("skip_asks");
+    // Bring it back is up for 10 s on the app's clock (FirstBuild.BACK_MS), and the app says why it went
+    // (state.guide.back_ended): everything from End guide to the press of Bring it back is done inside that
+    // while, its pictures only where the app's clock leaves room for them, and an offer gone because its 10 s
+    // ran out on the app's clock while this busy box was still on its way ("time") is said, not failed. An
+    // offer gone for anything else (the part, a model, a tab) fails as it always did. rel-m456 (load 78) and
+    // uxaudit10 (load 77) failed "Bring it back on the card after Skip" on two pictures and five seconds of
+    // waiting for a telling between the part and the press.
+    const late = (g) => !g.back && g.back_ended === "time";
+    const lateWords = () => `its 10 s ran out on the app's clock first, at load ${loadavg()[0].toFixed(0)} on ${cpus().length} cores`;
     await v.press("first_build_end", 5);
-    const ended = await v.until(v.guide, (g) => g.step === 0 && g.back, 10) || await v.guide();
-    check(`${tag}: End guide ends it, kept as skipped, the card saying so with Bring it back ("${ended.words}")`,
-      ended.step === 0 && ended.kept === "skipped" && ended.back && /guide ended here/i.test(ended.words || ""),
+    const ended = await v.until(v.guide, (g) => g.step === 0 && (g.back || late(g)), 10) || await v.guide();
+    check(`${tag}: End guide ends it, kept as skipped, the card saying so with Bring it back ("${ended.words}")`
+      + (late(ended) ? ` (${lateWords()})` : ""),
+      ended.step === 0 && ended.kept === "skipped" && (late(ended) || (ended.back && /guide ended here/i.test(ended.words || ""))),
       JSON.stringify(ended));
-    await v.shot("skipped");
+    if (ended.back_left > 7000) await v.shot("skipped");
     // The click the hand was about to make, where the glow was: the part goes down, and Bring it back stays.
     const b0 = (await v.state()).bricks || 0;
-    if (aimed && aimed.glow && aimed.glow.w > 0) await v.pressAt({ x: aimed.glow.x, y: aimed.glow.y });
-    const put = await v.until(v.state, (s) => (s.bricks || 0) > b0, 10);
+    if (ended.back && aimed && aimed.glow && aimed.glow.w > 0) await v.pressAt({ x: aimed.glow.x, y: aimed.glow.y });
+    const put = ended.back ? await v.until(v.state, (s) => (s.bricks || 0) > b0, 10) : null;
     const still = await v.guide();
-    check(`${tag}: a part put down after End guide (${b0} -> ${put ? put.bricks : b0} parts): Bring it back still on the card`,
-      Boolean(put) && still.back === true, JSON.stringify(still));
-    await v.shot("part_after_skip");
-    if (await v.press("first_build_back", 5)) {
-      const again = await v.until(v.guide, (g) => g.step >= at && g.glow && g.glow.w > 0, 10) || await v.guide();
+    // Pressed at once, where the controls told it last: no telling waited for while the offer runs.
+    const backAt = still.back ? ((await v.controls()).first_build_back || null) : null;
+    if (backAt) await v.pressAt(backAt);
+    if (ended.back) {
+      check(`${tag}: a part put down after End guide (${b0} -> ${put ? put.bricks : b0} parts): Bring it back still on the card`
+        + (late(still) ? ` (${lateWords()}: the part did not take it)` : ""),
+        Boolean(put) && (still.back === true || late(still)), JSON.stringify(still));
+    }
+    const again = backAt ? await v.until(v.guide, (g) => g.step >= at && g.glow && g.glow.w > 0, 10) : null;
+    const after = again || await v.guide();
+    // Pressed with 5 s or more of it left on the app's clock, the click landed inside it: an offer that then ran
+    // out was missed, not late, and fails.
+    const roomy = Boolean(backAt) && still.back_left >= 5000;
+    if (!again && !roomy && (late(ended) || late(still) || late(after))) {
+      console.log(`  --    ${tag}: Bring it back not judged: ${lateWords()} (ended "${after.back_ended}")`);
+    } else if (again) {
       check(`${tag}: Bring it back: the guide again (part ${again.step}, was ${at}) with its glow, kept "${again.kept}"`,
         again.step >= at && again.kept === "" && again.glow && again.glow.w > 0, JSON.stringify(again));
       await v.shot("brought_back");
@@ -264,7 +287,8 @@ for (const spec of SIZES) {
         + `${NEXT_S} s the card says Part ${again.step + 1} of 8 (${((Date.now() - began) / 1000).toFixed(1)} s: step ${now.step}, "${now.words}", `
         + `kept "${now.kept}")`, Boolean(next), JSON.stringify(now));
       await v.shot("after_back_next_part");
-    } else check(`${tag}: Bring it back on the card after Skip`, false);
+    } else check(`${tag}: Bring it back on the card after Skip (${backAt ? "pressed, the guide not back" : "not on the card"}; `
+      + `the app says it went: "${after.back_ended || "nothing said"}")`, false, JSON.stringify(after));
   }
   await v.context.close().catch(() => {});
 }

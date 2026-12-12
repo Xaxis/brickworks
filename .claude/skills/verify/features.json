@@ -3861,6 +3861,14 @@
       "tests": []
     },
     {
+      "id": "cli:recipient browser flow",
+      "kind": "cli",
+      "entry": "tools/web/recipient_flow.mjs",
+      "reach": "heavy bash tools/web/recipient_run.sh PORT OUT [--sides=desk,phone] [--before]   (with .env sourced; a local relay of build/web whose links' account is a resend.dev throwaway: a stranger's link made with no account, its unfurl, the model page turning with Make your own version its one yellow, the copy in the studio, a part recoloured, kept at the pause, their own link; presses, seconds and the counter's acts model.make_own and studio.copy_opened/changed/kept/shared)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:redraw check",
       "kind": "cli",
       "entry": "tools/web/redraw_check.mjs",

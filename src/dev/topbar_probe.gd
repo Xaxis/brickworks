@@ -22,7 +22,10 @@
 ##   cut     a name wider than its room drawn cut with "…" and whole in the
 ##           field's tooltip; a name that fits drawn whole
 ## and the bar is pictured, cropped to it, as DIR/topbar_<W>_<dark|light>.png
-## (the long name). Exits 1 on any FAIL.
+## (the long name). On a phone, then, signed out (Sign in on the bar) and in,
+## in en, de, fr and es, with changes not saved, and with Share grown in
+## place, the window unchanged: every control inside it (reds21). By hand at
+## PROBE_SIZE=360x780 too. Exits 1 on any FAIL.
 extends SceneTree
 
 const AppHeader := preload("res://src/ui/app_header.gd")
@@ -120,9 +123,66 @@ func _run() -> void:
 			_read(name, dark)
 			if name == LONG:
 				await _picture(dark)
+	if _is_phone:
+		await _accounts()
 	print("")
 	print("topbar_probe: %d FAIL" % _failed)
 	quit(1 if _failed > 0 else 0)
+
+
+## Signed out (Sign in on the bar, as a guest on a deployment with accounts has
+## it) and signed in, in each language, with changes not saved (the dot):
+## every control inside the window, with the long name; then Share grown in
+## place, the window as it was (reds21: uxfixY's Welcome back found Share 3
+## points past a 390 screen's edge, the bar shared only when the window or a
+## fold changed).
+func _accounts() -> void:
+	var account: Account = _main.get("_account")
+	_main.set("_start_decided", true)
+	BwTheme.set_dark(self, true)
+	await _frames(10)
+	for lang: String in ["en", "de", "fr", "es"]:
+		Language.choose(lang)
+		await _frames(10)
+		for signed: bool in [false, true]:
+			if signed:
+				account.email = "topbar-probe@example.com"
+				account._access = "probe.signed.in"
+				account._expires_at = Time.get_unix_time_from_system() + 3600.0
+				account.state = Account.State.SIGNED_IN
+			else:
+				account.email = ""
+				account._access = ""
+				account.state = Account.State.SIGNED_OUT
+			account.changed.emit()
+			await _frames(5)
+			# Main shows Sign in to a guest of a deployment with accounts; the
+			# checks' port 9 is none, so it is shown as it would be there.
+			_phone.call("show_sign_in", not signed)
+			# Changes not saved: the name's dot on the bar too.
+			_main.call("_on_model_edited")
+			await _named(LONG)
+			await _frames(10)
+			_read(LONG, true, ", %s, signed %s, not saved" % [lang, "in" if signed else "out"])
+	Language.choose("en")
+	account.email = ""
+	account._access = ""
+	account.state = Account.State.SIGNED_OUT
+	account.changed.emit()
+	_phone.call("show_tabs", 1)
+	await _frames(5)
+	# A control of the bar grown in place, the window unchanged (words measured
+	# only once drawn, a face come later): the bar shared again for it, as the
+	# switch's words always were. Share wider by its words' size, then back.
+	var share: Button = (_phone.call("controls_by_name") as Dictionary).get("phone_share") as Button
+	if share != null:
+		var was: int = share.get_theme_font_size(&"font_size")
+		share.add_theme_font_size_override(&"font_size", roundi(was * 1.4))
+		await _frames(10)
+		_read(LONG, true, ", Share's words grown in place")
+		share.add_theme_font_size_override(&"font_size", was)
+		await _frames(10)
+		_read(LONG, true, ", Share's words back")
 
 
 ## Units to the point now (the browser's scale, as the bars are laid out).
@@ -146,8 +206,8 @@ func _row() -> Container:
 	return _bar.brand.get_parent() as Container
 
 
-func _read(name: String, dark: bool) -> void:
-	var said: String = "%d %s, %d letters" % [_size.x, "dark" if dark else "light", name.length()]
+func _read(name: String, dark: bool, case: String = "") -> void:
+	var said: String = "%d %s, %d letters%s" % [_size.x, "dark" if dark else "light", name.length(), case]
 	var room: Rect2 = root.get_visible_rect()
 	var row: Container = _row()
 	var least: float = Phone.TARGET - 0.5

@@ -68,6 +68,7 @@ declare -A CMD=(
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: studio_ahead_flow.mjs. Its model page is the stand-in's (design_stand_in.mjs) and its /app a placed page made up to count the engine's files asked (prestart); homefeed carries the home's on previews.
   # local only: tabsfloor_flow.mjs. Two document tabs of a local export, reloaded (uxfixW #3); tools/web/unlisted_run.sh runs it with share_flow --signed-out, whose tables are held in a local relay until supabase/unlisted_links.sql is applied, its console owner a resend.dev throwaway (MASTER_EMAIL).
+  # local only: recipient_flow.mjs. A stranger's link made with no account and a recipient's own version shared back: only over a local relay whose links' account is a resend.dev throwaway (tools/web/recipient_run.sh, loop2), as unlisted_run.sh; on a preview both links would be production's links account's; share_flow, model_page and firstminute carry the page and the copy there.
   # local only: latecode_flow.mjs. It holds a local export's line to 2 Mbps with the browser's own throttling so the late code (index.code.bin) is still coming at the Welcome; a preview's CDN answers in its own time (speed1).
   # local only: mail_desk_flow.mjs. Only over a local relay holding announcements and supabase/mail_desk.sql (--hold=announce) with MASTER_EMAIL a resend.dev throwaway: a preview's console is the owner's own (mailer1); announce on previews keeps the Write tab's own checks.
   # local only: weekly_flow.mjs. Only over a local relay holding announcements with supabase/weekly.sql (--hold=announce), MASTER_EMAIL a resend.dev throwaway and the relay's own made-up CRON_SECRET: it runs the Monday cron and presses Send, which a preview shares with live; tests/test_weekly.py holds the same on every merge.
@@ -1226,7 +1227,7 @@ run() {
   env $gap "${wait_env[@]}" "$H" $solo "${lock[@]}" timeout "$limit" node ${CMD[$name]} > "$S/${TAG}_$name.log" 2>&1
   local code=$?
   if [ "$code" = 124 ]; then
-    echo "$name exit=124 fails=$(( $(grep -c 'FAIL' "$S/${TAG}_$name.log") + 1 )) $(( $(date +%s) - t0 ))s :: FAIL stopped at its bound of ${limit}s: $(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-160)" >> "$S/$TAG.out"
+    echo "$name exit=124 fails=$(( $(grep -cE '^[[:space:]]*FAIL\b' "$S/${TAG}_$name.log") + 1 )) $(( $(date +%s) - t0 ))s :: FAIL stopped at its bound of ${limit}s: $(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-160)" >> "$S/$TAG.out"
     return
   fi
   # heavy --solo says the load it began at, after how long, and beside what.
@@ -1251,7 +1252,10 @@ run() {
   # non-zero with no FAIL line, proved nothing (said=0), never ran to its
   # end, printed a script error or ran out of disk. "exit=1 fails=0" was
   # read as 0 FAIL by a reader of fails= alone (12-07).
-  local fails; fails=$(grep -c 'FAIL' "$S/${TAG}_$name.log")
+  # Only a check's own FAIL lines count, never its summary: first_build_flow
+  # ends a pass with "first_build_flow: 0 FAIL", which a bare grep -c 'FAIL'
+  # counted as one, so a passing first_build held rel-m456 and rel-m458 (12-11).
+  local fails; fails=$(grep -cE '^[[:space:]]*FAIL\b' "$S/${TAG}_$name.log")
   if [ "$fails" = 0 ] && { [ "$code" != 0 ] || [ "$said" = 0 ] \
       || grep -qE 'NEVER RAN|printed a script error|Errno 28|No space left on device' "$S/${TAG}_$name.log"; }; then
     fails=1
