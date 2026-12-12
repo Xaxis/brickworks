@@ -196,7 +196,10 @@ for (const way of WAYS) {
     await framesDrawn(page, 3);
     // Simple chosen as a person chooses it: the top bar's Simple | Full, Simple pressed where it is drawn
     // (AppHeader.controls_switch, named controls_simple on a desk and on a phone), never the page's own hook.
-    const switched = await press("controls_simple", 60);
+    // A phone's or a tablet's bar keeps the switch only where it leaves the name its room; otherwise Simple is
+    // a tile of More (PhoneShell._share_top, _fill_tiles: phone_tile_simple_mode).
+    let switched = await press("controls_simple", way.touch ? 15 : 60);
+    if (!switched && way.touch && await press("phone_more", 30)) switched = await press("phone_tile_simple_mode", 30);
     const simple = await until(async () => (await state()).controls === "simple" && (await state()), 60);
     check(`Simple chosen by its switch on the top bar (pressed ${switched}), the model kept (${simple ? simple.bricks : 0} parts)`,
       switched && Boolean(simple && simple.bricks > 100));
