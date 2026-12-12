@@ -11324,8 +11324,10 @@ visit's Show the assistant waits for another visit while `_copying`.
   tab of the visit are not asked, a later visit (the × aged 31 minutes, a
   new tab) asks once more on a model's page, a second × is the last; Yes is
   kept and the strip goes. On New York's clock no strip and no room. A
-  model's picture kept 10 s on, no `.view3d` by itself, View in 3D on it,
-  and pressed the 3D ready. The home's loop and poster in the side's light
+  model's rendered picture drawn as the page comes (the stand-in serves the
+  model's own picture for its `.cutout.webp`) and still there 10 s on, no
+  `.view3d` by itself, View in 3D on it, and pressed the 3D ready; a model
+  with no picture (DesignBrg1) says No picture in its frame, View in 3D on it. The home's loop and poster in the side's light
   or dark take. Run: `heavy node tools/web/personfirst_flow.mjs --out=DIR
   [--sides=s1440dark,s1440light,s390light,s390dark,de1024light,ny1280light]`.
 - `recipient browser flow` (`tools/web/recipient_flow.mjs`, local only, loop2):
