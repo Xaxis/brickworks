@@ -6987,6 +6987,104 @@ over walls at 0.4). The photograph's red side gets 0.73 of its tile's body light
 key at half. Measure it as here, by trading colours, and only then bring red to LEGO's value with the photograph's
 skin.
 
+## 5bx. Same-colour parts as a modern set's: the batch bell measured (photoreal9, 2026-12-12)
+
+Critics called Lambing Time's dark bluish grey roof "a patchwork of two greys" three rounds running. ideas17 traced
+it to the renderer, not the build. The roof is 31 coplanar parts of one family and one colour. Across its crown the
+column-to-column spread was 6.12 levels (sd) as rendered, 3.10 with the batch off and 1.32 with all variety off.
+photoreal8 (5l) had taken the batch's bell from old sets: 6512, 6532, 6657 and 6660, 1980s parts with decades of
+age. No set had a run of one colour.
+
+**Measured on modern sets.** Review photographs of 2022-24 sets: Brickset's own, on a grey sweep under even light,
+2400 px JPEG. They were used for measurement only and are not kept. Each run is one flat face of one colour,
+marked as a polygon (`bench/results/photoreal9-2026-12-12/scripts/`, vario.py). Patches of 5 x 5 px with no seam,
+stud edge or speck in them are drawn at random. The light's slow change, a plane, is taken out. Two patches a short
+lag apart lie on one part; two lying 2 to 4 parts apart do not. The spread between parts is
+sqrt((long² - short²) / 2), from robust spreads (1.4826 x the median absolute difference). ln Y is linear
+luminance, so its spread is a factor of light, as `batch_of` draws it.
+
+| set (year), run | Oklab L | stray in light (sd of ln Y) | in a, b (x100) |
+| --- | --- | --- | --- |
+| 10350 Tudor Corner (2024), dark bluish grey roof plates, from above | 0.68 | 3.0% (2.4% at a 16-40 px short lag) | 0.16 (0.04) |
+| 10333 Barad-dûr (2023), dark bluish grey bricks in a pillar | 0.72 | 3.3% | 0.25, beside orange flames and brown furniture |
+| 10297 Boutique Hotel (2022), medium nougat wall, unlit face | 0.70 | 1.4% | 0.08 |
+| the same wall's face to the lamp | 0.73 | 4.8% | 0.47 |
+| the same building, light nougat, tan, white | 0.90-0.95 | 0.8%, 0.8%, 0.4% | 0.18, 0.13, 0.02 |
+| 10350, dark red roof tiles (two faces to the lamp) | 0.47 | 5.0%, 7.3% | 0.34, 0.47 |
+
+A face turned to the lamp mirrors it, and each part's tilt mirrors it a little differently. The nougat wall strays
+1.4% on its unlit face and 4.8% on its lit one. That is the tilt, which the tracer draws itself (play, seating), not
+the batch. Dark greys stray more, as LEGO fans say, but only about 3%. The a, b stray falls to 0.04 at a longer short
+lag, which takes out the JPEG's chroma blocks. Barad-dûr's 0.25 sits beside orange and brown. So a dark grey's tint
+hardly strays at all.
+
+**The bell, set to it.** Every moulded part already carries its own shade (the closest hit's 7%, sd 2.0%). That is
+the photographs' whole stray for every colour but the dark greys. So at `PRODUCT_BATCH` 1, `batch_of` now draws:
+
+| | photoreal8's bell | measured bell |
+| --- | --- | --- |
+| light | up to 12% (a pale part 3.6%), sd 8.6% | dark greys only (DBG, dark grey, black; light bluish grey not), up to 2.7%, sd 1.9%: with the own shade 2.8% |
+| hue | up to 4 degrees | up to 1.3 degrees (sd about 1) |
+| chroma | up to 8% | up to 2.7% |
+| a grey's tint (b) | 0.004, pale only | 0.0007, any grey |
+
+The first try drew a dark grey's tint at the photographs' looser measure (0.004, short lag 3-8 px). On the roof its
+columns read warm and cool by eye, a two-tone in tint where the old bell had one in light. The cleaner measure gave
+the tint above.
+
+**On the roof** (Hero, light, 3840 x 2160, `v37b.ldr`; the pre261 base re-drawn byte for byte as ideas17's):
+
+| render | crown column sd (ideas17's patchy.py, levels) | stray in light, same measure as the photographs | a, b |
+| --- | --- | --- | --- |
+| today | 6.12 | 9.6% | 0.00 |
+| batch off | 3.10 | 5.1% | 0.00 |
+| measured bell | 3.37 | 6.0% | 0.08 |
+| the photographs' dark greys | | 3.0-3.3% | 0.04-0.25 |
+
+The batch's share of the roof's patchwork went from 8.2% to 3.1% (each taken out of the batch-off render's in
+quadrature). What is left, about 5%, is not the batch: the
+render with every variety off still measures 4.6%. It comes from each part's own shade and the worn gloss, whose
+broad patches are each part's own (`handled`, photoreal4). It is visible beside the photographs: a new set's
+plastic is evenly glossy. That is the next lever, judged on its own.
+
+**The judge, and plastic played with.** photoreal16's fixed solo judge (the 9330067aa tree rebuilt in the unit's
+scratch, photographs hashed to 35af24eebb97 and 5757b3fc642f). Both arms ran in one pool: the base is pre261, and
+the new arm is the measured bell at every shot. Draws 61-63, 2 trials x 3 rounds, 414 verdicts
+(`bench/results/photoreal9-2026-12-12/judge_p9.txt`, `judge_pershot.txt`). The new arm scored -0.025 against the base
+(95%: -0.060 to +0.001). The pool's own noise was +0.031: three byte-identical pictures (trans_round_1x1, which the
+batch does not touch) scored that far apart under two labels. Two shots carried the whole difference, each through
+one picture: draw 62's black_2x4 (0.25 against 0.75 and 0.84 at draws 61 and 63) and draw 62's set_6657 (0.36
+against 0.78 and 0.83). The black brick's colour barely moved between the arms (median L 0.274 to 0.277, C 0.0098
+to 0.0096). A picture read as a render six times in six is photoreal16's lock, not a colour. But 6657 is one of the
+bench's sets drawn as plastic played with (photoreal26), a set thirty years old. Its photograph's reds really are
+4.2 apart (5l), and the measured bell is a new set's.
+
+So plastic played with keeps photoreal8's bell (`batch_of`'s `old`, the scene's `variety.w`, from
+`RenderSettings.plastic` "played"), and new plastic, a person's model by default, gets the measured one. At draw 61
+the three played sets are byte for byte pre261's, and every new-plastic shot is byte for byte the judged new arm's.
+
+**The final tree, judged over six draws.** The same judge and the same base, with the new arm now the tree above
+(played sets on the old bell). Draws 61-66, 2 trials x 3 rounds, seed 913, 774 verdicts
+(`bench/results/photoreal9-2026-12-12/judge_final.txt`). New against base: -0.009 (95%: -0.030 to +0.006), close-ups
+-0.015 (-0.051 to +0.011), sets +0.000. Twenty-four byte-identical pictures scored -0.000 apart (-0.010 to +0.008):
+the three played sets and the clear round, which the batch does not touch. So this pool tells apart 0.009, and the
+measured bell does not lower photo-likeness past it. Shot by shot, the black 2x4's -0.085 is its pictures' lottery.
+Both arms ranged 0.40 to 0.83 by draw, the new arm lower in three draws and higher in one. three_2x2_top's -0.022 is
+small but steady (lower in 5 draws of 6). It is the one shot of three saturated colours side by side, which now stray
+less in hue and chroma. grey_1x3 gained +0.028.
+
+**The two Ideas finals at the Hero** (light, 3840 x 2160). Each base was re-drawn byte for byte as ideas17's and
+ideas18's own heroes. The pictures and sheets are in `bench/results/photoreal9-2026-12-12/heroes_finals/` and
+`sheets/`.
+
+- **Lambing Time v41.** Across the roof's lower row, the column spread falls from 3.71 to 2.73 levels (patchy.py's
+  measure on v41's own lines). Its upper row already read one grey in both renders (2.07 and 2.05). By eye, the roof
+  and the green planking each read as one colour. The dry-stone wall and the meadow are mixed on purpose, and they
+  stay mixed.
+- **The East Window v17c.** On the lit tan wall above the arch, the stray in light falls from 4.1% to 2.2%, and in
+  a, b from 0.68 to 0.41. The photographs' tan measures 0.8% and 0.13. The tan reads as one batch, and the dark tan
+  accents are as before.
+
 ## 6. Web and desktop
 
 - **Desktop (Forward+):**
