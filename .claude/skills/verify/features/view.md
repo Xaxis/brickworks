@@ -3741,7 +3741,18 @@ picture the assistant is shown.
   picture: the model and its file are never changed, and each part's
   variation is seeded by its place (`PathTracer._part_key`), so a model
   renders the same every time. **batch** (path_tracer.glsl `batch_of`): its
-  colour turned in Oklab, hue, chroma and light, each by a bell of its own.
+  colour turned in Oklab, hue, chroma and light, each by a bell of its own,
+  as far as photographs of modern sets measure (12-12 photoreal9,
+  docs/RENDERING.md 5bx): light only on dark greys (up to 2.7%), hue up to
+  1.3 degrees, chroma up to 2.7%, a grey's tint 0.0007. Plastic played with
+  (`RenderSettings.plastic` "played", the scene's `variety.w`) keeps
+  photoreal8's old-set bell, byte for byte: `photoreal_probe` draws the
+  bench's three played sets as pre261 did and its new-plastic shots with
+  the measured bell. Check: Lambing
+  Time's v37 Hero (`render_probe --hero=light --size=3840x2160`) keeps the
+  crown's column spread near the batch-off render's (ideas17's patchy.py:
+  3.37 levels against 3.10 off, 6.12 with photoreal8's bell), and its
+  columns read one grey, not warm and cool.
   **studs**: each stud's logo its own depth and softness, some with grime
   where the letters meet the top, and each stud's top its own sheen (the
   instance's fourth word, `info.w`, carries the amount to the closest hit's
