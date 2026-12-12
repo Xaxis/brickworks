@@ -160,11 +160,34 @@ func part_of_element(number: String) -> Array:
 static var ELEMENT_NUMBER := RegEx.create_from_string("^\\d{6,8}$")
 
 
+## Whether the element table can be read now, without waiting for it. Always,
+## but on the web before the code after the start has come: elements.json rides
+## in index.code.bin (WebPacks.CODE), 0.45 MB (brotli) the start waited for in
+## the data pack and no first visit reads before its Welcome (speed4,
+## 2026-12-12). An Inventory lot made before then asks again when its number is
+## read (Inventory.Lot.element); the search's index leaves the table to the
+## first element number typed. Any thread; one look at the file a frame.
+func elements_here() -> bool:
+	if _looked_for_elements or not OS.has_feature("web"):
+		return true
+	var frame: int = Engine.get_process_frames()
+	if frame == _elements_missed_at:
+		return false
+	if FileAccess.file_exists(_resolve_root() + "elements.json"):
+		return true
+	_elements_missed_at = frame
+	return false
+
+
 ## elements.json, the first time anything asks: the element to order for each
 ## part and colour, and every other element of one (its "also"). Read with the
 ## search's index where there are threads (prepare_search): a seventh of a
-## second, which the first element number typed waited.
+## second, which the first element number typed waited. On the web an ask
+## before the late code has come waits for it ([method elements_here],
+## WebPacks.code_for), as a late class does.
 func _read_elements() -> void:
+	if not elements_here():
+		WebPacks.code_for(_resolve_root() + "elements.json")
 	_elements_lock.lock()
 	if not _looked_for_elements:
 		_looked_for_elements = true
@@ -766,6 +789,8 @@ var _elements: Dictionary = {}
 var _by_element: Dictionary = {}
 var _looked_for_elements: bool = false
 var _elements_lock := Mutex.new()
+## The frame elements.json was last looked for and not there (elements_here).
+var _elements_missed_at: int = -1
 var _mesh_cache: Dictionary = {}    ## String hash -> Lbm.PartMesh
 var _missing: Dictionary = {}       ## hashes already reported, to log once
 ## hash -> the part ids that asked for it, while it is fetched or waits to be
@@ -3439,7 +3464,9 @@ func _index_ahead() -> void:
 	_index_wanted = false
 	var reading: PartLibrary = begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
-		if reading._made_unless(stop):
+		# The element table with it only where it is here: on the web before
+		# the late code has come a worker would wait for it (speed4).
+		if reading._made_unless(stop) and elements_here():
 			_read_elements(), false, "index the parts for search")
 	_preparing = task
 	_index_tasks[task] = true

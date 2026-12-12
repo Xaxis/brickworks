@@ -284,6 +284,9 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 .model-page .facts .tested-mark { display: inline-block; max-width: 100%; vertical-align: middle; margin: 0; }
 .model-page .facts li.tested:has(> .tested-mark[open]) { flex-basis: 100%; }
 .model-page .side .actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 12px; }
+/* Whose it is, for this browser's own (web/model-page.js offerYours): Yours or Your version, and its name. */
+.model-page .side .yours { margin: 0 0 var(--s-2); color: var(--ink-soft); font-size: var(--t-small); line-height: 1.5; overflow-wrap: anywhere; }
+.model-page .side .yours .badge { margin-inline-end: var(--s-1); vertical-align: 1px; }
 /* Build it, Instructions and Open in the studio, each across the column, a
    long language's words wrapping rather than pushing past a phone's edge.
    The Claude way is no half of a button (the owner's rule, 12-06): an item

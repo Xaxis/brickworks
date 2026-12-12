@@ -15,7 +15,11 @@ BwToast.
 - `the app's themes and tokens` (ui/theme/): BwTokens (the site's colours,
   type, space, corners, elevation, motion), BwThemeBuilder (every role a type
   variation in every state), `make_themes.gd` writing brickworks_light.tres and
-  brickworks_dark.tres, Inter in three MSDF faces. Change a token, run
+  brickworks_dark.tres, Inter in three MSDF faces, cut to the characters
+  the app shows by `tools/web/inter_subset.py` from the whole faces in
+  `tools/fonts/inter/` (speed4: `--check` and tests/test_inter_subset.py fail
+  a word with a letter outside them; rerun the tool with fontTools to cut
+  again). Change a token, run
   `make_themes.gd`, commit the three files together. The one line role,
   the size scale (`HEIGHTS`) and every rounded box drawn smooth at the
   window's density (`BwTheme.follow`, `smooth`, `lined`) since lookrules

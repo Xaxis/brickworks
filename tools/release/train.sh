@@ -137,6 +137,9 @@ suite_names() { sed -E 's/(^|[[:space:]])#.*//' | awk 'NF { split($1, p, ":"); p
 # godot so, wrote nothing in rel-m331's tree and died on ENOENT at the ship,
 # and reship --accept could not ship past it (2026-11-24).
 engine_checks() { sed -n 's/^ENGINE_CHECKS="\([a-z_0-9 ]*\)".*/\1/p' | head -1; }
+# The checks every release runs (preview_checks.sh's STANDARD_CHECKS: a
+# person's start, nullfn 2026-12-12), added to any list, --only-checks's too.
+standard_checks() { sed -n 's/^STANDARD_CHECKS="\([a-z_0-9 ]*\)".*/\1/p' | head -1; }
 ENGINE_WHY="it runs the desktop app from the release's tree, which the web lane never imports"
 
 stage() {
@@ -326,6 +329,9 @@ stage() {
   local named_checks=$checks
   [ -z "$only" ] || flows=""
   for name in $flows; do case " $checks " in *" $name "*) ;; *) added+=" $name" ;; esac; done
+  local standard
+  standard=$(git -C "$R" show "$branch:tools/release/preview_checks.sh" 2>/dev/null | standard_checks)
+  for name in $standard; do case " $checks$added " in *" $name "*) ;; *) added+=" $name" ;; esac; done
   local -a named=()
   read -r -a named <<< "$checks$added"
   checks="${named[*]}"

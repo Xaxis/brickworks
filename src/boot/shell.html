@@ -294,6 +294,14 @@ html, body {
 }
 .again:hover { filter: brightness(1.06); }
 .again:focus-visible { outline: 2px solid #7cb8ff; outline-offset: 2px; }
+/* Beside Reload when the engine stopped: Start without reopening your last
+   model, the site's quiet button. */
+.again.quiet {
+	color: inherit;
+	background: transparent;
+	border-color: color-mix(in srgb, currentColor 35%, transparent);
+	box-shadow: none;
+}
 
 /* -- the tip -------------------------------------------------------- */
 
@@ -1186,6 +1194,9 @@ const loaderSays = (function () {
 			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine letzten Änderungen sind noch nicht im Speicher dieses Browsers: Wenn du jetzt neu lädst, gehen sie verloren.",
 			"Reload": "Neu laden",
 			"Reload anyway": "Trotzdem neu laden",
+			"Brickworks stopped. Reload to open it again.": "Brickworks wurde angehalten. Lade neu, um es wieder zu öffnen.",
+			"Brickworks stopped while starting. Reload to try again, or start without reopening your last model: it stays kept.": "Brickworks wurde beim Starten angehalten. Lade neu, um es noch einmal zu versuchen, oder starte, ohne dein letztes Modell wieder zu öffnen: Es bleibt aufbewahrt.",
+			"Start without reopening your last model": "Starten, ohne das letzte Modell zu öffnen",
 			"The browser took the studio's drawing back. Your work is kept: the studio is opening again.": "Der Browser hat dem Studio die Grafik genommen. Deine Arbeit ist aufbewahrt: Das Studio öffnet sich wieder.",
 			"Ready": "Bereit",
 			"This browser is missing: {what}.": "Diesem Browser fehlt: {what}.",
@@ -1258,6 +1269,9 @@ const loaderSays = (function () {
 			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "Le navigateur a repris l'affichage du studio pendant son absence. Vos dernières modifications ne sont pas encore dans le stockage de ce navigateur : recharger maintenant les perdrait.",
 			"Reload": "Recharger",
 			"Reload anyway": "Recharger quand même",
+			"Brickworks stopped. Reload to open it again.": "Brickworks s’est arrêté. Rechargez pour le rouvrir.",
+			"Brickworks stopped while starting. Reload to try again, or start without reopening your last model: it stays kept.": "Brickworks s’est arrêté au démarrage. Rechargez pour réessayer, ou démarrez sans rouvrir votre dernier modèle : il reste conservé.",
+			"Start without reopening your last model": "Démarrer sans rouvrir le dernier modèle",
 			"The browser took the studio's drawing back. Your work is kept: the studio is opening again.": "Le navigateur a repris l'affichage du studio. Votre travail est conservé : le studio se rouvre.",
 			"Ready": "Prêt",
 			"This browser is missing: {what}.": "Il manque à ce navigateur : {what}.",
@@ -1330,6 +1344,9 @@ const loaderSays = (function () {
 			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tus últimos cambios aún no están en el almacenamiento de este navegador: si recargas ahora, se perderán.",
 			"Reload": "Recargar",
 			"Reload anyway": "Recargar de todos modos",
+			"Brickworks stopped. Reload to open it again.": "Brickworks se detuvo. Recarga para abrirlo de nuevo.",
+			"Brickworks stopped while starting. Reload to try again, or start without reopening your last model: it stays kept.": "Brickworks se detuvo al iniciarse. Recarga para intentarlo de nuevo, o empieza sin reabrir tu último modelo: se conserva.",
+			"Start without reopening your last model": "Empezar sin reabrir el último modelo",
 			"The browser took the studio's drawing back. Your work is kept: the studio is opening again.": "El navegador le quitó la imagen al estudio. Tu trabajo se conserva: el estudio se está abriendo de nuevo.",
 			"Ready": "Listo",
 			"This browser is missing: {what}.": "A este navegador le falta: {what}.",
@@ -1950,7 +1967,23 @@ brickworksEngine.ready.then(function (chosen) {
 	})();
 
 	GODOT_CONFIG.canvas = document.getElementById("canvas");
+	// The engine's last lines kept as they are printed, for a crash's report
+	// (brickworksCrash, below): what it said before it stopped, which only
+	// the person's console held (nullfn, 2026-12-12).
+	const PRINTED_MOST = 30;
+	const printed = [];
+	function keepPrinted(parts) {
+		try {
+			printed.push(parts.map(function (part) { return String(part); }).join(" ").slice(0, 300));
+			if (printed.length > PRINTED_MOST) printed.shift();
+		} catch (e) {}
+	}
+	GODOT_CONFIG.onPrint = function (...parts) {
+		keepPrinted(parts);
+		console.log(...parts);
+	};
 	GODOT_CONFIG.onPrintError = function (...parts) {
+		keepPrinted(parts);
 		console.error(...parts);
 	};
 
@@ -3303,11 +3336,147 @@ brickworksEngine.ready.then(function (chosen) {
 		return true;
 	}
 	window.addEventListener("error", function (event) {
-		memoryRefused(String((event.error && event.error.message) || event.message || ""));
+		if (memoryRefused(String((event.error && event.error.message) || event.message || ""))) return;
+		trapped(event.error, event.message);
 	});
 	window.addEventListener("unhandledrejection", function (event) {
-		memoryRefused(String((event.reason && event.reason.message) || event.reason || ""));
+		if (memoryRefused(String((event.reason && event.reason.message) || event.reason || ""))) return;
+		trapped(event.reason, "");
 	});
+
+	// -- When the engine traps (nullfn, 2026-12-12) --------------------
+	//
+	// A call the release engine cannot make ("RuntimeError: null function":
+	// a script's call on a freed or empty object, which a debug build only
+	// prints) stops the engine for good. The owner met one on the loading
+	// screen of rel-m463, signed in, and again on rel-m462 after the
+	// rollback; no check saw it, and the reason was in their console alone.
+	// Now the page says so, with Reload and a start that does not reopen the
+	// last model (a new tab's session: ?new, TabSession.opened_new; the last
+	// model stays in its own session, kept), and tells the site once what it
+	// knows: the error, its wasm stack, the engine's last lines, the build,
+	// the browser and its GPU, how far the start had come (api/_crash.js,
+	// supabase/app_crashes.sql; tools/web/wasm_frames.py names the frames).
+	// Never a model, a name, an address or a token: the lines are taken
+	// plain here (crashPlain) and again by the server. Not sent where the
+	// page's counting is told no (Do Not Track, GPC, a No kept) nor from a
+	// driven browser, unless it asks (brickworks.crash.check); what would go
+	// is window.brickworksCrash either way.
+	const WASM_TRAP = /null function|unreachable|table index is out of bounds|memory access out of bounds|function signature mismatch|divide by zero|integer overflow|Aborted\(/i;
+	let trapSaid = false;
+	function trapped(error, said) {
+		const message = String((error && error.message) || said || "");
+		const wasm = typeof WebAssembly === "object" && typeof WebAssembly.RuntimeError === "function"
+			&& error instanceof WebAssembly.RuntimeError;
+		if (trapSaid || !(wasm || (WASM_TRAP.test(message) && /RuntimeError/.test(String(said || message))))) return false;
+		trapSaid = true;
+		const up = boot.classList.contains("done");
+		try { crashTold(error, message, up); } catch (e) {}
+		trapScreen(up);
+		return true;
+	}
+	function trapScreen(up) {
+		boot.classList.remove("done");
+		eta.stop();
+		fail(up ? "Brickworks stopped. Reload to open it again."
+			: "Brickworks stopped while starting. Reload to try again, or start without reopening your last model: it stays kept.");
+		if (document.getElementById("trap_reload")) return;
+		const press = function (id, words, then) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.id = id;
+			button.className = "again";
+			button.textContent = loaderSays(words);
+			button.addEventListener("click", then);
+			return button;
+		};
+		const fresh = press("trap_safe", "Start without reopening your last model", function () {
+			location.assign(safeStart());
+		});
+		fresh.classList.add("quiet");
+		note.after(press("trap_reload", "Reload", function () { location.reload(); }), fresh);
+	}
+	// This page's address with a new tab's session and nothing it opens:
+	// the language kept.
+	function safeStart() {
+		const here = new URL(location.href);
+		const lang = here.searchParams.get("lang");
+		here.search = "";
+		here.hash = "";
+		here.searchParams.set("new", "");
+		if (lang) here.searchParams.set("lang", lang);
+		return here.pathname + here.search.replace(/=(&|$)/, "$1");
+	}
+	// [text] with what could be a person's taken out (api/_crash.js plain,
+	// the same rules): an email address, a token, an address's query, words
+	// in quotes (a model's or a part's name, as the app's lines quote them).
+	function crashPlain(text) {
+		return String(text || "")
+			.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ")
+			.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "<email>")
+			.replace(/\beyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]+){0,2}/g, "<token>")
+			.replace(/(https?:\/\/[^\s?#"')]+)[?#][^\s"')]*/g, "$1")
+			.replace(/\b[A-Za-z0-9_-]{32,}\b/g, function (run) { return /^[0-9a-f]{40}$/.test(run) ? run : "<token>"; })
+			.replace(/“[^”\n]{0,200}”|"[^"\n]{0,200}"|«[^»\n]{0,200}»|„[^“\n]{0,200}“/g, "\"…\"");
+	}
+	function gpuSaid() {
+		try {
+			const gl = document.createElement("canvas").getContext("webgl2");
+			if (!gl) return "";
+			const info = gl.getExtension("WEBGL_debug_renderer_info");
+			const said = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || "");
+			const lose = gl.getExtension("WEBGL_lose_context");
+			if (lose) lose.loseContext();
+			return said;
+		} catch (e) {
+			return "";
+		}
+	}
+	function crashTold(error, message, up) {
+		const marks = window.brickworksBoot || {};
+		const reached = Object.keys(marks).filter(function (key) { return typeof marks[key] === "number"; });
+		const at = new URL(GODOT_CONFIG.executable, location.href);
+		let session = false;
+		try { session = Boolean(localStorage.getItem("brickworks.session")); } catch (e) {}
+		const crash = window.brickworksCrash = {
+			message: crashPlain(message).slice(0, 300),
+			stack: crashPlain(String((error && error.stack) || "")).slice(0, 6000),
+			lines: printed.map(function (line) { return crashPlain(line).slice(0, 200); }),
+			build: (/\/b\/([0-9a-f]{7,40})\//.exec(at.pathname) || [])[1] || "",
+			agent: String(navigator.userAgent || "").slice(0, 300),
+			gpu: crashPlain(gpuSaid()).slice(0, 200),
+			page: location.pathname.slice(0, 100),
+			stage: up ? "up" : "starting",
+			details: {
+				reached: reached.length ? reached[reached.length - 1].slice(0, 40) : "",
+				threads: Boolean(chosen.threads),
+				started: started,
+				engine: String(chosen.at || "").split("/").slice(-2, -1)[0] || "",
+				code: Boolean(packState("code").written),
+				signed_in: session,
+				width: innerWidth,
+				height: innerHeight,
+				ratio: Math.round((devicePixelRatio || 1) * 100) / 100,
+				seconds: Math.round(performance.now() / 100) / 10,
+			},
+		};
+		const kept = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
+		const dnt = String(navigator.doNotTrack || window.doNotTrack || "");
+		const asked = kept("brickworks.crash.check") === "1";
+		if (!asked && (dnt === "1" || dnt === "yes" || navigator.globalPrivacyControl === true
+			|| kept("brickworks.counting") === "no" || navigator.webdriver === true)) {
+			window.brickworksCrashSent = "not sent: this browser said no, or a check did not ask";
+			return;
+		}
+		if (navigator.webdriver === true) crash.test = true;
+		window.brickworksCrashSent = "sending";
+		fetch("/api/plans?op=crash", { method: "POST", keepalive: true, headers: { "content-type": "application/json" },
+			body: JSON.stringify(crash) }).then(function (answer) {
+			window.brickworksCrashSent = answer.status;
+		}, function () {
+			window.brickworksCrashSent = "not sent";
+		});
+	}
 
 	const engine = new Engine(GODOT_CONFIG);
 	claimTab().catch(function (trouble) {

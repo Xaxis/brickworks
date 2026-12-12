@@ -23722,3 +23722,45 @@ msgstr "Anmelden, um es in der Galerie zu zeigen"
 
 msgid "Anyone can find it there, with your name on it. The link you made stays the same, and becomes yours."
 msgstr "Dort kann es jeder finden, mit deinem Namen. Dein Link bleibt derselbe und gehört dann dir."
+
+msgid "%s, my version"
+msgstr "%s, meine Version"
+
+msgid "“%s” is yours, shared at this link: Share updates it"
+msgstr "„%s“ gehört dir, geteilt unter diesem Link: Teilen aktualisiert ihn"
+
+msgid "“%s” is your version of it: opened, not copied again"
+msgstr "„%s“ ist deine Version davon: geöffnet, nicht noch einmal kopiert"
+
+msgid "Your version of “%s”"
+msgstr "Deine Version von „%s“"
+
+msgid "Your version"
+msgstr "Deine Version"
+
+msgid "Making your version's link…"
+msgstr "Der Link zu deiner Version wird erstellt…"
+
+msgid "Your link: %s"
+msgstr "Dein Link: %s"
+
+msgid "Link copied: %s. Paste it to them."
+msgstr "Link kopiert: %s. Füge ihn in eure Unterhaltung ein."
+
+msgid "No link was made just now."
+msgstr "Gerade wurde kein Link erstellt."
+
+msgid "Send it back"
+msgstr "Zurückschicken"
+
+msgid "Makes your version's own link, which anyone can open with no account, and sends it"
+msgstr "Erstellt einen eigenen Link zu deiner Version, den jeder ohne Konto öffnen kann, und schickt ihn"
+
+msgid "Opens your phone's share sheet with your link"
+msgstr "Öffnet das Teilen-Menü deines Telefons mit deinem Link"
+
+msgid "Puts your link on the clipboard again"
+msgstr "Legt deinen Link erneut in die Zwischenablage"
+
+msgid "Opens Share, which says what it needs"
+msgstr "Öffnet Teilen, das sagt, was es braucht"

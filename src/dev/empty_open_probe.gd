@@ -177,7 +177,7 @@ func _run() -> void:
 
 	for name: String in [HOUSE, EMPTY, GARBLED, UNKNOWN, ZERO]:
 		_forget(name)
-	for copy: String in [EMPTY + " (copy)", EMPTY + " (copy 2)"]:
+	for copy: String in [EMPTY + " (copy)", EMPTY + " (copy 2)", EMPTY + ", my version"]:
 		_forget(copy)
 	_done()
 
@@ -361,7 +361,10 @@ func _open_into_answer(path: String, answer: Array) -> void:
 ## The name a model opened by [param way] goes under: a link's copy is saved
 ## under a name of its own, a version under its model's.
 func _expected_name(way: String, before: String) -> String:
-	if way.begins_with("a shared link") or way.begins_with("open_model link="):
+	# A link's copy is named as theirs (Main._my_version, loopfixA).
+	if way.begins_with("a shared link"):
+		return _store.unused_name(EMPTY + ", my version")
+	if way.begins_with("open_model link="):
 		return _store.unused_name(EMPTY)
 	if way == "File › Versions…":
 		return before

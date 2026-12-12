@@ -1992,6 +1992,28 @@ func publish(as_wip: bool = false, quick: bool = false) -> String:
 	return up
 
 
+## Send it back's link (FirstActs, Main._send_it_back): the model published
+## as Share it publishes it, by this panel's own publish, the panel left
+## closed: signed out an unlisted link from this browser, signed in the
+## account's, unlisted. The link it went up at, as [method publish] gives it,
+## or "" with [method trouble] saying why (Share then opens to say the rest).
+func make_link() -> String:
+	if not visible:
+		_show_model()
+	if not store.share_id.is_empty() and state == "published":
+		return link()
+	if not account.signed_in() and not guest():
+		_fail("Sign in to Brickworks to share a model." if _wants_sign_in()
+			else Account.waiting_words("Publish goes on"))
+		return ""
+	return await publish()
+
+
+## What the panel's line says now: why the last publish made no link.
+func trouble() -> String:
+	return _status.text.strip_edges() if _status != null else ""
+
+
 ## Publish's own work, for the model [param press]: after each wait, the
 ## model open is asked first, and another stops it before anything is sent.
 func _publish_on(as_wip: bool, press: int) -> String:
@@ -2181,6 +2203,10 @@ func _publish_on(as_wip: bool, press: int) -> String:
 			% [name, up])
 		return up
 	store.share_id = str(said.get("id", ""))
+	# This browser's own record of the links it made (AskedCopy): its page
+	# tells its maker it is theirs, and opens this model for them (by its
+	# own name, where it has one: an untitled build's is nobody's file).
+	AskedCopy.mark_shared(store.share_id, store.title if store.title != ModelStore.UNTITLED else "", name)
 	# Its card a photograph, drawn now the publish has answered (_card_after):
 	# not waited for. A Hero's card is its own photograph already (heroshot).
 	if not bool(pictures.get("hero", false)) and not unlisted:

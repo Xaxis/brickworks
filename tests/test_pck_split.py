@@ -43,6 +43,8 @@ FILES = {
     "assets/ui/tools/accept.svg.import": b"[remap]\npath=\"res://.godot/imported/accept.svg-d7c.ctex\"\n",
     ".godot/imported/accept.svg-d7c.ctex": b"GST2 icon",
     "assets/web/catalogue.json": b'{"parts": {"3001": {}}}' * 50,
+    # The elements to order, which no first visit reads before its Welcome.
+    "assets/web/elements.json": b'{"pairs": {"3001/4": "300121"}}' * 20,
     "assets/web/parts/eab5.lbm": bytes(range(256)) * 3,
     "assets/web/all_order.txt": b"1 0\n3001\n",
     "assets/web/first_order.txt": b"res://src/ui/look.gd\n",
@@ -172,10 +174,12 @@ def test_what_the_start_reads_is_a_pack_beside_it(split: Path) -> None:
 
 def test_the_code_no_welcome_runs_comes_after_the_start_as_files(split: Path) -> None:
     """index.code.bin: each late script's tokens and its .remap under the path
-    res:// reads them by, which the page writes at / (speed1)."""
+    res:// reads them by, which the page writes at / (speed1); and the
+    elements to order, out of the data pack the start waits for (speed4)."""
     assert read_bundle(split / "index.code.bin") == {
         "src/ai/assistant.gdc": FILES["src/ai/assistant.gdc"],
         "src/ai/assistant.gd.remap": FILES["src/ai/assistant.gd.remap"],
+        "assets/web/elements.json": FILES["assets/web/elements.json"],
     }
 
 
