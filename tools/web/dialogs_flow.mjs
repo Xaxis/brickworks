@@ -95,7 +95,7 @@ const check = (what, ok) => {
 const say = (what) => console.log(`  --    ${what}`);
 const sizes = (list) => list.slice(0, 4).map((t) => `${t.name} ${t.box[2]}x${t.box[3]}`).join("; ");
 
-const browser = await launch({ ownAccount: true });
+const browser = await launch({ quiet: true, ownAccount: true });
 try {
   for (const size of SIZES) {
     const [width, height] = size.split("x").map(Number);
@@ -653,11 +653,42 @@ try {
 
     // The model tree and the properties, in the drawer.
     if (step("drawer")) {
+      // The tablet's sheets, asked of the app until [test] holds of them.
+      // The drawer opens and folds by a slide, and only as the slide ends
+      // does Parts go or come back (SideDock._settled, then
+      // PhoneShell.dock_toggled). A fixed 1.2 s after the tap was too short
+      // at load 80-115, where a frame of this tablet drawn in software took
+      // seconds: Parts was not back yet (rel-m465, rel-m467), or not gone
+      // yet (rsfix's dialogs_768). So it is waited for on the app's frames:
+      // each ask is answered at one, and up to [asks] of them, and at least
+      // [seconds], is far more than a slide's few. A slide that never ends
+      // is still failed, with the sheets as they stand.
+      const sheetsWhen = async (test, asks = 20, seconds = 30) => {
+        const began = Date.now();
+        for (let n = 1; ; n++) {
+          const told = await ask();
+          const sheets = told?.phone?.sheets || [];
+          if (told && await test(sheets)) return sheets;
+          if (!told || (n >= asks && Date.now() - began >= seconds * 1000)) {
+            say(`the sheets after ${n} asks in ${Math.round((Date.now() - began) / 1000)} s: `
+              + `${sheets.join(", ") || "none"}; the drawer ${(await state()).columns?.parts ? "open" : "folded"}`);
+            return sheets;
+          }
+          await page.waitForTimeout(500);
+        }
+      };
       for (const [row, what, name] of [["panel_outliner", "model_tree", "outliner_tree"],
         ["panel_properties", "properties", "properties"]]) {
         if (wide && !(((await ask())?.phone?.sheets) || []).includes("Parts")) await press("phone_parts");
         await more(row);
-        await page.waitForTimeout(1200);
+        // Open: the drawer told, which is only once it stands still
+        // (Main._page_places), More put away and Parts gone for it.
+        if (wide) {
+          await sheetsWhen(async (sheets) => !sheets.includes("Parts") && !sheets.includes("More")
+            && Boolean((await controls())[name]));
+        } else {
+          await page.waitForTimeout(1200);
+        }
         const told = await audit(what, /PanelStack/, []);
         const drawer = await where(name, 5);
         const sheets = told?.phone?.sheets || [];
@@ -670,11 +701,12 @@ try {
             !over);
         }
         check(`${what}: in the drawer (${drawer ? `${drawer.w}x${drawer.h}` : "none"})`, Boolean(drawer));
-        await press(row === "panel_outliner" ? "parts_rail" : "parts_rail", 5);
-        await page.waitForTimeout(1200);
+        await press("parts_rail", 5);
         if (wide) {
-          const back = ((await ask())?.phone?.sheets) || [];
+          const back = await sheetsWhen((sheets) => sheets.includes("Parts"));
           check(`${what}: folded, the parts panel back (${back.join(", ") || "none"})`, back.includes("Parts"));
+        } else {
+          await page.waitForTimeout(1200);
         }
       }
     }

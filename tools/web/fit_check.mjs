@@ -212,7 +212,7 @@ async function started(page, until) {
   return where;
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 let failed = 0;
 let unstarted = 0;
 for (const [width, height, ratio, wanted, share, pointer] of CASES) {

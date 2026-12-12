@@ -125,7 +125,7 @@ function anthropic(held) {
 for (const way of WAYS) {
   const tag = `${way.engine}_${way.width}`;
   console.log(`\n${way.width} x ${way.height} in ${way.engine}, by a finger`);
-  const browser = await launch({ engine: way.engine });
+  const browser = await launch({ quiet: true, engine: way.engine });
   try {
     const context = await browser.newContext({ viewport: { width: way.width, height: way.height },
       deviceScaleFactor: way.ratio, isMobile: true, hasTouch: true,

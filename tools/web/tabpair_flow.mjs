@@ -55,7 +55,7 @@ const origin = new URL(url).origin;
 const relayHeaders = bypass ? { "x-vercel-protection-bypass": bypass } : {};
 
 const EMAIL = `delivered+bwtabpairflow${randomBytes(3).toString("hex")}@resend.dev`;
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const minted = await mintSession(EMAIL);
 await context.addInitScript(([name, value]) => {

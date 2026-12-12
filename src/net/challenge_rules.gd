@@ -89,7 +89,7 @@ static func rules_in(answer: Dictionary) -> Dictionary:
 		"ends_on": ends, "entries_until": until if not SharedModels.day_words(until).is_empty() else "",
 		"entering": c.get("entering") != false, "test": c.get("test") == true,
 		"page": page if page.begins_with("https://") or page.begins_with("http://127.0.0.1") else "",
-		"rules": rules}
+		"rules": rules, "words": SharedModels.words_in(c.get("words"))}
 
 
 ## Whether [param challenge] ([method rules_in]) has a rule to tick.

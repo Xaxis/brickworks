@@ -120,7 +120,7 @@ const listen = (page) => page.evaluate(() => {
 });
 const names = (page) => page.evaluate(() => window.bwFeel.names.slice());
 
-const browser = await launch({ ownAccount: true });
+const browser = await launch({ quiet: true, ownAccount: true });
 const errors = [];
 const refusedContext = [];
 

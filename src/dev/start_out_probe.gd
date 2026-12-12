@@ -28,6 +28,10 @@
 ##     whose title is some other file's keeps its own name.
 ## (f) The storage warning in one short line (StorageKeep.short_warning):
 ##     signed out, an account that keeps none, and nothing at risk.
+## (h) The week's quick build in the person's language (personfixB, uxaudit12
+##     #4): its German words given, Welcome back draws them in German; French
+##     with none given, as it was set; the copy's notice and Share's entry
+##     line the same, only real languages' words read.
 ##
 ## One PASS or FAIL line per check; it exits 1 on any FAIL.
 extends SceneTree
@@ -255,6 +259,42 @@ func _run() -> void:
 	StorageKeep.pretend({"answered": true, "kept": true})
 	_check(StorageKeep.short_warning().is_empty(), "nothing at risk: nothing said")
 	StorageKeep.pretend({})
+
+	print("\n(h) the week's quick build in the person's language")
+	# As api/_prompts.js promptNow names it since personfixB: its words in the
+	# languages the console gave (uxaudit12 #4: German Welcome back said
+	# "Tiny workshop" while its page said "Werkstatt").
+	var worded: Dictionary = week.duplicate()
+	worded["words"] = {"de": {"title": "Eine kleine Werkstatt", "brief": "Baue eine Werkstatt aus unter 40 Teilen."},
+		"xx": {"title": "Not a language"}, "fr": {"title": 3}}
+	AskedCopy.forget()
+	Language.apply("de")
+	shared.answer = {"ready": false, "signed_in": false, "came": [], "prompt": worded, "links_read": true, "links": []}
+	start.set("answer", {})
+	start.call("_ask")
+	await _frames(20)
+	words = _words(start)
+	_check(words.has("Eine kleine Werkstatt") and words.has("Baue eine Werkstatt aus unter 40 Teilen.")
+		and not words.has("A tiny workshop") and str(start.page_state().get("prompt", "")) == "Eine kleine Werkstatt",
+		"German: the week's title and brief in German (%s)" % " / ".join(words.filter(func(w: String) -> bool:
+			return w.contains("Werkstatt") or w.contains("workshop"))))
+	Language.apply("fr")
+	start.set("answer", {})
+	start.call("_ask")
+	await _frames(20)
+	_check(_words(start).has("A tiny workshop"), "French with no French words given: the title as it was set")
+	# The copy's notice, Share's box and the challenge's line read it the same way.
+	Language.apply("de")
+	var copy_of: Dictionary = SharedModels.prompt_in({"code": 200, "body": {"prompt": worded.merged(
+		{"template": "Pr0beTempl", "starts_on": "2026-12-13"})}}, "Pr0beTempl")
+	var line: String = SharedModels.prompt_line(copy_of)
+	_check((copy_of.get("words", {}) as Dictionary).keys() == ["de"] and line.contains("Eine kleine Werkstatt")
+		and line.contains("Baue eine Werkstatt") and not line.contains("A tiny workshop"),
+		"the copy's notice in German, only real languages' words kept: %s" % line)
+	_check(SharePanel.entry_words({"entered": true, "title": "A tiny workshop", "words": worded["words"]})
+		.contains("Eine kleine Werkstatt"), "Share's entry line names it in German")
+	Language.apply("en")
+	_check(SharedModels.prompt_line(copy_of).contains("A tiny workshop"), "...and in English as it was set")
 
 	start.queue_free()
 	shared.queue_free()

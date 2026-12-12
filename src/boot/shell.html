@@ -2025,6 +2025,13 @@ brickworksEngine.ready.then(function (chosen) {
 		if (benchKeys.has(key.split("=")[0])) continue;
 		args.push(value === "" ? "--" + key : "--" + key + "=" + value);
 	}
+	// A check about something other than the start asks for the quiet one
+	// by name: ?check=quiet, or tools/web/browser.mjs's launch({ quiet: true }),
+	// which says it here before the page runs (window.brickworksCheck) so a
+	// flow's addresses stay as a person's (Main.quiet_check). An address that
+	// asks for the start itself (?start) keeps it. Nothing else tells a check
+	// from a person: never navigator.webdriver (personmode, 12-12).
+	if (window.brickworksCheck === "quiet" && !query.has("check") && !query.has("start")) args.push("--check=quiet");
 	if (args.length) GODOT_CONFIG.args = ["--", ...args];
 	// Whether the address opens a model as the app starts: a set's Make your
 	// own version (?library=omr-…), or a shared model's link (?view=, its
@@ -2305,6 +2312,20 @@ brickworksEngine.ready.then(function (chosen) {
 		});
 	};
 	window.brickworksStorage = function () { return JSON.stringify(keep); };
+	// Each save of user:// to IndexedDB, as the engine's GodotFS.sync says
+	// it ended (tools/web/engine_js_fix.py): saved again while it fails, a
+	// file renamed under the save among the causes (the autosave's part,
+	// startdrops). How many saves needed another try, and the error of one
+	// that still failed after them, until a save goes through: the app says
+	// so in the bell while it stands (StorageKeep.save_failing).
+	keep.saves = 0;
+	keep.retried = 0;
+	keep.failing = "";
+	window.brickworksSaved = function (error, tries) {
+		keep.saves += 1;
+		if (tries > 0) keep.retried += 1;
+		keep.failing = error ? String(error).slice(0, 200) : "";
+	};
 
 	// -- Several tabs, one browser ------------------------------------
 	//
@@ -2347,6 +2368,9 @@ brickworksEngine.ready.then(function (chosen) {
 	// is not /userfs itself), matched wherever the user folder is.
 	const SESSION_KEY = /^\/userfs\/(?:[^/]+\/)*?sessions\/([a-z2-9]{4,12})(?:\/|$)/;
 	const TAB_KEY = "brickworks.tab";
+	// The session a stop left, taken next by a tab with none of its own
+	// (claimTab, safeStart).
+	const RESUME_KEY = "brickworks.resume";
 	const LEGACY_KEY = "brickworks.legacy";
 	const TAB_SHAPE = /^[a-z2-9]{4,12}$/;
 	const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -2718,8 +2742,17 @@ brickworksEngine.ready.then(function (chosen) {
 	// at once, never one another tab left, so it begins on an empty
 	// baseplate. Taken out of the address once chosen, so a reload keeps
 	// this tab's own session, as any tab's does.
+	//
+	// ?new&left=<id> is the stop screen's Start without reopening (safeStart):
+	// a new session, as ?new, while the one the stop left (id) stays this
+	// tab's (sessionStorage) and is the next to be taken by a tab with none
+	// of its own (RESUME_KEY), until the new one holds work of the person's
+	// (brickworksTabKeep). Before, the empty safe session was the most
+	// recently used, and the next /app opened it, its tabs never brought back
+	// (uxaudit12 #2).
 	function claimTab() {
 		const asNew = query.has("new");
+		const left = asNew && TAB_SHAPE.test(query.get("left") || "") ? query.get("left") : null;
 		async function choose() {
 			let id = null;
 			const wanted = query.get("tab");
@@ -2745,6 +2778,12 @@ brickworksEngine.ready.then(function (chosen) {
 			if (!id) {
 				stored = await storedSessions();
 				const newest = Array.from(stored.entries()).sort(function (a, b) { return b[1] - a[1]; });
+				// The session a stop left, before the newest (a safe start's).
+				let resume = null;
+				try { resume = localStorage.getItem(RESUME_KEY); } catch (e) {}
+				if (!asNew && resume && TAB_SHAPE.test(resume) && stored.has(resume)) {
+					newest.unshift([resume, 0]);
+				}
 				for (const pair of asNew ? [] : newest) {
 					if (await hold(pair[0], 0)) { id = pair[0]; break; }
 				}
@@ -2753,10 +2792,17 @@ brickworksEngine.ready.then(function (chosen) {
 				const fresh = freshId();
 				if (!stored.has(fresh) && await hold(fresh, 0)) id = fresh;
 			}
-			try { sessionStorage.setItem(TAB_KEY, id); } catch (e) {}
+			try {
+				if (!asNew && localStorage.getItem(RESUME_KEY) === id) localStorage.removeItem(RESUME_KEY);
+			} catch (e) {}
+			try { sessionStorage.setItem(TAB_KEY, left || id); } catch (e) {}
+			if (left) {
+				try { localStorage.setItem(RESUME_KEY, left); } catch (e) {}
+			}
 			if (asNew) {
 				const kept = new URLSearchParams(location.search);
 				kept.delete("new");
+				kept.delete("left");
 				const rest = kept.toString();
 				try {
 					history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
@@ -2771,7 +2817,7 @@ brickworksEngine.ready.then(function (chosen) {
 					legacy = true;
 				}
 			} catch (e) {}
-			return { id: id, legacy: legacy, asNew: asNew };
+			return { id: id, legacy: legacy, asNew: asNew, left: left };
 		}
 		// Somebody's shared model, opened to look at, keeps and writes
 		// nothing (ModelStore.read_only): it takes no tab's session either,
@@ -3130,11 +3176,14 @@ brickworksEngine.ready.then(function (chosen) {
 	// done the moment it is, though its message cannot reach a thread that
 	// holds itself. Otherwise a request of this thread's own for the same
 	// file. Never before the engine has started: nothing asks before then.
+	// [asker]: the file the app wanted (a late class's script, the elements
+	// table), kept as the state's "by" for a check to say what held the page.
 	const CODE_WAIT_MS = 120000;
-	window.brickworksCodeNow = function () {
+	window.brickworksCodeNow = function (asker) {
 		const state = packState("code");
 		if (state.written) return true;
 		if (!started) return false;
+		state.by = state.by || String(asker || "");
 		if (!packBytes.code && codeShared) {
 			const ctl = new Int32Array(codeShared.ctl);
 			const until = performance.now() + CODE_WAIT_MS;
@@ -3523,13 +3572,19 @@ brickworksEngine.ready.then(function (chosen) {
 		note.after(press("trap_reload", "Reload", function () { location.reload(); }), fresh);
 	}
 	// This page's address with a new tab's session and nothing it opens:
-	// the language kept.
+	// the language kept, and the session this page had (left), which the
+	// next plain start takes back (claimTab).
 	function safeStart() {
 		const here = new URL(location.href);
 		const lang = here.searchParams.get("lang");
 		here.search = "";
 		here.hash = "";
 		here.searchParams.set("new", "");
+		// This tab's session as its next start would take it: a safe start's
+		// own holds nothing yet while the one it left is this tab's still.
+		let had = window.brickworksTab || "";
+		try { had = sessionStorage.getItem(TAB_KEY) || had; } catch (e) {}
+		if (TAB_SHAPE.test(had)) here.searchParams.set("left", had);
 		if (lang) here.searchParams.set("lang", lang);
 		return here.pathname + here.search.replace(/=(&|$)/, "$1");
 	}
@@ -3594,7 +3649,10 @@ brickworksEngine.ready.then(function (chosen) {
 			window.brickworksCrashSent = "not sent: this browser said no, or a check did not ask";
 			return;
 		}
-		if (navigator.webdriver === true) crash.test = true;
+		// A check's own: a driven browser, or one that asked for the report
+		// (brickworks.crash.check), which a person's never does; the flows
+		// launch as a person's (tools/web/browser.mjs).
+		if (asked || navigator.webdriver === true) crash.test = true;
 		window.brickworksCrashSent = "sending";
 		fetch("/api/plans?op=crash", { method: "POST", keepalive: true, headers: { "content-type": "application/json" },
 			body: JSON.stringify(crash) }).then(function (answer) {
@@ -3616,6 +3674,21 @@ brickworksEngine.ready.then(function (chosen) {
 		window.brickworksTab = tab.id;
 		window.brickworksTabLegacy = tab.legacy;
 		window.brickworksTabNew = tab.asNew === true;
+		// A safe start's: the session the stop left (TabSession.left_behind),
+		// this tab's again at its next start until this one holds work of
+		// the person's (keep), and opened again now (back).
+		window.brickworksTabLeft = tab.left || "";
+		window.brickworksTabKeep = function () {
+			if (!tab.left) return;
+			try { sessionStorage.setItem(TAB_KEY, tab.id); } catch (e) {}
+			try { if (localStorage.getItem(RESUME_KEY) === tab.left) localStorage.removeItem(RESUME_KEY); } catch (e) {}
+		};
+		window.brickworksTabBack = function () {
+			if (!tab.left) return;
+			try { sessionStorage.setItem(TAB_KEY, tab.left); } catch (e) {}
+			const lang = new URLSearchParams(location.search).get("lang");
+			location.assign(location.pathname + (lang ? "?lang=" + encodeURIComponent(lang) : ""));
+		};
 		hereWhenAsked(tab.id);
 		return startEngine({
 			onProgress: function (current, total) {

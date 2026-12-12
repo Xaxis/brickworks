@@ -68,7 +68,7 @@ mkdirSync(out, { recursive: true });
 
 const model = args.model ? path.resolve(args.model) : "";
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
 const page = await context.newPage();
 page.choosers = [];

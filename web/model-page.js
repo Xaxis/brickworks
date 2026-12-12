@@ -789,14 +789,17 @@ function startPicture(big) {
 /// not a set's (thousands of parts, its own page's ways in), nor one over
 /// [most] parts (a phone draws one that size in a few seconds; past it the
 /// picture stays until pressed), nor for somebody who asked for less motion
-/// or to save data, on a 2G line, or in a browser a check drives, which
-/// opens the 3D itself and times it (navigator.webdriver, as
-/// web/counting.js and the studio's own start). Called before the module's
-/// own constants below it are made: it keeps its own.
+/// or to save data, on a 2G line, or for a check that asked for the quiet
+/// page by name and opens the 3D itself (?check=quiet, or
+/// tools/web/browser.mjs's launch({ quiet: true }), window.brickworksCheck;
+/// as the studio's Main.quiet_check). Never by navigator.webdriver: the
+/// checks launch as a person's (personmode, 12-12). Called before the
+/// module's own constants below it are made: it keeps its own.
 function turnsOnItsOwn(big, most = 1500) {
   const line = navigator.connection || {};
   const parts = Number(big.dataset.parts) || 0;
-  return big.dataset.scene.startsWith("/m/") && parts > 0 && parts <= most && navigator.webdriver !== true
+  const quiet = window.brickworksCheck === "quiet" || new URLSearchParams(location.search).get("check") === "quiet";
+  return big.dataset.scene.startsWith("/m/") && parts > 0 && parts <= most && !quiet
     && !matchMedia("(prefers-reduced-motion: reduce)").matches && !line.saveData && !/2g/.test(line.effectiveType || "");
 }
 

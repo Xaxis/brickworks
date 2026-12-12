@@ -61,7 +61,7 @@ const name = model.split("/").pop().replace(/\.[^.]+$/, "");
 const least = Number(args.least || 300);
 const says = args.says ? new RegExp(String(args.says)) : null;
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const errors = [];
 const said = [];
 const t0 = Date.now();

@@ -58,7 +58,7 @@ function check(what, ok) {
   return ok;
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 for (const spec of SIZES) {
   const [size, how] = spec.split(":");
   const kept = how === "kept";

@@ -93,8 +93,8 @@ function elsewhere(page) {
   return asked;
 }
 
-const browser = await launch({ signedOut: true });
-const signedIn = args["no-app"] ? null : await launch();
+const browser = await launch({ quiet: true, signedOut: true });
+const signedIn = args["no-app"] ? null : await launch({ quiet: true });
 try {
   const made = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: headers });
   const get = (address) => made.request.get(`${site}${address}`);

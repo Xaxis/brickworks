@@ -267,7 +267,7 @@ func tell(given: Dictionary) -> void:
 		checked_revision = -1
 	challenge = given
 	if not challenge.is_empty():
-		Language.keep_name(str(challenge["title"]))
+		Language.keep_name(SharedModels.worded(challenge, "title"))
 	_redraw_line()
 	_check_soon()
 	ticked.emit()
@@ -280,16 +280,17 @@ func prompt() -> Dictionary:
 
 
 ## What the line is about: {"kind": "prompt"|"month", "id", "title",
-## "day"}, or {} for nothing to say.
+## "day"}, or {} for nothing to say. Its title and brief in the interface's
+## language where the console gave them (SharedModels.worded).
 func about() -> Dictionary:
 	var week: Dictionary = prompt()
 	if not week.is_empty():
-		return {"kind": "prompt", "id": int(week["id"]), "title": str(week["title"]),
-			"day": str(week["ends_on"]), "brief": str(week.get("brief", "")), "page": str(week.get("page", ""))}
+		return {"kind": "prompt", "id": int(week["id"]), "title": SharedModels.worded(week, "title"),
+			"day": str(week["ends_on"]), "brief": SharedModels.worded(week, "brief"), "page": str(week.get("page", ""))}
 	if challenge.is_empty() or not bool(challenge.get("entering", true)):
 		return {}
-	return {"kind": "month", "id": int(challenge["id"]), "title": str(challenge["title"]),
-		"day": ChallengeRules.last_day(challenge), "brief": str(challenge.get("brief", "")),
+	return {"kind": "month", "id": int(challenge["id"]), "title": SharedModels.worded(challenge, "title"),
+		"day": ChallengeRules.last_day(challenge), "brief": SharedModels.worded(challenge, "brief"),
 		"page": str(challenge.get("page", ""))}
 
 

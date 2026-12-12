@@ -253,7 +253,7 @@ function instrument() {
 
 const rows = [];
 let failures = 0;
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const errors = [];
 
 async function openPage(address) {

@@ -118,7 +118,7 @@ function decode(png) {
 const same = (a, b, n) => Math.abs(a.rgb[n * 3] - b.rgb[n * 3]) + Math.abs(a.rgb[n * 3 + 1] - b.rgb[n * 3 + 1])
   + Math.abs(a.rgb[n * 3 + 2] - b.rgb[n * 3 + 2]) < 24;
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const problems = [];
 // A context of its own for each part, so neither opens the other's set.
 async function freshPage(timed = false) {

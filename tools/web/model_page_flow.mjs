@@ -852,7 +852,7 @@ async function withYourClaude(page, context, { label, stem, phone, width }) {
   await page.evaluate(() => { localStorage.removeItem("brickworks.assistant"); });
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 // On the stand-in, no service worker: at a secure origin (STAND_IN_ORIGIN=
 // https://design.test) the first page registers the site's worker, and from
 // then on it answers each page. Its own fetch is the browser's, which this

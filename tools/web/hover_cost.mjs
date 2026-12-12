@@ -80,7 +80,7 @@ function instrument() {
   }, true);
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
 await context.addInitScript(instrument);
 const page = await context.newPage();

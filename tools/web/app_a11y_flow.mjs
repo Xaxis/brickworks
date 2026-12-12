@@ -52,7 +52,7 @@ const check = (line, passed) => {
 // Settings, Interface size: the rows of its list, top down (ShellPrefs).
 const SIZES = ["85%", "100%", "115%", "130%", "150%"];
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 // --size=844x390 runs one size alone; --throttle=<n> slows each page's CPU n
 // times (Chromium's Emulation.setCPUThrottlingRate), as a loaded box does:
 // rel-m430's and rel-m434's 150% reds came only under load.

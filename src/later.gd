@@ -262,7 +262,14 @@ static func script_in_background(name: StringName, job: Working.Job) -> GDScript
 	var path: String = PATHS[name]
 	if ResourceLoader.has_cached(path):
 		return load(path)
-	# Written in on this thread first: the worker that compiles it cannot ask.
+	# On the web, one of the code after the start waited for a frame at a time
+	# while the app goes on, never with the page held (WebPacks.code_soon): a
+	# warm-up asked at a first act held a stranger's page until all of that
+	# code had come (speed5). Then written in on this thread: the worker that
+	# compiles it cannot ask.
+	await WebPacks.code_soon(path)
+	if ResourceLoader.has_cached(path):
+		return load(path)
 	WebPacks.code_for(path)
 	var started: int = Time.get_ticks_msec()
 	if ResourceLoader.load_threaded_request(path, "GDScript") == OK:

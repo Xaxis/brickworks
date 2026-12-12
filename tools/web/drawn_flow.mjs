@@ -159,7 +159,7 @@ const ok = (passed, line) => {
   return passed;
 };
 const errors = [];
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const finish = async (code) => {
   await browser.close().catch(() => {});
   if (server) server.kill();

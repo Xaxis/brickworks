@@ -722,13 +722,15 @@ declare -A CMD=(
   # app says it is drawn (brickworksState.guide), and within 10 s the card
   # says the next part beside its glow. Every other flow pressed its Skip.
   [first_build]="tools/web/first_build_flow.mjs --url=$P $B --out=$S/${TAG}_first_build"
-  # A person's start (nullfn, 2026-12-12): navigator.webdriver false, as a
-  # person's browser, so Welcome back comes up and the late code is not
-  # waited for (Main._start_wanted, _start_needs_code), signed out and as a
-  # returning beta tester with kept models; then an engine trap's screen,
-  # its report and Start without reopening your last model. Every other
-  # check starts as a driven browser does; rel-m463 stopped on the owner's
-  # loading screen in a start none of them made. In STANDARD_CHECKS.
+  # A person's start (nullfn, 2026-12-12): Welcome back comes up and the
+  # late code is not waited for (Main._start_wanted, _start_needs_code),
+  # signed out and as a returning beta tester with kept models; then an
+  # engine trap's screen, its report and Start without reopening your last
+  # model. rel-m463 stopped on the owner's loading screen in a start no check
+  # made: the app read navigator.webdriver. Since personmode every flow's
+  # browser is a person's (tools/web/browser.mjs), and a flow about something
+  # else asks for the quiet start by name (launch({ quiet: true }),
+  # ?check=quiet). In STANDARD_CHECKS.
   [personstart]="tools/web/personstart_flow.mjs --url=$P $B --out=$S/${TAG}_personstart"
   # Its signed-out part on brickworks.diy after a ship (ship.sh): no account.
   # --live of its own: it is only ever run there (tools/web/live_guard.mjs).

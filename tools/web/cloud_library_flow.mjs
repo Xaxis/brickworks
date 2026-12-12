@@ -129,7 +129,7 @@ async function fillers(owner, first, last) {
   return answer.ok;
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const problems = [];
 
 async function state(page) {

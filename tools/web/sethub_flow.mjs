@@ -667,7 +667,7 @@ async function openTime(rounds) {
   // Its parts all down (an app before brickworksState.title says no name).
   const set = (least) => window.brickworksState?.bricks >= least && window.brickworksState.awaited === 0;
   // Signed in as this run's own throwaway account, deleted at the end.
-  const browsers = [await launch({ ownAccount: true }), await launch({ ownAccount: true })];
+  const browsers = [await launch({ quiet: true, ownAccount: true }), await launch({ quiet: true, ownAccount: true })];
   const got = [];
   try {
     for (let round = 0; round <= rounds; round += 1) {
@@ -748,7 +748,7 @@ async function openTime(rounds) {
   got.every((one) => one.placed !== null && one.plain !== null) && over !== null && over <= 2000);
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 try {
   if (!args["open-time"] || args.pages) {
     await modelled(browser);

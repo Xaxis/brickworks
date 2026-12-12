@@ -61,7 +61,7 @@ const check = (line, passed) => {
   return passed;
 };
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 
 for (const phone of [false, true]) {
   const width = phone ? 390 : 1280;

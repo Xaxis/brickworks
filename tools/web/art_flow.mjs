@@ -96,7 +96,7 @@ function galaxy(w, h) {
 const picture = resolve(out, "galaxy.png");
 writeFileSync(picture, galaxy(96, 64));
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const errors = [];
 const said = [];
 const t0 = Date.now();

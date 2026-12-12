@@ -89,7 +89,7 @@ function shelf(count) {
   }));
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const thrown = [];
 page.on("pageerror", (error) => thrown.push(String(error)));
@@ -131,7 +131,7 @@ if (saves > 0) {
 
 // A page of its own, in a context of its own, where pictures are decoded and
 // compared: none of it on the app's thread.
-const labBrowser = await launch({ signedOut: true });
+const labBrowser = await launch({ quiet: true, signedOut: true });
 const lab = await labBrowser.newPage();
 await lab.goto("about:blank");
 await lab.evaluate(() => {

@@ -446,7 +446,6 @@ async function person(browser, key) {
   await context.addInitScript(instrument);
   await context.addInitScript(([k, kept]) => {
     try { if (!localStorage.getItem(k)) localStorage.setItem(k, kept); } catch (e) { /* none */ }
-    try { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); } catch (e) { /* none */ }
   }, [STORAGE_KEY, JSON.stringify(session.kept)]);
   return { key, dev, text: textOf(key), context, n: 0, email, errors: [], base: new Set() };
 }

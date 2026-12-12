@@ -76,7 +76,7 @@ check("the app stays cross-origin isolated, which its threads need",
     && r.headers.get("cross-origin-embedder-policy") === "require-corp"));
 
 // -- the app, with a key ---------------------------------------------------------
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
 const refused = [];
 await context.addInitScript(() => {

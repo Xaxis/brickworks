@@ -166,7 +166,7 @@ function instrument() {
   }
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const report = {};
 try {
   for (const ratio of [1, 2]) {

@@ -98,7 +98,7 @@ async function paste(page) {
   return until(page, (s) => s.carrying, 15);
 }
 
-const browser = await launch({ ownAccount: true });
+const browser = await launch({ quiet: true, ownAccount: true });
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const a = await context.newPage();

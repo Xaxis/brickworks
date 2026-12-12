@@ -471,7 +471,7 @@ for (const name of configs) {
   const config = CONFIGS[name];
   current = name;
   console.log(`== ${label} ${name}: ${config.said} (load ${await loadavg()})`);
-  const browser = await launch({ engine: config.engine });
+  const browser = await launch({ quiet: true, engine: config.engine });
   const context = await browser.newContext(config.context);
   await context.addInitScript(RECORD);
   const page = await context.newPage();

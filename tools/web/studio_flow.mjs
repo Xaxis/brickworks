@@ -43,7 +43,7 @@ const photo = args.photo || "/usr/share/backgrounds/Monument_valley_by_orbitelam
 const logo = resolve("web/icon.svg");
 const scene = resolve("tests/fixtures/prints/scene.ldr");
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const errors = [];
 const said = [];
 const t0 = Date.now();

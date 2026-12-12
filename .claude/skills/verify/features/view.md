@@ -17,7 +17,9 @@ picture the assistant is shown.
   desk it is ShellPrefs `theme`. System follows the computer as it turns
   (matchMedia's change in a browser, `DisplayServer.set_system_theme_change_callback`
   at a desk). A check's run keeps dark under System (BRICKWORKS_OPEN_NOTHING,
-  or `navigator.webdriver`): set the choice to see light, as a person does.
+  or a browser check's quiet start, `--check=quiet`, `ThemeChoice.QUIET`): set
+  the choice to see light, as a person does. Any other browser check follows
+  its context's `colorScheme` (Playwright's default is light), as a person's.
   Prove it: `PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe -- --pictures=DIR`
   (each way in, kept, System following `ThemeChoice.system_said`); every
   surface in light: `PROBE_SIZE=1440x900 tools/probe.sh uxaudit_probe --
