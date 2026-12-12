@@ -25,6 +25,11 @@
 //      nobody and publishing no unlisted link of another's.
 //   8. Counted: every beacon the site's own counter sent on the way, read by name (the counter's server is
 //      not asked: the beacons are answered here, so no row is written anywhere).
+//   9. --back (uxaudit11, opt-in: it fails until the fix): they come back as a person does, in the same
+//      browser. The link again from the chat: its page offers their version ("…your version"), not only a
+//      second copy (a day on, the link makes "<name> 2" beside their changed one). Then the studio from its
+//      own address: Welcome back says nothing failed (signed out it said "Brickworks could not be reached
+//      just now" twice, Retry beside each, for an account it never asked for).
 //
 // --before: an older build, recorded and pictured only (nothing judged but what it is). Without it, the
 // presses and the events are judged: at most 2 presses from the chat to the copy on the plate, at most 6 to
@@ -35,7 +40,7 @@ import { spawnSync } from "node:child_process";
 import http from "node:http";
 import https from "node:https";
 import path from "node:path";
-import { clickStill, controlsWith, launch } from "./browser.mjs";
+import { askApp, clickStill, controlsWith, launch } from "./browser.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -49,6 +54,7 @@ if (/(^|\.)brickworks\.diy$/i.test(new URL(site).hostname)) {
 const out = path.resolve(String(args.out || "shots/recipient"));
 const SIDES = String(args.sides || "desk,phone").split(",").filter(Boolean);
 const before = Boolean(args.before);
+const back = Boolean(args.back);
 mkdirSync(out, { recursive: true });
 const bypass = process.env.BW_BYPASS || "";
 const headers = bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
@@ -542,6 +548,31 @@ async function recipient(side) {
   const wanted = ["site:view:/m/:id", "site:act:model.make_own", "studio:act:studio.copy_opened", "studio:act:studio.copy_changed",
     "studio:act:studio.copy_kept", "studio:act:studio.copy_shared"];
   for (const name of wanted) judge(`8. counted: ${name}`, has(name));
+
+  // 9. They come back (--back): the link again, then the studio's own address, in the same browser.
+  if (back) {
+    const again = await context.newPage();
+    await again.goto(link, { waitUntil: "domcontentloaded", timeout: 120000, referer: "https://discord.com/" });
+    await again.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
+    await again.waitForTimeout(3000);
+    const acts = await again.evaluate(() => [...document.querySelectorAll(".model-page .actions a, .model-page .actions button")]
+      .filter((el) => el.getBoundingClientRect().width > 0).map((el) => el.textContent.trim().replace(/\s+/g, " "))).catch(() => []);
+    r.steps.back = { acts };
+    await shot(again, "back-by-link");
+    check(`9. back by the link, its page offers their version (${acts.join(" · ") || "no acts"})`,
+      acts.some((a) => /\byour version\b/i.test(a)));
+    await again.goto(`${site}/app?start`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    const tile = await until(again, () => (window.brickworksControls || {}).start_continue_0 || null, 300);
+    await again.waitForTimeout(4000);
+    const words = tile ? ((await askApp(again, "Words", { seconds: 8, tellings: 10 }).catch(() => null)) || []) : [];
+    const failedRows = words.filter((w) => /could not be reached/i.test(String(w)));
+    r.steps.back.welcome = { tile: Boolean(tile), failed: failedRows };
+    await shot(again, "back-welcome");
+    check(`9. ...Welcome back lists their version (${tile ? "its Continue tile" : "no Continue tile"})`, Boolean(tile));
+    check(`9. ...and says nothing failed, signed out (${failedRows.length} rows: ${failedRows.join(" | ") || "none"})`,
+      Boolean(tile) && failedRows.length === 0);
+    await again.close().catch(() => {});
+  }
   await context.close().catch(() => {});
 }
 
