@@ -14,7 +14,9 @@
 //    answers are alike. Its × keeps it away for the visit (the next page; another tab of the visit), a later
 //    visit asks once more and a second × is the last; Yes counts from then on (the counter loads). On New
 //    York's clock it never comes. (The studio's page never loads it: tests/test_insights_page.py.)
-// 2. A model's page: its picture stays, 10 s on no 3D view opened by itself, and View in 3D opens it.
+// 2. A model's page with a rendered picture: the picture drawn as the page comes and still there 10 s on, no
+//    3D view opened by itself, and View in 3D opens it. A model with no picture says "No picture" in its frame
+//    (api/share.js), View in 3D on it, never an empty box and no 3D by itself.
 // 3. The home's loop in the computer's light or dark: the poster and the loop both that take.
 //
 // --out keeps a picture of each step.
@@ -33,8 +35,6 @@ const root = path.resolve(here, "../..");
 const out = args.out ? path.resolve(String(args.out)) : "";
 if (out) mkdirSync(out, { recursive: true });
 const base = stand.ORIGIN;
-// Chromium's switch that makes navigator.webdriver false, as a person's (tools/web/browser.mjs AS_PERSON).
-const AS_PERSON = "--disable-blink-features=AutomationControlled";
 const SIDES = {
   s1440dark: { width: 1440, height: 900, scheme: "dark", zone: "Europe/London", home: "/" },
   s1440light: { width: 1440, height: 900, scheme: "light", zone: "Europe/London", home: "/" },
@@ -52,8 +52,8 @@ const check = (ok, what) => {
   return ok;
 };
 
-// Counted as a person's (counted: personmode's launch leaves the counting alone), driven by nothing it can see.
-const browser = await launch({ signedOut: true, counted: true, args: [AS_PERSON] });
+// A person's browser, as launch() makes one (navigator.webdriver false), its counting left as a person's.
+const browser = await launch({ signedOut: true, counted: true });
 
 async function contextFor(side) {
   const phone = side.width < 600;
@@ -154,17 +154,28 @@ for (const name of sides) {
   }
   // 2. A model's page, in another tab of the visit: not asked; the picture kept, View in 3D opens it.
   const model = await open(context, `${side.lang ? `/${side.lang}` : ""}/m/${stand.MODEL_ID}`);
+  // The picture as it is drawn: shown (not hidden for a retry), a picture of its own size, not a pixel.
+  const pictured = () => {
+    const img = document.querySelector(".model-page .picture img");
+    const go = document.querySelector(".model-page .picture .go");
+    const box = img?.getBoundingClientRect();
+    return { shell: Boolean(document.querySelector(".model-page .view3d")),
+      drawn: Boolean(img && img.complete && img.naturalWidth > 100 && img.style.visibility !== "hidden" && box.width > 100),
+      size: img ? `${img.naturalWidth}x${img.naturalHeight}` : "", at: Math.round(performance.now()),
+      go: go && go.getClientRects().length ? go.textContent.trim() : "" };
+  };
+  await model.waitForFunction(() => {
+    const img = document.querySelector(".model-page .picture img");
+    return Boolean(img && img.complete && img.naturalWidth > 100 && img.style.visibility !== "hidden");
+  }, null, { timeout: 30000, polling: 100 }).catch(() => null);
+  const first = await model.evaluate(pictured);
+  check(first.drawn && !first.shell, `${name}: the model's rendered picture drawn as the page comes (${first.size} at ${first.at} ms)`);
+  await shot(model, `${name}_3a_model_first`);
   await settle(model);
   if (!side.never) check(!(await model.evaluate(askNow)).there, `${name}: another tab in the visit is not asked`);
   await model.waitForTimeout(6000);
-  const kept = await model.evaluate(() => {
-    const img = document.querySelector(".model-page .picture img");
-    const go = document.querySelector(".model-page .picture .go");
-    // The stand-in's pictures are a pixel (design_stand_in.mjs pictureOf): the picture is its element, kept.
-    return { shell: Boolean(document.querySelector(".model-page .view3d")), img: Boolean(img),
-      go: go && go.getClientRects().length ? go.textContent.trim() : "" };
-  });
-  check(!kept.shell && kept.img && kept.go, `${name}: the model's picture kept 10 s on, no 3D by itself, "${kept.go}" on it (${JSON.stringify(kept)})`);
+  const kept = await model.evaluate(pictured);
+  check(!kept.shell && kept.drawn && kept.go, `${name}: the picture still there 10 s on, no 3D by itself, "${kept.go}" on it`);
   await shot(model, `${name}_3_model_kept`);
   if (side.width >= 1024 && side.scheme === "light" || name === "s390dark") {
     await model.locator(".model-page .picture").click();
@@ -174,6 +185,19 @@ for (const name of sides) {
     await shot(model, `${name}_4_model_3d`);
   }
   await model.close();
+  // A model with no picture (the stand-in's Stone Footbridge, has_image false): its frame says so.
+  const bare = await open(context, `${side.lang ? `/${side.lang}` : ""}/m/DesignBrg1`);
+  await settle(bare);
+  const none = await bare.evaluate(() => {
+    const said = document.querySelector(".model-page .picture .none");
+    const go = document.querySelector(".model-page .picture .go");
+    const box = said?.getBoundingClientRect();
+    return { said: said && box.width > 0 && getComputedStyle(said).visibility !== "hidden" ? said.textContent.trim() : "",
+      shell: Boolean(document.querySelector(".model-page .view3d")), go: go && go.getClientRects().length ? go.textContent.trim() : "" };
+  });
+  check(Boolean(none.said) && none.go && !none.shell, `${name}: a model with no picture says "${none.said}" in its frame, "${none.go}" on it, no 3D by itself`);
+  await shot(bare, `${name}_7_no_picture`);
+  await bare.close();
   // 3. The home's loop, in the computer's take.
   {
     const playing = await home.goto(base + side.home, { waitUntil: "load" }).then(() => home.waitForFunction(
