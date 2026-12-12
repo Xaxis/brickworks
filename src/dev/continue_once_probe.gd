@@ -22,6 +22,13 @@
 ## (e) A safe start's word of the tabs the stop left (Main._tell_left_behind):
 ##     four tabs said, with Open them again; and its session kept as this
 ##     tab's once it holds work (Main._keep_if_worked).
+## (f) A model opened in place of the one brought, from a file the app did not
+##     write (a page's lines, no floor line), its autosave written, then the
+##     next start's restore (two more runs of this probe on its data folder):
+##     as it was opened, no unsaved dot (ModelStore._opened_again_if); with a
+##     part taken off, its dot kept. personstart's return showed the dot on a
+##     tab nobody had touched: a restore judged it by whether the app's own save
+##     would write that file byte for byte.
 ##
 ## One PASS or FAIL line per check; it exits 1 on any FAIL.
 extends SceneTree
@@ -98,10 +105,19 @@ func _tiles(start: Control) -> Dictionary:
 
 
 func _run() -> void:
+	var phase: String = ""
+	var mode: String = ""
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pictures="):
 			_pictures = arg.trim_prefix("--pictures=")
+		elif arg.begins_with("--cntonce-phase="):
+			phase = arg.trim_prefix("--cntonce-phase=")
+		elif arg.begins_with("--cntonce-mode="):
+			mode = arg.trim_prefix("--cntonce-mode=")
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	if not phase.is_empty():
+		await _restore_phase(phase, mode)
+		return
 	TabSession._id = SESSION
 	_write(CORNER, _text("A small modular corner shop", 6))
 	_write(ORRERY, _text("Orrery of the Sun and eight planets", 4))
@@ -236,5 +252,79 @@ func _run() -> void:
 	_check(bool(_main.get("_left_kept")), "kept as this tab's once it holds work of the person's")
 	_main.set("_left_behind", "")
 
+	print("\n(f) a model brought back as it was opened has no dot; one changed keeps it")
+	for kind: String in ["as_opened", "changed"]:
+		for step: String in ["left", "back"]:
+			var heard: Array = []
+			var code: int = OS.execute(OS.get_executable_path(), ["--headless", "--path",
+				ProjectSettings.globalize_path("res://"), "--script", "res://src/dev/continue_once_probe.gd", "--",
+				"--cntonce-phase=" + step, "--cntonce-mode=" + kind], heard, true)
+			for line: String in "\n".join(heard).split("\n"):
+				if line.begins_with("PASS") or line.begins_with("FAIL") or line.begins_with("    "):
+					print(line)
+					_failures += 1 if line.begins_with("FAIL") else 0
+			_check(code == 0, "...its %s run (%s) ended (exit %d)" % [step, kind, code])
+
 	print("\ncontinue_once: %d FAIL" % _failures)
+	quit(1 if _failures > 0 else 0)
+
+
+## (f), one start of the app on this data folder: "left" brings the newest
+## (a file the app did not write: a page's lines, no floor line), opens
+## another in its place as Continue does, changed or not as [param mode]
+## says, and writes its autosave as the window does going; "back" is the next
+## start's restore of it (Main's start: ModelStore.restore_fetched).
+func _restore_phase(phase: String, mode: String) -> void:
+	TabSession._id = "cntrst"
+	var brought: String = MODELS + "Rst brought.ldr"
+	var chosen: String = MODELS + "Rst chosen.ldr"
+	if phase == "left":
+		_write(brought, FileAccess.get_file_as_string("res://tests/fixtures/flow_models/share_steps_300.ldr"))
+		_write(chosen, FileAccess.get_file_as_string("res://tests/fixtures/flow_models/comments_v1.ldr"))
+	_main = load("res://src/main.tscn").instantiate()
+	root.add_child(_main)
+	await _frames(120)
+	var playback: Variant = _main.get("_playback")
+	if playback is BuildPlayback:
+		(playback as BuildPlayback).stop()
+	_main.set("_start_decided", true)
+	_bar = _main.get("_bar")
+	_docs = _main.get("_docs")
+	var store: ModelStore = _store()
+	store.keeps = true
+	if phase == "left":
+		_main.call("clear_model")
+		_main.set("_start_bare", true)
+		_main.set("_theirs_opened", false)
+		(_main.get("_cloud") as Object).set("newest", "Rst brought")
+		_main.call("_open_theirs")
+		await _frames(5)
+		await _until(func() -> bool: return _shown() == brought)
+		((_main.call("_studio_start_now") as Control).get("open_saved") as Callable).call(chosen)
+		await _frames(5)
+		await _until(func() -> bool: return _shown() == chosen)
+		await _frames(30)
+		if mode == "changed":
+			var world: BrickWorld = _main.get("_world")
+			(_main.get("_builder") as Builder).remove_brick_id(world.bricks()[world.bricks().size() - 1].id)
+			await _frames(30)
+		_check(_shown() == chosen and store.has_unsaved_work() == (mode == "changed"),
+			"left %s: %s, %s" % [mode, _shown().get_file(), "changes not saved" if store.has_unsaved_work() else "as saved"])
+		store.write_now()
+		await _frames(30)
+	else:
+		await _bar._start_new()
+		await store.restore_fetched()
+		store.listen()
+		await _frames(60)
+		var parts: int = (_main.get("_world") as BrickWorld).brick_count() - store.scenery.size()
+		var dirty: bool = store.has_unsaved_work()
+		if mode == "as_opened":
+			_check(_shown() == chosen and parts == 12 and not dirty,
+				"brought back as it was opened: no dot (%s, %d parts, %s)" % [_shown().get_file(), parts,
+					"changes not saved" if dirty else "as saved"])
+		else:
+			_check(_shown() == chosen and parts == 11 and dirty,
+				"brought back changed: its dot kept (%s, %d parts, %s)" % [_shown().get_file(), parts,
+					"changes not saved" if dirty else "as saved"])
 	quit(1 if _failures > 0 else 0)

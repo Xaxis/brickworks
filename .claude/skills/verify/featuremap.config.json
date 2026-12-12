@@ -7218,7 +7218,7 @@
       "kind": "cli",
       "label": "continue once probe",
       "entry": "src/dev/continue_once_probe.gd",
-      "reach": "tools/probe.sh continue_once_probe   (headless, personfixA: the newest brought under Welcome back, Continue on it while it opens and again once open, one tab; Continue on another opens in its place; File › Open of the model shown says it is open already, of another a tab beside, of the first again its tab; Open recent the same; a tab brought back from tabs.json, 12 parts over a save of 8: Continue's tile \"12 parts · not saved\" and drawn from its work, Continue shows that tab once with its 12 parts; a safe start's word of the four tabs the stop left, and its session kept once it holds work)",
+      "reach": "tools/probe.sh continue_once_probe   (headless, personfixA: the newest brought under Welcome back, Continue on it while it opens and again once open, one tab; Continue on another opens in its place; File › Open of the model shown says it is open already, of another a tab beside, of the first again its tab; Open recent the same; a tab brought back from tabs.json, 12 parts over a save of 8: Continue's tile \"12 parts · not saved\" and drawn from its work, Continue shows that tab once with its 12 parts; a safe start's word of the four tabs the stop left, and its session kept once it holds work; a model opened from a file the app did not write, restored at the next start as it was opened, no unsaved dot, and changed, its dot kept)",
       "area": "web"
     },
     {

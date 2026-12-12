@@ -662,7 +662,7 @@ func _autosave_paced() -> void:
 	if int(got.get("wrote", -1)) >= 0:
 		_tell_page_wrote_as(path, int(got["wrote"]), str(got.get("sha", "")))
 		_keep_own_file(str(got["title"]), str(got["known_sum"]), str(got.get("md5", "")),
-			str(got.get("doc", "")))
+			str(got.get("doc", "")), bool(got.get("as_opened", false)))
 		_autosave_is_model = not changed
 		_unwritten_at = int(got["at"]) if changed else -1
 	elif not str(got.get("refused", "")).is_empty():
@@ -711,7 +711,7 @@ func _land(got: Dictionary, path: String) -> void:
 			"after": _dirty_at, "size": int(got["size"]), "sha": str(got.get("sha", "")),
 			"title": str(got["title"]), "file": str(got["file"]), "known_sum": str(got["known_sum"]),
 			"md5": str(got.get("md5", "")), "doc": str(got.get("doc", "")),
-			"journal": got.get("journal", {})}
+			"journal": got.get("journal", {}), "as_opened": bool(got.get("as_opened", false))}
 	got["edited"] = true
 
 
@@ -798,7 +798,7 @@ func _land_held() -> void:
 		return
 	_tell_page_wrote_as(path, int(held["size"]), str(held["sha"]))
 	_keep_own_file(str(held["title"]), str(held["known_sum"]), str(held.get("md5", "")),
-		str(held.get("doc", "")))
+		str(held.get("doc", "")), bool(held.get("as_opened", false)))
 	_unwritten_at = int(held["at"])
 
 
@@ -878,7 +878,8 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	# written beside it as it lands ([method _land]), never into it.
 	var got: Dictionary = {"moment": _model_now(), "dirty_at": _dirty_at,
 		"at": Time.get_ticks_msec(), "title": title_now, "file": known, "known_sum": known_sum,
-		"doc": doc, "journal": journal_said(title_now) if not write_to.is_empty() else {}}
+		"doc": doc, "journal": journal_said(title_now) if not write_to.is_empty() else {},
+		"as_opened": _as_it_opened()}
 	var said: Dictionary = world.snapshot_said.duplicate()
 	said["store_ms"] = (Time.get_ticks_usec() - began) / 1000.0
 	var edits: int = file.edits()
@@ -1820,7 +1821,7 @@ func keep_mine(path: String, seen: String = "") -> void:
 	_hear()
 	if _autosave_is_model and not _pending and not _autosaving and _held.is_empty() \
 			and FileAccess.file_exists(autosave()):
-		_keep_own_file(title, _known_sum, _autosave_sum_now(), doc_id)
+		_keep_own_file(title, _known_sum, _autosave_sum_now(), doc_id, _as_it_opened())
 	else:
 		_pending = true
 
@@ -2721,6 +2722,27 @@ func _is_first_car() -> bool:
 		and _example_file == first_visit_example
 
 
+## Whether the model is as it was opened, from somewhere that still has it
+## ([member _opened_whole]): nothing to undo or redo, nothing forgotten, its
+## parts the same. Said beside its autosave ([method _keep_own_file],
+## [method journal_said]) so that a restore of it is as opened too.
+func _as_it_opened() -> bool:
+	return _opened_whole == world.generation() and not _forgot_now() and builder != null \
+		and builder.history_depth() == 0 and builder._redo.is_empty() \
+		and _parts_with_awaited() == _opened_parts
+
+
+## Brought back as it was opened from its file, the file still holding those
+## bytes (a restore that bound it read): as opened again ([method _as_it_opened]).
+## Restored, it was judged by whether the app's own save would write the file
+## byte for byte, and a file the app did not write (another program's lines,
+## a page's) put the unsaved dot on a tab nobody had touched (personfixA).
+func _opened_again_if(said: Dictionary) -> void:
+	if bool(said.get("as_opened", false)) and binding != null and not binding.unread:
+		_opened_whole = world.generation()
+		_opened_parts = _parts_with_awaited()
+
+
 ## Whether starting a new model would lose anything: bricks that are not
 ## in a saved model under this name, exactly as they stand.
 func has_unsaved_work() -> bool:
@@ -2763,9 +2785,7 @@ func has_unsaved_work() -> bool:
 	# of the person's opened twice over asked whether to save the first. Not
 	# when steps were forgotten over it ([method forgot]): a part painted,
 	# then a session begun, left nothing to undo.
-	if _opened_whole == world.generation() and not _forgot_now() and builder != null \
-			and builder.history_depth() == 0 and builder._redo.is_empty() \
-			and _parts_with_awaited() == _opened_parts:
+	if _as_it_opened():
 		return false
 	# Nor an empty baseplate, unless a picture to build over is laid on it.
 	if world.brick_count() - scenery.size() <= 0 and reference.is_empty():
@@ -7785,7 +7805,7 @@ func _write_made(path: String, title: String, text: String, keep: bool = false, 
 	if working:
 		_landed = landing
 	if recorded:
-		_keep_own_file(title, _known_sum, md5_of(bytes), doc_id)
+		_keep_own_file(title, _known_sum, md5_of(bytes), doc_id, _as_it_opened())
 	return true
 
 
@@ -7876,6 +7896,9 @@ func journal_said(title_now: String) -> Dictionary:
 			said["unread"] = true
 		else:
 			said["known_sha"] = binding.known_sha
+			# As it was opened from that file ([method _opened_again_if]).
+			if _as_it_opened():
+				said["as_opened"] = true
 	return said
 
 
@@ -8036,12 +8059,16 @@ const SAVES_KEPT := 8
 ## it is older than this autosave's work. And the document the work is
 ## ([member doc_id]) as it was at that moment, [param written_doc].
 func _keep_own_file(written_title: String, known_sum: String, autosave_sum: String,
-		written_doc: String) -> void:
+		written_doc: String, as_opened: bool = false) -> void:
 	var record: Dictionary = {"title": written_title,
 		"file": _known_path.trim_prefix(SAVE_DIR) if _known_path.begins_with(SAVE_DIR) else "",
 		"autosave": autosave_sum}
 	if not written_doc.is_empty():
 		record["doc"] = written_doc
+	# The work as it was opened from that file, at the autosave's moment
+	# ([method _as_it_opened]): a restore of it is as opened too.
+	if as_opened and not str(record["file"]).is_empty():
+		record["as_opened"] = true
 	# The landing it is of, as the journal names it ([constant JOURNAL_FILE]).
 	if not _landed.is_empty():
 		record["landed"] = _landed
@@ -8366,6 +8393,10 @@ func _bind_restored(text: String) -> void:
 		_saves_said = _saves_of(kept)
 		_know_if_same(path, [str(kept.get("known", ""))], _saves_said.get("wrote", []),
 			int(_saves_said.get("last_at", 0)))
+		# Known as the file it was opened from, unchanged: as opened again
+		# only where the file holds the bytes it was opened from.
+		if binding != null and binding.path == path and binding.known_md5 == str(kept.get("known", "")):
+			_opened_again_if(kept)
 	else:
 		_know_if_same(path, [])
 	if binding != null:
@@ -8401,6 +8432,7 @@ func _bind_journal(journal: Dictionary) -> void:
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
 	if not bool(journal.get("unread", false)) and FileBinding.sha_of(bytes) == str(journal.get("known_sha", "")):
 		_know_read(path, bytes, at, _bound_as(journal))
+		_opened_again_if(journal)
 	else:
 		_know_unread(path, _bound_as(journal))
 

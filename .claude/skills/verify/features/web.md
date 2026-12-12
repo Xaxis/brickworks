@@ -11395,7 +11395,12 @@ without reopening keeps the stopped session as the tab's next (shell.html
 tools/probe.sh continue_once_probe
 ```
 
-It passes with 18 ok, 0 FAIL. In a browser as a person, `personstart_flow`
+A model restored as it was opened from its file (the autosave's record and
+journal say `as_opened`, `ModelStore._opened_again_if`) has no unsaved dot,
+whatever the app's own save would write of that file; one changed keeps it
+(case (f), two more runs of the probe on its data folder).
+
+It passes with 26 ok, 0 FAIL. In a browser as a person, `personstart_flow`
 part 2 presses Continue (one tab) and part 3 opens /app after the safe start
 (the stopped session and its tabs back).
 
