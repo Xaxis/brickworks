@@ -355,6 +355,21 @@ html, body {
 	vertical-align: 1px;
 }
 .tip .keys { white-space: nowrap; }
+/* Make your own version's wait (bootCopy, below): the card names the copy
+   coming, under its picture, where a tip stood. The picture's room is kept
+   from the start, so nothing moves as it comes. */
+.tip.copying { display: grid; justify-items: center; gap: 8px; padding-top: 14px; }
+.tip.copying .tip-label { display: none; }
+.copy-picture {
+	width: 160px;
+	height: 120px;
+	object-fit: contain;
+	border-radius: var(--r-1);
+	visibility: hidden;
+}
+.copy-picture.shown { visibility: visible; }
+.copy-picture.none { display: none; }
+.tip.copying .tip-text { height: auto; min-height: 1.6em; margin: 0; color: var(--ink); font-weight: 560; }
 
 .legal {
 	grid-row: 4;
@@ -381,7 +396,7 @@ html, body {
 @media (max-height: 560px) {
 	#boot { --u: min(27px, calc((100vw - 32px) / 14), 3.5vh); gap: 10px; padding-block: 12px; }
 	.wordmark { margin-block: 2px 6px; }
-	.tip { display: none; }
+	.tip, .tip.copying { display: none; }
 	/* No tip to run on over: what went wrong takes its own room. */
 	.status { height: auto; min-height: 48px; }
 }
@@ -1181,6 +1196,10 @@ const loaderSays = (function () {
 			"Opening the set…": "Das Set wird geöffnet…",
 			"Fetching the model's parts: {done} of {total}": "Die Teile des Modells werden geladen: {done} von {total}",
 			"Opening the model…": "Das Modell wird geöffnet…",
+			"Making your own version of {name}…": "Deine eigene Version von {name} wird erstellt…",
+			"Making your own version…": "Deine eigene Version wird erstellt…",
+			"Opening {name}…": "{name} wird geöffnet…",
+			"Opening your version…": "Deine Version wird geöffnet…",
 			"Fetching the model…": "Das Modell wird geladen…",
 			"The browser took the studio's drawing back while it was away. Your work is kept.": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine Arbeit ist aufbewahrt.",
 			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "Der Browser hat dem Studio die Grafik genommen, während es im Hintergrund war. Deine letzten Änderungen sind noch nicht im Speicher dieses Browsers: Wenn du jetzt neu lädst, gehen sie verloren.",
@@ -1253,6 +1272,10 @@ const loaderSays = (function () {
 			"Opening the set…": "Ouverture du set…",
 			"Fetching the model's parts: {done} of {total}": "Chargement des pièces du modèle : {done} sur {total}",
 			"Opening the model…": "Ouverture du modèle…",
+			"Making your own version of {name}…": "Création de votre propre version de {name}…",
+			"Making your own version…": "Création de votre propre version…",
+			"Opening {name}…": "Ouverture de {name}…",
+			"Opening your version…": "Ouverture de votre version…",
 			"Fetching the model…": "Chargement du modèle…",
 			"The browser took the studio's drawing back while it was away. Your work is kept.": "Le navigateur a repris l'affichage du studio pendant son absence. Votre travail est conservé.",
 			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "Le navigateur a repris l'affichage du studio pendant son absence. Vos dernières modifications ne sont pas encore dans le stockage de ce navigateur : recharger maintenant les perdrait.",
@@ -1325,6 +1348,10 @@ const loaderSays = (function () {
 			"Opening the set…": "Abriendo el set…",
 			"Fetching the model's parts: {done} of {total}": "Cargando las piezas del modelo: {done} de {total}",
 			"Opening the model…": "Abriendo el modelo…",
+			"Making your own version of {name}…": "Creando tu propia versión de {name}…",
+			"Making your own version…": "Creando tu propia versión…",
+			"Opening {name}…": "Abriendo {name}…",
+			"Opening your version…": "Abriendo tu versión…",
 			"Fetching the model…": "Cargando el modelo…",
 			"The browser took the studio's drawing back while it was away. Your work is kept.": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tu trabajo se conserva.",
 			"The browser took the studio's drawing back while it was away. Your latest changes are not in this browser's storage yet: reloading now would lose them.": "El navegador le quitó la imagen al estudio mientras estaba en segundo plano. Tus últimos cambios aún no están en el almacenamiento de este navegador: si recargas ahora, se perderán.",
@@ -1805,6 +1832,105 @@ const bootTips = (function () {
 			if (query.has("build") && reply.status === 200) window.brickworksLotsAsk(named);
 		})).catch(() => { early.done = true; });
 	} catch (e) {}
+})();
+
+// Make your own version's wait named (?copy=<id>, uxaudit11 #9): the tip's
+// card says whose copy is coming, under the model's picture, where it showed
+// a tip about F1 and nothing of the house the person had just watched
+// turning on its page. The name is this browser's own where it made the link
+// or a version of it before, and the studio opens that one (localStorage
+// brickworks.shared and brickworks.copied, src/net/asked_copy.gd, as the
+// link's page reads them: web/model-page.js), else the link's, from its
+// answer asked for above; the picture is its page's. window.brickworksCopying
+// is what it said, for a check.
+(function () {
+	let id = "";
+	try {
+		const query = new URLSearchParams(location.search);
+		id = query.has("view") ? "" : query.get("copy") || "";
+	} catch (e) {}
+	const box = document.getElementById("tip");
+	const line = document.getElementById("tip-text");
+	if (!/^[A-Za-z0-9]{10}$/.test(id) || !box || !line) return;
+	const read = function (key) {
+		try {
+			const kept = JSON.parse(localStorage.getItem(key) || "{}");
+			return kept && typeof kept === "object" ? kept : {};
+		} catch (e) {
+			return {};
+		}
+	};
+	let how = "new";
+	let name = "";
+	// A link it made: [its model's name here, when, the name it was shared as];
+	// a version of it made here, by anybody: [the version's name, when, ...].
+	const made = read("brickworks.shared")[id];
+	if (Array.isArray(made)) {
+		how = "made";
+		name = String(made[0] || made[2] || "");
+	} else {
+		const people = read("brickworks.copied");
+		for (const person in people) {
+			const one = people[person] && people[person][id];
+			if (Array.isArray(one) && typeof one[0] === "string" && one[0]) {
+				how = "copied";
+				name = one[0];
+				break;
+			}
+		}
+	}
+	const state = window.brickworksCopying = { id: id, how: how, name: name, words: "", picture: "" };
+	bootTips.stop();
+	box.classList.add("copying");
+	const picture = document.createElement("img");
+	picture.className = "copy-picture";
+	picture.alt = "";
+	picture.decoding = "async";
+	const tried = ["/m/" + id + ".webp", "/m/" + id + ".png"];
+	let at = 0;
+	picture.onload = function () {
+		picture.classList.add("shown");
+		state.picture = tried[at];
+	};
+	picture.onerror = function () {
+		at += 1;
+		if (at < tried.length) picture.src = tried[at];
+		else picture.classList.add("none");
+	};
+	picture.src = tried[0];
+	box.insertBefore(picture, line);
+	function tell() {
+		const quoted = name ? "“" + name + "”" : "";
+		const english = how !== "new" ? (quoted ? "Opening {name}…" : "Opening your version…")
+			: (quoted ? "Making your own version of {name}…" : "Making your own version…");
+		state.words = loaderSays(english, { name: quoted });
+		state.name = name;
+		const words = document.createElement("span");
+		words.textContent = state.words;
+		line.setAttribute("aria-live", "polite");
+		line.replaceChildren(words);
+	}
+	tell();
+	if (name) return;
+	// The link's own name, once its answer is here (the app takes the answer
+	// off window.brickworksSharePrefetch, so it is held here as asked).
+	const early = window.brickworksSharePrefetch;
+	if (!early || early.id !== id) return;
+	let looks = 0;
+	(function look() {
+		if (!early.done) {
+			looks += 1;
+			if (looks < 600) setTimeout(look, 100);
+			return;
+		}
+		try {
+			const said = early.status === 200 ? JSON.parse(early.text) : null;
+			if (said && typeof said.name === "string" && said.name.trim()) {
+				name = said.name.trim();
+				tell();
+			}
+		} catch (e) {}
+	})();
 })();
 
 // The studio, once the engine the page chose (brickworksEngine, in <head>)
