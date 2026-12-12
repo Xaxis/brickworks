@@ -1277,8 +1277,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   end that. On 0.6.0 each open replaced the model with no question, Undo
   greyed. `unsaved_open_probe`.
 - `tabs browser flow`: `tools/web/tabs_flow.mjs`, three pages of one browser
-  context (one IndexedDB, one account): the house, the kart and the tree, each
-  renamed by typing and with a part clicked and deleted; three ids, and each
+  context (one IndexedDB, one account), each a plain /app in a person's browser
+  meeting Welcome back and opening its model from Open… by its card (personflows):
+  the house, the kart and the tree, each renamed by typing and with a part clicked and deleted; three ids, and each
   autosave in the browser's storage under its own session; each tab reloaded
   to its own name and part count, in the same session; a model saved in one
   still stored after the other two changed and autosaved theirs; and the tree's

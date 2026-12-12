@@ -9,7 +9,8 @@
 // so one IndexedDB and one signed-in account, and three pages in it, as a
 // person's tabs are:
 //
-//   1. Each tab opens a different model (the house, the kart, the tree),
+//   1. Each tab, a plain /app, meets Welcome back and opens a different
+//      model from its Open… by its card (the house, the kart, the tree),
 //      is renamed by typing, and has a part deleted by clicking it and
 //      pressing Delete. Each has its own id (window.brickworksTab), and its
 //      own autosave reaches the browser's storage under its own session,
@@ -41,7 +42,7 @@
 //
 // Signs in as a throwaway account of its own, deleted at the end, so the
 // tabs other flows have open on the shared test account are not among its.
-import { askApp, launch, withAssistant } from "./browser.mjs";
+import { answerStart, askApp, launch, withAssistant } from "./browser.mjs";
 import { mintSession, STORAGE_KEY } from "./session.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -68,7 +69,10 @@ const USER = "/userfs/godot/app_userdata/Brickworks";
 const join = (base, query) => `${base}${base.includes("?") ? "&" : "?"}${query}`;
 
 const EMAIL = `delivered+bwtabsflow${randomBytes(3).toString("hex")}@resend.dev`;
-const browser = await launch({ quiet: true, signedOut: true });
+// A person's browser (browser.mjs launch()), its session the run's own
+// throwaway's: each tab a plain /app, Welcome back met there and a model
+// opened from its Open… by its card, as a person opens one (personflows, 12-12).
+const browser = await launch({ signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 // One session, minted here and given to the pages as a returning visitor's
 // browser would hold it; its access token is the person's yes to Claude
@@ -80,6 +84,17 @@ await context.addInitScript(([name, value]) => {
     if (!localStorage.getItem(name)) localStorage.setItem(name, value);
   } catch {}
 }, [STORAGE_KEY, JSON.stringify(minted.kept)]);
+// The throwaway deleted however the run ends: a step that threw (a control
+// never shown) ended the run with its account left behind (fdc615cc, 12-12).
+for (const way of ["uncaughtException", "unhandledRejection"]) {
+  process.on(way, async (trouble) => {
+    check(String(trouble?.stack || trouble).split("\n").slice(0, 3).join(" | "), false);
+    await browser.close().catch(() => {});
+    const removed = await removeAccount().catch(() => false);
+    console.log(`  (the throwaway account ${removed ? "deleted" : "NOT deleted"})\n\n${failed} failed`);
+    process.exit(1);
+  });
+}
 const problems = [];
 const origin = new URL(url).origin;
 const relayHeaders = bypass ? { "x-vercel-protection-bypass": bypass } : {};
@@ -134,10 +149,11 @@ async function call(token, session, name, args = {}) {
 }
 const partsSaid = (words) => Number((/(\d+) parts are on the baseplate/.exec(words) || [])[1] ?? -1);
 
+// Each with the example's name on its card in Open (OpenDialog's open_card:<name>).
 const TABS = [
-  { model: "house", name: "Tabs House" },
-  { model: "kart", name: "Tabs Kart" },
-  { model: "tree", name: "Tabs Tree" },
+  { model: "house", name: "Tabs House", card: "House" },
+  { model: "kart", name: "Tabs Kart", card: "Technic Go-Kart" },
+  { model: "tree", name: "Tabs Tree", card: "Tree" },
 ];
 
 async function state(page) {
@@ -224,6 +240,10 @@ async function open(page, query) {
   const target = query ? join(url, query) : url;
   await page.goto(target, { waitUntil: "domcontentloaded", timeout: 180000 });
   await controlAt(page, "model_name");
+  // Back at /app signed in, a person meets Welcome back over the model the tab brought back (Continue listing
+  // it), and puts it away by its x to go on with it.
+  const back = await answerStart(page, "close", { seconds: 30 });
+  if (back.met) check(`${(await page.title()).replace(/ — Brickworks$/, "")}: Welcome back over the tab's own model goes by its x`, back.done);
   // The parts arrive over the network; the model is whole once they have.
   await page.waitForTimeout(8000);
 }
@@ -241,7 +261,14 @@ for (const [n, tab] of TABS.entries()) {
     await page.goto(join(url, `x-vercel-protection-bypass=${bypass}&x-vercel-set-bypass-cookie=true`),
       { waitUntil: "domcontentloaded", timeout: 180000 });
   }
-  await open(page, `model=res://models/${tab.model}.ldr`);
+  // A new tab of /app: Welcome back, its Open…, the example's card.
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180000 });
+  const start = await answerStart(page, "example", { example: tab.card });
+  check(`${tab.model}: a new tab of /app met ${start.met === "back" ? "Welcome back" : start.met || "no start"} and `
+    + `opened "${tab.card}" from its Open… by its card`, start.met === "back" && start.done);
+  await controlAt(page, "model_name");
+  // The parts arrive over the network; the model is whole once they have.
+  await page.waitForTimeout(8000);
   tab.page = page;
   pages.push(page);
 }
@@ -306,7 +333,11 @@ check(`...and is still there after the other two tabs changed and autosaved thei
   Boolean((await stored(house.page, savedKey))[savedKey]));
 
 console.log("\na save in one tab, offered to another that has it open");
-await open(tree.page, `model=${encodeURIComponent(`user://models/${house.name}.ldr`)}`);
+// File › Open as a person opens it (Ctrl+O on the studio), the saved model's card pressed where it is drawn.
+await tree.page.focus("canvas").catch(() => {});
+await tree.page.keyboard.press("Control+o");
+const card = await controlAt(tree.page, `open_card:${house.name}`, 60).catch(() => null);
+if (card) await tree.page.mouse.click(card.x, card.y);
 check(`the tree's tab opens "${house.name}" from the saved models`,
   await titleBecomes(tree.page, `${house.name} — Brickworks`, 60));
 check(`the house's tab deletes another part`, await deleteAPart(house.page));
