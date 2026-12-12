@@ -26,6 +26,9 @@ extends SceneTree
 
 const LINK := "Pr0beActs"
 const NAME := "First Acts Probe House"
+const MINE := "First Acts Probe House, my version"
+## The link Send it back makes, as the server would answer it.
+const BACK := "Pr0beBack1"
 const DESKS: Array[Vector2i] = [Vector2i(1280, 800), Vector2i(1440, 900)]
 
 var _failures: int = 0
@@ -41,10 +44,19 @@ var _seen: Dictionary = {}
 class FakeShared extends SharedModels:
 	var text: String = ""
 
+	var sent: Array = []
+
 	func fetch(_id: String, _version: int = 0) -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		return {"code": 200, "body": {"name": NAME, "model": text, "version": 1,
 			"author": "Probe Designer", "handle": "probe-designer", "licence": "CC BY 4.0"}}
+
+	## Send it back's link, as api/share.js ?op=unlisted answers a first one.
+	func publish_unlisted(body: Dictionary) -> Dictionary:
+		sent.append(body)
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		return {"code": 201, "body": {"id": BACK, "url": "https://brickworks.diy/m/" + BACK,
+			"parts": 9, "version": 1, "listed": false, "unlisted": true}}
 
 
 func _initialize() -> void:
@@ -106,11 +118,13 @@ func _run() -> void:
 		if not kept.is_empty() and acts.visible:
 			break
 		await process_frame
-	_check(kept == NAME and not account.signed_in(),
-		"the copy made on this device, signed out: “%s”" % kept)
+	# Named as theirs (uxaudit11 #5, loopfixA).
+	_check(kept == MINE and not account.signed_in(),
+		"the copy made on this device, signed out, named as theirs: “%s”" % kept)
 	_check(acts.visible, "its first acts offered")
 	if _phone:
 		await _on_a_phone(acts)
+		await _send_back(acts, kept, "390")
 		_finish()
 		return
 	for at: Vector2i in DESKS:
@@ -124,6 +138,8 @@ func _run() -> void:
 	_check(_seen.size() == 2 and _seen.values()[0] == _seen.values()[1],
 		"the same bar at 1280 and 1440: %s" % [_seen])
 	await _put_away(acts, kept)
+	await _size_to(DESKS[0])
+	await _send_back(acts, kept, "1280x800")
 	_finish()
 
 
@@ -160,7 +176,7 @@ func _at_a_desk(acts: FirstActs, label: String, dark: bool) -> void:
 		one_row = one_row and absf(at.get_center().y - middle) <= 1.5 and rect.encloses(at)
 	_check(one_row and rect.size.y <= 48.0, "%s: one row, %.0f high: %s" % [label, rect.size.y, buttons])
 	var words: Label = _words(acts)
-	_check(words != null and words.is_visible_in_tree() and words.text.contains("“%s”" % NAME)
+	_check(words != null and words.is_visible_in_tree() and words.text.contains("“%s”" % MINE)
 		and absf(words.get_global_rect().get_center().y - middle) <= 2.0,
 		"%s: its words on the row: %s" % [label, words.text if words != null else "none"])
 	_check(not _in_the_bell(acts), "%s: not a line of the bell's list as well: %s" % [label, Notices.items()])
@@ -228,6 +244,102 @@ func _on_a_phone(acts: FirstActs) -> void:
 		_check((ground.get_luminance() < 0.3) == (theme == "dark"),
 			"%s: its ground the theme's: %s" % [label, ground.to_html(false)])
 		await _shot("390x844_%s" % theme)
+
+
+## Send it back (uxaudit11's eleventh, loopfixA): at the copy's first change
+## the acts stay, and once that change is kept the bar says "Your version of
+## “NAME”" with one primary, Send it back, and ×. One press makes the link
+## with no account and sends it (copied: a window here has no share sheet),
+## the bar then saying the link, with Copy link. This browser's record then
+## knows that link as this model's, and the copy as the link's own a day on:
+## the link again opens the copy, never a second one; the link it made opens
+## this model, not a copy of itself.
+func _send_back(acts: FirstActs, kept: String, label: String) -> void:
+	var store: ModelStore = _main.get("_store")
+	var builder: Builder = _main.get("_builder")
+	var world: BrickWorld = _main.get("_world")
+	var shared: FakeShared = _main.get("_shared")
+	for theme: String in ["dark", "light"]:
+		ThemeChoice.choose(theme)
+		var at: String = "%s %s" % [label, theme]
+		print("\nSend it back, %s" % at)
+		store.share_id = ""
+		_main.set("_send_back_for", "")
+		_check(acts.offer(kept, "probe-person-back-" + theme), "%s: the acts offered" % at)
+		await _settle(10)
+		# A change, as Paint makes it (EditVerbs then tells Main), then kept, as
+		# the studio keeps it at a pause.
+		var brick: int = -1
+		for one: Variant in world.bricks():
+			if not store.scenery.has((one as BrickWorld.Brick).id):
+				brick = (one as BrickWorld.Brick).id
+				break
+		_check(builder.paint_brick(brick, 22 if theme == "dark" else 25), "%s: a part painted" % at)
+		_main.call("_on_model_edited")
+		await _settle(4)
+		_check(acts.visible and acts.mode() == "acts",
+			"%s: at the first change the acts stay, Send it back to come in their place (%s)" % [at, acts.mode()])
+		_check(store.save_as(kept, true), "%s: the change kept" % at)
+		await _settle(10)
+		var named: Dictionary = acts.controls_by_name()
+		var words: Label = _words(acts)
+		_check(acts.is_visible_in_tree() and acts.mode() == "back" and named.keys() == ["first_close", "first_back"],
+			"%s: once kept, Send it back and × in sight: %s" % [at, named.keys()])
+		_check(words != null and words.is_visible_in_tree() and words.text == "Your version of “%s”" % NAME,
+			"%s: its words: %s" % [at, words.text if words != null else "none"])
+		var back: Button = named.get("first_back")
+		_check(back != null and back.theme_type_variation == &"PrimaryButton" and back.text == "Send it back",
+			"%s: Send it back the one primary (%s)" % [at, back.theme_type_variation if back != null else &""])
+		var window := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+		var rows: Array = []
+		for key: String in named:
+			var box: Rect2 = (named[key] as Control).get_global_rect()
+			rows.append(roundi(box.get_center().y))
+			_check(window.encloses(box), "%s: %s inside the window (%s)" % [at, key, box])
+		_check(rows.size() == 2 and absi(int(rows[0]) - int(rows[1])) <= 2, "%s: one row: %s" % [at, rows])
+		await _shot("back_%s_%s" % [label, theme])
+		# Pressed: the link made with no account, and copied.
+		var asked: int = shared.sent.size()
+		DisplayServer.clipboard_set("")
+		await _click(back)
+		for _n: int in 600:
+			if acts.back_state() != "making":
+				break
+			await process_frame
+		_check(shared.sent.size() == asked + 1 and str((shared.sent[-1] as Dictionary).get("name", "")) == kept
+			and str((shared.sent[-1] as Dictionary).get("remixed_from", "")) == LINK,
+			"%s: one press made the link with no account, named as theirs and crediting the link: %s" % [
+				at, (shared.sent[-1] as Dictionary).get("name", "") if shared.sent.size() > asked else "nothing sent"])
+		_check(acts.back_state() == "made" and acts.link().ends_with("/m/" + BACK) and store.share_id == BACK,
+			"%s: the link is theirs: %s (%s)" % [at, acts.link(), acts.back_state()])
+		_check(DisplayServer.clipboard_get().ends_with("/m/" + BACK),
+			"%s: ...on the clipboard: %s" % [at, DisplayServer.clipboard_get()])
+		_check(words.text.begins_with("Link copied: brickworks.diy/m/" + BACK) and back.text == "Copy link",
+			"%s: ...said, with Copy link: %s / %s" % [at, words.text, back.text])
+		_check(AskedCopy.shared(BACK) == kept, "%s: this browser's record knows the link as “%s”" % [at, AskedCopy.shared(BACK)])
+		await _shot("back_%s_%s_sent" % [label, theme])
+		acts.dismiss()
+	ThemeChoice.choose("dark")
+	# A day on, the link again: their version opened, never a second copy.
+	print("\nthe link again, a day on (uxaudit11 #1)")
+	var entry: Array = (AskedCopy._made["here"] as Dictionary)[LINK]
+	entry[1] = int(entry[1]) - 86400
+	var saved: PackedStringArray = DirAccess.get_files_at(ModelStore.SAVE_DIR)
+	_main.set("_copying", LINK)
+	_main.set("_copy_started", false)
+	await _main.call("_maybe_copy")
+	await _settle(10)
+	_check(store.title == kept and DirAccess.get_files_at(ModelStore.SAVE_DIR) == saved,
+		"their version open, “%s”, and no second copy" % store.title)
+	# The link it made: this model, not a copy of itself.
+	print("\nthe link it made, opened here")
+	_main.set("_copying", BACK)
+	_main.set("_copy_started", false)
+	await _main.call("_maybe_copy")
+	await _settle(10)
+	_check(store.title == kept and store.share_id == BACK and DirAccess.get_files_at(ModelStore.SAVE_DIR) == saved,
+		"“%s” opened at its link %s, nothing copied" % [store.title, store.share_id])
+	_main.set("_copying", "")
 
 
 func _words(acts: FirstActs) -> Label:

@@ -304,6 +304,16 @@ var _asked_open: bool = false
 var _asked_opened_now: bool = false
 ## The name the copy was saved under in their models, once it is.
 var _copy_made: String = ""
+## The link's own name ("My first house": the copy is "My first house, my
+## version"), and whether the link was somebody's sent by link only, not a
+## gallery model nor one begun from Welcome back: Send it back is offered
+## for that one (FirstActs.offer_back).
+var _copy_of: String = ""
+var _copy_listed: bool = false
+var _copy_sent_to_them: bool = false
+## A copy begun from Welcome back (a gallery model, the week's template:
+## _start_copy), which nobody sent them.
+var _copy_from_start: bool = false
 ## Three first things to do with a copy just made (src/ui/first_acts.gd).
 var _first_acts: FirstActs
 ## Fix it: the fix for a model that would not stand, offered in one quiet
@@ -6579,10 +6589,17 @@ func _maybe_share() -> void:
 ## The model asked for is on the baseplate already when this tab opened it
 ## at start (_open_asked): a stranger saw it behind the sign-in screen, and
 ## it is saved as theirs the moment they are in, nothing fetched again. A
-## copy of the same link made a moment ago on this device (a reload after
-## it, a second tab, the button pressed twice) is opened, never made again
-## (AskedCopy). Saved, it is framed, and three first things to do with it
-## are offered once (FirstActs).
+## copy of the same link made before on this device (a reload after it, a
+## second tab, the button pressed twice, the link again a day on) is opened,
+## never made again (AskedCopy), and so is the model this browser shared at
+## the link (its page's Open in the studio, for its maker). Saved, it is
+## framed, and three first things to do with it are offered once
+## (FirstActs).
+##
+## The copy is named as theirs, "<the link's name>, my version" in the
+## person's language ([method _my_version]): it was "My first house", the
+## original's name, in its tab, Welcome back and the link they sent back to
+## the person who made My first house (uxaudit11 #5).
 func _maybe_copy() -> void:
 	if _copying.is_empty() or _copy_started or not _first_open_done \
 			or _account == null or not _account.known():
@@ -6594,7 +6611,12 @@ func _maybe_copy() -> void:
 	var person: String = _person()
 	if await _open_made(person, by):
 		return
-	var name: String = _store.title
+	# A link this browser made, its model no longer here: fetched as theirs,
+	# at its link (as Welcome back's Shared by you opens one), not a copy
+	# credited to itself.
+	if not AskedCopy.shared(_copying).is_empty():
+		_copy_own = true
+	var name: String = _store.title if not _asked_open or _copy_of.is_empty() else _copy_of
 	if not _asked_open:
 		_bar.say("Copying the shared model…")
 		var answer: Dictionary = await _shared.fetch(_copying, _viewing_version)
@@ -6617,6 +6639,8 @@ func _maybe_copy() -> void:
 		# (_view_shared).
 		LotPictures.offer(shared, _thumbnails)
 		name = str(shared.get("name", "Shared model"))
+		_copy_of = name
+		_copy_listed = bool(shared.get("listed", false))
 		# The person's work kept first; the car untouched is none of it
 		# (car_untouched), the car with a view kept on it is.
 		if _store.has_unsaved_work():
@@ -6628,13 +6652,13 @@ func _maybe_copy() -> void:
 			_not_copied(shared, name, result)
 			return
 		_credit_copy(shared)
-		if _copy_own:
-			_store.share_id = _copying
-			_store.remixed_from = ""
-			_store.remixed_from_version = 0
-			_store.credit = {}
 		AskedCopy.mark_shown(_copying)
 		_bar.opened.emit(int(result["placed"]))
+	if _copy_own:
+		_store.share_id = _copying
+		_store.remixed_from = ""
+		_store.remixed_from_version = 0
+		_store.credit = {}
 	# This week's quick build, when the link is its template: asked once the
 	# copy is open and never waited on, so the copy opens as quickly as any.
 	_ask_prompt(_copying)
@@ -6662,13 +6686,12 @@ func _maybe_copy() -> void:
 	if _store.model_now() != copy:
 		_bar.say("“%s” was not copied into your models: another model was opened" % name)
 		return
-	var kept: String = _store.unused_name(name)
+	var kept: String = _store.unused_name(name if _copy_own else _my_version(name))
 	if not _store.save_as(kept):
 		_bar.say("Could not save “%s” into your models: File › Save as… keeps it" % kept)
 		return
 	_asked_open = false
 	_copy_made = kept
-	AskedCopy.mark_made(_copying, person, kept)
 	# Framed whole now that every part is down: framed at the start, a model
 	# whose parts were still on their way was framed small.
 	_camera.frame(_built_bounds())
@@ -6676,8 +6699,11 @@ func _maybe_copy() -> void:
 		_offer.visible = false
 	if _copy_own:
 		_copy_own = false
+		AskedCopy.mark_shared(_copying, kept)
 		_bar.say(tr("“%s” is on this device now: Publish updates its link") % kept)
 		return
+	AskedCopy.mark_made(_copying, person, kept, name, _copy_listed)
+	_copy_sent_to_them = not _copy_listed and not _copy_from_start
 	_copy_is_theirs(kept)
 	_bar.say("“%s” is in your models now, yours to change — %s"
 		% [kept, ModelBar.credit_words(_store.credit)])
@@ -6711,6 +6737,87 @@ var _copy_changed: bool = false
 func _on_copy() -> bool:
 	return not _copy_made.is_empty() and _store != null and _store.title == _copy_made \
 		and not _store.remixed_from.is_empty()
+
+
+## Send it back (FirstActs.offer_back; uxaudit11's eleventh, loopfixA): the
+## copy on the plate is of a link somebody sent them (by link only, not a
+## gallery model nor one begun from Welcome back), has no link of its own yet
+## and was not offered it this run.
+func _send_back_wanted() -> bool:
+	return _copy_sent_to_them and _on_copy() and _store.share_id.is_empty() \
+		and _send_back_for != _copy_made and _viewing.is_empty()
+
+
+## The copy's first change kept: Send it back in the bar, in the three first
+## acts' place (or where they were), once a copy.
+func _offer_send_back() -> void:
+	if _first_acts == null or not _send_back_wanted():
+		return
+	_send_back_for = _copy_made
+	_first_acts.offer_back(_copy_of if not _copy_of.is_empty() else _store.title)
+
+
+## The copy Send it back was offered for this run.
+var _send_back_for: String = ""
+
+
+## Send it back pressed: the copy's own link made in the same press, with no
+## account (the Share panel's own publish, its panel left closed: counted as
+## studio.copy_shared, named as the copy is), then sent: on a phone the
+## device's own share sheet (navigator.share), where the chat the link came
+## from is a tap away; at a desk, copied. Pressed again once it is made, it
+## sends (or copies) the same link again. Where no link can be made here
+## (Share needs the account on this deployment, or Brickworks did not answer),
+## the bar says why and its button opens Share.
+func _send_it_back() -> void:
+	if _first_acts == null or _share_panel == null:
+		return
+	var state: String = _first_acts.back_state()
+	if state == "made":
+		_send_link(_first_acts.link())
+		return
+	if state == "failed":
+		if not _share_panel.visible:
+			_share_panel.open()
+		return
+	if state != "offer" or not _on_copy():
+		return
+	var press: int = _store.model_now()
+	_first_acts.sending()
+	var up: String = str(await _share_panel.call("make_link"))
+	if _store.model_now() != press or _first_acts.back_state() != "making":
+		return
+	if up.is_empty():
+		var why: String = str(_share_panel.call("trouble"))
+		_first_acts.send_failed(why if not why.is_empty() else tr("No link was made just now."))
+		return
+	var url: String = str(_share_panel.call("link"))
+	var sheet: bool = _sends_by_sheet()
+	_first_acts.sent(url, sheet)
+	_send_link(url)
+
+
+## Whether this device sends a link by its own share sheet (a phone or a
+## tablet's browser, as the site's pages decide: navigator.share and a
+## coarse pointer), rather than by the clipboard.
+static func _sends_by_sheet() -> bool:
+	return OS.has_feature("web") and bool(JavaScriptBridge.eval(
+		"typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches", true))
+
+
+## [param url] sent: the device's share sheet with it where it has one (a
+## browser lets a page open it only just after a press: past that, the bar's
+## Send is the press that opens it), else on the clipboard.
+func _send_link(url: String) -> void:
+	if url.is_empty():
+		return
+	if not _sends_by_sheet():
+		DisplayServer.clipboard_set(url)
+		return
+	JavaScriptBridge.eval(("(function(){try{navigator.share({title:%s,url:%s}).then(function(){"
+		+ "window.brickworksSent='shared'},function(e){window.brickworksSent=(e&&e.name)||'failed'})}"
+		+ "catch(e){window.brickworksSent=(e&&e.name)||'failed'}})()") % [
+		JSON.stringify(_store.title), JSON.stringify(url)], true)
 
 
 ## A link's model [param name] that did not open here ([param result], its
@@ -6767,12 +6874,17 @@ func _offer_first_acts(kept: String, person: String) -> void:
 			_camera.frame(_built_bounds())
 
 
-## A copy of the link [param person] made a moment ago on this device,
-## opened in place of making another: true when there is one. The working
+## This device's own version of the link, opened in place of making another:
+## the copy [param person] made of it before (a minute or a month ago: the
+## one they changed), or the model this browser shared at it (its maker's,
+## from its page's Open in the studio). True when there is one. The working
 ## model is kept first if it is work of the person's own, as a copy's open
 ## keeps it.
 func _open_made(person: String, by: Builder.Intent) -> bool:
-	var made: String = _made_here(person)
+	var made: String = _shared_here()
+	var own: bool = not made.is_empty()
+	if not own:
+		made = _made_here(person)
 	if made.is_empty():
 		return false
 	# Made in another tab, its file reaches this tab's user:// a moment after
@@ -6783,7 +6895,13 @@ func _open_made(person: String, by: Builder.Intent) -> bool:
 		waited += 0.25
 	if not FileAccess.file_exists(ModelStore.saved_path(made)):
 		return false
-	_copy_made = made
+	if not own:
+		_copy_made = made
+		var known: Dictionary = AskedCopy.copy_of(_copying, person)
+		if known.is_empty():
+			known = AskedCopy.copy_of(_copying, "here")
+		_copy_of = str(known.get("of", ""))
+		_copy_sent_to_them = not bool(known.get("listed", false)) and not _copy_from_start
 	if _store.title != made:
 		if not _asked_open and _store.has_unsaved_work():
 			_store.save_as(_store.unused_name(_store.title if _store.title != ModelStore.UNTITLED
@@ -6792,23 +6910,47 @@ func _open_made(person: String, by: Builder.Intent) -> bool:
 		if opened is int and int(opened) >= 0:
 			_bar.opened.emit(int(opened))
 	_asked_open = false
+	if own:
+		_copy_own = false
+		_address_once_kept("")
+		_bar.say(tr("“%s” is yours, shared at this link: Share updates it") % made)
+		return true
 	if _store.title == made and not _copy_own:
 		_copy_is_theirs(made)
-	_bar.say("“%s” is your copy of it, made a moment ago: opened, not copied again" % made)
+	_bar.say(tr("“%s” is your version of it: opened, not copied again") % made)
 	await _offer_first_acts(made, person)
 	return true
 
 
-## The copy of the link [param person] made a moment ago on this device, or
-## that this device made before anybody signed in ("here", a stranger's
-## copy: trystudio), which is theirs once they are in, their models going up
-## to the account (CloudModels); "" for none. Signed in after a guest's copy,
-## the same link again opened that copy, never a second.
+## The copy of the link [param person] made on this device, or that this
+## device made before anybody signed in ("here", a stranger's copy:
+## trystudio), which is theirs once they are in, their models going up to the
+## account (CloudModels); "" for none. Signed in after a guest's copy, the
+## same link again opened that copy, never a second.
 func _made_here(person: String) -> String:
 	var made: String = AskedCopy.made(_copying, person)
 	if made.is_empty() and person != "here":
 		made = AskedCopy.made(_copying, "here")
 	return made
+
+
+## The model this browser shared at the link being opened, while it is still
+## among their models here; "" for none.
+func _shared_here() -> String:
+	var name: String = AskedCopy.shared(_copying)
+	return name if not name.is_empty() and FileAccess.file_exists(ModelStore.saved_path(name)) else ""
+
+
+## A copy of the model named [param name], as theirs: "<name>, my version" in
+## the person's language, and a copy of a copy that is so named already
+## keeps its name (the person who made it, sent their version back, copies
+## that), never "…, my version, my version".
+func _my_version(name: String) -> String:
+	var pattern: String = tr("%s, my version")
+	var suffix: String = pattern.replace("%s", "")
+	if pattern.begins_with("%s") and name.ends_with(suffix):
+		return name
+	return pattern % name
 
 
 ## Who is signed in, as this device keeps what was offered to whom: the
@@ -6853,6 +6995,10 @@ func _open_asked(placed: int) -> int:
 		# is nobody's work: the model asked for goes in its place.
 		if _asked_open or not _store.example or _store.has_unsaved_work():
 			return placed
+	# The model this browser shared at the link: theirs, opened as it is here,
+	# whoever is signed in (its maker's Open in the studio on its page).
+	if not _shared_here().is_empty():
+		return _open(ModelStore.saved_path(_shared_here()))
 	if _account != null and _account.known():
 		var made: String = _made_here(_person())
 		if not made.is_empty() and FileAccess.file_exists(ModelStore.saved_path(made)):
@@ -6863,6 +7009,8 @@ func _open_asked(placed: int) -> int:
 	var shared: Dictionary = answer["body"]
 	LotPictures.offer(shared, _thumbnails)
 	var name: String = str(shared.get("name", "Shared model"))
+	_copy_of = name
+	_copy_listed = bool(shared.get("listed", false))
 	var result: Dictionary = await _store.open_text_fetched(by, str(shared.get("model", "")), name)
 	if not str(result["error"]).is_empty():
 		return 0
@@ -10393,7 +10541,8 @@ func _build_ui() -> void:
 	# it, once (src/ui/first_acts.gd, _maybe_copy). Gone at the first edit
 	# (_on_model_edited) and when another model is opened or begun.
 	_first_acts = FirstActs.new()
-	_first_acts.acts = {"recolour": _first_recolour, "add": _first_add, "build": _first_build_it}
+	_first_acts.acts = {"recolour": _first_recolour, "add": _first_add, "build": _first_build_it,
+		"back": _send_it_back}
 	if _frame != null and _phone == null:
 		# At a desk, a bar of the frame at the head of the model's column,
 		# under a sub-assembly's path, as that path is: the strip it was a
@@ -10444,7 +10593,8 @@ func _build_ui() -> void:
 	# pause or by a Save: told to the page (loop2).
 	_store.saved.connect(func(_name: String) -> void:
 		if _copy_changed and _on_copy():
-			Account.tell_act(COPY_KEPT))
+			Account.tell_act(COPY_KEPT)
+			_offer_send_back())
 	# A person's unnamed build kept by a name at its first pause, and kept
 	# since at each pause after a change (KeepByName): the first save's
 	# offer above then comes without a Save nobody presses.
@@ -15090,9 +15240,10 @@ func _on_model_edited() -> void:
 	# The model changed, by anyone: the first screen has done its work.
 	if _studio_start != null:
 		_studio_start.call("close", "edited")
-	# A first change made: the copy's first acts have done their work.
+	# A first change made: the copy's first acts have done their work (Send it
+	# back, offered once that change is kept, stays).
 	if _first_acts != null:
-		_first_acts.dismiss()
+		_first_acts.changed(_send_back_wanted())
 	# A band or a spring on a part just moved follows it, in the same step.
 	if _flex != null:
 		_flex.follow_moved()
@@ -18325,6 +18476,8 @@ func _start_copy(id: String, own: bool = false) -> void:
 		return
 	_copying = id
 	_copy_own = own
+	_copy_from_start = true
+	_copy_of = ""
 	_copy_started = false
 	_maybe_copy()
 

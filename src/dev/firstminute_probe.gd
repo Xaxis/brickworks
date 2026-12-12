@@ -34,6 +34,8 @@ extends SceneTree
 const SHOTS := "res://shots/firstminute/"
 const LINK := "Pr0beFirst"
 const NAME := "First Minute Probe House"
+## The copy's name: the link's, as theirs (Main._my_version).
+const MINE := "First Minute Probe House, my version"
 const SAMPLE := "Car"
 
 var _failures: int = 0
@@ -99,13 +101,14 @@ func _run() -> void:
 			break
 		await process_frame
 	await _settle()
-	_ok(store.title == NAME and store.title != SAMPLE,
+	_ok(store.title == MINE and store.title != SAMPLE,
 		"the model asked for is on the baseplate, not the example car: “%s”" % store.title)
 	_ok(world.brick_count() - store.scenery.size() == parts,
 		"...all of it: %d parts of %d" % [world.brick_count() - store.scenery.size(), parts])
 	_ok(not bool(_main.get("_sample_untouched")), "...and the example car never opened")
 	_ok(not gate.visible and not account.signed_in(), "no sign-in screen over it, nobody signed in")
-	_ok(kept == NAME and FileAccess.file_exists(ModelStore.saved_path(kept)),
+	# Named as theirs, not as the original (uxaudit11 #5, loopfixA).
+	_ok(kept == MINE and FileAccess.file_exists(ModelStore.saved_path(kept)),
 		"the copy is saved into their models on this device at once, as “%s”" % kept)
 	_ok(store.title == kept and store.remixed_from == LINK and store.remixed_from_version == 2,
 		"...it is the model on the baseplate, from the link's version 2 (%s v%d)" % [

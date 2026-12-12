@@ -67,6 +67,80 @@ let commentsLoaded = null;
 const marks = document.getElementById("marks");
 const id = marks && marks.dataset.id;
 
+// This browser's own record of the links it copied and made (src/net/asked_copy.gd, loopfixA), read here
+// and sent nowhere: the page a CDN keeps is everybody's, and this is one browser's. Somebody who made a
+// version of this model here is offered it, Open your version, where a day on the yellow made a second,
+// unchanged copy and put it first (uxaudit11 #1); and its maker is told it is theirs, Yours: Open in the
+// studio and Share it, where it offered them a version of their own model (#6). The address stays the
+// studio's ?copy=: the studio opens the version this browser has (Main._open_made).
+const yours = yoursHere(id);
+if (yours) offerYours(yours);
+
+/// What this browser has of the link [link]: {how: "made", name} where its Share made it, {how: "copied",
+/// name} where it made a version of it; null for neither.
+function yoursHere(link) {
+  if (!/^[A-Za-z0-9]{10}$/.test(link || "")) return null;
+  const read = (key) => {
+    try {
+      const kept = JSON.parse(localStorage.getItem(key) || "{}");
+      return kept && typeof kept === "object" ? kept : {};
+    } catch {
+      return {};
+    }
+  };
+  const named = (entry) => (Array.isArray(entry) && typeof entry[0] === "string" && entry[0] ? entry[0] : "");
+  // A link it made: [its model's name here, when, the name it was shared as].
+  const made = read("brickworks.shared")[link];
+  if (Array.isArray(made)) return { how: "made", name: String(made[2] || made[0] || "") };
+  for (const person of Object.values(read("brickworks.copied"))) {
+    const name = named(person && person[link]);
+    if (name) return { how: "copied", name };
+  }
+  return null;
+}
+
+/// The page's acts for this browser's own: its one yellow opens their version (or, for its maker, their
+/// model), a line above saying whose it is.
+function offerYours({ how, name: kept }) {
+  const actions = document.querySelector(".model-page .side .actions");
+  const open = actions?.querySelector("a.cta[data-open-copy]");
+  if (!open) return;
+  const name = kept || document.querySelector(".model-page h1")?.textContent.trim() || "";
+  open.removeAttribute("data-open-copy");
+  const line = document.createElement("p");
+  line.className = "yours";
+  line.dataset.yours = how;
+  const badge = document.createElement("span");
+  badge.className = "badge accent";
+  badge.textContent = how === "made" ? say("Yours") : say("Your version");
+  const words = document.createElement("span");
+  sayInto(words, how === "made" ? say("You shared it from this browser as {name}.")
+    : say("You made {name} from it in this browser."), { name: `“${name}”` });
+  line.append(badge, " ", words);
+  actions.before(line);
+  if (how === "copied") {
+    open.textContent = say("Open your version");
+    open.title = say("Opens {name}, your version of it, in the studio: the one you changed", { name: `“${name}”` });
+    return;
+  }
+  open.textContent = say("Open in the studio");
+  open.title = say("Opens it in the studio as yours: change it, and Share updates this link");
+  // Share it in Build it's place: the page's own Share sheet, as the bar's Share opens it.
+  const build = actions.querySelector("a.cta.ghost");
+  const sheet = document.getElementById("share-sheet");
+  if (!build || !sheet) return;
+  const share = document.createElement("button");
+  share.type = "button";
+  share.className = "cta ghost";
+  share.dataset.yoursShare = "";
+  share.setAttribute("aria-haspopup", "dialog");
+  share.setAttribute("aria-controls", "share-sheet");
+  share.textContent = say("Share it");
+  share.title = say("Share it: its link");
+  share.addEventListener("click", () => openShare(sheet));
+  build.replaceWith(share);
+}
+
 // Cheers (growth1's PLAN § 4): a model in the challenge open now has its
 // entry line under who made it (api/share.js enteredLine) and Cheer in
 // place of Like, a like all the same, which the challenge's page shows and
