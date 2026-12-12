@@ -144,11 +144,14 @@ async function ready(v, k) {
   }
   // Turned as the card asks, a press of R at a time (part 3 lies across): the hand put down unturned there was
   // refused, and the check after Bring it back failed on the part's turn, not on the guide.
+  // Each R waited for until the app has heard it (the hand's turns left, or the lesson, changed): at load 69 one
+  // took over the 4 s once allowed, a second R went after it, and the late turn moved the guide on under Skip's
+  // question, so End guide pressed nothing (personflows, 12-12).
   for (let tries = 0; tries < 4; tries++) {
     const now = await v.guide();
     if (now.lesson !== "turn") break;
     await v.page.keyboard.press("r");
-    await v.until(v.guide, (s) => s.lesson !== "turn" || (s.hand || {}).turns_left !== (now.hand || {}).turns_left, 4);
+    await v.until(v.guide, (s) => s.lesson !== "turn" || (s.hand || {}).turns_left !== (now.hand || {}).turns_left, 30);
   }
   return v.guide();
 }
