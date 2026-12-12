@@ -11,8 +11,7 @@ const say = (words, values = {}) => (globalThis.brickworksLang ? globalThis.bric
 
 /// The 3D view over [big], the picture (a link to the app): a click, Enter
 /// or a drag opens it in its frame (a key held, the app's tab), saying how
-/// far it has got; open("auto") is the page's own, turning, failing unsaid
-/// (loop2). {open(how, changesOn), close(), pinsChanged(), showPin(id, how),
+/// far it has got. {open(how, changesOn), close(), pinsChanged(), showPin(id, how),
 /// light(index)}: [changesOn] opens a remix's What changed; [pins] go to
 /// inline.js open3d as they are.
 export function start3d(big, pins = {}) {
@@ -64,7 +63,6 @@ export function start3d(big, pins = {}) {
         changes: big.dataset.changes || "", changesOn }))
       .catch(() => {
         viewing = null;
-        if (how === "auto") { shell.remove(); shell = null; return null; }
         // Not even the code came: said, and asked again on the next try.
         shell.dataset.state = "failed";
         shell.querySelector(".view3d-said").textContent = say("The 3D view could not load. The picture is still here; try again in a moment.");
