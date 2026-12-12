@@ -24,6 +24,11 @@ export BW_BYPASS="$VERCEL_BYPASS"; B="--bypass=$VERCEL_BYPASS"
 # Read by train.sh (engine_checks), not here.
 # shellcheck disable=SC2034
 ENGINE_CHECKS="together"
+# The checks every release runs, whatever it changed and whatever the lead
+# names (train.sh adds them): a person's start (nullfn, 2026-12-12), which
+# no other check makes. Read by train.sh (standard_checks), not here.
+# shellcheck disable=SC2034
+STANDARD_CHECKS="personstart"
 declare -A CMD=(
   [art]="tools/web/art_flow.mjs --url=$P/app $B --out=$S/${TAG}_art_web"
   [io]="tools/web/io_flow.mjs --url=$P/app $B --out=$S/${TAG}_io_web"
@@ -712,6 +717,16 @@ declare -A CMD=(
   # app says it is drawn (brickworksState.guide), and within 10 s the card
   # says the next part beside its glow. Every other flow pressed its Skip.
   [first_build]="tools/web/first_build_flow.mjs --url=$P $B --out=$S/${TAG}_first_build"
+  # A person's start (nullfn, 2026-12-12): navigator.webdriver false, as a
+  # person's browser, so Welcome back comes up and the late code is not
+  # waited for (Main._start_wanted, _start_needs_code), signed out and as a
+  # returning beta tester with kept models; then an engine trap's screen,
+  # its report and Start without reopening your last model. Every other
+  # check starts as a driven browser does; rel-m463 stopped on the owner's
+  # loading screen in a start none of them made. In STANDARD_CHECKS.
+  [personstart]="tools/web/personstart_flow.mjs --url=$P $B --out=$S/${TAG}_personstart"
+  # Its signed-out part on brickworks.diy after a ship (ship.sh): no account.
+  [personstart_live]="tools/web/personstart_flow.mjs --url=$P $B --parts=1 --out=$S/${TAG}_personstart_live"
   # Copied in one tab, pasted in another: the newest copy in any of the
   # site's tabs, kept in its localStorage (EditVerbs.SHARED_COPY, appwalk).
   [tabpaste]="tools/web/tabpaste_flow.mjs --url=$P/app --out=$S/${TAG}_tabpaste"

@@ -971,6 +971,11 @@
           </div>
           <p class="note" id="fb-note" role="status"></p>
           <ol class="fb-list" id="fb-list"></ol>
+          <!-- The studio's crashes as its pages told them (api/_crash.js; nullfn, 2026-12-12):
+               tools/web/wasm_frames.py names a stack's wasm frames. -->
+          <h3 id="crashes">Crashes</h3>
+          <p class="note" id="crash-note" role="status"></p>
+          <ol class="fb-list" id="crash-list"></ol>
         </section>
 
         <!-- Social (socialdesk) --------------------------------------------------------->

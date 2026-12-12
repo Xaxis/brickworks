@@ -622,19 +622,21 @@ grep -E "serves|deploy FAILED" $S/${TAG}_prod.log | sed 's/^/SHIP: /'
 "$HERE/env_names.sh" 2>&1 | sed 's/^/SHIP: /'
 # canary: sign-up still shut and a new person still signs in by a code, on
 # production's own route and settings (api/_canary.js, 2026-10-24).
+# personstart_live: the studio started as a person's browser starts it,
+# signed out (nullfn, 2026-12-12: no check started it so before).
 # Cleared first, as run_checks clears: an attempt before may have left its own.
 rm -f $S/${TAG}_live.out $S/${TAG}_live2.out
-"$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_live site share_probe canary
-if passed $S/${TAG}_live.out 3; then
+"$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_live site share_probe canary personstart_live
+if passed $S/${TAG}_live.out 4; then
   cut -c1-160 $S/${TAG}_live.out
 else
-  sleep 120; "$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_live2 site share_probe canary
+  sleep 120; "$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_live2 site share_probe canary personstart_live
   cut -c1-160 $S/${TAG}_live2.out 2>/dev/null
   # Judged, not only shown: the second run's answer was printed and the ship
   # ended 0 whatever it said, so a train read live checks that never ran, or
   # failed twice, as passed (failopen, 11-30). Live either way: main has it
   # and brickworks.diy serves it, and the train says so with this exit.
-  if ! passed $S/${TAG}_live2.out 3; then
+  if ! passed $S/${TAG}_live2.out 4; then
     if [ -s $S/${TAG}_live2.out ] && ! grep -qE ' exit=(2|75|124|125|127|1[3-9][0-9]|2[0-9][0-9]) ' $S/${TAG}_live2.out; then
       echo "SHIP: live, but its live checks failed twice (${TAG}_live.out, ${TAG}_live2.out)"
     else

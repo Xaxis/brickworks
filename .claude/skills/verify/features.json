@@ -469,6 +469,16 @@
       ]
     },
     {
+      "id": "api:a crash told by the studio's page",
+      "kind": "api",
+      "entry": "api/_crash.js",
+      "reach": "python3 tools/minitest.py tests/test_app_crashes.py   (POST /api/plans?op=crash against supabase/app_crashes.sql in a Postgres of its own: kept plain, no address, token or quoted name; 3 an hour from a place; a check's apart; 503 before the SQL; GET /api/admin?op=crashes the owner's)",
+      "area": "web",
+      "tests": [
+        "tests/test_app_crashes.py"
+      ]
+    },
+    {
       "id": "api:a deleted account's plan ended at Admission",
       "kind": "api",
       "entry": "api/account.js",
@@ -1247,6 +1257,7 @@
       "area": "mcp",
       "tests": [
         "tests/fixtures/insights/names_check.mjs",
+        "tests/test_app_crashes.py",
         "tests/test_assistant_pages.py",
         "tests/test_billing.py",
         "tests/test_brickbench.py",
@@ -3557,6 +3568,14 @@
       ]
     },
     {
+      "id": "cli:personstart browser flow",
+      "kind": "cli",
+      "entry": "tools/web/personstart_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 16541 --static=build/web & node tools/web/personstart_flow.mjs --url=http://127.0.0.1:16541 --out=DIR   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>; a release's STANDARD check, personstart_live --parts=1 on brickworks.diy after a ship: navigator.webdriver false as a person's browser; signed out twice and a returning beta tester with kept models twice, each start up with no page error and no wait for the late code, Welcome back with Continue; then a trap told on the page: the loading screen back with Reload and Start without reopening your last model, its report (answered by the flow, never stored) plain, and Start without reopening a new tab's session on an empty baseplate)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:phonechrome probe",
       "kind": "cli",
       "entry": "src/dev/phonechrome_probe.gd",
@@ -5678,6 +5697,14 @@
       "entry": "src/dev/walkfix_probe.gd",
       "reach": "tools/probe.sh walkfix_probe --pictures=DIR --only=colour,booklet   (windowed, 1280x800: Red pressed on a red selection opens no picker and says so, Blue paints it, Red in Paint's picker opens no second one; the corner shop's Booklet pressed, every box of its first page pictured within 600 ms of its lay-out and before the booklet's own); PROBE_SIZE=390x844 and 360x740 -- --only=fit (the window's column and status bar inside the window in en/de/fr/es, what asks for the width printed)",
       "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:wasm frames named",
+      "kind": "cli",
+      "entry": "tools/web/wasm_frames.py",
+      "reach": "python3 tools/web/wasm_frames.py STACK.txt [--template ZIP] [--symbols MAP]   (or --crash row.json: each wasm-function[N] an import named from godot.js, or the engine's own $D with its size, whether its offset falls in it, the imports it calls; names with a symbol map)",
+      "area": "web",
       "tests": []
     },
     {
@@ -10358,6 +10385,7 @@
       "area": "web",
       "tests": [
         "tests/test_shell_bench_keys.py",
+        "tests/test_app_crashes.py",
         "tests/test_console3.py",
         "tests/test_insights.py",
         "tests/test_insights_page.py",
@@ -11708,6 +11736,7 @@
       "area": "web",
       "tests": [
         "tests/test_shell_bench_keys.py",
+        "tests/test_app_crashes.py",
         "tests/test_console3.py",
         "tests/test_insights.py",
         "tests/test_insights_page.py",
@@ -11891,6 +11920,7 @@
       "area": "web",
       "tests": [
         "tests/test_shell_bench_keys.py",
+        "tests/test_app_crashes.py",
         "tests/test_console3.py",
         "tests/test_insights.py",
         "tests/test_insights_page.py",
@@ -11908,6 +11938,25 @@
       "area": "web",
       "tests": [
         "tests/test_shell_bench_keys.py",
+        "tests/test_app_crashes.py",
+        "tests/test_console3.py",
+        "tests/test_insights.py",
+        "tests/test_insights_page.py",
+        "tests/test_late_tickets.py",
+        "tests/test_page_names.py",
+        "tests/test_place_build.py",
+        "tests/test_trademarks.py"
+      ]
+    },
+    {
+      "id": "ui:the loading page when the engine stops",
+      "kind": "ui",
+      "entry": "src/boot/shell.html",
+      "reach": "personstart_flow.mjs part 3 (a WebAssembly.RuntimeError told on the page): \"Brickworks stopped while starting\" (or \"Brickworks stopped\" once up), Reload, Start without reopening your last model (?new), in de/fr/es too",
+      "area": "web",
+      "tests": [
+        "tests/test_shell_bench_keys.py",
+        "tests/test_app_crashes.py",
         "tests/test_console3.py",
         "tests/test_insights.py",
         "tests/test_insights_page.py",
@@ -11977,6 +12026,16 @@
       "tests": [
         "tests/test_insights_page.py",
         "tests/test_loop.py"
+      ]
+    },
+    {
+      "id": "ui:the owner's crash list",
+      "kind": "ui",
+      "entry": "web/admin-feedback.js",
+      "reach": "/admin#feedback, under the inbox: Crashes, newest first, each with its build, page, browser, GPU, how far the start came, its stack and the engine's last lines (?tests=1: the checks' too)",
+      "area": "web",
+      "tests": [
+        "tests/test_console.py"
       ]
     },
     {

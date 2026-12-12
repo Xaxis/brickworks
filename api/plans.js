@@ -129,6 +129,8 @@
 //
 //   POST /api/plans?op=feedback    a report: {id, beta, attached, said}
 //   GET  /api/plans?op=feedback    signed in, your own and where each stands
+//   POST /api/plans?op=crash       the studio's page, once when its engine
+//                                  traps: {id}; 429 past the rate (api/_crash.js)
 //
 // The desktop app is free (the owner, 2026-11-02, docs/PLANS.md): no plan
 // gates a download or a start. Its files are the public release assets
@@ -146,6 +148,7 @@ import {
 } from "./_billing.js";
 import { betaDaily, betaHub, betaJoin, betaLeave, betaRoute, betaSpots } from "./_beta.js";
 import { feedbackRoute } from "./_feedback.js";
+import { crashRoute } from "./_crash.js";
 import { noticeShown } from "./_console_switches.js";
 import { phoneShown } from "./_phone.js";
 import { socialDueRoute, socialVisit } from "./_social.js";
@@ -413,6 +416,7 @@ async function handler(request, response) {
   if (op === "beta_join") return betaJoin(request, response);
   if (op === "beta_leave") return betaLeave(request, response);
   if (op === "feedback") return feedbackRoute(request, response, placeOf(request));
+  if (op === "crash") return crashRoute(request, response, placeOf(request));
   if (request.method === "GET" && op === "beta_spots") return betaSpots(request, response);
   if (request.method === "GET" && op === "beta_hub") return betaHub(request, response);
   if (request.method === "GET" && op === "beta_daily") return betaDaily(request, response);
