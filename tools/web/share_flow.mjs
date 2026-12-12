@@ -345,7 +345,12 @@ if (args["signed-out"]) {
         await tapAt("share_send", 10);
         const sent = await until(phone, () => window.__sharedWith || null, "the share sheet given the link", 15).catch(() => null);
         const given = sent ? JSON.parse(sent) : {};
-        const said = String(((await state(phone)).panel || {}).status || "");
+        // Its words once the sheet has answered: the panel looks every quarter of a second, and read the
+        // moment the sheet had the link it still said the line before (loopfixB2, the picture after said Sent.).
+        const said = await until(phone, () => {
+          const status = String(((window.brickworksShare || {}).panel || {}).status || "");
+          return /Sent/.test(status) ? status : null;
+        }, "the panel saying it went", 10).catch(async () => String(((await state(phone)).panel || {}).status || ""));
         check(`a2. Send opens the share sheet with the link (${given.url}, "${given.title}"), and says it went ("${said}")`,
           given.url === sheet.url && Boolean(given.title) && /Sent/.test(said));
         await shot(phone, "u1c_phone_sent.png");
