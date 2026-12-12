@@ -23723,6 +23723,21 @@ msgstr "Anmelden, um es in der Galerie zu zeigen"
 msgid "Anyone can find it there, with your name on it. The link you made stays the same, and becomes yours."
 msgstr "Dort kann es jeder finden, mit deinem Namen. Dein Link bleibt derselbe und gehört dann dir."
 
+msgid "My first house"
+msgstr "Mein erstes Haus"
+
+msgid "Sent."
+msgstr "Gesendet."
+
+msgid "The share sheet did not open just now: Copy link puts the link on the clipboard."
+msgstr "Das Teilen-Menü ging gerade nicht auf: Link kopieren legt den Link in die Zwischenablage."
+
+msgid "Opens your device's share sheet with the link: a chat, a message, an email"
+msgstr "Öffnet das Teilen-Menü deines Geräts mit dem Link: ein Chat, eine Nachricht, eine E-Mail"
+
+msgid "Put the panel away: the link is kept with the model"
+msgstr "Schließt das Fenster: Der Link bleibt beim Modell"
+
 msgid "%s, my version"
 msgstr "%s, meine Version"
 

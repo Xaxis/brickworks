@@ -8,7 +8,8 @@
 #   heavy bash tools/web/unlisted_run.sh 16290 bench/results/X share first_build tabsfloor
 #
 # FLOW: share (share_flow --signed-out), first_build (first_build_flow --to-end, its last steps' Share it
-# signed out), tabsfloor (tabsfloor_flow); all three when none is named. Each one's log and pictures in OUT/<flow>/.
+# signed out: uxaudit11's German sharer at 1024 light, the keep's pause waited on the Save card), tabsfloor
+# (tabsfloor_flow); all three when none is named. Each one's log and pictures in OUT/<flow>/.
 # The relay is stopped and the throwaways deleted at the end (share_flow deletes the links' account with every
 # test link it holds; a run without it takes them down here). Exits 1 when any flow failed.
 set -u
@@ -42,7 +43,8 @@ for flow in "${flows[@]}"; do
   case "$flow" in
     share) node tools/web/share_flow.mjs --signed-out --url="http://127.0.0.1:$port/app" --links-owner="$links" \
              --master="$master" --out="$out/$flow" > "$out/$flow/run.log" 2>&1 || code=$? ;;
-    first_build) node tools/web/first_build_flow.mjs --to-end --sizes=1024x768:light --url="http://127.0.0.1:$port" \
+    first_build) node tools/web/first_build_flow.mjs --to-end --sizes=1024x768:light --end-size=1024x768:light \
+             --lang=de --url="http://127.0.0.1:$port" \
              --out="$out/$flow" > "$out/$flow/run.log" 2>&1 || code=$? ;;
     tabsfloor) node tools/web/tabsfloor_flow.mjs --url="http://127.0.0.1:$port/app" --out="$out/$flow" \
              > "$out/$flow/run.log" 2>&1 || code=$? ;;

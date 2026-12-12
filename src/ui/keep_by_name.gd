@@ -24,8 +24,10 @@
 ## studio.kept_by_name, never as the person's Save. Made by Later.
 ##
 ## The guided build's house is kept so too, by its own name ("My first
-## house"), once it is built or the guide is left (uxaudit10 #1: [method
-## keepable]).
+## house", in the person's language), once the guide is left or ended, or on
+## its Save card as the window is left (uxaudit10 #1: [method keepable]);
+## never at a pause on that card, whose own Save keeps it and turns it into
+## the end card (uxaudit11 #8: a keep there turned it by itself).
 class_name KeepByName
 extends Node
 
@@ -86,7 +88,7 @@ func look(now_: bool = false) -> void:
 		return
 	if now - _still_since_ms < int(STILL_S * 1000.0) and not now_:
 		return
-	if not bool(app.call("keep_wanted")):
+	if not bool(app.call("keep_wanted", now_)):
 		return
 	var bar: Node = app.get("_bar")
 	_busy = true

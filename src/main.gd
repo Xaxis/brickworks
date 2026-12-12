@@ -4519,8 +4519,12 @@ func _offer_share(name: String) -> void:
 ## for a person's start, ?start), their own model and not an example, a
 ## shared model's viewer, Build your first model (which names its own), a
 ## Build together session (the model is everybody's there), a sign-in
-## screen, a question up or parts held in hand.
-func keep_wanted() -> bool:
+## screen, a question up or parts held in hand. [param left]: the window is
+## being left (KeepByName's look at a focus out), the one time the guide's
+## house is kept while its Save card is up: a stranger who leaves there keeps
+## it (uxaudit10 #1), and one who stays is asked by the card alone, which a
+## keep at a pause turned into the end card under their hand (uxaudit11 #8).
+func keep_wanted(left: bool = false) -> bool:
 	if not keep_for_probe:
 		if not _store.keeps:
 			return false
@@ -4529,10 +4533,11 @@ func keep_wanted() -> bool:
 			return false
 	if not _built or not _viewing.is_empty() or _store.read_only or _store.example or _gated():
 		return false
-	# The guide's house is kept once it is built (its Save card, uxaudit10 #1)
-	# or the guide is left; never under the guide's hands before.
+	# The guide's house is kept once the guide is left or ended, or on its Save
+	# card as the window is left (uxaudit10 #1); never under the guide's hands
+	# before, and never at a pause on the Save card, whose own Save keeps it.
 	if _shell == null or (_shell.first_build != null and _shell.first_build.is_running()
-			and _shell.first_build.lesson != "save"):
+			and (_shell.first_build.lesson != "save" or not left)):
 		return false
 	if _together_made != null and bool(_together_made.get("live")):
 		return false

@@ -442,6 +442,42 @@ var _guest_closed: bool = false
 ## While a quick publish takes its pictures: its card cut from the one take.
 var _quick_pictures: bool = false
 
+## After the link (uxaudit11 #3): while the link holds the model as it is,
+## the one primary is Send, the device's own share sheet (navigator.share,
+## as the site's pages offer it) where a finger works the panel and the
+## browser has one, else Copy link; Done beside it puts the panel away.
+## Update the link (Publish's, or Share it's) is the primary again only once
+## the model, or what the form sends of it, has changed since this panel
+## published it. It was the primary the moment the link came, though nothing
+## had changed, and on a phone the only way on was Copy link, another app,
+## paste.
+var _send: Button
+var _done: Button
+## What this panel last published, for [method _link_now]: the model as it
+## was when the publish began (its world, that world's generation and its
+## BrickWorld.model_revision), and the form's values as the link then had
+## them ([method _form_now]); [] before it has published.
+var _published_model: Array = []
+var _published_form: Array = []
+## The link whose listing the person came back signed in to make, through
+## List it in the gallery: sign in ([method _list_through_door]): its tick
+## kept so against the account's list read back meanwhile ([method
+## _check_link]), which has the link unlisted until Update the link lists it.
+## "" once that publish is done or the person ticks or unticks it themselves.
+var _listing_asked: String = ""
+## What [method _follow_send] last laid the foot out for ([method _link_now]).
+var _send_for: String = "-"
+## Whether the browser has a share sheet (navigator.share): -1 not asked yet.
+static var _sheet_known: int = -1
+const SEND_TIP := "Opens your device's share sheet with the link: a chat, a message, an email"
+## navigator.share with the link's name and address, its answer kept on the
+## page (window.brickworksShareSent: sent, closed or failed) for the panel to
+## read; false when the browser refused it at once. Its own name: Send it
+## back's (Main) keeps its own answers in window.brickworksSent.
+const SEND_JS := "(function(t,u){window.brickworksShareSent='';try{navigator.share({title:t,url:u}).then(" \
+	+ "function(){window.brickworksShareSent='sent'},function(e){window.brickworksShareSent=(e&&e.name==='AbortError')" \
+	+ "?'closed':'failed'});return true}catch(e){return false}})(%s,%s)"
+
 
 func setup() -> void:
 	visible = false
@@ -563,8 +599,8 @@ func setup() -> void:
 	# over the person's own choice: unticked by them first, it stays so, and
 	# it can be unticked after.
 	_list.pressed.connect(func() -> void:
-		if _list.button_pressed and not _credit.disabled and not _credit.button_pressed and not _credit_chosen:
-			_credit.button_pressed = true)
+		_listing_asked = ""
+		_credit_listed())
 	form.add_child(_list)
 	# Listed with Show who made it unticked, it is in the gallery with no
 	# name: on no profile and in no follower's feed, which nothing said
@@ -686,11 +722,27 @@ func setup() -> void:
 		+ "It is listed nowhere."
 	_share_guest.visible = false
 	_share_guest.pressed.connect(func() -> void: publish(false))
+	# After the link, while it holds the model as it is: Send (Copy link at a
+	# desk) the one primary and Done beside it (uxaudit11 #3, _follow_send).
+	_send = Button.new()
+	_send.name = "share_send"
+	_send.text = "Copy link"
+	_send.tooltip_text = "Put the link on the clipboard"
+	_send.theme_type_variation = &"PrimaryButton"
+	_send.visible = false
+	_send.pressed.connect(_send_the_link)
+	_done = Button.new()
+	_done.name = "share_finish"
+	_done.text = "Done"
+	_done.tooltip_text = "Put the panel away: the link is kept with the model"
+	_done.theme_type_variation = &"SecondaryButton"
+	_done.visible = false
+	_done.pressed.connect(func() -> void: visible = false)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_answers_gap = gap
-	for act: Control in [_progress, gap, _sign_in, _share_guest, _publish]:
+	for act: Control in [_progress, gap, _sign_in, _done, _share_guest, _publish, _send]:
 		acts.add_child(act)
 	# What publishing agrees to, where it is agreed to: just over Publish,
 	# the link inside its sentence. A label and a link side by side drew the
@@ -880,7 +932,7 @@ func setup() -> void:
 	_list_sign_in.focus_mode = Control.FOCUS_NONE
 	_list_sign_in.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_list_sign_in.visible = false
-	_list_sign_in.pressed.connect(func() -> void: _door("list"))
+	_list_sign_in.pressed.connect(_list_through_door)
 	_link_box.add_child(_list_sign_in)
 	_link_box.move_child(_list_sign_in, see.get_index() + 1)
 	var quiet_gap := Control.new()
@@ -1134,14 +1186,11 @@ func _dress() -> void:
 	_answers.vertical = phone
 	_answers.theme_type_variation = &"ButtonStack" if phone else &"ButtonRow"
 	_answers_gap.visible = not phone
-	if phone:
-		_answers.move_child(_publish, 0)
-		_answers.move_child(_share_guest, 1)
-		_answers.move_child(_sign_in, 2)
-	else:
-		_answers.move_child(_publish, _answers.get_child_count() - 1)
-		_answers.move_child(_share_guest, _answers.get_child_count() - 2)
-		_answers.move_child(_sign_in, _answers.get_child_count() - 3)
+	# The primary first on a phone, last at a desk; Done the other end.
+	var order: Array = [_send, _publish, _share_guest, _sign_in, _done] if phone \
+		else [_sign_in, _done, _share_guest, _publish, _send]
+	for at: int in order.size():
+		_answers.move_child(order[at] as Control, at if phone else _answers.get_child_count() - order.size() + at)
 	_list_sign_in.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if phone or BwTheme.touch or BwTheme.surface_touch else 0.0
 	_shot_card.custom_minimum_size.y = SHOT_TALL_PHONE if phone else SHOT_TALL
 	# Its links a finger's height wherever a finger works it, as the touch
@@ -1156,8 +1205,9 @@ func _dress() -> void:
 	_guidelines.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0
 	_say_agree()
 	# One primary: Publish signed in, Sign in to publish signed out, never both
-	# shown (_signed_out).
+	# shown (_signed_out); after the link, Send or Update the link (_follow_send).
 	_publish.theme_type_variation = &"PrimaryButton"
+	_follow_send()
 
 
 ## The on-screen keyboard up over a field typed in, and the sheet still too
@@ -1303,6 +1353,104 @@ func _copy_the_link() -> void:
 	_said_or_not()
 
 
+## Whether the link holds the model as it is now: "current" when this panel
+## published it and nothing it sends has changed since (the model's parts,
+## its name, what the form says of it), "changed" when something has,
+## "unknown" for a link from before (another run, another model's turn in the
+## panel), and "" with no link up or while one is made or taken down.
+func _link_now() -> String:
+	if store == null or store.share_id.is_empty() or state in ["unpublished", "publishing", "unpublishing"]:
+		return ""
+	if _published_for != store.share_id or _published_form.is_empty():
+		return "unknown"
+	if _model_now() != _published_model or _form_now() != _published_form:
+		return "changed"
+	return "current"
+
+
+## The model as [method _link_now] compares it: its world, the world's
+## generation (another model opened in it) and its parts' revision.
+func _model_now() -> Array:
+	if store == null or store.world == null:
+		return []
+	return [store.world.get_instance_id(), store.world.generation(), store.world.model_revision]
+
+
+## What the form sends of the model now: a change to any of it is the link's
+## next version (Update the link).
+func _form_now() -> Array:
+	return [_name.text.strip_edges(), _list.button_pressed and not _list.disabled, _credit.button_pressed,
+		_author.text.strip_edges(), _about.text.strip_edges(), _tags.text.strip_edges(), _kind_id(),
+		_licence_id(), _say_made.button_pressed, _note.text.strip_edges(), _prompt_in]
+
+
+## The foot as the link stands (uxaudit11 #3). No link: Share it or Publish,
+## as ever. The link holding the model as it is: Send (Copy link at a desk)
+## the one primary and Done, the act that would publish it again put away; a
+## link from before, which may not: Update the link beside them, a secondary;
+## the model or the form changed since: Update the link the primary, Done
+## beside it. At a desk Copy link moves into the foot, the one beside the link
+## put away. Work in progress keeps Publish as finished, which ends it.
+func _follow_send() -> void:
+	if _send == null or store == null or account == null:
+		return
+	var now: String = _link_now()
+	_send_for = now
+	var guest_now: bool = guest()
+	var act: Button = _share_guest if guest_now else _publish
+	# Where the panel's logic shows an act at all: Share it signed out, Publish
+	# signed in; Sign in to publish shows neither.
+	var acting: bool = guest_now or (_wants(_publish) and not _sign_in.visible)
+	var sends: bool = acting and now in ["current", "unknown"] and not wip
+	_send.visible = sends
+	_done.visible = acting and not now.is_empty()
+	if guest_now:
+		_share_guest.visible = now != "current"
+	elif _wants(_publish):
+		_publish.visible = now != "current" or wip
+	act.theme_type_variation = &"SecondaryButton" if sends else &"PrimaryButton"
+	var sheet: bool = sends and _sends_by_sheet()
+	_send.text = "Send" if sheet else "Copy link"
+	_send.tooltip_text = SEND_TIP if sheet else "Put the link on the clipboard"
+	# Copy link in the foot is the link's own: the one beside the link put away.
+	var in_foot: bool = sends and not sheet
+	_copy_link.visible = not _compact and not in_foot
+	_copy_simple.visible = _compact and not in_foot
+
+
+## Whether Send opens the device's share sheet: on the web, where the browser
+## has one (navigator.share) and a finger works the panel (a phone's sheet, a
+## touch screen). At a desk the link is copied: a share sheet there lists the
+## desktop's apps, not the chat the link is for.
+func _sends_by_sheet() -> bool:
+	if not OS.has_feature("web") or not (_on_phone() or BwTheme.touch or BwTheme.surface_touch):
+		return false
+	if _sheet_known < 0:
+		_sheet_known = 1 if bool(JavaScriptBridge.eval("typeof navigator.share === 'function'", true)) else 0
+	return _sheet_known == 1
+
+
+## Send pressed: on a phone the device's own share sheet with the link, the
+## chat the person came from one tap away (web/share-sheet.js offers the same
+## on the site's pages); at a desk, or where the browser has none or refuses,
+## the link on the clipboard. What the sheet did is said once it says.
+func _send_the_link() -> void:
+	if not _sends_by_sheet() or not bool(JavaScriptBridge.eval(SEND_JS % [JSON.stringify(_called()),
+			JSON.stringify(link())], true)):
+		_copy_the_link()
+		return
+	var since: int = Time.get_ticks_msec()
+	var said: String = ""
+	while said.is_empty() and is_visible_in_tree() and Time.get_ticks_msec() - since < 120000:
+		await get_tree().create_timer(0.25).timeout
+		said = str(JavaScriptBridge.eval("window.brickworksShareSent || ''", true))
+	if said == "sent":
+		_status.text = "Sent."
+	elif said == "failed":
+		_status.text = "The share sheet did not open just now: Copy link puts the link on the clipboard."
+	_said_or_not()
+
+
 ## The height the panel asks for: the whole form's, or the few controls' as
 ## tall as what they show.
 func wanted_tall() -> float:
@@ -1319,6 +1467,10 @@ func wanted_tall() -> float:
 ## (PinPlace.bricks_of), too much for each frame of a big one.
 func _process(_delta: float) -> void:
 	_said_or_not()
+	# The foot follows the link: Update the link once the model or the form
+	# changed since it was published (uxaudit11 #3).
+	if _link_now() != _send_for:
+		_follow_send()
 	if store == null or store.world == null or ask_state == "asking":
 		return
 	if store.world.revision != _asked_revision and Time.get_ticks_msec() - _asked_at >= FRESH_MS:
@@ -1741,7 +1893,9 @@ func _check_link(id: String, words: bool = true, say: bool = true) -> void:
 			_checked_for = id
 			if words:
 				_words_from(one as Dictionary)
-			_list.button_pressed = up and bool((one as Dictionary).get("listed", false)) and not barred
+			var listed: bool = up and bool((one as Dictionary).get("listed", false)) and not barred
+			# A listing the person signed in to make is theirs until it is sent.
+			_list.button_pressed = (listed or _listing_asked == id) and not barred
 			_list.disabled = barred
 			# As its link says it: shown only where its owner chose.
 			_say_made.button_pressed = bool((one as Dictionary).get("made_with_shown", false))
@@ -1751,7 +1905,7 @@ func _check_link(id: String, words: bool = true, say: bool = true) -> void:
 				return
 			_status.text = ("Shared at this link. Publish again to update what it shows."
 				if up else "Taken down. Publish again to bring it back at the same link.")
-			if up and _list.button_pressed:
+			if listed:
 				_status.text = "Shared at this link and listed in the gallery. Publish again to update it."
 			if barred:
 				_status.text += " Brickworks took it out of the gallery, so it cannot be listed there."
@@ -1786,6 +1940,7 @@ func _show_link(id: String) -> void:
 		"Publish as finished" if up and wip else "Update the link" if up else "Publish again")
 	_share_guest.text = "Share it" if id.is_empty() else "Update the link"
 	_list_sign_in.visible = guest() and not id.is_empty()
+	_follow_send()
 	# Brought into sight as it comes: under the picture, it may be scrolled by.
 	if not id.is_empty() and is_visible_in_tree():
 		_whole.ensure_control_visible.call_deferred(_link_box)
@@ -1863,6 +2018,28 @@ func _door(act: String) -> bool:
 	return yes
 
 
+## List it in the gallery: sign in, under a link made with no account.
+## Signed in through it, the person came to list it: List it in the gallery
+## is ticked for them as their own tick ticks it (Show who made it with it),
+## so the one primary is Update the link, which lists it. With the link
+## holding the model, Copy link was the primary and the reason for the door
+## was lost (loopfixB2): a second press to find, then a third.
+func _list_through_door() -> void:
+	var id: String = store.share_id
+	if not await _door("list") or id.is_empty() or store.share_id != id or _list.disabled:
+		return
+	_listing_asked = id
+	_list.button_pressed = true
+	_credit_listed()
+
+
+## Listed, it shows who made it too, with the profile's name, unless the
+## person chose otherwise (_list's press, the door's tick).
+func _credit_listed() -> void:
+	if _list.button_pressed and not _credit.disabled and not _credit.button_pressed and not _credit_chosen:
+		_credit.button_pressed = true
+
+
 ## Signed out ([param out]): one act, Share it, the one primary (an unlisted
 ## link from this browser, uxfixW), or Sign in to publish where the
 ## deployment has no sharing without an account; no Publish, Share progress,
@@ -1885,6 +2062,7 @@ func _signed_out(out: bool) -> void:
 	var intro: String = INTRO_GUEST if guest_now else INTRO_SIMPLE
 	if _intro.text != intro:
 		_intro.text = intro
+	_follow_send()
 
 
 ## Whether Share it makes an unlisted link with no account now: nobody signed
@@ -2053,6 +2231,8 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	# Busy with a ring before its word, and not pressable twice, while it publishes.
 	BwSpinner.busy(_share_guest if unlisted else _publish, true)
 	var revision: int = store.world.revision
+	# The model as it goes up, for whether the link holds it later (_link_now).
+	var model_at: Array = _model_now()
 	_follow_enter()
 	_progress.disabled = true
 	# An ask's publish says the ask, as it was said at the press. A stranger's
@@ -2202,7 +2382,11 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		_fail("Published “%s” at %s, but another model was opened meanwhile: the link was not given to it."
 			% [name, up])
 		return up
-	store.share_id = str(said.get("id", ""))
+	# Kept with the model, so the next Publish updates this link: written into
+	# its saved file in the same act when that file held it as it stood, so a
+	# saved model stays saved (uxaudit11 #4: the tab's dot came back at Share,
+	# and the house was reopened unsaved the next day).
+	store.keep_link(str(said.get("id", "")))
 	# This browser's own record of the links it made (AskedCopy): its page
 	# tells its maker it is theirs, and opens this model for them (by its
 	# own name, where it has one: an untitled build's is nobody's file).
@@ -2211,8 +2395,6 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	# not waited for. A Hero's card is its own photograph already (heroshot).
 	if not bool(pictures.get("hero", false)) and not unlisted:
 		_card_after(token, store.share_id, revision, Time.get_ticks_msec())
-	# Kept with the model, so the next Publish updates this link.
-	store.touch()
 	# What was said stays in the boxes, as the link now has it: the credit
 	# as the server kept it, which is the profile's name where there is one.
 	_words_for = "%s|%s" % [store.share_id, str(named.call())]
@@ -2224,6 +2406,8 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	_published_for = store.share_id
 	_published_revision = revision
 	_checked_for = store.share_id
+	# The listing asked for at the door is sent: the link says it now.
+	_listing_asked = ""
 	# Work in progress now, or finished by this one (api/_wip.js), and what
 	# Talk said of its post.
 	wip = bool(said.get("wip", false))
@@ -2264,6 +2448,10 @@ func _publish_on(as_wip: bool, press: int) -> String:
 			else "")
 	_note.text = ""
 	_show_note(true)
+	# What the link now holds: the foot offers Send until either changes.
+	_published_model = model_at
+	_published_form = _form_now()
+	_follow_send()
 	# Whether it is marked Tested, or which test it failed and why: a note
 	# to its designer, which nobody else is shown.
 	var kept: Variant = said.get("tested")
@@ -2726,6 +2914,14 @@ func controls_by_name() -> Dictionary:
 		named_controls["share_unlisted"] = _share_guest
 	if _list_sign_in.is_visible_in_tree():
 		named_controls["share_list_sign_in"] = _list_sign_in
+	# After the link (uxaudit11 #3): Send, which at a desk is the link's Copy
+	# link, and Done.
+	if _send.is_visible_in_tree():
+		named_controls["share_send"] = _send
+		if _send.text == "Copy link":
+			named_controls["share_copy_link"] = _send
+	if _done.is_visible_in_tree():
+		named_controls["share_finish"] = _done
 	# Only what it shows, Simple's or Full's few, so nothing pressed by name
 	# presses a control put away behind More options.
 	for name: String in named_controls.keys():
@@ -2741,9 +2937,13 @@ func controls_by_name() -> Dictionary:
 func controls_shown() -> PackedStringArray:
 	var shown := PackedStringArray()
 	var named_controls: Dictionary = controls_by_name()
+	# One control once, by its first name: at a desk Send is the link's Copy link.
+	var counted: Dictionary = {}
 	for name: String in named_controls:
-		if (named_controls[name] as Control).is_visible_in_tree() and name != "share_more" \
-				and name != "share_guidelines" and not named_controls[name] is LinkButton:
+		var control: Control = named_controls[name]
+		if control.is_visible_in_tree() and name != "share_more" and name != "share_guidelines" \
+				and not control is LinkButton and not counted.has(control):
+			counted[control] = true
 			shown.append(name)
 	return shown
 
@@ -2792,6 +2992,9 @@ func page_state() -> Dictionary:
 		"enter_line": _enter_said.text if _enter_said != null and _wants(_enter_said) else "",
 		"enter_said": enter_said, "entry": entry.duplicate(),
 		"wip": wip, "talk": talk, "publish_text": _publish.text if _publish != null else "",
+		# The foot after the link (uxaudit11 #3): the one primary's words, and
+		# whether the link holds the model as it is (_link_now).
+		"primary": _primary_words(), "link_now": _link_now() if _publish != null else "",
 		"ask": {"state": ask_state, "said": ask_said, "thread": asked_thread.duplicate(),
 			"question": _question.text if _question != null else "",
 			"hint": _question.placeholder_text if _question != null else "",
@@ -2800,6 +3003,18 @@ func page_state() -> Dictionary:
 				if _asking.get("parts") is Array else 0,
 			"disabled": _ask.disabled if _ask != null else true},
 		"progress_disabled": _progress.disabled if _progress != null else true}
+
+
+## The words of the foot's one primary shown now ("" for none): "Send", "Copy
+## link", "Update the link", "Share it"...
+func _primary_words() -> String:
+	if _answers == null:
+		return ""
+	for act: Node in _answers.get_children():
+		var button := act as Button
+		if button != null and button.is_visible_in_tree() and button.theme_type_variation == &"PrimaryButton":
+			return button.text
+	return ""
 
 
 ## Its dialog's ×, the one way it closes besides Escape (BwPanel).

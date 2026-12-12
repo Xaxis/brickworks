@@ -1282,7 +1282,7 @@
       "kind": "ui",
       "label": "share panel",
       "entry": "src/ui/share_panel.gd",
-      "reach": "godot --path .  (File › Share…, or Share on the toolbar, signed in)",
+      "reach": "godot --path .  (File › Share…, or Share on the toolbar, signed in or not; once the link is made and nothing has changed, the foot's one primary is Send (a phone's share sheet, navigator.share) or Copy link at a desk, with Done; Update the link only after a change: tools/probe.sh sharer_probe)",
       "area": "account"
     },
     {
@@ -8746,6 +8746,13 @@
       "entry": "tools/ideas_rank.sh",
       "reach": "IDEAS_DRY=1 bash tools/ideas_rank.sh HERO.png   (builds the three blind trials and prints their keys; without IDEAS_DRY three fresh read-only sessions rank them, ~2 min; the pool is git-ignored in bench/results/ideasrank-2026-12-12/pool)",
       "area": "assistant"
+    },
+    {
+      "kind": "cli",
+      "label": "sharer probe",
+      "entry": "src/dev/sharer_probe.gd",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh sharer_probe -- --lang=de --pictures=DIR   (windowed; PROBE_SIZE=390x844 in English: the guided house named in the person's language, the Save card turned by its own Save alone (a pause keeps nothing on it, the window left keeps it), the end card's answers deaf for 600 ms, Share it keeps the saved house saved with the link in its file, and the panel's foot after the link: Copy link and Done, Update the link only after a change; uxaudit11 #3 #4 #7 #8)",
+      "area": "account"
     }
   ]
 }

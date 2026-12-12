@@ -296,19 +296,22 @@ func _the_studio() -> void:
 	var full_more: Button = panel.controls_by_name().get("share_more")
 	_check(not bool(panel.page_state().get("simple", true)) and not bool(panel.page_state().get("more", true))
 		and full_few.size() <= 8 and full_more != null and full_more.is_visible_in_tree()
-		and full_few.has("share_name") and full_few.has("share_list") and full_few.has("share_publish")
+		and full_few.has("share_name") and full_few.has("share_list") and full_few.has("share_finish")
 		and full_few.has("share_copy_link") and not full_few.has("share_question") and not full_few.has("share_ask")
 		and not full_few.has("share_enter")
 		and full_few.has("share_done") and (panel.get("_intro") as Label).tooltip_text == SharePanel.INTRO,
 		"Full's: %d controls before More options (8 at most; the walk counted 18; the challenge and Ask under More options, uxaudit3 #4), its own words: %s" % [
 			full_few.size(), ", ".join(full_few)])
-	# By the design system's law (panels, 12-06): Publish the one primary,
-	# Copy link beside the link a secondary, Simple's own Copy link put away.
+	# By the design system's law (panels, 12-06), one primary: published and
+	# nothing changed since, the link's Copy link in the foot (uxaudit11 #3:
+	# Update the link was the primary though nothing had changed), the one
+	# beside the link and Simple's own put away, Done beside it.
 	var full_copy: Button = panel.controls_by_name().get("share_copy_link")
-	_check((panel.controls_by_name().get("share_publish") as Button).theme_type_variation == &"PrimaryButton"
-		and full_copy == panel.get("_copy_link") and full_copy.theme_type_variation == &"SecondaryButton"
-		and not (panel.get("_copy_simple") as Button).visible,
-		"Full's look: Publish the one primary, its own Copy link a secondary once there is a link")
+	_check(not panel.controls_by_name().has("share_publish") and full_copy == panel.get("_send")
+		and full_copy.theme_type_variation == &"PrimaryButton" and str(panel.page_state().get("primary", "")) == "Copy link"
+		and not (panel.get("_copy_link") as Button).visible and not (panel.get("_copy_simple") as Button).visible,
+		"Full's look: published, nothing changed: Copy link the one primary, no Update the link (\"%s\")"
+		% panel.page_state().get("primary", ""))
 	_on_screen(panel, "Full's few")
 	_clear_of_bars(panel, "Full's few")
 	_finger_sized(panel, "Full's few")
@@ -342,17 +345,39 @@ func _the_studio() -> void:
 	_check(bool(panel.page_state().get("simple", false)) and not bool(panel.page_state().get("more", true))
 		and panel.controls_shown().size() <= 5,
 		"back in Simple: its few controls again (%s)" % ", ".join(panel.controls_shown()))
+	# The link holds the model as Full published it: Copy link the primary, no
+	# Update the link until something changes (uxaudit11 #3). A new name typed
+	# in Simple's few is a change: Update the link, which sends the rest as set.
+	_check(str(panel.page_state().get("primary", "")) == "Copy link"
+		and not panel.controls_by_name().has("share_publish"),
+		"...the link holds the model: Copy link the primary, no Update the link (\"%s\")"
+		% panel.page_state().get("primary", ""))
+	var renamed: LineEdit = panel.controls_by_name().get("share_name")
+	renamed.text = "Probe Tower Two"
+	renamed.text_changed.emit(renamed.text)
+	await _settle()
+	_check(panel.controls_by_name().has("share_publish") and str(panel.page_state().get("primary", "")) == "Update the link",
+		"...renamed in Simple's few, Update the link the primary (\"%s\")" % panel.page_state().get("primary", ""))
 	await _press(panel.controls_by_name().get("share_publish"))
 	await _published(panel, fake, 4)
 	var put_away: Dictionary = _sent(fake, 3)
-	var want: Dictionary = from_full.duplicate(true)
+	# The name is the model's own title, so the model goes up under it: its
+	# title lines and the steps' head (whose fingerprint covers the title)
+	# follow the name; every part, every step and every value the form puts
+	# away are sent exactly as Full sent them.
+	var want: Dictionary = _nameless(from_full)
 	want.erase("note")
+	want["name"] = "Probe Tower Two"
+	var got: Dictionary = _nameless(put_away)
 	# Not empty: two bodies never sent are the same, and this passed so at
 	# 375 x 667 while Publish was tapped past the screen's foot.
-	_check(not put_away.is_empty() and JSON.stringify(put_away, "", true) == JSON.stringify(want, "", true),
-		"published from Simple's few, the values put away are sent as set: %s" % _said(put_away))
-	if JSON.stringify(put_away, "", true) != JSON.stringify(want, "", true):
-		print("       differs: %s" % _diff(put_away, want))
+	var title: String = str(put_away.get("model", "")).trim_prefix(LdrModel.bom()).get_slice("\n", 0).strip_edges()
+	_check(not put_away.is_empty() and title == "0 Probe Tower Two"
+		and JSON.stringify(got, "", true) == JSON.stringify(want, "", true),
+		"published from Simple's few, the values put away are sent as set, the model under its new name: %s"
+		% _said(put_away))
+	if JSON.stringify(got, "", true) != JSON.stringify(want, "", true):
+		print("       differs: %s" % _diff(got, want))
 
 	# -- (d) Ask the builders -----------------------------------------------------
 	print("\n(d) Ask the builders")
@@ -479,6 +504,28 @@ func _sent(fake: FakeShared, at: int) -> Dictionary:
 	return body
 
 
+## [param body] with what its name makes of the model left out: the model's
+## lines that say the name (its title; its file's name, "0 Name:
+## probe_tower_two.ldr", made from it) and the steps' head,
+## whose fingerprint covers the whole text, the title with it; and the tested
+## finding's fingerprint of that text. Its parts, its steps and every field
+## are kept, to be compared whole.
+func _nameless(body: Dictionary) -> Dictionary:
+	var out: Dictionary = body.duplicate(true)
+	var name: String = str(body.get("name", ""))
+	var kept := PackedStringArray()
+	for line: String in str(body.get("model", "")).split("\n"):
+		var trimmed: String = line.strip_edges()
+		if trimmed.begins_with("0 !BRICKWORKS PAGES ") or trimmed.begins_with("0 Name:") \
+				or (trimmed.begins_with("0 ") and not name.is_empty() and trimmed.contains(name)):
+			continue
+		kept.append(line)
+	out["model"] = "\n".join(kept)
+	if out.get("tested") is Dictionary:
+		(out["tested"] as Dictionary).erase("model")
+	return out
+
+
 ## The fields two bodies differ in, a text's first differing line shown.
 func _diff(one: Dictionary, other: Dictionary) -> String:
 	var said: PackedStringArray = []
@@ -580,13 +627,16 @@ func _finger_sized(panel: SharePanel, when: String) -> void:
 ## panels 12-06; the lead's look at 390, 11-30): its words in from the
 ## dialog's edge, every row a fingertip tall on a phone's sheet, More options
 ## a quiet row with its chevron, a tick box a finger can see there, the
-## status line shown only while it says something, and one primary: Publish,
-## before a link and after (Copy link beside the link, secondary).
+## status line shown only while it says something, and one primary: Publish
+## before a link; after it, while the link holds the model, Copy link (the
+## link's own, in the foot: uxaudit11 #3), else Update the link with Copy
+## link beside the link, secondary.
 func _looks_finished(panel: SharePanel, when: String) -> void:
 	var k: float = Phone.per_point(root)
 	var finger: float = k * Phone.TARGET - 1.0 if _phone else 0.0
 	var named: Dictionary = panel.controls_by_name()
-	var publish: Button = named.get("share_publish")
+	# The foot's primary: Publish (or Update the link), else Copy link, the link's.
+	var publish: Button = named.get("share_publish", named.get("share_send"))
 	var more: Button = named.get("share_more")
 	var list: CheckBox = named.get("share_list")
 	var name_box: LineEdit = named.get("share_name")
@@ -608,7 +658,7 @@ func _looks_finished(panel: SharePanel, when: String) -> void:
 		and tick != null and (not _phone or tick.get_height() >= k * 16.0 - 1.0)
 		and (panel.get("_status") as Label).visible != (panel.get("_status") as Label).text.is_empty()
 		and publish.theme_type_variation == &"PrimaryButton" and primaries == 1
-		and (not linked or copy.theme_type_variation == &"SecondaryButton"),
+		and (not linked or copy == publish or copy.theme_type_variation == &"SecondaryButton"),
 		("%s, it looks finished: words %d in from the dialog's edge, rows %d and up (short: %s), " +
 		"the tick %d, %d primary (%s)") % [when, roundi(inset), roundi(finger), ", ".join(short.map(
 			func(row: Control) -> String: return "%s %d" % [row.name, roundi(row.size.y)])),
