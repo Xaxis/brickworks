@@ -87,7 +87,7 @@ const join = (base, query) => `${base}${base.includes("?") ? "&" : "?"}${query}`
 const open = { "access-control-allow-origin": "*", "cross-origin-resource-policy": "cross-origin" };
 const served = [];
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
 if (!live) await context.route(/\/library\/(index\.json|covers\/[^/?]+|omr\/[^/?]+)(\?|$)/, async (route) => {
   const at = new URL(route.request().url());

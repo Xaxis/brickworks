@@ -2555,6 +2555,9 @@ func _warm_recent(seconds: float) -> void:
 func _open_recent(_menu_of: PopupMenu, id: int) -> void:
 	if id < 0 or id >= _recent.size():
 		return
+	# Open in a tab already: that tab, never a second (ModelBar.shown_if_open).
+	if bar.shown_if_open(_recent[id].path):
+		return
 	# The person's open, of the model open as they chose it (ModelBar._on_pick).
 	var by: Builder.Intent = Builder.carry()
 	if not await bar.ask_to_replace("“%s”" % _recent[id].name, by):

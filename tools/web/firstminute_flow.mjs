@@ -81,7 +81,7 @@ if (!id) {
 if (!modelName) modelName = (await api(`/api/share?id=${id}`)).name || "";
 console.log(`firstminute flow: ${site}, /m/${id} "${modelName}", ways ${WAYS.join(",")}, sizes ${SIZES.join(",")}${before ? " (before)" : ""}`);
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 
 async function contextAt(width) {
   const phone = width < 600;

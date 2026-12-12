@@ -117,7 +117,7 @@ async function accountExists(email) {
   return (listed.users || []).some((u) => (u.email || "").toLowerCase() === email.toLowerCase());
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 
 /// A page of the site at [width] in [theme], signed in as [who] or not.
 async function open(pathname, { width, theme, who = null, label }) {

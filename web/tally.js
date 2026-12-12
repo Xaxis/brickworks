@@ -33,7 +33,7 @@
 // Never what a model holds, a part's number, words typed, a file's name, an
 // address, anything from the page's text.
 
-import { counting, countingState } from "/counting.js";
+import { checking, counting, countingState } from "/counting.js";
 
 const ENDPOINT = "/api/plans?op=tally";
 const VISIT = "brickworks.visit";
@@ -286,7 +286,7 @@ function send(leaving = false) {
   }
   const body = JSON.stringify({ v: visit.id, about: { ...visit.about, studio, last: lastAct || undefined },
     e: events, seen: seenNew.splice(0, 400), seconds, bearer: tokenNow() || undefined, first: first || undefined,
-    consent: countingState() === "yes" ? true : undefined, check: navigator.webdriver === true ? true : undefined });
+    consent: countingState() === "yes" ? true : undefined, check: checking() ? true : undefined });
   lastSent = lastAct;
   try {
     if (leaving && navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: "application/json" }))) return;

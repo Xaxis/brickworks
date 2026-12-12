@@ -61,7 +61,7 @@ async function until(page, test, seconds) {
   return false;
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 for (const [width, height] of [[1280, 800], [390, 844]]) {
   const size = `${width}x${height}`;
   ROWS = width < 600 ? PHONE_ROWS : DESKTOP_ROWS;

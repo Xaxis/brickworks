@@ -93,7 +93,8 @@ Whether what you built is still there tomorrow, and still means the same thing.
   control `phone_offer` while it stands, a tap its act and the bell's line
   gone with it (`PhoneShell.offer`, `Main._phone_offer`). Never for a command line's or a
   probe's run (`ModelStore.keeps` false) unless the probe sets
-  `Main.keep_for_probe`, nor a driven browser without `?start`, an example,
+  `Main.keep_for_probe`, nor a check that asked for the quiet start
+  (`?check=quiet`, `Main.quiet_check`), an example,
   a viewer, Build your first model, a live Build together, a sign-in screen,
   a question up or parts in hand (`Main.keep_wanted`). The page is told
   `brickworks:kept` (`ModelStore.KEPT_JS`, never `SAVED_JS`), counted
@@ -2343,9 +2344,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   the account has them all, Account says "Your models are kept with your
   account…" and the clear-warning is not shown (`CloudModels.standing`
   "kept"). The
-  shared test account every flow signs in as is answered 503, so those flows
-  keep their models in the browser alone; `brickworksState.cloud` says how
-  the last look went. Save on a model nobody has named (Untitled) asks what
+  shared test account every flow signs in as is answered `{models: [], off}`,
+  so those flows keep their models in the browser alone; `brickworksState.cloud`
+  says how the last look went. A look that ends with none of the account's
+  models (off, 503, or out of reach) still tells `looked`, as one that brought
+  them does: the studio's first screen waits on it (`Main._maybe_start`), and
+  an off answer landing after the account's last change left Welcome back
+  never up (checkwaits, 2026-12-12: rel-m460 and rel-m466's phone check).
+  **Check:** `bench/results/checkwaits-2026-12-12/start_race.mjs
+  --url=<build>/app --delay=4000` (the list held 4 s: Welcome back still up;
+  rel-m467's preview never showed it). Save on a model nobody has named (Untitled) asks what
   to call it first, in a dialog like Save as's, and refuses a name a saved
   model has (`ModelBar.ask_name`; controls `save_name`, `save_name_ok`).
 - `a plan's limit on models kept with the account`

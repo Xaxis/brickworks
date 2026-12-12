@@ -62,7 +62,7 @@ import { withFaces } from "./_faces.js";
 import { PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, forgetPages, inLanguage, siteWords, summary,
   testsAsked } from "./_directory.js";
 import { brokenSaid as brokenWords, rulesSaid, say } from "./_card.js";
-import { promptAnswer, promptNow } from "./_prompts.js";
+import { challengeWords, promptAnswer, promptNow, worded } from "./_prompts.js";
 import { readShard, setHolds, shardOf } from "./_owned.js";
 import { byTime } from "./_time_order.js";
 
@@ -173,22 +173,10 @@ async function roundsAsked(id) {
   }
 }
 
-/// Challenges [ids]' titles and briefs in German, French and Spanish, as
-/// the console gave them (supabase/challenge_words.sql): a Map of id to
-/// {de: {title, brief}, ...}. Empty before that file, and when it cannot
-/// be read: a page then says the challenge as it was set, in English,
-/// marked so (web/card.js challengeSaid).
-export async function challengeWords(ids) {
-  const wanted = [...new Set((ids || []).map(n).filter(Boolean))].slice(0, 100);
-  if (!wanted.length) return new Map();
-  const said = await db("rpc/challenge_words", { method: "POST", body: { ids: wanted } }).catch(() => null);
-  return new Map(Object.entries(said && typeof said === "object" ? said : {})
-    .filter(([, words]) => words && typeof words === "object").map(([id, words]) => [n(id), words]));
-}
-
-/// [shown] with its words in other languages (words), from [said]
-/// (challengeWords), where it has them.
-const worded = (shown, said) => (shown && said.has(n(shown.id)) ? { ...shown, words: said.get(n(shown.id)) } : shown);
+// A challenge's words in other languages (challengeWords, worded) are read
+// in api/_prompts.js, where the week's quick build is named with them
+// wherever it is told (uxaudit12 #4).
+export { challengeWords };
 
 /// A challenge as the pages are given it; [rounds] its
 /// challenge_rounds_of (null: one round).
@@ -575,9 +563,9 @@ export async function challenge(request, response, { origin }) {
     }
   }
   // The hub names the week's quick build beside the month's challenge, in
-  // the page's language where it has its words as a challenge does.
-  const now = asked ? null : await orUnknown("prompts", promptNow(origin, tests));
-  const week = now ? worded(now, await challengeWords([now.id])) : now;
+  // the page's language where it has its words as a challenge does
+  // (promptNow brings them).
+  const week = asked ? null : await orUnknown("prompts", promptNow(origin, tests));
   const { ready, page } = await pageOf(tests, asked);
   if (!ready) return response.status(200).json({ ready: false, challenge: null, ...(week ? { prompt_now: week } : {}) });
   if (asked && !page) return response.status(404).json({ error: "There is no challenge at that number to show." });

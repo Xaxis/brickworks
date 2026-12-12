@@ -69,7 +69,7 @@ function playBrowser(granted) {
   };
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 
 async function state(page) {
   return page.evaluate(() => window.brickworksState || {});

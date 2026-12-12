@@ -128,7 +128,7 @@ async function sqlCount() {
   }
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const problems = [];
 
 async function contextAt() {

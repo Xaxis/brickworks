@@ -86,6 +86,13 @@ var found_for: String = ""
 var finding: String = ""
 ## The models listed in Continue: {name, path, bricks, modified, link}.
 var models: Array = []
+## The saved models open in this window's tabs with work their files do not
+## hold, by the file's path: {"bricks": the parts as the tab holds them,
+## "work": the file that work is kept in, its autosave} (Main, as it opens
+## this). Continue shows such a model as it was left, never as last saved:
+## "My first house · 8 parts" and the saved picture stood over the 12 parts
+## left on the plate, which Continue then showed (uxaudit12 #7).
+var left_as: Dictionary = {}
 ## The last choice made, for a check: {what, id, path}.
 var chosen: Dictionary = {}
 
@@ -773,10 +780,18 @@ func _fill_continue() -> void:
 	_keep_seen("continue", models.size())
 	var n: int = 0
 	for one: Dictionary in models:
+		var path: String = str(one["path"])
 		var facts: String = "%s · %s" % [_parts_words(int(one["bricks"])), _ago_unix(int(one["modified"]))]
 		var picture: String = _picture_of(str(one["link"])) if not str(one["link"]).is_empty() else ""
-		var path: String = str(one["path"])
-		var tile: Button = _tile(str(one["name"]), facts, picture, PICTURE, path)
+		var drawn: String = path
+		# Open with work its file has not got: as it was left, drawn from its
+		# autosave, never its link's picture of an older save.
+		var left: Dictionary = left_as[path] if left_as.get(path) is Dictionary else {}
+		if not left.is_empty():
+			facts = "%s · %s" % [_parts_words(int(left.get("bricks", 0))), tr("not saved")]
+			picture = ""
+			drawn = str(left.get("work", path))
+		var tile: Button = _tile(str(one["name"]), facts, picture, PICTURE, drawn)
 		tile.tooltip_text = "Open “%s”" % str(one["name"])
 		tile.pressed.connect(func() -> void:
 			_chose({"what": "continue", "path": path})
@@ -830,13 +845,15 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 	inside.add_theme_constant_override("separation", 6)
 	box.add_child(inside)
 	# One line, its whole on the tooltip; the brief three at most: the card
-	# is the same height whatever the week says, so its skeleton is too.
-	var title := _label(str(week.get("title", "")), 17)
+	# is the same height whatever the week says, so its skeleton is too. Both
+	# in the interface's language where the console gave them (uxaudit12 #4:
+	# the week named in English under German headings).
+	var title := _label(SharedModels.worded(week, "title"), 17)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.tooltip_text = title.text
 	title.mouse_filter = Control.MOUSE_FILTER_PASS
 	inside.add_child(BwSkeleton.on_line(title, 0.55) if waiting else title)
-	var brief := _label(str(week.get("brief", "")).left(240), 13, &"", true)
+	var brief := _label(SharedModels.worded(week, "brief").left(240), 13, &"", true)
 	brief.max_lines_visible = 3
 	brief.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	inside.add_child(BwSkeleton.on_lines(brief, [0.96, 0.9, 0.62]) if waiting else brief)
@@ -1497,7 +1514,7 @@ func page_state() -> Dictionary:
 	var prompt: Variant = answer.get("prompt")
 	return {"shown": visible, "title": _title.text if _title != null else "",
 		"continue": models.size(), "came": mini(came.size(), CAME_MOST), "pins": pins,
-		"prompt": str((prompt as Dictionary).get("title", "")) if prompt is Dictionary else "",
+		"prompt": SharedModels.worded(prompt as Dictionary, "title") if prompt is Dictionary else "",
 		"found": found.size(), "found_for": found_for,
 		# The gallery's row as laid out: its columns and the tiles in sight,
 		# whole rows only (uxaudit8 #9); and whether Continue is headed.
@@ -1508,6 +1525,11 @@ func page_state() -> Dictionary:
 		"found_title": _found_title.text if _found_title != null else "", "real": real_items(), "asked": asked,
 		"shown_ms": shown_ms, "filled_ms": filled_ms, "chosen": chosen, "items": items,
 		"names": models.map(func(one: Dictionary) -> String: return str(one["name"])),
+		"files": models.map(func(one: Dictionary) -> String: return str(one["path"]).get_file()),
+		# Continue's models shown as left in a tab, their parts as it holds them.
+		"left": models.filter(func(one: Dictionary) -> bool: return left_as.get(str(one["path"])) is Dictionary) \
+			.map(func(one: Dictionary) -> Dictionary: return {"name": str(one["name"]),
+				"bricks": int((left_as[str(one["path"])] as Dictionary).get("bricks", 0))}),
 		"pictured": _pictured(_continue), "whole": _pictured(_continue, true), "held": _held.size(),
 		"faces": _faces(), "skeletons": get_tree().get_nodes_in_group(BwSkeleton.GROUP).filter(
 			func(bone: Node) -> bool: return is_ancestor_of(bone) and (bone as Control).is_visible_in_tree()).size()

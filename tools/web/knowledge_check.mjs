@@ -50,7 +50,7 @@ function check(ok, label) {
   if (!ok) failures += 1;
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
 await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(url).origin });
 const page = await context.newPage();

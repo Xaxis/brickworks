@@ -71,7 +71,7 @@ const errors = [];
 // A person's browser: the bypass (BW_BYPASS) as Vercel's cookie, which
 // browser.mjs takes for a preview's host before a page first goes there,
 // and no header on any request.
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 async function visit(width) {
   const phone = width < 600;
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, colorScheme: "light",

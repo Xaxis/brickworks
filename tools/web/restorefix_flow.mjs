@@ -52,7 +52,7 @@ function check(what, ok, said = "") {
   return ok;
 }
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const problems = [];
 

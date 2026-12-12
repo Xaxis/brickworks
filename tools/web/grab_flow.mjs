@@ -121,7 +121,7 @@ writeFileSync(model, [
 ].join("\n"));
 const PARTS = 29;
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
 const page = await context.newPage();
 // The app finds the grab handles only when a page asks for them.

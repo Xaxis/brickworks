@@ -55,7 +55,7 @@ for (const [x, behind, glass] of [[-140, 15, 36], [140, 0, 47]]) {
 const model = path.resolve(out, "glass_walls.ldr");
 writeFileSync(model, ["0 Glass walls", "0 Name: glass_walls.ldr", ...bricks, ""].join("\n"));
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
 const page = await context.newPage();
 page.choosers = [];

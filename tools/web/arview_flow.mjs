@@ -417,7 +417,7 @@ async function firstLoad(browser, device, site) {
   return result;
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 try {
   for (const viewport of [{ width: 1280, height: 720 }, { width: 1400, height: 900 }]) await notOffered(browser, viewport);
   for (const device of [ANDROID, IPHONE, IPAD]) await placed(browser, device);

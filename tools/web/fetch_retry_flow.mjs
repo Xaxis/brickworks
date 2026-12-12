@@ -74,7 +74,7 @@ writeFileSync(pair, ["0 Rare part", "0 Name: rare_part.ldr",
   "1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat",
   `1 15 0 -24 0 1 0 0 0 1 0 0 0 1 ${rare}.dat`, ""].join("\n"));
 
-const browser = await launch();
+const browser = await launch({ quiet: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
 const page = await context.newPage();
 page.choosers = [];

@@ -108,7 +108,7 @@ function photo() {
   return encode({ width, height, data }, 85).data;
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 
 async function context({ as = null, width = 1280, height = 900, phone = false } = {}) {
   const made = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers,

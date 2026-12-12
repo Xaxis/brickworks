@@ -114,7 +114,7 @@ async function api(pathname, { method = "GET", token, body } = {}) {
   return { status: reply.status, body: parsed, text };
 }
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const shot = (page, name) => page.screenshot({ path: path.join(out, name), timeout: 90000 })
   .catch((trouble) => console.log(`  --    no picture ${name}: ${String(trouble).split("\n")[0]}`));
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);

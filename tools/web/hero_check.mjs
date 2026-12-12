@@ -55,7 +55,7 @@ if (out) mkdirSync(out, { recursive: true });
 // The most a cut of the loop may weigh (hero_capture.py aims under 1.45 MB).
 const MOST = 1.5 * 1024 * 1024;
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const problems = [];
 const said = (line) => console.log(`  ${line}`);
 

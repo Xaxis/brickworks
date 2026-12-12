@@ -17399,6 +17399,24 @@ msgstr "Tu propia copia de «%s», en la placa base"
 msgid "Open “%s”"
 msgstr "Abrir «%s»"
 
+msgid "“%s” is open already"
+msgstr "«%s» ya está abierto"
+
+msgid "Your %d tabs from before Brickworks stopped are kept, not reopened"
+msgstr "Tus %d pestañas de antes de que Brickworks se detuviera se conservan, sin reabrir"
+
+msgid "“%s”, open when Brickworks stopped, is kept, not reopened"
+msgstr "«%s», abierto cuando Brickworks se detuvo, se conserva, sin reabrir"
+
+msgid "Your model from before Brickworks stopped is kept, not reopened"
+msgstr "Tu modelo de antes de que Brickworks se detuviera se conserva, sin reabrir"
+
+msgid "Open them again"
+msgstr "Reabrirlas"
+
+msgid "Open it again"
+msgstr "Reabrirlo"
+
 msgid "%d min ago"
 msgstr "hace %d min"
 
@@ -23706,8 +23724,11 @@ msgstr "Ponerlo en la galería: inicia sesión"
 msgid "Listing it, or showing who made it, needs an account. Signing in here keeps this link as yours."
 msgstr "Para ponerlo en la galería o mostrar quién lo hizo hace falta una cuenta. Si inicias sesión aquí, este enlace es tuyo."
 
-msgid "%s at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "%s en este enlace, %d piezas: cualquiera que lo tenga puede abrirlo, y no aparece en ninguna lista. Cópialo y envíalo."
+msgid "Shared at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
+msgstr "Compartido en este enlace, %d piezas: cualquiera que lo tenga puede abrirlo, y no aparece en ninguna lista. Cópialo y envíalo."
+
+msgid "Updated at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
+msgstr "Actualizado en este enlace, %d piezas: cualquiera que lo tenga puede abrirlo, y no aparece en ninguna lista. Cópialo y envíalo."
 
 msgid "Your shared link is in your account now."
 msgstr "Tu enlace compartido ya está en tu cuenta."

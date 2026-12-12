@@ -143,6 +143,12 @@ export function askLater(now = Date.now()) {
   }
 }
 
+/// A check's browser, whose beacons say so (web/tally.js): a driven one, or
+/// one whose check asked to be counted (CHECK), which a person's never does.
+/// The flows launch as a person's (tools/web/browser.mjs), navigator.webdriver
+/// false, so a counted check is told by what it asked.
+export const checking = () => navigator.webdriver === true || kept(CHECK) === "1";
+
 /// The person's own choice, kept in this browser; told to the page's
 /// counter at once (brickworks:counting).
 export function setCounting(on) {

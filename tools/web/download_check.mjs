@@ -178,7 +178,7 @@ if (!target) {
   galleryTarget = `http://127.0.0.1:${server.address().port}/gallery`;
 }
 
-const browser = await launch({ signedOut: true });  // a page of the site, not the app
+const browser = await launch({ quiet: true, signedOut: true });  // a page of the site, not the app
 const problems = [];
 if (args.shots) await mkdir(args.shots, { recursive: true });
 const links = new Set();

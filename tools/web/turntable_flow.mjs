@@ -189,7 +189,7 @@ async function main() {
     `its embed with ?autoplay=1 is its picture or the plain frame (${r.status}, ${embedImg || "no picture"}), with no clip to play`);
 
   console.log("2. the designer's first visit records it");
-  const browser = await launch({ signedOut: true });
+  const browser = await launch({ quiet: true, signedOut: true });
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await signInContext(context, designer);

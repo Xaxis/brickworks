@@ -623,7 +623,7 @@ const summary = { site, label, at: new Date().toISOString(), configs: {} };
 for (const name of configs) {
   const config = { ...CONFIGS[name], name };
   current = name;
-  const browser = await launch({ engine: config.engine });
+  const browser = await launch({ quiet: true, engine: config.engine });
   const result = { said: config.said };
   console.log(`${label} ${name}: ${config.said}`);
   try {

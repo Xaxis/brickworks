@@ -92,13 +92,17 @@ async function until(page, test, limit, arg = null) {
 }
 
 // --- 0. The link, a stranger's ----------------------------------------------------------------------------
-const desk = SIDES.includes("desk") || !args.id ? await launch({ signedOut: true, realCounter: true }) : null;
+// A person's browsers (launch), whose counting is left as a person's: the flow counts, as a check (8.).
+const desk = SIDES.includes("desk") || !args.id ? await launch({ signedOut: true, realCounter: true, counted: true }) : null;
 let id = String(args.id || "");
 if (!id) {
   console.log("0. a stranger shares the example by link, with no account");
   const context = await desk.newContext({ viewport: { width: 1280, height: 800 }, extraHTTPHeaders: headers });
+  // The sharer's counting told No: only the recipient's is counted (8.).
+  await context.addInitScript(() => { try { localStorage.setItem("brickworks.counting", "no"); } catch {} });
   const page = await context.newPage();
-  await page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 180000 });
+  // The sharer is not this flow's subject: the example car, as a check of something else asks (?check=quiet).
+  await page.goto(`${site}/app?check=quiet`, { waitUntil: "domcontentloaded", timeout: 180000 });
   await until(page, () => (window.brickworksState || {}).bricks > 0, 300);
   await page.waitForTimeout(12000);
   const at = await until(page, () => (window.brickworksControls || {}).tool_share, 60);
@@ -185,7 +189,8 @@ const chatCard = (u, width) => `<!doctype html><meta charset=utf-8><body style="
 <div style="font-size:14px">${u.description}</div>${u.image ? `<img src="${new URL(u.image, link)}" style="margin-top:10px;width:100%;border-radius:4px">` : ""}</div></div>`;
 
 // --- 2.-8. The recipient --------------------------------------------------------------------------------
-const webkit = SIDES.includes("phone") ? await launch({ signedOut: true, realCounter: true, engine: "webkit" }) : null;
+const webkit = SIDES.includes("phone") ? await launch({ signedOut: true, realCounter: true, counted: true, engine: "webkit" })
+  : null;
 
 // On a local relay the parts come from this machine's copy of the bucket, at an http address (relay_server.mjs,
 // storage_mirror.mjs), and the 3D view draws only from an https one (tools/viewer/scene.js sceneShape): a local
@@ -238,13 +243,13 @@ async function recipient(side) {
       return route.fulfill({ response: reply, body });
     });
   }
-  // A person's browser, not a driven one: the studio keeps a person's build at a pause only when no check drives
-  // it (Main.keep_wanted, navigator.webdriver), and counts as it counts a person (web/counting.js). Every beacon
+  // A person's browser, as launch() makes every one (navigator.webdriver false): the studio keeps their build
+  // at a pause as it keeps a person's (Main.keep_wanted), and the page counts, the check having asked
+  // (brickworks.counting.check: its beacons say check). Every beacon
   // is kept in the page's own storage as it is sent and answered there, so none is lost to a page going (a
   // beacon sent as a page unloads is not one Playwright reliably sees) and no row is written anywhere: the
   // counter's sendBeacon is taken away, so it sends by fetch, whose string body is kept at once.
   await context.addInitScript((phone) => {
-    try { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false, configurable: true }); } catch {}
     try { localStorage.setItem("brickworks.counting.check", "1"); } catch {}
     // What the page sends: the phone's own share sheet (a WebKit or Chromium a check drives has none: one
     // stands in, kept in the page, answering as a person who sends it), and the clipboard's text.

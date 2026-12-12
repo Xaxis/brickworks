@@ -86,7 +86,7 @@ check(`the app tested them: the stack passes all four (${Object.values(finding.p
 
 // --- helpers ---------------------------------------------------------------
 
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 
 async function context({ as = null } = {}) {
   const made = await browser.newContext({ viewport: { width: 1280, height: 860 }, extraHTTPHeaders: headers });
