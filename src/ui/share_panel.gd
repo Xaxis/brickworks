@@ -2421,21 +2421,32 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	_list.button_pressed = listed
 	version = int(said.get("version", 1))
 	version_said = str(said.get("said", ""))
-	_status.text = ("%s at this link and listed in the gallery, %d parts. Anyone can find it "
-		+ "at brickworks.diy/gallery — no account needed." if listed
-		else "%s at this link, %d parts. Anyone with it can look — no account needed.") % [
-		"Updated" if bool(said.get("updated", false)) else "Shared", int(said.get("parts", 0))]
+	# Each line a whole sentence of its own, Shared or Updated in it: put into
+	# one ("%s at this link, …"), the word stayed English in every language,
+	# "Shared unter diesem Link, 8 Teile" (uxaudit12 #5).
+	var updated: bool = bool(said.get("updated", false))
+	var parts: int = int(said.get("parts", 0))
 	if unlisted:
 		# Signed out: what it is, and the one line under the link that lists it.
-		_status.text = ("%s at this link, %d parts: anyone with it can open it, and it is listed nowhere. "
-			+ "Copy it and send it.") % ["Updated" if bool(said.get("updated", false)) else "Shared",
-			int(said.get("parts", 0))]
+		_status.text = ("Updated at this link, %d parts: anyone with it can open it, and it is listed nowhere. "
+			+ "Copy it and send it." if updated
+			else "Shared at this link, %d parts: anyone with it can open it, and it is listed nowhere. "
+			+ "Copy it and send it.") % parts
 		_signed_out(_wants_sign_in())
+	elif listed:
+		_status.text = ("Updated at this link and listed in the gallery, %d parts. Anyone can find it "
+			+ "at brickworks.diy/gallery — no account needed." if updated
+			else "Shared at this link and listed in the gallery, %d parts. Anyone can find it "
+			+ "at brickworks.diy/gallery — no account needed.") % parts
+	else:
+		_status.text = ("Updated at this link, %d parts. Anyone with it can look — no account needed." if updated
+			else "Shared at this link, %d parts. Anyone with it can look — no account needed.") % parts
 	# A new version: what changed, and that the one before is kept.
 	if version > 1:
-		_status.text = "Version %d is up at this link%s, and version %d is kept at its own. %s" % [
-			version, " and listed in the gallery" if listed else "", version - 1, version_said]
-		_status.text = _status.text.strip_edges()
+		_status.text = ("Version %d is up at this link and listed in the gallery, and version %d is kept at "
+			+ "its own." if listed else "Version %d is up at this link, and version %d is kept at its own.") \
+			% [version, version - 1]
+		_status.text = ("%s %s" % [_status.text, version_said]).strip_edges()
 	# Shared as work in progress, or finished: where it went, and Talk's word.
 	if wip or finished:
 		_status.text = ("Version %d is shared as work in progress: in the gallery's Newest and your followers' "
