@@ -524,8 +524,13 @@ var _builders_told: Array = []
 
 ## The bell's list under it (Notices.open_list), which marks every line read
 ## as it opens.
-func open_notices() -> void:
-	Notices.open_list(bell)
+## The bell's list under it: at its press, or [param unasked] by the app (a
+## link's trouble said as the studio starts), when a press beside it in its
+## first moment goes on to what is under it (BwPopover.came_unasked).
+func open_notices(unasked: bool = false) -> void:
+	var opened: BwPopover = Notices.open_list(bell)
+	if unasked and opened != null:
+		opened.came_unasked()
 
 
 ## Offline began ([param now]) or ended: the mark before the bell, the bell's
@@ -556,7 +561,7 @@ func trouble(id: String, words: String, act_words: String = "", act: Callable = 
 	Notices.post(id, words, act_words, act, detail, "info")
 	_say(words, true, true)
 	if show and bell != null and bell.is_visible_in_tree() and BwDialog.newest() == null:
-		open_notices.call_deferred()
+		open_notices.call_deferred(true)
 
 
 ## What a file the person chose to open said instead of a model

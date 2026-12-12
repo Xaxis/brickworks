@@ -51,6 +51,9 @@ func _ask() -> void:
 	if not is_inside_tree() or _moves.is_empty():
 		return
 	_dialog = BwDialog.create(self, tr("Loose parts"), _words, tr("Seat them on their studs"), tr("Leave them"))
+	# Up once the model has opened, seconds after any press: a press aimed at
+	# the model or a panel as it comes goes on to them (BwDialog.unasked).
+	_dialog.unasked = true
 	Keymap.tell(_dialog.primary_button(), "Move each of them the fraction of a stud back onto its studs.\n"
 		+ "One step: {undo|puts them back}.")
 	_dialog.secondary_button().tooltip_text = tr("Keep the model exactly as it was saved")

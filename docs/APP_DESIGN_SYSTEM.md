@@ -94,6 +94,34 @@ surface moved onto the system closes BwDialog's way, and nothing else does:
 - **A click beside it** closes a dialog that asks nothing typed and nothing
   that cannot be taken back, and every popover; a dialog with fields, or
   with a danger answer, keeps it off (`close_on_outside`).
+- **Unasked: no surface the app raises on its own takes the press a person
+  is making** (modals1, 12-11). sharefix found Simple's "can't change this
+  model" up 1-2 s after an open: its dim took the next press, on Share,
+  which only closed it, and Share opened nothing. So, for anything raised at
+  no press (an open's offer, another tab's save, a newer build, the start's
+  screens, a network reply, a timer):
+  - a question **nobody needs to answer** is a BwToast (with its one act)
+    or a line in the bell's list, never a dialog: the update's Reload,
+    Simple's Open in Full;
+  - one that **needs an answer** is a BwDialog marked `unasked = true`: for
+    its first second (`BwDialog.UNASKED_GRACE_MS`) its ground takes no
+    press, so a press beside it goes on to what is under it (Share opens, a
+    part is selected) and the question stays up to be answered; a press
+    still down holds that moment on; a field being typed in as it comes
+    keeps the keys. Past that second it holds the window as any dialog
+    does. A door the app waits behind (a first visit's welcome, a Build
+    together invitation, the sign-in gate) may instead keep
+    `close_on_outside = false`: a press beside it does nothing and never
+    closes it;
+  - a screen or list of its own does the same (Welcome back and the bell's
+    list opened by the start put themselves away at a press beside them in
+    their first second, and the press goes on: `BwPopover.came_unasked`).
+
+  `tests/test_unasked_dialogs.py` fails a dialog raised on such a path
+  without one of these, a dim of its own not listed, or the bell's list
+  opened by the app without saying so; `src/dev/unasked_probe.gd` presses
+  Share 0.3-0.8 s after each comes up. The inventory is
+  bench/results/modals1-2026-12-11/TABLE.txt.
 - **The primary** is PrimaryButton, one per surface; what cannot be taken
   back is DangerButton (Delete and Remove were blue, Clear it red), and the
   keys start on its secondary.
@@ -690,9 +718,11 @@ few. Each surface it moves closes by the law above.
    `status_text()` still returns the words in full for a check to read.
    Simple's selection line is "N selected", the phone's the count. The
    phone's and Simple's gesture hints show at most twice a device
-   (`ShellPrefs.first_use`). Reload, the web's update and seat old parts are
-   BwDialogs that wait until no other question is up; ReloadOffer still
-   carries the file it is about. Left: the desktop's UpdateNotice (it shows
+   (`ShellPrefs.first_use`). Reload and seat old parts are BwDialogs that
+   wait until no other question is up, marked unasked (modals1: a press
+   beside them in their first second goes on); ReloadOffer still carries
+   the file it is about. The web's update needs no answer: a toast with
+   Reload and a line in the bell (modals1). Left: the desktop's UpdateNotice (it shows
    a download's progress) stays a line in the strip, its buttons the
    system's roles.
 7. **Forms and choices** (BwField, BwSegmented): sign in, the AI forms,
