@@ -8,7 +8,7 @@ migration steps 2 and 6): no AcceptDialog or ConfirmationDialog is made in
 src/, every name is asked by NameQuestion, and what just happened is a
 BwToast.
 
-<!-- covers: lib:the app's themes and tokens, cli:lookrules probe, cli:padding probe, cli:corners probe, scene:src/dev/ui_gallery, scene:ui/components/bw_dialog, scene:ui/components/bw_sheet, scene:ui/components/bw_popover, scene:ui/components/bw_toast, scene:ui/components/bw_dock, scene:ui/components/bw_toolbar, scene:ui/components/bw_tool_group, scene:ui/components/bw_field, scene:ui/components/bw_segmented, lib:the one name question, lib:a panel asked in a dialog, cli:questions probe, cli:questions look probe, cli:toolcolumn probe, cli:toolslot probe -->
+<!-- covers: lib:the app's themes and tokens, cli:lookrules probe, cli:padding probe, cli:corners probe, scene:src/dev/ui_gallery, scene:ui/components/bw_dialog, scene:ui/components/bw_sheet, scene:ui/components/bw_popover, scene:ui/components/bw_toast, scene:ui/components/bw_dock, scene:ui/components/bw_toolbar, scene:ui/components/bw_tool_group, scene:ui/components/bw_field, scene:ui/components/bw_segmented, lib:the one name question, lib:a panel asked in a dialog, cli:unasked probe, cli:questions probe, cli:questions look probe, cli:toolcolumn probe, cli:toolslot probe -->
 
 ## Sub-features
 
@@ -41,6 +41,21 @@ BwToast.
   (`-- --light`; `PROBE_SIZE=390x844 ... --phone`): the eight surfaces' one
   title role, answers at the right, Render's foot, Make a part's first row
   in sight, Your account under its button.
+- `unasked` (modals1, 12-11; docs/APP_DESIGN_SYSTEM.md, Unasked): no
+  surface the app raises at no press takes the press a person is making. A
+  BwDialog marked `unasked = true` (the newer save, loose parts, an open's
+  missing parts) lets a press beside it go on to what is under it for its
+  first second (`UNASKED_GRACE_MS`) and stays to be answered, and leaves the
+  keys with a field being typed in; the update is a toast with Reload (and
+  the bell's line); Welcome back and the bell's list opened by the start
+  (`open_notices(true)`, `BwPopover.came_unasked`) go at a press beside them
+  in their first second and the press goes on. `tests/test_unasked_dialogs.py`
+  fails a dialog raised on such a path without its mark. Proof:
+  `PROBE_SIZE=1280x720 tools/probe.sh unasked_probe --pictures=DIR`: the
+  pointer on Share, each surface raised by its own path, the press 0.3-0.8 s
+  after it shows opens Share; a part pressed under a question is selected; a
+  question past its first second holds the window. The table of all 12:
+  bench/results/modals1-2026-12-11/TABLE.txt.
 - `the one name question` (src/ui/name_question.gd, NameQuestion): Save's
   name, Save as, Rename a saved model, a step's, a sub-assembly's, a
   palette's and its entries', a render preset's and a saved view's name. A

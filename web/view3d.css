@@ -52,7 +52,10 @@
 /* Opened by touch, it has hold of the finger once taken hold of (a drag
    across, two fingers, a tap), and says so with the accent's edge; until
    then a finger up or down scrolls the page. */
-:is(.model-page, .embed, .showcase, .turns, .talk-ask, .steps-page) .view3d.shown[data-how="touch"][data-engaged] { border-color: var(--accent-edge); }
+:is(.model-page, .embed, .showcase, .turns, .talk-ask, .steps-page) .view3d.shown:is([data-how="touch"], [data-how="auto"])[data-engaged] { border-color: var(--accent-edge); }
+/* Opened by the page itself, turning (a model's page, loop2): nothing over
+   the picture while it comes, the model in its place once drawn. */
+.model-page .view3d[data-how="auto"]:not(.shown) :is(.view3d-bar, .view3d-said) { visibility: hidden; }
 :is(.model-page, .embed, .showcase, .turns, .talk-ask, .steps-page) .view3d .stage { position: absolute; inset: 0; visibility: hidden; outline: none; }
 :is(.model-page, .embed, .showcase, .turns, .talk-ask, .steps-page) .view3d.shown .stage { visibility: visible; }
 :is(.model-page, .embed, .showcase, .turns, .talk-ask, .steps-page) .view3d .stage:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }

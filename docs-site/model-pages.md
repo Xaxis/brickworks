@@ -1,6 +1,6 @@
 ---
 panels: ShareView#viewer, BuildMode#build-it
-ai: A shared model's page: its picture turned in 3D, Build it (the steps played as a booklet, a step or a part at a time), moving its parts, pictures, likes, comments, builds, remixes, its Log of versions (work in progress marked) and its parts list to download; and With your Claude, beside Open in the studio, a message for the person's own Claude that opens a copy (open_model link=) and changes it as asked, credited to the model when the copy is published.
+ai: A shared model's page: its picture turning in 3D on its own, Make your own version (its one primary act: a copy in the studio, kept as it changes, shareable with no account), Build it (the steps played as a booklet, a step or a part at a time), moving its parts, pictures, likes, comments, builds, remixes, its Log of versions (work in progress marked) and its parts list to download; and With your Claude, beside Make your own version, a message for the person's own Claude that opens a copy (open_model link=) and changes it as asked, credited to the model when the copy is published.
 rules:
   - Anyone can open a model's page with no account.
   - Its parts go on a BrickLink wanted list in one press (the list copied, BrickLink's upload page opened) or a Brick Owl wishlist; under More lists they download as a BrickLink XML, a Rebrickable CSV or a LEGO® Pick a Brick CSV; the model downloads as LDraw (.mpd).
@@ -17,11 +17,11 @@ The page of a model in the gallery opens at once: a copy near you is kept for a 
 ui:shared model page and card
 -->
 
-![A model's page: the model's picture with View in 3D, its pictures and the tabs Overview, Comments, Parts, Builds and Remixes under it, and beside it its name and designer, Build it, Open in the studio with With your Claude, the bar of Like, Save, Share and More, and its facts.](/docs/img/model-page.webp "A shared model's page.")
+![A model's page: the model's picture with View in 3D, its pictures and the tabs Overview, Comments, Parts, Builds and Remixes under it, and beside it its name and designer, Make your own version, Build it, the bar of Like, Save, Share and More, and its facts.](/docs/img/model-page.webp "A shared model's page.")
 
 ## Look at it in 3D {#viewer}
 
-**View in 3D** on the picture turns it into the model, right there: drag to turn it, zoom, or go full screen. **Open in the studio** on the 3D view opens the studio's viewer (`/app?view=<id>`), with **Build it**, **Steps**, **Booklet** and **Parts list** on its bar; nothing there can change the model. The app's header stays over it, as over every part of the app: the Brickworks mark at the left, the way back to the home page, and **Menu** and **Account** at the right; Build it and the viewer's own bar sit under it.
+Once the page is in, its picture turns into the model in 3D by itself, once every part has come, turning slowly until you take hold of it; till then the page scrolls past it as ever, and its tools come up when you point at it or touch it. **View in 3D** on the picture does the same at once, and a press or a drag across it is yours: drag to turn it, zoom, or go full screen. With less motion asked for in your system's settings, saving data, a model of over 1,500 parts or a set, the picture stays until you press it. **Open in the studio** on the 3D view opens the studio's viewer (`/app?view=<id>`), with **Build it**, **Steps**, **Booklet** and **Parts list** on its bar; nothing there can change the model. The app's header stays over it, as over every part of the app: the Brickworks mark at the left, the way back to the home page, and **Menu** and **Account** at the right; Build it and the viewer's own bar sit under it.
 
 Open in the studio, on the 3D view or beside it, and Build it each start the app with the whole model already on it. The app's loading screen stays up until it is: it says how many of the model's parts are still coming (*Fetching the model's parts: 25 of 38*), then *Opening the model…*, and lifts on the model framed, every part in place.
 
@@ -131,7 +131,7 @@ ui:a model's log
 
 ## The buttons {#actions}
 
-- **Build it**, **Step by step in 3D** (its steps on a page of their own), and **Open in the studio** ([a copy in your own models](#open), to change yourself). With the assistant on, **More** also has **Change it with your Claude** ([below](#with-your-claude)).
+- **Make your own version**, the page's yellow button: [a copy in your own models](#open), to change, keep and share as yours, with no account. Beside it, quieter, **Build it** and **Step by step in 3D** (its steps on a page of their own). With the assistant on, **More** also has **Change it with your Claude** ([below](#with-your-claude)).
 - **Like**, and **Save** (into Saved at a tap, or by its arrow into any of [your lists](/docs/lists#save-card): the same control a card has). Each signs you in on the way if it must.
 - **Share**: **Copy link**; **Post it to** Reddit, Bluesky, Pinterest, X, Facebook or Email, each in a new tab; and **Embed it in a page**, whose **Copy code** puts the model's picture and name, with View in 3D and Build it, in a page of your own (`/m/<id>/embed`). Pasted into a blog, Notion or a forum that reads oEmbed, the bare link becomes that embed by itself. Where the device has a share sheet of its own (a phone, a tablet, some computers), **More ways to share** opens it with the link, for messages and the apps you have.
 - **Built** says you built it, with a photo if you like; what the camera wrote into it is taken out first. Building it with [Build it](#build-it), its last step offers the same photo where you finish ([Show your build](#show-your-build)).
@@ -163,19 +163,19 @@ The assistant is off until you turn it on, and nothing of AI shows on a model's 
 
 No connector yet? **Connect Claude** goes to [Connect your AI](/docs/connect#with-your-claude), and your message waits at the top of that page, to copy once Claude is connected.
 
-![A model's page with the assistant turned on in Settings: Build it, Step by step in 3D and Open in the studio, and under them Change it with your Claude, opened from More: What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.](/docs/img/model-claude.webp "With your Claude, on a model's page.")
+![A model's page with the assistant turned on in Settings: Make your own version, Build it and Step by step in 3D, and under them Change it with your Claude, opened from More: What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.](/docs/img/model-claude.webp "With your Claude, on a model's page.")
 
 <!-- covers
 ui:change a model with your Claude
 -->
 
-## Open in the studio: a copy to change {#open}
+## Make your own version: a copy to change {#open}
 
-**Open in the studio** opens the studio with this model on the baseplate, never the example car, with no account needed. The copy is saved in your models under the model's name, credited to this page (its page says *Remixed from* once you [share it](/docs/sharing#remix)), and framed whole. Signed out, it is kept on this device; [sign in](/docs/sign-in) later and it goes to your account with the rest of your models, to open on any device from **File › Open**. The page you came from stays as it was.
+**Make your own version** opens the studio with this model on the baseplate, never the example car, with no account needed. The copy is saved in your models under the model's name, credited to this page (its page says *Remixed from* once you [share it](/docs/sharing#remix)), and framed whole. Change it and stop for a moment, and the change is kept in the copy, as Brickworks keeps a build of your own: no Save to press. Signed out, it is kept on this device; [sign in](/docs/sign-in) later and it goes to your account with the rest of your models, to open on any device from **File › Open**. **Share** then gives it a link of its own, with no account. The page you came from stays as it was.
 
 The first time, three things to do with it are offered: **Recolour a part** takes the Paint tool, so a colour and then a part paints it; **Add a part** opens the parts with their search ready; **Build it** plays the timeline from the first step. On a computer they are a bar at the top of the model's view, under the tool bar, each with its tool's picture; on a phone, a line above the model. Your first change, [[Esc]] or **×** puts it away, and it is not offered again.
 
-Pressed again a moment later, in the same tab after a reload or in a second tab, Open in the studio opens the copy you made rather than making another.
+Pressed again a moment later, in the same tab after a reload or in a second tab, Make your own version opens the copy you made rather than making another.
 
 <!-- covers
 ui:open in brickworks for a stranger

@@ -102,6 +102,27 @@ var _rest_y: float = 0.0
 ## and Save this view's answers, given after a session opened another model,
 ## landed in that one (editrev4 F1). Null until asked.
 var asked_over: Builder.Intent = null
+## Raised by the app, not by a press: an offer made as a model opens, a save
+## made in another tab, a list found wanting after a load. For
+## [constant UNASKED_GRACE_MS] after it shows, a press beside it goes on to
+## what lies under it, the question staying up to be answered, and a field
+## being typed in as it comes keeps the keys. A press aimed at the app as it
+## came up was its own: it only closed the question, and did nothing of what
+## was meant (sharefix, 12-11: Simple's "can't change this model", up 1-2 s
+## after an open, took the next press on Share). A question nobody needs to
+## answer is a BwToast, never this (docs/APP_DESIGN_SYSTEM.md, Unasked).
+var unasked: bool = false
+## How long, from the frame it shows, an unasked one lets a press beside it
+## go to what is under it, in ms; held on while a press that went through is
+## still down.
+const UNASKED_GRACE_MS := 1000
+## When it last showed (Time.get_ticks_msec), and whether a press beside it
+## goes to what is under it now (an unasked one's first moment).
+var _shown_ms: int = 0
+var _letting_through: bool = false
+## Which showing the grace's timer was set for: a kept panel shown again
+## starts its own.
+var _grace_n: int = 0
 
 static var _scenes: Dictionary = {}
 static var _open: Array[BwDialog] = []
@@ -311,6 +332,7 @@ func ask(host: Node = null) -> Result:
 		_trap_focus.call_deferred()
 		_for_a_finger.call_deferred()
 		_animate(true)
+		_begin_grace()
 	else:
 		layer = BwTheme.OVERLAY_LAYER + _open.size()
 		_asking = true
@@ -569,8 +591,49 @@ func _ready() -> void:
 	_trap_focus.call_deferred()
 	_for_a_finger.call_deferred()
 	_animate(true)
+	_begin_grace()
 	if sizing != null and sizing.has_signal(&"keyboard_moved"):
 		_above_keyboard.call_deferred(sizing)
+
+
+## Shown now: an unasked one lets a press beside it go to what is under it
+## for its first moment ([member unasked]). Its ground takes no press then,
+## so the pointer's hover stays with the control under it too: a button
+## counts a press only while it is hovered, and one taken from the ground at
+## the press would have been heard and done nothing.
+func _begin_grace() -> void:
+	_shown_ms = Time.get_ticks_msec()
+	_grace_n += 1
+	if not unasked:
+		return
+	_letting_through = true
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_tree().create_timer(UNASKED_GRACE_MS / 1000.0, true, false, true).timeout.connect(
+		_end_grace.bind(_grace_n))
+
+
+## Its first moment over: it holds the window again, once no press that went
+## through is still down (a drag begun on the model goes on to its end).
+func _end_grace(showing: int) -> void:
+	while is_inside_tree() and showing == _grace_n and not _closing \
+			and Input.get_mouse_button_mask() != 0:
+		await get_tree().process_frame
+	if not is_inside_tree() or showing != _grace_n or not _letting_through:
+		return
+	_letting_through = false
+	if not _closing:
+		_root.mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+## Whether a press beside it goes to what is under it now: an unasked one,
+## in its first moment ([member unasked]).
+func lets_presses_through() -> bool:
+	return _letting_through and not _closing
+
+
+## When it showed, in Time.get_ticks_msec's clock (0 before).
+func shown_ms() -> int:
+	return _shown_ms
 
 
 ## The row with a third answer: it at the far left, then the room, then
@@ -899,6 +962,11 @@ func _trap_focus() -> void:
 		if not line.text_submitted.is_connected(_submitted):
 			line.text_submitted.connect(_submitted)
 	_typed_in = field != null
+	# Unasked, it leaves the keys with a field being typed in as it came: the
+	# Return or space typed next was the field's, and it reloaded a page or
+	# answered a question nobody had read. Tab, or a press, goes into it.
+	if unasked and _typing_elsewhere():
+		return
 	if field != null:
 		field.grab_focus()
 	elif danger and _secondary.visible:
@@ -916,6 +984,14 @@ func _on_top() -> bool:
 		return false
 	var top: Control = FocusGuard.top_over(get_tree())
 	return top == null or top == _root or is_ancestor_of(top)
+
+
+## Whether a field outside it has the keys, being typed in, as it opened.
+func _typing_elsewhere() -> bool:
+	var had: Control = _focus_before
+	if not is_instance_valid(had) or is_ancestor_of(had) or not had.is_visible_in_tree() or not had.has_focus():
+		return false
+	return (had is LineEdit and (had as LineEdit).editable) or (had is TextEdit and (had as TextEdit).editable)
 
 
 func _submitted(_text: String) -> void:
@@ -962,6 +1038,10 @@ func _on_outside(event: InputEvent) -> void:
 	# rect is in the layer's units, which a phone draws larger.
 	if _panel.get_global_rect().has_point(press.position):
 		return
+	# Unasked, a press in its first moment never closes it, whatever it lets
+	# through: it was aimed at the app as the question came.
+	if unasked and Time.get_ticks_msec() - _shown_ms < UNASKED_GRACE_MS:
+		return
 	# Anchored (a menu off the bar, as the bell's list): a click beside it
 	# always puts it away; what was typed in it is kept with it.
 	if anchored() or (close_on_outside and not danger and not extra_danger and not _typed_in):
@@ -995,6 +1075,10 @@ func _shortcut_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# An unasked one's first moment: a press beside it, and the pointer's
+	# moves while it is down, are the app's (the model's, under it).
+	if lets_presses_through() and (event is InputEventMouse or event is InputEventGesture):
+		return
 	if not _closing and (event is InputEventKey or event is InputEventMouse or event is InputEventGesture):
 		get_viewport().set_input_as_handled()
 

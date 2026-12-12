@@ -78,6 +78,7 @@ beacon is one request with at most 80 rows.
 |---|---|---|---|
 | view | site | the page's template: `/m/:id`, `/m/:id/steps`, `/u/:handle`, `/c/:id`, `/library/set/:n`, `/library/fig/:fig`, `/library/:id/steps`, else its canonical path, else `/other`; the same for each language's copy, its language its own field. A crawler drawing the page (Googlebot, bingbot...) is never counted | each page |
 | act | site | an API write: `people.like`, `people.comment`, `people.follow`, `people.challenge_entry`, `account.signed_in`…; failed when it answered 400 or more | each |
+| act | site, studio | the person a shared link reaches (loop2): `model.make_own` (Make your own version pressed on a model's page), then in the studio `studio.copy_opened` (the link's copy on the plate as theirs), `studio.copy_changed` (its first change), `studio.copy_kept` (that change kept, by the studio at a pause or a Save) and `studio.copy_shared` (their own version published, with an account or none); a visit that landed on `/m/:id` reads link → copy → changed → kept → shared | once a visit each |
 | load | site | `site_lcp`, `site_inp`, `site_cls` (×1000), `site_fcp`, `site_ttfb` | 1 visit in 4 |
 | load | studio | each start mark (`studio_compiled`… `studio_ui`) and `studio_ttfb` | each start |
 | milestone | studio | `studio`, `first_part`, `first_save`: ms after the studio came up | once a visit |

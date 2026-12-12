@@ -132,3 +132,14 @@ static func is_guide_house(title: String) -> bool:
 ## "My build 3"… no saved model has (ModelStore.free_name).
 static func free_name(base: String = NAME) -> String:
 	return ModelStore.free_name(base)
+
+
+## The model [param model] (ModelStore.model_now), which the studio itself
+## saved under [param name], kept from now on as one it kept by a name: a
+## link's copy, saved into the person's models as it opened (Main._maybe_copy,
+## loop2). Changed, the copy had an unsaved dot and nothing kept it but a
+## Save nobody pressed: a stranger who recoloured a shared car and left came
+## back to the copy as it was shared.
+func adopt(model: int, name: String) -> void:
+	kept_model = model
+	kept_name = name

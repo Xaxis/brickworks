@@ -8,11 +8,14 @@
 ## baseplate first and waits until the browser has stored it, so the page
 ## that comes back opens it as it was left, under its name.
 ##
-## Asked as the design system asks (BwDialog; a BwSheet on a phone), once no
-## other question is up: Reload, or Not now, which leaves this tab on the
-## build it has for this visit. The question follows the wait as it goes
-## ("Keeping this tab's model first…", "Not in this browser's storage yet"
-## with Reload anyway). It was a strip over the model in a blue of its own.
+## Said, not asked: nobody needs to answer it, so it is a toast with Reload,
+## and the bell's line keeps Reload for as long as the visit lasts
+## (docs/APP_DESIGN_SYSTEM.md, Unasked). It was a question (BwDialog) raised
+## whenever the site's answer came, and its dim took the press the person
+## was making then; before that a strip over the model in a blue of its own.
+## Once Reload is pressed, the wait is a question (BwDialog; a BwSheet on a
+## phone) that follows it as it goes ("Keeping this tab's model first…",
+## "Not in this browser's storage yet" with Reload anyway).
 class_name UpdateOffer
 extends Node
 
@@ -65,9 +68,14 @@ func offer(commit: String) -> void:
 	if _offered or _put_off or commit.is_empty():
 		return
 	_offered = true
-	# In the bell's list too (Notices): Reload its one action.
+	# In the bell's list (Notices), Reload its one action, for the visit; and
+	# said once as a toast with Reload, never a question over the window.
 	Notices.post("update", tr(_words), tr(_reload_words), reload, "", "download")
-	_raise()
+	_toast = BwToast.say(self, tr(_words), tr(_reload_words), reload)
+
+
+## The toast that said it, while it shows.
+var _toast: BwToast
 
 
 ## Asked, or put off for this visit: either way not asked again.
@@ -90,6 +98,9 @@ func _raise() -> void:
 	if not is_inside_tree() or _dialog != null or not (_offered or _reloading or not _watched.is_empty()):
 		return
 	_dialog = BwDialog.create(self, tr(_words), _detail(), tr(_reload_words), tr("Not now"))
+	# Pressed Reload, the wait follows that press; raised again once the wait
+	# ran out (up to wait_s later), it is unasked (BwDialog.unasked).
+	_dialog.unasked = not _reloading
 	_show()
 	var answer: BwDialog.Result = await _dialog.ask()
 	_dialog = null
@@ -199,4 +210,8 @@ func _exit_tree() -> void:
 
 
 func controls_by_name() -> Dictionary:
-	return {"update_reload": _dialog.primary_button()} if _dialog != null else {}
+	if _dialog != null:
+		return {"update_reload": _dialog.primary_button()}
+	if is_instance_valid(_toast) and _toast.staying():
+		return {"update_reload": _toast.act_button()}
+	return {}
