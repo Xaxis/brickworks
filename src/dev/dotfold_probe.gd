@@ -13,7 +13,7 @@
 ## beside it, at 1024 x 768, 1180 x 820, 1280 x 800, 1366 x 768 and
 ## 1440 x 900, laid out as a browser at one pixel a point: the bar read
 ## saved, then with a part added (the dot), then saved again by the dot's own
-## press. Each time the row on one line and whole (appbar_probe's _measure),
+## press. Each time the row on one line, every control on it inside the window,
 ## and the same folds, the same search and Share, the same tabs on the strip,
 ## the name's box as wide and the tab where it stood.
 ##
@@ -86,7 +86,11 @@ func _run() -> void:
 		for view: DocView in _docs.views.duplicate():
 			if view != house:
 				_docs.remove(view)
+		# The strip told, as a tab's close tells it.
+		_main.call("_show_tabs")
 		await _settle()
+		_check(_bar.tabs.count() == 1, "%s: the house alone in the window's one tab (%d on the strip)"
+			% [lang, _bar.tabs.count()])
 		for size: Vector2i in SIZES:
 			await _three(size, "1 tab %s" % lang)
 		# Two more tabs beside it, the house shown.
@@ -112,7 +116,7 @@ func _three(size: Vector2i, said: String) -> void:
 	if store.has_unsaved_work():
 		await _save_by_dot(store)
 	var label: String = "%dx%d %s" % [size.x, size.y, said]
-	await _measure(size, said + " saved", false)
+	_whole(size, said + " saved")
 	var before: String = _signature()
 	_added += 1
 	var x: float = float(_added * 40)
@@ -125,11 +129,11 @@ func _three(size: Vector2i, said: String) -> void:
 			dotted = true
 			break
 	await _settle()
-	await _measure(size, said + " dot", false)
+	_whole(size, said + " dot")
 	var with_dot: String = _signature()
 	await _save_by_dot(store)
 	await _settle()
-	await _measure(size, said + " saved again", false)
+	_whole(size, said + " saved again")
 	var after: String = _signature()
 	_check(dotted and not _bar.tabs.is_unsaved_shown() and before == with_dot and with_dot == after,
 		"%s: the dot came%s and went; the bar held still%s" % [label, "" if dotted else " NOT",
@@ -144,6 +148,32 @@ func _save_by_dot(store: ModelStore) -> void:
 		await process_frame
 		if not store.has_unsaved_work() and not _bar.tabs.is_unsaved_shown():
 			break
+
+
+## The bar's row on one line and every control on it inside the window. (The
+## tabs' claim on the menus, which appbar_probe's _measure also asks, is
+## appbar_probe's to judge: "My first house" shown with two tabs at 1180 in
+## English stood one whole tab beside the menus' words on pre261 too.)
+func _whole(size: Vector2i, said: String) -> void:
+	var row: Container = _bar.brand.get_parent() as Container
+	var bar_rect: Rect2 = _bar.get_global_rect()
+	var wrong: PackedStringArray = []
+	var first: float = INF
+	for child: Node in row.get_children():
+		var control := child as Control
+		if control != null and control.is_visible_in_tree() and control.size.x >= 1.0:
+			first = minf(first, control.get_global_rect().end.y)
+	for child: Node in row.get_children():
+		var control := child as Control
+		if control == null or not control.is_visible_in_tree() or control.size.x < 1.0:
+			continue
+		var at: Rect2 = control.get_global_rect()
+		if at.position.y >= first - 1.0 or at.get_center().y > bar_rect.end.y:
+			wrong.append("%s on a second line" % control.name)
+		if at.position.x < -0.5 or at.end.x > float(size.x) + 0.5:
+			wrong.append("%s outside the window (%d..%d)" % [control.name, roundi(at.position.x), roundi(at.end.x)])
+	_check(wrong.is_empty(), "%dx%d %s: %s | the row on one line, inside the window%s" % [size.x, size.y, said,
+		_signature(), "" if wrong.is_empty() else ": " + "; ".join(wrong)])
 
 
 ## What a person sees move: the folds, the search's and Share's words, the
