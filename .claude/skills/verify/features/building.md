@@ -1405,7 +1405,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   430 x 932 and 844 x 390 at 3x with touch events (each picture once the
   drawing has caught up, `browser.mjs` `caughtUpPicture`, as tablet, dialogs,
   house, sharesimple, phonewalk and simplestart take theirs: 3 s after the
-  app said Welcome back was up its picture was the studio before it, reds22): More, New; the parts sheet
+  app said Welcome back was up its picture was the studio before it, reds22), in a person's browser signed
+  in at plain /app: Welcome back over a bare baseplate put away by a tap on its x (personflows), then More,
+  New; the parts sheet
   half, swiped full and back (on its side a panel beside the model, the
   model past its edge); searched 3001 and picked; six bricks, a door and a roof
   slope tapped down; Select, a brick tapped, Colour, blue painting it, Undo;
@@ -1496,7 +1498,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `minimum-scale=1` (`src/boot/shell.html`): turned from landscape, Chromium
   zoomed out to fit the canvas's old width and the app stayed laid out 1024
   wide. Proved by `tools/web/tablet_flow.mjs` (preview check `tablet`), at
-  768 x 1024, 1024 x 768 and 1024 x 1366 at 2x with touch events: the phone's
+  768 x 1024, 1024 x 768 and 1024 x 1366 at 2x with touch events, a person's browser signed in at plain
+  /app (Welcome back over a bare baseplate put away by a tap on its x, personflows): the phone's
   steps (More, New; Parts; 3001 searched and picked, the panel kept; Fit and
   six bricks tapped down beside it; a door and a roof slope; Select, a brick,
   Colour, blue, Undo; a held finger's actions; two fingers turning, the tilt
