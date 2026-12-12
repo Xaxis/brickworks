@@ -8126,6 +8126,13 @@
     },
     {
       "kind": "cli",
+      "label": "unasked probe",
+      "entry": "src/dev/unasked_probe.gd",
+      "reach": "PROBE_SIZE=1280x720 tools/probe.sh unasked_probe --pictures=DIR (modals1: the pointer on Share, each surface the app raises at no press raised by its own path, the press 0.3-0.8 s after it shows opens Share; a part under a question selected; a field keeps the keys; past its first second a question holds the window); tests/test_unasked_dialogs.py is its lint",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
       "label": "questions look probe",
       "entry": "src/dev/questions_look_probe.gd",
       "reach": "tools/probe.sh questions_look_probe -- --pictures=DIR [--light]; PROBE_SIZE=390x844 too; run beside a checkout from before the move for the before pictures",
