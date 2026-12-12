@@ -3144,11 +3144,14 @@ brickworksEngine.ready.then(function (chosen) {
 	// done the moment it is, though its message cannot reach a thread that
 	// holds itself. Otherwise a request of this thread's own for the same
 	// file. Never before the engine has started: nothing asks before then.
+	// [asker]: the file the app wanted (a late class's script, the elements
+	// table), kept as the state's "by" for a check to say what held the page.
 	const CODE_WAIT_MS = 120000;
-	window.brickworksCodeNow = function () {
+	window.brickworksCodeNow = function (asker) {
 		const state = packState("code");
 		if (state.written) return true;
 		if (!started) return false;
+		state.by = state.by || String(asker || "");
 		if (!packBytes.code && codeShared) {
 			const ctl = new Int32Array(codeShared.ctl);
 			const until = performance.now() + CODE_WAIT_MS;
