@@ -130,8 +130,9 @@ const asks = {
 };
 out.asks = {};
 for (const [name, state] of Object.entries(asks)) out.asks[name] = await visit(state);
-// theme.js's clocks are counting.js's.
-out.zones_theme = Object.fromEntries(Object.keys(out.zones).map((zone) => [zone, window.brickworksCountingAsks(zone === "(none)" ? "" : zone)]));
+// theme.js's clocks are counting.js's: its room held on each clock where counting.js asks first.
+out.zones_theme = {};
+for (const zone of Object.keys(out.zones)) out.zones_theme[zone] = (await visit({ zone: zone === "(none)" ? "" : zone })).room;
 // A × kept: later held in this tab, the visit noted once the ask is shown again on a later one.
 Object.assign(page, { kept: {}, tab: {}, zone: "Europe/Berlin" });
 counting.askLater();
