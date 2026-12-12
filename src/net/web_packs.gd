@@ -27,6 +27,8 @@
 ##   res:// finds what no pack has, so nothing is mounted; the start does not
 ##   wait for it unless its address opens something (Main), and Later asks
 ##   for it at once when a class of it is wanted sooner ([method code_for]).
+##   With it, the elements to order (PartLibrary's elements.json, 0.52 MB
+##   the start waited for in the data pack and no first visit reads, speed3).
 ##
 ##   A language's words: each its own file, written before the engine starts
 ##   for a visitor whose address or site names it, else when asked
@@ -97,21 +99,27 @@ static func here(name: String) -> bool:
 ## browser answers from the fetch already under way). On a worker, which
 ## cannot ask the page, it waits up to [constant WORKER_WAIT_MS] for the
 ## page's thread to write it. Anywhere else, or a script of the start's,
-## nothing to do.
+## nothing to do. The same for a file of data that comes with the late code
+## (PartLibrary's elements.json, speed3).
 static func code_for(path: String) -> void:
 	if _code_here or not OS.has_feature("web"):
 		return
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
 		var until: int = Time.get_ticks_msec() + WORKER_WAIT_MS
-		while not FileAccess.file_exists(DIR + CODE + ".here") and not ResourceLoader.exists(path) \
+		while not FileAccess.file_exists(DIR + CODE + ".here") and not _readable(path) \
 				and Time.get_ticks_msec() < until:
 			OS.delay_msec(20)
 		return
-	if here(CODE) or ResourceLoader.exists(path):
+	if here(CODE) or _readable(path):
 		return
 	JavaScriptBridge.eval("window.brickworksCodeNow && window.brickworksCodeNow()", true)
 	if not here(CODE):
 		push_error("WebPacks: %s is in the code that comes after the start, and it did not come" % path)
+
+
+## A script res:// can load, or a file it can read.
+static func _readable(path: String) -> bool:
+	return ResourceLoader.exists(path) or FileAccess.file_exists(path)
 
 
 ## Before a language's words are read (Language.apply): on the web, the

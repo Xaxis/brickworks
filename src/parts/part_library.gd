@@ -164,7 +164,19 @@ static var ELEMENT_NUMBER := RegEx.create_from_string("^\\d{6,8}$")
 ## part and colour, and every other element of one (its "also"). Read with the
 ## search's index where there are threads (prepare_search): a seventh of a
 ## second, which the first element number typed waited.
-func _read_elements() -> void:
+##
+## On the web it comes with the code after the start (index.code.bin), not in
+## the data pack the start waits for: 0.52 MB (brotli) that no first visit
+## reads before its Welcome (speed3, 2026-12-11). An ask before it has come
+## waits for it (WebPacks.code_for); the search's index, with [param wait]
+## false, does not, and leaves the read to the next ask.
+func _read_elements(wait: bool = true) -> void:
+	if not _looked_for_elements and OS.has_feature("web"):
+		var coming: String = _resolve_root() + "elements.json"
+		if wait:
+			WebPacks.code_for(coming)
+		elif not FileAccess.file_exists(coming):
+			return
 	_elements_lock.lock()
 	if not _looked_for_elements:
 		_looked_for_elements = true
@@ -3440,7 +3452,7 @@ func _index_ahead() -> void:
 	var reading: PartLibrary = begin_reading()
 	var task: int = WorkerTasks.add(func() -> void:
 		if reading._made_unless(stop):
-			_read_elements(), false, "index the parts for search")
+			_read_elements(false), false, "index the parts for search")
 	_preparing = task
 	_index_tasks[task] = true
 	reading_in(task)

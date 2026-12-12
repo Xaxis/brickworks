@@ -36,8 +36,10 @@ exports is cut in four, by path:
                         file under its own path: fetched after the data pack
                         and written where res:// finds a file the packs do
                         not have (the engine's files, at /), which the start
-                        does not wait for (speed1, 2026-12-11).
-  index.fonts.bin     the booklet's type (assets/fonts/), each face as
+                        does not wait for (speed1, 2026-12-11). And the data
+                        no first visit reads before its Welcome
+                        (AFTER_THE_START: the elements to order, speed3).
+  index.fonts.bin      the booklet's type (assets/fonts/), each face as
                         Godot imported it: fetched the first time a booklet's
                         PDF or pages are made (BookletPdf, BookletPng).
   index.<code>.bin      one language's words (locale/<code>.po: de, fr, es),
@@ -188,6 +190,13 @@ AT_CLASS_LOAD = {"assets/ldraw/gears.json", "assets/ldraw/known_fits.json",
                  # read before any of it (BrickworksLoop.FIRST_ORDER).
                  "assets/web/first_order.txt"}
 
+# Data no first visit reads before its Welcome, which comes with the late
+# code (index.code.bin) rather than in the data pack the start waits for:
+# the element to order for each part and colour (PartLibrary._read_elements,
+# which waits for it through WebPacks.code_for), 0.52 MB brotli of the data
+# pack's 3.1 (speed3, 2026-12-11).
+AFTER_THE_START = {"assets/web/elements.json"}
+
 
 def where(path: str, later: frozenset[str] = frozenset(), first: frozenset[str] = frozenset(),
           code: frozenset[str] = frozenset()) -> str:
@@ -202,7 +211,7 @@ def where(path: str, later: frozenset[str] = frozenset(), first: frozenset[str] 
     words = WORDS.fullmatch(path)
     if words:
         return words_file(words.group(1))
-    if script_of(path) in code:
+    if script_of(path) in code or path in AFTER_THE_START:
         return CODE
     if script_of(path) in later:
         return DATA

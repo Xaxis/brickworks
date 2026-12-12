@@ -289,7 +289,11 @@ plan with Claude as the client.
   it. `tools/web/latecode_flow.mjs` (local only, a throttled local export):
   the Welcome before the code is written, Ctrl+, (Settings, a late class)
   opening at once, the worker's copy not written twice, and
-  `/app?assistant=on` waiting for it. Each
+  `/app?assistant=on` waiting for it. The elements to order
+  (`assets/web/elements.json`, 0.52 MB brotli; speed3, 2026-12-11) ride
+  in `index.code.bin` too (`pck_split.AFTER_THE_START`):
+  `PartLibrary._read_elements` waits for them through `WebPacks.code_for`,
+  and the search's index reads them only once they are here. Each
   language's words are a file of their own, `index.de.bin`/`.fr.`/`.es.`
   (`locale/<code>.po` as a BWP1 bundle, 0.19 MB brotli each, out of the
   engine's pack; `GODOT_CONFIG.languages` names them): the page fetches
