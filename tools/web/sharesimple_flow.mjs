@@ -7,8 +7,9 @@
 // At 1280 x 800 in Chromium by the mouse, at 390 x 664 in WebKit by a finger
 // (an iPhone's Safari, three device pixels to the point) and at 820 x 1180
 // in Chromium by a finger (a tablet), as the checks' test account: a set's
-// own version opened in the studio (?new=1&library=omr-346-2), Simple
-// chosen, Simple's own Share pressed:
+// own version opened in the studio (?new=1&library=omr-346-2, a set page's
+// link, in a person's browser), Simple chosen by the top bar's switch
+// (controls_simple, pressed where drawn), Simple's own Share pressed:
 //
 //   1. the panel is Simple's, with 5 controls or fewer besides More options
 //      (the walk counted 14), every one on the screen;
@@ -193,9 +194,12 @@ for (const way of WAYS) {
     check(`the set's own version in the studio (${opened ? opened.bricks : 0} parts)`, Boolean(opened));
     if (!opened) continue;
     await framesDrawn(page, 3);
-    await page.evaluate(() => { window.brickworksUseControls = "simple"; });
+    // Simple chosen as a person chooses it: the top bar's Simple | Full, Simple pressed where it is drawn
+    // (AppHeader.controls_switch, named controls_simple on a desk and on a phone), never the page's own hook.
+    const switched = await press("controls_simple", 60);
     const simple = await until(async () => (await state()).controls === "simple" && (await state()), 60);
-    check(`Simple chosen, the model kept (${simple ? simple.bricks : 0} parts)`, Boolean(simple && simple.bricks > 100));
+    check(`Simple chosen by its switch on the top bar (pressed ${switched}), the model kept (${simple ? simple.bricks : 0} parts)`,
+      switched && Boolean(simple && simple.bricks > 100));
     let tapped = null;
     const shareAt = await clickStill(page, "simple_share", { find: (n) => where(n, 60), optional: true,
       act: async (at) => {
