@@ -58,7 +58,7 @@ class HeldShared extends SharedModels:
 	var start: Dictionary = {}
 	var gallery_answer: Dictionary = {}
 
-	func studio_start(_token: String, _lang: String = "en") -> Dictionary:
+	func studio_start(_token: String, _lang: String = "en", _links: PackedStringArray = PackedStringArray()) -> Dictionary:
 		await _held()
 		return {"code": 503, "body": {}} if failing else {"code": 200, "body": start.duplicate(true)}
 

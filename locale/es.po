@@ -23762,3 +23762,43 @@ msgstr "Vuelve a copiar tu enlace al portapapeles"
 
 msgid "Opens Share, which says what it needs"
 msgstr "Abre Compartir, que dice lo que necesita"
+
+msgid "Nothing yet. Share a model, and its views and remixes come back here; sign in to hear of comments too."
+msgstr "Nada todavía. Comparte un modelo y sus visitas y remezclas llegarán aquí; inicia sesión para enterarte también de los comentarios."
+
+msgid "Shared from this browser"
+msgstr "Compartido desde este navegador"
+
+msgid "You made your version of it"
+msgstr "Hiciste tu versión de él"
+
+msgid "No views yet"
+msgstr "Aún sin visitas"
+
+msgid "%d view"
+msgid_plural "%d views"
+msgstr[0] "%d visita"
+msgstr[1] "%d visitas"
+
+msgid "%d remix"
+msgid_plural "%d remixes"
+msgstr[0] "%d remezcla"
+msgstr[1] "%d remezclas"
+
+msgid "Its page, as anybody with the link sees it"
+msgstr "Su página, tal como la ve cualquiera con el enlace"
+
+msgid "Kept in this browser only: download a copy"
+msgstr "Guardado solo en este navegador: descarga una copia"
+
+msgid "Some models are kept in this browser only: download a copy"
+msgstr "Algunos modelos se guardan solo en este navegador: descarga una copia"
+
+msgid "Kept in this browser only: download a copy, or sign in"
+msgstr "Guardado solo en este navegador: descarga una copia o inicia sesión"
+
+msgid "Download my models"
+msgstr "Descargar mis modelos"
+
+msgid "This one for Studio"
+msgstr "Este para Studio"

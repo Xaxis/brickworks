@@ -167,6 +167,21 @@ static func warning() -> String:
 		% mine + "your account too.")
 
 
+## The warning as one short line, for the bell's list and a phone's status
+## line (Main._storage_to_bell), where the strip's paragraph and its three
+## buttons covered half a phone (uxaudit11 #10); "" when there is nothing to
+## warn of.
+static func short_warning() -> String:
+	if warning().is_empty():
+		return ""
+	match _account():
+		"none":
+			return "Kept in this browser only: download a copy"
+		"full", "refused", "offline", "away":
+			return "Some models are kept in this browser only: download a copy"
+	return "Kept in this browser only: download a copy, or sign in"
+
+
 ## How the models stand with the account (CloudModels.standing), or what a
 ## probe pretends ("account", signed out when it says none).
 static func _account() -> String:
