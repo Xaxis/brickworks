@@ -11,14 +11,20 @@
 ##       still the Save card, turned by no save but the person's (#8);
 ##   (c) the card's Save, pressed: the end card. A press on its answers in
 ##       their first 600 ms (Keep building, where Save stood) does nothing;
-##       after it, they answer (#8, the modals1 rule);
+##       after it, they answer (#8, the modals1 rule); none shows a tooltip
+##       as the card comes, and every answer is inside the card's margins,
+##       Keep building at its left under them, none under the pointer that
+##       pressed Save (uxaudit12 #10);
 ##   (d) Share it from the end card: the link; the house stays saved, no dot
 ##       on its tab, its saved file holding the link (#4);
 ##   (e) the panel's one primary is Copy link at a desk (Send where a phone's
 ##       share sheet is: the web flows), Done beside it, no Update the link
 ##       while nothing changed; a part added: Update the link the primary;
 ##       pressed, the link updated and Copy link the primary again; Done puts
-##       the panel away (#3).
+##       the panel away (#3);
+##   (f) in German, French or Spanish, the panel's every line and tooltip
+##       once the link is made and once it is updated keeps no words of the
+##       interface in English (uxaudit12 #5: "Shared unter diesem Link").
 ##
 ##   PROBE_SIZE=1280x800 tools/probe.sh sharer_probe -- --lang=de --pictures=DIR
 ##   PROBE_SIZE=390x844 tools/probe.sh sharer_probe -- --pictures=DIR
@@ -135,20 +141,40 @@ func _run() -> void:
 	# (c) The card's Save pressed: the end card; its answers take no press in
 	# their first 600 ms, then answer.
 	var save: Control = guide.controls_by_name().get("first_build_save")
+	var pressed_at: Vector2 = save.get_global_rect().get_center() if save != null else Vector2.INF
 	if save != null:
 		await _press_now(save)
 	var ended: bool = await _until(func() -> bool: return guide.lesson == "end", 15.0)
 	var keep: Button = guide.controls_by_name().get("first_build_keep")
+	# As it came: no tooltip on any answer (the pointer that pressed Save rests
+	# on the card), and Keep building not where Save stood (uxaudit12 #10).
+	var hushed: bool = keep != null and keep.tooltip_text.is_empty()
+	for one: String in ["first_build_share", "first_build_friend"]:
+		var answer: Button = guide.controls_by_name().get(one)
+		hushed = hushed and answer != null and answer.tooltip_text.is_empty()
 	# In the frame the end card came: what a second press on its way lands on.
 	if keep != null:
 		keep.pressed.emit()
 	_check(ended and keep != null and guide.is_running() and guide.lesson == "end",
 		"(c) Save pressed: the end card; Keep building, pressed as it came, does nothing (running %s, lesson %s)"
 		% [guide.is_running(), guide.lesson])
+	_check(hushed, "(c) ...its answers show no tooltip as the card comes (Keep building's \"%s\")"
+		% (keep.tooltip_text if keep != null else "-"))
+	# 700 ms from when the card's answers came (FirstBuild._answers_at), not
+	# from when the probe saw the lesson turn: on a loaded box the card's next
+	# follow, which shows them, came a frame (a second) later, and a fixed
+	# 0.7 s wait read them unsettled (personfixB, 2 of 6 runs at load 130).
 	await get_tree_timer(0.7)
+	for _n: int in 600:
+		if Time.get_ticks_msec() - int(guide.get("_answers_at")) >= 700:
+			break
+		await process_frame
 	_check(guide.has_method("_answers_settled") and bool(guide.call("_answers_settled"))
 		and guide.controls_by_name().has("first_build_share"),
 		"(c) ...600 ms on, its answers take a press: %s" % [guide.controls_by_name().keys()])
+	_check(keep != null and not keep.tooltip_text.is_empty(),
+		"(c) ...and their tooltips are back (Keep building's \"%s\")" % (keep.tooltip_text if keep != null else "-"))
+	_end_card_whole(guide, pressed_at)
 	_check(not store.has_unsaved_work() and not bar.tabs.is_unsaved_shown(),
 		"(c) ...the house saved, no dot on its tab")
 	await _picture("sharer_%s_2_end_card.png" % tag)
@@ -176,6 +202,7 @@ func _run() -> void:
 		% [store.has_unsaved_work(), bar.tabs.is_unsaved_shown()])
 	_check(text.contains(ModelStore.SHARE_META + LINK_ID),
 		"(d) ...its saved file holds the link (%s)" % file.get_file())
+	_panel_in_language(panel, lang, house, "the link made")
 
 	# (e) The foot after the link.
 	var said: Dictionary = panel.page_state()
@@ -210,6 +237,7 @@ func _run() -> void:
 		and str(panel.page_state().get("link_now", "")) == "current",
 		"(e) Update the link pressed: updated (%d sent), Copy link the primary again (\"%s\")"
 		% [fake.bodies.size(), panel.page_state().get("primary", "")])
+	_panel_in_language(panel, lang, house, "the link updated")
 	named = panel.controls_by_name()
 	if named.has("share_finish"):
 		await _press_now(named["share_finish"] as Control)
@@ -220,3 +248,88 @@ func _run() -> void:
 
 func get_tree_timer(seconds: float) -> void:
 	await create_timer(seconds).timeout
+
+
+## (c) The end card's answers each whole inside the card's margins, Keep
+## building at its left under them, none where the pointer that pressed Save
+## rests (uxaudit12 #10: Keep building stood in the card's corner where Save
+## had been, its tooltip over the card's edge).
+func _end_card_whole(guide: FirstBuild, pressed_at: Vector2) -> void:
+	var callout: Control = guide.get("_callout")
+	var card: PanelContainer = callout.find_child("first_build_card", true, false) as PanelContainer
+	var named: Dictionary = guide.controls_by_name()
+	if card == null:
+		_check(false, "(c) the end card is drawn")
+		return
+	var face: StyleBox = card.get_theme_stylebox(&"panel")
+	var scale: Vector2 = card.get_global_transform().get_scale()
+	var whole: Rect2 = card.get_global_rect()
+	var inner := Rect2(whole.position + Vector2(face.get_margin(SIDE_LEFT), face.get_margin(SIDE_TOP)) * scale,
+		whole.size - face.get_minimum_size() * scale)
+	var wrong: PackedStringArray = []
+	for one: String in ["first_build_keep", "first_build_friend", "first_build_share"]:
+		var answer: Button = named.get(one)
+		if answer == null or not answer.is_visible_in_tree():
+			wrong.append("%s not shown" % one)
+			continue
+		var at: Rect2 = answer.get_global_rect()
+		if not inner.grow(0.5).encloses(at):
+			wrong.append("%s outside the card's margins (%s in %s)" % [one, at, inner])
+		if at.has_point(pressed_at):
+			wrong.append("%s under the pointer that pressed Save" % one)
+	var keep: Button = named.get("first_build_keep")
+	if keep != null and absf(keep.get_global_rect().position.x - inner.position.x) > 1.0:
+		wrong.append("Keep building not at the card's left (%d, the card's words at %d)"
+			% [roundi(keep.get_global_rect().position.x), roundi(inner.position.x)])
+	_check(wrong.is_empty(), "(c) ...every answer inside the card, Keep building at its left under them%s"
+		% ("" if wrong.is_empty() else ": " + "; ".join(wrong)))
+
+
+## (f) Every line the panel shows, and its tooltips, read in [param lang]:
+## none keeps words of the interface in English (Language.left_in_english),
+## only the house's name, the link and the site's address (uxaudit12 #5:
+## "Shared unter diesem Link, 8 Teile" the moment the link was made).
+func _panel_in_language(panel: Control, lang: String, house: String, when: String) -> void:
+	if lang == "en" or panel == null:
+		return
+	var left: PackedStringArray = []
+	var read: int = 0
+	var shown: Array[Control] = []
+	_shown_under(panel, shown)
+	for control: Control in shown:
+		var lines: PackedStringArray = [control.tooltip_text]
+		if control is Label:
+			lines.append((control as Label).text)
+		elif control is Button:
+			lines.append((control as Button).text)
+		elif control is RichTextLabel:
+			lines.append((control as RichTextLabel).get_parsed_text())
+		for words: String in lines:
+			if words.strip_edges().is_empty():
+				continue
+			read += 1
+			var kept: Array = Language.left_in_english(words) if control.can_auto_translate() \
+				else ([words] if not Language.says(words).is_empty() else [])
+			for one: Variant in kept:
+				if not _not_english(str(one), house):
+					left.append("\"%s\" in \"%s\"" % [one, words.left(70)])
+	_check(read >= 6 and left.is_empty(), "(f) %s: the panel's every line in %s (%d read)%s" % [when, lang, read,
+		"" if left.is_empty() else ", English left: " + "; ".join(left.slice(0, 6))])
+
+
+## The controls in sight under [param under], itself included.
+func _shown_under(under: Control, out: Array[Control]) -> void:
+	if not under.is_visible_in_tree():
+		return
+	out.append(under)
+	for child: Node in under.get_children():
+		if child is Control:
+			_shown_under(child as Control, out)
+
+
+## Whether [param kept] is what no language translates: the house's name, the
+## link or the site's address, a number.
+func _not_english(kept: String, house: String) -> bool:
+	var plain: String = kept.strip_edges().trim_suffix(".")
+	return plain.is_empty() or plain == house or plain.contains(LINK_ID) or plain.contains("brickworks.diy") \
+		or plain.contains("://") or RegEx.create_from_string(r"\p{L}").search(plain) == null

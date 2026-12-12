@@ -61,6 +61,10 @@ func _run() -> void:
 	_check(doors.has("welcome_guide") and doors.has("welcome_blank") and doors.has("welcome_open")
 		and doors.has("welcome_close"), "...its doors and × told by name: %s" % ", ".join(doors.keys()))
 	await _picture("firstpart_%s_0_welcome.png" % size)
+	# What the start loaded of Later's: from here on, a door, the card and the
+	# first part put down load none of the code after the web's start.
+	var loaded_before: Array = Later.took.keys()
+	print("firstpart_probe: Later loaded by the Welcome: %s" % ", ".join(loaded_before))
 
 	# (1) Start from a blank plate: a brick in hand, the card over the plate.
 	await _press_now(doors["welcome_blank"] as Control)
@@ -111,6 +115,14 @@ func _run() -> void:
 		% ["tap" if phone else "click", roundi(aim.x), roundi(aim.y), after, "up" if bool(part.call("is_shown")) else "gone"])
 	var state_part: Variant = _page_state().get("first_part")
 	_check(state_part == false, "...and the page is told it is gone (first_part %s)" % str(state_part))
+	await _a_while(120)
+	var start_later: PackedStringArray = _start_later()
+	var since: Array = Later.took.keys().filter(func(name: StringName) -> bool: return not loaded_before.has(name))
+	var late: Array = since.filter(func(name: StringName) -> bool: return not start_later.has(String(name)))
+	_check(not start_later.is_empty() and late.is_empty(),
+		"...and the doors, the card and the part put down loaded nothing of the code after the web's start (%s; loaded since the Welcome: %s)"
+		% ["late: " + ", ".join(late) if not late.is_empty() else "none of index.code.bin's",
+			", ".join(since) if not since.is_empty() else "nothing"])
 	await _picture("firstpart_%s_4_first_part.png" % size)
 	_finish()
 
@@ -210,6 +222,22 @@ func _put_at(at: Vector2) -> void:
 		event.global_position = event.position
 		Input.parse_input_event(event)
 		await _a_while(3)
+
+
+## Later's classes that come with the web's data pack, the start's
+## (tools/web/start_closure.py START_LATER): any other is in the code after
+## the start (index.code.bin), and a first act that loads one holds the page
+## until that has come, on a slow phone line a minute (speed5, 2026-12-12).
+func _start_later() -> PackedStringArray:
+	var text: String = FileAccess.get_file_as_string("res://tools/web/start_closure.py")
+	var at: int = text.find("\nSTART_LATER = (")
+	var names := PackedStringArray()
+	if at < 0:
+		return names
+	var table: String = text.substr(at, text.find("\n)", at) - at)
+	for found: RegExMatch in RegEx.create_from_string("\"(\\w+)\"").search_all(table):
+		names.append(found.get_string(1))
+	return names
 
 
 ## What the studio tells the page, as built for it (Main's state).

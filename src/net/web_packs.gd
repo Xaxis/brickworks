@@ -112,9 +112,28 @@ static func code_for(path: String) -> void:
 		return
 	if here(CODE) or _readable(path):
 		return
-	JavaScriptBridge.eval("window.brickworksCodeNow && window.brickworksCodeNow()", true)
+	# The page told which file held it (brickworksPacks.code.by): a first act
+	# that waits for the late code is named by what it asked for (speed5).
+	JavaScriptBridge.eval("window.brickworksCodeNow && window.brickworksCodeNow(%s)" % JSON.stringify(path), true)
 	if not here(CODE):
 		push_error("WebPacks: %s is in the code that comes after the start, and it did not come" % path)
+
+
+## [method code_for] for a caller that awaits anyway (a script compiled in the
+## background, Later.script_in_background): on the web, the late code awaited
+## a frame at a time until it has come, never with the page's thread held. The
+## booklet's maker, readied on a worker as a stranger's Welcome laid the bare
+## plate (Main._ready_the_pages), held the page there until all of the late
+## code had come: 8.6 s on a 1 Mbps line, the length of the rest of
+## index.code.bin on slow 3G, at the first act (speed5, 2026-12-12). True once
+## [param path] can be read (at once anywhere but the web); false if the code
+## did not come ([method need]), when [method code_for] still asks for it.
+static func code_soon(path: String) -> bool:
+	if _code_here or not OS.has_feature("web") or OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return true
+	if here(CODE) or _readable(path):
+		return true
+	return await need(CODE)
 
 
 ## A script res:// can load, or a file it can read.

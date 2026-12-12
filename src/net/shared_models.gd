@@ -493,7 +493,43 @@ static func prompt_in(answer: Dictionary, template: String) -> Dictionary:
 		"brief": str(prompt["brief"]).strip_edges() if prompt.get("brief") is String else "",
 		"starts_on": str(prompt["starts_on"]) if prompt.get("starts_on") is String else "",
 		"ends_on": ends, "template": template,
-		"page": page if page.begins_with("https://") else ""}
+		"page": page if page.begins_with("https://") else "", "words": words_in(prompt.get("words"))}
+
+
+## A challenge's or a weekly quick build's title and brief in German, French
+## and Spanish as an answer gives them (api/_prompts.js challengeWords:
+## {de: {title, brief}, ...}), read at the edge: each language's words that
+## are words, {} for none.
+static func words_in(said: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not said is Dictionary:
+		return out
+	for code: Variant in said:
+		var one: Variant = (said as Dictionary)[code]
+		if not code is String or not str(code) in ["de", "fr", "es"] or not one is Dictionary:
+			continue
+		var kept: Dictionary = {}
+		for field: String in ["title", "brief"]:
+			var words: Variant = (one as Dictionary).get(field)
+			if words is String and not str(words).strip_edges().is_empty():
+				kept[field] = str(words).strip_edges()
+		if not kept.is_empty():
+			out[str(code)] = kept
+	return out
+
+
+## [param said]'s [param field] ("title", "brief"), a challenge's or the
+## week's quick build's, in the interface's language where the console gave
+## it its words ([method words_in]), else as it was set: Welcome back named
+## the week in English under German headings (uxaudit12 #4).
+static func worded(said: Dictionary, field: String) -> String:
+	var words: Variant = said.get("words")
+	if words is Dictionary:
+		var own: Variant = (words as Dictionary).get(Language.current())
+		if own is Dictionary and (own as Dictionary).get(field) is String \
+				and not str((own as Dictionary)[field]).strip_edges().is_empty():
+			return str((own as Dictionary)[field]).strip_edges()
+	return str(said.get(field, "")) if said.get(field) != null else ""
 
 
 ## "2026-11-29" as "29 November", or "" for what is not a day.
@@ -514,8 +550,8 @@ static func day_words(iso: String) -> String:
 ## whole sentence that fits, which keeps each sentence one a language finds
 ## (Language's ". "), else at a word, with an ellipsis.
 static func prompt_line(prompt: Dictionary, most: int = -1) -> String:
-	var title: String = str(prompt["title"])
-	var brief: String = str(prompt.get("brief", "")).strip_edges()
+	var title: String = worded(prompt, "title")
+	var brief: String = worded(prompt, "brief").strip_edges()
 	if most > 0 and brief.length() > most:
 		var cut: String = brief.left(most + 1)
 		var sentence: int = maxi(maxi(cut.rfind(". "), cut.rfind("! ")), cut.rfind("? "))

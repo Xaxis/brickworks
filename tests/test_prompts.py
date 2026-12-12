@@ -249,7 +249,8 @@ def test_the_hub_counts_a_weeks_entries_as_its_page_shows_them() -> None:
     """)
     # Two rows, both unlisted: none; one shown: one; none at all: the page not asked; the page unread: the rows'.
     assert out["said"] == [0, 1, 0, 3]
-    assert out["none"] == ["prompt_list"]
+    # (and its words in other languages, beside: test_challenge_words)
+    assert sorted(out["none"]) == ["challenge_words", "prompt_list"]
 
 
 def test_a_models_picture_drawn_on_the_server_is_a_png() -> None:
