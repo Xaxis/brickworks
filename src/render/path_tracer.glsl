@@ -167,7 +167,9 @@ layout(set = 0, binding = 2, std430) readonly buffer Scene {
 	vec4 relief;
 	// No two parts alike (photoreal8): how far each part's colour batch
 	// strays (x), how unevenly the parts have been handled (y), and how far
-	// each stud's logo and top differ from the next (z). 0 for none.
+	// each stud's logo and top differ from the next (z). 0 for none. 1 in w
+	// for plastic played with: a set thirty years old, its batches as far
+	// apart as an old set's (batch_of).
 	vec4 variety;
 	// Where hands leave their marks (photoreal9): how much handled wear
 	// gathers where fingers and stacking touch (x). 0 for none.
@@ -960,7 +962,10 @@ float part_bell(uint which, uint salt) {
 // chroma 8) drew Lambing Time's dark bluish grey roof's columns about 3 times
 // as far apart as the photographs' dark greys. A tint at the photographs'
 // first, looser measure (0.004) drew the roof's columns warm and cool by eye.
-// Turned in Oklab, so a stray is as far to the eye in every colour.
+// Plastic played with ([param old]: a set thirty years old, as the bench's
+// photographed sets) keeps the old bell; on the bench the modern one cost
+// 6657's played-with set -0.13 against its photograph. Turned in Oklab, so a
+// stray is as far to the eye in every colour.
 vec3 oklab_of(vec3 c) {
 	vec3 lms = vec3(dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)),
 		dot(c, vec3(0.2119034982, 0.6806995451, 0.1073969566)),
@@ -989,9 +994,22 @@ float batch_bell(uint which, uint salt) {
 	return clamp(part_bell(which, salt), -1.0 / 3.0, 1.0 / 3.0);
 }
 
-vec3 batch_of(vec3 body, uint which, float amount) {
+vec3 batch_of(vec3 body, uint which, float amount, bool old) {
 	float lum = dot(body, vec3(0.2126, 0.7152, 0.0722));
 	float spread = max(max(body.r, body.g), body.b) - min(min(body.r, body.g), body.b);
+	if (old) {
+		// Plastic played with: photoreal8's bell, measured on the bench's
+		// 1980s sets, as before to the byte.
+		float pale_old = smoothstep(0.12, 0.55, lum) * (1.0 - smoothstep(0.04, 0.2, spread));
+		vec3 lab_old = oklab_of(body);
+		float turn_old = radians(12.0) * batch_bell(which, 1u) * amount;
+		vec2 ab_old = vec2(lab_old.y * cos(turn_old) - lab_old.z * sin(turn_old),
+			lab_old.y * sin(turn_old) + lab_old.z * cos(turn_old));
+		ab_old *= 1.0 + 0.24 * batch_bell(which, 2u) * amount;
+		ab_old.y += 0.012 * batch_bell(which, 4u) * amount * pale_old;
+		vec3 out_old = max(linear_of(vec3(lab_old.x, ab_old)), vec3(0.0));
+		return out_old * (1.0 + 0.36 * (1.0 - 0.7 * pale_old) * batch_bell(which, 3u) * amount);
+	}
 	float grey = 1.0 - smoothstep(0.04, 0.2, spread);
 	float pale = smoothstep(0.12, 0.55, lum) * grey;
 	// Dark bluish grey (0.15), dark grey and black; light bluish grey (0.37) is not.
@@ -1280,7 +1298,7 @@ Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint whi
 		float own = float(pcg(which * 747796405u + 2891336453u) & 0xffffu) / 65535.0;
 		body *= 1.0 + 0.07 * (own - 0.5);
 		if (scene.variety.x > 0.0) {
-			body = batch_of(body, which, scene.variety.x);
+			body = batch_of(body, which, scene.variety.x, scene.variety.w > 0.5);
 		}
 		float handled = gloss_noise(local / 16.0 + vec3(own * 97.0, own * 31.0, 0.0));
 		// A played-with part's gloss is worn in broad patches (photoreal4): its

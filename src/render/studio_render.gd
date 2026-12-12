@@ -3612,10 +3612,12 @@ func _traced_scene(settings: RenderSettings, plan: Plan, shot: Shot, picture: Ve
 	data.append_array([_balance.r, _balance.g, _balance.b, 0.0])
 	data.append_array([float(_stage_of(settings)[7]) if lit_stage else 0.0, 0.0, 0.0, 0.0])
 	# No two parts alike (photoreal8): each part's batch, its handling, each
-	# stud's logo (the closest hit reads that one from each part's record).
+	# stud's logo (the closest hit reads that one from each part's record),
+	# and whether the batches are an old set's (plastic played with, 12-12
+	# photoreal9: a new set's stray far less).
 	data.append_array([_own(settings.batch, PRODUCT_BATCH) if worn else 0.0,
 		_own(settings.handling, _plastic(settings, PRODUCT_HANDLING, PLAYED_HANDLING)) if worn else 0.0,
-		_own(settings.studs, PRODUCT_STUDS) if worn else 0.0, 0.0])
+		_own(settings.studs, PRODUCT_STUDS) if worn else 0.0, _plastic(settings, 0.0, 1.0)])
 	# The wear hands leave (photoreal9).
 	data.append_array([_own(settings.rubbed, PRODUCT_RUBBED) if worn else 0.0, 0.0, 0.0, 0.0])
 	# The stage matched to the photographs (photoreal10), read only by the
