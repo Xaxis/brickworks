@@ -2252,8 +2252,8 @@ button.pill[aria-pressed="true"], a.pill[aria-current="true"] { border-color: va
    strip sets the room to its own height as the page is first drawn. Under
    900 px its answers go under its words, a finger's 44 px each. */
 :root { --countask-row: 60px; }
-@media (width < 900px) { :root { --countask-row: 116px; } }
-@media (width < 600px) { :root { --countask-row: 140px; } }
+@media (width < 900px) { :root { --countask-row: 120px; } }
+@media (width < 600px) { :root { --countask-row: 144px; } }
 :root[data-countask] body { padding-top: var(--countask-row); }
 :root[data-countask][data-betabar] body { padding-top: calc(var(--betabar-row) + var(--countask-row)); }
 .count-ask {

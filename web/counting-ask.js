@@ -150,3 +150,5 @@ export function wireSetting(box = document.getElementById("counting-on"), said =
 }
 
 if (document.getElementById("counting-on")) wireSetting();
+// A page the browser kept (back, forward) after it was answered or put off on another: the strip goes.
+addEventListener("pageshow", (event) => { if (event.persisted && card && !askNow()) gone(); });

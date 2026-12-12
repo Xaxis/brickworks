@@ -8707,6 +8707,13 @@
     },
     {
       "kind": "cli",
+      "label": "personfirst browser flow",
+      "entry": "tools/web/personfirst_flow.mjs",
+      "reach": "heavy node tools/web/personfirst_flow.mjs --out=DIR [--sides=s1440dark,s1440light,s390light,s390dark,de1024light,ny1280light]   (this checkout's web/ and api/ on the design stand-in, nothing reaching a database; a preview check by name, personfirst. Launched as a person's browser (navigator.webdriver false) on London's, Berlin's or New York's clock in the computer's light or dark: the counting question a strip at the page's top in the room web/theme.js holds (<html data-countask>), no layout shift, nothing under it, first by Tab, Yes and No alike; its \u00d7 later for the visit (the next page, another tab), asked once more on a later visit, a second \u00d7 the last, Yes counted; never on New York's clock. A model's picture kept 10 s on with no 3D by itself, View in 3D opening it. The home's loop and poster in the light or dark take; uxaudit12 #6 #8 #9)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
       "label": "personstart browser flow",
       "entry": "tools/web/personstart_flow.mjs",
       "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 16541 --static=build/web & node tools/web/personstart_flow.mjs --url=http://127.0.0.1:16541 --out=DIR   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>; a release's STANDARD check, personstart_live --parts=1 on brickworks.diy after a ship: navigator.webdriver false as a person's browser; signed out twice and a returning beta tester with kept models twice, each start up with no page error and no wait for the late code, Welcome back with Continue; then a trap told on the page: the loading screen back with Reload and Start without reopening your last model, its report (answered by the flow, never stored) plain, and Start without reopening a new tab's session on an empty baseplate)",
