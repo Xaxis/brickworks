@@ -2615,7 +2615,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the interface groups the English way wherever it is made ("1,575 of 1,575
   sets"), is drawn as the language groups it (`Language.THOUSANDS`: 1.575 in
   German and Spanish, 1 575 with a no-break space in French: the font has
-  no narrow one, which a browser draws 1.4 px wide). A word with a second sense has
+  no narrow one, which a browser draws 1.4 px wide). Only a line written in
+  English and said as it is drawn is grouped so: `tr(...) % count` puts the
+  count into words already in the language, and a French start's parts
+  search read "Rechercher parmi 28,548 pièces" (reds22); a count beside
+  words already said (a kind's chip) takes `Language.grouped`.
+  `tools/probe.sh start_numbers_probe` (headless) starts the app in German
+  and in French (`--lang=`, as `/app?lang=` does) and holds the parts
+  panel's search and line and every control in sight to it, then switches
+  language mid-session. A word with a second sense has
   an entry of its own by context: Render's backdrop "White" (`msgctxt
   "backdrop"`, `tr("White", "backdrop")`) beside LDraw's colour White,
   which the glossary says.

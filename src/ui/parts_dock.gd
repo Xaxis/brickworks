@@ -780,7 +780,11 @@ func _on_catalogue(_count: int = 0) -> void:
 	_light_places()
 	# The whole catalogue, as the site and the README count it (28,548): the
 	# one count (catalogue_count), and the line under it adds up to it.
-	_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(catalogue_count())
+	# Written in English and said in the language as the field draws it, the
+	# count grouped its way and following another language chosen: said in
+	# the language first, with the count put in after, a French start read
+	# "Rechercher parmi 28,548 pièces" (reds22; Language.grouped).
+	_search.placeholder_text = "Search %s parts" % PartsBin._comma(catalogue_count())
 	library.prepare_search()
 	_relist()
 
@@ -945,8 +949,12 @@ func _kind_chip(kind: String, counted: bool) -> Button:
 	chip.toggle_mode = true
 	chip.focus_mode = Control.FOCUS_ACCESSIBILITY
 	var said: String = kind_said(kind)
-	chip.text = "%s  %s" % [said, PartsBin._comma(int(_kind_counts.get(kind, 0)))] if counted else said
-	chip.tooltip_text = tr("%s: %s parts") % [said, PartsBin._comma(int(_kind_counts.get(kind, 0)))]
+	# The kind already in the language (kind_said), so its count is grouped
+	# here as the language groups it; the tooltip in English, said whole as
+	# it is drawn (reds22).
+	var many: int = int(_kind_counts.get(kind, 0))
+	chip.text = "%s  %s" % [said, Language.grouped(many)] if counted else said
+	chip.tooltip_text = "%s: %s parts" % [kind, PartsBin._comma(many)]
 	chip.pressed.connect(func() -> void:
 		show_kind("" if _kind == kind else kind)
 		_kinds_panel.visible = false
@@ -2427,31 +2435,35 @@ func _say_status() -> void:
 	var line: String = ""
 	## What the line's short words stand for, on hover.
 	var tip: String = ""
+	# A count's line is written in English, "10,466 parts", and said in the
+	# language as the line draws it, the count grouped as the language groups
+	# it (Language.Words): said in the language first, the count put in after
+	# stayed "10,466" in French and German (reds22).
 	match _place:
 		TECHNIQUES:
 			if count == 0:
 				line = tr("No technique answers \"%s\": try fewer words") % _query.strip_edges()
 			else:
-				line = tr_n("%s construction: click it to hold it whole",
-					"%s constructions: click one to hold it whole", count) % PartsBin._comma(count)
+				line = Language.count(count, "%s construction: click it to hold it whole",
+					"%s constructions: click one to hold it whole") % PartsBin._comma(count)
 			_say(line)
 			return
 		NEW:
-			line = tr("New: %s parts first made since %d") % [PartsBin._comma(count),
+			line = "New: %s parts first made since %d" % [PartsBin._comma(count),
 				_new_latest - PartsBin.NEW_YEARS + 1] if count > 0 \
 				else tr("No new part answers \"%s\"") % _query.strip_edges()
 		RECENT:
-			line = tr("Recent: %s parts") % PartsBin._comma(count) if count > 0 \
+			line = "Recent: %s parts" % PartsBin._comma(count) if count > 0 \
 				else tr("The parts you take are kept here, newest first")
 		FAVOURITES:
-			line = tr("Favourites: %s parts") % PartsBin._comma(count) if count > 0 \
+			line = "Favourites: %s parts" % PartsBin._comma(count) if count > 0 \
 				else tr("Right-click a part to keep it here")
 		FITS:
-			line = tr("%s parts fit") % PartsBin._comma(count) if count > 0 \
+			line = "%s parts fit" % PartsBin._comma(count) if count > 0 \
 				else tr("Select a part to see what fits it")
 		_:
 			if not _set_title.is_empty() and set_source != null:
-				line = tr("%s of the set's parts, each in its colour") % PartsBin._comma(count)
+				line = "%s of the set's parts, each in its colour" % PartsBin._comma(count)
 			elif count == 0 and set_source != null and (set_source.get("_set_go") as Button).visible \
 					and PartsBin.SET_TYPED.search(_query.strip_edges().to_lower()) != null:
 				# A set's number: its line above offers to build from it.
@@ -2459,7 +2471,7 @@ func _say_status() -> void:
 			elif count == 0 and not _query.strip_edges().is_empty():
 				line = tr("No part answers \"%s\": try fewer words") % _query.strip_edges()
 			else:
-				line = tr_n("%s part", "%s parts", count) % PartsBin._comma(count)
+				line = Counted.grouped(count, "part")
 				# Every part listed, nothing asked: the line's two numbers are
 				# the search's whole catalogue (catalogue_count), what the list
 				# shows and the rest, so the counts add up.
@@ -2468,15 +2480,15 @@ func _say_status() -> void:
 						and _named_colour < 0 and more > 0:
 					# Short enough for the line, what they are on hover: "18,082
 					# more: prints, versions an..." was cut (uxaudit4 item 10).
-					tip = line + " · " + tr("%s more: prints, versions and older parts") % PartsBin._comma(more)
-					line += " · " + tr("%s more") % PartsBin._comma(more)
+					tip = line + " · " + "%s more: prints, versions and older parts" % PartsBin._comma(more)
+					line += " · " + "%s more" % PartsBin._comma(more)
 					folded = 0
 	if count > 0 and folded > 0:
 		# Said as people say it: the prints and other versions of a part
 		# are inside its tile, not "variants folded". Its "+" is the tiles'
 		# "+N", so the line is their legend: a "+25" alone said nothing of
 		# what it counts (uxaudit6 item 2).
-		line += " · " + tr("+%s prints and versions inside") % PartsBin._comma(folded)
+		line += " · " + "+%s prints and versions inside" % PartsBin._comma(folded)
 	if not where.is_empty() and count > 0:
 		line += " · " + where
 	if _named_colour >= 0 and library.color(_named_colour) != null:
