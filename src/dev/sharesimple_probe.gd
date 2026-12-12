@@ -505,7 +505,8 @@ func _sent(fake: FakeShared, at: int) -> Dictionary:
 
 
 ## [param body] with what its name makes of the model left out: the model's
-## lines that say the name (its title, its file's name) and the steps' head,
+## lines that say the name (its title; its file's name, "0 Name:
+## probe_tower_two.ldr", made from it) and the steps' head,
 ## whose fingerprint covers the whole text, the title with it; and the tested
 ## finding's fingerprint of that text. Its parts, its steps and every field
 ## are kept, to be compared whole.
@@ -515,7 +516,7 @@ func _nameless(body: Dictionary) -> Dictionary:
 	var kept := PackedStringArray()
 	for line: String in str(body.get("model", "")).split("\n"):
 		var trimmed: String = line.strip_edges()
-		if trimmed.begins_with("0 !BRICKWORKS PAGES ") \
+		if trimmed.begins_with("0 !BRICKWORKS PAGES ") or trimmed.begins_with("0 Name:") \
 				or (trimmed.begins_with("0 ") and not name.is_empty() and trimmed.contains(name)):
 			continue
 		kept.append(line)
