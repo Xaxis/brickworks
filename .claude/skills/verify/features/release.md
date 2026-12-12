@@ -543,6 +543,22 @@ that offers each system its own build. The cycle and its cadence are
   (ship.sh's `_stale`, `_live` and `_live2` runs, live_ab.sh's L side),
   `personstart_live` has its own, and live_smoke.sh gives it to
   live_smoke.mjs. library_flow's old `--live` is `--whole-library`.
+  A local relay (`tools/web/relay_server.mjs`) runs the real functions on the
+  live database, so it writes only when started `--live-db`: without it any
+  function asked anything but GET, HEAD or OPTIONS answers 403 and the relay
+  says why once. Started `--live-db` with no `UNLISTED_OWNER_EMAIL` at
+  resend.dev, its links made with no account belong to an account of its own
+  (`delivered+bw-relaylinks-…@resend.dev`, test models), deleted at its end
+  and by the next relay's start if it was killed (2026-12-12: a first_build run
+  on a relay left /m/SJyGdQQ56K up under the production links' account). The
+  scripts that write pass it (relay_probe.sh, recipient_run.sh,
+  unlisted_run.sh, oc_native_flow, buildparty_flow, realset.py, busy_tab.py).
+  `tools/web/take_down.mjs ID` takes a link made with no account down by its
+  own takedown (api/share.js takeUnlistedDown, what /admin runs), and
+  first_build_flow takes down the link its signed-out Share made at its end, on
+  an error and when stopped (`takenDownAtEnd`): on a preview, which has no
+  `UNLISTED_OWNER_EMAIL`, it lands in the production links' account.
+  `python3 tools/minitest.py tests/test_relay_live_db.py` (2 passed).
 
   ```sh
   python3 tools/minitest.py tests/test_live_guard.py

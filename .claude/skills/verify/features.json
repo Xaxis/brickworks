@@ -30,6 +30,7 @@
       "reach": "curl -s -o /dev/null -w '%{http_code}' https://brickworks.diy/api/collection   (401 signed out; GET, POST an op or an import, DELETE with a session; PUT refused 409)",
       "area": "collection",
       "tests": [
+        "tests/test_relay_live_db.py",
         "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_packaged_facts.py"
@@ -116,6 +117,7 @@
       "area": "web",
       "tests": [
         "tests/test_live_guard.py",
+        "tests/test_relay_live_db.py",
         "tests/fixtures/console/db_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/fixtures/together/guest_check.mjs",
@@ -274,6 +276,7 @@
         "tests/test_gallery_shelf.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
+        "tests/test_relay_live_db.py",
         "tests/test_seo.py",
         "tests/test_share_model_files.py",
         "tests/fixtures/console/api3_check.mjs",
@@ -319,6 +322,7 @@
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -381,6 +385,7 @@
       "area": "account",
       "tests": [
         "tests/test_live_guard.py",
+        "tests/test_relay_live_db.py",
         "tests/test_unlisted_account.py",
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/mail_desk/check.mjs",
@@ -500,6 +505,7 @@
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -540,6 +546,7 @@
         "tests/test_pagecache.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
+        "tests/test_relay_live_db.py",
         "tests/test_release.py",
         "tests/test_seo.py",
         "tests/test_sets.py",
@@ -651,6 +658,7 @@
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -6166,6 +6174,7 @@
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_together_guest.py",
         "tests/test_weekly.py"
       ]
@@ -6492,7 +6501,8 @@
         "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_one_part_name.py",
-        "tests/test_packaged_facts.py"
+        "tests/test_packaged_facts.py",
+        "tests/test_relay_live_db.py"
       ]
     },
     {
@@ -6968,6 +6978,7 @@
         "tests/test_made_with.py",
         "tests/test_packaged_facts.py",
         "tests/test_pagecache.py",
+        "tests/test_relay_live_db.py",
         "tests/test_release.py",
         "tests/test_seo.py",
         "tests/test_site_lang.py",
@@ -7424,6 +7435,7 @@
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_site_lang.py",
         "tests/test_together_guest.py"
       ]
@@ -11203,6 +11215,7 @@
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_site_lang.py",
         "tests/test_together_guest.py"
       ]

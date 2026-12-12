@@ -21,7 +21,7 @@ mkdir -p "$out"; out=$(cd "$out" && pwd)
 rand=$(head -c4 /dev/urandom | od -An -tx1 | tr -d ' \n')
 links="delivered+bw-unlisted-links-$rand@resend.dev"
 master="delivered+bw-unlisted-master-$rand@resend.dev"
-UNLISTED_OWNER_EMAIL="$links" MASTER_EMAIL="$master" node tools/web/relay_server.mjs "$port" --static=build/web \
+UNLISTED_OWNER_EMAIL="$links" MASTER_EMAIL="$master" node tools/web/relay_server.mjs "$port" --live-db --static=build/web \
   --hold=unlisted_links,unlisted_shares > "$out/relay.log" 2>&1 &
 relay=$!
 trap 'kill $relay 2>/dev/null' EXIT
