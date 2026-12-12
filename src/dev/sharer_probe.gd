@@ -1,0 +1,222 @@
+## The sharer's moment, as uxaudit11 walked it (TEN.md #3, #4, #7, #8; unit
+## loopfixB, 12-12): a stranger, signed out, builds the guided house to its
+## Save card, saves it there, shares it from the end card, and is handed the
+## link.
+##
+##   (a) the house is named in the person's language: "Mein erstes Haus" in
+##       German (--lang=de), "My first house" in English (#7), and that name
+##       is what its link is published under;
+##   (b) on the Save card a pause keeps nothing and the card stays the Save
+##       card; the window left keeps the house by its name, and the card is
+##       still the Save card, turned by no save but the person's (#8);
+##   (c) the card's Save, pressed: the end card. A press on its answers in
+##       their first 600 ms (Keep building, where Save stood) does nothing;
+##       after it, they answer (#8, the modals1 rule);
+##   (d) Share it from the end card: the link; the house stays saved, no dot
+##       on its tab, its saved file holding the link (#4);
+##   (e) the panel's one primary is Copy link at a desk (Send where a phone's
+##       share sheet is: the web flows), Done beside it, no Update the link
+##       while nothing changed; a part added: Update the link the primary;
+##       pressed, the link updated and Copy link the primary again; Done puts
+##       the panel away (#3).
+##
+##   PROBE_SIZE=1280x800 tools/probe.sh sharer_probe -- --lang=de --pictures=DIR
+##   PROBE_SIZE=390x844 tools/probe.sh sharer_probe -- --pictures=DIR
+##   godot --path . --resolution 1280x800 --script src/dev/sharer_probe.gd -- --lang=de --pictures=DIR
+##
+## No network: the link is FakeShared's answer. One PASS or FAIL line per
+## check; it exits 1 on any FAIL. --pictures=DIR (not --out, the app's export).
+extends "res://src/dev/keep_by_name_probe.gd"
+
+const LINK_ID := "Pr0beShar1"
+
+
+## Share with no account, answered as api/share.js ?op=unlisted answers, each
+## body kept.
+class LinkShared extends FakeShared:
+	var bodies: Array = []
+
+	func publish_unlisted(body: Dictionary) -> Dictionary:
+		bodies.append(body.duplicate(true))
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		return {"code": 201 if bodies.size() == 1 else 200, "body": {"id": LINK_ID,
+			"url": "https://brickworks.diy/m/" + LINK_ID, "parts": 8 + bodies.size() - 1,
+			"version": bodies.size(), "updated": bodies.size() > 1, "listed": false}}
+
+
+func _run() -> void:
+	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	var lang: String = "en"
+	for given: String in OS.get_cmdline_user_args():
+		if given.begins_with("--pictures="):
+			_pictures = given.substr("--pictures=".length())
+		elif given.begins_with("--lang="):
+			lang = given.substr("--lang=".length())
+	await process_frame
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var window: Vector2i = DisplayServer.window_get_size()
+	var phone: bool = mini(window.x, window.y) < int(Phone.NARROW)
+	Phone._on = 1 if phone else 0
+	Phone._wide = false
+	var tag: String = "%dx%d_%s" % [window.x, window.y, lang]
+	print("sharer_probe: a %s window, %s, in %s" % [tag, "a phone" if phone else "a desk", lang])
+	ShellPrefs.kept_by_a_check = true
+	var fake := LinkShared.new()
+	_main = load("res://src/main.tscn").instantiate()
+	_main.set("_shared", fake)
+	_main.set("gate_for_probe", true)
+	_main.set("start_for_probe", true)
+	_main.set("keep_for_probe", true)
+	root.add_child(_main)
+	for _n: int in 240:
+		await process_frame
+	var account: Account = _main.get("_account")
+	await account.deployment.wait()
+	account._url = "http://127.0.0.1:9"
+	account.state = Account.State.SIGNED_OUT
+	account.changed.emit()
+	# The person's language, as Settings or ?lang= chooses it.
+	Language.apply(lang)
+	await _a_while(10)
+	var store: ModelStore = _main.get("_store")
+	var bar: ModelBar = _main.get("_bar")
+	var keeper: Node = _main.get("_keep_by_name")
+	var shell: Shell = _main.get("_shell")
+	var guide: FirstBuild = shell.first_build if shell != null else null
+	if guide == null or keeper == null:
+		_check(false, "the guide and the studio's keeping are made")
+		_finish()
+		return
+
+	# (a) Build your first model from the welcome: the house's name.
+	var welcome: RefCounted = await _welcome_up()
+	if welcome == null:
+		_check(false, "the first visit's welcome came up")
+		_finish()
+		return
+	await _press_now((welcome.call("controls_by_name") as Dictionary)["welcome_guide"] as Control)
+	await _until(func() -> bool: return guide.is_running() and not (guide.get("_targets") as Array).is_empty(), 30.0)
+	var house: String = "Mein erstes Haus" if lang == "de" else "Ma première maison" if lang == "fr" \
+		else "Mi primera casa" if lang == "es" else FirstBuild.MODEL_NAME
+	_check(store.title == house and str(bar.call("model_name")) == house,
+		"(a) the guide's house is named in %s: \"%s\" (the bar \"%s\")" % [lang, store.title, bar.call("model_name")])
+
+	# (b) Every part where it goes (put in one edit: the presses are
+	# first_build_probe's), Undo's lesson counted done: the Save card.
+	guide.set("_undo", 3)
+	var world: BrickWorld = _main.get("_world")
+	ModelDocument.edit_world(world, "the probe's house", func() -> void:
+		for t: Array in guide.get("_targets"):
+			world.add_brick(str(t[0]), int(t[1]), t[2]))
+	var save_up: Callable = func() -> bool: return guide.lesson == "save" and guide.controls_by_name().has("first_build_save")
+	var at_save: bool = await _until(save_up, 20.0)
+	_check(at_save, "(b) all eight parts down: the Save card, its Save on it (lesson %s)" % guide.lesson)
+	await _picture("sharer_%s_1_save_card.png" % tag)
+	# A pause: past KeepByName.STILL_S with nothing changed.
+	keeper.set("_revision", world.revision)
+	keeper.set("_still_since_ms", Time.get_ticks_msec() - int(KeepByName.STILL_S * 1000.0) - 1000)
+	await keeper.call("look")
+	await _a_while(30)
+	_check(int(keeper.get("kept_count")) == 0 and not store.has_own_file() and guide.lesson == "save"
+		and guide.controls_by_name().has("first_build_save") and not guide.controls_by_name().has("first_build_keep"),
+		"(b) a pause on the Save card keeps nothing, and the card is still the Save card (kept %d, lesson %s, %s)"
+		% [keeper.get("kept_count"), guide.lesson, guide.controls_by_name().keys()])
+	# The window left: the house kept by its name, the card still Save.
+	await keeper.call("look", true)
+	await _a_while(30)
+	_check(int(keeper.get("kept_count")) == 1 and store.has_own_file() and FileAccess.file_exists(ModelStore.saved_path(house)),
+		"(b) the window left: the house kept as \"%s\" (kept %d)" % [store.title, keeper.get("kept_count")])
+	_check(guide.lesson == "save" and guide.controls_by_name().has("first_build_save")
+		and not guide.controls_by_name().has("first_build_share"),
+		"(b) ...and the card is still the Save card: no save but the person's turns it (lesson %s, %s)"
+		% [guide.lesson, guide.controls_by_name().keys()])
+
+	# (c) The card's Save pressed: the end card; its answers take no press in
+	# their first 600 ms, then answer.
+	var save: Control = guide.controls_by_name().get("first_build_save")
+	if save != null:
+		await _press_now(save)
+	var ended: bool = await _until(func() -> bool: return guide.lesson == "end", 15.0)
+	var keep: Button = guide.controls_by_name().get("first_build_keep")
+	# In the frame the end card came: what a second press on its way lands on.
+	if keep != null:
+		keep.pressed.emit()
+	_check(ended and keep != null and guide.is_running() and guide.lesson == "end",
+		"(c) Save pressed: the end card; Keep building, pressed as it came, does nothing (running %s, lesson %s)"
+		% [guide.is_running(), guide.lesson])
+	await get_tree_timer(0.7)
+	_check(guide.has_method("_answers_settled") and bool(guide.call("_answers_settled"))
+		and guide.controls_by_name().has("first_build_share"),
+		"(c) ...600 ms on, its answers take a press: %s" % [guide.controls_by_name().keys()])
+	_check(not store.has_unsaved_work() and not bar.tabs.is_unsaved_shown(),
+		"(c) ...the house saved, no dot on its tab")
+	await _picture("sharer_%s_2_end_card.png" % tag)
+
+	# (d) Share it: the link, and the house still saved, its file holding it.
+	var share_it: Control = guide.controls_by_name().get("first_build_share")
+	if share_it != null:
+		await _press_now(share_it)
+	else:
+		# The end card gone (a press took it): Share it as the top bar's Share is.
+		print("     (no Share it on the card: shared as the app bar's Share shares)")
+		_main.call("share_it")
+	var panel: SharePanel = _main.get("_share_panel")
+	await _until(func() -> bool: return panel != null and panel.state == "published", 30.0)
+	await _a_while(20)
+	var file: String = store.own_file()
+	var text: String = FileAccess.get_file_as_string(file) if not file.is_empty() else ""
+	_check(panel != null and panel.state == "published" and store.share_id == LINK_ID,
+		"(d) Share it: the link %s" % (store.share_id if store != null else ""))
+	_check(not fake.bodies.is_empty() and str((fake.bodies[0] as Dictionary).get("name", "")) == house,
+		"(a) ...published under the house's name in %s: \"%s\"" % [lang,
+			(fake.bodies[0] as Dictionary).get("name", "") if not fake.bodies.is_empty() else "-"])
+	_check(not store.has_unsaved_work() and not bar.tabs.is_unsaved_shown(),
+		"(d) shared, the house is still saved: no dot on its tab (unsaved %s, dot %s)"
+		% [store.has_unsaved_work(), bar.tabs.is_unsaved_shown()])
+	_check(text.contains(ModelStore.SHARE_META + LINK_ID),
+		"(d) ...its saved file holds the link (%s)" % file.get_file())
+
+	# (e) The foot after the link.
+	var said: Dictionary = panel.page_state()
+	var named: Dictionary = panel.controls_by_name()
+	_check(str(said.get("primary", "")) == "Copy link" and named.has("share_send") and named.has("share_finish")
+		and not named.has("share_unlisted") and named.get("share_copy_link") == named.get("share_send")
+		and str(said.get("link_now", "")) == "current",
+		"(e) the link made, nothing changed: Copy link the one primary, Done beside it, no Update the link (primary \"%s\", %s)"
+		% [said.get("primary", ""), named.keys()])
+	await _picture("sharer_%s_3_shared.png" % tag)
+	var copy: Control = named.get("share_copy_link")
+	if copy != null:
+		await _press_now(copy)
+		await _a_while(6)
+	_check(str(panel.page_state().get("status", "")) == "The link is on the clipboard.",
+		"(e) Copy link pressed: \"%s\"" % panel.page_state().get("status", ""))
+	# A part added: the link no longer holds the model.
+	var spare: Array = (guide.get("_targets") as Array)[0] if not (guide.get("_targets") as Array).is_empty() else []
+	ModelDocument.edit_world(world, "the probe's part", func() -> void:
+		world.add_brick("3001", 1, Transform3D(Basis(), (spare[2] as Transform3D).origin + Vector3(160, 0, 0))))
+	var changed: bool = await _until(func() -> bool: return str(panel.page_state().get("primary", "")) == "Update the link", 10.0)
+	named = panel.controls_by_name()
+	_check(changed and named.has("share_unlisted") and not named.has("share_send") and named.has("share_finish"),
+		"(e) a part added: Update the link the primary, Done beside it (primary \"%s\", link %s, %s)"
+		% [panel.page_state().get("primary", ""), panel.page_state().get("link_now", ""), named.keys()])
+	await _picture("sharer_%s_4_changed.png" % tag)
+	if named.has("share_unlisted"):
+		await _press_now(named["share_unlisted"] as Control)
+	await _until(func() -> bool: return fake.bodies.size() >= 2 and panel.state == "published", 30.0)
+	await _a_while(10)
+	_check(fake.bodies.size() == 2 and str(panel.page_state().get("primary", "")) == "Copy link"
+		and str(panel.page_state().get("link_now", "")) == "current",
+		"(e) Update the link pressed: updated (%d sent), Copy link the primary again (\"%s\")"
+		% [fake.bodies.size(), panel.page_state().get("primary", "")])
+	named = panel.controls_by_name()
+	if named.has("share_finish"):
+		await _press_now(named["share_finish"] as Control)
+		await _a_while(10)
+	_check(not panel.visible, "(e) Done puts the panel away")
+	_finish()
+
+
+func get_tree_timer(seconds: float) -> void:
+	await create_timer(seconds).timeout

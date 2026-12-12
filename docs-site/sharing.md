@@ -15,7 +15,9 @@ Sharing gives a model a link anyone can open with no account: the model in 3D, i
 
 Signed out, **Share** on the toolbar, **Share it** on [your first house's](/docs/first-model#tour) last card, and **Share it** in the panel all do one thing: the model is published by link from this browser, there and then, and the panel shows the link with **Copy link** and **See its page**. Its first line says what it is: *A link anyone with it can open. Not listed anywhere.* It is not in the gallery, the feed, search, anybody's profile or the sitemap, and its page asks search engines to leave it out. Nothing about you is asked or kept: no name, no email. Its name is checked as every shared model's is (nothing the gallery would refuse, and never a web address), and it is capped in size as any shared model is.
 
-Under the link, **List it in the gallery: sign in** is the way to more: listing it, or showing who made it, needs an account and the age question, as always. Your browser keeps a key for the links it made, so when you sign in in that same browser they become your account's, in your models, and the next **Share** updates the same link. Press **Share it** again before you sign in (it reads **Update the link** then) and the same link shows the model as it is now.
+Once the link is made, the panel's button is **Send** on a phone or tablet: it opens your device's own share sheet with the link, so the chat or message you came from is one tap away. On a computer it is **Copy link**. **Done** beside it puts the panel away. Sharing a model you have saved keeps it saved: the link goes into its saved file, and no unsaved dot comes back on its tab.
+
+Under the link, **List it in the gallery: sign in** is the way to more: listing it, or showing who made it, needs an account and the age question, as always. Your browser keeps a key for the links it made, so when you sign in in that same browser they become your account's, in your models, and the next **Share** updates the same link. Sign in through that line, and Share comes back with **List it in the gallery** (and **Show who made it**) ticked for you and **Update the link** its button: one press lists the same link in the gallery with your name on it. Untick it first to keep the link unlisted. Change the model before you sign in, and the panel's button becomes **Update the link**: pressed, the same link shows the model as it is now.
 
 A browser can make 5 such links an hour and 20 a day, and many browsers on one network 20 an hour and 60 a day; past that, the panel says so and when to try again, or to sign in. Brickworks can take any of these links down (the [guidelines](/guidelines) say what for): its page then says the model is no longer shared.
 
@@ -45,7 +47,7 @@ On a phone it rises from the foot of the screen, every row and tick box a finger
 ui:share panel
 -->
 
-Its link is `brickworks.diy/m/<id>`. Once it is published the panel shows the link with **Copy link**, and **See its page** under it, which opens the model's page in a new tab as anyone with the link sees it; under **More options** are **Copy embed code** (a frame to paste into a page of your own; see [the embed](/docs/model-pages#actions)) and **Unpublish**. The line under Publish says what was shared: *Shared at this link, 187 parts*, and whether it is listed in the gallery and marked Tested.
+Its link is `brickworks.diy/m/<id>`. Once it is published the panel shows the link, with **Send** at its foot on a phone or tablet (your device's share sheet, with the link) or **Copy link** on a computer, and **Done** beside it; **Update the link** comes back there only once you change the model or what the form says about it. **See its page** is under the link, which opens the model's page in a new tab as anyone with the link sees it; under **More options** are **Copy embed code** (a frame to paste into a page of your own; see [the embed](/docs/model-pages#actions)) and **Unpublish**. The line under Publish says what was shared: *Shared at this link, 187 parts*, and whether it is listed in the gallery and marked Tested.
 
 ![The Share panel once published: Publish now reading Update the link beside Share progress, then the line Shared at this link and listed in the gallery with its Tested mark, the link with Copy link, See its page under it, then Copy embed code and Unpublish.](/docs/img/sharing-published.webp "The panel once the model is published: the link, Copy link and See its page.")
 
@@ -134,7 +136,7 @@ lib:the Tested mark kept and shown
 
 ## Update it {#versions}
 
-Change the model, then **File › Share…** again from the same model: **Publish** now reads **Update the link**. **What changed? (shown with the new version)** takes up to 280 characters, such as *Fixed the roof; the door opens now*.
+Change the model, then **File › Share…** again from the same model: **Publish** now reads **Update the link**. While the link still shows the model as it is, the panel offers **Send** or **Copy link** instead; with the panel open, a part changed or a word of the form brings **Update the link** back. **What changed? (shown with the new version)** takes up to 280 characters, such as *Fixed the roof; the door opens now*.
 
 The link then shows the new version, and the one before is kept at its own address, `/m/<id>/v/<n>`: *Version 2 is up at this link, and version 1 is kept at its own*. The model's page says **Version 2**, and its **Log** lists every version, the newest first, with what changed in each ([the Log](/docs/model-pages#log)). Someone who built an earlier one and opens Build it again is told *This model changed from step 12*, with **Go to step 12**.
 

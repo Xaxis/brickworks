@@ -36,9 +36,10 @@
 ##
 ## Skip on the card ends it in one press and it is never offered again
 ## ("first_build" in ShellPrefs: "skipped" or "done"). At the end the house is
-## the person's own model, saved under [constant MODEL_NAME] by the Save on
-## the card (or kept by that name at a pause, keep_by_name.gd, or on leaving the
-## guide), and the card offers Share it beside Keep building: one press
+## the person's own model, saved under [constant MODEL_NAME], in their
+## language, by the Save on the card (or kept by that name as the window is
+## left or once the guide is, keep_by_name.gd: a keep never turns the card),
+## and the card offers Share it beside Keep building: one press
 ## publishes it by link (Main.share_it) and shows the link with Copy link and
 ## See its page (firstshare, 12-09: not one of 40 people had shared a model).
 ##
@@ -618,7 +619,9 @@ func _ready() -> void:
 	_keep.theme_type_variation = &"QuietButton"
 	_keep.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_keep.visible = true
-	_keep.pressed.connect(func() -> void: stop("done"))
+	_keep.pressed.connect(func() -> void:
+		if _answers_settled():
+			stop("done"))
 	_callout.foot.add_child(_keep)
 	# The Save card's one press (uxaudit10 #1): it asked a stranger to find the
 	# 10 px dot on the house's tab, 500 px from the card, and 1 of 17 who put
@@ -677,7 +680,13 @@ func _ready() -> void:
 		if _waiting_for_new:
 			_waiting_for_new = false
 			_room_made())
-	shell.store.saved.connect(func(_name: String) -> void: _saved = true)
+	# The person's Save (the card's, or Ctrl+S as the card says): never the
+	# studio keeping the house by its name at a pause or as the window is left
+	# (KeepByName), which turned the card into the end card by itself, its
+	# answers moving under a hand on its way to Save (uxaudit11 #8).
+	shell.store.saved.connect(func(_name: String) -> void:
+		if not shell.store.keeping_by_name:
+			_saved = true)
 	# The end goes once the person builds on: their house now. Bring it back
 	# stays its while whatever is put down: the part a hand put down in the
 	# click after a stray Skip took it away (uxaudit9 #10).
@@ -816,9 +825,29 @@ func asking() -> bool:
 	return _asking_at >= 0 and _asking_at == _at and Time.get_ticks_msec() - _asked_ms < ASK_MS
 
 
+## How long the Save card's Save and the end card's answers take no press after
+## they come, in ms: each comes where the hand just pressed (the last part's
+## glow, the card's Save), and a second press on its way landed on what came
+## (the modals1 rule; uxaudit11 #8: Keep building sat under the pointer that
+## pressed Save, its tooltip up).
+const ANSWERS_SETTLE_MS := 600
+## The foot's mode as last laid out, and when it came.
+var _answers_mode: String = "-"
+var _answers_at: int = -100000
+
+
+## Whether the foot's answers have stood [constant ANSWERS_SETTLE_MS]: a press
+## on them before is one meant for what stood there, and does nothing.
+func _answers_settled() -> bool:
+	return Time.get_ticks_msec() - _answers_at >= ANSWERS_SETTLE_MS
+
+
 ## The card's foot: the end's answers ("end"), the Save card's Save ("save"),
 ## Bring it back ("back"), Skip's question ("ask"), or nothing ("").
 func _answers(mode: String) -> void:
+	if mode != _answers_mode:
+		_answers_mode = mode
+		_answers_at = Time.get_ticks_msec()
 	for button: Button in [_friend, _share, _keep]:
 		if button.visible != (mode == "end"):
 			button.visible = mode == "end"
@@ -873,7 +902,7 @@ func _resume() -> void:
 ## the card is the end card at the next look ([method _step]: saved, nothing
 ## unsaved).
 func _save_it() -> void:
-	if _at != HOUSE.size() or shell.bar == null:
+	if _at != HOUSE.size() or shell.bar == null or not _answers_settled():
 		return
 	var name: String = ModelStore.free_name(shell.store.title) if not shell.store.has_own_file() \
 		else shell.store.title
@@ -886,6 +915,8 @@ func _save_it() -> void:
 ## Share it, at the end: the card put away as done, and the house shared
 ## (Main.share_it: the Share panel, the link made in the same press).
 func _share_it() -> void:
+	if not _answers_settled():
+		return
 	stop("done")
 	shell.app.call("share_it")
 
@@ -893,6 +924,8 @@ func _share_it() -> void:
 ## Build it with a friend, at the end: the card put away as done, a session
 ## started on the house and its link copied (Main.build_with_friend).
 func _build_with_friend() -> void:
+	if not _answers_settled():
+		return
 	stop("done")
 	shell.app.call("build_with_friend")
 
@@ -1110,7 +1143,9 @@ func _room_here() -> bool:
 
 
 func _room_made() -> void:
-	shell.app.call("_make_room", MODEL_NAME)
+	# Named in the person's language, and so on their link (uxaudit11 #7: a
+	# German guide built "My first house").
+	shell.app.call("_make_room", atr(MODEL_NAME))
 	_at = 0
 	_undo = 0
 	_saved = false
