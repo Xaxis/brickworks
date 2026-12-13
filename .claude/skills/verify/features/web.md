@@ -10884,6 +10884,10 @@ picture drawn from the houses' parts; `?house=2` ringed (its yellow counted in
 the picture) and its card lit; the link fetched as Discordbot unfurls with
 `/village/2.png`; a reported house hides; the home's village row on the first
 screen at both sizes and a moved-in post in the feed; `/de/village` in German.
+When the village answers, the row's words say how many builders have a house
+there: the words keep the height they were served at (`web/landing.js`
+villageRow), so the shorter line moves nothing under the row (speed6: it moved
+the feed up 23-24 px, CLS 0.0055 on a phone).
 The guide's end card, against a fake server:
 
 ```sh
