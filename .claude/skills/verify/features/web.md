@@ -11351,6 +11351,18 @@ firstacts (12-10) a stranger at a desk saw none of it. Offered once a person
 on a device (ShellPrefs `first_acts`), and put away by any edit
 (`Main._on_model_edited`), Escape, × or another model opened; the first
 visit's Show the assistant waits for another visit while `_copying`.
+A copy of **this week's quick build's template** (Welcome back's Start, the
+guide's end card's This week, the site's Start; villagefixA, uxaudit13 #7) gets
+the week's own bar instead, every time (`FirstActs.offer_week`, from
+`Main._week_of`: `ModelStore.prompt_now`, else `week_now`'s Start): "This week's
+quick build, <title> · publish by <day>: “<brief>”" (one line at a desk, its
+whole in the tooltip) with **Enter it** the one primary (`first_enter`; Share
+steps down), which opens Share with the copy listed in the gallery and the
+quick build's box ticked (`SharePanel.list_for_entry`), so Publish enters it.
+It stays through edits; Send it back never replaces it. The copy is named for
+the week in the person's language ("<title>, my entry"). `brickworksShare.acts`
+says `week` (its title). Check: `PROBE_SIZE=1280x800 tools/probe.sh
+studio_start_probe -- --village` (w).
 
 - `firstacts probe` (`PROBE_SIZE=1440x900 tools/probe.sh firstacts_probe
   --pictures=DIR`, windowed; `PROBE_SIZE=390x844 ... --phone`): a stranger's
@@ -11519,7 +11531,14 @@ sticky header, with nothing moving (reduced motion asked).
 who opened the studio itself, over a bare baseplate (never the example car;
 the model saved last opens under it once the account answers), Continue,
 this week's quick build, what came back on their models
-(`GET /api/people?op=studio_start`, nothing marked read) and the gallery. A
+(`GET /api/people?op=studio_start`, nothing marked read) and the gallery.
+What came back leads with **their house in the village** when they have one
+(studio_start's `village` `{plot, founder, neighbours, page}`,
+`api/_notifications.js houseOf`; `StudioStart._village_row`, control
+`start_village`, page state `studio_start.village`; villagefixA, uxaudit13 #4):
+"Your house is no. N in the village", the founding mark, the builders who moved
+in since and See the street, pressed the village's page at their house. Check:
+`PROBE_SIZE=1280x800 tools/probe.sh studio_start_probe -- --village` (v). A
 check about something else asks for the quiet start by name (`?check=quiet`,
 `Main.quiet_check`; tools/web/browser.mjs `launch({ quiet: true })`) and
 starts on the example car; every other browser, a check's too, gets this one.

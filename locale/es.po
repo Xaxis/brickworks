@@ -23964,3 +23964,12 @@ msgstr "%d constructores se han mudado desde entonces"
 
 msgid "See the street"
 msgstr "Ver la calle"
+
+msgid "Enter it"
+msgstr "Participar"
+
+msgid "Opens Share with your version listed in the gallery: publishing it enters this week's quick build"
+msgstr "Abre Compartir con tu versión en la galería: al publicarla participa en la construcción rápida de esta semana"
+
+msgid "This week's quick build, %s · publish by %s"
+msgstr "La construcción rápida de esta semana, %s · publícala antes del %s"

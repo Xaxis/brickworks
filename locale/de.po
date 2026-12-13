@@ -23966,3 +23966,12 @@ msgstr "Seitdem sind %d Baumeister eingezogen"
 
 msgid "See the street"
 msgstr "Zur Straße"
+
+msgid "Enter it"
+msgstr "Einreichen"
+
+msgid "Opens Share with your version listed in the gallery: publishing it enters this week's quick build"
+msgstr "Öffnet Teilen mit deiner Version in der Galerie: Veröffentlichen reicht sie beim Schnellbau dieser Woche ein"
+
+msgid "This week's quick build, %s · publish by %s"
+msgstr "Der Schnellbau dieser Woche, %s · veröffentlichen bis %s"

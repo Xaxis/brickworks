@@ -35,6 +35,12 @@
 ## chat they came from is one tap away, or the link copied at a desk. Then it
 ## says the link, with Send (or Copy link) to send it again. Before, the bar
 ## went at the first change and nothing invited the second turn.
+##
+## And its third, for a copy of this week's quick build's template
+## ([method offer_week]; uxaudit13 #7): the week's title, the day to publish
+## by and its brief, with one primary, Enter it, which opens Share with the
+## copy listed in the gallery so its Publish enters it. It stays through the
+## person's changes: the building is what it is about.
 class_name FirstActs
 extends PanelContainer
 
@@ -83,6 +89,9 @@ var _mode: String = "acts"
 var _back: Button
 var _back_state: String = ""
 var _url: String = ""
+## The week's quick build's Enter it, and the week it shows (offer_week).
+var _enter: Button
+var _week: Dictionary = {}
 
 
 func _ready() -> void:
@@ -122,6 +131,15 @@ func _ready() -> void:
 	_back.visible = false
 	_back.pressed.connect(_send)
 	_row.add_child(_back)
+	# The week's quick build's one primary (offer_week): Share opened with
+	# the copy listed in the gallery, so its Publish enters it.
+	_enter = Look.strip_button("Enter it", true)
+	_enter.name = "first_enter"
+	_enter.tooltip_text = "Opens Share with your version listed in the gallery: publishing it enters this week's quick build"
+	_enter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_enter.visible = false
+	_enter.pressed.connect(_do_enter)
+	_row.add_child(_enter)
 	_gap = Control.new()
 	_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -162,6 +180,7 @@ func _lay() -> void:
 		var button: Button = _buttons[act]
 		button.icon = StudioLook.icon(str(PICTURES[act]), 16.0, self) if _bar else null
 	_back.icon = StudioLook.icon("share", 16.0, self) if _bar else null
+	_enter.icon = StudioLook.icon("share", 16.0, self) if _bar else null
 	_fit()
 
 
@@ -193,6 +212,47 @@ func offer_back(of: String) -> void:
 	_back.tooltip_text = "Makes your version's own link, which anyone can open with no account, and sends it"
 	visible = true
 	_fit()
+
+
+## This week's quick build's own bar, for a copy of its template (Welcome
+## back's Start, the first build's end, the site's): its title, the day to
+## publish by and its brief, and Enter it, the one primary. uxaudit13 #7: the
+## copy opened under "is yours to change: Recolour a part · Add a part",
+## and nothing on screen gave the brief, the day, or that publishing it in
+## the gallery enters it. Offered every time such a copy opens; gone at ×,
+## Escape, Enter it, or another model.
+func offer_week(prompt: Dictionary) -> void:
+	_week = prompt
+	_show_mode("week")
+	var line: String = week_words(prompt)
+	_words.text = line
+	_words.tooltip_text = line
+	visible = true
+	_lay()
+
+
+## The bar's words for [param prompt]: "This week's quick build, Tiny
+## workshop · publish by 13 December: “its brief”", in the person's language
+## (its title and brief as the console gave them in it, else as written).
+func week_words(prompt: Dictionary) -> String:
+	var title: String = SharedModels.worded(prompt, "title")
+	var brief: String = SharedModels.worded(prompt, "brief").strip_edges()
+	var day: String = SharedModels.day_words(str(prompt.get("ends_on", "")))
+	var head: String = tr("This week's quick build, %s · publish by %s") % [title, day] if not day.is_empty() \
+		else tr("This week's quick build, %s") % title
+	return head + (": “%s”" % brief if not brief.is_empty() else "")
+
+
+## The week it shows ({} for none).
+func week() -> Dictionary:
+	return _week if visible and _mode == "week" else {}
+
+
+func _do_enter() -> void:
+	dismiss()
+	var done: Variant = acts.get("enter")
+	if done is Callable and (done as Callable).is_valid():
+		(done as Callable).call()
 
 
 ## Send it back pressed: its link on its way.
@@ -233,6 +293,9 @@ func _show_mode(mode: String) -> void:
 	for act: String in ACTS:
 		(_buttons[act] as Control).visible = mode == "acts"
 	_back.visible = mode == "back"
+	_enter.visible = mode == "week"
+	if mode != "week":
+		_words.tooltip_text = ""
 	if mode != "back":
 		BwSpinner.busy(_back, false)
 		_back_state = ""
@@ -240,7 +303,7 @@ func _show_mode(mode: String) -> void:
 
 
 func _tell_sends() -> void:
-	var on: bool = visible and _mode == "back"
+	var on: bool = visible and _mode in ["back", "week"]
 	if on != _sends:
 		_sends = on
 		sends_back.emit(on)
@@ -323,7 +386,7 @@ func _fit() -> void:
 		return
 	# A phone held upright has room for the three acts and × alone; Send it
 	# back's one button leaves its words the room, which they wrap in.
-	_words.visible = _mode == "back" or (get_viewport_rect().size.x >= NARROW and not (Phone.on() and not Phone.wide()))
+	_words.visible = _mode in ["back", "week"] or (get_viewport_rect().size.x >= NARROW and not (Phone.on() and not Phone.wide()))
 
 
 ## In a bar, the words as wide as they are where the column has the room,
@@ -338,7 +401,7 @@ func _fit_words() -> void:
 	if box != null:
 		room -= box.get_minimum_size().x
 	var gap: float = float(_row.get_theme_constant(&"separation"))
-	for button: Control in [_buttons["recolour"], _buttons["add"], _buttons["build"], _back]:
+	for button: Control in [_buttons["recolour"], _buttons["add"], _buttons["build"], _back, _enter]:
 		if button.visible:
 			room -= button.get_combined_minimum_size().x + gap
 	room -= _close.get_combined_minimum_size().x + gap
@@ -366,6 +429,9 @@ func controls_by_name() -> Dictionary:
 	if _mode == "back":
 		named["first_back"] = _back
 		return named
+	if _mode == "week":
+		named["first_enter"] = _enter
+		return named
 	for act: String in ACTS:
 		named["first_" + act] = _buttons[act]
 	return named
@@ -380,4 +446,6 @@ func page_state() -> Dictionary:
 	return {"shown": visible, "in_sight": is_visible_in_tree(), "where": "bar" if _bar else "strip",
 		"acts": ACTS.duplicate() if visible and _mode == "acts" else [],
 		"words": _words.text if _words != null else "", "mode": mode(), "back": back_state(),
-		"button": _back.text if _back != null and _mode == "back" else "", "link": _url}
+		"button": _back.text if _back != null and _mode == "back" else "", "link": _url,
+		# The week's quick build's bar: its title ("" for none).
+		"week": SharedModels.worded(_week, "title") if visible and _mode == "week" else ""}

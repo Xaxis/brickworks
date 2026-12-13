@@ -23964,3 +23964,12 @@ msgstr "%d bâtisseurs se sont installés depuis"
 
 msgid "See the street"
 msgstr "Voir la rue"
+
+msgid "Enter it"
+msgstr "Participer"
+
+msgid "Opens Share with your version listed in the gallery: publishing it enters this week's quick build"
+msgstr "Ouvre Partager avec votre version listée dans la galerie : la publier la fait participer à la construction rapide de la semaine"
+
+msgid "This week's quick build, %s · publish by %s"
+msgstr "La construction rapide de la semaine, %s · à publier avant le %s"
