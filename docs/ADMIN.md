@@ -915,8 +915,9 @@ chance of posting again from 44% to 56%, Joyce & Kraut 2006).
   answered** takes the mark off.
 - **Where it shows.** The Overview's Needs you now ("2 newcomers' first
   posts to answer, 1 past a day"), the nav's People count, and the mails
-  of a new sign-up and a first model, whose links now open it
-  (`api/_notify.js`).
+  of a new sign-up and a first model, whose Open in the console now opens
+  it (`api/_notify.js` EVENTS' section; each line still links its person or
+  its model).
 - Before `supabase/hostdesk.sql` is applied the tab says so and the
   Overview leaves the line out. Proven by `tools/hostdesk_try.sql` on the
   project rolled back, and `tools/web/hostdesk_flow.mjs` on the stand-in
