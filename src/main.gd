@@ -4534,9 +4534,11 @@ func village_it() -> Dictionary:
 	var body: Variant = answer.get("body")
 	if int(answer.get("code", 0)) in [200, 201] and body is Dictionary and int((body as Dictionary).get("plot", 0)) > 0:
 		var said: Dictionary = body
+		# The name the plot shows (the profile's), "" for none: a new account
+		# has none, and the card asks it then (FirstBuild, uxaudit13 #3).
 		return {"ok": true, "plot": int(said["plot"]), "page": str(said.get("page", "")),
 			"founder": int(said["founder"]) if said.get("founder") is float or said.get("founder") is int else 0,
-			"again": bool(said.get("again", false))}
+			"again": bool(said.get("again", false)), "by": str(said["by"]) if said.get("by") is String else ""}
 	return {"ok": false, "why": SharedModels.trouble(answer,
 		tr("Brickworks could not put it in the village just now. Press it again in a minute."))}
 
@@ -15839,12 +15841,26 @@ func _together_name_done() -> void:
 		ShellPrefs.put("together_name_asked", asked)
 
 
-## [param called] saved as the profile's name. A profile needs a handle too:
-## made from the name itself (letters and digits, a number after it), a
-## taken one tried again with another number. What the deployment refuses of
-## the name is said under the field.
+## [param called] saved as the profile's name (Build together's question).
+## What the deployment refuses of the name is said under the field.
 func _save_together_name(called: String) -> void:
-	var token: String = await _account.access_token()
+	var saved: Dictionary = await save_profile_name(called)
+	if bool(saved.get("ok", false)):
+		_together_name_done()
+		_bar.say(tr("The others see you as %s.") % str(saved["name"]))
+		return
+	if _together_dialog != null:
+		_together_dialog.call("name_refused", str(saved["why"]))
+
+
+## [param called] saved as the signed-in account's profile name, for one with
+## no profile yet (Build together's question, the village's "The name on
+## your plot"): {ok, name} or {ok: false, why}. A profile needs a handle too:
+## made from the name itself (letters and digits, a number after it), a
+## taken one tried again with another number. [param why] is the
+## deployment's own words where it refused the name.
+func save_profile_name(called: String) -> Dictionary:
+	var token: String = await _account.access_token() if _account != null else ""
 	var trouble: String = tr("Could not save just now. Try again in a minute.")
 	for attempt: int in 5:
 		if token.is_empty():
@@ -15858,19 +15874,16 @@ func _save_together_name(called: String) -> void:
 			if status > 0 else null
 		var error: String = str((said as Dictionary).get("error", "")) if said is Dictionary else ""
 		if status == 200:
-			_together_name_done()
-			_bar.say(tr("The others see you as %s.") % str((said as Dictionary).get("name", called)))
 			if _account_panel != null:
 				_account_panel.ask_feed(true)
-			return
+			return {"ok": true, "name": str((said as Dictionary).get("name", called)) if said is Dictionary else called}
 		# The handle made from it taken (or not to be had): another number.
 		if status == 409:
 			continue
 		if status in [400, 422] and not error.is_empty():
 			trouble = error.left(1).to_upper() + error.substr(1) + ("" if error.ends_with(".") else ".")
 		break
-	if _together_dialog != null:
-		_together_dialog.call("name_refused", trouble)
+	return {"ok": false, "why": trouble}
 
 
 ## A handle for [param called]: its letters and digits, a hyphen for the rest,

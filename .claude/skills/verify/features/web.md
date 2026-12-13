@@ -8062,8 +8062,17 @@ plan with Claude as the client.
   the next plot of one shared village: the guide's end card has **Put it in the
   village** (`src/ui/first_build.gd`, `Main.village_it`: the door `Account.ask_for
   "village"`, the house published by link with `SharePanel.make_link`, then
-  `POST /api/share?op=village_place {model}` -> `{plot, again, founder, page}`, a
-  house wider than 14 studs or taller than 20 bricks refused 422 with why).
+  `POST /api/share?op=village_place {model}` -> `{plot, again, founder, by, page}`, a
+  house wider than 14 studs or taller than 20 bricks refused 422 with why). The
+  end card waits on the village (villagefixA, uxaudit13 #1): its 45 s clock is held
+  while the house is on its way in (`FirstBuild._end_waits`: the sign-in, a code
+  from the mail, the age question) and starts again from the answer; an answer
+  after the card was put away goes to the bell (`village_in`, See it) and the
+  status line (`_tell_away`). With no profile name (`by` null) the card then asks
+  **The name on your plot** (`first_build_name`, Save name, Skip keeps "a
+  builder"; uxaudit13 #3), saved as the profile's name by `Main.save_profile_name`
+  (also Build together's), so the plot, the wall and the unfurl say it. Check:
+  `PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --village`.
   `/village` (`op=village_page`, `?house=N` rings house N and is the share card),
   `/village/scene.json` (3D), `/village.png` and `/village/N.png` (drawn from the
   houses' own parts by `api/_flatlay.js drawModel`, the house ringed);

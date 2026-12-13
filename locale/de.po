@@ -23918,3 +23918,33 @@ msgstr "Melde dich bei Brickworks an, um Dank zu senden."
 
 msgid "Brickworks could not send it just now."
 msgstr "Brickworks konnte es gerade nicht senden."
+
+msgid "The name on your plot"
+msgstr "Der Name auf deinem Grundstück"
+
+msgid "Shown under your house in the village and on your profile"
+msgstr "Steht unter deinem Haus im Dorf und in deinem Profil"
+
+msgid "Your plot says “a builder”"
+msgstr "Auf deinem Grundstück steht „ein Baumeister“"
+
+msgid "Save name"
+msgstr "Name speichern"
+
+msgid "Puts this name on your plot, and on your profile"
+msgstr "Setzt diesen Namen auf dein Grundstück und in dein Profil"
+
+msgid "Your house is no. %d in the village, by %s."
+msgstr "Dein Haus ist Nr. %d im Dorf, von %s."
+
+msgid "Whose name goes on its plot?"
+msgstr "Welcher Name kommt auf sein Grundstück?"
+
+msgid "Your plot says %s."
+msgstr "Auf deinem Grundstück steht %s."
+
+msgid "Your house is no. %d in the village."
+msgstr "Dein Haus ist Nr. %d im Dorf."
+
+msgid "See it from the bell."
+msgstr "Du siehst es über die Glocke."

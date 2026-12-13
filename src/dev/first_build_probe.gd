@@ -553,7 +553,27 @@ func _village_the_house(guide: FirstBuild, shot: int) -> void:
 	panel.set("shared", placing)
 	_main.set("_shared", placing)
 	Outside.opened.clear()
+	# The name on the plot, saved by the profile's own save in the app
+	# (Main.save_profile_name); here the probe's, which says it was saved.
+	var saved_names: Array[String] = []
+	guide.name_saver = func(called: String) -> Dictionary:
+		saved_names.append(called)
+		return {"ok": true, "name": called}
+	# The village's answer held, as a person reading their mail for the code
+	# holds it (uxaudit13 #1): the card's while passes meanwhile.
+	placing.hold = true
 	await _press_now(village)
+	for _n: int in 900:
+		await process_frame
+		if guide.village_state == "working" and placing.asked:
+			break
+	guide.ended_ms -= FirstBuild.END_STAYS_MS + 5000
+	await _a_while(30)
+	var card: Rect2 = guide.said().get("card", Rect2())
+	_check(guide.is_running() and guide.village_state == "working" and card.size.x > 0.0,
+		"(i'') the end card stays while the house is on its way in, past its own while (%s, running %s, card %s)"
+		% [guide.village_state, guide.is_running(), card])
+	placing.hold = false
 	for _n: int in 900:
 		await process_frame
 		if guide.village_state in ["in", "failed"]:
@@ -566,11 +586,33 @@ func _village_the_house(guide: FirstBuild, shot: int) -> void:
 		"...the house published by link to the account, the panel left closed (%d sent, listed %s)"
 		% [placing.published.size(), sent.get("listed", "-")])
 	_check(placing.placed == [LINK_ID], "...and placed in the village as the account's house (%s)" % [placing.placed])
+	# No name on the account: the card asks the name on the plot (uxaudit13 #3).
+	var named: Dictionary = guide.controls_by_name()
+	var field: LineEdit = named.get("first_build_name") as LineEdit
+	var save_name: Button = named.get("first_build_name_save") as Button
+	_check(guide.is_running() and words.contains("no. 7") and words.contains("no. 3") and guide.name_asked
+		and field != null and save_name != null and save_name.theme_type_variation == &"PrimaryButton"
+		and named.has("first_build_name_skip") and not named.has("first_build_see_village"),
+		"...the card says where it is and the founder's number, and asks the name on the plot: \"%s\" (field %s, Save name %s)"
+		% [words, field != null, save_name != null])
+	await _picture("%s_%02d_village_name.png" % [_tag, shot])
+	# The question waits on the person too.
+	guide.ended_ms -= FirstBuild.END_STAYS_MS + 5000
+	await _a_while(30)
+	_check(guide.is_running() and guide.name_asked, "...and stays while the name is asked, past the card's while")
+	if field != null and save_name != null:
+		field.text = "Probe Builder"
+		await _a_while(int(FirstBuild.ANSWERS_SETTLE_MS / 16.0) + 4)
+		await _press_now(save_name)
+		await _a_while(10)
+		await _settle()
+	words = str(guide.said().get("words", ""))
 	var see: Button = guide.controls_by_name().get("first_build_see_village")
-	_check(guide.village_state == "in" and guide.is_running() and words.contains("no. 7") and words.contains("no. 3")
-		and see != null and see.is_visible_in_tree(),
-		"...the card says where it is and the founder's number, with See it in the village: \"%s\" (%s)"
-		% [words, guide.village_state])
+	_check(saved_names == ["Probe Builder"] and guide.village_state == "in" and guide.is_running()
+		and words.contains("no. 7") and words.contains("Probe Builder") and words.contains("no. 3")
+		and see != null and see.is_visible_in_tree() and not guide.name_asked,
+		"...Save name saves it as the profile's, and the card says the house by it, with See it in the village: \"%s\" (saved %s)"
+		% [words, saved_names])
 	await _picture("%s_%02d_village.png" % [_tag, shot])
 	if see != null:
 		await _a_while(int(FirstBuild.ANSWERS_SETTLE_MS / 16.0) + 4)
@@ -578,6 +620,24 @@ func _village_the_house(guide: FirstBuild, shot: int) -> void:
 		await _a_while(4)
 	_check(Outside.opened.any(func(one: String) -> bool: return one.ends_with("/village?house=7")),
 		"...See it in the village opens the village's page at the house (%s)" % [Outside.opened])
+	# An answer that comes after the card was put away (Keep building pressed
+	# while the house went in): the bell keeps it, with See it, and the
+	# status line says it (uxaudit13 #1: it was dropped).
+	guide.stop("done")
+	await _a_while(4)
+	guide.call("_tell_away", {"ok": true, "plot": 9, "founder": 4, "page": "https://brickworks.diy/village?house=9"})
+	await _a_while(4)
+	var kept: Array = Notices.items().filter(func(item: Dictionary) -> bool: return str(item["id"]) == "village_in")
+	var line: String = (_main.get("_bar") as ModelBar).status_text()
+	_check(kept.size() == 1 and str(kept[0]["words"]).contains("no. 9") and str(kept[0]["act_words"]) == "See it"
+		and str(kept[0]["detail"]).contains("no. 4") and line.contains("no. 9"),
+		"...an answer after the card went is in the bell with See it, and the status line says it (%s; \"%s\")"
+		% [kept, line])
+	Outside.opened.clear()
+	Notices.act("village_in")
+	await _a_while(4)
+	_check(Outside.opened.any(func(one: String) -> bool: return one.ends_with("/village?house=9")),
+		"...its See it opens the village's page at the house (%s)" % [Outside.opened])
 
 
 ## Build it with a friend beside Share it (reds10), the end's three answers
@@ -847,6 +907,10 @@ const LINK_ID := "Fb1rstH0us"
 class Publishing extends FakeShared:
 	var published: Array = []
 	var placed: Array = []
+	## The village's answer held while true (a person at their mail), and
+	## whether it was asked.
+	var hold: bool = false
+	var asked: bool = false
 
 	func publish(_token: String, body: Dictionary) -> Dictionary:
 		published.append(body)
@@ -855,10 +919,14 @@ class Publishing extends FakeShared:
 			"parts": FirstBuild.HOUSE.size(), "version": 1, "listed": false}}
 
 	# The village's answer as api/_village.js gives it: plot 7, founder 3.
+	# A new account has no profile name: "by" null.
 	func village_place(_token: String, model: String) -> Dictionary:
 		placed.append(model)
+		asked = true
 		await (Engine.get_main_loop() as SceneTree).process_frame
-		return {"code": 201, "body": {"plot": 7, "again": false, "founder": 3,
+		while hold:
+			await (Engine.get_main_loop() as SceneTree).process_frame
+		return {"code": 201, "body": {"plot": 7, "again": false, "founder": 3, "by": null,
 			"page": "https://brickworks.diy/village?house=7"}}
 
 
