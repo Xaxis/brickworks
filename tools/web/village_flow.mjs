@@ -351,6 +351,8 @@ try {
     const row = await page.evaluate(() => [...document.querySelectorAll("#village-row p a")].map((a) => a.href));
     check(row.some((href) => new URL(href).pathname === `/${lang}/village`) && row.some((href) => toGuide(href, lang)),
       `/${lang} home: the village row leads to /${lang}/village and the guide in ${lang} (${row.map((href) => href.replace(stand.ORIGIN, "")).join(", ")})`);
+    await page.locator("#village-row").scrollIntoViewIfNeeded().catch(() => {});
+    await page.screenshot({ path: path.join(out, `6-home-${lang}-1280.png`) });
     await page.context().close();
   }
   // 7. Signed in, as Sam, whose house is no. 1: the header is the person's,
