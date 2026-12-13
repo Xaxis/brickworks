@@ -25,7 +25,9 @@
 //   4. Report on house no. 4: sent, and the village shows four, without it;
 //   5. the home's first screen: the village row says how many have a house
 //      and shows their pictures, at 1280 and 390; the feed has a moved-in post;
-//   6. /de/village is in German.
+//   6. /de, /fr and /es village are in their language; Build your house
+//      opens the guide at /app?lang=<code>&tour (the deploy routes no
+//      /de/app: uxaudit13 #2, a 404 live), and the page's other links answer.
 //
 // Pictures of each in --out. No page error. Exits 1 on any failure.
 import { launch } from "./browser.mjs";
@@ -88,6 +90,12 @@ try {
     for (let k = 0; k < data.length; k += 4) if (data[k] > 251 && data[k + 1] > 251 && data[k + 2] > 251) n += 1;
     return n;
   }, selector);
+  // A link to the guide in [lang]: the app is /app alone in every language
+  // (tools/deploy.sh routes no /de/app; uxaudit13 #2 was a 404 live).
+  const toGuide = (href, lang) => {
+    const to = new URL(href || "x:", stand.ORIGIN);
+    return to.origin === stand.ORIGIN && to.pathname === "/app" && to.searchParams.has("tour") && to.searchParams.get("lang") === lang;
+  };
   // The page as a visitor meets it: the picture's box, what it says under it, the houses.
   const villageSeen = (page) => page.evaluate(() => {
     const view = document.querySelector(".village-view .big")?.getBoundingClientRect();
@@ -134,7 +142,7 @@ try {
       await wait(page);
       const seen = await villageSeen(page);
       check(seen.picture?.w === 1200 && seen.waiting && !/waiting for your house|Build your house/.test(seen.waiting) && /1/.test(seen.waiting)
-        && seen.waitingTo === `/${lang}/app?tour`, `empty, /${lang} ${size}: the street and "${seen.waiting}" (${seen.waitingTo})`);
+        && toGuide(seen.waitingTo, lang), `empty, /${lang} ${size}: the street and "${seen.waiting}" (${seen.waitingTo})`);
       check(seen.wide <= options.viewport.width, `empty, /${lang} ${size}: nothing wider than the window (${seen.wide})`);
       await page.screenshot({ path: path.join(out, `0-empty-${lang}-${size}.png`) });
       await page.context().close();
@@ -289,14 +297,28 @@ try {
     await page.context().close();
   }
 
-  // 6. In German.
-  const de = await pageOf(DESK);
-  await de.goto(`${stand.ORIGIN}/de/village`, { waitUntil: "load" });
-  await wait(de);
-  const h1 = await de.evaluate(() => document.querySelector("h1")?.textContent || "");
-  check(h1 && h1 !== "The Brickworks village", `/de/village is in German ("${h1}")`);
-  await de.screenshot({ path: path.join(out, "6-village-de-1280.png") });
-  await de.context().close();
+  // 6. In German, French and Spanish, and every link of the page's own goes
+  // somewhere: the app at /app in the language, the rest answered.
+  for (const lang of ["de", "fr", "es"]) {
+    const page = await pageOf(DESK);
+    await page.goto(`${stand.ORIGIN}/${lang}/village`, { waitUntil: "load" });
+    await wait(page);
+    const h1 = await page.evaluate(() => document.querySelector("h1")?.textContent || "");
+    check(h1 && h1 !== "The Brickworks village", `/${lang}/village is in its language ("${h1}")`);
+    const links = await page.evaluate(() => [...document.querySelectorAll("main a[href]")].map((a) => a.href)
+      .filter((href) => new URL(href).origin === location.origin));
+    // The waiting plot's link, the button and the picture.
+    const apps = links.filter((href) => /\/app(?:[?#]|$)/.test(new URL(href).pathname + "?"));
+    check(apps.length >= 3 && apps.every((href) => toGuide(href, lang)), `/${lang}/village: Build your house opens the guide at /app in ${lang} (${apps.join(", ")})`);
+    const answered = await page.evaluate(async (hrefs) => Promise.all(hrefs.map(async (href) => {
+      const answer = await fetch(href, { redirect: "follow" }).catch(() => null);
+      return [new URL(href).pathname + new URL(href).search, answer ? answer.status : 0];
+    })), [...new Set(links.filter((href) => !apps.includes(href)))]);
+    const dead = answered.filter(([, status]) => status !== 200);
+    check(answered.length >= 3 && dead.length === 0, `/${lang}/village: its other ${answered.length} links answer${dead.length ? `; dead: ${JSON.stringify(dead)}` : ""}`);
+    await page.screenshot({ path: path.join(out, `6-village-${lang}-1280.png`) });
+    await page.context().close();
+  }
 } finally {
   await browser.close();
 }

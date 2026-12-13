@@ -127,6 +127,25 @@ console.log(JSON.stringify({{ ends: [1, 2, 5, 6, 12].map(v.streetEnd), emptyLine
     assert "One builder has moved in so far" in out["withAnn"] and "Plot no. 3 is waiting" in out["withAnn"]
 
 
+def test_a_copy_of_the_village_opens_the_guide_at_the_app_in_its_language() -> None:
+    # uxaudit13 #2: /de/village's Build your house went to /de/app?tour, a 404
+    # live: the deploy routes /app alone (tools/deploy.sh), in every language.
+    out = run("""
+const v = await import("./api/_village.js");
+const house = { plot: 1, model: "House00001", name: "The first house", by: "Brickworks", handle: "brickworks", at: "2026-12-13T00:00:00Z" };
+console.log(JSON.stringify(Object.fromEntries(["en", "de", "fr", "es"].flatMap((lang) => [[lang, v.villageMainHtml({ houses: [], founders: { count: 0, wall: [] }, lang })],
+  [`${lang}-house`, v.villageMainHtml({ houses: [house], founders: { count: 0, wall: [] }, lang, next: 2 })]]))));
+""")
+    import re
+    for key, page in out.items():
+        lang = key.split("-")[0]
+        apps = re.findall(r'href="([^"]*/app\b[^"]*)"', page)
+        want = "/app?tour" if lang == "en" else f"/app?lang={lang}&amp;tour"
+        # The waiting plot's link, the button and the picture: all three the guide, at /app.
+        assert len(apps) == 3 and set(apps) == {want}, (key, apps)
+        assert f'"/{lang}/app' not in page
+
+
 def test_a_founding_builder_is_said_first_on_the_profile() -> None:
     out = run("""
 const { achievementsOf } = await import("./api/people.js");
