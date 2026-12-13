@@ -4541,7 +4541,7 @@ plan with Claude as the client.
   a preview; on only by the owner's press, and only with BETA_REPLY_TO set. The daily cron
   (`/api/plans/beta-daily`) reads one setting and sends nothing while it is off.
   `tests/test_welcome_note.py`.
-- `a remix's thanks line` (`src/ui/share_panel.gd`, `api/_remix.js`, `api/share.js` op=thanks,
+- `a remix's thanks line` (`src/ui/share_panel.gd`, `api/_thanks.js`, `api/_remix.js`, `api/share.js` op=thanks,
   `api/_notifications.js`; COMMUNITY.txt item 7): a remix shared signed in makes its link in
   the press as ever, then shows the Thanks line beside it and Send thanks (no new version); a
   publish carries it too. Shown under the remix's credit (`p.remix-thanks`), on its node of the
