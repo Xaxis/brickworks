@@ -25,7 +25,8 @@ static var opened: Array[String] = []
 ## walk started it, whose render went into the owner's Downloads. The
 ## person's app runs src/main.tscn on the project's own main loop, from
 ## their desktop or a browser tab, and never is. A held run writes its files
-## into its own data (Download.downloads).
+## into its own data (Download.downloads), and is refused the live site
+## (Deployment.live_allowed).
 static func held() -> bool:
 	if OS.has_environment("BRICKWORKS_OPEN_NOTHING") or OS.has_environment("CLAUDECODE"):
 		return true

@@ -38,7 +38,8 @@
 // 4_community.png, 5_tab_copy.png, 6_sets_390_dark.png, 7_sets_390_light.png,
 // 8_community_390_dark.png, 9_sets_1400_light.png.
 //
-// --live plays nothing: the deployment's own parts store, its whole library
+// --whole-library plays nothing (--live until 2026-12-12, which now means
+// only that the live site may be reached, live_guard.mjs): the deployment's own parts store, its whole library
 // (1,575 models), and its biggest model, 8466-1 (36 MB), found and opened in
 // a new tab. That tab's longest stall is measured from the page itself (an
 // interval timer's longest gap: the engine's frame and the page share one
@@ -61,7 +62,7 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
 const url = String(args.url || "http://127.0.0.1:8902/app");
 const out = args.out || "shots/library";
 const bypass = args.bypass || process.env.BW_BYPASS || "";
-const live = Boolean(args.live);
+const live = Boolean(args["whole-library"]);
 mkdirSync(out, { recursive: true });
 const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(here, "../..");
@@ -232,7 +233,7 @@ await context.addInitScript(() => {
     last = now;
   }, 50);
 });
-// --live: every engine frame timed too, whole and inside WebGL, as
+// --whole-library: every engine frame timed too, whole and inside WebGL, as
 // cad_frames.mjs times them: window.__frames, [start, ms, ms in WebGL]. A
 // frame less its WebGL is the app's own work, which an interval's gap is
 // not on a browser drawing in software: there the page waits on the drawing

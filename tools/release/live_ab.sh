@@ -59,10 +59,11 @@ while read -r side code path; do
 done < <(cat "$AB.kept" 2>/dev/null)
 echo "${runs[*]}" > "$AB.order"
 for run in "${runs[@]}"; do
-  side=${run:0:1}; url=$P; [ "$side" = L ] && url=$L
+  side=${run:0:1}; url=$P; live=(); [ "$side" = L ] && { url=$L; live=(--live); }
   load=$(cut -d' ' -f1 /proc/loadavg)
-  # Through preview_checks.sh, which clears the answer first, as run_checks does.
-  "$HERE/preview_checks.sh" "$url" "$W" "${TAG}_ab_${NAME}_$run" "$NAME" >/dev/null 2>&1
+  # Through preview_checks.sh, which clears the answer first, as run_checks does;
+  # the L side --live, as a flow refuses brickworks.diy unless told (live_guard.mjs).
+  "$HERE/preview_checks.sh" "${live[@]}" "$url" "$W" "${TAG}_ab_${NAME}_$run" "$NAME" >/dev/null 2>&1
   line=$(grep -m1 "^$NAME exit=" "$S/${TAG}_ab_${NAME}_$run.out" 2>/dev/null)
   code=$(sed -n 's/^[^ ]* exit=\([0-9]*\) .*/\1/p' <<< "$line")
   echo "$run load=$load ${line:-$NAME exit=127 :: wrote no line}" | cut -c1-240 >> "$AB.runs"

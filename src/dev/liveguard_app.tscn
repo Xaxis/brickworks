@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="GDScript" id="GDScript_liveguard"]
+script/source = "extends Node
+# liveguard_probe's run of the person's kind: the project's own main loop
+# (BrickworksLoop) on this scene in place of the app's, which says the base
+# Deployment gives it and quits, asking nothing.
+
+
+func _ready() -> void:
+	var base: String = Deployment.api_base()
+	Deployment.api_base()
+	print(\"liveguard app: %s\" % base)
+	get_tree().quit()
+"
+
+[node name="LiveguardApp" type="Node"]
+script = SubResource("GDScript_liveguard")

@@ -91,6 +91,12 @@
 .model-page .picture .waiting:has(> .visually-hidden) { animation: breathe 1.2s ease-in-out infinite; }
 .model-page .picture .waiting[hidden] { display: none; }
 .model-page .picture .none { display: grid; place-items: center; height: 100%; color: var(--ink-faint); }
+/* A model with no picture, or one whose picture never came, says so where
+   it is seen: in faint small words the frame read as an empty grey box
+   (personfixC, 12-12), View in 3D on it as on every picture. */
+.model-page .picture .none, .model-page .picture .waiting:not(:has(> .visually-hidden)) {
+	color: var(--ink-soft); font-size: var(--t-h3); font-weight: 600;
+}
 
 
 /* The strip of its pictures (api/share.js mediaStrip): the one it was

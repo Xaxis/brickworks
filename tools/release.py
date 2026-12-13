@@ -2409,11 +2409,14 @@ def takes_bricks(base: list[str], env: dict[str, str], root: Path) -> list[tuple
             # instead, as smoking 0.13.0 rewrote the checkout's (2026-11-01).
             # Under Wine the app names its files by drive letter, which
             # mcp_check finds through the prefix.
+            # The package asks brickworks.diy, as a person's does, so the
+            # gallery's checks read it too: BRICKWORKS_ALLOW_LIVE says so
+            # (mcp_check.gallery_base refuses it otherwise, liveguard).
             wine_prefix = {"WINEPREFIX": env["WINEPREFIX"]} if "WINEPREFIX" in env else {}
             drive = subprocess.run([sys.executable, str(ROOT / "tools" / "mcp_check.py"),
                                     "--port=%d" % port], capture_output=True, text=True,
                                    timeout=600, env=dict(os.environ, BRICKWORKS_MCP_CACHE=str(
-                                       root / "mcp_tools.json"), **wine_prefix))
+                                       root / "mcp_tools.json"), BRICKWORKS_ALLOW_LIVE="1", **wine_prefix))
             built = next((line.strip() for line in drive.stdout.splitlines()
                           if "a design lands" in line), "")
             said.append(("a session places bricks in it over MCP: %s" % built,

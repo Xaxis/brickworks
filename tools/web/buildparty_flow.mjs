@@ -66,7 +66,7 @@ let site = String(args.url || "").replace(/\/$/, "");
 let server = null;
 if (args.build) {
   const port = Number(args.port || 9921);
-  server = spawn("node", [path.join(here, "relay_server.mjs"), String(port), `--static=${path.resolve(String(args.build))}`,
+  server = spawn("node", [path.join(here, "relay_server.mjs"), String(port), "--live-db", `--static=${path.resolve(String(args.build))}`,
     "--hold=together_sessions,together_ops,together_people"], { stdio: ["ignore", "pipe", "inherit"], env: process.env });
   await new Promise((done, fail) => {
     server.stdout.on("data", (chunk) => { if (/functions on http/.test(String(chunk))) done(); });

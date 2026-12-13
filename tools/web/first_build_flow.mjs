@@ -1,5 +1,5 @@
 // Build your first model in a real browser, as a stranger meets it (uxaudit8 #1, uxfixR): a first visit to
-// /app?start, signed out; Welcome, Build your first model; then what the card says, part by part: the part's
+// /app, signed out, in a person's browser; Welcome, Build your first model; then what the card says, part by part: the part's
 // tile in Parts, white, and the part put down by a click on the glow's middle, where the app says the glow is
 // drawn (window.brickworksState.guide.glow), as a person aims at it. No browser check walked the guided build
 // before: newtab, doctabs and devicewalk press its Skip, first_build_probe walks it in Godot's own window.
@@ -35,7 +35,8 @@
 // Skip, and its "the card goes with the first brick" was its own press. Not a check: the record.
 //
 // Exits 1 on any FAIL.
-import { framesDrawn, launch } from "./browser.mjs";
+import { caughtUp, clickStill, framesDrawn, launch } from "./browser.mjs";
+import { takenDownAtEnd } from "./take_down.mjs";
 import { mkdirSync } from "node:fs";
 import { cpus, loadavg } from "node:os";
 import path from "node:path";
@@ -74,18 +75,20 @@ function check(what, ok, detail = "") {
   return ok;
 }
 
+const links = takenDownAtEnd();
 const browser = await launch({ signedOut: true });
 
 // A first visit at [width] x [height] in [theme]: the studio up, the welcome's doors drawn.
 // [lang]: the person's language (?lang=), "" for the browser's (English here).
 async function firstVisit(width, height, theme, tag, lang = "") {
+  // Nothing kept, the theme the system's (System, the app's default): a stranger's browser says only whether it
+  // is light or dark, and the studio follows it (ThemeChoice).
   const context = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers,
     colorScheme: theme === "light" ? "light" : "dark" });
-  await context.addInitScript((t) => { try { localStorage.setItem("brickworks.theme", t); } catch (e) { /* */ } }, theme);
   const page = await context.newPage();
   page.on("pageerror", (e) => console.log(`  [${tag}] pageerror ${String(e).slice(0, 160)}`));
-  // A driven browser keeps the studio's first screen away unless the address asks (?start).
-  await page.goto(`${site}/app?start${lang ? `&lang=${lang}` : ""}`, { waitUntil: "domcontentloaded", timeout: 180000 });
+  // The address a person opens, /app (the site's links add ?lang=), in a person's browser (browser.mjs launch()).
+  await page.goto(`${site}/app${lang ? `?lang=${lang}` : ""}`, { waitUntil: "domcontentloaded", timeout: 180000 });
   const controls = async () => (await page.evaluate(() => window.brickworksControls || {}).catch(() => ({}))) || {};
   const state = async () => (await page.evaluate(() => window.brickworksState || {}).catch(() => ({}))) || {};
   const guide = async () => (await state()).guide || {};
@@ -107,12 +110,10 @@ async function firstVisit(width, height, theme, tag, lang = "") {
     await page.mouse.click(at.x, at.y);
     await framesDrawn(page, 4);
   };
-  const press = async (name, seconds = 30) => {
-    const at = await where(name, seconds);
-    if (!at) return false;
-    await pressAt((await controls())[name] || at);
-    return true;
-  };
+  // Where the app tells it at two tellings that agree (browser.mjs clickStill): read once under load, End guide's
+  // place was the card's before the question laid it out again, and the click ended nothing (personflows, 12-12).
+  const press = async (name, seconds = 30) => Boolean(await clickStill(page, name,
+    { find: (n) => where(n, seconds), optional: true, act: pressAt }));
   let n = 0;
   const shot = async (what) => {
     n += 1;
@@ -145,11 +146,14 @@ async function ready(v, k) {
   }
   // Turned as the card asks, a press of R at a time (part 3 lies across): the hand put down unturned there was
   // refused, and the check after Bring it back failed on the part's turn, not on the guide.
+  // Each R waited for until the app has heard it (the hand's turns left, or the lesson, changed): at load 69 one
+  // took over the 4 s once allowed, a second R went after it, and the late turn moved the guide on under Skip's
+  // question, so End guide pressed nothing (personflows, 12-12).
   for (let tries = 0; tries < 4; tries++) {
     const now = await v.guide();
     if (now.lesson !== "turn") break;
     await v.page.keyboard.press("r");
-    await v.until(v.guide, (s) => s.lesson !== "turn" || (s.hand || {}).turns_left !== (now.hand || {}).turns_left, 4);
+    await v.until(v.guide, (s) => s.lesson !== "turn" || (s.hand || {}).turns_left !== (now.hand || {}).turns_left, 30);
   }
   return v.guide();
 }
@@ -194,6 +198,9 @@ for (const spec of SIZES) {
     await v.context.close().catch(() => {});
     continue;
   }
+  // Once the drawing has caught up (caughtUp): three frames after the door was told, the picture was the
+  // plate from before the Welcome had faded in, on every run and every release (rel-m467's 01_welcome).
+  await caughtUp(v.page);
   await v.shot("welcome");
   await v.press("welcome_guide");
   const first = await v.until(v.guide, (g) => g.step === 1 && g.glow && g.glow.w > 0 && g.card && g.card.w > 0, 60);
@@ -238,13 +245,18 @@ for (const spec of SIZES) {
   const aimed = first ? await ready(v, at) : null;
   if (first && await v.press("first_build_skip", 10)) {
     const asked = await v.until(v.guide, (g) => g.asking, 10) || await v.guide();
+    // Skip's question stands 12 s on the app's clock (FirstBuild.ASK_MS) and then goes by itself, the guide going
+    // on: at load 120 a picture and a press waited for two tellings took longer, and End guide was pressed after
+    // it had gone (fb1b, fb1c). So End guide is pressed where it was told as soon as it is, its picture taken only
+    // while the question has time left, and a question gone on the app's clock first is said, not failed.
+    const askedAt = Date.now();
     // Controls that came since the last telling are owed the next half second's (Main._page_places): the state
     // said asking a telling before the page had End guide and Keep going, and the check read too soon.
     const named = await v.until(v.controls, (c) => c.first_build_end && c.first_build_go_on, 5) || await v.controls();
     check(`${tag}: Skip asks once ("${asked.words}"), the guide still at part ${at}, End guide and Keep going on the card`,
       asked.asking && asked.step === at && /^End the guide\?/.test(asked.words || "")
       && Boolean(named.first_build_end) && Boolean(named.first_build_go_on), JSON.stringify(asked));
-    await v.shot("skip_asks");
+    if (Date.now() - askedAt < 4000) await v.shot("skip_asks");
     // Bring it back is up for 10 s on the app's clock (FirstBuild.BACK_MS), and the app says why it went
     // (state.guide.back_ended): everything from End guide to the press of Bring it back is done inside that
     // while, its pictures only where the app's clock leaves room for them, and an offer gone because its 10 s
@@ -254,8 +266,16 @@ for (const spec of SIZES) {
     // waiting for a telling between the part and the press.
     const late = (g) => !g.back && g.back_ended === "time";
     const lateWords = () => `its 10 s ran out on the app's clock first, at load ${loadavg()[0].toFixed(0)} on ${cpus().length} cores`;
-    await v.press("first_build_end", 5);
+    const endAt = (await v.controls()).first_build_end || named.first_build_end;
+    if (endAt) await v.pressAt(endAt);
+    const pressedAfter = Date.now() - askedAt;
     const ended = await v.until(v.guide, (g) => g.step === 0 && (g.back || late(g)), 10) || await v.guide();
+    if (ended.step !== 0 && !ended.asking && pressedAfter >= 12000) {
+      console.log(`  --    ${tag}: End guide not judged: Skip's question went on the app's clock (12 s) before the press `
+        + `landed ${(pressedAfter / 1000).toFixed(1)} s after it was asked, at load ${loadavg()[0].toFixed(0)} on ${cpus().length} cores`);
+      await v.context.close().catch(() => {});
+      continue;
+    }
     check(`${tag}: End guide ends it, kept as skipped, the card saying so with Bring it back ("${ended.words}")`
       + (late(ended) ? ` (${lateWords()})` : ""),
       ended.step === 0 && ended.kept === "skipped" && (late(ended) || (ended.back && /guide ended here/i.test(ended.words || ""))),
@@ -379,6 +399,9 @@ if (args["to-end"]) {
         const began = Date.now();
         await v.page.mouse.click(at.x, at.y);
         const shared = await v.until(panel, (p) => /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.state === "published", 10);
+        // The link it made as a stranger, taken down at the end or on failure (take_down.mjs): on a preview it is
+        // in the live database's links account, and nothing else would take it down (SJyGdQQ56K, 2026-12-12).
+        links.add((/\/m\/([A-Za-z0-9]{10})/.exec(String((shared || await panel()).url || "")) || [])[1]);
         const took = Math.round((Date.now() - began) / 100) / 10;
         // The page is told the panel's controls every 2 s at rest: Copy link read once it has been.
         const named = await v.until(v.controls, (c) => c.share_copy_link, 6) || await v.controls();
@@ -414,5 +437,6 @@ if (args["to-end"]) {
 }
 
 await browser.close().catch(() => {});
+await links.done();
 console.log(`\nfirst_build_flow: ${failed ? `${failed} FAIL` : "0 FAIL"} (pictures in ${out})`);
 process.exit(failed ? 1 : 0);

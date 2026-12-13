@@ -1,8 +1,6 @@
-// The theme a person chose (System, Light or Dark), set before the page is
-// drawn: a plain script in every page's <head> (docs/DESIGN_SYSTEM.md,
-// "Themes"). Kept in this browser, followed by every open tab, and signed
-// in on the account too (web/theme-account.js). Any [data-theme-choice]
-// button chooses.
+// The theme a person chose (System, Light or Dark), set before it is drawn
+// (docs/DESIGN_SYSTEM.md "Themes"): kept here, followed by every tab, and on
+// the account (web/theme-account.js). [data-theme-choice] buttons choose.
 (() => {
   const KEY = "brickworks.theme";
   const BAR = { dark: "#0b0c0e", light: "#fbfbfa" };
@@ -51,11 +49,9 @@
   });
 })();
 
-// The site's language, one of the app's four (src/ui/language.gd): the one
-// chosen here or in the app, else the browser's, else English. An English
-// page gives way to its copy (tools/site_lang.py, /de/...) before it is
-// drawn; links into the app carry it (/app?lang=de); brickworksLang.say
-// gives a script the copy's words (/<code>/words.js).
+// The site's language (src/ui/language.gd): chosen here or in the app, else
+// the browser's, else English. An English page gives way to its copy
+// (tools/site_lang.py) before it is drawn; links into the app carry it.
 (() => {
   const KEY = "brickworks.lang";
   const CODES = ["en", "de", "fr", "es"];
@@ -72,10 +68,8 @@
     .map((tag) => String(tag).slice(0, 2).toLowerCase()).find((code) => CODES.includes(code)) || null;
   const page = CODES.includes(root.lang.slice(0, 2)) ? root.lang.slice(0, 2) : "en";
   const chosen = () => kept() || browser() || "en";
-  // This page in [code], where it has a copy in it: its address here. The
-  // page not found (404.html, data-missing) answers every address there is
-  // nothing at, so its copy is the same address in the language, /de/<it>,
-  // which answers with the copy's (tools/deploy.sh).
+  // This page's address in [code], where it has a copy; the page not found
+  // (data-missing) is the same address in the language (tools/deploy.sh).
   const copyIn = (code) => {
     if (root.hasAttribute("data-missing")) {
       const rest = location.pathname.replace(/^\/(?:de|fr|es)(?=\/|$)/, "") || "/";
@@ -102,9 +96,8 @@
   // [english] as this page says it, each {name} in it filled from [values].
   const say = (english, values = {}) => String(table()[english] ?? english)
     .replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
-  // The app's language, as the address into it says it: only once a
-  // language is chosen or is not English, so the app's own choice stands
-  // for somebody who never made one here.
+  // The app's language for a link into it: only one chosen or not English,
+  // so the app's own choice stands for somebody who made none here.
   const carried = () => kept() || (page !== "en" ? page : browser() !== "en" ? browser() : null);
   const carry = () => {
     const code = carried();
@@ -131,16 +124,14 @@
   };
   window.brickworksLang = {
     code: page, chosen, choose, say,
-    // The language a link into the app asks for, as carry() gives the
-    // page's own: web/card.js appAt gives a link drawn later the same.
+    // A link into the app's language, as carry() gives it (web/card.js appAt).
     app: carried,
     locale: page === "en" ? "en-US" : page,
     number: (n) => Number(n).toLocaleString(page === "en" ? "en-US" : page),
   };
   document.addEventListener("DOMContentLoaded", () => {
     carry();
-    // The choice kept, as the theme's shows its own; on a page with no copy
-    // in it (still English) that is the language the app opens in.
+    // The choice kept; on a page with no copy, the language the app opens in.
     for (const choice of document.querySelectorAll("select[data-lang-choice]")) choice.value = kept() || page;
   });
   document.addEventListener("change", (event) => {
@@ -149,9 +140,8 @@
   });
 })();
 
-// Signed in here (homefeed): a kept sign-in ("brickworks.session") marks
-// <html data-signed="in"> before the first frame, so the home's feed drawn
-// for them moves nothing. Who, and whether it holds, are account.js's.
+// A kept sign-in marks <html data-signed="in"> before the first frame, so the
+// home's feed drawn for them moves nothing (homefeed; who is account.js's).
 (() => {
   try {
     const kept = JSON.parse(localStorage.getItem("brickworks.session") || "null");
@@ -161,12 +151,10 @@
   }
 })();
 
-// The beta (betahome): its strip at every page's top (betabar.js), its room
-// (<html data-betabar>, site.css) decided here before the first frame and
-// never taken back but by the person (pagebar): as the page's own
-// <meta name="brickworks-beta"> says (api/_settings.js), unless what this
-// browser heard ("brickworks.beta") is newer (a page the CDN kept,
-// checkdrift); a first visit holds it. Not on an embed or the consent page.
+// The beta (betahome): its strip (betabar.js), its room (<html data-betabar>)
+// decided before the first frame: as the page's <meta name="brickworks-beta"> says,
+// unless what this browser heard is newer (checkdrift). Not on an embed or
+// the consent page.
 (() => {
   const root = document.documentElement;
   if (root.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?oauth\//.test(location.pathname)) return;
@@ -200,9 +188,7 @@
   else load();
 })();
 
-// The site's notice (console3, 2026-11-13): what the owner set in the
-// console, on every page (web/notice.js), floating at the window's foot;
-// not on an embed's card or the connector's consent page either.
+// The site's notice (web/notice.js, console3), not on an embed or the consent page.
 (() => {
   if (document.documentElement.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?oauth\//.test(location.pathname)) return;
   const load = () => import("/notice.js").catch(() => null);
@@ -210,9 +196,8 @@
   else load();
 })();
 
-// Installing the site and notifications (web/push.js, homescreen): the
-// browser's own install bar held from the first moment; push.js offers it
-// from a second visit. Not on an embed or the consent page.
+// Installing the site (web/push.js): the browser's install bar held from the
+// first moment, offered from a second visit. Not on an embed or the consent page.
 (() => {
   if (document.documentElement.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?oauth\//.test(location.pathname)) return;
   addEventListener("beforeinstallprompt", (event) => {
@@ -241,22 +226,37 @@ window.brickworksCountingNo = (driven = true) => {
     || (driven && navigator.webdriver === true && kept("brickworks.counting.check") !== "1");
 };
 
-// How the site is used, counted (insights, 2026-11-18; web/tally.js,
-// /counting): asked for once the page has loaded and gone idle, never on an
-// embed's card, the connector's consent page or the console, and never
-// where the browser or the person said no (web/counting.js).
+// The counter (web/tally.js, /counting) once the page is in and idle; never
+// on an embed, the consent page or the console, nor after a no.
 (() => {
-  if (document.documentElement.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?(?:oauth\/|admin)/.test(location.pathname)) return;
+  const root = document.documentElement;
+  if (root.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?(?:oauth\/|admin)/.test(location.pathname)) return;
   if (window.brickworksCountingNo()) return;
+  // The ask's room, held before the first frame where web/counting.js asks
+  // (its asksFirst and laterHeld, repeated: change both; uxaudit12 #6).
+  try {
+    const L = localStorage, S = sessionStorage, now = Date.now(), gap = 18e5;
+    const later = JSON.parse(L.getItem("brickworks.counting.later")) || {};
+    if (L.getItem("brickworks.counting") !== "yes" && /^(?:Europe\/|(?:Etc\/.*|UTC|UCT|GMT.*|Universal|Zulu|Greenwich)?$|(?:Atlantic\/(?:Canary|Madeira|Azores|Reykjavik|Faroe|Jan_Mayen)|Arctic\/Longyearbyen|Africa\/Ceuta|America\/(?:Guadeloupe|Martinique|Cayenne|St_Barthelemy|Marigot)|Indian\/(?:Reunion|Mayotte)|Asia\/(?:Nicosia|Famagusta))$)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "")
+      && !(later.n >= 2 || S.getItem("brickworks.counting.later") || now - later.at < gap
+        || (later.again && !S.getItem("brickworks.counting.again") && now - later.again >= gap))) {
+      root.dataset.countask = "held";
+      const asking = import("/counting-ask.js");
+      const ask = () => asking.then((it) => it.ask()).catch(() => { delete root.dataset.countask; });
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ask);
+      else ask();
+    }
+  } catch {
+    // Asked, if at all, once the counter loads.
+  }
   const idle = (then) => (window.requestIdleCallback ? requestIdleCallback(then, { timeout: 4000 }) : setTimeout(then, 1500));
   const load = () => idle(() => import("/tally.js").catch(() => null));
   if (document.readyState === "complete") load();
   else addEventListener("load", load, { once: true });
 })();
 
-// How this visit came, for the owner's mail of a sign-up (api/_notify.js,
-// ownernotify): the sending site and utm_ tags, kept for this tab only
-// (onfix) and sent only with a sign-in code asked for in it.
+// How this visit came, for the owner's sign-up mail (api/_notify.js): the
+// sending site and utm_ tags, this tab's, sent only with a sign-in code.
 (() => {
   try {
     const KEY = "brickworks.came";
@@ -287,10 +287,9 @@ window.brickworksCountingNo = (driven = true) => {
   }
 })();
 
-// A visit a post from the owner's social desk brought (api/_social.js, socialdesk):
-// utm_campaign=bw-<send id>, told once with a nonce and nothing else of the
-// visitor, then taken out of the address. A count, so it keeps to /counting
-// (inreview L2); a check's driven browser is told, as the desk's flow lands.
+// A visit a post from the owner's social desk brought (utm_campaign=bw-<id>):
+// told once with a nonce and nothing of the visitor, then taken out of the
+// address; it keeps to /counting (inreview L2), a driven check's told too.
 (() => {
   try {
     const params = new URLSearchParams(location.search);

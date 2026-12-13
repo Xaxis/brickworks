@@ -94,7 +94,7 @@ function server(port) {
   const env = { ...process.env, OC_PROJECT_KEY: PROJECT, OC_SIGNING_SECRET: SECRET, OC_AUDIENCE: `http://127.0.0.1:${port}`,
     OC_ISSUER: AUTH, OC_ME_ORIGIN: ME };
   for (const name of ["OC_CONNECT_KEY", "RESEND_API_KEY", "VERCEL_ENV"]) delete env[name];
-  const child = spawn(process.execPath, [`${ROOT}tools/web/relay_server.mjs`, String(port)], { env, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [`${ROOT}tools/web/relay_server.mjs`, String(port), "--live-db"], { env, stdio: ["ignore", "pipe", "pipe"] });
   child.stderr.on("data", (chunk) => process.stderr.write(redact(chunk)));
   return new Promise((ready, no) => {
     const lines = createInterface({ input: child.stdout });

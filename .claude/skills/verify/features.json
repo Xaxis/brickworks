@@ -30,6 +30,7 @@
       "reach": "curl -s -o /dev/null -w '%{http_code}' https://brickworks.diy/api/collection   (401 signed out; GET, POST an op or an import, DELETE with a session; PUT refused 409)",
       "area": "collection",
       "tests": [
+        "tests/test_relay_live_db.py",
         "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_packaged_facts.py"
@@ -115,6 +116,8 @@
       "reach": "curl -s https://brickworks.diy/api/account",
       "area": "web",
       "tests": [
+        "tests/test_live_guard.py",
+        "tests/test_relay_live_db.py",
         "tests/fixtures/console/db_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/fixtures/together/guest_check.mjs",
@@ -273,6 +276,7 @@
         "tests/test_gallery_shelf.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
+        "tests/test_relay_live_db.py",
         "tests/test_seo.py",
         "tests/test_share_model_files.py",
         "tests/fixtures/console/api3_check.mjs",
@@ -314,9 +318,11 @@
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
         "tests/test_insights.py",
+        "tests/test_live_guard.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -378,6 +384,8 @@
       "reach": "curl -s -X POST https://brickworks.diy/api/otp -H 'content-type: application/json' -d '{\"email\":\"not-an-email\"}'",
       "area": "account",
       "tests": [
+        "tests/test_live_guard.py",
+        "tests/test_relay_live_db.py",
         "tests/test_unlisted_account.py",
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/mail_desk/check.mjs",
@@ -493,9 +501,11 @@
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
         "tests/test_insights.py",
+        "tests/test_live_guard.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -536,6 +546,7 @@
         "tests/test_pagecache.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
+        "tests/test_relay_live_db.py",
         "tests/test_release.py",
         "tests/test_seo.py",
         "tests/test_sets.py",
@@ -643,9 +654,11 @@
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
         "tests/test_insights.py",
+        "tests/test_live_guard.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -2283,6 +2296,14 @@
       "tests": []
     },
     {
+      "id": "cli:flows refuse the live site",
+      "kind": "cli",
+      "entry": "tools/web/live_guard.mjs",
+      "reach": "python3 tools/minitest.py tests/test_live_guard.py   (a flow given an address on brickworks.diy exits 2 before anything is made, said once; node's fetch of it is refused and any other goes through; every browser browser.mjs starts resolves it to nothing in one --host-resolver-rules, while a route the flow answers still answers; --live lets each, which preview_checks.sh --live gives every check from ship.sh, live_ab.sh and personstart_live)",
+      "area": "release",
+      "tests": []
+    },
+    {
       "id": "cli:follower probe",
       "kind": "cli",
       "entry": "src/dev/follower_probe.gd",
@@ -2770,6 +2791,14 @@
       "entry": "tools/web/live_flow.mjs",
       "reach": "node --env-file=FLOW_ENV tools/web/relay_server.mjs 11800 --static=build/web --egress --hold=together_sessions,together_people,together_ops,together_snapshot_parts,together_watch,together_watchers, then node --env-file=FLOW_ENV tools/web/live_flow.mjs --url=http://127.0.0.1:11800 --out=DIR [--watchers=10] [--parts=20]   (FLOW_ENV: the SUPABASE_* and PARTS_URL lines of .env)",
       "area": "together",
+      "tests": []
+    },
+    {
+      "id": "cli:liveguard probe",
+      "kind": "cli",
+      "entry": "src/dev/liveguard_probe.gd",
+      "reach": "tools/probe.sh liveguard_probe   (a probe's run with no BRICKWORKS_API asks Deployment.REFUSED, http://127.0.0.1:9, never brickworks.diy, said once; the account question and a code's ask sent there go nowhere; the person's app, the project's main loop on src/dev/liveguard_app.tscn, asks brickworks.diy and says nothing; the same app started from a Claude Code session, and a script's run, refused; BRICKWORKS_ALLOW_LIVE=1 lets a script's run ask it)",
+      "area": "release",
       "tests": []
     },
     {
@@ -3574,6 +3603,14 @@
       "tests": [
         "tests/test_release_train.py"
       ]
+    },
+    {
+      "id": "cli:personfirst browser flow",
+      "kind": "cli",
+      "entry": "tools/web/personfirst_flow.mjs",
+      "reach": "heavy node tools/web/personfirst_flow.mjs --out=DIR [--sides=s1440dark,s1440light,s390light,s390dark,de1024light,ny1280light]   (this checkout's web/ and api/ on the design stand-in, nothing reaching a database; a preview check by name, personfirst. Launched as a person's browser (navigator.webdriver false) on London's, Berlin's or New York's clock in the computer's light or dark: the counting question a strip at the page's top in the room web/theme.js holds (<html data-countask>), no layout shift, nothing under it, first by Tab, Yes and No alike; its \u00d7 later for the visit (the next page, another tab), asked once more on a later visit, a second \u00d7 the last, Yes counted; never on New York's clock. A model's picture kept 10 s on with no 3D by itself, View in 3D opening it. The home's loop and poster in the light or dark take; uxaudit12 #6 #8 #9)",
+      "area": "web",
+      "tests": []
     },
     {
       "id": "cli:personstart browser flow",
@@ -6149,9 +6186,11 @@
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
+        "tests/test_live_guard.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_together_guest.py",
         "tests/test_weekly.py"
       ]
@@ -6478,7 +6517,8 @@
         "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_one_part_name.py",
-        "tests/test_packaged_facts.py"
+        "tests/test_packaged_facts.py",
+        "tests/test_relay_live_db.py"
       ]
     },
     {
@@ -6954,6 +6994,7 @@
         "tests/test_made_with.py",
         "tests/test_packaged_facts.py",
         "tests/test_pagecache.py",
+        "tests/test_relay_live_db.py",
         "tests/test_release.py",
         "tests/test_seo.py",
         "tests/test_site_lang.py",
@@ -7406,9 +7447,11 @@
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
+        "tests/test_live_guard.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_site_lang.py",
         "tests/test_together_guest.py"
       ]
@@ -8146,6 +8189,14 @@
       "tests": [
         "tests/test_start_closure.py"
       ]
+    },
+    {
+      "id": "scene:src/dev/liveguard_app",
+      "kind": "scene",
+      "entry": "src/dev/liveguard_app.tscn",
+      "reach": "godot --path . res://src/dev/liveguard_app.tscn",
+      "area": "scenes",
+      "tests": []
     },
     {
       "id": "scene:src/dev/ui_gallery",
@@ -9425,6 +9476,7 @@
         "tests/test_gates_never_ran.py",
         "tests/test_hero_capture.py",
         "tests/test_insights.py",
+        "tests/test_insights_page.py",
         "tests/test_lean.py",
         "tests/test_loop.py",
         "tests/test_page_width.py",
@@ -11180,9 +11232,11 @@
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
+        "tests/test_live_guard.py",
         "tests/test_model_page.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_relay_live_db.py",
         "tests/test_site_lang.py",
         "tests/test_together_guest.py"
       ]
@@ -12035,7 +12089,9 @@
       "entry": "web/room.js",
       "reach": "https://brickworks.diy/m/<id> (and /library/<id>, /library/set/<n> with an LDraw model) on a phone or tablet that can place a model in a room (AR Quick Look on an iPhone or iPad, WebXR immersive AR on Android): In your room on the picture's foot (web/model-page.js offerRoom) writes the model's GLB in the browser (web/glb.js, from /m/<id>/room.json, /m/<id>/v/<n>/room.json, /library/<id>/room.json: api/share.js ?op=room|set_room, api/_parts.js roomOf) and shows it in <model-viewer> (web/model-viewer-4.4.0, pinned, tools/web/vendor_model_viewer.sh) with Place it in your room; never offered on a computer",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_insights_page.py"
+      ]
     },
     {
       "id": "ui:the model turning in its link's preview",
@@ -12535,6 +12591,7 @@
       "reach": "<deployment>/live/<watch>   (a Build together session its designer opened to watchers: GET /api/together?op=watching&w=, each change on the show's Realtime channel signed by the relay (Ed25519), a gap read back by POST ?op=watch_ops; signed in: POST ?op=watch_say, watch_ask, watch_seat; web/live.html, the 3D view web/live3d.js from tools/viewer/live.js)",
       "area": "together",
       "tests": [
+        "tests/test_live_guard.py",
         "tests/fixtures/console/db2_check.mjs",
         "tests/fixtures/console/db3_check.mjs",
         "tests/fixtures/console/db_check.mjs",

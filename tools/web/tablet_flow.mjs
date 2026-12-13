@@ -15,6 +15,8 @@
 // and the colours, More and a part's actions a panel down the right, the
 // model framed beside them. At each size:
 //
+//   0. A person's start at plain /app, signed in as the checks' account:
+//      Welcome back over a bare baseplate, put away by a tap on its x.
 //   1. The layout for a finger is on, laid out wide (window.brickworksControls
 //      names its row; the app's audit says wide).
 //   2. More, File, New: a model of its own; More's commands folded under
@@ -42,7 +44,7 @@
 // controls it names (window.brickworksControls) are counted instead, and
 // the flow fails with how many are under 44 points. Pictures of each go to
 // --out, <size>_<n>_<what>.png, to look at.
-import { askApp, caughtUpPicture, clickStill, launch, START_MS } from "./browser.mjs";
+import { answerStart, askApp, caughtUpPicture, clickStill, launch, START_MS } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -67,7 +69,10 @@ const check = (what, ok) => {
 };
 const say = (what) => console.log(`  --    ${what}`);
 
-const browser = await launch({ quiet: true });
+// A person's browser, signed in as the checks' shared account (browser.mjs launch()), at a plain /app: the
+// start a returning builder meets, Welcome back over a bare baseplate, put away by its x as a finger puts it
+// away, the late code arriving whenever it does (personflows, 12-12).
+const browser = await launch();
 try {
   for (const size of SIZES) {
     let [width, height] = size.split("x").map(Number);
@@ -235,8 +240,13 @@ try {
     const edges = (box) => ({ left: box.x - box.w / 2, right: box.x + box.w / 2,
       top: box.y - box.h / 2, bottom: box.y + box.h / 2 });
 
-    // 1. The layout for a finger, laid out wide.
+    // 0. The start a person meets at /app: Welcome back signed in (the first visit's Welcome signed out), put
+    // away by its x, tapped where it is drawn.
     await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
+    const met = await answerStart(page, "close", { act: tap });
+    check(`the start met at /app (${met.met === "back" ? "Welcome back" : met.met === "welcome" ? "the first visit's Welcome"
+      : "none"}), put away by a tap on its x`, Boolean(met.met) && met.done);
+    // 1. The layout for a finger, laid out wide.
     await until((s) => (s.awaited || 0) === 0 && s.mode, 300);
     const row = await where("phone_parts", 20);
     if (!check("the layout for a finger is on: its row along the foot", Boolean(row))) {

@@ -29,6 +29,9 @@
 // launch({ counted: true }) for a flow that proves the counting itself (its
 // beacons say check, as it asks), launch({ driven: true }) for one that
 // proves a driven browser is never counted.
+// And never on the live site unless the command line says --live
+// (live_guard.mjs): first, so its refusal comes before anything is made.
+import { isLive, LIVE_RULES, refusal } from "./live_guard.mjs";
 import { steadyShots } from "./steady_shots.mjs";
 import { madeTouch } from "./fingers.mjs";
 import { pageRoute } from "./page_routes.mjs";
@@ -38,9 +41,22 @@ import "./storage_mirror.mjs";
 import { chromium, webkit } from "playwright";
 import { canSignIn, endOwnAccount, ownAccount, signInContext, TEST_EMAIL } from "./session.mjs";
 
+/// Every browser here starts with these (direct launches too), so the live
+/// site's hosts resolve to nothing in it without --live (live_guard.mjs).
 export const SOFTWARE = [
   "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+  ...(LIVE_RULES.length ? [`--host-resolver-rules=${LIVE_RULES.join(", ")}`] : []),
 ];
+
+/// [args] with every --host-resolver-rules in one: Chromium keeps only the
+/// last it is given, so NO_PROVIDERS after SOFTWARE's would let the live site
+/// resolve again, and a flow's own (sitehair_flow's) dropped NO_PROVIDERS.
+export function oneResolverRule(args) {
+  const SWITCH = "--host-resolver-rules=";
+  const rules = args.filter((a) => a.startsWith(SWITCH)).flatMap((a) => a.slice(SWITCH.length).split(",")).map((r) => r.trim()).filter(Boolean);
+  const rest = args.filter((a) => !a.startsWith(SWITCH));
+  return rules.length ? [...rest, `${SWITCH}${[...new Set(rules)].join(", ")}`] : rest;
+}
 
 /// Google's and GitHub's sign-in pages never answer a check: their hosts
 /// resolve to nothing in the flows' Chromium, so a sign-in that escapes the
@@ -188,7 +204,7 @@ export const AS_PERSON = "--disable-blink-features=AutomationControlled";
 /// a person's; [quiet]: the quiet start asked for, window.brickworksCheck,
 /// which the studio's page turns into --check=quiet and the model page reads).
 /// WebKit has no switch for navigator.webdriver, so its getter is replaced.
-async function asPerson(context, { driven, counted, quiet, engine }) {
+async function asPerson(context, { driven, counted, quiet, engine, realCounter }) {
   if (driven && !quiet) return context;
   await context.addInitScript(([person, count, asked, getter]) => {
     if (person && getter) {
@@ -203,6 +219,16 @@ async function asPerson(context, { driven, counted, quiet, engine }) {
     }
     if (asked) window.brickworksCheck = "quiet";
   }, [!driven, Boolean(counted), Boolean(quiet), engine === "webkit"]);
+  // Overlook's visit counter (/ov/s.js) skips a driven browser but counts a
+  // person's: a check's page would be counted as a visitor of the live site
+  // and, on a preview, its beacon refused by overlook's CORS (rel-m469's site
+  // check, 74 console errors). Not counted, a check's pages get the script
+  // as an empty one, same origin, so nothing is sent and nothing fails
+  // (realCounter, the check of the counter itself, gets the real one).
+  if (!counted && !realCounter) {
+    await context.route((address) => address.pathname === "/ov/s.js",
+      (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: "/* not counted: a check */" }));
+  }
   return context;
 }
 
@@ -220,12 +246,22 @@ export async function launch(options = {}) {
   const browser = engine === "webkit"
     ? await webkit.launch({ ...signals, ...rest, env: { ...process.env, ...WEBKIT_SOFTWARE, ...(rest.env || {}) } })
     : await chromium.launch({ ...signals, ...rest,
-      args: [...SOFTWARE, ...NO_PROVIDERS, ...(driven ? [] : [AS_PERSON]), ...(rest.args || [])] });
+      args: oneResolverRule([...SOFTWARE, ...NO_PROVIDERS, ...(driven ? [] : [AS_PERSON]), ...(rest.args || [])]) });
   const made = browser.newContext.bind(browser);
-  // Every page of every context takes a dropped picture again (steady_shots.mjs).
-  const steady = (context) => { context.on("page", (page) => steadyShots(page)); return context; };
-  const told = { driven, counted, quiet, engine };
-  const bare = async (contextOptions) => asPerson(await instantScroll(steady(bypassCookie(await made(contextOptions),
+  // Every page of every context takes a dropped picture again (steady_shots.mjs),
+  // and a request the live site's hosts failed says why, once (live_guard.mjs).
+  // WebKit takes no resolver rules: its contexts abort the live site's
+  // requests by a route of their own instead.
+  const steady = async (context) => {
+    context.on("page", (page) => steadyShots(page));
+    context.on("requestfailed", (request) => { if (LIVE_RULES.length && isLive(request.url())) refusal(request.url()); });
+    if (engine === "webkit" && LIVE_RULES.length) {
+      await context.route((address) => isLive(address.href), (route) => route.abort("namenotresolved"));
+    }
+    return context;
+  };
+  const told = { driven, counted, quiet, engine, realCounter };
+  const bare = async (contextOptions) => asPerson(await instantScroll(await steady(bypassCookie(await made(contextOptions),
     contextOptions && contextOptions.extraHTTPHeaders))), told);
   const newContext = realCounter ? bare : async (contextOptions) => quietCounter(await bare(contextOptions));
   if (signedOut) {
@@ -479,6 +515,51 @@ export async function answerWelcome(page, { site, headers = {}, token, seconds =
   const gone = await page.waitForFunction(() => (window.brickworksAccount || {}).gated === false, null,
     { timeout: 60000 }).then(() => true, () => false);
   return gone ? "Not now" : "Not now pressed, and the welcome stayed";
+}
+
+/// The studio's start as a person meets it at a plain /app, and answered as a
+/// person answers it (personflows, 12-12). Signed out, a first visit's Welcome
+/// (FirstWelcome: welcome_close, its doors welcome_guide, welcome_blank,
+/// welcome_open); signed in, Welcome back (StudioStart: start_close,
+/// start_new, start_open), each over a bare baseplate, and either one only
+/// once the app knows who is here, its late code arriving whenever it does.
+/// [how]: "close" its x; "new" a new model (Start from a blank plate, New
+/// model); "example" its Open door and the Open dialog's first example ("Try
+/// one of these"), or the card of the model named [example] (OpenDialog's
+/// open_card:<name>), waited until its parts are on the baseplate. [act]
+/// presses a place (a mouse click unless a finger's tap is given). Which
+/// start it met ("welcome", "back", or "" when neither came in [seconds]:
+/// the start turned off, or an address that opened something), and whether
+/// what was asked of it was done.
+export async function answerStart(page, how = "close", { seconds = START_MS / 1000, act = null, shots = "",
+  example = "" } = {}) {
+  const press = act || ((at) => page.mouse.click(at.x, at.y));
+  const told = () => page.evaluate(() => window.brickworksControls || {}).catch(() => ({}));
+  let met = "";
+  for (let end = Date.now() + seconds * 1000; Date.now() < end && !met; await page.waitForTimeout(500)) {
+    const now = await told();
+    met = now.welcome_close ? "welcome" : now.start_close ? "back" : "";
+  }
+  if (!met) return { met, done: false };
+  const name = { welcome: { close: "welcome_close", new: "welcome_blank", example: "welcome_open" },
+    back: { close: "start_close", new: "start_new", example: "start_open" } }[met][how];
+  await clickStill(page, name, { seconds: 30, act: press, after: 400, optional: true, shots });
+  const gone = await page.waitForFunction((n) => !(window.brickworksControls || {})[n], met === "welcome"
+    ? "welcome_close" : "start_close", { timeout: 30000, polling: 250 }).then(() => true, () => false);
+  if (how !== "example") return { met, done: gone };
+  // The Open dialog's card of [example] by its model's name, or its examples by their place in its list
+  // (OpenDialog: open_example_<n>), the first one.
+  const first = await page.waitForFunction((called) => {
+    const named = Object.keys(window.brickworksControls || {});
+    if (called) return named.includes(`open_card:${called}`) ? `open_card:${called}` : null;
+    return named.filter((n) => /^open_example_\d+$/.test(n)).sort((a, b) => Number(a.slice(13)) - Number(b.slice(13)))[0]
+      || null;
+  }, example, { timeout: 120000, polling: 250 }).then((h) => h.jsonValue(), () => null);
+  if (!first) return { met, done: false };
+  await clickStill(page, first, { seconds: 30, act: press, after: 400, optional: true, shots });
+  const opened = await page.waitForFunction(() => ((window.brickworksState || {}).bricks || 0) > 0, null,
+    { timeout: 180000, polling: 500 }).then(() => true, () => false);
+  return { met, done: opened, example: first };
 }
 
 // The assistant's controls, which live in the right-hand column.

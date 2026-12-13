@@ -2820,7 +2820,11 @@ function avatarFile(url) {
   return [...facesNow().values()].includes(id) ? AVATARS.find((one) => one.id === id).bytes : null;
 }
 
-const isPicture = (url) => /^\/m\/[A-Za-z0-9]{10}(\/v\/\d+)?\.(png|webp)$/.test(url.pathname)
+// A model's page shows its cut-out (/m/<id>.cutout.webp?w=, api/share.js):
+// the model's own picture here too, not the server's cut of the database's
+// one-pixel stand-in, which drew every model page's picture as an empty
+// frame (personfixC, 12-12).
+const isPicture = (url) => /^\/m\/[A-Za-z0-9]{10}(\/v\/\d+)?(\.cutout)?\.(png|webp)$/.test(url.pathname)
   // A set's own picture (api/share.js catalog_photo), or its flat lay.
   || /^\/library\/set\/[A-Za-z0-9][A-Za-z0-9.-]{0,29}\.(webp|jpg)$/.test(url.pathname);
 /// A photo's card copy (?size=card), as against the whole kept photo.
@@ -2872,7 +2876,7 @@ export async function serveSite(context, { web, api, remote = "", headers = {}, 
       return route.fulfill({ status: 200, contentType: "image/jpeg", body: isCard(url) ? files.card : files.whole });
     }
     if (isPicture(url)) {
-      const id = /^\/(?:m|library\/set)\/([A-Za-z0-9][A-Za-z0-9.-]*?)(?:\/v\/\d+)?\.(?:png|webp|jpg)$/.exec(url.pathname)?.[1] || "";
+      const id = /^\/(?:m|library\/set)\/([A-Za-z0-9][A-Za-z0-9.-]*?)(?:\/v\/\d+)?(?:\.cutout)?\.(?:png|webp|jpg)$/.exec(url.pathname)?.[1] || "";
       return route.fulfill({ status: 200, contentType: "image/webp", body: pictureOf(id) });
     }
     // A part's geometry, which a model's Parts list draws each lot from
