@@ -19069,6 +19069,11 @@ func _make_grab_drag() -> void:
 	_grab_drag.edited = _on_model_edited
 	_grab_drag.assemblies = _shell.assemblies
 	add_child(_grab_drag)
+	# J on what hangs on a joint only a drag reads (a door in its frame).
+	if _verbs != null:
+		_verbs.swing_by_joint = _grab_drag.swing_for_key
+		_verbs.mode_changed.connect(func(_mode: String) -> void: _outline_swings())
+	_grab_drag.joints_read.connect(_outline_swings)
 	_grab_drag.joints_read.connect(_read_simulate_ahead)
 	if _simulate_made != null:
 		_simulate.grabbing = _grab_drag
@@ -19094,6 +19099,79 @@ func _read_simulate_ahead() -> void:
 
 
 var _simulate_warming: bool = false
+
+
+## The joints the Hinge tool swings on and J turns: what hangs on them is
+## outlined while it is the tool (Playable's: a minifigure's arms, a hose, a
+## wheel on its axle are not what a hinge tool is for).
+const SWINGS: Array[String] = ["hinge", "click", "turntable", "pin"]
+## What swings, outlined while the Hinge tool is on: made at its first use.
+var _swing_outline: SelectionOutline = null
+var _swing_lit: Dictionary = {}
+
+
+## With the Hinge tool, every part that swings on a hinge, a clip, a turntable
+## or a pin outlined, by the joints a drag reads (GrabDrag's Bodies, the card's
+## Moves): the tool marked nothing, and on a model whose card says its doors
+## move the builder clicked part after part to be told no (uxaudit14 #1).
+## Gone with the tool.
+func _outline_swings() -> void:
+	var want: Dictionary = {}
+	if _verbs != null and _verbs.mode == "hinge" and _grab_drag != null and _viewing.is_empty():
+		var bodies: Bodies = _grab_drag.read_bodies()
+		if bodies == null and _world.brick_count() < GrabDrag.WAITED_BELOW:
+			_grab_drag.read_now()
+			bodies = _grab_drag.read_bodies()
+		elif bodies == null:
+			# Outlined when the reading comes (joints_read).
+			_grab_drag.read_soon()
+		if bodies != null:
+			want = _swinging_parts(bodies)
+	if _verbs != null:
+		_verbs.swingable = want.size() if _verbs.mode == "hinge" else -1
+	if want == _swing_lit:
+		return
+	_swing_lit = want
+	if _swing_outline == null:
+		if want.is_empty():
+			return
+		_swing_outline = SelectionOutline.new()
+		_swing_outline.world = _world
+		_swing_outline.library = _library
+		_swing_outline.colour = SelectionOutline.HOVER
+		_swing_outline.width = SelectionOutline.HOVER_WIDTH
+		add_child(_swing_outline)
+	_swing_outline.show_selection(want)
+
+
+## The parts of each body that hangs on one of [constant SWINGS], none of a
+## minifigure's: brick id -> true.
+func _swinging_parts(bodies: Bodies) -> Dictionary:
+	var out: Dictionary = {}
+	for key: Variant in bodies.parent_link:
+		var body: int = int(key)
+		var link: Bodies.Link = bodies.parent_link[key]
+		if bodies.flexible.has(body) or not link.turns or not SWINGS.has(link.kind):
+			continue
+		var ids: PackedInt64Array = bodies.members.get(body, PackedInt64Array())
+		var figure: bool = false
+		for id: int in ids:
+			var brick: BrickWorld.Brick = _world.get_brick(id)
+			var info: PartLibrary.PartInfo = _library.parts.get(brick.part_id) if brick != null else null
+			if info != null and info.name.contains("Minifig"):
+				figure = true
+				break
+		if figure:
+			continue
+		for id: int in ids:
+			if not _store.scenery.has(id):
+				out[id] = true
+	return out
+
+
+## What the Hinge tool outlines now: for a probe.
+func swing_outlined() -> Dictionary:
+	return _swing_lit
 
 
 func _unhandled_input(event: InputEvent) -> void:

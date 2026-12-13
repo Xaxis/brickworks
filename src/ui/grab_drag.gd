@@ -1548,6 +1548,88 @@ func held_for_session(asked: String) -> Variant:
 	return held_of(ids, asked)
 
 
+## J, and the Hinge tool's click, on a selection that hangs on no round the
+## Builder reads (Builder.swing_selection): turned [param degrees] on the joint
+## a drag turns it on, read as the card's "Moves" reads it (Bodies, Playable),
+## as one step; kept where it is turned, as J keeps it, not let swing. A door
+## lodged in its frame hangs on the hinge BrickNet's labels name, which no
+## round reads: J said a door the card says moves was "not on a hinge, clip or
+## turntable, or it would hit something" (uxaudit14 #1). {moved: parts moved,
+## words: why not, said, lit: the parts to light}; words empty when there is
+## no joint at all, for EditVerbs to say.
+func swing_for_key(ids: Array, degrees: float) -> Dictionary:
+	if ids.is_empty() or world == null:
+		return {"moved": 0, "words": ""}
+	if _session_moving or _held_still or is_grabbing() or is_settling():
+		return {"moved": 0, "words": READING_WORDS}
+	if not is_ready():
+		if world.brick_count() >= WAITED_BELOW and not OS.has_feature("nothreads"):
+			read_soon()
+			return {"moved": 0, "words": READING_WORDS}
+		_ready_now()
+	var held: Grab = _taken(ids)
+	if held.state != "moves":
+		var inside: Array = _joint_inside(ids)
+		if inside.is_empty():
+			return {"moved": 0, "words": held.why if held.state == "locked" else ""}
+		# The part it turns on selected with it: which, and what to select.
+		return {"moved": 0, "lit": PackedInt64Array([inside[1]]), "words":
+			"%s turns on %s, which is selected with it: select %s alone to swing it" % [
+				_capital(_part_words(inside[0])), _part_words(inside[1]), _part_words(inside[0])]}
+	if held.mode != "turn":
+		return {"moved": 0, "words": ("%s slides rather than swings: drag it" if held.mode == "slide"
+			else "%s turns every way on its ball: drag it") % _capital(_part_words(held.part))}
+	var depth: int = builder.history_depth()
+	held.turn_to(degrees)
+	if absf(held.angle) < 0.05:
+		var lit := PackedInt64Array()
+		if held.blocked_by.size() == 2 and world.get_brick(int(held.blocked_by[1])) != null:
+			lit.append(int(held.blocked_by[1]))
+		if lit.is_empty():
+			var met: String = _met_words(held)
+			return {"moved": 0, "lit": lit, "words": "%s cannot swing that way: %s" % [
+				_capital(_part_words(held.part)), met if not met.is_empty() else "something is in the way at once"]}
+		return {"moved": 0, "lit": lit, "words": "%s would hit %s, lit up: swing it the other way, or move that"
+			% [_capital(_part_words(held.part)), _part_words(lit[0])]}
+	var own: String = _own_copies(held)
+	var moved: int = held.commit(held.step_words())
+	builder.fold_since(depth)
+	var lit := PackedInt64Array()
+	if held.stopped and held.blocked_by.size() == 2 and world.get_brick(int(held.blocked_by[1])) != null:
+		lit.append(int(held.blocked_by[1]))
+	return {"moved": moved, "lit": lit, "angle": held.angle, "words": (("stopped at %+d°, where it meets %s, lit up"
+		% [roundi(held.angle), _part_words(lit[0])]) if not lit.is_empty() else "")
+		+ ("" if own.is_empty() else ("; " if not lit.is_empty() else "") + own)}
+
+
+## A joint inside [param ids]: [the part that turns, a selected part of what it
+## turns on, the joint's kind], by the joints a drag reads; [] for none.
+func _joint_inside(ids: Array) -> Array:
+	if _bodies == null:
+		return []
+	var picked: Dictionary = {}
+	for key: Variant in ids:
+		picked[int(key)] = true
+	for key: Variant in ids:
+		var body: int = int(_bodies.body_of.get(int(key), -1))
+		var link: Bodies.Link = _bodies.parent_link.get(body)
+		if link == null or _bodies.flexible.has(body):
+			continue
+		for other: int in _bodies.members.get(link.other(body), PackedInt64Array()):
+			if picked.has(other):
+				return [int(key), other, link.kind]
+	return []
+
+
+## A part named as the status line names it: "the Door 1×4×6 Frame".
+func _part_words(brick_id: int) -> String:
+	var brick: BrickWorld.Brick = world.get_brick(brick_id)
+	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null and library != null \
+		else null
+	return "the %s" % (PartWords.english(info.name) if info != null else
+		(brick.part_id if brick != null else "part"))
+
+
 ## [param ids] (the part taken first) taken hold of as a drag takes them,
 ## named [param asked] in what is said: a Grab begun, or why not.
 func held_of(ids: Array, asked: String = "") -> Variant:

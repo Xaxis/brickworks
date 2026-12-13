@@ -539,6 +539,12 @@ func ruler() -> void:
 
 ## How far one press of J swings a selection about its joint, in degrees.
 const SWING := 15.0
+## A selection on no round the Builder reads, swung on the joint a drag
+## turns it on (GrabDrag.swing_for_key): (ids, degrees) -> {moved, words, lit}.
+var swing_by_joint: Callable = Callable()
+## How many parts the Hinge tool outlines as swinging (Main._outline_swings);
+## -1 while it is not the tool.
+var swingable: int = -1
 
 
 ## Swing the selection about the hinge, clip or turntable it hangs from.
@@ -547,15 +553,41 @@ func swing(degrees: float) -> int:
 		say.call("Select what hangs from a hinge, clip or turntable first")
 		return 0
 	var count: int = builder.swing_selection(degrees)
+	var more: String = ""
+	if count == 0 and not builder.refused_lock.is_empty():
+		say.call(builder.refused_lock)
+		return 0
+	if count == 0 and not builder.refused_by.is_empty():
+		# Each cause said apart and what is in the way lit, as a slide or a
+		# turn with no room lights it: one sentence for both left the builder
+		# to guess (uxaudit14 #1).
+		_flash(builder.refused_by)
+		say.call("No room to swing it: it would hit %s, lit up — swing it the other way, or move that"
+			% builder.call("_named", builder.refused_by[0]))
+		return 0
+	if count == 0 and swing_by_joint.is_valid():
+		# On no round Joints reads: on the joint a drag turns it on (GrabDrag),
+		# as the card's Moves read it: a door lodged in its frame.
+		var done: Dictionary = swing_by_joint.call(builder.selection.keys(), degrees)
+		count = int(done.get("moved", 0))
+		var lit: PackedInt64Array = done.get("lit", PackedInt64Array())
+		if not lit.is_empty():
+			_flash(lit)
+		more = str(done.get("words", ""))
+		if count == 0 and not more.is_empty():
+			say.call(more)
+			return 0
 	if count == 0:
-		say.call(builder.refused_lock if not builder.refused_lock.is_empty()
-			else "That is not on a hinge, clip or turntable, or it would hit something")
+		say.call("That is not on a hinge, clip or turntable: select a part that hangs on one")
 		return 0
 	# A hinge's notch, felt (FeelEvents).
 	FeelEvents.fire(FeelEvents.STEP, {"swing": degrees})
 	edited.call()
 	aim_again.call()
-	say.call(Keymap.filled("Swung %s %+d° — {swing|again}, {swing_back|back}") % [_parts(count), int(degrees)])
+	# Stopped short where it met a part: that said, not the 15° asked.
+	say.call(Keymap.filled("Swung %s — {swing|again}, {swing_back|back}") % _parts(count) + " — " + more
+		if not more.is_empty() else
+		Keymap.filled("Swung %s %+d° — {swing|again}, {swing_back|back}") % [_parts(count), int(degrees)])
 	return count
 
 
@@ -1918,7 +1950,11 @@ func hint() -> String:
 			return "Rotate: click a part for its rings, again to turn it %d° (Shift-click back) · %s" % [
 				roundi(turn_step), look]
 		"hinge":
-			return "Hinge: click a part on a hinge, clip or turntable to swing it %d° · %s" % [roundi(SWING), look]
+			# What swings is outlined (Main._outline_swings), or said to be none.
+			var marked: String = "" if swingable < 0 else (" · what swings is outlined" if swingable > 0
+				else " · nothing in this model hangs on one")
+			return "Hinge: click a part on a hinge, clip or turntable to swing it %d°%s · %s" % [
+				roundi(SWING), marked, look]
 		"connect":
 			return connect_tool.hint()
 		"clone":
