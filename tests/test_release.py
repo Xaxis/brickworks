@@ -1002,6 +1002,64 @@ def test_a_setup_exe_is_never_run_on_linux(tmp_path):
     assert "wine" not in release.TOOLS and not hasattr(release, "smoke_under_wine")
 
 
+def test_a_resume_runs_again_only_the_steps_that_failed_and_writes_the_verdict_again(tmp_path):
+    # desktopback's 0.20.0: two checks failed on their tools, mended and run
+    # again; the summary must say so from desktop.sh's own run, not by hand.
+    repo = tmp_path / "repo"
+    wt = repo / ".claude" / "worktrees" / "desk-9.9.8"
+    for folder in (repo, wt):
+        folder.mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(folder)], check=True)
+    git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "the build's commit"], check=True)
+    subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "Desktop 9.9.8 of abc: the version"], check=True)
+    # Its tools: a release.py whose every check holds, and who says what it ran.
+    (wt / "tools").mkdir()
+    (wt / "tools" / "release.py").write_text("import sys\nprint('ran', *sys.argv[1:])\n")
+    out = wt / "dist" / "9.9.8"
+    out.mkdir(parents=True)
+    for name in ("linux-x86_64.AppImage", "linux-amd64.deb", "linux-x86_64.tar.xz", "macos-universal.dmg",
+                 "macos-universal.zip", "windows-x86_64-setup.exe", "windows-x86_64.zip"):
+        (out / ("Brickworks-9.9.8-" + name)).write_text("x")
+    for name in ("SHA256SUMS", "latest.json", "releases.json"):
+        (out / name).write_text("x")
+    (out / "build.json").write_text('{"files": []}')
+    logs = wt / "build" / "desk"
+    logs.mkdir(parents=True)
+    (logs / "steps").write_text("version 0 0\nbuild 0 2952\nsums 0 3\nupdate-chain 1 142\n"
+                                "smoke-AppImage 0 341\nsmoke-deb 1 319\n")
+    (out / "summary.txt").write_text("NOT READY desk-9.9.8 after 62 min: update-chain, smoke-deb failed\n")
+    env = dict(os.environ, BW_REPO=str(repo))
+
+    def run(*args):
+        done = subprocess.run(["bash", str(ROOT / "tools" / "release" / "desktop.sh"), "9.9.8", *args],
+                              cwd=repo, env=env, capture_output=True, text=True, timeout=120)
+        return done.returncode, done.stdout + done.stderr
+
+    code, said = run("--resume=smoke-deb")
+    steps = (logs / "steps").read_text().split("\n")
+    assert [s.split()[0] for s in steps if s] == ["version", "build", "sums", "update-chain", "smoke-AppImage",
+                                                   "smoke-deb"]
+    assert "smoke-deb 0 " in (logs / "steps").read_text() and "ran smoke" in (logs / "smoke-deb.log").read_text()
+    summary = (out / "summary.txt").read_text()
+    assert code == 1 and summary.splitlines()[-1].startswith("NOT READY desk-9.9.8") \
+        and "update-chain failed" in summary.splitlines()[-1], said
+    assert "resumed: smoke-deb run again by desktop.sh --resume" in summary
+    assert not (logs / "smoke-AppImage.log").exists(), "a step that held was run again"
+    # Plain --resume takes what failed: here the update chain, whose own
+    # function runs release.py previous and update_check (absent: it fails).
+    code, said = run("--resume")
+    assert "update-chain" in said and code == 1
+    assert run("--resume=build")[0] == 2 and run("--resume=nosuch")[0] == 2
+    (logs / "steps").write_text("version 0 0\nbuild 0 2952\nsmoke-deb 1 319\n")
+    code, said = run("--resume")
+    assert code == 0 and (out / "summary.txt").read_text().splitlines()[-1].startswith("READY desk-9.9.8"), said
+    assert run("--resume")[0] == 2, "nothing left to resume, said and refused"
+    # A build that did not hold is built again, never resumed.
+    (logs / "steps").write_text("version 0 0\nbuild 1 100\n")
+    assert run("--resume=sums")[0] == 2
+
+
 def test_the_nightly_never_runs_a_desktop_sh_that_installs_under_wine(tmp_path):
     # The night reads desktop.sh from the commit it builds; until desktopback
     # reached it, that one installed the Windows installer under Wine.

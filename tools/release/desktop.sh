@@ -29,6 +29,13 @@
 #       Exit 0 only when every step held. It uploads, publishes, tags and links
 #       nothing: publishing is docs/RELEASING.md's steps 4 to 7, by hand, once
 #       the owner turns desktop on (the download page says coming soon, 11-07).
+#   tools/release/desktop.sh VERSION --resume[=STEP,STEP]
+#       The build in .claude/worktrees/desk-VERSION checked again, not built
+#       again: the steps that failed (or those named, of sums, latest,
+#       releases, readback-macos, readback-windows, smoke-tar.xz,
+#       smoke-AppImage, smoke-deb, update-chain, best-reference) run with that
+#       worktree's tools, their lines in the summary replaced, and
+#       summary.txt written again, READY only when every step's last run held.
 #   tools/release/desktop.sh nightly [--ref=REF] [--plan]
 #       The same from origin/pre261 as 0.0.MDD (0.0.1206 on 6 December), a
 #       throwaway that never ships. The build moves to build/desktop-nightly/
@@ -72,7 +79,9 @@ have() { [ -n "${!1:-}" ] || grep -Eq "^(export )?$1=." "$REPO/.env" 2>/dev/null
 
 usage() { sed -n '2,/^set -u/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d' | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
-KIND='' VERSION='' REF='' SIGN='' PLAN=''
+KIND='' VERSION='' REF='' SIGN='' PLAN='' RESUME=''
+# The steps a resume may run again: what checks a build, never the build.
+CHECKS=" sums latest releases readback-macos readback-windows smoke-tar.xz smoke-AppImage smoke-deb update-chain best-reference "
 case "${1:-}" in
   ""|-h|--help|help) usage 0 ;;
   status)
@@ -130,10 +139,13 @@ for arg in "$@"; do
     --ref=*) REF=${arg#--ref=} ;;
     --sign) SIGN=1 ;;
     --plan) PLAN=1 ;;
+    --resume) RESUME=failed ;;
+    --resume=*) RESUME=${arg#--resume=} ;;
     *) die "unknown argument $arg (tools/release/desktop.sh --help)" ;;
   esac
 done
 [ "$KIND" = nightly ] && [ -n "$SIGN" ] && die "a nightly is never signed: it never ships"
+[ "$KIND" = nightly ] && [ -n "$RESUME" ] && die "a nightly is never resumed: the next night builds again"
 [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "$VERSION is not X.Y.Z (numbers only: a Mac bundle's version and Windows' four parts take nothing else)"
 
 if [ -n "$SIGN" ]; then
@@ -148,11 +160,31 @@ else
   signing="off: macOS ad-hoc (Open Anyway at first launch), Windows unsigned (SmartScreen asks once)"
 fi
 
-case "$REF" in origin/*) git -C "$REPO" fetch -q origin "${REF#origin/}" || die "could not fetch $REF" ;; esac
-SHA=$(git -C "$REPO" rev-parse --verify -q "$REF^{commit}") || die "no commit $REF"
-SHORT=${SHA:0:9}
 NAME=desk-$VERSION
 WT=$REPO/.claude/worktrees/$NAME
+VERSION_COMMIT=
+if [ -n "$RESUME" ]; then
+  # The commit the build was made from, as it made it: below its version
+  # commit, when it made one.
+  [ -s "$WT/build/desk/steps" ] && [ -d "$WT/dist/$VERSION" ] \
+    || die "no build of $VERSION to resume in $WT: tools/release/desktop.sh $VERSION builds one"
+  SHA=$(git -C "$WT" rev-parse HEAD) || die "no commit in $WT"
+  case "$(git -C "$WT" log -1 --format=%s)" in
+    "Desktop $VERSION of "*) VERSION_COMMIT=${SHA:0:9}; SHA=$(git -C "$WT" rev-parse HEAD~1) ;;
+  esac
+  REF="$NAME (resumed)"
+  if [ "$RESUME" = failed ]; then
+    RESUME=$(awk '$2 != 0 { printf "%s%s", sep, $1; sep = "," }' "$WT/build/desk/steps")
+    [ -n "$RESUME" ] || die "every step of $NAME held already: nothing to resume"
+  fi
+  for name in ${RESUME//,/ }; do
+    case "$CHECKS" in *" $name "*) ;; *) die "$name is not a step a resume runs (one of:$CHECKS)" ;; esac
+  done
+else
+  case "$REF" in origin/*) git -C "$REPO" fetch -q origin "${REF#origin/}" || die "could not fetch $REF" ;; esac
+  SHA=$(git -C "$REPO" rev-parse --verify -q "$REF^{commit}") || die "no commit $REF"
+fi
+SHORT=${SHA:0:9}
 on_main=no; git -C "$REPO" merge-base --is-ancestor "$SHA" origin/main 2>/dev/null && on_main=yes
 case "$KIND" in
   nightly) publishable="no: a nightly never ships" ;;
@@ -161,13 +193,18 @@ case "$KIND" in
 esac
 
 say "desktop: Brickworks $VERSION ($KIND) from $REF = $SHORT, on origin/main: $on_main"
-say "  1. the worktree .claude/worktrees/$NAME at $SHORT, and the version commit there if $SHORT is not $VERSION already"
-say "  2. release.py build --parallel: staged once, then linux, mac and windows each a heavy job of its own"
-say "     beside it: the worktree imported and the editor's Best of the car, the picture the package's is held to"
-say "  3. SHA256SUMS checked; latest.json signed and checked; releases.json; all beside the packages, uploaded nowhere"
-say "  4. at once: smoke tar.xz --window (Best against the editor's), AppImage, then .deb; the update chain from the"
-say "     last release's AppImage; macOS and Windows read back (the disk image; the installer's script and files)"
-say "  5. dist/$VERSION/summary.txt$([ "$KIND" = nightly ] && echo ", kept in ${NIGHTLY#$REPO/}/ (the last $KEEP) with a status line; the worktree removed")"
+if [ -n "$RESUME" ]; then
+  say "  resumed: ${RESUME//,/, } run again in ${WT#"$REPO"/} with its own tools, nothing built;"
+  say "  their lines in dist/$VERSION/summary.txt replaced and the verdict written again"
+else
+  say "  1. the worktree .claude/worktrees/$NAME at $SHORT, and the version commit there if $SHORT is not $VERSION already"
+  say "  2. release.py build --parallel: staged once, then linux, mac and windows each a heavy job of its own"
+  say "     beside it: the worktree imported and the editor's Best of the car, the picture the package's is held to"
+  say "  3. SHA256SUMS checked; latest.json signed and checked; releases.json; all beside the packages, uploaded nowhere"
+  say "  4. at once: smoke tar.xz --window (Best against the editor's), AppImage, then .deb; the update chain from the"
+  say "     last release's AppImage; macOS and Windows read back (the disk image; the installer's script and files)"
+  say "  5. dist/$VERSION/summary.txt$([ "$KIND" = nightly ] && echo ", kept in ${NIGHTLY#$REPO/}/ (the last $KEEP) with a status line; the worktree removed")"
+fi
 say "  signing: $signing"
 say "  publishable: $publishable"
 say "  nothing is uploaded, published, tagged or linked"
@@ -189,24 +226,33 @@ if [ "$KIND" = nightly ]; then
     git -C "$REPO" worktree remove --force "$old" && git -C "$REPO" branch -D -q "$(basename "$old")"
   done
 fi
-[ -e "$WT" ] && die "$WT is there already: publish that build or retire it (tools/release/retire_wt.sh $NAME), or build another version"
-if git -C "$REPO" rev-parse -q --verify "refs/heads/$NAME" >/dev/null; then
-  # A release's branch may hold a version commit that main has not taken yet.
-  [ "$KIND" = nightly ] || die "the branch $NAME is there already: merge its version commit or delete it, then build again"
-  git -C "$REPO" branch -D -q "$NAME"
+if [ -z "$RESUME" ]; then
+  [ -e "$WT" ] && die "$WT is there already: publish that build or retire it (tools/release/retire_wt.sh $NAME), resume its checks (--resume), or build another version"
+  if git -C "$REPO" rev-parse -q --verify "refs/heads/$NAME" >/dev/null; then
+    # A release's branch may hold a version commit that main has not taken yet.
+    [ "$KIND" = nightly ] || die "the branch $NAME is there already: merge its version commit or delete it, then build again"
+    git -C "$REPO" branch -D -q "$NAME"
+  fi
+  git -C "$REPO" worktree add -q -b "$NAME" "$WT" "$SHA" || die "git worktree add $WT failed"
+  CREATED=1
+  # The untracked library and keys a build reads, from the main checkout, as release_wt.sh links them.
+  for d in assets/generated vendor node_modules; do ln -sfnT "$REPO/$d" "$WT/$d"; done
+  ln -sfn "$REPO/.env" "$WT/.env"
+  ln -sfnT "$REPO/tools/web/node_modules" "$WT/tools/web/node_modules"
 fi
-git -C "$REPO" worktree add -q -b "$NAME" "$WT" "$SHA" || die "git worktree add $WT failed"
-CREATED=1
-# The untracked library and keys a build reads, from the main checkout, as release_wt.sh links them.
-for d in assets/generated vendor node_modules; do ln -sfnT "$REPO/$d" "$WT/$d"; done
-ln -sfn "$REPO/.env" "$WT/.env"
-ln -sfnT "$REPO/tools/web/node_modules" "$WT/tools/web/node_modules"
 cd "$WT" || die "no $WT"
 LOGS=$WT/build/desk
 mkdir -p "$LOGS"
 STEPS=$LOGS/steps
-: > "$STEPS"
 OUT=$WT/dist/$VERSION
+if [ -n "$RESUME" ]; then
+  # The steps run again lose their old lines; every other line stays as it ran.
+  awk -v again=",$RESUME," 'index(again, "," $1 ",") == 0' "$STEPS" > "$STEPS.kept" && mv "$STEPS.kept" "$STEPS"
+else
+  : > "$STEPS"
+fi
+# Whether step [name] runs: every step of a build, only the named ones of a resume.
+runs() { [ -z "$RESUME" ] || case ",$RESUME," in *",$1,"*) true ;; *) false ;; esac; }
 
 # step NAME CMD...: run it, its output in $LOGS/NAME.log, "NAME EXIT SECONDS" in $STEPS.
 step() {
@@ -234,8 +280,7 @@ update_chain() {
     --new "$OUT/$P-linux-x86_64.AppImage" --log="$LOGS/update-app.log"
 }
 
-VERSION_COMMIT=
-if [ "$(cat VERSION)" != "$VERSION" ]; then
+if [ -z "$RESUME" ] && [ "$(cat VERSION)" != "$VERSION" ]; then
   step version-set python3 tools/release.py version --set "$VERSION" || die "release.py version --set $VERSION failed ($LOGS/version-set.log)"
   author=$(bash tools/release/author.sh) || die "no commit author (tools/release/author.sh)"
   git -c user.name=Xaxis -c "user.email=$author" commit -q -m "Desktop $VERSION of $SHORT: the version a build needs, on a local branch that is never pushed" \
@@ -250,13 +295,20 @@ fi
 # against it and 1.000 against the editor at its own commit). The editor needs
 # this worktree imported; the build stages and imports a copy of its own.
 BEST=$LOGS/best-editor.png
-( step import bash tools/fresh_import.sh \
-    && step best-reference python3 tools/release.py best-reference --out="$BEST" ) &
-best_job=$!
+best_job=
+if runs best-reference; then
+  ( step import bash tools/fresh_import.sh \
+      && step best-reference python3 tools/release.py best-reference --out="$BEST" ) &
+  best_job=$!
+fi
 
 # -- build -------------------------------------------------------------------
 ok=1
-if step version python3 tools/release.py version; then
+if [ -n "$RESUME" ]; then
+  # A resume checks the packages there are, never ones a failed build left.
+  awk '$1 == "build" && $2 == 0 { found = 1 } END { exit !found }' "$STEPS" \
+    || die "$NAME's build itself did not hold: build again, a resume only checks"
+elif step version python3 tools/release.py version; then
   # Godot's own data for this build, with the machine's export templates in it.
   templates=${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates
   mkdir -p "$LOGS/xdg/godot"
@@ -269,40 +321,46 @@ fi
 # -- what it made, checked ----------------------------------------------------
 P=Brickworks-$VERSION
 if [ -n "$ok" ]; then
-  step sums bash -c "cd '$OUT' && sha256sum -c SHA256SUMS"
-  step latest bash -c "python3 tools/release.py latest --write && python3 tools/release.py latest --check '$OUT/latest.json'"
-  step releases python3 tools/release.py manifest --local --out="$OUT/releases.json"
+  runs sums && step sums bash -c "cd '$OUT' && sha256sum -c SHA256SUMS"
+  runs latest && step latest bash -c "python3 tools/release.py latest --write && python3 tools/release.py latest --check '$OUT/latest.json'"
+  runs releases && step releases python3 tools/release.py manifest --local --out="$OUT/releases.json"
   rb_args=(); [ -n "$SIGN" ] && rb_args=(--developer-id)
-  step readback-macos python3 tools/release.py readback "$OUT" --system=macos "${rb_args[@]}"
-  wait $best_job
+  runs readback-macos && step readback-macos python3 tools/release.py readback "$OUT" --system=macos "${rb_args[@]}"
+  [ -n "$best_job" ] && wait "$best_job"
   best_args=(); [ -s "$BEST" ] && best_args=(--best-reference="$BEST") && cp "$BEST" "$OUT/best-editor.png"
   # The smokes at once: each queues on heavy by itself, the window on the GPU too.
-  step smoke-tar.xz python3 tools/release.py smoke "$OUT/$P-linux-x86_64.tar.xz" --window "${best_args[@]}" &
-  a=$!
-  step smoke-AppImage python3 tools/release.py smoke "$OUT/$P-linux-x86_64.AppImage" &
-  b=$!
+  a='' b='' c='' d=''
+  if runs smoke-tar.xz; then
+    step smoke-tar.xz python3 tools/release.py smoke "$OUT/$P-linux-x86_64.tar.xz" --window "${best_args[@]}" &
+    a=$!
+  fi
+  if runs smoke-AppImage; then
+    step smoke-AppImage python3 tools/release.py smoke "$OUT/$P-linux-x86_64.AppImage" &
+    b=$!
+  fi
   # Nothing of Windows' runs here: its installer's own script and files, decoded.
-  step readback-windows python3 tools/release.py readback "$OUT" --system=windows "${rb_args[@]}" &
-  c=$!
+  if runs readback-windows; then
+    step readback-windows python3 tools/release.py readback "$OUT" --system=windows "${rb_args[@]}" &
+    c=$!
+  fi
   # The update chain: the copy people have now, served a signed feed of this
   # build by a test server (tools/update_check.py), finds it, refuses every
   # forgery and lands it with the model kept. A nightly's 0.0.MDD is older
   # than any release, so a nightly skips it.
-  d=
-  if [ "$KIND" = release ]; then
+  if [ "$KIND" = release ] && runs update-chain; then
     step update-chain update_chain &
     d=$!
   fi
-  wait $a $b $c $d
+  for job in $a $b $c $d; do wait "$job"; done
   # The .deb's after them: GNOME's thumbnailer must draw each model in 3 s, and
   # beside the others (a path-traced window, an installer decoded) it took
   # 3.3 to 3.7 s where alone it takes 2 (the first nightly, 12-06).
-  step smoke-deb python3 tools/release.py smoke "$OUT/$P-linux-amd64.deb"
+  runs smoke-deb && step smoke-deb python3 tools/release.py smoke "$OUT/$P-linux-amd64.deb"
   for shot in shots/release-linux.png shots/release-linux-best.png; do
     [ -f "$shot" ] && cp "$shot" "$OUT/"
   done
-else
-  wait $best_job
+elif [ -n "$best_job" ]; then
+  wait "$best_job"
 fi
 
 # -- the summary ---------------------------------------------------------------
@@ -326,6 +384,7 @@ if [ "$KIND" = nightly ]; then
 fi
 {
   say "Brickworks $VERSION, a $KIND build of $REF = $SHORT${VERSION_COMMIT:+ (version commit $VERSION_COMMIT, local)}, $(date -u +%FT%TZ)"
+  [ -n "$RESUME" ] && say "resumed: ${RESUME//,/, } run again by desktop.sh --resume; every other step as the build ran it"
   say "signing: $signing"
   say "publishable: $publishable"
   say "steps:"

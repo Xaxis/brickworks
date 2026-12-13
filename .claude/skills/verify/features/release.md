@@ -120,7 +120,11 @@ that offers each system its own build. The cycle and its cadence are
   `release.py previous [--kind=AppImage]` fetches the newest published
   release's package once (`fetch_pinned`) against web/releases.json's SHA-256.
 - `the desktop in one command`: `tools/release/desktop.sh VERSION [--ref=REF]
-  [--sign] [--plan]` builds one commit (default origin/main) in
+  [--sign] [--plan]` (or `--resume[=STEP,…]`: the build in desk-VERSION not
+  made again, its failed or named check steps, `CHECKS`, run with that
+  worktree's tools, their lines in build/desk/steps replaced, summary.txt
+  written again; refused for a failed build, a nightly, or nothing to run;
+  tests/test_release.py drives it on a made-up worktree) builds one commit (default origin/main) in
   `.claude/worktrees/desk-VERSION` with that commit's own tools: the version
   commit on the local branch `desk-VERSION` when needed (never pushed);
   `release.py build --parallel` (`build_parallel`: `build-part stage`, then

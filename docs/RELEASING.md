@@ -92,6 +92,13 @@ tools/release/desktop.sh 0.2.0             # [--ref=REF] [--sign]
 #    .claude/worktrees/desk-0.2.0: dist/0.2.0/ with the packages,
 #    SHA256SUMS, build.json, latest.json, releases.json and summary.txt,
 #    and each step's log in build/desk/.
+tools/release/desktop.sh 0.2.0 --resume      # [=STEP,STEP] a check that failed, mended, run again
+#    The build is not made again: the steps that failed (or those named)
+#    run with that worktree's tools, their lines replace the old ones, and
+#    summary.txt is written again from the tool's own runs. A build step
+#    that failed cannot be resumed. 0.20.0's update chain and .deb smoke
+#    failed on tools fixed the same day; mending them by hand left the
+#    summary NOT READY, and real_systems.sh rightly refused it.
 ```
 
 What `desktop.sh` does, in that worktree, with that commit's own tools:
