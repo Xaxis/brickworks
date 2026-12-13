@@ -987,6 +987,17 @@ func _put_on_page() -> Variant:
 	return {"part": brick.part_id, "id": brick.id, "pose": _pose_numbers(brick.transform)}
 
 
+## The one part selected, where it stands: {part, id, pose}; null for none or
+## more than one.
+func _chosen_on_page() -> Variant:
+	if _builder.selection.size() != 1:
+		return null
+	var brick: BrickWorld.Brick = _world.get_brick(int(_builder.selection.keys()[0]))
+	if brick == null:
+		return null
+	return {"part": brick.part_id, "id": brick.id, "pose": _pose_numbers(brick.transform)}
+
+
 static func _pose_numbers(at: Transform3D) -> Array:
 	var out: Array = []
 	for v: Vector3 in [at.origin, at.basis.x, at.basis.y, at.basis.z]:
@@ -1338,6 +1349,12 @@ func _tell_page_now() -> void:
 		# paints one by a swatch and undoes it).
 		"selected_colours": _selected_colours(),
 		"carrying": _builder.is_carrying(),
+		# ...and the one part selected where it stands, its part and pose,
+		# how many parts are tinted (a drag's balance marks, a refusal's
+		# red) and what the Hinge tool outlines (tools/web/cadhand_flow.mjs).
+		"chosen": _chosen_on_page(),
+		"tinted": _world.tinted_ids().size(),
+		"swings": _swing_lit.size(),
 		# ...and whether the model is drawn as a picture under the hand while
 		# it is dragged, and how many times it has been (HandFreeze).
 		"freeze": _hand_freeze.page_state() if _hand_freeze != null else {},

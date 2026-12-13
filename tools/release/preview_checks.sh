@@ -400,6 +400,12 @@ declare -A CMD=(
   [booklet_edit]="tools/web/booklet_edit_flow.mjs --url=$P/app $B --model=$R/vendor/omr/files/106-1.mpd --out=$S/${TAG}_booklet_edit_web"
   [flex_pose]="tools/web/flex_pose_flow.mjs --url=$P/app $B --out=$S/${TAG}_flex_pose_web"
   [grab]="tools/web/grab_flow.mjs --url=$P/app $B --out=$S/${TAG}_grab_web"
+  # The hand in the model on the corner shop (cadfixA, uxaudit14 #2 #3 #7 #8):
+  # a 1 x 1 tile dragged is carried and put down square; a part on its joint
+  # let go leaves nothing tinted a second after; Move's press on the selected
+  # part carries it, the view unturned; a tablet's finger drag carries the part
+  # drawn under it and puts it down where it lifts.
+  [cadhand]="tools/web/cadhand_flow.mjs --url=$P/app $B --out=$S/${TAG}_cadhand_web"
   # The grab crane opened while every part fetched fails twice first (cut,
   # 503: Playwright's route), all 29 down; a part no pack carries answered
   # 404, asked once and said once in the status bar (PartLibrary.RETRY_AFTER).

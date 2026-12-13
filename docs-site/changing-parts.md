@@ -55,7 +55,7 @@ ui:a dragged part carries what rests on it
 
 ![The red car with one brick selected and the Rotate tool's three rings round it, one for each way it can turn.](/docs/img/building-rotate.webp "The Rotate tool: drag a ring to turn the selection, in the toolbar's turn step.")
 
-The **Move**, **Turn** and **Hinge** tools down the model's left work with the mouse or a finger. With **Rotate**, a click on a part puts three rings on it; with **Move**, three arrows. Drag a ring to turn the selection, or an arrow to slide it. **Hinge** swings a part on its hinge, clip or turntable.
+The **Move**, **Turn** and **Hinge** tools down the model's left work with the mouse or a finger. With **Rotate**, a click on a part puts three rings on it; with **Move**, three arrows. Drag a ring to turn the selection, or an arrow to slide it. With **Move**, a drag on the selected part itself carries it where you let go, as with **Select**; a drag on empty space still turns the view. **Hinge** swings a part on its hinge, clip or turntable.
 
 ![The red car with one brick selected and the Move tool's three arrows on it, red, green and blue.](/docs/img/building-move.webp "The Move tool: drag an arrow to slide the selection along it.")
 
