@@ -1912,8 +1912,8 @@ Whether what you built is still there tomorrow, and still means the same thing.
 - `save as a studio model` (`src/ui/exports.gd` `studio_io`, `StudioIo.pack`):
   File, Export → BrickLink Studio model (.io) writes `<name>.io`, named as Save as
   names it, case and spaces kept ("Kingfisher Lock, my version.io", never
-  "kingfisher_lock,_my_version.io": uxaudit14 #10, cadfixb_probe, io_flow's renamed
-  export), as is File, Export → LDraw model (`ModelBar.export_now`) (downloaded in
+  "kingfisher_lock,_my_version.io": uxaudit14 #10, cadfixb_probe, io_flow's "Bay
+  2025.io"), as is File, Export → LDraw model (`ModelBar.export_now`) (downloaded in
   a browser, where the person chooses on the desktop: `SaveTo`): `model.ldr` (the model's LDraw with
   its build order, CRLF), `.info` (`total_parts`, and the version of the older
   Studio read, 2.2.1), `errorPartList.err` and an 800 x 600 thumbnail drawn by
