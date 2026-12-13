@@ -3851,6 +3851,27 @@ file opened in the app (`open_model` then `check_design`) says "One piece" and "
 of each beside the reference photograph (bench/results/techlib-2026-12-10/): a module that reads plain or toy-like
 is not done.
 
+The part vocabulary (partvocab, 12-13): `tools/designlib/vocab.py` counts a model's different shapes by family
+(SNOT brackets, jumpers, clips, bars, curved slopes, arches, panels, Technic, utensils, printed, ...) as
+check_design counts shapes, and `compare` sets it beside real buildings and scenes of the same size (OMR files
+and Rebrickable inventories of Modular Buildings, Ideas, Icons): the families it is short in and the parts most of
+them use that it never places. `tools/designlib/detail.py` places those families (17 helpers: rubble masonry with
+side-stud stones, bracket bands, dressed windows, sliding screens, clip-and-bar rails, jumper decks, round-part
+lanterns, a turntable, foliage, stepping stones, rounded rims, a koi pond, a torii, an interior shelf, a wash
+corner, a Technic bamboo spout, a hipped shrine), each pair of parts seated by the offset official sets use (`put`), each built facing
++z and `turned` for the other faces; `detail.py OUT` writes one demo each. `src/dev/roof_audit.gd`'s JSON keeps
+Tested's whole list (`tested.whole_all`), not only the line its `whole_why` fits.
+
+```sh
+python3 tools/minitest.py tests/test_designlib_detail.py   # clean, deterministic, each helper places its families
+python3 tools/designlib/detail.py $OUT                     # one .ldr per helper, problems listed
+heavy godot --headless --path . --script src/dev/roof_audit.gd -- --gate --json=$OUT/audit.json $OUT/*.ldr
+python3 tools/designlib/vocab.py compare MODEL.ldr --scenes   # its shapes by family against real scenes
+```
+
+Proves it when: the tests pass, every demo `AUDIT PASS`, and `vocab.py compare` on a file prints the 26 scene sets
+of 1,500-2,500 parts (median 224 shapes) with the file's family counts beside theirs.
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with

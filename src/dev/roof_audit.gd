@@ -990,8 +990,11 @@ func _tested(bricks: Array) -> Dictionary:
 	var tests: Dictionary = found.get("tests", {})
 	var stands: Dictionary = tests.get("stands", {})
 	var whole: Dictionary = tests.get("whole", {})
+	# whole_why names what fits in a line ("and 6 pairs more"); the JSON keeps every pair and piece, so a
+	# generator can be fixed in one round (partvocab, 12-13)
 	return {"stands": bool(stands.get("ok", true)), "stands_why": str(stands.get("why", "")),
-		"whole": bool(whole.get("ok", true)), "whole_why": str(whole.get("why", ""))}
+		"whole": bool(whole.get("ok", true)), "whole_why": str(whole.get("why", "")),
+		"whole_all": Array(Tested.said_all.get("whole", []))}
 
 
 func _fault(kind: String, i: int, other: int, bricks: Array, measure: float, said: String) -> Dictionary:

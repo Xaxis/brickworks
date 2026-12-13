@@ -516,3 +516,47 @@ it) from the flattened file; the reference renders and sheets are in bench/resul
   ("a picture frame"); one even ring of round tiles in two tones over a dark brown rim ("a display border"). 21325's
   own edge has 19 dark tan round tiles, but its ground is a raised, irregular mound; on a flat rectangle the same
   ring reads as a frame.
+
+## The part vocabulary (`vocab.py`, `detail.py`; partvocab, 2026-12-13)
+
+ideas20's Monkey Onsen, 2,334 parts, used 70 different shapes; real buildings and scenes of 1,500-2,500 parts
+(Modular Buildings, LEGO Ideas, Icons: 26 sets, OMR files and Rebrickable inventories) use a median of 224, and
+blind judges ranked it 7/6/8 of 8 for "rougher", "simpler", "generic". `vocab.py compare FILE.ldr --scenes` says
+which families a model is short in against those sets and which parts most of them use that it never places;
+`vocab.py model FILE.ldr` counts a model's shapes by family as check_design does (figures' bodies and stickers
+out). Onsen v4 against the median scene set (shapes): round 6 / 20.5, Technic 0 / 13.5, utensils 0 / 13, modified
+plates 0 / 10.5, clips 0 / 8, bars 1 / 8, printed 1 / 8, arches 0 / 7, brackets 0 / 6, rails and handles 0 / 5,
+jumpers 1 / 5, curved slopes 0 / 4.5, panels 0 / 4, containers 2 / 4, inverted slopes 0 / 2.5.
+
+`detail.py` places those families. Every pair of parts that sit in each other is placed by the offset official
+sets use (`put`: the second part's LDraw position and matrix in the first's frame, read from vendor/omr/files with
+bench/results/partvocab-2026-12-13/tools/pairs.py), never by box: a tile on a bracket's upright (0, -2, -22), a 1 x 1
+on a headlight brick's recessed stud (0, 10, -14; a cheese slope's foot at -6), a pin in a Technic brick's hole, a
+pin joiner over it, a half pin in the joiner's far end, a bar in a clip (a 4L bar from 10 LDU behind one clip's bore
+to the next, 60 LDU on), a pane in its frame, drawers in a cupboard. Each helper is built facing +z; `turned` lays
+one facing another way (the low corner of its lattice parts only). Demos (`detail.py OUTDIR`), each AUDIT PASS:
+masonry (rubble with stones on side studs), band (brackets with grille, plain and round tiles), window (2 x 2, 2 x 3
+under an arch, round with a lattice, a casement with both panes), screen (sliding screens), railing (bars in clips),
+deck (boards half a stud over on jumpers), lantern (round parts; on a turntable), foliage, stones, rim (with a koi
+pond), gate (a torii), shelf (cubbies, cupboard, cups), spout (a Technic bamboo pipe), shrine (a hipped roof of
+convex corners), wash (a crate, a bowl, a bottle), turned.
+
+What the audit taught (each a fault in a first try):
+- A door-rail plate's (32028) lip hangs 4 LDU below its plate in front of the course under it: lay it on a wall,
+  never on a base plate with studs in front (10185 lays it over its windows and panels).
+- A container box's floor (4345b) takes one stud in its middle: stand it on a 2 x 2 jumper (87580), whose single
+  stud also lifts it a plate so the door's foot (4 LDU below the box) clears the studs in front.
+- Side-stud stones stand 4 LDU over the ground at a plinth's first course and up to 12 LDU proud: the ground next
+  to such a wall must be bare studs (no tiles), and nothing else stands in the row in front at that height.
+- Two bars in one clip run into each other (7.9 LDU): one bar a clip; sections of two posts.
+- A 2 x 2 bucket (48245) reaches 6 LDU past its 2 x 2, a mixing bowl (97791) 5 past its cell across: each needs a
+  clear cell round it. The minifig lantern (37776) is not held on a stud; a bucket's handle (95344) seated as
+  10251 seats it is held by nothing in the app's joints.
+- A cup's handle reaches 24 LDU behind it: turn cups toward the room (180 degrees).
+- Leaves reach past their cells (32607 17 LDU toward +x and +z at 0 degrees; 33291's tabs 2): turn them off the
+  earth, a plate up, or a cell clear.
+- A 1 x 2 - 1 x 2 bracket's (99780) upright stands 4 LDU in front of its row and 12 over its plate: the course over
+  it is full width (10233 tiles straight onto the bracket's studs).
+
+Rebuilt with them (bench/results/partvocab-2026-12-13/build/gen5.py: v4's bathhouse and the middle pool's
+front-right corner, the rest unchanged): see that folder's FINDINGS.txt for the counts, the audit and the rank.
