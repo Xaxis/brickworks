@@ -10805,6 +10805,27 @@ PROBE_SIZE=390x844 tools/probe.sh first_build_probe -- --village --pictures=@out
 
 (i'') passes: published by link to the account, placed, the card saying "no. 7"
 and "founding builder no. 3", See it in the village opening `/village?house=7`.
+sharer_probe (c) at 1280 and 390 checks the end card leaves where Save stood
+clear: at a desk the card stands so no answer covers it
+(`FirstBuild.Callout.clear_of`); on a phone the answer there takes no press
+from the pointer still on it (`FirstBuild._lingering`).
+
+The real sign-in path, in a person's browser, behind a relay of the export
+that writes to the live database (needs `village.sql` and `founders.sql` on
+production; a throwaway account, erased with everything of it at the end and
+read back, read-only; the relay serves `/village` as deploy.sh routes it):
+
+```sh
+set -a; . ./.env; set +a
+node tools/web/relay_server.mjs PORT --static=build/web --live-db &
+heavy bash tools/release/live_db.sh WHO node tools/web/first_build_flow.mjs --url=http://127.0.0.1:PORT \
+  --sizes=none --to-end --village --end-size=1280x800:dark --out=shots/village_real   # and 390x844:light
+```
+
+It passes when it ends "0 FAIL": Put it in the village pressed signed out, the
+door, the address and the minted code typed, the card saying "no. N" with See
+it in the village, `/village?house=N&tests=1` ringed with its card lit, and the
+throwaway erased with no account, model, file or house left.
 The pure parts (layout, refusals, ring, the founder's award) are
 `tests/test_village.py`; the SQL dry-runs with `tools/apply_sql.mjs
 supabase/village.sql --dry` and `supabase/founders.sql --dry`. On a checkout

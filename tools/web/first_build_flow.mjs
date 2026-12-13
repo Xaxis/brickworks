@@ -16,6 +16,14 @@
 //   ... --to-end --end-size=1024x768:light --lang=de   uxaudit11's German sharer: the house named in German, the
 //                                              keep's pause waited on the Save card, which only its own Save turns;
 //                                              Share it keeps the house saved, Copy link the panel's primary
+//   ... --to-end --village --end-size=390x844:light   the village's real sign-in path (village2), behind a relay
+//                                              started --live-db: on the end card Put it in the village, signed
+//                                              out; the door asks for the account; a throwaway's address and its
+//                                              code typed (the code minted as every flow's, sent nowhere); the card
+//                                              says "no. N"; /village?house=N&tests=1 rings the house (a check's
+//                                              account lives in the test village). The account is erased at the end,
+//                                              with everything of it, as Delete account erases one (api/_erase.js),
+//                                              and nothing of it left is read back, read-only
 //
 // At each size, in a browser of its own with nothing kept:
 //   1. the welcome's first door: the card says "Part 1 of 8", its glow drawn on the plate;
@@ -37,6 +45,7 @@
 // Exits 1 on any FAIL.
 import { caughtUp, clickStill, framesDrawn, launch } from "./browser.mjs";
 import { takenDownAtEnd } from "./take_down.mjs";
+import { mintCode, ownAccount } from "./session.mjs";
 import { mkdirSync } from "node:fs";
 import { cpus, loadavg } from "node:os";
 import path from "node:path";
@@ -51,7 +60,8 @@ const out = path.resolve(String(args.out || "shots/first_build"));
 mkdirSync(out, { recursive: true });
 const bypass = String(args.bypass || process.env.BW_BYPASS || "");
 const headers = bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
-const SIZES = String(args.sizes || "1024x768:light,1440x900:dark").split(",");
+// --sizes=none: no first-visit walks, only what --to-end asks (village2's --village runs).
+const SIZES = args.sizes === "none" ? [] : String(args.sizes || "1024x768:light,1440x900:dark").split(",");
 const PARTS = Math.max(1, Math.min(6, Number(args.parts || 2)));
 // --skip-at=N: Skip pressed at part N, the parts before it put down first (uxaudit9's stranger pressed it at
 // part 1, nothing down yet); by default after the --parts put down.
@@ -131,9 +141,17 @@ async function ready(v, k) {
   const g = await v.guide();
   const roof = (g.step || k) > 4;
   const want = (v.lang ? roof : /Slope/i.test(g.words || "")) ? "3039" : "3001";
+  // On a phone (village2) what the card rings there (FirstBuild._target): Parts on the bar until its sheet is up,
+  // then the tile; the colour in the part's own row or the sheet's list, else Colour.
+  const phone = Boolean((await v.controls()).phone_parts);
   for (let tries = 0; tries < 4; tries++) {
     const now = await v.guide();
-    if ((!v.lang && !/Parts|tile/i.test(now.words || "")) || now.lesson !== "pick") break;
+    if ((!v.lang && !phone && !/Parts|tile/i.test(now.words || "")) || now.lesson !== "pick") break;
+    const named = await v.controls();
+    if (phone && !named[`parts_tile_${want}`] && !named.phone_sheet_parts) {
+      await v.press("phone_parts", 10);
+      await v.until(v.controls, (c) => c[`parts_tile_${want}`], 10);
+    }
     await v.press(`parts_tile_${want}`, 10);
     await v.until(v.guide, (s) => s.lesson !== "pick", 6);
   }
@@ -141,7 +159,14 @@ async function ready(v, k) {
     const now = await v.guide();
     if (now.lesson !== "colour") break;
     const red = v.lang ? (now.step || k) > 4 : /red/i.test(now.words || "");
-    await v.press(red ? "parts_hand_colour4" : "parts_hand_colour15", 10);
+    if (phone) {
+      const code = red ? 4 : 15;
+      const named = await v.controls();
+      const own = named[`phone_part_colour_${code}`];
+      const listed = named[`phone_swatch_${code}`];
+      const pick = own && (!listed || own.y <= listed.y) ? `phone_part_colour_${code}` : listed ? `phone_swatch_${code}` : "phone_colour";
+      await v.press(pick, 10);
+    } else await v.press(red ? "parts_hand_colour4" : "parts_hand_colour15", 10);
     await v.until(v.guide, (s) => s.lesson !== "colour", 6);
   }
   // Turned as the card asks, a press of R at a time (part 3 lies across): the hand put down unturned there was
@@ -152,7 +177,8 @@ async function ready(v, k) {
   for (let tries = 0; tries < 4; tries++) {
     const now = await v.guide();
     if (now.lesson !== "turn") break;
-    await v.page.keyboard.press("r");
+    if (phone) await v.press("phone_turn", 10);
+    else await v.page.keyboard.press("r");
     await v.until(v.guide, (s) => s.lesson !== "turn" || (s.hand || {}).turns_left !== (now.hand || {}).turns_left, 30);
   }
   return v.guide();
@@ -330,6 +356,122 @@ for (const spec of SIZES) {
   await v.context.close().catch(() => {});
 }
 
+// --village (village2): the run's throwaway account's address, erased with everything of it at the end.
+let throwaway = "";
+
+// On the end card, signed out: Put it in the village; the door asks for the account; the address and the code
+// typed; the house goes up to the account and onto the next plot in the same press, the card saying "no. N" with
+// See it in the village; /village?house=N&tests=1 (a check's account lives in the test village) rings it and lights
+// its card. Never throws: the account is erased at the end whatever happened here.
+async function intoTheVillage(v) {
+  try {
+    // The answers take no press in their first moment (FirstBuild.ANSWERS_SETTLE_MS).
+    await v.page.waitForTimeout(1200);
+    check("village: Put it in the village pressed on the end card", await v.press("first_build_village", 10));
+    const door = await v.until(v.controls, (c) => c.signin_email, 60);
+    await v.shot("village_door");
+    if (!check("village: signed out, the door asks for the account", Boolean(door))) return;
+    throwaway = await ownAccount();
+    await v.press("signin_email");
+    await v.page.keyboard.press("Control+A");
+    await v.page.keyboard.type(throwaway, { delay: 10 });
+    await v.press("signin_send");
+    const boxes = await v.until(v.controls, (c) => c.signin_code, 120);
+    if (!check("village: Email me a code: the form asks for the code", Boolean(boxes))) return;
+    const code = await mintCode(throwaway);
+    await v.press("signin_code");
+    await v.page.keyboard.type(code, { delay: 30 });
+    // A new account is asked its age once, in the sign-in screen (account_flow): answered 13 or over, as a person
+    // answers it, a pause before each press while it lays itself out.
+    // Asked (after the sign-in, while the card already says it is putting the house in), or the house already in.
+    const asked = await v.until(async () => ({ c: await v.controls(), g: await v.guide() }),
+      (s) => s.c.age_go || /no\. \d+/.test(s.g.words || ""), 60);
+    if (asked?.c?.age_go) {
+      await v.shot("village_age");
+      await v.page.waitForTimeout(1500);
+      await v.press("age_month_3", 10);
+      await v.press("age_year", 10);
+      await v.page.keyboard.type(String(new Date().getUTCFullYear() - 30));
+      await v.page.waitForTimeout(1500);
+      await v.press("age_go", 10);
+    }
+    // In, published and placed: the card's words say the plot, See it in the village beside them; or why not.
+    const said = await v.until(async () => ({ g: await v.guide(), c: await v.controls() }),
+      (s) => (/no\. \d+/.test(s.g.words || "") && s.c.first_build_see_village)
+        || (s.c.first_build_village && !/…/.test(s.g.words || "") && !s.c.signin_email && /village/i.test(s.g.words || "")
+          && !/^Saved as yours/.test(s.g.words || "")), 240);
+    await v.shot("village_in");
+    const words = String(said?.g?.words || (await v.guide()).words || "");
+    const plot = Number((/no\. (\d+)/.exec(words) || [])[1] || 0);
+    if (!check(`village: signed in, the house is in: the card says "${words}", See it in the village beside it`,
+      plot > 0 && Boolean(said?.c?.first_build_see_village))) return;
+    // The village's page, as See it in the village opens it, in the test village where a check's house lives.
+    const page = await v.context.newPage();
+    await page.goto(`${site}/village?house=${plot}&tests=1`, { waitUntil: "load", timeout: 120000 });
+    await page.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
+    const seen = await page.evaluate(async () => {
+      const img = document.querySelector(".village-view img");
+      if (img && !img.complete) await new Promise((done) => { img.onload = done; img.onerror = done; });
+      let ring = -1;
+      if (img && img.naturalWidth) {
+        const pen = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight }).getContext("2d");
+        pen.drawImage(img, 0, 0);
+        const { data } = pen.getImageData(0, 0, img.naturalWidth, img.naturalHeight);
+        ring = 0;
+        // The ring's yellow (api/_village.js ring), as village_flow counts it.
+        for (let k = 0; k < data.length; k += 4) if (data[k] > 230 && data[k + 1] > 180 && data[k + 1] < 230 && data[k + 2] < 70) ring += 1;
+      }
+      return { src: img?.getAttribute("src") || "", ring, lit: document.querySelector(".house.lit")?.dataset.plot || "",
+        said: document.querySelector(".village-ringed")?.textContent || "" };
+    });
+    await page.screenshot({ path: path.join(out, `village_page_${END_W}_house_${plot}.png`), fullPage: false }).catch(() => {});
+    check(`village: /village?house=${plot} rings the house: its picture ${seen.src}, ${seen.ring} ring pixels, its card lit `
+      + `(${seen.lit}), "${seen.said}"`, seen.ring > 500 && seen.lit === String(plot) && seen.src.includes(`/village/${plot}.png`));
+    await page.close().catch(() => {});
+  } catch (trouble) {
+    check(`village: the run went on to its end (${String(trouble?.message || trouble).slice(0, 200)})`, false);
+  }
+}
+
+// The throwaway account erased as Delete account erases one (api/_erase.js: its models' files, then the account and
+// every row that names it), then read back, read-only: no account, no model, no house, no file of its models left.
+async function eraseThrowaway(email) {
+  const base = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const secret = String(process.env.SUPABASE_SECRET_KEY || "");
+  const h = { apikey: secret, authorization: `Bearer ${secret}`, "content-type": "application/json" };
+  const find = async () => {
+    for (let n = 1; ; n++) {
+      const users = (await (await fetch(`${base}/auth/v1/admin/users?page=${n}&per_page=1000`, { headers: h })).json()).users || [];
+      const one = users.find((u) => String(u.email || "").toLowerCase() === email.toLowerCase());
+      if (one || users.length < 1000) return one || null;
+    }
+  };
+  try {
+    const user = await find();
+    if (!user) return check(`village: the throwaway account is gone (${email})`, true);
+    const models = (await (await fetch(`${base}/rest/v1/shared_models?owner=eq.${user.id}&select=id`, { headers: h })).json())
+      .map((one) => one.id);
+    const { erase } = await import("../../api/_erase.js");
+    const erased = await erase(user.id);
+    const left = { account: Boolean(await find()), models: 0, files: 0, houses: 0 };
+    for (const id of models) {
+      left.models += ((await (await fetch(`${base}/rest/v1/shared_models?id=eq.${id}&select=id`, { headers: h })).json()) || []).length;
+      for (const bucket of ["shared-models", "shared-thumbs"]) {
+        const listed = await fetch(`${base}/storage/v1/object/list/${bucket}`, { method: "POST", headers: h,
+          body: JSON.stringify({ prefix: "", search: id, limit: 100, offset: 0 }) });
+        if (listed.ok) left.files += (await listed.json()).filter((f) => f.id !== null && String(f.name).startsWith(`${id}.`)).length;
+      }
+    }
+    const houses = await fetch(`${base}/rest/v1/village_houses?account=eq.${user.id}&select=plot`, { headers: h });
+    left.houses = houses.ok ? (await houses.json()).length : `unread (${houses.status})`;
+    check(`village: the throwaway erased (${erased?.status}), and nothing of it is left: ${JSON.stringify(left)} `
+      + `(its models were ${JSON.stringify(models)})`,
+      !left.account && left.models === 0 && left.files === 0 && (left.houses === 0 || houses.status === 404));
+  } catch (trouble) {
+    check(`village: the throwaway erased (${String(trouble?.message || trouble).slice(0, 200)}; ${email})`, false);
+  }
+}
+
 // --to-end (uxaudit10 #1): the whole guided house at 1440 dark, every lesson done as its card asks (the tile, the
 // colour, R to turn, Ctrl+Z, the part put back), to its last card: Save. That card is where a stranger's first
 // house is kept or not (in 28 days to 12-10: 17 put a part down, 1 saved), and it asked them to "click the dot
@@ -352,11 +494,14 @@ if (args["to-end"]) {
     let g = await v.guide();
     for (let tries = 0; tries < 60 && Date.now() - began < 480000 && g.step > 0 && g.lesson !== "save"; tries++) {
       if (g.lesson === "pick" || g.lesson === "colour") g = await ready(v, g.step);
+      // On a phone its own Turn and Undo, as the card rings them (village2).
       else if (g.lesson === "turn") {
-        await v.page.keyboard.press("r");
+        if ((await v.controls()).phone_turn) await v.press("phone_turn", 10);
+        else await v.page.keyboard.press("r");
         await v.until(v.guide, (s) => s.lesson !== "turn", 4);
       } else if (g.lesson === "undo") {
-        await v.page.keyboard.press("Control+z");
+        if ((await v.controls()).phone_undo) await v.press("phone_undo", 10);
+        else await v.page.keyboard.press("Control+z");
         await v.until(v.guide, (s) => s.lesson !== "undo", 6);
       } else if (g.glow && g.glow.w > 0) {
         const b0 = (await v.state()).bricks || 0;
@@ -387,10 +532,11 @@ if (args["to-end"]) {
       await v.shot("end_card");
       const kept = String(await v.page.evaluate(() => (window.brickworksShare || {}).title || "").catch(() => ""));
       check(`end: the house kept by its name ("${kept}")`, kept === HOUSE || kept.startsWith(`${HOUSE} `));
+      if (end && args.village) await intoTheVillage(v);
       // Signed out, Share it makes an unlisted link at once (uxfixW, uxaudit10's eleventh line): the share
       // panel shows it with Copy link within 10 s, and asks for no account. Needs a deployment or relay with
       // supabase/unlisted_links.sql (relay_server.mjs --hold=unlisted_links,unlisted_shares).
-      if (end) {
+      else if (end) {
         const panel = () => v.page.evaluate(() => (window.brickworksShare || {}).panel || {}).catch(() => ({}));
         // Timed from the click itself: the pointer is brought over Share it first, as a person's is.
         const at = (await v.controls()).first_build_share;
@@ -438,5 +584,6 @@ if (args["to-end"]) {
 
 await browser.close().catch(() => {});
 await links.done();
+if (throwaway) await eraseThrowaway(throwaway);
 console.log(`\nfirst_build_flow: ${failed ? `${failed} FAIL` : "0 FAIL"} (pictures in ${out})`);
 process.exit(failed ? 1 : 0);
