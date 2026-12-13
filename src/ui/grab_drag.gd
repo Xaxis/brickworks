@@ -653,7 +653,10 @@ func _keep(held: Grab, cells: Dictionary = {}) -> String:
 			words += ". " + _capital(_standing_words(last_report, fell.has("why_not")))
 			if fell.has("why_not"):
 				words += ". " + str(fell["why_not"])
-			_show(last_report, false)
+		# The balance marks go with the button: the words say how it stands.
+		# Drawn again here they stayed over the model, its footprint washed
+		# see-through green, until the next edit (uxaudit14 #7).
+		_clear_marks()
 		clock = Time.get_ticks_usec()
 		edited.call()
 		keep_took["edited"] = (Time.get_ticks_usec() - clock) / 1000
@@ -824,6 +827,7 @@ func _land(timing: Dictionary, depth: int, words: String) -> bool:
 ## A swing after a landing, over: kept in the drag's step, and said.
 func _keep_landing(held: Grab, why: String) -> void:
 	world.set_drawn({})
+	_clear_marks()
 	held.commit("swung %s as it landed" % held.said)
 	builder.fold_since(held.landing_depth)
 	var swung: String = why if not why.is_empty() else held.swing.words()
