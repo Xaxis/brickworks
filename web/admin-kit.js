@@ -40,6 +40,11 @@ const ON = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short",
 const AT_TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 export const when = (iso) => (iso ? AT.format(new Date(iso)) : "—");
 export const day = (iso) => (iso ? ON.format(new Date(iso)) : "");
+const ON_DATE = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+/// A calendar day ("2026-12-14", a challenge's last day) as that day,
+/// wherever the console is read: day() of its midnight in UTC said the day
+/// before west of Greenwich.
+export const dateOn = (date) => (/^\d{4}-\d{2}-\d{2}/.test(String(date || "")) ? ON_DATE.format(new Date(`${String(date).slice(0, 10)}T12:00:00Z`)) : "");
 export const clock = (iso) => (iso ? AT_TIME.format(new Date(iso)) : "");
 
 /// A table's cell of when [iso] was: the day, and the time under it, so a

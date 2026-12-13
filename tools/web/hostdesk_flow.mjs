@@ -178,7 +178,10 @@ try {
       const pickNeed = await until(page, () => [...document.querySelectorAll("#needs a")].some((a) => a.getAttribute("href") === "#challenges/pick"));
       const pickSaid = await page.evaluate(() => [...document.querySelectorAll("#needs a")].find((a) => a.getAttribute("href") === "#challenges/pick")
         ?.textContent.replace(/\s+/g, " ").trim() || "");
-      check(pickNeed && /^3\s*The week's pick: entries wait for your note, “Tiny workshop” ends /.test(pickSaid), `Needs you now: "${pickSaid}"`);
+      // Its last day as that day (tomorrow, in UTC), never the day before west of Greenwich.
+      const lastDay = new Date(Date.now() + 864e5).getUTCDate();
+      check(pickNeed && /^3\s*The week's pick: entries wait for your note, “Tiny workshop” ends /.test(pickSaid)
+        && new RegExp(`ends \\D*${lastDay}\\b`).test(pickSaid), `Needs you now: "${pickSaid}" (its last day the ${lastDay}th)`);
       await page.locator('#needs a[href="#challenges/pick"]').click();
       check(await until(page, () => document.querySelectorAll("#week-pick-entries .pick-entry").length === 3), "the pick's form lists the week's three entries");
       const form = await page.evaluate(() => {
