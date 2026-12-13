@@ -10,8 +10,9 @@
 // controls are, window.brickworksControls, and what it is showing,
 // window.brickworksShare):
 //
-//   1. The owner, signed in (a throwaway account), with the example model
-//      on the baseplate, presses Share, names it, ticks Show who made it,
+//   1. The owner, signed in (a throwaway account), opens /app as a person
+//      does: Welcome back over a bare baseplate, its Open… and the Car's
+//      card among the examples, on the baseplate; then Share, names it, ticks Show who made it,
 //      says a little about it and tags it (its kind guessed from its name,
 //      its licence CC BY unless changed), ticks List it in the gallery, and
 //      Publish: a link, /m/<id>, and its card on /gallery, ahead of every
@@ -54,7 +55,8 @@
 //   node tools/web/share_flow.mjs --signed-out --url=http://127.0.0.1:PORT/app --links-owner=<links> \
 //     --master=<master> --out=DIR
 //
-//   a. a browser that never signed in, the example on the baseplate: the top
+//   a. a browser that never signed in at /app: the first visit's Welcome,
+//      its Open a file door and the Car among the examples; the top
 //      bar's Share gives a link /m/<id> within 10 s, with Copy link, the
 //      panel's first line "A link anyone with it can open. Not listed
 //      anywhere.", "List it in the gallery: sign in" under the link, and
@@ -80,7 +82,7 @@
 // Pictures u1_shared.png, u2_page.png, u3_admin.png, u4_adopted.png,
 // u5_taken_down.png; the throwaways deleted at the end (the links' account
 // with every test link it holds).
-import { allPictures, clickStill, launch } from "./browser.mjs";
+import { allPictures, answerStart, clickStill, launch } from "./browser.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { placed } from "./gallery_order.mjs";
 import { pictureThemes } from "./picture_themes.mjs";
@@ -119,7 +121,20 @@ const rand = randomBytes(4).toString("hex");
 const owner = `delivered+bw-share-owner-${rand}@resend.dev`;
 const copier = `delivered+bw-share-copier-${rand}@resend.dev`;
 
-const browser = await launch({ quiet: true, signedOut: true });
+// A person's browser at a plain /app (personflows, 12-12): the start a
+// person meets, a first visit's Welcome signed out and Welcome back signed
+// in, each over a bare baseplate, answered as a person answers it: its Open
+// door and the Car's card among the examples (browser.mjs answerStart), the
+// model then shared.
+const browser = await launch({ signedOut: true });
+
+/// The start met at /app and answered with an example: which start, said and
+/// checked ([want] "welcome" or "back"), and its parts waited for.
+async function exampleFromStart(page, want, who, act = null) {
+  const start = await answerStart(page, "example", { act, example: "Car" });
+  check(`${who}: met ${want === "back" ? "Welcome back" : "the first visit's Welcome"} at /app and opened an example `
+    + `from its Open door (met "${start.met}", ${start.example || "no example"})`, start.met === want && start.done);
+}
 // And never Vercel's preview toolbar, which it puts in a page for a browser
 // that says it is a person's (the visitor here does) and which the site's
 // own policy rightly refuses; it is never on the real site.
@@ -263,6 +278,7 @@ if (args["signed-out"]) {
     const page = await made.newPage();
     listen(page, "stranger");
     await page.goto(appUrl, { waitUntil: "domcontentloaded", timeout: 180000 });
+    await exampleFromStart(page, "welcome", "a. the stranger");
     await until(page, () => (window.brickworksState || {}).bricks > 0, "a model on the baseplate", 300);
     await page.waitForTimeout(Number(args.load || 15000));
     const signedOut = await page.evaluate(() => (window.brickworksAccount || {}).state || "");
@@ -325,6 +341,7 @@ if (args["signed-out"]) {
     listen(phone, "phone");
     try {
       await phone.goto(appUrl, { waitUntil: "domcontentloaded", timeout: 180000 });
+      await exampleFromStart(phone, "welcome", "a2. the stranger on a phone", (at) => phone.touchscreen.tap(at.x, at.y));
       await until(phone, () => (window.brickworksState || {}).bricks > 0, "a model on the phone's baseplate", 300);
       await phone.waitForTimeout(Number(args.load || 15000));
       const tapAt = async (name, seconds = 60) => {
@@ -532,6 +549,23 @@ if (args["signed-out"]) {
   } finally {
     check(`no script errors or refused requests (${errors.length})`, errors.length === 0);
     for (const e of errors.slice(0, 8)) console.log(`        ${e}`);
+    // Every link the run made, taken down whether it got this far or not: the links' account holds each one
+    // (and the adopter the one it adopted), published until its owner unpublishes it.
+    let down = 0;
+    for (const [who, made] of [[linksOwner, true], [adopter, madeAdopter]]) {
+      if (!made) continue;
+      const { access_token: t } = await mintSession(who).catch(() => ({}));
+      if (!t) continue;
+      const mine = await (await fetch(`${site}/api/share?op=mine`, { headers: { ...headers, authorization: `Bearer ${t}` } })
+        .catch(() => null))?.json().catch(() => ({})) || {};
+      for (const one of mine.shared || []) {
+        if (!one.published) continue;
+        await fetch(`${site}/api/share?op=unpublish&id=${one.id}`, { method: "POST",
+          headers: { ...headers, authorization: `Bearer ${t}`, "content-type": "application/json" }, body: "{}" }).catch(() => {});
+        down += 1;
+      }
+    }
+    console.log(`  --    the run's links still up at its end, taken down: ${down}`);
     const gone = await Promise.all([deleteAccount(linksOwner), madeAdopter ? deleteAccount(adopter) : true,
       deleteAccount(master), madeOther ? deleteAccount(other) : true]);
     check(`the run's throwaways deleted (links' account, adopter, console owner, the other browser's: ${gone.join(", ")})`,
@@ -564,6 +598,7 @@ try {
   await ownerPage.goto(appUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
   await until(ownerPage, () => (window.brickworksAccount || {}).state === "signed_in",
     "the owner signed in");
+  await exampleFromStart(ownerPage, "back", "the owner");
   await until(ownerPage, () => (window.brickworksState || {}).bricks > 0, "a model on the baseplate");
   // The example's parts arrive over the network after it opens.
   await ownerPage.waitForTimeout(Number(args.load || 15000));
@@ -907,6 +942,12 @@ try {
   }, "the copy, signed in", 300, copied.title);
   check(`signed in, the same copy is theirs: "${mine.title}"`, mine.title === copied.title);
   await shot(visitor, "9_copied.png");
+  // Back signed in at /app, a person meets Welcome back over the copy the tab brought back (Continue listing
+  // it), and puts it away by its x to go on with the copy, as they would.
+  const back = await answerStart(visitor, "close", { seconds: 60 });
+  console.log(`  --    back signed in: ${back.met === "back" ? `Welcome back over the copy, put away by its x (${back.done})`
+    : back.met ? `met "${back.met}"` : "no start over the copy"}`);
+  if (back.met) check("Welcome back over the copy goes by its x", back.done);
 
   console.log("the copy, shared by the one who copied it");
   await press(visitor, "tool_share");

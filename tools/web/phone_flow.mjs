@@ -13,6 +13,8 @@
 // "right-click" and "Shift-drag"; phone, 2026-10-30: on its side no part
 // could be picked):
 //
+//   0. A person's start at plain /app, signed in as the checks' account:
+//      Welcome back over a bare baseplate, put away by a tap on its x.
 //   1. The phone layout is on (window.brickworksControls names its row);
 //      Fit clear of the toast over the model, where the notices strip was (walk256 T2: it sat
 //      over "Show the assistant").
@@ -41,15 +43,15 @@
 //  11. More: every menu's commands.
 //  12. The Wall tool from More: its panel's looks, height and words (uxaudit9 #2).
 //  13. My collection from More: a sheet, one control to a line (uxaudit10 #10).
-//  14. Welcome back (/app?start, the house kept here): a sheet, its title beside
+//  14. Welcome back (a new visit to /app, the house kept here): a sheet, its title beside
 //      a 44-point x, New model and Open… at its foot (uxaudit10 #10).
 //
 // At every one of those the app is asked (window.brickworksAskPhone) for
 // every target a finger has on the screen and every line of text, in points:
 // no target under 44 on either side, no text under 12, nothing off the
 // screen. Pictures of each go to --out, <size>_<n>_<what>.png, to look at.
-import { askApp, caughtUpPicture, clickStill, launch, START_MS } from "./browser.mjs";
-import { canSignIn, signInContext } from "./session.mjs";
+import { answerStart, askApp, caughtUpPicture, clickStill, launch, START_MS } from "./browser.mjs";
+import { canSignIn } from "./session.mjs";
 import { mkdirSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -74,7 +76,10 @@ const check = (what, ok) => {
 };
 const say = (what) => console.log(`  --    ${what}`);
 
-const browser = await launch({ quiet: true });
+// A person's browser, signed in as the checks' shared account (browser.mjs launch()), at a plain /app: the
+// start a returning builder meets on their phone, Welcome back over a bare baseplate, put away by its x as a
+// finger puts it away, and the late code arriving whenever it does (personflows, 12-12).
+const browser = await launch();
 try {
   for (const size of SIZES) {
     const [width, height] = size.split("x").map(Number);
@@ -255,8 +260,17 @@ try {
       return false;
     };
 
-    // 1. The phone layout.
+    // A new visit (step 14) is a new tab's: nothing of this tab's session, which brings its own model back.
+    await context.addInitScript(() => {
+      try { if (window.name === "bw-new-visit") { sessionStorage.clear(); window.name = ""; } } catch {}
+    });
+    // 0. The start a person meets at /app: Welcome back signed in (the first visit's Welcome signed out), put
+    // away by its x, tapped where it is drawn.
     await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
+    const met = await answerStart(page, "close", { act: tap });
+    check(`the start met at /app (${met.met === "back" ? "Welcome back" : met.met === "welcome" ? "the first visit's Welcome"
+      : "none"}), put away by a tap on its x`, Boolean(met.met) && met.done);
+    // 1. The phone layout.
     const row = await where("phone_parts", 300);
     if (!check("the phone layout is on: its row along the foot", Boolean(row))) {
       await picture("never");
@@ -581,17 +595,14 @@ try {
     }
 
     // 14. Welcome back, as a returning builder's start shows it on their phone (signed in as the checks'
-    // shared account, /app?start): a sheet with its title beside a finger's x, New model and Open… at its
-    // foot (uxaudit10 #10: the buttons and an 8-point x over its own title). Signed out with nothing kept
-    // here a start is the first visit's card, and a check's browser keeps nothing by a name (keep_wanted).
-    // A new visit, not this tab's reload: the tab's own model coming back put the start away again.
-    if (check(`this machine can sign a check in for Welcome back (.env sourced)`, canSignIn())) {
-      await signInContext(context);
-    }
-    await context.addInitScript(() => {
-      try { if (/[?&]start\b/.test(location.search)) sessionStorage.clear(); } catch {}
-    });
-    await page.goto(`${first}${first.includes("?") ? "&" : "?"}start`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    // shared account, a new visit to plain /app with the house kept here): a sheet with its title beside a
+    // finger's x, New model and Open… at its foot (uxaudit10 #10: the buttons and an 8-point x over its own
+    // title). Signed out with nothing kept here a start is the first visit's card.
+    // A new visit, as a new tab is (its session empty), not this tab's reload: the tab's own model coming
+    // back put the start away again.
+    check(`this machine can sign a check in for Welcome back (.env sourced)`, canSignIn());
+    await page.evaluate(() => { window.name = "bw-new-visit"; });
+    await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
     const back = await until((now) => Boolean((now.studio_start || {}).shown), 180);
     // Not up: what the start was waiting on, as the app says it (Main._maybe_start waits for the
     // account and its models' look, CloudModels.looked): rel-m460 and rel-m466 said only its title.
@@ -601,7 +612,10 @@ try {
         (window.brickworksAccount || {}).state).catch(() => "")) || "unknown"}, the models' look "${(back.cloud || {}).state ?? "?"}"`;
     if (check(`Welcome back is up for a returning visitor (${(back.studio_start || {}).title || "not shown"}${why})`,
       Boolean((back.studio_start || {}).shown))) {
-      await page.waitForTimeout(3000);
+      // Its controls once the app has told them (Main._page_places), not 3 s after it said the sheet was up: at
+      // load 160 neither its x nor New model had been told by then (personflows, 12-12).
+      await where("start_close", 60);
+      await where("start_new", 10);
       const here = await controls();
       const close = here.start_close;
       const made = here.start_new;

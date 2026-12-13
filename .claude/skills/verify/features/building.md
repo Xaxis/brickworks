@@ -1405,7 +1405,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   430 x 932 and 844 x 390 at 3x with touch events (each picture once the
   drawing has caught up, `browser.mjs` `caughtUpPicture`, as tablet, dialogs,
   house, sharesimple, phonewalk and simplestart take theirs: 3 s after the
-  app said Welcome back was up its picture was the studio before it, reds22): More, New; the parts sheet
+  app said Welcome back was up its picture was the studio before it, reds22), in a person's browser signed
+  in at plain /app: Welcome back over a bare baseplate put away by a tap on its x (personflows), then More,
+  New; the parts sheet
   half, swiped full and back (on its side a panel beside the model, the
   model past its edge); searched 3001 and picked; six bricks, a door and a roof
   slope tapped down; Select, a brick tapped, Colour, blue painting it, Undo;
@@ -1496,7 +1498,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `minimum-scale=1` (`src/boot/shell.html`): turned from landscape, Chromium
   zoomed out to fit the canvas's old width and the app stayed laid out 1024
   wide. Proved by `tools/web/tablet_flow.mjs` (preview check `tablet`), at
-  768 x 1024, 1024 x 768 and 1024 x 1366 at 2x with touch events: the phone's
+  768 x 1024, 1024 x 768 and 1024 x 1366 at 2x with touch events, a person's browser signed in at plain
+  /app (Welcome back over a bare baseplate put away by a tap on its x, personflows): the phone's
   steps (More, New; Parts; 3001 searched and picked, the panel kept; Fit and
   six bricks tapped down beside it; a door and a roof slope; Select, a brick,
   Colour, blue, Undo; a held finger's actions; two fingers turning, the tilt
@@ -2504,7 +2507,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   End guide, a part put down keeping Bring it back, the step it returns to, the card going when left
   alone and the status line's words after (the lead, 12-11). `first build browser flow` (`tools/web/first_build_flow.mjs
   --url=<relay with --static=build/web> --out=DIR`, preview check `first_build`; `--walk` replays the
-  walk's presses for the record) checks a stranger's /app?start at 1024 light and 1440 dark: Part 1 of 8
+  walk's presses for the record) checks a stranger's plain /app (a person's browser, nothing kept, the theme
+  the system's) at 1024 light and 1440 dark: Part 1 of 8
   beside the glow, two parts each on the glow's middle and the next part's card and glow within 10 s,
   Skip 80 px or more from the glow at each, then Skip asking, End guide ending it with those words, a
   part put down where the glow was keeping Bring it back, and Bring it back returning the guide, the
