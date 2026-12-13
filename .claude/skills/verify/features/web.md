@@ -11393,8 +11393,16 @@ steps down), which opens Share with the copy listed in the gallery and the
 quick build's box ticked (`SharePanel.list_for_entry`), so Publish enters it.
 It stays through edits; Send it back never replaces it. The copy is named for
 the week in the person's language ("<title>, my entry"). `brickworksShare.acts`
-says `week` (its title). Check: `PROBE_SIZE=1280x800 tools/probe.sh
-studio_start_probe -- --village` (w).
+says `week` (its title). It is the week's one line: while it shows, the
+strip's quick-build line (`Main._prompt_notice`) is not told and the
+challenge's line waits (`ChallengeLine.week_bar`); on a phone or a tablet its
+words show too, the brief cut as the line's was (`SharedModels.brief_cut`,
+BRIEF_ON_A_PHONE): before polish2 a phone had Enter it and × alone over the
+line's brief, a strip down to the model's top. `brickworksShare.prompt_line`
+is the bar's words while it shows. Check: `PROBE_SIZE=1280x800 tools/probe.sh
+studio_start_probe -- --village` (w); `tools/probe.sh prompt_probe` (390 x
+844: the week said once, by the bar, the strip clear of the model, × takes it
+away).
 
 - `firstacts probe` (`PROBE_SIZE=1440x900 tools/probe.sh firstacts_probe
   --pictures=DIR`, windowed; `PROBE_SIZE=390x844 ... --phone`): a stranger's
