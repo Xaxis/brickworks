@@ -204,7 +204,7 @@ export const AS_PERSON = "--disable-blink-features=AutomationControlled";
 /// a person's; [quiet]: the quiet start asked for, window.brickworksCheck,
 /// which the studio's page turns into --check=quiet and the model page reads).
 /// WebKit has no switch for navigator.webdriver, so its getter is replaced.
-async function asPerson(context, { driven, counted, quiet, engine }) {
+async function asPerson(context, { driven, counted, quiet, engine, realCounter }) {
   if (driven && !quiet) return context;
   await context.addInitScript(([person, count, asked, getter]) => {
     if (person && getter) {
@@ -219,6 +219,16 @@ async function asPerson(context, { driven, counted, quiet, engine }) {
     }
     if (asked) window.brickworksCheck = "quiet";
   }, [!driven, Boolean(counted), Boolean(quiet), engine === "webkit"]);
+  // Overlook's visit counter (/ov/s.js) skips a driven browser but counts a
+  // person's: a check's page would be counted as a visitor of the live site
+  // and, on a preview, its beacon refused by overlook's CORS (rel-m469's site
+  // check, 74 console errors). Not counted, a check's pages get the script
+  // as an empty one, same origin, so nothing is sent and nothing fails
+  // (realCounter, the check of the counter itself, gets the real one).
+  if (!counted && !realCounter) {
+    await context.route((address) => address.pathname === "/ov/s.js",
+      (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: "/* not counted: a check */" }));
+  }
   return context;
 }
 
@@ -250,7 +260,7 @@ export async function launch(options = {}) {
     }
     return context;
   };
-  const told = { driven, counted, quiet, engine };
+  const told = { driven, counted, quiet, engine, realCounter };
   const bare = async (contextOptions) => asPerson(await instantScroll(await steady(bypassCookie(await made(contextOptions),
     contextOptions && contextOptions.extraHTTPHeaders))), told);
   const newContext = realCounter ? bare : async (contextOptions) => quietCounter(await bare(contextOptions));
