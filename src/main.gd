@@ -18338,8 +18338,11 @@ func _radial_armed() -> void:
 	# A part taken up since the press: a finger that carried it, on a box too
 	# loaded for the ring's own watch to see it move (devicewalk ipadside at
 	# load 86, the ring over the part in hand and the walk's taps on it).
+	# Handed back: the finger's moves and its lift are the carry's or the
+	# grab's (BwRadialMenu.cancel), or the part never followed the finger and
+	# was never put down (uxaudit14 #8).
 	if _builder.is_carrying() or _dragging_part or _grabbing:
-		_radial.call("cancel")
+		_radial.call("cancel", true)
 		return
 	_bars_aside = true
 	_press_brick = 0
@@ -19292,7 +19295,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# ring came up over a part being carried (devicewalk ipadside,
 			# rel-m385), the next tap landing on it.
 			if (_grabbing or _dragging_part) and radial_up():
-				_radial.call("cancel")
+				_radial.call("cancel", true)
 			_press_brick = 0
 		if _grabbing:
 			_grab_moved(moved)
