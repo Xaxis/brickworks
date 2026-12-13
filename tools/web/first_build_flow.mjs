@@ -33,9 +33,11 @@
 //   3. Skip ("Skip guide") 80 px or more from the glow at every part (FirstBuild.Callout.MIN_AWAY);
 //   4. Skip pressed: ended in one press, kept as skipped, the card saying so with Bring it back for 10 s
 //      (FirstBuild._offer_back); Bring it back pressed: the guide again at the part it was at; that part put
-//      down on its glow, and within 10 s the card says the next part (uxaudit9 #1). The 10 s are the app's
-//      (state.guide.back_left, back_ended): an offer whose time ran out on its clock before a busy box's
-//      click landed is said, not failed; one taken by anything else fails;
+//      down on its glow, and within 10 s the card says the next part (uxaudit9 #1). The 10 s (and Skip's
+//      question's 12) are the person's, on the app's clock (state.guide.back_left, back_ended, ask_left,
+//      ask_ended; FirstBuild._seen): from the first frame they are seen, a busy box's long frame 50 ms of them
+//      at most. An offer whose time ran out on it before this check's click landed is said, not failed;
+//      one taken by anything else fails;
 //   5. pictures of each step in --out.
 // --walk (1024 x 768, light): before the checks, the presses uxaudit8's walk made to put part 1 down, round a
 // point 130 px left of Skip (110 px left, then right, then under...). Which press did what is said, and
@@ -296,9 +298,11 @@ for (const spec of SIZES) {
     if (endAt) await v.pressAt(endAt);
     const pressedAfter = Date.now() - askedAt;
     const ended = await v.until(v.guide, (g) => g.step === 0 && (g.back || late(g)), 10) || await v.guide();
-    if (ended.step !== 0 && !ended.asking && pressedAfter >= 12000) {
-      console.log(`  --    ${tag}: End guide not judged: Skip's question went on the app's clock (12 s) before the press `
-        + `landed ${(pressedAfter / 1000).toFixed(1)} s after it was asked, at load ${loadavg()[0].toFixed(0)} on ${cpus().length} cores`);
+    // Gone before the press because its 12 s ran out on the person's clock (state.guide.ask_ended "time"), which a
+    // busy box's long frames no longer take (FirstBuild._seen, polish1): this check's own slowness, said, not failed.
+    if (ended.step !== 0 && !ended.asking && ended.ask_ended === "time") {
+      console.log(`  --    ${tag}: End guide not judged: Skip's question went on the app's clock (12 s of the person's) before `
+        + `the press landed ${(pressedAfter / 1000).toFixed(1)} s after it was asked, at load ${loadavg()[0].toFixed(0)} on ${cpus().length} cores`);
       await v.context.close().catch(() => {});
       continue;
     }

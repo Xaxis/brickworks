@@ -276,6 +276,14 @@ func _skip_and_back(guide: FirstBuild, shell: Shell) -> void:
 		and named.has("first_build_end") and named.has("first_build_go_on") and not named.has("first_build_skip"),
 		"(f) Skip asks once, the guide still on at its step (%s; \"%s\"; %s)"
 		% [guide.step_name(), guide.said().get("words"), named.keys()])
+	# A busy device's frame of 4 s takes none of the question's while: its clock
+	# is the person's (FirstBuild._seen), each frame 50 ms of it at most.
+	var asked_was: int = int(guide.get("_asked_seen"))
+	OS.delay_msec(4000)
+	await _a_while(3)
+	var asked_took: int = int(guide.get("_asked_seen")) - asked_was
+	_check(guide.asking() and asked_took < 1000,
+		"...a 4 s frame took %d ms of the question's %d s, which is still up" % [asked_took, FirstBuild.ASK_MS / 1000])
 	await _settle()
 	await _picture("%s_f0_asked.png" % _tag)
 	if named.has("first_build_go_on"):
@@ -295,6 +303,13 @@ func _skip_and_back(guide: FirstBuild, shell: Shell) -> void:
 		and card.visible and named.has("first_build_back"),
 		"...End guide ends it, kept as skipped, the card saying so with Bring it back (%s; card %s; %s)"
 		% [ShellPrefs.value("first_build"), card.visible, named.keys()])
+	# And Bring it back's while, the same.
+	var back_was: int = int(guide.get("_back_seen"))
+	OS.delay_msec(4000)
+	await _a_while(3)
+	var back_took: int = int(guide.get("_back_seen")) - back_was
+	_check(card.visible and back_took < 1000 and guide.controls_by_name().has("first_build_back"),
+		"...a 4 s frame took %d ms of Bring it back's %d s, which is still on the card" % [back_took, FirstBuild.BACK_MS / 1000])
 	await _settle()
 	await _picture("%s_f1_skipped.png" % _tag)
 	# The part the hand was about to put down, put down: Bring it back stays.
@@ -324,13 +339,20 @@ func _skip_and_back(guide: FirstBuild, shell: Shell) -> void:
 	await _press_now(guide.controls_by_name()["first_build_skip"])
 	await _a_while(10)
 	await _press_now(guide.controls_by_name()["first_build_end"])
-	var until: int = Time.get_ticks_msec() + FirstBuild.BACK_MS + 1500
-	while Time.get_ticks_msec() < until:
+	# Its while is the person's clock (FirstBuild._seen: a frame counts 50 ms at
+	# most), never shorter than the wall's: waited for until the card goes,
+	# up to six times the while on a slow window.
+	var offered: int = Time.get_ticks_msec()
+	var until: int = offered + FirstBuild.BACK_MS * 6
+	while Time.get_ticks_msec() < until and card.visible:
 		await process_frame
+	var stood: int = Time.get_ticks_msec() - offered
 	await _a_while(5)
 	var line: String = str(shell.bar.status_text())
-	_check(not guide.is_running() and not card.visible and not guide.controls_by_name().has("first_build_back"),
-		"...left alone, the card goes after %d s (card %s)" % [FirstBuild.BACK_MS / 1000, card.visible])
+	_check(not guide.is_running() and not card.visible and not guide.controls_by_name().has("first_build_back")
+		and stood >= FirstBuild.BACK_MS and str(guide.get("_back_ended")) == "time",
+		"...left alone, the card goes after its %d s, never sooner (it stood %.1f s; card %s; went for \"%s\")"
+		% [FirstBuild.BACK_MS / 1000, stood / 1000.0, card.visible, guide.get("_back_ended")])
 	_check(line.contains("Take the tour brings it back"), "...and the status line says the way back: \"%s\"" % line)
 	await _picture("%s_f3_line.png" % _tag)
 	shell.run("tour")
