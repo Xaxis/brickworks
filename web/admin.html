@@ -865,6 +865,27 @@
               <p class="note" id="year-preview-none">Give a month a title and a brief to see it here.</p>
             </aside>
           </div>
+          <!-- The week's pick with your note (oneroom, supabase/pick_notes.sql): a
+               quick-build entry or any model in the gallery, chosen for a week
+               with two sentences why. -->
+          <div class="with-preview">
+            <form id="week-pick-form" class="card console-form">
+              <h3>The week's pick, with your note</h3>
+              <p class="note">Choose one model for the week, a quick build's entry or any in the gallery, and say in two
+                sentences why. Your note shows on its card on the gallery's front and the home, on its page and on its
+                maker's profile for the week. A note to its maker waits under Announcements for your Send. With no
+                choice, the week's pick is worked out as before.</p>
+              <label>The model: its link
+                <input name="model" maxlength="200" required placeholder="brickworks.diy/m/AbCdEfGhIj"></label>
+              <label>Why you picked it, in two sentences
+                <textarea name="note" maxlength="400" rows="3" required></textarea></label>
+              <div class="row"><button type="submit" class="cta">Pick it for a week</button><span class="note" id="week-pick-note" role="status"></span></div>
+            </form>
+            <aside class="card preview" aria-labelledby="h-week-pick-preview">
+              <h3 id="h-week-pick-preview">How your note reads</h3>
+              <div id="week-pick-preview"></div>
+            </aside>
+          </div>
         </section>
 
         <!-- Beta ---------------------------------------------------------------------->

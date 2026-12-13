@@ -4829,6 +4829,10 @@
   "New in the gallery: tell its builder what you think.": "Nuevo en la galería: dile a quien lo construyó qué te parece.",
   "Say something about it": "Di algo sobre él",
   "Build yours, then press {button} in Share.": "Construye el tuyo y luego pulsa {button} en «Compartir».",
-  "Start a thread here: people who follow this board will see it.": "Abre un tema aquí: quienes siguen este foro lo verán."
+  "Start a thread here: people who follow this board will see it.": "Abre un tema aquí: quienes siguen este foro lo verán.",
+  "Why Brickworks picked it this week": "Por qué Brickworks lo eligió esta semana",
+  "This week’s pick": "La selección de esta semana",
+  "This week’s pick: {model}": "La selección de esta semana: {model}",
+  "a model of theirs": "uno de sus modelos"
  }
 }

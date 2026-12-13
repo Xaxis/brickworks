@@ -209,6 +209,14 @@
 .now-said { margin: 0; color: var(--ink-soft); font-size: var(--t-small); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .now-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0 0; }
 :root[data-signed="in"] .home-now { margin-top: var(--s-4); }
+/* On a phone a card is its picture, its name and its way in, so the feed's
+   first post still begins just under the first screen. */
+@media (width < 600px) {
+	.home-now { margin-top: var(--s-5); gap: var(--s-3); }
+	.now-card { grid-template-columns: 88px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-2); }
+	.now-said { display: none; }
+	.now-acts { margin-top: 2px; }
+}
 /* The feed: its head (signed in, the tabs), then the stream, a column on
    a phone, two from 700 px, three from 1100 and four from 1560, every post
    one cell of it, each row as tall as its tallest, so the cards of a row
@@ -299,7 +307,7 @@
 .beta-points h3 { margin: 0 0 var(--s-1); }
 .beta-points p { margin: 0; color: var(--ink-soft); font-size: var(--t-small); }
 </style>
-<script defer src="/es/words.js?v=4799329d3d"></script>
+<script defer src="/es/words.js?v=4b5dbd6a60"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/landing.js" type="module"></script>
 <script src="/live-now.js" type="module"></script>

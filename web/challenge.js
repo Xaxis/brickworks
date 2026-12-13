@@ -204,6 +204,8 @@ function countdown(target, words) {
       const cell = box.querySelector(`[data-unit="${unit}"]`);
       cell.textContent = unit === "days" ? number(n) : String(n).padStart(2, "0");
       cell.nextElementSibling.textContent = units[unit][n === 1 ? 0 : 1];
+      // Its last day: no "0 days" (directory.css hides the cell; oneroom).
+      if (unit === "days") cell.toggleAttribute("data-none", n === 0);
     }
     const time = parts.days ? `${counted(parts.days, "day")}, ${counted(parts.hours, "hour")}`
       : `${counted(parts.hours, "hour")}, ${counted(parts.minutes, "minute")}`;

@@ -1419,6 +1419,18 @@ export function whyPicked(pick, now = Date.now()) {
   return line ? line[0].toUpperCase() + line.slice(1) : "";
 }
 
+/// Why the owner picked it, in their words (supabase/pick_notes.sql,
+/// oneroom; community1's item 4: recognition by a person, with a reason):
+/// the same quote on the pick's card, the home's post, its page and its
+/// maker's profile, [className] its place's. "" for no note: the rule's
+/// pick says only its why line. Every word escaped.
+export function pickNoteHtml(note, { className = "pick-note", lead = "" } = {}) {
+  const words = typeof note === "string" ? note.replace(/\s+/g, " ").trim().slice(0, 400) : "";
+  if (!words) return "";
+  return `<blockquote class="${escapeHtml(className)}" data-pick-note>${lead ? `<p class="pick-note-lead">${lead}</p>` : ""}`
+    + `<p>“${escapeHtml(words)}”</p><footer>${escapeHtml(say("Why Brickworks picked it this week"))}</footer></blockquote>`;
+}
+
 /// What the pick is, in one quiet line under its words: its kind as the
 /// kinds' pills name it ([kindSaid], the pill's words for a kind's id),
 /// its steps, and what moves ("Town and buildings · 81 steps · Moves:
@@ -1469,6 +1481,7 @@ export function pickParts(pick, model = pick.model, kindSaid = () => "", now = D
   return {
     chosen: Boolean(pick.chosen),
     under: `<p class="why">${escapeHtml(whyPicked(pick, now))}</p>`
+      + pickNoteHtml(pick.chosen ? pick.note : "")
       + (words ? `<p class="pick-about">${escapeHtml(words)}</p>` : "")
       + (facts ? `<p class="pick-facts">${escapeHtml(facts)}</p>` : ""),
     go: goHtml({ ...model, steps: pick.model?.steps ?? model.steps }, { primary: true, className: "pick-go" }),

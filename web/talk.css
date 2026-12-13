@@ -165,7 +165,7 @@
 .talk-talking b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .talk-talking q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink-soft); }
 .talk-talking small { display: block; color: var(--ink-faint); font-size: var(--t-tiny); }
-.talk-say { color: var(--link, var(--ink)); font-size: var(--t-tiny); font-weight: 600; }
+.talk-say { color: var(--ink); font-size: var(--t-tiny); font-weight: 600; text-decoration: underline; }
 @media (hover: hover) { .talk-talking a:hover img { transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .talk-talking-pic img { transition: none; } .talk-talking a:hover img { transform: none; } }
 .talk-links { margin: var(--s-4) 0 0; }

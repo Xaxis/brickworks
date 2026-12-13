@@ -28,7 +28,7 @@
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
   appAt, avatarHtml, challengeSaid, counted, escapeHtml, goHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
-  motionsHtml, number, ownedHtml, personOf, photoSrc, pictureOf, saidLineHtml, saidUnderTitle, say,
+  motionsHtml, number, ownedHtml, personOf, photoSrc, pickNoteHtml, pictureOf, saidLineHtml, saidUnderTitle, say,
 } from "./card.js";
 
 /// A build post's line of how much of it the person signed in owns
@@ -162,7 +162,7 @@ function saidHtml(id, said, count) {
 /// deploy's posts (tools/web/home_shelf.mjs, one compose for every
 /// language) are in each copy's (rel-m324's /de said "this week’s pick").
 /// [mine] the person's own (Following's, feedItem): no Follow beside them.
-export function buildPostHtml(model, { eager = false, said = null, line = "", pick = false, mine = false } = {}) {
+export function buildPostHtml(model, { eager = false, said = null, line = "", pick = false, mine = false, note = "" } = {}) {
   const id = String(model.id);
   if (!MODEL.test(id)) return "";
   const name = String(model.name || say("A model"));
@@ -223,6 +223,8 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     + `<button type="button" class="icon-btn small turn" data-turn="${id}" aria-label="${escapeHtml(say("Turn {name} in 3D", { name }))}">`
     + `<span class="word" aria-hidden="true">3D</span></button></div>`
     + `<div class="post-words"><h3 class="post-title" id="post-${id}"><a href="${page}">${escapeHtml(name)}</a></h3>`
+    // The pick's note, the owner's two sentences why (card.js pickNoteHtml).
+    + (pick ? pickNoteHtml(note, { className: "pick-note post-note" }) : "")
     + madeHtml(model, { size })
     + postOwnedHtml(model.owned) + goHtml(model)
     + `<div class="post-acts">${acts}<span class="post-go">${more}</span></div>${saidHtml(id, said, model.comments)}</div></article>`;
@@ -439,7 +441,7 @@ export function postSkeletonHtml() {
 
 /// One item of the stream as HTML.
 export function postHtml(item, { eager = false } = {}) {
-  if (item.kind === "build") return buildPostHtml(item.model, { eager, said: item.said, line: item.line, pick: item.pick, mine: item.mine });
+  if (item.kind === "build") return buildPostHtml(item.model, { eager, said: item.said, line: item.line, pick: item.pick, mine: item.mine, note: item.note });
   if (item.kind === "talk") return talkPostHtml(item.thread);
   if (item.kind === "challenge") return challengePostHtml(item.challenge, item.entries, item.week);
   if (item.kind === "try") return tryPostHtml(item.model);
@@ -494,6 +496,8 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   // its own gallery had none (m373held).
   const pickModel = given.shelves?.pick?.model;
   const pick = pickModel && MODEL.test(String(pickModel.id)) && pictureOf(pickModel) && leads(pickModel) ? pickModel : null;
+  // The owner's note on a pick they chose (api/share.js shelves, oneroom).
+  const pickNote = given.shelves?.pick?.chosen === true && typeof given.shelves.pick.note === "string" ? given.shelves.pick.note : "";
   // What was said under each model, newest first: its newest two comments.
   const said = new Map();
   for (const one of Array.isArray(given.talk?.talking) ? given.talk.talking : []) {
@@ -519,9 +523,9 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   // and New in turn, the house's seeds among them.
   const builds = [];
   if (tab === "foryou") {
-    const real = newest.filter(realBuild).map((m) => build(m, pick && m.id === pick.id ? { pick: true } : {}));
+    const real = newest.filter(realBuild).map((m) => build(m, pick && m.id === pick.id ? { pick: true, note: pickNote } : {}));
     builds.push(...real.slice(0, LEAD));
-    if (pick) builds.push(build(pick, { pick: true }));
+    if (pick) builds.push(build(pick, { pick: true, note: pickNote }));
     builds.push(...real.slice(LEAD));
   }
   const lists = tab === "new" ? [newest, top] : [top, newest];

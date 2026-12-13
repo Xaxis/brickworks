@@ -93,6 +93,8 @@ lib:judges and a fan vote and honours
 
 The week after a challenge ends, its winner is **This week's pick**: the first model on the [home page](/), marked **Week’s pick**, beside the open challenge and its days left (*10 days left*). Both are on the home page's first screen, and each opens its page. A winner's profile names what it won.
 
+Brickworks may also choose the week's pick itself, a quick build's entry or any model in the gallery, with two sentences on why. Then those words show as a quote, *Why Brickworks picked it this week*, on its card on the gallery's front and the home page, on its page under its name, and on its maker's profile, for the week; its maker hears of it. With no such choice, the week's pick is worked out from what people did with the gallery's models that week.
+
 <!-- covers
 ui:this month's challenge on the home page
 -->
@@ -115,9 +117,11 @@ lib:challenge notices
 
 ## The weekly quick build {#quick-build}
 
-Beside the month's challenge, every week has a **quick build**: a short brief, such as *a home for one minifigure on an 8×8 plate*, and a template to start from, a model Brickworks publishes for the week. There are no rules but the brief, and no vote. This week's is on [brickworks.diy/challenge](/challenge), on the home page under the month's challenge, and in your notifications when it opens.
+Beside the month's challenge, every week has a **quick build**: a short brief, such as *a home for one minifigure on an 8×8 plate*, and a template to start from, a model Brickworks publishes for the week. There are no rules but the brief, and no vote. This week's leads [brickworks.diy/challenge](/challenge), above the month's challenge, with its entries' pictures; it is on the home page's first screen under the headline, with **Start**; it is in the studio's Welcome back and at the end of your [first model](/docs/first-model) (*This week: … · Start*), in the Monday mail for those who asked for news, and in your notifications when it opens.
 
-**Start** on its page, or in its notice, opens the studio on a copy of the template, and the studio says the brief above the model. Build on it, by hand or with the assistant. When you publish it in the gallery before the week ends, it is entered: the publish dialog says *Enters this week's quick build*, ticked; untick it to keep that model out. An entry is your model, credited as a remix of the template, and anyone 13 or over may enter, up to three a week.
+Each week's example comes first: an entry by Brickworks, marked **Example**, so there is always something to see and to start from. The entries counted are people's, and a count shows once there is one.
+
+**Start** on its page, in its notice, on the home page or in the studio opens the studio on a copy of the template, and the studio says the brief above the model. Build on it, by hand or with the assistant. When you publish it in the gallery before the week ends, it is entered: the publish dialog says *Enters this week's quick build*, ticked; untick it to keep that model out. An entry is your model, credited as a remix of the template, and anyone 13 or over may enter, up to three a week.
 
 Its page shows every entry, the newest first. Tap a card's picture and the model turns in 3D in its place, as it does on a model's page.
 

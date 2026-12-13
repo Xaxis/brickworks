@@ -734,7 +734,10 @@ dialog.bases-dialog .actions { margin-top: 16px; }
    example first; beside the words from 900 px, under them on a phone. */
 .challenge-head .week { margin: 0 0 var(--s-6); }
 .challenge-head .week-card { max-width: none; display: grid; gap: var(--s-5); align-items: center; }
-@media (width >= 900px) { .challenge-head .week-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (width >= 900px) { .challenge-head .week-card:has(.week-shots:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* A countdown's days at none (its last day) say nothing: hours, minutes, seconds. */
+.countdown > span:has(> [data-unit="days"][data-none]) { display: none; }
+.countdown:has([data-unit="days"][data-none]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .week-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
 .week-shots[hidden] { display: none; }
 .week-shots li:only-child { grid-column: 1 / -1; }

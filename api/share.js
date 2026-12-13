@@ -367,7 +367,7 @@ import { MADE_WITH, THUMB_WIDTHS, altHtml, basedHtml, cardHtml, counted, keepHtm
   say, themeSaid } from "./_card.js";
 // The kit, made in the card's file: the designer's avatar and the action
 // bar's buttons.
-import { avatarHtml, iconButtonHtml, iconHtml, shareSheetHtml } from "./_card.js";
+import { avatarHtml, iconButtonHtml, iconHtml, pickNoteHtml, shareSheetHtml } from "./_card.js";
 import { panelAttrs, tabsHtml } from "./_tabs.js";
 // Whose picture to show beside their name (supabase/avatars.sql).
 import { withFaces } from "./_faces.js";
@@ -1738,6 +1738,7 @@ ${header}
       <h1 class="obj-title"${model.name.length > 48 ? ` title="${escapeHtml(model.name)}"` : ""}>${escapeHtml(model.name)}</h1>
       ${designerRow(model)}
       ${set ? "" : enteredLine(model, at)}
+      ${set ? "" : pickNoteHtml(model.picked?.note, { className: "pick-note page-note", lead: `${iconHtml("award")}${escapeHtml(say("This week’s pick"))}` })}
       <div class="actions">
         ${set ? `<a class="cta" href="${escapeHtml(viewer)}" title="${asText(say("Opens it in the studio in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
         ${stepsLink(`${at}/library/${id}/steps`)}`
@@ -2933,7 +2934,7 @@ async function read(request, response) {
     // Its clip (unit turntable): the model turning in its link's preview,
     // named only on the newest version's page and while it is of that
     // version; none read is none, and the picture card it always had.
-    const [mark, photos, next, { counted, parts }, lists, based, clip, tree, alts, entered] = await Promise.all([
+    const [mark, photos, next, { counted, parts }, lists, based, clip, tree, alts, entered, picked] = await Promise.all([
       orUnknown("share", markOf(db, id, shown.n)),
       orUnknown("share", photosWhere(`model=eq.${id}`, shownPublicly)), nextOf(origin, id, page, own),
       countedOf(versionFile(id, shown.n, versions[0].n, "mpd")),
@@ -2949,8 +2950,12 @@ async function read(request, response) {
       // The challenge open now that it is entered in (cheers): its entry
       // line, Cheer for its Like, and its sheet's words naming it. None
       // read is none, and the page is as it was.
-      page.library ? null : orUnknown("share", enteredIn(id, tests))]);
+      page.library ? null : orUnknown("share", enteredIn(id, tests)),
+      // The owner's note while it is this week's pick (supabase/pick_notes.sql,
+      // oneroom): none before that file, and the page is as it was.
+      page.library ? null : db("rpc/gallery_pick_note_of", { method: "POST", body: { p_model: id } }).catch(() => null)]);
     page.entered = entered || null;
+    page.picked = picked && typeof picked.note === "string" ? picked : null;
     // What it is based on, under its remix line and in its structured data.
     page.based = based || [];
     page.tree = tree;
@@ -4260,7 +4265,7 @@ async function shelves(request, response, origin) {
   const tests = testsAsked(request.query || {});
   const mine = await whoseOwn(request, origin);
   const notYet = (trouble) => (/: 404$/.test(String(trouble?.message || "")) ? null : Promise.reject(trouble));
-  const [pick, small, ready, challenge, kept, week, held] = await Promise.all([
+  const [pick, small, ready, challenge, kept, week, held, noted] = await Promise.all([
     db("rpc/gallery_pick", { method: "POST", body: { tests } }).catch(notYet),
     rankedRows({ most: SIZES.small.most, sort: "top", size: SHELF + 1, ...(tests ? { tests: true } : {}),
       ...(mine?.pool ? { pool: mine.account } : {}) }),
@@ -4275,6 +4280,8 @@ async function shelves(request, response, origin) {
     promptNow(origin, tests).catch(() => null),
     // The house's own builds in the gallery with no PASS FEATURED line (api/_showcase.js).
     heldFromFeaturing(db).catch(() => new Set()),
+    // The owner's note on the pick they chose (supabase/pick_notes.sql; oneroom): none before it.
+    db("rpc/gallery_pick_note_now", { method: "POST", body: {} }).catch(() => null),
   ]);
   // A model that may be put first: shown, and none of the house's own builds
   // without a PASS FEATURED line in the showcase gate (gatefix, 2026-11-30),
@@ -4322,6 +4329,8 @@ async function shelves(request, response, origin) {
     pick: cards.pick ? {
       chosen: thePick.chosen === true, until: thePick.chosen === true ? thePick.until ?? null : null,
       week: weekOf(thePick.week), model: cards.pick, ...(keptPick ? { kept: keptPick.day } : {}),
+      // Two sentences why, the owner's, on the pick they chose: shown on its card (card.js whyPicked).
+      ...(thePick.chosen === true && noted?.model === cards.pick.id && typeof noted.note === "string" ? { note: noted.note } : {}),
     } : null,
     // Today's featured model and today's set from the LDraw library, as the
     // cron kept them (api/_featured.js): what people did, and which theme.
