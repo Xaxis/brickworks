@@ -154,9 +154,11 @@ func _run() -> void:
 	var row1: Array[String] = _words(named["start_link_1"] as Node) if named.has("start_link_1") else []
 	var row2: Array[String] = _words(named["start_link_2"] as Node) if named.has("start_link_2") else []
 	print("    %s | %s | %s" % [" / ".join(row0), " / ".join(row1), " / ".join(row2)])
-	_check(row0.has(COPY_NAME) and row0.has("Shared from this browser · 2 views · 1 remix"),
+	# A browser's words on the web, a computer's on the desktop, where this runs.
+	var here: String = "Shared from this browser" if OS.has_feature("web") else "Shared from this computer"
+	_check(row0.has(COPY_NAME) and row0.has(here + " · 2 views · 1 remix"),
 		"the link it shared: its name, its views and its remixes")
-	_check(row1.has("Shared from this browser · No views yet"), "...one nobody has opened yet says so")
+	_check(row1.has(here + " · No views yet"), "...one nobody has opened yet says so")
 	_check(row2.has("My first house") and row2.has("You made your version of it · 1 view · 3 remixes"),
 		"the link it made a version of: the link's own name, its counts")
 
