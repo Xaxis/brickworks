@@ -529,9 +529,15 @@ func _three_answers(guide: FirstBuild) -> void:
 ## studio was told no week (no server here), and once Welcome back's answer
 ## names one with a template, "This week: <title> · Start", whole inside the
 ## card; put back as it was after, so the rest of the run sees the end as before.
+## The answer is told through a stand-in for the first screen kept out of the
+## tree when the studio has none yet: making the real one put its screen over
+## the studio, and Share's press after this met it (7 FAIL, the first run).
 func _week_line(guide: FirstBuild, card: Control) -> void:
 	var before: bool = guide.controls_by_name().has("first_build_week")
-	var start: Control = _main.call("_studio_start_now")
+	var real: Variant = _main.get("_studio_start")
+	var start: Control = real if real is Control else ToldStart.new()
+	if not real is Control:
+		_main.set("_studio_start", start)
 	var kept: Variant = start.get("answer")
 	start.set("answer", {"prompt": {"id": 41, "title": "Tiny workshop", "start": "/app?copy=Templ8x8ab"}})
 	guide.call("_answers", "end")
@@ -546,7 +552,15 @@ func _week_line(guide: FirstBuild, card: Control) -> void:
 		"...and this week's quick build beside Keep building once the studio knows one (none before: %s), whole in the card: \"%s\""
 		% [not before, week.text if week != null else "none"])
 	start.set("answer", kept)
+	if not real is Control:
+		_main.set("_studio_start", null)
+		start.free()
 	guide.call("_answers", "end")
+
+
+## What Main.week_now reads of the studio's first screen: its answer alone.
+class ToldStart extends Control:
+	var answer: Dictionary = {}
 
 
 ## (i') --friend (reds10): Build it with a friend pressed at the end: the card
