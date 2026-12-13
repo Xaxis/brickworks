@@ -126,7 +126,7 @@
    ],
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Share panel once published: Publish now reading Update the link beside Share progress, then the line Shared at this link and listed in the gallery with its Tested mark, the link with Copy link, See its page under it, then Copy embed code and Unpublish.",
+   "alt": "The Share panel once published: Done and Copy link at its foot beside Share progress, then the line Shared at this link and listed in the gallery with its Tested mark, the link with Copy link, See its page under it, then Copy embed code and Unpublish.",
    "caption": "The panel once the model is published: the link, Copy link and See its page.",
    "features": [
     "ui:share panel",
@@ -175,7 +175,7 @@
    ],
    "crop": "@opened",
    "pad": 0,
-   "alt": "Share signed out: the picture of the model, the line A link anyone with it can open. Not listed anywhere., the link with Copy link, See its page, List it in the gallery: sign in under it, and Update the link at the foot.",
+   "alt": "Share signed out: the picture of the model, the line A link anyone with it can open. Not listed anywhere., the link with Copy link, See its page, List it in the gallery: sign in under it, and Done and Copy link at the foot.",
    "caption": "Share with no account, once the link is made.",
    "features": [
     "ui:share panel",
