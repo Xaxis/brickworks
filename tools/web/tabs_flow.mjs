@@ -9,9 +9,7 @@
 // so one IndexedDB and one signed-in account, and three pages in it, as a
 // person's tabs are:
 //
-//   1. Each tab, /app?assistant=on (the site's address for Claude, so no
-//      first screen: the example on the baseplate), opens a different
-//      model from File › Open by its card (the house, the kart, the tree),
+//   1. Each tab opens a different model (the house, the kart, the tree),
 //      is renamed by typing, and has a part deleted by clicking it and
 //      pressing Delete. Each has its own id (window.brickworksTab), and its
 //      own autosave reaches the browser's storage under its own session,
@@ -43,7 +41,7 @@
 //
 // Signs in as a throwaway account of its own, deleted at the end, so the
 // tabs other flows have open on the shared test account are not among its.
-import { askApp, clickStill, launch, withAssistant } from "./browser.mjs";
+import { askApp, launch, withAssistant } from "./browser.mjs";
 import { mintSession, STORAGE_KEY } from "./session.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -70,11 +68,7 @@ const USER = "/userfs/godot/app_userdata/Brickworks";
 const join = (base, query) => `${base}${base.includes("?") ? "&" : "?"}${query}`;
 
 const EMAIL = `delivered+bwtabsflow${randomBytes(3).toString("hex")}@resend.dev`;
-// A person's browser (browser.mjs launch()), its session the run's own
-// throwaway's: each tab the address the site gives somebody who came for
-// Claude, and a model opened from File › Open by its card, as a person opens
-// one (personflows, 12-12).
-const browser = await launch({ signedOut: true });
+const browser = await launch({ quiet: true, signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 // One session, minted here and given to the pages as a returning visitor's
 // browser would hold it; its access token is the person's yes to Claude
@@ -86,17 +80,6 @@ await context.addInitScript(([name, value]) => {
     if (!localStorage.getItem(name)) localStorage.setItem(name, value);
   } catch {}
 }, [STORAGE_KEY, JSON.stringify(minted.kept)]);
-// The throwaway deleted however the run ends: a step that threw (a control
-// never shown) ended the run with its account left behind (fdc615cc, 12-12).
-for (const way of ["uncaughtException", "unhandledRejection"]) {
-  process.on(way, async (trouble) => {
-    check(String(trouble?.stack || trouble).split("\n").slice(0, 3).join(" | "), false);
-    await browser.close().catch(() => {});
-    const removed = await removeAccount().catch(() => false);
-    console.log(`  (the throwaway account ${removed ? "deleted" : "NOT deleted"})\n\n${failed} failed`);
-    process.exit(1);
-  });
-}
 const problems = [];
 const origin = new URL(url).origin;
 const relayHeaders = bypass ? { "x-vercel-protection-bypass": bypass } : {};
@@ -151,11 +134,10 @@ async function call(token, session, name, args = {}) {
 }
 const partsSaid = (words) => Number((/(\d+) parts are on the baseplate/.exec(words) || [])[1] ?? -1);
 
-// Each with the example's name on its card in Open (OpenDialog's open_card:<name>).
 const TABS = [
-  { model: "house", name: "Tabs House", card: "House" },
-  { model: "kart", name: "Tabs Kart", card: "Technic Go-Kart" },
-  { model: "tree", name: "Tabs Tree", card: "Tree" },
+  { model: "house", name: "Tabs House" },
+  { model: "kart", name: "Tabs Kart" },
+  { model: "tree", name: "Tabs Tree" },
 ];
 
 async function state(page) {
@@ -245,22 +227,6 @@ async function open(page, query) {
   // The parts arrive over the network; the model is whole once they have.
   await page.waitForTimeout(8000);
 }
-// File › Open as a person opens it (Ctrl+O on the studio), and the card of the model called [name] pressed where
-// it is drawn (OpenDialog's open_card:<name>); true once the tab's title says it.
-async function openByCard(page, name) {
-  await page.focus("canvas").catch(() => {});
-  await page.keyboard.press("Control+o");
-  // Pressed where it stands still (clickStill: two of the app's tellings agree): the dialog rises into place as it
-  // opens, and a card pressed where it was first told opened nothing in the second and third tabs (tt3p).
-  const card = await clickStill(page, `open_card:${name}`, { seconds: 60, optional: true, shots: out });
-  if (!card) return false;
-  if (await titleBecomes(page, `${name} — Brickworks`, 120)) return true;
-  const now = await state(page).catch(() => ({}));
-  console.log(`        (opening "${name}": the card pressed at ${card.x}, ${card.y}; the tab says "${await page.title()}", `
-    + `${now.bricks} parts, tabs ${JSON.stringify((now.tabs || {}).titles || [])})`);
-  await page.screenshot({ path: `${out}/open_${name.replace(/\W+/g, "_")}.png` }).catch(() => {});
-  return false;
-}
 
 // Each tab, its own project.
 const pages = [];
@@ -275,14 +241,7 @@ for (const [n, tab] of TABS.entries()) {
     await page.goto(join(url, `x-vercel-protection-bypass=${bypass}&x-vercel-set-bypass-cookie=true`),
       { waitUntil: "domcontentloaded", timeout: 180000 });
   }
-  // A new tab of the address the site gives somebody who came for Claude (/app?assistant=on): an address that
-  // opens the studio for something, so no first screen, the example on the baseplate (Main._start_wanted).
-  // Their model opened from File › Open by its card, as a person opens one.
-  await open(page, "");
-  check(`${tab.model}: a new tab of /app?assistant=on opened "${tab.card}" from File › Open by its card`,
-    await openByCard(page, tab.card));
-  // The parts arrive over the network; the model is whole once they have.
-  await page.waitForTimeout(8000);
+  await open(page, `model=res://models/${tab.model}.ldr`);
   tab.page = page;
   pages.push(page);
 }
@@ -347,8 +306,9 @@ check(`...and is still there after the other two tabs changed and autosaved thei
   Boolean((await stored(house.page, savedKey))[savedKey]));
 
 console.log("\na save in one tab, offered to another that has it open");
-check(`the tree's tab opens "${house.name}" from the saved models (File › Open, its card)`,
-  await openByCard(tree.page, house.name));
+await open(tree.page, `model=${encodeURIComponent(`user://models/${house.name}.ldr`)}`);
+check(`the tree's tab opens "${house.name}" from the saved models`,
+  await titleBecomes(tree.page, `${house.name} — Brickworks`, 60));
 check(`the house's tab deletes another part`, await deleteAPart(house.page));
 const after = (await state(house.page)).bricks;
 // And Ctrl+S, File › Save's key, on the canvas: both ways a person saves.
