@@ -2302,6 +2302,11 @@ plan with Claude as the client.
   frame's) through `web/card.js` `appAt`, which asks `brickworksLang.app()`
   for the same language; `tools/site_lang.py --check` (`unapped`) fails a
   script under `web/` that writes `/app` by hand (sitefix325, 2026-11-23).
+  A copy's link to a page the server makes in each language (`SERVED`: /u/,
+  /m/, /c/, /library/, /talk, /village) opens its copy; `--check` (`unserved`)
+  fails when `tools/deploy.sh` serves a `/($langs)/<where>` from the API that
+  SERVED does not name (uxaudit13 #9: /de's "Zum Dorf" opened /village; the
+  week's Start is `appAt`, `tests/test_home_shelf.py`).
   The home's first posts, written at deploy for every language at once
   (`tools/web/home_shelf.mjs`), say their lines as each is drawn
   (`web/home-feed.js` `buildPostHtml`), never while composing. The scripts' words (`web/download.js`,
@@ -4531,8 +4536,13 @@ plan with Claude as the client.
 - `hostdesk browser flow` (`tools/web/hostdesk_flow.mjs`, preview check `[hostdesk]`): on the
   design stand-in, its owner the stand-in's Sam: the Overview's line, Firsts' three with their
   clocks, a reply under Priya's comment (and on her model's page), Mark answered and back, a
-  reply in Mika's thread by Ctrl+Enter, the counts gone; 1280 and 390, light and dark. Ends
-  "hostdesk: all ok".
+  reply in Mika's thread by Ctrl+Enter, the counts gone; then the week's pick (uxaudit13 #10:
+  `api/_console.js pickDue`, the report's `week` from `api/admin.js weekEntries`): Needs you
+  now's "The week's pick: 3" leads to `#challenges/pick`, whose form lists the quick build's
+  entries (picture, maker); one press fills the link and moves to the note, and Pick it for a
+  week posts op=pick; 1280 and 390, light and dark. Ends "hostdesk: all ok". A first model that
+  is a village house says "First house" (`_console_firsts.js housesMarked`,
+  `tests/test_pick_notes.py`).
 - `the welcome note` (`api/_welcome.js`, `web/admin-switches.js` drawWelcome; COMMUNITY.txt item
   6): one plain mail from the owner the day after sign-up, sent once (welcome_notes, claimed
   first). BUILT OFF: /admin#switches, The welcome note, its words (at most 200 characters) and
@@ -8062,8 +8072,17 @@ plan with Claude as the client.
   the next plot of one shared village: the guide's end card has **Put it in the
   village** (`src/ui/first_build.gd`, `Main.village_it`: the door `Account.ask_for
   "village"`, the house published by link with `SharePanel.make_link`, then
-  `POST /api/share?op=village_place {model}` -> `{plot, again, founder, page}`, a
-  house wider than 14 studs or taller than 20 bricks refused 422 with why).
+  `POST /api/share?op=village_place {model}` -> `{plot, again, founder, by, page}`, a
+  house wider than 14 studs or taller than 20 bricks refused 422 with why). The
+  end card waits on the village (villagefixA, uxaudit13 #1): its 45 s clock is held
+  while the house is on its way in (`FirstBuild._end_waits`: the sign-in, a code
+  from the mail, the age question) and starts again from the answer; an answer
+  after the card was put away goes to the bell (`village_in`, See it) and the
+  status line (`_tell_away`). With no profile name (`by` null) the card then asks
+  **The name on your plot** (`first_build_name`, Save name, Skip keeps "a
+  builder"; uxaudit13 #3), saved as the profile's name by `Main.save_profile_name`
+  (also Build together's), so the plot, the wall and the unfurl say it. Check:
+  `PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --village`.
   `/village` (`op=village_page`, `?house=N` rings house N and is the share card),
   `/village/scene.json` (3D), `/village.png` and `/village/N.png` (drawn from the
   houses' own parts by `api/_flatlay.js drawModel`, the house ringed);
@@ -8094,7 +8113,18 @@ plan with Claude as the client.
   Build your house is `/app?lang=<code>&tour`, never `/<code>/app` (the deploy
   routes /app alone: uxaudit13 #2 was a 404 live): `tests/test_village.py`, and
   `village_flow.mjs` step 6 (each copy's app links, and every other link in its
-  main answers).
+  main answers). Signed in, its header is the person's (`web/follow.js`, as on
+  every page the server makes with the header: `tests/test_village.py` scans
+  `api/*.js`; uxaudit13 #8): `village_flow.mjs` step 7. A visitor with a house
+  (`op=village_mine`) gets **Share your house** (`#village-share`, the page's
+  primary then, and on their own card in place of Report, where a phone opening
+  ?house=N lands; `web/village-page.js shareMine`): the site's share sheet
+  (`share-sheet.js sheetFor`/`wireShare`) with `/village?house=N`, Copy link,
+  the places to post it and the phone's own sheet (uxaudit13 #5; step 7).
+  `/village/N.png`, the house's share card, is framed on the house
+  (`drawModel {fit}`: its ringed box half the picture's height, its neighbours
+  at the sides) and its og:title names its maker ("<name>'s first house in the
+  Brickworks village"; uxaudit13 #6): step 3 measures the ring on the card.
 
 ## How to reach it
 
@@ -11346,6 +11376,18 @@ firstacts (12-10) a stranger at a desk saw none of it. Offered once a person
 on a device (ShellPrefs `first_acts`), and put away by any edit
 (`Main._on_model_edited`), Escape, × or another model opened; the first
 visit's Show the assistant waits for another visit while `_copying`.
+A copy of **this week's quick build's template** (Welcome back's Start, the
+guide's end card's This week, the site's Start; villagefixA, uxaudit13 #7) gets
+the week's own bar instead, every time (`FirstActs.offer_week`, from
+`Main._week_of`: `ModelStore.prompt_now`, else `week_now`'s Start): "This week's
+quick build, <title> · publish by <day>: “<brief>”" (one line at a desk, its
+whole in the tooltip) with **Enter it** the one primary (`first_enter`; Share
+steps down), which opens Share with the copy listed in the gallery and the
+quick build's box ticked (`SharePanel.list_for_entry`), so Publish enters it.
+It stays through edits; Send it back never replaces it. The copy is named for
+the week in the person's language ("<title>, my entry"). `brickworksShare.acts`
+says `week` (its title). Check: `PROBE_SIZE=1280x800 tools/probe.sh
+studio_start_probe -- --village` (w).
 
 - `firstacts probe` (`PROBE_SIZE=1440x900 tools/probe.sh firstacts_probe
   --pictures=DIR`, windowed; `PROBE_SIZE=390x844 ... --phone`): a stranger's
@@ -11514,7 +11556,14 @@ sticky header, with nothing moving (reduced motion asked).
 who opened the studio itself, over a bare baseplate (never the example car;
 the model saved last opens under it once the account answers), Continue,
 this week's quick build, what came back on their models
-(`GET /api/people?op=studio_start`, nothing marked read) and the gallery. A
+(`GET /api/people?op=studio_start`, nothing marked read) and the gallery.
+What came back leads with **their house in the village** when they have one
+(studio_start's `village` `{plot, founder, neighbours, page}`,
+`api/_notifications.js houseOf`; `StudioStart._village_row`, control
+`start_village`, page state `studio_start.village`; villagefixA, uxaudit13 #4):
+"Your house is no. N in the village", the founding mark, the builders who moved
+in since and See the street, pressed the village's page at their house. Check:
+`PROBE_SIZE=1280x800 tools/probe.sh studio_start_probe -- --village` (v). A
 check about something else asks for the quiet start by name (`?check=quiet`,
 `Main.quiet_check`; tools/web/browser.mjs `launch({ quiet: true })`) and
 starts on the example car; every other browser, a check's too, gets this one.

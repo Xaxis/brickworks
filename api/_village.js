@@ -49,7 +49,7 @@ import { sectionsOf } from "./_prompts.js";
 import {
   SITE_LANGS, STYLES, TESTS_CACHE, asText, escapeHtml, inLanguage, sayHtml, siteChrome, siteWords, testsAsked, wordsScript,
 } from "./_directory.js";
-import { HOUSE_HANDLE, say } from "./_card.js";
+import { HOUSE_HANDLE, iconHtml, say } from "./_card.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 const n = (value) => Number(value) || 0;
@@ -366,8 +366,12 @@ export async function villagePlace(request, response, { origin, claims, getFile 
     throw trouble;
   }
   const plot = n(placed?.plot);
-  const founder = await claimFounder(account, "house", isTestAccount(claims));
-  return response.status(placed?.again ? 200 : 201).json({ plot, again: placed?.again === true, founder,
+  // The name the plot shows (the profile's): null for a new account with no
+  // profile, whose studio then asks it (uxaudit13 #3: "by a builder").
+  const [founder, person] = await Promise.all([claimFounder(account, "house", isTestAccount(claims)),
+    db(`people?account=eq.${account}&select=name`).catch(() => [])]);
+  const by = String(person?.[0]?.name || "").trim() || null;
+  return response.status(placed?.again ? 200 : 201).json({ plot, again: placed?.again === true, founder, by,
     page: `${origin}/village?house=${plot}${isTestAccount(claims) ? "&tests=1" : ""}` });
 }
 
@@ -535,7 +539,11 @@ export async function villagePicture(request, response, { origin, getFile, store
   }
   if (!placed.some((one) => one.bytes)) return response.status(503).setHeader("Cache-Control", NO_STORE).json({ error: "This site cannot draw the village just now." });
   const plotNext = asked ? null : waiting.find((one) => one.plot === next);
-  const picture = drawModel(placed, paletteOf(table), { mark: placedHouse ? plotBox(placedHouse) : plotNext ? waitingBox(plotNext) : null });
+  // A house's picture is its share card: framed on it, about half the
+  // picture's height, its neighbours at the sides (uxaudit13 #6: the whole
+  // street left it some 20 px of a chat's card).
+  const picture = drawModel(placed, paletteOf(table), { mark: placedHouse ? plotBox(placedHouse) : plotNext ? waitingBox(plotNext) : null,
+    fit: placedHouse ? { box: plotBox(placedHouse), share: 0.5, around: PLOT * 1.2 } : null });
   if (placedHouse && picture.marked) ring(picture, picture.marked);
   if (plotNext && picture.marked) markOut(picture, groundOf(picture.marked));
   response.setHeader("Content-Type", "image/png");
@@ -615,6 +623,7 @@ export function villageMainHtml({ houses, founders, house = 0, tests = false, la
 <div class="village-acts">
 <a class="cta start" href="${tour}">${asText(say("Build your house"))} <span class="arrow" aria-hidden="true">→</span></a>
 <a class="cta ghost" id="village-mine" href="${at}/village${q}" hidden>${asText(say("Find my house"))}</a>
+<button type="button" class="cta ghost" id="village-share" aria-haspopup="dialog" aria-controls="share-sheet" hidden>${iconHtml("share")}${asText(say("Share your house"))}</button>
 </div>
 <p class="note">${asText(say("Two minutes, no account to start. The guide's last card puts your house on the next plot, with your name on it."))}</p>
 </header>
@@ -665,7 +674,11 @@ export async function villagePage(request, response, { origin, storeRoot }) {
   const [{ houses, next }, founders] = await Promise.all([villageHouses(tests), foundersShown(tests)]);
   const asked = house ? houses.find((one) => one.plot === house) : null;
   const html = inLanguage(lang, words, () => {
-    const title = asked ? say("House no. {n} in the Brickworks village", { n: asked.plot }) : say("The Brickworks village");
+    // A house's link unfurls with its maker's name (uxaudit13 #6).
+    const title = !asked ? say("The Brickworks village")
+      : isHouses(asked) ? say("The first house in the Brickworks village")
+        : asked.by ? say("{name}'s first house in the Brickworks village", { name: asked.by })
+          : say("House no. {n} in the Brickworks village", { n: asked.plot });
     const about = asked
       ? say("{who} built a house in the Brickworks village, where every house is someone's first build. Build yours in two minutes, no account to start.",
         { who: asked.by || say("A builder") })
@@ -708,6 +721,7 @@ ${words ? wordsScript(lang) : ""}${head}
 <link rel="stylesheet" href="/view3d.css">
 <link rel="stylesheet" href="/village.css">
 <script src="/village-page.js" type="module"></script>
+<script src="/follow.js" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#main">${asText(say("Skip to content"))}</a>

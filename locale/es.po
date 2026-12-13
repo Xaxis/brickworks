@@ -23916,3 +23916,60 @@ msgstr "Inicia sesión en Brickworks para enviar un agradecimiento."
 
 msgid "Brickworks could not send it just now."
 msgstr "Brickworks no pudo enviarlo ahora mismo."
+
+msgid "The name on your plot"
+msgstr "El nombre de tu parcela"
+
+msgid "Shown under your house in the village and on your profile"
+msgstr "Se muestra bajo tu casa en el pueblo y en tu perfil"
+
+msgid "Your plot says “a builder”"
+msgstr "Tu parcela dice «un constructor»"
+
+msgid "Save name"
+msgstr "Guardar nombre"
+
+msgid "Puts this name on your plot, and on your profile"
+msgstr "Pone este nombre en tu parcela y en tu perfil"
+
+msgid "Your house is no. %d in the village, by %s."
+msgstr "Tu casa es la n.º %d del pueblo, de %s."
+
+msgid "Whose name goes on its plot?"
+msgstr "¿Qué nombre va en su parcela?"
+
+msgid "Your plot says %s."
+msgstr "Tu parcela dice %s."
+
+msgid "Your house is no. %d in the village."
+msgstr "Tu casa es la n.º %d del pueblo."
+
+msgid "See it from the bell."
+msgstr "Velo desde la campana."
+
+msgid "%s, my entry"
+msgstr "%s, mi participación"
+
+msgid "Your house is no. %d in the village"
+msgstr "Tu casa es la n.º %d del pueblo"
+
+msgid "Founding builder no. %d"
+msgstr "Constructor fundador n.º %d"
+
+msgid "One builder has moved in since"
+msgstr "Un constructor se ha mudado desde entonces"
+
+msgid "%d builders have moved in since"
+msgstr "%d constructores se han mudado desde entonces"
+
+msgid "See the street"
+msgstr "Ver la calle"
+
+msgid "Enter it"
+msgstr "Participar"
+
+msgid "Opens Share with your version listed in the gallery: publishing it enters this week's quick build"
+msgstr "Abre Compartir con tu versión en la galería: al publicarla participa en la construcción rápida de esta semana"
+
+msgid "This week's quick build, %s · publish by %s"
+msgstr "La construcción rápida de esta semana, %s · publícala antes del %s"

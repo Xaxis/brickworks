@@ -93,6 +93,19 @@ export function firstSaid(row, now = Date.now()) {
   };
 }
 
+/// [firsts] (firstSaid's) with each first model that is a house in [tests]'s
+/// village ([houses]: village_houses rows {model, plot, test}) said so: its
+/// plot, and its place the village's page with it ringed (uxaudit13 #10: the
+/// desk said "First model", "My first house", nothing of a house on a plot).
+/// Pure.
+export function housesMarked(firsts, houses, tests) {
+  return firsts.map((one) => {
+    const house = one.kind === "model" ? (houses || []).find((row) => row?.model === one.model && Boolean(row.test) === tests) : null;
+    return house && Number.isInteger(house.plot)
+      ? { ...one, house: house.plot, place: `/village?house=${house.plot}${tests ? "&tests=1" : ""}` } : one;
+  });
+}
+
 /// GET ?op=firsts: the queue for the console's owner ([claims].sub).
 export async function firstsRead(tests, claims, now = Date.now()) {
   const owner = UUID.test(String(claims?.sub || "")) ? claims.sub : null;
@@ -103,7 +116,11 @@ export async function firstsRead(tests, claims, now = Date.now()) {
     if (notYet(trouble)) return { ready: false, said: NOT_APPLIED, firsts: [], waiting: 0, late: 0 };
     throw trouble;
   }
-  const firsts = (Array.isArray(rows) ? rows : []).map((row) => firstSaid(row, now));
+  const said = (Array.isArray(rows) ? rows : []).map((row) => firstSaid(row, now));
+  // A first model that is a house in the village (uxaudit13 #10). Unread, it stays a model.
+  const models = [...new Set(said.filter((one) => one.kind === "model" && MODEL.test(String(one.model || ""))).map((one) => one.model))];
+  const houses = models.length ? await db(`village_houses?model=in.(${models.join(",")})&select=model,plot,test`).catch(() => []) : [];
+  const firsts = housesMarked(said, houses, tests);
   const waiting = firsts.filter((one) => !one.answered_at);
   return { ready: true, firsts, waiting: waiting.length, late: waiting.filter((one) => one.late).length, due_hours: DUE_HOURS };
 }

@@ -251,6 +251,7 @@ import { db, reach, reachStorage } from "./_db.js";
 import { PAGE_TAGS, forgetPages, modelHash } from "./_directory.js";
 import { isLinksAccount } from "./_unlisted.js";
 import { heldFromFeaturing, heldSaid } from "./_showcase.js";
+import { promptAnswer } from "./_prompts.js";
 import { BuildRefusal, photoFileForAdmin, photosReported, removePhoto } from "./_builds.js";
 import { AvatarRefusal, removeAvatar } from "./_avatars.js";
 import { facesOf, pictureAt } from "./_faces.js";
@@ -908,6 +909,20 @@ const CHALLENGE_REFUSED = {
 
 /// The weekly quick builds (supabase/challenge_prompts.sql prompt_list),
 /// beside the month's; null before that file.
+/// The quick build open now among [prompts] (promptsListed') and its
+/// people's entries, newest first, each {id, name, picture, by}, for the
+/// week's pick's form to choose from in one press (uxaudit13 #10: a pasted
+/// link only); null with none open, or before challenge_prompts.sql.
+async function weekEntries(prompts, tests) {
+  const open = (prompts || []).find((one) => one?.state === "open" && Boolean(one.test) === tests);
+  if (!open) return null;
+  const shown = await promptAnswer("", Number(open.id), tests);
+  if (!shown) return null;
+  return { id: shown.id, title: shown.title, ends_on: shown.ends_on,
+    entries: shown.entries.filter((one) => !one.example).map((one) => ({ id: one.id, name: one.name,
+      picture: one.thumb || one.image || null, by: one.by ? { name: one.by.name, handle: one.by.handle } : null })) };
+}
+
 async function promptsListed(tests) {
   try {
     return (await db("rpc/prompt_list", { method: "POST", body: { tests } })) || [];
@@ -1164,6 +1179,7 @@ async function report(tests = false) {
     yearReady(),
   ]);
   const prompts = await promptsListed(tests);
+  const quickBuild = await weekEntries(prompts, tests).catch(() => null);
   // The models taken out one by one (console3), each with since when its
   // file has been refused, for Moderation's Taken out and its Let back in.
   const barredModels = await asServer(`/rest/v1/shared_models?barred=is.true&select=id,name,owner,created_at&order=created_at.desc`
@@ -1253,6 +1269,8 @@ async function report(tests = false) {
     // The monthly challenges (supabase/challenges.sql); null before it.
     challenges,
     prompts,
+    // The quick build open now and its people's entries, for the week's pick (weekEntries).
+    week: quickBuild,
     // Whether a year of themes can be set (supabase/challenge_year.sql).
     year,
   };

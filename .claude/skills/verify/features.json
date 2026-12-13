@@ -7783,6 +7783,7 @@
       "area": "web",
       "tests": [
         "tests/test_gallery_crons.py",
+        "tests/test_pick_notes.py",
         "tests/web/first_steps.test.mjs"
       ]
     },
@@ -12655,6 +12656,7 @@
         "tests/test_console2.py",
         "tests/test_insights.py",
         "tests/test_invite_page.py",
+        "tests/test_pick_notes.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py"
       ]

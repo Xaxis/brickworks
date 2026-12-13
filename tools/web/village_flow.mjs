@@ -21,17 +21,24 @@
 //   2. /village?house=2: house no. 2 ringed in the picture (its yellow ring
 //      counted in the picture's pixels, none in the plain one), its card lit;
 //   3. the link fetched as Discordbot: og:image is /village/2.png, which
-//      answers a PNG, the ringed one;
+//      answers a PNG, the ringed one, framed on the house (its ring at least
+//      a quarter of the card's height), and the title names its maker;
 //   4. Report on house no. 4: sent, and the village shows four, without it;
 //   5. the home's first screen: the village row says how many have a house
 //      and shows their pictures, at 1280 and 390; the feed has a moved-in post;
 //   6. /de, /fr and /es village are in their language; Build your house
 //      opens the guide at /app?lang=<code>&tour (the deploy routes no
-//      /de/app: uxaudit13 #2, a 404 live), and the page's other links answer.
+//      /de/app: uxaudit13 #2, a 404 live), and the page's other links answer;
+//      each copy's home leads to its own village;
+//   7. signed in as Sam (house no. 1), at 1280 and 390: the header is theirs;
+//      on their house's page Share your house is the primary, and opens the
+//      site's share sheet with the house's link; on another house's, Find my
+//      house and Share your house both.
 //
 // Pictures of each in --out. No page error. Exits 1 on any failure.
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
+import { STORAGE_KEY } from "./session.mjs";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -240,10 +247,31 @@ try {
     const image = document.querySelector('meta[property="og:image"]')?.content || "";
     const title = document.querySelector('meta[property="og:title"]')?.content || "";
     const answer = image ? await fetch(new URL(image).pathname) : null;
-    return { image, title, status: answer?.status, type: answer?.headers.get("content-type") };
+    // The ring's box on the card (api/_village.js ring's yellow): the house is the card, not a speck of the street.
+    let ring = null;
+    if (answer?.ok) {
+      const picture = await createImageBitmap(await answer.clone().blob());
+      const pen = Object.assign(document.createElement("canvas"), { width: picture.width, height: picture.height }).getContext("2d");
+      pen.drawImage(picture, 0, 0);
+      const { data } = pen.getImageData(0, 0, picture.width, picture.height);
+      let [y0, y1] = [Infinity, -Infinity];
+      for (let k = 0; k < data.length; k += 4) {
+        // The ring's own yellow (255, 207, 26), never a lit yellow roof's.
+        if (data[k] > 250 && data[k + 1] > 195 && data[k + 1] < 220 && data[k + 2] < 40) {
+          const y = Math.floor(k / 4 / picture.width);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
+      }
+      ring = { tall: y1 - y0, of: picture.height };
+    }
+    return { image, title, status: answer?.status, type: answer?.headers.get("content-type"), ring };
   });
-  check(/\/village\/2\.png$/.test(card.image) && card.status === 200 && card.type === "image/png" && /House no\. 2/.test(card.title),
+  check(/\/village\/2\.png$/.test(card.image) && card.status === 200 && card.type === "image/png",
     `as Discordbot: the link unfurls with the ringed picture (${JSON.stringify(card)})`);
+  // uxaudit13 #6: the whole street, the house about a twentieth of it, and nobody's title.
+  check(card.ring && card.ring.tall >= card.ring.of / 4, `as Discordbot: the card is framed on the house, its ring ${card.ring?.tall} of ${card.ring?.of} px tall`);
+  check(/^Jo Lindqvist.s first house in the Brickworks village$/.test(card.title), `as Discordbot: the title names its maker ("${card.title}")`);
   await bot.context().close();
 
   // 4. Report a house: it hides.
@@ -317,7 +345,85 @@ try {
     const dead = answered.filter(([, status]) => status !== 200);
     check(answered.length >= 3 && dead.length === 0, `/${lang}/village: its other ${answered.length} links answer${dead.length ? `; dead: ${JSON.stringify(dead)}` : ""}`);
     await page.screenshot({ path: path.join(out, `6-village-${lang}-1280.png`) });
+    // The copy's home leads to the village in its language (uxaudit13 #9: /de's Zum Dorf opened /village).
+    await page.goto(`${stand.ORIGIN}/${lang}`, { waitUntil: "load" });
+    await wait(page);
+    const row = await page.evaluate(() => [...document.querySelectorAll("#village-row p a")].map((a) => a.href));
+    check(row.some((href) => new URL(href).pathname === `/${lang}/village`) && row.some((href) => toGuide(href, lang)),
+      `/${lang} home: the village row leads to /${lang}/village and the guide in ${lang} (${row.map((href) => href.replace(stand.ORIGIN, "")).join(", ")})`);
+    await page.locator("#village-row").scrollIntoViewIfNeeded().catch(() => {});
+    await page.screenshot({ path: path.join(out, `6-home-${lang}-1280.png`) });
     await page.context().close();
+  }
+  // 7. Signed in, as Sam, whose house is no. 1: the header is the person's,
+  // as on every other page (uxaudit13 #8: the village said Sign in).
+  const kept = stand.signedInStorage();
+  for (const [size, options] of [["1280", DESK], ["390", PHONE]]) {
+    const made = await browser.newContext({ serviceWorkers: "block", ...options });
+    await stand.serveSite(made, { web: path.join(root, "web"), api: path.join(root, "api") });
+    await made.addInitScript(([key, value, access]) => {
+      try {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, value);
+        if (!sessionStorage.getItem("brickworks.access")) sessionStorage.setItem("brickworks.access", access);
+      } catch { /* a browser that keeps nothing */ }
+    }, [STORAGE_KEY, JSON.stringify(kept.session), JSON.stringify(kept.access)]);
+    const page = await made.newPage();
+    page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
+    await page.goto(`${stand.ORIGIN}/village?house=1`, { waitUntil: "load" });
+    await wait(page);
+    await page.waitForFunction(() => document.querySelector(".site-head .account-btn"), null, { timeout: 15000 }).catch(() => {});
+    const head = await page.evaluate(() => {
+      const shown = (el) => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+      return { face: [...document.querySelectorAll(".site-head .account-btn")].some(shown),
+        signIn: [...document.querySelectorAll(".site-head a[data-account]")].some(shown) };
+    });
+    check(head.face && !head.signIn, `signed in, ${size}: the village's header shows the person, not Sign in (${JSON.stringify(head)})`);
+    // Share your house, their house's page's primary (uxaudit13 #5: none at any size).
+    await page.waitForFunction(() => document.getElementById("village-share")?.hidden === false, null, { timeout: 15000 }).catch(() => {});
+    const acts = await page.evaluate(() => {
+      const button = document.getElementById("village-share");
+      const r = button?.getBoundingClientRect();
+      const seen = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.top >= 0 && b.bottom <= innerHeight; };
+      const card = document.querySelector("#house-1 .house-share");
+      return { shown: Boolean(button && !button.hidden && r.width > 0), words: button?.textContent.trim() || "",
+        primary: Boolean(button && !button.classList.contains("ghost")),
+        build: document.querySelector(".village-acts .cta.start")?.classList.contains("ghost") || false,
+        mine: document.getElementById("village-mine")?.hidden,
+        // Their own card says Share your house in place of Report, and the page opens with one of the two in view
+        // (a phone scrolls to the lit card).
+        card: card?.textContent.trim() || "", report: Boolean(document.querySelector("#house-1 [data-report-house]")),
+        inView: [button, card].some((el) => el && seen(el)) };
+    });
+    check(acts.shown && acts.words === "Share your house" && acts.primary && acts.build && acts.mine && acts.card === "Share your house"
+      && !acts.report && acts.inView, `signed in, ${size}, their own house: Share your house is the primary, on their card, and in view (${JSON.stringify(acts)})`);
+    await page.screenshot({ path: path.join(out, `7-mine-${size}.png`) });
+    // As a person would: the head's at a desk; on a phone, the card's the page opened on.
+    await page.locator(size === "390" ? "#house-1 .house-share" : "#village-share").click();
+    await page.waitForFunction(() => document.getElementById("share-sheet")?.open, null, { timeout: 10000 }).catch(() => {});
+    // Once it has risen (site.css dialog[open]'s rise).
+    await page.waitForTimeout(600);
+    const sheet = await page.evaluate(() => {
+      const dialog = document.getElementById("share-sheet");
+      const r = dialog?.getBoundingClientRect();
+      return { open: Boolean(dialog?.open), link: dialog?.querySelector("#share-link")?.value || "",
+        head: dialog?.querySelector("h2")?.textContent || "", wide: r ? Math.round(r.width) : 0,
+        to: [...(dialog?.querySelectorAll("a[data-to]") || [])].map((a) => a.dataset.to) };
+    });
+    check(sheet.open && sheet.link === `${stand.ORIGIN}/village?house=1` && /House no\. 1/.test(sheet.head) && sheet.to.includes("pinterest")
+      && sheet.wide <= options.viewport.width, `signed in, ${size}: Share opens the site's sheet with their house's link (${JSON.stringify(sheet)})`);
+    await page.screenshot({ path: path.join(out, `7-share-${size}.png`) });
+    await page.locator('#share-sheet [data-copy="share-link"]').click();
+    const copied = await page.evaluate(() => document.querySelector("#share-sheet .said")?.textContent || "");
+    check(/Link copied|did not copy/.test(copied), `signed in, ${size}: Copy link says what it did ("${copied}")`);
+    await page.keyboard.press("Escape");
+    // Elsewhere in the village too: Find my house, and Share still theirs.
+    await page.goto(`${stand.ORIGIN}/village?house=2`, { waitUntil: "load" });
+    await wait(page);
+    await page.waitForFunction(() => document.getElementById("village-share")?.hidden === false, null, { timeout: 15000 }).catch(() => {});
+    const there = await page.evaluate(() => ({ mine: document.getElementById("village-mine")?.hidden === false
+      ? document.getElementById("village-mine").getAttribute("href") : "", share: document.getElementById("village-share")?.hidden === false }));
+    check(there.mine === "/village?house=1" && there.share, `signed in, ${size}, house no. 2: Find my house and Share your house (${JSON.stringify(there)})`);
+    await made.close();
   }
 } finally {
   await browser.close();

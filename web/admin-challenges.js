@@ -186,8 +186,14 @@ function dayPicker(name, legend, value) {
   return set;
 }
 
-/// The model a cover names: its link's ten characters, or a link to it.
-const coverOf = (text) => (/(?:^|\/m\/)([A-Za-z0-9]{10})(?:[/?#.].*)?$/.exec(String(text || "").trim()) || [])[1] || "";
+/// A model's id from its link as typed ("brickworks.diy/m/AbCdEfGhIj", with
+/// https:// or without, or the id alone), or "". The link's /m/ first: read
+/// from the start, "brickworks.diy/m/…" gave "brickworks" (the pick's form's
+/// own placeholder, and a cover typed so).
+const modelId = (typed) => {
+  const text = String(typed || "").trim();
+  return (/\/m\/([A-Za-z0-9]{10})(?:[/?#.]|$)/.exec(text) || /^([A-Za-z0-9]{10})$/.exec(text) || [])[1] || "";
+};
 
 /// How it runs: in one round, or in rounds with their days; the guest
 /// judge; the cover. Saved all at once (POST op=challenge_rounds).
@@ -234,7 +240,7 @@ function roundsPart(c, rounds, redraw) {
       return made.getUTCDate() === d ? made.toISOString().slice(0, 10) : null;
     };
     const body = { challenge: c.id, entries_until: null, votes_from: null, judge_name: judge.value.trim() || null,
-      judge_handle: handle.value.trim().replace(/^@/, "") || null, cover: coverOf(cover.value) || null };
+      judge_handle: handle.value.trim().replace(/^@/, "") || null, cover: modelId(cover.value) || null };
     if (cover.value.trim() && !body.cover) return say(note, "The cover is a model's link, or its ten characters.", true);
     if (on.checked) {
       body.entries_until = dayAt("entries_until");
@@ -755,10 +761,6 @@ datesFirst();
 
 // --- The week's pick, with the owner's note (oneroom) -----------------------
 
-/// A model's id from its link as typed ("brickworks.diy/m/AbCdEfGhIj", the
-/// id alone), or "".
-const modelId = (typed) => (/(?:^|\/m\/)([A-Za-z0-9]{10})(?:[/?#.]|$)/.exec(String(typed || "").trim()) || [])[1] || "";
-
 /// The note as its card, page and profile will say it (card.js pickNoteHtml).
 function previewPick() {
   const form = $("week-pick-form");
@@ -766,6 +768,44 @@ function previewPick() {
     || '<p class="note">Write why you picked it to see it here.</p>';
 }
 $("week-pick-form").addEventListener("input", previewPick);
+
+/// The quick build's entries this week ([week], the report's), each a press
+/// that picks it, its note next (uxaudit13 #10: a pasted link only, with
+/// none of the week's entries to choose from). Hidden with none.
+/// Each entry pressed or not, as the link typed or chosen names it.
+function markEntry() {
+  const chosen = modelId($("week-pick-form").model.value);
+  for (const button of document.querySelectorAll("#week-pick-entries .pick-entry")) {
+    button.setAttribute("aria-pressed", String(button.dataset.id === chosen));
+  }
+}
+$("week-pick-form").model.addEventListener("input", markEntry);
+
+function drawWeekEntries(week) {
+  const form = $("week-pick-form");
+  const set = $("week-pick-entries");
+  const list = set.querySelector(".pick-entries-list");
+  const entries = (week?.entries || []).filter((one) => /^[A-Za-z0-9]{10}$/.test(String(one?.id || "")));
+  set.hidden = !entries.length;
+  set.querySelector("legend").textContent = entries.length ? `“${week.title}”: ${entries.length === 1 ? "its entry" : `its ${entries.length} entries`}`
+    + `, until ${dayOf(week.ends_on)}` : "";
+  list.replaceChildren(...entries.map((one) => {
+    const picture = one.picture ? make("img") : make("span", "none");
+    if (one.picture) Object.assign(picture, { src: one.picture, alt: "", loading: "lazy", width: 160, height: 120 });
+    const button = make("button", "pick-entry", picture, make("b", "", one.name || "A model"),
+      make("small", "", one.by?.name ? `by ${one.by.name}` : "by a builder"));
+    Object.assign(button, { type: "button" });
+    button.dataset.id = one.id;
+    button.addEventListener("click", () => {
+      form.model.value = `brickworks.diy/m/${one.id}`;
+      markEntry();
+      form.note.focus();
+    });
+    return button;
+  }));
+  markEntry();
+}
+onReport((data) => drawWeekEntries(data.week));
 $("week-pick-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;

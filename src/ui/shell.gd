@@ -378,6 +378,9 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	# nothing over the model.
 	first_build = FirstBuild.new()
 	first_build.shell = self
+	# The name on the village plot, saved as the profile's (uxaudit13 #3).
+	if app.has_method("save_profile_name"):
+		first_build.name_saver = Callable(app, "save_profile_name")
 	add_child(first_build)
 
 	# What the person owns, fetched as they sign in ([member collection_store]).

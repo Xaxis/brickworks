@@ -275,3 +275,5 @@ console.log(JSON.stringify({{ led: filled(page, "", [], new Map(), week), test: 
     for k in ("test", "none"):
         assert "<!--week--><!--/week-->" in said[k], k
     assert 'id="home-week"' in said["de"]
+    # Start opens the studio in the copy's language (uxaudit13 #9: /de's Loslegen opened it in English).
+    assert 'href="/app?copy=Templ8x8ab&amp;lang=de" id="home-week-start">' in said["de"]
