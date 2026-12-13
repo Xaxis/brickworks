@@ -35,6 +35,7 @@ import { siteSummary } from "./_console_site.js";
 import { mailTrouble } from "./_console_mail.js";
 import { socialNeeds } from "./_social.js";
 import { firstsRead } from "./_console_firsts.js";
+import { promptNow } from "./_prompts.js";
 import { byTime, compareTimes } from "./_time_order.js";
 import { isLinksAccount } from "./_unlisted.js";
 
@@ -177,6 +178,9 @@ export async function overview(request, tests = false, claims = null) {
     // The host's desk (hostdesk): newcomers' firsts not answered yet, and those past a day.
     known(firstsRead(tests, claims, now)),
   ]);
+  // The week's pick (uxaudit13 #10): the quick build open now, and the owner's choices still open.
+  const [week, choices] = await Promise.all([known(promptNow("", tests)),
+    known(db("rpc/gallery_choices", { method: "POST", body: {} }))]);
   const mine = (users || []).filter((user) => isTestAddress(user.email) === tests);
   const after = (iso, days) => iso && Date.parse(iso) > now - days * DAY;
   return {
@@ -212,7 +216,23 @@ export async function overview(request, tests = false, claims = null) {
     },
     notice: notice ? { id: notice.id, words: notice.words, tone: notice.tone, set_at: notice.set_at } : null,
     social: social ?? null,
+    pick: pickDue(week, choices, now),
   };
+}
+
+/// Whether the week's pick waits on the owner (uxaudit13 #10: the weekly
+/// heartbeat hung on remembering it on Friday): from three days before the
+/// quick build open now ([week], promptNow's) ends, through its last day,
+/// while none of the owner's choices still open ([choices], gallery_choices')
+/// was made since it began. {title, ends_on, entries (people's)}, or null.
+/// Pure.
+export function pickDue(week, choices, now = Date.now()) {
+  if (!week || !/^\d{4}-\d{2}-\d{2}/.test(String(week.ends_on || ""))) return null;
+  const last = Date.parse(`${String(week.ends_on).slice(0, 10)}T00:00:00Z`);
+  if (now < last - 3 * DAY || now >= last + DAY) return null;
+  const began = Date.parse(`${String(week.starts_on || week.ends_on).slice(0, 10)}T00:00:00Z`);
+  if ((choices || []).some((one) => Date.parse(one?.chosen_at) >= began)) return null;
+  return { title: String(week.title || ""), ends_on: String(week.ends_on).slice(0, 10), entries: Number(week.people) || 0 };
 }
 
 // ---------------------------------------------------------------------------

@@ -152,6 +152,7 @@ ${preloads}
 <link rel="stylesheet" href="${styles.site}">
 <link rel="stylesheet" href="/view3d.css">
 <script src="/steps.js" type="module"></script>
+<script src="/follow.js" type="module"></script>
 <script type="application/json" id="steps-data">${data}</script>
 </head>
 <body class="steps-body" data-steps="${made.steps}" data-step="${shown}" data-asked="${step || 0}">

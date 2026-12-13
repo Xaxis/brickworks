@@ -220,8 +220,11 @@ export function drawFlatLay(parts, palette = {}, { width = WIDTH, height = HEIGH
 /// {width, height, data} as RGBA. With [mark] (a box in LDraw's own frame,
 /// {x0, x1, y0, y1, z0, z1}), also marked: where that box falls on the
 /// picture, {x0, x1, y0, y1} in its pixels (the village rings a house so,
-/// api/_village.js).
-export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT, mark = null } = {}) {
+/// api/_village.js). With [fit] ({box, share, around}), framed on that box
+/// (LDraw's frame, as [mark]) in place of the whole: the box [share] of the
+/// picture's height, and never so near that [around] LDU either side of
+/// its middle, along x, leaves the picture (a house with its neighbours).
+export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT, mark = null, fit = null } = {}) {
   const into = canvas(width, height);
   // Each part in the app's frame (+Y up: LDraw's y and z turned over, as
   // the 3D view's placeOf turns them), its geometry read once a mesh.
@@ -261,28 +264,28 @@ export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT
     }
   }
   if (!Number.isFinite(x0)) return finish(into, 6);
-  const scale = Math.min(into.W * 0.86 / Math.max(x1 - x0, 1e-3), into.H * 0.86 / Math.max(y1 - y0, 1e-3));
+  // A box's eight corners as the camera sees them, unscaled, in the app's
+  // frame as each part is (LDraw's y and z turned over): x0 y0 z0 first and
+  // z, then y, then x, turning fastest.
+  const seen = (box) => [box.x0, box.x1].flatMap((lx) => [box.y0, box.y1].flatMap((ly) => [box.z0, box.z1].map((lz) => {
+    const w = [lx, -ly, -lz];
+    return [w[0] * RIGHT[0] + w[1] * RIGHT[1] + w[2] * RIGHT[2], w[0] * UP[0] + w[1] * UP[1] + w[2] * UP[2]];
+  })));
+  if (fit) {
+    const corners = seen(fit.box);
+    [x0, x1] = [Math.min(...corners.map((c) => c[0])), Math.max(...corners.map((c) => c[0]))];
+    [y0, y1] = [Math.min(...corners.map((c) => c[1])), Math.max(...corners.map((c) => c[1]))];
+  }
+  let scale = Math.min(into.W * 0.86 / Math.max(x1 - x0, 1e-3), into.H * (fit?.share || 0.86) / Math.max(y1 - y0, 1e-3));
+  if (fit?.around) scale = Math.min(scale, (into.W / 2) * 0.92 / (fit.around * Math.abs(RIGHT[0])));
   const cx = into.W / 2 - ((x0 + x1) / 2) * scale;
   const cy = into.H / 2 + ((y0 + y1) / 2) * scale;
   let marked = null;
   if (mark) {
-    let [a0, a1, b0, b1] = [Infinity, -Infinity, Infinity, -Infinity];
-    const corners = [];
-    for (const lx of [mark.x0, mark.x1]) {
-      for (const ly of [mark.y0, mark.y1]) {
-        for (const lz of [mark.z0, mark.z1]) {
-          // In the app's frame, as each part is: LDraw's y and z turned over.
-          const w = [lx, -ly, -lz];
-          const sx = cx + (w[0] * RIGHT[0] + w[1] * RIGHT[1] + w[2] * RIGHT[2]) * scale;
-          const sy = cy - (w[0] * UP[0] + w[1] * UP[1] + w[2] * UP[2]) * scale;
-          a0 = Math.min(a0, sx); a1 = Math.max(a1, sx); b0 = Math.min(b0, sy); b1 = Math.max(b1, sy);
-          corners.push([sx / OVER, sy / OVER]);
-        }
-      }
-    }
-    // Its eight corners on the picture too, x0 y0 z0 first and z, then y,
-    // then x, turning fastest (the village marks a waiting plot out by them).
-    marked = { x0: a0 / OVER, x1: a1 / OVER, y0: b0 / OVER, y1: b1 / OVER, corners };
+    // Its eight corners on the picture too (the village marks a waiting plot out by them).
+    const corners = seen(mark).map(([x, y]) => [(cx + x * scale) / OVER, (cy - y * scale) / OVER]);
+    const [xs, ys] = [corners.map((c) => c[0]), corners.map((c) => c[1])];
+    marked = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), corners };
   }
   parts.forEach((part, which) => {
     const own = rgbOf(part.hex);

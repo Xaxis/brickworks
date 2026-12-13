@@ -2302,6 +2302,11 @@ plan with Claude as the client.
   frame's) through `web/card.js` `appAt`, which asks `brickworksLang.app()`
   for the same language; `tools/site_lang.py --check` (`unapped`) fails a
   script under `web/` that writes `/app` by hand (sitefix325, 2026-11-23).
+  A copy's link to a page the server makes in each language (`SERVED`: /u/,
+  /m/, /c/, /library/, /talk, /village) opens its copy; `--check` (`unserved`)
+  fails when `tools/deploy.sh` serves a `/($langs)/<where>` from the API that
+  SERVED does not name (uxaudit13 #9: /de's "Zum Dorf" opened /village; the
+  week's Start is `appAt`, `tests/test_home_shelf.py`).
   The home's first posts, written at deploy for every language at once
   (`tools/web/home_shelf.mjs`), say their lines as each is drawn
   (`web/home-feed.js` `buildPostHtml`), never while composing. The scripts' words (`web/download.js`,
@@ -4531,8 +4536,13 @@ plan with Claude as the client.
 - `hostdesk browser flow` (`tools/web/hostdesk_flow.mjs`, preview check `[hostdesk]`): on the
   design stand-in, its owner the stand-in's Sam: the Overview's line, Firsts' three with their
   clocks, a reply under Priya's comment (and on her model's page), Mark answered and back, a
-  reply in Mika's thread by Ctrl+Enter, the counts gone; 1280 and 390, light and dark. Ends
-  "hostdesk: all ok".
+  reply in Mika's thread by Ctrl+Enter, the counts gone; then the week's pick (uxaudit13 #10:
+  `api/_console.js pickDue`, the report's `week` from `api/admin.js weekEntries`): Needs you
+  now's "The week's pick: 3" leads to `#challenges/pick`, whose form lists the quick build's
+  entries (picture, maker); one press fills the link and moves to the note, and Pick it for a
+  week posts op=pick; 1280 and 390, light and dark. Ends "hostdesk: all ok". A first model that
+  is a village house says "First house" (`_console_firsts.js housesMarked`,
+  `tests/test_pick_notes.py`).
 - `the welcome note` (`api/_welcome.js`, `web/admin-switches.js` drawWelcome; COMMUNITY.txt item
   6): one plain mail from the owner the day after sign-up, sent once (welcome_notes, claimed
   first). BUILT OFF: /admin#switches, The welcome note, its words (at most 200 characters) and
@@ -8094,7 +8104,18 @@ plan with Claude as the client.
   Build your house is `/app?lang=<code>&tour`, never `/<code>/app` (the deploy
   routes /app alone: uxaudit13 #2 was a 404 live): `tests/test_village.py`, and
   `village_flow.mjs` step 6 (each copy's app links, and every other link in its
-  main answers).
+  main answers). Signed in, its header is the person's (`web/follow.js`, as on
+  every page the server makes with the header: `tests/test_village.py` scans
+  `api/*.js`; uxaudit13 #8): `village_flow.mjs` step 7. A visitor with a house
+  (`op=village_mine`) gets **Share your house** (`#village-share`, the page's
+  primary then, and on their own card in place of Report, where a phone opening
+  ?house=N lands; `web/village-page.js shareMine`): the site's share sheet
+  (`share-sheet.js sheetFor`/`wireShare`) with `/village?house=N`, Copy link,
+  the places to post it and the phone's own sheet (uxaudit13 #5; step 7).
+  `/village/N.png`, the house's share card, is framed on the house
+  (`drawModel {fit}`: its ringed box half the picture's height, its neighbours
+  at the sides) and its og:title names its maker ("<name>'s first house in the
+  Brickworks village"; uxaudit13 #6): step 3 measures the ring on the card.
 
 ## How to reach it
 

@@ -18,8 +18,8 @@
 // Everything is put on the page as text, never as markup: the addresses,
 // names and words are what people typed.
 import { askToSignIn, email as signedInAs, signedIn } from "/account.js";
-import { $, TESTS, act, adminJson, ago, ask, cell, count, day, emptyRow, make, post, resort, rowAct, say, segmented, sift, sortable, timeCell,
-  when }
+import { $, TESTS, act, adminJson, ago, ask, cell, count, dateOn, day, emptyRow, make, post, resort, rowAct, say, segmented, sift, sortable,
+  timeCell, when }
   from "/admin-kit.js";
 import { keepInView, loadReport, whenChanged as galleryChanged } from "/admin-gallery.js";
 import "/admin-moderation.js";
@@ -67,7 +67,8 @@ function route() {
   if (section === "people") return rest === "firsts" ? { section, tab: "firsts", account: null }
     : { section, tab: "everyone", account: UUID.test(rest) ? rest.toLowerCase() : null };
   if (section === "connector") return { section, account: UUID.test(rest) ? rest.toLowerCase() : null };
-  if (section === "challenges") return { section, challenge: /^\d{1,12}$/.test(rest) ? Number(rest) : null };
+  // #challenges/pick: the week's pick's form, where the Overview's reminder leads.
+  if (section === "challenges") return { section, challenge: /^\d{1,12}$/.test(rest) ? Number(rest) : null, pick: rest === "pick" };
   if (TABS[section]) return { section, tab: TABS[section].includes(rest) ? rest : TABS[section][0] };
   return { section: SECTIONS.includes(section) ? section : "overview" };
 }
@@ -142,6 +143,7 @@ async function show() {
   if (at.section === "people") await person(at.account);
   if (at.section === "connector") await connectorPanel(at.account);
   if (at.section === "challenges") await challengePanel(at.challenge);
+  if (at.pick) keepInView($("week-pick-form"));
   return went === true;
 }
 
@@ -275,7 +277,13 @@ async function loadOverview() {
       : "No challenge is running or set to come", href: "#challenges" });
   }
   else if (ch && ch.through && Date.parse(`${ch.through}T00:00:00Z`) - Date.now() < 7 * 86400000) {
-    needs.push({ n: "!", words: `The last challenge set ends ${day(`${ch.through}T00:00:00Z`)}: set the next`, href: "#challenges" });
+    needs.push({ n: "!", words: `The last challenge set ends ${dateOn(ch.through)}: set the next`, href: "#challenges" });
+  }
+  // The week's pick (uxaudit13 #10): from three days before the quick build ends, until you choose one.
+  if (o.pick) {
+    needs.push({ n: o.pick.entries || "!", words: o.pick.entries
+      ? `The week's pick: ${o.pick.entries === 1 ? "an entry waits" : "entries wait"} for your note, “${o.pick.title}” ends ${dateOn(o.pick.ends_on)}`
+      : `The week's pick waits for your note: “${o.pick.title}” has no entries yet, so choose any model in the gallery`, href: "#challenges/pick" });
   }
   // The social desk (socialdesk): what came in unread, and what waits on your press at the network.
   const social = o.social;
