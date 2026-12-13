@@ -64,6 +64,8 @@ import { CRONS } from "../../api/_console_site.js";
 import { AT_ADMISSION } from "../../api/_console_plans.js";
 // Part C's: each variable by name, Run now's crons, a report's kind.
 import { VARIABLES, WHERE } from "../../api/_console_switches.js";
+// The host's desk (hostdesk): a first as the console draws it, pure.
+import { firstSaid } from "../../api/_console_firsts.js";
 import { withRunNow } from "../../api/_console_data.js";
 import { reportKind } from "../../api/admin.js";
 // What a handle may not be, as the API says it (a new account's First steps).
@@ -1604,7 +1606,13 @@ function comments(params, who, state) {
   const shown = params.get("v") ? Number(params.get("v")) : versions[0].n;
   if (!versions.some((one) => one.n === shown)) return answer(404, { error: "That model has no such version." });
   const owner = who === m.owner;
-  const list = COMMENTS.filter((one) => one.model === id && !one.removed_at
+  // What the host's desk answered from the console (state.answered, hostdesk): a reply of Sam's under its comment.
+  const answered = [...(state.answered || [])].filter(([key]) => key.startsWith("comment:")).map(([key, said], at) => {
+    const to = COMMENTS.find((one) => one.id === Number(key.slice(8)));
+    return to && to.model === id ? { ...to, id: 950 + at, author: SAM, at: "2026-10-18T14:00:00Z", body: said, parent: to.id,
+      edited_at: null, hidden_at: null, mentions: [] } : null;
+  }).filter(Boolean);
+  const list = [...COMMENTS, ...answered].filter((one) => one.model === id && !one.removed_at
     && (!one.hidden_at || (who && (one.author === who || owner)))).sort(byTime("at", { tie: "id" }))
     .map((one) => commentSaid(one, shown, versions, who));
   const trouble = !who ? "sign_in" : state.askAge ? "ask_first" : null;
@@ -2024,6 +2032,8 @@ function people(method, params, body, who, state) {
   if (op === "reply") {
     const to = COMMENTS.find((one) => one.id === Number(body?.id) && !one.removed_at && !one.hidden_at);
     if (!to) return answer(404, { error: "That comment is not there any more, so it cannot be answered." });
+    // The host's desk's flow keeps what was answered (state.answered), and the reply's words under its comment.
+    state.answered?.set(`comment:${to.id}`, String(body?.body || ""));
     const thread = to.parent ? COMMENTS.find((one) => one.id === to.parent) : to;
     const made = { ...thread, id: 900, author: who, at: "2026-10-18T12:00:00Z", body: String(body?.body || ""),
       parent: thread.id, edited_at: null, hidden_at: null, mentions: namedIn(String(body?.body || ""), who) };
@@ -2033,6 +2043,17 @@ function people(method, params, body, who, state) {
   if (op === "list_follow") {
     if (typeof body?.on !== "boolean") return answer(400, { error: "say on: true or on: false" });
     return listFollows(String(body?.id || ""), who, state, body.on);
+  }
+  // A comment on a model and a post in a Talk thread, from the host's desk's reply box (hostdesk): kept in
+  // state.answered when the flow gives it, so its queue reads them answered.
+  if (method === "POST" && op === "comment" && ID.test(String(body?.model || ""))) {
+    state.answered?.set(`model:${body.model}`, String(body?.body || ""));
+    return answer(201, { comment: { id: 901, model: body.model, version: Number(body.version) || 1, step: null, body: String(body?.body || ""),
+      by: personOf(who)?.name || "", handle: personOf(who)?.handle || null, at: "2026-10-18T14:00:00Z" } });
+  }
+  if (method === "POST" && op === "talk_reply" && Number.isSafeInteger(Number(body?.thread))) {
+    state.answered?.set(`talk:${HOST_TALK.ref}`, String(body?.body || ""));
+    return answer(201, { post: { id: 902, body: String(body?.body || ""), by: personOf(who)?.name || "", handle: personOf(who)?.handle || null } });
   }
   // Any other write: the check presses nothing that writes, so it went.
   return answer(200, { ok: true });
@@ -2504,8 +2525,37 @@ function adminSite() {
   };
 }
 
+/// The host's desk (hostdesk, api/_console_firsts.js): three newcomers' firsts as admin_firsts gives them,
+/// at the fixtures' own hour: Priya's comment waiting past a day, Mika's first Talk post waiting three
+/// hours, Jo's first model answered in two. What the flow answered from the console (state.answered) or
+/// marked (state.marked) reads answered.
+const HOST_NOW = Date.parse("2026-10-18T14:00:00Z");
+const HOST_TALK = { kind: "talk", ref: "7001", account: MIKA, at: "2026-10-18T11:00:00Z", thread: 70, title: "How do I make a sloped roof?",
+  board: "help", flag: true, words: "I am new here. Which parts make a gentle slope for a cottage roof?" };
+function adminFirsts(state) {
+  const rows = [
+    { kind: "comment", ref: "103", account: PRIYA, at: "2026-10-17T08:40:00Z", model: MODEL_ID, version: 2, flag: false,
+      words: COMMENTS.find((one) => one.id === 103).body },
+    HOST_TALK,
+    { kind: "model", ref: "DesignGea1", account: JO, at: "2026-10-18T09:00:00Z", model: "DesignGea1", version: 1, flag: true,
+      words: modelOf("DesignGea1")?.name, answered_at: "2026-10-18T11:00:00Z", answered: "reply", answer: "104" },
+  ].map((row) => {
+    const key = `${row.kind}:${row.ref}`;
+    const replied = state.answered?.has(key) || state.answered?.has(`model:${row.model}`) && row.kind !== "comment";
+    const marked = state.marked?.has(key);
+    const person = personOf(row.account);
+    return { ...row, handle: person?.handle ?? null, name: person?.name ?? null, joined: "2026-10-16T10:00:00Z",
+      model_name: row.model ? modelOf(row.model)?.name ?? null : null,
+      ...(replied ? { answered_at: "2026-10-18T14:00:00Z", answered: "reply", answer: "901" }
+        : marked ? { answered_at: "2026-10-18T14:00:00Z", answered: "mark", answer: null } : {}) };
+  }).map((row) => firstSaid(row, HOST_NOW));
+  rows.sort((a, b) => Boolean(a.answered_at) - Boolean(b.answered_at) || (a.answered_at ? 0 : Date.parse(a.at) - Date.parse(b.at)));
+  const waiting = rows.filter((one) => !one.answered_at);
+  return { ready: true, firsts: rows, waiting: waiting.length, late: waiting.filter((one) => one.late).length, due_hours: 24 };
+}
+
 /// /api/admin: the site's owner's page.
-function admin(method, params, who, state) {
+function admin(method, params, who, state, body = null) {
   if (!who) return answer(401, { error: SIGN_IN });
   if (!state.admin) return answer(404, { error: "not found" });
   const op = params.get("op") || "";
@@ -2516,6 +2566,12 @@ function admin(method, params, who, state) {
   if (method === "GET" && op === "audit") return answer(200, { ready: true, rows: AUDIT, more: false });
   if (method === "GET" && op === "feedback") return answer(200, INBOX);
   if (method === "GET" && op === "people") return answer(200, adminPeople());
+  if (method === "GET" && op === "firsts") return answer(200, adminFirsts(state));
+  if (method === "POST" && op === "first_mark") {
+    if (body?.on) state.marked?.add(`${body.kind}:${body.ref}`);
+    else state.marked?.delete(`${body.kind}:${body.ref}`);
+    return answer(200, { kind: body?.kind, ref: body?.ref, marked: body?.on === true });
+  }
   if (method === "GET" && op === "plans") return answer(200, adminPlans());
   if (method === "GET" && op === "mail") return answer(200, adminMail(params));
   if (method === "GET" && op === "connector") return answer(200, adminConnector(params));
@@ -2530,7 +2586,8 @@ function admin(method, params, who, state) {
       signed_in_week: ADMIN.signed_in_this_week }, models: { published: shared.length, listed: shared.filter((m) => m.listed).length,
       published_week: 2 }, reports: { open: ADMIN.reports.length }, feedback: { new: 1, all: 1 },
     beta: { testers: 1, pool: BETA_POOL, applications: { new: 1, waitlist: 0, pending: 1 } },
-    mail: { days: 7, beta: { sent: 6, dry: 0, failed: 1 }, answers: { sent: 1, dry: 0, failed: 0 } }, audit: AUDIT, switches: SWITCHES });
+    mail: { days: 7, beta: { sent: 6, dry: 0, failed: 1 }, answers: { sent: 1, dry: 0, failed: 0 } }, audit: AUDIT, switches: SWITCHES,
+    firsts: (({ waiting, late }) => ({ waiting, late }))(adminFirsts(state)) });
   }
   if (method === "POST") return answer(200, { ok: true });
   // A reported photo, to look at: a picture, which the flow serves.
@@ -2693,7 +2750,7 @@ function answered({ url, method = "GET", body, state = {} }) {
       if (params.get("op") !== "invite" || verb !== "POST") return answer(400, { error: "which op?" });
       return body?.s === INVITE_SECRET ? answer(200, INVITE) : answer(404, { error: "no such session" });
     }
-    case "admin": return admin(verb, params, who, state);
+    case "admin": return admin(verb, params, who, state, body);
     case "oauth": return oauth(verb, params, body, who);
     // What you own (api/collection.js): the sets and loose parts.
     case "collection": return who ? answer(200, OWNED_SETS) : answer(401, { error: SIGN_IN });
