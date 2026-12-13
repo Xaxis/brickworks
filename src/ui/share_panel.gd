@@ -410,6 +410,15 @@ var _copy_simple: Button
 ## The fields round the name, the credit, the licence (its words as its help).
 var _name_field: BwField
 var _author_field: BwField
+## A remix's thanks line (hostdesk, api/_remix.js): one line its maker writes as it is
+## published, shown under its credit on its page and in the original's Remixes,
+## and told to whoever made the original. Shown for a remix alone.
+var _thanks: LineEdit
+var _thanks_field: BwField
+## Send thanks: the line kept for a remix whose link is made already (api/share.js op=thanks).
+var _thanks_send: Button
+## A Send thanks on its way: Enter again, or the button, sends nothing more.
+var _thanks_sending: bool = false
 var _licence_field: BwField
 ## The model at the top, as it will be seen, and its card.
 var _shot_card: PanelContainer
@@ -575,6 +584,24 @@ func setup() -> void:
 	_author_field = BwField.of("Credit to", _author)
 	form.add_child(_author_field)
 	_show(_author_field, false)
+	_thanks = LineEdit.new()
+	_thanks.placeholder_text = "Thanks to its maker for… (optional)"
+	_thanks.max_length = 140
+	_thanks.tooltip_text = "Shown on both pages, under this remix's credit and in the original's Remixes, " \
+		+ "and told to whoever made the original."
+	_thanks_field = BwField.of("Thanks line", _thanks, "Shown on both pages")
+	_show(_thanks_field, false)
+	# Once its link is made (Share makes it in the press), the line goes by itself, with no new version.
+	_thanks_send = Button.new()
+	_thanks_send.text = "Send thanks"
+	_thanks_send.theme_type_variation = &"SecondaryButton"
+	_thanks_send.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_thanks_send.pressed.connect(send_thanks)
+	_thanks.text_submitted.connect(func(_text: String) -> void:
+		if _thanks_send.visible:
+			send_thanks())
+	_thanks.text_changed.connect(func(_text: String) -> void: _follow_thanks())
+	_show(_thanks_send, false)
 
 	# Off unless ticked: a link is for whoever it is sent to, and the
 	# gallery is for everybody. Under Show who made it, at the form's top:
@@ -862,6 +889,12 @@ func setup() -> void:
 	_link_box.visible = false
 	column.add_child(_link_box)
 	column.move_child(_link_box, _status.get_index() + 1)
+	# A remix's thanks line and Send thanks under its link (hostdesk): read as
+	# the link comes, on a phone's sheet too, not below the form's fold.
+	column.add_child(_thanks_field)
+	column.move_child(_thanks_field, _link_box.get_index() + 1)
+	column.add_child(_thanks_send)
+	column.move_child(_thanks_send, _thanks_field.get_index() + 1)
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"ButtonRow"
 	_link_box.add_child(row)
@@ -1660,6 +1693,9 @@ func _show_model(said: String = "") -> void:
 	# More options is opened for a model: another starts with Simple's few.
 	if another:
 		_more = false
+		_thanks.text = ""
+	# A thanks line is a remix's: copied from another model's link.
+	_follow_thanks()
 	var title: String = str(named.call())
 	_name.text = "" if title == ModelStore.UNTITLED else title
 	# A model never named that is one sub-assembly or figure is called what
@@ -1931,6 +1967,8 @@ func _show_link(id: String) -> void:
 	embed = SharedModels.embed_for(id) if not id.is_empty() else ""
 	_fill_opens()
 	_say_link()
+	# A remix's Send thanks comes with its link (hostdesk).
+	_follow_thanks()
 	var up: bool = not id.is_empty() and state != "unpublished"
 	_copy_link.disabled = not up
 	_copy_simple.disabled = not up
@@ -2086,6 +2124,7 @@ func _in_session() -> bool:
 func _on_account() -> void:
 	if visible:
 		_signed_out(_wants_sign_in())
+		_follow_thanks()
 	if visible and state == "idle" and store.share_id.is_empty() \
 			and (_status.text == Account.waiting_words("Publish goes on") or _sign_in.visible):
 		_status.text = _waiting_words()
@@ -2343,6 +2382,10 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		body["remixed_from"] = remixed[0]
 		if int(remixed[1]) > 0:
 			body["remixed_from_version"] = remixed[1]
+		# Its maker's thanks to the original's, kept with it and told to them.
+		var thanks: String = _thanks.text.strip_edges()
+		if not thanks.is_empty():
+			body["thanks"] = thanks
 	# What changed, for a link already up: its next version's words.
 	var note: String = _note.text.strip_edges()
 	if body.has("id") and _wants(_note) and not note.is_empty():
@@ -2735,6 +2778,48 @@ func unpublish() -> void:
 	_end_act(press)
 
 
+## The thanks line and Send thanks, as the model is: a remix's alone, signed
+## in (a link made with no account credits nobody and keeps no line), and
+## Send thanks once its link is made, with words typed.
+func _follow_thanks() -> void:
+	if _thanks_field == null:
+		return
+	var remix: bool = store != null and not store.remixed_from.is_empty() and account != null and account.signed_in()
+	_show(_thanks_field, remix)
+	_show(_thanks_send, remix and not store.share_id.is_empty())
+	_thanks_send.disabled = _thanks_sending or _thanks.text.strip_edges().is_empty() or state in ["publishing", "unpublishing"]
+
+
+## Send thanks pressed: the remix's line kept with its link, which both pages
+## then say, and its original's maker is told with the remix.
+func send_thanks() -> void:
+	var words: String = _thanks.text.strip_edges()
+	var id: String = store.share_id
+	if _thanks_sending or words.is_empty() or id.is_empty() or store.remixed_from.is_empty():
+		return
+	var press: int = _begin_act()
+	_thanks_sending = true
+	_thanks_send.disabled = true
+	var token: String = await account.access_token()
+	if token.is_empty():
+		_thanks_sending = false
+		_fail("Sign in to Brickworks to send thanks.")
+		_end_act(press)
+		_follow_thanks()
+		return
+	var answer: Dictionary = await shared.thanks(token, id, words)
+	_thanks_sending = false
+	if store.model_now() != press:
+		_end_act(press)
+		return
+	if int(answer["code"]) == 200:
+		_status.text = "Thanks sent: it shows on both pages, and the original's maker hears of it."
+	else:
+		_fail(SharedModels.trouble(answer, "Brickworks could not send it just now."))
+	_end_act(press)
+	_follow_thanks()
+
+
 ## Take down's own work, for the model [param press] and its link.
 func _take_down(press: int) -> void:
 	var id: String = store.share_id
@@ -2907,6 +2992,11 @@ func controls_by_name() -> Dictionary:
 		named_controls["share_way"] = _way
 	if _author.is_visible_in_tree():
 		named_controls["share_author"] = _author
+	# A remix's thanks line and its Send thanks (hostdesk).
+	if _thanks.is_visible_in_tree():
+		named_controls["share_thanks"] = _thanks
+	if _thanks_send.is_visible_in_tree():
+		named_controls["share_thanks_send"] = _thanks_send
 	if _note.is_visible_in_tree():
 		named_controls["share_note"] = _note
 	if _link_box.is_visible_in_tree():

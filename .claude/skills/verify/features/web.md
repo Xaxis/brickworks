@@ -6,7 +6,7 @@ connector's relay. Everyone signs in (see [account](account.md)); the assistant
 runs on the person's own key, sent only to Anthropic, or on their own Claude
 plan with Claude as the client.
 
-<!-- covers: api:GET /api/account, cli:console browser flow, api:POST /api/mcp, cli:web build and deploy, cli:the parts bucket's copy for checks, cli:key leak browser flow, cli:the visit counter served from the site, cli:first visit load check, cli:two builds' first visits at an equal load, cli:browser check, cli:freeze check, cli:progress check, cli:arrival check, cli:redraw check, cli:idle check, cli:each thread's CPU in a browser, api:GET/POST /api/share, cli:share probe, ui:shared model viewer, ui:shared model page and card, cli:share view probe, cli:share browser flow, ui:gallery page, cli:seed the gallery, cli:showcase gate, ui:landing page, ui:changelog page, ui:404 page, ui:FAQ page, ui:compare page, cli:compare media, ui:privacy page, cli:put the website together, cli:site check, ui:build it step player, ui:build along, cli:buildalong probe, cli:buildalong browser flow, ui:where does this part go, cli:partstep probe, cli:partstep bench, lib:build pages, cli:build steps probe, cli:step count probe, cli:build browser flow, cli:share steps browser flow, ui:build party, cli:build party browser flow, cli:versions browser flow, lib:versions of a shared model, lib:steps carried with a shared model, cli:share pages probe, cli:flow models probe, lib:directory, lib:model kinds, cli:part facts, cli:function packaging, cli:list load test, api:GET/POST /api/people, ui:profile and collection pages, ui:collections directory, cli:collections browser flow, ui:plans page, api:POST /api/plans, cli:plans browser flow, cli:plan interest counts, lib:plans from Admission, lib:the Admission client, api:GET /api/plans, api:paying for Pro, ui:your plan on settings, cli:billing browser flow, cli:the stand-in Admission, api:a deleted account's plan ended at Admission, ui:your profile page, ui:model page action bar, ui:change a model with your Claude, cli:claudelink bench, ui:model page pictures and tabs, lib:site sign-in, cli:people browser flow, lib:names filter, ui:report it, ui:takedown page, cli:moderation browser flow, cli:tabs probe, ui:this tab and its claude chats, cli:two chats probe, cli:two chats browser flow, cli:two windows probe, ui:newer build banner, lib:newer build, cli:update probe, cli:reload browser flow, cli:list changed check, cli:page places probe, ui:open a tab by link, ui:terms and guidelines, ui:age question, cli:age browser flow, cli:report digest browser flow, lib:the Tested mark's four tests, cli:tested probe, lib:the Tested mark kept and shown, cli:tested browser flow, lib:real builds: finishes counted and photos of builds, lib:a build photo made safe, cli:builds browser flow, lib:comments on a shared model, ui:comments on a step, cli:comments browser flow, lib:follows and the feed, ui:your feed page, ui:follow a person and the count on Account, ui:the account menu, ui:the app's Account count, cli:follows browser flow, lib:notifications apart from the feed, ui:notifications page, cli:notifications browser flow, lib:latest on Brickworks and designers to follow, cli:feed browser flow, lib:Top builds and this week's pick, ui:the gallery's front shelves, lib:the gallery's daily choice, lib:the weekly look at the OMR, cli:the weekly AI showcase, ui:choosing this week's pick, lib:build with what I own, lib:what you own of every model, cli:canbuild probe, cli:canbuild browser flow, cli:needs backfill, cli:parts count backfill, cli:discovery browser flow, lib:designers' numbers, ui:a designer's page, ui:your models as a designer, cli:designers browser flow, cli:profile browser flow, cli:gallery browser flow, ui:play in a shared model, lib:what moves in a model, lib:what moves on a gallery card, cli:share play probe, cli:play browser flow, ui:a link that opens playing, cli:playlink probe, ui:design system, cli:design browser flow, cli:accessibility browser flow, cli:keyboard browser flow, ui:theme choice, cli:theme browser flow, cli:what a frame costs in a browser, cli:what the pointer moving costs in a browser, lib:the monthly challenge's rules, ui:this month's challenge page, ui:enter this month's challenge, ui:setting the monthly challenge, cli:challenges browser flow, ui:component kit, ui:model card, cli:picture themes check, cli:card check, lib:more by and similar models, ui:a model's parts and its download, cli:parts page probe, cli:model page browser flow, ui:your settings page, cli:account page browser flow, lib:replies to a comment, ui:comment threads on a model page, ui:open a shared model at a step, cli:step link probe, cli:buildturn probe, ui:first steps after a first sign-in, lib:the house's profile, lib:who modelled a shared model, cli:first steps browser flow, ui:your own picture as your avatar, ui:likes on a profile, cli:avatar browser flow, lib:challenges between months, ui:achievements on a profile, ui:LDraw library page, ui:an LDraw set's page, cli:LDraw library browser flow, ui:every set's page, lib:a set's picture drawn from its parts, cli:set catalogue, cli:sets browser flow, cli:set parts probe, ui:documentation, cli:put the documentation together, cli:docs browser flow, cli:the menus written for the docs, cli:the docs' pictures, cli:every picture and clip of the app, cli:relay timing, cli:ask to leave timing, lib:a request asked of the page, ui:beta page, ui:the beta bar, ui:the homepage's open beta, cli:the beta's homepage and bar browser flow, api:applying to the beta, lib:the beta's spots and months, ui:the beta's owner queue, cli:beta browser flow, ui:a list's pages, cli:paging browser flow, ui:send feedback, ui:send feedback in the app, api:sending feedback, lib:feedback kept and answered, ui:the owner's feedback inbox, ui:your feedback on settings, lib:early features for beta testers, cli:feedback browser flow, cli:feedback probe, cli:the feedback stand-in, lib:achievements with levels, lib:challenge notices, lib:what a model is based on, cli:based on browser flow, ui:the embed in 3D, cli:embed browser flow, ui:your achievements tab, ui:a model in 3D on its page, lib:mentions in comments, cli:mentions browser flow, lib:blocking a person, ui:block a person, cli:block browser flow, ui:the gallery's builds tab, lib:builds in the gallery, cli:gallery builds browser flow, lib:more like a designer, ui:more like on a profile, cli:more like browser flow, api:a set's own picture, cli:set pictures, cli:browse browser flow, cli:browse pages, api:POST /api/account?op=fetch, cli:link browser flow, ui:the model in your room, cli:room GLB probe, cli:room browser flow, lib:joining the beta's testers, ui:the beta's welcome at sign-up, ui:the beta's welcome in the app, cli:betajoin browser flow, cli:betajoin probe, ui:report a bug in the app, ui:report a bug on the site, cli:bugreport browser flow, cli:bugreport probe, cli:console2 browser flow, cli:Resend's webhook set up, lib:your sets and lists, ui:own want and save, ui:your lists page, ui:the sets you own on a profile, cli:lists browser flow, cli:console3 browser flow, ui:the site notice, lib:the social desk, lib:the social desk's Reddit adapter, ui:the owner's social desk, cli:socialdesk browser flow, ui:a phone asked before a big model opens, ui:the loader's words for a phone and a browser without WebGL 2, endpoint:the numbers a phone is warned by, ui:the engine an iPhone or iPad starts, cli:which engine each browser starts, cli:phonewarn browser flow, cli:phonetruth measures, cli:phonespeed touch answers and frames, lib:the counter's route and its reads, ui:the counter and its ask, ui:the owner's Analytics, ui:what is counted page, cli:insights browser flow, cli:the start by phase, lib:Claude in the console, lib:Claude's read-only tools, lib:the Claude API client, ui:Claude in the owner's console, cli:adminclaude browser flow, lib:the owner's notifications, lib:each server error kept, lib:work after the answer, ui:the owner's notifications page, cli:ownernotify browser flow, lib:announcements, ui:an announcement on a person's Notifications, cli:announce browser flow, lib:a designer's numbers against last month, cli:designer period browser flow, lib:judges and a fan vote and honours, ui:this month's challenge on the home page, cli:challenge home check, cli:week's pick check, ui:the model turning in its link's preview, cli:turntable browser flow, ui:share a model file from the site, lib:a BrickLink Studio file read in the browser, lib:a file's private lines left out of a shared model, cli:share model browser flow, ui:installing the site, lib:the site's service worker, ui:offline page, ui:this device's notifications, lib:push sent to devices, lib:push subscriptions, cli:homescreen browser flow, lib:talk threads and posts, ui:the talk forum, ui:a thread in talk, ui:the latest in talk on the home page, ui:talk in the owner's console, cli:talk browser flow, cli:the talk stand-in, lib:talk's pages unread and answers, ui:talk pages and sorts, ui:talk unread for members, ui:talk answered questions, cli:talk2 browser flow, lib:the loop's read, cli:the loop as JSON, cli:the loop's card check, lib:what a remix changed, ui:what a remix changed and the remix tree, cli:remix browser flow, cli:remix backfill, cli:a page's LCP in two checkouts, lib:comments pinned to parts, ui:comment on a part in 3D, ui:comments on parts in the studio, cli:partpins probe, cli:partpins browser flow, cli:pin version pairs, lib:ask the builders in talk, ui:ask the builders from the studio, cli:askhelp probe, cli:askhelp browser flow, lib:ask a set's builders, ui:ask the builders on a set's page, cli:hubask browser flow, ui:a kit to post a model elsewhere, cli:postkit browser flow, ui:show your build, cli:makes probe, cli:makes browser flow, lib:alternate builds counted, cli:altbuilds probe, cli:alternate builds backfill, cli:alternate builds index, cli:altbuilds set page paint, lib:the weekly quick build, lib:the weekly quick build's house work, lib:the weekly quick build's stack, ui:the weekly quick build's page, ui:the weekly quick build on the home page, ui:a quick build's notice, cli:prompts check, cli:prompt pictures, cli:prompts browser flow, cli:prompt start pair, ui:the fan vote two at a time, ui:Share your entry and cheers, cli:cheers browser flow, cli:challenge pair check, cli:challenge rules check, lib:work in progress kept and ranked, ui:work in progress shared by version, ui:a model's log, cli:wip probe, cli:wip browser flow, cli:the log's largest paint, cli:sharelink probe, ui:the home page's feed, ui:the home page's search, cli:home shelf at deploy, cli:homefeed check, ui:open in brickworks for a stranger, ui:a copy's first acts, cli:firstminute browser flow, cli:firstminute probe, cli:firstacts probe, cli:guestkeep browser flow, ui:the loading page, cli:loading page browser flow, lib:what you hear of and where, ui:what you hear of in settings, ui:mute a model's notifications, ui:notifications done, ui:the account menu's newest five, cli:inbox browser flow, cli:set3d browser flow, cli:sethub browser flow, lib:a set's versions, ui:an object's page and its tabs, ui:the studio's first screen, cli:studiostart browser flow, cli:returnvisit browser flow, cli:studio start probe, cli:start out probe, cli:continue once probe, lib:the gallery's card as a photograph, cli:card probe, cli:card judge, ui:saying something in place, cli:socialloop browser flow, ui:a minifig of your own as your avatar, cli:minifig avatar layers, cli:card after probe, cli:card sweep, cli:firststart probe, cli:minifig maker tiles, cli:minifig maker probe, lib:your own moulds on your account, ui:hair of your own in the site's minifig maker, cli:sitehair browser flow, route:a model's or a set's steps on their own page, cli:steps page browser flow, cli:start scale probe, cli:settle guard, cli:layout settle probe, lib:the one mail template, ui:the owner's mail desk, cli:mail desk browser flow, endpoint:a mail's picture from the site, lib:this week's Monday draft, ui:news asked at sign-up, api:unlisted links with no account, cli:tabs floor browser flow, cli:recipient browser flow, cli:personstart browser flow, cli:personfirst browser flow, ui:the loading page when the engine stops, api:a crash told by the studio's page, ui:the owner's crash list, cli:wasm frames named -->
+<!-- covers: api:GET /api/account, cli:console browser flow, api:POST /api/mcp, cli:web build and deploy, cli:the parts bucket's copy for checks, cli:key leak browser flow, cli:the visit counter served from the site, cli:first visit load check, cli:two builds' first visits at an equal load, cli:browser check, cli:freeze check, cli:progress check, cli:arrival check, cli:redraw check, cli:idle check, cli:each thread's CPU in a browser, api:GET/POST /api/share, cli:share probe, ui:shared model viewer, ui:shared model page and card, cli:share view probe, cli:share browser flow, ui:gallery page, cli:seed the gallery, cli:showcase gate, ui:landing page, ui:changelog page, ui:404 page, ui:FAQ page, ui:compare page, cli:compare media, ui:privacy page, cli:put the website together, cli:site check, ui:build it step player, ui:build along, cli:buildalong probe, cli:buildalong browser flow, ui:where does this part go, cli:partstep probe, cli:partstep bench, lib:build pages, cli:build steps probe, cli:step count probe, cli:build browser flow, cli:share steps browser flow, ui:build party, cli:build party browser flow, cli:versions browser flow, lib:versions of a shared model, lib:steps carried with a shared model, cli:share pages probe, cli:flow models probe, lib:directory, lib:model kinds, cli:part facts, cli:function packaging, cli:list load test, api:GET/POST /api/people, ui:profile and collection pages, ui:collections directory, cli:collections browser flow, ui:plans page, api:POST /api/plans, cli:plans browser flow, cli:plan interest counts, lib:plans from Admission, lib:the Admission client, api:GET /api/plans, api:paying for Pro, ui:your plan on settings, cli:billing browser flow, cli:the stand-in Admission, api:a deleted account's plan ended at Admission, ui:your profile page, ui:model page action bar, ui:change a model with your Claude, cli:claudelink bench, ui:model page pictures and tabs, lib:site sign-in, cli:people browser flow, lib:names filter, ui:report it, ui:takedown page, cli:moderation browser flow, cli:tabs probe, ui:this tab and its claude chats, cli:two chats probe, cli:two chats browser flow, cli:two windows probe, ui:newer build banner, lib:newer build, cli:update probe, cli:reload browser flow, cli:list changed check, cli:page places probe, ui:open a tab by link, ui:terms and guidelines, ui:age question, cli:age browser flow, cli:report digest browser flow, lib:the Tested mark's four tests, cli:tested probe, lib:the Tested mark kept and shown, cli:tested browser flow, lib:real builds: finishes counted and photos of builds, lib:a build photo made safe, cli:builds browser flow, lib:comments on a shared model, ui:comments on a step, cli:comments browser flow, lib:follows and the feed, ui:your feed page, ui:follow a person and the count on Account, ui:the account menu, ui:the app's Account count, cli:follows browser flow, lib:notifications apart from the feed, ui:notifications page, cli:notifications browser flow, lib:latest on Brickworks and designers to follow, cli:feed browser flow, lib:Top builds and this week's pick, ui:the gallery's front shelves, lib:the gallery's daily choice, lib:the weekly look at the OMR, cli:the weekly AI showcase, ui:choosing this week's pick, lib:build with what I own, lib:what you own of every model, cli:canbuild probe, cli:canbuild browser flow, cli:needs backfill, cli:parts count backfill, cli:discovery browser flow, lib:designers' numbers, ui:a designer's page, ui:your models as a designer, cli:designers browser flow, cli:profile browser flow, cli:gallery browser flow, ui:play in a shared model, lib:what moves in a model, lib:what moves on a gallery card, cli:share play probe, cli:play browser flow, ui:a link that opens playing, cli:playlink probe, ui:design system, cli:design browser flow, cli:accessibility browser flow, cli:keyboard browser flow, ui:theme choice, cli:theme browser flow, cli:what a frame costs in a browser, cli:what the pointer moving costs in a browser, lib:the monthly challenge's rules, ui:this month's challenge page, ui:enter this month's challenge, ui:setting the monthly challenge, cli:challenges browser flow, ui:component kit, ui:model card, cli:picture themes check, cli:card check, lib:more by and similar models, ui:a model's parts and its download, cli:parts page probe, cli:model page browser flow, ui:your settings page, cli:account page browser flow, lib:replies to a comment, ui:comment threads on a model page, ui:open a shared model at a step, cli:step link probe, cli:buildturn probe, ui:first steps after a first sign-in, lib:the house's profile, lib:who modelled a shared model, cli:first steps browser flow, ui:your own picture as your avatar, ui:likes on a profile, cli:avatar browser flow, lib:challenges between months, ui:achievements on a profile, ui:LDraw library page, ui:an LDraw set's page, cli:LDraw library browser flow, ui:every set's page, lib:a set's picture drawn from its parts, cli:set catalogue, cli:sets browser flow, cli:set parts probe, ui:documentation, cli:put the documentation together, cli:docs browser flow, cli:the menus written for the docs, cli:the docs' pictures, cli:every picture and clip of the app, cli:relay timing, cli:ask to leave timing, lib:a request asked of the page, ui:beta page, ui:the beta bar, ui:the homepage's open beta, cli:the beta's homepage and bar browser flow, api:applying to the beta, lib:the beta's spots and months, ui:the beta's owner queue, cli:beta browser flow, ui:a list's pages, cli:paging browser flow, ui:send feedback, ui:send feedback in the app, api:sending feedback, lib:feedback kept and answered, ui:the owner's feedback inbox, ui:your feedback on settings, lib:early features for beta testers, cli:feedback browser flow, cli:feedback probe, cli:the feedback stand-in, lib:achievements with levels, lib:challenge notices, lib:what a model is based on, cli:based on browser flow, ui:the embed in 3D, cli:embed browser flow, ui:your achievements tab, ui:a model in 3D on its page, lib:mentions in comments, cli:mentions browser flow, lib:blocking a person, ui:block a person, cli:block browser flow, ui:the gallery's builds tab, lib:builds in the gallery, cli:gallery builds browser flow, lib:more like a designer, ui:more like on a profile, cli:more like browser flow, api:a set's own picture, cli:set pictures, cli:browse browser flow, cli:browse pages, api:POST /api/account?op=fetch, cli:link browser flow, ui:the model in your room, cli:room GLB probe, cli:room browser flow, lib:joining the beta's testers, ui:the beta's welcome at sign-up, ui:the beta's welcome in the app, cli:betajoin browser flow, cli:betajoin probe, ui:report a bug in the app, ui:report a bug on the site, cli:bugreport browser flow, cli:bugreport probe, cli:console2 browser flow, cli:Resend's webhook set up, lib:your sets and lists, ui:own want and save, ui:your lists page, ui:the sets you own on a profile, cli:lists browser flow, cli:console3 browser flow, ui:the site notice, lib:the social desk, lib:the social desk's Reddit adapter, ui:the owner's social desk, cli:socialdesk browser flow, ui:a phone asked before a big model opens, ui:the loader's words for a phone and a browser without WebGL 2, endpoint:the numbers a phone is warned by, ui:the engine an iPhone or iPad starts, cli:which engine each browser starts, cli:phonewarn browser flow, cli:phonetruth measures, cli:phonespeed touch answers and frames, lib:the counter's route and its reads, ui:the counter and its ask, ui:the owner's Analytics, ui:what is counted page, cli:insights browser flow, cli:the start by phase, lib:Claude in the console, lib:Claude's read-only tools, lib:the Claude API client, ui:Claude in the owner's console, cli:adminclaude browser flow, lib:the owner's notifications, lib:each server error kept, lib:work after the answer, ui:the owner's notifications page, cli:ownernotify browser flow, lib:announcements, ui:an announcement on a person's Notifications, cli:announce browser flow, lib:a designer's numbers against last month, cli:designer period browser flow, lib:judges and a fan vote and honours, ui:this month's challenge on the home page, cli:challenge home check, cli:week's pick check, ui:the model turning in its link's preview, cli:turntable browser flow, ui:share a model file from the site, lib:a BrickLink Studio file read in the browser, lib:a file's private lines left out of a shared model, cli:share model browser flow, ui:installing the site, lib:the site's service worker, ui:offline page, ui:this device's notifications, lib:push sent to devices, lib:push subscriptions, cli:homescreen browser flow, lib:talk threads and posts, ui:the talk forum, ui:a thread in talk, ui:the latest in talk on the home page, ui:talk in the owner's console, cli:talk browser flow, cli:the talk stand-in, lib:talk's pages unread and answers, ui:talk pages and sorts, ui:talk unread for members, ui:talk answered questions, cli:talk2 browser flow, lib:the loop's read, cli:the loop as JSON, cli:the loop's card check, lib:what a remix changed, ui:what a remix changed and the remix tree, cli:remix browser flow, cli:remix backfill, cli:a page's LCP in two checkouts, lib:comments pinned to parts, ui:comment on a part in 3D, ui:comments on parts in the studio, cli:partpins probe, cli:partpins browser flow, cli:pin version pairs, lib:ask the builders in talk, ui:ask the builders from the studio, cli:askhelp probe, cli:askhelp browser flow, lib:ask a set's builders, ui:ask the builders on a set's page, cli:hubask browser flow, ui:a kit to post a model elsewhere, cli:postkit browser flow, ui:show your build, cli:makes probe, cli:makes browser flow, lib:alternate builds counted, cli:altbuilds probe, cli:alternate builds backfill, cli:alternate builds index, cli:altbuilds set page paint, lib:the weekly quick build, lib:the weekly quick build's house work, lib:the weekly quick build's stack, ui:the weekly quick build's page, ui:the weekly quick build on the home page, ui:a quick build's notice, cli:prompts check, cli:prompt pictures, cli:prompts browser flow, cli:prompt start pair, ui:the fan vote two at a time, ui:Share your entry and cheers, cli:cheers browser flow, cli:challenge pair check, cli:challenge rules check, lib:work in progress kept and ranked, ui:work in progress shared by version, ui:a model's log, cli:wip probe, cli:wip browser flow, cli:the log's largest paint, cli:sharelink probe, ui:the home page's feed, ui:the home page's search, cli:home shelf at deploy, cli:homefeed check, ui:open in brickworks for a stranger, ui:a copy's first acts, cli:firstminute browser flow, cli:firstminute probe, cli:firstacts probe, cli:guestkeep browser flow, ui:the loading page, cli:loading page browser flow, lib:what you hear of and where, ui:what you hear of in settings, ui:mute a model's notifications, ui:notifications done, ui:the account menu's newest five, cli:inbox browser flow, cli:set3d browser flow, cli:sethub browser flow, lib:a set's versions, ui:an object's page and its tabs, ui:the studio's first screen, cli:studiostart browser flow, cli:returnvisit browser flow, cli:studio start probe, cli:start out probe, cli:continue once probe, lib:the gallery's card as a photograph, cli:card probe, cli:card judge, ui:saying something in place, cli:socialloop browser flow, ui:a minifig of your own as your avatar, cli:minifig avatar layers, cli:card after probe, cli:card sweep, cli:firststart probe, cli:minifig maker tiles, cli:minifig maker probe, lib:your own moulds on your account, ui:hair of your own in the site's minifig maker, cli:sitehair browser flow, route:a model's or a set's steps on their own page, cli:steps page browser flow, cli:start scale probe, cli:settle guard, cli:layout settle probe, lib:the one mail template, ui:the owner's mail desk, cli:mail desk browser flow, endpoint:a mail's picture from the site, lib:this week's Monday draft, ui:news asked at sign-up, api:unlisted links with no account, cli:tabs floor browser flow, cli:recipient browser flow, cli:personstart browser flow, cli:personfirst browser flow, ui:the loading page when the engine stops, api:a crash told by the studio's page, ui:the owner's crash list, cli:wasm frames named, ui:the host's desk, cli:hostdesk browser flow, lib:the welcome note, ui:a remix's thanks line -->
 
 ## Sub-features
 
@@ -4515,6 +4515,37 @@ plan with Claude as the client.
   check names both.
   The header (Gallery, Talk, Challenges, Docs), Menu and the footer's
   Community link `/talk` (`web/_shell.html`).
+- `the host's desk` (`web/admin-firsts.js`, `api/_console_firsts.js`, `supabase/hostdesk.sql`
+  admin_firsts and first_marks; hostdesk, COMMUNITY.txt item 2): /admin#people/firsts as
+  MASTER_EMAIL, every newcomer's first comment, Talk post, published model, challenge entry and
+  build photo of the last 60 days, oldest waiting first, each with its clock (green under a day,
+  late after), See it in place, Mark answered (`POST /api/admin?op=first_mark`, audited) and
+  Reply, the one composer posting `/api/people?op=reply`, `talk_reply` (answers the post unless
+  it starts the thread) or `comment` (naming a photo's builder) from the owner's own session.
+  Answered is read back from the site: the owner's reply where its maker hears of it, or the
+  mark. The Overview's Needs you now line and the nav's People count; the sign-up and first-model
+  mails open it (`api/_notify.js` sections). Before hostdesk.sql the tab says it is not open.
+  The SQL is proven on the project rolled back: `apply_sql.mjs supabase/hostdesk.sql --dry
+  --try=tools/hostdesk_try.sql` (Ada's three firsts and Bo's model waiting, oldest first; Oz's
+  reply, post and comment answer them and Ada's notification_rows has each; the mark).
+- `hostdesk browser flow` (`tools/web/hostdesk_flow.mjs`, preview check `[hostdesk]`): on the
+  design stand-in, its owner the stand-in's Sam: the Overview's line, Firsts' three with their
+  clocks, a reply under Priya's comment (and on her model's page), Mark answered and back, a
+  reply in Mika's thread by Ctrl+Enter, the counts gone; 1280 and 390, light and dark. Ends
+  "hostdesk: all ok".
+- `the welcome note` (`api/_welcome.js`, `web/admin-switches.js` drawWelcome; COMMUNITY.txt item
+  6): one plain mail from the owner the day after sign-up, sent once (welcome_notes, claimed
+  first). BUILT OFF: /admin#switches, The welcome note, its words (at most 200 characters) and
+  a preview; on only by the owner's press, and only with BETA_REPLY_TO set. The daily cron
+  (`/api/plans/beta-daily`) reads one setting and sends nothing while it is off.
+  `tests/test_welcome_note.py`.
+- `a remix's thanks line` (`src/ui/share_panel.gd`, `api/_thanks.js`, `api/_remix.js`, `api/share.js` op=thanks,
+  `api/_notifications.js`; COMMUNITY.txt item 7): a remix shared signed in makes its link in
+  the press as ever, then shows the Thanks line beside it and Send thanks (no new version); a
+  publish carries it too. Shown under the remix's credit (`p.remix-thanks`), on its node of the
+  original's Remixes tree (`span.thanks`), and with the remix in the original's maker's
+  Notifications. `tools/probe.sh thanks_probe` (windowed), `tests/test_remix_thanks.py` (both
+  pages made by the real api/share.js on the stand-in, the notice, keepThanks).
 - `talk in the owner's console` (`web/admin-talk.js`, `api/_console_talk.js`):
   /admin#talk as MASTER_EMAIL: Reported (Hide or Show, Remove, Let the
   reports go, Ban for a day, week, month or good), Threads (Pin, Lock,
@@ -8026,6 +8057,26 @@ plan with Claude as the client.
   relay checks play a client that reads an event-stream answer as Claude
   does (`connector_probe._claude`, `oauth_probe.call`): a probe whose tab says
   hello with a list of its own is told the tools changed, and read only JSON.
+- `village`: the Brickworks village (`api/_village.js`, `supabase/village.sql`,
+  `supabase/founders.sql`; village, 12-13). Every first build becomes a house on
+  the next plot of one shared village: the guide's end card has **Put it in the
+  village** (`src/ui/first_build.gd`, `Main.village_it`: the door `Account.ask_for
+  "village"`, the house published by link with `SharePanel.make_link`, then
+  `POST /api/share?op=village_place {model}` -> `{plot, again, founder, page}`, a
+  house wider than 14 studs or taller than 20 bricks refused 422 with why).
+  `/village` (`op=village_page`, `?house=N` rings house N and is the share card),
+  `/village/scene.json` (3D), `/village.png` and `/village/N.png` (drawn from the
+  houses' own parts by `api/_flatlay.js drawModel`, the house ringed);
+  `GET /api/share?op=village` (the home's row in `web/index.html #village-row`
+  and the feed's moved-in post, `web/home-feed.js movedPostHtml`) and
+  `op=village_mine` (Find my house). A report from the village (`report` with
+  `village: true`) hides the house until the owner dismisses it in /admin ›
+  Moderation (`hidden_by`). **Founding builders**: the first 100 to make
+  something public (a house, a model listed, an entry, a Talk post:
+  `claimFounder`, `rpc/founder_claim`) carry "Founding builder · no. N" first
+  among their profile's awards (`api/people.js achievementsOf`), on their house
+  and their moved-in post. Check accounts (resend.dev) are numbered in the test
+  village and the test founders, which no person's page shows.
 
 ## How to reach it
 
@@ -10761,6 +10812,56 @@ Each passes when it ends "gallery builds flow: passed" / "alike flow:
 passed" with no FAIL. On a checkout without them, `/builds` is the 404
 page and Ann's page has no More like: both fail.
 
+### The village (/village), its row on the home, and founding builders
+
+With no network, from the stand-in's street (`design_stand_in.mjs useVillage`:
+five houses, three founders):
+
+```sh
+env -u PARTS_URL -u SUPABASE_URL ~/.claude/claude-core/bin/heavy node tools/web/village_flow.mjs --out=shots/village
+```
+
+It passes when it ends "village_flow: 0 FAIL": `/village` at 1280 and 390 with
+every house credited (one "a builder"'s), three founder chips and the wall, the
+picture drawn from the houses' parts; `?house=2` ringed (its yellow counted in
+the picture) and its card lit; the link fetched as Discordbot unfurls with
+`/village/2.png`; a reported house hides; the home's village row on the first
+screen at both sizes and a moved-in post in the feed; `/de/village` in German.
+The guide's end card, against a fake server:
+
+```sh
+PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --village --pictures=@out
+PROBE_SIZE=390x844 tools/probe.sh first_build_probe -- --village --pictures=@out
+```
+
+(i'') passes: published by link to the account, placed, the card saying "no. 7"
+and "founding builder no. 3", See it in the village opening `/village?house=7`.
+sharer_probe (c) at 1280 and 390 checks the end card leaves where Save stood
+clear: at a desk the card stands so no answer covers it
+(`FirstBuild.Callout.clear_of`); on a phone the answer there takes no press
+from the pointer still on it (`FirstBuild._lingering`).
+
+The real sign-in path, in a person's browser, behind a relay of the export
+that writes to the live database (needs `village.sql` and `founders.sql` on
+production; a throwaway account, erased with everything of it at the end and
+read back, read-only; the relay serves `/village` as deploy.sh routes it):
+
+```sh
+set -a; . ./.env; set +a
+node tools/web/relay_server.mjs PORT --static=build/web --live-db &
+heavy bash tools/release/live_db.sh WHO node tools/web/first_build_flow.mjs --url=http://127.0.0.1:PORT \
+  --sizes=none --to-end --village --end-size=1280x800:dark --out=shots/village_real   # and 390x844:light
+```
+
+It passes when it ends "0 FAIL": Put it in the village pressed signed out, the
+door, the address and the minted code typed, the card saying "no. N" with See
+it in the village, `/village?house=N&tests=1` ringed with its card lit, and the
+throwaway erased with no account, model, file or house left.
+The pure parts (layout, refusals, ring, the founder's award) are
+`tests/test_village.py`; the SQL dry-runs with `tools/apply_sql.mjs
+supabase/village.sql --dry` and `supabase/founders.sql --dry`. On a checkout
+without it `/village` is the 404 page and the end card's primary is Share it.
+
 ### The LDraw library (/library) and a set's page (/library/<id>)
 
 Every set the app's Library opens (LDraw's Official Model Repository, the
@@ -11675,6 +11776,56 @@ German), at 1280 and 390 (a sheet from the foot), light and dark, counting
 every native dialog (none). Pictures `admin_ask_*` and `delete_ask_*`. Plant
 `if (!confirm("x")) return;` in a file under web/ and `check.sh --lists`
 fails naming it; on pre261 it named 32.
+
+### No empty rooms, one weekly heartbeat (oneroom)
+
+community1's items 3 and 4: no page says it is empty, and this week's quick
+build is at the front. Pure parts first (no network):
+
+```sh
+heavy python3 tools/minitest.py tests/test_talk.py tests/test_home_shelf.py tests/test_weekly.py tests/test_pick_notes.py
+```
+
+- **Talk** (`api/_talk.js`): a list where no thread has a reply has no
+  replies or views column (`counting`, `.talk-table.quiet`); a count shows
+  once it is one; a board gets its tab at `BOARD_TAB_AT` (10) threads, and
+  with none there is no row of tabs (every board stays in The boards
+  beside). "On the models" with no comments is the newest models with *Say
+  something about it*. `talk_flow` reads the folded tabs.
+- **The challenge hub** (`web/challenge.html`, `challenge.js`): this week's
+  quick build leads the head (`#week` above `.challenge-top`), with its
+  entries' pictures (`#week-shots`, the example first, marked); no "No
+  entries yet" box; no "Nobody won/entered" line; a countdown's last day
+  hides its "0 days". A quick build's page puts the house's own entries
+  first, marked **Example** (`api/_prompts.js isExample`, SHOWCASE_HANDLES),
+  and counts people's.
+- **The home** (`web/index.html #home-now`, `home-feed.js weekRowHtml`):
+  the quick build's card on the first screen under the band, written in at
+  the deploy (`home_shelf.mjs` `<!--week-->` markers) and again by
+  `landing.js week()`; the village's card sits beside it in the same row.
+  The challenge post's empty strip says what to do.
+- **The studio**: Welcome back counts people's entries only once there are
+  any; the first build's end card has *This week: <title> · Start*
+  (`first_build_week`, Main.week_now / start_week) once the studio was told
+  a week with a template. `first_build_probe` checks it is absent, then
+  present and whole in the card.
+- **Monday's draft** (`api/_weekly.js`) leads with the quick build and its
+  Start button; the challenge then keeps a link (two buttons still).
+- **The week's pick with a note** (`supabase/pick_notes.sql`, left for the
+  lead to apply): /admin › Challenges › *The week's pick, with your note*
+  posts `op=pick` with `note` (at most 400); the note is kept
+  (`gallery_pick_note_set`) and a note to the maker is drafted under
+  Announcements for the owner's Send. Shown by `card.js pickNoteHtml` on the
+  gallery's pick (`pickParts`), the home's pick post, the model page (under
+  its name, `gallery_pick_note_of`) and the maker's profile
+  (`gallery_pick_note_now`). The stand-in shows it with
+  `STAND_IN_PICK_NOTE=1` (`gallery_pick_note_now/of` and the shelves' pick).
+
+A person's view of the live data with this checkout's code: a relay of the
+checkout (`relay_server.mjs`, no `--live-db`, so nothing is written) and a
+GET-only browser (every other method and the counters aborted), at 1280 and
+390: the home, /talk, /challenge and the quick build's page carry no "0"
+and no nobody/no entries line.
 
 ### Shared pages from the CDN, the picture at the screen's size, the sign-in on a sign-in (pagecache)
 

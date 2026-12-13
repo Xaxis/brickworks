@@ -22870,8 +22870,8 @@ msgstr "Terminar aquí el primer modelo: es tuyo para seguir construyendo"
 msgid "A link to your house that anyone can open, with no account"
 msgstr "Un enlace a tu casa que cualquiera puede abrir, sin cuenta"
 
-msgid "Saved as yours. Share it with a link anyone can open, or keep building."
-msgstr "Guardada como tuya. Compártela con un enlace que cualquiera puede abrir, o sigue construyendo."
+msgid "Saved as yours. Put it in the village beside everyone's first house, share it with a link, or keep building."
+msgstr "Guardada como tuya. Ponla en el pueblo junto a la primera casa de todos, compártela con un enlace o sigue construyendo."
 
 msgid "See its page"
 msgstr "Ver su página"
@@ -23841,3 +23841,78 @@ msgstr "Este para Studio"
 
 msgid "Your browser is not keeping your latest changes. Brickworks keeps trying."
 msgstr "Tu navegador no está guardando tus últimos cambios. Brickworks sigue intentándolo."
+
+msgid "Put it in the village"
+msgstr "Ponerla en el pueblo"
+
+msgid "Your house on the next plot of the Brickworks village, with your name on it"
+msgstr "Tu casa en la siguiente parcela del pueblo de Brickworks, con tu nombre"
+
+msgid "See it in the village"
+msgstr "Verla en el pueblo"
+
+msgid "Opens the village's page with your house ringed on its plot"
+msgstr "Abre la página del pueblo con tu casa rodeada en su parcela"
+
+msgid "Putting your house in the village…"
+msgstr "Tu casa se está mudando al pueblo…"
+
+msgid "Your house is no. %d in the village, beside everyone else's first house."
+msgstr "Tu casa es la n.º %d del pueblo, junto a la primera casa de todos."
+
+msgid "You are founding builder no. %d."
+msgstr "Eres constructor fundador n.º %d."
+
+msgid "Sign in to put your house in the Brickworks village"
+msgstr "Inicia sesión para poner tu casa en el pueblo de Brickworks"
+
+msgid "It goes on the next plot of one shared village, beside everyone else's first house. Building needs no account."
+msgstr "Va a la siguiente parcela de un pueblo compartido, junto a la primera casa de todos. Para construir no hace falta cuenta."
+
+msgid "Brickworks cannot put it in the village just now."
+msgstr "Brickworks no puede ponerla en el pueblo ahora mismo."
+
+msgid "Another model was opened meanwhile: open your house, then press it again."
+msgstr "Mientras tanto se abrió otro modelo: abre tu casa y vuelve a pulsar."
+
+msgid "It could not be published just now. Press Put it in the village again in a minute."
+msgstr "No se ha podido publicar ahora mismo. Vuelve a pulsar Ponerla en el pueblo dentro de un minuto."
+
+msgid "Brickworks could not put it in the village just now. Press it again in a minute."
+msgstr "Brickworks no ha podido ponerla en el pueblo ahora mismo. Vuelve a pulsar dentro de un minuto."
+
+msgid "Your house is in the village"
+msgstr "Tu casa está en el pueblo"
+
+msgid "This week"
+msgstr "Esta semana"
+
+msgid "This week: %s · Start"
+msgstr "Esta semana: %s · Empezar"
+
+msgid "Your own copy of this week's quick build's plate: publish it to enter"
+msgstr "Tu propia copia de la placa de la construcción rápida de esta semana: publícala para participar"
+# A remix's thanks line in the share panel (hostdesk, src/ui/share_panel.gd).
+msgid "Thanks line"
+msgstr "Línea de agradecimiento"
+
+msgid "Thanks to its maker for… (optional)"
+msgstr "Gracias a su creador por… (opcional)"
+
+msgid "Shown on both pages"
+msgstr "Se muestra en ambas páginas"
+
+msgid "Shown on both pages, under this remix's credit and in the original's Remixes, and told to whoever made the original."
+msgstr "Se muestra en ambas páginas, bajo el crédito de este remix y en los remixes del original, y se avisa a quien hizo el original."
+
+msgid "Send thanks"
+msgstr "Enviar agradecimiento"
+
+msgid "Thanks sent: it shows on both pages, and the original's maker hears of it."
+msgstr "Agradecimiento enviado: se muestra en ambas páginas y quien hizo el original se entera."
+
+msgid "Sign in to Brickworks to send thanks."
+msgstr "Inicia sesión en Brickworks para enviar un agradecimiento."
+
+msgid "Brickworks could not send it just now."
+msgstr "Brickworks no pudo enviarlo ahora mismo."

@@ -37,7 +37,7 @@
 import { askToSignIn, call, signedIn } from "/account.js";
 import { appAt, challengeInto, counted, escapeHtml, iconButtonHtml, langAt, likeName, number, pictureOf, say, told } from "/card.js";
 import { commentsInCard, replyInCard } from "/composer.js";
-import { FIRST, compose, feedItem, keyOf, postHtml, postOwnedHtml, postSkeletonHtml } from "/home-feed.js";
+import { FIRST, compose, feedItem, keyOf, postHtml, postOwnedHtml, postSkeletonHtml, weekRowHtml } from "/home-feed.js";
 // Signed in with a collection: how much of each post's model they own, on
 // a post drawn without it (Following, this week's pick, the served page's).
 import "/owned.js";
@@ -88,6 +88,43 @@ async function drawn(img) {
 
 // This week's pick and the challenge, asked once for both.
 const shelves = ask(`/api/share?op=shelves${TESTS}`);
+// The village (api/_village.js), asked once: the first screen's row and the
+// feed's moved-in posts.
+const village = ask(`/api/share?op=village${TESTS}`);
+village.then(villageRow);
+
+/// The first screen's village row (web/index.html #village-row): how many
+/// builders have a house there once two have (never a count of 0 or 1), and
+/// the newest houses' pictures, each a way to its plot. The row's words and
+/// link are in the page from the start, so nothing moves when it fills.
+function villageRow(got) {
+  const row = document.getElementById("village-row");
+  if (!row || !got) return;
+  const count = Number(got.count) || 0;
+  const said = row.querySelector("[data-village-said]");
+  if (said && count >= 2) said.textContent = say("{n} builders have a house in the Brickworks village.", { n: number(count) });
+  const strip = row.querySelector("[data-village-strip]");
+  const houses = (Array.isArray(got.houses) ? got.houses : [])
+    .filter((one) => Number(one?.plot) > 0 && /^\/m\/[A-Za-z0-9]{10}\.(?:webp(?:\?v=[a-z0-9]+)?|png)$/.test(String(one.thumb || ""))).slice(0, 5);
+  if (!strip || !houses.length) return;
+  const at = langAt();
+  // The plots left empty stay as they were: a street with room in it.
+  const empty = [...strip.querySelectorAll(".plot")].slice(houses.length);
+  strip.removeAttribute("aria-hidden");
+  strip.replaceChildren(...houses.map((one) => {
+    const link = document.createElement("a");
+    link.href = `${at}/village?house=${Number(one.plot)}`;
+    link.setAttribute("aria-label", say("House no. {n}", { n: Number(one.plot) }));
+    const img = document.createElement("img");
+    img.src = one.thumb;
+    img.alt = "";
+    img.width = 48;
+    img.height = 36;
+    img.decoding = "async";
+    link.append(img);
+    return link;
+  }), ...empty);
+}
 
 // ---------------------------------------------------------------------------
 // The feed.
@@ -116,6 +153,7 @@ function feeds(tab, page = 1) {
     challenge: page === 1 ? ask(`/api/people?op=challenge${TESTS}`) : null,
     talk: page === 1 ? ask(`/api/people?op=talk_latest&n=6&reply=1&talking=24${TESTS}`) : null,
     latest: page === 1 ? ask(`/api/people?op=latest${as}${TESTS}`, { mine }) : null,
+    village: page === 1 ? village : null,
   };
 }
 
@@ -813,6 +851,27 @@ async function challenge() {
 // Once now for a post the page was served with, and again each time the
 // stream is drawn (draw), which may put the challenge's post in.
 challenge();
+
+/// This week's quick build at the front (oneroom; web/home-feed.js
+/// weekRowHtml): the row the page was served with drawn again from the
+/// shelves' prompt_now, as it is now, in its place; taken away when the
+/// week has none. Its pictures stay the served copies where they are the same.
+async function week() {
+  const row = document.getElementById("home-now");
+  if (!row) return;
+  const answer = await shelves;
+  if (!answer) return;
+  const made = weekRowHtml(answer.prompt_now || null);
+  const served = document.getElementById("home-week");
+  if (!made) return served?.remove();
+  const fresh = document.createRange().createContextualFragment(made).firstElementChild;
+  const before = served?.querySelector(".now-pic img");
+  const after = fresh.querySelector(".now-pic img");
+  if (before && after && before.dataset.from === after.getAttribute("src")) after.replaceWith(before);
+  if (served) served.replaceWith(fresh);
+  else row.prepend(fresh);
+}
+week();
 
 // ---------------------------------------------------------------------------
 // Under the first screen.

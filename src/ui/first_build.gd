@@ -196,8 +196,22 @@ var _asked_ms: int = -1
 var _end_guide: Button
 var _go_on: Button
 var _keep: Button
+var _week: Button
+## This week's quick build's template the end's line starts ("" for none).
+var _week_template: String = ""
 var _friend: Button
 var _share: Button
+## The end's one primary, Put it in the village (village), and, once the
+## house is in, See it in the village.
+var _village: Button
+var _see_village: Button
+## The village's work from the end card (village_it): "" before it is
+## pressed, "working" while it goes, "in" once the house is placed, "failed".
+## And what the card says meanwhile, and the village's answer once it is in:
+## {plot, page, founder}.
+var village_state: String = ""
+var _village_words: String = ""
+var village_said: Dictionary = {}
 ## The Save card's own Save, its primary (uxaudit10 #1).
 var _save: Button
 var _ring: Ring
@@ -433,6 +447,8 @@ class Callout extends Control:
 		at.y = clampf(at.y, inner.position.y, inner.end.y - made.y)
 		if held != null and held.visible:
 			at = _held_away(glow, at, made, inner, chosen, points)
+		if clear_of.has_area() and foot.visible:
+			at = _clear_away(glow, at, made, inner, chosen, points)
 		# The tail's tip at the glow, along the card's facing edge, clear of
 		# its rounded corners: as long as the gap the card keeps (a card held
 		# away for Skip's sake points all the way to it).
@@ -514,6 +530,57 @@ class Callout extends Control:
 		# (first_build_probe at 390).
 		_stand_held(_apart(Rect2(out + within * points, held.size * points), glow) >= need - 0.5)
 		return out
+
+	## The box the foot's answers keep clear of, in the HUD's units (empty for
+	## none): where the Save card's Save stood as the card turned into the
+	## end card. The end card is taller, centred on the house as the Save card
+	## was, so an answer came up where Save had been, under the pointer that
+	## pressed it: a second press on its way, or one from a pointer left there,
+	## pressed Put it in the village unasked (sharer_probe (c); uxaudit12 #10,
+	## where Keep building stood there). The card stands where none is.
+	var clear_of: Rect2 = Rect2()
+	## Points every answer keeps from [member clear_of].
+	const CLEAR := 6.0
+
+	## [param at] moved the least so that no answer in the foot comes within
+	## [constant CLEAR] points of [member clear_of]: along the side it faces
+	## the glow by, else away from the glow, the card whole in [param inner]
+	## and over no more of [param glow] than it was. Unmoved where no move
+	## clears it (the end's answers still take no press for their first
+	## moment: FirstBuild.ANSWERS_SETTLE_MS).
+	func _clear_away(glow: Rect2, at: Vector2, made: Vector2, inner: Rect2, chosen: String,
+			points: float) -> Vector2:
+		var to_card: Transform2D = get_global_transform().affine_inverse()
+		var boxes: Array[Rect2] = []
+		for one: Node in foot.get_children() + answers.get_children():
+			var button := one as Button
+			if button != null and button.visible:
+				boxes.append(Rect2((to_card * button.get_global_transform()).origin * points, button.size * points))
+		var keep: Rect2 = clear_of.grow(CLEAR * points)
+		var covered: float = Rect2(at, made).intersection(glow).get_area()
+		var along := Vector2(0.0, 1.0) if chosen in ["right", "left"] else Vector2(1.0, 0.0)
+		# Away from the glow: the side's own direction.
+		var away: Vector2 = {"right": Vector2(1.0, 0.0), "left": Vector2(-1.0, 0.0),
+			"above": Vector2(0.0, -1.0)}.get(chosen, Vector2(0.0, 1.0))
+		for axis: Vector2 in [along, away]:
+			var steps: Array[float] = [0.0]
+			for box: Rect2 in boxes:
+				steps.append((keep.position - at - box.end).dot(axis))
+				steps.append((keep.end - at - box.position).dot(axis))
+			steps.sort_custom(func(a: float, b: float) -> bool: return absf(a) < absf(b))
+			for step: float in steps:
+				if axis == away and step < 0.0:
+					continue
+				var moved: Vector2 = at + axis * step
+				var whole := Rect2(moved, made)
+				if not inner.grow(0.5).encloses(whole) or whole.intersection(glow).get_area() > covered + 0.5:
+					continue
+				var clear: bool = true
+				for box: Rect2 in boxes:
+					clear = clear and not Rect2(moved + box.position, box.size).intersects(keep)
+				if clear:
+					return moved
+		return at
 
 	## Whether the held button is up now ([method _held_away]).
 	var held_up: bool = true
@@ -610,7 +677,7 @@ func _ready() -> void:
 	_callout.answers.add_child(_friend)
 	_share = _button("Share it", "A link to your house that anyone can open, with no account")
 	_share.name = "first_build_share"
-	_share.theme_type_variation = &"PrimaryButton"
+	_share.theme_type_variation = &"SecondaryButton"
 	_share.visible = true
 	_share.pressed.connect(_share_it)
 	_callout.answers.add_child(_share)
@@ -627,6 +694,37 @@ func _ready() -> void:
 		if _answers_settled():
 			stop("done"))
 	_callout.foot.add_child(_keep)
+	# Put it in the village (village, community1's COMMUNITY.txt item 1): the
+	# house published to the person's account and placed on the next plot of
+	# one shared village, beside everyone else's first house (Main.village_it),
+	# the account asked for first where there is none, saying what for. The
+	# end's one primary, the whole card's width under the other answers and
+	# over Keep building: a newcomer's first build given a place and
+	# neighbours. Under them, not over: over them it pushed Share it down
+	# under the pointer that had just pressed the Save card's Save
+	# (sharer_probe (c), the uxaudit12 #10 rule).
+	_village = _button("Put it in the village", "Your house on the next plot of the Brickworks village, with your name on it")
+	_village.name = "first_build_village"
+	_village.theme_type_variation = &"PrimaryButton"
+	_village.size_flags_horizontal = Control.SIZE_FILL
+	_village.pressed.connect(_put_in_village)
+	_callout.foot.add_child(_village)
+	_callout.foot.move_child(_village, _callout.answers.get_index() + 1)
+	# Once it is in: the village's page, the house ringed on its plot.
+	_see_village = _button("See it in the village", "Opens the village's page with your house ringed on its plot")
+	_see_village.name = "first_build_see_village"
+	_see_village.theme_type_variation = &"PrimaryButton"
+	_see_village.pressed.connect(_see_it)
+	_callout.answers.add_child(_see_village)
+	# This week's quick build beside Keep building (oneroom, community1's
+	# item 4): "This week: Tiny workshop · Start", a copy of its template, so
+	# a first model leads to the week everybody builds. Only when the studio
+	# was told a week with a template (Main.week_now).
+	_week = _button("This week", "Your own copy of this week's quick build's plate: publish it to enter")
+	_week.name = "first_build_week"
+	_week.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_week.pressed.connect(_start_week)
+	_callout.foot.add_child(_week)
 	# The Save card's one press (uxaudit10 #1): it asked a stranger to find the
 	# 10 px dot on the house's tab, 500 px from the card, and 1 of 17 who put
 	# a part down in 28 days saved. Save here keeps the house as the person's
@@ -841,21 +939,62 @@ var _answers_at: int = -100000
 
 
 ## Whether the foot's answers have stood [constant ANSWERS_SETTLE_MS]: a press
-## on them before is one meant for what stood there, and does nothing.
+## on them before is one meant for what stood there, and does nothing. Nor
+## does one from the pointer that pressed the Save card's Save, still where
+## Save stood ([member _lingering]): the card could not stand clear of it.
 func _answers_settled() -> bool:
-	return Time.get_ticks_msec() - _answers_at >= ANSWERS_SETTLE_MS
+	return Time.get_ticks_msec() - _answers_at >= ANSWERS_SETTLE_MS \
+		and not (_lingering and _callout.clear_of.has_point(_pressed_at))
+
+
+## Whether the pointer that pressed the Save card's Save has stayed where Save
+## stood since (Callout.clear_of), and where it last pressed. Where a phone's
+## room held the end card nowhere clear of it, Put it in the village came up
+## there, and a second tap on Save, or a press from a pointer left resting,
+## put the house in the village unasked (sharer_probe (c)). A move or a press
+## anywhere else, and the answers there are the person's to press.
+var _lingering: bool = false
+var _pressed_at: Vector2 = Vector2.INF
+
+
+func _input(event: InputEvent) -> void:
+	if not _lingering or not event is InputEventMouse:
+		return
+	var at: Vector2 = (event as InputEventMouse).position
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		_pressed_at = at
+	if not _callout.clear_of.has_point(at):
+		_lingering = false
 
 
 ## The card's foot: the end's answers ("end"), the Save card's Save ("save"),
 ## Bring it back ("back"), Skip's question ("ask"), or nothing ("").
 func _answers(mode: String) -> void:
 	if mode != _answers_mode:
+		# The Save card turned into the end card: where its Save stood stays
+		# clear of the end's answers while they stand (Callout.clear_of).
+		if mode not in ["end", "village"]:
+			_callout.clear_of = Rect2()
+			_lingering = false
+		elif _answers_mode == "save" and _save.visible:
+			_callout.clear_of = _save.get_global_rect()
+			_lingering = true
 		_answers_mode = mode
 		_answers_at = Time.get_ticks_msec()
 		_hush_tips()
-	for button: Button in [_friend, _share, _keep]:
+	for button: Button in [_friend, _share, _village]:
 		if button.visible != (mode == "end"):
 			button.visible = mode == "end"
+	# The village's own (village_state): Keep building under its words, See
+	# it in the village once the house is in.
+	if _keep.visible != (mode in ["end", "village"]):
+		_keep.visible = mode in ["end", "village"]
+	var see: bool = mode == "village" and village_state == "in"
+	if _see_village.visible != see:
+		_see_village.visible = see
+	var week_shown: bool = mode == "end" and _week_known()
+	if _week.visible != week_shown:
+		_week.visible = week_shown
 	if _save.visible != (mode == "save"):
 		_save.visible = mode == "save"
 	if _back.visible != (mode == "back"):
@@ -872,7 +1011,7 @@ func _answers(mode: String) -> void:
 ## stood there rests on one as the card comes, and its tooltip stood over the
 ## card's corner the moment the end card came (uxaudit12 #10).
 func _hush_tips() -> void:
-	var foot: Array[Button] = [_friend, _share, _keep, _save, _back, _end_guide, _go_on]
+	var foot: Array[Button] = [_friend, _share, _village, _see_village, _keep, _week, _save, _back, _end_guide, _go_on]
 	for button: Button in foot:
 		if not button.has_meta(&"tip"):
 			button.set_meta(&"tip", button.tooltip_text)
@@ -945,6 +1084,72 @@ func _share_it() -> void:
 		return
 	stop("done")
 	shell.app.call("share_it")
+
+
+## Put it in the village, at the end (village): the card stays, saying how
+## it goes, while Main.village_it asks for the account where there is none,
+## publishes the house to it and places it; then where it is, with See it in
+## the village, or why not, with the end's answers again to try once more.
+## Not now at the door leaves the end card as it was.
+func _put_in_village() -> void:
+	if not _answers_settled() or village_state == "working" or shell.app == null:
+		return
+	village_state = "working"
+	_village_words = atr("Putting your house in the village…")
+	BwSpinner.busy(_village, true)
+	_follow()
+	var said: Dictionary = await shell.app.call("village_it")
+	BwSpinner.busy(_village, false)
+	if not is_running():
+		return
+	if bool(said.get("ok", false)):
+		village_said = said
+		village_state = "in"
+		var founder: int = int(said.get("founder", 0))
+		_village_words = (atr("Your house is no. %d in the village, beside everyone else's first house.") % int(said["plot"])) \
+			+ ((" " + atr("You are founding builder no. %d.") % founder) if founder > 0 else "")
+	elif str(said.get("why", "")).is_empty():
+		village_state = ""
+	else:
+		village_state = "failed"
+		_village_words = str(said["why"])
+	_follow()
+
+
+## See it in the village, once the house is in: the village's page, the
+## house ringed on its plot (/village?house=N).
+func _see_it() -> void:
+	if not _answers_settled() or village_said.is_empty():
+		return
+	Outside.open_link(str(village_said.get("page", Deployment.api_base() + "/village?house=%d" % int(village_said.get("plot", 0)))))
+
+## Whether the studio knows this week's quick build with a template
+## (Main.week_now): the end's line then says its name, and keeps its template.
+func _week_known() -> bool:
+	var week: Variant = shell.app.call("week_now") if shell != null and shell.app != null \
+		and shell.app.has_method("week_now") else {}
+	var start: String = str((week as Dictionary).get("start", "")) if week is Dictionary else ""
+	var template: String = start.get_slice("copy=", 1).get_slice("&", 0) if start.contains("copy=") else ""
+	if not SharedModels.is_id(template):
+		_week_template = ""
+		return false
+	_week_template = template
+	# Asked at every turn of the card (_answers): its words set only when
+	# they change, so the card is never laid out again for nothing.
+	var words: String = "This week: %s · Start" % SharedModels.worded(week as Dictionary, "title")
+	if _week.text != words:
+		_week.text = words
+	return true
+
+
+## This week's quick build, at the end: the card put away as done, and a
+## copy of its template opened on the baseplate (Main.start_week).
+func _start_week() -> void:
+	if not _answers_settled() or _week_template.is_empty():
+		return
+	var template: String = _week_template
+	stop("done")
+	shell.app.call("start_week", template)
 
 
 ## Build it with a friend, at the end: the card put away as done, a session
@@ -1141,6 +1346,10 @@ func cards() -> Array:
 		for left: int in [1, 2, 3]:
 			out.append([_title_for(0), _turn_words(touch, left)])
 	out.append([_end_title(), _end_words()])
+	# Put it in the village's lines (village): going, and in, a founder or not.
+	out.append([_end_title(), atr("Putting your house in the village…")])
+	out.append([atr("Your house is in the village"), atr("Your house is no. %d in the village, beside everyone else's first house.") % 128
+		+ " " + atr("You are founding builder no. %d.") % 100])
 	# Skip's question, and the line after it.
 	out.append([_title_for(0), atr(ASKED)])
 	out.append(["", atr(ENDED)])
@@ -1152,8 +1361,9 @@ func cards() -> Array:
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
-			["first_build_share", _share], ["first_build_back", _back], ["first_build_end", _end_guide],
-			["first_build_go_on", _go_on], ["first_build_save", _save]]:
+			["first_build_share", _share], ["first_build_village", _village], ["first_build_see_village", _see_village],
+			["first_build_back", _back], ["first_build_end", _end_guide],
+			["first_build_go_on", _go_on], ["first_build_save", _save], ["first_build_week", _week]]:
 		var button: Button = named[1]
 		# Skip stood down where it cannot keep from the glow is not there.
 		if button.is_visible_in_tree() and (button != _skip or _callout.held_up):
@@ -1570,18 +1780,23 @@ func _follow() -> void:
 	var touch: bool = _touch()
 	var part: String = str(HOUSE[mini(_at, HOUSE.size() - 1)][0])
 	var colour: int = int(HOUSE[mini(_at, HOUSE.size() - 1)][1])
-	var tag: String = _end_title() if ending else (atr("Save") if lesson == "save" else _title_for(_at))
+	var tag: String = (atr("Your house is in the village") if village_state == "in" else _end_title()) if ending \
+		else (atr("Save") if lesson == "save" else _title_for(_at))
 	# Skip's question, the guide going on under it: gone once the step moves
 	# on, Keep going is pressed or its while is out.
 	var asked: bool = not ending and asking()
 	if not asked:
 		_asking_at = -1
-	var words: String = _end_words() if ending else (atr(ASKED) if asked else _say(lesson, touch, part, colour))
+	# Put it in the village pressed: the card says how it goes, then where the
+	# house is, or why not (village_state; failed, the end's answers again).
+	var villaging: bool = ending and village_state in ["working", "in"]
+	var words: String = (_village_words if ending and not village_state.is_empty() else _end_words()) if ending \
+		else (atr(ASKED) if asked else _say(lesson, touch, part, colour))
 	if _tag.text != tag:
 		_tag.text = tag
 	if _words.text != words:
 		_words.text = words
-	_answers("end" if ending else ("ask" if asked else ("save" if lesson == "save" else "")))
+	_answers("village" if villaging else ("end" if ending else ("ask" if asked else ("save" if lesson == "save" else ""))))
 	if _skip.visible == (ending or asked):
 		_skip.visible = not (ending or asked)
 	# The ghost of the step, in its colour, where it goes.
@@ -1871,7 +2086,7 @@ func _end_title() -> String:
 
 
 func _end_words() -> String:
-	return atr("Saved as yours. Share it with a link anyone can open, or keep building.")
+	return atr("Saved as yours. Put it in the village beside everyone's first house, share it with a link, or keep building.")
 
 
 ## A command's word as its button says it, in the person's language: the

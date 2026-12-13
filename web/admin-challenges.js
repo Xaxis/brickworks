@@ -20,7 +20,7 @@
 // Titles and briefs go on the page as text.
 import { $, TESTS, adminJson, ago, ask, cell, emptyRow, make, post, rowAct as act, say, segmented, when } from "/admin-kit.js";
 import { again, onReport } from "/admin-gallery.js";
-import { rulesSaid } from "/card.js";
+import { pickNoteHtml, rulesSaid } from "/card.js";
 import { byTime } from "/time-order.js";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -752,3 +752,35 @@ $("challenge-form").addEventListener("submit", async (event) => {
 dateDropdowns();
 datesFirst();
 
+
+// --- The week's pick, with the owner's note (oneroom) -----------------------
+
+/// A model's id from its link as typed ("brickworks.diy/m/AbCdEfGhIj", the
+/// id alone), or "".
+const modelId = (typed) => (/(?:^|\/m\/)([A-Za-z0-9]{10})(?:[/?#.]|$)/.exec(String(typed || "").trim()) || [])[1] || "";
+
+/// The note as its card, page and profile will say it (card.js pickNoteHtml).
+function previewPick() {
+  const form = $("week-pick-form");
+  $("week-pick-preview").innerHTML = pickNoteHtml(form.note.value)
+    || '<p class="note">Write why you picked it to see it here.</p>';
+}
+$("week-pick-form").addEventListener("input", previewPick);
+$("week-pick-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const id = modelId(form.model.value);
+  if (!id) return say("week-pick-note", "Give the model's link, as in brickworks.diy/m/AbCdEfGhIj.", true);
+  const send = form.querySelector('button[type="submit"]');
+  send.disabled = true;
+  try {
+    await post({ op: "pick", id, days: 7 }, "week-pick-note", (said) => (said.note_error
+      ? `Picked for a week, until ${dayOf(said.until)}. ${said.note_error}`
+      : `Picked for a week, until ${dayOf(said.until)}, with your note.${said.told
+        ? ` A note to @${said.told.handle} is ready under Announcements: press Send there.` : ""}`),
+    { body: { note: form.note.value }, after: async () => { form.reset(); previewPick(); await again(); } });
+  } finally {
+    send.disabled = false;
+  }
+});
+previewPick();

@@ -240,6 +240,10 @@ SAID_ALL = {"web/account.js": (), "web/sign-in.js": (), "web/first-steps.js": ()
             "web/live.js": (), "web/live-now.js": (),
             # A Build together link's own page (invitepage).
             "web/together-invite.js": (),
+            # The village's page, drawn whole on the server, and what it does
+            # in the browser (village, 2026-12-13).
+            "api/_village.js": ("founderChipHtml", "houseCardHtml", "villageMainHtml", "villagePage"),
+            "web/village-page.js": (),
             # The docs' search, Copy and kept message, on their copies too
             # (tools/docs_site.py copy).
             "web/docs.js": (),

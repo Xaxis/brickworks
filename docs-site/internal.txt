@@ -124,3 +124,5 @@ ui:parts browser  # PartsDock is made by Main.parts_dock() and mounted by the ne
 lib:a panel asked in a dialog  # DialogContent is how Versions, Comments, Build together, Pattern and Send feedback are shown in the app's one dialog; a person meets those panels, each in its own page, not it
 cli:settle guard  # src/ui/settle_guard.gd counts a frame's layout calls and fails a probe whose frame never settles (layoutloop); it is off in the release build, so a person never meets it
 cli:rank an Ideas hero among real entries  # tools/ideas_rank.sh ranks a design's hero blind among real LEGO Ideas entries for the lead's bench; a person meets only a model that passed it, never the tool
+ui:the host's desk  # the owner's, on the admin page (/admin › People › Firsts, docs/ADMIN.md); a person meets only the reply it posts, a comment or a Talk post like any other
+lib:the welcome note  # the owner's mail, built off, set in /admin › Switches (docs/ADMIN.md); a person meets only the one plain email, once the owner turns it on

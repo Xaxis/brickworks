@@ -24,6 +24,7 @@ import { scopeOf, setSetting, settingOf } from "./_settings.js";
 import { phoneRulesRead } from "./_phone.js";
 import { SAID, WAYS, waysOffered } from "./_ways.js";
 import { noticeEnds, setNoticeEnds } from "./_announce.js";
+import { welcomeRead } from "./_welcome.js";
 
 const notYet = (trouble) => /: 404$/.test(String(trouble?.message || ""));
 const VERCEL = "https://vercel.com/xaxis-projects/brickworks/settings/environment-variables";
@@ -135,6 +136,8 @@ export async function switchesRead(request, base) {
     notices: notices || [],
     // What a phone is warned by before the studio opens (api/_phone.js).
     phone,
+    // The welcome note (hostdesk, api/_welcome.js): built off; on only at the owner's word.
+    welcome: await welcomeRead(request).catch(() => null),
   };
 }
 

@@ -294,6 +294,12 @@
   .talk-queue-words { margin: 0 0 var(--s-3); padding-left: var(--s-3); border-left: 3px solid var(--line-strong);
     white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16em; overflow: auto; }
   .talk-queue-why { margin: 0 0 var(--s-3); padding-left: 1.2em; color: var(--ink-soft); }
+  /* The host's desk (hostdesk, web/admin-firsts.js): the clock, late past a day; the reply box under its first. */
+  .badge.late { color: var(--bad); border-color: var(--bad); background: transparent; }
+  .first .first-meta { margin: 0 0 var(--s-3); }
+  .first .first-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+  .first .first-reply { margin-top: var(--s-3); }
+  .welcome-preview { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--ink-soft); }
   /* Announcements (admin-announce.js): who it is for, its people's own view, the notice's end. */
   #announce-form fieldset.audience, #notice-form fieldset.ends { display: grid; gap: var(--s-3); min-width: 0; margin: 0; padding: 0; border: 0; }
   #announce-form fieldset.audience > legend, #notice-form fieldset.ends > legend { padding: 0; margin: 0 0 var(--s-2); font-size: var(--t-small);
@@ -440,7 +446,7 @@
       <ul class="scroller">
         <li><a href="#overview" data-go="overview">Overview</a></li>
         <li><a href="#analytics" data-go="analytics">Analytics</a></li>
-        <li><a href="#people" data-go="people">People</a></li>
+        <li><a href="#people" data-go="people">People <span class="badge accent" id="nav-people" hidden></span></a></li>
         <li><a href="#moderation" data-go="moderation">Moderation <span class="badge accent" id="nav-moderation" hidden></span></a></li>
         <li><a href="#talk" data-go="talk">Talk <span class="badge accent" id="nav-talk" hidden></span></a></li>
         <li><a href="#gallery" data-go="gallery">Gallery</a></li>
@@ -521,6 +527,11 @@
         <section data-section="people" aria-labelledby="h-people" hidden>
           <div class="lead"><h2 id="h-people">People</h2>
             <p class="note" id="people-said">Everyone with an account, newest sign-in first. Open one for all of it.</p></div>
+          <nav class="tabs" aria-label="People">
+            <a href="#people/everyone" data-tab-link="everyone">Everyone</a>
+            <a href="#people/firsts" data-tab-link="firsts">Firsts <span class="n" id="tab-people-firsts" hidden></span></a>
+          </nav>
+          <div data-tab="everyone">
           <div class="tools">
             <input type="search" id="people-q" placeholder="Search by address, handle or name" aria-label="Search people">
             <div class="segmented" role="group" aria-label="Show" data-filter="people">
@@ -543,6 +554,14 @@
             </table>
           </div>
           <p class="note" id="people-note" role="status"></p>
+          </div>
+          <!-- The host's desk (hostdesk, web/admin-firsts.js) -->
+          <div data-tab="firsts" hidden>
+            <p class="note" id="firsts-said" style="margin-bottom: var(--s-4)"></p>
+            <ol class="talk-queue" id="firsts" aria-label="Firsts"></ol>
+            <p class="state" id="firsts-none" hidden>No first comments, posts, models, entries or photos in the last 60 days.</p>
+            <p class="note" id="firsts-note" role="status"></p>
+          </div>
         </section>
 
         <!-- Moderation (console3) ---------------------------------------------------->
@@ -863,6 +882,27 @@
               <h3 id="h-year-preview">What visitors will be told, and when</h3>
               <ol class="year-preview" id="year-preview"></ol>
               <p class="note" id="year-preview-none">Give a month a title and a brief to see it here.</p>
+            </aside>
+          </div>
+          <!-- The week's pick with your note (oneroom, supabase/pick_notes.sql): a
+               quick-build entry or any model in the gallery, chosen for a week
+               with two sentences why. -->
+          <div class="with-preview">
+            <form id="week-pick-form" class="card console-form">
+              <h3>The week's pick, with your note</h3>
+              <p class="note">Choose one model for the week, a quick build's entry or any in the gallery, and say in two
+                sentences why. Your note shows on its card on the gallery's front and the home, on its page and on its
+                maker's profile for the week. A note to its maker waits under Announcements for your Send. With no
+                choice, the week's pick is worked out as before.</p>
+              <label>The model: its link
+                <input name="model" maxlength="200" required placeholder="brickworks.diy/m/AbCdEfGhIj"></label>
+              <label>Why you picked it, in two sentences
+                <textarea name="note" maxlength="400" rows="3" required></textarea></label>
+              <div class="row"><button type="submit" class="cta">Pick it for a week</button><span class="note" id="week-pick-note" role="status"></span></div>
+            </form>
+            <aside class="card preview" aria-labelledby="h-week-pick-preview">
+              <h3 id="h-week-pick-preview">How your note reads</h3>
+              <div id="week-pick-preview"></div>
             </aside>
           </div>
         </section>
@@ -1608,6 +1648,27 @@
               <div class="row"><button type="submit" class="cta">Keep it</button>
                 <span class="note" id="phones-engine-note" role="status"></span></div>
             </form>
+          </div>
+          <!-- The welcome note (hostdesk; drawn by the Switches module's drawWelcome, api/_welcome.js): built off. -->
+          <div class="part" id="welcome-part">
+            <div class="lead"><h3 id="h-welcome">The welcome note <span class="badge" id="welcome-is">Off</span></h3>
+              <p class="note" id="welcome-said"></p></div>
+            <div class="with-preview">
+              <form id="welcome-form" class="card console-form" aria-labelledby="h-welcome">
+                <p class="note">One plain email from you, by name, the day after someone makes an account, sent once and never again.
+                  It is not a newsletter: it asks what they are building, and their reply comes to you.</p>
+                <label>The note, in your words <small>at most 200 characters</small>
+                  <textarea name="words" rows="4" maxlength="200" required></textarea></label>
+                <p class="note" id="welcome-reply-to"></p>
+                <div class="row"><button type="submit" class="cta ghost">Keep the words</button>
+                  <button type="button" class="cta" id="welcome-flip">Turn it on</button>
+                  <span class="note" id="welcome-note" role="status"></span></div>
+              </form>
+              <aside class="card preview" aria-labelledby="h-welcome-preview">
+                <h3 id="h-welcome-preview">What a new account would get</h3>
+                <pre class="welcome-preview" id="welcome-preview"></pre>
+              </aside>
+            </div>
           </div>
           <div class="part">
             <div class="lead"><h3 id="h-variables">Deployment variables</h3><p class="note" id="variables-said"></p></div>

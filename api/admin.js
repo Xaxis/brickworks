@@ -271,6 +271,8 @@ import { dataRead, runCron, withRunNow } from "./_console_data.js";
 import { deleteAccount, exportAccount, findRead, personMore, signOut } from "./_console_people.js";
 import { challengeRounds, challengeShortlist, challengeView, challengeWordsAsked, challengeWordsSet } from "./_console_challenges.js";
 import { TalkRefusal, talkAct, talkRead } from "./_console_talk.js";
+import { FirstRefusal, firstMark, firstsRead } from "./_console_firsts.js";
+import { WelcomeRefusal, welcomeSwitch, welcomeWords } from "./_welcome.js";
 import { socialConnect, socialConnected, socialDisconnect, socialDraft, socialDrop, socialMark, socialNotes, socialPosted,
   socialRead, socialRules, socialSend, socialSync, socialUnschedule } from "./_social.js";
 import { SocialRefusal } from "./_social_reddit.js";
@@ -404,7 +406,11 @@ async function handler(request, response) {
     // The mail desk (mailer1, api/_mail_desk.js): a test to the owner's own address, and a picture kept for a mail.
     announce_test: announceTest, announce_picture: pictureUpload,
     // Talk, the builders' forum (api/_console_talk.js, supabase/talk.sql).
-    talk_act: talkAct, ...CLAUDE_ACTS };
+    talk_act: talkAct,
+    // The host's desk (hostdesk, api/_console_firsts.js): a first answered elsewhere, marked so.
+    first_mark: firstMark,
+    // The welcome note (api/_welcome.js): built off; the owner's yes, and their words.
+    welcome_switch: welcomeSwitch, welcome_words: welcomeWords, ...CLAUDE_ACTS };
   // Claude's answer streams as it comes, so it writes its own audit row (api/_claude.js).
   if (op === "claude_chat") return claudeChat(request, response, claims);
   // A read with a body too long for an address: the mail desk's preview,
@@ -436,11 +442,11 @@ async function handler(request, response) {
   if (request.method === "POST" && act) {
     return audited(op, act, request, response, claims, (error) => (error instanceof AuthError
       || error instanceof BuildRefusal || error instanceof AvatarRefusal || error instanceof SocialRefusal
-      || error instanceof TalkRefusal ? error.status : 502));
+      || error instanceof TalkRefusal || error instanceof FirstRefusal || error instanceof WelcomeRefusal ? error.status : 502));
   }
   const tests = String(request.query?.tests || "") === "1";
   const reads = {
-    overview: () => overview(request, tests),
+    overview: () => overview(request, tests, claims),
     people: () => people(tests),
     switches: async () => switchesRead(request, await switches(request)),
     plans: () => plansRead(),
@@ -465,6 +471,8 @@ async function handler(request, response) {
     announce_model: () => modelRead(request),
     find: () => findRead(String(request.query?.q || ""), tests),
     talk: () => talkRead(request, tests),
+    // The host's desk: every newcomer's first public act, and whether the owner answered it.
+    firsts: () => firstsRead(tests, claims),
     // The links made with no account, newest first (uxfixW, Gallery › Links).
     unlisted: () => import("./_unlisted.js").then((part) => part.unlistedLinks(tests)),
     challenge_view: () => {
@@ -775,12 +783,50 @@ async function pick(request, response) {
   if ((await heldFromFeaturing(db)).has(id)) {
     return response.status(422).json({ error: heldSaid(id) });
   }
+  // Two sentences why (oneroom, supabase/pick_notes.sql): checked before
+  // anything is chosen, so a note too long chooses nothing.
+  const note = pickNote(request.body?.note ?? request.query?.note);
+  if (note === false) return response.status(400).json({ error: `A pick's note is at most ${PICK_NOTE_MOST} characters: two sentences why.` });
   const made = await db("rpc/gallery_choose_pick", { method: "POST", body: { model_id: id, days } });
   if (made?.refused) {
     return response.status(422).json({ error: "Only a model in the gallery can be the pick: this one is not listed, "
       + "or was taken out." });
   }
-  return response.status(200).json({ pick: made.pick, id: made.model, chosen_at: made.chosen_at, until: made.until });
+  const told = note ? await notePick(made.pick, id, note) : null;
+  return response.status(200).json({ pick: made.pick, id: made.model, chosen_at: made.chosen_at, until: made.until,
+    ...(told ? told : {}) });
+}
+
+/// The most a pick's note says (supabase/pick_notes.sql's check).
+export const PICK_NOTE_MOST = 400;
+
+/// A pick's note as given: its words on one line, or "" for none, or false
+/// when it says more than PICK_NOTE_MOST. Pure.
+export function pickNote(given) {
+  const words = String(given ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  return words.length > PICK_NOTE_MOST ? false : words;
+}
+
+/// The note on the pick the owner just chose ([pick], model [id]) kept
+/// (gallery_pick_note_set), and its maker's note drafted under
+/// Announcements to them alone, no email, for the owner's press, as every
+/// announcement is: {note, told: {announcement, handle} | null}, or
+/// {note_error} when pick_notes.sql is not applied (the pick stands).
+async function notePick(pick, id, note) {
+  try {
+    await db("rpc/gallery_pick_note_set", { method: "POST", body: { p_pick: pick, p_note: note } });
+  } catch (trouble) {
+    return { note_error: /: 404$/.test(String(trouble?.message || "")) ? "The note is kept once supabase/pick_notes.sql is applied."
+      : "The note was not kept just now: the pick stands." };
+  }
+  const shown = await db("rpc/gallery_pick", { method: "POST", body: { tests: true } }).catch(() => null);
+  const handle = shown?.card?.id === id ? String(shown.card.by?.handle || "") : "";
+  if (!handle) return { note, told: null };
+  const name = String(shown.card.name || "your model").slice(0, 120);
+  const said = await db("rpc/announce_keep", { method: "POST", body: { p_id: null, p_test: false,
+    p_title: `${name} is this week's pick`.slice(0, 120), p_body: note, p_link: `/m/${id}`,
+    p_audience: { kind: "person", handle }, p_email: false, p_by: "the week's pick", p_scope: null } }).catch(() => null);
+  return { note, told: said?.announcement?.id ? { announcement: said.announcement.id, handle } : null };
 }
 
 /// Choice N ended: the pick is the one worked out again, unless another

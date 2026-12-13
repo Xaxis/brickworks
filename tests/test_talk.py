@@ -313,9 +313,34 @@ const month = (more = {}) => ({ id: 1, title: "Microscale", starts_on: "2026-11-
 console.log(JSON.stringify({ none: row(month({ entries: 0 })), some: row(month({ entries: 2 })), unknown: row(month()),
   soon: row({ ...month({ entries: 0 }), starts_on: "2026-12-01", ends_on: "2026-12-31" }), found: row(month({ entries: 0 }), ["city"]) }));
 """)
-    assert ('<p class="talk-row-enter">No entries yet. Build yours, then press <b>Enter Microscale</b> in Share.</p>'
+    assert ('<p class="talk-row-enter">Build yours, then press <b>Enter Microscale</b> in Share.</p>'
             in said["none"])
     assert "A city in a hand." not in said["none"], "one line: the how in place of the brief"
     for k in ("some", "unknown", "soon", "found"):
         assert "talk-row-enter" not in said[k], k
         assert "A city in a hand." in said[k] or "city" in said[k], k
+
+
+def test_a_room_nobody_has_answered_in_yet_says_no_zero() -> None:
+    """Live Talk was six threads over a REPLIES column of zeros and five board tabs (community1,
+    12-13): a list with no reply has no replies or views column, a count shows once it is one,
+    and a board has its tab only once it holds ten threads (one room while small)."""
+    said = node("""
+import { boardTabsHtml, threadsHtml, talkingHtml } from "./api/_talk.js";
+const now = Date.parse("2026-12-13T02:00:00Z");
+const by = { name: "BrickManBill", handle: "brickmanbill" };
+const t = (id, replies, views) => ({ id, title: `Thread ${id}`, said: "Words", board: "help", by, at: "2026-12-01T00:00:00Z",
+  last_at: "2026-12-01T00:00:00Z", replies, views });
+const quiet = threadsHtml({ listed: { threads: [t(1, 0, 4), t(2, 0, 0)], total: 2, pages: 1 }, now });
+const lively = threadsHtml({ listed: { threads: [t(1, 2, 9), t(2, 0, 0)], total: 2, pages: 1 }, now });
+console.log(JSON.stringify({ quiet, lively, small: boardTabsHtml({ counts: { help: 3, show: 9 } }),
+  onBoard: boardTabsHtml({ board: "help", counts: { help: 3 } }), grown: boardTabsHtml({ counts: { help: 12, show: 2 } }),
+  talking: talkingHtml([], [{ id: "abcdefghij", name: "Hut", author: "Bill" }], now) }));
+""")
+    assert 'class="talk-table quiet"' in said["quiet"] and ">Replies<" not in said["quiet"] and ">Views<" not in said["quiet"]
+    assert ">0<" not in said["quiet"] and ">0<" not in said["lively"], "no count of none, anywhere"
+    assert ">Replies<" in said["lively"] and "quiet" not in said["lively"] and "<b>2</b>" in said["lively"]
+    assert said["small"] == "", "no row of tabs while no board holds ten threads"
+    assert "All boards" in said["onBoard"] and "Help" in said["onBoard"] and "Show and tell" not in said["onBoard"]
+    assert "Help" in said["grown"] and "Show and tell" not in said["grown"]
+    assert "Nobody" not in said["talking"] and "Say something about it" in said["talking"]

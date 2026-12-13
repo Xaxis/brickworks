@@ -76,6 +76,7 @@ declare -A CMD=(
   # local only: made_shown_flow.mjs. It runs a local relay against production's functions with throwaway accounts (aiprivate); model_page and gallery carry what a stranger sees.
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
+  # local only: village_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (useVillage, village): until supabase/village.sql is applied a preview's village is empty; first_build carries the guide's end card there.
   # local only: studio_ahead_flow.mjs. Its model page is the stand-in's (design_stand_in.mjs) and its /app a placed page made up to count the engine's files asked (prestart); homefeed carries the home's on previews.
   # local only: tabsfloor_flow.mjs. Two document tabs of a local export, reloaded (uxfixW #3); tools/web/unlisted_run.sh runs it with share_flow --signed-out, whose tables are held in a local relay until supabase/unlisted_links.sql is applied, its console owner a resend.dev throwaway (MASTER_EMAIL).
   # local only: recipient_flow.mjs. A stranger's link made with no account and a recipient's own version shared back: only over a local relay whose links' account is a resend.dev throwaway (tools/web/recipient_run.sh, loop2), as unlisted_run.sh; on a preview both links would be production's links account's; share_flow, model_page and firstminute carry the page and the copy there.
@@ -464,6 +465,14 @@ declare -A CMD=(
   # German words at /de/settings; never the browser's own dialog. The
   # deployment's pages and scripts, the API answered here.
   [ask]="tools/web/ask_flow.mjs --url=$P --out=$S/${TAG}_ask"
+  # The host's desk (hostdesk, docs/ADMIN.md § Firsts): /admin › People ›
+  # Firsts with the deployment's pages and scripts, the API the design
+  # stand-in's and its owner the stand-in's Sam (never the owner's own, and
+  # nothing posted to the deployment): the Overview's line, three firsts
+  # oldest waiting first with their clocks, a reply under a comment and in a
+  # Talk thread from the one composer, Mark answered and back, the counts
+  # gone; 1280 and 390, light and dark.
+  [hostdesk]="tools/web/hostdesk_flow.mjs --url=$P --out=$S/${TAG}_hostdesk"
   # The gallery as a person uses it (docs/SOCIAL.md U3): at 390 the first
   # card's picture within 330 px, at 1280 four whole cards; Top, New and
   # Following, Top over this week, a kind and Made; a like from a card;

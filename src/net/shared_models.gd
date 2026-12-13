@@ -170,6 +170,14 @@ func put_card(token: String, id: String, thumb: String, kind: String) -> Diction
 		JSON.stringify({"thumb": thumb, "kind": kind}))
 
 
+## The account's own remix [param id] given its thanks line [param words]
+## after its link was made (api/share.js op=thanks, hostdesk): said on both
+## pages and told to the original's maker; no new version.
+func thanks(token: String, id: String, words: String) -> Dictionary:
+	return await _fetch("/api/share?op=thanks", HTTPClient.METHOD_POST, token,
+		JSON.stringify({"id": id, "words": words}))
+
+
 func unpublish(token: String, id: String) -> Dictionary:
 	return await _fetch("/api/share?op=unpublish&id=" + id.uri_encode(),
 		HTTPClient.METHOD_POST, token, "{}")
@@ -447,6 +455,14 @@ func challenge_rules(token: String) -> Dictionary:
 func enter(token: String, model: String, way: String) -> Dictionary:
 	return await _fetch("/api/people?op=enter", HTTPClient.METHOD_POST, token,
 		JSON.stringify({"model": model, "way": way}))
+
+
+## The caller's published model [param model] put in the Brickworks village
+## as their house (api/_village.js, the first build's Put it in the village):
+## {code, body}, body {plot, again, founder, page} (201, or 200 for a house
+## moved onto the plot it had), else {error, refused}.
+func village_place(token: String, model: String) -> Dictionary:
+	return await _fetch("/api/share?op=village_place", HTTPClient.METHOD_POST, token, JSON.stringify({"model": model}))
 
 
 ## Whether [param model], the caller's, is in the challenge open now:
