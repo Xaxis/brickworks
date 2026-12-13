@@ -8076,7 +8076,21 @@ plan with Claude as the client.
   `claimFounder`, `rpc/founder_claim`) carry "Founding builder · no. N" first
   among their profile's awards (`api/people.js achievementsOf`), on their house
   and their moved-in post. Check accounts (resend.dev) are numbered in the test
-  village and the test founders, which no person's page shows.
+  village and the test founders, which no person's page shows. **Never an empty
+  room** (villageseed, 12-13): the street is drawn at least a row long and always
+  through the next plot (`streetEnd`, `villageText {through}` -> `waiting`), the
+  next one marked out in white dashes in `/village.png` (`markOut`, `groundOf`;
+  `drawModel`'s `marked.corners`) and said under the picture ("Plot no. N is
+  waiting for your house" with Build your house), with no house too, and the og
+  card is the street. Plot no. 1 is the house's own (account handle
+  `brickworks`, `isHouses`): "The first house", by Brickworks, put there by
+  `tools/web/village_house.mjs` (the house account's publish by link, its card,
+  then `op=village_place`, from `tools/house_models/preview.sh
+  tools/web/gallery_seeds/first_house.json DIR gpu`); it is not counted in
+  `op=village`'s `count` nor the lede's builders, makes no moved-in post, and is
+  never a founding builder. Check: `tools/web/village_flow.mjs` step 0 (empty and
+  house-only villages, 1280 and 390, light and dark, de/fr/es); read-only, plot 1
+  in production's `village_houses` (test false, the house's account).
 
 ## How to reach it
 
