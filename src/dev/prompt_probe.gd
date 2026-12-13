@@ -506,13 +506,20 @@ func _tap_box(box: CheckBox, on: bool, what: String) -> void:
 	var holder: Node = box.get_parent()
 	while holder != null and not holder is ScrollContainer:
 		holder = holder.get_parent()
-	if holder is ScrollContainer:
-		(holder as ScrollContainer).ensure_control_visible(box)
-	await _frames(10)
+	# Scrolled to until it stays in its scroll's sight: a publish just made
+	# grows the panel's foot (Copy link, Done) a few frames later, and one
+	# scroll worked out before it left the box under the foot, out of the
+	# scroll's sight, where a tap reached nothing (polish2).
+	for _try: int in 5:
+		if holder is ScrollContainer:
+			(holder as ScrollContainer).ensure_control_visible(box)
+		await _frames(10)
+		if not holder is Control or (holder as Control).get_global_rect().has_point(box.get_global_rect().get_center()):
+			break
 	var at: Vector2 = box.get_global_rect().get_center()
 	var phone: PhoneShell = _main.get("_phone")
 	_check("%s is where a finger can tap it (%s)" % [what, at], root.get_visible_rect().has_point(at)
-		and not phone.covers(at))
+		and not phone.covers(at) and (not holder is Control or (holder as Control).get_global_rect().has_point(at)))
 	var heard: Array[String] = []
 	var listen := func(event: InputEvent) -> void:
 		if event is InputEventMouseButton or event is InputEventScreenTouch:
