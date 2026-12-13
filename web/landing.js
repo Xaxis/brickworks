@@ -904,6 +904,9 @@ function whenOut(place, show) {
 async function sets() {
   const row = document.getElementById("sets-models");
   if (!row) return;
+  // How far it has come (<html data-sets-at>), for a check that waits on the page and not on a clock: asked, then
+  // each picture as it is drawn (landing_check's phone sets at load 90, rel-m468).
+  html.dataset.setsAt = "asked";
   const listed = await ask("/api/share?op=library&page=1&sort=largest&model=3d");
   const models = (listed?.models || []).filter((m) => m && SET.test(String(m.id)) && m.library?.model3d && pictureOf(m));
   const links = models.slice(0, SETS).map((m) => {
@@ -915,8 +918,13 @@ async function sets() {
     link.innerHTML = `<img src="${escapeHtml(pictureOf(m))}" alt="${escapeHtml(m.name)}" width="400" height="300" decoding="async">`;
     return link;
   });
-  const done = (await Promise.all(links.map(async (link) => ((await drawn(link.querySelector("img"))) ? link : null))))
-    .filter(Boolean);
+  let came = 0;
+  html.dataset.setsAt = `drawn 0 of ${links.length}`;
+  const done = (await Promise.all(links.map(async (link) => {
+    const shown = await drawn(link.querySelector("img"));
+    html.dataset.setsAt = `drawn ${++came} of ${links.length}`;
+    return shown ? link : null;
+  }))).filter(Boolean);
   html.dataset.sets = done.length === SETS ? String(SETS) : "none";
   if (done.length === SETS) row.replaceChildren(...done);
 }

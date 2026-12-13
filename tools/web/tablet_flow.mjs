@@ -44,7 +44,7 @@
 // controls it names (window.brickworksControls) are counted instead, and
 // the flow fails with how many are under 44 points. Pictures of each go to
 // --out, <size>_<n>_<what>.png, to look at.
-import { answerStart, askApp, caughtUpPicture, clickStill, launch, START_MS } from "./browser.mjs";
+import { answerStart, askApp, caughtUpPicture, clickStill, launch, START_MS, stillAt } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -141,8 +141,13 @@ try {
     // ten rows under its foot at 768 x 1024 and 1024 x 768: tapped where the
     // app said it was, off the screen, it painted nothing, and the Undo after
     // took the roof off (rel-m410).
+    // Each drag measured from where the swatch stands once the list has settled (browser.mjs stillAt: two of the
+    // app's tellings agree), never the telling before the drag: at load 100 the place read 500 ms after the
+    // finger lifted was the old one, the next drag went past Dark Blue, and eight drags never brought it whole
+    // (rel-m472).
+    const settled = (name) => stillAt(page, name, (n) => where(n, 5));
     const reach = async (name, seconds = 5) => {
-      let at = await where(name, seconds);
+      let at = await where(name, seconds) && await settled(name);
       if (at && at.clipped) say(`${name} cut off by its list at ${at.x}, ${at.y}: scrolled to by a finger`);
       for (let n = 0; n < 8 && at && (at.clipped || at.y + at.h / 2 > height - 2); n++) {
         const list = at.list || { x: width / 2, y: height / 2, h: height };
@@ -153,7 +158,7 @@ try {
           : Math.min(head - (at.y - at.h / 2) + 12, list.h * 0.6);
         const from = { x: list.x, y: list.y + (below ? 0.25 : -0.25) * list.h };
         await drag(from, { x: from.x, y: from.y + by }, 10, 400);
-        at = await where(name, 5);
+        at = await settled(name);
       }
       return at && !at.clipped ? at : null;
     };

@@ -142,9 +142,11 @@ func _run() -> void:
 	# (c) The card's Save pressed: the end card; its answers take no press in
 	# their first 600 ms, then answer.
 	# Pressed once the Save card's answers have stood 700 ms (FirstBuild._answers_at):
-	# the window-left keep above lays the card out again, and a press in the
-	# next 600 ms is refused by design. At 390 the press came 513 ms after it,
-	# and Save did nothing (village2, after the merge of hostdesk).
+	# a press in their first 600 ms is refused by design. At 390 the press came
+	# 513 ms after the Save card itself came, and Save did nothing (village2).
+	# The window-left keep above never lays the card out again: printed at
+	# every change of the card's foot at 390, _answers_at was the Save card's
+	# coming before and after the keep, and nothing armed it again (polish1).
 	for _n: int in 600:
 		if Time.get_ticks_msec() - int(guide.get("_answers_at")) >= 700:
 			break

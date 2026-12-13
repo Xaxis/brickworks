@@ -2502,10 +2502,14 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (uxaudit9 #10, a walk's click round the card the third time): "End the guide? Help, Take the tour
   brings it back any time." with **End guide** (`first_build_end`) and **Keep going** (`first_build_go_on`,
   the card's primary) in its foot, the guide going on under the question (`FirstBuild.asking`, the page's
-  `guide.asking`), which goes with Keep going, the step moving on or `ASK_MS` (12 s).
-  `first build probe` checks Skip's distance at every step and, with `--skip`, the question, Keep going,
-  End guide, a part put down keeping Bring it back, the step it returns to, the card going when left
-  alone and the status line's words after (the lead, 12-11). `first build browser flow` (`tools/web/first_build_flow.mjs
+  `guide.asking`), which goes with Keep going, the step moving on or `ASK_MS` (12 s). Both whiles are the
+  person's clock (`FirstBuild._seen`, polish1): counted from the frame after the card shows the offer,
+  each frame `SEEN_FRAME_MS` (50 ms) of it at most, so a slow phone's or a loaded box's long frames take
+  none of it; the page tells `guide.back_left`/`back_ended` and `guide.ask_left`/`ask_ended` ("time" when
+  its while ran out). `first build probe` checks Skip's distance at every step and, with `--skip`, the
+  question, a 4 s frame taking under 1 s of the question and of Bring it back, Keep going, End guide, a
+  part put down keeping Bring it back, the step it returns to, the card going when left alone (never
+  before its 10 s on the wall) and the status line's words after (the lead, 12-11). `first build browser flow` (`tools/web/first_build_flow.mjs
   --url=<relay with --static=build/web> --out=DIR`, preview check `first_build`; `--walk` replays the
   walk's presses for the record) checks a stranger's plain /app (a person's browser, nothing kept, the theme
   the system's) at 1024 light and 1440 dark: Part 1 of 8

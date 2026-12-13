@@ -616,15 +616,7 @@ export async function openColumnFor(page, name) {
 export async function clickStill(page, name, { find = null, seconds = START_MS / 1000, open = false,
   shots = "", optional = false, act = (at) => page.mouse.click(at.x, at.y), after = 0 } = {}) {
   const look = find || ((n) => shownWithin(page, n, seconds, open));
-  const still = async () => {
-    let at = await look(name);
-    for (let n = 0; at && n < 10; n++) {
-      const again = await nextTelling(page, name);
-      if (again === undefined || (again && again.x === at.x && again.y === at.y)) break;
-      at = again || (await look(name));
-    }
-    return at;
-  };
+  const still = () => stillAt(page, name, look);
   let at = await still();
   // Cut off by a list it is in, scrolled into sight first, as a person
   // scrolls to what they want: its middle may be under something else.
@@ -643,6 +635,24 @@ export async function clickStill(page, name, { find = null, seconds = START_MS /
   }
   await act(at);
   if (after) await page.waitForTimeout(after);
+  return at;
+}
+
+/// The place of the app's control [name] once it stands still: read by
+/// [look] (which waits for it to show, or gives null), then again at each of
+/// the app's next tellings, not twice from one, until two agree; when no new
+/// telling comes in 5 s the app is moving nothing ([clickStill]). After a
+/// finger's drag on a list, the list may still be gliding and the app tells
+/// a place only once it stood there at the telling before (Main._page_places):
+/// read at once, a loaded box gave the place before the drag, and the next
+/// drag went past what it was after (tablet_flow's Dark Blue, rel-m472).
+export async function stillAt(page, name, look) {
+  let at = await look(name);
+  for (let n = 0; at && n < 10; n++) {
+    const again = await nextTelling(page, name);
+    if (again === undefined || (again && again.x === at.x && again.y === at.y)) break;
+    at = again || (await look(name));
+  }
   return at;
 }
 
