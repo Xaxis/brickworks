@@ -317,6 +317,12 @@ try {
     const dead = answered.filter(([, status]) => status !== 200);
     check(answered.length >= 3 && dead.length === 0, `/${lang}/village: its other ${answered.length} links answer${dead.length ? `; dead: ${JSON.stringify(dead)}` : ""}`);
     await page.screenshot({ path: path.join(out, `6-village-${lang}-1280.png`) });
+    // The copy's home leads to the village in its language (uxaudit13 #9: /de's Zum Dorf opened /village).
+    await page.goto(`${stand.ORIGIN}/${lang}`, { waitUntil: "load" });
+    await wait(page);
+    const row = await page.evaluate(() => [...document.querySelectorAll("#village-row p a")].map((a) => a.href));
+    check(row.some((href) => new URL(href).pathname === `/${lang}/village`) && row.some((href) => toGuide(href, lang)),
+      `/${lang} home: the village row leads to /${lang}/village and the guide in ${lang} (${row.map((href) => href.replace(stand.ORIGIN, "")).join(", ")})`);
     await page.context().close();
   }
 } finally {

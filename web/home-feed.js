@@ -335,7 +335,11 @@ export function weekRowHtml(week) {
   const until = week.ends_on ? new Intl.DateTimeFormat(globalThis.brickworksLang?.code && globalThis.brickworksLang.code !== "en"
     ? globalThis.brickworksLang.code : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${week.ends_on}T12:00:00Z`)) : "";
   const people = Number(week.people ?? week.entries) || 0;
-  const start = typeof week.start === "string" && /^\/app\?copy=[A-Za-z0-9]{10}$/.test(week.start) ? week.start : "";
+  // Start in the page's language: landing.js draws the row again after
+  // theme.js has carried the language into the page's links (uxaudit13 #9:
+  // /de's Loslegen opened the studio in English).
+  const template = typeof week.start === "string" ? /^\/app\?copy=([A-Za-z0-9]{10})$/.exec(week.start)?.[1] : "";
+  const start = template ? appAt(`copy=${template}`) : "";
   return `<article class="now-card week" id="home-week" data-week="${week.id}" aria-labelledby="home-week-h">`
     + `${shot ? `<a class="now-pic" href="${at}/m/${shot.id}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(shot.picture)}" alt="" width="320" height="240" loading="lazy" decoding="async">`
       + `${shot.example ? `<span class="pill new">${escapeHtml(say("Example"))}</span>` : ""}</a>` : `<span class="now-pic none">${iconHtml("award")}</span>`}`

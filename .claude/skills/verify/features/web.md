@@ -2302,6 +2302,11 @@ plan with Claude as the client.
   frame's) through `web/card.js` `appAt`, which asks `brickworksLang.app()`
   for the same language; `tools/site_lang.py --check` (`unapped`) fails a
   script under `web/` that writes `/app` by hand (sitefix325, 2026-11-23).
+  A copy's link to a page the server makes in each language (`SERVED`: /u/,
+  /m/, /c/, /library/, /talk, /village) opens its copy; `--check` (`unserved`)
+  fails when `tools/deploy.sh` serves a `/($langs)/<where>` from the API that
+  SERVED does not name (uxaudit13 #9: /de's "Zum Dorf" opened /village; the
+  week's Start is `appAt`, `tests/test_home_shelf.py`).
   The home's first posts, written at deploy for every language at once
   (`tools/web/home_shelf.mjs`), say their lines as each is drawn
   (`web/home-feed.js` `buildPostHtml`), never while composing. The scripts' words (`web/download.js`,

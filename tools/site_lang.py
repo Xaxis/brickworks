@@ -143,7 +143,19 @@ BINDING = {"terms.html", "privacy.html", "guidelines.html", "takedown.html"}
 BOUND = 'This is a translation. The <a href="{english}">English text</a> is the one that binds.'
 # The pages the server makes in each language too, at /<code>/<where>: a
 # copy's link to one opens it in the copy's language.
-SERVED = ("c/", "u/", "m/", "library/", "talk", "talk/")
+SERVED = ("c/", "u/", "m/", "library/", "talk", "talk/", "village")
+# Where tools/deploy.sh serves a page from the API at /($langs)/<where>: each
+# is a page with copies, so SERVED (or PAGES) must name it, or a copy's link
+# to it stays English (uxaudit13 #9: /de's "Zum Dorf" opened /village).
+DEPLOYED = re.compile(r'"src": "/\(\$langs\)/([a-z][a-z-]*)[^"]*", "dest": "/api/(?![^"]*op=moved)')
+
+
+def unserved() -> list[str]:
+    """The first parts of the addresses the deploy serves from the API in
+    each language that neither SERVED nor PAGES name."""
+    deploy = (ROOT / "tools" / "deploy.sh").read_text(encoding="utf-8")
+    named = {where.rstrip("/") for where in SERVED} | {where for where in PAGES.values() if where}
+    return sorted({where for where in DEPLOYED.findall(deploy)} - named)
 # The docs' pages, each at /<code>/docs/<page> too: the same English pages
 # in a frame in the language (tools/docs_site.py copy, sitewalk 12-10 #6).
 DOCS = re.compile(r"/docs(?:/[A-Za-z0-9_-]+)?")
@@ -945,6 +957,11 @@ def main(argv: list[str]) -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         wrote += 1
+    # A page the deploy serves in each language that a copy links as English's.
+    english_only = unserved()
+    if english_only:
+        problems.append(f"tools/deploy.sh serves /<code>/{english_only[0]} in each language ({len(english_only)} such), and "
+                        "SERVED does not name it: a copy's link to it opens the English page; add it to SERVED")
     # A word shown in English where it is to be said through say().
     for path, names in SAID_ALL.items():
         left = unsaid(scope(path, names))
