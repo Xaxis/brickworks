@@ -505,8 +505,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   page's too; the Model tab's counts in a column of their own (`Outliner.COUNT`), the name
   giving way, its eye and lock only on the row under the pointer or where it is hidden or
   locked (`Outliner.hover`, every row on a touch screen), a long part name fitted keeping
-  its end (`PartWords.cut`: "with" out, the kind's words, then the middle), whole in its
-  tooltip; the 797-part corner shop framed whole as "Opened" is said, the parts on
+  its end (`PartWords.cut`: "with" out, then the middle with the kind and size kept first,
+  "Slope 45 2×2 … Flat Pin", only then the kind's words), whole in its tooltip; the bin's
+  tiles cut alike told apart by the word one has that the other has not, still after
+  their kind and size (`PartWords.apart`, `PartsDock.Cell.fit_apart`: "Hinge Plate 1×2 …
+  1 Finger on Side", where a tile read "Holes and Flat … Pin", uxaudit14 #9,
+  `cadfixb_probe`); the 797-part corner shop framed whole as "Opened" is said, the parts on
   their way framed with it (`ModelStore.awaited_box`, `Main._frame_opened`), its turn
   timed beside the car's: `bigshop_probe`, `PROBE_SIZE=390x844 ... -- --phone`). The model's
   zone: the view cube and the scene's gizmos only.

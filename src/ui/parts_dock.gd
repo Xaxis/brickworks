@@ -3152,34 +3152,21 @@ class Cell extends Button:
 		name_label.text = PartsDock.fit_name(said, width, font, name_label.get_theme_font_size("font_size"),
 			1 if listed else 2)
 
-	## The name cut keeping the first of its words [param other] (another
-	## listed part's name, shown alike) has not, and its last word: "2×4 Left
-	## … Chamfer" beside "2×4 Right … Chamfer". The kind's words give way from
-	## the front first, as PartWords.cut gives them, never "…" at both ends.
+	## The name cut keeping its kind and size first, then the first of its
+	## words [param other] (another listed part's name, shown alike) has not
+	## (PartWords.apart): "Wing 2×4 Left … Chamfer" beside "Wing 2×4 Right …
+	## Chamfer". Left as it was where nothing keeping the kind fits.
 	func fit_apart(other: String) -> void:
-		var said: String = PartsBin.said_name(info)
-		var mine: PackedStringArray = said.split(" ", false)
-		var theirs: PackedStringArray = other.split(" ", false)
-		var at: int = -1
-		for n: int in mine.size():
-			if n >= theirs.size() or mine[n] != theirs[n]:
-				at = n
-				break
 		var font: Font = name_label.get_theme_font("font")
-		if at < 0 or font == null:
+		if font == null:
 			return
 		var font_size: int = name_label.get_theme_font_size("font_size")
 		var lines: int = 1 if listed else 2
-		var last: int = mine.size() - 1
-		for from: int in range(0, at + 1):
-			var head: String = " ".join(mine.slice(from, at + 1))
-			var tried: Array[String] = [head if at == last else "%s … %s" % [head, mine[last]]]
-			if at < last:
-				tried.append(head + " …")
-			for text: String in tried:
-				if PartsDock._lines_of(text, name_label.size.x, font, font_size) <= lines:
-					name_label.text = text
-					return
+		var width: float = name_label.size.x
+		var text: String = PartWords.apart(PartsBin.said_name(info), other, func(words: String) -> bool:
+			return PartsDock._lines_of(words, width, font, font_size) <= lines)
+		if not text.is_empty():
+			name_label.text = text
 
 	## A line of [param label]'s words, tall, in its theme's font and size.
 	static func _line_tall(label: Label) -> float:
