@@ -15539,6 +15539,10 @@ func _on_model_edited() -> void:
 	# (Builder._take_into_hand).
 	if _steps != null and _steps.is_playing_back() and _steps.mode() == StepsBar.AUTHORS:
 		_steps.refresh()
+	# Changed with the timeline put away: it opens on the last step, the model
+	# as it now is (StepsBar.edited).
+	if _steps != null and not _steps.is_playing_back():
+		_steps.edited(_world)
 	# A figure put down where the timeline does not show it (its step after
 	# the one showing): stepped on to it, and said (figreview2 F6).
 	if _steps != null and not _builder.put_unseen.is_empty():
