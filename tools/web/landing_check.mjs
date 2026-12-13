@@ -413,11 +413,41 @@ async function talk(label, width, height) {
 /// its page offering to build it in 3D. Asked by size alone, 7 of its 8
 /// cards had no model and opened only as parts (the owner, 2026-11-01).
 /// Four, or none and the tile's glyph.
+/// Whether <html data-[done]> is set: waited for as long as the page says it
+/// is on its way (<html data-[going]> changing), so a loaded box's slow answer
+/// or picture is waited out and a page that stopped is not. It stopped when
+/// [going] has not moved for [still] s and the page's own [frames] frames
+/// (requestAnimationFrame): the frames make the ceiling a loaded box's, where
+/// each is slow. rel-m468's phone sets failed a fixed 30 s at load 90 and
+/// passed alone (deploy.sh's landing check). {settled, at: the last [going]}.
+async function pageSettles(page, done, going, still = 30, frames = 120) {
+  await page.evaluate(() => {
+    if (window.__frames !== undefined) return;
+    window.__frames = 0;
+    const count = () => { window.__frames++; requestAnimationFrame(count); };
+    requestAnimationFrame(count);
+  });
+  const read = () => page.evaluate(([d, g]) => ({ done: document.documentElement.dataset[d] || "",
+    at: document.documentElement.dataset[g] || "", frames: window.__frames }), [done, going]);
+  let now = await read();
+  let since = { ms: Date.now(), frames: now.frames, at: now.at };
+  while (!now.done) {
+    if (now.at !== since.at) since = { ms: Date.now(), frames: now.frames, at: now.at };
+    else if (Date.now() - since.ms > still * 1000 && now.frames - since.frames > frames) return { settled: false, at: now.at };
+    await page.waitForTimeout(250);
+    now = await read();
+  }
+  return { settled: true, at: now.at };
+}
+
 async function setsStrip(label, width, height) {
   const { page } = await open(width, height);
   await page.evaluate(() => document.getElementById("sets")?.scrollIntoView({ block: "center" }));
-  const settled = await page.waitForFunction(() => document.documentElement.dataset.sets, null, { timeout: 30000 })
-    .then(() => true, () => false);
+  // On the page's word (data-sets-at: asked, then each picture drawn), never a fixed while.
+  const began = Date.now();
+  const waited = await pageSettles(page, "sets", "setsAt");
+  const settled = waited.settled;
+  const stopped = `${waited.at ? `stopped at "${waited.at}"` : "never began"} after ${Math.round((Date.now() - began) / 1000)} s`;
   const seen = await page.evaluate(async () => {
     const cards = [...document.querySelectorAll("#sets-models a")];
     const opened = await Promise.all(cards.map(async (card) => {
@@ -435,7 +465,7 @@ async function setsStrip(label, width, height) {
   });
   const where = `${label} sets`;
   if (!settled) {
-    problems.push(`${where}: the sets never settled (no data-sets after 30 s)`);
+    problems.push(`${where}: the sets never settled (no data-sets: the page ${stopped})`);
   } else if (seen.said === "none") {
     if (!seen.glyph || seen.opened.length) problems.push(`${where}: said none but shows ${seen.opened.length} sets and ${seen.glyph ? "its" : "no"} glyph`);
   } else {
