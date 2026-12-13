@@ -228,7 +228,9 @@ func offer_week(prompt: Dictionary) -> void:
 	_words.text = line
 	_words.tooltip_text = line
 	visible = true
-	_lay()
+	# Fitted, never laid out again: on a phone Main has moved the row's
+	# children into a column of its own (_words_over_buttons) and freed it.
+	_fit()
 
 
 ## The bar's words for [param prompt]: "This week's quick build, Tiny
@@ -386,7 +388,11 @@ func _fit() -> void:
 		return
 	# A phone held upright has room for the three acts and × alone; Send it
 	# back's one button leaves its words the room, which they wrap in.
-	_words.visible = _mode in ["back", "week"] or (get_viewport_rect().size.x >= NARROW and not (Phone.on() and not Phone.wide()))
+	# The week's words are never a strip line's: on a phone and a tablet the
+	# strip's own line says its brief and day above it (Main._ask_prompt's
+	# notice), which the frame keeps down only at a desk.
+	_words.visible = _mode == "back" or (_mode != "week" and get_viewport_rect().size.x >= NARROW
+		and not (Phone.on() and not Phone.wide()))
 
 
 ## In a bar, the words as wide as they are where the column has the room,
