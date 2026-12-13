@@ -21,7 +21,8 @@
 //   2. /village?house=2: house no. 2 ringed in the picture (its yellow ring
 //      counted in the picture's pixels, none in the plain one), its card lit;
 //   3. the link fetched as Discordbot: og:image is /village/2.png, which
-//      answers a PNG, the ringed one;
+//      answers a PNG, the ringed one, framed on the house (its ring at least
+//      a quarter of the card's height), and the title names its maker;
 //   4. Report on house no. 4: sent, and the village shows four, without it;
 //   5. the home's first screen: the village row says how many have a house
 //      and shows their pictures, at 1280 and 390; the feed has a moved-in post;
@@ -246,10 +247,31 @@ try {
     const image = document.querySelector('meta[property="og:image"]')?.content || "";
     const title = document.querySelector('meta[property="og:title"]')?.content || "";
     const answer = image ? await fetch(new URL(image).pathname) : null;
-    return { image, title, status: answer?.status, type: answer?.headers.get("content-type") };
+    // The ring's box on the card (api/_village.js ring's yellow): the house is the card, not a speck of the street.
+    let ring = null;
+    if (answer?.ok) {
+      const picture = await createImageBitmap(await answer.clone().blob());
+      const pen = Object.assign(document.createElement("canvas"), { width: picture.width, height: picture.height }).getContext("2d");
+      pen.drawImage(picture, 0, 0);
+      const { data } = pen.getImageData(0, 0, picture.width, picture.height);
+      let [y0, y1] = [Infinity, -Infinity];
+      for (let k = 0; k < data.length; k += 4) {
+        // The ring's own yellow (255, 207, 26), never a lit yellow roof's.
+        if (data[k] > 250 && data[k + 1] > 195 && data[k + 1] < 220 && data[k + 2] < 40) {
+          const y = Math.floor(k / 4 / picture.width);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
+      }
+      ring = { tall: y1 - y0, of: picture.height };
+    }
+    return { image, title, status: answer?.status, type: answer?.headers.get("content-type"), ring };
   });
-  check(/\/village\/2\.png$/.test(card.image) && card.status === 200 && card.type === "image/png" && /House no\. 2/.test(card.title),
+  check(/\/village\/2\.png$/.test(card.image) && card.status === 200 && card.type === "image/png",
     `as Discordbot: the link unfurls with the ringed picture (${JSON.stringify(card)})`);
+  // uxaudit13 #6: the whole street, the house about a twentieth of it, and nobody's title.
+  check(card.ring && card.ring.tall >= card.ring.of / 4, `as Discordbot: the card is framed on the house, its ring ${card.ring?.tall} of ${card.ring?.of} px tall`);
+  check(/^Jo Lindqvist.s first house in the Brickworks village$/.test(card.title), `as Discordbot: the title names its maker ("${card.title}")`);
   await bot.context().close();
 
   // 4. Report a house: it hides.

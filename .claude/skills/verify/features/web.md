@@ -8106,6 +8106,10 @@ plan with Claude as the client.
   primary then; `web/village-page.js shareMine`): the site's share sheet
   (`share-sheet.js sheetFor`/`wireShare`) with `/village?house=N`, Copy link,
   the places to post it and the phone's own sheet (uxaudit13 #5; step 7).
+  `/village/N.png`, the house's share card, is framed on the house
+  (`drawModel {fit}`: its ringed box half the picture's height, its neighbours
+  at the sides) and its og:title names its maker ("<name>'s first house in the
+  Brickworks village"; uxaudit13 #6): step 3 measures the ring on the card.
 
 ## How to reach it
 

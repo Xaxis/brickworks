@@ -535,7 +535,11 @@ export async function villagePicture(request, response, { origin, getFile, store
   }
   if (!placed.some((one) => one.bytes)) return response.status(503).setHeader("Cache-Control", NO_STORE).json({ error: "This site cannot draw the village just now." });
   const plotNext = asked ? null : waiting.find((one) => one.plot === next);
-  const picture = drawModel(placed, paletteOf(table), { mark: placedHouse ? plotBox(placedHouse) : plotNext ? waitingBox(plotNext) : null });
+  // A house's picture is its share card: framed on it, about half the
+  // picture's height, its neighbours at the sides (uxaudit13 #6: the whole
+  // street left it some 20 px of a chat's card).
+  const picture = drawModel(placed, paletteOf(table), { mark: placedHouse ? plotBox(placedHouse) : plotNext ? waitingBox(plotNext) : null,
+    fit: placedHouse ? { box: plotBox(placedHouse), share: 0.5, around: PLOT * 1.2 } : null });
   if (placedHouse && picture.marked) ring(picture, picture.marked);
   if (plotNext && picture.marked) markOut(picture, groundOf(picture.marked));
   response.setHeader("Content-Type", "image/png");
@@ -666,7 +670,11 @@ export async function villagePage(request, response, { origin, storeRoot }) {
   const [{ houses, next }, founders] = await Promise.all([villageHouses(tests), foundersShown(tests)]);
   const asked = house ? houses.find((one) => one.plot === house) : null;
   const html = inLanguage(lang, words, () => {
-    const title = asked ? say("House no. {n} in the Brickworks village", { n: asked.plot }) : say("The Brickworks village");
+    // A house's link unfurls with its maker's name (uxaudit13 #6).
+    const title = !asked ? say("The Brickworks village")
+      : isHouses(asked) ? say("The first house in the Brickworks village")
+        : asked.by ? say("{name}'s first house in the Brickworks village", { name: asked.by })
+          : say("House no. {n} in the Brickworks village", { n: asked.plot });
     const about = asked
       ? say("{who} built a house in the Brickworks village, where every house is someone's first build. Build yours in two minutes, no account to start.",
         { who: asked.by || say("A builder") })
