@@ -167,13 +167,14 @@ var _callout: Callout
 var _tag: Label
 var _words: Label
 var _skip: Button
-## After Skip: Bring it back, on the card for [constant BACK_MS], and when
-## that ends (ticks, -1 while it is not offered); what Undo's lesson and the
-## start were at Skip, put back with the guide ([method _resume]).
+## After Skip: Bring it back, on the card for [constant BACK_MS] of the
+## person's clock ([method _seen]), and how much of it they have seen (ms,
+## -1 while it is not offered); what Undo's lesson and the start were at
+## Skip, put back with the guide ([method _resume]).
 var _back: Button
-var _back_until: int = -1
+var _back_seen: int = -1
 ## Why the last Bring it back went ([method _end_back]): "time" (its
-## [constant BACK_MS] ran out on this clock), "pressed", "model" (another
+## [constant BACK_MS] ran out on the person's clock), "pressed", "model" (another
 ## model opened), "tab" (another tab shown), "begun" (Take the tour), "" for
 ## none yet. A check reads it to tell its own slowness from an offer taken
 ## away (first_build_flow, reds21).
@@ -189,10 +190,30 @@ const BACK_MS := 10000
 ## foot), for this long, ms, or until the step moves on: a press on Skip by a
 ## hand aiming near the card ended the guide in one press, the third time a
 ## walk's click did (uxaudit9 #10). [member _asking_at] is the step it was
-## asked at, -1 while it is not asking.
+## asked at, -1 while it is not asking; [member _asked_seen] how much of it
+## the person has seen, ms on their clock ([method _seen]).
 const ASK_MS := 12000
 var _asking_at: int = -1
-var _asked_ms: int = -1
+var _asked_seen: int = 0
+## Why the last question went: "time" (its [constant ASK_MS] ran out on the
+## person's clock), "step" (the step moved on), "going on" (Keep going),
+## "ended" (End guide), "" for none yet; for a check, as [member _back_ended].
+var _ask_ended: String = ""
+
+## The offers' clock (Skip's question, Bring it back): a person's, not the
+## wall's. Each frame the card stands on the screen with one counts, from the
+## frame after the one that put it there (the first drawn with it), and a
+## frame counts [constant SEEN_FRAME_MS] at most: a busy device's long frame,
+## through which no press can land, takes none of the offer. Their time ran
+## from the call on the wall's clock, so the first frame of a slow phone (or
+## of a check's browser at load 120) could take seconds of it before anyone
+## saw it, and End guide was pressed after the question had gone (first_build_flow
+## at 1440, personflows 12-12; Bring it back the same, rel-m456 at 1024).
+const SEEN_FRAME_MS := 50
+## When the last frame was, ticks (-1 none yet), and the process frame an
+## offer came in, which counts none of its own time.
+var _frame_ms: int = -1
+var _offered_frame: int = -1
 var _end_guide: Button
 var _go_on: Button
 var _keep: Button
@@ -748,7 +769,9 @@ func _ready() -> void:
 	_go_on = _button("Keep going", "Back to the part the guide is at")
 	_go_on.name = "first_build_go_on"
 	_go_on.theme_type_variation = &"PrimaryButton"
-	_go_on.pressed.connect(func() -> void: _asking_at = -1)
+	_go_on.pressed.connect(func() -> void:
+		_asking_at = -1
+		_ask_ended = "going on")
 	_callout.answers.add_child(_go_on)
 	# After Skip, for BACK_MS: the guide again at the step it was at.
 	_back = _button("Bring it back", "The guide again, at the part it was at")
@@ -874,6 +897,8 @@ func stop(how: String = "skipped") -> void:
 ## vanishing after one brick (uxaudit8 #1). A person who mis-clicks it is
 ## told the same.
 func _skipped() -> void:
+	if _asking_at >= 0:
+		_ask_ended = "ended"
 	_asking_at = -1
 	var undo: int = _undo
 	var began: int = began_ms
@@ -893,7 +918,8 @@ func _skipped() -> void:
 ## size. It goes at the end of its time, or at another model or tab; a part
 ## put down meanwhile keeps it (uxaudit9 #10).
 func _offer_back() -> void:
-	_back_until = Time.get_ticks_msec() + BACK_MS
+	_back_seen = 0
+	_offered_frame = Engine.get_process_frames()
 	_back_ended = ""
 	_tag.text = ""
 	# No step and no Skip: the head's empty row goes, the words at the top.
@@ -918,13 +944,30 @@ func _ask_skip() -> void:
 	if not is_running():
 		return
 	_asking_at = _at
-	_asked_ms = Time.get_ticks_msec()
+	_asked_seen = 0
+	_offered_frame = Engine.get_process_frames()
 	_follow()
 
 
-## Whether Skip's question is up: asked at this step, a while ago at most.
+## Whether Skip's question is up: asked at this step, seen for less than its
+## while.
 func asking() -> bool:
-	return _asking_at >= 0 and _asking_at == _at and Time.get_ticks_msec() - _asked_ms < ASK_MS
+	return _asking_at >= 0 and _asking_at == _at and _asked_seen < ASK_MS
+
+
+## This frame on the offers' clock ([constant SEEN_FRAME_MS]): the time since
+## the last frame, at most a person's frame of it, to each offer whose card
+## stands on the screen, none in the frame it came.
+func _seen() -> void:
+	var now: int = Time.get_ticks_msec()
+	var frame: int = clampi(now - _frame_ms, 0, SEEN_FRAME_MS) if _frame_ms >= 0 else 0
+	_frame_ms = now
+	if Engine.get_process_frames() <= _offered_frame or not _callout.visible:
+		return
+	if _back_seen >= 0:
+		_back_seen += frame
+	if _asking_at >= 0:
+		_asked_seen += frame
 
 
 ## How long the Save card's Save and the end card's answers take no press after
@@ -1032,9 +1075,9 @@ func _hush_tips() -> void:
 ## (uxaudit9 #10: nothing on screen said the guide had ended, or how to get
 ## it back). [param why]: what took it ([member _back_ended]).
 func _end_back(said: bool = false, why: String = "") -> void:
-	if _back_until < 0:
+	if _back_seen < 0:
 		return
-	_back_until = -1
+	_back_seen = -1
 	_back_ended = why
 	_callout.head.visible = true
 	_answers("")
@@ -1048,7 +1091,7 @@ func _end_back(said: bool = false, why: String = "") -> void:
 ## house is at (read from the model, as every step is), Undo's lesson where
 ## it was, and no longer kept as skipped.
 func _resume() -> void:
-	if _back_until < 0:
+	if _back_seen < 0:
 		return
 	_end_back(false, "pressed")
 	if is_running() or _doc == null or not _doc.is_open or _shown_doc() != _doc:
@@ -1307,19 +1350,25 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 		return {"x": roundi(shown.get_center().x / per_css), "y": roundi(shown.get_center().y / per_css),
 			"w": roundi(shown.size.x / per_css), "h": roundi(shown.size.y / per_css)}
 	var drawn: bool = is_running() and not _away
-	var backing: bool = _back_until >= 0 and _callout.visible
+	var backing: bool = _back_seen >= 0 and _callout.visible
+	var asked: bool = drawn and asking()
 	return {"step": _at + 1 if is_running() else 0, "of": HOUSE.size(), "lesson": lesson if is_running() else "",
 		"words": _words.text if drawn or backing else "", "away": _away, "kept": str(ShellPrefs.value("first_build")),
 		"glow": on_page.call(_glow_box) if drawn and _ghost.visible else {},
 		"card": on_page.call(_callout.drawn_rect()) if (drawn or backing) and _callout.visible else {},
 		# After Skip: the card's Bring it back is up, for this many ms more on
-		# the app's clock, and why the last one went (_back_ended): a check
-		# on a busy box tells its own lateness ("time") from an offer taken.
+		# the person's clock (_seen), and why the last one went (_back_ended):
+		# a check on a busy box tells its own lateness ("time") from an offer
+		# taken.
 		"back": backing,
-		"back_left": maxi(_back_until - Time.get_ticks_msec(), 0) if backing else 0,
+		"back_left": maxi(BACK_MS - _back_seen, 0) if backing else 0,
 		"back_ended": _back_ended,
-		# Skip pressed: its question is up, the guide going on under it.
-		"asking": drawn and asking(),
+		# Skip pressed: its question is up, the guide going on under it, for
+		# this many ms more on the person's clock, and why the last one went
+		# (_ask_ended).
+		"asking": asked,
+		"ask_left": maxi(ASK_MS - _asked_seen, 0) if asked else 0,
+		"ask_ended": _ask_ended,
 		# The turn lesson: the part in hand, {drawn, on_glow, turns_left, box
 		# ({x, y, w, h} on the page)}, {} out of it (uxaudit10 #4).
 		"hand": _hand_on_page(on_page) if drawn else {}}
@@ -1578,14 +1627,15 @@ func _read() -> void:
 # -- each frame -----------------------------------------------------------------------
 
 func _process(_delta: float) -> void:
+	_seen()
 	if not is_running():
 		# After Skip, the card with Bring it back for its while, on its tab.
-		if _back_until >= 0 and Time.get_ticks_msec() < _back_until and _shown_doc() == _doc:
+		if _back_seen >= 0 and _back_seen < BACK_MS and _shown_doc() == _doc:
 			_place_card(false)
 			return
 		# Its time out on its own tab: the line says the way back after.
-		_end_back(_back_until >= 0 and _shown_doc() == _doc,
-			"time" if Time.get_ticks_msec() >= _back_until else "tab")
+		_end_back(_back_seen >= 0 and _shown_doc() == _doc,
+			"time" if _back_seen >= BACK_MS else "tab")
 		set_process(false)
 		return
 	if _at < HOUSE.size():
@@ -1786,6 +1836,8 @@ func _follow() -> void:
 	# on, Keep going is pressed or its while is out.
 	var asked: bool = not ending and asking()
 	if not asked:
+		if _asking_at >= 0:
+			_ask_ended = "time" if _asking_at == _at and _asked_seen >= ASK_MS else "step"
 		_asking_at = -1
 	# Put it in the village pressed: the card says how it goes, then where the
 	# house is, or why not (village_state; failed, the end's answers again).

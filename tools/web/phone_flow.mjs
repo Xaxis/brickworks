@@ -50,7 +50,7 @@
 // every target a finger has on the screen and every line of text, in points:
 // no target under 44 on either side, no text under 12, nothing off the
 // screen. Pictures of each go to --out, <size>_<n>_<what>.png, to look at.
-import { answerStart, askApp, caughtUpPicture, clickStill, launch, START_MS } from "./browser.mjs";
+import { answerStart, askApp, caughtUpPicture, clickStill, launch, START_MS, stillAt } from "./browser.mjs";
 import { canSignIn } from "./session.mjs";
 import { mkdirSync } from "node:fs";
 
@@ -155,8 +155,11 @@ try {
     // and a swatch whole at the foot was "reached" by a drag on the model
     // that put Colour away (sideways). Whole on the screen and not cut off
     // is in sight: nothing dragged.
+    // Each drag measured from where it stands once the list has settled (browser.mjs stillAt), never the telling
+    // before the drag: tablet_flow's Dark Blue went past under load that way (rel-m472).
+    const settled = (name) => stillAt(page, name, (n) => where(n, 5));
     const reach = async (name, seconds = 5) => {
-      let at = await where(name, seconds);
+      let at = await where(name, seconds) && await settled(name);
       for (let n = 0; n < 6 && at && (at.clipped || at.y + at.h / 2 > height); n++) {
         const list = at.list || { x: at.x, y: height / 2, h: height };
         const foot = Math.min(list.y + list.h / 2, height);
@@ -166,7 +169,7 @@ try {
           : Math.min(head - (at.y - at.h / 2) + 12, list.h * 0.6);
         const from = { x: list.x, y: list.y + (below ? 0.25 : -0.25) * list.h };
         await drag(from, { x: from.x, y: from.y + by }, 10, 400);
-        at = await where(name, 5);
+        at = await settled(name);
       }
       return at;
     };
