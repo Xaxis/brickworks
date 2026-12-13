@@ -8101,7 +8101,11 @@ plan with Claude as the client.
   `village_flow.mjs` step 6 (each copy's app links, and every other link in its
   main answers). Signed in, its header is the person's (`web/follow.js`, as on
   every page the server makes with the header: `tests/test_village.py` scans
-  `api/*.js`; uxaudit13 #8): `village_flow.mjs` step 7.
+  `api/*.js`; uxaudit13 #8): `village_flow.mjs` step 7. A visitor with a house
+  (`op=village_mine`) gets **Share your house** (`#village-share`, the page's
+  primary then; `web/village-page.js shareMine`): the site's share sheet
+  (`share-sheet.js sheetFor`/`wireShare`) with `/village?house=N`, Copy link,
+  the places to post it and the phone's own sheet (uxaudit13 #5; step 7).
 
 ## How to reach it
 

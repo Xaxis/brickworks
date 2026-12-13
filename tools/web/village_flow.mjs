@@ -29,7 +29,10 @@
 //      opens the guide at /app?lang=<code>&tour (the deploy routes no
 //      /de/app: uxaudit13 #2, a 404 live), and the page's other links answer;
 //      each copy's home leads to its own village;
-//   7. signed in as Sam (house no. 1), at 1280 and 390: the header is theirs.
+//   7. signed in as Sam (house no. 1), at 1280 and 390: the header is theirs;
+//      on their house's page Share your house is the primary, and opens the
+//      site's share sheet with the house's link; on another house's, Find my
+//      house and Share your house both.
 //
 // Pictures of each in --out. No page error. Exits 1 on any failure.
 import { launch } from "./browser.mjs";
@@ -351,7 +354,41 @@ try {
         signIn: [...document.querySelectorAll(".site-head a[data-account]")].some(shown) };
     });
     check(head.face && !head.signIn, `signed in, ${size}: the village's header shows the person, not Sign in (${JSON.stringify(head)})`);
-    await page.screenshot({ path: path.join(out, `7-signed-in-${size}.png`) });
+    // Share your house, their house's page's primary (uxaudit13 #5: none at any size).
+    await page.waitForFunction(() => document.getElementById("village-share")?.hidden === false, null, { timeout: 15000 }).catch(() => {});
+    const acts = await page.evaluate(() => {
+      const button = document.getElementById("village-share");
+      const r = button?.getBoundingClientRect();
+      return { shown: Boolean(button && !button.hidden && r.width > 0), words: button?.textContent.trim() || "",
+        primary: Boolean(button && !button.classList.contains("ghost")),
+        build: document.querySelector(".village-acts .cta.start")?.classList.contains("ghost") || false,
+        mine: document.getElementById("village-mine")?.hidden, inView: r ? r.bottom <= innerHeight : false };
+    });
+    check(acts.shown && acts.words === "Share your house" && acts.primary && acts.build && acts.mine && acts.inView,
+      `signed in, ${size}, their own house: Share your house is the primary, on the first screen (${JSON.stringify(acts)})`);
+    await page.locator("#village-share").click();
+    await page.waitForFunction(() => document.getElementById("share-sheet")?.open, null, { timeout: 10000 }).catch(() => {});
+    const sheet = await page.evaluate(() => {
+      const dialog = document.getElementById("share-sheet");
+      const r = dialog?.getBoundingClientRect();
+      return { open: Boolean(dialog?.open), link: dialog?.querySelector("#share-link")?.value || "",
+        head: dialog?.querySelector("h2")?.textContent || "", wide: r ? Math.round(r.width) : 0,
+        to: [...(dialog?.querySelectorAll("a[data-to]") || [])].map((a) => a.dataset.to) };
+    });
+    check(sheet.open && sheet.link === `${stand.ORIGIN}/village?house=1` && /House no\. 1/.test(sheet.head) && sheet.to.includes("pinterest")
+      && sheet.wide <= options.viewport.width, `signed in, ${size}: Share opens the site's sheet with their house's link (${JSON.stringify(sheet)})`);
+    await page.screenshot({ path: path.join(out, `7-share-${size}.png`) });
+    await page.locator('#share-sheet [data-copy="share-link"]').click();
+    const copied = await page.evaluate(() => document.querySelector("#share-sheet .said")?.textContent || "");
+    check(/Link copied|did not copy/.test(copied), `signed in, ${size}: Copy link says what it did ("${copied}")`);
+    await page.keyboard.press("Escape");
+    // Elsewhere in the village too: Find my house, and Share still theirs.
+    await page.goto(`${stand.ORIGIN}/village?house=2`, { waitUntil: "load" });
+    await wait(page);
+    await page.waitForFunction(() => document.getElementById("village-share")?.hidden === false, null, { timeout: 15000 }).catch(() => {});
+    const there = await page.evaluate(() => ({ mine: document.getElementById("village-mine")?.hidden === false
+      ? document.getElementById("village-mine").getAttribute("href") : "", share: document.getElementById("village-share")?.hidden === false }));
+    check(there.mine === "/village?house=1" && there.share, `signed in, ${size}, house no. 2: Find my house and Share your house (${JSON.stringify(there)})`);
     await made.close();
   }
 } finally {

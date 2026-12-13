@@ -49,7 +49,7 @@ import { sectionsOf } from "./_prompts.js";
 import {
   SITE_LANGS, STYLES, TESTS_CACHE, asText, escapeHtml, inLanguage, sayHtml, siteChrome, siteWords, testsAsked, wordsScript,
 } from "./_directory.js";
-import { HOUSE_HANDLE, say } from "./_card.js";
+import { HOUSE_HANDLE, iconHtml, say } from "./_card.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 const n = (value) => Number(value) || 0;
@@ -615,6 +615,7 @@ export function villageMainHtml({ houses, founders, house = 0, tests = false, la
 <div class="village-acts">
 <a class="cta start" href="${tour}">${asText(say("Build your house"))} <span class="arrow" aria-hidden="true">→</span></a>
 <a class="cta ghost" id="village-mine" href="${at}/village${q}" hidden>${asText(say("Find my house"))}</a>
+<button type="button" class="cta ghost" id="village-share" aria-haspopup="dialog" aria-controls="share-sheet" hidden>${iconHtml("share")}${asText(say("Share your house"))}</button>
 </div>
 <p class="note">${asText(say("Two minutes, no account to start. The guide's last card puts your house on the next plot, with your name on it."))}</p>
 </header>
