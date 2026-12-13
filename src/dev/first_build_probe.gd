@@ -522,6 +522,31 @@ func _three_answers(guide: FirstBuild) -> void:
 	_check(friend != null and share != null and friend.get_parent() == share.get_parent() and outside.is_empty(),
 		"...and Build it with a friend beside Share it, every answer whole inside the card (cut or outside: %s)"
 		% (", ".join(outside) if not outside.is_empty() else "none"))
+	await _week_line(guide, card)
+
+
+## (oneroom) This week's quick build beside Keep building: none while the
+## studio was told no week (no server here), and once Welcome back's answer
+## names one with a template, "This week: <title> · Start", whole inside the
+## card; put back as it was after, so the rest of the run sees the end as before.
+func _week_line(guide: FirstBuild, card: Control) -> void:
+	var before: bool = guide.controls_by_name().has("first_build_week")
+	var start: Control = _main.call("_studio_start_now")
+	var kept: Variant = start.get("answer")
+	start.set("answer", {"prompt": {"id": 41, "title": "Tiny workshop", "start": "/app?copy=Templ8x8ab"}})
+	guide.call("_answers", "end")
+	await process_frame
+	await process_frame
+	var week: Button = guide.controls_by_name().get("first_build_week")
+	var whole: bool = week != null and card != null and card.get_global_rect().grow(0.5).encloses(week.get_global_rect()) \
+		and week.size.x + 0.5 >= week.get_theme_font(&"font").get_string_size(week.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			week.get_theme_font_size(&"font_size")).x
+	_check(not before and week != null and week.text == "This week: Tiny workshop · Start" and whole
+		and week.get_parent() == (guide.controls_by_name().get("first_build_keep") as Control).get_parent(),
+		"...and this week's quick build beside Keep building once the studio knows one (none before: %s), whole in the card: \"%s\""
+		% [not before, week.text if week != null else "none"])
+	start.set("answer", kept)
+	guide.call("_answers", "end")
 
 
 ## (i') --friend (reds10): Build it with a friend pressed at the end: the card
@@ -535,7 +560,7 @@ func _friend_the_house(guide: FirstBuild, shot: int) -> void:
 	_check(friend != null, "(i') Build it with a friend on the end card")
 	if friend == null:
 		return
-	_three_answers(guide)
+	await _three_answers(guide)
 	var together: Node = _main.get("_together")
 	var said: Array[String] = []
 	together.connect("said", func(words: String) -> void: said.append(words))
@@ -616,7 +641,7 @@ func _share_the_house(guide: FirstBuild, store: ModelStore, shot: int) -> void:
 	_check(share != null and keep != null and share.theme_type_variation == &"PrimaryButton"
 		and not named.has("first_build_skip") and words.contains("link"),
 		"(i) the end card offers Share it (the one primary) beside Keep building: \"%s\"" % words)
-	_three_answers(guide)
+	await _three_answers(guide)
 	_check(not Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "share_offer"),
 		"...and the first save's offer in the bell waited, the card offering it in place")
 	if share == null:
