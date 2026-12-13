@@ -67,7 +67,8 @@ function route() {
   if (section === "people") return rest === "firsts" ? { section, tab: "firsts", account: null }
     : { section, tab: "everyone", account: UUID.test(rest) ? rest.toLowerCase() : null };
   if (section === "connector") return { section, account: UUID.test(rest) ? rest.toLowerCase() : null };
-  if (section === "challenges") return { section, challenge: /^\d{1,12}$/.test(rest) ? Number(rest) : null };
+  // #challenges/pick: the week's pick's form, where the Overview's reminder leads.
+  if (section === "challenges") return { section, challenge: /^\d{1,12}$/.test(rest) ? Number(rest) : null, pick: rest === "pick" };
   if (TABS[section]) return { section, tab: TABS[section].includes(rest) ? rest : TABS[section][0] };
   return { section: SECTIONS.includes(section) ? section : "overview" };
 }
@@ -142,6 +143,7 @@ async function show() {
   if (at.section === "people") await person(at.account);
   if (at.section === "connector") await connectorPanel(at.account);
   if (at.section === "challenges") await challengePanel(at.challenge);
+  if (at.pick) keepInView($("week-pick-form"));
   return went === true;
 }
 
@@ -276,6 +278,12 @@ async function loadOverview() {
   }
   else if (ch && ch.through && Date.parse(`${ch.through}T00:00:00Z`) - Date.now() < 7 * 86400000) {
     needs.push({ n: "!", words: `The last challenge set ends ${day(`${ch.through}T00:00:00Z`)}: set the next`, href: "#challenges" });
+  }
+  // The week's pick (uxaudit13 #10): from three days before the quick build ends, until you choose one.
+  if (o.pick) {
+    needs.push({ n: o.pick.entries || "!", words: o.pick.entries
+      ? `The week's pick: ${o.pick.entries === 1 ? "an entry waits" : "entries wait"} for your note, “${o.pick.title}” ends ${day(`${o.pick.ends_on}T00:00:00Z`)}`
+      : `The week's pick waits for your note: “${o.pick.title}” has no entries yet, so choose any model in the gallery`, href: "#challenges/pick" });
   }
   // The social desk (socialdesk): what came in unread, and what waits on your press at the network.
   const social = o.social;

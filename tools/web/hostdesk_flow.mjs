@@ -25,6 +25,11 @@
 //      thread (op=talk_reply {thread: 70}), and nothing waits.
 //   5. Each width and theme: pictures in --out, the tab by keyboard, nothing
 //      wider than the window, no script error.
+//   6. The week's pick (uxaudit13 #10): its quick build ends tomorrow with
+//      none chosen, so Needs you now says "The week's pick: 3 entries" and
+//      leads to Challenges' form, which lists the three entries with their
+//      pictures and makers; one press fills the link and moves to the note,
+//      and Pick it for a week sends op=pick with it.
 //
 // It passes when it ends "hostdesk: all ok".
 import { launch } from "./browser.mjs";
@@ -165,6 +170,35 @@ try {
       check(await page.evaluate(() => document.getElementById("nav-people").hidden && document.getElementById("tab-people-firsts").hidden),
         "nothing waits: the counts go");
       await page.screenshot({ path: path.join(out, `firsts-answered-${tag}.png`), fullPage: width >= 600 });
+      // 6. The week's pick (uxaudit13 #10): its quick build ends tomorrow and the owner has chosen none, so the
+      // Overview says so and leads to the form, which lists the week's entries; one press picks, the note follows.
+      await page.goto(`${base}/admin#overview`, { waitUntil: "load", timeout: 60000 });
+      const pickNeed = await until(page, () => [...document.querySelectorAll("#needs a")].some((a) => a.getAttribute("href") === "#challenges/pick"));
+      const pickSaid = await page.evaluate(() => [...document.querySelectorAll("#needs a")].find((a) => a.getAttribute("href") === "#challenges/pick")
+        ?.textContent.replace(/\s+/g, " ").trim() || "");
+      check(pickNeed && /^3\s*The week's pick: entries wait for your note, “Tiny workshop” ends /.test(pickSaid), `Needs you now: "${pickSaid}"`);
+      await page.locator('#needs a[href="#challenges/pick"]').click();
+      check(await until(page, () => document.querySelectorAll("#week-pick-entries .pick-entry").length === 3), "the pick's form lists the week's three entries");
+      const form = await page.evaluate(() => {
+        const box = document.getElementById("week-pick-form").getBoundingClientRect();
+        return { hash: location.hash, inView: box.top < innerHeight && box.bottom > 0,
+          entries: [...document.querySelectorAll("#week-pick-entries .pick-entry")].map((b) => ({ id: b.dataset.id,
+            pictured: Boolean(b.querySelector("img")), said: b.textContent.replace(/\s+/g, " ").trim() })) };
+      });
+      check(form.hash === "#challenges/pick" && form.inView && form.entries.every((one) => one.pictured)
+        && /Little Red Fox.*by Robin Castell/.test(form.entries[0]?.said || ""), `...in view, each with its picture and maker: ${JSON.stringify(form)}`);
+      await page.locator("#week-pick-entries .pick-entry").first().click();
+      const chosen = await page.evaluate(() => ({ model: document.querySelector("#week-pick-form [name=model]").value,
+        pressed: document.querySelector("#week-pick-entries .pick-entry")?.getAttribute("aria-pressed"),
+        focus: document.activeElement?.name || "" }));
+      check(chosen.model === "brickworks.diy/m/DesignFox1" && chosen.pressed === "true" && chosen.focus === "note",
+        `one press picks it, the note next: ${JSON.stringify(chosen)}`);
+      await page.locator("#week-pick-form [name=note]").fill("A fox in sixty-four parts. Its tail is two slopes.");
+      if (first) await page.screenshot({ path: path.join(out, `pick-${tag}.png`) });
+      await page.locator('#week-pick-form button[type="submit"]').click();
+      check(await until(page, () => /^Picked for a week, until /.test(document.getElementById("week-pick-note")?.textContent || "")),
+        `Pick it for a week: "${await page.locator("#week-pick-note").textContent()}"`);
+      check(posts.some((one) => one.what === "admin pick" && /sixty-four/.test(one.body || "")), "...posted as op=pick with the note");
       // The reply under Priya's comment on the model's page.
       // The page is the server's, made here over the stand-in's database: on a deployment it is the deployment's own, which has no such model.
       if (first && !remote) {

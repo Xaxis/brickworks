@@ -43,6 +43,8 @@ function whereOf(one) {
   if (one.kind === "comment") return make("span", "", one.flag ? "a reply on " : "on ", at);
   if (one.kind === "entry") return make("span", "", at, one.words ? ` for ${one.words}` : "");
   if (one.kind === "photo") return make("span", "", "of ", at);
+  // Their house, on its plot in the village (api/_console_firsts.js; uxaudit13 #10).
+  if (one.house) return make("span", "", at, ` (house no. ${one.house} in the village)`);
   return make("span", "", at, one.flag ? " (in the gallery)" : " (at its link)");
 }
 
@@ -107,7 +109,7 @@ function itemOf(one, due, again) {
   item.dataset.ref = one.ref;
   item.dataset.answered = one.answered || "";
   const who = link(`#people/${one.account}`, one.name || (one.handle ? `@${one.handle}` : "someone without a profile"));
-  const head = make("p", "talk-queue-head", make("b", "", KIND[one.kind] || one.kind), " · ", who,
+  const head = make("p", "talk-queue-head", make("b", "", one.house ? "First house" : KIND[one.kind] || one.kind), " · ", who,
     one.handle && one.name ? make("small", "faint", ` @${one.handle}`) : "", " · ", whereOf(one), " ", clockOf(one, due));
   const meta = make("p", "note faint first-meta", `${ago(one.at)}${one.joined ? `, joined ${ago(one.joined)}` : ""}`);
   meta.title = when(one.at);

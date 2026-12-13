@@ -202,6 +202,16 @@
   .with-preview { display: grid; gap: var(--s-4); align-items: start; margin-top: var(--s-4); }
   .with-preview > .console-form { margin-top: 0; }
   @media (width >= 1180px) { .with-preview { grid-template-columns: minmax(0, 640px) minmax(0, 1fr); } }
+  /* The week's entries to pick from: a grid of the gallery's small cards, the one chosen marked as selected is. */
+  .pick-entries { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .pick-entries legend { padding: 0; margin-bottom: var(--s-1); }
+  .pick-entries-list { display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); }
+  .pick-entry { display: flex; flex-direction: column; gap: 2px; padding: 0 0 var(--s-2); overflow: hidden; text-align: start;
+    border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+  .pick-entry img, .pick-entry .none { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--picture-ground); }
+  .pick-entry b, .pick-entry small { padding-inline: var(--s-2); overflow-wrap: anywhere; }
+  .pick-entry small { color: var(--ink-soft); }
+  .pick-entry[aria-pressed="true"] { border-color: var(--accent-edge); box-shadow: 0 0 0 2px var(--accent-soft); }
   /* Sign in with Google and GitHub: a card each, its steps above its switch. */
   .ways-grid { display: grid; gap: var(--s-4); margin-top: var(--s-4); }
   @media (width >= 1000px) { .ways-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -894,6 +904,12 @@
                 sentences why. Your note shows on its card on the gallery's front and the home, on its page and on its
                 maker's profile for the week. A note to its maker waits under Announcements for your Send. With no
                 choice, the week's pick is worked out as before.</p>
+              <!-- The quick build's entries this week (uxaudit13 #10), each a press that picks it:
+                   admin-challenges.js drawWeekEntries, from the report's week. -->
+              <fieldset class="pick-entries" id="week-pick-entries" hidden>
+                <legend id="week-pick-entries-h">This week's entries</legend>
+                <div class="pick-entries-list" role="group" aria-labelledby="week-pick-entries-h"></div>
+              </fieldset>
               <label>The model: its link
                 <input name="model" maxlength="200" required placeholder="brickworks.diy/m/AbCdEfGhIj"></label>
               <label>Why you picked it, in two sentences

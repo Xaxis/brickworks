@@ -274,11 +274,11 @@ px (a row of pills on a phone), and the section beside it.
 
 | Section | Address | What it holds | Acts |
 |---|---|---|---|
-| Overview | `#overview` | Needs you now (reports open, applications new, feedback unread, the borrowed sender, a failed or late cron, Supabase refusing, the OMR's finds, no challenge ahead, a notice showing); how things stand (accounts, sign-ups today and this week, signed in this week, testers of 100, models published, reports open, feedback unread, mail sent and failed, the live release and since when); the switches; the latest acts | Each card goes where it is done |
+| Overview | `#overview` | Needs you now (reports open, applications new, feedback unread, the borrowed sender, a failed or late cron, Supabase refusing, the OMR's finds, no challenge ahead, a notice showing, the week's pick from three days before its quick build ends until you choose one: `pickDue`, leading to `#challenges/pick`); how things stand (accounts, sign-ups today and this week, signed in this week, testers of 100, models published, reports open, feedback unread, mail sent and failed, the live release and since when); the switches; the latest acts | Each card goes where it is done |
 | People | `#people`, `#people/<account>` | Every account: address, handle, joined, last sign-in, plan, beta, models, connectors, taken out. Search; Everyone, Testers, With models, With a connector, Taken out | A row opens the account whole in a panel: Take out the account, Let back in, its models, its acts |
 | Moderation | `#moderation/queue`, `comments`, `barred` | The one queue of every report, oldest first, by kind; Comments; Taken out, accounts and models | Take out, Take out the account, Take it down, Let the model back, Remove the comment, Take the photo or the picture out, Take the list down, Let it go, Let back in |
 | Gallery | `#gallery/listed`, `pick`, `tested`, `links` | In the gallery, This week's pick, Tested, Links made without an account (newest first: shared, adopted by an account, or taken down; uxfixW) | Take out, Make it the pick, End, Clear the mark, Take down |
-| Challenges | `#challenges`, `#challenges/<id>` | The running one; every challenge by state; a challenge whole in a panel (entries by group, rule failures, winners); the set form and the year's plan, each with its preview | Set a challenge, Set the year, End it now |
+| Challenges | `#challenges`, `#challenges/<id>`, `#challenges/pick` | The running one; every challenge by state; a challenge whole in a panel (entries by group, rule failures, winners); the set form and the year's plan, each with its preview; the week's pick with your note, its quick build's entries listed with their pictures and makers (the report's `week`, uxaudit13 #10) | Set a challenge, Set the year, End it now, an entry pressed then Pick it for a week |
 | Beta | `#beta`, `#beta/applications`, `#beta/testers` | The beta's switch and its places left, billing's mode; the months of Pro (spots given and left, new, waitlist, still to give), the applications by state; the testers | Open or Off; Approve, Waitlist, Decline with a note; Grant pending months |
 | Feedback | `#feedback`, `#feedback-N` | The inbox, by kind, where it stands and from whom | Where it stands, a note, an answer emailed |
 | Analytics | `#analytics/overview`, `funnels`, `retention`, `pages`, `studio`, `sources`, `speed`, `errors`, `claude`, `definitions` | Visitors, visits, sign-ups, active builders, published and Claude's calls with sparklines; the sign-up funnel; the loop (discovered, opened, changed, shared, heard back, came back, each against the range before, and built; `?op=loop`); retention by week; pages; the studio's firsts, tools, panels, commands, runs and what was never used; sources and the desk's campaigns; load and frames by device; errors; Claude's tools; what each number means | Filter by days, plan, device, language, signed in; none else: read only |
@@ -913,6 +913,9 @@ chance of posting again from 44% to 56%, Joyce & Kraut 2006).
   where its maker hears of it. **Mark answered** (`POST ?op=first_mark`,
   kept in first_marks and the audit) is for one answered elsewhere; **Not
   answered** takes the mark off.
+- **A house.** A first model that is a house in the village says "First
+  house", its plot, and opens the village with it ringed (`housesMarked`,
+  read from village_houses; uxaudit13 #10).
 - **Where it shows.** The Overview's Needs you now ("2 newcomers' first
   posts to answer, 1 past a day"), the nav's People count, and the mails
   of a new sign-up and a first model, whose Open in the console now opens

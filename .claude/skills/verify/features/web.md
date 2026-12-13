@@ -4536,8 +4536,13 @@ plan with Claude as the client.
 - `hostdesk browser flow` (`tools/web/hostdesk_flow.mjs`, preview check `[hostdesk]`): on the
   design stand-in, its owner the stand-in's Sam: the Overview's line, Firsts' three with their
   clocks, a reply under Priya's comment (and on her model's page), Mark answered and back, a
-  reply in Mika's thread by Ctrl+Enter, the counts gone; 1280 and 390, light and dark. Ends
-  "hostdesk: all ok".
+  reply in Mika's thread by Ctrl+Enter, the counts gone; then the week's pick (uxaudit13 #10:
+  `api/_console.js pickDue`, the report's `week` from `api/admin.js weekEntries`): Needs you
+  now's "The week's pick: 3" leads to `#challenges/pick`, whose form lists the quick build's
+  entries (picture, maker); one press fills the link and moves to the note, and Pick it for a
+  week posts op=pick; 1280 and 390, light and dark. Ends "hostdesk: all ok". A first model that
+  is a village house says "First house" (`_console_firsts.js housesMarked`,
+  `tests/test_pick_notes.py`).
 - `the welcome note` (`api/_welcome.js`, `web/admin-switches.js` drawWelcome; COMMUNITY.txt item
   6): one plain mail from the owner the day after sign-up, sent once (welcome_notes, claimed
   first). BUILT OFF: /admin#switches, The welcome note, its words (at most 200 characters) and

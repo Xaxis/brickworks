@@ -766,6 +766,44 @@ function previewPick() {
     || '<p class="note">Write why you picked it to see it here.</p>';
 }
 $("week-pick-form").addEventListener("input", previewPick);
+
+/// The quick build's entries this week ([week], the report's), each a press
+/// that picks it, its note next (uxaudit13 #10: a pasted link only, with
+/// none of the week's entries to choose from). Hidden with none.
+/// Each entry pressed or not, as the link typed or chosen names it.
+function markEntry() {
+  const chosen = modelId($("week-pick-form").model.value);
+  for (const button of document.querySelectorAll("#week-pick-entries .pick-entry")) {
+    button.setAttribute("aria-pressed", String(button.dataset.id === chosen));
+  }
+}
+$("week-pick-form").model.addEventListener("input", markEntry);
+
+function drawWeekEntries(week) {
+  const form = $("week-pick-form");
+  const set = $("week-pick-entries");
+  const list = set.querySelector(".pick-entries-list");
+  const entries = (week?.entries || []).filter((one) => /^[A-Za-z0-9]{10}$/.test(String(one?.id || "")));
+  set.hidden = !entries.length;
+  set.querySelector("legend").textContent = entries.length ? `“${week.title}”: ${entries.length === 1 ? "its entry" : `its ${entries.length} entries`}`
+    + `, until ${dayOf(week.ends_on)}` : "";
+  list.replaceChildren(...entries.map((one) => {
+    const picture = one.picture ? make("img") : make("span", "none");
+    if (one.picture) Object.assign(picture, { src: one.picture, alt: "", loading: "lazy", width: 160, height: 120 });
+    const button = make("button", "pick-entry", picture, make("b", "", one.name || "A model"),
+      make("small", "", one.by?.name ? `by ${one.by.name}` : "by a builder"));
+    Object.assign(button, { type: "button" });
+    button.dataset.id = one.id;
+    button.addEventListener("click", () => {
+      form.model.value = `brickworks.diy/m/${one.id}`;
+      markEntry();
+      form.note.focus();
+    });
+    return button;
+  }));
+  markEntry();
+}
+onReport((data) => drawWeekEntries(data.week));
 $("week-pick-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;

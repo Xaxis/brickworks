@@ -2705,7 +2705,12 @@ function admin(method, params, who, state, body = null) {
       published_week: 2 }, reports: { open: ADMIN.reports.length }, feedback: { new: 1, all: 1 },
     beta: { testers: 1, pool: BETA_POOL, applications: { new: 1, waitlist: 0, pending: 1 } },
     mail: { days: 7, beta: { sent: 6, dry: 0, failed: 1 }, answers: { sent: 1, dry: 0, failed: 0 } }, audit: AUDIT, switches: SWITCHES,
-    firsts: (({ waiting, late }) => ({ waiting, late }))(adminFirsts(state)) });
+    firsts: (({ waiting, late }) => ({ waiting, late }))(adminFirsts(state)),
+    pick: { title: WEEK_OPEN.title, ends_on: WEEK_OPEN.ends_on(), entries: WEEK_OPEN.entries.length } });
+  }
+  // The week's pick chosen, as api/admin.js pick answers it.
+  if (method === "POST" && op === "pick") {
+    return answer(200, { pick: 9, id: params.get("id"), chosen_at: new Date().toISOString(), until: new Date(Date.now() + 7 * 864e5).toISOString() });
   }
   if (method === "POST") return answer(200, { ok: true });
   // A reported photo, to look at: a picture, which the flow serves.
@@ -2745,9 +2750,20 @@ function admin(method, params, who, state, body = null) {
       choices: ADMIN.choices.map((one) => ({ ...one, name: modelOf(one.model).name, shown: Boolean(shownModel(one.model)?.listed) })),
       week: WEEK.map((one) => ({ week: one.week, model: small(modelOf(one.model)) })) },
     challenges: CHALLENGES_LISTED,
+    week: { id: 41, title: WEEK_OPEN.title, ends_on: WEEK_OPEN.ends_on(), entries: WEEK_OPEN.entries.map((id) => {
+      const m = modelOf(id);
+      const who = PEOPLE.find((one) => one.account === m.owner);
+      return { id, name: m.name, picture: `/m/${id}.webp?v=1`, by: who ? { name: who.name, handle: who.handle } : null };
+    }) },
     year: true,
   });
 }
+
+/// The quick build open in the console (api/admin.js weekEntries, api/_console.js pickDue), its last day
+/// tomorrow and none of the owner's choices made since it began: the Overview's reminder and the pick's
+/// form list its three people's entries (uxaudit13 #10; hostdesk_flow).
+const WEEK_OPEN = { title: "Tiny workshop", ends_on: () => new Date(Date.now() + 864e5).toISOString().slice(0, 10),
+  entries: ["DesignFox1", "MikaRobot1", "DesignBrg1"] };
 
 /// /api/oauth: what the connector's sign-in page asks (web/authorize.js).
 function oauth(method, params, body, who) {
