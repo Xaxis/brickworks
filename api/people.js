@@ -1825,14 +1825,14 @@ async function profilePage(request, response) {
     covers = await coversOf(lists, tests);
   }
   return html(response, 200, speak(() => profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, about, built, theirs,
-    follows, following, earned, wins, levels, showcase, lists, cards, likedAt, covers, owned, filters, lang, words })),
+    follows, following, earned, wins, levels, founder, showcase, lists, cards, likedAt, covers, owned, filters, lang, words })),
   { tests, kept: { request, account: person.account } });
 }
 
 /// A person's page as profilePage gathered it, said in [lang]: its links to
 /// their pages, their models' and the people they follow in it too.
 function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, about, built, theirs, follows, following, earned,
-  wins, levels, showcase, lists, cards, likedAt, covers, owned = null, filters = ownedAsked(), lang, words }) {
+  wins, levels, founder = null, showcase, lists, cards, likedAt, covers, owned = null, filters = ownedAsked(), lang, words }) {
   const at = lang === "en" ? "" : `/${lang}`;
   const url = `${origin}${at}/u/${person.handle}`;
   // Its copies in each language, each naming the others; English for any other.
