@@ -637,7 +637,9 @@ account that switched it on.
   Publish under More options sits past the screen's foot until the form is
   dragged, share375) and `sharesimple browser flow`, the preview check
   `sharesimple` (`tools/web/sharesimple_flow.mjs`: 1280 Chromium, 390 WebKit,
-  820 by a finger; nothing published or asked).
+  820 by a finger; Simple chosen by the top bar's switch, controls_simple, pressed where drawn, or by
+  More's Simple tile, phone_tile_simple_mode, where a finger's bar has no room for the switch; nothing
+  published or asked).
   **Full's few, under the toolbar** (sharefull, 2026-12-05, docs/APP_UX13.md
   unit 3; Full's form was about 18 controls drawn over the menu bar, its tick
   boxes a few points wide on a phone): Full shows the name, List it in the

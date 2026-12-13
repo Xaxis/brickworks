@@ -283,10 +283,8 @@ plan with Claude as the client.
   no pack holds (Godot reads the file system when the packs miss), with
   `/packs/code.here`. `Main` waits for it after the data pack
   (`_start_needs_code`, boot mark `code`) unless the start is a person's
-  plain one (`/app`, `?start`, `--lang`/`--utm_`; not a driven browser
-  without `?start`), and `Later.script` calls
   plain one (`/app`, `?start`, `--lang`/`--utm_`; not a check's quiet start,
-  `?check=quiet`), and `Later.script`/`script_in_background` call
+  `?check=quiet`), and `Later.script` calls
   `WebPacks.code_for`, which on the page's thread asks
   `window.brickworksCodeNow(path)` (a synchronous request the browser answers
   from the worker's fetch under way; the path it was asked for is kept as
@@ -11493,8 +11491,9 @@ node tools/web/relay_server.mjs 11750 --static=build/web --hold=pins &
 node tools/web/studiostart_flow.mjs --url=http://127.0.0.1:11750 --out=shots/studiostart
 ```
 
-It passes with "the studio's first screen: every check passed": before and
-after pictures at 1280 x 800 and 390 x 844, dark and light. Each browser is
+It passes with "the studio's first screen: every check passed": pictures at
+1280 x 800 and 390 x 844, dark and light (its "before" pictures of the quiet
+start, which no person meets, went with personflows). Each browser is
 first a new device (its models listed from the account, the time printed, no
 bar), then the same browser reloaded as a person comes back: three real
 things within the studio's open time + 1 s, and no example car on either
