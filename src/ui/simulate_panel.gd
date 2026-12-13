@@ -326,6 +326,9 @@ func read() -> void:
 	_stops_said = ""
 	_where.disabled = true
 	_frame.visible = false
+	# Nothing to play until it is read: Play stood ready over "Reading the
+	# mechanism…" on a model with nothing it turns (uxaudit14 #4).
+	_play.disabled = true
 	var job: Working.Job = Working.begin("Reading the mechanism…")
 	await job.shown()
 	_took("shown")
@@ -351,11 +354,17 @@ func read() -> void:
 	_show_driving(body >= 0)
 	if body >= 0:
 		_first_folds()
+	_play.disabled = body < 0
 	if body < 0:
-		_driver.text = "Nothing here turns on an axle, a pin or a turntable."
+		# What does move, named, and how: a model whose card says its doors
+		# move was taught gear trains, Play ready and turning nothing; the
+		# card, Grab and Simulate disagreed on what moves (uxaudit14 #4).
+		var swings: String = _swings_words()
+		_driver.text = "Nothing here turns on an axle, a pin or a turntable." if swings.is_empty() \
+			else "Nothing here is driven: Simulate plays gears, motors and cranks."
 		_driver_said = _driver.text
-		_hint.text = ("Build a gear train: gears on axles through Technic holes, meshing at "
-			+ "their pitch, and click the axle a crank or a motor turns.")
+		_hint.text = swings if not swings.is_empty() else ("Build a gear train: gears on axles "
+			+ "through Technic holes, meshing at their pitch, and click the axle a crank or a motor turns.")
 		_readout_said = _hint.text
 		_summary.text = ""
 		_summary.visible = false
@@ -370,6 +379,33 @@ func read() -> void:
 	# ran before this reading or its plug was put back just now.
 	if running >= 0 and sim != null and sim.driver == running:
 		play()
+
+
+## What swings in a model with nothing driven, by name, and how to swing it:
+## the parts on a hinge a drag takes hold of, as the card's Moves read them
+## (Playable): "The Door 1×4×6 with 4 Panes swings on its hinge: select it and
+## press J, or use the Hinge tool, or drag it." Empty when nothing does.
+func _swings_words() -> String:
+	var bodies: Bodies = grabbing.read_bodies() if grabbing != null else null
+	if bodies == null or world == null or library == null:
+		return ""
+	var found: Dictionary = Playable.read(bodies, world, library, grabbing.read_mechanism())
+	var named := PackedStringArray()
+	for kind: String in ["doors", "boom", "turntable", "steering"]:
+		for id: Variant in found.get(kind, []):
+			var brick: BrickWorld.Brick = world.get_brick(int(id))
+			var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
+			if info != null and named.size() < 3:
+				named.append("the " + PartWords.english(info.name))
+	if named.is_empty():
+		return ""
+	var count: int = 0
+	for kind: String in ["doors", "boom", "turntable", "steering"]:
+		count += (found.get(kind, []) as Array).size()
+	var who: String = ", ".join(named) + (", …" if count > named.size() else "")
+	return ("%s swings on its joint: select it and press J, or use the Hinge tool, or drag it." if count == 1
+		else "%s swing on their joints: select one and press J, or use the Hinge tool, or drag it.") \
+		% (who.substr(0, 1).to_upper() + who.substr(1))
 
 
 ## The controls that act on a mechanism shown, or put away while nothing
