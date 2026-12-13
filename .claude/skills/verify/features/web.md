@@ -10666,6 +10666,13 @@ feed; made private, its page 404 and no collection on the tower's page.
 
 ### The gallery, one page to browse (/gallery, /builds, /gallery-lists, /library)
 
+Builds and Lists are tabs only once their list holds somebody's work, or
+while they are the tab shown (`web/gallery.js` showShelves: hidden as
+served, each list's first page asked at the tab's own address, `<html
+data-rooms="ready">` once answered; polish2). browse_flow and gallery_flow
+ask each list themselves and expect its tab on the row only when it holds
+one.
+
 The copies and their words first (`tools/browse_pages.py --check`,
 `tests/test_browse_pages.py`, `tools/site_lang.py --check`). Then on a
 preview, signed out, nothing written:

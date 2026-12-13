@@ -143,10 +143,12 @@ def copy(name: str, gallery: str) -> str:
     # with no inline script, would refuse it.
     out = replaced(out, r'<script>[^<]*classList\.add\("asked"\)</script>\n', "",
                    "the pick's inline script")
-    # The tab it opens on marked, Top no longer.
+    # The tab it opens on marked, Top no longer; and on the row, where Builds
+    # and Lists wait hidden till they hold somebody's work (gallery.js
+    # showShelves): the tab shown is always there.
     out = replaced(out, r'(<a href="/gallery" data-tab="top") aria-current="page"', lambda found: found.group(1), "Top's mark")
-    out = replaced(out, rf'(<a href="[^"]*" data-tab="{one["tab"]}")', lambda found: f'{found.group(1)} aria-current="page"',
-                   f"{one['tab']} tab")
+    out = replaced(out, rf'(<a href="[^"]*" data-tab="{one["tab"]}")(?: hidden)?',
+                   lambda found: f'{found.group(1)} aria-current="page"', f"{one['tab']} tab")
     # The sets' every theme, each a link a crawler reads before scripts run
     # (seo2): filled in where this mark is, from the catalogue the deploy
     # ships, by tools/web/library_themes.mjs, and by api/share.js on a

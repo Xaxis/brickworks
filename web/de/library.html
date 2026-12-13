@@ -310,14 +310,16 @@ html.asked #pick:has([data-served]) { display: none; }
 				<!-- What to browse, each tab at its own address and switched in place
 				     (gallery.js): Top (builds, remixes, Tested), New and Following once
 				     signed in, when the list says it can, the models; then photos of
-				     real builds, lists and every real set. -->
+				     real builds, lists and every real set. Builds and Lists each
+				     once it holds somebody's work, or is the tab shown (gallery.js
+				     showShelves): an empty room is no way in. -->
 				<nav class="tabs" id="tabs" aria-label="Die Galerie">
 					<a href="/de/gallery" data-tab="top"
 						title="Zuerst die am häufigsten gebauten, die am häufigsten geremixten und die getesteten. Aufrufe zählen nicht.">Beste</a>
 					<a href="/de/gallery?sort=newest" data-tab="new">Neu</a>
 					<a href="/de/gallery?following=1" data-tab="following" hidden>Folge ich</a>
-					<a href="/de/builds" data-tab="builds">Nachbauten</a>
-					<a href="/de/gallery-lists" data-tab="collections">Listen</a>
+					<a href="/de/builds" data-tab="builds" hidden>Nachbauten</a>
+					<a href="/de/gallery-lists" data-tab="collections" hidden>Listen</a>
 					<a href="/de/library" data-tab="sets" aria-current="page">Sets</a>
 					<a href="/de/minifigures" data-tab="figs">Minifiguren</a>
 				</nav>
