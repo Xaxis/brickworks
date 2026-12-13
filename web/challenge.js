@@ -219,7 +219,8 @@ function countdown(target, words) {
 }
 
 /// The numbers that matter, each hidden at none: entries, designers, and
-/// once it ended the votes counted.
+/// once it ended the votes counted. With none of them, nothing: never a box
+/// saying nobody has entered (oneroom, community1's item 3).
 function numbers(c) {
   const entries = all(c);
   const designers = new Set(entries.map((one) => one.by?.handle || one.author || one.id)).size;
@@ -235,12 +236,6 @@ function numbers(c) {
     item.append(el("b", "", number(n)), " ", el("span", "", say(n === 1 ? one : many)));
     return item;
   });
-  if (!items.length && entering(c)) {
-    const item = el("li");
-    item.dataset.number = "none";
-    item.append(el("span", "", say("No entries yet: be the first.")));
-    items.push(item);
-  }
   list.replaceChildren(...items);
   list.hidden = !items.length;
 }
@@ -1014,11 +1009,10 @@ function drawEntries(c, focus = "") {
       c.rounds && (c.shortlisted || c.state === "ended"));
     if (!entries.length) {
       const empty = el("div", "state");
+      // What to do, never that nobody did (oneroom).
       empty.append(el("p", "", c.state === "upcoming" ? say("Entries open with the challenge, on {day}.", { day: dayOf(c.starts_on) })
-        : c.state === "ended" ? say(WAYS.length === 1 ? "Nobody entered." : "Nobody entered in this group.")
-          : entering(c) ? say(WAYS.length === 1 ? "Nobody has entered yet. Be the first."
-            : "Nobody has entered in this group yet. Be the first.")
-            : say(WAYS.length === 1 ? "Nobody entered." : "Nobody entered in this group.")));
+        : entering(c) ? say("Entries show here as they come in. Build yours, then enter it from here or from Share in the studio.")
+          : say("It ran {days}.", { days: daysOf(c.starts_on, c.ends_on) })));
       if (entering(c)) {
         const go = el("button", "cta ghost small", say("Enter a model"));
         go.type = "button";
@@ -1084,17 +1078,14 @@ $("group-tabs").addEventListener("keydown", (event) => {
 // The winners, the next one and the ones that ran.
 
 /// The winners once it ended and was counted: one in each group, each its
-/// card under what it won, lit in the accent.
+/// card under what it won, lit in the accent. None won: no part at all,
+/// never a line saying nobody did (oneroom).
 function drawWinners(c) {
   const section = $("winners");
-  section.hidden = c.state !== "ended";
-  if (section.hidden) return;
   const entries = new Map(all(c).map((one) => [`${one.way}/${one.id}`, one]));
-  const won = (c.winners || []).map((w) => ({ w, entry: entries.get(`${w.way}/${w.model}`) })).filter((x) => x.entry);
-  if (!won.length) {
-    $("winner-cards").replaceChildren(el("p", "state", all(c).length ? say("Nobody won: no entry had a vote.") : say("Nobody entered.")));
-    return;
-  }
+  const won = c.state === "ended" ? (c.winners || []).map((w) => ({ w, entry: entries.get(`${w.way}/${w.model}`) })).filter((x) => x.entry) : [];
+  section.hidden = !won.length;
+  if (section.hidden) return $("winner-cards").replaceChildren();
   $("winner-cards").replaceChildren(...won.map(({ w, entry }) => {
     const box = el("div", "winner");
     box.dataset.way = w.way;
@@ -1160,10 +1151,8 @@ function drawPast(past) {
         line.append(iconHtmlNode("award"), said);
         who.append(line);
       }
-    } else {
-      who.textContent = one.entries ? say("Nobody won: no entry had a vote.") : say("Nobody entered.");
     }
-    words.append(who);
+    if (won.length) words.append(who);
     item.append(frame, words);
     return item;
   }));
@@ -1217,10 +1206,28 @@ function drawWeek(week) {
   $("week-title").href = page;
   challengeInto($("week-brief"), week, "brief");
   $("week-days").textContent = say("Until {day}", { day: SHORT.format(startOf(week.ends_on)) });
-  $("week-count").textContent = week.entries ? counted(week.entries, "entry", "entries") : say("Be the first to publish one.");
+  // People's entries counted once there are any (the example is the
+  // house's, api/_prompts.js isExample); before, what to do (oneroom).
+  const people = Number(week.people ?? week.entries) || 0;
+  $("week-count").textContent = people ? counted(people, "entry", "entries")
+    : say("Build on its plate in the studio, then publish it to enter.");
   $("week-start").hidden = !week.start;
   if (week.start) $("week-start").href = week.start;
   $("week-see").href = page;
+  // Its entries' pictures, the example first, each to its model.
+  const shots = (Array.isArray(week.shown) ? week.shown : []).filter((one) => ID.test(String(one?.id)) && one.picture);
+  $("week-shots").replaceChildren(...shots.map((one) => {
+    const item = el("li");
+    const link = el("a");
+    link.href = `${langAt()}/m/${one.id}`;
+    const img = el("img");
+    Object.assign(img, { src: one.picture, alt: String(one.name || ""), width: 320, height: 240, loading: "lazy", decoding: "async" });
+    link.append(img);
+    if (one.example) link.append(el("span", "badge accent", say("Example")));
+    item.append(link);
+    return item;
+  }));
+  $("week-shots").hidden = !shots.length;
 }
 
 /// [card] (modelCard's) with its picture a way into the model in 3D, in its
@@ -1301,11 +1308,14 @@ function drawPrompt(p) {
   // The stack, once made.
   $("stack").hidden = !p.stack;
   $("stack-card").replaceChildren(...(p.stack ? [turning(modelCard(p.stack, { eager: true }), p.stack)] : []));
-  // Every entry, newest first; never empty: the template's Start.
+  // The example first (the house's, marked so on its card), then every
+  // entry newest first; never empty: the template's Start. The count is of
+  // people's entries, said once there is one (oneroom).
   const entries = Array.isArray(p.entries) ? p.entries : [];
+  const people = entries.filter((one) => !one.example);
   $("prompt-entries").hidden = coming;
-  $("prompt-count").textContent = entries.length
-    ? say("{entries} by {makers}", { entries: counted(entries.length, "entry", "entries"), makers: counted(p.makers || 1, "builder") })
+  $("prompt-count").textContent = people.length
+    ? say("{entries} by {makers}", { entries: counted(people.length, "entry", "entries"), makers: counted(p.makers || 1, "builder") })
     : "";
   $("prompt-cards").replaceChildren(...entries.map((entry, i) => turning(modelCard(entry, { eager: i < 4 }), entry)));
   $("prompt-empty").hidden = entries.length > 0 || !open || !p.start;

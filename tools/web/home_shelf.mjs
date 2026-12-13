@@ -38,7 +38,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cardHtml, challengeLineHtml, escapeHtml, pickParts, pictureOf, say } from "../../web/card.js";
-import { EAGER, FIRST, compose, postHtml } from "../../web/home-feed.js";
+import { EAGER, FIRST, compose, postHtml, weekRowHtml } from "../../web/home-feed.js";
 import { gateOfModel } from "../../api/_showcase.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -157,16 +157,28 @@ function inLanguage(code, words, draw) {
 }
 
 const MARKERS = /<!--feed-->[\s\S]*?<!--\/feed-->/;
+const WEEK = /<!--week-->[\s\S]*?<!--\/week-->/;
 
-/// [page] with [items] written in as posts, in [code]'s language; [copied]
-/// the pictures' copies.
-export function filled(page, code, items, copied) {
+/// This week's quick build as the shelves (else the challenge's answer)
+/// name it, for the home's front (web/home-feed.js weekRowHtml), or null.
+export const weekOf = (given) => given.shelves?.prompt_now || given.challenge?.prompt_now || null;
+
+/// [page] with [items] written in as posts, and [week] (weekOf) as the
+/// front's quick build where the page has its markers, in [code]'s
+/// language; [copied] the pictures' copies.
+export function filled(page, code, items, copied, week = null) {
   if (!MARKERS.test(page)) throw new Error("the feed has no <!--feed--> markers");
-  if (!items.length) return page;
   const words = code ? wordsOf(code) : null;
-  let posts = inLanguage(code, words, () => items.map((item, i) => postHtml(item, { eager: i < EAGER })).join("\n"));
-  for (const [src, copy] of copied) posts = posts.replaceAll(`src="${escapeHtml(src)}"`, `src="${copy}" data-from="${escapeHtml(src)}"`);
-  return page.replace(MARKERS, () => `<!--feed-->${posts}<!--/feed-->`)
+  const copies = (html) => {
+    let made = html;
+    for (const [src, copy] of copied) made = made.replaceAll(`src="${escapeHtml(src)}"`, `src="${copy}" data-from="${escapeHtml(src)}"`);
+    return made;
+  };
+  const row = copies(inLanguage(code, words, () => weekRowHtml(week)));
+  const withWeek = row && WEEK.test(page) ? page.replace(WEEK, () => `<!--week-->${row}<!--/week-->`) : page;
+  if (!items.length) return withWeek;
+  const posts = copies(inLanguage(code, words, () => items.map((item, i) => postHtml(item, { eager: i < EAGER })).join("\n")));
+  return withWeek.replace(MARKERS, () => `<!--feed-->${posts}<!--/feed-->`)
     .replace('<div class="stream" id="stream" data-stream="skeleton"', '<div class="stream" id="stream" data-stream="served"');
 }
 
@@ -256,13 +268,16 @@ async function main() {
     writeFileSync(SNAPSHOT, `${JSON.stringify({ at: new Date().toISOString().slice(0, 10), answers: keep }, null, 1)}\n`);
   }
   const front = galleryPick(given);
-  const wanted = [...new Set([...picturesOf(items), ...(front?.pick ? [pictureOf(front.model)] : [])])].filter((src) => src.startsWith("/"));
+  const week = weekOf(given);
+  const weekShots = (Array.isArray(week?.shown) ? week.shown : []).map((one) => String(one?.picture || "")).slice(0, 1);
+  const wanted = [...new Set([...picturesOf(items), ...(front?.pick ? [pictureOf(front.model)] : []), ...weekShots])]
+    .filter((src) => src.startsWith("/"));
   const copied = args.offline ? new Map() : await copyPictures(wanted, join(out, "img/home"));
   let pages = 0;
   for (const code of LANGS) {
     const where = join(out, code, "index.html");
     if (!existsSync(where)) continue;
-    writeFileSync(where, filled(readFileSync(where, "utf8"), code, items, copied));
+    writeFileSync(where, filled(readFileSync(where, "utf8"), code, items, copied, week));
     pages += 1;
   }
   let galleries = 0;

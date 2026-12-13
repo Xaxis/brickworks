@@ -29,6 +29,7 @@
 
 import { db } from "./_db.js";
 import { cardOf } from "./_directory.js";
+import { SHOWCASE_HANDLES } from "./_showcase.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 const n = (value) => Number(value) || 0;
@@ -102,18 +103,33 @@ export async function promptOfAnswer(request, response, { origin }) {
 /// The entries of a prompt's page ([row], prompt_page_at's) it shows: each with its model's card.
 const entriesShown = (row) => (row.entries || []).filter((one) => one && ID.test(String(one.model || "")) && one.card);
 
-/// A prompt's page ([row], prompt_page_at's) as /challenge?id=N draws it.
-/// Pure.
+/// Whether an entry's [card] is an example: the house's or its owner's
+/// (api/_showcase.js SHOWCASE_HANDLES), built to the showcase bar and listed
+/// only once it passed it (owner_publish.mjs --list). A week is never an
+/// empty room: its example shows as an entry from the first minute, marked
+/// so, first (oneroom, community1's item 4). Pure.
+export const isExample = (card) => SHOWCASE_HANDLES.has(String(card?.by?.handle || "").toLowerCase());
+
+/// [entries] (cards) with the examples first, each marked example, the
+/// rest as they came (newest first). Pure.
+const examplesFirst = (entries) => [...entries.filter(isExample).map((one) => ({ ...one, example: true })),
+  ...entries.filter((one) => !isExample(one))];
+
+/// A prompt's page ([row], prompt_page_at's) as /challenge?id=N draws it:
+/// the examples first, then every entry newest first; [makers] counts the
+/// builders who are not the house. Pure.
 export function promptShown(origin, row) {
   const card = (one) => (one && one.id ? cardOf(origin, one) : null);
-  const entries = entriesShown(row).map((one) => ({ ...cardOf(origin, one.card), way: one.way, entered_at: one.at }));
+  const entries = examplesFirst(entriesShown(row).map((one) => ({ ...cardOf(origin, one.card), way: one.way, entered_at: one.at })));
   const template = card(row.template);
+  const people = entries.filter((one) => !one.example);
   return {
     kind: "prompt", id: n(row.id), title: String(row.title), brief: String(row.brief), starts_on: row.starts_on,
     ends_on: row.ends_on, ended_on: row.ended_on, state: row.state, test: row.test === true,
     days_said: `${dayOf(row.starts_on)} to ${dayOf(row.ends_on)}`,
     template, start: template ? `/app?copy=${template.id}` : null,
-    stack: card(row.stack), entries, makers: n(row.makers),
+    stack: card(row.stack), entries,
+    makers: new Set(people.map((one) => one.by?.handle || one.author || one.id)).size,
   };
 }
 
@@ -145,21 +161,26 @@ export async function promptNow(origin, tests) {
   // home's line, the studio's first screen): Welcome back said "Tiny
   // workshop" under German headings while its page said "Werkstatt"
   // (uxaudit12 #4).
-  const [entries, said] = await Promise.all([shownEntries(open, tests), challengeWords([open.id])]);
+  const [shown, said] = await Promise.all([shownEntries(origin, open, tests), challengeWords([open.id])]);
   return worded({ id: n(open.id), title: String(open.title), brief: String(open.brief), starts_on: open.starts_on,
     ends_on: open.ends_on, page: pageOf(origin, open.id, open.test === true),
-    start: ID.test(String(open.template || "")) ? `/app?copy=${open.template}` : null, entries }, said);
+    start: ID.test(String(open.template || "")) ? `/app?copy=${open.template}` : null, ...shown }, said);
 }
 
-/// How many entries prompt [open] (a row of prompt_list's) has as its page shows them: each while its model is in
-/// the gallery and its maker shown in public. prompt_list counts every row, so the hub said "2 entries" over a
-/// page with none once the house's two were taken out of the gallery (showcase2, 2026-11-30). Asked only when
-/// there are any; the row's own count if the page could not be read.
-async function shownEntries(open, tests) {
+/// Prompt [open]'s entries (a row of prompt_list's) as its page shows them: each while its model is in the gallery
+/// and its maker shown in public. prompt_list counts every row, so the hub said "2 entries" over a page with none
+/// once the house's two were taken out of the gallery (showcase2, 2026-11-30). {entries: how many, people: how
+/// many are not the house's, shown: up to four of their cards, the examples first, each {id, name, picture,
+/// example?}}. Asked only when there are any; the row's own count if the page could not be read.
+async function shownEntries(origin, open, tests) {
   const all = n(open.entries);
-  if (!all) return 0;
+  if (!all) return { entries: 0, people: 0, shown: [] };
   const row = await rpc("prompt_page_at", { challenge_id: open.id, tests }).catch(() => null);
-  return row && row.id ? entriesShown(row).length : all;
+  if (!row || !row.id) return { entries: all, people: all, shown: [] };
+  const cards = examplesFirst(entriesShown(row).map((one) => cardOf(origin, one.card)));
+  return { entries: cards.length, people: cards.filter((one) => !one.example).length,
+    shown: cards.filter((one) => one.thumb || one.image).slice(0, 4).map((one) => ({ id: one.id, name: one.name,
+      picture: one.thumb || one.image, ...(one.example ? { example: true } : {}) })) };
 }
 
 /// The prompts, each id to {title, template, test}: what a notice of one

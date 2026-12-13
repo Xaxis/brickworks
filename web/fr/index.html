@@ -188,6 +188,27 @@
 :root[data-signed="in"] .home-acts > .mine { display: inline-flex; }
 @media (width < 600px) { :root[data-signed="in"] .home-acts { align-items: stretch; } }
 
+/* This week, under the band (oneroom, village): the quick build and the
+   village side by side from 760 px, one over the other on a phone; each a
+   card with its picture, its words and one way in. Empty, no room. */
+.home-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--s-4); margin-top: var(--s-6); }
+.home-now:not(:has(.now-card)) { display: none; }
+.now-card {
+	display: grid; grid-template-columns: clamp(96px, 22%, 168px) minmax(0, 1fr); gap: var(--s-4); align-items: center; min-width: 0;
+	padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-3); background: var(--panel); box-shadow: var(--highlight), var(--shadow-1);
+}
+.now-pic { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-2); background: var(--picture-ground); color: var(--ink-faint); }
+.now-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.now-pic .icon { width: 32px; height: 32px; }
+.now-pic .pill { position: absolute; left: 6px; top: 6px; }
+.now-words { display: grid; gap: 4px; min-width: 0; }
+.now-words .eyebrow { margin: 0; }
+.now-title { margin: 0; font-size: var(--t-h3, 1.15rem); line-height: 1.25; }
+.now-title a { color: inherit; text-decoration: none; }
+.now-title a:hover { text-decoration: underline; }
+.now-said { margin: 0; color: var(--ink-soft); font-size: var(--t-small); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.now-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0 0; }
+:root[data-signed="in"] .home-now { margin-top: var(--s-4); }
 /* The feed: its head (signed in, the tabs), then the stream, a column on
    a phone, two from 700 px, three from 1100 and four from 1560, every post
    one cell of it, each row as tall as its tallest, so the cards of a row
@@ -278,7 +299,7 @@
 .beta-points h3 { margin: 0 0 var(--s-1); }
 .beta-points p { margin: 0; color: var(--ink-soft); font-size: var(--t-small); }
 </style>
-<script defer src="/fr/words.js?v=7e29db2075"></script>
+<script defer src="/fr/words.js?v=af2fc61119"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/landing.js" type="module"></script>
 <script src="/live-now.js" type="module"></script>
@@ -399,6 +420,12 @@
 				</div>
 			</figure>
 		</div>
+		<!-- What builders do together this week, on the first screen for
+		     everybody (oneroom, village; community1's plan): this week's quick
+		     build (web/home-feed.js weekRowHtml, written in at the deploy by
+		     tools/web/home_shelf.mjs and again by web/landing.js), and the
+		     village beside it, each a .now-card. Empty, it takes no room. -->
+		<div class="wrap wide home-now" id="home-now"><!--week--><!--/week--></div>
 	</section>
 
 	<!-- The feed (homefeed, 2026-11-23; web/home-feed.js draws each post,

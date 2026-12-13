@@ -923,6 +923,12 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
     marks.push(`<span class="pill new">${escapeHtml(say("Week’s pick"))}</span>`);
     data.push('data-pick="yes"');
   }
+  // A quick build's example, the house's own entry shown first from the
+  // week's first minute (api/_prompts.js isExample, oneroom).
+  if (model.example === true) {
+    marks.push(`<span class="pill new">${escapeHtml(say("Example"))}</span>`);
+    data.push('data-example="yes"');
+  }
   // Marked Tested: its newest version passed the four tests the app ran
   // as it was published (api/_tested.js), said on hover.
   if (model.tested === true) {

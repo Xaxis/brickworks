@@ -49,9 +49,20 @@ check("draft: two buttons, no more: every new build and the challenge",
   blocks.filter((one) => one.type === "button").map((one) => one.label).join(" | ") === "See every new build, and 3 more | Enter the challenge",
   blocks.filter((one) => one.type === "button"));
 const none = weeklyDesign({ builds: [], threads: [], challenge: { ...week.challenge, entries: 0, this_week: 0, days_left: 21 } }, "2026-12-07");
-check("draft: a challenge with no entry yet says so, never \"0 entries\"", none?.body === "“Small houses” is open for entries."
-  && /\*\*No entries yet\*\*: yours could be the first\. \*\*21 days left\*\* to enter\./.test(none.mail.blocks.map((one) => one.text || "").join("\n"))
-  && !/0 entries/.test(JSON.stringify(none)), none?.body);
+check("draft: a challenge with no entry yet says what to do, never \"0 entries\" nor that nobody entered", none?.body === "“Small houses” is open for entries."
+  && /Open for entries: \*\*21 days left\*\* to enter\./.test(none.mail.blocks.map((one) => one.text || "").join("\n"))
+  && !/0 entries|No entries|first/.test(JSON.stringify(none)), none?.body);
+// This week's quick build leads (oneroom): its heading and Start first, the challenge then a link, two buttons still.
+const led = weeklyDesign({ ...week, prompt: { id: 9, title: "Tiny workshop", brief: "A workshop on an 8x8 plate.", ends_on: "2026-12-13",
+  start: "/app?copy=Templ8x8ab", page: "/challenge?id=9", entries: 1, people: 0 } }, "2026-12-07");
+const ledButtons = (led?.mail?.blocks || []).filter((one) => one.type === "button");
+const ledText = (led?.mail?.blocks || []).map((one) => one.text || one.label || "").join("\n");
+check("draft: this week's quick build leads, Start its first button, the challenge a link, no count of none",
+  led?.body?.startsWith("This week's quick build, “Tiny workshop”, 5 new builds")
+  && led.mail.blocks[2]?.type === "heading" && led.mail.blocks[2].text === "This week's quick build: Tiny workshop"
+  && ledButtons.map((one) => `${one.label} ${one.href}`).join(" | ") === "Start the quick build /app?copy=Templ8x8ab | See every new build, and 3 more /gallery?sort=newest"
+  && ledText.includes("[Enter the challenge](/challenge)") && /publish it by \*\*13 December\*\* to enter/.test(ledText)
+  && !/0 entries|so far\. Build/.test(ledText), { body: led?.body, ledButtons, ledText });
 const busy = weeklyDesign({ ...week, builds_total: 40, builds_more: true }, "2026-12-07");
 check("draft: a full page of this week's builds is said as over that many, never as all of them",
   busy?.body?.startsWith("Over 40 new builds") && busy.mail.blocks.some((one) => one.type === "button"
