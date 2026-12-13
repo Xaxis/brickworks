@@ -211,7 +211,8 @@ func _names() -> void:
 			["Hinge Plate 1×2 Locking with 1 Finger on Side", "Hinge Plate 1×2 Locking with 2 Fingers on Side"],
 			["Tile 2×2 with Groove and Round Hole", "Tile 2×2 with Groove and Round Pin"],
 			["Wing 2×4 Left without Chamfer", "Wing 2×4 Right without Chamfer"]]:
-		var cut: String = PartWords.cut(str(pair[0]), room)
+		# The bin's rule (PartsDock.fit_name): kind first.
+		var cut: String = PartWords.cut(str(pair[0]), room, true)
 		var apart: String = PartWords.apart(str(pair[0]), str(pair[1]), room)
 		var kind: String = str(pair[0]).get_slice(" ", 0)
 		_check("\"%s\" reads \"%s\", beside its twin \"%s\"" % [pair[0], cut, apart],
