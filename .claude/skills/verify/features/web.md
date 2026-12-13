@@ -3963,7 +3963,8 @@ plan with Claude as the client.
   390, light and dark, the width's poster by the load, the loop after it
   and playing (cut, codec, muted/loop/inline, under 1.5 MB), captions
   changing, Pause and Play, CLS 0, no three.js; the header mark; less
-  motion and save-data keeping the poster with no loop asked for.
+  motion, save-data and a slow line (effectiveType 3g, speed6) keeping the
+  poster with no loop asked for.
 - `header mark` (herostudio, 2026-11-26): `.site-head .mark .chip` on every
   page, 30 px, is `web/icon.svg` at rest and, while `.turning`, the mark
   in bricks stepping through the 30 frames of
@@ -7298,7 +7299,16 @@ plan with Claude as the client.
   installer offered anywhere).
 - `put the website together` (`tools/site.py OUT`): every file in `web/` (and
   `web/img/`) but working ones named `_…` and `img/manifest.json`, with
-  `changelog.html` filled from `CHANGELOG.md` and `releases.json`. The deploy runs
+  `changelog.html` filled from `CHANGELOG.md` and `releases.json`. Every
+  stylesheet, every page's `<style>` and every script of `web/` (not the vendored
+  model-viewer nor `ov/`) is written **without its comments**
+  (`tools/web/strip_comments.py`, speed6, 2026-12-13: they were 43% of the home's
+  first-visit text, 196 -> 111 KB brotli); `tools/export.sh` writes the studio's
+  page (`index.html`) so too, before compressing it (50 -> 31 KB). The checkout
+  keeps them. Check: `python3 tools/minitest.py tests/test_strip_comments.py`, and
+  `python3 tools/web/strip_comments.py --check web` (each file printed the same
+  program by esbuild, from the viewer's cached deps) and `--check-page
+  build/web/index.html` after an export. The deploy runs
   it into `.vercel/output/static`; run it into a scratch directory to look at the
   changelog. **Clean addresses** (2026-10-12, the owner: "pages at brickworks.diy
   shouldn't end in .html"): every top-level page but `index`, `404` and
@@ -10882,6 +10892,10 @@ picture drawn from the houses' parts; `?house=2` ringed (its yellow counted in
 the picture) and its card lit; the link fetched as Discordbot unfurls with
 `/village/2.png`; a reported house hides; the home's village row on the first
 screen at both sizes and a moved-in post in the feed; `/de/village` in German.
+When the village answers, the row's words say how many builders have a house
+there: the words keep the height they were served at (`web/landing.js`
+villageRow), so the shorter line moves nothing under the row (speed6: it moved
+the feed up 23-24 px, CLS 0.0055 on a phone).
 The guide's end card, against a fake server:
 
 ```sh
