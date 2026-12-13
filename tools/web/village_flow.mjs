@@ -388,8 +388,11 @@ try {
     });
     check(acts.shown && acts.words === "Share your house" && acts.primary && acts.build && acts.mine && acts.inView,
       `signed in, ${size}, their own house: Share your house is the primary, on the first screen (${JSON.stringify(acts)})`);
+    await page.screenshot({ path: path.join(out, `7-mine-${size}.png`) });
     await page.locator("#village-share").click();
     await page.waitForFunction(() => document.getElementById("share-sheet")?.open, null, { timeout: 10000 }).catch(() => {});
+    // Once it has risen (site.css dialog[open]'s rise).
+    await page.waitForTimeout(600);
     const sheet = await page.evaluate(() => {
       const dialog = document.getElementById("share-sheet");
       const r = dialog?.getBoundingClientRect();
