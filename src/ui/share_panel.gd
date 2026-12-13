@@ -590,7 +590,6 @@ func setup() -> void:
 	_thanks.tooltip_text = "Shown on both pages, under this remix's credit and in the original's Remixes, " \
 		+ "and told to whoever made the original."
 	_thanks_field = BwField.of("Thanks line", _thanks, "Shown on both pages")
-	form.add_child(_thanks_field)
 	_show(_thanks_field, false)
 	# Once its link is made (Share makes it in the press), the line goes by itself, with no new version.
 	_thanks_send = Button.new()
@@ -602,7 +601,6 @@ func setup() -> void:
 		if _thanks_send.visible:
 			send_thanks())
 	_thanks.text_changed.connect(func(_text: String) -> void: _follow_thanks())
-	form.add_child(_thanks_send)
 	_show(_thanks_send, false)
 
 	# Off unless ticked: a link is for whoever it is sent to, and the
@@ -891,6 +889,12 @@ func setup() -> void:
 	_link_box.visible = false
 	column.add_child(_link_box)
 	column.move_child(_link_box, _status.get_index() + 1)
+	# A remix's thanks line and Send thanks under its link (hostdesk): read as
+	# the link comes, on a phone's sheet too, not below the form's fold.
+	column.add_child(_thanks_field)
+	column.move_child(_thanks_field, _link_box.get_index() + 1)
+	column.add_child(_thanks_send)
+	column.move_child(_thanks_send, _thanks_field.get_index() + 1)
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"ButtonRow"
 	_link_box.add_child(row)
@@ -2120,6 +2124,7 @@ func _in_session() -> bool:
 func _on_account() -> void:
 	if visible:
 		_signed_out(_wants_sign_in())
+		_follow_thanks()
 	if visible and state == "idle" and store.share_id.is_empty() \
 			and (_status.text == Account.waiting_words("Publish goes on") or _sign_in.visible):
 		_status.text = _waiting_words()
@@ -2773,14 +2778,15 @@ func unpublish() -> void:
 	_end_act(press)
 
 
-## The thanks line and Send thanks, as the model is: a remix's alone, and Send
-## thanks once its link is made, signed in, with words typed.
+## The thanks line and Send thanks, as the model is: a remix's alone, signed
+## in (a link made with no account credits nobody and keeps no line), and
+## Send thanks once its link is made, with words typed.
 func _follow_thanks() -> void:
 	if _thanks_field == null:
 		return
-	var remix: bool = store != null and not store.remixed_from.is_empty()
+	var remix: bool = store != null and not store.remixed_from.is_empty() and account != null and account.signed_in()
 	_show(_thanks_field, remix)
-	_show(_thanks_send, remix and not store.share_id.is_empty() and account != null and account.signed_in())
+	_show(_thanks_send, remix and not store.share_id.is_empty())
 	_thanks_send.disabled = _thanks_sending or _thanks.text.strip_edges().is_empty() or state in ["publishing", "unpublishing"]
 
 

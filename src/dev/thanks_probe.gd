@@ -11,7 +11,9 @@
 ##       does: one op=thanks for the link, with the line as typed, and the
 ##       panel says it was sent; no publish (no new version) for it;
 ##   (d) published again with the line in the box: the body carries it;
-##   (e) a model copied from no link: no Thanks line, no Send thanks.
+##   (e) signed out, the remix: no Thanks line (a link made with no account
+##       credits nobody and keeps no line); signed in again, it is back;
+##   (f) a model copied from no link: no Thanks line, no Send thanks.
 ##
 ##   tools/probe.sh thanks_probe -- --pictures=DIR
 ##   godot --path . --resolution 1280x800 --script src/dev/thanks_probe.gd -- --pictures=DIR
@@ -165,8 +167,21 @@ func _run() -> void:
 	_check(fake.published.size() == 2 and str(fake.published[1].get("thanks", "")) == SAID,
 		"the next publish carries the line: \"%s\"" % (fake.published[1].get("thanks", "") if fake.published.size() > 1 else "-"))
 
-	# (e) A model copied from no link: none of it.
-	print("\n(e) a model of one's own")
+	# (e) Signed out, the remix: no line; signed in again, it is back.
+	print("\n(e) signed out")
+	account.state = Account.State.SIGNED_OUT
+	account.changed.emit()
+	await _settle()
+	named = panel.controls_by_name()
+	_check(not named.has("share_thanks") and not named.has("share_thanks_send"),
+		"signed out: no Thanks line and no Send thanks (%s)" % ", ".join(PackedStringArray(named.keys())))
+	account.state = Account.State.SIGNED_IN
+	account.changed.emit()
+	await _settle()
+	_check(panel.controls_by_name().has("share_thanks"), "signed in again: the Thanks line is back")
+
+	# (f) A model copied from no link: none of it.
+	print("\n(f) a model of one's own")
 	panel.call("open")
 	await _settle()
 	opened = store.open_text(_model_text("Probe Own"), "probe_own")
