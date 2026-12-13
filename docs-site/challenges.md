@@ -11,7 +11,7 @@ Each month Brickworks sets a building challenge: a theme, a brief and rules it c
 
 The page has the brief and its days, **The rules**, **How to enter**, and the entries **Built by hand**. Where you have turned the assistant on ([Settings](/settings) › **Assistant**), a second group, **Built with the assistant**, is beside them as a tab, judged apart.
 
-![This month's challenge page: its title and brief, The rules Brickworks checks, Enter a model and Share, and beside them the time left with its days; this week's quick build; then the tabs Entries and How it works, the entries Built by hand and Built with the assistant, and each entry's card with Vote.](/docs/img/challenge-page.webp "brickworks.diy/challenge.")
+![This month's challenge page: this week's quick build first, its title, brief, Start and See the entries; then the month's challenge, its title and brief, The rules Brickworks checks, Enter a model and Share, and beside them the time left with its days; then the tabs Entries and How it works, the entries Built by hand and Built with the assistant, and each entry's card with Vote.](/docs/img/challenge-page.webp "brickworks.diy/challenge.")
 
 <!-- covers
 ui:this month's challenge page
