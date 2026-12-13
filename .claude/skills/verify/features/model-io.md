@@ -1111,8 +1111,12 @@ Whether what you built is still there tomorrow, and still means the same thing.
   another, Share and the account shown, each tab at its fair least
   (`DocTabs.WORDS_LEAST`) or whole, a tab in ⌄ only once the search is its
   picture; the menus' words in one Menu before fewer than two tabs stand
-  whole (`ModelBar._tabs_take_menus`, `DocTabs.two_whole`), and only once
-  the search is its picture; the chip's words go first and its dot stays at
+  whole, counted as the strip lays them (`ModelBar._tabs_take_menus`,
+  `DocTabs.whole_in`, one `DocTabs._plan` with `_lay`), and only once
+  the search is its picture; the tabs left standing beside ⌄ share its room
+  up to whole ("Lighthouse", not "Lighth…"; `src/dev/dotfold_probe.gd`
+  judges the guide's house the same: en 1180, fr/es 1366, polish2);
+  the chip's words go first and its dot stays at
   every width (`ModelBar.chip_folded`); `--diag`
   prints each control's width at 1536 with three tabs, `--quick` dark and
   English alone; appbar, 12-11),
