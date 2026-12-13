@@ -7298,7 +7298,16 @@ plan with Claude as the client.
   installer offered anywhere).
 - `put the website together` (`tools/site.py OUT`): every file in `web/` (and
   `web/img/`) but working ones named `_…` and `img/manifest.json`, with
-  `changelog.html` filled from `CHANGELOG.md` and `releases.json`. The deploy runs
+  `changelog.html` filled from `CHANGELOG.md` and `releases.json`. Every
+  stylesheet, every page's `<style>` and every script of `web/` (not the vendored
+  model-viewer nor `ov/`) is written **without its comments**
+  (`tools/web/strip_comments.py`, speed6, 2026-12-13: they were 43% of the home's
+  first-visit text, 196 -> 111 KB brotli); `tools/export.sh` writes the studio's
+  page (`index.html`) so too, before compressing it (50 -> 31 KB). The checkout
+  keeps them. Check: `python3 tools/minitest.py tests/test_strip_comments.py`, and
+  `python3 tools/web/strip_comments.py --check web` (each file printed the same
+  program by esbuild, from the viewer's cached deps) and `--check-page
+  build/web/index.html` after an export. The deploy runs
   it into `.vercel/output/static`; run it into a scratch directory to look at the
   changelog. **Clean addresses** (2026-10-12, the owner: "pages at brickworks.diy
   shouldn't end in .html"): every top-level page but `index`, `404` and

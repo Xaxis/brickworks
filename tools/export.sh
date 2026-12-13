@@ -204,6 +204,9 @@ build_web() {
   # the rest the start reads beside it, LDraw's primitives and Studio's
   # light fetched when wanted (tools/web/pck_split.py, webload).
   python3 tools/web/pck_split.py "$dir" || { echo "export FAILED: splitting $dir/index.pck"; return 1; }
+  # The page every visit fetches first, a return's too, without its comments:
+  # src/boot/shell.html keeps them (tools/web/strip_comments.py, speed6).
+  python3 tools/web/strip_comments.py --page "$dir/index.html" || { echo "export FAILED: $dir/index.html not stripped"; return 1; }
   took "$preset: mend, split"
   compress_web "$dir" & squashing=$!
   build_rest "$dir" "$@" || ok=0

@@ -40,6 +40,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_site  # noqa: E402  the documentation, /docs
 import site_shell  # noqa: E402  the footer's years, as of this build
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "web"))
+import strip_comments  # noqa: E402  the stylesheets and scripts as served, their comments left here
+
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 MARK = "<!--changelog-->"
@@ -310,11 +313,19 @@ def build(out: Path) -> int:
         target.parent.mkdir(parents=True, exist_ok=True)
         # A page's "© 2026 Brickworks" says this build's years, however
         # long ago its page was written (tools/site_shell.py dated).
+        # Every stylesheet, every page's <style> and every script without
+        # its comments (tools/web/strip_comments.py, speed6): half of what
+        # a first visit to the home fetched was this code's comments.
         if rel.name == "changelog.html":
             page = changelog_page(rel.parent.as_posix() if rel.parent.parts else "en")
-            target.write_text(site_shell.dated(page), encoding="utf-8")
-        elif item.suffix == ".html" and b'class="foot-years"' in (data := item.read_bytes()):
-            target.write_bytes(site_shell.dated(data.decode("utf-8")).encode("utf-8"))
+            target.write_text(strip_comments.strip_page_styles(site_shell.dated(page)), encoding="utf-8")
+        elif item.suffix == ".html":
+            page = item.read_bytes().decode("utf-8")
+            if 'class="foot-years"' in page:
+                page = site_shell.dated(page)
+            target.write_bytes(strip_comments.strip_page_styles(page).encode("utf-8"))
+        elif strip_comments.strippable(rel.as_posix()):
+            target.write_bytes(strip_comments.strip_file(rel.as_posix(), item.read_bytes().decode("utf-8")).encode("utf-8"))
         else:
             shutil.copyfile(item, target)
         count += 1
