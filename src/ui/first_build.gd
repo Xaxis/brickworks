@@ -444,6 +444,8 @@ class Callout extends Control:
 		at.y = clampf(at.y, inner.position.y, inner.end.y - made.y)
 		if held != null and held.visible:
 			at = _held_away(glow, at, made, inner, chosen, points)
+		if clear_of.has_area() and foot.visible:
+			at = _clear_away(glow, at, made, inner, chosen, points)
 		# The tail's tip at the glow, along the card's facing edge, clear of
 		# its rounded corners: as long as the gap the card keeps (a card held
 		# away for Skip's sake points all the way to it).
@@ -525,6 +527,57 @@ class Callout extends Control:
 		# (first_build_probe at 390).
 		_stand_held(_apart(Rect2(out + within * points, held.size * points), glow) >= need - 0.5)
 		return out
+
+	## The box the foot's answers keep clear of, in the HUD's units (empty for
+	## none): where the Save card's Save stood as the card turned into the
+	## end card. The end card is taller, centred on the house as the Save card
+	## was, so an answer came up where Save had been, under the pointer that
+	## pressed it: a second press on its way, or one from a pointer left there,
+	## pressed Put it in the village unasked (sharer_probe (c); uxaudit12 #10,
+	## where Keep building stood there). The card stands where none is.
+	var clear_of: Rect2 = Rect2()
+	## Points every answer keeps from [member clear_of].
+	const CLEAR := 6.0
+
+	## [param at] moved the least so that no answer in the foot comes within
+	## [constant CLEAR] points of [member clear_of]: along the side it faces
+	## the glow by, else away from the glow, the card whole in [param inner]
+	## and over no more of [param glow] than it was. Unmoved where no move
+	## clears it (the end's answers still take no press for their first
+	## moment: FirstBuild.ANSWERS_SETTLE_MS).
+	func _clear_away(glow: Rect2, at: Vector2, made: Vector2, inner: Rect2, chosen: String,
+			points: float) -> Vector2:
+		var to_card: Transform2D = get_global_transform().affine_inverse()
+		var boxes: Array[Rect2] = []
+		for one: Node in foot.get_children() + answers.get_children():
+			var button := one as Button
+			if button != null and button.visible:
+				boxes.append(Rect2((to_card * button.get_global_transform()).origin * points, button.size * points))
+		var keep: Rect2 = clear_of.grow(CLEAR * points)
+		var covered: float = Rect2(at, made).intersection(glow).get_area()
+		var along := Vector2(0.0, 1.0) if chosen in ["right", "left"] else Vector2(1.0, 0.0)
+		# Away from the glow: the side's own direction.
+		var away: Vector2 = {"right": Vector2(1.0, 0.0), "left": Vector2(-1.0, 0.0),
+			"above": Vector2(0.0, -1.0)}.get(chosen, Vector2(0.0, 1.0))
+		for axis: Vector2 in [along, away]:
+			var steps: Array[float] = [0.0]
+			for box: Rect2 in boxes:
+				steps.append((keep.position - at - box.end).dot(axis))
+				steps.append((keep.end - at - box.position).dot(axis))
+			steps.sort_custom(func(a: float, b: float) -> bool: return absf(a) < absf(b))
+			for step: float in steps:
+				if axis == away and step < 0.0:
+					continue
+				var moved: Vector2 = at + axis * step
+				var whole := Rect2(moved, made)
+				if not inner.grow(0.5).encloses(whole) or whole.intersection(glow).get_area() > covered + 0.5:
+					continue
+				var clear: bool = true
+				for box: Rect2 in boxes:
+					clear = clear and not Rect2(moved + box.position, box.size).intersects(keep)
+				if clear:
+					return moved
+		return at
 
 	## Whether the held button is up now ([method _held_away]).
 	var held_up: bool = true
@@ -874,15 +927,46 @@ var _answers_at: int = -100000
 
 
 ## Whether the foot's answers have stood [constant ANSWERS_SETTLE_MS]: a press
-## on them before is one meant for what stood there, and does nothing.
+## on them before is one meant for what stood there, and does nothing. Nor
+## does one from the pointer that pressed the Save card's Save, still where
+## Save stood ([member _lingering]): the card could not stand clear of it.
 func _answers_settled() -> bool:
-	return Time.get_ticks_msec() - _answers_at >= ANSWERS_SETTLE_MS
+	return Time.get_ticks_msec() - _answers_at >= ANSWERS_SETTLE_MS \
+		and not (_lingering and _callout.clear_of.has_point(_pressed_at))
+
+
+## Whether the pointer that pressed the Save card's Save has stayed where Save
+## stood since (Callout.clear_of), and where it last pressed. Where a phone's
+## room held the end card nowhere clear of it, Put it in the village came up
+## there, and a second tap on Save, or a press from a pointer left resting,
+## put the house in the village unasked (sharer_probe (c)). A move or a press
+## anywhere else, and the answers there are the person's to press.
+var _lingering: bool = false
+var _pressed_at: Vector2 = Vector2.INF
+
+
+func _input(event: InputEvent) -> void:
+	if not _lingering or not event is InputEventMouse:
+		return
+	var at: Vector2 = (event as InputEventMouse).position
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		_pressed_at = at
+	if not _callout.clear_of.has_point(at):
+		_lingering = false
 
 
 ## The card's foot: the end's answers ("end"), the Save card's Save ("save"),
 ## Bring it back ("back"), Skip's question ("ask"), or nothing ("").
 func _answers(mode: String) -> void:
 	if mode != _answers_mode:
+		# The Save card turned into the end card: where its Save stood stays
+		# clear of the end's answers while they stand (Callout.clear_of).
+		if mode not in ["end", "village"]:
+			_callout.clear_of = Rect2()
+			_lingering = false
+		elif _answers_mode == "save" and _save.visible:
+			_callout.clear_of = _save.get_global_rect()
+			_lingering = true
 		_answers_mode = mode
 		_answers_at = Time.get_ticks_msec()
 		_hush_tips()
