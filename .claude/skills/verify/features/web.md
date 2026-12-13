@@ -3963,7 +3963,8 @@ plan with Claude as the client.
   390, light and dark, the width's poster by the load, the loop after it
   and playing (cut, codec, muted/loop/inline, under 1.5 MB), captions
   changing, Pause and Play, CLS 0, no three.js; the header mark; less
-  motion and save-data keeping the poster with no loop asked for.
+  motion, save-data and a slow line (effectiveType 3g, speed6) keeping the
+  poster with no loop asked for.
 - `header mark` (herostudio, 2026-11-26): `.site-head .mark .chip` on every
   page, 30 px, is `web/icon.svg` at rest and, while `.turning`, the mark
   in bricks stepping through the 30 frames of

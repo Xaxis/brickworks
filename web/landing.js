@@ -1080,8 +1080,16 @@ const CUE_WORDS = {
   steps: () => say("Follow the steps"),
   render: () => say("Render it like a photo"),
 };
+/// Whether the studio's loop plays over its poster: not for a visitor who
+/// asked for less motion or to save data, nor on a line that reads slow (as
+/// web/studio-ahead.js reads it), where the loop's 0.4 MB on a phone and
+/// 0.9 MB on a laptop took the line for 8 to 18 s of the first minute on
+/// slow 3G, ahead of the feed's pictures and of the studio a tap goes to
+/// (speed6's home pairs). The poster is the loop's first frame.
 function loopCan() {
-  return !matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData;
+  const line = navigator.connection;
+  return !matchMedia("(prefers-reduced-motion: reduce)").matches && !line?.saveData
+    && !/(^|-)2g$|^3g$/.test(String(line?.effectiveType || ""));
 }
 /// [seconds, [[from, word], ...]] from a data-cues-* value ("17.2;0:drop,5.1:steps").
 function cuesOf(value) {
