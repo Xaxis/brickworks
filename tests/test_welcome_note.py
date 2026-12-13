@@ -64,4 +64,4 @@ def test_nothing_turns_it_on_but_the_owner() -> None:
     # Only "on" is on; the cron's step is the only sender, and it asks the switch first.
     assert 'value === "on"' in text
     body = text.split("export async function sendWelcomes", 1)[1]
-    assert body.index("welcomeOn(request)") < body.index("allUsers()") < body.index("send(")
+    assert body.index("welcomeOn(request)") < body.index("everyAccount()") < body.index("send(")

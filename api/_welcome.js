@@ -23,9 +23,9 @@
 
 import { isMaster } from "./_auth.js";
 import { resend } from "./_beta.js";
-import { allUsers, isTestAddress } from "./_console.js";
-import { db } from "./_db.js";
+import { db, reach } from "./_db.js";
 import { setSetting, settingOf } from "./_settings.js";
+import { isLinksAccount } from "./_unlisted.js";
 
 /// The draft the owner starts from: theirs to change before it is turned on.
 export const DRAFT = "I'm Bill. I made Brickworks. What are you building? Just reply to this email: it comes straight to me, "
@@ -37,6 +37,26 @@ const HOUR = 3600e3;
 export const FROM_HOURS = 20;
 export const TO_HOURS = 48;
 const notYet = (trouble) => /: 404$/.test(String(trouble?.message || ""));
+const isTestAddress = (email) => /@resend\.dev$/i.test(String(email || "").trim());
+
+/// Every account, a thousand a page, at most ten pages, never the links'
+/// account: as api/_console.js allUsers reads them. Not imported from there,
+/// which would bring the console's every read into the daily cron's function
+/// (tests/test_packaged_facts.py).
+async function everyAccount() {
+  const base = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  const users = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const reply = await reach("server GET users", 15, `${base}/auth/v1/admin/users?page=${page}&per_page=1000`,
+      { headers: { apikey: secret, authorization: `Bearer ${secret}` } });
+    if (!reply.ok) throw new Error(`server GET users: ${reply.status}`);
+    const listed = (await reply.json()).users || [];
+    users.push(...listed);
+    if (listed.length < 1000) break;
+  }
+  return users.filter((user) => !isLinksAccount(user));
+}
 
 /// Whether the note is on where [request] was made: only "on" is on.
 export async function welcomeOn(request) {
@@ -124,7 +144,7 @@ export async function welcomeWords(request, response, claims) {
 export async function sendWelcomes({ request, origin = "https://brickworks.diy", now = Date.now(), send = resend, tests = false } = {}) {
   if (!(await welcomeOn(request))) return { on: false, sent: 0, failed: 0, claimed: 0 };
   const words = await welcomeWordsOf(request);
-  const due = (await allUsers()).filter((user) => {
+  const due = (await everyAccount()).filter((user) => {
     const made = Date.parse(user.created_at || "");
     return Number.isFinite(made) && made <= now - FROM_HOURS * HOUR && made >= now - TO_HOURS * HOUR
       && isTestAddress(user.email) === tests && !isMaster({ email: user.email }) && user.email;

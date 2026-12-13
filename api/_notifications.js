@@ -81,7 +81,7 @@ import { Unacceptable, inLanguage, siteWords, testsAsked } from "./_directory.js
 import { counted, levelName, number, pictureOf, say } from "./_card.js";
 import { blockCounts, blockedHandles, blockedModels, rowsWithout } from "./_blocks.js";
 import { pinnedAmong } from "./_comments.js";
-import { thanksAmong } from "./_remix.js";
+import { thanksAmong } from "./_thanks.js";
 import { compareTimes } from "./_time_order.js";
 
 /// The kinds a pin is told by: a comment on your model, and a mention.

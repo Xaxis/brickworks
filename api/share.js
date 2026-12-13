@@ -4904,8 +4904,8 @@ export async function publishModel(claims, body, request, { test = isTestAccount
     console.error(`share: thanks: ${String(trouble?.message || trouble).slice(0, 120)}`);
     return false;
   }) : false;
-  await forgetPages([PAGE_TAGS.model(id), ...(listed || existing?.listed ? [PAGE_TAGS.gallery] : []),
-    ...(thanked ? [PAGE_TAGS.model(remixedFrom)] : [])]);
+  await forgetPages([PAGE_TAGS.model(id), ...(listed || existing?.listed ? [PAGE_TAGS.gallery] : [])]);
+  if (thanked) await forgetPages([PAGE_TAGS.model(remixedFrom)]);
   // What a remix changed from the version of the model it was copied from,
   // counted once and kept with it (api/_remix.js): begun only once the
   // answer is written (countAfter waits a turn past this code and the
