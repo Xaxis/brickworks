@@ -4,6 +4,11 @@
 // account, and nothing reaches any database.
 //
 //   node tools/web/hostdesk_flow.mjs --out=DIR [--widths=1280,390] [--themes=light,dark]
+//   BW_BYPASS=... node tools/web/hostdesk_flow.mjs --url=<deployment> --out=DIR
+//
+// With --url, the deployment's own pages and scripts, the API still the
+// stand-in's (as ask_flow): the console's code as it shipped, posting nothing
+// to the deployment.
 //
 //   1. The Overview's "Needs you now" says the newcomers' firsts waiting and
 //      leads to People › Firsts; the nav's People counts them.
@@ -36,6 +41,16 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 const web = path.join(root, "web");
 const api = path.join(root, "api");
+const remote = args.url ? String(args.url).replace(/\/+$/, "").replace(/\/app$/, "") : "";
+const base = remote || stand.ORIGIN;
+const bypass = process.env.BW_BYPASS || process.env.VERCEL_BYPASS || "";
+const headers = remote && bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
+let remoteDb = "";
+if (remote) {
+  try {
+    remoteDb = new URL((await (await fetch(`${remote}/api/account`, { headers })).json()).url).origin;
+  } catch { /* the stand-in's own */ }
+}
 const out = path.resolve(String(args.out || "shots/hostdesk"));
 mkdirSync(out, { recursive: true });
 const themes = String(args.themes || "light,dark").split(",");
@@ -53,9 +68,9 @@ const until = (page, test, arg = null, ms = 15000) => page.waitForFunction(test,
 
 async function visit(browser, address, { width, theme, state }) {
   const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, colorScheme: theme,
-    reducedMotion: "reduce", isMobile: width < 600, hasTouch: width < 600 });
-  await stand.serveSite(context, { web, api, state });
-  const kept = stand.signedInStorage();
+    reducedMotion: "reduce", isMobile: width < 600, hasTouch: width < 600, extraHTTPHeaders: headers });
+  await stand.serveSite(context, { web, api, remote, headers, remoteDb, state });
+  const kept = JSON.parse((remoteDb ? (t) => t.split(stand.DB).join(remoteDb) : (t) => t)(JSON.stringify(stand.signedInStorage())));
   await context.addInitScript(([session, access]) => {
     try {
       localStorage.setItem("brickworks.session", session);
@@ -71,7 +86,7 @@ async function visit(browser, address, { width, theme, state }) {
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
-  await page.goto(stand.ORIGIN + address, { waitUntil: "load", timeout: 60000 });
+  await page.goto(base + address, { waitUntil: "load", timeout: 60000 });
   return { context, page, posts, errors };
 }
 
@@ -151,9 +166,10 @@ try {
         "nothing waits: the counts go");
       await page.screenshot({ path: path.join(out, `firsts-answered-${tag}.png`), fullPage: width >= 600 });
       // The reply under Priya's comment on the model's page.
-      if (first) {
+      // The page is the server's, made here over the stand-in's database: on a deployment it is the deployment's own, which has no such model.
+      if (first && !remote) {
         const model = await context.newPage();
-        await model.goto(`${stand.ORIGIN}/m/${stand.MODEL_ID}#comments`, { waitUntil: "load", timeout: 60000 });
+        await model.goto(`${base}/m/${stand.MODEL_ID}#comments`, { waitUntil: "load", timeout: 60000 });
         const under = await until(model, () => [...document.querySelectorAll("li, article, div")].some((el) => /Welcome, Priya! The hinge goes under the wall/.test(el.textContent)
           && el.textContent.length < 600), null, 20000);
         check(under, "the model's page shows Sam's reply under her comment");

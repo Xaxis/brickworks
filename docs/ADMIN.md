@@ -57,6 +57,8 @@ three that stay outside, each with why.
 | An account's lists, comments, photos, challenge entries | each public page | People › the account |
 | How many people blocked an account (never who) | nowhere | People › the account › "Blocked by", read only (`block_count_against`, supabase/block.sql; docs/SOCIAL.md section 9) |
 | Finding anything | each section's own search | Find, in the console's bar: people, models, lists, reports, acts |
+| Answering each newcomer's first public act within a day (hostdesk) | nowhere | People › Firsts: the queue, its clocks, Reply from your own account, Mark answered |
+| A welcome note the day after sign-up (hostdesk) | nowhere | Switches › The welcome note: its words and preview, OFF until you turn it on |
 | Beta, feedback, plans' reading, mail, connector, releases, backend health, the audit | the console (parts A and B) | unchanged |
 | Prices, trials, comps, promotions, refunds, payouts | Admission | **Outside**: real money stays the owner's yes at Admission; Plans reads it and links to each |
 | Secrets' values (keys, signing secrets, CRON_SECRET) | Vercel, Resend, Supabase | **Outside**: never on a page; Switches names them and says where each is changed |
@@ -883,3 +885,53 @@ over it). Before it is applied, a draft to that audience is refused in words
 (`tests/fixtures/weekly/check.mjs`: the draft from a made-up week, then the
 audience, the cron, the desk and the press against the files in a Postgres of
 its own) and `tools/weekly_try.sql` on the project rolled back.
+
+## The host's desk and the welcome note (hostdesk): in the console now
+
+From bench/results/community1-2026-12-12/COMMUNITY.txt items 2 and 6: with a
+handful of sign-ups a week, the cheapest thing that brings a newcomer back is
+a person answering their first post (a reply to a first post raised the
+chance of posting again from 44% to 56%, Joyce & Kraut 2006).
+
+### People › Firsts (`#people/firsts`)
+
+- **What is listed.** Each account's first comment, first Talk post, first
+  published model, first challenge entry and first photo of a build, made in
+  the last 60 days (`supabase/hostdesk.sql` admin_firsts, asked as
+  `GET /api/admin?op=firsts`, `api/_console_firsts.js`). Never your own, the
+  house's or the links' account; ?tests=1 lists the checks' own. Oldest
+  waiting first, then the answered, newest first.
+- **Its clock.** Waiting N hours, green under a day, red and "late" after;
+  once answered, how long it took.
+- **Reply.** The one composer (web/composer.js) opens under it and posts from
+  your own signed-in session through the site's API, as any reply of yours
+  does: a reply under their comment (`?op=reply`), a post in their Talk
+  thread answering theirs (`?op=talk_reply`), a comment on their model or
+  entry, or on the photo's model with their @handle (`?op=comment`). So
+  they hear of it in their Notifications. The console's server never posts.
+- **Answered** is read back, never typed: your reply or comment after it
+  where its maker hears of it. **Mark answered** (`POST ?op=first_mark`,
+  kept in first_marks and the audit) is for one answered elsewhere; **Not
+  answered** takes the mark off.
+- **Where it shows.** The Overview's Needs you now ("2 newcomers' first
+  posts to answer, 1 past a day"), the nav's People count, and the mails
+  of a new sign-up and a first model, whose links now open it
+  (`api/_notify.js`).
+- Before `supabase/hostdesk.sql` is applied the tab says so and the
+  Overview leaves the line out. Proven by `tools/hostdesk_try.sql` on the
+  project rolled back, and `tools/web/hostdesk_flow.mjs` on the stand-in
+  (preview check `hostdesk`).
+
+### Switches › The welcome note
+
+- One plain email from you, by name, the day after someone makes an
+  account: what are they building, just reply. Sent once to each account
+  (welcome_notes, claimed before it is sent), never marketing; replies go
+  to BETA_REPLY_TO.
+- **Built off.** It is real mail to people, so it goes only once you press
+  Turn it on (asked once more), and only with BETA_REPLY_TO set
+  (`site_settings` welcome_note; never set is off). Its words are yours, at
+  most 200 characters (welcome_note_words), with a preview of the mail.
+- The daily cron (`/api/plans/beta-daily`, `api/_welcome.js` sendWelcomes)
+  sends to each account made 20 to 48 hours before; while off it reads one
+  setting and sends nothing. `tests/test_welcome_note.py`.

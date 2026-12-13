@@ -464,6 +464,14 @@ declare -A CMD=(
   # German words at /de/settings; never the browser's own dialog. The
   # deployment's pages and scripts, the API answered here.
   [ask]="tools/web/ask_flow.mjs --url=$P --out=$S/${TAG}_ask"
+  # The host's desk (hostdesk, docs/ADMIN.md § Firsts): /admin › People ›
+  # Firsts with the deployment's pages and scripts, the API the design
+  # stand-in's and its owner the stand-in's Sam (never the owner's own, and
+  # nothing posted to the deployment): the Overview's line, three firsts
+  # oldest waiting first with their clocks, a reply under a comment and in a
+  # Talk thread from the one composer, Mark answered and back, the counts
+  # gone; 1280 and 390, light and dark.
+  [hostdesk]="tools/web/hostdesk_flow.mjs --url=$P --out=$S/${TAG}_hostdesk"
   # The gallery as a person uses it (docs/SOCIAL.md U3): at 390 the first
   # card's picture within 330 px, at 1280 four whole cards; Top, New and
   # Following, Top over this week, a kind and Made; a like from a card;
