@@ -200,7 +200,8 @@ console.log(JSON.stringify({
     assert said["people"].count("<li>") == 2 and 'people-pic none' in said["people"], "a builder with no model known keeps a row"
     assert 'class="post-people">' in said["names"] and "people-pic" not in said["names"], "none known: the rows alone"
     assert '<div class="post-entries none"><span class="state-pic">' in said["none"]
-    assert "No entries yet: yours could be the first." in said["none"]
+    assert "Build one in the studio and enter it: entries show here." in said["none"]
+    assert "No entries" not in said["none"] and "first" not in said["none"], "what to do, never that nobody did (oneroom)"
 
 
 def test_words_typed_never_become_the_page():
@@ -243,3 +244,34 @@ def test_an_open_challenge_is_written_with_its_days_in_french():
     assert '<h3 class="post-title" id="challenge-h" lang="en">Microscale</h3>' in page
     assert '<p id="challenge-brief" lang="en">Small &amp; mighty.</p>' in page
     assert '<p class="note" id="challenge-days">1–30 novembre</p>' in page
+
+
+def test_the_week_s_quick_build_is_at_the_front():
+    """oneroom (community1's item 4): this week's quick build is written into the home's first screen, in the row it
+    shares with the village, its example's picture marked, Start a copy of its template; people's entries counted once
+    there are any, never "0"; a test week, or none, leaves the row empty (it then takes no room)."""
+    week = {"id": 41, "title": "Tiny workshop", "brief": "A workshop on an 8x8 plate.", "ends_on": "2026-12-13",
+            "start": "/app?copy=Templ8x8ab", "page": "/challenge?id=41", "entries": 1, "people": 0,
+            "shown": [{"id": "Exampl8x8a", "name": "Toymaker's bench", "picture": "/m/Exampl8x8a.webp?v=abc", "example": True}]}
+    script = f"""
+import {{ readFileSync }} from "node:fs";
+import {{ filled }} from "./tools/web/home_shelf.mjs";
+const page = readFileSync("web/index.html", "utf8");
+const week = {json.dumps(week)};
+console.log(JSON.stringify({{ led: filled(page, "", [], new Map(), week), test: filled(page, "", [], new Map(), {{ ...week, test: true }}),
+  none: filled(page, "", [], new Map(), null), some: filled(page, "", [], new Map(), {{ ...week, people: 3 }}),
+  de: filled(readFileSync("web/de/index.html", "utf8"), "de", [], new Map(), week) }}));
+"""
+    done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr[-2000:]
+    said = json.loads(done.stdout.strip().splitlines()[-1])
+    row = re.search(r'<div class="wrap wide home-now" id="home-now"><!--week-->(.*?)<!--/week-->', said["led"], re.S)
+    assert row and 'id="home-week"' in row.group(1), "the row is on the first screen, in the band"
+    assert '<a class="cta small" href="/app?copy=Templ8x8ab" id="home-week-start">Start</a>' in row.group(1)
+    assert 'src="/m/Exampl8x8a.webp?v=abc"' in row.group(1) and ">Example</span>" in row.group(1)
+    assert ">Tiny workshop</a>" in row.group(1) and "until 13 December" in row.group(1)
+    assert ">0" not in row.group(1) and "No entries" not in row.group(1) and ">See it</a>" in row.group(1)
+    assert ">3 entries</a>" in said["some"]
+    for k in ("test", "none"):
+        assert "<!--week--><!--/week-->" in said[k], k
+    assert 'id="home-week"' in said["de"]

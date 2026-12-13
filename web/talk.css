@@ -63,6 +63,9 @@
 .talk-stats { display: flex; align-items: center; gap: 14px; color: var(--ink-soft); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
 .talk-stat b { color: var(--ink); font-weight: 650; }
 .talk-activity small { color: var(--ink-faint); }
+/* A list where nobody has replied yet has no replies or views column at all
+   (api/_talk.js counting, oneroom); in one with them a count at none is empty. */
+.talk-table.quiet .talk-replies, .talk-table.quiet .talk-views { display: none; }
 @media (width >= 900px) {
 	.talk-heads {
 		display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px 64px 104px; column-gap: 14px; padding: 8px 16px;
@@ -74,6 +77,8 @@
 	.talk-table.legacy .talk-heads { grid-template-columns: minmax(0, 1fr) 64px 64px 104px; }
 	.talk-stats { display: grid; grid-template-columns: 64px 64px 64px 104px; column-gap: 14px; }
 	.talk-table.legacy .talk-stats { grid-template-columns: 64px 64px 104px; }
+	.talk-table.quiet .talk-heads { grid-template-columns: minmax(0, 1fr) 64px 104px; }
+	.talk-table.quiet .talk-stats { grid-template-columns: 64px 104px; }
 	.talk-stat { text-align: center; }
 	.talk-stat b { display: block; font-size: var(--t-body, 1rem); }
 	.talk-replies small, .talk-views small {
@@ -160,6 +165,7 @@
 .talk-talking b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .talk-talking q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink-soft); }
 .talk-talking small { display: block; color: var(--ink-faint); font-size: var(--t-tiny); }
+.talk-say { color: var(--ink); font-size: var(--t-tiny); font-weight: 600; text-decoration: underline; }
 @media (hover: hover) { .talk-talking a:hover img { transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .talk-talking-pic img { transition: none; } .talk-talking a:hover img { transform: none; } }
 .talk-links { margin: var(--s-4) 0 0; }

@@ -525,7 +525,7 @@ func _village_the_house(guide: FirstBuild, shot: int) -> void:
 		"(i'') Put it in the village on the end card, its one primary")
 	if village == null:
 		return
-	_three_answers(guide)
+	await _three_answers(guide)
 	var placing := Publishing.new()
 	var panel: Control = _main.get("_share_panel")
 	panel.set("shared", placing)
@@ -577,6 +577,58 @@ func _three_answers(guide: FirstBuild) -> void:
 	_check(friend != null and share != null and friend.get_parent() == share.get_parent() and outside.is_empty(),
 		"...and Build it with a friend beside Share it, every answer whole inside the card (cut or outside: %s)"
 		% (", ".join(outside) if not outside.is_empty() else "none"))
+	await _week_line(guide, card)
+
+
+## (oneroom) This week's quick build beside Keep building: none while the
+## studio was told no week (no server here), and once Welcome back's answer
+## names one with a template, "This week: <title> · Start", whole inside the
+## card; put back as it was after, so the rest of the run sees the end as before.
+## The answer is told through a stand-in for the first screen kept out of the
+## tree when the studio has none yet: making the real one put its screen over
+## the studio, and Share's press after this met it (7 FAIL, the first run).
+func _week_line(guide: FirstBuild, card: Control) -> void:
+	var before: bool = guide.controls_by_name().has("first_build_week")
+	var real: Variant = _main.get("_studio_start")
+	var start: Control = real if real is Control else ToldStart.new()
+	if not real is Control:
+		_main.set("_studio_start", start)
+	var kept: Variant = start.get("answer")
+	start.set("answer", {"prompt": {"id": 41, "title": "Tiny workshop", "start": "/app?copy=Templ8x8ab"}})
+	guide.call("_answers", "end")
+	await process_frame
+	await process_frame
+	var week: Button = guide.controls_by_name().get("first_build_week")
+	var whole: bool = week != null and card != null and card.get_global_rect().grow(0.5).encloses(week.get_global_rect()) \
+		and week.size.x + 0.5 >= week.get_theme_font(&"font").get_string_size(week.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			week.get_theme_font_size(&"font_size")).x
+	_check(not before and week != null and week.text == "This week: Tiny workshop · Start" and whole
+		and week.get_parent() == (guide.controls_by_name().get("first_build_keep") as Control).get_parent(),
+		"...and this week's quick build beside Keep building once the studio knows one (none before: %s), whole in the card: \"%s\""
+		% [not before, week.text if week != null else "none"])
+	start.set("answer", kept)
+	if not real is Control:
+		_main.set("_studio_start", null)
+		start.free()
+	guide.call("_answers", "end")
+	# The card fits itself again without the line: Share pressed while it
+	# still moved was let go off the button (7 FAIL on its first runs, none on
+	# pre261). Waited till the card stands still, as a person's eye would.
+	var share: Control = guide.controls_by_name().get("first_build_share")
+	var was := Rect2()
+	var still: int = 0
+	for _n: int in 120:
+		await process_frame
+		var now: Rect2 = share.get_global_rect() if share != null else Rect2()
+		still = still + 1 if now == was else 0
+		was = now
+		if still >= 6:
+			break
+
+
+## What Main.week_now reads of the studio's first screen: its answer alone.
+class ToldStart extends Control:
+	var answer: Dictionary = {}
 
 
 ## (i') --friend (reds10): Build it with a friend pressed at the end: the card
@@ -590,7 +642,7 @@ func _friend_the_house(guide: FirstBuild, shot: int) -> void:
 	_check(friend != null, "(i') Build it with a friend on the end card")
 	if friend == null:
 		return
-	_three_answers(guide)
+	await _three_answers(guide)
 	var together: Node = _main.get("_together")
 	var said: Array[String] = []
 	together.connect("said", func(words: String) -> void: said.append(words))
@@ -675,7 +727,7 @@ func _share_the_house(guide: FirstBuild, store: ModelStore, shot: int) -> void:
 		and share.theme_type_variation != &"PrimaryButton" and not named.has("first_build_skip")
 		and words.contains("link") and words.contains("village"),
 		"(i) the end card offers Put it in the village (the one primary), Share it and Keep building: \"%s\"" % words)
-	_three_answers(guide)
+	await _three_answers(guide)
 	_check(not Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "share_offer"),
 		"...and the first save's offer in the bell waited, the card offering it in place")
 	if share == null:

@@ -23883,3 +23883,36 @@ msgstr "Brickworks n’a pas pu la placer au village pour le moment. Appuyez de 
 
 msgid "Your house is in the village"
 msgstr "Votre maison est au village"
+
+msgid "This week"
+msgstr "Cette semaine"
+
+msgid "This week: %s · Start"
+msgstr "Cette semaine : %s · Commencer"
+
+msgid "Your own copy of this week's quick build's plate: publish it to enter"
+msgstr "Votre copie de la plaque de la construction rapide de la semaine : publiez-la pour participer"
+# A remix's thanks line in the share panel (hostdesk, src/ui/share_panel.gd).
+msgid "Thanks line"
+msgstr "Ligne de remerciement"
+
+msgid "Thanks to its maker for… (optional)"
+msgstr "Merci à son créateur pour… (facultatif)"
+
+msgid "Shown on both pages"
+msgstr "Affiché sur les deux pages"
+
+msgid "Shown on both pages, under this remix's credit and in the original's Remixes, and told to whoever made the original."
+msgstr "Affiché sur les deux pages, sous le crédit de ce remix et dans les remixes de l’original, et signalé à qui a fait l’original."
+
+msgid "Send thanks"
+msgstr "Envoyer le merci"
+
+msgid "Thanks sent: it shows on both pages, and the original's maker hears of it."
+msgstr "Merci envoyé : il s’affiche sur les deux pages, et le créateur de l’original en est averti."
+
+msgid "Sign in to Brickworks to send thanks."
+msgstr "Connectez-vous à Brickworks pour envoyer un merci."
+
+msgid "Brickworks could not send it just now."
+msgstr "Brickworks n’a pas pu l’envoyer pour l’instant."

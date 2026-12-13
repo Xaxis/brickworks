@@ -196,6 +196,9 @@ var _asked_ms: int = -1
 var _end_guide: Button
 var _go_on: Button
 var _keep: Button
+var _week: Button
+## This week's quick build's template the end's line starts ("" for none).
+var _week_template: String = ""
 var _friend: Button
 var _share: Button
 ## The end's one primary, Put it in the village (village), and, once the
@@ -713,6 +716,15 @@ func _ready() -> void:
 	_see_village.theme_type_variation = &"PrimaryButton"
 	_see_village.pressed.connect(_see_it)
 	_callout.answers.add_child(_see_village)
+	# This week's quick build beside Keep building (oneroom, community1's
+	# item 4): "This week: Tiny workshop · Start", a copy of its template, so
+	# a first model leads to the week everybody builds. Only when the studio
+	# was told a week with a template (Main.week_now).
+	_week = _button("This week", "Your own copy of this week's quick build's plate: publish it to enter")
+	_week.name = "first_build_week"
+	_week.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_week.pressed.connect(_start_week)
+	_callout.foot.add_child(_week)
 	# The Save card's one press (uxaudit10 #1): it asked a stranger to find the
 	# 10 px dot on the house's tab, 500 px from the card, and 1 of 17 who put
 	# a part down in 28 days saved. Save here keeps the house as the person's
@@ -980,6 +992,9 @@ func _answers(mode: String) -> void:
 	var see: bool = mode == "village" and village_state == "in"
 	if _see_village.visible != see:
 		_see_village.visible = see
+	var week_shown: bool = mode == "end" and _week_known()
+	if _week.visible != week_shown:
+		_week.visible = week_shown
 	if _save.visible != (mode == "save"):
 		_save.visible = mode == "save"
 	if _back.visible != (mode == "back"):
@@ -996,7 +1011,7 @@ func _answers(mode: String) -> void:
 ## stood there rests on one as the card comes, and its tooltip stood over the
 ## card's corner the moment the end card came (uxaudit12 #10).
 func _hush_tips() -> void:
-	var foot: Array[Button] = [_friend, _share, _village, _see_village, _keep, _save, _back, _end_guide, _go_on]
+	var foot: Array[Button] = [_friend, _share, _village, _see_village, _keep, _week, _save, _back, _end_guide, _go_on]
 	for button: Button in foot:
 		if not button.has_meta(&"tip"):
 			button.set_meta(&"tip", button.tooltip_text)
@@ -1107,6 +1122,34 @@ func _see_it() -> void:
 	if not _answers_settled() or village_said.is_empty():
 		return
 	Outside.open_link(str(village_said.get("page", Deployment.api_base() + "/village?house=%d" % int(village_said.get("plot", 0)))))
+
+## Whether the studio knows this week's quick build with a template
+## (Main.week_now): the end's line then says its name, and keeps its template.
+func _week_known() -> bool:
+	var week: Variant = shell.app.call("week_now") if shell != null and shell.app != null \
+		and shell.app.has_method("week_now") else {}
+	var start: String = str((week as Dictionary).get("start", "")) if week is Dictionary else ""
+	var template: String = start.get_slice("copy=", 1).get_slice("&", 0) if start.contains("copy=") else ""
+	if not SharedModels.is_id(template):
+		_week_template = ""
+		return false
+	_week_template = template
+	# Asked at every turn of the card (_answers): its words set only when
+	# they change, so the card is never laid out again for nothing.
+	var words: String = "This week: %s · Start" % SharedModels.worded(week as Dictionary, "title")
+	if _week.text != words:
+		_week.text = words
+	return true
+
+
+## This week's quick build, at the end: the card put away as done, and a
+## copy of its template opened on the baseplate (Main.start_week).
+func _start_week() -> void:
+	if not _answers_settled() or _week_template.is_empty():
+		return
+	var template: String = _week_template
+	stop("done")
+	shell.app.call("start_week", template)
 
 
 ## Build it with a friend, at the end: the card put away as done, a session
@@ -1320,7 +1363,7 @@ func controls_by_name() -> Dictionary:
 	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
 			["first_build_share", _share], ["first_build_village", _village], ["first_build_see_village", _see_village],
 			["first_build_back", _back], ["first_build_end", _end_guide],
-			["first_build_go_on", _go_on], ["first_build_save", _save]]:
+			["first_build_go_on", _go_on], ["first_build_save", _save], ["first_build_week", _week]]:
 		var button: Button = named[1]
 		# Skip stood down where it cannot keep from the glow is not there.
 		if button.is_visible_in_tree() and (button != _skip or _callout.held_up):

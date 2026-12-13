@@ -20,7 +20,7 @@ ui:the latest in talk on the home page
 
 ## The boards {#boards}
 
-**All boards** is every board together. The boards are:
+**All boards** is every board together, one list. While Talk is small, a board gets its own tab over the list once it holds ten threads; every board is always in **The boards** beside the threads, each a link to its own list. The boards are:
 
 - **Show and tell**: models you built, photos of real builds and work in progress.
 - **Help**: how to build something, the studio, parts and colours.
@@ -28,7 +28,7 @@ ui:the latest in talk on the home page
 - **Challenges**: each month's [challenge](/docs/challenges) has its own thread, started by Brickworks.
 - **News**: what is new on Brickworks. Only Brickworks starts a thread here; anybody can reply.
 
-Each thread's row shows the picture of the model it is about, or its challenge's (its cover or its top entry), else the challenge's month, or its board's icon; who started it; how many replies and views it has; and when the last post came and from whom. A question in Help with a marked answer says **Answered**. On a phone the numbers sit in one line under the title. Beside the threads, **On the models** shows the newest comments under the gallery's models, each with the model's picture. The [home page](/docs/gallery#home) shows the newest threads too, under its row of models, once there are three. **Talk** is in the header beside Gallery and Challenges, in a phone's Menu and in the footer's Community.
+Each thread's row shows the picture of the model it is about, or its challenge's (its cover or its top entry), else the challenge's month, or its board's icon; who started it; how many replies and views it has, once a thread in the list has a reply (until then the list has no replies or views column, and a count shows only once it is one); and when the last post came and from whom. A question in Help with a marked answer says **Answered**. On a phone the numbers sit in one line under the title. Beside the threads, **On the models** shows the newest comments under the gallery's models, each with the model's picture; before anybody has commented, the newest models, each with **Say something about it**. The [home page](/docs/gallery#home) shows the newest threads too, under its row of models, once there are three. **Talk** is in the header beside Gallery and Challenges, in a phone's Menu and in the footer's Community.
 
 ## Sorting and pages {#pages}
 

@@ -102,7 +102,9 @@
 //                            model, image?, cutout?, thumb?, id?, listed?,
 //                            remixed_from?, remixed_from_version?,
 //                            description?, tags?, kind?, licence?, note?,
-//                            tested?, made_with?, made_with_shown?, wip?}.
+//                            tested?, made_with?, made_with_shown?, wip?,
+//                            thanks?}. thanks a remix's one line to the
+//                            original's maker (hostdesk, api/_remix.js)
 //                            tested is what the app found of the model as it
 //                            published it (api/_tested.js); made_with who
 //                            laid its parts, as the app knows it: hand,
@@ -114,6 +116,9 @@
 //   GET  ?op=made&id=X       the owner's own: {made_with, made_with_shown,
 //                            ready}, for its page's More
 //   POST ?op=made&id=X       the owner says whether it is shown: {shown}
+//   POST ?op=thanks          (session) {id, words}: the owner's remix's
+//                            thanks line, written after its link was made;
+//                            no new version (hostdesk)
 //                            With an id, the owner's own link gets its
 //                            next version, and the one before is kept.
 //                            listed puts it in the gallery; remixed_from
@@ -330,7 +335,8 @@ import { afterFields, keyOf, sectionKey } from "./_subfiles.js";
 import { checkTested, markOf, ownerMark, publicMark } from "./_tested.js";
 import { changedOf, changesBetween, lotSaid, readChanges, saidOf } from "./_versions.js";
 // What a remix changed from the model it was copied from (supabase/remix_changes.sql).
-import { changedLineHtml, changesAnswer, countAfter, ownChanges, treeHtml, treeOf, treeWithout } from "./_remix.js";
+import { changedLineHtml, changesAnswer, countAfter, keepThanks, ownChanges, thanksHtml, thanksWords, treeHtml, treeOf, treeWithout }
+  from "./_remix.js";
 import { NOT_YET as WIP_NOT_YET, SHOWN as WIP_SHOWN, finish as finishWip, isWip, postVersion, wipReady } from "./_wip.js";
 import { countSaid, sideSaid, stepCount, stepsSaid } from "./_steps.js";
 // The header's search as it is typed (headsearch).
@@ -368,7 +374,7 @@ import { MADE_WITH, THUMB_WIDTHS, altHtml, basedHtml, cardHtml, counted, keepHtm
   say, themeSaid } from "./_card.js";
 // The kit, made in the card's file: the designer's avatar and the action
 // bar's buttons.
-import { avatarHtml, iconButtonHtml, iconHtml, shareSheetHtml } from "./_card.js";
+import { avatarHtml, iconButtonHtml, iconHtml, pickNoteHtml, shareSheetHtml } from "./_card.js";
 import { panelAttrs, tabsHtml } from "./_tabs.js";
 // Whose picture to show beside their name (supabase/avatars.sql).
 import { withFaces } from "./_faces.js";
@@ -1641,7 +1647,9 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
   // built from with them: in the column, a house that builds from four
   // sets said so in three lines on a phone, and its action bar ended 16 px
   // under a 390 x 844 window's first screen (rel-m325's preview).
-  const lineage = `${fromLine}${changedLine}${altHtml(model.alt)}${basedHtml(model.based || [])}`;
+  // Its maker's thanks to the one it came from, as they wrote it (hostdesk).
+  const thanksLine = parent && model.tree?.thanks ? thanksHtml(model.tree.thanks, creditName(model) || model.author || "") : "";
+  const lineage = `${fromLine}${thanksLine}${changedLine}${altHtml(model.alt)}${basedHtml(model.based || [])}`;
   // What it is, as pills, each said once there is one. Its steps are the
   // ones its step player and booklet number, counted from the file shown;
   // a file that carries none has them worked out as it opens, and they are
@@ -1739,6 +1747,7 @@ ${header}
       <h1 class="obj-title"${model.name.length > 48 ? ` title="${escapeHtml(model.name)}"` : ""}>${escapeHtml(model.name)}</h1>
       ${designerRow(model)}
       ${set ? "" : enteredLine(model, at)}
+      ${set ? "" : pickNoteHtml(model.picked?.note, { className: "pick-note page-note", lead: `${iconHtml("award")}${escapeHtml(say("This week’s pick"))}` })}
       <div class="actions">
         ${set ? `<a class="cta" href="${escapeHtml(viewer)}" title="${asText(say("Opens it in the studio in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
         ${stepsLink(`${at}/library/${id}/steps`)}`
@@ -2943,7 +2952,7 @@ async function read(request, response) {
     // Its clip (unit turntable): the model turning in its link's preview,
     // named only on the newest version's page and while it is of that
     // version; none read is none, and the picture card it always had.
-    const [mark, photos, next, { counted, parts }, lists, based, clip, tree, alts, entered] = await Promise.all([
+    const [mark, photos, next, { counted, parts }, lists, based, clip, tree, alts, entered, picked] = await Promise.all([
       orUnknown("share", markOf(db, id, shown.n)),
       orUnknown("share", photosWhere(`model=eq.${id}`, shownPublicly)), nextOf(origin, id, page, own),
       countedOf(versionFile(id, shown.n, versions[0].n, "mpd")),
@@ -2959,8 +2968,12 @@ async function read(request, response) {
       // The challenge open now that it is entered in (cheers): its entry
       // line, Cheer for its Like, and its sheet's words naming it. None
       // read is none, and the page is as it was.
-      page.library ? null : orUnknown("share", enteredIn(id, tests))]);
+      page.library ? null : orUnknown("share", enteredIn(id, tests)),
+      // The owner's note while it is this week's pick (supabase/pick_notes.sql,
+      // oneroom): none before that file, and the page is as it was.
+      page.library ? null : db("rpc/gallery_pick_note_of", { method: "POST", body: { p_model: id } }).catch(() => null)]);
     page.entered = entered || null;
+    page.picked = picked && typeof picked.note === "string" ? picked : null;
     // What it is based on, under its remix line and in its structured data.
     page.based = based || [];
     page.tree = tree;
@@ -4216,6 +4229,28 @@ async function madeShown(request, response) {
     way: made.way, by: made.by, made_with_shown: kept.made_with_shown === true, ready: kept.ready });
 }
 
+/// POST ?op=thanks {id, words} (session): a remix's thanks line written or
+/// changed after its link was made, by its owner, as the share panel's Send
+/// thanks does (hostdesk, api/_remix.js): said under its credit and in the
+/// original's Remixes, and told to the original's maker with the remix.
+/// No new version: the line is not the model. {id, thanks, kept}; kept false
+/// before supabase/hostdesk.sql.
+async function thanksPut(request, response) {
+  const owner = await signedIn(request);
+  const id = String(request.body?.id || "");
+  if (!ID.test(id)) throw new Refusal("there is no shared model at that link", 404);
+  const row = await ownRow(id);
+  if (!row || !row.published) throw new Refusal("there is no shared model at that link", 404);
+  if (row.owner !== owner) throw new Refusal("that link is somebody else's model", 403);
+  if (!row.remixed_from) throw new Refusal("A thanks line is for a remix: this model was not copied from another.");
+  const thanks = thanksWords(request.body?.words);
+  if (thanks.error) throw new Refusal(thanks.error);
+  if (!thanks.words) throw new Refusal("Say what you thank them for: one line, at most 140 characters.");
+  const kept = await keepThanks(id, thanks.words);
+  if (kept) await forgetPages([PAGE_TAGS.model(id), PAGE_TAGS.model(row.remixed_from)]);
+  return response.status(200).json({ id, thanks: thanks.words, kept });
+}
+
 /// Who modelled it, as the app's Library has it (api/_omr_credit.js), kept
 /// with its row: its card and page say "Modelled by" them, and its licence
 /// words credit them (supabase/modelled_by.sql; changed, once
@@ -4270,7 +4305,7 @@ async function shelves(request, response, origin) {
   const tests = testsAsked(request.query || {});
   const mine = await whoseOwn(request, origin);
   const notYet = (trouble) => (/: 404$/.test(String(trouble?.message || "")) ? null : Promise.reject(trouble));
-  const [pick, small, ready, challenge, kept, week, held] = await Promise.all([
+  const [pick, small, ready, challenge, kept, week, held, noted] = await Promise.all([
     db("rpc/gallery_pick", { method: "POST", body: { tests } }).catch(notYet),
     rankedRows({ most: SIZES.small.most, sort: "top", size: SHELF + 1, ...(tests ? { tests: true } : {}),
       ...(mine?.pool ? { pool: mine.account } : {}) }),
@@ -4285,6 +4320,8 @@ async function shelves(request, response, origin) {
     promptNow(origin, tests).catch(() => null),
     // The house's own builds in the gallery with no PASS FEATURED line (api/_showcase.js).
     heldFromFeaturing(db).catch(() => new Set()),
+    // The owner's note on the pick they chose (supabase/pick_notes.sql; oneroom): none before it.
+    db("rpc/gallery_pick_note_now", { method: "POST", body: {} }).catch(() => null),
   ]);
   // A model that may be put first: shown, and none of the house's own builds
   // without a PASS FEATURED line in the showcase gate (gatefix, 2026-11-30),
@@ -4332,6 +4369,8 @@ async function shelves(request, response, origin) {
     pick: cards.pick ? {
       chosen: thePick.chosen === true, until: thePick.chosen === true ? thePick.until ?? null : null,
       week: weekOf(thePick.week), model: cards.pick, ...(keptPick ? { kept: keptPick.day } : {}),
+      // Two sentences why, the owner's, on the pick they chose: shown on its card (card.js whyPicked).
+      ...(thePick.chosen === true && noted?.model === cards.pick.id && typeof noted.note === "string" ? { note: noted.note } : {}),
     } : null,
     // Today's featured model and today's set from the LDraw library, as the
     // cron kept them (api/_featured.js): what people did, and which theme.
@@ -4669,6 +4708,10 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // would sit on the other's page. A link the model already had stays.
   if (parent && parent.id !== existing?.remixed_from) refuseFor(await standingBetween(owner, parent.owner), "remix");
   const remixedFrom = parent?.id ?? existing?.remixed_from ?? null;
+  // Its thanks line (hostdesk, api/_remix.js): one line its maker wrote, for a remix alone.
+  const thanks = thanksWords(body.thanks);
+  if (thanks.error) throw new Refusal(thanks.error);
+  if (thanks.words && !remixedFrom) throw new Refusal("A thanks line is for a remix: this model was not copied from another.");
   const description = about.description !== undefined ? about.description : existing?.description ?? null;
   const tags = about.tags !== undefined ? about.tags : existing?.tags ?? [];
   const kind = about.kind !== undefined ? about.kind : existing?.kind ?? null;
@@ -4878,7 +4921,13 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // Its page as the CDN kept it gone, once everything of this version is
   // written: the new version, or its leaving the gallery, shows at the next
   // visit; and the gallery's lists, where it came into them or left them.
+  // The remix's thanks line, kept before the pages are made again, so its page and the original's say it.
+  const thanked = remixedFrom && thanks.words ? await keepThanks(id, thanks.words).catch((trouble) => {
+    console.error(`share: thanks: ${String(trouble?.message || trouble).slice(0, 120)}`);
+    return false;
+  }) : false;
   await forgetPages([PAGE_TAGS.model(id), ...(listed || existing?.listed ? [PAGE_TAGS.gallery] : [])]);
+  if (thanked) await forgetPages([PAGE_TAGS.model(remixedFrom)]);
   // What a remix changed from the version of the model it was copied from,
   // counted once and kept with it (api/_remix.js): begun only once the
   // answer is written (countAfter waits a turn past this code and the
@@ -4892,6 +4941,7 @@ export async function publishModel(claims, body, request, { test = isTestAccount
     id, name, author, parts, bytes, published: true, updated: Boolean(existing),
     wip, finished, talk,
     listed, remixed_from: remixedFrom, remixed_from_version: remixedFromVersion, gallery: `${origin}/gallery`,
+    ...(thanked ? { thanks: thanks.words } : {}),
     description, tags, kind, licence, steps, own_steps: ownSteps, technic,
     version: n, note, changes: readChanges(changes), said: saidOf(n, changes), first_changed: first,
     version_url: `${origin}/m/${id}/v/${n}`, tested: kept, moves: movesKept.moves, motions: movesKept.motions,
@@ -5534,6 +5584,7 @@ async function handler(request, response) {
     if (op === "bases") return await basesPut(request, response);
     if (op === "clip") return await clipPut(request, response);
     if (op === "made") return await madeShown(request, response);
+    if (op === "thanks") return await thanksPut(request, response);
     if (op === "unlisted") return await publishUnlisted(request, response);
     if (op === "adopt") return await adoptUnlisted(request, response);
     if (op === "") return await publish(request, response);
