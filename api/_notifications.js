@@ -607,14 +607,15 @@ export async function studioStart(request, response, { origin }) {
   // Asked side by side, as the studio waits on it: the list, the week's
   // build and who they blocked at once, then which comments are on a part
   // and which models of the blocked to leave out at once.
-  const [page, week, handles] = await Promise.all([
+  const [page, week, handles, village] = await Promise.all([
     call("notification_list", { viewer: asker, mark: false }, () => ({ missing: true })),
     orUnknown("prompts", promptNow(origin, tests)),
     blockedHandles(asker),
+    houseOf(asker),
   ]);
   const listed = page && page.missing ? await listBefore(asker, false) : page;
   const prompt = week || null;
-  if (!listed) return response.status(200).json({ ready: false, came: [], prompt });
+  if (!listed) return response.status(200).json({ ready: false, came: [], prompt, village });
   const rows = (listed.rows || []).filter((row) => CAME.has(row?.kind) && ID.test(String(row?.on || "")))
     .slice(0, CAME_MOST * 3);
   const [gone] = await Promise.all([
@@ -634,7 +635,31 @@ export async function studioStart(request, response, { origin }) {
           comment: number ? Number(number[1]) : 0, pinned: said.pinned === true };
       });
   });
-  return response.status(200).json(await withFaces({ ready: true, came, prompt }));
+  return response.status(200).json(await withFaces({ ready: true, came, prompt, village }));
+}
+
+/// The asker's house in the village (api/_village.js), for the head of
+/// Welcome back's What came back (uxaudit13 #4: the return said nothing of
+/// it): {plot, founder (their founding builder number, or null), neighbours
+/// (the houses placed after theirs, in their village), page (its street,
+/// their house ringed)}, or null for none, a house taken down, or a site
+/// with no village yet. Never a failure of the first screen.
+async function houseOf(asker) {
+  try {
+    const rows = await db(`village_houses?account=eq.${asker}&select=plot,test,placed_at,hidden_by,reports(resolution)`);
+    const house = rows?.[0];
+    if (!house || (house.hidden_by !== null && house.reports?.resolution !== "dismissed")) return null;
+    const test = house.test === true;
+    const [founders, later] = await Promise.all([
+      db(`founders?account=eq.${asker}&select=no`).catch(() => []),
+      db(`village_houses?test=is.${test}&placed_at=gt.${encodeURIComponent(house.placed_at)}&select=plot`).catch(() => []),
+    ]);
+    const plot = Number(house.plot) || 0;
+    return { plot, founder: Number(founders?.[0]?.no) || null, neighbours: (later || []).length,
+      page: `/village?house=${plot}${test ? "&tests=1" : ""}` };
+  } catch {
+    return null;
+  }
 }
 
 /// The most links a signed-out studio asks the counts of.

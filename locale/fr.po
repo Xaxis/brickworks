@@ -23946,3 +23946,21 @@ msgstr "Votre maison est la n° %d du village."
 
 msgid "See it from the bell."
 msgstr "Retrouvez-la depuis la cloche."
+
+msgid "%s, my entry"
+msgstr "%s, ma participation"
+
+msgid "Your house is no. %d in the village"
+msgstr "Votre maison est la n° %d du village"
+
+msgid "Founding builder no. %d"
+msgstr "Bâtisseur fondateur n° %d"
+
+msgid "One builder has moved in since"
+msgstr "Un bâtisseur s’est installé depuis"
+
+msgid "%d builders have moved in since"
+msgstr "%d bâtisseurs se sont installés depuis"
+
+msgid "See the street"
+msgstr "Voir la rue"
