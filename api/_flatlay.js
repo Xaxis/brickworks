@@ -267,6 +267,7 @@ export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT
   let marked = null;
   if (mark) {
     let [a0, a1, b0, b1] = [Infinity, -Infinity, Infinity, -Infinity];
+    const corners = [];
     for (const lx of [mark.x0, mark.x1]) {
       for (const ly of [mark.y0, mark.y1]) {
         for (const lz of [mark.z0, mark.z1]) {
@@ -275,10 +276,13 @@ export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT
           const sx = cx + (w[0] * RIGHT[0] + w[1] * RIGHT[1] + w[2] * RIGHT[2]) * scale;
           const sy = cy - (w[0] * UP[0] + w[1] * UP[1] + w[2] * UP[2]) * scale;
           a0 = Math.min(a0, sx); a1 = Math.max(a1, sx); b0 = Math.min(b0, sy); b1 = Math.max(b1, sy);
+          corners.push([sx / OVER, sy / OVER]);
         }
       }
     }
-    marked = { x0: a0 / OVER, x1: a1 / OVER, y0: b0 / OVER, y1: b1 / OVER };
+    // Its eight corners on the picture too, x0 y0 z0 first and z, then y,
+    // then x, turning fastest (the village marks a waiting plot out by them).
+    marked = { x0: a0 / OVER, x1: a1 / OVER, y0: b0 / OVER, y1: b1 / OVER, corners };
   }
   parts.forEach((part, which) => {
     const own = rgbOf(part.hex);

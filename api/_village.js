@@ -27,8 +27,11 @@
 //
 // Laid out as plots in rows of COLS along a road, each plot a 16 x 16
 // baseplate with its house standing in the middle and a plate of road in
-// front of it, so the street grows a plot at a time: each house is its own
-// sub-model, credited to its maker
+// front of it, so the street grows a plot at a time. The street is never an
+// empty room (villageseed, community1's COMMUNITY.txt): it is drawn at
+// least a row long, and always through the next plot, which waits for the
+// next house marked out in white ("Plot no. N is waiting for your house").
+// Each house is its own sub-model, credited to its maker
 // in the file, as the quick build's stack credits its entries
 // (api/_prompts.js stackText). A house wider than MOST_ACROSS or taller
 // than MOST_TALL is refused with why: the plot is the rule, and the rule
@@ -46,7 +49,7 @@ import { sectionsOf } from "./_prompts.js";
 import {
   SITE_LANGS, STYLES, TESTS_CACHE, asText, escapeHtml, inLanguage, sayHtml, siteChrome, siteWords, testsAsked, wordsScript,
 } from "./_directory.js";
-import { say } from "./_card.js";
+import { HOUSE_HANDLE, say } from "./_card.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 const n = (value) => Number(value) || 0;
@@ -81,6 +84,21 @@ export function plotAt(plot) {
   const k = Math.max(0, n(plot) - 1);
   return { x: (k % COLS) * PLOT, z: Math.floor(k / COLS) * (PLOT + ROAD) };
 }
+
+/// The last plot the street is drawn through when [next] is the plot the
+/// next house gets: a whole row while it is short, and always the next.
+export const streetEnd = (next) => Math.max(COLS, n(next) || 1);
+
+/// The LDraw box a waiting plot ([at], plotAt's) is marked out by
+/// (markOut): its ground at its studs' tops, two studs in from its edge.
+export const waitingBox = (at) => ({ x0: at.x - PLOT / 2 + 40, x1: at.x + PLOT / 2 - 40,
+  z0: at.z - PLOT / 2 + 40, z1: at.z + PLOT / 2 - 40, y0: -4, y1: -4 });
+
+/// Whether [one] (villageHouses') is the house's own (the site's account,
+/// handle brickworks: web/card.js HOUSE_HANDLE): plot no. 1, put there
+/// first so the village never opens empty (villageseed). It is credited to
+/// Brickworks, never counted among the builders who have moved in.
+export const isHouses = (one) => String(one?.handle || one?.by?.handle || "") === HOUSE_HANDLE;
 
 /// Whether [part] (a name of the parts table) is ground a model stands on
 /// (a baseplate): left out of a house, which stands on its plot's own.
@@ -148,9 +166,11 @@ function moved(lines, renamed) {
 /// The village's file: [houses] ([{plot, model, name, by, text, box}], box
 /// houseBox's of its text) each a sub-model of its own on its plot, its
 /// ground left out, standing in the middle of the plot's baseplate, with a
-/// road in front of every row. {text, plots: [{plot, x, z, top}]}, top the
-/// LDraw y of the house's highest point as placed. Pure.
-export function villageText(houses, origin = "https://brickworks.diy", given = partsTable()) {
+/// road in front of every row; and [through], the plots up to it with no
+/// house laid as ground waiting (streetEnd's). {text, plots: [{plot, x, z,
+/// top}], waiting: [{plot, x, z}]}, top the LDraw y of the house's highest
+/// point as placed. Pure.
+export function villageText(houses, origin = "https://brickworks.diy", given = partsTable(), { through = 0 } = {}) {
   const main = "brickworks-village.ldr";
   const credits = houses.map((one) => `House no. ${one.plot}: ${one.name || "a house"} by ${one.by || "a builder"}, ${origin}/m/${one.model}`);
   const head = [`0 FILE ${main}`, "0 The Brickworks village", `0 Name: ${main}`, "0 Author: The builders of Brickworks",
@@ -158,11 +178,20 @@ export function villageText(houses, origin = "https://brickworks.diy", given = p
   const body = [];
   const files = [];
   const plots = [];
+  // Its ground, and the road in front of it: the street grows a plot at a time.
+  const lay = (at) => body.push(`1 ${GRASS} ${at.x} 0 ${at.z} 1 0 0 0 1 0 0 0 1 ${PLATE_16}`,
+    `1 ${STREET} ${at.x} 0 ${at.z + PLOT / 2 + ROAD / 2} 1 0 0 0 1 0 0 0 1 ${ROAD_PLATE}`);
+  const built = new Set(houses.map((one) => n(one.plot)));
+  const waiting = [];
+  for (let plot = 1; plot <= n(through); plot += 1) {
+    if (built.has(plot)) continue;
+    const at = plotAt(plot);
+    lay(at);
+    waiting.push({ plot, x: at.x, z: at.z });
+  }
   for (const one of houses) {
     const at = plotAt(one.plot);
-    // Its ground, and the road in front of it: the street grows a plot at a time.
-    body.push(`1 ${GRASS} ${at.x} 0 ${at.z} 1 0 0 0 1 0 0 0 1 ${PLATE_16}`,
-      `1 ${STREET} ${at.x} 0 ${at.z + PLOT / 2 + ROAD / 2} 1 0 0 0 1 0 0 0 1 ${ROAD_PLATE}`);
+    lay(at);
     const sections = sectionsOf(one.text || "");
     if (!sections.length || !one.box) continue;
     const prefix = `h${String(one.plot).padStart(3, "0")}-`;
@@ -189,7 +218,7 @@ export function villageText(houses, origin = "https://brickworks.diy", given = p
       files.push(`0 FILE ${section.file}`, ...(k === 0 ? lines.filter((line) => !ground(line)) : lines), "0 NOFILE");
     });
   }
-  return { text: `${[...head, ...body, "0 NOFILE", ...files].join("\n")}\n`, plots };
+  return { text: `${[...head, ...body, "0 NOFILE", ...files].join("\n")}\n`, plots, waiting };
 }
 
 /// The LDraw box the picture rings for a house as [placed] by villageText
@@ -201,20 +230,28 @@ export const plotBox = (placed) => ({ x0: placed.x - placed.across / 2 - 40, x1:
 // ---------------------------------------------------------------------------
 // What the database holds.
 
-/// The houses shown in [tests]'s village, by plot: each {plot, model, at,
-/// account, name (the model's), by (the maker's shown name, or null),
-/// handle, founder, thumb, version}. A house is shown while its model is
-/// published and not barred, and no open report hides it. Empty before
-/// village.sql.
+/// The houses shown in [tests]'s village, by plot: {houses, next}, each
+/// house {plot, model, at, account, name (the model's), by (the maker's
+/// shown name, or null), handle, founder, thumb, version}, and [next] the
+/// plot the next house gets (one past the highest given, shown or hidden,
+/// as supabase/village.sql village_place gives it). A house is shown while
+/// its model is published and not barred, and no open report hides it.
+/// None, and plot 1 next, before village.sql.
 export async function villageHouses(tests) {
   let rows;
   try {
     rows = await db(`village_houses?test=is.${tests === true}&select=plot,model,account,placed_at,hidden_by,reports(resolution)`
       + "&order=plot.asc&limit=500");
   } catch (trouble) {
-    if (missing(trouble) || /: 400$/.test(String(trouble?.message || ""))) return [];
+    if (missing(trouble) || /: 400$/.test(String(trouble?.message || ""))) return { houses: [], next: 1 };
     throw trouble;
   }
+  const next = rows.reduce((most, row) => Math.max(most, n(row.plot)), 0) + 1;
+  return { houses: await shownHouses(rows), next };
+}
+
+/// The houses of [rows] (village_houses') that are shown, as villageHouses says them.
+async function shownHouses(rows) {
   const shown = rows.filter((row) => ID.test(String(row.model)) && (row.hidden_by === null || row.reports?.resolution === "dismissed"));
   if (!shown.length) return [];
   const ids = [...new Set(shown.map((row) => row.model))];
@@ -350,13 +387,15 @@ export async function villageMine(request, response, { claims }) {
 export const houseSaid = (one) => ({ plot: one.plot, model: one.model, name: one.name, at: one.at,
   by: one.by && one.handle ? { name: one.by, handle: one.handle } : null, founder: one.founder, thumb: one.thumb });
 
-/// GET ?op=village: {count, houses (newest first, NEWEST of them), founders}.
+/// GET ?op=village: {count (the builders who have a house: the house's own
+/// not counted), houses (newest first, NEWEST of them), founders}.
 export async function villageList(request, response) {
   const tests = testsAsked(request.query || {});
-  const [houses, founders] = await Promise.all([villageHouses(tests), foundersShown(tests)]);
+  const [{ houses }, founders] = await Promise.all([villageHouses(tests), foundersShown(tests)]);
   const newest = [...houses].sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)).slice(0, NEWEST);
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : KEPT);
-  return response.status(200).json({ count: houses.length, houses: newest.map(houseSaid), founders: founders.count });
+  return response.status(200).json({ count: houses.filter((one) => !isHouses(one)).length, houses: newest.map(houseSaid),
+    founders: founders.count });
 }
 
 /// Each house of [houses] with its file's text and box, read from the
@@ -375,10 +414,11 @@ async function withTexts(houses, getFile) {
   return out;
 }
 
-/// The village's file as it is now, for [tests]: villageText's answer.
+/// The village's file as it is now, for [tests]: villageText's answer, its
+/// street through the next plot (streetEnd), with [next].
 async function villageNow(tests, origin, getFile) {
-  const houses = await withTexts(await villageHouses(tests), getFile);
-  return villageText(houses, origin);
+  const { houses, next } = await villageHouses(tests);
+  return { ...villageText(await withTexts(houses, getFile), origin, partsTable(), { through: streetEnd(next) }), next };
 }
 
 /// /village/scene.json: the village packed for the 3D view.
@@ -426,12 +466,60 @@ export function ring(picture, box) {
   paint(255, 207, 26, thick / 2);
 }
 
+/// A plot marked out on the ground, drawn into [picture] ({width, height,
+/// data} RGBA) round [corners] (four points on the picture, in order round
+/// it): a dashed line in white over a dark edge, as a lot waiting to be
+/// built on is marked, and as the home's row draws its empty plots
+/// (web/index.html .village-strip .plot, dashed). A house asked for is
+/// ringed whole in the site's yellow (ring); a plot waiting is never.
+export function markOut(picture, corners) {
+  const { width, height, data } = picture;
+  const thick = Math.max(3, Math.round(Math.min(width, height) / 160));
+  const dash = thick * 3.2;
+  // Each side with how far round the outline it starts, so the dashes run on round its corners.
+  const sides = [];
+  let round = 0;
+  corners.forEach((from, k) => {
+    const to = corners[(k + 1) % corners.length];
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    sides.push({ from, to, long, start: round });
+    round += long;
+  });
+  const paint = (r, g, b, outer) => {
+    for (const { from, to, long, start } of sides) {
+      if (long < 1) continue;
+      const [ux, uy] = [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
+      for (let y = Math.max(0, Math.floor(Math.min(from[1], to[1]) - outer - 1)); y <= Math.min(height - 1, Math.ceil(Math.max(from[1], to[1]) + outer + 1)); y += 1) {
+        for (let x = Math.max(0, Math.floor(Math.min(from[0], to[0]) - outer - 1)); x <= Math.min(width - 1, Math.ceil(Math.max(from[0], to[0]) + outer + 1)); x += 1) {
+          const along = Math.max(0, Math.min(long, (x - from[0]) * ux + (y - from[1]) * uy));
+          if (Math.floor((start + along) / dash) % 2) continue;
+          const d = Math.hypot(x - (from[0] + ux * along), y - (from[1] + uy * along));
+          const cover = Math.max(0, Math.min(1, outer + 0.5 - d));
+          if (cover <= 0) continue;
+          const at = (y * width + x) * 4;
+          data[at] = Math.round(data[at] * (1 - cover) + r * cover);
+          data[at + 1] = Math.round(data[at + 1] * (1 - cover) + g * cover);
+          data[at + 2] = Math.round(data[at + 2] * (1 - cover) + b * cover);
+        }
+      }
+    }
+  };
+  paint(30, 32, 38, thick / 2 + 1.5);
+  paint(255, 255, 255, thick / 2);
+}
+
+/// The ground corners of a box drawModel marked ([marked].corners, its
+/// eight in x, y, z order), in order round it at its top: markOut's.
+export const groundOf = (marked) => [0, 4, 5, 1].map((k) => marked.corners[k]);
+
 /// /village.png and /village/N.png: the village's picture, N's house ringed
-/// (the share card of /village?house=N). 404 for a plot with no house shown.
+/// (the share card of /village?house=N), else the next plot marked out as
+/// waiting (markOut): never an empty picture, nor none, with no house yet.
+/// 404 for a plot with no house shown.
 export async function villagePicture(request, response, { origin, getFile, storeBytes, storeRoot, drawModel, pngOf, paletteOf }) {
   const tests = testsAsked(request.query || {});
   const asked = n(request.query?.house);
-  const { text, plots } = await villageNow(tests, origin, getFile);
+  const { text, plots, waiting, next } = await villageNow(tests, origin, getFile);
   const placedHouse = asked ? plots.find((one) => one.plot === asked) : null;
   if (asked && !placedHouse) return response.status(404).setHeader("Cache-Control", NO_STORE).json({ error: "There is no house on that plot." });
   const table = partsTable();
@@ -446,8 +534,10 @@ export async function villagePicture(request, response, { origin, getFile, store
     one.bytes = meshes.get(one.mesh);
   }
   if (!placed.some((one) => one.bytes)) return response.status(503).setHeader("Cache-Control", NO_STORE).json({ error: "This site cannot draw the village just now." });
-  const picture = drawModel(placed, paletteOf(table), { mark: placedHouse ? plotBox(placedHouse) : null });
+  const plotNext = asked ? null : waiting.find((one) => one.plot === next);
+  const picture = drawModel(placed, paletteOf(table), { mark: placedHouse ? plotBox(placedHouse) : plotNext ? waitingBox(plotNext) : null });
   if (placedHouse && picture.marked) ring(picture, picture.marked);
+  if (plotNext && picture.marked) markOut(picture, groundOf(picture.marked));
   response.setHeader("Content-Type", "image/png");
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : KEPT);
   response.setHeader("X-Content-Type-Options", "nosniff");
@@ -486,18 +576,25 @@ ${founderChipHtml(one.founder)}
 }
 
 /// The page's main: [houses] by plot, [founders] {count, wall}, the
-/// [house] asked for (a plot number, or 0). Pure.
-export function villageMainHtml({ houses, founders, house = 0, tests = false, lang = "en" }) {
+/// [house] asked for (a plot number, or 0), and [next], the plot the next
+/// house gets. Never an empty room (villageseed): the street's picture is
+/// there with no house yet, its next plot marked out, and says so. Pure.
+export function villageMainHtml({ houses, founders, house = 0, tests = false, lang = "en", next = 1 }) {
   const at = lang === "en" ? "" : `/${lang}`;
   const q = tests ? "?tests=1" : "";
   const asked = house ? houses.find((one) => one.plot === house) : null;
   const newestAt = houses.reduce((most, one) => Math.max(most, Date.parse(one.at) || 0), 0);
-  const picture = asked ? `/village/${asked.plot}.png${q}` : houses.length ? `/village.png${q}` : "";
-  const lede = houses.length > 1 ? say("Every house here is someone's first build. {n} builders have moved in.", { n: houses.length })
-    : houses.length ? say("Every house here is someone's first build. One builder has moved in so far: yours could be next door.")
-      : say("Every house here is someone's first build. Build yours in two minutes and it moves in on the next plot.");
+  const picture = asked ? `/village/${asked.plot}.png${q}` : `/village.png${q}`;
+  // The house's own is not a builder moving in.
+  const builders = houses.filter((one) => !isHouses(one)).length;
+  const lede = builders > 1 ? say("Every house here is someone's first build. {n} builders have moved in.", { n: builders })
+    : builders ? say("Every house here is someone's first build. One builder has moved in so far: yours could be next door.")
+      : houses.length ? say("Brickworks built the first house, the one the guide teaches. Every house after it is someone's first build: yours moves in next door.")
+        : say("Every house here is someone's first build. Build yours in two minutes and it moves in on the next plot.");
   const ringed = asked ? `<p class="village-ringed" role="status">${asText(say("House no. {n} is ringed: {name}", {
-    n: asked.plot, name: asked.by ? say("{who}'s {house}", { who: asked.by, house: asked.name || say("house") }) : asked.name || say("a builder's house") }))}</p>` : "";
+    n: asked.plot, name: asked.by ? say("{house}, by {who}", { who: asked.by, house: asked.name || say("A house") }) : asked.name || say("a builder's house") }))}</p>`
+    : `<p class="village-waiting"><span class="village-lot" aria-hidden="true"></span><span>${asText(say("Plot no. {n} is waiting for your house.",
+      { n: Math.max(1, n(next)) }))} <a href="${at}/app?tour">${asText(say("Build your house"))}</a></span></p>`;
   const wall = founders.wall.length
     ? `<ol class="founders-wall">${founders.wall.map((one) => `<li><a href="${at}/u/${escapeHtml(one.handle)}"><span class="founder-no">${
       asText(say("no. {n}", { n: one.no }))}</span> ${asText(one.name)}</a></li>`).join("")}</ol>` : "";
@@ -518,12 +615,12 @@ export function villageMainHtml({ houses, founders, house = 0, tests = false, la
 </div>
 <p class="note">${asText(say("Two minutes, no account to start. The guide's last card puts your house on the next plot, with your name on it."))}</p>
 </header>
-${picture ? `<figure class="village-view">
+<figure class="village-view">
 <a class="big" href="${at}/app?tour" data-scene="/village/scene.json${q}" aria-label="${escapeHtml(say("View {name} in 3D", { name: say("The Brickworks village") }))}">
 <img src="${escapeHtml(picture)}" alt="${escapeHtml(asked ? say("The Brickworks village, house no. {n} ringed", { n: asked.plot }) : say("The Brickworks village"))}" width="1200" height="630" decoding="async" fetchpriority="high">
 </a>
 ${ringed}
-</figure>` : ""}
+</figure>
 ${houses.length ? `<section class="village-houses" aria-labelledby="houses-h">
 <h2 id="houses-h">${asText(say("The houses"))}</h2>
 <ol class="houses">${[...houses].reverse().map((one) => houseCardHtml(one, { lit: asked?.plot === one.plot,
@@ -562,7 +659,7 @@ export async function villagePage(request, response, { origin, storeRoot }) {
   const lang = langOf(query);
   const words = lang === "en" ? null : siteWords(lang);
   const house = /^[1-9][0-9]{0,5}$/.test(String(query.house || "")) ? Number(query.house) : 0;
-  const [houses, founders] = await Promise.all([villageHouses(tests), foundersShown(tests)]);
+  const [{ houses, next }, founders] = await Promise.all([villageHouses(tests), foundersShown(tests)]);
   const asked = house ? houses.find((one) => one.plot === house) : null;
   const html = inLanguage(lang, words, () => {
     const title = asked ? say("House no. {n} in the Brickworks village", { n: asked.plot }) : say("The Brickworks village");
@@ -573,7 +670,8 @@ export async function villagePage(request, response, { origin, storeRoot }) {
     const path = `/village${asked ? `?house=${asked.plot}` : ""}`;
     const copy = (code) => `${origin}${["en", "x-default"].includes(code) ? "" : `/${code}`}${path}`;
     const url = copy(lang);
-    const image = asked ? `${origin}/village/${asked.plot}.png` : houses.length ? `${origin}/village.png` : `${origin}/share.png`;
+    // The street as its card too, houses or none: its next plot marked out.
+    const image = asked ? `${origin}/village/${asked.plot}.png` : `${origin}/village.png`;
     const { header, footer, head } = siteChrome(lang);
     const alternates = ["en", ...SITE_LANGS, "x-default"].map((code) =>
       `<link rel="alternate" hreflang="${code}" href="${escapeHtml(copy(code))}">`).join("\n");
@@ -612,7 +710,7 @@ ${words ? wordsScript(lang) : ""}${head}
 <a class="skip" href="#main">${asText(say("Skip to content"))}</a>
 ${header}
 <main id="main">
-${villageMainHtml({ houses, founders, house: asked ? asked.plot : 0, tests, lang })}
+${villageMainHtml({ houses, founders, house: asked ? asked.plot : 0, tests, lang, next })}
 </main>
 ${footer}
 </body>

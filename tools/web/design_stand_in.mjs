@@ -1002,14 +1002,33 @@ export const VILLAGE_HOUSES = [
   { id: "VillHouse4", owner: MIKA, roof: 2, at: "2026-12-11T18:45:00Z", founder: null },
   { id: "VillHouse5", owner: PRIYA, roof: 25, at: "2026-12-12T08:20:00Z", founder: null },
 ];
-let villaged = false;
-export function useVillage() {
-  if (villaged) return;
-  villaged = true;
+// The house's own first house (villageseed): plot no. 1, put there by the
+// site's account before anyone moved in, so the village never opens empty.
+export const HOUSES_FIRST = { id: "VillHouse0", owner: HOUSE, roof: 4, at: "2026-12-07T09:00:00Z" };
+const housesModel = () => {
+  if (modelOf(HOUSES_FIRST.id)) return;
+  MODELS.push(model({ id: HOUSES_FIRST.id, owner: HOUSE, name: "The first house", author: "Brickworks", parts: 8, steps: 8,
+    listed: false, listed_at: null, updated_at: HOUSES_FIRST.at, created_at: HOUSES_FIRST.at }));
+  FILES.set(HOUSES_FIRST.id, HOUSE_TEXT(HOUSES_FIRST.roof));
+};
+/// The village a flow asks for: "street" (the five houses above), "house"
+/// (only the house's own on plot no. 1) or "empty" (nobody yet: the street
+/// still drawn, its first plot waiting). Asked again, the village is that one.
+export function useVillage(mode = "street") {
+  VILLAGE.length = 0;
+  FOUNDERS_ROWS.length = 0;
+  if (mode === "house") {
+    housesModel();
+    VILLAGE.push({ id: 1, plot: 1, account: HOUSE, model: HOUSES_FIRST.id, test: false, placed_at: HOUSES_FIRST.at, hidden_by: null });
+    return;
+  }
+  if (mode !== "street") return;
   VILLAGE_HOUSES.forEach((one, k) => {
-    MODELS.push(model({ id: one.id, owner: one.owner, name: "My first house", author: null, parts: 8, steps: 8,
-      listed: false, listed_at: null, updated_at: one.at, created_at: one.at }));
-    FILES.set(one.id, HOUSE_TEXT(one.roof));
+    if (!modelOf(one.id)) {
+      MODELS.push(model({ id: one.id, owner: one.owner, name: "My first house", author: null, parts: 8, steps: 8,
+        listed: false, listed_at: null, updated_at: one.at, created_at: one.at }));
+      FILES.set(one.id, HOUSE_TEXT(one.roof));
+    }
     VILLAGE.push({ id: k + 1, plot: k + 1, account: one.owner, model: one.id, test: false, placed_at: one.at, hidden_by: null });
     if (one.founder) FOUNDERS_ROWS.push({ account: one.owner, no: one.founder, act: "house", test: false, earned_at: one.at });
   });
@@ -1025,7 +1044,8 @@ function villageSaid() {
     return { plot: row.plot, model: row.model, name: modelOf(row.model).name, at: row.placed_at,
       by: who ? { name: who.name, handle: who.handle } : null, founder: no, thumb: `/m/${row.model}.webp?v=1` };
   }).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  return { count: shown.length, houses: houses.slice(0, 8), founders: FOUNDERS_ROWS.length };
+  // The builders who have a house: the house's own not counted (villageseed).
+  return { count: houses.filter((one) => one.by?.handle !== "brickworks").length, houses: houses.slice(0, 8), founders: FOUNDERS_ROWS.length };
 }
 
 // What the watchtower is based on (supabase/model_bases.sql): a set built
