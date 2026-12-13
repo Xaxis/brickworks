@@ -981,7 +981,7 @@ const HOLD_NAME_S := 0.5
 ## end, "…2×4×1.333 with Curve…" (uxaudit6 item 2).
 static func fit_name(said: String, width: float, font: Font, font_size: int, lines: int) -> String:
 	return PartWords.cut(said, func(words: String) -> bool:
-		return _lines_of(words, width, font, font_size) <= lines)
+		return _lines_of(words, width, font, font_size) <= lines, true)
 
 
 static func _lines_of(words: String, width: float, font: Font, font_size: int) -> int:

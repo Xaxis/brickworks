@@ -446,8 +446,10 @@ const WITH_WORDS: Array[String] = ["with", "mit", "avec", "con"]
 ## is its kind and size, then what sets it apart, so a row cut at its end
 ## ("Brick 1×1 …", "Glass for …") lost the very words that tell one part from
 ## the next (the lead, 12-09, the corner shop's Model tab). The whole name is
-## the row's tooltip.
-static func cut(name: String, fits: Callable) -> String:
+## the row's tooltip. [param kind_first], for the parts bin, which a builder
+## scans by kind: the kind and size kept before the end, as long as anything
+## keeping them fits (uxaudit14 #9).
+static func cut(name: String, fits: Callable, kind_first: bool = false) -> String:
 	if bool(fits.call(name)):
 		return name
 	var words: PackedStringArray = name.split(" ", false)
@@ -485,18 +487,30 @@ static func cut(name: String, fits: Callable) -> String:
 	var size_at: int = _size_end(short)
 	var tried: Array[String] = []
 	if size_at >= 0:
-		# The kind and size first, with as much of the end as fits, the middle
-		# giving way: "Brick 1×1 … Stud on 1 Side", "Slope 45 2×2 … Flat Pin". A
-		# builder scans a bin by kind: the end alone, the kind given way from
-		# the front ("45 2×2 Inverted …", "1×2 Locking with … Side"), had them
-		# hover tile after tile for "Slope" (uxaudit14 #9).
+		# The kind and size, with as much of the end as fits, the middle giving
+		# way: "Brick 1×1 … Stud on 1 Side", "Slope 45 2×2 … Flat Pin".
 		var head: String = " ".join(short.slice(0, size_at + 1))
+		var ends: Array[String] = []
 		for from: int in range(size_at + 2, short.size()):
-			tried.append("%s … %s" % [head, " ".join(short.slice(from))])
-		# Then the end whole, the kind's words giving way from the front, the
-		# row's picture showing the kind: "Curved 2×1 No Studs".
+			ends.append("%s … %s" % [head, " ".join(short.slice(from))])
+		# The end whole, the kind's words giving way from the front, the
+		# picture beside it showing the kind: "Curved 2×1 No Studs".
+		var fronts: Array[String] = []
 		for from: int in range(1, _size_start(short, size_at) + 1):
-			tried.append(" ".join(short.slice(from)))
+			fronts.append(" ".join(short.slice(from)))
+		if kind_first:
+			# A bin, scanned by kind: the kind and size with the end, then
+			# with what follows them cut at its end ("Slope 45 4×6×0.667 …"),
+			# the kind given way only where neither fits. A tile read "1×4 Car
+			# Roof Holder" and "2×2 … Convex", and a builder looking for a
+			# slope hovered tile after tile (uxaudit14 #9).
+			tried.append_array(ends)
+			for most: int in range(short.size() - 1, size_at, -1):
+				tried.append(" ".join(short.slice(0, most)) + " …")
+			tried.append_array(fronts)
+		else:
+			tried.append_array(fronts)
+			tried.append_array(ends)
 		# Then the size alone with the end: "1×1 … Side".
 		if size_at > 0:
 			for from: int in range(size_at + 2, short.size()):
@@ -506,6 +520,9 @@ static func cut(name: String, fits: Callable) -> String:
 		# 1×2×3").
 		for from: int in range(2, short.size()):
 			tried.append("%s … %s" % [short[0], " ".join(short.slice(from))])
+		if kind_first:
+			for most: int in range(short.size() - 1, 0, -1):
+				tried.append(" ".join(short.slice(0, most)) + " …")
 	for text: String in tried:
 		if bool(fits.call(text)):
 			return text
