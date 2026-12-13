@@ -417,6 +417,8 @@ var _thanks: LineEdit
 var _thanks_field: BwField
 ## Send thanks: the line kept for a remix whose link is made already (api/share.js op=thanks).
 var _thanks_send: Button
+## A Send thanks on its way: Enter again, or the button, sends nothing more.
+var _thanks_sending: bool = false
 var _licence_field: BwField
 ## The model at the top, as it will be seen, and its card.
 var _shot_card: PanelContainer
@@ -2779,7 +2781,7 @@ func _follow_thanks() -> void:
 	var remix: bool = store != null and not store.remixed_from.is_empty()
 	_show(_thanks_field, remix)
 	_show(_thanks_send, remix and not store.share_id.is_empty() and account != null and account.signed_in())
-	_thanks_send.disabled = _thanks.text.strip_edges().is_empty() or state in ["publishing", "unpublishing"]
+	_thanks_send.disabled = _thanks_sending or _thanks.text.strip_edges().is_empty() or state in ["publishing", "unpublishing"]
 
 
 ## Send thanks pressed: the remix's line kept with its link, which both pages
@@ -2787,17 +2789,20 @@ func _follow_thanks() -> void:
 func send_thanks() -> void:
 	var words: String = _thanks.text.strip_edges()
 	var id: String = store.share_id
-	if words.is_empty() or id.is_empty() or store.remixed_from.is_empty():
+	if _thanks_sending or words.is_empty() or id.is_empty() or store.remixed_from.is_empty():
 		return
 	var press: int = _begin_act()
+	_thanks_sending = true
 	_thanks_send.disabled = true
 	var token: String = await account.access_token()
 	if token.is_empty():
+		_thanks_sending = false
 		_fail("Sign in to Brickworks to send thanks.")
 		_end_act(press)
 		_follow_thanks()
 		return
 	var answer: Dictionary = await shared.thanks(token, id, words)
+	_thanks_sending = false
 	if store.model_now() != press:
 		_end_act(press)
 		return

@@ -107,7 +107,8 @@ export async function welcomeSwitch(request, response, claims) {
 /// POST ?op=welcome_words {words}: {words, scope}. One line or a few, at most MOST characters.
 export async function welcomeWords(request, response, claims) {
   const body = request.body && typeof request.body === "object" ? request.body : {};
-  const words = String(body.words ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ")
+  const words = String(body.words ?? "").normalize("NFKC").replace(/[\u200b-\u200d\u2060\ufeff]/g, "").replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ")
     .replace(/\n{3,}/g, "\n\n").trim();
   if (!words) throw new WelcomeRefusal("Give the note its words.", 422);
   if ([...words].length > MOST) throw new WelcomeRefusal(`The note is at most ${MOST} characters.`, 422);

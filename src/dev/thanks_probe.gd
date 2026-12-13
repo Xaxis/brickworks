@@ -7,9 +7,9 @@
 ##       the model it came from and no thanks, typed or not;
 ##   (b) with its link: the Thanks line and Send thanks (share_thanks,
 ##       share_thanks_send), Send thanks held while the line is empty;
-##   (c) a line typed and Send thanks pressed: one op=thanks for the link,
-##       with the line as typed, and the panel says it was sent; no publish
-##       (no new version) for it;
+##   (c) a line typed and Enter pressed twice in the field, as a person
+##       does: one op=thanks for the link, with the line as typed, and the
+##       panel says it was sent; no publish (no new version) for it;
 ##   (d) published again with the line in the box: the body carries it;
 ##   (e) a model copied from no link: no Thanks line, no Send thanks.
 ##
@@ -139,13 +139,21 @@ func _run() -> void:
 	await _settle()
 	_check(not send.disabled, "Send thanks is pressable once a line is typed")
 	await _picture("thanks_typed")
-	send.pressed.emit()
+	# Enter, and Enter again a frame later while the first is on its way.
+	for _n: int in 2:
+		for down: bool in [true, false]:
+			var key := InputEventKey.new()
+			key.keycode = KEY_ENTER
+			key.physical_keycode = KEY_ENTER
+			key.pressed = down
+			Input.parse_input_event(key)
+			await process_frame
 	await _until(func() -> bool: return fake.thanked.size() >= 1, 20.0)
 	await _settle()
 	var status: Label = panel.get("_status")
 	_check(fake.thanked.size() == 1 and str(fake.thanked[0]["id"]) == LINK and str(fake.thanked[0]["words"]) == SAID
 		and str(fake.thanked[0]["token"]) == TOKEN,
-		"one op=thanks for its link with the line as typed: %s" % [fake.thanked])
+		"Enter twice: one op=thanks for its link with the line as typed: %s" % [fake.thanked])
 	_check(fake.published.size() == 1, "no publish for it, so no new version (%d published)" % fake.published.size())
 	_check(status != null and status.text.begins_with("Thanks sent"), "the panel says so: \"%s\"" % (status.text if status else ""))
 	await _picture("thanks_sent")
