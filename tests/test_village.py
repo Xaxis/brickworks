@@ -85,6 +85,48 @@ console.log(JSON.stringify({ edge: at(100, Math.round(50 - 20 * 1.18)), middle: 
     assert out["edge"] == [255, 207, 26] and out["middle"] == [128, 128, 128] and out["corner"] == [128, 128, 128]
 
 
+def test_the_street_is_drawn_with_nobody_yet_and_its_next_plot_waits() -> None:
+    # villageseed: never an empty room. A row of plots with no house, the next one waiting.
+    out = run(f"""
+const v = await import("./api/_village.js");
+const {{ placedOf }} = await import("./api/_parts.js");
+const text = {json.dumps(HOUSE)};
+const box = v.houseBox(placedOf(text));
+const empty = v.villageText([], "https://brickworks.diy", undefined, {{ through: v.streetEnd(1) }});
+const one = v.villageText([{{ plot: 1, model: "House00001", name: "The first house", by: "Brickworks", text, box }}],
+  "https://brickworks.diy", undefined, {{ through: v.streetEnd(2) }});
+const width = 200, height = 100;
+const picture = {{ width, height, data: new Uint8ClampedArray(width * height * 4).fill(40) }};
+v.markOut(picture, [[40, 50], [100, 20], [160, 50], [100, 80]]);
+let white = 0;
+for (let k = 0; k < picture.data.length; k += 4) if (picture.data[k] === 255) white += 1;
+const at = (x, y) => Array.from(picture.data.slice((y * width + x) * 4, (y * width + x) * 4 + 3));
+const page = (houses, next) => v.villageMainHtml({{ houses, founders: {{ count: 0, wall: [] }}, next }});
+const house = {{ plot: 1, model: "House00001", name: "The first house", by: "Brickworks", handle: "brickworks", at: "2026-12-13T00:00:00Z" }};
+const person = {{ plot: 2, model: "House00002", name: "My first house", by: "Ann", handle: "ann", at: "2026-12-14T00:00:00Z" }};
+console.log(JSON.stringify({{ ends: [1, 2, 5, 6, 12].map(v.streetEnd), emptyLines: empty.text.split("\\n"), emptyWaiting: empty.waiting,
+  oneWaiting: one.waiting.map((w) => w.plot), onePlots: one.plots.map((p) => p.plot), white, middle: at(100, 50),
+  houses: [house, person].map(v.isHouses), nobody: page([], 1), housesOnly: page([house], 2), withAnn: page([house, person], 3) }}));
+""")
+    # A row long while it is short, and always through the next plot.
+    assert out["ends"] == [5, 5, 5, 6, 12]
+    lines = out["emptyLines"]
+    assert sum(1 for line in lines if line.endswith(" 3867.dat")) == 5 and sum(1 for line in lines if line.endswith(" 92438.dat")) == 5
+    assert [w["plot"] for w in out["emptyWaiting"]] == [1, 2, 3, 4, 5] and out["emptyWaiting"][1] == {"plot": 2, "x": 320, "z": 0}
+    assert out["oneWaiting"] == [2, 3, 4, 5] and out["onePlots"] == [1]
+    # The waiting plot is marked out by a dashed white line, its middle untouched.
+    assert 60 < out["white"] < 400 and out["middle"] == [40, 40, 40]
+    assert out["houses"] == [True, False]
+    # The page with nobody: the street's picture, never none, and the first plot waiting.
+    nobody = out["nobody"]
+    assert '<img src="/village.png"' in nobody and "Plot no. 1 is waiting for your house." in nobody
+    assert 'href="/app?tour">Build your house</a>' in nobody and 'class="houses"' not in nobody
+    # The house's own on plot 1: no builder counted, plot 2 waiting; with Ann, one builder.
+    assert "Brickworks built the first house" in out["housesOnly"] and "Plot no. 2 is waiting" in out["housesOnly"]
+    assert "moved in so far" not in out["housesOnly"]
+    assert "One builder has moved in so far" in out["withAnn"] and "Plot no. 3 is waiting" in out["withAnn"]
+
+
 def test_a_founding_builder_is_said_first_on_the_profile() -> None:
     out = run("""
 const { achievementsOf } = await import("./api/people.js");

@@ -1,0 +1,23 @@
+0 FILE the-first-house.ldr
+0 The first house
+0 Name: the-first-house.ldr
+0 Author: Brickworks
+0 The house Build your first model teaches (src/ui/first_build.gd HOUSE), a part a step:
+0 two white 2 x 4 bricks side by side, two across them, and a red roof of four 2 x 2 slopes
+0 back to back, the ridge along its middle. The house's own, plot no. 1 of the village.
+1 15 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 15 0 -24 40 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 15 -20 -48 20 0 0 1 0 1 0 -1 0 0 3001.dat
+0 STEP
+1 15 20 -48 20 0 0 1 0 1 0 -1 0 0 3001.dat
+0 STEP
+1 4 -20 -72 10 1 0 0 0 1 0 0 0 1 3039.dat
+0 STEP
+1 4 20 -72 10 1 0 0 0 1 0 0 0 1 3039.dat
+0 STEP
+1 4 -20 -72 30 -1 0 0 0 1 0 0 0 -1 3039.dat
+0 STEP
+1 4 20 -72 30 -1 0 0 0 1 0 0 0 -1 3039.dat
+0 STEP

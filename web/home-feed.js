@@ -578,8 +578,10 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
       return theirs ? { ...one, model: { id: theirs.id, name: theirs.name, thumb: theirs.thumb, image: theirs.image } } : one;
     });
   const people = designers.length && tab === "foryou" ? [{ kind: "people", designers }] : [];
-  // Who moved into the village (/api/share?op=village, api/_village.js), newest first.
-  const moved = (Array.isArray(given.village?.houses) ? given.village.houses : []).filter((house) => house && house.plot)
+  // Who moved into the village (/api/share?op=village, api/_village.js), newest first:
+  // people, not the house's own first house (plot no. 1, villageseed), as realBuild leaves its models out.
+  const moved = (Array.isArray(given.village?.houses) ? given.village.houses : [])
+    .filter((house) => house && house.plot && String(house.by?.handle || "") !== HOUSE_HANDLE)
     .map((house) => ({ kind: "moved", house }));
   const queues = { build: builds, talk: threads, challenge, try: trying, people, photo: photos, moved };
   const items = [];
