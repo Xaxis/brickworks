@@ -970,6 +970,26 @@ def test_an_nsis_string_names_its_variables_and_folders():
     assert release.nsis_text(header, second + 2 * 5) == chr(release.NSIS_VAR)
 
 
+def test_the_last_release_is_fetched_under_a_name_the_update_check_reads(tmp_path, monkeypatch):
+    import update_check
+    body = b"an AppImage"
+    digest = __import__("hashlib").sha256(body).hexdigest()
+    name = "Brickworks-0.19.0-linux-x86_64.AppImage"
+    manifest = tmp_path / "releases.json"
+    manifest.write_text(json.dumps({"releases": [{"version": "0.19.0", "files": [
+        {"kind": "deb", "name": "Brickworks-0.19.0-linux-amd64.deb", "url": "x", "sha256": "0"},
+        {"kind": "AppImage", "name": name, "url": "https://example.invalid/" + name, "sha256": digest}]}]}))
+    monkeypatch.setattr(release, "MANIFEST", manifest)
+    monkeypatch.setattr(release, "CACHE", tmp_path / "cache")
+    # Already fetched: the cache holds it under its digest, as fetch_pinned keeps it.
+    (tmp_path / "cache").mkdir()
+    (tmp_path / "cache" / ("%s-%s" % (digest[:16], name))).write_bytes(body)
+    got = release.previous("AppImage")
+    assert got.read_bytes() == body and got.name == name
+    assert update_check.version_in(got.resolve().name) == "0.19.0"
+    assert release.previous("AppImage") == got
+
+
 def test_a_setup_exe_is_never_run_on_linux(tmp_path):
     setup = tmp_path / "Brickworks-0.20.0-windows-x86_64-setup.exe"
     setup.write_bytes(b"MZ")

@@ -719,7 +719,17 @@ def previous(kind: str) -> Path:
     found = next((f for f in release["files"] if f.get("kind") == kind), None)
     if found is None:
         raise Failed("%s has no %s in %s" % (release["version"], kind, MANIFEST.relative_to(ROOT)))
-    return fetch_pinned(found["url"], found["sha256"])
+    pinned = fetch_pinned(found["url"], found["sha256"])
+    # Under its own name, a hard link and not a copy: update_check reads the
+    # version from the file's name, through any symbolic link, and the cache's
+    # name leads with the digest (desktopback's first run: "no version in
+    # 597e09229c672c5d-Brickworks-0.19.0-linux-x86_64.AppImage").
+    named = CACHE / "releases" / found["name"]
+    named.parent.mkdir(parents=True, exist_ok=True)
+    if not named.exists() or not named.samefile(pinned):
+        named.unlink(missing_ok=True)
+        os.link(pinned, named)
+    return named
 
 
 def fetch(tool: str) -> Path:
