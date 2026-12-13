@@ -1,5 +1,5 @@
 ---
-ai: The Brickworks village at /village: every first build is a house on the next plot of one shared village. The guide's last card (Build your first model) has Put it in the village, which signs you in where you are not, publishes the house by link with your name on it and puts it on the next plot; the card then says its number with See it in the village. The page draws every house on its plot, credited, newest first, with a picture (a house asked for with ?house=N ringed, which is also what the link shows when it is shared) and the village in 3D on a press. The street is always drawn, at least a row of plots and always through the next plot, which is marked out with a white dashed line and said under the picture ("Plot no. 2 is waiting for your house", with Build your house). Plot no. 1 is Brickworks' own The first house (the guide's house), credited to Brickworks and never counted as a builder or a founding builder. Founding builders: the first 100 people to make anything public (a house in the village, a model in the gallery, a challenge entry, a post in Talk) carry Founding builder · no. N for good, on their profile, their house and the home's feed.
+ai: The Brickworks village at /village: every first build is a house on the next plot of one shared village. The guide's last card (Build your first model) has Put it in the village, which signs you in where you are not, publishes the house by link with your name on it and puts it on the next plot; the card then says its number with See it in the village. The page draws every house on its plot, credited, newest first, with a picture (a house asked for with ?house=N ringed, which is also what the link shows when it is shared: framed on the house, titled with its maker's name) and the village in 3D on a press. Signed in with a house, Share your house (at the page's top and on your own card) opens the site's share sheet with its link. The street is always drawn, at least a row of plots and always through the next plot, which is marked out with a white dashed line and said under the picture ("Plot no. 2 is waiting for your house", with Build your house). Plot no. 1 is Brickworks' own The first house (the guide's house), credited to Brickworks and never counted as a builder or a founding builder. Founding builders: the first 100 people to make anything public (a house in the village, a model in the gallery, a challenge entry, a post in Talk) carry Founding builder · no. N for good, on their profile, their house and the home's feed.
 rules:
   - A house wider than 14 studs or taller than 20 bricks does not fit a plot, and is refused with why.
   - A reported house is hidden from the village until the site's owner looks.
@@ -26,7 +26,7 @@ A plot is 16 by 16 studs. A house up to 14 studs across and 20 bricks tall fits;
 
 ## The village's page {#page}
 
-The page has the village's picture, **Build your house** (it opens the guide in the studio, no account to start), and, once you are signed in and have a house, **Find my house**. Press the picture to turn the whole village in 3D.
+The page has the village's picture, **Build your house** (it opens the guide in the studio, in the page's language, no account to start), and, once you are signed in and have a house, **Find my house** and **Share your house**. Press the picture to turn the whole village in 3D.
 
 The street is always drawn, a row of plots along the road at least, and always through the next plot, which is marked out on its green with a white dashed line. Under the picture the page says which: *Plot no. 2 is waiting for your house*, with **Build your house**. Plot no. 1 is Brickworks' own: *The first house*, the house the guide teaches, put there before anyone moved in. It is credited to Brickworks and is not counted among the builders who have moved in, nor as a founding builder.
 
@@ -34,7 +34,9 @@ Under it, **The houses**, newest first: each house's picture, its number, its na
 
 ## Share your house {#share}
 
-A house's own link is *brickworks.diy/village?house=14*, its number at the end: the page with that house ringed in the picture. Sent in a chat, the link shows that picture, so it unfurls as your house in a growing street.
+A house's own link is *brickworks.diy/village?house=14*, its number at the end: the page with that house ringed in the picture. Sent in a chat, the link unfurls as *Sam's first house in the Brickworks village*, its picture framed on your house, ringed, with its neighbours either side.
+
+Signed in, **Share your house** is on the village's page, at its top and on your own house's card: the site's share sheet with your house's link, **Copy link**, the places to post it, and on a phone the phone's own share sheet.
 
 ## Founding builders {#founders}
 
