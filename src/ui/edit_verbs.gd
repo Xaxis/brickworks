@@ -1909,7 +1909,7 @@ func hint() -> String:
 				named, look]
 		"move":
 			if _handles_shown():
-				return "Move: drag an arrow to slide it, a pane for two axes at once, a number typed makes it exact · click it again to pick it up · Alt-click picks the point the arrows start from · %s" % look
+				return "Move: drag an arrow to slide it, a pane for two axes at once, a number typed makes it exact · drag the part to carry it · click it again to pick it up · Alt-click picks the point the arrows start from · %s" % look
 			return "Move: click a part for its arrows, again to pick it up (the selection with it) · %s" % look
 		"rotate":
 			if _handles_shown():

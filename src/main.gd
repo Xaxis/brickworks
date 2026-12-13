@@ -19194,7 +19194,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _press_brick != 0 and not _dragging_part \
 				and (moved.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 \
 				and moved.position.distance_to(_press_at) > DRAG_SLOP:
-			_grabbing = _grab_on_joint(_press_brick)
+			# Move's drag carries the part off whatever joint it is on: the
+			# tool is for putting it somewhere else (uxaudit14 #3).
+			_grabbing = _verbs.mode != "move" and _grab_on_joint(_press_brick)
 			if not _grabbing:
 				_dragging_part = _verbs.drag_start(_press_brick, _press_copies,
 					moved.shift_pressed, [_camera.ray_origin(_press_at),
@@ -19386,12 +19388,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		# With the Select tool a press on a part is the start of a click
 		# that selects it or a drag that moves it. (Not while anything is
 		# in hand — a carried group or a minifigure — whose click puts it
-		# down.)
-		if _verbs != null and _verbs.mode == "select" and not _verbs.shows_ghost() \
-				and not button.shift_pressed and not button.double_click \
-				and not button.alt_pressed:
+		# down.) With Move, a press on the selection off its arrows: a drag
+		# carries it, as Studio's and Mecabricks' first gesture does; it
+		# turned the view, and the same press at 1024 slid an arrow
+		# (uxaudit14 #3). A part not selected yet is the first click's.
+		if _verbs != null and (_verbs.mode == "select" or _verbs.mode == "move") \
+				and not _verbs.shows_ghost() and not button.shift_pressed \
+				and not button.double_click and not button.alt_pressed:
 			var under: int = _verbs.brick_at(button.position)
-			if under != 0:
+			if under != 0 and (_verbs.mode == "select" or _builder.selection.has(under)):
 				_press_brick = under
 				_press_copies = button.ctrl_pressed or button.meta_pressed
 				_press_selection = null if _builder.selection.has(under) \
