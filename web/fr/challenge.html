@@ -51,7 +51,7 @@
 .challenge-head .judge { margin: var(--s-3) 0 0; color: var(--ink-soft); font-size: var(--t-small); }
 </style>
 <noscript><style>:root:not([data-challenge]) .challenge-top { visibility: visible; }</style></noscript>
-<script defer src="/fr/words.js?v=b892a19a7d"></script>
+<script defer src="/fr/words.js?v=d49c129bc9"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/challenge.js" type="module"></script>
 </head>
@@ -110,6 +110,24 @@
 	<div class="page-hero challenge-head">
 		<div class="wrap wide">
 			<nav class="crumbs" id="crumbs" aria-label="Où il se trouve" hidden><a href="/fr/challenge">Défis</a> › <span id="crumb"></span></nav>
+			<!-- The hub's front: this week's quick build, the site's weekly
+			     heartbeat, above the month's challenge (oneroom; api/_prompts.js):
+			     its brief, Start, and its entries' pictures, the example first. -->
+			<section id="week" class="challenge-part week" aria-labelledby="week-h" hidden>
+				<article class="week-card">
+					<div class="week-words">
+						<p class="challenge-status"><span class="badge good">La construction express de la semaine</span> <span class="note" id="week-days"></span></p>
+						<h2 id="week-h"><a id="week-title" href="/fr/challenge"></a></h2>
+						<p id="week-brief"></p>
+						<p class="note" id="week-count"></p>
+						<div class="actions">
+							<a class="cta" id="week-start" href="/app?lang=fr">Commencer</a>
+							<a class="cta ghost" id="week-see" href="/fr/challenge">Voir les participations</a>
+						</div>
+					</div>
+					<ul class="week-shots" id="week-shots" aria-label="Participations" hidden></ul>
+				</article>
+			</section>
 			<div class="challenge-top">
 				<div class="challenge-words">
 					<p class="challenge-status"><span class="badge" id="status" hidden></span><span class="eyebrow" id="eyebrow">Défi mensuel</span></p>
@@ -150,20 +168,6 @@
 	<div class="wrap wide page-body">
 		<noscript><p class="state">Le défi s’affiche avec un peu de JavaScript, désactivé dans ce navigateur.</p></noscript>
 
-		<!-- The hub: this week's quick build beside the month's challenge (api/_prompts.js). -->
-		<section id="week" class="challenge-part week" aria-labelledby="week-h" hidden>
-			<article class="week-card">
-				<p class="challenge-status"><span class="badge good">La construction express de la semaine</span> <span class="note" id="week-days"></span></p>
-				<h2 id="week-h"><a id="week-title" href="/fr/challenge"></a></h2>
-				<p id="week-brief"></p>
-				<p class="note" id="week-count"></p>
-				<div class="actions">
-					<a class="cta" id="week-start" href="/app?lang=fr">Commencer</a>
-					<a class="cta ghost" id="week-see" href="/fr/challenge">Voir les participations</a>
-				</div>
-			</article>
-		</section>
-
 		<!-- A quick build that ended: every entry stacked as one model, the house's. -->
 		<section id="stack" class="challenge-part stack" aria-labelledby="stack-h" hidden>
 			<h2 id="stack-h">La pile</h2>
@@ -192,7 +196,7 @@
 			<div class="models turns" id="prompt-cards"></div>
 			<div class="state empty" id="prompt-empty" hidden>
 				<span class="state-pic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#award"></use></svg></span>
-				<p>Personne n’en a encore publié. Soyez le premier : Commencer ouvre le modèle dans le studio.</p>
+				<p>Les participations s’affichent ici dès leur publication. « Commencer » ouvre la plaque dans le studio.</p>
 				<a class="cta" id="prompt-empty-start" href="/app?lang=fr">Commencer</a>
 			</div>
 		</section>

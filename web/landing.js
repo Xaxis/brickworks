@@ -37,7 +37,7 @@
 import { askToSignIn, call, signedIn } from "/account.js";
 import { appAt, challengeInto, counted, escapeHtml, iconButtonHtml, langAt, likeName, number, pictureOf, say, told } from "/card.js";
 import { commentsInCard, replyInCard } from "/composer.js";
-import { FIRST, compose, feedItem, keyOf, postHtml, postOwnedHtml, postSkeletonHtml } from "/home-feed.js";
+import { FIRST, compose, feedItem, keyOf, postHtml, postOwnedHtml, postSkeletonHtml, weekRowHtml } from "/home-feed.js";
 // Signed in with a collection: how much of each post's model they own, on
 // a post drawn without it (Following, this week's pick, the served page's).
 import "/owned.js";
@@ -851,6 +851,27 @@ async function challenge() {
 // Once now for a post the page was served with, and again each time the
 // stream is drawn (draw), which may put the challenge's post in.
 challenge();
+
+/// This week's quick build at the front (oneroom; web/home-feed.js
+/// weekRowHtml): the row the page was served with drawn again from the
+/// shelves' prompt_now, as it is now, in its place; taken away when the
+/// week has none. Its pictures stay the served copies where they are the same.
+async function week() {
+  const row = document.getElementById("home-now");
+  if (!row) return;
+  const answer = await shelves;
+  if (!answer) return;
+  const made = weekRowHtml(answer.prompt_now || null);
+  const served = document.getElementById("home-week");
+  if (!made) return served?.remove();
+  const fresh = document.createRange().createContextualFragment(made).firstElementChild;
+  const before = served?.querySelector(".now-pic img");
+  const after = fresh.querySelector(".now-pic img");
+  if (before && after && before.dataset.from === after.getAttribute("src")) after.replaceWith(before);
+  if (served) served.replaceWith(fresh);
+  else row.prepend(fresh);
+}
+week();
 
 // ---------------------------------------------------------------------------
 // Under the first screen.

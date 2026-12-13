@@ -170,6 +170,14 @@ func put_card(token: String, id: String, thumb: String, kind: String) -> Diction
 		JSON.stringify({"thumb": thumb, "kind": kind}))
 
 
+## The account's own remix [param id] given its thanks line [param words]
+## after its link was made (api/share.js op=thanks, hostdesk): said on both
+## pages and told to the original's maker; no new version.
+func thanks(token: String, id: String, words: String) -> Dictionary:
+	return await _fetch("/api/share?op=thanks", HTTPClient.METHOD_POST, token,
+		JSON.stringify({"id": id, "words": words}))
+
+
 func unpublish(token: String, id: String) -> Dictionary:
 	return await _fetch("/api/share?op=unpublish&id=" + id.uri_encode(),
 		HTTPClient.METHOD_POST, token, "{}")

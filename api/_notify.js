@@ -82,9 +82,10 @@ export const CODES_AN_HOUR = 5;
 /// Every kind of event, as the console lists it and the mail says it.
 export const EVENTS = Object.freeze({
   signup: { name: "A new sign-up", says: "Who made an account, and how they came: the site that sent them, or a link's tags.",
-    one: "new sign-up", many: "new sign-ups", section: "people", on: true, when: "now" },
+    // Both mails' Open in the console is the host's desk (hostdesk): where a newcomer's first acts wait for a person's answer.
+    one: "new sign-up", many: "new sign-ups", section: "people/firsts", on: true, when: "now" },
   first_model: { name: "A first model published", says: "Someone's first model, shared at its link or listed in the gallery.",
-    one: "first model published", many: "first models published", section: "gallery", on: true, when: "now" },
+    one: "first model published", many: "first models published", section: "people/firsts", on: true, when: "now" },
   feedback: { name: "A bug report or feedback", says: "What was sent with Send feedback, on the site or in the studio.",
     one: "bug report or feedback", many: "bug reports and feedback", section: "feedback", on: true, when: "now" },
   plan: { name: "Plans and payments", says: "A plan bought, changed or cancelled, or a payment that failed, as Admission tells the site.",
@@ -527,7 +528,7 @@ function lineOf(one, ctx) {
     }
     case "first_model":
       return { text: `${who} published their first model, ${quoted(d.name, 60)}${d.parts ? ` (${d.parts} parts)` : ""}, `
-        + `${d.listed ? "in the gallery" : "at its link"}`, link: d.id ? `${ctx.origin}/m/${enc(d.id)}` : ctx.admin("gallery") };
+        + `${d.listed ? "in the gallery" : "at its link"}`, link: d.id ? `${ctx.origin}/m/${enc(d.id)}` : ctx.admin("people/firsts") };
     case "feedback": {
       // The account by its handle, laid in as the mail is made (named), or
       // signed out: never an address, even in part (docs/OWNER_NOTIFY.md).

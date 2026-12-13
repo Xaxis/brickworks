@@ -13,6 +13,10 @@ import { afterAnswer } from "./_after.js";
 import { escapeHtml, say } from "./_card.js";
 import { asText, cardOf, sayHtml } from "./_directory.js";
 import { changeLine, readCounts, remixChanges } from "./_remix_changes.js";
+// A remix's thanks line, kept and read (hostdesk): its own small module, so
+// Notifications can lay it in without this file's parts tables.
+import { thanksOf } from "./_thanks.js";
+export { THANKS_MOST, keepThanks, thanksAmong, thanksOf, thanksWords } from "./_thanks.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 /// Where version [n] of link [id] keeps its model (api/share.js versionFile).
@@ -86,7 +90,26 @@ export function countAfter(given) {
 export async function treeOf(id) {
   if (!ID.test(id || "")) return null;
   const tree = await db("rpc/remix_tree", { method: "POST", body: { model_id: id } });
-  return tree && typeof tree === "object" ? tree : null;
+  if (!tree || typeof tree !== "object") return null;
+  // Each remix's thanks line (hostdesk): its own, said under its credit, and each one's below it in the tree.
+  const thanks = await thanksOf([id, ...(Array.isArray(tree.down) ? tree.down.map((node) => String(node?.id || "")) : [])]);
+  if (thanks.has(id)) tree.thanks = thanks.get(id);
+  if (Array.isArray(tree.down)) tree.down = tree.down.map((node) => (thanks.has(String(node?.id)) ? { ...node, thanks: thanks.get(String(node.id)) } : node));
+  return tree;
+}
+
+// ---------------------------------------------------------------------------
+// A remix's thanks line (hostdesk, 2026-12-13; supabase/hostdesk.sql
+// remix_thanks): one line its maker wrote as they published it, "Thanks to
+// @sam for the roof", shown under the remix's credit and in the original's
+// Remixes tree, and told to the original's maker with the remix. Credit a
+// person writes nearly doubled the warm answers to a remix on Scratch;
+// automatic credit changed little (CHI 2011).
+
+/// The line under a remix's credit: its maker's thanks, as they wrote it.
+export function thanksHtml(words, by = "") {
+  if (!words) return "";
+  return `<p class="remix-thanks"><span class="said">“${escapeHtml(words)}”</span>${by ? ` <span class="by">— ${escapeHtml(by)}</span>` : ""}</p>`;
 }
 
 /// [tree] without the remixes made by somebody blocked ([gone], [handles],
@@ -173,7 +196,9 @@ function nodeHtml(origin, at, row, line, self = false) {
   const by = row.author ? `<span class="by">${escapeHtml(say("by {name}", { name: row.author }))}</span>` : "";
   const inner = `${picture ? `<img src="${escapeHtml(picture.replace(origin, ""))}" alt="" width="64" height="48" loading="lazy" decoding="async">`
     : '<span class="no-picture" aria-hidden="true"></span>'}<span class="words"><span class="name">${name}</span>${by}`
-    + `${line ? `<span class="change">${escapeHtml(line)}</span>` : ""}</span>`;
+    + `${line ? `<span class="change">${escapeHtml(line)}</span>` : ""}`
+    // Its thanks line, as its maker wrote it (hostdesk).
+    + `${row.thanks ? `<span class="thanks">“${escapeHtml(row.thanks)}”</span>` : ""}</span>`;
   if (self) return `<div class="node-card self" aria-current="page">${inner}<span class="here">${asText(say("This model"))}</span></div>`;
   return row.id ? `<a class="node-card" href="${at}/m/${escapeHtml(row.id)}">${inner}</a>` : `<div class="node-card">${inner}</div>`;
 }

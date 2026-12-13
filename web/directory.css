@@ -563,6 +563,9 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 .model-page .remix-changes b { font-weight: 600; }
 .model-page .remix-changes .what-changed { margin-left: 4px; vertical-align: 1px; }
 .model-page .remix-changes .what-changed[hidden] { display: none; }
+/* A remix's thanks line (hostdesk): its maker's words to the original's, under its credit and in the tree. */
+.model-page .remix-thanks { margin: 0 0 10px; overflow-wrap: anywhere; }
+.model-page .remix-thanks .by { color: var(--ink-soft); }
 .remix-tree, .remix-tree ol { list-style: none; margin: 0; padding: 0; }
 .remix-tree ol { margin-left: 26px; padding-left: 14px; border-left: 2px solid var(--line-strong); }
 .remix-tree li { margin: 8px 0; }
@@ -578,7 +581,7 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 }
 .remix-tree .words { display: grid; min-width: 0; line-height: 1.35; }
 .remix-tree .name { font-weight: 600; overflow-wrap: anywhere; }
-.remix-tree .by, .remix-tree .change { font-size: var(--t-small); color: var(--ink-soft); overflow-wrap: anywhere; }
+.remix-tree .by, .remix-tree .change, .remix-tree .thanks { font-size: var(--t-small); color: var(--ink-soft); overflow-wrap: anywhere; }
 .remix-tree .here { margin-left: auto; padding-left: 8px; font-size: var(--t-tiny); color: var(--ink-soft); white-space: nowrap; }
 @media (width < 600px) {
 	.remix-tree ol { margin-left: 12px; padding-left: 10px; }
@@ -730,6 +733,20 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 	background-color: var(--panel); background-image: var(--glow), var(--studs); background-size: auto, 24px 24px;
 	box-shadow: var(--highlight), var(--shadow-1);
 }
+/* At the hub's front (oneroom): its words, then its entries' pictures, the
+   example first; beside the words from 900 px, under them on a phone. */
+.challenge-head .week { margin: 0 0 var(--s-6); }
+.challenge-head .week-card { max-width: none; display: grid; gap: var(--s-5); align-items: center; }
+@media (width >= 900px) { .challenge-head .week-card:has(.week-shots:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* A countdown's days at none (its last day) say nothing: hours, minutes, seconds. */
+.countdown > span:has(> [data-unit="days"][data-none]) { display: none; }
+.countdown:has([data-unit="days"][data-none]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.week-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.week-shots[hidden] { display: none; }
+.week-shots li:only-child { grid-column: 1 / -1; }
+.week-shots a { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-2); background: var(--picture-ground); }
+.week-shots img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.week-shots .badge { position: absolute; left: var(--s-2); top: var(--s-2); }
 .week-card h2 { margin: 0 0 var(--s-1); }
 .week-card h2 a { color: inherit; }
 .week-card p { margin: 0; color: var(--ink-soft); }

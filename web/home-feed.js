@@ -29,7 +29,7 @@
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
   appAt, avatarHtml, challengeSaid, counted, escapeHtml, goHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
-  motionsHtml, number, ownedHtml, personOf, photoSrc, pictureOf, saidLineHtml, saidUnderTitle, say,
+  motionsHtml, number, ownedHtml, personOf, photoSrc, pickNoteHtml, pictureOf, saidLineHtml, saidUnderTitle, say,
 } from "./card.js";
 
 /// A build post's line of how much of it the person signed in owns
@@ -163,7 +163,7 @@ function saidHtml(id, said, count) {
 /// deploy's posts (tools/web/home_shelf.mjs, one compose for every
 /// language) are in each copy's (rel-m324's /de said "this week’s pick").
 /// [mine] the person's own (Following's, feedItem): no Follow beside them.
-export function buildPostHtml(model, { eager = false, said = null, line = "", pick = false, mine = false } = {}) {
+export function buildPostHtml(model, { eager = false, said = null, line = "", pick = false, mine = false, note = "" } = {}) {
   const id = String(model.id);
   if (!MODEL.test(id)) return "";
   const name = String(model.name || say("A model"));
@@ -224,6 +224,8 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     + `<button type="button" class="icon-btn small turn" data-turn="${id}" aria-label="${escapeHtml(say("Turn {name} in 3D", { name }))}">`
     + `<span class="word" aria-hidden="true">3D</span></button></div>`
     + `<div class="post-words"><h3 class="post-title" id="post-${id}"><a href="${page}">${escapeHtml(name)}</a></h3>`
+    // The pick's note, the owner's two sentences why (card.js pickNoteHtml).
+    + (pick ? pickNoteHtml(note, { className: "pick-note post-note" }) : "")
     + madeHtml(model, { size })
     + postOwnedHtml(model.owned) + goHtml(model)
     + `<div class="post-acts">${acts}<span class="post-go">${more}</span></div>${saidHtml(id, said, model.comments)}</div></article>`;
@@ -303,7 +305,7 @@ export function challengePostHtml(c, entries = [], week = null) {
     ? `<ul class="post-entries" data-n="${shown.length}" aria-label="${escapeHtml(say("Entries"))}">${shown.map((one) => `<li><a href="${at}/m/${one.id}">`
       + `<img src="${escapeHtml(pictureOf(one))}" alt="${escapeHtml(String(one.name || ""))}" width="160" height="120" loading="lazy" decoding="async"></a></li>`).join("")}</ul>`
     : `<div class="post-entries none"><span class="state-pic">${iconHtml("award")}</span>`
-      + `<p>${escapeHtml(say("No entries yet: yours could be the first."))}</p></div>`;
+      + `<p>${escapeHtml(say("Build one in the studio and enter it: entries show here."))}</p></div>`;
   return `<article class="post challenge" id="challenge" data-kind="challenge" aria-labelledby="challenge-h">`
     + `<div class="post-words"><p class="badges"><span class="badge accent" id="challenge-when">${escapeHtml(say("This month"))}</span>`
     + `<span class="badge good" id="challenge-left" hidden></span></p>`
@@ -313,6 +315,35 @@ export function challengePostHtml(c, entries = [], week = null) {
     + `<p class="note" id="challenge-days">${escapeHtml(span)}</p>${weekLineHtml(week)}${strip}`
     + `<p class="go-on"><a class="cta ghost small" href="${at}/challenge" id="challenge-go">${escapeHtml(say("Enter the challenge"))}</a>`
     + `<a class="cta ghost small" href="${at}/challenge#entries">${escapeHtml(say("See the entries"))}</a></p></div></article>`;
+}
+
+/// This week's quick build at the home's front (oneroom, community1's item
+/// 4: one weekly heartbeat), on the first screen under the band, in the
+/// row it shares with the village (#home-now, index.html): its picture (the
+/// example's, the house's own entry, marked so, or the newest entry's), its
+/// name to its page, its brief, its last day, and Start, a copy of its
+/// template in the studio. People's entries counted once there are any;
+/// before, what to do. Written into the page at the deploy
+/// (tools/web/home_shelf.mjs) and again by web/landing.js from the
+/// shelves' prompt_now. [week] none, a test one or one without a page: "".
+export function weekRowHtml(week) {
+  if (!week || week.test || !/^[1-9][0-9]{0,15}$/.test(String(week.id)) || !week.title) return "";
+  const at = langAt();
+  const page = `${at}/challenge?id=${week.id}`;
+  const [title, brief] = [challengeSaid(week, "title"), challengeSaid(week, "brief")];
+  const shot = (Array.isArray(week.shown) ? week.shown : []).find((one) => MODEL.test(String(one?.id)) && String(one.picture || "").startsWith("/"));
+  const until = week.ends_on ? new Intl.DateTimeFormat(globalThis.brickworksLang?.code && globalThis.brickworksLang.code !== "en"
+    ? globalThis.brickworksLang.code : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${week.ends_on}T12:00:00Z`)) : "";
+  const people = Number(week.people ?? week.entries) || 0;
+  const start = typeof week.start === "string" && /^\/app\?copy=[A-Za-z0-9]{10}$/.test(week.start) ? week.start : "";
+  return `<article class="now-card week" id="home-week" data-week="${week.id}" aria-labelledby="home-week-h">`
+    + `${shot ? `<a class="now-pic" href="${at}/m/${shot.id}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(shot.picture)}" alt="" width="320" height="240" loading="lazy" decoding="async">`
+      + `${shot.example ? `<span class="pill new">${escapeHtml(say("Example"))}</span>` : ""}</a>` : `<span class="now-pic none">${iconHtml("award")}</span>`}`
+    + `<div class="now-words"><p class="eyebrow">${escapeHtml(say("This week’s quick build"))}${until ? ` · <span class="now-until">${escapeHtml(say("until {day}", { day: until }))}</span>` : ""}</p>`
+    + `<h2 class="now-title" id="home-week-h"><a href="${page}"${title.lang}>${escapeHtml(title.text)}</a></h2>`
+    + `${brief.text ? `<p class="now-said"${brief.lang}>${escapeHtml(brief.text)}</p>` : ""}`
+    + `<p class="now-acts">${start ? `<a class="cta small" href="${escapeHtml(start)}" id="home-week-start">${escapeHtml(say("Start"))}</a>` : ""}`
+    + `<a class="cta ghost small" href="${page}">${escapeHtml(people ? counted(people, "entry", "entries") : say("See it"))}</a></p></div></article>`;
 }
 
 /// This week's quick build's line in the challenge's post, or nothing.
@@ -433,7 +464,7 @@ export function postSkeletonHtml() {
 
 /// One item of the stream as HTML.
 export function postHtml(item, { eager = false } = {}) {
-  if (item.kind === "build") return buildPostHtml(item.model, { eager, said: item.said, line: item.line, pick: item.pick, mine: item.mine });
+  if (item.kind === "build") return buildPostHtml(item.model, { eager, said: item.said, line: item.line, pick: item.pick, mine: item.mine, note: item.note });
   if (item.kind === "talk") return talkPostHtml(item.thread);
   if (item.kind === "challenge") return challengePostHtml(item.challenge, item.entries, item.week);
   if (item.kind === "try") return tryPostHtml(item.model);
@@ -489,6 +520,8 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   // its own gallery had none (m373held).
   const pickModel = given.shelves?.pick?.model;
   const pick = pickModel && MODEL.test(String(pickModel.id)) && pictureOf(pickModel) && leads(pickModel) ? pickModel : null;
+  // The owner's note on a pick they chose (api/share.js shelves, oneroom).
+  const pickNote = given.shelves?.pick?.chosen === true && typeof given.shelves.pick.note === "string" ? given.shelves.pick.note : "";
   // What was said under each model, newest first: its newest two comments.
   const said = new Map();
   for (const one of Array.isArray(given.talk?.talking) ? given.talk.talking : []) {
@@ -514,9 +547,9 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   // and New in turn, the house's seeds among them.
   const builds = [];
   if (tab === "foryou") {
-    const real = newest.filter(realBuild).map((m) => build(m, pick && m.id === pick.id ? { pick: true } : {}));
+    const real = newest.filter(realBuild).map((m) => build(m, pick && m.id === pick.id ? { pick: true, note: pickNote } : {}));
     builds.push(...real.slice(0, LEAD));
-    if (pick) builds.push(build(pick, { pick: true }));
+    if (pick) builds.push(build(pick, { pick: true, note: pickNote }));
     builds.push(...real.slice(LEAD));
   }
   const lists = tab === "new" ? [newest, top] : [top, newest];
