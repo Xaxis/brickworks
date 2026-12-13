@@ -383,15 +383,22 @@ try {
     const acts = await page.evaluate(() => {
       const button = document.getElementById("village-share");
       const r = button?.getBoundingClientRect();
+      const seen = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.top >= 0 && b.bottom <= innerHeight; };
+      const card = document.querySelector("#house-1 .house-share");
       return { shown: Boolean(button && !button.hidden && r.width > 0), words: button?.textContent.trim() || "",
         primary: Boolean(button && !button.classList.contains("ghost")),
         build: document.querySelector(".village-acts .cta.start")?.classList.contains("ghost") || false,
-        mine: document.getElementById("village-mine")?.hidden, inView: r ? r.bottom <= innerHeight : false };
+        mine: document.getElementById("village-mine")?.hidden,
+        // Their own card says Share your house in place of Report, and the page opens with one of the two in view
+        // (a phone scrolls to the lit card).
+        card: card?.textContent.trim() || "", report: Boolean(document.querySelector("#house-1 [data-report-house]")),
+        inView: [button, card].some((el) => el && seen(el)) };
     });
-    check(acts.shown && acts.words === "Share your house" && acts.primary && acts.build && acts.mine && acts.inView,
-      `signed in, ${size}, their own house: Share your house is the primary, on the first screen (${JSON.stringify(acts)})`);
+    check(acts.shown && acts.words === "Share your house" && acts.primary && acts.build && acts.mine && acts.card === "Share your house"
+      && !acts.report && acts.inView, `signed in, ${size}, their own house: Share your house is the primary, on their card, and in view (${JSON.stringify(acts)})`);
     await page.screenshot({ path: path.join(out, `7-mine-${size}.png`) });
-    await page.locator("#village-share").click();
+    // As a person would: the head's at a desk; on a phone, the card's the page opened on.
+    await page.locator(size === "390" ? "#house-1 .house-share" : "#village-share").click();
     await page.waitForFunction(() => document.getElementById("share-sheet")?.open, null, { timeout: 10000 }).catch(() => {});
     // Once it has risen (site.css dialog[open]'s rise).
     await page.waitForTimeout(600);

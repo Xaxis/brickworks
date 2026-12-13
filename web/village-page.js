@@ -31,17 +31,28 @@ async function findMine() {
 // Share your house (uxaudit13 #5): the one thing the village is for, showing
 // a friend, as the site's share sheet: its link (the one that unfurls as
 // the house, ringed), Copy link, the places to post it and, on a phone, the
-// phone's own sheet. Its owner's first act, so the page's primary.
+// phone's own sheet. Its owner's first act, so the page's primary; and on
+// their house's own card in place of Report (nobody reports their own), which
+// is where a phone opening ?house=N scrolls to.
 function shareMine(plot) {
   // An account's plot never changes: wired once.
   if (!share || share.dataset.plot) return;
   share.dataset.plot = String(plot);
   const url = `${location.origin}/village?house=${plot}${tests ? "&tests=1" : ""}`;
-  wireShare(share, sheetFor({ url, name: say("House no. {n}", { n: plot }),
+  const sheet = sheetFor({ url, name: say("House no. {n}", { n: plot }),
     about: say("Its link opens the village with your house ringed, and shows it as a picture where you post it."),
-    text: say("My first house in the Brickworks village"), image: `${location.origin}/village/${plot}.png` }));
+    text: say("My first house in the Brickworks village"), image: `${location.origin}/village/${plot}.png` });
+  wireShare(share, sheet);
   document.querySelector(".village-acts .cta.start")?.classList.add("ghost");
   share.classList.remove("ghost");
+  const report = document.querySelector(`#house-${plot} [data-report-house]`);
+  if (report) {
+    const card = Object.assign(document.createElement("button"), { type: "button", className: "pill house-share",
+      textContent: say("Share your house") });
+    card.setAttribute("aria-haspopup", "dialog");
+    report.replaceWith(card);
+    wireShare(card, sheet);
+  }
 }
 findMine();
 addEventListener("brickworks:signed-in", findMine);

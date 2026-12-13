@@ -43,7 +43,7 @@
 .house-name a:hover { text-decoration: underline; }
 .house-by { font-size: var(--t-small); color: var(--ink-soft); }
 .house-words .founder-chip { align-self: flex-start; }
-.house-report { align-self: flex-start; margin-top: auto; }
+.house-report, .house-share { align-self: flex-start; margin-top: auto; }
 
 .village-founders p { max-width: 66ch; color: var(--ink-soft); }
 .founders-wall { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-4) 0 0; padding: 0; list-style: none; }
