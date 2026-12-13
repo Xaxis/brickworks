@@ -140,6 +140,22 @@ def fastest(first: int, again) -> list[int]:
     return tries
 
 
+def in_time(wall_ms: int, cpu_ms: int | None, load: float, cores: int) -> tuple[bool, str]:
+    """Whether a picture came in time, and what decided it when the wall
+    clock alone did not. On a machine with more work than cores the wall
+    clock measures the queue for a core: 12-13's nightly drew models in 3.5
+    to 3.8 s at load 66 on 24 cores, every one of three tries, that draw in 2
+    when the machine has room. There the thumbnailer's own CPU time is held
+    to the bar instead, the work the package controls; with room, the wall
+    clock is, as a person's machine would see it."""
+    if wall_ms <= MOST_MS:
+        return True, ""
+    if load <= cores or cpu_ms is None:
+        return False, ""
+    return cpu_ms <= MOST_MS, "; at load %.0f on %d cores, its own work %d ms of CPU (at most %d)" % (
+        load, cores, cpu_ms, MOST_MS)
+
+
 def outside_sandbox(trace: Path, root: Path, model: Path, tools: tuple[str, ...] = ()) -> list[str]:
     """Files the thumbnailer's processes found that GNOME's sandbox would not
     have had: from the runner's exec on, in it and every process it made,
@@ -277,11 +293,16 @@ def main(argv: list[str]) -> int:
         facts["thumbnails"] = said
         for at, (model, made) in enumerate(zip(asked, said)):
             if model != nothing and model.suffix[1:].lower() in DRAWN and made.get("picture"):
-                def again(model: Path = model, folder: Path = work / ("again-%d" % at)) -> int | None:
+                cpus = [made.get("cpu_ms")]
+
+                def again(model: Path = model, folder: Path = work / ("again-%d" % at),
+                          cpus: list = cpus) -> int | None:
                     redo = ask(env, folder, [model])[0]
+                    cpus.append(redo.get("cpu_ms"))
                     return redo["ms"] if redo.get("picture") else None
                 made["tries"] = fastest(made["ms"], again)
                 made["ms"] = min(made["tries"])
+                made["cpu_ms"] = cpus[made["tries"].index(made["ms"])]
         for model, made in zip(asked, said):
             ext = model.suffix[1:].lower()
             if model == nothing:
@@ -298,10 +319,11 @@ def main(argv: list[str]) -> int:
                                                        "" if made.get("picture") else
                                                        ", no: %s" % made.get("error")))
             tries = made.get("tries", [made["ms"]])
-            check(made["ms"] <= MOST_MS, "%s: %d ms from asking to the picture (at most %d)%s"
+            ok, why = in_time(made["ms"], made.get("cpu_ms"), os.getloadavg()[0], os.cpu_count() or 1)
+            check(ok, "%s: %d ms from asking to the picture (at most %d)%s%s"
                   % (model.name, made["ms"], MOST_MS, "" if len(tries) == 1 else
                      ", the fastest of %s ms at load %.0f" % (
-                         ", ".join(str(t) for t in tries), os.getloadavg()[0])))
+                         ", ".join(str(t) for t in tries), os.getloadavg()[0]), why))
             check(max(size) == LARGE, "%s: %d x %d px" % (model.name, size[0], size[1]))
             check(made.get("filled", 0) > 0.08 and made.get("alpha"),
                   "%s: the model fills %.0f%% of it, on a clear ground"

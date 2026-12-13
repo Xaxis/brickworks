@@ -9,13 +9,23 @@
 #         (release.py build --parallel): AppImage, .deb and tar.xz; a universal
 #         disk image to drag to Applications, ad-hoc signed; the NSIS per-user
 #         installer; and the two zips kept for one release;
+#       - beside the build, the editor at the same commit renders the car at
+#         Best: the picture the package's Best is held to, so a look changed
+#         on purpose is never judged against a stale one (it says when the
+#         committed tools/release/best_car.png has gone stale);
 #       - SHA256SUMS checked, latest.json signed and checked, releases.json, all
 #         written beside the packages and uploaded nowhere;
-#       - the smokes at once: the tar.xz in a window, path-traced Best held to
-#         tools/release/best_car.png; the AppImage; the .deb with GNOME's
-#         thumbnailer; the installer under Wine (install, open, MCP, uninstall);
-#         the macOS packages read back;
-#       - dist/VERSION/summary.txt, ending READY desk-VERSION or NOT READY.
+#       - every Linux smoke at once: the tar.xz in a window, path-traced Best
+#         held to the editor's; the AppImage; then the .deb with GNOME's
+#         thumbnailer; and the update chain: the last release's AppImage
+#         (fetched, its SHA-256 checked) served a signed test feed of this
+#         build, through every refusal to Update and restart;
+#       - macOS and Windows read back here, as nothing of theirs runs on this
+#         machine: the disk image's slices, signatures and bundle; the
+#         installer's own script and files decoded (no Wine: the owner, 12-10);
+#       - dist/VERSION/summary.txt: a line per step, the per-system table,
+#         what only a real Mac and Windows prove, and READY desk-VERSION or
+#         NOT READY.
 #       Exit 0 only when every step held. It uploads, publishes, tags and links
 #       nothing: publishing is docs/RELEASING.md's steps 4 to 7, by hand, once
 #       the owner turns desktop on (the download page says coming soon, 11-07).
@@ -146,8 +156,10 @@ esac
 say "desktop: Brickworks $VERSION ($KIND) from $REF = $SHORT, on origin/main: $on_main"
 say "  1. the worktree .claude/worktrees/$NAME at $SHORT, and the version commit there if $SHORT is not $VERSION already"
 say "  2. release.py build --parallel: staged once, then linux, mac and windows each a heavy job of its own"
+say "     beside it: the worktree imported and the editor's Best of the car, the picture the package's is held to"
 say "  3. SHA256SUMS checked; latest.json signed and checked; releases.json; all beside the packages, uploaded nowhere"
-say "  4. at once: smoke tar.xz --window (Best against tools/release/best_car.png), AppImage, .deb, setup.exe under Wine; the macOS read-back"
+say "  4. at once: smoke tar.xz --window (Best against the editor's), AppImage, then .deb; the update chain from the"
+say "     last release's AppImage; macOS and Windows read back (the disk image; the installer's script and files)"
 say "  5. dist/$VERSION/summary.txt$([ "$KIND" = nightly ] && echo ", kept in ${NIGHTLY#$REPO/}/ (the last $KEEP) with a status line; the worktree removed")"
 say "  signing: $signing"
 say "  publishable: $publishable"
@@ -202,6 +214,19 @@ step() {
   return $code
 }
 
+# The update chain's old copy: the last release's AppImage, which installed
+# copies run today, fetched once and held to web/releases.json's SHA-256
+# (release.py previous); then tools/update_check.py serves it a signed test
+# feed of this build and drives it through every refusal to Update and restart.
+update_chain() {
+  local old heavy=$HOME/.claude/claude-core/bin/heavy
+  old=$(python3 tools/release.py previous --kind=AppImage | tail -n 1) && [ -s "$old" ] || return 1
+  say "the copy people have: $old, its SHA-256 the one web/releases.json gives"
+  [ -x "$heavy" ] || heavy=
+  ${heavy:+"$heavy"} python3 tools/update_check.py run --old "$old" \
+    --new "$OUT/$P-linux-x86_64.AppImage" --log="$LOGS/update-app.log"
+}
+
 VERSION_COMMIT=
 if [ "$(cat VERSION)" != "$VERSION" ]; then
   step version-set python3 tools/release.py version --set "$VERSION" || die "release.py version --set $VERSION failed ($LOGS/version-set.log)"
@@ -210,6 +235,17 @@ if [ "$(cat VERSION)" != "$VERSION" ]; then
     -- VERSION project.godot CHANGELOG.md || die "the version commit failed"
   VERSION_COMMIT=$(git rev-parse --short=9 HEAD)
 fi
+
+# -- the editor's Best, beside the build ----------------------------------------
+# The smoke holds the package's path-traced Best to the editor's at this very
+# commit: the committed tools/release/best_car.png goes stale whenever Best's
+# look changes on purpose (desktopship, 12-06: the package scored SSIM 0.889
+# against it and 1.000 against the editor at its own commit). The editor needs
+# this worktree imported; the build stages and imports a copy of its own.
+BEST=$LOGS/best-editor.png
+( step import bash tools/fresh_import.sh \
+    && step best-reference python3 tools/release.py best-reference --out="$BEST" ) &
+best_job=$!
 
 # -- build -------------------------------------------------------------------
 ok=1
@@ -230,25 +266,41 @@ if [ -n "$ok" ]; then
   step latest bash -c "python3 tools/release.py latest --write && python3 tools/release.py latest --check '$OUT/latest.json'"
   step releases python3 tools/release.py manifest --local --out="$OUT/releases.json"
   rb_args=(); [ -n "$SIGN" ] && rb_args=(--developer-id)
-  step readback-macos python3 tools/release.py readback "$OUT" "${rb_args[@]}"
+  step readback-macos python3 tools/release.py readback "$OUT" --system=macos "${rb_args[@]}"
+  wait $best_job
+  best_args=(); [ -s "$BEST" ] && best_args=(--best-reference="$BEST") && cp "$BEST" "$OUT/best-editor.png"
   # The smokes at once: each queues on heavy by itself, the window on the GPU too.
-  step smoke-tar.xz python3 tools/release.py smoke "$OUT/$P-linux-x86_64.tar.xz" --window &
+  step smoke-tar.xz python3 tools/release.py smoke "$OUT/$P-linux-x86_64.tar.xz" --window "${best_args[@]}" &
   a=$!
   step smoke-AppImage python3 tools/release.py smoke "$OUT/$P-linux-x86_64.AppImage" &
   b=$!
-  step smoke-setup.exe python3 tools/release.py smoke "$OUT/$P-windows-x86_64-setup.exe" &
+  # Nothing of Windows' runs here: its installer's own script and files, decoded.
+  step readback-windows python3 tools/release.py readback "$OUT" --system=windows "${rb_args[@]}" &
   c=$!
-  wait $a $b $c
+  # The update chain: the copy people have now, served a signed feed of this
+  # build by a test server (tools/update_check.py), finds it, refuses every
+  # forgery and lands it with the model kept. A nightly's 0.0.MDD is older
+  # than any release, so a nightly skips it.
+  d=
+  if [ "$KIND" = release ]; then
+    step update-chain update_chain &
+    d=$!
+  fi
+  wait $a $b $c $d
   # The .deb's after them: GNOME's thumbnailer must draw each model in 3 s, and
-  # beside the other three (a path-traced window, Wine installing) it took
+  # beside the others (a path-traced window, an installer decoded) it took
   # 3.3 to 3.7 s where alone it takes 2 (the first nightly, 12-06).
   step smoke-deb python3 tools/release.py smoke "$OUT/$P-linux-amd64.deb"
   for shot in shots/release-linux.png shots/release-linux-best.png; do
     [ -f "$shot" ] && cp "$shot" "$OUT/"
   done
+else
+  wait $best_job
 fi
 
 # -- the summary ---------------------------------------------------------------
+# A step's verdict: ok, FAIL, or not run.
+st() { awk -v n="$1" '$1 == n { s = ($2 == 0 ? "ok" : "FAIL") } END { print (s ? s : "not run") }' "$STEPS"; }
 missing=()
 for f in "$P-linux-x86_64.AppImage" "$P-linux-amd64.deb" "$P-linux-x86_64.tar.xz" "$P-macos-universal.dmg" \
          "$P-macos-universal.zip" "$P-windows-x86_64-setup.exe" "$P-windows-x86_64.zip" \
@@ -271,6 +323,13 @@ fi
   say "publishable: $publishable"
   say "steps:"
   awk '{ printf "  %s  %-16s %5d s\n", ($2 == 0 ? "ok  " : "FAIL"), $1, $3 }' "$STEPS"
+  say "systems:"
+  say "  Linux x86_64     run here: window + Best $(st smoke-tar.xz), AppImage $(st smoke-AppImage), .deb $(st smoke-deb), update from the last release $(st update-chain)"
+  say "  macOS universal  read back here $(st readback-macos): slices, signatures, bundle, disk image; a Mac's launch is release.yml's"
+  say "  Windows x86_64   read back here $(st readback-windows): the installer's script and files; Windows' install and launch are release.yml's"
+  say "  Best's picture   the editor's at this commit $(st best-reference)$([ -s "$OUT/best-editor.png" ] && echo ": dist/$VERSION/best-editor.png")"
+  [ -s "$LOGS/best-reference.log" ] && grep -E '^  (ok|--) ' "$LOGS/best-reference.log" | sed 's/^/  /'
+  [ "$KIND" = release ] && say "real Macs and Windows: tools/release/real_systems.sh $VERSION says what it would do; --go uploads a draft and runs the releases repository's workflow"
   say "packages:"
   python3 -c 'import json, sys
 for f in json.load(open(sys.argv[1]))["files"]:

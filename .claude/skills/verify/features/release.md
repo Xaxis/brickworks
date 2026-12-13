@@ -104,14 +104,21 @@ that offers each system its own build. The cycle and its cadence are
   `tools/release.py best-reference` makes `best_car.png` again from this
   checkout's editor (an imported checkout, under `gpu`); last made 12-06 at
   pre261 3f1ac8af5, after Best's look changed on purpose (desklane).
-  A setup.exe on Linux goes to `smoke_under_wine`: Wine pinned in TOOLS
-  (`wine()`, Kron4ek's 11.23 wow64), a prefix of its own, `/S`, the Apps
-  entry's DisplayVersion and the four `Brickworks.<ext>` open commands by
-  `reg query`, the Start menu .lnk, `Brickworks.exe --headless` (the console
-  wrapper hangs under Wine) for `--about` and the car written back to
-  `Z:`, `takes_bricks` with WINEPREFIX passed on (mcp_check's `local_path`
-  maps `C:/` to the prefix's drive_c), then `Uninstall Brickworks.exe /S`
-  leaving no file, Apps entry or file type.
+  `--out=PNG` writes it elsewhere and says the committed one's SSIM to it;
+  `smoke --best-reference=PNG` holds the package to that picture instead.
+  A setup.exe on Linux is refused (no Wine, no other vendor's program on
+  this box: the owner, 12-10); `readback --system=windows`
+  (`windows_readback`: `read_installer` decodes NSIS's solid LZMA stream,
+  the script's SetOutPath/File/CreateShortCut/WriteReg/WriteUninstaller
+  entries by NSIS 3.09's opcodes and its Unicode strings by `nsis_text`,
+  each file hashed; `zip_digests` beside it; `judge_installer`) checks it
+  installs per person into `$LOCALAPPDATA\Programs\Brickworks` writing only
+  HKCU, the Apps entry's DisplayName, DisplayVersion and quiet uninstall,
+  the four `Brickworks.<ext>` open commands and OpenWithProgids, the Start
+  menu .lnk, Brickworks.exe x86_64/window at `VERSION.0`, the signing state
+  asked for, and every file of the zip in it byte for byte (about 40 s).
+  `release.py previous [--kind=AppImage]` fetches the newest published
+  release's package once (`fetch_pinned`) against web/releases.json's SHA-256.
 - `the desktop in one command`: `tools/release/desktop.sh VERSION [--ref=REF]
   [--sign] [--plan]` builds one commit (default origin/main) in
   `.claude/worktrees/desk-VERSION` with that commit's own tools: the version
@@ -121,11 +128,23 @@ that offers each system its own build. The cycle and its cadence are
   from its own `platform_stage` copy with `assets/generated` and
   `assets/ldraw` hard-linked, then `build-part finish`); `sha256sum -c`;
   `release.py latest --write` and `--check`; `manifest --local`;
-  `release.py readback` (`mac_readback`); the tar.xz, AppImage and setup.exe
-  smokes at once, then the .deb's alone (its thumbnails are timed); then
-  `dist/VERSION/summary.txt` ending `READY desk-VERSION` (exit 0) or `NOT
-  READY` with the failed steps. No `gh`, push, publish or deploy in it
-  (tests/test_release.py). `--sign` needs APPLE_SIGN_P12 and
+  beside the build, `tools/fresh_import.sh` and `release.py best-reference
+  --out=build/desk/best-editor.png` (the editor's Best at that commit);
+  `release.py readback --system=macos` (`mac_readback`); the tar.xz (held to
+  the editor's Best) and AppImage smokes, `readback --system=windows` and,
+  for a release, `update-chain` (`release.py previous` then
+  `tools/update_check.py run --old <0.19.0 AppImage> --new <this AppImage>`)
+  at once, then the .deb's alone (its thumbnails are timed; `in_time` holds
+  the thumbnailer's own CPU to 3 s when the load is over the core count);
+  then `dist/VERSION/summary.txt` with a line per step, a line per system and
+  `READY desk-VERSION` (exit 0) or `NOT READY` with the failed steps. No
+  `gh`, push, publish, curl or deploy in it (tests/test_release.py).
+  `tools/release/real_systems.sh VERSION [--go]` is the lead's step 4-5 on
+  real hardware: without --go it checks the READY build and prints each
+  step; with --go `release.py publish --draft --target=COMMIT`, `gh workflow
+  run release.yml -R Xaxis/brickworks-releases -f tag=vVERSION`
+  (GHA_OWNER_ASKED=1), `gh run watch`, and the log, verdicts and pictures in
+  bench/results/real-systems-VERSION/. `--sign` needs APPLE_SIGN_P12 and
   WINDOWS_SIGN_COMMAND by name; without it `BRICKWORKS_RELEASE_SIGN=0` keeps
   every code-signing identity out of `load_signing_env`. `nightly` builds
   origin/pre261 as `0.0.MDD`, moves the build to `build/desktop-nightly/`
@@ -636,8 +655,9 @@ python3 tools/release.py build linux        # or mac, windows; all three by defa
 tools/release/desktop.sh 0.2.0 --plan        # all three from one commit, built, checked and smoked
 tools/release/desktop.sh nightly --ref=REF   # the night's run by hand; status: tools/release/desktop.sh status
 systemctl --user start brickworks-desktop-nightly.service   # the timer's own run (env file for --plan)
-python3 tools/release.py smoke dist/<version>/Brickworks-<version>-windows-x86_64-setup.exe   # under Wine
 python3 tools/release.py readback dist/<version>   # the macOS packages judged from their read-back
+python3 tools/release.py readback dist/<version> --system=windows   # the installer decoded, never run
+tools/release/real_systems.sh <version>      # what the real-Mac/Windows run would do (--go: the lead)
 python3 tools/release.py inspect            # read dist/<version>/ back
 tools/probe.sh about_credits_probe -- --shots=DIR   # Help, About, and the licences in full
 godot --headless --path . --script res://tools/release_notices.gd -- OUT   # the packages' THIRD-PARTY-NOTICES.txt
