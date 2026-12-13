@@ -8099,7 +8099,9 @@ plan with Claude as the client.
   Build your house is `/app?lang=<code>&tour`, never `/<code>/app` (the deploy
   routes /app alone: uxaudit13 #2 was a 404 live): `tests/test_village.py`, and
   `village_flow.mjs` step 6 (each copy's app links, and every other link in its
-  main answers).
+  main answers). Signed in, its header is the person's (`web/follow.js`, as on
+  every page the server makes with the header: `tests/test_village.py` scans
+  `api/*.js`; uxaudit13 #8): `village_flow.mjs` step 7.
 
 ## How to reach it
 

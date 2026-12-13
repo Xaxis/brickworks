@@ -146,6 +146,17 @@ console.log(JSON.stringify(Object.fromEntries(["en", "de", "fr", "es"].flatMap((
         assert f'"/{lang}/app' not in page
 
 
+def test_every_page_the_server_makes_with_the_header_shows_who_is_signed_in() -> None:
+    # uxaudit13 #8: the village drew the site's header without web/follow.js,
+    # which turns its Sign in into the person, so a member just signed in was
+    # asked to sign in again; the build-along steps and a minifigure's page too.
+    import re
+    for path in sorted((ROOT / "api").glob("*.js")):
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"\$\{(?:chrome\.)?header\}", text):
+            assert '<script src="/follow.js" type="module"></script>' in text, f"{path.name} draws the header without follow.js"
+
+
 def test_a_founding_builder_is_said_first_on_the_profile() -> None:
     out = run("""
 const { achievementsOf } = await import("./api/people.js");

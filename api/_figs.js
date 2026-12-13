@@ -285,6 +285,7 @@ ${scriptWords}${chrome.head}
 <link rel="stylesheet" href="${STYLES.site}">
 <link rel="stylesheet" href="${STYLES.directory}">
 <script src="/keep.js" type="module"></script>
+<script src="/follow.js" type="module"></script>
 </head>
 <body data-fig="${escapeHtml(entry.fig)}">
 <a class="skip" href="#main">${asText(say("Skip to content"))}</a>

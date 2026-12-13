@@ -27,11 +27,14 @@
 //      and shows their pictures, at 1280 and 390; the feed has a moved-in post;
 //   6. /de, /fr and /es village are in their language; Build your house
 //      opens the guide at /app?lang=<code>&tour (the deploy routes no
-//      /de/app: uxaudit13 #2, a 404 live), and the page's other links answer.
+//      /de/app: uxaudit13 #2, a 404 live), and the page's other links answer;
+//      each copy's home leads to its own village;
+//   7. signed in as Sam (house no. 1), at 1280 and 390: the header is theirs.
 //
 // Pictures of each in --out. No page error. Exits 1 on any failure.
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
+import { STORAGE_KEY } from "./session.mjs";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -324,6 +327,32 @@ try {
     check(row.some((href) => new URL(href).pathname === `/${lang}/village`) && row.some((href) => toGuide(href, lang)),
       `/${lang} home: the village row leads to /${lang}/village and the guide in ${lang} (${row.map((href) => href.replace(stand.ORIGIN, "")).join(", ")})`);
     await page.context().close();
+  }
+  // 7. Signed in, as Sam, whose house is no. 1: the header is the person's,
+  // as on every other page (uxaudit13 #8: the village said Sign in).
+  const kept = stand.signedInStorage();
+  for (const [size, options] of [["1280", DESK], ["390", PHONE]]) {
+    const made = await browser.newContext({ serviceWorkers: "block", ...options });
+    await stand.serveSite(made, { web: path.join(root, "web"), api: path.join(root, "api") });
+    await made.addInitScript(([key, value, access]) => {
+      try {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, value);
+        if (!sessionStorage.getItem("brickworks.access")) sessionStorage.setItem("brickworks.access", access);
+      } catch { /* a browser that keeps nothing */ }
+    }, [STORAGE_KEY, JSON.stringify(kept.session), JSON.stringify(kept.access)]);
+    const page = await made.newPage();
+    page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
+    await page.goto(`${stand.ORIGIN}/village?house=1`, { waitUntil: "load" });
+    await wait(page);
+    await page.waitForFunction(() => document.querySelector(".site-head .account-btn"), null, { timeout: 15000 }).catch(() => {});
+    const head = await page.evaluate(() => {
+      const shown = (el) => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+      return { face: [...document.querySelectorAll(".site-head .account-btn")].some(shown),
+        signIn: [...document.querySelectorAll(".site-head a[data-account]")].some(shown) };
+    });
+    check(head.face && !head.signIn, `signed in, ${size}: the village's header shows the person, not Sign in (${JSON.stringify(head)})`);
+    await page.screenshot({ path: path.join(out, `7-signed-in-${size}.png`) });
+    await made.close();
   }
 } finally {
   await browser.close();

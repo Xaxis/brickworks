@@ -708,6 +708,7 @@ ${words ? wordsScript(lang) : ""}${head}
 <link rel="stylesheet" href="/view3d.css">
 <link rel="stylesheet" href="/village.css">
 <script src="/village-page.js" type="module"></script>
+<script src="/follow.js" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#main">${asText(say("Skip to content"))}</a>
