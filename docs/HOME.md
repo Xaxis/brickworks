@@ -62,7 +62,9 @@ docs/HERO.md.
   and the loop in view, and fades it in over its poster once it plays, the
   same picture, so nothing moves (CLS 0). Somebody who asked for less
   motion, or to save data, keeps the poster and the loop is never asked
-  for; so does a browser that will not play it. Signed in, the band is not
+  for; so does a browser that will not play it, and one on a line that
+  reads slow (3G and under, as `web/studio-ahead.js` reads it; speed6: the
+  loop's 0.4-0.9 MB held a slow 3G line for 8-18 s of the first minute). Signed in, the band is not
   shown and nothing of it is asked for.
 - **Captions and Pause.** "Drop a brick on the studs", "Follow the steps"
   and "Render it like a photo" over the loop as it comes to each (`data-cues-desktop` and `data-cues-phone` on
