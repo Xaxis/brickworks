@@ -4508,6 +4508,39 @@ func share_it() -> void:
 		_share_panel.call("publish")
 
 
+## Put it in the village (the first build's end; village, community1's item
+## 1): the house published by link to the person's account, as Share it
+## publishes it (SharePanel.make_link, the panel left closed), then placed on
+## the next plot of the one shared village (api/_village.js). Signed out, the
+## door first, saying what for (Account.ask_for "village"); once they are in,
+## the house goes up and is placed in the same press. {ok, plot, page,
+## founder} once it is in; {ok: false, why} with the words why not, why ""
+## for Not now at the door.
+func village_it() -> Dictionary:
+	if not _viewing.is_empty() or not _built or _account == null or _shared == null:
+		return {"ok": false, "why": tr("Brickworks cannot put it in the village just now.")}
+	if not await _account.ask_for("village"):
+		return {"ok": false, "why": ""}
+	var model: int = _store.model_now()
+	var link: String = str(await _share_panel.call("make_link"))
+	if _store.model_now() != model:
+		return {"ok": false, "why": tr("Another model was opened meanwhile: open your house, then press it again.")}
+	if link.is_empty() or _store.share_id.is_empty():
+		var trouble: String = str(_share_panel.call("trouble"))
+		return {"ok": false, "why": trouble if not trouble.is_empty()
+			else tr("It could not be published just now. Press Put it in the village again in a minute.")}
+	var token: String = await _account.access_token()
+	var answer: Dictionary = await _shared.village_place(token, _store.share_id)
+	var body: Variant = answer.get("body")
+	if int(answer.get("code", 0)) in [200, 201] and body is Dictionary and int((body as Dictionary).get("plot", 0)) > 0:
+		var said: Dictionary = body
+		return {"ok": true, "plot": int(said["plot"]), "page": str(said.get("page", "")),
+			"founder": int(said["founder"]) if said.get("founder") is float or said.get("founder") is int else 0,
+			"again": bool(said.get("again", false))}
+	return {"ok": false, "why": SharedModels.trouble(answer,
+		tr("Brickworks could not put it in the village just now. Press it again in a minute."))}
+
+
 ## A model's first save, offered Share it once, in the bell's list: never
 ## over the model (docs/STUDIO_LAYOUT.md) and never in the way. Not for a
 ## model with a link already, nor while Build your first model runs, whose

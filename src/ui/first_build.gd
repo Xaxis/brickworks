@@ -198,6 +198,17 @@ var _go_on: Button
 var _keep: Button
 var _friend: Button
 var _share: Button
+## The end's one primary, Put it in the village (village), and, once the
+## house is in, See it in the village.
+var _village: Button
+var _see_village: Button
+## The village's work from the end card (village_it): "" before it is
+## pressed, "working" while it goes, "in" once the house is placed, "failed".
+## And what the card says meanwhile, and the village's answer once it is in:
+## {plot, page, founder}.
+var village_state: String = ""
+var _village_words: String = ""
+var village_said: Dictionary = {}
 ## The Save card's own Save, its primary (uxaudit10 #1).
 var _save: Button
 var _ring: Ring
@@ -610,7 +621,7 @@ func _ready() -> void:
 	_callout.answers.add_child(_friend)
 	_share = _button("Share it", "A link to your house that anyone can open, with no account")
 	_share.name = "first_build_share"
-	_share.theme_type_variation = &"PrimaryButton"
+	_share.theme_type_variation = &"SecondaryButton"
 	_share.visible = true
 	_share.pressed.connect(_share_it)
 	_callout.answers.add_child(_share)
@@ -627,6 +638,25 @@ func _ready() -> void:
 		if _answers_settled():
 			stop("done"))
 	_callout.foot.add_child(_keep)
+	# Put it in the village (village, community1's COMMUNITY.txt item 1): the
+	# house published to the person's account and placed on the next plot of
+	# one shared village, beside everyone else's first house (Main.village_it),
+	# the account asked for first where there is none, saying what for. The
+	# end's one primary, the whole card's width over the other answers: a
+	# newcomer's first build given a place and neighbours.
+	_village = _button("Put it in the village", "Your house on the next plot of the Brickworks village, with your name on it")
+	_village.name = "first_build_village"
+	_village.theme_type_variation = &"PrimaryButton"
+	_village.size_flags_horizontal = Control.SIZE_FILL
+	_village.pressed.connect(_put_in_village)
+	_callout.foot.add_child(_village)
+	_callout.foot.move_child(_village, 0)
+	# Once it is in: the village's page, the house ringed on its plot.
+	_see_village = _button("See it in the village", "Opens the village's page with your house ringed on its plot")
+	_see_village.name = "first_build_see_village"
+	_see_village.theme_type_variation = &"PrimaryButton"
+	_see_village.pressed.connect(_see_it)
+	_callout.answers.add_child(_see_village)
 	# The Save card's one press (uxaudit10 #1): it asked a stranger to find the
 	# 10 px dot on the house's tab, 500 px from the card, and 1 of 17 who put
 	# a part down in 28 days saved. Save here keeps the house as the person's
@@ -853,9 +883,16 @@ func _answers(mode: String) -> void:
 		_answers_mode = mode
 		_answers_at = Time.get_ticks_msec()
 		_hush_tips()
-	for button: Button in [_friend, _share, _keep]:
+	for button: Button in [_friend, _share, _village]:
 		if button.visible != (mode == "end"):
 			button.visible = mode == "end"
+	# The village's own (village_state): Keep building under its words, See
+	# it in the village once the house is in.
+	if _keep.visible != (mode in ["end", "village"]):
+		_keep.visible = mode in ["end", "village"]
+	var see: bool = mode == "village" and village_state == "in"
+	if _see_village.visible != see:
+		_see_village.visible = see
 	if _save.visible != (mode == "save"):
 		_save.visible = mode == "save"
 	if _back.visible != (mode == "back"):
@@ -872,7 +909,7 @@ func _answers(mode: String) -> void:
 ## stood there rests on one as the card comes, and its tooltip stood over the
 ## card's corner the moment the end card came (uxaudit12 #10).
 func _hush_tips() -> void:
-	var foot: Array[Button] = [_friend, _share, _keep, _save, _back, _end_guide, _go_on]
+	var foot: Array[Button] = [_friend, _share, _village, _see_village, _keep, _save, _back, _end_guide, _go_on]
 	for button: Button in foot:
 		if not button.has_meta(&"tip"):
 			button.set_meta(&"tip", button.tooltip_text)
@@ -945,6 +982,44 @@ func _share_it() -> void:
 		return
 	stop("done")
 	shell.app.call("share_it")
+
+
+## Put it in the village, at the end (village): the card stays, saying how
+## it goes, while Main.village_it asks for the account where there is none,
+## publishes the house to it and places it; then where it is, with See it in
+## the village, or why not, with the end's answers again to try once more.
+## Not now at the door leaves the end card as it was.
+func _put_in_village() -> void:
+	if not _answers_settled() or village_state == "working" or shell.app == null:
+		return
+	village_state = "working"
+	_village_words = atr("Putting your house in the village…")
+	BwSpinner.busy(_village, true)
+	_follow()
+	var said: Dictionary = await shell.app.call("village_it")
+	BwSpinner.busy(_village, false)
+	if not is_running():
+		return
+	if bool(said.get("ok", false)):
+		village_said = said
+		village_state = "in"
+		var founder: int = int(said.get("founder", 0))
+		_village_words = (atr("Your house is no. %d in the village, beside everyone else's first house.") % int(said["plot"])) \
+			+ ((" " + atr("You are founding builder no. %d.") % founder) if founder > 0 else "")
+	elif str(said.get("why", "")).is_empty():
+		village_state = ""
+	else:
+		village_state = "failed"
+		_village_words = str(said["why"])
+	_follow()
+
+
+## See it in the village, once the house is in: the village's page, the
+## house ringed on its plot (/village?house=N).
+func _see_it() -> void:
+	if not _answers_settled() or village_said.is_empty():
+		return
+	Outside.open_link(str(village_said.get("page", Deployment.api_base() + "/village?house=%d" % int(village_said.get("plot", 0)))))
 
 
 ## Build it with a friend, at the end: the card put away as done, a session
@@ -1141,6 +1216,10 @@ func cards() -> Array:
 		for left: int in [1, 2, 3]:
 			out.append([_title_for(0), _turn_words(touch, left)])
 	out.append([_end_title(), _end_words()])
+	# Put it in the village's lines (village): going, and in, a founder or not.
+	out.append([_end_title(), atr("Putting your house in the village…")])
+	out.append([_end_title(), atr("Your house is no. %d in the village, beside everyone else's first house.") % 128
+		+ " " + atr("You are founding builder no. %d.") % 100])
 	# Skip's question, and the line after it.
 	out.append([_title_for(0), atr(ASKED)])
 	out.append(["", atr(ENDED)])
@@ -1152,7 +1231,8 @@ func cards() -> Array:
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
-			["first_build_share", _share], ["first_build_back", _back], ["first_build_end", _end_guide],
+			["first_build_share", _share], ["first_build_village", _village], ["first_build_see_village", _see_village],
+			["first_build_back", _back], ["first_build_end", _end_guide],
 			["first_build_go_on", _go_on], ["first_build_save", _save]]:
 		var button: Button = named[1]
 		# Skip stood down where it cannot keep from the glow is not there.
@@ -1576,12 +1656,16 @@ func _follow() -> void:
 	var asked: bool = not ending and asking()
 	if not asked:
 		_asking_at = -1
-	var words: String = _end_words() if ending else (atr(ASKED) if asked else _say(lesson, touch, part, colour))
+	# Put it in the village pressed: the card says how it goes, then where the
+	# house is, or why not (village_state; failed, the end's answers again).
+	var villaging: bool = ending and village_state in ["working", "in"]
+	var words: String = (_village_words if ending and not village_state.is_empty() else _end_words()) if ending \
+		else (atr(ASKED) if asked else _say(lesson, touch, part, colour))
 	if _tag.text != tag:
 		_tag.text = tag
 	if _words.text != words:
 		_words.text = words
-	_answers("end" if ending else ("ask" if asked else ("save" if lesson == "save" else "")))
+	_answers("village" if villaging else ("end" if ending else ("ask" if asked else ("save" if lesson == "save" else ""))))
 	if _skip.visible == (ending or asked):
 		_skip.visible = not (ending or asked)
 	# The ghost of the step, in its colour, where it goes.
@@ -1871,7 +1955,7 @@ func _end_title() -> String:
 
 
 func _end_words() -> String:
-	return atr("Saved as yours. Share it with a link anyone can open, or keep building.")
+	return atr("Saved as yours. Put it in the village beside everyone's first house, share it with a link, or keep building.")
 
 
 ## A command's word as its button says it, in the person's language: the

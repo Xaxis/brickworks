@@ -449,6 +449,14 @@ func enter(token: String, model: String, way: String) -> Dictionary:
 		JSON.stringify({"model": model, "way": way}))
 
 
+## The caller's published model [param model] put in the Brickworks village
+## as their house (api/_village.js, the first build's Put it in the village):
+## {code, body}, body {plot, again, founder, page} (201, or 200 for a house
+## moved onto the plot it had), else {error, refused}.
+func village_place(token: String, model: String) -> Dictionary:
+	return await _fetch("/api/share?op=village_place", HTTPClient.METHOD_POST, token, JSON.stringify({"model": model}))
+
+
 ## Whether [param model], the caller's, is in the challenge open now:
 ## {code, body}, body {mine, challenge, entry, keeps, broken}.
 func challenge_entry(token: String, model: String) -> Dictionary:

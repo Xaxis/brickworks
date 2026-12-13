@@ -284,6 +284,9 @@ const DOORS := {
 	"keep": ["Keep your models with an account", "What you saved on this device goes up to your account "
 		+ "and opens wherever you sign in. Nothing here is lost."],
 	"publish": ["Sign in to publish", "A link anyone can open, with your name on it."],
+	# The first build's Put it in the village (village, api/_village.js).
+	"village": ["Sign in to put your house in the Brickworks village", "It goes on the next plot of one shared "
+		+ "village, beside everyone else's first house. Building needs no account."],
 	# Share's line under a link made with no account (uxfixW).
 	"list": ["Sign in to list it in the gallery", "Anyone can find it there, with your name on it. "
 		+ "The link you made stays the same, and becomes yours."],
