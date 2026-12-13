@@ -503,6 +503,23 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: each kind says it opened N parts, N > 0, and the file
   written back holds N; the garbled one says it could not open; it ends
   `given_file: each kind opens as a double-click gives it`.
+- `open a model dropped on the window`: Main connects the window's
+  `files_dropped` to `ModelBar.open_dropped`, which takes the first .ldr,
+  .mpd, .io, .lxf or .lxfml of the drop (`TabSession.MODEL_FILES`), reads it
+  with `ModelFilePicker.read` and opens it as From a file does
+  (`_open_file_text`: the open model's question, a tab of its own, the same
+  words); anything else dropped is left alone (Render's .hdr). Desktop and
+  web (a browser hands a dropped file over the same way). The way "a model
+  file dropped on the window" in `src/dev/empty_open_probe.gd` drops each of
+  its files beside an .hdr:
+
+  ```sh
+  tools/probe.sh empty_open_probe
+  ```
+
+  Proves it when: that way's cases pass as From a file's do (the empty file
+  in a tab of its own, the garbled, unknown and zero-byte ones leaving the
+  house's tab alone, said).
 - `outside probe`: nothing a probe or a check does opens on the owner's
   desktop (noopen, 2026-10-29). Every link and Show in folder goes through
   `Outside` (src/ui/outside.gd), held in any script's run or with

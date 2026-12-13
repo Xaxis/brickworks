@@ -3014,39 +3014,64 @@ func _import() -> void:
 		_picker.library = store.library
 		add_child(_picker)
 		_picker.picked.connect(func(text: String, file_name: String) -> void:
-			# The person's open, over the model open as they chose the file
-			# (ModelStore.open_text_fetched).
-			var by: Builder.Intent = Builder.carry()
-			# Asked once the file is chosen: the browser opens its picker
-			# only in the click itself.
-			if not await ask_to_replace("“%s”" % file_name.get_file(), by):
-				return
-			# The store it opens into (a tab of its own, made by the question),
-			# taken before the bar's wait, the open counted as under way
-			# (open_with_progress, editrev5 F5).
-			var s: ModelStore = store
-			opening += 1
-			# The status bar says so first (Working), and has been drawn
-			# before it begins; a big file is read and laid over frames,
-			# counted there (see open_with_progress).
-			var job: Working.Job = Working.begin("Opening %s…" % file_name.get_file())
-			await job.shown()
-			var result: Dictionary = await s.open_text_fetched(
-				by, text, file_name.get_basename(), null, job)
-			opening -= 1
-			job.end()
-			if not str(result["error"]).is_empty():
-				_not_a_model(file_name, str(result["error"]))
-				return
-			opened.emit(int(result["placed"]))
-			var note: String = "Opened %d parts" % int(result["placed"]) + left_out_words(result) \
-				+ looks_words(s)
-			if not _picker.notes.is_empty():
-				note += " — " + _picker.notes
-			_say(note)
-			offer_moved(true, file_name))
+			_open_file_text(text, file_name, _picker.notes))
 		_picker.failed.connect(func(why: String) -> void: _not_a_model(_picker.last_name, why))
 	_picker.ask()
+
+
+## A model file dropped on the window (Main), opened as From a file opens
+## one: its tab of its own, the same words. The first model file of the
+## drop is taken; true when there was one, so anything else dropped (an
+## .hdr on Render) is left to whoever wants it. A desktop app opens what is
+## dropped on its window; this one let it fall (desktopback, 12-13).
+func open_dropped(paths: PackedStringArray) -> bool:
+	if store == null:
+		return false
+	for path: String in paths:
+		if path.get_extension().to_lower() in TabSession.MODEL_FILES:
+			var made: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(path),
+				path.get_file(), store.library)
+			if not str(made["error"]).is_empty():
+				_not_a_model(path.get_file(), str(made["error"]))
+			else:
+				_open_file_text(str(made["text"]), path.get_file(), str(made["note"]))
+			return true
+	return false
+
+
+## A model file's text, read by the picker or from a drop, opened over the
+## model open as the person chose it (ModelStore.open_text_fetched); [param
+## notes]: what reading it said (a Studio file's carried prints).
+func _open_file_text(text: String, file_name: String, notes: String) -> void:
+	var by: Builder.Intent = Builder.carry()
+	# Asked once the file is chosen: the browser opens its picker
+	# only in the click itself.
+	if not await ask_to_replace("“%s”" % file_name.get_file(), by):
+		return
+	# The store it opens into (a tab of its own, made by the question),
+	# taken before the bar's wait, the open counted as under way
+	# (open_with_progress, editrev5 F5).
+	var s: ModelStore = store
+	opening += 1
+	# The status bar says so first (Working), and has been drawn
+	# before it begins; a big file is read and laid over frames,
+	# counted there (see open_with_progress).
+	var job: Working.Job = Working.begin("Opening %s…" % file_name.get_file())
+	await job.shown()
+	var result: Dictionary = await s.open_text_fetched(
+		by, text, file_name.get_basename(), null, job)
+	opening -= 1
+	job.end()
+	if not str(result["error"]).is_empty():
+		_not_a_model(file_name, str(result["error"]))
+		return
+	opened.emit(int(result["placed"]))
+	var note: String = "Opened %d parts" % int(result["placed"]) + left_out_words(result) \
+		+ looks_words(s)
+	if not notes.is_empty():
+		note += " — " + notes
+	_say(note)
+	offer_moved(true, file_name)
 
 
 func _on_export() -> void:

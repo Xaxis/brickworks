@@ -65,6 +65,7 @@ var _home: ModelDocument
 ## (ModelBar.ask_to_replace); every other opens in place.
 const BESIDE: Array[String] = ["File › Open (a saved model)", "File › Open recent",
 	"Collection › Open", "File › Open from a file (the desktop's dialog, the web's picker)",
+	"a model file dropped on the window",
 	"the library (?library=, Open in a new tab)"]
 
 
@@ -151,6 +152,7 @@ func _run() -> void:
 		["Collection › Open", _by_collection],
 		["open_model name= (Claude)", _by_tool_name],
 		["File › Open from a file (the desktop's dialog, the web's picker)", _by_picker],
+		["a model file dropped on the window", _by_drop],
 		["File › Versions…", _by_versions_dialog],
 		["open_model version= (Claude)", _by_tool_version],
 		["the library (?library=, Open in a new tab)", _by_library_tab],
@@ -423,6 +425,20 @@ func _by_picker(kind: String) -> String:
 		dialog.hide()
 	var before: int = _world.revision
 	picker.take(FileAccess.get_file_as_bytes(ModelStore.saved_path(kind)), kind + ".ldr")
+	for _n: int in 60:
+		await process_frame
+	if _world.revision == before:
+		for _n: int in 60:
+			await process_frame
+	return _bar.status_text()
+
+
+## The file dropped on the window as a file manager drops it: its path,
+## with an .hdr beside it that a model open leaves alone (ModelBar.open_dropped).
+func _by_drop(kind: String) -> String:
+	var before: int = _world.revision
+	_main.get_window().files_dropped.emit(PackedStringArray(["/nowhere/sky.hdr",
+		ProjectSettings.globalize_path(ModelStore.saved_path(kind))]))
 	for _n: int in 60:
 		await process_frame
 	if _world.revision == before:
