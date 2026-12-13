@@ -1279,7 +1279,8 @@ Whether what you built is still there tomorrow, and still means the same thing.
 - `tabs browser flow`: `tools/web/tabs_flow.mjs`, three pages of one browser
   context (one IndexedDB, one account), each /app?assistant=on (the site's address for
   Claude: no first screen) in a person's browser, its model opened from File › Open by
-  its card (personflows):
+  its card (personflows; proven by polish1: the card pressed once two tellings agree, and
+  each open waited until its tab is shown with every part, two readings a second apart):
   the house, the kart and the tree, each renamed by typing and with a part clicked and deleted; three ids, and each
   autosave in the browser's storage under its own session; each tab reloaded
   to its own name and part count, in the same session; a model saved in one
