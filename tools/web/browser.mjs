@@ -517,6 +517,51 @@ export async function answerWelcome(page, { site, headers = {}, token, seconds =
   return gone ? "Not now" : "Not now pressed, and the welcome stayed";
 }
 
+/// The studio's start as a person meets it at a plain /app, and answered as a
+/// person answers it (personflows, 12-12). Signed out, a first visit's Welcome
+/// (FirstWelcome: welcome_close, its doors welcome_guide, welcome_blank,
+/// welcome_open); signed in, Welcome back (StudioStart: start_close,
+/// start_new, start_open), each over a bare baseplate, and either one only
+/// once the app knows who is here, its late code arriving whenever it does.
+/// [how]: "close" its x; "new" a new model (Start from a blank plate, New
+/// model); "example" its Open door and the Open dialog's first example ("Try
+/// one of these"), or the card of the model named [example] (OpenDialog's
+/// open_card:<name>), waited until its parts are on the baseplate. [act]
+/// presses a place (a mouse click unless a finger's tap is given). Which
+/// start it met ("welcome", "back", or "" when neither came in [seconds]:
+/// the start turned off, or an address that opened something), and whether
+/// what was asked of it was done.
+export async function answerStart(page, how = "close", { seconds = START_MS / 1000, act = null, shots = "",
+  example = "" } = {}) {
+  const press = act || ((at) => page.mouse.click(at.x, at.y));
+  const told = () => page.evaluate(() => window.brickworksControls || {}).catch(() => ({}));
+  let met = "";
+  for (let end = Date.now() + seconds * 1000; Date.now() < end && !met; await page.waitForTimeout(500)) {
+    const now = await told();
+    met = now.welcome_close ? "welcome" : now.start_close ? "back" : "";
+  }
+  if (!met) return { met, done: false };
+  const name = { welcome: { close: "welcome_close", new: "welcome_blank", example: "welcome_open" },
+    back: { close: "start_close", new: "start_new", example: "start_open" } }[met][how];
+  await clickStill(page, name, { seconds: 30, act: press, after: 400, optional: true, shots });
+  const gone = await page.waitForFunction((n) => !(window.brickworksControls || {})[n], met === "welcome"
+    ? "welcome_close" : "start_close", { timeout: 30000, polling: 250 }).then(() => true, () => false);
+  if (how !== "example") return { met, done: gone };
+  // The Open dialog's card of [example] by its model's name, or its examples by their place in its list
+  // (OpenDialog: open_example_<n>), the first one.
+  const first = await page.waitForFunction((called) => {
+    const named = Object.keys(window.brickworksControls || {});
+    if (called) return named.includes(`open_card:${called}`) ? `open_card:${called}` : null;
+    return named.filter((n) => /^open_example_\d+$/.test(n)).sort((a, b) => Number(a.slice(13)) - Number(b.slice(13)))[0]
+      || null;
+  }, example, { timeout: 120000, polling: 250 }).then((h) => h.jsonValue(), () => null);
+  if (!first) return { met, done: false };
+  await clickStill(page, first, { seconds: 30, act: press, after: 400, optional: true, shots });
+  const opened = await page.waitForFunction(() => ((window.brickworksState || {}).bricks || 0) > 0, null,
+    { timeout: 180000, polling: 500 }).then(() => true, () => false);
+  return { met, done: opened, example: first };
+}
+
 // The assistant's controls, which live in the right-hand column.
 const ASSISTANT =/^(key_field|use_key|change_key|brief|build|stop|connect_claude|claude_|connector_)/;
 // The model tree's and the properties' controls: down the right-hand
