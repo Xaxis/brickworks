@@ -507,6 +507,13 @@ static func cut(name: String, fits: Callable, kind_first: bool = false) -> Strin
 			tried.append_array(ends)
 			for most: int in range(short.size() - 1, size_at, -1):
 				tried.append(" ".join(short.slice(0, most)) + " …")
+			# A size too long for the room gives way before the kind does:
+			# "Slope … Double Curved" for Slope 45 4×6×0.667 Double Curved.
+			var start: int = _size_start(short, size_at)
+			if start > 0:
+				var kind: String = " ".join(short.slice(0, start))
+				for from: int in range(size_at + 1, short.size()):
+					tried.append("%s … %s" % [kind, " ".join(short.slice(from))])
 			tried.append_array(fronts)
 		else:
 			tried.append_array(fronts)
