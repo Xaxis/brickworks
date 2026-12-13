@@ -23808,6 +23808,12 @@ msgstr "Compartido desde este navegador"
 msgid "Shared from this computer"
 msgstr "Compartido desde este ordenador"
 
+msgid "Brickworks closed while opening your last model, so it began on a new one. Yours is kept."
+msgstr "Brickworks se cerró al abrir tu último modelo, así que empezó con uno nuevo. El tuyo se conserva."
+
+msgid "Brickworks closed while opening “%s” last time, so it began on a new model. Yours is kept."
+msgstr "Brickworks se cerró la última vez al abrir «%s», así que empezó con un modelo nuevo. El tuyo se conserva."
+
 msgid "Makes a link anyone with it can open, from this computer, with no account. It is listed nowhere."
 msgstr "Crea desde este ordenador, sin cuenta, un enlace que puede abrir cualquiera que lo tenga. No aparece en ninguna lista."
 

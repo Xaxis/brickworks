@@ -23810,6 +23810,12 @@ msgstr "Aus diesem Browser geteilt"
 msgid "Shared from this computer"
 msgstr "Von diesem Computer geteilt"
 
+msgid "Brickworks closed while opening your last model, so it began on a new one. Yours is kept."
+msgstr "Brickworks wurde beim Öffnen deines letzten Modells beendet und hat darum mit einem neuen begonnen. Deines bleibt aufbewahrt."
+
+msgid "Brickworks closed while opening “%s” last time, so it began on a new model. Yours is kept."
+msgstr "Brickworks wurde beim letzten Mal beim Öffnen von „%s“ beendet und hat darum mit einem neuen Modell begonnen. Deines bleibt aufbewahrt."
+
 msgid "Makes a link anyone with it can open, from this computer, with no account. It is listed nowhere."
 msgstr "Macht von diesem Computer ohne Konto einen Link, den jeder öffnen kann, der ihn hat. Er ist nirgends gelistet."
 

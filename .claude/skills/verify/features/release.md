@@ -504,6 +504,26 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: each kind says it opened N parts, N > 0, and the file
   written back holds N; the garbled one says it could not open; it ends
   `given_file: each kind opens as a double-click gives it`.
+- `a start that stopped is passed over` (desktop): a window marks its
+  session `starting` as it takes it (`TabSession._hold`), and the mark goes
+  once its start is on the screen (`TabSession.started` from
+  `Main._mark_shown`); a clean close takes the hold away (`release`). The
+  next window's `_claim_here` passes over the newest free session when its
+  hold was left by a window that has gone with the mark beside it
+  (`stopped_starting`): a new session instead, the old one kept and named in
+  `TabSession.passed_over`, and `Main._say_passed_over` puts it in the bell
+  (`passed_over_words`, the first tab's title) with Try again, a window of
+  its own on that session (`--session=`). The desktop's answer to the web's
+  stop screen and its Start without reopening your last model.
+
+  ```sh
+  tools/probe.sh stopped_start_probe
+  ```
+
+  Proves it when: the session that stopped while starting is passed over
+  for a new one, left as it was and named; one that stopped once up and one
+  closed cleanly are taken back; it ends `stopped_start: a start that
+  stopped is passed over once, and said`.
 - `open a model dropped on the window`: Main connects the window's
   `files_dropped` to `ModelBar.open_dropped`, which takes the first .ldr,
   .mpd, .io, .lxf or .lxfml of the drop (`TabSession.MODEL_FILES`), reads it

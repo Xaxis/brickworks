@@ -60,6 +60,20 @@ static var _id: String = ""
 ## nobody's window: it holds no session and moves nothing. Main sets this
 ## before anything asks.
 static var driven: bool = false
+## The mark in a desktop session's folder while its window starts: made as
+## the window takes the session ([method _hold]), taken away once its start
+## is on the screen ([method started], Main._mark_shown). A hold left by a
+## window that has gone, with this beside it, is a window that stopped
+## while it was starting.
+const STARTING := "starting"
+## A session this window did not take back, though it was the newest free
+## one, because the window before stopped while starting it: begun again on
+## it, it would most likely stop again (a model that crashes the app as it
+## opens). This window began on a new model instead, the desktop's Start
+## without reopening your last model (the web's stop screen,
+## src/boot/shell.html safeStart); Main says so and offers it again. "" when
+## none was passed over (desktopback, 12-13).
+static var passed_over: String = ""
 
 
 ## This tab's id, chosen the first time anything asks.
@@ -273,13 +287,45 @@ static func _claim_here(reclaim: bool = true) -> String:
 	free.sort()
 	free.reverse()
 	for pair: Array in free:
-		if _hold(str(pair[1])):
-			return str(pair[1])
+		var name: String = str(pair[1])
+		if stopped_starting(name):
+			passed_over = name
+			break
+		if _hold(name):
+			return name
 	for tries: int in 50:
 		var made: String = fresh_id()
 		if not DirAccess.dir_exists_absolute(ROOT + made) and _hold(made):
 			return made
 	return fresh_id()
+
+
+## Whether the window that held [param name] stopped while it was starting:
+## its hold left behind by a window that has gone (a clean close takes it
+## away, [method release]), with the [constant STARTING] mark still there.
+static func stopped_starting(name: String) -> bool:
+	return DirAccess.dir_exists_absolute(ROOT + name + "/held") and not _held(name) \
+		and FileAccess.file_exists(ROOT + name + "/" + STARTING)
+
+
+## What the bell says of [member passed_over], given its tabs' titles
+## ([method tabs_left]): the first model's name when it has one.
+static func passed_over_words(titles: PackedStringArray) -> String:
+	if titles.is_empty() or titles[0].is_empty():
+		return String(TranslationServer.translate(
+			"Brickworks closed while opening your last model, so it began on a new one. Yours is kept."))
+	Language.keep_name(titles[0])
+	return String(TranslationServer.translate(
+		"Brickworks closed while opening “%s” last time, so it began on a new model. Yours is kept.")) \
+		% titles[0]
+
+
+## This window's start is on the screen: its [constant STARTING] mark goes,
+## so a stop from here on does not hold its session back from the next.
+static func started() -> void:
+	if OS.has_feature("web") or _id.is_empty() or _id == "probe":
+		return
+	DirAccess.remove_absolute(ROOT + _id + "/" + STARTING)
 
 
 ## When anything in a session was last written.
@@ -333,6 +379,10 @@ static func _hold(name: String) -> bool:
 		DirAccess.remove_absolute(mine)
 		return false
 	_id = name
+	var mark: FileAccess = FileAccess.open(ROOT + name + "/" + STARTING, FileAccess.WRITE)
+	if mark != null:
+		mark.store_string(str(OS.get_process_id()))
+		mark.close()
 	return true
 
 
@@ -355,6 +405,7 @@ static func release() -> void:
 		return
 	DirAccess.remove_absolute(ROOT + _id + "/held/pid")
 	DirAccess.remove_absolute(ROOT + _id + "/held")
+	DirAccess.remove_absolute(ROOT + _id + "/" + STARTING)
 
 
 ## Files another tab stored since this one last asked, copied into this
