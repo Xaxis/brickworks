@@ -431,8 +431,9 @@ static func file_name(named: String, many: bool) -> String:
 
 
 ## The file the app writes named after [param title], a model's or a list's
-## (File › Export's of every kind, a picture, a render, the instructions, a
-## parts list), [param tail] its suffix and extension ("_submodels.zip",
+## (File › Export's made from the model: a picture, a render, the
+## instructions, a parts list; the model's own .io and LDraw are [method
+## named]'s), [param tail] its suffix and extension ("_submodels.zip",
 ## ".ldr"): the title's words joined by "_" as every export has named them,
 ## by [method _safe_name]; [param none] when nothing is left. One rule for
 ## every file the app names, a sub-model's too: "My: Castle?" was
