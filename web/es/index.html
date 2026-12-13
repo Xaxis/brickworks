@@ -375,12 +375,17 @@
 			     puts the video over it once the page is in, the browser idle
 			     and the loop in view, unless the visitor asked for less motion
 			     or to save data. Its cues (written by hero_capture.py): the
-			     loop's seconds, then when each caption begins. -->
+			     loop's seconds, then when each caption begins. Each cut has a
+			     light take (hero_capture.py --theme=light), its poster's
+			     sources marked data-take="light": a light page plays the
+			     studio light, as the studio it opens is (uxaudit12 #9). -->
 			<figure class="hero-loop shot" id="hero-loop" data-loop="/img/hero/es/studio" data-cues-desktop="17.33;0:drop,8.9:steps,13.73:render" data-cues-phone="13.83;0:drop,5.47:steps,10.23:render">
 				<div class="window" aria-hidden="true"><i></i><i></i><i></i><span>brickworks.diy/app</span></div>
 				<div class="loop-frame">
 					<picture>
+						<source media="(width < 600px) and (prefers-color-scheme: light)" data-take="light" data-cut-media="(width < 600px)" srcset="/img/hero/es/studio-phone-light-360.webp 360w, /img/hero/es/studio-phone-light-720.webp 720w" sizes="180px" width="720" height="1280">
 						<source media="(width < 600px)" srcset="/img/hero/es/studio-phone-360.webp 360w, /img/hero/es/studio-phone-720.webp 720w" sizes="180px" width="720" height="1280">
+						<source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/hero/es/studio-desktop-light-720.webp 720w, /img/hero/es/studio-desktop-light-1440.webp 1440w" sizes="(width >= 900px) 56vw, calc(100vw - 48px)" width="1440" height="900">
 						<img class="loop-poster" src="/img/hero/es/studio-desktop-1440.webp" srcset="/img/hero/es/studio-desktop-720.webp 720w, /img/hero/es/studio-desktop-1440.webp 1440w"
 							sizes="(width >= 900px) 56vw, calc(100vw - 48px)" width="1440" height="900" fetchpriority="high" decoding="async"
 							alt="El estudio de Brickworks en acción: una casita construida ladrillo a ladrillo, cada uno tomado del panel Piezas y puesto sobre sus espigas, los pasos de montaje de un deportivo reproducidos uno a uno y, al final, el coche renderizado como una fotografía.">

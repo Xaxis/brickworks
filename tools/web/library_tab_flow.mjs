@@ -124,7 +124,7 @@ const problems = [];
 async function freshPage(timed = false) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   // Every engine frame timed, whole and inside WebGL, as library_flow.mjs
-  // --live times them: window.__frames, [start, ms, ms in WebGL].
+  // --whole-library times them: window.__frames, [start, ms, ms in WebGL].
   if (timed) await context.addInitScript(FRAMES);
   const page = await context.newPage();
   page.on("pageerror", (e) => problems.push(String(e).slice(0, 200)));

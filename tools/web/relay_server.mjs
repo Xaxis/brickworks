@@ -125,6 +125,68 @@ import { standIn, standInRoute } from "./trust_stand_in.mjs";
 const port = Number(process.argv[2] || 8790);
 const site = (process.argv.find((a) => a.startsWith("--static=")) || "").slice(9);
 const withheld = process.argv.includes("--instructions=none");
+// --live-db: the functions here talk to the live database, so a write
+// through them is a write to production (2026-12-12: personfixB's
+// first_build run on a relay made https://brickworks.diy/m/SJyGdQQ56K under
+// the production links' account, and it stayed up). Without it the relay
+// only reads: any function asked anything but GET, HEAD or OPTIONS answers
+// 403 and says why, once. With it, a link made with no account belongs to
+// an account of this relay's own at a Resend test address (a test model),
+// deleted with everything of it when the relay ends; one a killed relay
+// left is deleted by the next relay's start. The live site itself stays
+// refused to every flow unless --live (live_guard.mjs).
+const liveDb = process.argv.includes("--live-db");
+const READ_ONLY = "this relay only reads: it talks to the live database, and was not started --live-db "
+  + "(tools/web/relay_server.mjs), so nothing is written";
+let readOnlySaid = false;
+const relayLinks = liveDb ? await ownLinksAccount() : "";
+
+/// The links' own account for this relay, unless UNLISTED_OWNER_EMAIL already
+/// names a Resend test address: one of its own, set before any function is
+/// loaded, and deleted at the relay's end. Earlier relays' that outlived
+/// their process are deleted first.
+async function ownLinksAccount() {
+  const { createHash, randomBytes } = await import("node:crypto");
+  const { hostname } = await import("node:os");
+  if (/@resend\.dev$/i.test(String(process.env.UNLISTED_OWNER_EMAIL || "").trim())) return "";
+  const machine = createHash("sha256").update(hostname()).digest("hex").slice(0, 6);
+  const mine = `delivered+bw-relaylinks-${machine}-${process.pid}-${randomBytes(3).toString("hex")}@resend.dev`;
+  process.env.UNLISTED_OWNER_EMAIL = mine;
+  const alive = (pid) => { try { process.kill(Number(pid), 0); return true; } catch { return false; } };
+  const left = (await relayLinksAccounts()).filter((u) => {
+    const named = /^delivered\+bw-relaylinks-([0-9a-f]{6})-(\d+)-[0-9a-f]+@resend\.dev$/i.exec(u.email || "");
+    return named && (Date.now() - Date.parse(u.created_at) > 86400000 || (named[1] === machine && !alive(named[2])));
+  });
+  for (const user of left) await dropAccount(user.id);
+  if (left.length) console.log(`deleted ${left.length} links account(s) earlier relays left`);
+  let ended = false;
+  const end = async () => {
+    if (ended) return;
+    ended = true;
+    const user = (await relayLinksAccounts()).find((u) => (u.email || "").toLowerCase() === mine.toLowerCase());
+    if (user) await dropAccount(user.id);
+  };
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => end().finally(() => process.exit(0)));
+  process.on("beforeExit", end);
+  return mine;
+}
+
+async function relayLinksAccounts() {
+  const base = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const key = process.env.SUPABASE_SECRET_KEY || "";
+  if (!base || !key) return [];
+  const reply = await fetch(`${base}/auth/v1/admin/users?page=1&per_page=1000&filter=bw-relaylinks`,
+    { headers: { apikey: key, authorization: `Bearer ${key}` } }).catch(() => null);
+  const users = reply?.ok ? (await reply.json()).users || [] : [];
+  return users.filter((u) => /^delivered\+bw-relaylinks-/i.test(u.email || ""));
+}
+
+async function dropAccount(id) {
+  const base = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const key = process.env.SUPABASE_SECRET_KEY || "";
+  await fetch(`${base}/auth/v1/admin/users/${id}`, { method: "DELETE",
+    headers: { apikey: key, authorization: `Bearer ${key}` } }).catch(() => null);
+}
 // --arrivals: when each request reached this server (unix ms, this box's
 // clock, the one a page's Date.now() reads), at /__arrived?since=MS, for
 // tools/web/framefetch_flow.mjs: a page says when it asked for a send, and
@@ -613,6 +675,12 @@ http.createServer(async (incoming, outgoing) => {
     outgoing.writeHead(200, { "content-type": file.type, "cache-control": "no-store" });
     return outgoing.end(file.body);
   }
+  if (!liveDb && !["GET", "HEAD", "OPTIONS"].includes(incoming.method)) {
+    if (!readOnlySaid) console.log(`relay: ${incoming.method} ${url.pathname} refused: ${READ_ONLY}`);
+    readOnlySaid = true;
+    outgoing.writeHead(403, { "content-type": "application/json", "cache-control": "no-store" });
+    return outgoing.end(JSON.stringify({ error: READ_ONLY }));
+  }
   const chunks = [];
   for await (const chunk of incoming) chunks.push(chunk);
   const raw = Buffer.concat(chunks).toString();
@@ -699,5 +767,7 @@ http.createServer(async (incoming, outgoing) => {
   }
 }).listen(port, "127.0.0.1", () => {
   console.log(`the deployment's functions on http://127.0.0.1:${port}/api/`);
+  console.log(liveDb ? `writing to the live database (--live-db)${relayLinks ? `; links made with no account belong to ${relayLinks}, deleted at the end` : ""}`
+    : "reading only: start it --live-db to let its functions write to the live database");
   if (withheld) console.log("initialize answered with no instructions (--instructions=none)");
 });

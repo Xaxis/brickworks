@@ -1268,7 +1268,7 @@ def design_via_relay(subject: suite.Subject, run_dir: Path, timeout: int, app: P
     try:
         with relay_log.open("w") as out:
             relay = subprocess.Popen(
-                ["node", f"--env-file={ROOT / '.env'}", str(RELAY_SERVER), str(relay_port),
+                ["node", f"--env-file={ROOT / '.env'}", str(RELAY_SERVER), str(relay_port), "--live-db",
                  *(["--instructions=none"] if instructions == "none" else [])],
                 cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
         if not _until(lambda: "functions on" in relay_log.read_text(errors="replace"), 30, 0.5):

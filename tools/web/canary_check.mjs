@@ -28,6 +28,8 @@
 // must fail its own check and only that, mail the owner once naming it and
 // what came back (caught here, never sent), and be recorded; as it should
 // be, it passes and mails nobody. Nothing leaves this process.
+// Never the live site without --live, which ship.sh's live run passes (live_guard.mjs).
+import "./live_guard.mjs";
 import { STAND_IN, standIn } from "./canary_stand_in.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {

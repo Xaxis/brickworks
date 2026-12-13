@@ -275,7 +275,8 @@ if [ -n "${SHIP_STALE:-}" ]; then
     echo "SHIP: failed beside others:$there; each runs on brickworks.diy now, beside its run alone here"
     echo "${there# }" > $S/${TAG}_stale.asked
     # shellcheck disable=SC2086
-    setsid "$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_stale $there >/dev/null 2>&1 &
+    # --live: brickworks.diy on purpose, which a flow refuses unless told (live_guard.mjs).
+    setsid "$HERE/preview_checks.sh" --live https://brickworks.diy "$W" ${TAG}_stale $there >/dev/null 2>&1 &
     STALE_PID=$!
     end_beside() { local p; for p in $CI_PID $STALE_PID; do kill -TERM -- "-$p" 2>/dev/null; done; }
     trap end_beside EXIT
@@ -391,7 +392,7 @@ if [ -n "$still" ] && [ -n "${SHIP_STALE:-}" ]; then
     if [ -n "$STALE_PID" ]; then
       wait "$STALE_PID"; STALE_PID=""
     elif [ -n "$ran" ]; then
-      env -u BOX_HEAVY_PRIORITY "$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_stale $ran >/dev/null 2>&1
+      env -u BOX_HEAVY_PRIORITY "$HERE/preview_checks.sh" --live https://brickworks.diy "$W" ${TAG}_stale $ran >/dev/null 2>&1
     else
       echo "done" > $S/${TAG}_stale.out
     fi
@@ -626,11 +627,11 @@ grep -E "serves|deploy FAILED" $S/${TAG}_prod.log | sed 's/^/SHIP: /'
 # signed out (nullfn, 2026-12-12: no check started it so before).
 # Cleared first, as run_checks clears: an attempt before may have left its own.
 rm -f $S/${TAG}_live.out $S/${TAG}_live2.out
-"$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_live site share_probe canary personstart_live
+"$HERE/preview_checks.sh" --live https://brickworks.diy "$W" ${TAG}_live site share_probe canary personstart_live
 if passed $S/${TAG}_live.out 4; then
   cut -c1-160 $S/${TAG}_live.out
 else
-  sleep 120; "$HERE/preview_checks.sh" https://brickworks.diy "$W" ${TAG}_live2 site share_probe canary personstart_live
+  sleep 120; "$HERE/preview_checks.sh" --live https://brickworks.diy "$W" ${TAG}_live2 site share_probe canary personstart_live
   cut -c1-160 $S/${TAG}_live2.out 2>/dev/null
   # Judged, not only shown: the second run's answer was printed and the ship
   # ended 0 whatever it said, so a train read live checks that never ran, or

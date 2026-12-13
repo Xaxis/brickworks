@@ -967,9 +967,29 @@ near("sets", sets);
 // tools/web/hero_check.mjs reads. Each language's copy plays the studio in
 // its language (#hero-loop's data-loop, /img/hero/de/studio, which
 // tools/site_lang.py writes with the copy's poster): /de played the English
-// studio beside German words (uxaudit9 #9).
+// studio beside German words (uxaudit9 #9). Each cut has a light take, played
+// on a light page as the studio it opens is light there (uxaudit12 #9: the
+// site light, the studio light, and the loop between them a dark studio):
+// the poster's light <source>s under prefers-color-scheme: light, and both
+// the poster and the loop follow a Light or Dark chosen here instead, and a
+// change of either as it is made.
 const heroLoop = document.getElementById("hero-loop");
 const PHONE_CUT = matchMedia("(width < 600px)");
+const LIGHT_SCHEME = matchMedia("(prefers-color-scheme: light)");
+/// "light" or "dark", as the page is drawn: the choice made here, else the computer's.
+const takeNow = () => (html.dataset.theme === "light" || html.dataset.theme === "dark" ? html.dataset.theme
+  : LIGHT_SCHEME.matches ? "light" : "dark");
+/// The poster's light sources, as the page's theme says: their own media
+/// (the computer's scheme) under System, always or never under a choice.
+function posterTake() {
+  for (const source of heroLoop?.querySelectorAll("source[data-take='light']") || []) {
+    source.dataset.scheme ??= source.media;
+    const chosen = html.dataset.theme;
+    const media = !chosen ? source.dataset.scheme : chosen === "light" ? source.dataset.cutMedia || "all" : "not all";
+    if (source.media !== media) source.media = media;
+  }
+}
+posterTake();
 const CUE_WORDS = {
   drop: () => say("Drop a brick on the studs"),
   steps: () => say("Follow the steps"),
@@ -1003,16 +1023,21 @@ function heroVideo() {
   video.setAttribute("aria-hidden", "true");
   video.tabIndex = -1;
   let cut = "";
+  let take = "";
   let cues = [0, []];
   const loop = heroLoop.dataset.loop || "/img/hero/studio";
+  // The cut's file, in its take: studio-desktop, studio-desktop-light.
+  const file = (codec) => `${loop}-${cut}${take === "light" ? "-light" : ""}.${codec}.mp4`;
   const pick = () => {
     const now = PHONE_CUT.matches ? "phone" : "desktop";
-    if (now === cut) return;
+    if (now === cut && takeNow() === take) return;
     cut = now;
+    take = takeNow();
     cues = cuesOf(heroLoop.dataset[now === "phone" ? "cuesPhone" : "cuesDesktop"]);
     const av1 = video.canPlayType('video/mp4; codecs="av01.0.08M.08"');
-    video.src = `${loop}-${cut}.${av1 ? "av1" : "h264"}.mp4`;
+    video.src = file(av1 ? "av1" : "h264");
     video.dataset.cut = cut;
+    video.dataset.take = take;
     if (!stop.hidden && stop.getAttribute("aria-pressed") === "true") return;
     video.play().catch(() => {});
   };
@@ -1041,7 +1066,7 @@ function heroVideo() {
   // is given the H.264 cut; one that plays neither keeps the poster.
   video.addEventListener("error", () => {
     if (video.src.endsWith(".av1.mp4")) {
-      video.src = `${loop}-${cut}.h264.mp4`;
+      video.src = file("h264");
       video.play().catch(() => {});
       return;
     }
@@ -1060,6 +1085,8 @@ function heroVideo() {
     if (paused) { video.pause(); html.dataset.hero = "paused"; } else video.play().catch(() => {});
   });
   PHONE_CUT.addEventListener("change", pick);
+  LIGHT_SCHEME.addEventListener("change", pick);
+  new MutationObserver(pick).observe(html, { attributes: true, attributeFilter: ["data-theme"] });
   frame.insertBefore(video, say1);
   pick();
 }
@@ -1071,6 +1098,7 @@ function hero() {
 }
 if (heroLoop) {
   html.dataset.hero = "poster";
+  new MutationObserver(posterTake).observe(html, { attributes: true, attributeFilter: ["data-theme"] });
   const idle = window.requestIdleCallback || ((work) => setTimeout(work, 300));
   const whenIn = () => idle(() => near("hero-loop", hero, "0px"), { timeout: 2500 });
   if (document.readyState === "complete") whenIn();

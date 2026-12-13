@@ -160,11 +160,22 @@ def small_png() -> str:
     return base64.b64encode(png).decode()
 
 
+def gallery_base() -> str:
+    """The deployment the gallery's checks read, as src/net/deployment.gd
+    picks it: BRICKWORKS_API; brickworks.diy only when BRICKWORKS_ALLOW_LIVE=1
+    says so (release.py's package smoke, whose package asks it); else "",
+    and the live site is refused (liveguard, 2026-12-12)."""
+    if os.environ.get("BRICKWORKS_API"):
+        return os.environ["BRICKWORKS_API"].rstrip("/")
+    return "https://brickworks.diy" if os.environ.get("BRICKWORKS_ALLOW_LIVE") == "1" else ""
+
+
 def pictured_model() -> dict | None:
     """The newest model in the gallery with a picture, as its list gives it
-    (api/share.js ?op=list: a card's image), asked of the deployment the
-    app asks (src/net/deployment.gd: BRICKWORKS_API, or brickworks.diy)."""
-    base = (os.environ.get("BRICKWORKS_API") or "https://brickworks.diy").rstrip("/")
+    (api/share.js ?op=list: a card's image), asked of gallery_base()."""
+    base = gallery_base()
+    if not base:
+        return None
     for page in (1, 2, 3):
         asked = urllib.request.Request("%s/api/share?op=list&page=%d" % (base, page),
                                        headers={"Accept": "application/json",
@@ -393,29 +404,16 @@ def drive(relay: Relay, window: bool = False) -> None:
 
     simulate(relay, say, kept.parent)
     # The gallery (src/net/gallery_tool.gd), read-only, from the app's own
-    # deployment (BRICKWORKS_API, or brickworks.diy): searched, and one
+    # deployment (gallery_base): searched, and one
     # model opened as a reference with its credit, licence and picture —
     # one the list says has a picture, not whichever is newest. The newest
     # was once a probe's model with none, and every desktop release job
-    # failed on it (2026-10-17).
-    found = say("gallery", {"sort": "newest"})
-    first = re.search(r"^1\. .*?\(([A-Za-z0-9]{10})\)", found, re.M)
-    check("the gallery searched over MCP: %s" % (found.splitlines()[0][:80] if found else "nothing"),
-          found.startswith("The gallery at") and first is not None and "credit them" in found)
-    pictured = pictured_model()
-    check("the gallery lists a model with a picture: %s" % (
-        "%s (%s)" % (pictured["name"], pictured["id"]) if pictured else "none on its first pages"),
-        pictured is not None)
-    if pictured:
-        opened = relay.call("tools/call", {"name": "gallery", "arguments": {"open": pictured["id"]}})
-        blocks = opened.get("result", {}).get("content", [])
-        words = text_of(opened.get("result", {}))
-        check("...%s opened as a reference, with its licence and size: %s"
-              % (pictured["id"], words.splitlines()[0][:70] if words else "nothing"),
-              "Licence:" in words and "Size:" in words and "Read-only" in words)
-        check("...and its picture as an MCP image block",
-              any(b.get("type") == "image" and b.get("mimeType", "").startswith("image/")
-                  and len(b.get("data", "")) > 500 for b in blocks))
+    # failed on it (2026-10-17). With no deployment allowed, not asked: an
+    # app this check started is refused the live site too.
+    if gallery_base():
+        gallery(relay, say)
+    else:
+        print("  --    the gallery's checks: the live site is refused; set BRICKWORKS_API (a relay)")
 
     cached = json.loads((ROOT / "tools" / "mcp_tools.json").read_text())
     check("tools/mcp_tools.json names every tool the app serves, %d" % len(cached),
@@ -511,6 +509,28 @@ def drive_jobs(relay: Relay) -> None:
     said, _ = call("job", {})
     check("...and job still says so: %s" % said[:60], " was cancelled after " in said)
 FIXTURES = ROOT / "src" / "dev" / "fixtures"
+
+
+def gallery(relay: Relay, say: Callable[[str, dict], str]) -> None:
+    """The gallery searched over MCP, and a model with a picture opened."""
+    found = say("gallery", {"sort": "newest"})
+    first = re.search(r"^1\. .*?\(([A-Za-z0-9]{10})\)", found, re.M)
+    check("the gallery searched over MCP: %s" % (found.splitlines()[0][:80] if found else "nothing"),
+          found.startswith("The gallery at") and first is not None and "credit them" in found)
+    pictured = pictured_model()
+    check("the gallery lists a model with a picture: %s" % (
+        "%s (%s)" % (pictured["name"], pictured["id"]) if pictured else "none on its first pages"),
+        pictured is not None)
+    if pictured:
+        opened = relay.call("tools/call", {"name": "gallery", "arguments": {"open": pictured["id"]}})
+        blocks = opened.get("result", {}).get("content", [])
+        words = text_of(opened.get("result", {}))
+        check("...%s opened as a reference, with its licence and size: %s"
+              % (pictured["id"], words.splitlines()[0][:70] if words else "nothing"),
+              "Licence:" in words and "Size:" in words and "Read-only" in words)
+        check("...and its picture as an MCP image block",
+              any(b.get("type") == "image" and b.get("mimeType", "").startswith("image/")
+                  and len(b.get("data", "")) > 500 for b in blocks))
 
 
 def simulate(relay: Relay, say: Callable[[str, dict], str], models: Path) -> None:

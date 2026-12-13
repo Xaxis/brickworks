@@ -4058,6 +4058,20 @@
       "area": "release"
     },
     {
+      "kind": "cli",
+      "label": "liveguard probe",
+      "entry": "src/dev/liveguard_probe.gd",
+      "reach": "tools/probe.sh liveguard_probe   (a probe's run with no BRICKWORKS_API asks Deployment.REFUSED, http://127.0.0.1:9, never brickworks.diy, said once; the account question and a code's ask sent there go nowhere; the person's app, the project's main loop on src/dev/liveguard_app.tscn, asks brickworks.diy and says nothing; the same app started from a Claude Code session, and a script's run, refused; BRICKWORKS_ALLOW_LIVE=1 lets a script's run ask it)",
+      "area": "release"
+    },
+    {
+      "kind": "cli",
+      "label": "flows refuse the live site",
+      "entry": "tools/web/live_guard.mjs",
+      "reach": "python3 tools/minitest.py tests/test_live_guard.py   (a flow given an address on brickworks.diy exits 2 before anything is made, said once; node's fetch of it is refused and any other goes through; every browser browser.mjs starts resolves it to nothing in one --host-resolver-rules, while a route the flow answers still answers; --live lets each, which preview_checks.sh --live gives every check from ship.sh, live_ab.sh and personstart_live)",
+      "area": "release"
+    },
+    {
       "kind": "ui",
       "label": "meet on hinges",
       "entry": "src/assembly/hinge_align.gd",
@@ -7216,13 +7230,6 @@
     },
     {
       "kind": "cli",
-      "label": "continue once probe",
-      "entry": "src/dev/continue_once_probe.gd",
-      "reach": "tools/probe.sh continue_once_probe   (headless, personfixA: the newest brought under Welcome back, Continue on it while it opens and again once open, one tab; Continue on another opens in its place; File › Open of the model shown says it is open already, of another a tab beside, of the first again its tab; Open recent the same; a tab brought back from tabs.json, 12 parts over a save of 8: Continue's tile \"12 parts · not saved\" and drawn from its work, Continue shows that tab once with its 12 parts; a safe start's word of the four tabs the stop left, and its session kept once it holds work; a model opened from a file the app did not write, restored at the next start as it was opened, no unsaved dot, and changed, its dot kept)",
-      "area": "web"
-    },
-    {
-      "kind": "cli",
       "label": "studiostart browser flow",
       "entry": "tools/web/studiostart_flow.mjs",
       "reach": "set -a; . ./.env; set +a; node tools/web/relay_server.mjs 11750 --static=build/web --hold=pins & node tools/web/studiostart_flow.mjs --url=http://127.0.0.1:11750 --out=DIR   (or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>: two throwaway accounts; before and after pictures at 1280 and 390, dark and light; three real things within the studio's open time + 1 s, never the example car; the pin pressed lit within 1 s; a pin written meanwhile shown within 60 s; a gallery model as a copy; summary.json)",
@@ -8760,6 +8767,20 @@
       "entry": "src/dev/sharer_probe.gd",
       "reach": "PROBE_SIZE=1280x800 tools/probe.sh sharer_probe -- --lang=de --pictures=DIR   (windowed; PROBE_SIZE=390x844 in English: the guided house named in the person's language, the Save card turned by its own Save alone (a pause keeps nothing on it, the window left keeps it), the end card's answers deaf for 600 ms, Share it keeps the saved house saved with the link in its file, and the panel's foot after the link: Copy link and Done, Update the link only after a change; uxaudit11 #3 #4 #7 #8)",
       "area": "account"
+    },
+    {
+      "kind": "cli",
+      "label": "continue once probe",
+      "entry": "src/dev/continue_once_probe.gd",
+      "reach": "tools/probe.sh continue_once_probe   (headless, personfixA: the newest brought under Welcome back, Continue on it while it opens and again once open, one tab; Continue on another opens in its place; File › Open of the model shown says it is open already, of another a tab beside, of the first again its tab; Open recent the same; a tab brought back from tabs.json, 12 parts over a save of 8: Continue's tile \"12 parts · not saved\" and drawn from its work, Continue shows that tab once with its 12 parts; a safe start's word of the four tabs the stop left, and its session kept once it holds work; a model opened from a file the app did not write, restored at the next start as it was opened, no unsaved dot, and changed, its dot kept)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "personfirst browser flow",
+      "entry": "tools/web/personfirst_flow.mjs",
+      "reach": "heavy node tools/web/personfirst_flow.mjs --out=DIR [--sides=s1440dark,s1440light,s390light,s390dark,de1024light,ny1280light]   (this checkout's web/ and api/ on the design stand-in, nothing reaching a database; a preview check by name, personfirst. Launched as a person's browser (navigator.webdriver false) on London's, Berlin's or New York's clock in the computer's light or dark: the counting question a strip at the page's top in the room web/theme.js holds (<html data-countask>), no layout shift, nothing under it, first by Tab, Yes and No alike; its × later for the visit (the next page, another tab), asked once more on a later visit, a second × the last, Yes counted; never on New York's clock. A model's picture kept 10 s on with no 3D by itself, View in 3D opening it. The home's loop and poster in the light or dark take; uxaudit12 #6 #8 #9)",
+      "area": "web"
     }
   ]
 }

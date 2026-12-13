@@ -11,11 +11,14 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 # The check as preview_checks.sh runs it: its .out line and a log with one measure, the next number of
-# STUB_HERE's (the preview) or STUB_THERE's (the live site), failing over the bar of 100.
+# STUB_HERE's (the preview) or STUB_THERE's (the live site), failing over the bar of 100. Whether it was
+# told --live (the live site on purpose, tools/web/live_guard.mjs) is kept a line a run in $S/told.
 STUB = """#!/bin/bash
+told=0; [ "$1" = --live ] && { told=1; shift; }
 P=$1 OUT=$3 c=$4
 S=$RELEASE_OUT
 side=${OUT##*_}; side=${side:0:1}
+echo "$side $told $P" >> "$S/told"
 nums=$STUB_HERE; [ "$side" = L ] && nums=$STUB_THERE
 k=$(cat "$S/count.$side" 2>/dev/null || echo 0); echo $((k + 1)) > "$S/count.$side"
 read -r -a each <<< "$nums"; ms=${each[$k]:-50}
@@ -52,6 +55,9 @@ def test_a_second_round_on_the_same_preview_is_judged_with_the_first(tmp_path):
     code, judge = _round(tmp_path, here, "https://p1", "120 125", "60 62")
     assert code == 1, judge
     assert "here 120 125" in judge and "there 60 62" in judge, judge
+    # The live site's runs are told --live, the preview's never.
+    told = (tmp_path / "out" / "told").read_text().split("\n")
+    assert sorted(line for line in told if line) == ["L 1 https://brickworks.diy"] * 2 + ["P 0 https://p1"] * 2, told
     # Alone, the second round would hold too (95, 99 against 60, 61), but with the first the live site's own
     # numbers swing as far: 60 62 60 61 against the preview's 120 125 95 99 is still worse, so it holds...
     code, judge = _round(tmp_path, here, "https://p1", "95 99", "60 61")

@@ -9,6 +9,8 @@
 // In the checkout it also times each search as the server runs it (askSets
 // and searchCatalog, after one warm-up round), ten rounds, and says the 50th
 // and 95th percentiles. Exits 1 below --bar (0.95 unless given).
+// Never the live site without --live (live_guard.mjs).
+import "./live_guard.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -36,6 +36,7 @@
 //
 // Exits 1 on any FAIL.
 import { caughtUp, clickStill, framesDrawn, launch } from "./browser.mjs";
+import { takenDownAtEnd } from "./take_down.mjs";
 import { mkdirSync } from "node:fs";
 import { cpus, loadavg } from "node:os";
 import path from "node:path";
@@ -74,6 +75,7 @@ function check(what, ok, detail = "") {
   return ok;
 }
 
+const links = takenDownAtEnd();
 const browser = await launch({ signedOut: true });
 
 // A first visit at [width] x [height] in [theme]: the studio up, the welcome's doors drawn.
@@ -397,6 +399,9 @@ if (args["to-end"]) {
         const began = Date.now();
         await v.page.mouse.click(at.x, at.y);
         const shared = await v.until(panel, (p) => /\/m\/[A-Za-z0-9]{10}/.test(String(p.url || "")) && p.state === "published", 10);
+        // The link it made as a stranger, taken down at the end or on failure (take_down.mjs): on a preview it is
+        // in the live database's links account, and nothing else would take it down (SJyGdQQ56K, 2026-12-12).
+        links.add((/\/m\/([A-Za-z0-9]{10})/.exec(String((shared || await panel()).url || "")) || [])[1]);
         const took = Math.round((Date.now() - began) / 100) / 10;
         // The page is told the panel's controls every 2 s at rest: Copy link read once it has been.
         const named = await v.until(v.controls, (c) => c.share_copy_link, 6) || await v.controls();
@@ -432,5 +437,6 @@ if (args["to-end"]) {
 }
 
 await browser.close().catch(() => {});
+await links.done();
 console.log(`\nfirst_build_flow: ${failed ? `${failed} FAIL` : "0 FAIL"} (pictures in ${out})`);
 process.exit(failed ? 1 : 0);

@@ -195,7 +195,7 @@ def main() -> int:
     try:
         with (out / "relay.log").open("w") as log:
             relay = subprocess.Popen(["node", f"--env-file={keys_file}",
-                                      str(app / "tools/web/relay_server.mjs"), str(relay_port)],
+                                      str(app / "tools/web/relay_server.mjs"), str(relay_port), "--live-db"],
                                      cwd=app, stdout=log, stderr=subprocess.STDOUT,
                                      start_new_session=True)
         if not realset._until(lambda: "functions on" in (out / "relay.log").read_text(), 30, 0.5):
