@@ -86,7 +86,75 @@ export function countAfter(given) {
 export async function treeOf(id) {
   if (!ID.test(id || "")) return null;
   const tree = await db("rpc/remix_tree", { method: "POST", body: { model_id: id } });
-  return tree && typeof tree === "object" ? tree : null;
+  if (!tree || typeof tree !== "object") return null;
+  // Each remix's thanks line (hostdesk): its own, said under its credit, and each one's below it in the tree.
+  const thanks = await thanksOf([id, ...(Array.isArray(tree.down) ? tree.down.map((node) => String(node?.id || "")) : [])]);
+  if (thanks.has(id)) tree.thanks = thanks.get(id);
+  if (Array.isArray(tree.down)) tree.down = tree.down.map((node) => (thanks.has(String(node?.id)) ? { ...node, thanks: thanks.get(String(node.id)) } : node));
+  return tree;
+}
+
+// ---------------------------------------------------------------------------
+// A remix's thanks line (hostdesk, 2026-12-13; supabase/hostdesk.sql
+// remix_thanks): one line its maker wrote as they published it, "Thanks to
+// @sam for the roof", shown under the remix's credit and in the original's
+// Remixes tree, and told to the original's maker with the remix. Credit a
+// person writes nearly doubled the warm answers to a remix on Scratch;
+// automatic credit changed little (CHI 2011).
+
+/// The most a thanks line says.
+export const THANKS_MOST = 140;
+
+/// [given] as a thanks line: one line, its spaces made plain, at most
+/// THANKS_MOST characters; "" for none. {words} or {error}.
+export function thanksWords(given) {
+  if (given === undefined || given === null) return { words: "" };
+  if (typeof given !== "string") return { error: "thanks is a line of words" };
+  const words = given.normalize("NFKC").replace(/[\u0000-\u001f\u007f\u200b-\u200d\u2060\ufeff]+/g, " ").replace(/\s+/g, " ").trim();
+  if ([...words].length > THANKS_MOST) return { error: `A thanks line is at most ${THANKS_MOST} characters.` };
+  return { words };
+}
+
+/// The thanks lines of remixes [ids]: Map(id -> words); empty before hostdesk.sql.
+export async function thanksOf(ids) {
+  const wanted = [...new Set((ids || []).filter((id) => ID.test(id || "")))].slice(0, 200);
+  if (!wanted.length) return new Map();
+  try {
+    const rows = await db(`remix_thanks?model=in.(${wanted.join(",")})&select=model,words`);
+    return new Map((rows || []).map((row) => [row.model, row.words]));
+  } catch (trouble) {
+    if (!/: 404$/.test(String(trouble?.message || ""))) console.error(`remix: thanks: ${String(trouble?.message || trouble).slice(0, 120)}`);
+    return new Map();
+  }
+}
+
+/// Remix [id]'s thanks line kept as [words] (thanksWords'): a new one in
+/// place of the one before; "" keeps the one there. Throws where the
+/// database fails; before hostdesk.sql, nothing is kept.
+export async function keepThanks(id, words) {
+  if (!ID.test(id || "") || !words) return false;
+  try {
+    await db("remix_thanks?on_conflict=model", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
+      body: { model: id, words, at: new Date().toISOString() } });
+    return true;
+  } catch (trouble) {
+    if (/: 404$/.test(String(trouble?.message || ""))) return false;
+    throw trouble;
+  }
+}
+
+/// Notification rows of remixes ([rows], each {kind: "remix", model}) with
+/// each one's thanks line laid in as [thanks], told with it.
+export async function thanksAmong(rows) {
+  if (!rows?.length) return;
+  const thanks = await thanksOf(rows.map((row) => String(row?.model || "")));
+  for (const row of rows) if (thanks.has(String(row?.model))) row.thanks = thanks.get(String(row.model));
+}
+
+/// The line under a remix's credit: its maker's thanks, as they wrote it.
+export function thanksHtml(words, by = "") {
+  if (!words) return "";
+  return `<p class="remix-thanks"><span class="said">“${escapeHtml(words)}”</span>${by ? ` <span class="by">— ${escapeHtml(by)}</span>` : ""}</p>`;
 }
 
 /// [tree] without the remixes made by somebody blocked ([gone], [handles],
@@ -173,7 +241,9 @@ function nodeHtml(origin, at, row, line, self = false) {
   const by = row.author ? `<span class="by">${escapeHtml(say("by {name}", { name: row.author }))}</span>` : "";
   const inner = `${picture ? `<img src="${escapeHtml(picture.replace(origin, ""))}" alt="" width="64" height="48" loading="lazy" decoding="async">`
     : '<span class="no-picture" aria-hidden="true"></span>'}<span class="words"><span class="name">${name}</span>${by}`
-    + `${line ? `<span class="change">${escapeHtml(line)}</span>` : ""}</span>`;
+    + `${line ? `<span class="change">${escapeHtml(line)}</span>` : ""}`
+    // Its thanks line, as its maker wrote it (hostdesk).
+    + `${row.thanks ? `<span class="thanks">“${escapeHtml(row.thanks)}”</span>` : ""}</span>`;
   if (self) return `<div class="node-card self" aria-current="page">${inner}<span class="here">${asText(say("This model"))}</span></div>`;
   return row.id ? `<a class="node-card" href="${at}/m/${escapeHtml(row.id)}">${inner}</a>` : `<div class="node-card">${inner}</div>`;
 }

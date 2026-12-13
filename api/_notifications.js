@@ -81,6 +81,7 @@ import { Unacceptable, inLanguage, siteWords, testsAsked } from "./_directory.js
 import { counted, levelName, number, pictureOf, say } from "./_card.js";
 import { blockCounts, blockedHandles, blockedModels, rowsWithout } from "./_blocks.js";
 import { pinnedAmong } from "./_comments.js";
+import { thanksAmong } from "./_remix.js";
 import { compareTimes } from "./_time_order.js";
 
 /// The kinds a pin is told by: a comment on your model, and a mention.
@@ -274,6 +275,8 @@ export function noticeSaid(row, origin = "", now = Date.now()) {
   }
   if (row.kind === "remix") {
     return { ...base, who: base.who || say("Somebody"), link: `${origin}/m/${model}`,
+      // Its maker's thanks line, as they wrote it (hostdesk).
+      ...(row.thanks ? { said: quoted(row.thanks, 140) } : {}),
       line: say("{who} remixed it as {name}").replace("{name}", quote(quoted(row.name || say("a model"), 80))) };
   }
   if (row.kind === "likes") {
@@ -446,6 +449,8 @@ export async function notifications(request, response, { origin }) {
   const read = { ...listed, rows: keptRows(shown, prefs, view) };
   // A comment on a part says so (api/_comments.js pinnedAmong).
   await pinnedAmong((read.rows || []).filter((row) => PINNABLE.has(row?.kind)));
+  // A remix says its maker's thanks line with it (hostdesk, api/_remix.js).
+  await thanksAmong((read.rows || []).filter((row) => row?.kind === "remix"));
   // Which challenges told of are weekly quick builds, and their templates.
   const prompts = (read.rows || []).some((row) => CHALLENGE.has(row?.kind))
     ? await orUnknown("prompts", promptsById(true)) : null;

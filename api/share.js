@@ -330,7 +330,8 @@ import { afterFields, keyOf, sectionKey } from "./_subfiles.js";
 import { checkTested, markOf, ownerMark, publicMark } from "./_tested.js";
 import { changedOf, changesBetween, lotSaid, readChanges, saidOf } from "./_versions.js";
 // What a remix changed from the model it was copied from (supabase/remix_changes.sql).
-import { changedLineHtml, changesAnswer, countAfter, ownChanges, treeHtml, treeOf, treeWithout } from "./_remix.js";
+import { changedLineHtml, changesAnswer, countAfter, keepThanks, ownChanges, thanksHtml, thanksWords, treeHtml, treeOf, treeWithout }
+  from "./_remix.js";
 import { NOT_YET as WIP_NOT_YET, SHOWN as WIP_SHOWN, finish as finishWip, isWip, postVersion, wipReady } from "./_wip.js";
 import { countSaid, sideSaid, stepCount, stepsSaid } from "./_steps.js";
 // The header's search as it is typed (headsearch).
@@ -1640,7 +1641,9 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
   // built from with them: in the column, a house that builds from four
   // sets said so in three lines on a phone, and its action bar ended 16 px
   // under a 390 x 844 window's first screen (rel-m325's preview).
-  const lineage = `${fromLine}${changedLine}${altHtml(model.alt)}${basedHtml(model.based || [])}`;
+  // Its maker's thanks to the one it came from, as they wrote it (hostdesk).
+  const thanksLine = parent && model.tree?.thanks ? thanksHtml(model.tree.thanks, creditName(model) || model.author || "") : "";
+  const lineage = `${fromLine}${thanksLine}${changedLine}${altHtml(model.alt)}${basedHtml(model.based || [])}`;
   // What it is, as pills, each said once there is one. Its steps are the
   // ones its step player and booklet number, counted from the file shown;
   // a file that carries none has them worked out as it opens, and they are
@@ -4659,6 +4662,10 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // would sit on the other's page. A link the model already had stays.
   if (parent && parent.id !== existing?.remixed_from) refuseFor(await standingBetween(owner, parent.owner), "remix");
   const remixedFrom = parent?.id ?? existing?.remixed_from ?? null;
+  // Its thanks line (hostdesk, api/_remix.js): one line its maker wrote, for a remix alone.
+  const thanks = thanksWords(body.thanks);
+  if (thanks.error) throw new Refusal(thanks.error);
+  if (thanks.words && !remixedFrom) throw new Refusal("A thanks line is for a remix: this model was not copied from another.");
   const description = about.description !== undefined ? about.description : existing?.description ?? null;
   const tags = about.tags !== undefined ? about.tags : existing?.tags ?? [];
   const kind = about.kind !== undefined ? about.kind : existing?.kind ?? null;
@@ -4865,7 +4872,13 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // Its page as the CDN kept it gone, once everything of this version is
   // written: the new version, or its leaving the gallery, shows at the next
   // visit; and the gallery's lists, where it came into them or left them.
-  await forgetPages([PAGE_TAGS.model(id), ...(listed || existing?.listed ? [PAGE_TAGS.gallery] : [])]);
+  // The remix's thanks line, kept before the pages are made again, so its page and the original's say it.
+  const thanked = remixedFrom && thanks.words ? await keepThanks(id, thanks.words).catch((trouble) => {
+    console.error(`share: thanks: ${String(trouble?.message || trouble).slice(0, 120)}`);
+    return false;
+  }) : false;
+  await forgetPages([PAGE_TAGS.model(id), ...(listed || existing?.listed ? [PAGE_TAGS.gallery] : []),
+    ...(thanked ? [PAGE_TAGS.model(remixedFrom)] : [])]);
   // What a remix changed from the version of the model it was copied from,
   // counted once and kept with it (api/_remix.js): begun only once the
   // answer is written (countAfter waits a turn past this code and the
@@ -4879,6 +4892,7 @@ export async function publishModel(claims, body, request, { test = isTestAccount
     id, name, author, parts, bytes, published: true, updated: Boolean(existing),
     wip, finished, talk,
     listed, remixed_from: remixedFrom, remixed_from_version: remixedFromVersion, gallery: `${origin}/gallery`,
+    ...(thanked ? { thanks: thanks.words } : {}),
     description, tags, kind, licence, steps, own_steps: ownSteps, technic,
     version: n, note, changes: readChanges(changes), said: saidOf(n, changes), first_changed: first,
     version_url: `${origin}/m/${id}/v/${n}`, tested: kept, moves: movesKept.moves, motions: movesKept.motions,

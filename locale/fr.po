@@ -23841,3 +23841,16 @@ msgstr "Celui-ci pour Studio"
 
 msgid "Your browser is not keeping your latest changes. Brickworks keeps trying."
 msgstr "Votre navigateur ne garde pas vos dernières modifications. Brickworks continue d’essayer."
+
+# A remix's thanks line in the share panel (hostdesk, src/ui/share_panel.gd).
+msgid "Thanks line"
+msgstr "Ligne de remerciement"
+
+msgid "Thanks to its maker for… (optional)"
+msgstr "Merci à son créateur pour… (facultatif)"
+
+msgid "Shown on both pages"
+msgstr "Affiché sur les deux pages"
+
+msgid "Shown on both pages, under this remix's credit and in the original's Remixes, and told to whoever made the original."
+msgstr "Affiché sur les deux pages, sous le crédit de ce remix et dans les remixes de l’original, et signalé à qui a fait l’original."

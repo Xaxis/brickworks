@@ -968,6 +968,8 @@ const TABLES = {
   profile_avatars: () => AVATARS.map(({ bytes: file, colours, ...row }) => ({ ...row, bytes: file.length })),
   profile_choices: () => CHOICES,
   remix_changes: () => REMIX_CHANGES,
+  // A remix's thanks line (hostdesk, supabase/hostdesk.sql): Jo's watchtower thanks Robin, on both pages.
+  remix_thanks: () => [{ model: "DesignRmx1", words: "Thanks to @robin-castell for the arches: I only added the night.", at: "2026-10-10T19:00:00Z" }],
 };
 
 // What the watchtower is based on (supabase/model_bases.sql): a set built

@@ -410,6 +410,11 @@ var _copy_simple: Button
 ## The fields round the name, the credit, the licence (its words as its help).
 var _name_field: BwField
 var _author_field: BwField
+## A remix's thanks line (hostdesk, api/_remix.js): one line its maker writes as it is
+## published, shown under its credit on its page and in the original's Remixes,
+## and told to whoever made the original. Shown for a remix alone.
+var _thanks: LineEdit
+var _thanks_field: BwField
 var _licence_field: BwField
 ## The model at the top, as it will be seen, and its card.
 var _shot_card: PanelContainer
@@ -575,6 +580,14 @@ func setup() -> void:
 	_author_field = BwField.of("Credit to", _author)
 	form.add_child(_author_field)
 	_show(_author_field, false)
+	_thanks = LineEdit.new()
+	_thanks.placeholder_text = "Thanks to its maker for… (optional)"
+	_thanks.max_length = 140
+	_thanks.tooltip_text = "Shown on both pages, under this remix's credit and in the original's Remixes, " \
+		+ "and told to whoever made the original."
+	_thanks_field = BwField.of("Thanks line", _thanks, "Shown on both pages")
+	form.add_child(_thanks_field)
+	_show(_thanks_field, false)
 
 	# Off unless ticked: a link is for whoever it is sent to, and the
 	# gallery is for everybody. Under Show who made it, at the form's top:
@@ -1660,6 +1673,9 @@ func _show_model(said: String = "") -> void:
 	# More options is opened for a model: another starts with Simple's few.
 	if another:
 		_more = false
+		_thanks.text = ""
+	# A thanks line is a remix's: copied from another model's link.
+	_show(_thanks_field, not store.remixed_from.is_empty())
 	var title: String = str(named.call())
 	_name.text = "" if title == ModelStore.UNTITLED else title
 	# A model never named that is one sub-assembly or figure is called what
@@ -2343,6 +2359,10 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		body["remixed_from"] = remixed[0]
 		if int(remixed[1]) > 0:
 			body["remixed_from_version"] = remixed[1]
+		# Its maker's thanks to the original's, kept with it and told to them.
+		var thanks: String = _thanks.text.strip_edges()
+		if not thanks.is_empty():
+			body["thanks"] = thanks
 	# What changed, for a link already up: its next version's words.
 	var note: String = _note.text.strip_edges()
 	if body.has("id") and _wants(_note) and not note.is_empty():
