@@ -112,6 +112,64 @@
 						"studio-desktop.h264.mp4"
 					]
 				}
+			},
+			"light": {
+				"cuts": {
+					"desktop": {
+						"size": [
+							1440,
+							900
+						],
+						"seconds": 17.33,
+						"cues": [
+							[
+								0.0,
+								"drop"
+							],
+							[
+								8.9,
+								"steps"
+							],
+							[
+								13.73,
+								"render"
+							]
+						],
+						"files": [
+							"studio-desktop-light-1440.webp",
+							"studio-desktop-light-720.webp",
+							"studio-desktop-light.av1.mp4",
+							"studio-desktop-light.h264.mp4"
+						]
+					},
+					"phone": {
+						"size": [
+							720,
+							1280
+						],
+						"seconds": 13.83,
+						"cues": [
+							[
+								0.0,
+								"drop"
+							],
+							[
+								5.47,
+								"steps"
+							],
+							[
+								10.23,
+								"render"
+							]
+						],
+						"files": [
+							"studio-phone-light-360.webp",
+							"studio-phone-light-720.webp",
+							"studio-phone-light.av1.mp4",
+							"studio-phone-light.h264.mp4"
+						]
+					}
+				}
 			}
 		},
 		"fr": {
@@ -169,6 +227,64 @@
 						"studio-phone.av1.mp4",
 						"studio-phone.h264.mp4"
 					]
+				}
+			},
+			"light": {
+				"cuts": {
+					"desktop": {
+						"size": [
+							1440,
+							900
+						],
+						"seconds": 17.33,
+						"cues": [
+							[
+								0.0,
+								"drop"
+							],
+							[
+								8.9,
+								"steps"
+							],
+							[
+								13.73,
+								"render"
+							]
+						],
+						"files": [
+							"studio-desktop-light-1440.webp",
+							"studio-desktop-light-720.webp",
+							"studio-desktop-light.av1.mp4",
+							"studio-desktop-light.h264.mp4"
+						]
+					},
+					"phone": {
+						"size": [
+							720,
+							1280
+						],
+						"seconds": 13.83,
+						"cues": [
+							[
+								0.0,
+								"drop"
+							],
+							[
+								5.47,
+								"steps"
+							],
+							[
+								10.23,
+								"render"
+							]
+						],
+						"files": [
+							"studio-phone-light-360.webp",
+							"studio-phone-light-720.webp",
+							"studio-phone-light.av1.mp4",
+							"studio-phone-light.h264.mp4"
+						]
+					}
 				}
 			}
 		},
@@ -228,6 +344,122 @@
 						"studio-phone.h264.mp4"
 					]
 				}
+			},
+			"light": {
+				"cuts": {
+					"desktop": {
+						"size": [
+							1440,
+							900
+						],
+						"seconds": 17.33,
+						"cues": [
+							[
+								0.0,
+								"drop"
+							],
+							[
+								8.9,
+								"steps"
+							],
+							[
+								13.73,
+								"render"
+							]
+						],
+						"files": [
+							"studio-desktop-light-1440.webp",
+							"studio-desktop-light-720.webp",
+							"studio-desktop-light.av1.mp4",
+							"studio-desktop-light.h264.mp4"
+						]
+					},
+					"phone": {
+						"size": [
+							720,
+							1280
+						],
+						"seconds": 13.83,
+						"cues": [
+							[
+								0.0,
+								"drop"
+							],
+							[
+								5.47,
+								"steps"
+							],
+							[
+								10.23,
+								"render"
+							]
+						],
+						"files": [
+							"studio-phone-light-360.webp",
+							"studio-phone-light-720.webp",
+							"studio-phone-light.av1.mp4",
+							"studio-phone-light.h264.mp4"
+						]
+					}
+				}
+			}
+		}
+	},
+	"light": {
+		"cuts": {
+			"desktop": {
+				"size": [
+					1440,
+					900
+				],
+				"seconds": 17.33,
+				"cues": [
+					[
+						0.0,
+						"drop"
+					],
+					[
+						8.9,
+						"steps"
+					],
+					[
+						13.73,
+						"render"
+					]
+				],
+				"files": [
+					"studio-desktop-light-1440.webp",
+					"studio-desktop-light-720.webp",
+					"studio-desktop-light.av1.mp4",
+					"studio-desktop-light.h264.mp4"
+				]
+			},
+			"phone": {
+				"size": [
+					720,
+					1280
+				],
+				"seconds": 13.83,
+				"cues": [
+					[
+						0.0,
+						"drop"
+					],
+					[
+						5.47,
+						"steps"
+					],
+					[
+						10.23,
+						"render"
+					]
+				],
+				"files": [
+					"studio-phone-light-360.webp",
+					"studio-phone-light-720.webp",
+					"studio-phone-light.av1.mp4",
+					"studio-phone-light.h264.mp4"
+				]
 			}
 		}
 	}

@@ -12,6 +12,8 @@
 // nothing is counted until the person says yes. A clock that names no place
 // (UTC, Etc/*) is asked too.
 //
+// The ask's × is a "later" (laterHeld, below), never a no.
+//
 // web/theme.js and src/boot/shell.html repeat this file's cheap no (Do Not
 // Track, GPC, a No kept, a driven browser that did not ask) before they
 // fetch the counter at all: change one, change them.
@@ -77,6 +79,69 @@ export function countingState() {
 
 /// Whether a beacon may go now.
 export const counting = () => ["yes", "on"].includes(countingState());
+
+// The ask's × ("Ask me later", uxaudit12 #6): an answer for this visit. Not
+// asked again in it (this tab's, or for VISIT_GAP in any tab: a visit is
+// web/tally.js's, a tab's time here ended by 30 minutes away), asked again
+// on one later visit at most, and closed on two visits never asked again
+// (Settings › Privacy keeps the choice). Nothing is counted meanwhile.
+// web/theme.js repeats laterHeld before the first frame, to hold the ask's
+// room only where it will be shown: change one, change them.
+const LATER = "brickworks.counting.later";
+const AGAIN = "brickworks.counting.again";
+const VISIT_GAP = 30 * 60 * 1000;
+
+function laterKept() {
+  try {
+    const later = JSON.parse(localStorage.getItem(LATER) || "null");
+    return later && typeof later === "object" ? later : null;
+  } catch {
+    return null;
+  }
+}
+
+function tabKept(key) {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/// Whether a × holds the ask back now.
+export function laterHeld(now = Date.now()) {
+  const later = laterKept();
+  if (!later) return false;
+  if (Number(later.n) >= 2 || tabKept(LATER) === "1" || now - Number(later.at || 0) < VISIT_GAP) return true;
+  // Asked again on one later visit, and that visit is over.
+  return Boolean(later.again) && tabKept(AGAIN) !== "1" && now - Number(later.again) >= VISIT_GAP;
+}
+
+/// Whether the ask is shown now: a yes needed and not given, and no × holding it.
+export const askNow = () => countingState() === "ask" && !laterHeld();
+
+/// The ask shown: on the later visit after a ×, that visit noted as its one.
+export function asked(now = Date.now()) {
+  const later = laterKept();
+  if (!later || Number(later.n) !== 1 || later.again) return;
+  try {
+    localStorage.setItem(LATER, JSON.stringify({ ...later, again: now }));
+    sessionStorage.setItem(AGAIN, "1");
+  } catch {
+    // A browser that keeps nothing asks on its next visit too.
+  }
+}
+
+/// The ask closed unanswered (its ×, Escape): later, as above.
+export function askLater(now = Date.now()) {
+  const later = laterKept();
+  try {
+    localStorage.setItem(LATER, JSON.stringify({ n: Number(later?.n || 0) + 1, at: now }));
+    sessionStorage.setItem(LATER, "1");
+  } catch {
+    // A browser that keeps nothing asks again on its next page.
+  }
+}
 
 /// A check's browser, whose beacons say so (web/tally.js): a driven one, or
 /// one whose check asked to be counted (CHECK), which a person's never does.

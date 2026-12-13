@@ -504,6 +504,14 @@ declare -A CMD=(
   # card's, its panel Saved first (lists2a); More's embed code; More by and Similar only
   # with three cards. Signed in, the API answered by the stand-in.
   [model_page]="tools/web/model_page_flow.mjs --url=$P --out=$S/${TAG}_model_page"
+  # What a person's browser shows first (personfixC, uxaudit12 #6, #8, #9),
+  # launched as a person's (navigator.webdriver false) on a European clock:
+  # the counting question at the page's top in a room held from the first
+  # frame, covering nothing and moving nothing, its × later for the visit;
+  # a model's picture never swapped for the 3D by itself; the home's loop in
+  # the computer's light or dark. This tree's web/ and api/ on the design
+  # stand-in, so nothing reaches a database (no $P).
+  [personfirst]="tools/web/personfirst_flow.mjs --out=$S/${TAG}_personfirst"
   # The embed in 3D (docs/SOCIAL.md section 7, item 4): /m/<id>/embed in a
   # blog's page, the deployment's first model; nothing of the 3D view until
   # View in 3D, then the model in the frame, full screen, the app a tab of

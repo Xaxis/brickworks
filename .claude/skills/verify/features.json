@@ -3605,6 +3605,14 @@
       ]
     },
     {
+      "id": "cli:personfirst browser flow",
+      "kind": "cli",
+      "entry": "tools/web/personfirst_flow.mjs",
+      "reach": "heavy node tools/web/personfirst_flow.mjs --out=DIR [--sides=s1440dark,s1440light,s390light,s390dark,de1024light,ny1280light]   (this checkout's web/ and api/ on the design stand-in, nothing reaching a database; a preview check by name, personfirst. Launched as a person's browser (navigator.webdriver false) on London's, Berlin's or New York's clock in the computer's light or dark: the counting question a strip at the page's top in the room web/theme.js holds (<html data-countask>), no layout shift, nothing under it, first by Tab, Yes and No alike; its \u00d7 later for the visit (the next page, another tab), asked once more on a later visit, a second \u00d7 the last, Yes counted; never on New York's clock. A model's picture kept 10 s on with no 3D by itself, View in 3D opening it. The home's loop and poster in the light or dark take; uxaudit12 #6 #8 #9)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:personstart browser flow",
       "kind": "cli",
       "entry": "tools/web/personstart_flow.mjs",
@@ -9468,6 +9476,7 @@
         "tests/test_gates_never_ran.py",
         "tests/test_hero_capture.py",
         "tests/test_insights.py",
+        "tests/test_insights_page.py",
         "tests/test_lean.py",
         "tests/test_loop.py",
         "tests/test_page_width.py",
@@ -12080,7 +12089,9 @@
       "entry": "web/room.js",
       "reach": "https://brickworks.diy/m/<id> (and /library/<id>, /library/set/<n> with an LDraw model) on a phone or tablet that can place a model in a room (AR Quick Look on an iPhone or iPad, WebXR immersive AR on Android): In your room on the picture's foot (web/model-page.js offerRoom) writes the model's GLB in the browser (web/glb.js, from /m/<id>/room.json, /m/<id>/v/<n>/room.json, /library/<id>/room.json: api/share.js ?op=room|set_room, api/_parts.js roomOf) and shows it in <model-viewer> (web/model-viewer-4.4.0, pinned, tools/web/vendor_model_viewer.sh) with Place it in your room; never offered on a computer",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_insights_page.py"
+      ]
     },
     {
       "id": "ui:the model turning in its link's preview",

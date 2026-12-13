@@ -16,6 +16,18 @@
     tools/site/hero_capture.py --lang=de       the loop of the studio in German, for /de:
                                                its files in web/img/hero/de/, its record
                                                under the record's "languages"
+    tools/site/hero_capture.py --theme=light   the light take (with or without --lang):
+                                               the studio light, its files
+                                               studio-{cut}-light.*, its record under
+                                               the record's (or the language's) "light"
+
+A light computer's home plays the light take (uxaudit12 #9: the site light,
+the studio it opens light, and the loop between them a dark studio):
+web/landing.js picks the take by the page's theme, as the studio picks its
+own, and the poster's <picture> has a light source under
+prefers-color-scheme: light. The light take plays the same plan, so its
+captions begin when the dark one's do; --check refuses a take whose cues
+differ from the page's, or a language without its light take.
 
 Each language's copy of the home plays the studio in its own language
 (uxaudit9 #9: /de's words were all German while the studio beside them said
@@ -361,14 +373,17 @@ def sheets(video: Path, name: str, seconds: float, into: Path) -> list[Path]:
     return made
 
 
-def run_probe(frames: Path, only: list[str], plan: Path, where: Path = ROOT, lang: str = "") -> None:
+def run_probe(frames: Path, only: list[str], plan: Path, where: Path = ROOT, lang: str = "", theme: str = "dark") -> None:
     """The probe, in [where]: this checkout, or a locked snapshot of it
-    (tools/site_shots.sh plays every picture in one); the studio in [lang]."""
+    (tools/site_shots.sh plays every picture in one); the studio in [lang]
+    and [theme]."""
     args = ["bash", "tools/probe.sh", "hero_capture_probe", "--", f"--frames={frames}"]
     if only:
         args.append("--only=" + ",".join(only))
     if lang:
         args.append(f"--lang={lang}")
+    if theme != "dark":
+        args.append(f"--theme={theme}")
     if plan.resolve() != PLAN or where != ROOT:
         args.append(f"--plan={plan.resolve()}")
     code = subprocess.run(args, cwd=where).returncode
@@ -401,35 +416,47 @@ def cues_value(cut: dict) -> str:
 def check(out: Path, plan: dict) -> int:
     """Every file the record names, each under its bytes, and each page's cues
     the record's: the English page's, and each language's copy, whose loop
-    (data-loop) is its own language's (uxaudit9 #9)."""
+    (data-loop) is its own language's (uxaudit9 #9). Each has its light take
+    too (uxaudit12 #9), whose captions begin when the page's do, and the
+    page's poster has its light source."""
     bad = 0
     record = json.loads(RECORD.read_text())
-    pages = [("", out, record["cuts"], PAGE)]
+    pages = [("", out, record, PAGE)]
     for code in languages():
         own = record.get("languages", {}).get(code)
         if own is None:
             print(f"hero_capture: no loop in {code} (tools/site/hero_capture.py --lang={code})")
             bad += 1
             continue
-        pages.append((code, out / code, own["cuts"], ROOT / "web" / code / "index.html"))
-    for code, folder, cuts, page in pages:
+        pages.append((code, out / code, own, ROOT / "web" / code / "index.html"))
+    for code, folder, own, page in pages:
         text = page.read_text(encoding="utf-8") if page.exists() else ""
-        for name, cut in cuts.items():
-            plan_cut = plan["cuts"].get(name, {})
-            for file in cut["files"]:
-                path = folder / file
-                codec = "av1" if ".av1." in file else "h264"
-                if not path.exists():
-                    print(f"hero_capture: {path} is missing")
+        light = own.get("light", {}).get("cuts")
+        if not light:
+            print(f"hero_capture: no light take in {code or 'en'} (tools/site/hero_capture.py --theme=light"
+                  f"{f' --lang={code}' if code else ''})")
+            bad += 1
+        for cuts in (own["cuts"], light or {}):
+            for name, cut in cuts.items():
+                plan_cut = plan["cuts"].get(name, {})
+                for file in cut["files"]:
+                    path = folder / file
+                    codec = "av1" if ".av1." in file else "h264"
+                    if not path.exists():
+                        print(f"hero_capture: {path} is missing")
+                        bad += 1
+                    elif path.suffix == ".mp4" and path.stat().st_size > most_bytes(plan_cut, codec):
+                        print(f"hero_capture: {path} is {path.stat().st_size} bytes, over {most_bytes(plan_cut, codec)}")
+                        bad += 1
+                if f'data-cues-{name}="{cues_value(cut)}"' not in text:
+                    print(f"hero_capture: {page.relative_to(ROOT)}'s data-cues-{name} is not the record's"
+                          f"{' light take' if cuts is light else ''}")
                     bad += 1
-                elif path.suffix == ".mp4" and path.stat().st_size > most_bytes(plan_cut, codec):
-                    print(f"hero_capture: {path} is {path.stat().st_size} bytes, over {most_bytes(plan_cut, codec)}")
-                    bad += 1
-            if f'data-cues-{name}="{cues_value(cut)}"' not in text:
-                print(f"hero_capture: {page.relative_to(ROOT)}'s data-cues-{name} is not the record's")
-                bad += 1
         if f'data-loop="{loop_at(code)}"' not in text:
             print(f"hero_capture: {page.relative_to(ROOT)}'s loop is not {loop_at(code)}")
+            bad += 1
+        if f"{loop_at(code)}-desktop-light-" not in text or f"{loop_at(code)}-phone-light-" not in text:
+            print(f"hero_capture: {page.relative_to(ROOT)}'s poster has no light source")
             bad += 1
     print("hero_capture: " + ("ok" if not bad else f"{bad} wrong"))
     return 1 if bad else 0
@@ -451,7 +478,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--snapshot", type=Path)
     parser.add_argument("--lang", default="")
+    parser.add_argument("--theme", default="dark", choices=["dark", "light"])
     a = parser.parse_args(argv)
+    light = a.theme == "light"
     plan = json.loads(a.plan.read_text())
     # Another plan (tools/site/compare_capture.json, the compare page's clips)
     # says its own folder and names: "into" and "files" ("compare-{cut}").
@@ -460,6 +489,10 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"hero_capture: --lang is the home's loop in one of {', '.join(languages())}")
     into = (OUT / a.lang if a.lang else OUT) if home else ROOT / plan.get("into", "web/img")
     named = plan.get("files", "studio-{cut}")
+    if light:
+        if not home:
+            raise SystemExit("hero_capture: --theme=light is the home's loop's light take")
+        named += "-light"
     a.out = a.out or into
     if a.check:
         # The home's loop and its page; another plan's files are
@@ -469,7 +502,7 @@ def main(argv: list[str] | None = None) -> int:
     frames = a.frames
     if frames is None:
         frames = Path(tempfile.mkdtemp(prefix="hero_capture."))
-        run_probe(frames, only, a.plan, a.snapshot.resolve() if a.snapshot else ROOT, a.lang)
+        run_probe(frames, only, a.plan, a.snapshot.resolve() if a.snapshot else ROOT, a.lang, a.theme)
     names = [name for name in plan["cuts"] if not only or name in only]
     # Every cut looked at before any is encoded: a refused word in one
     # refuses the run, and the files already in web/img/hero stay as they are.
@@ -479,6 +512,8 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"hero_capture: {name} was not recorded: {told.get('why')}")
         if told.get("lang", "en") != (a.lang or "en"):
             raise SystemExit(f"hero_capture: {name} was recorded in {told.get('lang', 'en')}, not {a.lang or 'en'}")
+        if told.get("theme", "dark") != a.theme:
+            raise SystemExit(f"hero_capture: {name} was recorded {told.get('theme', 'dark')}, not {a.theme}")
         wrong = refused(frames / name, tuple(plan["cuts"][name].get("words_ok", [])), a.lang)
         if wrong:
             # A status line held for 400 frames is one fault: the first ten, and a count.
@@ -491,6 +526,8 @@ def main(argv: list[str] | None = None) -> int:
     whole = json.loads(RECORD.read_text()) if RECORD.exists() else {"cuts": {}}
     # A language's loop is kept in the record under its code; the English one at its top.
     record = whole.setdefault("languages", {}).setdefault(a.lang, {"cuts": {}}) if a.lang else whole
+    # The light take kept beside its dark one, under "light".
+    take = record.setdefault("light", {"cuts": {}}) if light else record
     for name in names:
         plan_cut = plan["cuts"][name]
         told = json.loads((frames / name / "cut.json").read_text())
@@ -520,8 +557,8 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"hero_capture: {file} {shown.size[0]} x {shown.size[1]}, {file.stat().st_size // 1024} KB")
         finally:
             shutil.rmtree(work, ignore_errors=True)
-        record["cuts"][name] = {"size": list(size), "seconds": round(seconds, 2), "cues": cues,
-                                "files": sorted(files)}
+        take["cuts"][name] = {"size": list(size), "seconds": round(seconds, 2), "cues": cues,
+                              "files": sorted(files)}
         print(f"hero_capture: {name}'s captions {cues}")
     if a.out.resolve() != into or not home:
         # A trial elsewhere, or another plan's clips: the files alone, the
@@ -529,7 +566,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     RECORD.parent.mkdir(parents=True, exist_ok=True)
     RECORD.write_text(json.dumps(whole, indent="\t") + "\n")
-    if a.lang:
+    if light:
+        print(f"hero_capture: the {a.lang or 'en'} light take is recorded; tools/site/hero_capture.py --check says whether"
+              " its captions are the page's")
+    elif a.lang:
         print(f"hero_capture: the {a.lang} loop is recorded; run tools/site_lang.py for web/{a.lang}/index.html")
     elif write_page(record):
         print("hero_capture: web/index.html's cues written; run tools/site_lang.py for the language copies")

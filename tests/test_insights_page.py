@@ -104,6 +104,39 @@ def test_the_ask_is_first_by_tab_and_closes_by_escape() -> None:
     assert "before.focus(" in ASK and "stop?.focus(" in ASK
 
 
+def test_the_asks_room_is_held_only_where_it_asks() -> None:
+    """uxaudit12 #6: the ask floated over a model's description, the home's
+    feed and a phone's first post. Now a strip at the page's top in a room
+    web/theme.js holds before the first frame: held exactly where
+    web/counting.js asks, so it covers nothing and moves nothing."""
+    asks = _page()["asks"]
+    for name in ["berlin", "utc", "later_visit", "later_visit_again"]:
+        assert asks[name]["room"] is True and asks[name]["ask_now"] is True, (name, asks[name])
+    for name in ["new_york", "said_yes", "said_no", "dnt", "driven", "later_this_tab", "later_other_tab", "later_visit_over",
+                 "later_twice"]:
+        assert asks[name]["room"] is False and asks[name]["ask_now"] is False, (name, asks[name])
+    assert asks["console"]["room"] is False
+    page = _page()
+    assert page["zones_theme"] == page["zones"]
+    # Not the window's foot: a room in the page's flow, and neither answer yellow.
+    assert "position: fixed" not in ASK and "LOOK" not in ASK
+    assert 'yes.className = "cta ghost small"' in ASK
+    css = (ROOT / "web/site.css").read_text()
+    assert ":root[data-countask] body { padding-top: var(--countask-row); }" in css
+    # Never asked in the studio: its page loads no ask.
+    assert "counting-ask" not in SHELL
+
+
+def test_later_is_an_answer_for_the_visit() -> None:
+    """uxaudit12 #6: its × asked again on the very next page. Now not again
+    this visit, again on one later visit at most, then never."""
+    closed = _page()["closed"]
+    assert closed["held"] is True and closed["tab"] == "1" and closed["kept"]["n"] == 1
+    assert closed["next_visit"] is False and closed["again_noted"] is True and closed["again_same_visit"] is False
+    assert closed["after_again"] is True and closed["twice"] == 2
+    assert "askLater();" in ASK
+
+
 def test_a_chart_is_one_tab_stop() -> None:
     assert "tabindex: at === lit ? 0 : -1" in ANALYTICS
     assert "points.length <= 120 ? 0 : -1" not in ANALYTICS

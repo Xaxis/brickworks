@@ -8774,6 +8774,13 @@
       "entry": "src/dev/continue_once_probe.gd",
       "reach": "tools/probe.sh continue_once_probe   (headless, personfixA: the newest brought under Welcome back, Continue on it while it opens and again once open, one tab; Continue on another opens in its place; File › Open of the model shown says it is open already, of another a tab beside, of the first again its tab; Open recent the same; a tab brought back from tabs.json, 12 parts over a save of 8: Continue's tile \"12 parts · not saved\" and drawn from its work, Continue shows that tab once with its 12 parts; a safe start's word of the four tabs the stop left, and its session kept once it holds work; a model opened from a file the app did not write, restored at the next start as it was opened, no unsaved dot, and changed, its dot kept)",
       "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "personfirst browser flow",
+      "entry": "tools/web/personfirst_flow.mjs",
+      "reach": "heavy node tools/web/personfirst_flow.mjs --out=DIR [--sides=s1440dark,s1440light,s390light,s390dark,de1024light,ny1280light]   (this checkout's web/ and api/ on the design stand-in, nothing reaching a database; a preview check by name, personfirst. Launched as a person's browser (navigator.webdriver false) on London's, Berlin's or New York's clock in the computer's light or dark: the counting question a strip at the page's top in the room web/theme.js holds (<html data-countask>), no layout shift, nothing under it, first by Tab, Yes and No alike; its × later for the visit (the next page, another tab), asked once more on a later visit, a second × the last, Yes counted; never on New York's clock. A model's picture kept 10 s on with no 3D by itself, View in 3D opening it. The home's loop and poster in the light or dark take; uxaudit12 #6 #8 #9)",
+      "area": "web"
     }
   ]
 }

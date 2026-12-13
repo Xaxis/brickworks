@@ -14,8 +14,9 @@
 //   0. A stranger shares the studio's example by link with one press of Share (or --id=, a link made before).
 //   1. The unfurl: the link's page as a chat's preview reads it (Slack, Discord, WhatsApp, iMessage, X):
 //      its picture (its size, what it shows), its words; pictured as a chat shows it.
-//   2. The link pressed (press 1): the model's page, timed from the press to its picture, and to the model
-//      turning on its own; its bytes.
+//   2. The link pressed (press 1): the model's page, timed from the press to its picture, which stays: the 3D
+//      view never takes its place by itself (uxaudit12 #8: the live view is flatter than the render), and View
+//      in 3D is on it; its bytes.
 //   3. What it offers: the buttons in the first screen, and which is the one primary (yellow) act.
 //   4. That act pressed (press 2): the studio, the model on the plate as a copy of their own to change, no
 //      sign-in; what it says to do. The wait, 3 s after the press, names the copy coming ("Making your own
@@ -352,14 +353,16 @@ async function recipient(side) {
   }, 60);
   const shownAt = Date.now();
   const bytesToPicture = bytes;
-  // The model turning on its own: the 3D view drawn and its turntable on, or a clip playing. Waited up to 120 s:
-  // SwiftShader at a load of 4x the cores took over 45 s to draw what it draws in 8 (its time is said, not judged).
-  const turning = await until(page, () => {
-    const v = window.brickworks3d?.view;
-    const ready = document.querySelector(".model-page .view3d[data-state='ready']");
-    const clip = document.querySelector(".model-page video");
-    return (ready && v?.controls?.autoRotate) || (clip && !clip.paused) ? Math.round(performance.now()) : null;
-  }, 120);
+  // The picture kept: 10 s on (loop2's turn began once the page was idle, ready by 6 s for a person), no 3D view
+  // opened by itself, and View in 3D on the picture.
+  await page.waitForTimeout(10000);
+  const pictureKept = await page.evaluate(() => {
+    const img = document.querySelector(".model-page .picture img");
+    const go = document.querySelector(".model-page .picture .go");
+    return { shell: Boolean(document.querySelector(".model-page .view3d")), drawn: Boolean(img && img.complete && img.naturalWidth > 0),
+      go: go ? go.textContent.trim() : "", goShown: Boolean(go && go.getClientRects().length) };
+  }).catch(() => ({}));
+  const turning = pictureKept.shell ? 0 : null;
   const timing = await page.evaluate(() => {
     const nav = performance.getEntriesByType("navigation")[0] || {};
     const paint = Object.fromEntries(performance.getEntriesByType("paint").map((p) => [p.name, Math.round(p.startTime)]));
@@ -370,14 +373,15 @@ async function recipient(side) {
   counting.on = false;
   const tallying = await page.evaluate(() => ({ on: Boolean(window.brickworksTallying), webdriver: navigator.webdriver,
     no: window.brickworksCountingNo ? window.brickworksCountingNo() : null })).catch(() => ({}));
-  r.steps.page = { picture_ms: pictured, turning_ms: turning, from_press_s: seconds(shownAt - t0), ...timing,
+  r.steps.page = { picture_ms: pictured, kept: pictureKept, from_press_s: seconds(shownAt - t0), ...timing,
     bytes, bytes_to_picture: bytesToPicture, requests, tallying };
   await shot(page, "model-page");
-  console.log(`  --    the page: picture at ${pictured} ms, turning ${turning === null ? "never (in 120 s)" : `at ${turning} ms`}, `
+  console.log(`  --    the page: picture at ${pictured} ms, ${turning === null ? "kept 10 s on" : "SWAPPED for a 3D view by itself"}, `
     + `FCP ${timing.fcp} ms, ${Math.round(bytesToPicture / 1024)} KB to the picture, ${Math.round(bytes / 1024)} KB in all (${requests} requests)`);
   // Its time is said, not judged: SwiftShader on a box at a load over its cores is not a person's machine (share_flow's rule).
   check(`2. the model shown (${pictured} ms from the press, load ${loadavg()[0].toFixed(0)} on ${cpus().length} cores)`, pictured !== null);
-  judge(`2. ...and turning on its own (${turning === null ? "never" : `${turning} ms`})`, turning !== null);
+  judge(`2. ...and its picture kept, no 3D opened by itself, View in 3D on it (${JSON.stringify(pictureKept)})`,
+    !pictureKept.shell && pictureKept.drawn && pictureKept.goShown);
 
   // 3. What it offers in the first screen.
   const offers = await page.evaluate(() => {
@@ -410,7 +414,7 @@ async function recipient(side) {
   else await act.click();
   await page.waitForURL(/\/app\?/, { timeout: 60000 }).catch(() => {});
   // The wait names their copy (uxaudit11 #9, loopfixC): the loader said "Sorting the bin…" and a tip about F1,
-  // nothing of the house they had just watched turning. Read 3 s after the press, as a person reads it.
+  // nothing of the house they had just looked at. Read 3 s after the press, as a person reads it.
   if (/[?&]copy=/.test(page.url())) {
     const waiting = await until(page, () => {
       const c = window.brickworksCopying;
@@ -742,7 +746,7 @@ results.load = `${loadavg()[0].toFixed(0)} on ${cpus().length} cores`;
 writeFileSync(path.join(out, "results.json"), `${JSON.stringify(results, null, 1)}\n`);
 for (const [side, r] of Object.entries(results.sides)) {
   console.log(`${side}: ${r.presses_to_copy} presses to the copy, ${r.presses_total} to their own link; page ${r.steps.page?.picture_ms} ms, `
-    + `copy ${r.steps.copy_s} s, ready ${r.steps.ready_s} s, turning ${r.steps.page?.turning_ms} ms, change ${r.steps.change?.s} s, kept ${r.steps.keep?.by} ${r.steps.keep?.s} s, share ${r.steps.share?.s} s`);
+    + `copy ${r.steps.copy_s} s, ready ${r.steps.ready_s} s, picture kept ${!r.steps.page?.kept?.shell}, change ${r.steps.change?.s} s, kept ${r.steps.keep?.by} ${r.steps.keep?.s} s, share ${r.steps.share?.s} s`);
 }
 console.log(failed ? `${failed} FAILED` : "recipient_flow: from the chat to their own link");
 process.exit(failed ? 1 : 0);

@@ -293,11 +293,12 @@ if (frame) startPicture(frame);
 const in3d = frame && frame.dataset.scene ? start3d(frame, pinHooks) : null;
 const close3d = in3d ? in3d.close : null;
 pinBridge.view = in3d;
-// And turning there on its own once its picture is in and the page is idle
-// (loop2, 2026-12-11): somebody a link reaches meets the model in 3D, not a
-// still they have to find View in 3D on, and a press or a drag across takes
-// hold of it (the page keeps the wheel and a finger up or down till then).
-if (in3d && turnsOnItsOwn(frame)) picturedThenIdle(frame).then(() => in3d.open("auto"));
+// Never opened by itself (uxaudit12 #8): loop2 (12-11) swapped the picture
+// for the 3D once the page was idle, and the live view is flatter than the
+// render (no grain, no soft shadow, framed nearer), so a person saw only the
+// change for the worse, and on a phone its seven seconds' turn was over before
+// it was seen. The rendered picture is the page's look; View in 3D, a click on
+// it or a drag across it turns it.
 // A remix's "See what changed in 3D", under its credit (api/_remix.js): the
 // 3D view, opened with What changed on, and the page brought to it.
 const seeChanges = document.querySelector(".model-page .remix-changes .what-changed");
@@ -784,46 +785,6 @@ function startPicture(big) {
     if (img.complete && img.naturalWidth > 0) fitPicture(big, img);
   }).observe(big);
 }
-
-/// Whether a shared model's picture ([big]) turns in 3D on its own (loop2):
-/// not a set's (thousands of parts, its own page's ways in), nor one over
-/// [most] parts (a phone draws one that size in a few seconds; past it the
-/// picture stays until pressed), nor for somebody who asked for less motion
-/// or to save data, on a 2G line, or for a check that asked for the quiet
-/// page by name and opens the 3D itself (?check=quiet, or
-/// tools/web/browser.mjs's launch({ quiet: true }), window.brickworksCheck;
-/// as the studio's Main.quiet_check). Never by navigator.webdriver: the
-/// checks launch as a person's (personmode, 12-12). Called before the
-/// module's own constants below it are made: it keeps its own.
-function turnsOnItsOwn(big, most = 1500) {
-  const line = navigator.connection || {};
-  const parts = Number(big.dataset.parts) || 0;
-  const quiet = window.brickworksCheck === "quiet" || new URLSearchParams(location.search).get("check") === "quiet";
-  return big.dataset.scene.startsWith("/m/") && parts > 0 && parts <= most && !quiet
-    && !matchMedia("(prefers-reduced-motion: reduce)").matches && !line.saveData && !/2g/.test(line.effectiveType || "");
-}
-
-/// Once [big]'s picture is drawn, the page shown and the browser idle: the
-/// picture is the page's largest paint and its 3D is never asked ahead of it.
-function picturedThenIdle(big) {
-  const img = big.querySelector("img");
-  const pictured = new Promise((done) => {
-    if (!img || (img.complete && img.naturalWidth > 0)) done();
-    else img.addEventListener("load", () => done(), { once: true });
-  });
-  const shown = () => new Promise((done) => {
-    if (document.visibilityState === "visible") done();
-    else addEventListener("visibilitychange", function seen() {
-      if (document.visibilityState !== "visible") return;
-      removeEventListener("visibilitychange", seen);
-      done();
-    });
-  });
-  const idle = () => new Promise((done) => ("requestIdleCallback" in window
-    ? requestIdleCallback(() => done(), { timeout: 1500 }) : setTimeout(done, 300)));
-  return pictured.then(shown).then(idle);
-}
-
 
 /// Where the picture's frame is taller than the picture (a phone's square,
 /// a laptop's 4:3), its model is drawn as large as the model's width lets
