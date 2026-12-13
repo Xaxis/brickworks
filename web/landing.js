@@ -102,7 +102,25 @@ function villageRow(got) {
   if (!row || !got) return;
   const count = Number(got.count) || 0;
   const said = row.querySelector("[data-village-said]");
-  if (said && count >= 2) said.textContent = say("{n} builders have a house in the Brickworks village.", { n: number(count) });
+  if (said && count >= 2) {
+    // The words keep the height they were drawn at: the count's line is
+    // shorter in every language, and the line it lost moved everything under
+    // the row up 23 px on a phone, 24 on a laptop (speed6's home pairs). A
+    // window made wider or narrower lets the row fit its words again (not a
+    // phone's bar showing or hiding as it scrolls: only the height moves).
+    const words = said.closest("p");
+    if (words) {
+      const wide = innerWidth;
+      words.style.minHeight = `${words.getBoundingClientRect().height}px`;
+      const fit = () => {
+        if (innerWidth === wide) return;
+        words.style.minHeight = "";
+        removeEventListener("resize", fit);
+      };
+      addEventListener("resize", fit);
+    }
+    said.textContent = say("{n} builders have a house in the Brickworks village.", { n: number(count) });
+  }
   const strip = row.querySelector("[data-village-strip]");
   const houses = (Array.isArray(got.houses) ? got.houses : [])
     .filter((one) => Number(one?.plot) > 0 && /^\/m\/[A-Za-z0-9]{10}\.(?:webp(?:\?v=[a-z0-9]+)?|png)$/.test(String(one.thumb || ""))).slice(0, 5);
@@ -1062,8 +1080,16 @@ const CUE_WORDS = {
   steps: () => say("Follow the steps"),
   render: () => say("Render it like a photo"),
 };
+/// Whether the studio's loop plays over its poster: not for a visitor who
+/// asked for less motion or to save data, nor on a line that reads slow (as
+/// web/studio-ahead.js reads it), where the loop's 0.4 MB on a phone and
+/// 0.9 MB on a laptop took the line for 8 to 18 s of the first minute on
+/// slow 3G, ahead of the feed's pictures and of the studio a tap goes to
+/// (speed6's home pairs). The poster is the loop's first frame.
 function loopCan() {
-  return !matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData;
+  const line = navigator.connection;
+  return !matchMedia("(prefers-reduced-motion: reduce)").matches && !line?.saveData
+    && !/(^|-)2g$|^3g$/.test(String(line?.effectiveType || ""));
 }
 /// [seconds, [[from, word], ...]] from a data-cues-* value ("17.2;0:drop,5.1:steps").
 function cuesOf(value) {

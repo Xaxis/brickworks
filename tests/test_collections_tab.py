@@ -149,7 +149,10 @@ def test_it_is_a_tab_of_the_gallery_and_every_pages_footer_links_to_it() -> None
     # Lists since lists2a (docs/LISTS.md section 5 item 2), at /gallery-lists:
     # /lists is Your lists. The tab's id stays "collections" inside the page.
     gallery = (ROOT / "web/gallery.html").read_text(encoding="utf-8")
-    assert '<a href="/gallery-lists" data-tab="collections">Lists</a>' in gallery
+    # Hidden as served, shown by gallery.js once it holds somebody's list
+    # (showShelves): an empty room is no way in (polish2).
+    assert '<a href="/gallery-lists" data-tab="collections" hidden>Lists</a>' in gallery
+    assert "showShelves" in (ROOT / "web/gallery.js").read_text(encoding="utf-8")
     page = (ROOT / "web/gallery-lists.html").read_text(encoding="utf-8")
     assert '<html lang="en" data-tab="collections">' in page
     assert '<link rel="canonical" href="https://brickworks.diy/gallery-lists">' in page

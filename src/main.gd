@@ -1541,7 +1541,9 @@ func _tell_page_now() -> void:
 		"copying": _copying,
 		# This week's quick build the copy is of, and what the studio says of it.
 		"prompt": _store.prompt_now(),
-		"prompt_line": _prompt_notice.words() if _prompt_notice != null else "",
+		# Said by the week's bar where it shows, else by the strip's line.
+		"prompt_line": str(_first_acts.page_state()["words"]) if _week_bar_shown()
+			else (_prompt_notice.words() if _prompt_notice != null else ""),
 		"read_only": _store.read_only,
 		"keeps": _store.keeps,
 		"panel": _share_panel_made.page_state() if _share_panel_made != null else {},
@@ -4433,6 +4435,7 @@ func _make_challenge_line() -> void:
 	_challenge_line.set("account", _account)
 	_challenge_line.set("open_share", _share_wanted)
 	_challenge_line.set("prompt_notice", _prompt_notice)
+	_challenge_line.set("week_bar", _first_acts)
 	_challenge_line.set("today_for_probe", challenge_today_for_probe)
 	_challenge_line.set("stands", challenge_line_stands)
 	if _phone != null:
@@ -7032,6 +7035,9 @@ func _offer_first_acts(kept: String, person: String) -> void:
 		if not week.is_empty():
 			_first_acts.offer_week(week)
 			shown = true
+			# Its line, told already where the answer came first: the bar says it.
+			if _prompt_notice != null:
+				_prompt_notice.dismiss()
 		else:
 			shown = _first_acts.offer(kept, person)
 	if shown and _first_acts.is_bar():
@@ -7269,12 +7275,23 @@ func _ask_prompt(template: String) -> void:
 	# Its name drawn as written, in the language where the console gave it
 	# its words (SharedModels.worded), else as it was set.
 	Language.keep_name(SharedModels.worded(prompt, "title"))
-	_prompt_notice.tell(SharedModels.prompt_line(prompt,
-		SharedModels.BRIEF_ON_A_PHONE if _phone != null else -1))
 	# The copy's remix acts up already (the answer came after them): the
 	# week's own bar in their place (uxaudit13 #7).
 	if _first_acts != null and _first_acts.mode() == "acts" and _on_copy():
 		_first_acts.offer_week(prompt)
+	# The week said once: by its bar where it shows (Enter it with it), else
+	# by this line. Both on a phone stood a strip over the model's top
+	# (prompt_probe at 390, polish2).
+	if _week_bar_shown():
+		_prompt_notice.dismiss()
+	else:
+		_prompt_notice.tell(SharedModels.prompt_line(prompt,
+			SharedModels.BRIEF_ON_A_PHONE if _phone != null else -1))
+
+
+## Whether the week's quick build's bar (FirstActs.offer_week) says the week.
+func _week_bar_shown() -> bool:
+	return _first_acts != null and not _first_acts.week().is_empty()
 
 
 ## The longest brief an address may draft.

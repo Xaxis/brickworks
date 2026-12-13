@@ -297,6 +297,15 @@ func about() -> Dictionary:
 ## The quick build's brief above the model (Main._prompt_notice) is the
 ## line until its Got it: while it shows, the line waits.
 var prompt_notice: Control = null
+## And so is the week's own bar (FirstActs.offer_week), which says the week in
+## the notice's place while it shows.
+var week_bar: Control = null
+
+
+## Whether the week is said above the model already, by its notice or its bar.
+func _week_said() -> bool:
+	return (prompt_notice != null and prompt_notice.visible) \
+		or (week_bar != null and not (week_bar.call("week") as Dictionary).is_empty())
 
 
 func _redraw_line() -> void:
@@ -304,7 +313,7 @@ func _redraw_line() -> void:
 		return
 	var said: Dictionary = about()
 	var hidden_now: bool = said.is_empty() or is_hidden(said) \
-		or (str(said["kind"]) == "prompt" and prompt_notice != null and prompt_notice.visible)
+		or (str(said["kind"]) == "prompt" and _week_said())
 	if hidden_now:
 		_unlist()
 		visible = false
@@ -704,7 +713,7 @@ func _tick() -> void:
 ## line drawn again.
 var _drawn_about: String = ""
 func _draw_if_moved() -> void:
-	var said: String = str(about()) + str(prompt_notice.visible if prompt_notice != null else false)
+	var said: String = str(about()) + str(_week_said())
 	if said != _drawn_about:
 		_drawn_about = said
 		_redraw_line()

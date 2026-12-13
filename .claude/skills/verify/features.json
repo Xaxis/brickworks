@@ -8656,7 +8656,8 @@
       "reach": "https://brickworks.diy/m/<id>, /library/<id> and /library/set/<n> with an LDraw model: View in 3D on the picture (or a click, or the first drag across it) turns the model in 3D in the picture's place (web/start3d.js imports /viewer3d.js, built by tools/viewer/build.mjs from tools/viewer/inline.js and view.js, the card's scene); its scene /m/<id>/scene.json, /m/<id>/v/<n>/scene.json, /library/<id>/scene.json (api/share.js ?op=scene|set_scene, api/_parts.js sceneOf), its parts' geometry from the part store",
       "area": "web",
       "tests": [
-        "tests/test_site_lang.py"
+        "tests/test_site_lang.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {
@@ -9320,7 +9321,8 @@
       "reach": "https://brickworks.diy/m/<id>: View in 3D, then a right click, a long press or Shift+F10 on a part, Comment on this part; the comment's line turns the view to it (web/model-page.js, web/start3d.js, tools/viewer/view.js dots); in the app's viewer /app?view=<id> the same (src/ui/part_pins.gd)",
       "area": "web",
       "tests": [
-        "tests/test_site_lang.py"
+        "tests/test_site_lang.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {
@@ -9539,7 +9541,8 @@
         "tests/test_page_width.py",
         "tests/test_pagecache.py",
         "tests/test_partpins.py",
-        "tests/test_release_train.py"
+        "tests/test_release_train.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {
@@ -9907,7 +9910,8 @@
         "tests/test_motions.py",
         "tests/test_play.py",
         "tests/test_sets.py",
-        "tests/test_site_lang.py"
+        "tests/test_site_lang.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {
@@ -10203,7 +10207,8 @@
         "tests/test_motions.py",
         "tests/test_play.py",
         "tests/test_sets.py",
-        "tests/test_site_lang.py"
+        "tests/test_site_lang.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {
@@ -11972,6 +11977,7 @@
         "tests/fixtures/social/api_check.mjs",
         "tests/fixtures/weekly/check.mjs",
         "tests/test_booklet_follow.py",
+        "tests/test_collections_tab.py",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
         "tests/test_insights.py",

@@ -25,7 +25,7 @@ A browser can make 5 such links an hour and 20 a day, and many browsers on one n
 api:unlisted links with no account
 -->
 
-![Share signed out: the picture of the model, the line A link anyone with it can open. Not listed anywhere., the link with Copy link, See its page, List it in the gallery: sign in under it, and Update the link at the foot.](/docs/img/sharing-no-account.webp "Share with no account, once the link is made.")
+![Share signed out: the picture of the model, the line A link anyone with it can open. Not listed anywhere., the link with Copy link, See its page, List it in the gallery: sign in under it, and Done and Copy link at the foot.](/docs/img/sharing-no-account.webp "Share with no account, once the link is made.")
 
 ## Share a model {#share}
 
@@ -49,7 +49,7 @@ ui:share panel
 
 Its link is `brickworks.diy/m/<id>`. Once it is published the panel shows the link, with **Send** at its foot on a phone or tablet (your device's share sheet, with the link) or **Copy link** on a computer, and **Done** beside it; **Update the link** comes back there only once you change the model or what the form says about it. **See its page** is under the link, which opens the model's page in a new tab as anyone with the link sees it; under **More options** are **Copy embed code** (a frame to paste into a page of your own; see [the embed](/docs/model-pages#actions)) and **Unpublish**. The line under Publish says what was shared: *Shared at this link, 187 parts*, and whether it is listed in the gallery and marked Tested.
 
-![The Share panel once published: Publish now reading Update the link beside Share progress, then the line Shared at this link and listed in the gallery with its Tested mark, the link with Copy link, See its page under it, then Copy embed code and Unpublish.](/docs/img/sharing-published.webp "The panel once the model is published: the link, Copy link and See its page.")
+![The Share panel once published: Done and Copy link at its foot beside Share progress, then the line Shared at this link and listed in the gallery with its Tested mark, the link with Copy link, See its page under it, then Copy embed code and Unpublish.](/docs/img/sharing-published.webp "The panel once the model is published: the link, Copy link and See its page.")
 
 A big model's steps and tests take a while, and you can open another model meanwhile. What is published is always the model you pressed **Publish** on. Opened before it is sent, nothing is published: the line says so by its name, *“Castle” was not published: another model was opened.* Opened while Brickworks answers, the first model is published and its link is said in the line, and the model now open keeps its own link. **Enter**, **Ask in Talk** and **Unpublish** are the same: the line names the model you pressed them on and says what became of it (*“Castle” was published at … but not entered*), never mixed with the words of the model now open. However the press ends, the panel then shows the model now open, with none of the first one's words, tags or link.
 

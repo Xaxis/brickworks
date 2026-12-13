@@ -141,6 +141,41 @@ import { collectionsList } from "/collections.js";
     }
   }
 
+  /// Builds and Lists, each a tab only once it holds somebody's work: an
+  /// empty room is no way in (community1 #3; the row read Builds and Lists
+  /// over "Nothing here yet" on a site of two accounts). The tab shown is on
+  /// the row always (/builds opened by its address, or by a link). The other
+  /// asks its list's first page at the address the tab itself asks first,
+  /// kept a moment by the CDN, and shows once the answer holds one. Hidden
+  /// in the page as served (gallery.html), so an empty shelf never flashes.
+  /// <html data-rooms> is "ready" once every one asked has answered.
+  const ROOMS = { builds: ["builds", "photos"], collections: ["collections", "collections"] };
+  let roomsAsking = 0;
+  function showShelves() {
+    for (const [tab, [op, key]] of Object.entries(ROOMS)) {
+      const link = tabs.querySelector(`[data-tab="${tab}"]`);
+      if (!link || !link.hidden) continue;
+      if (on?.tab() === tab) {
+        link.hidden = false;
+        continue;
+      }
+      if (link.dataset.asked) continue;
+      link.dataset.asked = "1";
+      roomsAsking += 1;
+      fetch(`/api/people?op=${op}&${tests ? "tests=1&" : ""}page=1`, { headers: { accept: "application/json" } })
+        .then((reply) => (reply.status === 200 ? reply.json() : null))
+        .then((body) => {
+          if (Array.isArray(body?.[key]) && body[key].length) link.hidden = false;
+        })
+        .catch(() => {})
+        .finally(() => {
+          roomsAsking -= 1;
+          if (!roomsAsking) root.dataset.rooms = "ready";
+        });
+    }
+    if (!roomsAsking) root.dataset.rooms = "ready";
+  }
+
   /// An address as the history compares it: its path and its question.
   const here = (href) => {
     const url = new URL(href, location.href);
@@ -174,6 +209,7 @@ import { collectionsList } from "/collections.js";
     on.enter(given);
     root.dataset.tab = on.tab();
     drawHead();
+    showShelves();
     drawTabs();
     clearStates();
     const n = pageAsked(url.search);

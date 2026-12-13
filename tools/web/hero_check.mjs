@@ -23,7 +23,8 @@
 //   asked for only after the page's load, icon.svg at rest) once as a visit
 //   begins, not again on the next page in that tab, and again when a
 //   pointer comes onto it;
-// - for somebody who asks for less motion, or to save data: the poster
+// - for somebody who asks for less motion, or to save data, or on a line
+//   that reads slow (3G and under, speed6): the poster
 //   alone, no loop asked for, and a mark that never turns;
 // - each language's copy (/de, /fr, /es) shows and plays the studio in its
 //   own language: its poster and its loop are from /img/hero/<code>/
@@ -103,7 +104,9 @@ async function open(width, height, theme, { still = false, saveData = false, con
     new MutationObserver((list) => {
       for (const m of list) if (m.target.matches?.(".site-head .mark .chip.turning") && !String(m.oldValue).includes("turning")) window.__markTurns += 1;
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
-    if (saving) Object.defineProperty(navigator, "connection", { value: { saveData: true, effectiveType: "4g" }, configurable: true });
+    // Saving data, or (speed6) a line that reads slow, 3G, not saving data.
+    if (saving) Object.defineProperty(navigator, "connection", { value: saving === "slow"
+      ? { saveData: false, effectiveType: "3g" } : { saveData: true, effectiveType: "4g" }, configurable: true });
   }, saveData);
   await page.goto(`${base}${path}`, { waitUntil: "load", timeout: 60000 });
   return { page, errors, asked, sizes, context: holder };
@@ -277,7 +280,7 @@ for (const [chosen, scheme, width, height] of [["dark", "light", 1280, 800], ["l
 }
 
 // Less motion, and saving data: the poster alone, and a mark that never turns.
-for (const [name, given] of [["less motion", { still: true }], ["saving data", { saveData: true }]]) {
+for (const [name, given] of [["less motion", { still: true }], ["saving data", { saveData: true }], ["a slow line", { saveData: "slow" }]]) {
   for (const [width, height] of [[1280, 800], [390, 844]]) {
     const { page, errors, asked, context } = await open(width, height, "dark", given);
     await page.waitForTimeout(3500);
@@ -294,7 +297,7 @@ for (const [name, given] of [["less motion", { still: true }], ["saving data", {
     if (s.hero !== "still" || s.video || loops || !poster) problems.push(`${where}: data-hero ${s.hero}, video ${Boolean(s.video)}, ${loops} loops asked for, poster drawn ${poster}`);
     if (given.still && (m?.turns || m?.running)) problems.push(`${where}: the mark turns`);
     if (errors.length) problems.push(`${where}: page errors: ${errors.slice(0, 3).join("; ")}`);
-    if (out) await page.screenshot({ path: `${out}/${given.still ? "still" : "savedata"}_${width}_dark.png` });
+    if (out) await page.screenshot({ path: `${out}/${given.still ? "still" : given.saveData === "slow" ? "slowline" : "savedata"}_${width}_dark.png` });
     said(`${where.padEnd(17)} ${s.hero}, ${loops} loops asked for, the poster ${poster ? "drawn" : "NOT DRAWN"}${given.still ? `, the mark ${m?.turning || m?.running ? "TURNS" : "still"} under a pointer` : ""}`);
     await context.close();
   }
