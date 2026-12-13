@@ -1,0 +1,248 @@
+## A skilled builder's studio after uxaudit14's fix unit B (cadfixB, 12-13),
+## as a builder meets it, the app opened as a person opens it:
+## - #6: the kart opened, B shows its first step; a part taken off with the
+##   timeline put away, B shows its last step, "Step N of N", the model as the
+##   builder left it, where it showed "Step 1 of 117"; Shift+N with nothing
+##   selected says to select the parts for the new step, where it said nothing,
+##   and with one part selected makes the step;
+## - #9: the bin's searches "slope 45", "hinge", "tile 2x2" and "plate 1 x 2":
+##   every tile's name in sight starts with its kind's first word, where a
+##   tile read "Holes and Flat … Pin", "with Round …"; and PartWords' rules on
+##   the walk's names at a tile's room;
+## - #10: the model called "Kingfisher Lock, my version", File › Export's
+##   BrickLink Studio model and LDraw model are "Kingfisher Lock, my
+##   version.io" and ".ldr", as Save as names it, where they were
+##   "kingfisher_lock,_my_version.io".
+## (#5, the booklet's tab, is tools/web/booklet_flow.mjs's.)
+##
+##   godot --headless --path . --script src/dev/cadfixb_probe.gd
+##   godot --path . --resolution 1024x768 --script src/dev/cadfixb_probe.gd -- --pictures=DIR
+extends SceneTree
+
+var _main: Node
+var _bar: ModelBar
+var _shell: Shell
+var _failures: int = 0
+var _out: String = ""
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _check(what: String, ok: bool) -> bool:
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+	if not ok:
+		_failures += 1
+	return ok
+
+
+func _frames(n: int) -> void:
+	for _i: int in n:
+		await process_frame
+
+
+func _quiet() -> void:
+	var calm: int = 0
+	for _n: int in 900:
+		var t0: int = Time.get_ticks_usec()
+		await process_frame
+		if Working.is_busy() or Time.get_ticks_usec() - t0 > 50000:
+			calm = 0
+		else:
+			calm += 1
+		if calm >= 5:
+			return
+
+
+func _shot(name: String) -> void:
+	if _out.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	await _frames(6)
+	await RenderingServer.frame_post_draw
+	var image: Image = root.get_texture().get_image()
+	if image != null and image.save_png(_out.path_join(name + ".png")) == OK:
+		print("    picture: %s" % _out.path_join(name + ".png"))
+
+
+func _run() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pictures="):
+			_out = arg.trim_prefix("--pictures=")
+			DirAccess.make_dir_recursive_absolute(_out)
+	await process_frame
+	Engine.max_fps = 0
+	_main = load("res://src/main.tscn").instantiate()
+	# No first visit's welcome over what is built here (godot-probe-traps).
+	_main.set("_start_decided", true)
+	root.add_child(_main)
+	await _frames(150)
+	var playback: BuildPlayback = _main.get("_playback")
+	if playback != null:
+		playback.stop()
+	_bar = _main.get("_bar")
+	_shell = _main.get("_shell")
+
+	print("the kart, opened as File › Open opens it")
+	var placed: int = await _bar.open_with_progress("res://models/kart.ldr")
+	_bar.opened.emit(placed)
+	await _quiet()
+	_check("the kart is open: %d parts" % (_main.get("_world") as BrickWorld).brick_count(),
+		(_main.get("_world") as BrickWorld).brick_count() > 40)
+
+	await _exports()
+	await _steps()
+	await _names()
+	await _bin()
+
+	print("")
+	print("cadfixb: %s" % ("every check passed" if _failures == 0 else "%d FAILED" % _failures))
+	_main.queue_free()
+	await _frames(10)
+	quit(1 if _failures > 0 else 0)
+
+
+## #10: the model's own files named as Save as names it.
+func _exports() -> void:
+	print("\nFile › Export's names (#10)")
+	var store: ModelStore = _main.get("_store")
+	_bar.call("_call_model", store, "Kingfisher Lock, my version")
+	await _frames(4)
+	_check("the model is called \"%s\"" % _bar.model_name(), _bar.model_name() == "Kingfisher Lock, my version")
+	var folder: String = ProjectSettings.globalize_path("user://cadfixb_exports")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var exports: Exports = _main.get("_exports")
+	if not _check("File › Export is there", exports != null):
+		return
+	exports.folder = folder
+	var said: String = await exports.studio_io()
+	var io: String = folder.path_join("Kingfisher Lock, my version.io")
+	_check("BrickLink Studio model: %s (\"%s\")" % [io.get_file(), said.left(120)], FileAccess.file_exists(io)
+		and FileAccess.get_file_as_bytes(io).size() > 100)
+	said = await _bar.export_now(folder)
+	var ldraw: String = folder.path_join("Kingfisher Lock, my version" + _bar.ldraw_extension())
+	_check("LDraw model: %s (\"%s\")" % [ldraw.get_file(), said.left(120)], FileAccess.file_exists(ldraw)
+		and FileAccess.get_file_as_string(ldraw).count("\n1 ") > 10)
+	_bar.call("_say", said)
+	await _shot("10_exported")
+	var snake: PackedStringArray = DirAccess.get_files_at(folder)
+	_check("no file named the machine's way (%s)" % ", ".join(snake),
+		not Array(snake).any(func(f: String) -> bool: return f.begins_with("kingfisher_lock")))
+
+
+## #6: B after an edit, and Shift+N with nothing selected.
+func _steps() -> void:
+	print("\nThe timeline (#6)")
+	var steps: StepsBar = _main.get("_steps")
+	var builder: Builder = _main.get("_builder")
+	var verbs: EditVerbs = _main.get("_verbs")
+	await _main.call("_toggle_steps")
+	await _quiet()
+	_check("opened, unedited: B shows its first step (%s)" % _step_words(steps),
+		steps.is_playing_back() and steps.short_of_end())
+	await _main.call("_toggle_steps")
+	await _quiet()
+	_check("...and B again puts it away", not steps.is_playing_back())
+	# A part taken off with the timeline put away: a hand's edit.
+	var world: BrickWorld = _main.get("_world")
+	var last: int = -1
+	for brick: BrickWorld.Brick in world.bricks():
+		last = brick.id
+	verbs.select_found([last])
+	await _frames(2)
+	var taken: int = builder.remove_selection()
+	await _quiet()
+	_check("a part taken off by hand (%d)" % taken, taken == 1)
+	await _main.call("_toggle_steps")
+	await _quiet()
+	_check("then B shows the last step, the model as it was left (%s)" % _step_words(steps),
+		steps.is_playing_back() and not steps.short_of_end())
+	await _shot("6_timeline_after_edit")
+	# Shift+N with nothing selected: said why, where it said nothing.
+	verbs.select_by("none")
+	await _frames(2)
+	_bar.call("_say", "")
+	_key(KEY_N, true)
+	await _frames(4)
+	var said: String = _bar.status_text()
+	_check("Shift+N with nothing selected says why: \"%s\"" % said,
+		said.begins_with("Select the parts for the new step first"))
+	await _shot("6_new_step_nothing_selected")
+	# With a part selected it makes the step.
+	# At the last step every part shows: the first is as good as any.
+	verbs.select_found([world.bricks()[0].id])
+	await _frames(2)
+	_key(KEY_N, true)
+	await _quiet()
+	said = _bar.status_text()
+	_check("...and with a part selected makes its step: \"%s\"" % said, said.begins_with("Made a new step"))
+	await _main.call("_toggle_steps")
+	await _quiet()
+
+
+func _step_words(steps: StepsBar) -> String:
+	return "shown %d of %d" % [int(steps.get("_shown")), int(steps.call("_length"))]
+
+
+func _key(code: Key, shift: bool) -> void:
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.shift_pressed = shift
+		key.pressed = down
+		key.unicode = (0x4E if shift else 0x6E) if down else 0
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+
+
+## PartWords' rules on the walk's names, at a tile's room (about 26
+## letters in two lines): the kind and size first.
+func _names() -> void:
+	print("\nA name in a tile's room (#9)")
+	var room: Callable = func(words: String) -> bool: return words.length() <= 26
+	for pair: Array in [
+			["Slope 45 2×2 Inverted with Holes and Flat Pin", "Slope 45 2×2 Inverted with Round Pin"],
+			["Hinge Plate 1×2 Locking with 1 Finger on Side", "Hinge Plate 1×2 Locking with 2 Fingers on Side"],
+			["Tile 2×2 with Groove and Round Hole", "Tile 2×2 with Groove and Round Pin"],
+			["Wing 2×4 Left without Chamfer", "Wing 2×4 Right without Chamfer"]]:
+		var cut: String = PartWords.cut(str(pair[0]), room)
+		var apart: String = PartWords.apart(str(pair[0]), str(pair[1]), room)
+		var kind: String = str(pair[0]).get_slice(" ", 0)
+		_check("\"%s\" reads \"%s\", beside its twin \"%s\"" % [pair[0], cut, apart],
+			cut.begins_with(kind) and (apart.is_empty() or apart.begins_with(kind))
+			and apart != PartWords.apart(str(pair[1]), str(pair[0]), room))
+
+
+## The bin's searches at the window's width: every tile's name keeps its kind.
+func _bin() -> void:
+	print("\nThe bin's names (#9)")
+	_main.call("_rail_chosen", "parts", "left")
+	await _quiet()
+	var dock: Control = _main.call("parts_dock")
+	if not _check("the bin is out", dock != null and dock.is_visible_in_tree()):
+		return
+	for asked: String in ["slope 45", "hinge", "tile 2x2", "plate 1 x 2"]:
+		dock.call("search_for", asked)
+		await _quiet()
+		await _frames(6)
+		var grid: Control = dock.get("_grid")
+		var lost: Array[String] = []
+		var seen: int = 0
+		var kinds: Dictionary = {}
+		for cell: Variant in grid.get("_pool"):
+			var tile: Control = cell
+			if not tile.visible or tile.get("info") == null or int(tile.get("index")) < 0:
+				continue
+			var shown: String = (tile.get("name_label") as Label).text
+			var whole: String = PartsBin.said_name(tile.get("info"))
+			var kind: String = whole.get_slice(" ", 0)
+			seen += 1
+			kinds[kind] = int(kinds.get(kind, 0)) + 1
+			if not shown.begins_with(kind):
+				lost.append("\"%s\" for \"%s\"" % [shown, whole])
+		_check("\"%s\": %d tiles in sight (%s), every name its kind first%s" % [asked, seen,
+			", ".join(kinds.keys().map(func(k: String) -> String: return "%d %s" % [kinds[k], k])),
+			"" if lost.is_empty() else ": not " + "; ".join(lost.slice(0, 6))],
+			seen >= 6 and lost.is_empty())
+		await _shot("9_bin_" + asked.replace(" ", "_"))
