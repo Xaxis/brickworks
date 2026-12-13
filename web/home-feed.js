@@ -25,6 +25,7 @@
 //   try        the studio itself, a model on it, opened in the card on a tap
 //   people     builders to follow
 //   photo      a photo of a real build of a model
+//   moved      somebody's house moved into the village (api/_village.js)
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
   appAt, avatarHtml, challengeSaid, counted, escapeHtml, goHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
@@ -392,6 +393,28 @@ export function photoPostHtml(photo) {
     + `<p class="post-verbs"><a class="cta ghost small" href="${escapeHtml(appAt(`view=${photo.model}&build`))}">${escapeHtml(say("Build it too"))}</a></p></div></article>`;
 }
 
+/// Somebody moved into the village (api/_village.js): their house's picture
+/// and number, a founding builder's mark where they have one, the way to see
+/// it on its plot and the way to build one's own (the guide, /app?tour). A
+/// house whose maker shows no profile is "a builder"'s.
+export function movedPostHtml(house) {
+  const plot = Number(house?.plot) || 0;
+  if (!plot || !MODEL.test(String(house.model || ""))) return "";
+  const at = langAt();
+  const page = `${at}/village?house=${plot}`;
+  const thumb = /^\/m\/[A-Za-z0-9]{10}\.(?:webp(?:\?v=[a-z0-9]+)?|png)$/.test(String(house.thumb || "")) ? house.thumb : "";
+  const founder = Number(house.founder) || 0;
+  return `<article class="post moved" data-kind="moved" data-plot="${plot}" aria-labelledby="moved-${plot}">`
+    + headHtml(house.by, escapeHtml(say("moved into the village")), { author: say("A builder"), when: house.at })
+    + `<div class="post-pic"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true">${thumb
+      ? `<img src="${escapeHtml(thumb)}" alt="" width="4" height="3" loading="lazy" decoding="async">` : ""}</a></div>`
+    + `<div class="post-words"><h3 class="post-title" id="moved-${plot}"><a href="${page}">`
+    + `${escapeHtml(say("House no. {n}: {name}", { n: number(plot), name: String(house.name || say("a house")) }))}</a></h3>`
+    + (founder ? `<p class="post-made"><span class="pill new founder-chip">${escapeHtml(say("Founding builder · no. {n}", { n: founder }))}</span></p>` : "")
+    + `<p class="post-verbs"><a class="cta ghost small" href="${page}">${escapeHtml(say("See it in the village"))}</a>`
+    + `<a class="cta ghost small" href="${escapeHtml(appAt("tour"))}">${escapeHtml(say("Build yours"))}</a></p></div></article>`;
+}
+
 /// A post's skeleton, a build's post in bones at its size (site.css
 /// .post.skeleton): its head, its picture, its title's two lines, the line
 /// of how it was made and its row of controls (like, comments, the studio's
@@ -416,12 +439,13 @@ export function postHtml(item, { eager = false } = {}) {
   if (item.kind === "try") return tryPostHtml(item.model);
   if (item.kind === "people") return peoplePostHtml(item.designers);
   if (item.kind === "photo") return photoPostHtml(item.photo);
+  if (item.kind === "moved") return movedPostHtml(item.house);
   return "";
 }
 
 /// What an item is, to tell two apart: its kind and its id.
 export const keyOf = (item) => `${item.kind}:${item.kind === "build" || item.kind === "try" ? item.model?.id
-  : item.kind === "talk" ? item.thread?.id : item.kind === "photo" ? item.photo?.id : ""}`;
+  : item.kind === "talk" ? item.thread?.id : item.kind === "photo" ? item.photo?.id : item.kind === "moved" ? item.house?.plot : ""}`;
 
 /// The models of a list's [answer] the feed may show: real ones with pictures.
 export const showable = (answer) => (Array.isArray(answer?.models) ? answer.models : [])
@@ -446,8 +470,8 @@ const LEAD = 4;
 /// The order For you takes, signed out or in: models first and most, the
 /// challenge third, then a thread, the studio to try, and so on; what has
 /// nothing to give is passed over, and what is left of the models after.
-const FOR_YOU = ["build", "build", "challenge", "build", "talk", "try", "build", "build", "talk", "people", "photo",
-  "build", "build", "talk", "build", "photo", "build", "talk", "build", "build", "photo", "build"];
+const FOR_YOU = ["build", "build", "challenge", "moved", "build", "talk", "try", "build", "moved", "build", "talk", "people", "photo",
+  "build", "build", "talk", "moved", "build", "photo", "build", "talk", "build", "build", "photo", "build"];
 
 /// The stream from what the server said ([given]):
 ///   top, newest  lists' answers (/api/share?op=list)
@@ -521,7 +545,10 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
       return theirs ? { ...one, model: { id: theirs.id, name: theirs.name, thumb: theirs.thumb, image: theirs.image } } : one;
     });
   const people = designers.length && tab === "foryou" ? [{ kind: "people", designers }] : [];
-  const queues = { build: builds, talk: threads, challenge, try: trying, people, photo: photos };
+  // Who moved into the village (/api/share?op=village, api/_village.js), newest first.
+  const moved = (Array.isArray(given.village?.houses) ? given.village.houses : []).filter((house) => house && house.plot)
+    .map((house) => ({ kind: "moved", house }));
+  const queues = { build: builds, talk: threads, challenge, try: trying, people, photo: photos, moved };
   const items = [];
   const next = (kind) => {
     const queue = queues[kind];
@@ -542,8 +569,8 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   if (tab === "new") {
     // Newest first by when each was made, the challenge third.
     const when = (item) => Date.parse(item.kind === "build" ? item.model.listed_at : item.kind === "talk"
-      ? item.thread.last_at || item.thread.at : item.photo.at) || 0;
-    const all = [...builds, ...threads, ...photos].sort((a, b) => when(b) - when(a));
+      ? item.thread.last_at || item.thread.at : item.kind === "moved" ? item.house.at : item.photo.at) || 0;
+    const all = [...builds, ...threads, ...photos, ...moved].sort((a, b) => when(b) - when(a));
     for (const item of all) if (take(item)) items.push(item);
     if (challenge.length && take(challenge[0])) items.splice(Math.min(2, items.length), 0, challenge[0]);
     return items;
@@ -554,7 +581,7 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   }
   // Nothing but builds that may not lead: they are the feed, not a blank one.
   if (!items.length) for (const item of builds.splice(0)) if (take(item)) items.push(item);
-  for (const kind of ["build", "talk", "photo"]) {
+  for (const kind of ["build", "talk", "photo", "moved"]) {
     let item = next(kind);
     while (item) {
       items.push(item);

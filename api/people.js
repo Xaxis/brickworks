@@ -337,6 +337,7 @@ import { minifigJpeg } from "./_minifig.js";
 import { pagerHtml, pagerLinks } from "./_pager.js";
 import { PAGE_CACHE, challenge, challengeEntry, challengePageHtml, challengeRules, enter, vote, winsBy, withWins, withdraw, wonSaid } from "./_challenges.js";
 import { promptOfAnswer } from "./_prompts.js";
+import { FOUNDERS, founderOf } from "./_village.js";
 import {
   reportPost, talkAnswer, talkAsk, talkAsks, talkChange, talkFollow, talkLatest, talkList, talkModel, talkPage, talkPhoto, talkPhotoStart,
   talkRead, talkReply, talkRss, talkSetAsk, talkSetAsks, talkSitemap, talkStart, talkThread, talkView,
@@ -670,7 +671,7 @@ async function profile(request, response) {
   // Who they are and their models are what was asked for; the rest is
   // beside them, and one not read is null (orUnknown), said as unknown.
   const unknown = (read) => orUnknown("people", read);
-  const [page, about, built, follows, designer, shows, liked, wins, levels] = await Promise.all([
+  const [page, about, built, follows, designer, shows, liked, wins, levels, founder] = await Promise.all([
     models(origin, { owner: person.account, tests, sort: "top" }, pageOf(request.query || {})),
     unknown(db("rpc/profile_page", { method: "POST", body: { wanted: handle, tests } })),
     unknown(builtBy(origin, person, tests)),
@@ -680,6 +681,7 @@ async function profile(request, response) {
     likedShown(person.account, tests),
     unknown(winsBy(person.account, tests)),
     unknown(levelsOf(person.account, tests)),
+    founderOf(person.account),
   ]);
   // What their models earned (supabase/designers.sql), and each card's
   // comments beside its builds and remixes, and what it won: the same
@@ -701,8 +703,8 @@ async function profile(request, response) {
     // What they earned (docs/SOCIAL.md U13), as their page has it, and
     // their level on every track, for your own profile's Achievements tab:
     // null before supabase/achievements.sql.
-    achievements: inLanguage(lang, lang === "en" ? null : siteWords(lang), () => achievementsOf({ about, earned, built, wins, levels })),
-    levels, ...page, models: cards }));
+    achievements: inLanguage(lang, lang === "en" ? null : siteWords(lang), () => achievementsOf({ about, earned, built, wins, levels, founder })),
+    levels, founder, ...page, models: cards }));
 }
 
 /// How many models [account] liked, when they chose to show which (and
@@ -1123,6 +1125,13 @@ async function report(request, response) {
   const made = await db("reports", { method: "POST", body: { ...about, reason, note, contact: contact && contact.length >= 3 ? contact : null,
     reporter: account, visitor }, prefer: "return=representation" });
   if (aboutPhoto && Array.isArray(made) && made[0]?.id) await reportPhoto(made[0].id, aboutPhoto);
+  // A house reported from the village (api/_village.js) hides there at once,
+  // until the owner dismisses the report in /admin › Moderation.
+  if (body.village === true && about.model && Array.isArray(made) && made[0]?.id) {
+    await db(`village_houses?model=eq.${about.model}`, { method: "PATCH", body: { hidden_by: made[0].id } }).catch((trouble) => {
+      console.error(`people: village hide: ${String(trouble?.message || trouble).slice(0, 160)}`);
+    });
+  }
   // To the owner, by email, if this hour has not had its one (a test's,
   // rendered and recorded only). A digest that does not go is no reason
   // to tell the person their report did not: it is kept, and goes next.
@@ -1585,9 +1594,12 @@ function numbersHtml(earned, about, follows) {
 /// the gallery, their first photo of a real build. Nothing of a profile not
 /// shown in public, as every other part of it (personOf: none under 13,
 /// none taken out).
-export function achievementsOf({ about, earned, built, wins, levels = null }) {
-  const out = (wins || []).map((win) => ({ id: "won", name: wonSaid(win), model: win.model,
-    said: `${win.name}: ${countedSaid(win.votes, "vote")}` }));
+export function achievementsOf({ about, earned, built, wins, levels = null, founder = null }) {
+  // A founding builder first, for good (supabase/founders.sql, api/_village.js).
+  const out = Number.isInteger(founder) && founder >= 1 ? [{ id: "founder", name: say("Founding builder · no. {n}", { n: founder }),
+    said: say("One of the first {n} builders to make something public on Brickworks", { n: FOUNDERS }) }] : [];
+  out.push(...(wins || []).map((win) => ({ id: "won", name: wonSaid(win), model: win.model,
+    said: `${win.name}: ${countedSaid(win.votes, "vote")}` })));
   if (Array.isArray(levels)) return [...out, ...levelAwards(levels)];
   if ((Number(earned?.builds) || 0) >= 10) {
     out.push({ id: "ten", name: say("Ten builds"), said: say("Their models were built to the last step ten times or more") });
@@ -1761,7 +1773,7 @@ async function profilePage(request, response) {
   // beside them, and one not read is null (orUnknown): the page says
   // nothing of it, never none.
   const unknown = (read) => orUnknown("people", read);
-  const [shown, about, built, follows, following, designer, wins, shows, liked, levels, ownedOn] = await Promise.all([
+  const [shown, about, built, follows, following, designer, wins, shows, liked, levels, ownedOn, founder] = await Promise.all([
     models(origin, { owner: person.account, tests, sort: "top" }, asked === "models" || !asked ? at : 1),
     unknown(db("rpc/profile_page", { method: "POST", body: { wanted: handle, tests } })),
     unknown(builtBy(origin, person, tests)),
@@ -1773,6 +1785,7 @@ async function profilePage(request, response) {
     likedShown(person.account, tests),
     unknown(levelsOf(person.account, tests)),
     unknown(ownedShown(person.account)),
+    founderOf(person.account),
   ]);
   // The sets they own, when they chose to show them (lists1): the page
   // asked of them on their tab, the first page's numbers on any other.
@@ -1877,7 +1890,7 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
   </div>
   ${person.bio ? `<p class="bio">${escapeHtml(person.bio)}</p>` : ""}
   ${links ? `<ul class="links" aria-label="${asText(say("Elsewhere"))}">${links}</ul>` : ""}
-  <div class="standing">${numbersHtml(earned, about, follows)}${awardsHtml(achievementsOf({ about, earned, built, wins, levels }), { row: true })}</div>
+  <div class="standing">${numbersHtml(earned, about, follows)}${awardsHtml(achievementsOf({ about, earned, built, wins, levels, founder }), { row: true })}</div>
   </aside>`;
 
   // Pinned: up to three of their models, in the order they chose.

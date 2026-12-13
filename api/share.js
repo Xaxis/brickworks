@@ -356,6 +356,7 @@ import { drawModel, flatLayJpeg, pngOf } from "./_flatlay.js";
 import { DRAWN as LOTS_DRAWN, indexOf as lotIndexOf, lotSheet, withGeometry } from "./_lot_pictures.js";
 import { parseLbm } from "./_lbm.js";
 import { heightOf, promptNow, promptOnPublish, runPrompts } from "./_prompts.js";
+import { claimFounder, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene } from "./_village.js";
 import { indexOf as searchIndex } from "./_search.js";
 import { challengeLine, enteredIn, withWins } from "./_challenges.js";
 // What a model is based on (docs/SOCIAL.md section 7, item 5).
@@ -2831,6 +2832,15 @@ async function read(request, response) {
   if (op === "page" || op === "catalog_set" || op === "set") response.betaSaid = await betaSaid(request);
 
   if (op === "mine") return mine(request, response, origin);
+  // The village (api/_village.js): its page, picture and 3D, the home's row
+  // and the feed's moved-in cards, and Find my house.
+  if (op === "village") return villageList(request, response);
+  if (op === "village_page") return villagePage(request, response, { origin, storeRoot });
+  if (op === "village_scene") return villageScene(request, response, { origin, getFile, storeRoot, sceneOf });
+  if (op === "village_picture") {
+    return villagePicture(request, response, { origin, getFile, storeBytes, storeRoot, drawModel, pngOf, paletteOf });
+  }
+  if (op === "village_mine") return villageMine(request, response, { claims: await verify(bearer(request), request) });
   if (op === "made") return madeShown(request, response);
   if (op === "tested") return testedOwn(request, response);
   if (op === "clip_need") return clipNeed(request, response);
@@ -4855,6 +4865,9 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // gallery, enters it; prompt_out (the dialog's one tap) keeps it out
   // (api/_prompts.js). Never in the way of the publish.
   const prompt = await promptOnPublish(origin, owner, id, remixedFrom, body.prompt_out === true);
+  // A model in the gallery is a public act: a founding builder's number if
+  // one of the first 100 is left (api/_village.js). Never in the way.
+  if (listed && !wip) await claimFounder(owner, prompt?.entered ? "entry" : "model", test);
   // A work in progress, or its finish, is one post in the model's Talk
   // thread, as its designer (api/_wip.js): never in the way of the publish.
   let talk = null;
@@ -5509,6 +5522,10 @@ async function handler(request, response) {
     response.setHeader("Cache-Control", "no-store");
     const op = String(request.query?.op || "");
     if (op === "unpublish") return await unpublish(request, response);
+    // The guide's Put it in the village (api/_village.js).
+    if (op === "village_place") {
+      return await villagePlace(request, response, { origin: originOf(request), claims: await verify(bearer(request), request), getFile });
+    }
     if (op === "finish") return response.status(200).json(await finishWip(await signedIn(request), request.body?.id, originOf(request)));
     if (op === "pictures") return await pictures(request, response);
     if (op === "card") return await cardPut(request, response);

@@ -3206,7 +3206,7 @@ a.picture-gone { text-decoration: none; }
 .post.talk:not(.bare) .post-text { -webkit-line-clamp: 1; line-clamp: 1; }
 .post.talk.bare { align-self: start; }
 .post.photo .post-text { -webkit-line-clamp: 1; line-clamp: 1; }
-.post.photo .post-verbs, .post.try .post-verbs { margin-top: auto; }
+.post.photo .post-verbs, .post.try .post-verbs, .post.moved .post-verbs { margin-top: auto; }
 .post.try .post-verbs { flex-wrap: nowrap; }
 .post.try .post-verbs .cta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* The month's challenge: lit from above in the accent, as its tile is. */
