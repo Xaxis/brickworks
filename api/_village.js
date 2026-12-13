@@ -581,6 +581,9 @@ ${founderChipHtml(one.founder)}
 /// there with no house yet, its next plot marked out, and says so. Pure.
 export function villageMainHtml({ houses, founders, house = 0, tests = false, lang = "en", next = 1 }) {
   const at = lang === "en" ? "" : `/${lang}`;
+  // The guide's house, in the page's language. The app is /app alone in
+  // every language (tools/deploy.sh routes no /de/app: uxaudit13 #2, a 404).
+  const tour = lang === "en" ? "/app?tour" : `/app?lang=${lang}&amp;tour`;
   const q = tests ? "?tests=1" : "";
   const asked = house ? houses.find((one) => one.plot === house) : null;
   const newestAt = houses.reduce((most, one) => Math.max(most, Date.parse(one.at) || 0), 0);
@@ -594,7 +597,7 @@ export function villageMainHtml({ houses, founders, house = 0, tests = false, la
   const ringed = asked ? `<p class="village-ringed" role="status">${asText(say("House no. {n} is ringed: {name}", {
     n: asked.plot, name: asked.by ? say("{house}, by {who}", { who: asked.by, house: asked.name || say("A house") }) : asked.name || say("a builder's house") }))}</p>`
     : `<p class="village-waiting"><span class="village-lot" aria-hidden="true"></span><span>${asText(say("Plot no. {n} is waiting for your house.",
-      { n: Math.max(1, n(next)) }))} <a href="${at}/app?tour">${asText(say("Build your house"))}</a></span></p>`;
+      { n: Math.max(1, n(next)) }))} <a href="${tour}">${asText(say("Build your house"))}</a></span></p>`;
   const wall = founders.wall.length
     ? `<ol class="founders-wall">${founders.wall.map((one) => `<li><a href="${at}/u/${escapeHtml(one.handle)}"><span class="founder-no">${
       asText(say("no. {n}", { n: one.no }))}</span> ${asText(one.name)}</a></li>`).join("")}</ol>` : "";
@@ -610,13 +613,13 @@ export function villageMainHtml({ houses, founders, house = 0, tests = false, la
 <h1 id="village-h">${asText(say("The Brickworks village"))}</h1>
 <p class="lede">${asText(lede)}</p>
 <div class="village-acts">
-<a class="cta start" href="${at}/app?tour">${asText(say("Build your house"))} <span class="arrow" aria-hidden="true">→</span></a>
+<a class="cta start" href="${tour}">${asText(say("Build your house"))} <span class="arrow" aria-hidden="true">→</span></a>
 <a class="cta ghost" id="village-mine" href="${at}/village${q}" hidden>${asText(say("Find my house"))}</a>
 </div>
 <p class="note">${asText(say("Two minutes, no account to start. The guide's last card puts your house on the next plot, with your name on it."))}</p>
 </header>
 <figure class="village-view">
-<a class="big" href="${at}/app?tour" data-scene="/village/scene.json${q}" aria-label="${escapeHtml(say("View {name} in 3D", { name: say("The Brickworks village") }))}">
+<a class="big" href="${tour}" data-scene="/village/scene.json${q}" aria-label="${escapeHtml(say("View {name} in 3D", { name: say("The Brickworks village") }))}">
 <img src="${escapeHtml(picture)}" alt="${escapeHtml(asked ? say("The Brickworks village, house no. {n} ringed", { n: asked.plot }) : say("The Brickworks village"))}" width="1200" height="630" decoding="async" fetchpriority="high">
 </a>
 ${ringed}
