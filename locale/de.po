@@ -23843,3 +23843,12 @@ msgstr "Dieses für Studio"
 
 msgid "Your browser is not keeping your latest changes. Brickworks keeps trying."
 msgstr "Dein Browser speichert deine letzten Änderungen nicht. Brickworks versucht es weiter."
+
+msgid "This week"
+msgstr "Diese Woche"
+
+msgid "This week: %s · Start"
+msgstr "Diese Woche: %s · Los geht's"
+
+msgid "Your own copy of this week's quick build's plate: publish it to enter"
+msgstr "Deine eigene Kopie der Platte des Schnellbaus dieser Woche: veröffentliche sie, um teilzunehmen"

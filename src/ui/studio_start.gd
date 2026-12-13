@@ -861,8 +861,12 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 	var day: String = SharedModels.day_words(str(week.get("ends_on", "")))
 	if not day.is_empty():
 		facts.append("Publish by %s" % day)
-	var entries: int = int(week.get("entries", 0)) if week.get("entries") is float or week.get("entries") is int else 0
-	facts.append("1 entry so far" if entries == 1 else "%d entries so far" % entries)
+	# People's entries (api/_prompts.js: the house's example is not counted),
+	# said once there is one: never "0 entries so far" (oneroom).
+	var counted: Variant = week.get("people", week.get("entries", 0))
+	var entries: int = int(counted) if counted is float or counted is int else 0
+	if entries > 0:
+		facts.append("1 entry so far" if entries == 1 else "%d entries so far" % entries)
 	var facts_line := _label(" · ".join(facts), 12, &"StatusText")
 	facts_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	inside.add_child(BwSkeleton.on_line(facts_line, 0.4) if waiting else facts_line)
