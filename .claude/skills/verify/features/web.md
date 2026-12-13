@@ -8090,7 +8090,11 @@ plan with Claude as the client.
   `op=village`'s `count` nor the lede's builders, makes no moved-in post, and is
   never a founding builder. Check: `tools/web/village_flow.mjs` step 0 (empty and
   house-only villages, 1280 and 390, light and dark, de/fr/es); read-only, plot 1
-  in production's `village_houses` (test false, the house's account).
+  in production's `village_houses` (test false, the house's account). A copy's
+  Build your house is `/app?lang=<code>&tour`, never `/<code>/app` (the deploy
+  routes /app alone: uxaudit13 #2 was a 404 live): `tests/test_village.py`, and
+  `village_flow.mjs` step 6 (each copy's app links, and every other link in its
+  main answers).
 
 ## How to reach it
 
