@@ -21,7 +21,7 @@
 // (CLS 0.01 at most) as the feed's live answers come. And the band's foot in
 // the page's rhythm (homefix, 2026-11-23, the owner on its caption sitting
 // on the line and the heading under it): at least 24 px from the band's last
-// line (the loop, the actions' row) down to its edge and from the edge to
+// line (the loop, the actions' row, the week's quick build, the village row) down to its edge and from the edge to
 // "What builders are making" (48 from 600 px, 24 on a phone), the two the
 // same within 8 px.
 // Signed out there are no tabs, one stream, and Show more puts more posts
@@ -208,7 +208,7 @@ async function firstScreen(label, width, height, theme) {
         const band = document.getElementById("home")?.getBoundingClientRect();
         const line = document.getElementById("feed")?.getBoundingClientRect().top;
         const heading = document.getElementById("feed-h")?.getBoundingClientRect();
-        const last = [...document.querySelectorAll("#home .hero-loop, #home .home-acts, #home .note")]
+        const last = [...document.querySelectorAll("#home .hero-loop, #home .home-acts, #home .note, #home #home-now, #home #village-row")]
           .filter((el) => el.offsetHeight).map((el) => el.getBoundingClientRect().bottom);
         return band && heading && last.length ? { under: Math.round(band.bottom - Math.max(...last)), over: Math.round(heading.top - line) } : null;
       })(),
