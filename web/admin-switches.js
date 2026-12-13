@@ -336,6 +336,50 @@ export async function loadSwitches() {
   drawSettings(s);
   drawWays(s);
   drawPhones(s);
+  drawWelcome(s.welcome);
   drawVariables(s);
   return s;
+}
+
+// The welcome note (hostdesk, api/_welcome.js): one plain mail from you the day after someone signs up,
+// sent once. Built off: real mail to people goes only once you turn it on, in your words.
+let welcomeWired = false;
+function drawWelcome(w) {
+  const part = $("welcome-part");
+  if (!part) return;
+  if (!w) {
+    say("welcome-said", "The welcome note could not be read just now.", true);
+    return;
+  }
+  say("welcome-said", w.on ? `On${w.set_at ? ` since ${ago(w.set_at)}` : ""}: each new account is sent it once, the day after it is made.`
+    + `${w.sent !== null ? ` Sent to ${w.sent} so far.` : ""}` : "Off: nobody is sent it. Read it, put it in your words, and turn it on when you want it to go."
+    + `${w.ready ? "" : " (supabase/hostdesk.sql is not applied yet: it keeps who was sent one, so it stays off until then.)"}`);
+  $("welcome-is").textContent = w.on ? "On" : "Off";
+  $("welcome-is").className = w.on ? "badge good" : "badge";
+  const form = $("welcome-form");
+  form.elements.words.maxLength = w.most;
+  form.elements.words.value = w.words;
+  $("welcome-reply-to").textContent = w.reply_to ? `Replies go to ${w.reply_to} (BETA_REPLY_TO).` : "BETA_REPLY_TO is not set in Vercel: "
+    + "set it before turning the note on, as it asks people to reply.";
+  $("welcome-preview").textContent = `Subject: ${w.preview.subject}\n\n${w.preview.text}`;
+  const flip = $("welcome-flip");
+  flip.textContent = w.on ? "Turn it off" : "Turn it on";
+  flip.className = w.on ? "cta ghost" : "cta";
+  flip.disabled = !w.on && (!w.ready || !w.reply_to);
+  flip.dataset.on = w.on ? "yes" : "no";
+  if (welcomeWired) return;
+  welcomeWired = true;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    await post({ op: "welcome_words" }, "welcome-note", "Kept: the note says this now.", { body: { words: form.elements.words.value },
+      after: () => loadSwitches() });
+  });
+  flip.addEventListener("click", async () => {
+    const on = flip.dataset.on !== "yes";
+    if (on && !(await ask({ title: "Send the welcome note to new accounts?", body: "From tomorrow, each new account is sent it "
+      + "once, the day after it is made, from Brickworks in your words. Its replies come to you.", yes: "Turn it on", no: "Not yet" }))) return;
+    flip.disabled = true;
+    await post({ op: "welcome_switch" }, "welcome-note", on ? "On." : "Off: nobody is sent it.", { body: { on }, after: () => loadSwitches() });
+    flip.disabled = false;
+  });
 }

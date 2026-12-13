@@ -42,7 +42,7 @@ import "/scroller.js";
 
 const SECTIONS = ["overview", "analytics", "people", "moderation", "talk", "gallery", "challenges", "beta", "feedback", "social", "announcements",
   "plans", "mail", "notifications", "connector", "site", "data", "switches", "claude", "audit"];
-const TABS = { moderation: ["queue", "comments", "barred"], talk: ["reports", "threads", "bans"], gallery: ["listed", "pick", "tested", "links"], beta: ["applications", "testers"],
+const TABS = { people: ["everyone", "firsts"], moderation: ["queue", "comments", "barred"], talk: ["reports", "threads", "bans"], gallery: ["listed", "pick", "tested", "links"], beta: ["applications", "testers"],
   social: ["inbox", "write", "sent", "accounts"], analytics: ANALYTICS_TABS, notifications: ["settings", "sent"],
   announcements: ["write", "sent", "banner", "settings"] };
 // The sections drawn from the one report (admin-gallery.js loadReport).
@@ -63,7 +63,10 @@ function route() {
   if (/^comment-\d+$/.test(hash)) return { section: "moderation", tab: "comments", asked: hash };
   if (/^feedback(-\d+)?$/.test(hash)) return { section: "feedback" };
   const [section, rest = ""] = hash.split("/");
-  if (section === "people" || section === "connector") return { section, account: UUID.test(rest) ? rest.toLowerCase() : null };
+  // People's tabs (hostdesk): Everyone, with an account's panel at #people/<account>, and the host's desk at #people/firsts.
+  if (section === "people") return rest === "firsts" ? { section, tab: "firsts", account: null }
+    : { section, tab: "everyone", account: UUID.test(rest) ? rest.toLowerCase() : null };
+  if (section === "connector") return { section, account: UUID.test(rest) ? rest.toLowerCase() : null };
   if (section === "challenges") return { section, challenge: /^\d{1,12}$/.test(rest) ? Number(rest) : null };
   if (TABS[section]) return { section, tab: TABS[section].includes(rest) ? rest : TABS[section][0] };
   return { section: SECTIONS.includes(section) ? section : "overview" };
@@ -73,7 +76,9 @@ function route() {
 const loaders = {
   overview: () => loadOverview(),
   analytics: () => loadAnalytics(),
-  people: () => loadPeople(),
+  // The host's desk read with it, on its own: a failure says itself in its tab, never People's.
+  people: () => Promise.all([loadPeople(), import("/admin-firsts.js").then((part) => part.loadFirsts())
+    .catch((trouble) => say("firsts-said", `The firsts could not be read: ${trouble.message}`, true))]),
   moderation: () => loadReport(),
   talk: () => import("/admin-talk.js").then((part) => part.loadTalk()),
   gallery: () => loadReport(),
@@ -256,6 +261,9 @@ async function loadOverview() {
     needs.push({ n: "!", words: `${cron.path} ${cron.state === "late" ? "has not run when it should have" : "failed"}`
       + `${cron.at ? `, last ${ago(cron.at)}` : ""}`, href: "#site", warn: true });
   }
+  // The host's desk (hostdesk): a newcomer's first act waits for a person's answer, within a day.
+  need(o.firsts?.waiting, o.firsts?.waiting === 1 ? `newcomer's first post to answer${o.firsts.late ? ", past a day" : ""}`
+    : `newcomers' first posts to answer${o.firsts?.late ? `, ${o.firsts.late} past a day` : ""}`, "#people/firsts", Boolean(o.firsts?.late));
   const trouble = (o.delivery?.bounced || 0) + (o.delivery?.complained || 0);
   need(trouble, trouble === 1 ? "email bounced or marked as spam this week" : "emails bounced or marked as spam this week", "#mail", true);
   // Part C (console3): what the OMR's look found, a challenge to set, the notice showing.
@@ -283,6 +291,7 @@ async function loadOverview() {
   }));
   say("needs-said", needs.length ? "What is waiting on you, each a press from where it is done." : "Nothing needs you now.");
   badge("nav-moderation", o.reports?.open);
+  badge("nav-people", o.firsts?.waiting);
   badge("nav-data", o.library?.found);
   badge("nav-beta", o.beta?.applications?.new);
   badge("nav-feedback", o.feedback?.new);

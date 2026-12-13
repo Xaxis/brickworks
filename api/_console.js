@@ -34,6 +34,7 @@ import { scopeOf } from "./_settings.js";
 import { siteSummary } from "./_console_site.js";
 import { mailTrouble } from "./_console_mail.js";
 import { socialNeeds } from "./_social.js";
+import { firstsRead } from "./_console_firsts.js";
 import { byTime, compareTimes } from "./_time_order.js";
 import { isLinksAccount } from "./_unlisted.js";
 
@@ -140,12 +141,12 @@ export async function switches(request) {
 // ---------------------------------------------------------------------------
 // The overview.
 
-export async function overview(request, tests = false) {
+export async function overview(request, tests = false, claims = null) {
   const now = Date.now();
   const since = (days) => new Date(now - days * DAY).toISOString();
   const test = tests ? "true" : "false";
   const [users, published, listed, fresh, reportsOpen, feedback, queue, testers, mail, audit, set, site, delivery, arrivals,
-    challenges, notice, social] = await Promise.all([
+    challenges, notice, social, firsts] = await Promise.all([
     // The accounts may not be read (Supabase's sign-in refusing, 2026-11-12):
     // the rest is shown, with the backend's health saying why.
     known(allUsers()),
@@ -173,6 +174,8 @@ export async function overview(request, tests = false) {
     // The social desk (socialdesk): what came in unread, and what waits on
     // the owner's own press at the network. Null before social.sql.
     known(socialNeeds(tests)),
+    // The host's desk (hostdesk): newcomers' firsts not answered yet, and those past a day.
+    known(firstsRead(tests, claims, now)),
   ]);
   const mine = (users || []).filter((user) => isTestAddress(user.email) === tests);
   const after = (iso, days) => iso && Date.parse(iso) > now - days * DAY;
@@ -186,6 +189,7 @@ export async function overview(request, tests = false) {
     },
     models: { published, listed, published_week: fresh },
     reports: { open: reportsOpen },
+    firsts: firsts?.ready ? { waiting: firsts.waiting, late: firsts.late } : null,
     feedback: feedback ? { new: feedback.counts?.new ?? 0, all: feedback.counts?.all ?? 0 } : null,
     beta: {
       testers: testers ? testers.counts?.testers ?? 0 : null,
@@ -470,6 +474,11 @@ const TARGETS = {
   // Talk (api/_console_talk.js): a post, a thread, or whom a ban is on.
   talk_act: (_, b, a) => (b.post ? ["talk_post", b.post] : b.thread ? ["talk_thread", b.thread]
     : ["account", a?.account ?? b.account]),
+  // The host's desk (api/_console_firsts.js): which first was marked answered.
+  first_mark: (_, b) => ["first", `${b.kind}:${b.ref}`],
+  // The welcome note (api/_welcome.js): its switch and its words, each a setting.
+  welcome_switch: () => ["setting", "welcome_note"],
+  welcome_words: () => ["setting", "welcome_note_words"],
 };
 const ASKED = ["id", "v", "days", "why", "reason", "decision", "note", "status", "words", "mode", "title", "starts_on",
   "ends_on", "most_parts", "set_number", "tested", "tone", "job", "provider", "kind", "community", "at", "url", "ends", "most",

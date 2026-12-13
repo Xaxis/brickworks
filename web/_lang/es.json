@@ -4833,6 +4833,9 @@
   "Why Brickworks picked it this week": "Por qué Brickworks lo eligió esta semana",
   "This week’s pick": "La selección de esta semana",
   "This week’s pick: {model}": "La selección de esta semana: {model}",
-  "a model of theirs": "uno de sus modelos"
+  "a model of theirs": "uno de sus modelos",
+  "A thanks line is for a remix: this model was not copied from another.": "Una línea de agradecimiento es para un remix: este modelo no se copió de ningún otro.",
+  "Say what you thank them for: one line, at most 140 characters.": "Di por qué das las gracias: una línea, como mucho 140 caracteres.",
+  "Sign in again to reply.": "Vuelve a iniciar sesión para responder."
  }
 }

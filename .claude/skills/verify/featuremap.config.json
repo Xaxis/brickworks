@@ -8781,6 +8781,34 @@
       "entry": "tools/web/personfirst_flow.mjs",
       "reach": "heavy node tools/web/personfirst_flow.mjs --out=DIR [--sides=s1440dark,s1440light,s390light,s390dark,de1024light,ny1280light]   (this checkout's web/ and api/ on the design stand-in, nothing reaching a database; a preview check by name, personfirst. Launched as a person's browser (navigator.webdriver false) on London's, Berlin's or New York's clock in the computer's light or dark: the counting question a strip at the page's top in the room web/theme.js holds (<html data-countask>), no layout shift, nothing under it, first by Tab, Yes and No alike; its × later for the visit (the next page, another tab), asked once more on a later visit, a second × the last, Yes counted; never on New York's clock. A model's picture kept 10 s on with no 3D by itself, View in 3D opening it. The home's loop and poster in the light or dark take; uxaudit12 #6 #8 #9)",
       "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "the host's desk",
+      "entry": "web/admin-firsts.js",
+      "reach": "<deployment>/admin#people/firsts as MASTER_EMAIL (?tests=1 the checks' pool): GET /api/admin?op=firsts (supabase/hostdesk.sql admin_firsts: each account's first comment, Talk post, published model, challenge entry and build photo in 60 days, oldest waiting first, answered read back as the owner's reply where its maker hears of it); POST ?op=first_mark {kind, ref, on} in the audit log; Reply posts /api/people?op=reply | talk_reply | comment from the owner's own session (web/composer.js); the Overview's Needs you now line and the nav's People count; the sign-up and first-model mails open it",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "hostdesk browser flow",
+      "entry": "tools/web/hostdesk_flow.mjs",
+      "reach": "heavy node tools/web/hostdesk_flow.mjs --out=DIR [--widths=1280,390] [--themes=light,dark]   (this checkout's web/ and api/ on the design stand-in, its owner the stand-in's Sam, nothing reaching a database; a preview check by name, hostdesk, with --url=<preview> its pages and scripts. Ends 'hostdesk: all ok')",
+      "area": "web"
+    },
+    {
+      "kind": "lib",
+      "label": "the welcome note",
+      "entry": "api/_welcome.js",
+      "reach": "/admin#switches, The welcome note: built off (site_settings welcome_note never set is off; on needs BETA_REPLY_TO); the words at most 200 characters (welcome_note_words); the daily cron /api/plans/beta-daily sends each account made 20-48 h before one plain mail, claimed in welcome_notes first; tests/test_welcome_note.py (off sends nothing)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "a remix's thanks line",
+      "entry": "src/ui/share_panel.gd",
+      "reach": "the studio: a remix (copied from a link) shared signed in, its link made in the press, then the Thanks line beside it and Send thanks (POST /api/share?op=thanks {id, words}; a publish's thanks too); /m/<remix> under its credit, /m/<original>#remixes on its node, the original's maker's Notifications (supabase/hostdesk.sql remix_thanks); tools/probe.sh thanks_probe, tests/test_remix_thanks.py",
+      "area": "web"
     }
   ]
 }
