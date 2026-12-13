@@ -15,8 +15,9 @@
 ##   "kingfisher_lock,_my_version.io".
 ## (#5, the booklet's tab, is tools/web/booklet_flow.mjs's.)
 ##
-##   godot --headless --path . --script src/dev/cadfixb_probe.gd
-##   godot --path . --resolution 1024x768 --script src/dev/cadfixb_probe.gd -- --pictures=DIR
+##   godot --path . --resolution 1440x900 --script src/dev/cadfixb_probe.gd -- --pictures=DIR
+##   godot --headless --path . --script src/dev/cadfixb_probe.gd -- --checks
+## The window for its pictures; the suite runs its checks headless (--checks).
 extends SceneTree
 
 var _main: Node
@@ -72,6 +73,10 @@ func _run() -> void:
 			DirAccess.make_dir_recursive_absolute(_out)
 	await process_frame
 	Engine.max_fps = 0
+	# Headless, a desk's window, as uxaudit14 walked it: the bin's tiles as
+	# narrow as a person's.
+	if DisplayServer.get_name() == "headless":
+		root.size = Vector2i(1440, 900)
 	_main = load("res://src/main.tscn").instantiate()
 	# No first visit's welcome over what is built here (godot-probe-traps).
 	_main.set("_start_decided", true)
@@ -222,11 +227,31 @@ func _bin() -> void:
 	var dock: Control = _main.call("parts_dock")
 	if not _check("the bin is out", dock != null and dock.is_visible_in_tree()):
 		return
-	for asked: String in ["slope 45", "hinge", "tile 2x2", "plate 1 x 2"]:
+	# The search's index is made on a worker from the dock's first fill: a
+	# search typed before it is done waits for it.
+	var library: PartLibrary = _main.get("_library")
+	library.prepare_search(true)
+	for _n: int in 1200:
+		if library.search_ready():
+			break
+		await process_frame
+	_check("the parts' search is ready", library.search_ready())
+	var grid: Control = dock.get("_grid")
+	for pair: Array in [["slope 45", "Slope"], ["hinge", "Hinge"], ["tile 2x2", "Tile"], ["plate 1 x 2", "Plate"]]:
+		var asked: String = pair[0]
 		dock.call("search_for", asked)
+		# Its first results on the frame, the whole catalogue's ranking a
+		# moment after, from a worker: until the first tile is one asked for.
+		var first: String = ""
+		for _n: int in 1200:
+			await process_frame
+			first = _first_tile(grid)
+			if first.begins_with(str(pair[1])) and _n > 30:
+				break
 		await _quiet()
 		await _frames(6)
-		var grid: Control = dock.get("_grid")
+		_check("\"%s\": its first tile is a %s (%s)" % [asked, pair[1], _first_tile(grid)],
+			_first_tile(grid).begins_with(str(pair[1])))
 		var lost: Array[String] = []
 		var seen: int = 0
 		var kinds: Dictionary = {}
@@ -241,8 +266,22 @@ func _bin() -> void:
 			kinds[kind] = int(kinds.get(kind, 0)) + 1
 			if not shown.begins_with(kind):
 				lost.append("\"%s\" for \"%s\"" % [shown, whole])
-		_check("\"%s\": %d tiles in sight (%s), every name its kind first%s" % [asked, seen,
+		_check("\"%s\": %d tiles in sight %.0f units wide (%s), every name its kind first%s" % [asked, seen,
+			(grid.get("cell") as Vector2).x,
 			", ".join(kinds.keys().map(func(k: String) -> String: return "%d %s" % [kinds[k], k])),
 			"" if lost.is_empty() else ": not " + "; ".join(lost.slice(0, 6))],
 			seen >= 6 and lost.is_empty())
 		await _shot("9_bin_" + asked.replace(" ", "_"))
+
+
+## The whole name of the first tile in sight, "" for none.
+func _first_tile(grid: Control) -> String:
+	var best: int = 1 << 30
+	var name: String = ""
+	for cell: Variant in grid.get("_pool"):
+		var tile: Control = cell
+		if tile.visible and tile.get("info") != null and int(tile.get("index")) >= 0 \
+				and int(tile.get("index")) < best:
+			best = int(tile.get("index"))
+			name = PartsBin.said_name(tile.get("info"))
+	return name
