@@ -1913,7 +1913,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   File, Export → BrickLink Studio model (.io) writes `<name>.io`, named as Save as
   names it, case and spaces kept ("Kingfisher Lock, my version.io", never
   "kingfisher_lock,_my_version.io": uxaudit14 #10, cadfixb_probe, io_flow's "Bay
-  2025.io"), as is File, Export → LDraw model (`ModelBar.export_now`) (downloaded in
+  2025.io"; cadfixb_probe also opens the orrery's .io again at 1024 in a tab of its
+  own and fails on any error the engine logs, and `io_again_flow.mjs` (local) does
+  it in a browser, where uxaudit14 saw one "String formatting error"), as is File, Export → LDraw model (`ModelBar.export_now`) (downloaded in
   a browser, where the person chooses on the desktop: `SaveTo`): `model.ldr` (the model's LDraw with
   its build order, CRLF), `.info` (`total_parts`, and the version of the older
   Studio read, 2.2.1), `errorPartList.err` and an 800 x 600 thumbnail drawn by

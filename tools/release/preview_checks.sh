@@ -75,6 +75,7 @@ declare -A CMD=(
   [signin]="tools/web/signin_flow.mjs --url=$P --out=$S/${TAG}_signin"
   # local only: made_shown_flow.mjs. It runs a local relay against production's functions with throwaway accounts (aiprivate); model_page and gallery carry what a stranger sees.
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
+  # local only: io_again_flow.mjs. A hunt for uxaudit14's one "String formatting error" after an .io opened again at 1024, on a local export; cadfixb_probe's headless line holds the same open to no error in every train.
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: village_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (useVillage, village): until supabase/village.sql is applied a preview's village is empty; first_build carries the guide's end card there.
   # local only: studio_ahead_flow.mjs. Its model page is the stand-in's (design_stand_in.mjs) and its /app a placed page made up to count the engine's files asked (prestart); homefeed carries the home's on previews.

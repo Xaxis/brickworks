@@ -20,6 +20,31 @@
 ## The window for its pictures; the suite runs its checks headless (--checks).
 extends SceneTree
 
+
+## Every error the engine logs from here on, a script's with where it was.
+class _Errors extends Logger:
+	var lines: PackedStringArray = []
+	var _lock := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, _code: String,
+			rationale: String, _editor_notify: bool, _error_type: int,
+			script_backtraces: Array[ScriptBacktrace]) -> void:
+		var said: String = "%s (%s:%d, %s)" % [rationale, file, line, function]
+		for trace: ScriptBacktrace in script_backtraces:
+			if trace != null and not trace.is_empty():
+				said += "\n" + trace.format(6)
+		_lock.lock()
+		lines.append(said)
+		_lock.unlock()
+
+	func since(from: int) -> PackedStringArray:
+		_lock.lock()
+		var said: PackedStringArray = lines.slice(from)
+		_lock.unlock()
+		return said
+
+
+var _errors := _Errors.new()
 var _main: Node
 var _bar: ModelBar
 var _shell: Shell
@@ -28,6 +53,7 @@ var _out: String = ""
 
 
 func _initialize() -> void:
+	OS.add_logger(_errors)
 	_run()
 
 
@@ -99,8 +125,10 @@ func _run() -> void:
 	await _steps()
 	await _names()
 	await _bin()
+	await _io_again()
 
 	print("")
+	OS.remove_logger(_errors)
 	print("cadfixb: %s" % ("every check passed" if _failures == 0 else "%d FAILED" % _failures))
 	_main.queue_free()
 	await _frames(10)
@@ -286,3 +314,71 @@ func _first_tile(grid: Control) -> String:
 			best = int(tile.get("index"))
 			name = PartsBin.said_name(tile.get("info"))
 	return name
+
+
+## uxaudit14's walk saw "String formatting error: a number is required" once,
+## two seconds after a model's exported .io was opened again in a second tab
+## at 1024. Here the same at 1024 x 768: the orrery, a model of sub-models and
+## its author's steps, called "Kingfisher Lock, my version", exported as
+## BrickLink Studio's .io and opened again as From a file opens it (a tab of
+## its own, "… 2"), the timeline and the booklet's panel opened on it, then
+## ten seconds of the studio as it is: no script error at all.
+func _io_again() -> void:
+	print("\nAn exported .io opened again in a second tab, at 1024 (uxaudit14, below the ten)")
+	if DisplayServer.get_name() == "headless":
+		root.size = Vector2i(1024, 768)
+	var from: int = _errors.lines.size()
+	var file: String = ProjectSettings.globalize_path("res://models/orrery.ldr")
+	var placed: int = await _open_beside(FileAccess.get_file_as_bytes(file), file.get_file())
+	_check("the orrery open in a tab of its own: %d parts" % placed, placed > 400)
+	var store: ModelStore = _main.get("_store")
+	_bar.call("_call_model", store, "Kingfisher Lock, my version")
+	await _quiet()
+	var folder: String = ProjectSettings.globalize_path("user://cadfixb_io_again")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var exports: Exports = _main.get("_exports")
+	exports.folder = folder
+	var said: String = await exports.studio_io()
+	var io: String = folder.path_join("Kingfisher Lock, my version.io")
+	if not _check("exported: %s" % said.left(140), FileAccess.file_exists(io)):
+		return
+	var again: int = await _open_beside(FileAccess.get_file_as_bytes(io), io.get_file())
+	var docs: Object = _main.get("_docs")
+	var titles: Array = (docs.get("views") as Array).map(func(view: Variant) -> String:
+		return str(_main.call("_title_of", view)))
+	_check("...opened again from its file in a tab of its own: %d of %d parts, the tabs %s" % [again, placed,
+		titles], again == placed and titles.has("Kingfisher Lock, my version 2"))
+	await _main.call("_toggle_steps")
+	await _quiet()
+	_main.call("toggle_booklet")
+	await _quiet()
+	for _n: int in 600:
+		await process_frame
+	await _shot("io_again_1024")
+	var errors: PackedStringArray = _errors.since(from)
+	_check("no script error from the open to ten seconds after (%d)%s" % [errors.size(),
+		"" if errors.is_empty() else ":\n      " + "\n      ".join(errors.slice(0, 4))], errors.is_empty())
+
+
+## [param bytes], a file called [param file_name], opened as File › Open ›
+## From a file opens one (ModelBar._import's picker): read as the picker reads
+## it, in a tab of its own, said. The parts placed, 0 when it did not open.
+func _open_beside(bytes: PackedByteArray, file_name: String) -> int:
+	var made: Dictionary = ModelFilePicker.read(bytes, file_name, _main.get("_library"))
+	if not str(made["error"]).is_empty():
+		_check("%s read: %s" % [file_name, made["error"]], false)
+		return 0
+	var by: Builder.Intent = Builder.carry()
+	if not await _bar.ask_to_replace("“%s”" % file_name, by):
+		_check("%s: the open was asked and refused" % file_name, false)
+		return 0
+	var s: ModelStore = _bar.store
+	var result: Dictionary = await s.open_text_fetched(by, str(made["text"]), file_name.get_basename())
+	if not str(result["error"]).is_empty():
+		_check("%s opened: %s" % [file_name, result["error"]], false)
+		return 0
+	_bar.opened.emit(int(result["placed"]))
+	_bar.call("_say", "Opened %d parts" % int(result["placed"]) + ModelBar.left_out_words(result)
+		+ ModelBar.looks_words(s))
+	await _quiet()
+	return int(result["placed"])
