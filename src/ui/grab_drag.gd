@@ -347,6 +347,66 @@ func clear_marks() -> void:
 	_clear_marks()
 
 
+## How far past a one-stud part's outline on the screen the pointer may go
+## while it swivels there, px.
+const PULL_OFF_SLOP := 4.0
+## A section this narrow across, LDU, both ways, is a one-stud part: a 1 x 1
+## tile, plate, round or brick, or a stack of them.
+const ONE_STUD_ACROSS := BrickLattice.STUD * 1.25
+
+
+## Whether the drag under way has left the part it took hold of on one stud:
+## the part's id, pulled off, or 0. A 1 x 1 tile, plate or round swivels on
+## its stud only while the pointer stays over it; dragged away from itself,
+## as a hand pulls a 1 x 1 off, it is let be here, put back as it stood and
+## unsaid, for Main to carry (EditVerbs.drag_start), as Studio moves a part.
+## A 1 x 1 tile dragged three studs turned -9° where it stood (uxaudit14 #2).
+## A section wider than a stud keeps swivelling wherever the pointer goes:
+## a boom on a round brick is turned by its far end.
+func pulls_off(screen: Vector2) -> int:
+	if grab == null or grab.state != "moves" or grab.link == null or grab.link.kind != "stud" \
+			or grab.linkage != null:
+		return 0
+	var outline: Variant = _one_stud_outline(grab)
+	if outline == null or (outline as Rect2).grow(PULL_OFF_SLOP).has_point(screen):
+		return 0
+	var part: int = grab.part
+	grab = null
+	world.set_drawn({})
+	_unlean()
+	_clear_marks()
+	_said = ""
+	return part
+
+
+## Where [param held]'s parts stood when taken, as a rectangle on the screen,
+## when they are a one-stud part ([constant ONE_STUD_ACROSS]); else null.
+func _one_stud_outline(held: Grab) -> Variant:
+	var box := AABB()
+	var first: bool = true
+	for key: Variant in held.moving:
+		var brick: BrickWorld.Brick = world.get_brick(int(key))
+		var part: Lbm.PartMesh = library.mesh_for(brick.part_id) if brick != null else null
+		if part == null:
+			continue
+		var here: AABB = (brick.transform * part.bounds).abs()
+		box = here if first else box.merge(here)
+		first = false
+	if first or box.size.x > ONE_STUD_ACROSS or box.size.z > ONE_STUD_ACROSS:
+		return null
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for n: int in 8:
+		var corner: Vector3 = box.position + Vector3(box.size.x if n & 1 else 0.0,
+			box.size.y if n & 2 else 0.0, box.size.z if n & 4 else 0.0)
+		if camera.behind(corner, _view):
+			return null
+		var at: Vector2 = camera.screen_of(corner, _view)
+		lo = Vector2(minf(lo.x, at.x), minf(lo.y, at.y))
+		hi = Vector2(maxf(hi.x, at.x), maxf(hi.y, at.y))
+	return Rect2(lo, hi - lo)
+
+
 ## The pointer moved to [param screen] while the button is down.
 func motion(screen: Vector2) -> void:
 	if chain != null:

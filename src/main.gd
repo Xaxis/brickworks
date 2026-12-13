@@ -19042,6 +19042,22 @@ func _grab_on_joint(brick_id: int) -> bool:
 	return true
 
 
+## The pointer moved with a part taken hold of on its joint: the part
+## follows it, or, a one-stud part dragged off itself, is pulled off its stud
+## and carried from here, as a part held by two studs is (GrabDrag.pulls_off):
+## a 1 x 1 tile dragged three studs only turned where it stood (uxaudit14 #2).
+func _grab_moved(moved: InputEventMouseMotion) -> void:
+	var pulled: int = _grab_drag.pulls_off(moved.position)
+	if pulled == 0:
+		_grab_drag.motion(moved.position)
+		return
+	_grabbing = false
+	_dragging_part = _verbs.drag_start(pulled, false, moved.shift_pressed,
+		[_camera.ray_origin(_press_at), _camera.ray_normal(_press_at)])
+	if _dragging_part:
+		_refresh_preview(moved.position)
+
+
 func _make_grab_drag() -> void:
 	_grab_drag = GrabDrag.new()
 	_grab_drag.world = _world
@@ -19199,7 +19215,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_radial.call("cancel")
 			_press_brick = 0
 		if _grabbing:
-			_grab_drag.motion(moved.position)
+			_grab_moved(moved)
+		if _grabbing:
 			return
 		if _dragging_part:
 			# With what rests on it, or alone while Shift is held (carryrest).
@@ -20720,7 +20737,7 @@ func _input(event: InputEvent) -> void:
 		# the toolbar too: there the controls took the moves, and 4096's boom,
 		# swung up past the top of the view, stopped at 60° for a pointer at 70.
 		if _grabbing and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT != 0:
-			_grab_drag.motion((event as InputEventMouseMotion).position)
+			_grab_moved(event as InputEventMouseMotion)
 			get_viewport().set_input_as_handled()
 			return
 	elif event is InputEventMouseButton:
