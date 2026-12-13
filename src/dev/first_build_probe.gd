@@ -556,6 +556,19 @@ func _week_line(guide: FirstBuild, card: Control) -> void:
 		_main.set("_studio_start", null)
 		start.free()
 	guide.call("_answers", "end")
+	# The card fits itself again without the line: Share pressed while it
+	# still moved was let go off the button (7 FAIL on its first runs, none on
+	# pre261). Waited till the card stands still, as a person's eye would.
+	var share: Control = guide.controls_by_name().get("first_build_share")
+	var was := Rect2()
+	var still: int = 0
+	for _n: int in 120:
+		await process_frame
+		var now: Rect2 = share.get_global_rect() if share != null else Rect2()
+		still = still + 1 if now == was else 0
+		was = now
+		if still >= 6:
+			break
 
 
 ## What Main.week_now reads of the studio's first screen: its answer alone.

@@ -973,7 +973,11 @@ func _week_known() -> bool:
 		_week_template = ""
 		return false
 	_week_template = template
-	_week.text = "This week: %s · Start" % SharedModels.worded(week as Dictionary, "title")
+	# Asked at every turn of the card (_answers): its words set only when
+	# they change, so the card is never laid out again for nothing.
+	var words: String = "This week: %s · Start" % SharedModels.worded(week as Dictionary, "title")
+	if _week.text != words:
+		_week.text = words
 	return true
 
 
