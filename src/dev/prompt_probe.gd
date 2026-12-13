@@ -55,7 +55,11 @@ const TIP := "Shown in the gallery, it enters this week's quick build"
 
 var _failures: int = 0
 var _main: Node
-var _store: ModelStore
+## The store shown now, read each time: with document tabs a model may open
+## in a tab of its own (memory godot-probe-traps, redprobes3).
+var _store: ModelStore:
+	get:
+		return _main.get("_store") if _main != null else null
 var _bar: ModelBar
 var _shell: Shell
 
@@ -154,7 +158,6 @@ func _run() -> void:
 	var playback: Variant = _main.get("_playback")
 	if playback is BuildPlayback:
 		(playback as BuildPlayback).stop()
-	_store = _main.get("_store")
 	_bar = _main.get("_bar")
 	_shell = _main.get("_shell")
 	var window: Rect2 = root.get_visible_rect()
@@ -242,16 +245,27 @@ func _studio(fake: FakeShared) -> void:
 		and fake.prompt_asked[-1] == "/api/people?op=prompt_of&model=" + TEMPLATE
 		and fake.prompt_tokens[-1].is_empty())
 	var notice: RestoreNotice = _main.get("_prompt_notice")
-	_check("nothing said before it answers", notice == null or not notice.visible)
+	var acts: FirstActs = _main.get("_first_acts")
+	_check("nothing said before it answers", (notice == null or not notice.visible)
+		and acts.week().is_empty())
 	fake.hold = false
 	for _n: int in 600:
 		await process_frame
 		notice = _main.get("_prompt_notice")
-		if notice != null and notice.visible:
+		if (notice != null and notice.visible) or not acts.week().is_empty():
 			break
 	await _frames(120)
-	_check("the line above the model says the title, the brief and the day (%s)"
-		% (notice.words() if notice != null else "no line"), notice != null and notice.words() == LINE)
+	# The week said once above the model: by its own bar where the copy has one
+	# (FirstActs.offer_week, Enter it with it), else by the strip's line; never
+	# both, which on a phone stood a strip over the model's top (polish2).
+	var by_bar: bool = not acts.week().is_empty()
+	var said: String = str(acts.page_state()["words"]) if by_bar \
+		else (notice.words() if notice != null else "no line")
+	_check("the line above the model says the title, the brief and the day, %s (%s)"
+		% ["its bar's" if by_bar else "the strip's", said], (by_bar and said.contains("Habitat")
+		and said.contains("29 November") and said.contains(BRIEF)) or (not by_bar and said == LINE))
+	_check("...said once: %s" % ("its bar, and no line under it" if by_bar else "the line, and no bar"),
+		by_bar != (notice != null and notice.visible))
 	var kept: Dictionary = _store.prompt_now()
 	_check("the prompt is kept with the copy, in memory (%s)" % [kept], int(kept.get("id", 0)) == 12
 		and kept.get("title") == "Habitat" and kept.get("template") == TEMPLATE and kept.get("page") == PAGE)
@@ -259,16 +273,20 @@ func _studio(fake: FakeShared) -> void:
 	_check("...and in none of what it saves (%s, %d bytes)" % [_store.title, saved.length()],
 		not saved.is_empty() and not saved.contains("Habitat") and not saved.contains("challenge"))
 	var named: Dictionary = _main.call("_page_controls")
-	_check("its Got it is a control the page can find", named.has("prompt_got_it"))
-	if notice == null or not notice.visible:
+	var away: String = "first_close" if by_bar else "prompt_got_it"
+	_check("its %s is a control the page can find%s" % ["×" if by_bar else "Got it",
+		", with Enter it" if by_bar else ""], named.has(away) and (not by_bar or named.has("first_enter")))
+	var line: Control = acts if by_bar else notice
+	if line == null or not line.visible or not named.has(away):
 		return
-	_layout(notice)
+	_layout(line)
 	await _shot("1_line.png")
-	await _tap((named["prompt_got_it"] as Control).get_global_rect().get_center())
+	await _tap((named[away] as Control).get_global_rect().get_center())
 	await _frames(20)
-	var others: PackedStringArray = _other_notices(notice)
-	_check("Got it takes it away, and the strip with it unless another notice is up (%s)"
-		% (", ".join(others) if not others.is_empty() else "none"), not notice.visible
+	var others: PackedStringArray = _other_notices(line)
+	_check("%s takes it away, and the strip with it unless another notice is up (%s)"
+		% ["×" if by_bar else "Got it", ", ".join(others) if not others.is_empty() else "none"],
+		not line.visible and not (notice != null and notice.visible)
 		and (_main.get("_notices") as Control).visible == not others.is_empty())
 
 	print("\na copy of a link that is no prompt's template")
@@ -294,14 +312,18 @@ func _studio(fake: FakeShared) -> void:
 		if fake.prompt_answered > answered:
 			break
 	await _frames(30)
-	_check("the answer for the copy that went says nothing over the new model",
-		fake.prompt_answered == answered + 1 and not notice.visible and _store.prompt_now().is_empty()
-		and _store.remixed_from.is_empty())
+	var acts_now: FirstActs = _main.get("_first_acts")
+	_check("the answer for the copy that went says nothing over the new model (%d answered, line %s, bar %s, "
+		% [fake.prompt_answered - answered, notice.visible, acts_now.week()]
+		+ "kept %s, a copy of \"%s\", \"%s\")" % [_store.prompt_now(), _store.remixed_from, _store.title],
+		fake.prompt_answered == answered + 1 and not notice.visible and acts_now.week().is_empty()
+		and _store.prompt_now().is_empty() and _store.remixed_from.is_empty())
 
 
 ## The line at 390 points across: in the window, clear of the phone's bars,
-## and the model drawn wholly under the strip it is in.
-func _layout(notice: RestoreNotice) -> void:
+## and the model drawn wholly under the strip it is in. [param notice]: the
+## week's bar or the strip's line, whichever says the week.
+func _layout(notice: Control) -> void:
 	var window: Rect2 = root.get_visible_rect()
 	var strip: Control = _main.get("_notices")
 	var rect: Rect2 = strip.get_global_rect()
@@ -363,8 +385,18 @@ func _panel(fake: FakeShared) -> void:
 		and fake.prompt_asked[-1].ends_with("model=" + TEMPLATE))
 	_check("the quick build's box is there: \"%s\"" % box.text, box.is_visible_in_tree() and box.text == BOX
 		and panel.controls_by_name().has("share_prompt"))
-	_check("...directly under List it in the gallery", box.get_parent() == listing.get_parent()
-		and box.get_index() == listing.get_index() + 1 and listing.text == "List it in the gallery")
+	# Directly under it: nothing between them but the listing's own note,
+	# "Listed without your name…", shown only while that is so (feedself).
+	var between: PackedStringArray = []
+	var unnamed: Control = panel.get("_unnamed")
+	if box.get_parent() == listing.get_parent():
+		for n: int in range(listing.get_index() + 1, box.get_index()):
+			var other: Node = box.get_parent().get_child(n)
+			if other != unnamed:
+				between.append(str(other.name) + ("" if other is Control and (other as Control).visible else " (hidden)"))
+	_check("...directly under List it in the gallery%s" % ("" if between.is_empty() else ", not under "
+		+ ", ".join(between)), box.get_parent() == listing.get_parent() and box.get_index() > listing.get_index()
+		and between.is_empty() and listing.text == "List it in the gallery")
 	_check("not listed, it is greyed and unticked, and says why (%s)" % box.tooltip_text,
 		not listing.button_pressed and box.disabled and not box.button_pressed and box.tooltip_text == TIP)
 	await _tap_box(listing, true, "List it in the gallery")
@@ -440,11 +472,13 @@ func _open_share() -> SharePanel:
 	return _main.get("_share_panel_made")
 
 
-## The strip's other notices shown just now, by their class.
+## The strip's other notices shown just now, by their class. The offers that
+## ask (Reload, an update, seating parts) are plain nodes kept in the strip
+## for their place in the tree (Main._build_ui): no line of it, never shown.
 func _other_notices(notice: Control) -> PackedStringArray:
 	var out := PackedStringArray()
 	for note: Node in (_main.get("_notices") as Control).get_child(0).get_children():
-		if note != notice and (note as Control).visible:
+		if note != notice and note is Control and (note as Control).visible:
 			out.append(note.get_class() if note.get_script() == null
 				else str((note.get_script() as Script).get_global_name()))
 	return out
@@ -472,17 +506,33 @@ func _tap_box(box: CheckBox, on: bool, what: String) -> void:
 	var holder: Node = box.get_parent()
 	while holder != null and not holder is ScrollContainer:
 		holder = holder.get_parent()
-	if holder is ScrollContainer:
-		(holder as ScrollContainer).ensure_control_visible(box)
-	await _frames(10)
+	# Scrolled to until it stays in its scroll's sight: a publish just made
+	# grows the panel's foot (Copy link, Done) a few frames later, and one
+	# scroll worked out before it left the box under the foot, out of the
+	# scroll's sight, where a tap reached nothing (polish2).
+	for _try: int in 5:
+		if holder is ScrollContainer:
+			(holder as ScrollContainer).ensure_control_visible(box)
+		await _frames(10)
+		if not holder is Control or (holder as Control).get_global_rect().has_point(box.get_global_rect().get_center()):
+			break
 	var at: Vector2 = box.get_global_rect().get_center()
 	var phone: PhoneShell = _main.get("_phone")
 	_check("%s is where a finger can tap it (%s)" % [what, at], root.get_visible_rect().has_point(at)
-		and not phone.covers(at))
+		and not phone.covers(at) and (not holder is Control or (holder as Control).get_global_rect().has_point(at)))
+	var heard: Array[String] = []
+	var listen := func(event: InputEvent) -> void:
+		if event is InputEventMouseButton or event is InputEventScreenTouch:
+			heard.append("%s %s" % [event.get_class(), "down" if event.is_pressed() else "up"])
+	box.gui_input.connect(listen)
 	await _tap(at)
 	await _frames(10)
-	if not _check("a tap on %s makes it %s" % [what, "ticked" if on else "unticked"],
-			box.button_pressed == on):
+	box.gui_input.disconnect(listen)
+	var scroll_rect: Rect2 = (holder as Control).get_global_rect() if holder is Control else Rect2()
+	if not _check("a tap on %s makes it %s (it heard %s; at %s, now %s; its scroll %s)" % [what,
+			"ticked" if on else "unticked", heard if not heard.is_empty() else "nothing", at,
+			box.get_global_rect().get_center(), scroll_rect], box.button_pressed == on):
+		await _shot("tap_missed_%s.png" % what.replace(" ", "_"))
 		box.button_pressed = on
 		await _frames(5)
 
@@ -527,6 +577,9 @@ func _languages() -> void:
 ## Copy the link [param id] as /app?copy= does once signed in: true when the
 ## copy is open.
 func _copy(id: String) -> bool:
+	# Each a first visit to the link: this device's own version of it, kept
+	# since f6614b89e, would open in its place and ask nothing of the week.
+	AskedCopy.forget()
 	_main.set("_copying", id)
 	_main.set("_copy_started", false)
 	_main.set("_first_open_done", true)

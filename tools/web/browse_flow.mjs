@@ -129,6 +129,24 @@ const marks = (page) => page.evaluate(() => {
     head: ".site-head", q: "#q", tabs: "#tabs", bar: "#toolbar", grid: "#models" }[k])),
   navigations: performance.getEntriesByType("navigation").length };
 }).catch(() => ({ mark: 0 }));
+/// Builds and Lists are tabs only once their list holds somebody's work, or
+/// while they are the tab shown (gallery.js showShelves; polish2): whether
+/// [which] belongs on the row, by its list asked directly.
+async function belongs(which) {
+  if (!["builds", "collections"].includes(which)) return true;
+  return Boolean((await listed(which))?.ids.length);
+}
+/// The tab [which] on the row, or off it, as its list says it belongs:
+/// said, and true when it is on the row.
+async function onRow(page, which, at = "") {
+  const wanted = await belongs(which);
+  const seen = await until(page, ([tab, on]) => {
+    const link = document.querySelector(`#tabs [data-tab="${tab}"]`);
+    return Boolean(link) && link.hidden !== on;
+  }, [which, wanted], wanted ? 20 : 5);
+  check(`${at}${which}: ${wanted ? "a tab in the row" : "no tab while its list holds nothing"}`, seen);
+  return wanted && seen;
+}
 /// Clicks the tab [which], as a person does.
 async function press(page, which) {
   const tab = page.locator(`#tabs [data-tab="${which}"]`);
@@ -153,9 +171,12 @@ try {
     check("the top nav's Gallery is marked", nav.some((one) => one.href === "/gallery" && one.current));
     check("the top nav has no Library", !nav.some((one) => one.href === "/library"));
     const first = await mark(page);
+    let pressed = 0;
     for (const which of ["new", "builds", "collections", "sets", "top"]) {
       const before = page.url();
-      if (!check(`${which}: a tab in the row`, await press(page, which))) continue;
+      if (!(await onRow(page, which))) continue;
+      if (!check(`${which}: pressed`, await press(page, which))) continue;
+      pressed += 1;
       const drawn = await shown(page, which);
       check(`${which}: drawn`, drawn);
       const kept = await marks(page);
@@ -182,7 +203,8 @@ try {
           && (which === "top" || cards.join() === asked.ids.slice(0, cards.length).join()));
       }
     }
-    check(`${await page.evaluate(() => history.length)} history entries for six tabs`, await page.evaluate(() => history.length) >= 6);
+    check(`${await page.evaluate(() => history.length)} history entries for ${pressed + 1} tabs`,
+      await page.evaluate(() => history.length) >= pressed + 1);
 
     // 2. Back to Sets at its scroll, Forward to Top.
     if (await press(page, "sets") && await shown(page, "sets")) {
@@ -296,6 +318,7 @@ try {
       const first = await mark(page);
       for (const which of ["top", "new", "builds", "collections", "sets"]) {
         if (which !== "top") {
+          if (!(await onRow(page, which, `${width} ${lang}: `))) continue;
           await press(page, which);
           check(`${width} ${lang}: ${which} in place`, (await shown(page, which)) && (await marks(page)).mark === first);
         }

@@ -253,13 +253,9 @@ func _measure(size: Vector2i, said: String, chip_on: bool) -> void:
 	# The menus' words fold into one Menu before fewer than two tabs stand
 	# whole, and only after the search is its picture (the lead, 12-11).
 	var folds_now: PackedStringArray = _folds()
-	var whole_tabs: int = 0
-	for tab: Dictionary in strip["tabs"]:
-		if bool(tab["shown"]) or float(tab["given"]) + 0.5 >= float(tab["natural"]):
-			whole_tabs += 1
-	var tab_count: int = (strip["tabs"] as Array).size() + int(strip["folded"])
-	if tab_count >= 2 and whole_tabs < 2 and not folds_now.has("menus_one"):
-		wrong.append("%d whole tab%s while the menus keep their words" % [whole_tabs, "" if whole_tabs == 1 else "s"])
+	var claim: String = _tabs_claim(strip)
+	if not claim.is_empty():
+		wrong.append(claim)
 	var own: Variant = _bar.get("_own_folds")
 	if own is Dictionary and folds_now.has("menus_one") and not (own as Dictionary).has(&"menus_one") \
 			and finder != "icon":
@@ -284,6 +280,19 @@ func _measure(size: Vector2i, said: String, chip_on: bool) -> void:
 		" ⌄%d" % strip["folded"] if int(strip["folded"]) > 0 else "", finder, chip_said,
 		"icon" if _bar.share_button.text.is_empty() else "words", ",".join(_folds())]
 	_check(wrong.is_empty(), line + ("" if wrong.is_empty() else ": " + "; ".join(wrong.slice(0, 5))))
+
+
+## The tabs' claim on the menus: "" while two tabs or more stand whole, or
+## the menus are one Menu, or there is one tab; else what is wrong.
+func _tabs_claim(strip: Dictionary) -> String:
+	var whole_tabs: int = 0
+	for tab: Dictionary in strip["tabs"]:
+		if bool(tab["shown"]) or float(tab["given"]) + 0.5 >= float(tab["natural"]):
+			whole_tabs += 1
+	var tab_count: int = (strip["tabs"] as Array).size() + int(strip["folded"])
+	if tab_count >= 2 and whole_tabs < 2 and not _folds().has("menus_one"):
+		return "%d whole tab%s while the menus keep their words" % [whole_tabs, "" if whole_tabs == 1 else "s"]
+	return ""
 
 
 ## The strip's tabs as they stand: {tabs: [{title, drawn, shown, words,

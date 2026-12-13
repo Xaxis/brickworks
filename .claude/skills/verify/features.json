@@ -11956,6 +11956,7 @@
         "tests/fixtures/social/api_check.mjs",
         "tests/fixtures/weekly/check.mjs",
         "tests/test_booklet_follow.py",
+        "tests/test_collections_tab.py",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
         "tests/test_insights.py",

@@ -1663,9 +1663,10 @@ func _fit_mark() -> void:
 			# Then the menus' words into one Menu (Simple | Full one toggle with
 			# them), before fewer than two tabs would stand whole beside the
 			# search at its picture (the lead, 12-11: German at 1180 and any
-			# language at 1024 stood one tab and ⌄ 2 beside File ... Help).
+			# language at 1024 stood one tab and ⌄ 2 beside File ... Help),
+			# counted as the strip would lay them (DocTabs.whole_in).
 			var take: bool = desk and tabs.count() > 1 and not _own_folds.has(&"menus_one") \
-				and tabs.two_whole(name_box) > room + _given_at(2)
+				and tabs.whole_in(room + _given_at(2), name_box) < 2
 			if take:
 				step = 2
 			# Nothing to give at a step the folds have the search at already.

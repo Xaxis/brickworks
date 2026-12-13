@@ -150,10 +150,11 @@ func _save_by_dot(store: ModelStore) -> void:
 			break
 
 
-## The bar's row on one line and every control on it inside the window. (The
-## tabs' claim on the menus, which appbar_probe's _measure also asks, is
-## appbar_probe's to judge: "My first house" shown with two tabs at 1180 in
-## English stood one whole tab beside the menus' words on pre261 too.)
+## The bar's row on one line, every control on it inside the window, and the
+## tabs' claim on the menus as appbar_probe judges it: "My first house" shown
+## with two tabs at 1180 in English (Ma première maison, Mi primera casa at
+## 1366) stood one whole tab, "Lighth…" and ⌄ 1, beside the menus' words
+## until the bar counted the tabs as the strip lays them (polish2).
 func _whole(size: Vector2i, said: String) -> void:
 	var row: Container = _bar.brand.get_parent() as Container
 	var bar_rect: Rect2 = _bar.get_global_rect()
@@ -172,7 +173,10 @@ func _whole(size: Vector2i, said: String) -> void:
 			wrong.append("%s on a second line" % control.name)
 		if at.position.x < -0.5 or at.end.x > float(size.x) + 0.5:
 			wrong.append("%s outside the window (%d..%d)" % [control.name, roundi(at.position.x), roundi(at.end.x)])
-	_check(wrong.is_empty(), "%dx%d %s: %s | the row on one line, inside the window%s" % [size.x, size.y, said,
+	var claim: String = _tabs_claim(_strip())
+	if not claim.is_empty():
+		wrong.append(claim)
+	_check(wrong.is_empty(), "%dx%d %s: %s | the row on one line, inside the window, two tabs whole or the menus one%s" % [size.x, size.y, said,
 		_signature(), "" if wrong.is_empty() else ": " + "; ".join(wrong)])
 
 
