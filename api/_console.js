@@ -476,6 +476,9 @@ const TARGETS = {
     : ["account", a?.account ?? b.account]),
   // The host's desk (api/_console_firsts.js): which first was marked answered.
   first_mark: (_, b) => ["first", `${b.kind}:${b.ref}`],
+  // The welcome note (api/_welcome.js): its switch and its words, each a setting.
+  welcome_switch: () => ["setting", "welcome_note"],
+  welcome_words: () => ["setting", "welcome_note_words"],
 };
 const ASKED = ["id", "v", "days", "why", "reason", "decision", "note", "status", "words", "mode", "title", "starts_on",
   "ends_on", "most_parts", "set_number", "tested", "tone", "job", "provider", "kind", "community", "at", "url", "ends", "most",

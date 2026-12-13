@@ -66,6 +66,8 @@ import { AT_ADMISSION } from "../../api/_console_plans.js";
 import { VARIABLES, WHERE } from "../../api/_console_switches.js";
 // The host's desk (hostdesk): a first as the console draws it, pure.
 import { firstSaid } from "../../api/_console_firsts.js";
+// The welcome note's draft and mail (hostdesk): built off, as Switches shows it.
+import { DRAFT as WELCOME_DRAFT, welcomeMail } from "../../api/_welcome.js";
 import { withRunNow } from "../../api/_console_data.js";
 import { reportKind } from "../../api/admin.js";
 // What a handle may not be, as the API says it (a new account's First steps).
@@ -2349,6 +2351,8 @@ const UNSET = new Set(["EMAIL_FROM_FALLBACK", "ADMISSION_READ_TOKEN", "OC_CONNEC
 const SWITCHES_C = {
   ...SWITCHES,
   scope: "live",
+  welcome: { on: false, set_by: null, set_at: null, words: WELCOME_DRAFT, draft: WELCOME_DRAFT, most: 200, reply_to: "bill@example.com",
+    preview: welcomeMail({ name: "Ada", words: WELCOME_DRAFT }), sent: 0, ready: true },
   variables: [...VARIABLES.map((one) => ({ name: one.name, what: one.what, here: !UNSET.has(one.name),
     environments: one.where === "vercel_own" ? [] : UNSET.has(one.name) ? ["preview"] : ["production", "preview"],
     where: WHERE[one.where].said, href: WHERE[one.where].href })),

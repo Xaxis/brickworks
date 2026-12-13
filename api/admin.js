@@ -272,6 +272,7 @@ import { deleteAccount, exportAccount, findRead, personMore, signOut } from "./_
 import { challengeRounds, challengeShortlist, challengeView, challengeWordsAsked, challengeWordsSet } from "./_console_challenges.js";
 import { TalkRefusal, talkAct, talkRead } from "./_console_talk.js";
 import { FirstRefusal, firstMark, firstsRead } from "./_console_firsts.js";
+import { WelcomeRefusal, welcomeSwitch, welcomeWords } from "./_welcome.js";
 import { socialConnect, socialConnected, socialDisconnect, socialDraft, socialDrop, socialMark, socialNotes, socialPosted,
   socialRead, socialRules, socialSend, socialSync, socialUnschedule } from "./_social.js";
 import { SocialRefusal } from "./_social_reddit.js";
@@ -407,7 +408,9 @@ async function handler(request, response) {
     // Talk, the builders' forum (api/_console_talk.js, supabase/talk.sql).
     talk_act: talkAct,
     // The host's desk (hostdesk, api/_console_firsts.js): a first answered elsewhere, marked so.
-    first_mark: firstMark, ...CLAUDE_ACTS };
+    first_mark: firstMark,
+    // The welcome note (api/_welcome.js): built off; the owner's yes, and their words.
+    welcome_switch: welcomeSwitch, welcome_words: welcomeWords, ...CLAUDE_ACTS };
   // Claude's answer streams as it comes, so it writes its own audit row (api/_claude.js).
   if (op === "claude_chat") return claudeChat(request, response, claims);
   // A read with a body too long for an address: the mail desk's preview,
@@ -439,7 +442,7 @@ async function handler(request, response) {
   if (request.method === "POST" && act) {
     return audited(op, act, request, response, claims, (error) => (error instanceof AuthError
       || error instanceof BuildRefusal || error instanceof AvatarRefusal || error instanceof SocialRefusal
-      || error instanceof TalkRefusal || error instanceof FirstRefusal ? error.status : 502));
+      || error instanceof TalkRefusal || error instanceof FirstRefusal || error instanceof WelcomeRefusal ? error.status : 502));
   }
   const tests = String(request.query?.tests || "") === "1";
   const reads = {

@@ -299,6 +299,7 @@
   .first .first-meta { margin: 0 0 var(--s-3); }
   .first .first-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
   .first .first-reply { margin-top: var(--s-3); }
+  .welcome-preview { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--ink-soft); }
   /* Announcements (admin-announce.js): who it is for, its people's own view, the notice's end. */
   #announce-form fieldset.audience, #notice-form fieldset.ends { display: grid; gap: var(--s-3); min-width: 0; margin: 0; padding: 0; border: 0; }
   #announce-form fieldset.audience > legend, #notice-form fieldset.ends > legend { padding: 0; margin: 0 0 var(--s-2); font-size: var(--t-small);
@@ -1626,6 +1627,27 @@
               <div class="row"><button type="submit" class="cta">Keep it</button>
                 <span class="note" id="phones-engine-note" role="status"></span></div>
             </form>
+          </div>
+          <!-- The welcome note (hostdesk, web/admin-switches.js drawWelcome, api/_welcome.js): built off. -->
+          <div class="part" id="welcome-part">
+            <div class="lead"><h3 id="h-welcome">The welcome note <span class="badge" id="welcome-is">Off</span></h3>
+              <p class="note" id="welcome-said"></p></div>
+            <div class="with-preview">
+              <form id="welcome-form" class="card console-form" aria-labelledby="h-welcome">
+                <p class="note">One plain email from you, by name, the day after someone makes an account, sent once and never again.
+                  It is not a newsletter: it asks what they are building, and their reply comes to you.</p>
+                <label>The note, in your words <small>at most 200 characters</small>
+                  <textarea name="words" rows="4" maxlength="200" required></textarea></label>
+                <p class="note" id="welcome-reply-to"></p>
+                <div class="row"><button type="submit" class="cta ghost">Keep the words</button>
+                  <button type="button" class="cta" id="welcome-flip">Turn it on</button>
+                  <span class="note" id="welcome-note" role="status"></span></div>
+              </form>
+              <aside class="card preview" aria-labelledby="h-welcome-preview">
+                <h3 id="h-welcome-preview">What a new account would get</h3>
+                <pre class="welcome-preview" id="welcome-preview"></pre>
+              </aside>
+            </div>
           </div>
           <div class="part">
             <div class="lead"><h3 id="h-variables">Deployment variables</h3><p class="note" id="variables-said"></p></div>

@@ -776,6 +776,14 @@ export async function betaDaily(request, response) {
   } catch (trouble) {
     out.crashes = notYet(trouble) ? "app_crashes.sql is not applied here" : "the sweep stopped";
   }
+  // And the welcome note (hostdesk, api/_welcome.js), on its own: built off, so
+  // while the owner has not turned it on it reads one setting and sends nothing.
+  try {
+    out.welcome = await (await import("./_welcome.js")).sendWelcomes({ request });
+  } catch (trouble) {
+    console.error(`beta: daily: welcome: ${String(trouble?.message || trouble).slice(0, 160)}`);
+    out.welcome = "the welcome note stopped";
+  }
   await cronNoted(request, "beta_daily", started, out.feedback === "the sweep stopped" ? "failed" : "done",
     { months: out.months ?? null, reminded: out.reminded ?? null, feedback: out.feedback ?? null });
   return response.status(200).json(out);
