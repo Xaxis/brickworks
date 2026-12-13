@@ -775,12 +775,50 @@ async function pick(request, response) {
   if ((await heldFromFeaturing(db)).has(id)) {
     return response.status(422).json({ error: heldSaid(id) });
   }
+  // Two sentences why (oneroom, supabase/pick_notes.sql): checked before
+  // anything is chosen, so a note too long chooses nothing.
+  const note = pickNote(request.body?.note ?? request.query?.note);
+  if (note === false) return response.status(400).json({ error: `A pick's note is at most ${PICK_NOTE_MOST} characters: two sentences why.` });
   const made = await db("rpc/gallery_choose_pick", { method: "POST", body: { model_id: id, days } });
   if (made?.refused) {
     return response.status(422).json({ error: "Only a model in the gallery can be the pick: this one is not listed, "
       + "or was taken out." });
   }
-  return response.status(200).json({ pick: made.pick, id: made.model, chosen_at: made.chosen_at, until: made.until });
+  const told = note ? await notePick(made.pick, id, note) : null;
+  return response.status(200).json({ pick: made.pick, id: made.model, chosen_at: made.chosen_at, until: made.until,
+    ...(told ? told : {}) });
+}
+
+/// The most a pick's note says (supabase/pick_notes.sql's check).
+export const PICK_NOTE_MOST = 400;
+
+/// A pick's note as given: its words on one line, or "" for none, or false
+/// when it says more than PICK_NOTE_MOST. Pure.
+export function pickNote(given) {
+  const words = String(given ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  return words.length > PICK_NOTE_MOST ? false : words;
+}
+
+/// The note on the pick the owner just chose ([pick], model [id]) kept
+/// (gallery_pick_note_set), and its maker's note drafted under
+/// Announcements to them alone, no email, for the owner's press, as every
+/// announcement is: {note, told: {announcement, handle} | null}, or
+/// {note_error} when pick_notes.sql is not applied (the pick stands).
+async function notePick(pick, id, note) {
+  try {
+    await db("rpc/gallery_pick_note_set", { method: "POST", body: { p_pick: pick, p_note: note } });
+  } catch (trouble) {
+    return { note_error: /: 404$/.test(String(trouble?.message || "")) ? "The note is kept once supabase/pick_notes.sql is applied."
+      : "The note was not kept just now: the pick stands." };
+  }
+  const shown = await db("rpc/gallery_pick", { method: "POST", body: { tests: true } }).catch(() => null);
+  const handle = shown?.card?.id === id ? String(shown.card.by?.handle || "") : "";
+  if (!handle) return { note, told: null };
+  const name = String(shown.card.name || "your model").slice(0, 120);
+  const said = await db("rpc/announce_keep", { method: "POST", body: { p_id: null, p_test: false,
+    p_title: `${name} is this week's pick`.slice(0, 120), p_body: note, p_link: `/m/${id}`,
+    p_audience: { kind: "person", handle }, p_email: false, p_by: "the week's pick", p_scope: null } }).catch(() => null);
+  return { note, told: said?.announcement?.id ? { announcement: said.announcement.id, handle } : null };
 }
 
 /// Choice N ended: the pick is the one worked out again, unless another

@@ -28,6 +28,7 @@ import { listQuery, cardOf } from "./_directory.js";
 import { siteOrigin } from "./_mail_template.js";
 import { scopeOf } from "./_settings.js";
 import { designOf } from "./_mail_desk.js";
+import { promptNow } from "./_prompts.js";
 import { NEWS_NOT_YET, testsOf, wordsOf } from "./_announce.js";
 
 const DAY = 864e5;
@@ -171,9 +172,11 @@ export async function weekOf(tests, now = Date.now(), origin = siteOrigin()) {
       return none;
     }
   };
-  const [builds, challenge, threads] = await Promise.all([part("builds", () => buildsOf(tests, now, origin), { shown: [], total: 0 }),
-    part("challenge", () => challengeOf(tests, now), null), part("talk", () => threadsOf(tests), [])]);
-  return { builds: builds.shown, builds_total: builds.total, ...(builds.more ? { builds_more: true } : {}), challenge, threads, missing };
+  const [builds, challenge, threads, prompt] = await Promise.all([part("builds", () => buildsOf(tests, now, origin), { shown: [], total: 0 }),
+    part("challenge", () => challengeOf(tests, now), null), part("talk", () => threadsOf(tests), []),
+    part("prompt", () => promptNow(origin, tests), null)]);
+  return { builds: builds.shown, builds_total: builds.total, ...(builds.more ? { builds_more: true } : {}), challenge, threads,
+    ...(prompt ? { prompt } : {}), missing };
 }
 
 /// The draft of [week] for the week to [monday]: {title, body, link, mail
@@ -186,11 +189,15 @@ export function weeklyDesign(week, monday) {
   const threads = week?.threads || [];
   const challenge = week?.challenge || null;
   const open = challenge?.state === "open";
-  if (!total && !threads.length && !challenge) return null;
+  // This week's quick build leads (oneroom, community1's item 4: one weekly
+  // heartbeat): the week's one thing to do, with its Start.
+  const prompt = week?.prompt && week.prompt.title ? week.prompt : null;
+  if (!total && !threads.length && !challenge && !prompt) return null;
   const to = DATE.format(new Date(`${monday}T00:00:00Z`));
   // A count that is only how many were looked at says so ("over 40").
   const over = week?.builds_more === true ? "over " : "";
   const said = [];
+  if (prompt) said.push(`this week's quick build, ${quoted(prompt.title)}`);
   if (total) said.push(total === 1 && !over ? "a new build" : `${over}${total} new builds`);
   // Talk: the threads somebody answered, the most replies first; with none
   // answered, the week's new ones under New in Talk; with none, nothing.
@@ -208,6 +215,20 @@ export function weeklyDesign(week, monday) {
     { type: "heading", text: "This week on Brickworks" },
     { type: "paragraph", text: `What builders made and talked about in the week to Monday ${to}: ${summary}.` },
   ];
+  // The quick build first: its brief, its days, people's entries counted
+  // once there are any, and Start, the mail's first button; the month's
+  // challenge then keeps a link, so the mail still has two buttons.
+  if (prompt) {
+    blocks.push({ type: "heading", level: 2, text: `This week's quick build: ${prompt.title}`.slice(0, 200) });
+    const brief = String(prompt.brief || "").trim();
+    const short = brief.length > BRIEF ? `${brief.slice(0, BRIEF).replace(/\s+\S*$/, "")}…` : brief;
+    const people = Number(prompt.people ?? prompt.entries) || 0;
+    const until = prompt.ends_on ? DATE.format(new Date(`${prompt.ends_on}T00:00:00Z`)) : "";
+    const facts = `${people ? `**${plural(people, "entry", "entries")}** so far. ` : ""}`
+      + `${until ? `Build it on its plate and publish it by **${until}** to enter.` : "Build it on its plate and publish it to enter."}`;
+    blocks.push({ type: "paragraph", text: short ? `${short}\n\n${facts}` : facts });
+    blocks.push({ type: "button", label: "Start the quick build", href: prompt.start || prompt.page || "/challenge" });
+  }
   // The builds: each with its own picture a card (picture and name the
   // link), the rest counted on the one button under them. One of the
   // mail's two buttons; the challenge's is the other.
@@ -223,13 +244,16 @@ export function weeklyDesign(week, monday) {
     blocks.push({ type: "heading", level: 2, text: `The challenge: ${challenge.title}`.slice(0, 200) });
     const brief = String(challenge.brief || "").trim();
     const short = brief.length > BRIEF ? `${brief.slice(0, BRIEF).replace(/\s+\S*$/, "")}…` : brief;
+    // Its entries counted once there are any; before, what to do, never
+    // that nobody did (oneroom).
     const facts = open
       ? (challenge.entries ? `**${plural(challenge.entries, "entry", "entries")}** so far${challenge.this_week ? `, ${challenge.this_week} of them this week` : ""}. `
-        : "**No entries yet**: yours could be the first. ")
+        : "Open for entries: ")
         + (challenge.days_left === 0 ? "**Today** is the last day to enter." : `**${plural(challenge.days_left, "day", "days")} left** to enter.`)
       : `It opens on ${DATE.format(new Date(`${challenge.starts_on}T00:00:00Z`))}.`;
-    blocks.push({ type: "paragraph", text: short ? `${facts}\n\n${short}` : facts });
-    blocks.push({ type: "button", label: open ? "Enter the challenge" : "See the challenge", href: "/challenge" });
+    const label = open ? "Enter the challenge" : "See the challenge";
+    blocks.push({ type: "paragraph", text: `${short ? `${facts}\n\n${short}` : facts}${prompt ? `\n\n[${label}](/challenge)` : ""}` });
+    if (!prompt) blocks.push({ type: "button", label, href: "/challenge" });
   }
   // Talk: a line a thread, its title the link, and Talk itself a link, not
   // a third button.
@@ -258,7 +282,7 @@ export async function weeklyDraft(request, now = Date.now()) {
   if (had) return { outcome: "had", id: had.id, monday };
   const week = await weekOf(tests, now);
   const counted = { builds: week.builds.length, builds_total: week.builds_total, builds_more: week.builds_more === true,
-    challenge: week.challenge?.title || null,
+    challenge: week.challenge?.title || null, prompt: week.prompt?.title || null,
     threads: week.threads.length };
   const drafted = weeklyDesign(week, monday);
   if (!drafted) return { outcome: "quiet", monday, week: counted, missing: week.missing };

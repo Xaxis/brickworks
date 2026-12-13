@@ -221,8 +221,12 @@ try {
     strip.length >= 1 && !wrong.length);
   await landing.context().close();
   const visitor = await open("/talk?tests=1");
+  // One room while Talk is small (api/_talk.js BOARD_TAB_AT, oneroom): a board has its tab once it holds ten threads,
+  // and with none there is no row of tabs; every board stays a link in the aside's list.
   const tabs = await textOf(visitor, "nav.talk-boards a");
-  check(`six tabs, All boards and the five boards: ${tabs.join(" | ")}`, tabs.length === 6 && /All boards/.test(tabs[0]) && tabs.some((one) => /Show and tell/.test(one)));
+  const boards = await textOf(visitor, ".talk-board-list dt a");
+  check(`one list while small: tabs "${tabs.join(" | ") || "none"}" (All boards first when any), the five boards beside it: ${boards.join(" | ")}`,
+    (tabs.length === 0 || /All boards/.test(tabs[0])) && boards.length === 5 && boards.some((one) => /Show and tell/.test(one)));
   const rows = await textOf(visitor, "#talk-list .talk-row");
   check(`never empty: ${rows.length} threads on Latest, the house's among them`, rows.length >= 4 && rows.some((one) => /Brickworks started it/.test(one)));
   check("what builders say under the models is beside them", (await textOf(visitor, ".talk-aside h2")).some((one) => /On the models/.test(one)));
@@ -475,7 +479,7 @@ try {
   console.log("9. In German, and on a phone");
   const german = await open("/de/talk?tests=1");
   const de = await german.evaluate(() => ({ lang: document.documentElement.lang, start: document.querySelector("a[data-start]")?.textContent.trim(),
-    tabs: [...document.querySelectorAll("nav.talk-boards a")].map((one) => one.textContent.trim()).join(" | "),
+    tabs: [...document.querySelectorAll(".talk-board-list dt a")].map((one) => one.textContent.trim()).join(" | "),
     alternates: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map((one) => one.hreflang).join(",") }));
   check(`/de/talk: lang ${de.lang}, "${de.start}", ${de.tabs}`, de.lang === "de" && /Thema starten/.test(de.start || "") && /Zeigen/.test(de.tabs));
   check(`its alternates: ${de.alternates}`, ["en", "de", "fr", "es"].every((code) => de.alternates.split(",").includes(code)));

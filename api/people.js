@@ -331,7 +331,7 @@ import { ownMould } from "./_minifig_parts.js";
 import { FIRST_SCREEN, GRID_SIZES, cardHtml, counted as countedSaid, marksOf, number, quietMarks, say, skeletonHtml, themeSaid } from "./_card.js";
 // The kit, made in the card's file: an avatar made from a handle, the
 // icons and an icon button, drawn as a browser draws them.
-import { avatarHtml, awardsHtml, iconButtonHtml, iconHtml, langAt, levelAwards, mosaicHtml, photoAttrs, photoUrls, shareSheetHtml, minifigOf, HOUSE_HANDLE } from "./_card.js";
+import { avatarHtml, awardsHtml, iconButtonHtml, iconHtml, langAt, levelAwards, mosaicHtml, photoAttrs, photoUrls, pickNoteHtml, shareSheetHtml, minifigOf, HOUSE_HANDLE } from "./_card.js";
 import { minifigJpeg } from "./_minifig.js";
 // The site's one pager (web/pager.js), on every list these pages draw.
 import { pagerHtml, pagerLinks } from "./_pager.js";
@@ -1761,7 +1761,7 @@ async function profilePage(request, response) {
   // beside them, and one not read is null (orUnknown): the page says
   // nothing of it, never none.
   const unknown = (read) => orUnknown("people", read);
-  const [shown, about, built, follows, following, designer, wins, shows, liked, levels, ownedOn] = await Promise.all([
+  const [shown, about, built, follows, following, designer, wins, shows, liked, levels, ownedOn, noted] = await Promise.all([
     models(origin, { owner: person.account, tests, sort: "top" }, asked === "models" || !asked ? at : 1),
     unknown(db("rpc/profile_page", { method: "POST", body: { wanted: handle, tests } })),
     unknown(builtBy(origin, person, tests)),
@@ -1773,7 +1773,10 @@ async function profilePage(request, response) {
     likedShown(person.account, tests),
     unknown(levelsOf(person.account, tests)),
     unknown(ownedShown(person.account)),
+    // The owner's note on this week's pick (supabase/pick_notes.sql, oneroom): said here when it is theirs.
+    db("rpc/gallery_pick_note_now", { method: "POST", body: {} }).catch(() => null),
   ]);
+  const picked = noted && noted.owner === person.account && ID.test(String(noted.model || "")) && typeof noted.note === "string" ? noted : null;
   // The sets they own, when they chose to show them (lists1): the page
   // asked of them on their tab, the first page's numbers on any other.
   const filters = ownedAsked(asked === "sets" ? request.query : {});
@@ -1812,14 +1815,14 @@ async function profilePage(request, response) {
     covers = await coversOf(lists, tests);
   }
   return html(response, 200, speak(() => profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, about, built, theirs,
-    follows, following, earned, wins, levels, showcase, lists, cards, likedAt, covers, owned, filters, lang, words })),
+    follows, following, earned, wins, levels, showcase, lists, cards, likedAt, covers, owned, filters, lang, words, picked })),
   { tests, kept: { request, account: person.account } });
 }
 
 /// A person's page as profilePage gathered it, said in [lang]: its links to
 /// their pages, their models' and the people they follow in it too.
 function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, about, built, theirs, follows, following, earned,
-  wins, levels, showcase, lists, cards, likedAt, covers, owned = null, filters = ownedAsked(), lang, words }) {
+  wins, levels, showcase, lists, cards, likedAt, covers, owned = null, filters = ownedAsked(), lang, words, picked = null }) {
   const at = lang === "en" ? "" : `/${lang}`;
   const url = `${origin}${at}/u/${person.handle}`;
   // Its copies in each language, each naming the others; English for any other.
@@ -1878,6 +1881,8 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
   ${person.bio ? `<p class="bio">${escapeHtml(person.bio)}</p>` : ""}
   ${links ? `<ul class="links" aria-label="${asText(say("Elsewhere"))}">${links}</ul>` : ""}
   <div class="standing">${numbersHtml(earned, about, follows)}${awardsHtml(achievementsOf({ about, earned, built, wins, levels }), { row: true })}</div>
+  ${picked ? pickNoteHtml(picked.note, { className: "pick-note profile-note", lead: `${iconHtml("award")}${sayHtml("This week’s pick: {model}", {
+    model: `<a href="${at}/m/${escapeHtml(picked.model)}">${escapeHtml(String(picked.name || say("a model of theirs")))}</a>` })}` }) : ""}
   </aside>`;
 
   // Pinned: up to three of their models, in the order they chose.

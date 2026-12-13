@@ -563,6 +563,12 @@ export function foldRowHtml(threads, { now = Date.now(), tests = false } = {}) {
     + `<span class="talk-fold-names">${names}${n > 6 ? " …" : ""}</span></li>`;
 }
 
+/// Whether a list of [threads] has its replies and views columns: only once
+/// one of them has a reply (oneroom, community1's item 3: six threads at
+/// "0 replies" in a column of zeros read as a room nobody answers in). A
+/// count is shown once there is one, as no card of the home says 0. Pure.
+export const counting = (threads) => (threads || []).some((one) => Number(one?.replies) > 0);
+
 /// [threads] as a list's rows (threadLineHtml): in every board's list and
 /// not a search, the other months' challenges nobody has replied to folded
 /// into the line at the list's foot (foldRowHtml).
@@ -679,7 +685,9 @@ const rowPicture = (thread) => modelPicture(thread.model) || modelPicture(thread
 /// marked; who started it and when, its board where the list is every
 /// board's, and Reply (the composer in the row, feedinline); then in
 /// columns who is in it, replies, views and when the last post came and
-/// whose. On a phone the columns are one line under the words.
+/// whose. On a phone the columns are one line under the words. A count is
+/// said once it is one; a list where nobody has replied yet has no replies
+/// or views column at all (counting, threadsHtml's .talk-table.quiet).
 export function threadLineHtml(thread, { now = Date.now(), board = null, words = [], tests = false } = {}) {
   const at = langAt();
   const path = `${at}${threadPath(thread)}`;
@@ -714,7 +722,7 @@ export function threadLineHtml(thread, { now = Date.now(), board = null, words =
   // line shown on a phone too, where a row's words are not (sitewalk4): its
   // entries counted by challengeCards (withChallengeCards).
   const enter = !words.length && thread.challenge && thread.challenge.entries === 0 && challengeState(thread.challenge, now) === "open"
-    ? `<p class="talk-row-enter">${sayHtml("No entries yet. Build yours, then press {button} in Share.", {
+    ? `<p class="talk-row-enter">${sayHtml("Build yours, then press {button} in Share.", {
       button: `<b>${asText(say("Enter {title}", { title: String(thread.challenge.title || thread.title || "") }))}</b>` })}</p>` : "";
   return `<li class="list-row talk-row talk-line${unread ? " unread" : ""}${thread.pinned ? " pinned" : ""}${thread.answered ? " answered" : ""}${picture ? "" : " no-picture"}"`
     + ` data-thread="${Number(thread.id)}" data-board="${thread.board}">`
@@ -726,8 +734,12 @@ export function threadLineHtml(thread, { now = Date.now(), board = null, words =
     + `${said && !enter ? `<p class="row-said talk-row-said">${hit && !hit.first ? `<span class="talk-hit-said">${asText(say("In a reply:"))}</span> ` : ""}${said}</p>` : ""}`
     + `${enter}<p class="row-meta talk-row-meta"><span>${boardLink}${sayHtml("{who} started it", { who: whoHtml(thread.by) })}<span class="talk-row-when"> · ${timeHtml(thread.at, now)}</span>${reply}</span></p></div>`
     + `<div class="row-act talk-row-end talk-stats"><span class="talk-faces">${faces}</span>`
-    + `<span class="talk-stat talk-replies" data-replies="${replies}"><b>${escapeHtml(countShort(replies))}</b> <small>${asText(replies === 1 ? say("reply") : say("replies"))}</small></span>`
-    + `${counted ? `<span class="talk-stat talk-views"><b>${escapeHtml(countShort(thread.views))}</b> <small>${asText(Number(thread.views) === 1 ? say("view") : say("views"))}</small></span>` : ""}`
+    // Its count once it has one; at none the cell kept empty for its column
+    // (composer.js fills <b> and <small> when a reply is made in the row).
+    + `<span class="talk-stat talk-replies" data-replies="${replies}">${replies
+      ? `<b>${escapeHtml(countShort(replies))}</b> <small>${asText(replies === 1 ? say("reply") : say("replies"))}</small>` : "<b></b> <small></small>"}</span>`
+    + `${counted ? `<span class="talk-stat talk-views">${Number(thread.views) > 0
+      ? `<b>${escapeHtml(countShort(thread.views))}</b> <small>${asText(Number(thread.views) === 1 ? say("view") : say("views"))}</small>` : ""}</span>` : ""}`
     + `<span class="talk-stat talk-activity">${timeHtml(thread.last_at || thread.at, now)}`
     + ` <small>${last ? sayHtml("last from {who}", { who: escapeHtml(last.name || "") }) : asText(say("started"))}</small></span>`
     + `${thread.locked ? "" : replyLink("in-stats")}</div></li>`;
@@ -863,7 +875,8 @@ export function postsHtml(page, { found = {}, hosts = SITE_HOSTS, now = Date.now
 /// The talk under the gallery's models (talk_talking's rows): each its
 /// model's picture, large, two to a row (sitebold, 2026-11-23), and who
 /// said what under it, a link to the comment on its model's page. With
-/// none, the newest models, each a way to start some, with who modelled it.
+/// none, the newest models, each a way to start some, with who modelled it
+/// and "Say something about it": never that nobody has (oneroom).
 export function talkingHtml(rows, models = [], now = Date.now()) {
   const at = langAt();
   const tile = (href, picture, words) => `<li><a href="${escapeHtml(href)}">`
@@ -876,11 +889,12 @@ export function talkingHtml(rows, models = [], now = Date.now()) {
       + `<small>${escapeHtml(one.by?.name || say("A builder"))} · ${escapeHtml(whenSaid(one.at, now))}</small>`)).join("")}</ol>`;
   }
   if (!models.length) return `<p class="note">${asText(say("What builders say under the gallery’s models shows here."))}</p>`;
-  return `<p class="note">${asText(say("Nobody has said anything under a model yet. Open one and be the first:"))}</p>`
+  return `<p class="note">${asText(say("New in the gallery: tell its builder what you think."))}</p>`
     + `<ol class="talk-talking">${models.map((one) => {
       const who = modellerOf(one) || one.author;
       return tile(`${at}/m/${encodeURIComponent(one.id)}#comments`, modelPicture(one),
-        `<b>${escapeHtml(one.name)}</b><small>${escapeHtml(who ? say("by {name}", { name: who }) : say("A model in the gallery"))}</small>`);
+        `<b>${escapeHtml(one.name)}</b><small>${escapeHtml(who ? say("by {name}", { name: who }) : say("A model in the gallery"))}</small>`
+        + `<span class="talk-say">${asText(say("Say something about it"))}</span>`);
     }).join("")}</ol>`;
 }
 
@@ -888,6 +902,11 @@ export function talkingHtml(rows, models = [], now = Date.now()) {
 /// row of tiles was two rows of a phone's screen before any thread): Latest,
 /// then each board with its count of threads, the one shown marked. Each
 /// keeps the sort and its period; a search and a page are the board's own.
+/// One room while Talk is small (oneroom, community1's item 3): a board has
+/// its tab once it holds BOARD_TAB_AT threads (or is the one shown), and
+/// with no such board there is no row of tabs, only the one list. Every
+/// board stays a link in the aside's list of them (boardsListHtml).
+export const BOARD_TAB_AT = 10;
 export function boardTabsHtml({ board = null, counts = {}, sort = "latest", period = null, tests = false } = {}) {
   const at = langAt();
   const tab = (id) => {
@@ -895,7 +914,9 @@ export function boardTabsHtml({ board = null, counts = {}, sort = "latest", peri
     return `<a class="b-${id || "latest"}" href="${at}${escapeHtml(listPath({ board: id, sort, period, tests }))}"${board === id ? ' aria-current="page"' : ""}>`
       + `${asText(id ? boardSaid(id).name : say("All boards"))}${n ? ` <span class="n">${escapeHtml(number(n))}</span>` : ""}</a>`;
   };
-  return `<nav class="tabs talk-boards" aria-label="${asText(say("Boards"))}">${tab(null)}${BOARDS.map(tab).join("")}</nav>`;
+  const shown = BOARDS.filter((id) => id === board || (Number(counts[id]) || 0) >= BOARD_TAB_AT);
+  if (!shown.length) return "";
+  return `<nav class="tabs talk-boards" aria-label="${asText(say("Boards"))}">${tab(null)}${shown.map(tab).join("")}</nav>`;
 }
 
 /// How the threads are sorted, as a row of pills over them: Latest, New
@@ -1323,15 +1344,18 @@ export function threadsHtml({ board = null, q = "", sort = "latest", period = nu
     : sort === "unread" ? asText(signedIn ? say("Nothing new since you were last here.") : say("Sign in to see the threads with something new for you."))
     : sort === "unanswered" ? asText(say("Every thread here has a reply."))
     : sort === "top" && period ? asText(say("No thread began in that time."))
-    : asText(say("Nothing here yet. Start the first thread: people who follow this board will see it."));
+    : asText(say("Start a thread here: people who follow this board will see it."));
   const searched = q ? `<p class="talk-searched" role="status">${legacy ? sayHtml("Threads that say {words}", { words: quoted })
     : total === 1 ? sayHtml("1 thread says {words}", { words: quoted }) : sayHtml("{n} threads say {words}", { n: escapeHtml(number(total)), words: quoted })}`
     + `${board ? ` ${sayHtml("in {board}", { board: escapeHtml(boardSaid(board).name) })} · <a href="${at}${escapeHtml(listPath({ q, sort, period, tests }))}">${asText(say("Search every board"))}</a>` : ""}`
     + ` · <a href="${at}${escapeHtml(listPath({ board, sort, period, tests }))}">${asText(say("Clear the search"))}</a></p>` : "";
-  const heads = `<div class="talk-heads" aria-hidden="true"><span>${asText(say("Thread"))}</span><span></span><span>${asText(say("Replies"))}</span>`
-    + `${legacy ? "" : `<span>${asText(say("Views"))}</span>`}<span>${asText(say("Activity"))}</span></div>`;
+  // The replies and views columns only once a thread here has a reply (counting).
+  const counts = counting(threads);
+  const heads = `<div class="talk-heads" aria-hidden="true"><span>${asText(say("Thread"))}</span><span></span>`
+    + `${counts ? `<span>${asText(say("Replies"))}</span>${legacy ? "" : `<span>${asText(say("Views"))}</span>`}` : ""}`
+    + `<span>${asText(say("Activity"))}</span></div>`;
   const rows = threads.length
-    ? `<div class="talk-table${legacy ? " legacy" : ""}">${heads}<ol class="list-rows talk-list talk-lines" id="talk-list">`
+    ? `<div class="talk-table${legacy ? " legacy" : ""}${counts ? "" : " quiet"}">${heads}<ol class="list-rows talk-list talk-lines" id="talk-list">`
       + `${rowsHtml(threads, { now, board, words, tests })}</ol></div>`
     : `<p class="state talk-empty">${empty}</p>`;
   if (legacy) {

@@ -415,6 +415,10 @@ const CONNECTIONS = [{ id: "5f0c7a52-8d0e-4f53-9b7e-2d1f3c4b5a69", client: "Clau
 
 // This week's pick, worked out (not chosen) from the past seven days.
 const PICK = { model: MODEL_ID, week: { builds: 9, remixes: 1, tested: true, score: 34 } };
+/// The owner's note on the pick, for a run that asks for it with
+/// STAND_IN_PICK_NOTE=1 (oneroom's pictures): the pick then chosen by the owner.
+const PICK_NOTED = () => process.env.STAND_IN_PICK_NOTE === "1";
+const PICK_NOTE = "The tower's spiral stair is built from hinge plates nobody thinks of for that. Build it once and you will use the trick everywhere.";
 // Today's featured model on the gallery's front (gallery362).
 const FEATURED = "DesignPar1";
 const WEEK = [
@@ -1073,6 +1077,12 @@ const RPC = {
   may_list: () => true,
   count_view: () => true,
   gallery_pick: () => ({ pick: null, chosen: false, until: null, week: PICK.week, card: card(modelOf(PICK.model)) }),
+  // supabase/pick_notes.sql (oneroom): the owner's note on a pick they
+  // chose, only for a run that asks for it (PICK_NOTED), so every other
+  // page is as it was: the pick worked out, with no note.
+  gallery_pick_note_now: () => (PICK_NOTED() ? { pick: 1, model: PICK.model, name: modelOf(PICK.model)?.name || "", note: PICK_NOTE,
+    chosen_at: "2026-12-11T09:00:00Z", until: "2099-12-18T09:00:00Z", owner: ROBIN } : null),
+  gallery_pick_note_of: ({ p_model }) => (PICK_NOTED() && p_model === PICK.model ? { pick: 1, note: PICK_NOTE, until: "2099-12-18T09:00:00Z" } : null),
   // supabase/talk.sql: Talk's boards, a page of threads (Show and tell's
   // about the stand-in's model, with its picture), and what is said under
   // the models (listkit: Talk's pages drawn here, for layout_audit.mjs).
@@ -2224,8 +2234,8 @@ function share(method, params, who, state = {}, body = undefined) {
     const ready = mine && !state.empty ? listModels({ pool: ME, buildable: true, sort: "top", size: SHELF + 1 }) : [];
     return answer(200, { ...(mine ? { ...pool, ready: { models: ready.slice(0, SHELF).map(shown), more: ready.length > SHELF } } : {}),
       // No pick in a quiet week: the live gallery's (liveCommunity).
-      pick: state.empty || LIVE ? null : { chosen: false, until: null, week: PICK.week,
-        model: shown(listModels({ size: 1000, ...own }).find((one) => one.id === PICK.model)) },
+      pick: state.empty || LIVE ? null : { chosen: PICK_NOTED(), until: PICK_NOTED() ? "2099-12-18T09:00:00Z" : null, week: PICK.week,
+        model: shown(listModels({ size: 1000, ...own }).find((one) => one.id === PICK.model)), ...(PICK_NOTED() ? { note: PICK_NOTE } : {}) },
       small: { size: "small", label: SIZES.small.label, most: SIZES.small.most, models: small.slice(0, SHELF).map(shown),
         more: small.length > SHELF }, score: SCORE,
       // Today in the gallery, as the daily cron keeps it (api/_featured.js):

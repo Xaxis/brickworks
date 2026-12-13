@@ -15597,6 +15597,23 @@ func open_together() -> void:
 	_together_dialog.open()
 
 
+## This week's quick build as the studio's first screen was told it
+## (StudioStart's answer, api/_prompts.js promptNow; asked as the studio
+## starts, signed in or out), or {} before it came or when there is none:
+## the line the first build's end offers beside Keep building (FirstBuild,
+## oneroom, community1's item 4).
+func week_now() -> Dictionary:
+	var answer: Variant = _studio_start.get("answer") if _studio_start != null else null
+	var prompt: Variant = (answer as Dictionary).get("prompt") if answer is Dictionary else null
+	return prompt if prompt is Dictionary else {}
+
+
+## This week's quick build started from the first build's end: a copy of
+## its template on the baseplate, as Welcome back's Start opens it.
+func start_week(template: String) -> void:
+	_start_copy(template)
+
+
 ## The first build's end, Build it with a friend (reds10): a Build together
 ## session started on the house and its invite link copied, in one press;
 ## the account asked for in place first where there is none (the session's

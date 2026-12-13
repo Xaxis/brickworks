@@ -3600,3 +3600,16 @@ body:has(main .cta:not(.ghost, .link, dialog *, [hidden], [hidden] *, details:no
 	box-shadow: var(--highlight), var(--shadow-1);
 }
 .composer:not([data-words]) button[type="submit"].cta:not(.ghost):hover { background: var(--panel-hi); filter: none; }
+
+/* Why the owner picked it this week (card.js pickNoteHtml, oneroom): their
+   two sentences as a quote, the same on the pick's card, the home's post,
+   its page and its maker's profile; lit by the accent's edge. */
+.pick-note {
+	margin: var(--s-2) 0; padding: var(--s-2) var(--s-3); border-left: 3px solid var(--accent-edge);
+	border-radius: 0 var(--r-2) var(--r-2) 0; background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel));
+}
+.pick-note p { margin: 0; color: var(--ink); font-size: var(--t-small); line-height: 1.45; }
+.pick-note footer { margin-top: 4px; color: var(--ink-soft); font-size: var(--t-tiny); }
+.pick-note .pick-note-lead { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 650; }
+.pick-note .pick-note-lead .icon { width: 16px; height: 16px; }
+.post-note p { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

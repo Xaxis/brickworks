@@ -11676,6 +11676,56 @@ every native dialog (none). Pictures `admin_ask_*` and `delete_ask_*`. Plant
 `if (!confirm("x")) return;` in a file under web/ and `check.sh --lists`
 fails naming it; on pre261 it named 32.
 
+### No empty rooms, one weekly heartbeat (oneroom)
+
+community1's items 3 and 4: no page says it is empty, and this week's quick
+build is at the front. Pure parts first (no network):
+
+```sh
+heavy python3 tools/minitest.py tests/test_talk.py tests/test_home_shelf.py tests/test_weekly.py tests/test_pick_notes.py
+```
+
+- **Talk** (`api/_talk.js`): a list where no thread has a reply has no
+  replies or views column (`counting`, `.talk-table.quiet`); a count shows
+  once it is one; a board gets its tab at `BOARD_TAB_AT` (10) threads, and
+  with none there is no row of tabs (every board stays in The boards
+  beside). "On the models" with no comments is the newest models with *Say
+  something about it*. `talk_flow` reads the folded tabs.
+- **The challenge hub** (`web/challenge.html`, `challenge.js`): this week's
+  quick build leads the head (`#week` above `.challenge-top`), with its
+  entries' pictures (`#week-shots`, the example first, marked); no "No
+  entries yet" box; no "Nobody won/entered" line; a countdown's last day
+  hides its "0 days". A quick build's page puts the house's own entries
+  first, marked **Example** (`api/_prompts.js isExample`, SHOWCASE_HANDLES),
+  and counts people's.
+- **The home** (`web/index.html #home-now`, `home-feed.js weekRowHtml`):
+  the quick build's card on the first screen under the band, written in at
+  the deploy (`home_shelf.mjs` `<!--week-->` markers) and again by
+  `landing.js week()`; the village's card sits beside it in the same row.
+  The challenge post's empty strip says what to do.
+- **The studio**: Welcome back counts people's entries only once there are
+  any; the first build's end card has *This week: <title> · Start*
+  (`first_build_week`, Main.week_now / start_week) once the studio was told
+  a week with a template. `first_build_probe` checks it is absent, then
+  present and whole in the card.
+- **Monday's draft** (`api/_weekly.js`) leads with the quick build and its
+  Start button; the challenge then keeps a link (two buttons still).
+- **The week's pick with a note** (`supabase/pick_notes.sql`, left for the
+  lead to apply): /admin › Challenges › *The week's pick, with your note*
+  posts `op=pick` with `note` (at most 400); the note is kept
+  (`gallery_pick_note_set`) and a note to the maker is drafted under
+  Announcements for the owner's Send. Shown by `card.js pickNoteHtml` on the
+  gallery's pick (`pickParts`), the home's pick post, the model page (under
+  its name, `gallery_pick_note_of`) and the maker's profile
+  (`gallery_pick_note_now`). The stand-in shows it with
+  `STAND_IN_PICK_NOTE=1` (`gallery_pick_note_now/of` and the shelves' pick).
+
+A person's view of the live data with this checkout's code: a relay of the
+checkout (`relay_server.mjs`, no `--live-db`, so nothing is written) and a
+GET-only browser (every other method and the counters aborted), at 1280 and
+390: the home, /talk, /challenge and the quick build's page carry no "0"
+and no nobody/no entries line.
+
 ### Shared pages from the CDN, the picture at the screen's size, the sign-in on a sign-in (pagecache)
 
 A model's page, a person's (/u/) and Talk's, when there (200, never a test

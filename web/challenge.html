@@ -151,6 +151,24 @@
 	<div class="page-hero challenge-head">
 		<div class="wrap wide">
 			<nav class="crumbs" id="crumbs" aria-label="Where it is" hidden><a href="/challenge">Challenges</a> › <span id="crumb"></span></nav>
+			<!-- The hub's front: this week's quick build, the site's weekly
+			     heartbeat, above the month's challenge (oneroom; api/_prompts.js):
+			     its brief, Start, and its entries' pictures, the example first. -->
+			<section id="week" class="challenge-part week" aria-labelledby="week-h" hidden>
+				<article class="week-card">
+					<div class="week-words">
+						<p class="challenge-status"><span class="badge good">This week’s quick build</span> <span class="note" id="week-days"></span></p>
+						<h2 id="week-h"><a id="week-title" href="/challenge"></a></h2>
+						<p id="week-brief"></p>
+						<p class="note" id="week-count"></p>
+						<div class="actions">
+							<a class="cta" id="week-start" href="/app">Start</a>
+							<a class="cta ghost" id="week-see" href="/challenge">See the entries</a>
+						</div>
+					</div>
+					<ul class="week-shots" id="week-shots" aria-label="Entries" hidden></ul>
+				</article>
+			</section>
 			<div class="challenge-top">
 				<div class="challenge-words">
 					<p class="challenge-status"><span class="badge" id="status" hidden></span><span class="eyebrow" id="eyebrow">Monthly challenge</span></p>
@@ -191,20 +209,6 @@
 	<div class="wrap wide page-body">
 		<noscript><p class="state">The challenge is drawn with a little JavaScript, which is off in this browser.</p></noscript>
 
-		<!-- The hub: this week's quick build beside the month's challenge (api/_prompts.js). -->
-		<section id="week" class="challenge-part week" aria-labelledby="week-h" hidden>
-			<article class="week-card">
-				<p class="challenge-status"><span class="badge good">This week’s quick build</span> <span class="note" id="week-days"></span></p>
-				<h2 id="week-h"><a id="week-title" href="/challenge"></a></h2>
-				<p id="week-brief"></p>
-				<p class="note" id="week-count"></p>
-				<div class="actions">
-					<a class="cta" id="week-start" href="/app">Start</a>
-					<a class="cta ghost" id="week-see" href="/challenge">See the entries</a>
-				</div>
-			</article>
-		</section>
-
 		<!-- A quick build that ended: every entry stacked as one model, the house's. -->
 		<section id="stack" class="challenge-part stack" aria-labelledby="stack-h" hidden>
 			<h2 id="stack-h">The stack</h2>
@@ -233,7 +237,7 @@
 			<div class="models turns" id="prompt-cards"></div>
 			<div class="state empty" id="prompt-empty" hidden>
 				<span class="state-pic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#award"></use></svg></span>
-				<p>Nobody has published one yet. Be the first: Start opens the template in the studio.</p>
+				<p>Entries show here as they are published. Start opens its plate in the studio.</p>
 				<a class="cta" id="prompt-empty-start" href="/app">Start</a>
 			</div>
 		</section>

@@ -9923,6 +9923,7 @@
       "area": "web",
       "tests": [
         "tests/test_beta.py",
+        "tests/test_home_shelf.py",
         "tests/test_site_shots.py"
       ]
     },
