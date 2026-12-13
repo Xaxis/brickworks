@@ -26,8 +26,9 @@
 //                         share card a /village?house=N link unfurls with
 //
 // Laid out as plots in rows of COLS along a road, each plot a 16 x 16
-// baseplate with its house standing in the middle, a road of plates in
-// front of each row: each house is its own sub-model, credited to its maker
+// baseplate with its house standing in the middle and a plate of road in
+// front of it, so the street grows a plot at a time: each house is its own
+// sub-model, credited to its maker
 // in the file, as the quick build's stack credits its entries
 // (api/_prompts.js stackText). A house wider than MOST_ACROSS or taller
 // than MOST_TALL is refused with why: the plot is the rule, and the rule
@@ -626,6 +627,8 @@ function sendPage(response, status, html, policy, tests) {
   response.setHeader("Content-Security-Policy", policy);
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.setHeader("Cache-Control", tests ? TESTS_CACHE : KEPT);
+  // A house not there yet is never kept: asked again a moment after it moves
+  // in (the guide's See it in the village), it is there.
+  response.setHeader("Cache-Control", tests ? TESTS_CACHE : status === 200 ? KEPT : NO_STORE);
   return response.status(status).end(html);
 }
