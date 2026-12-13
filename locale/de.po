@@ -23856,3 +23856,15 @@ msgstr "Auf beiden Seiten gezeigt"
 
 msgid "Shown on both pages, under this remix's credit and in the original's Remixes, and told to whoever made the original."
 msgstr "Auf beiden Seiten gezeigt, unter der Nennung dieses Remixes und bei den Remixes des Originals, und dem Erbauer des Originals mitgeteilt."
+
+msgid "Send thanks"
+msgstr "Dank senden"
+
+msgid "Thanks sent: it shows on both pages, and the original's maker hears of it."
+msgstr "Dank gesendet: Er steht auf beiden Seiten, und der Erbauer des Originals erfährt davon."
+
+msgid "Sign in to Brickworks to send thanks."
+msgstr "Melde dich bei Brickworks an, um Dank zu senden."
+
+msgid "Brickworks could not send it just now."
+msgstr "Brickworks konnte es gerade nicht senden."

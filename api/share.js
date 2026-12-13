@@ -102,7 +102,9 @@
 //                            model, image?, cutout?, thumb?, id?, listed?,
 //                            remixed_from?, remixed_from_version?,
 //                            description?, tags?, kind?, licence?, note?,
-//                            tested?, made_with?, made_with_shown?, wip?}.
+//                            tested?, made_with?, made_with_shown?, wip?,
+//                            thanks?}. thanks a remix's one line to the
+//                            original's maker (hostdesk, api/_remix.js)
 //                            tested is what the app found of the model as it
 //                            published it (api/_tested.js); made_with who
 //                            laid its parts, as the app knows it: hand,
@@ -114,6 +116,9 @@
 //   GET  ?op=made&id=X       the owner's own: {made_with, made_with_shown,
 //                            ready}, for its page's More
 //   POST ?op=made&id=X       the owner says whether it is shown: {shown}
+//   POST ?op=thanks          (session) {id, words}: the owner's remix's
+//                            thanks line, written after its link was made;
+//                            no new version (hostdesk)
 //                            With an id, the owner's own link gets its
 //                            next version, and the one before is kept.
 //                            listed puts it in the gallery; remixed_from
@@ -4209,6 +4214,28 @@ async function madeShown(request, response) {
     way: made.way, by: made.by, made_with_shown: kept.made_with_shown === true, ready: kept.ready });
 }
 
+/// POST ?op=thanks {id, words} (session): a remix's thanks line written or
+/// changed after its link was made, by its owner, as the share panel's Send
+/// thanks does (hostdesk, api/_remix.js): said under its credit and in the
+/// original's Remixes, and told to the original's maker with the remix.
+/// No new version: the line is not the model. {id, thanks, kept}; kept false
+/// before supabase/hostdesk.sql.
+async function thanksPut(request, response) {
+  const owner = await signedIn(request);
+  const id = String(request.body?.id || "");
+  if (!ID.test(id)) throw new Refusal("there is no shared model at that link", 404);
+  const row = await ownRow(id);
+  if (!row || !row.published) throw new Refusal("there is no shared model at that link", 404);
+  if (row.owner !== owner) throw new Refusal("that link is somebody else's model", 403);
+  if (!row.remixed_from) throw new Refusal("A thanks line is for a remix: this model was not copied from another.");
+  const thanks = thanksWords(request.body?.words);
+  if (thanks.error) throw new Refusal(thanks.error);
+  if (!thanks.words) throw new Refusal("Say what you thank them for: one line, at most 140 characters.");
+  const kept = await keepThanks(id, thanks.words);
+  if (kept) await forgetPages([PAGE_TAGS.model(id), PAGE_TAGS.model(row.remixed_from)]);
+  return response.status(200).json({ id, thanks: thanks.words, kept });
+}
+
 /// Who modelled it, as the app's Library has it (api/_omr_credit.js), kept
 /// with its row: its card and page say "Modelled by" them, and its licence
 /// words credit them (supabase/modelled_by.sql; changed, once
@@ -5531,6 +5558,7 @@ async function handler(request, response) {
     if (op === "bases") return await basesPut(request, response);
     if (op === "clip") return await clipPut(request, response);
     if (op === "made") return await madeShown(request, response);
+    if (op === "thanks") return await thanksPut(request, response);
     if (op === "unlisted") return await publishUnlisted(request, response);
     if (op === "adopt") return await adoptUnlisted(request, response);
     if (op === "") return await publish(request, response);
