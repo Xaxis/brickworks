@@ -160,7 +160,9 @@ def test_a_level_is_said_the_same_everywhere() -> None:
 def test_the_pages_ask_for_levels_and_tell_them() -> None:
     people = (ROOT / "api/people.js").read_text()
     assert people.count("levelsOf(person.account, tests)") == 2
-    assert people.count("achievementsOf({ about, earned, built, wins, levels })") == 2
+    # And a founding builder's number, first among them (api/_village.js founderOf).
+    assert people.count("achievementsOf({ about, earned, built, wins, levels, founder })") == 2
+    assert people.count("founderOf(person.account)") == 2
     notices = (ROOT / "api/_notifications.js").read_text()
     # Written down before it is counted or listed, so it is told at once.
     assert "const levels = marked(asker);" in notices and 'levels.then(() => call("notification_counts"' in notices

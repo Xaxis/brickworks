@@ -45,6 +45,10 @@
 ##       (i') Build it with a friend in place of Share it (reds10): the card put
 ##       away, Build together open, and against a relay holding the together
 ##       tables (.env read) a session started on the house, its link copied
+##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --village --pictures=DIR
+##       (i'') Put it in the village in place of Share it (village): published
+##       by link to the account, placed, the card saying its plot and the
+##       founder's number, See it in the village opening the page at the house
 ##   godot --path . --resolution 1280x800 --script src/dev/first_build_probe.gd -- --pictures=DIR
 ##
 ## No network: studio_start_probe's FakeShared answers. Its data folder must

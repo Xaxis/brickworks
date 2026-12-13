@@ -1218,7 +1218,7 @@ func cards() -> Array:
 	out.append([_end_title(), _end_words()])
 	# Put it in the village's lines (village): going, and in, a founder or not.
 	out.append([_end_title(), atr("Putting your house in the village…")])
-	out.append([_end_title(), atr("Your house is no. %d in the village, beside everyone else's first house.") % 128
+	out.append([atr("Your house is in the village"), atr("Your house is no. %d in the village, beside everyone else's first house.") % 128
 		+ " " + atr("You are founding builder no. %d.") % 100])
 	# Skip's question, and the line after it.
 	out.append([_title_for(0), atr(ASKED)])
@@ -1650,7 +1650,8 @@ func _follow() -> void:
 	var touch: bool = _touch()
 	var part: String = str(HOUSE[mini(_at, HOUSE.size() - 1)][0])
 	var colour: int = int(HOUSE[mini(_at, HOUSE.size() - 1)][1])
-	var tag: String = _end_title() if ending else (atr("Save") if lesson == "save" else _title_for(_at))
+	var tag: String = (atr("Your house is in the village") if village_state == "in" else _end_title()) if ending \
+		else (atr("Save") if lesson == "save" else _title_for(_at))
 	# Skip's question, the guide going on under it: gone once the step moves
 	# on, Keep going is pressed or its while is out.
 	var asked: bool = not ending and asking()

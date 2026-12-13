@@ -460,9 +460,11 @@ const langOf = (query) => (SITE_LANGS.includes(String(query?.lang || "")) ? Stri
 const DAY = (code) => new Intl.DateTimeFormat(code === "en" ? "en-GB" : code, { day: "numeric", month: "short", timeZone: "UTC" });
 
 /// "Founding builder · no. 7" as a chip. Pure.
-export const founderChipHtml = (no) => (Number.isInteger(no) && no >= 1
-  ? `<span class="pill new founder-chip" title="${escapeHtml(say("One of the first {n} builders to make something public on Brickworks", { n: FOUNDERS }))}">${
-    asText(say("Founding builder · no. {n}", { n: no }))}</span>` : "");
+export function founderChipHtml(no) {
+  if (!Number.isInteger(no) || no < 1) return "";
+  return `<span class="pill new founder-chip" title="${escapeHtml(say("One of the first {n} builders to make something public on Brickworks",
+    { n: FOUNDERS }))}">${asText(say("Founding builder · no. {n}", { n: no }))}</span>`;
+}
 
 /// One house's card on the page. Pure.
 export function houseCardHtml(one, { lit = false, newest = false, at = "", lang = "en" } = {}) {
@@ -615,10 +617,15 @@ ${footer}
 </body>
 </html>`;
   });
+  return sendPage(response, house && !asked ? 404 : 200, html, villageCsp(storeRoot), tests);
+}
+
+/// [html] sent as the page, with its policy and how long it is kept.
+function sendPage(response, status, html, policy, tests) {
   response.setHeader("Content-Type", "text/html; charset=utf-8");
-  response.setHeader("Content-Security-Policy", villageCsp(storeRoot));
+  response.setHeader("Content-Security-Policy", policy);
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : KEPT);
-  return response.status(house && !asked ? 404 : 200).end(html);
+  return response.status(status).end(html);
 }

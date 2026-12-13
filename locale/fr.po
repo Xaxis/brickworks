@@ -22870,8 +22870,8 @@ msgstr "Terminer le premier modèle ici : il est à vous, à faire grandir"
 msgid "A link to your house that anyone can open, with no account"
 msgstr "Un lien vers votre maison que tout le monde peut ouvrir, sans compte"
 
-msgid "Saved as yours. Share it with a link anyone can open, or keep building."
-msgstr "Enregistrée comme la vôtre. Partagez-la avec un lien que tout le monde peut ouvrir, ou continuez à construire."
+msgid "Saved as yours. Put it in the village beside everyone's first house, share it with a link, or keep building."
+msgstr "Enregistrée comme la vôtre. Placez-la au village à côté de la première maison de chacun, partagez-la avec un lien ou continuez à construire."
 
 msgid "See its page"
 msgstr "Voir sa page"
@@ -23841,3 +23841,45 @@ msgstr "Celui-ci pour Studio"
 
 msgid "Your browser is not keeping your latest changes. Brickworks keeps trying."
 msgstr "Votre navigateur ne garde pas vos dernières modifications. Brickworks continue d’essayer."
+
+msgid "Put it in the village"
+msgstr "La placer au village"
+
+msgid "Your house on the next plot of the Brickworks village, with your name on it"
+msgstr "Votre maison sur la prochaine parcelle du village Brickworks, avec votre nom"
+
+msgid "See it in the village"
+msgstr "La voir au village"
+
+msgid "Opens the village's page with your house ringed on its plot"
+msgstr "Ouvre la page du village, votre maison entourée sur sa parcelle"
+
+msgid "Putting your house in the village…"
+msgstr "Votre maison s’installe au village…"
+
+msgid "Your house is no. %d in the village, beside everyone else's first house."
+msgstr "Votre maison est la n° %d du village, à côté de la première maison de chacun."
+
+msgid "You are founding builder no. %d."
+msgstr "Vous êtes bâtisseur fondateur n° %d."
+
+msgid "Sign in to put your house in the Brickworks village"
+msgstr "Connectez-vous pour placer votre maison au village Brickworks"
+
+msgid "It goes on the next plot of one shared village, beside everyone else's first house. Building needs no account."
+msgstr "Elle va sur la prochaine parcelle d’un village partagé, à côté de la première maison de chacun. Construire ne demande aucun compte."
+
+msgid "Brickworks cannot put it in the village just now."
+msgstr "Brickworks ne peut pas la placer au village pour le moment."
+
+msgid "Another model was opened meanwhile: open your house, then press it again."
+msgstr "Un autre modèle a été ouvert entre-temps : ouvrez votre maison, puis appuyez à nouveau."
+
+msgid "It could not be published just now. Press Put it in the village again in a minute."
+msgstr "Elle n’a pas pu être publiée pour le moment. Appuyez de nouveau sur La placer au village dans une minute."
+
+msgid "Brickworks could not put it in the village just now. Press it again in a minute."
+msgstr "Brickworks n’a pas pu la placer au village pour le moment. Appuyez de nouveau dans une minute."
+
+msgid "Your house is in the village"
+msgstr "Votre maison est au village"

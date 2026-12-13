@@ -150,6 +150,21 @@
 	.home-words .note { display: none; }
 }
 .home-words .note { margin-top: var(--s-3); }
+/* The village's row (web/landing.js villageRow): five plots, each the
+   newest houses' picture once the answer comes (an empty plot's outline
+   until then, and after it where fewer have moved in), then a line. The
+   plots keep their size from the first frame, so filling moves nothing. */
+.village-row { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-4); color: var(--ink-soft); font-size: var(--t-small); }
+.village-row p { margin: 0; min-width: 0; }
+.village-strip { display: flex; gap: 6px; flex: none; }
+.village-strip > * { width: 40px; height: 30px; border-radius: var(--r-1); flex: none; overflow: hidden; }
+.village-strip .plot { border: 1px dashed var(--line-strong); }
+.village-strip img { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--picture-ground); }
+@media (width < 600px) {
+	:root:not([data-signed="in"]) .home-hero { grid-template-areas: "title title" "line loop" "acts acts" "village village"; }
+	.village-row { grid-area: village; margin-top: var(--s-3); }
+	.village-strip > :nth-child(n + 4) { display: none; }
+}
 /* What the search finds as it is typed (web/home-find.js): a list under
    the field, over the page, a heading for each kind and a row for each. */
 .find-list {
@@ -278,7 +293,7 @@
 .beta-points h3 { margin: 0 0 var(--s-1); }
 .beta-points p { margin: 0; color: var(--ink-soft); font-size: var(--t-small); }
 </style>
-<script defer src="/es/words.js?v=0023c5d6c6"></script>
+<script defer src="/es/words.js?v=860a8f31f1"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/landing.js" type="module"></script>
 <script src="/live-now.js" type="module"></script>
@@ -366,6 +381,15 @@
 					<a class="cta ghost mine" href="/es/share-model">Subir un archivo de modelo</a>
 				</div>
 				<p class="note">Sin cuenta para empezar y nada que instalar, en un ordenador, una tableta o un móvil. <a href="/es/compare">Cómo se compara con Studio</a></p>
+				<!-- The village (village, 2026-12-13; api/_village.js): every
+				     first build becomes a house in one shared street. Its plots
+				     and words are here from the start, so nothing moves:
+				     web/landing.js puts the newest houses' pictures on the plots
+				     and says how many have moved in, once two have. -->
+				<div class="village-row" id="village-row">
+					<span class="village-strip" data-village-strip aria-hidden="true"><span class="plot"></span><span class="plot"></span><span class="plot"></span><span class="plot"></span><span class="plot"></span></span>
+					<p><span data-village-said>Cada primer modelo se convierte en una casa del pueblo de Brickworks.</span> <a href="/village">Ver el pueblo</a> · <a href="/app?lang=es&amp;tour">Construye la tuya en dos minutos</a></p>
+				</div>
 			</div>
 			<!-- The studio at work (herostudio, 2026-11-26): a loop played in
 			     the real app and taken from its window by

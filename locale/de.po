@@ -22871,8 +22871,8 @@ msgstr "Das erste Modell hier beenden: Es gehört dir, bau daran weiter"
 msgid "A link to your house that anyone can open, with no account"
 msgstr "Ein Link zu deinem Haus, den jeder ohne Konto öffnen kann"
 
-msgid "Saved as yours. Share it with a link anyone can open, or keep building."
-msgstr "Als deins gespeichert. Teile es mit einem Link, den jeder öffnen kann, oder bau weiter."
+msgid "Saved as yours. Put it in the village beside everyone's first house, share it with a link, or keep building."
+msgstr "Als deins gespeichert. Stell es ins Dorf neben das erste Haus aller anderen, teile es mit einem Link oder bau weiter."
 
 msgid "See its page"
 msgstr "Seine Seite ansehen"
@@ -23843,3 +23843,45 @@ msgstr "Dieses für Studio"
 
 msgid "Your browser is not keeping your latest changes. Brickworks keeps trying."
 msgstr "Dein Browser speichert deine letzten Änderungen nicht. Brickworks versucht es weiter."
+
+msgid "Put it in the village"
+msgstr "Ins Dorf stellen"
+
+msgid "Your house on the next plot of the Brickworks village, with your name on it"
+msgstr "Dein Haus auf dem nächsten Grundstück des Brickworks-Dorfs, mit deinem Namen"
+
+msgid "See it in the village"
+msgstr "Im Dorf ansehen"
+
+msgid "Opens the village's page with your house ringed on its plot"
+msgstr "Öffnet die Seite des Dorfs, dein Haus auf seinem Grundstück eingekreist"
+
+msgid "Putting your house in the village…"
+msgstr "Dein Haus kommt ins Dorf…"
+
+msgid "Your house is no. %d in the village, beside everyone else's first house."
+msgstr "Dein Haus ist Nr. %d im Dorf, neben dem ersten Haus aller anderen."
+
+msgid "You are founding builder no. %d."
+msgstr "Du bist Gründungsmitglied Nr. %d."
+
+msgid "Sign in to put your house in the Brickworks village"
+msgstr "Melde dich an, um dein Haus ins Brickworks-Dorf zu stellen"
+
+msgid "It goes on the next plot of one shared village, beside everyone else's first house. Building needs no account."
+msgstr "Es kommt aufs nächste Grundstück eines gemeinsamen Dorfs, neben das erste Haus aller anderen. Zum Bauen brauchst du kein Konto."
+
+msgid "Brickworks cannot put it in the village just now."
+msgstr "Brickworks kann es gerade nicht ins Dorf stellen."
+
+msgid "Another model was opened meanwhile: open your house, then press it again."
+msgstr "Inzwischen wurde ein anderes Modell geöffnet: Öffne dein Haus und drück dann noch einmal."
+
+msgid "It could not be published just now. Press Put it in the village again in a minute."
+msgstr "Es konnte gerade nicht veröffentlicht werden. Drück in einer Minute noch einmal auf Ins Dorf stellen."
+
+msgid "Brickworks could not put it in the village just now. Press it again in a minute."
+msgstr "Brickworks konnte es gerade nicht ins Dorf stellen. Drück in einer Minute noch einmal."
+
+msgid "Your house is in the village"
+msgstr "Dein Haus steht im Dorf"
