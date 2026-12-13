@@ -148,9 +148,23 @@ async function visit({ width, theme = "light", signedIn = false, state = {}, cac
 /// The gallery at [address], drawn: its list and, on the front, its shelves.
 async function gallery(page, address = "/gallery") {
   await page.goto(base + address, { waitUntil: "load", timeout: 60000 });
-  await until(page, () => document.documentElement.dataset.gallery === "ready" && document.documentElement.dataset.shelves);
+  await until(page, () => document.documentElement.dataset.gallery === "ready" && document.documentElement.dataset.shelves
+    && document.documentElement.dataset.rooms === "ready");
   await page.waitForTimeout(300);
 }
+
+/// The tabs [all] as a person should see them: Builds and Lists only once
+/// their list holds somebody's work (gallery.js showShelves; polish2), each
+/// list asked as the page asks it.
+const rooms = (page, all) => page.evaluate(async (all) => {
+  const holds = async (op, key) => {
+    const reply = await fetch(`/api/people?op=${op}&page=1`, { headers: { accept: "application/json" } }).catch(() => null);
+    const body = reply && reply.status === 200 ? await reply.json().catch(() => null) : null;
+    return Array.isArray(body?.[key]) && body[key].length > 0;
+  };
+  const on = { builds: await holds("builds", "photos"), collections: await holds("collections", "collections") };
+  return all.split(",").filter((tab) => !(tab in on) || on[tab]).join(",");
+}, all);
 
 /// What the page shows, read as a person reads it.
 const drawn = (page) => page.evaluate(() => {
@@ -269,8 +283,10 @@ try {
       check(seen.markRows <= 1 && !common.length && seen.lonelyLike === 0,
         `${width} ${theme}: one row of marks at most (${seen.markRows}), none on 90% of the cards (${Object.entries(seen.markShare)
           .map(([mark, share]) => `${mark} ${Math.round(share * 100)}%`).join(", ")}), no card ending in its like alone (${seen.lonelyLike})`);
-      check(seen.tab === "top" && seen.window === "" && seen.tabs.join(",") === "top,new,builds,collections,sets,figs" && seen.pick && !seen.zero,
-        `${width} ${theme}: Top shown over all time, tabs ${seen.tabs.join(" · ")} signed out, this week's pick first (${seen.pick}), no count of 0`);
+      const tabsOut = await rooms(page, "top,new,builds,collections,sets,figs");
+      check(seen.tab === "top" && seen.window === "" && seen.tabs.join(",") === tabsOut && seen.pick && !seen.zero,
+        `${width} ${theme}: Top shown over all time, tabs ${seen.tabs.join(" · ")} signed out (${tabsOut.replace(/,/g, " · ")} `
+        + `by what each list holds), this week's pick first (${seen.pick}), no count of 0`);
       // Today in the gallery (api/_featured.js): a model's card has its like
       // and a set's none; and the why says only what is true: Gatehouse
       // Starter is Tested, listed in May, and nobody did anything with it in
@@ -339,7 +355,8 @@ try {
     const { context, page } = await visit({ width: 390, signedIn: true, state: { likes: new Map() } });
     await gallery(page);
     let seen = await drawn(page);
-    check(seen.tabs.join(",") === "top,new,following,builds,collections,sets,figs", `signed in at 390: the tabs are ${seen.tabs.join(" · ")}`);
+    const tabsIn = await rooms(page, "top,new,following,builds,collections,sets,figs");
+    check(seen.tabs.join(",") === tabsIn, `signed in at 390: the tabs are ${seen.tabs.join(" · ")} (${tabsIn.replace(/,/g, " · ")})`);
     await page.click('#tabs [data-tab="following"]');
     await until(page, () => location.search.includes("following=1") && document.documentElement.dataset.gallery === "ready");
     seen = await drawn(page);
@@ -573,7 +590,8 @@ try {
     await gallery(page);
     const seen = await drawn(page);
     const comments = await page.evaluate(() => document.querySelectorAll('#feed .model .tally[title*="comment"]').length);
-    check(seen.tabs.join(",") === "top,new,builds,collections,sets,figs" && seen.window === null && !seen.made && comments === 0 && seen.ids.length > 0,
+    check(seen.tabs.join(",") === await rooms(page, "top,new,builds,collections,sets,figs") && seen.window === null && !seen.made
+      && comments === 0 && seen.ids.length > 0,
       `before: tabs ${seen.tabs.join(" · ")}, no window, no Made, no comment counts; ${seen.ids.length} cards`);
     await gallery(page, "/gallery?following=1");
     const put = await drawn(page);
