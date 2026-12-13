@@ -2073,6 +2073,24 @@ func _list_through_door() -> void:
 	_credit_listed()
 
 
+## The week's quick build's Enter it (FirstActs.offer_week, Main._enter_week):
+## the copy listed in the gallery with its maker's name, and in the week
+## (the quick build's box ticked), so the panel's one primary, Publish,
+## enters it. Signed out, the account first, as List it in the gallery asks.
+func list_for_entry() -> void:
+	_prompt_in = true
+	if not account.wholly_in():
+		await _door("list")
+		if not account.wholly_in():
+			return
+	if _list.disabled:
+		_follow_prompt()
+		return
+	_list.button_pressed = true
+	_credit_listed()
+	_follow_prompt()
+
+
 ## Listed, it shows who made it too, with the profile's name, unless the
 ## person chose otherwise (_list's press, the door's tick).
 func _credit_listed() -> void:

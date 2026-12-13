@@ -233,6 +233,21 @@ var _see_village: Button
 var village_state: String = ""
 var _village_words: String = ""
 var village_said: Dictionary = {}
+## Once the house is in for an account with no profile name: the card asks
+## one thing, the name on the plot (uxaudit13 #3: every new builder's house
+## said "by a builder" under a page that promised "with your name on it").
+## Saved as the profile's name (Main.save_profile_name), so the plot, the
+## founders' wall and the link's card say it; Skip keeps "a builder".
+## [member name_asked]: asked now; [member plot_name]: the name on the plot
+## ("" none).
+var name_asked: bool = false
+var plot_name: String = ""
+var _name_field: LineEdit
+var _name_save: Button
+var _name_skip: Button
+## Saves [param called] as the profile's name: {ok, name} or {ok: false,
+## why}. Main.save_profile_name; a probe gives its own.
+var name_saver: Callable = Callable()
 ## The Save card's own Save, its primary (uxaudit10 #1).
 var _save: Button
 var _ring: Ring
@@ -737,6 +752,28 @@ func _ready() -> void:
 	_see_village.theme_type_variation = &"PrimaryButton"
 	_see_village.pressed.connect(_see_it)
 	_callout.answers.add_child(_see_village)
+	# The name on the plot, asked once the house is in for an account with
+	# none (naming): the field over the answers, Save name the primary, Skip
+	# quiet beside it.
+	_name_field = LineEdit.new()
+	_name_field.name = "first_build_name"
+	_name_field.placeholder_text = "The name on your plot"
+	_name_field.tooltip_text = "Shown under your house in the village and on your profile"
+	_name_field.max_length = 40
+	_name_field.size_flags_horizontal = Control.SIZE_FILL
+	_name_field.visible = false
+	_name_field.text_submitted.connect(func(_typed: String) -> void: _save_name())
+	_callout.foot.add_child(_name_field)
+	_callout.foot.move_child(_name_field, _callout.answers.get_index())
+	_name_skip = _button("Skip", "Your plot says “a builder”")
+	_name_skip.name = "first_build_name_skip"
+	_name_skip.pressed.connect(_skip_name)
+	_callout.answers.add_child(_name_skip)
+	_name_save = _button("Save name", "Puts this name on your plot, and on your profile")
+	_name_save.name = "first_build_name_save"
+	_name_save.theme_type_variation = &"PrimaryButton"
+	_name_save.pressed.connect(_save_name)
+	_callout.answers.add_child(_name_save)
 	# This week's quick build beside Keep building (oneroom, community1's
 	# item 4): "This week: Tiny workshop · Start", a copy of its template, so
 	# a first model leads to the week everybody builds. Only when the studio
@@ -1025,6 +1062,10 @@ func _answers(mode: String) -> void:
 		_answers_mode = mode
 		_answers_at = Time.get_ticks_msec()
 		_hush_tips()
+		# The name asked: typed straight in at a desk; a finger taps the field
+		# (its keyboard up only when asked for).
+		if mode == "name" and not _touch():
+			_name_field.grab_focus.call_deferred()
 	for button: Button in [_friend, _share, _village]:
 		if button.visible != (mode == "end"):
 			button.visible = mode == "end"
@@ -1035,6 +1076,11 @@ func _answers(mode: String) -> void:
 	var see: bool = mode == "village" and village_state == "in"
 	if _see_village.visible != see:
 		_see_village.visible = see
+	# The name on the plot, asked (naming): the field, Skip and Save name,
+	# Keep building put by meanwhile (the question is one press either way).
+	for named_one: Control in [_name_field, _name_skip, _name_save]:
+		if named_one.visible != (mode == "name"):
+			named_one.visible = mode == "name"
 	var week_shown: bool = mode == "end" and _week_known()
 	if _week.visible != week_shown:
 		_week.visible = week_shown
@@ -1054,7 +1100,8 @@ func _answers(mode: String) -> void:
 ## stood there rests on one as the card comes, and its tooltip stood over the
 ## card's corner the moment the end card came (uxaudit12 #10).
 func _hush_tips() -> void:
-	var foot: Array[Button] = [_friend, _share, _village, _see_village, _keep, _week, _save, _back, _end_guide, _go_on]
+	var foot: Array[Button] = [_friend, _share, _village, _see_village, _keep, _week, _save, _back, _end_guide, _go_on,
+		_name_skip, _name_save]
 	for button: Button in foot:
 		if not button.has_meta(&"tip"):
 			button.set_meta(&"tip", button.tooltip_text)
@@ -1141,22 +1188,106 @@ func _put_in_village() -> void:
 	_village_words = atr("Putting your house in the village…")
 	BwSpinner.busy(_village, true)
 	_follow()
+	# The run it was pressed in: an answer for an earlier run is never this one's.
+	var run: int = began_ms
 	var said: Dictionary = await shell.app.call("village_it")
 	BwSpinner.busy(_village, false)
-	if not is_running():
+	# The card put away meanwhile (Keep building, another model): the answer
+	# is still the person's, said in the bell and the status line with See it
+	# (uxaudit13 #1: it was dropped, and nobody was told "no. N").
+	if not is_running() or began_ms != run:
+		if began_ms == run:
+			village_state = "in" if bool(said.get("ok", false)) else ""
+		_tell_away(said)
 		return
+	# The card's while starts again from the answer: a person who went to
+	# their mail for the code was past it before the house was in.
+	ended_ms = Time.get_ticks_msec()
 	if bool(said.get("ok", false)):
 		village_said = said
 		village_state = "in"
-		var founder: int = int(said.get("founder", 0))
-		_village_words = (atr("Your house is no. %d in the village, beside everyone else's first house.") % int(said["plot"])) \
-			+ ((" " + atr("You are founding builder no. %d.") % founder) if founder > 0 else "")
+		plot_name = str(said.get("by", ""))
+		# No name on the plot yet: the card asks it, once.
+		name_asked = plot_name.is_empty() and name_saver.is_valid()
+		_village_words = _in_words()
 	elif str(said.get("why", "")).is_empty():
 		village_state = ""
 	else:
 		village_state = "failed"
 		_village_words = str(said["why"])
 	_follow()
+
+
+## Where the house is, in the card's words: its plot, whose it is once
+## named, and the founding builder's number.
+func _in_words() -> String:
+	var plot: int = int(village_said.get("plot", 0))
+	var founder: int = int(village_said.get("founder", 0))
+	var where: String = (atr("Your house is no. %d in the village, by %s.") % [plot, plot_name]) if not plot_name.is_empty() \
+		else atr("Your house is no. %d in the village, beside everyone else's first house.") % plot
+	return where + ((" " + atr("You are founding builder no. %d.") % founder) if founder > 0 else "") \
+		+ ((" " + atr("Whose name goes on its plot?")) if name_asked else "")
+
+
+## Save name pressed (or Enter in the field): the name typed saved as the
+## profile's, and the card says the house is theirs by it; refused, the
+## deployment's words why, the field kept to try again.
+func _save_name() -> void:
+	var typed: String = _name_field.text.strip_edges()
+	if not name_asked or not _answers_settled() or _name_save.disabled or not name_saver.is_valid():
+		return
+	if typed.is_empty():
+		_name_field.grab_focus()
+		return
+	_name_save.disabled = true
+	BwSpinner.busy(_name_save, true)
+	var run: int = began_ms
+	var saved: Dictionary = await name_saver.call(typed)
+	BwSpinner.busy(_name_save, false)
+	_name_save.disabled = false
+	if not is_running() or began_ms != run:
+		if bool(saved.get("ok", false)):
+			shell.bar.say(tr("Your plot says %s.") % str(saved["name"]))
+		return
+	ended_ms = Time.get_ticks_msec()
+	if bool(saved.get("ok", false)):
+		name_asked = false
+		plot_name = str(saved.get("name", typed))
+		_village_words = _in_words()
+	else:
+		_village_words = str(saved.get("why", ""))
+	_follow()
+
+
+## Skip on the name's question: the plot keeps "a builder".
+func _skip_name() -> void:
+	if not name_asked or not _answers_settled():
+		return
+	name_asked = false
+	ended_ms = Time.get_ticks_msec()
+	_village_words = _in_words()
+	_follow()
+
+
+## The village's answer after the card was put away: in the bell, with See
+## it, and the status line; or why not, in the status line.
+func _tell_away(said: Dictionary) -> void:
+	if bool(said.get("ok", false)):
+		var plot: int = int(said.get("plot", 0))
+		var founder: int = int(said.get("founder", 0))
+		var page: String = str(said.get("page", ""))
+		if page.is_empty():
+			page = Deployment.api_base() + "/village?house=%d" % plot
+		var words: String = tr("Your house is no. %d in the village.") % plot
+		Notices.post("village_in", words, tr("See it"), _open_page.bind(page),
+			tr("You are founding builder no. %d.") % founder if founder > 0 else "", "share")
+		shell.bar.say(words + " " + tr("See it from the bell."))
+	elif not str(said.get("why", "")).is_empty():
+		shell.bar.say(str(said["why"]))
+
+
+func _open_page(page: String) -> void:
+	Outside.open_link(page)
 
 
 ## See it in the village, once the house is in: the village's page, the
@@ -1369,6 +1500,11 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 		"asking": asked,
 		"ask_left": maxi(ASK_MS - _asked_seen, 0) if asked else 0,
 		"ask_ended": _ask_ended,
+		# Put it in the village: "" before, working, in, failed; the name on
+		# the plot asked now, and the name it has ("" for "a builder").
+		"village": village_state,
+		"name_asked": name_asked and village_state == "in",
+		"plot_name": plot_name,
 		# The turn lesson: the part in hand, {drawn, on_glow, turns_left, box
 		# ({x, y, w, h} on the page)}, {} out of it (uxaudit10 #4).
 		"hand": _hand_on_page(on_page) if drawn else {}}
@@ -1399,6 +1535,11 @@ func cards() -> Array:
 	out.append([_end_title(), atr("Putting your house in the village…")])
 	out.append([atr("Your house is in the village"), atr("Your house is no. %d in the village, beside everyone else's first house.") % 128
 		+ " " + atr("You are founding builder no. %d.") % 100])
+	# The name on the plot asked, and the house said by it once given.
+	out.append([atr("Your house is in the village"), atr("Your house is no. %d in the village, beside everyone else's first house.") % 128
+		+ " " + atr("You are founding builder no. %d.") % 100 + " " + atr("Whose name goes on its plot?")])
+	out.append([atr("Your house is in the village"), atr("Your house is no. %d in the village, by %s.") % [128, "Alexandra Wolkenstein"]
+		+ " " + atr("You are founding builder no. %d.") % 100])
 	# Skip's question, and the line after it.
 	out.append([_title_for(0), atr(ASKED)])
 	out.append(["", atr(ENDED)])
@@ -1409,14 +1550,16 @@ func cards() -> Array:
 ## counter keeps (api/_loop.js counts first_build_share as a share).
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
-	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
+	for pair: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_friend", _friend],
 			["first_build_share", _share], ["first_build_village", _village], ["first_build_see_village", _see_village],
 			["first_build_back", _back], ["first_build_end", _end_guide],
-			["first_build_go_on", _go_on], ["first_build_save", _save], ["first_build_week", _week]]:
-		var button: Button = named[1]
+			["first_build_go_on", _go_on], ["first_build_save", _save], ["first_build_week", _week],
+			["first_build_name", _name_field], ["first_build_name_save", _name_save],
+			["first_build_name_skip", _name_skip]]:
+		var control: Control = pair[1]
 		# Skip stood down where it cannot keep from the glow is not there.
-		if button.is_visible_in_tree() and (button != _skip or _callout.held_up):
-			out[str(named[0])] = button
+		if control.is_visible_in_tree() and (control != _skip or _callout.held_up):
+			out[str(pair[0])] = control
 	return out
 
 
@@ -1434,6 +1577,13 @@ func _room_made() -> void:
 	_at = 0
 	_undo = 0
 	_saved = false
+	# A new house: nothing of an earlier one's village (its answer, if still
+	# on its way, is told in the bell: _put_in_village's run).
+	village_state = ""
+	village_said = {}
+	_village_words = ""
+	name_asked = false
+	plot_name = ""
 	_targets.clear()
 	_standing.clear()
 	_astray = false
@@ -1641,6 +1791,9 @@ func _process(_delta: float) -> void:
 	if _at < HOUSE.size():
 		var breath: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / BREATH_MS * TAU)
 		_glow.set_shader_parameter("glow", lerpf(GLOW_LOW, GLOW_HIGH, breath))
+	elif _at > HOUSE.size() and _end_waits():
+		# Its while held from the start again: it runs from the answer.
+		ended_ms = Time.get_ticks_msec()
 	elif _at > HOUSE.size() and Time.get_ticks_msec() - ended_ms > END_STAYS_MS:
 		stop("done")
 		return
@@ -1648,6 +1801,14 @@ func _process(_delta: float) -> void:
 	if _tick % 4 == 0:
 		_step()
 	_follow()
+
+
+## Whether the end card waits on the person or the village, its while held:
+## the house on its way in (the sign-in, a code from their mail, the age
+## question; uxaudit13 #1: the card went at 45 s, before the house was in),
+## or the name on the plot asked.
+func _end_waits() -> bool:
+	return village_state == "working" or name_asked
 
 
 ## Where the house is now, from the model: the first part not standing where
@@ -1848,7 +2009,8 @@ func _follow() -> void:
 		_tag.text = tag
 	if _words.text != words:
 		_words.text = words
-	_answers("village" if villaging else ("end" if ending else ("ask" if asked else ("save" if lesson == "save" else ""))))
+	_answers(("name" if name_asked and village_state == "in" else "village") if villaging
+		else ("end" if ending else ("ask" if asked else ("save" if lesson == "save" else ""))))
 	if _skip.visible == (ending or asked):
 		_skip.visible = not (ending or asked)
 	# The ghost of the step, in its colour, where it goes.

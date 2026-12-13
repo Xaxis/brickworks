@@ -19,9 +19,13 @@
 //   ... --to-end --village --end-size=390x844:light   the village's real sign-in path (village2), behind a relay
 //                                              started --live-db: on the end card Put it in the village, signed
 //                                              out; the door asks for the account; a throwaway's address and its
-//                                              code typed (the code minted as every flow's, sent nowhere); the card
-//                                              says "no. N"; /village?house=N&tests=1 rings the house (a check's
-//                                              account lives in the test village). The account is erased at the end,
+//                                              code typed (the code minted as every flow's, sent nowhere) after
+//                                              --mail-wait=50 s at the mail, past the end card's own 45 s (the card
+//                                              still up, uxaudit13 #1); the card says "no. N" and asks the name on
+//                                              the plot, typed and saved (#3); /village?house=N&tests=1 rings the
+//                                              house and credits that name (a check's account lives in the test
+//                                              village); the studio opened again, Welcome back leads with the house
+//                                              (#4). The account is erased at the end,
 //                                              with everything of it, as Delete account erases one (api/_erase.js),
 //                                              and nothing of it left is read back, read-only
 //
@@ -382,6 +386,15 @@ async function intoTheVillage(v) {
     await v.press("signin_send");
     const boxes = await v.until(v.controls, (c) => c.signin_code, 120);
     if (!check("village: Email me a code: the form asks for the code", Boolean(boxes))) return;
+    // A person goes to their mail for the code: past the end card's own while (45 s), which went before the house
+    // was in and the village's answer with it (uxaudit13 #1). --mail-wait=0 types it at once.
+    const mailWait = Number(args["mail-wait"] ?? 50);
+    if (mailWait > 0) {
+      await v.page.waitForTimeout(mailWait * 1000);
+      const held = await v.guide();
+      check(`village: ${mailWait} s at the mail, the end card still waits on the house (step ${held.step}, `
+        + `village "${held.village}")`, Number(held.step) > 0 && held.village === "working", JSON.stringify(held));
+    }
     const code = await mintCode(throwaway);
     await v.press("signin_code");
     await v.page.keyboard.type(code, { delay: 30 });
@@ -399,16 +412,29 @@ async function intoTheVillage(v) {
       await v.page.waitForTimeout(1500);
       await v.press("age_go", 10);
     }
-    // In, published and placed: the card's words say the plot, See it in the village beside them; or why not.
-    const said = await v.until(async () => ({ g: await v.guide(), c: await v.controls() }),
-      (s) => (/no\. \d+/.test(s.g.words || "") && s.c.first_build_see_village)
+    // In, published and placed: the card's words say the plot, with the name on the plot asked (a new account has
+    // none: uxaudit13 #3) or See it in the village beside them; or why not.
+    let said = await v.until(async () => ({ g: await v.guide(), c: await v.controls() }),
+      (s) => (/no\. \d+/.test(s.g.words || "") && (s.c.first_build_see_village || s.c.first_build_name))
         || (s.c.first_build_village && !/…/.test(s.g.words || "") && !s.c.signin_email && /village/i.test(s.g.words || "")
           && !/^Saved as yours/.test(s.g.words || "")), 240);
     await v.shot("village_in");
-    const words = String(said?.g?.words || (await v.guide()).words || "");
+    let words = String(said?.g?.words || (await v.guide()).words || "");
     const plot = Number((/no\. (\d+)/.exec(words) || [])[1] || 0);
-    if (!check(`village: signed in, the house is in: the card says "${words}", See it in the village beside it`,
-      plot > 0 && Boolean(said?.c?.first_build_see_village))) return;
+    if (!check(`village: signed in, the house is in: the card says "${words}", and asks the name on the plot`,
+      plot > 0 && Boolean(said?.c?.first_build_name) && Boolean(said?.c?.first_build_name_save))) return;
+    // The name typed and saved, as a person gives it: the card then says the house is theirs by it.
+    const name = `Flow Builder ${1000 + Math.floor(Math.random() * 9000)}`;
+    await v.page.waitForTimeout(1200);
+    await v.press("first_build_name", 10);
+    await v.page.keyboard.type(name, { delay: 20 });
+    await v.press("first_build_name_save", 10);
+    said = await v.until(async () => ({ g: await v.guide(), c: await v.controls() }),
+      (s) => String(s.g.words || "").includes(name) && s.c.first_build_see_village, 60);
+    await v.shot("village_named");
+    words = String(said?.g?.words || (await v.guide()).words || "");
+    if (!check(`village: Save name: the card says "${words}", See it in the village beside it`,
+      words.includes(name) && Boolean(said?.c?.first_build_see_village))) return;
     // The village's page, as See it in the village opens it, in the test village where a check's house lives.
     const page = await v.context.newPage();
     await page.goto(`${site}/village?house=${plot}&tests=1`, { waitUntil: "load", timeout: 120000 });
@@ -426,12 +452,23 @@ async function intoTheVillage(v) {
         for (let k = 0; k < data.length; k += 4) if (data[k] > 230 && data[k + 1] > 180 && data[k + 1] < 230 && data[k + 2] < 70) ring += 1;
       }
       return { src: img?.getAttribute("src") || "", ring, lit: document.querySelector(".house.lit")?.dataset.plot || "",
-        said: document.querySelector(".village-ringed")?.textContent || "" };
+        said: document.querySelector(".village-ringed")?.textContent || "",
+        by: document.querySelector(".house.lit .house-by")?.textContent || "" };
     });
     await page.screenshot({ path: path.join(out, `village_page_${END_W}_house_${plot}.png`), fullPage: false }).catch(() => {});
     check(`village: /village?house=${plot} rings the house: its picture ${seen.src}, ${seen.ring} ring pixels, its card lit `
       + `(${seen.lit}), "${seen.said}"`, seen.ring > 500 && seen.lit === String(plot) && seen.src.includes(`/village/${plot}.png`));
+    check(`village: its card credits the name given, not "a builder": "${seen.by.trim()}"`, seen.by.includes(name));
     await page.close().catch(() => {});
+    // Back another day: the studio opened again, signed in, and Welcome back's What came back leads with their house
+    // (uxaudit13 #4: it said nothing of it).
+    await v.page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    const back = await v.until(v.state, (s) => s.studio_start?.shown && s.studio_start?.asked === "ok", 300);
+    const row = await v.until(v.controls, (c) => c.start_village, 30);
+    await v.shot("village_welcome_back");
+    check(`village: back again, Welcome back leads with the house on plot ${plot} (${back?.studio_start?.village ?? "-"}, `
+      + `its row ${row ? "there" : "not there"})`, Number(back?.studio_start?.village) === plot && Boolean(row?.start_village),
+      JSON.stringify(back?.studio_start || {}).slice(0, 400));
   } catch (trouble) {
     check(`village: the run went on to its end (${String(trouble?.message || trouble).slice(0, 200)})`, false);
   }

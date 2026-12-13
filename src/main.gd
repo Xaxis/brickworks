@@ -4534,9 +4534,11 @@ func village_it() -> Dictionary:
 	var body: Variant = answer.get("body")
 	if int(answer.get("code", 0)) in [200, 201] and body is Dictionary and int((body as Dictionary).get("plot", 0)) > 0:
 		var said: Dictionary = body
+		# The name the plot shows (the profile's), "" for none: a new account
+		# has none, and the card asks it then (FirstBuild, uxaudit13 #3).
 		return {"ok": true, "plot": int(said["plot"]), "page": str(said.get("page", "")),
 			"founder": int(said["founder"]) if said.get("founder") is float or said.get("founder") is int else 0,
-			"again": bool(said.get("again", false))}
+			"again": bool(said.get("again", false)), "by": str(said["by"]) if said.get("by") is String else ""}
 	return {"ok": false, "why": SharedModels.trouble(answer,
 		tr("Brickworks could not put it in the village just now. Press it again in a minute."))}
 
@@ -6810,7 +6812,12 @@ func _maybe_copy() -> void:
 	if _store.model_now() != copy:
 		_bar.say("“%s” was not copied into your models: another model was opened" % name)
 		return
-	var kept: String = _store.unused_name(name if _copy_own else _my_version(name))
+	# A copy of this week's quick build's template is named for the week, in
+	# the person's language ("Kleine Werkstatt, my entry"), never the
+	# template's English name with "meine Version" after it (uxaudit13 #7).
+	var week: Dictionary = {} if _copy_own else _week_of(_copying)
+	var kept: String = _store.unused_name(name if _copy_own else (_my_version(name) if week.is_empty()
+		else tr("%s, my entry") % SharedModels.worded(week, "title")))
 	if not _store.save_as(kept):
 		_bar.say("Could not save “%s” into your models: File › Save as… keeps it" % kept)
 		return
@@ -6875,7 +6882,8 @@ func _send_back_wanted() -> bool:
 ## The copy's first change kept: Send it back in the bar, in the three first
 ## acts' place (or where they were), once a copy.
 func _offer_send_back() -> void:
-	if _first_acts == null or not _send_back_wanted():
+	# The week's quick build's bar stays: its Enter it is the copy's way on.
+	if _first_acts == null or not _send_back_wanted() or not _first_acts.week().is_empty():
 		return
 	_send_back_for = _copy_made
 	_first_acts.offer_back(_copy_of if not _copy_of.is_empty() else _store.title)
@@ -6999,7 +7007,17 @@ func _offer_first_acts(kept: String, person: String) -> void:
 		await get_tree().create_timer(0.25).timeout
 	# Let go once the copy is in this tab's storage, the offer not waiting.
 	_address_once_kept("")
-	if _store.title == kept and _first_acts.offer(kept, person) and _first_acts.is_bar():
+	# A copy of this week's quick build's template: the week's own bar, its
+	# brief and Enter it, every time (uxaudit13 #7), not the remix's acts.
+	var week: Dictionary = _week_of(_store.remixed_from)
+	var shown: bool = false
+	if _store.title == kept:
+		if not week.is_empty():
+			_first_acts.offer_week(week)
+			shown = true
+		else:
+			shown = _first_acts.offer(kept, person)
+	if shown and _first_acts.is_bar():
 		# At a desk it takes the head of the model's column, and the copy was
 		# framed before it did: framed again once it is laid, so the model
 		# stands clear of it (_model_over), never under it.
@@ -7236,6 +7254,10 @@ func _ask_prompt(template: String) -> void:
 	Language.keep_name(SharedModels.worded(prompt, "title"))
 	_prompt_notice.tell(SharedModels.prompt_line(prompt,
 		SharedModels.BRIEF_ON_A_PHONE if _phone != null else -1))
+	# The copy's remix acts up already (the answer came after them): the
+	# week's own bar in their place (uxaudit13 #7).
+	if _first_acts != null and _first_acts.mode() == "acts" and _on_copy():
+		_first_acts.offer_week(prompt)
 
 
 ## The longest brief an address may draft.
@@ -10772,7 +10794,7 @@ func _build_ui() -> void:
 	# (_on_model_edited) and when another model is opened or begun.
 	_first_acts = FirstActs.new()
 	_first_acts.acts = {"recolour": _first_recolour, "add": _first_add, "build": _first_build_it,
-		"back": _send_it_back}
+		"back": _send_it_back, "enter": _enter_week}
 	_first_acts.sends_back.connect(_share_steps_down)
 	if _frame != null and _phone == null:
 		# At a desk, a bar of the frame at the head of the model's column,
@@ -15647,6 +15669,32 @@ func start_week(template: String) -> void:
 	_start_copy(template)
 
 
+## This week's quick build whose template is [param template] ({} for none):
+## as the studio was told it for the copy (ModelStore.prompt_now, from
+## ?op=prompt_of), else as the first screen was (week_now), the template
+## named in its Start (/app?copy=<template>).
+func _week_of(template: String) -> Dictionary:
+	if not SharedModels.is_id(template):
+		return {}
+	if _store.remixed_from == template and not _store.prompt_now().is_empty():
+		return _store.prompt_now()
+	var week: Dictionary = week_now()
+	var start: String = str(week.get("start", "")) if week.get("start") is String else ""
+	return week if start.get_slice("copy=", 1).get_slice("&", 0) == template else {}
+
+
+## The week's bar's Enter it: Share opened on the copy with it listed in the
+## gallery (an entry is a model in the gallery with its maker's name), so
+## its one primary, Publish, enters it (SharePanel.list_for_entry; the
+## account asked for first where there is none).
+func _enter_week() -> void:
+	if not _viewing.is_empty() or not _built:
+		return
+	if not _share_panel.visible:
+		_share_panel.open()
+	_share_panel.call("list_for_entry")
+
+
 ## The first build's end, Build it with a friend (reds10): a Build together
 ## session started on the house and its invite link copied, in one press;
 ## the account asked for in place first where there is none (the session's
@@ -15839,12 +15887,26 @@ func _together_name_done() -> void:
 		ShellPrefs.put("together_name_asked", asked)
 
 
-## [param called] saved as the profile's name. A profile needs a handle too:
-## made from the name itself (letters and digits, a number after it), a
-## taken one tried again with another number. What the deployment refuses of
-## the name is said under the field.
+## [param called] saved as the profile's name (Build together's question).
+## What the deployment refuses of the name is said under the field.
 func _save_together_name(called: String) -> void:
-	var token: String = await _account.access_token()
+	var saved: Dictionary = await save_profile_name(called)
+	if bool(saved.get("ok", false)):
+		_together_name_done()
+		_bar.say(tr("The others see you as %s.") % str(saved["name"]))
+		return
+	if _together_dialog != null:
+		_together_dialog.call("name_refused", str(saved["why"]))
+
+
+## [param called] saved as the signed-in account's profile name, for one with
+## no profile yet (Build together's question, the village's "The name on
+## your plot"): {ok, name} or {ok: false, why}. A profile needs a handle too:
+## made from the name itself (letters and digits, a number after it), a
+## taken one tried again with another number. [param why] is the
+## deployment's own words where it refused the name.
+func save_profile_name(called: String) -> Dictionary:
+	var token: String = await _account.access_token() if _account != null else ""
 	var trouble: String = tr("Could not save just now. Try again in a minute.")
 	for attempt: int in 5:
 		if token.is_empty():
@@ -15858,19 +15920,16 @@ func _save_together_name(called: String) -> void:
 			if status > 0 else null
 		var error: String = str((said as Dictionary).get("error", "")) if said is Dictionary else ""
 		if status == 200:
-			_together_name_done()
-			_bar.say(tr("The others see you as %s.") % str((said as Dictionary).get("name", called)))
 			if _account_panel != null:
 				_account_panel.ask_feed(true)
-			return
+			return {"ok": true, "name": str((said as Dictionary).get("name", called)) if said is Dictionary else called}
 		# The handle made from it taken (or not to be had): another number.
 		if status == 409:
 			continue
 		if status in [400, 422] and not error.is_empty():
 			trouble = error.left(1).to_upper() + error.substr(1) + ("" if error.ends_with(".") else ".")
 		break
-	if _together_dialog != null:
-		_together_dialog.call("name_refused", trouble)
+	return {"ok": false, "why": trouble}
 
 
 ## A handle for [param called]: its letters and digits, a hyphen for the rest,

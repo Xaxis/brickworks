@@ -366,8 +366,12 @@ export async function villagePlace(request, response, { origin, claims, getFile 
     throw trouble;
   }
   const plot = n(placed?.plot);
-  const founder = await claimFounder(account, "house", isTestAccount(claims));
-  return response.status(placed?.again ? 200 : 201).json({ plot, again: placed?.again === true, founder,
+  // The name the plot shows (the profile's): null for a new account with no
+  // profile, whose studio then asks it (uxaudit13 #3: "by a builder").
+  const [founder, person] = await Promise.all([claimFounder(account, "house", isTestAccount(claims)),
+    db(`people?account=eq.${account}&select=name`).catch(() => [])]);
+  const by = String(person?.[0]?.name || "").trim() || null;
+  return response.status(placed?.again ? 200 : 201).json({ plot, again: placed?.again === true, founder, by,
     page: `${origin}/village?house=${plot}${isTestAccount(claims) ? "&tests=1" : ""}` });
 }
 

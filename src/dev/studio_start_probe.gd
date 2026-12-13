@@ -66,10 +66,13 @@ class FakeShared extends SharedModels:
 		return {"code": 200, "body": {"id": id, "name": "Gallery Tower", "author": "Probe Maker",
 			"licence": "CC-BY-4.0", "parts": 6, "model": model_text, "version": 1}}
 
-	# Read at the edge as SharedModels.prompt_of reads it: no prompt, {}.
-	func prompt_of(_template: String) -> Dictionary:
+	# Read at the edge as SharedModels.prompt_of reads it: no prompt, {}; or
+	# [member prompt_answer] for its template (--village's week).
+	var prompt_answer: Dictionary = {}
+
+	func prompt_of(template: String) -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
-		return {}
+		return prompt_answer.duplicate(true) if str(prompt_answer.get("template", "")) == template else {}
 
 	# Share with no account (uxfixW): [member unlisted_answer] where a probe
 	# gives one, else what a deployment without its SQL says (503), and the
@@ -101,14 +104,24 @@ func _initialize() -> void:
 
 func _run() -> void:
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	var village: bool = false
 	for given: String in OS.get_cmdline_user_args():
 		if given.begins_with("--pictures="):
 			_pictures = given.substr("--pictures=".length())
+		elif given == "--village":
+			village = true
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	_save_models()
 	var fake := _fake()
+	if village:
+		# Their house on plot 7, founding builder no. 3, two houses since
+		# (api/_notifications.js studioStart's village); and the week's
+		# template answered as a prompt's (api/_prompts.js prompt_of).
+		fake.start["village"] = {"plot": 7, "founder": 3, "neighbours": 2, "page": "/village?house=7"}
+		fake.prompt_answer = (fake.start["prompt"] as Dictionary).duplicate(true)
+		fake.prompt_answer["template"] = "Pr0beTemp1"
 	_main = load("res://src/main.tscn").instantiate()
 	_main.set("_shared", fake)
 	_main.set("start_for_probe", true)
@@ -149,7 +162,12 @@ func _run() -> void:
 		await process_frame
 	drawn_ms = Time.get_ticks_msec() - drawn_ms
 	await _a_while(30)
-	await _picture("studio_start_%d.png" % int(root.get_visible_rect().size.x))
+	await _picture("studio_start_%d%s.png" % [int(root.get_visible_rect().size.x), "_village" if village else ""])
+	if village:
+		await _the_village(start)
+		await _the_week(start)
+		_finish()
+		return
 	await _the_list(start, signed_ms)
 	_the_faces(start, drawn_ms)
 	await _the_pin(start, fake)
@@ -400,6 +418,90 @@ func _a_copy(start: Control, fake: FakeShared) -> void:
 			break
 	_check(not start.visible and store.remixed_from == GALLERY % 0 and store.title.begins_with("Gallery Tower"),
 		"(d) a gallery model pressed opens as their own copy: “%s”, from %s" % [store.title, store.remixed_from])
+
+
+## (v) --village: What came back leads with their house in the village
+## (uxaudit13 #4): "Your house is no. 7 in the village", the founding mark,
+## the builders who moved in since and See the street; pressed, the village's
+## page at their house.
+func _the_village(start: Control) -> void:
+	var state: Dictionary = start.call("page_state")
+	var rows: Array = (start.get("_came_list") as Node).get_children()
+	var row: Control = (start.call("controls_by_name") as Dictionary).get("start_village")
+	var words: PackedStringArray = PackedStringArray()
+	if row != null:
+		for label: Node in row.find_children("*", "Label", true, false):
+			words.append((label as Label).text)
+	var said: String = " | ".join(words)
+	_check(int(state.get("village", 0)) == 7 and row != null and not rows.is_empty() and rows[0] == row
+		and said.contains("no. 7") and said.contains("Founding builder no. 3") and said.contains("2 builders have moved in since")
+		and said.contains("See the street") and int(state["came"]) == 3,
+		"(v) What came back leads with their house: \"%s\", then the 3 that came back" % said)
+	if row == null:
+		return
+	await _into_sight(row)
+	Outside.opened.clear()
+	_press_now(row)
+	await _a_while(5)
+	_check(Outside.opened.any(func(one: String) -> bool: return one.ends_with("/village?house=7")),
+		"(v) pressed, the village's page at their house (%s)" % [Outside.opened])
+
+
+## (w) --village: the week's Start from its template opens a copy named for
+## the week with the week's own bar: its brief, the day to publish by and
+## Enter it, the one primary (uxaudit13 #7); Enter it opens Share with the
+## copy listed in the gallery and the quick build's box ticked.
+func _the_week(start: Control) -> void:
+	if not start.visible:
+		start.call("open", (_main.get("_store") as ModelStore).list_saved())
+		await _a_while(30)
+	var go: Control = (start.call("controls_by_name") as Dictionary).get("start_prompt")
+	if go == null:
+		_check(false, "(w) Start from its template to press")
+		return
+	await _into_sight(go)
+	_press_now(go)
+	var store: ModelStore = _main.get("_store")
+	var acts: FirstActs = _main.get("_first_acts")
+	for _n: int in 900:
+		await process_frame
+		if store.remixed_from == "Pr0beTemp1" and store.awaited.is_empty() and acts.visible:
+			break
+	await _a_while(20)
+	await _settle()
+	var bar: Dictionary = acts.page_state()
+	var named: Dictionary = acts.controls_by_name()
+	var enter: Button = named.get("first_enter") as Button
+	var words: String = str(bar.get("words", ""))
+	# The words drawn, not only set: in sight, a line tall and most of the
+	# bar wide (the first try of this bar set them and drew nothing).
+	var label: Label = acts.get("_words") as Label
+	var drawn: Rect2 = label.get_global_rect() if label != null and label.is_visible_in_tree() else Rect2()
+	_check(store.title.begins_with("Tiny Lighthouse, my entry") and store.remixed_from == "Pr0beTemp1",
+		"(w) Start opens the template's copy named for the week: “%s”" % store.title)
+	_check(str(bar.get("week", "")) == "Tiny Lighthouse" and acts.is_visible_in_tree() and words.contains("Tiny Lighthouse")
+		and words.contains("29 November") and words.contains("no taller than 12 bricks") and enter != null
+		and enter.is_visible_in_tree() and not named.has("first_recolour")
+		and drawn.size.y >= 12.0 and drawn.size.x >= minf(300.0, acts.size.x * 0.4),
+		"(w) the week's own bar: its title, the day and the brief drawn (%s), with Enter it, not the remix's acts: \"%s\""
+		% [drawn, words])
+	await _picture("studio_start_week_%d.png" % int(root.get_visible_rect().size.x))
+	if enter == null:
+		return
+	var panel: Control = _main.get("_share_panel")
+	_press_now(enter)
+	for _n: int in 120:
+		await process_frame
+		if panel.visible:
+			break
+	await _a_while(20)
+	var listed: CheckBox = panel.get("_list") as CheckBox
+	var box: CheckBox = panel.get("_prompt_box") as CheckBox
+	_check(panel.visible and listed != null and listed.button_pressed and box != null and box.is_visible_in_tree()
+		and box.button_pressed and not box.disabled and not acts.visible,
+		"(w) Enter it opens Share with the copy listed in the gallery and the quick build's box ticked (listed %s, box %s)"
+		% [listed.button_pressed if listed != null else "-", box.button_pressed if box != null else "-"])
+	await _picture("studio_start_week_share_%d.png" % int(root.get_visible_rect().size.x))
 
 
 # -- helpers ------------------------------------------------------------------------

@@ -28,6 +28,7 @@ extends Control
 ## phone's sheet.
 const WIDEST := 960.0
 const NARROW := 700.0
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 ## How many of each it shows.
 const CONTINUE_MOST := 4
 const CAME_MOST := 5
@@ -910,8 +911,16 @@ func _fill_came() -> void:
 		return
 	links = []
 	var came: Array = answer.get("came", []) if answer.get("came") is Array else []
+	var house: Dictionary = answer.get("village") if answer.get("village") is Dictionary else {}
 	BwSkeleton.hold(_came_list, from_skeleton and not came.is_empty())
 	_clear(_came_list)
+	# Their house in the village leads (uxaudit13 #4: the return said nothing
+	# of it, and with the end card gone they were never told at all).
+	if int(house.get("plot", 0)) > 0:
+		var lead: Button = _village_row(house)
+		_came_list.add_child(lead)
+		if from_skeleton:
+			BwSkeleton.reveal(lead)
 	if came.is_empty():
 		if asked == "asking" or asked.is_empty():
 			# As many rows as came back last time, each a row's own size.
@@ -939,6 +948,46 @@ func _fill_came() -> void:
 		n += 1
 	_keep_seen("came", n)
 	_counted()
+
+
+## Their house in the village (api/_notifications.js studioStart's village:
+## {plot, founder, neighbours, page}), at the head of What came back: "Your
+## house is no. N in the village", the founding mark and the builders who
+## moved in after them under it; pressed, the street with their house
+## ringed (See the street).
+func _village_row(house: Dictionary) -> Button:
+	var lead := TextureRect.new()
+	lead.texture = StudioLook.icon("roof", roundf(FACE * text_k * 0.7), self)
+	lead.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	lead.custom_minimum_size = Vector2.ONE * roundf(FACE * text_k)
+	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var made: Array = _row_of("StartVillage", lead)
+	var row: Button = made[0]
+	var words: VBoxContainer = made[1]
+	var head := _label(tr("Your house is no. %d in the village") % int(house["plot"]), 13)
+	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(head)
+	var facts := PackedStringArray()
+	var founder: int = int(house.get("founder", 0)) if house.get("founder") is float or house.get("founder") is int else 0
+	if founder > 0:
+		facts.append(tr("Founding builder no. %d") % founder)
+	var neighbours: int = int(house.get("neighbours", 0)) if house.get("neighbours") is float \
+		or house.get("neighbours") is int else 0
+	if neighbours > 0:
+		facts.append(tr("One builder has moved in since") if neighbours == 1
+			else tr("%d builders have moved in since") % neighbours)
+	facts.append(tr("See the street"))
+	var meta := _label(" · ".join(facts), 11, &"StatusText")
+	meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(meta)
+	row.tooltip_text = "Opens the village's page with your house ringed on its plot"
+	var page: String = str(house.get("page", "")) if house.get("page") is String else ""
+	if page.is_empty():
+		page = "/village?house=%d" % int(house["plot"])
+	row.pressed.connect(func() -> void:
+		Outside.open_link(page if page.begins_with("http") else Deployment.api_base() + page))
+	_name("start_village", row)
+	return row
 
 
 ## A came-back row's skeleton: the row's own frame and height, the face's
@@ -1516,7 +1565,10 @@ func page_state() -> Dictionary:
 				"comment": int(item.get("comment", 0)) if item.get("comment") is float or item.get("comment") is int else 0,
 				"model": str(item.get("model", ""))})
 	var prompt: Variant = answer.get("prompt")
+	var house: Variant = answer.get("village")
 	return {"shown": visible, "title": _title.text if _title != null else "",
+		# Their house in the village, at What came back's head: its plot (0 none).
+		"village": int((house as Dictionary).get("plot", 0)) if house is Dictionary else 0,
 		"continue": models.size(), "came": mini(came.size(), CAME_MOST), "pins": pins,
 		"prompt": SharedModels.worded(prompt as Dictionary, "title") if prompt is Dictionary else "",
 		"found": found.size(), "found_for": found_for,
