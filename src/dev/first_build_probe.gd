@@ -45,6 +45,10 @@
 ##       (i') Build it with a friend in place of Share it (reds10): the card put
 ##       away, Build together open, and against a relay holding the together
 ##       tables (.env read) a session started on the house, its link copied
+##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --village --pictures=DIR
+##       (i'') Put it in the village in place of Share it (village): published
+##       by link to the account, placed, the card saying its plot and the
+##       founder's number, See it in the village opening the page at the house
 ##   godot --path . --resolution 1280x800 --script src/dev/first_build_probe.gd -- --pictures=DIR
 ##
 ## No network: studio_start_probe's FakeShared answers. Its data folder must
@@ -63,6 +67,8 @@ var _tag: String = ""
 ## --together-api=URL: against that relay, signed in for real.
 var _friend: bool = false
 var _together_api: String = ""
+## --village: the end's Put it in the village pressed, not Share it (village).
+var _village: bool = false
 
 
 func _run() -> void:
@@ -84,6 +90,8 @@ func _run() -> void:
 			skip = true
 		elif given == "--friend":
 			_friend = true
+		elif given == "--village":
+			_village = true
 		elif given.begins_with("--together-api="):
 			_together_api = given.substr("--together-api=".length())
 	await process_frame
@@ -500,7 +508,54 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	if _friend:
 		await _friend_the_house(guide, seen.size() + 4)
 		return
+	if _village:
+		await _village_the_house(guide, seen.size() + 4)
+		return
 	await _share_the_house(guide, store, seen.size() + 4)
+
+
+## (i'') --village (village, 12-13): Put it in the village pressed at the end,
+## signed in: the house published by link to the account, the panel left
+## closed, and placed (api/_village.js village_place, a fake's answer here);
+## the card stays up saying its plot and the founding builder's number, with
+## See it in the village, which opens the village's page at the house.
+func _village_the_house(guide: FirstBuild, shot: int) -> void:
+	var village: Button = guide.controls_by_name().get("first_build_village")
+	_check(village != null and village.theme_type_variation == &"PrimaryButton",
+		"(i'') Put it in the village on the end card, its one primary")
+	if village == null:
+		return
+	await _three_answers(guide)
+	var placing := Publishing.new()
+	var panel: Control = _main.get("_share_panel")
+	panel.set("shared", placing)
+	_main.set("_shared", placing)
+	Outside.opened.clear()
+	await _press_now(village)
+	for _n: int in 900:
+		await process_frame
+		if guide.village_state in ["in", "failed"]:
+			break
+	await _a_while(10)
+	await _settle()
+	var words: String = str(guide.said().get("words", ""))
+	var sent: Dictionary = placing.published[0] if not placing.published.is_empty() else {}
+	_check(placing.published.size() == 1 and not bool(sent.get("listed", true)) and not panel.visible,
+		"...the house published by link to the account, the panel left closed (%d sent, listed %s)"
+		% [placing.published.size(), sent.get("listed", "-")])
+	_check(placing.placed == [LINK_ID], "...and placed in the village as the account's house (%s)" % [placing.placed])
+	var see: Button = guide.controls_by_name().get("first_build_see_village")
+	_check(guide.village_state == "in" and guide.is_running() and words.contains("no. 7") and words.contains("no. 3")
+		and see != null and see.is_visible_in_tree(),
+		"...the card says where it is and the founder's number, with See it in the village: \"%s\" (%s)"
+		% [words, guide.village_state])
+	await _picture("%s_%02d_village.png" % [_tag, shot])
+	if see != null:
+		await _a_while(int(FirstBuild.ANSWERS_SETTLE_MS / 16.0) + 4)
+		await _press_now(see)
+		await _a_while(4)
+	_check(Outside.opened.any(func(one: String) -> bool: return one.ends_with("/village?house=7")),
+		"...See it in the village opens the village's page at the house (%s)" % [Outside.opened])
 
 
 ## Build it with a friend beside Share it (reds10), the end's three answers
@@ -511,7 +566,7 @@ func _three_answers(guide: FirstBuild) -> void:
 	var friend: Button = named.get("first_build_friend")
 	var card: Control = (guide.get("_callout") as Control).find_child("first_build_card", true, false) as Control
 	var outside: Array[String] = []
-	for button: Variant in [named.get("first_build_keep"), friend, share]:
+	for button: Variant in [named.get("first_build_keep"), friend, share, named.get("first_build_village")]:
 		if not button is Button or card == null:
 			continue
 		var one: Button = button
@@ -664,10 +719,14 @@ func _share_the_house(guide: FirstBuild, store: ModelStore, shot: int) -> void:
 	var named: Dictionary = guide.controls_by_name()
 	var share: Button = named.get("first_build_share")
 	var keep: Button = named.get("first_build_keep")
+	var village: Button = named.get("first_build_village")
 	var words: String = str(guide.said().get("words", ""))
-	_check(share != null and keep != null and share.theme_type_variation == &"PrimaryButton"
-		and not named.has("first_build_skip") and words.contains("link"),
-		"(i) the end card offers Share it (the one primary) beside Keep building: \"%s\"" % words)
+	# Put it in the village the one primary since the village (12-13), Share
+	# it beside it.
+	_check(share != null and keep != null and village != null and village.theme_type_variation == &"PrimaryButton"
+		and share.theme_type_variation != &"PrimaryButton" and not named.has("first_build_skip")
+		and words.contains("link") and words.contains("village"),
+		"(i) the end card offers Put it in the village (the one primary), Share it and Keep building: \"%s\"" % words)
 	await _three_answers(guide)
 	_check(not Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "share_offer"),
 		"...and the first save's offer in the bell waited, the card offering it in place")
@@ -765,12 +824,20 @@ const LINK_ID := "Fb1rstH0us"
 
 class Publishing extends FakeShared:
 	var published: Array = []
+	var placed: Array = []
 
 	func publish(_token: String, body: Dictionary) -> Dictionary:
 		published.append(body)
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		return {"code": 201, "body": {"id": LINK_ID, "url": "https://brickworks.diy/m/" + LINK_ID,
 			"parts": FirstBuild.HOUSE.size(), "version": 1, "listed": false}}
+
+	# The village's answer as api/_village.js gives it: plot 7, founder 3.
+	func village_place(_token: String, model: String) -> Dictionary:
+		placed.append(model)
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		return {"code": 201, "body": {"plot": 7, "again": false, "founder": 3,
+			"page": "https://brickworks.diy/village?house=7"}}
 
 
 ## One instruction at a time: while the card says the step, the status line

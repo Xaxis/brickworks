@@ -217,8 +217,11 @@ export function drawFlatLay(parts, palette = {}, { width = WIDTH, height = HEIGH
 /// entries and a prompt's stack, api/_prompts.js): [placed] each part's
 /// {mesh: ArrayBuffer of its .lbm, hex, m: its LDraw matrix}
 /// (api/_parts.js placedOf), fitted to the picture with room round it.
-/// {width, height, data} as RGBA.
-export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT } = {}) {
+/// {width, height, data} as RGBA. With [mark] (a box in LDraw's own frame,
+/// {x0, x1, y0, y1, z0, z1}), also marked: where that box falls on the
+/// picture, {x0, x1, y0, y1} in its pixels (the village rings a house so,
+/// api/_village.js).
+export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT, mark = null } = {}) {
   const into = canvas(width, height);
   // Each part in the app's frame (+Y up: LDraw's y and z turned over, as
   // the 3D view's placeOf turns them), its geometry read once a mesh.
@@ -261,6 +264,22 @@ export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT
   const scale = Math.min(into.W * 0.86 / Math.max(x1 - x0, 1e-3), into.H * 0.86 / Math.max(y1 - y0, 1e-3));
   const cx = into.W / 2 - ((x0 + x1) / 2) * scale;
   const cy = into.H / 2 + ((y0 + y1) / 2) * scale;
+  let marked = null;
+  if (mark) {
+    let [a0, a1, b0, b1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const lx of [mark.x0, mark.x1]) {
+      for (const ly of [mark.y0, mark.y1]) {
+        for (const lz of [mark.z0, mark.z1]) {
+          // In the app's frame, as each part is: LDraw's y and z turned over.
+          const w = [lx, -ly, -lz];
+          const sx = cx + (w[0] * RIGHT[0] + w[1] * RIGHT[1] + w[2] * RIGHT[2]) * scale;
+          const sy = cy - (w[0] * UP[0] + w[1] * UP[1] + w[2] * UP[2]) * scale;
+          a0 = Math.min(a0, sx); a1 = Math.max(a1, sx); b0 = Math.min(b0, sy); b1 = Math.max(b1, sy);
+        }
+      }
+    }
+    marked = { x0: a0 / OVER, x1: a1 / OVER, y0: b0 / OVER, y1: b1 / OVER };
+  }
   parts.forEach((part, which) => {
     const own = rgbOf(part.hex);
     for (const surface of part.geometry.surfaces) {
@@ -285,7 +304,8 @@ export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT
     }
   });
   // A step back of 6 LDU or more is a line, as on a lone part.
-  return finish(into, 6);
+  const picture = finish(into, 6);
+  return marked ? { ...picture, marked } : picture;
 }
 
 /// [picture] ({width, height, data} as RGBA) as a PNG's bytes: what a

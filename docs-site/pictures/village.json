@@ -1,0 +1,62 @@
+{
+ "shots": [
+  {
+   "id": "village",
+   "source": "site",
+   "route": "/village",
+   "viewport": [
+    1280,
+    1000
+   ],
+   "themes": [
+    "dark",
+    "light"
+   ],
+   "store": true,
+   "db": {
+    "rest/v1/village_houses": [
+     {"plot": 1, "model": "DocsVill01", "account": "d0c50000-0000-4000-8000-000000000001", "placed_at": "2026-12-08T10:00:00Z", "hidden_by": null},
+     {"plot": 2, "model": "DocsVill02", "account": "d0c50000-0000-4000-8000-000000000002", "placed_at": "2026-12-09T15:30:00Z", "hidden_by": null},
+     {"plot": 3, "model": "DocsVill03", "account": "d0c50000-0000-4000-8000-000000000003", "placed_at": "2026-12-10T09:10:00Z", "hidden_by": null},
+     {"plot": 4, "model": "DocsVill04", "account": "d0c50000-0000-4000-8000-000000000004", "placed_at": "2026-12-11T18:45:00Z", "hidden_by": null},
+     {"plot": 5, "model": "DocsVill05", "account": "d0c50000-0000-4000-8000-000000000005", "placed_at": "2026-12-12T08:20:00Z", "hidden_by": null}
+    ],
+    "rest/v1/shared_models": [
+     {"id": "DocsVill01", "name": "My first house", "has_thumb": false, "has_image": false, "updated_at": "2026-12-08T10:00:00Z"},
+     {"id": "DocsVill02", "name": "My first house", "has_thumb": false, "has_image": false, "updated_at": "2026-12-09T15:30:00Z"},
+     {"id": "DocsVill03", "name": "My first house", "has_thumb": false, "has_image": false, "updated_at": "2026-12-10T09:10:00Z"},
+     {"id": "DocsVill04", "name": "My first house", "has_thumb": false, "has_image": false, "updated_at": "2026-12-11T18:45:00Z"},
+     {"id": "DocsVill05", "name": "My first house", "has_thumb": false, "has_image": false, "updated_at": "2026-12-12T08:20:00Z"}
+    ],
+    "rest/v1/people": [
+     {"account": "d0c50000-0000-4000-8000-000000000001", "handle": "sam-builds", "name": "Sam Okafor"},
+     {"account": "d0c50000-0000-4000-8000-000000000002", "handle": "jo-bricks", "name": "Jo Lindqvist"},
+     {"account": "d0c50000-0000-4000-8000-000000000004", "handle": "mika-mocs", "name": "Mika Tanaka"},
+     {"account": "d0c50000-0000-4000-8000-000000000005", "handle": "priya-plays", "name": "Priya Raman"}
+    ],
+    "rest/v1/founders": [
+     {"account": "d0c50000-0000-4000-8000-000000000001", "no": 1},
+     {"account": "d0c50000-0000-4000-8000-000000000002", "no": 2},
+     {"account": "d0c50000-0000-4000-8000-000000000003", "no": 3}
+    ],
+    "rest/v1/barred_accounts": [],
+    "storage/v1/object/shared-models/DocsVill01.mpd": {"file": "docs-site/pictures/files/village-house-red.ldr"},
+    "storage/v1/object/shared-models/DocsVill02.mpd": {"file": "docs-site/pictures/files/village-house-blue.ldr"},
+    "storage/v1/object/shared-models/DocsVill03.mpd": {"file": "docs-site/pictures/files/village-house-yellow.ldr"},
+    "storage/v1/object/shared-models/DocsVill04.mpd": {"file": "docs-site/pictures/files/village-house-green.ldr"},
+    "storage/v1/object/shared-models/DocsVill05.mpd": {"file": "docs-site/pictures/files/village-house-orange.ldr"}
+   },
+   "wait": ".village-view img",
+   "steps": [
+    {"pause": 1500}
+   ],
+   "crop": [
+    ".village-head",
+    ".village-view"
+   ],
+   "pad": 12,
+   "alt": "The village's page: The Brickworks village, how many builders have moved in, Build your house, and the village's picture: the houses on their green plots along a grey road.",
+   "caption": "brickworks.diy/village."
+  }
+ ]
+}

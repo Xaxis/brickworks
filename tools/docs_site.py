@@ -1564,8 +1564,8 @@ def is_internal(feature: dict, rules: list[tuple[str, str]]) -> bool:
 
 def routes() -> set[str]:
     """The site's own addresses a docs page may link to, besides its pages."""
-    # /collections and /talk the server makes (tools/deploy.sh), no file in web/.
-    found = {"/", "/app", "/docs", "/collections", "/talk", "/sitemap.xml", "/changelog"}
+    # /collections, /talk and /village the server makes (tools/deploy.sh), no file in web/.
+    found = {"/", "/app", "/docs", "/collections", "/talk", "/village", "/sitemap.xml", "/changelog"}
     for page in WEB.glob("*.html"):
         if not page.name.startswith("_") and page.stem not in ("index", "404", "authorize"):
             found.add(f"/{page.stem}")

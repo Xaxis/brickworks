@@ -1,0 +1,198 @@
+// The Brickworks village in a browser (village, 2026-12-13; api/_village.js,
+// community1's COMMUNITY.txt items 1 and 5).
+//
+//   node tools/web/village_flow.mjs [--root=DIR] [--out=DIR]
+//
+// On the stand-in (design_stand_in.mjs useVillage), served from --root's web/
+// and api/: five first houses on their plots, four by people with profiles
+// and one by somebody with none, three of them founding builders.
+//
+//   1. /village at 1280 and 390: the village's picture drawn from the houses'
+//      own parts, every house credited (one "a builder"'s), founding builders'
+//      chips and wall, Build your house to the guide;
+//   2. /village?house=2: house no. 2 ringed in the picture (its yellow ring
+//      counted in the picture's pixels, none in the plain one), its card lit;
+//   3. the link fetched as Discordbot: og:image is /village/2.png, which
+//      answers a PNG, the ringed one;
+//   4. Report on house no. 4: sent, and the village shows four, without it;
+//   5. the home's first screen: the village row says how many have a house
+//      and shows their pictures, at 1280 and 390; the feed has a moved-in post;
+//   6. /de/village is in German.
+//
+// Pictures of each in --out. No page error. Exits 1 on any failure.
+import { launch } from "./browser.mjs";
+import * as stand from "./design_stand_in.mjs";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const args = Object.fromEntries(process.argv.slice(2).map((a) => {
+  const [k, ...rest] = a.replace(/^--/, "").split("=");
+  return [k, rest.join("=") || true];
+}));
+const root = path.resolve(String(args.root || path.join(path.dirname(fileURLToPath(import.meta.url)), "../..")));
+const out = path.resolve(String(args.out || "shots/village"));
+mkdirSync(out, { recursive: true });
+let failed = 0;
+const check = (ok, what) => {
+  console.log(`${ok ? "ok  " : "FAIL"}  ${what}`);
+  if (!ok) failed++;
+};
+const errors = [];
+stand.useVillage();
+
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const DESK = { viewport: { width: 1280, height: 800 } };
+
+const browser = await launch({ signedOut: true });
+try {
+  const pageOf = async (options) => {
+    const made = await browser.newContext({ serviceWorkers: "block", ...options });
+    await stand.serveSite(made, { web: path.join(root, "web"), api: path.join(root, "api") });
+    const page = await made.newPage();
+    page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
+    return page;
+  };
+  // How many of a picture's pixels are the ring's yellow (api/_village.js ring).
+  const yellow = (page, selector) => page.evaluate(async (sel) => {
+    const img = document.querySelector(sel);
+    if (!img) return -1;
+    if (!img.complete) await new Promise((done) => { img.onload = done; img.onerror = done; });
+    if (!img.naturalWidth) return -1;
+    const pen = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight }).getContext("2d");
+    pen.drawImage(img, 0, 0);
+    const { data } = pen.getImageData(0, 0, img.naturalWidth, img.naturalHeight);
+    let n = 0;
+    for (let k = 0; k < data.length; k += 4) if (data[k] > 230 && data[k + 1] > 180 && data[k + 1] < 230 && data[k + 2] < 70) n += 1;
+    return n;
+  }, selector);
+  const wait = (page) => page.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
+
+  // 1. The village, at both sizes.
+  for (const [size, options] of [["1280", DESK], ["390", PHONE]]) {
+    const page = await pageOf(options);
+    await page.goto(`${stand.ORIGIN}/village`, { waitUntil: "load" });
+    await wait(page);
+    const seen = await page.evaluate(() => ({
+      h1: document.querySelector("h1")?.textContent || "",
+      houses: [...document.querySelectorAll(".house")].map((one) => ({ plot: one.dataset.plot,
+        by: one.querySelector(".house-by")?.textContent || "", chip: one.querySelector(".founder-chip")?.textContent || "" })),
+      wall: [...document.querySelectorAll(".founders-wall li")].map((one) => one.textContent.trim()),
+      picture: (() => { const img = document.querySelector(".village-view img"); return img ? { w: img.naturalWidth, src: img.getAttribute("src") } : null; })(),
+      build: document.querySelector(".village-acts .cta.start")?.getAttribute("href") || "",
+      wide: document.documentElement.scrollWidth,
+    }));
+    check(seen.h1 === "The Brickworks village", `${size}: the page's head is "${seen.h1}"`);
+    check(seen.houses.length === 5 && seen.houses[0].plot === "5",
+      `${size}: every house is credited on its card, newest first (${seen.houses.map((one) => one.plot).join(", ")})`);
+    check(seen.houses.some((one) => /a builder/.test(one.by)) && seen.houses.some((one) => /Sam Okafor/.test(one.by)),
+      `${size}: a house with no profile is "a builder"'s, the rest their makers' (${seen.houses.map((one) => one.by.split(" · ")[0]).join("; ")})`);
+    check(seen.houses.filter((one) => /Founding builder · no\. \d/.test(one.chip)).length === 3,
+      `${size}: three houses carry the founding builder's chip (${seen.houses.map((one) => one.chip || "-").join("; ")})`);
+    check(seen.wall.length === 2 && /no\. 1/.test(seen.wall[0]), `${size}: the founders' wall names those with a profile (${seen.wall.join("; ")})`);
+    check(seen.picture && seen.picture.w === 1200 && seen.picture.src === "/village.png",
+      `${size}: the village's picture is drawn from the houses' parts (${JSON.stringify(seen.picture)})`);
+    check(/\/app\?tour$/.test(seen.build), `${size}: Build your house opens the guide (${seen.build})`);
+    check(seen.wide <= options.viewport.width, `${size}: nothing wider than the window (${seen.wide})`);
+    await page.screenshot({ path: path.join(out, `1-village-${size}.png`) });
+    if (await page.locator(".village-houses").count()) {
+      await page.locator(".village-houses").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: path.join(out, `1-village-houses-${size}.png`) });
+    }
+    await page.context().close();
+  }
+
+  // 2. A house asked for: ringed.
+  const desk = await pageOf(DESK);
+  await desk.goto(`${stand.ORIGIN}/village`, { waitUntil: "load" });
+  await wait(desk);
+  const plainYellow = await yellow(desk, ".village-view img");
+  await desk.goto(`${stand.ORIGIN}/village?house=2`, { waitUntil: "load" });
+  await wait(desk);
+  const ringedYellow = await yellow(desk, ".village-view img");
+  const asked = await desk.evaluate(() => ({ src: document.querySelector(".village-view img")?.getAttribute("src"),
+    lit: document.querySelector(".house.lit")?.dataset.plot, said: document.querySelector(".village-ringed")?.textContent || "" }));
+  check(asked.src === "/village/2.png" && asked.lit === "2" && /no\. 2/.test(asked.said),
+    `?house=2: its picture is /village/2.png, its card lit, said (${JSON.stringify(asked)})`);
+  check(ringedYellow > 500 && plainYellow >= 0 && plainYellow < 50,
+    `?house=2: the house is ringed in the picture (${ringedYellow} ring pixels; ${plainYellow} in the plain one)`);
+  await desk.screenshot({ path: path.join(out, "2-village-house2-1280.png") });
+
+  // 3. The link as Discord fetches it.
+  const bot = await pageOf({ ...DESK, userAgent: "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)" });
+  await bot.goto(`${stand.ORIGIN}/village?house=2`, { waitUntil: "domcontentloaded" });
+  const card = await bot.evaluate(async () => {
+    const image = document.querySelector('meta[property="og:image"]')?.content || "";
+    const title = document.querySelector('meta[property="og:title"]')?.content || "";
+    const answer = image ? await fetch(new URL(image).pathname) : null;
+    return { image, title, status: answer?.status, type: answer?.headers.get("content-type") };
+  });
+  check(/\/village\/2\.png$/.test(card.image) && card.status === 200 && card.type === "image/png" && /House no\. 2/.test(card.title),
+    `as Discordbot: the link unfurls with the ringed picture (${JSON.stringify(card)})`);
+  await bot.context().close();
+
+  // 4. Report a house: it hides.
+  await desk.goto(`${stand.ORIGIN}/village`, { waitUntil: "load" });
+  await wait(desk);
+  await desk.locator('#house-4 [data-report-house]').click();
+  const dialog = desk.locator("dialog.report");
+  await dialog.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
+  await dialog.locator('input[type="radio"]').first().check().catch(() => {});
+  await desk.screenshot({ path: path.join(out, "4-report-1280.png") });
+  await dialog.locator('button[type="submit"]').click().catch(() => {});
+  await desk.waitForTimeout(1500);
+  await desk.goto(`${stand.ORIGIN}/village`, { waitUntil: "load" });
+  await wait(desk);
+  const after = await desk.evaluate(() => [...document.querySelectorAll(".house")].map((one) => one.dataset.plot));
+  check(after.length === 4 && !after.includes("4"), `a reported house hides: the village shows ${after.join(", ")}`);
+  await desk.context().close();
+
+  // 5. The home's first screen and the feed.
+  for (const [size, options] of [["1280", DESK], ["390", PHONE]]) {
+    const page = await pageOf(options);
+    await page.goto(`${stand.ORIGIN}/`, { waitUntil: "load" });
+    await wait(page);
+    await page.waitForFunction(() => document.querySelectorAll("#village-row [data-village-strip] img").length > 0, null, { timeout: 30000 }).catch(() => {});
+    const row = await page.evaluate(() => {
+      const box = document.getElementById("village-row");
+      const r = box?.getBoundingClientRect();
+      return { said: box?.querySelector("[data-village-said]")?.textContent || "", pictures: box?.querySelectorAll("img").length || 0,
+        top: r ? Math.round(r.top) : -1, bottom: r ? Math.round(r.bottom) : -1, shown: r ? r.width > 0 && r.height > 0 : false,
+        links: [...(box?.querySelectorAll("p a") || [])].map((a) => a.getAttribute("href")) };
+    });
+    check(/4 builders have a house in the Brickworks village/.test(row.said) && row.pictures >= 3,
+      `${size} home: the village row says how many and shows their houses (${row.said}; ${row.pictures} pictures)`);
+    check(row.shown && row.bottom <= options.viewport.height, `${size} home: the row is on the first screen (${row.top}-${row.bottom})`);
+    check(row.links.includes("/village") && row.links.includes("/app?tour"), `${size} home: it leads to the village and the guide (${row.links.join(", ")})`);
+    await page.screenshot({ path: path.join(out, `5-home-${size}.png`) });
+    if (size === "1280") {
+      await page.waitForFunction(() => document.querySelector("#stream .post.moved"), null, { timeout: 30000 }).catch(() => {});
+      const moved = await page.evaluate(() => {
+        const post = document.querySelector("#stream .post.moved");
+        return post ? { title: post.querySelector(".post-title")?.textContent || "", line: post.querySelector(".post-line")?.textContent || "",
+          href: post.querySelector(".post-title a")?.getAttribute("href") } : null;
+      });
+      check(moved && /House no\. \d: My first house/.test(moved.title) && /moved into the village/.test(moved.line) && /\/village\?house=\d/.test(moved.href),
+        `the feed has a moved-in post (${JSON.stringify(moved)})`);
+      if (moved) {
+        await page.locator("#stream .post.moved").first().scrollIntoViewIfNeeded();
+        await page.screenshot({ path: path.join(out, "5-feed-moved-1280.png") });
+      }
+    }
+    await page.context().close();
+  }
+
+  // 6. In German.
+  const de = await pageOf(DESK);
+  await de.goto(`${stand.ORIGIN}/de/village`, { waitUntil: "load" });
+  await wait(de);
+  const h1 = await de.evaluate(() => document.querySelector("h1")?.textContent || "");
+  check(h1 && h1 !== "The Brickworks village", `/de/village is in German ("${h1}")`);
+  await de.screenshot({ path: path.join(out, "6-village-de-1280.png") });
+  await de.context().close();
+} finally {
+  await browser.close();
+}
+check(errors.length === 0, `no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
+console.log(failed ? `village_flow: ${failed} FAIL` : "village_flow: 0 FAIL");
+process.exit(failed ? 1 : 0);

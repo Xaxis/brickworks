@@ -174,6 +174,10 @@ const SERVER = [
   [/^\/talk\/?$/, "people", () => ({ op: "talk_page" })],
   [/^\/talk\/b\/(show|help|ideas|challenges|news)\/?$/, "people", (m) => ({ op: "talk_page", board: m[1] })],
   [/^\/talk\/t\/([1-9][0-9]{0,11})(?:\/[a-z0-9-]{0,80})?\/?$/, "people", (m) => ({ op: "talk_page", thread: m[1] })],
+  // The village (api/_village.js): its page, and its picture drawn from the houses' parts.
+  [/^\/village\/?$/, "share", () => ({ op: "village_page" })],
+  [/^\/village[.]png$/, "share", () => ({ op: "village_picture" })],
+  [/^\/village\/([1-9][0-9]{0,5})[.]png$/, "share", (m) => ({ op: "village_picture", house: m[1] })],
 ];
 const DB = "https://db.docs.example";
 // The parts store as the handlers name it, under the database (never the

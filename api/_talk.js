@@ -74,6 +74,7 @@ import {
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
 import { storeRoot } from "./_omr_credit.js";
+import { claimFounder } from "./_village.js";
 import { unnameable } from "./_blocks.js";
 import { withFaces } from "./_faces.js";
 import { challengeCards } from "./_challenges.js";
@@ -1989,6 +1990,9 @@ export async function talkStart(request, response, { origin }) {
   if (mentions.length) post.mentions = mentions;
   const hosts = hostsOf(origin);
   const found = await foundFor([post], hosts, made.thread?.test === true);
+  // A post in Talk is a public act: a founding builder's number while one
+  // of the first 100 is left (api/_village.js).
+  await claimFounder(who, "talk", made.thread?.test === true);
   return response.status(201).json({ thread: made.thread, post, path: threadPath(made.thread),
     html: drawn(request, await withFaces(post), made.thread, found, hosts) });
 }
@@ -2030,6 +2034,7 @@ export async function talkReply(request, response, { origin }) {
   if (mentions.length) post.mentions = mentions;
   const hosts = hostsOf(origin);
   const found = await foundFor([post], hosts, true);
+  await claimFounder(who, "talk", isTestAccount(await verify(bearer(request), request)));
   return response.status(201).json({ post, mentions, html: drawn(request, await withFaces(post), null, found, hosts) });
 }
 

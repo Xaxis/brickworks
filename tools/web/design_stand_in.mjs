@@ -972,9 +972,61 @@ const TABLES = {
   profile_avatars: () => AVATARS.map(({ bytes: file, colours, ...row }) => ({ ...row, bytes: file.length })),
   profile_choices: () => CHOICES,
   remix_changes: () => REMIX_CHANGES,
+  // The village and its founding builders (supabase/village.sql,
+  // founders.sql): empty until a flow asks for the street (useVillage).
+  village_houses: () => VILLAGE,
+  founders: () => FOUNDERS_ROWS,
   // A remix's thanks line (hostdesk, supabase/hostdesk.sql): Jo's watchtower thanks Robin, on both pages.
   remix_thanks: () => [{ model: "DesignRmx1", words: "Thanks to @robin-castell for the arches: I only added the night.", at: "2026-10-10T19:00:00Z" }],
 };
+
+// ---------------------------------------------------------------------------
+// The village (api/_village.js), for tools/web/village_flow.mjs: five first
+// houses, each the guide's eight parts with its own roof, published by link
+// (not listed, so no gallery list or profile count changes), four by people
+// with profiles and one by somebody with none ("a builder"); three of them
+// founding builders. Asked for by useVillage, so no other flow's fixtures move.
+const VILLAGE = [];
+const FOUNDERS_ROWS = [];
+/// The guide's house (src/ui/first_build.gd HOUSE) with a roof of [roof], on
+/// the baseplate the studio laid under it (which the village leaves out).
+export const HOUSE_TEXT = (roof) => ["0 FILE my-first-house.ldr", "0 My first house", "0 Name: my-first-house.ldr",
+  "1 2 0 4 0 1 0 0 0 1 0 0 0 1 3811.dat", "1 15 0 -20 0 1 0 0 0 1 0 0 0 1 3001.dat", "1 15 0 -20 40 1 0 0 0 1 0 0 0 1 3001.dat",
+  "1 15 -10 -44 20 0 0 1 0 1 0 -1 0 0 3001.dat", "1 15 30 -44 20 0 0 1 0 1 0 -1 0 0 3001.dat",
+  `1 ${roof} -10 -68 10 1 0 0 0 1 0 0 0 1 3039.dat`, `1 ${roof} 30 -68 10 1 0 0 0 1 0 0 0 1 3039.dat`,
+  `1 ${roof} -10 -68 30 -1 0 0 0 1 0 0 0 -1 3039.dat`, `1 ${roof} 30 -68 30 -1 0 0 0 1 0 0 0 -1 3039.dat`, ""].join("\n");
+export const VILLAGE_HOUSES = [
+  { id: "VillHouse1", owner: SAM, roof: 4, at: "2026-12-08T10:00:00Z", founder: 1 },
+  { id: "VillHouse2", owner: JO, roof: 1, at: "2026-12-09T15:30:00Z", founder: 2 },
+  { id: "VillHouse3", owner: NOBODY, roof: 14, at: "2026-12-10T09:10:00Z", founder: 3 },
+  { id: "VillHouse4", owner: MIKA, roof: 2, at: "2026-12-11T18:45:00Z", founder: null },
+  { id: "VillHouse5", owner: PRIYA, roof: 25, at: "2026-12-12T08:20:00Z", founder: null },
+];
+let villaged = false;
+export function useVillage() {
+  if (villaged) return;
+  villaged = true;
+  VILLAGE_HOUSES.forEach((one, k) => {
+    MODELS.push(model({ id: one.id, owner: one.owner, name: "My first house", author: null, parts: 8, steps: 8,
+      listed: false, listed_at: null, updated_at: one.at, created_at: one.at }));
+    FILES.set(one.id, HOUSE_TEXT(one.roof));
+    VILLAGE.push({ id: k + 1, plot: k + 1, account: one.owner, model: one.id, test: false, placed_at: one.at, hidden_by: null });
+    if (one.founder) FOUNDERS_ROWS.push({ account: one.owner, no: one.founder, act: "house", test: false, earned_at: one.at });
+  });
+}
+
+/// /api/share?op=village as api/_village.js villageList answers it, from the
+/// street above (the browser's ask: the home's row and the feed's posts).
+function villageSaid() {
+  const shown = VILLAGE.filter((row) => row.hidden_by === null && modelOf(row.model)?.published);
+  const houses = shown.map((row) => {
+    const who = PEOPLE.find((one) => one.account === row.account);
+    const no = FOUNDERS_ROWS.find((one) => one.account === row.account)?.no || null;
+    return { plot: row.plot, model: row.model, name: modelOf(row.model).name, at: row.placed_at,
+      by: who ? { name: who.name, handle: who.handle } : null, founder: no, thumb: `/m/${row.model}.webp?v=1` };
+  }).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  return { count: shown.length, houses: houses.slice(0, 8), founders: FOUNDERS_ROWS.length };
+}
 
 // What the watchtower is based on (supabase/model_bases.sql): a set built
 // from, and work elsewhere changed, under its remix line. A list its
@@ -1256,6 +1308,13 @@ const LDRAW_SHELF = { models: [{ id: "omr-6080-1", set: "6080-1", name: "King's 
 
 function storage(where, init) {
   const method = String(init.method || "GET").toUpperCase();
+  // A part's geometry, as the store keeps it: this checkout's own, for the
+  // pictures the server draws from parts (the village's, api/_village.js).
+  const mesh = /^\/storage\/v1\/object\/public\/parts\/([0-9a-f]{20})\.lbm$/.exec(where.pathname);
+  if (mesh && method === "GET") {
+    const file = fileURLToPath(new URL(`../../assets/generated/parts/${mesh[1]}.lbm`, import.meta.url));
+    return existsSync(file) ? new Response(readFileSync(file), { status: 200 }) : new Response("", { status: 404 });
+  }
   const shelved = /^\/storage\/v1\/object\/public\/parts\/(library\/[A-Za-z0-9/._-]+)$/.exec(where.pathname);
   if (shelved && method === "GET") {
     const [, path] = shelved;
@@ -1363,6 +1422,13 @@ const PAGES = [
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/parts[.](json|xml|csv)$/, "share", "set_parts"],
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/scene[.]json$/, "share", "set_scene"],
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/room[.]json$/, "share", "set_room"],
+  // The village (api/_village.js), as deploy.sh routes it: its page, its
+  // 3D scene and its pictures, a house ringed.
+  [/^\/village\/?$/, "share", "village_page"],
+  [/^\/(de|fr|es)\/village\/?$/, "share", "village_page_lang"],
+  [/^\/village\/scene[.]json$/, "share", "village_scene"],
+  [/^\/village[.]png$/, "share", "village_picture"],
+  [/^\/village\/([1-9][0-9]{0,5})[.]png$/, "share", "village_picture_house"],
   // A model's or a set's steps on a page of their own (api/_steps_page.js), in each language too.
   [/^\/m\/([A-Za-z0-9]{10})\/steps\/?$/, "share", "steps"],
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/steps\/?$/, "share", "set_steps"],
@@ -1394,6 +1460,9 @@ function routeOf(pathname) {
     if (op === "talk_page_lang") return { name, query: { op: "talk_page", lang: found[1] } };
     if (op === "talk_board") return { name, query: { op: "talk_page", board: found[1] } };
     if (op === "talk_new") return { name, query: { op: "talk_page", new: "1" } };
+    if (["village_page", "village_scene", "village_picture"].includes(op)) return { name, query: { op } };
+    if (op === "village_page_lang") return { name, query: { op: "village_page", lang: found[1] } };
+    if (op === "village_picture_house") return { name, query: { op: "village_picture", house: found[1] } };
     if (op === "challenge_page") return { name, query: { op } };
     if (op === "challenge_page_lang") return { name, query: { op: "challenge_page", lang: found[1] } };
     if (op === "set_lang") return { name, query: { op: "set", id: found[2], lang: found[1] } };
@@ -1801,6 +1870,12 @@ function people(method, params, body, who, state) {
     return answer(401, { error: op === "feed" ? "Sign in to see your feed: we email you a code, no password."
       : ["follow", "follow_choice"].includes(op) ? FOLLOW_WORDS.sign_in : op === "list_follow" ? LIST_WORDS.sign_in : SIGN_IN });
   }
+  // A house reported from the village hides there at once (api/people.js
+  // report, with village), as the report is kept for the owner.
+  if (op === "report" && method === "POST" && body?.village === true && VILLAGE.some((row) => row.model === body.model)) {
+    for (const row of VILLAGE) if (row.model === body.model) row.hidden_by = 1;
+    return answer(200, { reported: true });
+  }
   if (who && state.fresh) {
     const said = freshPeople(method, op, params, body, state.fresh);
     if (said) return said;
@@ -2199,6 +2274,13 @@ function share(method, params, who, state = {}, body = undefined) {
   const id = params.get("id") || "";
   const mine = asked(params.get("mine"));
   if (mine && !who) return answer(401, { error: SIGN_IN });
+  // The village (api/_village.js): the home's row and the feed's moved-in
+  // posts, and Find my house on its page.
+  if (op === "village") return answer(200, villageSaid());
+  if (op === "village_mine") {
+    if (!who) return answer(401, { error: SIGN_IN });
+    return answer(200, { plot: VILLAGE.find((row) => row.account === who)?.plot || null });
+  }
   // Whether its page says how it was made (api/share.js madeShown,
   // supabase/made_with_shown.sql): its owner's alone; a POST keeps it on
   // the model, so its page and the gallery say it after.
@@ -2997,6 +3079,8 @@ export async function serveSite(context, { web, api, remote = "", headers = {}, 
     if (/^\/(m|u|c|library|(?:de|fr|es)\/(?:library|m|u|c)|sitemaps)\//.test(url.pathname)
       || /^\/oembed\/?$|^\/sitemap[.]xml$/.test(url.pathname)
       || /^\/((?:de|fr|es)\/)?talk(?:\/(?:new|b\/[a-z]+))?\/?$/.test(url.pathname)
+      // The village: its page, scene and pictures (api/_village.js).
+      || /^\/((?:de|fr|es)\/)?village(?:\/?|\/scene[.]json|[.]png|\/[1-9][0-9]{0,5}[.]png)$/.test(url.pathname)
       || (/^\/((?:de|fr|es)\/)?challenge\/?$/.test(url.pathname) && /^[1-9][0-9]{0,15}$/.test(url.searchParams.get("id") || ""))) {
       const made = await serverPage(api, url.pathname + url.search);
       // With the security policy the server sends with it. A picture the

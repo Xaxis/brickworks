@@ -1,0 +1,39 @@
+---
+ai: The Brickworks village at /village: every first build is a house on the next plot of one shared village. The guide's last card (Build your first model) has Put it in the village, which signs you in where you are not, publishes the house by link with your name on it and puts it on the next plot; the card then says its number with See it in the village. The page draws every house on its plot, credited, newest first, with a picture (a house asked for with ?house=N ringed, which is also what the link shows when it is shared) and the village in 3D on a press. Founding builders: the first 100 people to make anything public (a house in the village, a model in the gallery, a challenge entry, a post in Talk) carry Founding builder · no. N for good, on their profile, their house and the home's feed.
+rules:
+  - A house wider than 14 studs or taller than 20 bricks does not fit a plot, and is refused with why.
+  - A reported house is hidden from the village until the site's owner looks.
+title: The Brickworks village
+nav: The village
+description: Your first house on the next plot of one shared village, how to find it and share it, and founding builders.
+---
+
+Every house in the Brickworks village is someone's first build. Finish **Build your first model** (see [Your first model](/docs/first-model)) and your house moves in on the next plot of one shared village, beside everyone else's, with your name on it. It is at [brickworks.diy/village](/village), and the home page shows the newest houses.
+
+![The village's page: The Brickworks village, how many builders have moved in, Build your house, and the village's picture: the houses on their green plots along a grey road.](/docs/img/village.webp "brickworks.diy/village.")
+
+## Put your house in the village {#put}
+
+Once your house is saved, the guide's last card has **Put it in the village** in yellow. Press it:
+
+- Signed out, it asks you to sign in first, and says what for: *Sign in to put your house in the Brickworks village*. Building needs no account; the village does, so your house carries your name.
+- Signed in, your house is published by link, with your name on it (it is not listed in the gallery unless you list it from **Share**), and placed on the next plot. The card says *Your house is no. 14 in the village*, and, if you are one of the first hundred, your founding builder's number.
+- **See it in the village** opens the village's page with your house ringed.
+
+You have one house in the village. Put it in the village again from another first build and the new one takes your plot's place; your number stays.
+
+A plot is 16 by 16 studs. A house up to 14 studs across and 20 bricks tall fits; a bigger one is refused with how big it is, so nobody's house covers a neighbour's. The baseplate you built on is left out: every plot has its own.
+
+## The village's page {#page}
+
+The page has the village's picture, **Build your house** (it opens the guide in the studio, no account to start), and, once you are signed in and have a house, **Find my house**. Press the picture to turn the whole village in 3D.
+
+Under it, **The houses**, newest first: each house's picture, its number, its name and who built it (or *a builder*, for someone with no profile), when it moved in, and its founding builder's chip. Each house's **Report** tells the site's owner something is wrong with it, and hides the house from the village until they look (see [Report it](/docs/model-pages#report)).
+
+## Share your house {#share}
+
+A house's own link is *brickworks.diy/village?house=14*, its number at the end: the page with that house ringed in the picture. Sent in a chat, the link shows that picture, so it unfurls as your house in a growing street.
+
+## Founding builders {#founders}
+
+The first 100 people to make anything public on Brickworks are its founding builders, for good: a house in the village, a model listed in the [gallery](/docs/gallery), an entry in a [challenge](/docs/challenges), or a post in [Talk](/docs/talk). Your number is given at your first one and never changes. It shows as *Founding builder · no. 7* first among the awards on your [profile](/docs/profiles), on your house, and on the home's post when you move in. The village's page lists the founding builders who have a profile; the count of places left shows once ten are taken.

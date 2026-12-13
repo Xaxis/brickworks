@@ -65,6 +65,7 @@ import { brokenSaid as brokenWords, rulesSaid, say } from "./_card.js";
 import { challengeWords, promptAnswer, promptNow, worded } from "./_prompts.js";
 import { readShard, setHolds, shardOf } from "./_owned.js";
 import { byTime } from "./_time_order.js";
+import { claimFounder } from "./_village.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -715,6 +716,9 @@ export async function enter(request, response) {
     // Its page says it is entered, with Cheer (enteredIn): the copy the CDN
     // kept, which said neither, out now.
     await forgetPages([PAGE_TAGS.model(model)]);
+    // An entry is a public act: a founding builder's number while one of
+    // the first 100 is left (api/_village.js).
+    await claimFounder(who.account, "entry", who.test);
     return response.status(201).json({ entered: true, challenge: n(said.challenge), title: String(said.title), way,
       label: WAYS[way] });
   }

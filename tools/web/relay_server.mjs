@@ -363,6 +363,14 @@ const MAPPED = [
   [/^\/(de|fr|es)\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/steps\/?$/, "share", "set_steps_lang"],
   // The daily cron's clean-up of files no published row owns.
   [/^\/api\/share\/sweep$/, "share", "sweep"],
+  // The village (api/_village.js): its page, its 3D scene, its picture and
+  // a house's ringed one, as deploy.sh routes them; without them a check
+  // that put a house in through a relay could not open /village (village2).
+  [/^\/village\/?$/, "share", "village_page"],
+  [/^\/village\/scene[.]json$/, "share", "village_scene"],
+  [/^\/village[.]png$/, "share", "village_picture"],
+  [/^\/village\/([1-9][0-9]{0,5})[.]png$/, "share", "village_house_picture"],
+  [/^\/(de|fr|es)\/village\/?$/, "share", "village_page_lang"],
 ];
 // And the site's pages at their bare names, as deploy.sh serves them.
 const PAGES = [[/^\/oauth\/authorize\/?$/, "authorize.html"], [/^\/gallery\/?$/, "gallery.html"],
@@ -625,6 +633,8 @@ http.createServer(async (incoming, outgoing) => {
     if (mapped[2] === "embed_lang") Object.assign(query, { op: "embed", lang: captured[1], id: captured[2], v: undefined });
     if (mapped[2] === "set_lang") Object.assign(query, { op: "set", lang: captured[1], id: captured[2], v: undefined });
     if (mapped[2] === "list_page_lang") Object.assign(query, { op: "list_page", lang: captured[1], id: captured[2] });
+    if (mapped[2] === "village_house_picture") Object.assign(query, { op: "village_picture", house: captured[1], id: undefined });
+    if (mapped[2] === "village_page_lang") Object.assign(query, { op: "village_page", lang: captured[1], id: undefined });
     if (mapped[2] === "talk_route") {
       const path = url.pathname.replace(/^\/(de|fr|es)\//, "/");
       const photo = /^\/talk\/p\//.test(path);

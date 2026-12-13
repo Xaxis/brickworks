@@ -14,7 +14,8 @@
 ##       after it, they answer (#8, the modals1 rule); none shows a tooltip
 ##       as the card comes, and every answer is inside the card's margins,
 ##       Keep building at its left under them, none under the pointer that
-##       pressed Save (uxaudit12 #10);
+##       pressed Save at a desk, and on a phone the one there taking no press
+##       from that pointer still there (uxaudit12 #10, village2);
 ##   (d) Share it from the end card: the link; the house stays saved, no dot
 ##       on its tab, its saved file holding the link (#4);
 ##   (e) the panel's one primary is Copy link at a desk (Send where a phone's
@@ -140,6 +141,14 @@ func _run() -> void:
 
 	# (c) The card's Save pressed: the end card; its answers take no press in
 	# their first 600 ms, then answer.
+	# Pressed once the Save card's answers have stood 700 ms (FirstBuild._answers_at):
+	# the window-left keep above lays the card out again, and a press in the
+	# next 600 ms is refused by design. At 390 the press came 513 ms after it,
+	# and Save did nothing (village2, after the merge of hostdesk).
+	for _n: int in 600:
+		if Time.get_ticks_msec() - int(guide.get("_answers_at")) >= 700:
+			break
+		await process_frame
 	var save: Control = guide.controls_by_name().get("first_build_save")
 	var pressed_at: Vector2 = save.get_global_rect().get_center() if save != null else Vector2.INF
 	if save != null:
@@ -174,7 +183,7 @@ func _run() -> void:
 		"(c) ...600 ms on, its answers take a press: %s" % [guide.controls_by_name().keys()])
 	_check(keep != null and not keep.tooltip_text.is_empty(),
 		"(c) ...and their tooltips are back (Keep building's \"%s\")" % (keep.tooltip_text if keep != null else "-"))
-	_end_card_whole(guide, pressed_at)
+	await _end_card_whole(guide, pressed_at)
 	_check(not store.has_unsaved_work() and not bar.tabs.is_unsaved_shown(),
 		"(c) ...the house saved, no dot on its tab")
 	await _picture("sharer_%s_2_end_card.png" % tag)
@@ -253,7 +262,12 @@ func get_tree_timer(seconds: float) -> void:
 ## (c) The end card's answers each whole inside the card's margins, Keep
 ## building at its left under them, none where the pointer that pressed Save
 ## rests (uxaudit12 #10: Keep building stood in the card's corner where Save
-## had been, its tooltip over the card's edge).
+## had been, its tooltip over the card's edge; village2: Put it in the
+## village did, the card taller than the Save card and centred where it
+## was). At a desk the card stands clear of it (FirstBuild.Callout.clear_of).
+## On a phone, whose room may hold the card nowhere clear, the answer there
+## takes no press from the pointer still where Save stood: a second tap
+## there leaves the end card as it was (FirstBuild._lingering).
 func _end_card_whole(guide: FirstBuild, pressed_at: Vector2) -> void:
 	var callout: Control = guide.get("_callout")
 	var card: PanelContainer = callout.find_child("first_build_card", true, false) as PanelContainer
@@ -267,7 +281,8 @@ func _end_card_whole(guide: FirstBuild, pressed_at: Vector2) -> void:
 	var inner := Rect2(whole.position + Vector2(face.get_margin(SIDE_LEFT), face.get_margin(SIDE_TOP)) * scale,
 		whole.size - face.get_minimum_size() * scale)
 	var wrong: PackedStringArray = []
-	for one: String in ["first_build_keep", "first_build_friend", "first_build_share"]:
+	var under: String = ""
+	for one: String in ["first_build_keep", "first_build_friend", "first_build_share", "first_build_village"]:
 		var answer: Button = named.get(one)
 		if answer == null or not answer.is_visible_in_tree():
 			wrong.append("%s not shown" % one)
@@ -276,7 +291,27 @@ func _end_card_whole(guide: FirstBuild, pressed_at: Vector2) -> void:
 		if not inner.grow(0.5).encloses(at):
 			wrong.append("%s outside the card's margins (%s in %s)" % [one, at, inner])
 		if at.has_point(pressed_at):
-			wrong.append("%s under the pointer that pressed Save" % one)
+			under = one
+	var phone: bool = guide.call("_phone") != null
+	if not under.is_empty() and not phone:
+		wrong.append("%s under the pointer that pressed Save" % under)
+	elif not under.is_empty():
+		# The pointer still where Save stood, pressed again there: any answer
+		# taking it ends the guide (Keep building, Share it, Build it with a
+		# friend) or starts the village's (village_state).
+		for down: bool in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = down
+			event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+			event.position = _as_event(pressed_at)
+			event.global_position = event.position
+			Input.parse_input_event(event)
+			await process_frame
+		await _a_while(6)
+		var still: bool = guide.is_running() and guide.lesson == "end" and guide.village_state.is_empty()
+		_check(still, "(c) ...on a phone, %s where Save stood takes no press from the pointer still there (running %s, lesson %s, village \"%s\")"
+			% [under, guide.is_running(), guide.lesson, guide.village_state])
 	var keep: Button = named.get("first_build_keep")
 	if keep != null and absf(keep.get_global_rect().position.x - inner.position.x) > 1.0:
 		wrong.append("Keep building not at the card's left (%d, the card's words at %d)"

@@ -1,0 +1,58 @@
+/* The village's page (/village, api/_village.js villagePage): its head as an
+   inner page's (site.css .eyebrow, .lede, .cta, .note), the village's
+   picture in its frame (3D on a press, web/view3d.css), the houses as a
+   grid of cards the gallery's size, and the founding builders' wall as a
+   row of pills. Shared components only (docs/DESIGN_SYSTEM.md). */
+.village { padding-block: var(--s-6) var(--section, 96px); }
+.village-head { max-width: 72ch; }
+.village-head h1 { margin: 0 0 var(--s-3); font-size: var(--t-h1); line-height: 1.1; }
+.village-acts { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+.village-acts .cta[hidden] { display: none; }
+
+.village-view { position: relative; margin: var(--s-6) 0 0; }
+.village-view .big {
+	display: block; position: relative; overflow: hidden; border-radius: var(--r-4); border: 1px solid var(--line);
+	background: linear-gradient(var(--render-top), var(--render-foot)); aspect-ratio: 1200 / 630;
+}
+.village-view .big img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.village-view .view3d { position: absolute; inset: 0; border-radius: var(--r-4); }
+.village-ringed { margin: var(--s-3) 0 0; color: var(--ink-soft); font-size: var(--t-small); }
+
+.village h2 { margin: var(--s-7) 0 var(--s-4); font-size: var(--t-h2); }
+.houses {
+	display: grid; gap: var(--s-4); margin: 0; padding: 0; list-style: none;
+	grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+}
+.house {
+	display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-3); border: 1px solid var(--line);
+	background: var(--panel); scroll-margin-top: calc(var(--head-h, 64px) + var(--s-4));
+}
+.house.lit { border-color: var(--accent-edge); box-shadow: 0 0 0 2px var(--accent-soft); }
+.house-pic { display: block; aspect-ratio: 4 / 3; background: var(--picture-ground); }
+.house-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.house-words { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3); flex: 1; }
+.house-words p { margin: 0; }
+.house-no { font-size: var(--t-tiny); font-weight: 680; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); }
+.house-new { margin-inline-start: var(--s-1); color: var(--ink-soft); }
+.house-name { font-weight: 600; }
+.house-name a { color: inherit; text-decoration: none; }
+.house-name a:hover { text-decoration: underline; }
+.house-by { font-size: var(--t-small); color: var(--ink-soft); }
+.house-words .founder-chip { align-self: flex-start; }
+.house-report { align-self: flex-start; margin-top: auto; }
+
+.village-founders p { max-width: 66ch; color: var(--ink-soft); }
+.founders-wall { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-4) 0 0; padding: 0; list-style: none; }
+.founders-wall a {
+	display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 5px 12px; border-radius: var(--r-pill);
+	border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink); text-decoration: none; font-size: var(--t-small);
+}
+.founders-wall a:hover { border-color: var(--ink-faint); }
+.founder-no { color: var(--accent-ink); font-weight: 680; }
+
+@media (width < 600px) {
+	.village { padding-block: var(--s-5) var(--s-7); }
+	.village-acts .cta { flex: 1 1 auto; justify-content: center; }
+	.village-view { margin-inline: calc(-1 * var(--gutter, 16px)); }
+	.village-view .big, .village-view .view3d { border-radius: 0; border-inline: 0; }
+}

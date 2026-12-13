@@ -8057,6 +8057,26 @@ plan with Claude as the client.
   relay checks play a client that reads an event-stream answer as Claude
   does (`connector_probe._claude`, `oauth_probe.call`): a probe whose tab says
   hello with a list of its own is told the tools changed, and read only JSON.
+- `village`: the Brickworks village (`api/_village.js`, `supabase/village.sql`,
+  `supabase/founders.sql`; village, 12-13). Every first build becomes a house on
+  the next plot of one shared village: the guide's end card has **Put it in the
+  village** (`src/ui/first_build.gd`, `Main.village_it`: the door `Account.ask_for
+  "village"`, the house published by link with `SharePanel.make_link`, then
+  `POST /api/share?op=village_place {model}` -> `{plot, again, founder, page}`, a
+  house wider than 14 studs or taller than 20 bricks refused 422 with why).
+  `/village` (`op=village_page`, `?house=N` rings house N and is the share card),
+  `/village/scene.json` (3D), `/village.png` and `/village/N.png` (drawn from the
+  houses' own parts by `api/_flatlay.js drawModel`, the house ringed);
+  `GET /api/share?op=village` (the home's row in `web/index.html #village-row`
+  and the feed's moved-in post, `web/home-feed.js movedPostHtml`) and
+  `op=village_mine` (Find my house). A report from the village (`report` with
+  `village: true`) hides the house until the owner dismisses it in /admin ›
+  Moderation (`hidden_by`). **Founding builders**: the first 100 to make
+  something public (a house, a model listed, an entry, a Talk post:
+  `claimFounder`, `rpc/founder_claim`) carry "Founding builder · no. N" first
+  among their profile's awards (`api/people.js achievementsOf`), on their house
+  and their moved-in post. Check accounts (resend.dev) are numbered in the test
+  village and the test founders, which no person's page shows.
 
 ## How to reach it
 
@@ -10791,6 +10811,56 @@ BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/alike_flow.mjs --url=<pr
 Each passes when it ends "gallery builds flow: passed" / "alike flow:
 passed" with no FAIL. On a checkout without them, `/builds` is the 404
 page and Ann's page has no More like: both fail.
+
+### The village (/village), its row on the home, and founding builders
+
+With no network, from the stand-in's street (`design_stand_in.mjs useVillage`:
+five houses, three founders):
+
+```sh
+env -u PARTS_URL -u SUPABASE_URL ~/.claude/claude-core/bin/heavy node tools/web/village_flow.mjs --out=shots/village
+```
+
+It passes when it ends "village_flow: 0 FAIL": `/village` at 1280 and 390 with
+every house credited (one "a builder"'s), three founder chips and the wall, the
+picture drawn from the houses' parts; `?house=2` ringed (its yellow counted in
+the picture) and its card lit; the link fetched as Discordbot unfurls with
+`/village/2.png`; a reported house hides; the home's village row on the first
+screen at both sizes and a moved-in post in the feed; `/de/village` in German.
+The guide's end card, against a fake server:
+
+```sh
+PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --village --pictures=@out
+PROBE_SIZE=390x844 tools/probe.sh first_build_probe -- --village --pictures=@out
+```
+
+(i'') passes: published by link to the account, placed, the card saying "no. 7"
+and "founding builder no. 3", See it in the village opening `/village?house=7`.
+sharer_probe (c) at 1280 and 390 checks the end card leaves where Save stood
+clear: at a desk the card stands so no answer covers it
+(`FirstBuild.Callout.clear_of`); on a phone the answer there takes no press
+from the pointer still on it (`FirstBuild._lingering`).
+
+The real sign-in path, in a person's browser, behind a relay of the export
+that writes to the live database (needs `village.sql` and `founders.sql` on
+production; a throwaway account, erased with everything of it at the end and
+read back, read-only; the relay serves `/village` as deploy.sh routes it):
+
+```sh
+set -a; . ./.env; set +a
+node tools/web/relay_server.mjs PORT --static=build/web --live-db &
+heavy bash tools/release/live_db.sh WHO node tools/web/first_build_flow.mjs --url=http://127.0.0.1:PORT \
+  --sizes=none --to-end --village --end-size=1280x800:dark --out=shots/village_real   # and 390x844:light
+```
+
+It passes when it ends "0 FAIL": Put it in the village pressed signed out, the
+door, the address and the minted code typed, the card saying "no. N" with See
+it in the village, `/village?house=N&tests=1` ringed with its card lit, and the
+throwaway erased with no account, model, file or house left.
+The pure parts (layout, refusals, ring, the founder's award) are
+`tests/test_village.py`; the SQL dry-runs with `tools/apply_sql.mjs
+supabase/village.sql --dry` and `supabase/founders.sql --dry`. On a checkout
+without it `/village` is the 404 page and the end card's primary is Share it.
 
 ### The LDraw library (/library) and a set's page (/library/<id>)
 
