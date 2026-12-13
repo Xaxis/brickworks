@@ -87,7 +87,9 @@ async function visit(browser, address, { width, theme, state }) {
   page.on("request", (request) => {
     if (request.method() !== "POST") return;
     const url = new URL(request.url());
-    if (url.pathname.startsWith("/api/")) posts.push({ what: `${url.pathname.slice(5)} ${url.searchParams.get("op") || ""}`, body: request.postData() });
+    if (url.pathname.startsWith("/api/")) {
+      posts.push({ what: `${url.pathname.slice(5)} ${url.searchParams.get("op") || ""}`, body: request.postData(), id: url.searchParams.get("id") });
+    }
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
@@ -198,7 +200,9 @@ try {
       await page.locator('#week-pick-form button[type="submit"]').click();
       check(await until(page, () => /^Picked for a week, until /.test(document.getElementById("week-pick-note")?.textContent || "")),
         `Pick it for a week: "${await page.locator("#week-pick-note").textContent()}"`);
-      check(posts.some((one) => one.what === "admin pick" && /sixty-four/.test(one.body || "")), "...posted as op=pick with the note");
+      // The fox's id, read from the link as the form's placeholder writes it (it read "brickworks" from the start).
+      const picked = posts.find((one) => one.what === "admin pick");
+      check(picked?.id === "DesignFox1" && /sixty-four/.test(picked?.body || ""), `...posted as op=pick, the fox's, with the note: ${JSON.stringify(picked)}`);
       // The reply under Priya's comment on the model's page.
       // The page is the server's, made here over the stand-in's database: on a deployment it is the deployment's own, which has no such model.
       if (first && !remote) {
