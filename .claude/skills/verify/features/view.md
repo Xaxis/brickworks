@@ -2505,8 +2505,16 @@ picture the assistant is shown.
   (`StudioRender.drawing`) no picture starts and none is
   put in, and within 8 s of an act, over 100 ms frames, one picture at a time
   (`BookletMaker._idle_turn`, `_lanes_now`); Ctrl+K took 80 s to open during
-  the corner shop's print before. Check: booklet_flow (the tab at once, its
-  pages, its print).
+  the corner shop's print before. While its pages still come, the tab's bar
+  greys Print ("Print waits for the last page") and says how far: "Drawing the
+  parts…", "Drawing step 23 of 114…", "Drawing the parts list…"
+  (`Booklet.DRAWING_JS`, read from the pages come so far: the bar's
+  `data-steps`, each step page's, the parts' `<style id="part-pictures">`), run
+  by the app on the tab's document after each piece on the web
+  (`BookletOut._tell_tab`) and by the page itself while Brickworks serves it on
+  the desktop (`SAVE_JS`); a ready Print stood over the cover alone for minutes
+  (uxaudit14 #5). Check: booklet_flow (the tab at once, its pages, Print
+  greyed with the count while they come and ready once whole, its print).
 - `the booklet`: build instructions laid out as a LEGO booklet, one HTML
   file that prints on A4 and Letter (landscape; `Booklet.PAGE` is 269 x 199 mm,
   inside both) and reads on screen (`--mm` scales the same millimetres to the

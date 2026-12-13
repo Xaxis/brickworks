@@ -120,6 +120,7 @@ func take(piece: String) -> void:
 		if not _themed:
 			_themed = true
 			_theme_tab(document)
+		_tell_tab(false)
 		return
 	if _file != null:
 		_file.store_string(piece)
@@ -133,6 +134,20 @@ func take(piece: String) -> void:
 
 ## Whether the tab's page has been given the site's light or dark.
 var _themed: bool = false
+
+
+## The tab's bar told how far the booklet has come, or that it is
+## [param whole] (Booklet.DRAWING_JS): the tab runs no script of its own, so
+## the app runs the booklet's, on the tab's document, after each piece.
+func _tell_tab(whole: bool) -> void:
+	JavaScriptBridge.eval("""
+		(() => {
+			const tab = window.brickworksBooklet;
+			if (!tab || tab.closed) return;
+			if (!window.brickworksBookletDrawing) window.brickworksBookletDrawing = %s;
+			window.brickworksBookletDrawing(tab.document, %s);
+		})();
+	""" % [Booklet.DRAWING_JS, "true" if whole else "false"], true)
 
 
 ## The booklet's tab in the light or dark the person chose on the site, as
@@ -157,6 +172,7 @@ func finish(whole: bool) -> bool:
 	if OS.has_feature("web"):
 		if _tab != null and shown and whole:
 			(_tab.document as JavaScriptObject).close()
+			_tell_tab(true)
 			JavaScriptBridge.eval("""
 				(() => {
 					const tab = window.brickworksBooklet;
