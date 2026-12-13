@@ -134,8 +134,8 @@ that offers each system its own build. The cycle and its cadence are
   the editor's Best) and AppImage smokes, `readback --system=windows` and,
   for a release, `update-chain` (`release.py previous` then
   `tools/update_check.py run --old <0.19.0 AppImage> --new <this AppImage>`)
-  at once, then the .deb's alone (its thumbnails are timed; `in_time` holds
-  the thumbnailer's own CPU to 3 s when the load is over the core count);
+  at once, then the .deb's alone (its thumbnails are timed: 3 s, and only a
+  hang over 5 s fails one when the load is over the core count, `in_time`);
   then `dist/VERSION/summary.txt` with a line per step, a line per system and
   `READY desk-VERSION` (exit 0) or `NOT READY` with the failed steps. No
   `gh`, push, publish, curl or deploy in it (tests/test_release.py).

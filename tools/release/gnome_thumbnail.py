@@ -11,15 +11,13 @@ shared MIME database), runs its Exec in bubblewrap through PATH, and loads
 the PNG it leaves. This does the same at the large size Files asks for (256
 px), saves what the factory made as OUT/<file name>.png, and prints a JSON
 line for each: its MIME type, whether a thumbnailer takes it, the size made,
-the milliseconds from asking to the picture and the thumbnailer's own CPU
-milliseconds, or the factory's error.
+the milliseconds from asking to the picture, or the factory's error.
 
 Run with the environment a desktop would have: XDG_DATA_DIRS and PATH with
 the package's share/ and bin/ in them.
 """
 
 import json
-import resource
 import sys
 import time
 from pathlib import Path
@@ -59,15 +57,9 @@ def main(argv: list[str]) -> int:
                 "taken": bool(factory.can_thumbnail(uri, mime, info.get_attribute_uint64(
                     "time::modified")))}
         began = time.monotonic()
-        # The thumbnailer's own work, which a busy machine does not stretch
-        # as it stretches the wall clock: the CPU of every process the
-        # factory ran and waited for.
-        ran = resource.getrusage(resource.RUSAGE_CHILDREN)
         try:
             picture: GdkPixbuf.Pixbuf = factory.generate_thumbnail(uri, mime, None)
             said["ms"] = round((time.monotonic() - began) * 1000)
-            done = resource.getrusage(resource.RUSAGE_CHILDREN)
-            said["cpu_ms"] = round((done.ru_utime - ran.ru_utime + done.ru_stime - ran.ru_stime) * 1000)
             said["size"] = [picture.get_width(), picture.get_height()]
             said["alpha"] = picture.get_has_alpha()
             said["filled"] = filled(picture)

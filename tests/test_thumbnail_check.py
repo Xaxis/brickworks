@@ -37,19 +37,16 @@ def test_a_slow_ask_is_asked_again_and_judged_by_its_fastest():
     assert thumbnail_check.fastest(3500, lambda: None) == [3500]
 
 
-def test_on_a_machine_with_more_work_than_cores_the_thumbnailers_own_work_is_judged():
-    most = thumbnail_check.MOST_MS
-    # In time by the wall clock: nothing more to say.
-    assert thumbnail_check.in_time(1964, 2100, 66, 24) == (True, "")
-    # 12-13's nightly: 3.6 s at load 66 on 24 cores, 1.9 s of its own work.
-    ok, why = thumbnail_check.in_time(3619, 1900, 66, 24)
-    assert ok and "load 66 on 24 cores" in why and "1900 ms of CPU" in why
-    # A package that is slow in itself fails however busy the machine.
-    assert thumbnail_check.in_time(3619, most + 1, 66, 24)[0] is False
-    # With cores to spare the wall clock decides, as on a person's machine.
-    assert thumbnail_check.in_time(3619, 1900, 10, 24) == (False, "")
-    # No CPU measured (an older helper): the wall clock decides.
-    assert thumbnail_check.in_time(3619, None, 66, 24) == (False, "")
+def test_on_a_machine_with_more_work_than_cores_only_a_hang_fails_a_thumbnail():
+    # In time: nothing more to say.
+    assert thumbnail_check.in_time(1964, 66, 24) == (True, "")
+    # 12-13's nightly: 3.6 s at load 66 on 24 cores, where alone it draws in 2.
+    ok, why = thumbnail_check.in_time(3619, 66, 24)
+    assert ok and "load 66 on 24 cores" in why and "only a hang" in why
+    # A thumbnailer that hangs fails however busy the machine.
+    assert thumbnail_check.in_time(thumbnail_check.HANG_MS + 1, 66, 24)[0] is False
+    # With cores to spare the 3 s bar holds, as on a person's machine.
+    assert thumbnail_check.in_time(3619, 10, 24) == (False, "")
 
 
 def test_the_stand_in_runs_the_command_on_the_files_the_binds_stand_for(tmp_path):

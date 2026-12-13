@@ -135,9 +135,12 @@ What `desktop.sh` does, in that worktree, with that commit's own tools:
   back. Then the .deb on its own, its models double-clicked with gio and
   drawn by GNOME's thumbnailer within 3 s each. A model over the bar is
   asked twice more and judged by its fastest ask (`thumbnail_check.py`,
-  AGAIN); when the machine has more work than cores, the thumbnailer's own
-  CPU time is held to the 3 s instead (`in_time`): 12-13's nightly drew
-  every model in 3.5 to 3.8 s on all three tries at load 66 on 24 cores.
+  AGAIN). When the machine has more work than cores only a hang, over 5 s,
+  fails it (`in_time`): 12-13's nightly drew every model in 3.5 to 3.8 s on
+  all three tries at load 66 on 24 cores, and 0.20.0's took 3.5 to 4.0 s of
+  the thumbnailer's own CPU at load 57, so neither clock measures the
+  package there. The 3 s is a quiet machine's: the release workflow's
+  stock Ubuntu draws through the real sandbox (`--installed`).
 - **macOS and Windows, read back.** Nothing of theirs runs on this machine:
   no Mac app, and nothing of Windows' (the owner, 12-10: no Wine, no other
   vendor's program). `release.py readback --system=macos` judges both slices
