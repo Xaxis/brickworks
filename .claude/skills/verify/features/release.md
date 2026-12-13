@@ -151,7 +151,8 @@ that offers each system its own build. The cycle and its cadence are
   (the last 3), removes its worktree and writes `build/desktop-nightly/status`;
   `install-timer` writes `~/.local/share/brickworks/desktop-nightly.sh` (reads
   desktop.sh from the commit it builds; says so in the status when it has
-  none) and the `brickworks-desktop-nightly` user service and timer (16:30
+  none, or when it still has the Wine `smoke-setup.exe` step, and runs
+  neither) and the `brickworks-desktop-nightly` user service and timer (16:30
   local); `~/.config/brickworks/desktop-nightly.env` may set `BW_DESK_FROM`
   and `BW_DESK_ARGS=--plan`.
 - `the boot splash` (project.godot `application/boot_splash/*.pc`,

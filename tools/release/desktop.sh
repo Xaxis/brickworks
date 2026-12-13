@@ -102,6 +102,13 @@ case "${1:-}" in
       "  echo \"\$(date -u +%FT%TZ) desktop nightly: \$from has no tools/release/desktop.sh yet\" > '$NIGHTLY/status'" \
       '  exit 0' \
       'fi' \
+      '# Nothing of Windows'"'"' runs on this machine (the owner, 12-10): a desktop.sh from before' \
+      '# desktopback installed the Windows installer under Wine, fetching Wine to do it.' \
+      "if grep -qE '^ *step smoke-setup[.]exe ' \"\$script\"; then" \
+      "  mkdir -p '$NIGHTLY'" \
+      "  echo \"\$(date -u +%FT%TZ) desktop nightly: \$from's desktop.sh still runs the Windows installer under Wine; not run\" > '$NIGHTLY/status'" \
+      '  exit 0' \
+      'fi' \
       "BW_REPO='$REPO' bash \"\$script\" nightly --ref=\"\$from\" \${BW_DESK_ARGS:-}" > "$launcher"
     printf '%s\n' "[Unit]" "Description=Brickworks: the desktop app for Linux, macOS and Windows from pre261 (tools/release/desktop.sh nightly)" "" \
       "[Service]" "Type=oneshot" "WorkingDirectory=$REPO" \

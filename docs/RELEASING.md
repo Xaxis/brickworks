@@ -177,6 +177,10 @@ timer (03:30 local, the quietest hour, well clear of brickworks-nightly's 18:00 
 queue). It runs the `desktop.sh` of the commit it builds, read from git;
 `~/.config/brickworks/desktop-nightly.env` can point it elsewhere for a
 night (`BW_DESK_FROM=REF`, `BW_DESK_ARGS=--plan`). Not GitHub Actions.
+A `desktop.sh` that still has the `smoke-setup.exe` step (every commit
+before desktopback, 12-13) installed the Windows installer under Wine, which
+the owner ruled out on 12-10: the night refuses to run one and says so in
+the status line.
 
 Publishing is by hand, from that worktree, once the owner has turned the
 desktop on (the download page has said "coming soon" since 2026-11-07). The

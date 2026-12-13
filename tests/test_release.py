@@ -1002,6 +1002,26 @@ def test_a_setup_exe_is_never_run_on_linux(tmp_path):
     assert "wine" not in release.TOOLS and not hasattr(release, "smoke_under_wine")
 
 
+def test_the_nightly_never_runs_a_desktop_sh_that_installs_under_wine(tmp_path):
+    # The night reads desktop.sh from the commit it builds; until desktopback
+    # reached it, that one installed the Windows installer under Wine.
+    stubs = tmp_path / "bin"
+    stubs.mkdir()
+    (stubs / "systemctl").write_text("#!/bin/sh\nexit 0\n")
+    (stubs / "systemctl").chmod(0o755)
+    env = dict(os.environ, PATH="%s:%s" % (stubs, os.environ["PATH"]),
+               XDG_CONFIG_HOME=str(tmp_path / "config"), XDG_DATA_HOME=str(tmp_path / "data"))
+    subprocess.run(["bash", str(ROOT / "tools" / "release" / "desktop.sh"), "install-timer"],
+                   cwd=ROOT, env=env, capture_output=True, timeout=60, check=True)
+    launcher = (tmp_path / "data" / "brickworks" / "desktop-nightly.sh").read_text()
+    guard = __import__("re").search(r"grep -qE '([^']+)' \"\$script\"", launcher)
+    assert guard is not None and launcher.index(guard.group(0)) < launcher.index(" nightly --ref=")
+    wine_step = '  step smoke-setup.exe python3 tools/release.py smoke "$OUT/$P-windows-x86_64-setup.exe" &\n'
+    pattern = __import__("re").compile(guard.group(1), __import__("re").M)
+    assert pattern.search(wine_step)
+    assert not pattern.search((ROOT / "tools" / "release" / "desktop.sh").read_text())
+
+
 def test_the_one_command_reaches_nothing_on_github():
     # desktop.sh builds and checks; uploading, publishing, tagging and the
     # download page are RELEASING.md's steps 4-7, by hand, when the owner says.
