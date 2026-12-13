@@ -224,9 +224,12 @@ func offer_back(of: String) -> void:
 func offer_week(prompt: Dictionary) -> void:
 	_week = prompt
 	_show_mode("week")
-	var line: String = week_words(prompt)
+	# On a phone and a tablet a line of the strip, over the model's room: the
+	# brief cut as every touch screen's is (SharedModels.BRIEF_ON_A_PHONE),
+	# the whole in its tooltip.
+	var line: String = week_words(prompt, -1 if _bar else SharedModels.BRIEF_ON_A_PHONE)
 	_words.text = line
-	_words.tooltip_text = line
+	_words.tooltip_text = week_words(prompt)
 	visible = true
 	# Fitted, never laid out again: on a phone Main has moved the row's
 	# children into a column of its own (_words_over_buttons) and freed it.
@@ -235,10 +238,11 @@ func offer_week(prompt: Dictionary) -> void:
 
 ## The bar's words for [param prompt]: "This week's quick build, Tiny
 ## workshop · publish by 13 December: “its brief”", in the person's language
-## (its title and brief as the console gave them in it, else as written).
-func week_words(prompt: Dictionary) -> String:
+## (its title and brief as the console gave them in it, else as written),
+## the brief cut to [param most] characters (SharedModels.brief_cut).
+func week_words(prompt: Dictionary, most: int = -1) -> String:
 	var title: String = SharedModels.worded(prompt, "title")
-	var brief: String = SharedModels.worded(prompt, "brief").strip_edges()
+	var brief: String = SharedModels.brief_cut(SharedModels.worded(prompt, "brief"), most)
 	var day: String = SharedModels.day_words(str(prompt.get("ends_on", "")))
 	var head: String = tr("This week's quick build, %s · publish by %s") % [title, day] if not day.is_empty() \
 		else tr("This week's quick build, %s") % title
@@ -387,11 +391,12 @@ func _fit() -> void:
 		_fit_words.call_deferred()
 		return
 	# A phone held upright has room for the three acts and × alone; Send it
-	# back's one button leaves its words the room, which they wrap in.
-	# The week's words are never a strip line's: on a phone and a tablet the
-	# strip's own line says its brief and day above it (Main._ask_prompt's
-	# notice), which the frame keeps down only at a desk.
-	_words.visible = _mode == "back" or (_mode != "week" and get_viewport_rect().size.x >= NARROW
+	# back's and Enter it's one button leave their words the room, which they
+	# wrap in. The week's bar is the one line of the week on every screen
+	# (Main._ask_prompt tells the strip's notice nothing while it shows): on a
+	# phone it stood as Enter it and × alone over the notice's brief, the two
+	# a strip over the model's top (prompt_probe at 390, polish2).
+	_words.visible = _mode in ["back", "week"] or (get_viewport_rect().size.x >= NARROW
 		and not (Phone.on() and not Phone.wide()))
 
 

@@ -278,25 +278,11 @@ func _lay() -> void:
 	if _tabs.is_empty():
 		return
 	var gap: float = float(get_theme_constant(&"separation"))
-	var room: float = _room if _room < INF else 1e9
-	var shown: int = clampi(_shown, 0, _tabs.size() - 1)
-	# The other tabs' words squeezed, as a browser's tabs are, before any
-	# goes into ⌄: each to the same most, no fewer than WORDS_LEAST units.
-	var most: float = _words_most(room, gap)
-	var widths: Array[float] = []
+	var plan: Dictionary = _plan(_room if _room < INF else 1e9)
 	for tab: Control in _tabs:
-		tab.call("squeeze", most)
-		widths.append(float(tab.call("width_with", most)))
-	# The first place a run holding the tab shown fits from, then as far on
-	# as the room lets.
-	var from: int = shown
-	for start: int in range(0, shown + 1):
-		if _run(widths, start, shown, gap) <= room:
-			from = start
-			break
-	var to: int = shown
-	while to + 1 < _tabs.size() and _run(widths, from, to + 1, gap) <= room:
-		to += 1
+		tab.call("squeeze", float(plan["most"]))
+	var from: int = plan["from"]
+	var to: int = plan["to"]
 	_from = from
 	_to = to
 	var x: float = 0.0
@@ -335,14 +321,51 @@ func _lay() -> void:
 const WORDS_LEAST := 56.0
 
 
-## The most units each other tab's words may take for every tab to stand in
-## [param room]: INF where all fit whole; WORDS_LEAST where not even that
-## does (the rest then go into ⌄).
-func _words_most(room: float, gap: float) -> float:
+## The strip in [param room]: {most, from, to}, the most units each other
+## tab's words take and the run of tabs that stands, the tab shown in it.
+## [param shown_wide]: the tab shown across, its name in it, as the bar asks
+## it before it gives the room; less than nothing for the tab as it stands.
+## One plan for laying the strip ([method _lay]) and for the bar's asking how
+## many tabs would stand whole ([method whole_in]): the bar judged two whole
+## tabs by a sum of its own while the strip cut the second to its fair least,
+## "My first house" beside "Lighth…" and ⌄ 1 at 1180 (polish2).
+func _plan(room: float, shown_wide: float = -1.0) -> Dictionary:
+	var gap: float = float(get_theme_constant(&"separation"))
+	var shown: int = clampi(_shown, 0, _tabs.size() - 1)
+	var width_at := func(n: int, most: float) -> float:
+		return shown_wide if n == shown and shown_wide >= 0.0 else float(_tabs[n].call("width_with", most))
+	# The other tabs' words squeezed, as a browser's tabs are, before any
+	# goes into ⌄: each to the same most, no fewer than WORDS_LEAST units.
+	var most: float = _words_most(0, _tabs.size() - 1, room, gap, width_at)
+	var widths: Array[float] = []
+	for n: int in _tabs.size():
+		widths.append(float(width_at.call(n, most)))
+	# The first place a run holding the tab shown fits from, then as far on
+	# as the room lets.
+	var from: int = shown
+	for start: int in range(0, shown + 1):
+		if _run(widths, start, shown, gap) <= room:
+			from = start
+			break
+	var to: int = shown
+	while to + 1 < _tabs.size() and _run(widths, from, to + 1, gap) <= room:
+		to += 1
+	# With tabs gone into ⌄, those that stand share the room the others
+	# left: their words as long as it lets, up to whole, not each held at
+	# the least that every tab would have needed to stand.
+	if to - from + 1 < _tabs.size():
+		most = _words_most(from, to, room, gap, width_at)
+	return {"most": most, "from": from, "to": to}
+
+
+## The most units each other tab's words may take for the tabs [param from]
+## to [param to] to stand in [param room], each [param width_at] (n, most)
+## across: INF where they fit whole; WORDS_LEAST where not even that does.
+func _words_most(from: int, to: int, room: float, gap: float, width_at: Callable) -> float:
 	var across_at := func(most: float) -> float:
 		var total: float = 0.0
-		for n: int in _tabs.size():
-			total += float(_tabs[n].call("width_with", most)) + (gap if n > 0 else 0.0)
+		for n: int in range(from, to + 1):
+			total += float(width_at.call(n, most)) + (gap if n > from else 0.0)
 		return total
 	if across_at.call(INF) <= room:
 		return INF
@@ -350,8 +373,8 @@ func _words_most(room: float, gap: float) -> float:
 		return WORDS_LEAST
 	var low: float = WORDS_LEAST
 	var high: float = 0.0
-	for tab: Control in _tabs:
-		high = maxf(high, float(tab.call("natural_words")))
+	for n: int in range(from, to + 1):
+		high = maxf(high, float(_tabs[n].call("natural_words")))
 	while high - low > 1.0:
 		var mid: float = floorf((low + high) * 0.5)
 		if across_at.call(mid) <= room:
@@ -386,20 +409,20 @@ func across(most: float, name_box: float) -> float:
 	return total
 
 
-## Across the tab shown and the neighbour beside it the strip would stand
-## first (the one before it, else the one after: _lay's run), each with its
-## words whole and the shown one's name [param name_box] wide: what two whole
-## tabs take, for the app bar to fold its menus before fewer stand
-## (ModelBar._fit_mark). 0 with one tab.
-func two_whole(name_box: float) -> float:
-	if _tabs.size() < 2:
-		return 0.0
+## How many tabs the strip would stand whole in [param room], the shown one's
+## name [param name_box] wide: the tab shown and each other on the strip with
+## its words whole, as [method _lay] would lay them. For the app bar to fold
+## its menus before fewer than two stand (ModelBar._fit_mark).
+func whole_in(room: float, name_box: float) -> int:
+	if _tabs.is_empty():
+		return 0
 	var shown: int = clampi(_shown, 0, _tabs.size() - 1)
-	var beside: float = INF
-	for n: int in [shown - 1, shown + 1]:
-		if n >= 0 and n < _tabs.size():
-			beside = minf(beside, float(_tabs[n].call("natural_width")))
-	return shown_without_name(true) + name_box + float(get_theme_constant(&"separation")) + beside
+	var plan: Dictionary = _plan(room, shown_without_name(true) + name_box)
+	var whole: int = 0
+	for n: int in range(int(plan["from"]), int(plan["to"]) + 1):
+		if n == shown or float(plan["most"]) + 0.5 >= float(_tabs[n].call("natural_words")):
+			whole += 1
+	return whole
 
 
 ## The room the tabs have now (ModelBar._fit_mark), INF before it says.

@@ -560,22 +560,28 @@ static func day_words(iso: String) -> String:
 	return "%d %s" % [day, MONTHS[month - 1]]
 
 
+## A week's [param brief] in at most [param most] characters (-1: whole),
+## for the studio's line and the week's bar alike: after its last whole
+## sentence that fits, which keeps each sentence one a language finds
+## (Language's ". "), else at a word, with an ellipsis.
+static func brief_cut(brief: String, most: int = -1) -> String:
+	brief = brief.strip_edges()
+	if most <= 0 or brief.length() <= most:
+		return brief
+	var cut: String = brief.left(most + 1)
+	var sentence: int = maxi(maxi(cut.rfind(". "), cut.rfind("! ")), cut.rfind("? "))
+	var space: int = cut.rfind(" ")
+	if sentence > most / 2:
+		return cut.left(sentence + 1)
+	return (cut.left(space) if space > most / 2 else cut.left(most)).rstrip(" ,;:.—-") + "…"
+
+
 ## What the studio says of [param prompt] ([method prompt_in]): its title,
 ## its brief in quotes and the day to publish by. A brief longer than [param most]
-## characters is cut, so the day it ends is always said: after its last
-## whole sentence that fits, which keeps each sentence one a language finds
-## (Language's ". "), else at a word, with an ellipsis.
+## characters is cut ([method brief_cut]), so the day it ends is always said.
 static func prompt_line(prompt: Dictionary, most: int = -1) -> String:
 	var title: String = worded(prompt, "title")
-	var brief: String = worded(prompt, "brief").strip_edges()
-	if most > 0 and brief.length() > most:
-		var cut: String = brief.left(most + 1)
-		var sentence: int = maxi(maxi(cut.rfind(". "), cut.rfind("! ")), cut.rfind("? "))
-		var space: int = cut.rfind(" ")
-		if sentence > most / 2:
-			brief = cut.left(sentence + 1)
-		else:
-			brief = (cut.left(space) if space > most / 2 else cut.left(most)).rstrip(" ,;:.—-") + "…"
+	var brief: String = brief_cut(worded(prompt, "brief"), most)
 	var day: String = day_words(str(prompt["ends_on"]))
 	if brief.is_empty():
 		return "This week's quick build: %s. Publish it by %s to enter." % [title, day]
