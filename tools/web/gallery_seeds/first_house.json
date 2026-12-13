@@ -1,0 +1,5 @@
+[
+  {"file": "tools/web/gallery_seeds/first_house.ldr", "name": "The first house", "author": "Brickworks",
+   "about": "The house Build your first model teaches, a part a step: two bricks, two across them and a red roof. Brickworks put it on plot no. 1 of the village, and every house after it is somebody's first build.",
+   "tags": ["house", "first build", "village"], "kind": "town", "licence": "cc-by-4.0", "turn": [-35, 22]}
+]

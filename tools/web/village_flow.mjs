@@ -7,6 +7,14 @@
 // and api/: five first houses on their plots, four by people with profiles
 // and one by somebody with none, three of them founding builders.
 //
+//   0. Never an empty room (villageseed): with nobody yet, /village at 1280
+//      and 390, light and dark, draws the street, its first plot marked out
+//      in white dashes (counted in the picture's pixels), and says "Plot no.
+//      1 is waiting for your house" with Build your house; its og:image is
+//      the street; /de, /fr and /es say it in their language. With only the
+//      house's own first house (plot no. 1, by Brickworks): its card says
+//      so, the lede counts no builder, plot no. 2 waits, the home's row
+//      says no count and the feed has no moved-in post for it;
 //   1. /village at 1280 and 390: the village's picture drawn from the houses'
 //      own parts, every house credited (one "a builder"'s), founding builders'
 //      chips and wall, Build your house to the guide;
@@ -39,7 +47,7 @@ const check = (ok, what) => {
   if (!ok) failed++;
 };
 const errors = [];
-stand.useVillage();
+stand.useVillage("empty");
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 const DESK = { viewport: { width: 1280, height: 800 } };
@@ -67,6 +75,105 @@ try {
     return n;
   }, selector);
   const wait = (page) => page.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
+  // How many of a picture's pixels are a waiting plot's white dashes (api/_village.js markOut).
+  const white = (page, selector) => page.evaluate(async (sel) => {
+    const img = document.querySelector(sel);
+    if (!img) return -1;
+    if (!img.complete) await new Promise((done) => { img.onload = done; img.onerror = done; });
+    if (!img.naturalWidth) return -1;
+    const pen = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight }).getContext("2d");
+    pen.drawImage(img, 0, 0);
+    const { data } = pen.getImageData(0, 0, img.naturalWidth, img.naturalHeight);
+    let n = 0;
+    for (let k = 0; k < data.length; k += 4) if (data[k] > 251 && data[k + 1] > 251 && data[k + 2] > 251) n += 1;
+    return n;
+  }, selector);
+  // The page as a visitor meets it: the picture's box, what it says under it, the houses.
+  const villageSeen = (page) => page.evaluate(() => {
+    const view = document.querySelector(".village-view .big")?.getBoundingClientRect();
+    const img = document.querySelector(".village-view img");
+    const og = document.querySelector('meta[property="og:image"]')?.content || "";
+    return {
+      lede: document.querySelector(".village-head .lede")?.textContent || "",
+      waiting: document.querySelector(".village-waiting")?.textContent.trim() || "",
+      waitingTo: document.querySelector(".village-waiting a")?.getAttribute("href") || "",
+      picture: img ? { w: img.naturalWidth, src: img.getAttribute("src") } : null,
+      box: view ? { w: Math.round(view.width), h: Math.round(view.height), top: Math.round(view.top) } : null,
+      og: og.replace(/^https?:\/\/[^/]+/, ""),
+      houses: [...document.querySelectorAll(".house")].map((one) => ({ plot: one.dataset.plot,
+        name: one.querySelector(".house-name")?.textContent || "", by: one.querySelector(".house-by")?.textContent || "" })),
+      wide: document.documentElement.scrollWidth,
+    };
+  });
+
+  // 0. Never an empty room: nobody yet, then only the house's own first house.
+  for (const [size, options] of [["1280", DESK], ["390", PHONE]]) {
+    for (const scheme of ["light", "dark"]) {
+      const page = await pageOf({ ...options, colorScheme: scheme });
+      await page.goto(`${stand.ORIGIN}/village`, { waitUntil: "load" });
+      await wait(page);
+      const seen = await villageSeen(page);
+      const dashes = await white(page, ".village-view img");
+      // At 1280 beside the words, whole on the first screen; on a phone under them, the width of the screen.
+      check(seen.picture && seen.picture.w === 1200 && seen.picture.src === "/village.png" && seen.box
+        && (size === "1280" ? seen.box.h > 300 && seen.box.top + seen.box.h <= options.viewport.height : seen.box.h > 150),
+        `empty, ${size} ${scheme}: the street's picture is there, no blank region (${JSON.stringify(seen.picture)}, ${JSON.stringify(seen.box)})`);
+      check(dashes > 300, `empty, ${size} ${scheme}: its first plot is marked out in white dashes (${dashes} pixels)`);
+      check(/^Plot no\. 1 is waiting for your house\. Build your house$/.test(seen.waiting) && /\/app\?tour$/.test(seen.waitingTo),
+        `empty, ${size} ${scheme}: "${seen.waiting}" leads to the guide (${seen.waitingTo})`);
+      check(seen.houses.length === 0 && seen.og === "/village.png", `empty, ${size} ${scheme}: no house cards, og:image the street (${seen.og})`);
+      check(seen.wide <= options.viewport.width, `empty, ${size} ${scheme}: nothing wider than the window (${seen.wide})`);
+      await page.screenshot({ path: path.join(out, `0-empty-${size}-${scheme}.png`) });
+      await page.context().close();
+    }
+  }
+  for (const lang of ["de", "fr", "es"]) {
+    for (const [size, options] of [["1280", DESK], ["390", PHONE]]) {
+      const page = await pageOf(options);
+      await page.goto(`${stand.ORIGIN}/${lang}/village`, { waitUntil: "load" });
+      await wait(page);
+      const seen = await villageSeen(page);
+      check(seen.picture?.w === 1200 && seen.waiting && !/waiting for your house|Build your house/.test(seen.waiting) && /1/.test(seen.waiting)
+        && seen.waitingTo === `/${lang}/app?tour`, `empty, /${lang} ${size}: the street and "${seen.waiting}" (${seen.waitingTo})`);
+      check(seen.wide <= options.viewport.width, `empty, /${lang} ${size}: nothing wider than the window (${seen.wide})`);
+      await page.screenshot({ path: path.join(out, `0-empty-${lang}-${size}.png`) });
+      await page.context().close();
+    }
+  }
+  stand.useVillage("house");
+  for (const [size, options] of [["1280", DESK], ["390", PHONE]]) {
+    const page = await pageOf(options);
+    await page.goto(`${stand.ORIGIN}/village`, { waitUntil: "load" });
+    await wait(page);
+    const seen = await villageSeen(page);
+    check(seen.houses.length === 1 && seen.houses[0].plot === "1" && seen.houses[0].name === "The first house" && /^by Brickworks\b/.test(seen.houses[0].by),
+      `the house's own, ${size}: plot no. 1 is "The first house", by Brickworks (${JSON.stringify(seen.houses)})`);
+    check(/^Brickworks built the first house/.test(seen.lede) && !/builders? ha(s|ve) moved in/.test(seen.lede),
+      `the house's own, ${size}: the lede counts no builder ("${seen.lede}")`);
+    check(/^Plot no\. 2 is waiting for your house\./.test(seen.waiting) && (await white(page, ".village-view img")) > 300,
+      `the house's own, ${size}: plot no. 2 waits, marked out ("${seen.waiting}")`);
+    await page.screenshot({ path: path.join(out, `0-house-${size}.png`) });
+    await page.locator(".village-houses").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(out, `0-house-cards-${size}.png`) });
+    await page.context().close();
+  }
+  {
+    const page = await pageOf(DESK);
+    await page.goto(`${stand.ORIGIN}/village?house=1`, { waitUntil: "load" });
+    await wait(page);
+    const said = await page.evaluate(() => document.querySelector(".village-ringed")?.textContent || "");
+    check(said === "House no. 1 is ringed: The first house, by Brickworks", `the house's own, ringed: "${said}"`);
+    await page.goto(`${stand.ORIGIN}/`, { waitUntil: "load" });
+    await wait(page);
+    await page.waitForFunction(() => document.querySelectorAll("#village-row [data-village-strip] img").length > 0, null, { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelectorAll("#stream .post").length > 2, null, { timeout: 30000 }).catch(() => {});
+    const home = await page.evaluate(() => ({ said: document.querySelector("#village-row [data-village-said]")?.textContent || "",
+      pictures: document.querySelectorAll("#village-row img").length, moved: document.querySelectorAll("#stream .post.moved").length }));
+    check(/^Every first build becomes a house/.test(home.said) && home.pictures === 1 && home.moved === 0,
+      `the house's own, home: no count, its picture in the row, no moved-in post (${JSON.stringify(home)})`);
+    await page.context().close();
+  }
+  stand.useVillage("street");
 
   // 1. The village, at both sizes.
   for (const [size, options] of [["1280", DESK], ["390", PHONE]]) {
