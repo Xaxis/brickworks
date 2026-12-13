@@ -121,7 +121,7 @@ Beside the month's challenge, every week has a **quick build**: a short brief, s
 
 Each week's example comes first: an entry by Brickworks, marked **Example**, so there is always something to see and to start from. The entries counted are people's, and a count shows once there is one.
 
-**Start** on its page, in its notice, on the home page or in the studio opens the studio on a copy of the template, and the studio says the brief above the model. Build on it, by hand or with the assistant. When you publish it in the gallery before the week ends, it is entered: the publish dialog says *Enters this week's quick build*, ticked; untick it to keep that model out. An entry is your model, credited as a remix of the template, and anyone 13 or over may enter, up to three a week.
+**Start** on its page, in its notice, on the home page or in the studio opens the studio on a copy of the template, named for the week (*Tiny workshop, my entry*), and the studio says the brief above the model: at a desk a bar at the head of the model's column, *This week's quick build, Tiny workshop · publish by 13 December*, with the brief and **Enter it**; on a phone a line above the model. Build on it, by hand or with the assistant. **Enter it** opens **Share** with your copy listed in the gallery and the quick build ticked, so **Publish** enters it. When you publish it in the gallery before the week ends, it is entered: the publish dialog says *Enters this week's quick build*, ticked; untick it to keep that model out. An entry is your model, credited as a remix of the template, and anyone 13 or over may enter, up to three a week.
 
 Its page shows every entry, the newest first. Tap a card's picture and the model turns in 3D in its place, as it does on a model's page.
 
