@@ -23973,3 +23973,51 @@ msgstr "Abre Compartir con tu versión en la galería: al publicarla participa e
 
 msgid "This week's quick build, %s · publish by %s"
 msgstr "La construcción rápida de esta semana, %s · publícala antes del %s"
+
+msgid "drag the part to carry it"
+msgstr "arrastrar la pieza la lleva"
+
+msgid "what swings is outlined"
+msgstr "lo que gira está contorneado"
+
+msgid "nothing in this model hangs on one"
+msgstr "nada en este modelo cuelga de uno"
+
+msgid "That is not on a hinge, clip or turntable: select a part that hangs on one"
+msgstr "Eso no está en una bisagra, un clip ni una placa giratoria: selecciona una pieza que cuelgue de una"
+
+msgid "No room to swing it: it would hit %s, lit up — swing it the other way, or move that"
+msgstr "No hay sitio para girarla: chocaría con %s, resaltado — gírala hacia el otro lado o mueve eso"
+
+msgid "%s turns on %s, which is selected with it: select %s alone to swing it"
+msgstr "%s gira sobre %s, que está seleccionado con ella: selecciona %s sola para girarla"
+
+msgid "%s slides rather than swings: drag it"
+msgstr "%s se desliza en vez de girar: arrástrala"
+
+msgid "%s turns every way on its ball: drag it"
+msgstr "%s gira en todas direcciones sobre su rótula: arrástrala"
+
+msgid "%s cannot swing that way: %s"
+msgstr "%s no puede girar hacia ese lado: %s"
+
+msgid "something is in the way at once"
+msgstr "algo estorba de inmediato"
+
+msgid "%s would hit %s, lit up: swing it the other way, or move that"
+msgstr "%s chocaría con %s, resaltado: gírala hacia el otro lado o mueve eso"
+
+msgid "stopped at %+d°, where it meets %s, lit up"
+msgstr "detenida a %+d°, donde toca %s, resaltado"
+
+msgid "Nothing here is driven: Simulate plays gears, motors and cranks."
+msgstr "Aquí nada está accionado: Simular mueve engranajes, motores y manivelas."
+
+msgid "%s swings on its joint: select it and press J, or use the Hinge tool, or drag it."
+msgstr "%s gira sobre su articulación: selecciónala y pulsa J, o usa la herramienta Bisagra, o arrástrala."
+
+msgid "%s swing on their joints: select one and press J, or use the Hinge tool, or drag it."
+msgstr "%s giran sobre sus articulaciones: selecciona una y pulsa J, o usa la herramienta Bisagra, o arrástrala."
+
+msgid "Tap where it goes · Undo puts it back"
+msgstr "Toca donde va · Deshacer la devuelve"
