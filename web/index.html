@@ -99,7 +99,14 @@
    when the video takes the poster's place (web/landing.js), the same
    picture. A browser's window round the desktop's, the app's own address
    in its bar; a phone's rounded glass round the phone's. */
-.hero-loop { position: relative; margin: 0; min-width: 0; }
+/* The figure's own box is its size, from its start tag: its content the
+   picture's 16:10 and the bar in the room over it, so a frame laid out before
+   the picture was read (a slow network, a busy phone's parser) has the loop
+   whole already. Its size came from its picture, and a home laid out with
+   the figure begun drew it 152 px tall and then 575, the band centring it
+   up 212 px (landing_check: "moved 0.072 ... hero-loop @472 ms", rel-m472). */
+.hero-loop { position: relative; margin: 0; min-width: 0; box-sizing: content-box; padding-top: 34px; aspect-ratio: 16 / 10; }
+.hero-loop .window { position: absolute; top: 0; left: 0; right: 0; }
 .loop-frame { position: relative; overflow: hidden; }
 .loop-frame img, .loop-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
 .loop-frame video { position: absolute; left: 0; bottom: 0; opacity: 0; transition: opacity 0.4s ease; }
@@ -118,7 +125,8 @@
 	:root:not([data-signed="in"]) .home-words h1 { grid-area: title; }
 	:root:not([data-signed="in"]) .home-words .lede { grid-area: line; margin: 0; }
 	:root:not([data-signed="in"]) .home-acts { grid-area: acts; margin-top: var(--s-5); }
-	.hero-loop { grid-area: loop; width: clamp(128px, 39vw, 180px); }
+	/* The width the glass's 6 px edges round (content-box, above). */
+	.hero-loop { grid-area: loop; width: calc(clamp(128px, 39vw, 180px) - 12px); padding-top: 0; aspect-ratio: 9 / 16; }
 	.hero-loop .window { display: none; }
 	.hero-loop.shot { border-radius: var(--r-4); border: 6px solid var(--panel-hi); }
 	.loop-frame { border-radius: var(--r-3); }
