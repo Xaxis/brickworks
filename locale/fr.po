@@ -23805,6 +23805,12 @@ msgstr "Rien pour l'instant. Partagez un modèle : ses vues et remixes arrivent 
 msgid "Shared from this browser"
 msgstr "Partagé depuis ce navigateur"
 
+msgid "Shared from this computer"
+msgstr "Partagé depuis cet ordinateur"
+
+msgid "Makes a link anyone with it can open, from this computer, with no account. It is listed nowhere."
+msgstr "Crée depuis cet ordinateur, sans compte, un lien que toute personne qui l’a peut ouvrir. Il n’est listé nulle part."
+
 msgid "You made your version of it"
 msgstr "Vous en avez fait votre version"
 

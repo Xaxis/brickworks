@@ -23807,6 +23807,12 @@ msgstr "Noch nichts. Teile ein Modell, dann kommen seine Aufrufe und Remixe hier
 msgid "Shared from this browser"
 msgstr "Aus diesem Browser geteilt"
 
+msgid "Shared from this computer"
+msgstr "Von diesem Computer geteilt"
+
+msgid "Makes a link anyone with it can open, from this computer, with no account. It is listed nowhere."
+msgstr "Macht von diesem Computer ohne Konto einen Link, den jeder öffnen kann, der ihn hat. Er ist nirgends gelistet."
+
 msgid "You made your version of it"
 msgstr "Du hast deine Version davon gemacht"
 

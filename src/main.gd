@@ -9877,6 +9877,10 @@ func _build_ui() -> void:
 	_bar.builder = _builder
 	column.add_child(_bar)
 	_bar.bind(_store)
+	# A model file dropped on the window opens as From a file opens one
+	# (ModelBar.open_dropped); anything else dropped is left to its taker.
+	get_window().files_dropped.connect(func(paths: PackedStringArray) -> void:
+		_bar.open_dropped(paths))
 	# A change planned in a model no longer open, refused (ModelDocument
 	# .admits): said over the model, over whatever else is said this frame.
 	_docs.active().doc.refused.connect(_bar.say_over)
