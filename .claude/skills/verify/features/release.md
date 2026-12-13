@@ -141,10 +141,10 @@ that offers each system its own build. The cycle and its cadence are
   `gh`, push, publish, curl or deploy in it (tests/test_release.py).
   `tools/release/real_systems.sh VERSION [--go]` is the lead's step 4-5 on
   real hardware: without --go it checks the READY build and prints each
-  step; with --go `release.py publish --draft --target=COMMIT`, `gh workflow
-  run release.yml -R Xaxis/brickworks-releases -f tag=vVERSION`
-  (GHA_OWNER_ASKED=1), `gh run watch`, and the log, verdicts and pictures in
-  bench/results/real-systems-VERSION/. `--sign` needs APPLE_SIGN_P12 and
+  step; with --go (refused unless the caller sets GHA_OWNER_ASKED=1)
+  `release.py publish --draft --target=COMMIT`, `gh workflow run release.yml
+  -R Xaxis/brickworks-releases -f tag=vVERSION`, `gh run watch`, and the
+  log, verdicts and pictures in bench/results/real-systems-VERSION/. `--sign` needs APPLE_SIGN_P12 and
   WINDOWS_SIGN_COMMAND by name; without it `BRICKWORKS_RELEASE_SIGN=0` keeps
   every code-signing identity out of `load_signing_env`. `nightly` builds
   origin/pre261 as `0.0.MDD`, moves the build to `build/desktop-nightly/`

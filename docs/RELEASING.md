@@ -206,10 +206,12 @@ tools/release.py latest --check dist/0.2.0/latest.json
 #    The workflow lives in the releases repository, where Actions are free.
 #    Steps 4 and 5 in one command, from the main checkout: without --go it
 #    checks the build and prints each step word for word; with --go it
-#    uploads the draft, dispatches release.yml (GHA_OWNER_ASKED=1: the
-#    owner's say), waits, and keeps the log, verdicts and pictures in
-#    bench/results/real-systems-0.2.0/. The draft stays a draft.
-tools/release/real_systems.sh 0.2.0          # --go
+#    uploads the draft, dispatches release.yml, waits, and keeps the log,
+#    verdicts and pictures in bench/results/real-systems-0.2.0/. The draft
+#    stays a draft. --go refuses without GHA_OWNER_ASKED=1: a dispatch is
+#    the owner's say, free on a public repository or not.
+tools/release/real_systems.sh 0.2.0
+GHA_OWNER_ASKED=1 tools/release/real_systems.sh 0.2.0 --go
 #    And what else only a runner proves: each installed copy updates itself
 #    to this release's own packages (old copies are a throwaway older
 #    version of the commit with a small library: 0.1.99, never 0.2.0-pre,

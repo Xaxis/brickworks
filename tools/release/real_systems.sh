@@ -38,9 +38,11 @@
 # It never publishes, tags, deletes, or changes the download page. The draft
 # stays a draft: publishing it is docs/RELEASING.md's step 5 and the owner's
 # call; withdrawing it is `gh release delete vVERSION -R Xaxis/brickworks-releases
-# --yes`. The dispatch is a GitHub Actions run, which guard-bash lets through
-# only with GHA_OWNER_ASKED=1: free on a public repository, the owner's say all
-# the same (global rules: GitHub Actions minutes are the owner's money).
+# --yes`. The dispatch is a GitHub Actions run: free on a public repository,
+# the owner's say all the same (global rules: GitHub Actions minutes are the
+# owner's money), so --go refuses unless the caller sets GHA_OWNER_ASKED=1, as
+# guard-bash asks of a dispatch typed by hand:
+#   GHA_OWNER_ASKED=1 tools/release/real_systems.sh VERSION --go
 set -u
 DEST=Xaxis/brickworks-releases
 REPO=${BW_REPO:-$(dirname "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)")}
@@ -79,15 +81,18 @@ echo "  $DEST has no $TAG yet"
 
 steps=(
   "cd $WT && python3 tools/release.py publish --draft --target=$COMMIT"
-  "GHA_OWNER_ASKED=1 env -u GITHUB_TOKEN gh workflow run release.yml -R $DEST -f tag=$TAG"
+  "env -u GITHUB_TOKEN gh workflow run release.yml -R $DEST -f tag=$TAG"
   "env -u GITHUB_TOKEN gh run watch <the run> -R $DEST --exit-status; its log, verdicts and pictures into $OUT"
 )
 if [ "$GO" != 1 ]; then
   echo "dry run: nothing uploaded, dispatched or changed. --go does, in order:"
   for s in "${steps[@]}"; do echo "  $s"; done
   echo "then the draft stays a draft (gh release delete $TAG -R $DEST --yes withdraws it)"
+  echo "run it as: GHA_OWNER_ASKED=1 tools/release/real_systems.sh $VERSION --go"
   exit 0
 fi
+[ "${GHA_OWNER_ASKED:-}" = 1 ] \
+  || fail "--go uploads a draft and dispatches a GitHub Actions run: GHA_OWNER_ASKED=1 says the owner asked for it"
 
 echo "── 1. the draft ──"
 echo "  run: ${steps[0]}"
@@ -96,7 +101,7 @@ echo "  run: ${steps[0]}"
 echo "── 2. the workflow ──"
 since=$(date -u +%FT%TZ)
 echo "  run: ${steps[1]}"
-GHA_OWNER_ASKED=1 gh_ workflow run release.yml -R "$DEST" -f tag="$TAG" || fail "the dispatch was refused"
+gh_ workflow run release.yml -R "$DEST" -f tag="$TAG" || fail "the dispatch was refused"
 run=''
 for _ in $(seq 1 30); do
   run=$(gh_ run list -R "$DEST" --workflow release.yml --event workflow_dispatch --limit 5 \
