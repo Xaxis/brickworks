@@ -267,7 +267,7 @@ func _end_card_whole(guide: FirstBuild, pressed_at: Vector2) -> void:
 	var inner := Rect2(whole.position + Vector2(face.get_margin(SIDE_LEFT), face.get_margin(SIDE_TOP)) * scale,
 		whole.size - face.get_minimum_size() * scale)
 	var wrong: PackedStringArray = []
-	for one: String in ["first_build_keep", "first_build_friend", "first_build_share"]:
+	for one: String in ["first_build_keep", "first_build_friend", "first_build_share", "first_build_village"]:
 		var answer: Button = named.get(one)
 		if answer == null or not answer.is_visible_in_tree():
 			wrong.append("%s not shown" % one)

@@ -642,15 +642,18 @@ func _ready() -> void:
 	# house published to the person's account and placed on the next plot of
 	# one shared village, beside everyone else's first house (Main.village_it),
 	# the account asked for first where there is none, saying what for. The
-	# end's one primary, the whole card's width over the other answers: a
-	# newcomer's first build given a place and neighbours.
+	# end's one primary, the whole card's width under the other answers and
+	# over Keep building: a newcomer's first build given a place and
+	# neighbours. Under them, not over: over them it pushed Share it down
+	# under the pointer that had just pressed the Save card's Save
+	# (sharer_probe (c), the uxaudit12 #10 rule).
 	_village = _button("Put it in the village", "Your house on the next plot of the Brickworks village, with your name on it")
 	_village.name = "first_build_village"
 	_village.theme_type_variation = &"PrimaryButton"
 	_village.size_flags_horizontal = Control.SIZE_FILL
 	_village.pressed.connect(_put_in_village)
 	_callout.foot.add_child(_village)
-	_callout.foot.move_child(_village, 0)
+	_callout.foot.move_child(_village, _callout.answers.get_index() + 1)
 	# Once it is in: the village's page, the house ringed on its plot.
 	_see_village = _button("See it in the village", "Opens the village's page with your house ringed on its plot")
 	_see_village.name = "first_build_see_village"
