@@ -98,7 +98,11 @@ DRAIN = 5.0  # once the group is gone, what still holds its output open is not w
 PR_SET_PDEATHSIG, PR_SET_DUMPABLE, PR_SET_CHILD_SUBREAPER = 1, 4, 36
 # Woken this often while the command runs, to see whether it ended with its output still held open.
 LOOK = 1.0
-LIBC = ctypes.CDLL(None, use_errno=True)
+# The C library's prctl, for the watchdog's Linux runs. Windows has no C
+# library to load by None, and tools/release.py imports this module there too
+# (release.yml's smoke on a real Windows): loaded only on a POSIX system, where
+# the watchdog runs. 0.20.0's Windows job stopped at this line, at import.
+LIBC = ctypes.CDLL(None, use_errno=True) if os.name == "posix" else None
 ASKED = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 
 

@@ -44,6 +44,21 @@ def _alive(pid: int) -> bool:
     return stat.rsplit(")", 1)[1].split()[0] != "Z"
 
 
+def test_it_imports_on_windows_where_there_is_no_c_library_by_none():
+    # tools/release.py imports it, and release.yml runs release.py smoke on a
+    # real Windows: 0.20.0's Windows job stopped at ctypes.CDLL(None), on import.
+    windows = ("import ctypes, os, re, select, signal, subprocess, sys, time, pathlib\n"
+               "def refused(*a, **k):\n"
+               "    raise TypeError('LoadLibrary() argument 1 must be str, not None')\n"
+               "ctypes.CDLL = refused\n"
+               "os.name = 'nt'\n"
+               "sys.path.insert(0, %r)\n"
+               "import probe_watch\n"
+               "print('imported, LIBC', probe_watch.LIBC)\n" % str(ROOT / "tools"))
+    out = subprocess.run([sys.executable, "-I", "-c", windows], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0 and "imported, LIBC None" in out.stdout, out.stdout + out.stderr
+
+
 def test_a_run_that_ends_on_its_own_is_passed_through_byte_for_byte():
     """Output and errors each where the caller keeps them, no line added, the exit its own: a
     Python tool that reads Godot's output for its answer (capture_output) reads no error in it."""
