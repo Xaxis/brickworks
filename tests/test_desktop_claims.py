@@ -166,5 +166,35 @@ def test_the_built_site_keeps_one_states_words(tmp_path: Path) -> None:
     # line, the docs) says no more than the list does.
     built_pages = sorted(out.glob("*.html")) + sorted((out / "docs").rglob("*.html"))
     problems = [f"{p.relative_to(out)}: {claim}" for p in built_pages
-                for claim in wrong(said_html(p.read_text(encoding="utf-8")), offered.offered())]
+                for claim in wrong(said_html(now_said(p)), offered.offered())]
     assert problems == [], "\n".join(problems)
+
+
+def now_said(page: Path) -> str:
+    """A page as it speaks for today: a changelog's released versions are
+    the record of what was true then (0.20.0's notes say the desktop app
+    was coming soon, as it was until 0.20.0 went out), never rewritten, so
+    only the build's own words on it are held to the list: the site's
+    "on the web now" (article #web) and the docs' heading and lede."""
+    text = page.read_text(encoding="utf-8")
+    if page.name != "changelog.html":
+        return text
+    text = re.sub(r'<article class="release" id="v\d[^"]*".*?</article>', " ", text, flags=re.S)
+    return re.sub(r'<h2 id="v\d[\d-]*">.*?(?=<h2|</article>)', " ", text, flags=re.S)
+
+
+def test_a_changelog_keeps_its_history_and_is_held_for_today() -> None:
+    page = ('<article class="release" id="web"><p>The desktop app is coming soon</p></article>'
+            '<article class="release" id="v0.20.0"><p>The desktop app is coming soon</p></article>')
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        written = Path(folder) / "changelog.html"
+        written.write_text(page, encoding="utf-8")
+        said = now_said(written)
+    assert said.count("coming soon") == 1 and 'id="web"' in said
+    docs = '<article class="docs-article"><h1>Changelog</h1><p>Lede</p><h2 id="v0-20-0">0.20.0</h2><p>Was coming soon</p></article>'
+    with tempfile.TemporaryDirectory() as folder:
+        written = Path(folder) / "changelog.html"
+        written.write_text(docs, encoding="utf-8")
+        said = now_said(written)
+    assert "Was coming soon" not in said and "Lede" in said

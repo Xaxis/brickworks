@@ -13,6 +13,28 @@ whole cycle.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-15
+
+Five weeks of the studio, on the desktop again, for Linux first; macOS and
+Windows follow once they are signed. Start a model from a picture or a few
+words in Simple, hold a part to see more like it, and pick from every part
+and colour. Make your own version of a set, compare two models part by part,
+light a model from inside, draw it as line art or a comic, and make a part
+of your own with the Part maker. The builders come into the studio: ask
+them, take the month's challenge or the week's quick build, and share a
+model while you build it. On the desktop, drop a model file on the window to
+open it, your file manager shows a picture of every model, and if Brickworks
+closes while opening your last model, it begins on a new one and keeps
+yours. Save writes the file you opened, in its own format, and a new model's
+first Save asks where. The app offers once to join your apps menu, so your
+.ldr, .mpd and .io files and brickworks links open in it, and a second file
+arrives in the open window as a tab. Signing in in one window signs in every
+window, and the viewer's Open in Brickworks opens the full app. If it ever
+stops on an error, it tells us at its next start so we can fix it, with your
+paths and names taken out (Settings › Updates turns that off). And the
+studio's hands are surer: a door on its hinge swings, a dragged 1×1 is set
+down square, and with Move on a drag moves the part, not the view.
+
 ### Added
 
 - **The app finishes an AI design's plain faces.** Once the AI designer has
