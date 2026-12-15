@@ -3093,7 +3093,8 @@ func export_now(into: String = "", asking: bool = false) -> String:
 	# The model asked for: one opened while it is written, or while the
 	# person chooses where, is not written under its name (ModelStore.model_now).
 	var model: int = store.model_now()
-	var file_name: String = SubmodelFile.titled(model_name(), ldraw_extension())
+	# Named as Save as names it, its case and spaces kept (Exports._file).
+	var file_name: String = SubmodelFile.named(model_name(), ldraw_extension())
 	if OS.has_feature("web"):
 		if await store.export_paced(file_name, model_name(), model):
 			return Download.DOWNLOADED % file_name

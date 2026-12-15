@@ -446,8 +446,10 @@ const WITH_WORDS: Array[String] = ["with", "mit", "avec", "con"]
 ## is its kind and size, then what sets it apart, so a row cut at its end
 ## ("Brick 1×1 …", "Glass for …") lost the very words that tell one part from
 ## the next (the lead, 12-09, the corner shop's Model tab). The whole name is
-## the row's tooltip.
-static func cut(name: String, fits: Callable) -> String:
+## the row's tooltip. [param kind_first], for the parts bin, which a builder
+## scans by kind: the kind and size kept before the end, as long as anything
+## keeping them fits (uxaudit14 #9).
+static func cut(name: String, fits: Callable, kind_first: bool = false) -> String:
 	if bool(fits.call(name)):
 		return name
 	var words: PackedStringArray = name.split(" ", false)
@@ -479,33 +481,55 @@ static func cut(name: String, fits: Callable) -> String:
 			return " ".join(short)
 	if short.size() < 3:
 		return " ".join(short)
-	# The head: the kind and the first size that is not the name's last word
-	# ("Brick 1×1"), then the size alone; the first word where there is no
-	# such size ("Glass … Window 1×2×3").
-	var size_at: int = -1
-	for n: int in short.size() - 1:
-		if NUMBER.search(short[n]) != null:
-			size_at = n
-			break
+	# The head: the kind and its size ("Brick 1×1", "Slope 45 2×2"), then the
+	# size alone; the first word where there is no such size ("Glass … Window
+	# 1×2×3").
+	var size_at: int = _size_end(short)
 	var tried: Array[String] = []
 	if size_at >= 0:
-		# The end whole, the kind's words giving way from the front, the row's
-		# picture showing the kind: "Curved 2×1 No Studs", "1×1 Stud on 1 Side".
-		for from: int in range(1, size_at + 1):
-			tried.append(" ".join(short.slice(from)))
-		# Then the kind and size, and the size alone, with as much of the end
-		# as fits, the middle giving way: "Brick 1×1 … 1 Side", "1×1 … Side".
-		var heads: Array[String] = [" ".join(short.slice(0, size_at + 1))]
+		# The kind and size, with as much of the end as fits, the middle giving
+		# way: "Brick 1×1 … Stud on 1 Side", "Slope 45 2×2 … Flat Pin".
+		var head: String = " ".join(short.slice(0, size_at + 1))
+		var ends: Array[String] = []
+		for from: int in range(size_at + 2, short.size()):
+			ends.append("%s … %s" % [head, " ".join(short.slice(from))])
+		# The end whole, the kind's words giving way from the front, the
+		# picture beside it showing the kind: "Curved 2×1 No Studs".
+		var fronts: Array[String] = []
+		for from: int in range(1, _size_start(short, size_at) + 1):
+			fronts.append(" ".join(short.slice(from)))
+		if kind_first:
+			# A bin, scanned by kind: the kind and size with the end, then
+			# with what follows them cut at its end ("Slope 45 4×6×0.667 …"),
+			# the kind given way only where neither fits. A tile read "1×4 Car
+			# Roof Holder" and "2×2 … Convex", and a builder looking for a
+			# slope hovered tile after tile (uxaudit14 #9).
+			tried.append_array(ends)
+			for most: int in range(short.size() - 1, size_at, -1):
+				tried.append(" ".join(short.slice(0, most)) + " …")
+			# A size too long for the room gives way before the kind does:
+			# "Slope … Double Curved" for Slope 45 4×6×0.667 Double Curved.
+			var start: int = _size_start(short, size_at)
+			if start > 0:
+				var kind: String = " ".join(short.slice(0, start))
+				for from: int in range(size_at + 1, short.size()):
+					tried.append("%s … %s" % [kind, " ".join(short.slice(from))])
+			tried.append_array(fronts)
+		else:
+			tried.append_array(fronts)
+			tried.append_array(ends)
+		# Then the size alone with the end: "1×1 … Side".
 		if size_at > 0:
-			heads.append(short[size_at])
-		for head: String in heads:
 			for from: int in range(size_at + 2, short.size()):
-				tried.append("%s … %s" % [head, " ".join(short.slice(from))])
+				tried.append("%s … %s" % [short[size_at], " ".join(short.slice(from))])
 	else:
 		# No size before the end: the first word and the end ("Glass … Window
 		# 1×2×3").
 		for from: int in range(2, short.size()):
 			tried.append("%s … %s" % [short[0], " ".join(short.slice(from))])
+		if kind_first:
+			for most: int in range(short.size() - 1, 0, -1):
+				tried.append(" ".join(short.slice(0, most)) + " …")
 	for text: String in tried:
 		if bool(fits.call(text)):
 			return text
@@ -732,6 +756,72 @@ static func _joined_phrases(words: PackedStringArray) -> PackedStringArray:
 
 static func _is_number(word: String) -> bool:
 	return NUMBER.search(word) != null
+
+
+## Where a name's size ends, in its [param words]: the last of the numbers in
+## a row from its first that is not its last word, an angle and a size
+## together ("Slope 45 2×2 Inverted": 2, its 2×2; "Brick 1×1 Stud": 1); -1
+## with none.
+static func _size_end(words: PackedStringArray) -> int:
+	var at: int = -1
+	for n: int in words.size() - 1:
+		if _is_number(words[n]):
+			at = n
+			break
+	while at >= 0 and at + 1 < words.size() - 1 and _is_number(words[at + 1]):
+		at += 1
+	return at
+
+
+## Where the size ending at [param end] begins ("Slope 45 2×2": 1, its 45).
+static func _size_start(words: PackedStringArray, end: int) -> int:
+	var at: int = end
+	while at > 0 and _is_number(words[at - 1]):
+		at -= 1
+	return at
+
+
+## [param name] as it reads beside [param other], another part shown alike
+## by [method cut], in room only for what [param fits] says fits: its kind and
+## size kept first, then the first word it has that the other has not ("with"
+## passed over), and its end as room allows: "Hinge Plate 1×2 … 1 Finger on
+## Side" beside "… 2 Fingers on Side", "Slope 45 2×2 … Holes … Pin". ""
+## where nothing that keeps the kind fits, or the two do not differ: the
+## name stays as [method cut] has it. It gave the kind way from the front,
+## "Holes and Flat … Pin", "with Round …", and a builder could not tell a
+## slope from a tile without hovering each (uxaudit14 #9).
+static func apart(name: String, other: String, fits: Callable) -> String:
+	var mine: PackedStringArray = name.split(" ", false)
+	var theirs: PackedStringArray = other.split(" ", false)
+	var at: int = -1
+	for n: int in mine.size():
+		if n >= theirs.size() or mine[n] != theirs[n]:
+			at = n
+			break
+	# "with" says nothing apart: the word after it does.
+	while at >= 0 and at < mine.size() - 1 and WITH_WORDS.has(mine[at].to_lower()):
+		at += 1
+	# The head: the kind and its size, or the first word with no size. Two
+	# that differ in it are told apart by [method cut] already.
+	var size_at: int = _size_end(mine)
+	var head_end: int = size_at if size_at >= 0 else 0
+	if at <= head_end:
+		return ""
+	var head: String = " ".join(mine.slice(0, head_end + 1))
+	var gap: String = " " if at == head_end + 1 else " … "
+	var last: int = mine.size() - 1
+	var tried: Array[String] = []
+	if at == last:
+		tried.append(head + gap + mine[at])
+	else:
+		tried.append(head + gap + " ".join(mine.slice(at)))
+		if at < last - 1:
+			tried.append("%s%s%s … %s" % [head, gap, mine[at], mine[last]])
+		tried.append("%s%s%s …" % [head, gap, mine[at]])
+	for text: String in tried:
+		if bool(fits.call(text)):
+			return text
+	return ""
 
 
 ## What follows a preposition, or a count: [a count] [adjectives] a noun

@@ -21,7 +21,8 @@
 // Last, tests/fixtures/studio/whole_2025.io, whose parts the library has not
 // got all come from the file (a BrickLink-only print, a Part Designer decal
 // and two parts newer than the library, one carried by BrickLink's number):
-// six of six, none said left out, the prints drawn (4_whole.png).
+// six of six, none said left out, the prints drawn (4_whole.png). The
+// export is named as Save as names the model: "Bay 2025.io".
 // Every result is read off window.brickworksState; pictures in --out. It
 // fails if a step does not happen or a script error reaches the console.
 import { exportFromFile, launch, openFromFile } from "./browser.mjs";
@@ -119,6 +120,11 @@ await shot("1_bay.png");
 // ...and out again, as a Studio file.
 const download = await exportFromFile(page, "BrickLink Studio model", { shots: out });
 ok(Boolean(download), `File > Export > BrickLink Studio model downloads ${download ? download.suggestedFilename() : "nothing"}`);
+// Named as Save as names it: the model its tab calls "Bay 2025" is
+// "Bay 2025.io" in Studio's Open, which the old rule wrote "bay_2025.io"
+// (uxaudit14 #10: "kingfisher_lock,_my_version.io").
+ok(Boolean(download) && download.suggestedFilename() === "Bay 2025.io",
+  `...named as Save as names the model: "${download ? download.suggestedFilename() : "nothing"}"`);
 const exported = `${out}/exported.io`;
 let members = {};
 if (download) {
@@ -169,6 +175,7 @@ ok(Boolean(wholeSaid) && (await state()).bricks === 6 && /^opened 6 parts/.test(
   `whole_2025.io opens whole, its parts the library has not got from the file: ${(await state()).bricks} parts, "${wholeSaid ? wholeSaid.said : (await state()).said}"`);
 await page.waitForTimeout(6000);
 await shot("4_whole.png");
+
 await browser.close();
 
 for (const line of errors.slice(0, 8)) console.log(`  error: ${line}`);

@@ -1910,7 +1910,12 @@ Whether what you built is still there tomorrow, and still means the same thing.
   member fails, and `whole_2025.io` (`make_fixtures.py whole`). A damaged member makes Godot print `ERROR: Condition "err !=
   1"` from its inflater: expected in `io_probe`'s refusals, not a failure.
 - `save as a studio model` (`src/ui/exports.gd` `studio_io`, `StudioIo.pack`):
-  File, Export → BrickLink Studio model (.io) writes `<name>.io` (downloaded in
+  File, Export → BrickLink Studio model (.io) writes `<name>.io`, named as Save as
+  names it, case and spaces kept ("Kingfisher Lock, my version.io", never
+  "kingfisher_lock,_my_version.io": uxaudit14 #10, cadfixb_probe, io_flow's "Bay
+  2025.io"; cadfixb_probe also opens the orrery's .io again at 1024 in a tab of its
+  own and fails on any error the engine logs, and `io_again_flow.mjs` (local) does
+  it in a browser, where uxaudit14 saw one "String formatting error"), as is File, Export → LDraw model (`ModelBar.export_now`) (downloaded in
   a browser, where the person chooses on the desktop: `SaveTo`): `model.ldr` (the model's LDraw with
   its build order, CRLF), `.info` (`total_parts`, and the version of the older
   Studio read, 2.2.1), `errorPartList.err` and an 800 x 600 thumbnail drawn by
@@ -2103,10 +2108,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   かっこう and がっこう stay apart (se4check); the zip flags its
   names UTF-8 (`StudioIo.UTF8_NAMES`, every zip the app writes). The same rule
   names every file the app writes after a title (`SubmodelFile.titled`: the
-  zip itself, File, Export's every kind, a picture, a render, the instructions
-  and their PDF, a parts list), and as the title is written, case and spaces
-  kept, where a person names it (`SubmodelFile.named`: Save as's suggestion,
-  the sticker sheet; "AC/DC" is AC_DC.mpd, which was DC.mpd): "My:
+  zip itself, File, Export's made from the model, a picture, a render, the
+  instructions and their PDF, a parts list), and as the title is written, case
+  and spaces kept, where a person names it (`SubmodelFile.named`: Save as's
+  suggestion, the model's own .io and LDraw exports, the sticker sheet; "AC/DC" is AC_DC.mpd, which was DC.mpd): "My:
   Castle?" was my:_castle?_submodels.zip, and a title 300 letters long a name
   of 314 bytes no file system takes (se3check). The share page's downloads
   keep their own rule (`fileName` in `api/share.js`): its words joined by

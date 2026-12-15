@@ -1448,7 +1448,9 @@ static func head(document: Document, parts: bool = true) -> String:
 
 ## The parts' pictures' rules in a stylesheet of their own: see [method head].
 static func parts_style(document: Document) -> String:
-	return "<style>\n%s\n</style>" % "\n".join(_part_rules(document))
+	# Its id says the parts are drawn to a reader of the booklet as it comes
+	# (DRAWING_JS).
+	return "<style id=\"part-pictures\">\n%s\n</style>" % "\n".join(_part_rules(document))
 
 
 ## One page of the file.
@@ -1545,11 +1547,11 @@ static func _head(document: Document, with_parts: bool = true) -> String:
   .bar button:focus-visible, .bar select:focus-visible { outline: 2px solid var(--bar-focus); outline-offset: 2px; }
   .bar button:disabled { opacity: .5; cursor: default; }
   .bar button.primary { background: #f2cd37; border-color: #f2cd37; color: #17130a; font-weight: 600; }
-  .bar button.primary:hover { background: #ffdc55; border-color: #ffdc55; }
+  .bar button.primary:hover:not(:disabled) { background: #ffdc55; border-color: #ffdc55; }
   .bar select { appearance: none; -webkit-appearance: none; padding-right: 32px;
     background-color: var(--bar-field); border-color: var(--bar-field-edge); background-repeat: no-repeat;
     background-position: right 10px center; background-image: var(--bar-chevron); }
-  #saved { color: var(--bar-ink-soft); font-weight: 400; }
+  #saved, #drawing { color: var(--bar-ink-soft); font-weight: 400; }
   #save-web:not([hidden]) { display: inline-flex; gap: 8px; align-items: center; }
 }
 @media screen and (pointer: coarse) {
@@ -1602,14 +1604,14 @@ svg.over { position: absolute; left: 0; top: 0; width: 100%%; height: 100%%; ove
   margin-right: calc(1 * var(--mm)); box-shadow: inset 0 0 0 calc(.2 * var(--mm)) rgba(0,0,0,.3); }
 %s
 </style>
-<div class="bar"><span>%s</span><button class="primary">Print</button><button id="save-pdf" hidden>Save as PDF</button><button id="save-png" hidden>Save pages as PNG</button><span id="save-web" hidden><select id="web-layout" aria-label="How the web page lays out the steps"><option value="long">One long page</option><option value="steps">A page per step</option></select><select id="web-theme" aria-label="Light or dark"><option value="light">Light</option><option value="dark">Dark</option></select><button id="save-html">Save as web page</button></span><span id="saved" role="status" hidden></span></div>
+<div class="bar" data-steps="%d"><span>%s</span><span id="drawing" role="status" hidden></span><button class="primary">Print</button><button id="save-pdf" hidden>Save as PDF</button><button id="save-png" hidden>Save pages as PNG</button><span id="save-web" hidden><select id="web-layout" aria-label="How the web page lays out the steps"><option value="long">One long page</option><option value="steps">A page per step</option></select><select id="web-theme" aria-label="Light or dark"><option value="light">Light</option><option value="dark">Dark</option></select><button id="save-html">Save as web page</button></span><span id="saved" role="status" hidden></span></div>
 %s
 <main>""" % [policy(), _escape(document.title), sheet.colour.to_html(false),
 		sheet.box_fill.to_html(false), sheet.box_frame.to_html(false), _whole(size.x),
 		("portrait" if sheet.portrait else "landscape") if own
 			else "%smm %smm" % [_whole(size.x), _whole(size.y)],
 		"5mm auto 0" if own else "0 auto", _whole(size.x), _whole(size.y), "\n".join(parts),
-		_escape(document.title), SAVE_SCRIPT]
+		document.steps, _escape(document.title), SAVE_SCRIPT]
 
 
 ## Save as PDF, Save pages as PNG and Save as web page (one long page or a
@@ -1620,10 +1622,53 @@ svg.over { position: absolute; left: 0; top: 0; width: 100%%; height: 100%%; ove
 ## its tab itself (BookletOut.finish), where this does not run. A booklet
 ## opened from its file has no Brickworks to ask, and shows Print alone.
 const SAVE_SCRIPT := "<script>" + SAVE_JS + "</script>"
+## What the booklet's bar says while its pages still come, read from the
+## pages come so far: the parts drawn ([method parts_style]'s id), then
+## "Drawing step 23 of 114…" from the last page of steps' numbers against
+## the bar's count, then the parts list; Print greyed until the last page is
+## in, and its words gone then. True once whole. A reader printed a cover
+## alone under a ready Print for minutes, and one who glanced took the first
+## pages for the booklet (uxaudit14 #5). Run by the page itself when Brickworks
+## serves it on the desktop (SAVE_JS), and by the app on the web after each
+## piece it writes into the tab (BookletOut), where the tab runs no script:
+## [code]drawing(document, whole)[/code].
+const DRAWING_JS := """(doc, whole) => {
+  const bar = doc.querySelector(".bar");
+  if (!bar) return true;
+  const coming = !whole && doc.readyState == "loading";
+  const print = bar.querySelector("button");
+  if (print) {
+    print.disabled = coming;
+    if (coming) print.title = "Print waits for the last page";
+    else print.removeAttribute("title");
+  }
+  const said = doc.getElementById("drawing");
+  if (!said) return !coming;
+  said.hidden = !coming;
+  if (!coming) {
+    said.textContent = "";
+    return true;
+  }
+  const of = Number(bar.dataset.steps || 0);
+  const pages = doc.querySelectorAll("section.page.steps[data-steps]");
+  const last = pages.length == 0 ? 0
+    : Math.max(...pages[pages.length - 1].dataset.steps.split(" ").map(Number));
+  said.textContent = !doc.getElementById("part-pictures") ? "Drawing the parts\\u2026"
+    : of > 0 && last >= of ? "Drawing the parts list\\u2026"
+    : of > 0 ? "Drawing step " + Math.min(last + 1, of) + " of " + of + "\\u2026"
+    : "Drawing the steps\\u2026";
+  return false;
+}"""
 ## Print, and the Save buttons on the desktop: the one script the
 ## booklet may run (policy).
-const SAVE_JS := """
+const SAVE_JS := "const drawing = " + DRAWING_JS + """;
 document.querySelector(".bar button").addEventListener("click", () => print());
+// Served by Brickworks as it is drawn: Print waits for the last page.
+if (location.protocol == "http:" && location.hostname == "127.0.0.1" && document.readyState == "loading") {
+  drawing(document, false);
+  const told = setInterval(() => { if (drawing(document, false)) clearInterval(told); }, 500);
+  addEventListener("DOMContentLoaded", () => drawing(document, true));
+}
 if (location.protocol == "http:" && location.hostname == "127.0.0.1") addEventListener("DOMContentLoaded", () => {
   const said = document.getElementById("saved");
   document.getElementById("save-web").hidden = false;
