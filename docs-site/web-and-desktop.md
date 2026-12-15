@@ -121,6 +121,7 @@ The desktop app is the same builder, free like the web app ([Plans](/docs/plans)
 - **Brickworks › About Brickworks** names every piece of other people's work in it, with its terms, and opens each licence in full. While it loads, the mark shows on the app's dark face.
 - On Linux, installed from the .deb, a folder of `.ldr`, `.mpd` and `.io` files shows a picture of each model in Files.
 - On Linux, a `brickworks://` link opens in the app: `brickworks://brickworks.diy/m/…` shows that model, `…/m/…/steps` its build step by step, `…/library/…` a set of the library, and `…/app?copy=…` makes your copy, as the same address does in a browser. A page the app has nothing of its own for opens in the browser. The .deb registers the links; an AppImage does once your desktop has added it to its menu (AppImageLauncher, Gear Lever); the .tar.xz carries `brickworks.desktop` to install by hand.
+- A window signed out picks up a sign-in made in another of its windows, with no restart.
 - **Tools › Settings…**, **Updates**, **Send crash reports** (on unless you turn it off): when Brickworks crashes, the next start sends the error and the app's last lines to the people who make it. Never a model, a name or what you typed; your home folder and user name are taken out first. Off, nothing is sent.
 
 <!-- covers

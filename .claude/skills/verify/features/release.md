@@ -569,6 +569,16 @@ that offers each system its own build. The cycle and its cadence are
   registered in a clean XDG_DATA_HOME, `xdg-mime query default
   x-scheme-handler/brickworks` names it and `gio open` of a link starts the
   app, whose log says `opened by a link: --view=ID`.
+- `sign-in from another window` (desktop): a signed-out window reads the
+  session file every 1.5 s (`Account._look_elsewhere`, on the web the site's
+  other tabs) and takes up a sign-in another window wrote, with no restart.
+
+  ```sh
+  tools/probe.sh account_elsewhere_probe
+  ```
+
+  Proves it when: the window is signed in as the other window's account
+  within 4 s, one whose file holds no session stays signed out, `ALL OK`.
 - `outside probe`: nothing a probe or a check does opens on the owner's
   desktop (noopen, 2026-10-29). Every link and Show in folder goes through
   `Outside` (src/ui/outside.gd), held in any script's run or with
