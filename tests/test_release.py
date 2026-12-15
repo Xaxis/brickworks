@@ -757,14 +757,15 @@ def test_a_double_click_on_a_mac_starts_the_app_with_updates_off(monkeypatch, tm
         return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
 
     monkeypatch.setattr(release.subprocess, "run", run)
-    # Each window says its graphics mode in its log, as the launcher's choice.
+    # The one window says its graphics mode in its log, as the launcher's
+    # choice, and that it took the second model from another start.
     monkeypatch.setattr(release, "mac_mode", lambda: "full")
     monkeypatch.setattr(release.Path, "home", lambda: tmp_path)
     logs = tmp_path / "Library" / "Application Support" / "Godot" / "app_userdata" / "Brickworks" / "logs"
     logs.mkdir(parents=True)
     (logs / "brickworks-2026-12-15T13.10.58-10951.log").write_text(
-        "graphics: full mode (automatic), Metal on Apple M1\n" * 2
-        + "opened from another start: %s\n" % models[1])
+        "graphics: full mode (automatic), metal on Apple Paravirtual device (Apple5)\n"
+        "opened from another start: %s\n" % models[1])
     said = release.double_click_mac(models)
     assert [ok for _, ok, _ in said] == [True] * 7, said
     assert [c for c in ran if c[0] == "open"] == [
@@ -774,7 +775,8 @@ def test_a_double_click_on_a_mac_starts_the_app_with_updates_off(monkeypatch, tm
 # The Intel Mac's window log in real systems 0.20.0 #3 (run.log 316-329): the
 # second start handed car two over, and its engine copied the window's
 # godot.log aside and truncated it, so the window's next lines came after a
-# run of NULs as long as all it had written.
+# run of NULs as long as all it had written. 0.20.0's check counted two
+# windows' graphics lines and failed on one.
 _MAC_COPY = ("Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n"
              "OpenGL API 4.1 APPLE-21.1.1 - Compatibility - Using Device: Apple Inc. - Apple Software Renderer\n\n"
              "crash mark 10951-34a8af53cff1\n"
@@ -804,6 +806,19 @@ def test_a_window_log_truncated_by_the_second_start_fails_the_mac_checks(monkeyp
     said = {what.split(":")[0]: ok for what, ok, _ in release.double_click_mac(models)}
     assert said["...the window took car two.ldr from the second start"] is False, said
     assert said["...and its log is the one file, with no NUL byte in it"] is False, said
+    # The one window said its mode once: what is true with one window.
+    assert said["...in the simpler graphics mode, said by the one window"] is True, said
+
+
+def test_the_one_window_log_since_deskreds_passes_the_mac_checks(monkeypatch, tmp_path):
+    models = _double_clicks_stubbed(monkeypatch, tmp_path)
+    logs = _mac_logs(monkeypatch, tmp_path)
+    (logs / "brickworks-2026-12-15T13.10.58-10951.log").write_text(
+        _MAC_COPY.split("\n", 1)[1] + "opened from another start: %s\n" % models[1]
+        + "opened %s: 61 parts\n" % models[1])
+    said = release.double_click_mac(models)
+    assert all(ok for _, ok, _ in said), [s[:2] for s in said]
+    assert said[4][0] == "...and its log is the one file, with no NUL byte in it: 1 file(s), 0 NUL"
 
 
 def test_a_double_click_on_windows_starts_the_app_with_updates_off(monkeypatch, tmp_path):

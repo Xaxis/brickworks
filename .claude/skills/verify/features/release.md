@@ -282,10 +282,14 @@ that offers each system its own build. The cycle and its cadence are
   checked even when a picture failed. The Intel runner's only GPU is
   Apple's paravirtual one, which MoltenVK aborts on, so the app's launcher
   starts it in the simpler
-  graphics mode; the Mac double-click checks each window's log says the
-  mode `mac_mode` expects there (simpler on an Intel Mac whose GPUs are all
-  paravirtual, full elsewhere) and that the simpler one was said once (see
-  `graphics mode`). It builds nothing: the part library is not in
+  graphics mode; the Mac double-click checks that the one window's log says,
+  once, the mode `mac_mode` expects there (simpler on an Intel Mac whose GPUs
+  are all paravirtual, full elsewhere) and that the simpler one was said once
+  (see `graphics mode`). The second start is the engine's (Launch Services
+  gives a file only to a started app), so it makes a renderer, but hands over
+  and quits in its first `_ready` before it says a mode or draws: 0.20.0's
+  check still asked a line of each of two windows and failed on one
+  (deskreds). It builds nothing: the part library is not in
   git. A change to it goes to that repository by hand.
 - `move the downloads to the releases repository`:
   `tools/release/releases_repo.sh [--go] [--dir=DIR]`. A dry run reads

@@ -3157,7 +3157,8 @@ def double_click_mac(models: list[Path]) -> list[tuple[str, bool | None, str]]:
     Launch Services as Finder registers a new app, then each model opened
     with open(1), which is a double-click in Finder. Through the launcher,
     so in the graphics mode it chooses for this Mac (mac_mode), said in
-    each window's log and the simpler one said to the person once."""
+    the one window's log and the simpler one said to the person once; the
+    second handed to that window (handed_checks)."""
     said: list[tuple[str, bool | None, str]] = []
     app = Path("/Applications/Brickworks.app")
     subprocess.run(["/System/Library/Frameworks/CoreServices.framework/Frameworks/"
@@ -3180,10 +3181,15 @@ def double_click_mac(models: list[Path]) -> list[tuple[str, bool | None, str]]:
         said += handed_checks(data / "logs", models[-1])
         logs = window_logs(data / "logs")[1]
         mode = mac_mode()
+        # The one window says its mode. The second start is the engine's
+        # (Launch Services hands a file only to a started app), so it made a
+        # renderer, but it hands over and quits in its first _ready, before
+        # it says one or draws a frame: it never stays as a window of its
+        # own. Two windows each said theirs before DeskHandoff.
         modes = re.findall(r"^graphics: (\w+) mode \((.*)\), (\S+) on (.*)$", logs, re.M)
-        said.append(("...each in the %s graphics mode: %s" % (mode, "; ".join(
+        said.append(("...in the %s graphics mode, said by the one window: %s" % (mode, "; ".join(
             "%s (%s), %s on %s" % found for found in modes) or "no window said"),
-            len(modes) >= 2 and all(found[0] == mode for found in modes), logs[-1500:]))
+            len(modes) == 1 and modes[0][0] == mode, logs.replace("\0", "")[-1500:]))
         told = logs.count("graphics run Brickworks in its simpler mode.")
         said.append(("...and said so to the person %s" % ("once" if told == 1 else "%d times" % told),
                      told == (1 if mode == "simpler" else 0), ""))
