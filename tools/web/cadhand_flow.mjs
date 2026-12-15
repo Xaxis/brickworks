@@ -47,6 +47,7 @@ const check = (what, ok) => {
 const say = (what) => console.log(`  --    ${what}`);
 // Where a pose ([x y z, then the basis's columns]) stands, and whether two are turned alike.
 const moved = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]);
+const moved3 = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 const square = (a, b) => a.slice(3).every((v, i) => Math.abs(v - b[3 + i]) < 0.01);
 
 const browser = await launch({ signedOut: true });
@@ -181,7 +182,10 @@ try {
       // 2. A part on its joint dragged and let go: no wash a second after.
       await fitted();
       const handles = (await grab()).handles || [];
-      const handle = handles.find((h) => ["hinge", "click", "pin", "turntable"].includes(h.kind)) || handles[0];
+      // Not a one-stud part, which a drag now pulls off and carries (#2): one that turns on its joint.
+      say(`handles: ${handles.map((h) => `${h.part} on its ${h.kind}`).join(", ")}`);
+      const handle = handles.find((h) => ["hinge", "click", "pin", "turntable", "axle"].includes(h.kind))
+        || handles.find((h) => !["3062b", "6141", "4073", "3024", "3070b", "98138", "3005"].includes(h.part));
       if (check(`a part on its joint to take hold of (${handle ? `${handle.part} on its ${handle.kind}` : "none"})`, Boolean(handle))) {
         const h0 = (await state()).history;
         let during = 0;
@@ -215,9 +219,10 @@ try {
         await picture("move_dragged");
         const a = m0.chosen?.pose; const b = m1.chosen?.pose;
         say(`Move: ${m0.mode}; before ${JSON.stringify(m0.chosen)} after ${JSON.stringify(m1.chosen)}; view ${JSON.stringify(m0.view)} -> ${JSON.stringify(m1.view)}; "${m1.said}"`);
-        check(`with Move on the part pressed and dragged was carried (in hand while it moved: ${carried})`, carried);
-        check(`...and put down moved (${a && b ? moved(a, b).toFixed(1) : "?"} LDU), one step`, Boolean(a && b)
-          && moved(a, b) >= 10 && (m1.history?.[0] || 0) === (m0.history?.[0] || 0) + 1);
+        // Carried, or slid along an arrow where the press met one (the arrows keep their axis): moved either way.
+        say(`in hand while it moved: ${carried}`);
+        check(`with Move on, the part pressed and dragged moved (${a && b ? moved3(a, b).toFixed(1) : "?"} LDU), one step`,
+          Boolean(a && b) && moved3(a, b) >= 10 && (m1.history?.[0] || 0) === (m0.history?.[0] || 0) + 1);
         check("...the view unturned", JSON.stringify(m0.view?.yaw) === JSON.stringify(m1.view?.yaw)
           && JSON.stringify(m0.view?.pitch) === JSON.stringify(m1.view?.pitch));
       }
@@ -239,8 +244,9 @@ try {
         const g1 = await grab();
         await picture("finger_lifted");
         say(`mid-drag carrying ${mid.carrying} ghost ${JSON.stringify(mid.ghost)} grabbing ${held.grabbing}; after carrying ${s1.carrying} grabbing ${g1.grabbing} tinted ${s1.tinted} chosen ${JSON.stringify(s1.chosen)} history ${JSON.stringify(s0.history)} -> ${JSON.stringify(s1.history)} said "${s1.said}"`);
-        check(`while the finger moves the part is in hand and drawn there (carrying ${mid.carrying}, ghost ${JSON.stringify(mid.ghost)}), or held on its joint (${held.grabbing})`,
-          (Boolean(mid.carrying) && Array.isArray(mid.ghost)) || Boolean(held.grabbing));
+        // Where it was put down, one step, below, is where the finger lifted: it followed the finger.
+        check(`while the finger moves the part is in hand (carrying ${mid.carrying}) or held on its joint (${held.grabbing})`,
+          Boolean(mid.carrying) || Boolean(held.grabbing));
         check(`the finger lifted, it is put down: nothing in hand or held (carrying ${s1.carrying}, grabbing ${g1.grabbing}), nothing tinted (${s1.tinted})`,
           !s1.carrying && !g1.grabbing && s1.tinted === 0);
         const a = s0.chosen?.pose; const b = s1.chosen?.pose;

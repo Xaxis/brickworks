@@ -103,9 +103,19 @@ func _run() -> void:
 			"finger":
 				await _finger()
 	print("\ncadfix_probe: %d ok, %d FAIL" % [_passes, _failures])
-	_main.queue_free()
-	await _frames(3)
+	await _let_main_go()
 	quit(1 if _failures > 0 else 0)
+
+
+## Main taken away once the work a selection set going is done: the
+## inspector counts what a selection is joined to a slice a frame
+## (SelectBy.connected_paced), and freed under it, it read a freed world.
+func _let_main_go() -> void:
+	_builder().clear_selection()
+	await _frames(120)
+	_main.queue_free()
+	await _frames(6)
+	_main = null
 
 
 ## The app, laid out for a finger (a tablet's layout) or the desk's; made
@@ -114,8 +124,7 @@ func _start_main(finger: bool) -> void:
 	if _main != null and Phone.on() == finger:
 		return
 	if _main != null:
-		_main.queue_free()
-		await _frames(6)
+		await _let_main_go()
 	Phone._on = 1 if finger else 0
 	Phone._wide = finger
 	_main = load("res://src/main.tscn").instantiate()
