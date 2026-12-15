@@ -548,6 +548,27 @@ that offers each system its own build. The cycle and its cadence are
   it ends `ALL OK`. On a package: start it in a clean HOME with
   BRICKWORKS_API at a stand-in, `kill -SEGV` it, start it again: the
   stand-in hears one report with no /home/NAME in it.
+- `brickworks.diy links open in the app` (desktop, Linux packages): the
+  menu entry is `Exec=brickworks %u` with `x-scheme-handler/brickworks`
+  among its types (`release.desktop_entry`), so `xdg-open
+  brickworks://brickworks.diy/m/ID` starts the app with the link as a bare
+  argument; `AppLink` turns it into the web page's arguments (/m/ID
+  `--view=ID`, /m/ID/steps `--build`, /m/ID/v/N `--v=N`, /library/ID
+  `--library=ID`, /app?copy=ID... by `AppLink.KEYS` alone) and
+  `Main._argument` reads them with its own. A page the app has nothing for
+  opens in the browser (`AppLink.page`). A file's file:// address is its
+  path (`TabSession.file_of`).
+
+  ```sh
+  tools/probe.sh app_link_probe
+  ```
+
+  Proves it when: every spelling of a link names the same page, each page
+  its arguments, --out/--model/--mcp/--script/--ask are never taken, other
+  sites are no link, and it ends `ALL OK`. On a package: the entry
+  registered in a clean XDG_DATA_HOME, `xdg-mime query default
+  x-scheme-handler/brickworks` names it and `gio open` of a link starts the
+  app, whose log says `opened by a link: --view=ID`.
 - `outside probe`: nothing a probe or a check does opens on the owner's
   desktop (noopen, 2026-10-29). Every link and Show in folder goes through
   `Outside` (src/ui/outside.gd), held in any script's run or with

@@ -978,16 +978,24 @@ def build_linux(version: str, stamp: dict[str, str], out: Path, epoch: int) -> N
 
 
 def desktop_entry(command: str = "brickworks", icon: str = "brickworks", version: str = "") -> str:
-    """The menu entry: the app, the model files it opens (one window each,
-    %f), and the window class that ties its windows to the entry."""
+    """The menu entry: the app, the model files it opens (one window each),
+    the brickworks: links it opens (x-scheme-handler/brickworks: the site's
+    brickworks://brickworks.diy/m/ID, src/net/app_link.gd), and the window
+    class that ties its windows to the entry. %u, which a link needs: a file
+    comes as its path or its file:// address, and the app takes either
+    (TabSession.given_file)."""
     return ("[Desktop Entry]\nType=Application\nName=Brickworks\nGenericName=Brick CAD\n"
             "Comment=A dimensionally exact brick construction system\n"
-            "Exec=%s %%f\nIcon=%s\nTerminal=false\n"
+            "Exec=%s %%u\nIcon=%s\nTerminal=false\n"
             "Categories=Graphics;3DGraphics;Engineering;\n"
             "Keywords=CAD;LDraw;bricks;model;instructions;\n"
             "MimeType=%s;\nStartupWMClass=%s\n%s"
-            % (command, icon, ";".join(kind["mime"] for kind in MODEL_TYPES), WINDOW_CLASS,
+            % (command, icon, ";".join([kind["mime"] for kind in MODEL_TYPES] + [LINK_TYPE]), WINDOW_CLASS,
                "X-AppImage-Version=%s\n" % version if version else ""))
+
+
+# The links the app opens: brickworks:// (src/net/app_link.gd).
+LINK_TYPE = "x-scheme-handler/brickworks"
 
 
 # The X11 window class Godot gives the app's windows, which StartupWMClass

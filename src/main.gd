@@ -2906,6 +2906,14 @@ func _ready() -> void:
 	_world.rebuilt.connect(_on_rebuilt)
 	_builder.world = _world
 	_builder.library = _library
+	# A brickworks.diy link the desktop app was started with, to a page it has
+	# nothing of its own for (a challenge's, the village): that page, in the
+	# browser, as the web would show it (AppLink). What the app does open
+	# comes as the arguments below.
+	if not AppLink.page().is_empty():
+		Outside.open_link(AppLink.page())
+	elif not AppLink.given().is_empty():
+		print("opened by a link: %s" % " ".join(AppLink.arguments()))
 	# A link's id from the page's address, checked here at the edge: a
 	# shared model to look at, or one to copy.
 	if _viewing.is_empty() and SharedModels.is_id(_argument("--view")):
@@ -3696,7 +3704,7 @@ func _hear_controls_ask() -> void:
 
 
 static func _argument(prefix: String) -> String:
-	for argument: String in OS.get_cmdline_user_args():
+	for argument: String in _user_arguments():
 		if argument.begins_with(prefix + "="):
 			return argument.substr(prefix.length() + 1)
 	return ""
@@ -3705,7 +3713,16 @@ static func _argument(prefix: String) -> String:
 ## A switch with no value, which _argument cannot report: it returns the
 ## empty string both for --mcp and for no --mcp at all.
 static func _has_argument(name: String) -> bool:
-	return OS.get_cmdline_user_args().has(name)
+	return _user_arguments().has(name)
+
+
+## What this run was asked: its arguments after "--" (on the web, the page's
+## address as arguments), then on the desktop what a brickworks.diy link it
+## was started with asks for, as the web's page would pass it (AppLink).
+static func _user_arguments() -> PackedStringArray:
+	var given: PackedStringArray = OS.get_cmdline_user_args()
+	given.append_array(AppLink.arguments())
+	return given
 
 
 ## A check about something other than the start, which asked for the quiet
@@ -18608,7 +18625,7 @@ func _start_wanted() -> bool:
 		return false
 	if str(ShellPrefs.value("studio_start")) == "off":
 		return false
-	for argument: String in OS.get_cmdline_user_args():
+	for argument: String in _user_arguments():
 		if not (argument.begins_with("--lang") or argument.begins_with("--tests") or argument == "--start"):
 			return false
 	return true
@@ -18624,7 +18641,7 @@ func _start_wanted() -> bool:
 ## they always have. Later brings it at once if one of its classes is asked
 ## for sooner (WebPacks.code_for).
 func _start_needs_code() -> bool:
-	for argument: String in OS.get_cmdline_user_args():
+	for argument: String in _user_arguments():
 		if not (argument.begins_with("--lang") or argument.begins_with("--tests") or argument.begins_with("--utm_")
 				or argument == "--start"):
 			return true
