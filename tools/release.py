@@ -3738,13 +3738,28 @@ def check_update_manifest(envelope: dict[str, Any],
         problems.append("its product is %r" % manifest.get("product"))
     if not SEMVER.match(str(manifest.get("version", ""))):
         problems.append("its version is %r" % manifest.get("version"))
-    for f in manifest.get("files", []):
-        if not str(f.get("url", "")).startswith("https://github.com/%s/releases/download/" % REPO):
-            problems.append("%s is not on the release: %s" % (f.get("name"), f.get("url")))
-        if not re.fullmatch(r"[0-9a-f]{64}", str(f.get("sha256", ""))) or int(f.get("size", 0)) < 1:
-            problems.append("%s has no SHA-256 or size" % f.get("name"))
+
+    def files_of(files: list[dict[str, Any]]) -> None:
+        for f in files:
+            if not str(f.get("url", "")).startswith("https://github.com/%s/releases/download/" % REPO):
+                problems.append("%s is not on the release: %s" % (f.get("name"), f.get("url")))
+            if not re.fullmatch(r"[0-9a-f]{64}", str(f.get("sha256", ""))) or int(f.get("size", 0)) < 1:
+                problems.append("%s has no SHA-256 or size" % f.get("name"))
+
+    files_of(manifest.get("files", []))
     if not manifest.get("files"):
         problems.append("it lists no files")
+    # A system's own entry (Updates.for_system), held to the same rules.
+    systems = manifest.get("systems", {})
+    if not isinstance(systems, dict):
+        problems.append("its systems are not described")
+        systems = {}
+    for os_, own in systems.items():
+        if os_ not in SYSTEMS or not isinstance(own, dict) or not SEMVER.match(str(own.get("version", ""))) \
+                or not own.get("files"):
+            problems.append("its %s entry is not a version with files" % os_)
+            continue
+        files_of(own["files"])
     return problems
 
 

@@ -89,6 +89,35 @@ one starts.
 
 The zips stay for one release, for links already shared. A Mac copy
 unpacked from one is updated from the DMG all the same, in its own place.
+
+## A release for some systems
+
+Every copy reads one feed, the latest release's `latest.json`, and a copy
+of 0.19.0 offers whatever newer version its top-level `version` names, with
+or without a file for its own system: a Mac's would say 0.20.0 is out, then
+fail with "The release has no dmg for this system". So 0.20.0, for Linux
+alone (the owner, 2026-12-13: macOS and Windows once signed), is published
+as *not* GitHub's latest (`release.py publish --systems=linux`), and no
+installed copy is told of it; a Linux person gets it from the download page.
+
+From 0.20.0 on, a copy reads the manifest as its own system sees it
+(`Updates.for_system`, through `Updates.read(bytes, os)`): an entry for its
+system in `systems` replaces the top-level `version`, `files` and `notes`.
+
+```json
+{"product": "brickworks-desktop", "version": "0.19.0", "files": [...every system's 0.19.0 packages...],
+ "systems": {"linux": {"version": "0.20.1", "files": [...Linux's 0.20.1 packages...], "notes": "..."}}}
+```
+
+So the next release for Linux alone can be the latest: its top level is what
+every system was last offered, so a 0.19.0 Mac reads 0.19.0 and is up to date,
+and its `systems.linux` offers 0.20.1 to every Linux copy from 0.20.0 on.
+Each entry is held to every rule the top level is: a version, Brickworks'
+files on GitHub with a size and a SHA-256, and a system the app knows
+(`refuse_manifest`, and `check_update_manifest` in tools/release.py).
+`src/dev/updater_probe.gd` reads one as Linux, as a Mac and as neither, and
+refuses five malformed ones. Writing such a manifest at publish is the next
+Linux-only release's to add; 0.20.0 only has to read it.
 `release.py publish` refuses a `latest.json` that lacks a kind a copy
 updates from (`missing_update_kinds`: the AppImage, the tar.xz, the .deb,
 the DMG, the installer), since every copy installed from it would be

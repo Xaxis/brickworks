@@ -184,6 +184,48 @@ func _manifests(key: CryptoKey) -> void:
 		var read: Dictionary = Updates.read(reads[what][0])
 		_check("a manifest %s is refused: %s" % [what, str(read.get("why", "read!"))],
 			not read.has("manifest") and str(read.get("why", "")).begins_with(str(reads[what][1])))
+	_systems(key, file)
+
+
+## A release for some systems alone (Linux first, 2026-12-13): its own entry
+## in "systems" is what that system's copy reads, and every other system
+## reads the version all were last offered; an entry is held to every rule
+## the manifest's own version and files are.
+func _systems(key: CryptoKey, file: Dictionary) -> void:
+	var mac: Dictionary = _file("https://github.com/Xaxis/brickworks-releases/releases/download/v0.19.0/"
+		+ "Brickworks-0.19.0-macos-universal.dmg", 2345, "cd".repeat(32)).merged({"os": "macos", "kind": "dmg"}, true)
+	var both: Dictionary = _manifest("0.19.0", [mac]).merged({"systems": {"linux": {"version": VERSION,
+		"files": [file], "notes": "For Linux alone."}}}, true)
+	var linux: Dictionary = Updates.read(_signed(both, key), "linux")
+	var macos: Dictionary = Updates.read(_signed(both, key), "macos")
+	var none: Dictionary = Updates.read(_signed(both, key))
+	_check("a release for Linux alone is %s on Linux, its own files and notes, and %s on a Mac"
+		% [str(linux.get("manifest", {}).get("version", linux.get("why"))),
+			str(macos.get("manifest", {}).get("version", macos.get("why")))],
+		str(linux.get("manifest", {}).get("version", "")) == VERSION
+			and str(linux["manifest"]["files"][0]["kind"]) == "tar.xz"
+			and str(linux["manifest"]["notes"]) == "For Linux alone." and not linux["manifest"].has("systems")
+			and str(macos.get("manifest", {}).get("version", "")) == "0.19.0"
+			and str(macos["manifest"]["files"][0]["kind"]) == "dmg")
+	_check("...and a copy that names no system reads what every system reads: %s"
+		% str(none.get("manifest", {}).get("version", none.get("why"))),
+		str(none.get("manifest", {}).get("version", "")) == "0.19.0")
+	var wrong: Dictionary = {
+		"a system's version that is no version": [{"linux": {"version": "soon", "files": [file]}},
+			"refused: linux's version is not a version"],
+		"a system's file off GitHub": [{"linux": {"version": VERSION, "files": [_file("https://example.com/"
+			+ PACKAGE, 1234, "ab".repeat(32))]}}, "refused an address off GitHub"],
+		"a system with no files": [{"linux": {"version": VERSION, "files": []}},
+			"refused: the manifest lists no files"],
+		"a system it does not know": [{"beos": {"version": VERSION, "files": [file]}},
+			"refused: the manifest names a system it does not describe"],
+		"systems that are not described": [["linux"], "refused: the manifest's systems are not described"],
+	}
+	for what: String in wrong:
+		var read: Dictionary = Updates.read(_signed(_manifest("0.19.0", [mac]).merged(
+			{"systems": wrong[what][0]}, true), key), "linux")
+		_check("a manifest with %s is refused: %s" % [what, str(read.get("why", "read!"))],
+			not read.has("manifest") and str(read.get("why", "")).begins_with(str(wrong[what][1])))
 
 
 ## The release's own two public keys: each loads, and is filed under its id.
