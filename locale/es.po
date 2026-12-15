@@ -18314,8 +18314,8 @@ msgstr "Suelta para colocarla"
 msgid "Let go to put it down · over the bin to delete it"
 msgstr "Suelta para colocarla · sobre la papelera para eliminarla"
 
-msgid "Tap the model to put one there"
-msgstr "Toca el modelo para poner una ahí"
+msgid "Click the model to put one there"
+msgstr "Haz clic en el modelo para poner una ahí"
 
 msgid "Tap where it goes"
 msgstr "Toca donde va"
@@ -24043,3 +24043,22 @@ msgstr "Enviar informes de fallos"
 
 msgid "When Brickworks crashes, the next start sends the error and the app's last lines to the people who make it: never a model, a name or what you typed, and your home folder and user name are taken out first."
 msgstr "Cuando Brickworks se cierra por un fallo, el siguiente inicio envía el error y las últimas líneas de la app a quienes la hacen: nunca un modelo, un nombre ni lo que escribiste, y tu carpeta personal y tu nombre de usuario se quitan antes."
+
+# Simple's line with a mouse: click where a finger taps (desklinux, SimpleLayer.fingers).
+msgid "Click where the copy goes"
+msgstr "Haz clic donde va la copia"
+
+msgid "Click it to put it down · drag it to move it"
+msgstr "Haz clic en ella para colocarla · arrástrala para moverla"
+
+msgid "Drag it to move it · click a colour to paint it"
+msgstr "Arrástrala para moverla · haz clic en un color para pintarla"
+
+msgid "The model changed under it: click where it goes again"
+msgstr "El modelo cambió debajo: haz clic otra vez donde va"
+
+msgid "Click one to swap it in"
+msgstr "Haz clic en una para cambiarla"
+
+msgid "%d found: click one to swap it in"
+msgstr "%d encontradas: haz clic en una para cambiarla"
