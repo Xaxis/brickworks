@@ -104,7 +104,17 @@ Ubuntu. Every one of them opens its own documents by double-click.
   and had one icon. It now carries the same entry, MIME types and icons as
   the .deb, which AppImageLauncher, Gear Lever and appimaged install from
   inside it.
-- **Had already, kept:** the tar.xz, for a system without FUSE.
+- **Gap, fixed (desktopwalk, 12-15): an AppImage on its own registered
+  nothing.** Most people have none of those tools, so four starts in a clean
+  home left no menu entry, file types or brickworks: handler. At its first
+  start it now offers, once in the bell, to add itself to the menu
+  (src/boot/desktop_entry.gd): the entry with Exec at the AppImage file, its
+  icons and MIME types, in ~/.local/share. `--install-desktop` does the same
+  from a terminal, `--remove-desktop` takes it out.
+- **Had already, kept:** the tar.xz, for a system without FUSE. Its bare
+  brickworks.desktop (Exec=brickworks, on no PATH) could not launch; it now
+  carries share/ beside the program and `./brickworks.x86_64 --headless
+  --install-desktop` adds it with the absolute path.
 
 ### Opening a model by double-click
 - **Gap, fixed, on every system.** Nothing opened .ldr, .mpd, .io or .lxf

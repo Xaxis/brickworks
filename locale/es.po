@@ -1319,6 +1319,13 @@ msgstr "Empezar de nuevo"
 msgid "Save as"
 msgstr "Guardar como"
 
+# Save on a model opened from a Studio .io or an LDD .lxf (ModelBar._save_beside).
+msgid "Save as LDraw"
+msgstr "Guardar como LDraw"
+
+msgid "“%s” is left as it is: Brickworks saves this model as LDraw"
+msgstr "«%s» se queda como está: Brickworks guarda este modelo como LDraw"
+
 msgid "Versions"
 msgstr "Versiones"
 
@@ -9228,9 +9235,6 @@ msgstr "No se pudo buscar actualizaciones: %s"
 
 msgid "You're up to date (%s)"
 msgstr "Estás al día (%s)"
-
-msgid "You're up to date (%s): refused %s, which is older"
-msgstr "Estás al día (%s): rechazada la %s, que es más antigua"
 
 msgid "Couldn't download Brickworks %s: %s"
 msgstr "No se pudo descargar Brickworks %s: %s"
@@ -18317,8 +18321,8 @@ msgstr "Suelta para colocarla"
 msgid "Let go to put it down · over the bin to delete it"
 msgstr "Suelta para colocarla · sobre la papelera para eliminarla"
 
-msgid "Tap the model to put one there"
-msgstr "Toca el modelo para poner una ahí"
+msgid "Click the model to put one there"
+msgstr "Haz clic en el modelo para poner una ahí"
 
 msgid "Tap where it goes"
 msgstr "Toca donde va"
@@ -21964,6 +21968,10 @@ msgstr "Puede que el enlace esté mal escrito o incompleto."
 msgid "The shared model could not be copied."
 msgstr "No se pudo copiar el modelo compartido."
 
+# A shared model's link handed to the window already open (Main._open_shared_in_tab).
+msgid "Fetching the shared model…"
+msgstr "Trayendo el modelo compartido…"
+
 msgid "Brickworks did not answer as it should."
 msgstr "Brickworks no respondió como debía."
 
@@ -24046,3 +24054,45 @@ msgstr "Enviar informes de fallos"
 
 msgid "When Brickworks crashes, the next start sends the error and the app's last lines to the people who make it: never a model, a name or what you typed, and your home folder and user name are taken out first."
 msgstr "Cuando Brickworks se cierra por un fallo, el siguiente inicio envía el error y las últimas líneas de la app a quienes la hacen: nunca un modelo, un nombre ni lo que escribiste, y tu carpeta personal y tu nombre de usuario se quitan antes."
+
+# Simple's line with a mouse: click where a finger taps (desklinux, SimpleLayer.fingers).
+msgid "Click where the copy goes"
+msgstr "Haz clic donde va la copia"
+
+msgid "Click it to put it down · drag it to move it"
+msgstr "Haz clic en ella para colocarla · arrástrala para moverla"
+
+msgid "Drag it to move it · click a colour to paint it"
+msgstr "Arrástrala para moverla · haz clic en un color para pintarla"
+
+msgid "The model changed under it: click where it goes again"
+msgstr "El modelo cambió debajo: haz clic otra vez donde va"
+
+msgid "Click one to swap it in"
+msgstr "Haz clic en una para cambiarla"
+
+msgid "%d found: click one to swap it in"
+msgstr "%d encontradas: haz clic en una para cambiarla"
+
+# The AppImage's and the .tar.xz's offer to add themselves to the desktop's menu (desklinux, DesktopEntry).
+msgid "Add Brickworks to your apps menu?"
+msgstr "¿Añadir Brickworks al menú de tus apps?"
+
+msgid "Add it"
+msgstr "Añadirlo"
+
+msgid "Your .ldr, .mpd and .io files and brickworks links then open in Brickworks"
+msgstr "Tus archivos .ldr, .mpd e .io y los enlaces brickworks se abren entonces en Brickworks"
+
+msgid "Brickworks is in your apps menu"
+msgstr "Brickworks está en el menú de tus apps"
+
+msgid "Couldn't add Brickworks to your apps menu"
+msgstr "No se pudo añadir Brickworks al menú de tus apps"
+
+# The desktop's start after a run that went without quitting (desklinux, CrashReport.tell).
+msgid "Brickworks closed unexpectedly last time"
+msgstr "Brickworks se cerró inesperadamente la última vez"
+
+msgid "A report went to us without your name or your files. Settings › Updates turns this off."
+msgstr "Nos llegó un informe sin tu nombre ni tus archivos. Ajustes › Actualizaciones lo desactiva."

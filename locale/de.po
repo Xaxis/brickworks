@@ -1319,6 +1319,13 @@ msgstr "Neu anfangen"
 msgid "Save as"
 msgstr "Speichern unter"
 
+# Save on a model opened from a Studio .io or an LDD .lxf (ModelBar._save_beside).
+msgid "Save as LDraw"
+msgstr "Als LDraw speichern"
+
+msgid "“%s” is left as it is: Brickworks saves this model as LDraw"
+msgstr "„%s“ bleibt, wie es ist: Brickworks speichert dieses Modell als LDraw"
+
 msgid "Versions"
 msgstr "Versionen"
 
@@ -9228,9 +9235,6 @@ msgstr "Konnte nicht nach Updates suchen: %s"
 
 msgid "You're up to date (%s)"
 msgstr "Du bist auf dem neuesten Stand (%s)"
-
-msgid "You're up to date (%s): refused %s, which is older"
-msgstr "Du bist auf dem neuesten Stand (%s): %s abgelehnt, sie ist älter"
 
 msgid "Couldn't download Brickworks %s: %s"
 msgstr "Konnte Brickworks %s nicht herunterladen: %s"
@@ -18317,8 +18321,8 @@ msgstr "Loslassen, um ihn abzusetzen"
 msgid "Let go to put it down · over the bin to delete it"
 msgstr "Loslassen, um ihn abzusetzen · über dem Papierkorb, um ihn zu löschen"
 
-msgid "Tap the model to put one there"
-msgstr "Tippe aufs Modell, um einen dort abzusetzen"
+msgid "Click the model to put one there"
+msgstr "Klicke aufs Modell, um einen dort abzusetzen"
 
 msgid "Tap where it goes"
 msgstr "Tippe dorthin, wo er hin soll"
@@ -21965,6 +21969,10 @@ msgstr "Der Link ist vielleicht falsch geschrieben oder abgeschnitten."
 msgid "The shared model could not be copied."
 msgstr "Das geteilte Modell konnte nicht kopiert werden."
 
+# A shared model's link handed to the window already open (Main._open_shared_in_tab).
+msgid "Fetching the shared model…"
+msgstr "Das geteilte Modell wird geholt …"
+
 msgid "Brickworks did not answer as it should."
 msgstr "Brickworks hat nicht wie erwartet geantwortet."
 
@@ -24048,3 +24056,45 @@ msgstr "Absturzberichte senden"
 
 msgid "When Brickworks crashes, the next start sends the error and the app's last lines to the people who make it: never a model, a name or what you typed, and your home folder and user name are taken out first."
 msgstr "Wenn Brickworks abstürzt, sendet der nächste Start den Fehler und die letzten Zeilen der App an die Leute, die sie machen: nie ein Modell, einen Namen oder was du getippt hast, und dein Home-Ordner und Benutzername werden vorher entfernt."
+
+# Simple's line with a mouse: click where a finger taps (desklinux, SimpleLayer.fingers).
+msgid "Click where the copy goes"
+msgstr "Klicke dorthin, wo die Kopie hin soll"
+
+msgid "Click it to put it down · drag it to move it"
+msgstr "Klicke ihn an, um ihn abzusetzen · zieh ihn, um ihn zu verschieben"
+
+msgid "Drag it to move it · click a colour to paint it"
+msgstr "Zieh ihn, um ihn zu bewegen · klicke auf eine Farbe, um ihn einzufärben"
+
+msgid "The model changed under it: click where it goes again"
+msgstr "Das Modell hat sich darunter geändert: klicke noch einmal, wo es hinkommt"
+
+msgid "Click one to swap it in"
+msgstr "Klicke eins an, um es einzutauschen"
+
+msgid "%d found: click one to swap it in"
+msgstr "%d gefunden: klicke eins an, um es einzutauschen"
+
+# The AppImage's and the .tar.xz's offer to add themselves to the desktop's menu (desklinux, DesktopEntry).
+msgid "Add Brickworks to your apps menu?"
+msgstr "Brickworks zu deinem App-Menü hinzufügen?"
+
+msgid "Add it"
+msgstr "Hinzufügen"
+
+msgid "Your .ldr, .mpd and .io files and brickworks links then open in Brickworks"
+msgstr "Deine .ldr-, .mpd- und .io-Dateien und brickworks-Links öffnen sich dann in Brickworks"
+
+msgid "Brickworks is in your apps menu"
+msgstr "Brickworks ist in deinem App-Menü"
+
+msgid "Couldn't add Brickworks to your apps menu"
+msgstr "Brickworks konnte nicht zu deinem App-Menü hinzugefügt werden"
+
+# The desktop's start after a run that went without quitting (desklinux, CrashReport.tell).
+msgid "Brickworks closed unexpectedly last time"
+msgstr "Brickworks wurde beim letzten Mal unerwartet beendet"
+
+msgid "A report went to us without your name or your files. Settings › Updates turns this off."
+msgstr "Ein Bericht ging an uns, ohne deinen Namen oder deine Dateien. Einstellungen › Updates schaltet das ab."

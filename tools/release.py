@@ -633,8 +633,13 @@ def readme(platform: str, version: str, date: str, signed: dict[str, bool]) -> s
     if platform == "linux":
         lines += ["To start it:", "",
                   "  ./brickworks.x86_64", "",
-                  "Or, from the AppImage: chmod +x the file and run it. AppImages mount",
-                  "themselves with FUSE; without it, run it with --appimage-extract-and-run.",
+                  "To put it in your apps menu, opening .ldr, .mpd and .io files and",
+                  "brickworks:// links, from where you unpacked it:", "",
+                  "  ./brickworks.x86_64 --headless --install-desktop", "",
+                  "(--remove-desktop takes it out again). Or, from the AppImage: chmod +x",
+                  "the file and run it; at its first start it offers to add itself to the",
+                  "menu, and --install-desktop does the same. AppImages mount themselves",
+                  "with FUSE; without it, run it with --appimage-extract-and-run.",
                   "From the .deb, it is in your menu, and brickworks in a terminal;",
                   "sudo apt remove brickworks uninstalls it.", ""]
         where = "~/.local/share/godot/app_userdata/Brickworks/"
@@ -947,9 +952,13 @@ def build_linux(version: str, stamp: dict[str, str], out: Path, epoch: int) -> N
     folder = work / folder_name
     export("Linux", folder / "brickworks.x86_64")
     (folder / "brickworks.x86_64").chmod(0o755)
-    shutil.copy2(PACKAGE_ART / "icons" / "512.png", folder / "brickworks.png")
-    # For whoever installs the folder by hand: the icon beside it by name.
-    (folder / "brickworks.desktop").write_text(desktop_entry("brickworks"))
+    # The menu entry, its icons and the MIME types, which
+    # `./brickworks.x86_64 --install-desktop` copies into the person's
+    # ~/.local/share with Exec naming the program where it was unpacked
+    # (src/boot/desktop_entry.gd). A bare brickworks.desktop with
+    # Exec=brickworks named a program on no PATH and could not launch
+    # (desktopwalk, 12-15).
+    desktop_files(folder / "share", "brickworks", version)
     extras(folder, "linux", version, stamp["date"], {})
     tarball = out / (folder_name + ".tar.xz")
     write_tar_xz(folder, tarball, epoch)
@@ -972,9 +981,8 @@ def build_linux(version: str, stamp: dict[str, str], out: Path, epoch: int) -> N
     shutil.copy2(appdir / "usr" / "share" / "applications" / (APP_ID + ".desktop"),
                  appdir / (APP_ID + ".desktop"))
     run = appdir / "AppRun"
-    run.write_text('#!/bin/sh\n# Brickworks, from inside its AppImage.\n'
-                   'here="$(dirname "$(readlink -f "$0")")"\n'
-                   'exec "$here/usr/bin/brickworks.x86_64" "$@"\n')
+    run.write_text(launcher('"$(dirname "$(readlink -f "$0")")/usr/bin/brickworks.x86_64"',
+                            "Brickworks, from inside its AppImage."))
     run.chmod(0o755)
     image = out / (folder_name + ".AppImage")
     image.unlink(missing_ok=True)
@@ -1028,6 +1036,12 @@ LINK_TYPE = "x-scheme-handler/brickworks"
 # names so a dock groups them under the menu entry (measured under Xvfb).
 WINDOW_CLASS = "Brickworks"
 
+# The most seconds a model double-clicked with the app open takes to be a tab
+# of its window (DeskHandoff): a second start to its hand-off, the window's
+# look, and the open. desktopwalk 5 asked 5 s of a person's machine; a
+# release's check runs on a loaded box.
+HANDED_IN_S = 8
+
 
 def mime_types() -> str:
     """The model files' MIME types, by their extensions. LDraw's are text and
@@ -1072,6 +1086,60 @@ def thumbnailer_entry() -> str:
             % (runner, runner, ";".join(kind["mime"] for kind in MODEL_TYPES if kind["drawn"])))
 
 
+# A second start with Brickworks open hands what it was given (one model file
+# or brickworks: link) to the window up, before the engine opens a window of
+# its own: the app's own hand-off (src/parts/desk_handoff.gd) comes only once
+# the engine has started its window, which took 31 s of the 37 a windowed
+# start needed to reach the app on the walk's box (deskfiles, desktopwalk 5).
+# The same inbox: a session held by a live process whose id its inbox's
+# listener holds, the one in front last first; the request renamed into place
+# whole, then waited on up to 5 s; untaken, taken back and the app started.
+HAND_OFF_SH = r'''# With Brickworks open, a file or a link is handed to its window (DeskHandoff).
+hand_off() {
+  [ $# -eq 1 ] || return 1
+  case "$1" in -*|'') return 1 ;; esac
+  case "$1" in *[[:cntrl:]]*) return 1 ;; esac
+  given=$1
+  case "$given" in /*|*:*) ;; *) given=$PWD/$given ;; esac
+  sessions=${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata/Brickworks/sessions
+  best=
+  for front in "$sessions"/*/front; do
+    [ -f "$front" ] || continue
+    dir=${front%/front}
+    pid=$(cat "$dir/held/pid" 2>/dev/null) || continue
+    [ -n "$pid" ] && [ -d "/proc/$pid" ] || continue
+    [ "$pid" = "$(cat "$dir/inbox/listener" 2>/dev/null)" ] || continue
+    [ -n "$(find "$dir/held/pid" -mmin -4 2>/dev/null)" ] || continue
+    if [ -z "$best" ] || [ "$front" -nt "$best" ]; then best=$front; fi
+  done
+  [ -n "$best" ] || return 1
+  inbox=${best%/front}/inbox
+  stem=$$-$(date +%s%N)
+  said=$(printf '%s' "$given" | sed 's/\\/\\\\/g; s/"/\\"/g')
+  printf '{"arg": "%s", "from": %s}' "$said" "$$" > "$inbox/$stem.part" || return 1
+  mv "$inbox/$stem.part" "$inbox/$stem.json" || return 1
+  n=0
+  while [ $n -lt 100 ]; do
+    [ -e "$inbox/$stem.json" ] || return 0
+    sleep 0.05
+    n=$((n + 1))
+  done
+  mv "$inbox/$stem.json" "$inbox/$stem.back" 2>/dev/null || return 0
+  rm -f "$inbox/$stem.back"
+  return 1
+}
+hand_off "$@" && exit 0
+'''
+
+
+def launcher(app: str, said: str) -> str:
+    """The command a package runs the app by: [app] (a shell word, the
+    program's real path, beside which Godot finds its .pck), after the
+    hand-off to a window that is up (HAND_OFF_SH). [said]: a line on what
+    it is."""
+    return "#!/bin/sh\n# %s\n%sexec %s \"$@\"\n" % (said, HAND_OFF_SH, app)
+
+
 def thumbnail_runner() -> str:
     """The script the entry runs: the app headless, drawing the model,
     with a data folder of its own (see THUMBNAILER)."""
@@ -1104,8 +1172,12 @@ def write_deb(folder: Path, target: Path, version: str, epoch: int) -> None:
     for name in ("brickworks.x86_64", "brickworks.pck"):
         os.link(folder / name, lib / name)
     (root / "usr" / "bin").mkdir()
-    # Godot finds its .pck beside the program's real path, through the link.
-    (root / "usr" / "bin" / "brickworks").symlink_to("../lib/brickworks/brickworks.x86_64")
+    # Godot finds its .pck beside the program's real path, which the command
+    # runs after its hand-off to a window up (launcher).
+    command = root / "usr" / "bin" / "brickworks"
+    command.write_text(launcher('"${0%/*}/../lib/brickworks/brickworks.x86_64"',
+                                "Brickworks, from /usr/lib/brickworks."))
+    command.chmod(0o755)
     share = root / "usr" / "share"
     desktop_files(share, "brickworks")
     (root / THUMBNAILER).parent.mkdir(parents=True)
@@ -1124,7 +1196,7 @@ def write_deb(folder: Path, target: Path, version: str, epoch: int) -> None:
     for path in [root, *root.rglob("*")]:
         if not path.is_symlink():
             path.chmod(0o755 if path.is_dir() or path.name in (
-                "brickworks.x86_64", "brickworks-thumbnailer") else 0o644)
+                "brickworks.x86_64", "brickworks-thumbnailer", "brickworks") else 0o644)
     glibc = glibc_needed((folder / "brickworks.x86_64").read_bytes()) or "2.28"
     installed = sum(path.stat().st_size for path in root.rglob("*")
                     if path.is_file() and not path.is_symlink()) // 1024
@@ -1992,7 +2064,8 @@ def inspect_deb(path: Path) -> dict[str, Any]:
     binary, data = None, b""
     wanted = {"usr/lib/brickworks/brickworks.x86_64",
               "usr/share/applications/%s.desktop" % APP_ID,
-              "usr/share/mime/packages/%s.xml" % APP_ID, THUMBNAILER, THUMBNAIL_RUNNER}
+              "usr/share/mime/packages/%s.xml" % APP_ID, THUMBNAILER, THUMBNAIL_RUNNER,
+              "usr/bin/brickworks"}
     runnable = set()
     stream = Slice(path, *members[data_name])
     # One pass, each file read as it is reached (inspect_tar).
@@ -2022,11 +2095,17 @@ def inspect_deb(path: Path) -> dict[str, Any]:
     if binary is None:
         raise Failed("%s has no usr/lib/brickworks/brickworks.x86_64" % path.name)
     entry = beside.get("usr/share/applications/%s.desktop" % APP_ID, b"").decode()
+    # The command: the app's program, through a link (before deskfiles) or the
+    # launcher's hand-off then exec (launcher).
+    script = beside.get("usr/bin/brickworks", b"").decode()
+    ran = re.search(r'^exec "\$\{0%/\*\}/([^"]+)" "\$@"$', script, re.M)
+    command = links.get("usr/bin/brickworks", "") or (
+        ran.group(1) if ran and "usr/bin/brickworks" in runnable else "")
     return {"package": fields.get("Package", ""), "version": fields.get("Version", ""),
             "architecture": fields.get("Architecture", ""), "depends": fields.get("Depends", ""),
             "unpacked": int(fields.get("Installed-Size", "0")) * 1024,
             "executable": bool(binary.mode & 0o111), "glibc": glibc_needed(data),
-            "command": links.get("usr/bin/brickworks", ""),
+            "command": command, "hands_off": "hand_off \"$@\" && exit 0" in script,
             "opens": [kind["ext"] for kind in MODEL_TYPES if kind["mime"] in entry
                       and ('"*.%s"' % kind["ext"]) in beside.get(
                           "usr/share/mime/packages/%s.xml" % APP_ID, b"").decode()],
@@ -2440,13 +2519,16 @@ def inspect(out: Path) -> list[dict[str, Any]]:
                 path.name, human(entry["size"]), facts["package"], facts["version"],
                 facts["architecture"], human(facts["unpacked"]),
                 "yes" if facts["executable"] else "NO", facts["glibc"]))
-            say("      brickworks -> %s; opens %s; pictures of %s; icons %s" % (
-                facts["command"], ", ".join(facts["opens"]) or "nothing",
+            say("      brickworks -> %s%s; opens %s; pictures of %s; icons %s" % (
+                facts["command"], ", after its hand-off" if facts["hands_off"] else "",
+                ", ".join(facts["opens"]) or "nothing",
                 ", ".join(facts["thumbnails"]) or "nothing", " ".join(facts["icons"])))
             say_licences(path.name, facts["licences"])
-            if facts["version"] != version or not facts["executable"] or not facts["command"]:
-                raise Failed("%s: version %s, executable %s, command %r" % (
-                    path.name, facts["version"], facts["executable"], facts["command"]))
+            if facts["version"] != version or not facts["executable"] or not facts["command"] \
+                    or not facts["hands_off"]:
+                raise Failed("%s: version %s, executable %s, command %r, hands off %s" % (
+                    path.name, facts["version"], facts["executable"], facts["command"],
+                    facts["hands_off"]))
             if sorted(facts["opens"]) != sorted(kind["ext"] for kind in MODEL_TYPES):
                 raise Failed("%s opens only %s" % (path.name, facts["opens"]))
             if facts["thumbnails"] != [kind["ext"] for kind in MODEL_TYPES if kind["drawn"]]:
@@ -2814,7 +2896,9 @@ def opens_models(package: Path, base: list[str], env: dict[str, str],
     is what a file manager does; the disk image's app through Launch
     Services, as Finder does; the installer's types through the shell, as
     Explorer does, then its uninstaller. Each twice, the second with the
-    app already open: it comes up in a window of its own.
+    app already open: handed to that window, it opens in a tab of it, and no
+    second window stays (DeskHandoff; desktopwalk 5: each was a cold start of
+    another copy, 25 to 30 s).
     """
     said: list[tuple[str, bool | None, str]] = []
     folder = root / "my models"
@@ -2846,6 +2930,61 @@ def opens_models(package: Path, base: list[str], env: dict[str, str],
         said += double_click_windows(package, twice)
     elif name.endswith(".AppImage"):
         said += appimage_integration(base[0], root)
+    if name.endswith(".AppImage") or name.endswith(".tar.xz"):
+        said += menu_linux(base, env, root, twice[0])
+    return said
+
+
+def menu_linux(base: list[str], env: dict[str, str], root: Path,
+               model: Path) -> list[tuple[str, bool | None, str]]:
+    """An AppImage or unpacked .tar.xz added to the person's menu by itself
+    (--install-desktop, src/boot/desktop_entry.gd; the first start's bell
+    offers the same), in the clean home: an entry whose Exec is the program
+    where it is, the links and the model types its own, a model opened from
+    the entry as a desktop launches it, and --remove-desktop taking it all
+    out again. 0.20.0's AppImage registered nothing and the .tar.xz's
+    brickworks.desktop named a program on no PATH (desktopwalk, 12-15)."""
+    said: list[tuple[str, bool | None, str]] = []
+    share = Path(env["HOME"]) / ".local" / "share"
+    entry = share / "applications" / (APP_ID + ".desktop")
+    code, output = run_app(base + ["--headless", "--install-desktop"], env, 180)
+    text = entry.read_text() if entry.exists() else ""
+    exec_line = next((line for line in text.splitlines() if line.startswith("Exec=")), "")
+    program = os.path.realpath(base[0])
+    said.append(("--install-desktop adds it to the menu, starting %s: %s" % (
+        program.rsplit("/", 1)[-1], exec_line or "no entry"),
+        code == 0 and exec_line == 'Exec="%s" %%u' % program, output))
+    if entry.exists() and shutil.which("desktop-file-validate"):
+        checked = subprocess.run(["desktop-file-validate", str(entry)], capture_output=True, text=True)
+        said.append(("...and the entry is valid", checked.returncode == 0 and not checked.stdout.strip(),
+                     checked.stdout + checked.stderr))
+    icon = share / "icons" / "hicolor" / "256x256" / "apps" / (APP_ID + ".png")
+    said.append(("...with its icon and model types", icon.exists()
+                 and (share / "mime" / "packages" / (APP_ID + ".xml")).exists(), ""))
+    if shutil.which("xdg-mime"):
+        for kind in (LINK_TYPE, "application/x-ldraw"):
+            handler = subprocess.run(["xdg-mime", "query", "default", kind], env=env,
+                                     capture_output=True, text=True).stdout.strip()
+            said.append(("...%s opens in %s" % (kind, handler or "nothing"), handler == APP_ID + ".desktop", ""))
+    if shutil.which("gio") and entry.exists():
+        # Launched from the entry as a desktop does, a model given.
+        data = Path(env["HOME"]) / ".local" / "share" / "godot" / "app_userdata" / "Brickworks"
+        script = root / "from_menu.sh"
+        script.write_text('set -u\ngio launch "$1" "$2" || exit 3\nname=$(basename "$2")\n'
+                          'for _ in $(seq 1 300); do\n'
+                          '  grep -qsF "$name: " "%s"/logs/*.log && break\n  sleep 1\ndone\n'
+                          'for held in "%s"/sessions/*/held/pid; do\n'
+                          '  kill "$(cat "$held" 2>/dev/null)" 2>/dev/null\ndone\nsleep 2\n' % (data, data))
+        desk = dict(env)
+        _, output = run_app(windowed(["bash", str(script), str(entry), str(model)], desk), desk, 600)
+        logs = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
+        parts = opened_line(logs, model)
+        said.append(("...and started from it, opens %s: %d parts" % (model.name, parts), parts > 0,
+                     output + logs[-1500:]))
+        end_windows(data)
+    code, output = run_app(base + ["--headless", "--remove-desktop"], env, 180)
+    said.append(("--remove-desktop takes it out of the menu again", code == 0 and not entry.exists()
+                 and not icon.exists(), output))
     return said
 
 
@@ -2927,33 +3066,43 @@ def double_click_linux(root: Path, env: dict[str, str],
     data = Path(env["HOME"]) / ".local" / "share" / "godot" / "app_userdata" / "Brickworks"
     script = root / "double_click.sh"
     # Each opened as a file manager opens it, and waited for in the app's own
-    # log; then the windows are counted while both are open, and the class
-    # each says it is (WM_CLASS), which ties it to the menu entry's icon.
-    script.write_text('set -u\nlogs="%s/logs"\nfor model in "$@"; do\n'
+    # log, the seconds each took said; then the windows are counted, and the
+    # class each says it is (WM_CLASS), which ties it to the menu entry's icon.
+    script.write_text('set -u\nlogs="%s/logs"\n: > "%s"\nfor model in "$@"; do\n'
+                      '  began=$(date +%%s.%%N)\n'
                       '  gio open "$model" || exit 3\n  name=$(basename "$model")\n'
-                      '  for _ in $(seq 1 300); do\n'
+                      '  for _ in $(seq 1 3000); do\n'
                       '    grep -qsF "$name: " "$logs"/*.log && break\n'
-                      '    sleep 1\n  done\ndone\n'
+                      '    sleep 0.1\n  done\n'
+                      '  echo "$(date +%%s.%%N) $began" | awk \'{print $1 - $2}\' >> "%s"\ndone\n'
                       'n=0\nfor held in "%s"/sessions/*/held/pid; do\n'
                       '  ps -p "$(cat "$held" 2>/dev/null)" -o comm= 2>/dev/null | grep -qi brickworks'
                       ' && n=$((n + 1))\ndone\necho "$n" > "%s"\n'
                       'for id in $(xwininfo -root -children | awk \'/^ +0x/ {print $1}\'); do\n'
                       '  xprop -id "$id" WM_CLASS\ndone > "%s"\n'
-                      % (data, data, root / "windows.txt", root / "classes.txt"))
+                      % (data, root / "seconds.txt", root / "seconds.txt", data, root / "windows.txt",
+                         root / "classes.txt"))
     code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk), desk, 900)
     text = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
+    took = (root / "seconds.txt").read_text().split() if (root / "seconds.txt").exists() else []
     for at, model in enumerate(models):
         parts = opened_line(text, model)
-        said.append(("a double-click on %s opens it in Brickworks%s: %d parts"
-                     % (model.name, ", the app already open" if at else "", parts), parts > 0,
+        seconds = float(took[at]) if at < len(took) else -1.0
+        said.append(("a double-click on %s opens it in Brickworks%s: %d parts, in %.1f s"
+                     % (model.name, ", the app already open" if at else "", parts, seconds), parts > 0,
                      output + text[-2000:]))
+        # The app open: handed to its window, a tab of it in seconds, never
+        # another copy's cold start (desktopwalk 5: 26 s).
+        if at:
+            said.append(("...handed to the window open, in %.1f s (at most %d)" % (seconds, HANDED_IN_S),
+                         0 <= seconds <= HANDED_IN_S, output))
     windows = (root / "windows.txt").read_text().strip() if (root / "windows.txt").exists() else "0"
-    said.append(("...each in a window of its own: %s open" % windows, windows == "2", output))
+    said.append(("...in one window: %s open" % windows, windows == "1", output))
     classes = (root / "classes.txt").read_text() if (root / "classes.txt").exists() else ""
     named = re.findall(r'WM_CLASS\(STRING\) = "([^"]*)", "([^"]*)"', classes)
     said.append(("...whose class is the menu entry's StartupWMClass, %s: %s" % (
         WINDOW_CLASS, ", ".join(sorted({c for _, c in named})) or "no window named one"),
-        len([c for _, c in named if c == WINDOW_CLASS]) == 2, classes))
+        len([c for _, c in named if c == WINDOW_CLASS]) == 1, classes))
     end_windows(data)
     return said
 
@@ -3005,7 +3154,7 @@ def double_click_mac(models: list[Path]) -> list[tuple[str, bool | None, str]]:
                          % (model.name, ", the app already open" if at else "", parts), parts > 0,
                          done.stderr + ("" if parts > 0 else mac_state(data))))
         windows = held_windows(data)
-        said.append(("...each in a window of its own: %d open" % len(windows), len(windows) == 2, ""))
+        said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
         logs = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
         mode = mac_mode()
         modes = re.findall(r"^graphics: (\w+) mode \((.*)\), (\S+) on (.*)$", logs, re.M)
@@ -3093,7 +3242,7 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
             said.append(("a double-click on %s opens it in Brickworks%s: %d parts"
                          % (model.name, ", the app already open" if at else "", parts), parts > 0, ""))
         windows = held_windows(data)
-        said.append(("...each in a window of its own: %d open" % len(windows), len(windows) == 2, ""))
+        said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
     finally:
         end_windows(data)
         time.sleep(2)
@@ -3603,10 +3752,11 @@ def release_notes(version: str, files: list[dict[str, Any]], tag: str) -> str:
 
 def manifest_entry(version: str, tag: str, files: list[dict[str, Any]], date: str,
                    urls: dict[str, str], in_feed: bool = True) -> dict[str, Any]:
-    """The download page's entry for a release. [in_feed]: GitHub's latest,
-    so every copy installed is told of it; a release for some systems is not
-    (publish), and the page says an earlier copy is replaced by downloading
-    over it."""
+    """The download page's entry for a release. [in_feed]: every copy
+    installed is told of it; a release for some systems is told only to
+    copies that read the feed's entry for their system (0.20.0 and later,
+    partial_manifest), so the page says an earlier copy is replaced by
+    downloading over it."""
     _, body = section(version)
     summary = body.split("\n\n", 1)[0].replace("\n", " ").strip()
     entries = []
@@ -3799,17 +3949,66 @@ def check_update_manifest(envelope: dict[str, Any],
     return problems
 
 
+def partial_manifest(carried: dict[str, Any], own: dict[str, Any],
+                     systems: tuple[str, ...]) -> dict[str, Any]:
+    """latest.json for a release of some [systems] alone: the version, files
+    and notes every system reads stay [carried]'s, the feed's until now (the
+    last release every system has: a copy of 0.19.0 knows nothing else, and
+    a Mac's must never be offered a release with no Mac build), and each of
+    [systems] reads its own entry (Updates.for_system): [own]'s version, notes
+    and that system's files. An entry the feed already had for another
+    system stays, so a Linux 0.20.1 after a macOS-only 0.20.0 leaves the
+    Macs on 0.20.0. Before this a release of some systems wrote no entry
+    and was never the latest, so a Linux-only 0.20.1 reached no 0.20.0 copy
+    (desktopwalk, 12-15)."""
+    manifest = {key: value for key, value in carried.items() if key != "systems"}
+    entries = {os_: entry for os_, entry in dict(carried.get("systems") or {}).items() if os_ not in systems}
+    for os_ in systems:
+        entry = {key: own[key] for key in ("version", "date", "tag", "page", "notes")}
+        entry["files"] = [f for f in own["files"] if f["os"] == os_]
+        entries[os_] = entry
+    manifest["systems"] = {os_: entries[os_] for os_ in SYSTEMS if os_ in entries}
+    return manifest
+
+
+def feed_now() -> dict[str, Any]:
+    """The manifest every installed copy reads today, held as the app holds
+    it: GitHub's latest release's latest.json."""
+    done = subprocess.run(["gh", "release", "download", "--repo", REPO, "--pattern", "latest.json",
+                           "--output", "-"], env=gh_env(), capture_output=True, text=True)
+    if done.returncode != 0:
+        raise Failed("could not read the feed, GitHub's latest release's latest.json: %s"
+                     % done.stderr.strip()[-300:])
+    envelope = json.loads(done.stdout)
+    problems = check_update_manifest(envelope)
+    if problems:
+        raise Failed("the feed's latest.json would be refused by the app: " + "; ".join(problems))
+    return json.loads(envelope["signed"])
+
+
 def signed_latest(version: str, tag: str, files: list[dict[str, Any]],
-                  date: str, systems: tuple[str, ...] = tuple(UPDATE_KINDS)) -> dict[str, Any]:
+                  date: str, systems: tuple[str, ...] = tuple(UPDATE_KINDS),
+                  carried: dict[str, Any] | None = None) -> dict[str, Any]:
     """The updater's manifest, signed: each package at the address it has
     once the release is published, which is the only time any copy of the
     app reads it (releases/latest/download/ names no draft). [systems]: the
-    systems the release is for, each of whose kinds it must list."""
+    systems the release is for, each of whose kinds it must list. [carried]:
+    for a release of some systems, the feed until now, whose version every
+    other system keeps reading (partial_manifest)."""
     pinned = {f["name"]: "https://github.com/%s/releases/download/%s/%s" % (REPO, tag, f["name"])
               for f in files}
-    latest = sign_update_manifest(update_manifest(version, tag, files, date, pinned))
+    own = update_manifest(version, tag, files, date, pinned)
+    latest = sign_update_manifest(own if carried is None else partial_manifest(carried, own, systems))
     problems = check_update_manifest(latest)
-    missing = missing_update_kinds(json.loads(latest["signed"]), systems)
+    read = json.loads(latest["signed"])
+    if carried is None:
+        missing = missing_update_kinds(read, systems)
+    else:
+        # Every system's copies still read the carried files; these
+        # systems' read their own entry.
+        missing = missing_update_kinds(read, tuple(os_ for os_ in UPDATE_KINDS if os_ not in systems))
+        for os_ in systems:
+            missing += missing_update_kinds(dict(read.get("systems", {})).get(os_, {}), (os_,))
     if missing:
         problems.append("it has no %s, so copies installed from one could not update"
                         % ", ".join(missing))
@@ -3947,13 +4146,17 @@ def publish(draft: bool, tag: str, target: str, manifest: bool,
             systems: tuple[str, ...] = SYSTEMS) -> int:
     """Upload, check and publish a release. [systems]: only these systems'
     packages (the owner, 12-13: Linux now, macOS and Windows once signed).
-    Such a release has a SHA256SUMS and a latest.json of its own, naming only
-    its packages; a draft made of every system (real_systems.sh's, checked on
-    real machines) is trimmed to them; and it is never GitHub's latest. Every
-    copy of 0.19.0 reads the latest release's latest.json, one feed for all
-    systems, and offers whatever newer version it names: a Mac's would say
-    0.20.0 is out and then fail, "The release has no dmg for this system". So
-    the latest stays the last release of every system until the next one."""
+    Such a release has a SHA256SUMS of its own, naming only its packages; a
+    draft made of every system (real_systems.sh's, checked on real machines)
+    is trimmed to them. Every installed copy reads the latest release's
+    latest.json, one feed for all systems, and a copy of 0.19.0 offers
+    whatever newer version its top names: a Mac's would say 0.20.0 is out and
+    then fail, "The release has no dmg for this system". So a release of some
+    systems keeps the feed's top as it was (the last release every system
+    has) and gives each of its systems an entry of its own, which 0.20.0 and
+    later read (partial_manifest, Updates.for_system): it is GitHub's latest
+    like any other, and a Linux-only 0.20.1 reaches every 0.20.0 Linux copy
+    while no Mac hears of it."""
     problems = check_version()
     if problems:
         raise Failed("the version does not agree with itself:\n  " + "\n  ".join(problems))
@@ -3999,7 +4202,7 @@ def publish(draft: bool, tag: str, target: str, manifest: bool,
     # Signed afresh for a new draft, and for one trimmed to some systems.
     fresh = existing is None or (partial and existing["isDraft"])
     if fresh:
-        latest = signed_latest(version, tag, chosen, date, systems)
+        latest = signed_latest(version, tag, chosen, date, systems, feed_now() if partial else None)
         latest_json.write_text(json.dumps(latest, indent=1) + "\n")
         say("  latest.json for %s, signed by %d keys the app carries"
             % (", ".join(systems), len(latest["signatures"])))
@@ -4010,8 +4213,10 @@ def publish(draft: bool, tag: str, target: str, manifest: bool,
                      "delete it (gh release delete %s --yes) and publish --draft again" % (tag, tag))
     if latest_json.exists() and (fresh or "latest.json" in held_names):
         files.append(latest_json)
-    # The release the 0.19.0 updater reads on every system (publish's doc).
-    marked = ["--latest"] if not partial else ["--latest=false"]
+    # The release every installed copy reads the feed of (publish's doc): a
+    # release of some systems too, whose latest.json keeps the feed's version
+    # for the others (partial_manifest).
+    marked = ["--latest"]
     notes = release_notes(version, chosen, tag)
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
         handle.write(notes)

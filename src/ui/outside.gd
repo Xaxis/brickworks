@@ -58,8 +58,15 @@ static func open_link(address: String) -> Error:
 ## desktopparity). Not the studio's own address, which would read the word
 ## as an argument, the API's, a sign-in's way out (/auth/, whose own app= is
 ## where it comes back to), nor any other site's; and as it is on the web.
-static func marked(address: String) -> String:
+## Only where a brickworks: link reaches the app ([param answered] 1, or by
+## default DesktopEntry.answers_links: the .deb's handler, or the one an
+## AppImage or .tar.xz added to the menu): desktopwalk's .tar.xz marked the
+## browser with nothing to answer, and from then on its Open the studio
+## said "Opening in the desktop app..." and opened nothing (12-15).
+static func marked(address: String, answered: int = -1) -> String:
 	if OS.has_feature("web") or not address.begins_with(Deployment.HOSTED + "/"):
+		return address
+	if not (answered == 1 if answered >= 0 else DesktopEntry.answers_links()):
 		return address
 	var path: String = address.substr(Deployment.HOSTED.length())
 	var bare: String = path.get_slice("?", 0).get_slice("#", 0)

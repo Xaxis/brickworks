@@ -1,0 +1,168 @@
+"""A Linux package's launcher hands a second open to the window that is up.
+
+tools/release.py's launcher (HAND_OFF_SH) runs before the engine starts its
+window, which took 31 s of a second start's 37 on the walk's box (deskfiles,
+desktopwalk 5). With a studio window up (a session held by a live process
+whose inbox's listener holds that process's id), the one file or link it was
+given is renamed into that window's inbox and waited on; taken, the launcher
+ends without starting the app. These play the window with a live process and
+a thread that takes what lands in its inbox, as src/parts/desk_handoff.gd
+does, and the app with a script that says it was started.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+import release  # noqa: E402
+
+
+class Window:
+    """A studio window up: its session held by a live process, listening, and
+    (taking) a thread that takes each request from its inbox."""
+
+    def __init__(self, home: Path, name: str = "abcdef", taking: bool = True) -> None:
+        self.process = subprocess.Popen(["sleep", "60"])
+        session = home / ".local/share/godot/app_userdata/Brickworks/sessions" / name
+        (session / "held").mkdir(parents=True)
+        (session / "inbox").mkdir()
+        (session / "held" / "pid").write_text(str(self.process.pid))
+        (session / "inbox" / "listener").write_text(str(self.process.pid))
+        (session / "front").write_text("1")
+        self.inbox = session / "inbox"
+        self.taken: list[dict] = []
+        self.stop = False
+        self.thread = threading.Thread(target=self._take, daemon=True) if taking else None
+        if self.thread:
+            self.thread.start()
+
+    def _take(self) -> None:
+        while not self.stop:
+            for request in self.inbox.glob("*.json"):
+                mine = request.with_suffix(".taken")
+                try:
+                    request.rename(mine)
+                except OSError:
+                    continue
+                self.taken.append(json.loads(mine.read_text()))
+                mine.unlink()
+            time.sleep(0.02)
+
+    def left(self) -> list[str]:
+        return sorted(p.name for p in self.inbox.iterdir() if p.name != "listener")
+
+    def close(self) -> None:
+        self.stop = True
+        self.process.kill()
+        self.process.wait()
+
+
+@pytest.fixture
+def place(tmp_path: Path) -> tuple[Path, Path, Path]:
+    """A home (its name with a space), the launcher, and the file the app
+    stand-in writes when it is started."""
+    home = tmp_path / "a home"
+    home.mkdir()
+    app = tmp_path / "app.sh"
+    app.write_text('#!/bin/sh\necho "started $*" >> "%s/started.txt"\n' % tmp_path)
+    app.chmod(0o755)
+    script = tmp_path / "brickworks"
+    script.write_text(release.launcher('"%s"' % app, "a test's launcher"))
+    script.chmod(0o755)
+    return home, script, tmp_path / "started.txt"
+
+
+def run(home: Path, script: Path, *args: str, cwd: Path | None = None) -> tuple[int, float]:
+    env = {"HOME": str(home), "PATH": os.environ["PATH"]}
+    began = time.monotonic()
+    done = subprocess.run([str(script), *args], env=env, cwd=cwd, timeout=30)
+    return done.returncode, time.monotonic() - began
+
+
+def test_a_file_is_handed_to_the_window_up(place) -> None:
+    home, script, started = place
+    window = Window(home)
+    try:
+        model = home / "Red \"car\" \\ one.ldr"
+        model.write_text("0 Car\n")
+        code, took = run(home, script, str(model))
+        assert code == 0 and took < 2.0, (code, took)
+        assert not started.exists(), "the app was started as well"
+        assert window.taken == [{"arg": str(model), "from": window.taken[0]["from"]}]
+        assert window.left() == []
+    finally:
+        window.close()
+
+
+def test_a_relative_path_is_handed_whole(place) -> None:
+    home, script, started = place
+    window = Window(home)
+    try:
+        (home / "Bay.io").write_bytes(b"PK")
+        code, _took = run(home, script, "Bay.io", cwd=home)
+        assert code == 0 and not started.exists()
+        assert window.taken[0]["arg"] == str(home / "Bay.io")
+    finally:
+        window.close()
+
+
+def test_a_link_is_handed_as_it_is(place) -> None:
+    home, script, started = place
+    window = Window(home)
+    try:
+        code, _took = run(home, script, "brickworks://brickworks.diy/m/AbCdEfGh12")
+        assert code == 0 and not started.exists()
+        assert window.taken[0]["arg"] == "brickworks://brickworks.diy/m/AbCdEfGh12"
+    finally:
+        window.close()
+
+
+def test_no_window_up_starts_the_app_at_once(place) -> None:
+    home, script, started = place
+    code, took = run(home, script, str(home / "x.ldr"))
+    assert code == 0 and took < 1.0, took
+    assert started.read_text().strip() == "started %s" % (home / "x.ldr")
+
+
+def test_a_window_gone_is_no_window(place) -> None:
+    home, script, started = place
+    window = Window(home)
+    window.close()
+    code, took = run(home, script, str(home / "x.ldr"))
+    assert code == 0 and took < 1.0 and started.exists()
+    assert window.left() == []
+
+
+def test_a_window_that_takes_nothing_is_waited_on_then_the_app_starts(place) -> None:
+    home, script, started = place
+    window = Window(home, taking=False)
+    try:
+        code, took = run(home, script, str(home / "x.ldr"))
+        assert code == 0 and 4.5 < took < 9.0, took
+        assert started.exists(), "the app was never started"
+        assert window.left() == [], "the request was left in the inbox"
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("args", ["", "-- --new-session", "a.ldr b.ldr", "--headless"])
+def test_anything_but_one_file_or_link_starts_the_app(place, args: str) -> None:
+    home, script, started = place
+    window = Window(home)
+    try:
+        code, took = run(home, script, *args.split())
+        assert code == 0 and took < 1.0 and started.exists()
+        assert window.taken == []
+    finally:
+        window.close()

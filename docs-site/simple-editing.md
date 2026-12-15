@@ -18,7 +18,7 @@ Once a part is down, Simple changes it with the same big buttons and one finger.
 
 ## Move, turn, copy and delete {#edit}
 
-Tap a part on the model to select it. **Turn**, **Copy** and **Delete** come up on the right on a phone. On a computer they stand in a small bar beside the part, with its colour, the same bar Full has there; each does the same as Full's command of that name, with the same key.
+Tap a part on the model to select it; with a mouse, click it (the line at the model's foot says click to a mouse and tap to a finger). **Turn**, **Copy** and **Delete** come up on the right on a phone. On a computer they stand in a small bar beside the part, with its colour, the same bar Full has there; each does the same as Full's command of that name, with the same key.
 
 - **Drag** a part to move it. Whatever rests on it comes too, and it snaps to the studs where you let go; let go off the plate and it goes back. If a part Simple leaves as it is stands on it, the part moves alone.
 - **Turn** turns it a quarter where it stands. A double tap does the same.

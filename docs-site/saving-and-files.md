@@ -16,7 +16,7 @@ Every model you save is kept in this browser and, signed in, with your account, 
 ## Save {#save}
 
 1. Press [[Ctrl+S]] (**File › Save**).
-2. The first time, say what to call the model and press **Save**. A name another saved model has is said under the name as you type it, in any letter case ("tower" is "Tower"'s), and **Save** waits for a name of its own; **Use “Tower 2”** under it takes the next free one.
+2. The first time, say what to call the model and press **Save** (in the desktop app, where to keep it: [On the desktop](#desktop)). A name another saved model has is said under the name as you type it, in any letter case ("tower" is "Tower"'s), and **Save** waits for a name of its own; **Use “Tower 2”** under it takes the next free one.
 
 You need not press Save to keep a new model. Once a model you have not named has eight parts or more and you pause, or turn to another window or tab, Brickworks saves it for you as **My build** (or **My build 2**, never over a model you saved), with no question: the name is in the bar and the tab, the status line says **Kept as “My build” on this device**, and the model is in **File › Open** and in the first screen's **Continue** next time. Each pause after a change keeps it again, until you give it a name or save it yourself; rename it in the bar whenever you like. That first keep brings, once on this device, the one offer a first save brings, as a line in the bell and never over your work: signed out, to keep it on every device with an account; signed in, to share it with a link. A phone has no bell, so there the offer is one line on the status line over the dock for a few seconds; tap it to act on it. Each build kept after that is a model of its own (My build 2, My build 3) and brings nothing more to the bell.
 
@@ -27,6 +27,19 @@ A model of a few hundred parts or more is saved in the background: the status ba
 Save writes without asking only into the saved model you opened or last saved this one as, whatever its name says (a model opened from `stall.ldr` and called “Market Stall” saves into `stall.ldr`), and a reload of the page keeps which one that is. A new name typed in the name field makes Save a save as: it writes a new model of that name and leaves the one you opened as it is, also after **Keep mine** or a restart. Renamed in **Rename or delete saved models…**, the model on the baseplate goes on saving into its file under the new name. If the model on the baseplate has the name of another of your saved models (a shared model you opened, a set's version, a file from your computer, or a name you typed), Save asks first: save it under the free name it offers, or **Replace it**, in red, as it cannot be undone. A file your Claude saved from this model under the name you typed is this model's, not another's: Save writes it, as long as it holds what was saved there.
 
 Save never writes over a save it has not seen. If another tab or window, another program, or a sync tool changed that file since this one opened or saved it, even by one colour in the same second, Save writes nothing and asks: **Reload it** or **Keep mine**. Brickworks tells by the file's bytes, read at the moment it writes. On the desktop, a model you saved to a file on your computer with **Save as…** is written there again at each Save only while that file is as Brickworks last wrote it, also after a Clear you undid; changed by another program, it is left alone and the status bar says so (**Save as…** writes it again).
+
+### On the desktop {#desktop}
+
+In the desktop app a model is a file on your computer, as in any desktop program:
+
+- **A model's first Save opens your system's Save dialog**, in a **Brickworks** folder in your Documents at first and then where you last saved a model, and the model is called as the file you choose. Each Save after that writes that file.
+- **A model you open from a file** (a double-click, your file manager, a drop on the window, or **File › Open… › From a file**) is called as its file is, in the bar, its tab and the window's title, whatever the file's first line calls it: `Red car.ldr` is **Red car**. [[Ctrl+S]] writes that file, and the status line names it.
+- **A Studio `.io` or an LDD `.lxf` is never written over.** Save says the file is left as it is and opens the Save dialog beside it on an LDraw file of the same name, which the model saves into from then on. **File › Export › BrickLink Studio** writes an `.io` when you want one.
+- Each Save also keeps a copy in **File › Open** and **Versions**, unless another saved model there has its name. Brickworks reopens each tab bound to its file at the next start.
+
+<!-- covers
+ui:a desktop file opened is the file saved
+-->
 
 <!-- covers
 ui:name asked at the first save

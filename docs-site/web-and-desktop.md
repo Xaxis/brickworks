@@ -116,29 +116,31 @@ ui:the site notice
 The desktop app is the same builder, free like the web app ([Plans](/docs/plans)). It carries every part on disk, so it builds with no network at all. What differs:
 
 - On Linux, [the desktop app's page](/download) offers the **AppImage**: allow it to run as a program in its **Properties**, then double-click it. On Debian or Ubuntu the **.deb** puts Brickworks in your menu (`sudo apt install ./Brickworks-…-linux-amd64.deb`, and `sudo apt remove brickworks` to take it away); without FUSE, unpack the **.tar.xz** and run `brickworks.x86_64` in it. Every file's checksum is on the page.
-- A model file double-clicked, or dropped on the window, opens in it: `.ldr`, `.mpd`, Studio's `.io` and LDD's `.lxf`.
+- A model file double-clicked, or dropped on the window, opens in it: `.ldr`, `.mpd`, Studio's `.io` and LDD's `.lxf`. With Brickworks open, a file or a `brickworks://` link opened from elsewhere opens in a tab of the window you used last, in a moment, and that window comes to the front: a shared model's link opens it there to build from, credited to its link. It is called as its file is, and **Save** writes that file; a new model's first Save asks where, in **Brickworks** in your Documents at first ([On the desktop](/docs/saving-and-files#desktop)).
 - If Brickworks closed while opening your last model, the next start begins on a new model instead, and the bell names the one it kept, with **Try again**.
 - **File › New window** ([[Ctrl+Shift+N]]) opens a second window with its own model.
 - File choosers open where you last used one of their kind, and every export asks where to save.
 - **Tools › Settings…**, **Graphics** chooses **Automatic**, **Full** or **Simpler**, from the next start: Simpler has no path tracing and no light bounced between the parts, for graphics that cannot run the full mode.
 - **Brickworks › About Brickworks** names every piece of other people's work in it, with its terms, and opens each licence in full. While it loads, the mark shows on the app's dark face.
 - On Linux, installed from the .deb, a folder of `.ldr`, `.mpd` and `.io` files shows a picture of each model in Files.
-- On Linux, a `brickworks://` link opens in the app: `brickworks://brickworks.diy/m/…` shows that model, `…/m/…/steps` its build step by step, `…/library/…` a set of the library, and `…/app?copy=…` makes your copy, as the same address does in a browser. A page the app has nothing of its own for opens in the browser. Once the app has opened a page of the site in your browser, that browser's **Open in Brickworks**, **Build it** and other links into the studio open in the app, with **Open it here instead** for the browser's studio. The .deb registers the links; an AppImage does once your desktop has added it to its menu (AppImageLauncher, Gear Lever); the .tar.xz carries `brickworks.desktop` to install by hand.
-- In a model's viewer, **Open in Brickworks** makes your copy in the full app, in a window of its own.
+- On Linux, a `brickworks://` link opens in the app: `brickworks://brickworks.diy/m/…` shows that model, `…/m/…/steps` its build step by step, `…/library/…` a set of the library, and `…/app?copy=…` makes your copy, as the same address does in a browser. A page the app has nothing of its own for opens in the browser. Once the app has opened a page of the site in your browser, that browser's **Open in Brickworks**, **Build it** and other links into the studio open in the app, with **Open it here instead** for the browser's studio; a copy the links cannot reach yet leaves your browser as it is. The .deb registers the links. The AppImage, at its first start, offers in the bell to **Add Brickworks to your apps menu**: its entry, icon, model files and links, in your own `~/.local/share`. From the unpacked .tar.xz, `./brickworks.x86_64 --headless --install-desktop` does the same, and `--remove-desktop` takes it out again.
+- In a model's viewer, **Open in Brickworks** makes your copy in the full app: in a tab of the window already open, or in a window of its own when none is.
 - A window signed out picks up a sign-in made in another of its windows, with no restart.
-- **Tools › Settings…**, **Updates**, **Send crash reports** (on unless you turn it off): when Brickworks crashes, the next start sends the error and the app's last lines to the people who make it. Never a model, a name or what you typed; your home folder and user name are taken out first. Off, nothing is sent.
+- Answer *When were you born?* in one window and every other window signed in with you takes the answer: none asks it again.
+- **Tools › Settings…**, **Updates**, **Send crash reports** (on unless you turn it off): when Brickworks crashes, the next start sends the error and the app's last lines to the people who make it. Never a model, a name or what you typed; your home folder and user name are taken out first. Off, nothing is sent. Either way the bell says *Brickworks closed unexpectedly last time*, and, when a report went, what it holds and **Settings**.
 
 <!-- covers
 ui:download page
 ui:where a chooser opens
 ui:save dialog on the desktop
+ui:a second open goes to the window up
 ui:the boot splash
 ui:about and the licences
 -->
 
 ### Updates {#updates}
 
-The desktop app keeps itself up to date. **Tools › Settings…**, **Updates** chooses how: **Automatic** (the default) puts a new version in place when you quit, **Ask first** waits for you, **Off** asks nothing. The bell's list then says a new version is out, what it changes under it, and **Update and restart**. **Help › Check for updates…** asks at once, **Help › Restart Brickworks** restarts, and **Help › Reinstall Brickworks…** repairs an install, keeping your models and settings. It installs only what its own release signed, never an older version, and puts the old copy back if the new one does not start.
+The desktop app keeps itself up to date. **Tools › Settings…**, **Updates** chooses how: **Automatic** (the default) puts a new version in place when you quit, **Ask first** waits for you, **Off** asks nothing. The bell's list then says a new version is out, what it changes under it, and **Update and restart**. **Help › Check for updates…** asks at once and says *You're up to date* when you have the newest, **Help › Restart Brickworks** restarts, and **Help › Reinstall Brickworks…** repairs an install, keeping your models and settings. It installs only what its own release signed, never an older version, and puts the old copy back if the new one does not start.
 
 <!-- covers
 ui:update notice
@@ -158,7 +160,7 @@ The program is `./brickworks.x86_64` on Linux, `Brickworks.app/Contents/MacOS/Br
 ./brickworks.x86_64 -- --mcp                                            # open the local MCP port
 ```
 
-With `--mcp` the window listens on `127.0.0.1:8787` for [Claude Code](/docs/claude-code#desktop). Models and settings are kept in the app's own folder (on Windows, `%APPDATA%\Godot\app_userdata\Brickworks\`).
+With `--mcp` the window listens on `127.0.0.1:8787` for [Claude Code](/docs/claude-code#desktop). A model you save is a file where you choose. Settings, and the models Brickworks keeps for you before you save them, are in the app's own folder (on Windows, `%APPDATA%\Godot\app_userdata\Brickworks\`).
 
 <!-- covers
 cli:a model file's picture

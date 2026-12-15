@@ -21,8 +21,13 @@
 ##   5. A page of the site the app opens in the browser says ?app=desktop
 ##      (Outside.marked), so that browser's studio links open in the app
 ##      (web/desktop-links.js); never the studio's own address, the API's or a
-##      sign-in's way out, nor another site's; a probe's run records it plain.
+##      sign-in's way out, nor another site's, nor anything where no handler
+##      of the links is registered (DesktopEntry.answers_links); a probe's run
+##      records it plain.
 ##   6. A file handed over as its file:// address (the entry's %u) is its path.
+##   7. The menu entry an AppImage or a .tar.xz adds itself with
+##      (DesktopEntry): Exec this copy, quoted, its icon and types, and taken
+##      out again.
 extends SceneTree
 
 var _failures: int = 0
@@ -97,7 +102,15 @@ func _run() -> void:
 			[site + "/auth/google?app=http://127.0.0.1:5000/cb", site + "/auth/google?app=http://127.0.0.1:5000/cb"],
 			[site + "/api/account?op=theme", site + "/api/account?op=theme"],
 			["https://github.com/Xaxis/brickworks-releases", "https://github.com/Xaxis/brickworks-releases"]]:
-		_check("%s -> %s" % [pair[0], Outside.marked(pair[0])], Outside.marked(pair[0]) == pair[1])
+		_check("%s -> %s" % [pair[0], Outside.marked(pair[0], 1)], Outside.marked(pair[0], 1) == pair[1])
+	# ...only where a brickworks: link reaches the app: a browser marked with
+	# nothing to answer dead-ended on "Opening in the desktop app..."
+	# (desktopwalk, 12-15).
+	_check("with no handler of the links, a page stays as it is: %s" % Outside.marked(site + "/gallery", 0),
+		Outside.marked(site + "/gallery", 0) == site + "/gallery")
+	_check("the handler is the app's entry when xdg-mime names it, and only then",
+		DesktopEntry.handler("dev.brickworks.app.desktop\n") and not DesktopEntry.handler("")
+			and not DesktopEntry.handler("firefox.desktop") and not DesktopEntry.handler("dev.brickworks.app"))
 	Outside.opened.clear()
 	Outside.open_link(site + "/gallery")
 	_check("a probe's run keeps what it was asked unmarked: %s" % str(Outside.opened),
@@ -109,5 +122,59 @@ func _run() -> void:
 	_check("file://localhost/tmp/a.mpd is /tmp/a.mpd", TabSession.file_of("file://localhost/tmp/a.mpd") == "/tmp/a.mpd")
 	_check("a path is as it is", TabSession.file_of("/tmp/a.ldr") == "/tmp/a.ldr")
 
+	_menu_entry()
+
 	print("\n%s" % ("ALL OK" if _failures == 0 else "%d FAILED" % _failures))
 	quit(0 if _failures == 0 else 1)
+
+
+## 7. The AppImage and the .tar.xz add themselves to the menu (DesktopEntry):
+## the package's entry, icon and types copied into the person's share folder
+## (this run's own here), Exec this copy, quoted as the spec says, then taken
+## out again. desktopwalk's AppImage registered nothing and the .tar.xz's
+## entry named a program on no PATH (12-15).
+func _menu_entry() -> void:
+	print("\n7. the menu entry an AppImage or a .tar.xz adds")
+	_check("a path with a space is one argument: %s" % DesktopEntry.exec_quoted("/home/ada/My apps/Brickworks.AppImage"),
+		DesktopEntry.exec_quoted("/home/ada/My apps/Brickworks.AppImage") == "\"/home/ada/My apps/Brickworks.AppImage\"")
+	_check("$, \" and %% are escaped as the Exec key's rules say: %s" % DesktopEntry.exec_quoted("/a/$b\"c%d"),
+		DesktopEntry.exec_quoted("/a/$b\"c%d") == "\"/a/\\\\$b\\\\\"c%%d\"")
+	_check("the kind of copy: an AppImage, the .deb's, an unpacked .tar.xz",
+		DesktopEntry.kind("/tmp/.mount_x/usr/bin/brickworks.x86_64", "/home/ada/Brickworks.AppImage") == "appimage"
+		and DesktopEntry.kind("/usr/lib/brickworks/brickworks.x86_64", "") == "deb"
+		and DesktopEntry.kind("/home/ada/Brickworks-0.20.0/brickworks.x86_64", "") == "tar.xz")
+	var data: String = OS.get_user_data_dir()
+	var share: String = data.path_join("package/share")
+	var entry: String = ("[Desktop Entry]\nType=Application\nName=Brickworks\nExec=brickworks %u\n"
+		+ "TryExec=brickworks\nIcon=dev.brickworks.app\nMimeType=application/x-ldraw;x-scheme-handler/brickworks;\n")
+	_put(share.path_join("applications/dev.brickworks.app.desktop"), entry)
+	_put(share.path_join("icons/hicolor/256x256/apps/dev.brickworks.app.png"), "a picture")
+	_put(share.path_join("mime/packages/dev.brickworks.app.xml"), "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		+ "<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n"
+		+ "  <mime-type type=\"application/x-ldraw\"><comment>LDraw model</comment>"
+		+ "<glob pattern=\"*.ldr\"/></mime-type>\n</mime-info>\n")
+	DesktopEntry.data_home_for_probe = data.path_join("home_share")
+	var why: String = DesktopEntry.install(share)
+	var added: String = DesktopEntry.installed_entry()
+	var home: String = DesktopEntry.data_home_for_probe
+	_check("installed (%s): Exec is this copy, no TryExec, the rest the package's" % (why if not why.is_empty() else "done"),
+		why.is_empty() and added.contains("Exec=%s %%u\n" % DesktopEntry.exec_quoted(DesktopEntry.command()))
+		and not added.contains("TryExec") and added.contains("MimeType=application/x-ldraw;x-scheme-handler/brickworks;")
+		and DesktopEntry.installed())
+	_check("...with its icon and its types beside it",
+		FileAccess.file_exists(home.path_join("icons/hicolor/256x256/apps/dev.brickworks.app.png"))
+		and FileAccess.file_exists(home.path_join("mime/packages/dev.brickworks.app.xml")))
+	DesktopEntry.remove()
+	_check("--remove-desktop takes the entry, its icon and its types out again",
+		DesktopEntry.installed_entry().is_empty() and not DesktopEntry.installed()
+		and not FileAccess.file_exists(home.path_join("icons/hicolor/256x256/apps/dev.brickworks.app.png"))
+		and not FileAccess.file_exists(home.path_join("mime/packages/dev.brickworks.app.xml")))
+	_check("a probe's run is never offered it", not DesktopEntry.offer_wanted())
+	DesktopEntry.data_home_for_probe = ""
+
+
+func _put(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()

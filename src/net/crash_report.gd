@@ -74,6 +74,9 @@ static var _sent: bool = false
 static var said: String = ""
 ## The report last sent, as sent.
 static var last: Dictionary = {}
+## Whether [method send] found a run of the person's that went without
+## quitting (a crash, a forced stop), sent or not: the start says so once.
+static var told: bool = false
 
 
 ## Whether this run is a check's (see the class): it reports nothing unless
@@ -306,10 +309,7 @@ static func report_of(mark: Dictionary, log_text: String, from: Dictionary, here
 			crashed = index
 			break
 	var stage: String = "starting" if str(mark.get("stage", "")) == "starting" else "up"
-	var before: PackedStringArray = PackedStringArray()
-	for line: String in lines.slice(first, crashed if crashed >= 0 else lines.size()):
-		if not line.strip_edges().is_empty():
-			before.append(plain(line.strip_edges(false, true), from).left(LINE_MOST))
+	var before: PackedStringArray = said_once(lines.slice(first, crashed if crashed >= 0 else lines.size()), from)
 	before = before.slice(maxi(0, before.size() - LINES_MOST))
 	var message: String = "Brickworks stopped without quitting" + (" while starting" if stage == "starting" else "")
 	var stack: String = ""
@@ -342,6 +342,32 @@ static func report_of(mark: Dictionary, log_text: String, from: Dictionary, here
 		"details": details}
 
 
+## [param lines] as the report keeps them ([method plain], cut to
+## [constant LINE_MOST]), each said once: an engine error and its "   at:"
+## line are one, and one said again is left out where it came again.
+## desktopwalk's 40 lines were the same two engine errors over and over
+## ("Attempt to disconnect a nonexistent connection from 'root'", from a
+## popup the engine closes) with the app's own lines pushed out (12-15).
+static func said_once(lines: PackedStringArray, from: Dictionary) -> PackedStringArray:
+	var groups: Array[PackedStringArray] = []
+	for line: String in lines:
+		if line.strip_edges().is_empty():
+			continue
+		var kept: String = plain(line.strip_edges(false, true), from).left(LINE_MOST)
+		if line.strip_edges().begins_with("at: ") and not groups.is_empty():
+			groups[-1].append(kept)
+		else:
+			groups.append(PackedStringArray([kept]))
+	var seen: Dictionary = {}
+	var out: PackedStringArray = PackedStringArray()
+	for group: PackedStringArray in groups:
+		var key: String = "\n".join(group)
+		if not seen.has(key):
+			seen[key] = true
+			out.append_array(group)
+	return out
+
+
 ## Once a start, when the window is up: the newest run that went without
 ## quitting, told to /admin, and every mark found forgotten. [param wanted]
 ## is the person's Settings, Crash reports. [param host] holds the request.
@@ -349,11 +375,12 @@ static func send(host: Node, wanted: bool) -> void:
 	if OS.has_feature("web") or _sent:
 		return
 	_sent = true
+	told = false
 	var left: Array[Dictionary] = left_behind()
 	if left.is_empty():
 		said = "none"
 		return
-	if not asked() and (not wanted or checking()):
+	if not asked() and checking():
 		said = "off" if not wanted else "check"
 		_forget(left)
 		return
@@ -372,6 +399,14 @@ static func send(host: Node, wanted: bool) -> void:
 		said = "nothing"
 		_forget(left)
 		return
+	# A run of the person's went without quitting: Main tells them in the
+	# bell, sent or not. desktopwalk's window vanished under GNOME's Force
+	# Quit and the next start said nothing at all, while a report left (12-15).
+	told = true
+	if not wanted:
+		said = "off"
+		_forget(left)
+		return
 	last = report
 	var answer: Array = await PageFetch.ask(host, Deployment.api_base() + "/api/plans?op=crash",
 		PackedStringArray(["content-type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify(report), 20.0)
@@ -387,6 +422,22 @@ static func send(host: Node, wanted: bool) -> void:
 	said = "sent %d" % code
 	print("crash report: %s, sent (%d)" % [str(report["message"]), code])
 	_forget(left)
+
+
+## What [method send] found, told to the person in one bell line (Notices
+## "crash_told"): the app closed unexpectedly, and, when a report went (or
+## goes at the next start), that it holds no name or file, with Settings
+## ([param settings] opens it at Updates, where it is turned off). Nothing
+## when no run of theirs went without quitting.
+static func tell(settings: Callable) -> void:
+	if not told:
+		return
+	var sent: bool = said != "off"
+	Notices.post("crash_told", String(TranslationServer.translate("Brickworks closed unexpectedly last time")),
+		String(TranslationServer.translate("Settings")) if sent else "", settings if sent else Callable(),
+		String(TranslationServer.translate(
+			"A report went to us without your name or your files. Settings › Updates turns this off."))
+			if sent else "")
 
 
 static func _forget(entries: Array) -> void:

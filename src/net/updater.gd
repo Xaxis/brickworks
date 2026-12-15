@@ -154,10 +154,15 @@ func check() -> void:
 	var newer: int = Updates.compare(version, BuildInfo.version())
 	if newer <= 0:
 		# An older release than this copy is never offered: a manifest of
-		# one, however well signed, is what a downgrade attack replays.
+		# one, however well signed, is what a downgrade attack replays. The
+		# person is told only that this is the newest: every 0.20.0 Linux
+		# copy read 0.19.0 from the feed and was shown "refused 0.19.0,
+		# which is older", a word that reads as an error (desktopwalk,
+		# 12-15). The refusal is the log's.
 		manifest = {}
-		_become(UP_TO_DATE, "You're up to date (%s)" % BuildInfo.version() if newer == 0
-			else "You're up to date (%s): refused %s, which is older" % [BuildInfo.version(), version])
+		if newer < 0:
+			print("update: refused %s, which is older than %s" % [version, BuildInfo.version()])
+		_become(UP_TO_DATE, "You're up to date (%s)" % BuildInfo.version())
 		return
 	manifest = found
 	_signed = got["body"]
