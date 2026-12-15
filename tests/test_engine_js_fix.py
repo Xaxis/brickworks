@@ -82,6 +82,39 @@ SAVES = (
 )
 SAVE = ("GodotFS.sync().then(error=>console.log(JSON.stringify({error:error?error.errno:null,tries,said,told,waited,"
         "syncing:GodotFS._syncing})));")
+# Godot's loader as 4.7.2 writes it (preloader.js's getTrackedResponse and loadFetch, engine.js's doInit, cut
+# down to the Response it hands the module), around the two places hand_over mends.
+LOADER = (
+    "function getTrackedResponse(response, load_status) {\n"
+    "\tfunction onloadprogress(reader, controller) {\n"
+    "\t\treturn reader.read().then(function (result) {\n"
+    "\t\t\tif (load_status.done) { return Promise.resolve(); }\n"
+    "\t\t\tif (result.value) { controller.enqueue(result.value); load_status.loaded += result.value.length; }\n"
+    "\t\t\tif (!result.done) { return onloadprogress(reader, controller); }\n"
+    "\t\t\tload_status.done = true;\n\t\t\treturn Promise.resolve();\n\t\t});\n\t}\n"
+    "\tconst reader = response.body.getReader();\n"
+    "\treturn new Response(new ReadableStream({ start: function (controller) {\n"
+    "\t\tonloadprogress(reader, controller).then(function () { controller.close(); }); } }),"
+    " { headers: response.headers });\n}\n"
+    "function loadFetch(file, tracker, fileSize, raw) {\n"
+    "\t\ttracker[file] = { total: fileSize || 0, loaded: 0, done: false };\n"
+    "\t\treturn fetch(file).then(function (response) {\n"
+    "\t\t\tif (!response.ok) {\n\t\t\t\treturn Promise.reject(new Error(`Failed loading file '${file}'`));\n\t\t\t}\n"
+    + fix.UNHANDED + "\t\t\treturn tr.arrayBuffer();\n\t\t});\n\t}\n"
+    "function doInit(response) {\n" + fix.UNPASSED + "\t\t\t\t\t\t\treturn cloned;\n}\n"
+)
+# The engine's wasm fetched as a browser fetches it (a Response with its address), sent as [kind]; the
+# Response the module would be compiled from, its address, whether it is the fetched one, its bytes, and the
+# bytes the page's bar was told.
+FETCHED = (
+    "let fetched=null;globalThis.fetch=async(file)=>{fetched=new Response(new Uint8Array(70000),"
+    "{headers:{'content-type':kind}});Object.defineProperty(fetched,'url',{value:'http://127.0.0.1/'+file});"
+    "return fetched};const tracker={};"
+    "loadFetch('index.wasm',tracker,70000,true).then(doInit).then(async(given)=>{const bytes=(await given.arrayBuffer())"
+    ".byteLength;await new Promise(r=>setTimeout(r,50));console.log(JSON.stringify({url:given.url,"
+    "fetched:given===fetched,bytes,told:tracker['index.wasm'].loaded,done:tracker['index.wasm'].done}))});"
+)
+WASM = "const kind='application/wasm';"
 MB = 1 << 20
 # A heap of 300 MB asked for 305: the first screen's at its height on an iPhone (phonefit).
 GROW = f"size={300 * MB};_emscripten_resize_heap({305 * MB});console.log(JSON.stringify({{size}}));"
@@ -167,26 +200,50 @@ def test_a_template_it_does_not_know_fails_the_build():
     assert not refused(MEMFS_WRITE + GODOT + RESIZE)
 
 
+def test_before_the_hand_over_the_module_is_compiled_from_a_response_with_no_address():
+    # Chromium keeps a module's compiled code only against its response's URL: none here, so none kept.
+    assert run(LOADER + WASM, FETCHED) == {"url": "", "fetched": False, "bytes": 70000, "told": 70000, "done": True}
+
+
+def test_after_it_the_module_is_compiled_from_the_response_as_fetched_and_the_bar_still_counts_it():
+    mended, said = fix.hand_over(LOADER)
+    assert "mended the wasm's hand-over" in said
+    assert run(mended + WASM, FETCHED) == {"url": "http://127.0.0.1/index.wasm", "fetched": True, "bytes": 70000,
+                                          "told": 70000, "done": True}
+    # Sent as something else, the module could not be compiled from it as it came: made as before.
+    assert run(mended + "const kind='application/octet-stream';", FETCHED) == {
+        "url": "", "fetched": False, "bytes": 70000, "told": 70000, "done": True}
+    assert fix.hand_over(mended) == (mended, "already mended (the wasm handed over as fetched)")
+    try:
+        fix.hand_over(LOADER.replace(fix.UNPASSED, ""))
+        raise AssertionError("a loader written another way was mended")
+    except fix.Unmendable:
+        pass
+
+
 def test_the_command_mends_in_place(tmp_path):
     js = tmp_path / "index.js"
-    js.write_text(MEMFS_WRITE + GODOT + RESIZE, encoding="utf-8")
+    js.write_text(MEMFS_WRITE + GODOT + RESIZE + LOADER, encoding="utf-8")
     done = subprocess.run(["python3", str(SCRIPT), str(js)], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stdout
-    assert fix.MENDED in js.read_text(encoding="utf-8") and fix.GROWN in js.read_text(encoding="utf-8")
+    text = js.read_text(encoding="utf-8")
+    assert fix.MENDED in text and fix.GROWN in text and fix.HANDED in text and fix.PASSED in text
     js.write_text("var nothing;", encoding="utf-8")
     done = subprocess.run(["python3", str(SCRIPT), str(js)], capture_output=True, text=True, timeout=60)
     assert done.returncode == 1 and "FAILED" in done.stdout
 
 
-def test_the_threaded_engine_mends_its_save_alone(tmp_path):
-    # --save-only (tools/export.sh's threaded engine): the save saved again, Godot's own copy and growth kept.
+def test_the_threaded_engine_mends_its_save_and_hand_over_alone(tmp_path):
+    # --threaded (tools/export.sh's threaded engine): the save saved again and the wasm handed over as
+    # fetched, Godot's own copy and growth kept.
     js = tmp_path / "index.js"
-    js.write_text(MEMFS_WRITE + GODOT + RESIZE, encoding="utf-8")
-    done = subprocess.run(["python3", str(SCRIPT), "--save-only", str(js)], capture_output=True, text=True, timeout=60)
+    js.write_text(MEMFS_WRITE + GODOT + RESIZE + LOADER, encoding="utf-8")
+    done = subprocess.run(["python3", str(SCRIPT), "--threaded", str(js)], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stdout
     text = js.read_text(encoding="utf-8")
     assert fix.SAVED in text and fix.UNMENDED in text and fix.UNGROWN in text
-    assert text == (MEMFS_WRITE + GODOT + RESIZE).replace(fix.UNSAVED, fix.SAVED)
+    assert text == (MEMFS_WRITE + GODOT + RESIZE + LOADER).replace(fix.UNSAVED, fix.SAVED) \
+        .replace(fix.UNHANDED, fix.HANDED).replace(fix.UNPASSED, fix.PASSED)
 
 
 @pytest.mark.parametrize("template", ["web_release", "web_nothreads_release", "web_debug", "web_nothreads_debug",
@@ -204,3 +261,6 @@ def test_each_installed_template_mends_in_one_place(template):
     assert len(mended) == len(text) + len(fix.MENDED) - len(fix.UNMENDED) + len(fix.GROWN) - len(fix.UNGROWN) \
         + len(fix.SAVED) - len(fix.UNSAVED)
     assert fix.mend(mended)[0] == mended
+    handed, said = fix.hand_over(text)
+    assert "mended the wasm's hand-over" in said
+    assert len(handed) == len(text) + len(fix.HANDED) - len(fix.UNHANDED) + len(fix.PASSED) - len(fix.UNPASSED)
