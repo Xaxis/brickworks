@@ -57,6 +57,7 @@ def test_the_check_fails_on_each_way_of_offering_one(tmp_path: Path) -> None:
         '<a href="/download">Download</a>'
         '<a href="https://github.com/Xaxis/brickworks-releases/issues">Ask on GitHub</a>'
         '<a href="/download">Desktop app</a>'
+        '<a href="#coming-soon">The download says Coming soon for macOS or Windows</a>'
         '</body></html>', encoding="utf-8")
     (site / "offer.js").write_text('fetch("/releases.json");\n', encoding="utf-8")
     (site / "de" / "index.html").write_text(
@@ -75,7 +76,7 @@ def test_the_check_fails_on_each_way_of_offering_one(tmp_path: Path) -> None:
                 '/de: links "Herunterladen" to /de/download'):
         assert one in said, (one, said)
     # Asking on GitHub, and the desktop app's page by its name, offer nothing.
-    assert "issues" not in said and '"Desktop app"' not in said, said
+    assert "issues" not in said and '"Desktop app"' not in said and "Coming soon for macOS" not in said, said
     assert said.count("FAIL  ") == 7, said
 
 

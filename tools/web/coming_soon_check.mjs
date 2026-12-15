@@ -88,6 +88,10 @@ const LINUX = /\blinux\b/i;
 /// What [href] and [text] offer, or "" for nothing; [on], the page's own
 /// address: /download may offer Linux's build and nothing else.
 function offers(href, text, on = "") {
+  // A link to a place on its own page fetches nothing: the docs' contents
+  // name their headings, one of them "The download says Coming soon for
+  // macOS or Windows" once Linux is offered (rel-m481).
+  if (href && href.startsWith("#")) return "";
   const words = text.replace(/\s+/g, " ").trim();
   let path = "";
   try { path = new URL(href, "https://brickworks.diy").pathname; } catch { /* not a link */ }

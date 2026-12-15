@@ -1,7 +1,53 @@
 {
- "$comment": "Written by tools/release.py publish; read by download.js. Every url is pinned to its release, so what the page says is exactly what it links to.",
- "latest": "0.19.0",
+ "$comment": "Written by tools/release.py publish; read by download.js. Every url is pinned to its release, so what the page says is exactly what it links to. The page offers only the systems in offered: the latest release's own.",
+ "latest": "0.20.0",
+ "offered": [
+  "linux"
+ ],
  "releases": [
+  {
+   "version": "0.20.0",
+   "tag": "v0.20.0",
+   "date": "2026-12-15",
+   "page": "https://github.com/Xaxis/brickworks-releases/releases/tag/v0.20.0",
+   "notes": "https://github.com/Xaxis/brickworks-releases/releases/tag/v0.20.0",
+   "summary": "Five weeks of the studio, on the desktop again, for Linux first; macOS and Windows follow once they are signed. Start a model from a picture or a few words in Simple, hold a part to see more like it, and pick from every part and colour. Make your own version of a set, compare two models part by part, light a model from inside, draw it as line art or a comic, and make a part of your own with the Part maker. The builders come into the studio: ask them, take the month's challenge or the week's quick build, and share a model while you build it. On the desktop, drop a model file on the window to open it, your file manager shows a picture of every model, and if Brickworks closes while opening your last model, it begins on a new one and keeps yours. Save writes the file you opened, in its own format, and a new model's first Save asks where. The app offers once to join your apps menu, so your .ldr, .mpd and .io files and brickworks links open in it, and a second file arrives in the open window as a tab. Signing in in one window signs in every window, and the viewer's Open in Brickworks opens the full app. If it ever stops on an error, it tells us at its next start so we can fix it, with your paths and names taken out (Settings \u203a Updates turns that off). And the studio's hands are surer: a door on its hinge swings, a dragged 1\u00d71 is set down square, and with Move on a drag moves the part, not the view.",
+   "in_feed": false,
+   "files": [
+    {
+     "os": "linux",
+     "arch": "x86_64",
+     "kind": "deb",
+     "name": "Brickworks-0.20.0-linux-amd64.deb",
+     "size": 472901468,
+     "sha256": "a76e9110939f881e24c5af48577669ca72810fa7835861a2e2cebc0a0b3889bf",
+     "url": "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.0/Brickworks-0.20.0-linux-amd64.deb",
+     "unpacked": 1571348480,
+     "glibc": "2.28"
+    },
+    {
+     "os": "linux",
+     "arch": "x86_64",
+     "kind": "AppImage",
+     "name": "Brickworks-0.20.0-linux-x86_64.AppImage",
+     "size": 623553016,
+     "sha256": "86293017f2da58e5b797550ad66004d1536140f443102794579d6bf3ede3a80c",
+     "url": "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.0/Brickworks-0.20.0-linux-x86_64.AppImage",
+     "unpacked": null
+    },
+    {
+     "os": "linux",
+     "arch": "x86_64",
+     "kind": "tar.xz",
+     "name": "Brickworks-0.20.0-linux-x86_64.tar.xz",
+     "size": 472891972,
+     "sha256": "58fc6133e5c1e7630208c4d70fc8ec02a1acc44696d68dce21861bcb72a5eb45",
+     "url": "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.0/Brickworks-0.20.0-linux-x86_64.tar.xz",
+     "unpacked": 1571346166,
+     "glibc": "2.28"
+    }
+   ]
+  },
   {
    "version": "0.19.0",
    "tag": "v0.19.0",
