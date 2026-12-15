@@ -250,7 +250,7 @@ def _publish_with_github_stubbed(draft: bool, existing: bool,
     release.sign_update_manifest = lambda manifest: (SIGNED.append(manifest)
                                                      or {"signed": json.dumps(manifest), "signatures": []})
     release.check_update_manifest = lambda envelope: []
-    release.missing_update_kinds = lambda manifest: []
+    release.missing_update_kinds = lambda manifest, systems=None: []
     try:
         release.publish(draft, "v9.9.9", "abc", False)
     finally:
@@ -286,6 +286,97 @@ def test_a_draft_with_no_update_manifest_is_never_published():
         assert "has no latest.json" in str(failure)
     else:
         raise AssertionError("a draft with no latest.json was published")
+
+
+def test_a_linux_release_is_trimmed_from_the_checked_draft_and_never_made_the_latest(tmp_path, monkeypatch):
+    # The owner, 12-13: Linux now, macOS and Windows once signed. The draft
+    # real_systems.sh made holds every system's packages; every 0.19.0 copy
+    # reads the latest release's latest.json, one feed for all systems.
+    names = {"linux": ["Brickworks-9.9.9-linux-x86_64.AppImage", "Brickworks-9.9.9-linux-amd64.deb",
+                       "Brickworks-9.9.9-linux-x86_64.tar.xz"],
+             "macos": ["Brickworks-9.9.9-macos-universal.dmg"],
+             "windows": ["Brickworks-9.9.9-windows-x86_64-setup.exe"]}
+    kinds = {"AppImage": "AppImage", "deb": "deb", "tar.xz": "tar.xz", "dmg": "dmg", "setup.exe": "installer"}
+    files = []
+    for system, listed in names.items():
+        for name in listed:
+            (tmp_path / name).write_bytes(name.encode())
+            kind = next(v for k, v in kinds.items() if name.endswith(k))
+            files.append({"name": name, "os": system, "kind": kind, "size": len(name),
+                          "sha256": release.sha256_of(tmp_path / name),
+                          "facts": {"exes": {}} if system == "windows" else {}})
+    (tmp_path / "SHA256SUMS").write_text("".join("%s  %s\n" % (f["sha256"], f["name"]) for f in files))
+    (tmp_path / "latest.json").write_text("{}")
+    # GitHub, as real_systems.sh left it: a draft of everything.
+    assets = {p.name: p for p in tmp_path.iterdir() if p.is_file()}
+    state = {"draft": True}
+    ran: list[list[str]] = []
+
+    def view(tag):
+        return {"url": "https://github.com/x/releases/tag/v9.9.9", "isDraft": state["draft"], "databaseId": 1,
+                "assets": [{"name": n, "size": p.stat().st_size} for n, p in assets.items()]}
+
+    def run(command, **kwargs):
+        ran.append(list(command))
+        out = ""
+        if command[:3] == ["gh", "release", "delete-asset"]:
+            assets.pop(command[4])
+        elif command[:3] == ["gh", "release", "upload"]:
+            for path in command[4:]:
+                if not path.startswith("--") and Path(path).exists():
+                    assets[Path(path).name] = Path(path)
+        elif command[:3] == ["gh", "release", "edit"] and "--draft=false" in command:
+            state["draft"] = False
+        elif command[:2] == ["gh", "api"]:
+            out = json.dumps({"assets": [{"name": n, "digest": "sha256:" + release.sha256_of(p),
+                                          "browser_download_url": "https://example/" + n}
+                                         for n, p in assets.items()]})
+        elif command[:2] == ["git", "rev-parse"]:
+            out = "f" * 40
+        return subprocess.CompletedProcess(command, 0, stdout=out, stderr="")
+
+    monkeypatch.setattr(release, "release_view", view)
+    monkeypatch.setattr(release, "check_version", lambda: [])
+    monkeypatch.setattr(release, "built", lambda version: (tmp_path, {"commit": "x", "files": files}))
+    monkeypatch.setattr(release, "section", lambda version: ("2026-12-13", "What 9.9.9 means.\n\n### Added"))
+    monkeypatch.setattr(release, "version_file", lambda: "9.9.9")
+    monkeypatch.setattr(release.subprocess, "run", run)
+    monkeypatch.setattr(release, "sign_update_manifest",
+                        lambda manifest: (SIGNED.append(manifest) or {"signed": json.dumps(manifest), "signatures": []}))
+    monkeypatch.setattr(release, "check_update_manifest", lambda envelope: [])
+    SIGNED.clear()
+    release.main(["publish", "--systems=linux", "--target=abc", "--no-manifest"])
+    # The other systems' files went, nothing of Linux's did.
+    assert sorted(c[4] for c in ran if c[:3] == ["gh", "release", "delete-asset"]) == sorted(
+        names["macos"] + names["windows"])
+    assert sorted(assets) == sorted(names["linux"] + ["SHA256SUMS", "latest.json"])
+    # Its SHA256SUMS and the feed name Linux's packages alone.
+    sums = assets["SHA256SUMS"].read_text()
+    assert all(n in sums for n in names["linux"]) and ".dmg" not in sums and ".exe" not in sums
+    assert sorted(f["os"] for f in SIGNED[0]["files"]) == ["linux"] * 3
+    assert json.loads(json.loads(assets["latest.json"].read_text())["signed"])["version"] == "9.9.9"
+    # Published, and never GitHub's latest: 0.19.0 on a Mac would be offered it.
+    promote = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--draft=false" in c)
+    assert "--latest=false" in promote and "--latest" not in promote
+    assert not state["draft"]
+    # The notes say it is for Linux, and nothing about a Mac's first launch.
+    notes_edit = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--notes-file" in c)
+    assert notes_edit is not None
+    notes = release.release_notes("9.9.9", [f for f in files if f["os"] == "linux"], "v9.9.9")
+    assert notes.startswith("This release is for Linux only. macOS and Windows will follow once they are signed")
+    assert "Open Anyway" not in notes and "SmartScreen" not in notes and "sudo apt install" in notes
+    try:
+        release.main(["publish", "--systems=beos", "--target=abc"])
+    except release.Failed as refused:
+        assert "--systems takes linux, macos, windows" in str(refused)
+    else:
+        raise AssertionError("an unknown system was taken")
+
+
+def test_a_release_of_every_system_is_still_the_latest():
+    ran = _publish_with_github_stubbed(draft=False, existing=True)
+    edit = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--draft=false" in c)
+    assert "--latest" in edit and "--latest=false" not in edit
 
 
 def test_publishing_tags_the_built_commit_on_origin():
