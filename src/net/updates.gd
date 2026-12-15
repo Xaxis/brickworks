@@ -181,7 +181,9 @@ static func _parsed(text: String) -> Array:
 ## latest.json's [param bytes] read: {"manifest": what it says} once a
 ## signature over its exact words holds and every field is what it must be,
 ## or {"why": why not}. Nothing in it is believed before the signature is.
-static func read(bytes: PackedByteArray) -> Dictionary:
+## [param os] ("linux", "macos", "windows"): the manifest as that system's
+## copy reads it ([method for_system]).
+static func read(bytes: PackedByteArray, os: String = "") -> Dictionary:
 	var outer: Variant = _parsed_json(bytes.get_string_from_utf8())
 	if not outer is Dictionary:
 		return {"why": "latest.json is not a manifest"}
@@ -197,7 +199,28 @@ static func read(bytes: PackedByteArray) -> Dictionary:
 	var why: String = refuse_manifest(manifest as Dictionary)
 	if not why.is_empty():
 		return {"why": why}
-	return {"manifest": manifest}
+	return {"manifest": for_system(manifest as Dictionary, os)}
+
+
+## [param manifest] as system [param os]'s copy reads it: its own entry in
+## "systems", when the release gives one, in place of the version, files and
+## notes every system reads. A release for some systems alone (Linux before
+## macOS and Windows are signed, 2026-12-13) is offered to those systems'
+## copies by it, while the version every system reads stays the last one
+## each was offered. A copy of 0.19.0 knows no "systems" and reads only
+## that, so a Mac's is never told of a release there is no Mac build of
+## (docs/UPDATES.md). Without an entry for [param os], the manifest as it is.
+static func for_system(manifest: Dictionary, os: String) -> Dictionary:
+	var systems: Variant = manifest.get("systems")
+	if os.is_empty() or not systems is Dictionary or not (systems as Dictionary).get(os) is Dictionary:
+		return manifest
+	var own: Dictionary = (systems as Dictionary)[os]
+	var seen: Dictionary = manifest.duplicate()
+	seen.erase("systems")
+	for key: String in ["version", "files", "notes", "date", "tag", "page"]:
+		if own.has(key):
+			seen[key] = own[key]
+	return seen
 
 
 ## [param text] as JSON, or null: a server's error page is no engine error.
@@ -239,7 +262,28 @@ static func refuse_manifest(manifest: Dictionary) -> String:
 		return "refused: the manifest is not Brickworks'"
 	if not is_version(str(manifest.get("version", ""))):
 		return "refused: the manifest's version is not a version"
-	var files: Variant = manifest.get("files")
+	var why: String = _refuse_files(manifest.get("files"))
+	if not why.is_empty():
+		return why
+	# Each system's own version and files, held to the same rules.
+	var systems: Variant = manifest.get("systems", {})
+	if not systems is Dictionary:
+		return "refused: the manifest's systems are not described"
+	for os: Variant in systems as Dictionary:
+		var own: Variant = (systems as Dictionary)[os]
+		if not str(os) in ["linux", "macos", "windows"] or not own is Dictionary:
+			return "refused: the manifest names a system it does not describe"
+		if not is_version(str((own as Dictionary).get("version", ""))):
+			return "refused: %s's version is not a version" % str(os)
+		why = _refuse_files((own as Dictionary).get("files"))
+		if not why.is_empty():
+			return why
+	return ""
+
+
+## Why the files a manifest lists are refused, or "": each must be
+## Brickworks', with a size, a SHA-256 and an address on GitHub.
+static func _refuse_files(files: Variant) -> String:
 	if not files is Array or (files as Array).is_empty():
 		return "refused: the manifest lists no files"
 	for each: Variant in files as Array:

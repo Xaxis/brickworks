@@ -165,8 +165,9 @@ const NAMES = {
   feed: { in: [["button", /^Follow/]] },
   account: { in: [["button", /^Edit profile$/], ["link", /^Settings$/]], out: [["button", /^Sign in/]] },
   settings: { in: [["button", /^Sign out$/], ["button", /^System$/], ["button", /^Light$/], ["button", /^Dark$/]] },
-  // The desktop app is coming soon (2026-11-07): its page's one button is the app.
-  download: { any: [["link", /^Open the studio/]] },
+  // Linux now, macOS and Windows soon (2026-12-13): the page's one primary
+  // button is the studio, or Download for Linux where Linux is offered.
+  download: { any: [["link", /^(?:Open the studio|Download for Linux)/]] },
 };
 
 // --- axe ----------------------------------------------------------------------

@@ -120,9 +120,16 @@ that offers each system its own build. The cycle and its cadence are
   `release.py previous [--kind=AppImage]` fetches the newest published
   release's package once (`fetch_pinned`) against web/releases.json's SHA-256.
 - `the desktop in one command`: `tools/release/desktop.sh VERSION [--ref=REF]
-  [--sign] [--plan]` builds one commit (default origin/main) in
+  [--sign] [--plan]` (or `--resume[=STEP,…]`: the build in desk-VERSION not
+  made again, its failed or named check steps, `CHECKS`, run with that
+  worktree's tools, their lines in build/desk/steps replaced, summary.txt
+  written again; refused for a failed build, a nightly, or nothing to run;
+  tests/test_release.py drives it on a made-up worktree) builds one commit (default origin/main) in
   `.claude/worktrees/desk-VERSION` with that commit's own tools: the version
-  commit on the local branch `desk-VERSION` when needed (never pushed);
+  commit on the local branch `desk-VERSION` when needed (never pushed), its
+  section opening with `--notes=FILE`'s paragraph; a release whose section
+  opens on a heading refused before any build (`release.py version
+  --opening`, tests/test_release.py), the worktree it made removed;
   `release.py build --parallel` (`build_parallel`: `build-part stage`, then
   `build-part linux|mac|windows` each under `heavy` at once, each exporting
   from its own `platform_stage` copy with `assets/generated` and
@@ -151,7 +158,8 @@ that offers each system its own build. The cycle and its cadence are
   (the last 3), removes its worktree and writes `build/desktop-nightly/status`;
   `install-timer` writes `~/.local/share/brickworks/desktop-nightly.sh` (reads
   desktop.sh from the commit it builds; says so in the status when it has
-  none) and the `brickworks-desktop-nightly` user service and timer (16:30
+  none, or when it still has the Wine `smoke-setup.exe` step, and runs
+  neither) and the `brickworks-desktop-nightly` user service and timer (16:30
   local); `~/.config/brickworks/desktop-nightly.env` may set `BW_DESK_FROM`
   and `BW_DESK_ARGS=--plan`.
 - `the boot splash` (project.godot `application/boot_splash/*.pc`,
@@ -424,33 +432,64 @@ that offers each system its own build. The cycle and its cadence are
 - `download page`: `web/download.html`, served at `/download`
   (tools/site.py copies every file in `web/`; the old `/download.html` 308s
   to `/download`), and its copies at /de/download, /fr/download and
-  /es/download. The desktop app is coming soon (the owner, 2026-11-07:
-  "make the downloadable access 'Coming soon' ... since we can't properly
-  support it yet"): the page says so in its heading, offers Open Brickworks
-  (`#open-app`, into `/app`, `/app?lang=<code>` in a copy) as its one
-  button, and has no installer, no file name, no button for a system, and
-  no script (web/download.js is no longer loaded, and nothing reads
-  /releases.json but the changelog's dates). A note tells whoever has the
-  app already that it updates itself (Help › Check for updates…); the
-  update feed, src/net/updates.gd, version.json and the releases repository
-  are untouched. The header's Menu and the footer call it "Desktop app",
-  and the 404 page's tile, the home page, Plans, the FAQ, Compare, the
-  beta's page, the changelog (no Download or On GitHub on a release) and
-  the docs (web-and-desktop, troubleshooting, index, plans, claude-code,
-  connect) say coming soon and point at the app instead. Until 2026-11-07
-  it offered each system its build from /releases.json (git log --
-  web/download.html web/download.js).
-- `download page check`: `tools/web/download_check.mjs` serves `web/` with a
-  CSP at least as strict as the site's and loads the page as Linux, macOS,
-  Windows and an Android phone through the DevTools protocol: each sees the
-  heading "The desktop app is coming soon", one primary button, Open
-  Brickworks to `/app`, no installer or releases link, no file name, no
-  button for a system, nothing asked of /releases.json or GitHub, at most
-  150 words, nothing past the edge at its width or 390, no console error;
-  then every link on the page answers. And the gallery (below).
+  /es/download. Linux now, macOS and Windows once signed (the owner,
+  2026-12-13; coming soon for all three from 2026-11-07): web/download.js
+  reads /releases.json and offers a system a file only when its "offered"
+  names it (`write_manifest` writes the latest release's systems; a list
+  without it, every one before 0.20.0, offers none). Linux, offered: one
+  primary button, Download for Linux (`#offer-button`) to the AppImage, its
+  version and size, and folded under it how to start the AppImage, the .deb
+  and the tar.xz (`#more`, `[data-steps="linux"]`, `[data-has]`) and every
+  file's checksum command. A Mac and Windows: the "signing" lede (coming,
+  signed so the computer opens it without a warning) and one primary
+  button, Open the studio (`#web-app`, into `/app`, `/app?lang=<code>` in a
+  copy); a phone the "mobile" lede; Linux before any Linux release the
+  "soon" one. Every other offered system a click away ("Also for:",
+  `?os=`). What is new: the release's own lines (`data-highlights`). The
+  header's Menu and the footer call it "Desktop app". A copy installed
+  hears of a release only when it is GitHub's latest: where the release
+  offered has `"in_feed": false` (publish `--systems`), the note under the
+  buttons says to download over an earlier copy (`[data-fed="no"]`), else
+  that it keeps itself up to date (`[data-fed="yes"]`).
+- `desktop claims, one list`: every other page that speaks of the desktop
+  app (the 404 tile, home, Plans, Compare, the FAQ, the docs, and each
+  language's copy) keeps words for each state, `<span data-desktop="none">`
+  and `<span data-desktop="linux" hidden>`, `{{desktop none: … ;; linux: …}}`
+  in docs-site's Markdown; tools/site.py (and docs_site's read_page) keeps
+  the state web/releases.json's "offered" names and drops the rest
+  (tools/offered.py), and stops when a page has no words for it. So the one
+  releases.json commit moves them all. The web app, whose words are fixed
+  at export, names brickworks.diy/download instead of "coming soon".
 
   ```sh
-  node tools/web/download_check.mjs --shots=shots
+  python3 tools/offered.py          # offered: none | linux (web/releases.json)
+  python3 tools/minitest.py tests/test_desktop_claims.py tests/test_coming_soon.py
+  ```
+  The test builds each state's words and fails on a clause saying the
+  desktop app is coming soon for a system offered, or out for one not (the
+  FAQ's structured answers too), a language copy missing a state, and runs
+  tools/site.py to see no `data-desktop` or `{{desktop` left in what it built.
+- `download page check`: `tools/web/download_check.mjs` serves `web/` with a
+  CSP at least as strict as the site's, each page as tools/site.py builds
+  it for the scenario's list (`tools/offered.py --state=`), and loads the
+  page as Linux, macOS,
+  Windows and an Android phone through the DevTools protocol, twice
+  locally: with a made-up Linux-only 0.20.0 list (or `--manifest=FILE`) and
+  with web/releases.json as committed. Offered, Linux has one primary
+  button, Download for Linux, to the AppImage, Version 0.20.0, First launch
+  and All files and checksums to open, the update note the list's
+  `in_feed` asks for, the eyebrow "Linux now" (built from the same list;
+  as served too), and nothing past the edge opened at
+  1280 or 390; a Mac and Windows one primary Open the studio to `/app`,
+  "signed" said, Linux a click away; a phone the same. None offered, every
+  one Open the studio and no file named. Anywhere: no macOS or Windows file
+  or button, nothing asked of GitHub, at most 150 words, nothing past the
+  edge at its width or 390, no console error; then every link answers (a
+  GitHub file only on a deployment). And the gallery (below).
+
+  ```sh
+  node tools/web/download_check.mjs --shots=shots   # download-<system>-<width>.png
+  node tools/web/download_check.mjs --manifest=.claude/worktrees/desk-0.20.0/dist/0.20.0/releases.json
   VERCEL_BYPASS=$VERCEL_BYPASS node tools/web/download_check.mjs --url=<deployment>/download
   ```
 - `coming soon check`: `tools/web/coming_soon_check.mjs` puts the site
@@ -463,11 +502,15 @@ that offers each system its own build. The cycle and its cadence are
   releases or files, or /releases.json, no JSON-LD downloadUrl, and no
   script that names any of them; as drawn in a browser, the same of every
   link and button, and none saying Download (in any of the four languages)
-  to /download or beside a system. Then /download in each language at 390
-  and 1280: its heading the language's "The desktop app is coming soon",
-  its one primary button the language's "Open Brickworks" to `/app` (with
-  `?lang=`), no file name, no button for a system, nothing asked of GitHub,
-  nothing past the edge, no console error. `--static` is the first pass
+  to /download or beside a system. /download alone (since 2026-12-13) may
+  link Linux's packages and its release and load web/download.js, never a
+  macOS or Windows file or button. Then /download in each language at 390
+  and 1280: its heading the language's "Brickworks for the desktop", its
+  one primary button, as the served /releases.json offers Linux or not, the
+  language's Download for Linux to the AppImage or "Open the studio" to
+  `/app` (with `?lang=`), no macOS or Windows file or button (no file at all
+  with none offered), nothing asked of GitHub, nothing past the edge, no
+  console error. `--static` is the first pass
   alone (tests/test_coming_soon.py runs it, and a made-up site with each
   way of offering one, which it must fail); `--shots=DIR` writes /download
   and / at 390 and 1280, light and dark. `flows_for: every page` in it
@@ -480,8 +523,8 @@ that offers each system its own build. The cycle and its cadence are
   VERCEL_BYPASS=$VERCEL_BYPASS node tools/web/coming_soon_check.mjs --url=<deployment>
   ```
 
-  Proves it when: `coming_soon: every page says the desktop app is coming
-  soon, and none offers an installer`, exit 0. On pre261 (3f13e35f) it
+  Proves it when: `coming_soon: no page offers a macOS or Windows build, and
+  none but /download any installer`, exit 0. On pre261 (3f13e35f) it
   said 478 problems: the footer's Download on every page, the download
   page's GitHub links, the changelog's On GitHub, the home page's JSON-LD
   downloadUrl and web/download.js reaching for releases.json.
@@ -503,6 +546,26 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: each kind says it opened N parts, N > 0, and the file
   written back holds N; the garbled one says it could not open; it ends
   `given_file: each kind opens as a double-click gives it`.
+- `a start that stopped is passed over` (desktop): a window marks its
+  session `starting` as it takes it (`TabSession._hold`), and the mark goes
+  once its start is on the screen (`TabSession.started` from
+  `Main._mark_shown`); a clean close takes the hold away (`release`). The
+  next window's `_claim_here` passes over the newest free session when its
+  hold was left by a window that has gone with the mark beside it
+  (`stopped_starting`): a new session instead, the old one kept and named in
+  `TabSession.passed_over`, and `Main._say_passed_over` puts it in the bell
+  (`passed_over_words`, the first tab's title) with Try again, a window of
+  its own on that session (`--session=`). The desktop's answer to the web's
+  stop screen and its Start without reopening your last model.
+
+  ```sh
+  tools/probe.sh stopped_start_probe
+  ```
+
+  Proves it when: the session that stopped while starting is passed over
+  for a new one, left as it was and named; one that stopped once up and one
+  closed cleanly are taken back; it ends `stopped_start: a start that
+  stopped is passed over once, and said`.
 - `open a model dropped on the window`: Main connects the window's
   `files_dropped` to `ModelBar.open_dropped`, which takes the first .ldr,
   .mpd, .io, .lxf or .lxfml of the drop (`TabSession.MODEL_FILES`), reads it
@@ -770,7 +833,7 @@ godot --headless --path . --script res://tools/release_notices.gd -- OUT   # the
 python3 tools/release.py smoke dist/0.1.0/Brickworks-0.1.0-linux-x86_64.tar.xz --window
 python3 tools/release.py best-reference     # the editor's Best of the car, smoke's reference
 python3 tools/release.py manifest --local --out=/tmp/releases.json
-node tools/web/download_check.mjs --shots=shots   # the page says coming soon (2026-11-07)
+node tools/web/download_check.mjs --shots=shots   # Linux offered, macOS and Windows coming signed (2026-12-13)
 python3 tools/release.py publish --draft --tag=v0.0.0-upload-test --target=main --no-manifest
 gh workflow run release.yml -R Xaxis/brickworks-releases -f tag=v0.1.0
 tools/release/releases_repo.sh --dir=<scratch>      # a dry run: about 5 GB downloaded
@@ -1045,14 +1108,14 @@ node tools/web/download_check.mjs --shots=shots
 node tools/web/coming_soon_check.mjs --shots=shots/coming-soon
 ```
 
-Proves it when (2026-11-07, the desktop app coming soon): linux, macos,
-windows and phone each print `"The desktop app is coming soon" · "Open
-Brickworks" /app` and under 150 words, every link answers, the gallery's
-lines follow, and it ends `the download page says the desktop app is coming
-soon, to every system`; the coming soon check ends `every page says the
-desktop app is coming soon, and none offers an installer`, exit 0. Until
-2026-11-07 it held each system to being offered its own build from a
-manifest (`--manifest=`, no longer read).
+Proves it when (2026-12-13, Linux now): with Linux offered, linux prints
+`"Brickworks for the desktop" · "Download for Linux" <…AppImage>` and macos,
+windows and phone `"Open the studio" /app`; with none offered, linux and
+macos `"Open the studio" /app`; each under 150 words, every link answers,
+the gallery's lines follow, and it ends `the download page offers Linux its
+build where a release offers it, and macOS and Windows none`; the coming
+soon check ends `no page offers a macOS or Windows build, and none but
+/download any installer`, exit 0.
 
 ```sh
 tools/probe.sh updater_probe

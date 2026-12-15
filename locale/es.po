@@ -2720,8 +2720,8 @@ msgstr "Pega una clave para guardar una aquí en su lugar"
 msgid "On a web page a server on your own computer answers only if it allows this site (Ollama: OLLAMA_ORIGINS), and the browser asks you first."
 msgstr "En una página web, un servidor de tu propio ordenador solo responde si permite este sitio (Ollama: OLLAMA_ORIGINS), y el navegador te pregunta antes."
 
-msgid "On a web page Brickworks reaches only the providers listed and servers on your own computer; any other server needs the desktop app, coming soon."
-msgstr "En una página web, Brickworks solo llega a los proveedores de la lista y a los servidores de tu propio ordenador; cualquier otro servidor necesita la aplicación de escritorio, que llega pronto."
+msgid "On a web page Brickworks reaches only the providers listed and servers on your own computer; any other server needs the desktop app (brickworks.diy/download)."
+msgstr "En una página web, Brickworks solo llega a los proveedores de la lista y a los servidores de tu propio ordenador; cualquier otro servidor necesita la aplicación de escritorio (brickworks.diy/download)."
 
 msgid "Sent only to Anthropic, never to us. Safest is a key just for this, in a Console workspace with a spend limit."
 msgstr "Se envía solo a Anthropic, nunca a nosotros. Lo más seguro es una clave solo para esto, en un espacio de trabajo de la Console con límite de gasto."
@@ -23807,6 +23807,12 @@ msgstr "Compartido desde este navegador"
 
 msgid "Shared from this computer"
 msgstr "Compartido desde este ordenador"
+
+msgid "Brickworks closed while opening your last model, so it began on a new one. Yours is kept."
+msgstr "Brickworks se cerró al abrir tu último modelo, así que empezó con uno nuevo. El tuyo se conserva."
+
+msgid "Brickworks closed while opening “%s” last time, so it began on a new model. Yours is kept."
+msgstr "Brickworks se cerró la última vez al abrir «%s», así que empezó con un modelo nuevo. El tuyo se conserva."
 
 msgid "Makes a link anyone with it can open, from this computer, with no account. It is listed nowhere."
 msgstr "Crea desde este ordenador, sin cuenta, un enlace que puede abrir cualquiera que lo tenga. No aparece en ninguna lista."

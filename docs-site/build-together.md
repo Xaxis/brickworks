@@ -103,7 +103,7 @@ ui:building now listed
 **End the session** (you started it) or **Leave** (you joined). The model stays yours. If the session was open to watchers and the model is shared, ending it keeps where it got to as a version in the model's log, as **Share progress** does.
 
 > [!NOTE]
-> The desktop app is coming soon. It will join a session by the same link, or with `--together=<secret>` at start-up.
+> {{desktop none: The desktop app is coming soon. It will join ;; linux: The desktop app, out for Linux, joins}} a session by the same link, or with `--together=<secret>` at start-up.
 
 ## Build a shared model together {#party}
 

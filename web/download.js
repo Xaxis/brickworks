@@ -1,6 +1,14 @@
-// The download page: one button for this computer, the other systems a click
-// away, and what only some people need (the first launch's steps, the
-// checksums) folded away under it.
+// The download page: one button for this computer when its system is
+// offered, the studio in the browser where it is not, and what only some
+// people need (how to start each file, the checksums) folded away under it.
+//
+// The owner, 2026-12-13: Linux now, macOS and Windows once they are signed.
+// /releases.json says which systems are offered ("offered", written by
+// tools/release.py publish from the systems a release is published for);
+// a system it does not name is never offered a file here, whatever the
+// release holds, and is told its build is coming. A list with no "offered"
+// (every one before 0.20.0) offers none: the page was "coming soon" from
+// 2026-11-07 to 2026-12-13.
 //
 // /releases.json is written by tools/release.py publish from what GitHub
 // holds after the upload, and every url in it is pinned to its release, so
@@ -23,12 +31,8 @@
   const say = LANG.say;
 
   const NAMES = { linux: "Linux", macos: "macOS", windows: "Windows" };
-  // Each system's packages, the one offered first first: what its own apps
-  // come as (docs/DISTRIBUTION.md). The zips are the packages from before the
-  // disk image and the installer, kept for one release, and offered first
-  // only by a release from before them.
+  // Each system's packages, the one offered first first (docs/DISTRIBUTION.md).
   const PREFER = { linux: ["AppImage", "deb", "tar.xz"], macos: ["dmg", "zip"], windows: ["installer", "zip"] };
-  const FOR = { linux: "AppImage", macos: "Apple silicon and Intel", windows: "Windows 10 and 11" };
 
   // What this device is: a system there is a build for, "mobile" (a phone or
   // a tablet, where none of them runs) or "other" (a computer there is no
@@ -94,75 +98,43 @@
     setTimeout(() => { button.textContent = say("Copy"); }, 1600);
   });
 
-  // The first launch, in one line, for the system on offer.
-  function firstLine(os, file) {
-    return say(firstLineIn(os, file));
-  }
-  function firstLineIn(os, file) {
-    if (file.kind === "dmg") {
-      return file.notarized ? "First launch: drag it into Applications."
-        : "First launch: drag it into Applications, then allow it once.";
-    }
-    if (file.kind === "installer") {
-      return file.signed === true ? "First launch: run the installer."
-        : "First launch: run the installer, and allow it once.";
-    }
-    if (os === "macos") {
-      return file.notarized ? "First launch: drag it into Applications."
-        : "First launch: macOS asks you to allow it once.";
-    }
-    if (os === "windows") {
-      return file.signed === true ? "First launch: extract the zip first."
-        : "First launch: extract the zip, then allow it once.";
-    }
-    return "First launch: let the AppImage run as a program.";
-  }
-
   // A command that checks a file is the one published, and what it prints.
-  function checkCommand(os, file) {
-    if (os === "windows") {
-      return '(Get-FileHash "$HOME\\Downloads\\' + file.name + '").Hash -eq "' + file.sha256 + '"';
-    }
-    const tool = os === "macos" ? "shasum -a 256 -c" : "sha256sum -c";
-    return "cd ~/Downloads && echo \"" + file.sha256 + "  " + file.name + "\" | " + tool;
+  function checkCommand(file) {
+    return "cd ~/Downloads && echo \"" + file.sha256 + "  " + file.name + "\" | sha256sum -c";
   }
-  const CHECK_IN = {
-    linux: "In a terminal, this checks each file is the one published. It should print OK.",
-    macos: "In Terminal, this checks each file is the one published. It should print OK.",
-    windows: "In PowerShell, this checks each file is the one published. It should print True.",
-  };
 
-  function render(release, device) {
-    const files = release.files || [];
+  // Which lede is said: where this device's system is offered, what it is;
+  // a Mac's and a Windows PC's, that theirs is coming signed; a Linux PC
+  // before any Linux release, that it is on its way.
+  function pitch(device, offered) {
+    if (!NAMES[device]) return device;
+    if (offered.has(device)) return "offered";
+    return device === "linux" ? "soon" : "signing";
+  }
+  function sayPitch(which) {
+    for (const lede of document.querySelectorAll("[data-pitch]")) lede.hidden = lede.dataset.pitch !== which;
+  }
+
+  function render(release, device, offered) {
+    const files = (release.files || []).filter((f) => offered.has(f.os));
     const rank = (os, file) => (PREFER[os].indexOf(file.kind) + 1 || 99);
     const byOs = (os) => files.filter((f) => f.os === os).sort((a, b) => rank(os, a) - rank(os, b));
     const button = document.getElementById("offer-button");
+    const web = document.getElementById("web-app");
     const meta = document.getElementById("offer-meta");
     const others = document.getElementById("others");
     const more = document.getElementById("more");
 
-    // What each needs, measured from the packages where it can be. The
-    // tar.xz is read for Linux: it is the same program as the AppImage, and
-    // a tarball can be measured without mounting anything.
-    const linuxFacts = files.find((f) => f.os === "linux" && f.glibc) || byOs("linux")[0];
-    // An installer does not say what it unpacks to: the zip beside it does.
-    const unpacked = (os) => byOs(os).find((f) => f.unpacked);
-    const disk = (file) => (file && file.unpacked ? say(", and {size} of disk", { size: megabytes(file.unpacked) }) : "");
-    const mac = byOs("macos")[0];
-    const oldest = (mac && mac.min_macos) || {};
-    const needs = {
-      linux: (linuxFacts && linuxFacts.glibc
-        ? say("Needs 64-bit Linux on an x86 PC with glibc {glibc} or newer", { glibc: linuxFacts.glibc })
+    // What it needs, measured from the packages: the tar.xz is the same
+    // program as the AppImage, and a tarball is measured without mounting.
+    const linux = files.find((f) => f.os === "linux" && f.glibc) || byOs("linux")[0];
+    const need = document.querySelector('[data-need="linux"]');
+    if (need && linux) {
+      need.textContent = (linux.glibc
+        ? say("Needs 64-bit Linux on an x86 PC with glibc {glibc} or newer", { glibc: linux.glibc })
         : say("Needs 64-bit Linux on an x86 PC"))
-        + say(", a graphics driver with Vulkan or OpenGL 3.3") + disk(linuxFacts) + ".",
-      macos: (oldest.arm64 && oldest.x86_64
-        ? say("Needs macOS {arm} or later on Apple silicon, {intel} or later on Intel", { arm: oldest.arm64, intel: oldest.x86_64 })
-        : say("Needs macOS on Apple silicon or Intel")) + disk(unpacked("macos")) + ".",
-      windows: say("Needs 64-bit Windows 10 or 11, a graphics driver with Vulkan, Direct3D 12 or OpenGL 3.3")
-        + disk(unpacked("windows")) + ".",
-    };
-    for (const [os, text] of Object.entries(needs)) {
-      document.querySelector('[data-need="' + os + '"]').textContent = text;
+        + say(", a graphics driver with Vulkan or OpenGL 3.3")
+        + (linux.unpacked ? say(", and {size} of disk", { size: megabytes(linux.unpacked) }) : "") + ".";
     }
 
     // Commands with the real file names in them.
@@ -191,40 +163,40 @@
     }
     if (release.page) document.getElementById("release-link").href = release.page;
 
-    const mine = NAMES[device] ? device : "";
-
+    // [os]'s offer, or none: the button primary only on that system itself;
+    // from another the studio stays first and the file is a click beside it.
     function show(os) {
       const pick = os ? byOs(os)[0] : null;
+      const own = !!pick && os === device;
       document.documentElement.dataset.os = pick ? os : "none";
+      sayPitch(own ? "offered" : pitch(device, offered));
+      // An installed copy is told of a release only when it is GitHub's
+      // latest; a release for some systems is not ("in_feed": false, publish
+      // --systems): there, an earlier copy is replaced by downloading over it.
+      const fed = !pick || release.in_feed !== false;
+      for (const note of document.querySelectorAll("[data-fed]")) note.hidden = note.dataset.fed !== (fed ? "yes" : "no");
       button.hidden = !pick;
+      button.classList.toggle("ghost", !own);
+      web.hidden = own;
       meta.hidden = !pick;
       more.hidden = !pick;
       if (pick) {
         button.href = pick.url;
         button.textContent = say("Download for {system}", { system: NAMES[os] });
         button.dataset.name = pick.name;
-        meta.textContent = say("Version {version}", { version: release.version }) + " · " + megabytes(pick.size) + " · " + say(FOR[os]);
-
-        document.getElementById("steps-line").textContent = firstLine(os, pick);
-        for (const steps of document.querySelectorAll("[data-steps]")) steps.hidden = steps.dataset.steps !== os;
-        for (const part of document.querySelectorAll('[data-steps="' + os + '"] [data-kind]')) {
-          part.hidden = part.dataset.kind !== pick.kind;
-        }
-        const unsigned = os === "macos" ? !pick.notarized : os === "windows" ? pick.signed !== true : false;
-        for (const step of document.querySelectorAll('[data-steps="' + os + '"] [data-unsigned]')) {
-          step.hidden = !unsigned;
-        }
-
-        document.getElementById("verify-how").textContent = say(CHECK_IN[os]);
+        meta.textContent = say("Version {version}", { version: release.version }) + " · " + megabytes(pick.size)
+          + " · " + pick.kind;
+        document.getElementById("steps-line").textContent = say("First launch: let the AppImage run as a program.");
+        document.getElementById("verify-how").textContent =
+          say("In a terminal, this checks each file is the one published. It should print OK.");
         // Every file for this system, its size, and the command that checks it.
         document.getElementById("sums").replaceChildren(...byOs(os).flatMap((file) => [
           el("p", { class: "note file" }, el("a", { href: file.url, text: file.name }), " · " + megabytes(file.size)),
-          copyRow(checkCommand(os, file)),
+          copyRow(checkCommand(file)),
         ]));
       }
-
       const rest = Object.keys(NAMES).filter((o) => o !== os && byOs(o).length);
-      others.replaceChildren(say("Other systems: "), ...rest.flatMap((o, i) => {
+      others.replaceChildren(say("Also for: "), ...rest.flatMap((o, i) => {
         const link = el("a", { href: "?os=" + o, "data-os": o, text: NAMES[o] });
         link.addEventListener("click", (event) => {
           event.preventDefault();
@@ -236,14 +208,13 @@
       others.hidden = !rest.length;
     }
 
-    // ?os= first, so any system's offer can be linked to and tested.
+    // ?os= first, so any offered system's files can be linked to and tested.
     const asked = new URLSearchParams(location.search).get("os");
-    show(NAMES[asked] ? asked : mine);
+    show(offered.has(asked) ? asked : offered.has(device) ? device : "");
 
     // What is new: the lines written for this release, or else the first
     // sentences of its summary. Never another release's lines, and never
-    // the summary's English on a page in another language: there, only
-    // the link to the changelog.
+    // the summary's English on a page in another language.
     document.getElementById("notes-h").textContent = say("New in {version}", { version: release.version });
     const written = document.querySelector('[data-highlights="' + release.version + '"]');
     if (written) {
@@ -255,48 +226,29 @@
       list.hidden = !sentences.length;
     }
     document.getElementById("notes-date").textContent = say("Released {date}", { date: day(release.date) }) + " · ";
-    // The site's own changelog, at this release, rather than the file on GitHub.
-    // In the page's language: the changelog's copy (/de/changelog).
+    // The site's own changelog, at this release, in the page's language.
     document.getElementById("notes-link").href = `${LANG.code === "en" ? "" : `/${LANG.code}`}/changelog#v${release.version}`;
     document.getElementById("notes").hidden = false;
   }
 
-  // Wherever this device has no build of its own, the web app comes first,
-  // and a desktop file is there only once a system is chosen. Said before
-  // the list arrives, so a phone never sees a desktop button come and go.
-  function welcome(device) {
-    const mine = !!NAMES[device];
-    document.documentElement.dataset.device = device;
-    for (const pitch of document.querySelectorAll("[data-pitch]")) {
-      pitch.hidden = pitch.dataset.pitch !== (mine ? "computer" : device);
-    }
-    document.getElementById("web-app").hidden = mine;
-    const button = document.getElementById("offer-button");
-    button.classList.toggle("ghost", !mine);
-    button.hidden = !mine;
-  }
-
-  // No list, or no release in it: say so in place of the offer.
-  function nothing(id) {
-    document.getElementById("offer-button").hidden = true;
-    document.getElementById("offer-meta").hidden = true;
-    document.getElementById(id).hidden = false;
-  }
-
   async function start() {
     const device = detect();
-    welcome(device);
+    document.documentElement.dataset.device = device;
+    // Said before the list arrives: the studio first everywhere until the
+    // list says this system is offered.
+    sayPitch(pitch(device, new Set()));
     let manifest;
     try {
       const response = await fetch("/releases.json", { cache: "no-cache" });
       if (!response.ok) throw new Error(String(response.status));
       manifest = await response.json();
     } catch {
-      return nothing("broken");
+      return;
     }
+    const offered = new Set((manifest.offered || []).filter((os) => NAMES[os]));
     const release = (manifest.releases || []).find((r) => r.version === manifest.latest);
-    if (!release) return nothing("none-yet");
-    render(release, device);
+    if (!release || !offered.size || !(release.files || []).some((f) => offered.has(f.os))) return;
+    render(release, device, offered);
   }
 
   start();

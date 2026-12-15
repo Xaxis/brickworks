@@ -141,7 +141,9 @@ func check() -> void:
 	if not got.has("body"):
 		_fail("Couldn't check for updates: %s" % str(got["why"]))
 		return
-	var read: Dictionary = Updates.read(got["body"])
+	# As this system's copy reads it: a release for some systems only is
+	# offered by its own entry (Updates.for_system).
+	var read: Dictionary = Updates.read(got["body"], str(install.get("os", "")))
 	if not read.has("manifest"):
 		_fail(str(read["why"]))
 		return
@@ -241,7 +243,7 @@ func reinstall() -> void:
 	if not got.has("body"):
 		_fail("Couldn't find Brickworks %s to reinstall: %s" % [BuildInfo.version(), str(got["why"])])
 		return
-	var read: Dictionary = Updates.read(got["body"])
+	var read: Dictionary = Updates.read(got["body"], str(install.get("os", "")))
 	if not read.has("manifest"):
 		_fail(str(read["why"]))
 		return
@@ -521,7 +523,8 @@ func _load_staged() -> void:
 	var version: String = str(staged.get("version", ""))
 	var item: String = str(staged.get("item", ""))
 	var folder: String = str(staged.get("folder", ""))
-	var read: Dictionary = Updates.read(FileAccess.get_file_as_bytes(folder.path_join("latest.json")))
+	var read: Dictionary = Updates.read(FileAccess.get_file_as_bytes(folder.path_join("latest.json")),
+		str(install.get("os", "")))
 	var whole: bool = FileAccess.file_exists(item) or DirAccess.dir_exists_absolute(item)
 	if not read.has("manifest") or str(read["manifest"]["version"]) != version or not whole \
 			or Updates.compare(version, BuildInfo.version()) < 0 or not folder.begins_with(str(install["stage"])) \

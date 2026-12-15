@@ -5931,7 +5931,7 @@ func _open_copy() -> void:
 	if older:
 		then["v"] = _view_version
 	TabSession.open_another(then)
-	if TabSession.started > 0 and viewer_leaves_on_copy:
+	if TabSession.started_pid > 0 and viewer_leaves_on_copy:
 		get_tree().quit()
 
 
@@ -7663,6 +7663,22 @@ func _mark_shown() -> void:
 			CrashReport.send(self, bool(ShellPrefs.value("crash_reports"))))
 		# Lifted now, in the frame that drew it, not after the next one.
 		_tell_boot("window.brickworksBootShown && window.brickworksBootShown()")
+		# Started: a stop from here on holds the session back from no one.
+		TabSession.started()
+		_say_passed_over()
+
+
+## The desktop window began on a new model because the one before it stopped
+## while opening its last (TabSession.passed_over, a model that may crash the
+## app as it opens): said in the bell, that model kept, and offered again in
+## a window of its own. The web's stop screen says it and offers its Start
+## without reopening; the desktop had no word, and reopened it every time.
+func _say_passed_over() -> void:
+	var left: String = TabSession.passed_over
+	if left.is_empty():
+		return
+	Notices.post("stopped_starting", TabSession.passed_over_words(TabSession.tabs_left(left)),
+		tr("Try again"), func() -> void: TabSession.open_another({"session": left}))
 
 
 ## How many of the model's parts have come, said on the page's screen while

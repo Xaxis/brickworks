@@ -1,5 +1,5 @@
 ---
-ai: What goes wrong and what people ask: an updated tab, a part that will not go where wanted, a command not found (Ctrl+/), a missing part, a slow computer, a model that will not stand, the download saying coming soon; then with an AI app: a new tool not seen, asking before every tool, the wrong tab. Still stuck: Brickworks › Send feedback… or Help › Report a bug….
+ai: What goes wrong and what people ask: an updated tab, a part that will not go where wanted, a command not found (Ctrl+/), a missing part, a slow computer, a model that will not stand, the download saying coming soon {{desktop none: for the desktop app ;; linux: for macOS or Windows}}; then with an AI app: a new tool not seen, asking before every tool, the wrong tab. Still stuck: Brickworks › Send feedback… or Help › Report a bug….
 rules:
   - A tool missing in Claude: a new conversation, then reconnect in Claude (Customize › Connectors); in Claude Code, /mcp and Reconnect.
   - Disconnect in Brickworks' Account ends the connection, which must then be allowed again.
@@ -62,9 +62,9 @@ On a slow computer the app draws a lighter look while you move and the full look
 
 A recent browser on a computer, a tablet or a phone, with WebGL 2 and WebAssembly threads: open [brickworks.diy/app](/app). Nothing to install.
 
-## The download says "Coming soon" {#desktop}
+## {{desktop none: The download says "Coming soon" ;; linux: The download says "Coming soon" for macOS or Windows}} {#desktop}
 
-The desktop app for Linux, macOS and Windows is not out yet ([the desktop app's page](/download)). Everything in Brickworks works in your browser today, at [brickworks.diy/app](/app), and your models are kept with your account, ready for the desktop app when it comes.
+{{desktop none: The desktop app for Linux, macOS and Windows is not out yet ([the desktop app's page](/download)). ;; linux: The desktop app is out for Linux; macOS and Windows follow once they are signed, so your computer opens them without a warning ([the desktop app's page](/download)).}} Everything in Brickworks works in your browser today, at [brickworks.diy/app](/app), and your models are kept with your account, ready for the desktop app {{desktop none: when it comes ;; linux: on Linux now, and on macOS and Windows once they are signed}}.
 
 ## Is Brickworks made by the LEGO Group? {#lego}
 

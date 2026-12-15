@@ -96,7 +96,7 @@ lib:a design drawn as any provider writes it
 ## In the desktop app {#desktop}
 
 > [!NOTE]
-> The desktop app is coming soon. These two run there only, because a browser cannot start a program on your computer.
+> {{desktop none: The desktop app is coming soon. ;; linux: The desktop app is out for Linux; macOS and Windows follow once signed.}} These two run there only, because a browser cannot start a program on your computer.
 
 ### On your Claude plan {#my-claude}
 

@@ -3,6 +3,10 @@
 
     tools/release.py version                 do VERSION, project.godot and CHANGELOG.md agree?
     tools/release.py version --set 0.2.0     bump all three; [Unreleased] becomes 0.2.0's section
+          --notes=FILE                       ...opening with FILE's paragraph, a person's words
+    tools/release.py version --opening [0.2.0]   that section's opening paragraph; 1 if it opens
+                                             on a heading (its notes, feed and page would say
+                                             "### Added")
     tools/release.py notes [0.1.0]           that version's changelog section
     tools/release.py build [linux mac windows]   export and package into dist/<version>/
           --assets=DIR                       the mesh cache to ship (default assets/generated)
@@ -29,6 +33,10 @@
     tools/release.py publish                 publish that draft, check it again, tag the
                                              commit on origin, and write web/releases.json
           [--tag=TAG] [--target=REF] [--no-manifest]
+          [--systems=linux[,macos,windows]]  only these systems' packages, with a SHA256SUMS
+                                             and latest.json of their own; a draft of every
+                                             system is trimmed to them; never GitHub's latest,
+                                             so no older copy of another system is offered it
     tools/release.py manifest --local [--out=FILE]   the page's manifest from dist/, to preview it
     tools/release.py latest --check FILE      is FILE a latest.json the app would believe?
     tools/release.py latest --write [--out=FILE]   sign dist/<version>/latest.json; uploads nothing
@@ -78,6 +86,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import time
 import urllib.request
 import zipfile
@@ -381,7 +390,20 @@ def check_version() -> list[str]:
     return problems
 
 
-def set_version(new: str, today: str) -> None:
+def opening(version: str) -> str:
+    """A section's opening paragraph, which the release's notes, the feed's
+    notes and the download page's summary all read first; "" when the
+    section opens on a heading or a list (0.20.0's opened on 693 lines of
+    Added)."""
+    _, body = section(version)
+    first = body.split("\n\n", 1)[0].strip()
+    return "" if not first or first.startswith(("#", "- ")) else first.replace("\n", " ")
+
+
+def set_version(new: str, today: str, notes: str = "") -> None:
+    """[notes]: the section's opening paragraph, put first under its heading
+    (desktop.sh --notes): a release's words for a person are written for it,
+    and [Unreleased] is the web's, where they would be read before it is out."""
     if not SEMVER.match(new):
         raise Failed("%r is not X.Y.Z" % new)
     log = (ROOT / "CHANGELOG.md").read_text()
@@ -392,7 +414,11 @@ def set_version(new: str, today: str) -> None:
         raise Failed("CHANGELOG.md has no ## [Unreleased] heading to move")
     # What was under Unreleased is now under the release, and Unreleased
     # starts empty again.
-    log = log[:head.end()] + "\n\n## [%s] - %s" % (new, today) + log[head.end():]
+    paragraph = " ".join(notes.split())
+    if paragraph.startswith(("#", "- ")):
+        raise Failed("--notes: an opening paragraph, not a heading or a list")
+    log = (log[:head.end()] + "\n\n## [%s] - %s" % (new, today)
+           + ("\n\n" + "\n".join(textwrap.wrap(paragraph, 76)) if paragraph else "") + log[head.end():])
     project = (ROOT / "project.godot").read_text()
     if not project_version(project):
         raise Failed("project.godot has no config/version line")
@@ -3531,21 +3557,35 @@ def release_notes(version: str, files: list[dict[str, Any]], tag: str) -> str:
     win = next((f for f in files if f["os"] == "windows"), None)
     win_signed = bool(win and all(e["signed"] for e in win["facts"]["exes"].values()))
     first = []
-    if not notarized:
+    if mac and not notarized:
         first.append("- **macOS** is not yet notarised by Apple. Open it once and choose "
                      "Done, then System Settings > Privacy & Security > **Open Anyway**.")
-    if not win_signed:
+    if win and not win_signed:
         first.append("- **Windows** is not yet signed. SmartScreen may say \"Windows protected "
                      "your PC\" about the installer: check the SHA-256, then **More info** > "
                      "**Run anyway**.")
     kinds = {describe_file(str(f["name"]))["kind"] for f in files}
+    names = {"linux": "Linux", "macos": "macOS", "windows": "Windows"}
+    here = [names[s] for s in SYSTEMS if any(f["os"] == s for f in files)]
+    away = [names[s] for s in SYSTEMS if names[s] not in here]
+    # A release of some systems says so first, and where the others are.
+    only = ["This release is for %s only. %s will follow once they are signed; until then "
+            "Brickworks runs in the browser there, at https://brickworks.diy/app. A copy "
+            "already installed is not told of this release: get it from "
+            "https://brickworks.diy/download." % (" and ".join(here), " and ".join(away)), ""] \
+        if away else []
+    linux_only = ["On Debian or Ubuntu, `sudo apt install ./Brickworks-%s-linux-amd64.deb`. "
+                  "Anywhere else, the AppImage: `chmod +x` it and run it (without FUSE, add "
+                  "`--appimage-extract-and-run`); or unpack the tar.xz and run "
+                  "`./brickworks.x86_64`." % version, ""] \
+        if here == ["Linux"] and {"deb", "AppImage"} <= kinds else []
     # The zips beside the disk image and the installer, for one release
     # (docs/DISTRIBUTION.md).
     kept = ["The macOS and Windows **zips** are still here for this release, so links "
             "already shared keep working; the next one has only the disk image and the "
             "installer.", ""] if {"zip", "dmg"} <= kinds else []
     return "\n".join([
-        body, "", "## Downloads", "",
+        *only, body, "", "## Downloads", "",
         "The right one for your system, with checksums and what each needs: "
         "https://brickworks.diy/download", "",
         "| System | File | Size |", "|---|---|---|", rows, "",
@@ -3554,6 +3594,7 @@ def release_notes(version: str, files: list[dict[str, Any]], tag: str) -> str:
            "Settings > Apps uninstalls it. On Debian or Ubuntu, `sudo apt install "
            "./Brickworks-%s-linux-amd64.deb`; anywhere else, the AppImage." % version, ""]
           if {"dmg", "installer", "deb"} <= kinds else []),
+        *linux_only,
         *kept,
         "Every file's SHA-256 is in `SHA256SUMS` (`sha256sum -c SHA256SUMS`).", "",
         *(["### The first launch", "", *first, ""] if first else []),
@@ -3561,7 +3602,11 @@ def release_notes(version: str, files: list[dict[str, Any]], tag: str) -> str:
 
 
 def manifest_entry(version: str, tag: str, files: list[dict[str, Any]], date: str,
-                   urls: dict[str, str]) -> dict[str, Any]:
+                   urls: dict[str, str], in_feed: bool = True) -> dict[str, Any]:
+    """The download page's entry for a release. [in_feed]: GitHub's latest,
+    so every copy installed is told of it; a release for some systems is not
+    (publish), and the page says an earlier copy is replaced by downloading
+    over it."""
     _, body = section(version)
     summary = body.split("\n\n", 1)[0].replace("\n", " ").strip()
     entries = []
@@ -3587,7 +3632,7 @@ def manifest_entry(version: str, tag: str, files: list[dict[str, Any]], date: st
             # did not when a tag was set on the live build rather than on the
             # release commit (v0.7.0, 2026-10-24).
             "notes": "https://github.com/%s/releases/tag/%s" % (REPO, tag),
-            "summary": summary, "files": entries}
+            "summary": summary, "in_feed": in_feed, "files": entries}
 
 
 # -- the updater's manifest -------------------------------------------------
@@ -3693,11 +3738,12 @@ def sign_update_manifest(manifest: dict[str, Any],
 UPDATE_KINDS = {"linux": ("AppImage", "tar.xz", "deb"), "macos": ("dmg",), "windows": ("installer",)}
 
 
-def missing_update_kinds(manifest: dict[str, Any]) -> list[str]:
-    """Each package kind of UPDATE_KINDS latest.json does not list."""
+def missing_update_kinds(manifest: dict[str, Any],
+                         systems: tuple[str, ...] = tuple(UPDATE_KINDS)) -> list[str]:
+    """Each package kind of UPDATE_KINDS, for [systems], latest.json does not list."""
     have = {(str(f.get("os")), str(f.get("kind"))) for f in manifest.get("files", [])}
     return ["%s %s" % (os_, kind) for os_, kinds in UPDATE_KINDS.items() for kind in kinds
-            if (os_, kind) not in have]
+            if os_ in systems and (os_, kind) not in have]
 
 
 def check_update_manifest(envelope: dict[str, Any],
@@ -3728,26 +3774,42 @@ def check_update_manifest(envelope: dict[str, Any],
         problems.append("its product is %r" % manifest.get("product"))
     if not SEMVER.match(str(manifest.get("version", ""))):
         problems.append("its version is %r" % manifest.get("version"))
-    for f in manifest.get("files", []):
-        if not str(f.get("url", "")).startswith("https://github.com/%s/releases/download/" % REPO):
-            problems.append("%s is not on the release: %s" % (f.get("name"), f.get("url")))
-        if not re.fullmatch(r"[0-9a-f]{64}", str(f.get("sha256", ""))) or int(f.get("size", 0)) < 1:
-            problems.append("%s has no SHA-256 or size" % f.get("name"))
+
+    def files_of(files: list[dict[str, Any]]) -> None:
+        for f in files:
+            if not str(f.get("url", "")).startswith("https://github.com/%s/releases/download/" % REPO):
+                problems.append("%s is not on the release: %s" % (f.get("name"), f.get("url")))
+            if not re.fullmatch(r"[0-9a-f]{64}", str(f.get("sha256", ""))) or int(f.get("size", 0)) < 1:
+                problems.append("%s has no SHA-256 or size" % f.get("name"))
+
+    files_of(manifest.get("files", []))
     if not manifest.get("files"):
         problems.append("it lists no files")
+    # A system's own entry (Updates.for_system), held to the same rules.
+    systems = manifest.get("systems", {})
+    if not isinstance(systems, dict):
+        problems.append("its systems are not described")
+        systems = {}
+    for os_, own in systems.items():
+        if os_ not in SYSTEMS or not isinstance(own, dict) or not SEMVER.match(str(own.get("version", ""))) \
+                or not own.get("files"):
+            problems.append("its %s entry is not a version with files" % os_)
+            continue
+        files_of(own["files"])
     return problems
 
 
 def signed_latest(version: str, tag: str, files: list[dict[str, Any]],
-                  date: str) -> dict[str, Any]:
+                  date: str, systems: tuple[str, ...] = tuple(UPDATE_KINDS)) -> dict[str, Any]:
     """The updater's manifest, signed: each package at the address it has
     once the release is published, which is the only time any copy of the
-    app reads it (releases/latest/download/ names no draft)."""
+    app reads it (releases/latest/download/ names no draft). [systems]: the
+    systems the release is for, each of whose kinds it must list."""
     pinned = {f["name"]: "https://github.com/%s/releases/download/%s/%s" % (REPO, tag, f["name"])
               for f in files}
     latest = sign_update_manifest(update_manifest(version, tag, files, date, pinned))
     problems = check_update_manifest(latest)
-    missing = missing_update_kinds(json.loads(latest["signed"]))
+    missing = missing_update_kinds(json.loads(latest["signed"]), systems)
     if missing:
         problems.append("it has no %s, so copies installed from one could not update"
                         % ", ".join(missing))
@@ -3837,8 +3899,13 @@ def write_manifest(entry: dict[str, Any], path: Path) -> None:
     releases = [entry, *others]
     data = {"$comment": "Written by tools/release.py publish; read by download.js. "
                         "Every url is pinned to its release, so what the page says is "
-                        "exactly what it links to.",
-            "latest": entry["version"], "releases": releases}
+                        "exactly what it links to. The page offers only the systems "
+                        "in offered: the latest release's own.",
+            "latest": entry["version"],
+            # The systems the download page offers a file (web/download.js):
+            # those the latest release was published for (publish --systems).
+            "offered": [s for s in SYSTEMS if any(f["os"] == s for f in entry["files"])],
+            "releases": releases}
     path.write_text(json.dumps(data, indent=1) + "\n")
     say("  wrote %s" % path.relative_to(ROOT) if path.is_relative_to(ROOT) else str(path))
 
@@ -3872,7 +3939,21 @@ def release_view(tag: str) -> dict[str, Any] | None:
     return json.loads(done.stdout)
 
 
-def publish(draft: bool, tag: str, target: str, manifest: bool) -> int:
+# The systems a release can carry, as build.json names them.
+SYSTEMS = ("linux", "macos", "windows")
+
+
+def publish(draft: bool, tag: str, target: str, manifest: bool,
+            systems: tuple[str, ...] = SYSTEMS) -> int:
+    """Upload, check and publish a release. [systems]: only these systems'
+    packages (the owner, 12-13: Linux now, macOS and Windows once signed).
+    Such a release has a SHA256SUMS and a latest.json of its own, naming only
+    its packages; a draft made of every system (real_systems.sh's, checked on
+    real machines) is trimmed to them; and it is never GitHub's latest. Every
+    copy of 0.19.0 reads the latest release's latest.json, one feed for all
+    systems, and offers whatever newer version it names: a Mac's would say
+    0.20.0 is out and then fail, "The release has no dmg for this system". So
+    the latest stays the last release of every system until the next one."""
     problems = check_version()
     if problems:
         raise Failed("the version does not agree with itself:\n  " + "\n  ".join(problems))
@@ -3880,6 +3961,10 @@ def publish(draft: bool, tag: str, target: str, manifest: bool) -> int:
     tag = tag or "v" + version
     out, facts = built(version)
     date, _ = section(version)
+    chosen = [f for f in facts["files"] if f["os"] in systems]
+    partial = set(systems) != set(SYSTEMS)
+    if partial and not chosen:
+        raise Failed("%s built nothing for %s" % (version, ", ".join(systems)))
     commit = target or str(facts["commit"])
     if not target:
         full = git("rev-parse", commit)
@@ -3887,8 +3972,16 @@ def publish(draft: bool, tag: str, target: str, manifest: bool) -> int:
         if not git("branch", "-r", "--contains", full):
             raise Failed("%s, which this was built from, is not pushed: push it first" % commit)
         commit = full
-    latest_json = out / "latest.json"
-    files = [out / f["name"] for f in facts["files"]] + [out / "SHA256SUMS"]
+    # A release of some systems: its SHA256SUMS and latest.json beside the
+    # build's, which name every package the build made and checked.
+    here = out
+    if partial:
+        here = out / ("publish-" + "-".join(s for s in SYSTEMS if s in systems))
+        here.mkdir(exist_ok=True)
+        (here / "SHA256SUMS").write_text("".join(
+            "%s  %s\n" % (f["sha256"], f["name"]) for f in sorted(chosen, key=lambda f: f["name"])))
+    latest_json = here / "latest.json"
+    files = [out / f["name"] for f in chosen] + [here / "SHA256SUMS"]
     existing = release_view(tag)
     # Public only by promoting a draft that was checked. Creating it public
     # in one step skipped the run on macOS and Windows, and one mistyped
@@ -3898,26 +3991,34 @@ def publish(draft: bool, tag: str, target: str, manifest: bool) -> int:
         raise Failed("there is no draft %s to publish: publish --draft first, check it "
                      "on all three systems (gh workflow run release.yml -R %s -f tag=%s), "
                      "then publish it" % (tag, REPO, tag))
-    if existing is None:
-        latest = signed_latest(version, tag, facts["files"], date)
+    held_names = {asset["name"] for asset in existing["assets"]} if existing else set()
+    others = sorted(held_names - {p.name for p in files} - {"latest.json"})
+    if partial and others and not existing["isDraft"]:
+        raise Failed("%s is published already with %s, not only %s's packages: nothing changed"
+                     % (tag, ", ".join(others), ", ".join(systems)))
+    # Signed afresh for a new draft, and for one trimmed to some systems.
+    fresh = existing is None or (partial and existing["isDraft"])
+    if fresh:
+        latest = signed_latest(version, tag, chosen, date, systems)
         latest_json.write_text(json.dumps(latest, indent=1) + "\n")
-        say("  latest.json signed by %d keys the app carries" % len(latest["signatures"]))
-    elif existing["isDraft"] and not draft \
-            and "latest.json" not in {asset["name"] for asset in existing["assets"]}:
+        say("  latest.json for %s, signed by %d keys the app carries"
+            % (", ".join(systems), len(latest["signatures"])))
+    elif existing["isDraft"] and not draft and "latest.json" not in held_names:
         # Every installed copy reads the newest release's latest.json: one
         # without it would leave them all unable to update.
         raise Failed("the draft %s has no latest.json, so no installed copy could update to it: "
                      "delete it (gh release delete %s --yes) and publish --draft again" % (tag, tag))
-    if latest_json.exists() and (existing is None
-                                 or "latest.json" in {a["name"] for a in existing["assets"]}):
+    if latest_json.exists() and (fresh or "latest.json" in held_names):
         files.append(latest_json)
+    # The release the 0.19.0 updater reads on every system (publish's doc).
+    marked = ["--latest"] if not partial else ["--latest=false"]
+    notes = release_notes(version, chosen, tag)
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
+        handle.write(notes)
     if existing is None:
         # Uploaded once. A draft is how a release is checked on the
         # systems it is for before anyone can see it; publishing then
         # promotes that same draft, so what was checked is what ships.
-        notes = release_notes(version, facts["files"], tag)
-        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
-            handle.write(notes)
         say("── %s %s, %d files, %s ──" % ("drafting" if draft else "publishing", tag,
                                          len(files), human(sum(p.stat().st_size for p in files))))
         # The tag there is on that repository's own main, its README: the
@@ -3925,20 +4026,38 @@ def publish(draft: bool, tag: str, target: str, manifest: bool) -> int:
         # release is published (tag_source).
         command = ["gh", "release", "create", tag, "--repo", REPO, "--title",
                    "Brickworks %s" % version, "--notes-file", handle.name, "--target", "main"]
-        command += ["--draft"] if draft else ["--latest"]
+        command += ["--draft"] if draft else marked
         started = time.time()
         subprocess.run(command + [str(p) for p in files], env=gh_env(), check=True)
-        os.unlink(handle.name)
         say("  uploaded in %.0f s" % (time.time() - started))
+    elif partial and existing["isDraft"]:
+        # The draft checked on every system, made a release of these: the
+        # other systems' files taken off it, its SHA256SUMS, latest.json and
+        # notes this release's own, then promoted (or left a draft).
+        say("── the draft %s, trimmed to %s%s ──" % (tag, ", ".join(systems),
+                                                    "" if draft else ", then published"))
+        for name in others:
+            subprocess.run(["gh", "release", "delete-asset", tag, name, "--repo", REPO, "--yes"],
+                           env=gh_env(), check=True, capture_output=True)
+            say("  took off %s" % name)
+        subprocess.run(["gh", "release", "upload", tag, str(here / "SHA256SUMS"), str(latest_json),
+                        "--repo", REPO, "--clobber"], env=gh_env(), check=True, capture_output=True)
+        subprocess.run(["gh", "release", "edit", tag, "--repo", REPO, "--notes-file", handle.name],
+                       env=gh_env(), check=True, capture_output=True)
+        if not draft:
+            subprocess.run(["gh", "release", "edit", tag, "--repo", REPO, "--draft=false", *marked],
+                           env=gh_env(), check=True, capture_output=True)
     elif existing["isDraft"] and draft:
+        os.unlink(handle.name)
         raise Failed("%s is already a draft (%s): publish it without --draft, or delete it "
                      "with gh release delete %s --yes" % (tag, existing["url"], tag))
     elif existing["isDraft"]:
         say("── publishing the draft %s ──" % tag)
-        subprocess.run(["gh", "release", "edit", tag, "--repo", REPO, "--draft=false",
-                        "--latest"], env=gh_env(), check=True, capture_output=True)
+        subprocess.run(["gh", "release", "edit", tag, "--repo", REPO, "--draft=false", *marked],
+                       env=gh_env(), check=True, capture_output=True)
     else:
         say("── %s is already published: checking it against dist/ ──" % tag)
+    os.unlink(handle.name)
 
     # Read back what GitHub holds, and compare it with what was built.
     # GitHub computes each asset's SHA-256 itself.
@@ -3962,13 +4081,17 @@ def publish(draft: bool, tag: str, target: str, manifest: bool) -> int:
                               "GitHub's SHA-256 matches" if ok else "size or digest differs"))
     if wrong:
         raise Failed("%d file(s) on the release are not what was built: %s" % (wrong, view["url"]))
+    stray = sorted(set(held) - {p.name for p in files})
+    if partial and stray:
+        raise Failed("%s holds %s beside %s's packages: %s" % (tag, ", ".join(stray),
+                                                               ", ".join(systems), view["url"]))
     say("  %s%s" % (view["url"], " (a draft: nobody else can see it)" if view["isDraft"] else ""))
     if not draft:
         tag_source(tag, commit)
     if manifest and not draft:
         public = {name: "https://github.com/%s/releases/download/%s/%s" % (REPO, tag, name)
                   for name in urls}
-        write_manifest(manifest_entry(version, tag, facts["files"], date, public), MANIFEST)
+        write_manifest(manifest_entry(version, tag, chosen, date, public, in_feed=not partial), MANIFEST)
         say("next: tools/site_lang.py, commit web/releases.json and the download pages, and send "
             "the lead `ready: <sha>`: the page ships on the next release train "
             "(docs/RELEASING.md), never by a push to main or a deploy by hand, so it offers %s"
@@ -4016,7 +4139,7 @@ def option(args: list[str], name: str, default: str = "") -> str:
 ## What each command takes. Anything else is refused rather than ignored:
 ## an ignored "--drfat" is a public release.
 TAKES: dict[str, tuple[str, ...]] = {
-    "version": ("--set",),
+    "version": ("--set", "--notes=", "--opening"),
     "notes": (),
     "build": ("--assets=", "--parallel"),
     "build-part": ("--assets=",),
@@ -4025,7 +4148,7 @@ TAKES: dict[str, tuple[str, ...]] = {
     "smoke": ("--window", "--expect=", "--best-reference="),
     "best-reference": ("--out=",),
     "previous": ("--kind=",),
-    "publish": ("--draft", "--no-manifest", "--tag=", "--target="),
+    "publish": ("--draft", "--no-manifest", "--tag=", "--target=", "--systems="),
     "manifest": ("--local", "--out="),
     "latest": ("--check", "--write", "--out="),
 }
@@ -4042,9 +4165,21 @@ def main(argv: list[str]) -> int:
                 for known in TAKES[command]):
             raise Failed("%s does not take %s: see tools/release.py --help" % (command, arg))
     if command == "version":
+        if "--opening" in args:
+            named = [arg for arg in args if not arg.startswith("-")]
+            version = named[0] if named else version_file()
+            words = opening(version)
+            if not words:
+                say("  FAIL  %s's section opens on a heading: its release notes, update feed and download "
+                    "page would say \"%s\". Build it with desktop.sh --notes=FILE, a paragraph a person "
+                    "would read first" % (version, section(version)[1].split("\n", 1)[0].strip()))
+                return 1
+            print(words)
+            return 0
         new = option(args, "set") or (args[args.index("--set") + 1] if "--set" in args else "")
         if new:
-            set_version(new, dt.date.today().isoformat())
+            notes = option(args, "notes")
+            set_version(new, dt.date.today().isoformat(), Path(notes).read_text(encoding="utf-8") if notes else "")
             return 0
         problems = check_version()
         for problem in problems:
@@ -4102,8 +4237,13 @@ def main(argv: list[str]) -> int:
         print(previous(option(args, "kind", "AppImage")))
         return 0
     if command == "publish":
+        asked = [{"mac": "macos"}.get(s, s) for s in option(args, "systems").split(",") if s]
+        unknown = [s for s in asked if s not in SYSTEMS]
+        if unknown:
+            raise Failed("--systems takes %s, not %s" % (", ".join(SYSTEMS), ", ".join(unknown)))
         return publish("--draft" in args, option(args, "tag"), option(args, "target"),
-                       "--no-manifest" not in args)
+                       "--no-manifest" not in args,
+                       tuple(s for s in SYSTEMS if s in asked) if asked else SYSTEMS)
     if command == "latest":
         if "--write" in args:
             out_path = option(args, "out")
