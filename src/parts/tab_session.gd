@@ -204,7 +204,7 @@ static func open_another(then: Dictionary = {}) -> void:
 	for key: String in then:
 		arguments.append("--%s=%s" % [key, then[key]])
 	var pid: int = OS.create_instance(arguments)
-	started = maxi(pid, 0)
+	started_pid = maxi(pid, 0)
 	if pid <= 0:
 		push_warning("could not start another window")
 
@@ -212,7 +212,7 @@ static func open_another(then: Dictionary = {}) -> void:
 ## The process the last [method open_another] started on the desktop, 0 when
 ## it could not start one: the viewer's Open in Brickworks closes only once
 ## the app is on its way, and a probe stops the copy it started.
-static var started: int = 0
+static var started_pid: int = 0
 
 
 ## How New window starts the app again: as this one draws, from the same

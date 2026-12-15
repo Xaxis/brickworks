@@ -44,9 +44,9 @@ func _run() -> void:
 		_main.set("_view_version", 2 if older else 1)
 		_main.set("_view_newest", 3 if older else 1)
 		Outside.opened.clear()
-		TabSession.started = 0
+		TabSession.started_pid = 0
 		_main.call("_open_copy")
-		var pid: int = TabSession.started
+		var pid: int = TabSession.started_pid
 		_check("nothing opened in the browser: %s" % str(Outside.opened), Outside.opened.is_empty())
 		_check("the app started again (process %d)" % pid, pid > 0)
 		var line: PackedStringArray = await _command_line(pid)

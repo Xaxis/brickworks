@@ -5931,7 +5931,7 @@ func _open_copy() -> void:
 	if older:
 		then["v"] = _view_version
 	TabSession.open_another(then)
-	if TabSession.started > 0 and viewer_leaves_on_copy:
+	if TabSession.started_pid > 0 and viewer_leaves_on_copy:
 		get_tree().quit()
 
 
