@@ -3570,7 +3570,11 @@ def release_notes(version: str, files: list[dict[str, Any]], tag: str) -> str:
 
 
 def manifest_entry(version: str, tag: str, files: list[dict[str, Any]], date: str,
-                   urls: dict[str, str]) -> dict[str, Any]:
+                   urls: dict[str, str], in_feed: bool = True) -> dict[str, Any]:
+    """The download page's entry for a release. [in_feed]: GitHub's latest,
+    so every copy installed is told of it; a release for some systems is not
+    (publish), and the page says an earlier copy is replaced by downloading
+    over it."""
     _, body = section(version)
     summary = body.split("\n\n", 1)[0].replace("\n", " ").strip()
     entries = []
@@ -3596,7 +3600,7 @@ def manifest_entry(version: str, tag: str, files: list[dict[str, Any]], date: st
             # did not when a tag was set on the live build rather than on the
             # release commit (v0.7.0, 2026-10-24).
             "notes": "https://github.com/%s/releases/tag/%s" % (REPO, tag),
-            "summary": summary, "files": entries}
+            "summary": summary, "in_feed": in_feed, "files": entries}
 
 
 # -- the updater's manifest -------------------------------------------------
@@ -4055,7 +4059,7 @@ def publish(draft: bool, tag: str, target: str, manifest: bool,
     if manifest and not draft:
         public = {name: "https://github.com/%s/releases/download/%s/%s" % (REPO, tag, name)
                   for name in urls}
-        write_manifest(manifest_entry(version, tag, chosen, date, public), MANIFEST)
+        write_manifest(manifest_entry(version, tag, chosen, date, public, in_feed=not partial), MANIFEST)
         say("next: tools/site_lang.py, commit web/releases.json and the download pages, and send "
             "the lead `ready: <sha>`: the page ships on the next release train "
             "(docs/RELEASING.md), never by a push to main or a deploy by hand, so it offers %s"

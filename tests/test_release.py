@@ -386,6 +386,19 @@ def test_the_download_page_is_told_which_systems_it_offers(tmp_path):
     assert [r["version"] for r in written["releases"]] == ["0.20.0", "0.19.0"]
 
 
+def test_the_page_is_told_whether_installed_copies_hear_of_a_release(monkeypatch):
+    # Not GitHub's latest (publish --systems), no installed copy is told of
+    # it: the download page says to download over an earlier copy instead.
+    monkeypatch.setattr(release, "section", lambda version: ("2026-12-13", "What it means.\n\n### Added"))
+    files = [{"os": "linux", "arch": "x86_64", "kind": "AppImage", "name": "Brickworks-9.9.9-linux-x86_64.AppImage",
+              "size": 1, "sha256": "a" * 64, "facts": {}}]
+    urls = {files[0]["name"]: "https://example/" + files[0]["name"]}
+    assert release.manifest_entry("9.9.9", "v9.9.9", files, "2026-12-13", urls)["in_feed"] is True
+    assert release.manifest_entry("9.9.9", "v9.9.9", files, "2026-12-13", urls, in_feed=False)["in_feed"] is False
+    script = (ROOT / "web" / "download.js").read_text()
+    assert 'release.in_feed !== false' in script
+
+
 def test_a_release_of_every_system_is_still_the_latest():
     ran = _publish_with_github_stubbed(draft=False, existing=True)
     edit = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--draft=false" in c)

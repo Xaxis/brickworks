@@ -170,6 +170,11 @@
       const own = !!pick && os === device;
       document.documentElement.dataset.os = pick ? os : "none";
       sayPitch(own ? "offered" : pitch(device, offered));
+      // An installed copy is told of a release only when it is GitHub's
+      // latest; a release for some systems is not ("in_feed": false, publish
+      // --systems): there, an earlier copy is replaced by downloading over it.
+      const fed = !pick || release.in_feed !== false;
+      for (const note of document.querySelectorAll("[data-fed]")) note.hidden = note.dataset.fed !== (fed ? "yes" : "no");
       button.hidden = !pick;
       button.classList.toggle("ghost", !own);
       web.hidden = own;

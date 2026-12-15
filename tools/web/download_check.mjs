@@ -231,7 +231,7 @@ const PINNED = "https://github.com/Xaxis/brickworks-releases/releases/download/v
 const LINUX_ONLY = { latest: "0.20.0", offered: ["linux"], releases: [{
   version: "0.20.0", tag: "v0.20.0", date: "2026-12-13",
   page: "https://github.com/Xaxis/brickworks-releases/releases/tag/v0.20.0",
-  summary: "Five weeks of the studio, now on Linux.",
+  summary: "Five weeks of the studio, now on Linux.", in_feed: false,
   files: [["AppImage", "linux-x86_64.AppImage", 623324088], ["deb", "linux-amd64.deb", 472825444],
     ["tar.xz", "linux-x86_64.tar.xz", 472822276]].map(([kind, end, size], n) => ({
     os: "linux", arch: "x86_64", kind, name: `Brickworks-0.20.0-${end}`, size, sha256: String(n + 1).repeat(64),
@@ -290,7 +290,17 @@ for (const [scenario, manifest] of scenarios) {
       for (const part of ["First launch", "All files and checksums"]) {
         if (!seen.text.includes(part)) fail(`no "${part}" to open`);
       }
-    } else if (seen.primary.length !== 1 || seen.primary[0].text !== "Open the studio" || seen.primary[0].href !== "/app") {
+      // A release not in the update feed: an installed copy is not told of
+      // it, so the page says to download over it, never that it updates itself.
+      const fed = !latest || latest.in_feed !== false;
+      if (fed !== /keeps itself up to date/.test(seen.text) || fed === /download this one over it/.test(seen.text)) {
+        fail(`says ${fed ? "nothing of" : "no"} ${fed ? "updating itself" : "downloading over an earlier copy"} `
+          + `for a release ${fed ? "in" : "out of"} the update feed`);
+      }
+    } else if (!/keeps itself up to date/.test(seen.text) || /download this one over it/.test(seen.text)) {
+      fail("an installed copy here, offered nothing new, is not told it keeps itself up to date");
+    }
+    if (!own && (seen.primary.length !== 1 || seen.primary[0].text !== "Open the studio" || seen.primary[0].href !== "/app")) {
       fail(`the primary buttons are ${JSON.stringify(seen.primary)}, not one Open the studio to /app`);
     }
     if (["macos", "windows"].includes(system.label) && !/signed/.test(seen.text)) {
