@@ -26,8 +26,8 @@
 //
 //   its words: <html lang>, the title, the heading and the header's Sign in
 //     as web/_lang/<code>.json says them, the desktop app's page's Open
-//     Brickworks into the app in the language (it is coming soon,
-//     2026-11-07), the gallery's and the library's count of what they
+//     the studio into the app in the language, or its Download for Linux
+//     where /releases.json offers Linux (2026-12-13), the gallery's and the library's count of what they
 //     list, as their scripts say them;
 //   no English left: no English word (the, and, your, with...) in any text
 //     of the page, shown or folded away, nor in an alt, title, aria-label
@@ -232,8 +232,8 @@ const THEIRS_HOME = ".post.build .post-title, .post.talk .post-title, .post.talk
 const PAGES = [
   { name: "home", path: "", title: "Brickworks — a CAD for LEGO® models, in your browser",
     heading: "#hero-h", says: "Design <em>LEGO® models</em> in your browser", theirs: THEIRS_HOME },
-  { name: "download", path: "/download", title: "Brickworks for the desktop, coming soon",
-    heading: "#get-h", says: "The desktop app is coming soon" },
+  { name: "download", path: "/download", title: "Brickworks for the desktop: Linux now, macOS and Windows soon",
+    heading: "#get-h", says: "Brickworks for the desktop" },
   { name: "plans", path: "/plans", title: "Plans · Brickworks" },
   { name: "faq", path: "/faq", title: "Questions · Brickworks", heading: "main h1", says: "Questions" },
   { name: "compare", path: "/compare", title: "Brickworks beside Studio, Mecabricks, LeoCAD and LDCad",
@@ -863,12 +863,16 @@ async function onePage(browser, code, one, width) {
     const header = await tab.evaluate(headerWrong);
     check(!header, `${where}: the header shows the Brickworks mark whole and its door on one line${header ? ` (${header})` : ""}`);
     if (one.name === "download") {
-      // The desktop app is coming soon (2026-11-07): the one button is the
-      // app, in the language.
-      const open = await tab.locator("#open-app").evaluate((a) => ({ text: a.textContent.replace(/[→\s]+/g, " ").trim(),
-        href: a.getAttribute("href") }));
+      // Linux now, macOS and Windows soon (2026-12-13): the studio's button
+      // into the app in the language, shown wherever this system is not
+      // offered a file (web/download.js), its Download for Linux where it is.
+      const open = await tab.locator("#web-app").evaluate((a) => ({ text: a.textContent.replace(/[→\s]+/g, " ").trim(),
+        href: a.getAttribute("href"), shown: !a.hidden }));
       const app = code === "en" ? "/app" : `/app?lang=${code}`;
-      check(open.text === page(code, "Open the studio") && open.href === app, `${where}: its button says "${open.text}", to ${open.href}`);
+      check(open.text === page(code, "Open the studio") && open.href === app, `${where}: its studio button says "${open.text}", to ${open.href}`);
+      const offer = await tab.locator("#offer-button").evaluate((a) => ({ text: a.textContent.trim(), shown: !a.hidden }));
+      check(open.shown !== offer.shown && (!offer.shown || offer.text === script(code, "Download for {system}").replace("{system}", "Linux")),
+        `${where}: one of the studio and Download for Linux is shown (${open.shown ? "the studio" : `"${offer.text}"`})`);
     }
     // No English left but names, and what people wrote.
     if (code !== "en") {

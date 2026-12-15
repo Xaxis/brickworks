@@ -429,33 +429,39 @@ that offers each system its own build. The cycle and its cadence are
 - `download page`: `web/download.html`, served at `/download`
   (tools/site.py copies every file in `web/`; the old `/download.html` 308s
   to `/download`), and its copies at /de/download, /fr/download and
-  /es/download. The desktop app is coming soon (the owner, 2026-11-07:
-  "make the downloadable access 'Coming soon' ... since we can't properly
-  support it yet"): the page says so in its heading, offers Open Brickworks
-  (`#open-app`, into `/app`, `/app?lang=<code>` in a copy) as its one
-  button, and has no installer, no file name, no button for a system, and
-  no script (web/download.js is no longer loaded, and nothing reads
-  /releases.json but the changelog's dates). A note tells whoever has the
-  app already that it updates itself (Help › Check for updates…); the
-  update feed, src/net/updates.gd, version.json and the releases repository
-  are untouched. The header's Menu and the footer call it "Desktop app",
-  and the 404 page's tile, the home page, Plans, the FAQ, Compare, the
-  beta's page, the changelog (no Download or On GitHub on a release) and
-  the docs (web-and-desktop, troubleshooting, index, plans, claude-code,
-  connect) say coming soon and point at the app instead. Until 2026-11-07
-  it offered each system its build from /releases.json (git log --
-  web/download.html web/download.js).
+  /es/download. Linux now, macOS and Windows once signed (the owner,
+  2026-12-13; coming soon for all three from 2026-11-07): web/download.js
+  reads /releases.json and offers a system a file only when its "offered"
+  names it (`write_manifest` writes the latest release's systems; a list
+  without it, every one before 0.20.0, offers none). Linux, offered: one
+  primary button, Download for Linux (`#offer-button`) to the AppImage, its
+  version and size, and folded under it how to start the AppImage, the .deb
+  and the tar.xz (`#more`, `[data-steps="linux"]`, `[data-has]`) and every
+  file's checksum command. A Mac and Windows: the "signing" lede (coming,
+  signed so the computer opens it without a warning) and one primary
+  button, Open the studio (`#web-app`, into `/app`, `/app?lang=<code>` in a
+  copy); a phone the "mobile" lede; Linux before any Linux release the
+  "soon" one. Every other offered system a click away ("Also for:",
+  `?os=`). What is new: the release's own lines (`data-highlights`). The
+  header's Menu and the footer call it "Desktop app". Other pages (the 404
+  tile, home, Plans, Compare) still say the desktop app is coming soon.
 - `download page check`: `tools/web/download_check.mjs` serves `web/` with a
   CSP at least as strict as the site's and loads the page as Linux, macOS,
-  Windows and an Android phone through the DevTools protocol: each sees the
-  heading "The desktop app is coming soon", one primary button, Open
-  Brickworks to `/app`, no installer or releases link, no file name, no
-  button for a system, nothing asked of /releases.json or GitHub, at most
-  150 words, nothing past the edge at its width or 390, no console error;
-  then every link on the page answers. And the gallery (below).
+  Windows and an Android phone through the DevTools protocol, twice
+  locally: with a made-up Linux-only 0.20.0 list (or `--manifest=FILE`) and
+  with web/releases.json as committed. Offered, Linux has one primary
+  button, Download for Linux, to the AppImage, Version 0.20.0, First launch
+  and All files and checksums to open, and nothing past the edge opened at
+  1280 or 390; a Mac and Windows one primary Open the studio to `/app`,
+  "signed" said, Linux a click away; a phone the same. None offered, every
+  one Open the studio and no file named. Anywhere: no macOS or Windows file
+  or button, nothing asked of GitHub, at most 150 words, nothing past the
+  edge at its width or 390, no console error; then every link answers (a
+  GitHub file only on a deployment). And the gallery (below).
 
   ```sh
-  node tools/web/download_check.mjs --shots=shots
+  node tools/web/download_check.mjs --shots=shots   # download-<system>-<width>.png
+  node tools/web/download_check.mjs --manifest=.claude/worktrees/desk-0.20.0/dist/0.20.0/releases.json
   VERCEL_BYPASS=$VERCEL_BYPASS node tools/web/download_check.mjs --url=<deployment>/download
   ```
 - `coming soon check`: `tools/web/coming_soon_check.mjs` puts the site
@@ -468,11 +474,15 @@ that offers each system its own build. The cycle and its cadence are
   releases or files, or /releases.json, no JSON-LD downloadUrl, and no
   script that names any of them; as drawn in a browser, the same of every
   link and button, and none saying Download (in any of the four languages)
-  to /download or beside a system. Then /download in each language at 390
-  and 1280: its heading the language's "The desktop app is coming soon",
-  its one primary button the language's "Open Brickworks" to `/app` (with
-  `?lang=`), no file name, no button for a system, nothing asked of GitHub,
-  nothing past the edge, no console error. `--static` is the first pass
+  to /download or beside a system. /download alone (since 2026-12-13) may
+  link Linux's packages and its release and load web/download.js, never a
+  macOS or Windows file or button. Then /download in each language at 390
+  and 1280: its heading the language's "Brickworks for the desktop", its
+  one primary button, as the served /releases.json offers Linux or not, the
+  language's Download for Linux to the AppImage or "Open the studio" to
+  `/app` (with `?lang=`), no macOS or Windows file or button (no file at all
+  with none offered), nothing asked of GitHub, nothing past the edge, no
+  console error. `--static` is the first pass
   alone (tests/test_coming_soon.py runs it, and a made-up site with each
   way of offering one, which it must fail); `--shots=DIR` writes /download
   and / at 390 and 1280, light and dark. `flows_for: every page` in it
@@ -485,8 +495,8 @@ that offers each system its own build. The cycle and its cadence are
   VERCEL_BYPASS=$VERCEL_BYPASS node tools/web/coming_soon_check.mjs --url=<deployment>
   ```
 
-  Proves it when: `coming_soon: every page says the desktop app is coming
-  soon, and none offers an installer`, exit 0. On pre261 (3f13e35f) it
+  Proves it when: `coming_soon: no page offers a macOS or Windows build, and
+  none but /download any installer`, exit 0. On pre261 (3f13e35f) it
   said 478 problems: the footer's Download on every page, the download
   page's GitHub links, the changelog's On GitHub, the home page's JSON-LD
   downloadUrl and web/download.js reaching for releases.json.
@@ -706,7 +716,7 @@ godot --headless --path . --script res://tools/release_notices.gd -- OUT   # the
 python3 tools/release.py smoke dist/0.1.0/Brickworks-0.1.0-linux-x86_64.tar.xz --window
 python3 tools/release.py best-reference     # the editor's Best of the car, smoke's reference
 python3 tools/release.py manifest --local --out=/tmp/releases.json
-node tools/web/download_check.mjs --shots=shots   # the page says coming soon (2026-11-07)
+node tools/web/download_check.mjs --shots=shots   # Linux offered, macOS and Windows coming signed (2026-12-13)
 python3 tools/release.py publish --draft --tag=v0.0.0-upload-test --target=main --no-manifest
 gh workflow run release.yml -R Xaxis/brickworks-releases -f tag=v0.1.0
 tools/release/releases_repo.sh --dir=<scratch>      # a dry run: about 5 GB downloaded
@@ -981,14 +991,14 @@ node tools/web/download_check.mjs --shots=shots
 node tools/web/coming_soon_check.mjs --shots=shots/coming-soon
 ```
 
-Proves it when (2026-11-07, the desktop app coming soon): linux, macos,
-windows and phone each print `"The desktop app is coming soon" · "Open
-Brickworks" /app` and under 150 words, every link answers, the gallery's
-lines follow, and it ends `the download page says the desktop app is coming
-soon, to every system`; the coming soon check ends `every page says the
-desktop app is coming soon, and none offers an installer`, exit 0. Until
-2026-11-07 it held each system to being offered its own build from a
-manifest (`--manifest=`, no longer read).
+Proves it when (2026-12-13, Linux now): with Linux offered, linux prints
+`"Brickworks for the desktop" · "Download for Linux" <…AppImage>` and macos,
+windows and phone `"Open the studio" /app`; with none offered, linux and
+macos `"Open the studio" /app`; each under 150 words, every link answers,
+the gallery's lines follow, and it ends `the download page offers Linux its
+build where a release offers it, and macOS and Windows none`; the coming
+soon check ends `no page offers a macOS or Windows build, and none but
+/download any installer`, exit 0.
 
 ```sh
 tools/probe.sh updater_probe

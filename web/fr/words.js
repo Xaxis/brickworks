@@ -175,6 +175,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "fr": {
 "All {cap} spots are taken. Apply, and you are on the waitlist.": "Les {cap} places sont toutes prises. Postulez, et vous serez sur la liste d’attente.",
 "All {n} places are taken: these are the builders who were here first.": "Les {n} places sont prises : voici les bâtisseurs qui étaient là les premiers.",
 "Allow": "Autoriser",
+"Also for: ": "Aussi pour : ",
 "Always": "Toujours",
 "Amber": "Ambre",
 "An AI app": "Une application d’IA",

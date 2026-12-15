@@ -1,5 +1,14 @@
-// Does every page of the site say the desktop app is coming soon, and offer
-// no installer anywhere?
+// Does every page of the site offer no installer but the download page's
+// Linux build, and no macOS or Windows build anywhere?
+//
+// The owner, 2026-12-13: Linux now, macOS and Windows once they are signed.
+// /download (in each language) may offer Linux's packages, link its
+// release, and load web/download.js, which reads /releases.json; every other
+// page is held to what follows as it was from 2026-11-07, and no page, this
+// one included, may offer a macOS or Windows file or a button for either.
+// What /download offers follows /releases.json's "offered": with none (every
+// list before 0.20.0) its one primary button is Open the studio; with Linux,
+// on this Linux browser, Download for Linux, to the AppImage.
 //
 //   node tools/web/coming_soon_check.mjs                 the site tools/site.py puts together from this checkout
 //   node tools/web/coming_soon_check.mjs --root=DIR      a site already put together in DIR
@@ -70,16 +79,26 @@ const REACHES = /github\.com\/Xaxis\/brickworks(?:-releases)?\/releases\b|releas
 const DOWNLOAD = /\b(?:download|herunterladen|t[ée]l[ée]charger|descargar)\b/i;
 const SYSTEM = /\b(?:linux|macos|mac|windows|desktop|bureau|escritorio|ordinateur|computer|ordenador)\b/i;
 const OUR_DOWNLOAD = /^\/(?:(?:de|fr|es)\/)?download\/?$/;
+// What the download page may offer (the owner, 12-13): Linux's packages, its
+// release's page, and Download for Linux.
+const LINUX_FILE = /-linux-[\w.-]*\.(?:AppImage|deb|tar\.xz)(?:$|[?#])/i;
+const RELEASE_PAGE = /github\.com\/Xaxis\/brickworks-releases\/releases\/(?:tag|download)\/v[\d.]+(?:\/|$)/i;
+const LINUX = /\blinux\b/i;
 
-/// What [href] and [text] offer, or "" for nothing.
-function offers(href, text) {
+/// What [href] and [text] offer, or "" for nothing; [on], the page's own
+/// address: /download may offer Linux's build and nothing else.
+function offers(href, text, on = "") {
   const words = text.replace(/\s+/g, " ").trim();
   let path = "";
   try { path = new URL(href, "https://brickworks.diy").pathname; } catch { /* not a link */ }
-  if (href && INSTALLER.test(path || href)) return `an installer, ${href}`;
-  if (href && RELEASES.test(href)) return `the releases, ${href}`;
+  const linuxPage = OUR_DOWNLOAD.test(on);
+  const linuxFile = linuxPage && LINUX_FILE.test(path || href) && (!/github\.com/.test(href) || RELEASE_PAGE.test(href));
+  if (href && INSTALLER.test(path || href) && !linuxFile) return `an installer, ${href}`;
+  if (href && RELEASES.test(href) && !linuxFile && !(linuxPage && RELEASE_PAGE.test(href))) return `the releases, ${href}`;
   if (OUR_DOWNLOAD.test(path) && DOWNLOAD.test(words)) return `"${words}" to ${path}`;
-  if (DOWNLOAD.test(words) && SYSTEM.test(words)) return `"${words}"`;
+  if (DOWNLOAD.test(words) && SYSTEM.test(words) && !(linuxPage && LINUX.test(words) && !/\b(?:mac|macos|windows)\b/i.test(words))) {
+    return `"${words}"`;
+  }
   return "";
 }
 
@@ -91,9 +110,11 @@ if (!args.url && !root) {
   root = join(made, "site");
   execFileSync("python3", ["tools/site.py", root], { stdio: ["ignore", "ignore", "inherit"] });
 }
-const words = Object.fromEntries(await Promise.all(LANGS.filter((c) => c !== "en").map(async (code) =>
-  [code, JSON.parse(await readFile(join("web", "_lang", `${code}.json`), "utf8")).pages])));
-/// [english] as [code]'s page says it.
+const words = Object.fromEntries(await Promise.all(LANGS.filter((c) => c !== "en").map(async (code) => {
+  const table = JSON.parse(await readFile(join("web", "_lang", `${code}.json`), "utf8"));
+  return [code, { ...table.scripts, ...table.pages }];
+})));
+/// [english] as [code]'s page (or its scripts) says it.
 const say = (code, english) => (code === "en" ? english : words[code][english] || `(no ${code} for "${english}")`);
 
 /// Every page the site has, as the host serves it: [file, address, language].
@@ -189,7 +210,9 @@ async function follow(scriptUrl, from) {
   scripts.set(key, from);
   const { status, text } = await fetchText(url.href);
   if (status !== 200) return fail(key, `answered ${status} (loaded by ${from})`);
-  const hit = REACHES.exec(text);
+  // The download page's own script reads /releases.json and names Linux's
+  // files (12-13); no script may name a macOS or Windows file.
+  const hit = key === "/download.js" ? /["'`/][\w.-]*\.(?:dmg|msi)["'`]|-setup\.exe/.exec(text) : REACHES.exec(text);
   if (hit) fail(key, `reaches for "${hit[0]}" (loaded by ${from})`);
   for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'`]([^"'`]+\.m?js)["'`]/g)) {
     await follow(new URL(m[1], url).href, from);
@@ -205,15 +228,16 @@ for (const page of PAGES) {
   const head = `${page.address}`;
   for (const m of text.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
     const href = /\bhref\s*=\s*"([^"]*)"/i.exec(m[1])?.[1] || "";
-    const why = offers(href, strip(m[2])) || (/\sdownload(?:\s|=|$)/i.test(m[1]) && INSTALLER.test(href) ? href : "");
+    const why = offers(href, strip(m[2]), page.address)
+      || (/\sdownload(?:\s|=|$)/i.test(m[1]) && INSTALLER.test(href) ? href : "");
     if (why) fail(head, `links ${why}`);
   }
   for (const m of text.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)) {
-    const why = offers(/\bformaction\s*=\s*"([^"]*)"/i.exec(m[1])?.[1] || "", strip(m[2]));
+    const why = offers(/\bformaction\s*=\s*"([^"]*)"/i.exec(m[1])?.[1] || "", strip(m[2]), page.address);
     if (why) fail(head, `a button offers ${why}`);
   }
   for (const m of text.matchAll(/<form\b[^>]*\baction\s*=\s*"([^"]*)"/gi)) {
-    const why = offers(m[1], "");
+    const why = offers(m[1], "", page.address);
     if (why) fail(head, `a form sends to ${why}`);
   }
   if (/"downloadUrl"\s*:/.test(text)) fail(head, "tells search engines there is a download (JSON-LD downloadUrl)");
@@ -245,13 +269,16 @@ if (!args.static) {
         abs: e.href || "", text: (e.innerText || e.textContent || e.getAttribute("aria-label") || "").trim(),
         download: e.hasAttribute("download") })));
     for (const one of seen) {
-      const why = offers(one.abs || one.href, one.text);
+      const why = offers(one.abs || one.href, one.text, page.address);
       if (why) fail(page.address, `shows ${why}`);
     }
   }
   console.log(`  as drawn  ${drawn} pages in a browser, their scripts run`);
 
   // -- 3. /download, in each language -------------------------------------------
+  // What the site serves as /releases.json says what the page offers.
+  const manifest = await fetchText(`${base}/releases.json`)
+    .then(({ text }) => JSON.parse(text)).catch(() => ({}));
   if (args.shots) await mkdir(args.shots, { recursive: true });
   for (const code of LANGS) {
     const at = code === "en" ? "" : `/${code}`;
@@ -262,7 +289,8 @@ if (!args.static) {
       const asked = [];
       page.on("console", (m) => { if (m.type() === "error" && !/the server responded with a status of 404/.test(m.text())) said.push(m.text()); });
       page.on("pageerror", (e) => said.push(String(e)));
-      page.on("request", (r) => { if (RELEASES.test(r.url()) || /github\.com/.test(r.url())) asked.push(r.url()); });
+      // It reads /releases.json, its own; never GitHub (the site's policy forbids it).
+      page.on("request", (r) => { if (/github\.com|githubusercontent/.test(r.url())) asked.push(r.url()); });
       await page.goto(`${base}${at}/download`, { waitUntil: "load", timeout: 30000 });
       await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {});
       const got = await page.evaluate(() => {
@@ -284,18 +312,26 @@ if (!args.static) {
           lang: document.documentElement.lang,
         };
       });
-      const soon = say(code, "The desktop app is coming soon");
+      const heading = say(code, "Brickworks for the desktop");
       // The studio's one name (onecta, web/_shell.html).
       const open = say(code, "Open the studio");
       const app = code === "en" ? "/app" : `/app?lang=${code}`;
+      // This browser says it is Linux: offered its build where the list does.
+      const offered = (manifest.offered || []).includes("linux");
+      const download = say(code, "Download for {system}").replace("{system}", "Linux");
       if (got.lang !== code) fail(where, `the page is in ${got.lang}`);
-      if (got.heading !== soon) fail(where, `the heading says "${got.heading}", not "${soon}"`);
-      if (got.primary.length !== 1 || got.primary[0].text !== open || got.primary[0].href !== app) {
+      if (got.heading !== heading) fail(where, `the heading says "${got.heading}", not "${heading}"`);
+      if (offered) {
+        if (got.primary.length !== 1 || got.primary[0].text !== download || !LINUX_FILE.test(got.primary[0].href)) {
+          fail(where, `the primary buttons are ${JSON.stringify(got.primary)}, not one "${download}" to Linux's AppImage`);
+        }
+      } else if (got.primary.length !== 1 || got.primary[0].text !== open || got.primary[0].href !== app) {
         fail(where, `the primary buttons are ${JSON.stringify(got.primary)}, not one "${open}" to ${app}`);
       }
-      const file = /[\w-]+\.(?:dmg|deb|msi|exe|AppImage|zip|tar\.xz)\b/i.exec(got.text);
+      const file = (offered ? /[\w-]+\.(?:dmg|msi|exe)\b|-(?:macos|windows)-[\w.-]*\.zip\b/i
+        : /[\w-]+\.(?:dmg|deb|msi|exe|AppImage|zip|tar\.xz)\b/i).exec(got.text);
       if (file) fail(where, `names a file, ${file[0]}`);
-      const system = got.buttons.find((b) => /\b(?:linux|macos|mac|windows)\b/i.test(b));
+      const system = got.buttons.find((b) => (offered ? /\b(?:macos|mac|windows)\b/i : /\b(?:linux|macos|mac|windows)\b/i).test(b));
       if (system) fail(where, `a button for a system, "${system}"`);
       if (asked.length) fail(where, `asked ${asked.slice(0, 2).join(", ")}`);
       if (said.length) fail(where, `the console said: ${said.slice(0, 2).join(" | ")}`);
@@ -339,5 +375,5 @@ if (server) server.close();
 if (made) await rm(made, { recursive: true, force: true });
 for (const problem of problems) console.log(`  FAIL  ${problem}`);
 console.log(problems.length ? `coming_soon: FAIL, ${problems.length} problem(s)`
-  : "coming_soon: every page says the desktop app is coming soon, and none offers an installer");
+  : "coming_soon: no page offers a macOS or Windows build, and none but /download any installer");
 process.exit(problems.length ? 1 : 0);

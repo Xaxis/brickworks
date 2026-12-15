@@ -77,6 +77,36 @@ def test_the_check_fails_on_each_way_of_offering_one(tmp_path: Path) -> None:
     assert said.count("FAIL  ") == 7, said
 
 
+def test_the_download_page_may_offer_linux_alone(tmp_path: Path) -> None:
+    # The owner, 2026-12-13: Linux now, macOS and Windows once signed.
+    site = tmp_path / "site"
+    site.mkdir()
+    pinned = "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.0/"
+    (site / "download.html").write_text(
+        '<!doctype html><html lang="en"><head><script src="/download.js"></script></head><body>'
+        f'<a href="{pinned}Brickworks-0.20.0-linux-x86_64.AppImage">Download for Linux</a>'
+        f'<a href="{pinned}Brickworks-0.20.0-linux-amd64.deb">.deb</a>'
+        '<a href="https://github.com/Xaxis/brickworks-releases/releases/tag/v0.20.0">the release on GitHub</a>'
+        f'<a href="{pinned}Brickworks-0.20.0-macos-universal.dmg">for a Mac</a>'
+        '<button>Download for Windows</button>'
+        '</body></html>', encoding="utf-8")
+    (site / "download.js").write_text('fetch("/releases.json"); const kind = "AppImage";\n', encoding="utf-8")
+    (site / "index.html").write_text(
+        f'<!doctype html><html lang="en"><body><a href="{pinned}Brickworks-0.20.0-linux-x86_64.AppImage">'
+        'Linux</a></body></html>', encoding="utf-8")
+    (site / "404.html").write_text("<!doctype html><title>not found</title>", encoding="utf-8")
+    got = _check(f"--root={site}")
+    said = got.stdout
+    assert got.returncode == 1, said
+    # The download page's Linux files, its release and its script are allowed.
+    assert "linux-x86_64.AppImage" not in said.split("/: ")[0] and "/download.js" not in said, said
+    for one in ("/download: links an installer, " + pinned + "Brickworks-0.20.0-macos-universal.dmg",
+                '/download: a button offers "Download for Windows"',
+                "/: links an installer, " + pinned + "Brickworks-0.20.0-linux-x86_64.AppImage"):
+        assert one in said, (one, said)
+    assert said.count("FAIL  ") == 3, said
+
+
 def test_the_app_tells_nobody_to_get_the_desktop_app_without_saying_it_is_coming_soon() -> None:
     sends = []
     for path in sorted((ROOT / "src").rglob("*.gd")):

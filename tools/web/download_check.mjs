@@ -1,24 +1,34 @@
-// Does the download page say the desktop app is coming soon, to every system,
-// under the site's rules?
+// Does the download page offer Linux its build, and tell a Mac, Windows and a
+// phone theirs is coming, under the site's rules?
 //
 //   node tools/web/download_check.mjs                     web/ as it is
+//   node tools/web/download_check.mjs --manifest=FILE     ...with FILE as /releases.json
 //   node tools/web/download_check.mjs --url=https://brickworks.diy/download
 //   VERCEL_BYPASS=… node tools/web/download_check.mjs --url=<a preview>/download
-//   --shots=DIR                                           a screenshot per system
+//   --shots=DIR                                           each system's page at its width and at 390 px
 //   --port=N                                              serve web/ on N (default: any free)
 //
-// The owner, 2026-11-07: "make the downloadable access 'Coming soon' or
-// something of that sort, since we can't properly support it yet." Linux,
-// macOS, Windows and an Android phone each open /download and see the same
-// page: its heading says the desktop app is coming soon, its one primary
-// button is Open Brickworks, into the app (/app); no installer, no file
-// name, no button for a system, nothing asked of /releases.json or GitHub,
-// and no more than 150 words. Nothing past the edge at the system's width
-// or at 390 px, no error in the console, and every link on the page
-// answers. Until 2026-11-07 this checked that each system was offered its
-// own build from /releases.json (git log -- tools/web/download_check.mjs);
-// tools/web/coming_soon_check.mjs holds every other page, in every
-// language, to offering none.
+// The owner, 2026-12-13: Linux now, macOS and Windows once they are signed
+// (coming soon for all three from 2026-11-07). /releases.json says which
+// systems are offered ("offered", tools/release.py publish). Locally the
+// page is read twice: with a list that offers Linux (a made-up 0.20.0 of
+// three Linux files, or --manifest's), and with web/releases.json as
+// committed, which until 0.20.0 is published offers none. On a deployment,
+// with what it serves.
+//
+// Where Linux is offered, Linux at 1280 px has one primary button, Download
+// for Linux, to the list's AppImage, with its version and size; the .deb and
+// the tar.xz, how to start each, and every file's checksum folded under it.
+// A Mac, Windows and an Android phone have one primary button, Open the
+// studio, into the app (/app); the Mac and Windows are told theirs is coming
+// signed, and every one of them sees Linux a click away. Nowhere a macOS or
+// Windows file, a button for either, or a word past 150 before anything is
+// opened. Where none is offered, every system's one primary button is Open
+// the studio and no file is named. Nothing past the edge at the system's
+// width or at 390 px, no error in the console, and every link on the page
+// answers (a made-up file's address only on a deployment).
+// tools/web/coming_soon_check.mjs holds every other page, in every language,
+// to offering no installer, and this one to offering none but Linux's.
 //
 // Locally the page is served with a content security policy at least as
 // strict as the one tools/deploy.sh sends: scripts and connections to the
@@ -185,7 +195,6 @@ const links = new Set();
 // What offers an installer: a file a system installs from, by its name's end,
 // or the releases repository's releases (tools/web/coming_soon_check.mjs).
 const INSTALLER = /\.(?:dmg|deb|msi|exe|appimage|pkg|rpm)(?:$|[?#])|-(?:linux|macos|windows)-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i;
-const RELEASES = /github\.com\/Xaxis\/brickworks(?:-releases)?\/releases(?:$|[/?#])|githubusercontent\.com|\/releases\.json(?:$|[?#])/i;
 
 // What a person sees, read off the page as drawn.
 const look = (page) => page.evaluate(() => {
@@ -216,60 +225,130 @@ const fits = (page) => page.evaluate(() => {
 });
 const hrefs = (page) => page.evaluate(() => [...document.querySelectorAll("main a[href]")].map((a) => a.href));
 
-for (const system of SYSTEMS) {
-  const context = await browser.newContext({ viewport: { width: system.width, height: 900 },
-    extraHTTPHeaders: args.url ? bypass : {} });
-  const page = await context.newPage();
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("Emulation.setUserAgentOverride", {
-    userAgent: system.ua, platform: system.platform,
-    userAgentMetadata: { brands, fullVersion: "130.0.0.0", platformVersion: "", architecture: "x86",
-      model: "", ...system.hints } });
-  const said = [];
-  const asked = [];
-  page.on("console", (m) => { if (m.type() === "error") said.push(m.text()); });
-  page.on("pageerror", (e) => said.push(String(e)));
-  page.on("request", (r) => { if (RELEASES.test(r.url()) || /github\.com/.test(r.url())) asked.push(r.url()); });
-  const fail = (text) => problems.push(`${system.label}: ${text}`);
-  const response = await page.goto(target, { waitUntil: "load", timeout: 45000 });
-  if (response && !response.ok()) {
-    fail(`the page answered ${response.status()}`);
+// A release of Linux alone, as tools/release.py publish --systems=linux
+// writes it: what the page is read with locally unless --manifest names one.
+const PINNED = "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.0/";
+const LINUX_ONLY = { latest: "0.20.0", offered: ["linux"], releases: [{
+  version: "0.20.0", tag: "v0.20.0", date: "2026-12-13",
+  page: "https://github.com/Xaxis/brickworks-releases/releases/tag/v0.20.0",
+  summary: "Five weeks of the studio, now on Linux.",
+  files: [["AppImage", "linux-x86_64.AppImage", 623324088], ["deb", "linux-amd64.deb", 472825444],
+    ["tar.xz", "linux-x86_64.tar.xz", 472822276]].map(([kind, end, size], n) => ({
+    os: "linux", arch: "x86_64", kind, name: `Brickworks-0.20.0-${end}`, size, sha256: String(n + 1).repeat(64),
+    url: `${PINNED}Brickworks-0.20.0-${end}`, unpacked: 1606869446, glibc: "2.28" })) }] };
+const scenarios = args.url ? [["as served", null]]
+  : [["Linux offered", args.manifest ? JSON.parse(await readFile(args.manifest, "utf8")) : LINUX_ONLY],
+     ["none offered", JSON.parse(await readFile(join(resolve("web"), "releases.json"), "utf8"))]];
+// A macOS or Windows file, by its name's end.
+const OTHERS = /\.(?:dmg|msi|exe|pkg)(?:$|[?#])|-(?:macos|windows)-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i;
+
+for (const [scenario, manifest] of scenarios) {
+  const offered = new Set(manifest ? manifest.offered || [] : []);
+  const latest = manifest && (manifest.releases || []).find((r) => r.version === manifest.latest);
+  const appImage = latest && (latest.files || []).find((f) => f.os === "linux" && f.kind === "AppImage");
+  // As served, what the deployment offers is read off the page itself.
+  for (const system of SYSTEMS) {
+    if (scenario === "none offered" && !["linux", "macos"].includes(system.label)) continue;
+    const context = await browser.newContext({ viewport: { width: system.width, height: 900 },
+      extraHTTPHeaders: args.url ? bypass : {} });
+    if (manifest) {
+      await context.route(/\/releases\.json(?:\?|$)/, (route) => route.fulfill({
+        status: 200, contentType: "application/json", body: JSON.stringify(manifest) }));
+    }
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setUserAgentOverride", {
+      userAgent: system.ua, platform: system.platform,
+      userAgentMetadata: { brands, fullVersion: "130.0.0.0", platformVersion: "", architecture: "x86",
+        model: "", ...system.hints } });
+    const said = [];
+    const asked = [];
+    page.on("console", (m) => { if (m.type() === "error") said.push(m.text()); });
+    page.on("pageerror", (e) => said.push(String(e)));
+    page.on("request", (r) => { if (/github\.com|githubusercontent/.test(r.url())) asked.push(r.url()); });
+    const fail = (text) => problems.push(`${system.label}, ${scenario}: ${text}`);
+    const response = await page.goto(target, { waitUntil: "load", timeout: 45000 });
+    if (response && !response.ok()) {
+      fail(`the page answered ${response.status()}`);
+      await context.close();
+      continue;
+    }
+    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+    const seen = await look(page);
+    // On a deployment: whether Linux is offered, from what the page draws.
+    const linuxOffered = manifest ? offered.has("linux") : /Download for Linux/.test(seen.buttons.join(" | "))
+      || /\bLinux\b/.test(seen.text) && /\.AppImage/.test(seen.every.map((e) => e.href).join(" "));
+    if (seen.heading !== "Brickworks for the desktop") fail(`the heading says "${seen.heading}"`);
+    const own = system.label === "linux" && linuxOffered;
+    if (own) {
+      const want = appImage ? appImage.url : "";
+      if (seen.primary.length !== 1 || seen.primary[0].text !== "Download for Linux"
+          || (want && seen.primary[0].href !== want) || !/\.AppImage$/.test(seen.primary[0].href)) {
+        fail(`the primary buttons are ${JSON.stringify(seen.primary)}, not one Download for Linux to the AppImage`);
+      }
+      if (latest && !seen.text.includes(`Version ${latest.version}`)) fail(`says no "Version ${latest.version}"`);
+      for (const part of ["First launch", "All files and checksums"]) {
+        if (!seen.text.includes(part)) fail(`no "${part}" to open`);
+      }
+    } else if (seen.primary.length !== 1 || seen.primary[0].text !== "Open the studio" || seen.primary[0].href !== "/app") {
+      fail(`the primary buttons are ${JSON.stringify(seen.primary)}, not one Open the studio to /app`);
+    }
+    if (["macos", "windows"].includes(system.label) && !/signed/.test(seen.text)) {
+      fail("does not say its build is coming signed");
+    }
+    if (system.label !== "linux" && linuxOffered && !/Also for:\s*Linux/.test(seen.text)) fail("Linux is not a click away");
+    for (const one of seen.every) {
+      if (OTHERS.test(one.href)) fail(`"${one.text}" links ${one.href}`);
+      if (!linuxOffered && (INSTALLER.test(one.href) || /releases\/(?:tag|download)\//.test(one.href))) {
+        fail(`"${one.text}" links ${one.href}, with nothing offered`);
+      }
+    }
+    const other = /[\w-]+\.(?:dmg|msi|exe)\b|-(?:macos|windows)-[\w.-]*\.zip\b/i.exec(seen.text);
+    if (other) fail(`names a file, ${other[0]}`);
+    if (!linuxOffered) {
+      const file = /[\w-]+\.(?:deb|AppImage|tar\.xz)\b/i.exec(seen.text);
+      if (file) fail(`names a file, ${file[0]}, with nothing offered`);
+    }
+    const forOther = seen.buttons.find((b) => /\b(?:macos|mac|windows)\b/i.test(b));
+    if (forOther) fail(`a button for a system not offered, "${forOther}"`);
+    if (asked.length) fail(`asked ${asked.slice(0, 2).join(", ")}`);
+    if (seen.words > 150) fail(`${seen.words} words on the page (150 at most)`);
+    for (const href of await hrefs(page)) {
+      if (args.url || !/github\.com/.test(href)) links.add(href);
+    }
+    if (said.length) fail(`the console said: ${said.slice(0, 3).join(" | ")}`);
+    for (const width of [system.width, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const fit = await fits(page);
+      if (fit.scrollW > fit.width + 1) fail(`scrolls sideways at ${width} px, ${fit.scrollW}px in ${fit.width}px`);
+      if (fit.out.length) fail(`${fit.out.join(", ")} past the edge at ${fit.width} px`);
+      if (args.shots && scenario !== "none offered") {
+        const path = join(args.shots, `download-${system.label}-${width}.png`);
+        await page.screenshot({ path, fullPage: true });
+        console.log(`           ${path}`);
+      }
+    }
+    // Opened, as a person opens them: still nothing past the edge.
+    if (own) {
+      await page.evaluate(() => document.querySelectorAll("#more details").forEach((d) => { d.open = true; }));
+      for (const width of [system.width, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const fit = await fits(page);
+        if (fit.scrollW > fit.width + 1 || fit.out.length) {
+          fail(`opened, ${fit.out.join(", ") || `${fit.scrollW}px`} past the edge at ${width} px`);
+        }
+      }
+      if (args.shots) {
+        await page.setViewportSize({ width: 390, height: 900 });
+        const path = join(args.shots, "download-linux-390-opened.png");
+        await page.screenshot({ path, fullPage: true });
+        console.log(`           ${path}`);
+      }
+    }
+    console.log(`  ${system.label.padEnd(8)} ${scenario}: "${seen.heading}" · `
+      + `${seen.primary.map((p) => `"${p.text}" ${p.href}`).join(", ") || "no primary button"} · ${seen.words} words`);
     await context.close();
-    continue;
   }
-  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
-  const seen = await look(page);
-  if (seen.heading !== "The desktop app is coming soon") fail(`the heading says "${seen.heading}"`);
-  if (seen.primary.length !== 1 || seen.primary[0].text !== "Open the studio" || seen.primary[0].href !== "/app") {
-    fail(`the primary buttons are ${JSON.stringify(seen.primary)}, not one Open the studio to /app`);
-  }
-  for (const one of seen.every) {
-    if (INSTALLER.test(one.href) || RELEASES.test(one.href)) fail(`"${one.text}" links ${one.href}`);
-    if (/\bdownload\b/i.test(one.text) && /\/download\/?$|github/.test(one.href)) fail(`"${one.text}" offers a download (${one.href})`);
-  }
-  const file = /[\w-]+\.(?:dmg|deb|msi|exe|AppImage|zip|tar\.xz)\b/i.exec(seen.text);
-  if (file) fail(`names a file, ${file[0]}`);
-  const forSystem = seen.buttons.find((b) => /\b(?:linux|macos|mac|windows)\b/i.test(b));
-  if (forSystem) fail(`a button for a system, "${forSystem}"`);
-  if (asked.length) fail(`asked ${asked.slice(0, 2).join(", ")}`);
-  if (seen.words > 150) fail(`${seen.words} words on the page (150 at most)`);
-  for (const href of await hrefs(page)) links.add(href);
-  if (said.length) fail(`the console said: ${said.slice(0, 3).join(" | ")}`);
-  for (const width of [system.width, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    const fit = await fits(page);
-    if (fit.scrollW > fit.width + 1) fail(`scrolls sideways at ${width} px, ${fit.scrollW}px in ${fit.width}px`);
-    if (fit.out.length) fail(`${fit.out.join(", ")} past the edge at ${fit.width} px`);
-  }
-  await page.setViewportSize({ width: system.width, height: 900 });
-  console.log(`  ${system.label.padEnd(8)} "${seen.heading}" · `
-    + `${seen.primary.map((p) => `"${p.text}" ${p.href}`).join(", ") || "no primary button"} · ${seen.words} words`);
-  if (args.shots) {
-    const path = join(args.shots, `download-${system.label}.png`);
-    await page.screenshot({ path, fullPage: true });
-    console.log(`           ${path}`);
-  }
-  await context.close();
 }
 
 // -- the page's links ------------------------------------------------------------
@@ -449,4 +528,4 @@ if (problems.length) {
   for (const p of problems) console.log(`  FAIL  ${p}`);
   process.exit(1);
 }
-console.log("  the download page says the desktop app is coming soon, to every system");
+console.log("  the download page offers Linux its build where a release offers it, and macOS and Windows none");
