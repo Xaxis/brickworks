@@ -362,7 +362,9 @@ plan with Claude as the client.
   `--profiles=broadband,slow --warm` for the full table (and `fast4g`, 9
   Mbps/150 ms, and `cable`, 50 Mbps/20 ms); `--stranger` times a stranger's
   first visit (not signed in, `?start`) to the Welcome's doors told, at a
-  desk or with `--phone` (speed1); `--laps` prints
+  desk or with `--phone` (speed1); `--member` a returning member's (signed
+  in, no quiet start, `/app`) to Welcome back up (`studio_start.shown`),
+  with `--warm` its return from the browser's cache (speed7); `--laps` prints
   every `brickworksBoot` mark; `--assistant` opens `/app?assistant=on` and
   counts it usable at the assistant's panel (its brief, or Connect Claude
   or the key field; at 1280 the bin is folded beside it); each median row is followed by the
@@ -5850,7 +5852,19 @@ plan with Claude as the client.
   `python3 tools/minitest.py tests/test_engine_js_fix.py` runs the mended
   write in node (the file is the handed bytes) and mends each installed
   template in one place. In BOTH engines (the threaded one with
-  `--save-only`) Godot's `GodotFS.sync` is mended too (startdrops, 12-12):
+  `--threaded`) Godot's loader hands `WebAssembly.instantiateStreaming` the
+  wasm's response as it was fetched (`hand_over`, speed7, 12-15): it made a
+  Response of its own to count the bytes, which has no URL, and Chromium
+  keeps a module's compiled code (V8's code cache, TurboFan's code for what
+  ran hot) only against its response's URL, so every return compiled the
+  engine again and ran the scripts' compile in Liftoff. The bar's count
+  reads a clone. A returning member's Welcome back read 0.90-0.92x warm on
+  a desk and a phone, fast 4G and unthrottled, in same-moment pairs
+  (`load_check --member --warm`; A/A 0.98-1.04), a first visit 0.99-1.04x
+  (unchanged). The test runs the loader in node: before, the module is
+  compiled from a response with no address; after, from the fetched one,
+  and the bar counts every byte. And in both engines
+  Godot's `GodotFS.sync` is mended too (startdrops, 12-12):
   Emscripten's IDBFS failed a whole save of user:// to IndexedDB when a
   file it had listed was gone as it read it, the autosave's
   `autosave.ldr.<n>.part` renamed over the autosave in that moment (errno

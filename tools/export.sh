@@ -190,10 +190,14 @@ build_web() {
   # A save of the person's files to IndexedDB that fails (a file renamed under
   # it: the autosave's part) is saved again, and said if it keeps failing, in
   # both engines (startdrops): it runs after a write, never in the start.
+  # And in both, the wasm is compiled from its response as fetched, not one
+  # the loader made to count its bytes, which has no URL: Chromium keeps the
+  # compiled engine only against the response's URL, so a return compiled it
+  # again (speed7: Welcome back 0.90-0.92x warm in same-moment pairs).
   if [ "$preset" = "Web (no threads)" ]; then
     python3 tools/web/engine_js_fix.py "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
   else
-    python3 tools/web/engine_js_fix.py --save-only "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
+    python3 tools/web/engine_js_fix.py --threaded "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
   fi
   # The working set's geometry the first screen does not draw, in a file
   # of its own (tools/web_pack.py): the page fetches it once the engine has
