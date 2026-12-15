@@ -135,6 +135,13 @@ What `desktop.sh` does, in that worktree, with that commit's own tools:
   to the editor's at the same commit). The summary says how far the committed
   one has drifted; copying `dist/0.2.0/best-editor.png` over it, once looked
   at, refreshes it for a hand-run `smoke`.
+- **The person's own file, saved.** Beside it, the same import runs
+  `desk_files_probe` (step `desk-files`): a model opened from a file, edited
+  and saved, holds the edit in that very file, named after it, and an `.io`
+  is never written over. 0.20.0's first build wrote a hidden copy and never
+  the file (desktopwalk #1, 12-15) while every smoke passed, as the smokes
+  write back only what they opened, unedited. A failed `desk-files` makes the
+  build NOT READY, and `--resume=desk-files` runs it again.
 - **What it made, checked.** `sha256sum -c SHA256SUMS`; `release.py latest
   --write` signs `latest.json` with both update keys and `latest --check`
   reads it as the app would; `release.py manifest --local` writes the page's
