@@ -403,9 +403,14 @@ func _swings_words() -> String:
 	for kind: String in ["doors", "boom", "turntable", "steering"]:
 		count += (found.get(kind, []) as Array).size()
 	var who: String = ", ".join(named) + (", …" if count > named.size() else "")
-	return ("%s swings on its joint: select it and press J, or use the Hinge tool, or drag it." if count == 1
-		else "%s swing on their joints: select one and press J, or use the Hinge tool, or drag it.") \
-		% (who.substr(0, 1).to_upper() + who.substr(1))
+	who = who.substr(0, 1).to_upper() + who.substr(1)
+	# J, or whatever key the person set Swing to (Keymap).
+	var key: String = Keymap.said("swing")
+	if key.is_empty():
+		return ("%s swings on its joint: select it and use the Hinge tool, or drag it." if count == 1
+			else "%s swing on their joints: select one and use the Hinge tool, or drag it.") % who
+	return ("%s swings on its joint: select it and press %s, or use the Hinge tool, or drag it." if count == 1
+		else "%s swing on their joints: select one and press %s, or use the Hinge tool, or drag it.") % [who, key]
 
 
 ## The controls that act on a mechanism shown, or put away while nothing

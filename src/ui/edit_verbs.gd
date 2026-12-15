@@ -562,8 +562,7 @@ func swing(degrees: float) -> int:
 		# turn with no room lights it: one sentence for both left the builder
 		# to guess (uxaudit14 #1).
 		_flash(builder.refused_by)
-		say.call("No room to swing it: it would hit %s, lit up — swing it the other way, or move that"
-			% builder.call("_named", builder.refused_by[0]))
+		say.call("No room to swing it: it would hit %s, lit up" % builder.call("_named", builder.refused_by[0]))
 		return 0
 	if count == 0 and swing_by_joint.is_valid():
 		# On no round Joints reads: on the joint a drag turns it on (GrabDrag),
@@ -578,7 +577,7 @@ func swing(degrees: float) -> int:
 			say.call(more)
 			return 0
 	if count == 0:
-		say.call("That is not on a hinge, clip or turntable: select a part that hangs on one")
+		say.call("Not on a hinge, clip or turntable: select a part that hangs on one")
 		return 0
 	# A hinge's notch, felt (FeelEvents).
 	FeelEvents.fire(FeelEvents.STEP, {"swing": degrees})

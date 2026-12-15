@@ -23991,11 +23991,11 @@ msgstr "was schwenkt, ist umrandet"
 msgid "nothing in this model hangs on one"
 msgstr "in diesem Modell hängt nichts an einem"
 
-msgid "That is not on a hinge, clip or turntable: select a part that hangs on one"
-msgstr "Das hängt an keinem Scharnier, Clip oder Drehteller: wähle ein Teil, das an einem hängt"
+msgid "Not on a hinge, clip or turntable: select a part that hangs on one"
+msgstr "An keinem Scharnier, Clip oder Drehteller: wähle ein Teil, das an einem hängt"
 
-msgid "No room to swing it: it would hit %s, lit up — swing it the other way, or move that"
-msgstr "Kein Platz zum Schwenken: es würde %s treffen, hervorgehoben — schwenke es andersherum oder verschiebe das"
+msgid "No room to swing it: it would hit %s, lit up"
+msgstr "Kein Platz zum Schwenken: es würde %s treffen, hervorgehoben"
 
 msgid "%s turns on %s, which is selected with it: select %s alone to swing it"
 msgstr "%s dreht sich an %s, das mit ausgewählt ist: wähle %s allein aus, um es zu schwenken"
@@ -24021,11 +24021,17 @@ msgstr "bei %+d° angehalten, wo es %s trifft, hervorgehoben"
 msgid "Nothing here is driven: Simulate plays gears, motors and cranks."
 msgstr "Hier wird nichts angetrieben: Simulieren bewegt Zahnräder, Motoren und Kurbeln."
 
-msgid "%s swings on its joint: select it and press J, or use the Hinge tool, or drag it."
-msgstr "%s schwenkt an seinem Gelenk: wähle es aus und drücke J, nimm das Werkzeug Scharnier oder zieh es."
+msgid "%s swings on its joint: select it and press %s, or use the Hinge tool, or drag it."
+msgstr "%s schwenkt an seinem Gelenk: wähle es aus und drücke %s, nimm das Werkzeug Scharnier oder zieh es."
 
-msgid "%s swing on their joints: select one and press J, or use the Hinge tool, or drag it."
-msgstr "%s schwenken an ihren Gelenken: wähle eines aus und drücke J, nimm das Werkzeug Scharnier oder zieh es."
+msgid "%s swing on their joints: select one and press %s, or use the Hinge tool, or drag it."
+msgstr "%s schwenken an ihren Gelenken: wähle eines aus und drücke %s, nimm das Werkzeug Scharnier oder zieh es."
+
+msgid "%s swings on its joint: select it and use the Hinge tool, or drag it."
+msgstr "%s schwenkt an seinem Gelenk: wähle es aus und nimm das Werkzeug Scharnier, oder zieh es."
+
+msgid "%s swing on their joints: select one and use the Hinge tool, or drag it."
+msgstr "%s schwenken an ihren Gelenken: wähle eines aus und nimm das Werkzeug Scharnier, oder zieh es."
 
 msgid "Tap where it goes · Undo puts it back"
 msgstr "Antippen, wo es hinkommt · Rückgängig legt es zurück"
