@@ -10,6 +10,7 @@
 ##          one part fewer and the status line names it.
 ## dropped  The same by a drop on the window (ModelBar.open_dropped), in a tab
 ##          of its own.
+## same     Red car.ldr and an .mpd saved with no edit: byte for byte.
 ## again    Red car.ldr opened again once a save of it is in the app's own
 ##          models: Save writes the file with no question about the name.
 ## studio   A Studio .io opened, then Save: the .io is left byte for byte, the
@@ -23,7 +24,7 @@
 extends SceneTree
 
 const WATCHDOG := 900.0
-const CASES := ["given", "dropped", "again", "studio", "where", "kept"]
+const CASES := ["given", "dropped", "same", "again", "studio", "where", "kept"]
 const FOLDER := "user://desk files probe"
 
 var _failures: int = 0
@@ -155,13 +156,14 @@ func _press_save() -> void:
 
 ## A drop of [param path] on the window, landed.
 func _drop(path: String) -> bool:
-	var was: ModelStore = _store()
 	if not _bar.open_dropped(PackedStringArray([path])):
 		return false
-	# Over a model of somebody's, asked as an open asks: a tab of its own.
+	# Over a model of somebody's, asked as an open asks: a tab of its own; over
+	# a plate nobody touched, that tab. Bound once it has landed.
 	await _frames(2)
 	return await _until(func() -> bool:
-		return not _bar.is_opening() and _store() != was and _store().title == ModelBar.file_title(path))
+		return (not _bar.is_opening() and _store().title == ModelBar.file_title(path)
+			and _bar.disk != null and _bar.disk.path == path))
 
 
 # -- the cases --------------------------------------------------------------------------
@@ -199,6 +201,24 @@ func _case_dropped() -> void:
 	_check("Save answers with no question", await _save() and _saved == true)
 	_check("My scope.mpd holds one part fewer: %d of %d" % [_parts_in(path), parts],
 		_parts_in(path) == parts - 1)
+	var said: String = ModelStore.title_in(FileAccess.get_file_as_string(
+		"res://src/dev/fixtures/telescope.mpd"), "telescope.mpd")
+	_check("...headed by its own description still, not its file's name: %s"
+		% ModelStore.title_in(FileAccess.get_file_as_string(path), "x.mpd").left(40),
+		ModelStore.title_in(FileAccess.get_file_as_string(path), "x.mpd") == said)
+
+
+## A file of another program's opened and saved with no edit is the same
+## file, byte for byte (self_attack: a model opened and saved with no edit).
+func _case_same() -> void:
+	for fixture: String in ["res://models/car.ldr", "res://src/dev/fixtures/telescope.mpd"]:
+		var path: String = _copy(fixture, "Same " + fixture.get_file())
+		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+		_check("%s dropped opens in a tab" % path.get_file(), await _drop(path))
+		_check("Save answers with no question", await _save() and _saved == true)
+		var now: PackedByteArray = FileAccess.get_file_as_bytes(path)
+		_check("%s saved with no edit is byte for byte as it was (%d bytes, %d now)"
+			% [path.get_file(), bytes.size(), now.size()], now == bytes)
 
 
 func _case_again() -> void:

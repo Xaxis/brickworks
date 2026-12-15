@@ -2247,7 +2247,12 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		# or what this model wrote there since (ModelStore._export_text,
 		# gaterev G3, bindrev F1).
 		s.refused = ""
-		if await s.export_paced(known.path, name, model, known):
+		# Unedited since it was opened from this very file: it holds the model,
+		# and is left byte for byte (ModelStore.unedited_from). Else written
+		# headed by its own first line, its description, never the file's name
+		# the model is called by (ModelStore.heading_for).
+		if s.unedited_from(known.path, known) \
+				or await s.export_paced(known.path, s.heading_for(name), model, known):
 			SaveTo.wrote(known.path)
 			if apart:
 				s.saved_to_file(known.path, name)
@@ -3139,6 +3144,7 @@ func bind_file(s: ModelStore, path: String) -> void:
 	if path.is_empty() or OS.has_feature("web"):
 		return
 	var bound: FileBinding = FileBinding.read(path)
+	s.file_opened = path
 	if s == store:
 		disk = bound
 	elif bind_elsewhere.is_valid():

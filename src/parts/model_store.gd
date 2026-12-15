@@ -1576,6 +1576,37 @@ func save_file(path: String, file_title: String = "Model") -> bool:
 	return ok
 
 
+## The file on the person's computer the model on the baseplate was opened from
+## (ModelBar.bind_file), "" for none: one this open read, so a Save with no
+## edit since leaves it as it is ([method unedited_from]).
+var file_opened: String = ""
+
+
+## Whether the model is as it was opened from the file at [param path], which
+## holds what was read: a Save then has nothing to write there, and writes
+## nothing, byte for byte the person's (self_attack). Written, an unedited
+## telescope.mpd lost its first line's description and gained STEP and COPY
+## lines (deskfiles).
+func unedited_from(path: String, known: FileBinding) -> bool:
+	return not path.is_empty() and path == file_opened and _as_it_opened() and known != null \
+		and FileAccess.file_exists(path) and known.holds_known()
+
+
+## What the person's file the model opened from calls it on its first line, to
+## head a write of that file: its own description kept, never the file's name
+## the model is called by (ModelBar.file_title); [param name] where the file
+## said none or the model was not opened from a file of the person's. Asked of
+## the file's source as it was written (SourceFile.said_title), an edited
+## telescope.mpd, written whole, was headed "My scope" all the same.
+func heading_for(name: String) -> String:
+	return file_heading if not file_opened.is_empty() and not file_heading.is_empty() else name
+
+
+## What the file the last open read calls its model on its first line, "" for
+## none ([method heading_for]).
+var file_heading: String = ""
+
+
 ## The model as it stands written by the person's Save to [param path], the
 ## file on their computer it is bound to (ModelBar.disk), and to no saved
 ## model of the app's: a saved model of another's had its name (ModelBar
@@ -4102,6 +4133,10 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 		title = called.strip_edges()
 		if source != null:
 			source.own_title = title
+	# Bound again by whoever opened a person's file, once it is open; its first
+	# line kept to head a write of it (heading_for).
+	file_opened = ""
+	file_heading = model.main.title if model.main != null else ""
 	share_id = read["share"]
 	remixed_from = read["remix"]
 	remixed_from_version = read["remix_version"] if not remixed_from.is_empty() else 0
