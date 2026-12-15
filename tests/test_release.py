@@ -13,6 +13,8 @@ build` reads every one back, and `smoke` runs it.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -119,9 +121,16 @@ def test_a_release_opens_on_a_paragraph_a_person_reads_first():
     # which the web's changelog shows before the release is out.
     def bare():
         release.set_version("0.2.0", "2026-10-17")
-        return release.opening("0.2.0"), release.opening("0.1.0"), release.main(["version", "--opening", "0.2.0"])
+        # Its refusal caught, not printed: a suite's "FAIL" line reads as a
+        # failure to the merge runner (rel-m479's merge was held on this one).
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            refused = release.main(["version", "--opening", "0.2.0"])
+        return release.opening("0.2.0"), release.opening("0.1.0"), refused, said.getvalue()
 
-    assert _in(_copy_of_the_three(), bare) == ("", "The first one.", 1)
+    words, first, refused, said = _in(_copy_of_the_three(), bare)
+    assert (words, first, refused) == ("", "The first one.", 1)
+    assert "0.2.0's section opens on a heading" in said and "### Fixed" in said and "--notes=FILE" in said
 
     def with_notes():
         # As desktop.sh hands it over: release.py version --set 0.2.0 --notes=FILE.
