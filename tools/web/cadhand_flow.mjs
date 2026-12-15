@@ -181,7 +181,18 @@ try {
       }
       // 2. A part on its joint dragged and let go: no wash a second after.
       await fitted();
-      const handles = (await grab()).handles || [];
+      // Waited for, as a person waits for the model to settle: the undo just
+      // above changed the model, so its joints are read again, and the app
+      // names its handles at most twice a second and only once they are read
+      // (src/ui/grab_drag.gd _tell_page). Read once at once, a busy preview's
+      // list was empty (rel-m478).
+      let handles = [];
+      for (let k = 0; k < 240; k++) {
+        const told = await grab();
+        handles = told.handles || [];
+        if (told.ready && handles.length) break;
+        await page.waitForTimeout(250);
+      }
       // Not a one-stud part, which a drag now pulls off and carries (#2): one that turns on its joint.
       say(`handles: ${handles.map((h) => `${h.part} on its ${h.kind}`).join(", ")}`);
       const handle = handles.find((h) => ["hinge", "click", "pin", "turntable", "axle"].includes(h.kind))
