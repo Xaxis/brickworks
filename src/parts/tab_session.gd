@@ -60,6 +60,20 @@ static var _id: String = ""
 ## nobody's window: it holds no session and moves nothing. Main sets this
 ## before anything asks.
 static var driven: bool = false
+## The mark in a desktop session's folder while its window starts: made as
+## the window takes the session ([method _hold]), taken away once its start
+## is on the screen ([method started], Main._mark_shown). A hold left by a
+## window that has gone, with this beside it, is a window that stopped
+## while it was starting.
+const STARTING := "starting"
+## A session this window did not take back, though it was the newest free
+## one, because the window before stopped while starting it: begun again on
+## it, it would most likely stop again (a model that crashes the app as it
+## opens). This window began on a new model instead, the desktop's Start
+## without reopening your last model (the web's stop screen,
+## src/boot/shell.html safeStart); Main says so and offers it again. "" when
+## none was passed over (desktopback, 12-13).
+static var passed_over: String = ""
 
 
 ## This tab's id, chosen the first time anything asks.
@@ -136,14 +150,30 @@ static func tabs_left(session: String) -> PackedStringArray:
 ## when one is running already. So a model opened while the app is open
 ## comes up in a window of its own, as New window does, laid over nobody's
 ## working model.
+##
+## A file:// address is taken as its path: the Linux entry runs the app with
+## %u since it opens brickworks: links too (AppLink), and a file manager may
+## hand a file over as its address then.
 static func given_file() -> String:
 	if OS.has_feature("web"):
 		return ""
 	for argument: String in OS.get_cmdline_args():
-		if not argument.begins_with("-") and argument.get_extension().to_lower() in MODEL_FILES \
-				and FileAccess.file_exists(argument):
-			return argument
+		var path: String = file_of(argument)
+		if not path.begins_with("-") and path.get_extension().to_lower() in MODEL_FILES \
+				and FileAccess.file_exists(path):
+			return path
 	return ""
+
+
+## [param argument] as a path: a file:// address's own (file:///home/a/b%20c.ldr
+## is /home/a/b c.ldr, file://localhost/... too), any other as it is.
+static func file_of(argument: String) -> String:
+	if not argument.begins_with("file://"):
+		return argument
+	var rest: String = argument.substr(7)
+	if rest.begins_with("localhost/"):
+		rest = rest.substr(9)
+	return rest.get_slice("?", 0).get_slice("#", 0).uri_decode() if rest.begins_with("/") else argument
 
 
 ## File, New tab: the app again in a tab of its own, on a new model, this
@@ -174,8 +204,15 @@ static func open_another(then: Dictionary = {}) -> void:
 	for key: String in then:
 		arguments.append("--%s=%s" % [key, then[key]])
 	var pid: int = OS.create_instance(arguments)
+	started_pid = maxi(pid, 0)
 	if pid <= 0:
 		push_warning("could not start another window")
+
+
+## The process the last [method open_another] started on the desktop, 0 when
+## it could not start one: the viewer's Open in Brickworks closes only once
+## the app is on its way, and a probe stops the copy it started.
+static var started_pid: int = 0
 
 
 ## How New window starts the app again: as this one draws, from the same
@@ -273,13 +310,45 @@ static func _claim_here(reclaim: bool = true) -> String:
 	free.sort()
 	free.reverse()
 	for pair: Array in free:
-		if _hold(str(pair[1])):
-			return str(pair[1])
+		var name: String = str(pair[1])
+		if stopped_starting(name):
+			passed_over = name
+			break
+		if _hold(name):
+			return name
 	for tries: int in 50:
 		var made: String = fresh_id()
 		if not DirAccess.dir_exists_absolute(ROOT + made) and _hold(made):
 			return made
 	return fresh_id()
+
+
+## Whether the window that held [param name] stopped while it was starting:
+## its hold left behind by a window that has gone (a clean close takes it
+## away, [method release]), with the [constant STARTING] mark still there.
+static func stopped_starting(name: String) -> bool:
+	return DirAccess.dir_exists_absolute(ROOT + name + "/held") and not _held(name) \
+		and FileAccess.file_exists(ROOT + name + "/" + STARTING)
+
+
+## What the bell says of [member passed_over], given its tabs' titles
+## ([method tabs_left]): the first model's name when it has one.
+static func passed_over_words(titles: PackedStringArray) -> String:
+	if titles.is_empty() or titles[0].is_empty():
+		return String(TranslationServer.translate(
+			"Brickworks closed while opening your last model, so it began on a new one. Yours is kept."))
+	Language.keep_name(titles[0])
+	return String(TranslationServer.translate(
+		"Brickworks closed while opening “%s” last time, so it began on a new model. Yours is kept.")) \
+		% titles[0]
+
+
+## This window's start is on the screen: its [constant STARTING] mark goes,
+## so a stop from here on does not hold its session back from the next.
+static func started() -> void:
+	if OS.has_feature("web") or _id.is_empty() or _id == "probe":
+		return
+	DirAccess.remove_absolute(ROOT + _id + "/" + STARTING)
 
 
 ## When anything in a session was last written.
@@ -333,6 +402,10 @@ static func _hold(name: String) -> bool:
 		DirAccess.remove_absolute(mine)
 		return false
 	_id = name
+	var mark: FileAccess = FileAccess.open(ROOT + name + "/" + STARTING, FileAccess.WRITE)
+	if mark != null:
+		mark.store_string(str(OS.get_process_id()))
+		mark.close()
 	return true
 
 
@@ -355,6 +428,7 @@ static func release() -> void:
 		return
 	DirAccess.remove_absolute(ROOT + _id + "/held/pid")
 	DirAccess.remove_absolute(ROOT + _id + "/held")
+	DirAccess.remove_absolute(ROOT + _id + "/" + STARTING)
 
 
 ## Files another tab stored since this one last asked, copied into this

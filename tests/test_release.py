@@ -13,6 +13,8 @@ build` reads every one back, and `smoke` runs it.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -110,6 +112,47 @@ def test_setting_a_version_moves_unreleased_into_a_dated_section():
     assert sections[0][2] == ""
     assert "A thing that was broken." in sections[1][2]
     assert problems == []
+
+
+def test_a_release_opens_on_a_paragraph_a_person_reads_first():
+    # 0.20.0's section first opened on "### Added": its notes, its feed and
+    # the download page's summary would have said that. desktop.sh --notes
+    # writes the paragraph into the version commit, not into [Unreleased],
+    # which the web's changelog shows before the release is out.
+    def bare():
+        release.set_version("0.2.0", "2026-10-17")
+        # Its refusal caught, not printed: a suite's "FAIL" line reads as a
+        # failure to the merge runner (rel-m479's merge was held on this one).
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            refused = release.main(["version", "--opening", "0.2.0"])
+        return release.opening("0.2.0"), release.opening("0.1.0"), refused, said.getvalue()
+
+    words, first, refused, said = _in(_copy_of_the_three(), bare)
+    assert (words, first, refused) == ("", "The first one.", 1)
+    assert "0.2.0's section opens on a heading" in said and "### Fixed" in said and "--notes=FILE" in said
+
+    def with_notes():
+        # As desktop.sh hands it over: release.py version --set 0.2.0 --notes=FILE.
+        notes = release.ROOT / "notes.txt"
+        notes.write_text("Five weeks of the studio,\n  on the desktop again.\n")
+        assert release.main(["version", "--set", "0.2.0", "--notes=%s" % notes]) == 0
+        _, body = release.section("0.2.0")
+        return release.opening("0.2.0"), body, release.check_version(), release.changelog_sections()[0][2]
+
+    words, body, problems, unreleased = _in(_copy_of_the_three(), with_notes)
+    assert words == "Five weeks of the studio, on the desktop again."
+    assert body.startswith("Five weeks") and "### Fixed\n- A thing that was broken." in body
+    assert problems == [] and unreleased == ""
+
+    def a_heading():
+        try:
+            release.set_version("0.2.0", "2026-10-17", "### Added")
+        except release.Failed as failure:
+            return str(failure)
+        return ""
+
+    assert "not a heading" in _in(_copy_of_the_three(), a_heading)
 
 
 def test_a_released_version_cannot_be_set_again():
@@ -250,7 +293,7 @@ def _publish_with_github_stubbed(draft: bool, existing: bool,
     release.sign_update_manifest = lambda manifest: (SIGNED.append(manifest)
                                                      or {"signed": json.dumps(manifest), "signatures": []})
     release.check_update_manifest = lambda envelope: []
-    release.missing_update_kinds = lambda manifest: []
+    release.missing_update_kinds = lambda manifest, systems=None: []
     try:
         release.publish(draft, "v9.9.9", "abc", False)
     finally:
@@ -286,6 +329,123 @@ def test_a_draft_with_no_update_manifest_is_never_published():
         assert "has no latest.json" in str(failure)
     else:
         raise AssertionError("a draft with no latest.json was published")
+
+
+def test_a_linux_release_is_trimmed_from_the_checked_draft_and_never_made_the_latest(tmp_path, monkeypatch):
+    # The owner, 12-13: Linux now, macOS and Windows once signed. The draft
+    # real_systems.sh made holds every system's packages; every 0.19.0 copy
+    # reads the latest release's latest.json, one feed for all systems.
+    names = {"linux": ["Brickworks-9.9.9-linux-x86_64.AppImage", "Brickworks-9.9.9-linux-amd64.deb",
+                       "Brickworks-9.9.9-linux-x86_64.tar.xz"],
+             "macos": ["Brickworks-9.9.9-macos-universal.dmg"],
+             "windows": ["Brickworks-9.9.9-windows-x86_64-setup.exe"]}
+    kinds = {"AppImage": "AppImage", "deb": "deb", "tar.xz": "tar.xz", "dmg": "dmg", "setup.exe": "installer"}
+    files = []
+    for system, listed in names.items():
+        for name in listed:
+            (tmp_path / name).write_bytes(name.encode())
+            kind = next(v for k, v in kinds.items() if name.endswith(k))
+            files.append({"name": name, "os": system, "kind": kind, "size": len(name),
+                          "sha256": release.sha256_of(tmp_path / name),
+                          "facts": {"exes": {}} if system == "windows" else {}})
+    (tmp_path / "SHA256SUMS").write_text("".join("%s  %s\n" % (f["sha256"], f["name"]) for f in files))
+    (tmp_path / "latest.json").write_text("{}")
+    # GitHub, as real_systems.sh left it: a draft of everything.
+    assets = {p.name: p for p in tmp_path.iterdir() if p.is_file()}
+    state = {"draft": True}
+    ran: list[list[str]] = []
+
+    def view(tag):
+        return {"url": "https://github.com/x/releases/tag/v9.9.9", "isDraft": state["draft"], "databaseId": 1,
+                "assets": [{"name": n, "size": p.stat().st_size} for n, p in assets.items()]}
+
+    def run(command, **kwargs):
+        ran.append(list(command))
+        out = ""
+        if command[:3] == ["gh", "release", "delete-asset"]:
+            assets.pop(command[4])
+        elif command[:3] == ["gh", "release", "upload"]:
+            for path in command[4:]:
+                if not path.startswith("--") and Path(path).exists():
+                    assets[Path(path).name] = Path(path)
+        elif command[:3] == ["gh", "release", "edit"] and "--draft=false" in command:
+            state["draft"] = False
+        elif command[:2] == ["gh", "api"]:
+            out = json.dumps({"assets": [{"name": n, "digest": "sha256:" + release.sha256_of(p),
+                                          "browser_download_url": "https://example/" + n}
+                                         for n, p in assets.items()]})
+        elif command[:2] == ["git", "rev-parse"]:
+            out = "f" * 40
+        return subprocess.CompletedProcess(command, 0, stdout=out, stderr="")
+
+    monkeypatch.setattr(release, "release_view", view)
+    monkeypatch.setattr(release, "check_version", lambda: [])
+    monkeypatch.setattr(release, "built", lambda version: (tmp_path, {"commit": "x", "files": files}))
+    monkeypatch.setattr(release, "section", lambda version: ("2026-12-13", "What 9.9.9 means.\n\n### Added"))
+    monkeypatch.setattr(release, "version_file", lambda: "9.9.9")
+    monkeypatch.setattr(release.subprocess, "run", run)
+    monkeypatch.setattr(release, "sign_update_manifest",
+                        lambda manifest: (SIGNED.append(manifest) or {"signed": json.dumps(manifest), "signatures": []}))
+    monkeypatch.setattr(release, "check_update_manifest", lambda envelope: [])
+    SIGNED.clear()
+    release.main(["publish", "--systems=linux", "--target=abc", "--no-manifest"])
+    # The other systems' files went, nothing of Linux's did.
+    assert sorted(c[4] for c in ran if c[:3] == ["gh", "release", "delete-asset"]) == sorted(
+        names["macos"] + names["windows"])
+    assert sorted(assets) == sorted(names["linux"] + ["SHA256SUMS", "latest.json"])
+    # Its SHA256SUMS and the feed name Linux's packages alone.
+    sums = assets["SHA256SUMS"].read_text()
+    assert all(n in sums for n in names["linux"]) and ".dmg" not in sums and ".exe" not in sums
+    assert sorted(f["os"] for f in SIGNED[0]["files"]) == ["linux"] * 3
+    assert json.loads(json.loads(assets["latest.json"].read_text())["signed"])["version"] == "9.9.9"
+    # Published, and never GitHub's latest: 0.19.0 on a Mac would be offered it.
+    promote = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--draft=false" in c)
+    assert "--latest=false" in promote and "--latest" not in promote
+    assert not state["draft"]
+    # The notes say it is for Linux, and nothing about a Mac's first launch.
+    notes_edit = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--notes-file" in c)
+    assert notes_edit is not None
+    notes = release.release_notes("9.9.9", [f for f in files if f["os"] == "linux"], "v9.9.9")
+    assert notes.startswith("This release is for Linux only. macOS and Windows will follow once they are signed")
+    assert "Open Anyway" not in notes and "SmartScreen" not in notes and "sudo apt install" in notes
+    try:
+        release.main(["publish", "--systems=beos", "--target=abc"])
+    except release.Failed as refused:
+        assert "--systems takes linux, macos, windows" in str(refused)
+    else:
+        raise AssertionError("an unknown system was taken")
+
+
+def test_the_download_page_is_told_which_systems_it_offers(tmp_path):
+    # web/download.js offers a file only to a system releases.json names in
+    # "offered": the latest release's own, never an older one's.
+    path = tmp_path / "releases.json"
+    path.write_text(json.dumps({"latest": "0.19.0", "releases": [{"version": "0.19.0", "files": [
+        {"os": "linux"}, {"os": "macos"}, {"os": "windows"}]}]}))
+    release.write_manifest({"version": "0.20.0", "files": [{"os": "linux", "kind": "AppImage"},
+                                                           {"os": "linux", "kind": "deb"}]}, path)
+    written = json.loads(path.read_text())
+    assert written["latest"] == "0.20.0" and written["offered"] == ["linux"]
+    assert [r["version"] for r in written["releases"]] == ["0.20.0", "0.19.0"]
+
+
+def test_the_page_is_told_whether_installed_copies_hear_of_a_release(monkeypatch):
+    # Not GitHub's latest (publish --systems), no installed copy is told of
+    # it: the download page says to download over an earlier copy instead.
+    monkeypatch.setattr(release, "section", lambda version: ("2026-12-13", "What it means.\n\n### Added"))
+    files = [{"os": "linux", "arch": "x86_64", "kind": "AppImage", "name": "Brickworks-9.9.9-linux-x86_64.AppImage",
+              "size": 1, "sha256": "a" * 64, "facts": {}}]
+    urls = {files[0]["name"]: "https://example/" + files[0]["name"]}
+    assert release.manifest_entry("9.9.9", "v9.9.9", files, "2026-12-13", urls)["in_feed"] is True
+    assert release.manifest_entry("9.9.9", "v9.9.9", files, "2026-12-13", urls, in_feed=False)["in_feed"] is False
+    script = (ROOT / "web" / "download.js").read_text()
+    assert 'release.in_feed !== false' in script
+
+
+def test_a_release_of_every_system_is_still_the_latest():
+    ran = _publish_with_github_stubbed(draft=False, existing=True)
+    edit = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--draft=false" in c)
+    assert "--latest" in edit and "--latest=false" not in edit
 
 
 def test_publishing_tags_the_built_commit_on_origin():
@@ -653,9 +813,11 @@ def test_the_smokes_session_keeps_its_tool_list_out_of_the_checkout(tmp_path, mo
 def test_the_menu_entry_opens_each_model_type_and_is_valid(tmp_path):
     entry = release.desktop_entry("brickworks", release.APP_ID, "9.9.9")
     fields = dict(line.split("=", 1) for line in entry.splitlines() if "=" in line)
-    # %f: a double-click hands over the file, one window each.
-    assert fields["Exec"] == "brickworks %f"
-    assert fields["MimeType"].rstrip(";").split(";") == [kind["mime"] for kind in release.MODEL_TYPES]
+    # %u: a double-click hands over the file (its path or file:// address),
+    # one window each, and a brickworks: link opens in the app (AppLink).
+    assert fields["Exec"] == "brickworks %u"
+    assert fields["MimeType"].rstrip(";").split(";") == [kind["mime"] for kind in release.MODEL_TYPES] \
+        + ["x-scheme-handler/brickworks"]
     assert fields["StartupWMClass"] == release.WINDOW_CLASS
     if shutil.which("desktop-file-validate"):
         path = tmp_path / (release.APP_ID + ".desktop")
@@ -1000,6 +1162,84 @@ def test_a_setup_exe_is_never_run_on_linux(tmp_path):
     else:
         raise AssertionError("a setup.exe was smoked on Linux")
     assert "wine" not in release.TOOLS and not hasattr(release, "smoke_under_wine")
+
+
+def test_a_resume_runs_again_only_the_steps_that_failed_and_writes_the_verdict_again(tmp_path):
+    # desktopback's 0.20.0: two checks failed on their tools, mended and run
+    # again; the summary must say so from desktop.sh's own run, not by hand.
+    repo = tmp_path / "repo"
+    wt = repo / ".claude" / "worktrees" / "desk-9.9.8"
+    for folder in (repo, wt):
+        folder.mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(folder)], check=True)
+    git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "the build's commit"], check=True)
+    subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "Desktop 9.9.8 of abc: the version"], check=True)
+    # Its tools: a release.py whose every check holds, and who says what it ran.
+    (wt / "tools").mkdir()
+    (wt / "tools" / "release.py").write_text("import sys\nprint('ran', *sys.argv[1:])\n")
+    out = wt / "dist" / "9.9.8"
+    out.mkdir(parents=True)
+    for name in ("linux-x86_64.AppImage", "linux-amd64.deb", "linux-x86_64.tar.xz", "macos-universal.dmg",
+                 "macos-universal.zip", "windows-x86_64-setup.exe", "windows-x86_64.zip"):
+        (out / ("Brickworks-9.9.8-" + name)).write_text("x")
+    for name in ("SHA256SUMS", "latest.json", "releases.json"):
+        (out / name).write_text("x")
+    (out / "build.json").write_text('{"files": []}')
+    logs = wt / "build" / "desk"
+    logs.mkdir(parents=True)
+    (logs / "steps").write_text("version 0 0\nbuild 0 2952\nsums 0 3\nupdate-chain 1 142\n"
+                                "smoke-AppImage 0 341\nsmoke-deb 1 319\n")
+    (out / "summary.txt").write_text("NOT READY desk-9.9.8 after 62 min: update-chain, smoke-deb failed\n")
+    env = dict(os.environ, BW_REPO=str(repo))
+
+    def run(*args):
+        done = subprocess.run(["bash", str(ROOT / "tools" / "release" / "desktop.sh"), "9.9.8", *args],
+                              cwd=repo, env=env, capture_output=True, text=True, timeout=120)
+        return done.returncode, done.stdout + done.stderr
+
+    code, said = run("--resume=smoke-deb")
+    steps = (logs / "steps").read_text().split("\n")
+    assert [s.split()[0] for s in steps if s] == ["version", "build", "sums", "update-chain", "smoke-AppImage",
+                                                   "smoke-deb"]
+    assert "smoke-deb 0 " in (logs / "steps").read_text() and "ran smoke" in (logs / "smoke-deb.log").read_text()
+    summary = (out / "summary.txt").read_text()
+    assert code == 1 and summary.splitlines()[-1].startswith("NOT READY desk-9.9.8") \
+        and "update-chain failed" in summary.splitlines()[-1], said
+    assert "resumed: smoke-deb run again by desktop.sh --resume" in summary
+    assert not (logs / "smoke-AppImage.log").exists(), "a step that held was run again"
+    # Plain --resume takes what failed: here the update chain, whose own
+    # function runs release.py previous and update_check (absent: it fails).
+    code, said = run("--resume")
+    assert "update-chain" in said and code == 1
+    assert run("--resume=build")[0] == 2 and run("--resume=nosuch")[0] == 2
+    (logs / "steps").write_text("version 0 0\nbuild 0 2952\nsmoke-deb 1 319\n")
+    code, said = run("--resume")
+    assert code == 0 and (out / "summary.txt").read_text().splitlines()[-1].startswith("READY desk-9.9.8"), said
+    assert run("--resume")[0] == 2, "nothing left to resume, said and refused"
+    # A build that did not hold is built again, never resumed.
+    (logs / "steps").write_text("version 0 0\nbuild 1 100\n")
+    assert run("--resume=sums")[0] == 2
+
+
+def test_the_nightly_never_runs_a_desktop_sh_that_installs_under_wine(tmp_path):
+    # The night reads desktop.sh from the commit it builds; until desktopback
+    # reached it, that one installed the Windows installer under Wine.
+    stubs = tmp_path / "bin"
+    stubs.mkdir()
+    (stubs / "systemctl").write_text("#!/bin/sh\nexit 0\n")
+    (stubs / "systemctl").chmod(0o755)
+    env = dict(os.environ, PATH="%s:%s" % (stubs, os.environ["PATH"]),
+               XDG_CONFIG_HOME=str(tmp_path / "config"), XDG_DATA_HOME=str(tmp_path / "data"))
+    subprocess.run(["bash", str(ROOT / "tools" / "release" / "desktop.sh"), "install-timer"],
+                   cwd=ROOT, env=env, capture_output=True, timeout=60, check=True)
+    launcher = (tmp_path / "data" / "brickworks" / "desktop-nightly.sh").read_text()
+    guard = __import__("re").search(r"grep -qE '([^']+)' \"\$script\"", launcher)
+    assert guard is not None and launcher.index(guard.group(0)) < launcher.index(" nightly --ref=")
+    wine_step = '  step smoke-setup.exe python3 tools/release.py smoke "$OUT/$P-windows-x86_64-setup.exe" &\n'
+    pattern = __import__("re").compile(guard.group(1), __import__("re").M)
+    assert pattern.search(wine_step)
+    assert not pattern.search((ROOT / "tools" / "release" / "desktop.sh").read_text())
 
 
 def test_the_one_command_reaches_nothing_on_github():

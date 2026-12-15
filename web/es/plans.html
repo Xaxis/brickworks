@@ -63,7 +63,7 @@
 .stays b { color: var(--ink); font-weight: 620; }
 dialog .done .actions { margin-top: var(--s-4); }
 </style>
-<script defer src="/es/words.js?v=a6454e678e"></script>
+<script defer src="/es/words.js?v=c0d9c44afa"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/plans.js" type="module"></script>
 </head>
@@ -140,13 +140,13 @@ dialog .done .actions { margin-top: var(--s-4); }
 		<div class="tiers">
 			<article class="tier" id="free" aria-labelledby="free-h">
 				<div class="name"><h2 id="free-h">Gratis</h2></div>
-				<p>Todo Brickworks, en tu navegador y pronto en tu escritorio, para uso personal y educativo.</p>
+				<p><span data-desktop="none">Todo Brickworks, en tu navegador y pronto en tu escritorio, para uso personal y educativo.</span><span data-desktop="linux" hidden>Todo Brickworks, en tu navegador y en un escritorio Linux, para uso personal y educativo.</span></p>
 				<p class="price"><b>$0</b></p>
 				<a class="cta ghost" href="/app?lang=es">Abrir el estudio</a>
 				<p>Qué incluye:</p>
 				<ul class="ticks">
 					<li>La aplicación web, en cualquier navegador, sin nada que instalar</li>
-					<li><b>La aplicación de escritorio</b> para Windows, macOS y Linux, sin conexión, con todas las piezas en el disco: próximamente</li>
+					<li><span data-desktop="none"><b>La aplicación de escritorio</b> para Windows, macOS y Linux, sin conexión, con todas las piezas en el disco: próximamente</span><span data-desktop="linux" hidden><b>La aplicación de escritorio</b> para Linux, sin conexión, con todas las piezas en el disco, y para macOS y Windows cuando estén firmadas</span></li>
 					<li>Construir a mano sin límite</li>
 					<li>Toda la biblioteca de piezas LDraw y sus modelos oficiales de sets reales</li>
 					<li>Física: si se sostiene, y articulaciones que se mueven</li>
@@ -203,7 +203,7 @@ dialog .done .actions { margin-top: var(--s-4); }
 					<tbody>
 						<tr class="group"><th scope="rowgroup" colspan="3">Dónde</th></tr>
 						<tr><th scope="row">La aplicación web, en cualquier navegador</th><td><span class="has"><span class="visually-hidden">Sí</span></span></td><td><span class="has"><span class="visually-hidden">Sí</span></span></td></tr>
-						<tr><th scope="row">La aplicación de escritorio para Windows, macOS y Linux, próximamente</th><td><span class="has"><span class="visually-hidden">Sí</span></span></td><td><span class="has"><span class="visually-hidden">Sí</span></span></td></tr>
+						<tr><th scope="row"><span data-desktop="none">La aplicación de escritorio para Windows, macOS y Linux, próximamente</span><span data-desktop="linux" hidden>La aplicación de escritorio, para Linux, y para macOS y Windows cuando estén firmadas</span></th><td><span class="has"><span class="visually-hidden">Sí</span></span></td><td><span class="has"><span class="visually-hidden">Sí</span></span></td></tr>
 						<tr><th scope="row">Funciona sin conexión, con todas las piezas en el disco (la aplicación de escritorio)</th><td><span class="has"><span class="visually-hidden">Sí</span></span></td><td><span class="has"><span class="visually-hidden">Sí</span></span></td></tr>
 						<tr class="group"><th scope="rowgroup" colspan="3">Construir</th></tr>
 						<tr><th scope="row">Construir a mano</th><td>Sin límite</td><td>Sin límite</td></tr>
@@ -247,7 +247,7 @@ dialog .done .actions { margin-top: var(--s-4); }
 				<h2 id="keep-h">Lo que sigue siendo gratis</h2>
 				<p class="what">Pro guarda todos los modelos con tu cuenta y añade una licencia de uso comercial. No le quita nada al plan Gratis, que conserva todo esto, para uso personal y educativo:</p>
 				<ul class="stays">
-					<li><b>La aplicación web y la de escritorio.</b> En cualquier navegador, en un ordenador, una tableta o un teléfono; y, cuando salga la aplicación de escritorio, en Windows, macOS y Linux, sin conexión.</li>
+					<li><b>La aplicación web y la de escritorio.</b> En cualquier navegador, en un ordenador, una tableta o un teléfono; <span data-desktop="none">y, cuando salga la aplicación de escritorio, en Windows, macOS y Linux, sin conexión.</span><span data-desktop="linux" hidden>y sin conexión en la aplicación de escritorio: en Linux ya, en macOS y Windows cuando estén firmadas.</span></li>
 					<li><b>Construcción a mano, e IA, sin límite.</b> Trae tu propia IA: la aplicación de IA que usas, a través del conector, Claude u otra, o tu propia clave de API de OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral y otros, en cualquier navegador.</li>
 					<li><b>Todo lo demás que la aplicación hace hoy.</b> Guardar en tu dispositivo, 25 modelos guardados con tu cuenta, Construir juntos, folletos y PDF, renderizados, exportaciones, búsqueda por foto, listas de piezas, publicar, la galería y los desafíos.</li>
 					<li><b>Tus modelos.</b> Nunca se borra ni se bloquea nada: con cualquier plan, o sin ninguno, la aplicación abre, edita y exporta todo lo que hiciste. Si tienes más de 25 guardados con tu cuenta, los conservas todos; uno nuevo se guarda allí cuando vuelvas a tener menos de 25.</li>

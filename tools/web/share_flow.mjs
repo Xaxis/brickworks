@@ -782,13 +782,19 @@ try {
   if (bar.steps_edit && !bar.steps_start) {
     await press(visitor, "steps_edit");
   }
+  // Read once the app has told it, as a person sees the plate empty, not at a
+  // set time: on a busy preview 1.5 s came before the page was told (rel-m478:
+  // "61, then 4 of 61", Start having emptied it all the same).
+  const told = (want) => until(visitor, (w) => {
+    const s = (window.brickworksShare || {}).steps;
+    return s && (w === "start" ? s[0] === 0 : s[0] > 0) ? s : null;
+  }, `steps ${want}`, 30, want).catch(async () => (await state(visitor)).steps || []);
   await press(visitor, "steps_start");
-  await visitor.waitForTimeout(1500);
-  const atStart = (await state(visitor)).steps;
+  const atStart = await told("start");
   await press(visitor, "steps_next");
   await press(visitor, "steps_next");
   await visitor.waitForTimeout(1500);
-  steps = (await state(visitor)).steps;
+  steps = await told("next");
   check(`Start empties the baseplate, Next builds it up (${atStart[0]}, then ${steps[0]} of ${steps[1]})`,
     atStart[0] === 0 && steps[0] > 0 && steps[0] < steps[1]);
   await shot(visitor, "3_steps.png");

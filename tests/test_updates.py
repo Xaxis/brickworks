@@ -90,6 +90,28 @@ def test_a_manifest_off_the_release_is_refused() -> None:
         assert any("not on the release" in p for p in problems)
 
 
+@pytest.mark.skipif(not HAVE_OPENSSL, reason="no openssl")
+def test_a_systems_entry_is_held_to_the_manifests_rules() -> None:
+    # Updates.for_system: a release for Linux alone offered to Linux copies
+    # by its own entry, the top level what every system was last offered.
+    with tempfile.TemporaryDirectory() as scratch:
+        pem, key_id, public = _key(Path(scratch))
+        good = _manifest("https://github.com/Xaxis/brickworks-releases/releases/download/v9.0.0/"
+                         "Brickworks-9.0.0-linux-x86_64.AppImage")
+        good["systems"] = {"linux": {"version": "9.0.1", "files": good["files"]}}
+        assert release.check_update_manifest(release.sign_update_manifest(good, keys=[pem]),
+                                             {key_id: public}) == []
+        bad = dict(good, systems={"linux": {"version": "soon", "files": good["files"]},
+                                  "beos": {"version": "9.0.1", "files": good["files"]}})
+        problems = release.check_update_manifest(release.sign_update_manifest(bad, keys=[pem]), {key_id: public})
+        assert "its linux entry is not a version with files" in problems
+        assert "its beos entry is not a version with files" in problems
+        off = dict(good, systems={"linux": {"version": "9.0.1", "files": [
+            dict(good["files"][0], url="https://example.com/Brickworks-9.0.1-linux-x86_64.AppImage")]}})
+        assert any("not on the release" in p for p in release.check_update_manifest(
+            release.sign_update_manifest(off, keys=[pem]), {key_id: public}))
+
+
 def test_the_keys_the_app_carries_are_the_ids_it_names() -> None:
     """Each public key in updates.gd is under the id of its own DER: a key
     pasted under another's id, or cut short, is caught here, not by every

@@ -1,5 +1,5 @@
 ---
-ai: Claude Code builds in Brickworks through the connector (claude mcp add --transport http brickworks https://brickworks.diy/api/mcp), into the person's open tab, on the web or the desktop. The desktop app, coming soon, also opens a local port (--mcp) that tools/brickworks_mcp.py bridges to, and designs a brief from a terminal with --ask-claude-code, --ask-copilot or --ask-provider.
+ai: Claude Code builds in Brickworks through the connector (claude mcp add --transport http brickworks https://brickworks.diy/api/mcp), into the person's open tab, on the web or the desktop. The desktop app ({{desktop none: coming soon ;; linux: out for Linux}}) also opens a local port (--mcp) that tools/brickworks_mcp.py bridges to, and designs a brief from a terminal with --ask-claude-code, --ask-copilot or --ask-provider.
 rules:
   - The desktop window must be started with --mcp; the bridge relays to 127.0.0.1:8787 (--mcp=PORT and the bridge's --port=PORT for another window).
   - When a tool is missing, /mcp, brickworks, Reconnect.
@@ -33,7 +33,7 @@ Brickworks tells Claude Code when its tools change. If a new tool is missing, ru
 ## In the desktop app {#desktop}
 
 > [!NOTE]
-> The desktop app is coming soon. Until it is out, [the connector](#connector) reaches Brickworks in your browser, and everything below is for the desktop only.
+> {{desktop none: The desktop app is coming soon. Until it is out, [the connector](#connector) reaches Brickworks in your browser, and everything below is for the desktop only. ;; linux: The desktop app is out for Linux, and macOS and Windows follow once signed. Until then, [the connector](#connector) reaches Brickworks in your browser there, and everything below is for the desktop only.}}
 
 Started with its local port open, a desktop window takes Claude Code straight in, with no sign-in, through the bridge that ships with Brickworks' source:
 

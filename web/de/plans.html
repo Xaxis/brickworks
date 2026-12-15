@@ -63,7 +63,7 @@
 .stays b { color: var(--ink); font-weight: 620; }
 dialog .done .actions { margin-top: var(--s-4); }
 </style>
-<script defer src="/de/words.js?v=5012a9a263"></script>
+<script defer src="/de/words.js?v=72db634294"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/plans.js" type="module"></script>
 </head>
@@ -140,13 +140,13 @@ dialog .done .actions { margin-top: var(--s-4); }
 		<div class="tiers">
 			<article class="tier" id="free" aria-labelledby="free-h">
 				<div class="name"><h2 id="free-h">Kostenlos</h2></div>
-				<p>Ganz Brickworks, in deinem Browser und bald auf deinem Desktop, für private Zwecke und für Bildung.</p>
+				<p><span data-desktop="none">Ganz Brickworks, in deinem Browser und bald auf deinem Desktop, für private Zwecke und für Bildung.</span><span data-desktop="linux" hidden>Ganz Brickworks, in deinem Browser und auf einem Linux-Desktop, für private Zwecke und für Bildung.</span></p>
 				<p class="price"><b>$0</b></p>
 				<a class="cta ghost" href="/app?lang=de">Studio öffnen</a>
 				<p>Das ist dabei:</p>
 				<ul class="ticks">
 					<li>Die Web-App, in jedem Browser, ohne etwas zu installieren</li>
-					<li><b>Die Desktop-App</b> für Windows, macOS und Linux, offline, mit allen Teilen auf der Festplatte: demnächst</li>
+					<li><span data-desktop="none"><b>Die Desktop-App</b> für Windows, macOS und Linux, offline, mit allen Teilen auf der Festplatte: demnächst</span><span data-desktop="linux" hidden><b>Die Desktop-App</b> für Linux, offline, mit allen Teilen auf der Festplatte, und für macOS und Windows, sobald sie signiert sind</span></li>
 					<li>Bauen von Hand ohne Limit</li>
 					<li>Die ganze LDraw-Teilebibliothek und ihre offiziellen Modelle echter Sets</li>
 					<li>Physik: ob es steht, und Gelenke, die sich bewegen</li>
@@ -203,7 +203,7 @@ dialog .done .actions { margin-top: var(--s-4); }
 					<tbody>
 						<tr class="group"><th scope="rowgroup" colspan="3">Wo</th></tr>
 						<tr><th scope="row">Die Web-App, in jedem Browser</th><td><span class="has"><span class="visually-hidden">Ja</span></span></td><td><span class="has"><span class="visually-hidden">Ja</span></span></td></tr>
-						<tr><th scope="row">Die Desktop-App für Windows, macOS und Linux, demnächst</th><td><span class="has"><span class="visually-hidden">Ja</span></span></td><td><span class="has"><span class="visually-hidden">Ja</span></span></td></tr>
+						<tr><th scope="row"><span data-desktop="none">Die Desktop-App für Windows, macOS und Linux, demnächst</span><span data-desktop="linux" hidden>Die Desktop-App, für Linux, und für macOS und Windows, sobald signiert</span></th><td><span class="has"><span class="visually-hidden">Ja</span></span></td><td><span class="has"><span class="visually-hidden">Ja</span></span></td></tr>
 						<tr><th scope="row">Funktioniert offline, mit allen Teilen auf der Festplatte (die Desktop-App)</th><td><span class="has"><span class="visually-hidden">Ja</span></span></td><td><span class="has"><span class="visually-hidden">Ja</span></span></td></tr>
 						<tr class="group"><th scope="rowgroup" colspan="3">Bauen</th></tr>
 						<tr><th scope="row">Bauen von Hand</th><td>Ohne Limit</td><td>Ohne Limit</td></tr>
@@ -247,7 +247,7 @@ dialog .done .actions { margin-top: var(--s-4); }
 				<h2 id="keep-h">Was kostenlos bleibt</h2>
 				<p class="what">Pro bewahrt jedes Modell in deinem Konto auf und bringt eine Lizenz für kommerzielle Nutzung dazu. Es nimmt dem kostenlosen Tarif nichts weg, und der behält all das, für private Zwecke und für Bildung:</p>
 				<ul class="stays">
-					<li><b>Die Web-App und die Desktop-App.</b> In jedem Browser, auf einem Computer, Tablet oder Smartphone; und, sobald die Desktop-App da ist, auf Windows, macOS und Linux, offline.</li>
+					<li><b>Die Web-App und die Desktop-App.</b> In jedem Browser, auf einem Computer, Tablet oder Smartphone; <span data-desktop="none">und, sobald die Desktop-App da ist, auf Windows, macOS und Linux, offline.</span><span data-desktop="linux" hidden>und offline in der Desktop-App: unter Linux jetzt, unter macOS und Windows, sobald sie signiert sind.</span></li>
 					<li><b>Bauen von Hand und KI, ohne Limit.</b> Bring deine eigene KI mit: die KI-App, die du nutzt, über den Connector, Claude oder eine andere, oder deinen eigenen API-Schlüssel für OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral und andere, in jedem Browser.</li>
 					<li><b>Alles andere, was die App heute kann.</b> Speichern auf deinem Gerät, 25 Modelle in deinem Konto, Gemeinsam bauen, Bauanleitungen und PDFs, Renderings, Exporte, Fotosuche, Teilelisten, Veröffentlichen, die Galerie und Wettbewerbe.</li>
 					<li><b>Deine Modelle.</b> Nichts wird je gelöscht oder gesperrt: Mit jedem Tarif oder ohne öffnet, bearbeitet und exportiert die App alles, was du gebaut hast. Hast du mehr als 25 in deinem Konto, behältst du jedes davon; ein neues kommt dazu, sobald du wieder unter 25 bist.</li>

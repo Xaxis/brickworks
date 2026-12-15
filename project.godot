@@ -16,6 +16,12 @@ run/main_scene="res://src/main.tscn"
 ; browser (--thumbnail) without loading the main scene: the engine makes
 ; the main loop first (src/boot/brickworks_loop.gd).
 run/main_loop_type="BrickworksLoop"
+; Every printed line reaches the log file at once, as in a debug build. A
+; release build kept its last lines in a buffer, and a crash took them with
+; it: the log of an exported Linux build killed by SIGSEGV ended at its last
+; error, before even its first print (desktopparity, 12-14), so the crash
+; report (src/net/crash_report.gd) had nothing to tell.
+run/flush_stdout_on_print=true
 config/features=PackedStringArray("4.7", "Forward Plus")
 ; Without this the app ships Godot's own robot as its icon — in the
 ; window, on the dock, and as the favicon of the web build, where the

@@ -63,7 +63,7 @@
 .stays b { color: var(--ink); font-weight: 620; }
 dialog .done .actions { margin-top: var(--s-4); }
 </style>
-<script defer src="/fr/words.js?v=e882954b8e"></script>
+<script defer src="/fr/words.js?v=6825c259d3"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/plans.js" type="module"></script>
 </head>
@@ -140,13 +140,13 @@ dialog .done .actions { margin-top: var(--s-4); }
 		<div class="tiers">
 			<article class="tier" id="free" aria-labelledby="free-h">
 				<div class="name"><h2 id="free-h">Gratuit</h2></div>
-				<p>Tout Brickworks, dans votre navigateur et bientôt sur votre ordinateur, pour un usage personnel et éducatif.</p>
+				<p><span data-desktop="none">Tout Brickworks, dans votre navigateur et bientôt sur votre ordinateur, pour un usage personnel et éducatif.</span><span data-desktop="linux" hidden>Tout Brickworks, dans votre navigateur et sur un ordinateur sous Linux, pour un usage personnel et éducatif.</span></p>
 				<p class="price"><b>$0</b></p>
 				<a class="cta ghost" href="/app?lang=fr">Ouvrir le studio</a>
 				<p>Ce qui est inclus :</p>
 				<ul class="ticks">
 					<li>L’application web, dans n’importe quel navigateur, sans rien installer</li>
-					<li><b>L’application de bureau</b> pour Windows, macOS et Linux, hors ligne, avec toutes les pièces sur le disque : bientôt</li>
+					<li><span data-desktop="none"><b>L’application de bureau</b> pour Windows, macOS et Linux, hors ligne, avec toutes les pièces sur le disque : bientôt</span><span data-desktop="linux" hidden><b>L’application de bureau</b> pour Linux, hors ligne, avec toutes les pièces sur le disque, et pour macOS et Windows une fois signés</span></li>
 					<li>Construction à la main sans limite</li>
 					<li>Toute la bibliothèque de pièces LDraw, et ses modèles officiels de vrais sets</li>
 					<li>La physique : s’il tient debout, et des articulations qui bougent</li>
@@ -203,7 +203,7 @@ dialog .done .actions { margin-top: var(--s-4); }
 					<tbody>
 						<tr class="group"><th scope="rowgroup" colspan="3">Où</th></tr>
 						<tr><th scope="row">L’application web, dans n’importe quel navigateur</th><td><span class="has"><span class="visually-hidden">Oui</span></span></td><td><span class="has"><span class="visually-hidden">Oui</span></span></td></tr>
-						<tr><th scope="row">L’application de bureau pour Windows, macOS et Linux, bientôt</th><td><span class="has"><span class="visually-hidden">Oui</span></span></td><td><span class="has"><span class="visually-hidden">Oui</span></span></td></tr>
+						<tr><th scope="row"><span data-desktop="none">L’application de bureau pour Windows, macOS et Linux, bientôt</span><span data-desktop="linux" hidden>L’application de bureau, pour Linux, et pour macOS et Windows une fois signés</span></th><td><span class="has"><span class="visually-hidden">Oui</span></span></td><td><span class="has"><span class="visually-hidden">Oui</span></span></td></tr>
 						<tr><th scope="row">Fonctionne hors ligne, avec toutes les pièces sur le disque (l’application de bureau)</th><td><span class="has"><span class="visually-hidden">Oui</span></span></td><td><span class="has"><span class="visually-hidden">Oui</span></span></td></tr>
 						<tr class="group"><th scope="rowgroup" colspan="3">Construire</th></tr>
 						<tr><th scope="row">Construction à la main</th><td>Sans limite</td><td>Sans limite</td></tr>
@@ -247,7 +247,7 @@ dialog .done .actions { margin-top: var(--s-4); }
 				<h2 id="keep-h">Ce qui reste gratuit</h2>
 				<p class="what">Pro conserve tous vos modèles avec votre compte et ajoute une licence d’usage commercial. Il ne retire rien à l’offre Gratuit, qui garde tout ceci, pour un usage personnel et éducatif :</p>
 				<ul class="stays">
-					<li><b>L’application web et l’application de bureau.</b> Dans n’importe quel navigateur, sur un ordinateur, une tablette ou un téléphone ; et, dès que l’application de bureau sera sortie, sur Windows, macOS et Linux, hors ligne.</li>
+					<li><b>L’application web et l’application de bureau.</b> Dans n’importe quel navigateur, sur un ordinateur, une tablette ou un téléphone ; <span data-desktop="none">et, dès que l’application de bureau sera sortie, sur Windows, macOS et Linux, hors ligne.</span><span data-desktop="linux" hidden>et hors ligne dans l’application de bureau : sur Linux dès maintenant, sur macOS et Windows une fois signés.</span></li>
 					<li><b>La construction à la main, et l’IA, sans limite.</b> Apportez votre propre IA : l’application d’IA que vous utilisez, via le connecteur, Claude ou une autre, ou votre propre clé API pour OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral et d’autres, dans n’importe quel navigateur.</li>
 					<li><b>Tout ce que l’application fait d’autre aujourd’hui.</b> L’enregistrement sur votre appareil, 25 modèles conservés avec votre compte, Construire ensemble, les livrets et les PDF, les rendus, les exports, la recherche par photo, les listes de pièces, la publication, la galerie et les défis.</li>
 					<li><b>Vos modèles.</b> Rien n’est jamais supprimé ni verrouillé : avec n’importe quelle offre, ou sans offre, l’application ouvre, modifie et exporte tout ce que vous avez créé. Si plus de 25 sont conservés avec votre compte, vous les gardez tous ; un nouveau n’y va qu’une fois que vous repassez sous les 25.</li>

@@ -1,12 +1,12 @@
 ---
-ai: Brickworks runs in a browser tab at brickworks.diy/app, on a computer, a tablet or a phone; a desktop app is coming soon, and a model is the same file in both, its saved copies following the account. Each browser tab or desktop window holds its own model, and the desktop window opens a local MCP port with --mcp.
+ai: Brickworks runs in a browser tab at brickworks.diy/app, on a computer, a tablet or a phone; a desktop app comes to Linux first (brickworks.diy/download), macOS and Windows once signed, and a model is the same file in both, its saved copies following the account. Each browser tab or desktop window holds its own model, and the desktop window opens a local MCP port with --mcp.
 rules:
   - Each browser tab is its own model, with its own id (/app?tab=<id>).
   - The desktop's MCP port is 127.0.0.1:8787 (--mcp=PORT for another window).
   - A tab told it has been updated saves nothing to saved models until it is reloaded.
 title: The web app and the desktop app
 nav: Web and desktop
-description: Open Brickworks in a browser on a computer, a tablet or a phone, sign in, work in several tabs, and what the desktop app, coming soon, adds.
+description: Open Brickworks in a browser on a computer, a tablet or a phone, sign in, work in several tabs, and what the desktop app, on Linux first, adds.
 ---
 
 Brickworks is a web app: open [brickworks.diy/app](/app) and build. Nothing is installed, and the same model opens on any computer, tablet or phone you sign in on.
@@ -108,18 +108,25 @@ Now and then a short notice floats at the foot of every page of the site: a time
 ui:the site notice
 -->
 
-## The desktop app, coming soon {#desktop}
+## The desktop app {#desktop}
 
 > [!NOTE]
-> The desktop app for Linux, macOS and Windows is not out yet ([the desktop app's page](/download)). Everything on these pages works in the browser today. What follows is for those who have it already.
+> The desktop app comes to Linux first, from [the desktop app's page](/download); macOS and Windows follow once they are signed, so your computer opens them without a warning. Everything on these pages works in the browser today.
 
 The desktop app is the same builder, free like the web app ([Plans](/docs/plans)). It carries every part on disk, so it builds with no network at all. What differs:
 
+- On Linux, [the desktop app's page](/download) offers the **AppImage**: allow it to run as a program in its **Properties**, then double-click it. On Debian or Ubuntu the **.deb** puts Brickworks in your menu (`sudo apt install ./Brickworks-…-linux-amd64.deb`, and `sudo apt remove brickworks` to take it away); without FUSE, unpack the **.tar.xz** and run `brickworks.x86_64` in it. Every file's checksum is on the page.
+- A model file double-clicked, or dropped on the window, opens in it: `.ldr`, `.mpd`, Studio's `.io` and LDD's `.lxf`.
+- If Brickworks closed while opening your last model, the next start begins on a new model instead, and the bell names the one it kept, with **Try again**.
 - **File › New window** ([[Ctrl+Shift+N]]) opens a second window with its own model.
 - File choosers open where you last used one of their kind, and every export asks where to save.
 - **Tools › Settings…**, **Graphics** chooses **Automatic**, **Full** or **Simpler**, from the next start: Simpler has no path tracing and no light bounced between the parts, for graphics that cannot run the full mode.
 - **Brickworks › About Brickworks** names every piece of other people's work in it, with its terms, and opens each licence in full. While it loads, the mark shows on the app's dark face.
 - On Linux, installed from the .deb, a folder of `.ldr`, `.mpd` and `.io` files shows a picture of each model in Files.
+- On Linux, a `brickworks://` link opens in the app: `brickworks://brickworks.diy/m/…` shows that model, `…/m/…/steps` its build step by step, `…/library/…` a set of the library, and `…/app?copy=…` makes your copy, as the same address does in a browser. A page the app has nothing of its own for opens in the browser. Once the app has opened a page of the site in your browser, that browser's **Open in Brickworks**, **Build it** and other links into the studio open in the app, with **Open it here instead** for the browser's studio. The .deb registers the links; an AppImage does once your desktop has added it to its menu (AppImageLauncher, Gear Lever); the .tar.xz carries `brickworks.desktop` to install by hand.
+- In a model's viewer, **Open in Brickworks** makes your copy in the full app, in a window of its own.
+- A window signed out picks up a sign-in made in another of its windows, with no restart.
+- **Tools › Settings…**, **Updates**, **Send crash reports** (on unless you turn it off): when Brickworks crashes, the next start sends the error and the app's last lines to the people who make it. Never a model, a name or what you typed; your home folder and user name are taken out first. Off, nothing is sent.
 
 <!-- covers
 ui:download page

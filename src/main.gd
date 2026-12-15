@@ -2822,6 +2822,12 @@ func _ready() -> void:
 	# A debug run's layouts counted frame by frame, and one that never settles
 	# named (SettleGuard): three such loops reached releases in a day.
 	SettleGuard.watch(get_tree())
+	# A person's desktop window marks itself running from here on, so a crash
+	# reaches /admin from the next start (CrashReport). Not a run driven
+	# from the command line, a headless one or a probe's: nobody's window.
+	if not OS.has_feature("web") and DisplayServer.get_name() != "headless" \
+			and not OS.get_cmdline_args().has("--script") and not _given_any(DRIVEN_ARGUMENTS):
+		CrashReport.begin()
 	_docs = DocumentManager.new()
 	_docs.name = "Documents"
 	add_child(_docs)
@@ -2917,6 +2923,14 @@ func _ready() -> void:
 	_world.rebuilt.connect(_on_rebuilt)
 	_builder.world = _world
 	_builder.library = _library
+	# A brickworks.diy link the desktop app was started with, to a page it has
+	# nothing of its own for (a challenge's, the village): that page, in the
+	# browser, as the web would show it (AppLink). What the app does open
+	# comes as the arguments below.
+	if not AppLink.page().is_empty():
+		Outside.open_link(AppLink.page())
+	elif not AppLink.given().is_empty():
+		print("opened by a link: %s" % " ".join(AppLink.arguments()))
 	# A link's id from the page's address, checked here at the edge: a
 	# shared model to look at, or one to copy.
 	if _viewing.is_empty() and SharedModels.is_id(_argument("--view")):
@@ -3524,6 +3538,12 @@ func _unthrottle_if_nobody_is_watching() -> void:
 	print("driven from the command line, so vsync is off for this run")
 
 
+## What a run driven from the command line is started with: it keeps no
+## working model, holds no session and marks no crash (CrashReport).
+const DRIVEN_ARGUMENTS: Array[String] = ["--ask", "--ask-claude-code", "--ask-provider", "--bench",
+	"--shot", "--booklet", "--autobuild", "--showcase", "--out"]
+
+
 func _given_any(flags: Array[String]) -> bool:
 	for flag: String in flags:
 		if _has_argument(flag) or not _argument(flag).is_empty():
@@ -3701,7 +3721,7 @@ func _hear_controls_ask() -> void:
 
 
 static func _argument(prefix: String) -> String:
-	for argument: String in OS.get_cmdline_user_args():
+	for argument: String in _user_arguments():
 		if argument.begins_with(prefix + "="):
 			return argument.substr(prefix.length() + 1)
 	return ""
@@ -3710,7 +3730,16 @@ static func _argument(prefix: String) -> String:
 ## A switch with no value, which _argument cannot report: it returns the
 ## empty string both for --mcp and for no --mcp at all.
 static func _has_argument(name: String) -> bool:
-	return OS.get_cmdline_user_args().has(name)
+	return _user_arguments().has(name)
+
+
+## What this run was asked: its arguments after "--" (on the web, the page's
+## address as arguments), then on the desktop what a brickworks.diy link it
+## was started with asks for, as the web's page would pass it (AppLink).
+static func _user_arguments() -> PackedStringArray:
+	var given: PackedStringArray = OS.get_cmdline_user_args()
+	given.append_array(AppLink.arguments())
+	return given
 
 
 ## A check about something other than the start, which asked for the quiet
@@ -5887,14 +5916,28 @@ func _open_newest() -> void:
 
 ## Open in Brickworks, from the viewer: the app as everybody else gets
 ## it, which signs the visitor in and then copies the model (_maybe_copy).
+## On the desktop the full app, started again with the copy asked for
+## (--copy=, as the web's /app?copy=), in place of this viewer, as the web's
+## page goes to the studio in place of its own. It opened the web app in the
+## browser (desktopparity, 12-14).
 func _open_copy() -> void:
 	# The version being looked at: an older one copied is that one.
-	var address: String = "/app?copy=" + _viewing \
-		+ ("&v=%d" % _view_version if _view_version < _view_newest else "")
+	var older: bool = _view_version < _view_newest
+	var address: String = "/app?copy=" + _viewing + ("&v=%d" % _view_version if older else "")
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(WHOLE_WINDOW % JSON.stringify(address), true)
-	else:
-		Outside.open_link(Deployment.api_base() + address)
+		return
+	var then: Dictionary = {"copy": _viewing}
+	if older:
+		then["v"] = _view_version
+	TabSession.open_another(then)
+	if TabSession.started_pid > 0 and viewer_leaves_on_copy:
+		get_tree().quit()
+
+
+## Whether the desktop viewer closes once Open in Brickworks has started the
+## app: a probe keeps it, to read what was started.
+var viewer_leaves_on_copy: bool = true
 
 
 ## Build it: the viewer as a step player, full screen, at [param page] —
@@ -7604,12 +7647,38 @@ func _lift_if_late() -> void:
 var _shown_marked: bool = false
 
 
+## How long after the start is on the screen the last run's crash is told.
+const CRASH_SEND_AFTER_S := 4.0
+
+
 func _mark_shown() -> void:
 	if not _shown_marked:
 		_shown_marked = true
 		_boot_mark("shown")
+		# The start is on the screen: a crash from here is not one while
+		# starting, and the last run's crash, if it left one, is told now
+		# that the start is the person's no longer (CrashReport).
+		CrashReport.up()
+		get_tree().create_timer(CRASH_SEND_AFTER_S).timeout.connect(func() -> void:
+			CrashReport.send(self, bool(ShellPrefs.value("crash_reports"))))
 		# Lifted now, in the frame that drew it, not after the next one.
 		_tell_boot("window.brickworksBootShown && window.brickworksBootShown()")
+		# Started: a stop from here on holds the session back from no one.
+		TabSession.started()
+		_say_passed_over()
+
+
+## The desktop window began on a new model because the one before it stopped
+## while opening its last (TabSession.passed_over, a model that may crash the
+## app as it opens): said in the bell, that model kept, and offered again in
+## a window of its own. The web's stop screen says it and offers its Start
+## without reopening; the desktop had no word, and reopened it every time.
+func _say_passed_over() -> void:
+	var left: String = TabSession.passed_over
+	if left.is_empty():
+		return
+	Notices.post("stopped_starting", TabSession.passed_over_words(TabSession.tabs_left(left)),
+		tr("Try again"), func() -> void: TabSession.open_another({"session": left}))
 
 
 ## How many of the model's parts have come, said on the page's screen while
@@ -9738,8 +9807,7 @@ func _build_ui() -> void:
 	# leaves their working model alone. Set before anything opens, or the
 	# open's own autosave gets in first. A session over MCP is somebody's:
 	# it builds in front of them.
-	_store.keeps = not _given_any(["--ask", "--ask-claude-code", "--ask-provider", "--bench",
-		"--shot", "--booklet", "--autobuild", "--showcase", "--out"])
+	_store.keeps = not _given_any(DRIVEN_ARGUMENTS)
 	# Nor a probe: every one that opened the app wrote this machine's own
 	# autosave, so the desktop app reopened whatever the last test left.
 	# A probe about the autosave turns it on for itself.
@@ -17649,6 +17717,7 @@ func _watch_other_tabs() -> void:
 	if now - _tabs_said_here > 60000:
 		_tabs_said_here = now
 		TabSession.still_here()
+		CrashReport.still_here()
 
 
 ## The window closing lets its session go, so the next one to open takes
@@ -17663,6 +17732,8 @@ func _exit_tree() -> void:
 	if _store != null and _docs != null:
 		_docs.write_all()
 	TabSession.release()
+	# Quit as it should: no crash to tell next time.
+	CrashReport.end()
 	# In Updates, Automatic: an update downloaded goes in as the app quits.
 	if _updater != null:
 		_updater.on_quit()
@@ -18608,7 +18679,7 @@ func _start_wanted() -> bool:
 		return false
 	if str(ShellPrefs.value("studio_start")) == "off":
 		return false
-	for argument: String in OS.get_cmdline_user_args():
+	for argument: String in _user_arguments():
 		if not (argument.begins_with("--lang") or argument.begins_with("--tests") or argument == "--start"):
 			return false
 	return true
@@ -18624,7 +18695,7 @@ func _start_wanted() -> bool:
 ## they always have. Later brings it at once if one of its classes is asked
 ## for sooner (WebPacks.code_for).
 func _start_needs_code() -> bool:
-	for argument: String in OS.get_cmdline_user_args():
+	for argument: String in _user_arguments():
 		if not (argument.begins_with("--lang") or argument.begins_with("--tests") or argument.begins_with("--utm_")
 				or argument == "--start"):
 			return true

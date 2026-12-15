@@ -44,6 +44,45 @@ def _alive(pid: int) -> bool:
     return stat.rsplit(")", 1)[1].split()[0] != "Z"
 
 
+# Python on Windows, as far as an import can tell: what it lacks of a POSIX
+# system's, made so here before tools/release.py is imported. Its signal
+# module has these signals and no other; ctypes.CDLL(None) raises as
+# 0.20.0's Windows job saw ("argument of type 'NoneType' is not iterable");
+# fcntl, termios, resource, pwd and grp are not there to import; and
+# sys.platform says win32. os.name stays: pathlib makes its paths by it, and
+# no Linux can make a Windows one.
+AS_WINDOWS = """
+import base64, concurrent.futures, ctypes, datetime, hashlib, json, lzma, mmap, os, pathlib, plistlib, re
+import select, shutil, signal, socket, stat, struct, subprocess, sys, tarfile, tempfile, time, typing
+import urllib.request, zipfile, zlib
+for name in [n for n in dir(signal) if n.startswith("SIG") and not n.startswith("SIG_")]:
+    if name not in ("SIGABRT", "SIGFPE", "SIGILL", "SIGINT", "SIGSEGV", "SIGTERM", "SIGBREAK"):
+        delattr(signal, name)
+def refused(name, *a, **k):
+    if name is None:
+        raise TypeError("argument of type 'NoneType' is not iterable")
+    raise OSError("no such library on Windows: %%s" %% name)
+ctypes.CDLL = refused
+for posix_only in ("fcntl", "termios", "resource", "pwd", "grp"):
+    sys.modules[posix_only] = None
+sys.platform = "win32"
+sys.path.insert(0, %r)
+import release
+print("imported release.py, libc loaded:", release.probe_watch._LIBC is not None, "ASKED", release.probe_watch.ASKED)
+"""
+
+
+def test_release_py_imports_on_windows():
+    # release.yml runs tools/release.py smoke on a real Windows. 0.20.0's
+    # Windows job stopped before any smoke, at the import: probe_watch loaded
+    # the C library by None, and the line after it names SIGHUP, which Windows
+    # has not. With either back, this fails here, on Linux.
+    out = subprocess.run([sys.executable, "-I", "-c", AS_WINDOWS % str(ROOT / "tools")], capture_output=True,
+                         text=True, timeout=60, cwd=ROOT)
+    assert out.returncode == 0 and "imported release.py, libc loaded: False" in out.stdout, out.stdout + out.stderr
+    assert "SIGHUP" not in out.stdout and "SIGTERM" in out.stdout, out.stdout
+
+
 def test_a_run_that_ends_on_its_own_is_passed_through_byte_for_byte():
     """Output and errors each where the caller keeps them, no line added, the exit its own: a
     Python tool that reads Godot's output for its answer (capture_output) reads no error in it."""

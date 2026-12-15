@@ -180,7 +180,10 @@ func _ready() -> void:
 		_load()
 		refused = _read_refused()
 	boot()
-	if keeps and OS.has_feature("web"):
+	# In a browser, the site's other tabs; on the desktop, the app's other
+	# windows, which keep the session in the same file (desktopparity: a
+	# signed-out window stayed so until it was started again).
+	if keeps:
 		var looking := Timer.new()
 		looking.wait_time = LOOK_ELSEWHERE_S
 		looking.timeout.connect(_look_elsewhere)
@@ -189,7 +192,7 @@ func _ready() -> void:
 
 
 ## How often a tab signed out looks for a sign-in made in another of this
-## site's tabs, in seconds.
+## site's tabs (on the desktop, another of the app's windows), in seconds.
 const LOOK_ELSEWHERE_S := 1.5
 
 

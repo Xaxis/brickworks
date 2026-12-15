@@ -2720,8 +2720,8 @@ msgstr "Füge einen Schlüssel ein, um stattdessen hier einen zu behalten"
 msgid "On a web page a server on your own computer answers only if it allows this site (Ollama: OLLAMA_ORIGINS), and the browser asks you first."
 msgstr "Auf einer Webseite antwortet ein Server auf deinem eigenen Computer nur, wenn er diese Website zulässt (Ollama: OLLAMA_ORIGINS), und der Browser fragt dich vorher."
 
-msgid "On a web page Brickworks reaches only the providers listed and servers on your own computer; any other server needs the desktop app, coming soon."
-msgstr "Auf einer Webseite erreicht Brickworks nur die aufgeführten Anbieter und Server auf deinem eigenen Computer; jeder andere Server braucht die Desktop-App, die bald kommt."
+msgid "On a web page Brickworks reaches only the providers listed and servers on your own computer; any other server needs the desktop app (brickworks.diy/download)."
+msgstr "Auf einer Webseite erreicht Brickworks nur die aufgeführten Anbieter und Server auf deinem eigenen Computer; jeder andere Server braucht die Desktop-App (brickworks.diy/download)."
 
 msgid "Sent only to Anthropic, never to us. Safest is a key just for this, in a Console workspace with a spend limit."
 msgstr "Nur an Anthropic gesendet, nie an uns. Am sichersten ist ein eigener Schlüssel nur dafür, in einem Console-Workspace mit Ausgabenlimit."
@@ -23810,6 +23810,12 @@ msgstr "Aus diesem Browser geteilt"
 msgid "Shared from this computer"
 msgstr "Von diesem Computer geteilt"
 
+msgid "Brickworks closed while opening your last model, so it began on a new one. Yours is kept."
+msgstr "Brickworks wurde beim Öffnen deines letzten Modells beendet und hat darum mit einem neuen begonnen. Deines bleibt aufbewahrt."
+
+msgid "Brickworks closed while opening “%s” last time, so it began on a new model. Yours is kept."
+msgstr "Brickworks wurde beim letzten Mal beim Öffnen von „%s“ beendet und hat darum mit einem neuen Modell begonnen. Deines bleibt aufbewahrt."
+
 msgid "Makes a link anyone with it can open, from this computer, with no account. It is listed nowhere."
 msgstr "Macht von diesem Computer ohne Konto einen Link, den jeder öffnen kann, der ihn hat. Er ist nirgends gelistet."
 
@@ -24035,3 +24041,10 @@ msgstr "%s schwenken an ihren Gelenken: wähle eines aus und nimm das Werkzeug S
 
 msgid "Tap where it goes · Undo puts it back"
 msgstr "Antippen, wo es hinkommt · Rückgängig legt es zurück"
+# Settings, Updates, on the desktop: a crash told at the next start
+# (CrashReport, desktopparity).
+msgid "Send crash reports"
+msgstr "Absturzberichte senden"
+
+msgid "When Brickworks crashes, the next start sends the error and the app's last lines to the people who make it: never a model, a name or what you typed, and your home folder and user name are taken out first."
+msgstr "Wenn Brickworks abstürzt, sendet der nächste Start den Fehler und die letzten Zeilen der App an die Leute, die sie machen: nie ein Modell, einen Namen oder was du getippt hast, und dein Home-Ordner und Benutzername werden vorher entfernt."

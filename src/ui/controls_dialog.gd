@@ -1164,6 +1164,8 @@ var updates_choice: OptionButton
 var _updates_said: Label
 var check_updates: Button
 var whats_new: Button
+## Settings, Updates, Send crash reports (CrashReport), on the desktop.
+var crash_reports: CheckButton
 ## What each of Updater.MODES means, in a line under the choice.
 const UPDATES_MEAN: Dictionary = {
 	"auto": "A new version downloads by itself and goes in as Brickworks quits.",
@@ -1203,6 +1205,15 @@ func _updates_page(page: VBoxContainer) -> void:
 		updates_choice.item_selected.connect(func(index: int) -> void:
 			Updater.choose(Updater.MODES[index])
 			_say_updates()
+			changed.emit())
+		# The web's page tells its crashes as they happen; the desktop app
+		# tells its own at the next start (CrashReport).
+		crash_reports = _switch(page, "Send crash reports",
+			"When Brickworks crashes, the next start sends the error and the app's last lines to the "
+			+ "people who make it: never a model, a name or what you typed, and your home folder and "
+			+ "user name are taken out first.", bool(ShellPrefs.value("crash_reports")))
+		crash_reports.toggled.connect(func(on: bool) -> void:
+			ShellPrefs.put("crash_reports", on)
 			changed.emit())
 	# A flow, so on a phone's sheet at Interface size 150% the two wrap
 	# rather than hold Settings past the window (phonelook2).
@@ -1504,6 +1515,8 @@ func open() -> void:
 		language_choice.select(Language.codes().find(Language.current()))
 	if updates_choice != null:
 		updates_choice.select(Updater.MODES.find(Updater.mode()))
+	if crash_reports != null:
+		crash_reports.set_pressed_no_signal(bool(ShellPrefs.value("crash_reports")))
 	_show_face("settings")
 	_show_designer()
 	_fill()
@@ -1569,6 +1582,8 @@ func controls_by_name() -> Dictionary:
 		named["updates"] = updates_choice
 	if check_updates != null:
 		named["check_updates"] = check_updates
+	if crash_reports != null:
+		named["crash_reports"] = crash_reports
 	# Each section's row, to show it as a person does: settings_section_look.
 	for id: String in _section_rows:
 		named["settings_section_" + id] = _section_rows[id]

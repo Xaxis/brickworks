@@ -60,7 +60,8 @@ func _run() -> void:
 	# The share panel's Open, on a model with a link.
 	var share: SharePanel = _main.get("_share_panel")
 	share.call("_show_link", SHARED)
-	var open: Button = share.get("_open_link")
+	# A LinkButton since 3adb484c2, a BaseButton as a Button is.
+	var open: BaseButton = share.get("_open_link")
 	_press(open)
 	_check_opened("the share panel's Open", [SharedModels.link_for(SHARED)])
 
@@ -93,9 +94,9 @@ func _run() -> void:
 	_finish()
 
 
-func _press(button: Button) -> void:
+func _press(button: BaseButton) -> void:
 	Outside.opened.clear()
-	if _check("%s can be pressed" % button.text, not button.disabled):
+	if _check("%s can be pressed" % str(button.get("text")), not button.disabled):
 		button.pressed.emit()
 
 
