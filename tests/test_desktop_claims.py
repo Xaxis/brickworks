@@ -162,3 +162,9 @@ def test_the_built_site_keeps_one_states_words(tmp_path: Path) -> None:
     for page in list(out.glob("*.html")) + list(out.glob("[a-z][a-z]/*.html")):
         assert "data-desktop=" not in page.read_text(encoding="utf-8"), page
     assert "{{desktop" not in "".join(p.read_text(encoding="utf-8") for p in (out / "docs").rglob("*.html"))
+    # And what the build writes itself (the changelogs' "on the web now"
+    # line, the docs) says no more than the list does.
+    built_pages = sorted(out.glob("*.html")) + sorted((out / "docs").rglob("*.html"))
+    problems = [f"{p.relative_to(out)}: {claim}" for p in built_pages
+                for claim in wrong(said_html(p.read_text(encoding="utf-8")), offered.offered())]
+    assert problems == [], "\n".join(problems)

@@ -2856,7 +2856,7 @@
   "December": "diciembre",
   "{day} {month} {year}": "{day} de {month} de {year}",
   "On the web now": "Ya en la web",
-  "In the app at {app} now; the desktop app is coming soon.": "Ya en la aplicación, en {app}; la aplicación de escritorio llega pronto.",
+  "In the app at {app} now.": "Ya en la aplicación, en {app}.",
   "On GitHub": "En GitHub",
   "Collections cannot be searched just yet: here are all of them.": "Todavía no se pueden buscar colecciones: aquí están todas.",
   "Builds · Real models built from the Brickworks gallery": "Construcciones · Modelos reales construidos a partir de la galería de Brickworks",
