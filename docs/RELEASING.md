@@ -254,7 +254,13 @@ tools/release/runner_check.sh 0.2.0 LAID OUT
 #    latest, it is offered to no installed copy, and a Linux person gets it
 #    from the download page. The page offers a system a file only when
 #    web/releases.json's "offered" names it, which publish writes: the
-#    systems of the release it publishes. Write the release's four lines in
+#    systems of the release it publishes. Every other page's words for the
+#    desktop app (home, Plans, Compare, the FAQ, the 404, the docs, in each
+#    language) follow the same list when tools/site.py builds the site
+#    (tools/offered.py), so this one commit moves them all; a state no page
+#    has words for yet (macOS and Windows offered) stops the build until
+#    each has its <span data-desktop="..."> or {{desktop ...}}, and
+#    tests/test_desktop_claims.py with it. Write the release's four lines in
 #    web/download.html's <ul data-highlights="0.2.0"> (their words in
 #    web/_lang/<code>.json, tools/site_lang.py). Publishing also pushes the
 #    tag v0.2.0 to origin, on the commit that was built: the tag in the
