@@ -603,7 +603,14 @@ that offers each system its own build. The cycle and its cadence are
   a check (`Outside.held`, or `BRICKWORKS_CHECK=1`, which release.py's
   `clean_env` sets for every smoke) unless it asked
   (`BRICKWORKS_CRASH_CHECK=1`, sent as a test to `BRICKWORKS_API`'s
-  stand-in); nothing with Settings, Updates, Send crash reports off.
+  stand-in); nothing with Settings, Updates, Send crash reports off. The
+  report's lines are each said once (`said_once`): an engine error with its
+  `at:` line is one, said again is left out (desktopwalk's 40 lines were one
+  popup's disconnect errors). The person is told in one bell line
+  (`CrashReport.tell`, Notices `crash_told`, from `Main._tell_crash`):
+  "Brickworks closed unexpectedly last time", with what the report holds and
+  Settings at Updates; with reports off, the line alone. desktopwalk's start
+  after a forced stop said nothing (12-15).
 
   ```sh
   tools/probe.sh crash_report_probe
@@ -613,8 +620,10 @@ that offers each system its own build. The cycle and its cadence are
   stack and 40 lines hold none of ada-lovelace, Ada Lovelace, the email, the
   token or the quoted name; a run gone with no crash line is told as
   stopped without quitting (while starting or not), unless another boot or
-  session; one POST reaches the stand-in, a second send in the start sends
-  nothing; off and a check send nothing; it ends `ALL OK`. On a package:
+  session; an engine error said 24 times is said once; one POST reaches the
+  stand-in, a second send in the start sends nothing; the bell has one
+  `crash_told` line with Settings; off sends nothing and still tells the line
+  alone; a check sends and says nothing; it ends `ALL OK`. On a package:
   start it in a clean HOME with BRICKWORKS_API at a stand-in, `kill -SEGV`
   it, start it again: the stand-in hears one report, "Brickworks stopped
   without quitting", its lines from the log, with no home path or user name
@@ -630,7 +639,26 @@ that offers each system its own build. The cycle and its cadence are
   opens in the browser (`AppLink.page`). A file's file:// address is its
   path (`TabSession.file_of`). The site's side: a page the desktop app
   opens in the browser carries `?app=desktop` (`Outside.marked`, a person's
-  run only, so a probe's `Outside.opened` is as before); web/notice.js,
+  run only, so a probe's `Outside.opened` is as before), and only where a
+  brickworks: link reaches the app (`DesktopEntry.answers_links`: `xdg-mime
+  query default x-scheme-handler/brickworks` names `dev.brickworks.app.desktop`;
+  never on macOS or Windows, whose packages register no links yet):
+  desktopwalk's .tar.xz marked the browser with nothing to answer, and its
+  Open the studio dead-ended on "Opening in the desktop app…" (12-15). The
+  AppImage and the .tar.xz add themselves to the menu (`DesktopEntry`,
+  src/boot/desktop_entry.gd): the package carries share/applications, the
+  icons and the MIME types (`release.desktop_files`, the .tar.xz beside the
+  program, the AppImage inside), and `--install-desktop` (run by
+  `BrickworksLoop` with no studio; `--headless` keeps the window away) copies
+  them into ~/.local/share with `Exec="<the AppImage or the program>" %u`,
+  then runs update-mime-database and update-desktop-database;
+  `--remove-desktop` takes them out. A person's first start of either offers
+  it once in the bell (`Main._offer_menu`, "Add Brickworks to your apps
+  menu?", Add it; `user://desktop_entry_offered` keeps it offered).
+  `release.py smoke` of an AppImage or .tar.xz runs `menu_linux`: the entry,
+  valid, Exec the program, its icon and types, xdg-mime naming it for the
+  links and .ldr, a model opened by `gio launch` of the entry under Xvfb, and
+  `--remove-desktop` leaving nothing. web/notice.js,
   which every page but an embed's card asks for, then loads
   web/desktop-links.js (never web/theme.js: an embed's card runs it whole,
   tests/test_embed_script_budget.py), which keeps it as `brickworks.desktop`,
@@ -646,7 +674,13 @@ that offers each system its own build. The cycle and its cadence are
 
   Proves it when: every spelling of a link names the same page, each page
   its arguments, --out/--model/--mcp/--script/--ask are never taken, other
-  sites are no link, and it ends `ALL OK`. On a package: the entry
+  sites are no link, a page stays unmarked with no handler of the links and
+  the handler is the app's entry only when xdg-mime names it, and it ends
+  `ALL OK`. On a package, `tools/release.py smoke FILE.AppImage` or
+  `FILE.tar.xz` prints `--install-desktop adds it to the menu, starting ...`,
+  `...x-scheme-handler/brickworks opens in dev.brickworks.app.desktop`,
+  `...and started from it, opens car one.ldr: N parts` and `--remove-desktop
+  takes it out of the menu again`. On a package: the entry
   registered in a clean XDG_DATA_HOME, `xdg-mime query default
   x-scheme-handler/brickworks` names it and `gio open` of a link starts the
   app, whose log says `opened by a link: --view=ID`.
@@ -658,8 +692,18 @@ that offers each system its own build. The cycle and its cadence are
   tools/probe.sh account_elsewhere_probe
   ```
 
+  The age question is the person's, shared by every window: a window that
+  answers it says so in the kept session (`age_answered`, its user id;
+  `Account._say_age_answered`, carried by `_keep`), and a window still
+  asking it sees that at its next look and asks `/api/account` once again
+  (`_age_answered_elsewhere`), closing the question when the deployment says
+  it is answered. desktopwalk's second window had asked in the same second
+  as the first's sign-in and put the question up again (12-15).
+
   Proves it when: the window is signed in as the other window's account
-  within 4 s, one whose file holds no session stays signed out, `ALL OK`.
+  within 4 s, one whose file holds no session stays signed out; window 1's
+  answer (to a stand-in on 16901) closes window 2's question within 3 s after
+  one `GET /api/account`, and no request follows; `ALL OK`.
 - `viewer's Open in Brickworks` (desktop, `--view=ID`): `Main._open_copy`
   starts the app again with `--new-session --copy=ID` (and `--v=N` for an
   older version) through `TabSession.open_another`, then the viewer quits;
@@ -1125,7 +1169,12 @@ python3 tools/minitest.py tests/test_updates.py
 Proves it when: the probe prints 46 `ok` lines and ends `the desktop app
 checks, refuses what it must, downloads, and hands over the restart with the
 model kept` (among them: the two release keys each load under their own id;
-Check for updates refuses a bad signature and `0.0.1, which is older`; in
+Check for updates refuses a bad signature, and of a signed older 0.0.1 says
+only `You're up to date` (the refusal is the log's, desktopwalk 12-15); `a
+feed of 0.19.0 with systems.linux 0.20.1 offers a Linux copy 0.20.1, a Mac's
+0.19.0` (tests/test_release.py publishes such a feed for Linux); Settings,
+Updates' `Send crash reports says under it what it sends` (a FieldHelp line,
+not only its tooltip); in
 Automatic a download is refused for a wrong SHA-256, a short size and
 `refused an address off GitHub and brickworks.diy: https://example.com/...`;
 `a redirect to any other host is refused, however like an allowed one it

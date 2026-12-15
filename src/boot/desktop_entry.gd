@@ -1,0 +1,253 @@
+## The app in a Linux desktop's menu, for a copy no package put there: the
+## AppImage (the download page's main button) and the unpacked .tar.xz.
+##
+## desktopwalk (12-15) ran 0.20.0's AppImage four times in a clean home: no
+## menu entry, no file types, no brickworks: link handler, while the
+## release's notes promised that a link opens in the installed app. The
+## .tar.xz carried a brickworks.desktop whose Exec named a program on no
+## PATH and an icon nobody installed, so it could not launch.
+##
+## Each package carries the entry, its icons and the MIME types under
+## share/ (tools/release.py desktop_files): the AppImage inside itself, the
+## .tar.xz beside the program. [method install] copies them into the
+## person's own ~/.local/share, the entry's Exec rewritten to this copy (the
+## AppImage file itself, whose mount is gone once it quits, or the program
+## where it was unpacked), and brings the desktop's databases up to date.
+## The app offers it once, in the bell, at a person's first start
+## ([method offer_wanted]); `--install-desktop` does it from a terminal and
+## `--remove-desktop` takes it away again. The .deb's entry is dpkg's.
+##
+## [method answers_links]: whether a brickworks: link reaches the app at
+## all, which Outside.marked asks before it marks a browser ?app=desktop
+## (that browser's studio links then go to the app, web/desktop-links.js):
+## a browser marked where nothing answered said "Opening in the desktop
+## app..." and opened nothing.
+class_name DesktopEntry
+extends RefCounted
+
+## The package's name for the app: the entry, the icon and the MIME types
+## (tools/release.py APP_ID).
+const APP_ID := "dev.brickworks.app"
+const LINK_TYPE := "x-scheme-handler/brickworks"
+const FLAG := "--install-desktop"
+const REMOVE_FLAG := "--remove-desktop"
+## Kept in the app's data once the bell has offered it: offered once.
+const OFFERED := "user://desktop_entry_offered"
+
+## What [method answers_links] found this run: -1 not asked yet.
+static var _answers: int = -1
+## A probe's own home for the files ("" for the person's).
+static var data_home_for_probe: String = ""
+
+
+## "appimage", "tar.xz", "deb", or "" (another system, the web, a build run
+## from source).
+static func kind(exe: String = OS.get_executable_path(), image: String = OS.get_environment("APPIMAGE")) -> String:
+	if OS.has_feature("web") or not OS.get_name() in ["Linux", "FreeBSD"]:
+		return ""
+	if not image.is_empty():
+		return "appimage"
+	if exe.get_base_dir().ends_with("/usr/lib/brickworks"):
+		return "deb"
+	return "tar.xz"
+
+
+## Where this copy's package keeps share/applications, icons/ and mime/: in
+## the AppImage, usr/share beside usr/bin; in the .tar.xz, share/ beside the
+## program. "" when there is none.
+static func package_share(exe: String = OS.get_executable_path(), image: String = OS.get_environment("APPIMAGE")) -> String:
+	var how: String = kind(exe, image)
+	var share: String = ""
+	if how == "appimage":
+		share = exe.get_base_dir().get_base_dir().path_join("share")
+	elif how == "tar.xz":
+		share = exe.get_base_dir().path_join("share")
+	return share if not share.is_empty() and FileAccess.file_exists(_entry_in(share)) else ""
+
+
+static func _entry_in(share: String) -> String:
+	return share.path_join("applications").path_join(APP_ID + ".desktop")
+
+
+## The person's own share folder: $XDG_DATA_HOME, else ~/.local/share.
+static func data_home() -> String:
+	if not data_home_for_probe.is_empty():
+		return data_home_for_probe
+	var home: String = OS.get_environment("XDG_DATA_HOME")
+	return home if not home.is_empty() else OS.get_environment("HOME").path_join(".local/share")
+
+
+## What the entry starts: the AppImage file, or this program.
+static func command() -> String:
+	var image: String = OS.get_environment("APPIMAGE")
+	return image if not image.is_empty() else OS.get_executable_path()
+
+
+## [param path] as one argument of an entry's Exec: in double quotes, with
+## ", `, $ and \ escaped, then every \ doubled again as a string value's,
+## and % doubled as the field codes' own (the Desktop Entry spec, Exec key).
+## A folder with a space in it ("My apps") is one argument.
+static func exec_quoted(path: String) -> String:
+	var quoted: String = ""
+	for character: String in path:
+		quoted += ("\\" + character) if character in ["\"", "`", "$", "\\"] else character
+	return "\"" + quoted.replace("\\", "\\\\").replace("%", "%%") + "\""
+
+
+## The package's entry made this copy's: its Exec this copy, given a file
+## or a link (%u), and no TryExec (it named the .deb's program).
+static func entry_for(packaged: String, path: String) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	for line: String in packaged.split("\n"):
+		if line.begins_with("Exec="):
+			line = "Exec=%s %%u" % exec_quoted(path)
+		elif line.begins_with("TryExec="):
+			continue
+		lines.append(line)
+	return "\n".join(lines)
+
+
+## The entry in the person's menu, or "".
+static func installed_entry() -> String:
+	var path: String = _entry_in(data_home())
+	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+
+
+## Whether the person's menu has this copy (its Exec names it).
+static func installed() -> bool:
+	return installed_entry().contains("Exec=%s %%u" % exec_quoted(command()))
+
+
+## This copy put in the person's menu, with its file types and the
+## brickworks: links: "" when done, else why not, in a person's words.
+## [param from]: a package's share folder in place of this copy's (a probe's).
+static func install(from: String = "") -> String:
+	var share: String = from if not from.is_empty() else package_share()
+	if share.is_empty():
+		return "Only the AppImage and the .tar.xz add themselves to the menu; the .deb is in it already"
+	var home: String = data_home()
+	var written: Array[String] = []
+	var entry: String = _entry_in(home)
+	DirAccess.make_dir_recursive_absolute(entry.get_base_dir())
+	var file: FileAccess = FileAccess.open(entry, FileAccess.WRITE)
+	if file == null:
+		return "Couldn't write %s" % entry
+	file.store_string(entry_for(FileAccess.get_file_as_string(_entry_in(share)), command()))
+	file.close()
+	written.append(entry)
+	for relative: String in _carried_in(share):
+		var target: String = home.path_join(relative)
+		DirAccess.make_dir_recursive_absolute(target.get_base_dir())
+		if DirAccess.copy_absolute(share.path_join(relative), target) == OK:
+			written.append(target)
+	_databases(home)
+	_answers = -1
+	print("%s: added Brickworks to the menu, %d files in %s" % [FLAG, written.size(), home])
+	return ""
+
+
+## The entry and what came with it taken out of the person's menu.
+static func remove() -> String:
+	var home: String = data_home()
+	var paths: PackedStringArray = PackedStringArray([_entry_in(home)])
+	for relative: String in _carried_in(home):
+		paths.append(home.path_join(relative))
+	var gone: int = 0
+	for path: String in paths:
+		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) == OK:
+			gone += 1
+	_databases(home)
+	_answers = -1
+	print("%s: took %d files out of %s" % [REMOVE_FLAG, gone, home])
+	return ""
+
+
+## The icons and MIME types of the app's under [param share], each as its
+## path under it.
+static func _carried_in(share: String) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	var mime: String = "mime/packages/%s.xml" % APP_ID
+	if FileAccess.file_exists(share.path_join(mime)):
+		found.append(mime)
+	var theme: String = share.path_join("icons/hicolor")
+	if DirAccess.dir_exists_absolute(theme):
+		for size: String in DirAccess.get_directories_at(theme):
+			for extension: String in ["png", "svg"]:
+				var icon: String = "icons/hicolor/%s/apps/%s.%s" % [size, APP_ID, extension]
+				if FileAccess.file_exists(share.path_join(icon)):
+					found.append(icon)
+	return found
+
+
+## The desktop told: the MIME database (the model files' types), the
+## entries' cache (which app opens a type, and the links), each where the
+## system has the tool.
+static func _databases(home: String) -> void:
+	for pair: Array in [["update-mime-database", home.path_join("mime")],
+			["update-desktop-database", home.path_join("applications")]]:
+		if DirAccess.dir_exists_absolute(str(pair[1])) and not _found(str(pair[0])).is_empty():
+			OS.execute(_found(str(pair[0])), [str(pair[1])])
+
+
+## [param program] on PATH, or "".
+static func _found(program: String) -> String:
+	for folder: String in OS.get_environment("PATH").split(":", false):
+		if FileAccess.file_exists(folder.path_join(program)):
+			return folder.path_join(program)
+	return ""
+
+
+## Whether a brickworks: link reaches the app: on Linux, the desktop names
+## the app's entry as the handler of the links (the .deb's, or the one
+## [method install] added); asked once a run. Nothing on macOS or Windows
+## registers the links yet, so there it is never.
+static func answers_links() -> bool:
+	if _answers < 0:
+		_answers = 1 if handler(_query_handler()) else 0
+	return _answers == 1
+
+
+## Whether xdg-mime's answer [param said] names the app's entry.
+static func handler(said: String) -> bool:
+	return said.strip_edges() == APP_ID + ".desktop"
+
+
+static func _query_handler() -> String:
+	if OS.has_feature("web") or not OS.get_name() in ["Linux", "FreeBSD"]:
+		return ""
+	var program: String = _found("xdg-mime")
+	if program.is_empty():
+		return ""
+	var output: Array = []
+	OS.execute(program, ["query", "default", LINK_TYPE], output)
+	return str(output[0]) if not output.is_empty() else ""
+
+
+## Whether to offer it in the bell at this start: a person's AppImage or
+## .tar.xz run (never a check's), whose package carries the entry, not in
+## the menu yet, and not offered before.
+static func offer_wanted() -> bool:
+	return OS.has_feature("template") and not Outside.held() and not package_share().is_empty() \
+		and not installed() and not FileAccess.file_exists(OFFERED)
+
+
+## The offer made: never again.
+static func offered() -> void:
+	var file: FileAccess = FileAccess.open(OFFERED, FileAccess.WRITE)
+	if file != null:
+		file.store_string(Time.get_datetime_string_from_system(true) + "\n")
+		file.close()
+
+
+## `--install-desktop` or `--remove-desktop` from a terminal (BrickworksLoop):
+## done, said, and the exit 0, or why not and 1.
+static func run(arguments: PackedStringArray) -> int:
+	var why: String = remove() if arguments.has(REMOVE_FLAG) else install()
+	if not why.is_empty():
+		printerr("Brickworks: " + why)
+		return 1
+	return 0
+
+
+static func asked(arguments: PackedStringArray) -> bool:
+	return arguments.has(FLAG) or arguments.has(REMOVE_FLAG)

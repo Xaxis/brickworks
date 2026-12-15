@@ -5643,6 +5643,15 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   again notes its buttons' places (`sort_children`), or the notice was never
   noted and the press went to neither (ipadtap). Headless the window's input never reaches the layer: each press
   is given to `routed_press` (or `_input`) as the window gives it.
+- `simple click probe` (`src/dev/simple_click_probe.gd`; headless, `tools/probe.sh
+  simple_click_probe`): Simple's line says click to a mouse and tap to a finger
+  (`SimpleLayer.fingers`: a phone's layout or a screen that takes touch).
+  desktopwalk (12-15) built with a mouse on Linux and was told "Tap the model to
+  put one there". On a desktop's layout nothing chosen, a part selected and a
+  part held never say Tap (`Click the model to put one there`, `Drag it to move
+  it · click a colour to paint it`); with a phone's layout the same states say
+  `Tap where it goes` and `... tap a colour ...`. More like this's line says
+  `Click one to swap it in` to a mouse too.
 - `ipadtap probe` (`src/dev/ipadtap_probe.gd`; windowed,
   `PROBE_SIZE=1180x820 tools/probe.sh ipadtap_probe -- --tablet`, an iPad on
   its side as the suite runs it; `820x1180 -- --tablet` upright and `390x844`

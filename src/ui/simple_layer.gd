@@ -3902,7 +3902,7 @@ func copy_selected() -> int:
 	if copied > 0:
 		counts["copied"] += 1
 		if builder.is_carrying():
-			_say(atr("Tap where the copy goes"))
+			_say(atr("Tap where the copy goes") if fingers() else atr("Click where the copy goes"))
 		else:
 			var put: Array = builder.selection.keys()
 			_pick(put)
@@ -4016,6 +4016,14 @@ func _double_tapped(at: Vector2) -> void:
 # -- words -----------------------------------------------------------------------------
 
 
+## Whether the words say tap, a finger's, or click, a mouse's: a phone, or
+## a screen that takes touch (as the first build's _touch says it). Simple
+## on a desktop told a mouse "Tap the model to put one there" (desktopwalk,
+## 12-15).
+static func fingers() -> bool:
+	return Phone.on() or DisplayServer.is_touchscreen_available()
+
+
 ## What a finger does here, or what was just said ([method _say]): the
 ## line's words before it keeps to facts ([method line]).
 func hint() -> String:
@@ -4037,22 +4045,24 @@ func hint() -> String:
 	if guided != null and guided.first_build != null and guided.first_build.guiding():
 		return ""
 	var builder: Builder = DocumentManager.active_doc(app).builder
-	var finger: bool = Phone.on()
+	var finger: bool = fingers()
 	if _moving:
 		return _first("Let go to put it down · over the bin to delete it")
 	if _tray_dragging or (_ghost_drag and _travel > p(SLOP)):
 		return _first("Let go to put it down")
 	if builder != null and builder.is_carrying():
-		return _first("Tap where the copy goes")
+		return _first("Tap where the copy goes" if finger else "Click where the copy goes")
 	if ghost_waits():
-		return _first("Tap it to put it down · drag it to move it")
+		return _first("Tap it to put it down · drag it to move it" if finger
+			else "Click it to put it down · drag it to move it")
 	if not _held().is_empty():
-		return _first("Tap where it goes") if finger else _first("Tap the model to put one there")
+		return _first("Tap where it goes") if finger else _first("Click the model to put one there")
 	# A picture being laid or a design at work: how far it has got.
 	if _start != null and _start.busy() and not _start.said.is_empty():
 		return _start.said
 	if not acts_on().is_empty():
-		return _first("Drag it to move it · tap a colour to paint it")
+		return _first("Drag it to move it · tap a colour to paint it" if finger
+			else "Drag it to move it · click a colour to paint it")
 	return _first("Drag a brick onto the model · two fingers turn the view") if finger \
 		else _first("Drag a brick onto the model · drag the view to turn it")
 
@@ -5048,7 +5058,8 @@ func _aim_again(builder: Builder) -> void:
 		_aimed_on = _model_now()
 		# Said, or the tap meant for it only showed it again and nothing went
 		# down with nothing said (appwalk3 F5, wall 2 at 820).
-		_say_why(atr("The model changed under it: tap where it goes again"))
+		_say_why(atr("The model changed under it: tap where it goes again") if fingers()
+			else atr("The model changed under it: click where it goes again"))
 	elif not Phone.on() and _touches.is_empty() and (builder.is_carrying() or not _held().is_empty()):
 		_aim(get_viewport().get_mouse_position())
 
