@@ -1,10 +1,15 @@
 #!/bin/bash
 # desktop.sh: the desktop app for Linux, macOS and Windows from one commit, in one command.
 #
-#   tools/release/desktop.sh VERSION [--ref=REF] [--sign] [--plan]
+#   tools/release/desktop.sh VERSION [--ref=REF] [--notes=FILE] [--sign] [--plan]
 #       Builds REF (default origin/main) as VERSION in a worktree of its own,
 #       .claude/worktrees/desk-VERSION, with that commit's own tools:
-#       - the version commit, when REF is not already VERSION (local, never pushed);
+#       - the version commit, when REF is not already VERSION (local, never pushed),
+#         its section opening with --notes' paragraph: the words a person reads
+#         first in the release's notes, the update feed and the download page.
+#         [Unreleased] is the web's changelog, where they would show before the
+#         release is out. A release whose section opens on a heading is refused
+#         before anything is built (0.20.0's first opened on "### Added");
 #       - the three exports at once, each platform a heavy job of its own
 #         (release.py build --parallel): AppImage, .deb and tar.xz; a universal
 #         disk image to drag to Applications, ad-hoc signed; the NSIS per-user
@@ -79,7 +84,7 @@ have() { [ -n "${!1:-}" ] || grep -Eq "^(export )?$1=." "$REPO/.env" 2>/dev/null
 
 usage() { sed -n '2,/^set -u/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d' | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
-KIND='' VERSION='' REF='' SIGN='' PLAN='' RESUME=''
+KIND='' VERSION='' REF='' SIGN='' PLAN='' RESUME='' NOTES=''
 # The steps a resume may run again: what checks a build, never the build.
 CHECKS=" sums latest releases readback-macos readback-windows smoke-tar.xz smoke-AppImage smoke-deb update-chain best-reference "
 case "${1:-}" in
@@ -137,6 +142,7 @@ shift
 for arg in "$@"; do
   case "$arg" in
     --ref=*) REF=${arg#--ref=} ;;
+    --notes=*) NOTES=$(realpath -e "${arg#--notes=}") && [ -s "$NOTES" ] || die "--notes: no paragraph in ${arg#--notes=}" ;;
     --sign) SIGN=1 ;;
     --plan) PLAN=1 ;;
     --resume) RESUME=failed ;;
@@ -146,6 +152,7 @@ for arg in "$@"; do
 done
 [ "$KIND" = nightly ] && [ -n "$SIGN" ] && die "a nightly is never signed: it never ships"
 [ "$KIND" = nightly ] && [ -n "$RESUME" ] && die "a nightly is never resumed: the next night builds again"
+[ -n "$NOTES" ] && [ -n "$RESUME" ] && die "--notes goes into a build's version commit; a resume builds nothing"
 [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "$VERSION is not X.Y.Z (numbers only: a Mac bundle's version and Windows' four parts take nothing else)"
 
 if [ -n "$SIGN" ]; then
@@ -197,7 +204,8 @@ if [ -n "$RESUME" ]; then
   say "  resumed: ${RESUME//,/, } run again in ${WT#"$REPO"/} with its own tools, nothing built;"
   say "  their lines in dist/$VERSION/summary.txt replaced and the verdict written again"
 else
-  say "  1. the worktree .claude/worktrees/$NAME at $SHORT, and the version commit there if $SHORT is not $VERSION already"
+  say "  1. the worktree .claude/worktrees/$NAME at $SHORT, and the version commit there if $SHORT is not $VERSION already${NOTES:+, its section opening with ${NOTES#"$REPO"/}}"
+  [ "$KIND" = release ] && say "     refused before any build if $VERSION's section opens on a heading, not a paragraph a person reads first"
   say "  2. release.py build --parallel: staged once, then linux, mac and windows each a heavy job of its own"
   say "     beside it: the worktree imported and the editor's Best of the car, the picture the package's is held to"
   say "  3. SHA256SUMS checked; latest.json signed and checked; releases.json; all beside the packages, uploaded nowhere"
@@ -281,11 +289,21 @@ update_chain() {
 }
 
 if [ -z "$RESUME" ] && [ "$(cat VERSION)" != "$VERSION" ]; then
-  step version-set python3 tools/release.py version --set "$VERSION" || die "release.py version --set $VERSION failed ($LOGS/version-set.log)"
+  step version-set python3 tools/release.py version --set "$VERSION" ${NOTES:+--notes="$NOTES"} || die "release.py version --set $VERSION failed ($LOGS/version-set.log)"
   author=$(bash tools/release/author.sh) || die "no commit author (tools/release/author.sh)"
   git -c user.name=Xaxis -c "user.email=$author" commit -q -m "Desktop $VERSION of $SHORT: the version a build needs, on a local branch that is never pushed" \
     -- VERSION project.godot CHANGELOG.md || die "the version commit failed"
   VERSION_COMMIT=$(git rev-parse --short=9 HEAD)
+fi
+# A release's words for a person, before anything is built: its section's
+# opening paragraph, which its notes, the feed and the download page read
+# first. Refused, the worktree this run made goes, so the next run can start.
+if [ -z "$RESUME" ] && [ "$KIND" = release ]; then
+  unmade() { cd "$REPO" && git worktree remove --force "$WT" && git branch -D -q "$NAME"; }
+  [ -n "$NOTES" ] && [ -z "$VERSION_COMMIT" ] && { unmade; die "--notes: $SHORT is $VERSION already, its section as it was written"; }
+  if ! python3 tools/release.py version --opening "$VERSION" > "$LOGS/opening.log" 2>&1; then
+    said=$(cat "$LOGS/opening.log"); unmade; die "${said#*FAIL  }"
+  fi
 fi
 
 # -- the editor's Best, beside the build ----------------------------------------

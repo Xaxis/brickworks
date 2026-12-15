@@ -3,6 +3,10 @@
 
     tools/release.py version                 do VERSION, project.godot and CHANGELOG.md agree?
     tools/release.py version --set 0.2.0     bump all three; [Unreleased] becomes 0.2.0's section
+          --notes=FILE                       ...opening with FILE's paragraph, a person's words
+    tools/release.py version --opening [0.2.0]   that section's opening paragraph; 1 if it opens
+                                             on a heading (its notes, feed and page would say
+                                             "### Added")
     tools/release.py notes [0.1.0]           that version's changelog section
     tools/release.py build [linux mac windows]   export and package into dist/<version>/
           --assets=DIR                       the mesh cache to ship (default assets/generated)
@@ -82,6 +86,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import time
 import urllib.request
 import zipfile
@@ -385,7 +390,20 @@ def check_version() -> list[str]:
     return problems
 
 
-def set_version(new: str, today: str) -> None:
+def opening(version: str) -> str:
+    """A section's opening paragraph, which the release's notes, the feed's
+    notes and the download page's summary all read first; "" when the
+    section opens on a heading or a list (0.20.0's opened on 693 lines of
+    Added)."""
+    _, body = section(version)
+    first = body.split("\n\n", 1)[0].strip()
+    return "" if not first or first.startswith(("#", "- ")) else first.replace("\n", " ")
+
+
+def set_version(new: str, today: str, notes: str = "") -> None:
+    """[notes]: the section's opening paragraph, put first under its heading
+    (desktop.sh --notes): a release's words for a person are written for it,
+    and [Unreleased] is the web's, where they would be read before it is out."""
     if not SEMVER.match(new):
         raise Failed("%r is not X.Y.Z" % new)
     log = (ROOT / "CHANGELOG.md").read_text()
@@ -396,7 +414,11 @@ def set_version(new: str, today: str) -> None:
         raise Failed("CHANGELOG.md has no ## [Unreleased] heading to move")
     # What was under Unreleased is now under the release, and Unreleased
     # starts empty again.
-    log = log[:head.end()] + "\n\n## [%s] - %s" % (new, today) + log[head.end():]
+    paragraph = " ".join(notes.split())
+    if paragraph.startswith(("#", "- ")):
+        raise Failed("--notes: an opening paragraph, not a heading or a list")
+    log = (log[:head.end()] + "\n\n## [%s] - %s" % (new, today)
+           + ("\n\n" + "\n".join(textwrap.wrap(paragraph, 76)) if paragraph else "") + log[head.end():])
     project = (ROOT / "project.godot").read_text()
     if not project_version(project):
         raise Failed("project.godot has no config/version line")
@@ -4107,7 +4129,7 @@ def option(args: list[str], name: str, default: str = "") -> str:
 ## What each command takes. Anything else is refused rather than ignored:
 ## an ignored "--drfat" is a public release.
 TAKES: dict[str, tuple[str, ...]] = {
-    "version": ("--set",),
+    "version": ("--set", "--notes=", "--opening"),
     "notes": (),
     "build": ("--assets=", "--parallel"),
     "build-part": ("--assets=",),
@@ -4133,9 +4155,21 @@ def main(argv: list[str]) -> int:
                 for known in TAKES[command]):
             raise Failed("%s does not take %s: see tools/release.py --help" % (command, arg))
     if command == "version":
+        if "--opening" in args:
+            named = [arg for arg in args if not arg.startswith("-")]
+            version = named[0] if named else version_file()
+            words = opening(version)
+            if not words:
+                say("  FAIL  %s's section opens on a heading: its release notes, update feed and download "
+                    "page would say \"%s\". Build it with desktop.sh --notes=FILE, a paragraph a person "
+                    "would read first" % (version, section(version)[1].split("\n", 1)[0].strip()))
+                return 1
+            print(words)
+            return 0
         new = option(args, "set") or (args[args.index("--set") + 1] if "--set" in args else "")
         if new:
-            set_version(new, dt.date.today().isoformat())
+            notes = option(args, "notes")
+            set_version(new, dt.date.today().isoformat(), Path(notes).read_text(encoding="utf-8") if notes else "")
             return 0
         problems = check_version()
         for problem in problems:

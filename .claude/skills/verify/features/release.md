@@ -126,7 +126,10 @@ that offers each system its own build. The cycle and its cadence are
   written again; refused for a failed build, a nightly, or nothing to run;
   tests/test_release.py drives it on a made-up worktree) builds one commit (default origin/main) in
   `.claude/worktrees/desk-VERSION` with that commit's own tools: the version
-  commit on the local branch `desk-VERSION` when needed (never pushed);
+  commit on the local branch `desk-VERSION` when needed (never pushed), its
+  section opening with `--notes=FILE`'s paragraph; a release whose section
+  opens on a heading refused before any build (`release.py version
+  --opening`, tests/test_release.py), the worktree it made removed;
   `release.py build --parallel` (`build_parallel`: `build-part stage`, then
   `build-part linux|mac|windows` each under `heavy` at once, each exporting
   from its own `platform_stage` copy with `assets/generated` and

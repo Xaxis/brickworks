@@ -112,6 +112,40 @@ def test_setting_a_version_moves_unreleased_into_a_dated_section():
     assert problems == []
 
 
+def test_a_release_opens_on_a_paragraph_a_person_reads_first():
+    # 0.20.0's section first opened on "### Added": its notes, its feed and
+    # the download page's summary would have said that. desktop.sh --notes
+    # writes the paragraph into the version commit, not into [Unreleased],
+    # which the web's changelog shows before the release is out.
+    def bare():
+        release.set_version("0.2.0", "2026-10-17")
+        return release.opening("0.2.0"), release.opening("0.1.0"), release.main(["version", "--opening", "0.2.0"])
+
+    assert _in(_copy_of_the_three(), bare) == ("", "The first one.", 1)
+
+    def with_notes():
+        # As desktop.sh hands it over: release.py version --set 0.2.0 --notes=FILE.
+        notes = release.ROOT / "notes.txt"
+        notes.write_text("Five weeks of the studio,\n  on the desktop again.\n")
+        assert release.main(["version", "--set", "0.2.0", "--notes=%s" % notes]) == 0
+        _, body = release.section("0.2.0")
+        return release.opening("0.2.0"), body, release.check_version(), release.changelog_sections()[0][2]
+
+    words, body, problems, unreleased = _in(_copy_of_the_three(), with_notes)
+    assert words == "Five weeks of the studio, on the desktop again."
+    assert body.startswith("Five weeks") and "### Fixed\n- A thing that was broken." in body
+    assert problems == [] and unreleased == ""
+
+    def a_heading():
+        try:
+            release.set_version("0.2.0", "2026-10-17", "### Added")
+        except release.Failed as failure:
+            return str(failure)
+        return ""
+
+    assert "not a heading" in _in(_copy_of_the_three(), a_heading)
+
+
 def test_a_released_version_cannot_be_set_again():
     def again():
         try:

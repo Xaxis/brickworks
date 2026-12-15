@@ -80,13 +80,18 @@ machine with the part library (`assets/generated/`, which
 `tools/doctor.sh` checks). It uploads, publishes, tags and links nothing.
 
 ```sh
-# 1. The release's words first: under [Unreleased] in CHANGELOG.md, one plain
-#    paragraph on what the release means to a person, then Added / Changed /
-#    Fixed. They land on main like any change.
+# 1. The release's words first: one plain paragraph on what the release
+#    means to a person, which its notes, the update feed and the download
+#    page read first, then Added / Changed / Fixed under [Unreleased]. The
+#    paragraph goes under [Unreleased] only when it is true on the web today:
+#    /changelog shows that section as "On the web now". Otherwise it is a
+#    file handed to desktop.sh --notes=FILE, which writes it into the version
+#    commit (0.20.0's "on the desktop again, for Linux first" would have shown
+#    on /changelog before the release was out).
 
 # 2. Build it, check it and run it, from what main holds, as 0.2.0:
 tools/release/desktop.sh 0.2.0 --plan      # what it will do, doing nothing
-tools/release/desktop.sh 0.2.0             # [--ref=REF] [--sign]
+tools/release/desktop.sh 0.2.0             # [--ref=REF] [--notes=FILE] [--sign]
 #    Ends `READY desk-0.2.0 in N min` and exits 0, or `NOT READY` naming
 #    the steps that failed. Everything is in the worktree it made,
 #    .claude/worktrees/desk-0.2.0: dist/0.2.0/ with the packages,
@@ -106,8 +111,11 @@ What `desktop.sh` does, in that worktree, with that commit's own tools:
 - **The version.** When the commit is not 0.2.0 already, `release.py version
   --set 0.2.0` moves [Unreleased] into a dated 0.2.0 section and it commits
   VERSION, project.godot and CHANGELOG.md on the local branch `desk-0.2.0`,
-  never pushed. `release.py version` then refuses a disagreement or a
-  section that writes the mark wrong (MARK_FAULTS).
+  never pushed; with `--notes=FILE` the section opens with that paragraph.
+  `release.py version` then refuses a disagreement or a section that writes
+  the mark wrong (MARK_FAULTS), and `release.py version --opening` a release
+  whose section opens on a heading: refused before anything is built, the
+  worktree it made removed again.
 - **The build, all three at once.** `release.py build --parallel` stages the
   commit once (git archive, the meshes the catalogue names, an import), then
   runs Linux, macOS and Windows each as a `heavy` job of its own, so the
