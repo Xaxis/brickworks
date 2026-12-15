@@ -5,8 +5,8 @@
 <meta charset="utf-8">
 <script defer src="/ov/s.js" data-api="https://overlook.technology/e" data-site="ws_3frcuzvdsh" data-exclude="/m/**,/u/**,/c/**,/oauth/**,/admin"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Brickworks für den Desktop, demnächst</title>
-<meta name="description" content="Die Brickworks Desktop-App für Linux, macOS und Windows kommt bald. Bis dahin läuft derselbe Baukasten in jedem Browser, kostenlos und ohne Installation.">
+<title>Brickworks für den Desktop: zuerst Linux, dann macOS und Windows</title>
+<meta name="description" content="Brickworks für den Desktop, kostenlos, mit allen Teilen auf der Festplatte, sodass es offline baut: zuerst Linux, dann macOS und Windows, sobald sie signiert sind. Bis dahin läuft derselbe Editor in jedem Browser.">
 <link rel="canonical" href="https://brickworks.diy/de/download">
 <link rel="alternate" hreflang="en" href="https://brickworks.diy/download">
 <link rel="alternate" hreflang="de" href="https://brickworks.diy/de/download">
@@ -17,16 +17,16 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brickworks">
-<meta property="og:title" content="Brickworks für den Desktop, demnächst">
-<meta property="og:description" content="Bald für Linux, macOS und Windows. Bis dahin läuft Brickworks in jedem Browser, kostenlos und ohne Installation.">
+<meta property="og:title" content="Brickworks für den Desktop: zuerst Linux, dann macOS und Windows">
+<meta property="og:description" content="Brickworks für den Desktop, kostenlos, mit allen Teilen auf der Festplatte, sodass es offline baut: zuerst Linux, dann macOS und Windows, sobald sie signiert sind. Bis dahin läuft derselbe Editor in jedem Browser.">
 <meta property="og:url" content="https://brickworks.diy/de/download">
 <meta property="og:image" content="https://brickworks.diy/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Das Brickworks-Zeichen, ein Würfel mit abgeschnittener Ecke, und die Worte: ein vollständiges CAD für LEGO® Modelle, neben einem Rendering einer grauen Steinburg aus Steinen.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Brickworks für den Desktop, demnächst">
-<meta name="twitter:description" content="Bald für Linux, macOS und Windows. Bis dahin läuft Brickworks in jedem Browser, kostenlos und ohne Installation.">
+<meta name="twitter:title" content="Brickworks für den Desktop: zuerst Linux, dann macOS und Windows">
+<meta name="twitter:description" content="Brickworks für den Desktop, kostenlos, mit allen Teilen auf der Festplatte, sodass es offline baut: zuerst Linux, dann macOS und Windows, sobald sie signiert sind. Bis dahin läuft derselbe Editor in jedem Browser.">
 <meta name="twitter:image" content="https://brickworks.diy/share.png">
 <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
@@ -36,17 +36,30 @@
 <meta name="apple-mobile-web-app-title" content="Brickworks">
 <link rel="stylesheet" href="/site.css">
 <style>
-/* What the desktop app is and when, then a picture of the builder: side
-   by side on a laptop, one under the other on a phone. Only layout here;
-   every control is site.css's. */
-.get > .wrap { display: grid; gap: var(--s-6); align-items: center; padding: var(--page-top) 0 var(--section); }
+/* The download, or where the studio is, and how to start it, then a picture
+   of what it is: side by side on a laptop, one under the other on a phone.
+   Only layout here; every control is site.css's. */
+.get > .wrap { display: grid; gap: var(--s-6); align-items: start; padding: var(--page-top) 0 var(--section); }
 @media (width >= 900px) { .get > .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-7); } }
 .get .shot { border-radius: var(--r-4); }
 .get .eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
-.soon .note { margin: var(--s-3) 0 0; }
-.soon .actions { margin-top: var(--s-5); }
+.offer .note { margin: var(--s-3) 0 0; }
+.offer .note a { color: var(--ink-soft); }
+.offer .actions { margin-top: var(--s-5); }
+.more { margin-top: var(--s-5); }
+.more b { color: var(--ink); font-weight: 620; }
+.more .note { margin: 0; }
+.more .file { overflow-wrap: anywhere; }
+.copy-row { display: flex; gap: var(--s-2); align-items: flex-start; margin: 6px 0 10px; }
+.copy-row .cmd { flex: 1; min-width: 0; margin: 0; }
+.copy-row button { flex: none; }
+.news { padding: 0 0 var(--section); }
+.news .card { max-width: 720px; }
+.news ul { margin: 0 0 var(--s-3); padding-left: 20px; color: var(--ink-soft); }
+.news li { margin: 0 0 6px; }
+.news .note a { color: var(--ink-soft); }
 </style>
-<script defer src="/de/words.js?v=5690c8bc7e"></script>
+<script defer src="/de/words.js?v=72db634294"></script>
 <script src="/follow.js" type="module"></script>
 </head>
 <body>
@@ -102,15 +115,48 @@
 <main id="main">
 	<section class="get halo" aria-labelledby="get-h">
 		<div class="wrap">
-		<div class="soon">
-			<p class="eyebrow">Windows, macOS und Linux <span class="pill new">Demnächst</span></p>
-			<h1 id="get-h">Die Desktop-App kommt bald</h1>
-			<p class="lede">Brickworks auf deinem Computer, mit allen Teilen auf der Festplatte, sodass es offline baut, ist noch nicht für alle bereit. Bis dahin läuft derselbe Baukasten in deinem Browser, ohne Installation.</p>
+		<div class="offer">
+			<p class="eyebrow"><span data-desktop="none">Windows, macOS und Linux <span class="pill new">Demnächst</span></span><span data-desktop="linux" hidden>Linux jetzt <span class="pill">macOS und Windows bald</span></span></p>
+			<h1 id="get-h">Brickworks für den Desktop</h1>
+			<p class="lede" data-pitch="offered" hidden>Derselbe Editor wie das Studio in deinem Browser, mit allen Teilen auf der Festplatte, sodass er offline baut.</p>
+			<p class="lede" data-pitch="signing">Für macOS und Windows kommt es bald, signiert, damit dein Computer es ohne Warnung öffnet. Bis dahin läuft derselbe Editor in deinem Browser, ohne etwas zu installieren.</p>
+			<p class="lede" data-pitch="soon" hidden>Die Desktop-App ist unterwegs. Bis dahin läuft derselbe Editor in deinem Browser, ohne etwas zu installieren.</p>
+			<p class="lede" data-pitch="mobile" hidden>Die Desktop-App ist für einen Computer. Öffne hier das Studio: Es ist derselbe Editor, ohne etwas zu installieren.</p>
+			<p class="lede" data-pitch="other" hidden>Für diesen Computer gibt es noch keine Desktop-Version. Das Studio in deinem Browser ist derselbe Editor, ohne etwas zu installieren.</p>
 			<div class="actions">
-				<a class="cta big" id="open-app" href="/app?lang=de">Studio öffnen <span class="arrow" aria-hidden="true">→</span></a>
+				<a class="cta big" id="web-app" href="/app?lang=de">Studio öffnen <span class="arrow" aria-hidden="true">→</span></a>
+				<a class="cta big" id="offer-button" href="/app?lang=de" hidden>Download</a>
 			</div>
-			<p class="note">Kostenlos, auf Computer, Tablet oder Smartphone. Deine Modelle werden in deinem Konto aufbewahrt, also öffnet die Desktop-App sie auch.</p>
-			<p class="note">Hast du die Desktop-App schon? Sie hält sich selbst auf dem neuesten Stand: <b>Hilfe › Nach Updates suchen…</b></p>
+			<p class="note" id="offer-meta" hidden></p>
+			<p class="note" id="others" hidden></p>
+			<p class="note">Kostenlos. Deine Modelle liegen in deinem Konto, sodass das Studio und die Desktop-App dieselben öffnen.</p>
+			<p class="note" data-fed="yes">Hast du die Desktop-App schon? Sie hält sich selbst auf dem neuesten Stand: <b>Hilfe › Nach Updates suchen…</b></p>
+			<p class="note" data-fed="no" hidden>Hast du eine frühere Version? Sie erfährt nichts von dieser: Lade diese über sie, indem du das AppImage ersetzt oder das .deb darüber installierst.</p>
+
+			<div class="more" id="more" hidden>
+				<details class="qa" id="steps">
+					<summary id="steps-line">Erster Start</summary>
+					<div data-steps="linux">
+						<p>Öffne in deinem Dateimanager die <b>Eigenschaften</b> des AppImage und erlaube, es als Programm auszuführen. Dann doppelklicke darauf. Oder in einem Terminal:</p>
+						<div class="copy-row"><code class="cmd" data-cmd="linux-appimage">chmod +x Brickworks-*.AppImage &amp;&amp; ./Brickworks-*.AppImage</code><button type="button" class="cta ghost small" data-copy>Kopieren</button></div>
+						<p data-has="deb">Unter Debian oder Ubuntu legt das <a id="linux-deb" href="#">.deb</a>-Paket Brickworks in dein Menü und öffnet Modelle darin. Entfernen kannst du es mit <code>sudo apt remove brickworks</code>.</p>
+						<div class="copy-row" data-has="deb"><code class="cmd" data-cmd="linux-deb">cd ~/Downloads &amp;&amp; sudo apt install ./Brickworks-*-linux-amd64.deb</code><button type="button" class="cta ghost small" data-copy>Kopieren</button></div>
+						<p data-has="tar.xz">Startet es nicht? Deinem System fehlt vielleicht FUSE. Lade stattdessen das <a id="linux-tar" href="#">.tar.xz</a> herunter und starte es dort, wo es entpackt wird:</p>
+						<div class="copy-row" data-has="tar.xz"><code class="cmd" data-cmd="linux-tar">tar -xf Brickworks-*.tar.xz &amp;&amp; ./Brickworks-*/brickworks.x86_64</code><button type="button" class="cta ghost small" data-copy>Kopieren</button></div>
+						<p>Zum Deinstallieren lösche das AppImage oder den Ordner. Deine Modelle und Einstellungen bleiben.</p>
+						<p class="note" data-need="linux"></p>
+					</div>
+				</details>
+				<details class="qa" id="verify">
+					<summary>Alle Dateien und Prüfsummen</summary>
+					<div>
+						<p id="verify-how"></p>
+						<div id="sums"></div>
+						<p class="note">Die SHA-256-Prüfsumme jeder Datei steht in SHA256SUMS in <a id="release-link" href="#">der Version auf GitHub</a>.</p>
+					</div>
+				</details>
+			</div>
+			<noscript><p class="state">Diese Seite wählt deinen Download mit etwas JavaScript aus. Ohne JavaScript <a href="/app?lang=de">öffne das Studio</a>.</p></noscript>
 		</div>
 
 		<figure class="shot">
@@ -120,6 +166,23 @@
 				width="2400" height="1350" fetchpriority="high" decoding="async"
 				alt="Das Brickworks-Studio mit einem geöffneten kleinen modularen Eckladen aus 797 Teilen, eines seiner Fenster ausgewählt: oben die Menüs, der Tab des Modells und die Suche; darunter die Werkzeugleiste; links der Bereich Teile mit seiner Suche, Teilekacheln und Farben; rechts der Inspektor mit Farbe, Position und Drehung des Fensters; und in der Mitte der Laden, das Fenster gelb umrandet.">
 		</figure>
+		</div>
+	</section>
+
+	<section class="wrap news" id="notes" aria-labelledby="notes-h" hidden>
+		<div class="card">
+		<h2 id="notes-h">Was ist neu</h2>
+		<!-- A release's few lines, written for this page when it is published
+		     (docs/RELEASING.md, step 6). A release without them here shows the
+		     first sentences of its summary instead. -->
+		<ul data-highlights="0.20.0" hidden>
+			<li>Beginne ein Modell mit einem Bild oder ein paar Worten, in Einfach.</li>
+			<li>Mach deine eigene Version eines Sets.</li>
+			<li>Zieh eine Modelldatei auf das Fenster, um sie zu öffnen.</li>
+			<li>Dein Dateimanager zeigt ein Bild jedes Modells.</li>
+		</ul>
+		<ul id="notes-list" hidden></ul>
+		<p class="note"><span id="notes-date"></span><a id="notes-link" href="/de/changelog">Alle Änderungen</a></p>
 		</div>
 	</section>
 </main>
@@ -195,6 +258,6 @@
 		</div>
 	</div>
 </footer>
-
+<script src="/download.js" defer></script>
 </body>
 </html>

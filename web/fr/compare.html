@@ -52,7 +52,7 @@
 .sources { margin: 0; font-size: var(--t-tiny); color: var(--ink-faint); max-width: 90ch; }
 .sources a { color: var(--ink-soft); }
 </style>
-<script defer src="/fr/words.js?v=4af963c707"></script>
+<script defer src="/fr/words.js?v=6825c259d3"></script>
 <script src="/follow.js" type="module"></script>
 </head>
 <body>
@@ -134,7 +134,7 @@
 				</figure>
 				<div>
 					<h2>Dans un navigateur, rien à installer</h2>
-					<p>Ouvrez brickworks.diy/app sur n’importe quel ordinateur, ou sur une tablette ou un téléphone, avec une disposition pensée pour le doigt. Chaque onglet est un projet à part, et vos modèles vous suivent sur chaque appareil où vous vous connectez. Une application de bureau arrive bientôt.</p>
+					<p>Ouvrez brickworks.diy/app sur n’importe quel ordinateur, ou sur une tablette ou un téléphone, avec une disposition pensée pour le doigt. Chaque onglet est un projet à part, et vos modèles vous suivent sur chaque appareil où vous vous connectez. <span data-desktop="none">Une application de bureau arrive bientôt.</span><span data-desktop="linux" hidden>L’application de bureau est disponible pour Linux, et macOS et Windows suivront une fois signés.</span></p>
 					<p class="them">Studio est une application de bureau pour Windows et Mac.</p>
 				</div>
 			</li>
@@ -252,7 +252,7 @@
 						<!-- Sharing. Ours: /gallery, docs-site/model-pages.md, docs-site/gallery.md. Studio: [st-gal] 5705436653847 (like, comment, download, buy the parts). -->
 						<tr><th scope="row">Partage</th><td><a href="/fr/gallery">Une galerie</a> avec des remix qui montrent ce qu’ils ont changé, des commentaires, des intégrations et la marque « Testé »</td><td>Une galerie : mentions j’aime, commentaires, téléchargements, et les pièces à acheter</td><td>Une bibliothèque publique, intégrations</td><td>—</td><td>—</td></tr>
 						<!-- Accessibility. Ours: docs-site/accessibility.md#keyboard and #screen-reader (in a browser a screen reader cannot reach the studio; the desktop app, not offered, names every control); studiogap row 34. Studio: [st-shortcuts] 5706320095255. -->
-						<tr><th scope="row">Accessibilité</th><td><a href="/fr/docs/accessibility">Le clavier seul</a> ; un lecteur d’écran seulement dans l’application de bureau, bientôt disponible</td><td>Touches personnalisables</td><td>—</td><td>Tenons et arêtes à contraste élevé</td><td>—</td></tr>
+						<tr><th scope="row">Accessibilité</th><td><a href="/fr/docs/accessibility">Le clavier seul</a> ; <span data-desktop="none">un lecteur d’écran seulement dans l’application de bureau, bientôt disponible</span><span data-desktop="linux" hidden>un lecteur d’écran seulement dans l’application de bureau, disponible pour Linux</span></td><td>Touches personnalisables</td><td>—</td><td>Tenons et arêtes à contraste élevé</td><td>—</td></tr>
 						<!-- AI design. Ours: docs-site/ai.md, web/faq.html#claude; studiogap row 35. Studio: [st-sculpt] 6508264220183 (rule-based). -->
 						<tr><th scope="row">Conception par IA</th><td>Facultatif : <a href="/fr/docs/ai">votre propre IA conçoit et modifie</a> ; désactivée tant que vous ne l’activez pas</td><td>— (Sculpture repose sur des règles)</td><td>—</td><td>—</td><td>—</td></tr>
 					</tbody>
@@ -265,7 +265,7 @@
 			<div class="section-head"><div><h2 class="title" id="lead-h">Là où les autres gardent l’avantage</h2><p>Au 6 décembre 2026.</p></div></div>
 			<div class="prose">
 				<!-- Desktop: web/download.html says coming soon and links no installer (owner paused downloads 2026-11-07); studiogap row 1. Studio: [st-intro]. -->
-				<p><b>Une application de bureau.</b> Studio s’installe sur Windows et Mac. Brickworks ne propose aujourd’hui que le studio dans votre navigateur : <a href="/fr/download">son application de bureau</a> arrive bientôt.</p>
+				<p><b>Une application de bureau.</b> Studio s’installe sur Windows et Mac. <span data-desktop="none">Brickworks ne propose aujourd’hui que le studio dans votre navigateur : <a href="/fr/download">son application de bureau</a> arrive bientôt.</span><span data-desktop="linux" hidden><a href="/fr/download">L’application de bureau de Brickworks</a> est disponible pour Linux, et macOS et Windows suivront une fois signés.</span></p>
 				<!-- Prices: ours with the builder's own BrickLink API keys only (Settings › Shops, docs-site/collection.md#prices; buyparts, rel-m432), the wanted list in one press for anyone (docs-site/exports.md#shop-lists). Studio, BrickLink's own app, prices with nothing to set up: [st-price], [st-wl]. -->
 				<p><b>Prix.</b> Studio est l’application de BrickLink : elle affiche les prix de BrickLink sans rien à configurer. Brickworks met aussi un modèle sur une liste de souhaits BrickLink en un clic, mais n’estime ses pièces qu’avec vos propres clés BrickLink.</p>
 				<!-- .io back to Studio: the writer (src/ui/exports.gd:190) is untried in Studio and its fix line parked (studiogap rows 28 and 4a.3). -->

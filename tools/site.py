@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_site  # noqa: E402  the documentation, /docs
+import offered  # noqa: E402  every page's words for the systems the desktop app is offered for
 import site_shell  # noqa: E402  the footer's years, as of this build
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "web"))
@@ -140,7 +141,7 @@ def render(found: list[dict], releases: dict, say=english, code: str = "en") -> 
         parts.append('<div class="release-head">')
         if unreleased:
             parts.append(f'<h2 id="{anchor}-h">{html.escape(say("On the web now"))}</h2>')
-            where = html.escape(say("In the app at {app} now; the desktop app is coming soon.")).replace(
+            where = html.escape(say("In the app at {app} now.")).replace(
                 "{app}", f'<a href="{app}">brickworks.diy/app</a>')
             parts.append(f'<p class="when">{where}</p>')
         else:
@@ -302,6 +303,9 @@ def module_graph() -> dict[str, list[str]]:
 def build(out: Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "changelog.json").write_text(whats_new(), encoding="utf-8")
+    # Every page's words for the desktop app, for what web/releases.json
+    # offers (tools/offered.py): one list moves them all.
+    now = offered.state()
     count = 1
     for item in sorted(WEB.rglob("*")):
         rel = item.relative_to(WEB)
@@ -323,6 +327,10 @@ def build(out: Path) -> int:
             page = item.read_bytes().decode("utf-8")
             if 'class="foot-years"' in page:
                 page = site_shell.dated(page)
+            # The words for the systems web/releases.json offers (tools/offered.py),
+            # then the page's styles and scripts without their comments (speed6).
+            if 'class="foot-years"' in page or "data-desktop=" in page:
+                page = offered.html_for(page, now, rel.as_posix())
             target.write_bytes(strip_comments.strip_page_styles(page).encode("utf-8"))
         elif strip_comments.strippable(rel.as_posix()):
             target.write_bytes(strip_comments.strip_file(rel.as_posix(), item.read_bytes().decode("utf-8")).encode("utf-8"))

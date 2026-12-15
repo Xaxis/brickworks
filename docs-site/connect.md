@@ -84,7 +84,7 @@ lib:designing with any provider on the person's key
 
 ### A model on your own computer {#own-computer}
 
-Ollama, LM Studio or vLLM on your computer answers the web app if it allows brickworks.diy (for Ollama, `OLLAMA_ORIGINS`), and the browser asks you first. A server elsewhere that is not in the list needs the desktop app, coming soon.
+Ollama, LM Studio or vLLM on your computer answers the web app if it allows brickworks.diy (for Ollama, `OLLAMA_ORIGINS`), and the browser asks you first. A server elsewhere that is not in the list needs the desktop app ({{desktop none: coming soon ;; linux: out for Linux; macOS and Windows once signed}}).
 
 ### Where your key is kept {#key-custody}
 
@@ -94,7 +94,7 @@ Settings says this beside the key, for where you are, and a key pasted in the as
 |---|---|
 | In a browser | In this browser's storage for brickworks.diy, scrambled but not secret: anyone using this browser could recover it, so untick **Remember** on a shared computer. |
 | For this visit only | Nowhere on the device; gone when the tab closes. |
-| The desktop app, coming soon | In the computer's keyring (GNOME Keyring or KWallet, the login Keychain, Windows Credential Manager), locked with your login; where none answers, in a file encrypted to that computer. |
+| The desktop app ({{desktop none: coming soon ;; linux: Linux now}}) | In the computer's keyring (GNOME Keyring or KWallet, the login Keychain, Windows Credential Manager), locked with your login; where none answers, in a file encrypted to that computer. |
 
 > [!NOTE]
 > The site's security policy lets the page reach only the providers listed and your own computer, and runs no script but Brickworks' own, so a key has nowhere else to go.

@@ -4039,6 +4039,7 @@
       "reach": "python3 tools/site.py /tmp/site",
       "area": "web",
       "tests": [
+        "tests/test_desktop_claims.py",
         "tests/test_pagecache.py",
         "tests/test_site_lang.py",
         "tests/test_site_shots.py",
@@ -9531,6 +9532,7 @@
         "tests/test_console2.py",
         "tests/test_console3.py",
         "tests/test_deploy_reads.py",
+        "tests/test_desktop_claims.py",
         "tests/test_docs_shots.py",
         "tests/test_feedback.py",
         "tests/test_gates_never_ran.py",
@@ -9938,6 +9940,7 @@
         "tests/test_boot_mark.py",
         "tests/test_coming_soon.py",
         "tests/test_console2.py",
+        "tests/test_desktop_claims.py",
         "tests/test_docs_shots.py",
         "tests/test_feedback.py",
         "tests/test_gates_never_ran.py",

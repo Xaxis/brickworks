@@ -32,8 +32,9 @@
 //   settings  Dark chosen, a checkbox ticked (Space) and said;
 //   sign-in   signed out: Sign in's dialog, an address and Enter, the code's
 //             field focused; Escape gives the focus back to Sign in;
-//   download  the desktop app is coming soon (2026-11-07): Open Brickworks
-//             reached, and Enter opens the app.
+//   download  Linux now, macOS and Windows soon (2026-12-13): the page's one
+//             primary button (Open the studio, or Download for Linux where
+//             Linux is offered) reached, and Enter opens what it names.
 //
 // Every stop on the way is judged: the focus shown (an outline or a ring of
 // its own, on it or on the card it stands for), on the screen, not under
@@ -573,13 +574,20 @@ const JOURNEYS = {
   async download(browser, theme) {
     const { context, page } = await visit(browser, "/download", { theme, signedIn: false });
     const label = `download ${theme}`;
-    if (await tabTo(page, label, "#open-app")) {
+    // The page's one primary button: the studio, or Download for Linux where
+    // /releases.json offers Linux to this (Linux) browser (2026-12-13).
+    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+    const offered = await page.evaluate(() => !document.getElementById("offer-button")?.hidden);
+    const target = offered ? "#offer-button" : "#web-app";
+    if (await tabTo(page, label, target)) {
       const button = await page.evaluate(focusNow);
-      // The app itself is not what is judged: its address asked is enough.
-      await page.route(/\/app(?:\?|$)/, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>app</title>" }));
-      const went = page.waitForRequest((r) => new URL(r.url()).pathname === "/app", { timeout: 10000 }).then(() => true, () => false);
+      // What it opens is not what is judged: its address asked is enough.
+      const want = offered ? await page.$eval(target, (a) => a.href) : "";
+      await page.route(offered ? want : /\/app(?:\?|$)/, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>it</title>" }));
+      const went = page.waitForRequest((r) => (offered ? r.url() === want : new URL(r.url()).pathname === "/app"), { timeout: 10000 })
+        .then(() => true, () => false);
       await page.keyboard.press("Enter");
-      check(await went, `${label}: Enter on ${button.said} opens the app`);
+      check(await went, `${label}: Enter on ${button.said} opens ${offered ? "the AppImage" : "the app"}`);
     }
     await context.close();
   },
