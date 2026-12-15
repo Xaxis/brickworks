@@ -1619,7 +1619,7 @@ func saved_to_file(path: String, name: String) -> void:
 	_program_kept = world.program
 	named_unsaved = false
 	example = false
-	saved.emit(name)
+	_say_saved(name, not has_own_file())
 
 
 ## The last file [method save_file] wrote that is not the title's own: the
