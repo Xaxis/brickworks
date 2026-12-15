@@ -1,9 +1,9 @@
 ---
-ai: Two plans. Free, for personal and educational use: the web app (and the desktop app, coming soon), AI never limited, and up to 25 models kept with the account. Pro, coming soon at $8 a month or $80 a year: any number of models kept with the account, and a licence for commercial use (brickworks.diy/terms#commercial-use). Nothing takes money yet.
+ai: Two plans. Free, for personal and educational use: the web app (and the desktop app, {{desktop none: coming soon ;; linux: out for Linux}}), AI never limited, and up to 25 models kept with the account. Pro, coming soon at $8 a month or $80 a year: any number of models kept with the account, and a licence for commercial use (brickworks.diy/terms#commercial-use). Nothing takes money yet.
 rules:
   - AI is never limited on any plan: people bring their own, so Brickworks never counts it or bills for it.
   - Accounts made before 29 October 2026 keep Pro, free, with no end date.
-  - The desktop app is coming soon, and free like the web app; until it is out, Brickworks runs at brickworks.diy/app. Selling what you make (instructions, kits, renders, builds made to order) comes with Pro, under its licence at /terms#commercial-use.
+  - {{desktop none: The desktop app is coming soon, and free like the web app; until it is out, Brickworks runs at brickworks.diy/app. ;; linux: The desktop app is out for Linux, free like the web app; macOS and Windows follow once signed, and until then Brickworks runs at brickworks.diy/app there.}} Selling what you make (instructions, kits, renders, builds made to order) comes with Pro, under its licence at /terms#commercial-use.
   - Saving to the device and exporting are never limited, and models are never deleted or locked.
 title: Plans and billing
 nav: Plans and billing
@@ -26,7 +26,7 @@ lib:a plan's limit on models kept with the account
 
 The whole of Brickworks, for personal and educational use:
 
-- the web app, in any browser, with nothing to install, and **the desktop app** for Windows, macOS and Linux, coming soon, free too;
+- the web app, in any browser, with nothing to install, and **the desktop app** {{desktop none: for Windows, macOS and Linux, coming soon, ;; linux: for Linux, and for macOS and Windows once signed,}} free too;
 - **AI without a limit**: you bring your own, so nothing is counted;
 - up to **25 models kept with your account**, and saving to your device and exporting without a limit;
 - the whole LDraw parts library, and its official models of real sets;

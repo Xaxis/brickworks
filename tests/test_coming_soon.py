@@ -5,8 +5,10 @@ something of that sort, since we can't properly support it yet." Every page
 of the site, in each language, and every script it loads offers no
 installer, no release of the releases repository and no /releases.json
 (tools/web/coming_soon_check.mjs, here without its browser), and the app
-tells nobody on the web to go and get the desktop app without saying it is
-coming soon. The desktop app already installed keeps updating itself
+tells nobody on the web to go and get the desktop app without naming the
+download page. Since 2026-12-13 /download offers what web/releases.json's
+"offered" names (Linux first), and every page's words follow the same list
+(tests/test_desktop_claims.py). The desktop app already installed keeps updating itself
 (src/net/updates.gd and its feed are not the site's, and are left out).
 """
 
@@ -107,7 +109,11 @@ def test_the_download_page_may_offer_linux_alone(tmp_path: Path) -> None:
     assert said.count("FAIL  ") == 3, said
 
 
-def test_the_app_tells_nobody_to_get_the_desktop_app_without_saying_it_is_coming_soon() -> None:
+def test_the_app_sends_whoever_it_tells_of_the_desktop_app_to_the_download_page() -> None:
+    # The web app's words are fixed when it is exported, so it cannot say
+    # which systems web/releases.json offers (tools/offered.py, the site's
+    # pages): "coming soon" there would outlive Linux's release. It names the
+    # download page, which says, for the list as it is.
     sends = []
     for path in sorted((ROOT / "src").rglob("*.gd")):
         where = path.relative_to(ROOT).as_posix()
@@ -116,5 +122,6 @@ def test_the_app_tells_nobody_to_get_the_desktop_app_without_saying_it_is_coming
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if line.lstrip().startswith("#"):
                 continue
-            sends += [(where, n, m.group(1)) for m in SENDS.finditer(line) if "coming soon" not in m.group(1)]
+            sends += [(where, n, m.group(1)) for m in SENDS.finditer(line)
+                      if "coming soon" in m.group(1) or "brickworks.diy/download" not in m.group(1)]
     assert not sends, sends

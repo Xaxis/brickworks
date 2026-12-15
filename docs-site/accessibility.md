@@ -1,5 +1,5 @@
 ---
-ai: Using Brickworks with the keyboard alone, What's This? (Shift+F1), Search commands and parts (Ctrl+K), the keys sheet's search, a bigger interface (85 to 150%) and reduced motion; a screen reader in the desktop app (coming soon); and how the website and these docs meet the same needs.
+ai: Using Brickworks with the keyboard alone, What's This? (Shift+F1), Search commands and parts (Ctrl+K), the keys sheet's search, a bigger interface (85 to 150%) and reduced motion; a screen reader in the desktop app ({{desktop none: coming soon ;; linux: out for Linux, and for macOS and Windows once signed}}); and how the website and these docs meet the same needs.
 rules:
   - In a browser the app draws its own controls, which a screen reader cannot reach; its keys all work.
 title: Accessibility
@@ -43,7 +43,7 @@ ui:what's this
 
 ## Screen readers {#screen-reader}
 
-In a browser, the app draws its own controls, and a screen reader cannot reach them; the keys above all work. The desktop app, coming soon, names every control for a screen reader, in your language.
+In a browser, the app draws its own controls, and a screen reader cannot reach them; the keys above all work. The desktop app ({{desktop none: coming soon ;; linux: out for Linux; macOS and Windows once signed}}) names every control for a screen reader, in your language.
 
 ## On the website {#website}
 

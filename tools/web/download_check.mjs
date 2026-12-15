@@ -62,6 +62,7 @@
 // offered the Linux build and the check would have been checking nothing.
 import { launch, allPictures } from "./browser.mjs";
 import { createServer } from "node:http";
+import { execFileSync } from "node:child_process";
 import { readFile, mkdir } from "node:fs/promises";
 import { resolve, join, extname } from "node:path";
 import { TYPES } from "./static_server.mjs";
@@ -93,6 +94,11 @@ const SYSTEMS = [
 ];
 let server = null;
 let target = args.url;
+// The list each scenario serves; a page is served as tools/site.py builds it
+// for that list (tools/offered.py: every page's words for what is offered).
+let builtFor = "none";
+const ORDER = ["linux", "macos", "windows"];
+const stateOf = (manifest) => ORDER.filter((s) => (manifest?.offered || []).includes(s)).join(",") || "none";
 // A protected preview lets this check in with the bypass; production ignores
 // it. And without Vercel's preview toolbar, whose script the site's security
 // policy rightly refuses: it is injected for a browser that does not say it is
@@ -173,7 +179,10 @@ if (!target) {
     const clean = path === "/" ? "index.html" : extname(path) ? path.slice(1) : `${path.slice(1)}.html`;
     const file = join(root, clean);
     try {
-      const body = await readFile(file);
+      let body = await readFile(file);
+      if (extname(file) === ".html" && body.includes("data-desktop=")) {
+        body = execFileSync("python3", ["tools/offered.py", `--state=${builtFor}`], { input: body });
+      }
       response.writeHead(200, { "Content-Type": TYPES[extname(file)] || "application/octet-stream",
         "Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
         "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp",
@@ -203,6 +212,7 @@ const look = (page) => page.evaluate(() => {
   const ctas = [...main.querySelectorAll("a.cta, button.cta")].filter(shown);
   return {
     heading: main.querySelector("h1")?.textContent.replace(/\s+/g, " ").trim() || "",
+    eyebrow: main.querySelector(".eyebrow")?.innerText.replace(/\s+/g, " ").trim() || "",
     primary: ctas.filter((e) => !e.classList.contains("ghost"))
       .map((e) => ({ text: e.textContent.replace(/[→\s]+/g, " ").trim(), href: e.getAttribute("href") })),
     buttons: ctas.map((e) => e.textContent.replace(/\s+/g, " ").trim()),
@@ -244,6 +254,7 @@ const OTHERS = /\.(?:dmg|msi|exe|pkg)(?:$|[?#])|-(?:macos|windows)-[\w.-]*\.(?:z
 
 for (const [scenario, manifest] of scenarios) {
   const offered = new Set(manifest ? manifest.offered || [] : []);
+  builtFor = stateOf(manifest);
   const latest = manifest && (manifest.releases || []).find((r) => r.version === manifest.latest);
   const appImage = latest && (latest.files || []).find((f) => f.os === "linux" && f.kind === "AppImage");
   // As served, what the deployment offers is read off the page itself.
@@ -279,6 +290,12 @@ for (const [scenario, manifest] of scenarios) {
     const linuxOffered = manifest ? offered.has("linux") : /Download for Linux/.test(seen.buttons.join(" | "))
       || /\bLinux\b/.test(seen.text) && /\.AppImage/.test(seen.every.map((e) => e.href).join(" "));
     if (seen.heading !== "Brickworks for the desktop") fail(`the heading says "${seen.heading}"`);
+    // The page's own words, built from the same list (tools/offered.py): as
+    // served too, where the deployment's list and its pages must agree.
+    // (innerText: as drawn, in the eyebrow's capitals.)
+    if (linuxOffered !== /^Linux now/i.test(seen.eyebrow) || linuxOffered === /Coming soon/i.test(seen.eyebrow)) {
+      fail(`the eyebrow says "${seen.eyebrow}" while Linux is ${linuxOffered ? "" : "not "}offered`);
+    }
     const own = system.label === "linux" && linuxOffered;
     if (own) {
       const want = appImage ? appImage.url : "";

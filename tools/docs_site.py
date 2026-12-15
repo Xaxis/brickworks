@@ -102,6 +102,7 @@ def _tool(name: str):
 site_shell = _tool("site_shell")  # the site's one header and footer
 assistants = _tool("assistants")  # every AI app Brickworks connects to, assets/assistants.json
 docs_shots = _tool("docs_shots")  # the pictures of the app and the site, docs-site/pictures/
+offered = _tool("offered")  # the systems the desktop app is offered for, web/releases.json
 site_shots = _tool("site/site_shots")  # the site's pictures of the app, and their stamp (tools/site_shots.sh)
 site_lang = _tool("site_lang")  # the site's words in German, French and Spanish, for the docs' copies
 SHOTS = SRC / "img"  # each made by tools/docs_shots.py, served at /docs/img/
@@ -417,7 +418,10 @@ def front_matter(text: str) -> tuple[dict, str]:
 
 
 def read_page(path: Path) -> Page:
-    meta, text = front_matter(path.read_text(encoding="utf-8"))
+    # The page's words for the systems the desktop app is offered for, from
+    # web/releases.json (tools/offered.py, {{desktop ...}}).
+    words = offered.markdown_for(path.read_text(encoding="utf-8"), offered.state(), f"docs-site/{path.name}")
+    meta, text = front_matter(words)
     return Page(path.stem, meta, text)
 
 

@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_site  # noqa: E402  the documentation, /docs
+import offered  # noqa: E402  every page's words for the systems the desktop app is offered for
 import site_shell  # noqa: E402  the footer's years, as of this build
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -299,6 +300,9 @@ def module_graph() -> dict[str, list[str]]:
 def build(out: Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "changelog.json").write_text(whats_new(), encoding="utf-8")
+    # Every page's words for the desktop app, for what web/releases.json
+    # offers (tools/offered.py): one list moves them all.
+    now = offered.state()
     count = 1
     for item in sorted(WEB.rglob("*")):
         rel = item.relative_to(WEB)
@@ -313,8 +317,12 @@ def build(out: Path) -> int:
         if rel.name == "changelog.html":
             page = changelog_page(rel.parent.as_posix() if rel.parent.parts else "en")
             target.write_text(site_shell.dated(page), encoding="utf-8")
-        elif item.suffix == ".html" and b'class="foot-years"' in (data := item.read_bytes()):
-            target.write_bytes(site_shell.dated(data.decode("utf-8")).encode("utf-8"))
+        elif item.suffix == ".html" and (b'class="foot-years"' in (data := item.read_bytes())
+                                         or b"data-desktop=" in data):
+            page = data.decode("utf-8")
+            if 'class="foot-years"' in page:
+                page = site_shell.dated(page)
+            target.write_bytes(offered.html_for(page, now, rel.as_posix()).encode("utf-8"))
         else:
             shutil.copyfile(item, target)
         count += 1

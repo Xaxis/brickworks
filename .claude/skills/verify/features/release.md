@@ -443,15 +443,40 @@ that offers each system its own build. The cycle and its cadence are
   copy); a phone the "mobile" lede; Linux before any Linux release the
   "soon" one. Every other offered system a click away ("Also for:",
   `?os=`). What is new: the release's own lines (`data-highlights`). The
-  header's Menu and the footer call it "Desktop app". Other pages (the 404
-  tile, home, Plans, Compare) still say the desktop app is coming soon.
+  header's Menu and the footer call it "Desktop app". A copy installed
+  hears of a release only when it is GitHub's latest: where the release
+  offered has `"in_feed": false` (publish `--systems`), the note under the
+  buttons says to download over an earlier copy (`[data-fed="no"]`), else
+  that it keeps itself up to date (`[data-fed="yes"]`).
+- `desktop claims, one list`: every other page that speaks of the desktop
+  app (the 404 tile, home, Plans, Compare, the FAQ, the docs, and each
+  language's copy) keeps words for each state, `<span data-desktop="none">`
+  and `<span data-desktop="linux" hidden>`, `{{desktop none: … ;; linux: …}}`
+  in docs-site's Markdown; tools/site.py (and docs_site's read_page) keeps
+  the state web/releases.json's "offered" names and drops the rest
+  (tools/offered.py), and stops when a page has no words for it. So the one
+  releases.json commit moves them all. The web app, whose words are fixed
+  at export, names brickworks.diy/download instead of "coming soon".
+
+  ```sh
+  python3 tools/offered.py          # offered: none | linux (web/releases.json)
+  python3 tools/minitest.py tests/test_desktop_claims.py tests/test_coming_soon.py
+  ```
+  The test builds each state's words and fails on a clause saying the
+  desktop app is coming soon for a system offered, or out for one not (the
+  FAQ's structured answers too), a language copy missing a state, and runs
+  tools/site.py to see no `data-desktop` or `{{desktop` left in what it built.
 - `download page check`: `tools/web/download_check.mjs` serves `web/` with a
-  CSP at least as strict as the site's and loads the page as Linux, macOS,
+  CSP at least as strict as the site's, each page as tools/site.py builds
+  it for the scenario's list (`tools/offered.py --state=`), and loads the
+  page as Linux, macOS,
   Windows and an Android phone through the DevTools protocol, twice
   locally: with a made-up Linux-only 0.20.0 list (or `--manifest=FILE`) and
   with web/releases.json as committed. Offered, Linux has one primary
   button, Download for Linux, to the AppImage, Version 0.20.0, First launch
-  and All files and checksums to open, and nothing past the edge opened at
+  and All files and checksums to open, the update note the list's
+  `in_feed` asks for, the eyebrow "Linux now" (built from the same list;
+  as served too), and nothing past the edge opened at
   1280 or 390; a Mac and Windows one primary Open the studio to `/app`,
   "signed" said, Linux a click away; a phone the same. None offered, every
   one Open the studio and no file named. Anywhere: no macOS or Windows file

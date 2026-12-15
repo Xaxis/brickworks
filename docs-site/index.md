@@ -1,5 +1,5 @@
 ---
-ai: Brickworks is a CAD app for LEGO® bricks, in a browser at brickworks.diy/app; a desktop app is coming soon. People place real LDraw parts, check that a model stands, make build steps and booklets, and share to a gallery; an assistant designs in it through the MCP tools.
+ai: Brickworks is a CAD app for LEGO® bricks, in a browser at brickworks.diy/app; {{desktop none: a desktop app is coming soon. ;; linux: a desktop app is out for Linux, and for macOS and Windows once signed.}} People place real LDraw parts, check that a model stands, make build steps and booklets, and share to a gallery; an assistant designs in it through the MCP tools.
 rules:
   - Models are made of real LDraw parts in colours each was really made in.
   - AI is never limited on any plan: people bring their own AI.
@@ -14,7 +14,7 @@ scene:main
 ui:documentation
 -->
 
-Brickworks is a CAD app for LEGO® bricks. It runs at [brickworks.diy/app](/app) in any recent browser, on a computer, a tablet or a phone; a desktop app is coming soon. You place real parts from the LDraw library, check that the model stands and holds, step through how it is built, print a booklet, and share it to the [gallery](/gallery). Friends can build one model with you live, each in their own browser, from a link ([Build together](/docs/build-together)). The AI app you already use, Claude, ChatGPT or another, can design with you.
+Brickworks is a CAD app for LEGO® bricks. It runs at [brickworks.diy/app](/app) in any recent browser, on a computer, a tablet or a phone; {{desktop none: a desktop app is coming soon. ;; linux: a desktop app is out for Linux, and for macOS and Windows once signed.}} You place real parts from the LDraw library, check that the model stands and holds, step through how it is built, print a booklet, and share it to the [gallery](/gallery). Friends can build one model with you live, each in their own browser, from a link ([Build together](/docs/build-together)). The AI app you already use, Claude, ChatGPT or another, can design with you.
 
 ![The Brickworks window with a corner shop model open on its baseplate: the menus and the toolbar along the top, the parts browser down the left, and the view cube at the top right of the model.](/docs/img/index-window.webp "Brickworks in a browser, with a model open.")
 

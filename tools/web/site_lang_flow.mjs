@@ -232,7 +232,7 @@ const THEIRS_HOME = ".post.build .post-title, .post.talk .post-title, .post.talk
 const PAGES = [
   { name: "home", path: "", title: "Brickworks — a CAD for LEGO® models, in your browser",
     heading: "#hero-h", says: "Design <em>LEGO® models</em> in your browser", theirs: THEIRS_HOME },
-  { name: "download", path: "/download", title: "Brickworks for the desktop: Linux now, macOS and Windows soon",
+  { name: "download", path: "/download", title: "Brickworks for the desktop: Linux first, then macOS and Windows",
     heading: "#get-h", says: "Brickworks for the desktop" },
   { name: "plans", path: "/plans", title: "Plans · Brickworks" },
   { name: "faq", path: "/faq", title: "Questions · Brickworks", heading: "main h1", says: "Questions" },
@@ -827,7 +827,9 @@ async function onePage(browser, code, one, width) {
     check(await tab.evaluate(() => document.documentElement.lang) === code, `${where}: <html lang="${code}">`);
     const title = await tab.title();
     const words = (value) => (typeof value === "function" ? value(code) : plain(page(code, value)));
-    check(title === words(one.title), `${where}: its title says "${title}"`);
+    // Both sides through plain(): French puts a narrow no-break space before
+    // its colon, which \s reads as a space in the words but not in the title.
+    check(plain(title) === words(one.title), `${where}: its title says "${title}"`);
     if (one.heading) {
       const heading = (await tab.locator(one.heading).first().innerText()).replace(/\s+/g, " ").trim();
       check(heading === words(one.says), `${where}: its heading says "${heading}"`);

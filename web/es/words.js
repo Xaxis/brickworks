@@ -938,7 +938,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "es": {
 "In reply to {name}": "En respuesta a {name}",
 "In the app": "En la aplicación",
 "In the app and on the site": "En la aplicación y en el sitio",
-"In the app at brickworks.diy/app now; the desktop app is coming soon": "Ya en la aplicación, en brickworks.diy/app; la aplicación de escritorio llega pronto",
+"In the app at brickworks.diy/app now": "Ya en la aplicación, en brickworks.diy/app",
 "In the app at {app} now; the desktop app is coming soon.": "Ya en la aplicación, en {app}; la aplicación de escritorio llega pronto.",
 "In the gallery": "En la galería",
 "In the gallery since {when}": "En la galería desde el {when}",

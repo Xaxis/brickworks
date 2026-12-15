@@ -188,13 +188,13 @@ dialog .done .actions { margin-top: var(--s-4); }
 		<div class="tiers">
 			<article class="tier" id="free" aria-labelledby="free-h">
 				<div class="name"><h2 id="free-h">Free</h2></div>
-				<p>The whole of Brickworks, in your browser and soon on your desktop, for personal and educational use.</p>
+				<p><span data-desktop="none">The whole of Brickworks, in your browser and soon on your desktop, for personal and educational use.</span><span data-desktop="linux" hidden>The whole of Brickworks, in your browser and on a Linux desktop, for personal and educational use.</span></p>
 				<p class="price"><b>$0</b></p>
 				<a class="cta ghost" href="/app">Open the studio</a>
 				<p>What it has:</p>
 				<ul class="ticks">
 					<li>The web app, in any browser, with nothing to install</li>
-					<li><b>The desktop app</b> for Windows, macOS and Linux, offline, with every part on disk: coming soon</li>
+					<li><span data-desktop="none"><b>The desktop app</b> for Windows, macOS and Linux, offline, with every part on disk: coming soon</span><span data-desktop="linux" hidden><b>The desktop app</b> for Linux, offline, with every part on disk, and for macOS and Windows once they are signed</span></li>
 					<li>Building by hand without a limit</li>
 					<li>The whole LDraw parts library, and its official models of real sets</li>
 					<li>Physics: whether it stands, and joints that move</li>
@@ -251,7 +251,7 @@ dialog .done .actions { margin-top: var(--s-4); }
 					<tbody>
 						<tr class="group"><th scope="rowgroup" colspan="3">Where</th></tr>
 						<tr><th scope="row">The web app, in any browser</th><td><span class="has"><span class="visually-hidden">Yes</span></span></td><td><span class="has"><span class="visually-hidden">Yes</span></span></td></tr>
-						<tr><th scope="row">The desktop app for Windows, macOS and Linux, coming soon</th><td><span class="has"><span class="visually-hidden">Yes</span></span></td><td><span class="has"><span class="visually-hidden">Yes</span></span></td></tr>
+						<tr><th scope="row"><span data-desktop="none">The desktop app for Windows, macOS and Linux, coming soon</span><span data-desktop="linux" hidden>The desktop app, for Linux, and for macOS and Windows once signed</span></th><td><span class="has"><span class="visually-hidden">Yes</span></span></td><td><span class="has"><span class="visually-hidden">Yes</span></span></td></tr>
 						<tr><th scope="row">Works offline, with every part on disk (the desktop app)</th><td><span class="has"><span class="visually-hidden">Yes</span></span></td><td><span class="has"><span class="visually-hidden">Yes</span></span></td></tr>
 						<tr class="group"><th scope="rowgroup" colspan="3">Building</th></tr>
 						<tr><th scope="row">Building by hand</th><td>No limit</td><td>No limit</td></tr>
@@ -295,7 +295,7 @@ dialog .done .actions { margin-top: var(--s-4); }
 				<h2 id="keep-h">What stays free</h2>
 				<p class="what">Pro keeps every model with your account and adds a licence for commercial use. It takes nothing out of Free, which keeps all of this, for personal and educational use:</p>
 				<ul class="stays">
-					<li><b>The web app and the desktop app.</b> In any browser, on a computer, a tablet or a phone; and, once the desktop app is out, on Windows, macOS and Linux, offline.</li>
+					<li><b>The web app and the desktop app.</b> In any browser, on a computer, a tablet or a phone; <span data-desktop="none">and, once the desktop app is out, on Windows, macOS and Linux, offline.</span><span data-desktop="linux" hidden>and offline in the desktop app: on Linux now, on macOS and Windows once they are signed.</span></li>
 					<li><b>Building by hand, and AI, without a limit.</b> Bring your own AI: the AI app you use through the connector, Claude or another, or your own API key for OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral and others, in any browser.</li>
 					<li><b>Everything else the app does today.</b> Saving to your device, 25 models kept with your account, Build together, booklets and PDFs, renders, exports, photo search, parts lists, publishing, the gallery and challenges.</li>
 					<li><b>Your models.</b> Nothing is ever deleted or locked: on any plan, or none, the app opens, edits and exports everything you made. With more than 25 kept with your account you keep every one; a new one goes there once you are under 25 again.</li>
