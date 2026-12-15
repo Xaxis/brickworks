@@ -9,6 +9,8 @@
 ##
 ## file     Red car.ldr handed over: a tab "Red car" in this window within
 ##          seconds, and the second start ends saying it handed it over.
+## launcher A Linux package's launcher's request (the argument as given, a
+##          file:// address): the tab, the request taken.
 ## none     No window listening: hand() says no at once, nothing waited for.
 ## hung     A window that holds its session and listens but takes nothing:
 ##          the second start waits its 5 s, takes the file back and opens it
@@ -19,7 +21,7 @@
 extends SceneTree
 
 const WATCHDOG := 600.0
-const CASES := ["file", "none", "hung", "page", "shared"]
+const CASES := ["file", "launcher", "none", "hung", "page", "shared"]
 const ME := "hndfa"
 
 var _failures: int = 0
@@ -69,12 +71,19 @@ func _frames(count: int) -> void:
 		await process_frame
 
 
-func _until(test: Callable, frames: int = 900) -> bool:
-	for _n: int in frames:
+## [param test] true, looked at each frame, for up to [constant WAIT_S]: a
+## second start is a process of its own, which a loaded box took 12 s to
+## start (by frames, a wait of 1,800 ended before it had).
+func _until(test: Callable, _frames: int = 0) -> bool:
+	var since: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - since < WAIT_S * 1000:
 		if test.call():
 			return true
 		await process_frame
 	return test.call()
+
+
+const WAIT_S := 90
 
 
 func _run() -> void:
@@ -157,7 +166,7 @@ func _case_file() -> void:
 		return _shown_tab() == "Red car" and not _bar.is_opening(), 3600)
 	var ms: int = Time.get_ticks_msec() - began
 	_check("Red car.ldr is a tab of this window, shown, %d ms after the second start began" % ms,
-		shown and ms < 20000)
+		shown and ms < WAIT_S * 1000)
 	_check("...bound to the file: Save writes it", _bar.disk != null and _bar.disk.path == path)
 	await _until(func() -> bool: return not _answer().is_empty(), 600)
 	var said: Dictionary = _answer()
@@ -165,6 +174,24 @@ func _case_file() -> void:
 	_check("the second start was told it was taken, and ended", bool(said.get("took", false))
 		and await _until(func() -> bool: return not OS.is_process_running(pid), 600))
 	_check("...the inbox left empty", _inbox_left().is_empty())
+
+
+## As a Linux package's launcher hands it over before the engine starts
+## (tools/release.py HAND_OFF_SH): the argument as given, a file:// address.
+func _case_launcher() -> void:
+	var folder: String = ProjectSettings.globalize_path("user://handoff probe")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path: String = folder.path_join("Launched car.ldr")
+	DirAccess.copy_absolute(ProjectSettings.globalize_path("res://models/car.ldr"), path)
+	var inbox: String = TabSession.path("inbox/")
+	var file: FileAccess = FileAccess.open(inbox + "1-launched.part", FileAccess.WRITE)
+	file.store_string(JSON.stringify({"arg": "file://" + path.uri_encode().replace("%2F", "/"), "from": 1}))
+	file.close()
+	DirAccess.rename_absolute(inbox + "1-launched.part", inbox + "1-launched.json")
+	var shown: bool = await _until(func() -> bool:
+		return _shown_tab() == "Launched car" and not _bar.is_opening())
+	_check("a launcher's file:// address is a tab of this window: %s" % _shown_tab(), shown)
+	_check("...its request taken", not FileAccess.file_exists(inbox + "1-launched.json"))
 
 
 func _case_none() -> void:

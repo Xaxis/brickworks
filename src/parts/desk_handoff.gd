@@ -181,5 +181,22 @@ static func taken() -> Array:
 		var said: Variant = JSON.parse_string(FileAccess.get_file_as_string(mine))
 		DirAccess.remove_absolute(mine)
 		if said is Dictionary:
-			out.append(said)
+			var what: Dictionary = of_argument(str(said["arg"])) if said.has("arg") else said
+			if not what.is_empty():
+				out.append(what)
 	return out
+
+
+## A package's launcher hands over the argument it was given as it is
+## (tools/release.py HAND_OFF_SH, before the engine starts): [param given]
+## read as the app reads its command line, {"file"} for a model file there
+## (TabSession.given_file, a file:// address too), {"link"} for a brickworks
+## link (AppLink), {} for anything else.
+static func of_argument(given: String) -> Dictionary:
+	var path: String = TabSession.file_of(given)
+	if not path.begins_with("-") and path.get_extension().to_lower() in TabSession.MODEL_FILES \
+			and FileAccess.file_exists(path):
+		return {"file": path}
+	if AppLink.is_link(given):
+		return {"link": given}
+	return {}

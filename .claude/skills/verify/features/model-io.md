@@ -2213,9 +2213,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   `_take_handed`): a file as a drop (a tab, bound to the file), a library link
   through `_maybe_open_library`, /m/ID and /app?copy=ID through
   `_open_shared_in_tab` (a tab, credited as a copy), a page in the browser.
-  The viewer's Open in Brickworks hands its copy over too. **Check:**
-  `tools/probe.sh handoff_probe` (headless, about two minutes: file, none,
-  hung, page, shared).
+  The viewer's Open in Brickworks hands its copy over too. On Linux the
+  packages' launcher (the .deb's /usr/bin/brickworks and the AppImage's
+  AppRun, `tools/release.py` `launcher`/`HAND_OFF_SH`) hands the one argument
+  over in sh before the engine starts its window, which took 31 s of a
+  windowed start's 37 on the box (the app's own hand-off comes after it); the
+  window reads `{"arg"}` as its command line (`DeskHandoff.of_argument`).
+  **Check:** `tools/probe.sh handoff_probe` (headless, about two minutes:
+  file, launcher, none, hung, page, shared); `tests/test_launcher_handoff.py`
+  (the sh against a played window); the .deb's smoke `double_click_linux`
+  (one window, the second open within `HANDED_IN_S`).
 - `a desktop file opened is the file saved` (`src/ui/model_bar.gd` `bind_file`,
   `_on_save`, `_save_where`, `_save_beside`; deskfiles, 2026-12-15, desktopwalk
   faults 1, 4 and 7: Ctrl+S on a double-clicked Red car.ldr wrote a "Car.ldr"
