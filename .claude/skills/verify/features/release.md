@@ -527,10 +527,16 @@ that offers each system its own build. The cycle and its cadence are
   the screen (`Main._mark_shown`), finds the marks of runs gone
   (`left_behind`: /proc says, else 3 minutes unsaid), reads the newest's log
   in `user://logs/` by its `crash mark <token>` line and sends one report to
-  `/api/plans?op=crash` (`send`, `report_of`): the crash handler's line,
-  its backtrace, the 40 lines before, build, system, GPU and stage, the
-  home folder, user name, app folder, addresses, tokens and quoted names
-  taken out (`plain`; api/_crash.js takes /home/NAME out again). Nothing from
+  `/api/plans?op=crash` (`send`, `report_of`): the crash handler's line and
+  backtrace where there is one (a debug build: the release templates have no
+  crash handler, so a downloaded app's crash says "Brickworks stopped
+  without quitting", while starting or not), the 40 lines before, build,
+  system, GPU and stage, the home folder, user name, app folder, addresses,
+  tokens and quoted names taken out (`plain`; api/_crash.js takes /home/NAME
+  out again). Not a run the machine restarted under (another boot id) or
+  whose login session ended (another XDG_SESSION_ID). project.godot's
+  `run/flush_stdout_on_print` puts every line in the log as it is printed:
+  without it a release build's log ended at its last error. Nothing from
   a check (`Outside.held`, or `BRICKWORKS_CHECK=1`, which release.py's
   `clean_env` sets for every smoke) unless it asked
   (`BRICKWORKS_CRASH_CHECK=1`, sent as a test to `BRICKWORKS_API`'s
@@ -542,12 +548,14 @@ that offers each system its own build. The cycle and its cadence are
 
   Proves it when: the report says "Program crashed with signal 11", its
   stack and 40 lines hold none of ada-lovelace, Ada Lovelace, the email, the
-  token or the quoted name; a run gone after its start with no crash line
-  is not told and one gone while starting is; one POST reaches the stand-in,
-  a second send in the start sends nothing; off and a check send nothing;
-  it ends `ALL OK`. On a package: start it in a clean HOME with
-  BRICKWORKS_API at a stand-in, `kill -SEGV` it, start it again: the
-  stand-in hears one report with no /home/NAME in it.
+  token or the quoted name; a run gone with no crash line is told as
+  stopped without quitting (while starting or not), unless another boot or
+  session; one POST reaches the stand-in, a second send in the start sends
+  nothing; off and a check send nothing; it ends `ALL OK`. On a package:
+  start it in a clean HOME with BRICKWORKS_API at a stand-in, `kill -SEGV`
+  it, start it again: the stand-in hears one report, "Brickworks stopped
+  without quitting", its lines from the log, with no home path or user name
+  in it (bench/results/desktopparity-2026-12-14/crash_repro.py).
 - `brickworks.diy links open in the app` (desktop, Linux packages): the
   menu entry is `Exec=brickworks %u` with `x-scheme-handler/brickworks`
   among its types (`release.desktop_entry`), so `xdg-open

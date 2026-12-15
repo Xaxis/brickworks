@@ -109,17 +109,27 @@ func _run() -> void:
 		sent.contains("~/Models/castle.ldr") and sent.contains("C:\\\\Users\\\\<user>\\\\Documents")
 		and sent.contains("<email>") and sent.contains("<token>") and sent.contains("<app>/"))
 
-	print("\n2. a run gone with no crash in its log")
+	print("\n2. a run gone with no crash in its log, as a release build's goes")
 	var quiet: PackedStringArray = lines.slice(0, 40)
-	_check("gone after its start: nothing to tell", CrashReport.report_of(mark, "\n".join(quiet), from).is_empty())
+	var up: Dictionary = CrashReport.report_of(mark, "\n".join(quiet), from)
+	_check("gone after its start: told as %s, its lines with it" % up.get("message"),
+		up.get("message") == "Brickworks stopped without quitting" and up.get("stage") == "up"
+		and (up.get("lines", []) as Array).size() == 36 and (up.get("details", {}) as Dictionary).get("crashed") == false)
 	var starting: Dictionary = mark.duplicate()
 	starting["stage"] = "starting"
 	var stopped: Dictionary = CrashReport.report_of(starting, "\n".join(quiet), from)
-	_check("gone while starting: told, as stopped while starting (%s)" % stopped.get("message"),
-		str(stopped.get("message", "")).begins_with("Stopped while starting") and stopped.get("stage") == "starting"
-		and (stopped.get("details", {}) as Dictionary).get("crashed") == false)
+	_check("gone while starting: told as %s" % stopped.get("message"),
+		stopped.get("message") == "Brickworks stopped without quitting while starting" and stopped.get("stage") == "starting")
 	_check("a run whose log is gone is told without lines",
 		(CrashReport.report_of(starting, "", from).get("details", {}) as Dictionary).get("log_found") == false)
+	var placed: Dictionary = _with(mark, {"boot": "boot-a", "session": "7"})
+	_check("the machine restarted since (another boot id): nothing to tell",
+		CrashReport.report_of(placed, "\n".join(quiet), from, {"boot": "boot-b", "session": "7"}).is_empty())
+	_check("its login session ended since (another session): nothing to tell",
+		CrashReport.report_of(placed, "\n".join(quiet), from, {"boot": "boot-a", "session": "9"}).is_empty())
+	_check("the same boot and session: told",
+		not CrashReport.report_of(placed, "\n".join(quiet), from, {"boot": "boot-a", "session": "7"}).is_empty())
+	_check("this machine says its boot: %s" % CrashReport.boot_id(), CrashReport.boot_id().length() == 36)
 
 	print("\n3. which runs are gone")
 	DirAccess.make_dir_recursive_absolute(CrashReport.WHERE)

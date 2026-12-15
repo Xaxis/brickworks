@@ -27,9 +27,15 @@
 ## - when the person turned it off: Settings, Updates, Crash reports
 ##   (ShellPrefs "crash_reports").
 ## - more than once a start.
-## A run that went with no crash in its log (killed, logged out, the machine
-## off) is reported only when it went while it was starting, which is the
-## crash a person cannot get past (desktopparity, 12-14).
+## The engine's release builds have no crash handler (it is built only into
+## debug builds on Linux and macOS): a person's downloaded app that crashes
+## leaves no crash line, only its log stopping. So a run gone without
+## quitting is told as one ("Brickworks stopped without quitting", while
+## starting or once up), with its last lines, unless the machine was
+## restarted since (its boot id is another) or its login session ended (its
+## XDG_SESSION_ID is another), which end a window without a crash
+## (desktopparity, 12-14: an exported build killed by SIGSEGV or SIGTERM went
+## the same way, with its mark left behind).
 class_name CrashReport
 extends RefCounted
 
@@ -130,7 +136,8 @@ static func _write() -> void:
 			"system": OS.get_name(),
 			"display": DisplayServer.get_name(), "renderer": RenderingServer.get_current_rendering_method(),
 			"driver": RenderingServer.get_current_rendering_driver_name(),
-			"gpu": RenderingServer.get_video_adapter_name()}
+			"gpu": RenderingServer.get_video_adapter_name(), "boot": boot_id(),
+			"session": OS.get_environment("XDG_SESSION_ID")}
 	var mark: Dictionary = _base.duplicate()
 	mark["stage"] = _stage
 	var file: FileAccess = FileAccess.open(_mark_path(), FileAccess.WRITE)
@@ -188,6 +195,19 @@ static func log_of(token: String, logs: String = LOGS) -> String:
 		if text.contains(MARK_LINE + token):
 			return text
 	return ""
+
+
+## This boot of the machine's id (Linux; "" elsewhere): another after a
+## restart. Read a line at a time, as /proc's files say no length.
+static func boot_id() -> String:
+	var file: FileAccess = FileAccess.open("/proc/sys/kernel/random/boot_id", FileAccess.READ) \
+		if FileAccess.file_exists("/proc/sys/kernel/random/boot_id") else null
+	return file.get_line().strip_edges() if file != null else ""
+
+
+## What this start is, to hold a gone run's mark against: {boot, session}.
+static func now_here() -> Dictionary:
+	return {"boot": boot_id(), "session": OS.get_environment("XDG_SESSION_ID")}
 
 
 ## What is taken out of every line: {home, user, app}, this machine's.
@@ -265,8 +285,14 @@ static func _escaped(word: String) -> String:
 
 ## The report of the run [param mark] stood for, from its [param log_text],
 ## with [param from] taken out of every line ([method plain]); {} when there
-## is nothing to tell: no crash in its log, and it had started.
-static func report_of(mark: Dictionary, log_text: String, from: Dictionary) -> Dictionary:
+## is nothing to tell: the machine restarted or the login session ended
+## since, by [param here] ([method now_here]) against the mark's.
+static func report_of(mark: Dictionary, log_text: String, from: Dictionary, here: Dictionary = {}) -> Dictionary:
+	for key: String in ["boot", "session"]:
+		var then: String = str(mark.get(key, ""))
+		var now: String = str(here.get(key, ""))
+		if not then.is_empty() and not now.is_empty() and then != now:
+			return {}
 	var lines: PackedStringArray = log_text.replace("\r", "").split("\n")
 	var first: int = 0
 	var token: String = str(mark.get("token", ""))
@@ -280,14 +306,12 @@ static func report_of(mark: Dictionary, log_text: String, from: Dictionary) -> D
 			crashed = index
 			break
 	var stage: String = "starting" if str(mark.get("stage", "")) == "starting" else "up"
-	if crashed < 0 and stage != "starting":
-		return {}
 	var before: PackedStringArray = PackedStringArray()
 	for line: String in lines.slice(first, crashed if crashed >= 0 else lines.size()):
 		if not line.strip_edges().is_empty():
 			before.append(plain(line.strip_edges(false, true), from).left(LINE_MOST))
 	before = before.slice(maxi(0, before.size() - LINES_MOST))
-	var message: String = "Stopped while starting, with no crash in its log"
+	var message: String = "Brickworks stopped without quitting" + (" while starting" if stage == "starting" else "")
 	var stack: String = ""
 	var signal_number: int = 0
 	if crashed >= 0:
@@ -338,7 +362,7 @@ static func send(host: Node, wanted: bool) -> void:
 		var mark: Dictionary = entry["mark"]
 		if bool(mark.get("check", false)) and not asked():
 			continue
-		report = report_of(mark, log_of(str(mark.get("token", ""))), scrub())
+		report = report_of(mark, log_of(str(mark.get("token", ""))), scrub(), now_here())
 		if not report.is_empty():
 			report["details"]["others"] = left.size() - 1
 			if asked() or bool(mark.get("check", false)):
