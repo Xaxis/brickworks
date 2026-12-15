@@ -49,7 +49,7 @@ func _run() -> void:
 		var pid: int = TabSession.started
 		_check("nothing opened in the browser: %s" % str(Outside.opened), Outside.opened.is_empty())
 		_check("the app started again (process %d)" % pid, pid > 0)
-		var line: PackedStringArray = _command_line(pid)
+		var line: PackedStringArray = await _command_line(pid)
 		print("     its command line: %s" % " ".join(line))
 		_check("...with the copy asked for (--copy=%s)" % ID, line.has("--copy=" + ID))
 		_check("...in a session of its own (--new-session)", line.has(TabSession.NEW_WINDOW))
@@ -65,12 +65,24 @@ func _run() -> void:
 	quit(0 if _failures == 0 else 1)
 
 
-## The arguments process [param pid] was started with, as /proc says: one a
-## line through xargs, since the engine reads a command's output as C
-## strings and /proc's are parted by NULs.
-static func _command_line(pid: int) -> PackedStringArray:
-	if pid <= 0:
-		return PackedStringArray()
-	var output: Array = []
-	OS.execute("xargs", ["-0", "-a", "/proc/%d/cmdline" % pid, "printf", "%s\\n"], output)
-	return str(output[0] if not output.is_empty() else "").split("\n", false)
+## The arguments process [param pid] was started with, as /proc says, parted
+## by NULs: read as bytes (its file says no length), once the process has
+## become the app (read at once, it can still be this one's own copy).
+func _command_line(pid: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	var path: String = "/proc/%d/cmdline" % pid
+	for _try: int in 40:
+		await create_timer(0.25).timeout
+		var file: FileAccess = FileAccess.open(path, FileAccess.READ) if pid > 0 else null
+		if file == null:
+			return out
+		var bytes: PackedByteArray = file.get_buffer(1 << 16)
+		out.clear()
+		var start: int = 0
+		for index: int in bytes.size():
+			if bytes[index] == 0:
+				out.append(bytes.slice(start, index).get_string_from_utf8())
+				start = index + 1
+		if out.has(TabSession.NEW_WINDOW):
+			return out
+	return out

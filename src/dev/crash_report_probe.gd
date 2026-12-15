@@ -92,7 +92,7 @@ func _run() -> void:
 	_check("its lines are the %d before the crash (at most %d), the run's own"
 		% [before.size(), CrashReport.LINES_MOST], before.size() == CrashReport.LINES_MOST
 		and not str(before).contains("Godot Engine v4.7.2.stable.official - https")
-		and str(before).contains("<user>'s models"))
+		and before.has("<user>'s models at ~/Models"))
 	_check("it says the build, the system, the GPU and that it had started", report.get("build") == "ce51b2e13"
 		and str(report.get("agent")).begins_with("Brickworks/0.20.0 (Linux") and str(report.get("gpu")).contains("RX 6600")
 		and report.get("stage") == "up" and report.get("page") == "/desktop")
@@ -159,7 +159,11 @@ func _run() -> void:
 	_check("the report as above, a check's (test), the other run counted",
 		body.get("message") == "Program crashed with signal 11" and body.get("test") == true
 		and int((body.get("details", {}) as Dictionary).get("others", -1)) == 1)
-	_check("nothing of the person in what was sent", not _heard[0].contains("ada") if _heard.size() == 1 else false)
+	var whole: String = _heard[0] if _heard.size() == 1 else ""
+	var found: Array = ["ada-lovelace", "Ada Lovelace", "ada@example.com", "secret castle", "/home/"].filter(
+		func(gone: String) -> bool: return whole.contains(gone))
+	_check("nothing of the person in what was sent: %s" % (str(found) if not found.is_empty() else "none of it"),
+		not whole.is_empty() and found.is_empty())
 	_check("it says it was sent: %s" % CrashReport.said, CrashReport.said == "sent 200")
 	_check("the marks of the gone runs are forgotten, this run's and the live one's kept",
 		_marks() == ["running-%s.json" % CrashReport._token, "running-1-alive.json"]
