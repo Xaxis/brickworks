@@ -186,17 +186,35 @@ try {
       // names its handles at most twice a second and only once they are read
       // (src/ui/grab_drag.gd _tell_page). Read once at once, a busy preview's
       // list was empty (rel-m478).
-      let handles = [];
-      for (let k = 0; k < 240; k++) {
-        const told = await grab();
-        handles = told.handles || [];
-        if (told.ready && handles.length) break;
-        await page.waitForTimeout(250);
+      const told = async () => {
+        for (let k = 0; k < 240; k++) {
+          const g = await grab();
+          if (g.ready && (g.handles || []).length) return g.handles;
+          await page.waitForTimeout(250);
+        }
+        return [];
+      };
+      // The one to take: what the card says moves (the shop's door, "play"),
+      // or a part on a hinge, click, pin, turntable or axle, or failing those
+      // a part that is not one stud's, which a drag now pulls off and carries
+      // (#2). The app names only what shows and the first eight it meets, so a
+      // person who sees none turns the model (an arrow with nothing selected)
+      // and looks again: at the preview's size every one shown was one stud's
+      // (rel-m478's alone run).
+      const choose = (list) => list.find((h) => h.play)
+        || list.find((h) => ["hinge", "click", "pin", "turntable", "axle"].includes(h.kind))
+        || list.find((h) => !["3062b", "6141", "4073", "3024", "3070b", "98138", "3005"].includes(h.part));
+      let handles = await told();
+      let handle = choose(handles);
+      for (let turn = 0; turn < 12 && !handle; turn++) {
+        await page.keyboard.press("Escape").catch(() => {});
+        await page.keyboard.press("ArrowRight").catch(() => {});
+        await framesDrawn(page, 4, 60000).catch(() => {});
+        await page.waitForTimeout(800);
+        handles = await told();
+        handle = choose(handles);
       }
-      // Not a one-stud part, which a drag now pulls off and carries (#2): one that turns on its joint.
-      say(`handles: ${handles.map((h) => `${h.part} on its ${h.kind}`).join(", ")}`);
-      const handle = handles.find((h) => ["hinge", "click", "pin", "turntable", "axle"].includes(h.kind))
-        || handles.find((h) => !["3062b", "6141", "4073", "3024", "3070b", "98138", "3005"].includes(h.part));
+      say(`handles: ${handles.map((h) => `${h.part} on its ${h.kind}${h.play ? ` (${h.play})` : ""}`).join(", ")}`);
       if (check(`a part on its joint to take hold of (${handle ? `${handle.part} on its ${handle.kind}` : "none"})`, Boolean(handle))) {
         const h0 = (await state()).history;
         let during = 0;
