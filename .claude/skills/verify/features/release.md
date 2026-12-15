@@ -579,6 +579,18 @@ that offers each system its own build. The cycle and its cadence are
 
   Proves it when: the window is signed in as the other window's account
   within 4 s, one whose file holds no session stays signed out, `ALL OK`.
+- `viewer's Open in Brickworks` (desktop, `--view=ID`): `Main._open_copy`
+  starts the app again with `--new-session --copy=ID` (and `--v=N` for an
+  older version) through `TabSession.open_another`, then the viewer quits;
+  nothing opens in the browser.
+
+  ```sh
+  tools/probe.sh viewer_copy_probe
+  ```
+
+  Proves it when: for the newest and an older version a real process
+  starts with those arguments (read from /proc), nothing is opened in the
+  browser, and it ends `ALL OK`.
 - `outside probe`: nothing a probe or a check does opens on the owner's
   desktop (noopen, 2026-10-29). Every link and Show in folder goes through
   `Outside` (src/ui/outside.gd), held in any script's run or with

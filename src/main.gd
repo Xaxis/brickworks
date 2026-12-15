@@ -5899,14 +5899,28 @@ func _open_newest() -> void:
 
 ## Open in Brickworks, from the viewer: the app as everybody else gets
 ## it, which signs the visitor in and then copies the model (_maybe_copy).
+## On the desktop the full app, started again with the copy asked for
+## (--copy=, as the web's /app?copy=), in place of this viewer, as the web's
+## page goes to the studio in place of its own. It opened the web app in the
+## browser (desktopparity, 12-14).
 func _open_copy() -> void:
 	# The version being looked at: an older one copied is that one.
-	var address: String = "/app?copy=" + _viewing \
-		+ ("&v=%d" % _view_version if _view_version < _view_newest else "")
+	var older: bool = _view_version < _view_newest
+	var address: String = "/app?copy=" + _viewing + ("&v=%d" % _view_version if older else "")
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(WHOLE_WINDOW % JSON.stringify(address), true)
-	else:
-		Outside.open_link(Deployment.api_base() + address)
+		return
+	var then: Dictionary = {"copy": _viewing}
+	if older:
+		then["v"] = _view_version
+	TabSession.open_another(then)
+	if TabSession.started > 0 and viewer_leaves_on_copy:
+		get_tree().quit()
+
+
+## Whether the desktop viewer closes once Open in Brickworks has started the
+## app: a probe keeps it, to read what was started.
+var viewer_leaves_on_copy: bool = true
 
 
 ## Build it: the viewer as a step player, full screen, at [param page] —
