@@ -2819,6 +2819,16 @@ func _ready() -> void:
 		set_process(false)
 		get_tree().quit()
 		return
+	# A second start given a file or a link, with a studio window of the app
+	# up: handed to that window, which opens it in a tab in a moment, and this
+	# start ends here, before it holds a session or marks itself running
+	# (DeskHandoff). Each was a whole new copy of the app, 25 to 30 s on its
+	# splash (desktopwalk 5).
+	if DeskHandoff.hand(get_tree(), DeskHandoff.given(_given_any(DRIVEN_ARGUMENTS)
+			or not _argument("--model").is_empty())):
+		set_process(false)
+		get_tree().quit()
+		return
 	# A debug run's layouts counted frame by frame, and one that never settles
 	# named (SettleGuard): three such loops reached releases in a day.
 	SettleGuard.watch(get_tree())
@@ -3009,6 +3019,11 @@ func _ready() -> void:
 		_mark_shown()
 		return
 
+	# A studio window takes the files and links later starts hand over
+	# (DeskHandoff); a viewer, a headless or a driven run takes none.
+	if not OS.has_feature("web") and DisplayServer.get_name() != "headless" \
+			and not _given_any(DRIVEN_ARGUMENTS):
+		DeskHandoff.listen()
 	var stress: String = _argument("--stress")
 	var wanted: String = _argument("--model")
 	var given: String = TabSession.given_file()
@@ -5926,6 +5941,13 @@ func _open_copy() -> void:
 	var address: String = "/app?copy=" + _viewing + ("&v=%d" % _view_version if older else "")
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(WHOLE_WINDOW % JSON.stringify(address), true)
+		return
+	# A studio window up takes the copy in a tab of its own (DeskHandoff),
+	# in a moment: starting the app again took 26 s on its splash
+	# (desktopwalk 5).
+	if DeskHandoff.hand(get_tree(), {"link": "brickworks://" + AppLink.HOSTS[0] + address}):
+		if viewer_leaves_on_copy:
+			get_tree().quit()
 		return
 	var then: Dictionary = {"copy": _viewing}
 	if older:
@@ -9319,6 +9341,14 @@ func tabs_state() -> Dictionary:
 var _tab_files: Dictionary = {}
 
 
+## The file the model of [param store] opened from, bound to its tab while
+## another tab is shown (ModelBar.bind_file): the bar's again when it is.
+func _bind_file_of(store: ModelStore, bound: FileBinding) -> void:
+	for view: DocView in _docs.views:
+		if view.doc.store == store:
+			view.disk = bound
+
+
 ## A tab's title: its model's, or what tabs.json said of one not read yet.
 func _title_of(view: DocView) -> String:
 	var title: String = _named(view)
@@ -9401,6 +9431,12 @@ func _tabs_now() -> Dictionary:
 			continue
 		var store: ModelStore = view.doc.store
 		var entry: Dictionary = {"title": store.title, "camera": camera, "dirty": dirty}
+		# The file on the computer its Save writes (ModelBar.disk), known as it
+		# was: brought back unbound, Red car.ldr's Ctrl+S after a restart went
+		# to the app's own folder again, never the file (desktopwalk 1).
+		var bound: FileBinding = _bar.disk if view == shown else view.disk
+		if bound != null:
+			entry["disk"] = bound.said()
 		if store.journal.is_empty():
 			entry["home"] = true
 		else:
@@ -9507,6 +9543,10 @@ func restore_tabs() -> void:
 		if bool(said.get("home", false)):
 			if not order.has(home):
 				home.camera = _as_dict(said.get("camera"))
+				# Shown now: its file is the bar's (ModelBar.disk), and the
+				# tab's once another is shown (_leave_document).
+				if _bar.disk == null and _store.title == str(said.get("title", "")):
+					_bar.disk = FileBinding.of_said(said.get("disk"))
 				order.append(home)
 			continue
 		var journal: String = str(said.get("journal", ""))
@@ -9519,6 +9559,7 @@ func restore_tabs() -> void:
 		view.pending = said.duplicate()
 		view.camera = _as_dict(said.get("camera"))
 		view.dirty = bool(said.get("dirty", false))
+		view.disk = FileBinding.of_said(said.get("disk"))
 		order.append(view)
 	_closed = []
 	for entry: Variant in kept.get("closed", []):
@@ -9999,6 +10040,7 @@ func _build_ui() -> void:
 	if DocumentManager.tabs_on():
 		_bar.new_document = _document_for_open
 		_bar.show_open = _show_open
+		_bar.bind_elsewhere = _bind_file_of
 		_bar.tabs.tab_picked.connect(func(n: int) -> void:
 			if n >= 0 and n < _docs.views.size():
 				show_tab(_docs.views[n]))
@@ -13626,6 +13668,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and _chips != null:
 		_chips_key = []
 		_lay_chips_soon()
+	# The window in front last is the one a second start hands its file to.
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		DeskHandoff.in_front()
 
 
 ## /app?assistant=on (or =off): the assistant turned on, and remembered,
@@ -16793,13 +16838,17 @@ func _open_given(path: String) -> int:
 	var made: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(path), path.get_file(),
 		_store.library)
 	var result: Dictionary = {"error": made["error"], "placed": 0}
+	var into: ModelStore = _store
+	# Called as the file is, and bound to it: Save writes it (ModelBar.bind_file).
 	if str(made["error"]).is_empty():
-		result = await _store.open_text_fetched(Builder.carry(), str(made["text"]), path.get_file().get_basename())
+		result = await into.open_text_fetched(Builder.carry(), str(made["text"]),
+			path.get_file().get_basename(), null, null, ModelBar.file_title(path))
 	if not str(result["error"]).is_empty():
 		_bar.trouble("open_file", ModelBar.not_opened_words(path, str(result["error"])),
 			tr("Open another"), _bar._on_open, "", true)
 		printerr("could not open %s: %s" % [path, result["error"]])
 		return 0
+	_bar.bind_file(into, path)
 	var said: String = "opened %d parts" % int(result["placed"]) + ModelBar.left_out_words(result) \
 		+ ModelBar.looks_words(_store)
 	if not str(made["note"]).is_empty():
@@ -17682,6 +17731,85 @@ static func _nobody_looking() -> bool:
 		and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED
 
 
+## A file or a link another start of the app handed this window
+## (DeskHandoff), in place of a window of its own: the window to the front,
+## and a model file opened in a tab of its own as a drop opens one; a library
+## set as its link opens one (_maybe_open_library); a shared model's page or
+## Open in Brickworks in a tab ([method _open_shared_in_tab]); a page the app
+## has nothing for in the browser (AppLink.page_of); the studio's own address
+## is this window.
+func _take_handed(said: Dictionary) -> void:
+	_to_front()
+	var file: String = str(said.get("file", ""))
+	if not file.is_empty():
+		printerr("opened from another start: %s" % file)
+		if not _bar.open_dropped(PackedStringArray([file])):
+			_bar.say(tr("“%s” is not a model Brickworks can open.") % file.get_file())
+		return
+	var link: String = str(said.get("link", ""))
+	printerr("opened from another start: %s" % link)
+	var page: String = AppLink.page_of(link)
+	if not page.is_empty():
+		Outside.open_link(page)
+		return
+	var named: Dictionary = {}
+	for argument: String in AppLink.arguments_of(link):
+		var pair: PackedStringArray = argument.trim_prefix("--").split("=", true, 1)
+		named[pair[0]] = pair[1] if pair.size() > 1 else ""
+	if ModelLibrary.is_id(str(named.get("library", ""))):
+		_from_library = str(named["library"])
+		_from_library_build = named.has("build")
+		await _maybe_open_library()
+		return
+	var shared: String = str(named.get("copy", named.get("view", "")))
+	if SharedModels.is_id(shared):
+		var version: String = str(named.get("v", ""))
+		await _open_shared_in_tab(shared, version.to_int() if version.is_valid_int() else 0)
+
+
+## This window brought to the front, out of the dock if it was minimised.
+func _to_front() -> void:
+	var window: Window = get_window()
+	if window.mode == Window.MODE_MINIMIZED:
+		window.mode = Window.MODE_WINDOWED
+	window.grab_focus()
+
+
+## A shared model a link handed this window asks for (its page /m/ID, or the
+## viewer's Open in Brickworks, /app?copy=ID): opened in a tab of its own and
+## credited to its link as Open in Brickworks' copy is, in a moment, where a
+## viewer or a studio of its own took 25 to 30 s to start (desktopwalk 5).
+## The person's Save keeps it, as a copy of theirs.
+func _open_shared_in_tab(id: String, version: int) -> void:
+	var by: Builder.Intent = Builder.carry()
+	var job: Working.Job = Working.begin(tr("Fetching the shared model…"))
+	var answer: Dictionary = await _shared.fetch(id, version)
+	job.end()
+	var code: int = int(answer["code"])
+	if code != 200 or not answer["body"] is Dictionary:
+		if code == 404 or code == 410:
+			_link_led_nowhere(id)
+		else:
+			_bar.trouble("copy_link", "%s %s" % [tr("The shared model could not be copied."),
+				SharedModels.trouble(answer, tr("Brickworks did not answer as it should."))],
+				tr("Retry"), _open_shared_in_tab.bind(id, version), "", true)
+		return
+	var shared: Dictionary = answer["body"]
+	var name: String = str(shared.get("name", "Shared model"))
+	if not await _bar.ask_to_replace("“%s”" % name, by):
+		return
+	var result: Dictionary = ModelBar.refused_open(await Builder.on_wait(by,
+		_bar.open_text_with_progress.bind(str(shared.get("model", "")), name)))
+	if not str(result["error"]).is_empty():
+		_bar.say("Could not open %s: %s" % [name, result["error"]])
+		return
+	_store.share_id = ""
+	_store.remixed_from = id
+	_store.remixed_from_version = maxi(int(shared.get("version", 0)), 0)
+	_store.credit = SharedModels.credit_of(shared, id)
+	_bar.opened.emit(int(result["placed"]))
+
+
 ## What other tabs (or windows) did to the files this one shares with them,
 ## about once a second: a model another one saved that this one has open
 ## is offered as a reload; the parts bin's shelf another one changed is
@@ -17689,6 +17817,10 @@ static func _nobody_looking() -> bool:
 ## page has already copied their writes into this tab's user://
 ## (src/boot/shell.html); on the desktop every window reads the one folder.
 func _watch_other_tabs() -> void:
+	# What another start of the app handed this window (DeskHandoff), a few
+	# times a second.
+	for handed: Dictionary in DeskHandoff.taken():
+		_take_handed(handed)
 	var now: int = Time.get_ticks_msec()
 	if now - _tabs_looked < 1000:
 		return

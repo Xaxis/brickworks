@@ -981,9 +981,8 @@ def build_linux(version: str, stamp: dict[str, str], out: Path, epoch: int) -> N
     shutil.copy2(appdir / "usr" / "share" / "applications" / (APP_ID + ".desktop"),
                  appdir / (APP_ID + ".desktop"))
     run = appdir / "AppRun"
-    run.write_text('#!/bin/sh\n# Brickworks, from inside its AppImage.\n'
-                   'here="$(dirname "$(readlink -f "$0")")"\n'
-                   'exec "$here/usr/bin/brickworks.x86_64" "$@"\n')
+    run.write_text(launcher('"$(dirname "$(readlink -f "$0")")/usr/bin/brickworks.x86_64"',
+                            "Brickworks, from inside its AppImage."))
     run.chmod(0o755)
     image = out / (folder_name + ".AppImage")
     image.unlink(missing_ok=True)
@@ -1037,6 +1036,12 @@ LINK_TYPE = "x-scheme-handler/brickworks"
 # names so a dock groups them under the menu entry (measured under Xvfb).
 WINDOW_CLASS = "Brickworks"
 
+# The most seconds a model double-clicked with the app open takes to be a tab
+# of its window (DeskHandoff): a second start to its hand-off, the window's
+# look, and the open. desktopwalk 5 asked 5 s of a person's machine; a
+# release's check runs on a loaded box.
+HANDED_IN_S = 8
+
 
 def mime_types() -> str:
     """The model files' MIME types, by their extensions. LDraw's are text and
@@ -1081,6 +1086,60 @@ def thumbnailer_entry() -> str:
             % (runner, runner, ";".join(kind["mime"] for kind in MODEL_TYPES if kind["drawn"])))
 
 
+# A second start with Brickworks open hands what it was given (one model file
+# or brickworks: link) to the window up, before the engine opens a window of
+# its own: the app's own hand-off (src/parts/desk_handoff.gd) comes only once
+# the engine has started its window, which took 31 s of the 37 a windowed
+# start needed to reach the app on the walk's box (deskfiles, desktopwalk 5).
+# The same inbox: a session held by a live process whose id its inbox's
+# listener holds, the one in front last first; the request renamed into place
+# whole, then waited on up to 5 s; untaken, taken back and the app started.
+HAND_OFF_SH = r'''# With Brickworks open, a file or a link is handed to its window (DeskHandoff).
+hand_off() {
+  [ $# -eq 1 ] || return 1
+  case "$1" in -*|'') return 1 ;; esac
+  case "$1" in *[[:cntrl:]]*) return 1 ;; esac
+  given=$1
+  case "$given" in /*|*:*) ;; *) given=$PWD/$given ;; esac
+  sessions=${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata/Brickworks/sessions
+  best=
+  for front in "$sessions"/*/front; do
+    [ -f "$front" ] || continue
+    dir=${front%/front}
+    pid=$(cat "$dir/held/pid" 2>/dev/null) || continue
+    [ -n "$pid" ] && [ -d "/proc/$pid" ] || continue
+    [ "$pid" = "$(cat "$dir/inbox/listener" 2>/dev/null)" ] || continue
+    [ -n "$(find "$dir/held/pid" -mmin -4 2>/dev/null)" ] || continue
+    if [ -z "$best" ] || [ "$front" -nt "$best" ]; then best=$front; fi
+  done
+  [ -n "$best" ] || return 1
+  inbox=${best%/front}/inbox
+  stem=$$-$(date +%s%N)
+  said=$(printf '%s' "$given" | sed 's/\\/\\\\/g; s/"/\\"/g')
+  printf '{"arg": "%s", "from": %s}' "$said" "$$" > "$inbox/$stem.part" || return 1
+  mv "$inbox/$stem.part" "$inbox/$stem.json" || return 1
+  n=0
+  while [ $n -lt 100 ]; do
+    [ -e "$inbox/$stem.json" ] || return 0
+    sleep 0.05
+    n=$((n + 1))
+  done
+  mv "$inbox/$stem.json" "$inbox/$stem.back" 2>/dev/null || return 0
+  rm -f "$inbox/$stem.back"
+  return 1
+}
+hand_off "$@" && exit 0
+'''
+
+
+def launcher(app: str, said: str) -> str:
+    """The command a package runs the app by: [app] (a shell word, the
+    program's real path, beside which Godot finds its .pck), after the
+    hand-off to a window that is up (HAND_OFF_SH). [said]: a line on what
+    it is."""
+    return "#!/bin/sh\n# %s\n%sexec %s \"$@\"\n" % (said, HAND_OFF_SH, app)
+
+
 def thumbnail_runner() -> str:
     """The script the entry runs: the app headless, drawing the model,
     with a data folder of its own (see THUMBNAILER)."""
@@ -1113,8 +1172,12 @@ def write_deb(folder: Path, target: Path, version: str, epoch: int) -> None:
     for name in ("brickworks.x86_64", "brickworks.pck"):
         os.link(folder / name, lib / name)
     (root / "usr" / "bin").mkdir()
-    # Godot finds its .pck beside the program's real path, through the link.
-    (root / "usr" / "bin" / "brickworks").symlink_to("../lib/brickworks/brickworks.x86_64")
+    # Godot finds its .pck beside the program's real path, which the command
+    # runs after its hand-off to a window up (launcher).
+    command = root / "usr" / "bin" / "brickworks"
+    command.write_text(launcher('"${0%/*}/../lib/brickworks/brickworks.x86_64"',
+                                "Brickworks, from /usr/lib/brickworks."))
+    command.chmod(0o755)
     share = root / "usr" / "share"
     desktop_files(share, "brickworks")
     (root / THUMBNAILER).parent.mkdir(parents=True)
@@ -1133,7 +1196,7 @@ def write_deb(folder: Path, target: Path, version: str, epoch: int) -> None:
     for path in [root, *root.rglob("*")]:
         if not path.is_symlink():
             path.chmod(0o755 if path.is_dir() or path.name in (
-                "brickworks.x86_64", "brickworks-thumbnailer") else 0o644)
+                "brickworks.x86_64", "brickworks-thumbnailer", "brickworks") else 0o644)
     glibc = glibc_needed((folder / "brickworks.x86_64").read_bytes()) or "2.28"
     installed = sum(path.stat().st_size for path in root.rglob("*")
                     if path.is_file() and not path.is_symlink()) // 1024
@@ -2001,7 +2064,8 @@ def inspect_deb(path: Path) -> dict[str, Any]:
     binary, data = None, b""
     wanted = {"usr/lib/brickworks/brickworks.x86_64",
               "usr/share/applications/%s.desktop" % APP_ID,
-              "usr/share/mime/packages/%s.xml" % APP_ID, THUMBNAILER, THUMBNAIL_RUNNER}
+              "usr/share/mime/packages/%s.xml" % APP_ID, THUMBNAILER, THUMBNAIL_RUNNER,
+              "usr/bin/brickworks"}
     runnable = set()
     stream = Slice(path, *members[data_name])
     # One pass, each file read as it is reached (inspect_tar).
@@ -2031,11 +2095,17 @@ def inspect_deb(path: Path) -> dict[str, Any]:
     if binary is None:
         raise Failed("%s has no usr/lib/brickworks/brickworks.x86_64" % path.name)
     entry = beside.get("usr/share/applications/%s.desktop" % APP_ID, b"").decode()
+    # The command: the app's program, through a link (before deskfiles) or the
+    # launcher's hand-off then exec (launcher).
+    script = beside.get("usr/bin/brickworks", b"").decode()
+    ran = re.search(r'^exec "\$\{0%/\*\}/([^"]+)" "\$@"$', script, re.M)
+    command = links.get("usr/bin/brickworks", "") or (
+        ran.group(1) if ran and "usr/bin/brickworks" in runnable else "")
     return {"package": fields.get("Package", ""), "version": fields.get("Version", ""),
             "architecture": fields.get("Architecture", ""), "depends": fields.get("Depends", ""),
             "unpacked": int(fields.get("Installed-Size", "0")) * 1024,
             "executable": bool(binary.mode & 0o111), "glibc": glibc_needed(data),
-            "command": links.get("usr/bin/brickworks", ""),
+            "command": command, "hands_off": "hand_off \"$@\" && exit 0" in script,
             "opens": [kind["ext"] for kind in MODEL_TYPES if kind["mime"] in entry
                       and ('"*.%s"' % kind["ext"]) in beside.get(
                           "usr/share/mime/packages/%s.xml" % APP_ID, b"").decode()],
@@ -2449,13 +2519,16 @@ def inspect(out: Path) -> list[dict[str, Any]]:
                 path.name, human(entry["size"]), facts["package"], facts["version"],
                 facts["architecture"], human(facts["unpacked"]),
                 "yes" if facts["executable"] else "NO", facts["glibc"]))
-            say("      brickworks -> %s; opens %s; pictures of %s; icons %s" % (
-                facts["command"], ", ".join(facts["opens"]) or "nothing",
+            say("      brickworks -> %s%s; opens %s; pictures of %s; icons %s" % (
+                facts["command"], ", after its hand-off" if facts["hands_off"] else "",
+                ", ".join(facts["opens"]) or "nothing",
                 ", ".join(facts["thumbnails"]) or "nothing", " ".join(facts["icons"])))
             say_licences(path.name, facts["licences"])
-            if facts["version"] != version or not facts["executable"] or not facts["command"]:
-                raise Failed("%s: version %s, executable %s, command %r" % (
-                    path.name, facts["version"], facts["executable"], facts["command"]))
+            if facts["version"] != version or not facts["executable"] or not facts["command"] \
+                    or not facts["hands_off"]:
+                raise Failed("%s: version %s, executable %s, command %r, hands off %s" % (
+                    path.name, facts["version"], facts["executable"], facts["command"],
+                    facts["hands_off"]))
             if sorted(facts["opens"]) != sorted(kind["ext"] for kind in MODEL_TYPES):
                 raise Failed("%s opens only %s" % (path.name, facts["opens"]))
             if facts["thumbnails"] != [kind["ext"] for kind in MODEL_TYPES if kind["drawn"]]:
@@ -2823,7 +2896,9 @@ def opens_models(package: Path, base: list[str], env: dict[str, str],
     is what a file manager does; the disk image's app through Launch
     Services, as Finder does; the installer's types through the shell, as
     Explorer does, then its uninstaller. Each twice, the second with the
-    app already open: it comes up in a window of its own.
+    app already open: handed to that window, it opens in a tab of it, and no
+    second window stays (DeskHandoff; desktopwalk 5: each was a cold start of
+    another copy, 25 to 30 s).
     """
     said: list[tuple[str, bool | None, str]] = []
     folder = root / "my models"
@@ -2991,33 +3066,43 @@ def double_click_linux(root: Path, env: dict[str, str],
     data = Path(env["HOME"]) / ".local" / "share" / "godot" / "app_userdata" / "Brickworks"
     script = root / "double_click.sh"
     # Each opened as a file manager opens it, and waited for in the app's own
-    # log; then the windows are counted while both are open, and the class
-    # each says it is (WM_CLASS), which ties it to the menu entry's icon.
-    script.write_text('set -u\nlogs="%s/logs"\nfor model in "$@"; do\n'
+    # log, the seconds each took said; then the windows are counted, and the
+    # class each says it is (WM_CLASS), which ties it to the menu entry's icon.
+    script.write_text('set -u\nlogs="%s/logs"\n: > "%s"\nfor model in "$@"; do\n'
+                      '  began=$(date +%%s.%%N)\n'
                       '  gio open "$model" || exit 3\n  name=$(basename "$model")\n'
-                      '  for _ in $(seq 1 300); do\n'
+                      '  for _ in $(seq 1 3000); do\n'
                       '    grep -qsF "$name: " "$logs"/*.log && break\n'
-                      '    sleep 1\n  done\ndone\n'
+                      '    sleep 0.1\n  done\n'
+                      '  echo "$(date +%%s.%%N) $began" | awk \'{print $1 - $2}\' >> "%s"\ndone\n'
                       'n=0\nfor held in "%s"/sessions/*/held/pid; do\n'
                       '  ps -p "$(cat "$held" 2>/dev/null)" -o comm= 2>/dev/null | grep -qi brickworks'
                       ' && n=$((n + 1))\ndone\necho "$n" > "%s"\n'
                       'for id in $(xwininfo -root -children | awk \'/^ +0x/ {print $1}\'); do\n'
                       '  xprop -id "$id" WM_CLASS\ndone > "%s"\n'
-                      % (data, data, root / "windows.txt", root / "classes.txt"))
+                      % (data, root / "seconds.txt", root / "seconds.txt", data, root / "windows.txt",
+                         root / "classes.txt"))
     code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk), desk, 900)
     text = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
+    took = (root / "seconds.txt").read_text().split() if (root / "seconds.txt").exists() else []
     for at, model in enumerate(models):
         parts = opened_line(text, model)
-        said.append(("a double-click on %s opens it in Brickworks%s: %d parts"
-                     % (model.name, ", the app already open" if at else "", parts), parts > 0,
+        seconds = float(took[at]) if at < len(took) else -1.0
+        said.append(("a double-click on %s opens it in Brickworks%s: %d parts, in %.1f s"
+                     % (model.name, ", the app already open" if at else "", parts, seconds), parts > 0,
                      output + text[-2000:]))
+        # The app open: handed to its window, a tab of it in seconds, never
+        # another copy's cold start (desktopwalk 5: 26 s).
+        if at:
+            said.append(("...handed to the window open, in %.1f s (at most %d)" % (seconds, HANDED_IN_S),
+                         0 <= seconds <= HANDED_IN_S, output))
     windows = (root / "windows.txt").read_text().strip() if (root / "windows.txt").exists() else "0"
-    said.append(("...each in a window of its own: %s open" % windows, windows == "2", output))
+    said.append(("...in one window: %s open" % windows, windows == "1", output))
     classes = (root / "classes.txt").read_text() if (root / "classes.txt").exists() else ""
     named = re.findall(r'WM_CLASS\(STRING\) = "([^"]*)", "([^"]*)"', classes)
     said.append(("...whose class is the menu entry's StartupWMClass, %s: %s" % (
         WINDOW_CLASS, ", ".join(sorted({c for _, c in named})) or "no window named one"),
-        len([c for _, c in named if c == WINDOW_CLASS]) == 2, classes))
+        len([c for _, c in named if c == WINDOW_CLASS]) == 1, classes))
     end_windows(data)
     return said
 
@@ -3069,7 +3154,7 @@ def double_click_mac(models: list[Path]) -> list[tuple[str, bool | None, str]]:
                          % (model.name, ", the app already open" if at else "", parts), parts > 0,
                          done.stderr + ("" if parts > 0 else mac_state(data))))
         windows = held_windows(data)
-        said.append(("...each in a window of its own: %d open" % len(windows), len(windows) == 2, ""))
+        said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
         logs = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
         mode = mac_mode()
         modes = re.findall(r"^graphics: (\w+) mode \((.*)\), (\S+) on (.*)$", logs, re.M)
@@ -3157,7 +3242,7 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
             said.append(("a double-click on %s opens it in Brickworks%s: %d parts"
                          % (model.name, ", the app already open" if at else "", parts), parts > 0, ""))
         windows = held_windows(data)
-        said.append(("...each in a window of its own: %d open" % len(windows), len(windows) == 2, ""))
+        said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
     finally:
         end_windows(data)
         time.sleep(2)

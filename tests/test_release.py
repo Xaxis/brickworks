@@ -735,10 +735,10 @@ def test_two_mach_o_slices_join_as_lipo_joins_them():
 
 
 def _double_clicks_stubbed(monkeypatch, tmp_path) -> list[Path]:
-    """Opening models answered here: each opened with 3 parts, in a window
-    of its own."""
+    """Opening models answered here: each opened with 3 parts, the second
+    handed to the first one's window (DeskHandoff), so one window is up."""
     monkeypatch.setattr(release, "logs_say", lambda folder, model, seconds: 3)
-    monkeypatch.setattr(release, "held_windows", lambda data: [1, 2])
+    monkeypatch.setattr(release, "held_windows", lambda data: [1])
     monkeypatch.setattr(release, "end_windows", lambda data: None)
     models = [tmp_path / "car one.ldr", tmp_path / "car two.ldr"]
     for model in models:
@@ -908,6 +908,8 @@ def test_the_deb_installs_the_app_its_entry_icons_and_types(tmp_path):
     assert (facts["package"], facts["version"], facts["architecture"]) == ("brickworks", "9.9.9", "amd64")
     assert facts["depends"] == "libc6 (>= 2.31)" and facts["glibc"] == "2.31"
     assert facts["executable"] and facts["command"] == "../lib/brickworks/brickworks.x86_64"
+    # Through the launcher, which hands a second open to the window up (deskfiles).
+    assert facts["hands_off"]
     assert facts["opens"] == [kind["ext"] for kind in release.MODEL_TYPES]
     assert sorted(facts["icons"], key=lambda size: int(size.split("x")[0])) == [
         "%dx%d" % (n, n) for n in (16, 22, 24, 32, 48, 64, 128, 256, 512)]

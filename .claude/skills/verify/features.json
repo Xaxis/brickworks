@@ -1891,6 +1891,14 @@
       ]
     },
     {
+      "id": "cli:desk files probe",
+      "kind": "cli",
+      "entry": "src/dev/desk_files_probe.gd",
+      "reach": "tools/probe.sh desk_files_probe",
+      "area": "model-io",
+      "tests": []
+    },
+    {
       "id": "cli:desktop cloud probe",
       "kind": "cli",
       "entry": "src/dev/desktop_cloud_probe.gd",
@@ -2475,6 +2483,14 @@
       "entry": "src/dev/handles_probe.gd",
       "reach": "godot --path . --resolution 1400x900 --script src/dev/handles_probe.gd  (a part turned about each of its own axes to any angle in 3 actions, and a 1 x 16 on an axle through a brick turned 30 and tilted 25 degrees turned about its joint; arrows along each axis; the part's, model's and view's axes; Alt-click's pivot; quarter, step, 5 and 1 degree stops further out; a number straight after a drag; a ring and an arrow stopped by a part in the way; -- only=rings|arrows|axes|pivot|snaps|typed|stopped; PROBE_SIZE=1280x720)",
       "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:handoff probe",
+      "kind": "cli",
+      "entry": "src/dev/handoff_probe.gd",
+      "reach": "tools/probe.sh handoff_probe",
+      "area": "model-io",
       "tests": []
     },
     {
@@ -8523,6 +8539,18 @@
       ]
     },
     {
+      "id": "ui:a desktop file opened is the file saved",
+      "kind": "ui",
+      "entry": "src/ui/model_bar.gd",
+      "reach": "tools/probe.sh desk_files_probe   (by hand on the desktop: double-click Red car.ldr, delete a part, Ctrl+S: Red car.ldr holds one part fewer, the window, tab and bar say Red car, and the status line names the file; a new model's first Save opens the Save dialog in Documents/Brickworks; a Studio .io's Save asks where to keep it as LDraw beside it, the .io left as it is)",
+      "area": "model-io",
+      "tests": [
+        "tests/test_late_tickets.py",
+        "tests/test_bar_words.py",
+        "tests/test_unasked_dialogs.py"
+      ]
+    },
+    {
       "id": "ui:a dragged part carries what rests on it",
       "kind": "ui",
       "entry": "src/assembly/carry.gd",
@@ -8759,6 +8787,14 @@
         "tests/test_made_with.py",
         "tests/test_wip.py"
       ]
+    },
+    {
+      "id": "ui:a second open goes to the window up",
+      "kind": "ui",
+      "entry": "src/parts/desk_handoff.gd",
+      "reach": "tools/probe.sh handoff_probe   (by hand on the desktop: with Brickworks open, double-click a .ldr or open a brickworks:// link: it opens in a tab of the window in front within seconds, and no second window starts; with none open, a window of its own as before)",
+      "area": "model-io",
+      "tests": []
     },
     {
       "id": "ui:a set from a photo",

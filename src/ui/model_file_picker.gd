@@ -20,6 +20,9 @@ var notes: String = ""
 ## The last file's name, for the sentence saying why it did not open
 ## (ModelBar.not_opened_words): "" before one was chosen.
 var last_name: String = ""
+## The last file's path on the desktop, which the model is bound to
+## (ModelBar.bind_file); "" on the web, where a file picked has none.
+var last_path: String = ""
 ## The parts the model opens into: a Studio file's parts it has not got are
 ## taken from the file (StudioIo.read).
 var library: PartLibrary
@@ -42,14 +45,16 @@ func ask() -> void:
 		_dialog.title = "Open a model"
 		_dialog.size = Vector2i(760, 520)
 		_dialog.file_selected.connect(func(path: String) -> void:
-			take(FileAccess.get_file_as_bytes(path), path.get_file()))
+			take(FileAccess.get_file_as_bytes(path), path.get_file(), path))
 		add_child(_dialog)
 	OpenFrom.ask(_dialog, "model")
 
 
-## A file's bytes and name, made into LDraw text and handed on.
-func take(bytes: PackedByteArray, file_name: String) -> void:
+## A file's bytes and name, made into LDraw text and handed on; [param path]
+## its path on the desktop ([member last_path]).
+func take(bytes: PackedByteArray, file_name: String, path: String = "") -> void:
 	last_name = file_name
+	last_path = path
 	var made: Dictionary = read(bytes, file_name, library)
 	notes = str(made["note"])
 	if not str(made["error"]).is_empty():

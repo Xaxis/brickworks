@@ -186,6 +186,10 @@ const DEFAULTS: Dictionary = {
 	# The folder the last export or Save as went to on the desktop, where
 	# the next one's dialog opens (SaveTo): "" for Documents.
 	"save_folder": "",
+	# The folder the person last saved a model in on the desktop, where the
+	# next model's Save dialog opens (SaveTo.models_folder): "" for
+	# Documents/Brickworks.
+	"model_folder": "",
 	# The folder the last file of each kind ("picture", "model", "mesh",
 	# "list") was chosen from on the desktop, where the next chooser of
 	# that kind opens (OpenFrom).

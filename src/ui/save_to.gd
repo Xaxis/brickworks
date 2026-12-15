@@ -68,9 +68,11 @@ static func asks() -> bool:
 ## either is set: a probe's own folder, or where a session's export goes.
 ## [param also]: other kinds the person may choose instead, by extension,
 ## listed after the file's own in the dialog's list of types (Instructions:
-## a PDF, or a web page; ux14).
+## a PDF, or a web page; ux14). [param start_in]: the folder the dialog opens
+## in, while it is there ([method models_folder] for a model); else
+## [method start]'s.
 static func ask(file_name: String, into: String = "", title: String = "Export",
-		also: PackedStringArray = PackedStringArray()) -> String:
+		also: PackedStringArray = PackedStringArray(), start_in: String = "") -> String:
 	var name: String = file_name.replace("\\", "/").get_file()
 	var folder: String = into if not into.is_empty() else Download.folder
 	if not folder.is_empty():
@@ -94,7 +96,8 @@ static func ask(file_name: String, into: String = "", title: String = "Export",
 			dialog.add_filter("*." + other, KINDS[other])
 	dialog.size = Vector2i(760, 520)
 	(Engine.get_main_loop() as SceneTree).root.add_child(dialog)
-	dialog.current_dir = start()
+	dialog.current_dir = start_in if not start_in.is_empty() and DirAccess.dir_exists_absolute(start_in) \
+		else start()
 	dialog.current_file = name
 	var answer := _Answer.new()
 	dialog.file_selected.connect(answer.give)
@@ -123,6 +126,39 @@ static func start() -> String:
 	if not documents.is_empty() and DirAccess.dir_exists_absolute(documents):
 		return documents
 	return OS.get_environment("USERPROFILE" if OS.get_name() == "Windows" else "HOME")
+
+
+## Where a model's Save dialog opens (ModelBar._save_where, Save as): the
+## folder the person last saved a model in ([method kept_model_in]), while it
+## is there; else Brickworks in Documents, made the first time, where Files,
+## a backup and an attachment dialog all look (desktopwalk 4); else
+## [method start]'s.
+static func models_folder() -> String:
+	var last: String = str(ShellPrefs.value("model_folder"))
+	if not last.is_empty() and DirAccess.dir_exists_absolute(last):
+		return last
+	var documents: String = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	# Where no Documents is set, xdg-user-dir names the home itself: never a
+	# Brickworks folder made beside Desktop and Downloads, but in Documents.
+	var home: String = OS.get_environment("HOME")
+	if not home.is_empty() and (documents.is_empty() or FileBinding.same_path(documents, home)):
+		documents = home.path_join("Documents")
+	if not documents.is_empty() and DirAccess.dir_exists_absolute(documents):
+		var ours: String = documents.path_join(MODELS_FOLDER)
+		if DirAccess.dir_exists_absolute(ours) or DirAccess.make_dir_absolute(ours) == OK:
+			return ours
+	return start()
+
+
+## The folder in Documents a model's first Save opens in ([method models_folder]).
+const MODELS_FOLDER := "Brickworks"
+
+
+## A model saved to [param path] by the person's choice: its folder is where
+## the next model's Save dialog opens ([method models_folder]).
+static func kept_model_in(path: String) -> void:
+	if not path.is_empty():
+		ShellPrefs.put("model_folder", path.get_base_dir())
 
 
 ## [param path] was written for the person: Show in folder shows it.
