@@ -205,6 +205,11 @@ const LOOK_ELSEWHERE_S := 1.5
 ## the tab was reloaded. A device told accounts are for 13 and over is left
 ## as it is.
 func _look_elsewhere() -> void:
+	# Signed in and asking the age question another window has answered:
+	# asked again, and closed when the deployment says it is answered.
+	if _age_answered_elsewhere():
+		_ask_who()
+		return
 	if state != State.SIGNED_OUT or refused or not _refresh.is_empty():
 		return
 	var kept: Dictionary = _read()
@@ -916,6 +921,8 @@ func answer_age(month: int, year: int) -> String:
 		_take_age((body as Dictionary).get("age"))
 		if over_13 is bool and over_13:
 			tell_page(SIGNED_UP_EVENT)
+		if not age_ask:
+			_say_age_answered()
 		changed.emit()
 		return ""
 	if code == 403 and body is Dictionary and (body as Dictionary).get("deleted") == true:
@@ -1006,8 +1013,50 @@ func _keep(body: Dictionary) -> void:
 	# renew on the next start and to say who is signed in offline. Not the
 	# access token, which is stale within the hour.
 	if keeps:
-		_write({"refresh_token": _refresh, "email": email, "user_id": user_id,
-			"url": _url, "key": _key})
+		var kept: Dictionary = {"refresh_token": _refresh, "email": email, "user_id": user_id,
+			"url": _url, "key": _key}
+		# Another window's answer to the age question, kept for the windows
+		# still asking it ([method _age_answered_elsewhere]).
+		var answered: String = str(_read().get(AGE_ANSWERED, ""))
+		if not answered.is_empty() and answered == user_id:
+			kept[AGE_ANSWERED] = answered
+		_write(kept)
+
+
+## The kept session's word that the age question was answered for this
+## user, by one window or tab, so every other one asking it asks the
+## deployment again and closes it ([method _look_elsewhere]): desktopwalk's
+## second window had asked /api/account in the same second as the first's
+## sign-in, before its answer, and put the same question up again (12-15).
+const AGE_ANSWERED := "age_answered"
+
+
+## The age question answered here: said in the kept session for the others.
+func _say_age_answered() -> void:
+	if not keeps or user_id.is_empty():
+		return
+	var kept: Dictionary = _read()
+	if str(kept.get("user_id", "")) != user_id:
+		return
+	kept[AGE_ANSWERED] = user_id
+	_write(kept)
+
+
+## Whether another window answered the age question this one is asking:
+## asked once for each answer, the deployment's word deciding.
+func _age_answered_elsewhere() -> bool:
+	if state != State.SIGNED_IN or not age_ask or refused or asking_who or user_id.is_empty() \
+			or _age_rechecked == user_id:
+		return false
+	if str(_read().get(AGE_ANSWERED, "")) != user_id:
+		return false
+	_age_rechecked = user_id
+	return true
+
+
+## The user whose answer elsewhere this window has asked the deployment
+## about already ([method _age_answered_elsewhere]).
+var _age_rechecked: String = ""
 
 
 func _load() -> void:
@@ -1037,6 +1086,7 @@ func _forget(why: String) -> void:
 	age_ask = false
 	over_13 = null
 	asking_who = false
+	_age_rechecked = ""
 	ended = why
 	if keeps:
 		_clear()

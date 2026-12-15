@@ -658,8 +658,18 @@ that offers each system its own build. The cycle and its cadence are
   tools/probe.sh account_elsewhere_probe
   ```
 
+  The age question is the person's, shared by every window: a window that
+  answers it says so in the kept session (`age_answered`, its user id;
+  `Account._say_age_answered`, carried by `_keep`), and a window still
+  asking it sees that at its next look and asks `/api/account` once again
+  (`_age_answered_elsewhere`), closing the question when the deployment says
+  it is answered. desktopwalk's second window had asked in the same second
+  as the first's sign-in and put the question up again (12-15).
+
   Proves it when: the window is signed in as the other window's account
-  within 4 s, one whose file holds no session stays signed out, `ALL OK`.
+  within 4 s, one whose file holds no session stays signed out; window 1's
+  answer (to a stand-in on 16901) closes window 2's question within 3 s after
+  one `GET /api/account`, and no request follows; `ALL OK`.
 - `viewer's Open in Brickworks` (desktop, `--view=ID`): `Main._open_copy`
   starts the app again with `--new-session --copy=ID` (and `--v=N` for an
   older version) through `TabSession.open_another`, then the viewer quits;

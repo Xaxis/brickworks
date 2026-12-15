@@ -126,6 +126,7 @@ The desktop app is the same builder, free like the web app ([Plans](/docs/plans)
 - On Linux, a `brickworks://` link opens in the app: `brickworks://brickworks.diy/m/…` shows that model, `…/m/…/steps` its build step by step, `…/library/…` a set of the library, and `…/app?copy=…` makes your copy, as the same address does in a browser. A page the app has nothing of its own for opens in the browser. Once the app has opened a page of the site in your browser, that browser's **Open in Brickworks**, **Build it** and other links into the studio open in the app, with **Open it here instead** for the browser's studio. The .deb registers the links; an AppImage does once your desktop has added it to its menu (AppImageLauncher, Gear Lever); the .tar.xz carries `brickworks.desktop` to install by hand.
 - In a model's viewer, **Open in Brickworks** makes your copy in the full app, in a window of its own.
 - A window signed out picks up a sign-in made in another of its windows, with no restart.
+- Answer *When were you born?* in one window and every other window signed in with you takes the answer: none asks it again.
 - **Tools › Settings…**, **Updates**, **Send crash reports** (on unless you turn it off): when Brickworks crashes, the next start sends the error and the app's last lines to the people who make it. Never a model, a name or what you typed; your home folder and user name are taken out first. Off, nothing is sent.
 
 <!-- covers
