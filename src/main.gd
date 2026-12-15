@@ -7659,13 +7659,21 @@ func _mark_shown() -> void:
 		# starting, and the last run's crash, if it left one, is told now
 		# that the start is the person's no longer (CrashReport).
 		CrashReport.up()
-		get_tree().create_timer(CRASH_SEND_AFTER_S).timeout.connect(func() -> void:
-			CrashReport.send(self, bool(ShellPrefs.value("crash_reports"))))
+		get_tree().create_timer(CRASH_SEND_AFTER_S).timeout.connect(_tell_crash)
 		# Lifted now, in the frame that drew it, not after the next one.
 		_tell_boot("window.brickworksBootShown && window.brickworksBootShown()")
 		# Started: a stop from here on holds the session back from no one.
 		TabSession.started()
 		_say_passed_over()
+
+
+## The last run's crash told to /admin (CrashReport), and to the person in
+## one bell line: after GNOME's Force Quit the next start sent a report and
+## said nothing, and nobody learnt that Settings, Updates turns it off
+## (desktopwalk, 12-15).
+func _tell_crash() -> void:
+	await CrashReport.send(self, bool(ShellPrefs.value("crash_reports")))
+	CrashReport.tell(func() -> void: _controls.open_at("updates"))
 
 
 ## The desktop window began on a new model because the one before it stopped

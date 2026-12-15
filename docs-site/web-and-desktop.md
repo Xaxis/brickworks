@@ -127,7 +127,7 @@ The desktop app is the same builder, free like the web app ([Plans](/docs/plans)
 - In a model's viewer, **Open in Brickworks** makes your copy in the full app, in a window of its own.
 - A window signed out picks up a sign-in made in another of its windows, with no restart.
 - Answer *When were you born?* in one window and every other window signed in with you takes the answer: none asks it again.
-- **Tools › Settings…**, **Updates**, **Send crash reports** (on unless you turn it off): when Brickworks crashes, the next start sends the error and the app's last lines to the people who make it. Never a model, a name or what you typed; your home folder and user name are taken out first. Off, nothing is sent.
+- **Tools › Settings…**, **Updates**, **Send crash reports** (on unless you turn it off): when Brickworks crashes, the next start sends the error and the app's last lines to the people who make it. Never a model, a name or what you typed; your home folder and user name are taken out first. Off, nothing is sent. Either way the bell says *Brickworks closed unexpectedly last time*, and, when a report went, what it holds and **Settings**.
 
 <!-- covers
 ui:download page

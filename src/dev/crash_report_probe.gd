@@ -17,15 +17,19 @@
 ##      address, a token or a model's name in quotes.
 ##   2. A run gone with no crash in its log is told only if it went while
 ##      starting; one gone after its start is not (killed, logged out).
+##      An engine error said again and again is said once (desktopwalk,
+##      12-15: 40 lines of one popup's disconnect errors).
 ##   3. Which marks are runs gone: a process that is not running is; pid 1
 ##      (running) and this run's own are not.
 ##   4. The send, to a stand-in for /api/plans?op=crash on this machine (never
 ##      the live site): one POST, as a check's (test), the report as above,
 ##      every mark forgotten after; a second send in the same start sends
-##      nothing.
-##   5. Settings, Send crash reports off: nothing sent, the marks forgotten.
+##      nothing. The person told in one bell line (CrashReport.tell), with
+##      Settings: desktopwalk's next start after a forced stop said nothing.
+##   5. Settings, Send crash reports off: nothing sent, the marks forgotten;
+##      the bell line still says it closed, with no word of a report.
 ##   6. A check that did not ask for the report (a smoke's, BRICKWORKS_CHECK):
-##      nothing sent.
+##      nothing sent, nothing said.
 extends SceneTree
 
 const PORT := 16861
@@ -130,6 +134,25 @@ func _run() -> void:
 	_check("the same boot and session: told",
 		not CrashReport.report_of(placed, "\n".join(quiet), from, {"boot": "boot-a", "session": "7"}).is_empty())
 	_check("this machine says its boot: %s" % CrashReport.boot_id(), CrashReport.boot_id().length() == 36)
+	# desktopwalk's 40 lines were two engine errors said again and again, the
+	# app's own pushed out (12-15): each line is said once, an error with
+	# its "at:" line as one.
+	var noisy: PackedStringArray = lines.slice(0, 6)
+	for n: int in 12:
+		noisy.append_array(["ERROR: Attempt to disconnect a nonexistent connection from 'root:<Window#1>'. Signal: 'focus_entered', callable: ''.",
+			"   at: _disconnect (core/object/object.cpp:1644)",
+			"ERROR: Attempt to disconnect a nonexistent connection from 'root:<Window#1>'. Signal: 'tree_exited', callable: ''.",
+			"   at: _disconnect (core/object/object.cpp:1644)"])
+		if n == 5:
+			noisy.append("update: You're up to date (0.20.0)")
+	var once: Array = CrashReport.report_of(mark, "\n".join(noisy), from).get("lines", [])
+	var counted: Dictionary = {}
+	for line: Variant in once:
+		counted[line] = int(counted.get(line, 0)) + 1
+	_check("an engine error said 24 times is said once, each with its at: line, the app's own lines kept: %d lines"
+		% once.size(), once.size() == 7 and once.has("update: You're up to date (0.20.0)")
+		and once.has("line 1 of the start") and counted.get("   at: _disconnect (core/object/object.cpp:1644)") == 2
+		and counted.values().filter(func(times: int) -> bool: return times > 1).size() == 1)
 
 	print("\n3. which runs are gone")
 	DirAccess.make_dir_recursive_absolute(CrashReport.WHERE)
@@ -174,6 +197,16 @@ func _run() -> void:
 	_check("nothing of the person in what was sent: %s" % (str(found) if not found.is_empty() else "none of it"),
 		not whole.is_empty() and found.is_empty())
 	_check("it says it was sent: %s" % CrashReport.said, CrashReport.said == "sent 200")
+	# ...and the person is told, once, in the bell (desktopwalk: the window
+	# vanished under a forced stop and the next start said nothing).
+	CrashReport.tell(func() -> void: pass)
+	var bell: Array = Notices.items().filter(func(item: Dictionary) -> bool: return item["id"] == "crash_told")
+	_check("the person is told in one bell line: %s / %s" % [
+		str(bell[0]["words"]) if bell.size() == 1 else "none", str(bell[0]["detail"]) if bell.size() == 1 else ""],
+		CrashReport.told and bell.size() == 1 and str(bell[0]["words"]) == "Brickworks closed unexpectedly last time"
+		and str(bell[0]["detail"]).contains("without your name or your files")
+		and str(bell[0]["act_words"]) == "Settings")
+	Notices.drop("crash_told")
 	_check("the marks of the gone runs are forgotten, this run's and the live one's kept",
 		_marks() == ["running-%s.json" % CrashReport._token, "running-1-alive.json"]
 		or _marks() == ["running-1-alive.json", "running-%s.json" % CrashReport._token])
@@ -183,20 +216,32 @@ func _run() -> void:
 	_check("a second send in the same start sends nothing", _heard.size() == 1)
 
 	print("\n5. Settings, Send crash reports off")
-	OS.set_environment("BRICKWORKS_CRASH_CHECK", "0")
+	# Still the check that asks (as a person's run reads its marks), with
+	# the person's setting off: nothing goes, whoever asked.
 	CrashReport._sent = false
 	CrashReport.send(root, false)
 	await _serve(server, 3.0)
 	_check("nothing sent (%s), the mark forgotten" % CrashReport.said, _heard.size() == 1 and CrashReport.said == "off"
 		and not _marks().has("running-again.json"))
+	CrashReport.tell(func() -> void: pass)
+	var off: Array = Notices.items().filter(func(item: Dictionary) -> bool: return item["id"] == "crash_told")
+	_check("...and the person is still told it closed, with no word of a report",
+		CrashReport.told and off.size() == 1 and str(off[0]["detail"]).is_empty() and str(off[0]["act_words"]).is_empty())
+	Notices.drop("crash_told")
+	_write_mark("running-off.json", _with(mark, {"token": "%d-off" % dead, "pid": dead}))
+	OS.set_environment("BRICKWORKS_CRASH_CHECK", "0")
+	CrashReport._sent = false
+	CrashReport.send(root, false)
+	_check("a check that did not ask, off: nothing sent (%s), the mark forgotten" % CrashReport.said,
+		_heard.size() == 1 and CrashReport.said == "off" and not _marks().has("running-off.json"))
 
 	print("\n6. a check that did not ask")
 	_write_mark("running-check.json", _with(mark, {"token": "%d-check" % dead, "pid": dead}))
 	CrashReport._sent = false
 	CrashReport.send(root, true)
 	await _serve(server, 3.0)
-	_check("a probe is a check (%s): nothing sent" % CrashReport.said,
-		CrashReport.checking() and _heard.size() == 1 and CrashReport.said == "check")
+	_check("a probe is a check (%s): nothing sent, and no bell line" % CrashReport.said,
+		CrashReport.checking() and _heard.size() == 1 and CrashReport.said == "check" and not CrashReport.told)
 	server.stop()
 	CrashReport.end()
 	_check("a clean quit takes this run's mark away", not _marks().any(func(name: String) -> bool:

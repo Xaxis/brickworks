@@ -24062,3 +24062,10 @@ msgstr "Haz clic en una para cambiarla"
 
 msgid "%d found: click one to swap it in"
 msgstr "%d encontradas: haz clic en una para cambiarla"
+
+# The desktop's start after a run that went without quitting (desklinux, CrashReport.tell).
+msgid "Brickworks closed unexpectedly last time"
+msgstr "Brickworks se cerró inesperadamente la última vez"
+
+msgid "A report went to us without your name or your files. Settings › Updates turns this off."
+msgstr "Nos llegó un informe sin tu nombre ni tus archivos. Ajustes › Actualizaciones lo desactiva."

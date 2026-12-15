@@ -603,7 +603,14 @@ that offers each system its own build. The cycle and its cadence are
   a check (`Outside.held`, or `BRICKWORKS_CHECK=1`, which release.py's
   `clean_env` sets for every smoke) unless it asked
   (`BRICKWORKS_CRASH_CHECK=1`, sent as a test to `BRICKWORKS_API`'s
-  stand-in); nothing with Settings, Updates, Send crash reports off.
+  stand-in); nothing with Settings, Updates, Send crash reports off. The
+  report's lines are each said once (`said_once`): an engine error with its
+  `at:` line is one, said again is left out (desktopwalk's 40 lines were one
+  popup's disconnect errors). The person is told in one bell line
+  (`CrashReport.tell`, Notices `crash_told`, from `Main._tell_crash`):
+  "Brickworks closed unexpectedly last time", with what the report holds and
+  Settings at Updates; with reports off, the line alone. desktopwalk's start
+  after a forced stop said nothing (12-15).
 
   ```sh
   tools/probe.sh crash_report_probe
@@ -613,8 +620,10 @@ that offers each system its own build. The cycle and its cadence are
   stack and 40 lines hold none of ada-lovelace, Ada Lovelace, the email, the
   token or the quoted name; a run gone with no crash line is told as
   stopped without quitting (while starting or not), unless another boot or
-  session; one POST reaches the stand-in, a second send in the start sends
-  nothing; off and a check send nothing; it ends `ALL OK`. On a package:
+  session; an engine error said 24 times is said once; one POST reaches the
+  stand-in, a second send in the start sends nothing; the bell has one
+  `crash_told` line with Settings; off sends nothing and still tells the line
+  alone; a check sends and says nothing; it ends `ALL OK`. On a package:
   start it in a clean HOME with BRICKWORKS_API at a stand-in, `kill -SEGV`
   it, start it again: the stand-in hears one report, "Brickworks stopped
   without quitting", its lines from the log, with no home path or user name
