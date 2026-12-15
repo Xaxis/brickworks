@@ -21,7 +21,7 @@ const SCHEME := "brickworks:"
 const HOSTS: Array[String] = ["brickworks.diy", "www.brickworks.diy"]
 ## The /app address's names a link may carry, as the web's page passes them.
 const KEYS: Array[String] = ["view", "copy", "v", "step", "build", "motion", "library", "parts", "together",
-	"party", "brief", "share", "lang", "tour"]
+	"party", "brief", "share", "lang", "tour", "settings"]
 ## A value of one, at most: an id, a number, a secret, a brief's words.
 const VALUE_MOST := 400
 
@@ -57,9 +57,16 @@ static func arguments() -> PackedStringArray:
 ## is no link.
 static func page() -> String:
 	var link: String = given()
-	if link.is_empty() or not arguments().is_empty():
+	if link.is_empty() or not arguments().is_empty() or _studio(_site_path(link)):
 		return ""
 	return "https://" + HOSTS[0] + _site_path(link)
+
+
+## Whether [param path] is the studio's own address (/app, with what it asks
+## or not): the app itself, even when it asks nothing of it.
+static func _studio(path: String) -> bool:
+	var bare: String = path.get_slice("?", 0)
+	return bare == "/app" or bare == "/app/"
 
 
 ## [param link] as the app's own arguments ("--view=ID", "--build"), the

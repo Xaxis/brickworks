@@ -1,0 +1,64 @@
+// The desktop app, for a browser that has it (desktopparity, 2026-12-14): a
+// link into the studio (/app, /app?copy=ID, ?view=, ?library=, Build together)
+// opens in the installed app, as Zoom's and Figma's do, with the web's studio
+// a press away. web/theme.js loads this only in a browser the desktop app
+// itself opened a page of this site in (src/ui/outside.gd marked: ?app=desktop,
+// kept as brickworks.desktop), so nobody else's link changes at all.
+//
+// The link's own address stays the web's: the app is asked through a
+// brickworks: link in a frame of its own (the Linux packages register it,
+// tools/release.py desktop_entry; the app reads it, src/net/app_link.gd), so the
+// page stays as it is whether anything answers or not. A toast says it is
+// opening there, with Open it here instead: the web's studio, as the link
+// says, and this browser no longer sends its links to the app (it may not have
+// it any more), until the app opens a page here again.
+import { toast } from "/toast.js";
+
+const KEY = "brickworks.desktop";
+const SCHEME = "brickworks://brickworks.diy";
+
+const say = (words) => (globalThis.brickworksLang ? globalThis.brickworksLang.say(words) : words);
+
+function forget() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {}
+}
+
+/// Where the press goes in the app: its address on this site as a brickworks:
+/// link, or null for anything that is not a link into the studio.
+export function inApp(link) {
+  if (!(link instanceof HTMLAnchorElement) || !link.href || (link.target && link.target !== "_self")) return null;
+  if (link.hasAttribute("download")) return null;
+  const to = new URL(link.href, location.href);
+  if (to.origin !== location.origin || to.pathname !== "/app") return null;
+  return SCHEME + to.pathname + to.search;
+}
+
+document.addEventListener("click", (event) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+  const app = inApp(link);
+  if (!app) return;
+  // Before the page's own handlers (a studio fetched ahead, a phone's
+  // question): the press is the app's now.
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const web = link.href;
+  const frame = document.createElement("iframe");
+  frame.hidden = true;
+  frame.setAttribute("aria-hidden", "true");
+  frame.dataset.desktopApp = app;
+  frame.src = app;
+  document.body.append(frame);
+  setTimeout(() => frame.remove(), 30000);
+  toast(say("Opening in the desktop app…"), {
+    action: {
+      label: say("Open it here instead"),
+      run: () => {
+        forget();
+        location.assign(web);
+      },
+    },
+  });
+}, true);

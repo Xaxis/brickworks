@@ -49,7 +49,28 @@ static func open_link(address: String) -> Error:
 	if held():
 		opened.append(address)
 		return OK
-	return OS.shell_open(address)
+	return OS.shell_open(marked(address))
+
+
+## [param address] as the desktop app opens it in the browser: a page of the
+## site says it came from the app (?app=desktop), so that browser's links
+## into the studio open in the app from then on (web/desktop-links.js,
+## desktopparity). Not the studio's own address, which would read the word
+## as an argument, the API's, a sign-in's way out (/auth/, whose own app= is
+## where it comes back to), nor any other site's; and as it is on the web.
+static func marked(address: String) -> String:
+	if OS.has_feature("web") or not address.begins_with(Deployment.HOSTED + "/"):
+		return address
+	var path: String = address.substr(Deployment.HOSTED.length())
+	var bare: String = path.get_slice("?", 0).get_slice("#", 0)
+	if bare in ["/app", "/app/"] or bare.begins_with("/api/") or bare.begins_with("/auth/") \
+			or path.contains("?app=") or path.contains("&app="):
+		return address
+	var fragment: String = ""
+	if path.contains("#"):
+		fragment = path.substr(path.find("#"))
+		path = path.substr(0, path.find("#"))
+	return Deployment.HOSTED + path + ("&" if path.contains("?") else "?") + "app=desktop" + fragment
 
 
 ## The file manager open on [param path], selected where it can be.

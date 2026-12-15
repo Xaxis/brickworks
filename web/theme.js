@@ -188,6 +188,29 @@
   else load();
 })();
 
+// The desktop app (web/desktop-links.js): a page it opened here says so
+// (?app=desktop, src/ui/outside.gd), kept for this browser and taken out of
+// the address; then its links into the studio open in the app.
+(() => {
+  const KEY = "brickworks.desktop";
+  const here = new URL(location.href);
+  if (here.searchParams.get("app") === "desktop") {
+    try {
+      localStorage.setItem(KEY, "1");
+    } catch {}
+    here.searchParams.delete("app");
+    history.replaceState(history.state, "", here.pathname + here.search + here.hash);
+  }
+  let kept = null;
+  try {
+    kept = localStorage.getItem(KEY);
+  } catch {}
+  if (kept !== "1" || document.documentElement.hasAttribute("data-embed")) return;
+  const load = () => import("/desktop-links.js").catch(() => null);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
+  else load();
+})();
+
 // The site's notice (web/notice.js, console3), not on an embed or the consent page.
 (() => {
   if (document.documentElement.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?oauth\//.test(location.pathname)) return;

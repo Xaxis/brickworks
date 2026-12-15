@@ -18,7 +18,11 @@
 ##      break in it.
 ##   4. A page the app has nothing for (a challenge's, the village) is no
 ##      argument, and opens in the browser; another site's address is no link.
-##   5. A file handed over as its file:// address (the entry's %u) is its path.
+##   5. A page of the site the app opens in the browser says ?app=desktop
+##      (Outside.marked), so that browser's studio links open in the app
+##      (web/desktop-links.js); never the studio's own address, the API's or a
+##      sign-in's way out, nor another site's; a probe's run records it plain.
+##   6. A file handed over as its file:// address (the entry's %u) is its path.
 extends SceneTree
 
 var _failures: int = 0
@@ -80,7 +84,26 @@ func _run() -> void:
 	_check("this run was given no link: no arguments, no page", AppLink.given().is_empty()
 		and AppLink.arguments().is_empty() and AppLink.page().is_empty())
 
-	print("\n5. a file handed over as its address")
+	_same("brickworks://brickworks.diy/app", [])
+	_same("brickworks://brickworks.diy/app?settings=updates", ["--settings=updates"])
+
+	print("\n5. a page the app opens in the browser says it came from the app")
+	var site: String = Deployment.HOSTED
+	for pair: Array in [[site + "/gallery", site + "/gallery?app=desktop"],
+			[site + "/docs/account#orangecheck", site + "/docs/account?app=desktop#orangecheck"],
+			[site + "/village?house=7", site + "/village?house=7&app=desktop"],
+			[site + "/app?copy=AbCdEfGhIj", site + "/app?copy=AbCdEfGhIj"],
+			[site + "/app", site + "/app"],
+			[site + "/auth/google?app=http://127.0.0.1:5000/cb", site + "/auth/google?app=http://127.0.0.1:5000/cb"],
+			[site + "/api/account?op=theme", site + "/api/account?op=theme"],
+			["https://github.com/Xaxis/brickworks-releases", "https://github.com/Xaxis/brickworks-releases"]]:
+		_check("%s -> %s" % [pair[0], Outside.marked(pair[0])], Outside.marked(pair[0]) == pair[1])
+	Outside.opened.clear()
+	Outside.open_link(site + "/gallery")
+	_check("a probe's run keeps what it was asked unmarked: %s" % str(Outside.opened),
+		Outside.opened == [site + "/gallery"])
+
+	print("\n6. a file handed over as its address")
 	_check("file:///home/ada/My%20car.ldr is /home/ada/My car.ldr",
 		TabSession.file_of("file:///home/ada/My%20car.ldr") == "/home/ada/My car.ldr")
 	_check("file://localhost/tmp/a.mpd is /tmp/a.mpd", TabSession.file_of("file://localhost/tmp/a.mpd") == "/tmp/a.mpd")
