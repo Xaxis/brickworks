@@ -2826,9 +2826,14 @@ func _ready() -> void:
 	# splash (desktopwalk 5).
 	if DeskHandoff.hand(get_tree(), DeskHandoff.given(_given_any(DRIVEN_ARGUMENTS)
 			or not _argument("--model").is_empty())):
+		WindowLog.drop()
 		set_process(false)
 		get_tree().quit()
 		return
+	# This start stays: its log is a file of its own from here on, the lines
+	# since the main loop began first. One that handed over wrote none, so it
+	# never touches the window's (WindowLog).
+	WindowLog.keep()
 	# A debug run's layouts counted frame by frame, and one that never settles
 	# named (SettleGuard): three such loops reached releases in a day.
 	SettleGuard.watch(get_tree())

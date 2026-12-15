@@ -762,11 +762,48 @@ def test_a_double_click_on_a_mac_starts_the_app_with_updates_off(monkeypatch, tm
     monkeypatch.setattr(release.Path, "home", lambda: tmp_path)
     logs = tmp_path / "Library" / "Application Support" / "Godot" / "app_userdata" / "Brickworks" / "logs"
     logs.mkdir(parents=True)
-    (logs / "godot.log").write_text("graphics: full mode (automatic), Metal on Apple M1\n" * 2)
+    (logs / "brickworks-2026-12-15T13.10.58-10951.log").write_text(
+        "graphics: full mode (automatic), Metal on Apple M1\n" * 2
+        + "opened from another start: %s\n" % models[1])
     said = release.double_click_mac(models)
-    assert [ok for _, ok, _ in said] == [True, True, True, True, True], said
+    assert [ok for _, ok, _ in said] == [True] * 7, said
     assert [c for c in ran if c[0] == "open"] == [
         ["open", "--env", "BRICKWORKS_UPDATES=off", str(model)] for model in models]
+
+
+# The Intel Mac's window log in real systems 0.20.0 #3 (run.log 316-329): the
+# second start handed car two over, and its engine copied the window's
+# godot.log aside and truncated it, so the window's next lines came after a
+# run of NULs as long as all it had written.
+_MAC_COPY = ("Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n"
+             "OpenGL API 4.1 APPLE-21.1.1 - Compatibility - Using Device: Apple Inc. - Apple Software Renderer\n\n"
+             "crash mark 10951-34a8af53cff1\n"
+             "graphics: simpler mode (automatic: Apple Paravirtual device, 1024 MB), opengl3 on Apple Software "
+             "Renderer\nThis Mac's graphics run Brickworks in its simpler mode.\n"
+             "opened /private/var/folders/kv/T/brickworks-smoke-v8fvj3e8/my models/car one.ldr: 61 parts\n")
+
+
+def _mac_logs(monkeypatch, tmp_path) -> Path:
+    monkeypatch.setattr(release.subprocess, "run",
+                        lambda command, **kwargs: subprocess.CompletedProcess(command, 0, "", ""))
+    monkeypatch.setattr(release, "mac_mode", lambda: "simpler")
+    monkeypatch.setattr(release.Path, "home", lambda: tmp_path)
+    logs = tmp_path / "Library" / "Application Support" / "Godot" / "app_userdata" / "Brickworks" / "logs"
+    logs.mkdir(parents=True)
+    return logs
+
+
+def test_a_window_log_truncated_by_the_second_start_fails_the_mac_checks(monkeypatch, tmp_path):
+    models = _double_clicks_stubbed(monkeypatch, tmp_path)
+    logs = _mac_logs(monkeypatch, tmp_path)
+    (logs / "godot2026-12-15T13.17.20.log").write_text(_MAC_COPY)
+    (logs / "godot.log").write_bytes(
+        b'handed to the window already open (yzcwa): {"file":"%s"}\n' % str(models[1]).encode()
+        + b"\0" * len(_MAC_COPY) + b"opened from another start: %s\n" % str(models[1]).encode()
+        + b"opened %s: 61 parts\n" % str(models[1]).encode())
+    said = {what.split(":")[0]: ok for what, ok, _ in release.double_click_mac(models)}
+    assert said["...the window took car two.ldr from the second start"] is False, said
+    assert said["...and its log is the one file, with no NUL byte in it"] is False, said
 
 
 def test_a_double_click_on_windows_starts_the_app_with_updates_off(monkeypatch, tmp_path):

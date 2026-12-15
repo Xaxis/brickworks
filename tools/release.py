@@ -2850,6 +2850,28 @@ def logs_say(folder: Path, model: Path, seconds: int) -> int:
         time.sleep(1)
 
 
+def window_logs(folder: Path) -> tuple[list[Path], str, int]:
+    """The app's logs in [folder]: the files, their text together, and the
+    NUL bytes in them. Each window writes a file of its own (WindowLog); a
+    run of NULs was a window's log truncated under it by another start
+    (the engine's one godot.log, before deskreds)."""
+    files = sorted(folder.glob("*.log"))
+    raw = b"".join(log.read_bytes() for log in files)
+    return files, raw.decode("utf-8", errors="replace"), raw.count(b"\0")
+
+
+def handed_checks(folder: Path, second: Path) -> list[tuple[str, bool, str]]:
+    """What the window's log says of [second], double-clicked with the app
+    open: the window took it from another start, and its log is one file
+    with no NUL byte in it, the second start having written none."""
+    files, text, nul = window_logs(folder)
+    took = re.findall(r"^opened from another start[^:\n]*: [^\n]*%s$" % re.escape(second.name), text, re.M)
+    return [("...the window took %s from the second start: %s" % (second.name, took[-1] if took else "it never said"),
+             bool(took), text.replace("\0", "")[-1500:]),
+            ("...and its log is the one file, with no NUL byte in it: %d file(s), %d NUL"
+             % (len(files), nul), len(files) == 1 and nul == 0, ", ".join(f.name for f in files))]
+
+
 def held_windows(data: Path) -> list[int]:
     """The process of each window open on [data] (an app_userdata folder):
     a window holds its session with its process id (TabSession._hold). A
@@ -3155,7 +3177,8 @@ def double_click_mac(models: list[Path]) -> list[tuple[str, bool | None, str]]:
                          done.stderr + ("" if parts > 0 else mac_state(data))))
         windows = held_windows(data)
         said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
-        logs = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
+        said += handed_checks(data / "logs", models[-1])
+        logs = window_logs(data / "logs")[1]
         mode = mac_mode()
         modes = re.findall(r"^graphics: (\w+) mode \((.*)\), (\S+) on (.*)$", logs, re.M)
         said.append(("...each in the %s graphics mode: %s" % (mode, "; ".join(
@@ -3243,6 +3266,7 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
                          % (model.name, ", the app already open" if at else "", parts), parts > 0, ""))
         windows = held_windows(data)
         said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
+        said += handed_checks(data / "logs", models[-1])
     finally:
         end_windows(data)
         time.sleep(2)

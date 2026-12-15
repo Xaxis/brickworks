@@ -51,6 +51,9 @@ var _stand_in: PackedScene = null
 
 func _init() -> void:
 	if not asked_for_a_picture() and not asked_for_the_menu():
+		# A desktop window's log, held until Main knows the start stays: a
+		# picture or the menu writes none (WindowLog).
+		WindowLog.start()
 		compile_first_screen()
 		return
 	var empty := Node.new()

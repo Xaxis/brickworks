@@ -81,8 +81,11 @@ that offers each system its own build. The cycle and its cadence are
   fetched it 5 of 6 with `m1a2b3c4_2025408_163200 could not be drawn: … the
   parts store could not be reached` on its `opened` line, the sixth written back;
   then the system's own double-click on two models, the second with
-  the first still open, each in a window of its own (a hold whose process
-  is not a running Brickworks is not one): gio with the .deb's
+  the first still open and handed to its window, so one window (a hold
+  whose process is not a running Brickworks is not one), whose log says it
+  took the second "from another start" and is the one file in logs/ with no
+  NUL byte (`handed_checks`; 0.20.0's second start truncated the window's
+  godot.log under it, deskreds): gio with the .deb's
   entry and MIME types (and each window's WM_CLASS the entry's
   StartupWMClass), Launch Services' `open` on a Mac, `os.startfile` on
   Windows, where the Start menu entry, Settings ▸ Apps line, ProgIDs and
@@ -610,7 +613,21 @@ that offers each system its own build. The cycle and its cadence are
   (`CrashReport.tell`, Notices `crash_told`, from `Main._tell_crash`):
   "Brickworks closed unexpectedly last time", with what the report holds and
   Settings at Updates; with reports off, the line alone. desktopwalk's start
-  after a forced stop said nothing (12-15).
+  after a forced stop said nothing (12-15). The log is the window's own
+  file, `user://logs/brickworks-<began>-<pid>.log` (`src/boot/window_log.gd`
+  WindowLog): the engine's one godot.log is off
+  (`debug/file_logging/enable_file_logging.pc=false`), since every start
+  copied it aside and truncated it under the window already writing it (a
+  second start's hand-off left a run of NULs in the Macs' window logs, its
+  mark in the copy; deskreds, 12-15). Lines are held from BrickworksLoop's
+  start and written once Main knows the start stays (`keep`, right after
+  DeskHandoff); a start that hands over, a headless run, a picture and a
+  probe write no file. The newest 10 are kept, an older one written within
+  a day too (a window still up). Two starts of a light release export
+  (`bench/results/deskreds-2026-12-15/scripts/twostarts.sh`, heavy + gpu, a
+  private Xvfb, strace on the second): before, godot.log held 1230 NUL
+  bytes; after, one file, 0 NUL, and the second start wrote only its inbox
+  request and the engine's shader and pipeline caches.
 
   ```sh
   tools/probe.sh crash_report_probe
