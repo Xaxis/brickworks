@@ -78,6 +78,10 @@ func _lines() -> Dictionary:
 	var builder: Builder = doc.builder
 	var world: BrickWorld = doc.world
 	builder.empty_hand()
+	# Out of placing, as a person is before a tray pick: the last round's
+	# part stays held (EditVerbs' place mode) otherwise.
+	(_main.get("_verbs") as EditVerbs).set_mode("select")
+	_layer.set("_tray_hand", "")
 	builder.clear_selection()
 	_layer.set("_chosen", "")
 	_layer.set("_said_until", 0)
