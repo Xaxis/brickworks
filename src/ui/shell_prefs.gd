@@ -256,6 +256,10 @@ const DEFAULTS: Dictionary = {
 	# version and puts it in as the app quits, "ask" says it is out, "off"
 	# asks nothing until Help, Check for updates….
 	"updates": "auto",
+	# Settings, Updates, Send crash reports (CrashReport), on the desktop: a
+	# crash told to the people who make Brickworks at the next start, with
+	# nothing of the person in it. Off, nothing is sent.
+	"crash_reports": true,
 	# The AI app Connect your AI connects (Assistants' id), Claude until
 	# another is chosen.
 	"connect_with": "claude",

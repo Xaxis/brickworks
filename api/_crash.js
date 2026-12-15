@@ -27,11 +27,15 @@ export const MOST = Object.freeze({ message: 300, stack: 6000, line: 200, lines:
 
 /// [text] with what could be a person's taken out: an email address, a
 /// token (a JWT, a long run of key characters), an address's query and
-/// fragment, and words in quotes (a model's or a part's name, as the app's
-/// lines quote them). Control characters go too.
+/// fragment, words in quotes (a model's or a part's name, as the app's
+/// lines quote them), and the owner's name in a home folder's path
+/// (/home/NAME, /Users/NAME, C:\Users\NAME), which the desktop app's
+/// backtraces carry (src/net/crash_report.gd takes them out first).
+/// Control characters go too.
 export function plain(text) {
   return String(text ?? "")
     .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ")
+    .replace(/((?:^|[\s"'(=:[])(?:\/var\/home|\/home|\/Users|\/usr\/home|\/run\/media|\/media)\/)[^\/\\\s"':)]+|([A-Za-z]:[\\\/](?:Users|Documents and Settings)[\\\/])[^\\\/"':)\n]+/g, "$1$2<user>")
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "<email>")
     .replace(/\beyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]+){0,2}/g, "<token>")
     .replace(/(https?:\/\/[^\s?#"')]+)[?#][^\s"')]*/g, "$1")

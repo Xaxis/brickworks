@@ -520,6 +520,34 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: that way's cases pass as From a file's do (the empty file
   in a tab of its own, the garbled, unknown and zero-byte ones leaving the
   house's tab alone, said).
+- `desktop crash report` (desktop): a person's window keeps a mark in
+  `user://crash/running-<token>.json` from `Main._ready` (`CrashReport.begin`,
+  not a headless, driven or script run), says it every minute and takes it
+  away in `_exit_tree` (`end`). The next start, 4 s after its start is on
+  the screen (`Main._mark_shown`), finds the marks of runs gone
+  (`left_behind`: /proc says, else 3 minutes unsaid), reads the newest's log
+  in `user://logs/` by its `crash mark <token>` line and sends one report to
+  `/api/plans?op=crash` (`send`, `report_of`): the crash handler's line,
+  its backtrace, the 40 lines before, build, system, GPU and stage, the
+  home folder, user name, app folder, addresses, tokens and quoted names
+  taken out (`plain`; api/_crash.js takes /home/NAME out again). Nothing from
+  a check (`Outside.held`, or `BRICKWORKS_CHECK=1`, which release.py's
+  `clean_env` sets for every smoke) unless it asked
+  (`BRICKWORKS_CRASH_CHECK=1`, sent as a test to `BRICKWORKS_API`'s
+  stand-in); nothing with Settings, Updates, Send crash reports off.
+
+  ```sh
+  tools/probe.sh crash_report_probe
+  ```
+
+  Proves it when: the report says "Program crashed with signal 11", its
+  stack and 40 lines hold none of ada-lovelace, Ada Lovelace, the email, the
+  token or the quoted name; a run gone after its start with no crash line
+  is not told and one gone while starting is; one POST reaches the stand-in,
+  a second send in the start sends nothing; off and a check send nothing;
+  it ends `ALL OK`. On a package: start it in a clean HOME with
+  BRICKWORKS_API at a stand-in, `kill -SEGV` it, start it again: the
+  stand-in hears one report with no /home/NAME in it.
 - `outside probe`: nothing a probe or a check does opens on the owner's
   desktop (noopen, 2026-10-29). Every link and Show in folder goes through
   `Outside` (src/ui/outside.gd), held in any script's run or with

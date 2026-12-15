@@ -23979,3 +23979,11 @@ msgstr "Ouvre Partager avec votre version listée dans la galerie : la publier l
 
 msgid "This week's quick build, %s · publish by %s"
 msgstr "La construction rapide de la semaine, %s · à publier avant le %s"
+
+# Settings, Updates, on the desktop: a crash told at the next start
+# (CrashReport, desktopparity).
+msgid "Send crash reports"
+msgstr "Envoyer les rapports de plantage"
+
+msgid "When Brickworks crashes, the next start sends the error and the app's last lines to the people who make it: never a model, a name or what you typed, and your home folder and user name are taken out first."
+msgstr "Quand Brickworks plante, le démarrage suivant envoie l'erreur et les dernières lignes de l'application à ceux qui la font : jamais un modèle, un nom ni ce que vous avez tapé, et votre dossier personnel et votre nom d'utilisateur sont retirés avant."

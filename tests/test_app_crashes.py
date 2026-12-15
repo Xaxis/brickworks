@@ -97,7 +97,7 @@ def test_the_page_and_the_server_take_out_the_same():
     page = re.search(r"function crashPlain\(text\) \{(.*?)\n\t\}", SHELL, re.S).group(1)
     server = re.search(r"export function plain\(text\) \{(.*?)\n\}", API, re.S).group(1)
     rule = re.compile(r"\.replace\((/.*?/g)")
-    assert rule.findall(page) == rule.findall(server) and len(rule.findall(page)) == 6
+    assert rule.findall(page) == rule.findall(server) and len(rule.findall(page)) == 7
 
 
 def test_the_trap_screen_is_said_in_every_language():

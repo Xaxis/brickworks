@@ -2805,6 +2805,12 @@ func _ready() -> void:
 	# A debug run's layouts counted frame by frame, and one that never settles
 	# named (SettleGuard): three such loops reached releases in a day.
 	SettleGuard.watch(get_tree())
+	# A person's desktop window marks itself running from here on, so a crash
+	# reaches /admin from the next start (CrashReport). Not a run driven
+	# from the command line, a headless one or a probe's: nobody's window.
+	if not OS.has_feature("web") and DisplayServer.get_name() != "headless" \
+			and not OS.get_cmdline_args().has("--script") and not _given_any(DRIVEN_ARGUMENTS):
+		CrashReport.begin()
 	_docs = DocumentManager.new()
 	_docs.name = "Documents"
 	add_child(_docs)
@@ -3505,6 +3511,12 @@ func _unthrottle_if_nobody_is_watching() -> void:
 	Engine.max_fps = 0
 	_driven = true
 	print("driven from the command line, so vsync is off for this run")
+
+
+## What a run driven from the command line is started with: it keeps no
+## working model, holds no session and marks no crash (CrashReport).
+const DRIVEN_ARGUMENTS: Array[String] = ["--ask", "--ask-claude-code", "--ask-provider", "--bench",
+	"--shot", "--booklet", "--autobuild", "--showcase", "--out"]
 
 
 func _given_any(flags: Array[String]) -> bool:
@@ -7587,10 +7599,20 @@ func _lift_if_late() -> void:
 var _shown_marked: bool = false
 
 
+## How long after the start is on the screen the last run's crash is told.
+const CRASH_SEND_AFTER_S := 4.0
+
+
 func _mark_shown() -> void:
 	if not _shown_marked:
 		_shown_marked = true
 		_boot_mark("shown")
+		# The start is on the screen: a crash from here is not one while
+		# starting, and the last run's crash, if it left one, is told now
+		# that the start is the person's no longer (CrashReport).
+		CrashReport.up()
+		get_tree().create_timer(CRASH_SEND_AFTER_S).timeout.connect(func() -> void:
+			CrashReport.send(self, bool(ShellPrefs.value("crash_reports"))))
 		# Lifted now, in the frame that drew it, not after the next one.
 		_tell_boot("window.brickworksBootShown && window.brickworksBootShown()")
 
@@ -9721,8 +9743,7 @@ func _build_ui() -> void:
 	# leaves their working model alone. Set before anything opens, or the
 	# open's own autosave gets in first. A session over MCP is somebody's:
 	# it builds in front of them.
-	_store.keeps = not _given_any(["--ask", "--ask-claude-code", "--ask-provider", "--bench",
-		"--shot", "--booklet", "--autobuild", "--showcase", "--out"])
+	_store.keeps = not _given_any(DRIVEN_ARGUMENTS)
 	# Nor a probe: every one that opened the app wrote this machine's own
 	# autosave, so the desktop app reopened whatever the last test left.
 	# A probe about the autosave turns it on for itself.
@@ -17628,6 +17649,7 @@ func _watch_other_tabs() -> void:
 	if now - _tabs_said_here > 60000:
 		_tabs_said_here = now
 		TabSession.still_here()
+		CrashReport.still_here()
 
 
 ## The window closing lets its session go, so the next one to open takes
@@ -17642,6 +17664,8 @@ func _exit_tree() -> void:
 	if _store != null and _docs != null:
 		_docs.write_all()
 	TabSession.release()
+	# Quit as it should: no crash to tell next time.
+	CrashReport.end()
 	# In Updates, Automatic: an update downloaded goes in as the app quits.
 	if _updater != null:
 		_updater.on_quit()

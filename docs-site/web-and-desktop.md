@@ -120,6 +120,7 @@ The desktop app is the same builder, free like the web app ([Plans](/docs/plans)
 - **Tools › Settings…**, **Graphics** chooses **Automatic**, **Full** or **Simpler**, from the next start: Simpler has no path tracing and no light bounced between the parts, for graphics that cannot run the full mode.
 - **Brickworks › About Brickworks** names every piece of other people's work in it, with its terms, and opens each licence in full. While it loads, the mark shows on the app's dark face.
 - On Linux, installed from the .deb, a folder of `.ldr`, `.mpd` and `.io` files shows a picture of each model in Files.
+- **Tools › Settings…**, **Updates**, **Send crash reports** (on unless you turn it off): when Brickworks crashes, the next start sends the error and the app's last lines to the people who make it. Never a model, a name or what you typed; your home folder and user name are taken out first. Off, nothing is sent.
 
 <!-- covers
 ui:download page

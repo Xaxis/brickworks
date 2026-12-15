@@ -2573,7 +2573,9 @@ def clean_env(home: Path) -> dict[str, str]:
     # an AppImage run with --appimage-extract-and-run unpacks itself into
     # $TMPDIR/appimage_extracted_*, 1.4 GB, and one ended by a timeout leaves
     # it there (17 in /tmp, 24 GB, by 2026-11-10). In the home, it goes with it.
-    env.update({"BRICKWORKS_UPDATES": "off", "HOME": str(home), "USERPROFILE": str(home),
+    # A check's run, which the app's crash report leaves out (CrashReport):
+    # the smokes kill their windows, and each would have reached /admin.
+    env.update({"BRICKWORKS_UPDATES": "off", "BRICKWORKS_CHECK": "1", "HOME": str(home), "USERPROFILE": str(home),
                 "APPDATA": str(home / "AppData" / "Roaming"),
                 "LOCALAPPDATA": str(home / "AppData" / "Local"),
                 "TEMP": str(home / "tmp"), "TMP": str(home / "tmp"), "TMPDIR": str(home / "tmp")})
