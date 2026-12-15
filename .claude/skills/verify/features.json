@@ -1971,6 +1971,7 @@
       "tests": [
         "tests/test_brick_cli.py",
         "tests/test_designlib.py",
+        "tests/test_designlib_detail.py",
         "tests/test_elements.py",
         "tests/test_pck_split.py",
         "tests/test_sets.py",
