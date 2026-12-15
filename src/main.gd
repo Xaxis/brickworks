@@ -7665,6 +7665,7 @@ func _mark_shown() -> void:
 		# Started: a stop from here on holds the session back from no one.
 		TabSession.started()
 		_say_passed_over()
+		_offer_menu()
 
 
 ## The last run's crash told to /admin (CrashReport), and to the person in
@@ -7674,6 +7675,21 @@ func _mark_shown() -> void:
 func _tell_crash() -> void:
 	await CrashReport.send(self, bool(ShellPrefs.value("crash_reports")))
 	CrashReport.tell(func() -> void: _controls.open_at("updates"))
+
+
+## An AppImage or unpacked .tar.xz offers once, quietly in the bell, to add
+## itself to the desktop's apps menu (DesktopEntry): its model files and
+## brickworks: links then open in it. 0.20.0's AppImage, the download page's
+## main button, registered nothing (desktopwalk, 12-15).
+func _offer_menu() -> void:
+	if OS.has_feature("web") or not DesktopEntry.offer_wanted():
+		return
+	DesktopEntry.offered()
+	Notices.post("apps_menu", tr("Add Brickworks to your apps menu?"), tr("Add it"), func() -> void:
+		var why: String = DesktopEntry.install()
+		Notices.post("apps_menu_added", tr("Brickworks is in your apps menu") if why.is_empty()
+			else tr("Couldn't add Brickworks to your apps menu"), "", Callable(), why, "", true),
+		tr("Your .ldr, .mpd and .io files and brickworks links then open in Brickworks"))
 
 
 ## The desktop window began on a new model because the one before it stopped

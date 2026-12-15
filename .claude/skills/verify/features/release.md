@@ -639,7 +639,26 @@ that offers each system its own build. The cycle and its cadence are
   opens in the browser (`AppLink.page`). A file's file:// address is its
   path (`TabSession.file_of`). The site's side: a page the desktop app
   opens in the browser carries `?app=desktop` (`Outside.marked`, a person's
-  run only, so a probe's `Outside.opened` is as before); web/notice.js,
+  run only, so a probe's `Outside.opened` is as before), and only where a
+  brickworks: link reaches the app (`DesktopEntry.answers_links`: `xdg-mime
+  query default x-scheme-handler/brickworks` names `dev.brickworks.app.desktop`;
+  never on macOS or Windows, whose packages register no links yet):
+  desktopwalk's .tar.xz marked the browser with nothing to answer, and its
+  Open the studio dead-ended on "Opening in the desktop app…" (12-15). The
+  AppImage and the .tar.xz add themselves to the menu (`DesktopEntry`,
+  src/boot/desktop_entry.gd): the package carries share/applications, the
+  icons and the MIME types (`release.desktop_files`, the .tar.xz beside the
+  program, the AppImage inside), and `--install-desktop` (run by
+  `BrickworksLoop` with no studio; `--headless` keeps the window away) copies
+  them into ~/.local/share with `Exec="<the AppImage or the program>" %u`,
+  then runs update-mime-database and update-desktop-database;
+  `--remove-desktop` takes them out. A person's first start of either offers
+  it once in the bell (`Main._offer_menu`, "Add Brickworks to your apps
+  menu?", Add it; `user://desktop_entry_offered` keeps it offered).
+  `release.py smoke` of an AppImage or .tar.xz runs `menu_linux`: the entry,
+  valid, Exec the program, its icon and types, xdg-mime naming it for the
+  links and .ldr, a model opened by `gio launch` of the entry under Xvfb, and
+  `--remove-desktop` leaving nothing. web/notice.js,
   which every page but an embed's card asks for, then loads
   web/desktop-links.js (never web/theme.js: an embed's card runs it whole,
   tests/test_embed_script_budget.py), which keeps it as `brickworks.desktop`,
@@ -655,7 +674,13 @@ that offers each system its own build. The cycle and its cadence are
 
   Proves it when: every spelling of a link names the same page, each page
   its arguments, --out/--model/--mcp/--script/--ask are never taken, other
-  sites are no link, and it ends `ALL OK`. On a package: the entry
+  sites are no link, a page stays unmarked with no handler of the links and
+  the handler is the app's entry only when xdg-mime names it, and it ends
+  `ALL OK`. On a package, `tools/release.py smoke FILE.AppImage` or
+  `FILE.tar.xz` prints `--install-desktop adds it to the menu, starting ...`,
+  `...x-scheme-handler/brickworks opens in dev.brickworks.app.desktop`,
+  `...and started from it, opens car one.ldr: N parts` and `--remove-desktop
+  takes it out of the menu again`. On a package: the entry
   registered in a clean XDG_DATA_HOME, `xdg-mime query default
   x-scheme-handler/brickworks` names it and `gio open` of a link starts the
   app, whose log says `opened by a link: --view=ID`.

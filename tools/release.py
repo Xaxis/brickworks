@@ -633,8 +633,13 @@ def readme(platform: str, version: str, date: str, signed: dict[str, bool]) -> s
     if platform == "linux":
         lines += ["To start it:", "",
                   "  ./brickworks.x86_64", "",
-                  "Or, from the AppImage: chmod +x the file and run it. AppImages mount",
-                  "themselves with FUSE; without it, run it with --appimage-extract-and-run.",
+                  "To put it in your apps menu, opening .ldr, .mpd and .io files and",
+                  "brickworks:// links, from where you unpacked it:", "",
+                  "  ./brickworks.x86_64 --headless --install-desktop", "",
+                  "(--remove-desktop takes it out again). Or, from the AppImage: chmod +x",
+                  "the file and run it; at its first start it offers to add itself to the",
+                  "menu, and --install-desktop does the same. AppImages mount themselves",
+                  "with FUSE; without it, run it with --appimage-extract-and-run.",
                   "From the .deb, it is in your menu, and brickworks in a terminal;",
                   "sudo apt remove brickworks uninstalls it.", ""]
         where = "~/.local/share/godot/app_userdata/Brickworks/"
@@ -947,9 +952,13 @@ def build_linux(version: str, stamp: dict[str, str], out: Path, epoch: int) -> N
     folder = work / folder_name
     export("Linux", folder / "brickworks.x86_64")
     (folder / "brickworks.x86_64").chmod(0o755)
-    shutil.copy2(PACKAGE_ART / "icons" / "512.png", folder / "brickworks.png")
-    # For whoever installs the folder by hand: the icon beside it by name.
-    (folder / "brickworks.desktop").write_text(desktop_entry("brickworks"))
+    # The menu entry, its icons and the MIME types, which
+    # `./brickworks.x86_64 --install-desktop` copies into the person's
+    # ~/.local/share with Exec naming the program where it was unpacked
+    # (src/boot/desktop_entry.gd). A bare brickworks.desktop with
+    # Exec=brickworks named a program on no PATH and could not launch
+    # (desktopwalk, 12-15).
+    desktop_files(folder / "share", "brickworks", version)
     extras(folder, "linux", version, stamp["date"], {})
     tarball = out / (folder_name + ".tar.xz")
     write_tar_xz(folder, tarball, epoch)
@@ -2846,6 +2855,61 @@ def opens_models(package: Path, base: list[str], env: dict[str, str],
         said += double_click_windows(package, twice)
     elif name.endswith(".AppImage"):
         said += appimage_integration(base[0], root)
+    if name.endswith(".AppImage") or name.endswith(".tar.xz"):
+        said += menu_linux(base, env, root, twice[0])
+    return said
+
+
+def menu_linux(base: list[str], env: dict[str, str], root: Path,
+               model: Path) -> list[tuple[str, bool | None, str]]:
+    """An AppImage or unpacked .tar.xz added to the person's menu by itself
+    (--install-desktop, src/boot/desktop_entry.gd; the first start's bell
+    offers the same), in the clean home: an entry whose Exec is the program
+    where it is, the links and the model types its own, a model opened from
+    the entry as a desktop launches it, and --remove-desktop taking it all
+    out again. 0.20.0's AppImage registered nothing and the .tar.xz's
+    brickworks.desktop named a program on no PATH (desktopwalk, 12-15)."""
+    said: list[tuple[str, bool | None, str]] = []
+    share = Path(env["HOME"]) / ".local" / "share"
+    entry = share / "applications" / (APP_ID + ".desktop")
+    code, output = run_app(base + ["--headless", "--install-desktop"], env, 180)
+    text = entry.read_text() if entry.exists() else ""
+    exec_line = next((line for line in text.splitlines() if line.startswith("Exec=")), "")
+    program = os.path.realpath(base[0])
+    said.append(("--install-desktop adds it to the menu, starting %s: %s" % (
+        program.rsplit("/", 1)[-1], exec_line or "no entry"),
+        code == 0 and exec_line == 'Exec="%s" %%u' % program, output))
+    if entry.exists() and shutil.which("desktop-file-validate"):
+        checked = subprocess.run(["desktop-file-validate", str(entry)], capture_output=True, text=True)
+        said.append(("...and the entry is valid", checked.returncode == 0 and not checked.stdout.strip(),
+                     checked.stdout + checked.stderr))
+    icon = share / "icons" / "hicolor" / "256x256" / "apps" / (APP_ID + ".png")
+    said.append(("...with its icon and model types", icon.exists()
+                 and (share / "mime" / "packages" / (APP_ID + ".xml")).exists(), ""))
+    if shutil.which("xdg-mime"):
+        for kind in (LINK_TYPE, "application/x-ldraw"):
+            handler = subprocess.run(["xdg-mime", "query", "default", kind], env=env,
+                                     capture_output=True, text=True).stdout.strip()
+            said.append(("...%s opens in %s" % (kind, handler or "nothing"), handler == APP_ID + ".desktop", ""))
+    if shutil.which("gio") and entry.exists():
+        # Launched from the entry as a desktop does, a model given.
+        data = Path(env["HOME"]) / ".local" / "share" / "godot" / "app_userdata" / "Brickworks"
+        script = root / "from_menu.sh"
+        script.write_text('set -u\ngio launch "$1" "$2" || exit 3\nname=$(basename "$2")\n'
+                          'for _ in $(seq 1 300); do\n'
+                          '  grep -qsF "$name: " "%s"/logs/*.log && break\n  sleep 1\ndone\n'
+                          'for held in "%s"/sessions/*/held/pid; do\n'
+                          '  kill "$(cat "$held" 2>/dev/null)" 2>/dev/null\ndone\nsleep 2\n' % (data, data))
+        desk = dict(env)
+        _, output = run_app(windowed(["bash", str(script), str(entry), str(model)], desk), desk, 600)
+        logs = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
+        parts = opened_line(logs, model)
+        said.append(("...and started from it, opens %s: %d parts" % (model.name, parts), parts > 0,
+                     output + logs[-1500:]))
+        end_windows(data)
+    code, output = run_app(base + ["--headless", "--remove-desktop"], env, 180)
+    said.append(("--remove-desktop takes it out of the menu again", code == 0 and not entry.exists()
+                 and not icon.exists(), output))
     return said
 
 

@@ -20,6 +20,8 @@ extends SceneTree
 
 const THUMBNAIL := "res://src/render/model_thumbnail.gd"
 const FLAG := "--thumbnail"
+## What `--install-desktop` and `--remove-desktop` run in the app's place.
+const MENU := "res://src/boot/desktop_entry.gd"
 ## The first screen's scripts, a script a line, each named after every one
 ## it names (tools/web/start_closure.py compile_order), written by the web
 ## export and kept in the pack the engine waits for (tools/web/pck_split.py).
@@ -48,7 +50,7 @@ var _stand_in: PackedScene = null
 
 
 func _init() -> void:
-	if not asked_for_a_picture():
+	if not asked_for_a_picture() and not asked_for_the_menu():
 		compile_first_screen()
 		return
 	var empty := Node.new()
@@ -62,8 +64,18 @@ func _init() -> void:
 func _initialize() -> void:
 	if _stand_in == null:
 		return
-	var drawer: GDScript = load(THUMBNAIL)
-	quit(int(drawer.call(&"run", OS.get_cmdline_args() + OS.get_cmdline_user_args())))
+	var given: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdline_user_args()
+	# Loaded by path, as the drawer is: this script is compiled before the
+	# first screen, on the web too, and names neither.
+	var drawer: GDScript = load(MENU if asked_for_the_menu() else THUMBNAIL)
+	quit(int(drawer.call(&"run", given)))
+
+
+## The app put in (or taken out of) the desktop's menu from a terminal,
+## `--install-desktop` (DesktopEntry, MENU), with no studio.
+static func asked_for_the_menu() -> bool:
+	var given: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdline_user_args()
+	return given.has("--install-desktop") or given.has("--remove-desktop")
 
 
 static func asked_for_a_picture() -> bool:

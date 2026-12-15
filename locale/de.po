@@ -24065,6 +24065,22 @@ msgstr "Klicke eins an, um es einzutauschen"
 msgid "%d found: click one to swap it in"
 msgstr "%d gefunden: klicke eins an, um es einzutauschen"
 
+# The AppImage's and the .tar.xz's offer to add themselves to the desktop's menu (desklinux, DesktopEntry).
+msgid "Add Brickworks to your apps menu?"
+msgstr "Brickworks zu deinem App-Menü hinzufügen?"
+
+msgid "Add it"
+msgstr "Hinzufügen"
+
+msgid "Your .ldr, .mpd and .io files and brickworks links then open in Brickworks"
+msgstr "Deine .ldr-, .mpd- und .io-Dateien und brickworks-Links öffnen sich dann in Brickworks"
+
+msgid "Brickworks is in your apps menu"
+msgstr "Brickworks ist in deinem App-Menü"
+
+msgid "Couldn't add Brickworks to your apps menu"
+msgstr "Brickworks konnte nicht zu deinem App-Menü hinzugefügt werden"
+
 # The desktop's start after a run that went without quitting (desklinux, CrashReport.tell).
 msgid "Brickworks closed unexpectedly last time"
 msgstr "Brickworks wurde beim letzten Mal unerwartet beendet"

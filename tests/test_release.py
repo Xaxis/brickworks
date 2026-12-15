@@ -453,6 +453,15 @@ def test_the_page_is_told_whether_installed_copies_hear_of_a_release(monkeypatch
     assert 'release.in_feed !== false' in script
 
 
+def test_the_linux_readme_says_how_to_add_it_to_the_menu():
+    # desktopwalk (12-15): the .tar.xz's brickworks.desktop named a program on
+    # no PATH and the README never said what to do with it. The program adds
+    # itself (src/boot/desktop_entry.gd), from the share/ beside it.
+    text = release.readme("linux", "9.9.9", "2026-12-15", {})
+    assert "./brickworks.x86_64 --headless --install-desktop" in text
+    assert "--remove-desktop" in text and "brickworks.desktop" not in text
+
+
 def test_a_release_of_every_system_is_still_the_latest():
     ran = _publish_with_github_stubbed(draft=False, existing=True)
     edit = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--draft=false" in c)
@@ -600,6 +609,10 @@ def _smoke_given(tmp_path, monkeypatch, capsys, picture, said,
     monkeypatch.setattr(release, "run_app", run_app)
     monkeypatch.setattr(release, "takes_bricks", lambda base, env, root: [
         ("a session places bricks in it over MCP", True, "")])
+    # The menu entry it adds is a real package's to prove (menu_linux runs
+    # xdg-mime and gio launch on what the program wrote).
+    monkeypatch.setattr(release, "menu_linux", lambda base, env, root, model: [
+        ("--install-desktop adds it to the menu", True, "")])
     monkeypatch.setattr(release, "ask_for_best", lambda base, env, log: (
         picture, said, "7 s, the app up in 9 s"))
     package = tmp_path / "Brickworks-9.9.9-linux-x86_64.tar.xz"
