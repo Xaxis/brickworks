@@ -1,6 +1,6 @@
 // A browser with the desktop app sends its links into the studio there, and
 // every other browser's are the web's, untouched (desktopparity, 12-14:
-// web/desktop-links.js, web/theme.js; the app's side is src/net/app_link.gd).
+// web/desktop-links.js, asked for by web/notice.js; the app's side is src/net/app_link.gd).
 //
 //   python3 tools/web/serve.py web 16864 --site web &
 //   node tools/web/desktop_link_flow.mjs --url=http://127.0.0.1:16864 --out=DIR
@@ -42,7 +42,9 @@ const app = await browser.newContext({ viewport: { width: 1280, height: 800 } })
 const page = await app.newPage();
 watch(page);
 await page.goto(`${url}/faq?app=desktop`, { waitUntil: "load" });
-await page.waitForFunction(() => document.readyState === "complete");
+// Asked for by web/notice.js once the page is up, which every page asks for.
+await page.waitForFunction(() => localStorage.getItem("brickworks.desktop") === "1", null, { timeout: 20000 })
+  .catch(() => null);
 const kept = await page.evaluate(() => localStorage.getItem("brickworks.desktop"));
 ok(kept === "1", `this browser keeps the app: brickworks.desktop=${kept}`);
 ok(!/app=desktop/.test(page.url()), `the address no longer says so: ${page.url()}`);

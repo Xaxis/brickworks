@@ -567,9 +567,11 @@ that offers each system its own build. The cycle and its cadence are
   opens in the browser (`AppLink.page`). A file's file:// address is its
   path (`TabSession.file_of`). The site's side: a page the desktop app
   opens in the browser carries `?app=desktop` (`Outside.marked`, a person's
-  run only, so a probe's `Outside.opened` is as before); web/theme.js keeps
-  it as `brickworks.desktop` and drops it from the address, and in that
-  browser alone loads web/desktop-links.js, which sends a press on a link
+  run only, so a probe's `Outside.opened` is as before); web/notice.js,
+  which every page but an embed's card asks for, then loads
+  web/desktop-links.js (never web/theme.js: an embed's card runs it whole,
+  tests/test_embed_script_budget.py), which keeps it as `brickworks.desktop`,
+  drops it from the address, and in that browser alone sends a press on a link
   into the studio (/app...) to `brickworks://brickworks.diy/app...` in a
   hidden frame, the page left as it was, with a toast "Opening in the
   desktop app…" and Open it here instead (the web's studio, and the browser

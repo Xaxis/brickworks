@@ -1,9 +1,10 @@
 // The desktop app, for a browser that has it (desktopparity, 2026-12-14): a
 // link into the studio (/app, /app?copy=ID, ?view=, ?library=, Build together)
 // opens in the installed app, as Zoom's and Figma's do, with the web's studio
-// a press away. web/theme.js loads this only in a browser the desktop app
+// a press away. web/notice.js loads this only in a browser the desktop app
 // itself opened a page of this site in (src/ui/outside.gd marked: ?app=desktop,
-// kept as brickworks.desktop), so nobody else's link changes at all.
+// kept here as brickworks.desktop and taken out of the address), so nobody
+// else's link changes at all.
 //
 // The link's own address stays the web's: the app is asked through a
 // brickworks: link in a frame of its own (the Linux packages register it,
@@ -25,6 +26,20 @@ function forget() {
   } catch {}
 }
 
+// A page the app opened: kept for this browser, and the word out of the address.
+const here = new URL(location.href);
+if (here.searchParams.get("app") === "desktop") {
+  try {
+    localStorage.setItem(KEY, "1");
+  } catch {}
+  here.searchParams.delete("app");
+  history.replaceState(history.state, "", here.pathname + here.search + here.hash);
+}
+let kept = null;
+try {
+  kept = localStorage.getItem(KEY);
+} catch {}
+
 /// Where the press goes in the app: its address on this site as a brickworks:
 /// link, or null for anything that is not a link into the studio.
 export function inApp(link) {
@@ -36,7 +51,7 @@ export function inApp(link) {
 }
 
 document.addEventListener("click", (event) => {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (kept !== "1" || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
   const app = inApp(link);
   if (!app) return;
