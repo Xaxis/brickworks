@@ -1576,6 +1576,21 @@ func save_file(path: String, file_title: String = "Model") -> bool:
 	return ok
 
 
+## The model as it stands written by the person's Save to [param path], the
+## file on their computer it is bound to (ModelBar.disk), and to no saved
+## model of the app's: a saved model of another's had its name (ModelBar
+## ._on_save). Saved work there, as [method save_file]'s file apart is, the
+## page and the tab told as any Save tells them.
+func saved_to_file(path: String, name: String) -> void:
+	_saved_as = path
+	_views_kept = world.saved_views
+	_lights_kept = world.scene_lights
+	_program_kept = world.program
+	named_unsaved = false
+	example = false
+	saved.emit(name)
+
+
 ## The last file [method save_file] wrote that is not the title's own: the
 ## model as it stands there is saved work ([method has_unsaved_work]).
 var _saved_as: String = ""
@@ -3695,7 +3710,7 @@ signal shown
 ## its file (SourceFile), the rest each part put down and told to the
 ## lattice.
 func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
-		job: Working.Job) -> void:
+		job: Working.Job, called: String = "") -> void:
 	# Whoever opens, carried to the clear frames on (Builder.carry): the
 	# clear is their own edit, and moves their model on with it, so a
 	# session's open_model goes on in the model it opened; another's open
@@ -4077,6 +4092,16 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 		var named: String = read["title"]
 		if not named.is_empty():
 			title = named
+	# A file of the person's on the desktop: called as the file is, the name
+	# Files shows and Save writes (ModelBar.disk). Called by its first line,
+	# "Red car.ldr" was "Car", "Bay from Studio.io" "Bay From Studio", and
+	# Ctrl+S wrote a "Car.ldr" in the app's own folder, never the file
+	# (desktopwalk 1 and 7). That first line stays the file's own: a save
+	# under the file's name says no other (_meta_families' TITLE).
+	if not called.strip_edges().is_empty():
+		title = called.strip_edges()
+		if source != null:
+			source.own_title = title
 	share_id = read["share"]
 	remixed_from = read["remix"]
 	remixed_from_version = read["remix_version"] if not remixed_from.is_empty() else 0
@@ -4391,8 +4416,11 @@ func register_later(least_us: int = FramePace.LEAST_US) -> void:
 ## open then. Taken here, after a caller's fetch or read on a worker, it was
 ## a ticket on whatever was open by then, and the open went down over a model
 ## a session had opened and changed meanwhile (editrev4 F2).
+## [param called]: the model's name as the person's file on the desktop is
+## named ([method ModelBar.file_title]), whatever its first line says; "" for
+## the file's own ([method _title_of]).
 func open_text_fetched(by: Builder.Intent, text: String, name: String = "model",
-		parsed: LdrModel = null, job: Working.Job = null) -> Dictionary:
+		parsed: LdrModel = null, job: Working.Job = null, called: String = "") -> Dictionary:
 	var began: int = Time.get_ticks_usec()
 	var model: LdrModel = parsed
 	if model == null and job != null and text.length() >= READ_OFF_FRAME_FROM:
@@ -4424,9 +4452,9 @@ func open_text_fetched(by: Builder.Intent, text: String, name: String = "model",
 	var fetched_in: float = (Time.get_ticks_usec() - began) / 1000.0
 	var out: Array = []
 	if job != null:
-		await Builder.on_wait(by, _open_into.bind(out, text, name, model, job))
+		await Builder.on_wait(by, _open_into.bind(out, text, name, model, job, called))
 	else:
-		Builder.on(by, _open_into.bind(out, text, name, model, null))
+		Builder.on(by, _open_into.bind(out, text, name, model, null, called))
 	if out.is_empty():
 		# Refused: another model was opened since this one was asked for.
 		out.append({"placed": 0, "missing": 0, "waiting": 0, "error": ModelDocument.last_refusal})

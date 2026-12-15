@@ -2166,6 +2166,15 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 	# name (ModelStore.model_now, wholereview2 F1).
 	var model: int = s.model_now() if press < 0 else press
 	var name: String = model_name()
+	# The person's Save, never the studio's keeping (KeepByName), which asks
+	# nothing. A Studio .io or an LDD .lxf the model opened from is saved as
+	# LDraw beside it, never written over (_save_beside); on the desktop a
+	# model in no file of the person's is saved where they say (_save_where).
+	if not s.keeping_by_name and known != null \
+			and not known.path.get_extension().to_lower() in WRITES_BACK:
+		return await _save_beside(known.path, model)
+	if not s.keeping_by_name and known == null and asks_where():
+		return await _save_where(model)
 	# A model nobody has named is asked what to call it first.
 	if name == ModelStore.UNTITLED and known == null:
 		name = await ask_name()
@@ -2178,6 +2187,9 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		_call_model(s, name)
 	var saved: bool = false
 	var over: bool = replace
+	# Saved to the person's file alone: a saved model of the app's that is not
+	# this one has its name (below).
+	var apart: bool = false
 	while true:
 		if s.model_now() != model:
 			_say(ModelStore.ANOTHER_OPENED)
@@ -2208,6 +2220,14 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		# (ModelStore._saved_over_another).
 		if saved or s.taken.is_empty() or over:
 			break
+		# Bound to the person's file under its name: that file is what Save
+		# writes, and the app's saved model of the name, another's (the same
+		# file opened in an earlier run, saved then), is left as it is with no
+		# question. Asked, a reopened Red car.ldr's every Save asked for
+		# another name, and the file went unwritten under one.
+		if known != null and file_title(known.path) == name:
+			apart = true
+			break
 		var answer: Array = await ask_name_taken(s.taken)
 		if str(answer[0]).is_empty():
 			_say("Not saved: “%s” is a saved model already" % s.taken)
@@ -2220,22 +2240,31 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		over = bool(answer[1])
 		name = str(answer[0])
 		_call_model(s, name)
-	if not saved:
+	if not saved and not apart:
 		_say(s.refused if not s.refused.is_empty() else "Could not save that name")
-	elif known != null and known.path.get_file().get_basename().strip_edges() == name:
+	elif known != null and file_title(known.path) == name:
 		# Written only while it holds what the person chose in the save dialog,
 		# or what this model wrote there since (ModelStore._export_text,
 		# gaterev G3, bindrev F1).
 		s.refused = ""
 		if await s.export_paced(known.path, name, model, known):
 			SaveTo.wrote(known.path)
+			if apart:
+				s.saved_to_file(known.path, name)
+				saved = true
+			# The window's tabs kept again (Main._keep_tabs), the file known as
+			# written now: kept as it was read, a start after a crash found
+			# it "changed on this computer" and refused the next Save.
+			if s == store:
+				model_named.emit(name)
 			_say("Saved “%s” — wrote %s" % [name, known.path])
 		elif s.model_now() != model:
-			_say("Saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
+			_say(("Not saved: did not write %s: another model was opened" % known.path) if apart
+				else "Saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
 			return false
 		else:
-			_say("Saved “%s” here, but %s" % [name, s.refused if not s.refused.is_empty()
-				else "could not write %s" % known.path])
+			var why: String = s.refused if not s.refused.is_empty() else "could not write %s" % known.path
+			_say(("Not saved: %s" % why) if apart else "Saved “%s” here, but %s" % [name, why])
 			return false
 	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
 	# autosave, nor the studio's own keeping (keep_by_name).
@@ -2446,6 +2475,7 @@ func save_to_file(path: String, model: int = -1) -> bool:
 	_name.text_changed.emit(called)
 	if not await _on_save(mine):
 		return false
+	SaveTo.kept_model_in(path)
 	if s.title == called.strip_edges():
 		return true
 	# A saved model that is not this one had the file's name, and the person
@@ -2460,6 +2490,54 @@ func save_to_file(path: String, model: int = -1) -> bool:
 	_say("Saved “%s” here, but %s %s" % [name, "did not write" if s.model_now() != mine
 		else "could not write", path + (": another model was opened" if s.model_now() != mine else "")])
 	return false
+
+
+## Whether the person's Save of a model in no file on their computer asks where
+## ([method _save_where]): on the desktop, as every desktop editor's first
+## Save does; never on the web, which keeps models in the browser and the
+## account. A probe's run (--script) asks the name as the web does unless it
+## sets [member where_asked]: 1 to see the dialog, 0 never.
+static func asks_where() -> bool:
+	if where_asked >= 0:
+		return where_asked == 1 and not OS.has_feature("web")
+	return SaveTo.asks() and not OS.get_cmdline_args().has("--script")
+
+
+## -1: [method asks_where] as the run is; 1 or 0 a probe's choice.
+static var where_asked: int = -1
+
+
+## The desktop's Save of a model in no file of the person's: asked where in
+## the system's Save dialog, as File › Save as asks, in the folder the last
+## model went to or Documents/Brickworks (SaveTo.models_folder), and bound to
+## the file chosen from then on (save_to_file). Until desktopwalk 4 it asked
+## only a name and wrote the model into
+## ~/.local/share/godot/app_userdata/Brickworks/models, a hidden folder named
+## after the engine, which Files, a backup or an attachment never shows.
+func _save_where(model: int) -> bool:
+	var path: String = await SaveTo.ask(SubmodelFile.named(model_name(), ldraw_extension()), "",
+		tr("Save"), PackedStringArray(), SaveTo.models_folder())
+	if path.is_empty():
+		_say(tr("Not saved"))
+		return false
+	return await save_to_file(path, model)
+
+
+## A model opened from a Studio .io or an LDD .lxf ([param path]): saved as
+## LDraw, which keeps the model and its steps, in a file the person chooses,
+## the Save dialog opening beside that one. Never written over it: Brickworks
+## does not write LDD's files, and a Studio file written again would lose
+## what only Studio keeps in it (its instruction pages). Asked, the person
+## sees where it goes; File › Export writes a Studio file when one is wanted.
+## Bound to the LDraw file from then on (save_to_file).
+func _save_beside(path: String, model: int) -> bool:
+	_say(tr("“%s” is left as it is: Brickworks saves this model as LDraw") % path.get_file())
+	var to: String = await SaveTo.ask(SubmodelFile.named(model_name(), ldraw_extension()), "",
+		tr("Save as LDraw"), PackedStringArray(), path.get_base_dir())
+	if to.is_empty():
+		_say(tr("Not saved"))
+		return false
+	return await save_to_file(to, model)
 
 
 ## "Save, then start new": the new model only once the save has been made, and
@@ -3015,7 +3093,7 @@ func _import() -> void:
 		_picker.library = store.library
 		add_child(_picker)
 		_picker.picked.connect(func(text: String, file_name: String) -> void:
-			_open_file_text(text, file_name, _picker.notes))
+			_open_file_text(text, file_name, _picker.notes, _picker.last_path))
 		_picker.failed.connect(func(why: String) -> void: _not_a_model(_picker.last_name, why))
 	_picker.ask()
 
@@ -3035,15 +3113,49 @@ func open_dropped(paths: PackedStringArray) -> bool:
 			if not str(made["error"]).is_empty():
 				_not_a_model(path.get_file(), str(made["error"]))
 			else:
-				_open_file_text(str(made["text"]), path.get_file(), str(made["note"]))
+				_open_file_text(str(made["text"]), path.get_file(), str(made["note"]), path)
 			return true
 	return false
 
 
+## The name a model opened from the file at [param path] has: the file's, as
+## Files shows it, without its extension ("Red car" for Red car.ldr), never
+## its first line's ("Car") nor recased ("Bay From Studio"). desktopwalk 7.
+static func file_title(path: String) -> String:
+	return path.get_file().get_basename().strip_edges()
+
+
+## The extensions Save writes back as they are: LDraw's. A Studio .io or an
+## LDD .lxf opened is saved as LDraw beside it ([method _save_beside]).
+const WRITES_BACK: Array[String] = ["ldr", "mpd", "dat"]
+
+
+## The model of [param s], just opened from the file at [param path] on the
+## desktop, bound to that file: each Save writes it ([member disk]), and the
+## model is called as it is ([method file_title]). Its own document's binding
+## when a tab was pressed while it opened ([member bind_elsewhere]). Nothing on
+## the web, where a file picked has no path to write back to.
+func bind_file(s: ModelStore, path: String) -> void:
+	if path.is_empty() or OS.has_feature("web"):
+		return
+	var bound: FileBinding = FileBinding.read(path)
+	if s == store:
+		disk = bound
+	elif bind_elsewhere.is_valid():
+		bind_elsewhere.call(s, bound)
+
+
+## Binds the file a model opened from to its document's tab when another tab
+## is shown (Main): (store, FileBinding).
+var bind_elsewhere: Callable = Callable()
+
+
 ## A model file's text, read by the picker or from a drop, opened over the
 ## model open as the person chose it (ModelStore.open_text_fetched); [param
-## notes]: what reading it said (a Studio file's carried prints).
-func _open_file_text(text: String, file_name: String, notes: String) -> void:
+## notes]: what reading it said (a Studio file's carried prints). [param path]:
+## the file on the desktop, which the model is then bound to and named after
+## ([method bind_file]); "" on the web.
+func _open_file_text(text: String, file_name: String, notes: String, path: String = "") -> void:
 	var by: Builder.Intent = Builder.carry()
 	# Asked once the file is chosen: the browser opens its picker
 	# only in the click itself.
@@ -3059,13 +3171,16 @@ func _open_file_text(text: String, file_name: String, notes: String) -> void:
 	# counted there (see open_with_progress).
 	var job: Working.Job = Working.begin("Opening %s…" % file_name.get_file())
 	await job.shown()
+	var bound: bool = not path.is_empty() and not OS.has_feature("web")
 	var result: Dictionary = await s.open_text_fetched(
-		by, text, file_name.get_basename(), null, job)
+		by, text, file_name.get_basename(), null, job, file_title(path) if bound else "")
 	opening -= 1
 	job.end()
 	if not str(result["error"]).is_empty():
 		_not_a_model(file_name, str(result["error"]))
 		return
+	if bound:
+		bind_file(s, path)
 	opened.emit(int(result["placed"]))
 	var note: String = "Opened %d parts" % int(result["placed"]) + left_out_words(result) \
 		+ looks_words(s)

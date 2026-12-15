@@ -1891,6 +1891,14 @@
       ]
     },
     {
+      "id": "cli:desk files probe",
+      "kind": "cli",
+      "entry": "src/dev/desk_files_probe.gd",
+      "reach": "tools/probe.sh desk_files_probe",
+      "area": "model-io",
+      "tests": []
+    },
+    {
       "id": "cli:desktop cloud probe",
       "kind": "cli",
       "entry": "src/dev/desktop_cloud_probe.gd",
@@ -8520,6 +8528,18 @@
         "tests/test_share_unknowns.py",
         "tests/test_together_poll.py",
         "tests/test_trademarks.py"
+      ]
+    },
+    {
+      "id": "ui:a desktop file opened is the file saved",
+      "kind": "ui",
+      "entry": "src/ui/model_bar.gd",
+      "reach": "tools/probe.sh desk_files_probe   (by hand on the desktop: double-click Red car.ldr, delete a part, Ctrl+S: Red car.ldr holds one part fewer, the window, tab and bar say Red car, and the status line names the file; a new model's first Save opens the Save dialog in Documents/Brickworks; a Studio .io's Save asks where to keep it as LDraw beside it, the .io left as it is)",
+      "area": "model-io",
+      "tests": [
+        "tests/test_late_tickets.py",
+        "tests/test_bar_words.py",
+        "tests/test_unasked_dialogs.py"
       ]
     },
     {

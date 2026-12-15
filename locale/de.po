@@ -1319,6 +1319,13 @@ msgstr "Neu anfangen"
 msgid "Save as"
 msgstr "Speichern unter"
 
+# Save on a model opened from a Studio .io or an LDD .lxf (ModelBar._save_beside).
+msgid "Save as LDraw"
+msgstr "Als LDraw speichern"
+
+msgid "“%s” is left as it is: Brickworks saves this model as LDraw"
+msgstr "„%s“ bleibt, wie es ist: Brickworks speichert dieses Modell als LDraw"
+
 msgid "Versions"
 msgstr "Versionen"
 

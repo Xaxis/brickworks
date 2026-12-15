@@ -2609,7 +2609,8 @@ func _ask_save_as() -> void:
 		# is not saved under the name chosen for this one (ModelStore.model_now).
 		var model: int = bar.store.model_now() if bar.store != null else -1
 		var path: String = await SaveTo.ask(SubmodelFile.named(bar.model_name(),
-			bar.ldraw_extension()), "", "Save as")
+			bar.ldraw_extension()), "", "Save as", PackedStringArray(),
+			bar.disk.path.get_base_dir() if bar.disk != null else SaveTo.models_folder())
 		if not path.is_empty():
 			await bar.save_to_file(path, model)
 		return

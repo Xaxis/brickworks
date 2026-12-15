@@ -2,7 +2,7 @@
 
 Whether what you built is still there tomorrow, and still means the same thing.
 
-<!-- covers: lib:save and reopen, lib:ldr read and write, cli:export a model, ui:seat an old model, ui:picture of the model, ui:parts lists for shops, ui:save dialog on the desktop, cli:save dialog probe, ui:open a studio model, ui:save as a studio model, ui:open an ldd model, ui:3d model export, lib:a session per tab, ui:reload a model saved elsewhere, cli:tabs browser flow, cli:two windows check, ui:new tab or window, cli:new window probe, cli:new tab browser flow, ui:library, cli:library probe, ui:put a model into this one, cli:into model probe, cli:into model review probes, ui:library search, cli:library search probe, cli:library browser flow, lib:model versions, ui:versions of a model, ui:compare with a save, lib:model diff, lib:browser keeps the models, ui:models may be cleared warning, cli:versions probe, cli:empty save probe, cli:autosave paths probe, cli:keep browser flow, lib:models kept with the account, lib:a plan's limit on models kept with the account, api:/api/models, cli:cloud library browser flow, ui:rename or delete saved models, ui:account full offer, cli:desktop cloud probe, ui:name asked at the first save, ui:working model that could not open, cli:unrestored probe, cli:cad task test, cli:round trip probe, cli:fidelity probe, cli:flex skin probe, cli:flexible parts in a browser, cli:carried fetch probe, cli:carried parts at once, cli:worker first run, cli:table race, cli:carried parts in a browser, cli:LDraw files in storage, cli:own copies read as their parts, cli:a line placing a part at no size, cli:empty open probe, ui:open over unsaved work, cli:unsaved open probe, cli:library tab browser flow, cli:open time probe, cli:open list time probe, cli:picklist probe, cli:direct colour probe, cli:print3mf probe, cli:3mf strict reader, ui:each sub-model as its own file, cli:subexport probe, cli:wirekeep probe, cli:open faults probe, cli:askfirst probe, ui:missing and moved parts on open, cli:movedparts probe, cli:movedparts phone probe, cli:mvreview probe, cli:exactsave probe, cli:pasteexact probe, cli:mirrorsave probe, ui:kept by name at a pause, cli:keep by name probe -->
+<!-- covers: lib:save and reopen, lib:ldr read and write, cli:export a model, ui:seat an old model, ui:picture of the model, ui:parts lists for shops, ui:save dialog on the desktop, cli:save dialog probe, ui:a desktop file opened is the file saved, cli:desk files probe, ui:open a studio model, ui:save as a studio model, ui:open an ldd model, ui:3d model export, lib:a session per tab, ui:reload a model saved elsewhere, cli:tabs browser flow, cli:two windows check, ui:new tab or window, cli:new window probe, cli:new tab browser flow, ui:library, cli:library probe, ui:put a model into this one, cli:into model probe, cli:into model review probes, ui:library search, cli:library search probe, cli:library browser flow, lib:model versions, ui:versions of a model, ui:compare with a save, lib:model diff, lib:browser keeps the models, ui:models may be cleared warning, cli:versions probe, cli:empty save probe, cli:autosave paths probe, cli:keep browser flow, lib:models kept with the account, lib:a plan's limit on models kept with the account, api:/api/models, cli:cloud library browser flow, ui:rename or delete saved models, ui:account full offer, cli:desktop cloud probe, ui:name asked at the first save, ui:working model that could not open, cli:unrestored probe, cli:cad task test, cli:round trip probe, cli:fidelity probe, cli:flex skin probe, cli:flexible parts in a browser, cli:carried fetch probe, cli:carried parts at once, cli:worker first run, cli:table race, cli:carried parts in a browser, cli:LDraw files in storage, cli:own copies read as their parts, cli:a line placing a part at no size, cli:empty open probe, ui:open over unsaved work, cli:unsaved open probe, cli:library tab browser flow, cli:open time probe, cli:open list time probe, cli:picklist probe, cli:direct colour probe, cli:print3mf probe, cli:3mf strict reader, ui:each sub-model as its own file, cli:subexport probe, cli:wirekeep probe, cli:open faults probe, cli:askfirst probe, ui:missing and moved parts on open, cli:movedparts probe, cli:movedparts phone probe, cli:mvreview probe, cli:exactsave probe, cli:pasteexact probe, cli:mirrorsave probe, ui:kept by name at a pause, cli:keep by name probe -->
 
 ## Sub-features
 
@@ -2199,6 +2199,25 @@ Whether what you built is still there tomorrow, and still means the same thing.
   and numbers stay empty. **Check:** `tools/probe.sh direct_colour_probe`
   (headless, about a minute; red on pre261 at 57cdee7c, green after: see
   `bench/results/directcolour-2026-11-07/`).
+- `a desktop file opened is the file saved` (`src/ui/model_bar.gd` `bind_file`,
+  `_on_save`, `_save_where`, `_save_beside`; deskfiles, 2026-12-15, desktopwalk
+  faults 1, 4 and 7: Ctrl+S on a double-clicked Red car.ldr wrote a "Car.ldr"
+  into ~/.local/share/godot/app_userdata/Brickworks/models and never the file).
+  On the desktop a model opened from a path (given at the start,
+  `Main._open_given`; a drop, `open_dropped`; From a file, the picker's
+  `last_path`) is called as its file is (`ModelBar.file_title`, through
+  `ModelStore.open_text_fetched`'s `called`; the file's first line stays its
+  own, no TITLE meta written) and bound to it (`disk`); Save writes it through
+  the binding's gate and the status line says `wrote <path>`. A saved model of
+  the app's with that name is another's: left alone, no name question
+  (`ModelStore.saved_to_file`). A Studio .io or LDD .lxf is never written over:
+  Save opens the Save dialog beside it on NAME.ldr/.mpd and binds that. A
+  model in no file (`disk` null) asks where on its first Save
+  (`ModelBar.asks_where`: not under --script unless `where_asked`), the dialog
+  in `SaveTo.models_folder()` (the last model's folder, `model_folder`, else
+  Documents/Brickworks, made). Each tab's binding is kept in tabs.json
+  (`disk`). **Check:** `tools/probe.sh desk_files_probe` (headless, about two
+  minutes, six cases).
 - `save dialog on the desktop` (`src/ui/save_to.gd` `SaveTo.ask`; 2026-10-23,
   walk180 found .io and Instructions written straight into ~/Downloads with no
   dialog): on the desktop every File, Export (LDraw, Studio .io, 3D, picture,

@@ -9295,6 +9295,14 @@ func tabs_state() -> Dictionary:
 var _tab_files: Dictionary = {}
 
 
+## The file the model of [param store] opened from, bound to its tab while
+## another tab is shown (ModelBar.bind_file): the bar's again when it is.
+func _bind_file_of(store: ModelStore, bound: FileBinding) -> void:
+	for view: DocView in _docs.views:
+		if view.doc.store == store:
+			view.disk = bound
+
+
 ## A tab's title: its model's, or what tabs.json said of one not read yet.
 func _title_of(view: DocView) -> String:
 	var title: String = _named(view)
@@ -9377,6 +9385,12 @@ func _tabs_now() -> Dictionary:
 			continue
 		var store: ModelStore = view.doc.store
 		var entry: Dictionary = {"title": store.title, "camera": camera, "dirty": dirty}
+		# The file on the computer its Save writes (ModelBar.disk), known as it
+		# was: brought back unbound, Red car.ldr's Ctrl+S after a restart went
+		# to the app's own folder again, never the file (desktopwalk 1).
+		var bound: FileBinding = _bar.disk if view == shown else view.disk
+		if bound != null:
+			entry["disk"] = bound.said()
 		if store.journal.is_empty():
 			entry["home"] = true
 		else:
@@ -9483,6 +9497,10 @@ func restore_tabs() -> void:
 		if bool(said.get("home", false)):
 			if not order.has(home):
 				home.camera = _as_dict(said.get("camera"))
+				# Shown now: its file is the bar's (ModelBar.disk), and the
+				# tab's once another is shown (_leave_document).
+				if _bar.disk == null and _store.title == str(said.get("title", "")):
+					_bar.disk = FileBinding.of_said(said.get("disk"))
 				order.append(home)
 			continue
 		var journal: String = str(said.get("journal", ""))
@@ -9495,6 +9513,7 @@ func restore_tabs() -> void:
 		view.pending = said.duplicate()
 		view.camera = _as_dict(said.get("camera"))
 		view.dirty = bool(said.get("dirty", false))
+		view.disk = FileBinding.of_said(said.get("disk"))
 		order.append(view)
 	_closed = []
 	for entry: Variant in kept.get("closed", []):
@@ -9975,6 +9994,7 @@ func _build_ui() -> void:
 	if DocumentManager.tabs_on():
 		_bar.new_document = _document_for_open
 		_bar.show_open = _show_open
+		_bar.bind_elsewhere = _bind_file_of
 		_bar.tabs.tab_picked.connect(func(n: int) -> void:
 			if n >= 0 and n < _docs.views.size():
 				show_tab(_docs.views[n]))
@@ -16769,13 +16789,17 @@ func _open_given(path: String) -> int:
 	var made: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(path), path.get_file(),
 		_store.library)
 	var result: Dictionary = {"error": made["error"], "placed": 0}
+	var into: ModelStore = _store
+	# Called as the file is, and bound to it: Save writes it (ModelBar.bind_file).
 	if str(made["error"]).is_empty():
-		result = await _store.open_text_fetched(Builder.carry(), str(made["text"]), path.get_file().get_basename())
+		result = await into.open_text_fetched(Builder.carry(), str(made["text"]),
+			path.get_file().get_basename(), null, null, ModelBar.file_title(path))
 	if not str(result["error"]).is_empty():
 		_bar.trouble("open_file", ModelBar.not_opened_words(path, str(result["error"])),
 			tr("Open another"), _bar._on_open, "", true)
 		printerr("could not open %s: %s" % [path, result["error"]])
 		return 0
+	_bar.bind_file(into, path)
 	var said: String = "opened %d parts" % int(result["placed"]) + ModelBar.left_out_words(result) \
 		+ ModelBar.looks_words(_store)
 	if not str(made["note"]).is_empty():
