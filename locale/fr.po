@@ -24033,3 +24033,10 @@ msgstr "%s pivotent sur leurs articulations : sélectionnez-en une et prenez l'o
 
 msgid "Tap where it goes · Undo puts it back"
 msgstr "Touchez là où elle va · Annuler la remet en place"
+# Settings, Updates, on the desktop: a crash told at the next start
+# (CrashReport, desktopparity).
+msgid "Send crash reports"
+msgstr "Envoyer les rapports de plantage"
+
+msgid "When Brickworks crashes, the next start sends the error and the app's last lines to the people who make it: never a model, a name or what you typed, and your home folder and user name are taken out first."
+msgstr "Quand Brickworks plante, le démarrage suivant envoie l'erreur et les dernières lignes de l'application à ceux qui la font : jamais un modèle, un nom ni ce que vous avez tapé, et votre dossier personnel et votre nom d'utilisateur sont retirés avant."

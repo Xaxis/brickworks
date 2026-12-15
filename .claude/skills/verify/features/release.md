@@ -520,6 +520,95 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: that way's cases pass as From a file's do (the empty file
   in a tab of its own, the garbled, unknown and zero-byte ones leaving the
   house's tab alone, said).
+- `desktop crash report` (desktop): a person's window keeps a mark in
+  `user://crash/running-<token>.json` from `Main._ready` (`CrashReport.begin`,
+  not a headless, driven or script run), says it every minute and takes it
+  away in `_exit_tree` (`end`). The next start, 4 s after its start is on
+  the screen (`Main._mark_shown`), finds the marks of runs gone
+  (`left_behind`: /proc says, else 3 minutes unsaid), reads the newest's log
+  in `user://logs/` by its `crash mark <token>` line and sends one report to
+  `/api/plans?op=crash` (`send`, `report_of`): the crash handler's line and
+  backtrace where there is one (a debug build: the release templates have no
+  crash handler, so a downloaded app's crash says "Brickworks stopped
+  without quitting", while starting or not), the 40 lines before, build,
+  system, GPU and stage, the home folder, user name, app folder, addresses,
+  tokens and quoted names taken out (`plain`; api/_crash.js takes /home/NAME
+  out again). Not a run the machine restarted under (another boot id) or
+  whose login session ended (another XDG_SESSION_ID). project.godot's
+  `run/flush_stdout_on_print` puts every line in the log as it is printed:
+  without it a release build's log ended at its last error. Nothing from
+  a check (`Outside.held`, or `BRICKWORKS_CHECK=1`, which release.py's
+  `clean_env` sets for every smoke) unless it asked
+  (`BRICKWORKS_CRASH_CHECK=1`, sent as a test to `BRICKWORKS_API`'s
+  stand-in); nothing with Settings, Updates, Send crash reports off.
+
+  ```sh
+  tools/probe.sh crash_report_probe
+  ```
+
+  Proves it when: the report says "Program crashed with signal 11", its
+  stack and 40 lines hold none of ada-lovelace, Ada Lovelace, the email, the
+  token or the quoted name; a run gone with no crash line is told as
+  stopped without quitting (while starting or not), unless another boot or
+  session; one POST reaches the stand-in, a second send in the start sends
+  nothing; off and a check send nothing; it ends `ALL OK`. On a package:
+  start it in a clean HOME with BRICKWORKS_API at a stand-in, `kill -SEGV`
+  it, start it again: the stand-in hears one report, "Brickworks stopped
+  without quitting", its lines from the log, with no home path or user name
+  in it (bench/results/desktopparity-2026-12-14/crash_repro.py).
+- `brickworks.diy links open in the app` (desktop, Linux packages): the
+  menu entry is `Exec=brickworks %u` with `x-scheme-handler/brickworks`
+  among its types (`release.desktop_entry`), so `xdg-open
+  brickworks://brickworks.diy/m/ID` starts the app with the link as a bare
+  argument; `AppLink` turns it into the web page's arguments (/m/ID
+  `--view=ID`, /m/ID/steps `--build`, /m/ID/v/N `--v=N`, /library/ID
+  `--library=ID`, /app?copy=ID... by `AppLink.KEYS` alone) and
+  `Main._argument` reads them with its own. A page the app has nothing for
+  opens in the browser (`AppLink.page`). A file's file:// address is its
+  path (`TabSession.file_of`). The site's side: a page the desktop app
+  opens in the browser carries `?app=desktop` (`Outside.marked`, a person's
+  run only, so a probe's `Outside.opened` is as before); web/notice.js,
+  which every page but an embed's card asks for, then loads
+  web/desktop-links.js (never web/theme.js: an embed's card runs it whole,
+  tests/test_embed_script_budget.py), which keeps it as `brickworks.desktop`,
+  drops it from the address, and in that browser alone sends a press on a link
+  into the studio (/app...) to `brickworks://brickworks.diy/app...` in a
+  hidden frame, the page left as it was, with a toast "Opening in the
+  desktop app…" and Open it here instead (the web's studio, and the browser
+  forgets the app). Every other browser's link is the web's, untouched.
+
+  ```sh
+  tools/probe.sh app_link_probe
+  ```
+
+  Proves it when: every spelling of a link names the same page, each page
+  its arguments, --out/--model/--mcp/--script/--ask are never taken, other
+  sites are no link, and it ends `ALL OK`. On a package: the entry
+  registered in a clean XDG_DATA_HOME, `xdg-mime query default
+  x-scheme-handler/brickworks` names it and `gio open` of a link starts the
+  app, whose log says `opened by a link: --view=ID`.
+- `sign-in from another window` (desktop): a signed-out window reads the
+  session file every 1.5 s (`Account._look_elsewhere`, on the web the site's
+  other tabs) and takes up a sign-in another window wrote, with no restart.
+
+  ```sh
+  tools/probe.sh account_elsewhere_probe
+  ```
+
+  Proves it when: the window is signed in as the other window's account
+  within 4 s, one whose file holds no session stays signed out, `ALL OK`.
+- `viewer's Open in Brickworks` (desktop, `--view=ID`): `Main._open_copy`
+  starts the app again with `--new-session --copy=ID` (and `--v=N` for an
+  older version) through `TabSession.open_another`, then the viewer quits;
+  nothing opens in the browser.
+
+  ```sh
+  tools/probe.sh viewer_copy_probe
+  ```
+
+  Proves it when: for the newest and an older version a real process
+  starts with those arguments (read from /proc), nothing is opened in the
+  browser, and it ends `ALL OK`.
 - `outside probe`: nothing a probe or a check does opens on the owner's
   desktop (noopen, 2026-10-29). Every link and Show in folder goes through
   `Outside` (src/ui/outside.gd), held in any script's run or with

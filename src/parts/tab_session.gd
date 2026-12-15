@@ -136,14 +136,30 @@ static func tabs_left(session: String) -> PackedStringArray:
 ## when one is running already. So a model opened while the app is open
 ## comes up in a window of its own, as New window does, laid over nobody's
 ## working model.
+##
+## A file:// address is taken as its path: the Linux entry runs the app with
+## %u since it opens brickworks: links too (AppLink), and a file manager may
+## hand a file over as its address then.
 static func given_file() -> String:
 	if OS.has_feature("web"):
 		return ""
 	for argument: String in OS.get_cmdline_args():
-		if not argument.begins_with("-") and argument.get_extension().to_lower() in MODEL_FILES \
-				and FileAccess.file_exists(argument):
-			return argument
+		var path: String = file_of(argument)
+		if not path.begins_with("-") and path.get_extension().to_lower() in MODEL_FILES \
+				and FileAccess.file_exists(path):
+			return path
 	return ""
+
+
+## [param argument] as a path: a file:// address's own (file:///home/a/b%20c.ldr
+## is /home/a/b c.ldr, file://localhost/... too), any other as it is.
+static func file_of(argument: String) -> String:
+	if not argument.begins_with("file://"):
+		return argument
+	var rest: String = argument.substr(7)
+	if rest.begins_with("localhost/"):
+		rest = rest.substr(9)
+	return rest.get_slice("?", 0).get_slice("#", 0).uri_decode() if rest.begins_with("/") else argument
 
 
 ## File, New tab: the app again in a tab of its own, on a new model, this
@@ -174,8 +190,15 @@ static func open_another(then: Dictionary = {}) -> void:
 	for key: String in then:
 		arguments.append("--%s=%s" % [key, then[key]])
 	var pid: int = OS.create_instance(arguments)
+	started = maxi(pid, 0)
 	if pid <= 0:
 		push_warning("could not start another window")
+
+
+## The process the last [method open_another] started on the desktop, 0 when
+## it could not start one: the viewer's Open in Brickworks closes only once
+## the app is on its way, and a probe stops the copy it started.
+static var started: int = 0
 
 
 ## How New window starts the app again: as this one draws, from the same

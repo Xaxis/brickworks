@@ -24035,3 +24035,10 @@ msgstr "%s schwenken an ihren Gelenken: wähle eines aus und nimm das Werkzeug S
 
 msgid "Tap where it goes · Undo puts it back"
 msgstr "Antippen, wo es hinkommt · Rückgängig legt es zurück"
+# Settings, Updates, on the desktop: a crash told at the next start
+# (CrashReport, desktopparity).
+msgid "Send crash reports"
+msgstr "Absturzberichte senden"
+
+msgid "When Brickworks crashes, the next start sends the error and the app's last lines to the people who make it: never a model, a name or what you typed, and your home folder and user name are taken out first."
+msgstr "Wenn Brickworks abstürzt, sendet der nächste Start den Fehler und die letzten Zeilen der App an die Leute, die sie machen: nie ein Modell, einen Namen oder was du getippt hast, und dein Home-Ordner und Benutzername werden vorher entfernt."

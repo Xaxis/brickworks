@@ -653,9 +653,11 @@ def test_the_smokes_session_keeps_its_tool_list_out_of_the_checkout(tmp_path, mo
 def test_the_menu_entry_opens_each_model_type_and_is_valid(tmp_path):
     entry = release.desktop_entry("brickworks", release.APP_ID, "9.9.9")
     fields = dict(line.split("=", 1) for line in entry.splitlines() if "=" in line)
-    # %f: a double-click hands over the file, one window each.
-    assert fields["Exec"] == "brickworks %f"
-    assert fields["MimeType"].rstrip(";").split(";") == [kind["mime"] for kind in release.MODEL_TYPES]
+    # %u: a double-click hands over the file (its path or file:// address),
+    # one window each, and a brickworks: link opens in the app (AppLink).
+    assert fields["Exec"] == "brickworks %u"
+    assert fields["MimeType"].rstrip(";").split(";") == [kind["mime"] for kind in release.MODEL_TYPES] \
+        + ["x-scheme-handler/brickworks"]
     assert fields["StartupWMClass"] == release.WINDOW_CLASS
     if shutil.which("desktop-file-validate"):
         path = tmp_path / (release.APP_ID + ".desktop")

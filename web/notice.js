@@ -171,3 +171,13 @@ async function ask() {
 
 show(read(KEPT));
 ask();
+
+// The desktop app's links (web/desktop-links.js, desktopparity), asked from here
+// as every page but an embed's card asks for this: only where the app opened a
+// page of the site (?app=desktop), or did before in this browser. Not in
+// web/theme.js, which an embed's card runs whole (tests/test_embed_script_budget.py).
+try {
+  if (/[?&]app=desktop(?:[&#]|$)/.test(location.search) || localStorage.getItem("brickworks.desktop") === "1") {
+    import("/desktop-links.js").catch(() => null);
+  }
+} catch {}
