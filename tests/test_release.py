@@ -849,9 +849,62 @@ def test_a_double_click_on_windows_starts_the_app_with_updates_off(monkeypatch, 
         del sys.modules["winreg"]
     assert heard == [(str(model), "off") for model in models]
     assert environ["BRICKWORKS_UPDATES"] == "ask"
-    assert [what for what, ok, _ in said if ok and "double-click" in what] == [
+    assert [what.rsplit(", in ", 1)[0] for what, ok, _ in said if ok and "double-click" in what] == [
         "a double-click on car one.ldr opens it in Brickworks: 3 parts",
         "a double-click on car two.ldr opens it in Brickworks, the app already open: 3 parts"]
+
+
+def test_a_missed_double_click_on_windows_says_what_windows_shows(monkeypatch, tmp_path):
+    # 0.20.0's first double-click with no window up said "-1 parts" and
+    # nothing else, twice (real systems #2 and #3).
+    data = tmp_path / "Brickworks"
+    (data / "logs").mkdir(parents=True)
+    (data / "logs" / "brickworks-2026-12-15T13.09.01-4242.log").write_text(
+        "Godot Engine v4.7.2\n" + "".join("line %d\n" % n for n in range(40)) + "crash mark 4242-ab\n")
+
+    def run(command, **kwargs):
+        out = ""
+        if command[0] == "tasklist":
+            out = ('"Brickworks.exe","4242","Console","1","310,000 K","Not Responding","runner\\\\me",'
+                   '"0:04:51","Brickworks 0.20.0"\r\n')
+        elif command[0] == "wevtutil":
+            out = ("Event[0]:\n  Description:\nFaulting application name: Brickworks.exe, version: 0.20.0.0\n"
+                   "Faulting module name: d3d12core.dll, version: 10.0\nException code: 0xc0000005\n"
+                   "Fault offset: 0x1\nFaulting application path: C:\\x\\Brickworks.exe\n")
+        return subprocess.CompletedProcess(command, 0, out, "")
+
+    monkeypatch.setattr(release.subprocess, "run", run)
+    said = release.windows_state(data).splitlines()
+    assert said[-5:] == ["crash mark 4242-ab",
+                         "Brickworks.exe 4242: Not Responding, CPU 0:04:51, window 'Brickworks 0.20.0'",
+                         "Faulting application name: Brickworks.exe, version: 0.20.0.0",
+                         "Faulting module name: d3d12core.dll, version: 10.0",
+                         "Exception code: 0xc0000005"], said[-5:]
+
+
+def test_a_missed_double_click_on_windows_is_followed_up(monkeypatch, tmp_path):
+    # Slow or never, and the same first start from a console in a fresh
+    # home, whose engine says on stdout where it got to.
+    model = tmp_path / "car one.ldr"
+    ran: list[list[str]] = []
+    monkeypatch.setattr(release, "WINDOWS_INSTALLED", tmp_path / "Programs" / "Brickworks")
+
+    def run_app(command, env, seconds):
+        ran.append(command)
+        assert env["APPDATA"] != str(tmp_path) and seconds == 180
+        return 124, "D3D12 12_0 - Forward+ - Using Device #0: Microsoft - Microsoft Basic Render Driver\n"
+
+    monkeypatch.setattr(release, "run_app", run_app)
+    monkeypatch.setattr(release, "logs_say", lambda folder, model, seconds: 61)
+    late, console = release.windows_missed(tmp_path, model, release.time.time() - 300)
+    assert late[0].startswith("...and then: 61 parts after 30") and late[1] is None, late
+    assert console[0].startswith("...the same first start from a console in a fresh home: nothing in ")
+    assert console[1] is False and "Basic Render Driver" in console[2]
+    assert ran == [[str(tmp_path / "Programs" / "Brickworks" / "Brickworks.console.exe"), "--verbose", str(model)]]
+    monkeypatch.setattr(release, "logs_say", lambda folder, model, seconds: -1)
+    monkeypatch.setattr(release, "run_app", lambda command, env, seconds: (124, "opened %s: 61 parts\n" % model))
+    late, console = release.windows_missed(tmp_path, model, release.time.time())
+    assert late[0].startswith("...and then: nothing in ") and console[1] is True, (late, console)
 
 
 def test_the_smokes_session_keeps_its_tool_list_out_of_the_checkout(tmp_path, monkeypatch):

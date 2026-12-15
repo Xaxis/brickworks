@@ -69,6 +69,7 @@ from __future__ import annotations
 
 import base64
 import concurrent.futures
+import csv
 import datetime as dt
 import hashlib
 import json
@@ -3284,7 +3285,60 @@ def mac_state(data: Path) -> str:
         "crash reports: " + ", ".join(r.name for r in reports) if reports else "no crash report")
 
 
-def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, bool, str]]:
+def windows_state(data: Path) -> str:
+    """What Windows shows of an app that did not say it opened a model, as
+    mac_state does on a Mac: the end of its newest log, its processes with
+    their state (Not Responding: a modal box, or the main thread stuck), and
+    the last application faults the system recorded, with the module that
+    faulted."""
+    logs = sorted((data / "logs").glob("*.log"), key=lambda log: log.stat().st_mtime)
+    tail = logs[-1].read_text(errors="replace").replace("\0", "")[-1500:].rstrip() if logs \
+        else "no log in %s" % (data / "logs")
+    listed = subprocess.run(["tasklist", "/V", "/FO", "CSV", "/NH", "/FI", "IMAGENAME eq Brickworks.exe"],
+                            capture_output=True, text=True).stdout
+    running = []
+    for row in csv.reader(line for line in listed.splitlines() if line.startswith('"')):
+        if len(row) >= 9:
+            running.append("%s %s: %s, CPU %s, window %r" % (row[0], row[1], row[5], row[7], row[8]))
+    faults = subprocess.run(["wevtutil", "qe", "Application", "/c:6", "/rd:true", "/f:text",
+                             "/q:*[System[Provider[@Name='Application Error']]]"],
+                            capture_output=True, text=True).stdout
+    # The newest fault of Brickworks.exe: the module that faulted, and how.
+    fault = re.search(r"Faulting application name: Brickworks\.exe.*?(?=Faulting application path|\Z)",
+                      faults, re.S)
+    said = [line.strip() for line in fault.group(0).splitlines() if re.match(
+        r"\s*(Faulting application name|Faulting module name|Exception code)", line)] if fault else []
+    # The log first: a check prints only its last 12 lines.
+    return "\n".join([tail] + (running or ["no Brickworks.exe running"])
+                     + (said or ["no fault of Brickworks.exe recorded"]))
+
+
+def windows_missed(data: Path, model: Path, began: float) -> list[tuple[str, bool | None, str]]:
+    """After a double-click not heard in time, the two things that say why,
+    each a line of its own: whether the start opened it late (slow, as a
+    first start compiling every shader on a runner with no GPU would be) or
+    never; and the same first start run from the console in a fresh home,
+    whose engine says on stdout what it did up to where it stopped
+    (--verbose): a start that gets as far as the model there points at the
+    double-click's own path (the shell's ShellExecute), one stuck there at
+    the step it is stuck at; its last lines are printed when it did not
+    open it either."""
+    parts = logs_say(data / "logs", model, 240)
+    late = ("...and then: %d parts after %.0f s" % (parts, time.time() - began) if parts >= 0
+            else "...and then: nothing in %.0f s" % (time.time() - began))
+    fresh = Path(tempfile.mkdtemp(prefix="brickworks-fresh-"))
+    started = time.time()
+    code, output = run_app([str(WINDOWS_INSTALLED / "Brickworks.console.exe"), "--verbose", str(model)],
+                           clean_env(fresh), 180)
+    opened = opened_line(output, model)
+    shutil.rmtree(fresh, ignore_errors=True)
+    console = ("...the same first start from a console in a fresh home: %s" % (
+        "%d parts in %.0f s" % (opened, time.time() - started) if opened >= 0
+        else "nothing in %.0f s (exit %d)" % (time.time() - started, code)))
+    return [(late, None, ""), (console, opened > 0, output)]
+
+
+def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, bool | None, str]]:
     """What the installer left: the app, its Start menu entry, its line in
     Settings, Apps and its model types; each model opened as Explorer opens a
     double-click; then its uninstaller, which leaves the person's models."""
@@ -3297,7 +3351,7 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
         except OSError:
             return ""
 
-    said: list[tuple[str, bool, str]] = []
+    said: list[tuple[str, bool | None, str]] = []
     uninstall = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Brickworks"
     start_menu = Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Start Menu" / "Programs" \
         / "Brickworks.lnk"
@@ -3320,10 +3374,20 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
     os.environ["BRICKWORKS_UPDATES"] = "off"
     try:
         for at, model in enumerate(models):
+            began = time.time()
             os.startfile(str(model))  # type: ignore[attr-defined]
             parts = logs_say(data / "logs", model, 300)
-            said.append(("a double-click on %s opens it in Brickworks%s: %d parts"
-                         % (model.name, ", the app already open" if at else "", parts), parts > 0, ""))
+            # -1 is 300 s with no "opened ...: N parts" line in any log: 0.20.0's
+            # first, with no window up, said only that (real systems #2 and
+            # #3). What Windows shows of the app then says which: never
+            # started, running and not answering, or gone with a fault.
+            said.append(("a double-click on %s opens it in Brickworks%s: %s"
+                         % (model.name, ", the app already open" if at else "",
+                            "%d parts, in %.0f s" % (parts, time.time() - began) if parts >= 0
+                            else "nothing said in %.0f s" % (time.time() - began)),
+                         parts > 0, "" if parts > 0 else windows_state(data)))
+            if parts < 0:
+                said += windows_missed(data, model, began)
         windows = held_windows(data)
         said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
         said += handed_checks(data / "logs", models[-1])

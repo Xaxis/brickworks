@@ -89,7 +89,15 @@ that offers each system its own build. The cycle and its cadence are
   entry and MIME types (and each window's WM_CLASS the entry's
   StartupWMClass), Launch Services' `open` on a Mac, `os.startfile` on
   Windows, where the Start menu entry, Settings ▸ Apps line, ProgIDs and
-  then the uninstaller are checked too; an AppImage must carry its entry,
+  then the uninstaller are checked too (an open not heard in 300 s says
+  "nothing said in N s" and what Windows shows, `windows_state`: the newest
+  log's end, Brickworks.exe's state from tasklist /V, Not Responding among
+  them, and its last fault in the Application log with the faulting module;
+  then whether it opened in 240 s more, and the same first start run from
+  Brickworks.console.exe with `--verbose` in a fresh home for 180 s, its
+  engine's last lines printed when that missed too, `windows_missed`;
+  0.20.0's first double-click with no window up said only "-1 parts", twice,
+  deskreds); an AppImage must carry its entry,
   icons and types inside; its state must land in the fresh home. An
   AppImage also runs with `--appimage-extract-and-run`. `--window` draws the
   car on Xvfb (under `gpu`) and keeps `shots/release-<os>.png`, and fails
