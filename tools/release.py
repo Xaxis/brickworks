@@ -3538,9 +3538,9 @@ def release_notes(version: str, files: list[dict[str, Any]], tag: str) -> str:
     away = [names[s] for s in SYSTEMS if names[s] not in here]
     # A release of some systems says so first, and where the others are.
     only = ["This release is for %s only. %s will follow once they are signed; until then "
-            "Brickworks runs in the browser there, at https://brickworks.diy/app, and a copy "
-            "of an earlier release is not offered this one." % (" and ".join(here),
-                                                                 " and ".join(away)), ""] \
+            "Brickworks runs in the browser there, at https://brickworks.diy/app. A copy "
+            "already installed is not told of this release: get it from "
+            "https://brickworks.diy/download." % (" and ".join(here), " and ".join(away)), ""] \
         if away else []
     linux_only = ["On Debian or Ubuntu, `sudo apt install ./Brickworks-%s-linux-amd64.deb`. "
                   "Anywhere else, the AppImage: `chmod +x` it and run it (without FUSE, add "
