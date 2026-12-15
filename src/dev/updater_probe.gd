@@ -296,6 +296,13 @@ func _settings() -> void:
 		choice.select(2)
 		choice.item_selected.emit(2)
 	_check("choosing Off is kept", Updater.mode() == "off")
+	# Send crash reports says what it sends in a line under it, not only in
+	# its tooltip (desktopwalk, 12-15: the bell's line after a crash points here).
+	var crash: CheckButton = settings.crash_reports
+	var under: Node = crash.get_parent().get_child(crash.get_index() + 1) if crash != null \
+		and crash.get_index() + 1 < crash.get_parent().get_child_count() else null
+	_check("Send crash reports says under it what it sends: %s" % (str(under.get("text")).left(60) if under else "nothing"),
+		under is Label and str((under as Label).text) == crash.tooltip_text and (under as Label).visible)
 	Updater.choose("ask")
 	settings.hide()
 

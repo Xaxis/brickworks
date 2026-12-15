@@ -1172,7 +1172,9 @@ model kept` (among them: the two release keys each load under their own id;
 Check for updates refuses a bad signature, and of a signed older 0.0.1 says
 only `You're up to date` (the refusal is the log's, desktopwalk 12-15); `a
 feed of 0.19.0 with systems.linux 0.20.1 offers a Linux copy 0.20.1, a Mac's
-0.19.0` (tests/test_release.py publishes such a feed for Linux); in
+0.19.0` (tests/test_release.py publishes such a feed for Linux); Settings,
+Updates' `Send crash reports says under it what it sends` (a FieldHelp line,
+not only its tooltip); in
 Automatic a download is refused for a wrong SHA-256, a short size and
 `refused an address off GitHub and brickworks.diy: https://example.com/...`;
 `a redirect to any other host is refused, however like an allowed one it
