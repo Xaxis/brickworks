@@ -3603,10 +3603,11 @@ def release_notes(version: str, files: list[dict[str, Any]], tag: str) -> str:
 
 def manifest_entry(version: str, tag: str, files: list[dict[str, Any]], date: str,
                    urls: dict[str, str], in_feed: bool = True) -> dict[str, Any]:
-    """The download page's entry for a release. [in_feed]: GitHub's latest,
-    so every copy installed is told of it; a release for some systems is not
-    (publish), and the page says an earlier copy is replaced by downloading
-    over it."""
+    """The download page's entry for a release. [in_feed]: every copy
+    installed is told of it; a release for some systems is told only to
+    copies that read the feed's entry for their system (0.20.0 and later,
+    partial_manifest), so the page says an earlier copy is replaced by
+    downloading over it."""
     _, body = section(version)
     summary = body.split("\n\n", 1)[0].replace("\n", " ").strip()
     entries = []
@@ -3799,17 +3800,66 @@ def check_update_manifest(envelope: dict[str, Any],
     return problems
 
 
+def partial_manifest(carried: dict[str, Any], own: dict[str, Any],
+                     systems: tuple[str, ...]) -> dict[str, Any]:
+    """latest.json for a release of some [systems] alone: the version, files
+    and notes every system reads stay [carried]'s, the feed's until now (the
+    last release every system has: a copy of 0.19.0 knows nothing else, and
+    a Mac's must never be offered a release with no Mac build), and each of
+    [systems] reads its own entry (Updates.for_system): [own]'s version, notes
+    and that system's files. An entry the feed already had for another
+    system stays, so a Linux 0.20.1 after a macOS-only 0.20.0 leaves the
+    Macs on 0.20.0. Before this a release of some systems wrote no entry
+    and was never the latest, so a Linux-only 0.20.1 reached no 0.20.0 copy
+    (desktopwalk, 12-15)."""
+    manifest = {key: value for key, value in carried.items() if key != "systems"}
+    entries = {os_: entry for os_, entry in dict(carried.get("systems") or {}).items() if os_ not in systems}
+    for os_ in systems:
+        entry = {key: own[key] for key in ("version", "date", "tag", "page", "notes")}
+        entry["files"] = [f for f in own["files"] if f["os"] == os_]
+        entries[os_] = entry
+    manifest["systems"] = {os_: entries[os_] for os_ in SYSTEMS if os_ in entries}
+    return manifest
+
+
+def feed_now() -> dict[str, Any]:
+    """The manifest every installed copy reads today, held as the app holds
+    it: GitHub's latest release's latest.json."""
+    done = subprocess.run(["gh", "release", "download", "--repo", REPO, "--pattern", "latest.json",
+                           "--output", "-"], env=gh_env(), capture_output=True, text=True)
+    if done.returncode != 0:
+        raise Failed("could not read the feed, GitHub's latest release's latest.json: %s"
+                     % done.stderr.strip()[-300:])
+    envelope = json.loads(done.stdout)
+    problems = check_update_manifest(envelope)
+    if problems:
+        raise Failed("the feed's latest.json would be refused by the app: " + "; ".join(problems))
+    return json.loads(envelope["signed"])
+
+
 def signed_latest(version: str, tag: str, files: list[dict[str, Any]],
-                  date: str, systems: tuple[str, ...] = tuple(UPDATE_KINDS)) -> dict[str, Any]:
+                  date: str, systems: tuple[str, ...] = tuple(UPDATE_KINDS),
+                  carried: dict[str, Any] | None = None) -> dict[str, Any]:
     """The updater's manifest, signed: each package at the address it has
     once the release is published, which is the only time any copy of the
     app reads it (releases/latest/download/ names no draft). [systems]: the
-    systems the release is for, each of whose kinds it must list."""
+    systems the release is for, each of whose kinds it must list. [carried]:
+    for a release of some systems, the feed until now, whose version every
+    other system keeps reading (partial_manifest)."""
     pinned = {f["name"]: "https://github.com/%s/releases/download/%s/%s" % (REPO, tag, f["name"])
               for f in files}
-    latest = sign_update_manifest(update_manifest(version, tag, files, date, pinned))
+    own = update_manifest(version, tag, files, date, pinned)
+    latest = sign_update_manifest(own if carried is None else partial_manifest(carried, own, systems))
     problems = check_update_manifest(latest)
-    missing = missing_update_kinds(json.loads(latest["signed"]), systems)
+    read = json.loads(latest["signed"])
+    if carried is None:
+        missing = missing_update_kinds(read, systems)
+    else:
+        # Every system's copies still read the carried files; these
+        # systems' read their own entry.
+        missing = missing_update_kinds(read, tuple(os_ for os_ in UPDATE_KINDS if os_ not in systems))
+        for os_ in systems:
+            missing += missing_update_kinds(dict(read.get("systems", {})).get(os_, {}), (os_,))
     if missing:
         problems.append("it has no %s, so copies installed from one could not update"
                         % ", ".join(missing))
@@ -3947,13 +3997,17 @@ def publish(draft: bool, tag: str, target: str, manifest: bool,
             systems: tuple[str, ...] = SYSTEMS) -> int:
     """Upload, check and publish a release. [systems]: only these systems'
     packages (the owner, 12-13: Linux now, macOS and Windows once signed).
-    Such a release has a SHA256SUMS and a latest.json of its own, naming only
-    its packages; a draft made of every system (real_systems.sh's, checked on
-    real machines) is trimmed to them; and it is never GitHub's latest. Every
-    copy of 0.19.0 reads the latest release's latest.json, one feed for all
-    systems, and offers whatever newer version it names: a Mac's would say
-    0.20.0 is out and then fail, "The release has no dmg for this system". So
-    the latest stays the last release of every system until the next one."""
+    Such a release has a SHA256SUMS of its own, naming only its packages; a
+    draft made of every system (real_systems.sh's, checked on real machines)
+    is trimmed to them. Every installed copy reads the latest release's
+    latest.json, one feed for all systems, and a copy of 0.19.0 offers
+    whatever newer version its top names: a Mac's would say 0.20.0 is out and
+    then fail, "The release has no dmg for this system". So a release of some
+    systems keeps the feed's top as it was (the last release every system
+    has) and gives each of its systems an entry of its own, which 0.20.0 and
+    later read (partial_manifest, Updates.for_system): it is GitHub's latest
+    like any other, and a Linux-only 0.20.1 reaches every 0.20.0 Linux copy
+    while no Mac hears of it."""
     problems = check_version()
     if problems:
         raise Failed("the version does not agree with itself:\n  " + "\n  ".join(problems))
@@ -3999,7 +4053,7 @@ def publish(draft: bool, tag: str, target: str, manifest: bool,
     # Signed afresh for a new draft, and for one trimmed to some systems.
     fresh = existing is None or (partial and existing["isDraft"])
     if fresh:
-        latest = signed_latest(version, tag, chosen, date, systems)
+        latest = signed_latest(version, tag, chosen, date, systems, feed_now() if partial else None)
         latest_json.write_text(json.dumps(latest, indent=1) + "\n")
         say("  latest.json for %s, signed by %d keys the app carries"
             % (", ".join(systems), len(latest["signatures"])))
@@ -4010,8 +4064,10 @@ def publish(draft: bool, tag: str, target: str, manifest: bool,
                      "delete it (gh release delete %s --yes) and publish --draft again" % (tag, tag))
     if latest_json.exists() and (fresh or "latest.json" in held_names):
         files.append(latest_json)
-    # The release the 0.19.0 updater reads on every system (publish's doc).
-    marked = ["--latest"] if not partial else ["--latest=false"]
+    # The release every installed copy reads the feed of (publish's doc): a
+    # release of some systems too, whose latest.json keeps the feed's version
+    # for the others (partial_manifest).
+    marked = ["--latest"]
     notes = release_notes(version, chosen, tag)
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
         handle.write(notes)

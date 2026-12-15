@@ -375,10 +375,20 @@ func _online() -> void:
 		_updater.state == Updater.FAILED and _updater.said == "refused: the manifest's signature does not hold"
 			and not _notice.showing())
 	await _check_at("older")
-	_check("...and an older version, however well signed: %s" % _updater.said,
-		_updater.state == Updater.UP_TO_DATE
-			and _updater.said == "You're up to date (%s): refused 0.0.1, which is older" % BuildInfo.version()
-			and not _notice.showing())
+	# Said plainly: "refused 0.0.1, which is older" read as an error to a
+	# person (desktopwalk, 12-15), and stays in the log.
+	_check("...and an older version, however well signed, said as the newest: %s" % _updater.said,
+		_updater.state == Updater.UP_TO_DATE and _updater.manifest.is_empty()
+			and _updater.said == "You're up to date (%s)" % BuildInfo.version()
+			and not _updater.said.contains("refused") and not _notice.showing())
+	# A release for some systems (publish --systems): a copy on that system
+	# reads its own entry, a copy elsewhere the version every system has.
+	var fed: Dictionary = {"product": Updates.PRODUCT, "version": "0.19.0", "files": [], "systems": {
+		"linux": {"version": "0.20.1", "files": [{"os": "linux", "kind": "AppImage"}]}}}
+	_check("a feed of 0.19.0 with systems.linux 0.20.1 offers a Linux copy 0.20.1, a Mac's 0.19.0",
+		str(Updates.for_system(fed, "linux").get("version")) == "0.20.1"
+			and str(Updates.for_system(fed, "macos").get("version")) == "0.19.0"
+			and str(Updates.for_system(fed, "windows").get("version")) == "0.19.0")
 
 	await _check_at("good")
 	await _frames(3)

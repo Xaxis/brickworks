@@ -9229,9 +9229,6 @@ msgstr "Konnte nicht nach Updates suchen: %s"
 msgid "You're up to date (%s)"
 msgstr "Du bist auf dem neuesten Stand (%s)"
 
-msgid "You're up to date (%s): refused %s, which is older"
-msgstr "Du bist auf dem neuesten Stand (%s): %s abgelehnt, sie ist älter"
-
 msgid "Couldn't download Brickworks %s: %s"
 msgstr "Konnte Brickworks %s nicht herunterladen: %s"
 

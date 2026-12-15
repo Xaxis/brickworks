@@ -331,10 +331,10 @@ def test_a_draft_with_no_update_manifest_is_never_published():
         raise AssertionError("a draft with no latest.json was published")
 
 
-def test_a_linux_release_is_trimmed_from_the_checked_draft_and_never_made_the_latest(tmp_path, monkeypatch):
+def test_a_linux_release_is_trimmed_from_the_checked_draft_and_fed_to_linux_alone(tmp_path, monkeypatch):
     # The owner, 12-13: Linux now, macOS and Windows once signed. The draft
-    # real_systems.sh made holds every system's packages; every 0.19.0 copy
-    # reads the latest release's latest.json, one feed for all systems.
+    # real_systems.sh made holds every system's packages; every installed
+    # copy reads the latest release's latest.json, one feed for all systems.
     names = {"linux": ["Brickworks-9.9.9-linux-x86_64.AppImage", "Brickworks-9.9.9-linux-amd64.deb",
                        "Brickworks-9.9.9-linux-x86_64.tar.xz"],
              "macos": ["Brickworks-9.9.9-macos-universal.dmg"],
@@ -387,6 +387,11 @@ def test_a_linux_release_is_trimmed_from_the_checked_draft_and_never_made_the_la
     monkeypatch.setattr(release, "sign_update_manifest",
                         lambda manifest: (SIGNED.append(manifest) or {"signed": json.dumps(manifest), "signatures": []}))
     monkeypatch.setattr(release, "check_update_manifest", lambda envelope: [])
+    # The feed until now: 0.19.0, every system's.
+    old = [{"os": os_, "kind": kind, "name": "Brickworks-0.19.0-%s.%s" % (os_, kind), "url": "https://x/%s" % kind,
+            "size": 1, "sha256": "a" * 64} for os_, kinds in release.UPDATE_KINDS.items() for kind in kinds]
+    monkeypatch.setattr(release, "feed_now", lambda: {"product": release.UPDATE_PRODUCT, "version": "0.19.0",
+                                                      "notes": "Old notes.", "files": old})
     SIGNED.clear()
     release.main(["publish", "--systems=linux", "--target=abc", "--no-manifest"])
     # The other systems' files went, nothing of Linux's did.
@@ -396,11 +401,17 @@ def test_a_linux_release_is_trimmed_from_the_checked_draft_and_never_made_the_la
     # Its SHA256SUMS and the feed name Linux's packages alone.
     sums = assets["SHA256SUMS"].read_text()
     assert all(n in sums for n in names["linux"]) and ".dmg" not in sums and ".exe" not in sums
-    assert sorted(f["os"] for f in SIGNED[0]["files"]) == ["linux"] * 3
-    assert json.loads(json.loads(assets["latest.json"].read_text())["signed"])["version"] == "9.9.9"
-    # Published, and never GitHub's latest: 0.19.0 on a Mac would be offered it.
+    # The feed: every system still reads 0.19.0 at its top (a 0.19.0 Mac
+    # is never offered a release with no Mac build), and Linux's copies of
+    # 0.20.0 and later read its own entry, this release and Linux's files.
+    fed = json.loads(json.loads(assets["latest.json"].read_text())["signed"])
+    assert fed["version"] == "0.19.0" and fed["files"] == old and fed["notes"] == "Old notes."
+    assert list(fed["systems"]) == ["linux"] and fed["systems"]["linux"]["version"] == "9.9.9"
+    assert sorted(f["os"] for f in fed["systems"]["linux"]["files"]) == ["linux"] * 3
+    assert fed["systems"]["linux"]["notes"] == "What 9.9.9 means."
+    # Published as GitHub's latest, so releases/latest/download/latest.json is it.
     promote = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--draft=false" in c)
-    assert "--latest=false" in promote and "--latest" not in promote
+    assert "--latest" in promote and "--latest=false" not in promote
     assert not state["draft"]
     # The notes say it is for Linux, and nothing about a Mac's first launch.
     notes_edit = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--notes-file" in c)

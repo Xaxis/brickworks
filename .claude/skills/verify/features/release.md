@@ -1125,7 +1125,10 @@ python3 tools/minitest.py tests/test_updates.py
 Proves it when: the probe prints 46 `ok` lines and ends `the desktop app
 checks, refuses what it must, downloads, and hands over the restart with the
 model kept` (among them: the two release keys each load under their own id;
-Check for updates refuses a bad signature and `0.0.1, which is older`; in
+Check for updates refuses a bad signature, and of a signed older 0.0.1 says
+only `You're up to date` (the refusal is the log's, desktopwalk 12-15); `a
+feed of 0.19.0 with systems.linux 0.20.1 offers a Linux copy 0.20.1, a Mac's
+0.19.0` (tests/test_release.py publishes such a feed for Linux); in
 Automatic a download is refused for a wrong SHA-256, a short size and
 `refused an address off GitHub and brickworks.diy: https://example.com/...`;
 `a redirect to any other host is refused, however like an allowed one it
