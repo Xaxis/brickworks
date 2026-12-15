@@ -1036,11 +1036,18 @@ LINK_TYPE = "x-scheme-handler/brickworks"
 # names so a dock groups them under the menu entry (measured under Xvfb).
 WINDOW_CLASS = "Brickworks"
 
-# The most seconds a model double-clicked with the app open takes to be a tab
-# of its window (DeskHandoff): a second start to its hand-off, the window's
-# look, and the open. desktopwalk 5 asked 5 s of a person's machine; a
-# release's check runs on a loaded box.
-HANDED_IN_S = 8
+# The most seconds a model double-clicked with the app open takes to reach its
+# window (DeskHandoff): the second start's hand-off and the window's look in
+# its inbox, until the window says it took it. A start waits 5 s for that
+# (DeskHandoff.WAIT_MS, the launcher's own 100 x 0.05 s), then opens the
+# model itself. The load after it is the model's own and timed apart
+# (LOADED_IN_S): Ubuntu's runner took 9.5 s for both, against 11.6 s for the
+# first open with no window up, and failed a bound of 8 s that held both
+# (real systems 0.20.0, deskreds).
+HANDED_IN_S = 5
+# The most seconds the window then takes to have the model's parts on screen,
+# on a runner with no GPU: 61 parts, three times the 9.5 s seen.
+LOADED_IN_S = 30
 
 
 def mime_types() -> str:
@@ -3058,6 +3065,32 @@ def content_type(path: Path, env: dict[str, str]) -> str:
     return found.group(1) if found else ""
 
 
+def handed_times(line: str) -> tuple[float, float]:
+    """A double-click's seconds as double_click_linux's script writes them:
+    to the model open, and to the window saying it took it from another
+    start (-1: it never did, the start opened it itself). -1, -1 for none."""
+    words = line.split()
+    try:
+        return float(words[0]), float(words[1]) if len(words) > 1 else -1.0
+    except (IndexError, ValueError):
+        return -1.0, -1.0
+
+
+def handed_bounds(seconds: float, handed: float, output: str) -> list[tuple[str, bool, str]]:
+    """A model double-clicked with the app open: handed to the window in
+    HANDED_IN_S, then its parts on screen in LOADED_IN_S more, each bound
+    on its own. One bound for both failed a hand-off whose load alone was
+    most of a cold start on a runner with no GPU (Ubuntu, 0.20.0)."""
+    if handed < 0:
+        return [("...handed to the window open: never (opened by a start of its own in %.1f s)" % seconds,
+                 False, output)]
+    loaded = seconds - handed
+    return [("...handed to the window open, in %.1f s (at most %d)" % (handed, HANDED_IN_S),
+             0 <= handed <= HANDED_IN_S, output),
+            ("...and its parts on screen %.1f s after (at most %d)" % (loaded, LOADED_IN_S),
+             0 <= loaded <= LOADED_IN_S, output)]
+
+
 def double_click_linux(root: Path, env: dict[str, str],
                        models: list[Path]) -> list[tuple[str, bool, str]]:
     """The .deb's files, told to a desktop as dpkg's triggers tell it, then
@@ -3088,15 +3121,20 @@ def double_click_linux(root: Path, env: dict[str, str],
     data = Path(env["HOME"]) / ".local" / "share" / "godot" / "app_userdata" / "Brickworks"
     script = root / "double_click.sh"
     # Each opened as a file manager opens it, and waited for in the app's own
-    # log, the seconds each took said; then the windows are counted, and the
-    # class each says it is (WM_CLASS), which ties it to the menu entry's icon.
+    # log, the seconds each took said: to the window saying it took it from
+    # another start (the hand-off; -1 for none) and to its parts on screen.
+    # Then the windows are counted, and the class each says it is
+    # (WM_CLASS), which ties it to the menu entry's icon.
     script.write_text('set -u\nlogs="%s/logs"\n: > "%s"\nfor model in "$@"; do\n'
-                      '  began=$(date +%%s.%%N)\n'
+                      '  began=$(date +%%s.%%N)\n  handed=-1\n'
                       '  gio open "$model" || exit 3\n  name=$(basename "$model")\n'
                       '  for _ in $(seq 1 3000); do\n'
+                      '    if [ "$handed" = -1 ] && grep -hsF "from another start" "$logs"/*.log'
+                      ' | grep -qF "$name"; then\n'
+                      '      handed=$(echo "$(date +%%s.%%N) $began" | awk \'{print $1 - $2}\')\n    fi\n'
                       '    grep -qsF "$name: " "$logs"/*.log && break\n'
                       '    sleep 0.1\n  done\n'
-                      '  echo "$(date +%%s.%%N) $began" | awk \'{print $1 - $2}\' >> "%s"\ndone\n'
+                      '  echo "$(date +%%s.%%N) $began $handed" | awk \'{print $1 - $2, $3}\' >> "%s"\ndone\n'
                       'n=0\nfor held in "%s"/sessions/*/held/pid; do\n'
                       '  ps -p "$(cat "$held" 2>/dev/null)" -o comm= 2>/dev/null | grep -qi brickworks'
                       ' && n=$((n + 1))\ndone\necho "$n" > "%s"\n'
@@ -3105,21 +3143,37 @@ def double_click_linux(root: Path, env: dict[str, str],
                       % (data, root / "seconds.txt", root / "seconds.txt", data, root / "windows.txt",
                          root / "classes.txt"))
     code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk), desk, 900)
-    text = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
-    took = (root / "seconds.txt").read_text().split() if (root / "seconds.txt").exists() else []
+    text = window_logs(data / "logs")[1].replace("\0", "")
+    took = (root / "seconds.txt").read_text().splitlines() if (root / "seconds.txt").exists() else []
     for at, model in enumerate(models):
         parts = opened_line(text, model)
-        seconds = float(took[at]) if at < len(took) else -1.0
+        seconds, handed = handed_times(took[at] if at < len(took) else "")
         said.append(("a double-click on %s opens it in Brickworks%s: %d parts, in %.1f s"
                      % (model.name, ", the app already open" if at else "", parts, seconds), parts > 0,
                      output + text[-2000:]))
-        # The app open: handed to its window, a tab of it in seconds, never
-        # another copy's cold start (desktopwalk 5: 26 s).
+        # The app open: handed to its window in a moment, never another
+        # copy's cold start (desktopwalk 5: 26 s); then the model's own load,
+        # timed apart, on a runner with no GPU.
         if at:
-            said.append(("...handed to the window open, in %.1f s (at most %d)" % (seconds, HANDED_IN_S),
-                         0 <= seconds <= HANDED_IN_S, output))
+            said += handed_bounds(seconds, handed, output)
     windows = (root / "windows.txt").read_text().strip() if (root / "windows.txt").exists() else "0"
     said.append(("...in one window: %s open" % windows, windows == "1", output))
+    said += handed_checks(data / "logs", models[-1])
+    # The menu entry starts `brickworks` on the PATH, which in the package is
+    # /usr/bin/brickworks: the launcher, whose hand-off runs before any
+    # engine (HAND_OFF_SH). The window says a hand-off came from it.
+    exec_line = next((line for line in entry.read_text().splitlines() if line.startswith("Exec=")), "")
+    command = shutil.which(exec_line[5:].split(" ")[0], path=desk["PATH"]) if exec_line else None
+    shown = command or "on no PATH"
+    if command and Path(command).is_relative_to(root / "root"):
+        shown = "/" + str(Path(command).relative_to(root / "root"))
+    launcher_text = Path(command).read_text(errors="replace") if command else ""
+    by_launcher = re.search(r"^opened from another start \(its launcher\): [^\n]*%s$"
+                            % re.escape(models[-1].name), text, re.M)
+    said.append(("...through the menu entry's %s, the package's launcher %s, which handed it over"
+                 % (exec_line or "no Exec", shown),
+                 shown == "/usr/bin/brickworks" and 'hand_off "$@" && exit 0' in launcher_text
+                 and bool(by_launcher), text[-1500:]))
     classes = (root / "classes.txt").read_text() if (root / "classes.txt").exists() else ""
     named = re.findall(r'WM_CLASS\(STRING\) = "([^"]*)", "([^"]*)"', classes)
     said.append(("...whose class is the menu entry's StartupWMClass, %s: %s" % (

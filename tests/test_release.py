@@ -1342,3 +1342,24 @@ def test_the_one_command_refuses_what_it_cannot_build(tmp_path):
     code, said = run("nightly", "--ref=HEAD", "--plan")
     assert code == 0 and "nothing is uploaded, published, tagged or linked" in said
     assert not (tmp_path / "status").exists(), "a plan wrote the night's status"
+
+
+def test_a_hand_off_and_the_load_after_it_are_bound_apart():
+    # Ubuntu, real systems 0.20.0 #3 (run.log 944): car two took 9.5 s with
+    # the app open, against a bound of 8 for both, while the first open with
+    # no window took 11.6 s: most of it was the model loading on the runner.
+    old = 9.5 <= release.HANDED_IN_S
+    assert not old
+    handed, loaded = release.handed_bounds(*release.handed_times("9.5 0.4"), "")
+    assert handed[1] and loaded[1], (handed, loaded)
+    assert handed[0] == "...handed to the window open, in 0.4 s (at most 5)"
+    assert loaded[0] == "...and its parts on screen 9.1 s after (at most 30)"
+    # A start that opened the model itself was no hand-off, however quick.
+    never = release.handed_bounds(*release.handed_times("9.5 -1"), "")
+    assert [ok for _, ok, _ in never] == [False], never
+    # A hand-off the window was slow to take fails on its own.
+    slow = release.handed_bounds(*release.handed_times("12.0 6.0"), "")
+    assert [ok for _, ok, _ in slow] == [False, True], slow
+    assert release.handed_times("") == (-1.0, -1.0)
+
+

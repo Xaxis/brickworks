@@ -17746,13 +17746,14 @@ static func _nobody_looking() -> bool:
 func _take_handed(said: Dictionary) -> void:
 	_to_front()
 	var file: String = str(said.get("file", ""))
+	var by: String = " (its launcher)" if str(said.get("by", "")) == "launcher" else ""
 	if not file.is_empty():
-		printerr("opened from another start: %s" % file)
+		printerr("opened from another start%s: %s" % [by, file])
 		if not _bar.open_dropped(PackedStringArray([file])):
 			_bar.say(tr("“%s” is not a model Brickworks can open.") % file.get_file())
 		return
 	var link: String = str(said.get("link", ""))
-	printerr("opened from another start: %s" % link)
+	printerr("opened from another start%s: %s" % [by, link])
 	var page: String = AppLink.page_of(link)
 	if not page.is_empty():
 		Outside.open_link(page)

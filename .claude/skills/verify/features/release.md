@@ -540,8 +540,9 @@ that offers each system its own build. The cycle and its cadence are
   as each system hands a double-clicked model over (Exec=brickworks %f, the
   installer's `"%1"`, the openFiles event Godot puts in the arguments on a
   Mac); `Main._open_given` opens it (`ModelFilePicker.read` turns Studio's
-  and LDD's into LDraw) in a session of its own, so a second double-click
-  with the app open comes up in a window of its own and replaces nothing,
+  and LDD's into LDraw) in a session of its own; a second double-click with
+  the app open is handed to its window, a tab of it that replaces nothing
+  (DeskHandoff, `a second open goes to the window up` in model-io.md),
   and says `opened <path>: N parts` on stderr and in the log, or `could not
   open`. `src/dev/given_file_probe.gd` runs the editor build on each kind
   with `--out=` and on a file that is not a model:
