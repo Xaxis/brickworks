@@ -98,12 +98,21 @@ DRAIN = 5.0  # once the group is gone, what still holds its output open is not w
 PR_SET_PDEATHSIG, PR_SET_DUMPABLE, PR_SET_CHILD_SUBREAPER = 1, 4, 36
 # Woken this often while the command runs, to see whether it ended with its output still held open.
 LOOK = 1.0
-# The C library's prctl, for the watchdog's Linux runs. Windows has no C
-# library to load by None, and tools/release.py imports this module there too
-# (release.yml's smoke on a real Windows): loaded only on a POSIX system, where
-# the watchdog runs. 0.20.0's Windows job stopped at this line, at import.
-LIBC = ctypes.CDLL(None, use_errno=True) if os.name == "posix" else None
-ASKED = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+# Windows has no SIGHUP: the ones this system has, so the import holds there too.
+ASKED = tuple(getattr(signal, name) for name in ("SIGTERM", "SIGINT", "SIGHUP") if hasattr(signal, name))
+_LIBC: ctypes.CDLL | None = None
+
+
+def libc() -> ctypes.CDLL:
+    """The C library, for prctl: loaded at its first use, which is the
+    watchdog's, on Linux alone. tools/release.py imports this module on every
+    system (release.yml's smoke on a real Windows), and Windows has no C
+    library to load by None: 0.20.0's Windows job stopped there, at import,
+    when this was loaded with the module."""
+    global _LIBC
+    if _LIBC is None:
+        _LIBC = ctypes.CDLL(None, use_errno=True)
+    return _LIBC
 
 
 class Asked(Exception):
@@ -204,7 +213,7 @@ class Run:
         parent = os.getpid()
 
         def setup():
-            LIBC.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)
+            libc().prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)
             if os.getppid() != parent:  # the watchdog died before the line above
                 os._exit(137)
 
@@ -407,7 +416,7 @@ def _passed_on(code: int) -> int:
         return code
     signum = -code
     sys.stdout.flush()
-    LIBC.prctl(PR_SET_DUMPABLE, 0, 0, 0, 0)  # the command dumped its core, if any; this is no crash
+    libc().prctl(PR_SET_DUMPABLE, 0, 0, 0, 0)  # the command dumped its core, if any; this is no crash
     signal.signal(signum, signal.SIG_DFL)
     signal.pthread_sigmask(signal.SIG_UNBLOCK, [signum])
     os.kill(os.getpid(), signum)
@@ -449,7 +458,7 @@ def main(argv: list[str]) -> int:
         signal.signal(s, _asked)
     # What the command starts in a session of its own comes here when the command ends, to be
     # ended with it (Run.end_leftovers).
-    LIBC.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0)
+    libc().prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0)
     try:
         try:
             run = Run(cmd, label, repeats, cap)
