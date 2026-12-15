@@ -86,7 +86,7 @@ usage() { sed -n '2,/^set -u/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d' | sed
 
 KIND='' VERSION='' REF='' SIGN='' PLAN='' RESUME='' NOTES=''
 # The steps a resume may run again: what checks a build, never the build.
-CHECKS=" sums latest releases readback-macos readback-windows smoke-tar.xz smoke-AppImage smoke-deb update-chain best-reference "
+CHECKS=" sums latest releases readback-macos readback-windows smoke-tar.xz smoke-AppImage smoke-deb update-chain best-reference desk-files "
 case "${1:-}" in
   ""|-h|--help|help) usage 0 ;;
   status)
@@ -314,9 +314,14 @@ fi
 # this worktree imported; the build stages and imports a copy of its own.
 BEST=$LOGS/best-editor.png
 best_job=
-if runs best-reference; then
-  ( step import bash tools/fresh_import.sh \
-      && step best-reference python3 tools/release.py best-reference --out="$BEST" ) &
+# And the person's own file, which this worktree's code saves: a model opened
+# from a file, edited and saved, holds the edit in that file. 0.20.0's first
+# build wrote a hidden copy and never the file (desktopwalk #1, 12-15), and no
+# step here saw it: the smokes write back only what they opened, unedited.
+if runs best-reference || runs desk-files; then
+  ( step import bash tools/fresh_import.sh || exit 1
+    if runs best-reference; then step best-reference python3 tools/release.py best-reference --out="$BEST"; fi
+    if runs desk-files; then step desk-files bash tools/probe.sh desk_files_probe; fi ) &
   best_job=$!
 fi
 
@@ -413,6 +418,7 @@ fi
   say "  Windows x86_64   read back here $(st readback-windows): the installer's script and files; Windows' install and launch are release.yml's"
   say "  Best's picture   the editor's at this commit $(st best-reference)$([ -s "$OUT/best-editor.png" ] && echo ": dist/$VERSION/best-editor.png")"
   [ -s "$LOGS/best-reference.log" ] && grep -E '^  (ok|--) ' "$LOGS/best-reference.log" | sed 's/^/  /'
+  say "  Your own file    an opened model edited and saved holds the edit in that file $(st desk-files)"
   [ "$KIND" = release ] && say "real Macs and Windows: tools/release/real_systems.sh $VERSION says what it would do; --go uploads a draft and runs the releases repository's workflow"
   say "packages:"
   python3 -c 'import json, sys
