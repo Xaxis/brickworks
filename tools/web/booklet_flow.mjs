@@ -213,26 +213,51 @@ try {
     // When its first page and its first page of steps were in front of the
     // reader, and when it was whole: it is written in as it is drawn.
     let steps = -1;
+    // The bar while its pages still come: Print greyed and the step it is
+    // on said (Booklet.DRAWING_JS; uxaudit14 #5: a ready Print stood over
+    // the cover alone for minutes). Read as soon as its first page is in.
+    const barNow = () => tab.evaluate(() => {
+      const print = document.querySelector(".bar button");
+      const said = document.getElementById("drawing");
+      return { loading: document.readyState === "loading", disabled: Boolean(print && print.disabled),
+        words: said && !said.hidden ? said.textContent : "" };
+    }).catch(() => null);
+    let coming = null;
     while (Date.now() - started < limit) {
       [pages, steps] = await tab.evaluate(() => [document.querySelectorAll("section.page").length,
         document.querySelectorAll("section.page.steps").length]).catch(() => [0, 0]);
       if (pages > 0) break;
-      await tab.waitForTimeout(500);
+      await tab.waitForTimeout(250);
     }
     const seconds = (Date.now() - started) / 1000;
+    if (pages > 0) {
+      coming = await barNow();
+      await tab.screenshot({ path: path.join(out, "drawing.png") }).catch(() => {});
+    }
     let stepsAt = steps > 0 ? seconds : -1;
+    let stepWords = "";
     while (stepsAt < 0 && pages > 0 && Date.now() - started < limit) {
       steps = await tab.evaluate(() => document.querySelectorAll("section.page.steps").length)
         .catch(() => 0);
-      if (steps > 0) stepsAt = (Date.now() - started) / 1000;
-      else await tab.waitForTimeout(500);
+      if (steps > 0) {
+        stepsAt = (Date.now() - started) / 1000;
+        const now = await barNow();
+        if (now && now.loading) stepWords = now.words;
+      } else await tab.waitForTimeout(500);
     }
     check(`the booklet arrives in it (its first page at ${seconds.toFixed(1)} s, `
       + `its first page of steps at ${stepsAt.toFixed(1)} s)`, pages > 0);
+    check(`...while its pages come, Print waits and the bar says how far: "${coming ? coming.words : ""}"`
+      + `${stepWords ? `, then "${stepWords}"` : ""}`,
+      Boolean(coming && coming.loading && coming.disabled && /^Drawing /.test(coming.words))
+        && (!stepWords || /^Drawing (step \d+ of \d+|the parts list)/.test(stepWords)));
     if (pages > 0) {
       const whole = await bookletWhole(tab, Math.max(0, limit - (Date.now() - started)));
       pages = await tab.evaluate(() => document.querySelectorAll("section.page").length).catch(() => 0);
       check(`...and is whole (${pages} pages, ${((Date.now() - started) / 1000).toFixed(1)} s)`, whole);
+      const done = await barNow();
+      check(`...and then Print is ready and the bar's count gone (${done ? JSON.stringify(done) : "unread"})`,
+        Boolean(done && !done.disabled && done.words === ""));
       const facts = await tab.evaluate(() => ({
         steps: document.querySelectorAll("section.page.steps").length,
         parts: document.querySelectorAll("section.page.parts").length,

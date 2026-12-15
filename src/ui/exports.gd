@@ -247,7 +247,7 @@ func studio_io(asking: bool = false) -> String:
 	# The model asked for: one opened while the person chooses where, or while
 	# it is written, is not written as this one (ModelStore.model_now).
 	var model: int = store.model_now()
-	var to: String = await _where(_file("io"), asking)
+	var to: String = await _where(SubmodelFile.named(str(named.call()), ".io"), asking)
 	if to.is_empty():
 		return ""
 	say.call("Writing the Studio file…")
@@ -603,8 +603,11 @@ static func closed_words(made: MeshExport.Made) -> String:
 		+ "slicer repairs as it loads them; a 3MF closes every part")
 
 
-## The file named after the model, or [param named_as], by the one rule
-## for a file's name (SubmodelFile.titled).
+## The file named after the model, or [param named_as], by the rule for a
+## file made from the model (SubmodelFile.titled): its pictures and lists. The
+## model itself, its .io and LDraw, is named as Save as names it
+## (SubmodelFile.named): Studio's Open read "kingfisher_lock,_my_version.io"
+## for a model saved as "Kingfisher Lock, my version" (uxaudit14 #10).
 func _file(extension: String, suffix: String = "", named_as: String = "") -> String:
 	return SubmodelFile.titled(named_as if not named_as.is_empty() else str(named.call()),
 		"%s.%s" % [suffix, extension])

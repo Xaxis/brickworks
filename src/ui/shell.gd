@@ -900,8 +900,8 @@ func why_not(name: String) -> String:
 		return ""
 	# Every command that can be greyed says what would let it run (NEEDS,
 	# Commands.faults): Not now, said here once, told nobody anything
-	# (uxaudit4 item 8, History).
-	return found.needs if not found.needs.is_empty() else "Not in this window"
+	# (uxaudit4 item 8, History). Its keys as the person's keymap has them.
+	return Keymap.filled(found.needs) if not found.needs.is_empty() else "Not in this window"
 
 
 ## What a command waits for, where its own test does not say
@@ -1901,6 +1901,9 @@ func _define() -> void:
 		elif NEEDS.has(found.name):
 			found.needs = str(NEEDS[found.name])
 		# Else what its add said (a saved view's), or "" for one never greyed.
+	# New step's own words, as the timeline's New step says them: the parts
+	# for it, and the key that ends a step with none (StepsBar._new_step).
+	(_commands["step_new"] as Command).needs = StepsBar.NEW_STEP_WHY
 
 
 ## The right-click menus made so far, by what was clicked (Commands.CONTEXT:
@@ -3498,8 +3501,15 @@ func handle_key(key: InputEventKey) -> bool:
 				return run("step_prev" if key.keycode in [KEY_BRACKETLEFT, KEY_BRACELEFT]
 					else "step_next")
 		KEY_N:
-			if key.shift_pressed and not held and can("step_new"):
-				return run("step_new")
+			# Shift+N is New step's alone: with nothing selected it says what
+			# it needs, where it did nothing and said nothing (uxaudit14 #6).
+			if key.shift_pressed and not held and not key.alt_pressed:
+				if run("step_new"):
+					return true
+				var why: String = why_not("step_new")
+				if not why.is_empty():
+					bar.say(why)
+				return true
 		KEY_Y:
 			# Y breaks the selected section out or puts it back; Shift+Y
 			# draws every section apart (SectionsUi).

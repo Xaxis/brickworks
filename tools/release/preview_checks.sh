@@ -75,6 +75,7 @@ declare -A CMD=(
   [signin]="tools/web/signin_flow.mjs --url=$P --out=$S/${TAG}_signin"
   # local only: made_shown_flow.mjs. It runs a local relay against production's functions with throwaway accounts (aiprivate); model_page and gallery carry what a stranger sees.
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
+  # local only: io_again_flow.mjs. A hunt for uxaudit14's one "String formatting error" after an .io opened again at 1024, on a local export; cadfixb_probe's headless line holds the same open to no error in every train.
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: village_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (useVillage, village): until supabase/village.sql is applied a preview's village is empty; first_build carries the guide's end card there.
   # local only: studio_ahead_flow.mjs. Its model page is the stand-in's (design_stand_in.mjs) and its /app a placed page made up to count the engine's files asked (prestart); homefeed carries the home's on previews.
@@ -400,6 +401,12 @@ declare -A CMD=(
   [booklet_edit]="tools/web/booklet_edit_flow.mjs --url=$P/app $B --model=$R/vendor/omr/files/106-1.mpd --out=$S/${TAG}_booklet_edit_web"
   [flex_pose]="tools/web/flex_pose_flow.mjs --url=$P/app $B --out=$S/${TAG}_flex_pose_web"
   [grab]="tools/web/grab_flow.mjs --url=$P/app $B --out=$S/${TAG}_grab_web"
+  # The hand in the model on the corner shop (cadfixA, uxaudit14 #2 #3 #7 #8):
+  # a 1 x 1 tile dragged is carried and put down square; a part on its joint
+  # let go leaves nothing tinted a second after; Move's press on the selected
+  # part carries it, the view unturned; a tablet's finger drag carries the part
+  # drawn under it and puts it down where it lifts.
+  [cadhand]="tools/web/cadhand_flow.mjs --url=$P/app $B --out=$S/${TAG}_cadhand_web"
   # The grab crane opened while every part fetched fails twice first (cut,
   # 503: Playwright's route), all 29 down; a part no pack carries answered
   # 404, asked once and said once in the status bar (PartLibrary.RETRY_AFTER).

@@ -23807,6 +23807,12 @@ msgstr "Noch nichts. Teile ein Modell, dann kommen seine Aufrufe und Remixe hier
 msgid "Shared from this browser"
 msgstr "Aus diesem Browser geteilt"
 
+msgid "Shared from this computer"
+msgstr "Von diesem Computer geteilt"
+
+msgid "Makes a link anyone with it can open, from this computer, with no account. It is listed nowhere."
+msgstr "Macht von diesem Computer ohne Konto einen Link, den jeder öffnen kann, der ihn hat. Er ist nirgends gelistet."
+
 msgid "You made your version of it"
 msgstr "Du hast deine Version davon gemacht"
 
@@ -23975,3 +23981,57 @@ msgstr "Öffnet Teilen mit deiner Version in der Galerie: Veröffentlichen reich
 
 msgid "This week's quick build, %s · publish by %s"
 msgstr "Der Schnellbau dieser Woche, %s · veröffentlichen bis %s"
+
+msgid "drag the part to carry it"
+msgstr "das Teil ziehen trägt es mit"
+
+msgid "what swings is outlined"
+msgstr "was schwenkt, ist umrandet"
+
+msgid "nothing in this model hangs on one"
+msgstr "in diesem Modell hängt nichts an einem"
+
+msgid "Not on a hinge, clip or turntable: select a part that hangs on one"
+msgstr "An keinem Scharnier, Clip oder Drehteller: wähle ein Teil, das an einem hängt"
+
+msgid "No room to swing it: it would hit %s, lit up"
+msgstr "Kein Platz zum Schwenken: es würde %s treffen, hervorgehoben"
+
+msgid "%s turns on %s, which is selected with it: select %s alone to swing it"
+msgstr "%s dreht sich an %s, das mit ausgewählt ist: wähle %s allein aus, um es zu schwenken"
+
+msgid "%s slides rather than swings: drag it"
+msgstr "%s gleitet, statt zu schwenken: zieh es"
+
+msgid "%s turns every way on its ball: drag it"
+msgstr "%s dreht sich in alle Richtungen auf seiner Kugel: zieh es"
+
+msgid "%s cannot swing that way: %s"
+msgstr "%s kann nicht in diese Richtung schwenken: %s"
+
+msgid "something is in the way at once"
+msgstr "sofort ist etwas im Weg"
+
+msgid "%s would hit %s, lit up: swing it the other way, or move that"
+msgstr "%s würde %s treffen, hervorgehoben: schwenke es andersherum oder verschiebe das"
+
+msgid "stopped at %+d°, where it meets %s, lit up"
+msgstr "bei %+d° angehalten, wo es %s trifft, hervorgehoben"
+
+msgid "Nothing here is driven: Simulate plays gears, motors and cranks."
+msgstr "Hier wird nichts angetrieben: Simulieren bewegt Zahnräder, Motoren und Kurbeln."
+
+msgid "%s swings on its joint: select it and press %s, or use the Hinge tool, or drag it."
+msgstr "%s schwenkt an seinem Gelenk: wähle es aus und drücke %s, nimm das Werkzeug Scharnier oder zieh es."
+
+msgid "%s swing on their joints: select one and press %s, or use the Hinge tool, or drag it."
+msgstr "%s schwenken an ihren Gelenken: wähle eines aus und drücke %s, nimm das Werkzeug Scharnier oder zieh es."
+
+msgid "%s swings on its joint: select it and use the Hinge tool, or drag it."
+msgstr "%s schwenkt an seinem Gelenk: wähle es aus und nimm das Werkzeug Scharnier, oder zieh es."
+
+msgid "%s swing on their joints: select one and use the Hinge tool, or drag it."
+msgstr "%s schwenken an ihren Gelenken: wähle eines aus und nimm das Werkzeug Scharnier, oder zieh es."
+
+msgid "Tap where it goes · Undo puts it back"
+msgstr "Antippen, wo es hinkommt · Rückgängig legt es zurück"

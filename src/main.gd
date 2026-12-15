@@ -987,6 +987,17 @@ func _put_on_page() -> Variant:
 	return {"part": brick.part_id, "id": brick.id, "pose": _pose_numbers(brick.transform)}
 
 
+## The one part selected, where it stands: {part, id, pose}; null for none or
+## more than one.
+func _chosen_on_page() -> Variant:
+	if _builder.selection.size() != 1:
+		return null
+	var brick: BrickWorld.Brick = _world.get_brick(int(_builder.selection.keys()[0]))
+	if brick == null:
+		return null
+	return {"part": brick.part_id, "id": brick.id, "pose": _pose_numbers(brick.transform)}
+
+
 static func _pose_numbers(at: Transform3D) -> Array:
 	var out: Array = []
 	for v: Vector3 in [at.origin, at.basis.x, at.basis.y, at.basis.z]:
@@ -1338,6 +1349,12 @@ func _tell_page_now() -> void:
 		# paints one by a swatch and undoes it).
 		"selected_colours": _selected_colours(),
 		"carrying": _builder.is_carrying(),
+		# ...and the one part selected where it stands, its part and pose,
+		# how many parts are tinted (a drag's balance marks, a refusal's
+		# red) and what the Hinge tool outlines (tools/web/cadhand_flow.mjs).
+		"chosen": _chosen_on_page(),
+		"tinted": _world.tinted_ids().size(),
+		"swings": _swing_lit.size(),
 		# ...and whether the model is drawn as a picture under the hand while
 		# it is dragged, and how many times it has been (HandFreeze).
 		"freeze": _hand_freeze.page_state() if _hand_freeze != null else {},
@@ -9877,6 +9894,10 @@ func _build_ui() -> void:
 	_bar.builder = _builder
 	column.add_child(_bar)
 	_bar.bind(_store)
+	# A model file dropped on the window opens as From a file opens one
+	# (ModelBar.open_dropped); anything else dropped is left to its taker.
+	get_window().files_dropped.connect(func(paths: PackedStringArray) -> void:
+		_bar.open_dropped(paths))
 	# A change planned in a model no longer open, refused (ModelDocument
 	# .admits): said over the model, over whatever else is said this frame.
 	_docs.active().doc.refused.connect(_bar.say_over)
@@ -15556,6 +15577,10 @@ func _on_model_edited() -> void:
 	# (Builder._take_into_hand).
 	if _steps != null and _steps.is_playing_back() and _steps.mode() == StepsBar.AUTHORS:
 		_steps.refresh()
+	# Changed with the timeline put away: it opens on the last step, the model
+	# as it now is (StepsBar.edited).
+	if _steps != null and not _steps.is_playing_back():
+		_steps.edited(_world)
 	# A figure put down where the timeline does not show it (its step after
 	# the one showing): stepped on to it, and said (figreview2 F6).
 	if _steps != null and not _builder.put_unseen.is_empty():
@@ -18355,8 +18380,11 @@ func _radial_armed() -> void:
 	# A part taken up since the press: a finger that carried it, on a box too
 	# loaded for the ring's own watch to see it move (devicewalk ipadside at
 	# load 86, the ring over the part in hand and the walk's taps on it).
+	# Handed back: the finger's moves and its lift are the carry's or the
+	# grab's (BwRadialMenu.cancel), or the part never followed the finger and
+	# was never put down (uxaudit14 #8).
 	if _builder.is_carrying() or _dragging_part or _grabbing:
-		_radial.call("cancel")
+		_radial.call("cancel", true)
 		return
 	_bars_aside = true
 	_press_brick = 0
@@ -19059,6 +19087,22 @@ func _grab_on_joint(brick_id: int) -> bool:
 	return true
 
 
+## The pointer moved with a part taken hold of on its joint: the part
+## follows it, or, a one-stud part dragged off itself, is pulled off its stud
+## and carried from here, as a part held by two studs is (GrabDrag.pulls_off):
+## a 1 x 1 tile dragged three studs only turned where it stood (uxaudit14 #2).
+func _grab_moved(moved: InputEventMouseMotion) -> void:
+	var pulled: int = _grab_drag.pulls_off(moved.position)
+	if pulled == 0:
+		_grab_drag.motion(moved.position)
+		return
+	_grabbing = false
+	_dragging_part = _verbs.drag_start(pulled, false, moved.shift_pressed,
+		[_camera.ray_origin(_press_at), _camera.ray_normal(_press_at)])
+	if _dragging_part:
+		_refresh_preview(moved.position)
+
+
 func _make_grab_drag() -> void:
 	_grab_drag = GrabDrag.new()
 	_grab_drag.world = _world
@@ -19070,6 +19114,11 @@ func _make_grab_drag() -> void:
 	_grab_drag.edited = _on_model_edited
 	_grab_drag.assemblies = _shell.assemblies
 	add_child(_grab_drag)
+	# J on what hangs on a joint only a drag reads (a door in its frame).
+	if _verbs != null:
+		_verbs.swing_by_joint = _grab_drag.swing_for_key
+		_verbs.mode_changed.connect(func(_mode: String) -> void: _outline_swings())
+	_grab_drag.joints_read.connect(_outline_swings)
 	_grab_drag.joints_read.connect(_read_simulate_ahead)
 	if _simulate_made != null:
 		_simulate.grabbing = _grab_drag
@@ -19095,6 +19144,79 @@ func _read_simulate_ahead() -> void:
 
 
 var _simulate_warming: bool = false
+
+
+## The joints the Hinge tool swings on and J turns: what hangs on them is
+## outlined while it is the tool (Playable's: a minifigure's arms, a hose, a
+## wheel on its axle are not what a hinge tool is for).
+const SWINGS: Array[String] = ["hinge", "click", "turntable", "pin"]
+## What swings, outlined while the Hinge tool is on: made at its first use.
+var _swing_outline: SelectionOutline = null
+var _swing_lit: Dictionary = {}
+
+
+## With the Hinge tool, every part that swings on a hinge, a clip, a turntable
+## or a pin outlined, by the joints a drag reads (GrabDrag's Bodies, the card's
+## Moves): the tool marked nothing, and on a model whose card says its doors
+## move the builder clicked part after part to be told no (uxaudit14 #1).
+## Gone with the tool.
+func _outline_swings() -> void:
+	var want: Dictionary = {}
+	if _verbs != null and _verbs.mode == "hinge" and _grab_drag != null and _viewing.is_empty():
+		var bodies: Bodies = _grab_drag.read_bodies()
+		if bodies == null and _world.brick_count() < GrabDrag.WAITED_BELOW:
+			_grab_drag.read_now()
+			bodies = _grab_drag.read_bodies()
+		elif bodies == null:
+			# Outlined when the reading comes (joints_read).
+			_grab_drag.read_soon()
+		if bodies != null:
+			want = _swinging_parts(bodies)
+	if _verbs != null:
+		_verbs.swingable = want.size() if _verbs.mode == "hinge" else -1
+	if want == _swing_lit:
+		return
+	_swing_lit = want
+	if _swing_outline == null:
+		if want.is_empty():
+			return
+		_swing_outline = SelectionOutline.new()
+		_swing_outline.world = _world
+		_swing_outline.library = _library
+		_swing_outline.colour = SelectionOutline.HOVER
+		_swing_outline.width = SelectionOutline.HOVER_WIDTH
+		add_child(_swing_outline)
+	_swing_outline.show_selection(want)
+
+
+## The parts of each body that hangs on one of [constant SWINGS], none of a
+## minifigure's: brick id -> true.
+func _swinging_parts(bodies: Bodies) -> Dictionary:
+	var out: Dictionary = {}
+	for key: Variant in bodies.parent_link:
+		var body: int = int(key)
+		var link: Bodies.Link = bodies.parent_link[key]
+		if bodies.flexible.has(body) or not link.turns or not SWINGS.has(link.kind):
+			continue
+		var ids: PackedInt64Array = bodies.members.get(body, PackedInt64Array())
+		var figure: bool = false
+		for id: int in ids:
+			var brick: BrickWorld.Brick = _world.get_brick(id)
+			var info: PartLibrary.PartInfo = _library.parts.get(brick.part_id) if brick != null else null
+			if info != null and info.name.contains("Minifig"):
+				figure = true
+				break
+		if figure:
+			continue
+		for id: int in ids:
+			if not _store.scenery.has(id):
+				out[id] = true
+	return out
+
+
+## What the Hinge tool outlines now: for a probe.
+func swing_outlined() -> Dictionary:
+	return _swing_lit
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -19195,7 +19317,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _press_brick != 0 and not _dragging_part \
 				and (moved.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 \
 				and moved.position.distance_to(_press_at) > DRAG_SLOP:
-			_grabbing = _grab_on_joint(_press_brick)
+			# Move's drag carries the part off whatever joint it is on: the
+			# tool is for putting it somewhere else (uxaudit14 #3).
+			_grabbing = _verbs.mode != "move" and _grab_on_joint(_press_brick)
 			if not _grabbing:
 				_dragging_part = _verbs.drag_start(_press_brick, _press_copies,
 					moved.shift_pressed, [_camera.ray_origin(_press_at),
@@ -19213,10 +19337,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			# ring came up over a part being carried (devicewalk ipadside,
 			# rel-m385), the next tap landing on it.
 			if (_grabbing or _dragging_part) and radial_up():
-				_radial.call("cancel")
+				_radial.call("cancel", true)
 			_press_brick = 0
 		if _grabbing:
-			_grab_drag.motion(moved.position)
+			_grab_moved(moved)
+		if _grabbing:
 			return
 		if _dragging_part:
 			# With what rests on it, or alone while Shift is held (carryrest).
@@ -19386,12 +19511,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		# With the Select tool a press on a part is the start of a click
 		# that selects it or a drag that moves it. (Not while anything is
 		# in hand — a carried group or a minifigure — whose click puts it
-		# down.)
-		if _verbs != null and _verbs.mode == "select" and not _verbs.shows_ghost() \
-				and not button.shift_pressed and not button.double_click \
-				and not button.alt_pressed:
+		# down.) With Move, a press on the selection off its arrows: a drag
+		# carries it, as Studio's and Mecabricks' first gesture does; it
+		# turned the view, and the same press at 1024 slid an arrow
+		# (uxaudit14 #3). A part not selected yet is the first click's.
+		if _verbs != null and (_verbs.mode == "select" or _verbs.mode == "move") \
+				and not _verbs.shows_ghost() and not button.shift_pressed \
+				and not button.double_click and not button.alt_pressed:
 			var under: int = _verbs.brick_at(button.position)
-			if under != 0:
+			if under != 0 and (_verbs.mode == "select" or _builder.selection.has(under)):
 				_press_brick = under
 				_press_copies = button.ctrl_pressed or button.meta_pressed
 				_press_selection = null if _builder.selection.has(under) \
@@ -20737,7 +20865,7 @@ func _input(event: InputEvent) -> void:
 		# the toolbar too: there the controls took the moves, and 4096's boom,
 		# swung up past the top of the view, stopped at 60° for a pointer at 70.
 		if _grabbing and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT != 0:
-			_grab_drag.motion((event as InputEventMouseMotion).position)
+			_grab_moved(event as InputEventMouseMotion)
 			get_viewport().set_input_as_handled()
 			return
 	elif event is InputEventMouseButton:

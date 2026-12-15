@@ -286,12 +286,16 @@ func open_by_key(at: Vector2, source: Callable, hole_source: Callable = Callable
 	set_process(true)
 
 
-## Put away, with nothing chosen.
-func cancel() -> void:
+## Put away, with nothing chosen. [param handed_back]: the press was the
+## app's all along (a finger that took a part, on a page too slow for the
+## ring's own watch to see it move, Main._radial_armed), so what that hand
+## does next is the app's: its moves and its lift are not eaten as a ring's
+## ended by a key are.
+func cancel(handed_back: bool = false) -> void:
 	if phase == Phase.IDLE or phase == Phase.CLOSING:
 		return
 	var was: Phase = phase
-	_close()
+	_close(handed_back)
 	if was != Phase.PRESSED:
 		cancelled.emit()
 
@@ -793,15 +797,19 @@ func _back() -> bool:
 	return true
 
 
-func _close() -> void:
+func _close(handed_back: bool = false) -> void:
 	set_process(true)
 	if _active >= 0:
 		_active = -1
 		hovered.emit("")
 	# Ended with the hand still down (Escape, a key, a reader): its letting
 	# go is the ring's too. Not from a watched press, which was never the
-	# ring's, nor from the release itself (the button is up by then).
-	if phase == Phase.ARMED or phase == Phase.OPEN:
+	# ring's, nor from the release itself (the button is up by then), nor when
+	# the press is handed back to the app that took it: eaten, a finger's
+	# carry never followed it and was never put down ("Tap where it goes"),
+	# and a part it turned on its joint was never let go, the drag's balance
+	# marks over the model for good (uxaudit14 #8).
+	if (phase == Phase.ARMED or phase == Phase.OPEN) and not handed_back:
 		if by == By.MOUSE and Input.is_mouse_button_pressed(held as MouseButton):
 			_eat_release = held
 		elif by == By.TOUCH:

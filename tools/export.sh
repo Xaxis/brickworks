@@ -204,6 +204,9 @@ build_web() {
   # the rest the start reads beside it, LDraw's primitives and Studio's
   # light fetched when wanted (tools/web/pck_split.py, webload).
   python3 tools/web/pck_split.py "$dir" || { echo "export FAILED: splitting $dir/index.pck"; return 1; }
+  # The page every visit fetches first, a return's too, without its comments:
+  # src/boot/shell.html keeps them (tools/web/strip_comments.py, speed6).
+  python3 tools/web/strip_comments.py --page "$dir/index.html" || { echo "export FAILED: $dir/index.html not stripped"; return 1; }
   took "$preset: mend, split"
   compress_web "$dir" & squashing=$!
   build_rest "$dir" "$@" || ok=0
@@ -264,6 +267,10 @@ build_engine() {
   python3 tools/web/engine_js_fix.py "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
   cp assets/web/later.bin "$dir/index.parts.bin" || { echo "export FAILED: no assets/web/later.bin (tools/web_pack.py)"; return 1; }
   python3 tools/web/pck_split.py "$dir" || { echo "export FAILED: splitting $dir/index.pck"; return 1; }
+  # Its page stripped as the threaded build's is (build_web): place_build.py
+  # holds the two pages equal beyond their engine's settings, and refused
+  # rel-m477's deploy when only one had lost its comments.
+  python3 tools/web/strip_comments.py --page "$dir/index.html" || { echo "export FAILED: $dir/index.html not stripped"; return 1; }
   local pids=() p
   for f in "$dir/index.wasm" "$dir/index.js"; do
     squash "$f" & pids+=($!)

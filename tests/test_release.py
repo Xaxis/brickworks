@@ -905,16 +905,101 @@ def test_each_platform_exports_from_its_own_copy_with_the_library_linked(tmp_pat
     assert same("assets/generated/parts/3001.lbm") and same("assets/ldraw/p/stud.dat")
 
 
-def test_a_windows_build_under_wine_names_files_the_check_can_find(monkeypatch):
-    import mcp_check
-    shell = {"WINEPREFIX": "/wine/prefix"}
-    monkeypatch.setattr(mcp_check.os, "environ", shell)
-    assert mcp_check.local_path("C:/users/me/AppData/Roaming/Godot/app_userdata/Brickworks/models/a.ldr") \
-        == Path("/wine/prefix/drive_c/users/me/AppData/Roaming/Godot/app_userdata/Brickworks/models/a.ldr")
-    assert mcp_check.local_path("Z:\\tmp\\smoke\\b.webp") == Path("/tmp/smoke/b.webp")
-    assert mcp_check.local_path("/home/me/models/c.ldr") == Path("/home/me/models/c.ldr")
-    shell.clear()
-    assert mcp_check.local_path("C:/x/a.ldr") == Path("C:/x/a.ldr")
+def nsis_installer_facts(version="0.20.0"):
+    """What read_installer says of a good build's setup.exe (0.0.1213's, 12-13)."""
+    apps = release.NSIS_APPS
+    exe = '"$INSTDIR\\Brickworks.exe" "%1"'
+    registry = [("Software\\Brickworks", "InstallDir", "$INSTDIR"),
+                (apps, "DisplayName", "Brickworks"), (apps, "DisplayVersion", version),
+                (apps, "UninstallString", '"$INSTDIR\\Uninstall Brickworks.exe"'),
+                (apps, "QuietUninstallString", '"$INSTDIR\\Uninstall Brickworks.exe" /S')]
+    for ext in ("ldr", "mpd", "io", "lxf"):
+        registry += [("Software\\Classes\\Brickworks.%s\\shell\\open\\command" % ext, "", exe),
+                     ("Software\\Classes\\.%s\\OpenWithProgids" % ext, "Brickworks.%s" % ext, "")]
+    files = {"Brickworks.exe": "a" * 64, "Brickworks.console.exe": "b" * 64,
+             "Brickworks.pck": "c" * 64, "README.txt": "d" * 64}
+    facts = {"install_dir": "$LOCALAPPDATA\\Programs\\Brickworks",
+             "registry": [{"root": "HKCU", "key": k, "name": n, "value": v} for k, n, v in registry],
+             "shortcuts": [["$SMPROGRAMS\\Brickworks.lnk", "$INSTDIR\\Brickworks.exe"]],
+             "uninstaller": "$INSTDIR\\Uninstall Brickworks.exe",
+             "files": {name: {"size": 10, "sha256": digest} for name, digest in files.items()},
+             "exe": {"machine": "x86_64", "subsystem": "window", "version": version + ".0",
+                     "signed": False}}
+    own = {"machine": "x86", "subsystem": "window", "version": version, "signed": False}
+    return facts, own, dict(files)
+
+
+def test_the_windows_installer_is_judged_from_its_own_script_and_files():
+    def failed(facts, own, zipped, version="0.20.0", signed=False):
+        return [what for what, ok in release.judge_installer(
+            "setup.exe", facts, own, zipped, version, signed, 1.0) if not ok]
+
+    assert failed(*nsis_installer_facts()) == []
+    # Each fault fails its own line and only that one.
+    facts, own, zipped = nsis_installer_facts()
+    facts["registry"] = [r for r in facts["registry"] if ".lxf" not in r["key"]
+                         and "Brickworks.lxf" not in r["key"]]
+    assert [w.split(" with ")[0] for w in failed(facts, own, zipped)] == ["opens .ldr, .mpd, .io"]
+    facts, own, zipped = nsis_installer_facts()
+    facts["registry"][0]["root"] = "0x80000002"
+    assert len(failed(facts, own, zipped)) == 1 and "HKCU" in failed(facts, own, zipped)[0]
+    facts, own, zipped = nsis_installer_facts()
+    zipped["Brickworks.pck"] = "e" * 64
+    said = failed(facts, own, zipped)
+    assert len(said) == 1 and said[0].startswith("it puts the zip's 4 files in place byte for byte") \
+        and said[0].endswith(": Brickworks.pck differ")
+    # A build stamped with another version says so in three places.
+    assert len(failed(*nsis_installer_facts("0.19.99"), version="0.20.0")) == 3
+    # Asked for a signed build, an unsigned one fails.
+    assert len(failed(*nsis_installer_facts(), signed=True)) == 2
+    facts, own, zipped = nsis_installer_facts()
+    facts["shortcuts"] = []
+    assert failed(facts, own, zipped) == ["a Start menu entry: none"]
+
+
+def test_an_nsis_string_names_its_variables_and_folders():
+    def utf16(*chars):
+        return struct.pack("<%dH" % len(chars), *chars)
+
+    header = utf16(release.NSIS_VAR, 0x8095, ord("\\"), *map(ord, "Brickworks.exe"), 0,
+                   release.NSIS_SHELL, 0x1702, ord("\\"), ord("B"), 0,
+                   release.NSIS_SKIP, release.NSIS_VAR, 0)
+    assert release.nsis_text(header, 0) == "$INSTDIR\\Brickworks.exe"
+    second = 2 * (3 + len("Brickworks.exe") + 1)
+    assert release.nsis_text(header, second) == "$SMPROGRAMS\\B"
+    assert release.nsis_text(header, second + 2 * 5) == chr(release.NSIS_VAR)
+
+
+def test_the_last_release_is_fetched_under_a_name_the_update_check_reads(tmp_path, monkeypatch):
+    import update_check
+    body = b"an AppImage"
+    digest = __import__("hashlib").sha256(body).hexdigest()
+    name = "Brickworks-0.19.0-linux-x86_64.AppImage"
+    manifest = tmp_path / "releases.json"
+    manifest.write_text(json.dumps({"releases": [{"version": "0.19.0", "files": [
+        {"kind": "deb", "name": "Brickworks-0.19.0-linux-amd64.deb", "url": "x", "sha256": "0"},
+        {"kind": "AppImage", "name": name, "url": "https://example.invalid/" + name, "sha256": digest}]}]}))
+    monkeypatch.setattr(release, "MANIFEST", manifest)
+    monkeypatch.setattr(release, "CACHE", tmp_path / "cache")
+    # Already fetched: the cache holds it under its digest, as fetch_pinned keeps it.
+    (tmp_path / "cache").mkdir()
+    (tmp_path / "cache" / ("%s-%s" % (digest[:16], name))).write_bytes(body)
+    got = release.previous("AppImage")
+    assert got.read_bytes() == body and got.name == name
+    assert update_check.version_in(got.resolve().name) == "0.19.0"
+    assert release.previous("AppImage") == got
+
+
+def test_a_setup_exe_is_never_run_on_linux(tmp_path):
+    setup = tmp_path / "Brickworks-0.20.0-windows-x86_64-setup.exe"
+    setup.write_bytes(b"MZ")
+    try:
+        release.smoke(setup, False, "0.20.0")
+    except release.Failed as refused:
+        assert "readback" in str(refused) and "--system=windows" in str(refused)
+    else:
+        raise AssertionError("a setup.exe was smoked on Linux")
+    assert "wine" not in release.TOOLS and not hasattr(release, "smoke_under_wine")
 
 
 def test_the_one_command_reaches_nothing_on_github():

@@ -745,8 +745,10 @@ func setup() -> void:
 	_share_guest.text = "Share it"
 	_share_guest.name = "share_unlisted"
 	_share_guest.theme_type_variation = &"PrimaryButton"
+	# The desktop app is no browser (desktopback, 12-13).
 	_share_guest.tooltip_text = "Makes a link anyone with it can open, from this browser, with no account. " \
-		+ "It is listed nowhere."
+		+ "It is listed nowhere." if OS.has_feature("web") else "Makes a link anyone with it can open, " \
+		+ "from this computer, with no account. It is listed nowhere."
 	_share_guest.visible = false
 	_share_guest.pressed.connect(func() -> void: publish(false))
 	# After the link, while it holds the model as it is: Send (Copy link at a

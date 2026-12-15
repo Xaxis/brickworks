@@ -19,9 +19,9 @@ Brickworks knows how parts are joined: studs, Technic pins and axles, hinges, cl
 ![The moon rover's solar panel, hinge and all, selected and swung up beside the other lying flat, and the inspector beside it saying the 10 parts, in 3 colours, and their Hinge angle, -40°.](/docs/img/joints-hinge.webp "Swing on its hinge (J): the panel, swung 15° a press; the inspector's Hinge says its angle.")
 
 1. Choose **Hinge** on the tool bar ([[Shift+I]], or **Tools › Tool › Hinge tool**).
-2. Click a part that hangs on a hinge, a clip or a turntable. Each click swings it 15°; [[Shift]]-click swings it back.
+2. Every part that swings is outlined while the tool is on. Click one: each click swings it 15°; [[Shift]]-click swings it back.
 
-What swings is what is selected. To swing a lid and what is built on it, select them all (or make them a sub-assembly), then press [[J]] with any tool ([[Shift+J]] back), or right-click and choose **Swing on its hinge**. For an exact angle, type it in the inspector's **Hinge** ([Properties](/docs/panels-and-settings#properties)) and press [[Enter]]: one step to undo. A swing that would run into another part is not made.
+What swings is what is selected. To swing a lid and what is built on it, select them all (or make them a sub-assembly), then press [[J]] with any tool ([[Shift+J]] back), or right-click and choose **Swing on its hinge**. For an exact angle, type it in the inspector's **Hinge** ([Properties](/docs/panels-and-settings#properties)) and press [[Enter]]: one step to undo. A swing that would run into another part is not made: the status bar names the part in the way and lights it, so you can swing the other way or move it. A door swings in its frame; with the frame selected too, the status bar says to select the door alone.
 
 ## Meet on hinges {#meet}
 
@@ -33,7 +33,7 @@ ui:meet on hinges
 
 ## Grab and move on a joint {#grab}
 
-With the **Select** tool, drag a part that hangs on a hinge, a clip, a turntable, a pin, an axle or a ball: it moves about its joint, and what is built on it comes too. [[Esc]] puts it back. To move a hand or a hook by its whole arm, hold the pointer still on it a moment, then drag. A part whose joint lets it go nowhere (a wall pinned at both ends, say) stays put, and the status bar says why and that [[X]] takes it into hand, free of its joint, to put down anywhere.
+With the **Select** tool, drag a part that hangs on a hinge, a clip, a turntable, a pin, an axle or a ball: it moves about its joint, and what is built on it comes too. [[Esc]] puts it back. To move a hand or a hook by its whole arm, hold the pointer still on it a moment, then drag. A part whose joint lets it go nowhere (a wall pinned at both ends, say) stays put, and the status bar says why and that [[X]] takes it into hand, free of its joint, to put down anywhere. A 1 × 1 tile, plate or round on one stud turns on that stud while the pointer stays over it; drag it off itself and it comes off the stud and is carried, square, as any part is. The balance marks drawn while you drag go when you let go; the status bar keeps what they said.
 
 The rest of the model answers as the real one would. A steering arm drags its tie rod and the other wheel. Gears and racks turn at their real ratios, and a worm holds its gear. Actuators slide. A beam on a free pin swings and settles; a flung wheel coasts to a stop. A hose bends with what it is fitted to. With no floor, a model pushed past its edge tips over.
 
@@ -112,7 +112,7 @@ ui:fix it: stability proposes the fix
 
 1. Select the part to drive (a crank, a steering wheel, a motor's axle), or none.
 2. **Tools › Simulate mechanism…** ([[Alt+U]]). The train turns from it; click another axle or crank to drive that instead.
-3. **Play**, or drag the slider through the cycle. While nothing in the model turns, the panel says so and what to build instead, and Play, the slider, Program and Record wait until something does.
+3. **Play**, or drag the slider through the cycle. While nothing in the model turns, the panel says so and what to build instead, and Play, the slider, Program and Record wait until something does. A model whose doors, flaps or booms swing but that nothing drives gets them named, and how to swing them: [[J]], the **Hinge** tool or a drag. Play waits while the mechanism is read.
 
 Simulate opens as the **Simulate** tab of the right-hand column, beside the Inspector, so the model keeps its room and the parts stay open on the left; the **Inspector** tab shows what is selected while the mechanism keeps turning, and the tab's **×** closes it. On a phone it is a sheet under the model.
 

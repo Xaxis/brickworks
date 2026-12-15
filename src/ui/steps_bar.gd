@@ -2774,13 +2774,34 @@ func start(world: BrickWorld, library: PartLibrary,
 	# step they left it at (ux15: a phone's thumb put the steps away to
 	# build, and came back to step 1 of 35), this visit or an earlier one.
 	var kept: int = _kept_place() if resume else -1
-	if kept > 0 and kept <= _length():
+	if resume and _edited_last(world):
+		_show(_length())
+	elif kept > 0 and kept <= _length():
 		_show(kept)
 	else:
 		_show(_step_ends[0] if (_mode == 0 or _mode == AUTHORS) and not _step_ends.is_empty()
 			else 1)
 	job.end()
 	return true
+
+
+## [param world] changed by hand with the timeline put away (Main's
+## _on_model_edited): opened by the person while it is the model's last
+## change, the timeline shows its last step, the model as they left it with
+## the parts they just put down, never the first. After twenty minutes of
+## edits B showed "Step 1 of 117", the model shrunk to its base plate
+## (uxaudit14 #6). Kept by the world and its revision then, so another model
+## opened since, or a change of the app's own after it, is not this.
+func edited(world: BrickWorld) -> void:
+	_edited = [world.get_instance_id(), world.model_revision]
+
+
+var _edited: Array = []
+
+
+func _edited_last(world: BrickWorld) -> bool:
+	return _edited.size() == 2 and int(_edited[0]) == world.get_instance_id() \
+		and int(_edited[1]) == world.model_revision
 
 
 ## The steps laid out again a slice at a time, from the first step, as the

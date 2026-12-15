@@ -4517,6 +4517,9 @@ func swing_selection(degrees: float) -> int:
 
 
 func _swing_selection_now(degrees: float) -> int:
+	# What it would hit, refused (EditVerbs.swing lights it and names it); empty
+	# when it hangs on no round here at all.
+	refused_by = PackedInt64Array()
 	var alive: PackedInt64Array = _moving_selection()
 	if alive.is_empty() or is_zero_approx(degrees):
 		return 0
@@ -4543,12 +4546,17 @@ func _swing_selection_now(degrees: float) -> int:
 		# Pressing on the joint's partners only, and never where a section out
 		# goes back to (BrickLattice.kept_met): J turned a beam into WallTop's
 		# home, and Put back was refused (sectrev4 F2).
-		var refused: bool = not lattice.kept_met(packed, brick_id).is_empty()
+		var kept: PackedInt64Array = lattice.kept_met(packed, brick_id)
+		var refused: bool = not kept.is_empty()
+		if refused and not kept.has(BrickLattice.BELOW_GROUND):
+			refused_by = kept
 		if not refused:
 			for other: int in lattice.blockers_boxes(packed):
-				if not partners.has(other):
+				if not partners.has(other) and not scenery.has(other):
 					refused = true
-					break
+					refused_by.append(other)
+				elif not partners.has(other):
+					refused = true
 		if refused:
 			for back: int in alive:
 				lattice.occupy_boxes(back, boxes_for(

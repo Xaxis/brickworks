@@ -1366,6 +1366,14 @@
       "tests": []
     },
     {
+      "id": "cli:cadfix probe",
+      "kind": "cli",
+      "entry": "src/dev/cadfix_probe.gd",
+      "reach": "tools/probe.sh cadfix_probe   (headless, the corner shop; -- --cases=finger alone the tablet case)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:camerakeys probe",
       "kind": "cli",
       "entry": "src/dev/camerakeys_probe.gd",
@@ -1971,6 +1979,7 @@
       "tests": [
         "tests/test_brick_cli.py",
         "tests/test_designlib.py",
+        "tests/test_designlib_detail.py",
         "tests/test_elements.py",
         "tests/test_pck_split.py",
         "tests/test_sets.py",
@@ -5342,6 +5351,14 @@
       "tests": []
     },
     {
+      "id": "cli:the hand in the model in a browser",
+      "kind": "cli",
+      "entry": "tools/web/cadhand_flow.mjs",
+      "reach": "node tools/web/cadhand_flow.mjs --url=http://127.0.0.1:8811/index.html --out=<dir>  (after tools/export.sh web and tools/web/serve.py build/web 8811 --parts assets/generated/parts --delay 0; a preview: preview_checks.sh ... cadhand)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:the live smoke and its rollback",
       "kind": "cli",
       "entry": "tools/release/live_smoke.sh",
@@ -8640,7 +8657,8 @@
       "reach": "https://brickworks.diy/m/<id>, /library/<id> and /library/set/<n> with an LDraw model: View in 3D on the picture (or a click, or the first drag across it) turns the model in 3D in the picture's place (web/start3d.js imports /viewer3d.js, built by tools/viewer/build.mjs from tools/viewer/inline.js and view.js, the card's scene); its scene /m/<id>/scene.json, /m/<id>/v/<n>/scene.json, /library/<id>/scene.json (api/share.js ?op=scene|set_scene, api/_parts.js sceneOf), its parts' geometry from the part store",
       "area": "web",
       "tests": [
-        "tests/test_site_lang.py"
+        "tests/test_site_lang.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {
@@ -9304,7 +9322,8 @@
       "reach": "https://brickworks.diy/m/<id>: View in 3D, then a right click, a long press or Shift+F10 on a part, Comment on this part; the comment's line turns the view to it (web/model-page.js, web/start3d.js, tools/viewer/view.js dots); in the app's viewer /app?view=<id> the same (src/ui/part_pins.gd)",
       "area": "web",
       "tests": [
-        "tests/test_site_lang.py"
+        "tests/test_site_lang.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {
@@ -9523,7 +9542,8 @@
         "tests/test_page_width.py",
         "tests/test_pagecache.py",
         "tests/test_partpins.py",
-        "tests/test_release_train.py"
+        "tests/test_release_train.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {
@@ -9891,7 +9911,8 @@
         "tests/test_motions.py",
         "tests/test_play.py",
         "tests/test_sets.py",
-        "tests/test_site_lang.py"
+        "tests/test_site_lang.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {
@@ -10187,7 +10208,8 @@
         "tests/test_motions.py",
         "tests/test_play.py",
         "tests/test_sets.py",
-        "tests/test_site_lang.py"
+        "tests/test_site_lang.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {

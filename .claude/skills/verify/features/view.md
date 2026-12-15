@@ -1609,7 +1609,12 @@ picture the assistant is shown.
   would not show: at a fixed 200 it wrapped Instructions and Done onto a
   second line at 1280 x 720 with the bin open, as a first visit opens
   (smalls6; the row's least 859 units of its 817, now 779).
-  Probe: `timelinefit_probe` and `timelinefit_tablet_probe`.
+  Probe: `timelinefit_probe` and `timelinefit_tablet_probe`. Where B opens it: a
+  model just opened, on its first step (a set's Build it too); opened again, the
+  step it was left at (`_kept_place`); after a change by hand with it put away
+  (`StepsBar.edited`, from Main's `_on_model_edited`), on its last step, the
+  model as the builder left it, where it showed "Step 1 of 117" after twenty
+  minutes of edits (uxaudit14 #6). Probe: `cadfixb_probe`.
 - `the steps bar on a phone` (ux15): on a phone held upright (`Phone.on()` and
   not `Phone.wide()`, `StepsBar._compact`) the bar is one row a thumb works,
   Back, the step's number, Next, Parts and More, each a fingertip
@@ -2118,7 +2123,8 @@ picture the assistant is shown.
   **New step** (`Shift-N`: the selection, after the step the timeline is on,
   everything later one on — how a step is split or put in; with nothing
   selected it is off and says "Select the parts for the new step first", never
-  ending the step and jumping to the end, uxaudit6 #3), **Step
+  ending the step and jumping to the end, uxaudit6 #3; the key says it too,
+  where it said nothing: `Shell.handle_key`, uxaudit14 #6), **Step
   earlier/later** (reorder), **Merge with next**, **Delete step**
   (its parts join the step before; none is taken off). The same words on
   Edit steps' buttons, the step's right-click menu and the left panel's Steps
@@ -2505,8 +2511,16 @@ picture the assistant is shown.
   (`StudioRender.drawing`) no picture starts and none is
   put in, and within 8 s of an act, over 100 ms frames, one picture at a time
   (`BookletMaker._idle_turn`, `_lanes_now`); Ctrl+K took 80 s to open during
-  the corner shop's print before. Check: booklet_flow (the tab at once, its
-  pages, its print).
+  the corner shop's print before. While its pages still come, the tab's bar
+  greys Print ("Print waits for the last page") and says how far: "Drawing the
+  parts…", "Drawing step 23 of 114…", "Drawing the parts list…"
+  (`Booklet.DRAWING_JS`, read from the pages come so far: the bar's
+  `data-steps`, each step page's, the parts' `<style id="part-pictures">`), run
+  by the app on the tab's document after each piece on the web
+  (`BookletOut._tell_tab`) and by the page itself while Brickworks serves it on
+  the desktop (`SAVE_JS`); a ready Print stood over the cover alone for minutes
+  (uxaudit14 #5). Check: booklet_flow (the tab at once, its pages, Print
+  greyed with the count while they come and ready once whole, its print).
 - `the booklet`: build instructions laid out as a LEGO booklet, one HTML
   file that prints on A4 and Letter (landscape; `Booklet.PAGE` is 269 x 199 mm,
   inside both) and reads on screen (`--mm` scales the same millimetres to the

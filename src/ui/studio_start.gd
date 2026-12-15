@@ -1160,7 +1160,10 @@ func _link_row(item: Dictionary, n: int) -> Button:
 	var head := _label(name if not name.is_empty() else "Untitled", 13)
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	words.add_child(head)
-	var facts := PackedStringArray(["Shared from this browser" if str(item["how"]) == "made"
+	# The desktop app is no browser (desktopback, 12-13).
+	var shared_here: String = "Shared from this browser" if OS.has_feature("web") \
+		else "Shared from this computer"
+	var facts := PackedStringArray([shared_here if str(item["how"]) == "made"
 		else "You made your version of it"])
 	if bool(item["counted"]):
 		var views: int = int(item["views"])
