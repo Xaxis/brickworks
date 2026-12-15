@@ -66,7 +66,12 @@ static func given(driven: bool) -> Dictionary:
 ## [param what] ([method given]) handed to a studio window that is up; true
 ## once one took it, and this start ends. False when no window is up, or none
 ## took it within [constant WAIT_MS]: then it is this start's to open.
-static func hand(tree: SceneTree, what: Dictionary) -> bool:
+## Waited for in the call, no frame drawn: a start then quits in its first
+## _ready as --about does. Waited for over frames, a release export drew the
+## empty studio meanwhile and its quit after a hand-off ended in a SIGSEGV,
+## exit 139, at every one of three walks' second starts (deskfiles).
+## [param _tree] is kept for callers.
+static func hand(_tree: SceneTree, what: Dictionary) -> bool:
 	if what.is_empty():
 		return false
 	for name: String in _windows_up():
@@ -89,7 +94,7 @@ static func hand(tree: SceneTree, what: Dictionary) -> bool:
 			if not FileAccess.file_exists(ready):
 				print("handed to the window already open (%s): %s" % [name, JSON.stringify(what)])
 				return true
-			await tree.create_timer(0.05).timeout
+			OS.delay_msec(50)
 		# Not taken: taken back, unless the window takes it this moment (its
 		# rename and this one cannot both succeed).
 		var back: String = inbox + stem + ".back"

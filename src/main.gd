@@ -2824,7 +2824,7 @@ func _ready() -> void:
 	# start ends here, before it holds a session or marks itself running
 	# (DeskHandoff). Each was a whole new copy of the app, 25 to 30 s on its
 	# splash (desktopwalk 5).
-	if await DeskHandoff.hand(get_tree(), DeskHandoff.given(_given_any(DRIVEN_ARGUMENTS)
+	if DeskHandoff.hand(get_tree(), DeskHandoff.given(_given_any(DRIVEN_ARGUMENTS)
 			or not _argument("--model").is_empty())):
 		set_process(false)
 		get_tree().quit()
@@ -5945,7 +5945,7 @@ func _open_copy() -> void:
 	# A studio window up takes the copy in a tab of its own (DeskHandoff),
 	# in a moment: starting the app again took 26 s on its splash
 	# (desktopwalk 5).
-	if await DeskHandoff.hand(get_tree(), {"link": "brickworks://" + AppLink.HOSTS[0] + address}):
+	if DeskHandoff.hand(get_tree(), {"link": "brickworks://" + AppLink.HOSTS[0] + address}):
 		if viewer_leaves_on_copy:
 			get_tree().quit()
 		return

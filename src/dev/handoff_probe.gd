@@ -51,7 +51,7 @@ func _initialize() -> void:
 func _send(said: String) -> void:
 	var what: Variant = JSON.parse_string(said)
 	var began: int = Time.get_ticks_msec()
-	var took: bool = await DeskHandoff.hand(self, what if what is Dictionary else {})
+	var took: bool = DeskHandoff.hand(self, what if what is Dictionary else {})
 	var out: FileAccess = FileAccess.open("user://handoff_sent.json", FileAccess.WRITE)
 	out.store_string(JSON.stringify({"took": took, "ms": Time.get_ticks_msec() - began}))
 	out.close()
