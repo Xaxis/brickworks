@@ -36,12 +36,17 @@ save, and only a later write saved it. Now GodotFS.sync lists and stores
 again (0.1, 0.5, 2 and 5 s later), and only a save still failing after that
 is said, with its error's name, errno and message; each save's outcome goes
 to the page (window.brickworksSaved), which tells the app (StorageKeep).
-This one in both engines: the threaded one (--save-only) keeps Godot's own
+This one in both engines: the threaded one (--threaded) keeps Godot's own
 copy and growth, which a Chromium start read slower mended, and a save runs
 only after the person's files change, never in the start.
 
+And the engine's wasm is compiled from the response as it was fetched, not
+from one the loader made to count its bytes, so the browser keeps the
+compiled code against its address and a return does not compile it again
+(hand_over; speed7). In both engines.
+
   python3 tools/web/engine_js_fix.py build/web-nothreads/index.js
-  python3 tools/web/engine_js_fix.py --save-only build/web/index.js
+  python3 tools/web/engine_js_fix.py --threaded build/web/index.js
 """
 
 from __future__ import annotations
@@ -90,6 +95,52 @@ SAVED = ("sync:function(){if(GodotFS._syncing){GodotRuntime.error(\"Already sync
          "if(error){GodotRuntime.error(`Failed to save IDB file system: ${said}`)}"
          "try{if(typeof window!==\"undefined\"&&window.brickworksSaved){window.brickworksSaved(said,tries)}}catch(e){}"
          "GodotFS._syncing=false;resolve(error)})};save()})},")
+
+
+# Godot's loader (platform/web/js/engine/preloader.js and engine.js, not
+# minified) hands WebAssembly.instantiateStreaming a Response it made itself:
+# the fetched one's body piped through a stream that counts its bytes, then
+# cloned into another with the type said again. A made Response has no URL,
+# and Chromium keeps a module's compiled code (V8's code cache, TurboFan's
+# code for what ran hot) only against the URL of the response it was compiled
+# from, so every return compiled the engine again in Liftoff and ran the
+# scripts' compile in it (speed7). Mended in both engines: the fetched
+# response itself is handed over, its bytes counted on a clone of it for the
+# page's bar, when it has a URL and says application/wasm (as deploy.sh and
+# serve.py send it), and as before when not.
+UNHANDED = ("\t\t\tconst tr = getTrackedResponse(response, tracker[file]);\n"
+            "\t\t\tif (raw) {\n\t\t\t\treturn Promise.resolve(tr);\n\t\t\t}\n")
+HANDED = ("\t\t\tif (raw && response.url && (response.headers.get('content-type') || '').toLowerCase() === 'application/wasm') {\n"
+          "\t\t\t\tconst status = tracker[file];\n"
+          "\t\t\t\tconst counted = response.clone().body.getReader();\n"
+          "\t\t\t\tconst count = function () {\n"
+          "\t\t\t\t\treturn counted.read().then(function (result) {\n"
+          "\t\t\t\t\t\tif (result.value) {\n\t\t\t\t\t\t\tstatus.loaded += result.value.length;\n\t\t\t\t\t\t}\n"
+          "\t\t\t\t\t\tif (result.done) {\n\t\t\t\t\t\t\tstatus.done = true;\n\t\t\t\t\t\t\treturn null;\n\t\t\t\t\t\t}\n"
+          "\t\t\t\t\t\treturn count();\n"
+          "\t\t\t\t\t});\n"
+          "\t\t\t\t};\n"
+          "\t\t\t\tcount().catch(function () {\n\t\t\t\t\tstatus.done = true;\n\t\t\t\t});\n"
+          "\t\t\t\treturn Promise.resolve(response);\n"
+          "\t\t\t}\n") + UNHANDED
+UNPASSED = ("\t\t\t\t\t\t\tconst cloned = new Response(response.clone().body, "
+            "{ 'headers': [['content-type', 'application/wasm']] });\n")
+PASSED = ("\t\t\t\t\t\t\tconst cloned = response.url && (response.headers.get('content-type') || '').toLowerCase() === "
+          "'application/wasm' ? response\n\t\t\t\t\t\t\t\t: new Response(response.clone().body, "
+          "{ 'headers': [['content-type', 'application/wasm']] });\n")
+
+
+def hand_over(text: str) -> tuple[str, str]:
+    """The script with the fetched wasm handed to instantiateStreaming, and what was done."""
+    counts = (text.count(HANDED), text.count(UNHANDED), text.count(PASSED), text.count(UNPASSED))
+    if counts == (1, 1, 1, 0):
+        return text, "already mended (the wasm handed over as fetched)"
+    if counts != (0, 1, 0, 1):
+        raise Unmendable(f"expected Godot's loadFetch and doInit as 4.7.2 writes them once each, found {counts} "
+                         "(mended, unmended, handed, unhanded): a template this does not know; read its "
+                         "platform/web/js/engine/preloader.js and engine.js")
+    return (text.replace(UNHANDED, HANDED).replace(UNPASSED, PASSED),
+            "mended the wasm's hand-over: compiled from the response as fetched, so the browser keeps its code")
 
 
 def mend(text: str) -> tuple[str, str]:
@@ -146,15 +197,17 @@ def _own(text: str) -> tuple[str, str]:
 
 
 def main(argv: list[str]) -> int:
-    save_only = len(argv) == 3 and argv[1] == "--save-only"
-    if len(argv) != 2 and not save_only:
+    threaded = len(argv) == 3 and argv[1] == "--threaded"
+    if len(argv) != 2 and not threaded:
         print((__doc__ or "").strip().splitlines()[0])
-        print("usage: python3 tools/web/engine_js_fix.py [--save-only] path/to/index.js")
+        print("usage: python3 tools/web/engine_js_fix.py [--threaded] path/to/index.js")
         return 2
     path = Path(argv[-1])
     text = path.read_text(encoding="utf-8")
     try:
-        mended, said = _save(text) if save_only else mend(text)
+        mended, said = _save(text) if threaded else mend(text)
+        mended, handed = hand_over(mended)
+        said = f"{said}; {handed}"
     except Unmendable as why:
         print(f"engine_js_fix: {path}: FAILED: {why}")
         return 1
