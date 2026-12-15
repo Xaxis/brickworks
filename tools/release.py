@@ -3848,8 +3848,13 @@ def write_manifest(entry: dict[str, Any], path: Path) -> None:
     releases = [entry, *others]
     data = {"$comment": "Written by tools/release.py publish; read by download.js. "
                         "Every url is pinned to its release, so what the page says is "
-                        "exactly what it links to.",
-            "latest": entry["version"], "releases": releases}
+                        "exactly what it links to. The page offers only the systems "
+                        "in offered: the latest release's own.",
+            "latest": entry["version"],
+            # The systems the download page offers a file (web/download.js):
+            # those the latest release was published for (publish --systems).
+            "offered": [s for s in SYSTEMS if any(f["os"] == s for f in entry["files"])],
+            "releases": releases}
     path.write_text(json.dumps(data, indent=1) + "\n")
     say("  wrote %s" % path.relative_to(ROOT) if path.is_relative_to(ROOT) else str(path))
 

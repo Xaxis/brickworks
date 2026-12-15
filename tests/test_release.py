@@ -373,6 +373,19 @@ def test_a_linux_release_is_trimmed_from_the_checked_draft_and_never_made_the_la
         raise AssertionError("an unknown system was taken")
 
 
+def test_the_download_page_is_told_which_systems_it_offers(tmp_path):
+    # web/download.js offers a file only to a system releases.json names in
+    # "offered": the latest release's own, never an older one's.
+    path = tmp_path / "releases.json"
+    path.write_text(json.dumps({"latest": "0.19.0", "releases": [{"version": "0.19.0", "files": [
+        {"os": "linux"}, {"os": "macos"}, {"os": "windows"}]}]}))
+    release.write_manifest({"version": "0.20.0", "files": [{"os": "linux", "kind": "AppImage"},
+                                                           {"os": "linux", "kind": "deb"}]}, path)
+    written = json.loads(path.read_text())
+    assert written["latest"] == "0.20.0" and written["offered"] == ["linux"]
+    assert [r["version"] for r in written["releases"]] == ["0.20.0", "0.19.0"]
+
+
 def test_a_release_of_every_system_is_still_the_latest():
     ran = _publish_with_github_stubbed(draft=False, existing=True)
     edit = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--draft=false" in c)
