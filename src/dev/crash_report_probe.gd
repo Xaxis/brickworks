@@ -138,7 +138,12 @@ func _run() -> void:
 	_write_mark("running-%d-dead.json" % dead, _with(mark, {"token": "%d-dead" % dead, "pid": dead}))
 	_write_mark("running-1-alive.json", _with(mark, {"token": "1-alive", "pid": 1}))
 	_write_mark("running-old.json", _with(mark, {"token": "%d-old" % dead, "pid": dead, "at": int(mark["at"]) - 600}))
-	_write(CrashReport.LOGS + "godot2026-12-14T02.00.00.log", "\n".join(lines).replace(token, "%d-dead" % dead))
+	# The gone run's log as this machine's own would be, its home and user
+	# name this run's: what send takes out is this machine's (scrub).
+	var here_home: String = str(CrashReport.scrub()["home"])
+	var here_user: String = str(CrashReport.scrub()["user"])
+	_write(CrashReport.LOGS + "godot2026-12-14T02.00.00.log", "\n".join(lines).replace(token, "%d-dead" % dead)
+		.replace(HOME, here_home).replace(USER, here_user))
 	CrashReport.begin()
 	var left: Array[Dictionary] = CrashReport.left_behind()
 	var names: Array = left.map(func(entry: Dictionary) -> String: return str((entry["mark"] as Dictionary)["token"]))
@@ -160,8 +165,12 @@ func _run() -> void:
 		body.get("message") == "Program crashed with signal 11" and body.get("test") == true
 		and int((body.get("details", {}) as Dictionary).get("others", -1)) == 1)
 	var whole: String = _heard[0] if _heard.size() == 1 else ""
-	var found: Array = ["ada-lovelace", "Ada Lovelace", "ada@example.com", "secret castle", "/home/"].filter(
-		func(gone: String) -> bool: return whole.contains(gone))
+	var person: Array = ["Ada Lovelace", "ada@example.com", "secret castle"]
+	if here_home.length() > 1:
+		person.append(here_home)
+	if here_user.length() >= 2:
+		person.append(here_user)
+	var found: Array = person.filter(func(gone: String) -> bool: return whole.contains(gone))
 	_check("nothing of the person in what was sent: %s" % (str(found) if not found.is_empty() else "none of it"),
 		not whole.is_empty() and found.is_empty())
 	_check("it says it was sent: %s" % CrashReport.said, CrashReport.said == "sent 200")

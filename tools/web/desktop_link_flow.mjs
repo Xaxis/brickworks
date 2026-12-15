@@ -34,7 +34,8 @@ const ok = (passed, line) => {
 const browser = await launch({ quiet: true });
 const errors = [];
 const watch = (page) => page.on("pageerror", (e) => errors.push(String(e)));
-const studioLink = 'main a[href="/app"]';
+// The header's Open the studio.
+const studioLink = 'a.cta[href="/app"]';
 
 console.log("1. a page the desktop app opened");
 const app = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -77,12 +78,15 @@ ok(new URL(other.url()).pathname === "/app", `the press goes to the web's studio
 const plainFrame = await other.evaluate(() => Boolean(document.querySelector("iframe[data-desktop-app]")));
 ok(!plainFrame, "no frame asks the app");
 
-const narrow = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+// The toast at a phone's width, for the eye (a phone never has the desktop
+// app, but a narrow window may): the page's first visible link into the studio.
+const narrow = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const phone = await narrow.newPage();
 await phone.goto(`${url}/faq?app=desktop`, { waitUntil: "load" });
 await phone.waitForTimeout(1000);
-await phone.locator(studioLink).first().scrollIntoViewIfNeeded();
-await phone.locator(studioLink).first().tap();
+const shown = phone.locator('a[href^="/app"]:visible').first();
+await shown.scrollIntoViewIfNeeded().catch(() => null);
+await shown.click({ timeout: 10000 }).catch(() => null);
 await phone.waitForTimeout(1500);
 await phone.screenshot({ path: `${out}/desktop_toast_390.png` });
 
