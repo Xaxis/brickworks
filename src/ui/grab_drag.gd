@@ -347,6 +347,66 @@ func clear_marks() -> void:
 	_clear_marks()
 
 
+## How far past a one-stud part's outline on the screen the pointer may go
+## while it swivels there, px.
+const PULL_OFF_SLOP := 4.0
+## A section this narrow across, LDU, both ways, is a one-stud part: a 1 x 1
+## tile, plate, round or brick, or a stack of them.
+const ONE_STUD_ACROSS := BrickLattice.STUD * 1.25
+
+
+## Whether the drag under way has left the part it took hold of on one stud:
+## the part's id, pulled off, or 0. A 1 x 1 tile, plate or round swivels on
+## its stud only while the pointer stays over it; dragged away from itself,
+## as a hand pulls a 1 x 1 off, it is let be here, put back as it stood and
+## unsaid, for Main to carry (EditVerbs.drag_start), as Studio moves a part.
+## A 1 x 1 tile dragged three studs turned -9° where it stood (uxaudit14 #2).
+## A section wider than a stud keeps swivelling wherever the pointer goes:
+## a boom on a round brick is turned by its far end.
+func pulls_off(screen: Vector2) -> int:
+	if grab == null or grab.state != "moves" or grab.link == null or grab.link.kind != "stud" \
+			or grab.linkage != null:
+		return 0
+	var outline: Variant = _one_stud_outline(grab)
+	if outline == null or (outline as Rect2).grow(PULL_OFF_SLOP).has_point(screen):
+		return 0
+	var part: int = grab.part
+	grab = null
+	world.set_drawn({})
+	_unlean()
+	_clear_marks()
+	_said = ""
+	return part
+
+
+## Where [param held]'s parts stood when taken, as a rectangle on the screen,
+## when they are a one-stud part ([constant ONE_STUD_ACROSS]); else null.
+func _one_stud_outline(held: Grab) -> Variant:
+	var box := AABB()
+	var first: bool = true
+	for key: Variant in held.moving:
+		var brick: BrickWorld.Brick = world.get_brick(int(key))
+		var part: Lbm.PartMesh = library.mesh_for(brick.part_id) if brick != null else null
+		if part == null:
+			continue
+		var here: AABB = (brick.transform * part.bounds).abs()
+		box = here if first else box.merge(here)
+		first = false
+	if first or box.size.x > ONE_STUD_ACROSS or box.size.z > ONE_STUD_ACROSS:
+		return null
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for n: int in 8:
+		var corner: Vector3 = box.position + Vector3(box.size.x if n & 1 else 0.0,
+			box.size.y if n & 2 else 0.0, box.size.z if n & 4 else 0.0)
+		if camera.behind(corner, _view):
+			return null
+		var at: Vector2 = camera.screen_of(corner, _view)
+		lo = Vector2(minf(lo.x, at.x), minf(lo.y, at.y))
+		hi = Vector2(maxf(hi.x, at.x), maxf(hi.y, at.y))
+	return Rect2(lo, hi - lo)
+
+
 ## The pointer moved to [param screen] while the button is down.
 func motion(screen: Vector2) -> void:
 	if chain != null:
@@ -653,7 +713,10 @@ func _keep(held: Grab, cells: Dictionary = {}) -> String:
 			words += ". " + _capital(_standing_words(last_report, fell.has("why_not")))
 			if fell.has("why_not"):
 				words += ". " + str(fell["why_not"])
-			_show(last_report, false)
+		# The balance marks go with the button: the words say how it stands.
+		# Drawn again here they stayed over the model, its footprint washed
+		# see-through green, until the next edit (uxaudit14 #7).
+		_clear_marks()
 		clock = Time.get_ticks_usec()
 		edited.call()
 		keep_took["edited"] = (Time.get_ticks_usec() - clock) / 1000
@@ -824,6 +887,7 @@ func _land(timing: Dictionary, depth: int, words: String) -> bool:
 ## A swing after a landing, over: kept in the drag's step, and said.
 func _keep_landing(held: Grab, why: String) -> void:
 	world.set_drawn({})
+	_clear_marks()
 	held.commit("swung %s as it landed" % held.said)
 	builder.fold_since(held.landing_depth)
 	var swung: String = why if not why.is_empty() else held.swing.words()
@@ -1482,6 +1546,88 @@ func held_for_session(asked: String) -> Variant:
 	if ids.is_empty():
 		return "no part or sub-assembly %s" % asked
 	return held_of(ids, asked)
+
+
+## J, and the Hinge tool's click, on a selection that hangs on no round the
+## Builder reads (Builder.swing_selection): turned [param degrees] on the joint
+## a drag turns it on, read as the card's "Moves" reads it (Bodies, Playable),
+## as one step; kept where it is turned, as J keeps it, not let swing. A door
+## lodged in its frame hangs on the hinge BrickNet's labels name, which no
+## round reads: J said a door the card says moves was "not on a hinge, clip or
+## turntable, or it would hit something" (uxaudit14 #1). {moved: parts moved,
+## words: why not, said, lit: the parts to light}; words empty when there is
+## no joint at all, for EditVerbs to say.
+func swing_for_key(ids: Array, degrees: float) -> Dictionary:
+	if ids.is_empty() or world == null:
+		return {"moved": 0, "words": ""}
+	if _session_moving or _held_still or is_grabbing() or is_settling():
+		return {"moved": 0, "words": READING_WORDS}
+	if not is_ready():
+		if world.brick_count() >= WAITED_BELOW and not OS.has_feature("nothreads"):
+			read_soon()
+			return {"moved": 0, "words": READING_WORDS}
+		_ready_now()
+	var held: Grab = _taken(ids)
+	if held.state != "moves":
+		var inside: Array = _joint_inside(ids)
+		if inside.is_empty():
+			return {"moved": 0, "words": held.why if held.state == "locked" else ""}
+		# The part it turns on selected with it: which, and what to select.
+		return {"moved": 0, "lit": PackedInt64Array([inside[1]]), "words":
+			"%s turns on %s, which is selected with it: select %s alone to swing it" % [
+				_capital(_part_words(inside[0])), _part_words(inside[1]), _part_words(inside[0])]}
+	if held.mode != "turn":
+		return {"moved": 0, "words": ("%s slides rather than swings: drag it" if held.mode == "slide"
+			else "%s turns every way on its ball: drag it") % _capital(_part_words(held.part))}
+	var depth: int = builder.history_depth()
+	held.turn_to(degrees)
+	if absf(held.angle) < 0.05:
+		var lit := PackedInt64Array()
+		if held.blocked_by.size() == 2 and world.get_brick(int(held.blocked_by[1])) != null:
+			lit.append(int(held.blocked_by[1]))
+		if lit.is_empty():
+			var met: String = _met_words(held)
+			return {"moved": 0, "lit": lit, "words": "%s cannot swing that way: %s" % [
+				_capital(_part_words(held.part)), met if not met.is_empty() else "something is in the way at once"]}
+		return {"moved": 0, "lit": lit, "words": "%s would hit %s, lit up: swing it the other way, or move that"
+			% [_capital(_part_words(held.part)), _part_words(lit[0])]}
+	var own: String = _own_copies(held)
+	var moved: int = held.commit(held.step_words())
+	builder.fold_since(depth)
+	var lit := PackedInt64Array()
+	if held.stopped and held.blocked_by.size() == 2 and world.get_brick(int(held.blocked_by[1])) != null:
+		lit.append(int(held.blocked_by[1]))
+	return {"moved": moved, "lit": lit, "angle": held.angle, "words": (("stopped at %+d°, where it meets %s, lit up"
+		% [roundi(held.angle), _part_words(lit[0])]) if not lit.is_empty() else "")
+		+ ("" if own.is_empty() else ("; " if not lit.is_empty() else "") + own)}
+
+
+## A joint inside [param ids]: [the part that turns, a selected part of what it
+## turns on, the joint's kind], by the joints a drag reads; [] for none.
+func _joint_inside(ids: Array) -> Array:
+	if _bodies == null:
+		return []
+	var picked: Dictionary = {}
+	for key: Variant in ids:
+		picked[int(key)] = true
+	for key: Variant in ids:
+		var body: int = int(_bodies.body_of.get(int(key), -1))
+		var link: Bodies.Link = _bodies.parent_link.get(body)
+		if link == null or _bodies.flexible.has(body):
+			continue
+		for other: int in _bodies.members.get(link.other(body), PackedInt64Array()):
+			if picked.has(other):
+				return [int(key), other, link.kind]
+	return []
+
+
+## A part named as the status line names it: "the Door 1×4×6 Frame".
+func _part_words(brick_id: int) -> String:
+	var brick: BrickWorld.Brick = world.get_brick(brick_id)
+	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null and library != null \
+		else null
+	return "the %s" % (PartWords.english(info.name) if info != null else
+		(brick.part_id if brick != null else "part"))
 
 
 ## [param ids] (the part taken first) taken hold of as a drag takes them,

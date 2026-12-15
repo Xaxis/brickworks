@@ -2359,7 +2359,9 @@ func hint() -> String:
 	# puts back what is in hand, the tool pressed again ends it, a tap on
 	# nothing ends adding.
 	if builder.is_carrying():
-		return _line("Tap where it goes", "Delete puts it back")
+		# Undo, as everywhere: "Delete puts it back" read as the opposite of
+		# what Delete does (uxaudit14 #8). The dock's Delete still does.
+		return _line("Tap where it goes", "Undo puts it back")
 	if verbs.shows_ghost():
 		var info: PartLibrary.PartInfo = library.parts.get(builder.held_part)
 		var name: String = PartWords.shown(info.name, info.id) if info != null else builder.held_part

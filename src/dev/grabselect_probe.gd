@@ -90,7 +90,12 @@ func _run() -> void:
 	var depth: int = _builder.history_depth()
 	var was: Transform3D = _world.get_brick(_small).transform
 	await _shot2("1_before")
-	var held: Array = await _drag_from(on, on + Vector2(_reach() * 0.6, 0.0), 20, "1b_held")
+	# Kept over it: a one-stud part swivels there only while the pointer stays
+	# on it, and dragged off itself is pulled off and carried (uxaudit14 #2,
+	# step 1b).
+	var stud: float = _camera.screen_of(was.origin).distance_to(
+		_camera.screen_of(was.origin + _camera.global_transform.basis.x * BrickLattice.STUD))
+	var held: Array = await _drag_from(on, on + Vector2(stud * 0.35, stud * 0.1), 20, "1b_held")
 	await _shot2("2_after")
 	_check("...taken hold of on its joint (%s), not carried (%s)" % [held[0], held[1]],
 		bool(held[0]) and not bool(held[1]))
@@ -103,6 +108,24 @@ func _run() -> void:
 	_check("...and selected alone (%s; the 1 x 1 is %d, the 2 x 4 %d)"
 		% [_builder.selection.keys(), _small, _base], _builder.selection.keys() == [_small])
 	print("  measure grab %s" % _moved(before))
+
+	print("\n1b. the 1 x 1 dragged off itself, three studs")
+	await _model()
+	await _go_home()
+	on = _point_on(_small)
+	depth = _builder.history_depth()
+	held = await _drag_from(on, on + Vector2(stud * 3.0, 0.0), 20, "1c_pulled")
+	await _settle()
+	var live: int = int(_builder.call("_live", _small))
+	var pulled: BrickWorld.Brick = _world.get_brick(live)
+	var off: Vector3 = pulled.transform.origin - was.origin if pulled != null else Vector3.ZERO
+	await _shot2("1c_after")
+	_check("...pulled off its stud and carried (%s, taken hold of first %s), put down %s LDU away"
+		% [held[1], held[0], off], bool(held[1]) and not _builder.is_carrying()
+		and Vector2(off.x, off.z).length() >= BrickLattice.STUD)
+	_check("...square, as it was (%s), one step to undo (%d)" % [pulled.transform.basis.get_euler() * 180.0 / PI
+		if pulled != null else "gone", _builder.history_depth() - depth], pulled != null
+		and pulled.transform.basis.is_equal_approx(was.basis) and _builder.history_depth() == depth + 1)
 
 	print("\n2. a 2 x 4 alone on the floor, dragged")
 	await _model(false)

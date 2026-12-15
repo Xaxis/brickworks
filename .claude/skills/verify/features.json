@@ -1366,6 +1366,14 @@
       "tests": []
     },
     {
+      "id": "cli:cadfix probe",
+      "kind": "cli",
+      "entry": "src/dev/cadfix_probe.gd",
+      "reach": "tools/probe.sh cadfix_probe   (headless, the corner shop; -- --cases=finger alone the tablet case)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:camerakeys probe",
       "kind": "cli",
       "entry": "src/dev/camerakeys_probe.gd",
@@ -5340,6 +5348,14 @@
       "entry": "tools/web/feedback_stand_in.mjs",
       "reach": "node tools/web/relay_server.mjs 9060 --static=build/web --hold=feedback   (supabase/beta.sql, feedback.sql and beta_join.sql in a Postgres of this machine's own, PG_BIN and PG_MODULE set; GET /__held/feedback)",
       "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:the hand in the model in a browser",
+      "kind": "cli",
+      "entry": "tools/web/cadhand_flow.mjs",
+      "reach": "node tools/web/cadhand_flow.mjs --url=http://127.0.0.1:8811/index.html --out=<dir>  (after tools/export.sh web and tools/web/serve.py build/web 8811 --parts assets/generated/parts --delay 0; a preview: preview_checks.sh ... cadhand)",
+      "area": "building",
       "tests": []
     },
     {

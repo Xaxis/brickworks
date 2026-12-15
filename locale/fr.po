@@ -23979,3 +23979,57 @@ msgstr "Ouvre Partager avec votre version listée dans la galerie : la publier l
 
 msgid "This week's quick build, %s · publish by %s"
 msgstr "La construction rapide de la semaine, %s · à publier avant le %s"
+
+msgid "drag the part to carry it"
+msgstr "faire glisser la pièce la déplace"
+
+msgid "what swings is outlined"
+msgstr "ce qui pivote est entouré"
+
+msgid "nothing in this model hangs on one"
+msgstr "rien dans ce modèle n'y est accroché"
+
+msgid "Not on a hinge, clip or turntable: select a part that hangs on one"
+msgstr "Pas sur une charnière, un clip ou une plaque tournante : sélectionnez une pièce qui y est accrochée"
+
+msgid "No room to swing it: it would hit %s, lit up"
+msgstr "Pas de place pour la faire pivoter : elle heurterait %s, en surbrillance"
+
+msgid "%s turns on %s, which is selected with it: select %s alone to swing it"
+msgstr "%s pivote sur %s, sélectionné avec elle : sélectionnez %s seule pour la faire pivoter"
+
+msgid "%s slides rather than swings: drag it"
+msgstr "%s coulisse au lieu de pivoter : faites-la glisser"
+
+msgid "%s turns every way on its ball: drag it"
+msgstr "%s tourne dans tous les sens sur sa rotule : faites-la glisser"
+
+msgid "%s cannot swing that way: %s"
+msgstr "%s ne peut pas pivoter dans ce sens : %s"
+
+msgid "something is in the way at once"
+msgstr "quelque chose gêne tout de suite"
+
+msgid "%s would hit %s, lit up: swing it the other way, or move that"
+msgstr "%s heurterait %s, en surbrillance : faites-la pivoter dans l'autre sens, ou déplacez cela"
+
+msgid "stopped at %+d°, where it meets %s, lit up"
+msgstr "arrêtée à %+d°, là où elle rencontre %s, en surbrillance"
+
+msgid "Nothing here is driven: Simulate plays gears, motors and cranks."
+msgstr "Rien n'est entraîné ici : Simuler fait tourner engrenages, moteurs et manivelles."
+
+msgid "%s swings on its joint: select it and press %s, or use the Hinge tool, or drag it."
+msgstr "%s pivote sur son articulation : sélectionnez-la et appuyez sur %s, ou prenez l'outil Charnière, ou faites-la glisser."
+
+msgid "%s swing on their joints: select one and press %s, or use the Hinge tool, or drag it."
+msgstr "%s pivotent sur leurs articulations : sélectionnez-en une et appuyez sur %s, ou prenez l'outil Charnière, ou faites-la glisser."
+
+msgid "%s swings on its joint: select it and use the Hinge tool, or drag it."
+msgstr "%s pivote sur son articulation : sélectionnez-la et prenez l'outil Charnière, ou faites-la glisser."
+
+msgid "%s swing on their joints: select one and use the Hinge tool, or drag it."
+msgstr "%s pivotent sur leurs articulations : sélectionnez-en une et prenez l'outil Charnière, ou faites-la glisser."
+
+msgid "Tap where it goes · Undo puts it back"
+msgstr "Touchez là où elle va · Annuler la remet en place"

@@ -859,6 +859,13 @@
       "area": "building"
     },
     {
+      "kind": "cli",
+      "label": "the hand in the model in a browser",
+      "entry": "tools/web/cadhand_flow.mjs",
+      "reach": "node tools/web/cadhand_flow.mjs --url=http://127.0.0.1:8811/index.html --out=<dir>  (after tools/export.sh web and tools/web/serve.py build/web 8811 --parts assets/generated/parts --delay 0; a preview: preview_checks.sh ... cadhand)",
+      "area": "building"
+    },
+    {
       "kind": "ui",
       "label": "swing on a hinge",
       "entry": "src/assembly/builder.gd",
@@ -7408,6 +7415,13 @@
       "label": "grabselect probe",
       "entry": "src/dev/grabselect_probe.gd",
       "reach": "PROBE_SIZE=390x844 tools/probe.sh grabselect_probe   (by finger; PROBE_SIZE=1280x720 by the mouse)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "cadfix probe",
+      "entry": "src/dev/cadfix_probe.gd",
+      "reach": "tools/probe.sh cadfix_probe   (headless, the corner shop; -- --cases=finger alone the tablet case)",
       "area": "building"
     },
     {
