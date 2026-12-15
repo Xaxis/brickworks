@@ -189,10 +189,11 @@ before desktopback, 12-13) installed the Windows installer under Wine, which
 the owner ruled out on 12-10: the night refuses to run one and says so in
 the status line.
 
-Publishing is by hand, from that worktree, once the owner has turned the
-desktop on (the download page has said "coming soon" since 2026-11-07). The
-version commit on `desk-0.2.0` goes to main first, as any unit's branch does:
-publishing refuses a commit that is not pushed.
+Publishing is by hand, from that worktree, for the systems the owner has
+turned on (Linux since 2026-12-13; "coming soon" for all from 2026-11-07).
+The version commit on `desk-0.2.0` goes to main first, as any unit's branch
+does: publishing refuses a commit that is not pushed, unless `--target=`
+names the commit that was built.
 
 ```sh
 cd .claude/worktrees/desk-0.2.0
@@ -241,20 +242,28 @@ tools/update_check.py lay --old PRE/0.1.99/Brickworks-0.1.99-macos-universal.dmg
 #    ... and laid-windows (setup.exe), laid-windows-zip, laid-ubuntu (.deb), then:
 tools/release/runner_check.sh 0.2.0 LAID OUT
 
-# 6. Publish the draft that was checked. Since 2026-11-07 the download page
-#    says the desktop app is coming soon and offers no release (the owner:
-#    "make the downloadable access 'Coming soon' ... since we can't properly
-#    support it yet"), so it takes no lines of what is new: commit
-#    web/releases.json, which the changelog reads for the release's date.
-#    The app already installed hears of the release from the signed feed
-#    as before. (Until then the page offered it, with four lines in
-#    web/download.html's <ul data-highlights="0.2.0"> and their words in
-#    web/_lang/<code>.json; git log -- web/download.html.) Publishing
-#    also pushes the tag v0.2.0 to origin, on the commit that was built:
-#    the tag in the releases repository is on its README.
-tools/release.py publish                       # writes web/releases.json
+# 6. Publish the draft that was checked, for the systems the owner has
+#    turned on. Since 2026-12-13 that is Linux alone (the owner: "Linux now,
+#    Mac/Win signed"; coming soon for all three from 2026-11-07):
+#    --systems=linux takes the macOS and Windows files off the draft
+#    real_systems.sh made, gives it a SHA256SUMS, a latest.json and notes
+#    of Linux's alone, and publishes it as NOT GitHub's latest. Every 0.19.0
+#    copy, on any system, reads the latest release's latest.json and offers
+#    whatever newer version it names, so a Mac's would say 0.2.0 is out and
+#    then fail ("The release has no dmg for this system"); kept off the
+#    latest, it is offered to no installed copy, and a Linux person gets it
+#    from the download page. The page offers a system a file only when
+#    web/releases.json's "offered" names it, which publish writes: the
+#    systems of the release it publishes. Write the release's four lines in
+#    web/download.html's <ul data-highlights="0.2.0"> (their words in
+#    web/_lang/<code>.json, tools/site_lang.py). Publishing also pushes the
+#    tag v0.2.0 to origin, on the commit that was built: the tag in the
+#    releases repository is on its README. A release of every system, once
+#    the owner turns macOS and Windows on with their signing, drops
+#    --systems: it is the latest, and every installed copy is offered it.
+tools/release.py publish --systems=linux --target=<build.json's commit>   # writes web/releases.json
 git -c user.name=Xaxis -c user.email=william.neeley@gmail.com \
-  commit -m "Brickworks 0.2.0's date for the changelog" web/releases.json
+  commit -m "Brickworks 0.2.0 for Linux, on the download page" web/releases.json
 # Not pushed to main and not deployed by hand: the page is a web change,
 # and it ships on the next release train with its checks (download, site,
 # site_lang and what flows_for names) and every headless probe.
@@ -263,8 +272,9 @@ git -c user.name=Xaxis -c user.email=william.neeley@gmail.com \
 # by this step's old `git push && tools/deploy.sh --prod` with no check run
 # (2026-11-03).
 
-# 7. Check it live: the page still says coming soon and no page offers an
-#    installer, and every address in the manifest answers for the updater.
+# 7. Check it live: the page offers Linux its build and macOS and Windows
+#    none, no other page offers an installer, and every address in the
+#    manifest answers.
 node tools/web/download_check.mjs --url=https://brickworks.diy/download
 node tools/web/coming_soon_check.mjs --url=https://brickworks.diy
 tools/release/release_links.sh
