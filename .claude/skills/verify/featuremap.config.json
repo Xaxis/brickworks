@@ -3295,6 +3295,20 @@
       "area": "model-io"
     },
     {
+      "kind": "ui",
+      "label": "a second open goes to the window up",
+      "entry": "src/parts/desk_handoff.gd",
+      "reach": "tools/probe.sh handoff_probe   (by hand on the desktop: with Brickworks open, double-click a .ldr or open a brickworks:// link: it opens in a tab of the window in front within seconds, and no second window starts; with none open, a window of its own as before)",
+      "area": "model-io"
+    },
+    {
+      "kind": "cli",
+      "label": "handoff probe",
+      "entry": "src/dev/handoff_probe.gd",
+      "reach": "tools/probe.sh handoff_probe",
+      "area": "model-io"
+    },
+    {
       "kind": "cli",
       "label": "desk files probe",
       "entry": "src/dev/desk_files_probe.gd",

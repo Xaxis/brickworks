@@ -1028,6 +1028,12 @@ LINK_TYPE = "x-scheme-handler/brickworks"
 # names so a dock groups them under the menu entry (measured under Xvfb).
 WINDOW_CLASS = "Brickworks"
 
+# The most seconds a model double-clicked with the app open takes to be a tab
+# of its window (DeskHandoff): a second start to its hand-off, the window's
+# look, and the open. desktopwalk 5 asked 5 s of a person's machine; a
+# release's check runs on a loaded box.
+HANDED_IN_S = 8
+
 
 def mime_types() -> str:
     """The model files' MIME types, by their extensions. LDraw's are text and
@@ -2814,7 +2820,9 @@ def opens_models(package: Path, base: list[str], env: dict[str, str],
     is what a file manager does; the disk image's app through Launch
     Services, as Finder does; the installer's types through the shell, as
     Explorer does, then its uninstaller. Each twice, the second with the
-    app already open: it comes up in a window of its own.
+    app already open: handed to that window, it opens in a tab of it, and no
+    second window stays (DeskHandoff; desktopwalk 5: each was a cold start of
+    another copy, 25 to 30 s).
     """
     said: list[tuple[str, bool | None, str]] = []
     folder = root / "my models"
@@ -2927,33 +2935,43 @@ def double_click_linux(root: Path, env: dict[str, str],
     data = Path(env["HOME"]) / ".local" / "share" / "godot" / "app_userdata" / "Brickworks"
     script = root / "double_click.sh"
     # Each opened as a file manager opens it, and waited for in the app's own
-    # log; then the windows are counted while both are open, and the class
-    # each says it is (WM_CLASS), which ties it to the menu entry's icon.
-    script.write_text('set -u\nlogs="%s/logs"\nfor model in "$@"; do\n'
+    # log, the seconds each took said; then the windows are counted, and the
+    # class each says it is (WM_CLASS), which ties it to the menu entry's icon.
+    script.write_text('set -u\nlogs="%s/logs"\n: > "%s"\nfor model in "$@"; do\n'
+                      '  began=$(date +%%s.%%N)\n'
                       '  gio open "$model" || exit 3\n  name=$(basename "$model")\n'
-                      '  for _ in $(seq 1 300); do\n'
+                      '  for _ in $(seq 1 3000); do\n'
                       '    grep -qsF "$name: " "$logs"/*.log && break\n'
-                      '    sleep 1\n  done\ndone\n'
+                      '    sleep 0.1\n  done\n'
+                      '  echo "$(date +%%s.%%N) $began" | awk \'{print $1 - $2}\' >> "%s"\ndone\n'
                       'n=0\nfor held in "%s"/sessions/*/held/pid; do\n'
                       '  ps -p "$(cat "$held" 2>/dev/null)" -o comm= 2>/dev/null | grep -qi brickworks'
                       ' && n=$((n + 1))\ndone\necho "$n" > "%s"\n'
                       'for id in $(xwininfo -root -children | awk \'/^ +0x/ {print $1}\'); do\n'
                       '  xprop -id "$id" WM_CLASS\ndone > "%s"\n'
-                      % (data, data, root / "windows.txt", root / "classes.txt"))
+                      % (data, root / "seconds.txt", root / "seconds.txt", data, root / "windows.txt",
+                         root / "classes.txt"))
     code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk), desk, 900)
     text = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
+    took = (root / "seconds.txt").read_text().split() if (root / "seconds.txt").exists() else []
     for at, model in enumerate(models):
         parts = opened_line(text, model)
-        said.append(("a double-click on %s opens it in Brickworks%s: %d parts"
-                     % (model.name, ", the app already open" if at else "", parts), parts > 0,
+        seconds = float(took[at]) if at < len(took) else -1.0
+        said.append(("a double-click on %s opens it in Brickworks%s: %d parts, in %.1f s"
+                     % (model.name, ", the app already open" if at else "", parts, seconds), parts > 0,
                      output + text[-2000:]))
+        # The app open: handed to its window, a tab of it in seconds, never
+        # another copy's cold start (desktopwalk 5: 26 s).
+        if at:
+            said.append(("...handed to the window open, in %.1f s (at most %d)" % (seconds, HANDED_IN_S),
+                         0 <= seconds <= HANDED_IN_S, output))
     windows = (root / "windows.txt").read_text().strip() if (root / "windows.txt").exists() else "0"
-    said.append(("...each in a window of its own: %s open" % windows, windows == "2", output))
+    said.append(("...in one window: %s open" % windows, windows == "1", output))
     classes = (root / "classes.txt").read_text() if (root / "classes.txt").exists() else ""
     named = re.findall(r'WM_CLASS\(STRING\) = "([^"]*)", "([^"]*)"', classes)
     said.append(("...whose class is the menu entry's StartupWMClass, %s: %s" % (
         WINDOW_CLASS, ", ".join(sorted({c for _, c in named})) or "no window named one"),
-        len([c for _, c in named if c == WINDOW_CLASS]) == 2, classes))
+        len([c for _, c in named if c == WINDOW_CLASS]) == 1, classes))
     end_windows(data)
     return said
 
@@ -3005,7 +3023,7 @@ def double_click_mac(models: list[Path]) -> list[tuple[str, bool | None, str]]:
                          % (model.name, ", the app already open" if at else "", parts), parts > 0,
                          done.stderr + ("" if parts > 0 else mac_state(data))))
         windows = held_windows(data)
-        said.append(("...each in a window of its own: %d open" % len(windows), len(windows) == 2, ""))
+        said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
         logs = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
         mode = mac_mode()
         modes = re.findall(r"^graphics: (\w+) mode \((.*)\), (\S+) on (.*)$", logs, re.M)
@@ -3093,7 +3111,7 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
             said.append(("a double-click on %s opens it in Brickworks%s: %d parts"
                          % (model.name, ", the app already open" if at else "", parts), parts > 0, ""))
         windows = held_windows(data)
-        said.append(("...each in a window of its own: %d open" % len(windows), len(windows) == 2, ""))
+        said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
     finally:
         end_windows(data)
         time.sleep(2)

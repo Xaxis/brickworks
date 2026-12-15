@@ -56,8 +56,13 @@ static func arguments() -> PackedStringArray:
 ## its https address, for the browser; "" when the app opens it, or there
 ## is no link.
 static func page() -> String:
-	var link: String = given()
-	if link.is_empty() or not arguments().is_empty() or _studio(_site_path(link)):
+	return page_of(given())
+
+
+## [method page] of [param link]: one another start handed this window
+## (DeskHandoff).
+static func page_of(link: String) -> String:
+	if link.is_empty() or not arguments_of(link).is_empty() or _studio(_site_path(link)):
 		return ""
 	return "https://" + HOSTS[0] + _site_path(link)
 

@@ -21971,6 +21971,10 @@ msgstr "Le lien est peut-être mal saisi, ou tronqué."
 msgid "The shared model could not be copied."
 msgstr "Le modèle partagé n'a pas pu être copié."
 
+# A shared model's link handed to the window already open (Main._open_shared_in_tab).
+msgid "Fetching the shared model…"
+msgstr "Récupération du modèle partagé…"
+
 msgid "Brickworks did not answer as it should."
 msgstr "Brickworks n'a pas répondu comme prévu."
 

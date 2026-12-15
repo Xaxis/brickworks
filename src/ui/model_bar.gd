@@ -3181,6 +3181,10 @@ func _open_file_text(text: String, file_name: String, notes: String, path: Strin
 		return
 	if bound:
 		bind_file(s, path)
+		# Said in the log, as a file given at the start says it
+		# (Main._open_given): a package's check reads it there when a second
+		# start handed its file to this window (DeskHandoff).
+		printerr("opened %s: %d parts" % [path, int(result["placed"])])
 	opened.emit(int(result["placed"]))
 	var note: String = "Opened %d parts" % int(result["placed"]) + left_out_words(result) \
 		+ looks_words(s)

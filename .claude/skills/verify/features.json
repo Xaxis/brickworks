@@ -2486,6 +2486,14 @@
       "tests": []
     },
     {
+      "id": "cli:handoff probe",
+      "kind": "cli",
+      "entry": "src/dev/handoff_probe.gd",
+      "reach": "tools/probe.sh handoff_probe",
+      "area": "model-io",
+      "tests": []
+    },
+    {
       "id": "cli:held items probe",
       "kind": "cli",
       "entry": "src/dev/held_items_probe.gd",
@@ -8779,6 +8787,14 @@
         "tests/test_made_with.py",
         "tests/test_wip.py"
       ]
+    },
+    {
+      "id": "ui:a second open goes to the window up",
+      "kind": "ui",
+      "entry": "src/parts/desk_handoff.gd",
+      "reach": "tools/probe.sh handoff_probe   (by hand on the desktop: with Brickworks open, double-click a .ldr or open a brickworks:// link: it opens in a tab of the window in front within seconds, and no second window starts; with none open, a window of its own as before)",
+      "area": "model-io",
+      "tests": []
     },
     {
       "id": "ui:a set from a photo",
