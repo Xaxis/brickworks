@@ -107,3 +107,20 @@ def test_every_stripped_file_is_the_same_program_by_esbuild() -> None:
     done = subprocess.run([sys.executable, str(ROOT / "tools/web/strip_comments.py"), "--check", str(ROOT / "web")],
                           capture_output=True, text=True, timeout=1500, stdin=subprocess.DEVNULL)
     assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
+
+
+def test_every_web_page_the_export_makes_is_stripped_before_its_engine_is_compressed() -> None:
+    # The threaded build's page (build_web) and the engine without threads'
+    # (build_engine) are held equal beyond their engine's settings by
+    # tools/web/place_build.py; rel-m477's deploy was refused when only the
+    # first had lost its comments. Each function that exports a web page
+    # strips it, before anything of its is compressed.
+    export = (ROOT / "tools/export.sh").read_text(encoding="utf-8")
+    bodies = re.findall(r"^(\w+)\(\) \{\n(.*?)^\}", export, flags=re.S | re.M)
+    pages = {name: body for name, body in bodies if 'export_one "$preset" "$dir/index.html"' in body}
+    assert set(pages) >= {"build_web", "build_engine"}, sorted(pages)
+    for name, body in pages.items():
+        assert 'strip_comments.py --page "$dir/index.html"' in body, f"{name} exports a web page and leaves its comments"
+        stripped = body.index('strip_comments.py --page "$dir/index.html"')
+        squashed = [body.index(m) for m in ('compress_web "$dir"', 'squash "$f"') if m in body]
+        assert squashed and stripped < min(squashed), f"{name} compresses before it strips"
