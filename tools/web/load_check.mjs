@@ -167,7 +167,13 @@ const PROFILES = {
 // the quiet start a check of something else asks for (window.brickworksCheck,
 // as tools/web/browser.mjs's launch({ quiet: true }); Main.quiet_check): the
 // app reads navigator.webdriver no more (personmode, 12-12).
+// --member: a returning member as a person makes it: signed in, no quiet
+// start, /app as it is, and timed to Welcome back up (the studio's first
+// screen for somebody signed in, StudioStart: brickworksState.studio_start
+// shown), at a desk and on a phone alike. With --warm the second load is
+// the same profile's return, its files from the browser's cache (speed7).
 const stranger = Boolean(args.stranger);
+const member = !stranger && Boolean(args.member);
 const profiles = String(args.profiles || "broadband").split(",");
 for (const p of profiles) if (!(p in PROFILES)) { console.error(`load_check: no profile ${p}`); process.exit(2); }
 const runs = Number(args.runs || 3);
@@ -202,8 +208,8 @@ const WINDOW = phone ? { viewport: { width: 390, height: 844 }, deviceScaleFacto
 // The seconds after the first frame whose long tasks (the page's frames of
 // 50 ms or more) are said: how the first seconds feel once something shows.
 const FIRST_SECONDS = 10;
-const goal = (m) => (phone && !stranger ? m?.firstFrame : m?.interactive);
-const goalSaid = stranger ? "the Welcome" : phone ? "first frame" : "interactive";
+const goal = (m) => (phone && !stranger && !member ? m?.firstFrame : m?.interactive);
+const goalSaid = stranger ? "the Welcome" : member ? "Welcome back" : phone ? "first frame" : "interactive";
 // What a trace records: the page's tasks and console stamps (the page's
 // clock is found from load_check's own), V8's sampled CPU profile of every
 // thread (the engine's workers too), its GC, the wasm compiler's tiers.
@@ -487,9 +493,12 @@ async function load(context, profile, label, at = url) {
         packs: window.brickworksPacks || null }, bin: Boolean(c["part search"] && c["first part"]),
         panel: ["brief", "connect_claude", "key_field"].some((name) => c[name]),
         welcome: Boolean(c.welcome_close),
+        back: Boolean(s.studio_start && s.studio_start.shown),
         found: Array.isArray(s.found) ? s.found.length : 0, now: performance.now() };
     }).catch(() => null);
     if (now && stranger && now.welcome) { marks = { ...now.at, interactive: now.now }; cpu1 = await cpuNow(cdp); break; }
+    if (now && member && now.back) { marks = { ...now.at, interactive: now.now }; cpu1 = await cpuNow(cdp); break; }
+    if (member) { if (Date.now() > deadline) { marks = now ? { ...now.at, interactive: NaN } : null; break; } await page.waitForTimeout(100); continue; }
     if (now && phone && !stranger && now.at.firstFrame) { marks = { ...now.at, interactive: NaN }; cpu1 = await cpuNow(cdp); break; }
     if (now && !phone && !stranger && (assistant ? now.panel : now.bin && now.found > 0)) { marks = { ...now.at, interactive: now.now }; cpu1 = await cpuNow(cdp); break; }
     if (Date.now() > deadline) { marks = now ? { ...now.at, interactive: NaN } : null; break; }
@@ -715,7 +724,8 @@ async function visitor() {
   // The bucket itself, not this machine's copy of it (storage_mirror.mjs): a
   // first visit's parts come from there, and are part of what is timed.
   const context = await chromium.launchPersistentContext(dir, { args: SOFTWARE, ...WINDOW, realStore: true });
-  if (!stranger) await context.addInitScript(() => { window.brickworksCheck = "quiet"; });
+  if (!stranger && !member) await context.addInitScript(() => { window.brickworksCheck = "quiet"; });
+  if (member) console.log("  (a returning member: signed in, the studio as a person's own start, timed to Welcome back)");
   if (stranger) console.log("  (a stranger: not signed in, the studio as a person's own start)");
   else if (canSignIn()) await signInContext(context).catch((e) => console.log(`  (could not sign in: ${e.message})`));
   else console.log("  (not signed in: no Supabase keys in the environment, so the app shows its sign-in screen)");
