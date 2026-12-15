@@ -139,10 +139,12 @@
 					<div data-steps="linux">
 						<p>En tu gestor de archivos, abre las <b>Propiedades</b> del AppImage y permite que se ejecute como programa. Luego haz doble clic en él. O en una terminal:</p>
 						<div class="copy-row"><code class="cmd" data-cmd="linux-appimage">chmod +x Brickworks-*.AppImage &amp;&amp; ./Brickworks-*.AppImage</code><button type="button" class="cta ghost small" data-copy>Copiar</button></div>
+						<p>En su primer inicio ofrece, en la campana, añadirse al menú de tus apps, para que tus modelos y los enlaces brickworks se abran en ella.</p>
 						<p data-has="deb">En Debian o Ubuntu, el paquete <a id="linux-deb" href="#">.deb</a> pone Brickworks en tu menú y abre los modelos en él. Desinstálalo con <code>sudo apt remove brickworks</code>.</p>
 						<div class="copy-row" data-has="deb"><code class="cmd" data-cmd="linux-deb">cd ~/Downloads &amp;&amp; sudo apt install ./Brickworks-*-linux-amd64.deb</code><button type="button" class="cta ghost small" data-copy>Copiar</button></div>
 						<p data-has="tar.xz">¿No arranca? Puede que a tu sistema le falte FUSE. Descarga en su lugar el <a id="linux-tar" href="#">.tar.xz</a> y ejecútalo desde donde se descomprima:</p>
 						<div class="copy-row" data-has="tar.xz"><code class="cmd" data-cmd="linux-tar">tar -xf Brickworks-*.tar.xz &amp;&amp; ./Brickworks-*/brickworks.x86_64</code><button type="button" class="cta ghost small" data-copy>Copiar</button></div>
+						<p data-has="tar.xz">Para ponerla en el menú de tus apps, ejecuta <code>./brickworks.x86_64 --headless --install-desktop</code> en su carpeta.</p>
 						<p>Para desinstalarla, borra el AppImage o la carpeta. Tus modelos y ajustes se quedan.</p>
 						<p class="note" data-need="linux"></p>
 					</div>

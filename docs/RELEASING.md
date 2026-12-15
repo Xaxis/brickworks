@@ -255,12 +255,15 @@ tools/release/runner_check.sh 0.2.0 LAID OUT
 #    Mac/Win signed"; coming soon for all three from 2026-11-07):
 #    --systems=linux takes the macOS and Windows files off the draft
 #    real_systems.sh made, gives it a SHA256SUMS, a latest.json and notes
-#    of Linux's alone, and publishes it as NOT GitHub's latest. Every 0.19.0
+#    of Linux's alone, and publishes it as GitHub's latest. Every 0.19.0
 #    copy, on any system, reads the latest release's latest.json and offers
-#    whatever newer version it names, so a Mac's would say 0.2.0 is out and
-#    then fail ("The release has no dmg for this system"); kept off the
-#    latest, it is offered to no installed copy, and a Linux person gets it
-#    from the download page. The page offers a system a file only when
+#    whatever newer version its top names, so a Mac's would say 0.2.0 is out
+#    and then fail ("The release has no dmg for this system"): the
+#    latest.json keeps the feed's top as it was (read from GitHub's latest
+#    release, refused unless the app believes it) and gives Linux an entry
+#    of its own, which copies of 0.20.0 and later read (docs/UPDATES.md, A
+#    release for some systems). A 0.19.0 Linux copy is not told; a Linux
+#    person gets it from the download page. The page offers a system a file only when
 #    web/releases.json's "offered" names it, which publish writes: the
 #    systems of the release it publishes. Every other page's words for the
 #    desktop app (home, Plans, Compare, the FAQ, the 404, the docs, in each

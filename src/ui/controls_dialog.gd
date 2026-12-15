@@ -1212,6 +1212,10 @@ func _updates_page(page: VBoxContainer) -> void:
 			"When Brickworks crashes, the next start sends the error and the app's last lines to the "
 			+ "people who make it: never a model, a name or what you typed, and your home folder and "
 			+ "user name are taken out first.", bool(ShellPrefs.value("crash_reports")))
+		# Said under it too, not only in its tooltip: desktopwalk found the
+		# switch with no line saying what it sends (12-15), and the bell's
+		# line after a crash points here.
+		_help(page, crash_reports.tooltip_text)
 		crash_reports.toggled.connect(func(on: bool) -> void:
 			ShellPrefs.put("crash_reports", on)
 			changed.emit())

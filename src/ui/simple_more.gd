@@ -611,7 +611,8 @@ func _relist(ordered_late: bool = false) -> void:
 		for part: String in parts_of(kind):
 			if not listed_once.has(part):
 				listed.append(part)
-		said = atr("Tap one to swap it in") if ordered() else atr("Finding every part…")
+		said = (atr("Tap one to swap it in") if SimpleLayer.fingers() else atr("Click one to swap it in")) \
+			if ordered() else atr("Finding every part…")
 	elif asked.is_empty():
 		listed = Array(parts_of(kind))
 		said = atr("%d parts, the most used first") % listed.size() if ordered() \
@@ -646,7 +647,8 @@ func _relist(ordered_late: bool = false) -> void:
 		said = atr("%d found") % listed.size() if not listed.is_empty() \
 			else atr("Nothing found: try a size such as 2x4, or a part's number")
 		if not like.is_empty() and not listed.is_empty():
-			said = atr("%d found: tap one to swap it in") % listed.size()
+			said = (atr("%d found: tap one to swap it in") if SimpleLayer.fingers()
+				else atr("%d found: click one to swap it in")) % listed.size()
 	_line.text = said
 	if not shown.is_empty():
 		var once: Dictionary = {}

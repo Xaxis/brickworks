@@ -633,8 +633,13 @@ def readme(platform: str, version: str, date: str, signed: dict[str, bool]) -> s
     if platform == "linux":
         lines += ["To start it:", "",
                   "  ./brickworks.x86_64", "",
-                  "Or, from the AppImage: chmod +x the file and run it. AppImages mount",
-                  "themselves with FUSE; without it, run it with --appimage-extract-and-run.",
+                  "To put it in your apps menu, opening .ldr, .mpd and .io files and",
+                  "brickworks:// links, from where you unpacked it:", "",
+                  "  ./brickworks.x86_64 --headless --install-desktop", "",
+                  "(--remove-desktop takes it out again). Or, from the AppImage: chmod +x",
+                  "the file and run it; at its first start it offers to add itself to the",
+                  "menu, and --install-desktop does the same. AppImages mount themselves",
+                  "with FUSE; without it, run it with --appimage-extract-and-run.",
                   "From the .deb, it is in your menu, and brickworks in a terminal;",
                   "sudo apt remove brickworks uninstalls it.", ""]
         where = "~/.local/share/godot/app_userdata/Brickworks/"
@@ -947,9 +952,13 @@ def build_linux(version: str, stamp: dict[str, str], out: Path, epoch: int) -> N
     folder = work / folder_name
     export("Linux", folder / "brickworks.x86_64")
     (folder / "brickworks.x86_64").chmod(0o755)
-    shutil.copy2(PACKAGE_ART / "icons" / "512.png", folder / "brickworks.png")
-    # For whoever installs the folder by hand: the icon beside it by name.
-    (folder / "brickworks.desktop").write_text(desktop_entry("brickworks"))
+    # The menu entry, its icons and the MIME types, which
+    # `./brickworks.x86_64 --install-desktop` copies into the person's
+    # ~/.local/share with Exec naming the program where it was unpacked
+    # (src/boot/desktop_entry.gd). A bare brickworks.desktop with
+    # Exec=brickworks named a program on no PATH and could not launch
+    # (desktopwalk, 12-15).
+    desktop_files(folder / "share", "brickworks", version)
     extras(folder, "linux", version, stamp["date"], {})
     tarball = out / (folder_name + ".tar.xz")
     write_tar_xz(folder, tarball, epoch)
@@ -2846,6 +2855,61 @@ def opens_models(package: Path, base: list[str], env: dict[str, str],
         said += double_click_windows(package, twice)
     elif name.endswith(".AppImage"):
         said += appimage_integration(base[0], root)
+    if name.endswith(".AppImage") or name.endswith(".tar.xz"):
+        said += menu_linux(base, env, root, twice[0])
+    return said
+
+
+def menu_linux(base: list[str], env: dict[str, str], root: Path,
+               model: Path) -> list[tuple[str, bool | None, str]]:
+    """An AppImage or unpacked .tar.xz added to the person's menu by itself
+    (--install-desktop, src/boot/desktop_entry.gd; the first start's bell
+    offers the same), in the clean home: an entry whose Exec is the program
+    where it is, the links and the model types its own, a model opened from
+    the entry as a desktop launches it, and --remove-desktop taking it all
+    out again. 0.20.0's AppImage registered nothing and the .tar.xz's
+    brickworks.desktop named a program on no PATH (desktopwalk, 12-15)."""
+    said: list[tuple[str, bool | None, str]] = []
+    share = Path(env["HOME"]) / ".local" / "share"
+    entry = share / "applications" / (APP_ID + ".desktop")
+    code, output = run_app(base + ["--headless", "--install-desktop"], env, 180)
+    text = entry.read_text() if entry.exists() else ""
+    exec_line = next((line for line in text.splitlines() if line.startswith("Exec=")), "")
+    program = os.path.realpath(base[0])
+    said.append(("--install-desktop adds it to the menu, starting %s: %s" % (
+        program.rsplit("/", 1)[-1], exec_line or "no entry"),
+        code == 0 and exec_line == 'Exec="%s" %%u' % program, output))
+    if entry.exists() and shutil.which("desktop-file-validate"):
+        checked = subprocess.run(["desktop-file-validate", str(entry)], capture_output=True, text=True)
+        said.append(("...and the entry is valid", checked.returncode == 0 and not checked.stdout.strip(),
+                     checked.stdout + checked.stderr))
+    icon = share / "icons" / "hicolor" / "256x256" / "apps" / (APP_ID + ".png")
+    said.append(("...with its icon and model types", icon.exists()
+                 and (share / "mime" / "packages" / (APP_ID + ".xml")).exists(), ""))
+    if shutil.which("xdg-mime"):
+        for kind in (LINK_TYPE, "application/x-ldraw"):
+            handler = subprocess.run(["xdg-mime", "query", "default", kind], env=env,
+                                     capture_output=True, text=True).stdout.strip()
+            said.append(("...%s opens in %s" % (kind, handler or "nothing"), handler == APP_ID + ".desktop", ""))
+    if shutil.which("gio") and entry.exists():
+        # Launched from the entry as a desktop does, a model given.
+        data = Path(env["HOME"]) / ".local" / "share" / "godot" / "app_userdata" / "Brickworks"
+        script = root / "from_menu.sh"
+        script.write_text('set -u\ngio launch "$1" "$2" || exit 3\nname=$(basename "$2")\n'
+                          'for _ in $(seq 1 300); do\n'
+                          '  grep -qsF "$name: " "%s"/logs/*.log && break\n  sleep 1\ndone\n'
+                          'for held in "%s"/sessions/*/held/pid; do\n'
+                          '  kill "$(cat "$held" 2>/dev/null)" 2>/dev/null\ndone\nsleep 2\n' % (data, data))
+        desk = dict(env)
+        _, output = run_app(windowed(["bash", str(script), str(entry), str(model)], desk), desk, 600)
+        logs = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
+        parts = opened_line(logs, model)
+        said.append(("...and started from it, opens %s: %d parts" % (model.name, parts), parts > 0,
+                     output + logs[-1500:]))
+        end_windows(data)
+    code, output = run_app(base + ["--headless", "--remove-desktop"], env, 180)
+    said.append(("--remove-desktop takes it out of the menu again", code == 0 and not entry.exists()
+                 and not icon.exists(), output))
     return said
 
 
@@ -3603,10 +3667,11 @@ def release_notes(version: str, files: list[dict[str, Any]], tag: str) -> str:
 
 def manifest_entry(version: str, tag: str, files: list[dict[str, Any]], date: str,
                    urls: dict[str, str], in_feed: bool = True) -> dict[str, Any]:
-    """The download page's entry for a release. [in_feed]: GitHub's latest,
-    so every copy installed is told of it; a release for some systems is not
-    (publish), and the page says an earlier copy is replaced by downloading
-    over it."""
+    """The download page's entry for a release. [in_feed]: every copy
+    installed is told of it; a release for some systems is told only to
+    copies that read the feed's entry for their system (0.20.0 and later,
+    partial_manifest), so the page says an earlier copy is replaced by
+    downloading over it."""
     _, body = section(version)
     summary = body.split("\n\n", 1)[0].replace("\n", " ").strip()
     entries = []
@@ -3799,17 +3864,66 @@ def check_update_manifest(envelope: dict[str, Any],
     return problems
 
 
+def partial_manifest(carried: dict[str, Any], own: dict[str, Any],
+                     systems: tuple[str, ...]) -> dict[str, Any]:
+    """latest.json for a release of some [systems] alone: the version, files
+    and notes every system reads stay [carried]'s, the feed's until now (the
+    last release every system has: a copy of 0.19.0 knows nothing else, and
+    a Mac's must never be offered a release with no Mac build), and each of
+    [systems] reads its own entry (Updates.for_system): [own]'s version, notes
+    and that system's files. An entry the feed already had for another
+    system stays, so a Linux 0.20.1 after a macOS-only 0.20.0 leaves the
+    Macs on 0.20.0. Before this a release of some systems wrote no entry
+    and was never the latest, so a Linux-only 0.20.1 reached no 0.20.0 copy
+    (desktopwalk, 12-15)."""
+    manifest = {key: value for key, value in carried.items() if key != "systems"}
+    entries = {os_: entry for os_, entry in dict(carried.get("systems") or {}).items() if os_ not in systems}
+    for os_ in systems:
+        entry = {key: own[key] for key in ("version", "date", "tag", "page", "notes")}
+        entry["files"] = [f for f in own["files"] if f["os"] == os_]
+        entries[os_] = entry
+    manifest["systems"] = {os_: entries[os_] for os_ in SYSTEMS if os_ in entries}
+    return manifest
+
+
+def feed_now() -> dict[str, Any]:
+    """The manifest every installed copy reads today, held as the app holds
+    it: GitHub's latest release's latest.json."""
+    done = subprocess.run(["gh", "release", "download", "--repo", REPO, "--pattern", "latest.json",
+                           "--output", "-"], env=gh_env(), capture_output=True, text=True)
+    if done.returncode != 0:
+        raise Failed("could not read the feed, GitHub's latest release's latest.json: %s"
+                     % done.stderr.strip()[-300:])
+    envelope = json.loads(done.stdout)
+    problems = check_update_manifest(envelope)
+    if problems:
+        raise Failed("the feed's latest.json would be refused by the app: " + "; ".join(problems))
+    return json.loads(envelope["signed"])
+
+
 def signed_latest(version: str, tag: str, files: list[dict[str, Any]],
-                  date: str, systems: tuple[str, ...] = tuple(UPDATE_KINDS)) -> dict[str, Any]:
+                  date: str, systems: tuple[str, ...] = tuple(UPDATE_KINDS),
+                  carried: dict[str, Any] | None = None) -> dict[str, Any]:
     """The updater's manifest, signed: each package at the address it has
     once the release is published, which is the only time any copy of the
     app reads it (releases/latest/download/ names no draft). [systems]: the
-    systems the release is for, each of whose kinds it must list."""
+    systems the release is for, each of whose kinds it must list. [carried]:
+    for a release of some systems, the feed until now, whose version every
+    other system keeps reading (partial_manifest)."""
     pinned = {f["name"]: "https://github.com/%s/releases/download/%s/%s" % (REPO, tag, f["name"])
               for f in files}
-    latest = sign_update_manifest(update_manifest(version, tag, files, date, pinned))
+    own = update_manifest(version, tag, files, date, pinned)
+    latest = sign_update_manifest(own if carried is None else partial_manifest(carried, own, systems))
     problems = check_update_manifest(latest)
-    missing = missing_update_kinds(json.loads(latest["signed"]), systems)
+    read = json.loads(latest["signed"])
+    if carried is None:
+        missing = missing_update_kinds(read, systems)
+    else:
+        # Every system's copies still read the carried files; these
+        # systems' read their own entry.
+        missing = missing_update_kinds(read, tuple(os_ for os_ in UPDATE_KINDS if os_ not in systems))
+        for os_ in systems:
+            missing += missing_update_kinds(dict(read.get("systems", {})).get(os_, {}), (os_,))
     if missing:
         problems.append("it has no %s, so copies installed from one could not update"
                         % ", ".join(missing))
@@ -3947,13 +4061,17 @@ def publish(draft: bool, tag: str, target: str, manifest: bool,
             systems: tuple[str, ...] = SYSTEMS) -> int:
     """Upload, check and publish a release. [systems]: only these systems'
     packages (the owner, 12-13: Linux now, macOS and Windows once signed).
-    Such a release has a SHA256SUMS and a latest.json of its own, naming only
-    its packages; a draft made of every system (real_systems.sh's, checked on
-    real machines) is trimmed to them; and it is never GitHub's latest. Every
-    copy of 0.19.0 reads the latest release's latest.json, one feed for all
-    systems, and offers whatever newer version it names: a Mac's would say
-    0.20.0 is out and then fail, "The release has no dmg for this system". So
-    the latest stays the last release of every system until the next one."""
+    Such a release has a SHA256SUMS of its own, naming only its packages; a
+    draft made of every system (real_systems.sh's, checked on real machines)
+    is trimmed to them. Every installed copy reads the latest release's
+    latest.json, one feed for all systems, and a copy of 0.19.0 offers
+    whatever newer version its top names: a Mac's would say 0.20.0 is out and
+    then fail, "The release has no dmg for this system". So a release of some
+    systems keeps the feed's top as it was (the last release every system
+    has) and gives each of its systems an entry of its own, which 0.20.0 and
+    later read (partial_manifest, Updates.for_system): it is GitHub's latest
+    like any other, and a Linux-only 0.20.1 reaches every 0.20.0 Linux copy
+    while no Mac hears of it."""
     problems = check_version()
     if problems:
         raise Failed("the version does not agree with itself:\n  " + "\n  ".join(problems))
@@ -3999,7 +4117,7 @@ def publish(draft: bool, tag: str, target: str, manifest: bool,
     # Signed afresh for a new draft, and for one trimmed to some systems.
     fresh = existing is None or (partial and existing["isDraft"])
     if fresh:
-        latest = signed_latest(version, tag, chosen, date, systems)
+        latest = signed_latest(version, tag, chosen, date, systems, feed_now() if partial else None)
         latest_json.write_text(json.dumps(latest, indent=1) + "\n")
         say("  latest.json for %s, signed by %d keys the app carries"
             % (", ".join(systems), len(latest["signatures"])))
@@ -4010,8 +4128,10 @@ def publish(draft: bool, tag: str, target: str, manifest: bool,
                      "delete it (gh release delete %s --yes) and publish --draft again" % (tag, tag))
     if latest_json.exists() and (fresh or "latest.json" in held_names):
         files.append(latest_json)
-    # The release the 0.19.0 updater reads on every system (publish's doc).
-    marked = ["--latest"] if not partial else ["--latest=false"]
+    # The release every installed copy reads the feed of (publish's doc): a
+    # release of some systems too, whose latest.json keeps the feed's version
+    # for the others (partial_manifest).
+    marked = ["--latest"]
     notes = release_notes(version, chosen, tag)
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
         handle.write(notes)
