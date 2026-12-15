@@ -23805,6 +23805,12 @@ msgstr "Nada todavía. Comparte un modelo y sus visitas y remezclas llegarán aq
 msgid "Shared from this browser"
 msgstr "Compartido desde este navegador"
 
+msgid "Shared from this computer"
+msgstr "Compartido desde este ordenador"
+
+msgid "Makes a link anyone with it can open, from this computer, with no account. It is listed nowhere."
+msgstr "Crea desde este ordenador, sin cuenta, un enlace que puede abrir cualquiera que lo tenga. No aparece en ninguna lista."
+
 msgid "You made your version of it"
 msgstr "Hiciste tu versión de él"
 

@@ -10,13 +10,19 @@
                                              own heavy job (tools/release/desktop.sh does)
     tools/release.py inspect [DIR]           what is in each package: versions, architectures,
                                              signatures, contents. Reads the packages, not notes
-    tools/release.py readback [DIR] [--developer-id]   the macOS packages judged from that
-                                             read-back: slices, signature form, bundle, image
-    tools/release.py smoke FILE [--window]   unpack it as a person would and run it in a clean home;
-                                             --window draws the car and traces it at Best; a
-                                             setup.exe on Linux installs and runs under Wine
-    tools/release.py best-reference          the editor's Best of the car, which smoke holds a
+    tools/release.py readback [DIR] [--developer-id] [--system=macos|windows]
+                                             the macOS packages judged from that read-back:
+                                             slices, signature form, bundle, image; or the
+                                             Windows installer's own script and files, decoded
+                                             here (nothing Windows' runs on this machine)
+    tools/release.py smoke FILE [--window] [--best-reference=PNG]
+                                             unpack it as a person would and run it in a clean home;
+                                             --window draws the car and traces it at Best, held to
+                                             PNG (default tools/release/best_car.png)
+    tools/release.py best-reference [--out=PNG]   the editor's Best of the car, which smoke holds a
                                              package's to (tools/release/best_car.png)
+    tools/release.py previous [--kind=AppImage]   the newest published release's package, fetched
+                                             once and checked against web/releases.json
     tools/release.py publish --draft         upload the packages to a draft release on
                                              Xaxis/brickworks-releases and check GitHub's
                                              SHA-256 of each against dist/
@@ -58,6 +64,8 @@ import concurrent.futures
 import datetime as dt
 import hashlib
 import json
+import lzma
+import mmap
 import os
 import plistlib
 import re
@@ -165,14 +173,6 @@ TOOLS = {
     "nsis-common": {
         "url": "http://archive.ubuntu.com/ubuntu/pool/universe/n/nsis/nsis-common_3.09-4ubuntu1_all.deb",
         "sha256": "49471b9debdee4751ebb4caf6b705cc4c678eebfaecefbe56362258893f85859",
-    },
-    # The Windows installer run on Linux (smoke_under_wine): a portable Wine,
-    # wow64, so the host needs no 32-bit libraries. Kron4ek's build, which
-    # desktopship installed, ran and uninstalled 0.19.0 and 0.19.99 under
-    # (2026-12-06). Unpacked once (wine()).
-    "wine": {
-        "url": "https://github.com/Kron4ek/Wine-Builds/releases/download/11.23/wine-11.23-amd64-wow64.tar.xz",
-        "sha256": "9f5cda8a0f5f8ca0e08337fd133952ae49f0eddf9f63a6879ccec47cdfcc294d",
     },
 }
 
@@ -692,23 +692,50 @@ def write_tar_xz(source: Path, target: Path, epoch: int) -> None:
                     source.name], check=True, env=env)
 
 
-def fetch(tool: str) -> Path:
-    """A pinned tool, downloaded once and checked every time."""
-    pin = TOOLS[tool]
-    name = pin["url"].rsplit("/", 1)[1]
-    path = CACHE / ("%s-%s" % (pin["sha256"][:16], name))
+def fetch_pinned(url: str, sha256: str) -> Path:
+    """A file downloaded once into CACHE and checked against [sha256] every time."""
+    name = url.rsplit("/", 1)[1]
+    path = CACHE / ("%s-%s" % (sha256[:16], name))
     if not path.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
         say("  fetching %s" % name)
-        request = urllib.request.Request(pin["url"], headers={"User-Agent": "brickworks-release"})
+        request = urllib.request.Request(url, headers={"User-Agent": "brickworks-release"})
         partial = path.with_suffix(".part")
         with urllib.request.urlopen(request, timeout=120) as response, partial.open("wb") as out:
             shutil.copyfileobj(response, out)
         partial.rename(path)
-    if sha256_of(path) != pin["sha256"]:
+    if sha256_of(path) != sha256:
         path.unlink()
         raise Failed("%s did not match its pinned SHA-256; removed it" % name)
     path.chmod(0o755)
+    return path
+
+
+def previous(kind: str) -> Path:
+    """The newest published release's package of [kind] (web/releases.json),
+    the copy installed apps run today: fetched once, its SHA-256 the
+    manifest's. The update chain's old copy (desktop.sh)."""
+    release = json.loads(MANIFEST.read_text())["releases"][0]
+    found = next((f for f in release["files"] if f.get("kind") == kind), None)
+    if found is None:
+        raise Failed("%s has no %s in %s" % (release["version"], kind, MANIFEST.relative_to(ROOT)))
+    pinned = fetch_pinned(found["url"], found["sha256"])
+    # Under its own name, a hard link and not a copy: update_check reads the
+    # version from the file's name, through any symbolic link, and the cache's
+    # name leads with the digest (desktopback's first run: "no version in
+    # 597e09229c672c5d-Brickworks-0.19.0-linux-x86_64.AppImage").
+    named = CACHE / "releases" / found["name"]
+    named.parent.mkdir(parents=True, exist_ok=True)
+    if not named.exists() or not named.samefile(pinned):
+        named.unlink(missing_ok=True)
+        os.link(pinned, named)
+    return named
+
+
+def fetch(tool: str) -> Path:
+    """A pinned tool, downloaded once and checked every time."""
+    pin = TOOLS[tool]
+    path = fetch_pinned(pin["url"], pin["sha256"])
     if tool == "rcodesign":
         unpacked = CACHE / ("%s-rcodesign" % pin["sha256"][:16])
         if not unpacked.exists():
@@ -821,22 +848,6 @@ def zig() -> Path:
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)
         with tarfile.open(fetch("zig")) as archive:
-            archive.extractall(work, filter="data")
-        shutil.rmtree(home, ignore_errors=True)
-        next(work.iterdir()).rename(home)
-        shutil.rmtree(work)
-    return program
-
-
-def wine() -> Path:
-    """wine, unpacked once; wineserver beside it."""
-    home = tool_home(("wine",))
-    program = home / "bin" / "wine"
-    if not program.exists():
-        work = home.with_name(home.name + ".partial")
-        shutil.rmtree(work, ignore_errors=True)
-        work.mkdir(parents=True)
-        with tarfile.open(fetch("wine")) as archive:
             archive.extractall(work, filter="data")
         shutil.rmtree(home, ignore_errors=True)
         next(work.iterdir()).rename(home)
@@ -2104,6 +2115,243 @@ def inspect_installer(path: Path) -> dict[str, Any]:
     return {"exes": {path.name: setup}, "nsis": b"NullsoftInst" in data}
 
 
+# The Windows installer read back without running it. Nothing of Windows'
+# runs on this machine (the owner, 12-10: no Wine and no other vendor's
+# program), and NSIS's own format holds everything the installer will do.
+# brickworks.nsi is Unicode with SetCompressor /SOLID lzma, so its first
+# header is followed by one raw LZMA stream: the script (NSIS's header:
+# entries, strings), then each file as its length and its bytes, at the
+# offset its extract entry names. A real Windows runs it in release.yml.
+NSIS_FIRST = b"\xef\xbe\xad\xdeNullsoftInst"
+# NSIS 3.09's opcodes (fileform.h) for what the read-back follows: SetOutPath,
+# File, CreateShortCut, WriteReg*, WriteUninstaller.
+NSIS_OUTPATH, NSIS_FILE, NSIS_SHORTCUT, NSIS_WRITEREG, NSIS_UNINSTALLER = 11, 20, 45, 51, 62
+# The codes inside a Unicode header's strings, each followed by one word.
+NSIS_LANG, NSIS_SHELL, NSIS_VAR, NSIS_SKIP = 1, 2, 3, 4
+NSIS_FOLDERS = {0x02: "$SMPROGRAMS", 0x10: "$DESKTOP", 0x1C: "$LOCALAPPDATA"}
+NSIS_VARS = {20: "$CMDLINE", 21: "$INSTDIR", 22: "$OUTDIR", 23: "$EXEDIR", 25: "$TEMP",
+             26: "$PLUGINSDIR"}
+# install_directory_ptr's place in the header: the flags, 8 blocks, and 53
+# numbers before it (fileform.h's header, NSIS 3).
+NSIS_INSTALL_DIR_AT = 280
+NSIS_HKCU = -0x7FFFFFFF
+NSIS_APPS = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Brickworks"
+
+
+def nsis_text(header: bytes, at: int) -> str:
+    """One string of a Unicode NSIS header, its variables and folders named."""
+    out = []
+    while True:
+        char = struct.unpack_from("<H", header, at)[0]
+        at += 2
+        if char == 0:
+            return "".join(out)
+        if char not in (NSIS_LANG, NSIS_SHELL, NSIS_VAR, NSIS_SKIP):
+            out.append(chr(char))
+            continue
+        word = struct.unpack_from("<H", header, at)[0]
+        at += 2
+        number = (word & 0x7F) | ((word >> 8) & 0x7F) << 7
+        if char == NSIS_SKIP:
+            out.append(chr(word))
+        elif char == NSIS_VAR:
+            out.append(NSIS_VARS.get(number, "$%d" % number if number < 10 else "$R%d" % (number - 10)
+                                     if number < 20 else "$var%d" % number))
+        elif char == NSIS_SHELL:
+            out.append(NSIS_FOLDERS.get(word & 0xFF, "$folder%d" % (word & 0xFF)))
+        else:
+            out.append("$(lang%d)" % number)
+
+
+class NsisStream:
+    """An installer's LZMA stream, read forward once, a few megabytes at a time."""
+
+    def __init__(self, data: Any, at: int) -> None:
+        props = data[at]
+        if props >= 9 * 5 * 5:
+            raise Failed("not one LZMA stream (brickworks.nsi: SetCompressor /SOLID lzma)")
+        self.decoder = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=[{
+            "id": lzma.FILTER_LZMA1, "dict_size": struct.unpack_from("<I", data, at + 1)[0],
+            "lc": props % 9, "lp": props // 9 % 5, "pb": props // 45}])
+        self.data, self.at, self.left = data, at + 5, memoryview(b"")
+        self.read = 0
+
+    def take(self, size: int, into: Any = None) -> bytes:
+        """The next [size] bytes, or with [into] (a hash) fed to it and not kept."""
+        kept = []
+        while size > 0:
+            if not self.left:
+                if self.decoder.eof:
+                    raise Failed("the installer's stream ends %d bytes early" % size)
+                chunk = b""
+                if self.decoder.needs_input:
+                    chunk = self.data[self.at:self.at + (1 << 22)]
+                    self.at += len(chunk)
+                    if not chunk:
+                        raise Failed("the installer's stream ends %d bytes early" % size)
+                self.left = memoryview(self.decoder.decompress(chunk, max_length=1 << 23))
+                continue
+            piece, self.left = self.left[:size], self.left[size:]
+            size -= len(piece)
+            self.read += len(piece)
+            if into is None:
+                kept.append(bytes(piece))
+            else:
+                into.update(piece)
+        return b"".join(kept)
+
+
+def read_installer(path: Path, keep: str = "Brickworks.exe") -> dict[str, Any]:
+    """What a Brickworks setup.exe will do, from its own bytes: where it
+    installs, every registry value it writes, its shortcuts and uninstaller,
+    and each file it puts under $INSTDIR with its SHA-256 (the [keep] file's
+    PE facts too). Decoding the whole stream takes about a minute."""
+    with path.open("rb") as handle, mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        found = data.find(NSIS_FIRST)
+        if found < 4:
+            raise Failed("%s is not an NSIS installer" % path.name)
+        stream = NsisStream(data, found - 4 + 28)
+        header = stream.take(struct.unpack("<I", stream.take(4))[0])
+        blocks = [struct.unpack_from("<II", header, 4 + 8 * i) for i in range(8)]
+        entries_at, entries = blocks[2]
+        strings_at = blocks[3][0]
+
+        def text(pointer: int) -> str:
+            # A negative pointer names a LangString, one per language.
+            return nsis_text(header, strings_at + 2 * pointer) if pointer >= 0 \
+                else "$(lang%d)" % (-pointer - 1)
+
+        facts: dict[str, Any] = {
+            "install_dir": text(struct.unpack_from("<i", header, NSIS_INSTALL_DIR_AT)[0]),
+            "registry": [], "shortcuts": [], "uninstaller": "", "files": {}}
+        out_path = ""
+        offsets: dict[int, str] = {}
+        for index in range(entries):
+            which, *parm = struct.unpack_from("<7i", header, entries_at + 28 * index)
+            if which == NSIS_OUTPATH and parm[1]:
+                out_path = text(parm[0])
+            elif which == NSIS_FILE:
+                name = text(parm[1])
+                full = name if name.startswith("$") else out_path + "\\" + name
+                if full.startswith("$INSTDIR\\"):
+                    offsets[parm[2]] = full[len("$INSTDIR\\"):]
+            elif which == NSIS_WRITEREG:
+                # parm[4] is the value's kind: 3 is binary, its data elsewhere.
+                facts["registry"].append({
+                    "root": "HKCU" if parm[0] == NSIS_HKCU else hex(parm[0] & 0xFFFFFFFF),
+                    "key": text(parm[1]), "name": text(parm[2]),
+                    "value": text(parm[3]) if parm[4] != 3 else ""})
+            elif which == NSIS_SHORTCUT:
+                facts["shortcuts"].append([text(parm[0]), text(parm[1])])
+            elif which == NSIS_UNINSTALLER:
+                facts["uninstaller"] = text(parm[0])
+        # The files, in the stream's order: each offset counts from the end
+        # of the script.
+        start = stream.read
+        for offset in sorted(offsets):
+            ahead = start + offset - stream.read
+            if ahead < 0:
+                raise Failed("%s: two files overlap in the installer" % offsets[offset])
+            while ahead > 0:
+                ahead -= len(stream.take(min(ahead, 1 << 23)))
+            size = struct.unpack("<I", stream.take(4))[0] & 0x7FFFFFFF
+            digest = hashlib.sha256()
+            name = offsets[offset]
+            if name == keep:
+                blob = stream.take(size)
+                digest.update(blob)
+                facts["exe"] = pe_facts(blob)
+            else:
+                stream.take(size, digest)
+            facts["files"][name] = {"size": size, "sha256": digest.hexdigest()}
+    return facts
+
+
+def zip_digests(path: Path) -> dict[str, str]:
+    """Each file of a zip with one top folder, as a Windows path below it, and its SHA-256."""
+    digests = {}
+    with zipfile.ZipFile(path) as archive:
+        for info in archive.infolist():
+            if info.is_dir() or "/" not in info.filename:
+                continue
+            digest = hashlib.sha256()
+            with archive.open(info) as member:
+                for chunk in iter(lambda: member.read(1 << 22), b""):
+                    digest.update(chunk)
+            digests[info.filename.split("/", 1)[1].replace("/", "\\")] = digest.hexdigest()
+    return digests
+
+
+def windows_readback(out: Path, version: str, signed: bool = False) -> list[tuple[str, bool]]:
+    """The Windows packages judged without Windows: the installer's own
+    script and files (read_installer) against what brickworks.nsi must do
+    and against the zip built from the same folder."""
+    name = "Brickworks-%s-windows-x86_64" % version
+    setup, package = out / (name + "-setup.exe"), out / (name + ".zip")
+    if not setup.exists() or not package.exists():
+        return [("the installer and the zip: %s" % ", ".join(
+            p.name for p in (setup, package) if p.exists()) or "neither", False)]
+    started = time.time()
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        # lzma and zlib let go of the GIL: the two decode side by side.
+        zipped = pool.submit(zip_digests, package)
+        facts = read_installer(setup)
+        zipped_files = zipped.result()
+    with setup.open("rb") as handle, mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        own = pe_facts(data)
+    return judge_installer(setup.name, facts, own, zipped_files, version, signed,
+                           time.time() - started)
+
+
+def judge_installer(name: str, facts: dict[str, Any], own: dict[str, Any],
+                    zipped_files: dict[str, str], version: str, signed: bool,
+                    took: float) -> list[tuple[str, bool]]:
+    """read_installer's facts held to what brickworks.nsi must do: [own] is
+    the setup.exe's PE facts, [zipped_files] the zip's digests."""
+    values = {(entry["key"], entry["name"]): entry["value"] for entry in facts["registry"]}
+    roots = sorted({entry["root"] for entry in facts["registry"]})
+    command = '"$INSTDIR\\Brickworks.exe" "%1"'
+    exts = [kind["ext"] for kind in MODEL_TYPES]
+    opens = [ext for ext in exts
+             if values.get(("Software\\Classes\\Brickworks.%s\\shell\\open\\command" % ext, ""))
+             == command and ("Software\\Classes\\.%s\\OpenWithProgids" % ext,
+                             "Brickworks.%s" % ext) in values]
+    exe = facts.get("exe", {})
+    files = facts["files"]
+    differ = sorted(n for n in set(files) | set(zipped_files)
+                    if files.get(n, {}).get("sha256") != zipped_files.get(n))
+    return [
+        ("%s: NSIS, version %s, %s, read back in %.0f s without running it" % (
+            name, own["version"], "signed" if own["signed"] else "unsigned", took),
+         own["version"] == version and own["signed"] == signed),
+        ("installs for this person, no administrator: into %s, writing only %s" % (
+            facts["install_dir"], ", ".join(roots)),
+         facts["install_dir"] == "$LOCALAPPDATA\\Programs\\Brickworks" and roots == ["HKCU"]),
+        ("Settings > Apps lists %s %s, uninstalled by %s" % (
+            values.get((NSIS_APPS, "DisplayName"), "nothing"),
+            values.get((NSIS_APPS, "DisplayVersion"), ""), facts["uninstaller"] or "nothing"),
+         values.get((NSIS_APPS, "DisplayName")) == "Brickworks"
+         and values.get((NSIS_APPS, "DisplayVersion")) == version
+         and facts["uninstaller"] == "$INSTDIR\\Uninstall Brickworks.exe"
+         and values.get((NSIS_APPS, "QuietUninstallString"))
+         == '"$INSTDIR\\Uninstall Brickworks.exe" /S'),
+        ("opens %s with Brickworks.exe" % (", ".join("." + e for e in opens) or "nothing"),
+         opens == exts),
+        ("a Start menu entry: %s" % ("; ".join(" -> ".join(s) for s in facts["shortcuts"])
+                                      or "none"),
+         ["$SMPROGRAMS\\Brickworks.lnk", "$INSTDIR\\Brickworks.exe"] in facts["shortcuts"]),
+        ("Brickworks.exe in it: %s, a %s program, version %s, %s" % (
+            exe.get("machine"), exe.get("subsystem"), exe.get("version"),
+            "signed" if exe.get("signed") else "unsigned"),
+         exe.get("machine") == "x86_64" and exe.get("subsystem") == "window"
+         and exe.get("version") == "%s.0" % version and exe.get("signed") == signed),
+        ("it puts the zip's %d files in place byte for byte (%s)%s" % (
+            len(zipped_files), human(sum(f["size"] for f in files.values())),
+            ": %s differ" % ", ".join(differ) if differ else ""),
+         not differ and bool(zipped_files)),
+    ]
+
+
 def say_launcher(name: str, facts: dict[str, Any]) -> None:
     """The launcher a Mac starts, read back: there, universal and signed, or
     the package fails. Without it an Intel Mac whose GPU MoltenVK cannot
@@ -2407,16 +2655,13 @@ def takes_bricks(base: list[str], env: dict[str, str], root: Path) -> list[tuple
             # The relay keeps the list it hears in tools/mcp_tools.json, and
             # a package from another commit serves another: kept here
             # instead, as smoking 0.13.0 rewrote the checkout's (2026-11-01).
-            # Under Wine the app names its files by drive letter, which
-            # mcp_check finds through the prefix.
             # The package asks brickworks.diy, as a person's does, so the
             # gallery's checks read it too: BRICKWORKS_ALLOW_LIVE says so
             # (mcp_check.gallery_base refuses it otherwise, liveguard).
-            wine_prefix = {"WINEPREFIX": env["WINEPREFIX"]} if "WINEPREFIX" in env else {}
             drive = subprocess.run([sys.executable, str(ROOT / "tools" / "mcp_check.py"),
                                     "--port=%d" % port], capture_output=True, text=True,
                                    timeout=600, env=dict(os.environ, BRICKWORKS_MCP_CACHE=str(
-                                       root / "mcp_tools.json"), BRICKWORKS_ALLOW_LIVE="1", **wine_prefix))
+                                       root / "mcp_tools.json"), BRICKWORKS_ALLOW_LIVE="1"))
             built = next((line.strip() for line in drive.stdout.splitlines()
                           if "a design lands" in line), "")
             said.append(("a session places bricks in it over MCP: %s" % built,
@@ -2992,9 +3237,12 @@ def ask_for_best(base: list[str], env: dict[str, str], log: Path) -> tuple[bytes
     return picture, "\n".join(said), took
 
 
-def judge_best(picture: bytes | None, said: str, took: str) -> list[tuple[str, bool, str]]:
+def judge_best(picture: bytes | None, said: str, took: str,
+               reference: Path = BEST_REFERENCE) -> list[tuple[str, bool, str]]:
     """A Best render held to what it must be: made, path traced, not blank,
-    and the editor's picture of the same car."""
+    and the editor's picture of the same car ([reference]: desktop.sh renders
+    it from the editor at the commit it builds, so a look changed on purpose
+    is never held to a stale picture)."""
     if picture is None:
         return [("path-traced Best of the car over MCP: no picture", False, said)]
     traced = "Best is path traced on this graphics card" in said
@@ -3004,7 +3252,7 @@ def judge_best(picture: bytes | None, said: str, took: str) -> list[tuple[str, b
     if not levels:
         return [("path-traced Best of the car over MCP: not a PNG it can read", False, said)]
     flat = spread(levels)
-    alike = ssim(levels, grey(BEST_REFERENCE.read_bytes()))
+    alike = ssim(levels, grey(reference.read_bytes()))
     return [
         ("path-traced Best of the car over MCP: %s" % (
             took if traced and whole else "it was not path traced" if not traced
@@ -3016,118 +3264,16 @@ def judge_best(picture: bytes | None, said: str, took: str) -> list[tuple[str, b
     ]
 
 
-def wine_reg(program: Path, env: dict[str, str], key: str, value: str = "") -> str:
-    """What reg query says of a key in the prefix, '' when there is no such key."""
-    done = subprocess.run([str(program), "reg", "query", key] + (["/v", value] if value else []),
-                          env=env, capture_output=True, timeout=120)
-    return done.stdout.decode("utf-8", errors="replace").replace("\r", "") \
-        if done.returncode == 0 else ""
-
-
-WINE_APPS_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Brickworks"
-
-
-def smoke_under_wine(package: Path, expect: str) -> int:
-    """The Windows installer on Linux, under Wine, headless, in a prefix of
-    its own: installed silently for this person as the updater runs it, what
-    Windows would list for it, the app run (--about, the car written back, a
-    session over MCP), and uninstalled leaving nothing. A drawn window,
-    SmartScreen and the PowerShell update helper are a real Windows's, the
-    release workflow's. Brickworks.exe, not the console wrapper: under Wine
-    the wrapper prints its about line and never exits (desktopship, 12-06)."""
-    failures = 0
-
-    def check(what: str, ok: bool, detail: str = "") -> None:
-        nonlocal failures
-        say("  %s  %s" % ("ok  " if ok else "FAIL", what))
-        if not ok:
-            failures += 1
-            for line in detail.strip().splitlines()[-12:]:
-                say("        " + line)
-
-    program = wine()
-    server = program.with_name("wineserver")
-    exts = [kind["ext"] for kind in MODEL_TYPES]
-    with tempfile.TemporaryDirectory(prefix="brickworks-wine-",
-                                     ignore_cleanup_errors=True) as scratch:
-        root = Path(scratch)
-        env = clean_env(root / "home")
-        # No Mono and no Gecko: nothing here is .NET or a web page, and a
-        # headless prefix would stop to ask for them.
-        env.update({"WINEPREFIX": str(root / "prefix"), "WINEDEBUG": "-all",
-                    "WINEDLLOVERRIDES": "mscoree,mshtml="})
-        say("── %s, installed under Wine in a prefix of its own ──" % package.name)
-        try:
-            started = time.time()
-            code, output = run_app([str(program), str(package.resolve()), "/S"], env, 1200)
-            subprocess.run([str(server), "-w"], env=env, timeout=300)
-            check("setup.exe /S exits 0 in %.0f s" % (time.time() - started), code == 0, output)
-            installed = next(iter(sorted((root / "prefix" / "drive_c" / "users").glob(
-                "*/AppData/Local/Programs/Brickworks/Brickworks.exe"))), None)
-            check("installed for this person, no administrator: %s" % (
-                installed.relative_to(root / "prefix") if installed else "nothing"),
-                installed is not None)
-            if installed is None:
-                return 1
-            user = installed.parents[4]
-            listed = re.search(r"REG_SZ\s+(\S+)", wine_reg(program, env, WINE_APPS_KEY,
-                                                            "DisplayVersion"))
-            check("Settings > Apps lists Brickworks %s" % (listed.group(1) if listed else "nothing"),
-                  bool(listed) and listed.group(1) == expect)
-            opens = [ext for ext in exts if 'Brickworks.exe" "%1"' in wine_reg(
-                program, env, "HKCU\\Software\\Classes\\Brickworks.%s\\shell\\open\\command" % ext)]
-            check("opens %s with Brickworks.exe" % (", ".join("." + e for e in opens) or "nothing"),
-                  opens == exts)
-            check("a Start menu entry", (user / "AppData" / "Roaming" / "Microsoft" / "Windows"
-                                         / "Start Menu" / "Programs" / "Brickworks.lnk").exists())
-
-            base = [str(program), str(installed)]
-            code, output = run_app(base + ["--headless", "--", "--about"], env, 180)
-            about = next((line for line in output.splitlines() if line.startswith("Brickworks ")), "")
-            check("--about: %s" % (about or "nothing"),
-                  code == 0 and about.startswith("Brickworks %s, released " % expect), output)
-            written = root / "car.ldr"
-            started = time.time()
-            code, output = run_app(base + ["--headless", "--", "--model=res://models/car.ldr",
-                                           "--out=Z:%s" % written], env)
-            said = re.search(r"wrote .* \((\d+) parts\)", output)
-            bricks = [line for line in written.read_text().splitlines() if line.startswith("1 ")] \
-                if written.exists() else []
-            check("opens the example car from its own library and writes it back: %d parts, "
-                  "%.0f s" % (len(bricks), time.time() - started),
-                  said is not None and int(said.group(1)) == len(bricks) > 50, output)
-            for what, ok, detail in takes_bricks(base, env, root):
-                check(what, ok, detail)
-            subprocess.run([str(server), "-k"], env=env, capture_output=True, timeout=60)
-
-            # The uninstaller copies itself to TEMP and returns: wineserver -w
-            # waits for the copy too.
-            run_app([str(program), str(installed.with_name("Uninstall Brickworks.exe")), "/S"],
-                    env, 600)
-            subprocess.run([str(server), "-w"], env=env, timeout=300)
-            left = sorted(p.name for p in installed.parent.iterdir()) \
-                if installed.parent.exists() else []
-            entry = "DisplayVersion" in wine_reg(program, env, WINE_APPS_KEY)
-            types = [ext for ext in exts if "REG_SZ" in wine_reg(
-                program, env, "HKCU\\Software\\Classes\\Brickworks.%s" % ext)]
-            check("uninstall /S leaves %d files, %s Apps entry, %d file types"
-                  % (len(left), "an" if entry else "no", len(types)),
-                  not left and not entry and not types, ", ".join(left))
-        finally:
-            subprocess.run([str(server), "-k"], env=env, capture_output=True, timeout=60)
-    say("")
-    if failures:
-        say("%d check(s) failed: %s is not fit to ship" % (failures, package.name))
-        return 1
-    say("%s installs, starts, loads the part library, opens a model, takes bricks and "
-        "uninstalls under Wine" % package.name)
-    return 0
-
-
-def smoke(package: Path, window: bool, expect: str) -> int:
+def smoke(package: Path, window: bool, expect: str, best: Path = BEST_REFERENCE) -> int:
     """Unpack a package and run it in a clean home. Exit 0 only if every check held."""
     if package.name.endswith("-setup.exe") and os.name != "nt":
-        return smoke_under_wine(package, expect)
+        # Nothing of Windows' runs here (the owner, 12-10: no Wine and no
+        # other vendor's program on this machine). The installer's own
+        # script and files are read back instead (readback --system=windows),
+        # and a real Windows runs it in the release workflow.
+        raise Failed("%s runs only on Windows: tools/release.py readback %s --system=windows "
+                     "reads it back here, and release.yml runs it on a real Windows"
+                     % (package.name, package.parent))
     failures = 0
 
     # ok is None for a check this machine cannot make: said, and why, and
@@ -3215,7 +3361,7 @@ def smoke(package: Path, window: bool, expect: str) -> int:
             # socket answers behind it, as it does headless: no account,
             # and nothing in the package let past the screen.
             picture, said, took = ask_for_best(base, env, root / "best-app.log")
-            for what, ok, detail in judge_best(picture, said, took):
+            for what, ok, detail in judge_best(picture, said, took, best):
                 check(what, ok, detail)
             if picture is not None:
                 keep = ROOT / "shots" / ("release-%s-best.png" % describe_file(package.name)["os"])
@@ -3232,20 +3378,30 @@ def smoke(package: Path, window: bool, expect: str) -> int:
     return 0
 
 
-def best_reference() -> int:
-    """BEST_REFERENCE made again: the car at Best from this checkout's
-    editor, the debug build every probe runs, in a clean home so Render's
-    settings are its own. Made from a package it would hold a broken build
-    to itself."""
+def best_reference(out: Path = BEST_REFERENCE) -> int:
+    """The car at Best from this checkout's editor, the debug build every
+    probe runs, in a clean home so Render's settings are its own, written to
+    [out] (BEST_REFERENCE by default). Made from a package it would hold a
+    broken build to itself. desktop.sh makes one per build at the commit it
+    builds, and says when the committed picture has gone stale."""
     with tempfile.TemporaryDirectory(prefix="brickworks-best-") as scratch:
         root = Path(scratch)
         picture, said, took = ask_for_best([godot(), "--path", str(ROOT)],
                                            clean_env(root / "home"), root / "app.log")
         if picture is None or "Best is path traced on this graphics card" not in said:
             raise Failed("the editor did not trace the car at Best:\n  " + said.replace("\n", "\n  "))
-        BEST_REFERENCE.write_bytes(picture)
-    say("the editor's Best of the car in %s: %s; look at it before committing it"
-        % (took, BEST_REFERENCE.relative_to(ROOT)))
+        out.write_bytes(picture)
+    if out.resolve() == BEST_REFERENCE.resolve():
+        say("the editor's Best of the car in %s: %s; look at it before committing it"
+            % (took, BEST_REFERENCE.relative_to(ROOT)))
+        return 0
+    alike = ssim(grey(picture), grey(BEST_REFERENCE.read_bytes()))
+    say("the editor's Best of the car in %s: %s" % (took, out))
+    say("  %s  the committed %s: SSIM %.3f to it%s" % (
+        "ok  " if alike >= BEST_ALIKE else "--  ", BEST_REFERENCE.relative_to(ROOT), alike,
+        "" if alike >= BEST_ALIKE else "; stale, as Best's look changed since it was made: "
+        "the smoke holds the package to this commit's picture, and copying it over the "
+        "committed one, once looked at, refreshes it"))
     return 0
 
 
@@ -3648,10 +3804,16 @@ def mac_readback(files: list[dict[str, Any]], version: str,
     return said
 
 
-def readback(out: Path, developer_id: bool) -> int:
+def readback(out: Path, developer_id: bool, system: str = "macos") -> int:
+    """The macOS packages from build.json's read-back, or the Windows
+    installer decoded here; [developer_id]: the build was signed with the
+    owner's identities (desktop.sh --sign)."""
     facts = json.loads((out / "build.json").read_text())
+    version = str(facts["version"])
+    said = mac_readback(facts["files"], version, developer_id) if system == "macos" \
+        else windows_readback(out, version, developer_id)
     failures = 0
-    for what, ok in mac_readback(facts["files"], str(facts["version"]), developer_id):
+    for what, ok in said:
         say("  %s  %s" % ("ok  " if ok else "FAIL", what))
         failures += 0 if ok else 1
     return 1 if failures else 0
@@ -3849,9 +4011,10 @@ TAKES: dict[str, tuple[str, ...]] = {
     "build": ("--assets=", "--parallel"),
     "build-part": ("--assets=",),
     "inspect": (),
-    "readback": ("--developer-id",),
-    "smoke": ("--window", "--expect="),
-    "best-reference": (),
+    "readback": ("--developer-id", "--system="),
+    "smoke": ("--window", "--expect=", "--best-reference="),
+    "best-reference": ("--out=",),
+    "previous": ("--kind=",),
     "publish": ("--draft", "--no-manifest", "--tag=", "--target="),
     "manifest": ("--local", "--out="),
     "latest": ("--check", "--write", "--out="),
@@ -3908,14 +4071,26 @@ def main(argv: list[str]) -> int:
     if command == "readback":
         folders = [arg for arg in args if not arg.startswith("--")]
         out = Path(folders[0]) if folders else DIST / version_file()
-        return readback(out.resolve(), "--developer-id" in args)
+        system = option(args, "system", "macos")
+        if system not in ("macos", "windows"):
+            raise Failed("readback --system=macos or --system=windows")
+        if system == "windows":
+            # A minute of one core, decoding the installer's 1.6 GB.
+            under_heavy(argv)
+        return readback(out.resolve(), "--developer-id" in args, system)
     if command == "smoke":
         if not args or args[0].startswith("--"):
             raise Failed("smoke needs a package: tools/release.py smoke dist/<version>/<file>")
         under_heavy(argv)
-        return smoke(Path(args[0]), "--window" in args, option(args, "expect", version_file()))
+        best = option(args, "best-reference")
+        return smoke(Path(args[0]), "--window" in args, option(args, "expect", version_file()),
+                     Path(best).resolve() if best else BEST_REFERENCE)
     if command == "best-reference":
-        return best_reference()
+        out = option(args, "out")
+        return best_reference(Path(out).resolve() if out else BEST_REFERENCE)
+    if command == "previous":
+        print(previous(option(args, "kind", "AppImage")))
+        return 0
     if command == "publish":
         return publish("--draft" in args, option(args, "tag"), option(args, "target"),
                        "--no-manifest" not in args)

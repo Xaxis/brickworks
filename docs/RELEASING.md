@@ -111,32 +111,54 @@ What `desktop.sh` does, in that worktree, with that commit's own tools:
   the build took 48.7 minutes (desktopship, 2026-12-06); each export is one
   core for seven to ten minutes, and the installer's LZMA, eleven more after
   its export, is the long pole.
+- **The editor's Best, beside the build.** The worktree is imported
+  (`tools/fresh_import.sh`) and the editor at the same commit renders the car
+  at Best (`release.py best-reference --out=...`, on the GPU). The package's
+  Best is held to that picture, not to the committed
+  `tools/release/best_car.png`, which goes stale whenever Best's look changes
+  on purpose (desktopship, 12-06: SSIM 0.889 to the committed picture, 1.000
+  to the editor's at the same commit). The summary says how far the committed
+  one has drifted; copying `dist/0.2.0/best-editor.png` over it, once looked
+  at, refreshes it for a hand-run `smoke`.
 - **What it made, checked.** `sha256sum -c SHA256SUMS`; `release.py latest
   --write` signs `latest.json` with both update keys and `latest --check`
   reads it as the app would; `release.py manifest --local` writes the page's
   `releases.json`. All beside the packages, uploaded nowhere.
-- **The smokes, each in its own heavy slot.** At once: the tar.xz in a
-  window (the car drawn, and path-traced Best held to
-  `tools/release/best_car.png`, SSIM 0.98); the AppImage; and the
-  installer under Wine. Then the .deb on its own, its models double-clicked
-  with gio and drawn by GNOME's thumbnailer within 3 s each: beside the
-  other three its pictures took 3.3 to 3.7 s, and a model over the bar is
+- **Every Linux smoke, each in its own heavy slot.** At once: the tar.xz in
+  a window (the car drawn, and path-traced Best held to the editor's, SSIM
+  0.98); the AppImage; and the update chain (a release, not a nightly): the
+  last published release's AppImage, fetched once and held to
+  web/releases.json's SHA-256 (`release.py previous`), served a signed test
+  feed of this build by `tools/update_check.py run`, and driven through
+  every refusal, Off, Check for updates, Update and restart with the model
+  kept, Restart, Reinstall, Automatic and the copy that cannot start put
+  back. Then the .deb on its own, its models double-clicked with gio and
+  drawn by GNOME's thumbnailer within 3 s each. A model over the bar is
   asked twice more and judged by its fastest ask (`thumbnail_check.py`,
-  AGAIN). At a load of 40 to 58 on 24 cores even the fastest took 3.3 to
-  4.5 s (12-06), where the same app code drew in about 2 s two hours
-  before: that line is the box's, and the quiet hour's nightly judges it.
-  The installer under Wine (`release.py smoke ...-setup.exe` on Linux: installed
-  with `/S` into a prefix of its own, Settings > Apps, the four model types,
-  the Start menu, `--about`, the car written back, a session placing bricks
-  over MCP, then `Uninstall /S` leaving nothing; Wine pinned in TOOLS like
-  every other tool); and the macOS packages judged from their read-back
-  (`release.py readback`: both slices of the app and its launcher, a valid
-  ad-hoc signature on each and the seal, the bundle's version, the disk
-  image's Applications link, icon and window, the four model types). This
-  box cannot start a Mac app or draw a Windows window: those are step 5's.
+  AGAIN). When the machine has more work than cores only a hang, over 5 s,
+  fails it (`in_time`): 12-13's nightly drew every model in 3.5 to 3.8 s on
+  all three tries at load 66 on 24 cores, and 0.20.0's took 3.5 to 4.0 s of
+  the thumbnailer's own CPU at load 57, so neither clock measures the
+  package there. The 3 s is a quiet machine's: the release workflow's
+  stock Ubuntu draws through the real sandbox (`--installed`).
+- **macOS and Windows, read back.** Nothing of theirs runs on this machine:
+  no Mac app, and nothing of Windows' (the owner, 12-10: no Wine, no other
+  vendor's program). `release.py readback --system=macos` judges both slices
+  of the app and its launcher, a valid ad-hoc signature on each and the
+  seal, the bundle's version, the disk image's Applications link, icon and
+  window, and the four model types. `readback --system=windows` decodes the
+  installer itself, NSIS's solid LZMA stream with its script and files
+  (`read_installer`, about 40 s): it installs per person into
+  `$LOCALAPPDATA\Programs\Brickworks` writing only HKCU, Settings > Apps
+  lists this version with its uninstaller, `.ldr .mpd .io .lxf` open with
+  Brickworks.exe, the Start menu entry, Brickworks.exe x86_64 at
+  `0.2.0.0`, and every file of the zip in it byte for byte. Starting them is
+  step 5's, on real Macs and Windows.
 - **The summary**, `dist/0.2.0/summary.txt`: each step's time and verdict,
-  each package's size, the signing state, whether the commit may be
-  published, and `READY` or `NOT READY`.
+  a line per system (run here, read back here, or a real machine's), the
+  editor's Best and how stale the committed one is, each package's size,
+  the signing state, whether the commit may be published, and `READY` or
+  `NOT READY`.
 
 **Signing** stays off unless `--sign`: then it needs `APPLE_SIGN_P12` (and
 `APPLE_NOTARY_*` to notarise, through rcodesign) and `WINDOWS_SIGN_COMMAND`
@@ -168,7 +190,8 @@ cd .claude/worktrees/desk-0.2.0
 #    yet. GitHub's own SHA-256 of every file is compared with dist/. With
 #    the packages goes latest.json, what the desktop app updates itself from,
 #    signed by both keys in .env (UPDATE_SIGN_KEY, UPDATE_SIGN_KEY_BACKUP;
-#    docs/UPDATES.md); without them nothing is uploaded.
+#    docs/UPDATES.md); without them nothing is uploaded. (real_systems.sh
+#    in step 5 runs this one itself, with --target= the build's commit.)
 tools/release.py publish --draft
 tools/release.py latest --check dist/0.2.0/latest.json
 
@@ -184,8 +207,14 @@ tools/release.py latest --check dist/0.2.0/latest.json
 #    chose, and say so once.
 #    Wait for green. It runs once, here: publishing does not run it again.
 #    The workflow lives in the releases repository, where Actions are free.
-gh workflow run release.yml -R Xaxis/brickworks-releases -f tag=v0.2.0
-gh run watch -R Xaxis/brickworks-releases "$(gh run list -R Xaxis/brickworks-releases --workflow=release.yml --limit 1 --json databaseId -q '.[0].databaseId')"
+#    Steps 4 and 5 in one command, from the main checkout: without --go it
+#    checks the build and prints each step word for word; with --go it
+#    uploads the draft, dispatches release.yml, waits, and keeps the log,
+#    verdicts and pictures in bench/results/real-systems-0.2.0/. The draft
+#    stays a draft. --go refuses without GHA_OWNER_ASKED=1: a dispatch is
+#    the owner's say, free on a public repository or not.
+tools/release/real_systems.sh 0.2.0
+GHA_OWNER_ASKED=1 tools/release/real_systems.sh 0.2.0 --go
 #    And what else only a runner proves: each installed copy updates itself
 #    to this release's own packages (old copies are a throwaway older
 #    version of the commit with a small library: 0.1.99, never 0.2.0-pre,
@@ -244,9 +273,9 @@ stale and shadows the keyring login. `tools/release.py` drops it itself.
   bricks` for the AppImage and the .deb, `..., and traces it at Best` for the
   `--window` run, and its pictures show the example car: drawn
   (`release-linux.png`) and path traced (`release-linux-best.png`), copied
-  beside the packages. The installer's ends `... installs, starts, loads the
-  part library, opens a model, takes bricks and uninstalls under Wine`.
-- `readback-macos` prints only `ok` lines.
+  beside the packages.
+- `readback-macos` and `readback-windows` print only `ok` lines, and
+  `update-chain` ends with every check `ok`.
 - The release workflow is green on all five jobs.
 - `publish` prints `ok` for every file: GitHub's SHA-256 matches, and
   `latest.json signed by 2 keys the app carries`.
@@ -484,15 +513,20 @@ rather than planned. The Windows installer is NSIS, as Reelwright's is.
   tinted by thickness, a lit white paper for the grey floor, matte tyres),
   nothing built a desktop package, and the first build back failed this
   check alone at 0.889 while the package matched the editor at 1.000. The
-  nightly (`desktop.sh nightly`) finds that the next morning now.
+  nightly (`desktop.sh nightly`) finds that the next morning now, and since
+  desktopback (12-13) `desktop.sh` holds the package to the editor's picture
+  at the commit it builds, so a look changed on purpose no longer fails it.
 - **A zip extracted by Python loses its executable bits.** `smoke` uses
   `unzip` or `ditto`, which keep them; a person's Finder does too.
-- **Under Wine the console wrapper never exits.** `Brickworks.console.exe`
-  prints its about line and hangs (240 s, desktopship), where
-  `Brickworks.exe --headless` exits in seconds, so the Wine smoke runs the
-  latter. And the app names its files by drive letter there (`C:/users/...`,
-  the prefix's `drive_c`): `tools/mcp_check.py` finds them through
-  `WINEPREFIX` (`local_path`).
+- **Nothing of Windows' runs on this machine.** From 12-06 to 12-13 the
+  installer was installed and run under Wine here; on 12-10 the owner ruled
+  out Wine and every other vendor's program on this box, so `smoke` refuses a
+  setup.exe on Linux and `readback --system=windows` reads the installer
+  instead. NSIS 3.09's opcodes (11 SetOutPath, 20 File, 45 CreateShortCut,
+  51 WriteReg, 62 WriteUninstaller) and its Unicode string codes (1 language,
+  2 folder, 3 variable, 4 a literal) are pinned in `release.py`; a new NSIS
+  that renumbers them fails the read-back loudly (no Start menu entry, no
+  file types), it does not pass it.
 - **Windows runs nothing from inside a zip** that needs a file beside it:
   `Brickworks.pck` has to be next to `Brickworks.exe`. The page says
   extract first, for as long as the zip is offered.
