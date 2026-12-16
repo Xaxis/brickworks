@@ -36,6 +36,7 @@ tabs.json, autosave and journals), as the next start reads them.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -136,11 +137,16 @@ class Home:
                                cwd=str(self.home), start_new_session=True)
         began = time.time()
         while not listens(app.pid, self.port):
-            if app.poll() is not None or time.time() - began > PATIENCE:
-                raise RuntimeError("start %d never listened on %d itself (exit %s, %s); see %s"
-                                   % (self.starts, self.port, app.poll(),
-                                      "the port taken" if listening(self.port) else "the port free",
-                                      log.name))
+            # The app says so at once when another took the port between.
+            taken = "port %d is not available" % self.port in Path(log.name).read_text(errors="replace")
+            if taken or app.poll() is not None or time.time() - began > PATIENCE:
+                # Never left running: it is in a session of its own.
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(app.pid, signal.SIGKILL)
+                app.wait(timeout=30)
+                raise RuntimeError("start %d never listened on %d itself (%s); see %s"
+                                   % (self.starts, self.port, "another program took the port" if taken
+                                      else "exit %s" % app.returncode, log.name))
             time.sleep(0.5)
         relay = Relay(self.port)
         relay.call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
