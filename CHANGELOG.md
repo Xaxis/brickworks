@@ -13,6 +13,14 @@ whole cycle.
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-16
+
+A model you open while Brickworks is already up now lands in the open window
+straight away, even while it is busy drawing: on a computer without a
+graphics card, 0.20.1 could take ten seconds or more and show a second
+window for a moment. And if Brickworks ever stops while it is starting, its
+log now says how far it got, so a fault can be found and fixed.
+
 ## [0.20.1] - 2026-12-15
 
 Fixes for Brickworks on Linux, from an evening spent using 0.20.0 as you
