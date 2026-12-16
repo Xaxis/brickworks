@@ -17,12 +17,20 @@
 ## ends. A window that does not take it in time (stopped, or hung) has it
 ## taken back, and this start opens it itself, as before.
 ##
-## A studio window looks in its inbox a few times a second ([method taken]):
-## a file opens in a tab of its own as a drop does (ModelBar.open_dropped), a
-## link as the start would have opened it (Main._take_handed), and the window
-## comes to the front. The viewer's Open in Brickworks hands its copy over the
-## same way ([method hand]) rather than start the app again. New window is a
-## window of its own still.
+## A studio window takes what is handed to it on a thread of its own, ten
+## times a second ([method _take_loop]), and its main loop opens it at its
+## next frame ([method taken]): a file in a tab of its own as a drop does
+## (ModelBar.open_dropped), a link as the start would have opened it
+## (Main._take_handed), and the window comes to the front. Taken by the main
+## loop, between frames, a hand-off waited on the frame: on a machine with no
+## GPU (Ubuntu's runner, Mesa's software Vulkan) the first frame of a model
+## just opened held the main loop 24 s while the driver compiled its
+## pipelines, the launcher's 5 s and then the second start's own ran out, and
+## a second window opened (deblaunch, real systems 0.20.1). A window whose
+## main loop has not run for [constant ALIVE_MS] is hung, and takes nothing.
+## The viewer's Open in Brickworks hands its copy over the same way
+## ([method hand]) rather than start the app again. New window is a window
+## of its own still.
 class_name DeskHandoff
 extends RefCounted
 
@@ -33,13 +41,28 @@ const INBOX := "inbox/"
 const FRONT := "front"
 ## How long a start waits for a window to take what it handed over, ms.
 const WAIT_MS := 5000
-## How often a window looks in its inbox, ms.
-const LOOK_MS := 250
+## How often a window's thread looks in its inbox, ms.
+const LOOK_MS := 100
+## A window takes hand-offs while its main loop has run within this long,
+## ms: a frame the driver holds up (24 s above) still takes them, and they
+## open once it ends; a window stuck longer than this is hung, takes
+## nothing, and a start opens its file itself.
+const ALIVE_MS := 60000
 
-## When this window last looked in its inbox, in ticks.
-static var _looked: int = 0
-## Whether this window takes hand-offs ([method listen]).
+## Whether this window takes hand-offs ([method listen]). Main loop only.
 static var _listening: bool = false
+## The thread that takes them ([method _take_loop]).
+static var _taker: Thread = null
+## What the thread shares with the main loop, under [member _lock]: the
+## inbox it looks in, what it took that the main loop has not yet, when the
+## main loop last asked ([method taken]), how long a main loop not seen is
+## still alive, and whether it is to stop.
+static var _lock := Mutex.new()
+static var _inbox: String = ""
+static var _took: Array = []
+static var _seen: int = 0
+static var _alive_ms: int = ALIVE_MS
+static var _stopping: bool = false
 
 
 ## What this start was given to open, as a hand-off says it: {"file": path}
@@ -137,7 +160,8 @@ static func _windows_up() -> PackedStringArray:
 
 ## This window takes hand-offs from here on: a studio window on the desktop
 ## whose session is its own (Main, once the studio is up). Its inbox made,
-## and it is the window in front ([method in_front]).
+## its thread looking in it ([method _take_loop]), and it is the window in
+## front ([method in_front]).
 static func listen() -> void:
 	if OS.has_feature("web") or TabSession.id() == "probe":
 		return
@@ -148,7 +172,35 @@ static func listen() -> void:
 	file.store_string(str(OS.get_process_id()))
 	file.close()
 	_listening = true
+	_lock.lock()
+	_inbox = TabSession.path(INBOX)
+	_seen = Time.get_ticks_msec()
+	_stopping = false
+	_lock.unlock()
+	if _taker == null:
+		_taker = Thread.new()
+		_taker.start(_take_loop)
 	in_front()
+
+
+## The window closing: its thread stops, and nothing more is taken (Main).
+static func stop() -> void:
+	_listening = false
+	if _taker == null:
+		return
+	_lock.lock()
+	_stopping = true
+	_lock.unlock()
+	_taker.wait_to_finish()
+	_taker = null
+
+
+## How long a main loop not seen is still alive, ms ([constant ALIVE_MS]):
+## a probe's hung window, in seconds rather than a minute.
+static func alive_for(ms: int) -> void:
+	_lock.lock()
+	_alive_ms = ms
+	_lock.unlock()
 
 
 ## The file in a listening window's inbox that holds its process's id.
@@ -165,18 +217,46 @@ static func in_front() -> void:
 		file.close()
 
 
-## What starts handed this window since it last looked, each taken (its file
-## renamed, which the start waits on) as it is read: [{"file"} or {"link"}].
-## At most every [constant LOOK_MS].
+## What starts handed this window since the main loop last asked, as the
+## thread took them: [{"file"} or {"link"}]. Asked each frame (Main), which
+## is how the thread knows the main loop runs.
 static func taken() -> Array:
-	var out: Array = []
 	if not _listening:
-		return out
-	var now: int = Time.get_ticks_msec()
-	if now - _looked < LOOK_MS:
-		return out
-	_looked = now
-	var inbox: String = TabSession.path(INBOX)
+		return []
+	_lock.lock()
+	_seen = Time.get_ticks_msec()
+	var out: Array = _took
+	_took = []
+	_lock.unlock()
+	return out
+
+
+## The window's thread: its inbox looked in every [constant LOOK_MS] while
+## the main loop runs ([constant ALIVE_MS]), whatever a frame is doing, until
+## [method stop].
+static func _take_loop() -> void:
+	while true:
+		_lock.lock()
+		var stopping: bool = _stopping
+		var inbox: String = _inbox
+		var alive: bool = Time.get_ticks_msec() - _seen < _alive_ms
+		_lock.unlock()
+		if stopping:
+			return
+		if alive:
+			var took: Array = _take_from(inbox)
+			if not took.is_empty():
+				_lock.lock()
+				_took.append_array(took)
+				_lock.unlock()
+		OS.delay_msec(LOOK_MS)
+
+
+## Each request in [param inbox] taken (its file renamed, which the start
+## waits on) as it is read, and said in the window's log as it is taken: the
+## release's smoke times a hand-off by that line.
+static func _take_from(inbox: String) -> Array:
+	var out: Array = []
 	for file: String in DirAccess.get_files_at(inbox):
 		if file.get_extension() != "json":
 			continue
@@ -192,6 +272,8 @@ static func taken() -> Array:
 				# (said in the window's log; the release's smoke reads it).
 				if said.has("arg"):
 					what["by"] = "launcher"
+				printerr("taken from another start%s: %s" % [" (its launcher)" if said.has("arg") else "",
+					str(what.get("file", what.get("link", "")))])
 				out.append(what)
 	return out
 

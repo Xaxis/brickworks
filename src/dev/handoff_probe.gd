@@ -11,17 +11,22 @@
 ##          seconds, and the second start ends saying it handed it over.
 ## launcher A Linux package's launcher's request (the argument as given, a
 ##          file:// address): the tab, the request taken.
+## held     A launcher's request while a frame holds the main loop 3 s (with
+##          no GPU, the first frame of a model just opened held it 24 s while
+##          the driver compiled its pipelines: deblaunch): taken within a
+##          second, during the frame, by the window's thread, and a tab once
+##          the frame ends. Taken between frames, it waited out the frame.
 ## none     No window listening: hand() says no at once, nothing waited for.
-## hung     A window that holds its session and listens but takes nothing:
-##          the second start waits its 5 s, takes the file back and opens it
-##          itself; the inbox is left empty.
+## hung     A window whose main loop has stopped (DeskHandoff.ALIVE_MS, here
+##          1 s): it takes nothing, the second start waits its 5 s, takes
+##          the file back and opens it itself; the inbox is left empty.
 ## page     A link to a page the app has nothing for: the browser, from here.
 ## shared   A shared model's link (/m/ID): fetched and opened in a tab of its
 ##          own, credited to the link.
 extends SceneTree
 
 const WATCHDOG := 600.0
-const CASES := ["file", "launcher", "none", "hung", "page", "shared"]
+const CASES := ["file", "launcher", "held", "none", "hung", "page", "shared"]
 const ME := "hndfa"
 
 var _failures: int = 0
@@ -112,6 +117,8 @@ func _run() -> void:
 		await call("_case_" + name)
 		print("CASE %s: %s" % [name, "green" if _failures == before
 			else "red, %d failed" % (_failures - before)])
+	DeskHandoff.stop()
+	_check("...and its thread stopped when asked", DeskHandoff._taker == null)
 	TabSession.release()
 	print("\nhandoff probe: %d checks, %s" % [_checks, "all passed" if _failures == 0
 		else "%d FAILED" % _failures])
@@ -194,6 +201,31 @@ func _case_launcher() -> void:
 	_check("...its request taken", not FileAccess.file_exists(inbox + "1-launched.json"))
 
 
+## A launcher's request while one frame holds the main loop: this loop held
+## 3 s here, watching the request, as the driver's pipeline compile held it.
+func _case_held() -> void:
+	var folder: String = ProjectSettings.globalize_path("user://handoff probe")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path: String = folder.path_join("Held car.ldr")
+	DirAccess.copy_absolute(ProjectSettings.globalize_path("res://models/car.ldr"), path)
+	var inbox: String = TabSession.path("inbox/")
+	var file: FileAccess = FileAccess.open(inbox + "2-held.part", FileAccess.WRITE)
+	file.store_string(JSON.stringify({"arg": path, "from": 2}))
+	file.close()
+	DirAccess.rename_absolute(inbox + "2-held.part", inbox + "2-held.json")
+	var began: int = Time.get_ticks_msec()
+	var took_ms: int = -1
+	while Time.get_ticks_msec() - began < 3000:
+		if took_ms < 0 and not FileAccess.file_exists(inbox + "2-held.json"):
+			took_ms = Time.get_ticks_msec() - began
+		OS.delay_msec(10)
+	_check("a frame holding the main loop 3 s: the launcher's request taken during it, in %d ms" % took_ms,
+		took_ms >= 0 and took_ms < 1000)
+	var shown: bool = await _until(func() -> bool:
+		return _shown_tab() == "Held car" and not _bar.is_opening())
+	_check("...and a tab of this window once the frame ended: %s" % _shown_tab(), shown)
+
+
 func _case_none() -> void:
 	DeskHandoff._listening = false
 	DirAccess.remove_absolute(TabSession.path("inbox/" + DeskHandoff.LISTENER))
@@ -209,8 +241,11 @@ func _case_none() -> void:
 
 
 func _case_hung() -> void:
-	# Listening by its file, taking nothing: a window that hangs.
-	DeskHandoff._listening = false
+	# Listening by its file, its main loop stopped: a window that hangs. Its
+	# thread takes nothing once the loop has not run for 1 s.
+	DeskHandoff.alive_for(1000)
+	_main.set_process(false)
+	await create_timer(1.5).timeout
 	var pid: int = _second_start({"file": "/nowhere/y.ldr"})
 	await _until(func() -> bool: return not _answer().is_empty(), 1800)
 	var said: Dictionary = _answer()
@@ -220,7 +255,9 @@ func _case_hung() -> void:
 		and int(said["ms"]) >= DeskHandoff.WAIT_MS and int(said["ms"]) < DeskHandoff.WAIT_MS + 3000)
 	_check("...the inbox left empty: %s" % ", ".join(_inbox_left()), _inbox_left().is_empty())
 	await _until(func() -> bool: return not OS.is_process_running(pid), 600)
-	DeskHandoff._listening = true
+	_main.set_process(true)
+	DeskHandoff.alive_for(DeskHandoff.ALIVE_MS)
+	await _frames(2)
 
 
 func _case_page() -> void:

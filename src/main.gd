@@ -17974,8 +17974,9 @@ func _open_shared_in_tab(id: String, version: int) -> void:
 ## page has already copied their writes into this tab's user://
 ## (src/boot/shell.html); on the desktop every window reads the one folder.
 func _watch_other_tabs() -> void:
-	# What another start of the app handed this window (DeskHandoff), a few
-	# times a second.
+	# What another start of the app handed this window, taken by its thread
+	# (DeskHandoff), at every frame: asking is how that thread knows this
+	# loop still runs.
 	for handed: Dictionary in DeskHandoff.taken():
 		_take_handed(handed)
 	var now: int = Time.get_ticks_msec()
@@ -18040,6 +18041,8 @@ func _watch_other_tabs() -> void:
 ## the list of tabs the next start brings back (DocumentManager.write_all):
 ## writing the shown one alone lost a hidden tab's last edit (editrev5 F2).
 func _exit_tree() -> void:
+	# Nothing more taken from another start: its thread stops first.
+	DeskHandoff.stop()
 	if _log != null:
 		OS.remove_logger(_log)
 	if _store != null and _docs != null:
