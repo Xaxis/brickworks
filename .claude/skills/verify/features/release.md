@@ -533,11 +533,18 @@ that offers each system its own build. The cycle and its cadence are
   as each system hands a double-clicked model over (Exec=brickworks %f, the
   installer's `"%1"`, the openFiles event Godot puts in the arguments on a
   Mac); `Main._open_given` opens it (`ModelFilePicker.read` turns Studio's
-  and LDD's into LDraw) in a session of its own, so a second double-click
-  with the app open comes up in a window of its own and replaces nothing,
-  and says `opened <path>: N parts` on stderr and in the log, or `could not
-  open`. `src/dev/given_file_probe.gd` runs the editor build on each kind
-  with `--out=` and on a file that is not a model:
+  and LDD's into LDraw). A window that is up takes it from a second start
+  (DeskHandoff). With none up the start takes back the session the person
+  left, as a plain start does (`TabSession.opened_new` is New window only),
+  brings back its tabs, and opens the file in a tab beside them: over the
+  tab shown only when that is nobody's work, and a tab already bound to the
+  file is shown instead (deskreopen; 0.20.0 took a new session and the last
+  one's unsaved work was never offered again, desktopwalk2 L1). The viewer's
+  Open in Brickworks with no studio up does the same (`open_another(then,
+  false)`, `Main._copy_beside`). It says `opened <path>: N parts` on stderr
+  and in the log, or `could not open`. `src/dev/given_file_probe.gd` runs
+  the editor build on each kind with `--out=` and on a file that is not a
+  model:
 
   ```sh
   godot --headless --path . --script src/dev/given_file_probe.gd
@@ -546,6 +553,25 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: each kind says it opened N parts, N > 0, and the file
   written back holds N; the garbled one says it could not open; it ends
   `given_file: each kind opens as a double-click gives it`.
+- `a file opened with the app closed keeps the work left` (deskreopen):
+  `tools/release/reopen_check.py` starts the app for real, headless, again
+  and again in a clean home, driven over its MCP port, each start stopped
+  with SIGKILL once its work is written: unsaved bricks, then a start given
+  `My first house.ldr` with a brick added, then a plain start; and in a home
+  of its own `Red car.ldr` given and not edited, then a plain start. It reads
+  the tabs each start keeps (tabs.json, the autosave, the journals). The
+  release smoke runs it on each Linux package (`release.reopens`).
+
+  ```sh
+  heavy python3 tools/release/reopen_check.py --source=. --out=/tmp/reopen --port=16940
+  python3 tools/release.py smoke PACKAGE   # its "reopen:" lines
+  ```
+
+  Proves it when: the unsaved bricks are in a tab after the file's start
+  (L1), My first house comes back called so, bound, 72 parts, unsaved, Red
+  car called Red car with its 61 parts, no tab is a hash, a "2" or an empty
+  Untitled, and it ends `reopen_check: all passed`. On 0.20.0 (955a764) the
+  L1 check and the Red car checks fail.
 - `a start that stopped is passed over` (desktop): a window marks its
   session `starting` as it takes it (`TabSession._hold`), and the mark goes
   once its start is on the screen (`TabSession.started` from

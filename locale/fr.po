@@ -24100,3 +24100,7 @@ msgstr "Un rapport nous a été envoyé, sans votre nom ni vos fichiers. Réglag
 # Settings › General, for the AppImage and the .tar.xz: add themselves to the apps menu at any time (deskreopen, desktopwalk2 L4).
 msgid "Add to apps menu"
 msgstr "Ajouter au menu des applications"
+
+# The status line when a file double-clicked with Brickworks closed is already a tab the start brought back, with its unsaved changes (deskreopen, desktopwalk2 L1). %s is the file's name.
+msgid "“%s” is open in this tab, as you left it"
+msgstr "« %s » est ouvert dans cet onglet, tel que vous l’avez laissé"

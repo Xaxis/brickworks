@@ -90,11 +90,16 @@ static func use(given: String) -> void:
 
 
 ## This tab or window was opened by New tab or New window: it begins on an
-## empty baseplate (Main), not on the sample a first visit is shown.
+## empty baseplate (Main), not on the sample a first visit is shown, in a
+## session of its own. Not a start given a file or a link: that takes back
+## the session the person left, as a plain start does, and opens the file in
+## a tab beside its work (Main._open_given). It took a new session, and the
+## unsaved work left in the last one was never offered again: every later
+## start took the newest, the file's (desktopwalk2 L1, 12-15).
 static func opened_new() -> bool:
 	if OS.has_feature("web"):
 		return bool(JavaScriptBridge.eval("window.brickworksTabNew === true", true))
-	return OS.get_cmdline_user_args().has(NEW_WINDOW) or not given_file().is_empty()
+	return OS.get_cmdline_user_args().has(NEW_WINDOW)
 
 
 ## A safe start's (the stop screen's Start without reopening your last
@@ -146,10 +151,9 @@ static func tabs_left(session: String) -> PackedStringArray:
 ## double-clicked, or dropped on the app's icon. It comes as a bare path on
 ## the command line: the file associations the Windows installer and the
 ## Linux packages make run the app with it, and on macOS Godot adds the file
-## Finder opened the same way, or starts another copy of the app with it
-## when one is running already. So a model opened while the app is open
-## comes up in a window of its own, as New window does, laid over nobody's
-## working model.
+## Finder opened the same way. A window that is up takes it from a second
+## start (DeskHandoff); with none up, the start takes back the last session
+## and opens it in a tab beside the work it holds ([method opened_new]).
 ##
 ## A file:// address is taken as its path: the Linux entry runs the app with
 ## %u since it opens brickworks: links too (AppLink), and a file manager may
@@ -186,7 +190,13 @@ static func file_of(argument: String) -> String:
 ## says it in a browser and its command line on the desktop: {"library":
 ## an id} a model of the library (Main._maybe_open_library), {"copy": a
 ## link's id} a gallery model copied (Main._maybe_copy). LibraryDialog.
-static func open_another(then: Dictionary = {}) -> void:
+##
+## [param own_session] false: the app on the session the person left, as a
+## plain start takes it, not a new one. The desktop viewer's Open in
+## Brickworks with no studio window up, which holds no session itself: its
+## copy began a new session, and the work left in the last was never offered
+## again (deskreopen, desktopwalk2 L1's sibling).
+static func open_another(then: Dictionary = {}, own_session: bool = true) -> void:
 	if OS.has_feature("web"):
 		var query: String = "?new=1"
 		for key: String in then:
@@ -201,6 +211,8 @@ static func open_another(then: Dictionary = {}) -> void:
 		""" % JSON.stringify(query), true)
 		return
 	var arguments: PackedStringArray = window_arguments()
+	if not own_session:
+		arguments.remove_at(arguments.find(NEW_WINDOW))
 	for key: String in then:
 		arguments.append("--%s=%s" % [key, then[key]])
 	var pid: int = OS.create_instance(arguments)

@@ -267,6 +267,9 @@ var _chips_lines: int = 0
 ## either before the scene enters the tree.
 var _viewing: String = ""
 var _copying: String = ""
+## A copy a desktop start was asked for, opened in a tab beside what the start
+## brings back, as a window up takes one (_open_shared_in_tab); "" for none.
+var _copy_beside: String = ""
 ## Whether the account was signed in at its last change: signing out puts
 ## what is in hand back (_on_account_changed).
 var _was_signed_in: bool = false
@@ -2947,6 +2950,14 @@ func _ready() -> void:
 		_viewing = _argument("--view")
 	if _copying.is_empty() and SharedModels.is_id(_argument("--copy")):
 		_copying = _argument("--copy")
+	# On the desktop a copy asked for at the start (the viewer's Open in
+	# Brickworks, a /app?copy= link) opens as a window that is up takes one
+	# (_take_handed): in a tab beside the work the start brings back, every
+	# tab of it. Taken as the web's copy start, it opened over that work's
+	# session and left the window's other tabs out of its list (deskreopen).
+	if not OS.has_feature("web") and not _copying.is_empty():
+		_copy_beside = _copying
+		_copying = ""
 	if _from_library.is_empty() and ModelLibrary.is_id(_argument("--library")):
 		_from_library = _argument("--library")
 		_from_library_build = _has_argument("--build")
@@ -3046,8 +3057,6 @@ func _ready() -> void:
 		placed = _build_stress(stress.to_int())
 	elif not wanted.is_empty():
 		pass
-	elif not given.is_empty():
-		placed = await _open_given(given)
 	else:
 		# Whatever was on screen last time comes back first; the sample
 		# model is only for a first visit. Not for a probe, which starts
@@ -3085,8 +3094,11 @@ func _ready() -> void:
 			placed = await _open_asked(placed)
 		# A tab or window opened by New tab begins on an empty baseplate,
 		# written at once, so a reload brings it back empty; as does one
-		# the person left empty (ModelStore.left_empty).
-		var empty: bool = placed == 0 and (_store.left_empty or TabSession.opened_new())
+		# the person left empty (ModelStore.left_empty), and a start given a
+		# file that found no work here, which the file then opens over
+		# (_open_given), never the sample's tab beside it.
+		var empty: bool = placed == 0 and (_store.left_empty or TabSession.opened_new()
+			or not given.is_empty())
 		if empty and not _store.left_empty:
 			_store.begin(ModelStore.UNTITLED)
 			_store.touch()
@@ -3180,15 +3192,23 @@ func _ready() -> void:
 	_frame_opened()
 	# The window's other tabs as it left them (tabs.json), after its own
 	# model: only on a start that brought that back, not one that opened a
-	# model it was given. Until then tabs.json is not written (_keep_tabs).
-	# A probe's run (--script) does neither: it calls restore_tabs itself when
-	# it wants the window's tabs kept, and a second run reading the first's
-	# list found it written over by its own first two seconds.
+	# model it was named (--model, a link). Until then tabs.json is not
+	# written (_keep_tabs). A probe's run (--script) does neither: it calls
+	# restore_tabs itself when it wants the window's tabs kept, and a second
+	# run reading the first's list found it written over by its own first two
+	# seconds.
 	if not OS.get_cmdline_args().has("--script"):
-		if stress.is_empty() and wanted.is_empty() and given.is_empty() and _copying.is_empty():
+		if stress.is_empty() and wanted.is_empty() and _copying.is_empty():
 			restore_tabs()
 		else:
 			_tabs_ready = true
+	# A file the system gave this start (a double-click with Brickworks
+	# closed): opened once the work left here is back, in a tab beside it, as
+	# a window that is up takes one (_take_handed).
+	if not given.is_empty():
+		await _open_given(given)
+	if not _copy_beside.is_empty():
+		await _open_shared_in_tab(_copy_beside, _viewing_version)
 	# What the window's first switch of tabs needs read, read now a little a
 	# frame (warm_rebind).
 	warm_rebind()
@@ -5952,7 +5972,10 @@ func _open_copy() -> void:
 	var then: Dictionary = {"copy": _viewing}
 	if older:
 		then["v"] = _view_version
-	TabSession.open_another(then)
+	# On the session the person left, the copy in a tab beside its work, as
+	# the web's /app?copy= in a tab of theirs: a session of its own left that
+	# work behind for good (TabSession.open_another).
+	TabSession.open_another(then, false)
 	if TabSession.started_pid > 0 and viewer_leaves_on_copy:
 		get_tree().quit()
 
@@ -9031,6 +9054,18 @@ func _document_for_open(always: bool = false) -> ModelDocument:
 	return doc
 
 
+## The tab bound to the person's file at [param path] (ModelBar.disk, a tab's
+## FileBinding), brought back or open; null for none.
+func _view_bound_to(path: String) -> DocView:
+	if path.is_empty() or _docs == null or OS.has_feature("web"):
+		return null
+	for view: DocView in _docs.views:
+		var bound: FileBinding = _bar.disk if view == _docs.active() and _bar != null else view.disk
+		if bound != null and FileBinding.same_path(bound.path, path):
+			return view
+	return null
+
+
 ## The tab that holds the saved model at [param path]: bound to that file, an
 ## open of it under way, or brought back at the start and reading it when
 ## first shown (its tabs.json entry's file); null for none. By the file,
@@ -9647,6 +9682,12 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		var landed: Variant = await Builder.on_wait(by, doc.store.restore_journal.bind(text,
 			_as_dict(entry.get("said"))))
 		placed = landed if landed is int else 0
+	# A file of the person's keeps the name its tab had (the file's, ModelBar
+	# .file_title, or one typed since), never its first line's nor the
+	# journal's id: an .io came back as "26 Fb 1c 9d 5a…" (desktopwalk2 L2).
+	var title: String = str(entry.get("title", ""))
+	if view.disk != null and not text.is_empty() and not title.is_empty() and title != ModelStore.UNTITLED:
+		doc.store.title = title
 	doc.restoring = false
 	doc.store.listen()
 	# Read from another file than its own (a closed tab reopened into a new
@@ -16848,10 +16889,30 @@ const BELL_AFTER_TROUBLE := 1.0
 ## log too, where a package's check on each system reads it while the app
 ## runs (tools/release.py smoke): on stderr, which a release build writes
 ## at once, where a print waits in a buffer until the app quits.
+##
+## Beside the work the start brought back, in a tab of its own, as a window
+## that is up takes a file (_take_handed); over the tab shown only when that
+## is nobody's work yet (an empty Untitled, the first visit's car). A tab
+## that is that file already (brought back bound to it) is shown, with the
+## changes it holds, never a second copy of it. It took the window over: a
+## new session, and the work left in the last never offered again
+## (desktopwalk2 L1).
 func _open_given(path: String) -> int:
+	var there: DocView = _view_bound_to(path)
+	if there != null:
+		show_tab(there)
+		await get_tree().process_frame
+		var count: int = _world.brick_count() if _docs.active() == there else 0
+		_bar.say(tr("“%s” is open in this tab, as you left it") % ModelBar.file_title(path))
+		printerr("opened %s: %d parts, the tab that holds it" % [path, count])
+		return count
 	var made: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(path), path.get_file(),
 		_store.library)
 	var result: Dictionary = {"error": made["error"], "placed": 0}
+	if str(made["error"]).is_empty() and DocumentManager.tabs_on() and _docs != null:
+		# A tab of its own unless the one shown is nobody's work (null).
+		await _bar.until_landed()
+		_document_for_open()
 	var into: ModelStore = _store
 	# Called as the file is, and bound to it: Save writes it (ModelBar.bind_file).
 	if str(made["error"]).is_empty():

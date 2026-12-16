@@ -3180,6 +3180,30 @@ def double_click_linux(root: Path, env: dict[str, str],
     return said
 
 
+def reopens(program: Path, root: Path) -> list[tuple[str, bool, str]]:
+    """The package's program started as a person starts it, again and again in
+    a clean home: a file opened with the app closed keeps the work left in the
+    last session, and the file's tab comes back as that file
+    (tools/release/reopen_check.py, whose checks these are; desktopwalk2 L1, L2:
+    0.20.0 lost the one and emptied the other)."""
+    done = subprocess.run([sys.executable, str(ROOT / "tools" / "release" / "reopen_check.py"),
+                           "--app=%s" % program, "--out=%s" % (root / "reopen"), "--port=%d" % REOPEN_PORT],
+                          capture_output=True, text=True, timeout=1800)
+    said: list[tuple[str, bool, str]] = []
+    for line in done.stdout.splitlines():
+        found = re.match(r"  (ok  |FAIL)  (.*)$", line)
+        if found:
+            said.append(("reopen: " + found.group(2), found.group(1) == "ok  ", done.stdout[-3000:]))
+    if not said or done.returncode not in (0, 1):
+        said.append(("reopen_check.py ran (exit %d)" % done.returncode, False,
+                     done.stdout[-1000:] + done.stderr[-2000:]))
+    return said
+
+
+## Not the MCP port a person's app or mcp_check uses.
+REOPEN_PORT = 8797
+
+
 def thumbnails_linux(root: Path, models: list[Path]) -> list[tuple[str, bool | None, str]]:
     """The .deb's files, as double_click_linux told a desktop of them, and
     GNOME's own thumbnail factory asked for a picture of each model, as
@@ -3589,6 +3613,9 @@ def smoke(package: Path, window: bool, expect: str, best: Path = BEST_REFERENCE)
             check(what, ok, detail)
         for what, ok, detail in opens_models(package, base, env, root):
             check(what, ok, detail)
+        if describe_file(package.name)["os"] == "linux":
+            for what, ok, detail in reopens(program, root):
+                check(what, ok, detail)
         check("the app kept its state in the clean home", any((root / "home").rglob("Brickworks")))
 
         if window:

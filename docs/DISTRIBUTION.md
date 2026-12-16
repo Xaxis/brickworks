@@ -140,8 +140,14 @@ Ubuntu. Every one of them opens its own documents by double-click.
   - Linux: the .deb and the AppImage register the MIME types LeoCAD uses for
     LDraw (`application/x-ldraw`, `application/x-multi-part-ldraw`) and two
     for Studio and LDD.
-- **With the app already open,** the model opens in a window of its own, as
-  a second tab of the app does, so nothing open is replaced.
+- **With the app already open,** the model opens in a tab of the window up
+  (DeskHandoff), so nothing open is replaced.
+- **With the app closed,** the start takes back the work left last time, every
+  tab of it, unsaved changes included, and opens the model in a tab beside it;
+  a tab that is that file already is shown. 0.20.0 began a new session for the
+  file, and the work left in the last was never offered again (deskreopen,
+  desktopwalk2 L1). `tools/release/reopen_check.py`, in each Linux package's
+  smoke, proves it.
 
 ### A model's picture in the file manager
 - **Gap, fixed on Linux (.deb).** A folder of models showed the type's icon
