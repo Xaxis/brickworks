@@ -876,14 +876,17 @@ def test_a_double_click_on_windows_starts_the_app_with_updates_off(monkeypatch, 
     monkeypatch.setattr(release, "WINDOWS_INSTALLED", tmp_path / "Programs" / "Brickworks")
     monkeypatch.setattr(release.subprocess, "run", lambda command, **kwargs: None)
     monkeypatch.setattr(release.time, "sleep", lambda seconds: None)
-    # A registry with nothing in it: what the installer wrote is not asked here.
+    # A registry with nothing in it: what the installer wrote is not asked
+    # here, and the machine's LocalDumps cannot be set (keep_dumps says why).
     registry = type(sys)("winreg")
-    registry.HKEY_CURRENT_USER, registry.HKEY_CLASSES_ROOT = 1, 2
+    registry.HKEY_CURRENT_USER, registry.HKEY_CLASSES_ROOT, registry.HKEY_LOCAL_MACHINE = 1, 2, 3
+    registry.KEY_WRITE = 0x20006
 
-    def no_key(key, path):
+    def no_key(key, path, *rest):
         raise OSError(path)
 
     registry.OpenKey = no_key
+    registry.CreateKeyEx = no_key
     sys.modules["winreg"] = registry
     try:
         said = release.double_click_windows(tmp_path / "Brickworks-9.9.9-windows-x86_64-setup.exe", models)
@@ -947,6 +950,120 @@ def test_a_missed_double_click_on_windows_is_followed_up(monkeypatch, tmp_path):
     monkeypatch.setattr(release, "run_app", lambda command, env, seconds: (124, "opened %s: 61 parts\n" % model))
     late, console = release.windows_missed(tmp_path, model, release.time.time())
     assert late[0].startswith("...and then: nothing in ") and console[1] is True, (late, console)
+
+
+def _minidump(thread: int, code: int, address: int, rsp: int, stack_start: int, stack: list[int],
+              modules: list[tuple[int, int, str]]) -> bytes:
+    """A Windows x64 minidump holding what dump_stack reads, laid out as
+    minidumpapiset.h lays it: the header and stream directory, the module
+    list (MINIDUMP_MODULE, 108 bytes, names as MINIDUMP_STRING), the thread
+    list (MINIDUMP_THREAD, 48 bytes) with its stack and CONTEXT (Rsp at 0x98,
+    Rip at 0xf8), and the exception stream."""
+    body = bytearray(32 + 12 * 3)
+    names = []
+    for _, _, name in modules:
+        names.append(len(body))
+        encoded = name.encode("utf-16-le")
+        body += struct.pack("<I", len(encoded)) + encoded
+    streams = []
+    at = len(body)
+    body += struct.pack("<I", len(modules))
+    for (base, size, _), name_at in zip(modules, names):
+        body += struct.pack("<QIIII", base, size, 0, 0, name_at) + bytes(108 - 24)
+    streams.append((4, len(body) - at, at))
+    stack_at = len(body)
+    body += b"".join(struct.pack("<Q", value) for value in stack)
+    context_at = len(body)
+    context = bytearray(0x4d0)
+    struct.pack_into("<Q", context, 0x98, rsp)
+    struct.pack_into("<Q", context, 0xf8, address)
+    body += context
+    at = len(body)
+    body += struct.pack("<I", 1) + struct.pack("<IIIIQQIIII", thread, 0, 0, 0, 0, stack_start, 8 * len(stack),
+                                               stack_at, len(context), context_at)
+    streams.append((3, len(body) - at, at))
+    at = len(body)
+    body += struct.pack("<IIIIQQII", thread, 0, code, 1, 0, address, 0, 0) + bytes(120) \
+        + struct.pack("<II", len(context), context_at)
+    streams.append((6, len(body) - at, at))
+    struct.pack_into("<4sIIIIIQ", body, 0, b"MDMP", 0xa793, len(streams), 32, 0, 0, 0)
+    for n, stream in enumerate(streams):
+        struct.pack_into("<III", body, 32 + 12 * n, *stream)
+    return bytes(body)
+
+
+# 0.20.1's first double-click on a real Windows (real systems, 12-16): heap
+# corruption, noticed in ntdll, freed by a module further up the stack.
+def _heap_dump() -> bytes:
+    return _minidump(
+        thread=4242, code=0xC0000374, address=0x7FFA0010C7B9, rsp=0x5008, stack_start=0x5000,
+        stack=[0x7FFA00000011, 0x5040, 0x7FFA000A0000, 0x7FFA000A0000, 0x7FF900012345, 0x1234,
+               0x140123456, 0x7FF800001000],
+        modules=[(0x140000000, 0x6000000, "C:\\Users\\me\\AppData\\Local\\Programs\\Brickworks\\Brickworks.exe"),
+                 (0x7FFA00000000, 0x200000, "C:\\Windows\\SYSTEM32\\ntdll.dll"),
+                 (0x7FF900000000, 0x100000, "C:\\Windows\\System32\\ucrtbase.dll"),
+                 (0x7FF800000000, 0x900000, "C:\\Windows\\System32\\d3d10warp.dll")])
+
+
+def test_a_windows_minidump_names_the_modules_on_its_faulting_stack():
+    # From the stack pointer up (the slot below it is not the crash's), a
+    # module's address said once however many times it repeats, and a value
+    # in no module (a stack address, a count) never.
+    assert release.dump_stack(_heap_dump()) == (
+        "0xc0000374 at ntdll.dll+0x10c7b9 on thread 4242; on its stack: ntdll.dll+0xa0000, "
+        "ucrtbase.dll+0x12345, Brickworks.exe+0x123456, d3d10warp.dll+0x1000")
+    assert release.dump_stack(b"PK\x03\x04") == "not a minidump"
+    assert release.dump_stack(_heap_dump(), most=2).endswith(
+        "on its stack: ntdll.dll+0xa0000, ucrtbase.dll+0x12345")
+
+
+def test_a_missed_double_click_on_windows_reads_the_crash_dump_wer_kept(monkeypatch, tmp_path):
+    monkeypatch.setattr(release, "ROOT", tmp_path / "checkout")
+    dumps = tmp_path / "brickworks-dumps"
+    said = release.windows_dumps(dumps, "LocalDumps not set: [WinError 5] Access is denied")
+    assert said == [("...no crash dump in %s; LocalDumps not set: [WinError 5] Access is denied" % dumps,
+                     None, "")]
+    dumps.mkdir()
+    (dumps / "Brickworks.exe.5476.dmp").write_bytes(_heap_dump())
+    said = release.windows_dumps(dumps, "")
+    assert said == [("...its crash dump Brickworks.exe.5476.dmp (kept in shots/): 0xc0000374 at "
+                     "ntdll.dll+0x10c7b9 on thread 4242; on its stack: ntdll.dll+0xa0000, ucrtbase.dll+0x12345, "
+                     "Brickworks.exe+0x123456, d3d10warp.dll+0x1000", None, "")], said
+    # Kept where the release workflow uploads its pictures from.
+    assert (tmp_path / "checkout" / "shots" / "Brickworks.exe.5476.dmp").read_bytes() \
+        == (dumps / "Brickworks.exe.5476.dmp").read_bytes()
+
+
+def test_windows_is_asked_to_keep_a_dump_of_the_app_and_let_go_after(tmp_path):
+    # The machine's own key (HKLM): set before the double-clicks, its values
+    # a minidump into the folder read after.
+    keys: dict[str, dict[str, tuple[int, object]]] = {}
+    registry = type(sys)("winreg")
+    registry.HKEY_LOCAL_MACHINE, registry.KEY_WRITE, registry.REG_EXPAND_SZ, registry.REG_DWORD = 3, 0x20006, 2, 4
+
+    @contextlib.contextmanager
+    def create(root, path, reserved, access):
+        assert (root, reserved, access) == (3, 0, 0x20006)
+        yield keys.setdefault(path, {})
+
+    registry.CreateKeyEx = create
+    registry.SetValueEx = lambda key, name, reserved, kind, value: key.__setitem__(name, (kind, value))
+    assert release.keep_dumps(registry, tmp_path / "dumps") == ""
+    assert keys == {release.WER_DUMPS: {"DumpFolder": (2, str(tmp_path / "dumps")), "DumpType": (4, 1),
+                                        "DumpCount": (4, 4)}}
+    assert (tmp_path / "dumps").is_dir()
+    registry.DeleteKey = lambda root, path: keys.pop(path) if root == 3 else None
+    release.let_go_of_dumps(registry)
+    assert keys == {}
+
+    def refused(*args):
+        raise PermissionError(5, "Access is denied")
+
+    registry.CreateKeyEx = refused
+    registry.DeleteKey = refused
+    assert release.keep_dumps(registry, tmp_path / "other").startswith("LocalDumps not set: ")
+    assert not (tmp_path / "other").exists()
+    release.let_go_of_dumps(registry)
 
 
 def test_the_smokes_session_keeps_its_tool_list_out_of_the_checkout(tmp_path, monkeypatch):

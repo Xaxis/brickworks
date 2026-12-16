@@ -97,7 +97,13 @@ that offers each system its own build. The cycle and its cadence are
   Brickworks.console.exe with `--verbose` in a fresh home for 180 s, its
   engine's last lines printed when that missed too, `windows_missed`;
   0.20.0's first double-click with no window up said only "-1 parts", twice,
-  deskreds); an AppImage must carry its entry,
+  deskreds; and the minidump Windows Error Reporting kept of it, asked for
+  in HKLM's LocalDumps for Brickworks.exe before the double-clicks and
+  taken away after (`keep_dumps`, `let_go_of_dumps`): its exception, where,
+  and the modules on the faulting thread's stack from its stack pointer up,
+  `dump_stack`, the dump copied into shots/ for the run's artifact,
+  `windows_dumps`, or why there is none; 0.20.1's heap corruption named
+  only ntdll, winstart); an AppImage must carry its entry,
   icons and types inside; its state must land in the fresh home. An
   AppImage also runs with `--appimage-extract-and-run`. `--window` draws the
   car on Xvfb (under `gpu`) and keeps `shots/release-<os>.png`, and fails
