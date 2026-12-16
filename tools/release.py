@@ -69,6 +69,7 @@ from __future__ import annotations
 
 import base64
 import concurrent.futures
+import csv
 import datetime as dt
 import hashlib
 import json
@@ -1047,11 +1048,18 @@ LINK_TYPE = "x-scheme-handler/brickworks"
 # names so a dock groups them under the menu entry (measured under Xvfb).
 WINDOW_CLASS = "Brickworks"
 
-# The most seconds a model double-clicked with the app open takes to be a tab
-# of its window (DeskHandoff): a second start to its hand-off, the window's
-# look, and the open. desktopwalk 5 asked 5 s of a person's machine; a
-# release's check runs on a loaded box.
-HANDED_IN_S = 8
+# The most seconds a model double-clicked with the app open takes to reach its
+# window (DeskHandoff): the second start's hand-off and the window's look in
+# its inbox, until the window says it took it. A start waits 5 s for that
+# (DeskHandoff.WAIT_MS, the launcher's own 100 x 0.05 s), then opens the
+# model itself. The load after it is the model's own and timed apart
+# (LOADED_IN_S): Ubuntu's runner took 9.5 s for both, against 11.6 s for the
+# first open with no window up, and failed a bound of 8 s that held both
+# (real systems 0.20.0, deskreds).
+HANDED_IN_S = 5
+# The most seconds the window then takes to have the model's parts on screen,
+# on a runner with no GPU: 61 parts, three times the 9.5 s seen.
+LOADED_IN_S = 30
 
 
 def mime_types() -> str:
@@ -2888,6 +2896,28 @@ def logs_say(folder: Path, model: Path, seconds: int) -> int:
         time.sleep(1)
 
 
+def window_logs(folder: Path) -> tuple[list[Path], str, int]:
+    """The app's logs in [folder]: the files, their text together, and the
+    NUL bytes in them. Each window writes a file of its own (WindowLog); a
+    run of NULs was a window's log truncated under it by another start
+    (the engine's one godot.log, before deskreds)."""
+    files = sorted(folder.glob("*.log"))
+    raw = b"".join(log.read_bytes() for log in files)
+    return files, raw.decode("utf-8", errors="replace"), raw.count(b"\0")
+
+
+def handed_checks(folder: Path, second: Path) -> list[tuple[str, bool, str]]:
+    """What the window's log says of [second], double-clicked with the app
+    open: the window took it from another start, and its log is one file
+    with no NUL byte in it, the second start having written none."""
+    files, text, nul = window_logs(folder)
+    took = re.findall(r"^opened from another start[^:\n]*: [^\n]*%s$" % re.escape(second.name), text, re.M)
+    return [("...the window took %s from the second start: %s" % (second.name, took[-1] if took else "it never said"),
+             bool(took), text.replace("\0", "")[-1500:]),
+            ("...and its log is the one file, with no NUL byte in it: %d file(s), %d NUL"
+             % (len(files), nul), len(files) == 1 and nul == 0, ", ".join(f.name for f in files))]
+
+
 def held_windows(data: Path) -> list[int]:
     """The process of each window open on [data] (an app_userdata folder):
     a window holds its session with its process id (TabSession._hold). A
@@ -3109,6 +3139,32 @@ def content_type(path: Path, env: dict[str, str]) -> str:
     return found.group(1) if found else ""
 
 
+def handed_times(line: str) -> tuple[float, float]:
+    """A double-click's seconds as double_click_linux's script writes them:
+    to the model open, and to the window saying it took it from another
+    start (-1: it never did, the start opened it itself). -1, -1 for none."""
+    words = line.split()
+    try:
+        return float(words[0]), float(words[1]) if len(words) > 1 else -1.0
+    except (IndexError, ValueError):
+        return -1.0, -1.0
+
+
+def handed_bounds(seconds: float, handed: float, output: str) -> list[tuple[str, bool, str]]:
+    """A model double-clicked with the app open: handed to the window in
+    HANDED_IN_S, then its parts on screen in LOADED_IN_S more, each bound
+    on its own. One bound for both failed a hand-off whose load alone was
+    most of a cold start on a runner with no GPU (Ubuntu, 0.20.0)."""
+    if handed < 0:
+        return [("...handed to the window open: never (opened by a start of its own in %.1f s)" % seconds,
+                 False, output)]
+    loaded = seconds - handed
+    return [("...handed to the window open, in %.1f s (at most %d)" % (handed, HANDED_IN_S),
+             0 <= handed <= HANDED_IN_S, output),
+            ("...and its parts on screen %.1f s after (at most %d)" % (loaded, LOADED_IN_S),
+             0 <= loaded <= LOADED_IN_S, output)]
+
+
 def double_click_linux(root: Path, env: dict[str, str],
                        models: list[Path]) -> list[tuple[str, bool, str]]:
     """The .deb's files, told to a desktop as dpkg's triggers tell it, then
@@ -3139,15 +3195,20 @@ def double_click_linux(root: Path, env: dict[str, str],
     data = Path(env["HOME"]) / ".local" / "share" / "godot" / "app_userdata" / "Brickworks"
     script = root / "double_click.sh"
     # Each opened as a file manager opens it, and waited for in the app's own
-    # log, the seconds each took said; then the windows are counted, and the
-    # class each says it is (WM_CLASS), which ties it to the menu entry's icon.
+    # log, the seconds each took said: to the window saying it took it from
+    # another start (the hand-off; -1 for none) and to its parts on screen.
+    # Then the windows are counted, and the class each says it is
+    # (WM_CLASS), which ties it to the menu entry's icon.
     script.write_text('set -u\nlogs="%s/logs"\n: > "%s"\nfor model in "$@"; do\n'
-                      '  began=$(date +%%s.%%N)\n'
+                      '  began=$(date +%%s.%%N)\n  handed=-1\n'
                       '  gio open "$model" || exit 3\n  name=$(basename "$model")\n'
                       '  for _ in $(seq 1 3000); do\n'
+                      '    if [ "$handed" = -1 ] && grep -hsF "from another start" "$logs"/*.log'
+                      ' | grep -qF "$name"; then\n'
+                      '      handed=$(echo "$(date +%%s.%%N) $began" | awk \'{print $1 - $2}\')\n    fi\n'
                       '    grep -qsF "$name: " "$logs"/*.log && break\n'
                       '    sleep 0.1\n  done\n'
-                      '  echo "$(date +%%s.%%N) $began" | awk \'{print $1 - $2}\' >> "%s"\ndone\n'
+                      '  echo "$(date +%%s.%%N) $began $handed" | awk \'{print $1 - $2, $3}\' >> "%s"\ndone\n'
                       'n=0\nfor held in "%s"/sessions/*/held/pid; do\n'
                       '  ps -p "$(cat "$held" 2>/dev/null)" -o comm= 2>/dev/null | grep -qi brickworks'
                       ' && n=$((n + 1))\ndone\necho "$n" > "%s"\n'
@@ -3156,21 +3217,37 @@ def double_click_linux(root: Path, env: dict[str, str],
                       % (data, root / "seconds.txt", root / "seconds.txt", data, root / "windows.txt",
                          root / "classes.txt"))
     code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk), desk, 900)
-    text = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
-    took = (root / "seconds.txt").read_text().split() if (root / "seconds.txt").exists() else []
+    text = window_logs(data / "logs")[1].replace("\0", "")
+    took = (root / "seconds.txt").read_text().splitlines() if (root / "seconds.txt").exists() else []
     for at, model in enumerate(models):
         parts = opened_line(text, model)
-        seconds = float(took[at]) if at < len(took) else -1.0
+        seconds, handed = handed_times(took[at] if at < len(took) else "")
         said.append(("a double-click on %s opens it in Brickworks%s: %d parts, in %.1f s"
                      % (model.name, ", the app already open" if at else "", parts, seconds), parts > 0,
                      output + text[-2000:]))
-        # The app open: handed to its window, a tab of it in seconds, never
-        # another copy's cold start (desktopwalk 5: 26 s).
+        # The app open: handed to its window in a moment, never another
+        # copy's cold start (desktopwalk 5: 26 s); then the model's own load,
+        # timed apart, on a runner with no GPU.
         if at:
-            said.append(("...handed to the window open, in %.1f s (at most %d)" % (seconds, HANDED_IN_S),
-                         0 <= seconds <= HANDED_IN_S, output))
+            said += handed_bounds(seconds, handed, output)
     windows = (root / "windows.txt").read_text().strip() if (root / "windows.txt").exists() else "0"
     said.append(("...in one window: %s open" % windows, windows == "1", output))
+    said += handed_checks(data / "logs", models[-1])
+    # The menu entry starts `brickworks` on the PATH, which in the package is
+    # /usr/bin/brickworks: the launcher, whose hand-off runs before any
+    # engine (HAND_OFF_SH). The window says a hand-off came from it.
+    exec_line = next((line for line in entry.read_text().splitlines() if line.startswith("Exec=")), "")
+    command = shutil.which(exec_line[5:].split(" ")[0], path=desk["PATH"]) if exec_line else None
+    shown = command or "on no PATH"
+    if command and Path(command).is_relative_to(root / "root"):
+        shown = "/" + str(Path(command).relative_to(root / "root"))
+    launcher_text = Path(command).read_text(errors="replace") if command else ""
+    by_launcher = re.search(r"^opened from another start \(its launcher\): [^\n]*%s$"
+                            % re.escape(models[-1].name), text, re.M)
+    said.append(("...through the menu entry's %s, the package's launcher %s, which handed it over"
+                 % (exec_line or "no Exec", shown),
+                 shown == "/usr/bin/brickworks" and 'hand_off "$@" && exit 0' in launcher_text
+                 and bool(by_launcher), text[-1500:]))
     classes = (root / "classes.txt").read_text() if (root / "classes.txt").exists() else ""
     named = re.findall(r'WM_CLASS\(STRING\) = "([^"]*)", "([^"]*)"', classes)
     said.append(("...whose class is the menu entry's StartupWMClass, %s: %s" % (
@@ -3232,7 +3309,8 @@ def double_click_mac(models: list[Path]) -> list[tuple[str, bool | None, str]]:
     Launch Services as Finder registers a new app, then each model opened
     with open(1), which is a double-click in Finder. Through the launcher,
     so in the graphics mode it chooses for this Mac (mac_mode), said in
-    each window's log and the simpler one said to the person once."""
+    the one window's log and the simpler one said to the person once; the
+    second handed to that window (handed_checks)."""
     said: list[tuple[str, bool | None, str]] = []
     app = Path("/Applications/Brickworks.app")
     subprocess.run(["/System/Library/Frameworks/CoreServices.framework/Frameworks/"
@@ -3252,12 +3330,18 @@ def double_click_mac(models: list[Path]) -> list[tuple[str, bool | None, str]]:
                          done.stderr + ("" if parts > 0 else mac_state(data))))
         windows = held_windows(data)
         said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
-        logs = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
+        said += handed_checks(data / "logs", models[-1])
+        logs = window_logs(data / "logs")[1]
         mode = mac_mode()
+        # The one window says its mode. The second start is the engine's
+        # (Launch Services hands a file only to a started app), so it made a
+        # renderer, but it hands over and quits in its first _ready, before
+        # it says one or draws a frame: it never stays as a window of its
+        # own. Two windows each said theirs before DeskHandoff.
         modes = re.findall(r"^graphics: (\w+) mode \((.*)\), (\S+) on (.*)$", logs, re.M)
-        said.append(("...each in the %s graphics mode: %s" % (mode, "; ".join(
+        said.append(("...in the %s graphics mode, said by the one window: %s" % (mode, "; ".join(
             "%s (%s), %s on %s" % found for found in modes) or "no window said"),
-            len(modes) >= 2 and all(found[0] == mode for found in modes), logs[-1500:]))
+            len(modes) == 1 and modes[0][0] == mode, logs.replace("\0", "")[-1500:]))
         told = logs.count("graphics run Brickworks in its simpler mode.")
         said.append(("...and said so to the person %s" % ("once" if told == 1 else "%d times" % told),
                      told == (1 if mode == "simpler" else 0), ""))
@@ -3298,7 +3382,60 @@ def mac_state(data: Path) -> str:
         "crash reports: " + ", ".join(r.name for r in reports) if reports else "no crash report")
 
 
-def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, bool, str]]:
+def windows_state(data: Path) -> str:
+    """What Windows shows of an app that did not say it opened a model, as
+    mac_state does on a Mac: the end of its newest log, its processes with
+    their state (Not Responding: a modal box, or the main thread stuck), and
+    the last application faults the system recorded, with the module that
+    faulted."""
+    logs = sorted((data / "logs").glob("*.log"), key=lambda log: log.stat().st_mtime)
+    tail = logs[-1].read_text(errors="replace").replace("\0", "")[-1500:].rstrip() if logs \
+        else "no log in %s" % (data / "logs")
+    listed = subprocess.run(["tasklist", "/V", "/FO", "CSV", "/NH", "/FI", "IMAGENAME eq Brickworks.exe"],
+                            capture_output=True, text=True).stdout
+    running = []
+    for row in csv.reader(line for line in listed.splitlines() if line.startswith('"')):
+        if len(row) >= 9:
+            running.append("%s %s: %s, CPU %s, window %r" % (row[0], row[1], row[5], row[7], row[8]))
+    faults = subprocess.run(["wevtutil", "qe", "Application", "/c:6", "/rd:true", "/f:text",
+                             "/q:*[System[Provider[@Name='Application Error']]]"],
+                            capture_output=True, text=True).stdout
+    # The newest fault of Brickworks.exe: the module that faulted, and how.
+    fault = re.search(r"Faulting application name: Brickworks\.exe.*?(?=Faulting application path|\Z)",
+                      faults, re.S)
+    said = [line.strip() for line in fault.group(0).splitlines() if re.match(
+        r"\s*(Faulting application name|Faulting module name|Exception code)", line)] if fault else []
+    # The log first: a check prints only its last 12 lines.
+    return "\n".join([tail] + (running or ["no Brickworks.exe running"])
+                     + (said or ["no fault of Brickworks.exe recorded"]))
+
+
+def windows_missed(data: Path, model: Path, began: float) -> list[tuple[str, bool | None, str]]:
+    """After a double-click not heard in time, the two things that say why,
+    each a line of its own: whether the start opened it late (slow, as a
+    first start compiling every shader on a runner with no GPU would be) or
+    never; and the same first start run from the console in a fresh home,
+    whose engine says on stdout what it did up to where it stopped
+    (--verbose): a start that gets as far as the model there points at the
+    double-click's own path (the shell's ShellExecute), one stuck there at
+    the step it is stuck at; its last lines are printed when it did not
+    open it either."""
+    parts = logs_say(data / "logs", model, 240)
+    late = ("...and then: %d parts after %.0f s" % (parts, time.time() - began) if parts >= 0
+            else "...and then: nothing in %.0f s" % (time.time() - began))
+    fresh = Path(tempfile.mkdtemp(prefix="brickworks-fresh-"))
+    started = time.time()
+    code, output = run_app([str(WINDOWS_INSTALLED / "Brickworks.console.exe"), "--verbose", str(model)],
+                           clean_env(fresh), 180)
+    opened = opened_line(output, model)
+    shutil.rmtree(fresh, ignore_errors=True)
+    console = ("...the same first start from a console in a fresh home: %s" % (
+        "%d parts in %.0f s" % (opened, time.time() - started) if opened >= 0
+        else "nothing in %.0f s (exit %d)" % (time.time() - started, code)))
+    return [(late, None, ""), (console, opened > 0, output)]
+
+
+def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, bool | None, str]]:
     """What the installer left: the app, its Start menu entry, its line in
     Settings, Apps and its model types; each model opened as Explorer opens a
     double-click; then its uninstaller, which leaves the person's models."""
@@ -3311,7 +3448,7 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
         except OSError:
             return ""
 
-    said: list[tuple[str, bool, str]] = []
+    said: list[tuple[str, bool | None, str]] = []
     uninstall = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Brickworks"
     start_menu = Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Start Menu" / "Programs" \
         / "Brickworks.lnk"
@@ -3334,12 +3471,23 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
     os.environ["BRICKWORKS_UPDATES"] = "off"
     try:
         for at, model in enumerate(models):
+            began = time.time()
             os.startfile(str(model))  # type: ignore[attr-defined]
             parts = logs_say(data / "logs", model, 300)
-            said.append(("a double-click on %s opens it in Brickworks%s: %d parts"
-                         % (model.name, ", the app already open" if at else "", parts), parts > 0, ""))
+            # -1 is 300 s with no "opened ...: N parts" line in any log: 0.20.0's
+            # first, with no window up, said only that (real systems #2 and
+            # #3). What Windows shows of the app then says which: never
+            # started, running and not answering, or gone with a fault.
+            said.append(("a double-click on %s opens it in Brickworks%s: %s"
+                         % (model.name, ", the app already open" if at else "",
+                            "%d parts, in %.0f s" % (parts, time.time() - began) if parts >= 0
+                            else "nothing said in %.0f s" % (time.time() - began)),
+                         parts > 0, "" if parts > 0 else windows_state(data)))
+            if parts < 0:
+                said += windows_missed(data, model, began)
         windows = held_windows(data)
         said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
+        said += handed_checks(data / "logs", models[-1])
     finally:
         end_windows(data)
         time.sleep(2)

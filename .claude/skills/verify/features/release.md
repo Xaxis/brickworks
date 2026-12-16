@@ -81,12 +81,23 @@ that offers each system its own build. The cycle and its cadence are
   fetched it 5 of 6 with `m1a2b3c4_2025408_163200 could not be drawn: … the
   parts store could not be reached` on its `opened` line, the sixth written back;
   then the system's own double-click on two models, the second with
-  the first still open, each in a window of its own (a hold whose process
-  is not a running Brickworks is not one): gio with the .deb's
+  the first still open and handed to its window, so one window (a hold
+  whose process is not a running Brickworks is not one), whose log says it
+  took the second "from another start" and is the one file in logs/ with no
+  NUL byte (`handed_checks`; 0.20.0's second start truncated the window's
+  godot.log under it, deskreds): gio with the .deb's
   entry and MIME types (and each window's WM_CLASS the entry's
   StartupWMClass), Launch Services' `open` on a Mac, `os.startfile` on
   Windows, where the Start menu entry, Settings ▸ Apps line, ProgIDs and
-  then the uninstaller are checked too; an AppImage must carry its entry,
+  then the uninstaller are checked too (an open not heard in 300 s says
+  "nothing said in N s" and what Windows shows, `windows_state`: the newest
+  log's end, Brickworks.exe's state from tasklist /V, Not Responding among
+  them, and its last fault in the Application log with the faulting module;
+  then whether it opened in 240 s more, and the same first start run from
+  Brickworks.console.exe with `--verbose` in a fresh home for 180 s, its
+  engine's last lines printed when that missed too, `windows_missed`;
+  0.20.0's first double-click with no window up said only "-1 parts", twice,
+  deskreds); an AppImage must carry its entry,
   icons and types inside; its state must land in the fresh home. An
   AppImage also runs with `--appimage-extract-and-run`. `--window` draws the
   car on Xvfb (under `gpu`) and keeps `shots/release-<os>.png`, and fails
@@ -279,10 +290,14 @@ that offers each system its own build. The cycle and its cadence are
   checked even when a picture failed. The Intel runner's only GPU is
   Apple's paravirtual one, which MoltenVK aborts on, so the app's launcher
   starts it in the simpler
-  graphics mode; the Mac double-click checks each window's log says the
-  mode `mac_mode` expects there (simpler on an Intel Mac whose GPUs are all
-  paravirtual, full elsewhere) and that the simpler one was said once (see
-  `graphics mode`). It builds nothing: the part library is not in
+  graphics mode; the Mac double-click checks that the one window's log says,
+  once, the mode `mac_mode` expects there (simpler on an Intel Mac whose GPUs
+  are all paravirtual, full elsewhere) and that the simpler one was said once
+  (see `graphics mode`). The second start is the engine's (Launch Services
+  gives a file only to a started app), so it makes a renderer, but hands over
+  and quits in its first `_ready` before it says a mode or draws: 0.20.0's
+  check still asked a line of each of two windows and failed on one
+  (deskreds). It builds nothing: the part library is not in
   git. A change to it goes to that repository by hand.
 - `move the downloads to the releases repository`:
   `tools/release/releases_repo.sh [--go] [--dir=DIR]`. A dry run reads
@@ -534,7 +549,7 @@ that offers each system its own build. The cycle and its cadence are
   installer's `"%1"`, the openFiles event Godot puts in the arguments on a
   Mac); `Main._open_given` opens it (`ModelFilePicker.read` turns Studio's
   and LDD's into LDraw). A window that is up takes it from a second start
-  (DeskHandoff). With none up the start takes back the session the person
+  (DeskHandoff, `a second open goes to the window up` in model-io.md). With none up the start takes back the session the person
   left, as a plain start does (`TabSession.opened_new` is New window only),
   brings back its tabs, and opens the file in a tab beside them: over the
   tab shown only when that is nobody's work, and a tab already bound to the
@@ -636,7 +651,21 @@ that offers each system its own build. The cycle and its cadence are
   (`CrashReport.tell`, Notices `crash_told`, from `Main._tell_crash`):
   "Brickworks closed unexpectedly last time", with what the report holds and
   Settings at Updates; with reports off, the line alone. desktopwalk's start
-  after a forced stop said nothing (12-15).
+  after a forced stop said nothing (12-15). The log is the window's own
+  file, `user://logs/brickworks-<began>-<pid>.log` (`src/boot/window_log.gd`
+  WindowLog): the engine's one godot.log is off
+  (`debug/file_logging/enable_file_logging.pc=false`), since every start
+  copied it aside and truncated it under the window already writing it (a
+  second start's hand-off left a run of NULs in the Macs' window logs, its
+  mark in the copy; deskreds, 12-15). Lines are held from BrickworksLoop's
+  start and written once Main knows the start stays (`keep`, right after
+  DeskHandoff); a start that hands over, a headless run, a picture and a
+  probe write no file. The newest 10 are kept, an older one written within
+  a day too (a window still up). Two starts of a light release export
+  (`bench/results/deskreds-2026-12-15/scripts/twostarts.sh`, heavy + gpu, a
+  private Xvfb, strace on the second): before, godot.log held 1230 NUL
+  bytes; after, one file, 0 NUL, and the second start wrote only its inbox
+  request and the engine's shader and pipeline caches.
 
   ```sh
   tools/probe.sh crash_report_probe

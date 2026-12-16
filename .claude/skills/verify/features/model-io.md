@@ -2218,15 +2218,22 @@ Whether what you built is still there tomorrow, and still means the same thing.
   AppRun, `tools/release.py` `launcher`/`HAND_OFF_SH`) hands the one argument
   over in sh before the engine starts its window, which took 31 s of a
   windowed start's 37 on the box (the app's own hand-off comes after it); the
-  window reads `{"arg"}` as its command line (`DeskHandoff.of_argument`).
+  window reads `{"arg"}` as its command line (`DeskHandoff.of_argument`) and
+  says `opened from another start (its launcher): PATH` in its log (a start's
+  own hand-off: no "(its launcher)").
   The desktop viewer a link opens closes on Ctrl+Q (`Shell.LOOKING` has
   quit) and makes no `sessions/probe` folder (`TabSession.viewing`;
   deskreopen, desktopwalk2 L3). It takes no hand-off yet: a file opened with
   only a viewer up starts the studio, which takes the person's session.
   **Check:** `tools/probe.sh handoff_probe` (headless, about two minutes:
   file, launcher, none, hung, page, shared); `tests/test_launcher_handoff.py`
-  (the sh against a played window); the .deb's smoke `double_click_linux`
-  (one window, the second open within `HANDED_IN_S`).
+  (the sh against a played window); the .deb's smoke `double_click_linux`:
+  one window; the second handed over within `HANDED_IN_S` (5 s, the
+  start's own wait) and its parts on screen within `LOADED_IN_S` (30 s)
+  after, each bound on its own (`handed_bounds`; one bound of 8 s for both
+  failed Ubuntu's runner at 9.5 s, most of it the load, deskreds); through
+  the entry's `Exec=brickworks %u`, which on the PATH is the package's
+  /usr/bin/brickworks launcher, the window's log saying "(its launcher)".
 - `a desktop file opened is the file saved` (`src/ui/model_bar.gd` `bind_file`,
   `_on_save`, `_save_where`, `_save_beside`; deskfiles, 2026-12-15, desktopwalk
   faults 1, 4 and 7: Ctrl+S on a double-clicked Red car.ldr wrote a "Car.ldr"

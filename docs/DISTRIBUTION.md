@@ -140,8 +140,10 @@ Ubuntu. Every one of them opens its own documents by double-click.
   - Linux: the .deb and the AppImage register the MIME types LeoCAD uses for
     LDraw (`application/x-ldraw`, `application/x-multi-part-ldraw`) and two
     for Studio and LDD.
-- **With the app already open,** the model opens in a tab of the window up
-  (DeskHandoff), so nothing open is replaced.
+- **With the app already open,** the model opens in a tab of the window
+  already up, so nothing open is replaced (DeskHandoff). On Linux the
+  launcher of the .deb, the AppImage and the .tar.xz hands it over before the
+  engine starts; on macOS and Windows, the app does, in its first moment.
 - **With the app closed,** the start takes back the work left last time, every
   tab of it, unsaved changes included, and opens the model in a tab beside it;
   a tab that is that file already is shown. 0.20.0 began a new session for the

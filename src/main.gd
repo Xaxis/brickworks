@@ -2829,9 +2829,14 @@ func _ready() -> void:
 	# splash (desktopwalk 5).
 	if DeskHandoff.hand(get_tree(), DeskHandoff.given(_given_any(DRIVEN_ARGUMENTS)
 			or not _argument("--model").is_empty())):
+		WindowLog.drop()
 		set_process(false)
 		get_tree().quit()
 		return
+	# This start stays: its log is a file of its own from here on, the lines
+	# since the main loop began first. One that handed over wrote none, so it
+	# never touches the window's (WindowLog).
+	WindowLog.keep()
 	# A debug run's layouts counted frame by frame, and one that never settles
 	# named (SettleGuard): three such loops reached releases in a day.
 	SettleGuard.watch(get_tree())
@@ -17859,13 +17864,14 @@ static func _nobody_looking() -> bool:
 func _take_handed(said: Dictionary) -> void:
 	_to_front()
 	var file: String = str(said.get("file", ""))
+	var by: String = " (its launcher)" if str(said.get("by", "")) == "launcher" else ""
 	if not file.is_empty():
-		printerr("opened from another start: %s" % file)
+		printerr("opened from another start%s: %s" % [by, file])
 		if not _bar.open_dropped(PackedStringArray([file])):
 			_bar.say(tr("“%s” is not a model Brickworks can open.") % file.get_file())
 		return
 	var link: String = str(said.get("link", ""))
-	printerr("opened from another start: %s" % link)
+	printerr("opened from another start%s: %s" % [by, link])
 	var page: String = AppLink.page_of(link)
 	if not page.is_empty():
 		Outside.open_link(page)
