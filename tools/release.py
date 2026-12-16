@@ -638,8 +638,9 @@ def readme(platform: str, version: str, date: str, signed: dict[str, bool]) -> s
                   "brickworks:// links, from where you unpacked it:", "",
                   "  ./brickworks.x86_64 --headless --install-desktop", "",
                   "(--remove-desktop takes it out again). Or, from the AppImage: chmod +x",
-                  "the file and run it; at its first start it offers to add itself to the",
-                  "menu, and --install-desktop does the same. AppImages mount themselves",
+                  "the file and run it; it offers in the bell to add itself to the menu,",
+                  "Settings > General > Add to apps menu does it any time, and",
+                  "--install-desktop does the same. AppImages mount themselves",
                   "with FUSE; without it, run it with --appimage-extract-and-run.",
                   "From the .deb, it is in your menu, and brickworks in a terminal;",
                   "sudo apt remove brickworks uninstalls it.", ""]
@@ -668,7 +669,13 @@ def readme(platform: str, version: str, date: str, signed: dict[str, bool]) -> s
                       "\"Windows protected your PC\". Check the download's SHA-256 against",
                       "the site, then choose More info and Run anyway.", ""]
         where = "%APPDATA%\\Godot\\app_userdata\\Brickworks\\"
-    lines += ["Your models and settings are kept in %s" % where, "",
+    # Since 0.20.0 Save asks where, in Documents/Brickworks at first
+    # (src/ui/save_to.gd SaveTo.models_folder); the README still sent people
+    # to the app's own hidden folder for their models (desktopwalk2 L5).
+    documents = "Documents\\Brickworks" if platform == "windows" else "Documents/Brickworks"
+    lines += ["Your models are saved where you choose: the first Save of each asks,",
+              "in %s at first, and each Save after writes that file." % documents,
+              "The app's own settings are kept in %s" % where, "",
               "From a terminal, --about says which build this is:", "",
               "  %s --headless -- --about" % {
                   "linux": "./brickworks.x86_64",

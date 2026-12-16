@@ -154,6 +154,20 @@ static func models_folder() -> String:
 const MODELS_FOLDER := "Brickworks"
 
 
+## [param path] as the status line says where a Save wrote: the home folder as
+## ~ on Linux and macOS, as Files' path bar and a terminal write it
+## (~/Documents/Brickworks/Red car.ldr), where the whole
+## /home/<you>/Documents/Brickworks/... was long (desktopwalk2 L5). As it is
+## on Windows and the web, and for a path outside the home.
+static func said(path: String) -> String:
+	var home: String = OS.get_environment("HOME").trim_suffix("/")
+	if OS.has_feature("web") or OS.get_name() == "Windows" or home.is_empty():
+		return path
+	if path == home:
+		return "~"
+	return "~" + path.substr(home.length()) if path.begins_with(home + "/") else path
+
+
 ## A model saved to [param path] by the person's choice: its folder is where
 ## the next model's Save dialog opens ([method models_folder]).
 static func kept_model_in(path: String) -> void:
@@ -168,7 +182,7 @@ static func wrote(path: String) -> void:
 
 ## Whether [param line] names the file Show in folder shows.
 static func names(line: String) -> bool:
-	return not shown.is_empty() and line.contains(shown)
+	return not shown.is_empty() and (line.contains(shown) or line.contains(said(shown)))
 
 
 ## The file manager open on [param path], selected; or its folder, where

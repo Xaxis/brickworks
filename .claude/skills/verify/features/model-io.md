@@ -2232,7 +2232,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   `last_path`) is called as its file is (`ModelBar.file_title`, through
   `ModelStore.open_text_fetched`'s `called`; the file's first line stays its
   own, no TITLE meta written) and bound to it (`disk`); Save writes it through
-  the binding's gate and the status line says `wrote <path>`. A saved model of
+  the binding's gate and the status line says `wrote <path>`, the home folder
+  as `~` on Linux and macOS (`SaveTo.said`; `SaveTo.names` still offers Show
+  in folder for it; desktopwalk2 L5), and each package's README.txt says
+  models are saved where you choose, Documents/Brickworks at first
+  (`release.readme`, tests/test_release.py). A saved model of
   the app's with that name is another's: left alone, no name question
   (`ModelStore.saved_to_file`). A Studio .io or LDD .lxf is never written over:
   Save opens the Save dialog beside it on NAME.ldr/.mpd and binds that. A

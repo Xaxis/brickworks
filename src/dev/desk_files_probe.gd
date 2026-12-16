@@ -184,7 +184,8 @@ func _case_given() -> void:
 	_check("Save answers with no question", await _save() and _saved == true)
 	_check("Red car.ldr holds one part fewer: %d of %d" % [_parts_in(path), parts],
 		_parts_in(path) == parts - 1)
-	_check("the status line names the file: %s" % _bar.status_text(), _bar.status_text().contains(path))
+	_check("the status line names the file: %s" % _bar.status_text(),
+		_bar.status_text().contains(SaveTo.said(path)))
 	_check("...and the model has nothing unsaved", not _store().has_unsaved_work())
 	_check("its first line is the file's own still (no title line of the app's)",
 		ModelStore.title_in(FileAccess.get_file_as_string(path), "car.ldr") != "Red car"
@@ -284,6 +285,10 @@ func _case_where() -> void:
 	DirAccess.remove_absolute(documents.path_join("Brickworks").path_join("Tower.ldr"))
 	DirAccess.remove_absolute(documents.path_join("Brickworks"))
 	var was_config: String = OS.get_environment("XDG_CONFIG_HOME")
+	# The run's data folder as its home, so its Documents is in the home as a
+	# person's is and the status line says ~ (desktopwalk2 L5).
+	var was_home: String = OS.get_environment("HOME")
+	OS.set_environment("HOME", OS.get_environment("XDG_DATA_HOME"))
 	ShellPrefs.put("model_folder", "")
 	_bar.new_tab()
 	await _until(func() -> bool: return _store().title == ModelStore.UNTITLED and _world().brick_count() == 0)
@@ -297,6 +302,7 @@ func _case_where() -> void:
 	var dialog: FileDialog = SaveTo.showing
 	if dialog == null:
 		OS.set_environment("XDG_CONFIG_HOME", was_config)
+		OS.set_environment("HOME", was_home)
 		return
 	var ours: String = documents.path_join("Brickworks")
 	print("    the dialog: %s in %s" % [dialog.current_file, dialog.current_dir])
@@ -308,7 +314,12 @@ func _case_where() -> void:
 	_check("Tower.ldr written with its part, the model called Tower and bound to it",
 		_saved == true and _parts_in(to) == 1 and _bar.model_name() == "Tower"
 		and _bar.disk != null and _bar.disk.path == to)
-	_check("the status line names it: %s" % _bar.status_text(), _bar.status_text().contains(to))
+	var short: String = "~" + to.substr(OS.get_environment("HOME").trim_suffix("/").length())
+	_check("the status line names it from the home folder, ~: %s" % _bar.status_text(),
+		SaveTo.said(to) == short and short.begins_with("~/") and _bar.status_text().contains(short)
+		and not _bar.status_text().contains(to))
+	_check("...and Show in folder is still offered for it", SaveTo.names(_bar.status_text()))
+	OS.set_environment("HOME", was_home)
 	_check("a part added", _builder().edit("place", func() -> int:
 		return 1 if _world().add_brick("3001", 1, Transform3D(Basis(), Vector3(0, 24, 0))) != 0 else 0) == 1)
 	_check("the next Save writes it with no dialog", await _save() and _saved == true

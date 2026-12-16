@@ -160,7 +160,7 @@ The program is `./brickworks.x86_64` on Linux, `Brickworks.app/Contents/MacOS/Br
 ./brickworks.x86_64 -- --mcp                                            # open the local MCP port
 ```
 
-With `--mcp` the window listens on `127.0.0.1:8787` for [Claude Code](/docs/claude-code#desktop). A model you save is a file where you choose. Settings, and the models Brickworks keeps for you before you save them, are in the app's own folder (on Windows, `%APPDATA%\Godot\app_userdata\Brickworks\`).
+With `--mcp` the window listens on `127.0.0.1:8787` for [Claude Code](/docs/claude-code#desktop). A model you save is a file where you choose: the first Save asks, in Documents/Brickworks at first, and the status line names the file it wrote (from your home folder, as `~/Documents/Brickworks/…`, on Linux and macOS), with **Show in folder**. Settings, and the models Brickworks keeps for you before you save them, are in the app's own folder (on Windows, `%APPDATA%\Godot\app_userdata\Brickworks\`).
 
 <!-- covers
 cli:a model file's picture
