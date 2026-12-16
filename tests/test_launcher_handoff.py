@@ -83,6 +83,11 @@ def place(tmp_path: Path) -> tuple[Path, Path, Path]:
     return home, script, tmp_path / "started.txt"
 
 
+# A start the launcher did not hold: under its 5 s wait by a margin a loaded box
+# keeps (1-2 s ceilings broke at load ~150, rel-m486's gate, 12-16).
+NO_WAIT = 4.0
+
+
 def run(home: Path, script: Path, *args: str, cwd: Path | None = None) -> tuple[int, float]:
     env = {"HOME": str(home), "PATH": os.environ["PATH"]}
     began = time.monotonic()
@@ -97,7 +102,7 @@ def test_a_file_is_handed_to_the_window_up(place) -> None:
         model = home / "Red \"car\" \\ one.ldr"
         model.write_text("0 Car\n")
         code, took = run(home, script, str(model))
-        assert code == 0 and took < 2.0, (code, took)
+        assert code == 0 and took < NO_WAIT, (code, took)
         assert not started.exists(), "the app was started as well"
         assert window.taken == [{"arg": str(model), "from": window.taken[0]["from"]}]
         assert window.left() == []
@@ -131,7 +136,7 @@ def test_a_link_is_handed_as_it_is(place) -> None:
 def test_no_window_up_starts_the_app_at_once(place) -> None:
     home, script, started = place
     code, took = run(home, script, str(home / "x.ldr"))
-    assert code == 0 and took < 1.0, took
+    assert code == 0 and took < NO_WAIT, took
     assert started.read_text().strip() == "started %s" % (home / "x.ldr")
 
 
@@ -140,7 +145,7 @@ def test_a_window_gone_is_no_window(place) -> None:
     window = Window(home)
     window.close()
     code, took = run(home, script, str(home / "x.ldr"))
-    assert code == 0 and took < 1.0 and started.exists()
+    assert code == 0 and took < NO_WAIT and started.exists()
     assert window.left() == []
 
 
@@ -149,7 +154,10 @@ def test_a_window_that_takes_nothing_is_waited_on_then_the_app_starts(place) -> 
     window = Window(home, taking=False)
     try:
         code, took = run(home, script, str(home / "x.ldr"))
-        assert code == 0 and 4.5 < took < 9.0, took
+        # At least the launcher's 5 s wait. The ceiling only catches a wait that
+        # never ends: the wait is short sleeps, which stretch on a loaded box
+        # (12.4 s at load ~150 held rel-m486's gate, 12-16; 5.7 s alone).
+        assert code == 0 and 4.5 < took < 25.0, took
         assert started.exists(), "the app was never started"
         assert window.left() == [], "the request was left in the inbox"
     finally:
@@ -162,7 +170,7 @@ def test_anything_but_one_file_or_link_starts_the_app(place, args: str) -> None:
     window = Window(home)
     try:
         code, took = run(home, script, *args.split())
-        assert code == 0 and took < 1.0 and started.exists()
+        assert code == 0 and took < NO_WAIT and started.exists()
         assert window.taken == []
     finally:
         window.close()
@@ -194,7 +202,7 @@ def test_the_tar_xz_launcher_hands_a_second_open_over(tmp_path: Path) -> None:
         model = home / "Red car.ldr"
         model.write_text("0 Car\n")
         code, took = run(home, runner, str(model))
-        assert code == 0 and took < 2.0, (code, took)
+        assert code == 0 and took < NO_WAIT, (code, took)
         assert not started.exists(), "the program was started as well"
         assert window.taken[0]["arg"] == str(model)
     finally:
@@ -211,7 +219,7 @@ def test_the_tar_xz_launcher_starts_the_program_beside_it_through_a_link(tmp_pat
     linked.parent.mkdir()
     linked.symlink_to(runner)
     code, took = run(home, linked, str(home / "x.ldr"))
-    assert code == 0 and took < 1.0, took
+    assert code == 0 and took < NO_WAIT, took
     assert started.read_text().strip() == "started %s" % (home / "x.ldr")
 
 
