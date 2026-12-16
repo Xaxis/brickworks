@@ -16963,17 +16963,22 @@ func _open_given(path: String) -> int:
 		_bar.say(tr("“%s” is open in this tab, as you left it") % ModelBar.file_title(path))
 		printerr("opened %s: %d parts, the tab that holds it" % [path, count])
 		return count
+	# The open's intent, taken before any wait, its ticket the tab it goes into
+	# (ModelBar.ask_to_replace's way).
+	var by: Builder.Intent = Builder.carry()
 	var made: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(path), path.get_file(),
 		_store.library)
 	var result: Dictionary = {"error": made["error"], "placed": 0}
 	if str(made["error"]).is_empty() and DocumentManager.tabs_on() and _docs != null:
 		# A tab of its own unless the one shown is nobody's work (null).
 		await _bar.until_landed()
-		_document_for_open()
+		var beside: ModelDocument = _document_for_open()
+		if beside != null:
+			by.ticket = beside.ticket()
 	var into: ModelStore = _store
 	# Called as the file is, and bound to it: Save writes it (ModelBar.bind_file).
 	if str(made["error"]).is_empty():
-		result = await into.open_text_fetched(Builder.carry(), str(made["text"]),
+		result = await into.open_text_fetched(by, str(made["text"]),
 			path.get_file().get_basename(), null, null, ModelBar.file_title(path))
 	if not str(result["error"]).is_empty():
 		_bar.trouble("open_file", ModelBar.not_opened_words(path, str(result["error"])),

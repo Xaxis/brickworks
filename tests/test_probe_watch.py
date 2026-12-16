@@ -137,6 +137,7 @@ NOT_WATCHED = {
     "tools/callcheck.py": "--dump-extension-api and --doctool: no script, timeout 120",
     "tools/update_check.py": "an exported release, its own QUIET_S loop and SIGKILL",
     "tools/release/thumbnail_check.py": "names godot only to find a window, starts none",
+    "tools/release/reopen_check.py": "apps a check drives over --mcp, PATIENCE to listen, then SIGKILLed",
 }
 
 

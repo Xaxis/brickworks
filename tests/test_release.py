@@ -625,6 +625,9 @@ def _smoke_given(tmp_path, monkeypatch, capsys, picture, said,
     # xdg-mime and gio launch on what the program wrote).
     monkeypatch.setattr(release, "menu_linux", lambda base, env, root, model: [
         ("--install-desktop adds it to the menu", True, "")])
+    # Real starts of a real package, again and again (tools/release/reopen_check.py).
+    monkeypatch.setattr(release, "reopens", lambda program, root: [
+        ("reopen: L1: the three unsaved bricks of the first start are in a tab", True, "")])
     monkeypatch.setattr(release, "ask_for_best", lambda base, env, log: (
         picture, said, "7 s, the app up in 9 s"))
     package = tmp_path / "Brickworks-9.9.9-linux-x86_64.tar.xz"
