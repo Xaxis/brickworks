@@ -1565,7 +1565,10 @@ def test_a_hand_off_and_the_load_after_it_are_bound_apart():
     handed, loaded = release.handed_bounds(*release.handed_times("9.5 0.4"), "")
     assert handed[1] and loaded[1], (handed, loaded)
     assert handed[0] == "...handed to the window open, in 0.4 s (at most 5)"
-    assert loaded[0] == "...and its parts on screen 9.1 s after (at most 30)"
+    assert loaded[0] == "...and its parts on screen 9.1 s after (at most 90)"
+    # Drawn with no GPU here, the window takes the file at once and opens it
+    # once the model before it is first drawn: 35 s under load (deblaunch).
+    assert [ok for _, ok, _ in release.handed_bounds(*release.handed_times("35.4 0.4"), "")] == [True, True]
     # A start that opened the model itself was no hand-off, however quick.
     never = release.handed_bounds(*release.handed_times("9.5 -1"), "")
     assert [ok for _, ok, _ in never] == [False], never

@@ -1058,8 +1058,12 @@ WINDOW_CLASS = "Brickworks"
 # (real systems 0.20.0, deskreds).
 HANDED_IN_S = 5
 # The most seconds the window then takes to have the model's parts on screen,
-# on a runner with no GPU: 61 parts, three times the 9.5 s seen.
-LOADED_IN_S = 30
+# drawn with no GPU (double_click_linux): the window takes the file at once,
+# and opens it once the first frame of the model before it ends, which the
+# driver held 27 and 35 s on this box under load (deblaunch), against a
+# bound of 30 s before; 9.5 s for both on Ubuntu's runner (0.20.0). Past
+# this, a window took the file and never opened it.
+LOADED_IN_S = 90
 
 
 def mime_types() -> str:
@@ -3168,7 +3172,13 @@ def handed_bounds(seconds: float, handed: float, output: str) -> list[tuple[str,
 def double_click_linux(root: Path, env: dict[str, str],
                        models: list[Path]) -> list[tuple[str, bool, str]]:
     """The .deb's files, told to a desktop as dpkg's triggers tell it, then
-    each model opened with gio, as a file manager opens a double-click."""
+    each model opened with gio, as a file manager opens a double-click, the
+    app drawn as on a machine with no GPU (windowed's software). There the
+    first frame of the model just opened holds the window's main loop while
+    the driver compiles its pipelines (24 s on this box, about 10 on Ubuntu's
+    runner): on the GPU the second open was handed over in 0.6 s, while the
+    runner's launcher ran out its 5 s and a second window started (real
+    systems 0.20.1, deblaunch)."""
     said: list[tuple[str, bool, str]] = []
     share = root / "root" / "usr" / "share"
     for tool, where in (("update-mime-database", "mime"), ("update-desktop-database", "applications")):
@@ -3216,7 +3226,8 @@ def double_click_linux(root: Path, env: dict[str, str],
                       '  xprop -id "$id" WM_CLASS\ndone > "%s"\n'
                       % (data, root / "seconds.txt", root / "seconds.txt", data, root / "windows.txt",
                          root / "classes.txt"))
-    code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk), desk, 900)
+    code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk, software=True),
+                           desk, 900)
     text = window_logs(data / "logs")[1].replace("\0", "")
     took = (root / "seconds.txt").read_text().splitlines() if (root / "seconds.txt").exists() else []
     for at, model in enumerate(models):
@@ -3666,9 +3677,22 @@ def stop(app: subprocess.Popen) -> None:
         app.wait()
 
 
-def windowed(command: list[str], env: dict[str, str]) -> list[str]:
+def software_vulkan() -> str:
+    """Mesa's software Vulkan driver (lavapipe, on llvmpipe): its ICD file,
+    "" where Mesa has none."""
+    found = sorted(Path("/usr/share/vulkan/icd.d").glob("lvp_icd*.json"))
+    return str(found[0]) if found else ""
+
+
+def windowed(command: list[str], env: dict[str, str], software: bool = False) -> list[str]:
     """The command run in a window: on an Xvfb of its own where there is
-    one, and in this machine's GPU lease where it has one."""
+    one, and in this machine's GPU lease where it has one. [software]: drawn
+    as a machine with no GPU draws it, on Mesa's software Vulkan where it has
+    one (lavapipe, which Ubuntu's runner draws on), and outside the lease."""
+    if software and software_vulkan():
+        env["VK_DRIVER_FILES"] = env["VK_ICD_FILENAMES"] = software_vulkan()
+        for name in ("BOX_GPU_STATE", "BOX_GPU_HELD"):
+            env.pop(name, None)
     if shutil.which("xvfb-run"):
         # Always off-screen, whatever this shell's display is. The clean
         # home kept WAYLAND_DISPLAY at first, Godot chose Wayland over the
@@ -3682,7 +3706,7 @@ def windowed(command: list[str], env: dict[str, str]) -> list[str]:
                 env[name] = os.environ[name]
         say("        no xvfb-run: drawing on this machine's own screen")
     gpu = Path.home() / ".claude" / "claude-core" / "bin" / "gpu"
-    if os.access(gpu, os.X_OK):
+    if os.access(gpu, os.X_OK) and not (software and software_vulkan()):
         # This machine's GPU lease. It finds the account's own home itself,
         # so the fresh one given to the app does not split it.
         command = [str(gpu)] + command
