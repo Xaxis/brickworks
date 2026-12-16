@@ -111,10 +111,24 @@ Ubuntu. Every one of them opens its own documents by double-click.
   (src/boot/desktop_entry.gd): the entry with Exec at the AppImage file, its
   icons and MIME types, in ~/.local/share. `--install-desktop` does the same
   from a terminal, `--remove-desktop` takes it out.
+- **Gap, fixed (desktopwalk2 L4, 12-15): that offer could be missed for good,
+  and the entry stayed where the AppImage was downloaded.** 0.20.0 counted it
+  offered the moment it was posted, a dot on the bell behind Welcome. It now
+  stays until Add it or Not now, and Settings › General has Add to apps menu.
+  An entry naming an AppImage that has moved (Downloads to ~/Applications, the
+  usual tidy-up) or another AppImage is pointed at the one run now at its
+  start (`DesktopEntry.follow`), as AppImageLauncher re-points moved images.
 - **Had already, kept:** the tar.xz, for a system without FUSE. Its bare
   brickworks.desktop (Exec=brickworks, on no PATH) could not launch; it now
   carries share/ beside the program and `./brickworks.x86_64 --headless
   --install-desktop` adds it with the absolute path.
+- **Gap, fixed (desktopwalk2 L3, 12-15): a second open from the tar.xz's
+  entry started a whole engine.** Its entry ran the program itself, so a file
+  opened with the window up reached it only through the app's own hand-off,
+  after an engine start (13.5 s; the .deb and the AppImage take 0.2 s). The
+  tar.xz now carries `brickworks` beside the program, the same launcher as the
+  .deb's /usr/bin/brickworks and the AppImage's AppRun (tools/release.py
+  `tar_launcher`, HAND_OFF_SH), and `--install-desktop` names it in Exec.
 
 ### Opening a model by double-click
 - **Gap, fixed, on every system.** Nothing opened .ldr, .mpd, .io or .lxf
@@ -126,8 +140,16 @@ Ubuntu. Every one of them opens its own documents by double-click.
   - Linux: the .deb and the AppImage register the MIME types LeoCAD uses for
     LDraw (`application/x-ldraw`, `application/x-multi-part-ldraw`) and two
     for Studio and LDD.
-- **With the app already open,** the model opens in a window of its own, as
-  a second tab of the app does, so nothing open is replaced.
+- **With the app already open,** the model opens in a tab of the window
+  already up, so nothing open is replaced (DeskHandoff). On Linux the
+  launcher of the .deb, the AppImage and the .tar.xz hands it over before the
+  engine starts; on macOS and Windows, the app does, in its first moment.
+- **With the app closed,** the start takes back the work left last time, every
+  tab of it, unsaved changes included, and opens the model in a tab beside it;
+  a tab that is that file already is shown. 0.20.0 began a new session for the
+  file, and the work left in the last was never offered again (deskreopen,
+  desktopwalk2 L1). `tools/release/reopen_check.py`, in each Linux package's
+  smoke, proves it.
 
 ### A model's picture in the file manager
 - **Gap, fixed on Linux (.deb).** A folder of models showed the type's icon

@@ -2218,11 +2218,22 @@ Whether what you built is still there tomorrow, and still means the same thing.
   AppRun, `tools/release.py` `launcher`/`HAND_OFF_SH`) hands the one argument
   over in sh before the engine starts its window, which took 31 s of a
   windowed start's 37 on the box (the app's own hand-off comes after it); the
-  window reads `{"arg"}` as its command line (`DeskHandoff.of_argument`).
+  window reads `{"arg"}` as its command line (`DeskHandoff.of_argument`) and
+  says `opened from another start (its launcher): PATH` in its log (a start's
+  own hand-off: no "(its launcher)").
+  The desktop viewer a link opens closes on Ctrl+Q (`Shell.LOOKING` has
+  quit) and makes no `sessions/probe` folder (`TabSession.viewing`;
+  deskreopen, desktopwalk2 L3). It takes no hand-off yet: a file opened with
+  only a viewer up starts the studio, which takes the person's session.
   **Check:** `tools/probe.sh handoff_probe` (headless, about two minutes:
   file, launcher, none, hung, page, shared); `tests/test_launcher_handoff.py`
-  (the sh against a played window); the .deb's smoke `double_click_linux`
-  (one window, the second open within `HANDED_IN_S`).
+  (the sh against a played window); the .deb's smoke `double_click_linux`:
+  one window; the second handed over within `HANDED_IN_S` (5 s, the
+  start's own wait) and its parts on screen within `LOADED_IN_S` (30 s)
+  after, each bound on its own (`handed_bounds`; one bound of 8 s for both
+  failed Ubuntu's runner at 9.5 s, most of it the load, deskreds); through
+  the entry's `Exec=brickworks %u`, which on the PATH is the package's
+  /usr/bin/brickworks launcher, the window's log saying "(its launcher)".
 - `a desktop file opened is the file saved` (`src/ui/model_bar.gd` `bind_file`,
   `_on_save`, `_save_where`, `_save_beside`; deskfiles, 2026-12-15, desktopwalk
   faults 1, 4 and 7: Ctrl+S on a double-clicked Red car.ldr wrote a "Car.ldr"
@@ -2232,7 +2243,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   `last_path`) is called as its file is (`ModelBar.file_title`, through
   `ModelStore.open_text_fetched`'s `called`; the file's first line stays its
   own, no TITLE meta written) and bound to it (`disk`); Save writes it through
-  the binding's gate and the status line says `wrote <path>`. A saved model of
+  the binding's gate and the status line says `wrote <path>`, the home folder
+  as `~` on Linux and macOS (`SaveTo.said`; `SaveTo.names` still offers Show
+  in folder for it; desktopwalk2 L5), and each package's README.txt says
+  models are saved where you choose, Documents/Brickworks at first
+  (`release.readme`, tests/test_release.py). A saved model of
   the app's with that name is another's: left alone, no name question
   (`ModelStore.saved_to_file`). A Studio .io or LDD .lxf is never written over:
   Save opens the Save dialog beside it on NAME.ldr/.mpd and binds that. A
@@ -2240,8 +2255,20 @@ Whether what you built is still there tomorrow, and still means the same thing.
   (`ModelBar.asks_where`: not under --script unless `where_asked`), the dialog
   in `SaveTo.models_folder()` (the last model's folder, `model_folder`, else
   Documents/Brickworks, made). Each tab's binding is kept in tabs.json
-  (`disk`). **Check:** `tools/probe.sh desk_files_probe` (headless, about two
-  minutes, six cases).
+  (`disk`), and a start brings a bound tab back under the name the tab had,
+  never its first line's or its journal's id; one opened and never changed
+  (no work kept) is read from its file (`Main.restore_tabs`, `_load_journal`;
+  deskreopen, desktopwalk2 L2). A model bound to a file is never kept by a
+  name of the studio's (`Main.keep_wanted`: "My first house.ldr" became "My
+  first house 2"). **Check:** `tools/probe.sh desk_files_probe` (headless,
+  about two minutes, eight cases; `cancelled`: an .io's Save as LDraw
+  cancelled leaves the tab as it was, and its journal brings it back called
+  Harbour bay) and `tools/release/reopen_check.py` (release.md). A tab brought
+  back whose work is its file byte for byte (or the text an open of it reads)
+  is that file as opened again, with no unsaved dot
+  (`ModelStore.opened_again_from`); unsaved changes keep the dot:
+  `tools/probe.sh restore_dot_probe` (headless, a minute: unchanged, changed;
+  on 955a764 the unchanged case fails).
 - `save dialog on the desktop` (`src/ui/save_to.gd` `SaveTo.ask`; 2026-10-23,
   walk180 found .io and Instructions written straight into ~/Downloads with no
   dialog): on the desktop every File, Export (LDraw, Studio .io, 3D, picture,

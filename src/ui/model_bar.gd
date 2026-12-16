@@ -2262,7 +2262,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 			# it "changed on this computer" and refused the next Save.
 			if s == store:
 				model_named.emit(name)
-			_say("Saved “%s” — wrote %s" % [name, known.path])
+			_say("Saved “%s” — wrote %s" % [name, SaveTo.said(known.path)])
 		elif s.model_now() != model:
 			_say(("Not saved: did not write %s: another model was opened" % known.path) if apart
 				else "Saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
@@ -2490,7 +2490,7 @@ func save_to_file(path: String, model: int = -1) -> bool:
 	var name: String = s.title
 	if await s.export_paced(path, name, mine, bound):
 		SaveTo.wrote(path)
-		_say("Saved “%s” — wrote %s" % [name, path])
+		_say("Saved “%s” — wrote %s" % [name, SaveTo.said(path)])
 		return true
 	_say("Saved “%s” here, but %s %s" % [name, "did not write" if s.model_now() != mine
 		else "could not write", path + (": another model was opened" if s.model_now() != mine else "")])

@@ -81,12 +81,23 @@ that offers each system its own build. The cycle and its cadence are
   fetched it 5 of 6 with `m1a2b3c4_2025408_163200 could not be drawn: … the
   parts store could not be reached` on its `opened` line, the sixth written back;
   then the system's own double-click on two models, the second with
-  the first still open, each in a window of its own (a hold whose process
-  is not a running Brickworks is not one): gio with the .deb's
+  the first still open and handed to its window, so one window (a hold
+  whose process is not a running Brickworks is not one), whose log says it
+  took the second "from another start" and is the one file in logs/ with no
+  NUL byte (`handed_checks`; 0.20.0's second start truncated the window's
+  godot.log under it, deskreds): gio with the .deb's
   entry and MIME types (and each window's WM_CLASS the entry's
   StartupWMClass), Launch Services' `open` on a Mac, `os.startfile` on
   Windows, where the Start menu entry, Settings ▸ Apps line, ProgIDs and
-  then the uninstaller are checked too; an AppImage must carry its entry,
+  then the uninstaller are checked too (an open not heard in 300 s says
+  "nothing said in N s" and what Windows shows, `windows_state`: the newest
+  log's end, Brickworks.exe's state from tasklist /V, Not Responding among
+  them, and its last fault in the Application log with the faulting module;
+  then whether it opened in 240 s more, and the same first start run from
+  Brickworks.console.exe with `--verbose` in a fresh home for 180 s, its
+  engine's last lines printed when that missed too, `windows_missed`;
+  0.20.0's first double-click with no window up said only "-1 parts", twice,
+  deskreds); an AppImage must carry its entry,
   icons and types inside; its state must land in the fresh home. An
   AppImage also runs with `--appimage-extract-and-run`. `--window` draws the
   car on Xvfb (under `gpu`) and keeps `shots/release-<os>.png`, and fails
@@ -279,10 +290,14 @@ that offers each system its own build. The cycle and its cadence are
   checked even when a picture failed. The Intel runner's only GPU is
   Apple's paravirtual one, which MoltenVK aborts on, so the app's launcher
   starts it in the simpler
-  graphics mode; the Mac double-click checks each window's log says the
-  mode `mac_mode` expects there (simpler on an Intel Mac whose GPUs are all
-  paravirtual, full elsewhere) and that the simpler one was said once (see
-  `graphics mode`). It builds nothing: the part library is not in
+  graphics mode; the Mac double-click checks that the one window's log says,
+  once, the mode `mac_mode` expects there (simpler on an Intel Mac whose GPUs
+  are all paravirtual, full elsewhere) and that the simpler one was said once
+  (see `graphics mode`). The second start is the engine's (Launch Services
+  gives a file only to a started app), so it makes a renderer, but hands over
+  and quits in its first `_ready` before it says a mode or draws: 0.20.0's
+  check still asked a line of each of two windows and failed on one
+  (deskreds). It builds nothing: the part library is not in
   git. A change to it goes to that repository by hand.
 - `move the downloads to the releases repository`:
   `tools/release/releases_repo.sh [--go] [--dir=DIR]`. A dry run reads
@@ -533,11 +548,18 @@ that offers each system its own build. The cycle and its cadence are
   as each system hands a double-clicked model over (Exec=brickworks %f, the
   installer's `"%1"`, the openFiles event Godot puts in the arguments on a
   Mac); `Main._open_given` opens it (`ModelFilePicker.read` turns Studio's
-  and LDD's into LDraw) in a session of its own, so a second double-click
-  with the app open comes up in a window of its own and replaces nothing,
-  and says `opened <path>: N parts` on stderr and in the log, or `could not
-  open`. `src/dev/given_file_probe.gd` runs the editor build on each kind
-  with `--out=` and on a file that is not a model:
+  and LDD's into LDraw). A window that is up takes it from a second start
+  (DeskHandoff, `a second open goes to the window up` in model-io.md). With none up the start takes back the session the person
+  left, as a plain start does (`TabSession.opened_new` is New window only),
+  brings back its tabs, and opens the file in a tab beside them: over the
+  tab shown only when that is nobody's work, and a tab already bound to the
+  file is shown instead (deskreopen; 0.20.0 took a new session and the last
+  one's unsaved work was never offered again, desktopwalk2 L1). The viewer's
+  Open in Brickworks with no studio up does the same (`open_another(then,
+  false)`, `Main._copy_beside`). It says `opened <path>: N parts` on stderr
+  and in the log, or `could not open`. `src/dev/given_file_probe.gd` runs
+  the editor build on each kind with `--out=` and on a file that is not a
+  model:
 
   ```sh
   godot --headless --path . --script src/dev/given_file_probe.gd
@@ -546,6 +568,25 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: each kind says it opened N parts, N > 0, and the file
   written back holds N; the garbled one says it could not open; it ends
   `given_file: each kind opens as a double-click gives it`.
+- `a file opened with the app closed keeps the work left` (deskreopen):
+  `tools/release/reopen_check.py` starts the app for real, headless, again
+  and again in a clean home, driven over its MCP port, each start stopped
+  with SIGKILL once its work is written: unsaved bricks, then a start given
+  `My first house.ldr` with a brick added, then a plain start; and in a home
+  of its own `Red car.ldr` given and not edited, then a plain start. It reads
+  the tabs each start keeps (tabs.json, the autosave, the journals). The
+  release smoke runs it on each Linux package (`release.reopens`).
+
+  ```sh
+  heavy python3 tools/release/reopen_check.py --source=. --out=/tmp/reopen --port=16940
+  python3 tools/release.py smoke PACKAGE   # its "reopen:" lines
+  ```
+
+  Proves it when: the unsaved bricks are in a tab after the file's start
+  (L1), My first house comes back called so, bound, 72 parts, unsaved, Red
+  car called Red car with its 61 parts, no tab is a hash, a "2" or an empty
+  Untitled, and it ends `reopen_check: all passed`. On 0.20.0 (955a764) the
+  L1 check and the Red car checks fail.
 - `a start that stopped is passed over` (desktop): a window marks its
   session `starting` as it takes it (`TabSession._hold`), and the mark goes
   once its start is on the screen (`TabSession.started` from
@@ -610,7 +651,21 @@ that offers each system its own build. The cycle and its cadence are
   (`CrashReport.tell`, Notices `crash_told`, from `Main._tell_crash`):
   "Brickworks closed unexpectedly last time", with what the report holds and
   Settings at Updates; with reports off, the line alone. desktopwalk's start
-  after a forced stop said nothing (12-15).
+  after a forced stop said nothing (12-15). The log is the window's own
+  file, `user://logs/brickworks-<began>-<pid>.log` (`src/boot/window_log.gd`
+  WindowLog): the engine's one godot.log is off
+  (`debug/file_logging/enable_file_logging.pc=false`), since every start
+  copied it aside and truncated it under the window already writing it (a
+  second start's hand-off left a run of NULs in the Macs' window logs, its
+  mark in the copy; deskreds, 12-15). Lines are held from BrickworksLoop's
+  start and written once Main knows the start stays (`keep`, right after
+  DeskHandoff); a start that hands over, a headless run, a picture and a
+  probe write no file. The newest 10 are kept, an older one written within
+  a day too (a window still up). Two starts of a light release export
+  (`bench/results/deskreds-2026-12-15/scripts/twostarts.sh`, heavy + gpu, a
+  private Xvfb, strace on the second): before, godot.log held 1230 NUL
+  bytes; after, one file, 0 NUL, and the second start wrote only its inbox
+  request and the engine's shader and pipeline caches.
 
   ```sh
   tools/probe.sh crash_report_probe
@@ -650,15 +705,27 @@ that offers each system its own build. The cycle and its cadence are
   icons and the MIME types (`release.desktop_files`, the .tar.xz beside the
   program, the AppImage inside), and `--install-desktop` (run by
   `BrickworksLoop` with no studio; `--headless` keeps the window away) copies
-  them into ~/.local/share with `Exec="<the AppImage or the program>" %u`,
+  them into ~/.local/share with `Exec="<the AppImage, or the .tar.xz's
+  launcher beside the program>" %u` (`DesktopEntry.command`: the .tar.xz
+  carries `brickworks`, release.py `tar_launcher`, HAND_OFF_SH then the
+  program, so a second open from its entry is handed over; `inspect_tar`
+  fails a .tar.xz without it, tests/test_launcher_handoff.py plays it),
   then runs update-mime-database and update-desktop-database;
-  `--remove-desktop` takes them out. A person's first start of either offers
-  it once in the bell (`Main._offer_menu`, "Add Brickworks to your apps
-  menu?", Add it; `user://desktop_entry_offered` keeps it offered).
+  `--remove-desktop` takes them out. A person's start of either offers it in
+  the bell until it is answered (`Main._offer_menu`, "Add Brickworks to your
+  apps menu?", Add it or Not now; only an answer writes
+  `user://desktop_entry_offered`, `DesktopEntry.offered`: 0.20.0 wrote it as
+  it posted, desktopwalk2 L4), and Settings › General's `settings_apps_menu`
+  (Add to apps menu, `ControlsDialog._apps_menu_row`) adds it any time. At
+  each start an entry naming an AppImage gone or another AppImage, or the
+  .tar.xz's program rather than its launcher, is pointed at this copy
+  (`DesktopEntry.follow`; never a .deb's run). `apps_menu_probe` (headless)
+  proves all three with `DesktopEntry.share_for_probe`.
   `release.py smoke` of an AppImage or .tar.xz runs `menu_linux`: the entry,
   valid, Exec the program, its icon and types, xdg-mime naming it for the
-  links and .ldr, a model opened by `gio launch` of the entry under Xvfb, and
-  `--remove-desktop` leaving nothing. web/notice.js,
+  links and .ldr, a model opened by `gio launch` of the entry under Xvfb, from
+  the .tar.xz's entry a second model handed to that window within
+  `HANDED_IN_S` with one window up, and `--remove-desktop` leaving nothing. web/notice.js,
   which every page but an embed's card asks for, then loads
   web/desktop-links.js (never web/theme.js: an embed's card runs it whole,
   tests/test_embed_script_budget.py), which keeps it as `brickworks.desktop`,

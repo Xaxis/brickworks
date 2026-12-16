@@ -188,6 +188,10 @@ static func taken() -> Array:
 		if said is Dictionary:
 			var what: Dictionary = of_argument(str(said["arg"])) if said.has("arg") else said
 			if not what.is_empty():
+				# Handed by a package's launcher, before any engine started
+				# (said in the window's log; the release's smoke reads it).
+				if said.has("arg"):
+					what["by"] = "launcher"
 				out.append(what)
 	return out
 

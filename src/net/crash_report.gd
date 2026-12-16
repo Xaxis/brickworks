@@ -4,8 +4,9 @@
 ## page left to send from, so each run keeps a mark in its data folder while
 ## it runs ([method begin]) and takes it away as it quits ([method end]). A
 ## mark left by a run that has gone is a run that did not quit: the next start
-## reads that run's log (the engine's own file, user://logs/, where its crash
-## handler wrote "Program crashed with signal 11" and the backtrace) and sends
+## reads that run's log (its window's own file in user://logs/, WindowLog,
+## where a crash handler wrote "Program crashed with signal 11" and the
+## backtrace) and sends
 ## one report ([method send]), then forgets every mark it found.
 ##
 ## What is sent is what the web's beacon sends: the crash's line, its
@@ -40,8 +41,8 @@ class_name CrashReport
 extends RefCounted
 
 const WHERE := "user://crash/"
-## The engine's file log (debug/file_logging, on for desktops): the newest
-## run's is godot.log and each earlier one's is renamed beside it.
+## Each window's log, a file of its own (WindowLog); a run's is the one with
+## its mark line. An earlier version's godot.log files too.
 const LOGS := "user://logs/"
 ## Printed once as the run starts, with its token: the line that says which
 ## of the logs is this run's.

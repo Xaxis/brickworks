@@ -267,6 +267,9 @@ var _chips_lines: int = 0
 ## either before the scene enters the tree.
 var _viewing: String = ""
 var _copying: String = ""
+## A copy a desktop start was asked for, opened in a tab beside what the start
+## brings back, as a window up takes one (_open_shared_in_tab); "" for none.
+var _copy_beside: String = ""
 ## Whether the account was signed in at its last change: signing out puts
 ## what is in hand back (_on_account_changed).
 var _was_signed_in: bool = false
@@ -2826,9 +2829,14 @@ func _ready() -> void:
 	# splash (desktopwalk 5).
 	if DeskHandoff.hand(get_tree(), DeskHandoff.given(_given_any(DRIVEN_ARGUMENTS)
 			or not _argument("--model").is_empty())):
+		WindowLog.drop()
 		set_process(false)
 		get_tree().quit()
 		return
+	# This start stays: its log is a file of its own from here on, the lines
+	# since the main loop began first. One that handed over wrote none, so it
+	# never touches the window's (WindowLog).
+	WindowLog.keep()
 	# A debug run's layouts counted frame by frame, and one that never settles
 	# named (SettleGuard): three such loops reached releases in a day.
 	SettleGuard.watch(get_tree())
@@ -2947,6 +2955,14 @@ func _ready() -> void:
 		_viewing = _argument("--view")
 	if _copying.is_empty() and SharedModels.is_id(_argument("--copy")):
 		_copying = _argument("--copy")
+	# On the desktop a copy asked for at the start (the viewer's Open in
+	# Brickworks, a /app?copy= link) opens as a window that is up takes one
+	# (_take_handed): in a tab beside the work the start brings back, every
+	# tab of it. Taken as the web's copy start, it opened over that work's
+	# session and left the window's other tabs out of its list (deskreopen).
+	if not OS.has_feature("web") and not _copying.is_empty():
+		_copy_beside = _copying
+		_copying = ""
 	if _from_library.is_empty() and ModelLibrary.is_id(_argument("--library")):
 		_from_library = _argument("--library")
 		_from_library_build = _has_argument("--build")
@@ -3046,8 +3062,6 @@ func _ready() -> void:
 		placed = _build_stress(stress.to_int())
 	elif not wanted.is_empty():
 		pass
-	elif not given.is_empty():
-		placed = await _open_given(given)
 	else:
 		# Whatever was on screen last time comes back first; the sample
 		# model is only for a first visit. Not for a probe, which starts
@@ -3085,8 +3099,11 @@ func _ready() -> void:
 			placed = await _open_asked(placed)
 		# A tab or window opened by New tab begins on an empty baseplate,
 		# written at once, so a reload brings it back empty; as does one
-		# the person left empty (ModelStore.left_empty).
-		var empty: bool = placed == 0 and (_store.left_empty or TabSession.opened_new())
+		# the person left empty (ModelStore.left_empty), and a start given a
+		# file that found no work here, which the file then opens over
+		# (_open_given), never the sample's tab beside it.
+		var empty: bool = placed == 0 and (_store.left_empty or TabSession.opened_new()
+			or not given.is_empty())
 		if empty and not _store.left_empty:
 			_store.begin(ModelStore.UNTITLED)
 			_store.touch()
@@ -3180,15 +3197,23 @@ func _ready() -> void:
 	_frame_opened()
 	# The window's other tabs as it left them (tabs.json), after its own
 	# model: only on a start that brought that back, not one that opened a
-	# model it was given. Until then tabs.json is not written (_keep_tabs).
-	# A probe's run (--script) does neither: it calls restore_tabs itself when
-	# it wants the window's tabs kept, and a second run reading the first's
-	# list found it written over by its own first two seconds.
+	# model it was named (--model, a link). Until then tabs.json is not
+	# written (_keep_tabs). A probe's run (--script) does neither: it calls
+	# restore_tabs itself when it wants the window's tabs kept, and a second
+	# run reading the first's list found it written over by its own first two
+	# seconds.
 	if not OS.get_cmdline_args().has("--script"):
-		if stress.is_empty() and wanted.is_empty() and given.is_empty() and _copying.is_empty():
+		if stress.is_empty() and wanted.is_empty() and _copying.is_empty():
 			restore_tabs()
 		else:
 			_tabs_ready = true
+	# A file the system gave this start (a double-click with Brickworks
+	# closed): opened once the work left here is back, in a tab beside it, as
+	# a window that is up takes one (_take_handed).
+	if not given.is_empty():
+		await _open_given(given)
+	if not _copy_beside.is_empty():
+		await _open_shared_in_tab(_copy_beside, _viewing_version)
 	# What the window's first switch of tabs needs read, read now a little a
 	# frame (warm_rebind).
 	warm_rebind()
@@ -4659,6 +4684,13 @@ func keep_wanted(left: bool = false) -> bool:
 		return false
 	if not _built or not _viewing.is_empty() or _store.read_only or _store.example or _gated():
 		return false
+	# A model that is a file of the person's (ModelBar.disk) is theirs, and its
+	# Save writes that file: never kept by a name of the studio's beside it.
+	# "My first house.ldr" opened from Files is the guide's house by its name,
+	# so it was kept as "My first house 2", and its tab came back so called
+	# (desktopwalk2 L2).
+	if _bar != null and _bar.disk != null:
+		return false
 	# The guide's house is kept once the guide is left or ended, or on its Save
 	# card as the window is left (uxaudit10 #1); never under the guide's hands
 	# before, and never at a pause on the Save card, whose own Save keeps it.
@@ -5952,7 +5984,10 @@ func _open_copy() -> void:
 	var then: Dictionary = {"copy": _viewing}
 	if older:
 		then["v"] = _view_version
-	TabSession.open_another(then)
+	# On the session the person left, the copy in a tab beside its work, as
+	# the web's /app?copy= in a tab of theirs: a session of its own left that
+	# work behind for good (TabSession.open_another).
+	TabSession.open_another(then, false)
 	if TabSession.started_pid > 0 and viewer_leaves_on_copy:
 		get_tree().quit()
 
@@ -7699,19 +7734,33 @@ func _tell_crash() -> void:
 	CrashReport.tell(func() -> void: _controls.open_at("updates"))
 
 
-## An AppImage or unpacked .tar.xz offers once, quietly in the bell, to add
+## An AppImage or unpacked .tar.xz offers, quietly in the bell, to add
 ## itself to the desktop's apps menu (DesktopEntry): its model files and
 ## brickworks: links then open in it. 0.20.0's AppImage, the download page's
-## main button, registered nothing (desktopwalk, 12-15).
+## main button, registered nothing (desktopwalk, 12-15). Offered at each start
+## until it is answered, Add it or Not now: 0.20.0 counted it offered as it
+## was posted, a dot on the bell behind Welcome, and nothing offered it again
+## (desktopwalk2 L4); Settings › General's Add to apps menu always can. An
+## entry made before that names a copy moved since is this copy's first
+## (DesktopEntry.follow).
 func _offer_menu() -> void:
-	if OS.has_feature("web") or not DesktopEntry.offer_wanted():
+	if OS.has_feature("web") or not DesktopEntry.can_add():
 		return
+	DesktopEntry.follow()
+	if not DesktopEntry.offer_wanted():
+		return
+	Notices.post("apps_menu", tr("Add Brickworks to your apps menu?"), tr("Add it"), _add_to_apps_menu,
+		tr("Your .ldr, .mpd and .io files and brickworks links then open in Brickworks"), "", false, false,
+		"", Callable(), [[tr("Not now"), DesktopEntry.offered]])
+
+
+## The bell's Add it: this copy in the desktop's apps menu (DesktopEntry
+## .install), the offer answered, and the bell says how it went.
+func _add_to_apps_menu() -> void:
 	DesktopEntry.offered()
-	Notices.post("apps_menu", tr("Add Brickworks to your apps menu?"), tr("Add it"), func() -> void:
-		var why: String = DesktopEntry.install()
-		Notices.post("apps_menu_added", tr("Brickworks is in your apps menu") if why.is_empty()
-			else tr("Couldn't add Brickworks to your apps menu"), "", Callable(), why, "", true),
-		tr("Your .ldr, .mpd and .io files and brickworks links then open in Brickworks"))
+	var why: String = DesktopEntry.install()
+	Notices.post("apps_menu_added", tr("Brickworks is in your apps menu") if why.is_empty()
+		else tr("Couldn't add Brickworks to your apps menu"), "", Callable(), why, "", true)
 
 
 ## The desktop window began on a new model because the one before it stopped
@@ -9017,6 +9066,18 @@ func _document_for_open(always: bool = false) -> ModelDocument:
 	return doc
 
 
+## The tab bound to the person's file at [param path] (ModelBar.disk, a tab's
+## FileBinding), brought back or open; null for none.
+func _view_bound_to(path: String) -> DocView:
+	if path.is_empty() or _docs == null or OS.has_feature("web"):
+		return null
+	for view: DocView in _docs.views:
+		var bound: FileBinding = _bar.disk if view == _docs.active() and _bar != null else view.disk
+		if bound != null and FileBinding.same_path(bound.path, path):
+			return view
+	return null
+
+
 ## The tab that holds the saved model at [param path]: bound to that file, an
 ## open of it under way, or brought back at the start and reading it when
 ## first shown (its tabs.json entry's file); null for none. By the file,
@@ -9540,23 +9601,56 @@ func restore_tabs() -> void:
 	var order: Array[DocView] = []
 	for entry: Variant in kept.get("tabs", []):
 		var said: Dictionary = _as_dict(entry)
-		if bool(said.get("home", false)):
+		var bound: FileBinding = FileBinding.of_said(said.get("disk"))
+		var title: String = str(said.get("title", ""))
+		# The tab's own model came back as this tab said it: by its title, or,
+		# a file of the person's, from the tab's own autosave (work there, not a
+		# saved model of the app's the start opened in its place) under the
+		# name the file's text gives it: its first line's ("Car" for Red
+		# car.ldr), or none (a Studio .io's "Untitled Model").
+		var held: bool = not DocumentManager.untouched(home.doc)
+		var came_back: bool = _store.title == title or (bound != null and held
+			and not _store.has_own_file() and (_store.title == ModelStore.UNTITLED
+				or (FileAccess.file_exists(bound.path) and _store.title == ModelStore.title_in(
+					FileAccess.get_file_as_string(bound.path), bound.path.get_file()))))
+		# A file of the person's whose work did not come back (opened and never
+		# changed, so never kept) while the tab holds nobody's work: a tab of
+		# its own read from the file (_load_journal), below. It came back an
+		# empty Untitled (desktopwalk2 L2). Never in place of work that came
+		# back: the tab is the window's first, and dropped from the list its
+		# work went off the strip, for the next open to take.
+		if bool(said.get("home", false)) and (came_back or bound == null or held or order.has(home)):
 			if not order.has(home):
 				home.camera = _as_dict(said.get("camera"))
 				# Shown now: its file is the bar's (ModelBar.disk), and the
-				# tab's once another is shown (_leave_document).
-				if _bar.disk == null and _store.title == str(said.get("title", "")):
-					_bar.disk = FileBinding.of_said(said.get("disk"))
+				# tab's once another is shown (_leave_document); called as the
+				# tab was, the file's name, not its first line's.
+				if _bar.disk == null and came_back and bound != null:
+					_bar.disk = bound
+					if not title.is_empty() and _store.title != title:
+						_store.title = title
+						_store.heading_kept = true
+					# Its autosave that file byte for byte: as opened from it
+					# again, no dot (ModelStore.opened_again_from).
+					if _store.opened_again_from(bound.path, ModelStore.read_kept(_store.own_autosave()).model):
+						_bar.show_unsaved()
+						_bar._name.text = title
+						_bar.model_named.emit(title)
 				order.append(home)
 			continue
 		var journal: String = str(said.get("journal", ""))
-		if not _journal_ours(journal):
+		# A tab of a file of the person's whose work was never written (opened
+		# and not changed) comes back from that file (_load_journal).
+		if not _journal_ours(journal) and FileBinding.of_said(said.get("disk")) == null:
 			continue
 		var doc: ModelDocument = _make_document()
-		doc.store.journal = journal
+		if _journal_ours(journal):
+			doc.store.journal = journal
 		doc.restoring = true
 		var view: DocView = _docs.add(doc)
 		view.pending = said.duplicate()
+		# A home tab's file read into a tab of its own is not the home's.
+		view.pending.erase("home")
 		view.camera = _as_dict(said.get("camera"))
 		view.dirty = bool(said.get("dirty", false))
 		view.disk = FileBinding.of_said(said.get("disk"))
@@ -9624,6 +9718,21 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 	doc.restoring = true
 	var kept: ModelStore.Kept = ModelStore.read_kept(str(entry.get("journal", "")))
 	var text: String = LdrModel.text_of(kept.model) if kept.found else ""
+	# The bytes the work is read from, held to the person's file below.
+	var restored: PackedByteArray = kept.model if kept.found else PackedByteArray()
+	# A file of the person's opened and never changed has no work kept: the
+	# file itself, as it opened (desktopwalk2 L2: it came back an empty
+	# Untitled).
+	if text.is_empty() and view.disk != null and FileAccess.file_exists(view.disk.path):
+		restored = FileAccess.get_file_as_bytes(view.disk.path)
+		var read: Dictionary = ModelFilePicker.read(restored, view.disk.path.get_file(), doc.store.library)
+		text = str(read["text"]) if str(read["error"]).is_empty() else ""
+		# Known as the bytes just read: the work is the file as it is now, never
+		# "changed elsewhere" against what the last start knew of it.
+		if not text.is_empty():
+			view.disk = FileBinding.read(view.disk.path)
+			if view == _docs.active() and _bar != null:
+				_bar.disk = view.disk
 	var placed: int = 0
 	if not text.is_empty():
 		# For this tab's document, whoever asked: Reopen closed tab's key runs
@@ -9633,6 +9742,14 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		var landed: Variant = await Builder.on_wait(by, doc.store.restore_journal.bind(text,
 			_as_dict(entry.get("said"))))
 		placed = landed if landed is int else 0
+	# A file of the person's keeps the name its tab had (the file's, ModelBar
+	# .file_title, or one typed since), never its first line's nor the
+	# journal's id: an .io came back as "26 Fb 1c 9d 5a…" (desktopwalk2 L2).
+	var title: String = str(entry.get("title", ""))
+	if view.disk != null and not text.is_empty() and not title.is_empty() and title != ModelStore.UNTITLED:
+		if doc.store.title != title:
+			doc.store.title = title
+			doc.store.heading_kept = true
 	doc.restoring = false
 	doc.store.listen()
 	# Read from another file than its own (a closed tab reopened into a new
@@ -9657,6 +9774,14 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 			_camera.put_state(view.camera)
 	if text.is_empty() and _bar != null:
 		_bar.say("Could not bring back “%s”: its work was not kept" % str(entry.get("title", ModelStore.UNTITLED)))
+	# Brought back as the person's file it is bound to holds it, byte for byte:
+	# that file as it opened, again, with no dot; unsaved changes keep theirs
+	# (ModelStore.opened_again_from). Once its floor is down, which is the
+	# open's own.
+	if view.disk != null and placed > 0 and doc.store.opened_again_from(view.disk.path, restored):
+		view.dirty = false
+		if view == _docs.active() and _bar != null:
+			_bar.show_unsaved()
 	_show_tabs()
 	return placed
 
@@ -9886,6 +10011,7 @@ func _build_ui() -> void:
 	# Nor does any of those hold a tab's session (TabSession): a design
 	# run had taken the one the person's next window would have opened.
 	TabSession.driven = not _store.keeps
+	TabSession.viewing = not _viewing.is_empty() and not OS.get_cmdline_args().has("--script")
 	_store.world = _world
 	_store.library = _library
 	_store.builder = _builder
@@ -16834,14 +16960,39 @@ const BELL_AFTER_TROUBLE := 1.0
 ## log too, where a package's check on each system reads it while the app
 ## runs (tools/release.py smoke): on stderr, which a release build writes
 ## at once, where a print waits in a buffer until the app quits.
+##
+## Beside the work the start brought back, in a tab of its own, as a window
+## that is up takes a file (_take_handed); over the tab shown only when that
+## is nobody's work yet (an empty Untitled, the first visit's car). A tab
+## that is that file already (brought back bound to it) is shown, with the
+## changes it holds, never a second copy of it. It took the window over: a
+## new session, and the work left in the last never offered again
+## (desktopwalk2 L1).
 func _open_given(path: String) -> int:
+	var there: DocView = _view_bound_to(path)
+	if there != null:
+		show_tab(there)
+		await get_tree().process_frame
+		var count: int = _world.brick_count() if _docs.active() == there else 0
+		_bar.say(tr("“%s” is open in this tab, as you left it") % ModelBar.file_title(path))
+		printerr("opened %s: %d parts, the tab that holds it" % [path, count])
+		return count
+	# The open's intent, taken before any wait, its ticket the tab it goes into
+	# (ModelBar.ask_to_replace's way).
+	var by: Builder.Intent = Builder.carry()
 	var made: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(path), path.get_file(),
 		_store.library)
 	var result: Dictionary = {"error": made["error"], "placed": 0}
+	if str(made["error"]).is_empty() and DocumentManager.tabs_on() and _docs != null:
+		# A tab of its own unless the one shown is nobody's work (null).
+		await _bar.until_landed()
+		var beside: ModelDocument = _document_for_open()
+		if beside != null:
+			by.ticket = beside.ticket()
 	var into: ModelStore = _store
 	# Called as the file is, and bound to it: Save writes it (ModelBar.bind_file).
 	if str(made["error"]).is_empty():
-		result = await into.open_text_fetched(Builder.carry(), str(made["text"]),
+		result = await into.open_text_fetched(by, str(made["text"]),
 			path.get_file().get_basename(), null, null, ModelBar.file_title(path))
 	if not str(result["error"]).is_empty():
 		_bar.trouble("open_file", ModelBar.not_opened_words(path, str(result["error"])),
@@ -16849,6 +17000,11 @@ func _open_given(path: String) -> int:
 		printerr("could not open %s: %s" % [path, result["error"]])
 		return 0
 	_bar.bind_file(into, path)
+	# Opened as a person's open is, after the start laid its floor and the
+	# store listens: its floor laid as the open's own, framed (Main's opened).
+	# Without it the floor laid later was an edit, and the file never changed
+	# came back with an unsaved dot.
+	_bar.opened.emit(int(result["placed"]))
 	var said: String = "opened %d parts" % int(result["placed"]) + ModelBar.left_out_words(result) \
 		+ ModelBar.looks_words(_store)
 	if not str(made["note"]).is_empty():
@@ -17741,13 +17897,14 @@ static func _nobody_looking() -> bool:
 func _take_handed(said: Dictionary) -> void:
 	_to_front()
 	var file: String = str(said.get("file", ""))
+	var by: String = " (its launcher)" if str(said.get("by", "")) == "launcher" else ""
 	if not file.is_empty():
-		printerr("opened from another start: %s" % file)
+		printerr("opened from another start%s: %s" % [by, file])
 		if not _bar.open_dropped(PackedStringArray([file])):
 			_bar.say(tr("“%s” is not a model Brickworks can open.") % file.get_file())
 		return
 	var link: String = str(said.get("link", ""))
-	printerr("opened from another start: %s" % link)
+	printerr("opened from another start%s: %s" % [by, link])
 	var page: String = AppLink.page_of(link)
 	if not page.is_empty():
 		Outside.open_link(page)

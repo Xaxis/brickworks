@@ -462,6 +462,18 @@ def test_the_linux_readme_says_how_to_add_it_to_the_menu():
     assert "--remove-desktop" in text and "brickworks.desktop" not in text
 
 
+def test_the_readme_says_models_are_saved_where_you_choose():
+    # desktopwalk2 L5: since 0.20.0 Save asks where, in Documents/Brickworks at
+    # first, and the README still said the models were in the hidden godot folder.
+    for platform, folder in (("linux", "Documents/Brickworks"), ("mac", "Documents/Brickworks"),
+                             ("windows", "Documents\\Brickworks")):
+        text = " ".join(release.readme(platform, "9.9.9", "2026-12-15", {}).split())
+        assert "Your models are saved where you choose" in text, platform
+        assert "in %s at first" % folder in text, platform
+        assert "Your models and settings are kept" not in text, platform
+        assert "app_userdata" in text.split("The app's own settings are kept in", 1)[1], platform
+
+
 def test_a_release_of_every_system_is_still_the_latest():
     ran = _publish_with_github_stubbed(draft=False, existing=True)
     edit = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--draft=false" in c)
@@ -613,6 +625,9 @@ def _smoke_given(tmp_path, monkeypatch, capsys, picture, said,
     # xdg-mime and gio launch on what the program wrote).
     monkeypatch.setattr(release, "menu_linux", lambda base, env, root, model: [
         ("--install-desktop adds it to the menu", True, "")])
+    # Real starts of a real package, again and again (tools/release/reopen_check.py).
+    monkeypatch.setattr(release, "reopens", lambda program, root: [
+        ("reopen: L1: the three unsaved bricks of the first start are in a tab", True, "")])
     monkeypatch.setattr(release, "ask_for_best", lambda base, env, log: (
         picture, said, "7 s, the app up in 9 s"))
     package = tmp_path / "Brickworks-9.9.9-linux-x86_64.tar.xz"
@@ -757,16 +772,68 @@ def test_a_double_click_on_a_mac_starts_the_app_with_updates_off(monkeypatch, tm
         return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
 
     monkeypatch.setattr(release.subprocess, "run", run)
-    # Each window says its graphics mode in its log, as the launcher's choice.
+    # The one window says its graphics mode in its log, as the launcher's
+    # choice, and that it took the second model from another start.
     monkeypatch.setattr(release, "mac_mode", lambda: "full")
     monkeypatch.setattr(release.Path, "home", lambda: tmp_path)
     logs = tmp_path / "Library" / "Application Support" / "Godot" / "app_userdata" / "Brickworks" / "logs"
     logs.mkdir(parents=True)
-    (logs / "godot.log").write_text("graphics: full mode (automatic), Metal on Apple M1\n" * 2)
+    (logs / "brickworks-2026-12-15T13.10.58-10951.log").write_text(
+        "graphics: full mode (automatic), metal on Apple Paravirtual device (Apple5)\n"
+        "opened from another start: %s\n" % models[1])
     said = release.double_click_mac(models)
-    assert [ok for _, ok, _ in said] == [True, True, True, True, True], said
+    assert [ok for _, ok, _ in said] == [True] * 7, said
     assert [c for c in ran if c[0] == "open"] == [
         ["open", "--env", "BRICKWORKS_UPDATES=off", str(model)] for model in models]
+
+
+# The Intel Mac's window log in real systems 0.20.0 #3 (run.log 316-329): the
+# second start handed car two over, and its engine copied the window's
+# godot.log aside and truncated it, so the window's next lines came after a
+# run of NULs as long as all it had written. 0.20.0's check counted two
+# windows' graphics lines and failed on one.
+_MAC_COPY = ("Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n"
+             "OpenGL API 4.1 APPLE-21.1.1 - Compatibility - Using Device: Apple Inc. - Apple Software Renderer\n\n"
+             "crash mark 10951-34a8af53cff1\n"
+             "graphics: simpler mode (automatic: Apple Paravirtual device, 1024 MB), opengl3 on Apple Software "
+             "Renderer\nThis Mac's graphics run Brickworks in its simpler mode.\n"
+             "opened /private/var/folders/kv/T/brickworks-smoke-v8fvj3e8/my models/car one.ldr: 61 parts\n")
+
+
+def _mac_logs(monkeypatch, tmp_path) -> Path:
+    monkeypatch.setattr(release.subprocess, "run",
+                        lambda command, **kwargs: subprocess.CompletedProcess(command, 0, "", ""))
+    monkeypatch.setattr(release, "mac_mode", lambda: "simpler")
+    monkeypatch.setattr(release.Path, "home", lambda: tmp_path)
+    logs = tmp_path / "Library" / "Application Support" / "Godot" / "app_userdata" / "Brickworks" / "logs"
+    logs.mkdir(parents=True)
+    return logs
+
+
+def test_a_window_log_truncated_by_the_second_start_fails_the_mac_checks(monkeypatch, tmp_path):
+    models = _double_clicks_stubbed(monkeypatch, tmp_path)
+    logs = _mac_logs(monkeypatch, tmp_path)
+    (logs / "godot2026-12-15T13.17.20.log").write_text(_MAC_COPY)
+    (logs / "godot.log").write_bytes(
+        b'handed to the window already open (yzcwa): {"file":"%s"}\n' % str(models[1]).encode()
+        + b"\0" * len(_MAC_COPY) + b"opened from another start: %s\n" % str(models[1]).encode()
+        + b"opened %s: 61 parts\n" % str(models[1]).encode())
+    said = {what.split(":")[0]: ok for what, ok, _ in release.double_click_mac(models)}
+    assert said["...the window took car two.ldr from the second start"] is False, said
+    assert said["...and its log is the one file, with no NUL byte in it"] is False, said
+    # The one window said its mode once: what is true with one window.
+    assert said["...in the simpler graphics mode, said by the one window"] is True, said
+
+
+def test_the_one_window_log_since_deskreds_passes_the_mac_checks(monkeypatch, tmp_path):
+    models = _double_clicks_stubbed(monkeypatch, tmp_path)
+    logs = _mac_logs(monkeypatch, tmp_path)
+    (logs / "brickworks-2026-12-15T13.10.58-10951.log").write_text(
+        _MAC_COPY.split("\n", 1)[1] + "opened from another start: %s\n" % models[1]
+        + "opened %s: 61 parts\n" % models[1])
+    said = release.double_click_mac(models)
+    assert all(ok for _, ok, _ in said), [s[:2] for s in said]
+    assert said[4][0] == "...and its log is the one file, with no NUL byte in it: 1 file(s), 0 NUL"
 
 
 def test_a_double_click_on_windows_starts_the_app_with_updates_off(monkeypatch, tmp_path):
@@ -797,9 +864,62 @@ def test_a_double_click_on_windows_starts_the_app_with_updates_off(monkeypatch, 
         del sys.modules["winreg"]
     assert heard == [(str(model), "off") for model in models]
     assert environ["BRICKWORKS_UPDATES"] == "ask"
-    assert [what for what, ok, _ in said if ok and "double-click" in what] == [
+    assert [what.rsplit(", in ", 1)[0] for what, ok, _ in said if ok and "double-click" in what] == [
         "a double-click on car one.ldr opens it in Brickworks: 3 parts",
         "a double-click on car two.ldr opens it in Brickworks, the app already open: 3 parts"]
+
+
+def test_a_missed_double_click_on_windows_says_what_windows_shows(monkeypatch, tmp_path):
+    # 0.20.0's first double-click with no window up said "-1 parts" and
+    # nothing else, twice (real systems #2 and #3).
+    data = tmp_path / "Brickworks"
+    (data / "logs").mkdir(parents=True)
+    (data / "logs" / "brickworks-2026-12-15T13.09.01-4242.log").write_text(
+        "Godot Engine v4.7.2\n" + "".join("line %d\n" % n for n in range(40)) + "crash mark 4242-ab\n")
+
+    def run(command, **kwargs):
+        out = ""
+        if command[0] == "tasklist":
+            out = ('"Brickworks.exe","4242","Console","1","310,000 K","Not Responding","runner\\\\me",'
+                   '"0:04:51","Brickworks 0.20.0"\r\n')
+        elif command[0] == "wevtutil":
+            out = ("Event[0]:\n  Description:\nFaulting application name: Brickworks.exe, version: 0.20.0.0\n"
+                   "Faulting module name: d3d12core.dll, version: 10.0\nException code: 0xc0000005\n"
+                   "Fault offset: 0x1\nFaulting application path: C:\\x\\Brickworks.exe\n")
+        return subprocess.CompletedProcess(command, 0, out, "")
+
+    monkeypatch.setattr(release.subprocess, "run", run)
+    said = release.windows_state(data).splitlines()
+    assert said[-5:] == ["crash mark 4242-ab",
+                         "Brickworks.exe 4242: Not Responding, CPU 0:04:51, window 'Brickworks 0.20.0'",
+                         "Faulting application name: Brickworks.exe, version: 0.20.0.0",
+                         "Faulting module name: d3d12core.dll, version: 10.0",
+                         "Exception code: 0xc0000005"], said[-5:]
+
+
+def test_a_missed_double_click_on_windows_is_followed_up(monkeypatch, tmp_path):
+    # Slow or never, and the same first start from a console in a fresh
+    # home, whose engine says on stdout where it got to.
+    model = tmp_path / "car one.ldr"
+    ran: list[list[str]] = []
+    monkeypatch.setattr(release, "WINDOWS_INSTALLED", tmp_path / "Programs" / "Brickworks")
+
+    def run_app(command, env, seconds):
+        ran.append(command)
+        assert env["APPDATA"] != str(tmp_path) and seconds == 180
+        return 124, "D3D12 12_0 - Forward+ - Using Device #0: Microsoft - Microsoft Basic Render Driver\n"
+
+    monkeypatch.setattr(release, "run_app", run_app)
+    monkeypatch.setattr(release, "logs_say", lambda folder, model, seconds: 61)
+    late, console = release.windows_missed(tmp_path, model, release.time.time() - 300)
+    assert late[0].startswith("...and then: 61 parts after 30") and late[1] is None, late
+    assert console[0].startswith("...the same first start from a console in a fresh home: nothing in ")
+    assert console[1] is False and "Basic Render Driver" in console[2]
+    assert ran == [[str(tmp_path / "Programs" / "Brickworks" / "Brickworks.console.exe"), "--verbose", str(model)]]
+    monkeypatch.setattr(release, "logs_say", lambda folder, model, seconds: -1)
+    monkeypatch.setattr(release, "run_app", lambda command, env, seconds: (124, "opened %s: 61 parts\n" % model))
+    late, console = release.windows_missed(tmp_path, model, release.time.time())
+    assert late[0].startswith("...and then: nothing in ") and console[1] is True, (late, console)
 
 
 def test_the_smokes_session_keeps_its_tool_list_out_of_the_checkout(tmp_path, monkeypatch):
@@ -1290,3 +1410,24 @@ def test_the_one_command_refuses_what_it_cannot_build(tmp_path):
     code, said = run("nightly", "--ref=HEAD", "--plan")
     assert code == 0 and "nothing is uploaded, published, tagged or linked" in said
     assert not (tmp_path / "status").exists(), "a plan wrote the night's status"
+
+
+def test_a_hand_off_and_the_load_after_it_are_bound_apart():
+    # Ubuntu, real systems 0.20.0 #3 (run.log 944): car two took 9.5 s with
+    # the app open, against a bound of 8 for both, while the first open with
+    # no window took 11.6 s: most of it was the model loading on the runner.
+    old = 9.5 <= release.HANDED_IN_S
+    assert not old
+    handed, loaded = release.handed_bounds(*release.handed_times("9.5 0.4"), "")
+    assert handed[1] and loaded[1], (handed, loaded)
+    assert handed[0] == "...handed to the window open, in 0.4 s (at most 5)"
+    assert loaded[0] == "...and its parts on screen 9.1 s after (at most 30)"
+    # A start that opened the model itself was no hand-off, however quick.
+    never = release.handed_bounds(*release.handed_times("9.5 -1"), "")
+    assert [ok for _, ok, _ in never] == [False], never
+    # A hand-off the window was slow to take fails on its own.
+    slow = release.handed_bounds(*release.handed_times("12.0 6.0"), "")
+    assert [ok for _, ok, _ in slow] == [False, True], slow
+    assert release.handed_times("") == (-1.0, -1.0)
+
+

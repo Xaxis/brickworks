@@ -53,6 +53,11 @@ config/project_settings_override="user://graphics.cfg"
 gdscript/warnings/untyped_declaration=2
 gdscript/warnings/unsafe_call_argument=1
 gdscript/warnings/integer_division=0
+; The engine's log is one file for every start, copied aside and truncated
+; by each: a second start that handed its file to the window up left that
+; window's log a run of NUL bytes (deskreds). The app writes a window's log
+; itself, a file of its own (src/boot/window_log.gd).
+file_logging/enable_file_logging.pc=false
 
 [input_devices]
 
