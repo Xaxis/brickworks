@@ -26,6 +26,9 @@ or an empty Untitled. In homes of their own: 6. Red car.ldr given alone, not
 edited, then a plain start: Red car is back. 7. A Studio
 .io given and changed (the window's first tab, its work in the autosave),
 then Red car.ldr given: the .io's work is still a tab beside Red car.
+A tab brought back unchanged (Red car in 5, a tab of its own, and in 6, the
+window's first) has no unsaved dot; one brought back with unsaved changes
+(My first house in 3, the .io in 7) keeps it.
 
 What a start brought back is read from the files it keeps (its session's
 tabs.json, autosave and journals), as the next start reads them.
@@ -225,8 +228,10 @@ def main(argv: list[str]) -> int:
     fifth = home.session(app)
     tabs = tabs_of(home, fifth)
     print("    session %s; its tabs: %s" % (fifth and fifth.name, tabs))
-    check("L2: Red car, never edited, is a tab called Red car with its 61 parts, bound to its file",
-          any(t["title"] == "Red car" and t["file"] == "Red car.ldr" and t["parts"] == 61 for t in tabs))
+    check("L2: Red car, never edited, is a tab called Red car with its 61 parts, bound to its file, "
+          "with no unsaved dot",
+          any(t["title"] == "Red car" and t["file"] == "Red car.ldr" and t["parts"] == 61 and not t["dirty"]
+              for t in tabs))
     check("...and the work of the first two starts is still there",
           any(t["parts"] == 3 for t in tabs) and any(t["parts"] == 72 for t in tabs))
     check("no tab is called by a hash, a number added, or an empty Untitled: %s" % wrong_titles(tabs),
@@ -241,8 +246,9 @@ def main(argv: list[str]) -> int:
     app, relay = alone.start(None)
     tabs = tabs_of(alone, alone.session(app))
     print("    its tabs: %s" % tabs)
-    check("L2: Red car is back, called Red car, with its 61 parts, bound to its file",
-          any(t["title"] == "Red car" and t["file"] == "Red car.ldr" and t["parts"] == 61 for t in tabs))
+    check("L2: Red car is back, called Red car, with its 61 parts, bound to its file, with no unsaved dot",
+          any(t["title"] == "Red car" and t["file"] == "Red car.ldr" and t["parts"] == 61 and not t["dirty"]
+              for t in tabs))
     check("no tab is called by a hash, a number added, or an empty Untitled: %s" % wrong_titles(tabs),
           bool(tabs) and not wrong_titles(tabs))
     alone.stop(app, relay)

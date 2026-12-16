@@ -2792,6 +2792,33 @@ func _as_it_opened() -> bool:
 ## Restored, it was judged by whether the app's own save would write the file
 ## byte for byte, and a file the app did not write (another program's lines,
 ## a page's) put the unsaved dot on a tab nobody had touched (personfixA).
+## The work a start brought back for a tab bound to the person's file at
+## [param path] (ModelBar.disk: Main.restore_tabs, _load_journal), read from
+## [param kept], the bytes the restore opened: when those are what the file
+## holds now, byte for byte, or the text an open of it reads (a Studio .io's),
+## the work is that file as it opened, and is so again ([method _as_it_opened]):
+## no dot, and a Save with no edit leaves the file as it is
+## ([member file_opened], [method unedited_from]). A restore took any work it
+## read for work kept nowhere else ([method _restored]), and the file it is
+## bound to was never compared with it: a file opened and never changed came
+## back with the dot, and closing it asked to save (deskreopen). Work that is
+## not the file, unsaved changes, keeps its dot. True when it was the file.
+func opened_again_from(path: String, kept: PackedByteArray) -> bool:
+	if path.is_empty() or kept.is_empty() or not FileAccess.file_exists(path) or world == null:
+		return false
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	var same: bool = bytes == kept
+	if not same:
+		var read: Dictionary = ModelFilePicker.read(bytes, path.get_file(), library)
+		same = str(read["error"]).is_empty() and str(read["text"]) == LdrModel.text_of(kept)
+	if not same:
+		return false
+	_opened_whole = world.generation()
+	_opened_parts = _parts_with_awaited()
+	file_opened = path
+	return true
+
+
 func _opened_again_if(said: Dictionary) -> void:
 	if bool(said.get("as_opened", false)) and binding != null and not binding.unread:
 		_opened_whole = world.generation()
