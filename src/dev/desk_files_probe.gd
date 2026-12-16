@@ -19,9 +19,9 @@
 ##          Documents/Brickworks (made), and the file chosen is written and
 ##          bound: the next Save writes it with no dialog, and the folder is
 ##          where the next model's dialog opens.
-## cancelled  Bay from Studio.io's Save, then Cancel in Save as LDraw: the tab
-##          exactly as it was, kept so in tabs.json, and brought back from its
-##          journal called Bay from Studio, never its journal's id; a file
+## cancelled  An .io (Harbour bay.io) changed, Save, then Cancel in Save as
+##          LDraw: the tab exactly as it was, kept so in tabs.json, and brought
+##          back from its journal called Harbour bay, never its journal's id; a file
 ##          opened and never changed comes back from the file (deskreopen L2).
 ## kept     The window's tabs (tabs.json) keep each tab's file, so a restart's
 ##          Save writes it too.
@@ -335,8 +335,11 @@ func _case_where() -> void:
 
 
 func _case_cancelled() -> void:
-	var path: String = _copy("res://tests/fixtures/studio/bay_2025.io", "Bay from Studio.io")
-	_check("Bay from Studio.io dropped opens in a tab", await _drop(path))
+	# A name no other case's tab has: two tabs of one name are numbered.
+	var path: String = _copy("res://tests/fixtures/studio/bay_2025.io", "Harbour bay.io")
+	_check("Harbour bay.io dropped opens in a tab", await _drop(path))
+	# Its work kept as a person's is (a probe's store keeps nothing).
+	_store().keeps = true
 	_check("a part deleted", _delete_one())
 	var parts: int = _world().brick_count()
 	_saved = null
@@ -350,11 +353,14 @@ func _case_cancelled() -> void:
 	dialog.hide()
 	_check("Cancel answers: nothing saved", await _until(func() -> bool: return _saved != null)
 		and _saved == false)
-	_check("...the tab exactly as it was: bound to the .io, called Bay from Studio, unsaved, %d parts"
+	print("    bound %s; unsaved %s, its dot %s" % [_bar.disk.path if _bar.disk != null else "none",
+		_store().has_unsaved_work(), _bar.tabs.is_unsaved_shown()])
+	_check("...the tab exactly as it was: bound to the .io, called Harbour bay, unsaved, %d parts"
 		% _world().brick_count(), _bar.disk != null and _bar.disk.path == path
-		and _named_everywhere("Bay from Studio") and _store().has_unsaved_work()
+		and _named_everywhere("Harbour bay") and _store().has_unsaved_work()
 		and _world().brick_count() == parts)
-	await _frames(150)
+	# Its journal written (ModelStore.AUTOSAVE_DELAY_MS) and tabs.json's look.
+	await create_timer(4.0).timeout
 	var entry: Dictionary = {}
 	for said: Variant in (_main.call("_tabs_now") as Dictionary).get("tabs", []):
 		var disk: FileBinding = FileBinding.of_said((said as Dictionary).get("disk"))
@@ -362,8 +368,8 @@ func _case_cancelled() -> void:
 			entry = said
 	print("    its tabs.json entry: %s" % {"title": entry.get("title"), "journal": entry.get("journal"),
 		"dirty": entry.get("dirty")})
-	_check("...and the window's tabs keep it so: Bay from Studio, bound to the .io, unsaved",
-		str(entry.get("title", "")) == "Bay from Studio" and bool(entry.get("dirty", false)))
+	_check("...and the window's tabs keep it so: Harbour bay, bound to the .io, unsaved",
+		str(entry.get("title", "")) == "Harbour bay" and bool(entry.get("dirty", false)))
 	# Brought back as the next start brings a tab back (Main.restore_tabs,
 	# _load_journal): in a tab of its own, read from its journal.
 	var view: DocView = _main.call("open_document")
@@ -372,7 +378,7 @@ func _case_cancelled() -> void:
 	var back: int = await _main.call("_load_journal", view, entry)
 	var title: String = view.doc.store.title
 	_check("brought back from its journal: called %s, %d parts, bound to the .io" % [title, back],
-		title == "Bay from Studio" and back == parts and view.disk != null and view.disk.path == path)
+		title == "Harbour bay" and back == parts and view.disk != null and view.disk.path == path)
 	# A file opened and never changed keeps no work: its tab comes back from the
 	# file itself, called as the file is.
 	var red: String = _copy("res://models/car.ldr", "Red car.ldr")

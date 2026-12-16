@@ -2256,7 +2256,7 @@ Whether what you built is still there tomorrow, and still means the same thing.
   first house 2"). **Check:** `tools/probe.sh desk_files_probe` (headless,
   about two minutes, eight cases; `cancelled`: an .io's Save as LDraw
   cancelled leaves the tab as it was, and its journal brings it back called
-  Bay from Studio) and `tools/release/reopen_check.py` (release.md).
+  Harbour bay) and `tools/release/reopen_check.py` (release.md).
 - `save dialog on the desktop` (`src/ui/save_to.gd` `SaveTo.ask`; 2026-10-23,
   walk180 found .io and Instructions written straight into ~/Downloads with no
   dialog): on the desktop every File, Export (LDraw, Studio .io, 3D, picture,
