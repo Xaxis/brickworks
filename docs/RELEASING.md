@@ -154,7 +154,11 @@ What `desktop.sh` does, in that worktree, with that commit's own tools:
   feed of this build by `tools/update_check.py run`, and driven through
   every refusal, Off, Check for updates, Update and restart with the model
   kept, Restart, Reinstall, Automatic and the copy that cannot start put
-  back. Then the .deb on its own, its models double-clicked with gio and
+  back (an older version is refused in the log, the window saying only
+  "You're up to date"). The smokes running at once share nothing: each
+  package's reopen_check takes a free port of its own (0.20.1's first
+  build, both on one fixed port, had each run driving the other's app and
+  failed L1 and L2 on packages that keep both). Then the .deb on its own, its models double-clicked with gio and
   drawn by GNOME's thumbnailer within 3 s each. A model over the bar is
   asked twice more and judged by its fastest ask (`thumbnail_check.py`,
   AGAIN). When the machine has more work than cores only a hang, over 5 s,

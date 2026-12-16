@@ -68,6 +68,37 @@ def parts_in(path: Path) -> int:
     return sum(1 for line in path.read_text(errors="replace").splitlines() if re.match(r"\s*1\s", line))
 
 
+def listens(pid: int, port: int) -> bool:
+    """Whether PID's own process (or one it started) listens on PORT: the
+    port's listening sockets in /proc/net, held among those processes' open
+    files. Any answer on the port is not enough: it may be another app's."""
+    sockets: set[str] = set()
+    for table in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            rows = Path(table).read_text().splitlines()[1:]
+        except OSError:
+            continue
+        for row in rows:
+            field = row.split()
+            if len(field) > 9 and field[3] == "0A" and int(field[1].rsplit(":", 1)[1], 16) == port:
+                sockets.add("socket:[%s]" % field[9])
+    family, seen = [pid], set()
+    while sockets and family:
+        each = family.pop()
+        if each in seen:
+            continue
+        seen.add(each)
+        try:
+            for fd in Path("/proc/%d/fd" % each).iterdir():
+                if os.readlink(fd) in sockets:
+                    return True
+            for task in Path("/proc/%d/task" % each).iterdir():
+                family += [int(c) for c in (task / "children").read_text().split()]
+        except OSError:
+            continue
+    return False
+
+
 class Home:
     def __init__(self, out: Path, command: list[str], port: int, name: str = "home") -> None:
         self.name = name
@@ -92,16 +123,24 @@ class Home:
 
     def start(self, given: Path | None) -> tuple[subprocess.Popen, Relay]:
         self.starts += 1
+        # Another program on the port would be driven and read as this start
+        # (desktop 0.20.1: the tar.xz's and the AppImage's smokes ran at once
+        # on one port, and each placed bricks in the other's app).
+        if listening(self.port):
+            raise RuntimeError("port %d is taken before start %d: another program listens there"
+                               % (self.port, self.starts))
         log = open(self.out / ("%s_start%d.log" % (self.name, self.starts)), "w")
         arguments = self.command + ["--headless"] + ([str(given)] if given else []) \
             + ["--", "--mcp=%d" % self.port]
         app = subprocess.Popen(arguments, stdout=log, stderr=subprocess.STDOUT, env=self.env,
                                cwd=str(self.home), start_new_session=True)
         began = time.time()
-        while not listening(self.port):
+        while not listens(app.pid, self.port):
             if app.poll() is not None or time.time() - began > PATIENCE:
-                raise RuntimeError("start %d never listened (exit %s); see %s"
-                                   % (self.starts, app.poll(), log.name))
+                raise RuntimeError("start %d never listened on %d itself (exit %s, %s); see %s"
+                                   % (self.starts, self.port, app.poll(),
+                                      "the port taken" if listening(self.port) else "the port free",
+                                      log.name))
             time.sleep(0.5)
         relay = Relay(self.port)
         relay.call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
@@ -137,7 +176,10 @@ class Home:
         relay.stop()
         os.killpg(app.pid, signal.SIGKILL)
         app.wait(timeout=30)
-        while listening(self.port):
+        # Its port let go; one still answered for after 30 s is another
+        # program's, which the next start refuses.
+        gone = time.time()
+        while listening(self.port) and time.time() - gone < 30:
             time.sleep(0.2)
 
 

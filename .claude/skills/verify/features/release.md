@@ -575,7 +575,13 @@ that offers each system its own build. The cycle and its cadence are
   `My first house.ldr` with a brick added, then a plain start; and in a home
   of its own `Red car.ldr` given and not edited, then a plain start. It reads
   the tabs each start keeps (tabs.json, the autosave, the journals). The
-  release smoke runs it on each Linux package (`release.reopens`).
+  release smoke runs it on each Linux package (`release.reopens`), each run
+  on a free port of its own: desktop.sh smokes the tar.xz and the AppImage
+  at once, and 0.20.1's first build, both on port 8797, failed L1, L2 and
+  case 7 because each run drove the other's app. A start refuses a port
+  another program answers on and waits until its own process listens there
+  (`listens`, from /proc); a run that stops without its verdict line fails
+  the smoke.
 
   ```sh
   heavy python3 tools/release/reopen_check.py --source=. --out=/tmp/reopen --port=16940
@@ -1268,7 +1274,10 @@ held, and it updates, restarts, reinstalls and puts back`, for the AppImage
 and the tar.xz alike: `Off asks nothing: no request in 90 s, where
 Automatic's same start asked /older/latest/download/latest.json N s in` (a
 person's start, set to Off, then the same start in Automatic, both on one
-feed), six refusals with their words, `Check for updates:
+feed), six refusals with their words (the older version's are the log's:
+`refuses an older version: refused 0.0.1, which is older than A (the window
+says You're up to date (A))`, `update_check.fetch_verdict`; the window's
+"You're up to date" alone is no refusal), `Check for updates:
 Brickworks B is out`, `Update and restart (by a redirect on the same host):
 report: running B; model “House”, N parts; session S` with the same model,
 parts and session as before the restart, the copy in place says B and
