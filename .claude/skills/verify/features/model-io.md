@@ -2240,7 +2240,7 @@ Whether what you built is still there tomorrow, and still means the same thing.
   .deb's smoke `double_click_linux`, drawn with no GPU as the runner draws
   (`windowed(software=True)`: Mesa's lavapipe, outside the GPU lease; on the
   GPU it passed while the runner failed): one window; the second handed over within `HANDED_IN_S` (5 s, the
-  start's own wait) and its parts on screen within `LOADED_IN_S` (30 s)
+  start's own wait) and its parts on screen within `LOADED_IN_S` (90 s, drawn with no GPU: 27-35 s here under load)
   after, each bound on its own (`handed_bounds`; one bound of 8 s for both
   failed Ubuntu's runner at 9.5 s, most of it the load, deskreds); through
   the entry's `Exec=brickworks %u`, which on the PATH is the package's

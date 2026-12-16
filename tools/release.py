@@ -1058,8 +1058,12 @@ WINDOW_CLASS = "Brickworks"
 # (real systems 0.20.0, deskreds).
 HANDED_IN_S = 5
 # The most seconds the window then takes to have the model's parts on screen,
-# on a runner with no GPU: 61 parts, three times the 9.5 s seen.
-LOADED_IN_S = 30
+# drawn with no GPU (double_click_linux): the window takes the file at once,
+# and opens it once the first frame of the model before it ends, which the
+# driver held 27 and 35 s on this box under load (deblaunch), against a
+# bound of 30 s before; 9.5 s for both on Ubuntu's runner (0.20.0). Past
+# this, a window took the file and never opened it.
+LOADED_IN_S = 90
 
 
 def mime_types() -> str:
