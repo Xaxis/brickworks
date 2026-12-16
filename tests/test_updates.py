@@ -311,3 +311,36 @@ def test_a_test_package_s_version_is_read_without_its_system():
     assert update_check.version_in("Brickworks-0.91.0-linux-x86_64.AppImage") == "0.91.0"
     assert update_check.version_in("Brickworks-0.91.0-macos-universal.zip") == "0.91.0"
     assert update_check.version_in("Brickworks-1.0.0-beta.2-windows-x86_64.zip") == "1.0.0-beta.2"
+
+
+# update-chain.log of desktop 0.20.1 (12-15), the 0.20.0 AppImage given a
+# signed manifest of 0.0.1: refused, said in the log, and the window says
+# only that it is the newest (updater.gd since desklinux).
+OLDER_REFUSED = """update: Checking for updates…
+update: refused 0.0.1, which is older than 0.20.0
+update: You're up to date (0.20.0)
+update: fetch: You're up to date (0.20.0)
+WARNING: 15 RIDs of type "CanvasItem" were leaked.
+"""
+
+
+def test_an_older_version_refused_in_the_log_counts_as_refused():
+    said, refused = update_check.fetch_verdict(OLDER_REFUSED)
+    assert refused
+    assert said == "refused 0.0.1, which is older than 0.20.0 (the window says You're up to date (0.20.0))"
+
+
+def test_a_refusal_the_fetch_line_says_counts():
+    said, refused = update_check.fetch_verdict(
+        "update: Checking for updates…\nupdate: fetch: refused: the manifest's signature does not hold\n")
+    assert refused and said == "refused: the manifest's signature does not hold"
+
+
+def test_up_to_date_with_no_refusal_or_nothing_said_is_not_a_refusal():
+    # The same version offered is no downgrade refused; a run that said
+    # nothing refused nothing.
+    said, refused = update_check.fetch_verdict(
+        "update: Checking for updates…\nupdate: You're up to date (0.20.0)\n"
+        "update: fetch: You're up to date (0.20.0)\n")
+    assert not refused and said == "You're up to date (0.20.0)"
+    assert update_check.fetch_verdict("WARNING: nothing\n") == ("(nothing said)", False)
