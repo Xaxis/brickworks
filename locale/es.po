@@ -24096,3 +24096,7 @@ msgstr "Brickworks se cerró inesperadamente la última vez"
 
 msgid "A report went to us without your name or your files. Settings › Updates turns this off."
 msgstr "Nos llegó un informe sin tu nombre ni tus archivos. Ajustes › Actualizaciones lo desactiva."
+
+# Settings › General, for the AppImage and the .tar.xz: add themselves to the apps menu at any time (deskreopen, desktopwalk2 L4).
+msgid "Add to apps menu"
+msgstr "Añadir al menú de aplicaciones"

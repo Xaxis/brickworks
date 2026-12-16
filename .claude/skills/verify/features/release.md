@@ -656,9 +656,16 @@ that offers each system its own build. The cycle and its cadence are
   program, so a second open from its entry is handed over; `inspect_tar`
   fails a .tar.xz without it, tests/test_launcher_handoff.py plays it),
   then runs update-mime-database and update-desktop-database;
-  `--remove-desktop` takes them out. A person's first start of either offers
-  it once in the bell (`Main._offer_menu`, "Add Brickworks to your apps
-  menu?", Add it; `user://desktop_entry_offered` keeps it offered).
+  `--remove-desktop` takes them out. A person's start of either offers it in
+  the bell until it is answered (`Main._offer_menu`, "Add Brickworks to your
+  apps menu?", Add it or Not now; only an answer writes
+  `user://desktop_entry_offered`, `DesktopEntry.offered`: 0.20.0 wrote it as
+  it posted, desktopwalk2 L4), and Settings › General's `settings_apps_menu`
+  (Add to apps menu, `ControlsDialog._apps_menu_row`) adds it any time. At
+  each start an entry naming an AppImage gone or another AppImage, or the
+  .tar.xz's program rather than its launcher, is pointed at this copy
+  (`DesktopEntry.follow`; never a .deb's run). `apps_menu_probe` (headless)
+  proves all three with `DesktopEntry.share_for_probe`.
   `release.py smoke` of an AppImage or .tar.xz runs `menu_linux`: the entry,
   valid, Exec the program, its icon and types, xdg-mime naming it for the
   links and .ldr, a model opened by `gio launch` of the entry under Xvfb, from

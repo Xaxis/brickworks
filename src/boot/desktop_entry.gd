@@ -14,9 +14,12 @@
 ## AppImage file itself, whose mount is gone once it quits, or the launcher
 ## beside the program where it was unpacked, [method command]), and brings the
 ## desktop's databases up to date.
-## The app offers it once, in the bell, at a person's first start
-## ([method offer_wanted]); `--install-desktop` does it from a terminal and
-## `--remove-desktop` takes it away again. The .deb's entry is dpkg's.
+## The app offers it in the bell from a person's first start until they
+## answer ([method offer_wanted], [method offered]), and Settings › General's
+## Add to apps menu does it whenever they like; `--install-desktop` does it
+## from a terminal and `--remove-desktop` takes it away again. Moved, the
+## AppImage takes its entry with it at its next start ([method follow]). The
+## .deb's entry is dpkg's.
 ##
 ## [method answers_links]: whether a brickworks: link reaches the app at
 ## all, which Outside.marked asks before it marks a browser ?app=desktop
@@ -39,6 +42,9 @@ const OFFERED := "user://desktop_entry_offered"
 static var _answers: int = -1
 ## A probe's own home for the files ("" for the person's).
 static var data_home_for_probe: String = ""
+## A probe's package share folder, as if this run were an AppImage or a
+## .tar.xz that can add itself ([method can_add]); "" for none.
+static var share_for_probe: String = ""
 
 
 ## "appimage", "tar.xz", "deb", or "" (another system, the web, a build run
@@ -57,6 +63,8 @@ static func kind(exe: String = OS.get_executable_path(), image: String = OS.get_
 ## the AppImage, usr/share beside usr/bin; in the .tar.xz, share/ beside the
 ## program. "" when there is none.
 static func package_share(exe: String = OS.get_executable_path(), image: String = OS.get_environment("APPIMAGE")) -> String:
+	if not share_for_probe.is_empty() and exe == OS.get_executable_path():
+		return share_for_probe
 	var how: String = kind(exe, image)
 	var share: String = ""
 	if how == "appimage":
@@ -128,8 +136,65 @@ static func installed_entry() -> String:
 
 
 ## Whether the person's menu has this copy (its Exec names it).
-static func installed() -> bool:
-	return installed_entry().contains("Exec=%s %%u" % exec_quoted(command()))
+static func installed(exe: String = OS.get_executable_path(), image: String = OS.get_environment("APPIMAGE")) -> bool:
+	return installed_entry().contains("Exec=%s %%u" % exec_quoted(command(exe, image)))
+
+
+## The program an entry's Exec names, as [method exec_quoted] wrote it (its
+## quotes, escapes and doubled % undone); "" for none.
+static func exec_named(entry: String) -> String:
+	for line: String in entry.split("\n"):
+		if not line.begins_with("Exec="):
+			continue
+		var value: String = line.substr(5).replace("%%", "%").replace("\\\\", "\\")
+		if not value.begins_with("\""):
+			return value.get_slice(" ", 0)
+		var out: String = ""
+		var at: int = 1
+		while at < value.length():
+			var character: String = value[at]
+			if character == "\\" and at + 1 < value.length():
+				out += value[at + 1]
+				at += 2
+				continue
+			if character == "\"":
+				return out
+			out += character
+			at += 1
+		return ""
+	return ""
+
+
+## The person's entry made this copy's again, quietly, at a start, when the
+## one it names has gone or is this copy's own in an older shape: an AppImage
+## moved from Downloads to ~/Applications, the usual tidy-up, left the menu,
+## the model files and every link at a file no longer there (desktopwalk2
+## L4); another AppImage run is the person's Brickworks now; a .tar.xz's entry
+## that ran the program before the .tar.xz carried its launcher. Only for a
+## copy that adds itself (the AppImage, the .tar.xz), never a .deb's. True
+## when it was rewritten.
+static func follow(exe: String = OS.get_executable_path(), image: String = OS.get_environment("APPIMAGE")) -> bool:
+	if package_share(exe, image).is_empty():
+		return false
+	var entry: String = installed_entry()
+	if entry.is_empty() or installed(exe, image):
+		return false
+	var named: String = exec_named(entry)
+	var mine: String = command(exe, image)
+	if named.is_empty() or named == mine:
+		return false
+	var gone: bool = not FileAccess.file_exists(named)
+	var another_image: bool = not image.is_empty() and named.ends_with(".AppImage")
+	var older_shape: bool = named == exe
+	if not (gone or another_image or older_shape):
+		return false
+	var file: FileAccess = FileAccess.open(_entry_in(data_home()), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(entry_for(entry, mine))
+	file.close()
+	print("%s: the menu's entry follows this copy: %s (was %s)" % [FLAG, mine, named])
+	return true
 
 
 ## This copy put in the person's menu, with its file types and the
@@ -239,13 +304,24 @@ static func _query_handler() -> String:
 
 ## Whether to offer it in the bell at this start: a person's AppImage or
 ## .tar.xz run (never a check's), whose package carries the entry, not in
-## the menu yet, and not offered before.
+## the menu yet, and not answered before.
 static func offer_wanted() -> bool:
-	return OS.has_feature("template") and not Outside.held() and not package_share().is_empty() \
-		and not installed() and not FileAccess.file_exists(OFFERED)
+	return can_add() and not installed() and not FileAccess.file_exists(OFFERED)
 
 
-## The offer made: never again.
+## Whether this copy can add itself to the menu, as the bell and Settings ›
+## General offer it: a person's AppImage or .tar.xz run (never a check's)
+## whose package carries the entry.
+static func can_add() -> bool:
+	return (OS.has_feature("template") and not Outside.held() or not share_for_probe.is_empty()) \
+		and not package_share().is_empty()
+
+
+## The offer answered (Add it, or Not now in the bell; Settings' Add to apps
+## menu): the bell asks no more. Written as the person answers, never as the
+## bell is posted: 0.20.0 wrote it the second the first window came up, a dot
+## on the bell behind Welcome, and somebody who never opened the bell that
+## run was never offered it again (desktopwalk2 L4).
 static func offered() -> void:
 	var file: FileAccess = FileAccess.open(OFFERED, FileAccess.WRITE)
 	if file != null:

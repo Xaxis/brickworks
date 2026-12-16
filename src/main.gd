@@ -7699,19 +7699,33 @@ func _tell_crash() -> void:
 	CrashReport.tell(func() -> void: _controls.open_at("updates"))
 
 
-## An AppImage or unpacked .tar.xz offers once, quietly in the bell, to add
+## An AppImage or unpacked .tar.xz offers, quietly in the bell, to add
 ## itself to the desktop's apps menu (DesktopEntry): its model files and
 ## brickworks: links then open in it. 0.20.0's AppImage, the download page's
-## main button, registered nothing (desktopwalk, 12-15).
+## main button, registered nothing (desktopwalk, 12-15). Offered at each start
+## until it is answered, Add it or Not now: 0.20.0 counted it offered as it
+## was posted, a dot on the bell behind Welcome, and nothing offered it again
+## (desktopwalk2 L4); Settings › General's Add to apps menu always can. An
+## entry made before that names a copy moved since is this copy's first
+## (DesktopEntry.follow).
 func _offer_menu() -> void:
-	if OS.has_feature("web") or not DesktopEntry.offer_wanted():
+	if OS.has_feature("web") or not DesktopEntry.can_add():
 		return
+	DesktopEntry.follow()
+	if not DesktopEntry.offer_wanted():
+		return
+	Notices.post("apps_menu", tr("Add Brickworks to your apps menu?"), tr("Add it"), _add_to_apps_menu,
+		tr("Your .ldr, .mpd and .io files and brickworks links then open in Brickworks"), "", false, false,
+		"", Callable(), [[tr("Not now"), DesktopEntry.offered]])
+
+
+## The bell's Add it: this copy in the desktop's apps menu (DesktopEntry
+## .install), the offer answered, and the bell says how it went.
+func _add_to_apps_menu() -> void:
 	DesktopEntry.offered()
-	Notices.post("apps_menu", tr("Add Brickworks to your apps menu?"), tr("Add it"), func() -> void:
-		var why: String = DesktopEntry.install()
-		Notices.post("apps_menu_added", tr("Brickworks is in your apps menu") if why.is_empty()
-			else tr("Couldn't add Brickworks to your apps menu"), "", Callable(), why, "", true),
-		tr("Your .ldr, .mpd and .io files and brickworks links then open in Brickworks"))
+	var why: String = DesktopEntry.install()
+	Notices.post("apps_menu_added", tr("Brickworks is in your apps menu") if why.is_empty()
+		else tr("Couldn't add Brickworks to your apps menu"), "", Callable(), why, "", true)
 
 
 ## The desktop window began on a new model because the one before it stopped

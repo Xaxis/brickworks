@@ -111,6 +111,13 @@ Ubuntu. Every one of them opens its own documents by double-click.
   (src/boot/desktop_entry.gd): the entry with Exec at the AppImage file, its
   icons and MIME types, in ~/.local/share. `--install-desktop` does the same
   from a terminal, `--remove-desktop` takes it out.
+- **Gap, fixed (desktopwalk2 L4, 12-15): that offer could be missed for good,
+  and the entry stayed where the AppImage was downloaded.** 0.20.0 counted it
+  offered the moment it was posted, a dot on the bell behind Welcome. It now
+  stays until Add it or Not now, and Settings › General has Add to apps menu.
+  An entry naming an AppImage that has moved (Downloads to ~/Applications, the
+  usual tidy-up) or another AppImage is pointed at the one run now at its
+  start (`DesktopEntry.follow`), as AppImageLauncher re-points moved images.
 - **Had already, kept:** the tar.xz, for a system without FUSE. Its bare
   brickworks.desktop (Exec=brickworks, on no PATH) could not launch; it now
   carries share/ beside the program and `./brickworks.x86_64 --headless

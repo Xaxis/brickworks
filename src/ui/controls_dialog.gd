@@ -223,6 +223,7 @@ func _build() -> void:
 	_language(general)
 	_new_floor(general)
 	_done_note_choice(general)
+	_apps_menu_row(general)
 	var navigation: VBoxContainer = _section_pages["navigation"]
 	_presets(navigation)
 	invert_zoom = _toggle(navigation, "Invert zoom direction",
@@ -1131,6 +1132,46 @@ func _done_note_choice(column: VBoxContainer) -> void:
 		changed.emit())
 
 
+## Settings › General's Add to apps menu, for an AppImage's or an unpacked
+## .tar.xz's copy (DesktopEntry.can_add), with what it does or how it went
+## under it. The bell offers it from a first start until it is answered; a
+## person who said Not now, or whose menu lost it, had only a terminal flag
+## (desktopwalk2 L4). null where it cannot add itself.
+var apps_menu: Button
+var _apps_menu_said: Label
+
+
+func _apps_menu_row(column: VBoxContainer) -> void:
+	if OS.has_feature("web") or not DesktopEntry.can_add():
+		return
+	apps_menu = Button.new()
+	apps_menu.name = "settings_apps_menu"
+	apps_menu.text = "Add to apps menu"
+	apps_menu.theme_type_variation = &"QuietButton"
+	apps_menu.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	apps_menu.tooltip_text = "Your .ldr, .mpd and .io files and brickworks links then open in Brickworks"
+	apps_menu.pressed.connect(func() -> void:
+		DesktopEntry.offered()
+		Notices.drop("apps_menu")
+		_say_apps_menu(DesktopEntry.install()))
+	column.add_child(apps_menu)
+	_apps_menu_said = _help(column)
+	_say_apps_menu()
+
+
+## Under Add to apps menu: why it could not when [param why] says, else
+## whether Brickworks is in the menu now, else what it does.
+func _say_apps_menu(why: String = "") -> void:
+	if apps_menu == null:
+		return
+	if not why.is_empty():
+		_apps_menu_said.text = "%s: %s" % [tr("Couldn't add Brickworks to your apps menu"), why]
+	elif DesktopEntry.installed():
+		_apps_menu_said.text = tr("Brickworks is in your apps menu")
+	else:
+		_apps_menu_said.text = tr(apps_menu.tooltip_text)
+
+
 ## Settings, Sound and touch: its row in the list, its section's page.
 var sound_open: Button
 var sound: SoundSettings
@@ -1521,6 +1562,7 @@ func open() -> void:
 		updates_choice.select(Updater.MODES.find(Updater.mode()))
 	if crash_reports != null:
 		crash_reports.set_pressed_no_signal(bool(ShellPrefs.value("crash_reports")))
+	_say_apps_menu()
 	_show_face("settings")
 	_show_designer()
 	_fill()
