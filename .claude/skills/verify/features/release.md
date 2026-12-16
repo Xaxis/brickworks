@@ -109,22 +109,36 @@ that offers each system its own build. The cycle and its cadence are
   official 4.7.2 template's code named by its time stamp, `TEMPLATE_CODE`;
   0.20.2's: a double free in setlocale under glslang's float reading on a
   shader-compiling worker, winaudio). After the double-clicks on Windows:
-  `graphics.cfg` in the person's app folder must hold
-  `worker_pool/max_threads.windows=-1` (the first start compiled on one
-  thread, project.godot `[threading]`, and its model drawn,
-  `GraphicsMode.note_shaders_compiled` let the next use every core); then
-  `first_starts_windows`: `START_VARIANTS`, each `FIRST_STARTS` (4) first
-  starts from Brickworks.console.exe in a fresh home, as shipped and with
-  an `override.cfg` beside the program (`override_cfg`; Godot reads it
-  after project.godot) turning the pool back to every core as 0.20.2, alone
-  and with `--audio-driver Dummy`, speech off, both; each start until it
+  `graphics.cfg` in the person's app folder must come to hold
+  `worker_pool/max_threads.windows=-1` within `POOL_NOTE_SECONDS` (240):
+  the first start compiled on one thread, project.godot `[threading]`, and
+  10 frames after its model `GraphicsMode.note_shaders_compiled` let the
+  next use every core; it writes only where the start's pool really was one
+  thread (`get_setting_with_override`), under the system's own tag, so a
+  Linux start given an override.cfg with `max_threads.linuxbsd=1` writes
+  `.linuxbsd=-1`; on lavapipe in Forward+ that came 56 s after the model
+  opened, which 0.20.3's smoke, reading at once, missed (`pool_noted`;
+  where it never comes it shows the file and the window log's last steps;
+  bench/results/winaudio2-2026-12-16/scripts/note_timeline.sh). Then
+  `first_starts_windows`: `START_VARIANTS`, `FIRST_STARTS` (10) first
+  starts of each in a fresh home from Brickworks.exe as a double-click
+  starts it (no dump was ever kept of a crash under Brickworks.console.exe),
+  opened heard in the fresh home's window log, the rows taking turns start
+  by start: as shipped (one thread); with `--audio-driver Dummy`; every
+  core, Dummy, speech on; every core, Dummy, speech off; one thread, Dummy,
+  speech off, each turned by an `override.cfg` beside the program
+  (`override_cfg`; Godot reads it after project.godot); each start until it
   opens the model and 20 s on, dies (its exit as `0xc0000374`), or 420 s;
   a table line each (`start_table`, variant, crashed N of K, how each
-  ended) said every run, and the smoke fails unless every start as shipped
-  opened; a dump is read after it when any crashed. Tested with the table
-  printed (`check_line`), tests/test_release.py; on Linux the override and
-  the pool's size are seen in `--verbose`'s "WorkerThreadPool: N threads"
-  (bench/results/winaudio-2026-12-16). An AppImage must carry its entry,
+  ended) said every run; each crash a line of its own (`crash_kept`): WER
+  let finish (`wer_settled`), its dump found by process id in LocalDumps'
+  folder or in WER's own report queue (`crash_dump`), read with
+  `dump_stack` and the first `DUMPS_KEPT` copied into shots/, or what the
+  Application log's events 1000/1001 say of it (`wer_events_say`); the
+  smoke fails unless every start on one thread opened. Tested with the
+  table printed (`check_line`), tests/test_release.py; on Linux the
+  override and the pool's size are seen in `--verbose`'s
+  "WorkerThreadPool: N threads" (bench/results/winaudio-2026-12-16). An AppImage must carry its entry,
   icons and types inside; its state must land in the fresh home. An
   AppImage also runs with `--appimage-extract-and-run`. `--window` draws the
   car on Xvfb (under `gpu`) and keeps `shots/release-<os>.png`, and fails

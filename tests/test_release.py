@@ -897,10 +897,10 @@ def test_a_double_click_on_windows_starts_the_app_with_updates_off(monkeypatch, 
     # Then the first starts in fresh homes, given the first model, with the
     # app's windows ended first.
     tables: list[Path] = []
-    monkeypatch.setattr(release, "first_starts_windows", lambda model: tables.append(model) or [
-        ("first starts in fresh homes, 4 of each: crashed, and how each ended", None, ""),
-        ("   as shipped                           0 of 4 crashed: opened in 90 s", None, ""),
-        ("...as shipped, every first start opened the model: 4 of 4 did", True, "")])
+    monkeypatch.setattr(release, "first_starts_windows", lambda model, dumps: tables.append(model) or [
+        ("first starts in fresh homes, 4 of each, taking turns: crashed, and how each ended", None, ""),
+        ("   as shipped (one thread)              0 of 4 crashed: opened in 90 s", None, ""),
+        ("...on one thread, every first start opened the model: 4 of 4 did", True, "")])
     try:
         said = release.double_click_windows(tmp_path / "Brickworks-9.9.9-windows-x86_64-setup.exe", models)
     finally:
@@ -910,16 +910,16 @@ def test_a_double_click_on_windows_starts_the_app_with_updates_off(monkeypatch, 
     assert [what.rsplit(", in ", 1)[0] for what, ok, _ in said if ok and "double-click" in what] == [
         "a double-click on car one.ldr opens it in Brickworks: 3 parts",
         "a double-click on car two.ldr opens it in Brickworks, the app already open: 3 parts"]
-    assert ("...and the next start compiles on every core: graphics.cfg says so", True) in [s[:2] for s in said]
+    assert ("...and the next start compiles on every core: graphics.cfg says so, 0 s on", True) \
+        in [s[:2] for s in said]
     assert tables == [models[0]]
-    assert said[-3][0] == "...as shipped, every first start opened the model: 4 of 4 did", said[-5:]
-    # None crashed: no dump read after the table (windows_dumps would say
-    # "...no crash dump in").
+    assert said[-3][0] == "...on one thread, every first start opened the model: 4 of 4 did", said[-5:]
+    # None crashed: no dump read (windows_dumps would say "...no crash dump in").
     assert not any("crash dump" in what for what, _, _ in said)
 
 
 def test_an_override_cfg_lays_each_setting_under_its_section():
-    assert release.override_cfg({**release.AS_0_20_2, **release.SPEECH_OFF}) == (
+    assert release.override_cfg({**release.EVERY_CORE, **release.SPEECH_OFF}) == (
         "[threading]\n\nworker_pool/max_threads.windows=-1\n\n"
         "[audio]\n\ngeneral/text_to_speech=false\n\n")
     assert release.override_cfg({"audio/general/text_to_speech": "false",
@@ -934,67 +934,155 @@ def test_the_smoke_turns_back_the_projects_own_pool_setting():
     project = (release.ROOT / "project.godot").read_text()
     threading = project.split("\n[threading]\n", 1)[1].split("\n[", 1)[0]
     assert re.search(r"^worker_pool/max_threads\.windows=1$", threading, re.M), threading
-    assert release.AS_0_20_2 == {"threading/worker_pool/max_threads.windows": "-1"}
+    assert release.EVERY_CORE == {"threading/worker_pool/max_threads.windows": "-1"}
     graphics = (release.ROOT / "src" / "render" / "graphics_mode.gd").read_text()
     assert 'const POOL_KEY := "worker_pool/max_threads.windows"' in graphics
     assert 'config/project_settings_override="user://graphics.cfg"' in project
     assert "GraphicsMode.note_shaders_compiled()" in (release.ROOT / "src" / "main.gd").read_text()
 
 
-def test_the_first_starts_write_each_variants_override_and_print_a_table(monkeypatch, tmp_path, capsys):
+def test_the_first_starts_take_turns_and_read_each_crashs_dump(monkeypatch, tmp_path, capsys):
     installed = tmp_path / "Programs" / "Brickworks"
     installed.mkdir(parents=True)
     monkeypatch.setattr(release, "WINDOWS_INSTALLED", installed)
+    monkeypatch.setattr(release, "ROOT", tmp_path / "checkout")
+    monkeypatch.setattr(release, "FIRST_STARTS", 3)
+    monkeypatch.setattr(release, "wer_settled", lambda: None)
     model = tmp_path / "car one.ldr"
-    seen: list[tuple[list[str], str, str]] = []
-    # As 0.20.2 started, three of four died; the app as shipped, and with
-    # every core and the sound off, none did.
-    ends = iter([("opened in 95 s", False)] * 4
-                + [("0xc0000374 at 1 s", True), ("0xc0000374 at 40 s", True), ("opened in 180 s", False),
-                   ("0xc0000374 at 3 s", True)]
-                + [("opened in 170 s", False)] * 12)
+    dumps = tmp_path / "brickworks-dumps"
+    dumps.mkdir()
+    seen: list[tuple[list[str], str, str, Path | None]] = []
+    # Every core with the dummy sound and speech died twice: the first
+    # crash's dump is LocalDumps', the second's WER kept none of.
+    crashed = {(1, 2): 5476, (3, 2): 5480}
 
-    def first_start(command, env, given):
+    def first_start(command, env, given, logs=None):
         override = installed / "override.cfg"
-        seen.append((command, override.read_text() if override.exists() else "", env["APPDATA"]))
+        seen.append((command, override.read_text() if override.exists() else "", env["APPDATA"], logs))
         assert given == model and Path(env["APPDATA"]).is_relative_to(Path(env["USERPROFILE"]))
-        return next(ends)
+        turn, row = (len(seen) - 1) // 5 + 1, (len(seen) - 1) % 5
+        if (turn, row) in crashed:
+            if crashed[turn, row] == 5476:
+                (dumps / "Brickworks.exe.5476.dmp").write_bytes(_heap_dump())
+            return "0xc0000374 at 1 s", True, crashed[turn, row]
+        return "opened in %d s" % (19 if row in (0, 1, 4) else 15), False, 4000 + len(seen)
 
     monkeypatch.setattr(release, "first_start", first_start)
-    said = release.first_starts_windows(model)
+    monkeypatch.setattr(release.subprocess, "run", lambda command, **kwargs: subprocess.CompletedProcess(
+        command, 0, stdout=""))
+    said = release.first_starts_windows(model, dumps, 3)
     for what, ok, detail in said:
         print(release.check_line(what, ok))
     printed = capsys.readouterr().out.splitlines()
-    assert printed == [
-        "  --    first starts in fresh homes, 4 of each: crashed, and how each ended",
-        "  --       as shipped                           0 of 4 crashed: opened in 95 s, opened in 95 s, "
-        "opened in 95 s, opened in 95 s",
-        "  --       compiling on every core, as 0.20.2   3 of 4 crashed: 0xc0000374 at 1 s, 0xc0000374 at 40 s, "
-        "opened in 180 s, 0xc0000374 at 3 s",
-        "  --       ...and --audio-driver Dummy          0 of 4 crashed: " + ", ".join(["opened in 170 s"] * 4),
-        "  --       ...and speech off                    0 of 4 crashed: " + ", ".join(["opened in 170 s"] * 4),
-        "  --       ...and both off                      0 of 4 crashed: " + ", ".join(["opened in 170 s"] * 4),
-        "  ok    ...as shipped, every first start opened the model: 4 of 4 did"], printed
-    console = str(installed / "Brickworks.console.exe")
-    assert [command for command, _, _ in seen[::4]] == [
-        [console, str(model)], [console, str(model)], [console, "--audio-driver", "Dummy", str(model)],
-        [console, str(model)], [console, "--audio-driver", "Dummy", str(model)]]
-    assert [override for _, override, _ in seen[::4]] == [
-        "", "[threading]\n\nworker_pool/max_threads.windows=-1\n\n",
-        "[threading]\n\nworker_pool/max_threads.windows=-1\n\n",
+    assert printed[:6] == [
+        "  --    first starts in fresh homes, 3 of each, taking turns: crashed, and how each ended",
+        "  --       as shipped (one thread)              0 of 3 crashed: " + ", ".join(["opened in 19 s"] * 3),
+        "  --       ...and --audio-driver Dummy          0 of 3 crashed: " + ", ".join(["opened in 19 s"] * 3),
+        "  --       every core, Dummy, speech on         2 of 3 crashed: 0xc0000374 at 1 s, opened in 15 s, "
+        "0xc0000374 at 1 s",
+        "  --       every core, Dummy, speech off        0 of 3 crashed: " + ", ".join(["opened in 15 s"] * 3),
+        "  --       one thread, Dummy, speech off        0 of 3 crashed: " + ", ".join(["opened in 19 s"] * 3)], printed
+    # Each crash a line: its dump read, setlocale's callers named; or that
+    # WER kept none, and what WER's events say.
+    assert printed[6].startswith("  --    ...every core, Dummy, speech on, start 1: 0xc0000374 at 1 s: "
+                                 "Brickworks.exe.5476.dmp (kept in shots/): 0xc0000374 at ntdll.dll+0x10c7b9"), printed
+    assert printed[7] == ("  --    ...every core, Dummy, speech on, start 3: 0xc0000374 at 1 s: no dump of process "
+                          "5480; WER recorded nothing of it"), printed
+    assert printed[8] == "  ok    ...on one thread, every first start opened the model: 9 of 9 did"
+    assert (tmp_path / "checkout" / "shots" / "Brickworks.exe.5476.dmp").exists()
+    # The window program as a double-click starts it, heard in its fresh
+    # home's window log; the rows taking turns, start by start.
+    program = str(installed / "Brickworks.exe")
+    assert [command for command, _, _, _ in seen[:5]] == [
+        [program, str(model)], [program, "--audio-driver", "Dummy", str(model)],
+        [program, "--audio-driver", "Dummy", str(model)], [program, "--audio-driver", "Dummy", str(model)],
+        [program, "--audio-driver", "Dummy", str(model)]]
+    assert [override for _, override, _, _ in seen[:5]] * 3 == [override for _, override, _, _ in seen]
+    assert [override for _, override, _, _ in seen[:5]] == [
+        "", "", "[threading]\n\nworker_pool/max_threads.windows=-1\n\n",
         "[threading]\n\nworker_pool/max_threads.windows=-1\n\n[audio]\n\ngeneral/text_to_speech=false\n\n",
-        "[threading]\n\nworker_pool/max_threads.windows=-1\n\n[audio]\n\ngeneral/text_to_speech=false\n\n"]
+        "[audio]\n\ngeneral/text_to_speech=false\n\n"]
+    assert all(logs == Path(home) / "Godot" / "app_userdata" / "Brickworks" / "logs" for _, _, home, logs in seen)
     # A fresh home each, and the program's folder left as installed.
-    assert len({home for _, _, home in seen}) == 20
+    assert len({home for _, _, home, _ in seen}) == 15
     assert sorted(path.name for path in installed.iterdir()) == []
 
 
-def test_the_first_starts_fail_the_smoke_while_the_app_as_shipped_crashes():
-    said = release.start_table([("as shipped", [("opened in 95 s", False), ("0xc0000374 at 2 s", True)]),
-                                ("...and both off", [("no word in 420 s", False), ("opened in 99 s", False)])])
-    assert said[1][0] == "   as shipped                           1 of 2 crashed: opened in 95 s, 0xc0000374 at 2 s"
-    assert said[2][0].endswith("0 of 2 crashed: no word in 420 s, opened in 99 s")
-    assert said[-1] == ("...as shipped, every first start opened the model: 1 of 2 did", False, "0xc0000374 at 2 s")
+def test_the_first_starts_fail_the_smoke_while_a_one_thread_start_crashes():
+    said = release.start_table([("as shipped (one thread)", [("opened in 95 s", False), ("0xc0000374 at 2 s", True)],
+                                 True),
+                                ("every core, Dummy, speech on", [("0xc0000374 at 1 s", True)], False),
+                                ("one thread, Dummy, speech off", [("no word in 420 s", False)], True)])
+    assert said[1][0] == "   as shipped (one thread)              1 of 2 crashed: opened in 95 s, 0xc0000374 at 2 s"
+    assert said[3][0].endswith("0 of 1 crashed: no word in 420 s")
+    assert said[-1] == ("...on one thread, every first start opened the model: 1 of 3 did", False,
+                        "as shipped (one thread): 0xc0000374 at 2 s\none thread, Dummy, speech off: no word in 420 s")
+    # Every core may crash: that is the cause shown, not the app as shipped.
+    assert release.start_table([("as shipped (one thread)", [("opened in 19 s", False)], True),
+                                ("every core, Dummy, speech on", [("0xc0000374 at 1 s", True)], False)])[-1][1] is True
+
+
+def test_a_crash_with_no_dump_of_its_own_is_found_in_wers_reports_or_said(monkeypatch, tmp_path):
+    dumps = tmp_path / "brickworks-dumps"
+    dumps.mkdir()
+    monkeypatch.setattr(release, "WER_REPORTS", tmp_path / "WER")
+    began = release.time.time() - 5
+    assert release.crash_dump(dumps, 5476, began) is None
+    queued = tmp_path / "WER" / "ReportQueue" / "AppCrash_Brickworks.exe_8d1c_5c9_cab_1" / "minidump.mdmp"
+    queued.parent.mkdir(parents=True)
+    queued.write_bytes(_heap_dump())
+    assert release.crash_dump(dumps, 5476, began) == queued
+    os.utime(queued, (began - 60, began - 60))  # an older crash's
+    assert release.crash_dump(dumps, 5476, began) is None
+    (dumps / "Brickworks.exe.5476.dmp").write_bytes(_heap_dump())
+    assert release.crash_dump(dumps, 5476, began) == dumps / "Brickworks.exe.5476.dmp"
+    events = (
+        "Event[0]:\n  Log Name: Application\n  Source: Windows Error Reporting\n  Event ID: 1001\n"
+        "  Description: \nFault bucket , type 0\nEvent Name: APPCRASH\nResponse: Not available\n\n"
+        "P1: Brickworks.exe\n\nAttached files:\n"
+        "\\\\?\\C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\brickworks-dumps\\Brickworks.exe.5476.dmp\n"
+        "\\\\?\\C:\\ProgramData\\Microsoft\\Windows\\WER\\Temp\\WER1.tmp.xml\n\nReport Status: 268435456\n"
+        "Event[1]:\n  Log Name: Application\n  Source: Application Error\n  Event ID: 1000\n"
+        "  Description: \nFaulting application name: Brickworks.exe, version: 0.20.4.0\n"
+        "Faulting module name: ntdll.dll, version: 10.0.20348.6016\nException code: 0xc0000374\n"
+        "Fault offset: 0x0000000000103fd9\nFaulting process id: 0x1564\n")
+    assert release.wer_events_say(events, 5476) == (
+        "Faulting module name: ntdll.dll, version: 10.0.20348.6016; Exception code: 0xc0000374; "
+        "Fault offset: 0x0000000000103fd9; Event Name: APPCRASH; "
+        "\\\\?\\C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\brickworks-dumps\\Brickworks.exe.5476.dmp; "
+        "Report Status: 268435456")
+    assert release.wer_events_say(events.split("Event[1]:")[0], 4242) == (
+        "Event Name: APPCRASH; \\\\?\\C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\brickworks-dumps\\"
+        "Brickworks.exe.5476.dmp; Report Status: 268435456")
+    assert release.wer_events_say("", 5476) == "WER recorded nothing of it"
+
+
+def test_the_window_is_given_time_to_note_its_shaders_compiled(monkeypatch, tmp_path):
+    # 0.20.3's smoke read graphics.cfg as the second double-click was
+    # handed over and found none: the window's start was still drawing its
+    # model's first frames on one thread.
+    data = tmp_path / "Brickworks"
+    (data / "logs").mkdir(parents=True)
+    (data / "logs" / "brickworks-1.log").write_text(
+        "start: the studio, 900 ms\nopened C:\\m\\car one.ldr: 61 parts\nstart: the model back: warm-ups next, 20000 ms\n")
+    clock = [1000.0]
+    monkeypatch.setattr(release.time, "time", lambda: clock[0])
+
+    def sleep(seconds):
+        clock[0] += seconds
+        if clock[0] >= 1030:
+            (data / "graphics.cfg").write_text("config_version=5\n\n[threading]\n\nworker_pool/max_threads.windows=-1\n")
+
+    monkeypatch.setattr(release.time, "sleep", sleep)
+    what, ok, detail = release.pool_noted(data, 240)
+    assert (what, ok) == ("...and the next start compiles on every core: graphics.cfg says so, 30 s on", True)
+    (data / "graphics.cfg").unlink()
+    monkeypatch.setattr(release.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    what, ok, detail = release.pool_noted(data, 240)
+    assert (what, ok) == ("...and the next start compiles on every core: graphics.cfg not written in 240 s", False)
+    # Where the start had got to, for the run's log.
+    assert detail.splitlines() == ["no graphics.cfg", "start: the studio, 900 ms", "opened C:\\m\\car one.ldr: 61 parts",
+                                   "start: the model back: warm-ups next, 20000 ms"]
 
 
 def test_a_first_start_says_whether_it_opened_died_or_said_nothing(monkeypatch, tmp_path):
@@ -1005,10 +1093,21 @@ def test_a_first_start_says_whether_it_opened_died_or_said_nothing(monkeypatch, 
                                            "time.sleep(60)" % model], {}, model, 30)
     assert re.fullmatch(r"opened in \d+ s", opened[0]) and opened[1] is False, opened
     died = release.first_start(python + ["import sys; sys.exit(3)"], {}, model, 30)
-    assert re.fullmatch(r"exit 3 at \d+ s", died[0]) and died[1] is True, died
+    assert re.fullmatch(r"exit 3 at \d+ s", died[0]) and died[1] is True and died[2] > 0, died
     assert release.first_start(python + ["import time; time.sleep(60)"], {}, model, 2)[0] == "no word in 2 s"
+    # The window program says nothing on a console: its window's log does,
+    # in the fresh home, once the start keeps one.
+    logs = tmp_path / "logs"
+    window = release.first_start(python + ["import pathlib, time; time.sleep(2); "
+                                           "pathlib.Path(%r).mkdir(); " % str(logs)
+                                           + "pathlib.Path(%r).write_text('opened %s: 61 parts')" % (
+                                               str(logs / "brickworks-1.log"), model)
+                                           + "; time.sleep(60)"], {}, model, 30, logs=logs)
+    assert re.fullmatch(r"opened in \d+ s", window[0]) and window[1] is False, window
 
     class Crashed:  # Windows' exit status for heap corruption, as Popen gives it
+        pid = 5476
+
         def __init__(self, *args, **kwargs):
             pass
 
@@ -1016,7 +1115,7 @@ def test_a_first_start_says_whether_it_opened_died_or_said_nothing(monkeypatch, 
             return 3221226356
 
     monkeypatch.setattr(release.subprocess, "Popen", Crashed)
-    assert release.first_start(["Brickworks.console.exe"], {}, model, 30) == ("0xc0000374 at 0 s", True)
+    assert release.first_start(["Brickworks.exe"], {}, model, 30) == ("0xc0000374 at 0 s", True, 5476)
 
 
 def test_a_missed_double_click_on_windows_says_what_windows_shows(monkeypatch, tmp_path):
@@ -1216,7 +1315,7 @@ def test_windows_is_asked_to_keep_a_dump_of_the_app_and_let_go_after(tmp_path):
     registry.SetValueEx = lambda key, name, reserved, kind, value: key.__setitem__(name, (kind, value))
     assert release.keep_dumps(registry, tmp_path / "dumps") == ""
     assert keys == {release.WER_DUMPS: {"DumpFolder": (2, str(tmp_path / "dumps")), "DumpType": (4, 1),
-                                        "DumpCount": (4, 4)}}
+                                        "DumpCount": (4, 54)}}
     assert (tmp_path / "dumps").is_dir()
     registry.DeleteKey = lambda root, path: keys.pop(path) if root == 3 else None
     release.let_go_of_dumps(registry)
