@@ -3437,7 +3437,9 @@ def keep_dumps(winreg: Any, folder: Path) -> str:
             winreg.SetValueEx(key, "DumpFolder", 0, winreg.REG_EXPAND_SZ, str(folder))
             # A minidump: every thread's stack and the modules, a few MB.
             winreg.SetValueEx(key, "DumpType", 0, winreg.REG_DWORD, 1)
-            winreg.SetValueEx(key, "DumpCount", 0, winreg.REG_DWORD, 4)
+            # One for each first start that may crash, so none is replaced
+            # before it is read.
+            winreg.SetValueEx(key, "DumpCount", 0, winreg.REG_DWORD, len(START_VARIANTS) * FIRST_STARTS + 4)
         folder.mkdir(parents=True, exist_ok=True)
         return ""
     except OSError as error:
@@ -3628,32 +3630,49 @@ def windows_missed(data: Path, model: Path, began: float) -> list[tuple[str, boo
     return [(late, None, ""), (console, opened > 0, output)]
 
 
-# First starts in fresh homes, each of [FIRST_STARTS], on the installed app,
-# as shipped and with what might cause a crash turned back (winaudio, 12-16).
-# 0.20.0-0.20.2's first start on a runner died of heap corruption. Its dump's
-# own record put the bad free in setlocale, under glslang reading a float, on
-# a worker compiling the engine's shaders: the template's libstdc++ (MinGW,
-# msvcrt) wraps every strtod in a process-wide setlocale(LC_ALL, "C") and
-# back, which two threads compiling at once race on. So the app compiles on
-# one thread until this home's shaders are compiled (project.godot,
-# [threading]), and the variants turn that back, as 0.20.2 started, alone and
-# with the two other suspects off: the system's sound (WASAPI, on for the
-# desktop since 12-06) and speech (SAPI, started at the window).
-FIRST_STARTS = 4
+# First starts in fresh homes, [FIRST_STARTS] of each variant, on the
+# installed app, as shipped and with what might cause a crash turned back
+# (winaudio, winaudio2, 12-16). 0.20.0-0.20.2's first start on a runner died
+# of heap corruption. Its dump's own record put the bad free in setlocale,
+# under glslang reading a float, on a worker compiling the engine's shaders:
+# the template's libstdc++ (MinGW, msvcrt) wraps every strtod in a
+# process-wide setlocale(LC_ALL, "C") and back, which two threads compiling
+# at once race on. So the app compiles on one thread until this home's
+# shaders are compiled (project.godot, [threading]).
+#
+# 0.20.3's table, four of each, one variant after another: as shipped 0 of 4;
+# every core 0 of 4; every core with --audio-driver Dummy 3 of 4, each at
+# 1 s; every core with speech off 0; with both off 0. Three crashes back to
+# back in one row fit speech mattering where the sound starts at once, and
+# fit as well the odds rising for a while after a crash (WER's work on the
+# runner's four cores), all landing in the row that had the first. Godot's
+# source points away from speech: the window makes it on the main thread
+# (DisplayServerWindows' constructor) before the rendering server queues any
+# compile, and the sound driver starts after both (main.cpp), so no sound
+# can sit between them. These rows tell the two apart: they take turns
+# start by start, so a moment's load falls on every row alike, and each
+# crash's report is let finish before the next start. Speech is the other
+# caller if "every core, Dummy, speech on" crashes and "...speech off" does
+# not; it is not if both crash alike. The one-thread rows must never crash.
+FIRST_STARTS = 10
 # Long enough for a first start on a runner with no graphics card: 0.20.1's
 # opened within 180 s on every core.
 FIRST_START_SECONDS = 420
 # After it opens, its warm-ups compile more: a start that dies then died.
 FIRST_START_AFTER_OPEN = 20
-AS_0_20_2 = {"threading/worker_pool/max_threads.windows": "-1"}
+EVERY_CORE = {"threading/worker_pool/max_threads.windows": "-1"}
 SPEECH_OFF = {"audio/general/text_to_speech": "false"}
+DUMMY_SOUND = ("--audio-driver", "Dummy")
 START_VARIANTS: tuple[tuple[str, tuple[str, ...], dict[str, str]], ...] = (
-    ("as shipped", (), {}),
-    ("compiling on every core, as 0.20.2", (), AS_0_20_2),
-    ("...and --audio-driver Dummy", ("--audio-driver", "Dummy"), AS_0_20_2),
-    ("...and speech off", (), {**AS_0_20_2, **SPEECH_OFF}),
-    ("...and both off", ("--audio-driver", "Dummy"), {**AS_0_20_2, **SPEECH_OFF}),
+    ("as shipped (one thread)", (), {}),
+    ("...and --audio-driver Dummy", DUMMY_SOUND, {}),
+    ("every core, Dummy, speech on", DUMMY_SOUND, EVERY_CORE),
+    ("every core, Dummy, speech off", DUMMY_SOUND, {**EVERY_CORE, **SPEECH_OFF}),
+    ("one thread, Dummy, speech off", DUMMY_SOUND, SPEECH_OFF),
 )
+# Crash dumps copied into shots/ for the run's artifact; every crash's
+# stack is printed either way.
+DUMPS_KEPT = 6
 
 
 def override_cfg(settings: dict[str, str]) -> str:
@@ -3674,10 +3693,12 @@ def override_cfg(settings: dict[str, str]) -> str:
 
 
 def first_start(command: list[str], env: dict[str, str], model: Path,
-                seconds: int = FIRST_START_SECONDS) -> tuple[str, bool]:
-    """One start: what it came to, and whether it died. Opened (and alive
-    [FIRST_START_AFTER_OPEN] s on), or its exit code as Windows says a crash
-    (0xc0000374), or no word in [seconds]."""
+                seconds: int = FIRST_START_SECONDS, logs: Path | None = None) -> tuple[str, bool, int]:
+    """One start: what it came to, whether it died, and its process. Opened
+    (and alive [FIRST_START_AFTER_OPEN] s on), or its exit code as Windows
+    says a crash (0xc0000374), or no word in [seconds]. Opened is heard on
+    its output, or in its window's log in [logs]: the window program, as a
+    double-click starts it, says nothing on a console."""
     began = time.time()
     with tempfile.TemporaryFile("w+", errors="replace") as log:
         app = subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT,
@@ -3687,7 +3708,9 @@ def first_start(command: list[str], env: dict[str, str], model: Path,
             while app.poll() is None and time.time() - began < seconds:
                 if not opened_at:
                     log.seek(0)
-                    if opened_line(log.read(), model) >= 0:
+                    said = log.read() + ("".join(file.read_text(errors="replace") for file in logs.glob("*.log"))
+                                         if logs is not None and logs.is_dir() else "")
+                    if opened_line(said, model) >= 0:
                         opened_at = time.time()
                 elif time.time() - opened_at >= FIRST_START_AFTER_OPEN:
                     break
@@ -3698,54 +3721,175 @@ def first_start(command: list[str], env: dict[str, str], model: Path,
                 stop(app)
     took = (opened_at or time.time()) - began
     if code is not None and code != 0:
-        return ("0x%08x at %.0f s" % (code, took) if code >= 0x80000000 else "exit %d at %.0f s" % (code, took)), True
+        return ("0x%08x at %.0f s" % (code, took) if code >= 0x80000000 else "exit %d at %.0f s" % (code, took),
+                True, app.pid)
     if opened_at:
-        return "opened in %.0f s" % took, False
-    return ("quit at %.0f s" % took if code == 0 else "no word in %.0f s" % took), False
+        return "opened in %.0f s" % took, False, app.pid
+    return ("quit at %.0f s" % took if code == 0 else "no word in %.0f s" % took), False, app.pid
 
 
-def first_starts_windows(model: Path, starts: int = FIRST_STARTS) -> list[tuple[str, bool | None, str]]:
-    """[START_VARIANTS], each [starts] first starts in a fresh home of the
-    installed app given [model] from the console (Brickworks.console.exe, as
-    windows_missed starts it), with its override.cfg beside the program
-    while it runs: the table, and the verdict on the app as shipped."""
-    console = WINDOWS_INSTALLED / "Brickworks.console.exe"
+def first_starts_windows(model: Path, dumps: Path, starts: int = FIRST_STARTS) -> list[tuple[str, bool | None, str]]:
+    """[START_VARIANTS], [starts] first starts of each in a fresh home, of
+    the installed window program given [model] as a double-click starts it
+    (Brickworks.exe, not the console's wrapper: no dump was kept of a
+    crash under the wrapper, 0.20.2's one and 0.20.3's three, while
+    0.20.2's double-click left one), with each variant's override.cfg beside
+    the program while it runs. The variants take turns, one start each per
+    round. The table; then each crash, with its dump read (crash_kept);
+    then the verdict on the one-thread rows."""
+    program = WINDOWS_INSTALLED / "Brickworks.exe"
     override = WINDOWS_INSTALLED / "override.cfg"
-    rows: list[tuple[str, list[tuple[str, bool]]]] = []
-    for name, arguments, settings in START_VARIANTS:
-        if settings:
-            override.write_text(override_cfg(settings))
-        try:
-            ends = []
-            for _ in range(starts):
-                fresh = Path(tempfile.mkdtemp(prefix="brickworks-first-"))
-                try:
-                    ends.append(first_start([str(console), *arguments, str(model)], clean_env(fresh), model))
-                finally:
-                    shutil.rmtree(fresh, ignore_errors=True)
-        finally:
-            override.unlink(missing_ok=True)
-        rows.append((name, ends))
-    return start_table(rows)
+    ends: dict[str, list[tuple[str, bool]]] = {name: [] for name, _, _ in START_VARIANTS}
+    crashes: list[tuple[str, bool | None, str]] = []
+    for turn in range(starts):
+        for name, arguments, settings in START_VARIANTS:
+            if settings:
+                override.write_text(override_cfg(settings))
+            fresh = Path(tempfile.mkdtemp(prefix="brickworks-first-"))
+            try:
+                env = clean_env(fresh)
+                began = time.time()
+                end, died, pid = first_start([str(program), *arguments, str(model)], env, model,
+                                             logs=Path(env["APPDATA"]) / "Godot" / "app_userdata" / "Brickworks"
+                                             / "logs")
+            finally:
+                override.unlink(missing_ok=True)
+            ends[name].append((end, died))
+            if died:
+                crashes.append(crash_kept("%s, start %d: %s" % (name, turn + 1, end), pid, began, dumps,
+                                          len(crashes) < DUMPS_KEPT))
+            shutil.rmtree(fresh, ignore_errors=True)
+    rows = [(name, ends[name], "threading/worker_pool/max_threads.windows" not in settings)
+            for name, _, settings in START_VARIANTS]
+    said = start_table(rows)
+    return said[:-1] + crashes + said[-1:]
 
 
-def start_table(rows: list[tuple[str, list[tuple[str, bool]]]]) -> list[tuple[str, bool | None, str]]:
+def start_table(rows: list[tuple[str, list[tuple[str, bool]], bool]]) -> list[tuple[str, bool | None, str]]:
     """The first starts' table, a line each (said, neither passed nor
     failed): the variant, how many of its starts crashed, and how each
-    ended. Then the verdict on the first row, the app as shipped: every
-    start opened the model, none crashed."""
-    starts = max((len(ends) for _, ends in rows), default=0)
+    ended. Then the verdict on the rows that compile on one thread (each
+    row's third field), the app as shipped among them: every start opened
+    the model, none crashed."""
+    starts = max((len(ends) for _, ends, _ in rows), default=0)
     said: list[tuple[str, bool | None, str]] = [
-        ("first starts in fresh homes, %d of each: crashed, and how each ended" % starts, None, "")]
-    for name, ends in rows:
+        ("first starts in fresh homes, %d of each, taking turns: crashed, and how each ended" % starts, None, "")]
+    for name, ends, _ in rows:
         said.append(("   %-36s %d of %d crashed: %s" % (name, sum(died for _, died in ends), len(ends),
                                                         ", ".join(end for end, _ in ends)), None, ""))
-    name, ends = rows[0]
-    missed = [end for end, _ in ends if not end.startswith("opened")]
-    said.append(("...%s, every first start opened the model: %d of %d did" % (name, len(ends) - len(missed),
-                                                                              len(ends)),
-                 bool(ends) and not missed, "\n".join(missed)))
+    judged = [(name, end) for name, ends, one_thread in rows if one_thread for end, _ in ends]
+    missed = ["%s: %s" % (name, end) for name, end in judged if not end.startswith("opened")]
+    said.append(("...on one thread, every first start opened the model: %d of %d did" % (
+        len(judged) - len(missed), len(judged)), bool(judged) and not missed, "\n".join(missed)))
     return said
+
+
+def crash_kept(what: str, pid: int, began: float, dumps: Path, copy: bool) -> tuple[str, None, str]:
+    """A crashed first start's line: its dump read (dump_stack: the faulting
+    thread's modules and, for heap corruption, the heap's own record of the
+    call that met it, setlocale's callers among them), and copied into
+    shots/ while [copy]; where WER kept none, what WER's events say of it.
+    WER is let finish first (wer_settled), and so is the load it puts on
+    the runner's cores before the next start."""
+    wer_settled()
+    found = crash_dump(dumps, pid, began)
+    if found is None:
+        return ("...%s: no dump of process %d; %s" % (what, pid, wer_said(pid)), None, "")
+    if copy:
+        keep = ROOT / "shots" / found.name
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(found, keep)
+    return ("...%s: %s%s: %s" % (what, found.name, " (kept in shots/)" if copy else "",
+                                 dump_stack(found.read_bytes())), None, "")
+
+
+# Where WER keeps its own reports, each with its minidump while queued or
+# archived: a dump of a crash LocalDumps missed.
+WER_REPORTS = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "Microsoft" / "Windows" / "WER"
+
+
+def crash_dump(dumps: Path, pid: int, began: float) -> Path | None:
+    """The dump of process [pid], which crashed after [began]: LocalDumps'
+    own (Brickworks.exe.PID.dmp in [dumps]), else the newest minidump of a
+    WER report of Brickworks.exe made since, else None."""
+    named = dumps / ("Brickworks.exe.%d.dmp" % pid)
+    if named.exists():
+        return named
+    found = []
+    for folder in ("ReportQueue", "ReportArchive"):
+        try:
+            found += [dump for dump in (WER_REPORTS / folder).glob("AppCrash_Brickworks.exe_*/*dmp")
+                      if dump.stat().st_mtime >= began]
+        except OSError:
+            pass
+    return max(found, key=lambda dump: dump.stat().st_mtime) if found else None
+
+
+def wer_settled(seconds: int = 90) -> None:
+    """Waits while WER's WerFault.exe runs (it writes the dump), up to
+    [seconds]."""
+    end = time.time() + seconds
+    while time.time() < end:
+        listed = subprocess.run(["tasklist", "/FI", "IMAGENAME eq WerFault.exe", "/FO", "CSV", "/NH"],
+                                capture_output=True, text=True).stdout
+        if "werfault.exe" not in listed.lower():
+            return
+        time.sleep(2)
+
+
+def wer_said(pid: int) -> str:
+    """What the Application log says of process [pid]'s crash: the fault
+    (event 1000, by its process id) and WER's report (event 1001) with the
+    files WER says it attached, or that WER recorded nothing."""
+    events = subprocess.run(["wevtutil", "qe", "Application", "/c:20", "/rd:true", "/f:text",
+                             "/q:*[System[(EventID=1000 or EventID=1001)]]"],
+                            capture_output=True, text=True).stdout
+    return wer_events_say(events, pid)
+
+
+def wer_events_say(events: str, pid: int) -> str:
+    """[wer_said] from wevtutil's text, newest event first. Pure, for the
+    suite."""
+    blocks = [block for block in re.split(r"(?m)^Event\[\d+\]:", events) if "Brickworks.exe" in block]
+    fault = next((block for block in blocks if re.search(r"Faulting process id: 0x0*%x\b" % pid, block, re.I)),
+                 "")
+    said = [line.strip() for line in fault.splitlines()
+            if re.match(r"\s*(Faulting module name|Exception code|Fault offset)", line)]
+    report = next((block for block in blocks if re.search(r"Event ID: 1001\b", block)), "")
+    said += [line.strip() for line in report.splitlines()
+             if re.search(r"^\s*(Event Name|Report Status):|dmp\s*$", line)]
+    return "; ".join(said) if said else "WER recorded nothing of it"
+
+
+# How long the window up may take to write the note that lets the next
+# start compile on every core: its model's first frame, on one thread, on a
+# runner with no graphics card.
+POOL_NOTE_SECONDS = 240
+
+
+def pool_noted(data: Path, seconds: int = POOL_NOTE_SECONDS) -> tuple[str, bool, str]:
+    """The check that the window's first start, compiling on one thread,
+    let the next compile on every core: graphics.cfg in [data] says so
+    (GraphicsMode.note_shaders_compiled), waiting up to [seconds] for the
+    window to write it. 0.20.3's smoke read the file at once, as the second
+    double-click was handed over, and found none (winaudio2). Where it never
+    comes, the file and how far the window's start had got (its log's last
+    steps) say why."""
+    began = time.time()
+    file = data / "graphics.cfg"
+    while True:
+        chosen = file.read_text(errors="replace") if file.exists() else ""
+        if re.search(r"^worker_pool/max_threads\.windows=-1$", chosen, re.M):
+            return ("...and the next start compiles on every core: graphics.cfg says so, %.0f s on"
+                    % (time.time() - began), True, chosen)
+        if time.time() - began >= seconds:
+            break
+        time.sleep(2)
+    _, text, _ = window_logs(data / "logs")
+    steps = [line for line in text.replace("\0", "").splitlines() if line.startswith(("start: ", "opened "))]
+    return ("...and the next start compiles on every core: graphics.cfg %s in %d s"
+            % ("lacks it" if chosen else "not written", seconds), False,
+            "\n".join([chosen.strip() or "no graphics.cfg"] + steps[-11:]))
 
 
 def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, bool | None, str]]:
@@ -3805,18 +3949,10 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
         windows = held_windows(data)
         said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
         said += handed_checks(data / "logs", models[-1])
-        # The first start compiled on one thread; its model drawn, it lets
-        # the next compile on every core (GraphicsMode.note_shaders_compiled).
-        chosen = (data / "graphics.cfg").read_text(errors="replace") if (data / "graphics.cfg").exists() else ""
-        warm = re.search(r"^worker_pool/max_threads\.windows=-1$", chosen, re.M) is not None
-        said.append(("...and the next start compiles on every core: graphics.cfg %s"
-                     % ("says so" if warm else "lacks it" if chosen else "not written"), warm, chosen))
-        # Each first start the only app running, and its crash's dump kept.
+        said.append(pool_noted(data))
+        # Each first start the only app running, and each crash's dump read.
         end_windows(data)
-        table = first_starts_windows(models[0])
-        said += table
-        if any(re.search(r" [1-9]\d* of \d+ crashed", what) for what, _, _ in table):
-            said += windows_dumps(dumps, why_no_dumps)
+        said += first_starts_windows(models[0], dumps)
     finally:
         end_windows(data)
         time.sleep(2)

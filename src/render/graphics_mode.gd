@@ -70,6 +70,9 @@ static func choose(choice: String) -> void:
 ## The worker pool's size on Windows, in project.godot (one thread) and in
 ## graphics.cfg (every core, once written here).
 const POOL_KEY := "worker_pool/max_threads.windows"
+const _POOL := "worker_pool/max_threads"
+## The systems whose pool a tagged setting may hold, by their feature tag.
+const _POOL_TAGS: Array[String] = ["windows", "linuxbsd", "macos"]
 
 
 ## This home's shaders are compiled and kept (Main, a start's frames drawn
@@ -78,16 +81,27 @@ const POOL_KEY := "worker_pool/max_threads.windows"
 ## glslang's float reading raced on the process's one C locale and corrupted
 ## the heap (winaudio, 12-16). Written beside the person's graphics choice,
 ## in the file Godot reads as it starts; choosing again rewrites the file
-## without it, and the next start writes it back. Nowhere but Windows.
+## without it, and the next start writes it back.
+##
+## Only where this start's pool was held to one thread: Windows' until this
+## is written, and a Linux start given an override.cfg that holds its own,
+## which is how a check makes one away from Windows (winaudio2). On one
+## thread with no graphics card a start's frames after its model come
+## slowly: lavapipe's wrote this 56 s after the model opened, so a check
+## waits for it.
 static func note_shaders_compiled() -> void:
-	if not OS.has_feature("windows") or not ShellPrefs.keeps():
+	if not ShellPrefs.keeps() or int(ProjectSettings.get_setting_with_override("threading/" + _POOL)) != 1:
 		return
+	var key: String = POOL_KEY
+	for tag: String in _POOL_TAGS:
+		if OS.has_feature(tag):
+			key = _POOL + "." + tag
 	var file := ConfigFile.new()
 	file.load(WHERE)
-	if file.has_section_key("threading", POOL_KEY):
+	if file.has_section_key("threading", key):
 		return
 	file.set_value("", "config_version", 5)
-	file.set_value("threading", POOL_KEY, -1)
+	file.set_value("threading", key, -1)
 	file.save(WHERE)
 
 
