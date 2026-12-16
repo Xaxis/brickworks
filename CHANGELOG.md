@@ -13,6 +13,20 @@ whole cycle.
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-15
+
+Fixes for Brickworks on Linux, from an evening spent using 0.20.0 as you
+would. If you quit with work unsaved and later open a model from your files,
+that work is now kept and opened beside the file, where 0.20.0 could leave
+it behind. Tabs come back at the next start under their own file's name,
+with the file's model. The tar.xz hands a second model to the window already
+open, as the AppImage and .deb do. The offer to join your apps menu now
+waits until you answer it, Settings can make the offer again, and the menu
+entry follows the AppImage if you move it. Each window keeps a log of its
+own, so a second start no longer spoils the open window's log or the crash
+report that reads it. The README says where your models are saved: where you
+choose.
+
 ## [0.20.0] - 2026-12-15
 
 Five weeks of the studio, on the desktop again, for Linux first; macOS and

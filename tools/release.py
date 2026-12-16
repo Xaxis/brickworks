@@ -3262,23 +3262,23 @@ def reopens(program: Path, root: Path) -> list[tuple[str, bool, str]]:
     a clean home: a file opened with the app closed keeps the work left in the
     last session, and the file's tab comes back as that file
     (tools/release/reopen_check.py, whose checks these are; desktopwalk2 L1, L2:
-    0.20.0 lost the one and emptied the other)."""
+    0.20.0 lost the one and emptied the other). A port of its own: desktop.sh
+    smokes the tar.xz and the AppImage at once, and on one fixed port each
+    run drove the other's app (0.20.1's first build)."""
     done = subprocess.run([sys.executable, str(ROOT / "tools" / "release" / "reopen_check.py"),
-                           "--app=%s" % program, "--out=%s" % (root / "reopen"), "--port=%d" % REOPEN_PORT],
+                           "--app=%s" % program, "--out=%s" % (root / "reopen"), "--port=%d" % free_port()],
                           capture_output=True, text=True, timeout=1800)
     said: list[tuple[str, bool, str]] = []
     for line in done.stdout.splitlines():
         found = re.match(r"  (ok  |FAIL)  (.*)$", line)
         if found:
             said.append(("reopen: " + found.group(2), found.group(1) == "ok  ", done.stdout[-3000:]))
-    if not said or done.returncode not in (0, 1):
-        said.append(("reopen_check.py ran (exit %d)" % done.returncode, False,
+    # A run stopped part way (a start that never listened raises, exit 1)
+    # has only its first checks said, all ok: no verdict line is a failure.
+    if not re.search(r"^reopen_check: (all passed|\d+ FAILED)$", done.stdout, re.M):
+        said.append(("reopen_check.py ended without its verdict (exit %d)" % done.returncode, False,
                      done.stdout[-1000:] + done.stderr[-2000:]))
     return said
-
-
-## Not the MCP port a person's app or mcp_check uses.
-REOPEN_PORT = 8797
 
 
 def thumbnails_linux(root: Path, models: list[Path]) -> list[tuple[str, bool | None, str]]:

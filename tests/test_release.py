@@ -636,6 +636,33 @@ def _smoke_given(tmp_path, monkeypatch, capsys, picture, said,
     return code, capsys.readouterr().out
 
 
+def test_a_reopen_run_stopped_part_way_fails_the_smoke(tmp_path, monkeypatch):
+    # reopen_check raises when a start never listens on its port (its own,
+    # not another app's), exit 1, after the checks it had made: those said
+    # ok must not pass the package.
+    stopped = ("== 1. a plain start: three bricks, never saved\n"
+               "  ok    the three bricks are in the session's autosave: 3\n"
+               "Traceback (most recent call last):\n"
+               "RuntimeError: port 41234 is taken before start 2: another program listens there\n")
+    ended = stopped.split("Traceback")[0] + "  FAIL  the file itself is not written: 72 parts\n\n" \
+        "reopen_check: 1 FAILED\n"
+    calls = []
+
+    def run(arguments, **_):
+        calls.append(arguments)
+        out = stopped if len(calls) == 1 else ended if len(calls) == 2 else \
+            ended.replace("1 FAILED", "all passed").replace("FAIL", "ok  ")
+        return subprocess.CompletedProcess(arguments, 0 if "all passed" in out else 1, out, "")
+
+    monkeypatch.setattr(release.subprocess, "run", run)
+    program = tmp_path / "brickworks.x86_64"
+    assert [(w, ok) for w, ok, _ in release.reopens(program, tmp_path)] == [
+        ("reopen: the three bricks are in the session's autosave: 3", True),
+        ("reopen_check.py ended without its verdict (exit 1)", False)]
+    assert [ok for _, ok, _ in release.reopens(program, tmp_path)] == [True, False]
+    assert [ok for _, ok, _ in release.reopens(program, tmp_path)] == [True, True]
+
+
 def test_the_smoke_fails_a_package_that_leaves_a_studio_file_s_own_part_off(
         tmp_path, monkeypatch, capsys):
     code, said = _smoke_given(tmp_path, monkeypatch, capsys,

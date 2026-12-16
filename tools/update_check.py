@@ -126,6 +126,23 @@ def serve(folder: Path, port: int) -> Server:
     return server
 
 
+def fetch_verdict(output: str) -> tuple[str, bool]:
+    """What an --update=fetch run said, and whether it refused. An older
+    release is refused without the word in the window: the person reads
+    "You're up to date" and the refusal goes to the log (updater.gd, since
+    desklinux), so its log line counts too. The caller holds the copy put."""
+    lines = output.splitlines()
+    said = next((line.removeprefix("update: fetch: ") for line in lines
+                 if line.startswith("update: fetch: ")), "(nothing said)")
+    older = next((line.removeprefix("update: ") for line in lines
+                  if re.match(r"update: refused \S+, which is older than ", line)), "")
+    if "refused" in said:
+        return said, True
+    if older:
+        return "%s (the window says %s)" % (older, said), True
+    return said, False
+
+
 # -- manifests ---------------------------------------------------------------
 
 def version_in(name: str) -> str:
@@ -517,10 +534,9 @@ def drive_deb(old: Path, new: Path, port: int, keep_log: Path | None, laid: Path
             run.off_asks_nothing(program, server)
             for name in ("badsig", "badhash", "badsize", "older", "plainhttp", "offhost"):
                 code, output = run.app(program, name, ["--update=fetch"])
-                verdict = next((line for line in output.splitlines()
-                                if line.startswith("update: fetch: ")), "(nothing said)")
-                run.check("refuses %s: %s" % (scenarios[name], verdict.removeprefix("update: fetch: ")),
-                          "refused" in verdict and not staged.exists(), output)
+                verdict, refused = fetch_verdict(output)
+                run.check("refuses %s: %s" % (scenarios[name], verdict),
+                          refused and not staged.exists(), output)
             before = tree(install)
             code, output = run.app(program, "good", ["--update=check"])
             verdict = next((line for line in output.splitlines() if line.startswith("update: check: ")), "")
@@ -623,10 +639,8 @@ def drive(old: Path, new: Path, port: int, keep_log: Path | None, laid: Path | N
 
             for name in ("badsig", "badhash", "badsize", "older", "plainhttp", "offhost"):
                 code, output = run.app(program, name, ["--update=fetch"])
-                verdict = next((line for line in output.splitlines()
-                                if line.startswith("update: fetch: ")), "(nothing said)")
-                refused = "refused" in verdict
-                run.check("refuses %s: %s" % (scenarios[name], verdict.removeprefix("update: fetch: ")),
+                verdict, refused = fetch_verdict(output)
+                run.check("refuses %s: %s" % (scenarios[name], verdict),
                           refused and run.staged(install) in ([], [".brickworks-update/" + run.B]),
                           output)
             said = run.about(program)
