@@ -166,3 +166,60 @@ def test_anything_but_one_file_or_link_starts_the_app(place, args: str) -> None:
         assert window.taken == []
     finally:
         window.close()
+
+
+def _tar_folder(tmp_path: Path) -> tuple[Path, Path, Path]:
+    """An unpacked .tar.xz as build_linux lays it: the launcher (TAR_LAUNCHER)
+    beside a program that says it was started, in a folder with a space."""
+    folder = tmp_path / "My apps" / "Brickworks-9.9.9-linux-x86_64"
+    folder.mkdir(parents=True)
+    program = folder / "brickworks.x86_64"
+    program.write_text('#!/bin/sh\necho "started $*" >> "%s/started.txt"\n' % tmp_path)
+    program.chmod(0o755)
+    runner = folder / release.TAR_LAUNCHER
+    runner.write_text(release.tar_launcher())
+    runner.chmod(0o755)
+    return folder, runner, tmp_path / "started.txt"
+
+
+def test_the_tar_xz_launcher_hands_a_second_open_over(tmp_path: Path) -> None:
+    # desktopwalk2 L3: the .tar.xz's menu entry ran the program itself, a
+    # whole engine start for every second open (13.5 s); its entry now runs
+    # this launcher (src/boot/desktop_entry.gd DesktopEntry.command).
+    home = tmp_path / "a home"
+    home.mkdir()
+    _folder, runner, started = _tar_folder(tmp_path)
+    window = Window(home)
+    try:
+        model = home / "Red car.ldr"
+        model.write_text("0 Car\n")
+        code, took = run(home, runner, str(model))
+        assert code == 0 and took < 2.0, (code, took)
+        assert not started.exists(), "the program was started as well"
+        assert window.taken[0]["arg"] == str(model)
+    finally:
+        window.close()
+
+
+def test_the_tar_xz_launcher_starts_the_program_beside_it_through_a_link(tmp_path: Path) -> None:
+    # No window up: the program beside the launcher's real path, its
+    # arguments as given, run through a link to it as from ~/bin.
+    home = tmp_path / "a home"
+    home.mkdir()
+    _folder, runner, started = _tar_folder(tmp_path)
+    linked = tmp_path / "bin" / "brickworks"
+    linked.parent.mkdir()
+    linked.symlink_to(runner)
+    code, took = run(home, linked, str(home / "x.ldr"))
+    assert code == 0 and took < 1.0, took
+    assert started.read_text().strip() == "started %s" % (home / "x.ldr")
+
+
+def test_the_app_names_the_tar_xz_launcher_as_release_py_lays_it() -> None:
+    # The entry --install-desktop writes runs DesktopEntry.LAUNCHER beside
+    # the program: the file build_linux writes there.
+    source = (ROOT / "src" / "boot" / "desktop_entry.gd").read_text()
+    assert 'const LAUNCHER := "%s"' % release.TAR_LAUNCHER in source
+    built = (ROOT / "tools" / "release.py").read_text()
+    assert "(folder / TAR_LAUNCHER).write_text(tar_launcher())" in built
+    assert release.HAND_OFF_SH in release.tar_launcher()

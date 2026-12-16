@@ -964,7 +964,10 @@ var read_only: bool = false
 const LOOKING: Array[String] = ["view_default", "view_front", "view_back",
 	"view_left", "view_right", "view_top", "view_bottom", "view_iso", "fit",
 	"fit_model", "ortho", "full_screen", "timeline", "parts_list", "instructions",
-	"docs", "website", "beta_hub", "feedback", "report_bug", "about", "back_to_site", "palette"]
+	"docs", "website", "beta_hub", "feedback", "report_bug", "about", "back_to_site", "palette",
+	# The desktop viewer a link opens is a window like any: Ctrl+Q closes it
+	# (desktopwalk2 L3: it did nothing there).
+	"quit"]
 
 
 ## What may be done while a model is being laid (ModelStore.laying): look

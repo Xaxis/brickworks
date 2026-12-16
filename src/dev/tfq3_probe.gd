@@ -283,14 +283,31 @@ func _room_cases() -> void:
 	_check("open recent: nest.mpd on disk untouched (sha256)", _hash(nest) == nest_bytes)
 
 	# A file handed to the app: dropped on the window, or opened from the system.
+	# Beside the model at work, in a tab of its own, as a window that is up
+	# takes one (deskreopen): read there, then the window back to its first tab.
 	await _car()
+	var docs: DocumentManager = _main.get("_docs")
+	var home: DocView = docs.active()
 	mid = await _act_mid_call("t3", _floating("Floating C"), func() -> void:
 		_main.call("_open_given", ProjectSettings.globalize_path(nest)),
-		func() -> bool: return _store.title == nest_title and not _store.laying)
+		func() -> bool: return docs.active().doc.store.title == nest_title and not docs.active().doc.store.laying)
+	var beside: ModelDocument = docs.active().doc
+	_world = beside.world
+	_store = beside.store
+	_builder = beside.builder
 	_seen("dropped (mid %s): %s" % [mid["mid"], _said()])
-	_check("a file dropped in: nest.mpd stands, not the car", bool(mid["mid"])
-		and _inventory() == nest_parts and not bool(_main.call("car_untouched")))
+	_check("a file dropped in: nest.mpd stands in a tab of its own, the car's tab left", bool(mid["mid"])
+		and docs.active() != home and _inventory() == nest_parts)
 	_check("a file dropped in: nest.mpd on disk untouched (sha256)", _hash(nest) == nest_bytes)
+	docs.show_view(home)
+	for view: DocView in docs.views.duplicate():
+		if view != home:
+			docs.remove(view)
+	_main.call("_show_tabs")
+	_world = home.doc.world
+	_store = home.doc.store
+	_builder = home.doc.builder
+	await _frames(4)
 
 	# New.
 	await _car()

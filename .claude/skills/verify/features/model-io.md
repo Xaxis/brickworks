@@ -2221,6 +2221,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   window reads `{"arg"}` as its command line (`DeskHandoff.of_argument`) and
   says `opened from another start (its launcher): PATH` in its log (a start's
   own hand-off: no "(its launcher)").
+  The desktop viewer a link opens closes on Ctrl+Q (`Shell.LOOKING` has
+  quit) and makes no `sessions/probe` folder (`TabSession.viewing`;
+  deskreopen, desktopwalk2 L3). It takes no hand-off yet: a file opened with
+  only a viewer up starts the studio, which takes the person's session.
   **Check:** `tools/probe.sh handoff_probe` (headless, about two minutes:
   file, launcher, none, hung, page, shared); `tests/test_launcher_handoff.py`
   (the sh against a played window); the .deb's smoke `double_click_linux`:
@@ -2239,7 +2243,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   `last_path`) is called as its file is (`ModelBar.file_title`, through
   `ModelStore.open_text_fetched`'s `called`; the file's first line stays its
   own, no TITLE meta written) and bound to it (`disk`); Save writes it through
-  the binding's gate and the status line says `wrote <path>`. A saved model of
+  the binding's gate and the status line says `wrote <path>`, the home folder
+  as `~` on Linux and macOS (`SaveTo.said`; `SaveTo.names` still offers Show
+  in folder for it; desktopwalk2 L5), and each package's README.txt says
+  models are saved where you choose, Documents/Brickworks at first
+  (`release.readme`, tests/test_release.py). A saved model of
   the app's with that name is another's: left alone, no name question
   (`ModelStore.saved_to_file`). A Studio .io or LDD .lxf is never written over:
   Save opens the Save dialog beside it on NAME.ldr/.mpd and binds that. A
@@ -2247,8 +2255,15 @@ Whether what you built is still there tomorrow, and still means the same thing.
   (`ModelBar.asks_where`: not under --script unless `where_asked`), the dialog
   in `SaveTo.models_folder()` (the last model's folder, `model_folder`, else
   Documents/Brickworks, made). Each tab's binding is kept in tabs.json
-  (`disk`). **Check:** `tools/probe.sh desk_files_probe` (headless, about two
-  minutes, six cases).
+  (`disk`), and a start brings a bound tab back under the name the tab had,
+  never its first line's or its journal's id; one opened and never changed
+  (no work kept) is read from its file (`Main.restore_tabs`, `_load_journal`;
+  deskreopen, desktopwalk2 L2). A model bound to a file is never kept by a
+  name of the studio's (`Main.keep_wanted`: "My first house.ldr" became "My
+  first house 2"). **Check:** `tools/probe.sh desk_files_probe` (headless,
+  about two minutes, eight cases; `cancelled`: an .io's Save as LDraw
+  cancelled leaves the tab as it was, and its journal brings it back called
+  Harbour bay) and `tools/release/reopen_check.py` (release.md).
 - `save dialog on the desktop` (`src/ui/save_to.gd` `SaveTo.ask`; 2026-10-23,
   walk180 found .io and Instructions written straight into ~/Downloads with no
   dialog): on the desktop every File, Export (LDraw, Studio .io, 3D, picture,

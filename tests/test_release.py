@@ -462,6 +462,18 @@ def test_the_linux_readme_says_how_to_add_it_to_the_menu():
     assert "--remove-desktop" in text and "brickworks.desktop" not in text
 
 
+def test_the_readme_says_models_are_saved_where_you_choose():
+    # desktopwalk2 L5: since 0.20.0 Save asks where, in Documents/Brickworks at
+    # first, and the README still said the models were in the hidden godot folder.
+    for platform, folder in (("linux", "Documents/Brickworks"), ("mac", "Documents/Brickworks"),
+                             ("windows", "Documents\\Brickworks")):
+        text = " ".join(release.readme(platform, "9.9.9", "2026-12-15", {}).split())
+        assert "Your models are saved where you choose" in text, platform
+        assert "in %s at first" % folder in text, platform
+        assert "Your models and settings are kept" not in text, platform
+        assert "app_userdata" in text.split("The app's own settings are kept in", 1)[1], platform
+
+
 def test_a_release_of_every_system_is_still_the_latest():
     ran = _publish_with_github_stubbed(draft=False, existing=True)
     edit = next(c for c in ran if c[:3] == ["gh", "release", "edit"] and "--draft=false" in c)
@@ -613,6 +625,9 @@ def _smoke_given(tmp_path, monkeypatch, capsys, picture, said,
     # xdg-mime and gio launch on what the program wrote).
     monkeypatch.setattr(release, "menu_linux", lambda base, env, root, model: [
         ("--install-desktop adds it to the menu", True, "")])
+    # Real starts of a real package, again and again (tools/release/reopen_check.py).
+    monkeypatch.setattr(release, "reopens", lambda program, root: [
+        ("reopen: L1: the three unsaved bricks of the first start are in a tab", True, "")])
     monkeypatch.setattr(release, "ask_for_best", lambda base, env, log: (
         picture, said, "7 s, the app up in 9 s"))
     package = tmp_path / "Brickworks-9.9.9-linux-x86_64.tar.xz"

@@ -548,12 +548,18 @@ that offers each system its own build. The cycle and its cadence are
   as each system hands a double-clicked model over (Exec=brickworks %f, the
   installer's `"%1"`, the openFiles event Godot puts in the arguments on a
   Mac); `Main._open_given` opens it (`ModelFilePicker.read` turns Studio's
-  and LDD's into LDraw) in a session of its own; a second double-click with
-  the app open is handed to its window, a tab of it that replaces nothing
-  (DeskHandoff, `a second open goes to the window up` in model-io.md),
-  and says `opened <path>: N parts` on stderr and in the log, or `could not
-  open`. `src/dev/given_file_probe.gd` runs the editor build on each kind
-  with `--out=` and on a file that is not a model:
+  and LDD's into LDraw). A window that is up takes it from a second start
+  (DeskHandoff, `a second open goes to the window up` in model-io.md). With none up the start takes back the session the person
+  left, as a plain start does (`TabSession.opened_new` is New window only),
+  brings back its tabs, and opens the file in a tab beside them: over the
+  tab shown only when that is nobody's work, and a tab already bound to the
+  file is shown instead (deskreopen; 0.20.0 took a new session and the last
+  one's unsaved work was never offered again, desktopwalk2 L1). The viewer's
+  Open in Brickworks with no studio up does the same (`open_another(then,
+  false)`, `Main._copy_beside`). It says `opened <path>: N parts` on stderr
+  and in the log, or `could not open`. `src/dev/given_file_probe.gd` runs
+  the editor build on each kind with `--out=` and on a file that is not a
+  model:
 
   ```sh
   godot --headless --path . --script src/dev/given_file_probe.gd
@@ -562,6 +568,25 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: each kind says it opened N parts, N > 0, and the file
   written back holds N; the garbled one says it could not open; it ends
   `given_file: each kind opens as a double-click gives it`.
+- `a file opened with the app closed keeps the work left` (deskreopen):
+  `tools/release/reopen_check.py` starts the app for real, headless, again
+  and again in a clean home, driven over its MCP port, each start stopped
+  with SIGKILL once its work is written: unsaved bricks, then a start given
+  `My first house.ldr` with a brick added, then a plain start; and in a home
+  of its own `Red car.ldr` given and not edited, then a plain start. It reads
+  the tabs each start keeps (tabs.json, the autosave, the journals). The
+  release smoke runs it on each Linux package (`release.reopens`).
+
+  ```sh
+  heavy python3 tools/release/reopen_check.py --source=. --out=/tmp/reopen --port=16940
+  python3 tools/release.py smoke PACKAGE   # its "reopen:" lines
+  ```
+
+  Proves it when: the unsaved bricks are in a tab after the file's start
+  (L1), My first house comes back called so, bound, 72 parts, unsaved, Red
+  car called Red car with its 61 parts, no tab is a hash, a "2" or an empty
+  Untitled, and it ends `reopen_check: all passed`. On 0.20.0 (955a764) the
+  L1 check and the Red car checks fail.
 - `a start that stopped is passed over` (desktop): a window marks its
   session `starting` as it takes it (`TabSession._hold`), and the mark goes
   once its start is on the screen (`TabSession.started` from
@@ -680,15 +705,27 @@ that offers each system its own build. The cycle and its cadence are
   icons and the MIME types (`release.desktop_files`, the .tar.xz beside the
   program, the AppImage inside), and `--install-desktop` (run by
   `BrickworksLoop` with no studio; `--headless` keeps the window away) copies
-  them into ~/.local/share with `Exec="<the AppImage or the program>" %u`,
+  them into ~/.local/share with `Exec="<the AppImage, or the .tar.xz's
+  launcher beside the program>" %u` (`DesktopEntry.command`: the .tar.xz
+  carries `brickworks`, release.py `tar_launcher`, HAND_OFF_SH then the
+  program, so a second open from its entry is handed over; `inspect_tar`
+  fails a .tar.xz without it, tests/test_launcher_handoff.py plays it),
   then runs update-mime-database and update-desktop-database;
-  `--remove-desktop` takes them out. A person's first start of either offers
-  it once in the bell (`Main._offer_menu`, "Add Brickworks to your apps
-  menu?", Add it; `user://desktop_entry_offered` keeps it offered).
+  `--remove-desktop` takes them out. A person's start of either offers it in
+  the bell until it is answered (`Main._offer_menu`, "Add Brickworks to your
+  apps menu?", Add it or Not now; only an answer writes
+  `user://desktop_entry_offered`, `DesktopEntry.offered`: 0.20.0 wrote it as
+  it posted, desktopwalk2 L4), and Settings › General's `settings_apps_menu`
+  (Add to apps menu, `ControlsDialog._apps_menu_row`) adds it any time. At
+  each start an entry naming an AppImage gone or another AppImage, or the
+  .tar.xz's program rather than its launcher, is pointed at this copy
+  (`DesktopEntry.follow`; never a .deb's run). `apps_menu_probe` (headless)
+  proves all three with `DesktopEntry.share_for_probe`.
   `release.py smoke` of an AppImage or .tar.xz runs `menu_linux`: the entry,
   valid, Exec the program, its icon and types, xdg-mime naming it for the
-  links and .ldr, a model opened by `gio launch` of the entry under Xvfb, and
-  `--remove-desktop` leaving nothing. web/notice.js,
+  links and .ldr, a model opened by `gio launch` of the entry under Xvfb, from
+  the .tar.xz's entry a second model handed to that window within
+  `HANDED_IN_S` with one window up, and `--remove-desktop` leaving nothing. web/notice.js,
   which every page but an embed's card asks for, then loads
   web/desktop-links.js (never web/theme.js: an embed's card runs it whole,
   tests/test_embed_script_budget.py), which keeps it as `brickworks.desktop`,

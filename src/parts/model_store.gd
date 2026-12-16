@@ -1599,7 +1599,16 @@ func unedited_from(path: String, known: FileBinding) -> bool:
 ## the file's source as it was written (SourceFile.said_title), an edited
 ## telescope.mpd, written whole, was headed "My scope" all the same.
 func heading_for(name: String) -> String:
-	return file_heading if not file_opened.is_empty() and not file_heading.is_empty() else name
+	return file_heading if (not file_opened.is_empty() or heading_kept) and not file_heading.is_empty() \
+		else name
+
+
+## A model a start brought back bound to a file of the person's, called by its
+## tab's name (Main.restore_tabs, _load_journal): a write of the file is headed
+## as its text heads it ([method heading_for]), never by that name. Not
+## [member file_opened], which says an unedited Save writes nothing, and the
+## work brought back may hold changes the file has not (deskreopen).
+var heading_kept: bool = false
 
 
 ## What the file the last open read calls its model on its first line, "" for
@@ -4136,6 +4145,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	# Bound again by whoever opened a person's file, once it is open; its first
 	# line kept to head a write of it (heading_for).
 	file_opened = ""
+	heading_kept = false
 	file_heading = model.main.title if model.main != null else ""
 	share_id = read["share"]
 	remixed_from = read["remix"]

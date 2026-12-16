@@ -353,14 +353,14 @@ func _save_as() -> void:
 	_check("...is kept here under it, for Open",
 		FileAccess.file_exists(ModelStore.SAVE_DIR + "Probe Tug.ldr"))
 	_check("...and written to the file chosen, every part (%s)" % said,
-		_parts_in(path) == parts and said.contains(path))
+		_parts_in(path) == parts and said.contains(SaveTo.said(path)))
 	_world.add_brick("3001", 4, Transform3D(Basis.IDENTITY, Vector3(400, 0, 400)))
 	store.touch()
 	_shell.run("save")
 	said = await _said(["saved “Probe Tug” — wrote", "saved “Probe Tug” here",
 		"could not", "Not saved"], 60.0)
 	_check("Save writes the file again (%d parts, %s)" % [_parts_in(path), said],
-		_parts_in(path) == parts + 1 and said == "Saved “Probe Tug” — wrote %s" % path)
+		_parts_in(path) == parts + 1 and said == "Saved “Probe Tug” — wrote %s" % SaveTo.said(path))
 
 
 func _all_models() -> void:
