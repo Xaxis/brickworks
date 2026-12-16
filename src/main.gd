@@ -2765,6 +2765,30 @@ static func _boot_mark(stage: String) -> void:
 			% JSON.stringify(stage), true)
 
 
+## Frames drawn since the window's start, counted for its log's steps
+## (WindowLog.step): the first few, then 10, 20, 50, 100 and on, until the
+## model is back and [constant STEP_FRAMES_AFTER] more are drawn. A first
+## start's first frames compile the shaders; on a runner with no graphics
+## card that was most of a 180 s start.
+var _steps_drawn: int = 0
+var _steps_drawn_at_done: int = -1
+const STEP_FRAMES_AFTER := 10
+
+
+func _step_drawn() -> void:
+	_steps_drawn += 1
+	if _steps_drawn <= 3 or _steps_drawn in [10, 20, 50] or _steps_drawn % 100 == 0:
+		WindowLog.step("frame %d drawn" % _steps_drawn)
+	if _first_open_done and _steps_drawn_at_done < 0:
+		_steps_drawn_at_done = _steps_drawn
+	# A viewer's start never gets the model back here: let go at a thousand.
+	if _steps_drawn_at_done >= 0 and _steps_drawn - _steps_drawn_at_done >= STEP_FRAMES_AFTER \
+			or _steps_drawn >= 1000:
+		WindowLog.step("started: frame %d drawn" % _steps_drawn)
+		WindowLog.steps_end()
+		RenderingServer.frame_post_draw.disconnect(_step_drawn)
+
+
 ## The search's index let be made ahead of need (PartLibrary.let_search_ahead)
 ## once the start's model is laid and every part of it is here, or once
 ## [constant SEARCH_AHEAD_AFTER_MS] have gone by whatever the start is doing
@@ -2777,6 +2801,7 @@ func _search_ahead_after_start() -> void:
 		if _first_open_done and _store.awaited.is_empty() and not _store.laying:
 			break
 	if _library != null:
+		WindowLog.step("the search's index, ahead")
 		_library.let_search_ahead()
 
 
@@ -2837,6 +2862,12 @@ func _ready() -> void:
 	# since the main loop began first. One that handed over wrote none, so it
 	# never touches the window's (WindowLog).
 	WindowLog.keep()
+	# From here each step of the start is named in that log before it runs,
+	# and each of the first frames once drawn, so a start that dies says
+	# where (WindowLog.step; winstart: Windows' first double-click died with
+	# heap corruption, its log ending at the graphics line).
+	if WindowLog.stepping():
+		RenderingServer.frame_post_draw.connect(_step_drawn)
 	# A debug run's layouts counted frame by frame, and one that never settles
 	# named (SettleGuard): three such loops reached releases in a day.
 	SettleGuard.watch(get_tree())
@@ -2860,6 +2891,7 @@ func _ready() -> void:
 	# The last log lines, for Help, Send feedback… to offer (RecentLog).
 	_log = RecentLog.new()
 	_log.on_error = _on_script_error
+	WindowLog.step("the recent lines' logger (OS.add_logger)")
 	OS.add_logger(_log)
 	_boot_mark("ready")
 	# Which graphics mode this window draws in, and why, in every log
@@ -2869,8 +2901,10 @@ func _ready() -> void:
 	# Before any window or button is made, so every dialog, menu and button
 	# is made in the app's look, the engine's own among them (Look.dialogs,
 	# Look.buttons).
+	WindowLog.step("the app's look: themes and fonts")
 	Look.dialogs()
 	Look.buttons()
+	WindowLog.step("the window's hooks: idle drawing, tooltips, dialogs")
 	IdleDraw.for_the_app()
 	# Panels asleep at rest, woken by what gives them work (Wake).
 	Wake.for_the_app()
@@ -2881,7 +2915,9 @@ func _ready() -> void:
 	# Before anything draws: the controls strip reads these to say what
 	# the middle button does, and a strip built from the defaults and
 	# never rebuilt would be wrong for everyone who has changed them.
+	WindowLog.step("the view's settings")
 	ViewPrefs.load_them()
+	WindowLog.step("the renderer: light, antialiasing, screen density, frame cost")
 	_light_for_this_renderer()
 	_enable_antialiasing()
 	_match_screen_density()
@@ -2909,6 +2945,7 @@ func _ready() -> void:
 		GpuFence.let_go()
 		get_tree().paused = false
 		_boot_mark("code")
+	WindowLog.step("the catalogue")
 	_library = PartLibrary.new()
 	# The search's index is made ahead of need once the start's model is laid
 	# (_search_ahead_after_start), not as the bin first fills.
@@ -2926,6 +2963,7 @@ func _ready() -> void:
 	_boot_mark("catalogue")
 	# Parts made here before, built again from their LDraw files, so they
 	# are in the bin and so a model that uses them reopens.
+	WindowLog.step("parts made here before")
 	CustomParts.load_all(_library)
 	# Which parts are a figure's, sorted a slice at a time once the window
 	# is up: the first question about a figure built it in one frame, the
@@ -2935,6 +2973,7 @@ func _ready() -> void:
 	# steps ask for it themselves when a sub-model needs it.
 	get_tree().create_timer(1.0).timeout.connect(func() -> void:
 		if _viewing.is_empty():
+			WindowLog.step("the figures' index, paced")
 			Minifig.index_paced(_library))
 
 	_world.library = _library
@@ -2998,7 +3037,9 @@ func _ready() -> void:
 	# The model the address opens, its parts asked for before the studio is
 	# made, and so before its parts bin asks for any of its own.
 	_ask_early_model()
+	WindowLog.step("the studio")
 	_build_ui()
+	WindowLog.step("the studio made")
 	# Offline heard from the page as it happens (Online: the app bar's mark).
 	Online.watch_page()
 	# Told their keys before the menus' commands were learned (the view
@@ -3039,6 +3080,7 @@ func _ready() -> void:
 	# (DeskHandoff); a viewer, a headless or a driven run takes none.
 	if not OS.has_feature("web") and DisplayServer.get_name() != "headless" \
 			and not _given_any(DRIVEN_ARGUMENTS):
+		WindowLog.step("the hand-off inbox")
 		DeskHandoff.listen()
 	var stress: String = _argument("--stress")
 	var wanted: String = _argument("--model")
@@ -3090,6 +3132,7 @@ func _ready() -> void:
 		if not _copying.is_empty():
 			await _lift_if_late()
 		if not OS.get_cmdline_args().has("--script"):
+			WindowLog.step("the work left here")
 			placed = await _store.restore_fetched()
 		# Open in Brickworks (/app?copy=<id>): the model asked for, from the
 		# first frame, never the example car or the model saved last; behind
@@ -3105,6 +3148,7 @@ func _ready() -> void:
 		var empty: bool = placed == 0 and (_store.left_empty or TabSession.opened_new()
 			or not given.is_empty())
 		if empty and not _store.left_empty:
+			WindowLog.step("an empty tab, written")
 			_store.begin(ModelStore.UNTITLED)
 			_store.touch()
 			_store.write_now()
@@ -3143,6 +3187,7 @@ func _ready() -> void:
 				call_deferred("_simple_over_example")
 		if placed == 0 and not empty and not _start_bare:
 			placed = _build_demo()
+	WindowLog.step("the baseplate")
 	_lay_baseplate()
 	# Whatever changes the model from here on is kept, by whatever path.
 	_store.listen()
@@ -3189,11 +3234,13 @@ func _ready() -> void:
 	if placed > 0:
 		_frame_opened()
 	_together_invite_early()
+	WindowLog.step("shown: the crash mark up, the session started")
 	_mark_shown()
 
 	# Wait a frame so the deferred batch rebuild has run and the bounds are
 	# real before framing them.
 	await get_tree().process_frame
+	WindowLog.step("a frame on")
 	_frame_opened()
 	# The window's other tabs as it left them (tabs.json), after its own
 	# model: only on a start that brought that back, not one that opened a
@@ -3204,6 +3251,7 @@ func _ready() -> void:
 	# seconds.
 	if not OS.get_cmdline_args().has("--script"):
 		if stress.is_empty() and wanted.is_empty() and _copying.is_empty():
+			WindowLog.step("the tabs left here")
 			restore_tabs()
 		else:
 			_tabs_ready = true
@@ -3225,6 +3273,7 @@ func _ready() -> void:
 	# here is back, and once somebody is signed in (_on_account_changed).
 	_first_open_done = true
 	_first_open_ms = Time.get_ticks_msec()
+	WindowLog.step("the model back: warm-ups next")
 	# The stop screen's Start without reopening: what it left said, and how
 	# to have it back (_tell_left_behind).
 	_left_behind = TabSession.left_behind()
@@ -16980,11 +17029,13 @@ func _open_given(path: String) -> int:
 	# The open's intent, taken before any wait, its ticket the tab it goes into
 	# (ModelBar.ask_to_replace's way).
 	var by: Builder.Intent = Builder.carry()
+	WindowLog.step("the given file read")
 	var made: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(path), path.get_file(),
 		_store.library)
 	var result: Dictionary = {"error": made["error"], "placed": 0}
 	if str(made["error"]).is_empty() and DocumentManager.tabs_on() and _docs != null:
 		# A tab of its own unless the one shown is nobody's work (null).
+		WindowLog.step("the given file waits for the bar")
 		await _bar.until_landed()
 		var beside: ModelDocument = _document_for_open()
 		if beside != null:
@@ -16992,6 +17043,7 @@ func _open_given(path: String) -> int:
 	var into: ModelStore = _store
 	# Called as the file is, and bound to it: Save writes it (ModelBar.bind_file).
 	if str(made["error"]).is_empty():
+		WindowLog.step("the given file laid")
 		result = await into.open_text_fetched(by, str(made["text"]),
 			path.get_file().get_basename(), null, null, ModelBar.file_title(path))
 	if not str(result["error"]).is_empty():
@@ -17974,8 +18026,9 @@ func _open_shared_in_tab(id: String, version: int) -> void:
 ## page has already copied their writes into this tab's user://
 ## (src/boot/shell.html); on the desktop every window reads the one folder.
 func _watch_other_tabs() -> void:
-	# What another start of the app handed this window (DeskHandoff), a few
-	# times a second.
+	# What another start of the app handed this window, taken by its thread
+	# (DeskHandoff), at every frame: asking is how that thread knows this
+	# loop still runs.
 	for handed: Dictionary in DeskHandoff.taken():
 		_take_handed(handed)
 	var now: int = Time.get_ticks_msec()
@@ -18040,6 +18093,8 @@ func _watch_other_tabs() -> void:
 ## the list of tabs the next start brings back (DocumentManager.write_all):
 ## writing the shown one alone lost a hidden tab's last edit (editrev5 F2).
 func _exit_tree() -> void:
+	# Nothing more taken from another start: its thread stops first.
+	DeskHandoff.stop()
 	if _log != null:
 		OS.remove_logger(_log)
 	if _store != null and _docs != null:

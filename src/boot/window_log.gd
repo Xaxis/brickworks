@@ -34,6 +34,10 @@ const SPARE_S := 86400
 const HELD_MOST := 4000
 ## As the engine's own log said them.
 const KINDS: Array[String] = ["ERROR", "WARNING", "SCRIPT ERROR", "SHADER ERROR"]
+## What begins a start's step line ([method step]).
+const STEP := "start: "
+## Steps said at most in one start: a loop that marks cannot fill the file.
+const STEPS_MOST := 120
 
 static var _one: WindowLog = null
 
@@ -43,6 +47,51 @@ var _file: FileAccess = null
 ## Set while a line is written: a line the write itself prints is let go,
 ## never written into itself.
 var _writing: bool = false
+## Steps said so far; [constant STEPS_MOST] once the start is done.
+var _steps: int = 0
+
+
+## A step of the start, said in this window's log as it begins and written
+## at once (after [method keep]): a start that dies says how far it got.
+## 0.20.x on Windows died on its first double-click with heap corruption
+## (0xc0000374, ntdll), its log ending at its graphics line: nothing said
+## where (winstart, 12-16). So each step that reaches the engine or the
+## system early (the theme's fonts, the catalogue's files, the studio, the
+## first frames drawn, the given file read, a compile or index begun on a
+## worker) is named before it runs, from any thread, until
+## [method steps_end]. Nothing for the web, a headless run or a probe, which
+## hold no WindowLog.
+static func step(what: String) -> void:
+	if _one != null:
+		_one._step(what)
+
+
+## The start is done: no more steps.
+static func steps_end() -> void:
+	if _one != null:
+		_one._lock.lock()
+		_one._steps = STEPS_MOST
+		_one._lock.unlock()
+
+
+## Whether steps are still said (the start goes on, in a window that logs).
+static func stepping() -> bool:
+	return _one != null and _one._steps < STEPS_MOST
+
+
+## [param what]'s line, begun [param ms] after the engine started. Pure,
+## for the suite.
+static func step_line(what: String, ms: int) -> String:
+	return "%s%s, %d ms\n" % [STEP, what, ms]
+
+
+func _step(what: String) -> void:
+	_lock.lock()
+	var said: bool = _steps < STEPS_MOST
+	_steps += 1
+	_lock.unlock()
+	if said:
+		_put(step_line(what, Time.get_ticks_msec()))
 
 
 ## From the main loop's start on, a desktop window's lines are held for its

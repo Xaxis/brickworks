@@ -1058,8 +1058,12 @@ WINDOW_CLASS = "Brickworks"
 # (real systems 0.20.0, deskreds).
 HANDED_IN_S = 5
 # The most seconds the window then takes to have the model's parts on screen,
-# on a runner with no GPU: 61 parts, three times the 9.5 s seen.
-LOADED_IN_S = 30
+# drawn with no GPU (double_click_linux): the window takes the file at once,
+# and opens it once the first frame of the model before it ends, which the
+# driver held 27 and 35 s on this box under load (deblaunch), against a
+# bound of 30 s before; 9.5 s for both on Ubuntu's runner (0.20.0). Past
+# this, a window took the file and never opened it.
+LOADED_IN_S = 90
 
 
 def mime_types() -> str:
@@ -3168,7 +3172,13 @@ def handed_bounds(seconds: float, handed: float, output: str) -> list[tuple[str,
 def double_click_linux(root: Path, env: dict[str, str],
                        models: list[Path]) -> list[tuple[str, bool, str]]:
     """The .deb's files, told to a desktop as dpkg's triggers tell it, then
-    each model opened with gio, as a file manager opens a double-click."""
+    each model opened with gio, as a file manager opens a double-click, the
+    app drawn as on a machine with no GPU (windowed's software). There the
+    first frame of the model just opened holds the window's main loop while
+    the driver compiles its pipelines (24 s on this box, about 10 on Ubuntu's
+    runner): on the GPU the second open was handed over in 0.6 s, while the
+    runner's launcher ran out its 5 s and a second window started (real
+    systems 0.20.1, deblaunch)."""
     said: list[tuple[str, bool, str]] = []
     share = root / "root" / "usr" / "share"
     for tool, where in (("update-mime-database", "mime"), ("update-desktop-database", "applications")):
@@ -3216,7 +3226,8 @@ def double_click_linux(root: Path, env: dict[str, str],
                       '  xprop -id "$id" WM_CLASS\ndone > "%s"\n'
                       % (data, root / "seconds.txt", root / "seconds.txt", data, root / "windows.txt",
                          root / "classes.txt"))
-    code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk), desk, 900)
+    code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk, software=True),
+                           desk, 900)
     text = window_logs(data / "logs")[1].replace("\0", "")
     took = (root / "seconds.txt").read_text().splitlines() if (root / "seconds.txt").exists() else []
     for at, model in enumerate(models):
@@ -3410,6 +3421,120 @@ def windows_state(data: Path) -> str:
                      + (said or ["no fault of Brickworks.exe recorded"]))
 
 
+# Where Windows Error Reporting is asked to keep a minidump of Brickworks.exe
+# as it dies (LocalDumps). 0.20.0's and 0.20.1's first double-click died with
+# heap corruption, and the event log names only the module that noticed it:
+# ntdll, for every heap corruption (winstart, 12-16). The dump's faulting
+# thread has on its stack the modules that freed or wrote.
+WER_DUMPS = r"SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\Brickworks.exe"
+
+
+def keep_dumps(winreg: Any, folder: Path) -> str:
+    """WER asked to keep minidumps of Brickworks.exe in [folder]: "" once
+    asked, or why it could not be (the key is the machine's, HKLM)."""
+    try:
+        with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, WER_DUMPS, 0, winreg.KEY_WRITE) as key:
+            winreg.SetValueEx(key, "DumpFolder", 0, winreg.REG_EXPAND_SZ, str(folder))
+            # A minidump: every thread's stack and the modules, a few MB.
+            winreg.SetValueEx(key, "DumpType", 0, winreg.REG_DWORD, 1)
+            winreg.SetValueEx(key, "DumpCount", 0, winreg.REG_DWORD, 4)
+        folder.mkdir(parents=True, exist_ok=True)
+        return ""
+    except OSError as error:
+        return "LocalDumps not set: %s" % error
+
+
+def let_go_of_dumps(winreg: Any) -> None:
+    """The machine's LocalDumps key for Brickworks.exe taken away again."""
+    try:
+        winreg.DeleteKey(winreg.HKEY_LOCAL_MACHINE, WER_DUMPS)
+    except OSError:
+        pass
+
+
+def windows_dumps(folder: Path, why_none: str) -> list[tuple[str, bool | None, str]]:
+    """Each minidump WER kept in [folder]: its crash, and the modules on its
+    faulting thread's stack, said as a line of its own; copied into shots/,
+    which the release workflow keeps as the run's artifact."""
+    dumps = sorted(folder.glob("*.dmp"), key=lambda dump: dump.stat().st_mtime) if folder.is_dir() else []
+    if not dumps:
+        return [("...no crash dump in %s%s" % (folder, "; " + why_none if why_none else ""), None, "")]
+    said: list[tuple[str, bool | None, str]] = []
+    for dump in dumps[-2:]:
+        keep = ROOT / "shots" / dump.name
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(dump, keep)
+        said.append(("...its crash dump %s (kept in shots/): %s" % (dump.name, dump_stack(dump.read_bytes())),
+                     None, ""))
+    return said
+
+
+def dump_stack(data: bytes, most: int = 24) -> str:
+    """What a Windows x64 minidump says of its crash: the exception's code,
+    where, on which thread, and the modules whose code is on that thread's
+    stack from its stack pointer up. A scan, not a walk: the engine's release
+    template has no symbols, and a module named there (d3d10warp.dll,
+    AudioSes.dll, Brickworks.exe) says whose code freed or wrote."""
+    if data[:4] != b"MDMP":
+        return "not a minidump"
+
+    def u32(at: int) -> int:
+        return struct.unpack_from("<I", data, at)[0]
+
+    def u64(at: int) -> int:
+        return struct.unpack_from("<Q", data, at)[0]
+
+    streams: dict[int, tuple[int, int]] = {}
+    for n in range(u32(8)):
+        kind, size, rva = struct.unpack_from("<III", data, u32(12) + 12 * n)
+        streams.setdefault(kind, (size, rva))
+    modules: list[tuple[int, int, str]] = []
+    if 4 in streams:  # ModuleListStream: MINIDUMP_MODULE, 108 bytes each
+        at = streams[4][1]
+        for n in range(u32(at)):
+            entry = at + 4 + 108 * n
+            name_at = u32(entry + 20)
+            name = data[name_at + 4:name_at + 4 + u32(name_at)].decode("utf-16-le", "replace")
+            modules.append((u64(entry), u32(entry + 8), re.split(r"[\\/]", name)[-1]))
+    modules.sort()
+
+    def where(address: int) -> str:
+        for base, size, name in modules:
+            if base <= address < base + size:
+                return "%s+0x%x" % (name, address - base)
+        return ""
+
+    if 6 not in streams:  # ExceptionStream
+        return "no exception in it"
+    at = streams[6][1]
+    thread, code, address = u32(at), u32(at + 8), u64(at + 24)
+    context_size, context_at = u32(at + 160), u32(at + 164)
+    said = "0x%08x at %s on thread %d" % (code, where(address) or "0x%x" % address, thread)
+    # The x64 CONTEXT's Rsp; the thread's stack from ThreadListStream
+    # (MINIDUMP_THREAD, 48 bytes each).
+    rsp = u64(context_at + 0x98) if context_size >= 0x100 else 0
+    start, stack = 0, b""
+    if 3 in streams:
+        at = streams[3][1]
+        for n in range(u32(at)):
+            entry = at + 4 + 48 * n
+            if u32(entry) == thread:
+                start = u64(entry + 24)
+                stack = data[u32(entry + 36):u32(entry + 36) + u32(entry + 32)]
+    found: list[str] = []
+    first = (rsp - start) & ~7 if start <= rsp < start + len(stack) else 0
+    low = modules[0][0] if modules else 0
+    high = max((base + size for base, size, _ in modules), default=0)
+    for offset in range(first, len(stack) - 7, 8):
+        value = struct.unpack_from("<Q", stack, offset)[0]
+        named = where(value) if low <= value < high else ""
+        if named and (not found or found[-1] != named):
+            found.append(named)
+            if len(found) >= most:
+                break
+    return said + "; on its stack: " + (", ".join(found) if found else "no module's code")
+
+
 def windows_missed(data: Path, model: Path, began: float) -> list[tuple[str, bool | None, str]]:
     """After a double-click not heard in time, the two things that say why,
     each a line of its own: whether the start opened it late (slow, as a
@@ -3469,6 +3594,9 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
     # clean_env's: an older release under check must not update itself.
     kept = os.environ.get("BRICKWORKS_UPDATES")
     os.environ["BRICKWORKS_UPDATES"] = "off"
+    # A start that dies leaves a minidump here (WER_DUMPS), read below.
+    dumps = Path(tempfile.gettempdir()) / "brickworks-dumps"
+    why_no_dumps = keep_dumps(winreg, dumps)
     try:
         for at, model in enumerate(models):
             began = time.time()
@@ -3485,6 +3613,7 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
                          parts > 0, "" if parts > 0 else windows_state(data)))
             if parts < 0:
                 said += windows_missed(data, model, began)
+                said += windows_dumps(dumps, why_no_dumps)
         windows = held_windows(data)
         said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
         said += handed_checks(data / "logs", models[-1])
@@ -3495,6 +3624,8 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
             os.environ.pop("BRICKWORKS_UPDATES", None)
         else:
             os.environ["BRICKWORKS_UPDATES"] = kept
+        if not why_no_dumps:
+            let_go_of_dumps(winreg)
     subprocess.run([str(WINDOWS_INSTALLED / "Uninstall Brickworks.exe"), "/S"], timeout=600)
     # The uninstaller runs from a copy of itself, so its own exit says
     # nothing: the folder going says it is done.
@@ -3546,9 +3677,22 @@ def stop(app: subprocess.Popen) -> None:
         app.wait()
 
 
-def windowed(command: list[str], env: dict[str, str]) -> list[str]:
+def software_vulkan() -> str:
+    """Mesa's software Vulkan driver (lavapipe, on llvmpipe): its ICD file,
+    "" where Mesa has none."""
+    found = sorted(Path("/usr/share/vulkan/icd.d").glob("lvp_icd*.json"))
+    return str(found[0]) if found else ""
+
+
+def windowed(command: list[str], env: dict[str, str], software: bool = False) -> list[str]:
     """The command run in a window: on an Xvfb of its own where there is
-    one, and in this machine's GPU lease where it has one."""
+    one, and in this machine's GPU lease where it has one. [software]: drawn
+    as a machine with no GPU draws it, on Mesa's software Vulkan where it has
+    one (lavapipe, which Ubuntu's runner draws on), and outside the lease."""
+    if software and software_vulkan():
+        env["VK_DRIVER_FILES"] = env["VK_ICD_FILENAMES"] = software_vulkan()
+        for name in ("BOX_GPU_STATE", "BOX_GPU_HELD"):
+            env.pop(name, None)
     if shutil.which("xvfb-run"):
         # Always off-screen, whatever this shell's display is. The clean
         # home kept WAYLAND_DISPLAY at first, Godot chose Wayland over the
@@ -3562,7 +3706,7 @@ def windowed(command: list[str], env: dict[str, str]) -> list[str]:
                 env[name] = os.environ[name]
         say("        no xvfb-run: drawing on this machine's own screen")
     gpu = Path.home() / ".claude" / "claude-core" / "bin" / "gpu"
-    if os.access(gpu, os.X_OK):
+    if os.access(gpu, os.X_OK) and not (software and software_vulkan()):
         # This machine's GPU lease. It finds the account's own home itself,
         # so the fresh one given to the app does not split it.
         command = [str(gpu)] + command

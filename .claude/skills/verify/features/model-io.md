@@ -2209,8 +2209,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   holds that process's id, the one whose `front` was touched last (focus in).
   The request is renamed into `sessions/ID/inbox/` whole; the start waits up to
   5 s for the window to rename it away, then quits; untaken, it renames it back
-  and opens it itself. The window looks every 250 ms (Main._watch_other_tabs,
-  `_take_handed`): a file as a drop (a tab, bound to the file), a library link
+  and opens it itself. The window's own thread (`DeskHandoff._take_loop`,
+  started by `listen`, stopped in Main._exit_tree) takes each request within
+  100 ms whatever a frame is doing, says `taken from another start…` in the
+  log, and the main loop opens it at its next frame (Main._watch_other_tabs,
+  `_take_handed`); taken between frames, a request waited out the frame, and
+  with no GPU a model's first frame held the main loop 24 s while Mesa's
+  software Vulkan compiled its pipelines, so Ubuntu's runner started a second
+  window (deblaunch, real systems 0.20.1). A window whose main loop has not
+  asked (`taken`) for 60 s (`ALIVE_MS`) is hung and takes nothing. It opens
+  a file as a drop (a tab, bound to the file), a library link
   through `_maybe_open_library`, /m/ID and /app?copy=ID through
   `_open_shared_in_tab` (a tab, credited as a copy), a page in the browser.
   The viewer's Open in Brickworks hands its copy over too. On Linux the
@@ -2226,10 +2234,13 @@ Whether what you built is still there tomorrow, and still means the same thing.
   deskreopen, desktopwalk2 L3). It takes no hand-off yet: a file opened with
   only a viewer up starts the studio, which takes the person's session.
   **Check:** `tools/probe.sh handoff_probe` (headless, about two minutes:
-  file, launcher, none, hung, page, shared); `tests/test_launcher_handoff.py`
-  (the sh against a played window); the .deb's smoke `double_click_linux`:
-  one window; the second handed over within `HANDED_IN_S` (5 s, the
-  start's own wait) and its parts on screen within `LOADED_IN_S` (30 s)
+  file, launcher, held (a request taken while the main loop is held 3 s),
+  none, hung (main loop stopped, `DeskHandoff.alive_for`), page, shared);
+  `tests/test_launcher_handoff.py` (the sh against a played window); the
+  .deb's smoke `double_click_linux`, drawn with no GPU as the runner draws
+  (`windowed(software=True)`: Mesa's lavapipe, outside the GPU lease; on the
+  GPU it passed while the runner failed): one window; the second handed over within `HANDED_IN_S` (5 s, the
+  start's own wait) and its parts on screen within `LOADED_IN_S` (90 s, drawn with no GPU: 27-35 s here under load)
   after, each bound on its own (`handed_bounds`; one bound of 8 s for both
   failed Ubuntu's runner at 9.5 s, most of it the load, deskreds); through
   the entry's `Exec=brickworks %u`, which on the PATH is the package's

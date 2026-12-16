@@ -97,7 +97,13 @@ that offers each system its own build. The cycle and its cadence are
   Brickworks.console.exe with `--verbose` in a fresh home for 180 s, its
   engine's last lines printed when that missed too, `windows_missed`;
   0.20.0's first double-click with no window up said only "-1 parts", twice,
-  deskreds); an AppImage must carry its entry,
+  deskreds; and the minidump Windows Error Reporting kept of it, asked for
+  in HKLM's LocalDumps for Brickworks.exe before the double-clicks and
+  taken away after (`keep_dumps`, `let_go_of_dumps`): its exception, where,
+  and the modules on the faulting thread's stack from its stack pointer up,
+  `dump_stack`, the dump copied into shots/ for the run's artifact,
+  `windows_dumps`, or why there is none; 0.20.1's heap corruption named
+  only ntdll, winstart); an AppImage must carry its entry,
   icons and types inside; its state must land in the fresh home. An
   AppImage also runs with `--appimage-extract-and-run`. `--window` draws the
   car on Xvfb (under `gpu`) and keeps `shots/release-<os>.png`, and fails
@@ -671,7 +677,29 @@ that offers each system its own build. The cycle and its cadence are
   (`bench/results/deskreds-2026-12-15/scripts/twostarts.sh`, heavy + gpu, a
   private Xvfb, strace on the second): before, godot.log held 1230 NUL
   bytes; after, one file, 0 NUL, and the second start wrote only its inbox
-  request and the engine's shader and pipeline caches.
+  request and the engine's shader and pipeline caches. Each step of a
+  window's start is named in its log before it runs, written at once
+  (`WindowLog.step`, lines `start: WHAT, N ms`): the recent lines' logger,
+  the look, the window's hooks, the view's settings, the renderer, the
+  catalogue, parts made here, the studio, the hand-off inbox, the work left
+  here, the baseplate, shown, the tabs, the given file read, waiting and
+  laid, a compile on a worker (`Later.script_in_background`), the search's
+  and the figures' indexes, frames 1-3, 10, 20, 50 and each 100th drawn,
+  until ten frames after the model is back (`Main._step_drawn`,
+  `steps_end`; 120 at most). Windows' first double-click of 0.20.0 and
+  0.20.1 died with heap corruption (0xc0000374, ntdll) and its log ended at
+  the graphics line (winstart, 12-16): the next real Windows run's failure
+  shows the last steps (release.py `windows_state` prints the log's tail).
+
+  ```sh
+  heavy gpu bash bench/results/winstart-2026-12-16/scripts/steps_log.sh "$PWD" OUT
+  ```
+
+  Proves it when: a windowed start in a fresh home given `my models/car
+  one.ldr` has, read from outside while it runs, 8 steps by "the studio",
+  the steps through "the given file laid" before its "opened … 61 parts",
+  and "started: frame 11 drawn" last; killed with SIGKILL, the file still
+  holds every one (29 on this box, 12-16).
 
   ```sh
   tools/probe.sh crash_report_probe

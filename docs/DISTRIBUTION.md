@@ -144,6 +144,9 @@ Ubuntu. Every one of them opens its own documents by double-click.
   already up, so nothing open is replaced (DeskHandoff). On Linux the
   launcher of the .deb, the AppImage and the .tar.xz hands it over before the
   engine starts; on macOS and Windows, the app does, in its first moment.
+  The window takes it at once even while a frame is busy (with no GPU, a
+  model's first frame held it 24 s: deblaunch), and opens it when the frame
+  ends.
 - **With the app closed,** the start takes back the work left last time, every
   tab of it, unsaved changes included, and opens the model in a tab beside it;
   a tab that is that file already is shown. 0.20.0 began a new session for the
