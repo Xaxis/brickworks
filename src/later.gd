@@ -272,6 +272,9 @@ static func script_in_background(name: StringName, job: Working.Job) -> GDScript
 		return load(path)
 	WebPacks.code_for(path)
 	var started: int = Time.get_ticks_msec()
+	# Named in a starting window's log (WindowLog.step): a compile on a
+	# worker beside the start's own.
+	WindowLog.step("%s compiled on a worker" % name)
 	if ResourceLoader.load_threaded_request(path, "GDScript") == OK:
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			if job != null:
