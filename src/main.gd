@@ -2786,6 +2786,7 @@ func _step_drawn() -> void:
 			or _steps_drawn >= 1000:
 		WindowLog.step("started: frame %d drawn" % _steps_drawn)
 		WindowLog.steps_end()
+		GraphicsMode.note_shaders_compiled()
 		RenderingServer.frame_post_draw.disconnect(_step_drawn)
 
 

@@ -3747,7 +3747,8 @@
         "tests/test_commands.py",
         "tests/test_docs_site.py",
         "tests/test_hand_paths.py",
-        "tests/test_photoreal_bench.py"
+        "tests/test_photoreal_bench.py",
+        "tests/test_release.py"
       ]
     },
     {

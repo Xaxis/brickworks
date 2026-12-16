@@ -17,6 +17,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -888,6 +889,18 @@ def test_a_double_click_on_windows_starts_the_app_with_updates_off(monkeypatch, 
     registry.OpenKey = no_key
     registry.CreateKeyEx = no_key
     sys.modules["winreg"] = registry
+    # The first start's model drawn, it wrote the pool back to every core
+    # for the next (GraphicsMode.note_shaders_compiled, as ConfigFile saves).
+    data = tmp_path / "AppData" / "Godot" / "app_userdata" / "Brickworks"
+    data.mkdir(parents=True)
+    (data / "graphics.cfg").write_text("config_version=5\n\n[threading]\n\nworker_pool/max_threads.windows=-1\n")
+    # Then the first starts in fresh homes, given the first model, with the
+    # app's windows ended first.
+    tables: list[Path] = []
+    monkeypatch.setattr(release, "first_starts_windows", lambda model: tables.append(model) or [
+        ("first starts in fresh homes, 4 of each: crashed, and how each ended", None, ""),
+        ("   as shipped                           0 of 4 crashed: opened in 90 s", None, ""),
+        ("...as shipped, every first start opened the model: 4 of 4 did", True, "")])
     try:
         said = release.double_click_windows(tmp_path / "Brickworks-9.9.9-windows-x86_64-setup.exe", models)
     finally:
@@ -897,6 +910,113 @@ def test_a_double_click_on_windows_starts_the_app_with_updates_off(monkeypatch, 
     assert [what.rsplit(", in ", 1)[0] for what, ok, _ in said if ok and "double-click" in what] == [
         "a double-click on car one.ldr opens it in Brickworks: 3 parts",
         "a double-click on car two.ldr opens it in Brickworks, the app already open: 3 parts"]
+    assert ("...and the next start compiles on every core: graphics.cfg says so", True) in [s[:2] for s in said]
+    assert tables == [models[0]]
+    assert said[-3][0] == "...as shipped, every first start opened the model: 4 of 4 did", said[-5:]
+    # None crashed: no dump read after the table (windows_dumps would say
+    # "...no crash dump in").
+    assert not any("crash dump" in what for what, _, _ in said)
+
+
+def test_an_override_cfg_lays_each_setting_under_its_section():
+    assert release.override_cfg({**release.AS_0_20_2, **release.SPEECH_OFF}) == (
+        "[threading]\n\nworker_pool/max_threads.windows=-1\n\n"
+        "[audio]\n\ngeneral/text_to_speech=false\n\n")
+    assert release.override_cfg({"audio/general/text_to_speech": "false",
+                                 "audio/driver/driver": "\"Dummy\""}) == (
+        "[audio]\n\ngeneral/text_to_speech=false\ndriver/driver=\"Dummy\"\n\n")
+
+
+def test_the_smoke_turns_back_the_projects_own_pool_setting():
+    # The variants' override names the very setting project.godot sets for
+    # Windows (a bare max_threads would not win over a .windows one), and the
+    # app writes it back under the same name once a start's shaders are kept.
+    project = (release.ROOT / "project.godot").read_text()
+    threading = project.split("\n[threading]\n", 1)[1].split("\n[", 1)[0]
+    assert re.search(r"^worker_pool/max_threads\.windows=1$", threading, re.M), threading
+    assert release.AS_0_20_2 == {"threading/worker_pool/max_threads.windows": "-1"}
+    graphics = (release.ROOT / "src" / "render" / "graphics_mode.gd").read_text()
+    assert 'const POOL_KEY := "worker_pool/max_threads.windows"' in graphics
+    assert 'config/project_settings_override="user://graphics.cfg"' in project
+    assert "GraphicsMode.note_shaders_compiled()" in (release.ROOT / "src" / "main.gd").read_text()
+
+
+def test_the_first_starts_write_each_variants_override_and_print_a_table(monkeypatch, tmp_path, capsys):
+    installed = tmp_path / "Programs" / "Brickworks"
+    installed.mkdir(parents=True)
+    monkeypatch.setattr(release, "WINDOWS_INSTALLED", installed)
+    model = tmp_path / "car one.ldr"
+    seen: list[tuple[list[str], str, str]] = []
+    # As 0.20.2 started, three of four died; the app as shipped, and with
+    # every core and the sound off, none did.
+    ends = iter([("opened in 95 s", False)] * 4
+                + [("0xc0000374 at 1 s", True), ("0xc0000374 at 40 s", True), ("opened in 180 s", False),
+                   ("0xc0000374 at 3 s", True)]
+                + [("opened in 170 s", False)] * 12)
+
+    def first_start(command, env, given):
+        override = installed / "override.cfg"
+        seen.append((command, override.read_text() if override.exists() else "", env["APPDATA"]))
+        assert given == model and Path(env["APPDATA"]).is_relative_to(Path(env["USERPROFILE"]))
+        return next(ends)
+
+    monkeypatch.setattr(release, "first_start", first_start)
+    said = release.first_starts_windows(model)
+    for what, ok, detail in said:
+        print(release.check_line(what, ok))
+    printed = capsys.readouterr().out.splitlines()
+    assert printed == [
+        "  --    first starts in fresh homes, 4 of each: crashed, and how each ended",
+        "  --       as shipped                           0 of 4 crashed: opened in 95 s, opened in 95 s, "
+        "opened in 95 s, opened in 95 s",
+        "  --       compiling on every core, as 0.20.2   3 of 4 crashed: 0xc0000374 at 1 s, 0xc0000374 at 40 s, "
+        "opened in 180 s, 0xc0000374 at 3 s",
+        "  --       ...and --audio-driver Dummy          0 of 4 crashed: " + ", ".join(["opened in 170 s"] * 4),
+        "  --       ...and speech off                    0 of 4 crashed: " + ", ".join(["opened in 170 s"] * 4),
+        "  --       ...and both off                      0 of 4 crashed: " + ", ".join(["opened in 170 s"] * 4),
+        "  ok    ...as shipped, every first start opened the model: 4 of 4 did"], printed
+    console = str(installed / "Brickworks.console.exe")
+    assert [command for command, _, _ in seen[::4]] == [
+        [console, str(model)], [console, str(model)], [console, "--audio-driver", "Dummy", str(model)],
+        [console, str(model)], [console, "--audio-driver", "Dummy", str(model)]]
+    assert [override for _, override, _ in seen[::4]] == [
+        "", "[threading]\n\nworker_pool/max_threads.windows=-1\n\n",
+        "[threading]\n\nworker_pool/max_threads.windows=-1\n\n",
+        "[threading]\n\nworker_pool/max_threads.windows=-1\n\n[audio]\n\ngeneral/text_to_speech=false\n\n",
+        "[threading]\n\nworker_pool/max_threads.windows=-1\n\n[audio]\n\ngeneral/text_to_speech=false\n\n"]
+    # A fresh home each, and the program's folder left as installed.
+    assert len({home for _, _, home in seen}) == 20
+    assert sorted(path.name for path in installed.iterdir()) == []
+
+
+def test_the_first_starts_fail_the_smoke_while_the_app_as_shipped_crashes():
+    said = release.start_table([("as shipped", [("opened in 95 s", False), ("0xc0000374 at 2 s", True)]),
+                                ("...and both off", [("no word in 420 s", False), ("opened in 99 s", False)])])
+    assert said[1][0] == "   as shipped                           1 of 2 crashed: opened in 95 s, 0xc0000374 at 2 s"
+    assert said[2][0].endswith("0 of 2 crashed: no word in 420 s, opened in 99 s")
+    assert said[-1] == ("...as shipped, every first start opened the model: 1 of 2 did", False, "0xc0000374 at 2 s")
+
+
+def test_a_first_start_says_whether_it_opened_died_or_said_nothing(monkeypatch, tmp_path):
+    model = tmp_path / "car one.ldr"
+    monkeypatch.setattr(release, "FIRST_START_AFTER_OPEN", 1)
+    python = [sys.executable, "-c"]
+    opened = release.first_start(python + ["import time; print('opened %s: 61 parts', flush=True); "
+                                           "time.sleep(60)" % model], {}, model, 30)
+    assert re.fullmatch(r"opened in \d+ s", opened[0]) and opened[1] is False, opened
+    died = release.first_start(python + ["import sys; sys.exit(3)"], {}, model, 30)
+    assert re.fullmatch(r"exit 3 at \d+ s", died[0]) and died[1] is True, died
+    assert release.first_start(python + ["import time; time.sleep(60)"], {}, model, 2)[0] == "no word in 2 s"
+
+    class Crashed:  # Windows' exit status for heap corruption, as Popen gives it
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def poll(self):
+            return 3221226356
+
+    monkeypatch.setattr(release.subprocess, "Popen", Crashed)
+    assert release.first_start(["Brickworks.console.exe"], {}, model, 30) == ("0xc0000374 at 0 s", True)
 
 
 def test_a_missed_double_click_on_windows_says_what_windows_shows(monkeypatch, tmp_path):
@@ -953,13 +1073,15 @@ def test_a_missed_double_click_on_windows_is_followed_up(monkeypatch, tmp_path):
 
 
 def _minidump(thread: int, code: int, address: int, rsp: int, stack_start: int, stack: list[int],
-              modules: list[tuple[int, int, str]]) -> bytes:
+              modules: list[tuple[int, int, str]], params: tuple[int, ...] = (),
+              memory: tuple[tuple[int, bytes], ...] = (), stamps: tuple[int, ...] = ()) -> bytes:
     """A Windows x64 minidump holding what dump_stack reads, laid out as
     minidumpapiset.h lays it: the header and stream directory, the module
-    list (MINIDUMP_MODULE, 108 bytes, names as MINIDUMP_STRING), the thread
-    list (MINIDUMP_THREAD, 48 bytes) with its stack and CONTEXT (Rsp at 0x98,
-    Rip at 0xf8), and the exception stream."""
-    body = bytearray(32 + 12 * 3)
+    list (MINIDUMP_MODULE, 108 bytes, its time stamp at 16, names as
+    MINIDUMP_STRING), the thread list (MINIDUMP_THREAD, 48 bytes) with its
+    stack and CONTEXT (Rsp at 0x98, Rip at 0xf8), the exception stream with
+    its parameters, and the memory list (MINIDUMP_MEMORY_DESCRIPTOR)."""
+    body = bytearray(32 + 12 * 4)
     names = []
     for _, _, name in modules:
         names.append(len(body))
@@ -968,9 +1090,17 @@ def _minidump(thread: int, code: int, address: int, rsp: int, stack_start: int, 
     streams = []
     at = len(body)
     body += struct.pack("<I", len(modules))
-    for (base, size, _), name_at in zip(modules, names):
-        body += struct.pack("<QIIII", base, size, 0, 0, name_at) + bytes(108 - 24)
+    for n, ((base, size, _), name_at) in enumerate(zip(modules, names)):
+        body += struct.pack("<QIIII", base, size, 0, stamps[n] if n < len(stamps) else 0, name_at) \
+            + bytes(108 - 24)
     streams.append((4, len(body) - at, at))
+    held = []
+    for start, block in memory:
+        held.append((start, len(block), len(body)))
+        body += block
+    at = len(body)
+    body += struct.pack("<I", len(held)) + b"".join(struct.pack("<QII", *one) for one in held)
+    streams.append((5, len(body) - at, at))
     stack_at = len(body)
     body += b"".join(struct.pack("<Q", value) for value in stack)
     context_at = len(body)
@@ -983,7 +1113,8 @@ def _minidump(thread: int, code: int, address: int, rsp: int, stack_start: int, 
                                                stack_at, len(context), context_at)
     streams.append((3, len(body) - at, at))
     at = len(body)
-    body += struct.pack("<IIIIQQII", thread, 0, code, 1, 0, address, 0, 0) + bytes(120) \
+    body += struct.pack("<IIIIQQII", thread, 0, code, 1, 0, address, len(params), 0) \
+        + b"".join(struct.pack("<Q", value) for value in params) + bytes(120 - 8 * len(params)) \
         + struct.pack("<II", len(context), context_at)
     streams.append((6, len(body) - at, at))
     struct.pack_into("<4sIIIIIQ", body, 0, b"MDMP", 0xa793, len(streams), 32, 0, 0, 0)
@@ -1015,6 +1146,41 @@ def test_a_windows_minidump_names_the_modules_on_its_faulting_stack():
     assert release.dump_stack(b"PK\x03\x04") == "not a minidump"
     assert release.dump_stack(_heap_dump(), most=2).endswith(
         "on its stack: ntdll.dll+0xa0000, ucrtbase.dll+0x12345")
+
+
+def test_a_heap_corruptions_dump_says_the_heaps_own_record_of_it():
+    # 0.20.2's (winaudio, 12-16): the exception's first parameter points at
+    # ntdll's HEAP_FAILURE_INFORMATION, which the dump holds: version 2, its
+    # size, the kind (8, a block not in use freed), the heap, the block, and
+    # the stack captured as it was met, innermost first. Brickworks.exe is
+    # the official 4.7.2 template by its time stamp, so its code is named.
+    record = 0x7FFA00172820
+    exe, ntdll, msvcrt = 0x7FF6B2180000, 0x7FFA00000000, 0x7FF900000000
+    info = struct.pack("<IIIIQQ", 2, 0x6D0, 8, 0, 0x15B8BFC0000, 0x15B8CD0BED0) + bytes(0x38) + struct.pack(
+        "<6Q", ntdll + 0x1B5CD, msvcrt + 0x1C69C, exe + 0x4F08AB7, exe + 0x734043, exe + 0x2690534, exe + 0x1234)
+    dump = _minidump(
+        thread=7552, code=0xC0000374, address=ntdll + 0x103FD9, rsp=0x5008, stack_start=0x5000,
+        stack=[0, ntdll + 0x103FA3], params=(record,), memory=((record, info + bytes(0x100)),),
+        modules=[(exe, 0x699B000, "C:\\Programs\\Brickworks\\Brickworks.exe"),
+                 (ntdll, 0x204000, "C:\\Windows\\SYSTEM32\\ntdll.dll"),
+                 (msvcrt, 0xA3000, "C:\\Windows\\System32\\msvcrt.dll")],
+        stamps=(0x6A826696,))
+    assert release.dump_stack(dump).split("; the heap's record: ")[1] == (
+        "a free of a block not in use (a double free) at 0x15b8cd0bed0, met in: ntdll.dll+0x1b5cd, "
+        "msvcrt.dll+0x1c69c, Brickworks.exe+0x4f08ab7 (libstdc++ __convert_to_v: setlocale(LC_ALL, \"C\"), "
+        "strtod, setlocale back), Brickworks.exe+0x734043 (glslang TPpContext::lFloatConst), "
+        "Brickworks.exe+0x2690534 (ShaderRD::_compile_variant), Brickworks.exe+0x1234")
+    # Another heap failure's kind by its number, an unknown template's code
+    # unnamed, and no record where the dump holds none of its memory.
+    other = _minidump(
+        thread=7552, code=0xC0000374, address=ntdll + 0x103FD9, rsp=0x5008, stack_start=0x5000,
+        stack=[0], params=(record,), memory=((record, info[:8] + struct.pack("<I", 13) + info[12:]),),
+        modules=[(exe, 0x699B000, "Brickworks.exe"), (ntdll, 0x204000, "ntdll.dll"), (msvcrt, 0xA3000, "msvcrt.dll")])
+    assert "the heap's record: failure 13 at 0x15b8cd0bed0, met in: ntdll.dll+0x1b5cd, msvcrt.dll+0x1c69c, " \
+        "Brickworks.exe+0x4f08ab7, " in release.dump_stack(other)
+    assert "the heap's record" not in release.dump_stack(_minidump(
+        thread=7552, code=0xC0000374, address=ntdll + 0x103FD9, rsp=0x5008, stack_start=0x5000, stack=[0],
+        params=(record,), modules=[(ntdll, 0x204000, "ntdll.dll")]))
 
 
 def test_a_missed_double_click_on_windows_reads_the_crash_dump_wer_kept(monkeypatch, tmp_path):

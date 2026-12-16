@@ -103,7 +103,28 @@ that offers each system its own build. The cycle and its cadence are
   and the modules on the faulting thread's stack from its stack pointer up,
   `dump_stack`, the dump copied into shots/ for the run's artifact,
   `windows_dumps`, or why there is none; 0.20.1's heap corruption named
-  only ntdll, winstart); an AppImage must carry its entry,
+  only ntdll, winstart; for heap corruption also the heap's own record,
+  ntdll's HEAP_FAILURE_INFORMATION the exception's first parameter points
+  at: the failure's kind and the stack captured as it was met, with the
+  official 4.7.2 template's code named by its time stamp, `TEMPLATE_CODE`;
+  0.20.2's: a double free in setlocale under glslang's float reading on a
+  shader-compiling worker, winaudio). After the double-clicks on Windows:
+  `graphics.cfg` in the person's app folder must hold
+  `worker_pool/max_threads.windows=-1` (the first start compiled on one
+  thread, project.godot `[threading]`, and its model drawn,
+  `GraphicsMode.note_shaders_compiled` let the next use every core); then
+  `first_starts_windows`: `START_VARIANTS`, each `FIRST_STARTS` (4) first
+  starts from Brickworks.console.exe in a fresh home, as shipped and with
+  an `override.cfg` beside the program (`override_cfg`; Godot reads it
+  after project.godot) turning the pool back to every core as 0.20.2, alone
+  and with `--audio-driver Dummy`, speech off, both; each start until it
+  opens the model and 20 s on, dies (its exit as `0xc0000374`), or 420 s;
+  a table line each (`start_table`, variant, crashed N of K, how each
+  ended) said every run, and the smoke fails unless every start as shipped
+  opened; a dump is read after it when any crashed. Tested with the table
+  printed (`check_line`), tests/test_release.py; on Linux the override and
+  the pool's size are seen in `--verbose`'s "WorkerThreadPool: N threads"
+  (bench/results/winaudio-2026-12-16). An AppImage must carry its entry,
   icons and types inside; its state must land in the fresh home. An
   AppImage also runs with `--appimage-extract-and-run`. `--window` draws the
   car on Xvfb (under `gpu`) and keeps `shots/release-<os>.png`, and fails
