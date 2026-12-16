@@ -4679,6 +4679,13 @@ func keep_wanted(left: bool = false) -> bool:
 		return false
 	if not _built or not _viewing.is_empty() or _store.read_only or _store.example or _gated():
 		return false
+	# A model that is a file of the person's (ModelBar.disk) is theirs, and its
+	# Save writes that file: never kept by a name of the studio's beside it.
+	# "My first house.ldr" opened from Files is the guide's house by its name,
+	# so it was kept as "My first house 2", and its tab came back so called
+	# (desktopwalk2 L2).
+	if _bar != null and _bar.disk != null:
+		return false
 	# The guide's house is kept once the guide is left or ended, or on its Save
 	# card as the window is left (uxaudit10 #1); never under the guide's hands
 	# before, and never at a pause on the Save card, whose own Save keeps it.
@@ -9589,23 +9596,46 @@ func restore_tabs() -> void:
 	var order: Array[DocView] = []
 	for entry: Variant in kept.get("tabs", []):
 		var said: Dictionary = _as_dict(entry)
-		if bool(said.get("home", false)):
+		var bound: FileBinding = FileBinding.of_said(said.get("disk"))
+		var title: String = str(said.get("title", ""))
+		# The tab's own model came back as this tab said it: by its title, or,
+		# a file of the person's, as that file's own first line calls it (the
+		# work kept is the file's text, which names it so: "Car" for Red
+		# car.ldr), never the untouched sample or an empty plate.
+		var came_back: bool = _store.title == title or (bound != null
+			and not DocumentManager.untouched(home.doc) and FileAccess.file_exists(bound.path)
+			and _store.title == ModelStore.title_in(FileAccess.get_file_as_string(bound.path),
+				bound.path.get_file()))
+		# A file of the person's whose work did not come back (opened and never
+		# changed, so never kept): a tab of its own read from the file
+		# (_load_journal), below. It came back an empty Untitled (desktopwalk2 L2).
+		if bool(said.get("home", false)) and (came_back or bound == null or order.has(home)):
 			if not order.has(home):
 				home.camera = _as_dict(said.get("camera"))
 				# Shown now: its file is the bar's (ModelBar.disk), and the
-				# tab's once another is shown (_leave_document).
-				if _bar.disk == null and _store.title == str(said.get("title", "")):
-					_bar.disk = FileBinding.of_said(said.get("disk"))
+				# tab's once another is shown (_leave_document); called as the
+				# tab was, the file's name, not its first line's.
+				if _bar.disk == null and came_back and bound != null:
+					_bar.disk = bound
+					if not title.is_empty() and _store.title != title:
+						_store.title = title
+						_bar._name.text = title
+						_bar.model_named.emit(title)
 				order.append(home)
 			continue
 		var journal: String = str(said.get("journal", ""))
-		if not _journal_ours(journal):
+		# A tab of a file of the person's whose work was never written (opened
+		# and not changed) comes back from that file (_load_journal).
+		if not _journal_ours(journal) and FileBinding.of_said(said.get("disk")) == null:
 			continue
 		var doc: ModelDocument = _make_document()
-		doc.store.journal = journal
+		if _journal_ours(journal):
+			doc.store.journal = journal
 		doc.restoring = true
 		var view: DocView = _docs.add(doc)
 		view.pending = said.duplicate()
+		# A home tab's file read into a tab of its own is not the home's.
+		view.pending.erase("home")
 		view.camera = _as_dict(said.get("camera"))
 		view.dirty = bool(said.get("dirty", false))
 		view.disk = FileBinding.of_said(said.get("disk"))
@@ -9673,6 +9703,13 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 	doc.restoring = true
 	var kept: ModelStore.Kept = ModelStore.read_kept(str(entry.get("journal", "")))
 	var text: String = LdrModel.text_of(kept.model) if kept.found else ""
+	# A file of the person's opened and never changed has no work kept: the
+	# file itself, as it opened (desktopwalk2 L2: it came back an empty
+	# Untitled).
+	if text.is_empty() and view.disk != null and FileAccess.file_exists(view.disk.path):
+		var read: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(view.disk.path),
+			view.disk.path.get_file(), doc.store.library)
+		text = str(read["text"]) if str(read["error"]).is_empty() else ""
 	var placed: int = 0
 	if not text.is_empty():
 		# For this tab's document, whoever asked: Reopen closed tab's key runs
@@ -16924,6 +16961,11 @@ func _open_given(path: String) -> int:
 		printerr("could not open %s: %s" % [path, result["error"]])
 		return 0
 	_bar.bind_file(into, path)
+	# Opened as a person's open is, after the start laid its floor and the
+	# store listens: its floor laid as the open's own, framed (Main's opened).
+	# Without it the floor laid later was an edit, and the file never changed
+	# came back with an unsaved dot.
+	_bar.opened.emit(int(result["placed"]))
 	var said: String = "opened %d parts" % int(result["placed"]) + ModelBar.left_out_words(result) \
 		+ ModelBar.looks_words(_store)
 	if not str(made["note"]).is_empty():

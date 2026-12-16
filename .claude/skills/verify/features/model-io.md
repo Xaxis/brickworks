@@ -2244,8 +2244,15 @@ Whether what you built is still there tomorrow, and still means the same thing.
   (`ModelBar.asks_where`: not under --script unless `where_asked`), the dialog
   in `SaveTo.models_folder()` (the last model's folder, `model_folder`, else
   Documents/Brickworks, made). Each tab's binding is kept in tabs.json
-  (`disk`). **Check:** `tools/probe.sh desk_files_probe` (headless, about two
-  minutes, six cases).
+  (`disk`), and a start brings a bound tab back under the name the tab had,
+  never its first line's or its journal's id; one opened and never changed
+  (no work kept) is read from its file (`Main.restore_tabs`, `_load_journal`;
+  deskreopen, desktopwalk2 L2). A model bound to a file is never kept by a
+  name of the studio's (`Main.keep_wanted`: "My first house.ldr" became "My
+  first house 2"). **Check:** `tools/probe.sh desk_files_probe` (headless,
+  about two minutes, eight cases; `cancelled`: an .io's Save as LDraw
+  cancelled leaves the tab as it was, and its journal brings it back called
+  Bay from Studio) and `tools/release/reopen_check.py` (release.md).
 - `save dialog on the desktop` (`src/ui/save_to.gd` `SaveTo.ask`; 2026-10-23,
   walk180 found .io and Instructions written straight into ~/Downloads with no
   dialog): on the desktop every File, Export (LDraw, Studio .io, 3D, picture,
