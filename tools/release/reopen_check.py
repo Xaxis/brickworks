@@ -22,7 +22,10 @@ next start does (Ctrl+Q, a forced stop):
 4. A start given "Red car.ldr", not edited, then 5. a plain start: the car is
    a tab called "Red car" with its 61 parts (0.20.0: an empty Untitled).
 Neither 3 nor 5 has a tab called by a hash, by a name with a number added,
-or an empty Untitled.
+or an empty Untitled. In homes of their own: 6. Red car.ldr given alone, not
+edited, then a plain start: Red car is back, nothing unsaved. 7. A Studio
+.io given and changed (the window's first tab, its work in the autosave),
+then Red car.ldr given: the .io's work is still a tab beside Red car.
 
 What a start brought back is read from the files it keeps (its session's
 tabs.json, autosave and journals), as the next start reads them.
@@ -246,6 +249,28 @@ def main(argv: list[str]) -> int:
     check("no tab is called by a hash, a number added, or an empty Untitled: %s" % wrong_titles(tabs),
           bool(tabs) and not wrong_titles(tabs))
     alone.stop(app, relay)
+
+    print("== 7. a home of its own: a Studio .io given, a brick added, not saved; then Red car.ldr given")
+    studio = Home(out, command, home.port, "home3")
+    bay = studio.home / "Documents" / "Harbour bay.io"
+    shutil.copyfile(ROOT / "tests" / "fixtures" / "studio" / "bay_2025.io", bay)
+    red = studio.model("car.ldr", "Red car.ldr")
+    app, relay = studio.start(bay)
+    said = call(relay, "edit_model", {"add": [{"part": "3001", "color": 4, "x": 2000, "y": 0, "z": 2000}]})
+    print("    edit_model: %s" % said[:120])
+    studio.settle(app)
+    before = tabs_of(studio, studio.session(app))
+    print("    its tabs: %s" % before)
+    edited = max([t["parts"] for t in before if t["file"] == "Harbour bay.io"] or [-2])
+    studio.stop(app, relay)
+    app, relay = studio.start(red)
+    tabs = tabs_of(studio, studio.session(app))
+    print("    its tabs: %s" % tabs)
+    check("the .io's unsaved work is still a tab, called Harbour bay, bound to the .io, %d parts, unsaved"
+          % edited, edited > 0 and any(t["title"] == "Harbour bay" and t["file"] == "Harbour bay.io"
+                                       and t["parts"] == edited and t["dirty"] for t in tabs))
+    check("...with Red car beside it", any(t["title"] == "Red car" and t["parts"] == 61 for t in tabs))
+    studio.stop(app, relay)
     print("\nreopen_check: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
     return 1 if failures else 0
 
