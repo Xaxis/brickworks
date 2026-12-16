@@ -267,6 +267,8 @@ func _case_open() -> void:
 		await _frames(3)
 		if not _check("[%s] inside %s first" % [way, wing], not wing.is_empty() and shell.assemblies.entered == wing):
 			continue
+		var docs: DocumentManager = main.get("_docs")
+		var first: DocView = docs.active()
 		match way:
 			"Main._open":
 				main._open(other)
@@ -282,6 +284,15 @@ func _case_open() -> void:
 		_check("[%s] after it, inside no sub-assembly (entered \"%s\", a part put down goes into \"%s\")" % [way,
 			shell.assemblies.entered, _builder.place_group],
 			shell.assemblies.entered.is_empty() and _builder.place_group.is_empty())
+		# A file given opens beside the model shown when that holds work
+		# (deskreopen): the next way starts from the window's first tab again.
+		if docs.active() != first:
+			docs.show_view(first)
+			for view: DocView in docs.views.duplicate():
+				if view != first:
+					docs.remove(view)
+			main.call("_show_tabs")
+			await _frames(4)
 
 
 ## Full's exploded view, then another model opened by a way the bar is not
