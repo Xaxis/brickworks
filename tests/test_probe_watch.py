@@ -44,6 +44,17 @@ def _alive(pid: int) -> bool:
     return stat.rsplit(")", 1)[1].split()[0] != "Z"
 
 
+def _gone(pid: int, seconds: float = 15.0) -> bool:
+    """Whether [pid] is gone within [seconds]: a signalled process dies a moment after its
+    sender returns, and later on a loaded box (rel-m488's merge suite at load ~70, 12-16)."""
+    end = time.monotonic() + seconds
+    while _alive(pid):
+        if time.monotonic() > end:
+            return False
+        time.sleep(0.1)
+    return True
+
+
 # Python on Windows, as far as an import can tell: what it lacks of a POSIX
 # system's, made so here before tools/release.py is imported. Its signal
 # module has these signals and no other; ctypes.CDLL(None) raises as
@@ -244,7 +255,7 @@ def test_the_whole_group_goes_and_a_run_deaf_to_term_is_killed(tmp_path):
     assert out.returncode == 1
     assert 1 + 10 <= took < 1 + 10 + 5, took
     for pid in map(int, pids.read_text().split()):
-        assert not _alive(pid), pid
+        assert _gone(pid), pid
 
 
 ## A stand-in server as Godot's OS.create_process starts one: in a session of its own (setsid),
@@ -262,7 +273,7 @@ def test_a_server_the_probe_left_running_is_ended_when_it_quits(tmp_path):
     assert out.returncode == 0, text
     assert took < 1 + 5 + 10 + 5, took  # its drain and the TERM, never the hour of SILENCE
     server = int(pids.read_text())
-    assert not _alive(server), server
+    assert _gone(server), server
     left = [line for line in text.splitlines() if " left 1 process running when it ended " in line]
     assert len(left) == 1 and "os.setsid()" in left[0] and left[0].endswith(": ended it"), text
     assert ENDED not in text
@@ -274,7 +285,7 @@ def test_a_server_left_by_a_run_the_watchdog_ends_goes_too_and_the_verdict_stays
     out, _ = _watch(_SERVER.format(pids=pids) + "echo 'SCRIPT ERROR: x'; exec sleep 300", "--grace", "2")
     text = out.stdout.decode()
     assert out.returncode == 1, text
-    assert not _alive(int(pids.read_text()))
+    assert _gone(int(pids.read_text()))
     assert text.rstrip("\n").splitlines()[-1].endswith(ENDED + ": failed"), text
     assert " left 1 process running when it ended " in text
 
@@ -306,11 +317,7 @@ def test_a_term_sent_to_the_watchdog_reaches_the_probe_and_ends_both(tmp_path):
     # The group's TERM lands as the watchdog ends; under load the sleep can
     # still be dying a moment after (failed once in 9 runs at load 20).
     child = int(pids.read_text())
-    for _ in range(50):
-        if not _alive(child):
-            break
-        time.sleep(0.1)
-    assert not _alive(child)
+    assert _gone(child), child
 
 
 def test_a_watchdog_killed_outright_takes_godot_with_it(tmp_path):
@@ -324,11 +331,7 @@ def test_a_watchdog_killed_outright_takes_godot_with_it(tmp_path):
     child = int(pids.read_text())
     proc.kill()
     proc.wait(5)
-    for _ in range(50):
-        if not _alive(child):
-            break
-        time.sleep(0.1)
-    assert not _alive(child)
+    assert _gone(child), child
 
 
 def test_a_command_not_found_says_so_as_a_shell_would():
