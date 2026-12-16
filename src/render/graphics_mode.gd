@@ -67,6 +67,30 @@ static func choose(choice: String) -> void:
 	file.save(WHERE)
 
 
+## The worker pool's size on Windows, in project.godot (one thread) and in
+## graphics.cfg (every core, once written here).
+const POOL_KEY := "worker_pool/max_threads.windows"
+
+
+## This home's shaders are compiled and kept (Main, a start's frames drawn
+## after its model): Windows' next start may compile on every core again.
+## A first start compiles on one (project.godot, [threading]): with more,
+## glslang's float reading raced on the process's one C locale and corrupted
+## the heap (winaudio, 12-16). Written beside the person's graphics choice,
+## in the file Godot reads as it starts; choosing again rewrites the file
+## without it, and the next start writes it back. Nowhere but Windows.
+static func note_shaders_compiled() -> void:
+	if not OS.has_feature("windows") or not ShellPrefs.keeps():
+		return
+	var file := ConfigFile.new()
+	file.load(WHERE)
+	if file.has_section_key("threading", POOL_KEY):
+		return
+	file.set_value("", "config_version", 5)
+	file.set_value("threading", POOL_KEY, -1)
+	file.save(WHERE)
+
+
 ## What the launcher found, when it chose the simpler mode for this Mac:
 ## "Apple Paravirtual device, 1024 MB". Elsewhere, "".
 static func why() -> String:

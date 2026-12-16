@@ -3489,6 +3489,7 @@ def dump_stack(data: bytes, most: int = 24) -> str:
         kind, size, rva = struct.unpack_from("<III", data, u32(12) + 12 * n)
         streams.setdefault(kind, (size, rva))
     modules: list[tuple[int, int, str]] = []
+    stamps: dict[int, int] = {}
     if 4 in streams:  # ModuleListStream: MINIDUMP_MODULE, 108 bytes each
         at = streams[4][1]
         for n in range(u32(at)):
@@ -3496,6 +3497,7 @@ def dump_stack(data: bytes, most: int = 24) -> str:
             name_at = u32(entry + 20)
             name = data[name_at + 4:name_at + 4 + u32(name_at)].decode("utf-16-le", "replace")
             modules.append((u64(entry), u32(entry + 8), re.split(r"[\\/]", name)[-1]))
+            stamps[u64(entry)] = u32(entry + 16)
     modules.sort()
 
     def where(address: int) -> str:
@@ -3532,7 +3534,73 @@ def dump_stack(data: bytes, most: int = 24) -> str:
             found.append(named)
             if len(found) >= most:
                 break
-    return said + "; on its stack: " + (", ".join(found) if found else "no module's code")
+    said += "; on its stack: " + (", ".join(found) if found else "no module's code")
+    # Heap corruption's own record (ntdll's HEAP_FAILURE_INFORMATION, which
+    # the exception's first parameter points at, and a minidump holds): the
+    # kind of failure and the stack of the call that met it, captured as it
+    # was met, not a scan. 0.20.2's: a free of a block already free, met in
+    # setlocale under glslang's float parsing on a shader-compiling worker
+    # (winaudio, 12-16).
+    record = u64(streams[6][1] + 40) if code == 0xC0000374 and u32(streams[6][1] + 32) else 0
+    memory = dump_memory(data, streams, record, 0x200) if record else b""
+    if len(memory) >= 0x20:
+        kind = struct.unpack_from("<I", memory, 8)[0]
+        frames = []
+        for offset in range(0x20, len(memory) - 7, 8):
+            value = struct.unpack_from("<Q", memory, offset)[0]
+            named = where(value) if low <= value < high else ""
+            if named:
+                base = next(base for base, size, _ in modules if base <= value < base + size)
+                frames.append(named + template_code_name(stamps.get(base), value - base))
+        said +="; the heap's record: %s at 0x%x, met in: %s" % (
+            HEAP_FAILURES.get(kind, "failure %d" % kind), struct.unpack_from("<Q", memory, 0x18)[0],
+            ", ".join(frames) if frames else "no module's code")
+    return said
+
+
+# The kinds of heap failure ntdll records (HEAP_FAILURE_TYPE), as WinDbg's
+# !heap says them.
+HEAP_FAILURES = {3: "a corrupt block header", 4: "corrupt block headers", 6: "a write past a block's end",
+                 7: "a write before a block's start", 8: "a free of a block not in use (a double free)",
+                 10: "a write to a block after its free", 16: "a double free (LFH)"}
+
+# Code in the official Godot 4.7.2 Windows release template (x86_64), by its
+# time stamp, which Brickworks.exe keeps (the export changes its resources,
+# not its code): each function's range (.pdata) and what it is, read from its
+# calls and the strings it uses. A dump's stack names them, where the
+# template has no symbols (winaudio, 12-16).
+TEMPLATE_CODE = {0x6A826696: (
+    (0x4F08A40, 0x4F08AF6, "libstdc++ __convert_to_v: setlocale(LC_ALL, \"C\"), strtod, setlocale back"),
+    (0x4E93850, 0x4E938AD, "libstdc++ __set_C_locale: setlocale(LC_ALL, NULL), setlocale(LC_ALL, \"C\")"),
+    (0x4E57BA0, 0x4E57DBA, "libstdc++ num_get<char>::do_get(double)"),
+    (0x4E7EF10, 0x4E7F072, "libstdc++ istream::operator>>(double)"),
+    (0x733840, 0x7348AB, "glslang TPpContext::lFloatConst"),
+    (0x24E8690, 0x24E87BF, "RenderingDevice::shader_compile_spirv_from_source"),
+    (0x268D460, 0x268DCBC, "ShaderRD compile_stages"),
+    (0x2690470, 0x2690976, "ShaderRD::_compile_variant"),
+    (0x2FF9C60, 0x2FF9F00, "WorkerThreadPool::_thread_function"),
+)}
+
+
+def template_code_name(stamp: int | None, offset: int) -> str:
+    """" (what it is)" for an offset into the template's code TEMPLATE_CODE
+    knows, else ""."""
+    return next((" (%s)" % name for begin, end, name in TEMPLATE_CODE.get(stamp or 0, ())
+                 if begin <= offset < end), "")
+
+
+def dump_memory(data: bytes, streams: dict[int, tuple[int, int]], address: int, length: int) -> bytes:
+    """Up to [length] bytes at [address] from a minidump's memory list
+    (MemoryListStream: MINIDUMP_MEMORY_DESCRIPTOR, 16 bytes each), b"" where
+    it holds none."""
+    if 5 not in streams:
+        return b""
+    at = streams[5][1]
+    for n in range(struct.unpack_from("<I", data, at)[0]):
+        start, size, rva = struct.unpack_from("<QII", data, at + 4 + 16 * n)
+        if start <= address < start + size:
+            return data[rva + address - start:rva + min(size, address - start + length)]
+    return b""
 
 
 def windows_missed(data: Path, model: Path, began: float) -> list[tuple[str, bool | None, str]]:
@@ -3558,6 +3626,126 @@ def windows_missed(data: Path, model: Path, began: float) -> list[tuple[str, boo
         "%d parts in %.0f s" % (opened, time.time() - started) if opened >= 0
         else "nothing in %.0f s (exit %d)" % (time.time() - started, code)))
     return [(late, None, ""), (console, opened > 0, output)]
+
+
+# First starts in fresh homes, each of [FIRST_STARTS], on the installed app,
+# as shipped and with what might cause a crash turned back (winaudio, 12-16).
+# 0.20.0-0.20.2's first start on a runner died of heap corruption. Its dump's
+# own record put the bad free in setlocale, under glslang reading a float, on
+# a worker compiling the engine's shaders: the template's libstdc++ (MinGW,
+# msvcrt) wraps every strtod in a process-wide setlocale(LC_ALL, "C") and
+# back, which two threads compiling at once race on. So the app compiles on
+# one thread until this home's shaders are compiled (project.godot,
+# [threading]), and the variants turn that back, as 0.20.2 started, alone and
+# with the two other suspects off: the system's sound (WASAPI, on for the
+# desktop since 12-06) and speech (SAPI, started at the window).
+FIRST_STARTS = 4
+# Long enough for a first start on a runner with no graphics card: 0.20.1's
+# opened within 180 s on every core.
+FIRST_START_SECONDS = 420
+# After it opens, its warm-ups compile more: a start that dies then died.
+FIRST_START_AFTER_OPEN = 20
+AS_0_20_2 = {"threading/worker_pool/max_threads.windows": "-1"}
+SPEECH_OFF = {"audio/general/text_to_speech": "false"}
+START_VARIANTS: tuple[tuple[str, tuple[str, ...], dict[str, str]], ...] = (
+    ("as shipped", (), {}),
+    ("compiling on every core, as 0.20.2", (), AS_0_20_2),
+    ("...and --audio-driver Dummy", ("--audio-driver", "Dummy"), AS_0_20_2),
+    ("...and speech off", (), {**AS_0_20_2, **SPEECH_OFF}),
+    ("...and both off", ("--audio-driver", "Dummy"), {**AS_0_20_2, **SPEECH_OFF}),
+)
+
+
+def override_cfg(settings: dict[str, str]) -> str:
+    """[settings] as the override.cfg Godot reads beside the program as it
+    starts, each under the section its name begins with, as project.godot
+    lays them. Godot 4.7.2 reads it once it has found the program's .pck
+    beside it, after the project's own settings
+    (core/config/project_settings.cpp, ProjectSettings::_setup:
+    exec_path.get_base_dir().path_join("override.cfg"); every official
+    template has OVERRIDE_ENABLED, SConstruct's disable_overrides being
+    off). A name with a feature tag (.windows) replaces the project's own of
+    that name; a bare one would not win over it."""
+    sections: dict[str, list[str]] = {}
+    for name, value in settings.items():
+        section, key = name.split("/", 1)
+        sections.setdefault(section, []).append("%s=%s" % (key, value))
+    return "".join("[%s]\n\n%s\n\n" % (section, "\n".join(lines)) for section, lines in sections.items())
+
+
+def first_start(command: list[str], env: dict[str, str], model: Path,
+                seconds: int = FIRST_START_SECONDS) -> tuple[str, bool]:
+    """One start: what it came to, and whether it died. Opened (and alive
+    [FIRST_START_AFTER_OPEN] s on), or its exit code as Windows says a crash
+    (0xc0000374), or no word in [seconds]."""
+    began = time.time()
+    with tempfile.TemporaryFile("w+", errors="replace") as log:
+        app = subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT,
+                               start_new_session=os.name != "nt")
+        opened_at = 0.0
+        try:
+            while app.poll() is None and time.time() - began < seconds:
+                if not opened_at:
+                    log.seek(0)
+                    if opened_line(log.read(), model) >= 0:
+                        opened_at = time.time()
+                elif time.time() - opened_at >= FIRST_START_AFTER_OPEN:
+                    break
+                time.sleep(1)
+            code = app.poll()
+        finally:
+            if app.poll() is None:
+                stop(app)
+    took = (opened_at or time.time()) - began
+    if code is not None and code != 0:
+        return ("0x%08x at %.0f s" % (code, took) if code >= 0x80000000 else "exit %d at %.0f s" % (code, took)), True
+    if opened_at:
+        return "opened in %.0f s" % took, False
+    return ("quit at %.0f s" % took if code == 0 else "no word in %.0f s" % took), False
+
+
+def first_starts_windows(model: Path, starts: int = FIRST_STARTS) -> list[tuple[str, bool | None, str]]:
+    """[START_VARIANTS], each [starts] first starts in a fresh home of the
+    installed app given [model] from the console (Brickworks.console.exe, as
+    windows_missed starts it), with its override.cfg beside the program
+    while it runs: the table, and the verdict on the app as shipped."""
+    console = WINDOWS_INSTALLED / "Brickworks.console.exe"
+    override = WINDOWS_INSTALLED / "override.cfg"
+    rows: list[tuple[str, list[tuple[str, bool]]]] = []
+    for name, arguments, settings in START_VARIANTS:
+        if settings:
+            override.write_text(override_cfg(settings))
+        try:
+            ends = []
+            for _ in range(starts):
+                fresh = Path(tempfile.mkdtemp(prefix="brickworks-first-"))
+                try:
+                    ends.append(first_start([str(console), *arguments, str(model)], clean_env(fresh), model))
+                finally:
+                    shutil.rmtree(fresh, ignore_errors=True)
+        finally:
+            override.unlink(missing_ok=True)
+        rows.append((name, ends))
+    return start_table(rows)
+
+
+def start_table(rows: list[tuple[str, list[tuple[str, bool]]]]) -> list[tuple[str, bool | None, str]]:
+    """The first starts' table, a line each (said, neither passed nor
+    failed): the variant, how many of its starts crashed, and how each
+    ended. Then the verdict on the first row, the app as shipped: every
+    start opened the model, none crashed."""
+    starts = max((len(ends) for _, ends in rows), default=0)
+    said: list[tuple[str, bool | None, str]] = [
+        ("first starts in fresh homes, %d of each: crashed, and how each ended" % starts, None, "")]
+    for name, ends in rows:
+        said.append(("   %-36s %d of %d crashed: %s" % (name, sum(died for _, died in ends), len(ends),
+                                                        ", ".join(end for end, _ in ends)), None, ""))
+    name, ends = rows[0]
+    missed = [end for end, _ in ends if not end.startswith("opened")]
+    said.append(("...%s, every first start opened the model: %d of %d did" % (name, len(ends) - len(missed),
+                                                                              len(ends)),
+                 bool(ends) and not missed, "\n".join(missed)))
+    return said
 
 
 def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, bool | None, str]]:
@@ -3617,6 +3805,18 @@ def double_click_windows(package: Path, models: list[Path]) -> list[tuple[str, b
         windows = held_windows(data)
         said.append(("...in one window, the second handed to it: %d open" % len(windows), len(windows) == 1, ""))
         said += handed_checks(data / "logs", models[-1])
+        # The first start compiled on one thread; its model drawn, it lets
+        # the next compile on every core (GraphicsMode.note_shaders_compiled).
+        chosen = (data / "graphics.cfg").read_text(errors="replace") if (data / "graphics.cfg").exists() else ""
+        warm = re.search(r"^worker_pool/max_threads\.windows=-1$", chosen, re.M) is not None
+        said.append(("...and the next start compiles on every core: graphics.cfg %s"
+                     % ("says so" if warm else "lacks it" if chosen else "not written"), warm, chosen))
+        # Each first start the only app running, and its crash's dump kept.
+        end_windows(data)
+        table = first_starts_windows(models[0])
+        said += table
+        if any(re.search(r" [1-9]\d* of \d+ crashed", what) for what, _, _ in table):
+            said += windows_dumps(dumps, why_no_dumps)
     finally:
         end_windows(data)
         time.sleep(2)
@@ -3838,6 +4038,12 @@ def judge_best(picture: bytes | None, said: str, took: str,
     ]
 
 
+def check_line(what: str, ok: bool | None) -> str:
+    """A smoke's check as it prints it. ok is None for a check this machine
+    cannot make, or a line of a table: said, and neither passed nor failed."""
+    return "  %s  %s" % ("ok  " if ok else "--  " if ok is None else "FAIL", what)
+
+
 def smoke(package: Path, window: bool, expect: str, best: Path = BEST_REFERENCE) -> int:
     """Unpack a package and run it in a clean home. Exit 0 only if every check held."""
     if package.name.endswith("-setup.exe") and os.name != "nt":
@@ -3850,11 +4056,9 @@ def smoke(package: Path, window: bool, expect: str, best: Path = BEST_REFERENCE)
                      % (package.name, package.parent))
     failures = 0
 
-    # ok is None for a check this machine cannot make: said, and why, and
-    # neither passed nor failed.
     def check(what: str, ok: bool | None, detail: str = "") -> None:
         nonlocal failures
-        say("  %s  %s" % ("ok  " if ok else "--  " if ok is None else "FAIL", what))
+        say(check_line(what, ok))
         if ok is False:
             failures += 1
             for line in detail.strip().splitlines()[-12:]:
