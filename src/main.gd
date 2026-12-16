@@ -9604,17 +9604,22 @@ func restore_tabs() -> void:
 		var bound: FileBinding = FileBinding.of_said(said.get("disk"))
 		var title: String = str(said.get("title", ""))
 		# The tab's own model came back as this tab said it: by its title, or,
-		# a file of the person's, as that file's own first line calls it (the
-		# work kept is the file's text, which names it so: "Car" for Red
-		# car.ldr), never the untouched sample or an empty plate.
-		var came_back: bool = _store.title == title or (bound != null
-			and not DocumentManager.untouched(home.doc) and FileAccess.file_exists(bound.path)
-			and _store.title == ModelStore.title_in(FileAccess.get_file_as_string(bound.path),
-				bound.path.get_file()))
+		# a file of the person's, from the tab's own autosave (work there, not a
+		# saved model of the app's the start opened in its place) under the
+		# name the file's text gives it: its first line's ("Car" for Red
+		# car.ldr), or none (a Studio .io's "Untitled Model").
+		var held: bool = not DocumentManager.untouched(home.doc)
+		var came_back: bool = _store.title == title or (bound != null and held
+			and not _store.has_own_file() and (_store.title == ModelStore.UNTITLED
+				or (FileAccess.file_exists(bound.path) and _store.title == ModelStore.title_in(
+					FileAccess.get_file_as_string(bound.path), bound.path.get_file()))))
 		# A file of the person's whose work did not come back (opened and never
-		# changed, so never kept): a tab of its own read from the file
-		# (_load_journal), below. It came back an empty Untitled (desktopwalk2 L2).
-		if bool(said.get("home", false)) and (came_back or bound == null or order.has(home)):
+		# changed, so never kept) while the tab holds nobody's work: a tab of
+		# its own read from the file (_load_journal), below. It came back an
+		# empty Untitled (desktopwalk2 L2). Never in place of work that came
+		# back: the tab is the window's first, and dropped from the list its
+		# work went off the strip, for the next open to take.
+		if bool(said.get("home", false)) and (came_back or bound == null or held or order.has(home)):
 			if not order.has(home):
 				home.camera = _as_dict(said.get("camera"))
 				# Shown now: its file is the bar's (ModelBar.disk), and the
@@ -9624,6 +9629,7 @@ func restore_tabs() -> void:
 					_bar.disk = bound
 					if not title.is_empty() and _store.title != title:
 						_store.title = title
+						_store.heading_kept = true
 						_bar._name.text = title
 						_bar.model_named.emit(title)
 				order.append(home)
@@ -9715,6 +9721,12 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		var read: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(view.disk.path),
 			view.disk.path.get_file(), doc.store.library)
 		text = str(read["text"]) if str(read["error"]).is_empty() else ""
+		# Known as the bytes just read: the work is the file as it is now, never
+		# "changed elsewhere" against what the last start knew of it.
+		if not text.is_empty():
+			view.disk = FileBinding.read(view.disk.path)
+			if view == _docs.active() and _bar != null:
+				_bar.disk = view.disk
 	var placed: int = 0
 	if not text.is_empty():
 		# For this tab's document, whoever asked: Reopen closed tab's key runs
@@ -9729,7 +9741,9 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 	# journal's id: an .io came back as "26 Fb 1c 9d 5a…" (desktopwalk2 L2).
 	var title: String = str(entry.get("title", ""))
 	if view.disk != null and not text.is_empty() and not title.is_empty() and title != ModelStore.UNTITLED:
-		doc.store.title = title
+		if doc.store.title != title:
+			doc.store.title = title
+			doc.store.heading_kept = true
 	doc.restoring = false
 	doc.store.listen()
 	# Read from another file than its own (a closed tab reopened into a new
