@@ -1,10 +1,53 @@
 {
  "$comment": "Written by tools/release.py publish; read by download.js. Every url is pinned to its release, so what the page says is exactly what it links to. The page offers only the systems in offered: the latest release's own.",
- "latest": "0.20.1",
+ "latest": "0.20.2",
  "offered": [
   "linux"
  ],
  "releases": [
+  {
+   "version": "0.20.2",
+   "tag": "v0.20.2",
+   "date": "2026-12-16",
+   "page": "https://github.com/Xaxis/brickworks-releases/releases/tag/v0.20.2",
+   "notes": "https://github.com/Xaxis/brickworks-releases/releases/tag/v0.20.2",
+   "summary": "A model you open while Brickworks is already up now lands in the open window straight away, even while it is busy drawing: on a computer without a graphics card, 0.20.1 could take ten seconds or more and show a second window for a moment. And if Brickworks ever stops while it is starting, its log now says how far it got, so a fault can be found and fixed.",
+   "in_feed": false,
+   "files": [
+    {
+     "os": "linux",
+     "arch": "x86_64",
+     "kind": "deb",
+     "name": "Brickworks-0.20.2-linux-amd64.deb",
+     "size": 472907976,
+     "sha256": "65f41614e89325bf17a3efd6de7842138244c32d022d91ac354c116cb431d20d",
+     "url": "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.2/Brickworks-0.20.2-linux-amd64.deb",
+     "unpacked": 1571378176,
+     "glibc": "2.28"
+    },
+    {
+     "os": "linux",
+     "arch": "x86_64",
+     "kind": "AppImage",
+     "name": "Brickworks-0.20.2-linux-x86_64.AppImage",
+     "size": 623393272,
+     "sha256": "d7dca5564807267e3893e720d6d7e248230acc2ca755647a91a9562a7c43502f",
+     "url": "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.2/Brickworks-0.20.2-linux-x86_64.AppImage",
+     "unpacked": null
+    },
+    {
+     "os": "linux",
+     "arch": "x86_64",
+     "kind": "tar.xz",
+     "name": "Brickworks-0.20.2-linux-x86_64.tar.xz",
+     "size": 472903820,
+     "sha256": "7f97e040958b67280e77d93d7f8b0ba5cee63ca4bbbd2ccdbdc23148bf370b52",
+     "url": "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.2/Brickworks-0.20.2-linux-x86_64.tar.xz",
+     "unpacked": 1571377697,
+     "glibc": "2.28"
+    }
+   ]
+  },
   {
    "version": "0.20.1",
    "tag": "v0.20.1",
