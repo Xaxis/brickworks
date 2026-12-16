@@ -9630,6 +9630,10 @@ func restore_tabs() -> void:
 					if not title.is_empty() and _store.title != title:
 						_store.title = title
 						_store.heading_kept = true
+					# Its autosave that file byte for byte: as opened from it
+					# again, no dot (ModelStore.opened_again_from).
+					if _store.opened_again_from(bound.path, ModelStore.read_kept(_store.own_autosave()).model):
+						_bar.show_unsaved()
 						_bar._name.text = title
 						_bar.model_named.emit(title)
 				order.append(home)
@@ -9714,12 +9718,14 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 	doc.restoring = true
 	var kept: ModelStore.Kept = ModelStore.read_kept(str(entry.get("journal", "")))
 	var text: String = LdrModel.text_of(kept.model) if kept.found else ""
+	# The bytes the work is read from, held to the person's file below.
+	var restored: PackedByteArray = kept.model if kept.found else PackedByteArray()
 	# A file of the person's opened and never changed has no work kept: the
 	# file itself, as it opened (desktopwalk2 L2: it came back an empty
 	# Untitled).
 	if text.is_empty() and view.disk != null and FileAccess.file_exists(view.disk.path):
-		var read: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(view.disk.path),
-			view.disk.path.get_file(), doc.store.library)
+		restored = FileAccess.get_file_as_bytes(view.disk.path)
+		var read: Dictionary = ModelFilePicker.read(restored, view.disk.path.get_file(), doc.store.library)
 		text = str(read["text"]) if str(read["error"]).is_empty() else ""
 		# Known as the bytes just read: the work is the file as it is now, never
 		# "changed elsewhere" against what the last start knew of it.
@@ -9768,6 +9774,14 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 			_camera.put_state(view.camera)
 	if text.is_empty() and _bar != null:
 		_bar.say("Could not bring back “%s”: its work was not kept" % str(entry.get("title", ModelStore.UNTITLED)))
+	# Brought back as the person's file it is bound to holds it, byte for byte:
+	# that file as it opened, again, with no dot; unsaved changes keep theirs
+	# (ModelStore.opened_again_from). Once its floor is down, which is the
+	# open's own.
+	if view.disk != null and placed > 0 and doc.store.opened_again_from(view.disk.path, restored):
+		view.dirty = false
+		if view == _docs.active() and _bar != null:
+			_bar.show_unsaved()
 	_show_tabs()
 	return placed
 
