@@ -62,7 +62,11 @@ jobs:
   smoke:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 75
+    # Windows' smoke makes 20 first starts in fresh homes after its
+    # double-clicks (tools/release.py START_VARIANTS), each up to 7 minutes
+    # on a runner with no graphics card. This repository is public: its
+    # minutes cost nothing.
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:

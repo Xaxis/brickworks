@@ -129,3 +129,22 @@ driver/mix_rate.web=44100
 ; through the system's own voice, which the engine reaches only with this
 ; on. The browser's speech is asked for by the page itself, not this.
 general/text_to_speech=true
+
+[threading]
+
+; Windows compiles its shaders on one thread until this home's are compiled.
+; The engine's Windows template is built with MinGW against msvcrt, where
+; libstdc++ reads a float by wrapping strtod in setlocale(LC_ALL, "C") and
+; back: one locale for the whole process, which two threads race on. glslang
+; reads every float in a shader that way, and a first start compiles every
+; engine shader on every core. 0.20.0-0.20.2's first start on a runner died
+; of it: the heap's own record of 0.20.2's crash is a double free inside
+; setlocale, under glslang's float parsing, on a worker compiling a shader
+; (winaudio, 12-16; tools/release.py dump_stack names it in the next dump).
+; One thread has no one to race. Once a start's model is drawn its shaders
+; are kept (user://shader_cache), and GraphicsMode.note_shaders_compiled puts
+; the pool back on every core from the next start, in graphics.cfg (read
+; after this, application/config/project_settings_override). The release
+; smoke turns it back too (tools/release.py START_VARIANTS) to show the
+; cause is still there.
+worker_pool/max_threads.windows=1
