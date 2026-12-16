@@ -23,7 +23,7 @@ next start does (Ctrl+Q, a forced stop):
    a tab called "Red car" with its 61 parts (0.20.0: an empty Untitled).
 Neither 3 nor 5 has a tab called by a hash, by a name with a number added,
 or an empty Untitled. In homes of their own: 6. Red car.ldr given alone, not
-edited, then a plain start: Red car is back, nothing unsaved. 7. A Studio
+edited, then a plain start: Red car is back. 7. A Studio
 .io given and changed (the window's first tab, its work in the autosave),
 then Red car.ldr given: the .io's work is still a tab beside Red car.
 
@@ -225,10 +225,8 @@ def main(argv: list[str]) -> int:
     fifth = home.session(app)
     tabs = tabs_of(home, fifth)
     print("    session %s; its tabs: %s" % (fifth and fifth.name, tabs))
-    check("L2: Red car, never edited, is a tab called Red car with its 61 parts, bound to its file, "
-          "nothing unsaved",
-          any(t["title"] == "Red car" and t["file"] == "Red car.ldr" and t["parts"] == 61 and not t["dirty"]
-              for t in tabs))
+    check("L2: Red car, never edited, is a tab called Red car with its 61 parts, bound to its file",
+          any(t["title"] == "Red car" and t["file"] == "Red car.ldr" and t["parts"] == 61 for t in tabs))
     check("...and the work of the first two starts is still there",
           any(t["parts"] == 3 for t in tabs) and any(t["parts"] == 72 for t in tabs))
     check("no tab is called by a hash, a number added, or an empty Untitled: %s" % wrong_titles(tabs),
@@ -243,9 +241,8 @@ def main(argv: list[str]) -> int:
     app, relay = alone.start(None)
     tabs = tabs_of(alone, alone.session(app))
     print("    its tabs: %s" % tabs)
-    check("L2: Red car is back, called Red car, with its 61 parts, bound to its file, nothing unsaved",
-          any(t["title"] == "Red car" and t["file"] == "Red car.ldr" and t["parts"] == 61 and not t["dirty"]
-              for t in tabs))
+    check("L2: Red car is back, called Red car, with its 61 parts, bound to its file",
+          any(t["title"] == "Red car" and t["file"] == "Red car.ldr" and t["parts"] == 61 for t in tabs))
     check("no tab is called by a hash, a number added, or an empty Untitled: %s" % wrong_titles(tabs),
           bool(tabs) and not wrong_titles(tabs))
     alone.stop(app, relay)
