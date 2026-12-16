@@ -1851,6 +1851,68 @@ const bootTips = (function () {
 	} catch (e) {}
 })();
 
+// A model a page of the site handed the studio (?handed=<id>, filepages
+// 2026-12-16): a file dropped on /open-io, /open-lxf, /open-ldraw or /linux,
+// which web/open-file.js keeps in this site's own IndexedDB under the id and
+// then opens this address. Read as the page opens, while the engine comes,
+// and written into the engine's files with its own pack before it starts
+// (startEngine), at /handed/<id>/<its name>, where TabSession.handed_file
+// finds it and the studio opens it in a tab of its own (Main._open_given).
+// Taken out of the store and the address once read: a reload brings back
+// the tab it opened in, as the tab's own work, never the file a second time.
+// window.brickworksHanded says how it went, for a check.
+(function () {
+	let id = "";
+	try { id = new URLSearchParams(location.search).get("handed") || ""; } catch (e) {}
+	if (!/^[A-Za-z0-9]{8,40}$/.test(id)) return;
+	const handed = window.brickworksHanded = { id: id, name: "", size: 0, bytes: null, came: 0, written: 0, failed: "" };
+	const forget = function () {
+		try {
+			const query = new URLSearchParams(location.search);
+			query.delete("handed");
+			const rest = query.toString();
+			history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+		} catch (e) {}
+	};
+	window.brickworksHandedComing = new Promise(function (resolve) {
+		const done = function (failed) {
+			if (failed) handed.failed = failed;
+			handed.came = performance.now();
+			forget();
+			resolve();
+		};
+		let opening;
+		try { opening = indexedDB.open("brickworks-handed", 1); } catch (e) { done("no store: " + e); return; }
+		opening.onupgradeneeded = function () { opening.result.createObjectStore("files"); };
+		opening.onerror = function () { done("no store: " + opening.error); };
+		opening.onsuccess = function () {
+			const db = opening.result;
+			// Taken out once its bytes are read, never before: a stored file's
+			// bytes are the store's until then.
+			const drop = function () {
+				try { db.transaction("files", "readwrite").objectStore("files").delete(id); } catch (e) {}
+				db.close();
+			};
+			let asked;
+			try { asked = db.transaction("files", "readonly").objectStore("files").get(id); } catch (e) { db.close(); done("no store: " + e); return; }
+			asked.onsuccess = function () {
+				const kept = asked.result;
+				if (!kept || !(kept.file instanceof Blob)) { drop(); done("not there"); return; }
+				// Its own name as a path can hold it: no folder in it, nothing
+				// the engine's files would read as one.
+				handed.name = String(kept.name || "model.ldr").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/^\.+/, "").slice(-120) || "model.ldr";
+				handed.size = kept.file.size;
+				kept.file.arrayBuffer().then(function (bytes) {
+					handed.bytes = bytes;
+					drop();
+					done("");
+				}, function (e) { drop(); done("unread: " + e); });
+			};
+			asked.onerror = function () { db.close(); done("unread: " + asked.error); };
+		};
+	});
+})();
+
 // Make your own version's wait named (?copy=<id>, uxaudit11 #9): the tip's
 // card says whose copy is coming, under the model's picture, where it showed
 // a tip about F1 and nothing of the house the person had just watched
@@ -3305,8 +3367,20 @@ brickworksEngine.ready.then(function (chosen) {
 			engine.init(GODOT_CONFIG.engine || engine.config.executable),
 			engine.preloadFile(pack, pack),
 		]).then(function () {
-			return Promise.all([dataInTime(pack), wordsInTime()]);
+			return Promise.all([dataInTime(pack), wordsInTime(), handedInTime()]);
 		}).then(function () {
+			// A model a page handed the studio (?handed=, above), where
+			// TabSession.handed_file finds it as the app starts.
+			const handed = window.brickworksHanded;
+			if (handed && handed.bytes) {
+				try {
+					engine.preloadFile(handed.bytes, "/handed/" + handed.id + "/" + handed.name);
+					handed.written = performance.now();
+				} catch (trouble) {
+					handed.failed = String(trouble);
+				}
+				handed.bytes = null;
+			}
 			// The visitor's language written in with the engine's pack, so the
 			// app's first read of its words finds them (WebPacks.words).
 			if (wordsBytes) {
@@ -3338,6 +3412,14 @@ brickworksEngine.ready.then(function (chosen) {
 	function wordsInTime() {
 		if (!words.asked || words.came || words.failed) return Promise.resolve();
 		return Promise.race([wordsComing, new Promise(function (resolve) { setTimeout(resolve, WORDS_WAIT_MS); })]);
+	}
+	// A handed file (?handed=), read from this site's store in milliseconds,
+	// HANDED_WAIT_MS at most: a store held by another tab's upgrade answers
+	// never, and the studio then starts without it.
+	const HANDED_WAIT_MS = 5000;
+	function handedInTime() {
+		if (!window.brickworksHandedComing) return Promise.resolve();
+		return Promise.race([window.brickworksHandedComing, new Promise(function (resolve) { setTimeout(resolve, HANDED_WAIT_MS); })]);
 	}
 	const HAND_OFF_MS = 1000;
 	let handedOff = null;

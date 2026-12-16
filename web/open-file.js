@@ -1,0 +1,155 @@
+// Open your own model file in the studio from a page of the site (filepages,
+// 2026-12-16): /open-io, /open-lxf, /open-ldraw and /linux, the pages for
+// what a person searches with a model already in hand. Their drop zone
+// ([data-open-file]) takes a file dropped on it, or anywhere on the page, or
+// chosen with its button; the file is kept in this site's own IndexedDB
+// under an id ("brickworks-handed", store "files": {name, file, at}) and
+// the page goes on to the studio at /app?handed=<id>, in the page's
+// language. The studio's loader reads it from there as the engine starts
+// and opens it in a tab of its own, as a file double-clicked on the desktop
+// (src/boot/shell.html, TabSession.handed_file, Main._open_given). Nothing
+// is uploaded to open it, and no account is asked for: keeping it
+// afterwards asks to sign in, as the studio's Save always does.
+//
+// Any model file the studio opens is taken on any of the pages, whichever
+// the page is about: Studio's .io, LDD's .lxf (and its .lxfml), LDraw's
+// .ldr and .mpd, and an LDraw model saved as .dat, opened as the .ldr it
+// is. Anything else is refused in words, and so is an empty file.
+//
+// What a check reads (tools/web/open_file_flow.mjs): window.brickworksOpenFile,
+// {state: "choose" | "keeping" | "refused" | "handed", file, id, error}.
+
+import { appAt, say } from "/card.js";
+
+/// The files the studio opens (TabSession.MODEL_FILES), and LDraw's .dat.
+const MODEL = new Set(["io", "lxf", "lxfml", "ldr", "mpd", "dat"]);
+/// The biggest file handed over: far past any model, Studio's pictures in
+/// an .io included (web/share-model.js MOST_STUDIO_FILE).
+const MOST_BYTES = 256 * 1024 * 1024;
+/// How long a file nobody opened stays in the store.
+const KEPT_MS = 60 * 60 * 1000;
+const DB = "brickworks-handed";
+const STORE = "files";
+
+const state = window.brickworksOpenFile = { state: "choose", file: "", id: "", error: "" };
+
+const zone = document.querySelector("[data-open-file]");
+if (zone) start(zone);
+
+function start(zone) {
+  const input = zone.querySelector("[data-open-input]");
+  const pick = zone.querySelector("[data-open-pick]");
+  const said = zone.querySelector("[data-open-said]");
+  const tell = (words, refused) => {
+    said.textContent = words;
+    said.hidden = !words;
+    said.classList.toggle("refused", Boolean(refused));
+  };
+  pick?.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => {
+    if (input.files?.length) take(input.files[0], tell);
+    input.value = "";
+  });
+  // A file dropped anywhere on the page is this one's, never the browser's
+  // to open in place of the page.
+  let over = 0;
+  const lit = (on) => zone.classList.toggle("over", on);
+  const files = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
+  addEventListener("dragenter", (event) => {
+    if (!files(event)) return;
+    event.preventDefault();
+    over += 1;
+    lit(true);
+  });
+  addEventListener("dragover", (event) => {
+    if (!files(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  });
+  addEventListener("dragleave", () => {
+    over = Math.max(0, over - 1);
+    if (!over) lit(false);
+  });
+  addEventListener("drop", (event) => {
+    if (!files(event)) return;
+    event.preventDefault();
+    over = 0;
+    lit(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) take(file, tell);
+  });
+  // Back from the studio (the page kept by the browser): ready for another.
+  addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    Object.assign(state, { state: "choose", file: "", id: "", error: "" });
+    zone.classList.remove("busy");
+    pick?.removeAttribute("disabled");
+    tell("");
+  });
+}
+
+async function take(file, tell) {
+  if (state.state === "keeping" || state.state === "handed") return;
+  const name = String(file.name || "");
+  const ext = (name.match(/\.([^./\\]+)$/) || ["", ""])[1].toLowerCase();
+  state.file = name;
+  state.error = "";
+  if (!MODEL.has(ext)) {
+    state.state = "refused";
+    return tell(say("{file} is not a model file. Choose a BrickLink Studio file (.io), a LEGO® Digital Designer file (.lxf), or an LDraw file (.ldr or .mpd).",
+      { file: name }), true);
+  }
+  if (!file.size) {
+    state.state = "refused";
+    return tell(say("{file} is empty, or could not be read.", { file: name }), true);
+  }
+  if (file.size > MOST_BYTES) {
+    state.state = "refused";
+    return tell(say("{file} is too big to open here. Open the studio and drop it on its window instead.", { file: name }), true);
+  }
+  state.state = "keeping";
+  const zone = document.querySelector("[data-open-file]");
+  zone.classList.add("busy");
+  zone.querySelector("[data-open-pick]")?.setAttribute("disabled", "");
+  tell(say("Opening {file} in the studio…", { file: name }));
+  try {
+    const id = await keep(file, ext === "dat" ? `${name.slice(0, -4)}.ldr` : name);
+    state.id = id;
+    state.state = "handed";
+    location.assign(appAt(`handed=${id}`));
+  } catch (trouble) {
+    state.state = "refused";
+    state.error = String(trouble?.message || trouble);
+    zone.classList.remove("busy");
+    zone.querySelector("[data-open-pick]")?.removeAttribute("disabled");
+    tell(say("This browser could not pass {file} to the studio. Open the studio and drop it on its window instead.", { file: name }), true);
+  }
+}
+
+/// [file] kept under a new id, as [name]; the id. Files older than KEPT_MS
+/// that nobody opened go as it is kept.
+function keep(file, name) {
+  const id = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(36).padStart(2, "0")).join("").slice(0, 20);
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open(DB, 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore(STORE);
+    opening.onerror = () => reject(opening.error);
+    opening.onblocked = () => reject(new Error("blocked"));
+    opening.onsuccess = () => {
+      const db = opening.result;
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      const old = Date.now() - KEPT_MS;
+      store.openCursor().onsuccess = (event) => {
+        const cursor = event.target.result;
+        if (!cursor) return;
+        if (!(Number(cursor.value?.at) > old)) cursor.delete();
+        cursor.continue();
+      };
+      store.put({ name, file, at: Date.now() }, id);
+      tx.oncomplete = () => { db.close(); resolve(id); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+      tx.onabort = () => { db.close(); reject(tx.error || new Error("aborted")); };
+    };
+  });
+}
