@@ -60,6 +60,9 @@ static var _id: String = ""
 ## nobody's window: it holds no session and moves nothing. Main sets this
 ## before anything asks.
 static var driven: bool = false
+## A shared model's viewer (Main, as it sets [member driven]): no folder of
+## its own is made.
+static var viewing: bool = false
 ## The mark in a desktop session's folder while its window starts: made as
 ## the window takes the session ([method _hold]), taken away once its start
 ## is on the screen ([method started], Main._mark_shown). A hold left by a
@@ -289,7 +292,11 @@ static func _claim() -> void:
 		var again: String = _again()
 		_id = again if not again.is_empty() and _hold(again) else _claim_here(not opened_new())
 		takes_legacy = not opened_new()
-	DirAccess.make_dir_recursive_absolute(ROOT + _id)
+	# Not for a shared model's viewer a link opened: it writes nothing there,
+	# and an empty "probe" folder was left in the person's home (desktopwalk2
+	# L3). A probe's and a design run's files go there still.
+	if not viewing:
+		DirAccess.make_dir_recursive_absolute(ROOT + _id)
 	if takes_legacy:
 		_move(LEGACY_AUTOSAVE, autosave())
 		_move(LEGACY_CONNECTOR, path("claude_connector.json"))

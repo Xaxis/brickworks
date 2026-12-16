@@ -9978,6 +9978,7 @@ func _build_ui() -> void:
 	# Nor does any of those hold a tab's session (TabSession): a design
 	# run had taken the one the person's next window would have opened.
 	TabSession.driven = not _store.keeps
+	TabSession.viewing = not _viewing.is_empty() and not OS.get_cmdline_args().has("--script")
 	_store.world = _world
 	_store.library = _library
 	_store.builder = _builder

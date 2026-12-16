@@ -2219,6 +2219,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   over in sh before the engine starts its window, which took 31 s of a
   windowed start's 37 on the box (the app's own hand-off comes after it); the
   window reads `{"arg"}` as its command line (`DeskHandoff.of_argument`).
+  The desktop viewer a link opens closes on Ctrl+Q (`Shell.LOOKING` has
+  quit) and makes no `sessions/probe` folder (`TabSession.viewing`;
+  deskreopen, desktopwalk2 L3). It takes no hand-off yet: a file opened with
+  only a viewer up starts the studio, which takes the person's session.
   **Check:** `tools/probe.sh handoff_probe` (headless, about two minutes:
   file, launcher, none, hung, page, shared); `tests/test_launcher_handoff.py`
   (the sh against a played window); the .deb's smoke `double_click_linux`
