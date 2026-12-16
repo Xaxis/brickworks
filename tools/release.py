@@ -632,7 +632,8 @@ def readme(platform: str, version: str, date: str, signed: dict[str, bool]) -> s
              "https://brickworks.diy/download        checksums and every download", ""]
     if platform == "linux":
         lines += ["To start it:", "",
-                  "  ./brickworks.x86_64", "",
+                  "  ./%s" % TAR_LAUNCHER, "",
+                  "(with Brickworks open, a model or link given to it opens in that window).", "",
                   "To put it in your apps menu, opening .ldr, .mpd and .io files and",
                   "brickworks:// links, from where you unpacked it:", "",
                   "  ./brickworks.x86_64 --headless --install-desktop", "",
@@ -959,6 +960,9 @@ def build_linux(version: str, stamp: dict[str, str], out: Path, epoch: int) -> N
     # Exec=brickworks named a program on no PATH and could not launch
     # (desktopwalk, 12-15).
     desktop_files(folder / "share", "brickworks", version)
+    # The launcher its entry runs, the hand-off first (TAR_LAUNCHER).
+    (folder / TAR_LAUNCHER).write_text(tar_launcher())
+    (folder / TAR_LAUNCHER).chmod(0o755)
     extras(folder, "linux", version, stamp["date"], {})
     tarball = out / (folder_name + ".tar.xz")
     write_tar_xz(folder, tarball, epoch)
@@ -1138,6 +1142,23 @@ def launcher(app: str, said: str) -> str:
     hand-off to a window that is up (HAND_OFF_SH). [said]: a line on what
     it is."""
     return "#!/bin/sh\n# %s\n%sexec %s \"$@\"\n" % (said, HAND_OFF_SH, app)
+
+
+# The .tar.xz's launcher, beside brickworks.x86_64: what its menu entry runs
+# (src/boot/desktop_entry.gd DesktopEntry.LAUNCHER, which --install-desktop
+# names in Exec when it is there). The entry ran the program itself, so a
+# second open from it reached the window up only through the app's own
+# hand-off, a whole engine start: 13.5 s on desktopwalk2's box, 35 s on
+# deskfiles', where the .deb and the AppImage took 0.2 s (desktopwalk2 L3).
+TAR_LAUNCHER = "brickworks"
+
+
+def tar_launcher() -> str:
+    """The .tar.xz's launcher: the hand-off, then the program beside it,
+    found by the launcher's own real path wherever the folder was unpacked
+    or moved, and through a link to it (~/bin/brickworks)."""
+    return launcher('"$(dirname "$(readlink -f "$0")")/brickworks.x86_64"',
+                    "Brickworks, from the folder its .tar.xz was unpacked into.")
 
 
 def thumbnail_runner() -> str:
@@ -1916,16 +1937,20 @@ def inspect_tar(path: Path) -> dict[str, Any]:
     members = []
     binary = None
     data = b""
+    runner: tuple[tarfile.TarInfo, str] | None = None
     beside: dict[str, bytes] = {}
     with tarfile.open(path) as archive:
         for member in archive:
             members.append(member)
             leaf = member.name.split("/", 1)[-1]
-            if member.name.endswith("/brickworks.x86_64") or leaf in LICENCE_FILES:
+            if member.name.endswith("/brickworks.x86_64") or leaf in LICENCE_FILES \
+                    or leaf == TAR_LAUNCHER:
                 handle = archive.extractfile(member)
                 read = handle.read() if handle else b""
                 if leaf in LICENCE_FILES:
                     beside[leaf] = read
+                elif leaf == TAR_LAUNCHER:
+                    runner = member, read.decode(errors="replace")
                 else:
                     binary, data = member, read
     if binary is None:
@@ -1935,6 +1960,9 @@ def inspect_tar(path: Path) -> dict[str, Any]:
     return {"folder": sorted(tops), "contents": names,
             "executable": bool(binary.mode & 0o111), "glibc": glibc_needed(data),
             "unpacked": sum(member.size for member in members),
+            # Its menu entry's command hands a second open over (TAR_LAUNCHER).
+            "hands_off": runner is not None and bool(runner[0].mode & 0o111)
+            and "hand_off \"$@\" && exit 0" in runner[1] and "/brickworks.x86_64\" \"$@\"" in runner[1],
             "licences": licences(beside.get)}
 
 
@@ -2506,6 +2534,9 @@ def inspect(out: Path) -> list[dict[str, Any]]:
             say_licences(path.name, facts["licences"])
             if not facts["executable"]:
                 raise Failed("%s: the binary lost its executable bit" % path.name)
+            if not facts["hands_off"]:
+                raise Failed("%s: no %s beside the program that hands a second open over "
+                             "(TAR_LAUNCHER)" % (path.name, TAR_LAUNCHER))
         elif path.name.endswith(".AppImage"):
             facts = inspect_appimage(path)
             say("  %s  %s; ELF %s, executable %s" % (path.name, human(entry["size"]),
@@ -2951,6 +2982,10 @@ def menu_linux(base: list[str], env: dict[str, str], root: Path,
     text = entry.read_text() if entry.exists() else ""
     exec_line = next((line for line in text.splitlines() if line.startswith("Exec=")), "")
     program = os.path.realpath(base[0])
+    # The .tar.xz's entry runs its launcher beside the program, which hands a
+    # second open over (TAR_LAUNCHER); the AppImage's, the image (its AppRun).
+    if program.endswith("/brickworks.x86_64"):
+        program = str(Path(program).with_name(TAR_LAUNCHER))
     said.append(("--install-desktop adds it to the menu, starting %s: %s" % (
         program.rsplit("/", 1)[-1], exec_line or "no entry"),
         code == 0 and exec_line == 'Exec="%s" %%u' % program, output))
@@ -2967,20 +3002,51 @@ def menu_linux(base: list[str], env: dict[str, str], root: Path,
                                      capture_output=True, text=True).stdout.strip()
             said.append(("...%s opens in %s" % (kind, handler or "nothing"), handler == APP_ID + ".desktop", ""))
     if shutil.which("gio") and entry.exists():
-        # Launched from the entry as a desktop does, a model given.
+        # Launched from the entry as a desktop does, a model given; then, the
+        # window up, a second model from the entry, handed to that window in
+        # seconds as the .deb's and the AppImage's are (desktopwalk2 L3: the
+        # .tar.xz's entry ran the program, a whole engine start each time).
         data = Path(env["HOME"]) / ".local" / "share" / "godot" / "app_userdata" / "Brickworks"
+        second = model.with_name("from the menu again" + model.suffix)
+        shutil.copy2(model, second)
+        took = root / "from_menu_seconds.txt"
+        windows = root / "from_menu_windows.txt"
         script = root / "from_menu.sh"
-        script.write_text('set -u\ngio launch "$1" "$2" || exit 3\nname=$(basename "$2")\n'
+        script.write_text('set -u\nlogs="%s/logs"\n: > "%s"\n'
+                          'gio launch "$1" "$2" || exit 3\nname=$(basename "$2")\n'
                           'for _ in $(seq 1 300); do\n'
-                          '  grep -qsF "$name: " "%s"/logs/*.log && break\n  sleep 1\ndone\n'
+                          '  grep -qsF "$name: " "$logs"/*.log && break\n  sleep 1\ndone\n'
+                          'if [ -n "${3:-}" ]; then\n'
+                          '  sleep 2\n  began=$(date +%%s.%%N)\n'
+                          '  gio launch "$1" "$3" || exit 4\n  name=$(basename "$3")\n'
+                          '  for _ in $(seq 1 3000); do\n'
+                          '    grep -qsF "$name: " "$logs"/*.log && break\n    sleep 0.1\n  done\n'
+                          '  echo "$(date +%%s.%%N) $began" | awk \'{print $1 - $2}\' > "%s"\nfi\n'
+                          'n=0\nfor held in "%s"/sessions/*/held/pid; do\n'
+                          '  ps -p "$(cat "$held" 2>/dev/null)" -o comm= 2>/dev/null | grep -qi brickworks'
+                          ' && n=$((n + 1))\ndone\necho "$n" > "%s"\n'
                           'for held in "%s"/sessions/*/held/pid; do\n'
-                          '  kill "$(cat "$held" 2>/dev/null)" 2>/dev/null\ndone\nsleep 2\n' % (data, data))
+                          '  kill "$(cat "$held" 2>/dev/null)" 2>/dev/null\ndone\nsleep 2\n'
+                          % (data, took, took, data, windows, data))
         desk = dict(env)
-        _, output = run_app(windowed(["bash", str(script), str(entry), str(model)], desk), desk, 600)
+        # The second only from the .tar.xz's: the AppImage's runs its AppRun,
+        # the same launcher, whose hand-off desktopwalk2 timed (0.15 s), and a
+        # check's AppImage without FUSE unpacks itself at every start.
+        tar = program.endswith("/" + TAR_LAUNCHER)
+        _, output = run_app(windowed(["bash", str(script), str(entry), str(model)]
+                                     + ([str(second)] if tar else []), desk), desk, 900)
         logs = "".join(log.read_text(errors="replace") for log in (data / "logs").glob("*.log"))
         parts = opened_line(logs, model)
         said.append(("...and started from it, opens %s: %d parts" % (model.name, parts), parts > 0,
                      output + logs[-1500:]))
+        if tar:
+            again = opened_line(logs, second)
+            told = took.read_text().split() if took.exists() else []
+            seconds = float(told[0]) if told else -1.0
+            up = windows.read_text().strip() if windows.exists() else "0"
+            said.append(("...and a second model from it goes to that window: %d parts, in %.1f s "
+                         "(at most %d), %s window up" % (again, seconds, HANDED_IN_S, up),
+                         again > 0 and 0 <= seconds <= HANDED_IN_S and up == "1", output + logs[-1500:]))
         end_windows(data)
     code, output = run_app(base + ["--headless", "--remove-desktop"], env, 180)
     said.append(("--remove-desktop takes it out of the menu again", code == 0 and not entry.exists()

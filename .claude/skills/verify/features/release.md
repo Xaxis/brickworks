@@ -650,15 +650,20 @@ that offers each system its own build. The cycle and its cadence are
   icons and the MIME types (`release.desktop_files`, the .tar.xz beside the
   program, the AppImage inside), and `--install-desktop` (run by
   `BrickworksLoop` with no studio; `--headless` keeps the window away) copies
-  them into ~/.local/share with `Exec="<the AppImage or the program>" %u`,
+  them into ~/.local/share with `Exec="<the AppImage, or the .tar.xz's
+  launcher beside the program>" %u` (`DesktopEntry.command`: the .tar.xz
+  carries `brickworks`, release.py `tar_launcher`, HAND_OFF_SH then the
+  program, so a second open from its entry is handed over; `inspect_tar`
+  fails a .tar.xz without it, tests/test_launcher_handoff.py plays it),
   then runs update-mime-database and update-desktop-database;
   `--remove-desktop` takes them out. A person's first start of either offers
   it once in the bell (`Main._offer_menu`, "Add Brickworks to your apps
   menu?", Add it; `user://desktop_entry_offered` keeps it offered).
   `release.py smoke` of an AppImage or .tar.xz runs `menu_linux`: the entry,
   valid, Exec the program, its icon and types, xdg-mime naming it for the
-  links and .ldr, a model opened by `gio launch` of the entry under Xvfb, and
-  `--remove-desktop` leaving nothing. web/notice.js,
+  links and .ldr, a model opened by `gio launch` of the entry under Xvfb, from
+  the .tar.xz's entry a second model handed to that window within
+  `HANDED_IN_S` with one window up, and `--remove-desktop` leaving nothing. web/notice.js,
   which every page but an embed's card asks for, then loads
   web/desktop-links.js (never web/theme.js: an embed's card runs it whole,
   tests/test_embed_script_budget.py), which keeps it as `brickworks.desktop`,

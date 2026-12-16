@@ -11,8 +11,9 @@
 ## share/ (tools/release.py desktop_files): the AppImage inside itself, the
 ## .tar.xz beside the program. [method install] copies them into the
 ## person's own ~/.local/share, the entry's Exec rewritten to this copy (the
-## AppImage file itself, whose mount is gone once it quits, or the program
-## where it was unpacked), and brings the desktop's databases up to date.
+## AppImage file itself, whose mount is gone once it quits, or the launcher
+## beside the program where it was unpacked, [method command]), and brings the
+## desktop's databases up to date.
 ## The app offers it once, in the bell, at a person's first start
 ## ([method offer_wanted]); `--install-desktop` does it from a terminal and
 ## `--remove-desktop` takes it away again. The .deb's entry is dpkg's.
@@ -77,10 +78,23 @@ static func data_home() -> String:
 	return home if not home.is_empty() else OS.get_environment("HOME").path_join(".local/share")
 
 
-## What the entry starts: the AppImage file, or this program.
-static func command() -> String:
-	var image: String = OS.get_environment("APPIMAGE")
-	return image if not image.is_empty() else OS.get_executable_path()
+## The .tar.xz's launcher, beside the program (tools/release.py TAR_LAUNCHER):
+## the hand-off to a window that is up, then the program.
+const LAUNCHER := "brickworks"
+
+
+## What the entry starts: the AppImage file (whose AppRun hands a second open
+## over), the .tar.xz's launcher beside this program, or this program. The
+## .tar.xz's entry ran the program itself, so a second open from the menu
+## reached the window up only through the app's own hand-off, a whole engine
+## start (13.5 s on desktopwalk2's box) where the AppImage's took 0.2 s.
+static func command(exe: String = OS.get_executable_path(), image: String = OS.get_environment("APPIMAGE")) -> String:
+	if not image.is_empty():
+		return image
+	var beside: String = exe.get_base_dir().path_join(LAUNCHER)
+	if kind(exe, image) == "tar.xz" and FileAccess.file_exists(beside):
+		return beside
+	return exe
 
 
 ## [param path] as one argument of an entry's Exec: in double quotes, with

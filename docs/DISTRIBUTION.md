@@ -115,6 +115,13 @@ Ubuntu. Every one of them opens its own documents by double-click.
   brickworks.desktop (Exec=brickworks, on no PATH) could not launch; it now
   carries share/ beside the program and `./brickworks.x86_64 --headless
   --install-desktop` adds it with the absolute path.
+- **Gap, fixed (desktopwalk2 L3, 12-15): a second open from the tar.xz's
+  entry started a whole engine.** Its entry ran the program itself, so a file
+  opened with the window up reached it only through the app's own hand-off,
+  after an engine start (13.5 s; the .deb and the AppImage take 0.2 s). The
+  tar.xz now carries `brickworks` beside the program, the same launcher as the
+  .deb's /usr/bin/brickworks and the AppImage's AppRun (tools/release.py
+  `tar_launcher`, HAND_OFF_SH), and `--install-desktop` names it in Exec.
 
 ### Opening a model by double-click
 - **Gap, fixed, on every system.** Nothing opened .ldr, .mpd, .io or .lxf

@@ -144,6 +144,21 @@ func _menu_entry() -> void:
 		and DesktopEntry.kind("/usr/lib/brickworks/brickworks.x86_64", "") == "deb"
 		and DesktopEntry.kind("/home/ada/Brickworks-0.20.0/brickworks.x86_64", "") == "tar.xz")
 	var data: String = OS.get_user_data_dir()
+	# The .tar.xz's entry runs its launcher beside the program, which hands a
+	# second open to the window up (desktopwalk2 L3: it ran the program, a
+	# whole engine start each time); the AppImage's the image, the rest the
+	# program itself.
+	var unpacked: String = data.path_join("My apps/Brickworks-9.9.9-linux-x86_64")
+	_put(unpacked.path_join("brickworks.x86_64"), "a program")
+	var bare: String = unpacked.path_join("brickworks.x86_64")
+	_check("a .tar.xz's copy without its launcher: the program: %s" % DesktopEntry.command(bare, ""),
+		DesktopEntry.command(bare, "") == bare)
+	_put(unpacked.path_join(DesktopEntry.LAUNCHER), "#!/bin/sh\n")
+	_check("a .tar.xz's copy: its launcher beside the program: %s" % DesktopEntry.command(bare, ""),
+		DesktopEntry.command(bare, "") == unpacked.path_join(DesktopEntry.LAUNCHER))
+	_check("an AppImage: the image; the .deb's: its program",
+		DesktopEntry.command(bare, "/home/ada/Brickworks.AppImage") == "/home/ada/Brickworks.AppImage"
+		and DesktopEntry.command("/usr/lib/brickworks/brickworks.x86_64", "") == "/usr/lib/brickworks/brickworks.x86_64")
 	var share: String = data.path_join("package/share")
 	var entry: String = ("[Desktop Entry]\nType=Application\nName=Brickworks\nExec=brickworks %u\n"
 		+ "TryExec=brickworks\nIcon=dev.brickworks.app\nMimeType=application/x-ldraw;x-scheme-handler/brickworks;\n")
