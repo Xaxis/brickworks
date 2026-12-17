@@ -68,7 +68,7 @@ ui:the model turning in its link's preview
 
 ## Share it in one press {#share-it}
 
-When [your first model](/docs/first-model#tour) is built and saved, its card offers **Share it** beside **Keep building**. **Share it** opens Share and publishes the house by link in the same press, not in the gallery, so the link is there at once with **Copy link** and **See its page**. Later, the first time you save any new model, the bell at the top right offers **Share it** for it once, the same way. Both are offers: leave them and nothing is shared. Signed out, it is the same press, with no account (see [Share with no account](#no-account)).
+When [your first model](/docs/first-model#tour) is built and saved, its card offers **Share it** beside **Keep building**. **Share it** opens Share and publishes the house by link in the same press, not in the gallery, so the link is there at once with **Copy link** and **See its page**; at **Done** the card is back, with **Put it in the village** still on it. Later, the first time you save any new model, the bell at the top right offers **Share it** for it once, the same way. Both are offers: leave them and nothing is shared. Signed out, it is the same press, with no account (see [Share with no account](#no-account)).
 
 ## Post it elsewhere {#post-elsewhere}
 

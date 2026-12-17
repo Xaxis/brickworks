@@ -15,7 +15,9 @@
 //   ... --to-end                               also the whole house at 1440 dark to its Save card (uxaudit10 #1)
 //   ... --to-end --end-size=1024x768:light --lang=de   uxaudit11's German sharer: the house named in German, the
 //                                              keep's pause waited on the Save card, which only its own Save turns;
-//                                              Share it keeps the house saved, Copy link the panel's primary
+//                                              Share it keeps the house saved, Copy link the panel's primary;
+//                                              the end card waits behind the panel, its Done brings the card
+//                                              back with Put it in the village, Keep building ends it (uxaudit14 #2)
 //   ... --to-end --village --end-size=390x844:light   the village's real sign-in path (village2), behind a relay
 //                                              started --live-db: on the end card Put it in the village, signed
 //                                              out; the door asks for the account; a throwaway's address and its
@@ -616,6 +618,27 @@ if (args["to-end"]) {
             + `the link (primary "${foot.p.primary}", link ${foot.p.link_now})`,
             (END_W >= 600 ? foot.p.primary === "Copy link" : /^(Send|Copy link)$/.test(foot.p.primary || ""))
             && Boolean(foot.c.share_finish) && !foot.c.share_unlisted && foot.p.link_now === "current");
+          // uxaudit14 #2: Share it put the end card away as done, and with it Put it in the village, the house's only
+          // sign-up. The card waits behind the panel (step 10, the end), and the panel's Done brings it back with
+          // Put it in the village still on it; only Keep building ends it.
+          const behind = await v.guide();
+          check(`end: while Share is up the end card waits behind it (sharing ${behind.sharing}, step ${behind.step})`,
+            behind.sharing === true && behind.step === 10);
+          if (foot.c.share_finish) await v.press("share_finish", 10);
+          const back = await v.until(async () => ({ g: await v.guide(), c: await v.controls() }),
+            (b) => b.g.step === 10 && !b.g.sharing && b.g.card && b.g.card.w > 0 && b.c.first_build_village, 12)
+            || { g: await v.guide(), c: await v.controls() };
+          await v.shot("end_card_back");
+          check(`end: the panel's Done brings the end card back, Put it in the village still on it (step ${back.g.step}, `
+            + `card ${JSON.stringify(back.g.card)}, first_build_village ${Boolean(back.c.first_build_village)})`,
+            back.g.step === 10 && Boolean(back.g.card && back.g.card.w) && Boolean(back.c.first_build_village)
+            && !back.c.share_finish);
+          // Its answers settle before they take a press (FirstBuild.ANSWERS_SETTLE_MS), then Keep building ends it.
+          await v.page.waitForTimeout(1000);
+          if (back.c.first_build_keep) await v.press("first_build_keep", 10);
+          const ended = await v.until(v.guide, (s) => s.step === 0, 10) || await v.guide();
+          check(`end: Keep building, and only it, ends the guide (step ${ended.step}, kept "${ended.kept}")`,
+            Boolean(back.c.first_build_keep) && ended.step === 0 && ended.kept === "done");
         }
       }
     }

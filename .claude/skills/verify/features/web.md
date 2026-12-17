@@ -10945,6 +10945,19 @@ The pure parts (layout, refusals, ring, the founder's award) are
 supabase/village.sql --dry` and `supabase/founders.sql --dry`. On a checkout
 without it `/village` is the 404 page and the end card's primary is Share it.
 
+**Share it keeps the village** (uxaudit14 #2): the end card's Share it opens Share over the card, which
+waits behind it (`FirstBuild.sharing`, page state `guide.sharing`, its while held: `_end_waits`), and
+the panel's Done or × brings it back with Put it in the village still its primary (`_follow_share`); only
+Keep building ends it. Signed out (or signed in with no house in), the first house the guide's Save kept
+here (ShellPrefs `first_house`, its plot `first_house_village` 0 till it is in) is offered at the head of
+Welcome back's What came back: "Your house is not in the village yet" · Put it in (`start_village_offer`,
+page state `studio_start.village_offer`, `StudioStart._offer_house`), which opens it and puts it in by the
+end card's path (`Main` `village_wanted` -> `FirstBuild.put_in_village_later` -> `Main.village_it`; the
+answer in the bell with See it). Checks: `first_build_probe` (i) ("...Share put away: the end card is
+back", "...Keep building ends it"), `start_out_probe` (i), and in a browser `first_build_flow --to-end`
+behind a relay with `--hold=unlisted_links,unlisted_shares` ("while Share is up the end card waits behind
+it", "the panel's Done brings the end card back", "Keep building, and only it, ends the guide").
+
 ### The LDraw library (/library) and a set's page (/library/<id>)
 
 Every set the app's Library opens (LDraw's Official Model Repository, the

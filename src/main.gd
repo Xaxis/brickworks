@@ -19272,6 +19272,12 @@ func _studio_start_now() -> Control:
 	_studio_start.set("came_wanted", _open_came)
 	_studio_start.set("came_listed", _ask_pins_ahead)
 	_studio_start.set("begin_new", func() -> void: _bar.ask_for_new())
+	# The first house saved here and not in the village (uxaudit14 #2): opened,
+	# then put in by the end card's own path (FirstBuild.put_in_village_later).
+	_studio_start.set("village_wanted", func(path: String) -> void:
+		await (_studio_start.get("open_saved") as Callable).call(path)
+		if _shell.first_build != null and _store.is_own_file(path):
+			_shell.first_build.put_in_village_later())
 	# Open beside New, and the account's own links opened as theirs.
 	_studio_start.set("open_file", func() -> void: _bar._on_open())
 	_studio_start.set("open_own", _start_copy.bind(true))

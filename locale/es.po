@@ -23991,6 +23991,15 @@ msgstr "%d constructores se han mudado desde entonces"
 msgid "See the street"
 msgstr "Ver la calle"
 
+msgid "Your house is not in the village yet"
+msgstr "Tu casa aún no está en el pueblo"
+
+msgid "Put it in"
+msgstr "Ponerla"
+
+msgid "Opens your house and puts it on the next plot of the one Brickworks village, beside everyone else's first house"
+msgstr "Abre tu casa y la pone en la siguiente parcela del único pueblo de Brickworks, junto a la primera casa de todos los demás"
+
 msgid "Enter it"
 msgstr "Participar"
 
