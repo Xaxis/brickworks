@@ -2231,9 +2231,23 @@ Whether what you built is still there tomorrow, and still means the same thing.
   own hand-off: no "(its launcher)").
   The desktop viewer a link opens closes on Ctrl+Q (`Shell.LOOKING` has
   quit) and makes no `sessions/probe` folder (`TabSession.viewing`;
-  deskreopen, desktopwalk2 L3). It takes no hand-off yet: a file opened with
-  only a viewer up starts the studio, which takes the person's session.
-  **Check:** `tools/probe.sh handoff_probe` (headless, about two minutes:
+  deskreopen, desktopwalk2 L3). It takes no hand-off (deskpolish, L3's rest:
+  a double-click with only a viewer up started a whole studio stacked over
+  it, and both stayed): a viewer cannot open a file, so one it took it held
+  while a studio started, and two independent reviews of that design found
+  files lost in the holding. So the start given the file opens it as with
+  nothing up (the session the person left, the file beside its work), and
+  once it listens (Main._ready, after `DeskHandoff.listen`) asks each viewer
+  up to give way (`DeskHandoff.viewers_leave`: a `leave` file in
+  `viewers/<pid>/`); the viewer sees it within a second
+  (`Main._watch_other_tabs`, `gave_way`) and goes, as its Open in Brickworks
+  leaves for the studio. A studio started from the menu asks nothing. A
+  viewer says it is up in `viewers/<pid>/held/pid` (`mark_viewer`, said again
+  every minute by `still_here`), never a session, so no plain start takes it
+  for the person's; a closing viewer takes its folder away (`stop`), and a
+  killed one's is skipped and cleared by its name's process.
+  **Check:** `tools/probe.sh viewer_handoff_probe` (headless: mark, nothing,
+  leave, clear); `tools/probe.sh handoff_probe` (headless, about two minutes:
   file, launcher, held (a request taken while the main loop is held 3 s),
   none, hung (main loop stopped, `DeskHandoff.alive_for`), page, shared);
   `tests/test_launcher_handoff.py` (the sh against a played window); the

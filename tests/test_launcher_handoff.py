@@ -231,3 +231,33 @@ def test_the_app_names_the_tar_xz_launcher_as_release_py_lays_it() -> None:
     built = (ROOT / "tools" / "release.py").read_text()
     assert "(folder / TAR_LAUNCHER).write_text(tar_launcher())" in built
     assert release.HAND_OFF_SH in release.tar_launcher()
+
+
+def test_the_launcher_draws_a_thumbnail_from_a_data_folder_of_its_own(tmp_path: Path) -> None:
+    # desktopwalk2 L4: the AppImage registered no thumbnailer. Add to apps
+    # menu now writes one whose Exec is the AppImage's (or the .tar.xz
+    # launcher's) --thumbnail MODEL PICTURE SIZE (DesktopEntry.thumbnailer_for):
+    # the app headless, its data, settings and cache a folder made for it and
+    # removed after, its exit the launcher's; never handed to a window up.
+    home = tmp_path / "a home"
+    home.mkdir()
+    app = tmp_path / "app.sh"
+    app.write_text('#!/bin/sh\necho "$* | $XDG_DATA_HOME | $XDG_CONFIG_HOME | $XDG_CACHE_HOME" > "%s/drew.txt"\n'
+                   'test -d "$XDG_DATA_HOME" || exit 9\nexit 3\n' % tmp_path)
+    app.chmod(0o755)
+    script = tmp_path / "brickworks"
+    script.write_text(release.launcher('"%s"' % app, "a test's launcher"))
+    script.chmod(0o755)
+    window = Window(home)
+    try:
+        code, _took = run(home, script, "--thumbnail", "/tmp/in.ldr", "/tmp/out.png", "128")
+        args, data, config, cache = (tmp_path / "drew.txt").read_text().strip().split(" | ")
+        assert code == 3, code
+        assert args == "--headless --thumbnail /tmp/in.ldr /tmp/out.png 128"
+        assert Path(data).name.startswith("brickworks-thumbnail.") and data == config == cache
+        assert not Path(data).exists(), "its data folder was left"
+        assert window.taken == []
+        run(home, script, "--thumbnail", "/tmp/in.ldr", "/tmp/out.png")
+        assert (tmp_path / "drew.txt").read_text().split(" | ")[0].endswith(" 256"), "no size: 256"
+    finally:
+        window.close()

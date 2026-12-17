@@ -67,6 +67,7 @@ func _run() -> void:
 	_put(share.path_join("applications/dev.brickworks.app.desktop"), "[Desktop Entry]\nType=Application\n"
 		+ "Name=Brickworks\nExec=brickworks %u\nTryExec=brickworks\nIcon=dev.brickworks.app\n"
 		+ "MimeType=application/x-ldraw;x-scheme-handler/brickworks;\n")
+	_put(share.path_join(DesktopEntry.THUMBNAILER), PACKAGED_THUMBNAILER)
 	DesktopEntry.share_for_probe = share
 	DesktopEntry.data_home_for_probe = data.path_join("home_share")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(DesktopEntry.OFFERED))
@@ -108,7 +109,18 @@ func _run() -> void:
 		print("    under it: %s" % said.text)
 		_check("...pressed, Brickworks is in the menu, and it says so",
 			DesktopEntry.installed() and said.text == "Brickworks is in your apps menu")
+	_thumbnailer_checks(DesktopEntry.command())
 	DesktopEntry.remove()
+	_check("--remove-desktop takes the thumbnailer away with the entry",
+		not FileAccess.file_exists(_thumbnailer()) and DesktopEntry.installed_entry().is_empty())
+	var dirs: String = OS.get_environment("XDG_DATA_DIRS")
+	_put(data.path_join("system_share").path_join(DesktopEntry.THUMBNAILER), PACKAGED_THUMBNAILER)
+	OS.set_environment("XDG_DATA_DIRS", data.path_join("system_share") + ":/usr/share")
+	DesktopEntry.install()
+	_check("with the .deb's thumbnailer in the system's folders, Add to apps menu adds none to stand in front of it",
+		DesktopEntry.installed() and not FileAccess.file_exists(_thumbnailer()))
+	DesktopEntry.remove()
+	OS.set_environment("XDG_DATA_DIRS", dirs)
 
 	print("\n4. the entry follows the copy")
 	_follow_checks(data)
@@ -119,6 +131,33 @@ func _run() -> void:
 		else "%d FAILED" % _failures])
 	await _frames(4)
 	quit(1 if _failures > 0 else 0)
+
+
+## The package's thumbnailer entry, as tools/release.py thumbnailer_entry
+## writes it into each package's share/thumbnailers/.
+const PACKAGED_THUMBNAILER := "[Thumbnailer Entry]\nTryExec=brickworks-thumbnailer\n" \
+	+ "Exec=brickworks-thumbnailer %i %o %s\nMimeType=application/x-ldraw;application/x-multi-part-ldraw;" \
+	+ "application/x-bricklink-studio;\n"
+
+
+func _thumbnailer() -> String:
+	return DesktopEntry.data_home().path_join(DesktopEntry.THUMBNAILER)
+
+
+## The person's thumbnailer entry names [param program]'s --thumbnail.
+func _thumbnailer_names(program: String) -> bool:
+	var text: String = FileAccess.get_file_as_string(_thumbnailer()) if FileAccess.file_exists(_thumbnailer()) else ""
+	return text.contains("\nExec=%s --thumbnail %%i %%o %%s\n" % DesktopEntry.exec_quoted(program)) \
+		and text.contains("\nTryExec=%s\n" % program) \
+		and text.contains("MimeType=application/x-ldraw;application/x-multi-part-ldraw;application/x-bricklink-studio;")
+
+
+## desktopwalk2 L4's last line: the AppImage's Add to apps menu gave a file
+## browser no thumbnailer, so no model showed its picture.
+func _thumbnailer_checks(program: String) -> void:
+	print("    %s: %s" % [_thumbnailer(), FileAccess.get_file_as_string(_thumbnailer()).replace("\n", " | ")])
+	_check("...with a thumbnailer in the person's thumbnailers/ that runs this copy's --thumbnail, for the drawn types",
+		_thumbnailer_names(program))
 
 
 ## An entry in the person's menu, as an older start or install left it.
@@ -137,15 +176,23 @@ func _follow_checks(data: String) -> void:
 	var exe: String = mount.path_join("bin/brickworks.x86_64")
 	_put(exe, "a program")
 	_put(mount.path_join("share/applications/dev.brickworks.app.desktop"), "[Desktop Entry]\nExec=brickworks %u\n")
+	_put(mount.path_join("share").path_join(DesktopEntry.THUMBNAILER), PACKAGED_THUMBNAILER)
 	var moved_to: String = data.path_join("Applications/Brickworks-0.20.1-linux-x86_64.AppImage")
 	_put(moved_to, "the image")
 	_entry_naming("/home/ada/Downloads/Brickworks-0.20.0-linux-x86_64.AppImage")
+	_put(_thumbnailer(), DesktopEntry.thumbnailer_for(PACKAGED_THUMBNAILER,
+		"/home/ada/Downloads/Brickworks-0.20.0-linux-x86_64.AppImage"))
 	_check("an entry naming the AppImage where it was downloaded, gone since: rewritten",
 		DesktopEntry.follow(exe, moved_to) and DesktopEntry.installed(exe, moved_to)
 		and DesktopEntry.exec_named(DesktopEntry.installed_entry()) == moved_to)
 	_check("...its file types and the rest kept",
 		DesktopEntry.installed_entry().contains("Icon=dev.brickworks.app"))
+	_check("...and its thumbnailer re-pointed with it", _thumbnailer_names(moved_to))
 	_check("...and the next start leaves it be", not DesktopEntry.follow(exe, moved_to))
+	DirAccess.remove_absolute(_thumbnailer())
+	_check("an entry already this copy's with no thumbnailer (added by 0.20.4, updated in place): it gets one",
+		DesktopEntry.follow(exe, moved_to) and _thumbnailer_names(moved_to))
+	_check("...once", not DesktopEntry.follow(exe, moved_to))
 	var older: String = data.path_join("Downloads/Brickworks-0.19.0-linux-x86_64.AppImage")
 	_put(older, "another image")
 	_entry_naming(older)
