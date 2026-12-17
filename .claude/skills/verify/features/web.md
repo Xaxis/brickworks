@@ -7504,7 +7504,7 @@ plan with Claude as the client.
   the engine's arguments were read the address had to keep it: taken out
   sooner, a quick store left the start with no `--handed` and the file
   unopened. No account is asked to open it; Save
-  asks, as always. A file that is no model, an empty one or one past 256 MB
+  asks, as always. A file that is no model, an empty one or one past 16 MB (the most the studio opens, ModelFilePicker.MAX_BYTES)
   is refused in words on the page. Check: `open file browser flow`
   (`tools/web/open_file_flow.mjs` on a local export served with `--site`,
   each page's real test file dropped at 1440 and 390, a person's browser;

@@ -3506,7 +3506,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "es": {
 "{file} is not a model file. Choose an LDraw file (.ldr, .mpd or .dat) or a BrickLink Studio file (.io).": "{file} no es un archivo de modelo. Elige un archivo LDraw (.ldr, .mpd o .dat) o un archivo de BrickLink Studio (.io).",
 "{file} is not a model file: it is not text. Choose an LDraw file (.ldr, .mpd or .dat) or a BrickLink Studio file (.io).": "{file} no es un archivo de modelo: no es texto. Elige un archivo LDraw (.ldr, .mpd o .dat) o un archivo de BrickLink Studio (.io).",
 "{file} is not a model file: there is no model in it. Choose an LDraw file (.ldr, .mpd or .dat) or a BrickLink Studio file (.io).": "{file} no es un archivo de modelo: no hay ningún modelo dentro. Elige un archivo LDraw (.ldr, .mpd o .dat) o un archivo de BrickLink Studio (.io).",
-"{file} is too big to open here. Open the studio and drop it on its window instead.": "{file} es demasiado grande para abrirlo aquí. Abre el estudio y suéltalo en su ventana.",
+"{file} is too big: the studio opens model files up to 16 MB.": "{file} es demasiado grande: el estudio abre archivos de modelo de hasta 16 MB.",
 "{file} is {size} MB unpacked; a shared model is at most 2 MB. Share it from the app, which keeps a big model smaller.": "{file} ocupa {size} MB descomprimido; un modelo compartido ocupa como mucho 2 MB. Compártelo desde la app, que mantiene más pequeño un modelo grande.",
 "{file} is {size} MB; a shared model is at most 2 MB. Share it from the app, which keeps a big model smaller.": "{file} ocupa {size} MB; un modelo compartido ocupa como mucho 2 MB. Compártelo desde la aplicación, que hace más pequeño un modelo grande.",
 "{first} and {last}": "{first} y {last}",

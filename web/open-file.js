@@ -23,9 +23,10 @@ import { appAt, say } from "/card.js";
 
 /// The files the studio opens (TabSession.MODEL_FILES), and LDraw's .dat.
 const MODEL = new Set(["io", "lxf", "lxfml", "ldr", "mpd", "dat"]);
-/// The biggest file handed over: far past any model, Studio's pictures in
-/// an .io included (web/share-model.js MOST_STUDIO_FILE).
-const MOST_BYTES = 256 * 1024 * 1024;
+/// The biggest file handed over: the biggest the studio opens
+/// (ModelFilePicker.MAX_BYTES). Bigger, it would be copied into the
+/// engine's memory only to be refused there.
+const MOST_BYTES = 16 * 1024 * 1024;
 /// How long a file nobody opened stays in the store.
 const KEPT_MS = 60 * 60 * 1000;
 const DB = "brickworks-handed";
@@ -105,7 +106,7 @@ async function take(file, tell) {
   }
   if (file.size > MOST_BYTES) {
     state.state = "refused";
-    return tell(say("{file} is too big to open here. Open the studio and drop it on its window instead.", { file: name }), true);
+    return tell(say("{file} is too big: the studio opens model files up to 16 MB.", { file: name }), true);
   }
   state.state = "keeping";
   const zone = document.querySelector("[data-open-file]");

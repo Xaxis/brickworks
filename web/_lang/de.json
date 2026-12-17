@@ -5019,7 +5019,7 @@
   "Opening in the desktop app…": "Wird in der Desktop-App geöffnet …",
   "Open it here instead": "Stattdessen hier öffnen",
   "{file} is not a model file. Choose a BrickLink Studio file (.io), a LEGO® Digital Designer file (.lxf), or an LDraw file (.ldr or .mpd).": "{file} ist keine Modelldatei. Wähle eine BrickLink Studio-Datei (.io), eine LEGO® Digital Designer-Datei (.lxf) oder eine LDraw-Datei (.ldr oder .mpd).",
-  "{file} is too big to open here. Open the studio and drop it on its window instead.": "{file} ist zu groß, um sie hier zu öffnen. Öffne stattdessen das Studio und zieh die Datei auf sein Fenster.",
+  "{file} is too big: the studio opens model files up to 16 MB.": "{file} ist zu groß: Das Studio öffnet Modelldateien bis 16 MB.",
   "Opening {file} in the studio…": "{file} wird im Studio geöffnet …",
   "This browser could not pass {file} to the studio. Open the studio and drop it on its window instead.": "Dieser Browser konnte {file} nicht an das Studio übergeben. Öffne stattdessen das Studio und zieh die Datei auf sein Fenster."
  }
