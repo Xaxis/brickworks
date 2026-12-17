@@ -656,6 +656,51 @@ export async function stillAt(page, name, look) {
   return at;
 }
 
+/// How long a list a finger dragged may take to come to rest, s: only a control that never comes back waits it out.
+export const LIST_REST_S = 60;
+
+/// The place of [name], cut off by the list it is in (the app says clipped, with the part of the list that shows) or
+/// under [foot], the screen's foot, brought into sight as a finger brings it: dragged on that list toward it, at
+/// most 0.6 of the list a drag, until it is whole or a drag moves it no further (the list's end). [look](name, s) is
+/// the flow's wait for the app to tell a control, [drag](from, to, steps, stillMs) its finger, [say] its log. Its
+/// place, cut off still when the list ends first; null when the app never told it.
+///
+/// Each drag is measured from where it stands once the list has come to rest ([stillAt]), and the app tells a control
+/// only once it stood still since the telling before (Main._page_places): while the list moves it is told nowhere.
+/// That wait was 5 s. On a loaded train (load 88, SwiftShader drawing 2048 x 1536) the frames after a lift left
+/// the swatch untold longer, the wait gave null, and tablet_flow said Dark Blue was "never whole" 15 s into a step
+/// that needs four drags, while each drag had moved the list exactly as far as the finger (rel-m490, rel-m492;
+/// tabletfling measured up to 3.7 s untold at load 55). The rest is waited for, up to LIST_REST_S.
+export async function reachByFinger(page, name, { look, drag, foot, seconds = 5, say = () => {} }) {
+  const still = () => stillAt(page, name, (n) => look(n, LIST_REST_S));
+  let at = await look(name, seconds) && await still();
+  if (at && at.clipped) say(`${name} cut off by its list at ${at.x}, ${at.y}: scrolled to by a finger`);
+  for (let n = 1; n <= 20 && at && (at.clipped || at.y + at.h / 2 > foot); n++) {
+    const list = at.list || { x: at.x, y: foot / 2, h: foot };
+    const end = Math.min(list.y + list.h / 2, foot);
+    const head = Math.max(list.y - list.h / 2, 0);
+    const below = at.y + at.h / 2 > end - 2;
+    const by = below ? -Math.min(at.y + at.h / 2 - end + 12, list.h * 0.6)
+      : Math.min(head - (at.y - at.h / 2) + 12, list.h * 0.6);
+    const from = { x: list.x, y: list.y + (below ? 0.25 : -0.25) * list.h };
+    await drag(from, { x: from.x, y: from.y + by }, 10, 400);
+    const was = at;
+    const lifted = Date.now();
+    // A telling made after the lift first (the web build hears a lift, and the moves before it, as the page's
+    // touchend is handled, so the drag's last touch is through): the one before is where the drag began.
+    await nextTelling(page, name, LIST_REST_S * 1000);
+    at = await still();
+    const waited = (Date.now() - lifted) / 1000;
+    if (!at) say(`${name} not told again in ${LIST_REST_S} s after drag ${n}`);
+    else if (waited > 5) say(`${name} told at rest ${waited.toFixed(1)} s after drag ${n} (at ${at.x}, ${at.y})`);
+    if (at && at.x === was.x && at.y === was.y) {
+      say(`${name}: drag ${n} moved it nothing, the list's end`);
+      break;
+    }
+  }
+  return at;
+}
+
 /// [at], the place of [name], which the app says a list it is in cuts off
 /// (clipped: Main._cut_off), brought into sight as a person brings it: the
 /// wheel turned over the list beside it until the app tells it whole, its
