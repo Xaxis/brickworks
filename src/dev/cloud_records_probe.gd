@@ -59,6 +59,9 @@ class Server extends RefCounted:
 	## The next lists say ended: null (could not be read).
 	var unread: bool = false
 	var posts: int = 0
+	## Called as the next DELETE is kept, before it is answered: what the
+	## person does while it is on its way.
+	var while_deleting: Callable = Callable()
 	var _tick: int = 0
 
 	func answer(method: String, route: String, body: String = "") -> Dictionary:
@@ -79,7 +82,12 @@ class Server extends RefCounted:
 				"sum": rows[name]["sum"], "model": Marshalls.raw_to_base64(zipped)}}
 		if method == "DELETE":
 			var name: String = route.get_slice("name=", 1).get_slice("&", 0).uri_decode()
-			return {"code": 200, "body": delete(name, int(route.get_slice("version=", 1)))}
+			var answer: Dictionary = delete(name, int(route.get_slice("version=", 1)))
+			if while_deleting.is_valid():
+				var then: Callable = while_deleting
+				while_deleting = Callable()
+				then.call()
+			return {"code": 200, "body": answer}
 		var sent: Dictionary = JSON.parse_string(body)
 		var text: String = Marshalls.base64_to_raw(str(sent["model"])).decompress_dynamic(
 			1 << 24, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()
@@ -226,7 +234,7 @@ func _run() -> void:
 		print("THE TABLE BEFORE: both tabs v0.20.5's client (the records' own cases left out)")
 	var only: String = OS.get_environment("CLOUD_RECORDS_CASES")
 	for case: String in ["mig", "a0a", "a0b", "a0c", "a1", "a1b", "a2", "a3", "a4", "a5", "a6", "a7", "a8",
-			"a9", "t2", "e0", "s1", "s2", "s3", "s4", "s5", "s6", "o1", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]:
+			"a9", "t2", "e0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "o1", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]:
 		if _before and (case in ["mig", "a8", "o1"] or case.begins_with("m") or case.begins_with("s")):
 			continue
 		if only.is_empty() or case in only.split(","):
@@ -689,6 +697,22 @@ func _case_s6() -> void:
 	await _look(_a)
 	_check("...and the delete takes it: with the account %s" % _server.rows.has("Late Land"),
 		not _server.rows.has("Late Land") and not _exists("Late Land"))
+
+
+func _case_s7() -> void:
+	print("\nS7. a model deleted, and put back (Undo) while its delete is on its way")
+	var u1: String = _titled(_house, "Undo In Flight")
+	await _save(_a, "Undo In Flight", u1)
+	_delete(_a, "Undo In Flight")
+	_server.while_deleting = func() -> void:
+		_write_model("Undo In Flight", u1)
+		_a.call("_put_back_here", "Undo In Flight")
+	await _look(_a)
+	await _look(_a)
+	await _look(_b)
+	_check("...it is here (%s) and with the account again (%s), as it was" % [_exists("Undo In Flight"),
+		_server.rows.has("Undo In Flight")], _exists("Undo In Flight") and _server.rows.has("Undo In Flight")
+		and _file("Undo In Flight") == u1 and _sum_of_row("Undo In Flight") == u1.sha256_text())
 
 
 func _case_o1() -> void:

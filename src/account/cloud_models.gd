@@ -406,6 +406,13 @@ func _sync_once() -> void:
 			said.emit("“%s” was saved elsewhere after it was deleted here: kept in File › Open" % name)
 		else:
 			there.erase(name)
+			# Put back (Undo) while its delete was on its way: the account
+			# deleted it, so it goes again as a model new to it, never taken
+			# for deleted elsewhere.
+			var back: Dictionary = _own_record(name)
+			if int(back.get("back", -1)) == int(waiting.get("at", -2)) and FileAccess.file_exists(_path(name)):
+				_keep_record(name, {"v": 0, "sum": "", "pending": {"sum": _sum_of(_path(name)), "base": 0,
+					"from": "", "at": _now_ms()}})
 	# A tab of an older build open beside this one deleted it: its old file
 	# says so, and the account's model is the one this browser had. Not
 	# fetched back, and its delete sent from here too (that tab may be
