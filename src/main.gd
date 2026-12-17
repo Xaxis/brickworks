@@ -2468,8 +2468,11 @@ func _layout_for_page(to_window: Transform2D, per_css: float) -> Dictionary:
 		return {"x": snappedf(on_page.x, 0.1), "y": snappedf(on_page.y, 0.1)}
 	var targets: Array = []
 	for one: Dictionary in _parts_to_click():
+		# And its colour: a check that paints one picks a part the colour in
+		# hand would change (recipient_flow painted red on a red roof).
+		var brick: BrickWorld.Brick = _world.get_brick(int(one["brick"]))
 		targets.append((point.call(one["at"]) as Dictionary).merged({"brick": one["brick"],
-			"part": _world.get_brick(int(one["brick"])).part_id}))
+			"part": brick.part_id, "colour": brick.color_code}))
 	return {"view": css.call(cover["view"]), "samples": cover["samples"],
 		"covered": covered, "panels": panels, "reach": reach, "columns": _columns,
 		# The second view's picture, while View, Split shows it.
@@ -7110,6 +7113,17 @@ func _send_it_back() -> void:
 	_send_link(url)
 
 
+## Send it back's link made, its "Email me when someone opens it" pressed
+## (FirstActs, growthA): Share opened on that link, the line under it with
+## its field ready (SharePanel.focus_watch), the one place the ask is.
+func _watch_sent_link() -> void:
+	if _share_panel == null:
+		return
+	if not _share_panel.visible:
+		_share_panel.open()
+	_share_panel.call("focus_watch")
+
+
 ## Whether this device sends a link by its own share sheet (a phone or a
 ## tablet's browser, as the site's pages decide: navigator.share and a
 ## coarse pointer), rather than by the clipboard.
@@ -11142,7 +11156,7 @@ func _build_ui() -> void:
 	# (_on_model_edited) and when another model is opened or begun.
 	_first_acts = FirstActs.new()
 	_first_acts.acts = {"recolour": _first_recolour, "add": _first_add, "build": _first_build_it,
-		"back": _send_it_back, "enter": _enter_week}
+		"back": _send_it_back, "watch": _watch_sent_link, "enter": _enter_week}
 	_first_acts.sends_back.connect(_share_steps_down)
 	if _frame != null and _phone == null:
 		# At a desk, a bar of the frame at the head of the model's column,
@@ -17977,6 +17991,26 @@ func _take_handed(said: Dictionary) -> void:
 		await _open_shared_in_tab(shared, version.to_int() if version.is_valid_int() else 0)
 
 
+## File › Open a link… (the desktop's): a link someone sent, pasted, opened
+## as one another start hands this window ([method _take_handed]): a shared
+## model in a tab of its own, a library set, or a page the app has nothing
+## for in the browser. A brickworks.diy link sent in a chat opens the
+## browser on Linux, never this app (uxaudit14 #3): this is the way in. The
+## clipboard's link, when it holds one, is in the field already.
+func open_link_asked() -> void:
+	var asking := NameQuestion.new()
+	asking.label = "Link"
+	asking.help = tr("A model's link from brickworks.diy, or a brickworks:// one")
+	asking.empty_words = tr("Paste the link to open.")
+	asking.refuse = func(text: String) -> String: return AppLink.refusal(text)
+	var held: String = DisplayServer.clipboard_get().strip_edges() if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD) else ""
+	var link: String = await asking.ask(self, tr("Open a link"), tr("Paste the link someone sent you."),
+		held if AppLink.is_link(held) else "", tr("Open"))
+	if link.is_empty():
+		return
+	await _take_handed({"link": link})
+
+
 ## This window brought to the front, out of the dock if it was minimised.
 func _to_front() -> void:
 	var window: Window = get_window()
@@ -19272,6 +19306,12 @@ func _studio_start_now() -> Control:
 	_studio_start.set("came_wanted", _open_came)
 	_studio_start.set("came_listed", _ask_pins_ahead)
 	_studio_start.set("begin_new", func() -> void: _bar.ask_for_new())
+	# The first house saved here and not in the village (uxaudit14 #2): opened,
+	# then put in by the end card's own path (FirstBuild.put_in_village_later).
+	_studio_start.set("village_wanted", func(path: String) -> void:
+		await (_studio_start.get("open_saved") as Callable).call(path)
+		if _shell.first_build != null and _store.is_own_file(path):
+			_shell.first_build.put_in_village_later())
 	# Open beside New, and the account's own links opened as theirs.
 	_studio_start.set("open_file", func() -> void: _bar._on_open())
 	_studio_start.set("open_own", _start_copy.bind(true))

@@ -104,6 +104,9 @@ const BREATH_MS := 1400.0
 ## How long the end stays on the line by itself, in ms, before it goes: long
 ## enough to read it and choose between its two answers.
 const END_STAYS_MS := 45000
+## Share it pressed: how long the card waits for the panel to come up before
+## it is back by itself (none came: [method _follow_share]).
+const SHARE_WAIT_MS := 3000
 
 ## Kept for the probes that set it: nothing is offered by itself now, the
 ## welcome is the one offer.
@@ -131,6 +134,11 @@ var _tick: int = 0
 ## When it began and ended, in ticks, for a check: -1 till then.
 var began_ms: int = -1
 var ended_ms: int = -1
+## Share it pressed on the end card and its panel not put away yet: the card
+## waits behind it ([method _share_it], uxaudit14 #2).
+var sharing: bool = false
+var _sharing_at: int = -1
+var _share_seen: bool = false
 ## What the line says now, and the lesson it is ("pick", "colour", "turn",
 ## "put", "undo", "save", "end"...), for a check.
 var lesson: String = ""
@@ -1163,17 +1171,52 @@ func _save_it() -> void:
 		else shell.store.title
 	if await shell.bar.call("save_named", name):
 		_saved = true
+		# The first house this device saved, for Welcome back's offer of the
+		# village while it is not in it (StudioStart, uxaudit14 #2).
+		ShellPrefs.put("first_house", shell.store.known_path())
+		ShellPrefs.put("first_house_village", 0)
 		_step()
 		_follow()
 
 
-## Share it, at the end: the card put away as done, and the house shared
-## (Main.share_it: the Share panel, the link made in the same press).
+## Share it, at the end: the house shared (Main.share_it: the Share panel,
+## the link made in the same press), the panel over the card, which waits,
+## its while held, and is back when the panel goes, Put it in the village
+## still its first answer. It put the card away as done: a person who shared
+## first (the act the home's hero ends on) lost the village, its sign-up, the
+## name on the plot and the founding mark, and nothing brought them back
+## (uxaudit14 #2). Only Keep building ends it.
 func _share_it() -> void:
 	if not _answers_settled():
 		return
-	stop("done")
+	sharing = true
+	_sharing_at = Time.get_ticks_msec()
+	_share_seen = false
+	_callout.visible = false
+	_ring.visible = false
 	shell.app.call("share_it")
+
+
+## Whether the Share panel is up (Main's, made by Share it).
+func _share_up() -> bool:
+	var panel: Variant = shell.app.get("_share_panel_made") if shell != null and shell.app != null else null
+	return panel is Control and is_instance_valid(panel) and (panel as Control).is_visible_in_tree()
+
+
+## While Share it's panel is up: seen up once, then gone (its Done, ×,
+## Escape), the card back with its while from now and its answers settling
+## first, so the press that put the panel away lands on none of them. Never
+## seen up in SHARE_WAIT_MS (no panel: viewing, not built), the card back.
+func _follow_share() -> void:
+	if _share_up():
+		_share_seen = true
+		ended_ms = Time.get_ticks_msec()
+		return
+	if not _share_seen and Time.get_ticks_msec() - _sharing_at < SHARE_WAIT_MS:
+		return
+	sharing = false
+	ended_ms = Time.get_ticks_msec()
+	_answers_at = Time.get_ticks_msec()
 
 
 ## Put it in the village, at the end (village): the card stays, saying how
@@ -1192,6 +1235,7 @@ func _put_in_village() -> void:
 	var run: int = began_ms
 	var said: Dictionary = await shell.app.call("village_it")
 	BwSpinner.busy(_village, false)
+	_mark_in(said)
 	# The card put away meanwhile (Keep building, another model): the answer
 	# is still the person's, said in the bell and the status line with See it
 	# (uxaudit13 #1: it was dropped, and nobody was told "no. N").
@@ -1267,6 +1311,28 @@ func _skip_name() -> void:
 	ended_ms = Time.get_ticks_msec()
 	_village_words = _in_words()
 	_follow()
+
+
+## The house in: this device keeps that its first house is (Welcome back
+## then offers the village no more).
+func _mark_in(said: Dictionary) -> void:
+	if bool(said.get("ok", false)) and int(said.get("plot", 0)) > 0:
+		ShellPrefs.put("first_house_village", int(said["plot"]))
+
+
+## Welcome back's Put it in (StudioStart, uxaudit14 #2): the first house this
+## device saved, not in the village, opened by Main, then put in by the end
+## card's own path (Main.village_it: the door where there is no account, the
+## house published to it and placed); where it went, or why not, in the bell
+## and the status line with See it, as an answer after the card is.
+func put_in_village_later() -> void:
+	if village_state == "working" or shell == null or shell.app == null:
+		return
+	village_state = "working"
+	var said: Dictionary = await shell.app.call("village_it")
+	village_state = "in" if bool(said.get("ok", false)) else ""
+	_mark_in(said)
+	_tell_away(said)
 
 
 ## The village's answer after the card was put away: in the bell, with See
@@ -1345,6 +1411,7 @@ func _withdraw() -> void:
 func _put_away() -> void:
 	_at = -1
 	_away = false
+	sharing = false
 	lesson = ""
 	_callout.visible = false
 	_ring.visible = false
@@ -1503,6 +1570,8 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 		# Put it in the village: "" before, working, in, failed; the name on
 		# the plot asked now, and the name it has ("" for "a builder").
 		"village": village_state,
+		# Share it's panel up over the end card, which waits behind it.
+		"sharing": sharing,
 		"name_asked": name_asked and village_state == "in",
 		"plot_name": plot_name,
 		# The turn lesson: the part in hand, {drawn, on_glow, turns_left, box
@@ -1788,6 +1857,8 @@ func _process(_delta: float) -> void:
 			"time" if _back_seen >= BACK_MS else "tab")
 		set_process(false)
 		return
+	if sharing:
+		_follow_share()
 	if _at < HOUSE.size():
 		var breath: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / BREATH_MS * TAU)
 		_glow.set_shader_parameter("glow", lerpf(GLOW_LOW, GLOW_HIGH, breath))
@@ -1808,7 +1879,7 @@ func _process(_delta: float) -> void:
 ## question; uxaudit13 #1: the card went at 45 s, before the house was in),
 ## or the name on the plot asked.
 func _end_waits() -> bool:
-	return village_state == "working" or name_asked
+	return village_state == "working" or name_asked or sharing
 
 
 ## Where the house is now, from the model: the first part not standing where
@@ -1986,6 +2057,12 @@ func _follow() -> void:
 	if _at < 0:
 		return
 	lesson = _lesson()
+	# Share it's panel over the card: the card waits behind it, not drawn.
+	if sharing:
+		_callout.visible = false
+		_ring.visible = false
+		lit = null
+		return
 	_hand_on_glow()
 	var ending: bool = lesson == "end"
 	var touch: bool = _touch()

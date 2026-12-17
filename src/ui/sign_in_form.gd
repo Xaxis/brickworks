@@ -277,6 +277,14 @@ func _show(step: int) -> void:
 	_note.visible = false
 
 
+## [param address] typed elsewhere (Account.asked_email: Share's "Email me
+## when someone opens it"): put in the field and its code asked at once, as
+## Email me a code does, so the form comes up on the code.
+func send_to(address: String) -> void:
+	_email.text = address.strip_edges()
+	_ask()
+
+
 func _ask() -> void:
 	if _busy:
 		return

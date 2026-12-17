@@ -276,6 +276,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gallery_shelf.py",
         "tests/test_library_site.py",
+        "tests/test_link_watch.py",
         "tests/test_live_smoke.py",
         "tests/test_relay_live_db.py",
         "tests/test_seo.py",
@@ -453,6 +454,7 @@
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_late_tickets.py",
+        "tests/test_link_watch.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py",
         "tests/test_steps_score.py"
@@ -542,6 +544,7 @@
         "tests/test_gallery_shelf.py",
         "tests/test_gallery_tabs.py",
         "tests/test_library_site.py",
+        "tests/test_link_watch.py",
         "tests/test_live_smoke.py",
         "tests/test_made_with.py",
         "tests/test_mail_desk.py",
@@ -591,6 +594,32 @@
         "tests/test_site_lang.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
+      ]
+    },
+    {
+      "id": "api:email about a link",
+      "kind": "api",
+      "entry": "api/_link_watch.js",
+      "reach": "POST /api/share?op=watch {id, on, claim?} signed in (adopts this browser's link first); GET ?op=watch&id=X; GET|POST ?op=watch_off&id&a&t (the mail's unsubscribe); mailed from ?op=seen and a remix's publish, summaries from the hourly knock (/api/people?op=digest); supabase/link_watch.sql; tests/test_link_watch.py",
+      "area": "web",
+      "tests": [
+        "tests/test_link_watch.py",
+        "tests/fixtures/link_watch/check.mjs",
+        "tests/fixtures/together/guest_check.mjs",
+        "tests/test_achievements.py",
+        "tests/test_adminclaude.py",
+        "tests/test_assistant_pages.py",
+        "tests/test_beta.py",
+        "tests/test_challenge_notices.py",
+        "tests/test_comment_mentions.py",
+        "tests/test_feed_self.py",
+        "tests/test_flows_for.py",
+        "tests/test_merge_subbuild.py",
+        "tests/test_post_kit.py",
+        "tests/test_social.py",
+        "tests/test_talk.py",
+        "tests/test_together_guest.py",
+        "tests/test_wip.py"
       ]
     },
     {
@@ -1289,6 +1318,7 @@
         "tests/test_insights.py",
         "tests/test_loop.py",
         "tests/test_oauth_clients.py",
+        "tests/test_one_each_first.py",
         "tests/test_release.py",
         "tests/test_site_shell.py",
         "tests/test_update_parts.py"
@@ -6469,6 +6499,7 @@
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_invite_page.py",
+        "tests/test_link_watch.py",
         "tests/test_page_fetch.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py",
@@ -7050,6 +7081,7 @@
         "tests/test_gallery_shelf.py",
         "tests/test_gallery_tabs.py",
         "tests/test_library_site.py",
+        "tests/test_link_watch.py",
         "tests/test_live_smoke.py",
         "tests/test_made_with.py",
         "tests/test_packaged_facts.py",
@@ -8615,6 +8647,7 @@
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_late_tickets.py",
+        "tests/test_link_watch.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py",
         "tests/test_steps_score.py"
@@ -8632,6 +8665,7 @@
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_invite_page.py",
+        "tests/test_link_watch.py",
         "tests/test_page_fetch.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py",

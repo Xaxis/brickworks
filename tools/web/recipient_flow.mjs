@@ -30,6 +30,18 @@
 //      the original as a model shared by link, naming nobody and publishing no unlisted link of another's, and
 //      tells them it is theirs (Yours: Open in the studio, never Make your own version); its preview's title is
 //      theirs ("<name>, my version"), not the original's.
+//   7b. Their link made, the bar offers "Email me when someone opens it" beside Send (growthA, uxaudit14 #1).
+//      --ask: pressed, Share opens on their link with "Email me when someone opens it or makes their own version"
+//      and an email field; the run's throwaway address (a Resend test address) typed and Email me pressed; the door
+//      comes up on the code, its address already sent; the code (minted, sent nowhere) typed and the age answered;
+//      the line says the mail is on at that address; the relay's held tables say the link is claimed by the new
+//      account (unlisted_links.claimed_by) and its mail on for it (link_watch). 7c: a second browser opens their
+//      link and the relay's link_mail records one mail; a third, still one. The throwaway is erased at the end
+//      with everything of it (api/_erase.js). Run it behind a relay started --live-db (the sign-in and the account
+//      are the live project's, a throwaway's) holding the new tables:
+//        UNLISTED_OWNER_EMAIL=<links> node tools/web/relay_server.mjs PORT --static=build/web --live-db \
+//          --hold=unlisted_links,unlisted_shares,link_watch,link_mail
+//        node tools/web/recipient_flow.mjs --url=http://127.0.0.1:PORT --out=DIR --ask [--sides=desk|phone]
 //   8. Counted: every beacon the site's own counter sent on the way, read by name (the counter's server is
 //      not asked: the beacons are answered here, so no row is written anywhere).
 //   9. --back (uxaudit11, opt-in): they come back as a person does, in the same browser, a day on (this
@@ -51,6 +63,7 @@ import http from "node:http";
 import https from "node:https";
 import path from "node:path";
 import { askApp, clickStill, controlsWith, launch } from "./browser.mjs";
+import { endOwnAccount, mintCode, ownAccount } from "./session.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -65,6 +78,15 @@ const out = path.resolve(String(args.out || "shots/recipient"));
 const SIDES = String(args.sides || "desk,phone").split(",").filter(Boolean);
 const before = Boolean(args.before);
 const back = Boolean(args.back);
+// --ask (growthA): the ask for the account answered, as the run's own throwaway (a Resend test address, erased at
+// the end); --ask=<address> names one, which must be a Resend test address too. Never a real address.
+const ask = args.ask === true ? true : args.ask ? String(args.ask) : "";
+if (ask && ask !== true && !/^[^@\s]+@resend\.dev$/i.test(ask)) {
+  console.error("recipient_flow: --ask takes only a Resend test address (…@resend.dev), never a real one");
+  process.exit(2);
+}
+// The addresses the asks signed in with, erased with everything of theirs at the end.
+const asked = new Set();
 // --scheme=dark|light: the browser's colour scheme, which the site and the studio follow (light by default).
 const scheme = args.scheme === "dark" ? "dark" : "light";
 mkdirSync(out, { recursive: true });
@@ -401,6 +423,14 @@ async function recipient(side) {
   const primaries = offers.filter((o) => o.primary);
   console.log(`  --    offers: ${offers.map((o) => `${o.primary ? "[" : ""}${o.text}${o.primary ? "]" : ""}`).join(" · ")}`);
   check(`3. one primary act in the first screen (${primaries.map((o) => o.text).join(", ") || "none"})`, primaries.length === 1);
+  // A link listed nowhere opens on no gallery's crumb, and no set's credit for a handful of bricks (uxaudit14 #5).
+  const crumbed = await page.evaluate(() => ({
+    crumbs: document.querySelector(".model-page .crumbs")?.textContent.trim().replace(/\s+/g, " ") || "",
+    gallery: [...document.querySelectorAll(".model-page .crumbs a")].filter((a) => /\/gallery\b/.test(a.getAttribute("href") || "")).length,
+    alt: document.querySelector("#alt-build")?.textContent.trim() || "",
+    parts: Number(document.querySelector("#model-picture")?.dataset.parts || 0) })).catch(() => ({}));
+  check(`3. ...its crumbs name no gallery ("${crumbed.crumbs}")`, crumbed.gallery === 0 && Boolean(crumbed.crumbs));
+  check(`3. ...and no set claims ${crumbed.parts} parts as its alternate build ("${crumbed.alt || "none"}")`, !crumbed.alt || crumbed.parts >= 30);
   judge(`3. ...and it makes a version of their own ("${primaries[0]?.text}", ${primaries[0]?.href})`,
     /\/app\?copy=/.test(primaries[0]?.href || ""));
 
@@ -491,23 +521,44 @@ async function recipient(side) {
   const press = (name, limit = 30) => clickStill(page, name, { seconds: limit, optional: true, after: 500,
     act: phone ? (at) => page.touchscreen.tap(at.x, at.y) : (at) => page.mouse.click(at.x, at.y) });
   const history0 = await page.evaluate(() => ((window.brickworksState || {}).history || [0])[0]);
+  const askLayout = async () => {
+    await page.evaluate(() => { window.brickworksLayout = null; window.brickworksAskLayout = true; }).catch(() => {});
+    return until(page, () => window.brickworksLayout || null, 15);
+  };
+  // The parts a press can find, each with its colour (Main._layout_for_page), read before Recolour a part puts
+  // anything over the model: the colour painted is chosen from theirs, never one they all have. uxaudit14: the
+  // phone painted red (swatch 4) and pressed the red roof's parts in turn, which red leaves as it was, and failed a
+  // change it never made.
+  const atStart = await askLayout();
   const t3 = Date.now();
   if (await press("first_recolour")) pressed("Recolour a part");
   await page.waitForTimeout(800);
   if (phone) {
-    // The colours' sheet: a colour that is not the part's own, then Done, so the model is in sight.
-    const swatch = await until(page, () => Object.keys(window.brickworksControls || {}).find((k) => /^phone_swatch_\d+$/.test(k)) || null, 10);
-    if (swatch && await press("phone_swatch_4", 5)) pressed("a colour");
-    if (await press("phone_sheet_colours_done", 5)) pressed("Done");
+    // The colours' sheet: a colour that is not the first part's own (it closes on the pick, the model in sight;
+    // its Done, phone_sheet_colour_done, pressed only if it is still up).
+    const swatches = await until(page, () => {
+      const names = Object.keys(window.brickworksControls || {}).filter((k) => /^phone_swatch_\d+$/.test(k));
+      return names.length ? names : null;
+    }, 10) || [];
+    const first = (atStart?.targets || [])[0];
+    const codes = swatches.map((name) => Number(name.slice("phone_swatch_".length)));
+    const pick = [4, ...codes].find((code) => codes.includes(code) && code !== first?.colour);
+    r.steps.paint = { first: first ? { part: first.part, colour: first.colour } : null, swatch: pick ?? null };
+    if (pick !== undefined && await press(`phone_swatch_${pick}`, 5)) pressed("a colour");
+    if (await press("phone_sheet_colour_done", 3)) pressed("Done");
   }
-  await page.evaluate(() => { window.brickworksLayout = null; window.brickworksAskLayout = true; }).catch(() => {});
-  const layout = await until(page, () => window.brickworksLayout || null, 15);
+  const layout = await askLayout();
+  const hand = await page.evaluate(() => (window.brickworksState || {}).colour);
   const box = await page.evaluate(() => {
     const c = document.querySelector("canvas");
     const b = c ? c.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
     return { x: b.left, y: b.top, w: b.width, h: b.height };
   });
-  const spots = (layout?.targets || []).map((t) => ({ x: t.x, y: t.y }));
+  // Only the parts the colour in hand changes; the model's middle after them, as before.
+  const targets = layout?.targets || [];
+  const unlike = targets.filter((t) => typeof t.colour !== "number" || t.colour !== hand);
+  r.steps.paint = { ...(r.steps.paint || {}), hand, targets: targets.length, unlike: unlike.length };
+  const spots = unlike.map((t) => ({ x: t.x, y: t.y }));
   for (const [fx, fy] of [[0.5, 0.5], [0.55, 0.45], [0.45, 0.55], [0.5, 0.4]]) spots.push({ x: box.x + box.w * fx, y: box.y + box.h * fy });
   let changed = false;
   for (const at of spots.slice(0, 8)) {
@@ -628,6 +679,16 @@ async function recipient(side) {
   r.s_total = seconds(Date.now() - t0);
   judge(`7. ${r.presses.length} presses from the chat to their own link (at most 7): ${r.presses.join(" > ")}`, r.presses.length <= 7);
 
+  // 7b. The ask for the account where their link is made (growthA, uxaudit14 #1): beside Send, "Email me when
+  // someone opens it". Before, they sent a version back and were never told it was opened. With --ask, pressed and
+  // answered as a person answers it, then a second browser opens their link (7c).
+  if (panel && byBack) {
+    const offeredAsk = await until(page, () => ((window.brickworksShare || {}).acts || {}).watch === true, 10);
+    judge(`7b. their link made, the bar offers "Email me when someone opens it" beside ${r.steps.share.sent?.button || "Send"}`,
+      Boolean(offeredAsk));
+    if (offeredAsk && ask && !before) await askForMail({ page, press, shot, panel, phone, browser, r });
+  }
+
   // 8. Counted: the beacons, the last as the tab is left.
   await page.evaluate(() => dispatchEvent(new Event("pagehide"))).catch(() => {});
   await page.waitForTimeout(2500);
@@ -726,6 +787,143 @@ async function recipient(side) {
   await context.close().catch(() => {});
 }
 
+// A table the relay holds (--hold=...): its rows, or null where it holds none by that name.
+const held = (table) => fetch(`${site}/__held/${table}`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+
+// --ask (growthA, uxaudit14 #1): "Email me when someone opens it" pressed on the copy's bar: Share on their link
+// with its line and email field; the address typed and Email me; the door up on the code, its address already sent
+// (the code minted as every flow's, sent nowhere: session.mjs mintCode); the age question answered; the line then
+// says the mail is on, at that address. Read from the relay's held tables: the link claimed by the new account
+// (unlisted_links.claimed_by) and its mail on for it (link_watch). 7c: a second browser, a stranger's, opens their
+// link: the relay's link_mail records one mail; a third opens it: still one (at most one a link a day).
+async function askForMail({ page, press, shot, panel, phone, browser, r }) {
+  const step = r.steps.ask = { link: panel.id };
+  try {
+    await press("first_back_watch");
+    const line = await until(page, () => {
+      const p = (window.brickworksShare || {}).panel || {};
+      return p.open && p.watch?.state === "ask" && (window.brickworksControls || {}).share_watch_email ? p.watch : null;
+    }, 30);
+    await shot(page, "ask-line");
+    if (!check(`7b. pressed, Share opens on their link with "${line?.said || "no line"}" and an email field`,
+      line?.said === "Email me when someone opens it or makes their own version")) return;
+    const address = ask === true ? await ownAccount() : ask;
+    asked.add(address);
+    step.address = address;
+    await press("share_watch_email");
+    await page.keyboard.type(address, { delay: 10 });
+    await press("share_watch_go");
+    const door = await until(page, () => {
+      const c = window.brickworksControls || {};
+      return c.signin_code && !c.signin_send ? Object.keys(c) : null;
+    }, 120);
+    await shot(page, "ask-door");
+    if (!check(`7b. Email me: the door up on the code, the address already sent (${door ? "the code's boxes" : "no code asked"})`,
+      Boolean(door))) return;
+    const code = await mintCode(address);
+    await press("signin_code");
+    await page.keyboard.type(code, { delay: 30 });
+    // A new account is asked its age once (account_flow): answered 13 or over, as a person answers it.
+    const age = await until(page, () => {
+      const c = window.brickworksControls || {};
+      const p = (window.brickworksShare || {}).panel || {};
+      return c.age_go ? "age" : p.watch?.state === "on" ? "on" : null;
+    }, 60);
+    if (age === "age") {
+      await page.waitForTimeout(1500);
+      await press("age_month_3", 10);
+      await press("age_year", 10);
+      await page.keyboard.type(String(new Date().getUTCFullYear() - 30));
+      await page.waitForTimeout(1500);
+      await press("age_go", 10);
+    }
+    const on = await until(page, () => {
+      const w = ((window.brickworksShare || {}).panel || {}).watch || {};
+      return w.state === "on" ? w : null;
+    }, 120);
+    step.said = on?.said || "";
+    await shot(page, "ask-on");
+    check(`7b. signed in by the code, the line says it is on: "${on?.said || "not on"}"`,
+      Boolean(on) && on.address === address && on.said.includes(address));
+    const claimed = ((await held("unlisted_links")) || []).find((row) => row.model === panel.id);
+    const watch = ((await held("link_watch")) || []).find((row) => row.model === panel.id);
+    step.claimed_by = claimed?.claimed_by || "";
+    step.watch = watch || null;
+    check(`7b. their link is claimed by the new account (unlisted_links.claimed_by ${claimed?.claimed_by || "none"})`,
+      Boolean(claimed?.claimed_by));
+    check(`7b. ...and its mail is on for that account (link_watch ${JSON.stringify(watch || null).slice(0, 200)})`,
+      Boolean(watch) && watch.account === claimed?.claimed_by && !watch.off_at);
+    // 7c. A second browser, somebody else's, opens their link: one mail, to the address that asked.
+    // Each from a network of its own (x-real-ip, a documentation address): a context of this browser has the asker's
+    // own user agent, and the relay passes on no address, so without one it is the asker's look at their own page
+    // (api/_link_watch.js askerKey), which is never mailed to them. A deployment writes the header itself.
+    // And a browser of its own, a person's: its user agent is the asker's with a mark of its own. Chromium here says
+    // HeadlessChrome, which the API counts as no person (api/_directory.js looksLikePerson: "headless"), so no view
+    // of a desk run was ever counted and nothing was mailed; a person's Chrome says Chrome.
+    const agent = String(await page.evaluate(() => navigator.userAgent).catch(() => "")).replace("HeadlessChrome/", "Chrome/");
+    const opened = async (n) => {
+      const other = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+        extraHTTPHeaders: { ...headers, "x-real-ip": `198.51.100.${20 + n}` },
+        ...(agent ? { userAgent: `${agent} Friend/${n}` } : {}),
+        ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+      const look = await other.newPage();
+      await look.goto(`${site}/m/${panel.id}`, { waitUntil: "load", timeout: 120000 }).catch(() => {});
+      await look.waitForTimeout(6000);
+      await shot(look, `ask-opened-${n}`);
+      await other.close().catch(() => {});
+    };
+    const mails = async () => ((await held("link_mail")) || []).filter((row) => row.model === panel.id);
+    await opened(1);
+    let sent = [];
+    for (let k = 0; k < 20 && sent.length === 0; k++) {
+      sent = await mails();
+      if (sent.length === 0) await page.waitForTimeout(3000);
+    }
+    step.mails = sent;
+    check(`7c. a second browser opens their link: the mail recorded once (${sent.length}: `
+      + `${sent.map((m) => `${m.kind} ${m.state} "${m.subject || ""}"`).join("; ") || "none"})`, sent.length === 1);
+    await opened(2);
+    // The third open is counted (another network) and waits for the day's summary: still one mail.
+    let after = null;
+    for (let k = 0; k < 10 && !after?.waiting; k++) {
+      after = ((await held("link_watch")) || []).find((row) => row.model === panel.id) || null;
+      if (!after?.waiting) await page.waitForTimeout(2000);
+    }
+    const again = await mails();
+    step.after = after;
+    check(`7c. ...a third opens it: still one mail (${again.length}), at most one a link a day; it waits for the `
+      + `day's summary (waiting ${after?.waiting})`, again.length === 1 && after?.waiting === true);
+  } catch (trouble) {
+    check(`7b. the ask went on to its end (${String(trouble?.message || trouble).slice(0, 200)})`, false);
+  }
+}
+
+// The asks' accounts erased as Delete account erases one (api/_erase.js: their models' files, then the account and
+// every row that names it): the link adopted into it with them.
+async function eraseAsked() {
+  const base = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const secret = String(process.env.SUPABASE_SECRET_KEY || "");
+  const h = { apikey: secret, authorization: `Bearer ${secret}` };
+  for (const email of asked) {
+    try {
+      const found = await fetch(`${base}/auth/v1/admin/users?page=1&per_page=50&filter=${encodeURIComponent(email)}`, { headers: h })
+        .then((x) => x.json()).catch(() => ({}));
+      const user = (found.users || []).find((u) => String(u.email || "").toLowerCase() === email.toLowerCase());
+      if (user) {
+        const { erase } = await import("../../api/_erase.js");
+        await erase(user.id);
+      }
+      const left = await fetch(`${base}/auth/v1/admin/users?page=1&per_page=50&filter=${encodeURIComponent(email)}`, { headers: h })
+        .then((x) => x.json()).then((b) => (b.users || []).some((u) => String(u.email || "").toLowerCase() === email.toLowerCase()))
+        .catch(() => true);
+      check(`the ask's throwaway erased with its models (${email})`, !left);
+    } catch (trouble) {
+      check(`the ask's throwaway erased (${String(trouble?.message || trouble).slice(0, 160)}; ${email})`, false);
+    }
+  }
+  if (asked.size) await endOwnAccount().catch(() => {});
+}
+
 try {
   for (const side of SIDES) {
     try {
@@ -735,6 +933,7 @@ try {
     }
   }
 } finally {
+  await eraseAsked();
   await desk?.close().catch(() => {});
   await webkit?.close().catch(() => {});
   if (tls) {

@@ -7,7 +7,8 @@
 ##                            step in the status line (FirstBuild); left out
 ##                            once it was done or skipped
 ##   Start from a blank plate an empty baseplate and every part
-##   Open a file              a model from this computer (File, Open)
+##   Open a file              a model from this computer (File, Open); from
+##                            this phone, or this device on a tablet
 ##
 ## and at its foot the controls built with, Simple or Full, switched at once
 ## and kept (Main.use_controls), so a phone's first visit meets Simple where
@@ -30,6 +31,13 @@ const DOORS: Array = [
 	["blank", "new", "Start from a blank plate", "An empty baseplate and every part"],
 	["open", "open", "Open a file", "A model from this computer: Studio, LDraw or Brickworks"],
 ]
+## Open a file's line where the device is not a computer (uxaudit14 #9: a
+## phone's Welcome said "A model from this computer"): a phone's, a
+## tablet's ([method open_line]).
+const OPEN_ON := {
+	"phone": "A model from this phone: Studio, LDraw or Brickworks",
+	"tablet": "A model from this device: Studio, LDraw or Brickworks",
+}
 const SIMPLE_SAYS := "Simple: big bricks from a tray, by finger or mouse."
 const FULL_SAYS := "Full: every part, colour and tool."
 
@@ -62,7 +70,8 @@ func open(host: Node, given: Dictionary) -> void:
 		var call: Variant = doors.get(what)
 		if not (call is Callable and (call as Callable).is_valid()):
 			continue
-		var button: Button = _door(str(door[1]), str(door[2]), str(door[3]), what == "guide", sheet)
+		var line: String = open_line(device()) if what == "open" else str(door[3])
+		var button: Button = _door(str(door[1]), str(door[2]), line, what == "guide", sheet)
 		button.name = "welcome_" + what
 		button.pressed.connect(_chose.bind(what))
 		column.add_child(button)
@@ -104,6 +113,21 @@ func open(host: Node, given: Dictionary) -> void:
 
 func is_open() -> bool:
 	return dialog != null and is_instance_valid(dialog) and dialog.is_shown()
+
+
+## What the window is on: "phone" where the phone shell is up, "tablet"
+## where it is laid out wide, else "computer". [member doors]' "device" says
+## it for a check, which has no phone's browser to ask.
+func device() -> String:
+	var said: String = str(doors.get("device", ""))
+	if said in ["phone", "tablet", "computer"]:
+		return said
+	return ("tablet" if Phone.wide() else "phone") if Phone.on() else "computer"
+
+
+## Open a file's line on [param on] ("phone", "tablet" or "computer").
+static func open_line(on: String) -> String:
+	return str(OPEN_ON.get(on, DOORS[2][3]))
 
 
 ## Put away unanswered: a model opened behind it (File, Open, a file

@@ -1060,6 +1060,11 @@ func _define() -> void:
 		"Start a new model in a %s of its own" % ("browser tab" if web else "window"))
 	_add("open", "Open…", CTRL | KEY_O, bar._on_open, Callable(),
 		"Reopen a saved model, an example, or a file from this computer")
+	# A link someone sent, pasted: on Linux a brickworks.diy link opens the
+	# browser, never this app (uxaudit14 #3). The desktop's alone: a
+	# browser's tab opens a link in its own address bar.
+	_add("open_link", "Open a link…", 0, func() -> void: app.call("open_link_asked"), Callable(),
+		"A model's link from brickworks.diy, or a brickworks:// one, opened in a tab here")
 	_add("library", "Library…", 0, func() -> void: library_dialog.open(), Callable(),
 		"Any of LDraw's models of real sets, or a model shared in the gallery, opened in a new %s"
 		% ("tab" if web else "window"))

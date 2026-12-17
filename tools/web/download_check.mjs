@@ -220,6 +220,10 @@ const look = (page) => page.evaluate(() => {
       text: e.textContent.replace(/\s+/g, " ").trim() })),
     text: main.innerText,
     words: main.innerText.split(/\s+/).filter(Boolean).length,
+    // The fold for people who have the app (uxaudit14 #8): its line, and the words it holds when opened.
+    had: { shown: shown(document.getElementById("had")),
+      line: document.querySelector("#had summary")?.textContent.trim() || "",
+      words: document.getElementById("had")?.textContent.replace(/\s+/g, " ").trim() || "" },
   };
 });
 // Everything in main inside the window: no box cut off at the edge, no page
@@ -310,10 +314,17 @@ for (const [scenario, manifest] of scenarios) {
       // A release not in the update feed: an installed copy is not told of
       // it, so the page says to download over it, never that it updates itself.
       const fed = !latest || latest.in_feed !== false;
-      if (fed !== /keeps itself up to date/.test(seen.text) || fed === /download this one over it/.test(seen.text)) {
+      const overIt = seen.had.shown && seen.had.line === "Have the desktop app already?"
+        && /download this one over it/.test(seen.had.words);
+      if (fed !== /keeps itself up to date/.test(seen.text) || fed === overIt) {
         fail(`says ${fed ? "nothing of" : "no"} ${fed ? "updating itself" : "downloading over an earlier copy"} `
           + `for a release ${fed ? "in" : "out of"} the update feed`);
       }
+      // ...but only to those who have a copy, folded under "Have the desktop app already?": a newcomer read "It is
+      // not told of this one" as updates that miss releases (uxaudit14 #8).
+      if (/download this one over it|not told of/.test(seen.text)) fail("tells a first visit of earlier copies, unfolded");
+      // Its size says why it is large, beside the studio's few MB.
+      if (!/every part is in it, so it builds offline/.test(seen.text)) fail("its size does not say why it is large");
     } else if (!/keeps itself up to date/.test(seen.text) || /download this one over it/.test(seen.text)) {
       fail("an installed copy here, offered nothing new, is not told it keeps itself up to date");
     }

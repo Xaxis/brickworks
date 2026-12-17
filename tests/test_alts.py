@@ -175,6 +175,30 @@ def test_what_a_models_page_says() -> None:
 
 
 @needs_node
+def test_a_small_build_or_a_sliver_of_a_set_is_called_no_alternate_build_of_it() -> None:
+    """uxaudit14 #5 (12-16): an 8-brick first house's page said "An alternate build of 8-2 Universal Building Set"
+    (93 pieces), which, like hundreds of sets, holds every part of it. A model's page says the line from 30 pieces,
+    when it uses a quarter of what its set (or its group) holds; a set nobody knows the size of is not held
+    against it."""
+    said = node(
+        "const a = await import('./api/_alts.js');"
+        "const parts = { '8-2': 93, '31009-1': 277, '42115-1': 3696, '42054-1': 1977 };"
+        "const of = (set) => parts[set] || 0;"
+        "const one = (set, have, pieces, how = 'whole') => ({ how, sets: [{ set, have }], pieces });"
+        "console.log(JSON.stringify({"
+        " firstHouse: a.altWorthSaying(one('8-2', 8, 8), of),"
+        " cottage: a.altWorthSaying(one('31009-1', 240, 240), of),"
+        " sliver: a.altWorthSaying(one('42115-1', 300, 300), of),"
+        " tiny: a.altWorthSaying(one('8-2', 29, 29), of),"
+        " unknown: a.altWorthSaying(one('9999-1', 40, 40), of),"
+        " group: a.altWorthSaying({ how: 'group', sets: [{ set: '42115-1', have: 1200 }, { set: '42054-1', have: 400 }],"
+        "   pieces: 1600 }, of),"
+        " none: a.altWorthSaying(null, of) }));")
+    assert said == {"firstHouse": False, "cottage": True, "sliver": False, "tiny": False, "unknown": True,
+                     "group": True, "none": False}
+
+
+@needs_node
 def test_the_lines_as_drawn() -> None:
     said = node(
         "const c = await import('./web/card.js');"

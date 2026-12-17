@@ -586,7 +586,36 @@ account that switched it on.
   at 390), `share_flow --signed-out` a. and a2. (a phone with navigator.share
   stood in for: Send the primary, the sheet given the link),
   `first_build_flow --to-end` (unlisted_run.sh: German 1024 light, the
-  primary, the tab not dirty after Share it). Opening the panel asks
+  primary, the tab not dirty after Share it). **The link said once**
+  (uxaudit14 #7, growthA): a link listed nowhere, signed out, says it in one
+  line, "Anyone with this link can open it." (`GUEST_LINK`; the intro, which
+  said it before the link, gives way: `page_state` `intro` ""), and Use a Hero
+  picture (`share_hero`) and the guidelines' line are under More options for
+  it (`page_state` `hero_shown`, `guidelines_shown`); `share_flow
+  --signed-out` a., `trystudio_probe` (d). **Email me when someone opens it**
+  (growthA, uxaudit14 #1, `_make_watch`): under every made link, signed out,
+  "Email me when someone opens it or makes their own version"
+  (`share_watch_said`) with an email field (`share_watch_email`) and Email me
+  (`share_watch_go`): pressed, the one door (`Account.ask_for("watch",
+  address)`, its title "Sign in to hear when someone opens your link") comes
+  up on the code, the address's code already sent (`SignInGate.ask` →
+  `SignInForm.send_to`); once in, `POST /api/share?op=watch {id, on, claim}`
+  (`SharedModels.watch`: this browser's claim adopts the link,
+  `unlisted_links.claimed_by`) and the line says "On: we email you at …" with
+  Turn off (`share_watch_off`). Signed in and the link's owner, one press
+  (`GET ?op=watch` asked once a link and account, `SharedModels.watching`);
+  hidden with no link up, in a Build together session, for a link not the
+  account's (403), and where the deployment has no such mail (503 / ready
+  false). `page_state` `watch` {state: ask | offer | on, said, address,
+  closed}. After Send it back (`FirstActs` "made"), the bar's quiet "Email me
+  when someone opens it" (`first_back_watch`, `acts` page state `watch`)
+  opens Share on that link with the field ready (`Main._watch_sent_link`,
+  `SharePanel.focus_watch`). Proof: `share_flow --signed-out` a. (offered),
+  `recipient_flow --ask` 7b-7c behind a `--live-db` relay holding
+  `unlisted_links,unlisted_shares,link_watch,link_mail` (the throwaway signs
+  in by the field, the link claimed, the watch on, a second browser's open
+  records one mail in `link_mail`, a third still one; the throwaway erased).
+  Opening the panel asks
   `?op=mine` whether its link
   is up or taken down. Signed out, its one act is Sign in to publish (the one
   primary, `share_sign_in`), with no Publish or Share progress and no second

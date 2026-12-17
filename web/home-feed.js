@@ -340,9 +340,17 @@ export function weekRowHtml(week) {
   // /de's Loslegen opened the studio in English).
   const template = typeof week.start === "string" ? /^\/app\?copy=([A-Za-z0-9]{10})$/.exec(week.start)?.[1] : "";
   const start = template ? appAt(`copy=${template}`) : "";
+  // No entry yet: the template's own picture, marked so, to its page, never a
+  // placeholder (uxaudit14 #6: an empty-looking week read as a dead one).
+  const pic = shot ? { href: `${at}/m/${shot.id}`, src: shot.picture, mark: shot.example ? say("Example") : "" }
+    // Its .png, the picture every published model has (api/share.js op=image); the small
+    // .webp only models published since the app made one have (op=thumb), and this
+    // week's template had none: a broken picture on every home page (rel-m491's site).
+    : template ? { href: page, src: `/m/${template}.png`, mark: say("Template"), template: true } : null;
   return `<article class="now-card week" id="home-week" data-week="${week.id}" aria-labelledby="home-week-h">`
-    + `${shot ? `<a class="now-pic" href="${at}/m/${shot.id}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(shot.picture)}" alt="" width="320" height="240" loading="lazy" decoding="async">`
-      + `${shot.example ? `<span class="pill new">${escapeHtml(say("Example"))}</span>` : ""}</a>` : `<span class="now-pic none">${iconHtml("award")}</span>`}`
+    + `${pic ? `<a class="now-pic" href="${escapeHtml(pic.href)}" tabindex="-1" aria-hidden="true"${pic.template ? " data-template" : ""}>`
+      + `<img src="${escapeHtml(pic.src)}" alt="" width="320" height="240" loading="lazy" decoding="async">`
+      + `${pic.mark ? `<span class="pill new">${escapeHtml(pic.mark)}</span>` : ""}</a>` : `<span class="now-pic none">${iconHtml("award")}</span>`}`
     + `<div class="now-words"><p class="eyebrow">${escapeHtml(say("This week’s quick build"))}${until ? ` · <span class="now-until">${escapeHtml(say("until {day}", { day: until }))}</span>` : ""}</p>`
     + `<h2 class="now-title" id="home-week-h"><a href="${page}"${title.lang}>${escapeHtml(title.text)}</a></h2>`
     + `${brief.text ? `<p class="now-said"${brief.lang}>${escapeHtml(brief.text)}</p>` : ""}`
@@ -498,6 +506,21 @@ export const realBuild = (model) => String(model?.by?.handle || "") !== HOUSE_HA
 /// (docs/showcase/BAR.md: front page, the week's pick, the feed's lead).
 export const leads = (model) => model?.gate !== "listed";
 
+/// [models] in their order, each maker's first ahead of any maker's second (uxaudit14 #4): one model a maker
+/// first, then the rest as they came, so a stranger's first screen shows the builders, not one builder's
+/// five newest. A model with no maker named counts as a maker of its own.
+export function oneEachFirst(models) {
+  const firsts = [];
+  const rest = [];
+  const seen = new Set();
+  for (const m of Array.isArray(models) ? models : []) {
+    const maker = String(m?.by?.handle || "") || `model:${m?.id}`;
+    (seen.has(maker) ? rest : firsts).push(m);
+    seen.add(maker);
+  }
+  return [...firsts, ...rest];
+}
+
 /// How many of builders' own lead For you before the week's pick: a row of
 /// four at its widest, so the pick is on the first page however many.
 const LEAD = 4;
@@ -549,9 +572,11 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   // days ago under them). The week's pick after LEAD of them, still on the
   // first page however many there are, then the rest of theirs; then Top
   // and New in turn, the house's seeds among them.
+  // And one a maker before any maker's second (oneEachFirst; uxaudit14 #4: 3 of 3 on the first screen, and 5
+  // of 5 in the studio's New in the gallery, were one builder's newest).
   const builds = [];
   if (tab === "foryou") {
-    const real = newest.filter(realBuild).map((m) => build(m, pick && m.id === pick.id ? { pick: true, note: pickNote } : {}));
+    const real = oneEachFirst(newest.filter(realBuild)).map((m) => build(m, pick && m.id === pick.id ? { pick: true, note: pickNote } : {}));
     builds.push(...real.slice(0, LEAD));
     if (pick) builds.push(build(pick, { pick: true, note: pickNote }));
     builds.push(...real.slice(LEAD));

@@ -32,6 +32,10 @@
 ##     #4): its German words given, Welcome back draws them in German; French
 ##     with none given, as it was set; the copy's notice and Share's entry
 ##     line the same, only real languages' words read.
+## (i) The first house the guide saved here and not in the village
+##     (uxaudit14 #2): What came back leads with "Your house is not in the
+##     village yet" and Put it in, which asks for that house opened and put
+##     in; once it is in, not offered.
 ##
 ## One PASS or FAIL line per check; it exits 1 on any FAIL.
 extends SceneTree
@@ -297,6 +301,42 @@ func _run() -> void:
 		.contains("Eine kleine Werkstatt"), "Share's entry line names it in German")
 	Language.apply("en")
 	_check(SharedModels.prompt_line(copy_of).contains("A tiny workshop"), "...and in English as it was set")
+
+	print("\n(i) a first house saved here and not in the village")
+	# uxaudit14 #2: a stranger who pressed Share it on the end card first lost
+	# the village, and nothing brought it back. The guide's Save keeps the
+	# house's path (FirstBuild._save_it), its plot 0 till it is in.
+	AskedCopy.forget()
+	ShellPrefs.put("first_house", path)
+	ShellPrefs.put("first_house_village", 0)
+	var wanted: Array[String] = []
+	start.village_wanted = func(asked_for: String) -> void: wanted.append(asked_for)
+	shared.answer = {"ready": false, "signed_in": false, "came": [], "prompt": null, "links_read": true, "links": []}
+	start.set("answer", {})
+	start.call("_ask")
+	await _frames(20)
+	named = start.controls_by_name()
+	words = _words(start)
+	var offer: Button = named.get("start_village_offer") as Button
+	_check(offer != null and bool(start.page_state().get("village_offer", false))
+		and words.has("Your house is not in the village yet") and words.has("“%s” · Put it in" % path.get_file().get_basename())
+		and (offer.get_parent().get_child(0) == offer),
+		"signed out, What came back leads with \"Your house is not in the village yet\", Put it in (%s)"
+		% " / ".join(words.filter(func(w: String) -> bool: return w.contains("village") or w.contains("Put it in"))))
+	if offer != null:
+		offer.pressed.emit()
+		await _frames(4)
+	_check(wanted == [path] and str(start.chosen.get("what", "")) == "village" and not start.visible,
+		"...pressed: the house asked opened and put in (%s), the screen put away" % [wanted])
+	ShellPrefs.put("first_house_village", 3)
+	start.open([])
+	start.set("answer", {})
+	start.call("_ask")
+	await _frames(20)
+	_check(not start.controls_by_name().has("start_village_offer") and not bool(start.page_state().get("village_offer", true)),
+		"...once it is in (plot 3), not offered")
+	ShellPrefs.put("first_house", "")
+	ShellPrefs.put("first_house_village", 0)
 
 	start.queue_free()
 	shared.queue_free()

@@ -441,6 +441,18 @@ export async function villageScene(request, response, { origin, getFile, storeRo
   return response.status(200).json(scene);
 }
 
+/// [r, g, b] laid [cover] (0 to 1) over the RGBA pixel at [at] of [data]: as
+/// it was on an opaque picture, and on a clear one's empty pixel the stroke
+/// alone, as much as it covers.
+function blend(data, at, r, g, b, cover) {
+  const was = data[at + 3] / 255;
+  const now = was * (1 - cover) + cover;
+  [r, g, b].forEach((v, k) => {
+    data[at + k] = now > 0 ? Math.round((data[at + k] * was * (1 - cover) + v * cover) / now) : 0;
+  });
+  data[at + 3] = Math.round(now * 255);
+}
+
 /// A ring round [box] (an {x0, y0, x1, y1} on the picture) drawn into
 /// [picture] ({width, height, data} RGBA): two rounded strokes, the
 /// site's yellow over a dark edge, so it shows on grass, road and sky.
@@ -459,10 +471,7 @@ export function ring(picture, box) {
         // Softened over its last pixel, so its edge is smooth.
         const cover = Math.max(0, Math.min(1, outer + 0.5 - Math.abs(d)));
         if (cover <= 0) continue;
-        const at = (y * width + x) * 4;
-        data[at] = Math.round(data[at] * (1 - cover) + r * cover);
-        data[at + 1] = Math.round(data[at + 1] * (1 - cover) + g * cover);
-        data[at + 2] = Math.round(data[at + 2] * (1 - cover) + b * cover);
+        blend(data, (y * width + x) * 4, r, g, b, cover);
       }
     }
   };
@@ -500,10 +509,7 @@ export function markOut(picture, corners) {
           const d = Math.hypot(x - (from[0] + ux * along), y - (from[1] + uy * along));
           const cover = Math.max(0, Math.min(1, outer + 0.5 - d));
           if (cover <= 0) continue;
-          const at = (y * width + x) * 4;
-          data[at] = Math.round(data[at] * (1 - cover) + r * cover);
-          data[at + 1] = Math.round(data[at + 1] * (1 - cover) + g * cover);
-          data[at + 2] = Math.round(data[at + 2] * (1 - cover) + b * cover);
+          blend(data, (y * width + x) * 4, r, g, b, cover);
         }
       }
     }
@@ -542,8 +548,11 @@ export async function villagePicture(request, response, { origin, getFile, store
   // A house's picture is its share card: framed on it, about half the
   // picture's height, its neighbours at the sides (uxaudit13 #6: the whole
   // street left it some 20 px of a chat's card).
+  // ?ground=none: no ground behind the street, for the page's frame, which
+  // is the theme's (uxaudit14 #10: a bright box on the dark page). A chat's
+  // card asks without it, and gets the ground.
   const picture = drawModel(placed, paletteOf(table), { mark: placedHouse ? plotBox(placedHouse) : plotNext ? waitingBox(plotNext) : null,
-    fit: placedHouse ? { box: plotBox(placedHouse), share: 0.5, around: PLOT * 1.2 } : null });
+    fit: placedHouse ? { box: plotBox(placedHouse), share: 0.5, around: PLOT * 1.2 } : null, clear: request.query?.ground === "none" });
   if (placedHouse && picture.marked) ring(picture, picture.marked);
   if (plotNext && picture.marked) markOut(picture, groundOf(picture.marked));
   response.setHeader("Content-Type", "image/png");
@@ -595,7 +604,8 @@ export function villageMainHtml({ houses, founders, house = 0, tests = false, la
   const q = tests ? "?tests=1" : "";
   const asked = house ? houses.find((one) => one.plot === house) : null;
   const newestAt = houses.reduce((most, one) => Math.max(most, Date.parse(one.at) || 0), 0);
-  const picture = asked ? `/village/${asked.plot}.png${q}` : `/village.png${q}`;
+  // With no ground of its own: its frame's is the theme's (village.css).
+  const picture = `${asked ? `/village/${asked.plot}.png` : "/village.png"}?ground=none${tests ? "&tests=1" : ""}`;
   // The house's own is not a builder moving in.
   const builders = houses.filter((one) => !isHouses(one)).length;
   const lede = builders > 1 ? say("Every house here is someone's first build. {n} builders have moved in.", { n: builders })
@@ -604,7 +614,7 @@ export function villageMainHtml({ houses, founders, house = 0, tests = false, la
         : say("Every house here is someone's first build. Build yours in two minutes and it moves in on the next plot.");
   const ringed = asked ? `<p class="village-ringed" role="status">${asText(say("House no. {n} is ringed: {name}", {
     n: asked.plot, name: asked.by ? say("{house}, by {who}", { who: asked.by, house: asked.name || say("A house") }) : asked.name || say("a builder's house") }))}</p>`
-    : `<p class="village-waiting"><span class="village-lot" aria-hidden="true"></span><span>${asText(say("Plot no. {n} is waiting for your house.",
+    : `<p class="village-waiting" data-plot="${Math.max(1, n(next))}"><span class="village-lot" aria-hidden="true"></span><span>${asText(say("Plot no. {n} is waiting for your house.",
       { n: Math.max(1, n(next)) }))} <a href="${tour}">${asText(say("Build your house"))}</a></span></p>`;
   const wall = founders.wall.length
     ? `<ol class="founders-wall">${founders.wall.map((one) => `<li><a href="${at}/u/${escapeHtml(one.handle)}"><span class="founder-no">${

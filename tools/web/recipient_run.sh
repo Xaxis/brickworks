@@ -20,7 +20,7 @@ mkdir -p "$out"; out=$(cd "$out" && pwd)
 rand=$(head -c4 /dev/urandom | od -An -tx1 | tr -d ' \n')
 links="delivered+bw-recipient-links-$rand@resend.dev"
 (cd "$tree" && UNLISTED_OWNER_EMAIL="$links" exec node tools/web/relay_server.mjs "$port" --live-db --static=build/web \
-  --hold=unlisted_links,unlisted_shares) > "$out/relay.log" 2>&1 &
+  --hold=unlisted_links,unlisted_shares,link_watch,link_mail) > "$out/relay.log" 2>&1 &
 relay=$!
 trap 'kill $relay 2>/dev/null' EXIT
 for _ in $(seq 1 120); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; read -t 0.5 <> <(:) || true; done

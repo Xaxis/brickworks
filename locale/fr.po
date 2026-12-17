@@ -73,6 +73,30 @@ msgstr "Ouvrir…"
 msgid "Library…"
 msgstr "Bibliothèque…"
 
+msgid "Open a link…"
+msgstr "Ouvrir un lien…"
+
+msgid "A model's link from brickworks.diy, or a brickworks:// one, opened in a tab here"
+msgstr "Le lien d’un modèle de brickworks.diy, ou un lien brickworks://, ouvert ici dans un onglet"
+
+msgid "Open a link"
+msgstr "Ouvrir un lien"
+
+msgid "Paste the link someone sent you."
+msgstr "Collez le lien qu’on vous a envoyé."
+
+msgid "Link"
+msgstr "Lien"
+
+msgid "A model's link from brickworks.diy, or a brickworks:// one"
+msgstr "Le lien d’un modèle de brickworks.diy, ou un lien brickworks://"
+
+msgid "Paste the link to open."
+msgstr "Collez le lien à ouvrir."
+
+msgid "That is not a Brickworks link: it starts https://brickworks.diy/ or brickworks://"
+msgstr "Ce n’est pas un lien Brickworks : il commence par https://brickworks.diy/ ou brickworks://"
+
 msgid "My collection…"
 msgstr "Ma collection…"
 
@@ -21582,6 +21606,12 @@ msgstr "Ouvrir un fichier"
 msgid "A model from this computer: Studio, LDraw or Brickworks"
 msgstr "Un modèle de cet ordinateur : Studio, LDraw ou Brickworks"
 
+msgid "A model from this phone: Studio, LDraw or Brickworks"
+msgstr "Un modèle de ce téléphone : Studio, LDraw ou Brickworks"
+
+msgid "A model from this device: Studio, LDraw or Brickworks"
+msgstr "Un modèle de cet appareil : Studio, LDraw ou Brickworks"
+
 msgid "Build with"
 msgstr "Construire avec"
 
@@ -23732,11 +23762,51 @@ msgstr "Le mettre dans la galerie : se connecter"
 msgid "Listing it, or showing who made it, needs an account. Signing in here keeps this link as yours."
 msgstr "Pour le mettre dans la galerie ou montrer qui l’a fait, il faut un compte. En vous connectant ici, ce lien reste le vôtre."
 
-msgid "Shared at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "Partagé à ce lien, %d pièces : toute personne qui l’a peut l’ouvrir, et il n’est listé nulle part. Copiez-le et envoyez-le."
+# Share's one line once a link listed nowhere is made (uxaudit14 #7: it said the link twice).
+msgid "Anyone with this link can open it."
+msgstr "Toute personne qui a ce lien peut l’ouvrir."
 
-msgid "Updated at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "Mis à jour à ce lien, %d pièces : toute personne qui l’a peut l’ouvrir, et il n’est listé nulle part. Copiez-le et envoyez-le."
+msgid "Updated: anyone with this link can open it."
+msgstr "Mis à jour : toute personne qui a ce lien peut l’ouvrir."
+
+# Under the made link, the ask for the account where people share (growthA, uxaudit14 #1).
+msgid "Email me when someone opens it or makes their own version"
+msgstr "M’envoyer un e-mail quand quelqu’un l’ouvre ou en fait sa propre version"
+
+msgid "Email me"
+msgstr "M’avertir"
+
+# %s is the account's email address.
+msgid "On: we email you at %s when someone opens it or makes their own version."
+msgstr "Activé : nous vous écrivons à %s quand quelqu’un l’ouvre ou en fait sa propre version."
+
+msgid "One email when someone first opens your link or makes their own version of it, at most one a day for each link. Every email has a link to stop them."
+msgstr "Un e-mail quand quelqu’un ouvre votre lien pour la première fois ou en fait sa propre version, au plus un par jour pour chaque lien. Chaque e-mail contient un lien pour les arrêter."
+
+msgid "No more email about this link"
+msgstr "Plus d’e-mails à propos de ce lien"
+
+msgid "Your email address"
+msgstr "Votre adresse e-mail"
+
+msgid "Enter your email address: we send it a code, and the emails go there."
+msgstr "Saisissez votre adresse e-mail : nous y envoyons un code, et les e-mails y arriveront."
+
+msgid "Email about a link is not open here yet."
+msgstr "Les e-mails à propos d’un lien ne sont pas encore ouverts ici."
+
+msgid "Sign in to hear when someone opens your link"
+msgstr "Connectez-vous pour savoir quand quelqu’un ouvre votre lien"
+
+msgid "We email you when someone opens it or makes their own version, at most once a day. The link becomes yours."
+msgstr "Nous vous écrivons quand quelqu’un l’ouvre ou en fait sa propre version, au plus une fois par jour. Le lien devient le vôtre."
+
+# Send it back's bar, once its link is made.
+msgid "Email me when someone opens it"
+msgstr "M’avertir quand quelqu’un l’ouvre"
+
+msgid "We email you when someone opens your link or makes their own version, at most once a day"
+msgstr "Nous vous écrivons quand quelqu’un ouvre votre lien ou en fait sa propre version, au plus une fois par jour"
 
 msgid "Your shared link is in your account now."
 msgstr "Votre lien partagé est maintenant dans votre compte."
@@ -23984,6 +24054,15 @@ msgstr "%d bâtisseurs se sont installés depuis"
 
 msgid "See the street"
 msgstr "Voir la rue"
+
+msgid "Your house is not in the village yet"
+msgstr "Ta maison n'est pas encore dans le village"
+
+msgid "Put it in"
+msgstr "L'y mettre"
+
+msgid "Opens your house and puts it on the next plot of the one Brickworks village, beside everyone else's first house"
+msgstr "Ouvre ta maison et la met sur la prochaine parcelle de l'unique village Brickworks, à côté de la première maison de tous les autres"
 
 msgid "Enter it"
 msgstr "Participer"

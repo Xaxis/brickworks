@@ -13,8 +13,9 @@
 ##       not keep the models), and no storage warning; the next save offers
 ##       nothing;
 ##   (d) Share, signed out, makes the link at once with no account (uxfixW:
-##       a link listed nowhere, its first line saying so, Share it its one
-##       act); List it in the gallery: sign in, under the link, pressed, the
+##       a link listed nowhere, said once, "Anyone with this link can open
+##       it.", the email ask under it, growthA); List it in the gallery:
+##       sign in, under the link, pressed, the
 ##       panel goes and the door comes up saying what for and what the
 ##       account gives, with the form and Not now; Not now puts it away and
 ##       Share comes back as it was;
@@ -260,10 +261,14 @@ func _run() -> void:
 		and str(said_share.get("primary", "")) == "Copy link",
 		"Share, signed out, made the link at once (uxfixW), Copy link then its one primary: %s, %s" % [shown.keys(),
 			said_share.get("url", "")])
-	_check(str(said_share.get("intro", "")) == "A link anyone with it can open. Not listed anywhere."
-		and shown.has("share_copy_link") and shown.has("share_list_sign_in") and not shown.has("share_list"),
-		"...its first line says so, Copy link beside it, and List it in the gallery: sign in under it: \"%s\""
-			% said_share.get("intro", ""))
+	# The link said once (uxaudit14 #7): the intro gives way to the made link's
+	# one line; under the link the ask for the account (growthA).
+	_check(str(said_share.get("intro", "")) == "" and str(said_share.get("status", "")).begins_with(
+			"Anyone with this link can open it.")
+		and shown.has("share_copy_link") and shown.has("share_list_sign_in") and not shown.has("share_list")
+		and shown.has("share_watch_email") and shown.has("share_watch_go"),
+		"...the link said once, Copy link beside it, the email ask and List it in the gallery: sign in under it: \"%s\""
+			% said_share.get("status", ""))
 	await _picture("%s_3_share_signed_out.png" % _tag)
 	if not shown.has("share_list_sign_in"):
 		_finish()

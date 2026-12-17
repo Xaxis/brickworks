@@ -34,7 +34,11 @@
 ## studio.copy_shared) and sends it: the phone's own share sheet, where the
 ## chat they came from is one tap away, or the link copied at a desk. Then it
 ## says the link, with Send (or Copy link) to send it again. Before, the bar
-## went at the first change and nothing invited the second turn.
+## went at the first change and nothing invited the second turn. Beside Send
+## then, quiet, "Email me when someone opens it" (growthA, uxaudit14 #1): the
+## friend who sent a version back was never told when it was opened. It opens
+## Share on that link, whose line under the link asks for the address
+## (SharePanel.focus_watch, Main._watch_sent_link): one ask, the panel's.
 ##
 ## And its third, for a copy of this week's quick build's template
 ## ([method offer_week]; uxaudit13 #7): the week's title, the day to publish
@@ -66,7 +70,7 @@ const LEAST_WORDS := 96.0
 const KEPT := 40
 
 ## What each act does: a Callable of no arguments, set by Main; "back" is
-## Send it back's.
+## Send it back's, "watch" its link's "Email me when someone opens it".
 var acts: Dictionary = {}
 ## Whether Send it back shows now, the screen's one primary: the studio's
 ## Share steps down to secondary meanwhile and is yellow again once it goes
@@ -87,6 +91,8 @@ var _mode: String = "acts"
 ## Send it back's one button, and where it stands: "offer", "making",
 ## "made" (the link sent, or to send again: [member _url]) or "failed".
 var _back: Button
+## Its link made: "Email me when someone opens it" beside Send (growthA).
+var _watch: Button
 var _back_state: String = ""
 var _url: String = ""
 ## The week's quick build's Enter it, and the week it shows (offer_week).
@@ -131,6 +137,19 @@ func _ready() -> void:
 	_back.visible = false
 	_back.pressed.connect(_send)
 	_row.add_child(_back)
+	# Once its link is made, the ask for the account where the link is
+	# (growthA, uxaudit14 #1): quiet beside Send, it opens Share on that link
+	# with its email line's field ready (SharePanel.focus_watch), the one ask.
+	_watch = Look.strip_button("Email me when someone opens it", false)
+	_watch.name = "first_back_watch"
+	_watch.tooltip_text = "We email you when someone opens your link or makes their own version, at most once a day"
+	_watch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_watch.visible = false
+	_watch.pressed.connect(func() -> void:
+		var done: Variant = acts.get("watch")
+		if done is Callable and (done as Callable).is_valid():
+			(done as Callable).call())
+	_row.add_child(_watch)
 	# The week's quick build's one primary (offer_week): Share opened with
 	# the copy listed in the gallery, so its Publish enters it.
 	_enter = Look.strip_button("Enter it", true)
@@ -280,6 +299,7 @@ func sent(url: String, sheet: bool) -> void:
 	_back.text = "Send" if sheet else "Copy link"
 	_back.tooltip_text = "Opens your phone's share sheet with your link" if sheet \
 		else "Puts your link on the clipboard again"
+	_watch.visible = acts.has("watch")
 	_fit()
 
 
@@ -288,6 +308,7 @@ func sent(url: String, sheet: bool) -> void:
 func send_failed(why: String) -> void:
 	BwSpinner.busy(_back, false)
 	_back_state = "failed"
+	_watch.visible = false
 	_words.text = why
 	_back.text = "Share…"
 	_back.tooltip_text = "Opens Share, which says what it needs"
@@ -299,6 +320,7 @@ func _show_mode(mode: String) -> void:
 	for act: String in ACTS:
 		(_buttons[act] as Control).visible = mode == "acts"
 	_back.visible = mode == "back"
+	_watch.visible = false
 	_enter.visible = mode == "week"
 	if mode != "week":
 		_words.tooltip_text = ""
@@ -412,7 +434,7 @@ func _fit_words() -> void:
 	if box != null:
 		room -= box.get_minimum_size().x
 	var gap: float = float(_row.get_theme_constant(&"separation"))
-	for button: Control in [_buttons["recolour"], _buttons["add"], _buttons["build"], _back, _enter]:
+	for button: Control in [_buttons["recolour"], _buttons["add"], _buttons["build"], _back, _watch, _enter]:
 		if button.visible:
 			room -= button.get_combined_minimum_size().x + gap
 	room -= _close.get_combined_minimum_size().x + gap
@@ -439,6 +461,8 @@ func controls_by_name() -> Dictionary:
 	var named: Dictionary = {"first_close": _close}
 	if _mode == "back":
 		named["first_back"] = _back
+		if _watch.is_visible_in_tree():
+			named["first_back_watch"] = _watch
 		return named
 	if _mode == "week":
 		named["first_enter"] = _enter
@@ -458,5 +482,7 @@ func page_state() -> Dictionary:
 		"acts": ACTS.duplicate() if visible and _mode == "acts" else [],
 		"words": _words.text if _words != null else "", "mode": mode(), "back": back_state(),
 		"button": _back.text if _back != null and _mode == "back" else "", "link": _url,
+		# Its link made: the ask for the account beside Send (growthA).
+		"watch": _watch != null and _watch.visible and visible and _mode == "back",
 		# The week's quick build's bar: its title ("" for none).
 		"week": SharedModels.worded(_week, "title") if visible and _mode == "week" else ""}

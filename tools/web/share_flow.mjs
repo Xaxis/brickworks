@@ -58,8 +58,11 @@
 //   a. a browser that never signed in at /app: the first visit's Welcome,
 //      its Open a file door and the Car among the examples; the top
 //      bar's Share gives a link /m/<id> within 10 s, with Copy link, the
-//      panel's first line "A link anyone with it can open. Not listed
-//      anywhere.", "List it in the gallery: sign in" under the link, and
+//      link said once, "Anyone with this link can open it." (the intro
+//      gives way to it; Use a Hero picture and the guidelines' line under
+//      More options, uxaudit14 #7), under the link "Email me when someone
+//      opens it or makes their own version" with its email field (growthA,
+//      uxaudit14 #1), "List it in the gallery: sign in" under that, and
 //      no sign-in asked;
 //   b. the link opens its page for anyone (its name, noindex in its meta
 //      and its X-Robots-Tag), and it is in none of the gallery's list, its
@@ -308,11 +311,22 @@ if (args["signed-out"]) {
       const c = window.brickworksControls || {};
       return c.share_copy_link && c.share_list_sign_in ? c : null;
     }, "Copy link and the line under it", 8).catch(() => controls(page));
-    check(`a. its first line says what happens ("${panel?.intro}")`,
-      panel?.intro === "A link anyone with it can open. Not listed anywhere.");
+    // The link said once (uxaudit14 #7): the intro gives way to the made link's one line, which says it.
+    const said = await page.evaluate(() => (window.brickworksShare || {}).panel || {});
+    const sayings = [said.intro, said.status].filter(Boolean)
+      .reduce((n, line) => n + (String(line).match(/anyone with (it|this link)|listed nowhere|not listed anywhere/gi) || []).length, 0);
+    check(`a. the panel names the link once: "Anyone with this link can open it." and no intro saying it again `
+      + `(intro "${said.intro}", status "${said.status}")`,
+      /^Anyone with this link can open it\./.test(String(said.status || "")) && !said.intro && sayings === 1);
+    check(`a. Use a Hero picture and the guidelines' line are under More options for a link listed nowhere `
+      + `(hero ${said.hero_shown}, guidelines ${said.guidelines_shown})`, !said.hero_shown && !said.guidelines_shown);
     check("a. Copy link beside it, and \"List it in the gallery: sign in\" under it, with no sign-in asked",
       Boolean(named.share_copy_link) && Boolean(named.share_list_sign_in) && !named.share_sign_in && !named.sign_in_email);
-    check(`a. the status says where it is ("${panel?.status}")`, /listed nowhere/.test(String(panel?.status || "")));
+    // The ask for the account where the link is made (uxaudit14 #1, growthA): the line, its email field and Email me.
+    check(`a. under the link: "Email me when someone opens it or makes their own version", an email field and Email me `
+      + `(watch ${JSON.stringify(said.watch || {})})`,
+      said.watch?.state === "ask" && said.watch?.said === "Email me when someone opens it or makes their own version"
+      && Boolean(named.share_watch_email) && Boolean(named.share_watch_go));
     // The link made and nothing changed (uxaudit11 #3): the one primary is Copy link at a desk, Done beside it, and
     // no Update the link, which was the primary the moment the link came.
     const foot = await until(page, () => {

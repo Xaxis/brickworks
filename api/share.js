@@ -344,6 +344,7 @@ import { EACH, EACH_ALL, askedOf, suggestGroups } from "./_suggest.js";
 import { publicTrouble, shownPublicly } from "./_trust.js";
 import { CLAIM as UNLISTED_CLAIM, LIMIT_SAID as UNLISTED_LIMIT_SAID, NOT_YET as UNLISTED_NOT_YET, addressOf as unlistedAddress,
   claimHash, deviceOf as unlistedDevice, linksOwner, mayMake as mayMakeUnlisted, ownLink, unlistedReady } from "./_unlisted.js";
+import { askerKey, linkNews, watchOff, watchRead, watchWrite } from "./_link_watch.js";
 import { freshPool, heldOf, keyed, missingOf, ownedKey, poolOf, readShard, shardOf } from "./_owned.js";
 // Every set in the catalogue, a page each (sets364), and the picture drawn
 // of one LDraw has no model of.
@@ -367,7 +368,7 @@ import { indexOf as searchIndex } from "./_search.js";
 import { challengeLine, enteredIn, withWins } from "./_challenges.js";
 // What a model is based on (docs/SOCIAL.md section 7, item 5).
 import { bases, basesOf, basesPut, setBased, setFind } from "./_bases.js";
-import { altRowsOf, altSaid, keepAlts } from "./_alts.js";
+import { altRowsOf, altSaid, altWorthSaying, keepAlts } from "./_alts.js";
 // The one model card, the browser's too (web/card.js): a model's remixes,
 // more by its designer and similar models.
 import { MADE_WITH, THUMB_WIDTHS, altHtml, basedHtml, cardHtml, counted, keepHtml, langAt, madeOf, madePublic, marksOf, number, photoAttrs, photoSrc, quietMarks,
@@ -1118,8 +1119,9 @@ function structured(origin, id, model, { own = "", at = "", clip = null } = {}) 
     ...(handle && sharer ? [[sharer, `${origin}${at}/u/${handle}`]] : []), [model.name, page]];
   // A block each, the model's first: what reads the page's first block as
   // the model (site_check, the release's checks) reads it as before.
-  const data = [work, { "@context": "https://schema.org", "@type": "BreadcrumbList",
-    itemListElement: crumbs.map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) }];
+  // A model shared by link only is in no gallery: no way to it is said.
+  const data = [work, ...(model.listed === true ? [{ "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) }] : [])];
   if (clip) {
     data.push({ "@context": "https://schema.org", "@type": "VideoObject", name: model.name, description: work.description,
       thumbnailUrl: work.image || `${origin}/share.png`, uploadDate: clip.made || model.listed_at || undefined,
@@ -1316,6 +1318,9 @@ export function altLine(page, kept, at = "") {
       ? { ...one, share: { have: sets[0].have, pieces: said.pieces } } : one));
     return page;
   }
+  // Counted, but too small a build, or too little of its set, to be called
+  // one of it (api/_alts.js altWorthSaying).
+  if (!altWorthSaying(said, (set) => catalogSet(set)?.parts)) return page;
   page.alt = { ...said, sets };
   return page;
 }
@@ -1730,6 +1735,10 @@ ${header}
   <nav class="crumbs" aria-label="${asText(say("Where it is"))}">${set ? `<a href="${at}/gallery">${asText(say("Gallery"))}</a>`
     + ` <span aria-hidden="true">›</span> <a href="${at}/library">${asText(say("Sets"))}</a>${set.theme
     ? ` <span aria-hidden="true">›</span> <a href="${at}/library?theme=${encodeURIComponent(set.theme)}">${escapeHtml(themeSaid(set.theme))}</a>` : ""}`
+    : model.listed !== true
+    // Shared by link only (a link made with no account always is): never in
+    // the gallery, so no crumb says it is (uxaudit14 #5).
+    ? `<span data-unlisted>${asText(say("Shared by link, not in the gallery"))}</span>`
     : `<a href="${at}/gallery">${asText(say("Gallery"))}</a>${model.kind
     ? ` <span aria-hidden="true">›</span> <a href="${at}/gallery?kind=${encodeURIComponent(model.kind)}">${escapeHtml(kind)}</a>` : ""}`}</nav>
   ${old ? `<p class="old-version" role="note"><b>${asText(say("An older version."))}</b> ${sayHtml("This is version {n} of {newest}, "
@@ -2841,6 +2850,10 @@ async function read(request, response) {
   if (op === "page" || op === "catalog_set" || op === "set") response.betaSaid = await betaSaid(request);
 
   if (op === "mine") return mine(request, response, origin);
+  // Email me when someone opens it (api/_link_watch.js): whether the caller's link mails them, and the mail's
+  // unsubscribe.
+  if (op === "watch") return watchRead(request, response, { claims: await verify(bearer(request), request) });
+  if (op === "watch_off") return watchOff(request, response, { origin });
   // The village (api/_village.js): its page, picture and 3D, the home's row
   // and the feed's moved-in cards, and Find my house.
   if (op === "village") return villageList(request, response);
@@ -4396,6 +4409,12 @@ async function seen(request, response) {
   if (!looksLikePerson(request)) return response.status(200).json({ counted: false });
   const counted = await db("rpc/count_view", { method: "POST",
     body: { model_id: id, visitor_key: visitorKey(request, id) } });
+  // Its owner told, if they asked (api/_link_watch.js): after the answer, never in its way.
+  if (counted === true) {
+    const origin = originOf(request);
+    const asker = askerKey(request, id);
+    afterAnswer(() => linkNews(id, "opened", { origin, asker }), "share: link news");
+  }
   return response.status(200).json({ counted: counted === true });
 }
 
@@ -4564,21 +4583,27 @@ async function adoptUnlisted(request, response) {
   const claims = await verify(bearer(request), request);
   const claim = String(request.body?.claim || "");
   if (!UNLISTED_CLAIM.test(claim)) throw new Refusal("send this browser's key for its links: claim");
-  if (!(await unlistedReady())) return response.status(200).json({ adopted: [] });
+  return response.status(200).json({ adopted: await adoptClaimed(claims.sub, claim) });
+}
+
+/// The links this browser ([claim]) made with no account, adopted by [account]: op=adopt's, and op=watch's
+/// for a link asked about before it was adopted (api/_link_watch.js). The ids moved.
+async function adoptClaimed(account, claim) {
+  if (!UNLISTED_CLAIM.test(String(claim || "")) || !(await unlistedReady())) return [];
   const rows = await db(`unlisted_links?claim=eq.${claimHash(claim)}&claimed_at=is.null&taken_down_at=is.null&select=model`);
   const ids = rows.map((row) => row.model).filter((one) => ID.test(one));
-  if (ids.length === 0) return response.status(200).json({ adopted: [] });
-  const young = await publicTrouble(claims.sub, { account: "kept" });
+  if (ids.length === 0) return [];
+  const young = await publicTrouble(account, { account: "kept" });
   if (young) throw new Refusal(young, 422);
   const owner = await linksOwner();
   // Marked adopted and moved in one statement (supabase/unlisted_links.sql
   // unlisted_adopt): never one without the other, never twice.
   const moved = await db("rpc/unlisted_adopt", { method: "POST",
-    body: { p_claim: claimHash(claim), p_account: claims.sub, p_owner: owner.id } });
+    body: { p_claim: claimHash(claim), p_account: account, p_owner: owner.id } });
   const adopted = (Array.isArray(moved) ? moved : []).map((row) => (typeof row === "string" ? row : row?.unlisted_adopt))
     .filter((one) => ID.test(String(one || "")));
   if (adopted.length) await forgetPages(adopted.map((one) => PAGE_TAGS.model(one)));
-  return response.status(200).json({ adopted });
+  return adopted;
 }
 
 /// The link [id] made with no account taken down by the site's owner
@@ -4928,6 +4953,10 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   }) : false;
   await forgetPages([PAGE_TAGS.model(id), ...(listed || existing?.listed ? [PAGE_TAGS.gallery] : [])]);
   if (thanked) await forgetPages([PAGE_TAGS.model(remixedFrom)]);
+  // A new own version of a link tells the link's owner, if they asked (api/_link_watch.js): after the answer.
+  if (remixedFrom && !existing) {
+    afterAnswer(() => linkNews(remixedFrom, "remixed", { origin, by: owner }), "share: link news");
+  }
   // What a remix changed from the version of the model it was copied from,
   // counted once and kept with it (api/_remix.js): begun only once the
   // answer is written (countAfter waits a turn past this code and the
@@ -5587,6 +5616,11 @@ async function handler(request, response) {
     if (op === "thanks") return await thanksPut(request, response);
     if (op === "unlisted") return await publishUnlisted(request, response);
     if (op === "adopt") return await adoptUnlisted(request, response);
+    // Email me when someone opens it, on or off (api/_link_watch.js), and the mail's one-click unsubscribe.
+    if (op === "watch") {
+      return await watchWrite(request, response, { claims: await verify(bearer(request), request), adopt: adoptClaimed });
+    }
+    if (op === "watch_off") return await watchOff(request, response, { origin: originOf(request) });
     if (op === "") return await publish(request, response);
     return response.status(400).json({ error: `unknown op ${op}` });
   } catch (trouble) {

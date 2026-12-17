@@ -84,6 +84,12 @@
 					"tip": "Reopen a saved model, an example, or a file from this computer"
 				},
 				{
+					"name": "open_link",
+					"words": "Open a link…",
+					"key": "",
+					"tip": "A model's link from brickworks.diy, or a brickworks:// one, opened in a tab here"
+				},
+				{
 					"submenu": "recent",
 					"words": "Open recent",
 					"items": []
@@ -2290,6 +2296,7 @@
 		"new": "Ctrl-N",
 		"new_window": "Ctrl-shift-N",
 		"open": "Ctrl-O",
+		"open_link": "",
 		"library": "Ctrl-shift-O",
 		"import_ldraw": "",
 		"import_io": "",

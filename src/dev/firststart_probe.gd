@@ -82,6 +82,15 @@ func _run() -> void:
 	var named: Dictionary = welcome.call("controls_by_name") if shown else {}
 	var blank: Button = named.get("welcome_blank") as Button
 	_check(blank != null, "...Start from a blank plate on it")
+	# Open a file says where the model comes from in the device's own word
+	# (uxaudit14 #9: a phone's said "A model from this computer").
+	var opener: Button = named.get("welcome_open") as Button
+	var open_said: String = opener.tooltip_text if opener != null else ""
+	var tablet_said: String = str(welcome.call("open_line", "tablet")) if shown else ""
+	_check(opener != null and (("this phone" in open_said and not "computer" in open_said) if phone
+		else "this computer" in open_said) and "this device" in tablet_said and not "computer" in tablet_said,
+		"...Open a file says a model from this %s (\"%s\"; a tablet's \"%s\")"
+		% ["phone" if phone else "computer", open_said, tablet_said])
 	if blank == null:
 		_finish()
 		return
