@@ -10909,6 +10909,13 @@ picture drawn from the houses' parts; `?house=2` ringed (its yellow counted in
 the picture) and its card lit; the link fetched as Discordbot unfurls with
 `/village/2.png`; a reported house hides; the home's village row on the first
 screen at both sizes and a moved-in post in the feed; `/de/village` in German.
+The page's picture is `/village.png?ground=none` (`drawModel` `clear`, an RGBA
+PNG with what no part covers clear), its frame `var(--picture-ground)`, so it is
+dark on the dark page (uxaudit14 #10; the flow measures the clear share and the
+frame's lightness in both schemes); a chat's card (`og:image`) stays opaque.
+Signed in as house no. 1's owner, the lede is "Your house is no. 1: share it"
+(`#village-lede-share` opens the share sheet), and Build your house, its note
+and the waiting plot's "your house" are gone (`web/village-page.js` shareMine).
 When the village answers, the row's words say how many builders have a house
 there: the words keep the height they were served at (`web/landing.js`
 villageRow), so the shorter line moves nothing under the row (speed6: it moved

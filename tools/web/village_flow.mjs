@@ -84,6 +84,19 @@ try {
     return n;
   }, selector);
   const wait = (page) => page.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
+  // The share of a picture's pixels it leaves clear (no ground of its own, so its frame's shows), 0 to 1.
+  const clearShare = (page, selector) => page.evaluate(async (sel) => {
+    const img = document.querySelector(sel);
+    if (!img) return -1;
+    if (!img.complete) await new Promise((done) => { img.onload = done; img.onerror = done; });
+    if (!img.naturalWidth) return -1;
+    const pen = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight }).getContext("2d");
+    pen.drawImage(img, 0, 0);
+    const { data } = pen.getImageData(0, 0, img.naturalWidth, img.naturalHeight);
+    let n = 0;
+    for (let k = 3; k < data.length; k += 4) if (data[k] === 0) n += 1;
+    return Math.round((100 * n) / (data.length / 4)) / 100;
+  }, selector);
   // How many of a picture's pixels are a waiting plot's white dashes (api/_village.js markOut).
   const white = (page, selector) => page.evaluate(async (sel) => {
     const img = document.querySelector(sel);
@@ -114,6 +127,12 @@ try {
       waitingTo: document.querySelector(".village-waiting a")?.getAttribute("href") || "",
       picture: img ? { w: img.naturalWidth, src: img.getAttribute("src") } : null,
       box: view ? { w: Math.round(view.width), h: Math.round(view.height), top: Math.round(view.top) } : null,
+      // How light the frame's ground is drawn, 0 to 1: the theme's (uxaudit14 #10, a bright box on the dark page).
+      ground: (() => {
+        const big = document.querySelector(".village-view .big");
+        const rgb = big && /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(big).backgroundImage + getComputedStyle(big).backgroundColor);
+        return rgb ? Math.round((0.2126 * rgb[1] + 0.7152 * rgb[2] + 0.0722 * rgb[3]) / 2.55) / 100 : -1;
+      })(),
       og: og.replace(/^https?:\/\/[^/]+/, ""),
       houses: [...document.querySelectorAll(".house")].map((one) => ({ plot: one.dataset.plot,
         name: one.querySelector(".house-name")?.textContent || "", by: one.querySelector(".house-by")?.textContent || "" })),
@@ -130,7 +149,11 @@ try {
       const seen = await villageSeen(page);
       const dashes = await white(page, ".village-view img");
       // At 1280 beside the words, whole on the first screen; on a phone under them, the width of the screen.
-      check(seen.picture && seen.picture.w === 1200 && seen.picture.src === "/village.png" && seen.box
+      // Its ground is the theme's: the picture leaves it clear, and the frame is dark on the dark page.
+      const clear = await clearShare(page, ".village-view img");
+      check(clear > 0.2 && (scheme === "dark" ? seen.ground >= 0 && seen.ground < 0.3 : seen.ground > 0.7),
+        `empty, ${size} ${scheme}: its ground is the theme's (${Math.round(clear * 100)}% of the picture clear; the frame ${seen.ground} light)`);
+      check(seen.picture && seen.picture.w === 1200 && seen.picture.src === "/village.png?ground=none" && seen.box
         && (size === "1280" ? seen.box.h > 300 && seen.box.top + seen.box.h <= options.viewport.height : seen.box.h > 150),
         `empty, ${size} ${scheme}: the street's picture is there, no blank region (${JSON.stringify(seen.picture)}, ${JSON.stringify(seen.box)})`);
       check(dashes > 300, `empty, ${size} ${scheme}: its first plot is marked out in white dashes (${dashes} pixels)`);
@@ -212,7 +235,7 @@ try {
     check(seen.houses.filter((one) => /Founding builder · no\. \d/.test(one.chip)).length === 3,
       `${size}: three houses carry the founding builder's chip (${seen.houses.map((one) => one.chip || "-").join("; ")})`);
     check(seen.wall.length === 2 && /no\. 1/.test(seen.wall[0]), `${size}: the founders' wall names those with a profile (${seen.wall.join("; ")})`);
-    check(seen.picture && seen.picture.w === 1200 && seen.picture.src === "/village.png",
+    check(seen.picture && seen.picture.w === 1200 && seen.picture.src === "/village.png?ground=none",
       `${size}: the village's picture is drawn from the houses' parts (${JSON.stringify(seen.picture)})`);
     check(/\/app\?tour$/.test(seen.build), `${size}: Build your house opens the guide (${seen.build})`);
     check(seen.wide <= options.viewport.width, `${size}: nothing wider than the window (${seen.wide})`);
@@ -234,7 +257,7 @@ try {
   const ringedYellow = await yellow(desk, ".village-view img");
   const asked = await desk.evaluate(() => ({ src: document.querySelector(".village-view img")?.getAttribute("src"),
     lit: document.querySelector(".house.lit")?.dataset.plot, said: document.querySelector(".village-ringed")?.textContent || "" }));
-  check(asked.src === "/village/2.png" && asked.lit === "2" && /no\. 2/.test(asked.said),
+  check(asked.src === "/village/2.png?ground=none" && asked.lit === "2" && /no\. 2/.test(asked.said),
     `?house=2: its picture is /village/2.png, its card lit, said (${JSON.stringify(asked)})`);
   check(ringedYellow > 500 && plainYellow >= 0 && plainYellow < 50,
     `?house=2: the house is ringed in the picture (${ringedYellow} ring pixels; ${plainYellow} in the plain one)`);
@@ -387,7 +410,10 @@ try {
       const card = document.querySelector("#house-1 .house-share");
       return { shown: Boolean(button && !button.hidden && r.width > 0), words: button?.textContent.trim() || "",
         primary: Boolean(button && !button.classList.contains("ghost")),
-        build: document.querySelector(".village-acts .cta.start")?.classList.contains("ghost") || false,
+        // Build your house is for those without one (uxaudit14 #10), and the lede names theirs.
+        build: document.querySelector(".village-acts .cta.start")?.getClientRects().length === 0,
+        lede: document.querySelector(".village-head .lede")?.textContent.trim() || "",
+        waiting: document.querySelector(".village-waiting")?.textContent.trim() || "",
         mine: document.getElementById("village-mine")?.hidden,
         // Their own card says Share your house in place of Report, and the page opens with one of the two in view
         // (a phone scrolls to the lit card).
@@ -396,6 +422,8 @@ try {
     });
     check(acts.shown && acts.words === "Share your house" && acts.primary && acts.build && acts.mine && acts.card === "Share your house"
       && !acts.report && acts.inView, `signed in, ${size}, their own house: Share your house is the primary, on their card, and in view (${JSON.stringify(acts)})`);
+    check(acts.lede === "Your house is no. 1: share it" && !/next door|Build your house|your house\./.test(acts.waiting),
+      `signed in, ${size}, house no. 1's owner: the lede names their house, and nothing asks them to build one ("${acts.lede}"; "${acts.waiting}")`);
     await page.screenshot({ path: path.join(out, `7-mine-${size}.png`) });
     // As a person would: the head's at a desk; on a phone, the card's the page opened on.
     await page.locator(size === "390" ? "#house-1 .house-share" : "#village-share").click();

@@ -85,6 +85,29 @@ console.log(JSON.stringify({ edge: at(100, Math.round(50 - 20 * 1.18)), middle: 
     assert out["edge"] == [255, 207, 26] and out["middle"] == [128, 128, 128] and out["corner"] == [128, 128, 128]
 
 
+def test_the_pages_picture_leaves_its_ground_to_the_theme() -> None:
+    """uxaudit14 #10 (12-16): the village's picture was a bright box on the dark page, its light ground drawn in. Asked
+    ?ground=none (the page's own), it is drawn with no ground: what no part covers is clear, the ring and the waiting
+    plot's dashes are drawn whole over it, and its PNG keeps its alpha. A chat's card asks without, and gets the
+    ground, opaque."""
+    out = run("""
+const f = await import("./api/_flatlay.js");
+const v = await import("./api/_village.js");
+const clear = f.drawModel([], {}, { width: 200, height: 100, clear: true });
+const ground = f.drawModel([], {}, { width: 200, height: 100 });
+v.ring(clear, { x0: 60, x1: 140, y0: 30, y1: 70 });
+const px = (p, x, y) => Array.from(p.data.slice((y * 200 + x) * 4, (y * 200 + x) * 4 + 4));
+const kind = (p) => f.pngOf(p)[25];
+console.log(JSON.stringify({ corner: px(clear, 2, 2), edge: px(clear, 100, Math.round(50 - 20 * 1.18)), groundCorner: px(ground, 2, 0),
+  kinds: [kind(clear), kind(ground)] }));
+""")
+    assert out["corner"] == [0, 0, 0, 0]
+    assert out["edge"] == [255, 207, 26, 255]
+    assert out["groundCorner"] == [237, 239, 244, 255]
+    # PNG colour types: 6 is RGBA, 2 is RGB.
+    assert out["kinds"] == [6, 2]
+
+
 def test_the_street_is_drawn_with_nobody_yet_and_its_next_plot_waits() -> None:
     # villageseed: never an empty room. A row of plots with no house, the next one waiting.
     out = run(f"""
@@ -119,7 +142,8 @@ console.log(JSON.stringify({{ ends: [1, 2, 5, 6, 12].map(v.streetEnd), emptyLine
     assert out["houses"] == [True, False]
     # The page with nobody: the street's picture, never none, and the first plot waiting.
     nobody = out["nobody"]
-    assert '<img src="/village.png"' in nobody and "Plot no. 1 is waiting for your house." in nobody
+    assert '<img src="/village.png?ground=none"' in nobody and "Plot no. 1 is waiting for your house." in nobody
+    assert '<p class="village-waiting" data-plot="1">' in nobody
     assert 'href="/app?tour">Build your house</a>' in nobody and 'class="houses"' not in nobody
     # The house's own on plot 1: no builder counted, plot 2 waiting; with Ann, one builder.
     assert "Brickworks built the first house" in out["housesOnly"] and "Plot no. 2 is waiting" in out["housesOnly"]
