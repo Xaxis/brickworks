@@ -2443,7 +2443,29 @@ Whether what you built is still there tomorrow, and still means the same thing.
   web, each save is sent to the account too (gzipped, with the version it was
   made from), and every browser the person signs in to fetches the account's
   models into `user://models/`, so File › Open lists them; what each browser
-  last had of the account's is `user://cloud/<account>.json`. A save made
+  last had of the account's is one record a model,
+  `user://cloud/<account>/models/<name>.json` `{v, sum}`, and a delete
+  waiting to go a file of its own, `deleted/<name>.json` (cloudclient,
+  2026-12-17; before it one `user://cloud/<account>.json` that every tab
+  wrote whole from its own lagging copy: the "X 2" copies, tabs_flow's
+  "70 of 69", deletes undone). A save writes its record's `pending {sum,
+  base, from}` in the frame its file is written (`CloudModels._saved_here`
+  on `kept_save`), so another tab gets the file and the version it was made
+  from in one copy, and an answer lost on the way is sent again from the
+  same base (the server's `same vN`), or from the row it was made on. A
+  model here is deleted only on the list's `ended` at or past its version,
+  file unchanged; `ended: null` deletes nothing, and a list without `ended`
+  (a deployment before the lineage) infers it from absence as before. The
+  old file is moved once per account (`migrated` holds its sum; read back
+  and compared first; never changed), and while a tab of an older build
+  writes it after a deploy its entries are read for models with no record,
+  and its waiting deletes are never fetched back and are sent from here too.
+  `brickworksState.cloud.migrated` `{models, deleted, mismatched}`.
+  **Check:** `tools/probe.sh cloud_records_probe` (A0a-A9, T2, E0, M1-M8
+  beside v0.20.5's client from `src/dev/fixtures/cloud_models_v0205.gd.txt`,
+  MIG: 0 FAIL and no surprise copy); `CLOUD_RECORDS_CLIENT=old
+  tools/probe.sh cloud_records_probe` is the table before (v0.20.5 as both
+  tabs: A0a, A0b, A3, A4 and E0 fail). A save made
   from an older version than the account's is kept beside it as "Name 2",
   the model on the baseplate taking that name; nothing is fetched over a
   model changed here and not sent. 500 models and 64 MB as stored per
