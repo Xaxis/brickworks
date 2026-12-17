@@ -184,8 +184,9 @@
         button.href = pick.url;
         button.textContent = say("Download for {system}", { system: NAMES[os] });
         button.dataset.name = pick.name;
-        meta.textContent = say("Version {version}", { version: release.version }) + " · " + megabytes(pick.size)
-          + " · " + pick.kind;
+        // Why it is large beside the studio's few MB (uxaudit14 #8).
+        meta.textContent = say("Version {version}", { version: release.version }) + " · " + pick.kind + " · "
+          + say("{size}: every part is in it, so it builds offline", { size: megabytes(pick.size) });
         document.getElementById("steps-line").textContent = say("First launch: let the AppImage run as a program.");
         document.getElementById("verify-how").textContent =
           say("In a terminal, this checks each file is the one published. It should print OK.");

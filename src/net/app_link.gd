@@ -44,6 +44,14 @@ static func is_link(text: String) -> bool:
 	return not _site_path(text).is_empty()
 
 
+## Why [param text], pasted into File › Open a link… (Main.open_link_asked),
+## is no link to open, as the field says it; "" for one of ours.
+static func refusal(text: String) -> String:
+	if is_link(text):
+		return ""
+	return TranslationServer.translate("That is not a Brickworks link: it starts https://brickworks.diy/ or brickworks://")
+
+
 ## The given link's arguments ([method arguments_of]), read once.
 static func arguments() -> PackedStringArray:
 	if not _read:

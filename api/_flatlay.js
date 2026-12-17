@@ -127,8 +127,10 @@ function paint(into, sx, sy, sz, nor, idx, base, which) {
 /// [into] made the picture: its lines, as the instructions draw a part's
 /// (where a part ends, and where one face steps back [gap] from the one in
 /// front of it), and halved [OVER] times to its size: {width, height, data}
-/// as RGBA.
-function finish(into, gap) {
+/// as RGBA. [clear]: with no ground, only the parts, each pixel as much of
+/// a part as it covers ({clear: true} said on it): for a page whose frame
+/// is the theme's own ground (the village's, uxaudit14 #10).
+function finish(into, gap, { clear = false } = {}) {
   const { W, H, width, height, colour, depth, owner } = into;
   const edge = new Uint8Array(W * H);
   for (let y = 1; y < H - 1; y += 1) {
@@ -147,9 +149,12 @@ function finish(into, gap) {
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const sum = [0, 0, 0];
+      let covered = 0;
       for (let dy = 0; dy < OVER; dy += 1) {
         for (let dx = 0; dx < OVER; dx += 1) {
           const at = (y * OVER + dy) * W + (x * OVER + dx);
+          if (clear && owner[at] < 0) continue;
+          covered += 1;
           const dark = edge[at] ? 0.45 : 1;
           sum[0] += colour[at * 3] * dark;
           sum[1] += colour[at * 3 + 1] * dark;
@@ -157,13 +162,14 @@ function finish(into, gap) {
         }
       }
       const out = (y * width + x) * 4;
-      data[out] = sum[0] / (OVER * OVER);
-      data[out + 1] = sum[1] / (OVER * OVER);
-      data[out + 2] = sum[2] / (OVER * OVER);
-      data[out + 3] = 255;
+      const n = Math.max(1, covered);
+      data[out] = sum[0] / n;
+      data[out + 1] = sum[1] / n;
+      data[out + 2] = sum[2] / n;
+      data[out + 3] = Math.round((255 * covered) / (OVER * OVER));
     }
   }
-  return { width, height, data };
+  return clear ? { width, height, data, clear: true } : { width, height, data };
 }
 
 /// The picture of [parts] ([{mesh: ArrayBuffer of its .lbm, hex: its
@@ -224,7 +230,8 @@ export function drawFlatLay(parts, palette = {}, { width = WIDTH, height = HEIGH
 /// (LDraw's frame, as [mark]) in place of the whole: the box [share] of the
 /// picture's height, and never so near that [around] LDU either side of
 /// its middle, along x, leaves the picture (a house with its neighbours).
-export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT, mark = null, fit = null } = {}) {
+/// [clear]: with no ground behind it (finish's).
+export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT, mark = null, fit = null, clear = false } = {}) {
   const into = canvas(width, height);
   // Each part in the app's frame (+Y up: LDraw's y and z turned over, as
   // the 3D view's placeOf turns them), its geometry read once a mesh.
@@ -263,7 +270,7 @@ export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT
       }
     }
   }
-  if (!Number.isFinite(x0)) return finish(into, 6);
+  if (!Number.isFinite(x0)) return finish(into, 6, { clear });
   // A box's eight corners as the camera sees them, unscaled, in the app's
   // frame as each part is (LDraw's y and z turned over): x0 y0 z0 first and
   // z, then y, then x, turning fastest.
@@ -311,24 +318,26 @@ export function drawModel(placed, palette = {}, { width = WIDTH, height = HEIGHT
     }
   });
   // A step back of 6 LDU or more is a line, as on a lone part.
-  const picture = finish(into, 6);
+  const picture = finish(into, 6, { clear });
   return marked ? { ...picture, marked } : picture;
 }
 
 /// [picture] ({width, height, data} as RGBA) as a PNG's bytes: what a
-/// published model's picture is (api/share.js keeps it as <id>.png).
+/// published model's picture is (api/share.js keeps it as <id>.png). One
+/// drawn [clear] keeps its alpha (RGBA); any other is RGB.
 export function pngOf(picture) {
   const { width, height, data } = picture;
+  const k4 = picture.clear ? 4 : 3;
   // Each row as it differs from the one above (PNG's Up filter): the ground
   // is the same across a row and changes slowly down, so it packs small.
-  const rows = Buffer.alloc((width * 3 + 1) * height);
+  const rows = Buffer.alloc((width * k4 + 1) * height);
   for (let y = 0; y < height; y += 1) {
-    const at = y * (width * 3 + 1);
+    const at = y * (width * k4 + 1);
     rows[at] = y ? 2 : 0;
     for (let x = 0; x < width; x += 1) {
       const from = (y * width + x) * 4;
       const above = from - width * 4;
-      for (let k = 0; k < 3; k += 1) rows[at + 1 + x * 3 + k] = (data[from + k] - (y ? data[above + k] : 0)) & 0xff;
+      for (let k = 0; k < k4; k += 1) rows[at + 1 + x * k4 + k] = (data[from + k] - (y ? data[above + k] : 0)) & 0xff;
     }
   }
   const chunk = (type, body) => {
@@ -343,7 +352,7 @@ export function pngOf(picture) {
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
   header[8] = 8; // bits a sample
-  header[9] = 2; // RGB
+  header[9] = picture.clear ? 6 : 2; // RGBA or RGB
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header),
     chunk("IDAT", deflateSync(rows, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
 }

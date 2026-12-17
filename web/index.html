@@ -256,7 +256,7 @@
 .now-pic { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-2); background: var(--picture-ground); color: var(--ink-faint); }
 .now-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .now-pic .icon { width: 32px; height: 32px; }
-.now-pic .pill { position: absolute; left: 6px; top: 6px; }
+.now-pic .pill { position: absolute; left: 6px; top: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .now-words { display: grid; gap: 4px; min-width: 0; }
 .now-words .eyebrow { margin: 0; }
 .now-title { margin: 0; font-size: var(--t-h3); line-height: 1.25; }

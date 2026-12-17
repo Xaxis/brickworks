@@ -50,16 +50,9 @@ export function inApp(link) {
   return SCHEME + to.pathname + to.search;
 }
 
-document.addEventListener("click", (event) => {
-  if (kept !== "1" || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
-  const app = inApp(link);
-  if (!app) return;
-  // Before the page's own handlers (a studio fetched ahead, a phone's
-  // question): the press is the app's now.
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  const web = link.href;
+/// [app] (a brickworks: link) asked of the app, the page left as it is, said
+/// in a toast whose Open it here instead runs [here] and forgets the app.
+function openInApp(app, here) {
   const frame = document.createElement("iframe");
   frame.hidden = true;
   frame.setAttribute("aria-hidden", "true");
@@ -72,8 +65,36 @@ document.addEventListener("click", (event) => {
       label: say("Open it here instead"),
       run: () => {
         forget();
-        location.assign(web);
+        here();
       },
     },
   });
+}
+
+document.addEventListener("click", (event) => {
+  if (kept !== "1" || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+  const app = inApp(link);
+  if (!app) return;
+  // Before the page's own handlers (a studio fetched ahead, a phone's
+  // question): the press is the app's now.
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const web = link.href;
+  openInApp(app, () => location.assign(web));
 }, true);
+
+// A model's page offers the app by name (uxaudit14 #3: a link sent in a chat
+// opens the browser on Linux, and its acts all led to the web's studio): Open
+// in the desktop app, beside its acts, opening this model in a tab of the app
+// (src/net/app_link.gd: /m/ID). Here instead, the page stays, without it.
+const model = document.querySelector("body[data-id] .model-page .actions");
+const id = document.body.dataset.id || "";
+if (kept === "1" && model && /^[A-Za-z0-9]{10}$/.test(id) && !model.querySelector("[data-desktop-open]")) {
+  const offer = Object.assign(document.createElement("button"), { type: "button", className: "cta ghost",
+    textContent: say("Open in the desktop app") });
+  offer.dataset.desktopOpen = `${SCHEME}/m/${id}`;
+  offer.title = say("Opens this model in a tab of the Brickworks app on this computer");
+  offer.addEventListener("click", () => openInApp(offer.dataset.desktopOpen, () => offer.remove()));
+  model.append(offer);
+}

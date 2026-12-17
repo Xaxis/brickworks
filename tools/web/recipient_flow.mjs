@@ -401,6 +401,14 @@ async function recipient(side) {
   const primaries = offers.filter((o) => o.primary);
   console.log(`  --    offers: ${offers.map((o) => `${o.primary ? "[" : ""}${o.text}${o.primary ? "]" : ""}`).join(" · ")}`);
   check(`3. one primary act in the first screen (${primaries.map((o) => o.text).join(", ") || "none"})`, primaries.length === 1);
+  // A link listed nowhere opens on no gallery's crumb, and no set's credit for a handful of bricks (uxaudit14 #5).
+  const crumbed = await page.evaluate(() => ({
+    crumbs: document.querySelector(".model-page .crumbs")?.textContent.trim().replace(/\s+/g, " ") || "",
+    gallery: [...document.querySelectorAll(".model-page .crumbs a")].filter((a) => /\/gallery\b/.test(a.getAttribute("href") || "")).length,
+    alt: document.querySelector("#alt-build")?.textContent.trim() || "",
+    parts: Number(document.querySelector("#model-picture")?.dataset.parts || 0) })).catch(() => ({}));
+  check(`3. ...its crumbs name no gallery ("${crumbed.crumbs}")`, crumbed.gallery === 0 && Boolean(crumbed.crumbs));
+  check(`3. ...and no set claims ${crumbed.parts} parts as its alternate build ("${crumbed.alt || "none"}")`, !crumbed.alt || crumbed.parts >= 30);
   judge(`3. ...and it makes a version of their own ("${primaries[0]?.text}", ${primaries[0]?.href})`,
     /\/app\?copy=/.test(primaries[0]?.href || ""));
 

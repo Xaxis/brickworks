@@ -36,6 +36,7 @@ In the desktop app a model is a file on your computer, as in any desktop program
 - **A model you open from a file** (a double-click, your file manager, a drop on the window, or **File › Open… › From a file**) is called as its file is, in the bar, its tab and the window's title, whatever the file's first line calls it: `Red car.ldr` is **Red car**. [[Ctrl+S]] writes that file, and the status line names it.
 - **A Studio `.io` or an LDD `.lxf` is never written over.** Save says the file is left as it is and opens the Save dialog beside it on an LDraw file of the same name, which the model saves into from then on. **File › Export › BrickLink Studio** writes an `.io` when you want one.
 - Each Save also keeps a copy in **File › Open** and **Versions**, unless another saved model there has its name. Brickworks reopens each tab bound to its file at the next start.
+- **A link someone sent you** (`https://brickworks.diy/m/…`) opens your browser. To open it here, copy it and choose **File › Open a link…**: the link you copied is in the field already, and **Open** opens the model in a tab of its own. A `brickworks://` link works the same. In a browser the desktop app opened a page in, a model's page offers **Open in the desktop app** too.
 
 <!-- covers
 ui:a desktop file opened is the file saved

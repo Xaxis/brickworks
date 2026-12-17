@@ -486,6 +486,28 @@ export function altSaid(rows, pieces) {
   return null;
 }
 
+/// The fewest pieces a model has, and the least share of its set's pieces (the
+/// group's together) it uses, for its page to call it an alternate build of
+/// that set (siteB, 12-16). An 8-brick first house is held whole by 8-2
+/// Universal Building Set's 93 pieces, and by hundreds of other sets: its page
+/// said "An alternate build of 8-2" to a friend opening its link (uxaudit14
+/// #5). Of the 99 models such a line was said of on 12-16, every one was a
+/// test or first build of 1 to 95 pieces using at most 9% of its set (or one
+/// brick of a 2-piece set); a build from a set uses a good part of it.
+export const LEAST_PIECES = 30;
+export const LEAST_OF_SET = 0.25;
+
+/// Whether [said] (altSaid's) is worth its line on the model's page: from
+/// LEAST_PIECES, using LEAST_OF_SET of what its sets hold ([partsOf](set):
+/// the catalogue's piece count, 0 for one not known, which is then not held
+/// against it).
+export function altWorthSaying(said, partsOf) {
+  if (!said || !(said.pieces >= LEAST_PIECES)) return false;
+  const total = said.sets.reduce((sum, one) => sum + (Number(partsOf(one.set)) || 0), 0);
+  const used = said.sets.reduce((sum, one) => sum + (Number(one.have) || 0), 0);
+  return !(total > 0) || used >= LEAST_OF_SET * total;
+}
+
 /// A share as a page says it: a whole number of percent, never 100 short of
 /// every piece (199 of 200 is 99%, not 100%).
 export function percentOf(have, pieces) {

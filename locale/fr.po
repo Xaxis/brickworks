@@ -73,6 +73,30 @@ msgstr "Ouvrir…"
 msgid "Library…"
 msgstr "Bibliothèque…"
 
+msgid "Open a link…"
+msgstr "Ouvrir un lien…"
+
+msgid "A model's link from brickworks.diy, or a brickworks:// one, opened in a tab here"
+msgstr "Le lien d’un modèle de brickworks.diy, ou un lien brickworks://, ouvert ici dans un onglet"
+
+msgid "Open a link"
+msgstr "Ouvrir un lien"
+
+msgid "Paste the link someone sent you."
+msgstr "Collez le lien qu’on vous a envoyé."
+
+msgid "Link"
+msgstr "Lien"
+
+msgid "A model's link from brickworks.diy, or a brickworks:// one"
+msgstr "Le lien d’un modèle de brickworks.diy, ou un lien brickworks://"
+
+msgid "Paste the link to open."
+msgstr "Collez le lien à ouvrir."
+
+msgid "That is not a Brickworks link: it starts https://brickworks.diy/ or brickworks://"
+msgstr "Ce n’est pas un lien Brickworks : il commence par https://brickworks.diy/ ou brickworks://"
+
 msgid "My collection…"
 msgstr "Ma collection…"
 

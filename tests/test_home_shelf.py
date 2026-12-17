@@ -277,3 +277,30 @@ console.log(JSON.stringify({{ led: filled(page, "", [], new Map(), week), test: 
     assert 'id="home-week"' in said["de"]
     # Start opens the studio in the copy's language (uxaudit13 #9: /de's Loslegen opened it in English).
     assert 'href="/app?copy=Templ8x8ab&amp;lang=de" id="home-week-start">' in said["de"]
+
+
+def test_a_week_with_no_entry_yet_shows_its_template():
+    """uxaudit14 #6 (12-16): with no entry yet, the row showed a grey medal where the box goes, and an empty-looking
+    week reads as a dead one. Whenever Start names a template, the row has a picture: the template's own, marked
+    "Template", leading to the week's page; with no template either, the placeholder."""
+    week = {"id": 42, "title": "What's in the box", "brief": "Build what comes out of it.", "ends_on": "2026-12-20",
+            "start": "/app?copy=Nb6JdLoXYx", "page": "/challenge?id=42", "entries": 0, "people": 0, "shown": []}
+    script = f"""
+import {{ readFileSync }} from "node:fs";
+import {{ filled }} from "./tools/web/home_shelf.mjs";
+const week = {json.dumps(week)};
+console.log(JSON.stringify({{ en: filled(readFileSync("web/index.html", "utf8"), "", [], new Map(), week),
+  de: filled(readFileSync("web/de/index.html", "utf8"), "de", [], new Map(), week),
+  bare: filled(readFileSync("web/index.html", "utf8"), "", [], new Map(), {{ ...week, start: "" }}) }}));
+"""
+    done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr[-2000:]
+    said = json.loads(done.stdout.strip().splitlines()[-1])
+    rows = {k: re.search(r"<!--week-->(.*?)<!--/week-->", v, re.S).group(1) for k, v in said.items()}
+    assert '<a class="now-pic" href="/challenge?id=42" tabindex="-1" aria-hidden="true" data-template>' in rows["en"]
+    assert '<img src="/m/Nb6JdLoXYx.webp"' in rows["en"] and '<span class="pill new">Template</span>' in rows["en"]
+    assert "now-pic none" not in rows["en"]
+    de = json.loads((ROOT / "web/de/words.json").read_text(encoding="utf-8"))["Template"]
+    assert '<img src="/m/Nb6JdLoXYx.webp"' in rows["de"] and f'<span class="pill new">{de}</span>' in rows["de"]
+    assert 'href="/de/challenge?id=42"' in rows["de"]
+    assert "now-pic none" in rows["bare"] and "<img" not in rows["bare"]

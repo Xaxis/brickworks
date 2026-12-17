@@ -101,6 +101,29 @@ console.log(JSON.stringify({ plain: plain.html, german: german.html, clipped: cl
 
 
 @needs_node
+def test_a_model_shared_by_link_only_names_no_gallery_on_its_page() -> None:
+    """uxaudit14 #5 (12-16): a link "listed nowhere" opened on a page whose crumbs said "Gallery › Castles". A
+    model shared by link only says so in its crumbs, and links no /gallery crumb, in no language."""
+    said = node("""
+const s = await import('./tools/web/design_stand_in.mjs');
+await s.serverPage('api', '/m/MikaDraft1');
+const en = await s.serverPage('api', '/m/MikaDraft1');
+const de = await s.serverPage('api', '/de/m/MikaDraft1');
+const listed = await s.serverPage('api', '/m/DesignAbc1');
+console.log(JSON.stringify({ en: en.html, de: de.html, listed: listed.html, status: [en.status, de.status] }));""")
+    assert said["status"] == [200, 200]
+    for html, phrase in ((said["en"], "Shared by link, not in the gallery"),
+                         (said["de"], words("de")["Shared by link, not in the gallery"])):
+        crumbs = re.search(r'<nav class="crumbs"[^>]*>(.*?)</nav>', html, flags=re.S)[1]
+        assert "/gallery" not in crumbs and phrase in crumbs, crumbs
+        assert [one["@type"] for one in blocks(html)] == ["CreativeWork"]
+        assert '<meta name="robots" content="noindex">' in html
+    # A listed model's crumbs still lead to the gallery.
+    crumbs = re.search(r'<nav class="crumbs"[^>]*>(.*?)</nav>', said["listed"], flags=re.S)[1]
+    assert 'href="/gallery"' in crumbs
+
+
+@needs_node
 def test_a_minifigures_page_names_its_copies_and_says_what_it_is() -> None:
     said = node("""
 import { figCatalog } from './api/_figs.js';

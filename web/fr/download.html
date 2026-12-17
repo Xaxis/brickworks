@@ -59,7 +59,7 @@
 .news li { margin: 0 0 6px; }
 .news .note a { color: var(--ink-soft); }
 </style>
-<script defer src="/fr/words.js?v=d1da974db9"></script>
+<script defer src="/fr/words.js?v=dc42205c76"></script>
 <script src="/follow.js" type="module"></script>
 </head>
 <body>
@@ -132,7 +132,6 @@
 			<p class="note">Vous passez à Linux ? <a href="/fr/linux">Brickworks sous Linux</a> dit ce qui y fonctionne, et comment s’ouvrent vos fichiers Studio et LDD.</p>
 			<p class="note">Gratuit. Vos modèles sont conservés avec votre compte : le studio et l’application de bureau ouvrent les mêmes.</p>
 			<p class="note" data-fed="yes">Vous avez déjà l’application de bureau ? Elle se tient à jour d’elle-même : <b>Aide › Rechercher des mises à jour…</b></p>
-			<p class="note" data-fed="no" hidden>Vous avez une version précédente ? Elle n’est pas prévenue de celle-ci : téléchargez celle-ci par-dessus, en remplaçant l’AppImage ou en installant le .deb par-dessus.</p>
 
 			<div class="more" id="more" hidden>
 				<details class="qa" id="steps">
@@ -148,6 +147,12 @@
 						<p data-has="tar.xz">Pour le mettre dans le menu de vos applications, lancez <code>./brickworks.x86_64 --headless --install-desktop</code> dans son dossier.</p>
 						<p>Pour le désinstaller, supprimez l’AppImage ou le dossier. Vos modèles et vos réglages restent.</p>
 						<p class="note" data-need="linux"></p>
+					</div>
+				</details>
+				<details class="qa" id="had" data-fed="no" hidden>
+					<summary>Vous avez déjà l’application de bureau ?</summary>
+					<div>
+						<p>Une version précédente n’est pas prévenue de celle-ci : téléchargez celle-ci par-dessus, en remplaçant l’AppImage ou en installant le .deb par-dessus.</p>
 					</div>
 				</details>
 				<details class="qa" id="verify">

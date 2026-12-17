@@ -43,8 +43,23 @@ function shareMine(plot) {
     about: say("Its link opens the village with your house ringed, and shows it as a picture where you post it."),
     text: say("My first house in the Brickworks village"), image: `${location.origin}/village/${plot}.png` });
   wireShare(share, sheet);
-  document.querySelector(".village-acts .cta.start")?.classList.add("ghost");
   share.classList.remove("ghost");
+  // Their house where the street's count was, "share it" opening the same
+  // sheet (uxaudit14 #10: house no. 1's owner was told theirs "could be next
+  // door"). Build your house, and the words that sell it, are for those
+  // without one; the plot waiting is the next builder's.
+  const lede = document.querySelector(".village-head .lede");
+  if (lede) {
+    const link = Object.assign(document.createElement("button"), { type: "button", className: "link", id: "village-lede-share",
+      textContent: say("share it") });
+    link.setAttribute("aria-haspopup", "dialog");
+    const [before, after = ""] = say("Your house is no. {n}: {share}", { n: plot }).split("{share}");
+    lede.replaceChildren(before, link, after);
+    wireShare(link, sheet);
+  }
+  for (const pitch of document.querySelectorAll(".village-acts .cta.start, .village-head > .note")) pitch.hidden = true;
+  const waiting = document.querySelector(".village-waiting[data-plot] > span:last-child");
+  if (waiting) waiting.textContent = say("Plot no. {n} is waiting for the next house.", { n: waiting.parentElement.dataset.plot });
   const report = document.querySelector(`#house-${plot} [data-report-house]`);
   if (report) {
     const card = Object.assign(document.createElement("button"), { type: "button", className: "pill house-share",

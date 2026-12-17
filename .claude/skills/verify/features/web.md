@@ -4336,7 +4336,10 @@ plan with Claude as the client.
   four sets took three lines and pushed a phone's action bar off the first
   screen, rel-m325): "An alternate build of 31009 Small
   Cottage: every part from the set", "of 42115 and 42054", "97% from
-  31009", each set a link to `/library/set/N`; by finger each such link,
+  31009", each set a link to `/library/set/N`; said only from 30 pieces
+  and a quarter of the set's (the group's) pieces (`altWorthSaying`,
+  `LEAST_PIECES`, `LEAST_OF_SET`; siteB: an 8-brick house was "an alternate
+  build of 8-2", and all 99 such lines on 12-16 were that small); by finger each such link,
   and each in `ul.based-on`, has a 44-point box in its line's height,
   phonewalk2: "92% from 5140 Bricks, Red" was 23 points tall, too short a
   line for the touch audit to read it as words in a sentence); its designer's `?op=bases`
@@ -10987,6 +10990,13 @@ picture drawn from the houses' parts; `?house=2` ringed (its yellow counted in
 the picture) and its card lit; the link fetched as Discordbot unfurls with
 `/village/2.png`; a reported house hides; the home's village row on the first
 screen at both sizes and a moved-in post in the feed; `/de/village` in German.
+The page's picture is `/village.png?ground=none` (`drawModel` `clear`, an RGBA
+PNG with what no part covers clear), its frame `var(--picture-ground)`, so it is
+dark on the dark page (uxaudit14 #10; the flow measures the clear share and the
+frame's lightness in both schemes); a chat's card (`og:image`) stays opaque.
+Signed in as house no. 1's owner, the lede is "Your house is no. 1: share it"
+(`#village-lede-share` opens the share sheet), and Build your house, its note
+and the waiting plot's "your house" are gone (`web/village-page.js` shareMine).
 When the village answers, the row's words say how many builders have a house
 there: the words keep the height they were served at (`web/landing.js`
 villageRow), so the shorter line moves nothing under the row (speed6: it moved
@@ -11566,7 +11576,10 @@ away).
   browser, at once: never listed, credited to nobody, owned by the one account
   kept for these links (`UNLISTED_OWNER_EMAIL`, default
   unlisted-links@brickworks.diy, made by the admin API at the first such share),
-  its page `noindex` (meta and `X-Robots-Tag`; every unlisted page now). The
+  its page `noindex` (meta and `X-Robots-Tag`; every unlisted page now). An
+  unlisted page's crumbs name no gallery: "Shared by link, not in the gallery"
+  (`.crumbs span[data-unlisted]`), and no BreadcrumbList (siteB, uxaudit14 #5;
+  `tests/test_seo.py` `..._names_no_gallery_on_its_page`, recipient_flow's 3.). The
   browser keeps a claim key (localStorage `brickworks.claim`); the server keeps
   its SHA-256 on the link, and a keyed hash of it and of the address for a day
   to count: 5 an hour and 20 a day a browser, 20 and 60 an address, refused 429
@@ -11994,6 +12007,10 @@ heavy python3 tools/minitest.py tests/test_talk.py tests/test_home_shelf.py test
   the quick build's card on the first screen under the band, written in at
   the deploy (`home_shelf.mjs` `<!--week-->` markers) and again by
   `landing.js week()`; the village's card sits beside it in the same row.
+  With no entry yet, its picture is the template's own (`/m/<template>.webp`,
+  `a.now-pic[data-template]` to the week's page, marked "Template"), never
+  the medal placeholder while Start names a template (siteB, uxaudit14 #6;
+  `tests/test_home_shelf.py` `test_a_week_with_no_entry_yet_shows_its_template`).
   The challenge post's empty strip says what to do.
 - **The studio**: Welcome back counts people's entries only once there are
   any; the first build's end card has *This week: <title> · Start*
