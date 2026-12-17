@@ -895,10 +895,15 @@ account that switched it on.
   way (`stillSignedIn`, one read cache shared with `_oc.js`, a gone session
   held for good): once its session is gone (Sign out everywhere, the app's
   Sign out, a deletion) it is 401 "You were signed out. Sign in again." on
-  every route, within 5 s on every instance; while the database cannot be
-  asked, or takes over 3 s to answer (`SESSION_READ_S`), reads go on and
-  writes are 503, so a slow database holds a call 3 s, not 15; a token with no `session_id` is
-  not asked after (`tests/test_signed_out.py`; on a deployment,
+  every route, within 5 s on every instance; a read with no answer in 3 s
+  (`SESSION_READ_S`), not reaching the database, or answered 5xx is asked
+  once more 250-500 ms later (`SESSION_TRIES`, `SESSION_WAIT_MS`; never
+  after a 4xx, 401 and 403 included), so a slow moment costs a few seconds,
+  not the 503; only while both tries fail do reads go on and writes get 503
+  "Brickworks could not check your sign-in just now", so a slow database
+  holds a call about 6.5 s, not 15; a token with no `session_id` is
+  not asked after (`tests/test_signed_out.py`: slow once, 5xx once, slow
+  twice, 401/403; on a deployment,
   `node tools/web/signed_out_check.mjs <url>` with `.env` sourced signs a
   throwaway out by `admin_sign_out`, expects 401 on 4 app and 4 site
   routes at once, and the same answers as before from a new sign-in).
