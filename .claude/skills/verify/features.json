@@ -9270,6 +9270,14 @@
       "tests": []
     },
     {
+      "id": "ui:building instructions from your model page",
+      "kind": "ui",
+      "entry": "web/instructions-maker.html",
+      "reach": "https://brickworks.diy/instructions-maker   (make building instructions from your model: a Studio, LDD or LDraw file dropped opens in a tab of its own with its Booklet beside it, on a phone the timeline alone (data-open-for=steps, Main.toggle_booklet); three steps; linked from /compare and docs-site/instructions.md#quick)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:building now listed",
       "kind": "ui",
       "entry": "web/live-now.js",

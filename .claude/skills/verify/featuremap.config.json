@@ -8921,6 +8921,13 @@
       "entry": "web/3d-to-bricks.html",
       "reach": "https://brickworks.diy/3d-to-bricks   (turn a 3D model into bricks: the drop zone takes an OBJ, STL, PLY, 3MF, VOX, FBX, glTF or GLB up to 32 MB and the studio opens Brickify with that model in it (data-open-for=brickify, BrickifyDialog.take_file); what it does poorly; three steps; linked from /compare and docs-site/art-and-brickify.md#brickify)",
       "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "building instructions from your model page",
+      "entry": "web/instructions-maker.html",
+      "reach": "https://brickworks.diy/instructions-maker   (make building instructions from your model: a Studio, LDD or LDraw file dropped opens in a tab of its own with its Booklet beside it, on a phone the timeline alone (data-open-for=steps, Main.toggle_booklet); three steps; linked from /compare and docs-site/instructions.md#quick)",
+      "area": "web"
     }
   ]
 }

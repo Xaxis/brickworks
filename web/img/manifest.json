@@ -214,5 +214,18 @@
   "subject": "a 3D model brickified, dropped on /3d-to-bricks",
   "alt": "A 3D model of a fox, dropped on this page as an OBJ file and laid by Brickify in the Brickworks studio in orange, white and black parts, beside the panel that says what it came to.",
   "caption": "Turn a 3D model into bricks"
+ },
+ {
+  "slug": "instructions-maker",
+  "files": {
+   "640": "instructions-maker-640.webp",
+   "1200": "instructions-maker-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures (searchpages, 2026-12-17): the house's corner shop (models/corner_shop.ldr) as tools/site/open_files/corner_shop.io, dropped on /instructions-maker in a person's Chromium at 1440 x 900, light theme, on a local export, its Booklet beside it, the timeline pressed a third of the way along and its page drawn",
+  "subject": "a model's booklet, dropped on /instructions-maker",
+  "alt": "A modular corner shop of 797 parts, dropped on this page as a BrickLink Studio file and open in the Brickworks studio with its Booklet beside it: how a step prints, its page and the parts that step adds.",
+  "caption": "Make building instructions from your model"
  }
 ]
