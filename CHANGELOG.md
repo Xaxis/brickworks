@@ -13,6 +13,14 @@ whole cycle.
 
 ## [Unreleased]
 
+## [0.20.5] - 2026-12-17
+
+With the viewer open, a model you double-click now opens in the studio, and
+the viewer makes way for it. Added to your apps menu, the AppImage gives the
+file managers of Xfce, MATE and LXQt a picture of every model; GNOME's Files
+shows them for the .deb. And the window's title reads right on every X11
+desktop.
+
 ## [0.20.4] - 2026-12-16
 
 Share a model and hear when a friend opens it: under every link you make,
