@@ -7529,7 +7529,8 @@ plan with Claude as the client.
 - `open a Studio file page` (`web/open-io.html`): "open io file", "io file
   viewer", "open bricklink studio file online" (bench/results/
   filepages-2026-12-16/QUERIES.md). The answer and the drop zone on the first
-  screen at 1440 and 390, a picture of `bay_2025.io` open in the studio,
+  screen at 1440 and 390, a picture of the house's corner shop (797 parts)
+  opened from `tools/site/open_files/corner_shop.io` (StudioIo.pack),
   what comes over (sub-models, steps, prints and stickers, Part Designer
   parts, locked files) and what does not (Save writes LDraw, our `.io` never
   opened in Studio, Instruction Maker pages, a part neither library nor file
@@ -7538,15 +7539,18 @@ plan with Claude as the client.
   linked from /compare's files point and the docs' formats table.
 - `open an LDD file page` (`web/open-lxf.html`): "open lxf file", "lxf
   viewer", "open lxf without lego digital designer". LDD retired in 2022 (as
-  /compare says); the drop zone on the first screen, a picture of
-  `49311_test.lxf` open in the studio; what comes over (each part LDraw has a
+  /compare says); the drop zone on the first screen, a picture of the
+  house's fire station (535 parts) opened from `tools/site/open_files/
+  station.lxf` (tools/site/ldraw_to_lxf.py: Brickworks' own LDD table run
+  backwards, every part read back as it went in); what comes over (each part LDraw has a
   twin for by ldraw.xml's table, colours, a bare `.lxfml`) and what does not
   (decorations, a part the table cannot place, named; an unknown colour drawn
   light bluish grey; Save writes LDraw; LDD's building guide), from
   `src/parts/ldd_lxf.gd`. JSON-LD, copies, sitemap as /open-io.
 - `open an LDraw file page` (`web/open-ldraw.html`): "ldraw viewer online",
   "open mpd file", "ldr file viewer". What ranks is viewers; this says "more
-  than a viewer". A picture of `telescope.mpd` (five sub-models) open in the
+  than a viewer". A picture of the house's castle (2,497 parts, ten
+  sub-models) opened from `tools/site/open_files/castle.mpd` in the
   studio; what comes over (the library at true size, sub-models and carried
   parts, `0 STEP` steps, renumbered parts drawn as their target, files from
   LDCad, LeoCAD, MLCad, Bricksmith, Studio's export) and what does not (a
@@ -7560,7 +7564,8 @@ plan with Claude as the client.
   desktop app in `data-desktop` spans, so it says "out for Linux" only while
   web/releases.json offers Linux (tests/test_desktop_claims.py) and offers
   no installer itself, only /download's (coming_soon_check). The drop zone,
-  a picture of `car.ldr` open in Chromium on Linux, what it is not (Studio),
+  a picture of the house's barn owl (1,032 parts) opened from
+  `tools/site/open_files/barn_owl.ldr` in Chromium on Linux, what it is not (Studio),
   and the three file pages. SoftwareApplication JSON-LD (Linux, Web
   browser), copies, sitemap; linked from /download.
 - `compare page` (`web/compare.html`, `web/compare.js`, `img/compare-*`): the

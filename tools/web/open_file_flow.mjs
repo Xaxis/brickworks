@@ -45,6 +45,20 @@ const CASES = [
   { page: "open-ldraw", file: "src/dev/fixtures/telescope.mpd", tab: "telescope", picture: "open-ldraw" },
   { page: "linux", file: "models/car.ldr", tab: "car", picture: "open-linux" },
 ];
+// --files=PAGE=FILE,...: another file dropped on a page, its tab its name.
+// The pages' own pictures are of the house's models saved in each page's
+// format (tools/site/open_files/: corner_shop.io by StudioIo.pack,
+// station.lxf by tools/site/ldraw_to_lxf.py, castle.mpd, barn_owl.ldr):
+//   --files=open-io=tools/site/open_files/corner_shop.io,open-lxf=tools/site/open_files/station.lxf,
+//     open-ldraw=tools/site/open_files/castle.mpd,linux=tools/site/open_files/barn_owl.ldr
+//     --sizes=1440 --pictures --zoom=2 --quick
+// --zoom=N turns the wheel N notches in over the view's middle before the
+// picture; --quick leaves out the reload and the refusal.
+for (const given of String(args.files || "").split(",").filter(Boolean)) {
+  const [page, file] = given.split("=");
+  const one = CASES.find((c) => c.page === page);
+  if (one) Object.assign(one, { file, tab: path.basename(file).replace(/\.[^.]+$/, "") });
+}
 const STUDIO_MS = 6 * 60 * 1000;
 /// A studio's picture cut to the page's 16:10 from the middle and made a WebP.
 const PICTURE = `
@@ -73,7 +87,9 @@ try {
     const view = phone ? { width, height: 844 } : { width, height: 900 };
     for (const one of CASES.filter((c) => !args.pages || String(args.pages).split(",").includes(c.page))) {
       console.log(`${one.page} at ${width}: ${path.basename(one.file)}`);
-      const context = await browser.newContext({ viewport: view, deviceScaleFactor: 1, isMobile: phone, hasTouch: phone });
+      // The site's and the studio's light theme (System, on a light computer).
+      const context = await browser.newContext({ viewport: view, deviceScaleFactor: 1, isMobile: phone, hasTouch: phone,
+        colorScheme: "light" });
       const page = await context.newPage();
       const said = [];
       page.on("console", (message) => { said.push(message.text()); });
@@ -147,6 +163,15 @@ try {
         if (!/handed=/.test(state?.search || "")) pass("the handed file is gone from the address");
         else fail(`the address still carries it: ${state?.search}`);
         const shot = path.join(out, `${one.page}-${width}-studio.png`);
+        // Closer, for a page's picture: the wheel over the view's middle,
+        // between the parts' column and the inspector.
+        for (let notch = 0; notch < Number(args.zoom || 0) && !phone; notch += 1) {
+          await page.mouse.move(Math.round(width * 0.49), Math.round(view.height * 0.54));
+          await page.mouse.wheel(0, -120);
+          await page.waitForTimeout(400);
+        }
+        // The pointer off the model, so no part is outlined as hovered.
+        if (args.zoom && !phone) await page.mouse.move(Math.round(width * 0.4), view.height - 6);
         // Once the drawing has caught up with the state the app told: drawn
         // in software, a picture taken at once was the empty plate from
         // before the open (filepages' first .io picture).
@@ -168,7 +193,7 @@ try {
         // (ModelStore.AUTOSAVE_DELAY_MS, then the browser's store): the tab
         // back, the file not opened again.
         // Only for a file that opened: nothing to bring back otherwise.
-        if (active === one.tab) {
+        if (active === one.tab && !args.quick) {
           await page.waitForTimeout(8000);
           const before = titles.filter((t) => t === one.tab).length;
           said.push("-- reloaded --");
@@ -216,6 +241,12 @@ try {
   }
 
   // A file that is no model, dropped: refused in words, the page kept.
+  if (!args.quick) await refusal();
+} finally {
+  await browser.close();
+}
+
+async function refusal() {
   console.log("a picture dropped on /open-io");
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
@@ -237,8 +268,6 @@ try {
   }
   await page.screenshot({ path: path.join(out, "open-io-1440-refused.png") });
   await context.close();
-} finally {
-  await browser.close();
 }
 
 writeFileSync(path.join(out, "results.json"), JSON.stringify(results, null, 1));
