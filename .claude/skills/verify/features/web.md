@@ -664,7 +664,7 @@ plan with Claude as the client.
   tab says hello again, which only a new sign-in passes. A row from before the column (no session) gets 401 "say
   hello again" and its hello writes it. It never fails open (s6review): the
   column is always read (no ask whether it is there), and a sign-in Supabase
-  cannot be asked about (`rpc/oc_session_of` failing or over 3 s) refuses the
+  cannot be asked about (`rpc/oc_session_of` failing or over 3 s, twice) refuses the
   call for now, "Nothing was done: Brickworks could not check just now …",
   passes on no answer, hands the tab nothing (`op=next` 503, the tab asks
   again still on) and closes nothing. An account's ended tabs are set aside
