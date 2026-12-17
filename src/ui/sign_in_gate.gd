@@ -277,6 +277,11 @@ func ask(what: String = "", gave: String = "") -> void:
 		gives = gave
 	asking = true
 	_follow()
+	# An address typed where the act was asked (Account.ask_for, Share's
+	# "Email me when someone opens it"): its code sent now, the form on the
+	# code, as its own Email me a code would have.
+	if account != null and not account.asked_email.is_empty() and _form.visible:
+		_form.send_to(account.asked_email)
 
 
 

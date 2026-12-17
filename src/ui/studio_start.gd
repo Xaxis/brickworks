@@ -63,6 +63,10 @@ var came_wanted: Callable = Callable()
 ## a model a row is on a part of, asked for before the row is pressed).
 var came_listed: Callable = Callable()
 var begin_new: Callable = Callable()
+## The first house this device saved, opened and put in the village (Main's:
+## village_wanted(path); FirstBuild.put_in_village_later), for the offer at
+## What came back's head while it is not in ([method _house_offer]).
+var village_wanted: Callable = Callable()
 
 ## Put away: by a choice made, or by the person ("closed", "chosen").
 signal closed(how: String)
@@ -749,11 +753,13 @@ func _find(words: String) -> void:
 	_found_ms = Time.get_ticks_msec()
 	found.clear()
 	if int(got.get("code", 0)) == 200 and body is Dictionary and (body as Dictionary).get("models") is Array:
+		var listed: Array = []
 		for one: Variant in (body as Dictionary)["models"]:
-			if found.size() >= FOUND_MOST:
-				break
 			if one is Dictionary and SharedModels.is_id(str((one as Dictionary).get("id", ""))):
-				found.append(one)
+				listed.append(one)
+		# New in the gallery: one a maker, then filled. A search is in the
+		# order it was found.
+		found = one_a_maker(listed, FOUND_MOST) if words.is_empty() else listed.slice(0, FOUND_MOST)
 	found_for = words
 	_fill_found(int(got.get("code", 0)) == 200)
 
@@ -921,6 +927,8 @@ func _fill_came() -> void:
 		_came_list.add_child(lead)
 		if from_skeleton:
 			BwSkeleton.reveal(lead)
+	elif asked == "ok":
+		_offer_house(from_skeleton)
 	if came.is_empty():
 		if asked == "asking" or asked.is_empty():
 			# As many rows as came back last time, each a row's own size.
@@ -988,6 +996,52 @@ func _village_row(house: Dictionary) -> Button:
 		Outside.open_link(page if page.begins_with("http") else Deployment.api_base() + page))
 	_name("start_village", row)
 	return row
+
+
+## The first house this device's guide saved, while it is not in the village
+## and still here: its path, or "" ([method _offer_house]). Put in from here
+## or from its end card, the device keeps its plot (FirstBuild._mark_in).
+static func house_not_in() -> String:
+	var path: String = str(ShellPrefs.value("first_house"))
+	if path.is_empty() or int(ShellPrefs.value("first_house_village")) > 0 or not FileAccess.file_exists(path):
+		return ""
+	return path
+
+
+## "Your house is not in the village yet: Put it in", at What came back's
+## head, for the first house saved here and not in it (uxaudit14 #2): a
+## stranger who pressed Share it on the end card first, before, lost the
+## village, its sign-up and the founding mark, and nothing brought them back.
+## Pressed: the house opened and put in, through the end card's own path.
+func _offer_house(from_skeleton: bool) -> void:
+	var path: String = house_not_in()
+	if path.is_empty() or not village_wanted.is_valid():
+		return
+	var lead := TextureRect.new()
+	lead.texture = StudioLook.icon("roof", roundf(FACE * text_k * 0.7), self)
+	lead.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	lead.custom_minimum_size = Vector2.ONE * roundf(FACE * text_k)
+	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var made: Array = _row_of("StartVillageOffer", lead)
+	var row: Button = made[0]
+	var words: VBoxContainer = made[1]
+	var head := _label(tr("Your house is not in the village yet"), 13)
+	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(head)
+	var name: String = path.get_file().get_basename()
+	Language.keep_name(name)
+	var meta := _label("“%s” · %s" % [name, tr("Put it in")], 11, &"StatusText")
+	meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(meta)
+	row.tooltip_text = "Opens your house and puts it on the next plot of the one Brickworks village, beside " \
+		+ "everyone else's first house"
+	row.pressed.connect(func() -> void:
+		_chose({"what": "village", "path": path})
+		village_wanted.call(path))
+	_came_list.add_child(row)
+	_name("start_village_offer", row)
+	if from_skeleton:
+		BwSkeleton.reveal(row)
 
 
 ## A came-back row's skeleton: the row's own frame and height, the face's
@@ -1120,6 +1174,9 @@ func _fill_links(from_skeleton: bool) -> void:
 				"views": int(count.get("views", 0)), "remixes": int(count.get("remixes", 0))})
 	BwSkeleton.hold(_came_list, from_skeleton and not links.is_empty())
 	_clear(_came_list)
+	# Signed out, a first house saved here and not in the village: the
+	# village offered at the head (uxaudit14 #2).
+	_offer_house(from_skeleton)
 	if links.is_empty():
 		_keep_seen("came", 0)
 		_came_list.add_child(BwStateRow.empty(OUT_NONE))
@@ -1241,6 +1298,42 @@ func _found_skeletons() -> void:
 ## Only whole rows of [param grid]'s tiles shown, or the one row there is: a
 ## tile left alone under a full row went (uxaudit8 #9: the gallery's sixth
 ## under five, its name cut by the card's foot).
+## [param models] (the gallery's newest first) cut to [param most]: each
+## maker's newest while another maker still has one to show, then filled
+## from the rest in their order. uxaudit14 #4: newest first, New in the
+## gallery was five of five by one maker, and a stranger asking "is anybody
+## here?" was answered "one person", the other 14 makers never reached. A
+## model with no maker said counts as its own.
+static func one_a_maker(models: Array, most: int) -> Array:
+	var picked: Array = []
+	var rest: Array = []
+	var makers: Dictionary = {}
+	for one: Variant in models:
+		if not (one is Dictionary):
+			continue
+		var maker: String = maker_of(one)
+		if picked.size() < most and (maker.is_empty() or not makers.has(maker)):
+			picked.append(one)
+			if not maker.is_empty():
+				makers[maker] = true
+		else:
+			rest.append(one)
+	for one: Variant in rest:
+		if picked.size() >= most:
+			break
+		picked.append(one)
+	return picked
+
+
+## Who made a gallery card [param one]: their handle where the card names
+## their profile (by), else the name it credits (author); "" for none.
+static func maker_of(one: Dictionary) -> String:
+	var by: Variant = one.get("by")
+	if by is Dictionary and not str((by as Dictionary).get("handle", "")).is_empty():
+		return "@" + str((by as Dictionary)["handle"]).to_lower()
+	return str(one.get("author", "")).strip_edges().to_lower() if one.get("author") is String else ""
+
+
 static func _whole_rows(grid: GridContainer) -> void:
 	var tiles: Array[Node] = grid.get_children()
 	var columns: int = maxi(1, grid.columns)
@@ -1572,6 +1665,8 @@ func page_state() -> Dictionary:
 	return {"shown": visible, "title": _title.text if _title != null else "",
 		# Their house in the village, at What came back's head: its plot (0 none).
 		"village": int((house as Dictionary).get("plot", 0)) if house is Dictionary else 0,
+		# Or the offer of it for the first house saved here and not in it.
+		"village_offer": _came_list != null and _came_list.find_child("StartVillageOffer", false, false) != null,
 		"continue": models.size(), "came": mini(came.size(), CAME_MOST), "pins": pins,
 		"prompt": SharedModels.worded(prompt as Dictionary, "title") if prompt is Dictionary else "",
 		"found": found.size(), "found_for": found_for,

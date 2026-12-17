@@ -793,8 +793,9 @@ func _sign_in_for_real(account: Account, email: String) -> void:
 
 
 ## (i) The end offers Share it beside Keep building (firstshare): pressed, the
-## card goes, the Share panel opens and the house is published by link in the
-## same press, not listed; the link stands with Copy link and See its page,
+## Share panel opens over the card, which waits behind it, and the house is
+## published by link in the same press, not listed; Share closed, the card is
+## back with Put it in the village, and Keep building ends it (uxaudit14 #2); the link stands with Copy link and See its page,
 ## a link in 2 presses (3 on a phone); See its page opens the link's page.
 ## The model's first save offered it in the bell? Not while the build ran.
 func _share_the_house(guide: FirstBuild, store: ModelStore, shot: int) -> void:
@@ -827,8 +828,11 @@ func _share_the_house(guide: FirstBuild, store: ModelStore, shot: int) -> void:
 			break
 	await _a_while(10)
 	await _settle()
-	_check(not guide.is_running() and not (guide.get("_callout") as Control).visible,
-		"...Share it puts the card away (kept as %s)" % ShellPrefs.value("first_build"))
+	# uxaudit14 #2: Share it put the card away as done, and the village with
+	# it; the card waits behind the panel now, the guide not ended.
+	_check(guide.is_running() and guide.sharing and not (guide.get("_callout") as Control).visible,
+		"...Share it opens Share over the card, which waits behind it (running %s, sharing %s)"
+		% [guide.is_running(), guide.sharing])
 	var sent: Dictionary = publishing.published[0] if not publishing.published.is_empty() else {}
 	_check(panel.visible and publishing.published.size() == 1 and str(sent.get("name", "")) == store.title
 		and not bool(sent.get("listed", true)),
@@ -862,6 +866,25 @@ func _share_the_house(guide: FirstBuild, store: ModelStore, shot: int) -> void:
 		await _press_now(close)
 		await _a_while(10)
 	_check(not panel.visible, "...Share closes by its ×")
+	# The card back, Put it in the village still its one primary; only Keep
+	# building ends it (uxaudit14 #2).
+	var callout: Control = guide.get("_callout")
+	for _n: int in 300:
+		await process_frame
+		if not guide.sharing and callout.visible and bool(guide.call("_answers_settled")):
+			break
+	var again: Dictionary = guide.controls_by_name()
+	var village_again: Button = again.get("first_build_village")
+	_check(guide.is_running() and guide.lesson == "end" and callout.visible and village_again != null
+		and village_again.theme_type_variation == &"PrimaryButton",
+		"...Share put away: the end card is back, Put it in the village still its primary (%s)" % [again.keys()])
+	await _picture("%s_%02d_end_back.png" % [_tag, shot])
+	var keep_again: Control = again.get("first_build_keep")
+	if keep_again != null:
+		await _press_now(keep_again)
+		await _a_while(6)
+	_check(not guide.is_running() and str(ShellPrefs.value("first_build")) == "done",
+		"...and Keep building ends it (running %s, kept %s)" % [guide.is_running(), ShellPrefs.value("first_build")])
 	store.begin("Probe Shed")
 	await _a_while(6)
 	var first: bool = store.save_as("Probe Shed")

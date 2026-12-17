@@ -311,13 +311,29 @@ const DOORS := {
 		+ "this tab while you are signed in."],
 	"comment": ["Sign in to comment", "Your comment goes on the model's page with your name, and replies "
 		+ "come to your bell."],
+	# Share's line under a made link (growthA, uxaudit14 #1): the address typed
+	# there is the account's, its code already on its way.
+	"watch": ["Sign in to hear when someone opens your link", "We email you when someone opens it or makes "
+		+ "their own version, at most once a day. The link becomes yours."],
 }
 
 
-## [method ask] for one of [constant DOORS]' acts, in its words.
-func ask_for(act: String) -> bool:
+## [method ask] for one of [constant DOORS]' acts, in its words. With
+## [param address] (typed where the act was asked: Share's "Email me when
+## someone opens it"), the door sends that address its code at once and
+## opens on the code ([member asked_email], SignInGate.ask), as its own
+## Email me a code would: the address is never typed twice.
+func ask_for(act: String, address: String = "") -> bool:
 	var words: Array = DOORS.get(act, DOORS["account"])
-	return await ask(tr(str(words[0])), tr(str(words[1])))
+	asked_email = address.strip_edges().to_lower()
+	var yes: bool = await ask(tr(str(words[0])), tr(str(words[1])))
+	asked_email = ""
+	return yes
+
+
+## The address the act asking now was given ([method ask_for]), "" for none:
+## the door sends it a code as it comes up.
+var asked_email: String = ""
 
 
 ## What the door is up for now ([method ask]), "" while it is not: the page

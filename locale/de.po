@@ -21607,6 +21607,12 @@ msgstr "Eine Datei öffnen"
 msgid "A model from this computer: Studio, LDraw or Brickworks"
 msgstr "Ein Modell von diesem Computer: Studio, LDraw oder Brickworks"
 
+msgid "A model from this phone: Studio, LDraw or Brickworks"
+msgstr "Ein Modell von diesem Handy: Studio, LDraw oder Brickworks"
+
+msgid "A model from this device: Studio, LDraw or Brickworks"
+msgstr "Ein Modell von diesem Gerät: Studio, LDraw oder Brickworks"
+
 msgid "Build with"
 msgstr "Bauen mit"
 
@@ -23758,11 +23764,51 @@ msgstr "In der Galerie zeigen: anmelden"
 msgid "Listing it, or showing who made it, needs an account. Signing in here keeps this link as yours."
 msgstr "Zum Zeigen in der Galerie oder mit deinem Namen brauchst du ein Konto. Meldest du dich hier an, gehört dieser Link dir."
 
-msgid "Shared at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "Unter diesem Link geteilt, %d Teile: Jeder, der ihn hat, kann ihn öffnen, und er ist nirgends gelistet. Kopiere ihn und schick ihn."
+# Share's one line once a link listed nowhere is made (uxaudit14 #7: it said the link twice).
+msgid "Anyone with this link can open it."
+msgstr "Jeder, der diesen Link hat, kann ihn öffnen."
 
-msgid "Updated at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "Unter diesem Link aktualisiert, %d Teile: Jeder, der ihn hat, kann ihn öffnen, und er ist nirgends gelistet. Kopiere ihn und schick ihn."
+msgid "Updated: anyone with this link can open it."
+msgstr "Aktualisiert: Jeder, der diesen Link hat, kann ihn öffnen."
+
+# Under the made link, the ask for the account where people share (growthA, uxaudit14 #1).
+msgid "Email me when someone opens it or makes their own version"
+msgstr "Schick mir eine E-Mail, wenn jemand ihn öffnet oder eine eigene Version macht"
+
+msgid "Email me"
+msgstr "Benachrichtige mich"
+
+# %s is the account's email address.
+msgid "On: we email you at %s when someone opens it or makes their own version."
+msgstr "An: Wir schreiben dir an %s, wenn jemand ihn öffnet oder eine eigene Version macht."
+
+msgid "One email when someone first opens your link or makes their own version of it, at most one a day for each link. Every email has a link to stop them."
+msgstr "Eine E-Mail, wenn jemand deinen Link zum ersten Mal öffnet oder eine eigene Version davon macht, höchstens eine am Tag pro Link. Jede E-Mail hat einen Link, um sie abzubestellen."
+
+msgid "No more email about this link"
+msgstr "Keine E-Mails mehr zu diesem Link"
+
+msgid "Your email address"
+msgstr "Deine E-Mail-Adresse"
+
+msgid "Enter your email address: we send it a code, and the emails go there."
+msgstr "Gib deine E-Mail-Adresse ein: Wir schicken ihr einen Code, und die E-Mails gehen dorthin."
+
+msgid "Email about a link is not open here yet."
+msgstr "E-Mails zu einem Link gibt es hier noch nicht."
+
+msgid "Sign in to hear when someone opens your link"
+msgstr "Anmelden, um zu erfahren, wenn jemand deinen Link öffnet"
+
+msgid "We email you when someone opens it or makes their own version, at most once a day. The link becomes yours."
+msgstr "Wir schreiben dir, wenn jemand ihn öffnet oder eine eigene Version macht, höchstens einmal am Tag. Der Link gehört dann dir."
+
+# Send it back's bar, once its link is made.
+msgid "Email me when someone opens it"
+msgstr "Schick mir eine E-Mail, wenn jemand ihn öffnet"
+
+msgid "We email you when someone opens your link or makes their own version, at most once a day"
+msgstr "Wir schreiben dir, wenn jemand deinen Link öffnet oder eine eigene Version macht, höchstens einmal am Tag"
 
 msgid "Your shared link is in your account now."
 msgstr "Dein geteilter Link ist jetzt in deinem Konto."
@@ -24010,6 +24056,15 @@ msgstr "Seitdem sind %d Baumeister eingezogen"
 
 msgid "See the street"
 msgstr "Zur Straße"
+
+msgid "Your house is not in the village yet"
+msgstr "Dein Haus ist noch nicht im Dorf"
+
+msgid "Put it in"
+msgstr "Hineinstellen"
+
+msgid "Opens your house and puts it on the next plot of the one Brickworks village, beside everyone else's first house"
+msgstr "Öffnet dein Haus und stellt es auf das nächste Grundstück des einen Brickworks-Dorfs, neben das erste Haus aller anderen"
 
 msgid "Enter it"
 msgstr "Einreichen"

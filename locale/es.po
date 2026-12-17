@@ -21606,6 +21606,12 @@ msgstr "Abrir un archivo"
 msgid "A model from this computer: Studio, LDraw or Brickworks"
 msgstr "Un modelo de este ordenador: Studio, LDraw o Brickworks"
 
+msgid "A model from this phone: Studio, LDraw or Brickworks"
+msgstr "Un modelo de este teléfono: Studio, LDraw o Brickworks"
+
+msgid "A model from this device: Studio, LDraw or Brickworks"
+msgstr "Un modelo de este dispositivo: Studio, LDraw o Brickworks"
+
 msgid "Build with"
 msgstr "Construir con"
 
@@ -23756,11 +23762,51 @@ msgstr "Ponerlo en la galería: inicia sesión"
 msgid "Listing it, or showing who made it, needs an account. Signing in here keeps this link as yours."
 msgstr "Para ponerlo en la galería o mostrar quién lo hizo hace falta una cuenta. Si inicias sesión aquí, este enlace es tuyo."
 
-msgid "Shared at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "Compartido en este enlace, %d piezas: cualquiera que lo tenga puede abrirlo, y no aparece en ninguna lista. Cópialo y envíalo."
+# Share's one line once a link listed nowhere is made (uxaudit14 #7: it said the link twice).
+msgid "Anyone with this link can open it."
+msgstr "Cualquiera con este enlace puede abrirlo."
 
-msgid "Updated at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "Actualizado en este enlace, %d piezas: cualquiera que lo tenga puede abrirlo, y no aparece en ninguna lista. Cópialo y envíalo."
+msgid "Updated: anyone with this link can open it."
+msgstr "Actualizado: cualquiera con este enlace puede abrirlo."
+
+# Under the made link, the ask for the account where people share (growthA, uxaudit14 #1).
+msgid "Email me when someone opens it or makes their own version"
+msgstr "Envíame un correo cuando alguien lo abra o haga su propia versión"
+
+msgid "Email me"
+msgstr "Avísame"
+
+# %s is the account's email address.
+msgid "On: we email you at %s when someone opens it or makes their own version."
+msgstr "Activado: te escribimos a %s cuando alguien lo abra o haga su propia versión."
+
+msgid "One email when someone first opens your link or makes their own version of it, at most one a day for each link. Every email has a link to stop them."
+msgstr "Un correo cuando alguien abra tu enlace por primera vez o haga su propia versión, como mucho uno al día por enlace. Cada correo trae un enlace para dejar de recibirlos."
+
+msgid "No more email about this link"
+msgstr "No más correos sobre este enlace"
+
+msgid "Your email address"
+msgstr "Tu dirección de correo"
+
+msgid "Enter your email address: we send it a code, and the emails go there."
+msgstr "Escribe tu dirección de correo: le enviamos un código, y los correos llegarán allí."
+
+msgid "Email about a link is not open here yet."
+msgstr "Los correos sobre un enlace aún no están abiertos aquí."
+
+msgid "Sign in to hear when someone opens your link"
+msgstr "Inicia sesión para saber cuándo alguien abre tu enlace"
+
+msgid "We email you when someone opens it or makes their own version, at most once a day. The link becomes yours."
+msgstr "Te escribimos cuando alguien lo abra o haga su propia versión, como mucho una vez al día. El enlace pasa a ser tuyo."
+
+# Send it back's bar, once its link is made.
+msgid "Email me when someone opens it"
+msgstr "Avísame cuando alguien lo abra"
+
+msgid "We email you when someone opens your link or makes their own version, at most once a day"
+msgstr "Te escribimos cuando alguien abra tu enlace o haga su propia versión, como mucho una vez al día"
 
 msgid "Your shared link is in your account now."
 msgstr "Tu enlace compartido ya está en tu cuenta."
@@ -24008,6 +24054,15 @@ msgstr "%d constructores se han mudado desde entonces"
 
 msgid "See the street"
 msgstr "Ver la calle"
+
+msgid "Your house is not in the village yet"
+msgstr "Tu casa aún no está en el pueblo"
+
+msgid "Put it in"
+msgstr "Ponerla"
+
+msgid "Opens your house and puts it on the next plot of the one Brickworks village, beside everyone else's first house"
+msgstr "Abre tu casa y la pone en la siguiente parcela del único pueblo de Brickworks, junto a la primera casa de todos los demás"
 
 msgid "Enter it"
 msgstr "Participar"

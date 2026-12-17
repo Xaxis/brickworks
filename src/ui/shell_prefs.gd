@@ -113,6 +113,11 @@ const DEFAULTS: Dictionary = {
 	# then "offered", "skipped" or "done". Offered once on a device, on a
 	# first visit, and never again unasked.
 	"first_build": "",
+	# The house its Save card saved (its file's path, "" for none), and the
+	# village's plot it went to from this device (0 while it is not in):
+	# Welcome back offers the village for it until it is (uxaudit14 #2).
+	"first_house": "",
+	"first_house_village": 0,
 	# Who on this device was offered a copy's first acts (FirstActs.offer):
 	# never again for them. Not read back while it was missing here, so a
 	# reload or a second tab offered them again (fmfin, 2026-11-23).

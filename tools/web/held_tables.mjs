@@ -752,6 +752,22 @@ const TABLES = {
     check: (row) => (!/^[0-9a-f]{64}$/.test(String(row.device)) ? "unlisted_shares_device_check"
       : !/^([0-9a-f]{64})?$/.test(String(row.address)) ? "unlisted_shares_address_check" : ""),
   },
+  // supabase/link_watch.sql (growthA): a link whose owner asked to be emailed of its opens and own versions,
+  // and each mail made of it (api/_link_watch.js).
+  link_watch: {
+    parents: [{ column: "model", table: "shared_models", on: "id" }],
+    key: ["model"],
+    defaults: () => ({ asked_at: new Date().toISOString(), off_at: null, mailed_at: null, waiting: false,
+      views_mailed: 0, remixes_mailed: 0, asker: "" }),
+    check: (row) => (!/^([0-9a-f]{64})?$/.test(String(row.asker ?? "")) ? "link_watch_asker_check" : ""),
+  },
+  link_mail: {
+    parents: [{ column: "model", table: "shared_models", on: "id" }],
+    key: ["id"],
+    defaults: () => ({ id: (heldIds.linkMail += 1), subject: "", at: new Date().toISOString() }),
+    check: (row) => (!["opened", "remixed", "summary"].includes(row.kind) ? "link_mail_kind_check"
+      : !["sent", "dry", "failed"].includes(row.state) ? "link_mail_state_check" : ""),
+  },
   // supabase/versions.sql
   share_versions: {
     key: ["model", "n"],
@@ -780,7 +796,7 @@ const TABLES = {
 
 const held = new Map();
 // The identities of the held tables that number their own rows.
-const heldIds = { events: 0, errors: 0, unlisted: 0 };
+const heldIds = { events: 0, errors: 0, unlisted: 0, linkMail: 0 };
 
 /// admin_claude_month as supabase/admin_claude.sql makes it: settled costs,
 /// holds left unsettled six minutes counted whole, and what is still held.
