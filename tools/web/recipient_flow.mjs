@@ -30,6 +30,18 @@
 //      the original as a model shared by link, naming nobody and publishing no unlisted link of another's, and
 //      tells them it is theirs (Yours: Open in the studio, never Make your own version); its preview's title is
 //      theirs ("<name>, my version"), not the original's.
+//   7b. Their link made, the bar offers "Email me when someone opens it" beside Send (growthA, uxaudit14 #1).
+//      --ask: pressed, Share opens on their link with "Email me when someone opens it or makes their own version"
+//      and an email field; the run's throwaway address (a Resend test address) typed and Email me pressed; the door
+//      comes up on the code, its address already sent; the code (minted, sent nowhere) typed and the age answered;
+//      the line says the mail is on at that address; the relay's held tables say the link is claimed by the new
+//      account (unlisted_links.claimed_by) and its mail on for it (link_watch). 7c: a second browser opens their
+//      link and the relay's link_mail records one mail; a third, still one. The throwaway is erased at the end
+//      with everything of it (api/_erase.js). Run it behind a relay started --live-db (the sign-in and the account
+//      are the live project's, a throwaway's) holding the new tables:
+//        UNLISTED_OWNER_EMAIL=<links> node tools/web/relay_server.mjs PORT --static=build/web --live-db \
+//          --hold=unlisted_links,unlisted_shares,link_watch,link_mail
+//        node tools/web/recipient_flow.mjs --url=http://127.0.0.1:PORT --out=DIR --ask [--sides=desk|phone]
 //   8. Counted: every beacon the site's own counter sent on the way, read by name (the counter's server is
 //      not asked: the beacons are answered here, so no row is written anywhere).
 //   9. --back (uxaudit11, opt-in): they come back as a person does, in the same browser, a day on (this
@@ -51,6 +63,7 @@ import http from "node:http";
 import https from "node:https";
 import path from "node:path";
 import { askApp, clickStill, controlsWith, launch } from "./browser.mjs";
+import { endOwnAccount, mintCode, ownAccount } from "./session.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -65,6 +78,15 @@ const out = path.resolve(String(args.out || "shots/recipient"));
 const SIDES = String(args.sides || "desk,phone").split(",").filter(Boolean);
 const before = Boolean(args.before);
 const back = Boolean(args.back);
+// --ask (growthA): the ask for the account answered, as the run's own throwaway (a Resend test address, erased at
+// the end); --ask=<address> names one, which must be a Resend test address too. Never a real address.
+const ask = args.ask === true ? true : args.ask ? String(args.ask) : "";
+if (ask && ask !== true && !/^[^@\s]+@resend\.dev$/i.test(ask)) {
+  console.error("recipient_flow: --ask takes only a Resend test address (…@resend.dev), never a real one");
+  process.exit(2);
+}
+// The addresses the asks signed in with, erased with everything of theirs at the end.
+const asked = new Set();
 // --scheme=dark|light: the browser's colour scheme, which the site and the studio follow (light by default).
 const scheme = args.scheme === "dark" ? "dark" : "light";
 mkdirSync(out, { recursive: true });
@@ -628,6 +650,16 @@ async function recipient(side) {
   r.s_total = seconds(Date.now() - t0);
   judge(`7. ${r.presses.length} presses from the chat to their own link (at most 7): ${r.presses.join(" > ")}`, r.presses.length <= 7);
 
+  // 7b. The ask for the account where their link is made (growthA, uxaudit14 #1): beside Send, "Email me when
+  // someone opens it". Before, they sent a version back and were never told it was opened. With --ask, pressed and
+  // answered as a person answers it, then a second browser opens their link (7c).
+  if (panel && byBack) {
+    const offeredAsk = await until(page, () => ((window.brickworksShare || {}).acts || {}).watch === true, 10);
+    judge(`7b. their link made, the bar offers "Email me when someone opens it" beside ${r.steps.share.sent?.button || "Send"}`,
+      Boolean(offeredAsk));
+    if (offeredAsk && ask && !before) await askForMail({ page, press, shot, panel, phone, browser, r });
+  }
+
   // 8. Counted: the beacons, the last as the tab is left.
   await page.evaluate(() => dispatchEvent(new Event("pagehide"))).catch(() => {});
   await page.waitForTimeout(2500);
@@ -726,6 +758,127 @@ async function recipient(side) {
   await context.close().catch(() => {});
 }
 
+// A table the relay holds (--hold=...): its rows, or null where it holds none by that name.
+const held = (table) => fetch(`${site}/__held/${table}`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+
+// --ask (growthA, uxaudit14 #1): "Email me when someone opens it" pressed on the copy's bar: Share on their link
+// with its line and email field; the address typed and Email me; the door up on the code, its address already sent
+// (the code minted as every flow's, sent nowhere: session.mjs mintCode); the age question answered; the line then
+// says the mail is on, at that address. Read from the relay's held tables: the link claimed by the new account
+// (unlisted_links.claimed_by) and its mail on for it (link_watch). 7c: a second browser, a stranger's, opens their
+// link: the relay's link_mail records one mail; a third opens it: still one (at most one a link a day).
+async function askForMail({ page, press, shot, panel, phone, browser, r }) {
+  const step = r.steps.ask = { link: panel.id };
+  try {
+    await press("first_back_watch");
+    const line = await until(page, () => {
+      const p = (window.brickworksShare || {}).panel || {};
+      return p.open && p.watch?.state === "ask" && (window.brickworksControls || {}).share_watch_email ? p.watch : null;
+    }, 30);
+    await shot(page, "ask-line");
+    if (!check(`7b. pressed, Share opens on their link with "${line?.said || "no line"}" and an email field`,
+      line?.said === "Email me when someone opens it or makes their own version")) return;
+    const address = ask === true ? await ownAccount() : ask;
+    asked.add(address);
+    step.address = address;
+    await press("share_watch_email");
+    await page.keyboard.type(address, { delay: 10 });
+    await press("share_watch_go");
+    const door = await until(page, () => {
+      const c = window.brickworksControls || {};
+      return c.signin_code && !c.signin_send ? Object.keys(c) : null;
+    }, 120);
+    await shot(page, "ask-door");
+    if (!check(`7b. Email me: the door up on the code, the address already sent (${door ? "the code's boxes" : "no code asked"})`,
+      Boolean(door))) return;
+    const code = await mintCode(address);
+    await press("signin_code");
+    await page.keyboard.type(code, { delay: 30 });
+    // A new account is asked its age once (account_flow): answered 13 or over, as a person answers it.
+    const age = await until(page, () => {
+      const c = window.brickworksControls || {};
+      const p = (window.brickworksShare || {}).panel || {};
+      return c.age_go ? "age" : p.watch?.state === "on" ? "on" : null;
+    }, 60);
+    if (age === "age") {
+      await page.waitForTimeout(1500);
+      await press("age_month_3", 10);
+      await press("age_year", 10);
+      await page.keyboard.type(String(new Date().getUTCFullYear() - 30));
+      await page.waitForTimeout(1500);
+      await press("age_go", 10);
+    }
+    const on = await until(page, () => {
+      const w = ((window.brickworksShare || {}).panel || {}).watch || {};
+      return w.state === "on" ? w : null;
+    }, 120);
+    step.said = on?.said || "";
+    await shot(page, "ask-on");
+    check(`7b. signed in by the code, the line says it is on: "${on?.said || "not on"}"`,
+      Boolean(on) && on.address === address && on.said.includes(address));
+    const claimed = ((await held("unlisted_links")) || []).find((row) => row.model === panel.id);
+    const watch = ((await held("link_watch")) || []).find((row) => row.model === panel.id);
+    step.claimed_by = claimed?.claimed_by || "";
+    step.watch = watch || null;
+    check(`7b. their link is claimed by the new account (unlisted_links.claimed_by ${claimed?.claimed_by || "none"})`,
+      Boolean(claimed?.claimed_by));
+    check(`7b. ...and its mail is on for that account (link_watch ${JSON.stringify(watch || null).slice(0, 200)})`,
+      Boolean(watch) && watch.account === claimed?.claimed_by && !watch.off_at);
+    // 7c. A second browser, somebody else's, opens their link: one mail, to the address that asked.
+    const opened = async (n) => {
+      const other = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+        extraHTTPHeaders: headers, ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+      const look = await other.newPage();
+      await look.goto(`${site}/m/${panel.id}`, { waitUntil: "load", timeout: 120000 }).catch(() => {});
+      await look.waitForTimeout(6000);
+      await shot(look, `ask-opened-${n}`);
+      await other.close().catch(() => {});
+    };
+    const mails = async () => ((await held("link_mail")) || []).filter((row) => row.model === panel.id);
+    await opened(1);
+    let sent = [];
+    for (let k = 0; k < 20 && sent.length === 0; k++) {
+      sent = await mails();
+      if (sent.length === 0) await page.waitForTimeout(3000);
+    }
+    step.mails = sent;
+    check(`7c. a second browser opens their link: the mail recorded once (${sent.length}: `
+      + `${sent.map((m) => `${m.kind} ${m.state} "${m.subject || ""}"`).join("; ") || "none"})`, sent.length === 1);
+    await opened(2);
+    await page.waitForTimeout(5000);
+    const again = await mails();
+    check(`7c. ...a third opens it: still one mail (${again.length}), at most one a link a day`, again.length === 1);
+  } catch (trouble) {
+    check(`7b. the ask went on to its end (${String(trouble?.message || trouble).slice(0, 200)})`, false);
+  }
+}
+
+// The asks' accounts erased as Delete account erases one (api/_erase.js: their models' files, then the account and
+// every row that names it): the link adopted into it with them.
+async function eraseAsked() {
+  const base = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const secret = String(process.env.SUPABASE_SECRET_KEY || "");
+  const h = { apikey: secret, authorization: `Bearer ${secret}` };
+  for (const email of asked) {
+    try {
+      const found = await fetch(`${base}/auth/v1/admin/users?page=1&per_page=50&filter=${encodeURIComponent(email)}`, { headers: h })
+        .then((x) => x.json()).catch(() => ({}));
+      const user = (found.users || []).find((u) => String(u.email || "").toLowerCase() === email.toLowerCase());
+      if (user) {
+        const { erase } = await import("../../api/_erase.js");
+        await erase(user.id);
+      }
+      const left = await fetch(`${base}/auth/v1/admin/users?page=1&per_page=50&filter=${encodeURIComponent(email)}`, { headers: h })
+        .then((x) => x.json()).then((b) => (b.users || []).some((u) => String(u.email || "").toLowerCase() === email.toLowerCase()))
+        .catch(() => true);
+      check(`the ask's throwaway erased with its models (${email})`, !left);
+    } catch (trouble) {
+      check(`the ask's throwaway erased (${String(trouble?.message || trouble).slice(0, 160)}; ${email})`, false);
+    }
+  }
+  if (asked.size) await endOwnAccount().catch(() => {});
+}
+
 try {
   for (const side of SIDES) {
     try {
@@ -735,6 +888,7 @@ try {
     }
   }
 } finally {
+  await eraseAsked();
   await desk?.close().catch(() => {});
   await webkit?.close().catch(() => {});
   if (tls) {

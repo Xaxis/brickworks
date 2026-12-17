@@ -7110,6 +7110,17 @@ func _send_it_back() -> void:
 	_send_link(url)
 
 
+## Send it back's link made, its "Email me when someone opens it" pressed
+## (FirstActs, growthA): Share opened on that link, the line under it with
+## its field ready (SharePanel.focus_watch), the one place the ask is.
+func _watch_sent_link() -> void:
+	if _share_panel == null:
+		return
+	if not _share_panel.visible:
+		_share_panel.open()
+	_share_panel.call("focus_watch")
+
+
 ## Whether this device sends a link by its own share sheet (a phone or a
 ## tablet's browser, as the site's pages decide: navigator.share and a
 ## coarse pointer), rather than by the clipboard.
@@ -11142,7 +11153,7 @@ func _build_ui() -> void:
 	# (_on_model_edited) and when another model is opened or begun.
 	_first_acts = FirstActs.new()
 	_first_acts.acts = {"recolour": _first_recolour, "add": _first_add, "build": _first_build_it,
-		"back": _send_it_back, "enter": _enter_week}
+		"back": _send_it_back, "watch": _watch_sent_link, "enter": _enter_week}
 	_first_acts.sends_back.connect(_share_steps_down)
 	if _frame != null and _phone == null:
 		# At a desk, a bar of the frame at the head of the model's column,

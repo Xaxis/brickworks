@@ -129,6 +129,14 @@
 ## under 13 (Account.over_13, supabase/trust.sql), List it in the gallery and
 ## Show who made it are off, with a line saying why; sharing by link is as
 ## it is for anyone. The server refuses both for such an account too.
+##
+## And where the link is made, the ask for the account (growthA, 2026-12-16;
+## uxaudit14 #1 and #7): under the link, "Email me when someone opens it or
+## makes their own version" with an email field, the account's door with the
+## code already sent, and the link the account's once they are in
+## ([method _make_watch]). A link listed nowhere is said once, "Anyone with
+## this link can open it.", and its Hero picture and the guidelines' line are
+## under More options, the room under the link the ask's.
 class_name SharePanel
 extends PanelContainer
 
@@ -438,6 +446,48 @@ const INTRO := "A link anyone can open, with no account: the model in 3D, its bu
 const INTRO_SIMPLE := "A link anyone can open, with no account."
 ## Signed out, the panel's first line says exactly what Share it does (uxfixW).
 const INTRO_GUEST := "A link anyone with it can open. Not listed anywhere."
+## And once its link is made, the one line that says it (uxaudit14 #7): the
+## intro gave way to it. It said the link twice, "A link anyone with it can
+## open. Not listed anywhere." over "Shared at this link, 8 parts: anyone with
+## it can open it, and it is listed nowhere. Copy it and send it."
+const GUEST_LINK := "Anyone with this link can open it."
+const GUEST_UPDATED := "Updated: anyone with this link can open it."
+
+## Under the made link, the line that asks for the account where people share
+## (growthA; uxaudit14 #1, its one change): the sharer was told nothing when
+## their friend opened the link or made their own version, and "1 view · 1
+## remix" was shown only in the browser that made it. Signed out, an email
+## field and Email me, which goes through the app's one door with that
+## address's code already sent (Account.ask_for "watch"), and once they are
+## in the link is the account's (api/share.js ?op=watch with this browser's
+## claim, unlisted_links.claimed_by) and the mail is on; signed in, one press.
+## Hidden with no link up, in a Build together session, and where the
+## deployment has no such mail ([member _watch_closed]).
+const WATCH_ASK := "Email me when someone opens it or makes their own version"
+const WATCH_ON := "On: we email you at %s when someone opens it or makes their own version."
+const WATCH_TIP := "One email when someone first opens your link or makes their own version of it, at most " \
+	+ "one a day for each link. Every email has a link to stop them."
+var _watch_box: VBoxContainer
+var _watch_said: Label
+var _watch_row: HBoxContainer
+var _watch_email: LineEdit
+var _watch_go: Button
+var _watch_off: LinkButton
+## What the line offers now: "" (nothing), "ask" (signed out: the field and
+## Email me), "offer" (signed in: one press), "on" (the mail is on).
+var watch_state: String = ""
+## The deployment has no such mail (503, or ready false): not offered again.
+var _watch_closed: bool = false
+## "link|account" the server's answer is for, whether that account owns the
+## link, whether the mail is on, and to which address.
+var _watch_for: String = ""
+var _watch_owned: bool = false
+var _watch_on: bool = false
+var _watch_address: String = ""
+## Asking the server or turning it on or off now; and what went wrong last.
+var _watch_asking: String = ""
+var _watch_busy: bool = false
+var _watch_trouble: String = ""
 
 ## Signed out: Share it, the one primary, makes an unlisted link from this
 ## browser with no account (uxfixW, uxaudit10's eleventh line; api/share.js
@@ -956,6 +1006,9 @@ func setup() -> void:
 	_link_box.add_child(see)
 	_link_box.move_child(see, _copy_simple.get_index() + 1)
 	_open_link = see
+	# The ask, the first line under the link and its Copy link (growthA).
+	_make_watch()
+	_link_box.move_child(_watch_box, _copy_simple.get_index() + 1)
 	# Signed out, under the link: the gallery and a name on it ask for the
 	# account and the age question, as ever, in one line that is its door.
 	_list_sign_in = LinkButton.new()
@@ -1210,6 +1263,7 @@ func _lay_out() -> void:
 	_copy_link.visible = not _compact
 	_copy_row.visible = not simple_few
 	_offer_hero()
+	_follow_quiet()
 	_said_or_not()
 	_dress()
 	relaid.emit()
@@ -1336,7 +1390,7 @@ func _offer_hero() -> void:
 	if _hero_button == null:
 		return
 	_hero_button.visible = _hero_used == null and draw_hero.is_valid() and _shot_card.visible \
-		and not (_compact and not _more)
+		and not (_compact and not _more) and not (account != null and guest() and not _more)
 
 
 ## [param hero] as the link's picture, at the top in place of the window's:
@@ -1732,7 +1786,8 @@ func _show_model(said: String = "") -> void:
 		if not account.changed.is_connected(_on_account):
 			account.changed.connect(_on_account)
 	else:
-		_status.text = "This model has a link. Publish again to update what it shows." if said.is_empty() else said
+		_status.text = (GUEST_LINK if guest() else "This model has a link. Publish again to update what it shows.") \
+			if said.is_empty() else said
 		_check_link(store.share_id, fresh, said.is_empty())
 		_signed_out(_wants_sign_in())
 		if not account.changed.is_connected(_on_account):
@@ -1983,6 +2038,8 @@ func _show_link(id: String) -> void:
 	_share_guest.text = "Share it" if id.is_empty() else "Update the link"
 	_list_sign_in.visible = guest() and not id.is_empty()
 	_follow_send()
+	_follow_quiet()
+	_follow_watch()
 	# Brought into sight as it comes: under the picture, it may be scrolled by.
 	if not id.is_empty() and is_visible_in_tree():
 		_whole.ensure_control_visible.call_deferred(_link_box)
@@ -2050,14 +2107,222 @@ func _wants_sign_in() -> bool:
 ## panel put away under it, one surface at a time, and back as it was once
 ## they are wholly in (the age question answered: Account.wholly_in) or say
 ## Not now. True signed in.
-func _door(act: String) -> bool:
+func _door(act: String, address: String = "") -> bool:
 	if account.wholly_in():
 		return true
 	visible = false
-	var yes: bool = await account.ask_for(act)
+	var yes: bool = await account.ask_for(act, address)
 	if not visible:
 		open()
 	return yes
+
+
+# -- the email under the link (growthA) ---------------------------------------
+
+## The line under the link, made once in [method setup]: its words, the
+## field and Email me signed out (one row; on a phone's sheet stacked, a
+## finger tall), and Turn off once it is on.
+func _make_watch() -> void:
+	_watch_box = VBoxContainer.new()
+	_watch_box.name = "share_watch"
+	_watch_box.theme_type_variation = &"FieldColumn"
+	_watch_box.visible = false
+	_link_box.add_child(_watch_box)
+	_watch_said = _line(WATCH_ASK, 13, 1.0)
+	_watch_said.name = "share_watch_said"
+	_watch_said.tooltip_text = WATCH_TIP
+	_watch_said.mouse_filter = Control.MOUSE_FILTER_PASS
+	_watch_box.add_child(_watch_said)
+	_watch_row = HBoxContainer.new()
+	_watch_row.theme_type_variation = &"ButtonRow"
+	_watch_box.add_child(_watch_row)
+	_watch_email = LineEdit.new()
+	_watch_email.name = "share_watch_email"
+	_watch_email.placeholder_text = "you@example.com"
+	_watch_email.accessibility_name = "Your email address"
+	_watch_email.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+	_watch_email.max_length = 254
+	_watch_email.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_watch_email.text_submitted.connect(func(_text: String) -> void: _watch_press())
+	_watch_email.text_changed.connect(func(_text: String) -> void:
+		if not _watch_trouble.is_empty():
+			_watch_trouble = ""
+			_say_watch())
+	_watch_row.add_child(_watch_email)
+	_watch_go = Button.new()
+	_watch_go.name = "share_watch_go"
+	_watch_go.text = "Email me"
+	_watch_go.tooltip_text = WATCH_TIP
+	_watch_go.theme_type_variation = &"SecondaryButton"
+	_watch_go.focus_mode = Control.FOCUS_NONE
+	_watch_go.pressed.connect(_watch_press)
+	_watch_row.add_child(_watch_go)
+	_watch_off = LinkButton.new()
+	_watch_off.name = "share_watch_off"
+	_watch_off.text = "Turn off"
+	_watch_off.tooltip_text = "No more email about this link"
+	_watch_off.focus_mode = Control.FOCUS_NONE
+	_watch_off.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_watch_off.pressed.connect(func() -> void: _turn_watch(store.share_id, false))
+	_watch_box.add_child(_watch_off)
+
+
+## Who the server's answer about the mail is for: the link and the account.
+func _watch_key(id: String) -> String:
+	return "%s|%s" % [id, account.user_id if account != null and account.signed_in() else ""]
+
+
+## The line as the link and the account stand: shown for a link that is up,
+## outside a Build together session, where the deployment has the mail;
+## signed out its field, signed in (the server asked once a link and account,
+## [method _look_watch]) one press, or what is on.
+func _follow_watch() -> void:
+	if _watch_box == null or store == null or account == null:
+		return
+	_say_watch()
+	var id: String = store.share_id
+	if watch_state == "" and _watch_up(id) and not guest() and account.signed_in() and not _watch_busy \
+			and _watch_for != _watch_key(id) and _watch_asking != _watch_key(id):
+		_look_watch(id)
+
+
+func _watch_up(id: String) -> bool:
+	return not id.is_empty() and not (state in ["unpublished", "publishing", "unpublishing"]) \
+		and not _watch_closed and not _in_session()
+
+
+func _say_watch() -> void:
+	if _watch_box == null or store == null or account == null:
+		return
+	var id: String = store.share_id
+	var mode: String = ""
+	if _watch_up(id):
+		if guest():
+			mode = "ask"
+		elif account.signed_in() and _watch_for == _watch_key(id) and _watch_owned:
+			mode = "on" if _watch_on else "offer"
+	watch_state = mode
+	_watch_box.visible = mode != ""
+	_watch_said.text = _watch_trouble if not _watch_trouble.is_empty() else (
+		tr(WATCH_ON) % _watch_address if mode == "on" else WATCH_ASK)
+	_watch_said.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if mode == "on" and _watch_trouble.is_empty() \
+		else Node.AUTO_TRANSLATE_MODE_INHERIT
+	# Signed in and off, the line and Email me alone, one press: the line's
+	# words on the button ran past a phone's sheet.
+	_watch_said.visible = mode != ""
+	_watch_row.visible = mode in ["ask", "offer"]
+	_watch_email.visible = mode == "ask"
+	_watch_go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if mode == "offer" else Control.SIZE_FILL
+	_watch_go.disabled = _watch_busy
+	_watch_off.visible = mode == "on"
+	_watch_off.disabled = _watch_busy
+	var finger: bool = _on_phone() or BwTheme.touch or BwTheme.surface_touch
+	_watch_off.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0
+
+
+## Whether the mail is on for the account's link [param id], asked once a
+## link and account: 403 (not its own) and any answer but the mail's leave
+## the line away; 503 or ready false, the deployment has none.
+func _look_watch(id: String) -> void:
+	var key: String = _watch_key(id)
+	_watch_asking = key
+	var token: String = await account.access_token()
+	if token.is_empty():
+		_watch_asking = ""
+		return
+	var answer: Dictionary = await shared.watching(token, id)
+	if _watch_asking == key:
+		_watch_asking = ""
+	# Pressed meanwhile, or another link or account now: that answer is newer.
+	if _watch_busy or _watch_key(store.share_id) != key:
+		return
+	var body: Variant = answer.get("body")
+	var code: int = int(answer.get("code", 0))
+	if code == 0:
+		return
+	if code == 503 or (code == 200 and body is Dictionary and not bool((body as Dictionary).get("ready", true))):
+		_watch_closed = true
+	elif code == 200 and body is Dictionary:
+		_watch_for = key
+		_watch_owned = true
+		_watch_on = bool((body as Dictionary).get("watching", false))
+		_watch_address = str((body as Dictionary).get("email", account.email))
+	else:
+		_watch_for = key
+		_watch_owned = false
+	_say_watch()
+
+
+## Email me pressed: signed in, the mail on in that press; signed out, the
+## address typed goes through the app's one door with its code already sent,
+## and once they are in, the link is theirs and the mail on.
+func _watch_press() -> void:
+	var id: String = store.share_id
+	if id.is_empty() or _watch_busy or not (watch_state in ["ask", "offer"]):
+		return
+	if watch_state == "ask":
+		var address: String = _watch_email.text.strip_edges()
+		if address.is_empty() or not address.contains("@") or not address.contains(".") or address.contains(" "):
+			_watch_trouble = tr("Enter your email address: we send it a code, and the emails go there.")
+			_say_watch()
+			_watch_email.grab_focus()
+			return
+		_watch_trouble = ""
+		_watch_busy = true
+		_say_watch()
+		var yes: bool = await _door("watch", address)
+		_watch_busy = false
+		if not yes or store.share_id != id or not account.signed_in():
+			_say_watch()
+			return
+	await _turn_watch(id, true)
+
+
+## The mail on ([param on]) or off for the link [param id], as the account:
+## with this browser's claim, so a link made here signed out is the account's
+## first (SharedModels.watch).
+func _turn_watch(id: String, on: bool) -> void:
+	if id.is_empty() or _watch_busy:
+		return
+	_watch_busy = true
+	if on:
+		BwSpinner.busy(_watch_go, true)
+	_say_watch()
+	var token: String = await account.access_token()
+	var answer: Dictionary = await shared.watch(token, id, on) if not token.is_empty() else {"code": 401, "body": null}
+	BwSpinner.busy(_watch_go, false)
+	_watch_busy = false
+	if store.share_id != id:
+		return
+	var body: Variant = answer.get("body")
+	var code: int = int(answer.get("code", 0))
+	if code == 200 and body is Dictionary:
+		_watch_for = _watch_key(id)
+		_watch_owned = true
+		_watch_on = bool((body as Dictionary).get("watching", on))
+		_watch_address = str((body as Dictionary).get("email", account.email))
+		if _watch_address.is_empty():
+			_watch_address = account.email
+		_watch_trouble = ""
+	elif code == 503:
+		# Signed in for it where the deployment has no such mail: said once.
+		_watch_closed = true
+		_status.text = SharedModels.trouble(answer, "Email about a link is not open here yet.")
+		_said_or_not()
+	else:
+		_watch_trouble = SharedModels.trouble(answer, "That did not go just now. Try again.")
+	_say_watch()
+
+
+## Send it back's "Email me when someone opens it" (FirstActs, Main): the
+## line brought into sight, its field given the keys.
+func focus_watch() -> void:
+	_follow_watch()
+	if _watch_box == null or not _watch_box.visible:
+		return
+	_whole.ensure_control_visible.call_deferred(_watch_box)
+	if _watch_email.visible:
+		_watch_email.grab_focus.call_deferred()
 
 
 ## List it in the gallery: sign in, under a link made with no account.
@@ -2123,6 +2388,22 @@ func _signed_out(out: bool) -> void:
 	if _intro.text != intro:
 		_intro.text = intro
 	_follow_send()
+	_follow_quiet()
+	_follow_watch()
+
+
+## A link listed nowhere, signed out (uxaudit14 #7): the intro gives way to
+## the made link's one line ([constant GUEST_LINK]), and Use a Hero picture
+## and what publishing agrees to are under More options with the rest of the
+## form. They were said to a stranger for a link listed nowhere, in the room
+## under the link that the ask for the account needs ([method _make_watch]).
+func _follow_quiet() -> void:
+	if _intro == null or _guidelines == null or store == null or account == null:
+		return
+	var guest_now: bool = guest()
+	_intro.visible = not (guest_now and not store.share_id.is_empty())
+	_guidelines.visible = not guest_now or _more
+	_offer_hero()
 
 
 ## Whether Share it makes an unlisted link with no account now: nobody signed
@@ -2492,11 +2773,9 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	var updated: bool = bool(said.get("updated", false))
 	var parts: int = int(said.get("parts", 0))
 	if unlisted:
-		# Signed out: what it is, and the one line under the link that lists it.
-		_status.text = ("Updated at this link, %d parts: anyone with it can open it, and it is listed nowhere. "
-			+ "Copy it and send it." if updated
-			else "Shared at this link, %d parts: anyone with it can open it, and it is listed nowhere. "
-			+ "Copy it and send it.") % parts
+		# Signed out: the link said once (uxaudit14 #7), the intro giving way to
+		# it, and under the link the ask for the account (_make_watch).
+		_status.text = GUEST_UPDATED if updated else GUEST_LINK
 		_signed_out(_wants_sign_in())
 	elif listed:
 		_status.text = ("Updated at this link and listed in the gallery, %d parts. Anyone can find it "
@@ -3037,6 +3316,13 @@ func controls_by_name() -> Dictionary:
 		named_controls["share_unlisted"] = _share_guest
 	if _list_sign_in.is_visible_in_tree():
 		named_controls["share_list_sign_in"] = _list_sign_in
+	# Under the link, the email when someone opens it (growthA): its line, the
+	# field and Email me signed out, the one press signed in, Turn off once on.
+	if _watch_box != null and _watch_box.is_visible_in_tree():
+		named_controls["share_watch_said"] = _watch_said
+		named_controls["share_watch_email"] = _watch_email
+		named_controls["share_watch_go"] = _watch_go
+		named_controls["share_watch_off"] = _watch_off
 	# After the link (uxaudit11 #3): Send, which at a desk is the link's Copy
 	# link, and Done.
 	if _send.is_visible_in_tree():
@@ -3078,7 +3364,14 @@ func page_state() -> Dictionary:
 		# Signed out (uxfixW): whether Share it makes an unlisted link, and the
 		# first line the panel says.
 		"guest": guest() if account != null else false,
-		"intro": _intro.text if _intro != null else "",
+		"intro": _intro.text if _intro != null and _intro.visible else "",
+		# The email under the link (growthA): what it offers ("", ask, offer,
+		# on), its words as drawn, and the address it goes to once on.
+		"watch": {"state": watch_state, "said": _watch_said.text if _watch_said != null and _watch_said.visible else "",
+			"busy": _watch_busy, "address": _watch_address if watch_state == "on" else "",
+			"closed": _watch_closed},
+		"hero_shown": _hero_button.is_visible_in_tree() if _hero_button != null else false,
+		"guidelines_shown": _guidelines.is_visible_in_tree() if _guidelines != null else false,
 		"link": link(), "playing": playing,
 		"opens": _wants(_opens_row) if _opens_row != null else false,
 		"simple": _compact, "more": _more, "shown": Array(controls_shown()) if visible else [],

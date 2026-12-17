@@ -23738,11 +23738,51 @@ msgstr "Le mettre dans la galerie : se connecter"
 msgid "Listing it, or showing who made it, needs an account. Signing in here keeps this link as yours."
 msgstr "Pour le mettre dans la galerie ou montrer qui l’a fait, il faut un compte. En vous connectant ici, ce lien reste le vôtre."
 
-msgid "Shared at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "Partagé à ce lien, %d pièces : toute personne qui l’a peut l’ouvrir, et il n’est listé nulle part. Copiez-le et envoyez-le."
+# Share's one line once a link listed nowhere is made (uxaudit14 #7: it said the link twice).
+msgid "Anyone with this link can open it."
+msgstr "Toute personne qui a ce lien peut l’ouvrir."
 
-msgid "Updated at this link, %d parts: anyone with it can open it, and it is listed nowhere. Copy it and send it."
-msgstr "Mis à jour à ce lien, %d pièces : toute personne qui l’a peut l’ouvrir, et il n’est listé nulle part. Copiez-le et envoyez-le."
+msgid "Updated: anyone with this link can open it."
+msgstr "Mis à jour : toute personne qui a ce lien peut l’ouvrir."
+
+# Under the made link, the ask for the account where people share (growthA, uxaudit14 #1).
+msgid "Email me when someone opens it or makes their own version"
+msgstr "M’envoyer un e-mail quand quelqu’un l’ouvre ou en fait sa propre version"
+
+msgid "Email me"
+msgstr "M’avertir"
+
+# %s is the account's email address.
+msgid "On: we email you at %s when someone opens it or makes their own version."
+msgstr "Activé : nous vous écrivons à %s quand quelqu’un l’ouvre ou en fait sa propre version."
+
+msgid "One email when someone first opens your link or makes their own version of it, at most one a day for each link. Every email has a link to stop them."
+msgstr "Un e-mail quand quelqu’un ouvre votre lien pour la première fois ou en fait sa propre version, au plus un par jour pour chaque lien. Chaque e-mail contient un lien pour les arrêter."
+
+msgid "No more email about this link"
+msgstr "Plus d’e-mails à propos de ce lien"
+
+msgid "Your email address"
+msgstr "Votre adresse e-mail"
+
+msgid "Enter your email address: we send it a code, and the emails go there."
+msgstr "Saisissez votre adresse e-mail : nous y envoyons un code, et les e-mails y arriveront."
+
+msgid "Email about a link is not open here yet."
+msgstr "Les e-mails à propos d’un lien ne sont pas encore ouverts ici."
+
+msgid "Sign in to hear when someone opens your link"
+msgstr "Connectez-vous pour savoir quand quelqu’un ouvre votre lien"
+
+msgid "We email you when someone opens it or makes their own version, at most once a day. The link becomes yours."
+msgstr "Nous vous écrivons quand quelqu’un l’ouvre ou en fait sa propre version, au plus une fois par jour. Le lien devient le vôtre."
+
+# Send it back's bar, once its link is made.
+msgid "Email me when someone opens it"
+msgstr "M’avertir quand quelqu’un l’ouvre"
+
+msgid "We email you when someone opens your link or makes their own version, at most once a day"
+msgstr "Nous vous écrivons quand quelqu’un ouvre votre lien ou en fait sa propre version, au plus une fois par jour"
 
 msgid "Your shared link is in your account now."
 msgstr "Votre lien partagé est maintenant dans votre compte."

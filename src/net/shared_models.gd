@@ -183,6 +183,27 @@ func unpublish(token: String, id: String) -> Dictionary:
 		HTTPClient.METHOD_POST, token, "{}")
 
 
+## Whether the account is emailed when someone opens its link [param id] or
+## makes their own version of it (api/share.js ?op=watch, growthA):
+## {code, body: {id, ready, watching, email}}. 403 for a link not its own;
+## ready false where the deployment has no such mail yet.
+func watching(token: String, id: String) -> Dictionary:
+	return await _fetch("/api/share?op=watch&id=" + id.uri_encode(), HTTPClient.METHOD_GET, token, "")
+
+
+## That mail turned on ([param on]) or off for the account's link [param id]:
+## {code, body: {id, watching, adopted}}. With this browser's claim key, so a
+## link made here with no account is the account's first (as ?op=adopt
+## makes it, unlisted_links.claimed_by): the person who asked on it is the
+## one the mail goes to. 503 where the deployment has no such mail yet.
+func watch(token: String, id: String, on: bool) -> Dictionary:
+	var body: Dictionary = {"id": id, "on": on}
+	var claim: String = has_claim_key()
+	if not claim.is_empty():
+		body["claim"] = claim
+	return await _fetch("/api/share?op=watch", HTTPClient.METHOD_POST, token, JSON.stringify(body))
+
+
 ## The account's own links: {code, body: {shared: [...]}}.
 func mine(token: String) -> Dictionary:
 	return await _fetch("/api/share?op=mine", HTTPClient.METHOD_GET, token, "")
