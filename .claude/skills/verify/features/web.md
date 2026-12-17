@@ -7529,7 +7529,7 @@ plan with Claude as the client.
   `src/parts/ldd_lxf.gd`. JSON-LD, copies, sitemap as /open-io.
 - `open an LDraw file page` (`web/open-ldraw.html`): "ldraw viewer online",
   "open mpd file", "ldr file viewer". What ranks is viewers; this says "more
-  than a viewer". A picture of `telescope.mpd` (six sub-models) open in the
+  than a viewer". A picture of `telescope.mpd` (five sub-models) open in the
   studio; what comes over (the library at true size, sub-models and carried
   parts, `0 STEP` steps, renumbered parts drawn as their target, files from
   LDCad, LeoCAD, MLCad, Bricksmith, Studio's export) and what does not (a
