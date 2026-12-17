@@ -122,11 +122,13 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       const box = button?.getBoundingClientRect();
       return { words: button?.textContent.trim() || "", app: button?.dataset.desktopOpen || "",
         ghost: Boolean(button?.classList.contains("ghost")), inActs: Boolean(button?.closest(".model-page .actions")),
-        primaries: [...document.querySelectorAll(".model-page .actions .cta:not(.ghost)")].length,
+        // As recipient_flow counts a primary: a cta drawn, neither ghost nor small.
+        primaries: [...document.querySelectorAll(".model-page .actions .cta:not(.ghost):not(.small)")]
+          .filter((one) => one.getClientRects().length > 0).map((one) => one.textContent.trim()),
         shown: Boolean(box && box.width > 0 && box.right <= innerWidth) };
     });
     ok(offered && seen.words === "Open in the desktop app" && seen.app === `brickworks://brickworks.diy/m/${stand.MODEL_ID}`
-      && seen.ghost && seen.inActs && seen.primaries === 1 && seen.shown,
+      && seen.ghost && seen.inActs && seen.primaries.length === 1 && seen.shown,
       `${width}, with the app: Open in the desktop app beside its acts, Make your own version still the one primary (${JSON.stringify(seen)})`);
     await tab.screenshot({ path: `${out}/model_offer_${width}.png` });
     const at = tab.url();
