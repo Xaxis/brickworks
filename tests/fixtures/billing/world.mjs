@@ -5,8 +5,9 @@
 // and the auth that deletes an account).
 // Every request any of them is sent is in [calls], so a test can say none
 // was. And api/models.js's account_models (supabase/account_models.sql,
-// account_models_delete.sql, account_models_plan.sql), in [models], kept
-// as those functions keep it. And photos of real builds (supabase/builds.sql)
+// account_models_delete.sql, account_models_plan.sql, and the ends and
+// saves of account_model_lineage.sql), in [models] and [lines], kept as
+// those functions keep it. And photos of real builds (supabase/builds.sql)
 // in [photos], each {id, account, model}, read by an account's deletion,
 // whose files' deletions are kept in [storageDeletes], each request's
 // names.
@@ -91,22 +92,34 @@ export async function askModels({ method = "GET", query = {}, headers = {}, body
 /// on [mine] (an account's models, by name): what they answer, and whether
 /// it is a refusal. [totals] is how many models the account may keep in
 /// all, the 500 of save_account_model (a test sets fewer), or null for
-/// save_account_model_any's none; the 64 MB is not held here.
-function saveModel(mine, a, most, totals) {
+/// save_account_model_any's none; the 64 MB is not held here. And as
+/// supabase/account_model_lineage.sql has them: [line] is the account's
+/// {ends: name -> {version, sum}, saves: [{name, version, base, sum}]}; a
+/// name deleted before goes on from its end, a save kept already since the
+/// end and sent again from its base is answered as that one, and a row new
+/// to the account says inserted.
+function saveModel(mine, a, most, totals, line) {
   const there = mine.get(a.p_name);
   if (there && there.sum === a.p_sum) return { name: a.p_name, version: there.version, same: true };
+  const since = line.ends.get(a.p_name)?.version ?? 0;
+  const again = there && line.saves.filter((one) => one.name === a.p_name && one.sum === a.p_sum
+    && one.base === a.p_base && one.version > since).sort((x, y) => y.version - x.version)[0];
+  if (again) return { name: a.p_name, version: again.version, same: true };
   const row = { version: 1, sum: a.p_sum, model: a.p_model, parts: a.p_parts, raw_bytes: a.p_raw_bytes,
     saved_at: new Date().toISOString() };
   if (there && there.version === a.p_base) {
     mine.set(a.p_name, { ...row, version: there.version + 1 });
+    line.saves.push({ name: a.p_name, version: there.version + 1, base: a.p_base, sum: a.p_sum });
     return { name: a.p_name, version: there.version + 1 };
   }
   let free = a.p_name;
   for (let n = 2; mine.has(free); n += 1) free = `${a.p_name} ${n}`;
   if (totals !== null && mine.size + 1 > totals) return { refused: "models: too many" };
   if (most !== null && mine.size + 1 > most) return { refused: "models: plan" };
-  mine.set(free, row);
-  return { name: free, version: 1, ...(there ? { conflict: free } : {}) };
+  const version = (line.ends.get(free)?.version ?? 0) + 1;
+  mine.set(free, { ...row, version });
+  line.saves.push({ name: free, version, base: there ? 0 : a.p_base, sum: a.p_sum });
+  return { name: free, version, inserted: true, ...(there ? { conflict: free } : {}) };
 }
 
 export async function world({ billing = "", key = FAKE_KEY, master = "owner@example.com" } = {}) {
@@ -164,6 +177,11 @@ export async function world({ billing = "", key = FAKE_KEY, master = "owner@exam
     mostModels: 500,
     /// save_account_model_any refusing a save: the hour's most saved (too fast).
     tooFast: false,
+    /// supabase/account_model_lineage.sql's tables, by owner: {ends, saves}
+    /// as saveModel keeps them.
+    lines: new Map(),
+    /// account_model_lineage.sql not applied: its list function answers 404.
+    noLineageSql: false,
     /// The snapshot store unreachable, as a database outage.
     storeDown: false,
     /// Every kept snapshot made [ms] older, as time passing would.
@@ -234,6 +252,10 @@ export async function world({ billing = "", key = FAKE_KEY, master = "owner@exam
       if (!self.models.has(owner)) self.models.set(owner, new Map());
       return self.models.get(owner);
     };
+    const line = (owner) => {
+      if (!self.lines.has(owner)) self.lines.set(owner, { ends: new Map(), saves: [] });
+      return self.lines.get(owner);
+    };
     const save = /^\/rest\/v1\/rpc\/(save_account_model(_within|_any)?)$/.exec(url.pathname);
     if (save) {
       self.saves.push({ fn: save[1], body: String(init.body) });
@@ -241,7 +263,7 @@ export async function world({ billing = "", key = FAKE_KEY, master = "owner@exam
       if (gone) return json(404, { code: "PGRST202", message: "Could not find the function" });
       if (save[2] === "_any" && self.tooFast) return json(400, { code: "P0001", message: "models: too fast" });
       const kept = saveModel(mine(asked.p_owner), asked, save[2] === "_within" ? asked.p_most : null,
-        save[2] === "_any" ? null : self.mostModels);
+        save[2] === "_any" ? null : self.mostModels, line(asked.p_owner));
       return kept.refused ? json(400, { code: "P0001", message: kept.refused }) : json(200, kept);
     }
     if (url.pathname === "/rest/v1/rpc/delete_account_model") {
@@ -249,7 +271,21 @@ export async function world({ billing = "", key = FAKE_KEY, master = "owner@exam
       if (!there) return json(200, { name: asked.p_name, gone: true });
       if (there.version !== asked.p_version) return json(200, { name: asked.p_name, kept: there.version });
       mine(asked.p_owner).delete(asked.p_name);
+      // Deleted and set again: the newest end last, as the list reads them newest first.
+      line(asked.p_owner).ends.delete(asked.p_name);
+      line(asked.p_owner).ends.set(asked.p_name, { version: there.version, sum: there.sum, at: new Date().toISOString() });
       return json(200, { name: asked.p_name, deleted: true });
+    }
+    if (url.pathname === "/rest/v1/rpc/account_model_lineage") {
+      if (self.noLineageSql) return json(404, { code: "PGRST202", message: "Could not find the function" });
+      const { ends, saves } = line(asked.p_owner);
+      const bases = {};
+      for (const [name, row] of mine(asked.p_owner)) {
+        const kept = saves.find((one) => one.name === name && one.version === row.version);
+        if (kept) bases[name] = { version: row.version, base: kept.base };
+      }
+      return json(200, { ended: [...ends].map(([name, end]) => ({ name, version: end.version, at: end.at })).reverse(),
+        bases });
     }
     if (url.pathname === "/rest/v1/rpc/account_models_kept") {
       return json(200, { models: mine(asked.p_owner).size, bytes: 0 });

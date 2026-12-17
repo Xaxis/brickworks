@@ -7,7 +7,12 @@
 //                             most_bytes}}, bytes as stored (left out
 //                             until account_models_delete.sql is applied),
 //                             never the files themselves; {models: [],
-//                             off: <why>} where none are kept here
+//                             off: <why>} where none are kept here. With
+//                             supabase/account_model_lineage.sql each row
+//                             has base too, the version it was made from
+//                             (null where not known), and the list ended:
+//                             [{name, version, at}], each name deleted and
+//                             the last version deleted, newest first
 //   GET  /api/models?name=X   one model: {name, version, parts, sum, model},
 //                             model the .ldr gzipped, in base64
 //   POST /api/models          a save: {name, base, model}, model the same
@@ -17,7 +22,15 @@
 //                             was kept already, and conflict when it was
 //                             made from an older version than the one there:
 //                             then it is kept beside that one under a name
-//                             of its own ("Castle 2"), and neither is lost
+//                             of its own ("Castle 2"), and neither is lost;
+//                             inserted when it is a model new to the account.
+//                             A save kept already, sent again from the same
+//                             base (its answer lost), is answered as the
+//                             version it was kept as, same; and a name
+//                             deleted and saved again goes on from its last
+//                             version, never 1 again, so an old base or an
+//                             old delete never reaches the newer model
+//                             (account_model_lineage.sql)
 //   DELETE /api/models?name=X&version=N
 //                             a model deleted in the app, as it was at
 //                             version N: {name, deleted}, or {name, gone}
@@ -247,17 +260,20 @@ async function handler(request, response) {
       }
     }
     try {
-      const [rows, kept, plan] = await Promise.all([
+      const [rows, kept, plan, lineage] = await Promise.all([
         db(`account_models?owner=eq.${owner}&select=name,version,parts,raw_bytes,sum,saved_at`
           + "&order=saved_at.desc"),
         keptBy(owner),
         entitlementOf(owner),
+        lineageOf(owner),
       ]);
       return response.status(200).json({
         models: (rows || []).map((one) => ({ name: one.name, version: one.version, parts: one.parts,
-          bytes: one.raw_bytes, sum: one.sum, saved_at: one.saved_at })),
+          bytes: one.raw_bytes, sum: one.sum, saved_at: one.saved_at,
+          ...(lineage ? { base: baseOf(lineage, one) } : {}) })),
         kept: { models: (rows || []).length, ...(kept ? { bytes: kept.bytes } : {}),
           ...(keepsAny(plan) ? {} : { most_models: MOST_MODELS, most_bytes: MOST_BYTES }) },
+        ...(lineage ? { ended: lineage.ended } : {}),
       });
     } catch (trouble) {
       return unreached(trouble, "not listed");
@@ -327,6 +343,29 @@ async function keptBy(owner) {
   } catch {
     return null;
   }
+}
+
+/// What [owner] deleted, and what each version kept was made from
+/// (supabase/account_model_lineage.sql): {ended: [{name, version, at}],
+/// bases: {name: {version, base}}}, or null where that file is not applied
+/// yet, and the list goes out as it did before it.
+async function lineageOf(owner) {
+  try {
+    const got = await db("rpc/account_model_lineage", { method: "POST", body: { p_owner: owner } });
+    return Array.isArray(got?.ended) && got.bases && typeof got.bases === "object" ? got : null;
+  } catch (trouble) {
+    const words = String(trouble?.message || trouble);
+    if (!NOT_HERE.test(words)) console.error(`models: lineage not read: ${words.slice(0, 120)}`);
+    return null;
+  }
+}
+
+/// The version [one] (a list row) was made from, as [lineage] has it, or
+/// null where it is not known: a version kept before account_model_lineage.sql,
+/// or a save that landed between the list's two reads.
+export function baseOf(lineage, one) {
+  const known = lineage?.bases?.[one.name];
+  return known && known.version === one.version && Number.isInteger(known.base) ? known.base : null;
 }
 
 /// What a save past the plan's limit is answered with.

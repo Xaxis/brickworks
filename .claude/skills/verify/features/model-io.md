@@ -2,7 +2,7 @@
 
 Whether what you built is still there tomorrow, and still means the same thing.
 
-<!-- covers: lib:save and reopen, lib:ldr read and write, cli:export a model, ui:seat an old model, ui:picture of the model, ui:parts lists for shops, ui:save dialog on the desktop, cli:save dialog probe, ui:a desktop file opened is the file saved, cli:desk files probe, ui:a second open goes to the window up, cli:handoff probe, ui:open a studio model, ui:save as a studio model, ui:open an ldd model, ui:3d model export, lib:a session per tab, ui:reload a model saved elsewhere, cli:tabs browser flow, cli:two windows check, ui:new tab or window, cli:new window probe, cli:new tab browser flow, ui:library, cli:library probe, ui:put a model into this one, cli:into model probe, cli:into model review probes, ui:library search, cli:library search probe, cli:library browser flow, lib:model versions, ui:versions of a model, ui:compare with a save, lib:model diff, lib:browser keeps the models, ui:models may be cleared warning, cli:versions probe, cli:empty save probe, cli:autosave paths probe, cli:keep browser flow, lib:models kept with the account, lib:a plan's limit on models kept with the account, api:/api/models, cli:cloud library browser flow, ui:rename or delete saved models, ui:account full offer, cli:desktop cloud probe, ui:name asked at the first save, ui:working model that could not open, cli:unrestored probe, cli:cad task test, cli:round trip probe, cli:fidelity probe, cli:flex skin probe, cli:flexible parts in a browser, cli:carried fetch probe, cli:carried parts at once, cli:worker first run, cli:table race, cli:carried parts in a browser, cli:LDraw files in storage, cli:own copies read as their parts, cli:a line placing a part at no size, cli:empty open probe, ui:open over unsaved work, cli:unsaved open probe, cli:library tab browser flow, cli:open time probe, cli:open list time probe, cli:picklist probe, cli:direct colour probe, cli:print3mf probe, cli:3mf strict reader, ui:each sub-model as its own file, cli:subexport probe, cli:wirekeep probe, cli:open faults probe, cli:askfirst probe, ui:missing and moved parts on open, cli:movedparts probe, cli:movedparts phone probe, cli:mvreview probe, cli:exactsave probe, cli:pasteexact probe, cli:mirrorsave probe, ui:kept by name at a pause, cli:keep by name probe -->
+<!-- covers: lib:save and reopen, lib:ldr read and write, cli:export a model, ui:seat an old model, ui:picture of the model, ui:parts lists for shops, ui:save dialog on the desktop, cli:save dialog probe, ui:a desktop file opened is the file saved, cli:desk files probe, ui:a second open goes to the window up, cli:handoff probe, ui:open a studio model, ui:save as a studio model, ui:open an ldd model, ui:3d model export, lib:a session per tab, ui:reload a model saved elsewhere, cli:tabs browser flow, cli:two windows check, ui:new tab or window, cli:new window probe, cli:new tab browser flow, ui:library, cli:library probe, ui:put a model into this one, cli:into model probe, cli:into model review probes, ui:library search, cli:library search probe, cli:library browser flow, lib:model versions, ui:versions of a model, ui:compare with a save, lib:model diff, lib:browser keeps the models, ui:models may be cleared warning, cli:versions probe, cli:empty save probe, cli:autosave paths probe, cli:keep browser flow, lib:models kept with the account, lib:a plan's limit on models kept with the account, lib:versions of a model kept with the account never start again, api:/api/models, cli:cloud library browser flow, ui:rename or delete saved models, ui:account full offer, cli:desktop cloud probe, ui:name asked at the first save, ui:working model that could not open, cli:unrestored probe, cli:cad task test, cli:round trip probe, cli:fidelity probe, cli:flex skin probe, cli:flexible parts in a browser, cli:carried fetch probe, cli:carried parts at once, cli:worker first run, cli:table race, cli:carried parts in a browser, cli:LDraw files in storage, cli:own copies read as their parts, cli:a line placing a part at no size, cli:empty open probe, ui:open over unsaved work, cli:unsaved open probe, cli:library tab browser flow, cli:open time probe, cli:open list time probe, cli:picklist probe, cli:direct colour probe, cli:print3mf probe, cli:3mf strict reader, ui:each sub-model as its own file, cli:subexport probe, cli:wirekeep probe, cli:open faults probe, cli:askfirst probe, ui:missing and moved parts on open, cli:movedparts probe, cli:movedparts phone probe, cli:mvreview probe, cli:exactsave probe, cli:pasteexact probe, cli:mirrorsave probe, ui:kept by name at a pause, cli:keep by name probe -->
 
 ## Sub-features
 
@@ -2486,6 +2486,26 @@ Whether what you built is still there tomorrow, and still means the same thing.
   --try=tools/account_models_any_try.sql --table=account_models`: 522
   models kept for the shared test account, page keys unable to call it,
   and the run ending with "models: too fast", rolled back.
+- `versions of a model kept with the account never start again`
+  (`supabase/account_model_lineage.sql`, cloudserver, 2026-12-17; the design
+  is bench/results/clouddesign-2026-12-17/DESIGN.md section 2): a name
+  deleted and saved again goes on from its last version
+  (`account_model_ends`), so a device that slept through "deleted, and a new
+  model saved under the name" has its edit from base 1 kept beside, and its
+  old delete of version 1 is answered `{kept}`: the new model is never
+  replaced or deleted (A6, A7), for the installed desktop apps too. A save
+  sent again after its answer was lost (`account_model_saves`, the newest 50
+  of each model, without the file) is answered `{version: N, same}` and
+  nothing is written (A3); only since the name's last end, so a model saved
+  again after its delete is never taken for the deleted one (F2). A save
+  that inserts answers `inserted`, which `save_account_model_within` counts
+  for Free's 25. `GET /api/models` adds `ended: [{name, version, at}]` and
+  each row's `base` (`account_model_lineage`), and is as before until the
+  file is applied. Prove it with `python3 tools/minitest.py
+  tests/test_account_model_lineage.py`, then `node tools/apply_sql.mjs
+  supabase/account_model_lineage.sql --dry
+  --try=tools/account_model_lineage_try.sql --table=account_model_ends`
+  (.env sourced; the lead applies it without --dry).
 - `a returning person opens on their latest model` (`Main._open_theirs`,
   `CloudModels.looked` and `newest`, 2026-10-24, walk239's A16 and walk180's
   D2): a start with no working model on this device opens the model saved
