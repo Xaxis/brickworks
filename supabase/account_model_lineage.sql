@@ -51,6 +51,18 @@
 -- still start at 1 once more (DESIGN.md section 4). Versions kept before it
 -- have no row in account_model_saves, so S2 answers only saves made after.
 --
+-- What is kept, and for how long (web/privacy.html, "Your models"): for a
+-- model deleted, its name, its last version number and when; for each model,
+-- up to 50 of its saves' version, base and checksum, never the file. Kept
+-- with the account until the account is deleted, which deletes both tables'
+-- rows with it (on delete cascade from auth.users, as account_models).
+--
+-- Rolled back only with bench/results/lineagereview-2026-12-17/
+-- rollback_lineage.sql (production's four bodies of 2026-12-17, the list's
+-- function dropped, account_model_saves cleared), never by applying the
+-- earlier files again: their delete writes no end, so a name deleted then
+-- would start at 1 beside saves rows numbered above it (the review's F1).
+--
 -- Who may do what: the server alone (api/models.js, with the secret key), as
 -- account_models.sql. Row security on and no policy on both tables, every
 -- grant to anon, authenticated and PUBLIC taken back (supabase/
@@ -69,11 +81,9 @@ create table if not exists public.account_model_ends (
     owner       uuid not null references auth.users (id) on delete cascade,
     name        text not null,
     version     integer not null,
-    sum         text not null,
     ended_at    timestamptz not null default now(),
     primary key (owner, name),
-    constraint account_model_ends_version check (version >= 1),
-    constraint account_model_ends_sum check (sum ~ '^[0-9a-f]{64}$')
+    constraint account_model_ends_version check (version >= 1)
 );
 
 comment on table public.account_model_ends is
@@ -367,9 +377,9 @@ begin
         return jsonb_build_object('name', p_name, 'kept', there.version);
     end if;
     delete from public.account_models m where m.owner = p_owner and m.name = p_name;
-    insert into public.account_model_ends as e (owner, name, version, sum)
-    values (p_owner, p_name, there.version, there.sum)
-    on conflict (owner, name) do update set version = excluded.version, sum = excluded.sum, ended_at = excluded.ended_at
+    insert into public.account_model_ends as e (owner, name, version)
+    values (p_owner, p_name, there.version)
+    on conflict (owner, name) do update set version = excluded.version, ended_at = excluded.ended_at
      where e.version < excluded.version;
     return jsonb_build_object('name', p_name, 'deleted', true);
 end;

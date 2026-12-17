@@ -2500,12 +2500,23 @@ Whether what you built is still there tomorrow, and still means the same thing.
   again after its delete is never taken for the deleted one (F2). A save
   that inserts answers `inserted`, which `save_account_model_within` counts
   for Free's 25. `GET /api/models` adds `ended: [{name, version, at}]` and
-  each row's `base` (`account_model_lineage`), and is as before until the
-  file is applied. Prove it with `python3 tools/minitest.py
-  tests/test_account_model_lineage.py`, then `node tools/apply_sql.mjs
-  supabase/account_model_lineage.sql --dry
+  each row's `base` (`account_model_lineage`), `ended: null` with
+  `ended_why` when that read fails, and is as before until the file is
+  applied (a 404). A name deleted before the file was applied has no end
+  and can start at 1 once more. What it keeps (names and last versions of
+  deleted models, 50 saves' version, base and checksum, no file) is on
+  web/privacy.html and goes with the account. Prove it with `python3
+  tools/minitest.py tests/test_account_model_lineage.py`, then `node
+  tools/apply_sql.mjs supabase/account_model_lineage.sql --dry
   --try=tools/account_model_lineage_try.sql --table=account_model_ends`
-  (.env sourced; the lead applies it without --dry).
+  (.env sourced; the lead applies it without --dry; keep a try short, the
+  tables' references hold a lock on auth.users until it rolls back), then
+  the review's harness, case A6: copy
+  bench/results/cloudserver-2026-12-17/cloudserver_standin_probe.gd into
+  src/dev and run `tools/probe.sh cloudserver_standin_probe
+  --server=lineage` (A6, A6b and A7 nothing lost, 0 FAIL; without the
+  switch, today's SQL, those three fail), then remove the copy. Roll back
+  only with bench/results/lineagereview-2026-12-17/rollback_lineage.sql.
 - `a returning person opens on their latest model` (`Main._open_theirs`,
   `CloudModels.looked` and `newest`, 2026-10-24, walk239's A16 and walk180's
   D2): a start with no working model on this device opens the model saved

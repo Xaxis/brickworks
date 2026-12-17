@@ -12,7 +12,10 @@
 //                             has base too, the version it was made from
 //                             (null where not known), and the list ended:
 //                             [{name, version, at}], each name deleted and
-//                             the last version deleted, newest first
+//                             the last version deleted, newest first; or
+//                             ended: null and ended_why when that could not
+//                             be read just now (no delete is to be taken
+//                             from the list then)
 //   GET  /api/models?name=X   one model: {name, version, parts, sum, model},
 //                             model the .ldr gzipped, in base64
 //   POST /api/models          a save: {name, base, model}, model the same
@@ -273,7 +276,7 @@ async function handler(request, response) {
           ...(lineage ? { base: baseOf(lineage, one) } : {}) })),
         kept: { models: (rows || []).length, ...(kept ? { bytes: kept.bytes } : {}),
           ...(keepsAny(plan) ? {} : { most_models: MOST_MODELS, most_bytes: MOST_BYTES }) },
-        ...(lineage ? { ended: lineage.ended } : {}),
+        ...(!lineage ? {} : lineage.unread ? { ended: null, ended_why: lineage.unread } : { ended: lineage.ended }),
       });
     } catch (trouble) {
       return unreached(trouble, "not listed");
@@ -347,17 +350,26 @@ async function keptBy(owner) {
 
 /// What [owner] deleted, and what each version kept was made from
 /// (supabase/account_model_lineage.sql): {ended: [{name, version, at}],
-/// bases: {name: {version, base}}}, or null where that file is not applied
-/// yet, and the list goes out as it did before it.
+/// bases: {name: {version, base}}}; null where that file is not applied yet
+/// (its function answers 404), and the list goes out as it did before it;
+/// or {unread: why} where it is there but could not be read just now (an
+/// outage, a timeout, an answer not its shape): the list then says ended:
+/// null and why, so a client tells "not read" from "not here" and infers no
+/// delete from it (the review's F5).
 async function lineageOf(owner) {
+  const unread = { unread: "What the account deleted could not be read just now." };
+  let got;
   try {
-    const got = await db("rpc/account_model_lineage", { method: "POST", body: { p_owner: owner } });
-    return Array.isArray(got?.ended) && got.bases && typeof got.bases === "object" ? got : null;
+    got = await db("rpc/account_model_lineage", { method: "POST", body: { p_owner: owner } });
   } catch (trouble) {
     const words = String(trouble?.message || trouble);
-    if (!NOT_HERE.test(words)) console.error(`models: lineage not read: ${words.slice(0, 120)}`);
-    return null;
+    if (/: 404$/.test(words)) return null;
+    console.error(`models: lineage not read: ${words.slice(0, 120)}`);
+    return unread;
   }
+  if (Array.isArray(got?.ended) && got.bases && typeof got.bases === "object") return got;
+  console.error("models: lineage not read: an answer not its shape");
+  return unread;
 }
 
 /// The version [one] (a list row) was made from, as [lineage] has it, or

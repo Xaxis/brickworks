@@ -178,6 +178,27 @@ return { list };
     assert "lineage" not in got["log"], got["log"]
 
 
+def test_a_lineage_that_could_not_be_read_says_so() -> None:
+    got = run("""
+w.lineageDown = true;
+const me = await as('u-down');
+await save(me, 'Castle');
+const list = await askModels({ headers: me });
+return { list };
+""")
+    if got is None:
+        return
+    # Applied but not read: ended null with why, never left out, so a client
+    # takes no delete from the list's silence (the review's F5); the rows as
+    # ever, their base not known.
+    assert got["list"]["status"] == 200
+    body = got["list"]["json"]
+    assert body["ended"] is None and "could not be read" in body["ended_why"], body
+    assert [one["base"] for one in body["models"]] == [None]
+    assert body["models"][0]["name"] == "Castle" and body["models"][0]["version"] == 1
+    assert "models: lineage not read" in got["log"]
+
+
 def code(text: str) -> str:
     """[text] without its SQL comments."""
     return "\n".join(line.split("--", 1)[0] for line in text.splitlines())

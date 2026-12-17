@@ -29,7 +29,7 @@ select left(pg_temp.sum('house'), 8) as house, left(pg_temp.sum('kart'), 8) as k
 -- S1. A name deleted at version 1 and saved anew goes on at version 2, never 1 again.
 select pg_temp.save('Try Line A', 0, 'house') as "S1: the house, new: v1, inserted";
 select pg_temp.del('Try Line A', 1) as "S1: deleted at v1";
-select e.version as "its end", left(e.sum, 8) as "the end's sum (the house)" from public.account_model_ends e where e.owner = pg_temp.me() and e.name = 'Try Line A';
+select e.version as "its end", e.ended_at is not null as "and when" from public.account_model_ends e where e.owner = pg_temp.me() and e.name = 'Try Line A';
 select pg_temp.save('Try Line A', 0, 'kart') as "S1: a new model (the kart) under the name: v2, inserted";
 -- A6. The device that slept through it still holds v1 of the house: its edit, from base 1, is kept beside, and the kart is not replaced.
 select pg_temp.save('Try Line A', 1, 'house, edited') as "A6: the old device's edit, from base 1";
@@ -87,6 +87,8 @@ select count(*) as "saves kept of it", min(s.version) as "the oldest kept", max(
 -- S3. The list's ended and base (account_model_lineage).
 select e as "ended (newest first)" from jsonb_array_elements(public.account_model_lineage(pg_temp.me()) -> 'ended') e;
 select public.account_model_lineage(pg_temp.me()) -> 'bases' -> 'Try Line B' as "B: v4 from v3", public.account_model_lineage(pg_temp.me()) -> 'bases' -> 'Try Line A 2' as "A 2, kept beside: from none of its own", public.account_model_lineage(pg_temp.me()) -> 'bases' -> 'Try Line A' as "A: the kart, new", public.account_model_lineage(pg_temp.me()) -> 'bases' -> 'Try Free 1' as "Free 1: v3 from v2";
+-- What is kept goes with the account: each table's rows are deleted with its auth.users row (web/privacy.html).
+select c.conrelid::regclass::text as "table", c.confrelid::regclass::text as "references", c.confdeltype = 'c' as "deleted with the account", (select string_agg(a.attname, ', ' order by a.attnum) from pg_attribute a where a.attrelid = c.conrelid and a.attnum > 0 and not a.attisdropped) as "columns kept" from pg_constraint c where c.contype = 'f' and c.conrelid in ('public.account_model_ends'::regclass, 'public.account_model_saves'::regclass, 'public.account_models'::regclass) order by 1;
 -- What this run left, then nothing for the keys a page holds.
 select (select count(*) from public.account_model_ends e where e.owner = pg_temp.me()) as "ends", (select count(*) from public.account_model_saves s where s.owner = pg_temp.me()) as "saves", pg_temp.models() as "models";
 select c.relname as "table", c.relrowsecurity as rls, has_table_privilege('anon', c.oid, 'select') as anon_reads, has_table_privilege('authenticated', c.oid, 'select') as authenticated_reads, has_table_privilege('authenticated', c.oid, 'insert') as authenticated_writes, has_table_privilege('service_role', c.oid, 'select,insert,update,delete') as server_all, (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname) as policies from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname in ('account_model_ends', 'account_model_saves') order by 1;

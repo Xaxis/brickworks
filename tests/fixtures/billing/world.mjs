@@ -94,7 +94,7 @@ export async function askModels({ method = "GET", query = {}, headers = {}, body
 /// all, the 500 of save_account_model (a test sets fewer), or null for
 /// save_account_model_any's none; the 64 MB is not held here. And as
 /// supabase/account_model_lineage.sql has them: [line] is the account's
-/// {ends: name -> {version, sum}, saves: [{name, version, base, sum}]}; a
+/// {ends: name -> {version, at}, saves: [{name, version, base, sum}]}; a
 /// name deleted before goes on from its end, a save kept already since the
 /// end and sent again from its base is answered as that one, and a row new
 /// to the account says inserted.
@@ -182,6 +182,8 @@ export async function world({ billing = "", key = FAKE_KEY, master = "owner@exam
     lines: new Map(),
     /// account_model_lineage.sql not applied: its list function answers 404.
     noLineageSql: false,
+    /// account_model_lineage.sql applied, its list function failing (500), as an outage would.
+    lineageDown: false,
     /// The snapshot store unreachable, as a database outage.
     storeDown: false,
     /// Every kept snapshot made [ms] older, as time passing would.
@@ -273,11 +275,12 @@ export async function world({ billing = "", key = FAKE_KEY, master = "owner@exam
       mine(asked.p_owner).delete(asked.p_name);
       // Deleted and set again: the newest end last, as the list reads them newest first.
       line(asked.p_owner).ends.delete(asked.p_name);
-      line(asked.p_owner).ends.set(asked.p_name, { version: there.version, sum: there.sum, at: new Date().toISOString() });
+      line(asked.p_owner).ends.set(asked.p_name, { version: there.version, at: new Date().toISOString() });
       return json(200, { name: asked.p_name, deleted: true });
     }
     if (url.pathname === "/rest/v1/rpc/account_model_lineage") {
       if (self.noLineageSql) return json(404, { code: "PGRST202", message: "Could not find the function" });
+      if (self.lineageDown) return json(500, { message: "down" });
       const { ends, saves } = line(asked.p_owner);
       const bases = {};
       for (const [name, row] of mine(asked.p_owner)) {
