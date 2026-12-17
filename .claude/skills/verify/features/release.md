@@ -87,7 +87,11 @@ that offers each system its own build. The cycle and its cadence are
   NUL byte (`handed_checks`; 0.20.0's second start truncated the window's
   godot.log under it, deskreds): gio with the .deb's
   entry and MIME types (and each window's WM_CLASS the entry's
-  StartupWMClass), Launch Services' `open` on a Mac, `os.startfile` on
+  StartupWMClass, and its title the same in the legacy WM_NAME as in
+  _NET_WM_NAME, `window_titles`: the engine writes the one title to both,
+  WM_NAME as Latin-1 bytes, so the app joins it with an ASCII " - " on X11,
+  `Main.title_joint`; 0.20.4 read "â\302\200\302\224" there, desktopwalk2
+  L6), Launch Services' `open` on a Mac, `os.startfile` on
   Windows, where the Start menu entry, Settings ▸ Apps line, ProgIDs and
   then the uninstaller are checked too (an open not heard in 300 s says
   "nothing said in N s" and what Windows shows, `windows_state`: the newest

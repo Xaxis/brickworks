@@ -3208,7 +3208,8 @@ def double_click_linux(root: Path, env: dict[str, str],
     # log, the seconds each took said: to the window saying it took it from
     # another start (the hand-off; -1 for none) and to its parts on screen.
     # Then the windows are counted, and the class each says it is
-    # (WM_CLASS), which ties it to the menu entry's icon.
+    # (WM_CLASS), which ties it to the menu entry's icon, and its title both
+    # as window managers read it (_NET_WM_NAME) and as the legacy WM_NAME.
     script.write_text('set -u\nlogs="%s/logs"\n: > "%s"\nfor model in "$@"; do\n'
                       '  began=$(date +%%s.%%N)\n  handed=-1\n'
                       '  gio open "$model" || exit 3\n  name=$(basename "$model")\n'
@@ -3223,7 +3224,7 @@ def double_click_linux(root: Path, env: dict[str, str],
                       '  ps -p "$(cat "$held" 2>/dev/null)" -o comm= 2>/dev/null | grep -qi brickworks'
                       ' && n=$((n + 1))\ndone\necho "$n" > "%s"\n'
                       'for id in $(xwininfo -root -children | awk \'/^ +0x/ {print $1}\'); do\n'
-                      '  xprop -id "$id" WM_CLASS\ndone > "%s"\n'
+                      '  echo "== $id"; xprop -id "$id" WM_CLASS WM_NAME _NET_WM_NAME\ndone > "%s"\n'
                       % (data, root / "seconds.txt", root / "seconds.txt", data, root / "windows.txt",
                          root / "classes.txt"))
     code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk, software=True),
@@ -3264,8 +3265,29 @@ def double_click_linux(root: Path, env: dict[str, str],
     said.append(("...whose class is the menu entry's StartupWMClass, %s: %s" % (
         WINDOW_CLASS, ", ".join(sorted({c for _, c in named})) or "no window named one"),
         len([c for _, c in named if c == WINDOW_CLASS]) == 1, classes))
+    said.append(window_titles(classes))
     end_windows(data)
     return said
+
+
+def window_titles(xprop: str) -> tuple[str, bool, str]:
+    """The app's window title read the same in the legacy WM_NAME as in
+    _NET_WM_NAME, from double_click_linux's xprop of each window (a "== ID"
+    line before each). The engine writes the one title to both, WM_NAME as
+    a Latin-1 STRING holding the UTF-8 bytes, so 0.20.4's " — " read
+    "My first house â\\302\\200\\302\\224 Brickworks" there (desktopwalk2 L6);
+    the app joins its title with ASCII on X11 (Main.title_joint)."""
+    for window in xprop.split("== ")[1:]:
+        if not re.search(r'WM_CLASS\(STRING\) = "[^"]*", "%s"' % re.escape(WINDOW_CLASS), window):
+            continue
+        legacy = re.search(r'^WM_NAME\(STRING\) = "(.*)"$', window, re.M)
+        net = re.search(r'^_NET_WM_NAME\(UTF8_STRING\) = "(.*)"$', window, re.M)
+        if not legacy or not net:
+            return ("...its title is in WM_NAME and _NET_WM_NAME: %s" % window.strip()[:200], False, xprop)
+        same = legacy.group(1) == net.group(1) and legacy.group(1).isascii() and "\\" not in legacy.group(1)
+        return ("...titled \"%s\", read the same in the legacy WM_NAME: \"%s\""
+                % (net.group(1), legacy.group(1)), same, xprop)
+    return ("...titled: no window of class %s" % WINDOW_CLASS, False, xprop)
 
 
 def reopens(program: Path, root: Path) -> list[tuple[str, bool, str]]:

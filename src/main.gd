@@ -2738,8 +2738,8 @@ var _page_title: String = ""
 
 
 func _show_name(name: String) -> void:
-	var text: String = "%s — Brickworks" % name
 	if OS.has_feature("web"):
+		var text: String = "%s — Brickworks" % name
 		# Kept and put back by _tell_page as well: the engine titles the
 		# page itself as it starts, after the model it restored had been
 		# named, and the tab said "Brickworks" over a model called Flow Tower.
@@ -2750,7 +2750,20 @@ func _show_name(name: String) -> void:
 		JavaScriptBridge.eval("window.brickworksModelName = %s" % JSON.stringify(name), true)
 	else:
 		# With the version, as the title said before it had a name to say.
-		get_window().title = "%s %s" % [text, BuildInfo.version()]
+		get_window().title = "%s%sBrickworks %s" % [name, title_joint(), BuildInfo.version()]
+
+
+## What joins a model's name to "Brickworks" in the window's title bar: " — ",
+## and on X11 an ASCII " - ". The engine gives X11 one title for two
+## properties (display_server_x11.cpp window_set_title): _NET_WM_NAME as
+## UTF-8, which window managers show, and the legacy WM_NAME through
+## XStoreName, a Latin-1 STRING it fills with the same UTF-8 bytes. So the
+## dash read "Untitled â€” Brickworks" in WM_NAME, to xprop, xdotool and
+## the window managers that read only it (desktopwalk2 L6). ASCII reads the
+## same in both; a model's own name is written as the person gave it, right
+## in _NET_WM_NAME, and in WM_NAME only when it is ASCII.
+static func title_joint() -> String:
+	return " - " if DisplayServer.get_name() == "X11" else " — "
 
 
 func _enable_antialiasing() -> void:
