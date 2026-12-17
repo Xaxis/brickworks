@@ -19,7 +19,7 @@
 // and the page stays. Pictures of each page and each studio in DIR; with
 // --pictures the 1440 studio of each is written as the page's own picture,
 // web/img/open-<page>-{1200,640}.webp, cut to 16:10.
-import { caughtUpPicture, launch } from "./browser.mjs";
+import { caughtUpPicture, clickStill, launch } from "./browser.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -38,12 +38,38 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../.
 const sizes = String(args.sizes || "1440,390").split(",").map(Number);
 mkdirSync(out, { recursive: true });
 
-/// Each page, the real file dropped on it, and the tab it opens in.
+/// Each page, the real file dropped on it, and the tab it opens in; for a
+/// page of one of the studio's tools (searchpages, 2026-12-17), the tool too
+/// (data-open-for, Main._open_handed): a picture in the mosaic's panel, a 3D
+/// model in Brickify's, a model with its booklet or its parts list.
 const CASES = [
   { page: "open-io", file: "tests/fixtures/studio/bay_2025.io", tab: "bay_2025", picture: "open-io" },
   { page: "open-lxf", file: "src/dev/fixtures/49311_test.lxf", tab: "49311_test", picture: "open-lxf" },
   { page: "open-ldraw", file: "src/dev/fixtures/telescope.mpd", tab: "telescope", picture: "open-ldraw" },
   { page: "linux", file: "models/car.ldr", tab: "car", picture: "open-linux" },
+  // The house's fox, as Brickworks drew it (a docs fixture). Its picture is
+  // the panel's (before: the mosaic laid out, and what it comes to), cut to
+  // the panel's head at 1440 x 900 (crop: x, y, w, h), then Build it pressed
+  // (--result).
+  { page: "mosaic-maker", file: "tests/fixtures/docs/show-fox-720.webp", tool: "mosaic", picture: "mosaic-maker",
+    go: "mosaic_build", before: true, crop: [290, 92, 850, 531] },
+  // The glTF sample fox's triangles (CC0 model), as Brickify's bench reads it.
+  { page: "3d-to-bricks", file: "tests/fixtures/brickify/fox.obj", tool: "brickify", picture: "3d-to-bricks",
+    go: "brickify_go", crop: [288, 30, 1152, 720] },
+  // For its picture (--pictures), the timeline slid a third of the way in,
+  // past the shop's lone first parts, and its page drawn whole.
+  { page: "instructions-maker", file: "tools/site/open_files/corner_shop.io", tab: "corner_shop", tool: "steps",
+    picture: "instructions-maker", ahead: 0.35 },
+  // Its picture once the rows' part pictures are in (settle, ms), cut to the
+  // list's head.
+  { page: "parts-list", file: "tools/site/open_files/station.lxf", tab: "station", tool: "parts", picture: "parts-list",
+    crop: [288, 100, 864, 540], settle: 10000 },
+];
+/// What each page refuses, dropped on it: a file its tool does not read.
+const REFUSALS = [
+  { page: "open-io", name: "holiday.png", words: /holiday\.png is not a model file/ },
+  { page: "mosaic-maker", name: "house.io", words: /house\.io is not a picture the studio reads/ },
+  { page: "3d-to-bricks", name: "holiday.png", words: /holiday\.png is not a 3D model Brickify reads/ },
 ];
 // --files=PAGE=FILE,...: another file dropped on a page, its tab its name.
 // The pages' own pictures are of the house's models saved in each page's
@@ -66,6 +92,9 @@ import sys
 from PIL import Image
 src, dst, w, h = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 im = Image.open(src).convert("RGB")
+if len(sys.argv) > 5:
+    x, y, cw, ch = (int(v) for v in sys.argv[5].split(","))
+    im = im.crop((x, y, x + cw, y + ch))
 r = w / h
 W, H = im.size
 if W / H > r:
@@ -134,29 +163,80 @@ try {
           await page.dispatchEvent("[data-open-file]", "drop", { dataTransfer: carried });
         }
         const handedUrl = (await going).url();
-        if (/[?&]handed=[A-Za-z0-9]{8,40}/.test(handedUrl)) pass(`${phone ? "chosen" : "dropped"}: the page goes on to the studio, ${handedUrl.replace(site, "")}`);
-        else fail(`the studio's address carries no handed file: ${handedUrl}`);
+        if (/[?&]handed=[A-Za-z0-9]{8,40}/.test(handedUrl) && (!one.tool || handedUrl.includes(`for=${one.tool}`))) {
+          pass(`${phone ? "chosen" : "dropped"}: the page goes on to the studio, ${handedUrl.replace(site, "")}`);
+        } else fail(`the studio's address carries no handed file${one.tool ? ` for ${one.tool}` : ""}: ${handedUrl}`);
 
         // The studio up, the file open in its own tab with its parts, none
-        // still on their way.
+        // still on their way; or in its tool, the tool's panel showing it.
         let state = null;
         const until = Date.now() + STUDIO_MS;
+        const shown = (s) => {
+          const handed = s?.handed || {};
+          const tabbed = !one.tab || ((s?.tabs?.titles || [])[s?.tabs?.shown] === one.tab && s.bricks > 0 && s.awaited === 0);
+          if (!one.tool) return tabbed;
+          if (handed.for !== one.tool || !tabbed) return false;
+          if (one.tool === "mosaic") return handed.open && (handed.picture || []).length === 2;
+          if (one.tool === "brickify") return handed.open && Number(s.brickify_read?.triangles) > 0;
+          // A phone's booklet is the timeline's More (Main.toggle_booklet),
+          // opened by the person's own press: there the timeline alone.
+          if (one.tool === "steps") return handed.open || (phone && handed.playing);
+          return Boolean(handed.open);
+        };
         for (;;) {
           state = await page.evaluate(() => ({ s: window.brickworksState || null, handed: window.brickworksHanded || null,
             search: location.search })).catch(() => null);
-          const titles = state?.s?.tabs?.titles || [];
-          if (state?.s && state.s.bricks > 0 && state.s.awaited === 0 && titles.includes(one.tab)) break;
-          if (Date.now() > until || said.some((line) => /^could not open \/handed\//.test(line))) break;
+          if (state?.s && shown(state.s)) break;
+          if (Date.now() > until || said.some((line) => /^could not (open|hand) \/handed\//.test(line))) break;
           await page.waitForTimeout(1000);
         }
         const opened = said.find((line) => /^opened \/handed\//.test(line)) || "";
+        const toTool = said.find((line) => /^handed \/handed\//.test(line)) || "";
         const titles = state?.s?.tabs?.titles || [];
         const active = titles[state?.s?.tabs?.shown] || "";
         const seconds = Math.round((Date.now() - dropped) / 1000);
-        if (active === one.tab && state.s.bricks > 0) pass(`opened in the studio in ${seconds} s: the tab "${active}" with ${state.s.bricks} parts, ${state.s.awaited} still to come`);
-        else fail(`after ${seconds} s the studio shows tabs ${JSON.stringify(titles)} (active ${JSON.stringify(active)}), ${state?.s?.bricks} parts`);
-        if (opened) pass(`the studio says: ${opened}`);
-        else fail("the studio never said it opened the handed file");
+        const tool = state?.s?.handed || {};
+        const what = !one.tool ? ""
+          : one.tool === "mosaic" ? `the mosaic panel with the picture, ${(tool.picture || []).join(" x ")} px`
+          : one.tool === "brickify" ? `Brickify's panel with ${state?.s?.brickify_read?.name}, ${state?.s?.brickify_read?.triangles} triangles`
+          : one.tool === "steps" ? (tool.open ? "its booklet beside it" : "its timeline, a phone's steps (its Booklet is the timeline's More)")
+          : `its parts list over it, ${state?.s?.counts || ""}`;
+        if (state?.s && shown(state.s)) {
+          pass(`opened in the studio in ${seconds} s: ${one.tab ? `the tab "${active}" with ${state.s.bricks} parts, ${state.s.awaited} still to come` : ""}`
+            + `${one.tab && what ? "; " : ""}${what}`);
+        } else {
+          fail(`after ${seconds} s the studio shows tabs ${JSON.stringify(titles)} (active ${JSON.stringify(active)}), ${state?.s?.bricks} parts`
+            + `${one.tool ? `, handed ${JSON.stringify(tool)}` : ""}`);
+        }
+        if (one.tab) {
+          if (opened) pass(`the studio says: ${opened}`);
+          else fail("the studio never said it opened the handed file");
+        }
+        if (one.tool) {
+          if (toTool) pass(`the studio says: ${toTool}`);
+          else fail(`the studio never said it handed the file to ${one.tool}: ${said.filter((l) => /handed/.test(l)).slice(-3).join(" | ")}`);
+        }
+        // Its result, for the page's picture: the tool's own button pressed,
+        // as a person would, and the studio waited on until it is laid.
+        const panelShot = path.join(out, `${one.page}-${width}-panel.png`);
+        if (args.result && one.go && state?.s && shown(state.s)) {
+          const before = state.s.bricks;
+          if (one.before) await caughtUpPicture(page, { path: panelShot });
+          await clickStill(page, one.go, { seconds: 60, after: 1500 });
+          const done = Date.now() + STUDIO_MS;
+          let laid = null;
+          for (;;) {
+            laid = await page.evaluate(() => window.brickworksState || null).catch(() => null);
+            const working = laid?.working?.words || laid?.working?.busy;
+            const ready = one.tool === "brickify" ? Boolean(laid?.brickified) : laid?.bricks > before && laid?.awaited === 0;
+            if ((ready && !working) || Date.now() > done) break;
+            await page.waitForTimeout(1000);
+          }
+          if (one.tool === "brickify" ? laid?.brickified : laid?.bricks > before) {
+            pass(`${one.go} pressed: ${one.tool === "brickify" ? laid.brickified : `${laid.bricks} parts laid; ${laid.said || laid.counts}`}`);
+          } else fail(`${one.go} pressed: nothing laid (${laid?.bricks} parts, ${JSON.stringify(laid?.working || {})})`);
+          await page.waitForTimeout(2000);
+        }
         const handed = state?.handed || {};
         if (handed.written > 0 && !handed.failed && handed.size > 0) pass(`the loader put ${handed.size} bytes in place before the engine started`);
         else fail(`the loader's hand-over: ${JSON.stringify({ ...handed, bytes: undefined })}`);
@@ -172,6 +252,30 @@ try {
         }
         // The pointer off the model, so no part is outlined as hovered.
         if (args.zoom && !phone) await page.mouse.move(Math.round(width * 0.4), view.height - 6);
+        // For a page's picture, the booklet a way in: its timeline's slider
+        // pressed at that share of its length, as a person drags it.
+        // Beside the Booklet the timeline is its row of steps, the slider
+        // hidden: whichever shows.
+        if (args.pictures && one.ahead && !phone && state?.s && shown(state.s)) {
+          const along = { seconds: 20, after: 1500, optional: true,
+            act: (at) => page.mouse.click(Math.round(at.x - at.w / 2 + at.w * one.ahead), at.y) };
+          const slid = await clickStill(page, "steps_slider", along) || await clickStill(page, "steps_row", along);
+          const at = await page.evaluate(() => window.brickworksState?.timeline?.at || []).catch(() => []);
+          if (slid) pass(`the timeline pressed ${Math.round(one.ahead * 100)}% along: step ${at.join(" of ")}`);
+          else fail("neither the timeline's slider nor its row showed beside the Booklet");
+          await page.mouse.move(Math.round(width * 0.4), view.height - 6);
+        }
+        // A booklet's page with every step on it drawn, not its placeholder.
+        if (one.tool === "steps" && !phone) {
+          const drawn = Date.now() + 120000;
+          for (;;) {
+            const on = await page.evaluate(() => window.brickworksState?.booklet_page || {}).catch(() => ({}));
+            if (((on.steps || []).length && (on.steps || []).every((n) => (on.drawn || []).includes(n)))
+              || Date.now() > drawn) break;
+            await page.waitForTimeout(1000);
+          }
+        }
+        if (args.pictures && one.settle && !phone) await page.waitForTimeout(one.settle);
         // Once the drawing has caught up with the state the app told: drawn
         // in software, a picture taken at once was the empty plate from
         // before the open (filepages' first .io picture).
@@ -193,7 +297,8 @@ try {
         // (ModelStore.AUTOSAVE_DELAY_MS, then the browser's store): the tab
         // back, the file not opened again.
         // Only for a file that opened: nothing to bring back otherwise.
-        if (active === one.tab && !args.quick) {
+        const took = Boolean(state?.s && shown(state.s));
+        if ((active === one.tab || (one.tool && took)) && !args.quick) {
           await page.waitForTimeout(8000);
           const before = titles.filter((t) => t === one.tab).length;
           said.push("-- reloaded --");
@@ -211,8 +316,8 @@ try {
             await page.waitForTimeout(1000);
           }
           const backTitles = back?.tabs?.titles || [];
-          const twice = said.slice(mark).some((line) => /^opened \/handed\//.test(line));
-          const tabs = backTitles.filter((t) => t === one.tab).length;
+          const twice = said.slice(mark).some((line) => /^(opened|handed) \/handed\//.test(line));
+          const tabs = one.tab ? backTitles.filter((t) => t === one.tab).length : 0;
           // Never the file a second time. Whether its tab is back is the
           // studio's own keeping: a model opened and not changed since is
           // not written to the tab's work (ModelStore.tick hears no change),
@@ -221,12 +326,14 @@ try {
           if (!twice && tabs <= before) pass(`reloaded: the file not opened a second time; the studio brought back ${JSON.stringify(backTitles)}`);
           else fail(`reloaded: the file opened again (${JSON.stringify(backTitles)})`);
         }
-        results.push({ page: one.page, width, file: name, seconds, tab: active, parts: state?.s?.bricks, said: opened, picture: shot });
+        results.push({ page: one.page, width, file: name, seconds, tab: active, parts: state?.s?.bricks, said: opened,
+          tool: one.tool || "", shown: what, told: toTool, picture: shot });
 
-        if (args.pictures && !phone && active === one.tab) {
+        if (args.pictures && !phone && (one.tool ? took : active === one.tab)) {
           for (const [w, h] of [[1200, 750], [640, 400]]) {
             const to = path.join(root, "web/img", `${one.picture}-${w}.webp`);
-            execFileSync("python3", ["-c", PICTURE, shot, to, String(w), String(h)]);
+            execFileSync("python3", ["-c", PICTURE, one.before && args.result ? panelShot : shot, to, String(w), String(h),
+              ...(one.crop ? [one.crop.join(",")] : [])]);
             pass(`picture written: web/img/${path.basename(to)}`);
           }
         }
@@ -247,27 +354,29 @@ try {
 }
 
 async function refusal() {
-  console.log("a picture dropped on /open-io");
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await context.newPage();
-  await page.goto(`${site}/open-io`, { waitUntil: "load" });
-  await page.waitForSelector("[data-open-file]");
-  const carried = await page.evaluateHandle(() => {
-    const data = new DataTransfer();
-    data.items.add(new File([new Uint8Array([137, 80, 78, 71])], "holiday.png", { type: "image/png" }));
-    return data;
-  });
-  await page.dispatchEvent("[data-open-file]", "drop", { dataTransfer: carried });
-  await page.waitForTimeout(800);
-  const refused = await page.evaluate(() => ({ said: document.querySelector("[data-open-said]").textContent,
-    shown: !document.querySelector("[data-open-said]").hidden, at: location.pathname, state: window.brickworksOpenFile.state }));
-  if (refused.shown && /holiday\.png is not a model file/.test(refused.said) && refused.at === "/open-io" && refused.state === "refused") {
-    pass(`refused in words, the page kept: "${refused.said}"`);
-  } else {
-    fail(`a picture dropped: ${JSON.stringify(refused)}`);
+  for (const one of REFUSALS.filter((r) => !args.pages || String(args.pages).split(",").includes(r.page))) {
+    console.log(`${one.name} dropped on /${one.page}`);
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(`${site}/${one.page}`, { waitUntil: "load" });
+    await page.waitForSelector("[data-open-file]");
+    const carried = await page.evaluateHandle((named) => {
+      const data = new DataTransfer();
+      data.items.add(new File([new Uint8Array([137, 80, 78, 71])], named));
+      return data;
+    }, one.name);
+    await page.dispatchEvent("[data-open-file]", "drop", { dataTransfer: carried });
+    await page.waitForTimeout(800);
+    const refused = await page.evaluate(() => ({ said: document.querySelector("[data-open-said]").textContent,
+      shown: !document.querySelector("[data-open-said]").hidden, at: location.pathname, state: window.brickworksOpenFile.state }));
+    if (refused.shown && one.words.test(refused.said) && refused.at === `/${one.page}` && refused.state === "refused") {
+      pass(`refused in words, the page kept: "${refused.said}"`);
+    } else {
+      fail(`${one.name} dropped on /${one.page}: ${JSON.stringify(refused)}`);
+    }
+    await page.screenshot({ path: path.join(out, `${one.page}-1440-refused.png`) });
+    await context.close();
   }
-  await page.screenshot({ path: path.join(out, "open-io-1440-refused.png") });
-  await context.close();
 }
 
 writeFileSync(path.join(out, "results.json"), JSON.stringify(results, null, 1));

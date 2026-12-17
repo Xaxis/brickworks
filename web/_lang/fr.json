@@ -5037,6 +5037,10 @@
   "{file} is not a model file. Choose a BrickLink Studio file (.io), a LEGO® Digital Designer file (.lxf), or an LDraw file (.ldr or .mpd).": "{file} n’est pas un fichier de modèle. Choisissez un fichier BrickLink Studio (.io), un fichier LEGO® Digital Designer (.lxf) ou un fichier LDraw (.ldr ou .mpd).",
   "{file} is too big: the studio opens model files up to 16 MB.": "{file} est trop volumineux : le studio ouvre les fichiers de modèle jusqu’à 16 Mo.",
   "Opening {file} in the studio…": "Ouverture de {file} dans le studio…",
-  "This browser could not pass {file} to the studio. Open the studio and drop it on its window instead.": "Ce navigateur n’a pas pu transmettre {file} au studio. Ouvrez plutôt le studio et déposez-le sur sa fenêtre."
+  "This browser could not pass {file} to the studio. Open the studio and drop it on its window instead.": "Ce navigateur n’a pas pu transmettre {file} au studio. Ouvrez plutôt le studio et déposez-le sur sa fenêtre.",
+  "{file} is not a picture the studio reads. Choose a PNG, JPEG, WebP or BMP picture.": "{file} n’est pas une image que le studio sait lire. Choisissez une image PNG, JPEG, WebP ou BMP.",
+  "{file} is too big: the studio takes pictures up to 24 MB.": "{file} est trop volumineux : le studio accepte les images jusqu’à 24 Mo.",
+  "{file} is not a 3D model Brickify reads. Choose an OBJ, STL, PLY, 3MF, VOX, FBX, glTF or GLB file.": "{file} n’est pas un modèle 3D que Brickify sait lire. Choisissez un fichier OBJ, STL, PLY, 3MF, VOX, FBX, glTF ou GLB.",
+  "{file} is too big: in a browser Brickify takes 3D models up to 32 MB.": "{file} est trop volumineux : dans un navigateur, Brickify accepte les modèles 3D jusqu’à 32 Mo."
  }
 }

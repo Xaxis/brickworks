@@ -7571,6 +7571,20 @@ plan with Claude as the client.
   `tools/site/open_files/barn_owl.ldr` in Chromium on Linux, what it is not (Studio),
   and the three file pages. SoftwareApplication JSON-LD (Linux, Web
   browser), copies, sitemap; linked from /download.
+- The pages for what people search before they hold a model (searchpages,
+  2026-12-17; bench/results/searchpages-2026-12-17/QUERIES.md), each a drop
+  zone whose file goes to one of the studio's tools (`data-open-for` on the
+  zone, web/open-file.js: `/app?handed=<id>&for=<tool>`, the loader drops
+  `for` from the address with `handed`; `TabSession.handed_tool` reads it,
+  `Main._open_handed` opens it, `window.brickworksState.handed` says
+  `{for, file, open, why}`; console "handed /handed/<id>/<file> for <tool>").
+  Each refuses in words a file its tool does not read, and one past the size
+  the tool takes in a browser. Same frame, JSON-LD (SoftwareApplication and
+  HowTo), copies, sitemap, links as /open-io; each from /compare and the
+  docs section it mirrors. Check: `open file browser flow` with
+  `--pages=<slug>` (and `--result` for the first two), and
+  `tools/probe.sh handed_tools_probe` (headless: each kind to its tool, a
+  model with no tool opened as a model, a picture never one, bad ids none).
 - `compare page` (`web/compare.html`, `web/compare.js`, `img/compare-*`): the
   answer to "Studio exists, LDD exists… why?" (a builder on Reddit), linked from
   the home page's features ("How it compares") and the FAQ's first question

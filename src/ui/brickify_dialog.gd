@@ -174,6 +174,17 @@ func take(bytes: PackedByteArray, file_name: String, extras: Dictionary = {}) ->
 	return ""
 
 
+## A model in this window's files, read as one the person picked, its size
+## judged first ([method take]; a page of the site's handed file,
+## Main._open_handed). Why it could not be read, or "".
+func take_file(path: String) -> String:
+	var size: int = MeshFilePicker.size_of(path)
+	if size > MeshFile.most_bytes():
+		return MeshFile.too_large(path, size, MeshFile.most_bytes())
+	var read: Dictionary = MeshFilePicker.read_path(path)
+	return await take(read["bytes"], path.get_file(), read["extras"])
+
+
 ## The model the panel holds, or null.
 func model() -> MeshFile:
 	return _mesh

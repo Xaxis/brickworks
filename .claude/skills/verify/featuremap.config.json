@@ -8870,14 +8870,14 @@
       "kind": "ui",
       "label": "open your own file from a page of the site",
       "entry": "web/open-file.js",
-      "reach": "<deployment>/open-io, /open-lxf, /open-ldraw or /linux: drop a model file on the page or Choose a file   (kept in the site's IndexedDB, then /app?handed=<id>: src/boot/shell.html writes it into the engine's files before it starts, TabSession.handed_file, Main._open_given opens it in a tab of its own; no account; a file that is no model refused in words)",
+      "reach": "<deployment>/open-io, /open-lxf, /open-ldraw or /linux: drop a model file on the page or Choose a file   (kept in the site's IndexedDB, then /app?handed=<id>: src/boot/shell.html writes it into the engine's files before it starts, TabSession.handed_file, Main._open_given opens it in a tab of its own; no account; a file that is no model refused in words). A tool's page (/mosaic-maker, /3d-to-bricks, /instructions-maker, /parts-list: data-open-for) hands its picture, 3D model or model to that tool: /app?handed=<id>&for=mosaic|brickify|steps|parts, TabSession.handed_tool, Main._open_handed; tools/probe.sh handed_tools_probe",
       "area": "web"
     },
     {
       "kind": "cli",
       "label": "open file browser flow",
       "entry": "tools/web/open_file_flow.mjs",
-      "reach": "node tools/web/open_file_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sizes=1440,390] [--pages=...] [--pictures]   (a local export served with --site; each page's real file dropped, or chosen on a phone, the studio's tab and parts read, a reload, a refusal; --pictures writes web/img/open-*.webp)",
+      "reach": "node tools/web/open_file_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sizes=1440,390] [--pages=...] [--pictures] [--result]   (a local export served with --site; each page's real file dropped, or chosen on a phone, the studio's tab and parts read, or the tool's panel holding it (window.brickworksState.handed), a reload, a refusal on /open-io, /mosaic-maker and /3d-to-bricks; --result presses Build it or Brickify; --pictures writes each page's web/img picture)",
       "area": "web"
     },
     {
