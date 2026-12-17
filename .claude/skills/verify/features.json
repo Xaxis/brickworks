@@ -605,6 +605,7 @@
       "tests": [
         "tests/test_link_watch.py",
         "tests/fixtures/link_watch/check.mjs",
+        "tests/fixtures/link_watch/failed.mjs",
         "tests/fixtures/together/guest_check.mjs",
         "tests/test_achievements.py",
         "tests/test_adminclaude.py",

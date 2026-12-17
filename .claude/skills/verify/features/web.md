@@ -11633,7 +11633,14 @@ away).
   asking browser, `asker`) or own remix. Who can receive it: only
   `link_watch.account`, while it owns the model and the watch is on; never the links'
   account; @resend.dev through Resend's test inbox; @oc.brickworks.diy recorded dry;
-  `LINK_MAIL=off` sends nothing. Each mail is a `link_mail` row. The mail has
+  `LINK_MAIL=off` sends nothing. Each mail is a `link_mail` row; a failed one says
+  why (`whyFailed`: Resend's status, name and message, or "unreached: fetch failed
+  (<cause code> …)", or "unanswered" after 10 s) in `link_mail.why`
+  (supabase/link_mail_why.sql) and the function log, and gives back its claim
+  (`giveBack`, polishC): the counts at once, the day while fewer than `TRIES` (3)
+  sends have failed since the last mail, so the next open or the hourly knock sends
+  it again, then the day's summary; a sent mail is never sent again
+  (`tests/fixtures/link_watch/failed.mjs`: node's own fetch failure, a 429, a 422). The mail has
   List-Unsubscribe and List-Unsubscribe-Post (one click, POST) and an Unsubscribe
   link (GET `?op=watch_off&id&a&t`, an HMAC of id and account): a page "You will get
   no more email about …"; HEAD or a cut token turns nothing off. Prove it with
