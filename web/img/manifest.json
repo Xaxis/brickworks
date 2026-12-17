@@ -136,5 +136,57 @@
   "subject": "a Technic boom moved by hand",
   "alt": "The Technic Container Truck in the builder, side on: its red lifting arm swung on its hinges by hand, the linear actuator that drives it stretched to follow and outlined in light blue, above two big wheels on a green baseplate.",
   "caption": "Grab it and it moves like the real one."
+ },
+ {
+  "slug": "open-io",
+  "files": {
+   "640": "open-io-640.webp",
+   "1200": "open-io-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures (filepages, 2026-12-16): tests/fixtures/studio/bay_2025.io dropped on /open-io in a person's Chromium at 1440 x 900 on a local export, the studio as it opened it, cut to 16:10",
+  "subject": "a Studio .io file just opened from /open-io",
+  "alt": "A BrickLink Studio file, bay_2025.io, just dropped on this page and open in the Brickworks studio in its own tab: its six parts, the grey brick at the back one made in Studio’s Part Designer.",
+  "caption": "Open a Studio .io file in your browser"
+ },
+ {
+  "slug": "open-lxf",
+  "files": {
+   "640": "open-lxf-640.webp",
+   "1200": "open-lxf-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures (filepages, 2026-12-16): src/dev/fixtures/49311_test.lxf dropped on /open-lxf in a person's Chromium at 1440 x 900 on a local export, the studio as it opened it, cut to 16:10",
+  "subject": "an LDD .lxf file just opened from /open-lxf",
+  "alt": "An LDD file, 49311_test.lxf, just dropped on this page and open in the Brickworks studio in its own tab, its bricks placed where LDD put them.",
+  "caption": "Open an LDD .lxf file, no LDD needed"
+ },
+ {
+  "slug": "open-ldraw",
+  "files": {
+   "640": "open-ldraw-640.webp",
+   "1200": "open-ldraw-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures (filepages, 2026-12-16): src/dev/fixtures/telescope.mpd dropped on /open-ldraw in a person's Chromium at 1440 x 900 on a local export, the studio as it opened it, cut to 16:10",
+  "subject": "an LDraw .mpd file just opened from /open-ldraw",
+  "alt": "An LDraw file, telescope.mpd, just dropped on this page and open in the Brickworks studio in its own tab: a Technic telescope on its stand, made of five sub-models.",
+  "caption": "Open an LDraw .ldr or .mpd file in your browser"
+ },
+ {
+  "slug": "open-linux",
+  "files": {
+   "640": "open-linux-640.webp",
+   "1200": "open-linux-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures (filepages, 2026-12-16): models/car.ldr dropped on /linux in a person's Chromium on Linux at 1440 x 900 on a local export, the studio as it opened it, cut to 16:10",
+  "subject": "the studio on Linux with a dropped file open",
+  "alt": "The Brickworks studio in Chromium on Linux, with an LDraw file, car.ldr, just dropped on this page and open in its own tab.",
+  "caption": "Build LEGO® models on Linux, no Wine needed"
  }
 ]

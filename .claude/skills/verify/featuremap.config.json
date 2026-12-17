@@ -1909,6 +1909,48 @@
       "area": "web"
     },
     {
+      "kind": "ui",
+      "label": "open your own file from a page of the site",
+      "entry": "web/open-file.js",
+      "reach": "<deployment>/open-io, /open-lxf, /open-ldraw or /linux: drop a model file on the page or Choose a file   (kept in the site's IndexedDB, then /app?handed=<id>: src/boot/shell.html writes it into the engine's files before it starts, TabSession.handed_file, Main._open_given opens it in a tab of its own; no account; a file that is no model refused in words)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "open file browser flow",
+      "entry": "tools/web/open_file_flow.mjs",
+      "reach": "node tools/web/open_file_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sizes=1440,390] [--pages=...] [--pictures]   (a local export served with --site; each page's real file dropped, or chosen on a phone, the studio's tab and parts read, a reload, a refusal; --pictures writes web/img/open-*.webp)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "open a Studio file page",
+      "entry": "web/open-io.html",
+      "reach": "https://brickworks.diy/open-io   (open a BrickLink Studio .io in the browser: the answer and the drop zone on the first screen, what comes over and what does not, three steps; linked from /compare and the docs)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "open an LDD file page",
+      "entry": "web/open-lxf.html",
+      "reach": "https://brickworks.diy/open-lxf   (open a LEGO Digital Designer .lxf with no LDD: the drop zone on the first screen, each part as its LDraw twin, decorations, unplaced parts and unknown colours said; linked from /compare and the docs)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "open an LDraw file page",
+      "entry": "web/open-ldraw.html",
+      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "Brickworks on Linux page",
+      "entry": "web/linux.html",
+      "reach": "https://brickworks.diy/linux   (a CAD for LEGO bricks on Linux with no Wine: the browser's studio, the desktop app as web/releases.json offers it (data-desktop), the drop zone, the three file pages; linked from /download and /compare)",
+      "area": "web"
+    },
+    {
       "kind": "cli",
       "label": "compare media",
       "entry": "tools/web/compare_media.mjs",
