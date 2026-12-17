@@ -118,7 +118,13 @@ geometry in front of them.
   (`src/dev/tabpaint_probe.gd`, windowed, PROBE_SIZE each of the three, dark
   and light) needs Blue whole in sight unscrolled and a finger's tap on it to
   paint, one undo; tools/web/tablet_flow.mjs asserts the same in a browser
-  and scrolls to Dark Blue by a finger for the far case.
+  and scrolls to Dark Blue by a finger for the far case: dragged on the Colour
+  list until it is whole or the list ends, each drag measured from where the
+  list came to rest (`browser.mjs reachByFinger`, phone_flow's reach too). The
+  app tells a control only once it stood still, and on a loaded train the
+  swatch stayed untold over 5 s after a lift: the old 5 s wait said "never
+  whole" while each drag had moved the list exactly as far as the finger
+  (rel-m490, rel-m492; tabletfling). The rest is waited for up to 60 s.
   Since splitpanel (12-09) at a desk the parts' All colours and the colours'
   command grow the Parts panel's colours in place instead (below); the
   popover is the inspector's, and the fallback where the panel is too short.

@@ -186,7 +186,9 @@ async function standInRun() {
         && (body?.checks || []).filter((one) => !one.ok).every((one) => letter.text?.includes(`got: ${one.said}`));
       check(toOwner.length === 1 && named, `the owner's mail attempted once, naming each failed check and what it got back`
         + ` (${toOwner.length} attempted, caught: "${letter.subject || ""}")`);
-      check(body?.mailed === (faults.resendDown ? "failed: Resend 500" : "sent"), `and the run says how it went (${body?.mailed})`);
+      // With Resend's own words of why (api/_mail.js, mailcause).
+      check(body?.mailed === (faults.resendDown ? "failed: Resend 500: stood in: Resend down" : "sent"),
+        `and the run says how it went (${body?.mailed})`);
     } else {
       check(toOwner.length === 0 && body?.mailed === "none", `no mail to the owner (${toOwner.length}, mailed ${body?.mailed})`);
     }

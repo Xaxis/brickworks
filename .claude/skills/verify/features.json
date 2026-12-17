@@ -238,6 +238,7 @@
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/console/api_check.mjs",
+        "tests/fixtures/mail/check.mjs",
         "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/menu/admin_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
@@ -391,6 +392,7 @@
         "tests/test_relay_live_db.py",
         "tests/test_unlisted_account.py",
         "tests/fixtures/console/api3_check.mjs",
+        "tests/fixtures/mail/check.mjs",
         "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_comment_mentions.py",
@@ -1185,6 +1187,7 @@
       "tests": [
         "tests/fixtures/console/api2_check.mjs",
         "tests/fixtures/insights/loop_check.mjs",
+        "tests/fixtures/mail/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_insights.py",
         "tests/test_live_smoke.py",
@@ -8060,6 +8063,7 @@
       "area": "web",
       "tests": [
         "tests/test_welcome_note.py",
+        "tests/fixtures/mail/check.mjs",
         "tests/fixtures/welcome/check.mjs"
       ]
     },
@@ -8571,6 +8575,7 @@
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/console/api_check.mjs",
+        "tests/fixtures/mail/check.mjs",
         "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/menu/admin_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
@@ -8957,6 +8962,7 @@
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/console/api_check.mjs",
+        "tests/fixtures/mail/check.mjs",
         "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/menu/admin_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
@@ -10981,6 +10987,7 @@
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/console/api_check.mjs",
+        "tests/fixtures/mail/check.mjs",
         "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/menu/admin_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
@@ -12443,6 +12450,7 @@
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api3_check.mjs",
         "tests/fixtures/console/api_check.mjs",
+        "tests/fixtures/mail/check.mjs",
         "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/menu/admin_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",

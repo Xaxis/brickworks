@@ -42,6 +42,7 @@ import { raiseSignup } from "./_notify.js";
 import { scopeOf } from "./_settings.js";
 import { mailOf, siteOrigin } from "./_mail_template.js";
 import { isLinksAddress } from "./_unlisted.js";
+import { SENDER, sendMail } from "./_mail.js";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const TTL_MINUTES = 10;
@@ -120,35 +121,28 @@ export function letterOf(code, origin = siteOrigin()) {
 /// thing and looks it in somebody's inbox; it is here only so sign-in
 /// keeps working while the records are added, and every use of it is
 /// recorded so it cannot quietly become permanent.
-const SENDER = "Brickworks <noreply@brickworks.diy>";
-
 /// Set when the proper sender was refused. Only for the log: each
 /// serverless function is its own instance, so this cannot be read from
 /// /api/admin — that asks the configuration instead, which is a fact
 /// rather than whatever the last invocation happened to see.
 let borrowed = null;
 
-async function post(key, from, email, code) {
+/// The code's mail through Resend (api/_mail.js, which logs why one did
+/// not go), from [from] or the site's sender: its answer.
+function post(email, code, from = undefined) {
   const mail = letterOf(code);
-  return reach("Resend POST emails", 10, "https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      from,
-      to: [email],
-      subject: mail.subject,
-      html: mail.html,
-      text: mail.text,
-      // What kind of mail it is, in Resend's word of it (/admin#mail).
-      tags: [{ name: "kind", value: "sign_in_code" }],
-    }),
-  });
+  return sendMail("sign-in code", { ...(from ? { from } : {}), to: [email], subject: mail.subject,
+    html: mail.html, text: mail.text,
+    // What kind of mail it is, in Resend's word of it (/admin#mail).
+    tags: [{ name: "kind", value: "sign_in_code" }] });
 }
 
 // Resend's test inboxes, where every probe and flow signs in
 // (api/_auth.js isTestAccount). Mail sent there reaches nobody.
 const TEST_INBOX = /@resend\.dev$/i;
 
+/// Whether the code's mail went: true only when Resend took it, so the
+/// person is never told to look for a mail that never left.
 export async function deliver(email, code) {
   const key = process.env.RESEND_API_KEY;
   // A unit's preview runs without the mail key (tools/deploy.sh --unit), so
@@ -157,9 +151,8 @@ export async function deliver(email, code) {
   // (tools/web/session.mjs mintCode), so it is "delivered" as Resend would.
   if (!key) return TEST_INBOX.test(email);
 
-  const wanted = process.env.EMAIL_FROM || SENDER;
-  let reply = await post(key, wanted, email, code);
-  if (reply.ok) {
+  const went = await post(email, code);
+  if (went.state === "sent") {
     borrowed = null;
     return true;
   }
@@ -167,21 +160,17 @@ export async function deliver(email, code) {
   // A 403 here means one thing: the domain is not verified. Worth
   // separating from every other failure, because it is the one with a
   // fix that is three DNS records rather than a mystery.
-  const detail = await reply.text().catch(() => "");
-  const unverified = reply.status === 403 && /not verified/i.test(detail);
+  const unverified = went.status === 403 && /not verified/i.test(went.why);
   const spare = process.env.EMAIL_FROM_FALLBACK;
-  if (!unverified || !spare) {
-    console.error(`otp: Resend refused ${wanted} — ${reply.status} ${detail.slice(0, 160)}`);
-    return false;
-  }
+  if (!unverified || !spare) return false;
 
+  const wanted = process.env.EMAIL_FROM || SENDER;
   borrowed = { wanted, using: spare, since: new Date().toISOString() };
   console.error(
     `otp: ${wanted} is not verified with Resend, so this went out as `
     + `${spare}. Verify the domain and drop EMAIL_FROM_FALLBACK.`,
   );
-  reply = await post(key, spare, email, code);
-  return reply.ok;
+  return (await post(email, code, spare)).state === "sent";
 }
 
 // The limit, as supabase/schema.sql may_ask_for_code's defaults set it (it
@@ -350,10 +339,8 @@ async function handler(request, response) {
       error: "We could not start a sign-in just now. Try again in a minute.",
     });
   }
-  if (!(await attempt(() => deliver(email, code), false))) {
-    console.error(
-      `otp: could not deliver to ${email.replace(/(.).*(@.*)/, "$1…$2")}`,
-    );
+  // Its reason already in the log, in one line (api/_mail.js).
+  if (!(await deliver(email, code))) {
     return response.status(502).json({
       error: "We could not send the email just now. Try again in a minute.",
     });
