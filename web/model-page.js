@@ -324,6 +324,14 @@ for (const own of document.querySelectorAll(".model-page .actions a[data-open-co
   own.addEventListener("click", () => {
     if (window.brickworksTallying) (window.brickworksActs ||= []).push("model.make_own");
     else try { sessionStorage.setItem("brickworks.acts.carried", "model.make_own"); } catch { /* not counted */ }
+    // And the model's name as this page says it, to the studio's wait in this tab (src/boot/shell.html), which
+    // names their copy at once. It waited for the link's answer, which on a slow line came seconds after the
+    // wait, so it said only "Making your own version…" for them (polishC; uxaudit11 #9).
+    const copying = new URL(own.href, location.href).searchParams.get("copy") || "";
+    const name = document.querySelector(".model-page h1")?.textContent.trim() || "";
+    if (/^[A-Za-z0-9]{10}$/.test(copying) && name) {
+      try { sessionStorage.setItem("brickworks.copying", JSON.stringify([copying, name.slice(0, 120)])); } catch { /* the answer names it */ }
+    }
   });
 }
 // Change it with your Claude (claudelink), in More: only where this browser
