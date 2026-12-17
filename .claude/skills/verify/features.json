@@ -54,6 +54,7 @@
         "tests/test_saved_models_plan.py",
         "tests/fixtures/adminclaude/api_check.mjs",
         "tests/fixtures/adminclaude/live_check.mjs",
+        "tests/test_account_model_lineage.py",
         "tests/test_adminclaude.py",
         "tests/test_bench.py",
         "tests/test_booklet_follow.py",
@@ -8112,6 +8113,16 @@
       ]
     },
     {
+      "id": "lib:versions of a model kept with the account never start again",
+      "kind": "lib",
+      "entry": "supabase/account_model_lineage.sql",
+      "reach": "python3 tools/minitest.py tests/test_account_model_lineage.py; PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js node tools/apply_sql.mjs supabase/account_model_lineage.sql --dry --try=tools/account_model_lineage_try.sql --table=account_model_ends   (.env sourced; rolled back; the lead applies it without --dry. A name deleted and saved again goes on at its last version + 1, so an old base 1 is kept beside and an old delete of v1 answers kept; a save sent again after its answer was lost answers same vN and writes nothing; the house saved again after its delete is never taken for the deleted v1; Free's 25 counts a name saved again; GET /api/models adds ended and each row's base)",
+      "area": "web",
+      "tests": [
+        "tests/test_account_model_lineage.py"
+      ]
+    },
+    {
       "id": "lib:versions of a shared model",
       "kind": "lib",
       "entry": "api/_versions.js",
@@ -13077,6 +13088,7 @@
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_account_erase.py",
+        "tests/test_account_model_lineage.py",
         "tests/test_adminclaude.py",
         "tests/test_assistant_pages.py",
         "tests/test_billing.py",

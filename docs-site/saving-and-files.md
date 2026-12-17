@@ -11,7 +11,7 @@ nav: Saving and files
 description: Save a model, find it again, get an earlier save back, and bring in files from other programs.
 ---
 
-Every model you save is kept in this browser and, signed in, with your account, so it opens on any computer you sign in on, and the last 20 saves of each are kept too. It is all in the **File** menu. Building and saving need no account; models saved before you sign in go up to your account when you do.
+Every model you save is kept in this browser and, signed in, with your account, so it opens on any computer you sign in on, and the last 20 saves of each are kept too. It is all in the **File** menu. Building and saving need no account; models saved before you sign in go up to your account when you do. A model you delete and then save anew under its name does not lose out to a device that missed the delete: that device takes the new one, and anything changed there since is kept beside it in **File › Open** as **Name 2**. This holds for deletes from now on, not for one made before it came in.
 
 ## Save {#save}
 
@@ -49,6 +49,7 @@ lib:the one name question
 lib:save and reopen
 lib:browser keeps the models
 lib:models kept with the account
+lib:versions of a model kept with the account never start again
 api:/api/models
 -->
 
