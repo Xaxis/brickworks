@@ -163,13 +163,43 @@ static func tabs_left(session: String) -> PackedStringArray:
 ## hand a file over as its address then.
 static func given_file() -> String:
 	if OS.has_feature("web"):
-		return ""
+		return handed_file()
 	for argument: String in OS.get_cmdline_args():
 		var path: String = file_of(argument)
 		if not path.begins_with("-") and path.get_extension().to_lower() in MODEL_FILES \
 				and FileAccess.file_exists(path):
 			return path
 	return ""
+
+
+## In a browser, the model a page of the site handed the studio, or "": a
+## file dropped on /open-io, /open-lxf, /open-ldraw or /linux
+## (web/open-file.js), which keeps it in the site's own IndexedDB and opens
+## /app?handed=<id>. The page's loader writes it into the engine's files
+## before the engine starts, at HANDED/<id>/<its name> (src/boot/shell.html
+## handedInTime), so it opens as a file double-clicked on the desktop does:
+## in a tab of its own beside the work left here (Main._open_given). An id
+## not of its shape, or one whose file never came, is no file.
+static func handed_file() -> String:
+	for argument: String in OS.get_cmdline_user_args():
+		if not argument.begins_with(HANDED_ARGUMENT):
+			continue
+		var id: String = argument.trim_prefix(HANDED_ARGUMENT)
+		if RegEx.create_from_string(HANDED_SHAPE).search(id) == null \
+				or not DirAccess.dir_exists_absolute(HANDED + id):
+			return ""
+		for name: String in DirAccess.get_files_at(HANDED + id):
+			if name.get_extension().to_lower() in MODEL_FILES:
+				return HANDED + id + "/" + name
+		return ""
+	return ""
+
+
+## Where the page's loader writes a handed file ([method handed_file]), the
+## argument its address gives (?handed=<id>), and an id's shape.
+const HANDED := "/handed/"
+const HANDED_ARGUMENT := "--handed="
+const HANDED_SHAPE := "^[A-Za-z0-9]{8,40}$"
 
 
 ## [param argument] as a path: a file:// address's own (file:///home/a/b%20c.ldr

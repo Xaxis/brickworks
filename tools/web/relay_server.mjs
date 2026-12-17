@@ -139,12 +139,17 @@ const liveDb = process.argv.includes("--live-db");
 const READ_ONLY = "this relay only reads: it talks to the live database, and was not started --live-db "
   + "(tools/web/relay_server.mjs), so nothing is written";
 let readOnlySaid = false;
+// The links account's end, awaited by every way the relay ends (the signal
+// handlers below the storage mirror). 12-16 (uxaudit14): a TERM handler that
+// exited at once cut its delete short, and the account and its three links
+// stayed up on the live database.
+let linksEnd = async () => {};
 const relayLinks = liveDb ? await ownLinksAccount() : "";
 
 /// The links' own account for this relay, unless UNLISTED_OWNER_EMAIL already
 /// names a Resend test address: one of its own, set before any function is
-/// loaded, and deleted at the relay's end. Earlier relays' that outlived
-/// their process are deleted first.
+/// loaded, and erased with its models, files and links at the relay's end.
+/// Earlier relays' that outlived their process are erased first.
 async function ownLinksAccount() {
   const { createHash, randomBytes } = await import("node:crypto");
   const { hostname } = await import("node:os");
@@ -157,18 +162,27 @@ async function ownLinksAccount() {
     const named = /^delivered\+bw-relaylinks-([0-9a-f]{6})-(\d+)-[0-9a-f]+@resend\.dev$/i.exec(u.email || "");
     return named && (Date.now() - Date.parse(u.created_at) > 86400000 || (named[1] === machine && !alive(named[2])));
   });
-  for (const user of left) await dropAccount(user.id);
-  if (left.length) console.log(`deleted ${left.length} links account(s) earlier relays left`);
-  let ended = false;
-  const end = async () => {
-    if (ended) return;
-    ended = true;
+  for (const user of left) await eraseAccount(user.id);
+  if (left.length) console.log(`erased ${left.length} links account(s) earlier relays left`);
+  let ending = null;
+  const end = () => (ending ||= (async () => {
     const user = (await relayLinksAccounts()).find((u) => (u.email || "").toLowerCase() === mine.toLowerCase());
-    if (user) await dropAccount(user.id);
-  };
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => end().finally(() => process.exit(0)));
+    if (user) console.log(`links account ${await eraseAccount(user.id) ? "erased" : "deleted (its files kept)"}`);
+  })());
+  linksEnd = end;
   process.on("beforeExit", end);
   return mine;
+}
+
+/// The account [id] erased as Delete account erases one (api/_erase.js): its models, their files and links,
+/// then the account. Deleting the account alone left a killed relay's links up until a later start swept it.
+/// True when erased; otherwise the account alone is deleted.
+async function eraseAccount(id) {
+  const { erase } = await import(new URL("../../api/_erase.js", import.meta.url).href);
+  const said = await erase(id).catch(() => null);
+  if (said?.status === 200) return true;
+  await dropAccount(id);
+  return false;
 }
 
 async function relayLinksAccounts() {
@@ -504,10 +518,17 @@ if (!egress && !process.argv.includes("--real-store")) {
   const at = await serve();
   if (at) process.env.PARTS_URL = at;
 }
-// A --live-db relay's own links account ends first: ownLinksAccount's handler awaits its delete, then exits.
-// An exit here at the same signal cut that delete off, and its links stayed up on the live database
-// (uxaudit14, 12-16: three links of a stopped relay's, taken down by hand).
-if (!relayLinks) for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
+// Stopped by a signal, the relay first ends its links account (--live-db),
+// for at most 60 s; a second signal does not wait.
+let stopping = false;
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.on(signal, () => {
+    if (stopping) process.exit(0);
+    stopping = true;
+    Promise.race([linksEnd(), new Promise((done) => setTimeout(done, 60000).unref())])
+      .catch(() => {}).finally(() => process.exit(0));
+  });
+}
 
 http.createServer(async (incoming, outgoing) => {
   const url = new URL(incoming.url, "http://127.0.0.1");
@@ -780,7 +801,7 @@ http.createServer(async (incoming, outgoing) => {
   }
 }).listen(port, "127.0.0.1", () => {
   console.log(`the deployment's functions on http://127.0.0.1:${port}/api/`);
-  console.log(liveDb ? `writing to the live database (--live-db)${relayLinks ? `; links made with no account belong to ${relayLinks}, deleted at the end` : ""}`
+  console.log(liveDb ? `writing to the live database (--live-db)${relayLinks ? `; links made with no account belong to ${relayLinks}, erased with its links at the end` : ""}`
     : "reading only: start it --live-db to let its functions write to the live database");
   if (withheld) console.log("initialize answered with no instructions (--instructions=none)");
 });
