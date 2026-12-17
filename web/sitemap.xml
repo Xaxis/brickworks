@@ -32,6 +32,10 @@
   <url><loc>https://brickworks.diy/de/compare</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://brickworks.diy/fr/compare</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://brickworks.diy/es/compare</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/open-io</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/de/open-io</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/fr/open-io</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/es/open-io</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://brickworks.diy/plans</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://brickworks.diy/de/plans</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://brickworks.diy/fr/plans</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>

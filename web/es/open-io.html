@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<!-- web/open-io.html in Español, written by tools/site_lang.py from it and web/_lang/es.json: change those and run it, never this. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script defer src="/ov/s.js" data-api="https://overlook.technology/e" data-site="ws_3frcuzvdsh" data-exclude="/m/**,/u/**,/c/**,/oauth/**,/admin"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abrir un archivo .io de BrickLink Studio en tu navegador · Brickworks</title>
+<meta name="description" content="Suelta aquí un archivo .io de BrickLink Studio y se abre en tu navegador, también los bloqueados, con sus pasos, estampados y piezas de Part Designer. Cámbialo, comprueba que se sostiene, imprime sus instrucciones. Gratis, sin nada que instalar.">
+<link rel="canonical" href="https://brickworks.diy/es/open-io">
+<link rel="alternate" hreflang="en" href="https://brickworks.diy/open-io">
+<link rel="alternate" hreflang="de" href="https://brickworks.diy/de/open-io">
+<link rel="alternate" hreflang="fr" href="https://brickworks.diy/fr/open-io">
+<link rel="alternate" hreflang="es" href="https://brickworks.diy/es/open-io">
+<link rel="alternate" hreflang="x-default" href="https://brickworks.diy/open-io">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brickworks">
+<meta property="og:title" content="Abrir un archivo .io de BrickLink Studio en tu navegador">
+<meta property="og:description" content="Suelta un archivo .io de Studio y se abre en el estudio de Brickworks, en tu navegador: también los bloqueados, sin nada que instalar.">
+<meta property="og:url" content="https://brickworks.diy/es/open-io">
+<meta property="og:image" content="https://brickworks.diy/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://brickworks.diy/share.png">
+<meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<script src="/theme.js"></script>
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/favicon-180.png">
+<meta name="apple-mobile-web-app-title" content="Brickworks">
+<link rel="stylesheet" href="/site.css">
+<script defer src="/es/words.js?v=d79cc48a8f"></script>
+<script src="/follow.js" type="module"></script>
+<script src="/open-file.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header class="site-head">
+	<div class="wrap bar">
+		<a class="mark" href="/es"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<form class="site-search" role="search" action="/search" method="get" data-site-search>
+			<a class="site-search-open" href="/es/search" aria-label="Buscar" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<label class="search">
+				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
+				<span class="visually-hidden">Buscar en Brickworks</span>
+				<input type="search" name="q" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search"
+					placeholder="Busca modelos, constructores y sets" aria-keyshortcuts="/" role="combobox"
+					aria-expanded="false" aria-controls="site-search-list" aria-autocomplete="list">
+				<kbd class="hint" aria-hidden="true">/</kbd>
+			</label>
+			<button type="button" class="site-search-close link">Cancelar</button>
+			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="Lo que encuentra la búsqueda" hidden></div>
+		</form>
+		<nav class="nav" aria-label="Principal">
+			<a href="/es/gallery">Galería</a>
+			<a href="/es/talk">Foro</a>
+			<a href="/es/challenge">Desafíos</a>
+			<a href="/es/docs">Documentación</a>
+			<a class="cta" href="/app?lang=es">Abrir el estudio</a>
+			<a class="cta ghost" href="/es/profile?sign-in" data-account>Iniciar sesión</a>
+		</nav>
+		<details class="menu">
+			<summary class="icon-btn" aria-label="Menú"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
+			<div class="menu-list">
+				<nav aria-label="Menú">
+					<a href="/es/gallery">Galería</a>
+					<a href="/es/talk">Foro</a>
+					<a href="/es/challenge">Desafíos</a>
+					<a href="/es/docs">Documentación</a>
+					<a href="/es/plans">Planes</a>
+					<a href="/es/download">Aplicación de escritorio</a>
+					<a href="/es/profile?sign-in" data-account>Iniciar sesión</a>
+				</nav>
+				<div class="theme-choice"><span aria-hidden="true">Tema</span>
+					<div class="segmented" role="group" aria-label="Tema">
+						<button type="button" data-theme-choice="system" aria-pressed="true">Sistema</button>
+						<button type="button" data-theme-choice="light" aria-pressed="false">Claro</button>
+						<button type="button" data-theme-choice="dark" aria-pressed="false">Oscuro</button>
+					</div>
+				</div>
+			</div>
+		</details>
+	</div>
+</header>
+
+<main id="main">
+	<section class="file-hero halo" aria-labelledby="open-h">
+		<div class="wrap">
+			<div>
+				<p class="eyebrow">Archivos de BrickLink Studio</p>
+				<h1 id="open-h">Abre un archivo <code>.io</code> de Studio en tu navegador</h1>
+				<p class="lede">Suelta aquí tu archivo de BrickLink Studio y se abre en el estudio de Brickworks, también los bloqueados, con sus pasos, estampados, pegatinas y piezas de Part Designer. Nada que instalar, y sin cuenta para abrirlo.</p>
+				<div class="state empty open-drop" id="open" data-open-file>
+					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></span>
+					<p><b>Suelta aquí tu archivo <code>.io</code></b></p>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Elegir un archivo</button></div>
+					<input type="file" accept=".io,.lxf,.lxfml,.ldr,.mpd,.dat" hidden data-open-input>
+					<p class="note">Se abre en este navegador: el archivo no se sube para abrirlo. También se abre un <code>.lxf</code> de LDD o un <code>.ldr</code> o <code>.mpd</code> de LDraw.</p>
+					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
+				</div>
+			</div>
+			<figure class="shot">
+				<img src="/img/open-io-1200.webp"
+					srcset="/img/open-io-640.webp 640w, /img/open-io-1200.webp 1200w"
+					sizes="(min-width: 1180px) 620px, (min-width: 900px) 54vw, calc(100vw - 32px)"
+					width="1200" height="750" fetchpriority="high" decoding="async"
+					alt="Un archivo de BrickLink Studio, bay_2025.io, recién soltado en esta página y abierto en el estudio de Brickworks en su propia pestaña, con sus piezas sobre la placa base y, entre ellas, una pieza hecha en el Part Designer de Studio.">
+			</figure>
+		</div>
+	</section>
+
+	<div class="wrap page-body">
+		<div class="file-lists">
+			<section class="card" aria-labelledby="comes-h">
+				<h2 id="comes-h">Lo que se conserva</h2>
+				<ul>
+					<li>El modelo y sus submodelos, en sus colores.</li>
+					<li>Sus pasos, tal como los marcaste en Studio.</li>
+					<li>Los estampados y pegatinas de Studio, dibujados sobre sus piezas.</li>
+					<li>Las piezas que hiciste en Part Designer, que el archivo lleva consigo.</li>
+					<li>Archivos antiguos que Studio bloqueaba con una contraseña.</li>
+				</ul>
+			</section>
+			<section class="card" aria-labelledby="not-h">
+				<h2 id="not-h">Lo que no, dicho claramente</h2>
+				<ul>
+					<li>Guardar escribe un archivo LDraw, nunca encima de tu <code>.io</code>. Brickworks también puede escribir <code>.io</code>, pero nadie ha abierto todavía uno en Studio para comprobarlo, así que LDraw es el camino más seguro de vuelta: Studio abre LDraw.</li>
+					<li>Las páginas maquetadas en el Instruction Maker de Studio se quedan en Studio. Brickworks maqueta su propio folleto a partir de los pasos del modelo.</li>
+					<li>Una pieza que no tienen ni la biblioteca de LDraw ni el archivo se nombra en una lista al abrir el modelo, y nunca se descarta sin decir nada.</li>
+				</ul>
+			</section>
+		</div>
+
+		<section class="file-part" aria-labelledby="how-h">
+			<h2 id="how-h">Cómo funciona</h2>
+			<ol class="steps">
+				<li><h3>Suelta el archivo</h3><p>Suelta tu <code>.io</code> en esta página, o elígelo. Se lee en tu navegador.</p></li>
+				<li><h3>Se abre en el estudio</h3><p>En su propia pestaña, junto a lo que tuvieras abierto. Gíralo, cámbialo, comprueba que se sostiene e imprime su folleto.</p></li>
+				<li><h3>Guárdalo si quieres</h3><p>Guárdalo en tu cuenta, gratis: es entonces cuando el estudio te pide iniciar sesión. O expórtalo como LDraw, glTF, OBJ o STL.</p></li>
+			</ol>
+		</section>
+
+		<section class="file-part" aria-labelledby="others-h">
+			<h2 id="others-h">Otros archivos de modelo</h2>
+			<ul class="file-others">
+				<li><a class="cta ghost" href="/open-lxf">LEGO® Digital Designer <code>.lxf</code></a></li>
+				<li><a class="cta ghost" href="/open-ldraw">LDraw <code>.ldr</code> y <code>.mpd</code></a></li>
+				<li><a class="cta ghost" href="/linux">En Linux</a></li>
+				<li><a class="cta ghost" href="/es/compare">Brickworks junto a Studio</a></li>
+			</ul>
+		</section>
+	</div>
+</main>
+
+<footer class="site-foot">
+	<div class="wrap">
+		<div class="foot-top">
+			<div class="foot-brand">
+				<a class="mark" href="/es"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+				<p>Un CAD para modelos LEGO®.</p>
+			</div>
+			<nav class="foot-links" aria-label="Más">
+				<div>
+					<p class="foot-h" id="foot-product">Producto</p>
+					<ul aria-labelledby="foot-product">
+						<li><a href="/app?lang=es">Abrir el estudio</a></li>
+						<li><a href="/es/download">Aplicación de escritorio</a></li>
+						<li><a href="/es/plans">Planes</a></li>
+						<li><a href="/es/changelog">Novedades</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-community">Comunidad</p>
+					<ul aria-labelledby="foot-community">
+						<li><a href="/es/gallery">Galería</a></li>
+						<li><a href="/es/talk">Foro</a></li>
+						<li><a href="/es/library">Sets</a></li>
+						<li><a href="/es/challenge">Desafíos</a></li>
+						<li><a href="/es/gallery-lists">Listas</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-help">Ayuda</p>
+					<ul aria-labelledby="foot-help">
+						<li><a href="/es/docs">Documentación</a></li>
+						<li><a href="/es/faq">Preguntas frecuentes</a></li>
+						<li><a href="/es/compare">Comparar</a></li>
+						<li><a href="/es/guidelines">Normas</a></li>
+						<li><a href="/es/feedback" data-feedback>Enviar comentarios</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-legal">Legal</p>
+					<ul aria-labelledby="foot-legal">
+						<li><a href="/es/privacy">Privacidad</a></li>
+						<li><a href="/es/terms">Términos</a></li>
+						<li><a href="/es/takedown">Retirada</a></li>
+						<li><a href="/es/terms#notices">Avisos</a></li>
+					</ul>
+				</div>
+			</nav>
+		</div>
+		<div class="foot-bar">
+			<p class="foot-copy" translate="no">©&nbsp;<span class="foot-years">2026</span> Brickworks</p>
+			<div class="foot-prefs">
+				<div class="segmented" role="group" aria-label="Tema">
+					<button type="button" data-theme-choice="system" aria-pressed="true">Sistema</button>
+					<button type="button" data-theme-choice="light" aria-pressed="false">Claro</button>
+					<button type="button" data-theme-choice="dark" aria-pressed="false">Oscuro</button>
+				</div>
+				<label class="foot-lang"><span class="visually-hidden">Idioma</span><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#globe"></use></svg>
+					<select data-lang-choice translate="no">
+						<option value="en" lang="en">English</option>
+						<option value="de" lang="de">Deutsch</option>
+						<option value="fr" lang="fr">Français</option>
+						<option value="es" lang="es">Español</option>
+					</select>
+				</label>
+			</div>
+		</div>
+		<div class="legal">
+			<p>LEGO® es una marca del grupo de empresas LEGO, que no patrocina, autoriza ni respalda este sitio. LEGO® Art, Technic, la Minifigura y las configuraciones del ladrillo y el espárrago son también marcas del Grupo LEGO. Piezas de la biblioteca LDraw™ (CC BY).</p>
+		</div>
+	</div>
+</footer>
+<script type="application/ld+json">
+{
+	"@context": "https://schema.org",
+	"@graph": [
+		{
+			"@type": "SoftwareApplication",
+			"@id": "https://brickworks.diy/#app",
+			"name": "Brickworks",
+			"description": "Un CAD para modelos LEGO® en cualquier navegador que abre archivos .io de BrickLink Studio, también los bloqueados, con sus pasos, estampados, pegatinas y piezas de Part Designer, sin nada que instalar.",
+			"url": "https://brickworks.diy/",
+			"applicationCategory": "DesignApplication",
+			"operatingSystem": "Web browser",
+			"installUrl": "https://brickworks.diy/app",
+			"screenshot": "https://brickworks.diy/img/open-io-1200.webp",
+			"isAccessibleForFree": true,
+			"offers": {
+				"@type": "Offer",
+				"price": "0",
+				"priceCurrency": "USD"
+			}
+		},
+		{
+			"@type": "HowTo",
+			"name": "Abrir un archivo .io de BrickLink Studio en tu navegador",
+			"description": "Abre un archivo .io de Studio en el estudio de Brickworks en tu navegador, sin nada que instalar y sin cuenta.",
+			"totalTime": "PT1M",
+			"tool": [
+				{
+					"@type": "HowToTool",
+					"name": "A web browser"
+				}
+			],
+			"step": [
+				{
+					"@type": "HowToStep",
+					"position": 1,
+					"url": "https://brickworks.diy/open-io#open",
+					"text": "Suelta el archivo .io en brickworks.diy/es/open-io, o elígelo."
+				},
+				{
+					"@type": "HowToStep",
+					"position": 2,
+					"url": "https://brickworks.diy/open-io#how-h",
+					"text": "Se abre en el estudio, en su propia pestaña: gíralo, cámbialo, comprueba que se sostiene, imprime su folleto."
+				},
+				{
+					"@type": "HowToStep",
+					"position": 3,
+					"url": "https://brickworks.diy/open-io#how-h",
+					"text": "Para conservarlo, guárdalo gratis en tu cuenta o expórtalo como LDraw."
+				}
+			]
+		}
+	]
+}
+</script>
+</body>
+</html>

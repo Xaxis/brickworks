@@ -77,6 +77,7 @@ declare -A CMD=(
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: io_again_flow.mjs. A hunt for uxaudit14's one "String formatting error" after an .io opened again at 1024, on a local export; cadfixb_probe's headless line holds the same open to no error in every train.
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
+  # local only: open_file_flow.mjs. A local export served with the site around it (serve.py --site), each file page's real test file dropped and opened in the studio at 1440 and 390, and its --pictures retake the pages' own pictures (filepages).
   # local only: village_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (useVillage, village): until supabase/village.sql is applied a preview's village is empty; first_build carries the guide's end card there.
   # local only: desktop_link_flow.mjs. The site's own pages served from web/ (serve.py --site web), its browser told it has the desktop app (desktopparity); every other browser's studio links are first_build's and share_flow's.
   # local only: studio_ahead_flow.mjs. Its model page is the stand-in's (design_stand_in.mjs) and its /app a placed page made up to count the engine's files asked (prestart); homefeed carries the home's on previews.

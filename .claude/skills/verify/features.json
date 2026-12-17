@@ -9408,6 +9408,30 @@
       "tests": []
     },
     {
+      "id": "ui:open your own file from a page of the site",
+      "kind": "ui",
+      "entry": "web/open-file.js",
+      "reach": "<deployment>/open-io, /open-lxf, /open-ldraw or /linux: drop a model file on the page or Choose a file   (kept in the site's IndexedDB, then /app?handed=<id>: src/boot/shell.html writes it into the engine's files before it starts, TabSession.handed_file, Main._open_given opens it in a tab of its own; no account; a file that is no model refused in words)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:open file browser flow",
+      "kind": "cli",
+      "entry": "tools/web/open_file_flow.mjs",
+      "reach": "node tools/web/open_file_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sizes=1440,390] [--pages=...] [--pictures]   (a local export served with --site; each page's real file dropped, the studio's tab and parts read, a reload, a refusal; --pictures writes web/img/open-*.webp)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "ui:open a Studio file page",
+      "kind": "ui",
+      "entry": "web/open-io.html",
+      "reach": "https://brickworks.diy/open-io   (open a BrickLink Studio .io in the browser: the answer and the drop zone on the first screen, what comes over and what does not, three steps; linked from /compare and the docs)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:compare two sets or models",
       "kind": "ui",
       "entry": "src/ui/compare_view.gd",

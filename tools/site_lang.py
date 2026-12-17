@@ -126,7 +126,9 @@ PAGES = {"index.html": "", "download.html": "download", "plans.html": "plans", "
          "feedback.html": "feedback", "share-model.html": "share-model", "beta.html": "beta", "terms.html": "terms",
          "privacy.html": "privacy", "counting.html": "counting", "guidelines.html": "guidelines", "takedown.html": "takedown",
          "changelog.html": "changelog", "404.html": "404", "authorize.html": "oauth/authorize",
-         "offline.html": "offline", "live.html": "live", "search.html": "search", "together.html": "together"}
+         "offline.html": "offline", "live.html": "live", "search.html": "search", "together.html": "together",
+         # The pages for a model file in hand (filepages, 2026-12-16).
+         "open-io.html": "open-io"}
 # The page not found has no address of its own: it answers every address
 # there is nothing at, its copy any such address in the language (/de/<it>,
 # web/theme.js); and the connector's consent page is only ever opened by an
@@ -301,9 +303,10 @@ KEY_NAMES = {'"Escape"', '"Enter"', '"Tab"'}
 NAMES = {"Brickworks", "brickworks.diy/app", "Claude", "Pro", "GitHub", "3D"} | {
     row["name"] for row in json.loads((ROOT / "assets/assistants.json").read_text(encoding="utf-8"))["assistants"]
     if not row.get("called")}
-# The JSON-LD fields a reader is shown: a description anywhere, and an
-# FAQ's questions and answers, as search results show them.
-WORDED = {"Question": "name", "Answer": "text"}
+# The JSON-LD fields a reader is shown: a description anywhere, an FAQ's
+# questions and answers, and a how-to's title and steps (the file pages'),
+# as search results show them.
+WORDED = {"Question": "name", "Answer": "text", "HowTo": "name", "HowToStep": "text"}
 LETTER = re.compile(r"[A-Za-zÀ-ÿ]")
 
 

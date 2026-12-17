@@ -2816,6 +2816,32 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 /* Under the head, the page's own parts. */
 .page-body { padding: var(--s-6) 0 var(--section); }
 
+/* Open your own file (filepages: /open-io, /open-lxf, /open-ldraw, /linux):
+   the answer and its drop zone beside a picture of a real file open in the
+   studio, one under the other on a phone, the zone on the first screen
+   (web/open-file.js lights it while a file is held over the page). Then
+   what comes over and what does not, the three steps, the other files. */
+.file-hero { padding: 0; }
+.file-hero > .wrap { display: grid; gap: var(--s-6); align-items: start; padding: var(--page-top) 0 var(--s-7); }
+@media (width >= 900px) { .file-hero > .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-7); align-items: center; } }
+.file-hero h1 { margin: 0 0 var(--s-3); }
+.file-hero .lede { margin-bottom: 0; }
+.file-hero .shot { border-radius: var(--r-4); }
+.file-hero .shot img { display: block; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+.open-drop { margin-top: var(--s-5); border: 2px dashed var(--line-strong); transition: border-color 0.15s, background-color 0.15s; }
+.open-drop.over { border-style: solid; border-color: var(--focus); background: var(--panel-hi); }
+.open-drop .open-said { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.open-drop .open-said.refused { color: var(--bad); }
+.open-drop .note { margin: 0; }
+.file-lists { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); }
+@media (width >= 900px) { .file-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.file-lists ul { margin: var(--s-3) 0 0; padding-left: 1.2em; color: var(--ink-soft); }
+.file-lists li { margin: 0 0 var(--s-2); }
+.file-lists h2 { margin: 0; font-size: var(--t-h3); }
+.file-part { margin-top: var(--section); }
+.file-part > h2 { margin: 0 0 var(--s-5); }
+.file-others { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+
 /* A list page's body (listkit): the whole page's width, its list
    (.list-main) from the page's left edge and from 900 px its aside
    (.list-aside, 320 px, sticky under the header) ending at its right edge,
