@@ -208,6 +208,9 @@ func _run() -> void:
 	var list_box: Control = panel.controls_by_name().get("share_list")
 	_ok(list_box != null, "List it in the gallery is in the panel's few")
 	if list_box != null:
+		# In sight in the panel's scroll first, where a person would see it.
+		(panel.get("_whole") as ScrollContainer).ensure_control_visible(list_box)
+		await _settle()
 		await _press(list_box)
 		said = panel.page_state()
 		_ok(said.get("listed", true) == false and said.get("more", true) == false and str(said.get("intro", "x")) == ""
