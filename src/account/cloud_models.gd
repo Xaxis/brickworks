@@ -98,10 +98,10 @@ extends Node
 
 const MANIFEST := "user://cloud/"
 ## Within an account's folder ([method _folder_of]): its records, its
-## waiting deletes, and the mark that its old file was moved here.
+## waiting deletes, and the marks of the copies of its old file moved here.
 const RECORDS := "models/"
 const WAITING := "deleted/"
-const MIGRATED := "migrated"
+const MIGRATED := "migrated/"
 ## Written after a record is removed: on the web a file written is what
 ## makes the browser store user:// again, the removal with it.
 const STAMP := "stamp"
@@ -212,6 +212,9 @@ var _migrated_now: Dictionary = {}
 ## How the move from the old file went for the account signed in: {models,
 ## deleted, mismatched} (and dry for a dry run), for the checks.
 var migrated: Dictionary = {}
+## How long the last save's record took in the save's own frame, in ms (a
+## browser check of a big model's save, page_state's save_ms).
+var save_ms: float = 0.0
 
 
 func _ready() -> void:
@@ -224,7 +227,9 @@ func _ready() -> void:
 		account.changed.connect(_on_account)
 	if store != null:
 		store.kept_save.connect(func(path: String) -> void:
+			var at: int = Time.get_ticks_usec()
 			_saved_here(path)
+			save_ms = (Time.get_ticks_usec() - at) / 1000.0
 			_saved = true
 			sync())
 		store.removed_save.connect(func(name: String) -> void:
@@ -381,12 +386,24 @@ func _sync_once() -> void:
 				and FileAccess.file_exists(_path(name)):
 			_drop(_file_of(account.user_id, WAITING, name))
 			continue
+		var on_way: Variant = waiting.get("pending")
+		if on_way is Dictionary and not bool((on_way as Dictionary).get("sent", false)):
+			# A save of it never sent: nothing of it can be with the account.
+			waiting.erase("pending")
+			on_way = null
+			_write(_file_of(account.user_id, WAITING, name), JSON.stringify(waiting))
 		if not there.has(name):
-			# Nothing to delete, unless a save of it is still on its way: a
-			# list read before that lands would let it be fetched back after.
-			var on_way: Variant = waiting.get("pending")
-			if not (on_way is Dictionary and _now_ms() - int((on_way as Dictionary).get("at", 0)) < 3600000):
+			# Nothing to delete now. A save of it sent with its answer not yet
+			# back may still land: the delete waits for that save alone (a
+			# model made again under the name goes meanwhile), an hour at most.
+			if on_way is Dictionary and _now_ms() - int((on_way as Dictionary).get("at", 0)) < 3600000:
+				if int(waiting.get("v", 0)) > 0:
+					waiting["v"] = 0
+					waiting["sum"] = ""
+					_write(_file_of(account.user_id, WAITING, name), JSON.stringify(waiting))
+			else:
 				_drop(_file_of(account.user_id, WAITING, name))
+				_old_entry(name, null, {})
 			continue
 		var theirs: Dictionary = there[name]
 		var version: int = _deleted_version(waiting, theirs)
@@ -394,6 +411,7 @@ func _sync_once() -> void:
 			# Never with the account as far as this browser knows, and the
 			# model it has under the name is not the one deleted here.
 			_drop(_file_of(account.user_id, WAITING, name))
+			_old_entry(name, null, {})
 			continue
 		var reply: Dictionary = await _ask("DELETE", "/api/models?name=%s&version=%d" % [name.uri_encode(), version])
 		var body: Variant = reply["body"]
@@ -401,18 +419,15 @@ func _sync_once() -> void:
 			# Asked again at the next look; until then not fetched back.
 			trouble = trouble or int(reply["code"]) != 503
 			continue
-		_drop(_file_of(account.user_id, WAITING, name))
+		# Changed while the delete was on its way (put back, or told the
+		# version its save landed as): left for the next look as it is now.
+		if _read(_file_of(account.user_id, WAITING, name)) == waiting:
+			_drop(_file_of(account.user_id, WAITING, name))
+			_old_entry(name, null, {})
 		if (body as Dictionary).has("kept"):
 			said.emit("“%s” was saved elsewhere after it was deleted here: kept in File › Open" % name)
 		else:
 			there.erase(name)
-			# Put back (Undo) while its delete was on its way: the account
-			# deleted it, so it goes again as a model new to it, never taken
-			# for deleted elsewhere.
-			var back: Dictionary = _own_record(name)
-			if int(back.get("back", -1)) == int(waiting.get("at", -2)) and FileAccess.file_exists(_path(name)):
-				_keep_record(name, {"v": 0, "sum": "", "pending": {"sum": _sum_of(_path(name)), "base": 0,
-					"from": "", "at": _now_ms()}})
 	# A tab of an older build open beside this one deleted it: its old file
 	# says so, and the account's model is the one this browser had. Not
 	# fetched back, and its delete sent from here too (that tab may be
@@ -434,7 +449,10 @@ func _sync_once() -> void:
 		if int(reply["code"]) != 200 or not reply["body"] is Dictionary:
 			trouble = trouble or int(reply["code"]) != 503
 			continue
-		_drop(_file_of(account.user_id, RECORDS, name))
+		# Its record dropped only as it was when the delete went: a save of it
+		# made meanwhile is a change made here, and stays.
+		if _own_record(name) == mine and not FileAccess.file_exists(_path(name)):
+			_drop(_file_of(account.user_id, RECORDS, name))
 		if (reply["body"] as Dictionary).has("kept"):
 			held.erase(name)
 		else:
@@ -443,8 +461,10 @@ func _sync_once() -> void:
 	# account's changed, deleted where the account deleted it.
 	for name: String in _local_names():
 		# Made again under the name of one deleted here whose delete has not
-		# gone yet: sent once it has, never beside the one deleted.
-		if FileAccess.file_exists(_file_of(account.user_id, WAITING, name)):
+		# gone yet: sent once the account has no row of that name (the delete
+		# then takes only what the old save on its way lands as, by its sum),
+		# never beside the one deleted.
+		if there.has(name) and FileAccess.file_exists(_file_of(account.user_id, WAITING, name)):
 			continue
 		var path: String = _path(name)
 		var sum: String = _sum_of(path)
@@ -502,9 +522,11 @@ func _sync_once() -> void:
 		var base: int = _base_of(had, sum, theirs)
 		if theirs.is_empty() and had_v > 0 and (legacy or int(ended.get(name, 0)) >= had_v):
 			# Changed here since it was deleted elsewhere: kept, and sent as a
-			# model of its own.
+			# model of its own. A model put back here (Undo) is said nothing of:
+			# the delete was the person's own.
 			base = 0
-			said.emit("“%s” was deleted elsewhere after it was changed here: this one is kept" % name)
+			if not had.has("back"):
+				said.emit("“%s” was deleted elsewhere after it was changed here: this one is kept" % name)
 		if had.is_empty() and _claimed_elsewhere(name):
 			continue
 		var went: String = await _send(name, FileAccess.get_file_as_string(path), base)
@@ -669,7 +691,13 @@ func _gone_elsewhere(name: String, there: Dictionary) -> bool:
 		if ModelStore.retitled(text, other).sha256_text() == str((there[other] as Dictionary).get("sum", "")):
 			renamed = other
 			break
+	var record: Dictionary = _own_record(name)
 	if not renamed.is_empty() and await _fetch_model(renamed, "") != 1:
+		return false
+	# Checked again in the frame it is removed: a save of it while the
+	# renamed one was fetched (its file, or its record's pending) is kept.
+	if not FileAccess.file_exists(path) or FileAccess.get_file_as_string(path).sha256_text() != text.sha256_text() \
+			or _own_record(name) != record:
 		return false
 	if DirAccess.remove_absolute(path) != OK:
 		return false
@@ -677,6 +705,7 @@ func _gone_elsewhere(name: String, there: Dictionary) -> bool:
 	# Removed, and something written: on the web, what makes the browser
 	# store the delete too.
 	_drop(_file_of(account.user_id, RECORDS, name))
+	_old_entry(name, {}, null)
 	if not renamed.is_empty():
 		var versions: String = ModelVersions.folder(name)
 		if DirAccess.dir_exists_absolute(versions) and not DirAccess.dir_exists_absolute(ModelVersions.folder(renamed)):
@@ -743,6 +772,15 @@ const PLAN := "plan"
 ## asked.
 func _send(name: String, text: String, base: int) -> String:
 	var zipped: PackedByteArray = text.to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP)
+	# The save on its way marked sent, in the frame its request goes: until
+	# then nothing of it can be with the account, and a delete of it waits
+	# for nothing ([method _sync_once]).
+	var mine: Dictionary = _own_record(name)
+	var on_way: Variant = mine.get("pending")
+	if on_way is Dictionary and str((on_way as Dictionary).get("sum", "")) == text.sha256_text() \
+			and not bool((on_way as Dictionary).get("sent", false)):
+		(on_way as Dictionary)["sent"] = true
+		_keep_record(name, mine)
 	var reply: Dictionary = await _ask("POST", "/api/models", JSON.stringify({
 		"name": name, "base": base, "model": Marshalls.raw_to_base64(zipped)}))
 	var body: Variant = reply["body"]
@@ -783,8 +821,7 @@ func _send(name: String, text: String, base: int) -> String:
 		"from": sum, "at": _now_ms()}})
 	_again = true
 	kept_as.emit(name, kept)
-	var mine: String = _path(name)
-	if FileAccess.get_file_as_string(mine).sha256_text() == sum:
+	if FileAccess.get_file_as_string(_path(name)).sha256_text() == sum:
 		# This copy is kept under that name: the account's of this one comes
 		# over it, now or at the next look.
 		var had: Dictionary = _record_of(name)
@@ -943,6 +980,43 @@ func _record_of(name: String) -> Dictionary:
 func _keep_record(name: String, record: Dictionary) -> void:
 	record["at"] = _now_ms()
 	_write(_file_of(account.user_id, RECORDS, name), JSON.stringify(record))
+	# The account's version as this browser has it: a tab of v0.20.5 beside
+	# this one reads it so too ([method _old_entry]).
+	if int(record.get("v", 0)) > 0 and not record.has("pending") and not record.has("beside"):
+		_old_entry(name, {"v": int(record["v"]), "sum": str(record.get("sum", ""))}, {})
+
+
+## While a tab of v0.20.5 is seen writing the old file of the account signed
+## in (it changed since it was moved here), the model [param name]'s entries
+## in it are kept as v0.20.5 keeps them: [param models] (its {v, sum} from
+## the account, after a save's answer or a fetch) and [param deleted] (a
+## delete waiting to go), each a {v, sum} to set, {} to take away, or null
+## to leave. Without it such a tab took every model this build saved since
+## the move for one changed since its entry, and sent it back when it left
+## the account (clientreview F2: deletes undone). Its worst case now is the
+## copy two tabs of v0.20.5 make, kept beside (DESIGN section 3). When no
+## such tab is seen, the old file is never written.
+func _old_entry(name: String, models: Variant, deleted: Variant) -> void:
+	if account == null or account.user_id.is_empty() or not _old_live(account.user_id):
+		return
+	var path: String = MANIFEST + account.user_id + ".json"
+	var manifest: Dictionary = _manifest_of(FileAccess.get_file_as_string(path))
+	var changed: bool = false
+	for part: String in ["models", "deleted"]:
+		var want: Variant = models if part == "models" else deleted
+		if not want is Dictionary:
+			continue
+		var held: Dictionary = manifest[part]
+		if (want as Dictionary).is_empty():
+			changed = held.erase(name) or changed
+			continue
+		var was: Variant = held.get(name)
+		if not (was is Dictionary and int((was as Dictionary).get("v", -1)) == int((want as Dictionary)["v"])
+				and str((was as Dictionary).get("sum", "")) == str((want as Dictionary)["sum"])):
+			held[name] = want
+			changed = true
+	if changed:
+		_write(path, JSON.stringify(manifest))
 
 
 ## The record or waiting delete at [param path] removed, and the browser
@@ -1020,7 +1094,11 @@ func _saved_here(path: String) -> void:
 	var made: Dictionary = {"sum": sum, "at": _now_ms(),
 		"base": int(pending.get("base", 0)) if not pending.is_empty() else int(had.get("v", 0)),
 		"from": str(pending.get("sum", "")) if not pending.is_empty() else str(had.get("sum", ""))}
-	_keep_record(name, {"v": int(had.get("v", 0)), "sum": str(had.get("sum", "")), "pending": made})
+	var record: Dictionary = {"v": int(had.get("v", 0)), "sum": str(had.get("sum", "")), "pending": made}
+	# Put back here before: still a model the person kept after a delete.
+	if had.has("back"):
+		record["back"] = had["back"]
+	_keep_record(name, record)
 
 
 ## The person deleted the model called [param name] here: each account that
@@ -1033,6 +1111,7 @@ func _deleted_here(name: String) -> void:
 	_migrate_all()
 	for id: String in _accounts():
 		var had: Dictionary = _read(_file_of(id, RECORDS, name))
+		var own: bool = not had.is_empty()
 		if had.is_empty():
 			var models: Dictionary = _old_of(id).get("models", {})
 			had = (models[name] as Dictionary).duplicate() if models.get(name) is Dictionary else {}
@@ -1040,26 +1119,54 @@ func _deleted_here(name: String) -> void:
 			continue
 		had.erase("old")
 		had.erase("beside")
+		had.erase("back")
+		# A save of it never sent: nothing of it can be with the account
+		# (clientreview F3), so the delete waits for nothing of it.
+		var on_way: Variant = had.get("pending")
+		if on_way is Dictionary and not bool((on_way as Dictionary).get("sent", false)):
+			had.erase("pending")
+		if int(had.get("v", 0)) <= 0 and not had.has("pending"):
+			# Never with the account: nothing there to delete.
+			if own:
+				_drop(_file_of(id, RECORDS, name))
+			continue
 		had["at"] = _now_ms()
 		if _write(_file_of(id, WAITING, name), JSON.stringify(had)):
 			_drop(_file_of(id, RECORDS, name))
+		if account != null and id == account.user_id:
+			_old_entry(name, {}, {"v": int(had["v"]), "sum": str(had.get("sum", ""))} if int(had["v"]) > 0 else null)
 
 
 ## The model called [param name] is back (Undo): not to be deleted with an
-## account it has not reached yet, and had from it as before.
+## account it has not reached yet. A change made here after a delete, never
+## the account's version as before (clientreview F1: a second tab sent the
+## delete first, and the model put back was then taken for deleted there and
+## removed from every tab): its record has a save on its way from the
+## version it had, so the account answers "same" where the delete never went,
+## and keeps it anew where it did.
 func _put_back_here(name: String) -> void:
 	if not fits(name):
 		return
 	_migrate_all()
+	var path: String = _path(name)
+	_sums.erase(path)
+	var sum: String = FileAccess.get_file_as_string(path).sha256_text() if FileAccess.file_exists(path) else ""
 	for id: String in _accounts():
 		var waiting: Dictionary = _read(_file_of(id, WAITING, name))
 		if waiting.is_empty():
 			continue
+		var on_way: Variant = waiting.get("pending")
+		var pending: Dictionary = (on_way as Dictionary).duplicate() if on_way is Dictionary \
+			and str((on_way as Dictionary).get("sum", "")) == sum \
+			else {"sum": sum, "base": int(waiting.get("v", 0)), "from": str(waiting.get("sum", ""))}
+		pending["at"] = _now_ms()
 		# Which delete it puts back, for a tab whose copy still has it.
-		waiting["back"] = int(waiting.get("at", 0))
-		waiting["at"] = _now_ms()
-		if _write(_file_of(id, RECORDS, name), JSON.stringify(waiting)):
+		var record: Dictionary = {"v": int(waiting.get("v", 0)), "sum": str(waiting.get("sum", "")),
+			"pending": pending, "back": int(waiting.get("at", 0))}
+		if _write(_file_of(id, RECORDS, name), JSON.stringify(record)):
 			_drop(_file_of(id, WAITING, name))
+		if account != null and id == account.user_id:
+			_old_entry(name, null, {})
 
 
 ## Whether another account signed in here has had [param name] from its own
@@ -1094,7 +1201,7 @@ static func _manifest_of(text: String) -> Dictionary:
 
 ## The old file of the account [param id] as a tab of an older build has
 ## written it since it was moved here (its sum not the one [constant
-## MIGRATED] holds), or before it was: {models, deleted}. {} when it is as
+## MIGRATED] marks), or before it was: {models, deleted}. {} when it is as
 ## it was moved, or there is none. Such a tab runs until it reloads, and
 ## NewerBuild offers that within minutes of a deploy; until then a model
 ## only it has a record of is read from here ([method _record_of]), and a
@@ -1105,13 +1212,66 @@ func _old_of(id: String) -> Dictionary:
 		return {}
 	var text: String = FileAccess.get_file_as_string(path)
 	var sum: String = text.sha256_text()
-	var mark: Dictionary = _read(_folder_of(id) + MIGRATED)
-	if not mark.is_empty() and str(mark.get("sha", "")) == sum:
+	var marks: PackedStringArray = _marks(id)
+	if marks.has(sum):
+		_merge_moved(id, text, sum)
 		return {}
-	if not mark.is_empty() and _old_told != sum:
+	if not marks.is_empty() and _old_told != sum:
 		_old_told = sum
 		print("cloud: a tab of an older build wrote %s since it was moved; its entries are read beside the records" % path)
 	return _manifest_of(text)
+
+
+## Whether a tab of v0.20.5 is seen writing the old file of the account
+## [param id]: it was moved here, and has changed since (no copy of it that
+## any tab moved is it now). From then on this build keeps that file's
+## entries in step too ([method _old_entry]).
+func _old_live(id: String) -> bool:
+	var path: String = MANIFEST + id + ".json"
+	if not FileAccess.file_exists(path):
+		return false
+	var marks: PackedStringArray = _marks(id)
+	return not marks.is_empty() and not marks.has(FileAccess.get_file_as_string(path).sha256_text())
+
+
+## The sums of the copies of the old file of the account [param id] that a
+## tab moved here: one file each, [constant MIGRATED]<sum>.json ("none" for
+## no old file), so two tabs moving from different copies each mark theirs,
+## and neither copy reads as an older build's write after (clientreview L1).
+static func _marks(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var folder: String = _folder_of(id) + MIGRATED
+	if DirAccess.dir_exists_absolute(folder):
+		for file: String in DirAccess.get_files_at(folder):
+			if file.ends_with(".json"):
+				out.append(file.get_basename())
+	return out
+
+
+## Copies moved into records this run: "account:sum" -> true.
+var _merged_now: Dictionary = {}
+
+
+## The copy [param text] of the old file of the account [param id], one a tab
+## moved (its sum [param sum]), merged once a run into the records that the
+## move wrote: an entry newer than the moved record of its model is the one
+## kept. Two tabs moving from different copies each wrote their own; the copy
+## a tab reads now is the one the browser keeps.
+func _merge_moved(id: String, text: String, sum: String) -> void:
+	if _merged_now.has(id + ":" + sum) or migrate_dry:
+		return
+	_merged_now[id + ":" + sum] = true
+	var models: Dictionary = _manifest_of(text)["models"]
+	for name: String in models:
+		var entry: Variant = models[name]
+		if not entry is Dictionary or not fits(name):
+			continue
+		var record_path: String = _file_of(id, RECORDS, name)
+		var record: Dictionary = _read(record_path)
+		if not record.is_empty() and int(record.get("at", -1)) == 0 \
+				and int(record.get("v", 0)) < int((entry as Dictionary).get("v", 0)):
+			_write(record_path, JSON.stringify({"v": int((entry as Dictionary)["v"]),
+				"sum": str((entry as Dictionary).get("sum", "")), "at": 0}))
 
 
 ## Every account's old file moved into records, once ([method _migrate]).
@@ -1129,7 +1289,7 @@ func _migrate_all() -> void:
 ## The old file of the account [param id] moved into one record a model and
 ## one file a waiting delete, once: each written where none is yet, every one
 ## read back and compared with the old entry, and only when all agree is
-## [constant MIGRATED] written, with the old file's sum. Until then the old
+## its mark written in [constant MIGRATED], by the old file's sum. Until then the old
 ## file is read beside the records, and the next run tries again. The old
 ## file is never changed or deleted: a build before this one still reads it.
 ## A dry run ([member migrate_dry]) counts, and writes nothing.
@@ -1137,9 +1297,10 @@ func _migrate(id: String) -> void:
 	_migrated_now[id] = true
 	var folder: String = _folder_of(id)
 	var counts: Dictionary = {"models": 0, "deleted": 0, "mismatched": 0}
-	if FileAccess.file_exists(folder + MIGRATED):
+	var marks: PackedStringArray = _marks(id)
+	if not marks.is_empty():
 		if account != null and id == account.user_id:
-			var mark: Dictionary = _read(folder + MIGRATED)
+			var mark: Dictionary = _read(folder + MIGRATED + marks[0] + ".json")
 			for key: String in counts:
 				counts[key] = int(mark.get(key, 0))
 			migrated = counts
@@ -1173,9 +1334,8 @@ func _migrate(id: String) -> void:
 				and (int(back.get("v", -1)) != int(one[1]) or str(back.get("sum", "")) != str(one[2]))):
 			counts["mismatched"] = int(counts["mismatched"]) + 1
 	if int(counts["mismatched"]) == 0:
-		var mark: Dictionary = counts.duplicate()
-		mark["sha"] = text.sha256_text() if not text.is_empty() else ""
-		_write(folder + MIGRATED, JSON.stringify(mark))
+		_write(folder + MIGRATED + (text.sha256_text() if not text.is_empty() else "none") + ".json",
+			JSON.stringify(counts))
 	if account != null and id == account.user_id:
 		migrated = counts
 
@@ -1211,7 +1371,7 @@ static func migration_dry(id: String) -> Dictionary:
 func page_state() -> Dictionary:
 	return {"state": state, "keeping": keeping, "refused": refused, "last": last,
 		"syncing": _syncing, "room": room, "short": short_words(), "adopted": adopted,
-		"migrated": migrated}
+		"migrated": migrated, "save_ms": save_ms}
 
 
 ## One request as the person: {code, body}, code 0 when nothing came back.

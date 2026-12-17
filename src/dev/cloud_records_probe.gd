@@ -687,6 +687,10 @@ func _case_s6() -> void:
 	var g1: String = _titled(_house, "Late Land")
 	_write_model("Late Land", g1)
 	_saved(_a, "Late Land")
+	# Its request gone out, as _send marks it in the frame it goes.
+	var going: Dictionary = _record_dict("Late Land")
+	(going["pending"] as Dictionary)["sent"] = true
+	_write_file(CloudModels._file_of(ACCOUNT, CloudModels.RECORDS, "Late Land"), JSON.stringify(going))
 	_delete(_a, "Late Land")
 	# Its save reached the account, and the answer comes after the delete.
 	var landed: Dictionary = _server.save("Late Land", 0, g1)
@@ -950,7 +954,7 @@ func _case_mig() -> void:
 			waiting += 1
 	_check("moved: %d of 50 records match, %d of 3 deletes wait, %s" % [matched, waiting, str(tab.migrated)],
 		matched == 50 and waiting == 3 and int(tab.migrated.get("mismatched", -1)) == 0
-		and FileAccess.file_exists(CloudModels._folder_of(ACCOUNT) + CloudModels.MIGRATED))
+		and not CloudModels._marks(ACCOUNT).is_empty())
 	_check("the old file is byte for byte as it was", FileAccess.get_file_as_string(path) == bytes)
 	var again: Tab = _tab()
 	var snapshot: Dictionary = CloudModels.records_of(ACCOUNT)

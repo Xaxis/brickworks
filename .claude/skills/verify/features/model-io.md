@@ -2455,12 +2455,22 @@ Whether what you built is still there tomorrow, and still means the same thing.
   same base (the server's `same vN`), or from the row it was made on. A
   model here is deleted only on the list's `ended` at or past its version,
   file unchanged; `ended: null` deletes nothing, and a list without `ended`
-  (a deployment before the lineage) infers it from absence as before. The
-  old file is moved once per account (`migrated` holds its sum; read back
-  and compared first; never changed), and while a tab of an older build
-  writes it after a deploy its entries are read for models with no record,
-  and its waiting deletes are never fetched back and are sent from here too.
-  `brickworksState.cloud.migrated` `{models, deleted, mismatched}`.
+  (a deployment before the lineage) infers it from absence as before. A
+  put back (Undo of a delete) is a change made here: a pending from the
+  version deleted, never removed on `ended`, so it is sent and kept even
+  when another tab sent the delete first (clientreview F1). A pending is
+  marked `sent` in the frame its POST goes; a delete of a save never sent
+  waits for nothing of it, and a model made again under a deleted name is
+  sent as soon as the list has no row (F3). The old file is moved once per
+  account, read back and compared first, each copy moved marked by its sum
+  in `migrated/<sum>.json` (two tabs moving from different copies mark
+  both, L1). Once a tab of v0.20.5 is seen writing it (its sum none of
+  those), this build keeps that file's entries in step as v0.20.5 writes
+  them (a save's answer or a fetch, a delete, a put back), so the old tab
+  never sends back a model deleted elsewhere (F2); its entries are read for
+  models with no record, and its waiting deletes are never fetched back and
+  are sent from here too. `brickworksState.cloud` `migrated {models,
+  deleted, mismatched}` and `save_ms` (the save's record in its own frame).
   **Check:** `tools/probe.sh cloud_records_probe` (A0a-A9, T2, E0, S1-S7
   (a late record beside a waiting delete, a put back, another account's
   model, a name made again before the lineage, a revert to the deleted
@@ -2470,7 +2480,12 @@ Whether what you built is still there tomorrow, and still means the same thing.
   beside v0.20.5's client from `src/dev/fixtures/cloud_models_v0205.gd.txt`,
   MIG: 0 FAIL and no surprise copy); `CLOUD_RECORDS_CLIENT=old
   tools/probe.sh cloud_records_probe` is the table before (v0.20.5 as both
-  tabs: A0a, A0b, A1b, A4 and E0 fail, three surprise copies). A save made
+  tabs: A0a, A0b, A1b, A4 and E0 fail, three surprise copies). Each tab with
+  a user:// of its own and the page's copy-in batches (the review's cases,
+  W1-W21 and W5old-W20old): `tools/probe.sh cloud_tabs_probe`, 0 FAIL;
+  `CLOUD_TABS_CLIENT=old` is its table before (every tab v0.20.5's). A big
+  model's save on the web export: `bench/results/cloudclient-2026-12-17/
+  save_frame.mjs` (a relay --live-db, Orthanc saved twice). A save made
   from an older version than the account's is kept beside it as "Name 2",
   the model on the baseplate taking that name; nothing is fetched over a
   model changed here and not sent. 500 models and 64 MB as stored per
