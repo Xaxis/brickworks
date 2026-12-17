@@ -825,9 +825,18 @@ async function askForMail({ page, press, shot, panel, phone, browser, r }) {
     check(`7b. ...and its mail is on for that account (link_watch ${JSON.stringify(watch || null).slice(0, 200)})`,
       Boolean(watch) && watch.account === claimed?.claimed_by && !watch.off_at);
     // 7c. A second browser, somebody else's, opens their link: one mail, to the address that asked.
+    // Each from a network of its own (x-real-ip, a documentation address): a context of this browser has the asker's
+    // own user agent, and the relay passes on no address, so without one it is the asker's look at their own page
+    // (api/_link_watch.js askerKey), which is never mailed to them. A deployment writes the header itself.
+    // And a browser of its own, a person's: its user agent is the asker's with a mark of its own. Chromium here says
+    // HeadlessChrome, which the API counts as no person (api/_directory.js looksLikePerson: "headless"), so no view
+    // of a desk run was ever counted and nothing was mailed; a person's Chrome says Chrome.
+    const agent = String(await page.evaluate(() => navigator.userAgent).catch(() => "")).replace("HeadlessChrome/", "Chrome/");
     const opened = async (n) => {
       const other = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-        extraHTTPHeaders: headers, ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+        extraHTTPHeaders: { ...headers, "x-real-ip": `198.51.100.${20 + n}` },
+        ...(agent ? { userAgent: `${agent} Friend/${n}` } : {}),
+        ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
       const look = await other.newPage();
       await look.goto(`${site}/m/${panel.id}`, { waitUntil: "load", timeout: 120000 }).catch(() => {});
       await look.waitForTimeout(6000);
@@ -845,9 +854,16 @@ async function askForMail({ page, press, shot, panel, phone, browser, r }) {
     check(`7c. a second browser opens their link: the mail recorded once (${sent.length}: `
       + `${sent.map((m) => `${m.kind} ${m.state} "${m.subject || ""}"`).join("; ") || "none"})`, sent.length === 1);
     await opened(2);
-    await page.waitForTimeout(5000);
+    // The third open is counted (another network) and waits for the day's summary: still one mail.
+    let after = null;
+    for (let k = 0; k < 10 && !after?.waiting; k++) {
+      after = ((await held("link_watch")) || []).find((row) => row.model === panel.id) || null;
+      if (!after?.waiting) await page.waitForTimeout(2000);
+    }
     const again = await mails();
-    check(`7c. ...a third opens it: still one mail (${again.length}), at most one a link a day`, again.length === 1);
+    step.after = after;
+    check(`7c. ...a third opens it: still one mail (${again.length}), at most one a link a day; it waits for the `
+      + `day's summary (waiting ${after?.waiting})`, again.length === 1 && after?.waiting === true);
   } catch (trouble) {
     check(`7b. the ask went on to its end (${String(trouble?.message || trouble).slice(0, 200)})`, false);
   }
