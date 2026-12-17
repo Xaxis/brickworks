@@ -11623,6 +11623,11 @@ the row's `image`, its page's `.png`; `StudioStart._shared_picture`) and,
 with none to be had or `has_image` false, the quiet brick mark on the card's
 ground (`_mark_into`, meta `mark`), never an empty box; each opened as their own at its link (`Main._start_copy(id, true)`: its
 `share_id` kept, no remix credit, so Publish updates it).
+**New in the gallery** (`StudioStart._find("")`, tiles `start_found_N`, page state
+`studio_start.found`) takes one model a maker, each maker's newest, then fills from the rest
+(`StudioStart.one_a_maker`, `maker_of`: the card's `by.handle`, else its `author`; uxaudit14 #4,
+five of five tiles had been one maker's); a search keeps its found order. Check: studio_start_probe's
+(a) "no maker has two" (four by one maker first in its list) and "with fewer makers it fills".
 `welcomeback_probe -- --signed-in` (windowed; `--signed-in` makes the window
 read the session kept, a file of the probe's own, as a person's does; the
 face kept for it, FakeShared's `mine`; PROBE_SIZE 1440x900, 390x844

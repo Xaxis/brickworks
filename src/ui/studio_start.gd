@@ -749,11 +749,13 @@ func _find(words: String) -> void:
 	_found_ms = Time.get_ticks_msec()
 	found.clear()
 	if int(got.get("code", 0)) == 200 and body is Dictionary and (body as Dictionary).get("models") is Array:
+		var listed: Array = []
 		for one: Variant in (body as Dictionary)["models"]:
-			if found.size() >= FOUND_MOST:
-				break
 			if one is Dictionary and SharedModels.is_id(str((one as Dictionary).get("id", ""))):
-				found.append(one)
+				listed.append(one)
+		# New in the gallery: one a maker, then filled. A search is in the
+		# order it was found.
+		found = one_a_maker(listed, FOUND_MOST) if words.is_empty() else listed.slice(0, FOUND_MOST)
 	found_for = words
 	_fill_found(int(got.get("code", 0)) == 200)
 
@@ -1241,6 +1243,42 @@ func _found_skeletons() -> void:
 ## Only whole rows of [param grid]'s tiles shown, or the one row there is: a
 ## tile left alone under a full row went (uxaudit8 #9: the gallery's sixth
 ## under five, its name cut by the card's foot).
+## [param models] (the gallery's newest first) cut to [param most]: each
+## maker's newest while another maker still has one to show, then filled
+## from the rest in their order. uxaudit14 #4: newest first, New in the
+## gallery was five of five by one maker, and a stranger asking "is anybody
+## here?" was answered "one person", the other 14 makers never reached. A
+## model with no maker said counts as its own.
+static func one_a_maker(models: Array, most: int) -> Array:
+	var picked: Array = []
+	var rest: Array = []
+	var makers: Dictionary = {}
+	for one: Variant in models:
+		if not (one is Dictionary):
+			continue
+		var maker: String = maker_of(one)
+		if picked.size() < most and (maker.is_empty() or not makers.has(maker)):
+			picked.append(one)
+			if not maker.is_empty():
+				makers[maker] = true
+		else:
+			rest.append(one)
+	for one: Variant in rest:
+		if picked.size() >= most:
+			break
+		picked.append(one)
+	return picked
+
+
+## Who made a gallery card [param one]: their handle where the card names
+## their profile (by), else the name it credits (author); "" for none.
+static func maker_of(one: Dictionary) -> String:
+	var by: Variant = one.get("by")
+	if by is Dictionary and not str((by as Dictionary).get("handle", "")).is_empty():
+		return "@" + str((by as Dictionary)["handle"]).to_lower()
+	return str(one.get("author", "")).strip_edges().to_lower() if one.get("author") is String else ""
+
+
 static func _whole_rows(grid: GridContainer) -> void:
 	var tiles: Array[Node] = grid.get_children()
 	var columns: int = maxi(1, grid.columns)

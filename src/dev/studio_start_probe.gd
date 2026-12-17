@@ -228,10 +228,18 @@ func _fake() -> FakeShared:
 				"line": "{who} remixed it as “Tall Tower”", "who": "Bo", "by": {"handle": "bo", "name": "Bo"}, "said": "", "at": _iso_ago(90000),
 				"new": false, "link": "/m/Pr0beRemx1", "comment": 0, "pinned": false}]}
 	var models: Array = []
-	var names: Array[String] = ["Gallery Tower", "Moon Base", "Steam Train", "Fire Station", "Mini Mech", "Bonsai"]
+	# Newest first, as the gallery lists them: Builder 1's four newest ahead
+	# of everybody else's (uxaudit14 #4: five of five by one maker), named
+	# by their profile (by) as a card with one is, the rest by author alone.
+	var names: Array[String] = ["Gallery Tower", "Barn", "Chalet", "Lock", "Moon Base", "Steam Train",
+		"Fire Station", "Mini Mech", "Bonsai"]
 	for n: int in names.size():
-		models.append({"id": GALLERY % n, "name": names[n], "author": "Builder %d" % (n + 1),
-			"parts": 40 + n * 37, "licence": "CC-BY-4.0"})
+		var maker: int = 1 if n < 4 else n - 2
+		var card: Dictionary = {"id": GALLERY % n, "name": names[n], "author": "Builder %d" % maker,
+			"parts": 40 + n * 37, "licence": "CC-BY-4.0"}
+		if maker == 1:
+			card["by"] = {"handle": "builder-one", "name": "Builder 1"}
+		models.append(card)
 	fake.gallery_answer = {"models": models, "more": false}
 	fake.comment_answer = _comments([_a_pin(COMMENT, PIN_COLOUR)])
 	return fake
@@ -271,6 +279,20 @@ func _the_list(start: Control, signed_ms: int) -> void:
 	_check(int(state["came"]) == 3 and int(state["pins"]) == 1 and int(state["found"]) == 6,
 		"(a) what came back, 3 (1 on a part), and the gallery's 6 (%d, %d, %d)" % [
 			state["came"], state["pins"], state["found"]])
+	# New in the gallery, one a maker (uxaudit14 #4): six makers for six
+	# tiles, Builder 1's four newest first in the list, so no maker twice.
+	var makers: Array[String] = []
+	for one: Variant in start.get("found"):
+		makers.append(StudioStart.maker_of(one as Dictionary) if one is Dictionary else "")
+	var twice: Array = makers.filter(func(m: String) -> bool: return makers.count(m) > 1)
+	_check(makers.size() == 6 and twice.is_empty(),
+		"(a) New in the gallery: with more makers than tiles, no maker has two (%s)" % [makers])
+	# And with fewer makers than tiles it fills, each maker's newest first.
+	var few: Array = [{"id": "a1", "author": "A"}, {"id": "a2", "author": "A"}, {"id": "b1", "by": {"handle": "B"}},
+		{"id": "a3", "author": "a"}, {"id": "b2", "author": "x", "by": {"handle": "b"}}]
+	var kept: Array = StudioStart.one_a_maker(few, 4).map(func(one: Dictionary) -> String: return str(one["id"]))
+	_check(kept == ["a1", "b1", "a2", "a3"] and StudioStart.one_a_maker(few, 9).size() == 5,
+		"(a) ...with fewer makers than tiles it fills, each maker's newest first (%s)" % [kept])
 	var filled: int = int(state["filled_ms"])
 	_check(int(state["real"]) >= 3 and filled >= 0 and filled - signed_ms <= 1000,
 		"(a) %d real things, three of them within %d ms of the sign-in" % [state["real"], filled - signed_ms])
