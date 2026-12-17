@@ -265,7 +265,11 @@ that offers each system its own build. The cycle and its cadence are
   `--installed` uses the system's bwrap on a package installed in /, for a
   runner that can make the namespaces, and fails if GNOME's factory is
   missing rather than check nothing; the release workflow's Ubuntu run does
-  that. The .deb's smoke runs it (`thumbnails_linux`).
+  that. The .deb's smoke runs it (`thumbnails_linux`). Given an AppImage,
+  it runs its `--install-desktop` in a clean home, asks once in GNOME's
+  sandbox (said, not judged: the AppImage is not in it) and makes every other
+  check with no sandbox (`SNAP_NAME` set, which turns GNOME's factory's off),
+  as Xfce's tumbler and MATE's Caja run a thumbnailer.
 - `graphics mode` (`src/render/graphics_mode.gd`,
   `tools/release/package/launcher.c`): the desktop draws in its full mode
   (Forward+) or its simpler one (Compatibility, on OpenGL, as the web does).
@@ -801,8 +805,20 @@ that offers each system its own build. The cycle and its cadence are
   (Add to apps menu, `ControlsDialog._apps_menu_row`) adds it any time. At
   each start an entry naming an AppImage gone or another AppImage, or the
   .tar.xz's program rather than its launcher, is pointed at this copy
-  (`DesktopEntry.follow`; never a .deb's run). `apps_menu_probe` (headless)
-  proves all three with `DesktopEntry.share_for_probe`.
+  (`DesktopEntry.follow`; never a .deb's run). Each package's share carries
+  `thumbnailers/dev.brickworks.app.thumbnailer` (release.py `desktop_files`),
+  and Add to apps menu writes it into ~/.local/share/thumbnailers with
+  `TryExec` the copy and `Exec="<copy>" --thumbnail %i %o %s`
+  (`DesktopEntry.thumbnailer_for`); the launcher's `THUMBNAIL_SH` draws it
+  headless from a data folder made and removed for the run. Never where a
+  system data folder has the .deb's (`system_thumbnailer`: the person's is
+  read first and would stand in front of it); `follow` re-points it with a
+  moved AppImage and adds it to an entry made before 0.20.5
+  (`follow_thumbnailer`); `--remove-desktop` takes it away (desktopwalk2 L4).
+  GNOME's factory runs thumbnailers in a bwrap holding /usr and nothing of a
+  home (libgnome-desktop add_bwrap), so in GNOME's Files it draws nothing;
+  tumbler, Caja and PCManFM run it as it is. `apps_menu_probe` (headless)
+  proves all of it with `DesktopEntry.share_for_probe`.
   `release.py smoke` of an AppImage or .tar.xz runs `menu_linux`: the entry,
   valid, Exec the program, its icon and types, xdg-mime naming it for the
   links and .ldr, a model opened by `gio launch` of the entry under Xvfb, from
