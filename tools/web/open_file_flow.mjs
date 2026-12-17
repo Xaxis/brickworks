@@ -128,7 +128,7 @@ try {
         }
         const opened = said.find((line) => /^opened \/handed\//.test(line)) || "";
         const titles = state?.s?.tabs?.titles || [];
-        const active = titles[state?.s?.tabs?.active] || "";
+        const active = titles[state?.s?.tabs?.shown] || "";
         const seconds = Math.round((Date.now() - dropped) / 1000);
         if (active === one.tab && state.s.bricks > 0) pass(`opened in the studio in ${seconds} s: the tab "${active}" with ${state.s.bricks} parts, ${state.s.awaited} still to come`);
         else fail(`after ${seconds} s the studio shows tabs ${JSON.stringify(titles)} (active ${JSON.stringify(active)}), ${state?.s?.bricks} parts`);
@@ -154,27 +154,34 @@ try {
         if (stored === 0) pass("the store keeps nothing once the studio has it");
         else fail(`the store still keeps ${stored}`);
 
-        // A reload: the tab back, the file not opened again.
-        const before = titles.filter((t) => t === one.tab).length;
-        said.length = 0;
-        await page.reload({ waitUntil: "load" });
-        let back = null;
-        const again = Date.now() + STUDIO_MS;
-        for (;;) {
-          back = await page.evaluate(() => window.brickworksState || null).catch(() => null);
-          if (back && (back.tabs?.titles || []).includes(one.tab) && back.bricks > 0 && back.awaited === 0) break;
-          if (Date.now() > again) break;
-          await page.waitForTimeout(1000);
-        }
-        const backTitles = back?.tabs?.titles || [];
-        if (backTitles.filter((t) => t === one.tab).length === before && !said.some((line) => /^opened \/handed\//.test(line))) {
-          pass(`reloaded: the tab "${one.tab}" is back, the file not opened again (${JSON.stringify(backTitles)})`);
-        } else {
-          fail(`reloaded: tabs ${JSON.stringify(backTitles)}`);
+        // A reload, once the studio has kept the work as it keeps any
+        // (ModelStore.AUTOSAVE_DELAY_MS, then the browser's store): the tab
+        // back, the file not opened again.
+        // Only for a file that opened: nothing to bring back otherwise.
+        if (active === one.tab) {
+          await page.waitForTimeout(8000);
+          const before = titles.filter((t) => t === one.tab).length;
+          said.push("-- reloaded --");
+          const mark = said.length;
+          await page.reload({ waitUntil: "load" });
+          let back = null;
+          const again = Date.now() + STUDIO_MS;
+          for (;;) {
+            back = await page.evaluate(() => window.brickworksState || null).catch(() => null);
+            if (back && (back.tabs?.titles || []).includes(one.tab) && back.bricks > 0 && back.awaited === 0) break;
+            if (Date.now() > again) break;
+            await page.waitForTimeout(1000);
+          }
+          const backTitles = back?.tabs?.titles || [];
+          if (backTitles.filter((t) => t === one.tab).length === before && !said.slice(mark).some((line) => /^opened \/handed\//.test(line))) {
+            pass(`reloaded: the tab "${one.tab}" is back, the file not opened again (${JSON.stringify(backTitles)})`);
+          } else {
+            fail(`reloaded: tabs ${JSON.stringify(backTitles)}`);
+          }
         }
         results.push({ page: one.page, width, file: name, seconds, tab: active, parts: state?.s?.bricks, said: opened, picture: shot });
 
-        if (args.pictures && !phone) {
+        if (args.pictures && !phone && active === one.tab) {
           for (const [w, h] of [[1200, 750], [640, 400]]) {
             const to = path.join(root, "web/img", `${one.picture}-${w}.webp`);
             execFileSync("python3", ["-c", PICTURE, shot, to, String(w), String(h)]);

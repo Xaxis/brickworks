@@ -1858,27 +1858,22 @@ const bootTips = (function () {
 // and written into the engine's files with its own pack before it starts
 // (startEngine), at /handed/<id>/<its name>, where TabSession.handed_file
 // finds it and the studio opens it in a tab of its own (Main._open_given).
-// Taken out of the store and the address once read: a reload brings back
-// the tab it opened in, as the tab's own work, never the file a second time.
+// Taken out of the store once read, and out of the address as the engine
+// starts (startEngine): a reload brings back the tab it opened in, as the
+// tab's own work, never the file a second time. Not out of the address
+// sooner: the engine's arguments are read from it once the engine's script
+// is in (brickworksEngine.ready, below), which on a quick store came after
+// the read, and the start went without its --handed (filepages' first runs).
 // window.brickworksHanded says how it went, for a check.
 (function () {
 	let id = "";
 	try { id = new URLSearchParams(location.search).get("handed") || ""; } catch (e) {}
 	if (!/^[A-Za-z0-9]{8,40}$/.test(id)) return;
 	const handed = window.brickworksHanded = { id: id, name: "", size: 0, bytes: null, came: 0, written: 0, failed: "" };
-	const forget = function () {
-		try {
-			const query = new URLSearchParams(location.search);
-			query.delete("handed");
-			const rest = query.toString();
-			history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
-		} catch (e) {}
-	};
 	window.brickworksHandedComing = new Promise(function (resolve) {
 		const done = function (failed) {
 			if (failed) handed.failed = failed;
 			handed.came = performance.now();
-			forget();
 			resolve();
 		};
 		let opening;
@@ -3380,6 +3375,15 @@ brickworksEngine.ready.then(function (chosen) {
 					handed.failed = String(trouble);
 				}
 				handed.bytes = null;
+			}
+			// Its arguments read, the address no longer needs it.
+			if (handed) {
+				try {
+					const query = new URLSearchParams(location.search);
+					query.delete("handed");
+					const rest = query.toString();
+					history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+				} catch (e) {}
 			}
 			// The visitor's language written in with the engine's pack, so the
 			// app's first read of its words finds them (WebPacks.words).
