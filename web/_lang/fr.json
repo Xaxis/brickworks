@@ -1518,7 +1518,9 @@
   "Get a model’s BrickLink wanted list and LEGO® Pick a Brick list in the Brickworks studio in your browser, with nothing to install and no account to try it.": "Obtenez la liste de souhaits BrickLink et la liste LEGO® Pick a Brick d’un modèle dans le studio Brickworks, dans votre navigateur, sans rien installer et sans compte pour l’essayer.",
   "Drop the model file on brickworks.diy/parts-list, or choose it: it opens with its parts list over it.": "Déposez le fichier du modèle sur brickworks.diy/fr/parts-list, ou choisissez-le : il s’ouvre avec sa liste des pièces par-dessus.",
   "In Buy or export, choose BrickLink, Pick a Brick, Rebrickable, Brick Owl or a spreadsheet.": "Dans « Acheter ou exporter », choisissez BrickLink, Pick a Brick, Rebrickable, Brick Owl ou un tableur.",
-  "Upload the list on the shop’s own page: on BrickLink under Wanted, Upload.": "Téléversez la liste sur la page de la boutique elle-même : sur BrickLink, sous Wanted, Upload."
+  "Upload the list on the shop’s own page: on BrickLink under Wanted, Upload.": "Téléversez la liste sur la page de la boutique elle-même : sur BrickLink, sous Wanted, Upload.",
+  "And the other way: <a href=\"/3d-to-bricks\">turn a 3D model into bricks</a>, or <a href=\"/mosaic-maker\">a picture into a mosaic</a>, in your browser.": "Et dans l’autre sens : <a href=\"/3d-to-bricks\">transformez un modèle 3D en briques</a>, ou <a href=\"/mosaic-maker\">une image en mosaïque</a>, dans votre navigateur.",
+  "Try yours: <a href=\"/instructions-maker\">make instructions from your model</a>, or <a href=\"/parts-list\">get its parts list to buy</a>, in your browser.": "Essayez avec le vôtre : <a href=\"/instructions-maker\">faites les instructions de votre modèle</a>, ou <a href=\"/parts-list\">obtenez sa liste des pièces à acheter</a>, dans votre navigateur."
  },
  "scripts": {
   "Tell me about challenges and new builds, once a week": "Me parler des défis et des nouvelles créations, une fois par semaine",
