@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<!--
+  A CAD for LEGO bricks on Linux, at /linux (filepages, 2026-12-16): the page
+  for what a person on Linux searches ("bricklink studio linux", "lego cad
+  linux", "lego digital designer linux", "studio on linux";
+  bench/results/filepages-2026-12-16/QUERIES.md). What ranked: lists of
+  alternatives, Studio installed under Wine or Lutris (with freezes), a
+  Chromebook guide doing the same, LeoCAD. Never "LEGO CAD" on the page
+  (tools/trademarks.py): a CAD for LEGO® bricks.
+
+  The first screen answers it: Studio has no Linux version and LDD never had
+  one; Brickworks runs in any browser on Linux, and as a desktop app for
+  Linux where web/releases.json offers one (data-desktop, tools/offered.py,
+  tests/test_desktop_claims.py: the page says "coming soon" until a release
+  offers it). The download itself is only /download's, which this links to
+  (tools/web/coming_soon_check.mjs: no other page offers an installer).
+  Then the drop zone, as the file pages have (web/open-file.js), since a
+  person moving to Linux brings Studio and LDD files. What the desktop app
+  does on Linux is web/download.html's: the AppImage, the .deb and the
+  tar.xz, its offer to add itself to the apps menu, models opened from the
+  file manager.
+
+  The picture is of a real file opening: the house's barn owl
+  (models/barn_owl.ldr, as tools/site/open_files/barn_owl.ldr) dropped on this
+  page in the studio of a local export in Chromium on Linux, light theme,
+  taken by tools/web/open_file_flow.mjs --pictures --files=... --zoom=2
+  (filepages).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script defer src="/ov/s.js" data-api="https://overlook.technology/e" data-site="ws_3frcuzvdsh" data-exclude="/m/**,/u/**,/c/**,/oauth/**,/admin"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A CAD for LEGO® bricks on Linux, no Wine needed · Brickworks</title>
+<meta name="description" content="BrickLink Studio has no Linux version and LEGO® Digital Designer never had one. Brickworks runs on Linux with no Wine: in any browser, free, and it opens your Studio, LDD and LDraw files.">
+<link rel="canonical" href="https://brickworks.diy/linux">
+<link rel="alternate" hreflang="en" href="https://brickworks.diy/linux">
+<link rel="alternate" hreflang="de" href="https://brickworks.diy/de/linux">
+<link rel="alternate" hreflang="fr" href="https://brickworks.diy/fr/linux">
+<link rel="alternate" hreflang="es" href="https://brickworks.diy/es/linux">
+<link rel="alternate" hreflang="x-default" href="https://brickworks.diy/linux">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brickworks">
+<meta property="og:title" content="A CAD for LEGO® bricks on Linux, no Wine needed">
+<meta property="og:description" content="Brickworks runs on Linux with no Wine, free, and opens your Studio, LDD and LDraw files.">
+<meta property="og:url" content="https://brickworks.diy/linux">
+<meta property="og:image" content="https://brickworks.diy/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://brickworks.diy/share.png">
+<meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<script src="/theme.js"></script>
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/favicon-180.png">
+<meta name="apple-mobile-web-app-title" content="Brickworks">
+<link rel="stylesheet" href="/site.css">
+<script src="/follow.js" type="module"></script>
+<script src="/open-file.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+	<div class="wrap bar">
+		<a class="mark" href="/"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<form class="site-search" role="search" action="/search" method="get" data-site-search>
+			<a class="site-search-open" href="/search" aria-label="Search" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<label class="search">
+				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
+				<span class="visually-hidden">Search Brickworks</span>
+				<input type="search" name="q" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search"
+					placeholder="Search models, builders and sets" aria-keyshortcuts="/" role="combobox"
+					aria-expanded="false" aria-controls="site-search-list" aria-autocomplete="list">
+				<kbd class="hint" aria-hidden="true">/</kbd>
+			</label>
+			<button type="button" class="site-search-close link">Cancel</button>
+			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="What the search finds" hidden></div>
+		</form>
+		<nav class="nav" aria-label="Main">
+			<a href="/gallery">Gallery</a>
+			<a href="/talk">Talk</a>
+			<a href="/challenge">Challenges</a>
+			<a href="/docs">Docs</a>
+			<a class="cta" href="/app">Open the studio</a>
+			<a class="cta ghost" href="/profile?sign-in" data-account>Sign in</a>
+		</nav>
+		<details class="menu">
+			<summary class="icon-btn" aria-label="Menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
+			<div class="menu-list">
+				<nav aria-label="Menu">
+					<a href="/gallery">Gallery</a>
+					<a href="/talk">Talk</a>
+					<a href="/challenge">Challenges</a>
+					<a href="/docs">Docs</a>
+					<a href="/plans">Plans</a>
+					<a href="/download">Desktop app</a>
+					<a href="/profile?sign-in" data-account>Sign in</a>
+				</nav>
+				<div class="theme-choice"><span aria-hidden="true">Theme</span>
+					<div class="segmented" role="group" aria-label="Theme">
+						<button type="button" data-theme-choice="system" aria-pressed="true">System</button>
+						<button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+						<button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+					</div>
+				</div>
+			</div>
+		</details>
+	</div>
+</header>
+
+<main id="main">
+	<section class="file-hero halo" aria-labelledby="open-h">
+		<div class="wrap">
+			<div>
+				<p class="eyebrow">Linux</p>
+				<h1 id="open-h">Build LEGO® models on Linux, no Wine needed</h1>
+				<p class="lede">BrickLink Studio has no Linux version, and LEGO® Digital Designer never had one. Brickworks runs in any browser on Linux, free, and opens your Studio, LDD and LDraw files. <span data-desktop="linux" hidden>Its desktop app is out for Linux too, with every part on disk so it builds offline.</span><span data-desktop="none">A desktop app for Linux is coming soon.</span></p>
+				<div class="state empty open-drop" id="open" data-open-file>
+					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></span>
+					<p><b>Drop a model file here to open it</b></p>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Choose a file</button><a class="cta ghost" href="/app">Open the studio</a></div>
+					<input type="file" accept=".io,.lxf,.lxfml,.ldr,.mpd,.dat" hidden data-open-input>
+					<p class="note">A Studio <code>.io</code>, an LDD <code>.lxf</code>, or an LDraw <code>.ldr</code> or <code>.mpd</code>. It opens in this browser: the file is not uploaded to open it.</p>
+					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
+				</div>
+			</div>
+			<figure class="shot">
+				<img src="/img/open-linux-1200.webp"
+					srcset="/img/open-linux-640.webp 640w, /img/open-linux-1200.webp 1200w"
+					sizes="(min-width: 1180px) 620px, (min-width: 900px) 54vw, calc(100vw - 32px)"
+					width="1200" height="750" fetchpriority="high" decoding="async"
+					alt="The Brickworks studio in Chromium on Linux, with a barn owl of 1,032 parts on a stump, an LDraw file, barn_owl.ldr, just dropped on this page and open in its own tab.">
+			</figure>
+		</div>
+	</section>
+
+	<div class="wrap page-body">
+		<div class="file-lists">
+			<section class="card" aria-labelledby="comes-h">
+				<h2 id="comes-h">Two ways to run it</h2>
+				<ul>
+					<li><b>In your browser.</b> Firefox or Chrome on any Linux, with WebGL 2: open <a href="/app">brickworks.diy/app</a>. Nothing to install, and your models follow your account.</li>
+					<li><b>As a desktop app.</b> <span data-desktop="linux" hidden>An AppImage, a <code>.deb</code> or a <code>.tar.xz</code>, from the site’s <a href="/download">Desktop app</a> page. It offers to add itself to your apps menu, opens the model files you double-click, and builds offline.</span><span data-desktop="none">One for Linux is coming soon: its page, <a href="/download">Desktop app</a>, says when.</span></li>
+				</ul>
+			</section>
+			<section class="card" aria-labelledby="not-h">
+				<h2 id="not-h">What it is not, said plainly</h2>
+				<ul>
+					<li>It is not Studio. It opens Studio’s files, but its tools are its own: <a href="/compare">see it beside Studio</a>, with where Studio still leads.</li>
+					<li><span data-desktop="linux" hidden>The desktop app is built for 64-bit Intel and AMD computers. On another, the studio in your browser is the same builder.</span><span data-desktop="none">Until the desktop app comes, the studio needs a network to fetch its parts.</span></li>
+				</ul>
+			</section>
+		</div>
+
+		<section class="file-part" aria-labelledby="how-h">
+			<h2 id="how-h">Your files from Windows or a Mac</h2>
+			<ol class="steps">
+				<li><h3>Studio’s <code>.io</code></h3><p>Locked files too, with their steps, prints and Part Designer parts. <a href="/open-io">Open a Studio file</a></p></li>
+				<li><h3>LDD’s <code>.lxf</code></h3><p>Each part as its LDraw twin, where LDD put it. <a href="/open-lxf">Open an LDD file</a></p></li>
+				<li><h3>LDraw’s <code>.ldr</code> and <code>.mpd</code></h3><p>From LDCad, LeoCAD, MLCad or Bricksmith, sub-models and steps kept. <a href="/open-ldraw">Open an LDraw file</a></p></li>
+			</ol>
+		</section>
+	</div>
+</main>
+
+<footer class="site-foot">
+	<div class="wrap">
+		<div class="foot-top">
+			<div class="foot-brand">
+				<a class="mark" href="/"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+				<p>A CAD for LEGO® models.</p>
+			</div>
+			<nav class="foot-links" aria-label="More">
+				<div>
+					<p class="foot-h" id="foot-product">Product</p>
+					<ul aria-labelledby="foot-product">
+						<li><a href="/app">Open the studio</a></li>
+						<li><a href="/download">Desktop app</a></li>
+						<li><a href="/plans">Plans</a></li>
+						<li><a href="/changelog">Changelog</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-community">Community</p>
+					<ul aria-labelledby="foot-community">
+						<li><a href="/gallery">Gallery</a></li>
+						<li><a href="/talk">Talk</a></li>
+						<li><a href="/library">Sets</a></li>
+						<li><a href="/challenge">Challenges</a></li>
+						<li><a href="/gallery-lists">Lists</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-help">Help</p>
+					<ul aria-labelledby="foot-help">
+						<li><a href="/docs">Docs</a></li>
+						<li><a href="/faq">FAQ</a></li>
+						<li><a href="/compare">Compare</a></li>
+						<li><a href="/guidelines">Guidelines</a></li>
+						<li><a href="/feedback" data-feedback>Send feedback</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-legal">Legal</p>
+					<ul aria-labelledby="foot-legal">
+						<li><a href="/privacy">Privacy</a></li>
+						<li><a href="/terms">Terms</a></li>
+						<li><a href="/takedown">Takedown</a></li>
+						<li><a href="/terms#notices">Notices</a></li>
+					</ul>
+				</div>
+			</nav>
+		</div>
+		<div class="foot-bar">
+			<p class="foot-copy" translate="no">©&nbsp;<span class="foot-years">2026</span> Brickworks</p>
+			<div class="foot-prefs">
+				<div class="segmented" role="group" aria-label="Theme">
+					<button type="button" data-theme-choice="system" aria-pressed="true">System</button>
+					<button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+					<button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+				</div>
+				<label class="foot-lang"><span class="visually-hidden">Language</span><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#globe"></use></svg>
+					<select data-lang-choice translate="no">
+						<option value="en" lang="en">English</option>
+						<option value="de" lang="de">Deutsch</option>
+						<option value="fr" lang="fr">Français</option>
+						<option value="es" lang="es">Español</option>
+					</select>
+				</label>
+			</div>
+		</div>
+		<div class="legal">
+			<p>LEGO® is a trademark of the LEGO Group of companies which does not sponsor, authorize or endorse this site. LEGO® Art, Technic, the Minifigure and the Brick and Knob configurations are also trademarks of the LEGO Group. Parts from the LDraw™ library (CC BY).</p>
+		</div>
+	</div>
+</footer>
+<script type="application/ld+json">
+{
+	"@context": "https://schema.org",
+	"@graph": [
+		{
+			"@type": "SoftwareApplication",
+			"@id": "https://brickworks.diy/#app",
+			"name": "Brickworks",
+			"description": "A CAD for LEGO® models that runs on Linux with no Wine, in any browser, free, and opens BrickLink Studio .io, LEGO® Digital Designer .lxf and LDraw files.",
+			"url": "https://brickworks.diy/",
+			"applicationCategory": "DesignApplication",
+			"operatingSystem": "Linux, Web browser",
+			"installUrl": "https://brickworks.diy/app",
+			"screenshot": "https://brickworks.diy/img/open-linux-1200.webp",
+			"isAccessibleForFree": true,
+			"offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+		}
+	]
+}
+</script>
+</body>
+</html>

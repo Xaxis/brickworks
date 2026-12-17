@@ -213,10 +213,17 @@ ui:put a model into this one
 
 A model from Studio, LDCad or LeoCAD keeps its author's own build steps: see [Instructions](/docs/instructions#authors-steps). What Brickworks writes is in [Exports](/docs/exports).
 
+From the site too, with nothing open yet: drop the file on [Open a Studio file](/open-io), [Open an LDD file](/open-lxf) or [Open an LDraw file](/open-ldraw), and the studio opens it in a tab of its own, with no account. On Linux, [Brickworks on Linux](/linux) says what runs there.
+
 Saved back, an LDraw file keeps what it carried. Opened and saved unchanged, it is written byte for byte as it was. Changed (a part added, moved, swapped, recoloured, grouped, laid or pasted, or its steps planned), each sub-model stays in its own `0 FILE` section, in the place its file gave it, unless its parts are built a few at a time across the model's own steps: then they are written in those steps, so every LDraw program builds them in the same steps as Brickworks. A sub-model the file itself placed so (`0 !BRICKWORKS BUILT`) stays in its section as the file had it. Its comments and the lines Brickworks does not read stay beside the parts they were next to, a picture laid on parts (`TEXMAP`) stays round those parts, every picture the file carries (`0 !DATA`) stays in it, and LPub's multi-step blocks stay round their steps. A line that says what the next part is (a `TEXMAP NEXT`, `BFC INVERTNEXT` or LDCad group line) goes when that part is taken off.
 
 <!-- covers
 lib:ldr read and write
 ui:open a studio model
 ui:open an ldd model
+ui:open your own file from a page of the site
+ui:open a Studio file page
+ui:open an LDD file page
+ui:open an LDraw file page
+ui:Brickworks on Linux page
 -->

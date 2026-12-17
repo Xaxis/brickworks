@@ -136,5 +136,57 @@
   "subject": "a Technic boom moved by hand",
   "alt": "The Technic Container Truck in the builder, side on: its red lifting arm swung on its hinges by hand, the linear actuator that drives it stretched to follow and outlined in light blue, above two big wheels on a green baseplate.",
   "caption": "Grab it and it moves like the real one."
+ },
+ {
+  "slug": "open-io",
+  "files": {
+   "640": "open-io-640.webp",
+   "1200": "open-io-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures --zoom=2 (filepages, 2026-12-16): the house's corner shop (models/corner_shop.ldr) saved as tools/site/open_files/corner_shop.io by StudioIo.pack, dropped on /open-io in a person's Chromium at 1440 x 900, light theme, on a local export, the studio as it opened it, cut to 16:10",
+  "subject": "the house's corner shop, opened from a Studio .io on /open-io",
+  "alt": "A modular corner shop of 797 parts, saved as a BrickLink Studio file, corner_shop.io, just dropped on this page and open in the Brickworks studio in its own tab: its striped awning, a figure and a street lamp on the pavement.",
+  "caption": "Open a Studio .io file in your browser"
+ },
+ {
+  "slug": "open-lxf",
+  "files": {
+   "640": "open-lxf-640.webp",
+   "1200": "open-lxf-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures --zoom=2 (filepages, 2026-12-16): the house's fire station (models/station.ldr) as tools/site/open_files/station.lxf, made by tools/site/ldraw_to_lxf.py from Brickworks' own LDD table run backwards (all 535 parts read back as they went in), dropped on /open-lxf in a person's Chromium at 1440 x 900, light theme, on a local export, cut to 16:10",
+  "subject": "the house's fire station, opened from an LDD .lxf on /open-lxf",
+  "alt": "A fire station of 535 parts, saved as an LDD file, station.lxf, just dropped on this page and open in the Brickworks studio in its own tab, every part where the file put it, its two red doors at the front.",
+  "caption": "Open an LDD .lxf file, no LDD needed"
+ },
+ {
+  "slug": "open-ldraw",
+  "files": {
+   "640": "open-ldraw-640.webp",
+   "1200": "open-ldraw-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures --zoom=2 (filepages, 2026-12-16): the house's castle (models/castle.ldr) as tools/site/open_files/castle.mpd, dropped on /open-ldraw in a person's Chromium at 1440 x 900, light theme, on a local export, the studio as it opened it, cut to 16:10",
+  "subject": "the house's castle, opened from an LDraw .mpd on /open-ldraw",
+  "alt": "A castle of 2,497 parts in ten sub-models, an LDraw file, castle.mpd, just dropped on this page and open in the Brickworks studio in its own tab: its walls, towers and moat on a green baseplate.",
+  "caption": "Open an LDraw .ldr or .mpd file in your browser"
+ },
+ {
+  "slug": "open-linux",
+  "files": {
+   "640": "open-linux-640.webp",
+   "1200": "open-linux-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures --zoom=2 (filepages, 2026-12-16): the house's barn owl (models/barn_owl.ldr) as tools/site/open_files/barn_owl.ldr, dropped on /linux in a person's Chromium on Linux at 1440 x 900, light theme, on a local export, the studio as it opened it, cut to 16:10",
+  "subject": "the house's barn owl, opened on /linux",
+  "alt": "The Brickworks studio in Chromium on Linux, with a barn owl of 1,032 parts on a stump, an LDraw file, barn_owl.ldr, just dropped on this page and open in its own tab.",
+  "caption": "Build LEGO® models on Linux, no Wine needed"
  }
 ]
