@@ -298,9 +298,9 @@ console.log(JSON.stringify({{ en: filled(readFileSync("web/index.html", "utf8"),
     said = json.loads(done.stdout.strip().splitlines()[-1])
     rows = {k: re.search(r"<!--week-->(.*?)<!--/week-->", v, re.S).group(1) for k, v in said.items()}
     assert '<a class="now-pic" href="/challenge?id=42" tabindex="-1" aria-hidden="true" data-template>' in rows["en"]
-    assert '<img src="/m/Nb6JdLoXYx.webp"' in rows["en"] and '<span class="pill new">Template</span>' in rows["en"]
+    assert '<img src="/m/Nb6JdLoXYx.png"' in rows["en"] and '<span class="pill new">Template</span>' in rows["en"]
     assert "now-pic none" not in rows["en"]
     de = json.loads((ROOT / "web/de/words.json").read_text(encoding="utf-8"))["Template"]
-    assert '<img src="/m/Nb6JdLoXYx.webp"' in rows["de"] and f'<span class="pill new">{de}</span>' in rows["de"]
+    assert '<img src="/m/Nb6JdLoXYx.png"' in rows["de"] and f'<span class="pill new">{de}</span>' in rows["de"]
     assert 'href="/de/challenge?id=42"' in rows["de"]
     assert "now-pic none" in rows["bare"] and "<img" not in rows["bare"]

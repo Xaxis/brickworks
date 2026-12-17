@@ -343,7 +343,10 @@ export function weekRowHtml(week) {
   // No entry yet: the template's own picture, marked so, to its page, never a
   // placeholder (uxaudit14 #6: an empty-looking week read as a dead one).
   const pic = shot ? { href: `${at}/m/${shot.id}`, src: shot.picture, mark: shot.example ? say("Example") : "" }
-    : template ? { href: page, src: `/m/${template}.webp`, mark: say("Template"), template: true } : null;
+    // Its .png, the picture every published model has (api/share.js op=image); the small
+    // .webp only models published since the app made one have (op=thumb), and this
+    // week's template had none: a broken picture on every home page (rel-m491's site).
+    : template ? { href: page, src: `/m/${template}.png`, mark: say("Template"), template: true } : null;
   return `<article class="now-card week" id="home-week" data-week="${week.id}" aria-labelledby="home-week-h">`
     + `${pic ? `<a class="now-pic" href="${escapeHtml(pic.href)}" tabindex="-1" aria-hidden="true"${pic.template ? " data-template" : ""}>`
       + `<img src="${escapeHtml(pic.src)}" alt="" width="320" height="240" loading="lazy" decoding="async">`
