@@ -498,6 +498,21 @@ export const realBuild = (model) => String(model?.by?.handle || "") !== HOUSE_HA
 /// (docs/showcase/BAR.md: front page, the week's pick, the feed's lead).
 export const leads = (model) => model?.gate !== "listed";
 
+/// [models] in their order, each maker's first ahead of any maker's second (uxaudit14 #4): one model a maker
+/// first, then the rest as they came, so a stranger's first screen shows the builders, not one builder's
+/// five newest. A model with no maker named counts as a maker of its own.
+export function oneEachFirst(models) {
+  const firsts = [];
+  const rest = [];
+  const seen = new Set();
+  for (const m of Array.isArray(models) ? models : []) {
+    const maker = String(m?.by?.handle || "") || `model:${m?.id}`;
+    (seen.has(maker) ? rest : firsts).push(m);
+    seen.add(maker);
+  }
+  return [...firsts, ...rest];
+}
+
 /// How many of builders' own lead For you before the week's pick: a row of
 /// four at its widest, so the pick is on the first page however many.
 const LEAD = 4;
@@ -549,9 +564,11 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   // days ago under them). The week's pick after LEAD of them, still on the
   // first page however many there are, then the rest of theirs; then Top
   // and New in turn, the house's seeds among them.
+  // And one a maker before any maker's second (oneEachFirst; uxaudit14 #4: 3 of 3 on the first screen, and 5
+  // of 5 in the studio's New in the gallery, were one builder's newest).
   const builds = [];
   if (tab === "foryou") {
-    const real = newest.filter(realBuild).map((m) => build(m, pick && m.id === pick.id ? { pick: true, note: pickNote } : {}));
+    const real = oneEachFirst(newest.filter(realBuild)).map((m) => build(m, pick && m.id === pick.id ? { pick: true, note: pickNote } : {}));
     builds.push(...real.slice(0, LEAD));
     if (pick) builds.push(build(pick, { pick: true, note: pickNote }));
     builds.push(...real.slice(LEAD));
