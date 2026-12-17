@@ -463,9 +463,8 @@ async function recipient(side) {
         now: Math.round(performance.now()) };
     }).catch(() => ({}));
     r.steps.waiting_answer = answered;
-    console.log(`  --    the link's answer at ${answered.answer ?? "-"} ms, the page loaded at ${answered.load ?? "-"} ms `
-      + `(named by its answer alone, the wait would say no name until ${answered.answer != null && answered.load != null
-        ? `${answered.answer - answered.load} ms after the load; read within 3000` : "it came"})`);
+    console.log(`  --    the link's answer at ${answered.answer ?? "-"} ms, the page loaded at ${answered.load ?? "-"} ms, `
+      + `the name ${waiting?.words ? "there when read" : "not there when read"}`);
     if (!waiting) {
       const t = Date.now();
       const named = await until(page, () => window.brickworksCopying?.name ? window.brickworksCopying.words : null, 60);
