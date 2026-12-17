@@ -1941,6 +1941,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "es": {
 "Share {name}": "Compartir {name}",
 "Shared by its link: only people you send it to can open it.": "Compartida por su enlace: solo pueden abrirla las personas a las que se lo envíes.",
 "Shared by link": "Compartido por enlace",
+"Shared by link, not in the gallery": "Compartido solo por enlace, fuera de la galería",
 "Shared by {name}": "Compartido por {name}",
 "Shared with you by its link: it is not on their profile or in the gallery.": "Compartida contigo por su enlace: no está en su perfil ni en la galería.",
 "Shark costume": "Disfraz de tiburón",

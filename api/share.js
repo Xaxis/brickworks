@@ -367,7 +367,7 @@ import { indexOf as searchIndex } from "./_search.js";
 import { challengeLine, enteredIn, withWins } from "./_challenges.js";
 // What a model is based on (docs/SOCIAL.md section 7, item 5).
 import { bases, basesOf, basesPut, setBased, setFind } from "./_bases.js";
-import { altRowsOf, altSaid, keepAlts } from "./_alts.js";
+import { altRowsOf, altSaid, altWorthSaying, keepAlts } from "./_alts.js";
 // The one model card, the browser's too (web/card.js): a model's remixes,
 // more by its designer and similar models.
 import { MADE_WITH, THUMB_WIDTHS, altHtml, basedHtml, cardHtml, counted, keepHtml, langAt, madeOf, madePublic, marksOf, number, photoAttrs, photoSrc, quietMarks,
@@ -1118,8 +1118,9 @@ function structured(origin, id, model, { own = "", at = "", clip = null } = {}) 
     ...(handle && sharer ? [[sharer, `${origin}${at}/u/${handle}`]] : []), [model.name, page]];
   // A block each, the model's first: what reads the page's first block as
   // the model (site_check, the release's checks) reads it as before.
-  const data = [work, { "@context": "https://schema.org", "@type": "BreadcrumbList",
-    itemListElement: crumbs.map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) }];
+  // A model shared by link only is in no gallery: no way to it is said.
+  const data = [work, ...(model.listed === true ? [{ "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(([name, item], n) => ({ "@type": "ListItem", position: n + 1, name, item })) }] : [])];
   if (clip) {
     data.push({ "@context": "https://schema.org", "@type": "VideoObject", name: model.name, description: work.description,
       thumbnailUrl: work.image || `${origin}/share.png`, uploadDate: clip.made || model.listed_at || undefined,
@@ -1316,6 +1317,9 @@ export function altLine(page, kept, at = "") {
       ? { ...one, share: { have: sets[0].have, pieces: said.pieces } } : one));
     return page;
   }
+  // Counted, but too small a build, or too little of its set, to be called
+  // one of it (api/_alts.js altWorthSaying).
+  if (!altWorthSaying(said, (set) => catalogSet(set)?.parts)) return page;
   page.alt = { ...said, sets };
   return page;
 }
@@ -1730,6 +1734,10 @@ ${header}
   <nav class="crumbs" aria-label="${asText(say("Where it is"))}">${set ? `<a href="${at}/gallery">${asText(say("Gallery"))}</a>`
     + ` <span aria-hidden="true">›</span> <a href="${at}/library">${asText(say("Sets"))}</a>${set.theme
     ? ` <span aria-hidden="true">›</span> <a href="${at}/library?theme=${encodeURIComponent(set.theme)}">${escapeHtml(themeSaid(set.theme))}</a>` : ""}`
+    : model.listed !== true
+    // Shared by link only (a link made with no account always is): never in
+    // the gallery, so no crumb says it is (uxaudit14 #5).
+    ? `<span data-unlisted>${asText(say("Shared by link, not in the gallery"))}</span>`
     : `<a href="${at}/gallery">${asText(say("Gallery"))}</a>${model.kind
     ? ` <span aria-hidden="true">›</span> <a href="${at}/gallery?kind=${encodeURIComponent(model.kind)}">${escapeHtml(kind)}</a>` : ""}`}</nav>
   ${old ? `<p class="old-version" role="note"><b>${asText(say("An older version."))}</b> ${sayHtml("This is version {n} of {newest}, "

@@ -4336,7 +4336,10 @@ plan with Claude as the client.
   four sets took three lines and pushed a phone's action bar off the first
   screen, rel-m325): "An alternate build of 31009 Small
   Cottage: every part from the set", "of 42115 and 42054", "97% from
-  31009", each set a link to `/library/set/N`; by finger each such link,
+  31009", each set a link to `/library/set/N`; said only from 30 pieces
+  and a quarter of the set's (the group's) pieces (`altWorthSaying`,
+  `LEAST_PIECES`, `LEAST_OF_SET`; siteB: an 8-brick house was "an alternate
+  build of 8-2", and all 99 such lines on 12-16 were that small); by finger each such link,
   and each in `ul.based-on`, has a 44-point box in its line's height,
   phonewalk2: "92% from 5140 Bricks, Red" was 23 points tall, too short a
   line for the touch audit to read it as words in a sentence); its designer's `?op=bases`
@@ -11485,7 +11488,10 @@ away).
   browser, at once: never listed, credited to nobody, owned by the one account
   kept for these links (`UNLISTED_OWNER_EMAIL`, default
   unlisted-links@brickworks.diy, made by the admin API at the first such share),
-  its page `noindex` (meta and `X-Robots-Tag`; every unlisted page now). The
+  its page `noindex` (meta and `X-Robots-Tag`; every unlisted page now). An
+  unlisted page's crumbs name no gallery: "Shared by link, not in the gallery"
+  (`.crumbs span[data-unlisted]`), and no BreadcrumbList (siteB, uxaudit14 #5;
+  `tests/test_seo.py` `..._names_no_gallery_on_its_page`, recipient_flow's 3.). The
   browser keeps a claim key (localStorage `brickworks.claim`); the server keeps
   its SHA-256 on the link, and a keyed hash of it and of the address for a day
   to count: 5 an hour and 20 a day a browser, 20 and 60 an address, refused 429
