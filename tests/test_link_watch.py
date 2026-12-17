@@ -102,3 +102,61 @@ def test_its_words():
                                     "and someone made their own version of it.")
     assert words["onlyVersions"] == "Since our last email, 2 people made their own versions of “Shed”."
     assert words["kinds"] == ["opened", "remixed", "summary"]
+
+
+# 7. A mail that does not go (polishC): growthA's 1440 run recorded its one mail "failed", logged only
+# "fetch failed", and nothing tried it again. tests/fixtures/link_watch/failed.mjs, with Resend's answers as it
+# gives them (node's own "fetch failed" with its cause, a 429, a 422) and @resend.dev addresses only.
+
+_FAILED: dict = {}
+
+
+def failed() -> dict:
+    if not _FAILED:
+        done = subprocess.run(["node", "tests/fixtures/link_watch/failed.mjs"], cwd=ROOT, capture_output=True,
+                              text=True, timeout=120)
+        assert done.returncode == 0, done.stderr[-2000:]
+        _FAILED.update(json.loads(done.stdout.strip().splitlines()[-1]))
+    return _FAILED
+
+
+def test_a_failed_mail_says_why():
+    out = failed()
+    assert out["a"]["first"]["why"] == "unreached: fetch failed (EAI_AGAIN getaddrinfo EAI_AGAIN api.resend.com)"
+    assert out["b"]["first"]["why"] == ("Resend 429 rate_limit_exceeded: Too many requests. You can only make 2 "
+                                         "requests per second.")
+    assert out["a"]["mails"][0] == {"kind": "opened", "state": "failed", "why": out["a"]["first"]["why"]}
+    assert out["why"]["timeout"] == "unanswered: no answer from Resend in 10 s"
+    assert out["why"]["bare"] == "Resend 500"
+
+
+def test_the_next_open_sends_it_and_nothing_goes_twice():
+    a = failed()["a"]
+    # The failed send gave back its day and its counts: nothing was told.
+    assert a["first"]["next"] == "again"
+    assert a["watchAfter"] == {"mailed_at": None, "waiting": True, "views_mailed": 3}
+    # The next open sends both opens, as the first mail (no "more", no "since our last email").
+    assert a["second"] == {"state": "sent", "kind": "summary", "subject": "“Tower”: 2 opens"}
+    # Sent: the day is taken, the next open waits, the knock within the day sends nothing.
+    assert a["third"]["state"] == "waiting" and a["knock"]["links"] == []
+    assert [m["state"] for m in a["mails"]] == ["failed", "sent"] and a["tried"] == 2
+
+
+def test_the_knock_sends_it_when_nobody_opens_again():
+    b = failed()["b"]
+    assert b["first"]["state"] == "failed" and b["first"]["next"] == "again"
+    assert b["knock"]["links"] == [{"id": "Knocked001", "state": "sent"}]
+    assert b["knockAgain"]["links"] == []
+    assert b["subjects"] == ["Someone opened “Bridge”"]
+
+
+def test_three_tries_then_the_days_summary():
+    c = failed()["c"]
+    assert [t["state"] for t in c["tries"]] == ["failed", "failed", "failed", "waiting"]
+    assert [t.get("next") for t in c["tries"][:3]] == ["again", "again", "summary"]
+    assert c["attemptsDay1"] == 3 and c["knockSameDay"]["links"] == []
+    # The news kept for the summary: the opens still untold.
+    assert c["watchAfter"] == {"waiting": True, "views_mailed": 0}
+    assert {"id": "Refused001", "state": "sent"} in c["knockNextDay"]["links"]
+    assert c["subjects"] == ["“Mill”: 4 opens"]
+    assert [m["state"] for m in c["mails"]] == ["failed", "failed", "failed", "sent"]

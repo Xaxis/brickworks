@@ -665,7 +665,8 @@ func setup() -> void:
 	_list.focus_mode = Control.FOCUS_NONE
 	_list.toggled.connect(func(_on: bool) -> void:
 		_follow_prompt()
-		_follow_unnamed())
+		_follow_unnamed()
+		_follow_quiet())
 	# Ticked by the person, it ticks Show who made it too, with the profile's
 	# name, as Enter and Share progress do: a model in the gallery with
 	# nobody's name on it is on nobody's profile and in no follower's feed.
@@ -1390,7 +1391,7 @@ func _offer_hero() -> void:
 	if _hero_button == null:
 		return
 	_hero_button.visible = _hero_used == null and draw_hero.is_valid() and _shot_card.visible \
-		and not (_compact and not _more) and not (account != null and guest() and not _more)
+		and not (_compact and not _more) and not (account != null and store != null and _listed_nowhere() and not _more)
 
 
 ## [param hero] as the link's picture, at the top in place of the window's:
@@ -2392,18 +2393,31 @@ func _signed_out(out: bool) -> void:
 	_follow_watch()
 
 
-## A link listed nowhere, signed out (uxaudit14 #7): the intro gives way to
-## the made link's one line ([constant GUEST_LINK]), and Use a Hero picture
-## and what publishing agrees to are under More options with the rest of the
-## form. They were said to a stranger for a link listed nowhere, in the room
+## A link listed nowhere (uxaudit14 #7): once a link is made the intro gives
+## way to the status line, which says it once, signed out
+## ([constant GUEST_LINK]) or in ("Shared at this link, 8 parts."); and Use a
+## Hero picture and what publishing agrees to are under More options with the
+## rest of the form. They were said for a link listed nowhere, in the room
 ## under the link that the ask for the account needs ([method _make_watch]).
+## Signed out that is always; signed in, once the link is made with List it
+## in the gallery unticked, both back up front when it is ticked: the gallery
+## is where strangers meet the model, by its picture, under the guidelines.
+## Signed in, the intro had stayed over "Shared at this link" (polishC).
 func _follow_quiet() -> void:
 	if _intro == null or _guidelines == null or store == null or account == null:
 		return
-	var guest_now: bool = guest()
-	_intro.visible = not (guest_now and not store.share_id.is_empty())
-	_guidelines.visible = not guest_now or _more
+	_intro.visible = store.share_id.is_empty()
+	_guidelines.visible = not _listed_nowhere() or _more
 	_offer_hero()
+
+
+## Whether what Share makes or holds now is a link listed nowhere: signed
+## out always (Share it makes one); signed in, a link made with List it in
+## the gallery unticked.
+func _listed_nowhere() -> bool:
+	if guest():
+		return true
+	return account.signed_in() and not store.share_id.is_empty() and _list != null and not _list.button_pressed
 
 
 ## Whether Share it makes an unlisted link with no account now: nobody signed

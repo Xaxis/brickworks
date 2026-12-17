@@ -605,6 +605,7 @@
       "tests": [
         "tests/test_link_watch.py",
         "tests/fixtures/link_watch/check.mjs",
+        "tests/fixtures/link_watch/failed.mjs",
         "tests/fixtures/together/guest_check.mjs",
         "tests/test_achievements.py",
         "tests/test_adminclaude.py",
@@ -12232,7 +12233,7 @@
       "id": "ui:the loading page",
       "kind": "ui",
       "entry": "src/boot/shell.html",
-      "reach": "<deployment>/app while the app loads (#boot): our mark, the cube with its corner cut, built in CSS 3D bricks as the engine's files come (#wall, bootWall: 40 bricks, each flying in, #laid of #total), turning slowly, the name under it; a tip under that every 5 s (#tip, bootTips, window.brickworksTips): a computer's keys or a touch screen's gestures, en/de/fr/es, waiting under the pointer, the next visit at the next (localStorage brickworks.tip); dark or light by the system or the site's kept brickworks.theme; reduced motion: the mark finished and still. heavy node tools/web/bootlook_flow.mjs --dir=<build> --out=DIR [--base=<build>]. With ?copy=<id> (a page's Make your own version) the tip's card names the copy coming under the model's picture (/m/<id>.webp, else .png): Making your own version of \u201c<name>\u201d\u2026 from the share answer the page asks for, Opening \u201c<name>\u201d\u2026 where this browser made the link or a version of it (localStorage brickworks.shared, brickworks.copied), en/de/fr/es; window.brickworksCopying; recipient_flow step 4 reads it 3 s after the press",
+      "reach": "<deployment>/app while the app loads (#boot): our mark, the cube with its corner cut, built in CSS 3D bricks as the engine's files come (#wall, bootWall: 40 bricks, each flying in, #laid of #total), turning slowly, the name under it; a tip under that every 5 s (#tip, bootTips, window.brickworksTips): a computer's keys or a touch screen's gestures, en/de/fr/es, waiting under the pointer, the next visit at the next (localStorage brickworks.tip); dark or light by the system or the site's kept brickworks.theme; reduced motion: the mark finished and still. heavy node tools/web/bootlook_flow.mjs --dir=<build> --out=DIR [--base=<build>]. With ?copy=<id> (a page's Make your own version) the tip's card names the copy coming under the model's picture (/m/<id>.webp, else .png): Making your own version of \u201c<name>\u201d\u2026 with the name the link's page showed (its Make your own version carries it in sessionStorage brickworks.copying, polishC), else from the share answer the page asks for, Opening \u201c<name>\u201d\u2026 where this browser made the link or a version of it (localStorage brickworks.shared, brickworks.copied), en/de/fr/es; window.brickworksCopying; recipient_flow step 4 reads it 3 s after the press",
       "area": "web",
       "tests": [
         "tests/test_shell_bench_keys.py",

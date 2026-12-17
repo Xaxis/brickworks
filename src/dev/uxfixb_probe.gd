@@ -142,6 +142,15 @@ func _booklet(tag: String) -> void:
 	_check("the panel shut, the page goes and the model is back", not page.is_visible_in_tree())
 
 
+## The guidelines' line one line of words just over [param primary], where
+## Publish publishes.
+func _guidelines_over(agree: RichTextLabel, primary: Control) -> void:
+	_check("the guidelines one line of words over %s (%s, %s; content %d tall)" % [primary.name,
+		_say(agree.get_global_rect()), _say(primary.get_global_rect()), agree.get_content_height()],
+		agree.is_visible_in_tree() and agree.get_line_count() == 1
+		and agree.get_global_rect().end.y <= primary.get_global_rect().position.y + 1.0)
+
+
 func _share(tag: String) -> void:
 	print("\n  Share")
 	var panel: Control = _main.get("_share_panel")
@@ -171,10 +180,14 @@ func _share(tag: String) -> void:
 	var publish: Control = panel.get("_publish")
 	var sign_in: Control = panel.get("_share_guest")
 	var primary: Control = publish if publish.is_visible_in_tree() else sign_in
-	_check("the guidelines one line of words over %s (%s, %s; content %d tall)" % [primary.name,
-		_say(agree.get_global_rect()), _say(primary.get_global_rect()), agree.get_content_height()],
-		agree.is_visible_in_tree() and agree.get_line_count() == 1
-		and agree.get_global_rect().end.y <= primary.get_global_rect().position.y + 1.0)
+	# Signed out, Share it makes a link listed nowhere, and the guidelines'
+	# line is under More options (uxaudit14 #7, growthA); signed in, before a
+	# link, it is one line over Publish (below).
+	if signed_in:
+		_guidelines_over(agree, primary)
+	else:
+		_check("signed out, the guidelines' line under More options for a link listed nowhere",
+			not agree.is_visible_in_tree())
 	var held: BwPanel = BwPanel.of(panel)
 	var face: Control = held.dialog.get("_panel")
 	_check("the foot is whole in the window (%s in %s)" % [_say(primary.get_global_rect()),
@@ -198,6 +211,7 @@ func _share(tag: String) -> void:
 		_check("signed in: Publish the one primary, Sign in gone (%s)" % ", ".join(now),
 			now.has("share_publish") and not now.has("share_sign_in") and publish_now.is_visible_in_tree()
 			and publish_now.theme_type_variation == &"PrimaryButton")
+		_guidelines_over(agree, publish_now)
 		await _shot("share_signed_in_%s" % tag)
 	panel.call("show_more", true)
 	await _frames(20)

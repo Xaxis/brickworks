@@ -452,7 +452,26 @@ async function recipient(side) {
     }, 3);
     r.steps.waiting = waiting;
     await shot(page, "opening");
-    check(`4. the wait names their copy ("${waiting?.words || "a tip"}"; picture ${waiting?.picture || "none yet"})`,
+    // Not named in those 3 s: whether it came late, and when, or never, so a red says which (polishC: it came
+    // late, the name waiting on the link's answer; the link's page now carries it).
+    let late = "";
+    // When the link's answer came (the name's only source before), against the page's load and the read.
+    const answered = await page.evaluate(() => {
+      const asked = performance.getEntriesByType("resource").find((e) => /\/api\/share\?id=/.test(e.name));
+      const nav = performance.getEntriesByType("navigation")[0];
+      return { answer: asked ? Math.round(asked.responseEnd) : null, load: nav ? Math.round(nav.loadEventEnd) : null,
+        now: Math.round(performance.now()) };
+    }).catch(() => ({}));
+    r.steps.waiting_answer = answered;
+    console.log(`  --    the link's answer at ${answered.answer ?? "-"} ms, the page loaded at ${answered.load ?? "-"} ms, `
+      + `the name ${waiting?.words ? "there when read" : "not there when read"}`);
+    if (!waiting) {
+      const t = Date.now();
+      const named = await until(page, () => window.brickworksCopying?.name ? window.brickworksCopying.words : null, 60);
+      late = named ? `; "${named}" ${seconds(Date.now() - t)} s later` : `; never named (${JSON.stringify(
+        await page.evaluate(() => window.brickworksCopying || null).catch(() => null))})`;
+    }
+    check(`4. the wait names their copy ("${waiting?.words || "a tip"}"; picture ${waiting?.picture || "none yet"}${late})`,
       Boolean(waiting) && waiting.words.includes(original));
   }
   const asked = await page.locator("dialog.sign-in[open]").count().catch(() => 0);
