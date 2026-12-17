@@ -2468,8 +2468,11 @@ func _layout_for_page(to_window: Transform2D, per_css: float) -> Dictionary:
 		return {"x": snappedf(on_page.x, 0.1), "y": snappedf(on_page.y, 0.1)}
 	var targets: Array = []
 	for one: Dictionary in _parts_to_click():
+		# And its colour: a check that paints one picks a part the colour in
+		# hand would change (recipient_flow painted red on a red roof).
+		var brick: BrickWorld.Brick = _world.get_brick(int(one["brick"]))
 		targets.append((point.call(one["at"]) as Dictionary).merged({"brick": one["brick"],
-			"part": _world.get_brick(int(one["brick"])).part_id}))
+			"part": brick.part_id, "colour": brick.color_code}))
 	return {"view": css.call(cover["view"]), "samples": cover["samples"],
 		"covered": covered, "panels": panels, "reach": reach, "columns": _columns,
 		# The second view's picture, while View, Split shows it.
