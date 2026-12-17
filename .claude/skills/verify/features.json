@@ -9448,6 +9448,14 @@
       "tests": []
     },
     {
+      "id": "ui:Brickworks on Linux page",
+      "kind": "ui",
+      "entry": "web/linux.html",
+      "reach": "https://brickworks.diy/linux   (a CAD for LEGO bricks on Linux with no Wine: the browser's studio, the desktop app as web/releases.json offers it (data-desktop), the drop zone, the three file pages; linked from /download and /compare)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:compare two sets or models",
       "kind": "ui",
       "entry": "src/ui/compare_view.gd",
