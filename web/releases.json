@@ -1,10 +1,53 @@
 {
  "$comment": "Written by tools/release.py publish; read by download.js. Every url is pinned to its release, so what the page says is exactly what it links to. The page offers only the systems in offered: the latest release's own.",
- "latest": "0.20.4",
+ "latest": "0.20.5",
  "offered": [
   "linux"
  ],
  "releases": [
+  {
+   "version": "0.20.5",
+   "tag": "v0.20.5",
+   "date": "2026-12-17",
+   "page": "https://github.com/Xaxis/brickworks-releases/releases/tag/v0.20.5",
+   "notes": "https://github.com/Xaxis/brickworks-releases/releases/tag/v0.20.5",
+   "summary": "With the viewer open, a model you double-click now opens in the studio, and the viewer makes way for it. Added to your apps menu, the AppImage gives the file managers of Xfce, MATE and LXQt a picture of every model; GNOME's Files shows them for the .deb. And the window's title reads right on every X11 desktop.",
+   "in_feed": false,
+   "files": [
+    {
+     "os": "linux",
+     "arch": "x86_64",
+     "kind": "deb",
+     "name": "Brickworks-0.20.5-linux-amd64.deb",
+     "size": 472883476,
+     "sha256": "c133ca877c6b7a448da7d46eda0a0749cc3ce2bfde50127e2270d4a214fa1116",
+     "url": "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.5/Brickworks-0.20.5-linux-amd64.deb",
+     "unpacked": 1571425280,
+     "glibc": "2.28"
+    },
+    {
+     "os": "linux",
+     "arch": "x86_64",
+     "kind": "AppImage",
+     "name": "Brickworks-0.20.5-linux-x86_64.AppImage",
+     "size": 623618552,
+     "sha256": "fdd285edd054ccb493c4b598f764039196b9f06e8920bfa7e3d8523fee2dc997",
+     "url": "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.5/Brickworks-0.20.5-linux-x86_64.AppImage",
+     "unpacked": null
+    },
+    {
+     "os": "linux",
+     "arch": "x86_64",
+     "kind": "tar.xz",
+     "name": "Brickworks-0.20.5-linux-x86_64.tar.xz",
+     "size": 472947192,
+     "sha256": "1b9e3a181606e9b0c830b3d3b7d8a85f1a0d5d750a1bcd4c0238f513a627325a",
+     "url": "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.5/Brickworks-0.20.5-linux-x86_64.tar.xz",
+     "unpacked": 1571425012,
+     "glibc": "2.28"
+    }
+   ]
+  },
   {
    "version": "0.20.4",
    "tag": "v0.20.4",
