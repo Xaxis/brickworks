@@ -2461,10 +2461,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   writes it after a deploy its entries are read for models with no record,
   and its waiting deletes are never fetched back and are sent from here too.
   `brickworksState.cloud.migrated` `{models, deleted, mismatched}`.
-  **Check:** `tools/probe.sh cloud_records_probe` (A0a-A9, T2, E0, S1-S5
+  **Check:** `tools/probe.sh cloud_records_probe` (A0a-A9, T2, E0, S1-S6
   (a late record beside a waiting delete, a put back, another account's
   model, a name made again before the lineage, a revert to the deleted
-  bytes), O1 (Orthanc's record in its save's frame), M1-M8
+  bytes, a model deleted while its first save is on its way), O1
+  (Orthanc's record in its save's frame), M1-M8
   beside v0.20.5's client from `src/dev/fixtures/cloud_models_v0205.gd.txt`,
   MIG: 0 FAIL and no surprise copy); `CLOUD_RECORDS_CLIENT=old
   tools/probe.sh cloud_records_probe` is the table before (v0.20.5 as both

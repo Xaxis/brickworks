@@ -226,7 +226,7 @@ func _run() -> void:
 		print("THE TABLE BEFORE: both tabs v0.20.5's client (the records' own cases left out)")
 	var only: String = OS.get_environment("CLOUD_RECORDS_CASES")
 	for case: String in ["mig", "a0a", "a0b", "a0c", "a1", "a1b", "a2", "a3", "a4", "a5", "a6", "a7", "a8",
-			"a9", "t2", "e0", "s1", "s2", "s3", "s4", "s5", "o1", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]:
+			"a9", "t2", "e0", "s1", "s2", "s3", "s4", "s5", "s6", "o1", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]:
 		if _before and (case in ["mig", "a8", "o1"] or case.begins_with("m") or case.begins_with("s")):
 			continue
 		if only.is_empty() or case in only.split(","):
@@ -656,6 +656,39 @@ func _case_s5() -> void:
 	await _look(_a)
 	_check("...the save made elsewhere after the delete is kept (v%d), and comes back here" % _version("Reverted"),
 		_version("Reverted") == 3 and _file("Reverted") == r1)
+
+
+func _case_s6() -> void:
+	print("\nS6. a new model deleted here while its first save is on its way")
+	var f1: String = _titled(_house, "In Flight")
+	_write_model("In Flight", f1)
+	_saved(_a, "In Flight")
+	var before: Dictionary = _server.list()
+	_server.lose_next = "In Flight"
+	await _look(_a)
+	_delete(_a, "In Flight")
+	# A list read before the save landed, then the true one.
+	_server.stale = before
+	await _look(_a)
+	var waits: bool = FileAccess.file_exists(CloudModels._file_of(ACCOUNT, CloudModels.WAITING, "In Flight"))
+	await _look(_a)
+	await _look(_b)
+	_check("...its delete waits out the list from before (%s) and takes the save that landed: here %s, with the account %s"
+		% [waits, _exists("In Flight"), _server.rows.has("In Flight")],
+		waits and not _exists("In Flight") and not _server.rows.has("In Flight"))
+	var g1: String = _titled(_house, "Late Land")
+	_write_model("Late Land", g1)
+	_saved(_a, "Late Land")
+	_delete(_a, "Late Land")
+	# Its save reached the account, and the answer comes after the delete.
+	var landed: Dictionary = _server.save("Late Land", 0, g1)
+	_a._landed("Late Land", g1.sha256_text(), int(landed["version"]))
+	var waiting: Dictionary = CloudModels._read(CloudModels._file_of(ACCOUNT, CloudModels.WAITING, "Late Land"))
+	_check("...an answer after the delete brings no record back, and tells the delete its version (v%d)"
+		% int(waiting.get("v", 0)), _record_text("Late Land").is_empty() and int(waiting.get("v", 0)) == 1)
+	await _look(_a)
+	_check("...and the delete takes it: with the account %s" % _server.rows.has("Late Land"),
+		not _server.rows.has("Late Land") and not _exists("Late Land"))
 
 
 func _case_o1() -> void:

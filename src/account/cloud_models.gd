@@ -382,7 +382,11 @@ func _sync_once() -> void:
 			_drop(_file_of(account.user_id, WAITING, name))
 			continue
 		if not there.has(name):
-			_drop(_file_of(account.user_id, WAITING, name))
+			# Nothing to delete, unless a save of it is still on its way: a
+			# list read before that lands would let it be fetched back after.
+			var on_way: Variant = waiting.get("pending")
+			if not (on_way is Dictionary and _now_ms() - int((on_way as Dictionary).get("at", 0)) < 3600000):
+				_drop(_file_of(account.user_id, WAITING, name))
 			continue
 		var theirs: Dictionary = there[name]
 		var version: int = _deleted_version(waiting, theirs)
@@ -789,6 +793,18 @@ func _send(name: String, text: String, base: int) -> String:
 ## goes on its way (it then goes from this version when it was made on these
 ## bytes, else as it was), or a newer version is known here already.
 func _landed(name: String, sum: String, version: int) -> void:
+	# Deleted here while it was on its way: the delete waiting to go now
+	# knows the version to delete, and no record comes back for it.
+	var waiting_path: String = _file_of(account.user_id, WAITING, name)
+	if FileAccess.file_exists(waiting_path):
+		var waiting: Dictionary = _read(waiting_path)
+		var on_way: Variant = waiting.get("pending")
+		if on_way is Dictionary and str((on_way as Dictionary).get("sum", "")) == sum:
+			waiting["v"] = version
+			waiting["sum"] = sum
+			waiting.erase("pending")
+			_write(waiting_path, JSON.stringify(waiting))
+		return
 	var had: Dictionary = _record_of(name)
 	var pending: Dictionary = had.get("pending", {}) if had.get("pending") is Dictionary else {}
 	if not pending.is_empty() and str(pending.get("sum", "")) != sum:
