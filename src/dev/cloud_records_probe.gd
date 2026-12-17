@@ -12,9 +12,10 @@
 ##
 ## The bar in every case: nothing lost (each save's bytes with the account,
 ## or here under a name), no surprise copy (a copy only where each side holds
-## a change the other lacks), no undone delete. Before this build (pre261
-## f9d00b0bb, the old file shared by every tab) A0a, A0b, A3, A4 and A7 fail:
-## copies, a delete fetched back, and a delete taken by its newer model.
+## a change the other lacks), no undone delete. With v0.20.5's client as both
+## tabs (CLOUD_RECORDS_CLIENT=old, the old file shared by every tab) A0a, A0b,
+## A1b, A4 and E0 fail, with three surprise copies and a delete fetched back;
+## its A3, A6 and A7 pass there too, the server's lineage keeping it safe.
 ##
 ##   A0a another tab writes the old shared file whole from an older copy, then
 ##       the next save here
