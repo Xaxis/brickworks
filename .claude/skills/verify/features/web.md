@@ -7509,6 +7509,23 @@ plan with Claude as the client.
   (`tools/web/open_file_flow.mjs` on a local export served with `--site`,
   each page's real test file dropped at 1440 and 390, a person's browser;
   `--pictures` retakes the pages' pictures, `web/img/open-*.webp`).
+- `open file browser flow` (`tools/web/open_file_flow.mjs`): the recipe.
+  `heavy tools/export.sh web`, `python3 tools/site.py SITE`, then
+  `python3 tools/web/serve.py build/web PORT --parts assets/generated/parts
+  --delay 0 --site SITE --compressed` and `heavy node
+  tools/web/open_file_flow.mjs --url=http://127.0.0.1:PORT --out=DIR
+  --sizes=1440,390 [--pages=open-io,...] [--pictures]`. Signed out, a new
+  visitor each time, navigator.webdriver false. Per page and width: the
+  answer and the drop zone on the first screen, nothing wider than it; the
+  file dropped (at 1440, a drop event carrying it; at 390, Choose a file's
+  chooser); the studio's tab named after the file with its parts and none on
+  their way (`window.brickworksState`), its console line "opened
+  /handed/<id>/<file>: N parts", `window.brickworksHanded` written before the
+  start, the address and the store emptied; a reload never opening it twice.
+  Then a picture dropped on /open-io refused in words. Passes as "open_file:
+  every page opened its file in the studio (8 drops)" (filepages 12-16:
+  bay_2025.io 6 parts, 49311_test.lxf 16, telescope.mpd 48, car.ldr 61).
+  Local only (tools/release/preview_checks.sh says why).
 - `open a Studio file page` (`web/open-io.html`): "open io file", "io file
   viewer", "open bricklink studio file online" (bench/results/
   filepages-2026-12-16/QUERIES.md). The answer and the drop zone on the first
