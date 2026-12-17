@@ -2738,8 +2738,8 @@ var _page_title: String = ""
 
 
 func _show_name(name: String) -> void:
-	var text: String = "%s — Brickworks" % name
 	if OS.has_feature("web"):
+		var text: String = "%s — Brickworks" % name
 		# Kept and put back by _tell_page as well: the engine titles the
 		# page itself as it starts, after the model it restored had been
 		# named, and the tab said "Brickworks" over a model called Flow Tower.
@@ -2750,7 +2750,20 @@ func _show_name(name: String) -> void:
 		JavaScriptBridge.eval("window.brickworksModelName = %s" % JSON.stringify(name), true)
 	else:
 		# With the version, as the title said before it had a name to say.
-		get_window().title = "%s %s" % [text, BuildInfo.version()]
+		get_window().title = "%s%sBrickworks %s" % [name, title_joint(), BuildInfo.version()]
+
+
+## What joins a model's name to "Brickworks" in the window's title bar: " — ",
+## and on X11 an ASCII " - ". The engine gives X11 one title for two
+## properties (display_server_x11.cpp window_set_title): _NET_WM_NAME as
+## UTF-8, which window managers show, and the legacy WM_NAME through
+## XStoreName, a Latin-1 STRING it fills with the same UTF-8 bytes. So the
+## dash read "Untitled â€” Brickworks" in WM_NAME, to xprop, xdotool and
+## the window managers that read only it (desktopwalk2 L6). ASCII reads the
+## same in both; a model's own name is written as the person gave it, right
+## in _NET_WM_NAME, and in WM_NAME only when it is ASCII.
+static func title_joint() -> String:
+	return " - " if DisplayServer.get_name() == "X11" else " — "
 
 
 func _enable_antialiasing() -> void:
@@ -3056,6 +3069,12 @@ func _ready() -> void:
 	_search_ahead_after_start()
 
 	if not _viewing.is_empty():
+		# A viewer on the desktop says it is up, so a studio a model's
+		# double-click starts can ask it to give way (DeskHandoff
+		# .mark_viewer); not a headless or a driven run.
+		if not OS.has_feature("web") and DisplayServer.get_name() != "headless" \
+				and not _given_any(DRIVEN_ARGUMENTS):
+			DeskHandoff.mark_viewer()
 		_enter_view()
 		_lay_baseplate()
 		await _await_early_link()
@@ -3089,6 +3108,11 @@ func _ready() -> void:
 	var stress: String = _argument("--stress")
 	var wanted: String = _argument("--model")
 	var given: String = TabSession.given_file()
+	# A model double-clicked with only a link's viewer up: this studio opens
+	# it, and the viewer gives way now it is up, as its Open in Brickworks
+	# leaves for the studio; it took no hand-off (DeskHandoff.viewers_leave).
+	if not given.is_empty() and DeskHandoff.listening():
+		DeskHandoff.viewers_leave()
 	var placed: int = 0
 	var link_missed: bool = false
 	if stress.is_empty() and not wanted.is_empty():
@@ -6048,6 +6072,9 @@ func _open_copy() -> void:
 ## Whether the desktop viewer closes once Open in Brickworks has started the
 ## app: a probe keeps it, to read what was started.
 var viewer_leaves_on_copy: bool = true
+## Whether this viewer gave way to a studio a double-clicked model opened in
+## (DeskHandoff.viewers_leave): it goes then, unless a probe keeps it.
+var gave_way: bool = false
 
 
 ## Build it: the viewer as a step player, full screen, at [param page] —
@@ -18074,6 +18101,14 @@ func _watch_other_tabs() -> void:
 	if _camera != null and _camera.is_moving() and now - _tabs_looked < 3000:
 		return
 	_tabs_looked = now
+	# A viewer asked to give way by the studio a double-clicked model opened
+	# in (DeskHandoff.viewers_leave): it goes, as for its Open in Brickworks.
+	if not _viewing.is_empty() and not gave_way and DeskHandoff.asked_to_leave():
+		gave_way = true
+		printerr("the viewer gives way to the studio a model opened in")
+		if viewer_leaves_on_copy:
+			get_tree().quit()
+			return
 	for change: Dictionary in TabSession.changed_elsewhere():
 		var path: String = str(change["path"])
 		if bool(change["gone"]) and FileAccess.file_exists(path):
@@ -18118,6 +18153,7 @@ func _watch_other_tabs() -> void:
 	if now - _tabs_said_here > 60000:
 		_tabs_said_here = now
 		TabSession.still_here()
+		DeskHandoff.still_here()
 		CrashReport.still_here()
 
 

@@ -1363,6 +1363,21 @@ def test_the_smokes_session_keeps_its_tool_list_out_of_the_checkout(tmp_path, mo
 
 # -- what a desktop needs to open a model in the app -------------------------
 
+def test_the_window_title_reads_the_same_in_the_legacy_wm_name():
+    # xprop of 0.20.4's window (desktopwalk2 L6): the em dash's UTF-8 bytes in
+    # a Latin-1 STRING.
+    mojibake = ('== 0x400001\nWM_CLASS(STRING) = "brickworks", "Brickworks"\n'
+                'WM_NAME(STRING) = "Red car \\342\\200\\224 Brickworks 0.20.4"\n'
+                '_NET_WM_NAME(UTF8_STRING) = "Red car — Brickworks 0.20.4"\n')
+    assert not release.window_titles(mojibake)[1]
+    ascii_joined = ('== 0x200001\nWM_CLASS:  not found.\n== 0x400001\n'
+                    'WM_CLASS(STRING) = "brickworks", "Brickworks"\n'
+                    'WM_NAME(STRING) = "Red car - Brickworks 0.20.5"\n'
+                    '_NET_WM_NAME(UTF8_STRING) = "Red car - Brickworks 0.20.5"\n')
+    assert release.window_titles(ascii_joined)[1]
+    assert not release.window_titles('== 0x200001\nWM_CLASS:  not found.\n')[1]
+
+
 def test_the_menu_entry_opens_each_model_type_and_is_valid(tmp_path):
     entry = release.desktop_entry("brickworks", release.APP_ID, "9.9.9")
     fields = dict(line.split("=", 1) for line in entry.splitlines() if "=" in line)

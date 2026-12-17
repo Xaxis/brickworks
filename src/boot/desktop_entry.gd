@@ -12,8 +12,11 @@
 ## .tar.xz beside the program. [method install] copies them into the
 ## person's own ~/.local/share, the entry's Exec rewritten to this copy (the
 ## AppImage file itself, whose mount is gone once it quits, or the launcher
-## beside the program where it was unpacked, [method command]), and brings the
-## desktop's databases up to date.
+## beside the program where it was unpacked, [method command]), with a
+## thumbnailer entry that runs this copy's --thumbnail, so a file browser shows
+## each model's picture as the .deb's does ([method thumbnailer_for]; not in
+## GNOME's Files, whose sandbox holds only /usr), and brings the desktop's
+## databases up to date.
 ## The app offers it in the bell from a person's first start until they
 ## answer ([method offer_wanted], [method offered]), and Settings › General's
 ## Add to apps menu does it whenever they like; `--install-desktop` does it
@@ -177,8 +180,10 @@ static func follow(exe: String = OS.get_executable_path(), image: String = OS.ge
 	if package_share(exe, image).is_empty():
 		return false
 	var entry: String = installed_entry()
-	if entry.is_empty() or installed(exe, image):
+	if entry.is_empty():
 		return false
+	if installed(exe, image):
+		return follow_thumbnailer(exe, image)
 	var named: String = exec_named(entry)
 	var mine: String = command(exe, image)
 	if named.is_empty() or named == mine:
@@ -193,8 +198,76 @@ static func follow(exe: String = OS.get_executable_path(), image: String = OS.ge
 		return false
 	file.store_string(entry_for(entry, mine))
 	file.close()
+	_add_thumbnailer(package_share(exe, image), data_home(), mine)
 	print("%s: the menu's entry follows this copy: %s (was %s)" % [FLAG, mine, named])
 	return true
+
+
+## The model files' thumbnailer, under a data folder: how a file browser
+## finds what draws a picture of each model.
+const THUMBNAILER := "thumbnailers/" + APP_ID + ".thumbnailer"
+
+
+## The package's thumbnailer entry (tools/release.py desktop_files) made
+## this copy's: TryExec and Exec [param path], the AppImage file or the
+## .tar.xz's launcher, whose --thumbnail draws the model headless from a
+## data folder of its own (tools/release.py THUMBNAIL_SH). Quoted as an
+## entry's Exec is: the factories read it as a key file's string and part
+## it as a shell does.
+static func thumbnailer_for(packaged: String, path: String) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	for line: String in packaged.split("\n"):
+		if line.begins_with("TryExec="):
+			line = "TryExec=" + path.replace("\\", "\\\\")
+		elif line.begins_with("Exec="):
+			line = "Exec=%s --thumbnail %%i %%o %%s" % exec_quoted(path)
+		lines.append(line)
+	return "\n".join(lines)
+
+
+## The copy's thumbnailer in the person's thumbnailers/, beside its menu
+## entry: the AppImage registered none, so a file browser showed no model's
+## picture to its people where the .deb's showed every one (desktopwalk2
+## L4). Not where a thumbnailer of the app's is in the system's folders (the
+## .deb's): the person's own is read first, and would stand in front of it.
+## True when written.
+static func _add_thumbnailer(share: String, home: String, path: String) -> bool:
+	var packaged: String = share.path_join(THUMBNAILER)
+	if share.is_empty() or not FileAccess.file_exists(packaged) or system_thumbnailer():
+		return false
+	var target: String = home.path_join(THUMBNAILER)
+	DirAccess.make_dir_recursive_absolute(target.get_base_dir())
+	var file: FileAccess = FileAccess.open(target, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(thumbnailer_for(FileAccess.get_file_as_string(packaged), path))
+	file.close()
+	return true
+
+
+## Whether the system's data folders ($XDG_DATA_DIRS) hold a thumbnailer of
+## the app's: the .deb installed.
+static func system_thumbnailer() -> bool:
+	var folders: String = OS.get_environment("XDG_DATA_DIRS")
+	for folder: String in (folders if not folders.is_empty() else "/usr/local/share:/usr/share").split(":", false):
+		if FileAccess.file_exists(folder.path_join(THUMBNAILER)):
+			return true
+	return false
+
+
+## The person's menu has this copy, its thumbnailer not (added by a copy
+## before it carried one, 0.20.4 and older, and updated in place since):
+## added now, quietly, at a start. True when written.
+static func follow_thumbnailer(exe: String = OS.get_executable_path(), image: String = OS.get_environment("APPIMAGE")) -> bool:
+	var share: String = package_share(exe, image)
+	if share.is_empty() or not installed(exe, image):
+		return false
+	var mine: String = command(exe, image)
+	var target: String = data_home().path_join(THUMBNAILER)
+	if FileAccess.file_exists(target) and FileAccess.get_file_as_string(target).contains(
+			"Exec=%s --thumbnail" % exec_quoted(mine)):
+		return false
+	return _add_thumbnailer(share, data_home(), mine)
 
 
 ## This copy put in the person's menu, with its file types and the
@@ -219,6 +292,8 @@ static func install(from: String = "") -> String:
 		DirAccess.make_dir_recursive_absolute(target.get_base_dir())
 		if DirAccess.copy_absolute(share.path_join(relative), target) == OK:
 			written.append(target)
+	if _add_thumbnailer(share, home, command()):
+		written.append(home.path_join(THUMBNAILER))
 	_databases(home)
 	_answers = -1
 	print("%s: added Brickworks to the menu, %d files in %s" % [FLAG, written.size(), home])
@@ -228,7 +303,7 @@ static func install(from: String = "") -> String:
 ## The entry and what came with it taken out of the person's menu.
 static func remove() -> String:
 	var home: String = data_home()
-	var paths: PackedStringArray = PackedStringArray([_entry_in(home)])
+	var paths: PackedStringArray = PackedStringArray([_entry_in(home), home.path_join(THUMBNAILER)])
 	for relative: String in _carried_in(home):
 		paths.append(home.path_join(relative))
 	var gone: int = 0

@@ -31,8 +31,30 @@
 ## The viewer's Open in Brickworks hands its copy over the same way
 ## ([method hand]) rather than start the app again. New window is a window
 ## of its own still.
+##
+## A viewer (the window a brickworks:// link or --view opens, a shared model
+## to look at) takes no hand-off: it cannot open a file, so one it took it
+## would have to hold while a studio started, and two reviews of that design
+## found files lost in the holding (a second file a moment after the first,
+## a viewer closed while it waited, a request taken as it stopped:
+## deskpolish, 12-17). A model opened with only a viewer up starts the
+## studio as it would with nothing up, on the session the person left, the
+## file in a tab beside that work; and that studio, once it listens, asks
+## each viewer up to give way ([method viewers_leave]), as the viewer's own
+## Open in Brickworks leaves for the studio. A double-click had started a
+## whole studio stacked over the viewer, and both stayed (desktopwalk2 L3).
 class_name DeskHandoff
 extends RefCounted
+
+## Where viewers say they are up: user://viewers/<process id>/, never a
+## session (a plain start takes the newest session nobody holds, and an
+## empty one of a viewer's would have hidden the person's work), holding
+## held/pid, said again every minute ([method still_here]), and [constant
+## LEAVE] once a studio asks it to go.
+const VIEWERS := "user://viewers/"
+const LEAVE := "leave"
+## This window's viewer folder, "" when it is no viewer.
+static var _viewer: String = ""
 
 ## A window's inbox, in its session's folder (TabSession.path).
 const INBOX := "inbox/"
@@ -184,7 +206,12 @@ static func listen() -> void:
 
 
 ## The window closing: its thread stops, and nothing more is taken (Main).
+## A viewer's folder goes with it.
 static func stop() -> void:
+	if not _viewer.is_empty():
+		_remove_folder(_viewer)
+		_viewer = ""
+		_remove_root()
 	_listening = false
 	if _taker == null:
 		return
@@ -193,6 +220,102 @@ static func stop() -> void:
 	_lock.unlock()
 	_taker.wait_to_finish()
 	_taker = null
+
+
+## This window is a viewer on the desktop (Main, as a viewer starts): its
+## folder under [constant VIEWERS], so a studio that opens a model the
+## person double-clicked can ask it to give way ([method viewers_leave]).
+## The folders of viewers gone are cleared first.
+static func mark_viewer() -> void:
+	if OS.has_feature("web"):
+		return
+	_clear_viewers()
+	var folder: String = VIEWERS + str(OS.get_process_id()) + "/"
+	DirAccess.make_dir_recursive_absolute(folder + "held")
+	if _write(folder + "held/pid", str(OS.get_process_id())):
+		_viewer = folder
+
+
+## Whether this window takes hand-offs ([method listen]).
+static func listening() -> bool:
+	return _listening
+
+
+## Whether a studio has asked this viewer to give way: Main closes it.
+static func asked_to_leave() -> bool:
+	return not _viewer.is_empty() and FileAccess.file_exists(_viewer + LEAVE)
+
+
+## A studio window given a model file, listening now: each viewer up gives
+## way to it, as its Open in Brickworks would have (desktopwalk2 L3). Not a
+## studio started from the menu: the person may look at both. The number
+## asked.
+static func viewers_leave() -> int:
+	var asked: int = 0
+	if OS.has_feature("web") or not DirAccess.dir_exists_absolute(VIEWERS):
+		return asked
+	_clear_viewers()
+	for name: String in DirAccess.get_directories_at(VIEWERS):
+		if name.is_valid_int() and name.to_int() != OS.get_process_id() and not _gone(name) \
+				and _write(VIEWERS + name + "/" + LEAVE, str(OS.get_process_id())):
+			asked += 1
+	return asked
+
+
+## A viewer says it is still up, every minute (Main, as a studio's hold is
+## said): where the system cannot say a process has gone, a hold older than
+## TabSession.HELD_FOR_S is a viewer gone.
+static func still_here() -> void:
+	if not _viewer.is_empty():
+		_write(_viewer + "held/pid", str(OS.get_process_id()))
+
+
+## The folders of viewers that have gone (killed, so they could not clear
+## their own), as another viewer starts. By the process its name is: a
+## viewer starting at the same moment, its hold not yet written, is a live
+## process, and kept.
+static func _clear_viewers() -> void:
+	if not DirAccess.dir_exists_absolute(VIEWERS):
+		return
+	for name: String in DirAccess.get_directories_at(VIEWERS):
+		if name.is_valid_int() and name.to_int() != OS.get_process_id() and _gone(name):
+			_remove_folder(VIEWERS + name + "/")
+
+
+## Whether the viewer [param name] (its process id) has gone: no process of
+## that id where the system says (/proc), else a hold not said for
+## TabSession.HELD_FOR_S.
+static func _gone(name: String) -> bool:
+	if DirAccess.dir_exists_absolute("/proc/self"):
+		return not DirAccess.dir_exists_absolute("/proc/" + name)
+	var pid_file: String = VIEWERS + name + "/held/pid"
+	return FileAccess.file_exists(pid_file) \
+		and Time.get_unix_time_from_system() - FileAccess.get_modified_time(pid_file) >= TabSession.HELD_FOR_S
+
+
+static func _write(path: String, text: String) -> bool:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(text)
+	file.close()
+	return true
+
+
+## [param folder] and what is in it, as a viewer lays it out.
+static func _remove_folder(folder: String) -> void:
+	for inner: String in DirAccess.get_directories_at(folder):
+		_remove_folder(folder + inner + "/")
+	for file: String in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder + file)
+	DirAccess.remove_absolute(folder.trim_suffix("/"))
+
+
+## user://viewers/ itself, once no viewer's folder is in it.
+static func _remove_root() -> void:
+	if DirAccess.dir_exists_absolute(VIEWERS) and DirAccess.get_directories_at(VIEWERS).is_empty() \
+			and DirAccess.get_files_at(VIEWERS).is_empty():
+		DirAccess.remove_absolute(VIEWERS.trim_suffix("/"))
 
 
 ## How long a main loop not seen is still alive, ms ([constant ALIVE_MS]):

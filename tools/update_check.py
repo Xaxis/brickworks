@@ -770,7 +770,11 @@ def trim(out: Path) -> int:
     catalogue["parts"] = kept
     out.mkdir(parents=True, exist_ok=True)
     (out / "parts").mkdir(exist_ok=True)
-    (out / "catalogue.json").write_text(json.dumps(catalogue))
+    # As tools/build_meshes.py writes it: a model's picture finds each part's
+    # mesh in its text ({"id":"3001",...,"mesh":...}, ModelThumbnail
+    # .mesh_names), and with json.dumps' spaces found none, so every small
+    # package's thumbnailer drew nothing (deskpolish, 12-17).
+    (out / "catalogue.json").write_text(json.dumps(catalogue, separators=(",", ":")))
     for table in source.glob("*.json"):
         if table.name != "catalogue.json":
             shutil.copy2(table, out / table.name)

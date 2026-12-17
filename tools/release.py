@@ -1100,6 +1100,12 @@ def desktop_files(share: Path, command: str, version: str = "") -> None:
     shutil.copy2(PACKAGE_ART / "icons" / "brickworks.svg", scalable)
     (share / "mime" / "packages").mkdir(parents=True, exist_ok=True)
     (share / "mime" / "packages" / (APP_ID + ".xml")).write_text(mime_types())
+    # The thumbnailer entry: the .deb's as it is; the AppImage's and the
+    # .tar.xz's for Add to apps menu to copy into the person's own
+    # thumbnailers/, its Exec rewritten to the copy's own --thumbnail
+    # (src/boot/desktop_entry.gd install, the launcher's THUMBNAIL_SH).
+    (share / "thumbnailers").mkdir(parents=True, exist_ok=True)
+    (share / "thumbnailers" / (APP_ID + ".thumbnailer")).write_text(thumbnailer_entry())
 
 
 def thumbnailer_entry() -> str:
@@ -1155,12 +1161,35 @@ hand_off "$@" && exit 0
 '''
 
 
+# A file browser's picture of a model from the AppImage or the .tar.xz, as the
+# .deb's brickworks-thumbnailer draws it (thumbnail_runner): `LAUNCHER
+# --thumbnail MODEL PICTURE [SIZE]`, which the thumbnailer entry Add to apps
+# menu writes into ~/.local/share/thumbnailers runs (DesktopEntry.install).
+# The AppImage registered none, so Files showed no model pictures for its
+# people (desktopwalk2 L4). Headless, from a data folder of its own made here
+# and removed after. Xfce's tumbler, MATE's Caja and LXQt's PCManFM run it as
+# it is; GNOME's factory runs every thumbnailer in a sandbox holding only
+# /usr, where nothing in a home is (libgnome-desktop's add_bwrap).
+THUMBNAIL_SH = r'''# A file browser's picture of a model (the apps menu's thumbnailer entry).
+if [ "$1" = --thumbnail ] && [ $# -ge 3 ]; then
+  data=$(mktemp -d "${TMPDIR:-/tmp}/brickworks-thumbnail.XXXXXX" 2>/dev/null \
+    || mktemp -d /tmp/brickworks-thumbnail.XXXXXX) || exit 1
+  XDG_DATA_HOME=$data XDG_CONFIG_HOME=$data XDG_CACHE_HOME=$data \
+    @APP@ --headless --thumbnail "$2" "$3" "${4:-256}"
+  code=$?
+  rm -rf "$data"
+  exit $code
+fi
+'''
+
+
 def launcher(app: str, said: str) -> str:
     """The command a package runs the app by: [app] (a shell word, the
-    program's real path, beside which Godot finds its .pck), after the
-    hand-off to a window that is up (HAND_OFF_SH). [said]: a line on what
-    it is."""
-    return "#!/bin/sh\n# %s\n%sexec %s \"$@\"\n" % (said, HAND_OFF_SH, app)
+    program's real path, beside which Godot finds its .pck), after a
+    picture asked for (THUMBNAIL_SH) and the hand-off to a window that is
+    up (HAND_OFF_SH). [said]: a line on what it is."""
+    return "#!/bin/sh\n# %s\n%s%sexec %s \"$@\"\n" % (said, THUMBNAIL_SH.replace("@APP@", app),
+                                                     HAND_OFF_SH, app)
 
 
 # The .tar.xz's launcher, beside brickworks.x86_64: what its menu entry runs
@@ -1220,8 +1249,6 @@ def write_deb(folder: Path, target: Path, version: str, epoch: int) -> None:
     command.chmod(0o755)
     share = root / "usr" / "share"
     desktop_files(share, "brickworks")
-    (root / THUMBNAILER).parent.mkdir(parents=True)
-    (root / THUMBNAILER).write_text(thumbnailer_entry())
     (root / THUMBNAIL_RUNNER).write_text(thumbnail_runner())
     docs = share / "doc" / "brickworks"
     docs.mkdir(parents=True)
@@ -3002,6 +3029,7 @@ def opens_models(package: Path, base: list[str], env: dict[str, str],
         said += double_click_windows(package, twice)
     elif name.endswith(".AppImage"):
         said += appimage_integration(base[0], root)
+        said += thumbnails_linux(root, models, Path(base[0]))
     if name.endswith(".AppImage") or name.endswith(".tar.xz"):
         said += menu_linux(base, env, root, twice[0])
     return said
@@ -3208,7 +3236,8 @@ def double_click_linux(root: Path, env: dict[str, str],
     # log, the seconds each took said: to the window saying it took it from
     # another start (the hand-off; -1 for none) and to its parts on screen.
     # Then the windows are counted, and the class each says it is
-    # (WM_CLASS), which ties it to the menu entry's icon.
+    # (WM_CLASS), which ties it to the menu entry's icon, and its title both
+    # as window managers read it (_NET_WM_NAME) and as the legacy WM_NAME.
     script.write_text('set -u\nlogs="%s/logs"\n: > "%s"\nfor model in "$@"; do\n'
                       '  began=$(date +%%s.%%N)\n  handed=-1\n'
                       '  gio open "$model" || exit 3\n  name=$(basename "$model")\n'
@@ -3223,7 +3252,7 @@ def double_click_linux(root: Path, env: dict[str, str],
                       '  ps -p "$(cat "$held" 2>/dev/null)" -o comm= 2>/dev/null | grep -qi brickworks'
                       ' && n=$((n + 1))\ndone\necho "$n" > "%s"\n'
                       'for id in $(xwininfo -root -children | awk \'/^ +0x/ {print $1}\'); do\n'
-                      '  xprop -id "$id" WM_CLASS\ndone > "%s"\n'
+                      '  echo "== $id"; xprop -id "$id" WM_CLASS WM_NAME _NET_WM_NAME\ndone > "%s"\n'
                       % (data, root / "seconds.txt", root / "seconds.txt", data, root / "windows.txt",
                          root / "classes.txt"))
     code, output = run_app(windowed(["bash", str(script)] + [str(m) for m in models], desk, software=True),
@@ -3264,8 +3293,29 @@ def double_click_linux(root: Path, env: dict[str, str],
     said.append(("...whose class is the menu entry's StartupWMClass, %s: %s" % (
         WINDOW_CLASS, ", ".join(sorted({c for _, c in named})) or "no window named one"),
         len([c for _, c in named if c == WINDOW_CLASS]) == 1, classes))
+    said.append(window_titles(classes))
     end_windows(data)
     return said
+
+
+def window_titles(xprop: str) -> tuple[str, bool, str]:
+    """The app's window title read the same in the legacy WM_NAME as in
+    _NET_WM_NAME, from double_click_linux's xprop of each window (a "== ID"
+    line before each). The engine writes the one title to both, WM_NAME as
+    a Latin-1 STRING holding the UTF-8 bytes, so 0.20.4's " — " read
+    "My first house â\\302\\200\\302\\224 Brickworks" there (desktopwalk2 L6);
+    the app joins its title with ASCII on X11 (Main.title_joint)."""
+    for window in xprop.split("== ")[1:]:
+        if not re.search(r'WM_CLASS\(STRING\) = "[^"]*", "%s"' % re.escape(WINDOW_CLASS), window):
+            continue
+        legacy = re.search(r'^WM_NAME\(STRING\) = "(.*)"$', window, re.M)
+        net = re.search(r'^_NET_WM_NAME\(UTF8_STRING\) = "(.*)"$', window, re.M)
+        if not legacy or not net:
+            return ("...its title is in WM_NAME and _NET_WM_NAME: %s" % window.strip()[:200], False, xprop)
+        same = legacy.group(1) == net.group(1) and legacy.group(1).isascii() and "\\" not in legacy.group(1)
+        return ("...titled \"%s\", read the same in the legacy WM_NAME: \"%s\""
+                % (net.group(1), legacy.group(1)), same, xprop)
+    return ("...titled: no window of class %s" % WINDOW_CLASS, False, xprop)
 
 
 def reopens(program: Path, root: Path) -> list[tuple[str, bool, str]]:
@@ -3292,15 +3342,18 @@ def reopens(program: Path, root: Path) -> list[tuple[str, bool, str]]:
     return said
 
 
-def thumbnails_linux(root: Path, models: list[Path]) -> list[tuple[str, bool | None, str]]:
+def thumbnails_linux(root: Path, models: list[Path],
+                     image: Path | None = None) -> list[tuple[str, bool | None, str]]:
     """The .deb's files, as double_click_linux told a desktop of them, and
     GNOME's own thumbnail factory asked for a picture of each model, as
-    Files asks: tools/release/thumbnail_check.py, whose checks these are."""
+    Files asks: tools/release/thumbnail_check.py, whose checks these are.
+    [image]: an AppImage, added to a clean home's apps menu, its thumbnailer
+    entry asked instead (desktopwalk2 L4: it registered none)."""
     # Not "thumbnails": GNOME's factory draws nothing in a folder of that name.
     out = root / "thumbnail check"
+    given = [str(image)] if image is not None else ["--root=%s" % (root / "root"), "--trace"]
     done = subprocess.run([sys.executable, str(ROOT / "tools" / "release" / "thumbnail_check.py"),
-                           "--root=%s" % (root / "root"), "--out=%s" % out, "--trace"]
-                          + [str(model) for model in models],
+                           "--out=%s" % out] + given + [str(model) for model in models],
                           capture_output=True, text=True, timeout=900)
     said: list[tuple[str, bool | None, str]] = []
     for line in done.stdout.splitlines():

@@ -10,8 +10,9 @@
 ##
 ##   1. Nothing opens in the browser.
 ##   2. The app is started again (a real process, headless as this run is,
-##      stopped at the end), with --copy=ID and a session of its own
-##      (--new-session), and an older version's number with it (--v=N).
+##      stopped at the end), with --copy=ID, on the session the person left
+##      (no --new-session: deskreopen), and an older version's number with
+##      it (--v=N).
 ##   3. The viewer goes once the app is on its way (kept here to be read).
 extends SceneTree
 
@@ -52,7 +53,10 @@ func _run() -> void:
 		var line: PackedStringArray = await _command_line(pid)
 		print("     its command line: %s" % " ".join(line))
 		_check("...with the copy asked for (--copy=%s)" % ID, line.has("--copy=" + ID))
-		_check("...in a session of its own (--new-session)", line.has(TabSession.NEW_WINDOW))
+		# On the session the person left, the copy in a tab beside its work
+		# (deskreopen b3ca5a102): a session of its own left that work behind.
+		_check("...on the session the person left (no --new-session)",
+			not line.is_empty() and not line.has(TabSession.NEW_WINDOW))
 		var versions: int = 0
 		for one: String in line:
 			if one.begins_with("--v="):
@@ -83,6 +87,6 @@ func _command_line(pid: int) -> PackedStringArray:
 			if bytes[index] == 0:
 				out.append(bytes.slice(start, index).get_string_from_utf8())
 				start = index + 1
-		if out.has(TabSession.NEW_WINDOW):
+		if out.has("--copy=" + ID):
 			return out
 	return out

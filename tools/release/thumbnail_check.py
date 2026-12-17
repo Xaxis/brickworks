@@ -4,6 +4,14 @@
   thumbnail_check.py PACKAGE.deb --out=DIR [--trace] [MODEL...]
   thumbnail_check.py --root=DIR --out=DIR [MODEL...]     files dpkg-deb -x laid out
   thumbnail_check.py --installed --out=DIR [MODEL...]    the package installed in /
+  thumbnail_check.py IMAGE.AppImage --out=DIR [MODEL...]
+
+An AppImage adds itself to a clean home's apps menu (--install-desktop, as
+Settings' Add to apps menu does), which writes a thumbnailer entry in
+~/.local/share/thumbnailers running the AppImage's own --thumbnail. GNOME's
+factory runs every thumbnailer in a sandbox that holds /usr and nothing of a
+home, so there it draws nothing: said, not judged. Every other check is made
+with no sandbox, as Xfce's tumbler and MATE's Caja run a thumbnailer.
 
 The package is installed by dpkg itself, into a root of its own (no root
 needed), and the MIME database brought up to date as dpkg's trigger does.
@@ -85,6 +93,18 @@ def install(package: Path, into: Path) -> tuple[bool, str]:
                              "brickworks"], capture_output=True, text=True).stdout
     return done.returncode == 0 and "Status: install ok installed" in listed, \
         done.stdout + done.stderr + listed
+
+
+def add_to_menu(image: Path, home: Path) -> tuple[bool, str]:
+    """The AppImage's Add to apps menu, from a terminal (--install-desktop),
+    in a home of its own: its menu entry, MIME types and thumbnailer entry
+    written there (src/boot/desktop_entry.gd install)."""
+    env = {"HOME": str(home), "XDG_DATA_HOME": str(home / ".local" / "share"),
+           "XDG_CONFIG_HOME": str(home / ".config"), "XDG_CACHE_HOME": str(home / ".cache"),
+           "LANG": os.environ.get("LANG", "C.UTF-8"), "PATH": "/usr/bin:/bin"}
+    done = subprocess.run([str(image), "--headless", "--install-desktop"], env=env,
+                          capture_output=True, text=True, timeout=600)
+    return done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
 
 
 def sandbox_works() -> bool:
@@ -221,7 +241,8 @@ def main(argv: list[str]) -> int:
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     package = given[0] if given and given[0].suffix == ".deb" else None
-    models = [m.resolve() for m in (given[1:] if package else given)] or list(MODELS)
+    image = given[0].resolve() if given and given[0].suffix == ".AppImage" else None
+    models = [m.resolve() for m in (given[1:] if package or image else given)] or list(MODELS)
     failures = 0
     facts: dict = {"checks": []}
 
@@ -282,6 +303,18 @@ def main(argv: list[str]) -> int:
         if standin is not None and built:
             env["BWRAP_STANDIN_VIEW"] = str(view)
             env["BWRAP_STANDIN_ALSO"] = str(root / "usr") if root is not None else ""
+        added: set[Path] = set()
+        if image is not None:
+            ok, said = add_to_menu(image, home)
+            entry = home / ".local" / "share" / "thumbnailers" / (APP_ID + ".thumbnailer")
+            text = entry.read_text() if entry.exists() else ""
+            check(ok and "--thumbnail %i %o %s" in text and str(image) in text,
+                  "its Add to apps menu (--install-desktop) writes ~/.local/share/thumbnailers/%s, "
+                  "which runs the AppImage's own --thumbnail" % entry.name)
+            if not text:
+                print(said)
+                return 1
+            added = set(home.rglob("*"))
         # In a folder of their own, and copied to OUT for the record: GNOME's
         # factory thumbnails nothing in a folder named thumbnails, where an
         # OUT is often put.
@@ -293,6 +326,19 @@ def main(argv: list[str]) -> int:
         nothing.write_text("0 Nothing a library has\n" + UNKNOWN)
         for model in (unknown, nothing):
             shutil.copy2(model, out / model.name)
+        if image is not None:
+            # GNOME's factory (Files, Nautilus) runs it in its sandbox, which
+            # holds /usr and nothing of a home: an AppImage cannot draw there,
+            # whatever its entry says (libgnome-desktop's add_bwrap). Said, not
+            # judged. Then with no sandbox, as Xfce's tumbler, MATE's Caja and
+            # LXQt's PCManFM run a thumbnailer: GNOME's factory without one
+            # (it makes none where SNAP_NAME is set), the same %i %o %s.
+            sandboxed = ask(env, work / "sandboxed", [models[0]])[0]
+            check(None, "%s in GNOME's sandbox: %s" % (models[0].name, "drawn" if sandboxed.get("picture")
+                  else "no picture, the AppImage is not in it (%s)" % sandboxed.get("error", "")))
+            facts["in_gnome_sandbox"] = sandboxed
+            env["SNAP_NAME"] = "brickworks-thumbnail-check"
+            check(None, "the rest with no sandbox, as Xfce's tumbler and MATE's Caja run it")
         asked = models + [unknown, nothing]
         said = ask(env, out, asked)
         facts["thumbnails"] = said
@@ -320,6 +366,12 @@ def main(argv: list[str]) -> int:
                                                        ", no: %s" % made.get("error")))
             tries = made.get("tries", [made["ms"]])
             ok, why = in_time(made["ms"], os.getloadavg()[0], os.cpu_count() or 1)
+            if image is not None:
+                # The drawing is the .deb's, timed in its smoke; the AppImage
+                # adds its mount and squashfs reads, 0.6 to 0.8 s at once
+                # beside the same build's .tar.xz at load 51 (deskpolish):
+                # said, not judged, so a loaded box fails no release on it.
+                ok, why = None, "; the AppImage's own mount and reads in it, said, not judged"
             check(ok, "%s: %d ms from asking to the picture (at most %d)%s%s"
                   % (model.name, made["ms"], MOST_MS, "" if len(tries) == 1 else
                      ", the fastest of %s ms at load %.0f" % (
@@ -328,8 +380,8 @@ def main(argv: list[str]) -> int:
             check(made.get("filled", 0) > 0.08 and made.get("alpha"),
                   "%s: the model fills %.0f%% of it, on a clear ground"
                   % (model.name, made.get("filled", 0) * 100))
-        left = sorted(str(p.relative_to(home)) for p in home.rglob("*")
-                      if "godot" in p.name.lower() or "brickworks" in p.name.lower())
+        left = sorted(str(p.relative_to(home)) for p in home.rglob("*") if p not in added
+                      and ("godot" in p.name.lower() or "brickworks" in p.name.lower()))
         check(not left, "nothing of the app's in the home: %s" % (", ".join(left) or "none"))
         if "--trace" in options and root is not None and shutil.which("strace"):
             log = out / "trace.txt"
