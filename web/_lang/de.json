@@ -1,5 +1,7 @@
 {
  "pages": {
+  "Try yours: <a href=\"/open-io\">open a Studio file</a>, <a href=\"/open-lxf\">an LDD file</a> or <a href=\"/open-ldraw\">an LDraw file</a> in your browser.": "Probier deine aus: <a href=\"/open-io\">Öffne eine Studio-Datei</a>, <a href=\"/open-lxf\">eine LDD-Datei</a> oder <a href=\"/open-ldraw\">eine LDraw-Datei</a> in deinem Browser.",
+  "Moving to Linux? <a href=\"/linux\">Brickworks on Linux</a> says what runs there, and how your Studio and LDD files open.": "Wechselst du zu Linux? <a href=\"/linux\">Brickworks unter Linux</a> sagt, was dort läuft und wie sich deine Dateien aus Studio und LDD öffnen.",
   "A CAD for LEGO® bricks on Linux, no Wine needed · Brickworks": "Ein CAD für LEGO® Steine unter Linux, ohne Wine · Brickworks",
   "Linux": "Linux",
   "Build LEGO® models on Linux, no Wine needed": "Baue LEGO® Modelle unter Linux, ohne Wine",
