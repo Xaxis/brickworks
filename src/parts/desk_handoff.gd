@@ -33,28 +33,27 @@
 ## of its own still.
 ##
 ## A viewer (the window a brickworks:// link or --view opens, a shared model
-## to look at) takes model files too ([method listen_viewer]), when no studio
-## window is up: with only a viewer up, a double-clicked model started a
-## whole studio stacked over it (desktopwalk2 L3). Its inbox is a folder of
-## its own under [constant VIEWERS], by its process, never a session: it
-## holds no work of the person's, and a later plain start must never take
-## it for theirs. It opens what it took in the studio as its own Open in
-## Brickworks opens a copy (Main._hand_on): at the first file it stops
-## listening and keeps every request it was handed ([method close_viewer]);
-## each goes to a studio window up, or the app is started on the session the
-## person left, given the first, and the rest go to it once it listens; then
-## the viewer goes. A link is never handed to a viewer.
+## to look at) takes no hand-off: it cannot open a file, so one it took it
+## would have to hold while a studio started, and two reviews of that design
+## found files lost in the holding (a second file a moment after the first,
+## a viewer closed while it waited, a request taken as it stopped:
+## deskpolish, 12-17). A model opened with only a viewer up starts the
+## studio as it would with nothing up, on the session the person left, the
+## file in a tab beside that work; and that studio, once it listens, asks
+## each viewer up to give way ([method viewers_leave]), as the viewer's own
+## Open in Brickworks leaves for the studio. A double-click had started a
+## whole studio stacked over the viewer, and both stayed (desktopwalk2 L3).
 class_name DeskHandoff
 extends RefCounted
 
-## Where viewers listen: user://viewers/<process id>/, laid out as a
-## session's folder is for its hand-offs (held/pid, inbox/listener, front),
-## so the packages' launcher finds both alike (tools/release.py HAND_OFF_SH).
+## Where viewers say they are up: user://viewers/<process id>/, never a
+## session (a plain start takes the newest session nobody holds, and an
+## empty one of a viewer's would have hidden the person's work), holding
+## held/pid, said again every minute ([method still_here]), and [constant
+## LEAVE] once a studio asks it to go.
 const VIEWERS := "user://viewers/"
-## What a studio a viewer started for a file handed to it is given: it hands
-## nothing back to a viewer (another viewer up would take the file again).
-const HANDED_ON := "--handed-on"
-## This window's viewer folder while it listens as a viewer, "" otherwise.
+const LEAVE := "leave"
+## This window's viewer folder, "" when it is no viewer.
 static var _viewer: String = ""
 
 ## A window's inbox, in its session's folder (TabSession.path).
@@ -117,17 +116,11 @@ static func given(driven: bool) -> Dictionary:
 ## empty studio meanwhile and its quit after a hand-off ended in a SIGSEGV,
 ## exit 139, at every one of three walks' second starts (deskfiles).
 ## [param _tree] is kept for callers.
-## A file goes to a viewer when no studio window is up, unless
-## [param studios_only] (the viewer's own hand-on) or this start is a studio
-## a viewer started ([constant HANDED_ON]).
-static func hand(_tree: SceneTree, what: Dictionary, studios_only: bool = false) -> bool:
+static func hand(_tree: SceneTree, what: Dictionary) -> bool:
 	if what.is_empty():
 		return false
-	var viewers: bool = what.has("file") and not studios_only \
-		and not OS.get_cmdline_user_args().has(HANDED_ON)
-	for folder: String in _windows_up(viewers):
-		var name: String = folder.trim_suffix("/").get_file()
-		var inbox: String = folder + INBOX
+	for name: String in _windows_up():
+		var inbox: String = TabSession.ROOT + name + "/" + INBOX
 		var stem: String = "%d-%s" % [OS.get_process_id(), TabSession.fresh_id()]
 		var writing: String = inbox + stem + ".part"
 		var ready: String = inbox + stem + ".json"
@@ -160,54 +153,31 @@ static func hand(_tree: SceneTree, what: Dictionary, studios_only: bool = false)
 	return false
 
 
-## The windows up that take hand-offs, each its folder: the studio windows,
-## by session, the one in front last first: a hold of a live process
-## (TabSession._held) whose process listens ([method listen]: its id in the
-## inbox's [constant LISTENER]), never this process's own. A window that
-## took a session a studio left listens to nothing. With [param viewers] and
-## no studio window up, the viewers that listen ([method listen_viewer]).
-static func _windows_up(viewers: bool = false) -> PackedStringArray:
+## The studio windows up, by session, the one in front last first: a hold of
+## a live process (TabSession._held) whose process listens ([method listen]:
+## its id in the inbox's [constant LISTENER]), never this process's own. A
+## viewer, or a window that took a session a studio left, listens to nothing.
+static func _windows_up() -> PackedStringArray:
 	var found: Array = []
-	if DirAccess.dir_exists_absolute(TabSession.ROOT):
-		for name: String in DirAccess.get_directories_at(TabSession.ROOT):
-			if TabSession.shaped(name) and TabSession._held(name):
-				_if_listening(TabSession.ROOT + name + "/", found)
-	if found.is_empty() and viewers and DirAccess.dir_exists_absolute(VIEWERS):
-		for name: String in DirAccess.get_directories_at(VIEWERS):
-			if name.is_valid_int() and _alive(VIEWERS + name + "/"):
-				_if_listening(VIEWERS + name + "/", found)
+	if not DirAccess.dir_exists_absolute(TabSession.ROOT):
+		return PackedStringArray()
+	for name: String in DirAccess.get_directories_at(TabSession.ROOT):
+		if not TabSession.shaped(name) or not TabSession._held(name):
+			continue
+		var folder: String = TabSession.ROOT + name + "/"
+		var holder: String = FileAccess.get_file_as_string(folder + "held/pid").strip_edges()
+		var listener: String = folder + INBOX + LISTENER
+		if holder.is_empty() or not FileAccess.file_exists(listener) \
+				or FileAccess.get_file_as_string(listener).strip_edges() != holder:
+			continue
+		var front: String = TabSession.ROOT + name + "/" + FRONT
+		found.append([FileAccess.get_modified_time(front) if FileAccess.file_exists(front) else 0, name])
 	found.sort()
 	found.reverse()
 	var out := PackedStringArray()
 	for pair: Array in found:
 		out.append(str(pair[1]))
 	return out
-
-
-## [param folder] in [param found], by when it was last in front, when its
-## holder's process is its listener.
-static func _if_listening(folder: String, found: Array) -> void:
-	var holder: String = FileAccess.get_file_as_string(folder + "held/pid").strip_edges()
-	var listener: String = folder + INBOX + LISTENER
-	if holder.is_empty() or not FileAccess.file_exists(listener) \
-			or FileAccess.get_file_as_string(listener).strip_edges() != holder:
-		return
-	var front: String = folder + FRONT
-	found.append([FileAccess.get_modified_time(front) if FileAccess.file_exists(front) else 0, folder])
-
-
-## Whether a viewer's [param folder] is held by a live process, not this one,
-## that said so within TabSession.HELD_FOR_S (as a session's hold is).
-static func _alive(folder: String) -> bool:
-	var pid_file: String = folder + "held/pid"
-	if not FileAccess.file_exists(pid_file):
-		return false
-	var pid: int = FileAccess.get_file_as_string(pid_file).strip_edges().to_int()
-	if pid <= 0 or pid == OS.get_process_id():
-		return false
-	if DirAccess.dir_exists_absolute("/proc/self") and not DirAccess.dir_exists_absolute("/proc/%d" % pid):
-		return false
-	return Time.get_unix_time_from_system() - FileAccess.get_modified_time(pid_file) < TabSession.HELD_FOR_S
 
 
 ## This window takes hand-offs from here on: a studio window on the desktop
@@ -217,43 +187,15 @@ static func _alive(folder: String) -> bool:
 static func listen() -> void:
 	if OS.has_feature("web") or TabSession.id() == "probe":
 		return
-	_clear_viewers()
-	_listen_in(TabSession.path(""))
-
-
-## Whether a studio window that takes hand-offs is up ([method _windows_up]).
-static func studio_up() -> bool:
-	return not _windows_up(false).is_empty()
-
-
-## This viewer takes model files handed to it from here on, while no studio
-## window is up (Main, as the viewer starts on the desktop): a folder of its
-## own under [constant VIEWERS] (held/pid, its inbox, its listener), the
-## folders of viewers gone cleared first. Never a session's: a plain start
-## takes the newest session nobody holds, and an empty one of a viewer's
-## would have hidden the person's work.
-static func listen_viewer() -> void:
-	if OS.has_feature("web"):
+	DirAccess.make_dir_recursive_absolute(TabSession.path(INBOX))
+	var file: FileAccess = FileAccess.open(TabSession.path(INBOX + LISTENER), FileAccess.WRITE)
+	if file == null:
 		return
-	_clear_viewers()
-	var folder: String = VIEWERS + str(OS.get_process_id()) + "/"
-	DirAccess.make_dir_recursive_absolute(folder + "held")
-	if not _write(folder + "held/pid", str(OS.get_process_id())):
-		return
-	_viewer = folder
-	_listen_in(folder)
-
-
-## Listening in [param folder]: its inbox made, its listener this process,
-## the thread looking in it ([method _take_loop]), and it is the window in
-## front ([method in_front]).
-static func _listen_in(folder: String) -> void:
-	DirAccess.make_dir_recursive_absolute(folder + INBOX)
-	if not _write(folder + INBOX + LISTENER, str(OS.get_process_id())):
-		return
+	file.store_string(str(OS.get_process_id()))
+	file.close()
 	_listening = true
 	_lock.lock()
-	_inbox = folder + INBOX
+	_inbox = TabSession.path(INBOX)
 	_seen = Time.get_ticks_msec()
 	_stopping = false
 	_lock.unlock()
@@ -263,32 +205,14 @@ static func _listen_in(folder: String) -> void:
 	in_front()
 
 
-static func _write(path: String, text: String) -> bool:
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		return false
-	file.store_string(text)
-	file.close()
-	return true
-
-
 ## The window closing: its thread stops, and nothing more is taken (Main).
-## A viewer's listener goes first, so no start finds it from here on; a
-## request a start still waits on stays in its inbox, which that start takes
-## back after its wait and opens itself; the folder goes once none waits.
+## A viewer's folder goes with it.
 static func stop() -> void:
 	if not _viewer.is_empty():
-		DirAccess.remove_absolute(_viewer + INBOX + LISTENER)
-	_listening = false
-	_join()
-	if not _viewer.is_empty():
-		if DirAccess.get_files_at(_viewer + INBOX).is_empty():
-			_remove_folder(_viewer)
-			_remove_root()
+		_remove_folder(_viewer)
 		_viewer = ""
-
-
-static func _join() -> void:
+		_remove_root()
+	_listening = false
 	if _taker == null:
 		return
 	_lock.lock()
@@ -298,62 +222,64 @@ static func _join() -> void:
 	_taker = null
 
 
-## A viewer leaves off listening and keeps every request it was handed
-## (Main._hand_on, at the first file it took). Its inbox is renamed away
-## whole first: no start can write into it from here on (one that tries
-## opens its file itself), and a request written before is in the folder it
-## went to, this window's to take. Then its thread stops, and what the
-## thread took that the main loop had not, and each request left, taken now:
-## each start was told, or is told by its request's going, that this window
-## took it. Stopped and its folder removed under them, a second file handed
-## a moment after the first went with the folder while its start was told
-## it was taken (deskpolish's review, 12-17). [{"file"}, ...].
-static func close_viewer() -> Array:
-	if _viewer.is_empty():
-		return []
-	var closed: String = _viewer + "closed/"
-	var moved: bool = DirAccess.rename_absolute(_viewer + INBOX.trim_suffix("/"),
-		closed.trim_suffix("/")) == OK
-	if not moved:
-		DirAccess.remove_absolute(_viewer + INBOX + LISTENER)
-	_listening = false
-	_join()
-	_lock.lock()
-	var out: Array = _took
-	_took = []
-	_lock.unlock()
-	out.append_array(_take_from(closed if moved else _viewer + INBOX))
-	if moved:
-		_remove_folder(_viewer)
-		_remove_root()
-	_viewer = ""
-	return out
+## This window is a viewer on the desktop (Main, as a viewer starts): its
+## folder under [constant VIEWERS], so a studio that opens a model the
+## person double-clicked can ask it to give way ([method viewers_leave]).
+## The folders of viewers gone are cleared first.
+static func mark_viewer() -> void:
+	if OS.has_feature("web"):
+		return
+	_clear_viewers()
+	var folder: String = VIEWERS + str(OS.get_process_id()) + "/"
+	DirAccess.make_dir_recursive_absolute(folder + "held")
+	if _write(folder + "held/pid", str(OS.get_process_id())):
+		_viewer = folder
 
 
-## Whether this window listens as a viewer ([method listen_viewer]).
-static func viewer_listening() -> bool:
-	return _listening and not _viewer.is_empty()
+## Whether this window takes hand-offs ([method listen]).
+static func listening() -> bool:
+	return _listening
 
 
-## A viewer says it is still up, as a studio's hold does (TabSession
-## .still_here, every minute): the launcher takes a hold older than four
-## minutes for one left behind.
+## Whether a studio has asked this viewer to give way: Main closes it.
+static func asked_to_leave() -> bool:
+	return not _viewer.is_empty() and FileAccess.file_exists(_viewer + LEAVE)
+
+
+## A studio window given a model file, listening now: each viewer up gives
+## way to it, as its Open in Brickworks would have (desktopwalk2 L3). Not a
+## studio started from the menu: the person may look at both. The number
+## asked.
+static func viewers_leave() -> int:
+	var asked: int = 0
+	if OS.has_feature("web") or not DirAccess.dir_exists_absolute(VIEWERS):
+		return asked
+	_clear_viewers()
+	for name: String in DirAccess.get_directories_at(VIEWERS):
+		if name.is_valid_int() and name.to_int() != OS.get_process_id() and not _gone(name) \
+				and _write(VIEWERS + name + "/" + LEAVE, str(OS.get_process_id())):
+			asked += 1
+	return asked
+
+
+## A viewer says it is still up, every minute (Main, as a studio's hold is
+## said): where the system cannot say a process has gone, a hold older than
+## TabSession.HELD_FOR_S is a viewer gone.
 static func still_here() -> void:
-	if viewer_listening():
+	if not _viewer.is_empty():
 		_write(_viewer + "held/pid", str(OS.get_process_id()))
 
 
-## The folders of viewers that have gone (stopped with a request waiting,
-## or killed), as a viewer or a studio window begins to listen. By the
-## process its name is: a viewer starting at the same moment, its folder
-## made and its hold not yet written, is a live process, and kept.
+## The folders of viewers that have gone (killed, so they could not clear
+## their own), as another viewer starts. By the process its name is: a
+## viewer starting at the same moment, its hold not yet written, is a live
+## process, and kept.
 static func _clear_viewers() -> void:
 	if not DirAccess.dir_exists_absolute(VIEWERS):
 		return
 	for name: String in DirAccess.get_directories_at(VIEWERS):
 		if name.is_valid_int() and name.to_int() != OS.get_process_id() and _gone(name):
 			_remove_folder(VIEWERS + name + "/")
-	_remove_root()
 
 
 ## Whether the viewer [param name] (its process id) has gone: no process of
@@ -367,21 +293,29 @@ static func _gone(name: String) -> bool:
 		and Time.get_unix_time_from_system() - FileAccess.get_modified_time(pid_file) >= TabSession.HELD_FOR_S
 
 
-## user://viewers/ itself, once no viewer's folder is in it.
-static func _remove_root() -> void:
-	if DirAccess.dir_exists_absolute(VIEWERS) and DirAccess.get_directories_at(VIEWERS).is_empty() \
-			and DirAccess.get_files_at(VIEWERS).is_empty():
-		DirAccess.remove_absolute(VIEWERS.trim_suffix("/"))
+static func _write(path: String, text: String) -> bool:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(text)
+	file.close()
+	return true
 
 
-## [param folder] and what is in it, a level or two deep, as a viewer
-## lays it out.
+## [param folder] and what is in it, as a viewer lays it out.
 static func _remove_folder(folder: String) -> void:
 	for inner: String in DirAccess.get_directories_at(folder):
 		_remove_folder(folder + inner + "/")
 	for file: String in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder + file)
 	DirAccess.remove_absolute(folder.trim_suffix("/"))
+
+
+## user://viewers/ itself, once no viewer's folder is in it.
+static func _remove_root() -> void:
+	if DirAccess.dir_exists_absolute(VIEWERS) and DirAccess.get_directories_at(VIEWERS).is_empty() \
+			and DirAccess.get_files_at(VIEWERS).is_empty():
+		DirAccess.remove_absolute(VIEWERS.trim_suffix("/"))
 
 
 ## How long a main loop not seen is still alive, ms ([constant ALIVE_MS]):
@@ -400,8 +334,10 @@ const LISTENER := "listener"
 static func in_front() -> void:
 	if not _listening:
 		return
-	_write((_viewer if not _viewer.is_empty() else TabSession.path("")) + FRONT,
-		str(Time.get_unix_time_from_system()))
+	var file: FileAccess = FileAccess.open(TabSession.path(FRONT), FileAccess.WRITE)
+	if file != null:
+		file.store_string(str(Time.get_unix_time_from_system()))
+		file.close()
 
 
 ## What starts handed this window since the main loop last asked, as the

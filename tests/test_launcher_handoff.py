@@ -32,11 +32,9 @@ class Window:
     """A studio window up: its session held by a live process, listening, and
     (taking) a thread that takes each request from its inbox."""
 
-    def __init__(self, home: Path, name: str = "abcdef", taking: bool = True, kind: str = "sessions") -> None:
+    def __init__(self, home: Path, name: str = "abcdef", taking: bool = True) -> None:
         self.process = subprocess.Popen(["sleep", "60"])
-        if kind == "viewers":
-            name = str(self.process.pid)
-        session = home / ".local/share/godot/app_userdata/Brickworks" / kind / name
+        session = home / ".local/share/godot/app_userdata/Brickworks/sessions" / name
         (session / "held").mkdir(parents=True)
         (session / "inbox").mkdir()
         (session / "held" / "pid").write_text(str(self.process.pid))
@@ -133,49 +131,6 @@ def test_a_link_is_handed_as_it_is(place) -> None:
         assert window.taken[0]["arg"] == "brickworks://brickworks.diy/m/AbCdEfGh12"
     finally:
         window.close()
-
-
-def test_a_file_goes_to_a_viewer_when_no_studio_window_is_up(place) -> None:
-    # desktopwalk2 L3: with only a link's viewer up, a double-clicked model
-    # started a whole studio stacked over it. The viewer listens in
-    # viewers/<pid>/ (DeskHandoff.listen_viewer) and opens it in the studio.
-    home, script, started = place
-    viewer = Window(home, kind="viewers")
-    try:
-        model = home / "Red car.ldr"
-        model.write_text("0 Car\n")
-        code, took = run(home, script, "file://" + str(model).replace(" ", "%20"))
-        assert code == 0 and took < NO_WAIT, (code, took)
-        assert not started.exists(), "the app was started as well"
-        assert viewer.taken[0]["arg"] == "file://" + str(model).replace(" ", "%20")
-    finally:
-        viewer.close()
-
-
-def test_a_studio_window_comes_before_a_viewer(place) -> None:
-    home, script, started = place
-    viewer = Window(home, kind="viewers")
-    window = Window(home)
-    try:
-        # The viewer in front since: a studio window up takes it all the same.
-        os.utime(viewer.inbox.parent / "front", (time.time() + 60, time.time() + 60))
-        code, _took = run(home, script, str(home / "x.ldr"))
-        assert code == 0 and not started.exists()
-        assert len(window.taken) == 1 and viewer.taken == []
-    finally:
-        viewer.close()
-        window.close()
-
-
-def test_a_link_is_never_handed_to_a_viewer(place) -> None:
-    home, script, started = place
-    viewer = Window(home, kind="viewers")
-    try:
-        code, took = run(home, script, "brickworks://brickworks.diy/m/AbCdEfGh12")
-        assert code == 0 and took < NO_WAIT and started.exists()
-        assert viewer.taken == []
-    finally:
-        viewer.close()
 
 
 def test_no_window_up_starts_the_app_at_once(place) -> None:

@@ -254,22 +254,6 @@ static func open_another(then: Dictionary = {}, own_session: bool = true) -> voi
 		push_warning("could not start another window")
 
 
-## The app started again on the desktop given [param given], a model file,
-## as the system starts it for a double-click: on the session the person
-## left, the file opened in a tab beside its work (Main._open_given). The
-## desktop viewer's, for a file another start handed it (Main._hand_on),
-## marked so the app it starts hands it to no viewer (DeskHandoff.HANDED_ON).
-static func open_given(given: String) -> void:
-	var arguments: PackedStringArray = window_arguments()
-	arguments.remove_at(arguments.find(NEW_WINDOW))
-	arguments.insert(arguments.find("--"), given)
-	arguments.append(DeskHandoff.HANDED_ON)
-	var pid: int = OS.create_instance(arguments)
-	started_pid = maxi(pid, 0)
-	if pid <= 0:
-		push_warning("could not start the app given %s" % given)
-
-
 ## The process the last [method open_another] started on the desktop, 0 when
 ## it could not start one: the viewer's Open in Brickworks closes only once
 ## the app is on its way, and a probe stops the copy it started.
