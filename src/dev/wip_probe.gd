@@ -133,7 +133,13 @@ func _run() -> void:
 		playback.stop()
 
 	print("\n1. three presses: the toolbar's Share, More options, then Share progress (%s)" % _size)
-	var share: Control = shell.toolbar.controls_by_name().get("tool_share") if shell.toolbar != null else null
+	# The app bar's Share under the studio frame, as a person finds it: the
+	# shell's toolbar is made and hidden there, and a press at its Share
+	# opened nothing (this probe's 3 FAILs since 12-06; askhelp_probe, reds16).
+	var frame: Node = _main.get("_frame")
+	var drawn: Variant = (frame.call("controls_by_name") as Dictionary).get("tool_share") if frame != null else null
+	var share: Control = drawn if drawn is Control and (drawn as Control).is_visible_in_tree() \
+		else (shell.toolbar.controls_by_name().get("tool_share") if shell.toolbar != null else null)
 	_ok(share != null, "the toolbar has Share")
 	if share == null:
 		_finish()
