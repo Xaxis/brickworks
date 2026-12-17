@@ -124,6 +124,24 @@ func _run() -> void:
 
 	_menu_entry()
 
+	# 8. A link sent in a chat is pasted in (uxaudit14 #3: on Linux an https
+	# link opens the browser, and the File menu had no way in).
+	print("\n8. File › Open a link…")
+	var file_menu: Array = []
+	for menu: Array in Commands.MENUS:
+		if str(menu[0]) == "File":
+			file_menu = menu[1]
+	_check("File lists Open a link… under Open: %s" % str(file_menu.slice(0, 5)),
+		file_menu.find("open_link") == file_menu.find("open") + 1)
+	_check("...on the desktop alone (a browser's tab opens a link in its own address bar)",
+		"open_link" in Commands.DESKTOP_ONLY)
+	for link: String in ["https://brickworks.diy/m/AbCdEfGhIj", "brickworks://brickworks.diy/m/AbCdEfGhIj",
+			" https://www.brickworks.diy/library/10497-1 "]:
+		_check("%s is taken" % link.strip_edges(), AppLink.refusal(link).is_empty())
+	for text: String in ["https://example.com/m/AbCdEfGhIj", "AbCdEfGhIj", "brickworks.diy/m/AbCdEfGhIj"]:
+		var why: String = AppLink.refusal(text)
+		_check("%s is refused: \"%s\"" % [text, why], why.contains("brickworks://"))
+
 	print("\n%s" % ("ALL OK" if _failures == 0 else "%d FAILED" % _failures))
 	quit(0 if _failures == 0 else 1)
 

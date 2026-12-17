@@ -203,7 +203,7 @@ const MENUS: Array = [
 	# As LAYOUT.md has it, with Quit last on the desktop. New window beside New,
 	# as File has it in a browser, VS Code and the Mac's own apps: under View it
 	# was View's 17th row once Theme came (polish4, 12-08), past the 16.
-	["File", ["new", "new_window", "open", ">recent", "-", "save", "save_as", "versions", "-",
+	["File", ["new", "new_window", "open", "open_link", ">recent", "-", "save", "save_as", "versions", "-",
 		">import", ">export", "instructions", "-", "share", "-", "close_tab", ">tabs", "quit"]],
 	# History is the timeline beside Undo and Redo (HistoryTimeline), where
 	# Blender has its Undo History; it replaced the submenu of the same name.
@@ -387,7 +387,7 @@ const WEB_ONLY: Array[String] = ["back_to_site"]
 
 ## Commands for the desktop app alone: a browser's tab is updated by the
 ## site, and restarted by reloading it (Updater).
-const DESKTOP_ONLY: Array[String] = ["check_updates", "reinstall", "restart", "quit"]
+const DESKTOP_ONLY: Array[String] = ["check_updates", "reinstall", "restart", "quit", "open_link"]
 
 ## The assistant's commands: in no menu, and never run, while it is off
 ## (Settings, Assistant (AI): ShellPrefs.assistant_shown).
@@ -559,7 +559,7 @@ const MORE_TILES: Array[String] = ["save", "palette", "fit", "parts_list", "simp
 ## saves (PhoneShell._show_recent), no command.
 const MORE_FEATURES: Array = [
 	["save", "Save", "save", ["save"]],
-	["open", "Open", "folder_open", ["new", "open", ">recent", "-", "save_as", "versions", "-", ">import",
+	["open", "Open", "folder_open", ["new", "open", "open_link", ">recent", "-", "save_as", "versions", "-", ">import",
 		"-", "new_window", "close_tab", ">tabs", "quit"]],
 	["palette", "Find", "search", ["palette"]],
 	# A phone held upright: its model has no Fit over it, nor on the bar.

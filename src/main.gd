@@ -17977,6 +17977,26 @@ func _take_handed(said: Dictionary) -> void:
 		await _open_shared_in_tab(shared, version.to_int() if version.is_valid_int() else 0)
 
 
+## File › Open a link… (the desktop's): a link someone sent, pasted, opened
+## as one another start hands this window ([method _take_handed]): a shared
+## model in a tab of its own, a library set, or a page the app has nothing
+## for in the browser. A brickworks.diy link sent in a chat opens the
+## browser on Linux, never this app (uxaudit14 #3): this is the way in. The
+## clipboard's link, when it holds one, is in the field already.
+func open_link_asked() -> void:
+	var asking := NameQuestion.new()
+	asking.label = "Link"
+	asking.help = tr("A model's link from brickworks.diy, or a brickworks:// one")
+	asking.empty_words = tr("Paste the link to open.")
+	asking.refuse = func(text: String) -> String: return AppLink.refusal(text)
+	var held: String = DisplayServer.clipboard_get().strip_edges() if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD) else ""
+	var link: String = await asking.ask(self, tr("Open a link"), tr("Paste the link someone sent you."),
+		held if AppLink.is_link(held) else "", tr("Open"))
+	if link.is_empty():
+		return
+	await _take_handed({"link": link})
+
+
 ## This window brought to the front, out of the dock if it was minimised.
 func _to_front() -> void:
 	var window: Window = get_window()

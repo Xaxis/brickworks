@@ -13,7 +13,12 @@
 //    instead; that goes to the web's /app, and the browser forgets the app.
 // 3. A browser the app never opened a page in: the same press goes to /app,
 //    the web's studio, with no frame and no toast.
+// 4. A model's page (the design stand-in's, made by this checkout's api/; run
+//    with `env -u PARTS_URL -u SUPABASE_URL` as village_flow is), at 1440 and
+//    390: with the app, Open in the desktop app beside its acts, asking the app
+//    for brickworks://brickworks.diy/m/ID; without, no such offer (uxaudit14 #3).
 import { launch } from "./browser.mjs";
+import * as stand from "./design_stand_in.mjs";
 import { mkdirSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -91,6 +96,50 @@ await shown.scrollIntoViewIfNeeded().catch(() => null);
 await shown.click({ timeout: 10000 }).catch(() => null);
 await phone.waitForTimeout(1500);
 await phone.screenshot({ path: `${out}/desktop_toast_390.png` });
+
+// 4. A model's page, as the server makes it (the design stand-in's, served
+// from this checkout's web/ and api/): a browser with the app is offered Open
+// in the desktop app beside its acts, which asks the app for /m/ID in a
+// hidden frame and leaves the page; any other browser is offered nothing
+// (uxaudit14 #3: a link sent in a chat opens the browser on Linux).
+console.log("4. a model's page, with the app and without");
+const root = new URL("../../", import.meta.url).pathname;
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  for (const marked of [true, false]) {
+    const context = await browser.newContext({ serviceWorkers: "block", viewport: { width, height } });
+    await stand.serveSite(context, { web: `${root}web`, api: `${root}api` });
+    const tab = await context.newPage();
+    watch(tab);
+    await tab.goto(`${stand.ORIGIN}/m/${stand.MODEL_ID}${marked ? "?app=desktop" : ""}`, { waitUntil: "load" });
+    const offered = await tab.waitForSelector("[data-desktop-open]", { timeout: marked ? 20000 : 4000 }).then(() => true, () => false);
+    if (!marked) {
+      ok(!offered, `${width}, no app: no Open in the desktop app`);
+      await context.close();
+      continue;
+    }
+    const seen = await tab.evaluate(() => {
+      const button = document.querySelector("[data-desktop-open]");
+      const box = button?.getBoundingClientRect();
+      return { words: button?.textContent.trim() || "", app: button?.dataset.desktopOpen || "",
+        ghost: Boolean(button?.classList.contains("ghost")), inActs: Boolean(button?.closest(".model-page .actions")),
+        primaries: [...document.querySelectorAll(".model-page .actions .cta:not(.ghost)")].length,
+        shown: Boolean(box && box.width > 0 && box.right <= innerWidth) };
+    });
+    ok(offered && seen.words === "Open in the desktop app" && seen.app === `brickworks://brickworks.diy/m/${stand.MODEL_ID}`
+      && seen.ghost && seen.inActs && seen.primaries === 1 && seen.shown,
+      `${width}, with the app: Open in the desktop app beside its acts, Make your own version still the one primary (${JSON.stringify(seen)})`);
+    await tab.screenshot({ path: `${out}/model_offer_${width}.png` });
+    const at = tab.url();
+    await tab.locator("[data-desktop-open]").click();
+    await tab.waitForTimeout(1200);
+    const asked = await tab.evaluate(() => document.querySelector("iframe[data-desktop-app]")?.dataset.desktopApp || "");
+    const said = await tab.locator("body > .toast").innerText().catch(() => "");
+    ok(tab.url() === at && asked === `brickworks://brickworks.diy/m/${stand.MODEL_ID}` && /Opening in the desktop app/.test(said),
+      `${width}, pressed: the app is asked for the model in a hidden frame, the page stays (${asked || "none"}; "${said.replace(/\s+/g, " ")}")`);
+    await tab.screenshot({ path: `${out}/model_offer_pressed_${width}.png` });
+    await context.close();
+  }
+}
 
 ok(errors.length === 0, `no page error${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
 await browser.close();

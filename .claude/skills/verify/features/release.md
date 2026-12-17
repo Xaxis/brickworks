@@ -805,10 +805,22 @@ that offers each system its own build. The cycle and its cadence are
   into the studio (/app...) to `brickworks://brickworks.diy/app...` in a
   hidden frame, the page left as it was, with a toast "Opening in the
   desktop app…" and Open it here instead (the web's studio, and the browser
-  forgets the app). Every other browser's link is the web's, untouched.
+  forgets the app). Every other browser's link is the web's, untouched. In
+  that browser a model's page also offers **Open in the desktop app**
+  (`button[data-desktop-open]`, a ghost beside its acts, asking
+  `brickworks://brickworks.diy/m/ID`); `tools/web/desktop_link_flow.mjs` part 4
+  proves it on the design stand-in's page at 1440 and 390, and its absence
+  elsewhere. A link sent in a chat opens the browser on Linux (uxaudit14 #3),
+  so the app has **File › Open a link…** (`open_link`, desktop only,
+  `Main.open_link_asked`): a NameQuestion whose field holds the clipboard's
+  link when it has one, refusing anything but ours (`AppLink.refusal`), opened
+  as a handed link is (`Main._take_handed`: a shared model in a tab of its own).
+  app_link_probe's 8. proves the menu row and the rule; a light Linux build's
+  windowed walk (bench/results/siteB-2026-12-16/desk/) proves the press.
 
   ```sh
   tools/probe.sh app_link_probe
+  env -u PARTS_URL -u SUPABASE_URL heavy node tools/web/desktop_link_flow.mjs --url=http://127.0.0.1:PORT --out=DIR
   ```
 
   Proves it when: every spelling of a link names the same page, each page
