@@ -21,7 +21,11 @@
 ##      wip true, the link's id and the note sent; the status says the
 ##      versions' own line of what changed, word for word.
 ##   3. Publish as finished: wip false, and the panel says it is the
-##      finished one; Publish reads Update the link again.
+##      finished one; Publish reads Update the link again. The link said
+##      once (polishC, uxaudit14 #7): no intro over the status line, the
+##      guidelines' line up front while listed; List it in the gallery
+##      unticked, it and Use a Hero picture under More options; ticked
+##      again, back.
 ##   4. Opened again on a link the server says is work in progress, the
 ##      panel says so and Publish reads Publish as finished.
 ##   5. No name to credit (no profile, the box empty): Share progress says
@@ -192,6 +196,29 @@ func _run() -> void:
 		"the panel says it is finished: %s" % said.get("status", ""))
 	_ok(str(said.get("publish_text", "")) == "Update the link", "Publish reads “%s” again" % said.get("publish_text", ""))
 	await _save("3_finished")
+
+	print("\n3b. the link said once, signed in (uxaudit14 #7, polishC)")
+	panel.show_more(false)
+	await _settle()
+	said = panel.page_state()
+	_ok(str(said.get("intro", "x")) == "" and not str(said.get("status", "")).is_empty() and said.get("listed", false) == true
+		and said.get("guidelines_shown", false) == true,
+		"the intro gives way to the status line once the link is made; listed, the guidelines' line up front: "
+		+ "intro “%s”, status “%s”, guidelines %s" % [said.get("intro"), said.get("status"), said.get("guidelines_shown")])
+	var list_box: Control = panel.controls_by_name().get("share_list")
+	_ok(list_box != null, "List it in the gallery is in the panel's few")
+	if list_box != null:
+		await _press(list_box)
+		said = panel.page_state()
+		_ok(said.get("listed", true) == false and said.get("more", true) == false and str(said.get("intro", "x")) == ""
+			and said.get("guidelines_shown", true) == false and said.get("hero_shown", true) == false,
+			"unticked, a link listed nowhere: Use a Hero picture and the guidelines' line under More options "
+			+ "(listed %s, guidelines %s, hero %s)" % [said.get("listed"), said.get("guidelines_shown"), said.get("hero_shown")])
+		await _press(list_box)
+		said = panel.page_state()
+		_ok(said.get("listed", false) == true and said.get("guidelines_shown", false) == true,
+			"ticked again, the guidelines' line is back over Publish (listed %s, guidelines %s)" % [
+				said.get("listed"), said.get("guidelines_shown")])
 
 	print("\n4. opened again on a link that is work in progress")
 	panel.visible = false

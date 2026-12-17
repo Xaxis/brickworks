@@ -15,7 +15,9 @@
 //      card among the examples, on the baseplate; then Share, names it, ticks Show who made it,
 //      says a little about it and tags it (its kind guessed from its name,
 //      its licence CC BY unless changed), ticks List it in the gallery, and
-//      Publish: a link, /m/<id>, and its card on /gallery, ahead of every
+//      Publish: a link, said once (no intro over the status line, the
+//      guidelines' line still shown for a listed model; uxaudit14 #7,
+//      polishC), /m/<id>, and its card on /gallery, ahead of every
 //      card listed before it, in a browser that never signed in, and found
 //      there by a word of its description in the search box and by its tag.
 //   2. A browser that has never signed in opens the link: the model's page
@@ -33,7 +35,9 @@
 //      as a second throwaway account, the model copied into their models.
 //      They share the copy, and its page says what it was remixed from,
 //      with a link to the owner's.
-//   4. The owner unticks List it in the gallery and updates the link: the
+//   4. The owner unticks List it in the gallery and updates the link: said
+//      once, and with More options shut, Use a Hero picture and the
+//      guidelines' line under it, as signed out (polishC); the
 //      card is gone from /gallery and the link still works. Then
 //      Unpublish: the link's page, and the viewer, say the model is no
 //      longer shared.
@@ -662,6 +666,12 @@ try {
   }, "publishing", 180);
   check(`published: ${panel.status}`, panel.state === "published");
   check("...and listed in the gallery, it says", panel.listed === true && /listed in the gallery/.test(panel.status));
+  // Signed in, the link said once too (uxaudit14 #7, polishC): the intro ("A link anyone can open, with no
+  // account.") gives way to the status line that says it; listed in the gallery, the guidelines' line stays.
+  check(`signed in, the panel names the link once: the status "${panel.status}" and no intro over it ("${panel.intro}")`,
+    !panel.intro && /this link/.test(String(panel.status || "")));
+  check(`...listed in the gallery, the guidelines' line still shown (guidelines ${panel.guidelines_shown})`,
+    panel.guidelines_shown === true);
   id = panel.id;
   link = panel.url;
   check(`a link at this deployment: ${link}`, link === `${site}/m/${id}` && /^[A-Za-z0-9]{10}$/.test(id));
@@ -1015,6 +1025,18 @@ try {
   }, "updating the link", 180);
   check(`updated, not listed: ${unlisted.status}`, unlisted.state === "published" && unlisted.listed === false
     && !/gallery/.test(unlisted.status));
+  // A link listed nowhere, signed in, as signed out (uxaudit14 #7, polishC): said once, and with More options
+  // shut, Use a Hero picture and the guidelines' line are under it, the room under the link the ask's.
+  if ((await state(ownerPage)).panel.more) await press(ownerPage, "share_more");
+  const quiet = await until(ownerPage, () => {
+    const p = (window.brickworksShare || {}).panel || {};
+    return p.more === false ? p : null;
+  }, "More options shut", 15).catch(() => ({}));
+  check(`signed in, listed nowhere: the link named once ("${quiet.status}", intro "${quiet.intro}"), Use a Hero picture `
+    + `and the guidelines' line under More options (hero ${quiet.hero_shown}, guidelines ${quiet.guidelines_shown})`,
+    quiet.more === false && !quiet.intro && /this link/.test(String(quiet.status || ""))
+    && !quiet.hero_shown && !quiet.guidelines_shown);
+  await shot(ownerPage, "9b3_listed_nowhere.png");
   const unlistedCards = await galleryCards("9c_gallery_unlisted.png", "", (shown) => !shown.some((c) => c.id === id));
   check(`gone from /gallery (${unlistedCards.length} cards, none of it)`, !unlistedCards.some((c) => c.id === id));
   check("and the link still works", (await fetchText(link)).status === 200);
