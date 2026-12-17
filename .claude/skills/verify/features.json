@@ -9440,6 +9440,14 @@
       "tests": []
     },
     {
+      "id": "ui:open an LDraw file page",
+      "kind": "ui",
+      "entry": "web/open-ldraw.html",
+      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:compare two sets or models",
       "kind": "ui",
       "entry": "src/ui/compare_view.gd",

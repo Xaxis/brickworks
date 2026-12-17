@@ -128,7 +128,7 @@ PAGES = {"index.html": "", "download.html": "download", "plans.html": "plans", "
          "changelog.html": "changelog", "404.html": "404", "authorize.html": "oauth/authorize",
          "offline.html": "offline", "live.html": "live", "search.html": "search", "together.html": "together",
          # The pages for a model file in hand (filepages, 2026-12-16).
-         "open-io.html": "open-io", "open-lxf.html": "open-lxf"}
+         "open-io.html": "open-io", "open-lxf.html": "open-lxf", "open-ldraw.html": "open-ldraw"}
 # The page not found has no address of its own: it answers every address
 # there is nothing at, its copy any such address in the language (/de/<it>,
 # web/theme.js); and the connector's consent page is only ever opened by an
