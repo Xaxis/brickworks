@@ -13,6 +13,15 @@ whole cycle.
 
 ## [Unreleased]
 
+## [0.20.4] - 2026-12-16
+
+Share a model and hear when a friend opens it: under every link you make,
+"Email me when someone opens it" signs you in with a code by mail and tells
+you, once a day at most, when someone opens your model or makes their own
+version of it. A link a friend sends you now opens in Brickworks with File ›
+Open a link…, and the first build's end card stays after Share it, so you
+can still put your house in the village. The share panel says its link once.
+
 ## [0.20.2] - 2026-12-16
 
 A model you open while Brickworks is already up now lands in the open window
