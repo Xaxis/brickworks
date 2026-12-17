@@ -1859,8 +1859,8 @@ const bootTips = (function () {
 // (startEngine), at /handed/<id>/<its name>, where TabSession.handed_file
 // finds it and the studio opens it in a tab of its own (Main._open_given).
 // Taken out of the store once read, and out of the address as the engine
-// starts (startEngine): a reload brings back the tab it opened in, as the
-// tab's own work, never the file a second time. Not out of the address
+// starts (startEngine): a reload never opens the file a second time, and
+// brings back what the tab kept, as after File › Open. Not out of the address
 // sooner: the engine's arguments are read from it once the engine's script
 // is in (brickworksEngine.ready, below), which on a quick store came after
 // the read, and the start went without its --handed (filepages' first runs).

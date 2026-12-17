@@ -10,16 +10,16 @@
 // A person's browser (navigator.webdriver false), signed out, a new visitor
 // each time. For each page, at each size: its first screen has the answer
 // and the drop zone; a real file of the repository's tests is dropped on it
-// (a drop event carrying the file, as a file manager's drag gives one); the
+// (a drop event carrying the file, as a file manager's drag gives one), or
+// on a phone chosen with Choose a file (its file chooser); the
 // page goes on to the studio, which opens it in a tab named after it with
 // its parts, nothing left to fetch, no account asked for, and says so
 // ("opened <path>: N parts", Main._open_given); the handed file is gone from
-// the address and the store; a reload brings back the tab, not the file a
-// second time. And a file that is no model, dropped, is refused in words,
+// the address and the store; a reload never opens the file a second time. And a file that is no model, dropped, is refused in words,
 // and the page stays. Pictures of each page and each studio in DIR; with
 // --pictures the 1440 studio of each is written as the page's own picture,
 // web/img/open-<page>-{1200,640}.webp, cut to 16:10.
-import { launch } from "./browser.mjs";
+import { caughtUpPicture, launch } from "./browser.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -96,22 +96,29 @@ try {
 
         const bytes = readFileSync(path.join(root, one.file)).toString("base64");
         const name = path.basename(one.file);
-        const dropped = Date.now();
-        const carried = await page.evaluateHandle(([named, b64]) => {
-          const data = new DataTransfer();
-          data.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], named));
-          return data;
-        }, [name, bytes]);
-        await page.dispatchEvent("[data-open-file]", "dragenter", { dataTransfer: carried });
-        const lit = await page.evaluate(() => document.querySelector("[data-open-file]").classList.contains("over"));
-        if (lit) pass("held over the page, the drop zone lights");
-        else fail("the drop zone did not light with a file held over the page");
+        let dropped = Date.now();
         // The address the page went to, as it asked for it: the studio's
-        // loader takes the handed file out of it as soon as it has read it.
+        // loader takes the handed file out of it once the engine starts.
         const going = page.waitForRequest((request) => request.isNavigationRequest() && /\/app\?/.test(request.url()), { timeout: 30000 });
-        await page.dispatchEvent("[data-open-file]", "drop", { dataTransfer: carried });
+        if (phone) {
+          // A phone has no file to drag: Choose a file, as a finger does.
+          const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.tap("[data-open-pick]")]);
+          dropped = Date.now();
+          await chooser.setFiles({ name, mimeType: "application/octet-stream", buffer: Buffer.from(bytes, "base64") });
+        } else {
+          const carried = await page.evaluateHandle(([named, b64]) => {
+            const data = new DataTransfer();
+            data.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], named));
+            return data;
+          }, [name, bytes]);
+          await page.dispatchEvent("[data-open-file]", "dragenter", { dataTransfer: carried });
+          const lit = await page.evaluate(() => document.querySelector("[data-open-file]").classList.contains("over"));
+          if (lit) pass("held over the page, the drop zone lights");
+          else fail("the drop zone did not light with a file held over the page");
+          await page.dispatchEvent("[data-open-file]", "drop", { dataTransfer: carried });
+        }
         const handedUrl = (await going).url();
-        if (/[?&]handed=[A-Za-z0-9]{8,40}/.test(handedUrl)) pass(`dropped: the page goes on to the studio, ${handedUrl.replace(site, "")}`);
+        if (/[?&]handed=[A-Za-z0-9]{8,40}/.test(handedUrl)) pass(`${phone ? "chosen" : "dropped"}: the page goes on to the studio, ${handedUrl.replace(site, "")}`);
         else fail(`the studio's address carries no handed file: ${handedUrl}`);
 
         // The studio up, the file open in its own tab with its parts, none
@@ -140,7 +147,10 @@ try {
         if (!/handed=/.test(state?.search || "")) pass("the handed file is gone from the address");
         else fail(`the address still carries it: ${state?.search}`);
         const shot = path.join(out, `${one.page}-${width}-studio.png`);
-        await page.screenshot({ path: shot });
+        // Once the drawing has caught up with the state the app told: drawn
+        // in software, a picture taken at once was the empty plate from
+        // before the open (filepages' first .io picture).
+        await caughtUpPicture(page, { path: shot });
         const stored = await page.evaluate(() => new Promise((resolve) => {
           const opening = indexedDB.open("brickworks-handed", 1);
           opening.onupgradeneeded = () => opening.result.createObjectStore("files");
@@ -164,20 +174,27 @@ try {
           said.push("-- reloaded --");
           const mark = said.length;
           await page.reload({ waitUntil: "load" });
+          // The studio up again and settled (its state told three times
+          // running with nothing on its way).
           let back = null;
+          let settled = 0;
           const again = Date.now() + STUDIO_MS;
           for (;;) {
             back = await page.evaluate(() => window.brickworksState || null).catch(() => null);
-            if (back && (back.tabs?.titles || []).includes(one.tab) && back.bricks > 0 && back.awaited === 0) break;
-            if (Date.now() > again) break;
+            settled = back && back.tabs?.titles && back.awaited === 0 ? settled + 1 : 0;
+            if (settled >= 3 || Date.now() > again) break;
             await page.waitForTimeout(1000);
           }
           const backTitles = back?.tabs?.titles || [];
-          if (backTitles.filter((t) => t === one.tab).length === before && !said.slice(mark).some((line) => /^opened \/handed\//.test(line))) {
-            pass(`reloaded: the tab "${one.tab}" is back, the file not opened again (${JSON.stringify(backTitles)})`);
-          } else {
-            fail(`reloaded: tabs ${JSON.stringify(backTitles)}`);
-          }
+          const twice = said.slice(mark).some((line) => /^opened \/handed\//.test(line));
+          const tabs = backTitles.filter((t) => t === one.tab).length;
+          // Never the file a second time. Whether its tab is back is the
+          // studio's own keeping: a model opened and not changed since is
+          // not written to the tab's work (ModelStore.tick hears no change),
+          // as with File › Open; one changed since, a part arriving late
+          // among them, is.
+          if (!twice && tabs <= before) pass(`reloaded: the file not opened a second time; the studio brought back ${JSON.stringify(backTitles)}`);
+          else fail(`reloaded: the file opened again (${JSON.stringify(backTitles)})`);
         }
         results.push({ page: one.page, width, file: name, seconds, tab: active, parts: state?.s?.bricks, said: opened, picture: shot });
 

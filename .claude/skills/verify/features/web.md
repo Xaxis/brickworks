@@ -7498,8 +7498,12 @@ plan with Claude as the client.
   `/handed/<id>/<its name>`; the studio opens it as a file double-clicked on
   the desktop (`Main._open_given`): a tab of its own named after the file,
   beside the work left there, "opened /handed/…: N parts" on the console.
-  Read once, then taken out of the store and the address, so a reload brings
-  back the tab, never the file twice. No account is asked to open it; Save
+  Read once, then taken out of the store and, as the engine starts, the
+  address, so a reload never opens the file twice (what comes back is what
+  the tab kept: a model changed since its open, as after File › Open). Until
+  the engine's arguments were read the address had to keep it: taken out
+  sooner, a quick store left the start with no `--handed` and the file
+  unopened. No account is asked to open it; Save
   asks, as always. A file that is no model, an empty one or one past 256 MB
   is refused in words on the page. Check: `open file browser flow`
   (`tools/web/open_file_flow.mjs` on a local export served with `--site`,
