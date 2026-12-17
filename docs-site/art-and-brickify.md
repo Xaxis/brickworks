@@ -27,10 +27,13 @@ Three things start from a picture or a 3D file, all in the **Make** menu: a mosa
 
 The panel says, as you change it, its size in studs and centimetres and what it comes to. Then the parts list ([[P]]) has what to buy, with a Pick a Brick file.
 
+From the site too, with nothing open yet: drop a picture on [Turn a picture into a brick mosaic](/mosaic-maker), and the studio opens with this panel and that picture in it, with no account.
+
 <!-- covers
 ui:mosaic
 lib:LEGO Art layout
 lib:LEGO Art plans
+ui:a picture into a mosaic page
 -->
 
 ![The same panel in Classic, its colours from set 21178: the fox laid in plates in that set's colours, with the set's swatches under its number.](/docs/img/art-classic.webp "Classic, in the colours of one set's parts.")

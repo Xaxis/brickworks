@@ -8835,6 +8835,14 @@
       ]
     },
     {
+      "id": "ui:a picture into a mosaic page",
+      "kind": "ui",
+      "entry": "web/mosaic-maker.html",
+      "reach": "https://brickworks.diy/mosaic-maker   (turn a picture into a brick mosaic: the drop zone on the first screen takes a PNG, JPEG, WebP or BMP up to 24 MB and the studio opens with Build this picture and that picture in it (data-open-for=mosaic, Main._open_handed); what it lays and what it does not; three steps; linked from /compare and docs-site/art-and-brickify.md#mosaic)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:a pose that holds its own weight",
       "kind": "ui",
       "entry": "src/assembly/pose_hold.gd",

@@ -8907,6 +8907,13 @@
       "entry": "web/linux.html",
       "reach": "https://brickworks.diy/linux   (a CAD for LEGO bricks on Linux with no Wine: the browser's studio, the desktop app as web/releases.json offers it (data-desktop), the drop zone, the three file pages; linked from /download and /compare)",
       "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "a picture into a mosaic page",
+      "entry": "web/mosaic-maker.html",
+      "reach": "https://brickworks.diy/mosaic-maker   (turn a picture into a brick mosaic: the drop zone on the first screen takes a PNG, JPEG, WebP or BMP up to 24 MB and the studio opens with Build this picture and that picture in it (data-open-for=mosaic, Main._open_handed); what it lays and what it does not; three steps; linked from /compare and docs-site/art-and-brickify.md#mosaic)",
+      "area": "web"
     }
   ]
 }
