@@ -26,7 +26,10 @@
 // inbox; any other address that takes no mail (@oc.brickworks.diy) is recorded "dry", never sent; LINK_MAIL=off
 // sends nothing. A barred or unpublished model: nothing.
 //
-// Every mail made, sent, dry or failed, is a link_mail row: its link, its account, what it told, its subject.
+// Every mail made, sent, dry or failed, is a link_mail row: its link, its account, what it told, its subject;
+// a failed one also why (Resend's refusal, or the cause of a call that never got through: link_mail.why,
+// supabase/link_mail_why.sql, and the function's log). A failed send is tried again: at the next open or the
+// hourly knock, up to TRIES times since the last mail, then by the day's summary; never after a sent one.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db, reach } from "./_db.js";
@@ -107,7 +110,9 @@ export function kindOf(event, came) {
 
 /// The mail ({subject, text, html, kind}) about link [id] named [name], of [kind] with [came] since the last,
 /// to unsubscribe at [off] (offLinks).
-export function mailWords({ kind, id, name, picture = "", came = { opens: 0, versions: 0 }, origin, off }) {
+/// [first]: no mail went before (the first failed and is sent again with what came since): "Since you
+/// asked", not "Since our last email".
+export function mailWords({ kind, id, name, picture = "", came = { opens: 0, versions: 0 }, origin, off, first = false }) {
   const site = String(origin || "https://brickworks.diy").replace(/\/+$/, "");
   const title = String(name || "").trim() || "your model";
   const page = `${site}/m/${id}`;
@@ -124,11 +129,13 @@ export function mailWords({ kind, id, name, picture = "", came = { opens: 0, ver
   } else {
     const opened = came.opens === 1 ? "once" : `${came.opens} times`;
     const made = came.versions === 1 ? "someone made their own version" : `${came.versions} people made their own versions`;
-    subject = `“${title}”: ${[came.opens ? plural(came.opens, "more open", "more opens") : "",
+    const more = first ? "" : "more ";
+    subject = `“${title}”: ${[came.opens ? plural(came.opens, `${more}open`, `${more}opens`) : "",
       came.versions ? plural(came.versions, "own version", "own versions") : ""].filter(Boolean).join(", ")}`;
-    lines = [came.opens && came.versions ? `Since our last email, “${title}” was opened ${opened}, and ${made} of it.`
-      : came.opens ? `Since our last email, “${title}” was opened ${opened}.`
-        : `Since our last email, ${made} of “${title}”.`];
+    const lead = first ? "Since you asked" : "Since our last email";
+    lines = [came.opens && came.versions ? `${lead}, “${title}” was opened ${opened}, and ${made} of it.`
+      : came.opens ? `${lead}, “${title}” was opened ${opened}.`
+        : `${lead}, ${made} of “${title}”.`];
   }
   const blocks = [...lines.map((text) => ({ type: "paragraph", text })),
     { type: "model", name: title, href: page, picture },
@@ -154,10 +161,26 @@ async function emailOf(account) {
   return String(user?.email || "");
 }
 
-/// One mail through Resend from the site's own address, with its one-click unsubscribe: "sent" or "failed".
+/// Why a send failed, in a line: Resend's refusal (its status, name and message), or a call that never got
+/// an answer and its cause. growthA's one failed mail logged only "fetch failed": node's fetch puts the
+/// reason (a refused connection, a name not found, a reset) on the error's cause, which was dropped.
+export function whyFailed({ reply = null, said = null, trouble = null }) {
+  if (reply) {
+    const name = said && typeof said === "object" && said.name ? ` ${String(said.name)}` : "";
+    const message = said && typeof said === "object" && said.message ? `: ${String(said.message)}` : "";
+    return `Resend ${reply.status}${name}${message}`.slice(0, 300);
+  }
+  if (trouble?.name === "TimeoutError" || trouble?.name === "AbortError") return "unanswered: no answer from Resend in 10 s";
+  const cause = trouble?.cause;
+  const why = cause ? [cause.code, cause.message].filter(Boolean).join(" ") : "";
+  return `unreached: ${String(trouble?.message || trouble || "no reason")}${why ? ` (${why})` : ""}`.slice(0, 300);
+}
+
+/// One mail through Resend from the site's own address, with its one-click unsubscribe: {state, why}, state
+/// "sent" or "failed", why the failure's own words ([whyFailed]).
 async function sendMail({ to, subject, html, text, off }) {
   const key = process.env.RESEND_API_KEY;
-  if (!key) return "failed";
+  if (!key) return { state: "failed", why: "no RESEND_API_KEY here" };
   try {
     const reply = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -167,11 +190,14 @@ async function sendMail({ to, subject, html, text, off }) {
         tags: [{ name: "kind", value: "link" }] }),
       signal: AbortSignal.timeout(10000),
     });
-    if (!reply.ok) console.error(`link watch: Resend refused a mail: ${reply.status}`);
-    return reply.ok ? "sent" : "failed";
+    if (reply.ok) return { state: "sent", why: "" };
+    const why = whyFailed({ reply, said: await reply.json().catch(() => null) });
+    console.error(`link watch: Resend refused a mail: ${why}`);
+    return { state: "failed", why };
   } catch (trouble) {
-    console.error(`link watch: a mail did not go: ${String(trouble?.message || trouble).slice(0, 160)}`);
-    return "failed";
+    const why = whyFailed({ trouble });
+    console.error(`link watch: a mail did not go: ${why}`);
+    return { state: "failed", why };
   }
 }
 
@@ -203,19 +229,45 @@ export async function countsOf(id, d = DEPS) {
 const modelOf = async (id, d) => (await d.db(`shared_models?id=eq.${id}&select=id,name,owner,published,barred,has_thumb,has_image`))?.[0]
   || null;
 
-/// The day's one mail of link [id] claimed: the watch as it was before (its counts at the last mail), or
-/// null where a mail went in the last day, the watch is off, or another claim came first.
+/// The day's one mail of link [id] claimed: the watch as it was before (its counts at the last mail) with
+/// claimed_at, the time the claim wrote; or null where a mail went in the last day, the watch is off, or
+/// another claim came first.
 async function claimDay(watch, counts, d) {
   const now = d.now();
   const dayAgo = new Date(now - DAY_MS).toISOString();
+  const at = new Date(now).toISOString();
   // The time quoted inside or=(…), whose dots and colons PostgREST otherwise reads as its own.
   const rows = await d.db(`link_watch?model=eq.${watch.model}&off_at=is.null&or=(mailed_at.is.null,mailed_at.lt."${dayAgo}")`, {
     method: "PATCH", prefer: "return=representation",
-    body: { mailed_at: new Date(now).toISOString(), waiting: false, views_mailed: counts.views, remixes_mailed: counts.remixes } });
-  return Array.isArray(rows) && rows.length ? watch : null;
+    body: { mailed_at: at, waiting: false, views_mailed: counts.views, remixes_mailed: counts.remixes } });
+  return Array.isArray(rows) && rows.length ? { ...watch, claimed_at: at } : null;
+}
+
+/// Tries of one mail: a failed send gives its day back this many times, then the news waits for the day's
+/// summary ([giveBack]).
+export const TRIES = 3;
+
+/// A mail that did not go gives back what its claim took (polishC, 2026-12-17). growthA's one failed mail
+/// (a call to Resend that never got through) had claimed the link's day and marked its opens as told: the
+/// next opens only waited, and the summary a day on counted from after the lost one, so the sharer never
+/// heard of it. Now the counts are as before the claim and the news waiting, and while fewer than [TRIES]
+/// sends of it have failed since the last mail, the day too: the next open, or the hourly knock, sends it
+/// again. After that the day stays taken and the summary sends it once the day is out. Only a failed send
+/// gives back: a sent one keeps its day, so nothing is mailed twice. Only the claim this send made: the
+/// update is filtered by the time it wrote.
+async function giveBack(watch, d) {
+  // Times as the database gives them carry a "+00:00", which a query must not read as a space.
+  const since = encodeURIComponent(watch.mailed_at || watch.asked_at || new Date(0).toISOString());
+  const failed = await d.db(`link_mail?model=eq.${watch.model}&state=eq.failed&at=gt.${since}&select=id`).catch(() => null);
+  const back = { waiting: true, views_mailed: Number(watch.views_mailed) || 0, remixes_mailed: Number(watch.remixes_mailed) || 0 };
+  if ((Array.isArray(failed) ? failed.length : TRIES) < TRIES) back.mailed_at = watch.mailed_at ?? null;
+  await d.db(`link_watch?model=eq.${watch.model}&mailed_at=eq.${encodeURIComponent(watch.claimed_at)}`,
+    { method: "PATCH", body: back });
+  return "mailed_at" in back ? "again" : "summary";
 }
 
 /// The mail of [kind] about [watch]'s link, made, sent or recorded, and kept as a link_mail row: its state.
+/// One that failed says why in its row (and the function's log), and gives its claim back ([giveBack]).
 async function mailOne(watch, event, counts, origin, d) {
   const model = await modelOf(watch.model, d);
   const email = model && model.owner === watch.account ? await d.emailOf(watch.account) : "";
@@ -226,11 +278,24 @@ async function mailOne(watch, event, counts, origin, d) {
   const site = String(origin || "https://brickworks.diy").replace(/\/+$/, "");
   const off = offLinks(watch.model, watch.account, site);
   const picture = model.has_thumb ? `${site}/m/${watch.model}.webp` : model.has_image ? `${site}/m/${watch.model}.png` : "";
-  const words = mailWords({ kind, id: watch.model, name: model.name, picture, came, origin: site, off });
-  const state = who === "dry" ? "dry" : await d.sendMail({ to: email, ...words, off });
-  await d.db("link_mail", { method: "POST", body: { model: watch.model, account: watch.account, kind, state,
-    subject: words.subject } }).catch((trouble) => console.error(`link watch: link_mail: ${String(trouble?.message || trouble).slice(0, 120)}`));
-  return { state, kind, subject: words.subject };
+  // A summary with no mail sent before it (the first failed, and is sent again with what came since) says
+  // "since you asked", never "since our last email".
+  const told = kind === "summary" ? await d.db(`link_mail?model=eq.${watch.model}&account=eq.${watch.account}`
+    + "&state=in.(sent,dry)&select=id&limit=1").catch(() => [{}]) : [{}];
+  const words = mailWords({ kind, id: watch.model, name: model.name, picture, came, origin: site, off,
+    first: Array.isArray(told) && told.length === 0 });
+  const { state, why = "" } = who === "dry" ? { state: "dry" } : await d.sendMail({ to: email, ...words, off });
+  const row = { model: watch.model, account: watch.account, kind, state, subject: words.subject };
+  const logged = (trouble) => console.error(`link watch: link_mail: ${String(trouble?.message || trouble).slice(0, 120)}`);
+  // Its why where supabase/link_mail_why.sql has made the column; before, the row as it was.
+  await d.db("link_mail", { method: "POST", body: why ? { ...row, why } : row })
+    .catch((trouble) => (why ? d.db("link_mail", { method: "POST", body: row }) : Promise.reject(trouble)))
+    .catch(logged);
+  const next = state === "failed" && watch.claimed_at ? await giveBack(watch, d).catch((trouble) => {
+    logged(trouble);
+    return "";
+  }) : "";
+  return { state, kind, subject: words.subject, ...(why ? { why } : {}), ...(next ? { next } : {}) };
 }
 
 /// Something happened to link [id]: [event] "opened" (its page's view counted, by the browser [asker]) or
@@ -269,8 +334,9 @@ export async function sendLinkSummaries({ origin = "", deps = DEPS } = {}) {
   const done = [];
   if (!(await watchReady(deps).catch(() => false))) return { links: done };
   const dayAgo = new Date(deps.now() - DAY_MS).toISOString();
-  const due = await deps.db(`link_watch?waiting=is.true&off_at=is.null&mailed_at=lt.${dayAgo}&select=${WATCH}`
-    + `&order=mailed_at.asc&limit=${SUMMARIES_A_KNOCK}`).catch(() => []);
+  // Never mailed too: a first mail that failed gave its day back ([giveBack]) and waits here for its next try.
+  const due = await deps.db(`link_watch?waiting=is.true&off_at=is.null&or=(mailed_at.is.null,mailed_at.lt."${dayAgo}")`
+    + `&select=${WATCH}&order=mailed_at.asc&limit=${SUMMARIES_A_KNOCK}`).catch(() => []);
   for (const watch of Array.isArray(due) ? due : []) {
     try {
       const counts = await countsOf(watch.model, deps);
@@ -282,7 +348,10 @@ export async function sendLinkSummaries({ origin = "", deps = DEPS } = {}) {
       }
       const claimed = await claimDay(watch, counts, deps);
       if (!claimed) continue;
-      const sent = await mailOne(claimed, "summary", counts, origin, deps);
+      // Never mailed before (its first mail failed): that one's own words, an open or a version, not "since
+      // our last email" (kindOf makes it a summary all the same where more than one came).
+      const event = watch.mailed_at ? "summary" : came.versions ? "remixed" : "opened";
+      const sent = await mailOne(claimed, event, counts, origin, deps);
       done.push({ id: watch.model, state: sent.state });
     } catch (trouble) {
       console.error(`link watch: summary: ${String(trouble?.message || trouble).slice(0, 160)}`);
