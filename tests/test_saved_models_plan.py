@@ -136,7 +136,7 @@ return { refused: refused.status, deleted, now, next: next.status, kept: kept('u
         return
     assert got["refused"] == 413
     assert got["deleted"] == {"status": 200, "json": {"name": "Model 7", "deleted": True}}
-    assert got["now"] == {"status": 200, "json": {"name": "The Castle", "version": 1}}
+    assert got["now"] == {"status": 200, "json": {"name": "The Castle", "version": 1, "inserted": True}}
     assert got["next"] == 413 and len(got["kept"]) == 25 and "Model 7" not in got["kept"]
 
 
