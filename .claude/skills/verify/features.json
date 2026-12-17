@@ -9432,6 +9432,14 @@
       "tests": []
     },
     {
+      "id": "ui:open an LDD file page",
+      "kind": "ui",
+      "entry": "web/open-lxf.html",
+      "reach": "https://brickworks.diy/open-lxf   (open a LEGO Digital Designer .lxf with no LDD: the drop zone on the first screen, each part as its LDraw twin, decorations, unplaced parts and unknown colours said; linked from /compare and the docs)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:compare two sets or models",
       "kind": "ui",
       "entry": "src/ui/compare_view.gd",
