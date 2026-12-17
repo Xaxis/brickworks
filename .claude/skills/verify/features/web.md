@@ -11919,6 +11919,10 @@ heavy python3 tools/minitest.py tests/test_talk.py tests/test_home_shelf.py test
   the quick build's card on the first screen under the band, written in at
   the deploy (`home_shelf.mjs` `<!--week-->` markers) and again by
   `landing.js week()`; the village's card sits beside it in the same row.
+  With no entry yet, its picture is the template's own (`/m/<template>.webp`,
+  `a.now-pic[data-template]` to the week's page, marked "The template"), never
+  the medal placeholder while Start names a template (siteB, uxaudit14 #6;
+  `tests/test_home_shelf.py` `test_a_week_with_no_entry_yet_shows_its_template`).
   The challenge post's empty strip says what to do.
 - **The studio**: Welcome back counts people's entries only once there are
   any; the first build's end card has *This week: <title> · Start*

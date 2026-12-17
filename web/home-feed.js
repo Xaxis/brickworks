@@ -340,9 +340,14 @@ export function weekRowHtml(week) {
   // /de's Loslegen opened the studio in English).
   const template = typeof week.start === "string" ? /^\/app\?copy=([A-Za-z0-9]{10})$/.exec(week.start)?.[1] : "";
   const start = template ? appAt(`copy=${template}`) : "";
+  // No entry yet: the template's own picture, marked so, to its page, never a
+  // placeholder (uxaudit14 #6: an empty-looking week read as a dead one).
+  const pic = shot ? { href: `${at}/m/${shot.id}`, src: shot.picture, mark: shot.example ? say("Example") : "" }
+    : template ? { href: page, src: `/m/${template}.webp`, mark: say("The template"), template: true } : null;
   return `<article class="now-card week" id="home-week" data-week="${week.id}" aria-labelledby="home-week-h">`
-    + `${shot ? `<a class="now-pic" href="${at}/m/${shot.id}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(shot.picture)}" alt="" width="320" height="240" loading="lazy" decoding="async">`
-      + `${shot.example ? `<span class="pill new">${escapeHtml(say("Example"))}</span>` : ""}</a>` : `<span class="now-pic none">${iconHtml("award")}</span>`}`
+    + `${pic ? `<a class="now-pic" href="${escapeHtml(pic.href)}" tabindex="-1" aria-hidden="true"${pic.template ? " data-template" : ""}>`
+      + `<img src="${escapeHtml(pic.src)}" alt="" width="320" height="240" loading="lazy" decoding="async">`
+      + `${pic.mark ? `<span class="pill new">${escapeHtml(pic.mark)}</span>` : ""}</a>` : `<span class="now-pic none">${iconHtml("award")}</span>`}`
     + `<div class="now-words"><p class="eyebrow">${escapeHtml(say("This week’s quick build"))}${until ? ` · <span class="now-until">${escapeHtml(say("until {day}", { day: until }))}</span>` : ""}</p>`
     + `<h2 class="now-title" id="home-week-h"><a href="${page}"${title.lang}>${escapeHtml(title.text)}</a></h2>`
     + `${brief.text ? `<p class="now-said"${brief.lang}>${escapeHtml(brief.text)}</p>` : ""}`

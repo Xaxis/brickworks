@@ -2445,6 +2445,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "de": {
 "The studio": "Das Studio",
 "The studio keeps it, and so does every model that uses it. Your minifig wears {part} in its place.": "Das Studio behält sie, ebenso jedes Modell, das sie verwendet. Deine Minifigur trägt stattdessen {part}.",
 "The switch is not open yet: supabase/console.sql is not applied.": "Der Schalter ist noch nicht freigeschaltet: supabase/console.sql ist nicht angewendet.",
+"The template": "Die Vorlage",
 "The whole set": "Das ganze Set",
 "The words carry its link": "Die Worte enthalten seinen Link",
 "The words do not name {name}": "Die Worte nennen {name} nicht",
