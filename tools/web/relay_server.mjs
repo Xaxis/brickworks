@@ -504,7 +504,10 @@ if (!egress && !process.argv.includes("--real-store")) {
   const at = await serve();
   if (at) process.env.PARTS_URL = at;
 }
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
+// A --live-db relay's own links account ends first: ownLinksAccount's handler awaits its delete, then exits.
+// An exit here at the same signal cut that delete off, and its links stayed up on the live database
+// (uxaudit14, 12-16: three links of a stopped relay's, taken down by hand).
+if (!relayLinks) for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
 
 http.createServer(async (incoming, outgoing) => {
   const url = new URL(incoming.url, "http://127.0.0.1");
