@@ -521,23 +521,44 @@ async function recipient(side) {
   const press = (name, limit = 30) => clickStill(page, name, { seconds: limit, optional: true, after: 500,
     act: phone ? (at) => page.touchscreen.tap(at.x, at.y) : (at) => page.mouse.click(at.x, at.y) });
   const history0 = await page.evaluate(() => ((window.brickworksState || {}).history || [0])[0]);
+  const askLayout = async () => {
+    await page.evaluate(() => { window.brickworksLayout = null; window.brickworksAskLayout = true; }).catch(() => {});
+    return until(page, () => window.brickworksLayout || null, 15);
+  };
+  // The parts a press can find, each with its colour (Main._layout_for_page), read before Recolour a part puts
+  // anything over the model: the colour painted is chosen from theirs, never one they all have. uxaudit14: the
+  // phone painted red (swatch 4) and pressed the red roof's parts in turn, which red leaves as it was, and failed a
+  // change it never made.
+  const atStart = await askLayout();
   const t3 = Date.now();
   if (await press("first_recolour")) pressed("Recolour a part");
   await page.waitForTimeout(800);
   if (phone) {
-    // The colours' sheet: a colour that is not the part's own, then Done, so the model is in sight.
-    const swatch = await until(page, () => Object.keys(window.brickworksControls || {}).find((k) => /^phone_swatch_\d+$/.test(k)) || null, 10);
-    if (swatch && await press("phone_swatch_4", 5)) pressed("a colour");
-    if (await press("phone_sheet_colours_done", 5)) pressed("Done");
+    // The colours' sheet: a colour that is not the first part's own (it closes on the pick, the model in sight;
+    // its Done, phone_sheet_colour_done, pressed only if it is still up).
+    const swatches = await until(page, () => {
+      const names = Object.keys(window.brickworksControls || {}).filter((k) => /^phone_swatch_\d+$/.test(k));
+      return names.length ? names : null;
+    }, 10) || [];
+    const first = (atStart?.targets || [])[0];
+    const codes = swatches.map((name) => Number(name.slice("phone_swatch_".length)));
+    const pick = [4, ...codes].find((code) => codes.includes(code) && code !== first?.colour);
+    r.steps.paint = { first: first ? { part: first.part, colour: first.colour } : null, swatch: pick ?? null };
+    if (pick !== undefined && await press(`phone_swatch_${pick}`, 5)) pressed("a colour");
+    if (await press("phone_sheet_colour_done", 3)) pressed("Done");
   }
-  await page.evaluate(() => { window.brickworksLayout = null; window.brickworksAskLayout = true; }).catch(() => {});
-  const layout = await until(page, () => window.brickworksLayout || null, 15);
+  const layout = await askLayout();
+  const hand = await page.evaluate(() => (window.brickworksState || {}).colour);
   const box = await page.evaluate(() => {
     const c = document.querySelector("canvas");
     const b = c ? c.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
     return { x: b.left, y: b.top, w: b.width, h: b.height };
   });
-  const spots = (layout?.targets || []).map((t) => ({ x: t.x, y: t.y }));
+  // Only the parts the colour in hand changes; the model's middle after them, as before.
+  const targets = layout?.targets || [];
+  const unlike = targets.filter((t) => typeof t.colour !== "number" || t.colour !== hand);
+  r.steps.paint = { ...(r.steps.paint || {}), hand, targets: targets.length, unlike: unlike.length };
+  const spots = unlike.map((t) => ({ x: t.x, y: t.y }));
   for (const [fx, fy] of [[0.5, 0.5], [0.55, 0.45], [0.45, 0.55], [0.5, 0.4]]) spots.push({ x: box.x + box.w * fx, y: box.y + box.h * fy });
   let changed = false;
   for (const at of spots.slice(0, 8)) {
