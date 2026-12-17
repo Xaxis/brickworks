@@ -32,6 +32,7 @@
 
 import { db } from "./_db.js";
 import { mailOf } from "./_mail_template.js";
+import { sendMail } from "./_mail.js";
 
 const NOT_THERE = /: 404$/;
 let saidMissing = false;
@@ -171,8 +172,6 @@ const REASONS = {
   other: "Something else",
 };
 
-const SENDER = "Brickworks <noreply@brickworks.diy>";
-
 /// One printable line of what someone typed, cut short for an email.
 function short(text, most) {
   const line = String(text ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
@@ -274,20 +273,9 @@ export async function sendDigest({ origin, stream = "owner", report = null }) {
     await finish("failed");
     return { state: "failed", reports: count };
   }
-  let sent = false;
-  try {
-    const reply = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM || SENDER, to: [to],
-        subject: email.subject, html: email.html, text: email.text, tags: [{ name: "kind", value: "report_digest" }] }),
-      signal: AbortSignal.timeout(10000),
-    });
-    sent = reply.ok;
-    if (!sent) console.error(`trust: Resend refused the report digest: ${reply.status}`);
-  } catch (trouble) {
-    console.error(`trust: the report digest did not go: ${String(trouble?.message || trouble).slice(0, 160)}`);
-  }
+  // Failed, its reports go in the next round's digest (claim_report_digest).
+  const sent = (await sendMail("report digest", { to: [to], subject: email.subject, html: email.html, text: email.text,
+    tags: [{ name: "kind", value: "report_digest" }] })).state === "sent";
   await finish(sent ? "sent" : "failed");
   return { state: sent ? "sent" : "failed", reports: count };
 }

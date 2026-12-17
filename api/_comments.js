@@ -104,6 +104,7 @@ import { blockedHandles, blockedModels, commentsShown, hiddenComments, refuseFor
 import { PIN, pinOf, pinPart, pinTurn } from "./_card.js";
 import { getFile } from "./_builds.js";
 import { mailOf } from "./_mail_template.js";
+import { sendMail } from "./_mail.js";
 import { mailable } from "./_unlisted.js";
 
 export const MOST_CHARACTERS = 1000;
@@ -677,7 +678,6 @@ export async function commentModel(id) {
 // ---------------------------------------------------------------------------
 // Telling a model's owner, at most once a day.
 
-const SENDER = "Brickworks <noreply@brickworks.diy>";
 function short(text, most) {
   const line = String(text ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
   return line.length > most ? `${line.slice(0, most - 1)}…` : line;
@@ -810,20 +810,9 @@ export async function sendCommentDigests({ origin, owner = null }) {
       done.push({ id: digest.digest, owner: digest.owner, state: "failed" });
       continue;
     }
-    let sent = false;
-    try {
-      const reply = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-        body: JSON.stringify({ from: process.env.EMAIL_FROM || SENDER, to: [digest.email],
-          subject: email.subject, html: email.html, text: email.text, tags: [{ name: "kind", value: "digest" }] }),
-        signal: AbortSignal.timeout(10000),
-      });
-      sent = reply.ok;
-      if (!sent) console.error(`comments: Resend refused a digest: ${reply.status}`);
-    } catch (problem) {
-      console.error(`comments: a digest did not go: ${String(problem?.message || problem).slice(0, 160)}`);
-    }
+    // Failed, its lines go in the next round's digest (claim_comment_digest).
+    const sent = (await sendMail("comment digest", { to: [digest.email], subject: email.subject, html: email.html,
+      text: email.text, tags: [{ name: "kind", value: "digest" }] })).state === "sent";
     await finish(sent ? "sent" : "failed");
     done.push({ id: digest.digest, owner: digest.owner, state: sent ? "sent" : "failed" });
   }

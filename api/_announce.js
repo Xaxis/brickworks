@@ -63,6 +63,7 @@ import { db } from "./_db.js";
 import { scopeOf, setSetting, settingOf } from "./_settings.js";
 import { admission, billingMode } from "./_billing.js";
 import { mailOf, siteOrigin } from "./_mail_template.js";
+import { sendMail } from "./_mail.js";
 import { cronNoted, isCron } from "./_cron.js";
 import { noticeGroups } from "./_notifications.js";
 import { designOf, pickedAudience, pickedOf, TESTS_AN_HOUR } from "./_mail_desk.js";
@@ -83,7 +84,6 @@ export const MOST_LINK = 500;
 export const MOST_A_DAY = 2;
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const SENDER = "Brickworks <noreply@brickworks.diy>";
 /// A batch is Resend's most (100); one at a time, at least 1.1 s apart from
 /// any instance, as the take paces them (supabase/announce2.sql): Resend's
 /// limit is per team, and the team sends for other sites too.
@@ -424,20 +424,11 @@ export async function announceTest(request, response, claims) {
   const hour = new Date().toISOString().slice(0, 13);
   tested.set(hour, (tested.get(hour) || 0) + 1);
   if (tested.get(hour) > TESTS_AN_HOUR) throw new AuthError(`${TESTS_AN_HOUR} tests an hour at most: try again later.`, 429);
-  let reply = null;
-  let said = null;
-  try {
-    reply = await fetch("https://api.resend.com/emails", { method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json",
-        "idempotency-key": `announce-test-${row.id}-${hashOf(row).slice(0, 24)}-${hour}` },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM || SENDER, to: [to], subject: `[Test] ${mail.subject}`, html: mail.html,
-        text: mail.text, tags: [{ name: "kind", value: "announcement" }] }), signal: AbortSignal.timeout(15000) });
-    said = await reply.json().catch(() => null);
-  } catch (trouble) {
-    throw new AuthError(`The test did not go: ${String(trouble?.message || trouble).slice(0, 120)}`, 502);
-  }
-  if (!reply.ok || typeof said?.id !== "string") throw new AuthError(`The test did not go: Resend said ${reply.status}.`, 502);
-  return response.status(200).json({ outcome: "sent", to: inPart(to), subject: `[Test] ${mail.subject}`, mail: said.id });
+  const went = await sendMail("announcement test", { to: [to], subject: `[Test] ${mail.subject}`, html: mail.html,
+    text: mail.text, tags: [{ name: "kind", value: "announcement" }] },
+  { once: `announce-test-${row.id}-${hashOf(row).slice(0, 24)}-${hour}`, seconds: 15 });
+  if (went.state !== "sent") throw new AuthError(`The test did not go: ${went.why}.`, 502);
+  return response.status(200).json({ outcome: "sent", to: inPart(to), subject: `[Test] ${mail.subject}`, mail: went.id });
 }
 // This instance's tests, by the hour: a bound on a slip of the finger, not
 // on the team's quota (the same words go once an hour, whatever the count).
@@ -787,7 +778,6 @@ export async function mailRound(id, most = ROUND) {
   if (!row || row.status !== "sent" || !row.email || row.test) return out;
   // No key or no unsubscribe secret here: nobody is taken, so the mail goes
   // once both are set.
-  const key = process.env.RESEND_API_KEY;
   if (!mailReady()) return { ...out, said: `no ${mailMissing().map((one) => one.name).join(" or ")} here` };
   const address = await addressOf("live");
   // Never without the owner's postal address: the mail waits until it is set
@@ -812,41 +802,33 @@ export async function mailRound(id, most = ROUND) {
     out.batches += 1;
     let results;
     {
-      const mails = taken.map((one) => ({ from: process.env.EMAIL_FROM || SENDER, to: [one.email],
+      const mails = taken.map((one) => ({ to: [one.email],
         ...announceMail(row, one.account, siteOrigin(), address), tags: [{ name: "kind", value: "announcement" }] }));
       const ids = createHash("sha256").update(`${words}:${taken.map((one) => one.account).join(",")}`).digest("hex").slice(0, 32);
-      let reply = null;
-      let said = null;
-      try {
-        reply = await fetch("https://api.resend.com/emails/batch", { method: "POST",
-          headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "idempotency-key": `announce-${id}-${ids}` },
-          body: JSON.stringify(mails), signal: AbortSignal.timeout(20000) });
-        said = await reply.json().catch(() => null);
-      } catch (trouble) {
-        console.error(`announce: mail ${id}: ${String(trouble?.message || trouble).slice(0, 120)}`);
-      }
+      // Its reason, when it did not go, logged in one line (api/_mail.js).
+      const went = await sendMail(`announcement ${id}`, mails, { batch: true, once: `announce-${id}-${ids}`, seconds: 20 });
+      const said = went.said;
       const given = Array.isArray(said?.data) ? said.data : [];
-      if (reply?.ok && given.length === taken.length) {
+      if (went.state === "sent" && given.length === taken.length) {
         results = taken.map((one, at) => ({ account: one.account, state: "sent",
           sent_id: /^[A-Za-z0-9_-]{1,100}$/.test(String(given[at]?.id || "")) ? given[at].id : null }));
-      } else if (!reply || reply.status === 429 || reply.status >= 500) {
+      } else if (went.state === "failed" && (!went.status || went.status === 429 || went.status >= 500)) {
         // Refused before it took any: taken again by a later round.
         await db("rpc/announce_mail_done", { method: "POST", body: { p_id: id,
           p_results: taken.map((one) => ({ account: one.account, state: "again" })) } });
-        const quota = reply?.status === 429 ? String(said?.name || said?.type || "") : "";
+        const quota = went.status === 429 ? String(said?.name || said?.type || "") : "";
         if (QUOTA.test(quota)) {
           // The team's quota is used: news waits for the next UTC day, so
           // what is left of it goes to the sign-in codes.
           const until = nextUtcDay();
           await db("rpc/announce_mail_stop", { method: "POST", body: { p_until: until.toISOString(), p_why: quota } }).catch(() => null);
           out.stopped = { until: until.toISOString(), why: quota };
-          console.error(`announce: mail ${id}: Resend said ${quota}; news mail stops until ${until.toISOString()}`);
-        } else {
-          console.error(`announce: mail ${id}: Resend said ${reply ? reply.status : "nothing"}; again later`);
+          console.error(`announce: mail ${id}: news mail stops until ${until.toISOString()}`);
         }
         break;
       } else {
-        console.error(`announce: mail ${id}: Resend refused the batch: ${reply.status}`);
+        // Refused for what it is (a 4xx), or taken with fewer ids than mails.
+        if (went.state === "sent") console.error(`announce: mail ${id}: Resend took the batch with ${given.length} ids for ${taken.length}`);
         results = taken.map((one) => ({ account: one.account, state: "failed", sent_id: null }));
       }
     }

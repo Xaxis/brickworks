@@ -159,7 +159,26 @@ account that switched it on.
   the code with Supabase's admin `generate_link` (sends nothing) and delivers
   it through Resend from `EMAIL_FROM`; on Resend's 403 "not verified" it sends
   from `EMAIL_FROM_FALLBACK` and logs that it did. Never says whether an
-  address has an account; does say when the email could not be sent (502).
+  address has an account; does say when the email could not be sent (502,
+  "We could not send the email just now. Try again in a minute.", which the
+  page's dialog and the studio's SignInForm show in the person's language,
+  on the address step, never the code's boxes).
+- `every mail through Resend` (`api/_mail.js` `sendMail`, mailcause
+  2026-12-17): the one call every sender makes (sign-in codes, the beta's,
+  feedback answers, welcome notes, owner notifications, report and comment
+  digests, sign-in notices, the canary's alarm, announcements, link watch).
+  Sent is Resend's 2xx and nothing else; a failure is one log line `mail
+  <what>: not sent: <why>`, why being `Resend <status> <name>: <message>`,
+  `unreached: fetch failed (<cause code and message>)` or `unanswered: no
+  answer from Resend in N s`. A 429 of the per-second limit (not a quota) is
+  asked once more 1.1 s on (a batch never). Check: `python3 tools/minitest.py
+  tests/test_mail_cause.py` (captured answers: a refused connection with its
+  cause, 429, 422, 500, the sign-in path, the welcome note);
+  `heavy node tools/web/mail_fail_flow.mjs --out=DIR` (the page at 1440 and
+  390 in en/de/fr/es against `tools/web/mail_fail_stand_in.mjs`: the real
+  `api/otp.js`, Resend failing); `tools/probe.sh mail_fail_probe` (the
+  studio's SignInForm and Account, the same stand-in, 1440x900 and 390x844,
+  four languages, pictures in shots/mail_fail/).
 - `GET /api/account` with `Authorization: Bearer`: also `signed_in`, `email`,
   `master` (cache `private, no-store`), and `age: {ask, over_13}` once
   `supabase/trust.sql` is applied (left out before, and when the database

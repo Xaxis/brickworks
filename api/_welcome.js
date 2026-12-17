@@ -166,13 +166,20 @@ export async function sendWelcomes({ request, origin = "https://brickworks.diy",
       if (notYet(trouble)) return { ...outcome, said: "supabase/hostdesk.sql is not applied" };
       throw trouble;
     }
+    // One that did not go is claimed again while the account is still in its hours (mailcause): only where
+    // Resend refused it or was never reached, never where its answer did not come (it may have gone).
+    if (!Array.isArray(claimed) || !claimed.length) {
+      claimed = await db(`welcome_notes?account=eq.${user.id}&state=eq.failed&said=not.like.unanswered*`, { method: "PATCH",
+        prefer: "return=representation", body: { state: "claimed", said: null } }).catch(() => []);
+    }
     if (!Array.isArray(claimed) || !claimed.length) continue;
     outcome.claimed += 1;
     const went = await send(user.email, welcomeMail({ name: names.get(user.id), words, origin }), "welcome note", "welcome");
     const ok = went?.state === "sent" || went?.state === "dry";
     outcome[ok ? "sent" : "failed"] += 1;
+    // Failed, why: Resend's words or why it was never asked (api/_mail.js), as the next run reads them.
     await db(`welcome_notes?account=eq.${user.id}`, { method: "PATCH", body: { state: ok ? "sent" : "failed",
-      said: ok ? null : String(went?.state || "not sent").slice(0, 300) } }).catch(() => null);
+      said: ok ? null : String(went?.why || "not sent").slice(0, 300) } }).catch(() => null);
   }
   return outcome;
 }

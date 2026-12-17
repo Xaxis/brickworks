@@ -46,6 +46,7 @@ import { afterHow } from "./_after.js";
 import { AuthError } from "./_auth.js";
 import { db, dbConfigured, dbCount } from "./_db.js";
 import { mailOf } from "./_mail_template.js";
+import { sendMail } from "./_mail.js";
 import { scopeOf } from "./_settings.js";
 
 export const NOT_APPLIED = "Notifications' tables are not in the database yet: supabase/owner_notify.sql is to be applied.";
@@ -58,7 +59,6 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 /// Typed or pasted words with their zero-width characters taken out and any
 /// space at either end (a pasted address or code often carries them).
 const typed = (value) => String(value ?? "").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g, "").trim();
-const SENDER = "Brickworks <noreply@brickworks.diy>";
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MINUTE = 60000;
 const HOUR = 60 * MINUTE;
@@ -646,27 +646,16 @@ async function deliver(to, mail) {
     return TEST_ADDRESS.test(to) ? { state: "dry", said: "No mail key here: kept as Resend's test inbox would have had it." }
       : { state: "failed", said: "This deployment has no RESEND_API_KEY, so it sends no mail." };
   }
-  try {
-    const reply = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      // An alarm's key: Resend sends one mail a key in 24 hours, however
-      // often it is asked (its idempotency keys).
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json",
-        ...(mail.once ? { "Idempotency-Key": mail.once } : {}) },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM || SENDER, to: [to], subject: mail.subject, text: mail.text, html: mail.html,
-        // A one-kind mail's "turn this off" as the mail app's own button
-        // (RFC 8058: List-Unsubscribe with List-Unsubscribe-Post).
-        ...(mail.headers ? { headers: mail.headers } : {}),
-        // What kind of mail it is, in Resend's word of it (/admin#mail).
-        tags: [{ name: "kind", value: "owner_notify" }] }),
-      signal: AbortSignal.timeout(10000),
-    });
-    const said = await reply.json().catch(() => ({}));
-    if (reply.ok && typeof said?.id === "string") return { state: "sent", id: said.id };
-    return { state: "failed", said: clip(`Resend said ${reply.status}${said?.message ? `: ${said.message}` : ""}`, 280) };
-  } catch (trouble) {
-    return { state: "failed", said: clip(`Resend was not reached: ${trouble?.message || trouble}`, 280) };
-  }
+  const went = await sendMail("owner notification", { to: [to], subject: mail.subject, text: mail.text, html: mail.html,
+    // A one-kind mail's "turn this off" as the mail app's own button
+    // (RFC 8058: List-Unsubscribe with List-Unsubscribe-Post).
+    ...(mail.headers ? { headers: mail.headers } : {}),
+    // What kind of mail it is, in Resend's word of it (/admin#mail).
+    tags: [{ name: "kind", value: "owner_notify" }] },
+  // An alarm's key: Resend sends one mail a key in 24 hours, however
+  // often it is asked (its idempotency keys).
+  { once: mail.once || null });
+  return went.state === "sent" ? { state: "sent", id: went.id } : { state: "failed", said: clip(went.why, 280) };
 }
 
 /// The console's audit of a mail: actor "notifications", kind "notification".
