@@ -13,8 +13,9 @@
 // systems are offered ("offered", tools/release.py publish). Locally the
 // page is read twice: with a list that offers Linux (a made-up 0.20.0 of
 // three Linux files, or --manifest's), and with web/releases.json as
-// committed, which until 0.20.0 is published offers none. On a deployment,
-// with what it serves.
+// committed ("as committed": it offered none until 0.20.0 was published, and
+// Linux since, the latest release's own lines under New in, a test's to keep:
+// tests/test_download_highlights.py). On a deployment, with what it serves.
 //
 // Where Linux is offered, Linux at 1280 px has one primary button, Download
 // for Linux, to the list's AppImage, with its version and size; the .deb and
@@ -62,6 +63,7 @@
 // offered the Linux build and the check would have been checking nothing.
 import { launch, allPictures } from "./browser.mjs";
 import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFile, mkdir } from "node:fs/promises";
 import { resolve, join, extname } from "node:path";
@@ -79,6 +81,15 @@ const CSP = "default-src 'self'; script-src 'self'; "
   + "connect-src 'self' https://overlook.technology; "
   + "style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; "
   + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+// A page's own inline scripts allowed by their hash alone, as tools/deploy.sh's
+// site_hashes allows the site's (seo2, 2026-12: the gallery's one line that marks
+// an address asking anything): without it here, /gallery's was refused, a red the
+// real site never had (polishC).
+const policyFor = (page) => {
+  const hashes = [...String(page).matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map(([, body]) => `'sha256-${createHash("sha256").update(body).digest("base64")}'`);
+  return hashes.length ? CSP.replace("script-src 'self';", `script-src 'self' ${[...new Set(hashes)].join(" ")};`) : CSP;
+};
 
 const CHROME = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0";
 const brands = [{ brand: "Chromium", version: "130" }, { brand: "Not?A_Brand", version: "99" }];
@@ -171,6 +182,19 @@ if (!target) {
       response.writeHead(200, { ...headers, "Content-Type": "application/json" });
       return response.end(JSON.stringify({ beta: "off" }));
     }
+    // The gallery's other rooms, Builds and Lists (web/gallery.js showShelves, community1),
+    // each asked for a first page to show its tab: empty here, so their tabs stay away and
+    // the models' list is what is judged. Unanswered, the gallery logged a 404 for each.
+    if (path === "/api/people" && ["builds", "collections"].includes(url.searchParams.get("op"))) {
+      response.writeHead(200, { ...headers, "Content-Type": "application/json" });
+      return response.end(JSON.stringify({ photos: [], collections: [], more: false }));
+    }
+    // And the site's notice (web/notice.js, since 2026-11-18), none here: unanswered,
+    // every page logged a 404 (polishC).
+    if (path === "/api/plans" && url.searchParams.get("op") === "notice") {
+      response.writeHead(200, { ...headers, "Content-Type": "application/json" });
+      return response.end(JSON.stringify({ notice: null }));
+    }
     if (/^\/m\/[A-Za-z0-9]{10}\.png$/.test(path)) {
       response.writeHead(200, { ...headers, "Content-Type": "image/png" });
       return response.end(picture);
@@ -184,7 +208,7 @@ if (!target) {
         body = execFileSync("python3", ["tools/offered.py", `--state=${builtFor}`], { input: body });
       }
       response.writeHead(200, { "Content-Type": TYPES[extname(file)] || "application/octet-stream",
-        "Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": extname(file) === ".html" ? policyFor(body) : CSP, "X-Content-Type-Options": "nosniff",
         "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp",
         "Cross-Origin-Resource-Policy": "same-origin" });
       response.end(body);
@@ -204,6 +228,13 @@ const links = new Set();
 // What offers an installer: a file a system installs from, by its name's end,
 // or the releases repository's releases (tools/web/coming_soon_check.mjs).
 const INSTALLER = /\.(?:dmg|deb|msi|exe|appimage|pkg|rpm)(?:$|[?#])|-(?:linux|macos|windows)-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i;
+
+// A console error as said, and for a resource that failed, its address: "a status
+// of 404" alone named nothing to fix (polishC).
+const errorSaid = (m) => {
+  const at = m.location()?.url || "";
+  return /Failed to load resource/.test(m.text()) && at ? `${m.text()} (${at.replace(/^https?:\/\/[^/]+/, "")})` : m.text();
+};
 
 // What a person sees, read off the page as drawn.
 const look = (page) => page.evaluate(() => {
@@ -252,7 +283,7 @@ const LINUX_ONLY = { latest: "0.20.0", offered: ["linux"], releases: [{
     url: `${PINNED}Brickworks-0.20.0-${end}`, unpacked: 1606869446, glibc: "2.28" })) }] };
 const scenarios = args.url ? [["as served", null]]
   : [["Linux offered", args.manifest ? JSON.parse(await readFile(args.manifest, "utf8")) : LINUX_ONLY],
-     ["none offered", JSON.parse(await readFile(join(resolve("web"), "releases.json"), "utf8"))]];
+     ["as committed", JSON.parse(await readFile(join(resolve("web"), "releases.json"), "utf8"))]];
 // A macOS or Windows file, by its name's end.
 const OTHERS = /\.(?:dmg|msi|exe|pkg)(?:$|[?#])|-(?:macos|windows)-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i;
 
@@ -263,7 +294,7 @@ for (const [scenario, manifest] of scenarios) {
   const appImage = latest && (latest.files || []).find((f) => f.os === "linux" && f.kind === "AppImage");
   // As served, what the deployment offers is read off the page itself.
   for (const system of SYSTEMS) {
-    if (scenario === "none offered" && !["linux", "macos"].includes(system.label)) continue;
+    if (scenario === "as committed" && !["linux", "macos"].includes(system.label)) continue;
     const context = await browser.newContext({ viewport: { width: system.width, height: 900 },
       extraHTTPHeaders: args.url ? bypass : {} });
     if (manifest) {
@@ -278,7 +309,7 @@ for (const [scenario, manifest] of scenarios) {
         model: "", ...system.hints } });
     const said = [];
     const asked = [];
-    page.on("console", (m) => { if (m.type() === "error") said.push(m.text()); });
+    page.on("console", (m) => { if (m.type() === "error") said.push(errorSaid(m)); });
     page.on("pageerror", (e) => said.push(String(e)));
     page.on("request", (r) => { if (/github\.com|githubusercontent/.test(r.url())) asked.push(r.url()); });
     const fail = (text) => problems.push(`${system.label}, ${scenario}: ${text}`);
@@ -360,7 +391,7 @@ for (const [scenario, manifest] of scenarios) {
       const fit = await fits(page);
       if (fit.scrollW > fit.width + 1) fail(`scrolls sideways at ${width} px, ${fit.scrollW}px in ${fit.width}px`);
       if (fit.out.length) fail(`${fit.out.join(", ")} past the edge at ${fit.width} px`);
-      if (args.shots && scenario !== "none offered") {
+      if (args.shots && scenario !== "as committed") {
         const path = join(args.shots, `download-${system.label}-${width}.png`);
         await page.screenshot({ path, fullPage: true });
         console.log(`           ${path}`);
@@ -416,7 +447,7 @@ for (const [label, width] of [["phone", 390], ["laptop", 1280]]) {
     extraHTTPHeaders: args.url ? bypass : {} });
   const page = await context.newPage();
   const said = [];
-  page.on("console", (m) => { if (m.type() === "error") said.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error") said.push(errorSaid(m)); });
   page.on("pageerror", (e) => said.push(String(e)));
   const fail = (text) => problems.push(`gallery at ${label} width: ${text}`);
   // The list as first drawn, read as data-pages is first said.
