@@ -63,6 +63,9 @@ globalThis.fetch = async (url, init = {}) => {
 const { hold, rowsOf } = await import("../../../tools/web/held_tables.mjs");
 hold(["link_watch", "link_mail"]);
 const w = await import("../../../api/_link_watch.js");
+// Every sender's reason, and a rate limit's one wait (none here), are api/_mail.js's (mailcause).
+const { LIMIT_WAIT, whyFailed } = await import("../../../api/_mail.js");
+LIMIT_WAIT.ms = 0;
 const out = {};
 let clock = Date.parse("2026-12-17T10:00:00.000Z");
 const deps = { ...w.DEPS, now: () => clock };
@@ -124,9 +127,9 @@ out.c.subjects = delivered.filter((subject) => /Mill/.test(subject));
 
 // The words of each failure.
 out.why = {
-  unreached: w.whyFailed({ trouble: unreached() }),
-  timeout: w.whyFailed({ trouble: Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" }) }),
-  limited: w.whyFailed({ reply: { status: 429 }, said: { name: "rate_limit_exceeded", message: "Too many requests." } }),
-  bare: w.whyFailed({ reply: { status: 500 }, said: null }),
+  unreached: whyFailed({ trouble: unreached() }),
+  timeout: whyFailed({ trouble: Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" }) }),
+  limited: whyFailed({ reply: { status: 429 }, said: { name: "rate_limit_exceeded", message: "Too many requests." } }),
+  bare: whyFailed({ reply: { status: 500 }, said: null }),
 };
 console.log(JSON.stringify(out));

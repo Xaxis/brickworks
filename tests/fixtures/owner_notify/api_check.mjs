@@ -688,7 +688,7 @@ try {
   check("failing: tried three times, then given up", failed.join("|") === "failed|failed|failed|none" && given?.state === "failed"
     && given.tries === 3, { failed, given });
   check("failing: each audited, with Resend's words", audit.filter((row) => row.op === "notify_failed").length === 3
-    && audit.find((row) => row.op === "notify_failed")?.said === "Resend said 500: down");
+    && audit.find((row) => row.op === "notify_failed")?.said === "Resend 500: down");
 
   // 16. Notifications › Sent, and one mail's words, the pool's own only.
   const read = await admin("notify", { method: "GET" });

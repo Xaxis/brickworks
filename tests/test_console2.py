@@ -111,8 +111,12 @@ def test_every_mail_says_its_kind() -> None:
     for path, kind in sends.items():
         text = (ROOT / path).read_text()
         assert f'"{kind}"' in text, (path, kind)
-        assert "api.resend.com/emails" in text or "resend(" in text, path
+        # Through api/_mail.js, every sender's one call to Resend (mailcause), or _beta.js's resend over it.
+        assert "sendMail(" in text or "resend(" in text, path
     assert '{ name: "kind", value: kind }' in (ROOT / "api/_beta.js").read_text()
+    # Nothing calls Resend but api/_mail.js, so no sender drops a failure's reason again.
+    callers = [p.name for p in (ROOT / "api").glob("*.js") if "api.resend.com" in p.read_text()]
+    assert callers == ["_mail.js"], callers
 
 
 # --- Resend's signature, as Svix makes it ------------------------------------

@@ -38,8 +38,8 @@ import { verify } from "./_auth.js";
 import { isCron } from "./_cron.js";
 import { db, reach } from "./_db.js";
 import { mailOf } from "./_mail_template.js";
+import { sendMail } from "./_mail.js";
 
-const SENDER = "Brickworks <noreply@brickworks.diy>";
 // Only these are ever deleted as left behind: a canary's own, by its address.
 export const CANARY_ADDRESS = /^delivered\+canary-[abc]-\d+-[0-9a-f]+@resend\.dev$/;
 // A run takes seconds; one older than this was cut off.
@@ -250,24 +250,9 @@ async function tellOwner(result, host) {
   const mail = mailOf({ subject, preheader: lines[0], label: "For the owner", blocks: [
     { type: "heading", text: "The sign-in check failed" }, { type: "paragraph", text: lines[0] },
     { type: "pre", text: lines.slice(2).join("\n").trim() }] });
-  try {
-    const reply = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        from: process.env.EMAIL_FROM || SENDER, to: [to],
-        subject,
-        text: lines.join("\n"),
-        html: mail.html,
-        tags: [{ name: "kind", value: "canary_alarm" }],
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!reply.ok) console.error(`canary: Resend refused the owner's mail: ${reply.status}`);
-    return reply.ok ? "sent" : `failed: Resend ${reply.status}`;
-  } catch (trouble) {
-    return `failed: ${String(trouble?.message || trouble).slice(0, 120)}`;
-  }
+  const went = await sendMail("canary alarm", { to: [to], subject, text: lines.join("\n"), html: mail.html,
+    tags: [{ name: "kind", value: "canary_alarm" }] });
+  return went.state === "sent" ? "sent" : `failed: ${went.why}`;
 }
 
 /// GET /api/otp/canary, Vercel's cron's alone: the checks run, the owner

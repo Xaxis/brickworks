@@ -35,12 +35,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { db, reach } from "./_db.js";
 import { STYLES, Unacceptable, escapeHtml, siteChrome } from "./_directory.js";
 import { mailOf } from "./_mail_template.js";
+import { sendMail as sendThrough } from "./_mail.js";
 import { CLAIM, isLinksAddress } from "./_unlisted.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 24 * 3600 * 1000;
-const SENDER = "Brickworks <noreply@brickworks.diy>";
 /// The most summaries one knock sends: the rest go at the next.
 export const SUMMARIES_A_KNOCK = 50;
 
@@ -161,44 +161,14 @@ async function emailOf(account) {
   return String(user?.email || "");
 }
 
-/// Why a send failed, in a line: Resend's refusal (its status, name and message), or a call that never got
-/// an answer and its cause. growthA's one failed mail logged only "fetch failed": node's fetch puts the
-/// reason (a refused connection, a name not found, a reset) on the error's cause, which was dropped.
-export function whyFailed({ reply = null, said = null, trouble = null }) {
-  if (reply) {
-    const name = said && typeof said === "object" && said.name ? ` ${String(said.name)}` : "";
-    const message = said && typeof said === "object" && said.message ? `: ${String(said.message)}` : "";
-    return `Resend ${reply.status}${name}${message}`.slice(0, 300);
-  }
-  if (trouble?.name === "TimeoutError" || trouble?.name === "AbortError") return "unanswered: no answer from Resend in 10 s";
-  const cause = trouble?.cause;
-  const why = cause ? [cause.code, cause.message].filter(Boolean).join(" ") : "";
-  return `unreached: ${String(trouble?.message || trouble || "no reason")}${why ? ` (${why})` : ""}`.slice(0, 300);
-}
-
 /// One mail through Resend from the site's own address, with its one-click unsubscribe: {state, why}, state
-/// "sent" or "failed", why the failure's own words ([whyFailed]).
+/// "sent" or "failed", why the failure's own words (api/_mail.js whyFailed, which growthA's one failed mail,
+/// logged only as "fetch failed", began).
 async function sendMail({ to, subject, html, text, off }) {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return { state: "failed", why: "no RESEND_API_KEY here" };
-  try {
-    const reply = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM || SENDER, to: [to], subject, html, text,
-        headers: { "List-Unsubscribe": `<${off.post}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-        tags: [{ name: "kind", value: "link" }] }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (reply.ok) return { state: "sent", why: "" };
-    const why = whyFailed({ reply, said: await reply.json().catch(() => null) });
-    console.error(`link watch: Resend refused a mail: ${why}`);
-    return { state: "failed", why };
-  } catch (trouble) {
-    const why = whyFailed({ trouble });
-    console.error(`link watch: a mail did not go: ${why}`);
-    return { state: "failed", why };
-  }
+  const went = await sendThrough("link watch", { to: [to], subject, html, text,
+    headers: { "List-Unsubscribe": `<${off.post}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    tags: [{ name: "kind", value: "link" }] });
+  return { state: went.state, why: went.why };
 }
 
 export const DEPS = { db, emailOf, sendMail, now: () => Date.now() };

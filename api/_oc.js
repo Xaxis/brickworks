@@ -39,6 +39,7 @@
 import { AuthError, forgetSessions, isTestAccount, sessionEnded, sessionOf, standingOf } from "./_auth.js";
 import { db } from "./_db.js";
 import { mailOf, paragraphsOf, siteOrigin } from "./_mail_template.js";
+import { sendMail } from "./_mail.js";
 import { audiences, nativeOffered, ocConfigured, ocHosts } from "./_oc_config.js";
 import {
   _resetJwksCachesForTests, bondMeets, checkOcToken, connectClaimLink, connectDelete, connectProvision, exchangeNativeCode,
@@ -678,7 +679,6 @@ async function sameOrangecheck(claims, token) {
   return null;
 }
 
-const SENDER = "Brickworks <noreply@brickworks.diy>";
 
 /// What every notice of a change to how an account signs in ends with.
 export const AFTER = "If this was not you, sign in to Brickworks with an emailed code and change it in Settings: "
@@ -693,22 +693,12 @@ export async function tell(email, subject, text) {
   const key = process.env.RESEND_API_KEY;
   // Never the account that holds the links made with no account (api/_unlisted.js).
   if (!key || !email || madeUp(email) || mailable([email]).length === 0) return "failed";
-  try {
-    // In the site's one template (api/_mail_template.js), its words as
-    // they were written, a paragraph each.
-    const mail = mailOf({ subject, preheader: String(text).split("\n")[0], label: "Sign in", origin: siteOrigin(),
-      blocks: [{ type: "heading", text: subject }, ...paragraphsOf(text)] });
-    const reply = await fetch("https://api.resend.com/emails", {
-      method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM || SENDER, to: [email], subject, text, html: mail.html,
-        tags: [{ name: "kind", value: "sign_in_notice" }] }),
-      signal: AbortSignal.timeout(10000) });
-    if (!reply.ok) console.error(`orangecheck: Resend refused a notice: ${reply.status}`);
-    return reply.ok ? "sent" : "failed";
-  } catch (trouble) {
-    console.error(`orangecheck: a notice did not go: ${String(trouble?.message || trouble).slice(0, 120)}`);
-    return "failed";
-  }
+  // In the site's one template (api/_mail_template.js), its words as
+  // they were written, a paragraph each.
+  const mail = mailOf({ subject, preheader: String(text).split("\n")[0], label: "Sign in", origin: siteOrigin(),
+    blocks: [{ type: "heading", text: subject }, ...paragraphsOf(text)] });
+  return (await sendMail("sign-in notice", { to: [email], subject, text, html: mail.html,
+    tags: [{ name: "kind", value: "sign_in_notice" }] })).state;
 }
 
 /// Whether a Claude connection approved while signed in with orangecheck

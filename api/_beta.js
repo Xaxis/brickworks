@@ -77,6 +77,7 @@ import { cronNoted, isCron } from "./_cron.js";
 import { db, dbConfigured } from "./_db.js";
 import { EARLY, KNOWN, NEW } from "./_early.js";
 import { mailOf, siteOrigin } from "./_mail_template.js";
+import { sendMail as sendThrough } from "./_mail.js";
 import { projectBeta, setSetting, settingOf } from "./_settings.js";
 import { mailable } from "./_unlisted.js";
 
@@ -244,7 +245,6 @@ export function signalsOf(app, email) {
 // ---------------------------------------------------------------------------
 // The emails.
 
-const SENDER = "Brickworks <noreply@brickworks.diy>";
 const TEST_INBOX = /@resend\.dev$/i;
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -369,30 +369,23 @@ export function framedMail(words, origin = siteOrigin(), replyTo = "") {
 /// BETA_REPLY_TO when it is set: {state, id}: "sent" with Resend's id; "dry"
 /// to a test inbox where this server has no mail key (a unit's preview:
 /// tools/deploy.sh --unit), as it would have gone; "failed" otherwise, and
-/// always for an orangecheck account's made-up address. Never throws.
+/// always for an orangecheck account's made-up address, with why (the
+/// reason Resend gave, or why it was never asked). Never throws.
 export async function resend(email, mail, what = "email", kind = "beta") {
   const replyTo = String(process.env.BETA_REPLY_TO || "").trim();
   const key = process.env.RESEND_API_KEY;
   // Nor ever the account that holds the links made with no account (api/_unlisted.js).
-  if (!email || ORANGECHECK_ADDRESS.test(email) || mailable([email]).length === 0) return { state: "failed", id: null };
-  if (!key) return { state: TEST_INBOX.test(email) ? "dry" : "failed", id: null };
-  try {
-    const reply = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM || SENDER, to: [email], subject: mail.subject,
-        text: mail.text, html: mail.html, ...(replyTo ? { reply_to: replyTo } : {}),
-        // What kind of mail it is, in Resend's word of it (/admin#mail).
-        tags: [{ name: "kind", value: kind }] }),
-      signal: AbortSignal.timeout(10000),
-    });
-    const said = await reply.json().catch(() => ({}));
-    if (reply.ok && typeof said?.id === "string") return { state: "sent", id: said.id };
-    console.error(`beta: Resend refused the ${what}: ${reply.status}`);
-  } catch (trouble) {
-    console.error(`beta: the ${what} did not go: ${String(trouble?.message || trouble).slice(0, 160)}`);
+  if (!email || ORANGECHECK_ADDRESS.test(email) || mailable([email]).length === 0) {
+    return { state: "failed", id: null, why: "an address that takes no mail" };
   }
-  return { state: "failed", id: null };
+  if (!key) {
+    return TEST_INBOX.test(email) ? { state: "dry", id: null } : { state: "failed", id: null, why: "no RESEND_API_KEY here" };
+  }
+  const went = await sendThrough(what, { to: [email], subject: mail.subject, text: mail.text, html: mail.html,
+    ...(replyTo ? { reply_to: replyTo } : {}),
+    // What kind of mail it is, in Resend's word of it (/admin#mail).
+    tags: [{ name: "kind", value: kind }] });
+  return went.state === "sent" ? { state: "sent", id: went.id } : { state: "failed", id: null, why: went.why };
 }
 
 /// The email of [kind] sent to [to] ({account, email}), and kept
