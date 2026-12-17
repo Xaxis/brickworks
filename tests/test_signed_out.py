@@ -28,8 +28,10 @@ def run(body: str) -> dict | None:
     a fresh node process with `auth` (api/_auth.js), `token(session, more)`
     (a token Supabase would hand out for [session]), `sessions` (the ids
     Supabase holds), `reads` (how many times the sessions were asked
-    after), `down(on)` (the database stops answering), `later(ms)` (the
-    clock moved on) and `refused(promise)` ({status, error} or null)."""
+    after), `down(on)` (the database stops answering), `plan(...steps)`
+    (how the next reads go, one step each: 'slow', no answer until given
+    up, or a status to answer with), `later(ms)` (the clock moved on) and
+    `refused(promise)` ({status, error} or null)."""
     if shutil.which("node") is None:
         return None
     script = (
@@ -40,11 +42,18 @@ def run(body: str) -> dict | None:
         "const jwk = { ...(await webcrypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'k1', alg: 'ES256' };"
         "const sessions = new Set(); let reads = 0; let isDown = false;"
         "const down = (on) => { isDown = on; };"
+        "const steps = []; const plan = (...more) => { steps.push(...more); };"
+        # A read given up on waits on the read's own timer, which keeps no process alive (_db.js unref).
+        "const alive = setInterval(() => {}, 1000);"
         "globalThis.fetch = async (input, init = {}) => {"
         "  const url = new URL(String(input.url || input));"
         "  if (url.pathname === '/auth/v1/.well-known/jwks.json') return Response.json({ keys: [jwk] });"
         "  if (url.pathname === '/rest/v1/rpc/oc_session_of') {"
         "    reads += 1;"
+        "    const step = steps.shift();"
+        "    if (step === 'slow') return new Promise((done, fail) =>"
+        "      init.signal?.addEventListener('abort', () => fail(init.signal.reason)));"
+        "    if (typeof step === 'number') return new Response('{}', { status: step });"
         "    if (isDown) return new Response('{}', { status: 503 });"
         "    const id = JSON.parse(init.body).session;"
         "    return Response.json({ exists: sessions.has(id), bound: false, linked: false });"
@@ -67,7 +76,7 @@ def run(body: str) -> dict | None:
         "const refused = (promise) => promise.then(() => null, (e) => ({ status: e.status, error: e.message }));"
         "console.error = () => {};"
         f"const out = await (async () => {{ {body} }})();"
-        "console.log(JSON.stringify({ ...out, reads }));"
+        "console.log(JSON.stringify({ ...out, reads })); clearInterval(alive);"
     )
     done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True,
                           timeout=60)
@@ -153,34 +162,89 @@ return {{ read, write, unnamed, back }};
         "status": 503, "error": "Brickworks could not check your sign-in just now. Try again in a minute."}
 
 
-def test_a_slow_session_read_holds_a_call_3_s_not_15() -> None:
+def test_a_session_read_slow_twice_holds_a_call_two_tries_not_15_s_then_writes_wait() -> None:
     """The session read is in the way of every signed-in call: given the 15 s
     of any other read, a database slow to answer held each one 15 s
-    (s5review). It gives up after SESSION_READ_S, then the rule above."""
+    (s5review). It gives up after SESSION_READ_S, asks once more, and only
+    when that is slow too goes by the rule above. A read and a write asked at
+    once share the two tries."""
     got = run(f"""
 sessions.add('{A}');
 const t = await token('{A}');
-const plain = globalThis.fetch;
-globalThis.fetch = (input, init = {{}}) => {{
-  const url = new URL(String(input.url || input));
-  if (url.pathname !== '/rest/v1/rpc/oc_session_of') return plain(input, init);
-  reads += 1;
-  return new Promise((done, fail) => init.signal?.addEventListener('abort', () => fail(init.signal.reason)));
-}};
-const keep = setInterval(() => {{}}, 500);
-let at = Date.now();
-const read = await refused(auth.verify(t, GET));
-const readMs = Date.now() - at;
-at = Date.now();
-const write = await refused(auth.verify(t, POST));
-const writeMs = Date.now() - at;
-clearInterval(keep);
-return {{ read, readMs, write, writeMs }};
+plan('slow', 'slow');
+const at = Date.now();
+const [read, write] = await Promise.all([refused(auth.verify(t, GET)), refused(auth.verify(t, POST))]);
+return {{ read, write, ms: Date.now() - at }};
 """)
     if got is None:
         return
-    assert got["read"] is None and got["write"]["status"] == 503, got
-    assert 2500 <= got["readMs"] < within(3500, short_of=15_000) and 2500 <= got["writeMs"] < within(3500, short_of=15_000), got
+    assert got["read"] is None and got["write"] == {
+        "status": 503, "error": "Brickworks could not check your sign-in just now. Try again in a minute."}, got
+    assert got["reads"] == 2, got
+    assert 6000 <= got["ms"] < within(7500, short_of=15_000), got
+
+
+def test_a_session_read_slow_once_is_asked_again_and_the_write_goes_on() -> None:
+    """A moment's slowness costs a person a few seconds, not "could not check
+    your sign-in" (rel-m495's live share_probe, 12-17: the next request
+    passed)."""
+    got = run(f"""
+sessions.add('{A}');
+const t = await token('{A}');
+plan('slow');
+const at = Date.now();
+const write = await refused(auth.verify(t, POST));
+return {{ write, ms: Date.now() - at }};
+""")
+    if got is None:
+        return
+    assert got["write"] is None and got["reads"] == 2, got
+    assert 3000 <= got["ms"] < within(4500, short_of=6000), got
+
+
+def test_a_session_read_answered_5xx_once_is_asked_again_a_moment_later() -> None:
+    got = run(f"""
+sessions.add('{A}');
+const t = await token('{A}');
+plan(502);
+const at = Date.now();
+const write = await refused(auth.verify(t, POST));
+const ms = Date.now() - at;
+later(auth.SESSION_HELD_MS + 1);
+plan(503, 504);
+const both = await refused(auth.verify(t, {{ method: 'PATCH' }}));
+return {{ write, ms, both }};
+""")
+    if got is None:
+        return
+    assert got["write"] is None and got["ms"] < within(1500, short_of=3000), got
+    assert got["both"] == {
+        "status": 503, "error": "Brickworks could not check your sign-in just now. Try again in a minute."}, got
+    assert got["reads"] == 4, got
+
+
+def test_a_session_read_answered_401_or_403_is_not_asked_again() -> None:
+    """A 4xx is answered the same however often it is asked: the key refused
+    (401, 403), a call the database cannot take. Asked once, then the rule
+    above. A session that is gone (exists false, as Sign out leaves it) is
+    an answer, never asked again either (the held-time test above)."""
+    got = run(f"""
+sessions.add('{A}');
+const t = await token('{A}');
+plan(401);
+const at = Date.now();
+const unauthorised = await refused(auth.verify(t, POST));
+const afterUnauthorised = reads;
+plan(403);
+const forbidden = await refused(auth.verify(t, POST));
+return {{ unauthorised, afterUnauthorised, forbidden, ms: Date.now() - at }};
+""")
+    if got is None:
+        return
+    refusal = {"status": 503, "error": "Brickworks could not check your sign-in just now. Try again in a minute."}
+    assert got["unauthorised"] == refusal and got["forbidden"] == refusal, got
+    assert got["afterUnauthorised"] == 1 and got["reads"] == 2, got
+    assert got["ms"] < within(1000, short_of=3000), got
 
 
 def test_a_token_without_a_session_id_is_not_asked_after() -> None:

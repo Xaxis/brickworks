@@ -190,20 +190,41 @@ const sessions = new Map();
 export const SESSION_HELD_MS = 5000;
 // How long that read is waited for. It is in the way of every signed-in
 // call: given the 15 s of any other read, a slow database held each one 15 s
-// before the rule below let a read go on (s5review). After it, as when the
-// database is down: reads go on, writes are refused for now (503).
+// before the rule below let a read go on (s5review). After it (and the try
+// again below), as when the database is down: reads go on, writes are
+// refused for now (503).
 export const SESSION_READ_S = 3;
+// That read asked once more, SESSION_WAIT_MS to twice that later, where it
+// had no answer in SESSION_READ_S, did not reach the database, or was
+// answered 5xx: a moment's trouble, which cost a person "could not check
+// your sign-in" on a write that the next request would have passed
+// (rel-m463 and rel-m495's live share_probe, 2026-12-11 and 12-17). Never
+// after a 4xx, which asking again answers the same. At most 2 x 3 s and the
+// pause, well inside the function's 300 s (tools/package_api.sh maxDuration).
+export const SESSION_TRIES = 2;
+export const SESSION_WAIT_MS = 250;
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+async function readSession(id) {
+  const { db } = await import("./_db.js");
+  for (let tried = 1; ; tried += 1) {
+    try {
+      return await db("rpc/oc_session_of", { method: "POST", body: { session: id }, seconds: SESSION_READ_S });
+    } catch (trouble) {
+      if (tried >= SESSION_TRIES || (trouble?.answered >= 400 && trouble.answered < 500)) throw trouble;
+    }
+    await new Promise((resolve) => setTimeout(resolve, SESSION_WAIT_MS * (1 + Math.random())));
+  }
+}
+
 /// The session [id], as Supabase holds it: {exists, ...}. Throws when the
-/// database cannot be asked. Calls made at once share one read.
+/// database cannot be asked, twice where the first had no answer. Calls
+/// made at once share one read.
 export async function sessionOf(id) {
   const held = sessions.get(id);
   if (held && (held.gone || Date.now() - held.at < SESSION_HELD_MS)) return held.read;
-  const { db } = await import("./_db.js");
   if (sessions.size > 2000) sessions.clear();
-  const entry = { at: Date.now(), gone: false, read: db("rpc/oc_session_of", { method: "POST", body: { session: id },
-    seconds: SESSION_READ_S }) };
+  const entry = { at: Date.now(), gone: false, read: readSession(id) };
   sessions.set(id, entry);
   try {
     const value = await entry.read;

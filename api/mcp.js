@@ -459,7 +459,8 @@ const endedWords = (out, taken = false) => (out === UNSURE ? unsureWords(taken) 
 // stands, and for a row with no session (a hello from before
 // relay_session.sql: the tab's next ask for work is told to say hello
 // again, which writes it). UNSURE while Supabase cannot say: rpc/
-// oc_session_of failed, or took longer than SESSION_READ_S. That was false
+// oc_session_of failed, or took longer than SESSION_READ_S, on both of its
+// tries (api/_auth.js SESSION_TRIES). That was false
 // until s6review, so a call went through unchecked; it is truthy, so
 // nothing takes it for standing: a call is refused for now (unsureWords),
 // the tab's ask for work is handed nothing and asks again, and nothing is
