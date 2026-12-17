@@ -201,5 +201,18 @@
   "subject": "a picture laid as a mosaic, dropped on /mosaic-maker",
   "alt": "A picture of a fox, dropped on this page and laid by the Brickworks studio as a mosaic of round and square tiles in three by three panels, beside the mosaic panel that says what it comes to in studs, centimetres and parts.",
   "caption": "Turn a picture into a brick mosaic"
+ },
+ {
+  "slug": "3d-to-bricks",
+  "files": {
+   "640": "3d-to-bricks-640.webp",
+   "1200": "3d-to-bricks-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures --result (searchpages, 2026-12-17): the glTF sample fox (Khronos glTF Sample Assets, Models/Fox: model by PixelMannen, CC0 1.0; its triangles as tests/fixtures/brickify/fox.obj) dropped on /3d-to-bricks in a person's Chromium at 1440 x 900, light theme, on a local export, Brickify pressed at its 24 studs, cut to the view and the panel (1152 x 720 at 288, 30)",
+  "subject": "a 3D model brickified, dropped on /3d-to-bricks",
+  "alt": "A 3D model of a fox, dropped on this page as an OBJ file and laid by Brickify in the Brickworks studio in orange, white and black parts, beside the panel that says what it came to.",
+  "caption": "Turn a 3D model into bricks"
  }
 ]

@@ -133,6 +133,7 @@ PAGES = {"index.html": "", "download.html": "download", "plans.html": "plans", "
          # The pages for what people search before they hold a model, each
          # opening the file in the studio's own tool (searchpages, 2026-12-17).
          "mosaic-maker.html": "mosaic-maker",
+         "3d-to-bricks.html": "3d-to-bricks",
          }
 # The page not found has no address of its own: it answers every address
 # there is nothing at, its copy any such address in the language (/de/<it>,

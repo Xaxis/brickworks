@@ -8554,6 +8554,14 @@
       ]
     },
     {
+      "id": "ui:a 3D model into bricks page",
+      "kind": "ui",
+      "entry": "web/3d-to-bricks.html",
+      "reach": "https://brickworks.diy/3d-to-bricks   (turn a 3D model into bricks: the drop zone takes an OBJ, STL, PLY, 3MF, VOX, FBX, glTF or GLB up to 32 MB and the studio opens Brickify with that model in it (data-open-for=brickify, BrickifyDialog.take_file); what it does poorly; three steps; linked from /compare and docs-site/art-and-brickify.md#brickify)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:a Build together link's page",
       "kind": "ui",
       "entry": "web/together-invite.js",

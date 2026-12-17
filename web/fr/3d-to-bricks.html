@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<!-- web/3d-to-bricks.html in Français, written by tools/site_lang.py from it and web/_lang/fr.json: change those and run it, never this. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script defer src="/ov/s.js" data-api="https://overlook.technology/e" data-site="ws_3frcuzvdsh" data-exclude="/m/**,/u/**,/c/**,/oauth/**,/admin"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transformer un modèle 3D en briques, dans votre navigateur · Brickworks</title>
+<meta name="description" content="Déposez un fichier OBJ, STL, PLY, 3MF, VOX, FBX, glTF ou GLB : Brickify le pose en vraies pièces LEGO® qui tiennent ensemble, avec des pentes, des courbes et des plaques lisses, dans ses propres couleurs, avec des étapes, un livret et une liste des pièces. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://brickworks.diy/fr/3d-to-bricks">
+<link rel="alternate" hreflang="en" href="https://brickworks.diy/3d-to-bricks">
+<link rel="alternate" hreflang="de" href="https://brickworks.diy/de/3d-to-bricks">
+<link rel="alternate" hreflang="fr" href="https://brickworks.diy/fr/3d-to-bricks">
+<link rel="alternate" hreflang="es" href="https://brickworks.diy/es/3d-to-bricks">
+<link rel="alternate" hreflang="x-default" href="https://brickworks.diy/3d-to-bricks">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brickworks">
+<meta property="og:title" content="Transformez un modèle 3D en briques">
+<meta property="og:description" content="Déposez un fichier 3D : Brickify le pose en vraies pièces qui tiennent ensemble, avec ses étapes et sa liste des pièces. Gratuit, dans votre navigateur.">
+<meta property="og:url" content="https://brickworks.diy/fr/3d-to-bricks">
+<meta property="og:image" content="https://brickworks.diy/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://brickworks.diy/share.png">
+<meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<script src="/theme.js"></script>
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/favicon-180.png">
+<meta name="apple-mobile-web-app-title" content="Brickworks">
+<link rel="stylesheet" href="/site.css">
+<script defer src="/fr/words.js?v=b00dc91dc1"></script>
+<script src="/follow.js" type="module"></script>
+<script src="/open-file.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="site-head">
+	<div class="wrap bar">
+		<a class="mark" href="/fr"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<form class="site-search" role="search" action="/search" method="get" data-site-search>
+			<a class="site-search-open" href="/fr/search" aria-label="Rechercher" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<label class="search">
+				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
+				<span class="visually-hidden">Rechercher dans Brickworks</span>
+				<input type="search" name="q" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search"
+					placeholder="Rechercher des modèles, des créateurs et des sets" aria-keyshortcuts="/" role="combobox"
+					aria-expanded="false" aria-controls="site-search-list" aria-autocomplete="list">
+				<kbd class="hint" aria-hidden="true">/</kbd>
+			</label>
+			<button type="button" class="site-search-close link">Annuler</button>
+			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="Ce que trouve la recherche" hidden></div>
+		</form>
+		<nav class="nav" aria-label="Principal">
+			<a href="/fr/gallery">Galerie</a>
+			<a href="/fr/talk">Forum</a>
+			<a href="/fr/challenge">Défis</a>
+			<a href="/fr/docs">Docs</a>
+			<a class="cta" href="/app?lang=fr">Ouvrir le studio</a>
+			<a class="cta ghost" href="/fr/profile?sign-in" data-account>Se connecter</a>
+		</nav>
+		<details class="menu">
+			<summary class="icon-btn" aria-label="Menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
+			<div class="menu-list">
+				<nav aria-label="Menu">
+					<a href="/fr/gallery">Galerie</a>
+					<a href="/fr/talk">Forum</a>
+					<a href="/fr/challenge">Défis</a>
+					<a href="/fr/docs">Docs</a>
+					<a href="/fr/plans">Offres</a>
+					<a href="/fr/download">Application de bureau</a>
+					<a href="/fr/profile?sign-in" data-account>Se connecter</a>
+				</nav>
+				<div class="theme-choice"><span aria-hidden="true">Thème</span>
+					<div class="segmented" role="group" aria-label="Thème">
+						<button type="button" data-theme-choice="system" aria-pressed="true">Système</button>
+						<button type="button" data-theme-choice="light" aria-pressed="false">Clair</button>
+						<button type="button" data-theme-choice="dark" aria-pressed="false">Sombre</button>
+					</div>
+				</div>
+			</div>
+		</details>
+	</div>
+</header>
+
+<main id="main">
+	<section class="file-hero halo" aria-labelledby="open-h">
+		<div class="wrap">
+			<div>
+				<p class="eyebrow">Transformer un modèle 3D en briques</p>
+				<h1 id="open-h">Transformez un modèle 3D en briques</h1>
+				<p class="lede">Déposez une sculpture, un scan ou n’importe quel fichier 3D : Brickify le pose en vraies pièces, avec des pentes, des courbes et des plaques lisses à sa surface, en un seul bloc qui tient ensemble, construit par étapes à partir du sol. Gratuit, dans votre navigateur, et aucun compte pour l’essayer.</p>
+				<div class="state empty open-drop" id="open" data-open-file data-open-for="brickify">
+					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></span>
+					<p><b>Déposez votre modèle 3D ici</b></p>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Choisir un fichier</button></div>
+					<input type="file" accept=".obj,.stl,.ply,.3mf,.vox,.fbx,.gltf,.glb" hidden data-open-input>
+					<p class="note">Un OBJ, STL, PLY, 3MF, VOX, FBX, glTF ou GLB jusqu’à 32 Mo. Il s’ouvre dans ce navigateur : le fichier n’est pas envoyé.</p>
+					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
+				</div>
+			</div>
+			<figure class="shot">
+				<img src="/img/3d-to-bricks-1200.webp"
+					srcset="/img/3d-to-bricks-640.webp 640w, /img/3d-to-bricks-1200.webp 1200w"
+					sizes="(min-width: 1180px) 620px, (min-width: 900px) 54vw, calc(100vw - 32px)"
+					width="1200" height="750" fetchpriority="high" decoding="async"
+					alt="Un modèle 3D de renard, déposé sur cette page en fichier OBJ et posé par Brickify dans le studio Brickworks en pièces orange, blanches et noires, à côté du panneau qui indique ce que cela a donné.">
+			</figure>
+		</div>
+	</section>
+
+	<div class="wrap page-body">
+		<div class="file-lists">
+			<section class="card" aria-labelledby="comes-h">
+				<h2 id="comes-h">Ce que vous obtenez</h2>
+				<ul>
+					<li>Sa taille en tenons sur son plus grand côté, de 6 à 64, et quel côté est en haut.</li>
+					<li>Des pentes, des courbes, des plaques lisses et des tenons sur le côté à sa surface, ou de simples briques et plaques ; creux ou plein.</li>
+					<li>Ses propres couleurs, une seule couleur, ou les siennes réduites à aussi peu que vous voulez ; ou posé d’abord avec les pièces que vous possédez.</li>
+					<li>Un seul bloc qui tient ensemble, vérifié avant que Brickify ne dise qu’il peut être construit, avec un support là où il basculerait.</li>
+					<li>Ses étapes à partir du sol, un livret à imprimer, et des listes BrickLink et Rebrickable.</li>
+					<li>Un modèle dans le studio, à modifier pièce par pièce comme n’importe quel autre.</li>
+				</ul>
+			</section>
+			<section class="card" aria-labelledby="not-h">
+				<h2 id="not-h">Ce qu’il fait mal, en toute franchise</h2>
+				<ul>
+					<li>Il réussit le mieux les formes pleines. Une patte ou un fil plus fin qu’un tenon à la taille choisie sort plus épais, ou est joint à ce qui est près de lui ; une plus grande taille en garde davantage.</li>
+					<li>La couleur est son point le plus faible : proche, pas exacte. Une petite zone peut sortir dans la couleur qui l’entoure.</li>
+					<li>Une grande sculpture demande des milliers de pièces, dont beaucoup de petites, et un long livret.</li>
+					<li>Dans un navigateur, un fichier fait au plus 32 Mo, et un seul fichier est repris : enregistrez d’abord un <code>.gltf</code> dont les données sont dans des fichiers à côté en un seul <code>.glb</code>. L’application de bureau accepte 96 Mo.</li>
+				</ul>
+			</section>
+		</div>
+
+		<section class="file-part" aria-labelledby="how-h">
+			<h2 id="how-h">Comment ça marche</h2>
+			<ol class="steps">
+				<li><h3>Déposez le fichier</h3><p>Déposez-le sur cette page, ou choisissez-le. Il s’ouvre dans le panneau Brickify du studio, où il tourne, ses triangles comptés.</p></li>
+				<li><h3>Choisissez sa taille</h3><p>« Taille », « Monter », « Surface » et « Couleur ». Le panneau indique ce que cela donne en tenons, en briques et en centimètres.</p></li>
+				<li><h3>Brickify</h3><p>Il est posé en un seul sous-ensemble, avec « Instructions » et ses listes à un clic. Enregistrez-le dans votre compte, gratuitement : c’est alors que le studio vous demande de vous connecter.</p></li>
+			</ol>
+		</section>
+
+		<section class="file-part" aria-labelledby="others-h">
+			<h2 id="others-h">Plus à partir d’un de vos fichiers</h2>
+			<ul class="file-others">
+				<li><a class="cta ghost" href="/fr/mosaic-maker">Une image en mosaïque</a></li>
+				<li><a class="cta ghost" href="/instructions-maker">Instructions de montage</a></li>
+				<li><a class="cta ghost" href="/parts-list">Une liste des pièces à acheter</a></li>
+				<li><a class="cta ghost" href="/fr/docs/art-and-brickify#brickify">Brickify dans les docs</a></li>
+			</ul>
+		</section>
+	</div>
+</main>
+
+<footer class="site-foot">
+	<div class="wrap">
+		<div class="foot-top">
+			<div class="foot-brand">
+				<a class="mark" href="/fr"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+				<p>Une CAO pour les modèles LEGO®.</p>
+			</div>
+			<nav class="foot-links" aria-label="Plus">
+				<div>
+					<p class="foot-h" id="foot-product">Produit</p>
+					<ul aria-labelledby="foot-product">
+						<li><a href="/app?lang=fr">Ouvrir le studio</a></li>
+						<li><a href="/fr/download">Application de bureau</a></li>
+						<li><a href="/fr/plans">Offres</a></li>
+						<li><a href="/fr/changelog">Nouveautés</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-community">Communauté</p>
+					<ul aria-labelledby="foot-community">
+						<li><a href="/fr/gallery">Galerie</a></li>
+						<li><a href="/fr/talk">Forum</a></li>
+						<li><a href="/fr/library">Sets</a></li>
+						<li><a href="/fr/challenge">Défis</a></li>
+						<li><a href="/fr/gallery-lists">Listes</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-help">Aide</p>
+					<ul aria-labelledby="foot-help">
+						<li><a href="/fr/docs">Docs</a></li>
+						<li><a href="/fr/faq">FAQ</a></li>
+						<li><a href="/fr/compare">Comparer</a></li>
+						<li><a href="/fr/guidelines">Règles</a></li>
+						<li><a href="/fr/feedback" data-feedback>Envoyer un avis</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-legal">Mentions légales</p>
+					<ul aria-labelledby="foot-legal">
+						<li><a href="/fr/privacy">Confidentialité</a></li>
+						<li><a href="/fr/terms">Conditions</a></li>
+						<li><a href="/fr/takedown">Retrait</a></li>
+						<li><a href="/fr/terms#notices">Mentions</a></li>
+					</ul>
+				</div>
+			</nav>
+		</div>
+		<div class="foot-bar">
+			<p class="foot-copy" translate="no">©&nbsp;<span class="foot-years">2026</span> Brickworks</p>
+			<div class="foot-prefs">
+				<div class="segmented" role="group" aria-label="Thème">
+					<button type="button" data-theme-choice="system" aria-pressed="true">Système</button>
+					<button type="button" data-theme-choice="light" aria-pressed="false">Clair</button>
+					<button type="button" data-theme-choice="dark" aria-pressed="false">Sombre</button>
+				</div>
+				<label class="foot-lang"><span class="visually-hidden">Langue</span><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#globe"></use></svg>
+					<select data-lang-choice translate="no">
+						<option value="en" lang="en">English</option>
+						<option value="de" lang="de">Deutsch</option>
+						<option value="fr" lang="fr">Français</option>
+						<option value="es" lang="es">Español</option>
+					</select>
+				</label>
+			</div>
+		</div>
+		<div class="legal">
+			<p>LEGO® est une marque du groupe de sociétés LEGO, qui ne parraine, n’autorise ni n’approuve ce site. LEGO® Art, Technic, la Minifigurine et les configurations de la brique et du tenon sont également des marques du Groupe LEGO. Pièces de la bibliothèque LDraw™ (CC BY).</p>
+		</div>
+	</div>
+</footer>
+<script type="application/ld+json">
+{
+	"@context": "https://schema.org",
+	"@graph": [
+		{
+			"@type": "SoftwareApplication",
+			"@id": "https://brickworks.diy/#app",
+			"name": "Brickworks",
+			"description": "Une CAO pour les modèles LEGO® dans n’importe quel navigateur, qui transforme un modèle 3D (OBJ, STL, PLY, 3MF, VOX, FBX, glTF, GLB) en vraies pièces qui tiennent ensemble, avec des pentes, des courbes et des plaques lisses, ses étapes, un livret et une liste des pièces.",
+			"url": "https://brickworks.diy/",
+			"applicationCategory": "DesignApplication",
+			"operatingSystem": "Web browser",
+			"installUrl": "https://brickworks.diy/app",
+			"screenshot": "https://brickworks.diy/img/3d-to-bricks-1200.webp",
+			"isAccessibleForFree": true,
+			"offers": {
+				"@type": "Offer",
+				"price": "0",
+				"priceCurrency": "USD"
+			}
+		},
+		{
+			"@type": "HowTo",
+			"name": "Transformez un modèle 3D en briques",
+			"description": "Transformez un fichier 3D en vraies pièces qui tiennent ensemble dans le studio Brickworks, dans votre navigateur, sans compte pour l’essayer.",
+			"totalTime": "PT5M",
+			"tool": [
+				{
+					"@type": "HowToTool",
+					"name": "A web browser"
+				}
+			],
+			"step": [
+				{
+					"@type": "HowToStep",
+					"position": 1,
+					"url": "https://brickworks.diy/3d-to-bricks#open",
+					"text": "Déposez le fichier 3D sur brickworks.diy/fr/3d-to-bricks, ou choisissez-le : il s’ouvre dans le panneau Brickify du studio."
+				},
+				{
+					"@type": "HowToStep",
+					"position": 2,
+					"url": "https://brickworks.diy/3d-to-bricks#how-h",
+					"text": "Choisissez sa taille en tenons, quel côté est en haut, sa surface et ses couleurs."
+				},
+				{
+					"@type": "HowToStep",
+					"position": 3,
+					"url": "https://brickworks.diy/3d-to-bricks#how-h",
+					"text": "Appuyez sur « Brickify » : il est posé en pièces qui tiennent ensemble, avec son livret et sa liste BrickLink à un clic."
+				}
+			]
+		}
+	]
+}
+</script>
+</body>
+</html>
