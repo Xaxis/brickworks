@@ -1953,6 +1953,19 @@ const bootTips = (function () {
 			}
 		}
 	}
+	// Neither: the name the link's page showed them, carried in this tab by its
+	// Make your own version (web/model-page.js), so the wait names it at once.
+	// It waited for the link's answer, seconds after the wait on a slow line,
+	// and said "Making your own version…" for them meanwhile (polishC).
+	if (!name) {
+		try {
+			const carried = JSON.parse(sessionStorage.getItem("brickworks.copying") || "null");
+			sessionStorage.removeItem("brickworks.copying");
+			if (Array.isArray(carried) && carried[0] === id && typeof carried[1] === "string") {
+				name = carried[1].trim().slice(0, 120);
+			}
+		} catch (e) {}
+	}
 	const state = window.brickworksCopying = { id: id, how: how, name: name, words: "", picture: "" };
 	bootTips.stop();
 	box.classList.add("copying");

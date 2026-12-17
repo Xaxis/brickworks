@@ -592,7 +592,15 @@ account that switched it on.
   said it before the link, gives way: `page_state` `intro` ""), and Use a Hero
   picture (`share_hero`) and the guidelines' line are under More options for
   it (`page_state` `hero_shown`, `guidelines_shown`); `share_flow
-  --signed-out` a., `trystudio_probe` (d). **Email me when someone opens it**
+  --signed-out` a., `trystudio_probe` (d). Signed in too (polishC): once a
+  link is made the intro gives way to the status line ("Shared at this link,
+  8 parts. ..."), and with List it in the gallery unticked (a link listed
+  nowhere, `_listed_nowhere`) Use a Hero picture and the guidelines' line are
+  under More options; ticked, both are back up front, and before any link
+  the guidelines stay under Publish (`age_flow`). `share_flow` 1. (listed:
+  no intro, the guidelines shown) and 4. (unlisted, More options shut: no
+  intro, no Hero, no guidelines; `9b3_listed_nowhere.png`).
+  **Email me when someone opens it**
   (growthA, uxaudit14 #1, `_make_watch`): under every made link, signed out,
   "Email me when someone opens it or makes their own version"
   (`share_watch_said`) with an email field (`share_watch_email`) and Email me

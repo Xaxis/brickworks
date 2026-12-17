@@ -501,7 +501,10 @@ that offers each system its own build. The cycle and its cadence are
   button, Open the studio (`#web-app`, into `/app`, `/app?lang=<code>` in a
   copy); a phone the "mobile" lede; Linux before any Linux release the
   "soon" one. Every other offered system a click away ("Also for:",
-  `?os=`). What is new: the release's own lines (`data-highlights`). The
+  `?os=`). What is new: the release's own lines (`data-highlights`), one to
+  four short ones for the latest release in `web/releases.json` with their
+  de/fr/es words (`tests/test_download_highlights.py`, polishC: without
+  them 0.20.2's 70-word summary put the live page at 183 words). The
   header's Menu and the footer call it "Desktop app". A copy installed
   hears of a release only when it is GitHub's latest: where the release
   offered has `"in_feed": false` (publish `--systems`), the note under the
@@ -543,8 +546,11 @@ that offers each system its own build. The cycle and its cadence are
   "signed" said, Linux a click away; a phone the same. None offered, every
   one Open the studio and no file named. Anywhere: no macOS or Windows file
   or button, nothing asked of GitHub, at most 150 words, nothing past the
-  edge at its width or 390, no console error; then every link answers (a
-  GitHub file only on a deployment). And the gallery (below).
+  edge at its width or 390, no console error (a failed resource named by
+  its address); then every link answers (a GitHub file only on a
+  deployment). Locally it serves each page with the site's policy and its
+  inline scripts' hashes, as deploy.sh does, and answers the site's notice
+  (`?op=notice`). And the gallery (below).
 
   ```sh
   node tools/web/download_check.mjs --shots=shots   # download-<system>-<width>.png
