@@ -1314,6 +1314,13 @@
       "area": "web"
     },
     {
+      "kind": "api",
+      "label": "email about a link",
+      "entry": "api/_link_watch.js",
+      "reach": "POST /api/share?op=watch {id, on, claim?} signed in (adopts this browser's link first); GET ?op=watch&id=X; GET|POST ?op=watch_off&id&a&t (the mail's unsubscribe); mailed from ?op=seen and a remix's publish, summaries from the hourly knock (/api/people?op=digest); supabase/link_watch.sql; tests/test_link_watch.py",
+      "area": "web"
+    },
+    {
       "kind": "cli",
       "label": "tabs floor browser flow",
       "entry": "tools/web/tabsfloor_flow.mjs",

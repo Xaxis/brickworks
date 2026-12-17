@@ -82,8 +82,11 @@
 //                                 cron job): this hour's one email of what
 //                                 was reported, if it has not gone, and
 //                                 the day's email of new comments to each
-//                                 owner who asked for one. Needs no secret:
-//                                 it can send nothing else
+//                                 owner who asked for one, and one summary
+//                                 to each link's owner who asked to be told
+//                                 of its opens (api/_link_watch.js) whose
+//                                 day's email went. Needs no secret: it can
+//                                 send nothing else
 //   GET  ?op=comments&id=X&v=N    the comments on a model, and on its steps
 //   POST ?op=comment, reply, pin, comment_change, comments_open&id=X, mail
 //                                 (session) a comment, a reply or a comment on a
@@ -304,6 +307,7 @@ import {
   setCommentsOpen,
 } from "./_comments.js";
 import { chooseNews, newsOf, newsUnsubscribe } from "./_announce.js";
+import { sendLinkSummaries } from "./_link_watch.js";
 import { mailPicture } from "./_mail_desk.js";
 import {
   feed, follow, followChoice, followChoiceOf, followingOf, followsOf, getFollowing, getFollows, latest,
@@ -1159,8 +1163,15 @@ async function knock(request, response) {
   } catch (trouble) {
     console.error(`people: comment digests: ${String(trouble?.message || trouble).slice(0, 160)}`);
   }
+  // A link's owner who asked to be told (api/_link_watch.js): one summary of what came since its day's mail.
+  let links = [];
+  try {
+    links = (await sendLinkSummaries({ origin })).links;
+  } catch (trouble) {
+    console.error(`people: link summaries: ${String(trouble?.message || trouble).slice(0, 160)}`);
+  }
   return response.status(200).json({ state: sent.state, reports: sent.reports || 0,
-    comments: comments.map((one) => one.state) });
+    comments: comments.map((one) => one.state), links: links.map((one) => one.state) });
 }
 
 // ---------------------------------------------------------------------------

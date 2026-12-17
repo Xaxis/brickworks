@@ -27,6 +27,18 @@ api:unlisted links with no account
 
 ![Share signed out: the picture of the model, the line A link anyone with it can open. Not listed anywhere., the link with Copy link, See its page, List it in the gallery: sign in under it, and Done and Copy link at the foot.](/docs/img/sharing-no-account.webp "Share with no account, once the link is made.")
 
+## Email when someone opens your link {#email-me}
+
+Under every link Brickworks makes for you, in Share and after **Send it back**, one line offers **Email me when someone opens it or makes their own version**. Signed out, type your email there: we send you a code, as signing in does, and once you type it you are signed in, the link becomes your account's, and the email is on. Signed in, it is one press.
+
+The first time somebody opens your link, or makes their own version of it and shares that, you get one email saying so, with the model's picture and a link to its page. At most one email a link a day: what happens after it waits, and the next day brings one email that sums it up (*2 more opens, 1 own version*). Your own look at your page, and your own versions, are never news to you.
+
+Only the account that asked gets it, and only while the link is still that account's. Nobody else is ever emailed about your link, and nobody who opens it is told who you are. Every email has **Unsubscribe** at its foot: one press and no more email comes about that link, which stays shared as it was. To turn it on again, open Share on the model and press the line again.
+
+<!-- covers
+api:email about a link
+-->
+
 ## Share a model {#share}
 
 1. Turn the view to show the model as you want it seen: its pictures are taken from where the view is looking. Its card in the gallery is drawn as a photograph of it on a desk just after it is shared, so sharing waits for nothing; from a phone, Brickworks draws that photograph later. A model shared with its Hero (step 2) has the Hero as its card instead.
