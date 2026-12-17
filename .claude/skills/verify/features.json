@@ -8812,6 +8812,14 @@
       ]
     },
     {
+      "id": "ui:a parts list to buy page",
+      "kind": "ui",
+      "entry": "web/parts-list.html",
+      "reach": "https://brickworks.diy/parts-list   (a parts list to buy your model: a Studio, LDD or LDraw file dropped opens in a tab of its own with its parts list over it, Buy or export's BrickLink, Pick a Brick, Rebrickable, Brick Owl and spreadsheet lists (data-open-for=parts, Main._toggle_parts); three steps; linked from /compare and docs-site/exports.md#shop-lists)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:a phone asked before a big model opens",
       "kind": "ui",
       "entry": "web/phone-warn.js",

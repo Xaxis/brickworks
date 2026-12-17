@@ -8928,6 +8928,13 @@
       "entry": "web/instructions-maker.html",
       "reach": "https://brickworks.diy/instructions-maker   (make building instructions from your model: a Studio, LDD or LDraw file dropped opens in a tab of its own with its Booklet beside it, on a phone the timeline alone (data-open-for=steps, Main.toggle_booklet); three steps; linked from /compare and docs-site/instructions.md#quick)",
       "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "a parts list to buy page",
+      "entry": "web/parts-list.html",
+      "reach": "https://brickworks.diy/parts-list   (a parts list to buy your model: a Studio, LDD or LDraw file dropped opens in a tab of its own with its parts list over it, Buy or export's BrickLink, Pick a Brick, Rebrickable, Brick Owl and spreadsheet lists (data-open-for=parts, Main._toggle_parts); three steps; linked from /compare and docs-site/exports.md#shop-lists)",
+      "area": "web"
     }
   ]
 }

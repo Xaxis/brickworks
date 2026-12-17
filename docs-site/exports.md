@@ -54,8 +54,11 @@ On the site, a shared model's and a set's **Parts** tab buys them the same way, 
 
 **LEGO® Pick a Brick** ([[Alt+L]]) writes the list LEGO® Pick a Brick uploads: each part's LEGO® element number and how many. Its upload takes 400 lines a file and 999 of an element, so a bigger model comes as several files (in a browser, one .zip of them). A part with no element number known (a few prints, old moulds, parts you made) is left off, and Brickworks names it, to buy elsewhere.
 
+From the site too, with nothing open yet: drop the model on [Get the parts list to buy your model](/parts-list), and the studio opens it in a tab of its own with its parts list over it, with no account.
+
 <!-- covers
 ui:parts lists for shops
+ui:a parts list to buy page
 -->
 
 ### What the BrickLink list asks for {#bricklink}

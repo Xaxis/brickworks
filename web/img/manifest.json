@@ -227,5 +227,18 @@
   "subject": "a model's booklet, dropped on /instructions-maker",
   "alt": "A modular corner shop of 797 parts, dropped on this page as a BrickLink Studio file and open in the Brickworks studio with its Booklet beside it: how a step prints, its page and the parts that step adds.",
   "caption": "Make building instructions from your model"
+ },
+ {
+  "slug": "parts-list",
+  "files": {
+   "640": "parts-list-640.webp",
+   "1200": "parts-list-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures (searchpages, 2026-12-17): the house's fire station as tools/site/open_files/station.lxf, dropped on /parts-list in a person's Chromium at 1440 x 900, light theme, on a local export, its parts list as it opened over it, cut to the list's head (864 x 540 at 288, 100)",
+  "subject": "a model's parts list, dropped on /parts-list",
+  "alt": "A fire station of 535 parts, dropped on this page as a LEGO® Digital Designer file and open in the Brickworks studio with its parts list over it: each part by colour with how many, and the count of pieces and lots at its head.",
+  "caption": "Get the parts list to buy your model"
  }
 ]
