@@ -3069,6 +3069,14 @@ func _ready() -> void:
 	_search_ahead_after_start()
 
 	if not _viewing.is_empty():
+		# A viewer on the desktop takes the model files later starts hand
+		# over while no studio window is up, and opens them in the studio
+		# (DeskHandoff.listen_viewer, _hand_on); a headless or a driven run
+		# takes none.
+		if not OS.has_feature("web") and DisplayServer.get_name() != "headless" \
+				and not _given_any(DRIVEN_ARGUMENTS):
+			WindowLog.step("the viewer's hand-off inbox")
+			DeskHandoff.listen_viewer()
 		_enter_view()
 		_lay_baseplate()
 		await _await_early_link()
@@ -17975,6 +17983,9 @@ static func _nobody_looking() -> bool:
 ## has nothing for in the browser (AppLink.page_of); the studio's own address
 ## is this window.
 func _take_handed(said: Dictionary) -> void:
+	if not _viewing.is_empty():
+		_hand_on(said)
+		return
 	_to_front()
 	var file: String = str(said.get("file", ""))
 	var by: String = " (its launcher)" if str(said.get("by", "")) == "launcher" else ""
@@ -18002,6 +18013,29 @@ func _take_handed(said: Dictionary) -> void:
 	if SharedModels.is_id(shared):
 		var version: String = str(named.get("v", ""))
 		await _open_shared_in_tab(shared, version.to_int() if version.is_valid_int() else 0)
+
+
+## A model file another start handed this viewer (DeskHandoff.listen_viewer):
+## opened in the studio as the viewer's own Open in Brickworks opens its copy
+## ([method _open_copy]): handed to a studio window that is up, or else the
+## app started on the session the person left, given the file, which opens
+## it in a tab beside that work (TabSession.open_given), and the viewer goes.
+## With only a viewer up, a double-clicked model started a whole studio
+## stacked over it (desktopwalk2 L3). The viewer listens no more first: the
+## studio it starts finds no viewer to hand the file back to.
+func _hand_on(said: Dictionary) -> void:
+	var file: String = str(said.get("file", ""))
+	if file.is_empty():
+		return
+	printerr("handed on from the viewer: %s" % file)
+	if DeskHandoff.hand(get_tree(), {"file": file}, true):
+		if viewer_leaves_on_copy:
+			get_tree().quit()
+		return
+	DeskHandoff.stop()
+	TabSession.open_given(file)
+	if TabSession.started_pid > 0 and viewer_leaves_on_copy:
+		get_tree().quit()
 
 
 ## File › Open a link… (the desktop's): a link someone sent, pasted, opened
@@ -18131,6 +18165,7 @@ func _watch_other_tabs() -> void:
 	if now - _tabs_said_here > 60000:
 		_tabs_said_here = now
 		TabSession.still_here()
+		DeskHandoff.still_here()
 		CrashReport.still_here()
 
 

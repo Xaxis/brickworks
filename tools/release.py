@@ -1121,8 +1121,10 @@ def thumbnailer_entry() -> str:
 # the engine has started its window, which took 31 s of the 37 a windowed
 # start needed to reach the app on the walk's box (deskfiles, desktopwalk 5).
 # The same inbox: a session held by a live process whose id its inbox's
-# listener holds, the one in front last first; the request renamed into place
-# whole, then waited on up to 5 s; untaken, taken back and the app started.
+# listener holds, the one in front last first; with none, for a model file, a
+# viewer's (viewers/<pid>/, DeskHandoff.listen_viewer: desktopwalk2 L3); the
+# request renamed into place whole, then waited on up to 5 s; untaken, taken
+# back and the app started.
 HAND_OFF_SH = r'''# With Brickworks open, a file or a link is handed to its window (DeskHandoff).
 hand_off() {
   [ $# -eq 1 ] || return 1
@@ -1130,16 +1132,23 @@ hand_off() {
   case "$1" in *[[:cntrl:]]*) return 1 ;; esac
   given=$1
   case "$given" in /*|*:*) ;; *) given=$PWD/$given ;; esac
-  sessions=${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata/Brickworks/sessions
+  data=${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata/Brickworks
   best=
-  for front in "$sessions"/*/front; do
-    [ -f "$front" ] || continue
-    dir=${front%/front}
-    pid=$(cat "$dir/held/pid" 2>/dev/null) || continue
-    [ -n "$pid" ] && [ -d "/proc/$pid" ] || continue
-    [ "$pid" = "$(cat "$dir/inbox/listener" 2>/dev/null)" ] || continue
-    [ -n "$(find "$dir/held/pid" -mmin -4 2>/dev/null)" ] || continue
-    if [ -z "$best" ] || [ "$front" -nt "$best" ]; then best=$front; fi
+  for kind in sessions viewers; do
+    # A viewer takes a model file when no studio window is up, never a link.
+    if [ "$kind" = viewers ]; then
+      [ -z "$best" ] || break
+      case "$given" in /*|file:*) ;; *) break ;; esac
+    fi
+    for front in "$data/$kind"/*/front; do
+      [ -f "$front" ] || continue
+      dir=${front%/front}
+      pid=$(cat "$dir/held/pid" 2>/dev/null) || continue
+      [ -n "$pid" ] && [ -d "/proc/$pid" ] || continue
+      [ "$pid" = "$(cat "$dir/inbox/listener" 2>/dev/null)" ] || continue
+      [ -n "$(find "$dir/held/pid" -mmin -4 2>/dev/null)" ] || continue
+      if [ -z "$best" ] || [ "$front" -nt "$best" ]; then best=$front; fi
+    done
   done
   [ -n "$best" ] || return 1
   inbox=${best%/front}/inbox
