@@ -534,7 +534,10 @@ that offers each system its own build. The cycle and its cadence are
   with web/releases.json as committed. Offered, Linux has one primary
   button, Download for Linux, to the AppImage, Version 0.20.0, First launch
   and All files and checksums to open, the update note the list's
-  `in_feed` asks for, the eyebrow "Linux now" (built from the same list;
+  `in_feed` asks for (out of the feed, "download this one over it" only in
+  the fold `details#had` "Have the desktop app already?", never in a first
+  visit's text: uxaudit14 #8), the size line saying "every part is in it, so
+  it builds offline", the eyebrow "Linux now" (built from the same list;
   as served too), and nothing past the edge opened at
   1280 or 390; a Mac and Windows one primary Open the studio to `/app`,
   "signed" said, Linux a click away; a phone the same. None offered, every
