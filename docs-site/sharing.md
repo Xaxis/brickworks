@@ -25,7 +25,7 @@ A browser can make 5 such links an hour and 20 a day, and many browsers on one n
 api:unlisted links with no account
 -->
 
-![Share signed out: the picture of the model, the line A link anyone with it can open. Not listed anywhere., the link with Copy link, See its page, List it in the gallery: sign in under it, and Done and Copy link at the foot.](/docs/img/sharing-no-account.webp "Share with no account, once the link is made.")
+![Share signed out: the picture of the model, the one line Anyone with this link can open it., the link, Email me when someone opens it or makes their own version with an email field and Email me, See its page and List it in the gallery: sign in under it, and Done and Copy link at the foot.](/docs/img/sharing-no-account.webp "Share with no account, once the link is made.")
 
 ## Email when someone opens your link {#email-me}
 
