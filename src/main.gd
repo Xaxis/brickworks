@@ -17984,7 +17984,7 @@ static func _nobody_looking() -> bool:
 ## is this window.
 func _take_handed(said: Dictionary) -> void:
 	if not _viewing.is_empty():
-		_hand_on(said)
+		_hand_on([said])
 		return
 	_to_front()
 	var file: String = str(said.get("file", ""))
@@ -18015,27 +18015,80 @@ func _take_handed(said: Dictionary) -> void:
 		await _open_shared_in_tab(shared, version.to_int() if version.is_valid_int() else 0)
 
 
-## A model file another start handed this viewer (DeskHandoff.listen_viewer):
+## Model files other starts handed this viewer (DeskHandoff.listen_viewer),
 ## opened in the studio as the viewer's own Open in Brickworks opens its copy
-## ([method _open_copy]): handed to a studio window that is up, or else the
-## app started on the session the person left, given the file, which opens
-## it in a tab beside that work (TabSession.open_given), and the viewer goes.
-## With only a viewer up, a double-clicked model started a whole studio
-## stacked over it (desktopwalk2 L3). The viewer listens no more first: the
-## studio it starts finds no viewer to hand the file back to.
-func _hand_on(said: Dictionary) -> void:
-	var file: String = str(said.get("file", ""))
-	if file.is_empty():
+## ([method _open_copy]). With only a viewer up, a double-clicked model
+## started a whole studio stacked over it (desktopwalk2 L3).
+##
+## At the first, the viewer leaves off listening and keeps every request it
+## was handed (DeskHandoff.close_viewer): two files opened at once each
+## reach the studio, one studio. Each is handed to a studio window up; with
+## none, the app is started on the session the person left, given the first
+## (TabSession.open_given), which opens it beside that work, and the rest
+## are handed to it once it listens. Then the viewer goes. One the studio
+## never took is said, never dropped: each start was told it was taken.
+func _hand_on(handed: Array) -> void:
+	for said: Dictionary in handed:
+		if not str(said.get("file", "")).is_empty():
+			_handing_on.append(str(said["file"]))
+	if _handing:
 		return
-	printerr("handed on from the viewer: %s" % file)
-	if DeskHandoff.hand(get_tree(), {"file": file}, true):
-		if viewer_leaves_on_copy:
-			get_tree().quit()
+	_handing = true
+	for said: Dictionary in DeskHandoff.close_viewer():
+		if not str(said.get("file", "")).is_empty():
+			_handing_on.append(str(said["file"]))
+	printerr("handed on from the viewer: %s" % ", ".join(_handing_on))
+	if not DeskHandoff.studio_up() and not _handing_on.is_empty():
+		var first: String = _handing_on[0]
+		_handing_on.remove_at(0)
+		TabSession.open_given(first)
+		var app: int = TabSession.started_pid
+		handed_on_starts += 1
+		if app <= 0:
+			_handing_on.insert(0, first)
+		var since: int = Time.get_ticks_msec()
+		while app > 0 and not DeskHandoff.studio_up():
+			# Gone before it listened (it stopped as it started): the first
+			# is said with the rest below, never dropped.
+			if not OS.is_process_running(app):
+				_handing_on.insert(0, first)
+				break
+			if Time.get_ticks_msec() - since > HAND_ON_WAIT_MS:
+				break
+			await get_tree().create_timer(0.25).timeout
+	for file: String in _handing_on.duplicate():
+		if DeskHandoff.hand(get_tree(), {"file": file}, true):
+			_handing_on.erase(file)
+	var left: PackedStringArray = _handing_on
+	_handing_on = PackedStringArray()
+	_handing = false
+	if not left.is_empty():
+		_say_not_handed(left)
 		return
-	DeskHandoff.stop()
-	TabSession.open_given(file)
-	if TabSession.started_pid > 0 and viewer_leaves_on_copy:
+	if viewer_leaves_on_copy:
 		get_tree().quit()
+
+
+## Whether this viewer is handing on what it was handed ([method _hand_on]),
+## and the files it has yet to.
+var _handing: bool = false
+var _handing_on: PackedStringArray = PackedStringArray()
+## How many times the viewer started the app for files handed to it: once,
+## however many came at once (a probe reads it).
+var handed_on_starts: int = 0
+## How long the viewer waits for the studio it started to listen, ms: a
+## windowed start took 37 s on a loaded box with no GPU (deskfiles).
+const HAND_ON_WAIT_MS := 300000
+
+
+## Files handed to this viewer that no studio took: said, as the viewer stays.
+func _say_not_handed(files: PackedStringArray) -> void:
+	var names: PackedStringArray = PackedStringArray()
+	for file: String in files:
+		names.append(file.get_file())
+	push_warning("the viewer could not hand on: %s" % ", ".join(files))
+	if _bar != null:
+		_bar.say(tr("Brickworks could not open %s. Open it again from your files.") % ", ".join(names))
 
 
 ## File › Open a link… (the desktop's): a link someone sent, pasted, opened
@@ -18111,8 +18164,13 @@ func _watch_other_tabs() -> void:
 	# What another start of the app handed this window, taken by its thread
 	# (DeskHandoff), at every frame: asking is how that thread knows this
 	# loop still runs.
-	for handed: Dictionary in DeskHandoff.taken():
-		_take_handed(handed)
+	var handed_now: Array = DeskHandoff.taken()
+	if not handed_now.is_empty() and not _viewing.is_empty():
+		# A viewer's, together: one studio for files opened at once.
+		_hand_on(handed_now)
+	else:
+		for handed: Dictionary in handed_now:
+			_take_handed(handed)
 	var now: int = Time.get_ticks_msec()
 	if now - _tabs_looked < 1000:
 		return

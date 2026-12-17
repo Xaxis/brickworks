@@ -87,7 +87,7 @@ func _run() -> void:
 	_main.set("viewer_leaves_on_copy", false)
 	root.add_child(_main)
 	await _frames(60)
-	for name: String in ["listen", "file", "link", "onward", "order"]:
+	for name: String in ["listen", "file", "two", "link", "onward", "order"]:
 		print("\n== %s" % name)
 		var before: int = _failures
 		if name == "listen":
@@ -169,6 +169,73 @@ func _case_file() -> void:
 		OS.kill(app)
 		await _until(func() -> bool: return not OS.is_process_running(app))
 	await _until(func() -> bool: return not OS.is_process_running(pid))
+
+
+## Two files opened at once (two files selected in Files and opened: a
+## launcher each, a moment apart): the review of the first build found the
+## second lost, its start told it was taken while the viewer's folder went
+## with its request, and two at once started two studios. Here both land in
+## the inbox together: one app is started, given one, and the other is
+## handed to the studio once one listens (played by a process that takes
+## each request from its inbox, as a studio window's thread does).
+func _case_two() -> void:
+	# The last case's hand-on said its file was not opened (its app was
+	# stopped here) and is done.
+	await _until(func() -> bool: return not bool(_main.get("_handing")))
+	DeskHandoff.listen_viewer()
+	_main.set("handed_on_starts", 0)
+	TabSession.started_pid = 0
+	var folder: String = ProjectSettings.globalize_path("user://viewer handoff")
+	var paths: PackedStringArray = PackedStringArray()
+	for name: String in ["One car.ldr", "Two car.ldr"]:
+		paths.append(folder.path_join(name))
+		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://models/car.ldr"), paths[-1])
+	var inbox: String = _mine() + DeskHandoff.INBOX
+	for at: int in paths.size():
+		_put(inbox + "%d-two.part" % at, JSON.stringify({"arg": paths[at], "from": at + 1}))
+	for at: int in paths.size():
+		DirAccess.rename_absolute(inbox + "%d-two.part" % at, inbox + "%d-two.json" % at)
+	var started: bool = await _until(func() -> bool: return TabSession.started_pid > 0)
+	var app: int = TabSession.started_pid
+	var line: PackedStringArray = await _command_line(app)
+	var given: String = paths[0] if line.has(paths[0]) else paths[1] if line.has(paths[1]) else ""
+	var other: String = paths[1] if given == paths[0] else paths[0]
+	_check("both requests taken: the viewer started the app given one of them (%s)" % given.get_file(),
+		started and not given.is_empty())
+	await _frames(20)
+	_check("...one app, not one each: %d started" % int(_main.get("handed_on_starts")),
+		int(_main.get("handed_on_starts")) == 1)
+	# The studio comes up and listens: the other is handed to it.
+	var studio: String = TabSession.ROOT + "vwrtw/"
+	var studio_inbox: String = ProjectSettings.globalize_path(studio + DeskHandoff.INBOX)
+	DirAccess.make_dir_recursive_absolute(studio + "held")
+	DirAccess.make_dir_recursive_absolute(studio + DeskHandoff.INBOX)
+	var taker: int = OS.create_process("sh", PackedStringArray(["-c",
+		"while :; do for f in \"$0\"/*.json; do [ -e \"$f\" ] && mv \"$f\" \"$f.taken\"; done; sleep 0.05; done",
+		studio_inbox]))
+	_put(studio + "held/pid", str(taker))
+	_put(studio + DeskHandoff.INBOX + DeskHandoff.LISTENER, str(taker))
+	_put(studio + DeskHandoff.FRONT, "1")
+	var handed: bool = await _until(func() -> bool:
+		for file: String in DirAccess.get_files_at(studio + DeskHandoff.INBOX):
+			if file.ends_with(".json.taken") and FileAccess.get_file_as_string(
+					studio + DeskHandoff.INBOX + file).contains(JSON.stringify(other).trim_prefix("\"").trim_suffix("\"")):
+				return true
+		return false)
+	_check("the other (%s) handed to the studio once it listened" % other.get_file(), handed)
+	_check("...still one app started", int(_main.get("handed_on_starts")) == 1)
+	await _until(func() -> bool: return not bool(_main.get("_handing")))
+	OS.kill(taker)
+	await _until(func() -> bool: return not OS.is_process_running(taker))
+	if app > 0:
+		OS.kill(app)
+		await _until(func() -> bool: return not OS.is_process_running(app))
+	for file: String in DirAccess.get_files_at(studio + DeskHandoff.INBOX):
+		DirAccess.remove_absolute(studio + DeskHandoff.INBOX + file)
+	for file: String in ["held/pid", DeskHandoff.FRONT]:
+		DirAccess.remove_absolute(studio + file)
+	for inner: String in ["held", DeskHandoff.INBOX, ""]:
+		DirAccess.remove_absolute(studio + inner)
 
 
 func _case_link() -> void:

@@ -2241,12 +2241,21 @@ Whether what you built is still there tomorrow, and still means the same thing.
   no studio window listens (`_windows_up(viewers)`), never a link, never from
   a studio a viewer began (`--handed-on`); the launcher's sh looks in
   `viewers/` the same way. The viewer opens it as its Open in Brickworks
-  opens a copy (`Main._hand_on`): handed to a studio window up, else it stops
-  listening and starts the app given the file on the session the person
-  left (`TabSession.open_given`: no --new-session, `--handed-on`), which
-  opens it beside that work, and the viewer goes.
+  opens a copy (`Main._hand_on`, given the frame's whole batch): at the first
+  it renames its inbox away whole and drains it with what its thread took
+  (`DeskHandoff.close_viewer`: a start that writes after opens its file
+  itself; stopping and removing the folder under a second request, its
+  start told "taken", lost it, deskpolish's review), then hands each to a
+  studio window up, else starts the app given the first on the session the
+  person left (`TabSession.open_given`: no --new-session, `--handed-on`;
+  `handed_on_starts` counts one for any number), waits for it to listen
+  (`studio_up`, at most `HAND_ON_WAIT_MS`), hands it the rest, and goes. One
+  never taken is said in its status line ("Brickworks could not open …").
+  Quitting, a viewer drops its listener first and leaves a request a start
+  still waits on for that start to take back (`stop`); a dead viewer's
+  folder is cleared by name as any window begins to listen.
   **Check:** `tools/probe.sh viewer_handoff_probe` (headless: listen, file,
-  link, onward, order); `tools/probe.sh handoff_probe` (headless, about two minutes:
+  two, link, onward, order); `tools/probe.sh handoff_probe` (headless, about two minutes:
   file, launcher, held (a request taken while the main loop is held 3 s),
   none, hung (main loop stopped, `DeskHandoff.alive_for`), page, shared);
   `tests/test_launcher_handoff.py` (the sh against a played window); the

@@ -24183,3 +24183,7 @@ msgstr "Ajouter au menu des applications"
 # The status line when a file double-clicked with Brickworks closed is already a tab the start brought back, with its unsaved changes (deskreopen, desktopwalk2 L1). %s is the file's name.
 msgid "“%s” is open in this tab, as you left it"
 msgstr "« %s » est ouvert dans cet onglet, tel que vous l’avez laissé"
+
+# The viewer's status line when a model file opened while only a shared model's viewer was up could not be given to the studio (deskpolish, desktopwalk2 L3). %s is the file's name, or several, joined by commas.
+msgid "Brickworks could not open %s. Open it again from your files."
+msgstr "Brickworks n’a pas pu ouvrir %s. Ouvrez-le de nouveau depuis vos fichiers."
