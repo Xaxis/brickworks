@@ -21583,6 +21583,12 @@ msgstr "Eine Datei öffnen"
 msgid "A model from this computer: Studio, LDraw or Brickworks"
 msgstr "Ein Modell von diesem Computer: Studio, LDraw oder Brickworks"
 
+msgid "A model from this phone: Studio, LDraw or Brickworks"
+msgstr "Ein Modell von diesem Handy: Studio, LDraw oder Brickworks"
+
+msgid "A model from this device: Studio, LDraw or Brickworks"
+msgstr "Ein Modell von diesem Gerät: Studio, LDraw oder Brickworks"
+
 msgid "Build with"
 msgstr "Bauen mit"
 

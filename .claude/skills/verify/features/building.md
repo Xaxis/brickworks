@@ -2436,7 +2436,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   across, the same family as Welcome back. Three doors, building first: **Build your first model**
   (`welcome_guide`, left out once the house was done or skipped), **Start from a blank plate**
   (`welcome_blank`: File, New, nothing asked), **Open a file** (`welcome_open`: File, Open, called inside
-  the press so a browser's file chooser opens); at its foot Build with Simple | Full (`start_simple`,
+  the press so a browser's file chooser opens; "A model from this computer", "this phone" where the phone
+  shell is up, "this device" on a tablet: `FirstWelcome.device`, `open_line`, uxaudit14 #9); at its foot Build with Simple | Full (`start_simple`,
   `start_full`: `Main.use_controls`, switched at once and kept, the welcome still up). No AI on it. ×
   or Escape puts it away; a model opened behind it (the bar's `opened`) puts it away too. It replaced
   StudioStart's first-visit card (Start in Simple, New model) and the old FirstBuild offer line.
