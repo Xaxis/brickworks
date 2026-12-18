@@ -98,6 +98,11 @@ func look(now_: bool = false) -> void:
 		if store.has_unsaved_work():
 			if await bar.call("keep_again"):
 				kept_again_count += 1
+				# A guest's one ask to keep it with an account, at this pause
+				# once it is real work (KeepAsk).
+				var ask: Node = app.get("_keep_ask")
+				if ask != null:
+					ask.call("look", kept_model, kept_name)
 	elif keepable(store):
 		var was: String = store.title
 		var name: String = free_name() if was == ModelStore.UNTITLED else free_name(was)

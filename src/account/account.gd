@@ -168,6 +168,9 @@ var _last_renewal: String = "unreachable"
 ## Emitted whenever any of the above changes, so the UI can redraw
 ## without polling.
 signal changed
+## A new account's sign-up finished here: its age question answered 13 or
+## over, as the page is told (SIGNED_UP_EVENT). KeepAsk counts its own.
+signal signed_up
 ## A renewal finished, so anyone waiting on one can go on.
 signal _renewed
 ## The start-up renewal of a kept session ([member renewing]) is answered,
@@ -937,6 +940,7 @@ func answer_age(month: int, year: int) -> String:
 		_take_age((body as Dictionary).get("age"))
 		if over_13 is bool and over_13:
 			tell_page(SIGNED_UP_EVENT)
+			signed_up.emit()
 		if not age_ask:
 			_say_age_answered()
 		changed.emit()

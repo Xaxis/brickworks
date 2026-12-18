@@ -128,6 +128,9 @@ const DEFAULTS: Dictionary = {
 	# A build the studio kept by a name (KeepByName, loop1) offered Share it
 	# once on this device: never again at the next build it keeps.
 	"kept_share_offered": false,
+	# The builds a guest was asked once to keep with an account, by name
+	# (KeepAsk, guestask): never asked again for them.
+	"keep_asked": [],
 	# Every saved model on this device so far is one the studio kept by a
 	# name (Main.KEPT_ONLY): the browser is not asked to keep storage at start.
 	"kept_only": false,

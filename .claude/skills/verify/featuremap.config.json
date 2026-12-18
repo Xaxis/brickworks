@@ -5699,7 +5699,7 @@
       "kind": "ui",
       "label": "the counter and its ask",
       "entry": "web/tally.js",
-      "reach": "every site page and /app, loaded after the first screen (web/theme.js, src/boot/shell.html): beacons to /api/plans?op=tally every 15 s while something happened and on leaving; nothing with Do Not Track or GPC, after No, off in Settings › Privacy (#counting-on) or in a driven browser without localStorage brickworks.counting.check=1, and then tally.js and counting.js never fetched (window.brickworksCountingNo); the sign-in token as the beacon's bearer, the site's or the one the studio's /api/ requests carry, never an id; on a European clock or one naming no place (UTC, Etc/*) the ask at the window's foot (web/counting-ask.js) first, the first Tab stop, Escape closing it unanswered; /counting says it in en, de, fr, es (python3 tools/minitest.py tests/test_insights_page.py)",
+      "reach": "every site page and /app, loaded after the first screen (web/theme.js, src/boot/shell.html): beacons to /api/plans?op=tally every 15 s while something happened and on leaving; nothing with Do Not Track or GPC, after No, off in Settings › Privacy (#counting-on) or in a driven browser without localStorage brickworks.counting.check=1, and then tally.js and counting.js never fetched (window.brickworksCountingNo); never a crawler, named (counting.js NAMED) or headless under a person's user agent (counting.js headless: HeadlessChrome brands, or 0 x 0 outer size on a shown desktop page), and the server drops a crawler's beacon (api/_analytics.js crawlerRequest) unless it says check (python3 tools/minitest.py tests/test_tally_names.py: tests/fixtures/insights/crawler_check.mjs over 12 browsers, 5 headless shapes and the week's 32 real user agents); the sign-in token as the beacon's bearer, the site's or the one the studio's /api/ requests carry, never an id; on a European clock or one naming no place (UTC, Etc/*) the ask at the window's foot (web/counting-ask.js) first, the first Tab stop, Escape closing it unanswered; /counting says it in en, de, fr, es (python3 tools/minitest.py tests/test_insights_page.py)",
       "area": "web"
     },
     {
@@ -8766,6 +8766,20 @@
       "label": "keep by name probe",
       "entry": "src/dev/keep_by_name_probe.gd",
       "reach": "PROBE_SIZE=1280x800 tools/probe.sh keep_by_name_probe   (windowed, ~2 min; PROBE_SIZE=390x844 a phone; -- --pictures=DIR)",
+      "area": "model-io"
+    },
+    {
+      "kind": "ui",
+      "label": "a guest asked once to keep a build with an account",
+      "entry": "src/ui/keep_ask.gd",
+      "reach": "/app?start signed out: the Welcome's x, fifteen parts down with a pause after the eighth (kept as My build) and after the last: the status line says \"My build\" is kept in this browser only, Keep it with a free account, Not now (a phone: its status line, Not now at its end)",
+      "area": "model-io"
+    },
+    {
+      "kind": "cli",
+      "label": "keep ask probe",
+      "entry": "src/dev/keep_ask_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh keep_ask_probe   (windowed, ~5 min; PROBE_SIZE=390x844 a phone; -- --pictures=DIR)",
       "area": "model-io"
     },
     {

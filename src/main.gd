@@ -206,6 +206,8 @@ var _first_part_asked_ms: int = -1
 ## loop1), made with the studio; and for a probe, kept though it is a run of
 ## the command line ([method keep_wanted]).
 var _keep_by_name: Node = null
+## A guest's one ask to keep their build with an account (KeepAsk).
+var _keep_ask: Node = null
 var keep_for_probe: bool = false
 ## /app?tour began Build your first model already (_maybe_start).
 var _tour_begun: bool = false
@@ -11243,6 +11245,12 @@ func _build_ui() -> void:
 	_keep_by_name = Later.make(&"KeepByName") as Node
 	_keep_by_name.set("app", self)
 	add_child(_keep_by_name)
+	# And a guest's one ask to keep that build with an account, on the status
+	# line once it is real work (KeepAsk, guestask): KeepByName asks it at a
+	# pause it keeps the build again.
+	_keep_ask = Later.make(&"KeepAsk") as Node
+	_keep_ask.set("app", self)
+	add_child(_keep_ask)
 	_store.saved_by_another.connect(_reload_offer.offer)
 	# The working model could not be opened at start-up and was kept, not
 	# written over: said, with where it is (ModelStore.restore).
