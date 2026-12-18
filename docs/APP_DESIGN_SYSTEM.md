@@ -286,6 +286,7 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 | IconButton | Button | a picture alone: close, more, a dock's chevron. Its `accessibility_name` and tooltip say what it does |
 | ToolButton | Button | a tool in a toolbar; a toggle that is on is tinted in the accent with its edge |
 | Chip | Button | a filter or tag, a pill; on when chosen |
+| AskPill | Button | the one ask beside the model's name (KeepAsk: the app bar after the tabs, the phone's top bar under the name): the chosen chip's face at a button's height, its reason in its words, never a tooltip |
 | Segmented | Button | one of a few side by side (inside BwSegmented its thumb draws the chosen one) |
 | ListRow | Button | a row of a list, the whole row pressable; chosen in the accent's tint; ring inside |
 | SettingSwitch | CheckButton | a setting's on or off in a Settings page: its words where the rows' labels start and its switch where their fields end (no room across, no ground under the pointer), 28 high |

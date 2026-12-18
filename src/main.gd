@@ -1235,6 +1235,13 @@ func _tell_page_now() -> void:
 	if bool(JavaScriptBridge.eval("window.brickworksAskWords === true", true)):
 		JavaScriptBridge.eval("window.brickworksAskWords = false", true)
 		JavaScriptBridge.eval("window.brickworksWords = %s" % JSON.stringify(words_shown()), true)
+	# And a guest's keep ask's pill put up, for a check that asks (fit_check:
+	# filled, 28 px tall or more, in the top bar, at every size): a check's
+	# quiet start only, nothing counted or kept (KeepAsk.show_for_check).
+	if _keep_ask != null and quiet_check() and bool(JavaScriptBridge.eval("window.brickworksAskKeep === true", true)):
+		JavaScriptBridge.eval("window.brickworksAskKeep = false", true)
+		_keep_ask.call("show_for_check")
+		JavaScriptBridge.eval("window.brickworksKeep = true", true)
 	# And where on the plate and on a wall the Wall and Roof tools' pointer
 	# goes, when a check asks (tools/web/house_flow.mjs): the canvas has no
 	# cells a page can find.

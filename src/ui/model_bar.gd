@@ -21,6 +21,9 @@ const DocTabsScript := preload("res://src/ui/studio/doc_tabs.gd")
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 ## What folds as the window narrows (narrowfit): the frame's one table.
 const Folds := preload("res://src/ui/studio/folds.gd")
+## A guest's one ask to keep the build with an account, after the tabs
+## (KeepAsk, uxaudit15 #1).
+const KeepPillScript := preload("res://src/ui/keep_pill.gd")
 
 ## The open models as tabs, the name field in the first (DocTabs).
 var tabs: DocTabsScript
@@ -150,6 +153,8 @@ var _confirm_new: BwDialog
 var _confirm_open: BwDialog
 var _account: Button
 var _claude_tab: HBoxContainer
+## The keep ask's pill after the tabs (KeepPill), hidden while it does not ask.
+var ask_pill: KeepPillScript
 var _claude_dot: ColorRect
 var _claude_words: Button
 var _entries: Array[ModelStore.Entry] = []
@@ -329,6 +334,11 @@ func _build() -> void:
 	# The unsaved dot is the bar's Save: as File › Save runs it.
 	tabs.save_wanted.connect(func() -> void: command_wanted.emit("save"))
 	row.add_child(tabs)
+	# A guest's one ask, beside the model's name where it is read (KeepAsk):
+	# its words the longest the row has room for with the tabs whole, its
+	# least counted by the fold table as any control is ([method _fit_mark]).
+	ask_pill = KeepPillScript.new()
+	row.add_child(ask_pill)
 	# A new name wants another width (_fit_header counts it up to
 	# NAME_NARROW, _fit_mark gives it the rest), and its words drawn again,
 	# cut where they must be (DocTabs.show_name): a name set in code tells
@@ -911,6 +921,10 @@ func _needs_with(held: Dictionary) -> float:
 			# never fold anything.
 			if _chip_wanted():
 				wide = CHIP_FOLDED
+		elif control == ask_pill:
+			# Its shortest words: its longer ones fold nothing (_fit_mark).
+			if ask_pill.visible:
+				wide = ask_pill.least_wide()
 		elif control == share_button:
 			if share_button.visible:
 				wide = _wide_with(share_button, "" if held.has(&"share_icon") else "Share")
@@ -1488,6 +1502,41 @@ func set_plain(yes: bool) -> void:
 	more.visible = not yes and (menus_shown < _menu_buttons().size() or switch_folded)
 	if _claude_tab != null:
 		_claude_tab.visible = _chip_wanted() and _chip_fits > 0
+	if ask_pill != null:
+		ask_pill.visible = ask_pill.asking() and not yes
+	_fit_soon()
+
+
+## A guest's one ask (KeepAsk) after the tabs: [param said] its words,
+## longest first, [param tip] more under the pointer, [param act] its press,
+## [param no] Not now. Either press puts it away. Not on the plain header (the
+## viewer, Build it), where it waits for the studio's.
+func show_ask(said: Array[String], tip: String, act: Callable, no: Callable) -> void:
+	ask_pill.show_ask(said, tip, func() -> void:
+		_ask_shown(false)
+		act.call(), func() -> void:
+		_ask_shown(false)
+		no.call())
+	_ask_shown(true)
+
+
+## The ask taken away unanswered (another model open, an account signed in).
+func drop_ask() -> void:
+	if ask_pill != null and ask_pill.asking():
+		ask_pill.drop()
+		_ask_shown(false)
+
+
+## Whether the ask stands on the bar now.
+func asking() -> bool:
+	return ask_pill != null and ask_pill.asking() and ask_pill.is_visible_in_tree()
+
+
+func _ask_shown(yes: bool) -> void:
+	var now: bool = yes and not plain
+	if ask_pill.visible != now:
+		ask_pill.visible = now
+		_fit_header.call_deferred()
 	_fit_soon()
 
 
@@ -1609,6 +1658,10 @@ func _fit_mark() -> void:
 		elif control == _claude_tab:
 			# At its dot, which always stands: its words are decided below.
 			would = CHIP_FOLDED if _chip_wanted() else -1.0
+		elif control == ask_pill:
+			# At its shortest words, which always stand: its longer ones are
+			# decided below.
+			would = ask_pill.least_wide() if ask_pill.visible else -1.0
 		elif desk and control in [menus, more, controls, mode_button]:
 			# As the window's folds alone have them, whatever the tabs took.
 			would = _folded_wide(control, _own_folds)
@@ -1654,6 +1707,10 @@ func _fit_mark() -> void:
 			# The dot (and the gap before it) is in as_if already: the words
 			# want only what they add to it.
 			var spare: float = room - whole
+			# The keep ask's longer words first, from the room the tabs leave
+			# whole (uxaudit15 #1: its reason in words), then the chip's.
+			if ask_pill.visible:
+				spare -= ask_pill.fit(spare)
 			var chip: int = 2 if spare >= _chip_words_wide() - CHIP_FOLDED else 1
 			var step: int = 0
 			if tabs.count() > 1 and whole > room:
@@ -1735,6 +1792,11 @@ func controls_by_name() -> Dictionary:
 		out["controls_full"] = row.get_node("controls_full")
 	if _claude_tab != null and _claude_tab.is_visible_in_tree():
 		out["claude_tab"] = _claude_words
+	# A guest's one ask (KeepAsk): its press and its Not now, by the names the
+	# status line's had (web/tally.js counts them).
+	if asking():
+		out["keep_ask"] = ask_pill.pill
+		out["keep_ask_not_now"] = ask_pill.not_now
 	# New's question, for tools/web/progress_check.mjs.
 	if _confirm_new != null:
 		out["new_save"] = _confirm_new.primary_button()

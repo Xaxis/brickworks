@@ -147,7 +147,8 @@ const RAILS = ["parts_rail", "assistant_rail"];
 // them (StudioFrame and ModelBar controls_by_name): each must be whole on a
 // desktop's page.
 const BAR_CONTROL = (name) => /^(tool_|studio_|picker_|doc_)/.test(name)
-  || ["model_name", "account", "app_menu", "app_home", "bell", "new", "booklet", "mode_one"].includes(name);
+  || ["model_name", "account", "app_menu", "app_home", "bell", "new", "booklet", "mode_one", "keep_ask",
+    "keep_ask_not_now"].includes(name);
 // The controls of panels that must never be over the model, for a build
 // that publishes only centres.
 const PANEL_CONTROLS = ["outliner", "outliner_tree", "properties", "prop_x", "prop_y", "prop_z",
@@ -403,7 +404,78 @@ async function fits(page, label, wanted, share, width, height) {
     console.log(`  ${zones.length ? "FAIL" : "ok  "}  ${label}: ${zones.length ? `the bars are not the layout's: ${zones.join("; ")}`
       : `the bars at the layout's heights (${heights.join(", ")})`}`);
   }
-  return inPage && clear && zones.length === 0;
+  const pill = await keepPill(page, label, width, height, layout);
+  return inPage && clear && zones.length === 0 && pill;
+}
+
+// A guest's one keep ask (KeepAsk), put up as it is asked (Main's
+// brickworksAskKeep, a check's start only): a filled pill at least 28 px tall
+// in the top bar, beside the model's name, whole on the page and over none of
+// the model (uxaudit15 #1: it was a link in the status line's last 15 px, and
+// on a phone the line's "Saved" covered it). Its fill read from the page's
+// pixels: inside the pill against the bar's ground just above it. True when
+// it holds; a build from before the pill says nothing and is passed by.
+async function keepPill(page, label, width, height, layout) {
+  const phone = isPhone(width, height);
+  const name = phone ? "phone_keep_ask" : "keep_ask";
+  await page.evaluate(() => { window.brickworksKeep = false; window.brickworksAskKeep = true; });
+  let where = {};
+  for (let n = 0; n < 40; n++) {
+    await page.waitForTimeout(250);
+    where = await page.evaluate(() => window.brickworksControls || {});
+    if (where[name] && Number.isFinite(where[name].w)) break;
+  }
+  const told = await page.evaluate(() => window.brickworksKeep === true);
+  if (!told) {
+    console.log(`  --    ${label}: no keep ask to put up (a build from before the pill)`);
+    return true;
+  }
+  const at = where[name];
+  const wrong = [];
+  if (!at || !Number.isFinite(at.w)) {
+    wrong.push(`${name} not shown`);
+  } else {
+    const box = [at.x - at.w / 2, at.y - at.h / 2, at.w, at.h];
+    if (at.h < 28) wrong.push(`${Math.round(at.h)} px tall, under 28`);
+    if (box[0] < -1 || box[0] + box[2] > width + 1 || box[1] < -1) wrong.push(`not whole on the page [${box.map(Math.round)}]`);
+    // In the top bar: the app bar's zone at a desk; on a phone above the
+    // model, under the name.
+    const top = layout && layout.panels && layout.panels.menus;
+    if (!phone && top && (box[1] < top[1] - 1 || box[1] + box[3] > top[1] + top[3] + 1)) {
+      wrong.push(`outside the app bar [${top}]`);
+    }
+    const fresh = await askApp(page, "Layout", { seconds: 15 });
+    const view = fresh ? fresh.view : null;
+    if (view && box[1] + box[3] > view[1] + 1) wrong.push(`over the model (its top ${view[1]})`);
+    if (phone && where.phone_name && at.y < where.phone_name.y) wrong.push("above the model's name");
+    // Filled: its ground (inside its top edge, past the round end) against
+    // the bar's just above it.
+    const shot = await page.screenshot({ clip: { x: Math.max(0, box[0]), y: Math.max(0, box[1] - 4),
+      width: Math.min(box[2], width - Math.max(0, box[0])), height: box[3] + 4 }, timeout: 60000 }).catch(() => null);
+    if (shot) {
+      const pixels = await page.evaluate(async ({ data, inX, inY, outY }) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${data}`;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = img.width; c.height = img.height;
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0);
+        const r = window.devicePixelRatio || 1;
+        const read = (x, y) => Array.from(g.getImageData(Math.round(x * r), Math.round(y * r), 1, 1).data).slice(0, 3);
+        return { inside: read(inX, inY), outside: read(inX, outY) };
+      }, { data: shot.toString("base64"), inX: box[3] / 2 + 2, inY: 4 + 4, outY: 1 });
+      const differs = Math.max(...pixels.inside.map((v, i) => Math.abs(v - pixels.outside[i])));
+      if (differs < 8) wrong.push(`not filled: rgb(${pixels.inside}) inside, rgb(${pixels.outside}) on the bar`);
+      else at.fill = `rgb(${pixels.inside}) on rgb(${pixels.outside})`;
+    }
+  }
+  const ok = wrong.length === 0;
+  console.log(`  ${ok ? "ok  " : "FAIL"}  ${label}: the keep ask ${ok ? `a filled pill in the top bar, `
+    + `${Math.round(at.w)}x${Math.round(at.h)} px at ${Math.round(at.x - at.w / 2)},${Math.round(at.y - at.h / 2)} (${at.fill || "fill unread"})`
+    : wrong.join("; ")}`);
+  await page.screenshot({ path: `${out}/${label.split(" ").join("_")}_keep_ask.png`, timeout: 120000 }).catch(() => {});
+  return ok;
 }
 
 // Simulate open on the orrery and played in a width x height window: every

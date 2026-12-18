@@ -1,0 +1,149 @@
+## A guest's one ask to keep their build with an account (KeepAsk), as a
+## filled pill beside the model's name, where a person reads it: after the
+## tabs on a desk's app bar (ModelBar), under the name on a phone's top bar
+## (PhoneShell). It was a link in the status line's last 15 px, its reason
+## in a tooltip, and on a phone "Saved “My build”" covered it at the moment it
+## was due (uxaudit15 #1).
+##
+## Its words say why in words: what is so ("Only in this browser") and what
+## a free account gives ("Keep it on every device: free"), the longest of its
+## [member forms] the room has; a shorter one before any control of the bar
+## gives way. A press is the ask's act (the sign-in for keeping it); Not now,
+## at its end, puts it away for that model. The design system's AskPill (the
+## chosen chip's face at a button's height); Not now the bar's IconButton (×)
+## on a desk, a quiet word on a phone.
+##
+## No class_name: preloaded where it is used, so the web's first pack holds
+## it (tools/web/start_closure.py follows preloads from main.tscn).
+extends HBoxContainer
+
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
+## What Not now says, in its tooltip on a desk.
+const NOT_NOW := "Not now"
+const NOT_NOW_TIP := "Not now: it stays kept here"
+
+## Its words, longest first; the one shown ([method fit]).
+var forms: Array[String] = []
+var form: int = 0
+## The pill, and Not now at its end.
+var pill: Button
+var not_now: Button
+## A phone's: Not now in words, the touch theme's sizes.
+var phone: bool = false
+
+var _act: Callable = Callable()
+var _no: Callable = Callable()
+
+
+## [param on_phone]: a phone's top bar's, its words at [param words_size].
+func _init(on_phone: bool = false, words_size: int = 0) -> void:
+	phone = on_phone
+	name = "KeepPill"
+	visible = false
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	add_theme_constant_override("separation", 4)
+	pill = Button.new()
+	pill.name = "keep_ask"
+	StudioLook.dress_header(pill, &"AskPill")
+	FocusGuard.by_keyboard(pill)
+	pill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# Said in the language already (KeepAsk's tr): never looked up again.
+	pill.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	if words_size > 0:
+		pill.add_theme_font_size_override("font_size", words_size)
+	pill.pressed.connect(func() -> void: _answered(true))
+	add_child(pill)
+	not_now = Button.new()
+	not_now.name = "keep_ask_not_now"
+	FocusGuard.by_keyboard(not_now)
+	not_now.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	not_now.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	not_now.accessibility_name = NOT_NOW
+	if phone:
+		StudioLook.dress_header(not_now, &"QuietButton")
+		not_now.text = NOT_NOW
+		if words_size > 0:
+			not_now.add_theme_font_size_override("font_size", words_size)
+	else:
+		StudioLook.dress_header(not_now, &"IconButton")
+		not_now.tooltip_text = NOT_NOW_TIP
+	not_now.pressed.connect(func() -> void: _answered(false))
+	add_child(not_now)
+
+
+func _ready() -> void:
+	if not phone:
+		not_now.icon = StudioLook.icon("close", 16.0, self)
+
+
+## Asked: [param said] its words, longest first; [param tip] more of what an
+## account gives, under the pointer; [param act] its press, [param no] Not now.
+func show_ask(said: Array[String], tip: String, act: Callable, no: Callable) -> void:
+	forms = said.duplicate()
+	_act = act
+	_no = no
+	pill.tooltip_text = tip
+	pill.accessibility_description = tip
+	# The least until the host fits it to its room.
+	show_form(forms.size() - 1)
+
+
+## Put away, unanswered or answered.
+func drop() -> void:
+	_act = Callable()
+	_no = Callable()
+
+
+## Whether it asks now.
+func asking() -> bool:
+	return _act.is_valid()
+
+
+## Its words at [param at] of [member forms].
+func show_form(at: int) -> void:
+	if forms.is_empty():
+		return
+	form = clampi(at, 0, forms.size() - 1)
+	if pill.text != forms[form]:
+		pill.text = forms[form]
+		pill.accessibility_name = forms[form]
+
+
+## Across, with its words at [param at], worked out rather than laid out (a
+## fit that set the words to measure them sorted its row again): the pill's
+## face and words, the gap, Not now.
+func wide_at(at: int) -> float:
+	if forms.is_empty():
+		return 0.0
+	var words: String = forms[clampi(at, 0, forms.size() - 1)]
+	var face: StyleBox = pill.get_theme_stylebox("normal")
+	var font: Font = pill.get_theme_font("font")
+	var across: float = font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		pill.get_theme_font_size("font_size")).x + (face.get_minimum_size().x if face != null else 0.0)
+	return ceilf(across) + float(get_theme_constant("separation")) + not_now.get_combined_minimum_size().x
+
+
+## Across with its shortest words: what the row counts it at.
+func least_wide() -> float:
+	return wide_at(forms.size() - 1)
+
+
+## The longest words that take no more than [param spare] beyond its least;
+## what they take beyond it.
+func fit(spare: float) -> float:
+	var least: float = least_wide()
+	for at: int in forms.size():
+		var extra: float = wide_at(at) - least
+		if extra <= spare or at == forms.size() - 1:
+			show_form(at)
+			return maxf(extra, 0.0)
+	return 0.0
+
+
+func _answered(yes: bool) -> void:
+	var then: Callable = _act if yes else _no
+	drop()
+	if then.is_valid():
+		then.call()

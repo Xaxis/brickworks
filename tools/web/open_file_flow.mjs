@@ -239,6 +239,24 @@ try {
             pass(`${one.go} pressed: ${one.tool === "brickify" ? laid.brickified : `${laid.bricks} parts laid; ${laid.said || laid.counts}`}`);
           } else fail(`${one.go} pressed: nothing laid (${laid?.bricks} parts, ${JSON.stringify(laid?.working || {})})`);
           await page.waitForTimeout(2000);
+          // A guest's result is real work: kept by its own name at the first
+          // pause and asked once (KeepByName, KeepAsk; uxaudit15 #3: the
+          // 250-part fox was never asked). Within 60 s, on a site that has
+          // accounts; a site with none has no one to ask.
+          const who = await page.evaluate(() => window.brickworksAccount || null).catch(() => null);
+          if (who?.state === "signed_out") {
+            const ask = phone ? "phone_keep_ask" : "keep_ask";
+            const until = Date.now() + 60000;
+            let seen = false;
+            while (!seen && Date.now() < until) {
+              await page.waitForTimeout(1000);
+              seen = Boolean(await page.evaluate((name) => (window.brickworksControls || {})[name], ask).catch(() => null));
+            }
+            const named = await page.evaluate(() => (window.brickworksState || {}).tabs || null).catch(() => null);
+            if (seen) pass(`a minute after the result, the keep ask stands (${ask}), the model kept by its name`);
+            else fail(`60 s after the result, no keep ask (${ask}) among the controls (tabs ${JSON.stringify(named)})`);
+            await page.screenshot({ path: path.join(out, `${one.page}-${width}-keep-ask.png`) }).catch(() => {});
+          } else console.log(`  --    no keep ask looked for: the account is ${who?.state || "unknown"} here`);
         }
         const handed = state?.handed || {};
         if (handed.written > 0 && !handed.failed && handed.size > 0) pass(`the loader put ${handed.size} bytes in place before the engine started`);

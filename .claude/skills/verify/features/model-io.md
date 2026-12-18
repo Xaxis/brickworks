@@ -112,16 +112,29 @@ Whether what you built is still there tomorrow, and still means the same thing.
   made by Main with KeepByName; guestask, 2026-12-18): a guest's build the
   studio kept by a name, once it is real work (`KeepAsk.PARTS` 15 parts of
   their own or `KeepAsk.MINUTES` 10 minutes of the studio open), is asked
-  once at a pause KeepByName keeps it again (`KeepByName.look` calls
-  `KeepAsk.look`; never under a drag, a placement or a question:
-  `Main.keep_wanted`): on the desk's status line (`StatusBar.show_ask`:
-  "“My build” is kept in this browser only", **Keep it with a free
-  account**, **Not now**, the account's gifts in the tooltip; controls
-  `keep_ask`, `keep_ask_not_now`), on a phone its status line until answered,
-  under what was just said (`PhoneShell.ask`: "Only in this browser · Tap to
-  keep it with a free account", the words alone where both do not fit, Not
-  now at its end; `phone_keep_ask`, `phone_keep_ask_not_now`). Never a
-  dialog, nothing over the model; the bell's first-keep line stays. Not now
+  once at a pause KeepByName keeps it, or keeps it again (`KeepByName.look`
+  calls `KeepAsk.look`; never under a drag, a placement or a question:
+  `Main.keep_wanted`). KeepByName keeps a model with no file of its own and
+  8 parts whatever its name (a tool's result or a dropped model by its own
+  name, `free_name` on a clash; never one with somebody's credit), and the
+  guided house in the file the guide's own Save wrote (pref `first_house`,
+  `KeepByName.is_guide_file`), kept again at each pause from then on
+  (keepA, uxaudit15 #2 and #3). The ask is a filled pill beside the model's
+  name (`src/ui/keep_pill.gd`, the theme's AskPill: the chosen chip's face at
+  a button's height): after the tabs on the app bar at a desk
+  (`ModelBar.show_ask`; "Only in this browser · Keep it on every device:
+  free", the gift alone, then "Keep it: free", the longest the row has room
+  for with the tabs whole, counted at its least by the fold table; × for Not
+  now; controls `keep_ask`, `keep_ask_not_now`), a row of the top bar under
+  the name on a phone (`PhoneShell.ask`, the model's room under it:
+  `top_height`; `phone_keep_ask`, `phone_keep_ask_not_now`). Its reason in
+  its words, the account's gifts in the tooltip; the status line's own
+  "Saved" never covers it (it was a link in the status line's last 15 px,
+  uxaudit15 #1). Its sign-in returned true, the status line says "“X” is
+  kept with your account: open it on any device at brickworks.diy/app"
+  (`KeepAsk.KEPT`, uxaudit15 #6). A check's quiet start can put it up with
+  nothing counted (`window.brickworksAskKeep`, `KeepAsk.show_for_check`: fit_check's
+  pill rule). Never a dialog, nothing over the model; the bell's first-keep line stays. Not now
   ends it for that model; each model asked once on a device (pref
   `keep_asked`, by name); another model open or a sign-in takes it away.
   Its press is `Account.ask_for("keep")`, the sign-in by an emailed code,
@@ -132,10 +145,22 @@ Whether what you built is still there tomorrow, and still means the same thing.
   Words in de/fr/es. **Check:** `PROBE_SIZE=1440x900 tools/probe.sh
   keep_ask_probe` and `PROBE_SIZE=390x844` (windowed): eight parts kept with
   nothing asked; seven more one by one, nothing while placing, the ask at
-  the pause, its words whole on its line in en/de/fr/es, nothing over the
-  model, the bell unchanged; Not now and two more parts kept again ask
-  nothing; a second build its own ask, pressed to the keep door, a sign-up
-  after it told; a third build's ask gone at a sign-in; signed in nothing.
+  the pause, a filled pill in the top bar at least 28 px tall, its reason in
+  its words, whole, in en/de/fr/es, nothing over the model, the bell
+  unchanged, a "Saved" on the status line not covering it 3 s on; Not now
+  and two more parts kept again ask nothing; a second build its own ask,
+  pressed to the keep door; a third build's ask gone at a sign-in; a
+  fourth's pressed and signed in through: the line names the model kept with
+  the account, a sign-up after it told; signed in nothing; the guide's house
+  saved by its Save, 15 parts more kept again and asked with every part in
+  its file; a tool's result "fox" kept by its name and asked at its first
+  pause. `PROBE_SIZE=1920x1080 tools/probe.sh keep_pill_probe`: the pill on
+  the app bar at 1920, 1440, 1280 and 1024, one tab and two, en/de/fr/es,
+  dark and light, with appbar_probe's checks (one line, whole, none over
+  another). `tools/web/fit_check.mjs` puts it up at every size (filled, 28 px
+  or more, in the top bar, over none of the model), and open_file_flow
+  `--result` finds `keep_ask` within 60 s of Brickify's fox on a site with
+  accounts.
   In a browser: bench/results/guestask-2026-12-18/ask_flow.mjs on a local
   export with a --live-db relay (a throwaway resend.dev account signed up
   from the press, the build reopened from the account part for part).

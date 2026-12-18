@@ -42,14 +42,21 @@ const PRESSED := "studio.keep_ask_pressed"
 const NOT_NOW := "studio.keep_ask_not_now"
 const SIGNED_UP := "studio.keep_ask_signed_up"
 
-## The words (tests/test_keep_ask.py holds them, and their de/fr/es, to the
-## brief's: honest, short).
-const WORDS := "“%s” is kept in this browser only"
-const ACT := "Keep it with a free account"
+## The words, on a pill beside the model's name (KeepPill: the app bar after
+## the tabs, the phone's top bar under the name), its reason in them, never
+## in a tooltip (uxaudit15 #1): what is so, then what a free account gives;
+## where the bar has no room for both, the gift alone, then its least
+## ([method forms]). keep_ask_probe holds them, and their de/fr/es, whole on
+## the bar at 1024 to 1440 and 390.
+const LEAD := "Only in this browser"
+const LEAD_DESKTOP := "Only on this computer"
+const GIFT := "Keep it on every device: free"
+const LEAST := "Keep it: free"
+## More of what an account gives, under the pointer and for a screen reader.
 const TIP := "With a free account it is on every device you sign in on, can be shared with a link, " \
 	+ "and is never lost when this browser is cleared. You sign in with a code we email you."
-const PHONE_LEAD := "Only in this browser"
-const PHONE_ACT := "Tap to keep it with a free account"
+## Said once the ask's sign-in returned with the account (uxaudit15 #6).
+const KEPT := "“%s” is kept with your account: open it on any device at brickworks.diy/app"
 
 ## Main: its store, its bar, the shell's status line, the phone, the account.
 var app: Node = null
@@ -59,6 +66,9 @@ var shown_model: int = -1
 var shown_name: String = ""
 ## Whether the ask was pressed this run, so a sign-up after it is its own.
 var pressed: bool = false
+## The model said to be kept with the account after the ask's sign-in, ""
+## before (probes).
+var kept_said: String = ""
 ## How many times it was shown this run, and what the page was told, in
 ## order (probes: a run off the web tells the page nothing).
 var shown_count: int = 0
@@ -120,16 +130,37 @@ func show_for(model: int, name: String) -> void:
 	shown_name = name
 	shown_count += 1
 	_tell(SHOWN)
+	var said: Array[String] = forms()
+	var yes: Callable = func() -> void: _answered(true)
+	var no: Callable = func() -> void: _answered(false)
 	var phone: Node = app.get("_phone")
 	if phone != null and Phone.on() and phone.has_method("ask"):
-		phone.call("ask", tr(PHONE_ACT), func() -> void: _answered(true), func() -> void: _answered(false),
-			tr(PHONE_LEAD))
+		phone.call("ask", said, tr(TIP), yes, no)
 	else:
-		var status: StatusBar = (app.get("_shell") as Shell).status if app.get("_shell") != null else null
-		if status != null:
-			status.show_ask(tr(WORDS) % name, tr(ACT), tr(TIP), func() -> void: _answered(true),
-				func() -> void: _answered(false))
+		var bar: Node = app.get("_bar")
+		if bar != null and bar.has_method("show_ask"):
+			bar.call("show_ask", said, tr(TIP), yes, no)
 	_watch.start()
+
+
+## The pill put up as it is asked, for a check that lays the bars out with it
+## (tools/web/fit_check.mjs's pill rule, through Main's brickworksAskKeep):
+## nothing counted, nothing kept, and no press does anything.
+func show_for_check() -> void:
+	var nothing: Callable = func() -> void: pass
+	var phone: Node = app.get("_phone")
+	if phone != null and Phone.on() and phone.has_method("ask"):
+		phone.call("ask", forms(), tr(TIP), nothing, nothing)
+	elif app.get("_bar") != null:
+		app.get("_bar").call("show_ask", forms(), tr(TIP), nothing, nothing)
+
+
+## The pill's words in the language now, longest first: what is so and what
+## an account gives; the gift alone; its least.
+static func forms() -> Array[String]:
+	var lead: String = TranslationServer.translate(LEAD if OS.has_feature("web") else LEAD_DESKTOP)
+	var gift: String = TranslationServer.translate(GIFT)
+	return [lead + " · " + gift, gift, TranslationServer.translate(LEAST)]
 
 
 ## Whether the ask stands now, on either line.
@@ -144,12 +175,10 @@ func drop() -> void:
 		return
 	shown_model = -1
 	_watch.stop()
-	var phone: Node = app.get("_phone")
-	if phone != null and phone.has_method("drop_ask"):
-		phone.call("drop_ask")
-	var shell: Shell = app.get("_shell")
-	if shell != null and shell.status != null:
-		shell.status.drop_ask()
+	for host: String in ["_phone", "_bar"]:
+		var on: Node = app.get(host)
+		if on != null and on.has_method("drop_ask"):
+			on.call("drop_ask")
 
 
 func _still_wanted() -> void:
@@ -170,8 +199,19 @@ func _answered(yes: bool) -> void:
 	pressed = true
 	_tell(PRESSED)
 	var account: Object = app.get("_account")
-	if account != null:
-		await account.call("ask_for", "keep")
+	if account == null:
+		return
+	var name: String = shown_name
+	if bool(await account.call("ask_for", "keep")):
+		# Said once, where the person reads what the studio did: the ask
+		# promised every device, and after the code and the age nothing said
+		# it had happened, or where to see it (uxaudit15 #6). The account's
+		# sync took this device's models up as the sign-in ended; one it could
+		# not keep says so after this (CloudModels.said).
+		var bar: Node = app.get("_bar")
+		if bar != null:
+			bar.call("say", tr(KEPT) % name)
+		kept_said = name
 
 
 ## A new account's sign-up finished (Account.signed_up): its own, when the

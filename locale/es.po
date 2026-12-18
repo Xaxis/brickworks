@@ -24207,5 +24207,20 @@ msgstr "No para este modelo: sigue guardado en este navegador"
 msgid "Only in this browser"
 msgstr "Solo en este navegador"
 
+msgid "Only on this computer"
+msgstr "Solo en este ordenador"
+
+msgid "Keep it on every device: free"
+msgstr "Guárdalo en todos tus dispositivos: gratis"
+
+msgid "Keep it: free"
+msgstr "Guárdalo: gratis"
+
+msgid "Not now: it stays kept here"
+msgstr "Ahora no: sigue guardado aquí"
+
+msgid "“%s” is kept with your account: open it on any device at brickworks.diy/app"
+msgstr "«%s» se guarda con tu cuenta: ábrelo en cualquier dispositivo en brickworks.diy/app"
+
 msgid "Tap to keep it with a free account"
 msgstr "Toca para guardarlo con cuenta gratis"

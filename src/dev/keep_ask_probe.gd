@@ -6,17 +6,23 @@
 ##
 ## A stranger, signed out, builds: kept as "My build" at the first pause with
 ## no ask (8 parts is not yet real work). At 15 parts, at the next pause the
-## studio keeps it again, the ask is said once where the builder looks: the
-## status line at a desk, the phone's status line on a phone, the model's
-## name in it, honest words (in this browser only; a free account keeps it
-## on every device, shares it with a link, never loses it), whole in
-## en/de/fr/es; never a dialog, nothing over the model, and the bell keeps
-## its one line as before. Not now ends it for that model: more parts and a
-## pause bring nothing. A second build gets its own; its press is the sign-in
-## door for keeping it (Account.ask_for "keep"), and the ask is gone. A third
-## build's ask is taken away when the person signs in by another door. Each
-## step is told to the page's counter (KeepAsk.told). Signed in, nothing is
-## asked.
+## studio keeps it again, the ask is said once where the builder reads the
+## model's name (uxaudit15 #1): a filled pill after the tabs on the app bar at
+## a desk, a row of the top bar under the name on a phone, at least 28 tall,
+## its reason in its words (only in this browser; on every device, free),
+## whole in en/de/fr/es; never a dialog, nothing over the model, the bell
+## keeps its one line as before, and the status line's own "Saved" never
+## covers it. Not now ends it for that model: more parts and a pause bring
+## nothing. A second build gets its own; its press is the sign-in door for
+## keeping it (Account.ask_for "keep"), and the ask is gone. A third build's
+## ask is taken away when the person signs in by another door. A fourth's,
+## pressed and signed in through it: the status line names the model and the
+## account (uxaudit15 #6). Signed in, nothing is asked. Signed out again:
+## the guided house saved by the guide's Save (its file, as FirstBuild._save_it
+## writes it) and 15 parts more is kept again at a pause and asked, its file
+## holding every part (uxaudit15 #2); a tool's result named "fox", with no
+## file, is kept as "fox" at its first pause and asked there (uxaudit15 #3).
+## Each step is told to the page's counter (KeepAsk.told).
 ##
 ##   PROBE_SIZE=1440x900 tools/probe.sh keep_ask_probe
 ##   PROBE_SIZE=390x844 tools/probe.sh keep_ask_probe
@@ -26,6 +32,7 @@
 extends "res://src/dev/keep_by_name_probe.gd"
 
 const KeepAskScript := preload("res://src/ui/keep_ask.gd")
+const KeepPillScript := preload("res://src/ui/keep_pill.gd")
 
 
 func _run() -> void:
@@ -66,7 +73,6 @@ func _run() -> void:
 	_check(bool(_main.call("_guest")), "a guest: signed out on a deployment with accounts, the door made")
 	var world: BrickWorld = _main.get("_world")
 	var store: ModelStore = _main.get("_store")
-	var bar: Node = _main.get("_bar")
 	var keeper: Node = _main.get("_keep_by_name")
 	var ask: Node = _main.get("_keep_ask")
 	var shell: Shell = _main.get("_shell")
@@ -90,9 +96,10 @@ func _run() -> void:
 	_check(kept and store.title == KeepByName.NAME and not _asking(shell, line, phone) and int(ask.get("shown_count")) == 0,
 		"eight parts and a pause: kept as \"%s\", and nothing asked (8 parts is not yet real work)" % store.title)
 	Notices.drop("keep_offer")
+	await _picture("keep_ask_%s_0_before.png" % size)
 
 	# (2) Seven parts more: never while placing; at the pause the studio keeps
-	# it again, the ask, once, on the line the builder reads.
+	# it again, the ask, once, on the pill beside the model's name.
 	var steps: int = KeepAskScript.PARTS - KeepByName.PARTS
 	for n: int in steps:
 		await _build(1, aim + Vector2(float(n % 3 - 1) * 22.0, -30.0 - float(n / 3) * 12.0), phone)
@@ -103,13 +110,21 @@ func _run() -> void:
 	var asked: bool = await _until(func() -> bool: return _asking(shell, line, phone), KeepByName.STILL_S + 10.0)
 	_check(asked and own >= KeepAskScript.PARTS and int(ask.get("shown_count")) == 1 and int(ask.get("shown_model")) == store.model_now(),
 		"%d parts and a pause: kept again, and the ask is said (%d time)" % [own, int(ask.get("shown_count"))])
-	await _words_are(shell, line, phone, KeepByName.NAME)
+	await _pill_is(line, phone)
 	_check(_nothing_over() and Notices.items().is_empty(),
 		"...no dialog, nothing over the model, and the bell keeps only its own (%s)" % _notice_ids())
 	_check((ask.get("told") as Array) == [KeepAskScript.SHOWN], "...the page's counter told it was shown (%s)" % [ask.get("told")])
 	_check((ShellPrefs.value(KeepAskScript.ASKED) as Array).has(KeepByName.NAME),
 		"...and this device keeps that \"%s\" was asked (%s)" % [KeepByName.NAME, ShellPrefs.value(KeepAskScript.ASKED)])
 	await _picture("keep_ask_%s_1_asked.png" % size)
+	# The keep's own "Saved" on the status line never covers it: on a phone
+	# the line said "Saved “My build”" over it at the moment it was due.
+	(_main.get("_bar") as ModelBar).say("Saved “%s”" % store.title)
+	await _a_while(60)
+	var still: Control = _named(shell, line, phone, "press")
+	_check(_asking(shell, line, phone) and still != null and still.is_visible_in_tree()
+		and _line_words(shell, line, phone).contains("Saved"),
+		"...the status line says \"%s\" and, 3 s on, the pill still stands" % _line_words(shell, line, phone))
 
 	# (3) Not now: gone for this model; more parts and a pause bring nothing.
 	await _press_now(_named(shell, line, phone, "not_now"))
@@ -132,7 +147,6 @@ func _run() -> void:
 	var asked2: bool = await _until(func() -> bool: return _asking(shell, line, phone), KeepByName.STILL_S + 10.0)
 	_check(asked2 and store.title == second and int(ask.get("shown_count")) == 2,
 		"a second build, \"%s\", %d parts and a pause after its keep: its own ask" % [store.title, world.brick_count() - store.scenery.size()])
-	await _words_are(shell, line, phone, second)
 	await _press_now(_named(shell, line, phone, "press"))
 	await _settle()
 	var gate: Control = _main.get("_gate")
@@ -140,37 +154,115 @@ func _run() -> void:
 		and not _asking(shell, line, phone) and bool(ask.get("pressed")) and (ask.get("told") as Array).has(KeepAskScript.PRESSED),
 		"...pressed: the sign-in door for keeping it (\"%s\"), the ask gone, told %s" % [account.asked_for, ask.get("told")])
 	await _picture("keep_ask_%s_3_door.png" % size)
-	# A sign-up finished after it is its own (the door's code and age
-	# question are the sign-in's, proven by the web flow).
-	account.signed_up.emit()
-	_check((ask.get("told") as Array).back() == KeepAskScript.SIGNED_UP,
-		"...and a sign-up after the press is told as the ask's (%s)" % [ask.get("told")])
 	await _press_now(gate.controls_by_name()["signin_not_now"])
 	await _settle()
-	_check(not gate.visible and not _asking(shell, line, phone), "...the door put away: the ask does not come back")
+	_check(not gate.visible and not _asking(shell, line, phone) and ask.get("kept_said") == "",
+		"...the door put away: the ask does not come back, and nothing says it is kept")
 
 	# (5) A third build's ask, taken away when the person signs in by another
-	# door; signed in, nothing is asked.
+	# door.
 	await _build_and_keep(keeper, 3, aim, phone)
 	var asked3: bool = await _until(func() -> bool: return _asking(shell, line, phone), KeepByName.STILL_S + 10.0)
 	_check(asked3 and store.title == KeepByName.NAME + " 3", "a third build: its own ask (%s)" % store.title)
+	_sign_in(account)
+	var gone: bool = await _until(func() -> bool: return not _asking(shell, line, phone), 5.0)
+	_check(gone and not bool(_main.call("_guest")), "...signed in by another door: the ask is taken away")
+
+	# (6) Signed out again, a fourth build's ask pressed, and the sign-in done
+	# through its door: said once that the model is kept with the account and
+	# where to open it (uxaudit15 #6).
+	await _sign_out(account)
+	var fourth: String = KeepByName.NAME + " 4"
+	await _build_and_keep(keeper, 4, aim, phone)
+	var asked4: bool = await _until(func() -> bool: return _asking(shell, line, phone), KeepByName.STILL_S + 10.0)
+	_check(asked4 and store.title == fourth, "signed out again, a fourth build: its own ask (%s)" % store.title)
+	await _press_now(_named(shell, line, phone, "press"))
+	await _settle()
+	_check(gate.visible and account.asked_for == tr(str(Account.DOORS["keep"][0])), "...pressed: the keep door")
+	_sign_in(account)
+	account.answer(true)
+	await _settle()
+	var said: String = _line_words(shell, line, phone)
+	_check(str(ask.get("kept_said")) == fourth and said == tr(KeepAskScript.KEPT) % fourth,
+		"...signed in through it: the status line says \"%s\"" % said)
+	account.signed_up.emit()
+	_check((ask.get("told") as Array).back() == KeepAskScript.SIGNED_UP,
+		"...and a sign-up after the press is told as the ask's (%s)" % [ask.get("told")])
+	await _picture("keep_ask_%s_4_kept.png" % size)
+	await _build_and_keep(keeper, 5, aim, phone)
+	await _a_while(30)
+	_check(not _asking(shell, line, phone) and int(ask.get("shown_count")) == 4,
+		"signed in, a fifth build kept: nothing asked (shown %d times in all)" % int(ask.get("shown_count")))
+
+	# (7) Signed out, the guided house as the guide's Save leaves it: saved
+	# under its own name, its file the one the guide wrote (FirstBuild
+	# ._save_it). 15 parts more and a pause: kept again and asked; its file
+	# has every part (uxaudit15 #2: the account got the 8-part house).
+	await _sign_out(account)
+	var bar: ModelBar = _main.get("_bar")
+	await bar.call("ask_for_new", false)
+	await _settle()
+	_main.call("_on_part_chosen", "3001")
+	await _settle()
+	await _build(3, aim, phone)
+	var house: String = ModelStore.free_name(FirstBuild.MODEL_NAME)
+	var saved: bool = await bar.call("save_named", house)
+	ShellPrefs.put("first_house", store.known_path())
+	_check(saved and store.has_own_file() and KeepByName.is_guide_file(store.own_file()) and KeepByName.keepable(store),
+		"the guide's house saved as the guide's Save saves it (\"%s\", %s): the studio's to keep again" % [house, store.own_file()])
+	var before_house: int = int(keeper.get("kept_again_count"))
+	await _build(KeepAskScript.PARTS, aim + Vector2(0, -40), phone)
+	var asked_house: bool = await _until(func() -> bool: return _asking(shell, line, phone), KeepByName.STILL_S + 12.0)
+	var on_plate: int = world.brick_count() - store.scenery.size()
+	var in_file: int = _parts_in(store.own_file())
+	_check(asked_house and int(keeper.get("kept_again_count")) > before_house and store.title == house
+		and in_file == on_plate and str(ask.get("shown_name")) == house,
+		"...%d parts more and a pause: kept again as \"%s\" (%d parts in its file, %d on the plate) and asked"
+		% [KeepAskScript.PARTS, store.title, in_file, on_plate])
+	await _picture("keep_ask_%s_5_house.png" % size)
+	await _press_now(_named(shell, line, phone, "not_now"))
+	await _settle()
+
+	# (8) A tool's result, named after its file, with no file of its own
+	# (Brickify's fox): kept as "fox" at its first pause and asked there
+	# (uxaudit15 #3: never kept, never asked).
+	await bar.call("ask_for_new", false)
+	await _settle()
+	_main.call("_on_part_chosen", "3001")
+	await _settle()
+	# Begun under its file's name, as a tool's result is (Main._brickify_lands).
+	store.begin("fox")
+	await _settle()
+	await _build(KeepAskScript.PARTS + 1, aim, phone)
+	var asked_fox: bool = await _until(func() -> bool: return _asking(shell, line, phone), KeepByName.STILL_S + 12.0)
+	_check(asked_fox and store.title == "fox" and store.has_own_file() and str(ask.get("shown_name")) == "fox"
+		and _parts_in(store.own_file()) == world.brick_count() - store.scenery.size(),
+		"a tool's result \"fox\" of %d parts: kept by its own name at its first pause (%s) and asked"
+		% [world.brick_count() - store.scenery.size(), store.own_file()])
+	await _picture("keep_ask_%s_6_fox.png" % size)
+	_finish()
+
+
+func _sign_in(account: Account) -> void:
 	account.email = "delivered+keepask@resend.dev"
 	account.user_id = "00000000-0000-4000-8000-00000000cea5"
 	account._access = "probe-token"
 	account._expires_at = Time.get_unix_time_from_system() + 3600.0
 	account.state = Account.State.SIGNED_IN
 	account.changed.emit()
-	var gone: bool = await _until(func() -> bool: return not _asking(shell, line, phone), 5.0)
-	_check(gone and not bool(_main.call("_guest")), "...signed in by another door: the ask is taken away")
-	await _build_and_keep(keeper, 4, aim, phone)
-	await _a_while(30)
-	_check(not _asking(shell, line, phone) and int(ask.get("shown_count")) == 3,
-		"signed in, a fourth build kept: nothing asked (shown %d times in all)" % int(ask.get("shown_count")))
-	_finish()
 
 
-## A new model, [constant KeepByName.PARTS] parts and the pause it is kept at
-## as the [param n]th, then one part more: the next pause keeps it again.
+func _sign_out(account: Account) -> void:
+	account.email = ""
+	account.user_id = ""
+	account._access = ""
+	account.state = Account.State.SIGNED_OUT
+	account.changed.emit()
+	await _settle()
+
+
+## A new model, [constant KeepAskScript.PARTS] parts and the pause it is kept
+## at as the [param n]th, then one part more: the next pause keeps it again.
 func _build_and_keep(keeper: Node, n: int, aim: Vector2, phone: bool) -> void:
 	var bar: Node = _main.get("_bar")
 	await bar.call("ask_for_new", false)
@@ -182,31 +274,41 @@ func _build_and_keep(keeper: Node, n: int, aim: Vector2, phone: bool) -> void:
 	await _build(1, aim + Vector2(0, -70), phone)
 
 
-## Whether the ask stands on the line this size reads.
-func _asking(shell: Shell, line: Control, phone: bool) -> bool:
+## Whether the ask's pill stands on the top bar this size reads.
+func _asking(_shell: Shell, line: Control, phone: bool) -> bool:
 	if phone:
 		return line != null and bool(line.call("asking"))
-	return shell.status.asking() and shell.status.ask_row.is_visible_in_tree()
+	return bool((_main.get("_bar") as ModelBar).asking())
 
 
-## The ask's press or its Not now, as a person finds it.
-func _named(shell: Shell, line: Control, phone: bool, which: String) -> Control:
+## The ask's press or its Not now, as a person finds it (and the page).
+func _named(_shell: Shell, line: Control, phone: bool, which: String) -> Control:
 	if phone:
 		var named: Dictionary = line.call("controls_by_name")
 		return named.get("phone_keep_ask" if which == "press" else "phone_keep_ask_not_now")
-	var all: Dictionary = shell.controls_by_name()
+	var all: Dictionary = (_main.get("_bar") as ModelBar).controls_by_name()
 	return all.get("keep_ask" if which == "press" else "keep_ask_not_now")
 
 
-## The ask's words: the model's name, in this browser only, the account's
-## gifts under the pointer; on its line, whole, in en/de/fr/es.
-func _words_are(shell: Shell, line: Control, phone: bool, name: String) -> void:
+## What the status line says now, at a desk or on a phone.
+func _line_words(_shell: Shell, line: Control, phone: bool) -> String:
+	if phone:
+		return TranslationServer.translate(str(line.call("status_words")))
+	var said: Label = (_main.get("_bar") as ModelBar).get("_status")
+	return said.text if said != null else ""
+
+
+## The ask's pill where the model's name is read: in the top bar (the app bar
+## at a desk, the phone's top bar under the name, the model's room below it),
+## filled, at least 28 px tall, its reason in its words, whole, Not now beside
+## it; its words in de/fr/es, and on a phone whole in each beside Not now.
+func _pill_is(line: Control, phone: bool) -> void:
 	await _settle()
 	var books: Dictionary = {}
 	for lang: String in ["de", "fr", "es"]:
 		books[lang] = load("res://locale/%s.po" % lang) as Translation
-	var keys: Array[String] = [KeepAskScript.WORDS, KeepAskScript.ACT, KeepAskScript.TIP, KeepAskScript.PHONE_LEAD,
-		KeepAskScript.PHONE_ACT, "Not now"]
+	var keys: Array[String] = [KeepAskScript.LEAD, KeepAskScript.LEAD_DESKTOP, KeepAskScript.GIFT, KeepAskScript.LEAST,
+		KeepAskScript.TIP, KeepAskScript.KEPT, "Not now", KeepPillScript.NOT_NOW_TIP]
 	var missing: Array[String] = []
 	for lang: String in books:
 		for key: String in keys:
@@ -216,52 +318,50 @@ func _words_are(shell: Shell, line: Control, phone: bool, name: String) -> void:
 	_check(missing.is_empty(), "...its words in de/fr/es (%s)" % ", ".join(missing))
 	var tip: String = KeepAskScript.TIP
 	_check(tip.contains("every device") and tip.contains("link") and tip.contains("cleared"),
-		"...what an account gives: every device, a link, never lost when the browser is cleared")
-	if phone:
-		var named: Dictionary = line.call("controls_by_name")
-		var words: Label = line.get("_strip_words")
-		var strip: Control = named.get("phone_status")
-		var dock: Rect2 = line.call("strip_rect")
-		var not_now: Control = named.get("phone_keep_ask_not_now")
-		_check(named.has("phone_keep_ask") and not_now != null and words != null and words.text.contains(tr(KeepAskScript.PHONE_ACT).left(10))
-			and strip.get_global_rect().is_equal_approx(dock),
-			"...on the phone's status line, over the dock: \"%s\", Not now at its end" % (words.text if words else ""))
-		# Not now a finger's 44 x 44 at the least, centred on the line at its
-		# end, on the screen; the line's words clear of it, the rest of the
-		# line the ask's own tap.
-		var box: Rect2 = not_now.get_global_rect() if not_now != null else Rect2()
-		var finger: float = float(line.call("p", Phone.TARGET))
-		var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size)
-		var words_end: float = words.get_global_rect().position.x + words.get_theme_font("font").get_string_size(words.text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, words.get_theme_font_size("font_size")).x if words != null else 0.0
-		_check(box.size.x >= finger - 0.5 and box.size.y >= finger - 0.5 and absf(box.get_center().y - dock.get_center().y) < 1.0
-			and is_equal_approx(box.end.x, dock.end.x) and screen.encloses(box) and words_end <= box.position.x,
-			"...Not now a finger's %d x %d at the least: %d x %d, centred on the line at its end, the words before it (to %d of %d)"
-			% [roundi(finger), roundi(finger), roundi(box.size.x), roundi(box.size.y), roundi(words_end), roundi(box.position.x)])
-		# Whole in each language: the words, or with the lead, beside Not now.
-		var inner: float = dock.size.x - strip.get_theme_stylebox("panel").get_minimum_size().x - not_now.size.x
-		var font: Font = words.get_theme_font("font")
-		var font_size: int = words.get_theme_font_size("font_size")
-		var widths: Array = []
-		var fits: bool = true
-		for lang: String in ["en", "de", "fr", "es"]:
-			var said: String = KeepAskScript.PHONE_ACT if lang == "en" else str((books[lang] as Translation).get_message(KeepAskScript.PHONE_ACT))
-			var wide: float = font.get_string_size(Phone.touch_words(said), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-			widths.append("%s %d" % [lang, roundi(wide)])
-			fits = fits and wide <= inner
-		_check(fits, "...its press's words whole on the line in en/de/fr/es: %s of %d" % [", ".join(widths), roundi(inner)])
+		"...more of what an account gives under the pointer: every device, a link, never lost when the browser is cleared")
+	var bar: ModelBar = _main.get("_bar")
+	var host: Node = line.get("_ask_pill") if phone else bar.ask_pill
+	var pill: Button = host.get("pill")
+	var no: Button = host.get("not_now")
+	var at: Rect2 = pill.get_global_rect()
+	var px: float = root.get_final_transform().get_scale().y
+	var window: Vector2 = root.get_visible_rect().size
+	var top: Rect2 = Rect2(0.0, 0.0, window.x, float(line.call("top_height"))) if phone else bar.get_global_rect()
+	var face: StyleBoxFlat = pill.get_theme_stylebox("normal") as StyleBoxFlat
+	var forms: Array = host.get("forms")
+	var form: int = int(host.get("form"))
+	var gift: String = tr(KeepAskScript.GIFT)
+	_check(pill.is_visible_in_tree() and top.encloses(at.grow(-0.5)) and at.size.y * px >= 28.0
+		and face != null and face.bg_color.a > 0.05 and pill.theme_type_variation == &"AskPill"
+		and pill.text == str(forms[form]) and pill.text.contains(gift)
+		and pill.get_combined_minimum_size().x <= at.size.x + 0.5 and Rect2(Vector2.ZERO, window).encloses(at),
+		"...a filled pill in the top bar (%s): \"%s\", %d px tall, filled %s, its reason in its words, whole"
+		% [top, pill.text, roundi(at.size.y * px), face.bg_color.to_html() if face != null else "none"])
+	_check(no.is_visible_in_tree() and top.encloses(no.get_global_rect().grow(-0.5))
+		and no.get_global_rect().size.y * px >= (44.0 if phone else 28.0) and no.get_global_rect().position.x >= at.end.x,
+		"...Not now beside it, %dx%d px" % [roundi(no.size.x * px), roundi(no.size.y * px)])
+	if not phone:
+		_check(at.position.x >= bar.tabs.get_global_rect().end.x - 0.5,
+			"...after the tabs, beside the model's name (the tabs end at %d, the pill at %d)"
+			% [roundi(bar.tabs.get_global_rect().end.x), roundi(at.position.x)])
 		return
-	var status: StatusBar = shell.status
-	var row: Rect2 = status.ask_row.get_global_rect()
-	var foot: Rect2 = status.get_global_rect()
-	_check(status.ask_words.text == tr(KeepAskScript.WORDS) % name and status.ask_button.text == tr(KeepAskScript.ACT)
-		and status.ask_button.tooltip_text.contains("every device"),
-		"...on the status line: \"%s\" · %s · %s" % [status.ask_words.text, status.ask_button.text, status.ask_not_now.text])
-	_check(foot.encloses(row.grow(-0.5)) and row.end.x <= root.get_visible_rect().size.x
-		and status.ask_words.get_minimum_size().x <= status.ask_words.size.x + 1.0,
-		"...whole, inside the status line along the foot (%s in %s)" % [row, foot])
-	# The line keeps its height, so the model's room does not move as the ask
-	# comes and goes (a 32 button grew it by 4).
-	_check(status.size.y <= status.custom_minimum_size.y + 0.5 and row.size.y <= status.custom_minimum_size.y,
-		"...the line keeps its %d: %d high with the ask (its row %d)" % [roundi(status.custom_minimum_size.y),
-			roundi(status.size.y), roundi(row.size.y)])
+	# A phone: the model's room starts under the row (Main keeps the bar's
+	# height), the name above it, and the row's gift whole in each language.
+	var name_box: Rect2 = (line.get("_name") as Control).get_global_rect()
+	_check(is_equal_approx(bar.custom_minimum_size.y, float(line.call("top_height"))) and name_box.end.y <= at.position.y + 0.5,
+		"...under the name (%d), the model's room under it (the top %d)" % [roundi(name_box.end.y), roundi(float(line.call("top_height")))])
+	var band: Control = line.get("_ask_bar")
+	var inner: float = band.size.x - band.get_theme_stylebox("panel").get_minimum_size().x
+	var font: Font = pill.get_theme_font("font")
+	var font_size: int = pill.get_theme_font_size("font_size")
+	var widths: Array = []
+	var fits: bool = true
+	for lang: String in ["en", "de", "fr", "es"]:
+		var said: String = KeepAskScript.GIFT if lang == "en" else str((books[lang] as Translation).get_message(KeepAskScript.GIFT))
+		var no_said: String = "Not now" if lang == "en" else str((books[lang] as Translation).get_message("Not now"))
+		var wide: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x \
+			+ face.get_minimum_size().x + 4.0 + font.get_string_size(no_said, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x \
+			+ no.get_theme_stylebox("normal").get_minimum_size().x
+		widths.append("%s %d" % [lang, roundi(wide)])
+		fits = fits and wide <= inner
+	_check(fits, "...\"%s\" and Not now whole on the row in en/de/fr/es: %s of %d" % [gift, ", ".join(widths), roundi(inner)])
