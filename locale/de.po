@@ -24186,6 +24186,10 @@ msgstr "Zum App-Menü hinzufügen"
 msgid "“%s” is open in this tab, as you left it"
 msgstr "„%s“ ist in diesem Tab geöffnet, so wie du es verlassen hast"
 
+# The status line when a saved model a link asked for came from the account after work was begun on the plate (Main._open_saved_coming, toolsB). %s is the model's name.
+msgid "“%s” is here now: File › Open"
+msgstr "„%s“ ist jetzt da: Datei › Öffnen"
+
 # A guest's one ask to keep their build with an account, on the status line (KeepAsk, guestask). %s is the build's name.
 msgid "“%s” is kept in this browser only"
 msgstr "„%s“ ist nur in diesem Browser gespeichert"

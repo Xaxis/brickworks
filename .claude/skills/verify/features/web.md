@@ -1349,7 +1349,29 @@ plan with Claude as the client.
   with `tests=1` (only ever your own), and Edit profile (`#edit`), Settings
   (`#to-settings`), Share (`#share`: the `share sheet` for your `/u/` page,
   made by `web/share-sheet.js` `sheetFor`) and More (`#view` your page as others see it,
-  `#to-feed`). Then `#tabs`, each a `?tab=` of the address, drawn when
+  `#to-feed`). Then, under the head and over the tabs (toolsB 2026-12-18,
+  uxaudit15 #7), `#yours` "In your studio" (not "Your models": under "1
+  model" and the tab "Models 1" those are the gallery's): what your account keeps from the
+  studio, GET `/api/models` with your own sign-in (private, no-store; the
+  page itself carries none of it), newest first, at most 24, one
+  `.models.scroller` row of `.model` cards, each its name and "N parts" as
+  the API counted them, the build mark where a picture would be (the account
+  keeps none), and the whole card a link to the studio's own open of that
+  saved model, `/app?model=user://models/<name>.ldr` (Main._open; appAt adds
+  the language), named "Open <name> in the studio"; signed out, under 13, or
+  with none (the checks' shared account's `off`) it is not there
+  (`<html data-yours>` is how many). On a device the studio has not run on
+  signed in, the file is not there at start: the studio leaves a plain plate,
+  waits for CloudModels' look (`Main._open_saved_coming`, at most
+  `SAVED_COMING_S`) and opens it then, never "There is no model at this link"
+  first; signed out, or not among the account's, it says that. Opened by
+  ?model=, a saved model takes its file's name, the account's
+  (`ModelStore.named_as_saved`), not its first line ("0 Boat" kept as Harbour
+  boat), so Save writes that file and no copy. Check:
+  `tools/web/your_models_flow.mjs` on a local export (serve.py `--site`, the
+  stand-in's Sam keeping Red kart and Harbour boat as their files are;
+  `design_stand_in.mjs` answers `/api/models`; case 5 a fresh browser), and
+  `profile_flow.mjs`'s "your page" row case. Then `#tabs`, each a `?tab=` of the address, drawn when
   first opened: Models (8 cards at a time, `#models-more`), Builds (yours
   and others' of your models), and, only yours, Saved (`#favourites` with
   Let it go, `#lists` the collections with Public, Save, Delete, Its page
@@ -1951,7 +1973,8 @@ plan with Claude as the client.
   accent as words and as a tint, and the landing kit: `.badge`, `.callout`,
   `.glyph`, `.features`, `.steps`, `.split`, `.ba`, `.tier` and `.ticks`,
   `.table.matrix`, `.closing`, `.halo`, `.section` with `h2.title` at
-  `--t-section`; the footer four columns, then (sitefoot, 2026-12-10) a
+  `--t-section`; the footer five columns (Product, Tools, Community, Help,
+  Legal; Tools since toolsB 2026-12-18), then (sitefoot, 2026-12-10) a
   bar under a hairline, "© 2026 Brickworks" at its start in the build's
   years (`tools/site_shell.py` `dated`, re-dated by `tools/site.py` and
   `tools/package_api.sh` at deploy; `tests/test_site_shell.py`), the theme
@@ -7485,7 +7508,12 @@ plan with Claude as the client.
   card whose picture answers; every old `.html` 308 to its bare name; `/app` 200
   with its build's engine named under `/b/<sha>/`, COOP/COEP and the app's CSP, not
   cached, and the build's files immutable; unknown addresses the 404 page with a
-  404; the sitemap's pages 200 and robots keeping `/admin` out; every link,
+  404; the sitemap's pages 200 and robots keeping `/admin` out; each page of
+  `web/sitemap.xml` linked from its language's home, header and footer
+  included (a gallery tab or a page's own part from that page, `PART_OF`;
+  toolsB 2026-12-18: the four search pages had no such link, uxaudit15 #4,
+  now the footer's Tools and the home's "Start from one brick, a real set, a
+  photo, a 3D model or your own Studio, LDD or LDraw file"); every link,
   picture, clip, poster, script and `#fragment` on every page resolving (external
   links fail only when gone, 404 or 410); and in a browser, no page logging an error or scrolling
   sideways at 390 px, with a full-page shot of each at 390 and 1280 px in `--out`,
@@ -7585,8 +7613,19 @@ plan with Claude as the client.
   `{for, file, open, why}`; console "handed /handed/<id>/<file> for <tool>").
   Each refuses in words a file its tool does not read, and one past the size
   the tool takes in a browser. Same frame, JSON-LD (SoftwareApplication and
-  HowTo), copies, sitemap, links as /open-io; each from /compare and the
-  docs section it mirrors. Check: `open file browser flow` with
+  HowTo), copies, sitemap, links as /open-io; each from /compare, the
+  docs section it mirrors, the footer's Tools and the home's closing line
+  (toolsB). Each head as a results page shows it (toolsB 2026-12-18,
+  uxaudit15 #5): a title of at most 60 characters with "LEGO®" as an
+  adjective of what is made ("Mosaic maker: your photo in LEGO® bricks,
+  free", never "LEGO® Mosaic Maker", the LEGO Group's own app), a
+  description of at most 155 leading with what it does and saying "Free, no
+  account", og:title and og:description the same words, in all four
+  languages; `tools/site_lang.py --check` holds every listed page so
+  (`MOST_TITLE`, `MOST_DESCRIPTION`) but those in `LONG_HEADS`, which only
+  shrinks (`--long-heads` lists what is long). Look:
+  `bench/results/uxaudit15-2026-12-18/walk/serp.py` (the live heads) and
+  `bench/results/toolsB-2026-12-18/serp.py` (a checkout's). Check: `open file browser flow` with
   `--pages=<slug>` (and `--result` for the first two), and
   `tools/probe.sh handed_tools_probe` (headless: each kind to its tool, a
   model with no tool opened as a model, a picture never one, bad ids none).
