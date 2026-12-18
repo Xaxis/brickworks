@@ -2443,7 +2443,55 @@ Whether what you built is still there tomorrow, and still means the same thing.
   web, each save is sent to the account too (gzipped, with the version it was
   made from), and every browser the person signs in to fetches the account's
   models into `user://models/`, so File › Open lists them; what each browser
-  last had of the account's is `user://cloud/<account>.json`. A save made
+  last had of the account's is one record a model,
+  `user://cloud/<account>/models/<name>.json` `{v, sum}`, and a delete
+  waiting to go a file of its own, `deleted/<name>.json` (cloudclient,
+  2026-12-17; before it one `user://cloud/<account>.json` that every tab
+  wrote whole from its own lagging copy: the "X 2" copies, tabs_flow's
+  "70 of 69", deletes undone). A save writes its record's `pending {sum,
+  base, from}` in the frame its file is written (`CloudModels._saved_here`
+  on `kept_save`), so another tab gets the file and the version it was made
+  from in one copy, and an answer lost on the way is sent again from the
+  same base (the server's `same vN`), or from the row it was made on. A
+  model here is deleted only on the list's `ended` at or past its version,
+  file unchanged; `ended: null` deletes nothing, and a list without `ended`
+  (a deployment before the lineage) infers it from absence as before. A
+  put back (Undo of a delete) is a change made here: a pending from the
+  version deleted, never removed on `ended`, so it is sent and kept even
+  when another tab sent the delete first (clientreview F1); a put back of
+  the very bytes deleted reads as the version it had, so a newer row is
+  fetched over it (R2), unless the list says the name ended at or past its
+  version: then it is sent and kept beside, never fetched over (X10). A list
+  older than the record never writes a lower version over it (X11). Beside a
+  tab of v0.20.5, a revert made offline may be replaced by the newer save;
+  it stays in File › Versions (X12, accepted). The one rule (round 3): a tab's own files say only
+  what it did and means to do; what another tab or device did is read only
+  from the list, by bytes. So a waiting delete takes the version whose row
+  has its pending save's sum, whichever tab sent it (R3); with no row it
+  waits for a lost answer only when this tab sent the save (in memory,
+  `_sent_here`), else it goes at once, and a model made again under the
+  name is sent as soon as the list has no row (F3). The old file is moved
+  once per account, read back and compared first, each copy moved marked
+  by its sum in `migrated/<sum>.json` (L1), and after that never read or
+  written. A tab of v0.20.5 still open after an update may bring back once
+  a model deleted elsewhere, or have its own delete come back here once:
+  nothing lost, until it reloads (accepted). `brickworksState.cloud`
+  `migrated {models, deleted, mismatched}` and `save_ms`.
+  **Check:** `tools/probe.sh cloud_records_probe` (A0a-A9, T2, E0, S1-S7
+  (a late record beside a waiting delete, a put back, another account's
+  model, a name made again before the lineage, a revert to the deleted
+  bytes, a model deleted while its first save is on its way, a put back
+  while its delete is on its way), O1
+  (Orthanc's record in its save's frame), M1-M8
+  beside v0.20.5's client from `src/dev/fixtures/cloud_models_v0205.gd.txt`,
+  MIG: 0 FAIL and no surprise copy); `CLOUD_RECORDS_CLIENT=old
+  tools/probe.sh cloud_records_probe` is the table before (v0.20.5 as both
+  tabs: A0a, A0b, A1b, A4 and E0 fail, three surprise copies). Each tab with
+  a user:// of its own and the page's copy-in batches (the review's cases,
+  W1-W21, clientreview2's X1-X9, X2c and the ...old runs): `tools/probe.sh cloud_tabs_probe`, 0 FAIL;
+  `CLOUD_TABS_CLIENT=old` is its table before (every tab v0.20.5's). A big
+  model's save on the web export: `bench/results/cloudclient-2026-12-17/
+  save_frame.mjs` (a relay --live-db, Orthanc saved twice). A save made
   from an older version than the account's is kept beside it as "Name 2",
   the model on the baseplate taking that name; nothing is fetched over a
   model changed here and not sent. 500 models and 64 MB as stored per
