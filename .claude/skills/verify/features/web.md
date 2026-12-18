@@ -7591,8 +7591,19 @@ plan with Claude as the client.
   `{for, file, open, why}`; console "handed /handed/<id>/<file> for <tool>").
   Each refuses in words a file its tool does not read, and one past the size
   the tool takes in a browser. Same frame, JSON-LD (SoftwareApplication and
-  HowTo), copies, sitemap, links as /open-io; each from /compare and the
-  docs section it mirrors. Check: `open file browser flow` with
+  HowTo), copies, sitemap, links as /open-io; each from /compare, the
+  docs section it mirrors, the footer's Tools and the home's closing line
+  (toolsB). Each head as a results page shows it (toolsB 2026-12-18,
+  uxaudit15 #5): a title of at most 60 characters with "LEGO®" as an
+  adjective of what is made ("Mosaic maker: your photo in LEGO® bricks,
+  free", never "LEGO® Mosaic Maker", the LEGO Group's own app), a
+  description of at most 155 leading with what it does and saying "Free, no
+  account", og:title and og:description the same words, in all four
+  languages; `tools/site_lang.py --check` holds every listed page so
+  (`MOST_TITLE`, `MOST_DESCRIPTION`) but those in `LONG_HEADS`, which only
+  shrinks (`--long-heads` lists what is long). Look:
+  `bench/results/uxaudit15-2026-12-18/walk/serp.py` (the live heads) and
+  `bench/results/toolsB-2026-12-18/serp.py` (a checkout's). Check: `open file browser flow` with
   `--pages=<slug>` (and `--result` for the first two), and
   `tools/probe.sh handed_tools_probe` (headless: each kind to its tool, a
   model with no tool opened as a model, a picture never one, bad ids none).
