@@ -1291,6 +1291,19 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 @media (width >= 900px) { .profile .pinned .models.scroller { grid-auto-columns: calc((100% - 2 * var(--s-5)) / 3); } }
 .profile .pinned h2, .profile .follows h2, .profile .tab-panel h2 { margin: 0 0 var(--s-3); }
 .profile .work { margin-top: var(--s-6); }
+/* Your models (toolsB, 2026-12-18): under the head and over the tabs, the
+   account's models as one row of the gallery's cards, as Pinned is. The
+   account keeps no picture of one, so each card is a tile: the build mark
+   in a square at its start, its name and parts beside it. A 4:3 frame
+   holding only the mark was 210 px of nothing and put the tabs under a
+   laptop's first screen. */
+.profile.yours { margin-top: var(--s-6); }
+.profile.yours h2 { margin: 0 0 var(--s-1); }
+.profile.yours .lead { margin: 0 0 var(--s-3); color: var(--ink-soft); }
+.profile.yours .model { flex-direction: row; }
+.profile.yours .model .frame { flex: none; width: 64px; aspect-ratio: auto; }
+.profile.yours .model .words { justify-content: center; }
+.profile.yours .frame.none .icon { width: 28px; height: 28px; }
 .profile .tab-panel > section:first-child { margin-top: 0; }
 .profile .paging { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); margin: var(--s-5) 0 0; }
 .profile .paging a:not(.cta) { color: var(--ink-soft); }

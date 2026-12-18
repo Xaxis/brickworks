@@ -94,6 +94,10 @@ import { basesAsked, basesSaid } from "../../api/_bases.js";
 import { madeOf as madeSaid, mentionsIn } from "../../web/card.js";
 // Times put in order as the API puts them: as times, never as text.
 import { byTime, compareTimes } from "../../web/time-order.js";
+// A model's parts as the API counts them (api/models.js), for Sam's own.
+import { partsIn } from "../../api/models.js";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 
 // The site's origin; STAND_IN_ORIGIN=https://design.test for a flow whose
 // page needs a secure one (WebCodecs, which a kit's turn is recorded with:
@@ -2803,6 +2807,47 @@ function oauth(method, params, body, who) {
   return answer(400, { error: "invalid_request", error_description: `unknown op ${op}` });
 }
 
+/// The models Sam's account keeps from the studio (api/models.js), newest
+/// first: two of this checkout's own, each its file as the account keeps
+/// it, its parts counted as the API counts them (partsIn). state.yours: the
+/// names to keep (none for [], an account that keeps none yet).
+const YOURS = [
+  { name: "Red kart", file: "kart.ldr", saved_at: "2026-12-18T09:30:00Z" },
+  { name: "Harbour boat", file: "boat.ldr", saved_at: "2026-12-17T16:05:00Z" },
+];
+let yoursRead = null;
+function yoursKept() {
+  yoursRead ||= YOURS.map((one) => {
+    // Headed as the studio writes a model it saved under that name (its
+    // title, then its file: LdrModel's writer), the rest the file's own.
+    const lines = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../models", one.file), "utf8")
+      .split("\n");
+    const raw = Buffer.from([`0 ${one.name}`, `0 Name: ${one.name}.ldr`, ...lines.slice(2)].join("\n"));
+    return { ...one, raw, parts: partsIn(raw.toString("utf8")), sum: createHash("sha256").update(raw).digest("hex") };
+  });
+  return yoursRead;
+}
+
+/// /api/models: the list (no files), one model with its file (?name=), a
+/// save answered as kept at the next version, and a delete as gone.
+function accountModels(method, params, body, who, state) {
+  if (!who) return answer(401, { error: SIGN_IN });
+  const kept = yoursKept().filter((one) => !Array.isArray(state.yours) || state.yours.includes(one.name));
+  if (method === "GET" && params.has("name")) {
+    const one = kept.find((model) => model.name === params.get("name"));
+    return one ? answer(200, { name: one.name, version: 1, parts: one.parts, sum: one.sum,
+      model: gzipSync(one.raw).toString("base64") }) : answer(404, { error: `Your account has no model “${params.get("name")}”.` });
+  }
+  if (method === "GET") {
+    return answer(200, { models: kept.map((one) => ({ name: one.name, version: 1, parts: one.parts, bytes: one.raw.length,
+      sum: one.sum, saved_at: one.saved_at, base: 0 })), kept: { models: kept.length, bytes: kept.reduce((n, one) => n + one.raw.length, 0),
+      most_models: 500, most_bytes: 64 * 1024 * 1024 }, ended: [] });
+  }
+  if (method === "POST") return answer(200, { name: String(body?.name || ""), version: (Number(body?.base) || 0) + 1 });
+  if (method === "DELETE") return answer(200, { name: String(params.get("name") || ""), deleted: true });
+  return answer(405, { error: "GET, POST or DELETE" });
+}
+
 /// /api/account: where to sign in, and who is signed in.
 function account(method, params, body, who, state) {
   // The account deleted, with its address typed again.
@@ -2828,7 +2873,9 @@ function account(method, params, body, who, state) {
   // orangecheck offered to everyone, with Connect's box, as brickworks.diy
   // answers (api/_oc_config.js orangecheckOffer), so the sign-in dialog is
   // judged as people see it; native is the desktop app's alone.
-  const base = { enabled: true, url: DB, key: PUBLISHABLE, assistant: "own_key", parts_url: null,
+  // The parts where state.partsUrl says (a local export's own, for a flow
+  // that starts the studio on the stand-in: your_models_flow), else none.
+  const base = { enabled: true, url: DB, key: PUBLISHABLE, assistant: "own_key", parts_url: state.partsUrl || null,
     orangecheck: { ready: true, everyone: true, connect: true, native: null } };
   if (!who) return answer(200, { ...base, signed_in: false });
   // A new account (state.fresh) is asked until it answers.
@@ -2888,6 +2935,7 @@ function answered({ url, method = "GET", body, state = {} }) {
     case "oauth": return oauth(verb, params, body, who);
     // What you own (api/collection.js): the sets and loose parts.
     case "collection": return who ? answer(200, OWNED_SETS) : answer(401, { error: SIGN_IN });
+    case "models": return accountModels(verb, params, body, who, state);
     // The interest form (api/plans.js): its refusals in its words, and
     // anything it takes answered as kept, which nothing here keeps.
     case "plans": {

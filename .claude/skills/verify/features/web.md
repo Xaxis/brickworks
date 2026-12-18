@@ -1349,7 +1349,21 @@ plan with Claude as the client.
   with `tests=1` (only ever your own), and Edit profile (`#edit`), Settings
   (`#to-settings`), Share (`#share`: the `share sheet` for your `/u/` page,
   made by `web/share-sheet.js` `sheetFor`) and More (`#view` your page as others see it,
-  `#to-feed`). Then `#tabs`, each a `?tab=` of the address, drawn when
+  `#to-feed`). Then, under the head and over the tabs (toolsB 2026-12-18,
+  uxaudit15 #7), `#yours` "Your models": what your account keeps from the
+  studio, GET `/api/models` with your own sign-in (private, no-store; the
+  page itself carries none of it), newest first, at most 24, one
+  `.models.scroller` row of `.model` cards, each its name and "N parts" as
+  the API counted them, the build mark where a picture would be (the account
+  keeps none), and the whole card a link to the studio's own open of that
+  saved model, `/app?model=user://models/<name>.ldr` (Main._open; appAt adds
+  the language), named "Open <name> in the studio"; signed out, under 13, or
+  with none (the checks' shared account's `off`) it is not there
+  (`<html data-yours>` is how many). On a device the studio has not run on
+  signed in, the model is not in that browser yet and the studio says "There
+  is no model at this link." Check: `tools/web/your_models_flow.mjs` on a
+  local export (serve.py `--site`, the stand-in's Sam keeping Red kart and
+  Harbour boat; `design_stand_in.mjs` answers `/api/models`). Then `#tabs`, each a `?tab=` of the address, drawn when
   first opened: Models (8 cards at a time, `#models-more`), Builds (yours
   and others' of your models), and, only yours, Saved (`#favourites` with
   Let it go, `#lists` the collections with Public, Save, Delete, Its page
