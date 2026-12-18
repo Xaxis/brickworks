@@ -15,10 +15,11 @@
 // The ask's × is a "later" (laterHeld, below), never a no.
 //
 // web/theme.js and src/boot/shell.html repeat this file's cheap no (Do Not
-// Track, GPC, a No kept, a driven or headless browser that did not ask)
-// before they fetch the counter at all: change one, change them. The
-// frameless test (headless, below) is this file's alone: it needs the page
-// shown.
+// Track, GPC, a No kept, a driven browser that did not ask) before they
+// fetch the counter at all: change one, change them. The headless test
+// (below) is this file's alone: theme.js is every page's first script, an
+// embed's frame among them, held to 24 KB (tests/test_embed_script_budget.py),
+// and a headless page that fetches the counter sends nothing from it.
 
 const KEY = "brickworks.counting";
 const CHECK = "brickworks.counting.check";

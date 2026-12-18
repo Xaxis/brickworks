@@ -222,12 +222,8 @@ window.brickworksCountingNo = (driven = true) => {
     }
   };
   const dnt = String(navigator.doNotTrack ?? window.doNotTrack ?? navigator.msDoNotTrack ?? "");
-  // A headless browser by its name or its brands (web/counting.js headless),
-  // whatever user agent it was given.
-  const headless = /HeadlessChrome/.test(navigator.userAgent)
-    || (navigator.userAgentData?.brands || []).some((one) => /headless/i.test(String(one?.brand || "")));
   return dnt === "1" || dnt === "yes" || navigator.globalPrivacyControl === true || kept("brickworks.counting") === "no"
-    || (driven && (navigator.webdriver === true || headless) && kept("brickworks.counting.check") !== "1");
+    || (driven && navigator.webdriver === true && kept("brickworks.counting.check") !== "1");
 };
 
 // The counter (web/tally.js, /counting) once the page is in and idle; never

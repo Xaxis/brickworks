@@ -140,10 +140,8 @@ def test_a_headless_crawler_with_a_persons_name_is_no_visit_and_no_person_is_dro
     assert route["check_asked"]["kept"], route
     assert all(one["status"] == 204 for one in route.values()), route
     # The counter's state says a headless browser that did not ask is a
-    # driven one, and the cheap no before the counter loads says it too.
+    # driven one.
     assert "(navigator.webdriver === true || headlessNow()) && kept(CHECK) !== \"1\"" in counting_js()
-    for page in ("web/theme.js", "src/boot/shell.html"):
-        assert "HeadlessChrome" in (ROOT / page).read_text(encoding="utf-8"), page
 
 
 def counting_js() -> str:
