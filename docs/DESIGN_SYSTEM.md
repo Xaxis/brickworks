@@ -54,9 +54,11 @@ sized its own titles, from 26 to 74 px. Now:
   avatar's button (2026-10-26; they were 36-42). The footer (sitefoot,
   2026-12-10, the owner: "make that section look better ... a copyright
   for brickworks or something very subtle down there"), three bands: the
-  mark and a line of what Brickworks is, beside four columns of links
-  (Product, Community, Help, Legal, each named by a `.foot-h`, the mark's
-  word on their line), five to a column at most, each link 32 px tall
+  mark and a line of what Brickworks is, beside five columns of links
+  (Product, Tools, Community, Help, Legal, each named by a `.foot-h`, the mark's
+  word on their line; five across from 1100 px, three under that, a phone's
+  two; Tools, the pages for a photo or a file in hand, since toolsB
+  2026-12-18), five to a column at most, each link 32 px tall
   under a mouse and a finger's 44 on a phone (at 1440 px it is 440 px
   tall: a profile at 1280 stays under account_page_flow's 2,000 px); then,
   under a hairline, the bar (`.foot-bar`): "© 2026 Brickworks" at its

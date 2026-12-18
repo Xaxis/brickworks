@@ -1951,7 +1951,8 @@ plan with Claude as the client.
   accent as words and as a tint, and the landing kit: `.badge`, `.callout`,
   `.glyph`, `.features`, `.steps`, `.split`, `.ba`, `.tier` and `.ticks`,
   `.table.matrix`, `.closing`, `.halo`, `.section` with `h2.title` at
-  `--t-section`; the footer four columns, then (sitefoot, 2026-12-10) a
+  `--t-section`; the footer five columns (Product, Tools, Community, Help,
+  Legal; Tools since toolsB 2026-12-18), then (sitefoot, 2026-12-10) a
   bar under a hairline, "© 2026 Brickworks" at its start in the build's
   years (`tools/site_shell.py` `dated`, re-dated by `tools/site.py` and
   `tools/package_api.sh` at deploy; `tests/test_site_shell.py`), the theme
@@ -7485,7 +7486,12 @@ plan with Claude as the client.
   card whose picture answers; every old `.html` 308 to its bare name; `/app` 200
   with its build's engine named under `/b/<sha>/`, COOP/COEP and the app's CSP, not
   cached, and the build's files immutable; unknown addresses the 404 page with a
-  404; the sitemap's pages 200 and robots keeping `/admin` out; every link,
+  404; the sitemap's pages 200 and robots keeping `/admin` out; each page of
+  `web/sitemap.xml` linked from its language's home, header and footer
+  included (a gallery tab or a page's own part from that page, `PART_OF`;
+  toolsB 2026-12-18: the four search pages had no such link, uxaudit15 #4,
+  now the footer's Tools and the home's "Start from one brick, a real set, a
+  photo, a 3D model or your own Studio, LDD or LDraw file"); every link,
   picture, clip, poster, script and `#fragment` on every page resolving (external
   links fail only when gone, 404 or 410); and in a browser, no page logging an error or scrolling
   sideways at 390 px, with a full-page shot of each at 390 and 1280 px in `--out`,

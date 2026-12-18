@@ -2433,8 +2433,12 @@ details.qa > div p { margin: 0 0 10px; }
 .foot-brand .mark { color: var(--ink); font-size: var(--t-body); line-height: 24px; min-height: var(--control-h); margin: calc((24px - var(--control-h)) / 2) 0 0 -4px; }
 .foot-brand .chip { width: 22px; height: 22px; }
 .foot-brand p { margin: 0; max-width: 34ch; color: var(--ink-soft); font-size: var(--t-small); }
+/* Five columns (Tools since toolsB, 2026-12-18) from 1100 px, where each
+   is still German's Nutzungsbedingungen wide; three under that, then a
+   phone's two. */
 .foot-links { display: grid; gap: var(--s-5) var(--s-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (width >= 600px) { .foot-links { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (width >= 600px) { .foot-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (width >= 1100px) { .foot-links { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .foot-h { margin: 0 0 var(--s-1); color: var(--ink); font-size: var(--t-small); font-weight: 650; line-height: 24px; }
 .foot-links ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .foot-links a {
