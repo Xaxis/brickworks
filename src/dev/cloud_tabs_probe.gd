@@ -230,7 +230,8 @@ func _run() -> void:
 		print("THE TABLE BEFORE: every tab v0.20.5's client")
 	for case: String in ["w1", "w2", "w3", "w4", "w5", "w5old", "w6", "w7", "w8", "w9", "w10", "w11", "w12", "w13",
 			"w14", "w15", "w16", "w17", "w18", "w19", "w20", "w21", "w6old", "w7old", "w13old", "w20old",
-			"x1", "x2", "x2b", "x2c", "x4a", "x4b", "x7", "x9", "x1old", "x2old", "x2bold", "x4aold", "x4bold"]:
+			"x1", "x2", "x2b", "x2c", "x4a", "x4b", "x7", "x9", "x1old", "x2old", "x2bold", "x4aold", "x4bold",
+			"x10", "x11", "x12", "x13"]:
 		# The ...old runs are the table before: CLOUD_TABS_CLIENT=old runs every
 		# case so (and leaves out W9-W11, which read this build's records).
 		if case.ends_with("old") or (_before and case in ["w9", "w10", "w11"]):
@@ -1168,6 +1169,126 @@ func _case_x2c() -> void:
 	_check("...comes back, nothing lost: B's save of A's model with the account, and in both tabs, no copy",
 		_sum_of_row("Comes Back") == s2.sha256_text() and _in_view(a, "Comes Back") == s2
 		and _in_view(b, "Comes Back") == s2 and _copies("Comes Back") == 0)
+
+func _kept_anywhere(text: String) -> bool:
+	var want: String = ModelStore.retitled(text, "Kept")
+	for name: String in _server.rows:
+		if ModelStore.retitled(str(_server.rows[name]["text"]), "Kept") == want:
+			return true
+	for v: View in _views:
+		if _active == v:
+			_commit(v)
+		for path: String in v.mem:
+			if str(path).begins_with(ModelStore.SAVE_DIR) and ModelStore.retitled(str(v.mem[path]), "Kept") == want:
+				return true
+	return false
+
+
+func _case_x10() -> void:
+	print("\nX10. deleted here offline; on another device deleted too, and a new model made under the name; put back here (Undo); online")
+	var a: View = _open("A", _first_old)
+	var house: String = _titled(_house, "Made Twice")
+	await _save(a, "Made Twice", house)
+	_server.away = true
+	await _delete(a, "Made Twice")
+	_server.away = false
+	_server.delete("Made Twice", 1)
+	var kart: String = _titled(_kart, "Made Twice")
+	_server.save("Made Twice", 0, kart)
+	_server.away = true
+	await _in(a, func() -> void:
+		_write_file(_path("Made Twice"), house)
+		a.node.call("_put_back_here", "Made Twice")
+		await a.node.call("_sync_once"))
+	_server.away = false
+	await _settle()
+	print("    account: %s; A %s" % [_summary("Made Twice"), _which(_in_view(a, "Made Twice"), [house, kart])])
+	_check("...both kept: the house put back here (%s) and the other device's new model (%s)"
+		% [_kept_anywhere(house), _kept_anywhere(kart)], _kept_anywhere(house) and _kept_anywhere(kart))
+
+
+func _case_x11() -> void:
+	print("\nX11. A saves, then reverts to the first save's bytes; B, its look's list read before A's second save landed, records the first version over A's revert")
+	var a: View = _open("A", _first_old)
+	var b: View = _open("B", _first_old)
+	var s1: String = _titled(_house, "Stale Record")
+	await _save(a, "Stale Record", s1)
+	_deliver(b)
+	var before: Dictionary = _server.list()
+	var s2: String = _moved(s1, 1)
+	await _save(a, "Stale Record", s2)
+	await _save(a, "Stale Record", s1, false)
+	_deliver(b)
+	_server.stale = before
+	await _look(b)
+	_deliver(a)
+	await _settle()
+	print("    account: %s; A %s, B %s" % [_summary("Stale Record"), _which(_in_view(a, "Stale Record"), [s1, s2]),
+		_which(_in_view(b, "Stale Record"), [s1, s2])])
+	_check("...A's last save (the revert) is with the account and in both tabs",
+		_sum_of_row("Stale Record") == s1.sha256_text() and _in_view(a, "Stale Record") == s1
+		and _in_view(b, "Stale Record") == s1)
+
+
+func _case_x12() -> void:
+	print("\nX12. beside a tab opened before the update: this build's tab saves, then reverts to the first save's bytes offline; online, the old tab looks first")
+	var a: View = _open("A", _first_old)
+	var s1: String = _titled(_house, "Old Looks First")
+	await _save(a, "Old Looks First", s1)
+	var old: View = _open("OLD", true)
+	await _look(old)
+	_deliver(a)
+	var s2: String = _moved(s1, 1)
+	await _save(a, "Old Looks First", s2)
+	_deliver(old)
+	_server.away = true
+	await _save(a, "Old Looks First", s1)
+	# Kept as a version, as every Save keeps one (ModelStore._store, File › Versions).
+	ModelVersions.keep("Old Looks First", s1)
+	_server.away = false
+	_deliver(old)
+	await _look(old)
+	await _settle()
+	print("    account: %s; A %s, old %s" % [_summary("Old Looks First"), _which(_in_view(a, "Old Looks First"), [s1, s2]),
+		_which(_in_view(old, "Old Looks First"), [s1, s2])])
+	if a.old:
+		_check("...the revert (the last save) is with the account and in both tabs",
+			_sum_of_row("Old Looks First") == s1.sha256_text() and _in_view(a, "Old Looks First") == s1
+			and _in_view(old, "Old Looks First") == s1)
+		return
+	# Accepted (the lead, round 4): beside a tab opened before the update, a
+	# revert made offline may be replaced by the newer save; it stays in
+	# File › Versions.
+	var in_versions: bool = false
+	var folder: String = ModelVersions.folder("Old Looks First")
+	if DirAccess.dir_exists_absolute(folder):
+		for file: String in DirAccess.get_files_at(folder):
+			in_versions = in_versions or FileAccess.get_file_as_string(folder.path_join(file)) == s1
+	var replaced: bool = _sum_of_row("Old Looks First") == s2.sha256_text()
+	_check("...(accepted) the revert %s, kept in Versions (%s)" % ["replaced" if replaced else "kept", in_versions],
+		(not replaced and _kept_anywhere(s1)) or in_versions)
+
+
+func _case_x13() -> void:
+	print("\nX13. B sends A's save on its way; A, not knowing, deletes it (the review's bar, round 3: the delete stands)")
+	var a: View = _open("A", _first_old)
+	var b: View = _open("B", _first_old)
+	var s1: String = _titled(_house, "Residual")
+	await _save(a, "Residual", s1)
+	_deliver(b)
+	var s2: String = _moved(s1, 1)
+	await _save(a, "Residual", s2, false)
+	_deliver(b)
+	await _look(b)
+	await _delete(a, "Residual")
+	await _settle()
+	print("    account: %s; A %s, B %s" % [_summary("Residual"), _has(a, "Residual"), _has(b, "Residual")])
+	_check("...the delete stands: not with the account, nor in either tab, no copy",
+		not _server.rows.has("Residual") and not _has(a, "Residual") and not _has(b, "Residual")
+		and _copies("Residual") == 0)
+
+
+
 
 func _case_w18() -> void:
 	print("\nW18. A deletes a model; another device puts the same bytes back after; A's delete is sent late")

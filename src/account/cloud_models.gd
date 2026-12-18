@@ -443,6 +443,11 @@ func _sync_once() -> void:
 		var theirs: Dictionary = there.get(name, {})
 		var had_v: int = int(had.get("v", 0))
 		if not theirs.is_empty() and str(theirs.get("sum", "")) == sum:
+			# A list older than the record (read before a save landed): never a
+			# lower version written over it, pending and all; looked at again
+			# (clientreview3 X11), as the unchanged branch does.
+			if int(theirs["version"]) < had_v:
+				continue
 			if had_v != int(theirs["version"]) or str(had.get("sum", "")) != sum or not pending.is_empty() \
 					or had.has("beside") or had.has("back"):
 				_keep_record(name, {"v": int(theirs["version"]), "sum": sum})
@@ -464,8 +469,13 @@ func _sync_once() -> void:
 		# A put back (Undo) of the very bytes deleted changes nothing here: it
 		# reads as the version it had, and a newer row is fetched over it
 		# (clientreview2 R2). Its one meaning kept: never removed on ended.
+		# But one whose name the list says ended at or past its version is a
+		# change made after a delete: sent (base 0, kept beside), never fetched
+		# over (clientreview3 X10: a new model made elsewhere under the name).
+		var back_past_end: bool = had.has("back") and had_v > 0 and ended_known \
+			and int(ended.get(name, 0)) >= had_v
 		var put_back_same: bool = had.has("back") and had_v > 0 and str(pending.get("sum", "")) == sum \
-			and str(pending.get("from", "")) == sum and str(had.get("sum", "")) == sum
+			and str(pending.get("from", "")) == sum and str(had.get("sum", "")) == sum and not back_past_end
 		var unchanged: bool = had_v > 0 and str(had.get("sum", "")) == sum and (pending.is_empty() or put_back_same)
 		if unchanged and (not theirs.is_empty() or not put_back_same):
 			if not theirs.is_empty():
@@ -497,7 +507,7 @@ func _sync_once() -> void:
 				# Missing from the list without the account's word that it
 				# was deleted: looked at again, never deleted here.
 				continue
-		var base: int = _base_of(had, sum, theirs)
+		var base: int = 0 if back_past_end else _base_of(had, sum, theirs)
 		# No record of it here, and the account's row is these very bytes
 		# under the name they had before (a copy kept beside as "Name 2" by
 		# another tab, its file retitled after): that row changed, never a

@@ -2460,7 +2460,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   version deleted, never removed on `ended`, so it is sent and kept even
   when another tab sent the delete first (clientreview F1); a put back of
   the very bytes deleted reads as the version it had, so a newer row is
-  fetched over it (R2). The one rule (round 3): a tab's own files say only
+  fetched over it (R2), unless the list says the name ended at or past its
+  version: then it is sent and kept beside, never fetched over (X10). A list
+  older than the record never writes a lower version over it (X11). Beside a
+  tab of v0.20.5, a revert made offline may be replaced by the newer save;
+  it stays in File › Versions (X12, accepted). The one rule (round 3): a tab's own files say only
   what it did and means to do; what another tab or device did is read only
   from the list, by bytes. So a waiting delete takes the version whose row
   has its pending save's sum, whichever tab sent it (R3); with no row it
