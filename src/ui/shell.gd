@@ -5197,10 +5197,6 @@ func controls_by_name() -> Dictionary:
 		out.merge(_feedback.controls_by_name())
 	if report_button != null and report_button.is_visible_in_tree():
 		out["report_bug"] = report_button
-	# The status line's one ask (KeepAsk): its act and its Not now.
-	if status != null and status.asking() and status.ask_button.is_visible_in_tree():
-		out["keep_ask"] = status.ask_button
-		out["keep_ask_not_now"] = status.ask_not_now
 	# About's links to the licences in full, and the licence open.
 	# About has no answers: its × puts it away (about_ok, as the flows name it).
 	if _about != null and _about.is_inside_tree():

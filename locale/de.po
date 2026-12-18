@@ -4272,6 +4272,12 @@ msgstr "„%s“ löschen, nach Rückfrage"
 msgid "Deleted “%s”"
 msgstr "„%s“ gelöscht"
 
+msgid "Renamed “%s” to “%s”"
+msgstr "„%s“ in „%s“ umbenannt"
+
+msgid "A name is letters, numbers, spaces and - _ ' & , ! ( ), at most 60."
+msgstr "Ein Name besteht aus Buchstaben, Ziffern, Leerzeichen und - _ ' & , ! ( ), höchstens 60."
+
 msgid "Put “%s” back"
 msgstr "„%s“ zurücklegen"
 
@@ -24206,6 +24212,21 @@ msgstr "Nicht für dieses Modell: Es bleibt in diesem Browser gespeichert"
 # The same ask on a phone's status line: what is so, then the tap's words, which stand alone where both do not fit.
 msgid "Only in this browser"
 msgstr "Nur in diesem Browser"
+
+msgid "Only on this computer"
+msgstr "Nur auf diesem Computer"
+
+msgid "Keep it on every device: free"
+msgstr "Auf jedem Gerät behalten: kostenlos"
+
+msgid "Keep it: free"
+msgstr "Behalten: kostenlos"
+
+msgid "Not now: it stays kept here"
+msgstr "Gerade nicht: es bleibt hier gespeichert"
+
+msgid "“%s” is kept with your account: open it on any device at brickworks.diy/app"
+msgstr "„%s“ ist in deinem Konto: öffne es auf jedem Gerät unter brickworks.diy/app"
 
 msgid "Tap to keep it with a free account"
 msgstr "Tippe: mit Gratis-Konto behalten"

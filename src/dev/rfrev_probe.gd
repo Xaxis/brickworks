@@ -250,8 +250,13 @@ func _names() -> void:
 		print("  name \"%s\" -> \"%s\" (the old rule: \"%s\"%s)" % [name, once, old,
 			", its own" if _old_safe_name(old) == old else ", not its own"])
 		_check("names: \"%s\" is made again the same" % once, ModelStore._safe_name(once) == once)
+		# A name with marks (keepA's NAME_MARKS: "Wizard's Tower") is a file of
+		# its own name now; one saved under the old rule's is still found by it
+		# (saved_path, name_marks_probe), so it is the old rule without the
+		# marks that must stand.
 		if _old_safe_name(old) == old:
-			_check("names: \"%s\" keeps the name the old rule gave it" % name, once == old)
+			_check("names: \"%s\" keeps the name the old rule gave it, but for its marks" % name,
+				ModelStore._safe_name_unmarked(name) == old)
 
 
 ## ModelStore._safe_name as it was before restorefix3.
