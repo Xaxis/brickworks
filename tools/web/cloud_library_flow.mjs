@@ -45,7 +45,7 @@
 // On a build from before 2026-10-23 nothing is sent: 1 fails, and 2 finds
 // nothing in Open; 7's Save saves "Untitled" without asking. On one from
 // before 2026-10-24 Open has no Rename or delete: 4, 5 and 6 fail.
-import { askApp, clickStill, framesDrawn, launch } from "./browser.mjs";
+import { askApp, bellChoice, clickStill, framesDrawn, launch } from "./browser.mjs";
 import { canSignIn, deleteAccount, mintSession, signInContext } from "./session.mjs";
 import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -453,8 +453,11 @@ try {
   check(`Save says the account is nearly full: "${(await state(d)).room_offer}"`,
     near && /450 of the 500 models/.test((await state(d)).room_offer));
   await d.screenshot({ path: `${out}/6_nearly_full.png` }).catch(() => {});
+  // At a desk under the studio's frame the offer is the bell's line, its
+  // Delete old models… that line's first choice (bellChoice).
   check("...offering to delete old models, which opens the saved models, the oldest first",
-    await press(d, "room_delete_old") && await until(async () =>
+    await clickStill(d, "notice_act_strip_full_offer", { find: (n) => bellChoice(d, n, 30), optional: true })
+      && await until(async () =>
       (await state(d)).saved_models?.open === true && /oldest first/.test((await state(d)).saved_models?.note || ""), 20));
   await press(d, "saved_close");
   check("50 more: 499", await fillers(fullSession.kept.user_id, 450, 499));
