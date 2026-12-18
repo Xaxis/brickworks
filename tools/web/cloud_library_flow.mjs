@@ -38,7 +38,8 @@
 //      browser, and is.
 //   7. Signed out (a deployment with no accounts, browser C): a save is
 //      kept in the browser and nothing is sent. Save on a model nobody has
-//      named asks its name, as "Save, then start new" did not.
+//      named asks its name, as "Save, then start new" did not: since the
+//      studio's frame, the Save its tab's × asks for (New opens a tab).
 //   8. The account deleted (Settings' route, api/account.js ?op=delete):
 //      its models go with it.
 //
@@ -497,8 +498,12 @@ try {
   check("its name cleared, so nobody has named it", await rename(c, ""));
   check("a part deleted", await deleteAPart(c));
   const partsC = (await state(c)).bricks;
-  check("New asks first", await press(c, "new") && Boolean((await controlAt(c, "new_save", 20))));
-  await press(c, "new_save");
+  // Under the studio's frame New opens a tab of its own beside the model
+  // (rel-m499's missing_new_save: "Untitled 2"), so nothing is lost and it
+  // asks nothing. What asks is closing the model's tab, its ×: Save there
+  // is the old "Save, then start new", the tab given a new model in place.
+  check("Closing its tab asks first", await press(c, "doc_close") && Boolean((await controlAt(c, "close_save", 20))));
+  await press(c, "close_save");
   const asking = await controlAt(c, "save_name", 20);
   check("...and \"Save, then start new\" asks what to call it", Boolean(asking));
   await c.screenshot({ path: `${out}/5_asks_a_name.png` }).catch(() => {});
@@ -520,9 +525,16 @@ try {
   const held = await rows();
   check(`the database holds its models: ${(held || []).map((m) => `${m.name} v${m.version}`).join(", ")}`,
     (held || []).length >= 2);
+  // Ending an account asks for a sign-in of the last five minutes (api/_oc.js
+  // stepUp, signin7: 403 {fresh: false} otherwise), and this one signed in
+  // long before: signed in again just before, as a person asked to confirm
+  // it is them is (account_flow does the same).
+  viewer = await mintSession(EMAIL);
+  mintedAt = Date.now();
   const gone = await fetch(`${origin}/api/account?op=delete`, { method: "POST",
     headers: await headers({ "content-type": "application/json" }), body: JSON.stringify({ confirm: EMAIL }) });
-  check(`deleted as a person deletes theirs (api/account.js ?op=delete): ${gone.status}`, gone.ok);
+  const refused = gone.ok ? "" : ` ${JSON.stringify(await gone.json().catch(() => ({})))}`;
+  check(`deleted as a person deletes theirs (api/account.js ?op=delete): ${gone.status}${refused}`, gone.ok);
   const left = await rows();
   check(`...and its models with it: ${left ? left.length : "?"} rows left`, Array.isArray(left) && left.length === 0);
 } catch (trouble) {
