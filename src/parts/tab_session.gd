@@ -173,24 +173,55 @@ static func given_file() -> String:
 
 
 ## In a browser, the model a page of the site handed the studio, or "": a
-## file dropped on /open-io, /open-lxf, /open-ldraw or /linux
-## (web/open-file.js), which keeps it in the site's own IndexedDB and opens
-## /app?handed=<id>. The page's loader writes it into the engine's files
+## file dropped on /open-io, /open-lxf, /open-ldraw, /linux,
+## /instructions-maker or /parts-list (web/open-file.js), which keeps it in
+## the site's own IndexedDB and opens /app?handed=<id>. The page's loader writes it into the engine's files
 ## before the engine starts, at HANDED/<id>/<its name> (src/boot/shell.html
 ## handedInTime), so it opens as a file double-clicked on the desktop does:
 ## in a tab of its own beside the work left here (Main._open_given). An id
 ## not of its shape, or one whose file never came, is no file.
 static func handed_file() -> String:
-	for argument: String in OS.get_cmdline_user_args():
+	return handed_of(MODEL_FILES, OS.get_cmdline_user_args(), HANDED)
+
+
+## In a browser, what a page of the site handed the studio for one of its
+## tools (searchpages, 2026-12-17): {"for", "path"}, or {} for none. The
+## page's address says which (?handed=<id>&for=<tool>, --for=): a picture
+## dropped on /mosaic-maker for the mosaic's panel, a 3D model on
+## /3d-to-bricks for Brickify's, a model on /instructions-maker or
+## /parts-list opened as any handed model is (handed_file) and shown with its
+## booklet or its parts list (Main._open_handed). A file not of the tool's
+## kinds is none.
+static func handed_tool() -> Dictionary:
+	return handed_tool_of(OS.get_cmdline_user_args(), HANDED)
+
+
+## [method handed_tool] as [param arguments] ask it of the files under
+## [param root] (a probe's folder in place of HANDED).
+static func handed_tool_of(arguments: PackedStringArray, root: String) -> Dictionary:
+	var wanted: String = ""
+	for argument: String in arguments:
+		if argument.begins_with(HANDED_FOR):
+			wanted = argument.trim_prefix(HANDED_FOR)
+	if not HANDED_TOOLS.has(wanted):
+		return {}
+	var path: String = handed_of(HANDED_TOOLS[wanted], arguments, root)
+	return {} if path.is_empty() else {"for": wanted, "path": path}
+
+
+## The file [param arguments]' --handed= id names under [param root] of one
+## of [param kinds], or "" ([method handed_file]).
+static func handed_of(kinds: Array, arguments: PackedStringArray, root: String) -> String:
+	for argument: String in arguments:
 		if not argument.begins_with(HANDED_ARGUMENT):
 			continue
 		var id: String = argument.trim_prefix(HANDED_ARGUMENT)
 		if RegEx.create_from_string(HANDED_SHAPE).search(id) == null \
-				or not DirAccess.dir_exists_absolute(HANDED + id):
+				or not DirAccess.dir_exists_absolute(root + id):
 			return ""
-		for name: String in DirAccess.get_files_at(HANDED + id):
-			if name.get_extension().to_lower() in MODEL_FILES:
-				return HANDED + id + "/" + name
+		for name: String in DirAccess.get_files_at(root + id):
+			if name.get_extension().to_lower() in kinds:
+				return root + id + "/" + name
 		return ""
 	return ""
 
@@ -200,6 +231,16 @@ static func handed_file() -> String:
 const HANDED := "/handed/"
 const HANDED_ARGUMENT := "--handed="
 const HANDED_SHAPE := "^[A-Za-z0-9]{8,40}$"
+## The tool a handed file is for (?for=, [method handed_tool]) and the kinds
+## each takes: the pictures PickImage reads, the 3D models MeshFile reads
+## (MeshFile.KINDS), the model files the studio opens.
+const HANDED_FOR := "--for="
+const HANDED_TOOLS := {
+	"mosaic": ["png", "jpg", "jpeg", "webp", "bmp"],
+	"brickify": ["obj", "stl", "gltf", "glb", "ply", "3mf", "vox", "fbx"],
+	"steps": MODEL_FILES,
+	"parts": MODEL_FILES,
+}
 
 
 ## [param argument] as a path: a file:// address's own (file:///home/a/b%20c.ldr

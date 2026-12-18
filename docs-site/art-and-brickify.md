@@ -27,10 +27,13 @@ Three things start from a picture or a 3D file, all in the **Make** menu: a mosa
 
 The panel says, as you change it, its size in studs and centimetres and what it comes to. Then the parts list ([[P]]) has what to buy, with a Pick a Brick file.
 
+From the site too, with nothing open yet: drop a picture on [Turn a picture into a brick mosaic](/mosaic-maker), and the studio opens with this panel and that picture in it, with no account.
+
 <!-- covers
 ui:mosaic
 lib:LEGO Art layout
 lib:LEGO Art plans
+ui:a picture into a mosaic page
 -->
 
 ![The same panel in Classic, its colours from set 21178: the fox laid in plates in that set's colours, with the set's swatches under its number.](/docs/img/art-classic.webp "Classic, in the colours of one set's parts.")
@@ -54,7 +57,10 @@ ui:LEGO Art designed by Claude
 
 Its choices scroll in the dialog, and **Cancel** and **Brickify** stay at its foot. It goes down beside the model as one sub-assembly named after the file, of real parts that hold together, built in steps from the ground up. The dialog then stands aside under the bar, the build in plain view beside it, and offers its **Booklet** and a **BrickLink** or **Rebrickable** list, and, laid from your collection, **What do I need?**; **Done** puts it away.
 
+From the site too: drop a 3D file on [Turn a 3D model into bricks](/3d-to-bricks), and the studio opens with this dialog and that model in it, with no account. One file comes over, so save a `.gltf` whose data is in files beside it as one `.glb` first.
+
 <!-- covers
+ui:a 3D model into bricks page
 ui:brickify a 3d model
 lib:brickify
 lib:3d model files

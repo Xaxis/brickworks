@@ -174,6 +174,25 @@ func take(bytes: PackedByteArray, file_name: String, extras: Dictionary = {}) ->
 	return ""
 
 
+## Its choices are one form with no list of their own: in a phone's sheet
+## they scroll whole, under the title, with Cancel and Brickify pinned at its
+## foot (BwDialog.panel), as at a desk. Held whole they stood past both ends
+## of a 390 x 844 phone, Brickify out of reach (searchpages, 12-17).
+func scrolls_whole() -> bool:
+	return true
+
+
+## A model in this window's files, read as one the person picked, its size
+## judged first ([method take]; a page of the site's handed file,
+## Main._open_handed). Why it could not be read, or "".
+func take_file(path: String) -> String:
+	var size: int = MeshFilePicker.size_of(path)
+	if size > MeshFile.most_bytes():
+		return MeshFile.too_large(path, size, MeshFile.most_bytes())
+	var read: Dictionary = MeshFilePicker.read_path(path)
+	return await take(read["bytes"], path.get_file(), read["extras"])
+
+
 ## The model the panel holds, or null.
 func model() -> MeshFile:
 	return _mesh

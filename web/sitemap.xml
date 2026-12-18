@@ -48,6 +48,22 @@
   <url><loc>https://brickworks.diy/de/linux</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://brickworks.diy/fr/linux</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://brickworks.diy/es/linux</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/mosaic-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/de/mosaic-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/fr/mosaic-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/es/mosaic-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/3d-to-bricks</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/de/3d-to-bricks</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/fr/3d-to-bricks</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/es/3d-to-bricks</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/instructions-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/de/instructions-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/fr/instructions-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/es/instructions-maker</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/parts-list</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/de/parts-list</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/fr/parts-list</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://brickworks.diy/es/parts-list</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://brickworks.diy/plans</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://brickworks.diy/de/plans</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://brickworks.diy/fr/plans</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>

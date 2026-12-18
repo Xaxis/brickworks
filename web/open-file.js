@@ -16,6 +16,14 @@
 // .ldr and .mpd, and an LDraw model saved as .dat, opened as the .ldr it
 // is. Anything else is refused in words, and so is an empty file.
 //
+// A page for one of the studio's tools (searchpages, 2026-12-17) names it
+// on its zone (data-open-for), and its file goes to that tool:
+// /mosaic-maker's picture to the mosaic's panel, /3d-to-bricks' 3D model to
+// Brickify's, /instructions-maker's model opened with its booklet beside it,
+// /parts-list's with its parts list (/app?handed=<id>&for=<tool>:
+// TabSession.handed_tool, Main._open_handed). Each takes the kinds its tool
+// reads, up to the size it reads in a browser.
+//
 // What a check reads (tools/web/open_file_flow.mjs): window.brickworksOpenFile,
 // {state: "choose" | "keeping" | "refused" | "handed", file, id, error}.
 
@@ -27,6 +35,30 @@ const MODEL = new Set(["io", "lxf", "lxfml", "ldr", "mpd", "dat"]);
 /// (ModelFilePicker.MAX_BYTES). Bigger, it would be copied into the
 /// engine's memory only to be refused there.
 const MOST_BYTES = 16 * 1024 * 1024;
+/// A model's kinds, its size and its refusals (any page without a tool).
+const MODELS = {
+  kinds: MODEL, most: MOST_BYTES,
+  not: (file) => say("{file} is not a model file. Choose a BrickLink Studio file (.io), a LEGO® Digital Designer file (.lxf), or an LDraw file (.ldr or .mpd).", { file }),
+  big: (file) => say("{file} is too big: the studio opens model files up to 16 MB.", { file }),
+};
+/// Each tool a page may hand its file to (TabSession.HANDED_TOOLS): the
+/// kinds it reads, the most it takes in a browser, and its refusals.
+const TOOLS = {
+  // PickImage's pictures, up to its MAX_BYTES.
+  mosaic: {
+    kinds: new Set(["png", "jpg", "jpeg", "webp", "bmp"]), most: 24 * 1024 * 1024,
+    not: (file) => say("{file} is not a picture the studio reads. Choose a PNG, JPEG, WebP or BMP picture.", { file }),
+    big: (file) => say("{file} is too big: the studio takes pictures up to 24 MB.", { file }),
+  },
+  // MeshFile.KINDS, up to its WEB_MAX_BYTES.
+  brickify: {
+    kinds: new Set(["obj", "stl", "gltf", "glb", "ply", "3mf", "vox", "fbx"]), most: 32 * 1024 * 1024,
+    not: (file) => say("{file} is not a 3D model Brickify reads. Choose an OBJ, STL, PLY, 3MF, VOX, FBX, glTF or GLB file.", { file }),
+    big: (file) => say("{file} is too big: in a browser Brickify takes 3D models up to 32 MB.", { file }),
+  },
+  steps: MODELS,
+  parts: MODELS,
+};
 /// How long a file nobody opened stays in the store.
 const KEPT_MS = 60 * 60 * 1000;
 const DB = "brickworks-handed";
@@ -93,23 +125,24 @@ async function take(file, tell) {
   if (state.state === "keeping" || state.state === "handed") return;
   const name = String(file.name || "");
   const ext = (name.match(/\.([^./\\]+)$/) || ["", ""])[1].toLowerCase();
+  const zone = document.querySelector("[data-open-file]");
+  const tool = zone.dataset.openFor || "";
+  const takes = TOOLS[tool] || MODELS;
   state.file = name;
   state.error = "";
-  if (!MODEL.has(ext)) {
+  if (!takes.kinds.has(ext)) {
     state.state = "refused";
-    return tell(say("{file} is not a model file. Choose a BrickLink Studio file (.io), a LEGO® Digital Designer file (.lxf), or an LDraw file (.ldr or .mpd).",
-      { file: name }), true);
+    return tell(takes.not(name), true);
   }
   if (!file.size) {
     state.state = "refused";
     return tell(say("{file} is empty, or could not be read.", { file: name }), true);
   }
-  if (file.size > MOST_BYTES) {
+  if (file.size > takes.most) {
     state.state = "refused";
-    return tell(say("{file} is too big: the studio opens model files up to 16 MB.", { file: name }), true);
+    return tell(takes.big(name), true);
   }
   state.state = "keeping";
-  const zone = document.querySelector("[data-open-file]");
   zone.classList.add("busy");
   zone.querySelector("[data-open-pick]")?.setAttribute("disabled", "");
   tell(say("Opening {file} in the studio…", { file: name }));
@@ -117,7 +150,7 @@ async function take(file, tell) {
     const id = await keep(file, ext === "dat" ? `${name.slice(0, -4)}.ldr` : name);
     state.id = id;
     state.state = "handed";
-    location.assign(appAt(`handed=${id}`));
+    location.assign(appAt(TOOLS[tool] ? `handed=${id}&for=${tool}` : `handed=${id}`));
   } catch (trouble) {
     state.state = "refused";
     state.error = String(trouble?.message || trouble);
