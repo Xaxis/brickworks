@@ -17129,9 +17129,12 @@ func _open_handed(handed: Dictionary) -> void:
 	var wanted: String = str(handed["for"])
 	_handed_said = {"for": wanted, "file": path.get_file(), "why": ""}
 	if wanted in ["mosaic", "brickify"]:
+		# The clear's intent, taken before the wait (Builder.carry): in a tab
+		# shown meanwhile nothing of it runs.
+		var by: Builder.Intent = Builder.carry()
 		await _bar.until_landed()
 		if _document_for_open() == null and _world.brick_count() > _store.scenery.size():
-			clear_model()
+			Builder.by(by, clear_model)
 	match wanted:
 		"mosaic":
 			_picking_reference = false
