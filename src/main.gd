@@ -11325,6 +11325,9 @@ func _build_ui() -> void:
 	# This browser may clear the models, which are only in it: said once,
 	# above the model, with the ways to keep a copy (_watch_other_tabs asks).
 	_storage_offer = StorageOffer.new()
+	# Named, as its line in the bell's list is by it (_notes_to_bell): at a
+	# desk keep_flow presses that line's Download my models.
+	_storage_offer.name = "storage_offer"
 	_storage_offer.download_all = func() -> void: await _exports.all_models()
 	_storage_offer.download_io = func() -> void: await _exports.studio_io()
 	_notices.get_child(0).add_child(_storage_offer)
@@ -11352,6 +11355,8 @@ func _build_ui() -> void:
 	_bar.saved_models_wanted.connect(func() -> void: _saved_models.open())
 	_bar.open_dialog = _open_models
 	_full_offer = AccountFullOffer.new()
+	# Named for its line in the bell's list, as the storage warning is.
+	_full_offer.name = "full_offer"
 	_full_offer.make_room = func() -> void: _saved_models.open(true)
 	_notices.get_child(0).add_child(_full_offer)
 	_cloud.short_of_room.connect(_full_offer.tell)

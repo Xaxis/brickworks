@@ -2769,8 +2769,12 @@ godot --headless --path . --script src/dev/autosave_paths_probe.gd   # a figure 
 godot --headless --path . --script src/dev/unrestored_probe.gd   # a working model that cannot open is kept, and said
 # real sets' files round-tripped, judged, REPORT.md (run bare: it uses heavy itself; ~20 min)
 python3 tools/bench/cadtask.py roundtrip && python3 tools/minitest.py tests/test_cadtask.py
-# the page's half in real Chromium, persist() played refused and granted
+# the page's half in real Chromium, persist() played refused and granted; at a desk the
+# warning is the bell's line (the frame draws no strip), opened and pressed as a person does
 BW_BYPASS=$VERCEL_BYPASS node tools/web/keep_flow.mjs --url=<deployment>/app --bypass=$VERCEL_BYPASS --out=shots/keep
+# or a local export, behind the relay (signed in needs .env): no deploy
+node tools/web/relay_server.mjs 17220 --static=build/web &
+node tools/web/keep_flow.mjs --url=http://127.0.0.1:17220/app --out=shots/keep
 # models kept with the account: a fresh browser's Open, two saves of one version, offline,
 # renamed and deleted in one browser and so in the other, a change kept past a delete, Undo,
 # the limit said, signed out, the name asked, the account deleted (throwaway accounts;

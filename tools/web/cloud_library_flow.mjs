@@ -38,14 +38,15 @@
 //      browser, and is.
 //   7. Signed out (a deployment with no accounts, browser C): a save is
 //      kept in the browser and nothing is sent. Save on a model nobody has
-//      named asks its name, as "Save, then start new" did not.
+//      named asks its name, as "Save, then start new" did not: since the
+//      studio's frame, the Save its tab's × asks for (New opens a tab).
 //   8. The account deleted (Settings' route, api/account.js ?op=delete):
 //      its models go with it.
 //
 // On a build from before 2026-10-23 nothing is sent: 1 fails, and 2 finds
 // nothing in Open; 7's Save saves "Untitled" without asking. On one from
 // before 2026-10-24 Open has no Rename or delete: 4, 5 and 6 fail.
-import { askApp, clickStill, framesDrawn, launch } from "./browser.mjs";
+import { askApp, bellChoice, clickStill, framesDrawn, launch } from "./browser.mjs";
 import { canSignIn, deleteAccount, mintSession, signInContext } from "./session.mjs";
 import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -453,8 +454,11 @@ try {
   check(`Save says the account is nearly full: "${(await state(d)).room_offer}"`,
     near && /450 of the 500 models/.test((await state(d)).room_offer));
   await d.screenshot({ path: `${out}/6_nearly_full.png` }).catch(() => {});
+  // At a desk under the studio's frame the offer is the bell's line, its
+  // Delete old models… that line's first choice (bellChoice).
   check("...offering to delete old models, which opens the saved models, the oldest first",
-    await press(d, "room_delete_old") && await until(async () =>
+    await clickStill(d, "notice_act_strip_full_offer", { find: (n) => bellChoice(d, n, 30), optional: true })
+      && await until(async () =>
       (await state(d)).saved_models?.open === true && /oldest first/.test((await state(d)).saved_models?.note || ""), 20));
   await press(d, "saved_close");
   check("50 more: 499", await fillers(fullSession.kept.user_id, 450, 499));
@@ -494,8 +498,24 @@ try {
   check("its name cleared, so nobody has named it", await rename(c, ""));
   check("a part deleted", await deleteAPart(c));
   const partsC = (await state(c)).bricks;
-  check("New asks first", await press(c, "new") && Boolean((await controlAt(c, "new_save", 20))));
-  await press(c, "new_save");
+  // Under the studio's frame New opens a tab of its own beside the model
+  // (rel-m499's missing_new_save: "Untitled 2"), so nothing is lost and it
+  // asks nothing: what a person keeps is checked, the changed model in its
+  // own tab with its parts. What asks is closing that tab, its ×: Save there
+  // is the old "Save, then start new".
+  const tabsOf = async () => (await state(c)).tabs || {};
+  await press(c, "new");
+  const beside = await until(async () => { const t = await tabsOf(); return (t.titles || []).length === 2 && t.shown === 1
+    && (await state(c)).bricks === 0; }, 30);
+  const opened = await tabsOf();
+  check(`New opens a tab of its own, asking nothing: ${(opened.titles || []).join(", ")}`,
+    beside && !(await c.evaluate(() => (window.brickworksControls || {}).new_save)));
+  check("...the changed model kept in its tab, unsaved", opened.dirty?.[0] === true);
+  await c.screenshot({ path: `${out}/5_new_tab.png` }).catch(() => {});
+  await press(c, "doc_tab_0");
+  check(`...with its parts: ${partsC}`, await until(async () => (await tabsOf()).shown === 0 && (await state(c)).bricks === partsC, 30));
+  check("Closing its tab asks first", await press(c, "doc_close") && Boolean((await controlAt(c, "close_save", 20))));
+  await press(c, "close_save");
   const asking = await controlAt(c, "save_name", 20);
   check("...and \"Save, then start new\" asks what to call it", Boolean(asking));
   await c.screenshot({ path: `${out}/5_asks_a_name.png` }).catch(() => {});
@@ -507,8 +527,10 @@ try {
   check(`...saved under that name, in this browser (${partsC} parts)`, await until(async () =>
     (await storedText(c, savedKey("Asked House"))).startsWith("0 Asked House"), 120));
   check("...and nothing saved as \"Untitled\"", (await storedText(c, savedKey("Untitled"))) === "");
-  const fresh = await until(async () => (await state(c)).bricks === 0 && (await c.title()) === "Untitled — Brickworks", 60);
-  check(`...then the new model: "${await c.title()}", ${(await state(c)).bricks} parts`, fresh);
+  // Its tab gone, New's is shown: the new model, one tab.
+  const fresh = await until(async () => (await state(c)).bricks === 0 && (await tabsOf()).titles?.length === 1
+    && /^Untitled( 2)? — Brickworks$/.test(await c.title()), 60);
+  check(`...then the new model: "${await c.title()}", ${(await state(c)).bricks} parts, ${(await tabsOf()).titles?.length} tab`, fresh);
   check(`...and nothing was sent anywhere: ${asked} requests to /api/models`, asked === 0);
   await contextC.close();
 
@@ -517,9 +539,16 @@ try {
   const held = await rows();
   check(`the database holds its models: ${(held || []).map((m) => `${m.name} v${m.version}`).join(", ")}`,
     (held || []).length >= 2);
+  // Ending an account asks for a sign-in of the last five minutes (api/_oc.js
+  // stepUp, signin7: 403 {fresh: false} otherwise), and this one signed in
+  // long before: signed in again just before, as a person asked to confirm
+  // it is them is (account_flow does the same).
+  viewer = await mintSession(EMAIL);
+  mintedAt = Date.now();
   const gone = await fetch(`${origin}/api/account?op=delete`, { method: "POST",
     headers: await headers({ "content-type": "application/json" }), body: JSON.stringify({ confirm: EMAIL }) });
-  check(`deleted as a person deletes theirs (api/account.js ?op=delete): ${gone.status}`, gone.ok);
+  const refused = gone.ok ? "" : ` ${JSON.stringify(await gone.json().catch(() => ({})))}`;
+  check(`deleted as a person deletes theirs (api/account.js ?op=delete): ${gone.status}${refused}`, gone.ok);
   const left = await rows();
   check(`...and its models with it: ${left ? left.length : "?"} rows left`, Array.isArray(left) && left.length === 0);
 } catch (trouble) {

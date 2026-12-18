@@ -36,7 +36,7 @@
 // On a build from before 2026-10-13 the page never asks, so step 2 fails:
 // no banner; and step 3 fails too, because Save stores the model in the
 // saved models every tab shares.
-import { askApp, launch } from "./browser.mjs";
+import { askApp, bellChoice, launch } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -103,19 +103,13 @@ async function controlAt(page, name, seconds = 400) {
 // The update's Reload: the bell's list holds it (Notices, menus2) under
 // the app bar's bell, opened by a click; a build with no bell asks in a
 // dialog (UpdateOffer, update_reload). Whichever shows first, within
-// [seconds]; null for neither.
-const BELLS = ["bell", "notices_bell", "studio_bell"];
+// [seconds]; null for neither (bellChoice).
 async function reloadControl(page, seconds) {
-  for (let n = 0; n < seconds * 2; n++) {
-    const named = await page.evaluate(() => window.brickworksControls || {}).catch(() => ({}));
-    if (named.notice_act_update) return { ...named.notice_act_update, via: "the bell's list" };
-    if (named.update_reload) return { ...named.update_reload, via: "the update's dialog" };
-    const bell = BELLS.map((b) => named[b]).find(Boolean);
-    if (bell && n % 4 === 0) await page.mouse.click(bell.x, bell.y);
-    await page.waitForTimeout(500);
-  }
-  await page.screenshot({ path: `${out}/missing_reload.png` }).catch(() => {});
-  return null;
+  const found = await bellChoice(page, (named) =>
+    (named.notice_act_update ? { ...named.notice_act_update, via: "the bell's list" }
+      : named.update_reload ? { ...named.update_reload, via: "the update's dialog" } : null), seconds);
+  if (!found) await page.screenshot({ path: `${out}/missing_reload.png` }).catch(() => {});
+  return found;
 }
 async function until(test, seconds) {
   for (let n = 0; n < seconds * 2; n++) {
