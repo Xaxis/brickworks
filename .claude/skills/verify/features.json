@@ -6030,7 +6030,8 @@
       "reach": "GET /api/plans?op=phone (anybody's, a minute at the CDN: {phone_parts, phone_start_s, phone_nothreads}, the measured defaults and false until set); POST /api/admin?op=phone_rules {phone_parts?, phone_start_s?} (the owner's, audited, whole numbers in range or refused with words, this deployment's scope only); POST /api/admin?op=phone_engine {on: true|false} (the owner's, audited, anything else refused with the switch's words; nothreads); /admin#switches Phones, its numbers and \"iPhones and iPads use the engine without threads\"; python3 tools/minitest.py tests/test_console3.py (against a real Postgres)",
       "area": "account",
       "tests": [
-        "tests/test_console3.py"
+        "tests/test_console3.py",
+        "tests/test_later.py"
       ]
     },
     {
@@ -6788,7 +6789,9 @@
       "entry": "api/_early.js",
       "reach": "curl -s '<deployment>/api/account' -H 'authorization: Bearer T'   (beta: {tester, early}; the site's earlyOn(key), web/early.js; the app's Account.early_on(key) and Shell.EARLY_COMMANDS)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_later.py"
+      ]
     },
     {
       "id": "lib:element maker",
