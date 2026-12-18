@@ -153,7 +153,11 @@ static func keepable(store: ModelStore) -> bool:
 	if is_guide_house(store.title):
 		return own > 0
 	# Somebody else's model (a library set, a link's model) carries its credit:
-	# only what the person made, or brought, is theirs to keep.
+	# only what the person made, or brought, is theirs to keep. A name the
+	# person typed is kept as typed, never turned into "Castle 2" under their
+	# hands: where a saved model has it, their own Save asks.
+	if store.named_unsaved and ModelStore.free_name(store.title) != store.title:
+		return false
 	return own >= PARTS and store.credit.is_empty()
 
 
