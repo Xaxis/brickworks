@@ -169,6 +169,15 @@ func _say_card(part: Node, after: String, phone: bool) -> void:
 	var words: String = (callout.get("words") as Label).text
 	var said: String = "tap the baseplate" if phone else "click the baseplate"
 	_check(words.contains(said) and words.contains("Parts"), "...it says \"%s\"" % words)
+	# Its × a fingertip square on a phone, 44 points each way as a dialog's is
+	# (phone_flow at 390 and 430 met it 30 wide, 12-17); a mouse's own at a desk.
+	var close: Control = (part.call("controls_by_name") as Dictionary).get("first_part_close")
+	var drawn: Vector2 = close.get_global_rect().size / Phone.per_point(close.get_viewport()) if close != null else Vector2.ZERO
+	if phone:
+		_check(drawn.x >= 44.0 and drawn.y >= 44.0, "...its × a finger's, at least 44 x 44 points (%.0f x %.0f)"
+			% [drawn.x, drawn.y])
+	else:
+		_check(close != null and drawn.x < 44.0, "...its × a mouse's own size at a desk (%.0f x %.0f)" % [drawn.x, drawn.y])
 	_check(_page_state().get("first_part") == true, "...and the page is told it is up (first_part)")
 	await _a_while(10)
 	if not phone:
