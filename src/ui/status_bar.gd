@@ -141,6 +141,7 @@ func _ready() -> void:
 	show_folder.theme_type_variation = &"QuietButton"
 	show_folder.pressed.connect(func() -> void: SaveTo.show_in_folder(SaveTo.shown))
 	row.add_child(show_folder)
+	_make_ask(row)
 	_place = _cell(row, "Where the part in hand goes if put down now: studs across (x) and back (z) "
 		+ "from the middle of the floor, and plates up from the ground")
 	_show_place("")
@@ -161,6 +162,82 @@ func _ready() -> void:
 	_settings = _cell(row, "What a part snaps to, and how far a turn goes: both on the toolbar")
 	_zoom = _cell(row, "How big one stud is on the screen at the middle of the view")
 	_speaker(row)
+
+
+## The line's one ask (KeepAsk, guestask): a few words, the act they offer
+## and Not now, after what was said and before the facts, standing until it
+## is answered or taken away. Where a builder looks while building, never a
+## dialog nor anything over the model; the facts give way to it ([method
+## _fit]), as they do to Show in folder.
+var ask_row: HBoxContainer
+var ask_words: Label
+## The act, in the theme's link colour (the one thing on the line to press),
+## and Not now, the line's quiet flat button: both inside the line's 28, so
+## the model's room keeps its height while the ask stands (a 32 button grew
+## the line by 4).
+var ask_button: LinkButton
+var ask_not_now: Button
+var _ask_act: Callable = Callable()
+var _ask_no: Callable = Callable()
+
+
+func _make_ask(row: Container) -> void:
+	ask_row = HBoxContainer.new()
+	ask_row.name = "StatusAsk"
+	ask_row.visible = false
+	row.add_child(ask_row)
+	ask_words = _label(ask_row, 0.82)
+	ask_words.mouse_filter = Control.MOUSE_FILTER_PASS
+	ask_button = LinkButton.new()
+	ask_button.focus_mode = Control.FOCUS_NONE
+	ask_button.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
+	ask_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ask_button.pressed.connect(func() -> void: _ask_answered(true))
+	ask_row.add_child(ask_button)
+	ask_not_now = Button.new()
+	ask_not_now.text = "Not now"
+	ask_not_now.focus_mode = Control.FOCUS_NONE
+	ask_not_now.theme_type_variation = &"FlatButton"
+	ask_not_now.pressed.connect(func() -> void: _ask_answered(false))
+	ask_row.add_child(ask_not_now)
+
+
+## [param words] on the line, [param act_words] the press that does [param act],
+## [param tip] what it gives, said under the pointer; Not now [param not_now].
+## Either press takes it away.
+func show_ask(words: String, act_words: String, tip: String, act: Callable, not_now: Callable) -> void:
+	ask_words.text = words
+	ask_words.tooltip_text = tip
+	ask_button.text = act_words
+	ask_button.tooltip_text = tip
+	ask_not_now.tooltip_text = "Not for this model: it stays kept in this browser"
+	_ask_act = act
+	_ask_no = not_now
+	ask_row.visible = true
+	if is_inside_tree():
+		_fit()
+
+
+## The ask taken away unanswered (another model open, an account signed in).
+func drop_ask() -> void:
+	_ask_act = Callable()
+	_ask_no = Callable()
+	if ask_row != null and ask_row.visible:
+		ask_row.visible = false
+		if is_inside_tree():
+			_fit()
+
+
+## Whether the ask stands on the line now.
+func asking() -> bool:
+	return ask_row != null and ask_row.visible
+
+
+func _ask_answered(yes: bool) -> void:
+	var then: Callable = _ask_act if yes else _ask_no
+	drop_ask()
+	if then.is_valid():
+		then.call()
 
 
 ## The quick mute at the line's far end (Settings, Sound and touch): the
@@ -379,6 +456,8 @@ func _fit() -> void:
 		needed += weight_wide
 	if show_folder.visible:
 		needed += show_folder.get_combined_minimum_size().x
+	if ask_row != null and ask_row.visible:
+		needed += ask_row.get_combined_minimum_size().x
 	# The speaker at the far end stays, whatever the room.
 	if mute.visible:
 		needed += mute.get_combined_minimum_size().x

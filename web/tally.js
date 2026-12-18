@@ -337,7 +337,11 @@ const CARRIED = "brickworks.acts.carried";
 // SharePanel.COPY_SHARED), kept there until this has loaded, and counted once
 // a visit, so a visit that landed on /m/:id reads link -> copy -> changed ->
 // kept -> shared. tools/insights_names.py reads STUDIO_ACTS.
-const STUDIO_ACTS = ["studio.copy_opened", "studio.copy_changed", "studio.copy_kept", "studio.copy_shared"];
+// And a guest's one ask to keep their build with an account (guestask,
+// src/ui/keep_ask.gd): shown, pressed, put away by Not now, and a sign-up
+// that came from it, so the funnel reads the ask's rate (q14).
+const STUDIO_ACTS = ["studio.copy_opened", "studio.copy_changed", "studio.copy_kept", "studio.copy_shared",
+  "studio.keep_ask_shown", "studio.keep_ask_pressed", "studio.keep_ask_not_now", "studio.keep_ask_signed_up"];
 
 /// The page's own fetch, watched for writes to the site's API: their name
 /// and op, whether they went, never what they sent or got; and the bearer

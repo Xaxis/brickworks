@@ -717,6 +717,19 @@ func _build() -> void:
 	_strip.add_child(_strip_words)
 	_strip_fit = ["", 0.0, ""]
 	add_child(_strip)
+	# While the line's one ask stands, its Not now at the line's end (ask): a
+	# finger's 44 x 44 at the least, centred on the line and so past its 28
+	# above and below, over the line it is laid on ([method _lay_strip]); the
+	# rest of the line is still the ask's own tap. The theme's flat button,
+	# no face of its own until pressed.
+	_ask_not_now = Button.new()
+	_ask_not_now.name = "phone_ask_not_now"
+	_ask_not_now.text = "Not now"
+	_ask_not_now.focus_mode = Control.FOCUS_NONE
+	_ask_not_now.theme_type_variation = &"FlatButton"
+	_ask_not_now.visible = false
+	_ask_not_now.pressed.connect(func() -> void: _ask_answered(false))
+	add_child(_ask_not_now)
 
 	# Show everything, over the model's other top corner while parts are
 	# hidden (phonechrome): hidden by Find a command or a part's actions,
@@ -2197,6 +2210,53 @@ func offering() -> bool:
 ## How long the offer stands on the status line, in ms.
 const OFFER_MS := 12000
 
+
+## The line's one ask (KeepAsk, guestask), the desktop status line's
+## (StatusBar.show_ask) on a phone: [param words] on the status line until
+## it is answered, a tap on the line doing [param act], and Not now at its
+## end doing [param not_now]. What was just said shows over it for its few
+## seconds, and the ask comes back after: the line still says what a finger
+## did. Never a sheet over the model. [param lead], what is so, goes before
+## the words where the line has room for both, the words alone where not.
+func ask(words: String, act: Callable, not_now: Callable, lead: String = "") -> void:
+	_ask_words = Phone.touch_words(words)
+	_ask_lead = lead
+	_ask_act = act
+	_ask_no = not_now
+	if is_inside_tree():
+		_lay_strip()
+
+
+## The ask taken away unanswered (another model open, an account signed in).
+func drop_ask() -> void:
+	_ask_act = Callable()
+	_ask_no = Callable()
+	if is_inside_tree():
+		_lay_strip()
+
+
+## Whether the ask stands on the status line now (answered by a tap there).
+func asking() -> bool:
+	return _ask_act.is_valid() and not offering() \
+		and not (Time.get_ticks_msec() < _said_until and not _said.is_empty())
+
+
+func _ask_answered(yes: bool) -> void:
+	var then: Callable = _ask_act if yes else _ask_no
+	_ask_act = Callable()
+	_ask_no = Callable()
+	if is_inside_tree():
+		_lay_strip()
+	if then.is_valid():
+		then.call()
+
+
+var _ask_words: String = ""
+var _ask_lead: String = ""
+var _ask_act: Callable = Callable()
+var _ask_no: Callable = Callable()
+var _ask_not_now: Button = null
+
 var _offer_words: String = ""
 var _offer_act: Callable = Callable()
 var _offer_until: int = 0
@@ -2207,6 +2267,10 @@ func _on_strip_input(event: InputEvent) -> void:
 	var tapped: bool = (event is InputEventMouseButton and not (event as InputEventMouseButton).pressed
 		and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) \
 		or (event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed)
+	if tapped and asking():
+		_strip.accept_event()
+		_ask_answered(true)
+		return
 	if not tapped or not offering():
 		return
 	var act: Callable = _offer_act
@@ -2249,6 +2313,9 @@ func status_words() -> String:
 	# line shown (offer).
 	if offering():
 		return _offer_words
+	# The ask, standing until answered, but under what was just said.
+	if asking():
+		return _ask_words if _ask_lead.is_empty() else _ask_lead + " · " + _ask_words
 	var layer: Node = app.get("_simple") if simple and app != null else null
 	if layer != null and layer.has_method("status_words"):
 		return str(layer.call("status_words"))
@@ -2286,6 +2353,30 @@ func _lay_strip() -> void:
 	# (reds5, since 4f1f2b692).
 	var said: String = TranslationServer.translate(status_words())
 	var inner: float = rect.size.x - _strip.get_theme_stylebox("panel").get_minimum_size().x
+	# The ask's Not now at the line's end while its words show (ask): at
+	# least a finger's 44 each way, padded wide, centred on the line.
+	var asks: bool = asking() and rect.size.x > 0.0
+	if _ask_not_now != null:
+		if _ask_not_now.visible != asks:
+			_ask_not_now.visible = asks
+		if asks:
+			var words_wide: float = _ask_not_now.get_theme_font("font").get_string_size(_ask_not_now.text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, _ask_not_now.get_theme_font_size("font_size")).x
+			var target: Vector2 = Vector2(maxf(p(Phone.TARGET), words_wide + p(24.0)), maxf(p(Phone.TARGET), rect.size.y))
+			var at: Vector2 = Vector2(rect.end.x - target.x, rect.position.y + (rect.size.y - target.y) / 2.0)
+			if _ask_not_now.custom_minimum_size != target:
+				_ask_not_now.custom_minimum_size = target
+			if _ask_not_now.position != at:
+				_ask_not_now.position = at
+			if _ask_not_now.size != target:
+				_ask_not_now.size = target
+			inner -= target.x - _strip.get_theme_stylebox("panel").get_minimum_size().x / 2.0
+	# The ask's words alone where its lead and words do not both fit: the
+	# press's words are the ones a tap needs.
+	if asks and not _ask_lead.is_empty():
+		var face: Font = _strip_words.get_theme_font("font")
+		if face.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, _strip_words.get_theme_font_size("font_size")).x > inner:
+			said = _ask_words
 	if said != str(_strip_fit[0]) or not is_equal_approx(float(_strip_fit[1]), inner):
 		var font: Font = _strip_words.get_theme_font("font")
 		var size: int = _strip_words.get_theme_font_size("font_size")
@@ -3028,6 +3119,11 @@ func controls_by_name() -> Dictionary:
 		# first of two controls of one size under a press).
 		if offering():
 			out["phone_offer"] = _strip
+		# And the line's one ask (KeepAsk): the line itself, and its Not now.
+		if asking():
+			out["phone_keep_ask"] = _strip
+			if _ask_not_now != null and _ask_not_now.is_visible_in_tree():
+				out["phone_keep_ask_not_now"] = _ask_not_now
 		out["phone_status"] = _strip
 	# The desktop's mark is hidden here: the menu button is the app's menu,
 	# one picture at every touch size.

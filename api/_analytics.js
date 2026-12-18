@@ -244,6 +244,28 @@ function bodyOf(request) {
   return request.body && typeof request.body === "object" ? request.body : null;
 }
 
+/// The words a reader that is no person names itself by in its user agent:
+/// web/counting.js NAMED, the same list (change one, change both).
+export const NAMED = /bot\/|bot;|bot-|crawl|spider|slurp|facebookexternalhit|bingpreview|lighthouse|google-inspectiontool|googleother|google-extended|mediapartners-google|feedfetcher|google-read-aloud|apis-google|bytespider|ia_archiver|qwantify|yandexrenderresolver|chatgpt-user|perplexity-user|claude-user|anthropic-ai|diffbot|prerender|rendertron|ptst\/|gtmetrix|pingdom|scrapy|python-requests|python-urllib|curl\/|wget\/|go-http-client|node-fetch|axios\/|okhttp/i;
+
+/// Whether a beacon's own request is no person's (guestask, 12-18): its user
+/// agent names a crawler (NAMED) or headless Chromium, or the brands its
+/// browser sends with every request (Sec-CH-UA) do, as headless Chromium's
+/// shell does whatever user agent it was given. 678 of the week's 779
+/// landings were one crawler whose user agent was a person's Chrome on Linux;
+/// web/counting.js keeps such a page from sending at all (headless), and
+/// this keeps what one sends anyway out of the rows. As api/_crash.js marks
+/// HeadlessChrome's crashes a check's. And a user agent that is no browser's
+/// at all: every browser that runs the counter names itself "Mozilla/5.0
+/// (…", and the week's beacons held "node", "android" and Meta's
+/// meta-externalagent besides (a request that names nothing is let be).
+export function crawlerRequest(headers = {}) {
+  const agent = String(headers["user-agent"] || "");
+  const brands = String(headers["sec-ch-ua"] || "");
+  return NAMED.test(agent) || /HeadlessChrome|PhantomJS/i.test(agent) || /headless/i.test(brands)
+    || (agent !== "" && !/^Mozilla\/5\.0 \(/.test(agent));
+}
+
 /// POST /api/plans?op=tally: one visit's beacon. Always 204: it tells the
 /// page nothing, and nothing it sent is ever said back.
 export async function tallyRoute(request, response) {
@@ -254,6 +276,9 @@ export async function tallyRoute(request, response) {
   if (String(headers.dnt || "") === "1" || String(headers["sec-gpc"] || "") === "1") return response.status(204).end();
   const b = bodyOf(request);
   if (!b || !VISIT.test(String(b.v || "")) || !dbConfigured()) return response.status(204).end();
+  // A crawler's, never a row; a check's own headless browser that asked to be
+  // counted (its beacon says check) is kept as a check's (testOf).
+  if (b.check !== true && crawlerRequest(headers)) return response.status(204).end();
   if (ASK_FIRST.has(String(headers["x-vercel-ip-country"] || "").toUpperCase()) && b.consent !== true) {
     return response.status(204).end();
   }

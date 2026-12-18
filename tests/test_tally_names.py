@@ -99,3 +99,50 @@ console.log(JSON.stringify(agents.map((one) => crawler(one))));""", json.dumps([
     # And the counter asks it first, before anything is counted.
     counting = (ROOT / "web/counting.js").read_text(encoding="utf-8")
     assert "navigator.globalPrivacyControl === true || crawler();" in counting
+
+
+def test_a_headless_crawler_with_a_persons_name_is_no_visit_and_no_person_is_dropped() -> None:
+    """guestask (12-18): 678 of the week's 779 landings were one crawler on
+    12-17 whose every beacon came as a person's Chrome on Linux, from rented
+    networks. Its page (web/counting.js headless: the brands, the window it
+    has none of) and its request (api/_analytics.js crawlerRequest: a named
+    crawler's or headless Chromium's user agent or brands) keep it out; a
+    person's every browser, and every user agent of the week's real beacons,
+    is still counted."""
+    if shutil.which("node") is None:
+        return
+    done = subprocess.run(["node", "tests/fixtures/insights/crawler_check.mjs"], cwd=ROOT, capture_output=True, text=True,
+                          timeout=120, stdin=subprocess.DEVNULL)
+    assert done.returncode == 0, done.stdout + done.stderr
+    out = json.loads(done.stdout.strip().splitlines()[-1])
+    # A person's browser: never a crawler, at either end.
+    wrong = {name: said for name, said in out["people"].items() if any(said.values())}
+    assert not wrong and len(out["people"]) >= 12, wrong
+    # Headless Chromium given a person's name: its page never sends; the
+    # shell's request says it too, and the full browser's page alone does.
+    assert all(said["headless"] for said in out["headless"].values()), out["headless"]
+    assert out["headless"]["shell_context_ua"]["request"] and out["headless"]["shell_switch_ua"]["request"]
+    assert out["headless"]["new_untouched"]["request"]
+    assert not out["headless"]["new_context_ua"]["crawler"]
+    # The week's real beacons' user agents (12-17's crawler's among them, a
+    # person's Linux Chrome's to the letter): none is refused by name.
+    assert out["week"]["agents"] >= 10 and out["week"]["beacons"] >= 100, out["week"]
+    assert out["week"]["refused"] == [], out["week"]["refused"]
+    assert out["week"]["named"] == [], out["week"]["named"]
+    # What among them was no person's (a check's headless browser, a script,
+    # Meta's crawler) is refused at the route.
+    assert out["week"]["not_people"] >= 4 and out["week"]["let_through"] == [], out["week"]
+    # The route: a person's beacon is kept, a crawler's never reaches a row,
+    # and a check that asked to be counted is kept (as a check's).
+    route = out["route"]
+    assert route["person"]["kept"] and route["person_firefox"]["kept"], route
+    assert not route["googlebot"]["kept"] and not route["headless_named"]["kept"] and not route["shell_hiding"]["kept"], route
+    assert route["check_asked"]["kept"], route
+    assert all(one["status"] == 204 for one in route.values()), route
+    # The counter's state says a headless browser that did not ask is a
+    # driven one.
+    assert "(navigator.webdriver === true || headlessNow()) && kept(CHECK) !== \"1\"" in counting_js()
+
+
+def counting_js() -> str:
+    return (ROOT / "web/counting.js").read_text(encoding="utf-8")

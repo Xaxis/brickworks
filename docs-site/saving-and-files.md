@@ -20,6 +20,8 @@ Every model you save is kept in this browser and, signed in, with your account, 
 
 You need not press Save to keep a new model. Once a model you have not named has eight parts or more and you pause, or turn to another window or tab, Brickworks saves it for you as **My build** (or **My build 2**, never over a model you saved), with no question: the name is in the bar and the tab, the status line says **Kept as “My build” on this device**, and the model is in **File › Open** and in the first screen's **Continue** next time. Each pause after a change keeps it again, until you give it a name or save it yourself; rename it in the bar whenever you like. That first keep brings, once on this device, the one offer a first save brings, as a line in the bell and never over your work: signed out, to keep it on every device with an account; signed in, to share it with a link. A phone has no bell, so there the offer is one line on the status line over the dock for a few seconds; tap it to act on it. Each build kept after that is a model of its own (My build 2, My build 3) and brings nothing more to the bell.
 
+Signed out, a build of yours that has become real work (15 parts of your own, or ten minutes of building) is asked about once, at a pause, on the status line where you read what you just did: **“My build” is kept in this browser only**, **Keep it with a free account**, **Not now**. That is all it is: kept here, it is lost if this browser's site data is cleared, and it is on no other device. A free account keeps it on every device you sign in on, lets you share it with a link, and never loses it when the browser is cleared. **Keep it with a free account** is the sign-in itself (a code by email, [Sign in](/docs/sign-in)), and the build you were working on goes up to your account with every part, where it was and in its colours, as everything you saved here does. **Not now** puts it away for that build; another build of yours, once it is real work, is asked once in its turn. It never comes in a dialog or over the model, and never while you hold a part. On a phone it stands on the status line over the dock until you answer it, with what you just did shown over it for a moment: tap the line to keep it with an account, or **Not now** at its end.
+
 **File › Save as…** ([[Ctrl+Shift+S]]) saves a copy under a new name, and you go on working in the copy. Every name Brickworks asks for (a saved model's, a step's, a sub-assembly's, a palette's, a render preset's, a saved view's) is asked the same way: the name chosen whole so typing replaces it, **Enter** to keep it, **Esc** to leave it as it was.
 
 A model of a few hundred parts or more is saved in the background: the status bar says **Saving “its name”…** for the moment it takes, and you can go on building, turning the view and dragging parts meanwhile. What is saved is the model as it was when you pressed Save; **Cancel** on the status bar stops it and writes nothing.
@@ -45,6 +47,7 @@ ui:a desktop file opened is the file saved
 <!-- covers
 ui:name asked at the first save
 ui:kept by name at a pause
+ui:a guest asked once to keep a build with an account
 lib:the one name question
 lib:save and reopen
 lib:browser keeps the models
