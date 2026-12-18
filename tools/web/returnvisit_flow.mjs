@@ -10,7 +10,9 @@
 //   BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/returnvisit_flow.mjs --url=<preview> --out=DIR
 //
 // One throwaway builder at a Resend test address, deleted at the end with
-// their models. Never the site's owner; never brickworks.diy.
+// their models, signed in on each browser by a session of its own (a session
+// one browser has renewed is refused to another). Never the site's owner;
+// never brickworks.diy.
 //
 // The models are made of parts the web build does not carry (neither its pack
 // nor its later part), so a tile's drawing waits on the network as a set's
@@ -169,9 +171,14 @@ try {
   for (const size of SIZES) {
     const made = await browser.newContext({ viewport: { width: size.width, height: size.height }, extraHTTPHeaders: headers,
       colorScheme: "dark", ...(size.touch ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+    // Each device signed in on its own, as a person signs in on each: one
+    // minted session handed to both was spent by the first browser's seven
+    // renewals, and the phone's start was refused it ("Invalid Refresh Token:
+    // Already Used") and met a first visit, signed out (returnvisit, 12-18).
+    const device = await mintSession(builderEmail);
     await made.addInitScript(([name, value]) => {
       try { if (!localStorage.getItem(name)) localStorage.setItem(name, value); } catch {}
-    }, [STORAGE_KEY, JSON.stringify(builder.kept)]);
+    }, [STORAGE_KEY, JSON.stringify(device.kept)]);
     const page = await made.newPage();
     let freed = 0;
     let scriptErrors = 0;
@@ -186,7 +193,18 @@ try {
     check(`${size.name}: “${firstName}” kept with their account`, [200, 201].includes((await keep(builder, firstName, house(n, firstName))).status));
     await page.goto(`${site}/app?start`, { waitUntil: "load" });
     const up = Date.now() + OPEN_S * 1000;
-    while (Date.now() < up && !((await state(page)).here >= 1)) await page.waitForTimeout(500);
+    let who = "";
+    while (Date.now() < up && !((await state(page)).here >= 1)) {
+      who = await page.evaluate(() => (window.brickworksAccount || {}).state || "").catch(() => "");
+      if (who === "signed_out" || who === "unreachable") break;
+      await page.waitForTimeout(500);
+    }
+    who = await page.evaluate(() => (window.brickworksAccount || {}).state || "").catch(() => "");
+    if (!check(`${size.name}: this device is signed in as the builder (${who || "no account state"})`, who === "signed_in")) {
+      await page.screenshot({ path: path.join(out, `start_${size.name}.png`), timeout: 90000 }).catch(() => {});
+      await made.close();
+      continue;
+    }
     await page.waitForTimeout(3000);
     for (let visit = 1; visit <= VISITS; visit++) {
       n += 1;
