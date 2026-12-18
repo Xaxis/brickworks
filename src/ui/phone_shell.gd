@@ -736,6 +736,7 @@ func _build() -> void:
 	for button: Button in [_ask_pill.pill, _ask_pill.not_now]:
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
+	_ask_pill.add_theme_constant_override("separation", ceili(p(4)))
 	_ask_pill.pill.name = "phone_keep_ask"
 	_ask_pill.not_now.name = "phone_keep_ask_not_now"
 	# Not now at the row's end, the pill at its start.

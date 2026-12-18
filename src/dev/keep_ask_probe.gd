@@ -272,6 +272,10 @@ func _build_and_keep(keeper: Node, n: int, aim: Vector2, phone: bool) -> void:
 	await _build(KeepAskScript.PARTS, aim, phone)
 	await _until(func() -> bool: return int(keeper.get("kept_count")) >= n, KeepByName.STILL_S + 10.0)
 	await _build(1, aim + Vector2(0, -70), phone)
+	# Kept again at the pause after it (its ask may stand from its first keep,
+	# real work already): nothing unsaved, so the next New asks nothing.
+	var store: ModelStore = _main.get("_store")
+	await _until(func() -> bool: return not store.has_unsaved_work(), KeepByName.STILL_S + 10.0)
 
 
 ## Whether the ask's pill stands on the top bar this size reads.
@@ -358,10 +362,9 @@ func _pill_is(line: Control, phone: bool) -> void:
 	var fits: bool = true
 	for lang: String in ["en", "de", "fr", "es"]:
 		var said: String = KeepAskScript.GIFT if lang == "en" else str((books[lang] as Translation).get_message(KeepAskScript.GIFT))
-		var no_said: String = "Not now" if lang == "en" else str((books[lang] as Translation).get_message("Not now"))
-		var wide: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x \
-			+ face.get_minimum_size().x + 4.0 + font.get_string_size(no_said, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x \
-			+ no.get_theme_stylebox("normal").get_minimum_size().x
+		var wide: float = maxf(font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			+ face.get_minimum_size().x, pill.custom_minimum_size.x) \
+			+ float((host as Control).get_theme_constant("separation")) + no.get_combined_minimum_size().x
 		widths.append("%s %d" % [lang, roundi(wide)])
 		fits = fits and wide <= inner
 	_check(fits, "...\"%s\" and Not now whole on the row in en/de/fr/es: %s of %d" % [gift, ", ".join(widths), roundi(inner)])

@@ -24211,7 +24211,7 @@ msgid "Only on this computer"
 msgstr "Solo en este ordenador"
 
 msgid "Keep it on every device: free"
-msgstr "Guárdalo en todos tus dispositivos: gratis"
+msgstr "En todos tus dispositivos: gratis"
 
 msgid "Keep it: free"
 msgstr "Guárdalo: gratis"

@@ -10,8 +10,8 @@
 ## [member forms] the room has; a shorter one before any control of the bar
 ## gives way. A press is the ask's act (the sign-in for keeping it); Not now,
 ## at its end, puts it away for that model. The design system's AskPill (the
-## chosen chip's face at a button's height); Not now the bar's IconButton (×)
-## on a desk, a quiet word on a phone.
+## chosen chip's face at a button's height); Not now the bar's IconButton (×,
+## named Not now, its tooltip saying so).
 ##
 ## No class_name: preloaded where it is used, so the web's first pack holds
 ## it (tools/web/start_closure.py follows preloads from main.tscn).
@@ -61,21 +61,23 @@ func _init(on_phone: bool = false, words_size: int = 0) -> void:
 	not_now.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	not_now.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	not_now.accessibility_name = NOT_NOW
-	if phone:
-		StudioLook.dress_header(not_now, &"QuietButton")
-		not_now.text = NOT_NOW
-		if words_size > 0:
-			not_now.add_theme_font_size_override("font_size", words_size)
-	else:
-		StudioLook.dress_header(not_now, &"IconButton")
-		not_now.tooltip_text = NOT_NOW_TIP
+	# The bar's IconButton (×) at a desk and on a phone alike: its words would
+	# take the pill's reason's room on a 390 phone in German, French and
+	# Spanish ("Gerade nicht", "Pas maintenant").
+	StudioLook.dress_header(not_now, &"IconButton")
+	not_now.tooltip_text = NOT_NOW_TIP
+	not_now.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	not_now.pressed.connect(func() -> void: _answered(false))
 	add_child(not_now)
+	_picture_tall = 16.0 if words_size <= 0 else float(words_size) + 5.0
+
+
+## The ×'s picture, in units: the bar's 16 at a desk, a phone's at its words.
+var _picture_tall: float = 16.0
 
 
 func _ready() -> void:
-	if not phone:
-		not_now.icon = StudioLook.icon("close", 16.0, self)
+	not_now.icon = StudioLook.icon("close", _picture_tall, self)
 
 
 ## Asked: [param said] its words, longest first; [param tip] more of what an
