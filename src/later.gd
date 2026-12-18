@@ -78,6 +78,9 @@ const PATHS: Dictionary[StringName, String] = {
 	&"FirstPart": "res://src/ui/first_part.gd",
 	# A person's unnamed build kept by a name at a pause (loop1).
 	&"KeepByName": "res://src/ui/keep_by_name.gd",
+	# Its one ask to keep that build with an account, once it is real work
+	# (guestask).
+	&"KeepAsk": "res://src/ui/keep_ask.gd",
 	&"PinPlace": "res://src/net/pin_place.gd",
 	# The month's challenge in the studio: its line over the model and its
 	# rules ticked on it.

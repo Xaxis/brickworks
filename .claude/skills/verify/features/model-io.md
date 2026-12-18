@@ -2,7 +2,7 @@
 
 Whether what you built is still there tomorrow, and still means the same thing.
 
-<!-- covers: lib:save and reopen, lib:ldr read and write, cli:export a model, ui:seat an old model, ui:picture of the model, ui:parts lists for shops, ui:save dialog on the desktop, cli:save dialog probe, ui:a desktop file opened is the file saved, cli:desk files probe, ui:a second open goes to the window up, cli:handoff probe, ui:open a studio model, ui:save as a studio model, ui:open an ldd model, ui:3d model export, lib:a session per tab, ui:reload a model saved elsewhere, cli:tabs browser flow, cli:two windows check, ui:new tab or window, cli:new window probe, cli:new tab browser flow, ui:library, cli:library probe, ui:put a model into this one, cli:into model probe, cli:into model review probes, ui:library search, cli:library search probe, cli:library browser flow, lib:model versions, ui:versions of a model, ui:compare with a save, lib:model diff, lib:browser keeps the models, ui:models may be cleared warning, cli:versions probe, cli:empty save probe, cli:autosave paths probe, cli:keep browser flow, lib:models kept with the account, lib:a plan's limit on models kept with the account, lib:versions of a model kept with the account never start again, api:/api/models, cli:cloud library browser flow, ui:rename or delete saved models, ui:account full offer, cli:desktop cloud probe, ui:name asked at the first save, ui:working model that could not open, cli:unrestored probe, cli:cad task test, cli:round trip probe, cli:fidelity probe, cli:flex skin probe, cli:flexible parts in a browser, cli:carried fetch probe, cli:carried parts at once, cli:worker first run, cli:table race, cli:carried parts in a browser, cli:LDraw files in storage, cli:own copies read as their parts, cli:a line placing a part at no size, cli:empty open probe, ui:open over unsaved work, cli:unsaved open probe, cli:library tab browser flow, cli:open time probe, cli:open list time probe, cli:picklist probe, cli:direct colour probe, cli:print3mf probe, cli:3mf strict reader, ui:each sub-model as its own file, cli:subexport probe, cli:wirekeep probe, cli:open faults probe, cli:askfirst probe, ui:missing and moved parts on open, cli:movedparts probe, cli:movedparts phone probe, cli:mvreview probe, cli:exactsave probe, cli:pasteexact probe, cli:mirrorsave probe, ui:kept by name at a pause, cli:keep by name probe -->
+<!-- covers: lib:save and reopen, lib:ldr read and write, cli:export a model, ui:seat an old model, ui:picture of the model, ui:parts lists for shops, ui:save dialog on the desktop, cli:save dialog probe, ui:a desktop file opened is the file saved, cli:desk files probe, ui:a second open goes to the window up, cli:handoff probe, ui:open a studio model, ui:save as a studio model, ui:open an ldd model, ui:3d model export, lib:a session per tab, ui:reload a model saved elsewhere, cli:tabs browser flow, cli:two windows check, ui:new tab or window, cli:new window probe, cli:new tab browser flow, ui:library, cli:library probe, ui:put a model into this one, cli:into model probe, cli:into model review probes, ui:library search, cli:library search probe, cli:library browser flow, lib:model versions, ui:versions of a model, ui:compare with a save, lib:model diff, lib:browser keeps the models, ui:models may be cleared warning, cli:versions probe, cli:empty save probe, cli:autosave paths probe, cli:keep browser flow, lib:models kept with the account, lib:a plan's limit on models kept with the account, lib:versions of a model kept with the account never start again, api:/api/models, cli:cloud library browser flow, ui:rename or delete saved models, ui:account full offer, cli:desktop cloud probe, ui:name asked at the first save, ui:working model that could not open, cli:unrestored probe, cli:cad task test, cli:round trip probe, cli:fidelity probe, cli:flex skin probe, cli:flexible parts in a browser, cli:carried fetch probe, cli:carried parts at once, cli:worker first run, cli:table race, cli:carried parts in a browser, cli:LDraw files in storage, cli:own copies read as their parts, cli:a line placing a part at no size, cli:empty open probe, ui:open over unsaved work, cli:unsaved open probe, cli:library tab browser flow, cli:open time probe, cli:open list time probe, cli:picklist probe, cli:direct colour probe, cli:print3mf probe, cli:3mf strict reader, ui:each sub-model as its own file, cli:subexport probe, cli:wirekeep probe, cli:open faults probe, cli:askfirst probe, ui:missing and moved parts on open, cli:movedparts probe, cli:movedparts phone probe, cli:mvreview probe, cli:exactsave probe, cli:pasteexact probe, cli:mirrorsave probe, ui:kept by name at a pause, cli:keep by name probe, ui:a guest asked once to keep a build with an account, cli:keep ask probe -->
 
 ## Sub-features
 
@@ -108,6 +108,37 @@ Whether what you built is still there tomorrow, and still means the same thing.
   2" with Share it offered; keep_for_probe off keeps nothing; builds 2 and 3 kept as their own models (first file untouched), all three pictured in File › Open and Welcome back, the offer one bell line never over the model and gone for good once put away, the browser never asked to keep storage by five keeps while a person's own Save still asks (28 checks). In a browser,
   bench/results/loop1-2026-12-11/walk.mjs (ana/ben/cy) on a local export with
   the relay; keepacct.mjs there: a signed-in person's two kept builds reach the account as two models; persist_check.mjs: navigator.storage.persist() (Firefox's prompt) never called by a keep or the next start, called by a person's Ctrl+S.
+- `a guest asked once to keep a build with an account` (`src/ui/keep_ask.gd`,
+  made by Main with KeepByName; guestask, 2026-12-18): a guest's build the
+  studio kept by a name, once it is real work (`KeepAsk.PARTS` 15 parts of
+  their own or `KeepAsk.MINUTES` 10 minutes of the studio open), is asked
+  once at a pause KeepByName keeps it again (`KeepByName.look` calls
+  `KeepAsk.look`; never under a drag, a placement or a question:
+  `Main.keep_wanted`): on the desk's status line (`StatusBar.show_ask`:
+  "“My build” is kept in this browser only", **Keep it with a free
+  account**, **Not now**, the account's gifts in the tooltip; controls
+  `keep_ask`, `keep_ask_not_now`), on a phone its status line until answered,
+  under what was just said (`PhoneShell.ask`: "Only in this browser · Tap to
+  keep it with a free account", the words alone where both do not fit, Not
+  now at its end; `phone_keep_ask`, `phone_keep_ask_not_now`). Never a
+  dialog, nothing over the model; the bell's first-keep line stays. Not now
+  ends it for that model; each model asked once on a device (pref
+  `keep_asked`, by name); another model open or a sign-in takes it away.
+  Its press is `Account.ask_for("keep")`, the sign-in by an emailed code,
+  and the account's own sync then takes the device's models up. The page's
+  counter is told `studio.keep_ask_shown`, `_pressed`, `_not_now` and
+  `_signed_up` (a sign-up after the press: `Account.signed_up`), web/tally.js
+  STUDIO_ACTS, read by bench/results/funnel-2026-12-18/q14_keep_ask.sql.
+  Words in de/fr/es. **Check:** `PROBE_SIZE=1440x900 tools/probe.sh
+  keep_ask_probe` and `PROBE_SIZE=390x844` (windowed): eight parts kept with
+  nothing asked; seven more one by one, nothing while placing, the ask at
+  the pause, its words whole on its line in en/de/fr/es, nothing over the
+  model, the bell unchanged; Not now and two more parts kept again ask
+  nothing; a second build its own ask, pressed to the keep door, a sign-up
+  after it told; a third build's ask gone at a sign-in; signed in nothing.
+  In a browser: bench/results/guestask-2026-12-18/ask_flow.mjs on a local
+  export with a --live-db relay (a throwaway resend.dev account signed up
+  from the press, the build reopened from the account part for part).
 - `working model that could not open` (`ModelStore.restore`,
   `src/ui/restore_notice.gd`): at start-up a working model none of whose parts
   can be had (not in this build's catalogue, or not LDraw) is kept as it was,
@@ -2738,8 +2769,12 @@ godot --headless --path . --script src/dev/autosave_paths_probe.gd   # a figure 
 godot --headless --path . --script src/dev/unrestored_probe.gd   # a working model that cannot open is kept, and said
 # real sets' files round-tripped, judged, REPORT.md (run bare: it uses heavy itself; ~20 min)
 python3 tools/bench/cadtask.py roundtrip && python3 tools/minitest.py tests/test_cadtask.py
-# the page's half in real Chromium, persist() played refused and granted
+# the page's half in real Chromium, persist() played refused and granted; at a desk the
+# warning is the bell's line (the frame draws no strip), opened and pressed as a person does
 BW_BYPASS=$VERCEL_BYPASS node tools/web/keep_flow.mjs --url=<deployment>/app --bypass=$VERCEL_BYPASS --out=shots/keep
+# or a local export, behind the relay (signed in needs .env): no deploy
+node tools/web/relay_server.mjs 17220 --static=build/web &
+node tools/web/keep_flow.mjs --url=http://127.0.0.1:17220/app --out=shots/keep
 # models kept with the account: a fresh browser's Open, two saves of one version, offline,
 # renamed and deleted in one browser and so in the other, a change kept past a delete, Undo,
 # the limit said, signed out, the name asked, the account deleted (throwaway accounts;

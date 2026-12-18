@@ -217,6 +217,14 @@ async function asPerson(context, { driven, counted, quiet, engine, realCounter }
         }
       } catch { /* a page that keeps nothing */ }
     }
+    // Counted, as a check that asks to be (its beacons say check): headless
+    // Chromium is never counted otherwise, as a crawler hiding its name is
+    // not (web/counting.js headless, guestask).
+    if (person && count) {
+      try {
+        if (localStorage.getItem("brickworks.counting.check") === null) localStorage.setItem("brickworks.counting.check", "1");
+      } catch { /* a page that keeps nothing */ }
+    }
     if (asked) window.brickworksCheck = "quiet";
   }, [!driven, Boolean(counted), Boolean(quiet), engine === "webkit"]);
   // Overlook's visit counter (/ov/s.js) skips a driven browser but counts a
@@ -593,6 +601,32 @@ export async function openColumnFor(page, name) {
   await page.mouse.click(rail.x, rail.y);
   await page.waitForTimeout(1500);
   return true;
+}
+
+/// The app bar's bell, by each name it has had.
+export const BELLS = ["bell", "notices_bell", "studio_bell"];
+
+/// The place of a choice in the bell's list, opened as a person opens it: a
+/// notice's "notice_act_<id>" (Notices.controls_by_name; a second choice
+/// "_2"), and at a desk under the studio's frame each note of the strip,
+/// which is never drawn there, "notice_act_strip_<its name>"
+/// (Main._notes_to_bell): the storage warning's Download my models is
+/// notice_act_strip_storage_offer, the full account's Delete old models…
+/// notice_act_strip_full_offer. [wanted] is that name, or a test of the told
+/// controls that gives a place (reload_flow takes the update's dialog too).
+/// The bell is pressed every 2 s until it is told, for [seconds]; null if
+/// it never is (reload_flow's way since menus2, moved here for every flow).
+export async function bellChoice(page, wanted, seconds = 30) {
+  const find = typeof wanted === "function" ? wanted : (named) => named[wanted] || null;
+  for (let n = 0; n < seconds * 2; n++) {
+    const named = await page.evaluate(() => window.brickworksControls || {}).catch(() => ({}));
+    const found = find(named);
+    if (found) return found;
+    const bell = BELLS.map((b) => named[b]).find(Boolean);
+    if (bell && n % 4 === 0) await page.mouse.click(bell.x, bell.y);
+    await page.waitForTimeout(500);
+  }
+  return null;
 }
 
 /// The app's control [name] clicked where it has come to rest, as a person

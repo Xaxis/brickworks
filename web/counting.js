@@ -16,7 +16,10 @@
 //
 // web/theme.js and src/boot/shell.html repeat this file's cheap no (Do Not
 // Track, GPC, a No kept, a driven browser that did not ask) before they
-// fetch the counter at all: change one, change them.
+// fetch the counter at all: change one, change them. The headless test
+// (below) is this file's alone: theme.js is every page's first script, an
+// embed's frame among them, held to 24 KB (tests/test_embed_script_budget.py),
+// and a headless page that fetches the counter sends nothing from it.
 
 const KEY = "brickworks.counting";
 const CHECK = "brickworks.counting.check";
@@ -35,13 +38,56 @@ export function browserSaysNo() {
   return dnt === "1" || dnt === "yes" || navigator.globalPrivacyControl === true || crawler();
 }
 
+/// The words a reader that is no person names itself by: a search engine's,
+/// an AI's or a link preview's (Googlebot, bingbot, Applebot, GPTBot,
+/// ChatGPT-User, Google-InspectionTool, Bytespider…), a page test's or a
+/// script's. api/_analytics.js reads the same list for the beacon's own
+/// request (NAMED there): change one, change both.
+export const NAMED = /bot\/|bot;|bot-|crawl|spider|slurp|facebookexternalhit|bingpreview|lighthouse|google-inspectiontool|googleother|google-extended|mediapartners-google|feedfetcher|google-read-aloud|apis-google|bytespider|ia_archiver|qwantify|yandexrenderresolver|chatgpt-user|perplexity-user|claude-user|anthropic-ai|diffbot|prerender|rendertron|ptst\/|gtmetrix|pingdom|scrapy|python-requests|python-urllib|curl\/|wget\/|go-http-client|node-fetch|axios\/|okhttp/i;
+
 /// Whether this browser is a search engine's or a link preview's, drawing
-/// the page to read it (Googlebot, bingbot, Applebot, a crawler, a
-/// spider): no person, so never a visit (sitefixA: rendered pages of each
-/// language's sitemap read as 2-second visits).
+/// the page to read it, by the name it gives itself: no person, so never a
+/// visit (sitefixA: rendered pages of each language's sitemap read as
+/// 2-second visits).
 export function crawler(agent = navigator.userAgent) {
-  return /bot\/|bot;|crawl|spider|slurp|facebookexternalhit|bingpreview|lighthouse/i.test(String(agent || ""));
+  return NAMED.test(String(agent || ""));
 }
+
+/// Whether [nav], [win] and [doc] are a headless browser's, whatever its user
+/// agent says (guestask, 12-18): 678 of the week's 779 landings on 12-17 were
+/// one crawler whose every beacon came as a person's Chrome on Linux
+/// (Chrome/159, the stable one, from rented networks in four countries), its
+/// HeadlessChrome taken out of the user agent. What it cannot take out so:
+///   - the brands Chromium gives the page and every request (Sec-CH-UA):
+///     "HeadlessChrome" in headless Chromium's shell, whatever user agent it
+///     was given;
+///   - its window: a headless browser draws the page in none, so its outer
+///     size is 0 x 0 in every headless mode, while a person's desktop
+///     browser showing the page has a window round it. Asked only of a page
+///     shown (never a background tab's or a prerender's) and never of a
+///     touch screen's or a phone's, whose web views may say 0.
+/// A person's browser never says either (tests/test_tally_names.py holds a
+/// person's every browser, the week's real visits' among them, to it).
+export function headless(nav = navigator, win = window, doc = document) {
+  const agent = String(nav?.userAgent || "");
+  if (/HeadlessChrome|PhantomJS|SlimerJS|HtmlUnit/i.test(agent)) return true;
+  const brands = nav?.userAgentData?.brands;
+  if (Array.isArray(brands) && brands.some((one) => /headless/i.test(String(one?.brand || "")))) return true;
+  const touch = Number(nav?.maxTouchPoints || 0) > 0 || /Mobi|Android|iPhone|iPad|iPod/.test(agent);
+  return !touch && doc?.visibilityState === "visible" && doc?.prerendering !== true
+    && win?.outerWidth === 0 && win?.outerHeight === 0 && Number(win?.innerWidth || 0) > 0;
+}
+
+// Once seen headless, this page stays so: a headless crawler's page is
+// hidden as it is closed, and its one beacon went then (12-17).
+let headlessSeen = false;
+const headlessNow = () => {
+  if (!headlessSeen && typeof navigator !== "undefined" && typeof window !== "undefined" && typeof document !== "undefined") {
+    headlessSeen = headless();
+  }
+  return headlessSeen;
+};
+headlessNow();
 
 // Time zones where a yes is asked first: Europe's, and the EU's islands and
 // regions on other continents' clocks.
@@ -72,7 +118,9 @@ export function countingState() {
   if (browserSaysNo()) return "browser";
   const said = kept(KEY);
   if (said === "no") return "off";
-  if (navigator.webdriver === true && kept(CHECK) !== "1") return "check";
+  // A driven browser, or a headless one, that did not ask: a check's, or a
+  // crawler's that hides its name (headless).
+  if ((navigator.webdriver === true || headlessNow()) && kept(CHECK) !== "1") return "check";
   if (said === "yes") return "yes";
   return asksFirst() ? "ask" : "on";
 }

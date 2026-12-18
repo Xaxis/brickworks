@@ -160,6 +160,22 @@ app's menu handler (a Godot change, left for its own unit).
   (`brickworks.counting.check`) has its beacons marked `check`. A no
   costs no request: theme.js and the studio's shell check all four before
   fetching tally.js or counting.js (`window.brickworksCountingNo`).
+- **No crawler, at either end (guestask, 12-18).** A reader that names
+  itself one (Googlebot, bingbot, GPTBot, ChatGPT-User, Bytespider, a page
+  test, a script: web/counting.js `NAMED`, the same list as
+  api/_analytics.js) is never counted by the page. Nor is a headless
+  browser that hides its name (web/counting.js `headless`: the brands
+  Chromium gives the page say HeadlessChrome, or the page is shown in no
+  window, its outer size 0 x 0 on a desktop), which counts as a driven
+  browser that did not ask. And the server drops a beacon whose own request
+  is a crawler's (`crawlerRequest`: a named crawler's or HeadlessChrome's
+  user agent, Sec-CH-UA brands saying headless, or a user agent that is no
+  browser's at all, as "node") unless it says `check`. 678 of the week's
+  779 landings on 12-17 were one crawler whose every beacon came as a
+  person's Chrome on Linux from rented networks
+  (bench/results/funnel-2026-12-18/NOTE_crawler.txt, q15); the counts are
+  clean from the release that carries this, and before it q15's shape
+  leaves it out.
 - **The social desk's `social_visit`** follows the same choice: never sent
   under Do Not Track, GPC or a No; where a yes comes first, only once it is
   given on that landing page. A check's driven browser still sends it.

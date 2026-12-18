@@ -206,6 +206,8 @@ var _first_part_asked_ms: int = -1
 ## loop1), made with the studio; and for a probe, kept though it is a run of
 ## the command line ([method keep_wanted]).
 var _keep_by_name: Node = null
+## A guest's one ask to keep their build with an account (KeepAsk).
+var _keep_ask: Node = null
 var keep_for_probe: bool = false
 ## /app?tour began Build your first model already (_maybe_start).
 var _tour_begun: bool = false
@@ -11250,6 +11252,12 @@ func _build_ui() -> void:
 	_keep_by_name = Later.make(&"KeepByName") as Node
 	_keep_by_name.set("app", self)
 	add_child(_keep_by_name)
+	# And a guest's one ask to keep that build with an account, on the status
+	# line once it is real work (KeepAsk, guestask): KeepByName asks it at a
+	# pause it keeps the build again.
+	_keep_ask = Later.make(&"KeepAsk") as Node
+	_keep_ask.set("app", self)
+	add_child(_keep_ask)
 	_store.saved_by_another.connect(_reload_offer.offer)
 	# The working model could not be opened at start-up and was kept, not
 	# written over: said, with where it is (ModelStore.restore).
@@ -11317,6 +11325,9 @@ func _build_ui() -> void:
 	# This browser may clear the models, which are only in it: said once,
 	# above the model, with the ways to keep a copy (_watch_other_tabs asks).
 	_storage_offer = StorageOffer.new()
+	# Named, as its line in the bell's list is by it (_notes_to_bell): at a
+	# desk keep_flow presses that line's Download my models.
+	_storage_offer.name = "storage_offer"
 	_storage_offer.download_all = func() -> void: await _exports.all_models()
 	_storage_offer.download_io = func() -> void: await _exports.studio_io()
 	_notices.get_child(0).add_child(_storage_offer)
@@ -11344,6 +11355,8 @@ func _build_ui() -> void:
 	_bar.saved_models_wanted.connect(func() -> void: _saved_models.open())
 	_bar.open_dialog = _open_models
 	_full_offer = AccountFullOffer.new()
+	# Named for its line in the bell's list, as the storage warning is.
+	_full_offer.name = "full_offer"
 	_full_offer.make_room = func() -> void: _saved_models.open(true)
 	_notices.get_child(0).add_child(_full_offer)
 	_cloud.short_of_room.connect(_full_offer.tell)

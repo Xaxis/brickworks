@@ -56,6 +56,8 @@ func _ready() -> void:
 	_close = BwDialog.close_control(put_away, "Not now")
 	_close.name = "first_part_close"
 	_close.tooltip_text = "Put the brick back"
+	# Its × in the middle of a finger's square ([method _place_card]).
+	_close.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_callout.hold(_close)
 	shell.app.get_node("HUD").add_child(_callout)
 	# A part of the person's put down; never the baseplate a new model lays.
@@ -159,6 +161,13 @@ func _place_card() -> void:
 		return
 	_aim = screen
 	_placed += 1
+	# For a finger the × is a fingertip square, as a dialog's is (BwDialog):
+	# the touch theme the card is dressed in pads its height to 44 and it
+	# stood 30 wide (phone_flow at 390 and 430, 12-17). At a desk, its own.
+	var least: Vector2 = Vector2.ONE * BwTokens.CONTROL_TOUCH if BwTheme.touch or BwTheme.surface_touch \
+		else Vector2.ZERO
+	if _close.custom_minimum_size != least:
+		_close.custom_minimum_size = least
 	_callout.place(screen, shell.app.call("_model_rect"))
 
 

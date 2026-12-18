@@ -24185,3 +24185,23 @@ msgstr "Zum App-Menü hinzufügen"
 # The status line when a file double-clicked with Brickworks closed is already a tab the start brought back, with its unsaved changes (deskreopen, desktopwalk2 L1). %s is the file's name.
 msgid "“%s” is open in this tab, as you left it"
 msgstr "„%s“ ist in diesem Tab geöffnet, so wie du es verlassen hast"
+
+# A guest's one ask to keep their build with an account, on the status line (KeepAsk, guestask). %s is the build's name.
+msgid "“%s” is kept in this browser only"
+msgstr "„%s“ ist nur in diesem Browser gespeichert"
+
+msgid "Keep it with a free account"
+msgstr "Mit kostenlosem Konto behalten"
+
+msgid "With a free account it is on every device you sign in on, can be shared with a link, and is never lost when this browser is cleared. You sign in with a code we email you."
+msgstr "Mit einem kostenlosen Konto ist es auf jedem Gerät, auf dem du dich anmeldest, lässt sich per Link teilen und geht nie verloren, wenn dieser Browser geleert wird. Du meldest dich mit einem Code an, den wir dir per E-Mail schicken."
+
+msgid "Not for this model: it stays kept in this browser"
+msgstr "Nicht für dieses Modell: Es bleibt in diesem Browser gespeichert"
+
+# The same ask on a phone's status line: what is so, then the tap's words, which stand alone where both do not fit.
+msgid "Only in this browser"
+msgstr "Nur in diesem Browser"
+
+msgid "Tap to keep it with a free account"
+msgstr "Tippe: mit Gratis-Konto behalten"

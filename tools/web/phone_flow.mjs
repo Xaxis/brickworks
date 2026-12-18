@@ -3,10 +3,15 @@
 // touch events (Chromium's phone emulation), in SwiftShader.
 //
 //   tools/export.sh web
-//   python3 tools/web/serve.py build/web 8811 --parts assets/generated/parts --delay 0 &
 //   set -a; . ./.env; set +a
-//   node tools/web/phone_flow.mjs --url=http://127.0.0.1:8811/ --out=shots/phone
+//   node tools/web/relay_server.mjs 8811 --static=build/web &
+//   node tools/web/phone_flow.mjs --url=http://127.0.0.1:8811/app --out=shots/phone
 //   BW_BYPASS=… node tools/web/phone_flow.mjs --url=<preview>/app --out=DIR
+//
+// A local export behind the relay, as a deployment serves it (read-only is enough), never serve.py: its
+// /api/account says the deployment has no accounts, and the app then takes the checks' kept session for
+// a sign-out. The start is a guest's first visit and step 14's Welcome back is put away under the flow
+// (phonepolish, 12-18: searchpages' reds at 390 and 430). Step 0 says so when the start is not signed in.
 //
 // At each size, and held sideways at 844 x 390 (walk180's P1: the desktop
 // shrunk, 14-point buttons, 9-point swatches, a drawer over half the model,
@@ -258,6 +263,14 @@ try {
     const met = await answerStart(page, "close", { act: tap });
     check(`the start met at /app (${met.met === "back" ? "Welcome back" : met.met === "welcome" ? "the first visit's Welcome"
       : "none"}), put away by a tap on its x`, Boolean(met.met) && met.done);
+    // Signed in as the flow is (see its header): anything else here is how it was run, not the app.
+    if (canSignIn()) {
+      const who = (await page.evaluate(() => (window.brickworksAccount || {}).state).catch(() => "")) || "unknown";
+      const how = who === "not_needed"
+        ? ": this deployment has no accounts, as serve.py has; run the flow behind tools/web/relay_server.mjs --static=build/web"
+        : "";
+      check(`the start is signed in as the checks' account (${who}${how})`, who === "signed_in");
+    }
     // 1. The phone layout.
     const row = await where("phone_parts", 300);
     if (!check("the phone layout is on: its row along the foot", Boolean(row))) {

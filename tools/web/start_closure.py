@@ -280,10 +280,16 @@ def outside(root: Path = ROOT) -> set[str]:
 # or PhoneShell, KeepByName, StudioStart, FirstWelcome, JointMarks and
 # SelectBy load before the Welcome; the rest here are its doors (Open a file,
 # the first build, a part in hand) and what the first screen or a worker asks
-# for at a rarer moment.
+# for at a rarer moment. A class the start makes as it builds the studio
+# (Main._build_ui) is here whatever it weighs: KeepAsk (7 KB, naming only the
+# first screen's) left out stopped rel-m500's preview at its start, the late
+# code not come; ClaudeConnector (with ConnectorGuide, 66 KB) is made there
+# for anyone whose assistant is shown, a plain /app that waits for no late
+# code (test_later holds every such make to this list, keepaskstart).
 START_LATER = (
     "PartsDock", "PhoneShell", "SimpleLayer", "HistoryTimeline", "StudioStart", "FirstWelcome", "FirstPart",
-    "KeepByName", "JointMarks", "SelectBy", "RadialRings", "OpenDialog", "HeldSteps", "Handles", "DoneNote",
+    "KeepByName", "KeepAsk", "ClaudeConnector", "JointMarks", "SelectBy", "RadialRings", "OpenDialog", "HeldSteps",
+    "Handles", "DoneNote",
     "FixOffer", "PinPlace", "ChallengeLine", "ChallengeRules", "MinifigData", "ExactCheck", "Booklet", "Linkage",
     "HingeAlign", "Tested", "BuildMode", "Measure", "ConnectTool", "Mirror", "Pattern", "Sections", "SectionsUi",
     "CommandPalette", "UpdateNotice", "Updates",
