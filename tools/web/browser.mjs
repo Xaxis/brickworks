@@ -217,6 +217,14 @@ async function asPerson(context, { driven, counted, quiet, engine, realCounter }
         }
       } catch { /* a page that keeps nothing */ }
     }
+    // Counted, as a check that asks to be (its beacons say check): headless
+    // Chromium is never counted otherwise, as a crawler hiding its name is
+    // not (web/counting.js headless, guestask).
+    if (person && count) {
+      try {
+        if (localStorage.getItem("brickworks.counting.check") === null) localStorage.setItem("brickworks.counting.check", "1");
+      } catch { /* a page that keeps nothing */ }
+    }
     if (asked) window.brickworksCheck = "quiet";
   }, [!driven, Boolean(counted), Boolean(quiet), engine === "webkit"]);
   // Overlook's visit counter (/ov/s.js) skips a driven browser but counts a
