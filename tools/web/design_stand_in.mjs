@@ -94,6 +94,10 @@ import { basesAsked, basesSaid } from "../../api/_bases.js";
 import { madeOf as madeSaid, mentionsIn } from "../../web/card.js";
 // Times put in order as the API puts them: as times, never as text.
 import { byTime, compareTimes } from "../../web/time-order.js";
+// A model's parts as the API counts them (api/models.js), for Sam's own.
+import { partsIn } from "../../api/models.js";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 
 // The site's origin; STAND_IN_ORIGIN=https://design.test for a flow whose
 // page needs a secure one (WebCodecs, which a kit's turn is recorded with:
@@ -2294,6 +2298,17 @@ function share(method, params, who, state = {}, body = undefined) {
   const id = params.get("id") || "";
   const mine = asked(params.get("mine"));
   if (mine && !who) return answer(401, { error: SIGN_IN });
+  // How much of each model you own (api/share.js ownedShares, web/owned.js):
+  // its refusal of bad ids as the API's, and Sam's collection, counted,
+  // owning no model's pieces here.
+  if (op === "owned") {
+    const ids = String(params.get("ids") || "").split(",").filter(Boolean);
+    if (!ids.length || ids.length > 60 || !ids.every((one) => /^[A-Za-z0-9]{10}$/.test(one))) {
+      return answer(400, { error: "ids is 1 to 60 models' links, ten letters and digits each, between commas" });
+    }
+    return who ? answer(200, { collection: true, counted: true, shares: {}, unknown: 0 })
+      : answer(401, { error: "Sign in to see how much of it you own." });
+  }
   // The village (api/_village.js): the home's row and the feed's moved-in
   // posts, and Find my house on its page.
   if (op === "village") return answer(200, villageSaid());
@@ -2803,6 +2818,46 @@ function oauth(method, params, body, who) {
   return answer(400, { error: "invalid_request", error_description: `unknown op ${op}` });
 }
 
+/// The models Sam's account keeps from the studio (api/models.js), newest
+/// first: two of this checkout's own, each its file as the account keeps
+/// it, its parts counted as the API counts them (partsIn). state.yours: the
+/// names to keep (none for [], an account that keeps none yet).
+const YOURS = [
+  { name: "Red kart", file: "kart.ldr", saved_at: "2026-12-18T09:30:00Z" },
+  { name: "Harbour boat", file: "boat.ldr", saved_at: "2026-12-17T16:05:00Z" },
+];
+let yoursRead = null;
+function yoursKept() {
+  yoursRead ||= YOURS.map((one) => {
+    // The file as it is, its first line not the name it is kept under ("0
+    // Boat" kept as Harbour boat), as a model saved unedited from another
+    // file keeps its bytes: the studio opens it under the account's name.
+    const raw = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../models", one.file));
+    return { ...one, raw, parts: partsIn(raw.toString("utf8")), sum: createHash("sha256").update(raw).digest("hex") };
+  });
+  return yoursRead;
+}
+
+/// /api/models: the list (no files), one model with its file (?name=), a
+/// save answered as kept at the next version, and a delete as gone.
+function accountModels(method, params, body, who, state) {
+  if (!who) return answer(401, { error: SIGN_IN });
+  const kept = yoursKept().filter((one) => !Array.isArray(state.yours) || state.yours.includes(one.name));
+  if (method === "GET" && params.has("name")) {
+    const one = kept.find((model) => model.name === params.get("name"));
+    return one ? answer(200, { name: one.name, version: 1, parts: one.parts, sum: one.sum,
+      model: gzipSync(one.raw).toString("base64") }) : answer(404, { error: `Your account has no model “${params.get("name")}”.` });
+  }
+  if (method === "GET") {
+    return answer(200, { models: kept.map((one) => ({ name: one.name, version: 1, parts: one.parts, bytes: one.raw.length,
+      sum: one.sum, saved_at: one.saved_at, base: 0 })), kept: { models: kept.length, bytes: kept.reduce((n, one) => n + one.raw.length, 0),
+      most_models: 500, most_bytes: 64 * 1024 * 1024 }, ended: [] });
+  }
+  if (method === "POST") return answer(200, { name: String(body?.name || ""), version: (Number(body?.base) || 0) + 1 });
+  if (method === "DELETE") return answer(200, { name: String(params.get("name") || ""), deleted: true });
+  return answer(405, { error: "GET, POST or DELETE" });
+}
+
 /// /api/account: where to sign in, and who is signed in.
 function account(method, params, body, who, state) {
   // The account deleted, with its address typed again.
@@ -2828,7 +2883,9 @@ function account(method, params, body, who, state) {
   // orangecheck offered to everyone, with Connect's box, as brickworks.diy
   // answers (api/_oc_config.js orangecheckOffer), so the sign-in dialog is
   // judged as people see it; native is the desktop app's alone.
-  const base = { enabled: true, url: DB, key: PUBLISHABLE, assistant: "own_key", parts_url: null,
+  // The parts where state.partsUrl says (a local export's own, for a flow
+  // that starts the studio on the stand-in: your_models_flow), else none.
+  const base = { enabled: true, url: DB, key: PUBLISHABLE, assistant: "own_key", parts_url: state.partsUrl || null,
     orangecheck: { ready: true, everyone: true, connect: true, native: null } };
   if (!who) return answer(200, { ...base, signed_in: false });
   // A new account (state.fresh) is asked until it answers.
@@ -2881,6 +2938,9 @@ function answered({ url, method = "GET", body, state = {} }) {
     // A Build together link's own page (invitepage): op=invite for the
     // stand-in's one live link, a link nobody made else.
     case "together": {
+      // The shows open now (api/together.js op=live): none here, as the API
+      // answers a handle with none.
+      if (params.get("op") === "live" && verb === "GET") return answer(200, { live: [] });
       if (params.get("op") !== "invite" || verb !== "POST") return answer(400, { error: "which op?" });
       return body?.s === INVITE_SECRET ? answer(200, INVITE) : answer(404, { error: "no such session" });
     }
@@ -2888,9 +2948,13 @@ function answered({ url, method = "GET", body, state = {} }) {
     case "oauth": return oauth(verb, params, body, who);
     // What you own (api/collection.js): the sets and loose parts.
     case "collection": return who ? answer(200, OWNED_SETS) : answer(401, { error: SIGN_IN });
+    case "models": return accountModels(verb, params, body, who, state);
     // The interest form (api/plans.js): its refusals in its words, and
     // anything it takes answered as kept, which nothing here keeps.
     case "plans": {
+      // The site notice (api/_console_switches.js noticeShown): state.notice,
+      // else none, as the API answers with none set.
+      if (params.get("op") === "notice" && verb === "GET") return answer(200, { notice: state.notice || null });
       if (params.get("op") === "beta") return beta(verb, body, who, state);
       if (params.get("op") === "beta_spots") return answer(200, { beta: "open", ...BETA_SPOTS });
       if (params.get("op") === "beta_join") {

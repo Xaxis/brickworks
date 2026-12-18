@@ -51,7 +51,11 @@
   api/_suggest.js). With no script it is a form that opens /search.
 
   The footer: the mark, a line of what Brickworks is and the theme, then
-  four columns of links (Product, Community, Help, Legal), then one line
+  five columns of links (Product, Tools, Community, Help, Legal; Tools,
+  the pages for a photo or a file in hand, since toolsB 2026-12-18: no
+  page but /compare and each other linked them, so a search engine knew
+  them by the sitemap alone, uxaudit15 #4; tools/web/site_check.mjs holds
+  every page of the sitemap linked from the home or its footer), then one line
   of notice (the owner, 2026-10-29: three paragraphs of small print were
   "a dumpster fire"): the LEGO Group's disclaimer and the other marks
   word for word, as the Fair Play policy asks on every page
@@ -148,6 +152,16 @@
 						<li><a href="/download">Desktop app</a></li>
 						<li><a href="/plans">Plans</a></li>
 						<li><a href="/changelog">Changelog</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-tools">Tools</p>
+					<ul aria-labelledby="foot-tools">
+						<li><a href="/mosaic-maker">Mosaic maker</a></li>
+						<li><a href="/3d-to-bricks">3D to bricks</a></li>
+						<li><a href="/instructions-maker">Instructions maker</a></li>
+						<li><a href="/parts-list">Parts list</a></li>
+						<li><a href="/open-io">Open a .io file</a></li>
 					</ul>
 				</div>
 				<div>

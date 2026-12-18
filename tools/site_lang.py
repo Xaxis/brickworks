@@ -935,7 +935,60 @@ def written() -> dict[Path, tuple[str, list[str], list[str]]]:
     return out
 
 
+# What a results page shows of a page (toolsB, 2026-12-18, uxaudit15 #5): a
+# title of about 60 characters and a description of about 155, the rest cut,
+# so a page's head says what it does, free and with no account, inside them.
+# Held in English and in each copy, on every page a search engine lists
+# (none marked noindex).
+MOST_TITLE = 60
+MOST_DESCRIPTION = 155
+# The pages whose head was longer than that in English or a copy on
+# 2026-12-18 (bench/results/toolsB-2026-12-18/FINDINGS.txt, each with its
+# lengths). Each is held once it fits in all four: the check then says to
+# take it out of here, so this only shrinks.
+LONG_HEADS = {
+    "beta.html", "builds.html", "challenge.html", "changelog.html", "compare.html", "counting.html",
+    "download.html", "faq.html", "gallery-lists.html", "gallery.html", "guidelines.html", "index.html",
+    "library.html", "linux.html", "minifigures.html", "open-io.html", "open-ldraw.html", "open-lxf.html",
+    "plans.html", "privacy.html", "share-model.html", "takedown.html", "terms.html",
+}
+
+
+def head_lengths(text: str) -> tuple[int, int] | None:
+    """A page's title and description in characters, as a results page counts them;
+    None for a page with no description or one no search engine lists."""
+    if re.search(r'<meta name="robots" content="[^"]*noindex', text):
+        return None
+    described = re.search(r'<meta name="description" content="([^"]*)"', text)
+    if not described:
+        return None
+    titled = re.search(r"<title>(.*?)</title>", text, re.S)
+    return len(html.unescape(titled.group(1)).strip()) if titled else 0, len(html.unescape(described.group(1)))
+
+
+def long_heads(texts: dict[Path, str]) -> dict[str, list[str]]:
+    """Each page of PAGES whose head, in English or a copy ([texts], else the
+    file), is longer than a results page shows: its file -> what is long."""
+    found: dict[str, list[str]] = {}
+    for name, where in PAGES.items():
+        for code in ("", *LANGUAGES):
+            path = WEB / name if not code else WEB / code / (f"{where}.html" if where else "index.html")
+            text = texts.get(path) or (path.read_text(encoding="utf-8") if path.exists() else "")
+            seen = head_lengths(text)
+            if seen is None:
+                continue
+            if seen[0] > MOST_TITLE:
+                found.setdefault(name, []).append(f"{code or 'en'} title {seen[0]}")
+            if seen[1] > MOST_DESCRIPTION:
+                found.setdefault(name, []).append(f"{code or 'en'} description {seen[1]}")
+    return found
+
+
 def main(argv: list[str]) -> int:
+    if "--long-heads" in argv:
+        for name, what in sorted(long_heads({}).items()):
+            print(f"{name}: {', '.join(what)}")
+        return 0
     asked = next((a.split("=", 1)[1] for a in argv if a.startswith("--missing=")), "")
     if asked:
         words = table(asked)
@@ -951,9 +1004,11 @@ def main(argv: list[str]) -> int:
     check = "--check" in argv
     problems = []
     wrote = 0
+    texts: dict[Path, str] = {}
     for path, (text, missing, broken) in written().items():
         rel = path.relative_to(ROOT)
         code = path.relative_to(WEB).parts[0]
+        texts[path] = text
         if missing:
             problems.append(f"{rel}: {len(missing)} without words in web/_lang/{code}.json, "
                             f"first {missing[0]!r} (tools/site_lang.py --missing={code})")
@@ -970,6 +1025,18 @@ def main(argv: list[str]) -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         wrote += 1
+    # A head longer than a results page shows (MOST_TITLE, MOST_DESCRIPTION),
+    # on a page not yet listed as long; and one listed that fits now.
+    long = long_heads(texts)
+    grown = sorted(set(long) - LONG_HEADS)
+    if grown:
+        problems.append(f"{grown[0]}'s head is longer than a results page shows ({', '.join(long[grown[0]])}; "
+                        f"{len(grown)} pages so): a title of at most {MOST_TITLE} characters and a description of "
+                        f"at most {MOST_DESCRIPTION}, saying what it does first (tools/site_lang.py --long-heads)")
+    held = sorted(LONG_HEADS - set(long))
+    if held:
+        problems.append(f"{held[0]}'s head fits a results page now in every language ({len(held)} such): "
+                        "take it out of LONG_HEADS, so it stays held")
     # A page the deploy serves in each language that a copy links as English's.
     english_only = unserved()
     if english_only:

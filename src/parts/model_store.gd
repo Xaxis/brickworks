@@ -3377,6 +3377,21 @@ func _opened_from(path: String, result: Dictionary, bytes: PackedByteArray, text
 	return int(result["placed"])
 
 
+## The model just opened from [param path], a saved model's file, called by
+## the name it is saved under, [param name], whatever its first line says:
+## an account's model is the file SAVE_DIR + name + ".ldr" (CloudModels), and
+## /profile's Your models opened "Harbour boat" as "Boat", its file's first
+## line, so a later Save wrote a copy beside it (toolsB, 2026-12-18). Its
+## tab, Save and the account then name it alike. [param placed] its parts.
+func named_as_saved(path: String, name: String, placed: int) -> void:
+	if name.is_empty() or title == name or _known_path != path:
+		return
+	title = name
+	_kept_name = name
+	binding.name = name
+	loaded.emit(title, placed)
+
+
 ## What the opens in this tab took off the baseplate, so each can be undone:
 ## {path, name, example}, a copy of the model as it stood, what it was
 ## called and whether it was an example, the newest last (Edit, Undo with nothing else to undo, and History). An open

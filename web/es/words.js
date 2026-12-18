@@ -1550,6 +1550,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "es": {
 "Open your version": "Abrir tu versión",
 "Open {days}.": "Abierto: {days}.",
 "Open {days}: start from the template in the studio.": "Abierta {days}: empieza desde la plantilla en el estudio.",
+"Open {name} in the studio": "Abrir {name} en el estudio",
 "Open {place}": "Abrir {place}",
 "Open-face helmet": "Casco abierto",
 "Opening in the desktop app…": "Abriendo en la app de escritorio…",

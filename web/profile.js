@@ -18,7 +18,7 @@ import { age, askAgeIfAsked, askToSignIn, call, signOut, signedIn } from "/accou
 import { bindWay, takeWay, wayFailed } from "/sign-in.js";
 import { followsSent, showFeedCount } from "/follow.js";
 import { ask, avatarHtml, awardsHtml, iconHtml, toast } from "/kit.js";
-import { GRID_SIZES, counted, langAt, minifigOf, number, say, setPhoto, sharpPhotos, told } from "/card.js";
+import { GRID_SIZES, appAt, counted, langAt, minifigOf, number, say, setPhoto, sharpPhotos, told } from "/card.js";
 import { openShare, sheetFor } from "/share-sheet.js";
 import { collectionView } from "/collection-view.js";
 // How much of each of their models the person looking owns (canbuild).
@@ -210,6 +210,49 @@ async function readShown() {
   // None for an account the site's owner took out of the gallery, or under
   // 13: the head is drawn from what you saved.
   shown = answer && answer.status === 200 ? answer.body : null;
+}
+
+// ---------------------------------------------------------------------------
+// Your models: what your account keeps from the studio (api/models.js GET:
+// each one's name, version, parts and when it was saved, newest first; for
+// an account that keeps none here, or the checks' shared one, {models: [],
+// off}). Read with your own sign-in and drawn here, so no page the CDN
+// keeps carries them (the answer is private, no-store).
+
+/// How many the row shows: the newest, as many as a laptop's two rows of
+/// the scroller hold (24 to a profile's page), the rest in the studio.
+const YOURS_SHOWN = 24;
+
+/// The studio on the model your account keeps as [name], as the studio
+/// opens a saved model by its file (Main._open, ?model=; CloudModels'
+/// file for a name is ModelStore.SAVE_DIR + name + ".ldr").
+const yoursAt = (name) => appAt(`model=${encodeURIComponent(`user://models/${name}.ldr`)}`);
+
+/// One model your account keeps, as a gallery card is drawn: its name, the
+/// link over the whole card, and its parts; its frame the build mark.
+function yoursCard(one) {
+  const name = String(one.name);
+  const card = make("article", "model");
+  card.dataset.yours = name;
+  const frame = make("div", "frame none");
+  frame.innerHTML = iconHtml("build");
+  const open = make("a", "open", make("b", "", name));
+  open.href = yoursAt(name);
+  open.querySelector("b").title = name;
+  open.setAttribute("aria-label", say("Open {name} in the studio", { name }));
+  const parts = Number(one.parts) > 0 ? make("span", "parts", counted(one.parts, "part")) : null;
+  card.append(frame, make("div", "words", open, make("span", "by", parts)));
+  return card;
+}
+
+/// The row, from what GET /api/models answered ([answer], or null): shown
+/// only with a model in it, never under 13.
+function drawYours(answer) {
+  const list = answer && answer.status === 200 && Array.isArray(answer.body?.models) ? answer.body.models : [];
+  const shown = young ? [] : list.filter((one) => one && typeof one.name === "string" && one.name).slice(0, YOURS_SHOWN);
+  $("yours-list").replaceChildren(...shown.map(yoursCard));
+  $("yours").hidden = !shown.length;
+  document.documentElement.dataset.yours = String(shown.length);
 }
 
 // ---------------------------------------------------------------------------
@@ -947,6 +990,7 @@ async function load({ ask = true } = {}) {
   $("signed-out").hidden = true;
   if ($("signed-in").hidden) $("loading").hidden = false;
   const ageNow = age().catch(() => null);
+  const yoursNow = call("/api/models").catch(() => null);
   const [answer] = await Promise.all([call("/api/people?op=me"), drawn()]);
   if (answer.status === 401) {
     signOut();
@@ -961,6 +1005,8 @@ async function load({ ask = true } = {}) {
   document.documentElement.dataset.young = young ? "yes" : "no";
   await readShown();
   draw();
+  // Drawn with the rest, so it never moves the page as it comes.
+  drawYours(await yoursNow);
   drawnTabs.clear();
   await choose(new URLSearchParams(location.search).get("tab") || "");
   $("loading").hidden = true;

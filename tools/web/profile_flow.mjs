@@ -429,6 +429,16 @@ async function local() {
       .map((li) => `${li.dataset.award}:${li.textContent.trim()}`));
     check(`your page ${width} ${theme}: ${mine.join(" · ") || "(none)"}, as /u/sam-builds shows everybody (${shownToAll.join(", ")})`,
       mine.length > 0 && mine.map((one) => one.split(":")[0]).join(",") === shownToAll.join(","));
+    // In your studio (toolsB): the account's own models, as GET /api/models
+    // lists them, each its parts and the studio's open of it; the press
+    // itself is tools/web/your_models_flow.mjs's, on a local export.
+    const kept = stand.apiAnswer({ url: new URL("/api/models", stand.ORIGIN), method: "GET", state: { signedIn: true } }).json.models;
+    const studio = await page.evaluate(() => ({ heading: document.querySelector("#yours:not([hidden]) h2")?.textContent.trim() || "",
+      cards: [...document.querySelectorAll("#yours-list .model")].map((card) => [card.querySelector("b")?.textContent.trim(),
+        card.querySelector(".parts")?.textContent.trim(), card.querySelector("a.open")?.getAttribute("href")]) }));
+    const wanted = kept.map((one) => [one.name, `${one.parts} parts`, `/app?model=${encodeURIComponent(`user://models/${one.name}.ldr`)}`]);
+    check(`your page ${width} ${theme}: "${studio.heading}" lists ${JSON.stringify(studio.cards)}`,
+      studio.heading === "In your studio" && JSON.stringify(studio.cards) === JSON.stringify(wanted));
     await shot(page, `yours_${width}_${theme}.png`, false);
     // Achievements: every track, where you are on it and the way to the next.
     await page.click('#tabs a[data-tab="achievements"]');

@@ -74,7 +74,7 @@
 	.edit-dialog .pins { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 </style>
-<script defer src="/es/words.js?v=0bf5f08428"></script>
+<script defer src="/es/words.js?v=67e6ae458d"></script>
 <script src="/follow.js" type="module"></script>
 </head>
 <body>
@@ -210,6 +210,24 @@
 					<div class="models scroller" id="pins" role="group" aria-labelledby="pinned-h"></div>
 				</section>
 			</div>
+
+			<!-- In your studio (toolsB, 2026-12-18, uxaudit15 #7: a member back
+			     on the site found their own models nowhere): what your account keeps
+			     from the studio (GET /api/models), newest first, each card its name
+			     and parts and the way into the studio on it, as the studio opens a
+			     saved model (/app?model=user://models/<name>.ldr, Main._open; on a
+			     browser that has not got it yet, once the account has brought it,
+			     Main._open_saved_coming). Not "Your models": under "1 model" and the
+			     tab "Models 1", those are what you put in the gallery, and this row
+			     is your own work, public or not. The account keeps no picture of
+			     one, so its frame wears the build mark. Drawn here from your own
+			     sign-in (private, no-store), never in the page the CDN keeps; signed
+			     out, or with none, it is not here. -->
+			<section class="profile yours" id="yours" aria-labelledby="yours-h" hidden>
+				<h2 id="yours-h">En tu estudio</h2>
+				<p class="lead">Guardados con tu cuenta desde el estudio, los más nuevos primero. Solo tú los ves.</p>
+				<div class="models scroller" id="yours-list" role="group" aria-labelledby="yours-h"></div>
+			</section>
 
 			<div class="profile work" id="work">
 				<nav class="tabs" id="tabs" aria-label="Tu perfil">
@@ -429,6 +447,16 @@
 						<li><a href="/es/download">Aplicación de escritorio</a></li>
 						<li><a href="/es/plans">Planes</a></li>
 						<li><a href="/es/changelog">Novedades</a></li>
+					</ul>
+				</div>
+				<div>
+					<p class="foot-h" id="foot-tools">Herramientas</p>
+					<ul aria-labelledby="foot-tools">
+						<li><a href="/es/mosaic-maker">Generador de mosaicos</a></li>
+						<li><a href="/es/3d-to-bricks">3D a ladrillos</a></li>
+						<li><a href="/es/instructions-maker">Crear instrucciones</a></li>
+						<li><a href="/es/parts-list">Lista de piezas</a></li>
+						<li><a href="/es/open-io">Abrir un archivo .io</a></li>
 					</ul>
 				</div>
 				<div>
