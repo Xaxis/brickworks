@@ -12011,18 +12011,31 @@ node tools/web/relay_server.mjs 14261 --static=build/web &
 node tools/web/returnvisit_flow.mjs --url=http://127.0.0.1:14261 --out=shots/returnvisit [--visits=5]
 ```
 
-It passes with "returnvisit_flow: all ok": at 1280 and at 390, each browser
-signed in by a session of its own ("this device is signed in as the builder":
-one session handed to both was spent by the first browser's renewals and the
-phone met a first visit, signed out), five reloads of the same browser each,
-the newest tile's first picture is the settled one (the tile cropped the
-moment `studio_start.pictured` counts it and 20 s later, mean channel
-difference under 6 of 255) and `studio_start.whole` counts it whole; no
-"Lambda capture ... was freed" in the console. On pre261 the first picture
-is the house with its walls and roof missing. Known red (returnvisit,
-12-18): one or two visits in five crop the tile's breathing bone, because
-Continue is built again at each CloudModels.looked and the newest tile's
-picture waits again.
+It passes with "returnvisit_flow: all ok": at 1280 and at 390 (`--sizes=390`
+runs one), each browser signed in by a session of its own ("this device is
+signed in as the builder": one session handed to both was spent by the first
+browser's renewals and the phone met a first visit, signed out), five reloads
+of the same browser each, the newest tile's first picture is the settled one
+(the tile cropped the moment `studio_start.newest.pictured` says that tile
+shows its picture in full, not any tile's `pictured`, and 20 s later, mean
+channel difference under 6 of 255, still that model's tile) and
+`studio_start.whole` counts it whole; each time Continue is built again
+meanwhile (`studio_start.built`, `builds`: why, ms, and how each tile got its
+picture: "kept", "at once", "waits"), the tile cropped then
+(rebuilt_SIZE_N.png) is the settled one too, never the breathing bone; after
+each visit the account's own rows (`GET /api/models`, rows_SIZE.log) are the
+models the flow kept, no more and no "My build"; no "Lambda capture ... was
+freed" in the console. app_SIZE.log has each browser's saves
+(brickworks:kept, brickworks:saved) and its title and tabs as they change.
+On pre261 the first picture is the house with its walls and roof missing.
+
+Continue built again (`StudioStart._fill_continue`, at each
+CloudModels.looked, two to four times a return visit) keeps each tile whose
+model is the same (`_shows`: its file, its picture's address, the file drawn
+and that file's MD5), picture and all, and says its name and facts again; a
+look that changed nothing moves no tile; a model new or changed makes its one
+tile, drawn once. Check: studio_start_probe (g), three looks that change
+nothing keep every tile ("kept" x4) and a file changed makes one tile again.
 
 An account with nothing saved anywhere opens on the example car; in a
 desktop's window Build your first model offers its steps over it

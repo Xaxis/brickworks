@@ -186,6 +186,11 @@ var _shapes_read: bool = false
 var _held: Dictionary = {}
 ## Parts the library could not get: a drawing waits for them no longer.
 var _not_coming: Dictionary = {}
+## Continue's buildings, for the browser checks: how many, and the last few
+## (why, when, ms after the screen was shown, and how each tile got its
+## picture: "kept" a tile whose model was there already, "at once", "waits").
+var _built: int = 0
+var _builds: Array = []
 var _held_timer: Timer
 ## The header's pieces, which a phone lays out in two rows (_lay).
 var _head: HBoxContainer
@@ -398,7 +403,7 @@ func open(saved: Array, bringing: bool = false) -> void:
 	move_to_front()
 	_bringing = bringing
 	_lay()
-	set_models(saved)
+	set_models(saved, "shown")
 	_ask_mine()
 	var now: int = Time.get_ticks_msec()
 	if (asked == "ok" or asked == "out") and now - _asked_ms < FRESH_MS:
@@ -574,12 +579,14 @@ func set_listed(listed: Array) -> void:
 			"bricks": int(parts) if parts is float or parts is int else 0,
 			"modified": int(Time.get_unix_time_from_datetime_string(str((one as Dictionary).get("saved_at", "")).left(19))),
 			"link": "", "coming": true})
-	_fill_continue()
+	_fill_continue("listed")
 
 
 ## Continue's models: [param saved] as ModelStore lists them, its first
 ## few, each with its link where it has one (its picture is its card's).
-func set_models(saved: Array) -> void:
+## [param why]: what asked, a look at the account by default (Main, on
+## CloudModels.looked, two to four times a return visit).
+func set_models(saved: Array, why: String = "looked") -> void:
 	if not saved.is_empty():
 		_bringing = false
 	models.clear()
@@ -590,7 +597,7 @@ func set_models(saved: Array) -> void:
 			var one: ModelStore.Entry = entry
 			models.append({"name": one.name, "path": one.path, "bricks": one.bricks, "modified": one.modified,
 				"link": link_of(one.path)})
-	_fill_continue()
+	_fill_continue(why)
 
 
 func close(how: String = "closed") -> void:
@@ -766,9 +773,46 @@ func _find(words: String) -> void:
 
 # -- what each part shows ----------------------------------------------------------
 
-func _fill_continue() -> void:
+## Continue built from [member models], [param why] (what asked). Each look at
+## the account builds it again (CloudModels.looked, two to four times a return
+## visit, 0.2 to 1 s apart), and each building made every tile new: a tile
+## shown whole went back to breathing while its picture came again, the
+## newest one most, behind whatever was being drawn (returnvisit, 12-18: 7 of
+## 10 visits). Now a tile whose model is the same, the same file drawn with the
+## same bytes ([method _shows]), is kept as it is, its picture and all, its
+## name and line of facts said again; a look that changed nothing changes
+## nothing; and only a model new here or changed makes a tile, drawn once.
+func _fill_continue(why: String = "") -> void:
+	_built += 1
+	var built: Dictionary = {"why": why, "ms": Time.get_ticks_msec() - shown_ms if shown_ms >= 0 else -1,
+		"tiles": []}
+	_builds.append(built)
+	if _builds.size() > 8:
+		_builds.pop_front()
+	var wanted: Array[String] = []
+	for one: Dictionary in models:
+		wanted.append(_shows(one))
+	var there: Dictionary = {}
+	for old: Node in _continue.get_children():
+		if old.has_meta(&"shows") and not old.is_queued_for_deletion():
+			there[str(old.get_meta(&"shows"))] = old
+	if not models.is_empty() and _continue.get_child_count() == wanted.size() \
+			and wanted.all(func(shows: String) -> bool: return there.has(shows)):
+		var at: int = 0
+		for shows: String in wanted:
+			_continue.move_child(there[shows] as Node, at)
+			at += 1
+		_said_again(built, {}, true)
+		_counted()
+		return
 	var from_skeleton: bool = BwSkeleton.waiting(_continue)
 	BwSkeleton.hold(_continue, from_skeleton and not models.is_empty())
+	# Those kept taken out before the rest go, and laid in their new places below.
+	var kept: Dictionary = {}
+	for shows: String in wanted:
+		if there.has(shows):
+			kept[shows] = there[shows]
+			_continue.remove_child(there[shows] as Node)
 	_clear(_continue)
 	_clear(_continue_none)
 	_continue_none.visible = models.is_empty() and not _bringing
@@ -788,28 +832,76 @@ func _fill_continue() -> void:
 	var n: int = 0
 	for one: Dictionary in models:
 		var path: String = str(one["path"])
-		var facts: String = "%s · %s" % [_parts_words(int(one["bricks"])), _ago_unix(int(one["modified"]))]
-		var picture: String = _picture_of(str(one["link"])) if not str(one["link"]).is_empty() else ""
-		var drawn: String = path
-		# Open with work its file has not got: as it was left, drawn from its
-		# autosave, never its link's picture of an older save.
-		var left: Dictionary = left_as[path] if left_as.get(path) is Dictionary else {}
-		if not left.is_empty():
-			facts = "%s · %s" % [_parts_words(int(left.get("bricks", 0))), tr("not saved")]
-			picture = ""
-			drawn = str(left.get("work", path))
-		var tile: Button = _tile(str(one["name"]), facts, picture, PICTURE, drawn)
-		tile.tooltip_text = "Open “%s”" % str(one["name"])
+		var shown: Array = _continue_shown(one)
+		var tile: Button = kept.get(wanted[n]) as Button
+		if tile != null:
+			_continue.add_child(tile)
+			n += 1
+			continue
+		tile = _tile(str(one["name"]), str(shown[0]), str(shown[1]), PICTURE, str(shown[2]))
+		tile.set_meta(&"shows", wanted[n])
 		tile.pressed.connect(func() -> void:
 			_chose({"what": "continue", "path": path})
 			if open_saved.is_valid():
 				open_saved.call(path))
 		_continue.add_child(tile)
-		_name("start_continue_%d" % n, tile)
 		if from_skeleton:
 			BwSkeleton.reveal(tile)
 		n += 1
+	_said_again(built, kept)
 	_counted()
+
+
+## What [param one] of Continue's models shows, [facts, picture, drawn]: its
+## parts and when it was saved, the gallery's picture where it has a link, and
+## the file drawn where it has none. Open with work its file has not got: as it
+## was left, drawn from its autosave, never its link's picture of an older save.
+func _continue_shown(one: Dictionary) -> Array:
+	var path: String = str(one["path"])
+	var left: Dictionary = left_as[path] if left_as.get(path) is Dictionary else {}
+	if not left.is_empty():
+		return ["%s · %s" % [_parts_words(int(left.get("bricks", 0))), tr("not saved")], "",
+			str(left.get("work", path))]
+	return ["%s · %s" % [_parts_words(int(one["bricks"])), _ago_unix(int(one["modified"]))],
+		_picture_of(str(one["link"])) if not str(one["link"]).is_empty() else "", path]
+
+
+## What a Continue tile of [param one] shows, as one string: the model's file,
+## its picture's address, and the file drawn with the sum of its bytes now
+## ("" while it is still on its way). Two tiles that say the same show the
+## same picture. Its name and facts are not in it: those are said again on a
+## tile kept ([method _said_again]), "just now" turning to "2 min ago".
+func _shows(one: Dictionary) -> String:
+	var shown: Array = _continue_shown(one)
+	var drawn: String = str(shown[2])
+	return "%s|%s|%s|%s" % [str(one["path"]), str(shown[1]), drawn,
+		FileAccess.get_md5(drawn) if FileAccess.file_exists(drawn) else ""]
+
+
+## Each Continue tile, in order, named for the checks and its words said
+## again (its name, its facts, its tooltip), and how it got its picture
+## written in [param built]: "kept" for a tile of [param kept], or every tile
+## where [param all_kept] (a building that changed nothing), else "at once" or
+## "waits" (a kept one still waiting for its picture: "kept, waits").
+func _said_again(built: Dictionary, kept: Dictionary = {}, all_kept: bool = false) -> void:
+	for key: String in _named.keys():
+		if key.begins_with("start_continue_"):
+			_named.erase(key)
+	var n: int = 0
+	for tile: Node in _continue.get_children():
+		if n >= models.size() or not tile is Button:
+			break
+		var one: Dictionary = models[n]
+		var shown: Array = _continue_shown(one)
+		(tile.find_child("NameLine", true, false) as Label).text = str(one["name"])
+		(tile.find_child("FactsLine", true, false) as Label).text = str(shown[0])
+		(tile as Button).tooltip_text = "Open “%s”" % str(one["name"])
+		_name("start_continue_%d" % n, tile as Control)
+		var rect: TextureRect = tile.find_child("Shown", true, false) as TextureRect
+		var pictured: bool = rect != null and rect.texture != null
+		(built["tiles"] as Array).append(("kept" if pictured else "kept, waits")
+			if all_kept or kept.values().has(tile) else "at once" if pictured else "waits")
+		n += 1
 
 
 func _fill_prompt() -> void:
@@ -1685,6 +1777,14 @@ func page_state() -> Dictionary:
 			.map(func(one: Dictionary) -> Dictionary: return {"name": str(one["name"]),
 				"bricks": int((left_as[str(one["path"])] as Dictionary).get("bricks", 0))}),
 		"pictured": _pictured(_continue), "whole": _pictured(_continue, true), "held": _held.size(),
+		# The newest tile's own picture, apart from the rest: a check waiting
+		# for it on "pictured" was let go by an older tile's (returnvisit).
+		"newest": {"pictured": _continue != null and _continue.get_child_count() > 0
+				and _tile_pictured(_continue.get_child(0)),
+			"whole": _continue != null and _continue.get_child_count() > 0
+				and _tile_pictured(_continue.get_child(0), true)},
+		# Continue's buildings (_fill_continue): how many, and the last few.
+		"built": _built, "builds": _builds.duplicate(true),
 		"faces": _faces(), "skeletons": get_tree().get_nodes_in_group(BwSkeleton.GROUP).filter(
 			func(bone: Node) -> bool: return is_ancestor_of(bone) and (bone as Control).is_visible_in_tree()).size()
 			if is_inside_tree() else 0}
@@ -1699,12 +1799,15 @@ func _pictured(grid: Container, whole: bool = false) -> int:
 	var n: int = 0
 	if grid != null:
 		for tile: Node in grid.get_children():
-			var shown: TextureRect = tile.find_child("Shown", true, false) as TextureRect
-			if shown != null and shown.texture != null and shown.modulate.a >= 1.0 \
-					and (tile as CanvasItem).modulate.a >= 1.0 \
-					and (not whole or bool(shown.get_meta("whole", false))):
-				n += 1
+			n += 1 if _tile_pictured(tile, whole) else 0
 	return n
+
+
+## Whether [param tile] shows its picture in full ([method _pictured]).
+static func _tile_pictured(tile: Node, whole: bool = false) -> bool:
+	var shown: TextureRect = tile.find_child("Shown", true, false) as TextureRect if tile != null else null
+	return shown != null and shown.texture != null and shown.modulate.a >= 1.0 \
+		and (tile as CanvasItem).modulate.a >= 1.0 and (not whole or bool(shown.get_meta("whole", false)))
 
 
 ## How many came-back rows show whoever it was.
