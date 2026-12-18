@@ -17016,7 +17016,9 @@ func _tell_bin_selection() -> void:
 		_bin.show_counts({}, {})
 
 
-## Open an LDraw model and place every part of it. Returns how many landed.
+## Open an LDraw model and place every part of it. Returns how many parts it
+## opened with: those down, and those on their way, as a restore counts them
+## (ModelStore._restored).
 ## Open a model through the store, the one way models open: stood on the
 ## ground, and parts not yet fetched put down as they arrive (_on_part_fetched).
 ## Its floor and the view on it are the caller's: the start lays them after
@@ -17032,7 +17034,14 @@ func _open(path: String) -> int:
 			ModelBar.unshown_words(_store)])
 	elif not ModelBar.unshown_words(_store).is_empty():
 		_bar.say("Opened %s%s" % [_store.title, ModelBar.unshown_words(_store)])
-	return placed
+	# Opened, the parts still coming are its parts too. On the web a saved
+	# model none of whose parts the build carries has none down yet: counted
+	# 0, the start took it for nothing opened, began a bare Untitled over it
+	# (_start_bare: its file and name forgotten, its parts still landing), and
+	# 12 s after the last landed KeepByName kept it as a new "My build" in
+	# the account (continuecopy, 12-18: a phone's first return, whose first
+	# visit was left before the account's look had opened anything).
+	return placed + _store.awaited.size() if _store.not_opened.is_empty() else placed
 
 
 ## The site's words for a link that leads nowhere (web/m.html's "There is no
