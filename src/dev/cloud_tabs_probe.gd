@@ -1263,7 +1263,10 @@ func _case_x12() -> void:
 	var folder: String = ModelVersions.folder("Old Looks First")
 	if DirAccess.dir_exists_absolute(folder):
 		for file: String in DirAccess.get_files_at(folder):
-			in_versions = in_versions or FileAccess.get_file_as_string(folder.path_join(file)) == s1
+			# Versions are kept gzipped (<when>-<parts>-<n>.ldr.gz).
+			var kept: PackedByteArray = FileAccess.get_file_as_bytes(folder.path_join(file))
+			in_versions = in_versions or kept.decompress_dynamic(1 << 26, FileAccess.COMPRESSION_GZIP) \
+				.get_string_from_utf8() == s1
 	var replaced: bool = _sum_of_row("Old Looks First") == s2.sha256_text()
 	_check("...(accepted) the revert %s, kept in Versions (%s)" % ["replaced" if replaced else "kept", in_versions],
 		(not replaced and _kept_anywhere(s1)) or in_versions)
