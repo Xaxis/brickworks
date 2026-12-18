@@ -565,8 +565,14 @@ def test_every_name_the_studio_tells_the_page_is_kept() -> None:
             "rail_right_inspector", "rail_right_unfold", "rail_left_parts", "rail_left_hidden_colours",
             "parts_hand_colour#", "parts_tile_#", "parts_tile_#b", "parts_tile_#bpr#", "parts_tile_u#",
             "parts_tile_#-#b", "start_found_#", "steps_slider", "library_tab_sets", "view_together",
-            "build_comments", "build_pin_#", "parts_csv", "collection_export_csv", "notice_act_feed"]
-    made_up = ["made_up_control", "parts_tile_hello", "rail_left_made_up", "doc_tab_x", "panel_tab_made_up"]
+            "build_comments", "build_pin_#", "parts_csv", "collection_export_csv", "notice_act_feed",
+            # The strip's notes in the bell, "strip:" + the node's name (main.gd
+            # _notes_to_bell): the full account's offer and the storage's
+            # download, and their second choices (bell_acts), the funnel's.
+            "notice_act_strip_full_offer", "notice_act_strip_storage_offer", "notice_act_strip_full_offer_#",
+            "notice_act_strip_storage_offer_#"]
+    made_up = ["made_up_control", "parts_tile_hello", "rail_left_made_up", "doc_tab_x", "panel_tab_made_up",
+               "notice_act_strip_made_up"]
     # The server's own test (api/_analytics.js nameKnown), families and all.
     script = ("const m = await import(process.argv[1] + '/api/_analytics.js'); const sets = await m.namesKnown();"
               "console.log(JSON.stringify(process.argv.slice(2).filter((n) => !m.nameKnown(sets, 'studio', 'press', n))))")

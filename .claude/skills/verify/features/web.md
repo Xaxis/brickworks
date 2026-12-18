@@ -5385,7 +5385,8 @@ plan with Claude as the client.
   code has are kept (`api/_insights_names.js`, made by
   `python3 tools/insights_names.py`; `--check` says when it is behind;
   a press's family is its prefix and the words it can take, a node's name
-  and a `%d`/`%s` format read too, the rails' tabs from Main, the parts'
+  and a `%d`/`%s` format read too, the rails' tabs and the bell's strip
+  notes (notice_act_strip_full_offer) from Main, the parts'
   tiles by a part id's shape: test_every_name_the_studio_tells_the_page_is_kept
   holds the studio frame's names and made-up ones dropped),
   each kind at its most a beacon; one address's bucket of 40 beacons and 60

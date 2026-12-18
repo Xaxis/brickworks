@@ -173,9 +173,22 @@ def rail_tabs() -> set[str]:
     return out
 
 
+def strip_notes() -> set[str]:
+    """The notes of the strip, told in the bell (main.gd _notes_to_bell):
+    each a notice "strip:" + its node's name, so its choice is the button
+    notice_act_strip:full_offer, a node's ":" a "_" (notice_act_strip_full_offer;
+    from its second, bell_acts', _2 on). Each name Main gives a note it puts
+    in the strip (_full_offer.name = "full_offer")."""
+    text = (ROOT / "src" / "main.gd").read_text(encoding="utf-8")
+    out: set[str] = set()
+    for held in re.findall(r"_notices\.get_child\(0\)\.add_child\((_[a-z][a-z0-9_]*)\)", text):
+        out.update(name_of(n) for n in re.findall(rf'^\s+{held}\.name = "([A-Za-z0-9_]+)"', text, re.M))
+    return out
+
+
 # A family whose words are given by another file than its own (its own rule):
-# the rails' tabs are Main's.
-HANDED = {"rail_": rail_tabs}
+# the rails' tabs are Main's, and so are the strip's notes in the bell.
+HANDED = {"rail_": rail_tabs, "notice_act_strip_": strip_notes}
 
 
 def controls() -> tuple[set[str], dict[str, set[str]], set[str]]:
