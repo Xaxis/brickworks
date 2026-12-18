@@ -513,11 +513,16 @@ that offers each system its own build. The cycle and its cadence are
   four short ones for the latest release in `web/releases.json` with their
   de/fr/es words (`tests/test_download_highlights.py`, polishC: without
   them 0.20.2's 70-word summary put the live page at 183 words). The
-  header's Menu and the footer call it "Desktop app". A copy installed
-  hears of a release only when it is GitHub's latest: where the release
-  offered has `"in_feed": false` (publish `--systems`), the note under the
-  buttons says to download over an earlier copy (`[data-fed="no"]`), else
-  that it keeps itself up to date (`[data-fed="yes"]`).
+  header's Menu and the footer call it "Desktop app". The note under the
+  buttons says an installed copy keeps itself up to date (Help › Check for
+  updates…, `[data-fed="yes"]`). Where the release offered has `"in_feed":
+  false` (publish `--systems`), the Linux view folds it instead under
+  `details#had` "Have the desktop app already?" (`[data-fed="no"]`): 0.20.0
+  and later keep themselves up to date, as they read their own system's
+  entry in the signed feed (`Updates.for_system`; the live latest.json's
+  `systems.linux` names the newest Linux release, its top stays 0.19.0),
+  and one from before 0.20.0 is downloaded over (reds18, 12-18: the fold
+  had said every earlier copy misses the release).
 - `desktop claims, one list`: every other page that speaks of the desktop
   app (the 404 tile, home, Plans, Compare, the FAQ, the docs, and each
   language's copy) keeps words for each state, `<span data-desktop="none">`
@@ -545,11 +550,13 @@ that offers each system its own build. The cycle and its cadence are
   with web/releases.json as committed. Offered, Linux has one primary
   button, Download for Linux, to the AppImage, Version 0.20.0, First launch
   and All files and checksums to open, the update note the list's
-  `in_feed` asks for (out of the feed, "download this one over it" only in
-  the fold `details#had` "Have the desktop app already?", never in a first
-  visit's text: uxaudit14 #8), the size line saying "every part is in it, so
-  it builds offline", the eyebrow "Linux now" (built from the same list;
-  as served too), and nothing past the edge opened at
+  `in_feed` asks for (out of the feed's top: "0.20.0 and later keep
+  themselves up to date" and "download this one over it" only in the fold
+  `details#had` "Have the desktop app already?", never in a first visit's
+  text: uxaudit14 #8), the size line
+  saying "every part is in it, so it builds offline", the eyebrow "Linux
+  now" (built from the same list; as served too), and nothing past the edge
+  opened at
   1280 or 390; a Mac and Windows one primary Open the studio to `/app`,
   "signed" said, Linux a click away; a phone the same. None offered, every
   one Open the studio and no file named. Anywhere: no macOS or Windows file
@@ -558,10 +565,14 @@ that offers each system its own build. The cycle and its cadence are
   its address); then every link answers (a GitHub file only on a
   deployment). Locally it serves each page with the site's policy and its
   inline scripts' hashes, as deploy.sh does, and answers the site's notice
-  (`?op=notice`). And the gallery (below).
+  (`?op=notice`). As served (`--url=`), what is offered is the deployment's
+  own /releases.json, which the page is held to (until reds18 it was
+  guessed from the page, and a Mac's view, Linux a click away, failed its
+  true eyebrow and links). And the gallery (below).
 
   ```sh
   node tools/web/download_check.mjs --shots=shots   # download-<system>-<width>.png
+  node tools/web/download_check.mjs --width=1440 --shots=shots   # a computer at 1440
   node tools/web/download_check.mjs --manifest=.claude/worktrees/desk-0.20.0/dist/0.20.0/releases.json
   VERCEL_BYPASS=$VERCEL_BYPASS node tools/web/download_check.mjs --url=<deployment>/download
   ```

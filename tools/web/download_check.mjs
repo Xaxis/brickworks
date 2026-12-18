@@ -6,6 +6,7 @@
 //   node tools/web/download_check.mjs --url=https://brickworks.diy/download
 //   VERCEL_BYPASS=… node tools/web/download_check.mjs --url=<a preview>/download
 //   --shots=DIR                                           each system's page at its width and at 390 px
+//   --width=N                                             a computer's width (default 1280)
 //   --port=N                                              serve web/ on N (default: any free)
 //
 // The owner, 2026-12-13: Linux now, macOS and Windows once they are signed
@@ -15,7 +16,8 @@
 // three Linux files, or --manifest's), and with web/releases.json as
 // committed ("as committed": it offered none until 0.20.0 was published, and
 // Linux since, the latest release's own lines under New in, a test's to keep:
-// tests/test_download_highlights.py). On a deployment, with what it serves.
+// tests/test_download_highlights.py). On a deployment, with what it serves:
+// its own /releases.json says what is offered, and the page is held to it.
 //
 // Where Linux is offered, Linux at 1280 px has one primary button, Download
 // for Linux, to the list's AppImage, with its version and size; the .deb and
@@ -93,12 +95,14 @@ const policyFor = (page) => {
 
 const CHROME = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0";
 const brands = [{ brand: "Chromium", version: "130" }, { brand: "Not?A_Brand", version: "99" }];
+// A computer's window (--width=1440 for a wider look); a phone is 390.
+const WIDE = Number(args.width) || 1280;
 const SYSTEMS = [
-  { label: "linux", width: 1280, ua: `Mozilla/5.0 (X11; Linux x86_64) ${CHROME} Safari/537.36`,
+  { label: "linux", width: WIDE, ua: `Mozilla/5.0 (X11; Linux x86_64) ${CHROME} Safari/537.36`,
     platform: "Linux x86_64", hints: { platform: "Linux", mobile: false }, want: "linux" },
-  { label: "macos", width: 1280, ua: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${CHROME} Safari/537.36`,
+  { label: "macos", width: WIDE, ua: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${CHROME} Safari/537.36`,
     platform: "MacIntel", hints: { platform: "macOS", mobile: false }, want: "macos" },
-  { label: "windows", width: 1280, ua: `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${CHROME} Safari/537.36`,
+  { label: "windows", width: WIDE, ua: `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${CHROME} Safari/537.36`,
     platform: "Win32", hints: { platform: "Windows", mobile: false }, want: "windows" },
   { label: "phone", width: 390, ua: `Mozilla/5.0 (Linux; Android 14; Pixel 8) ${CHROME} Mobile Safari/537.36`,
     platform: "Linux armv8l", hints: { platform: "Android", mobile: true }, want: "" },
@@ -287,19 +291,25 @@ const scenarios = args.url ? [["as served", null]]
 // A macOS or Windows file, by its name's end.
 const OTHERS = /\.(?:dmg|msi|exe|pkg)(?:$|[?#])|-(?:macos|windows)-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i;
 
-for (const [scenario, manifest] of scenarios) {
+for (const [scenario, given] of scenarios) {
+  // As served, the deployment's own /releases.json, read as its page reads
+  // it: the page is held to what that list offers. Guessed from the page
+  // (an AppImage linked, a Download for Linux pressed), a Mac's view, where
+  // Linux is a click away and its files are linked only in the fold, read as
+  // Linux not offered, and its true eyebrow and links failed (rel-m504).
+  const manifest = given || await fetch(new URL("/releases.json", target), { headers: bypass, cache: "no-cache" })
+    .then((answer) => (answer.ok ? answer.json() : null)).catch(() => null);
   const offered = new Set(manifest ? manifest.offered || [] : []);
   builtFor = stateOf(manifest);
   const latest = manifest && (manifest.releases || []).find((r) => r.version === manifest.latest);
   const appImage = latest && (latest.files || []).find((f) => f.os === "linux" && f.kind === "AppImage");
-  // As served, what the deployment offers is read off the page itself.
   for (const system of SYSTEMS) {
     if (scenario === "as committed" && !["linux", "macos"].includes(system.label)) continue;
     const context = await browser.newContext({ viewport: { width: system.width, height: 900 },
       extraHTTPHeaders: args.url ? bypass : {} });
-    if (manifest) {
+    if (given) {
       await context.route(/\/releases\.json(?:\?|$)/, (route) => route.fulfill({
-        status: 200, contentType: "application/json", body: JSON.stringify(manifest) }));
+        status: 200, contentType: "application/json", body: JSON.stringify(given) }));
     }
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
@@ -321,9 +331,7 @@ for (const [scenario, manifest] of scenarios) {
     }
     await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     const seen = await look(page);
-    // On a deployment: whether Linux is offered, from what the page draws.
-    const linuxOffered = manifest ? offered.has("linux") : /Download for Linux/.test(seen.buttons.join(" | "))
-      || /\bLinux\b/.test(seen.text) && /\.AppImage/.test(seen.every.map((e) => e.href).join(" "));
+    const linuxOffered = offered.has("linux");
     if (seen.heading !== "Brickworks for the desktop") fail(`the heading says "${seen.heading}"`);
     // The page's own words, built from the same list (tools/offered.py): as
     // served too, where the deployment's list and its pages must agree.
@@ -342,13 +350,18 @@ for (const [scenario, manifest] of scenarios) {
       for (const part of ["First launch", "All files and checksums"]) {
         if (!seen.text.includes(part)) fail(`no "${part}" to open`);
       }
-      // A release not in the update feed: an installed copy is not told of
-      // it, so the page says to download over it, never that it updates itself.
+      // An installed copy keeps itself up to date (src/net/updater.gd, Automatic
+      // by default). A release for some systems alone ("in_feed": false) is
+      // told only to copies of 0.20.0 and later, which read their own system's
+      // entry in the feed (Updates.for_system); one from before reads the
+      // feed's top, still 0.19.0, so the page says both, folded, and that one
+      // is downloaded over (the fold said every earlier copy missed it, reds18).
       const fed = !latest || latest.in_feed !== false;
       const overIt = seen.had.shown && seen.had.line === "Have the desktop app already?"
-        && /download this one over it/.test(seen.had.words);
+        && /0\.20\.0 and later keep themselves up to date/.test(seen.had.words)
+        && /from before 0\.20\.0 is not told of this one: download this one over it/.test(seen.had.words);
       if (fed !== /keeps itself up to date/.test(seen.text) || fed === overIt) {
-        fail(`says ${fed ? "nothing of" : "no"} ${fed ? "updating itself" : "downloading over an earlier copy"} `
+        fail(`says ${fed ? "nothing of" : "no"} ${fed ? "updating itself" : "updating from 0.20.0 on, and downloading over an earlier copy"} `
           + `for a release ${fed ? "in" : "out of"} the update feed`);
       }
       // ...but only to those who have a copy, folded under "Have the desktop app already?": a newcomer read "It is
