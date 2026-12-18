@@ -384,6 +384,45 @@ if (robots.status !== 200 || !/Disallow: \/admin/.test(robots.body) || !/Sitemap
 }
 if (!problems.some((p) => /sitemap|robots/.test(p))) ok(`sitemap.xml lists ${listed.length} pages, all 200; robots.txt keeps /admin out`);
 
+// Every page of the site's own (web/sitemap.xml, the file; the models',
+// sets' and people's pages are the gallery's to link) is linked from the
+// home, its header and footer included, in its own language: /de/<page>
+// from /de. The four search pages had no link but /compare's and each
+// other's, so a search engine knew them by the sitemap alone (uxaudit15 #4,
+// the footer's Tools since toolsB). A tab of the gallery, or a page that is
+// another's part, is linked from that page instead (PART_OF), and that page
+// from the home.
+const PART_OF = { "/builds": "/gallery", "/minifigures": "/gallery", "/linux": "/download", "/counting": "/privacy" };
+{
+  const own = [...readFileSync(new URL("../../web/sitemap.xml", import.meta.url), "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map((m) => m[1].replace(SITE, "") || "/");
+  const linksOf = (html) => new Set([...String(html || "").matchAll(/<a\b[^>]*\shref="([^"]+)"/g)]
+    .map((m) => m[1].replace(SITE, "").replace(base, "").replace(/[?#].*$/, "") || "/"));
+  const read = new Map();
+  const linksAt = async (path) => {
+    if (!read.has(path)) read.set(path, pageHtml[path] !== undefined ? pageHtml[path] : (await get(path)).body);
+    return linksOf(read.get(path));
+  };
+  let unlinked = 0;
+  for (const page of own) {
+    const lang = (page.match(/^\/(de|fr|es)(?=\/|$)/) || [])[1] || "";
+    const home = lang ? `/${lang}` : "/";
+    if (page === home) continue;
+    const bare = lang ? page.slice(lang.length + 1) || "/" : page;
+    const parent = PART_OF[bare];
+    const from = parent ? (lang ? `/${lang}${parent}` : parent) : home;
+    const links = await linksAt(from);
+    if (!links.has(page)) {
+      unlinked += 1;
+      fail(`${page} is in the sitemap but ${from} does not link it${parent ? "" : " (its body, header or footer)"}`);
+    } else if (parent && !(await linksAt(home)).has(from)) {
+      unlinked += 1;
+      fail(`${page} is linked from ${from}, which ${home} does not link`);
+    }
+  }
+  if (!unlinked) ok(`each of the sitemap's ${own.length} own pages is linked from its language's home or footer (or its page, PART_OF)`);
+}
+
 // -- links and pictures -----------------------------------------------------
 
 console.log("links and pictures");
