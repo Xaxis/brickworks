@@ -42,7 +42,8 @@ func _init(on_phone: bool = false, words_size: int = 0) -> void:
 	name = "KeepPill"
 	visible = false
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	add_theme_constant_override("separation", 4)
+	# The theme's row of buttons: its gap between the pill and Not now.
+	StudioLook.dress_header(self, &"ButtonRow")
 	pill = Button.new()
 	pill.name = "keep_ask"
 	StudioLook.dress_header(pill, &"AskPill")
@@ -125,7 +126,13 @@ func wide_at(at: int) -> float:
 	var font: Font = pill.get_theme_font("font")
 	var across: float = font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		pill.get_theme_font_size("font_size")).x + (face.get_minimum_size().x if face != null else 0.0)
-	return ceilf(across) + float(get_theme_constant("separation")) + not_now.get_combined_minimum_size().x
+	var gap: float = float(get_theme_constant("separation"))
+	# And whatever its host put beside them (a phone's gutter).
+	for child: Node in get_children():
+		var other := child as Control
+		if other != null and other != pill and other != not_now and other.visible:
+			across += other.get_combined_minimum_size().x + gap
+	return ceilf(across) + gap + not_now.get_combined_minimum_size().x
 
 
 ## The words the row counts it at ([member counted]): the gift alone, which

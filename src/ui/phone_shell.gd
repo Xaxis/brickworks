@@ -728,7 +728,8 @@ func _build() -> void:
 	_ask_bar = PanelContainer.new()
 	_ask_bar.name = "phone_ask_bar"
 	_ask_bar.mouse_filter = Control.MOUSE_FILTER_STOP
-	_ask_bar.add_theme_stylebox_override("panel", AppHeader.ground(p(1.0), AppHeader.GUTTER_NARROW))
+	# The theme's ground of the bars along the top, its line under it.
+	StudioLook.dress_header(_ask_bar, &"FrameBar")
 	_ask_bar.visible = false
 	_ask_pill = KeepPillScript.new(true, ceili(p(15)))
 	_ask_pill.visible = true
@@ -736,7 +737,12 @@ func _build() -> void:
 	for button: Button in [_ask_pill.pill, _ask_pill.not_now]:
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
-	_ask_pill.add_theme_constant_override("separation", ceili(p(4)))
+	# The pill at the top bar's gutter, under the bar's first control.
+	var gutter := Control.new()
+	gutter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gutter.custom_minimum_size.x = maxf(0.0, p(AppHeader.GUTTER_NARROW) - 10.0 - 8.0)
+	_ask_pill.add_child(gutter)
+	_ask_pill.move_child(gutter, 0)
 	_ask_pill.pill.name = "phone_keep_ask"
 	_ask_pill.not_now.name = "phone_keep_ask_not_now"
 	# Not now at the row's end, the pill at its start.

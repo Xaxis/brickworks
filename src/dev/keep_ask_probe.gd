@@ -362,9 +362,12 @@ func _pill_is(line: Control, phone: bool) -> void:
 	var fits: bool = true
 	for lang: String in ["en", "de", "fr", "es"]:
 		var said: String = KeepAskScript.GIFT if lang == "en" else str((books[lang] as Translation).get_message(KeepAskScript.GIFT))
+		var gap: float = float((host as Control).get_theme_constant("separation"))
 		var wide: float = maxf(font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-			+ face.get_minimum_size().x, pill.custom_minimum_size.x) \
-			+ float((host as Control).get_theme_constant("separation")) + no.get_combined_minimum_size().x
+			+ face.get_minimum_size().x, pill.custom_minimum_size.x) + gap + no.get_combined_minimum_size().x
+		for child: Node in (host as Control).get_children():
+			if child is Control and child != pill and child != no:
+				wide += (child as Control).get_combined_minimum_size().x + gap
 		widths.append("%s %d" % [lang, roundi(wide)])
 		fits = fits and wide <= inner
 	_check(fits, "...\"%s\" and Not now whole on the row in en/de/fr/es: %s of %d" % [gift, ", ".join(widths), roundi(inner)])
