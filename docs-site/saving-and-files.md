@@ -121,7 +121,7 @@ ui:missing and moved parts on open
 
 ### Rename or delete a model {#rename}
 
-**Rename or delete saved models…**, at the top of **File › Open…**, lists them all with **Rename…** and **Delete…**. **Rename…** asks the new name as Save does, another saved model's name said as you type it. A delete asks first, **Delete** in red, and the row it leaves has **Undo**.
+**Rename or delete saved models…**, at the top of **File › Open…**, lists them all with **Rename…** and **Delete…**. **Rename…** asks the new name as Save does, another saved model's name said as you type it. A name can have letters, numbers, spaces and - _ ' ’ & , ! ( ), so “Robin's tower” and “Bricks & more” are names. A model renamed while it is open in a tab, shown or not, takes the new name in that tab, and its next Save goes into the renamed model. A delete asks first, **Delete** in red, and the row it leaves has **Undo**. A model you delete while it is open keeps its tab, with the dot that says it is not saved: **Save** keeps it again.
 
 <!-- covers
 ui:rename or delete saved models

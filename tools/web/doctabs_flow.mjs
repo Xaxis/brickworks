@@ -36,6 +36,9 @@
 //   5. Each tab turned by the arrow keys a different amount, the page reloaded:
 //      the same tabs in the same order, the same one shown, and each tab's
 //      camera where it was when shown again.
+//   6. At a desk: A saved, another tab shown, A renamed "Robin's tower" in
+//      File › Open's Rename or delete: A's tab is called so, with no dot; A
+//      deleted there: its tab has the dot (uxaudit15 #8).
 //
 // A picture of each stage to --out (<size>_<nn>_<stage>.png). Exits 0 when
 // every check passed, 1 otherwise.
@@ -504,6 +507,59 @@ for (const size of SIZES) {
         Math.abs(Number(camera.yaw) - Number(was.yaw)) < 0.03 && Math.abs(Number(camera.distance) - Number(was.distance)) < 3);
     }
     await shot("back");
+    // 6. A saved model open in a tab not shown, renamed in File › Open's Rename
+    //    or delete from the tab shown: its tab is called by the new name, a name
+    //    with an apostrophe, and has no dot; deleted there, its tab has the dot
+    //    (uxaudit15 #8: "My build ●" stayed after "My build" was renamed and
+    //    deleted, and Rename refused "Robin's tower"). At a desk: a phone opens
+    //    Rename or delete from More.
+    if (!phone) {
+      const RENAMED = "Robin's tower";
+      await show("Tabs A");
+      await page.focus("canvas").catch(() => {});
+      await page.keyboard.press("Control+s");
+      const savedA = await until(tabs, (t) => Object.keys(t.files || {}).some((f) => /tabs a\.ldr$/i.test(f)), 60);
+      check(`A saved (${savedA ? Object.keys(savedA.files).join(", ") : "no file"})`, Boolean(savedA));
+      const other = ((await tabs()).titles || []).find((t) => t !== "Tabs A");
+      await show(other);
+      const openManage = async () => {
+        await page.focus("canvas").catch(() => {});
+        await page.keyboard.press("Control+o");
+        await framesDrawn(page, 6);
+        await clickStill(page, "open_manage", { seconds: 20 });
+        return until(state, (s) => s.saved_models && s.saved_models.open === true, 20);
+      };
+      const rowOf = async (name) => (((await state()).saved_models || {}).rows || []).indexOf(name) + 1;
+      check(`from ${other}: File › Open, Rename or delete…`, Boolean(await openManage()));
+      const row = await rowOf("Tabs A");
+      check(`...lists Tabs A (row ${row})`, row > 0);
+      await press(`saved_rename_${row}`);
+      const field = await where("saved_rename_name", 20);
+      if (field) {
+        await page.mouse.click(field.x, field.y);
+        await page.keyboard.press("Control+A");
+        await page.keyboard.type(RENAMED);
+        await page.keyboard.press("Enter");
+      }
+      const renamed = await until(state, (s) => ((s.saved_models || {}).rows || []).includes(RENAMED), 30);
+      await shot("renamed");
+      check(`...Rename takes “${RENAMED}”: ${renamed ? renamed.saved_models.rows.join(", ") : "refused"}`
+        + ` (${renamed ? "" : ((await state()).saved_models || {}).asking || ""})`, Boolean(renamed));
+      await press("saved_close");
+      const followed = await until(tabs, (t) => (t.titles || []).includes(RENAMED) && !(t.titles || []).includes("Tabs A"), 20);
+      const at = followed ? followed.titles.indexOf(RENAMED) : -1;
+      check(`...the tab not shown is called “${RENAMED}” now, with no dot: ${titlesOf(followed || await tabs())}`,
+        Boolean(followed) && followed.dirty[at] === false && followed.shown !== at);
+      check(`from ${other} again: Rename or delete…`, Boolean(await openManage()));
+      await press(`saved_delete_${await rowOf(RENAMED)}`);
+      await press("saved_delete_ok", 20);
+      await until(state, (s) => !(((s.saved_models || {}).rows || []).includes(RENAMED)), 20);
+      await press("saved_close");
+      const lost = await until(tabs, (t) => t.dirty && t.dirty[(t.titles || []).indexOf(RENAMED)] === true, 20);
+      await shot("deleted");
+      check(`...deleted there: its tab has the dot, saved nowhere now: ${titlesOf(lost || await tabs())}`
+        + ` (dirty ${JSON.stringify((lost || await tabs()).dirty)})`, Boolean(lost));
+    }
   } catch (e) {
     check(`the walk at ${size} ran to its end: ${String(e).split("\n")[0]}`, false);
     await shot("stopped");

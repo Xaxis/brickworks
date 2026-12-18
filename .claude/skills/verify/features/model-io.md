@@ -2660,6 +2660,21 @@ Whether what you built is still there tomorrow, and still means the same thing.
   first). Controls `saved_rename_N`, `saved_delete_N`, `saved_undo_N`,
   `saved_rename_name`, `saved_delete_ok`, `room_delete_old`;
   `brickworksState.saved_models` and `.room_offer`.
+  Names people give builds (keepA, uxaudit15 #8): `ModelStore._safe_name`
+  keeps `NAME_MARKS` (' ’ & , ! ( )) beside letters, numbers, spaces, - and _,
+  each one a file name holds on Windows, macOS and Linux and the account's
+  row takes (no "."); Rename refused "Robin's tower". A model saved by
+  rel-m503's rule ("Robin's tower" in `Robins tower.ldr`) keeps opening,
+  listing and saving there (`saved_path`'s fallback to `_safe_name_unmarked`
+  while its title says the name; `listed_file` for Rename and Delete). A
+  rename made from the tab shown is followed by every other tab bound to that
+  file (`Main._renamed_now`, `ModelStore.follow_rename`: title, binding, no
+  dot); a delete puts the dot on every tab bound to it
+  (`Main._deleted_now`, `ModelStore.lost_file`) and stops KeepByName keeping
+  it again. "Renamed “X” to “Y”". Checks: `name_marks_probe` (headless),
+  `tests/test_name_marks.py` (the marks against api/models.js, the table's
+  check and CloudModels.fits), doctabs_flow step 6 (a rename and a delete in
+  the browser, at a desk).
 
 - `cad task test` (`tools/bench/cadtask.py`, 2026-10-16; the write-up is
   `docs/CADTASK.md`): is building here as faithful and as fast as in Studio.

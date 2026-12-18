@@ -4272,6 +4272,12 @@ msgstr "„%s“ löschen, nach Rückfrage"
 msgid "Deleted “%s”"
 msgstr "„%s“ gelöscht"
 
+msgid "Renamed “%s” to “%s”"
+msgstr "„%s“ in „%s“ umbenannt"
+
+msgid "A name is letters, numbers, spaces and - _ ' & , ! ( ), at most 60."
+msgstr "Ein Name besteht aus Buchstaben, Ziffern, Leerzeichen und - _ ' & , ! ( ), höchstens 60."
+
 msgid "Put “%s” back"
 msgstr "„%s“ zurücklegen"
 

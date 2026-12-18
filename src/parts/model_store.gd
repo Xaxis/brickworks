@@ -1835,10 +1835,43 @@ static func free_name(base: String) -> String:
 
 static func saved_path(name: String) -> String:
 	var clean: String = _safe_name(name)
+	var unmarked: String = _safe_name_unmarked(name)
+	# Before restorefix3, which kept no marks either: its file by the rule of
+	# its day, against that day's rule.
 	var was: String = _safe_name_was(name)
-	if was != clean and not was.is_empty() and FileAccess.file_exists(SAVE_DIR + was + ".ldr"):
+	if was != unmarked and not was.is_empty() and FileAccess.file_exists(SAVE_DIR + was + ".ldr"):
 		return SAVE_DIR + was + ".ldr"
+	# A name with marks saved before they were kept (rel-m503 and before):
+	# "Robin's tower" in "Robins tower.ldr". That file while nothing has the
+	# name's own yet and its own title says the name: a model called "Robins
+	# tower" is another, and "Robin's tower" saved now gets a file of its own.
+	if unmarked != clean and not unmarked.is_empty() and not FileAccess.file_exists(SAVE_DIR + clean + ".ldr") \
+			and _titled(SAVE_DIR + unmarked + ".ldr", name):
+		return SAVE_DIR + unmarked + ".ldr"
 	return SAVE_DIR + clean + ".ldr"
+
+
+## Whether the model saved at [param path] says it is called [param name]
+## (its head alone read).
+static func _titled(path: String, name: String) -> bool:
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return false
+	var said: String = title_in(file.get_buffer(4096).get_string_from_utf8(), "")
+	return said.strip_edges() == name.strip_edges()
+
+
+## The saved model listed as [param name] (an Entry's: its file's name, or
+## the name its file says where that file is its own, [method _own_name]):
+## its file. A model saved before [constant NAME_MARKS] is listed as
+## "Robin's tower" from "Robins tower.ldr", and its Rename and Delete looked
+## for "Robin's tower.ldr", which is not there.
+static func listed_file(name: String) -> String:
+	var bare: String = SAVE_DIR + name + ".ldr"
+	if FileAccess.file_exists(bare):
+		return bare
+	var named: String = saved_path(name)
+	return named if FileAccess.file_exists(named) else bare
 
 
 ## This tab now takes [param path] to hold what is on disk, the model called
@@ -3150,9 +3183,11 @@ const DELETED := "deleted/"
 ## lists it): the copy kept for Undo ([method put_back]), or "" when
 ## nothing was deleted. Its versions stay (File, Versions…).
 func delete_saved(name: String) -> String:
-	var path: String = SAVE_DIR + name + ".ldr"
+	var path: String = listed_file(name)
 	if read_only or not FileAccess.file_exists(path) or not NewerBuild.may_write(path):
 		return ""
+	# Told by its file's own name (the account's row, a tab bound to it).
+	var stem: String = path.get_file().get_basename()
 	DirAccess.make_dir_recursive_absolute(TabSession.path(DELETED))
 	var kept: String = TabSession.path(DELETED + "%d-%s.ldr" % [
 		int(Time.get_unix_time_from_system() * 1000.0), name])
@@ -3172,7 +3207,7 @@ func delete_saved(name: String) -> String:
 	held.sort()
 	for n: int in maxi(held.size() - OPENS_KEPT, 0):
 		DirAccess.remove_absolute(TabSession.path(DELETED + held[n]))
-	removed_save.emit(name)
+	removed_save.emit(stem)
 	return kept
 
 
@@ -3195,18 +3230,32 @@ func put_back(kept: String) -> String:
 	return name
 
 
+## Why a name is refused as a saved model's ([method _safe_name]).
+const NAME_RULE := "A name is letters, numbers, spaces and - _ ' & , ! ( ), at most 60."
+## The last rename this store made: {"from", "to" (the files), "sha" (the
+## SHA-256 of the file as it was renamed)}, for another tab bound to that
+## file to follow it ([method follow_rename]).
+var last_rename: Dictionary = {}
+
+
 ## The saved model called [param from] called [param to] now, the name in
 ## its file and its versions (File, Versions…) going with it: "" when it is,
-## or why not, in words.
+## or why not, in words. [param from] is the name the list gives it
+## ([method listed_file]).
 func rename_saved(from: String, to: String) -> String:
 	var wanted: String = to.strip_edges()
-	var path: String = SAVE_DIR + from + ".ldr"
+	var path: String = listed_file(from)
 	if read_only or not FileAccess.file_exists(path):
 		return "“%s” is not saved here any more." % from
 	if wanted.is_empty() or wanted == UNTITLED or _safe_name(wanted) != wanted:
-		return "A name is letters, numbers, spaces, - and _, at most 60."
+		return NAME_RULE
+	# The file's own name from here on: what the versions' folder, the
+	# account's row and every tab bound to it know it by.
+	from = path.get_file().get_basename()
 	if wanted == from:
 		return ""
+	last_rename = {"from": path, "to": SAVE_DIR + wanted + ".ldr",
+		"sha": FileBinding.sha_of(FileAccess.get_file_as_bytes(path))}
 	var target: String = SAVE_DIR + wanted + ".ldr"
 	# By the folder's own list: a name that differs only in case is the
 	# same file on Windows and macOS, and another model on Linux.
@@ -3275,6 +3324,50 @@ func know_renamed(path: String, name: String) -> void:
 		binding = FileBinding.unread_at(path)
 	binding.name = name
 	_renamed = {}
+
+
+## Another tab's store renamed a saved model ([param moved], its [member
+## last_rename]; [param from] and [param to] the names, as the file's and the
+## new): this model, when that file is its own, goes on being it under the new
+## name as the tab that renamed it does ([method know_renamed]), known as
+## written where it knew the file as it was renamed, and its title follows
+## where it was the file's name. A tab of "My build" renamed "Robin's tower"
+## in File › Open in another tab said "My build ●" after (uxaudit15 #8), and
+## its next Save wrote "My build" back. Whether it was its own.
+func follow_rename(moved: Dictionary, from: String, to: String) -> bool:
+	var path: String = str(moved.get("from", ""))
+	var target: String = str(moved.get("to", ""))
+	if example or path.is_empty() or target.is_empty() or not is_own_file(path):
+		return false
+	var was: String = binding.known_sha
+	var held: bool = not binding.unread and not was.is_empty() and was == str(moved.get("sha", ""))
+	binding = FileBinding.read(target) if held \
+		else (FileBinding.unread_at(target) if binding.unread or was.is_empty() else FileBinding.of_sha(target, was))
+	binding.name = to
+	if names_file(title, from):
+		title = to
+	return true
+
+
+## Whether [param name] is the name the saved file [param stem] (its name
+## without .ldr) was saved under: the stem itself, or a name a rule of now or
+## before makes it ("Robin's tower" for "Robins tower", saved before
+## [constant NAME_MARKS]).
+static func names_file(name: String, stem: String) -> bool:
+	return not stem.is_empty() and (name == stem or _safe_name(name) == stem
+		or _safe_name_unmarked(name) == stem or _safe_name_was(name) == stem)
+
+
+## This model's own file was deleted by this window ([method delete_saved],
+## in any tab's File › Open): it is not saved anywhere now, so its tab says
+## so (the unsaved dot) and closing it asks, whatever was done to it since
+## it was opened. Its Save writes it again under its name. Whether it was its
+## own.
+func lost_file(path: String) -> bool:
+	if example or path.is_empty() or not is_own_file(path) or FileAccess.file_exists(path):
+		return false
+	named_unsaved = true
+	return true
 
 
 ## [param text] with its model called [param name]: the first line that
@@ -9156,11 +9249,39 @@ static func _bricks_in(section: String, refs: Dictionary, is_part: Dictionary,
 ## one, and none is left at either end after the cut to 60 either. One
 ## replace of two spaces left two of three ("A   B" was saved as "A  B"),
 ## and a cut at a space left one at the end; such a file's own name was not
-## its own, and every restore refused it (rfrev2 L1).
+## its own, and every restore refused it (rfrev2 L1). Letters of any script,
+## numbers, spaces, - and _, and the marks people name builds with
+## ([constant NAME_MARKS]).
 static func _safe_name(name: String) -> String:
+	return _name_with(name, NAME_MARKS)
+
+
+## The marks a model's name keeps besides letters, numbers, spaces, - and _
+## (keepA, uxaudit15 #8): "Robin's tower", "Dad’s house", "Bricks & more",
+## "Tower (big), v2!". Rename refused them all ("A name is letters, numbers,
+## spaces, - and _"), and a Save dropped them from the file's name. Each is
+## one a file's name holds on Windows, macOS and Linux and in a browser's
+## storage, as the account's row takes it (api/models.js NAME_BAD,
+## account_models_name), and goes in a link's query once encoded (its
+## callers' uri_encode). No "." (Windows takes "x." for "x", and a name
+## ending in one is no file there), nor : / \ * ? " < > |, which a system
+## refuses.
+const NAME_MARKS := "'’&,!()"
+
+
+## [method _safe_name] as it was to rel-m503, with none of [constant
+## NAME_MARKS]: "Robin's tower" saved then is the file "Robins tower.ldr",
+## which [method saved_path] goes on finding under its name.
+static func _safe_name_unmarked(name: String) -> String:
+	return _name_with(name, "")
+
+
+## [param name]'s letters, numbers, spaces, - and _, and those of [param
+## marks]: every run of spaces one, none at either end, at most 60.
+static func _name_with(name: String, marks: String) -> String:
 	var out: String = ""
 	for character: String in name.strip_edges():
-		if character.is_valid_identifier() or character in " -_":
+		if character.is_valid_identifier() or character in " -_" or (not marks.is_empty() and character in marks):
 			out += character
 		elif character.to_lower() != character.to_upper() or character.is_valid_int():
 			out += character

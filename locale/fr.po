@@ -4269,6 +4269,12 @@ msgstr "Supprimer…"
 msgid "Delete “%s”, asking first"
 msgstr "Supprimer « %s », après confirmation"
 
+msgid "Renamed “%s” to “%s”"
+msgstr "« %s » renommé « %s »"
+
+msgid "A name is letters, numbers, spaces and - _ ' & , ! ( ), at most 60."
+msgstr "Un nom est fait de lettres, de chiffres, d’espaces et de - _ ' & , ! ( ), 60 au plus."
+
 msgid "Deleted “%s”"
 msgstr "« %s » supprimé"
 

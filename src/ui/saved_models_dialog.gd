@@ -232,7 +232,7 @@ func _ask_rename(name: String) -> void:
 		var why: String = store.rename_saved(_asked, wanted)
 		if why.is_empty():
 			if wanted != _asked:
-				say.call("Renamed “%s” “%s”" % [_asked, wanted])
+				say.call("Renamed “%s” to “%s”" % [_asked, wanted])
 			break
 		_rename_said = why
 		typed = wanted

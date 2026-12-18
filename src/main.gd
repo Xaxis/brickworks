@@ -9109,7 +9109,7 @@ func _called_now(from: String, to: String) -> void:
 	# typed in the field since stays, a Save as still.
 	if _store.example or not _store.is_own_file(ModelStore.SAVE_DIR + from + ".ldr"):
 		return
-	var follows: bool = _store.title == from
+	var follows: bool = ModelStore.names_file(_store.title, from)
 	_store.know_renamed(ModelStore.SAVE_DIR + to + ".ldr", to)
 	if not follows:
 		return
@@ -9117,6 +9117,49 @@ func _called_now(from: String, to: String) -> void:
 	_store.touch()
 	_bar._name.text = to
 	_bar.model_named.emit(to)
+
+
+## A saved model renamed in this window (File › Open, Rename or delete…,
+## ModelStore.rename_saved, from the tab shown): the tab shown follows
+## ([method _called_now]), and so does every other tab bound to that file
+## (ModelStore.follow_rename): its title, and its next Save into the new file.
+## A tab brought back at the start and not read yet (DocView.pending) is
+## left as it is: its work is read when it is first shown. The other tab of
+## "My build" renamed
+## "Robin tower" said "My build ●" after (uxaudit15 #8, acct_05).
+func _renamed_now(from: String, to: String) -> void:
+	_called_now(from, to)
+	if _docs == null:
+		return
+	var moved: Dictionary = _store.last_rename
+	var followed: bool = false
+	for view: DocView in _docs.views:
+		if view == _docs.active() or not view.pending.is_empty():
+			continue
+		if view.doc.store != null and view.doc.store.follow_rename(moved, from, to):
+			followed = true
+	if followed:
+		_show_tabs()
+
+
+## A saved model deleted in this window (Rename or delete…, ModelStore
+## .delete_saved, by its file's name [param stem]): every tab bound to that
+## file says it is not saved (ModelStore.lost_file), the one shown and the
+## others; and the studio no longer keeps it again by its name at a pause
+## (KeepByName), which would have written the deleted model back unasked.
+func _deleted_now(stem: String) -> void:
+	if _docs == null:
+		return
+	var path: String = ModelStore.SAVE_DIR + stem + ".ldr"
+	for view: DocView in _docs.views:
+		if not view.pending.is_empty() or view.doc.store == null or not view.doc.store.lost_file(path):
+			continue
+		if _keep_by_name != null and str(_keep_by_name.get("kept_name")) == view.doc.store.title:
+			_keep_by_name.set("kept_model", -1)
+		if view != _docs.active():
+			view.dirty = true
+	_bar.show_unsaved()
+	_show_tabs()
 
 
 ## How many documents this window has made beside its first: what numbers each
@@ -11345,7 +11388,8 @@ func _build_ui() -> void:
 	# elsewhere: the model on the baseplate takes that name when it is that
 	# one.
 	_cloud.kept_as.connect(_called_now)
-	_store.renamed_save.connect(_called_now)
+	_store.renamed_save.connect(_renamed_now)
+	_store.removed_save.connect(_deleted_now)
 	_cloud.deleted_elsewhere.connect(func(name: String) -> void:
 		if _store.title == name and not _store.example:
 			_bar.say("“%s” was deleted elsewhere. Save keeps the one here." % name))
