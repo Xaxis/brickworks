@@ -56,7 +56,7 @@ sized its own titles, from 26 to 74 px. Now:
   for brickworks or something very subtle down there"), three bands: the
   mark and a line of what Brickworks is, beside five columns of links
   (Product, Tools, Community, Help, Legal, each named by a `.foot-h`, the mark's
-  word on their line; five across from 1100 px, three under that, a phone's
+  word on their line; five across from 1280 px, three under that, a phone's
   two; Tools, the pages for a photo or a file in hand, since toolsB
   2026-12-18), five to a column at most, each link 32 px tall
   under a mouse and a finger's 44 on a phone (at 1440 px it is 440 px
