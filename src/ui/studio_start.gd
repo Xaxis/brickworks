@@ -1692,12 +1692,17 @@ func page_state() -> Dictionary:
 
 ## How many of [param grid]'s tiles show a picture; with [param whole], a
 ## picture of the whole model (the gallery's, or its file drawn with every part).
+## Shown means drawn in full: a picture still fading in (BwSkeleton.reveal) is
+## not yet what a person sees, and a crop of one's first frame was an empty
+## frame (returnvisit, 12-18).
 func _pictured(grid: Container, whole: bool = false) -> int:
 	var n: int = 0
 	if grid != null:
 		for tile: Node in grid.get_children():
 			var shown: TextureRect = tile.find_child("Shown", true, false) as TextureRect
-			if shown != null and shown.texture != null and (not whole or bool(shown.get_meta("whole", false))):
+			if shown != null and shown.texture != null and shown.modulate.a >= 1.0 \
+					and (tile as CanvasItem).modulate.a >= 1.0 \
+					and (not whole or bool(shown.get_meta("whole", false))):
 				n += 1
 	return n
 
