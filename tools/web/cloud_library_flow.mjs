@@ -507,10 +507,10 @@ try {
   await press(c, "new");
   const beside = await until(async () => { const t = await tabsOf(); return (t.titles || []).length === 2 && t.shown === 1
     && (await state(c)).bricks === 0; }, 30);
-  const opened = await tabsOf();
-  check(`New opens a tab of its own, asking nothing: ${(opened.titles || []).join(", ")}`,
+  const tabsNow = await tabsOf();
+  check(`New opens a tab of its own, asking nothing: ${(tabsNow.titles || []).join(", ")}`,
     beside && !(await c.evaluate(() => (window.brickworksControls || {}).new_save)));
-  check("...the changed model kept in its tab, unsaved", opened.dirty?.[0] === true);
+  check("...the changed model kept in its tab, unsaved", tabsNow.dirty?.[0] === true);
   await c.screenshot({ path: `${out}/5_new_tab.png` }).catch(() => {});
   await press(c, "doc_tab_0");
   check(`...with its parts: ${partsC}`, await until(async () => (await tabsOf()).shown === 0 && (await state(c)).bricks === partsC, 30));
