@@ -119,7 +119,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   name, `free_name` on a clash; never one with somebody's credit), and the
   guided house in the file the guide's own Save wrote (pref `first_house`,
   `KeepByName.is_guide_file`), kept again at each pause from then on
-  (keepA, uxaudit15 #2 and #3). The ask is a filled pill beside the model's
+  (keepA, uxaudit15 #2 and #3). Written elsewhere than its file under a name
+  that is not its title line, a model's file says the name on a TITLE line, so
+  it opens again so called (`tools/probe.sh keep_reopen_probe`, headless: a
+  dropped corner_shop.ldr headed "0 Corner Shop", a tool's "fox" and a rename
+  to "Robin's tower" each reopened fresh and saved once: one file, one name). The ask is a filled pill beside the model's
   name (`src/ui/keep_pill.gd`, the theme's AskPill: the chosen chip's face at
   a button's height): after the tabs on the app bar at a desk
   (`ModelBar.show_ask`; "Only in this browser · Keep it on every device:

@@ -5836,9 +5836,13 @@ static func _meta_families(asked: Dictionary, here: MetaIndex, text: String) -> 
 		var title_now: String = asked["title"]
 		var said_now: bool = metas != null and metas.own(["TITLE"]).any(
 			func(line: MetaIndex.Line) -> bool: return line.said == title_now)
+		# The name the open made of the file's name is not the file's own once
+		# the model is written elsewhere: opened again from there it is called
+		# by its title line (_title_of), and a dropped corner_shop.ldr headed
+		# "0 Corner Shop", kept as "corner_shop", came back "Corner Shop"
+		# (keepA, the lead's note).
 		out.append(_family(metas, ["TITLE"], PackedStringArray([TITLE_META + title_now])
-			if not title_now.is_empty() and (said_now or not title_now in [
-				str(asked["own_title"]), str(asked.get("said_title", ""))])
+			if not title_now.is_empty() and (said_now or title_now != str(asked.get("said_title", "")))
 			else PackedStringArray(), MetaIndex.TITLE, _title_read))
 		# The steps a shared link carries (SharedPages) go: a save is no share.
 		# Its PAGE lines alone, each "PAGE {...}": a step's "PAGE NEW" or
