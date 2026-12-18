@@ -5383,7 +5383,12 @@ plan with Claude as the client.
   visits past 150,000 at a weight of 8, turned-away and sampled visits
   counted; supabase/analytics2.sql over analytics.sql). Only names the
   code has are kept (`api/_insights_names.js`, made by
-  `python3 tools/insights_names.py`; `--check` says when it is behind),
+  `python3 tools/insights_names.py`; `--check` says when it is behind;
+  a press's family is its prefix and the words it can take, a node's name
+  and a `%d`/`%s` format read too, the rails' tabs and the bell's strip
+  notes (notice_act_strip_full_offer) from Main, the parts'
+  tiles by a part id's shape: test_every_name_the_studio_tells_the_page_is_kept
+  holds the studio frame's names and made-up ones dropped),
   each kind at its most a beacon; one address's bucket of 40 beacons and 60
   new visits an hour. The account only from a bearer that verifies (the
   beacon's `bearer`, or its Authorization header), kept as
@@ -11618,7 +11623,10 @@ away).
   answered in the page, the code minted), the code typed in the same tab; then
   `brickworksState.cloud` `kept` naming the copy, the account's rows exactly
   the copy (and `count(*)` in a read-only transaction with `PG_MODULE`), GET
-  `/api/models` listing it, File › Open listing it; browser H, nothing stored,
+  `/api/models` listing it, File › Open listing it (the file, the row and the
+  cloud's names are the copy's saved name, ModelStore._safe_name's: "X, my
+  version" is the file "X my version"; File › Open shows the person's own);
+  browser H, nothing stored,
   signed in as the account, gets the copy and lists it in File › Open. The
   account deleted after (`--keep` keeps it). `results.json` and three pictures.
 - `unlisted links with no account` (`api/_unlisted.js`, `api/share.js`
@@ -12011,12 +12019,33 @@ node tools/web/relay_server.mjs 14261 --static=build/web &
 node tools/web/returnvisit_flow.mjs --url=http://127.0.0.1:14261 --out=shots/returnvisit [--visits=5]
 ```
 
-It passes with "returnvisit_flow: all ok": at 1280 and at 390, five reloads
+It passes with "returnvisit_flow: all ok": at 1280 and at 390 (`--sizes=390`
+runs one), each browser signed in by a session of its own ("this device is
+signed in as the builder": one session handed to both was spent by the first
+browser's renewals and the phone met a first visit, signed out), five reloads
 of the same browser each, the newest tile's first picture is the settled one
-(the tile cropped the moment it shows a picture and 20 s later, mean channel
-difference under 6 of 255) and `studio_start.whole` counts it whole; no
-"Lambda capture ... was freed" in the console. On pre261 the first picture
-is the house with its walls and roof missing.
+(the tile cropped once the page has drawn two frames since
+`studio_start.newest.pictured` said that tile shows its picture in full, not
+any tile's `pictured`: a crop at once, asked_SIZE_N.png, can be SwiftShader's
+frame from before; and 20 s later, mean
+channel difference under 6 of 255, still that model's tile) and
+`studio_start.whole` counts it whole; each time Continue is built again
+meanwhile (`studio_start.built`, `builds`: why, ms, and how each tile got its
+picture: "kept", "at once", "waits"), the tile cropped then
+(rebuilt_SIZE_N.png) is the settled one too, never the breathing bone; after
+each visit the account's own rows (`GET /api/models`, rows_SIZE.log) are the
+models the flow kept, no more and no "My build"; no "Lambda capture ... was
+freed" in the console. app_SIZE.log has each browser's saves
+(brickworks:kept, brickworks:saved) and its title and tabs as they change.
+On pre261 the first picture is the house with its walls and roof missing.
+
+Continue built again (`StudioStart._fill_continue`, at each
+CloudModels.looked, two to four times a return visit) keeps each tile whose
+model is the same (`_shows`: its file, its picture's address, the file drawn
+and that file's MD5), picture and all, and says its name and facts again; a
+look that changed nothing moves no tile; a model new or changed makes its one
+tile, drawn once. Check: studio_start_probe (g), three looks that change
+nothing keep every tile ("kept" x4) and a file changed makes one tile again.
 
 An account with nothing saved anywhere opens on the example car; in a
 desktop's window Build your first model offers its steps over it

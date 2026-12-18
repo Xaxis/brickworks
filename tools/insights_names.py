@@ -16,9 +16,12 @@ when the code that counts it names it:
   studio press   a control the studio names to the page (every
                  controls_by_name in src/, and the view cube's faces: each
                  word its body names, and its file's words where it keys
-                 by a variable); a name made from a prefix and a number or
-                 a word of its own file is a family: the prefix and each
-                 word it can take
+                 by a variable or a node's name, a format's %d as the #
+                 the page tells); a name made from a prefix and a number
+                 or a word is a family: the prefix and each word it can
+                 take (the words of each file that makes it, "%s" formats'
+                 too, and HANDED's where another file gives them: the
+                 rails' tabs are Main's), or a part's id
   studio command a command of the studio's palette (src/ui/shell.gd)
   studio run     Simulate, Render (by kind), a booklet, Together
   error          a script of the site's (web/*.js) or the studio's
@@ -150,13 +153,52 @@ def commands() -> set[str]:
     return {n for n in out if n and NAME.match(n)}
 
 
-def controls() -> tuple[set[str], dict[str, int], list[list[str]]]:
-    """The studio's named controls: exact names, families {prefix: its file's
-    words, by place}, and each file's words. A family also ends in a number
-    (#), a command or a tool."""
+def code_name(text: str) -> str:
+    """[name_of] of a string the code formats: "doc_tab_%d" is told as
+    doc_tab_3, which the page names doc_tab_#."""
+    return name_of(re.sub(r"%0?\d*d", "0", text))
+
+
+def rail_tabs() -> set[str]:
+    """The tabs Main hands the folded rails (src/ui/studio/fold_rail.gd
+    set_items, named "rail_<side>_<tab>"): each item's id in _show_rails
+    (["parts", "brick", tr("Parts")]) and _tool_items ([panel, "simulate",
+    "pulse", "Simulate mechanism"])."""
+    text = (ROOT / "src" / "main.gd").read_text(encoding="utf-8")
+    out: set[str] = set()
+    for body in bodies(text, "_show_rails"):
+        out.update(re.findall(r'\[\s*"([a-z_]+)",', body))
+    for body in bodies(text, "_tool_items"):
+        out.update(re.findall(r'\[[^\[\]",]+,\s*"([a-z_]+)",\s*"[a-z_]+",\s*"[A-Z]', body))
+    return out
+
+
+def strip_notes() -> set[str]:
+    """The notes of the strip, told in the bell (main.gd _notes_to_bell):
+    each a notice "strip:" + its node's name, so its choice is the button
+    notice_act_strip:full_offer, a node's ":" a "_" (notice_act_strip_full_offer;
+    from its second, bell_acts', _2 on). Each name Main gives a note it puts
+    in the strip (_full_offer.name = "full_offer")."""
+    text = (ROOT / "src" / "main.gd").read_text(encoding="utf-8")
+    out: set[str] = set()
+    for held in re.findall(r"_notices\.get_child\(0\)\.add_child\((_[a-z][a-z0-9_]*)\)", text):
+        out.update(name_of(n) for n in re.findall(rf'^\s+{held}\.name = "([A-Za-z0-9_]+)"', text, re.M))
+    return out
+
+
+# A family whose words are given by another file than its own (its own rule):
+# the rails' tabs are Main's, and so are the strip's notes in the bell.
+HANDED = {"rail_": rail_tabs, "notice_act_strip_": strip_notes}
+
+
+def controls() -> tuple[set[str], dict[str, set[str]], set[str]]:
+    """The studio's named controls: exact names, families {prefix: the words
+    it can take} (each file's that makes it, and HANDED's), and the families
+    that end in a part's id. A family also ends in a number (#), a command or
+    a tool."""
     exact: set[str] = set()
-    families: dict[str, int] = {}
-    files: list[list[str]] = []
+    families: dict[str, set[str]] = {}
+    parts: set[str] = set()
     for path in sorted((ROOT / "src").rglob("*.gd")):
         text = path.read_text(encoding="utf-8")
         # A notice's act in the bell's list, told as "notice_act_" and its id
@@ -164,6 +206,10 @@ def controls() -> tuple[set[str], dict[str, int], list[list[str]]]:
         # (firstshare: the first save's Share it, api/_loop.js).
         if path.parent.name != "dev":
             exact.update("notice_act_" + n for n in re.findall(r'Notices\.post\(\s*"([a-z0-9_]+)"', text))
+            # Or by its file's const (model_bar's FEED_NOTICE := "feed").
+            for const in re.findall(r"Notices\.post\(\s*([A-Z][A-Z0-9_]*)\s*,", text):
+                exact.update("notice_act_" + n for n in re.findall(
+                    rf'^const {const}(?:: String)? :?= "([a-z0-9_]+)"', text, re.M))
         # Main's _page_controls names some of its own, and a body that
         # merges a helper's names (named.merge(_palette_controls())) has
         # that helper's too.
@@ -171,17 +217,30 @@ def controls() -> tuple[set[str], dict[str, int], list[list[str]]]:
         for body in list(found):
             for helper in re.findall(r"\.merge\(\s*(_?[a-z][a-z0-9_]*)\(\)", body):
                 found += bodies(text, helper)
+            # Or a helper handed the dictionary to fill (share_view's
+            # _party_controls(named)).
+            for helper in re.findall(r"^\s*(_[a-z][a-z0-9_]*)\((?:named|out)\)\s*$", body, re.M):
+                found += bodies(text, helper)
         if not found:
             continue
+        # A body that hands over a dictionary of its file's (return _controls,
+        # _named.duplicate(): the steps bar's and the library's) has each key
+        # the file writes into it, wherever it does.
+        held = {m for body in found for m in re.findall(
+            r"(?:return|=|merge\()\s*(_[a-z][a-z0-9_]*)(?:\.duplicate\(\))?\s*\)?\s*$", body, re.M)}
+        held = {m for m in held if re.search(rf"^var {m}(?:: Dictionary| := \{{| = \{{)", text, re.M)}
+        if held:
+            found.append("".join(line + "\n" for line in text.splitlines()
+                                 if re.search(rf"\b(?:{'|'.join(held)})\[[^\]\n]+\]\s*=[^=]", line)))
         # The words a family in this file can end in: its own short words,
         # as a name. A file that makes its controls from the command registry
         # (Commands: the toolbar's tool_mode_move) has the registry's too.
         said = text
         if "Commands." in text:
             said += (ROOT / "src" / "core" / "commands.gd").read_text(encoding="utf-8")
-        words = sorted({w for w in (name_of(s) for s in strings(said)) if re.match(r"^[a-z0-9_#]{1,24}$", w)})
-        place = len(files)
-        used = False
+        # A word the code formats is told with its number: "Colour%d" is the
+        # swatch Colour15, which parts_hand_ + its name makes parts_hand_colour#.
+        words = {w for w in (code_name(s) for s in strings(said)) if re.match(r"^[a-z0-9_#]{1,24}$", w)}
         for body in found:
             # A key as the page is told it, words and all ("part search"),
             # which the page's nameOf makes part_search.
@@ -190,21 +249,36 @@ def controls() -> tuple[set[str], dict[str, int], list[list[str]]]:
             for key in re.findall(r'\[\s*"([A-Za-z0-9_ ]+)"\s*\]\s*=', body):
                 exact.add(name_of(key))
             # Any other word the body names (a key chosen from a list:
-            # name if name in ["new", "open", "save"] else "tool_" + name).
+            # name if name in ["new", "open", "save"] else "tool_" + name),
+            # and a key made with a number ("tile picture %d" % n).
             for word in strings(body):
-                if re.match(r"^[A-Za-z0-9_ ]{1,40}$", word):
-                    exact.add(name_of(word))
-            # A key held in a variable (out[name] = _arrows[name]) is one of
-            # its file's own words.
-            if re.search(r"\[\s*(?:str\()?[a-z_][a-z0-9_.]*\)?\s*\]\s*=", body):
+                if re.match(r"^(?:[A-Za-z0-9_ ]|%0?\d*d){1,40}$", word):
+                    exact.add(code_name(word))
+            # A key held in a variable (out[name] = _arrows[name]), or a
+            # node's own name (out[String(tab.name)] = tab: doc_tabs names
+            # its tabs "doc_tab" and "doc_tab_%d"), is one of its file's own
+            # words.
+            if re.search(r"\[\s*(?:str\(|String\()?[a-z_][a-z0-9_.]*\)?\s*\]\s*=", body):
                 exact.update(words)
             for line in body.splitlines():
-                # "prefix_" + word, "prefix %d" % n, and a key built in a variable first.
+                # "prefix_" + a part's id (parts_tile_3069b, told as
+                # parts_tile_#b): a family of its own, the id's shape its words.
+                # A part's: a cell's info.id or a part_id, not any id (a
+                # settings section's).
+                part_of = re.findall(r'"([a-z0-9_]*_)"\s*\+\s*[a-z_.]*(?:\binfo\.id|\bpart_id)\b(?!\s*\()', line)
+                parts.update(part_of)
+                # "prefix_" + word, "prefix %d" % n, "prefix_%s_%s" % [a, b], and a key built in a variable first.
                 for prefix in (re.findall(r'"([A-Za-z0-9_ ]*[_ ])"\s*\+', line)
                                + re.findall(r'"([A-Za-z0-9_ ]*[_ ])%d"\s*%', line)):
+                    if prefix in part_of:
+                        continue
                     # "tile picture " is told as tile_picture_#: its space a _.
-                    families.setdefault(name_of(prefix.replace(" ", "_")), place)
-                    used = True
+                    families.setdefault(name_of(prefix.replace(" ", "_")), set()).update(words)
+                for prefix, rest in re.findall(r'"([A-Za-z0-9_ ]*[_ ])%s((?:[^"\\]|\\.)*)"\s*%', line):
+                    # The words between and after ("rail_%s_unfold": unfold)
+                    # are the family's too.
+                    said_after = {code_name(w) for w in re.split(r"%s|_", rest) if w}
+                    families.setdefault(name_of(prefix.replace(" ", "_")), set()).update(words | said_after)
                 for prefix in re.findall(r'(?:prefix|key)\s*\+\s*"([a-z0-9_]+)"', line):
                     exact.add(name_of(prefix))
         # A prefix kept in a variable or a const: var prefix := "claude_"
@@ -212,13 +286,35 @@ def controls() -> tuple[set[str], dict[str, int], list[list[str]]]:
             for body in found:
                 for rest in re.findall(r'prefix\s*\+\s*"([a-z0-9_]+)"', body):
                     exact.add(name_of(prefix + rest))
-        if used:
-            files.append(words)
+    for prefix, handed in HANDED.items():
+        families.setdefault(prefix, set()).update(handed())
+    # A menu of shops' rows (src/ui/shop_menu.gd named, merged by the panel
+    # that made it): ShopMenu.made([shops], prefix[, row prefix]), each row
+    # its row prefix (the prefix and _) and the shop.
+    # And a part a file lends its controls' names a prefix by (step_comments'
+    # prefix + "_comments", set to "build" by build_mode): each such
+    # prefix with each key its own file adds to it.
+    for path in sorted((ROOT / "src").rglob("*.gd")):
+        if path.parent.name == "dev":
+            continue
+        text = path.read_text(encoding="utf-8")
+        for shops, prefix, row in re.findall(
+                r'ShopMenu\.made\(\s*\[([^\]]*)\],\s*"([a-z0-9_]+)"(?:,\s*"([a-z0-9_]*)")?', text):
+            exact.update(name_of((row or prefix + "_") + shop) for shop in re.findall(r'"([a-z0-9_]+)"', shops))
+        for owner, given in re.findall(r"\b([a-z_]+)\.prefix = \"([a-z0-9_]+)\"", text):
+            kind = re.search(rf"^var _?{owner}(?:: | := )([A-Z][A-Za-z0-9]*)", text, re.M)
+            lent = next((p for p in (ROOT / "src").rglob("*.gd") if kind and re.search(
+                rf"^class_name {kind.group(1)}\b", p.read_text(encoding="utf-8"), re.M)), None)
+            if lent is None:
+                continue
+            for body in bodies(lent.read_text(encoding="utf-8"), "controls_by_name"):
+                exact.update(code_name(given + rest)
+                             for rest in re.findall(r'\bprefix\s*\+\s*"([a-z0-9_]+(?:%d)?)"', body))
     # The bin's Techniques tiles, "technique " and each technique's name
     # (src/ai/techniques.gd).
     table = (ROOT / "src" / "ai" / "techniques.gd").read_text(encoding="utf-8")
     exact.update(name_of("technique " + n) for n in re.findall(r'"name":\s*"([^"]{1,48})"', table))
-    return {n for n in exact if NAME.match(n)}, {p: f for p, f in families.items() if p}, files
+    return {n for n in exact if NAME.match(n)}, {p: w for p, w in families.items() if p}, parts
 
 
 def errors() -> dict[str, list[str]]:
@@ -241,7 +337,12 @@ def mcp_tools() -> list[str]:
 def build() -> dict:
     tool_names = modes()
     command_names = commands()
-    press, families, files = controls()
+    press, families, parts = controls()
+    # Each family's words a list of "words", by its place: the families of
+    # one file take the same list.
+    lists: dict[tuple[str, ...], int] = {}
+    for prefix in sorted(families):
+        lists.setdefault(tuple(sorted(families[prefix])), len(lists))
     render_kinds = set()
     for path in (ROOT / "src").rglob("*.gd"):
         render_kinds.update(re.findall(r'_last = \{"kind": "([a-z]+)"', path.read_text(encoding="utf-8")))
@@ -280,9 +381,13 @@ def build() -> dict:
     return {
         "exact": exact,
         # A press of a family: its prefix, then a number (#), a command, a
-        # tool or a word of the file that makes it (by its place in "words").
-        "families": dict(sorted(families.items())),
-        "words": files,
+        # tool or a word it can take (by its list's place in "words": each
+        # word of the files that make it).
+        "families": {prefix: lists[tuple(sorted(families[prefix]))] for prefix in sorted(families)},
+        "words": [list(words) for words in lists],
+        # A press of a family that ends in a part's id (parts_tile_#b): its
+        # prefix, then an id's shape (api/_analytics.js PART_ID).
+        "parts": sorted(parts),
         "errors": errors(),
         "mcp": mcp_tools(),
     }
@@ -329,7 +434,7 @@ def main() -> int:
     OUT.write_text(text, encoding="utf-8")
     sizes = {k: len(v) for k, v in data["exact"]["studio"].items()} | {f"site_{k}": len(v) for k, v in data["exact"]["site"].items()}
     print(f"insights_names: wrote {OUT.relative_to(ROOT)} ({len(text)} bytes): {sizes}, "
-          f"{len(data['families'])} families from {len(data['words'])} files")
+          f"{len(data['families'])} families, {len(data['words'])} word lists, {len(data['parts'])} by part id")
     return 0
 
 

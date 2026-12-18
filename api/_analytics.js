@@ -98,6 +98,7 @@ export async function namesKnown() {
     // Longest prefix first: phone_row_ before phone_.
     families: Object.entries(NAMES.families).sort((a, b) => b[0].length - a[0].length),
     words: NAMES.words.map((list) => new Set(list)),
+    parts: NAMES.parts || [],
     common: new Set([...NAMES.exact.studio.command, ...NAMES.exact.studio.tool, "#"]),
     js: new Set(NAMES.errors.js),
     gd: new Set(NAMES.errors.gd),
@@ -131,8 +132,15 @@ export function nameKnown(sets, surface, kind, name) {
       if (word(rest.slice(0, at)) && word(rest.slice(at + 1))) return true;
     }
   }
-  return false;
+  // A family that ends in a part's id (the parts' tiles: parts_tile_3069b,
+  // told as parts_tile_#b): its prefix, then an id's shape.
+  return sets.parts.some((prefix) => name.startsWith(prefix) && PART_ID.test(name.slice(prefix.length)));
 }
+
+/// A part's id as the page names it (web/tally.js nameOf: each run of digits
+/// a #): 3001 #, 3069b #b, 973c01 #c#, u9145 u#, 3005-1b #-#b, 3626bpr0001
+/// #bpr#. Every id of the library's but two with no number (flowers, light).
+const PART_ID = /^[a-z]{0,2}#(?:[a-z]{1,4}#?|-[a-z]{0,2}#?){0,4}$/;
 
 // The most each kind may count in one beacon, summed over its names: a page
 // sends one every 15 s, so a person sees a few pages, presses a few dozen

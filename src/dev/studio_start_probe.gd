@@ -170,6 +170,7 @@ func _run() -> void:
 		return
 	await _the_list(start, signed_ms)
 	_the_faces(start, drawn_ms)
+	await _looked_again(start)
 	await _the_pin(start, fake)
 	await _a_new_pin(fake)
 	await _a_copy(start, fake)
@@ -297,6 +298,58 @@ func _the_list(start: Control, signed_ms: int) -> void:
 	_check(int(state["real"]) >= 3 and filled >= 0 and filled - signed_ms <= 1000,
 		"(a) %d real things, three of them within %d ms of the sign-in" % [state["real"], filled - signed_ms])
 	_check(bool(_main.get("_start_decided")), "(a) decided once a tab")
+
+
+## (g) Continue built again at each look at the account (Main, on
+## CloudModels.looked) keeps each tile whose model is the same, picture and
+## all: a look that changed nothing changes no tile, and a model whose file
+## changed makes one tile, the others kept where they are (returnvisit, 12-18:
+## the newest tile went back to breathing at each look, 7 of 10 visits).
+func _looked_again(start: Control) -> void:
+	var store: ModelStore = _main.get("_store")
+	var grid: Container = start.get("_continue")
+	var before: Array[Node] = grid.get_children()
+	var pictures: Array = before.map(func(tile: Node) -> Texture2D:
+		return (tile.find_child("Shown", true, false) as TextureRect).texture)
+	var built: int = int(start.call("page_state")["built"])
+	for _n: int in 3:
+		start.call("set_models", store.list_saved())
+	var state: Dictionary = start.call("page_state")
+	var same: bool = grid.get_children() == before and grid.get_children().map(func(tile: Node) -> Texture2D:
+		return (tile.find_child("Shown", true, false) as TextureRect).texture) == pictures
+	var last: Dictionary = (state["builds"] as Array).back()
+	_check(same and int(state["built"]) >= built + 3 and last["tiles"] == ["kept", "kept", "kept", "kept"]
+			and int(state["pictured"]) == 4 and bool((state["newest"] as Dictionary)["pictured"])
+			and (start.call("controls_by_name") as Dictionary).get("start_continue_0") == before[0],
+		"(g) three looks that changed nothing keep every tile and its picture (same: %s, built %d, last %s, %d pictured)"
+		% [same, int(state["built"]) - built, last["tiles"], state["pictured"]])
+	# Red Racer's file changed elsewhere (six parts, not seven): its tile alone
+	# is made again.
+	var racer: String = ModelStore.SAVE_DIR + "Red Racer.ldr"
+	var file: FileAccess = FileAccess.open(racer, FileAccess.WRITE)
+	file.store_string(_grid_text("Red Racer", 6, false))
+	file.close()
+	var at: int = -1
+	for n: int in before.size():
+		if (before[n].find_child("NameLine", true, false) as Label).text == "Red Racer":
+			at = n
+	start.call("set_models", store.list_saved())
+	state = start.call("page_state")
+	var now: Array[Node] = grid.get_children()
+	var others: bool = at >= 0 and now.size() == before.size()
+	for n: int in now.size():
+		if n != at and others:
+			others = now.has(before[n]) and not before[n].is_queued_for_deletion()
+	last = (state["builds"] as Array).back()
+	var made: int = (last["tiles"] as Array).filter(func(how: String) -> bool: return not how.begins_with("kept")).size()
+	_check(others and at >= 0 and not now.has(before[at]) and made == 1,
+		"(g) a model whose file changed makes its one tile again, the other three kept (%s)" % [last["tiles"]])
+	for _n: int in 600:
+		if int(start.call("page_state")["pictured"]) >= 4:
+			break
+		await process_frame
+	_check(int(start.call("page_state")["pictured"]) == 4, "(g) and its picture drawn again (%d of 4)"
+		% int(start.call("page_state")["pictured"]))
 
 
 ## (e) Every Continue tile shows its model, every row whoever it was, and
