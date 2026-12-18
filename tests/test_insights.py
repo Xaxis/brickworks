@@ -554,14 +554,32 @@ def test_every_name_the_studio_tells_the_page_is_kept() -> None:
             "tile_picture_#", "motion_pick_#",  # the page sends a number as #
             # A first visit's Welcome: which door it took (funnel, 12-10: named
             # only where they were made, all three were dropped).
-            "welcome_guide", "welcome_blank", "welcome_open", "welcome_close"]
+            "welcome_guide", "welcome_blank", "welcome_open", "welcome_close",
+            # The studio's frame (stalenames, 12-18: none kept for 120 releases):
+            # controls named by their node's name (doc_tabs), a family made in
+            # two files (panel_tab_), a "%s" format with the rails' tabs Main
+            # hands them, a swatch's "Colour%d" name, a part's id, a number a
+            # helper keys by, a dictionary filled outside the body, a helper
+            # handed it, a prefix another file lends, a shops menu's rows.
+            "doc_close", "doc_tab", "doc_tab_#", "doc_close_#", "panel_tab_steps", "panel_tab_inspector",
+            "rail_right_inspector", "rail_right_unfold", "rail_left_parts", "rail_left_hidden_colours",
+            "parts_hand_colour#", "parts_tile_#", "parts_tile_#b", "parts_tile_#bpr#", "parts_tile_u#",
+            "parts_tile_#-#b", "start_found_#", "steps_slider", "library_tab_sets", "view_together",
+            "build_comments", "build_pin_#", "parts_csv", "collection_export_csv", "notice_act_feed",
+            # The strip's notes in the bell, "strip:" + the node's name (main.gd
+            # _notes_to_bell): the full account's offer and the storage's
+            # download, and their second choices (bell_acts), the funnel's.
+            "notice_act_strip_full_offer", "notice_act_strip_storage_offer", "notice_act_strip_full_offer_#",
+            "notice_act_strip_storage_offer_#"]
+    made_up = ["made_up_control", "parts_tile_hello", "rail_left_made_up", "doc_tab_x", "panel_tab_made_up",
+               "notice_act_strip_made_up"]
     # The server's own test (api/_analytics.js nameKnown), families and all.
     script = ("const m = await import(process.argv[1] + '/api/_analytics.js'); const sets = await m.namesKnown();"
               "console.log(JSON.stringify(process.argv.slice(2).filter((n) => !m.nameKnown(sets, 'studio', 'press', n))))")
-    done = subprocess.run(["node", "--input-type=module", "-e", script, str(ROOT), *told, "made_up_control"],
+    done = subprocess.run(["node", "--input-type=module", "-e", script, str(ROOT), *told, *made_up],
                           capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
     assert done.returncode == 0, done.stderr
-    assert json.loads(done.stdout) == ["made_up_control"]
+    assert json.loads(done.stdout) == made_up
 
 
 def test_a_sign_in_and_a_sign_up_in_the_studio_are_counted_and_kept() -> None:

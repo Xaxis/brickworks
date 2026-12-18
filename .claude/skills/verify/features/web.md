@@ -5383,7 +5383,12 @@ plan with Claude as the client.
   visits past 150,000 at a weight of 8, turned-away and sampled visits
   counted; supabase/analytics2.sql over analytics.sql). Only names the
   code has are kept (`api/_insights_names.js`, made by
-  `python3 tools/insights_names.py`; `--check` says when it is behind),
+  `python3 tools/insights_names.py`; `--check` says when it is behind;
+  a press's family is its prefix and the words it can take, a node's name
+  and a `%d`/`%s` format read too, the rails' tabs and the bell's strip
+  notes (notice_act_strip_full_offer) from Main, the parts'
+  tiles by a part id's shape: test_every_name_the_studio_tells_the_page_is_kept
+  holds the studio frame's names and made-up ones dropped),
   each kind at its most a beacon; one address's bucket of 40 beacons and 60
   new visits an hour. The account only from a bearer that verifies (the
   beacon's `bearer`, or its Authorization header), kept as
@@ -11618,7 +11623,10 @@ away).
   answered in the page, the code minted), the code typed in the same tab; then
   `brickworksState.cloud` `kept` naming the copy, the account's rows exactly
   the copy (and `count(*)` in a read-only transaction with `PG_MODULE`), GET
-  `/api/models` listing it, File › Open listing it; browser H, nothing stored,
+  `/api/models` listing it, File › Open listing it (the file, the row and the
+  cloud's names are the copy's saved name, ModelStore._safe_name's: "X, my
+  version" is the file "X my version"; File › Open shows the person's own);
+  browser H, nothing stored,
   signed in as the account, gets the copy and lists it in File › Open. The
   account deleted after (`--keep` keeps it). `results.json` and three pictures.
 - `unlisted links with no account` (`api/_unlisted.js`, `api/share.js`

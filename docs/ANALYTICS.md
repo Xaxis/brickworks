@@ -114,7 +114,13 @@ palette commands, runs and named controls, a script of the site's or the
 studio's for an error, and the connector's tools for a call.
 `tools/insights_names.py` reads them from the code into
 `api/_insights_names.js` (`--check` says when it is behind; a test runs
-it). A name made up is dropped before it reaches the database, so it is
+it). A control is named to the page by a key in its panel's
+`controls_by_name`, by its node's name, by a format (`"doc_tab_%d"`, a
+number told as `#`; `"rail_%s_%s"`), or by a prefix and a word: a family,
+kept as its prefix and the words it can take (each file's that makes it, or
+where another gives them, as Main gives the rails' tabs and names the
+strip's notes in the bell), or a part's id
+(`parts_tile_#b`). A name made up is dropped before it reaches the database, so it is
 never a row, a line in the console, or a share of the day's cap. Each kind
 has its most a beacon (20 views, 200 presses, 60 commands…): one beacon
 cannot make a press a million.
