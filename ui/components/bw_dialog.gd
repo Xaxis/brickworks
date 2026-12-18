@@ -208,7 +208,12 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 	# Under a finger (a sheet, or the touch layout) as before: there a panel's
 	# own lists scroll by a drag (TouchSizing), and a scroll of the body's own
 	# took the drag nowhere, Settings' rows out of reach at 390 and 844 x 390.
-	if made is BwSheet or BwTheme.touch or BwTheme.surface_touch:
+	# A panel that is one form with no list of its own (Brickify's choices,
+	# scrolls_whole) scrolls in the body's under a finger too, its foot
+	# pinned under it: held in a sheet as it was, it stood taller than a
+	# phone, its title above the screen and Brickify below it (searchpages).
+	var whole: bool = content.has_method(&"scrolls_whole") and bool(content.call(&"scrolls_whole"))
+	if (made is BwSheet or BwTheme.touch or BwTheme.surface_touch) and not whole:
 		made.body().add_child(content)
 		host.get_viewport().add_child(made)
 		return made

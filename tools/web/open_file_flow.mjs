@@ -19,7 +19,7 @@
 // and the page stays. Pictures of each page and each studio in DIR; with
 // --pictures the 1440 studio of each is written as the page's own picture,
 // web/img/open-<page>-{1200,640}.webp, cut to 16:10.
-import { caughtUpPicture, clickStill, launch } from "./browser.mjs";
+import { askApp, caughtUpPicture, clickStill, launch } from "./browser.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -35,7 +35,9 @@ if (!args.url) {
 const site = String(args.url).replace(/\/+$/, "");
 const out = path.resolve(String(args.out || "shots/open_file"));
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
-const sizes = String(args.sizes || "1440,390").split(",").map(Number);
+// --sizes=1440,390,360x640: a width (a phone's 844 tall, a desk's 900), or
+// width x height.
+const sizes = String(args.sizes || "1440,390").split(",").map((size) => size.split("x").map(Number));
 mkdirSync(out, { recursive: true });
 
 /// Each page, the real file dropped on it, and the tab it opens in; for a
@@ -111,9 +113,9 @@ const fail = (what) => { failures += 1; console.log(`  FAIL  ${what}`); };
 
 const browser = await launch({ signedOut: true });
 try {
-  for (const width of sizes) {
+  for (const [width, tall] of sizes) {
     const phone = width < 600;
-    const view = phone ? { width, height: 844 } : { width, height: 900 };
+    const view = { width, height: tall || (phone ? 844 : 900) };
     for (const one of CASES.filter((c) => !args.pages || String(args.pages).split(",").includes(c.page))) {
       console.log(`${one.page} at ${width}: ${path.basename(one.file)}`);
       // The site's and the studio's light theme (System, on a light computer).
@@ -218,6 +220,7 @@ try {
         }
         // Its result, for the page's picture: the tool's own button pressed,
         // as a person would, and the studio waited on until it is laid.
+        if (one.tool === "brickify" && state?.s && shown(state.s)) await reachable(page, view, ["brickify_studs", "brickify_go"]);
         const panelShot = path.join(out, `${one.page}-${width}-panel.png`);
         if (args.result && one.go && state?.s && shown(state.s)) {
           const before = state.s.bricks;
@@ -349,8 +352,95 @@ try {
 
   // A file that is no model, dropped: refused in words, the page kept.
   if (!args.quick) await refusal();
+  // --menu: Brickify opened the studio's own way on a phone, Menu, its
+  // feature's tile, Brickify a 3D model…, the chooser, at each phone size.
+  if (args.menu) for (const [width, tall] of sizes.filter(([w]) => w < 600)) await menuBrickify(width, tall || 844);
 } finally {
   await browser.close();
+}
+
+/// Each of the app's controls [names] where a finger reaches it: its middle
+/// inside the screen and not cut off by the list it is in
+/// (window.brickworksControls). Brickify's sheet on a 390 phone stood past both
+/// ends of the screen, Brickify at y 890 of 844 (searchpages).
+async function reachable(page, view, names) {
+  let at = {};
+  for (let n = 0; n < 20; n++) {
+    at = await page.evaluate(() => window.brickworksControls || {}).catch(() => ({}));
+    if (names.every((name) => at[name])) break;
+    await page.waitForTimeout(500);
+  }
+  for (const name of names) {
+    const box = at[name];
+    const inside = box && box.y - box.h / 2 >= 0 && box.y + box.h / 2 <= view.height && box.x >= 0
+      && box.x <= view.width && !box.clipped;
+    if (inside) pass(`${name} within reach at ${view.width} x ${view.height}: ${box.w} x ${box.h} at ${box.x}, ${box.y}`);
+    else fail(`${name} out of reach at ${view.width} x ${view.height}: ${JSON.stringify(box || null)}`);
+  }
+}
+
+/// Brickify from the studio's own Menu on a phone, as a finger opens it: Menu,
+/// the tile its row is under, Brickify a 3D model…, fox.obj in the chooser;
+/// then its size and its Brickify in reach, Brickify pressed, the parts counted.
+async function menuBrickify(width, height) {
+  console.log(`Brickify from the Menu at ${width} x ${height}: fox.obj`);
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: true,
+    hasTouch: true, colorScheme: "light" });
+  const page = await context.newPage();
+  const said = [];
+  page.on("console", (message) => { said.push(message.text()); });
+  const choosers = [];
+  page.on("filechooser", (chooser) => choosers.push(chooser));
+  const view = { width, height };
+  try {
+    // The quiet start (the example car, no first screen): this is about the
+    // sheet, not the studio's start.
+    await page.goto(`${site}/app?check=quiet`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    for (let n = 0; n < STUDIO_MS / 1000; n++) {
+      if ((await page.evaluate(() => window.brickworksControls || {}).catch(() => ({}))).phone_more) break;
+      await page.waitForTimeout(1000);
+    }
+    await page.waitForTimeout(5000);
+    await clickStill(page, "phone_more", { seconds: 60, after: 1500 });
+    let map = {};
+    for (let n = 0; n < 40 && !map.brickify; n++) {
+      map = ((await askApp(page, "Phone").catch(() => null)) || {}).phone?.more_map || {};
+      if (!map.brickify) await page.waitForTimeout(250);
+    }
+    if (!map.brickify) throw new Error(`Menu names no tile for Brickify: ${JSON.stringify(Object.keys(map).slice(0, 12))}`);
+    await clickStill(page, `phone_tile_${map.brickify}`, { seconds: 30, after: 1500 });
+    await clickStill(page, "phone_row_brickify", { seconds: 30 });
+    for (let n = 0; n < 60 && !choosers.length; n++) await page.waitForTimeout(500);
+    if (!choosers.length) throw new Error("Brickify a 3D model… opened no file chooser");
+    pass(`Menu, ${map.brickify}, Brickify a 3D model…: the page's file chooser`);
+    await choosers[0].setFiles(path.join(root, "tests/fixtures/brickify/fox.obj"));
+    let s = null;
+    for (let n = 0; n < 120; n++) {
+      s = await page.evaluate(() => window.brickworksState || null).catch(() => null);
+      if (Number(s?.brickify_read?.triangles) > 0) break;
+      await page.waitForTimeout(1000);
+    }
+    if (Number(s?.brickify_read?.triangles) > 0) pass(`Brickify's sheet with ${s.brickify_read.name}, ${s.brickify_read.triangles} triangles`);
+    else throw new Error("Brickify's sheet never held the model");
+    await page.waitForTimeout(3000);
+    await reachable(page, view, ["brickify_studs", "brickify_go"]);
+    await page.screenshot({ path: path.join(out, `menu-brickify-${width}x${height}-panel.png`) });
+    await clickStill(page, "brickify_go", { seconds: 30, after: 1500 });
+    for (let n = 0; n < STUDIO_MS / 1000; n++) {
+      s = await page.evaluate(() => window.brickworksState || null).catch(() => null);
+      if (s?.brickified) break;
+      await page.waitForTimeout(1000);
+    }
+    if (s?.brickified) pass(`Brickify pressed: ${s.brickified.split(";")[0]}; ${s.bricks} parts in the model`);
+    else fail(`Brickify pressed: nothing laid (${s?.bricks} parts)`);
+    await caughtUpPicture(page, { path: path.join(out, `menu-brickify-${width}x${height}-done.png`) });
+  } catch (trouble) {
+    fail(`Brickify from the Menu at ${width} x ${height}: ${String(trouble?.message || trouble).split("\n")[0]}`);
+    await page.screenshot({ path: path.join(out, `menu-brickify-${width}x${height}-trouble.png`) }).catch(() => {});
+  } finally {
+    writeFileSync(path.join(out, `menu-brickify-${width}x${height}-console.txt`), said.join("\n"));
+    await context.close().catch(() => {});
+  }
 }
 
 async function refusal() {
