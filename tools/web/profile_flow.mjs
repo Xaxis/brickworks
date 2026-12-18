@@ -493,12 +493,19 @@ const finding = (text, count) => ({ v: 1, app: "0.3.0", model: modelHash(text), 
 // Whether the site has supabase/achievements.sql (the answer's levels):
 // its tracks' levels, else the marks of before.
 let levelled = null;
-const marksOf = (before, after) => (levelled ? after : before);
+// Each handle's founding number as its answer gives it (supabase/founders.sql,
+// 12-13): the first public act makes a check's account one of the checks' own
+// founders, first among its marks, until their hundred are given. The flow
+// expected none and failed on brickworks.diy from then on, 13 times a run.
+const founders = new Map();
+const marksOf = (before, after, handle) =>
+  (founders.get(handle) >= 1 ? "founder," : "") + (levelled ? after : before);
 
 /// What [handle]'s page answers it earned (?op=profile), by id: "listed,built".
 async function earned(handle) {
   const r = await api(`/api/people?op=profile&handle=${handle}&tests=1`);
   if (r.status === 200 && levelled === null) levelled = Array.isArray(r.json?.levels);
+  if (r.status === 200) founders.set(handle, r.json?.founder);
   return r.status === 200 ? (r.json?.achievements || []).map((one) => one.id).join(",") : `HTTP ${r.status}`;
 }
 
@@ -533,7 +540,7 @@ async function deployed() {
       made.push(r.json?.id);
     }
     marks = await earned(ADA);
-    check(`listed, she has her first model listed: "${marks}"`, marks === marksOf("listed", "designer"));
+    check(`listed, she has her first model listed: "${marks}"`, marks === marksOf("listed", "designer", ADA));
     {
       // A model the app tested as she shared it.
       const text = stepped(`Profile Tested ${rand}`, 6, rand);
@@ -543,7 +550,7 @@ async function deployed() {
       made.push(r.json?.id);
     }
     marks = await earned(ADA);
-    check(`...and Tested, three models listed: "${marks}"`, marks === marksOf("tested,listed", "designer,tested"));
+    check(`...and Tested, three models listed: "${marks}"`, marks === marksOf("tested,listed", "designer,tested", ADA));
     {
       // Bob lists a model, and Ada posts a photo of her real build of it.
       r = await api("/api/share", { method: "POST", token: bob.access_token, body: { name: `Profile Bob's ${rand}`, author: "Bob Profile",
@@ -558,7 +565,7 @@ async function deployed() {
       check(`her photo of her build of Bob's model: ${start.status}, ${sent?.status ?? "-"}, ${kept.status}`, kept.status === 201);
     }
     marks = await earned(ADA);
-    check(`...and her first build finished: "${marks}"`, marks === marksOf("tested,listed,built", "designer,builder,tested"));
+    check(`...and her first build finished: "${marks}"`, marks === marksOf("tested,listed,built", "designer,builder,tested", ADA));
     {
       // Her castle built to its last step on ten devices (the desktop app's finish).
       const counted = [];
@@ -571,7 +578,7 @@ async function deployed() {
     }
     marks = await earned(ADA);
     check(`...and ten builds of her models, the rarest first: "${marks}"`,
-      marks === marksOf("ten,tested,listed,built", "designer,built,builder,tested"));
+      marks === marksOf("ten,tested,listed,built", "designer,built,builder,tested", ADA));
 
     // Refused whether or not profile_shows.sql is applied: each is checked first.
     const refused = [
@@ -611,7 +618,7 @@ async function deployed() {
           check(`${label}: her 3 models; the Models tab shown`, said.panel === "models" && said.cards.length === 3
             && said.cards.every((id) => made.includes(id)) && said.tabs[0].n === "3");
           check(`${label}: what she earned, after her numbers: ${said.awards.map((one) => one.text).join(" · ")}`,
-            said.awards.map((one) => one.id).join(",") === marksOf("ten,tested,listed,built", "designer,built,builder,tested")
+            said.awards.map((one) => one.id).join(",") === marksOf("ten,tested,listed,built", "designer,built,builder,tested", ADA)
             && said.awards.every((one) => one.icon)
             && said.awardsAfter);
           check(applied ? `${label}: links, the lighthouse across the top, pins in her order`
@@ -632,7 +639,7 @@ async function deployed() {
       model: readFileSync(path.join(root, "models", "castle.ldr"), "utf8"), image: picture, listed: true } });
     others.push([cys.json?.id, cy]);
     marks = await earned(CY);
-    check(`before: /u/${CY} shows his first model listed ("${marks}")`, r.status === 200 && marks === marksOf("listed", "designer"));
+    check(`before: /u/${CY} shows his first model listed ("${marks}")`, r.status === 200 && marks === marksOf("listed", "designer", CY));
     // As an account from before the age question stands once it answers
     // under 13: its row says so (answer_age would also take its models out
     // of the gallery; here they stay in it, the harder case).
