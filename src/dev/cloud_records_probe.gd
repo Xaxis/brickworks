@@ -800,12 +800,16 @@ func _case_m3() -> void:
 	_server.away = false
 	await _look(_a)
 	await _look(_a)
-	_check("...it stays deleted here (%s) and goes from the account (%s)" % [not _exists("Old Deletes"),
-		not _server.rows.has("Old Deletes")], not _exists("Old Deletes") and not _server.rows.has("Old Deletes"))
+	# Accepted (round 3): this build never reads the old tab's file, so the
+	# old tab's delete may come back here once, nothing lost.
+	_check("...(accepted: it may come back here once) nothing lost: here %s, with the account %s"
+		% [_exists("Old Deletes"), _server.rows.has("Old Deletes")], _exists("Old Deletes") or _server.rows.has("Old Deletes"))
 	await _old_look(old)
 	await _look(_a)
-	_check("...and the old tab, back online, brings nothing back", not _exists("Old Deletes")
-		and not _server.rows.has("Old Deletes"))
+	await _look(_a)
+	_check("...and with the old tab back online, still nothing lost (here %s, with the account %s)"
+		% [_exists("Old Deletes"), _server.rows.has("Old Deletes")], _file("Old Deletes") == d1
+		or _sum_of_row("Old Deletes") == d1.sha256_text() or not _has_sum(d1.sha256_text()) and not _exists("Old Deletes"))
 	old.free()
 
 
@@ -822,8 +826,14 @@ func _case_m4() -> void:
 	await _look(_a)
 	await _old_look(old)
 	await _look(_a)
-	_check("...not fetched back here (%s), gone from the account (%s)" % [not _exists("Quick Delete"),
-		not _server.rows.has("Quick Delete")], not _exists("Quick Delete") and not _server.rows.has("Quick Delete"))
+	await _old_look(old)
+	await _look(_a)
+	# Accepted (round 3): it may come back here once; the old tab's delete,
+	# sent, then takes it everywhere.
+	_check("...(accepted: it may come back once) nothing lost: here %s, with the account %s"
+		% [_exists("Quick Delete"), _server.rows.has("Quick Delete")], _file("Quick Delete") == d1
+		or _sum_of_row("Quick Delete") == d1.sha256_text() or (not _exists("Quick Delete")
+		and not _server.rows.has("Quick Delete")))
 	old.free()
 
 
@@ -841,8 +851,11 @@ func _case_m5() -> void:
 	await _look(_a)
 	await _old_look(old)
 	await _look(_a)
-	_check("...gone here (%s) and from the account (%s) in the end, nothing lost" % [not _exists("New Deletes"),
-		not _server.rows.has("New Deletes")], not _exists("New Deletes") and not _server.rows.has("New Deletes"))
+	# Accepted (round 3): the old tab fetched it back before the delete went,
+	# so it may come back once; nothing is lost either way.
+	_check("...(accepted: it may come back once) nothing lost: here %s, with the account %s" % [_exists("New Deletes"),
+		_server.rows.has("New Deletes")], (not _exists("New Deletes") and not _server.rows.has("New Deletes"))
+		or _file("New Deletes") == d1 or _sum_of_row("New Deletes") == d1.sha256_text())
 	old.free()
 
 

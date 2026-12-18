@@ -14,8 +14,10 @@
 ##     build's records, left out
 ##   CLIENTREVIEW_CASES=w5,w6 ... some cases only
 ##
-## The ...old cases (W5old, W6old, W7old, W13old, W20old) run the case with
-## every tab v0.20.5's, as the review ran them.
+## The ...old cases (W5old-W20old, X1old-X4bold) run the case with every tab
+## v0.20.5's, as the review ran them. The X cases are clientreview2's (round
+## 2), with X2c beside them: R3's accepted residual, which comes back once
+## with nothing lost.
 extends SceneTree
 
 
@@ -34,6 +36,7 @@ class Server extends RefCounted:
 	var most: int = 0
 	var while_deleting: Callable = Callable()
 	var while_posting: Callable = Callable()
+	var while_getting: Callable = Callable()
 	var _tick: int = 0
 
 	func answer(method: String, route: String, body: String = "") -> Dictionary:
@@ -50,8 +53,13 @@ class Server extends RefCounted:
 			if not rows.has(name):
 				return {"code": 404, "body": {"error": "no such model"}}
 			var zipped: PackedByteArray = str(rows[name]["text"]).to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP)
-			return {"code": 200, "body": {"name": name, "version": rows[name]["version"], "parts": 0,
+			var got: Dictionary = {"code": 200, "body": {"name": name, "version": rows[name]["version"], "parts": 0,
 				"sum": rows[name]["sum"], "model": Marshalls.raw_to_base64(zipped)}}
+			if while_getting.is_valid():
+				var then: Callable = while_getting
+				while_getting = Callable()
+				await then.call()
+			return got
 		if method == "DELETE":
 			deletes += 1
 			var name: String = route.get_slice("name=", 1).get_slice("&", 0).uri_decode()
@@ -221,8 +229,11 @@ func _run() -> void:
 	if _before:
 		print("THE TABLE BEFORE: every tab v0.20.5's client")
 	for case: String in ["w1", "w2", "w3", "w4", "w5", "w5old", "w6", "w7", "w8", "w9", "w10", "w11", "w12", "w13",
-			"w14", "w15", "w16", "w17", "w18", "w19", "w20", "w21", "w6old", "w7old", "w13old", "w20old"]:
-		if _before and (case in ["w9", "w10", "w11"] or case.ends_with("old")):
+			"w14", "w15", "w16", "w17", "w18", "w19", "w20", "w21", "w6old", "w7old", "w13old", "w20old",
+			"x1", "x2", "x2b", "x2c", "x4a", "x4b", "x7", "x9", "x1old", "x2old", "x2bold", "x4aold", "x4bold"]:
+		# The ...old runs are the table before: CLOUD_TABS_CLIENT=old runs every
+		# case so (and leaves out W9-W11, which read this build's records).
+		if case.ends_with("old") or (_before and case in ["w9", "w10", "w11"]):
 			continue
 		if only.is_empty() or case in only.split(","):
 			_fresh()
@@ -572,8 +583,11 @@ func _case_w6() -> void:
 	await _settle()
 	print("    account: %s; A %s, old %s" % [_summary("Old Brings Back"), _has(a, "Old Brings Back"),
 		_has(old, "Old Brings Back")])
-	_check("...the other device's delete stands: not with the account, nor in either tab",
-		not _server.rows.has("Old Brings Back") and not _has(a, "Old Brings Back") and not _has(old, "Old Brings Back"))
+	if a.old:
+		_check("...the other device's delete stands: not with the account, nor in either tab",
+			not _server.rows.has("Old Brings Back") and not _has(a, "Old Brings Back") and not _has(old, "Old Brings Back"))
+	else:
+		_accepted_f2("Old Brings Back", x2, [a, old])
 
 
 func _case_w7() -> void:
@@ -593,8 +607,11 @@ func _case_w7() -> void:
 	await _look(old)
 	await _settle()
 	print("    account: %s; A %s, old %s" % [_summary("Quick Gone"), _has(a, "Quick Gone"), _has(old, "Quick Gone")])
-	_check("...the delete stands: not with the account, nor in either tab",
-		not _server.rows.has("Quick Gone") and not _has(a, "Quick Gone") and not _has(old, "Quick Gone"))
+	if a.old:
+		_check("...the delete stands: not with the account, nor in either tab",
+			not _server.rows.has("Quick Gone") and not _has(a, "Quick Gone") and not _has(old, "Quick Gone"))
+	else:
+		_accepted_f2("Quick Gone", x2, [a, old])
 
 
 func _case_w8() -> void:
@@ -765,13 +782,11 @@ func _case_w11() -> void:
 		str(_server.rows.keys())])
 	_check("...the six models here and with the account (%d), the waiting delete sent, no copy" % right,
 		right == 6 and not _server.rows.has("Half-gone") and _server.rows.size() == 6)
-	# Each copy moved is marked: neither tab takes the old file for an older
-	# build's write from then on (L1).
-	var live: Array = []
+	# Each copy moved is marked (L1): both tabs' marks, kept apart.
+	var marks: Array = []
 	for v: View in [a, b]:
-		await _in(v, func() -> void: live.append(v.node.call("_old_live", ACCOUNT)))
-	_check("...and neither tab reads the old file as written by an older build after (%s)" % str(live),
-		live == [false, false])
+		await _in(v, func() -> void: marks.append(CloudModels._marks(ACCOUNT).size()))
+	_check("...and both copies moved are marked, in each tab (%s)" % str(marks), marks == [2, 2])
 
 
 func _case_w12() -> void:
@@ -951,7 +966,10 @@ func _case_w20() -> void:
 	await _look(old)
 	await _settle()
 	print("    account: %s; A %s, old %s" % [_summary("Born After"), _has(a, "Born After"), _has(old, "Born After")])
-	_check("...the other device's delete stands", not _server.rows.has("Born After") and not _has(a, "Born After"))
+	if a.old:
+		_check("...the other device's delete stands", not _server.rows.has("Born After") and not _has(a, "Born After"))
+	else:
+		_accepted_f2("Born After", y, [a, old])
 
 
 func _case_w21() -> void:
@@ -976,6 +994,181 @@ func _case_w21() -> void:
 		and _in_view(old, "Hidden Old") == x3 and _copies("Hidden Old") == 0)
 
 
+func _case_x1() -> void:
+	print("\nX1. deleted here offline; another device edits it (v2); put back here (Undo); then online")
+	var a: View = _open("A", _first_old)
+	var x: String = _titled(_house, "Back Behind")
+	await _save(a, "Back Behind", x)
+	_server.away = true
+	await _delete(a, "Back Behind")
+	_server.away = false
+	var e: String = _moved(x, 1)
+	_server.save("Back Behind", 1, e)
+	_server.away = true
+	await _in(a, func() -> void:
+		_write_file(_path("Back Behind"), x)
+		a.node.call("_put_back_here", "Back Behind")
+		await a.node.call("_sync_once"))
+	_server.away = false
+	await _settle()
+	print("    account: %s; A %s" % [_summary("Back Behind"), _which(_in_view(a, "Back Behind"), [x, e])])
+	_check("...the other device's edit (made on the very bytes put back) is with the account and here, no copy",
+		_sum_of_row("Back Behind") == e.sha256_text() and _in_view(a, "Back Behind") == e and _copies("Back Behind") == 0)
+
+
+func _case_x2() -> void:
+	print("\nX2. B sends A's save on its way; A, its copy without B's sent mark, deletes the model")
+	var a: View = _open("A", _first_old)
+	var b: View = _open("B", _first_old)
+	var s1: String = _titled(_house, "Sent By B")
+	await _save(a, "Sent By B", s1)
+	_deliver(b)
+	var s2: String = _moved(s1, 1)
+	await _save(a, "Sent By B", s2, false)
+	_deliver(b)
+	await _look(b)
+	await _delete(a, "Sent By B")
+	await _settle()
+	print("    account: %s; A %s, B %s; said %s" % [_summary("Sent By B"), _has(a, "Sent By B"), _has(b, "Sent By B"),
+		str(_said)])
+	_check("...the delete stands: not with the account, nor in either tab", not _server.rows.has("Sent By B")
+		and not _has(a, "Sent By B") and not _has(b, "Sent By B"))
+
+
+func _case_x2b() -> void:
+	print("\nX2b. a new model: B sends A's first save; A, its copy without B's sent mark, deletes it")
+	var a: View = _open("A", _first_old)
+	var b: View = _open("B", _first_old)
+	var y: String = _titled(_kart, "First Sent By B")
+	await _save(a, "First Sent By B", y, false)
+	_deliver(b)
+	await _look(b)
+	await _delete(a, "First Sent By B")
+	await _settle()
+	print("    account: %s; A %s, B %s" % [_summary("First Sent By B"), _has(a, "First Sent By B"), _has(b, "First Sent By B")])
+	_check("...the delete stands", not _server.rows.has("First Sent By B") and not _has(a, "First Sent By B")
+		and not _has(b, "First Sent By B"))
+
+
+func _case_x4a() -> void:
+	print("\nX4a. beside a v0.20.5 tab: it saves, then reverts to the first save while the account is out of reach; this build, its copy of the old file behind, writes that file")
+	var a: View = _open("A", _first_old)
+	var x1: String = _titled(_house, "Reverted Old")
+	await _save(a, "Reverted Old", x1)
+	var y1: String = _titled(_kart, "Other One")
+	await _save(a, "Other One", y1)
+	var old: View = _open("OLD", true)
+	await _look(old)
+	_deliver(a)
+	var x2: String = _moved(x1, 1)
+	await _save(old, "Reverted Old", x2)
+	_server.away = true
+	await _save(old, "Reverted Old", x1)
+	await _delete(a, "Other One")
+	_deliver(old)
+	_server.away = false
+	await _look(old)
+	await _settle()
+	print("    account: %s; old tab %s, A %s" % [_summary("Reverted Old"), _which(_in_view(old, "Reverted Old"), [x1, x2]),
+		_which(_in_view(a, "Reverted Old"), [x1, x2])])
+	_check("...the old tab's last save (the revert) is with the account or in a tab",
+		_sum_of_row("Reverted Old") == x1.sha256_text() or _in_view(old, "Reverted Old") == x1 or _in_view(a, "Reverted Old") == x1)
+
+
+func _case_x4b() -> void:
+	print("\nX4b. beside a v0.20.5 tab: it deletes a model (sent); this build, its copy of the old file behind, writes that file; the old tab puts the model back (Undo)")
+	var a: View = _open("A", _first_old)
+	var x1: String = _titled(_house, "Old Put Back")
+	await _save(a, "Old Put Back", x1)
+	var y1: String = _titled(_kart, "Other Two")
+	await _save(a, "Other Two", y1)
+	var old: View = _open("OLD", true)
+	await _look(old)
+	_deliver(a)
+	var before: Dictionary = _server.list()
+	await _delete(old, "Old Put Back")
+	# A's look read its list before the old tab's delete landed; A saves another model.
+	_server.stale = before
+	await _save(a, "Other Two", _moved(y1, 1))
+	_deliver(old)
+	await _in(old, func() -> void:
+		_write_file(_path("Old Put Back"), x1)
+		old.node.call("_put_back_here", "Old Put Back")
+		await old.node.call("_sync_once"))
+	await _settle()
+	print("    account: %s; old tab %s, A %s" % [_summary("Old Put Back"), _has(old, "Old Put Back"), _has(a, "Old Put Back")])
+	_check("...the model put back is somewhere: in a tab or with the account",
+		_server.rows.has("Old Put Back") or _has(old, "Old Put Back") or _has(a, "Old Put Back"))
+
+
+func _case_x7() -> void:
+	print("\nX7. renamed elsewhere; here, unchanged, it is saved again while the renamed one is fetched")
+	var a: View = _open("A")
+	var x1: String = _titled(_house, "Was Called")
+	await _save(a, "Was Called", x1)
+	_server.delete("Was Called", 1)
+	_server.save("Now Called", 0, ModelStore.retitled(x1, "Now Called"))
+	var edit: String = _moved(x1, 1)
+	_server.while_getting = func() -> void:
+		await _save(a, "Was Called", edit, false)
+	await _look(a)
+	await _settle()
+	var kept: bool = _in_view(a, "Was Called") == edit
+	for name: String in _server.rows:
+		kept = kept or str(_server.rows[name]["sum"]) == edit.sha256_text()
+	print("    account: %s / %s; here %s %s" % [_summary("Was Called"), _summary("Now Called"), _has(a, "Was Called"),
+		_has(a, "Now Called")])
+	_check("...the save made meanwhile is kept, here or with the account", kept)
+
+
+func _case_x9() -> void:
+	print("\nX9. a save sent (its answer lost) then deleted elsewhere; deleted here; a new model made under the name")
+	var a: View = _open("A")
+	var s1: String = _titled(_house, "Lands Late")
+	await _save(a, "Lands Late", s1)
+	var s2: String = _moved(s1, 1)
+	_server.lose_next = "Lands Late"
+	await _save(a, "Lands Late", s2)
+	_server.delete("Lands Late", 2)
+	_server.away = true
+	await _delete(a, "Lands Late")
+	var k: String = _titled(_kart, "Lands Late")
+	await _save(a, "Lands Late", k)
+	_server.away = false
+	await _look(a)
+	var at_once: bool = _sum_of_row("Lands Late") == k.sha256_text()
+	await _settle()
+	print("    account: %s; waiting %s; said %s" % [_summary("Lands Late"), str(CloudModels._waiting_names(ACCOUNT)), str(_said)])
+	_check("...the new one with the account at once (%s), here, no copy, the old delete gone" % at_once,
+		at_once and _sum_of_row("Lands Late") == k.sha256_text() and _in_view(a, "Lands Late") == k
+		and _copies("Lands Late") == 0 and CloudModels._waiting_names(ACCOUNT).is_empty())
+
+
+## R3's accepted residual (the round-3 brief): A's look reads a list from
+## before B's send of A's save landed, and A deletes the model meanwhile. The
+## delete is of the version A had; the account keeps the newer save, so it
+## comes back once, nothing lost, as with two tabs of v0.20.5.
+func _case_x2c() -> void:
+	print("\nX2c. B sends A's save on its way; A deletes it, its look reading a list from before B's save landed")
+	var a: View = _open("A", _first_old)
+	var b: View = _open("B", _first_old)
+	var s1: String = _titled(_house, "Comes Back")
+	await _save(a, "Comes Back", s1)
+	_deliver(b)
+	var s2: String = _moved(s1, 1)
+	await _save(a, "Comes Back", s2, false)
+	_deliver(b)
+	var before: Dictionary = _server.list()
+	await _look(b)
+	_server.stale = before
+	await _delete(a, "Comes Back")
+	await _settle()
+	print("    account: %s; A %s, B %s; said %s" % [_summary("Comes Back"), _which(_in_view(a, "Comes Back"), [s1, s2]),
+		_which(_in_view(b, "Comes Back"), [s1, s2]), str(_said)])
+	_check("...comes back, nothing lost: B's save of A's model with the account, and in both tabs, no copy",
+		_sum_of_row("Comes Back") == s2.sha256_text() and _in_view(a, "Comes Back") == s2
+		and _in_view(b, "Comes Back") == s2 and _copies("Comes Back") == 0)
+
 func _case_w18() -> void:
 	print("\nW18. A deletes a model; another device puts the same bytes back after; A's delete is sent late")
 	var a: View = _open("A")
@@ -993,6 +1186,18 @@ func _case_w18() -> void:
 
 
 # -- Reading --------------------------------------------------------------------
+
+
+## Round 1's F2, accepted (round 3): beside a tab of v0.20.5 still open after
+## an update, a model deleted elsewhere may come back once, as two tabs of
+## v0.20.5 did, until that tab reloads. The check is that nothing is lost:
+## [param text], the last save, with the account or in one of [param views].
+func _accepted_f2(name: String, text: String, views: Array) -> void:
+	var kept: bool = _sum_of_row(name) == text.sha256_text()
+	for v: View in views:
+		kept = kept or _in_view(v, name) == text
+	_check("...(accepted: beside a tab of v0.20.5, deleted elsewhere, it may come back once) nothing lost: "
+		+ "the last save with the account (%s) or in a tab" % _server.rows.has(name), kept)
 
 
 ## What a tab of v0.20.5 sees of [param name] as it is about to look: its
