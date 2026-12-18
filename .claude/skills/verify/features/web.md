@@ -12011,12 +12011,18 @@ node tools/web/relay_server.mjs 14261 --static=build/web &
 node tools/web/returnvisit_flow.mjs --url=http://127.0.0.1:14261 --out=shots/returnvisit [--visits=5]
 ```
 
-It passes with "returnvisit_flow: all ok": at 1280 and at 390, five reloads
-of the same browser each, the newest tile's first picture is the settled one
-(the tile cropped the moment it shows a picture and 20 s later, mean channel
+It passes with "returnvisit_flow: all ok": at 1280 and at 390, each browser
+signed in by a session of its own ("this device is signed in as the builder":
+one session handed to both was spent by the first browser's renewals and the
+phone met a first visit, signed out), five reloads of the same browser each,
+the newest tile's first picture is the settled one (the tile cropped the
+moment `studio_start.pictured` counts it and 20 s later, mean channel
 difference under 6 of 255) and `studio_start.whole` counts it whole; no
 "Lambda capture ... was freed" in the console. On pre261 the first picture
-is the house with its walls and roof missing.
+is the house with its walls and roof missing. Known red (returnvisit,
+12-18): one or two visits in five crop the tile's breathing bone, because
+Continue is built again at each CloudModels.looked and the newest tile's
+picture waits again.
 
 An account with nothing saved anywhere opens on the example car; in a
 desktop's window Build your first model offers its steps over it
