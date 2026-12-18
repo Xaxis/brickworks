@@ -211,16 +211,20 @@
 				</section>
 			</div>
 
-			<!-- Your models (toolsB, 2026-12-18, uxaudit15 #7: a member back on
-			     the site found their own models nowhere): what your account keeps
+			<!-- In your studio (toolsB, 2026-12-18, uxaudit15 #7: a member back
+			     on the site found their own models nowhere): what your account keeps
 			     from the studio (GET /api/models), newest first, each card its name
 			     and parts and the way into the studio on it, as the studio opens a
-			     saved model (/app?model=user://models/<name>.ldr, Main._open). The
-			     account keeps no picture of one, so its frame wears the build mark.
-			     Drawn here from your own sign-in (private, no-store), never in the
-			     page the CDN keeps; signed out, or with none, it is not here. -->
+			     saved model (/app?model=user://models/<name>.ldr, Main._open; on a
+			     browser that has not got it yet, once the account has brought it,
+			     Main._open_saved_coming). Not "Your models": under "1 model" and the
+			     tab "Models 1", those are what you put in the gallery, and this row
+			     is your own work, public or not. The account keeps no picture of
+			     one, so its frame wears the build mark. Drawn here from your own
+			     sign-in (private, no-store), never in the page the CDN keeps; signed
+			     out, or with none, it is not here. -->
 			<section class="profile yours" id="yours" aria-labelledby="yours-h" hidden>
-				<h2 id="yours-h">Vos modèles</h2>
+				<h2 id="yours-h">Dans votre studio</h2>
 				<p class="lead">Gardés avec votre compte depuis le studio, les plus récents d’abord. Vous seul les voyez.</p>
 				<div class="models scroller" id="yours-list" role="group" aria-labelledby="yours-h"></div>
 			</section>

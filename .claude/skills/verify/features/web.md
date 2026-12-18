@@ -1350,7 +1350,8 @@ plan with Claude as the client.
   (`#to-settings`), Share (`#share`: the `share sheet` for your `/u/` page,
   made by `web/share-sheet.js` `sheetFor`) and More (`#view` your page as others see it,
   `#to-feed`). Then, under the head and over the tabs (toolsB 2026-12-18,
-  uxaudit15 #7), `#yours` "Your models": what your account keeps from the
+  uxaudit15 #7), `#yours` "In your studio" (not "Your models": under "1
+  model" and the tab "Models 1" those are the gallery's): what your account keeps from the
   studio, GET `/api/models` with your own sign-in (private, no-store; the
   page itself carries none of it), newest first, at most 24, one
   `.models.scroller` row of `.model` cards, each its name and "N parts" as
@@ -1360,10 +1361,17 @@ plan with Claude as the client.
   the language), named "Open <name> in the studio"; signed out, under 13, or
   with none (the checks' shared account's `off`) it is not there
   (`<html data-yours>` is how many). On a device the studio has not run on
-  signed in, the model is not in that browser yet and the studio says "There
-  is no model at this link." Check: `tools/web/your_models_flow.mjs` on a
-  local export (serve.py `--site`, the stand-in's Sam keeping Red kart and
-  Harbour boat; `design_stand_in.mjs` answers `/api/models`). Then `#tabs`, each a `?tab=` of the address, drawn when
+  signed in, the file is not there at start: the studio leaves a plain plate,
+  waits for CloudModels' look (`Main._open_saved_coming`, at most
+  `SAVED_COMING_S`) and opens it then, never "There is no model at this link"
+  first; signed out, or not among the account's, it says that. Opened by
+  ?model=, a saved model takes its file's name, the account's
+  (`ModelStore.named_as_saved`), not its first line ("0 Boat" kept as Harbour
+  boat), so Save writes that file and no copy. Check:
+  `tools/web/your_models_flow.mjs` on a local export (serve.py `--site`, the
+  stand-in's Sam keeping Red kart and Harbour boat as their files are;
+  `design_stand_in.mjs` answers `/api/models`; case 5 a fresh browser), and
+  `profile_flow.mjs`'s "your page" row case. Then `#tabs`, each a `?tab=` of the address, drawn when
   first opened: Models (8 cards at a time, `#models-more`), Builds (yours
   and others' of your models), and, only yours, Saved (`#favourites` with
   Let it go, `#lists` the collections with Public, Save, Delete, Its page

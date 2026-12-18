@@ -2298,6 +2298,17 @@ function share(method, params, who, state = {}, body = undefined) {
   const id = params.get("id") || "";
   const mine = asked(params.get("mine"));
   if (mine && !who) return answer(401, { error: SIGN_IN });
+  // How much of each model you own (api/share.js ownedShares, web/owned.js):
+  // its refusal of bad ids as the API's, and Sam's collection, counted,
+  // owning no model's pieces here.
+  if (op === "owned") {
+    const ids = String(params.get("ids") || "").split(",").filter(Boolean);
+    if (!ids.length || ids.length > 60 || !ids.every((one) => /^[A-Za-z0-9]{10}$/.test(one))) {
+      return answer(400, { error: "ids is 1 to 60 models' links, ten letters and digits each, between commas" });
+    }
+    return who ? answer(200, { collection: true, counted: true, shares: {}, unknown: 0 })
+      : answer(401, { error: "Sign in to see how much of it you own." });
+  }
   // The village (api/_village.js): the home's row and the feed's moved-in
   // posts, and Find my house on its page.
   if (op === "village") return answer(200, villageSaid());
@@ -2818,11 +2829,10 @@ const YOURS = [
 let yoursRead = null;
 function yoursKept() {
   yoursRead ||= YOURS.map((one) => {
-    // Headed as the studio writes a model it saved under that name (its
-    // title, then its file: LdrModel's writer), the rest the file's own.
-    const lines = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../models", one.file), "utf8")
-      .split("\n");
-    const raw = Buffer.from([`0 ${one.name}`, `0 Name: ${one.name}.ldr`, ...lines.slice(2)].join("\n"));
+    // The file as it is, its first line not the name it is kept under ("0
+    // Boat" kept as Harbour boat), as a model saved unedited from another
+    // file keeps its bytes: the studio opens it under the account's name.
+    const raw = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../models", one.file));
     return { ...one, raw, parts: partsIn(raw.toString("utf8")), sum: createHash("sha256").update(raw).digest("hex") };
   });
   return yoursRead;
@@ -2928,6 +2938,9 @@ function answered({ url, method = "GET", body, state = {} }) {
     // A Build together link's own page (invitepage): op=invite for the
     // stand-in's one live link, a link nobody made else.
     case "together": {
+      // The shows open now (api/together.js op=live): none here, as the API
+      // answers a handle with none.
+      if (params.get("op") === "live" && verb === "GET") return answer(200, { live: [] });
       if (params.get("op") !== "invite" || verb !== "POST") return answer(400, { error: "which op?" });
       return body?.s === INVITE_SECRET ? answer(200, INVITE) : answer(404, { error: "no such session" });
     }
@@ -2939,6 +2952,9 @@ function answered({ url, method = "GET", body, state = {} }) {
     // The interest form (api/plans.js): its refusals in its words, and
     // anything it takes answered as kept, which nothing here keeps.
     case "plans": {
+      // The site notice (api/_console_switches.js noticeShown): state.notice,
+      // else none, as the API answers with none set.
+      if (params.get("op") === "notice" && verb === "GET") return answer(200, { notice: state.notice || null });
       if (params.get("op") === "beta") return beta(verb, body, who, state);
       if (params.get("op") === "beta_spots") return answer(200, { beta: "open", ...BETA_SPOTS });
       if (params.get("op") === "beta_join") {

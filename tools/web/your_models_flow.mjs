@@ -11,10 +11,10 @@
 // first), so nothing is sent anywhere. A person's browser (browser.mjs
 // launch), light, at each size:
 //
-//   1. Signed out: /profile has no Your models.
+//   1. Signed out: /profile has no In your studio row.
 //   2. Signed in, an account that keeps none (the stand-in's state.yours
-//      []): no Your models either.
-//   3. Signed in with the two: Your models under the page's head and over
+//      []): no row either.
+//   3. Signed in with the two: "In your studio" under the page's head and over
 //      its tabs, on the first screen at 1440, its cards newest first, each
 //      its name and its parts as GET /api/models answered them, each a link
 //      to the studio's own for that saved model (/app?model=user://models/
@@ -23,10 +23,14 @@
 //      this browser: the studio first (signed in, it takes the account's
 //      models into the browser, CloudModels), then /profile, a press (a tap
 //      on a phone) on Harbour boat's card: the studio, its tab "Harbour
-//      boat" shown, with its parts down.
+//      boat" shown (its file's first line says "Boat"), with its parts down.
+//   5. Another device: a fresh browser with its own session that the studio
+//      never ran in, a press on Harbour boat: the studio waits for the
+//      account to bring it (Main._open_saved_coming) and opens it, under the
+//      card's name with the card's parts, never saying it is not there.
 //
-// No script error on /profile, and no request of its answered with an error.
-// Pictures in --out: yours-<size>-signed-in.png and -studio.png.
+// No script error on /profile, and GET /api/models answered.
+// Pictures in --out: yours-<size>-signed-in.png, -studio.png and -another-device.png.
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
 import { mkdirSync } from "node:fs";
@@ -178,7 +182,7 @@ try {
       await studio.close();
       const { page, row, errors, refused } = await profileIn(context);
       await page.screenshot({ path: path.join(out, `yours-${width}-signed-in.png`) });
-      check(row.shown && row.heading === "Your models", `signed in with two: "${row.heading}" shown, at y ${row.top}-${row.bottom} of ${row.height}`);
+      check(row.shown && row.heading === "In your studio", `signed in with two: "${row.heading}" shown, at y ${row.top}-${row.bottom} of ${row.height}`);
       check(row.bottom <= row.tabsTop, `it is over the tabs (row ends ${row.bottom}, tabs at ${row.tabsTop})`);
       if (!phone) check(row.top < row.height, `on the first screen at ${width} (top ${row.top} of ${row.height})`);
       const names = row.cards.map((card) => card.name);
@@ -207,20 +211,29 @@ try {
         `the studio opened on it: tab "${opened.shown}" of ${JSON.stringify(opened.titles)}, ${opened.bricks} parts, ${opened.awaited} to come`);
       await context.close();
     }
-    // 5. Said, not judged (once): the same link in a browser the studio has
-    // never run in signed in, as from another device, where the model is
-    // not in the browser yet when the studio opens the address.
-    if (width === sizes[0]) {
+    // 5. Another device: a fresh browser with its own session, which the
+    // studio has never run in, so the model is not in it when the press
+    // opens the address. The studio waits for the account to bring it
+    // (Main._open_saved_coming) and opens it under the card's name, though
+    // its file's first line says "Boat"; never "There is no model at this link".
+    {
       const context = await contextAt(browser, width);
-      const page = await context.newPage();
+      const { page, row } = await profileIn(context);
+      check(row.cards.some((card) => card.name === "Harbour boat"), `another device: ${JSON.stringify(row.cards.map((c) => c.name))} listed`);
       const said = [];
       page.on("console", (message) => said.push(message.text()));
-      await page.goto(`${site}/app?model=${encodeURIComponent("user://models/Harbour boat.ldr")}`, { waitUntil: "load", timeout: 120000 });
-      const there = await studioOn(page, "Harbour boat", 90000);
-      const nowhere = said.find((line) => /could not open user:\/\/models\/Harbour boat\.ldr/.test(line)) || "";
-      console.log(`  note  in a browser the studio never ran in: tab "${there.shown}" of ${JSON.stringify(there.titles)}, ${there.bricks} parts`
-        + `${nowhere ? `; it said: ${nowhere.slice(0, 120)}` : ""}`);
-      await page.screenshot({ path: path.join(out, `yours-${width}-fresh-browser.png`) });
+      const target = page.locator('#yours-list .model[data-yours="Harbour boat"] a.open');
+      if (phone) await target.tap();
+      else await target.click();
+      await page.waitForURL(/\/app\?/, { timeout: 60000 });
+      const there = await studioOn(page, "Harbour boat");
+      await page.screenshot({ path: path.join(out, `yours-${width}-another-device.png`) });
+      const nowhere = said.find((line) => /could not open user:\/\/models\/|There is no model at this link/.test(line)) || "";
+      check(there.shown === "Harbour boat" && there.bricks > 0 && !there.awaited,
+        `another device: the studio opened on it under the card's name: tab "${there.shown}" of ${JSON.stringify(there.titles)}, `
+        + `${there.bricks} parts, ${there.awaited} to come`);
+      check(there.bricks === KEPT[1][1], `another device: its ${there.bricks} parts are the card's ${KEPT[1][1]}`);
+      check(!nowhere, `another device: never said it was not there${nowhere ? `: ${nowhere.slice(0, 120)}` : ""}`);
       await context.close();
     }
   }

@@ -3120,8 +3120,22 @@ func _ready() -> void:
 		DeskHandoff.viewers_leave()
 	var placed: int = 0
 	var link_missed: bool = false
+	# A model the account keeps, not in this browser yet (/profile's Your
+	# models pressed on another device): a plain plate under it until the
+	# account's look has brought it, then opened (_open_saved_coming), never
+	# "There is no model at this link" first (toolsB, 2026-12-18).
+	if stress.is_empty() and _saved_comes(wanted):
+		_saved_coming = wanted
+		wanted = ""
+		link_missed = true
+		get_tree().create_timer(SAVED_COMING_S).timeout.connect(_saved_coming_unbrought.bind(true))
+		# Nobody signed in already, as the start knows it: said once the
+		# studio is up, as a link that leads nowhere is.
+		call_deferred("_saved_coming_unbrought", false)
 	if stress.is_empty() and not wanted.is_empty():
 		placed = _open(wanted)
+		if _store.not_opened.is_empty():
+			_name_as_saved(wanted, placed)
 		if not _store.not_opened.is_empty():
 			push_error("could not open %s: %s" % [wanted, _store.not_opened])
 			# Said, never a blank Untitled with no word (uxaudit4 item 4); and
@@ -11360,6 +11374,10 @@ func _build_ui() -> void:
 	_full_offer.make_room = func() -> void: _saved_models.open(true)
 	_notices.get_child(0).add_child(_full_offer)
 	_cloud.short_of_room.connect(_full_offer.tell)
+	# A saved model the address asked for that was not here yet: opened
+	# first, before the model saved last could be (_open_theirs).
+	_cloud.looked.connect(_open_saved_coming)
+	_account.changed.connect(_saved_coming_unbrought.bind(false))
 	_cloud.looked.connect(_open_theirs)
 	_cloud.looked.connect(_maybe_start)
 	# The account's list is enough to know it keeps a model: the first screen
@@ -19178,6 +19196,72 @@ func _open_theirs() -> void:
 
 ## Whether [method _open_theirs] has opened one this start.
 var _theirs_opened: bool = false
+
+
+# -- a saved model asked for by the address, still on its way (toolsB) ----------
+
+## The saved model ?model= asked for that was not in this browser at start
+## (ModelStore.SAVE_DIR's file of an account's model, from /profile's Your
+## models), "" for none: opened once CloudModels' look has brought it.
+var _saved_coming: String = ""
+## How long the start waits for the account to bring it, s, before it says
+## the link leads nowhere: a look with a few hundred models takes under a
+## minute on a slow line.
+const SAVED_COMING_S := 120.0
+
+
+## Whether [param path] is a saved model's file this browser has not got,
+## which the account may bring: on the web, where the account keeps models.
+func _saved_comes(path: String) -> bool:
+	return OS.has_feature("web") and path.begins_with(ModelStore.SAVE_DIR) and path.ends_with(".ldr") \
+		and not FileAccess.file_exists(path) and _account != null and _cloud != null and _cloud.keeps
+
+
+## A saved model opened by the address: called as it is saved, its file's
+## name (an account's model is SAVE_DIR + name + ".ldr", CloudModels), not
+## its first line ("0 Boat").
+func _name_as_saved(path: String, placed: int) -> void:
+	if path.begins_with(ModelStore.SAVE_DIR) and path.ends_with(".ldr"):
+		_store.named_as_saved(path, path.get_file().get_basename(), placed)
+
+
+## The account's look ended: the saved model the address asked for opened,
+## on the plain plate the start left for it, as a person's Open opens it; or,
+## not among the account's models either, said as a link that leads nowhere.
+func _open_saved_coming() -> void:
+	if _saved_coming.is_empty():
+		return
+	var path: String = _saved_coming
+	_saved_coming = ""
+	if not FileAccess.file_exists(path):
+		_link_led_nowhere(path, "there is no such file")
+		return
+	# Opened in place of the model saved last, which the look would open.
+	_theirs_opened = true
+	# On the plate the link left, as long as nothing was put on it since or
+	# another open is under way; never over work begun meanwhile, which is
+	# told where the model is.
+	if _builder.history_depth() > 0 or _world.brick_count() > _store.scenery.size() or _bar.is_opening():
+		_bar.say(tr("“%s” is here now: File › Open") % path.get_file().get_basename())
+		return
+	var placed: int = await _bar.open_with_progress(path)
+	if placed < 0:
+		return
+	_name_as_saved(path, placed)
+	_bar.opened.emit(placed)
+
+
+## The saved model the address asked for cannot come: nobody is signed in
+## here, or the account keeps no models here, or [param late], it did not
+## come in SAVED_COMING_S. Said as a link that leads nowhere.
+func _saved_coming_unbrought(late: bool) -> void:
+	if _saved_coming.is_empty() or _account == null:
+		return
+	if not late and (not _account.known() or (_account.signed_in() and _cloud != null and _cloud.keeps)):
+		return
+	var path: String = _saved_coming
+	_saved_coming = ""
+	_link_led_nowhere(path, "there is no such file")
 ## The document [method _open_theirs] opened it in, its file and the steps to
 ## undo there as it landed; [] for none.
 var _brought: Array = []
