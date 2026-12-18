@@ -419,13 +419,19 @@ async function keepPill(page, label, width, height, layout) {
   const phone = isPhone(width, height);
   const name = phone ? "phone_keep_ask" : "keep_ask";
   await page.evaluate(() => { window.brickworksKeep = false; window.brickworksAskKeep = true; });
-  let where = {};
-  for (let n = 0; n < 40; n++) {
+  // The app's answer first (it answers at its next telling), then the pill
+  // among the controls: put up by the pass before, it is there already.
+  let told = false;
+  for (let n = 0; n < 40 && !told; n++) {
     await page.waitForTimeout(250);
+    told = await page.evaluate(() => window.brickworksKeep === true);
+  }
+  let where = {};
+  for (let n = 0; n < 40 && told; n++) {
     where = await page.evaluate(() => window.brickworksControls || {});
     if (where[name] && Number.isFinite(where[name].w)) break;
+    await page.waitForTimeout(250);
   }
-  const told = await page.evaluate(() => window.brickworksKeep === true);
   if (!told) {
     console.log(`  --    ${label}: no keep ask to put up (a build from before the pill)`);
     return true;
