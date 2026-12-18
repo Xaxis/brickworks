@@ -83,7 +83,8 @@ def test_the_studio_fetches_no_counter_on_a_no() -> None:
     at = SHELL.index('import("/tally.js")')
     gate = SHELL[SHELL.rindex("setTimeout(function () {", 0, at):at]
     for said in ["navigator.doNotTrack", "navigator.globalPrivacyControl === true", 'kept("brickworks.counting") === "no"',
-                 'navigator.webdriver === true && kept("brickworks.counting.check") !== "1"']:
+                 '(navigator.webdriver === true || headless) && kept("brickworks.counting.check") !== "1"',
+                 "/HeadlessChrome/.test(navigator.userAgent)"]:
         assert said in gate, said
     assert re.search(r"\) return;\s*$", gate.rstrip() + "\n", re.S) or "return;" in gate
 
