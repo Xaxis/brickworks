@@ -86,8 +86,9 @@ func show_ask(said: Array[String], tip: String, act: Callable, no: Callable) -> 
 	_no = no
 	pill.tooltip_text = tip
 	pill.accessibility_description = tip
-	# The least until the host fits it to its room.
-	show_form(forms.size() - 1)
+	# The gift alone until the host fits it to its room.
+	counted = gift_form()
+	show_form(counted)
 
 
 ## Put away, unanswered or answered.
@@ -125,18 +126,33 @@ func wide_at(at: int) -> float:
 	return ceilf(across) + float(get_theme_constant("separation")) + not_now.get_combined_minimum_size().x
 
 
-## Across with its shortest words: what the row counts it at.
+## The words the row counts it at ([member counted]): the gift alone, which
+## keeps the reason in words, where the bar's folds make room for it; its
+## least where even every fold of the bar would not (ModelBar._fit_folds).
+var counted: int = 1
+
+
+## The gift alone's place in [member forms]; its least's.
+func gift_form() -> int:
+	return clampi(forms.size() - 2, 0, maxi(forms.size() - 1, 0))
+
+
+func least_form() -> int:
+	return maxi(forms.size() - 1, 0)
+
+
+## Across with the words the row counts it at.
 func least_wide() -> float:
-	return wide_at(forms.size() - 1)
+	return wide_at(counted)
 
 
-## The longest words that take no more than [param spare] beyond its least;
-## what they take beyond it.
+## The longest words, none shorter than those counted, that take no more than
+## [param spare] beyond the counted; what they take beyond them.
 func fit(spare: float) -> float:
 	var least: float = least_wide()
-	for at: int in forms.size():
+	for at: int in range(0, mini(counted, forms.size() - 1) + 1):
 		var extra: float = wide_at(at) - least
-		if extra <= spare or at == forms.size() - 1:
+		if extra <= spare or at >= counted:
 			show_form(at)
 			return maxf(extra, 0.0)
 	return 0.0

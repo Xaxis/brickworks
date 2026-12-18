@@ -2285,6 +2285,8 @@ func _lay_ask() -> void:
 	if _ask_bar.size != rect.size:
 		_ask_bar.size = rect.size
 	var inner: float = across - _ask_bar.get_theme_stylebox("panel").get_minimum_size().x
+	var gift: int = _ask_pill.gift_form()
+	_ask_pill.counted = gift if _ask_pill.wide_at(gift) <= inner else _ask_pill.least_form()
 	_ask_pill.fit(inner - _ask_pill.least_wide())
 
 

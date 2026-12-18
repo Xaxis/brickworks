@@ -834,13 +834,15 @@ func _given_at(step: int) -> float:
 ## fold taken, and the row wrapped, the account under the mark (shots438).
 func _fit_folds() -> void:
 	var room: float = get_viewport().get_visible_rect().size.x
-	var held: Dictionary = Folds.forced(&"app", room)
-	for fold: Array in Folds.TABLE:
-		if fold[1] != &"app" or held.has(fold[0]):
-			continue
-		if _needs_with(held) + ROW_SPARE <= room:
-			break
-		held[fold[0]] = true
+	# The keep ask's pill counted with its gift in words, the bar folding for
+	# it as for any control (its reason in words: uxaudit15 #1); at its least
+	# only where every fold would still leave the row too wide.
+	if ask_pill.visible:
+		ask_pill.counted = ask_pill.gift_form()
+	var held: Dictionary = _folded_for(room)
+	if ask_pill.visible and ask_pill.counted != ask_pill.least_form() and _needs_with(held) + ROW_SPARE > room:
+		ask_pill.counted = ask_pill.least_form()
+		held = _folded_for(room)
 	_own_folds = held.duplicate()
 	# The tabs' claim (_fit_mark): the menus in one Menu and Simple | Full one
 	# toggle, before fewer than two tabs would stand whole.
@@ -849,6 +851,18 @@ func _fit_folds() -> void:
 		held[&"menus_one"] = true
 	Folds.hold(&"app", held)
 	_apply_folds()
+
+
+## The table's folds for [param room], in its order, until the row fits.
+func _folded_for(room: float) -> Dictionary:
+	var held: Dictionary = Folds.forced(&"app", room)
+	for fold: Array in Folds.TABLE:
+		if fold[1] != &"app" or held.has(fold[0]):
+			continue
+		if _needs_with(held) + ROW_SPARE <= room:
+			break
+		held[fold[0]] = true
+	return held
 
 
 ## The app bar's folds as the window and the row's own widths have them
