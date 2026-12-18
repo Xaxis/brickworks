@@ -160,7 +160,12 @@ Whether what you built is still there tomorrow, and still means the same thing.
   another). `tools/web/fit_check.mjs` puts it up at every size (filled, 28 px
   or more, in the top bar, over none of the model), and open_file_flow
   `--result` finds `keep_ask` within 60 s of Brickify's fox on a site with
-  accounts.
+  accounts. As a person: `node tools/web/keep_ask_flow.mjs --url=<relay or
+  preview>/app --out=DIR --sizes=1440,390` (preview_checks `[keep_ask]`; a
+  read-only relay is enough, no account is made): a guest's blank start, 16
+  parts with pauses, the ask a pill of 28 px or more in the top bar above the
+  model, still offered 3 s and 6 s on, pressed to the keep door, put away by
+  the door's Not now for good.
   In a browser: bench/results/guestask-2026-12-18/ask_flow.mjs on a local
   export with a --live-db relay (a throwaway resend.dev account signed up
   from the press, the build reopened from the account part for part).
