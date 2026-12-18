@@ -12016,8 +12016,10 @@ runs one), each browser signed in by a session of its own ("this device is
 signed in as the builder": one session handed to both was spent by the first
 browser's renewals and the phone met a first visit, signed out), five reloads
 of the same browser each, the newest tile's first picture is the settled one
-(the tile cropped the moment `studio_start.newest.pictured` says that tile
-shows its picture in full, not any tile's `pictured`, and 20 s later, mean
+(the tile cropped once the page has drawn two frames since
+`studio_start.newest.pictured` said that tile shows its picture in full, not
+any tile's `pictured`: a crop at once, asked_SIZE_N.png, can be SwiftShader's
+frame from before; and 20 s later, mean
 channel difference under 6 of 255, still that model's tile) and
 `studio_start.whole` counts it whole; each time Continue is built again
 meanwhile (`studio_start.built`, `builds`: why, ms, and how each tile got its

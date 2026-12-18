@@ -299,6 +299,8 @@ try {
       let shownAt = 0;
       let firstAt = 0;
       let first = null;
+      let asked = null;
+      let framedMs = null;
       let firstState = {};
       const end = Date.now() + OPEN_S * 1000;
       while (Date.now() < end) {
@@ -309,9 +311,24 @@ try {
         if (now.shown && names[0] === name && newestShown) {
           const at = await tileAt(page);
           if (at) {
-            first = await crop(page, at, `first_${size.name}_${visit}.png`);
+            // What the page shows lags what the app last said by whatever
+            // frames SwiftShader has still to finish: a crop taken at once
+            // showed the frame before (flow_c07680b87, 1280 visit 2: the
+            // older house still in the newest's place 5 s after the app had
+            // put it first; 390 visits 2 and 5: the bone before the picture
+            // landed). So the tile is cropped at once (asked_) and again once
+            // the page has drawn two frames since (first_), the one a person
+            // sees, and the check is held to that; both are in the summary.
+            asked = await crop(page, at, `asked_${size.name}_${visit}.png`);
+            const asking = Date.now();
+            await Promise.race([page.evaluate(() => new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => done())))), page.waitForTimeout(20000)]).catch(() => {});
+            framedMs = Date.now() - asking;
+            const drawn = await state(page);
+            const there = await tileAt(page);
+            first = await crop(page, there || at, `first_${size.name}_${visit}.png`);
             firstAt = Date.now();
-            firstState = now;
+            firstState = (drawn.names || [])[0] === name ? drawn : now;
             break;
           }
         }
@@ -345,11 +362,13 @@ try {
         newest_late: (late.names || [])[0] ?? null,
         built_after_first: Number(late.built || 0) - builtAtFirst,
         builds: (late.builds || []).slice(-Math.max(1, Number(late.built || 0) - builtAtFirst + 1)),
-        rebuilt_diff: rebuilt ? Math.round(differ(rebuilt, settled) * 10) / 10 : null };
+        rebuilt_diff: rebuilt ? Math.round(differ(rebuilt, settled) * 10) / 10 : null,
+        asked_diff: asked ? Math.round(differ(asked, settled) * 10) / 10 : null, framed_ms: framedMs };
       summary.visits.push(record);
       console.log(`    (${size.name} visit ${visit}: Continue built ${record.built_after_first} more time(s) after its first `
         + `picture${record.builds.map((b) => `; ${b.why || "?"} at ${b.ms} ms: ${JSON.stringify(b.tiles || [])}`).join("")}`
-        + `${rebuilt ? `; cropped then, ${record.rebuilt_diff} of 255 from the settled one` : ""})`);
+        + `${rebuilt ? `; cropped then, ${record.rebuilt_diff} of 255 from the settled one` : ""}; cropped as the app said `
+        + `it, ${record.asked_diff} of 255 from the settled one, two frames drawn ${framedMs} ms later)`);
       check(`${size.name} visit ${visit}: the newest tile's first picture is its model whole (differs from the settled one by `
         + `${record.diff} of 255${told ? `; whole tiles ${firstState.whole} of ${firstState.pictured} pictured` : ""}), `
         + `${record.first_ms} ms after the reload`,
