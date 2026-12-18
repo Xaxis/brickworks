@@ -2509,10 +2509,19 @@ plan with Claude as the client.
   every site page's FAIL off the app there). Its `--pages=words` (sitefixA): each page in
   de/fr/es at most 1.5x its English bytes, its words file asked before its
   scripts, no script word drawn in English first (a watcher from the
-  document's first byte), the share sheet's link/targets/embed the bare
-  `/m/<id>`, the challenge in the language where it has words (English
-  marked `lang="en"` where not), and a second page taking `words.js` from
-  the cache (`tools/web/serve.py --cached`, or the deployment). Python:
+  document's first byte; a text the served page itself holds, such as the
+  name "Studio", is the page's, not a flash), the share sheet's
+  link/targets/embed the bare `/m/<id>`, the challenge in the language
+  where it has words (English marked `lang="en"` where not), and a second
+  page taking `words.js` from the cache (`tools/web/serve.py --cached`, or
+  the deployment). The model and designer it opens, as the model and lead
+  checks do (`subjects()`): the stand-in's, or a deployment's first listed
+  model and its designer (reds18: the stand-in's own were asked of live,
+  "no model"). A model's page leads with Make your own version and Build it
+  (loop2), its embed code opens `/m/<id>/embed` in no language (TEN #4),
+  /library's every-theme list (`.set-themes`, a deployment's) its themes'
+  names. The parts lists' names need an export's `build/web/part_names`
+  (api/_parts.js partNames): copy one in for a local run. Python:
   `tests/test_site_lang.py` (copies' bytes and order), `tests/test_pagecache.py`
   (one name for copies and server pages, the immutable route).
 - `a challenge in other languages` (`supabase/challenge_words.sql`, sitefixA,

@@ -20,7 +20,14 @@
   and a phone. The header's Menu and the footer call it "Desktop app".
 
   Whoever installed it before keeps it: the app updates itself from the
-  signed feed (src/net/updates.gd), which this page never was.
+  signed feed (src/net/updates.gd), which this page never was. A release
+  for some systems alone (Linux before macOS and Windows are signed) is
+  told to the copies that read their own system's entry in the feed,
+  0.20.0 and later (Updates.for_system); a copy from before 0.20.0 reads
+  only the top, which stays at 0.19.0. So for such a release the Linux view
+  folds both under "Have the desktop app already?" (#had), in place of the
+  note, within the page's 150 words (reds18, 12-18: the fold had said that
+  every earlier copy misses it).
 -->
 <html lang="en">
 <head>
@@ -173,7 +180,8 @@
 				<details class="qa" id="had" data-fed="no" hidden>
 					<summary>Have the desktop app already?</summary>
 					<div>
-						<p>A copy from before this one is not told of it: download this one over it, replacing the AppImage or installing the .deb over it.</p>
+						<p>Version 0.20.0 and later keep themselves up to date: <b>Help › Check for updates…</b></p>
+						<p>One from before 0.20.0 is not told of this one: download this one over it, replacing the AppImage or installing the .deb over it.</p>
 					</div>
 				</details>
 				<details class="qa" id="verify">
