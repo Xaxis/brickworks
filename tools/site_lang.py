@@ -129,7 +129,14 @@ PAGES = {"index.html": "", "download.html": "download", "plans.html": "plans", "
          "offline.html": "offline", "live.html": "live", "search.html": "search", "together.html": "together",
          # The pages for a model file in hand (filepages, 2026-12-16).
          "open-io.html": "open-io", "open-lxf.html": "open-lxf", "open-ldraw.html": "open-ldraw",
-         "linux.html": "linux"}
+         "linux.html": "linux",
+         # The pages for what people search before they hold a model, each
+         # opening the file in the studio's own tool (searchpages, 2026-12-17).
+         "mosaic-maker.html": "mosaic-maker",
+         "3d-to-bricks.html": "3d-to-bricks",
+         "instructions-maker.html": "instructions-maker",
+         "parts-list.html": "parts-list",
+         }
 # The page not found has no address of its own: it answers every address
 # there is nothing at, its copy any such address in the language (/de/<it>,
 # web/theme.js); and the connector's consent page is only ever opened by an

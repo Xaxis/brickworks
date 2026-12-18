@@ -1853,6 +1853,9 @@ const bootTips = (function () {
 
 // A model a page of the site handed the studio (?handed=<id>, filepages
 // 2026-12-16): a file dropped on /open-io, /open-lxf, /open-ldraw or /linux,
+// or a picture, a 3D model or a model for one of its tools (&for=, on
+// /mosaic-maker, /3d-to-bricks, /instructions-maker and /parts-list,
+// searchpages 2026-12-17: TabSession.handed_tool, Main._open_handed),
 // which web/open-file.js keeps in this site's own IndexedDB under the id and
 // then opens this address. Read as the page opens, while the engine comes,
 // and written into the engine's files with its own pack before it starts
@@ -3389,11 +3392,13 @@ brickworksEngine.ready.then(function (chosen) {
 				}
 				handed.bytes = null;
 			}
-			// Its arguments read, the address no longer needs it.
+			// Its arguments read, the address no longer needs it, nor the
+			// tool it was handed to (?for=, TabSession.handed_tool).
 			if (handed) {
 				try {
 					const query = new URLSearchParams(location.search);
 					query.delete("handed");
+					query.delete("for");
 					const rest = query.toString();
 					history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
 				} catch (e) {}

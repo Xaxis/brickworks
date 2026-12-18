@@ -3373,7 +3373,7 @@
       "id": "cli:open file browser flow",
       "kind": "cli",
       "entry": "tools/web/open_file_flow.mjs",
-      "reach": "node tools/web/open_file_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sizes=1440,390] [--pages=...] [--pictures]   (a local export served with --site; each page's real file dropped, or chosen on a phone, the studio's tab and parts read, a reload, a refusal; --pictures writes web/img/open-*.webp)",
+      "reach": "node tools/web/open_file_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sizes=1440,390] [--pages=...] [--pictures] [--result]   (a local export served with --site; each page's real file dropped, or chosen on a phone, the studio's tab and parts read, or the tool's panel holding it (window.brickworksState.handed), a reload, a refusal on /open-io, /mosaic-maker and /3d-to-bricks; --result presses Build it or Brickify; --menu also opens Brickify from a phone's Menu, its size and Brickify in reach, pressed, at --sizes=390,360x640; --pictures writes each page's web/img picture)",
       "area": "web",
       "tests": []
     },
@@ -8554,6 +8554,14 @@
       ]
     },
     {
+      "id": "ui:a 3D model into bricks page",
+      "kind": "ui",
+      "entry": "web/3d-to-bricks.html",
+      "reach": "https://brickworks.diy/3d-to-bricks   (turn a 3D model into bricks: the drop zone takes an OBJ, STL, PLY, 3MF, VOX, FBX, glTF or GLB up to 32 MB and the studio opens Brickify with that model in it (data-open-for=brickify, BrickifyDialog.take_file); what it does poorly; three steps; linked from /compare and docs-site/art-and-brickify.md#brickify)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:a Build together link's page",
       "kind": "ui",
       "entry": "web/together-invite.js",
@@ -8804,6 +8812,14 @@
       ]
     },
     {
+      "id": "ui:a parts list to buy page",
+      "kind": "ui",
+      "entry": "web/parts-list.html",
+      "reach": "https://brickworks.diy/parts-list   (a parts list to buy your model: a Studio, LDD or LDraw file dropped opens in a tab of its own with its parts list over it, Buy or export's BrickLink, Pick a Brick, Rebrickable, Brick Owl and spreadsheet lists (data-open-for=parts, Main._toggle_parts); three steps; linked from /compare and docs-site/exports.md#shop-lists)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:a phone asked before a big model opens",
       "kind": "ui",
       "entry": "web/phone-warn.js",
@@ -8833,6 +8849,14 @@
         "tests/test_start_closure.py",
         "tests/test_touch_times.py"
       ]
+    },
+    {
+      "id": "ui:a picture into a mosaic page",
+      "kind": "ui",
+      "entry": "web/mosaic-maker.html",
+      "reach": "https://brickworks.diy/mosaic-maker   (turn a picture into a brick mosaic: the drop zone on the first screen takes a PNG, JPEG, WebP or BMP up to 24 MB and the studio opens with Build this picture and that picture in it (data-open-for=mosaic, Main._open_handed); what it lays and what it does not; three steps; linked from /compare and docs-site/art-and-brickify.md#mosaic)",
+      "area": "web",
+      "tests": []
     },
     {
       "id": "ui:a pose that holds its own weight",
@@ -9251,6 +9275,14 @@
       "entry": "src/ui/together_dialog.gd",
       "reach": "File, Build together\u2026: Start a session (a link to send) or paste a link and Join; in one, the link, who is in it, Remove, End the session or Leave. A link opened in a browser (/app?together=<secret>) or --together=<secret> joins at start",
       "area": "together",
+      "tests": []
+    },
+    {
+      "id": "ui:building instructions from your model page",
+      "kind": "ui",
+      "entry": "web/instructions-maker.html",
+      "reach": "https://brickworks.diy/instructions-maker   (make building instructions from your model: a Studio, LDD or LDraw file dropped opens in a tab of its own with its Booklet beside it, on a phone the timeline alone (data-open-for=steps, Main.toggle_booklet); three steps; linked from /compare and docs-site/instructions.md#quick)",
+      "area": "web",
       "tests": []
     },
     {
@@ -10723,7 +10755,7 @@
       "id": "ui:open your own file from a page of the site",
       "kind": "ui",
       "entry": "web/open-file.js",
-      "reach": "<deployment>/open-io, /open-lxf, /open-ldraw or /linux: drop a model file on the page or Choose a file   (kept in the site's IndexedDB, then /app?handed=<id>: src/boot/shell.html writes it into the engine's files before it starts, TabSession.handed_file, Main._open_given opens it in a tab of its own; no account; a file that is no model refused in words)",
+      "reach": "<deployment>/open-io, /open-lxf, /open-ldraw or /linux: drop a model file on the page or Choose a file   (kept in the site's IndexedDB, then /app?handed=<id>: src/boot/shell.html writes it into the engine's files before it starts, TabSession.handed_file, Main._open_given opens it in a tab of its own; no account; a file that is no model refused in words). A tool's page (/mosaic-maker, /3d-to-bricks, /instructions-maker, /parts-list: data-open-for) hands its picture, 3D model or model to that tool: /app?handed=<id>&for=mosaic|brickify|steps|parts, TabSession.handed_tool, Main._open_handed; tools/probe.sh handed_tools_probe",
       "area": "web",
       "tests": []
     },

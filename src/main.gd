@@ -1510,6 +1510,9 @@ func _tell_page_now() -> void:
 			"coloured": _brickify_made.model().coloured, "up": _brickify_made.model().up,
 			"textures": _brickify_made.model().textures.size()}
 			if _brickify_made != null and _brickify_made.model() != null else {},
+		# What a page of the site handed over for a tool, and whether its
+		# panel shows it (_open_handed; tools/web/open_file_flow.mjs).
+		"handed": _handed_state(),
 		# And the last picture laid in LEGO Art, for art_flow.mjs.
 		"art": _art_said,
 		# Sections suggested, broken out and evaluated, for sections_flow.mjs.
@@ -3288,6 +3291,10 @@ func _ready() -> void:
 	# a window that is up takes one (_take_handed).
 	if not given.is_empty():
 		await _open_given(given)
+	# What a page of the site handed over for one of the studio's tools.
+	var handed: Dictionary = TabSession.handed_tool()
+	if not handed.is_empty():
+		await _open_handed(handed)
 	if not _copy_beside.is_empty():
 		await _open_shared_in_tab(_copy_beside, _viewing_version)
 	# What the window's first switch of tabs needs read, read now a little a
@@ -17107,6 +17114,81 @@ func _open_given(path: String) -> int:
 	printerr("opened %s: %s" % [path, said.trim_prefix("opened ")])
 	_bar.offer_moved(true, path)
 	return int(result["placed"])
+
+
+## What a page of the site handed the studio for one of its tools
+## (TabSession.handed_tool, searchpages 2026-12-17), opened in that tool as a
+## person's own pick of the file would: a picture in the mosaic's panel, a 3D
+## model in Brickify's, each over a tab of its own unless the tab shown is
+## nobody's work (the first visit's car, cleared for it, as an open takes its
+## place); a model, opened already (_open_given), with its booklet beside it
+## or its parts list over it. What it opened goes to the log, as an open's
+## does, and to the page's state (handed), for a check.
+func _open_handed(handed: Dictionary) -> void:
+	var path: String = str(handed["path"])
+	var wanted: String = str(handed["for"])
+	_handed_said = {"for": wanted, "file": path.get_file(), "why": ""}
+	if wanted in ["mosaic", "brickify"]:
+		# The clear's intent, taken before the wait (Builder.carry): in a tab
+		# shown meanwhile nothing of it runs.
+		var by: Builder.Intent = Builder.carry()
+		await _bar.until_landed()
+		if _document_for_open() == null and _world.brick_count() > _store.scenery.size():
+			Builder.by(by, clear_model)
+	match wanted:
+		"mosaic":
+			_picking_reference = false
+			var why: Array = [""]
+			var refused := func(text: String) -> void: why[0] = text
+			_picker.failed.connect(refused)
+			_picker._read_file(path)
+			_picker.failed.disconnect(refused)
+			_handed_said["why"] = why[0]
+		"brickify":
+			_handed_said["why"] = await _brickify.take_file(path)
+		"steps":
+			# On a phone the Booklet is the timeline's More, rows a person
+			# opens with a press of their own (toggle_booklet): there the
+			# timeline alone, at the first step, the model built step by step.
+			if _world.brick_count() == 0 or _steps.booklet_open():
+				pass
+			elif _steps.booklet_panel != null:
+				await toggle_booklet()
+			elif not _steps.is_playing_back():
+				await _toggle_steps(false)
+		"parts":
+			if _inventory_made == null or not _inventory_made.is_showing():
+				_toggle_parts()
+	if str(_handed_said["why"]).is_empty():
+		printerr("handed %s for %s" % [path, wanted])
+	else:
+		_bar.say(str(_handed_said["why"]))
+		printerr("could not hand %s to %s: %s" % [path, wanted, _handed_said["why"]])
+
+
+## What _open_handed was given and why it could not open it ("" when it did).
+var _handed_said: Dictionary = {}
+
+
+## What a handed file opened, as the page's state tells it (handed): the tool,
+## the file, and whether its panel shows it now, with what the panel holds.
+func _handed_state() -> Dictionary:
+	if _handed_said.is_empty():
+		return {}
+	var shown: Dictionary = {}
+	match str(_handed_said["for"]):
+		"mosaic":
+			var picture: Image = _mosaic_source
+			shown = {"open": _mosaic_made != null and _mosaic_made.visible,
+				"picture": [picture.get_width(), picture.get_height()] if picture != null else []}
+		"brickify":
+			shown = {"open": _brickify_made != null and _brickify_made.visible}
+		"steps":
+			shown = {"open": _steps.booklet_open(), "playing": _steps.is_playing_back()}
+		"parts":
+			shown = {"open": _inventory_made != null and _inventory_made.is_showing()}
+	shown.merge(_handed_said)
+	return shown
 
 
 ## A fallback when no sample model is around: a wall that exercises the

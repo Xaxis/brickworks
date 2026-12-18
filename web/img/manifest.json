@@ -188,5 +188,57 @@
   "subject": "the house's barn owl, opened on /linux",
   "alt": "The Brickworks studio in Chromium on Linux, with a barn owl of 1,032 parts on a stump, an LDraw file, barn_owl.ldr, just dropped on this page and open in its own tab.",
   "caption": "Build LEGO® models on Linux, no Wine needed"
+ },
+ {
+  "slug": "mosaic-maker",
+  "files": {
+   "640": "mosaic-maker-640.webp",
+   "1200": "mosaic-maker-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures --result (searchpages, 2026-12-17): the house's fox, as Brickworks drew it (tests/fixtures/docs/show-fox-720.webp, its render of the house's model), dropped on /mosaic-maker in a person's Chromium at 1440 x 900, light theme, on a local export, the studio's Build this picture panel as it opened with it, cut to the panel's head (850 x 531 at 290, 92)",
+  "subject": "a picture laid as a mosaic, dropped on /mosaic-maker",
+  "alt": "A picture of a fox, dropped on this page and laid by the Brickworks studio as a mosaic of round and square tiles in three by three panels, beside the mosaic panel that says what it comes to in studs, centimetres and parts.",
+  "caption": "Turn a picture into a brick mosaic"
+ },
+ {
+  "slug": "3d-to-bricks",
+  "files": {
+   "640": "3d-to-bricks-640.webp",
+   "1200": "3d-to-bricks-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures --result (searchpages, 2026-12-17): the glTF sample fox (Khronos glTF Sample Assets, Models/Fox: model by PixelMannen, CC0 1.0; its triangles as tests/fixtures/brickify/fox.obj) dropped on /3d-to-bricks in a person's Chromium at 1440 x 900, light theme, on a local export, Brickify pressed at its 24 studs, cut to the view and the panel (1152 x 720 at 288, 30)",
+  "subject": "a 3D model brickified, dropped on /3d-to-bricks",
+  "alt": "A 3D model of a fox, dropped on this page as an OBJ file and laid by Brickify in the Brickworks studio in orange, white and black parts, beside the panel that says what it came to.",
+  "caption": "Turn a 3D model into bricks"
+ },
+ {
+  "slug": "instructions-maker",
+  "files": {
+   "640": "instructions-maker-640.webp",
+   "1200": "instructions-maker-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures (searchpages, 2026-12-17): the house's corner shop (models/corner_shop.ldr) as tools/site/open_files/corner_shop.io, dropped on /instructions-maker in a person's Chromium at 1440 x 900, light theme, on a local export, its Booklet beside it, the timeline pressed a third of the way along and its page drawn",
+  "subject": "a model's booklet, dropped on /instructions-maker",
+  "alt": "A modular corner shop of 797 parts, dropped on this page as a BrickLink Studio file and open in the Brickworks studio with its Booklet beside it: how a step prints, its page and the parts that step adds.",
+  "caption": "Make building instructions from your model"
+ },
+ {
+  "slug": "parts-list",
+  "files": {
+   "640": "parts-list-640.webp",
+   "1200": "parts-list-1200.webp"
+  },
+  "width": 1200,
+  "height": 750,
+  "source": "tools/web/open_file_flow.mjs --pictures (searchpages, 2026-12-17): the house's fire station as tools/site/open_files/station.lxf, dropped on /parts-list in a person's Chromium at 1440 x 900, light theme, on a local export, its parts list as it opened over it, cut to the list's head (864 x 540 at 288, 100)",
+  "subject": "a model's parts list, dropped on /parts-list",
+  "alt": "A fire station of 535 parts, dropped on this page as a LEGO® Digital Designer file and open in the Brickworks studio with its parts list over it: each part by colour with how many, and the count of pieces and lots at its head.",
+  "caption": "Get the parts list to buy your model"
  }
 ]
