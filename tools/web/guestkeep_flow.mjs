@@ -183,8 +183,19 @@ async function openLists(page, name) {
 async function shot(page, name) {
   await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 90000 }).catch(() => {});
 }
+// The name a model is saved under, as ModelStore._safe_name makes it: a
+// letter, a digit, a space, - and _ kept, the rest dropped (a copy called
+// "Maroon Side Tank Engine, my version" is the file "Maroon Side Tank Engine
+// my version"), spaces run into one, 60 at most. Its file in the browser's
+// storage, the account's row and what the cloud says it sent are all that
+// file's name, as they always were (CloudModels sends each file by its
+// name); the person sees the model's own, which File › Open lists.
+const savedName = (name) => [...name.trim()]
+  .filter((c) => /[A-Za-z0-9 _-]/.test(c) || c.toLowerCase() !== c.toUpperCase())
+  .join("").split(" ").filter(Boolean).join(" ").slice(0, 60).trim();
 
 let copy = "";
+let saved = "";
 try {
   const before = await rows();
   const beforeSql = await sqlCount().catch((e) => `sql: ${String(e).split("\n")[0]}`);
@@ -201,9 +212,10 @@ try {
     copy = String(s.share.copied?.made || "");
     return copy && s.account.state === "signed_out" && !s.account.gated;
   }, 300);
+  saved = savedName(copy);
   check(`the copy made on this device, signed out: "${copy}"`, made && copy.length > 0);
-  check("...its file in this browser's storage",
-    await until(async () => (await storedText(g, copy)).startsWith("0 "), 60));
+  check(`...its file in this browser's storage ("${saved}.ldr")`,
+    await until(async () => (await storedText(g, saved)).startsWith("0 "), 60));
   await g.waitForTimeout(2000);
   await shot(g, "1_guest_copy");
   const openGuest = await openLists(g, copy);
@@ -239,22 +251,22 @@ try {
   // -- 3. the copy goes up to the account -------------------------------------
   const told = await until(async () => {
     const c = (await look(g)).state.cloud || {};
-    return c.state === "kept" && (c.last?.names || []).includes(copy);
+    return c.state === "kept" && (c.last?.names || []).includes(saved);
   }, 180);
   const cloud = (await look(g)).state.cloud || {};
   results.cloud = cloud;
   check(`the app says the account has it now: ${JSON.stringify(cloud.last || {})}`, told);
   await shot(g, "2_signed_in");
-  await until(async () => (await rows())?.some((r) => r.name === copy), 60);
+  await until(async () => (await rows())?.some((r) => r.name === saved), 60);
   const after = await rows();
   const afterSql = await sqlCount().catch((e) => `sql: ${String(e).split("\n")[0]}`);
   results.after = { rows: after?.length ?? null, names: (after || []).map((r) => r.name), sql: afterSql };
   check(`the account's models rose by one, to the copy: ${after?.length ?? "unread"} rows ${JSON.stringify((after || []).map((r) => [r.name, r.parts]))}${afterSql === null ? "" : `, SQL ${afterSql}`}`,
-    Array.isArray(after) && after.length === 1 && after[0].name === copy && Number(after[0].parts) > 0
+    Array.isArray(after) && after.length === 1 && after[0].name === saved && Number(after[0].parts) > 0
       && (afterSql === null || afterSql === 1));
   const api = await listed();
   check(`GET /api/models lists it for the account: ${JSON.stringify((api || []).map((m) => m.name))}`,
-    Boolean(api?.some((m) => m.name === copy)));
+    Boolean(api?.some((m) => m.name === saved)));
   const openAfter = await openLists(g, copy);
   check(`File › Open lists it, signed in (${openAfter || "no card"})`, Boolean(openAfter));
   await g.keyboard.press("Escape");
@@ -265,7 +277,7 @@ try {
   await signInContext(contextH, EMAIL);
   const h = await opened(contextH, `${site}/app`);
   check(`"${copy}" comes to this browser from the account`,
-    await until(async () => (await storedText(h, copy)).startsWith("0 "), 240));
+    await until(async () => (await storedText(h, saved)).startsWith("0 "), 240));
   await until(async () => (await look(h)).account.state === "signed_in", 60);
   const openH = await openLists(h, copy);
   await h.waitForTimeout(800);
@@ -284,7 +296,7 @@ try {
   await browser.close().catch(() => {});
 }
 results.problems = problems.slice(0, 5);
-results.model = { id, name: modelName, copy };
+results.model = { id, name: modelName, copy, saved };
 writeFileSync(path.join(out, "results.json"), `${JSON.stringify(results, null, 1)}\n`);
 if (problems.length) console.log(`  --    page errors: ${problems.slice(0, 3).join(" | ")}`);
 console.log(failed ? `${failed} failed` : "all passed");
