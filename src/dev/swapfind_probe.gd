@@ -281,9 +281,11 @@ func _sheet_says() -> void:
 	var sheet: ControlsDialog = _main.get("_controls")
 	var chip: Control = sheet.controls_by_name().get("key_find_replace") if sheet != null else null
 	var said: String = chip.accessibility_name if chip != null else "no row"
+	# Its key said as every control says one, "Ctrl+Shift+F" (Keymap.written,
+	# since 24235b27e), the row's words a capital first.
 	_check("key %s: the keys sheet says \"%s\"" % [Keymap.preset(), said],
-		chip != null and said.begins_with(Keymap.words("find_replace"))
-		and said.contains(Keymap.listed("find_replace")))
+		chip != null and said.to_lower().begins_with(Keymap.words("find_replace").to_lower())
+		and said.contains(Keymap.written("find_replace")))
 	if sheet != null:
 		sheet.visible = false
 	await _frames(4)
@@ -995,8 +997,10 @@ func _case_puts() -> void:
 	await _bar_on(_fixture(CAR))
 	var before: String = _save()
 	var replace: Button = _bar.get("_replace")
-	for typed: Array in [["3004", "Puts in: Brick 1 x 2 (3004)", false],
-			["brick 1 x 2", "Puts in: Brick 1 x 2 (3004)", false],
+	# Named as the app names a part, its size as builders write it (1×2,
+	# PartWords.english); typed as a person may type it, "1 x 2".
+	for typed: Array in [["3004", "Puts in: Brick 1×2 (3004)", false],
+			["brick 1 x 2", "Puts in: Brick 1×2 (3004)", false],
 			["qqzzxx", "No part qqzzxx", true], ["3023b", "All 4 are that already", true]]:
 		_bar.call("set_find", "3023", BLACK)
 		_bar.call("set_into", typed[0], -1)
