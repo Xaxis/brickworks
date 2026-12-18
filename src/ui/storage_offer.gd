@@ -42,11 +42,15 @@ func _ready() -> void:
 	row.add_child(_words)
 	_all = Look.strip_button("Download my models", true)
 	_all.tooltip_text = "Every model you have saved here, as LDraw files in one .zip"
-	_all.pressed.connect(func() -> void: download_all.call())
+	_all.pressed.connect(func() -> void:
+		_gone_from_bell()
+		download_all.call())
 	row.add_child(_all)
 	_io = Look.strip_button("This one for Studio", false)
 	_io.tooltip_text = "The model on the baseplate as a BrickLink Studio .io file"
-	_io.pressed.connect(func() -> void: download_io.call())
+	_io.pressed.connect(func() -> void:
+		_gone_from_bell()
+		download_io.call())
 	row.add_child(_io)
 	_close = Look.strip_button("Got it", false)
 	_close.tooltip_text = "Not shown again on this device"
@@ -87,3 +91,13 @@ func controls_by_name() -> Dictionary:
 ## nowhere under the studio's frame. Got it is the line's own going.
 func bell_acts() -> Array[Button]:
 	return [_all, _io]
+
+
+## A download pressed from the bell's line (the strip is not drawn: the
+## studio's frame keeps it down) is that line's going, as Got it is the
+## strip's: left showing (rel-m499's build), the warning was still said
+## after its download, and the next note shown or hidden posted its line
+## again (Main._show_notices).
+func _gone_from_bell() -> void:
+	if not is_visible_in_tree():
+		visible = false
