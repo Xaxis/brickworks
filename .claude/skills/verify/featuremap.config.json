@@ -8877,7 +8877,7 @@
       "kind": "cli",
       "label": "open file browser flow",
       "entry": "tools/web/open_file_flow.mjs",
-      "reach": "node tools/web/open_file_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sizes=1440,390] [--pages=...] [--pictures] [--result]   (a local export served with --site; each page's real file dropped, or chosen on a phone, the studio's tab and parts read, or the tool's panel holding it (window.brickworksState.handed), a reload, a refusal on /open-io, /mosaic-maker and /3d-to-bricks; --result presses Build it or Brickify; --pictures writes each page's web/img picture)",
+      "reach": "node tools/web/open_file_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sizes=1440,390] [--pages=...] [--pictures] [--result]   (a local export served with --site; each page's real file dropped, or chosen on a phone, the studio's tab and parts read, or the tool's panel holding it (window.brickworksState.handed), a reload, a refusal on /open-io, /mosaic-maker and /3d-to-bricks; --result presses Build it or Brickify; --menu also opens Brickify from a phone's Menu, its size and Brickify in reach, pressed, at --sizes=390,360x640; --pictures writes each page's web/img picture)",
       "area": "web"
     },
     {
