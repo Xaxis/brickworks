@@ -35,6 +35,9 @@ const ROLES: Dictionary = {
 	"IconButton": "Button",
 	"ToolButton": "Button",
 	"Chip": "Button",
+	# The one ask beside the model's name (KeepAsk): the chosen chip's face at
+	# a button's height.
+	"AskPill": "Button",
 	"Segmented": "Button",
 	"Field": "LineEdit",
 	"FieldOption": "OptionButton",
@@ -236,7 +239,7 @@ const MARKS: Dictionary = {
 const DESK_HEIGHT: Dictionary = {
 	"Button": 32, "MenuButton": 32, "OptionButton": 32, "PrimaryButton": 32, "SecondaryButton": 32,
 	"QuietButton": 32, "DangerButton": 32, "IconButton": 32, "ToolButton": 32, "RailButtonCompact": 26,
-	"Chip": 24, "Segmented": 28, "SegmentedInTrack": 28, "ListRow": 28, "DocTab": 28, "ToastAction": 28,
+	"Chip": 24, "AskPill": 32, "Segmented": 28, "SegmentedInTrack": 28, "ListRow": 28, "DocTab": 28, "ToastAction": 28,
 	"CardButton": 40,
 	"FieldOption": 32, "Field": 32, "FieldHover": 32, "FieldInvalid": 32, "FieldSpinText": 32, "LineEdit": 32,
 	"CheckBox": 28, "CheckButton": 28, "SettingSwitch": 28, "TabBar": 28, "TabContainer": 28,
@@ -932,6 +935,18 @@ func _buttons() -> void:
 		"pressed": _box("Chip_pressed", _c("accent_soft"), pill, 10, chip, _c("accent_edge"), 1),
 		"disabled": _box("Chip_disabled", none, pill, 10, chip, _c("line"), 1),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, 13, "medium", "tiny")
+	# The one ask beside the model's name (KeepAsk on the app bar, the phone's
+	# top bar): the chosen chip's face, filled in the accent's tint with its
+	# edge, at a button's height and in a button's words, so it reads as the
+	# one thing to press beside the name, and Share stays the one yellow
+	# button. It was a link in the status line's last 15 px (uxaudit15 #1).
+	var ask_down: float = _pad("md", "small")
+	_button("AskPill", {
+		"normal": _box("AskPill_normal", _c("accent_soft"), pill, 14, ask_down, _c("accent_edge"), 1),
+		"hover": _box("AskPill_hover", _c("accent_soft"), pill, 14, ask_down, _c("accent"), 1, "e1"),
+		"pressed": _box("AskPill_pressed", _c("accent_soft"), pill, 14, ask_down, _c("accent_down"), 1),
+		"disabled": _box("AskPill_disabled", none, pill, 14, ask_down, _c("line"), 1),
+	}, {"normal": "ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, 16, "medium", "small")
 	var segment: float = _pad("sm", "small")
 	# One of a segmented choice, on its track (SegmentedTrack): the chosen
 	# one on the panel's ground with the accent's edge (the site's .segmented).

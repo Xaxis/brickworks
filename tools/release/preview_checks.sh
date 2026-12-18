@@ -942,6 +942,11 @@ declare -A CMD=(
   [ownernotify]="tools/web/ownernotify_flow.mjs --url=$P --out=$S/${TAG}_ownernotify"
   [reload]="tools/web/reload_flow.mjs --url=$P/app $B --out=$S/${TAG}_reload"
   [keep]="tools/web/keep_flow.mjs --url=$P/app $B --out=$S/${TAG}_keep"
+  # A guest's one ask to keep their build (keepA, uxaudit15 #1): a blank start,
+  # 16 parts with pauses at 1440 and 390 by touch, the ask a 28 px pill in the
+  # top bar above the model, still offered 3 s and 6 s on (a phone's "Saved"
+  # covered it), pressed to the keep door, put away by its Not now. No account.
+  [keep_ask]="tools/web/keep_ask_flow.mjs --url=$P/app $B --out=$S/${TAG}_keep_ask"
   # A signed-in person's models kept with their account (supabase/account_models.sql):
   # saved in one browser and opened from File, Open in a fresh one with the
   # same parts; two saves of one version both kept ("Cloud House 2"), one

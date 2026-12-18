@@ -92,17 +92,18 @@ func look(now_: bool = false) -> void:
 		return
 	var bar: Node = app.get("_bar")
 	_busy = true
+	# The guide's house in the file the guide's Save wrote (a run after the
+	# one that saved it, or a tab brought back): kept again as it is, under
+	# its own name, never as a second house beside it.
+	if not _keeps(store) and keepable(store) and store.has_own_file():
+		adopt(store.model_now(), store.title)
 	# Kept again only while it is the model it kept, under the name it gave:
 	# one the person saved or named themselves is theirs to save.
-	if kept_model >= 0 and store.model_now() == kept_model and store.has_own_file() and store.title == kept_name:
+	if _keeps(store):
 		if store.has_unsaved_work():
 			if await bar.call("keep_again"):
 				kept_again_count += 1
-				# A guest's one ask to keep it with an account, at this pause
-				# once it is real work (KeepAsk).
-				var ask: Node = app.get("_keep_ask")
-				if ask != null:
-					ask.call("look", kept_model, kept_name)
+				_ask_now()
 	elif keepable(store):
 		var was: String = store.title
 		var name: String = free_name() if was == ModelStore.UNTITLED else free_name(was)
@@ -111,22 +112,60 @@ func look(now_: bool = false) -> void:
 			kept_name = name
 			kept_count += 1
 			app.call("say_kept", name)
+			# A tool's result or a dropped model is real work at its first
+			# keep: Brickify's 250-part fox was never asked (uxaudit15 #3).
+			_ask_now()
 	_busy = false
 
 
-## Whether [param store]'s model is one to keep by a name now: nobody's named
-## yet with [constant PARTS] parts of the person's own, or the guided build's
-## house (FirstBuild.MODEL_NAME, which the guide named and nobody saved) with
-## any part of theirs. The house was never kept: a stranger who left at its
-## Save card had a tab with a dot and nothing in Open or Welcome back
-## (uxaudit10 #1). Main's keep_wanted holds it while the guide builds it.
+## Whether [param store]'s model is the one it keeps, under the name it gave.
+func _keeps(store: ModelStore) -> bool:
+	return kept_model >= 0 and store.model_now() == kept_model and store.has_own_file() and store.title == kept_name
+
+
+## A guest's one ask to keep the model with an account, at this pause, once
+## it is real work (KeepAsk.look).
+func _ask_now() -> void:
+	var ask: Node = app.get("_keep_ask")
+	if ask != null:
+		ask.call("look", kept_model, kept_name)
+
+
+## Whether [param store]'s model is one to keep by a name now: one with no
+## file of its own and [constant PARTS] parts, whatever it is called (an
+## Untitled build as "My build", a tool's result or a dropped model by its own
+## name: Brickify's fox and a dropped corner_shop were never kept, so never
+## asked, uxaudit15 #3); the guided build's house (FirstBuild.MODEL_NAME,
+## which the guide named and nobody saved) with any part of theirs (uxaudit10
+## #1: a stranger who left at its Save card had a tab with a dot and nothing
+## in Open or Welcome back); and the house in the file the guide's own Save
+## wrote (FirstBuild.house_file), kept again from then on: its parts built
+## after the Save stayed in the tab alone, the account and Continue had the
+## 8-part house and the door's "Nothing here is lost" was false (uxaudit15
+## #2). Never a file the person opened or named themselves. Main's
+## keep_wanted holds it while the guide builds it.
 static func keepable(store: ModelStore) -> bool:
-	if store.has_own_file():
-		return false
 	var own: int = store.world.brick_count() - store.scenery.size()
+	if store.has_own_file():
+		return own > 0 and is_guide_house(store.title) and is_guide_file(store.own_file())
 	if store.title == ModelStore.UNTITLED:
 		return own >= PARTS
-	return own > 0 and is_guide_house(store.title)
+	if is_guide_house(store.title):
+		return own > 0
+	# Somebody else's model (a library set, a link's model) carries its credit:
+	# only what the person made, or brought, is theirs to keep. A name the
+	# person typed is kept as typed, never turned into "Castle 2" under their
+	# hands: where a saved model has it, their own Save asks.
+	if store.named_unsaved and ModelStore.free_name(store.title) != store.title:
+		return false
+	return own >= PARTS and store.credit.is_empty()
+
+
+## Whether [param path] is the file the guide's own Save wrote the house to
+## (ShellPrefs "first_house", FirstBuild._save_it).
+static func is_guide_file(path: String) -> bool:
+	var house: String = str(ShellPrefs.value("first_house"))
+	return not path.is_empty() and not house.is_empty() and path == house
 
 
 ## Whether [param title] is the guided build's house's name, numbered or not.
