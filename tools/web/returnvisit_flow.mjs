@@ -116,6 +116,8 @@ async function rows(who, size, label) {
 /// of (brickworks:kept, a model kept by a name of its own; brickworks:saved),
 /// with the model's title then, and the title and parts as they change.
 const SAVES_SAID = () => {
+  // Each tab's bound file, by name, in brickworksState.tabs.files.
+  window.brickworksTabFiles = true;
   for (const what of ["kept", "saved"]) {
     addEventListener(`brickworks:${what}`, () => {
       const said = window.brickworksState || {};
@@ -136,8 +138,9 @@ function watchApp(page, size, began) {
       const now = await page.evaluate(() => {
         const said = window.brickworksState || {};
         const start = said.studio_start || {};
-        return JSON.stringify({ title: said.title, bricks: said.bricks, tabs: (said.tabs || {}).titles,
-          dirty: (said.tabs || {}).dirty, continue: start.names, built: start.built });
+        return JSON.stringify({ title: said.title, bricks: said.bricks, awaited: said.awaited, tabs: (said.tabs || {}).titles,
+          dirty: (said.tabs || {}).dirty, files: Object.keys((said.tabs || {}).files || {}), continue: start.names,
+          built: start.built });
       }).catch(() => "");
       if (now && now !== last) {
         appendFileSync(file, `${at()} ${now}\n`);
@@ -262,6 +265,7 @@ try {
     n += 1;
     const firstName = `Return House ${rand} ${n}`;
     check(`${size.name}: “${firstName}” kept with their account`, [200, 201].includes((await keep(builder, firstName, house(n, firstName))).status));
+    app.mark(`first visit: “${firstName}” kept with the account, the studio opened`);
     await page.goto(`${site}/app?start`, { waitUntil: "load" });
     const up = Date.now() + OPEN_S * 1000;
     let who = "";
@@ -271,6 +275,7 @@ try {
       await page.waitForTimeout(500);
     }
     who = await page.evaluate(() => (window.brickworksAccount || {}).state || "").catch(() => "");
+    app.mark(`the first of the account's models here (${who})`);
     if (!check(`${size.name}: this device is signed in as the builder (${who || "no account state"})`, who === "signed_in")) {
       await page.screenshot({ path: path.join(out, `start_${size.name}.png`), timeout: 90000 }).catch(() => {});
       app.stop();
