@@ -224,8 +224,20 @@ func _words_are(shell: Shell, line: Control, phone: bool, name: String) -> void:
 		var dock: Rect2 = line.call("strip_rect")
 		var not_now: Control = named.get("phone_keep_ask_not_now")
 		_check(named.has("phone_keep_ask") and not_now != null and words != null and words.text.contains(tr(KeepAskScript.PHONE_ACT).left(10))
-			and strip.get_global_rect().is_equal_approx(dock) and dock.encloses(not_now.get_global_rect().grow(-0.5)),
+			and strip.get_global_rect().is_equal_approx(dock),
 			"...on the phone's status line, over the dock: \"%s\", Not now at its end" % (words.text if words else ""))
+		# Not now a finger's 44 x 44 at the least, centred on the line at its
+		# end, on the screen; the line's words clear of it, the rest of the
+		# line the ask's own tap.
+		var box: Rect2 = not_now.get_global_rect() if not_now != null else Rect2()
+		var finger: float = float(line.call("p", Phone.TARGET))
+		var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+		var words_end: float = words.get_global_rect().position.x + words.get_theme_font("font").get_string_size(words.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, words.get_theme_font_size("font_size")).x if words != null else 0.0
+		_check(box.size.x >= finger - 0.5 and box.size.y >= finger - 0.5 and absf(box.get_center().y - dock.get_center().y) < 1.0
+			and is_equal_approx(box.end.x, dock.end.x) and screen.encloses(box) and words_end <= box.position.x,
+			"...Not now a finger's %d x %d at the least: %d x %d, centred on the line at its end, the words before it (to %d of %d)"
+			% [roundi(finger), roundi(finger), roundi(box.size.x), roundi(box.size.y), roundi(words_end), roundi(box.position.x)])
 		# Whole in each language: the words, or with the lead, beside Not now.
 		var inner: float = dock.size.x - strip.get_theme_stylebox("panel").get_minimum_size().x - not_now.size.x
 		var font: Font = words.get_theme_font("font")

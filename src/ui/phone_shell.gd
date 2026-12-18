@@ -714,26 +714,22 @@ func _build() -> void:
 	# cut to fit are not a sentence to look up again.
 	_strip_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_strip_words.accessibility_live = AccessibilityServer.LIVE_POLITE
-	_strip_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# The words, and at their end, while the line's one ask stands, its Not
-	# now (ask).
-	var strip_row := HBoxContainer.new()
-	strip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip_row.add_child(_strip_words)
-	# A link in the theme's link colour: a touch theme's button is 44 tall,
-	# and the line's 28 grew over the dock with one in it.
-	_ask_not_now = LinkButton.new()
+	_strip.add_child(_strip_words)
+	_strip_fit = ["", 0.0, ""]
+	add_child(_strip)
+	# While the line's one ask stands, its Not now at the line's end (ask): a
+	# finger's 44 x 44 at the least, centred on the line and so past its 28
+	# above and below, over the line it is laid on ([method _lay_strip]); the
+	# rest of the line is still the ask's own tap. The theme's flat button,
+	# no face of its own until pressed.
+	_ask_not_now = Button.new()
 	_ask_not_now.name = "phone_ask_not_now"
 	_ask_not_now.text = "Not now"
 	_ask_not_now.focus_mode = Control.FOCUS_NONE
-	_ask_not_now.underline = LinkButton.UNDERLINE_MODE_NEVER
-	_ask_not_now.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_ask_not_now.theme_type_variation = &"FlatButton"
 	_ask_not_now.visible = false
 	_ask_not_now.pressed.connect(func() -> void: _ask_answered(false))
-	strip_row.add_child(_ask_not_now)
-	_strip.add_child(strip_row)
-	_strip_fit = ["", 0.0, ""]
-	add_child(_strip)
+	add_child(_ask_not_now)
 
 	# Show everything, over the model's other top corner while parts are
 	# hidden (phonechrome): hidden by Find a command or a part's actions,
@@ -2259,7 +2255,7 @@ var _ask_words: String = ""
 var _ask_lead: String = ""
 var _ask_act: Callable = Callable()
 var _ask_no: Callable = Callable()
-var _ask_not_now: LinkButton = null
+var _ask_not_now: Button = null
 
 var _offer_words: String = ""
 var _offer_act: Callable = Callable()
@@ -2357,13 +2353,24 @@ func _lay_strip() -> void:
 	# (reds5, since 4f1f2b692).
 	var said: String = TranslationServer.translate(status_words())
 	var inner: float = rect.size.x - _strip.get_theme_stylebox("panel").get_minimum_size().x
-	# The ask's Not now at the line's end while its words show (ask).
-	var asks: bool = asking()
+	# The ask's Not now at the line's end while its words show (ask): at
+	# least a finger's 44 each way, padded wide, centred on the line.
+	var asks: bool = asking() and rect.size.x > 0.0
 	if _ask_not_now != null:
 		if _ask_not_now.visible != asks:
 			_ask_not_now.visible = asks
 		if asks:
-			inner -= _ask_not_now.get_combined_minimum_size().x
+			var words_wide: float = _ask_not_now.get_theme_font("font").get_string_size(_ask_not_now.text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, _ask_not_now.get_theme_font_size("font_size")).x
+			var target: Vector2 = Vector2(maxf(p(Phone.TARGET), words_wide + p(24.0)), maxf(p(Phone.TARGET), rect.size.y))
+			var at: Vector2 = Vector2(rect.end.x - target.x, rect.position.y + (rect.size.y - target.y) / 2.0)
+			if _ask_not_now.custom_minimum_size != target:
+				_ask_not_now.custom_minimum_size = target
+			if _ask_not_now.position != at:
+				_ask_not_now.position = at
+			if _ask_not_now.size != target:
+				_ask_not_now.size = target
+			inner -= target.x - _strip.get_theme_stylebox("panel").get_minimum_size().x / 2.0
 	# The ask's words alone where its lead and words do not both fit: the
 	# press's words are the ones a tap needs.
 	if asks and not _ask_lead.is_empty():
