@@ -500,8 +500,20 @@ try {
   const partsC = (await state(c)).bricks;
   // Under the studio's frame New opens a tab of its own beside the model
   // (rel-m499's missing_new_save: "Untitled 2"), so nothing is lost and it
-  // asks nothing. What asks is closing the model's tab, its ×: Save there
-  // is the old "Save, then start new", the tab given a new model in place.
+  // asks nothing: what a person keeps is checked, the changed model in its
+  // own tab with its parts. What asks is closing that tab, its ×: Save there
+  // is the old "Save, then start new".
+  const tabsOf = async () => (await state(c)).tabs || {};
+  await press(c, "new");
+  const beside = await until(async () => { const t = await tabsOf(); return (t.titles || []).length === 2 && t.shown === 1
+    && (await state(c)).bricks === 0; }, 30);
+  const opened = await tabsOf();
+  check(`New opens a tab of its own, asking nothing: ${(opened.titles || []).join(", ")}`,
+    beside && !(await c.evaluate(() => (window.brickworksControls || {}).new_save)));
+  check("...the changed model kept in its tab, unsaved", opened.dirty?.[0] === true);
+  await c.screenshot({ path: `${out}/5_new_tab.png` }).catch(() => {});
+  await press(c, "doc_tab_0");
+  check(`...with its parts: ${partsC}`, await until(async () => (await tabsOf()).shown === 0 && (await state(c)).bricks === partsC, 30));
   check("Closing its tab asks first", await press(c, "doc_close") && Boolean((await controlAt(c, "close_save", 20))));
   await press(c, "close_save");
   const asking = await controlAt(c, "save_name", 20);
@@ -515,8 +527,10 @@ try {
   check(`...saved under that name, in this browser (${partsC} parts)`, await until(async () =>
     (await storedText(c, savedKey("Asked House"))).startsWith("0 Asked House"), 120));
   check("...and nothing saved as \"Untitled\"", (await storedText(c, savedKey("Untitled"))) === "");
-  const fresh = await until(async () => (await state(c)).bricks === 0 && (await c.title()) === "Untitled — Brickworks", 60);
-  check(`...then the new model: "${await c.title()}", ${(await state(c)).bricks} parts`, fresh);
+  // Its tab gone, New's is shown: the new model, one tab.
+  const fresh = await until(async () => (await state(c)).bricks === 0 && (await tabsOf()).titles?.length === 1
+    && /^Untitled( 2)? — Brickworks$/.test(await c.title()), 60);
+  check(`...then the new model: "${await c.title()}", ${(await state(c)).bricks} parts, ${(await tabsOf()).titles?.length} tab`, fresh);
   check(`...and nothing was sent anywhere: ${asked} requests to /api/models`, asked === 0);
   await contextC.close();
 
