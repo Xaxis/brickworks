@@ -554,6 +554,15 @@ var _published_form: Array = []
 ## _check_link]), which has the link unlisted until Update the link lists it.
 ## "" once that publish is done or the person ticks or unticks it themselves.
 var _listing_asked: String = ""
+## The link whose List it in the gallery the person ticked or unticked since
+## the panel opened: the account's list read back after it ([method
+## _check_link], slow on a loaded network) leaves their choice. Unticked a
+## moment after opening, the box was ticked again by that answer and Update
+## the link listed it again (commfixA, share_flow on a relay, 12-19).
+var _list_chosen_for: String = ""
+## How many times the account's list was read back for the link shown
+## (page_state's link_checks): a check tells whether it answered after a press.
+var link_checks: int = 0
 ## What [method _follow_send] last laid the foot out for ([method _link_now]).
 var _send_for: String = "-"
 ## Whether the browser has a share sheet (navigator.share): -1 not asked yet.
@@ -708,6 +717,7 @@ func setup() -> void:
 	# it can be unticked after.
 	_list.pressed.connect(func() -> void:
 		_listing_asked = ""
+		_list_chosen_for = store.share_id if store != null else ""
 		_credit_listed())
 	form.add_child(_list)
 	# Listed with Show who made it unticked, it is in the gallery with no
@@ -1851,6 +1861,8 @@ func _show_model(said: String = "") -> void:
 	else:
 		_status.text = (GUEST_LINK if guest() else "This model has a link. Publish again to update what it shows.") \
 			if said.is_empty() else said
+		# Each open starts from the link as the account's list says it.
+		_list_chosen_for = ""
 		_check_link(store.share_id, fresh, said.is_empty())
 		_signed_out(_wants_sign_in())
 		if not account.changed.is_connected(_on_account):
@@ -2049,11 +2061,14 @@ func _check_link(id: String, words: bool = true, say: bool = true) -> void:
 			# Work in progress: Publish then finishes it.
 			wip = up and bool((one as Dictionary).get("wip", false))
 			_checked_for = id
+			link_checks += 1
 			if words:
 				_words_from(one as Dictionary)
 			var listed: bool = up and bool((one as Dictionary).get("listed", false)) and not barred
-			# A listing the person signed in to make is theirs until it is sent.
-			_list.button_pressed = (listed or _listing_asked == id) and not barred
+			# A listing the person signed in to make is theirs until it is sent,
+			# and so is a tick or untick of theirs since the panel opened.
+			if _list_chosen_for != id or barred:
+				_list.button_pressed = (listed or _listing_asked == id) and not barred
 			_list.disabled = barred
 			# As its link says it: shown only where its owner chose.
 			_say_made.button_pressed = bool((one as Dictionary).get("made_with_shown", false))
@@ -2959,6 +2974,8 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	_say_link()
 	var listed: bool = bool(said.get("listed", false))
 	_list.button_pressed = listed
+	# Published: the box is the link's now, as the server answered.
+	_list_chosen_for = ""
 	version = int(said.get("version", 1))
 	version_said = str(said.get("said", ""))
 	# Each line a whole sentence of its own, Shared or Updated in it: put into
@@ -3592,7 +3609,7 @@ func page_state() -> Dictionary:
 		"mail": {"state": mail_state, "offered": _wants(_mail_ask) if _mail_ask != null else false,
 			"ticked": _mail_ask.button_pressed if _mail_ask != null else false,
 			"said": _mail_said.text if _mail_box != null and _mail_box.visible else "", "busy": _mail_busy},
-		"founder": founder,
+		"founder": founder, "link_checks": link_checks,
 		"hero_shown": _hero_button.is_visible_in_tree() if _hero_button != null else false,
 		"guidelines_shown": _guidelines.is_visible_in_tree() if _guidelines != null else false,
 		"link": link(), "playing": playing,

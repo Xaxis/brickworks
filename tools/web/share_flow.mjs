@@ -1041,13 +1041,23 @@ try {
   await until(ownerPage, () => (window.brickworksShare.panel || {}).open, "the Share panel again");
   // Opened again, the box says what the link is: listed.
   await until(ownerPage, () => (window.brickworksShare.panel || {}).listed === true, "the box ticked, as the link is", 30);
+  // Pressed as soon as it shows, as a person may: the account's list read
+  // back for the link (SharePanel._check_link) can answer after the press,
+  // and it ticked the box again (share3, 12-19). Said, with whether it did.
+  const checksBefore = Number((await state(ownerPage)).panel.link_checks) || 0;
   await press(ownerPage, "share_list");
   // Unticked before Publish is pressed: pressed where Publish stood, the
   // box never changed and the link was published listed again.
   const unticked = await until(ownerPage, () => (window.brickworksShare.panel || {}).listed === false, "the box unticked", 10)
     .then(() => true, () => false);
+  // A moment more for a late read-back to come in: the box must stay as pressed.
+  await ownerPage.waitForTimeout(3000);
+  const checksAfter = Number((await state(ownerPage)).panel.link_checks) || 0;
+  console.log(`  --    the link read back ${checksAfter - checksBefore} time(s) after the press`);
+  const stayed = unticked && (await state(ownerPage)).panel.listed === false;
   await ownerPage.screenshot({ path: `${out}/9b2_unticked.png` }).catch(() => {});
-  check(`List it in the gallery unticked (${JSON.stringify(await ownerPage.evaluate(() => (window.brickworksControls || {}).share_list || null))})`, unticked);
+  check(`List it in the gallery unticked, and still so 3 s on (${JSON.stringify(await ownerPage.evaluate(() => (window.brickworksControls || {}).share_list || null))})`,
+    stayed);
   await press(ownerPage, "share_publish");
   const unlisted = await until(ownerPage, () => {
     const p = (window.brickworksShare || {}).panel || {};
