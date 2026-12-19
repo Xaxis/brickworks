@@ -58,6 +58,7 @@ On a phone it rises from the foot of the screen, every row and tick box a finger
 
 <!-- covers
 ui:share panel
+ui:the ask at the first public act
 -->
 
 Its link is `brickworks.diy/m/<id>`. Once it is published the panel shows the link, with **Send** at its foot on a phone or tablet (your device's share sheet, with the link) or **Copy link** on a computer, and **Done** beside it; **Update the link** comes back there only once you change the model or what the form says about it. **See its page** is under the link, which opens the model's page in a new tab as anyone with the link sees it; under **More options** are **Copy embed code** (a frame to paste into a page of your own; see [the embed](/docs/model-pages#actions)) and **Unpublish**. The line under Publish says what was shared: *Shared at this link, 187 parts*, and whether it is listed in the gallery and marked Tested; it is the one line about the link, as the panel's first line gives way to it. A link not listed in the gallery keeps **Use a Hero picture** and the line about the guidelines under **More options**, as one made signed out does; tick **List it in the gallery** and both are back above **Publish**.

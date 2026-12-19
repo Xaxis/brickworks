@@ -21,6 +21,9 @@
 //   2. Bob follows Ada, then comments: her notifications have "Bob Responses
 //      started following you" in a group of the day, beside the comment, and
 //      her count has both. Nobody's list of followers is shown anywhere.
+//      Ada follows Bob, who was never asked and never chose follows: he is
+//      told nothing and his count stays, so a site or app from before the
+//      file never counts a row it has no words for.
 //   3. The comment tells her at once, a dry run: the day's email names the
 //      comment and the follow, and has its one-press stop where this
 //      deployment signs one (NEWS_UNSUB_SECRET).
@@ -206,6 +209,17 @@ try {
     && followed.rows.length === 1);
   check("...beside the comment on her tower", (listed.body.groups || []).some((one) => one.model === tower.body.id
     && one.rows.some((r) => r.kind === "comment" && /Following you for the next one/.test(r.said || ""))));
+  // Never asked, never chose: Bob hears of no follow, so a site or app from
+  // before supabase/responses_reach.sql never counts one it has no words for.
+  const bobBefore = await api("/api/people?op=feed_count", { token: bob.access_token });
+  const back = await api("/api/people?op=follow", { method: "POST", token: ada.access_token, body: { handle: BOB, on: true } });
+  const bobAfter = await api("/api/people?op=feed_count", { token: bob.access_token });
+  const bobList = await api("/api/people?op=notifications", { token: bob.access_token });
+  const bobPrefs = await api("/api/people?op=notification_prefs", { token: bob.access_token });
+  check(`Ada follows Bob, never asked: ${back.status}; his count ${bobBefore.body.notifications} → ${bobAfter.body.notifications}, `
+    + `no follow group (${(bobList.body.groups || []).filter((one) => one.follows).length}), here without a follow`,
+    back.status === 200 && bobAfter.body.notifications === bobBefore.body.notifications
+    && !(bobList.body.groups || []).some((one) => one.follows) && !bobPrefs.body.here?.includes("follow"));
   const list = await api(`/api/people?op=follows&handle=${ADA}`);
   check(`her followers stay a count: ${list.body.followers}, and nobody named (${Object.keys(list.body).join(",")})`,
     list.body.followers === 1 && !JSON.stringify(list.body).includes(BOB));

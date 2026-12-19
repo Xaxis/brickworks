@@ -17,11 +17,19 @@ insert into public.shared_models (id, owner, name, author, parts, bytes, listed,
 insert into public.share_versions (model, n, at, parts, bytes, steps) values ('ReachTry01', 1, now() - interval '1 hour', 12, 100, 6);
 -- Never asked: not asked yet, nothing on, and no digest of hers to claim.
 select public.responses_mail('00000000-0000-4000-8000-0000000019a1') as "Ada, before the ask";
+-- The old path (the live API and apps of before this file): Ada, never asked, is followed by Bob first.
+select public.follow_person('00000000-0000-4000-8000-0000000019b2', 'reach-try-ada', true)->>'followers' as "Bob follows Ada, before her ask";
+select count(*) filter (where r.kind = 'follow') as "follow rows for her", (public.notification_counts('00000000-0000-4000-8000-0000000019a1')->>'notifications')::int as "her count", public.notification_prefs_of('00000000-0000-4000-8000-0000000019a1')->'here' ? 'follow' as "follow in her here" from public.notification_rows('00000000-0000-4000-8000-0000000019a1', now() - interval '1 day', now()) r;
+-- A here box changed as a site of before this file changes it (likes off): follows stay off for her.
+select public.notification_choose('00000000-0000-4000-8000-0000000019a1', 'likes', 'here', false)->'here' as "her here, likes off", public.notification_follows_on('00000000-0000-4000-8000-0000000019a1') as "hears of follows", public.notification_count_kept('00000000-0000-4000-8000-0000000019a1') as "her count kept";
+select public.notification_choose('00000000-0000-4000-8000-0000000019a1', 'likes', 'here', true)->'here' ? 'follow' as "likes back on, follow still not in";
+-- Bob lets her go: her follow is told from her ask on.
+select public.follow_person('00000000-0000-4000-8000-0000000019b2', 'reach-try-ada', false)->>'followers' as "Bob lets go";
 -- The twelve kinds, follow after likes as Settings shows them; a follow's group is its day.
 select public.notification_kinds() as kinds, public.notification_mailed_here() as mailed_here, public.notification_group('follow', null, '{"day": "2026-12-19"}'::jsonb) as follow_group;
 -- Ada says yes at her publish.
 select public.responses_mail('00000000-0000-4000-8000-0000000019a1', true) as "Ada says yes";
-select public.notification_prefs_of('00000000-0000-4000-8000-0000000019a1')->'email' as "her email kinds", public.mail_kinds('00000000-0000-4000-8000-0000000019a1') as "her day's email";
+select public.notification_prefs_of('00000000-0000-4000-8000-0000000019a1')->'email' as "her email kinds", public.mail_kinds('00000000-0000-4000-8000-0000000019a1') as "her day's email", public.notification_follows_on('00000000-0000-4000-8000-0000000019a1') as "hears of follows now", public.notification_prefs_of('00000000-0000-4000-8000-0000000019a1')->'here' ? 'follow' as "her own here set before, a follow in it now";
 -- Inside one transaction now() never moves: her yes is put a minute back, as it came before Bob's follow.
 update public.notification_prefs set email_since = now() - interval '1 minute' where account = '00000000-0000-4000-8000-0000000019a1';
 -- Cy says no: asked, nothing on.
@@ -43,5 +51,10 @@ select jsonb_array_length(public.claim_comment_digest('00000000-0000-4000-8000-0
 select jsonb_array_length(public.claim_comment_digest('00000000-0000-4000-8000-0000000019b2')) as "Bob's digests";
 -- The one-press stop: everything off, asked kept.
 select public.digest_stop('00000000-0000-4000-8000-0000000019a1') as stop, public.responses_mail('00000000-0000-4000-8000-0000000019a1') as "Ada after the stop", public.digest_stop('00000000-0000-4000-8000-0000000019ff') as "an account that is gone";
+-- Settings' box opts an account in: Bob, never asked, ticks a follow here (a statement apart: a stable function reads the statement's start).
+select public.notification_follows_on('00000000-0000-4000-8000-0000000019b2') as "Bob before", public.notification_choose('00000000-0000-4000-8000-0000000019b2', 'follow', 'here', true)->'here' ? 'follow' as "Bob ticks it";
+select public.notification_follows_on('00000000-0000-4000-8000-0000000019b2') as "Bob after";
+-- Today's follows on production (both of the house account, which never hears of follows): rows the live API would count.
+select count(*) as "production follows", count(*) filter (where public.notification_follows_on(f.followed)) as "told to anybody today" from public.follows f where f.followed not in ('00000000-0000-4000-8000-0000000019a1', '00000000-0000-4000-8000-0000000019b2', '00000000-0000-4000-8000-0000000019c3');
 -- Nobody else's choice moved: no real account is asked or mailed by the file.
 select count(*) filter (where mail_asked_at is not null) as "asked (Ada and Cy alone)", count(*) filter (where 'follow' = any (coalesce(email, '{}'))) as "mailed follows" from public.notification_prefs;

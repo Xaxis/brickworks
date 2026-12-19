@@ -245,6 +245,13 @@ try {
   check("...and /profile reads them back, with whom he follows not shown",
     me.body.mail?.photos === true && me.body.mail?.kinds === true && me.body.follows?.shows_follows === false);
 
+  // Ada hears of follows from here on, as Settings' box ticks it
+  // (supabase/responses_reach.sql: an account told of follows once asked at
+  // its first listing or once it chose them; before that, none is made).
+  const herBox = await api("/api/people?op=notification_prefs", { method: "POST", token: ada.access_token,
+    body: { kind: "follow", channel: "here", on: true } });
+  check(`Ada ticks People who start following you, here: ${herBox.status} ${herBox.body.on}`, herBox.status === 200 && herBox.body.on === true);
+
   // --- 2. Bob follows Ada from her profile --------------------------------
   console.log("Bob follows Ada from her profile");
   const bobSite = await context({ as: bob });

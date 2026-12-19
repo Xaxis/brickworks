@@ -9,8 +9,14 @@
 --   follow                    a twelfth kind: "{who} started following you",
 --                             in the bell and /notifications (a group a day,
 --                             follows-YYYY-MM-DD), and in the day's email for
---                             those who chose it. Here by default, as every
---                             kind is; never pushed or mailed unless chosen.
+--                             those who chose it. Told once the account hears
+--                             of follows (notification_follows_on): asked at
+--                             its first public act, either answer, or a follow
+--                             chosen in Settings; then here by default, never
+--                             pushed or mailed unless chosen. Until then no
+--                             follow row is made for it, so the live API and
+--                             apps of before this file never count or list
+--                             one they have no words for (the lead, 12-19).
 --                             Who follows you stays nobody else's to read:
 --                             only the person followed is told, and only of
 --                             a follower who may be seen in public
@@ -36,24 +42,37 @@
 --                             grid, as a reply's is)
 --   notification_group        a follow's group is follows-<its UTC day>
 --   notification_done         its key pattern takes follows-YYYY-MM-DD
---   notification_rows         + the follow rows, last
--- claim_comment_digest, notification_counts, notification_count_kept,
--- notification_prefs_of, notification_choose and push_collect are not
--- replaced: each reads the kinds through the functions above, so a follow is
--- counted, kept, chosen, mailed and pushed as every other kind is.
+--   notification_rows         + the follow rows, last, for an account that
+--                             hears of follows
+--   notification_prefs_of     its default here: notification_here_default
+--   notification_choose       a here box starts from notification_here_default,
+--                             so one changed on a site of before this file
+--                             never turns follows on
+-- claim_comment_digest, notification_counts, notification_count_kept and
+-- push_collect are not replaced: each reads notification_rows and the kinds
+-- through the functions above, so a follow is counted, kept, chosen, mailed
+-- and pushed as every other kind is, and for nobody who does not hear of them.
 --
--- Only additions: one column (nullable, no default), two functions, and five
--- bodies that each say one thing more. No row is changed, nothing dropped or
--- renamed. (Read 06:55Z: no notification_prefs row has a here set of its
--- own, so nobody's chosen kinds leave the new one out.)
+-- Only additions: one column (nullable, no default), four functions, and
+-- seven bodies that each say one thing more. No row is changed, nothing
+-- dropped or renamed. (Read 06:55Z: no notification_prefs row has a here set
+-- of its own, so nobody's chosen kinds leave the new one out. Read 07:15Z:
+-- production has 2 follows, both of the house account, which never hears of
+-- follows: today's live API would count none.)
 --
 -- Dry run (tools/apply_sql.mjs --dry --try=tools/responses_reach_try.sql
--- --table=notification_prefs), 2026-12-19 07:10Z, rolled back: the file ran;
+-- --table=notification_prefs), 2026-12-19 07:19Z, rolled back: the file ran;
 -- the kinds twelve, follow after likes, its group follows-2026-12-19. Ada, never
--- asked: {asked false, all off}; says yes: comments and remixes on in
--- mail_choices, email ["follow"]. Bob follows her and comments: her rows are
--- the comment and the follow, both naming "Bob Try"; her count 2, kept 2,
--- and 1 once that day's follows are Done. claim_comment_digest(Ada): her
+-- asked: {asked false, all off}. The old path first: Bob follows her before
+-- her ask, and she has no follow row, a count of 0 and no follow in her here;
+-- a here box changed as a site of before changes it (likes off, then on)
+-- leaves follows off. Bob lets go. She says yes: comments and remixes on in
+-- mail_choices, email ["follow"], she hears of follows, and her own here
+-- (set by the likes box) has a follow. Bob follows her and comments: her rows
+-- are the comment and the follow, both naming "Bob Try"; her count 2, kept 2,
+-- and 1 once that day's follows are Done. Bob, never asked, ticks a follow
+-- here in Settings: he hears of follows. Production's 2 follows (both of the
+-- house): told to nobody. claim_comment_digest(Ada): her
 -- digest with 1 comment and notices ["follow"]. Cy said no, and Bob was never
 -- asked: no digest for either. digest_stop(Ada): all off, asked kept; an
 -- account that is gone: refused nobody. Of production's own rows none was
@@ -148,8 +167,115 @@ begin
 end;
 $function$;
 
+-- Whether [viewer] hears of follows: once asked at their first public act
+-- (Share's ask, either answer: mail_asked_at), or once they chose a follow
+-- here or by email in Settings. Until then no follow row is made for them,
+-- so a site or an app of before this file, which has no words for one, never
+-- counts or lists one: between this file and its code going live, the live
+-- API's bell and /notifications are as they were (the lead, 12-19).
+create or replace function public.notification_follows_on(viewer uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+    select exists (select 1 from public.notification_prefs p
+                    where p.account = viewer
+                      and (p.mail_asked_at is not null
+                           or 'follow' = any (coalesce(p.here, '{}'::text[]))
+                           or 'follow' = any (coalesce(p.email, '{}'::text[]))))
+$$;
+revoke all on function public.notification_follows_on(uuid) from public, anon, authenticated;
+grant execute on function public.notification_follows_on(uuid) to service_role;
+
+-- The kinds here of an account that never chose its own: every kind, and a
+-- follow once it hears of follows (notification_follows_on).
+create or replace function public.notification_here_default(viewer uuid)
+returns text[]
+language sql
+stable
+security definer
+set search_path = public
+as $$
+    select case when public.notification_follows_on(viewer) then public.notification_kinds()
+                else array_remove(public.notification_kinds(), 'follow') end
+$$;
+revoke all on function public.notification_here_default(uuid) from public, anon, authenticated;
+grant execute on function public.notification_here_default(uuid) to service_role;
+
+-- What [viewer] chose, the default here as notification_here_default says.
+create or replace function public.notification_prefs_of(viewer uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+    select jsonb_build_object(
+        'kept', p.account is not null,
+        'here', to_jsonb(coalesce(p.here, public.notification_here_default(viewer))),
+        'push', to_jsonb(coalesce(p.push, array['reply', 'mention']::text[])),
+        'email', to_jsonb(coalesce(p.email, '{}'::text[])),
+        'muted', to_jsonb(coalesce(p.muted, '{}'::text[])),
+        'done', coalesce(p.done, '{}'::jsonb),
+        'done_all', p.done_all)
+      from (select 1) one
+      left join public.notification_prefs p on p.account = viewer
+     where viewer is not null
+$function$;
+
+-- One choice, the here it changes starting from notification_here_default:
+-- a here box changed on a site of before this file never turns follows on.
+create or replace function public.notification_choose(viewer uuid, p_kind text, p_channel text, p_on boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+    p public.notification_prefs;
+    now_on text[];
+begin
+    if viewer is null then
+        return null;
+    end if;
+    if p_kind is null or not (p_kind = any (public.notification_kinds())) then
+        raise exception 'brickworks: say a kind: %', array_to_string(public.notification_kinds(), ', ') using errcode = '22023';
+    end if;
+    if p_channel is null or p_channel not in ('here', 'push', 'email') then
+        raise exception 'brickworks: say here, push or email' using errcode = '22023';
+    end if;
+    if p_on is null then
+        raise exception 'brickworks: say on: true or on: false' using errcode = '22023';
+    end if;
+    if p_channel = 'email' and not (p_kind = any (public.notification_mailed_here())) then
+        raise exception 'brickworks: the email of % is chosen with the day''s email', p_kind using errcode = '22023';
+    end if;
+    if not public.may_act(viewer::text, 'notification_prefs', 240, 2000) then
+        return jsonb_build_object('refused', 'busy');
+    end if;
+    perform pg_advisory_xact_lock(hashtext('notification_prefs:' || viewer::text));
+    insert into public.notification_prefs (account) values (viewer) on conflict (account) do nothing;
+    select * into p from public.notification_prefs n where n.account = viewer;
+    now_on := case p_channel when 'here' then coalesce(p.here, public.notification_here_default(viewer))
+                             when 'push' then coalesce(p.push, array['reply', 'mention']::text[])
+                             else coalesce(p.email, '{}'::text[]) end;
+    now_on := case when p_on then array(select distinct k from unnest(now_on || p_kind) k order by k)
+                   else array_remove(now_on, p_kind) end;
+    update public.notification_prefs n
+       set here = case when p_channel = 'here' then now_on else n.here end,
+           push = case when p_channel = 'push' then now_on else n.push end,
+           email = case when p_channel = 'email' then now_on else n.email end,
+           email_since = case when p_channel = 'email' and p_on and cardinality(coalesce(n.email, '{}'::text[])) = 0
+                              then now() else n.email_since end,
+           at = now()
+     where n.account = viewer;
+    return public.notification_prefs_of(viewer);
+end;
+$function$;
+
 -- What happened to [viewer]'s models, and since this file who started
--- following them (the last part).
+-- following them (the last part), once they hear of follows.
 CREATE OR REPLACE FUNCTION public.notification_rows(viewer uuid, since timestamp with time zone, until timestamp with time zone)
  RETURNS TABLE(kind text, at timestamp with time zone, model text, item jsonb)
  LANGUAGE sql
@@ -288,6 +414,7 @@ AS $function$
                               'day', to_char(f.at at time zone 'UTC', 'YYYY-MM-DD'))
       from public.follows f
      where f.followed = viewer and f.follower <> viewer
+       and public.notification_follows_on(viewer)
        and public.trust_may_go_public(f.follower) and public.shown_publicly(f.follower)
        and f.at > since and f.at <= until
 $function$;
@@ -329,6 +456,12 @@ begin
                             else array_remove(coalesce(n.email, '{}'::text[]), 'follow') end,
                email_since = case when p_on and cardinality(coalesce(n.email, '{}'::text[])) = 0
                                   then now() else n.email_since end,
+               -- Asked, either answer, it hears of follows from now: a here
+               -- set of its own before then (with no follow, which it could
+               -- not choose) has a follow from the first ask on.
+               here = case when n.mail_asked_at is null and n.here is not null and not ('follow' = any (n.here))
+                           then array(select distinct k from unnest(n.here || 'follow'::text) k order by k)
+                           else n.here end,
                mail_asked_at = coalesce(n.mail_asked_at, now()),
                at = now()
          where n.account = p_account;

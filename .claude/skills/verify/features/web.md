@@ -2843,7 +2843,12 @@ plan with Claude as the client.
   **not applied to the live project** until the lead applies it; commfixA,
   uxaudit16 #1-#3): `follow` is the twelfth kind (`notification_kinds`,
   `notification_mailed_here`), its rows from `follows` (a follower who may be
-  seen in public, named by `feed_who`), each day's in one group
+  seen in public, named by `feed_who`) only for an account that hears of
+  follows (`notification_follows_on`: asked at its first listing, either
+  answer, or a follow chosen here or by email; `notification_here_default`
+  leaves it out of the default here until then, and `notification_choose`
+  starts from that, so the live API and apps of before the file never count
+  one), each day's in one group
   `follows-YYYY-MM-DD` (`notification_group`, `notification_done`'s pattern,
   `api/_notifications.js` `groupKey`/`noticeGroups`: read once the list was
   seen after it, nothing kept server-side). `responses_mail(account, on)` is

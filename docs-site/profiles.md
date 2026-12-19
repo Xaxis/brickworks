@@ -130,7 +130,7 @@ ui:the app's Account count
 
 ## Notifications {#notifications}
 
-[brickworks.diy/notifications](/notifications) says what happened to your models, grouped by model, newest first: comments, replies, [mentions](/docs/model-pages#mentions), photos of builds, remixes, and how many liked it that day. **Your achievements** are a group of their own, and so is each [challenge](/docs/challenges#told). News from Brickworks, such as a new feature or planned upkeep, is a group of its own too, marked *From Brickworks* (and *edited* if it was changed after it went). So is each [Talk](/docs/talk) thread you follow or that names you. When someone starts following you, *Juno Park started following you* is told in **New followers today**, a group of the day's follows, each line opening their page; only you are told, and nobody's list of followers is shown anywhere. Opening it clears the count on the bell beside your avatar; **Mark all read** clears them all.
+[brickworks.diy/notifications](/notifications) says what happened to your models, grouped by model, newest first: comments, replies, [mentions](/docs/model-pages#mentions), photos of builds, remixes, and how many liked it that day. **Your achievements** are a group of their own, and so is each [challenge](/docs/challenges#told). News from Brickworks, such as a new feature or planned upkeep, is a group of its own too, marked *From Brickworks* (and *edited* if it was changed after it went). So is each [Talk](/docs/talk) thread you follow or that names you. When someone starts following you, *Juno Park started following you* is told in **New followers today**, a group of the day's follows, each line opening their page; only you are told, and nobody's list of followers is shown anywhere. This starts once you were asked about the day's email when you first listed a model (whatever you answered), or once you tick **People who start following you** in [Settings](#settings). Opening it clears the count on the bell beside your avatar; **Mark all read** clears them all.
 
 ### Reply where you read {#reply}
 
@@ -155,6 +155,7 @@ lib:notifications apart from the feed
 ui:an announcement on a person's Notifications
 ui:notifications done
 ui:mute a model's notifications
+lib:a response reaches the member
 -->
 
 ## The account menu {#account-menu}
