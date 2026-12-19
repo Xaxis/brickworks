@@ -2373,12 +2373,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   Brickworks" (Lighthouse.ldr) was taken for the app's own and written whole
   into its tab's work, its floor said, and came back with the dot. A tab 0.20.5
   kept so is the file as opened when it is the same model line for line but for
-  the parts' order between two other lines and the unsaid floor's line
-  (`ModelStore.same_model`), and is read from the file. **Check:** `tools/probe.sh
-  desk_reopen_probe` (headless, about two minutes: home, beside, floor, update,
-  saves, lhsaves, page; `--bytes=DIR` keeps each Save's bytes and the floor
-  case's kept work; on 0d8736275 home and beside fail, deskname; on 1cfc4e189
-  floor and lhsaves fail, and update), and reopen_check.py's case 8.
+  the parts' order between two other lines and, only in such a reordered whole
+  write, the floor line the open lays unsaid (by LdrModel's author)
+  (`ModelStore.same_model`), and is read from the file: a floor said in a patch
+  is the person's, even the floor new models start on (floorrev F1, F2).
+  **Check:** `tools/probe.sh desk_reopen_probe` (headless, about three minutes:
+  home, beside, floor, update, saves, lhsaves, page, bundled, floorpref,
+  authorsplit; `--bytes=DIR` keeps each Save's bytes and the floor case's kept
+  work; on 0d8736275 home and beside fail, deskname; on 1cfc4e189 floor and
+  lhsaves fail, and update; on 81e38d7be floorpref and authorsplit fail), and
+  reopen_check.py's case 8.
 - `save dialog on the desktop` (`src/ui/save_to.gd` `SaveTo.ask`; 2026-10-23,
   walk180 found .io and Instructions written straight into ~/Downloads with no
   dialog): on the desktop every File, Export (LDraw, Studio .io, 3D, picture,
