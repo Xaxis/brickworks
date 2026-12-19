@@ -83,7 +83,8 @@ async function until(test, seconds) {
 }
 
 await page.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
-const came = ok(await until(async () => Boolean((await controls()).open), 400), "the app came up");
+// The mark at the bar's left: the studio's frame has no Open on a toolbar (rel-m385).
+const came = ok(await until(async () => Boolean((await controls()).app_home), 400), "the app came up");
 if (came) await page.waitForTimeout(Number(args.load || 15000));
 else await shot("never_up.png");
 const view = (await controls()).view || { x: 700, y: 450 };

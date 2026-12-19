@@ -27,11 +27,10 @@
 // Pictures in --out: 1_need_empty.png, 2_imported.png, 3_need.png,
 // 4_build_sets.png, 4_need_set.png, 4_build.png, 5_opened.png, 6_my_bricks.png.
 // Look at them.
-import { chromium } from "playwright";
 import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cpus, loadavg } from "node:os";
-import { clickStill, SOFTWARE } from "./browser.mjs";
+import { clickStill, launch } from "./browser.mjs";
 import { deleteAccount, signInContext } from "./session.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -58,7 +57,10 @@ const ok = (passed, line) => {
   return passed;
 };
 
-const browser = await chromium.launch({ args: SOFTWARE });
+// The quiet start, signed in below as the throwaway: a plain Playwright browser
+// gets a person's start since personmode (12-12), Welcome back over a bare
+// plate, and the step after it found no model to check (nightly 12-18).
+const browser = await launch({ quiet: true, signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
 let ownerId = "";
 try {
@@ -106,7 +108,8 @@ try {
   };
 
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
-  ok(await until(async () => Boolean((await controls()).open), 400, "app"), "the app came up, signed in");
+  // The mark at the bar's left: the studio's frame has no Open on a toolbar (rel-m385).
+  ok(await until(async () => Boolean((await controls()).app_home), 400, "app"), "the app came up, signed in");
   await page.waitForTimeout(Number(args.load || 15000));
   const bricks = (await state())?.bricks || 0;
   ok(bricks > 0, `there is a model on the baseplate to check (${bricks} bricks)`);
