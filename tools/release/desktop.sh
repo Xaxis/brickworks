@@ -51,11 +51,17 @@
 #       the systemd user timer that runs nightly each day (default 03:30, this
 #       machine's time: before brickworks-nightly's 18:00 battery takes the queue)
 #
-#   --sign   sign with the owner's identities, by name from .env: APPLE_SIGN_P12
-#            (and APPLE_NOTARY_* to notarise) through rcodesign, and
-#            WINDOWS_SIGN_COMMAND (osslsigncode or jsign, docs/RELEASING.md).
-#            Refused without them. Off by default: nothing is signed today, and
-#            a build without --sign is ad-hoc and unsigned whatever .env holds.
+#   Signing is on by itself for each system whose identities .env holds
+#   (docs/SIGNING.md): macOS with APPLE_SIGN_P12, APPLE_SIGN_P12_PASSWORD and
+#   APPLE_NOTARY_KEY, _KEY_ID and _ISSUER (Developer ID, hardened runtime,
+#   notarised and stapled, through rcodesign); Windows with AZURE_TENANT_ID,
+#   AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_SIGNING_ENDPOINT,
+#   AZURE_SIGNING_ACCOUNT and AZURE_SIGNING_PROFILE (Azure Trusted Signing,
+#   through jsign) or a WINDOWS_SIGN_COMMAND of the owner's. Half a set is
+#   refused. Without them: ad hoc on macOS and unsigned on Windows, said as
+#   "unsigned: no ..." in the plan and the summary.
+#   --sign      refuse to build unless both systems will be signed.
+#   --unsigned  sign nothing, whatever .env holds.
 #   --plan   say what it would do, and do nothing.
 #
 # The run's own heavy jobs queue like any others (BOX_HEAVY_WAIT 6 h); desktop.sh
@@ -84,7 +90,7 @@ have() { [ -n "${!1:-}" ] || grep -Eq "^(export )?$1=." "$REPO/.env" 2>/dev/null
 
 usage() { sed -n '2,/^set -u/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d' | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
-KIND='' VERSION='' REF='' SIGN='' PLAN='' RESUME='' NOTES=''
+KIND='' VERSION='' REF='' SIGN='' UNSIGNED='' PLAN='' RESUME='' NOTES=''
 # The steps a resume may run again: what checks a build, never the build.
 CHECKS=" sums latest releases readback-macos readback-windows smoke-tar.xz smoke-AppImage smoke-deb update-chain best-reference desk-files "
 case "${1:-}" in
@@ -144,6 +150,7 @@ for arg in "$@"; do
     --ref=*) REF=${arg#--ref=} ;;
     --notes=*) NOTES=$(realpath -e "${arg#--notes=}") && [ -s "$NOTES" ] || die "--notes: no paragraph in ${arg#--notes=}" ;;
     --sign) SIGN=1 ;;
+    --unsigned) UNSIGNED=1 ;;
     --plan) PLAN=1 ;;
     --resume) RESUME=failed ;;
     --resume=*) RESUME=${arg#--resume=} ;;
@@ -155,17 +162,37 @@ done
 [ -n "$NOTES" ] && [ -n "$RESUME" ] && die "--notes goes into a build's version commit; a resume builds nothing"
 [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "$VERSION is not X.Y.Z (numbers only: a Mac bundle's version and Windows' four parts take nothing else)"
 
-if [ -n "$SIGN" ]; then
-  have APPLE_SIGN_P12 || die "--sign: no APPLE_SIGN_P12 in the shell or .env (docs/RELEASING.md, Signing)"
-  have WINDOWS_SIGN_COMMAND || die "--sign: no WINDOWS_SIGN_COMMAND in the shell or .env (docs/RELEASING.md, Signing)"
-  grep -Eq '^(export )?WINDOWS_SIGN_COMMAND=.*osslsigncode' "$REPO/.env" 2>/dev/null \
-    && ! command -v osslsigncode >/dev/null && die "--sign: WINDOWS_SIGN_COMMAND runs osslsigncode, which is not installed"
-  export BRICKWORKS_RELEASE_SIGN=1
-  signing="Developer ID through rcodesign on macOS$(have APPLE_NOTARY_KEY && echo ', notarised'); WINDOWS_SIGN_COMMAND on Windows"
-else
-  export BRICKWORKS_RELEASE_SIGN=0
-  signing="off: macOS ad-hoc (Open Anyway at first launch), Windows unsigned (SmartScreen asks once)"
+# Signing turns on by itself once the owner's identities are in .env
+# (docs/SIGNING.md), each system on its own: macOS with the whole Developer ID
+# set (the certificate and the App Store Connect key that notarises: signed
+# but not notarised, a Mac still warns), Windows with Azure Trusted Signing's
+# names or a WINDOWS_SIGN_COMMAND of the owner's. Half a set is refused, so a
+# release is never signed in a way that still warns. --sign requires both;
+# --unsigned and a nightly sign nothing.
+MAC_NAMES="APPLE_SIGN_P12 APPLE_SIGN_P12_PASSWORD APPLE_NOTARY_KEY APPLE_NOTARY_KEY_ID APPLE_NOTARY_ISSUER"
+AZURE_NAMES="AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET AZURE_SIGNING_ENDPOINT AZURE_SIGNING_ACCOUNT AZURE_SIGNING_PROFILE"
+missing() { local name; for name in "$@"; do have "$name" || printf '%s ' "$name"; done; }
+mac_missing=$(missing $MAC_NAMES) azure_missing=$(missing $AZURE_NAMES)
+mac_sign='' win_sign=''
+if [ "$KIND" != nightly ] && [ -z "$UNSIGNED" ]; then
+  if [ -z "$mac_missing" ]; then mac_sign=1
+  elif [ "$mac_missing" != "$MAC_NAMES " ]; then die "macOS: half a Developer ID set in .env, no ${mac_missing% } (docs/SIGNING.md)"
+  fi
+  if have WINDOWS_SIGN_COMMAND || [ -z "$azure_missing" ]; then win_sign=1
+  elif [ "$azure_missing" != "$AZURE_NAMES " ]; then die "Windows: half an Azure Trusted Signing set in .env, no ${azure_missing% } (docs/SIGNING.md)"
+  fi
 fi
+if [ -n "$SIGN" ]; then
+  [ -n "$mac_sign" ] || die "--sign: no Developer ID set in the shell or .env: ${mac_missing% } (docs/SIGNING.md)"
+  [ -n "$win_sign" ] || die "--sign: no Azure Trusted Signing set or WINDOWS_SIGN_COMMAND in the shell or .env (docs/SIGNING.md)"
+fi
+grep -Eq '^(export )?WINDOWS_SIGN_COMMAND=.*osslsigncode' "$REPO/.env" 2>/dev/null && [ -n "$win_sign" ] \
+  && ! command -v osslsigncode >/dev/null && die "WINDOWS_SIGN_COMMAND runs osslsigncode, which is not installed"
+if [ -n "$mac_sign$win_sign" ]; then export BRICKWORKS_RELEASE_SIGN=1; else export BRICKWORKS_RELEASE_SIGN=0; fi
+signing="macOS: $([ -n "$mac_sign" ] && echo "signed with the Developer ID, notarised and stapled (rcodesign)" \
+  || echo "unsigned: no Developer ID in .env (ad hoc: Open Anyway at first launch)"); Windows: $([ -n "$win_sign" ] \
+  && { have WINDOWS_SIGN_COMMAND && echo "signed by WINDOWS_SIGN_COMMAND" || echo "signed by Azure Trusted Signing (jsign)"; } \
+  || echo "unsigned: no Azure Trusted Signing in .env (SmartScreen asks once)")"
 
 NAME=desk-$VERSION
 WT=$REPO/.claude/worktrees/$NAME
@@ -347,7 +374,8 @@ if [ -n "$ok" ]; then
   runs sums && step sums bash -c "cd '$OUT' && sha256sum -c SHA256SUMS"
   runs latest && step latest bash -c "python3 tools/release.py latest --write && python3 tools/release.py latest --check '$OUT/latest.json'"
   runs releases && step releases python3 tools/release.py manifest --local --out="$OUT/releases.json"
-  rb_args=(); [ -n "$SIGN" ] && rb_args=(--developer-id)
+  rb_args=(); [ -n "$mac_sign" ] && rb_args=(--developer-id)
+  win_args=(); [ -n "$win_sign" ] && win_args=(--developer-id)
   runs readback-macos && step readback-macos python3 tools/release.py readback "$OUT" --system=macos "${rb_args[@]}"
   [ -n "$best_job" ] && wait "$best_job"
   best_args=(); [ -s "$BEST" ] && best_args=(--best-reference="$BEST") && cp "$BEST" "$OUT/best-editor.png"
@@ -363,7 +391,7 @@ if [ -n "$ok" ]; then
   fi
   # Nothing of Windows' runs here: its installer's own script and files, decoded.
   if runs readback-windows; then
-    step readback-windows python3 tools/release.py readback "$OUT" --system=windows "${rb_args[@]}" &
+    step readback-windows python3 tools/release.py readback "$OUT" --system=windows "${win_args[@]}" &
     c=$!
   fi
   # The update chain: the copy people have now, served a signed feed of this
