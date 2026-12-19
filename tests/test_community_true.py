@@ -1,6 +1,6 @@
 """What a stranger and a new member see says what is true (uxaudit16 #4, #6, #7, #8).
 
-On 12-19 every listed model was the owner's or the house account's (LDraw's copies of LEGO sets), 5 people had made
+On 12-19 every listed model was the owner's or the house account's (LDraw's copies of LEGO® sets), 5 people had made
 a profile and none had listed a model, and the village had one house, Brickworks' own. The home said "Every first
 build becomes a house in the Brickworks village" beside that street, its follow lists named the house as a builder,
 its first screen named no person, and a new profile offered its first public act as a sentence of directions.

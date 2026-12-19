@@ -176,7 +176,7 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
   // The pick says so on its picture; its head says what its builder did
   // and when, as every post's does. "this week’s pick · 24 Oct" read as
   // picked on 24 Oct, a month before its week (weekpick, 2026-11-28).
-  // A model of LDraw's library shared as it is (the house's copies of LEGO
+  // A model of LDraw's library shared as it is (the house's copies of LEGO®
   // sets: card.js modellerOf) is said as what it is, never a build of the
   // sharer's (uxaudit16 #4).
   const what = line === "version" ? say("shared a new version")
