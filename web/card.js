@@ -560,7 +560,7 @@ export function shareSaid(have, pieces) {
 /// The card's line of [owned] (ownedLine), with the count it is made of on
 /// hover, or "": a gallery card's, and the home feed's build posts', the one
 /// way. Its Build it (canbuild: the guided build, one press from what they
-/// nearly have) is the card's own, right under it (goHtml): the line said
+/// nearly have) is the card's own, under it (goLink): the line said
 /// "· Build it" too until the card had one (sitewalk 12-10 #7).
 export function ownedHtml(owned, { tag = "small", className = "" } = {}) {
   const line = ownedLine(owned);
@@ -1071,28 +1071,35 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
 /// A model's id as a link is built from (api/share.js newId).
 const MODEL_ID = /^[A-Za-z0-9]{10}$/;
 
-/// The ways into the studio on a model's card, one set wherever the card is
+/// The way into the studio on a model's card, the same wherever the card is
 /// (sitewalk 12-10 #7: the home feed offered "Open in the studio", on a
 /// phone a bare "Studio", the gallery's pick Build it, Instructions and Open
 /// in the studio, a profile's and More by's cards none, so a stranger who
-/// learnt Build it in the gallery could not find it on the home page):
-/// Build it where it has steps to build by, then Open in the studio, in a
+/// learnt Build it in the gallery could not find it on the home page). One:
+/// Build it where it has steps to build by, else Open in the studio, in a
 /// model page's own words, to its own places (api/share.js: the guided
-/// build from step 1; a copy of your own to change). [primary]: Build it is
-/// the screen's one yellow (the gallery's pick, featured across the grid);
-/// else both are secondary and small, so a page's own yellow stays its own.
-/// "" for anything but a shared model (a set, a figure, the LDraw library's).
-export function goHtml(model, { primary = false, className = "go" } = {}) {
+/// build from step 1; a copy of your own to change). Both on every card
+/// made a build post five controls with like, comments and More, a row of
+/// buttons more than the card's rule of four (homefix, 12-19); the copy is
+/// a press away still, on the model's page and in a post's More (Remix).
+/// [primary]: the screen's one yellow (the gallery's pick, featured across
+/// the grid); else secondary and small, so a page's own yellow stays its
+/// own. "" for anything but a shared model (a set, a figure, the LDraw
+/// library's).
+export function goLink(model, { primary = false } = {}) {
   const id = String(model?.id ?? "");
   if (!MODEL_ID.test(id)) return "";
-  const size = primary ? "" : " small";
-  const link = (cls, href, title, words, verb) => `<a class="${cls}${size}" href="${escapeHtml(href)}" data-verb="${verb}" `
-    + `title="${escapeHtml(title)}">${escapeHtml(words)}</a>`;
-  const build = Number(model.steps) > 1 ? link(primary ? "cta" : "cta ghost", appAt(`view=${id}&build`),
-    say("Build it with real bricks, one step at a time from step 1: no account needed"), say("Build it"), "build") : "";
-  const open = link("cta ghost", appAt(`copy=${id}`), say("Copy it into your own models, to change and make yours"),
-    say("Open in the studio"), "open");
-  return `<p class="${className}">${build}${open}</p>`;
+  const link = (href, title, words, verb) => `<a class="cta${primary ? "" : " ghost small"}" href="${escapeHtml(href)}" `
+    + `data-verb="${verb}" title="${escapeHtml(title)}">${escapeHtml(words)}</a>`;
+  return Number(model.steps) > 1
+    ? link(appAt(`view=${id}&build`), say("Build it with real bricks, one step at a time from step 1: no account needed"), say("Build it"), "build")
+    : link(appAt(`copy=${id}`), say("Copy it into your own models, to change and make yours"), say("Open in the studio"), "open");
+}
+
+/// A card's way into the studio (goLink) in its own row, or "".
+export function goHtml(model, { primary = false, className = "go" } = {}) {
+  const link = goLink(model, { primary });
+  return link ? `<p class="${className}">${link}</p>` : "";
 }
 
 /// Whoever modelled [model] when that is not who shares it (the app's
@@ -1468,8 +1475,8 @@ export function challengeLineHtml(challenge, { tests = false } = {}) {
 /// largest, there before the list is asked): {chosen, under, go}. [model]
 /// is the pick's model with the list's own word on it; [kindSaid] as
 /// pickFacts. Featured across the grid's width (sitebold, 2026-11-23): its
-/// picture large, and the ways into the studio every model's card has
-/// (goHtml), Build it the screen's yellow here alone: "Open in Brickworks"
+/// picture large, and the way into the studio every model's card has
+/// (goLink), the screen's yellow here alone: "Open in Brickworks"
 /// told a newcomer on Brickworks nothing (sitewalk2), and its Instructions
 /// beside them made the gallery's card unlike every other (sitewalk 12-10
 /// #7; the steps page is a model page's Steps tab's). Its own words and

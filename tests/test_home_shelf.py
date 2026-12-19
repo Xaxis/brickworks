@@ -113,12 +113,15 @@ def test_todays_answers_lead_with_the_newest_real_build_and_the_challenge_third(
     assert len(builds) >= 3
     for model in builds:
         post = re.search(rf'<article class="post build" data-kind="build" data-id="{model}".*?</article>', posts, re.S).group(0)
-        # The ways into the studio every model's card has (card.js goHtml):
-        # Open in the studio a copy of your own, Build it where it has steps.
+        # The way into the studio every model's card has (card.js goLink), in
+        # the row with like, comments and More: Build it where it has steps,
+        # else Open in the studio; the copy of your own in More (Remix).
         for href in (f"/app?copy={model}", f"/m/{model}#parts"):
             assert f'href="{href}"' in post, (model, href)
-        assert re.search(rf'<p class="go">(<a [^>]*href="/app\?view={model}&amp;build"[^>]*data-verb="build"[^>]*>[^<]*</a>)?'
-                         rf'<a [^>]*href="/app\?copy={model}"[^>]*data-verb="open"', post), (model, "Build it, then Open in the studio")
+        go = re.search(r'<span class="post-go">(<a [^>]*>)[^<]*</a><details', post)
+        assert go and re.search(rf'href="/app\?view={model}&amp;build"[^>]*data-verb="build"|href="/app\?copy={model}"[^>]*data-verb="open"',
+                                go.group(1)), (model, "Build it or Open in the studio, beside More")
+        assert '<p class="go">' not in post, (model, "one row of controls")
         assert f'<a href="/m/{model}">' in post
         assert re.search(r'class="made" href="/docs/[a-z-]+" data-made="', post), "how it was made, to its docs"
         assert f'data-like="{model}"' in post and f'data-say="{model}"' in post and 'data-follow="' in post
@@ -220,7 +223,9 @@ def test_words_typed_never_become_the_page():
 def test_the_german_copy_says_it_in_german():
     _, page = written(kept(), "de")
     posts = feed(page)
-    assert "Im Studio öffnen" in posts and "Remixen" in posts and "Bauen" in posts
+    # Each build's way into the studio (Build it where it has steps, as
+    # every one kept has) and More's.
+    assert ">Bauen</a>" in posts and "Remixen" in posts and ">Teile</a>" in posts
     assert 'href="/de/m/' in posts
     # The studio is the same address in every language.
     assert 'href="/app?copy=' in posts
