@@ -2577,7 +2577,15 @@ Whether what you built is still there tomorrow, and still means the same thing.
   cloud_follow_probe` (Main's own CloudModels answered by cloud_tabs_probe's
   stand-in), 0 FAIL; red on 61d84787f, the tabs left as they were. A tab
   brought back at a start and not shown yet is marked then and told when
-  its work is read (`DocView.pending` "lost" / "renamed"). A saved model
+  its work is read (`DocView.pending` "lost" / "renamed"), matched by the
+  file the words before left it (`Main._waiting_file`), each later word
+  chained on (A to B to A, A to B to C, A to B then deleted); it follows
+  whole only when nothing was saved over the bytes renamed (`_rename_waiting`'s
+  "at"/"changed"), else unread, its Save asking. A tab lost elsewhere says
+  "lost" in tabs.json, so a restart keeps the dot and the "Made … again".
+  KeepByName keeps nothing whose own file is gone (`KeepByName.file_gone`).
+  Reviewed by cloudrev (bench/results/cloudrev-2026-12-19/: its probe's
+  cases abba abc abdel guide restart restartrn, red on 7f728e1de). A saved model
   opened by the start (`Main._open_theirs`) or File › Open's card is called
   by its file's name, the account's, not its first line ("Harbour boat"
   headed "0 Boat"; `ModelStore.named_as_saved`, which keeps a title that
