@@ -5,8 +5,9 @@
 ##   App bar      44  the mark, the menus, the document tabs, command search,
 ##                    Undo and Redo, Simple | Full, Share, the bell, account
 ##                    (ModelBar, laid out so).
-##   Tool bar     56  the registry's tools in the hand's order, Snap and Turn,
-##                    and what is made from the model at its end (ToolBar).
+##   Tool bar     40  the registry's tools in the hand's order, Snap and Turn,
+##                    and what is made from the model at its end (ToolBar):
+##                    32 squares, a picture each, name and key in its tooltip.
 ##   Left panel  288  Parts, Model and Steps as tabs (LeftPanel).
 ##   Viewport   rest  the model, the view cube, the gizmos in the scene.
 ##   Inspector   300  what is selected, or the model's facts (InspectorPanel).
