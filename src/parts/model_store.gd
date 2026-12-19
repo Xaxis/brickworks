@@ -2919,7 +2919,11 @@ func _work_or_file(text: String, kept: PackedByteArray, file: String) -> String:
 ## line, but for the order of the parts between two other lines (a whole write
 ## puts each step's bottom to top, _in_own_heights) and one line of the app's
 ## the file has none of, the floor an open of it lays and does not say
-## (ModelFloor.unsaid). Every other line as the file has it, in its place:
+## (ModelFloor.unsaid), and that only in a whole write, whose parts are in
+## another order: a patch keeps the file's order, so a floor said in one is the
+## person's, even the one "New models start on" says now (floorrev F1). Left
+## open: a 0.20.5 work whose one edit is a floor that is also that setting, at
+## the update's first start. Every other line as the file has it, in its place:
 ## a part moved, turned, painted, added, taken off or put in another step, a
 ## step, a sub-model, a name, a view, a light, a pin or any other line of the
 ## app's changed, and it is not the same model. The order of the parts within
@@ -2928,15 +2932,26 @@ func _work_or_file(text: String, kept: PackedByteArray, file: String) -> String:
 static func same_model(work: String, file: String) -> bool:
 	var ours: PackedStringArray = work.split("\n")
 	var theirs: PackedStringArray = file.split("\n")
+	# The floor an open of the file lays, by the rule the open itself keeps
+	# (_open_into's foreign: LdrModel's author), never a reading of its own.
+	var floor_off: bool = false
 	if ours.size() == theirs.size() + 1 and not _says_floor(theirs):
-		var laid: String = ModelFloor.unsaid(_author_in(theirs) != "Brickworks").to_meta()
+		var parsed: LdrModel = LdrModel.parse(file, "model")
+		var laid: String = ModelFloor.unsaid(parsed == null
+			or parsed.author.strip_edges() != "Brickworks").to_meta()
 		var at: int = ours.find(laid)
 		if at < 0:
 			at = ours.find(laid + "\r")
 		if at >= 0:
 			ours.remove_at(at)
+			floor_off = true
 	if ours.size() != theirs.size():
 		return false
+	# Taken for the open's own only in a whole write (an older build's, which
+	# always puts each step's parts in the world's order): a patch of the file
+	# keeps its order, so a FLOOR line in one is the person's choice, even of
+	# the floor "New models start on" says now (floorrev F1).
+	var reordered: bool = false
 	var n: int = 0
 	while n < ours.size():
 		if not _is_part_line(ours[n]) or not _is_part_line(theirs[n]):
@@ -2951,25 +2966,14 @@ static func same_model(work: String, file: String) -> bool:
 			run_ours.append(ours[end])
 			run_theirs.append(theirs[end])
 			end += 1
+		if run_ours != run_theirs:
+			reordered = true
 		run_ours.sort()
 		run_theirs.sort()
 		if run_ours != run_theirs:
 			return false
 		n = end
-	return true
-
-
-## Who [param lines] say wrote the model: its head's "0 Author:" line, before
-## its first part or sub-model (LdrModel's author), "" for none.
-static func _author_in(lines: PackedStringArray) -> String:
-	for line: String in lines:
-		var trimmed: String = line.strip_edges()
-		if _is_part_line(trimmed) or (trimmed.to_upper().begins_with("0 FILE ")
-				and trimmed != lines[0].strip_edges()):
-			return ""
-		if trimmed.to_upper().begins_with("0 AUTHOR:"):
-			return trimmed.substr(9).strip_edges()
-	return ""
+	return reordered or not floor_off
 
 
 ## Whether any of [param lines] is a FLOOR line of the app's, as its reader
