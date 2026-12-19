@@ -9268,12 +9268,18 @@ func _rename_waiting(view: DocView, moved: Dictionary, from: String, to: String)
 	var had: Dictionary = _as_dict(view.pending.get("renamed"))
 	var first: String = str(had.get("from", moved["from"]))
 	var names: Array = had.get("names", [from, to]) if had.get("names") is Array else [from, to]
-	if first == moved["to"]:
-		# Back to the name it had at the stop: nothing to follow.
+	# Whether the bytes renamed are still those the stop's file held: each
+	# rename of the bytes the one before left ("at"), no save elsewhere
+	# between. Read when it is shown (_load_journal: _held_through).
+	var through: bool = had.is_empty() or (not bool(had.get("changed", false))
+		and str(had.get("at", "")) == str(moved["sha"]))
+	if first == moved["to"] and through:
+		# Back to the name it had at the stop, as it was: nothing to follow.
 		view.pending.erase("renamed")
 	else:
 		view.pending["renamed"] = {"from": first, "to": moved["to"],
-			"sha": str(had.get("sha", moved["sha"])), "names": [str(names[0]), to]}
+			"sha": str(had.get("sha", moved["sha"])), "names": [str(names[0]), to],
+			"at": FileBinding.sha_now(str(moved["to"])), "changed": not through}
 	if str(view.pending.get("title", "")) == from:
 		view.pending["title"] = to
 
@@ -9309,6 +9315,10 @@ func _follow_elsewhere(view: DocView, moved: Dictionary, from: String, to: Strin
 ## The bell's line for a tab left on an older version of a model renamed
 ## elsewhere ([method _renamed_elsewhere]).
 func _tell_behind(from: String, to: String) -> void:
+	# Renamed away and back, saved over between: its Save asks, the dot says
+	# it; "renamed “A” “A”" would say nothing.
+	if from == to:
+		return
 	Notices.post("renamed_elsewhere:" + from, tr("“%s” was renamed “%s” elsewhere. Its tab here has an older "
 		+ "version: Save asks before it goes over the renamed one") % [from, to])
 
@@ -10100,6 +10110,20 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 	var lost: String = ModelStore.SAVE_DIR + str(_as_dict(entry.get("said")).get("file", ""))
 	if not renamed.is_empty():
 		var names: Array = renamed.get("names", ["", ""])
+		# Bound as the stop knew it: known as the bytes renamed when they are
+		# the file it held and nothing was saved over them elsewhere since,
+		# so it follows whole; else unread, and its Save asks. Restored with
+		# its file gone it came back unread, and a tab nobody had touched had
+		# the dot and "an older version" in the bell.
+		var from_path: String = str(renamed.get("from", ""))
+		var held: bool = not bool(renamed.get("changed", false)) \
+			and str(_as_dict(entry.get("said")).get("known_sha", "")) == str(renamed.get("sha", "-")) \
+			and FileBinding.sha_now(str(renamed.get("to", ""))) == str(renamed.get("at", "-"))
+		if doc.store.binding != null and doc.store.binding.path == from_path:
+			var bound_as: String = doc.store.binding.name
+			doc.store.binding = FileBinding.of_sha(from_path, str(renamed["sha"])) if held \
+				else FileBinding.unread_at(from_path)
+			doc.store.binding.name = bound_as
 		if _follow_elsewhere(view, renamed, str(names[0]), str(names[1])):
 			_tell_behind(str(names[0]), str(names[1]))
 		if doc.store.is_own_file(str(renamed.get("to", ""))):
