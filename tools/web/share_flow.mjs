@@ -669,8 +669,11 @@ try {
   }, "the ask looked up", 30).catch(() => ({}));
   const askHere = ask.state !== "closed";
   if (askHere) {
-    check(`the ask under it, ticked: ${JSON.stringify(ask)}`, ask.state === "ask" && ask.offered === true && ask.ticked === true
-      && Boolean((await controls(ownerPage)).share_mail_ask));
+    // A control is told to the page once its place holds still (Main._page_places): asked for, not read once.
+    const askBox = await until(ownerPage, () => (window.brickworksControls || {}).share_mail_ask, "the ask's box told", 15)
+      .catch(() => null);
+    check(`the ask under it, ticked: ${JSON.stringify(ask)}, told at ${JSON.stringify(askBox)}`, ask.state === "ask"
+      && ask.offered === true && ask.ticked === true && Boolean(askBox));
   } else console.log("  --    supabase/responses_reach.sql not applied here: no ask offered");
   const listing = Date.now();
   await press(ownerPage, "share_publish");
@@ -683,9 +686,11 @@ try {
   // Its first listing is a public act: the founding builder's number it
   // claimed is said, with the way to the wall (uxaudit16 #3: it was thrown
   // away). A check's account is numbered among the checks' own.
-  check(`...and its founding builder number: ${panel.founder}, "${/You are founding builder no\. \d+\./.exec(panel.status)?.[0] || "not said"}"`,
-    panel.founder >= 1 && panel.status.includes(`You are founding builder no. ${panel.founder}.`)
-    && Boolean((await controls(ownerPage)).share_founder));
+  const wall = await until(ownerPage, () => (window.brickworksControls || {}).share_founder, "See the founders' wall told", 15)
+    .catch(() => null);
+  check(`...and its founding builder number: ${panel.founder}, "${/You are founding builder no\. \d+\./.exec(panel.status)?.[0] || "not said"}", `
+    + `See the founders' wall at ${JSON.stringify(wall)}`,
+    panel.founder >= 1 && panel.status.includes(`You are founding builder no. ${panel.founder}.`) && Boolean(wall));
   if (askHere) {
     check(`...and the ask's yes kept, said under the link: "${panel.mail?.said}"`, panel.mail?.state === "on"
       && /^On: once a day we email you at .+ when someone comments, makes their own version or follows you\.$/.test(panel.mail.said || ""));
