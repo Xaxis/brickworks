@@ -75,6 +75,7 @@ declare -A CMD=(
   [signin]="tools/web/signin_flow.mjs --url=$P --out=$S/${TAG}_signin"
   # local only: made_shown_flow.mjs. It runs a local relay against production's functions with throwaway accounts (aiprivate); model_page and gallery carry what a stranger sees.
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
+  # local only: loadbar_flow.mjs. The loading counter on held lines (Chromium's throttling, a video held back) needs a local serve.py --site of a placed build: a preview's own line is the box's, and each of its loads is a browser start on a slow line (loadbar, the owner's #425).
   # local only: io_again_flow.mjs. A hunt for uxaudit14's one "String formatting error" after an .io opened again at 1024, on a local export; cadfixb_probe's headless line holds the same open to no error in every train.
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: mail_fail_flow.mjs. The site's pages and the real api/otp.js served by mail_fail_stand_in.mjs on this machine, Resend made to fail, which a preview cannot (mailcause).
