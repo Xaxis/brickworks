@@ -718,7 +718,9 @@ that offers each system its own build. The cycle and its cadence are
   open (`_refresh`); a key a row shows reaches the window as a key press
   (Godot's menu delegate), so nothing runs twice. Quit and About are the
   app menu's own, About Brickworks being the app's About
-  (`NOTIFICATION_WM_ABOUT`). Only a real Mac shows it; no runner check
+  (`NOTIFICATION_WM_ABOUT`). Full screen is the Mac's Control-Command-F
+  there (`Shell.MAC_FULL_SCREEN`, in `handle_key` before Command-F's Find,
+  and on View's row), F11 being the Mac's Show Desktop. Only a real Mac shows it; no runner check
   reads the menu bar (UI scripting needs a permission a runner cannot
   give).
 - `desktop crash report` (desktop): a person's window keeps a mark in

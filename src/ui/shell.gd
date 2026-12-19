@@ -199,6 +199,8 @@ const Command := Commands.Command
 const CTRL := KEY_MASK_CMD_OR_CTRL
 const SHIFT := KEY_MASK_SHIFT
 const ALT := KEY_MASK_ALT
+## A Mac's full screen key, Control-Command-F (handle_key; its menu row shows it there).
+const MAC_FULL_SCREEN := KEY_MASK_CTRL | KEY_MASK_META | KEY_F
 
 ## Where each command shows is Commands' (src/core/commands.gd), each list
 ## once. These name its lists for the probes written before they moved.
@@ -2529,6 +2531,8 @@ func _show_key(popup: PopupMenu, index: int, found: Command) -> void:
 	# menus said Ctrl+S, Ctrl+K and a lone comma (the lead, loose410). The
 	# keys still work where a keyboard is plugged in.
 	var accel: int = 0 if Phone.on() else Keymap.shown_key(found.name)
+	if found.name == "full_screen" and OS.has_feature("macos") and accel == KEY_F11:
+		accel = MAC_FULL_SCREEN
 	var shown: int = menu_accel(accel)
 	var words: String = popup.get_item_text(index).get_slice(KEY_AFTER, 0)
 	popup.set_item_text(index, words + (KEY_AFTER + key_text(accel)
@@ -3509,6 +3513,11 @@ func set_turn_step(degrees: float) -> void:
 func handle_key(key: InputEventKey) -> bool:
 	if key.echo:
 		return false
+	# A Mac's own full screen key, Control-Command-F: F11 is the Mac's Show
+	# Desktop. Read before Command-F, Find, which it holds.
+	if MAC_FULL_SCREEN == key.get_keycode_with_modifiers() and OS.has_feature("macos"):
+		run("full_screen")
+		return true
 	var held: bool = key.ctrl_pressed or key.meta_pressed
 	# Open and Save as, which O (square on) and S alone do not mean.
 	if held and key.keycode == KEY_O and not key.shift_pressed:
