@@ -520,17 +520,31 @@ try {
   // server could have it, however fast it is today: before web295 the page
   // left dropped it, and the feed was drawn without her.
   let follows = 0;
+  // What the pages asked and when, from the press: said with the check, so
+  // a feed drawn without her says whether the next page sent the follow
+  // again and waited for it (follow.js followsSent).
+  const heard = [];
+  let pressedAt = 0;
+  const mark = (what) => heard.push(`${pressedAt ? Date.now() - pressedAt : 0} ms ${what}`);
+  const askedOf = (request) => /op=(?:follow|feed)\b/.test(request.url())
+    ? `${request.method()} ${new URL(request.url()).search} from ${new URL(request.frame()?.url() || "about:blank").pathname}` : "";
+  bobPage.on("request", (request) => { if (askedOf(request)) mark(`asked ${askedOf(request)}`); });
+  bobPage.on("requestfinished", (request) => { if (askedOf(request)) mark(`done ${askedOf(request)}`); });
+  bobPage.on("requestfailed", (request) => { if (askedOf(request)) mark(`failed ${askedOf(request)}: ${request.failure()?.errorText}`); });
   await bobPage.route("**/api/people?op=follow", async (route) => {
     follows += 1;
+    mark(`route ${follows}${follows === 1 ? ", held 1.5 s" : ""}`);
     if (follows === 1) await new Promise((done) => setTimeout(done, 1500));
-    await route.continue().catch(() => {});
+    await route.continue().catch((trouble) => mark(`route ${follows} not continued: ${String(trouble).split("\n")[0]}`));
   });
   await bobPage.goto(`${site}/u/${ADA}?tests=1`, { waitUntil: "load" });
   await until(bobPage, () => document.querySelector("button[data-follow]")?.textContent === "Follow"
     && !document.querySelector("button[data-follow]").hidden && document.querySelector(".site-head .account-menu summary"),
   "Follow on her profile again");
   const pressed = Date.now();
+  pressedAt = pressed;
   await bobPage.click("button[data-follow]");
+  mark(`left with the follow kept as ${await bobPage.evaluate(() => sessionStorage.getItem("brickworks.follows-sent")).catch(() => "unread")}`);
   // Left for his feed at once, the follow still on its way (the bell shows
   // Your feed only once something is new in it; the account menu, since
   // uxfixJ, not at all).
@@ -539,6 +553,8 @@ try {
   await bobPage.waitForURL("**/feed", { timeout: 20000 });
   await until(bobPage, () => document.documentElement.dataset.feed === "ready", "Bob's feed, at once");
   rows = await feedDrawn(bobPage);
+  mark("the feed drawn");
+  for (const line of heard) console.log(`  --    ${line}`);
   check(`the feed opened ${opened} ms after Follow, the follow held: ${rows.map((one) => one.kind).join(", ") || "nothing"}`,
     rows.some((one) => one.href === `/m/${castleId}/v/2`) && rows.some((one) => one.href === `/m/${castleId}`));
   const server = await api(`/api/people?op=follows&handle=${ADA}`, { token: bob.access_token });
