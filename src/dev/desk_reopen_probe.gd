@@ -27,6 +27,9 @@
 ##           deskwalk026's Lighthouse tab); written again once brought back,
 ##           still the file, and a part taken off then is the file with that
 ##           part's line gone and every other byte as it was (deskfloor).
+##   update  0.20.6's first start over a Lighthouse tab 0.20.5 kept (written
+##           whole: its floor said, its parts in another order): no dot, and
+##           read from the file; each real edit to that work keeps the dot.
 ##   lhsaves Save of Lighthouse.ldr given, with no edit, then with a part
 ##           taken off: the file left byte for byte, then the file with that
 ##           part's line gone and every other byte as it was.
@@ -38,8 +41,11 @@
 extends SceneTree
 
 const WATCHDOG := 600.0
-const CASES := ["home", "beside", "floor", "saves", "lhsaves", "page"]
+const CASES := ["home", "beside", "floor", "update", "saves", "lhsaves", "page"]
 const FOLDER := "user://desk reopen probe"
+## Lighthouse.ldr's journal as 1cfc4e189 kept it, never edited (0.20.5's
+## whole write: the floor case's --bytes on that tree).
+const WHOLE_KEPT := "res://src/dev/fixtures/lighthouse_kept_whole.ldr"
 ## How long a change waits before its autosave or journal is written, with room.
 const WRITTEN_S := 4.0
 
@@ -277,6 +283,75 @@ func _case_floor() -> void:
 	_keep_bytes(edited, "floor_edited_kept.ldr")
 	_check("...its work is the file with that part's line gone, every other line as the file has it (%d bytes, the file %d)"
 		% [edited.size(), FileAccess.get_file_as_bytes(path).size()], _one_part_gone(edited, path))
+
+
+## The first start of 0.20.6 over a Lighthouse tab 0.20.5 kept: its journal the
+## model written whole, the floor its open laid said on a line of its own and
+## the parts in another order. The same model as the file: brought back with
+## no dot, read from the file (written again, it is the file). Each real edit
+## to that work (a part painted, moved, taken off or doubled, put in a step of
+## its own, another floor, another name) is not the file: the dot stays.
+func _case_update() -> void:
+	var path: String = _copy("res://models/lighthouse.ldr", "Lighthouse update.ldr")
+	var placed: int = await _given(path)
+	var entry: Dictionary = {}
+	for said: Variant in (_main.call("_tabs_now") as Dictionary).get("tabs", []):
+		var disk: FileBinding = FileBinding.of_said((said as Dictionary).get("disk"))
+		if disk != null and disk.path == path:
+			entry = said
+	_check("Lighthouse update.ldr given opens in a tab of its own (%d parts)" % placed,
+		placed > 0 and not entry.is_empty())
+	var file: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+	# As 0.20.5 kept it: the journal 1cfc4e189 wrote in the floor case (0.20.5's
+	# open of it), its floor said after its head, its parts bottom to top.
+	var old: PackedStringArray = FileAccess.get_file_as_string(WHOLE_KEPT).split("\n")
+	var first: int = 0
+	while not old[first].begins_with("1 "):
+		first += 1
+	var painted: PackedStringArray = old.duplicate()
+	painted[first] = "1 4 " + painted[first].substr(painted[first].find(" ", 2) + 1)
+	var moved: PackedStringArray = old.duplicate()
+	var words: PackedStringArray = moved[first].split(" ")
+	words[2] = str(int(words[2]) + 20)
+	moved[first] = " ".join(words)
+	var gone: PackedStringArray = old.duplicate()
+	gone.remove_at(first)
+	var doubled: PackedStringArray = old.duplicate()
+	doubled.insert(first, old[first])
+	var stepped: PackedStringArray = old.duplicate()
+	stepped.insert(first + 1, "0 STEP")
+	var floored: PackedStringArray = old.duplicate()
+	floored[floored.find(ModelFloor.unsaid(false).to_meta())] = ModelFloor.make(ModelFloor.GRID).to_meta()
+	var named: PackedStringArray = old.duplicate()
+	named[0] = "0 Beacon"
+	for variant: Array in [["as 0.20.5 kept it", old, false], ["a part painted", painted, true],
+			["a part moved 20 LDU", moved, true], ["a part taken off", gone, true],
+			["a part doubled", doubled, true], ["a part in a step of its own", stepped, true],
+			["on another floor", floored, true], ["called Beacon", named, true]]:
+		var kept: String = _folder.path_join("update %s.ldr" % str(variant[0]))
+		var out: FileAccess = FileAccess.open(kept, FileAccess.WRITE)
+		out.store_string("\n".join(variant[1] as PackedStringArray))
+		out.close()
+		var said: Dictionary = entry.duplicate()
+		said["journal"] = kept
+		var back: DocView = _main.call("open_document")
+		back.disk = FileBinding.of_said(said.get("disk"))
+		back.pending = said.duplicate()
+		var count: int = await _main.call("_load_journal", back, said)
+		var dot: bool = back.dirty or back.doc.store.has_unsaved_work()
+		if not bool(variant[2]):
+			_check("%s: brought back, %d parts, with no dot" % [variant[0], count], count == placed and not dot)
+			back.doc.store.touch()
+			var rewritten: PackedByteArray = await _work_of(back.doc.store)
+			var differs: String = _differs(rewritten, path)
+			_check("...read from the file: written again it is the file byte for byte%s"
+				% ("" if differs.is_empty() else ": " + differs), differs.is_empty())
+		else:
+			_check("%s: brought back with the dot (%d parts)" % [variant[0], count], count > 0 and dot)
+	_check("the rule alone: the same model, and none of the edits is (ModelStore.same_model)",
+		ModelStore.same_model("\n".join(old), "\n".join(file))
+		and not [painted, moved, gone, doubled, stepped, floored, named].any(func(lines: PackedStringArray) -> bool:
+			return ModelStore.same_model("\n".join(lines), "\n".join(file))))
 
 
 ## [param bytes] kept in --bytes=DIR as [param named], for a diff between builds.

@@ -2364,9 +2364,21 @@ Whether what you built is still there tomorrow, and still means the same thing.
   an unedited one is the file byte for byte), and is said on a TITLE line in
   the app's own copy (`save_as` into `user://models/`, `kept_apart`) and by a
   model bound to no file (keepA). A bound tab brought back takes its tab's name
-  as that name (`ModelStore.called_as_bound`). **Check:** `tools/probe.sh
-  desk_reopen_probe` (headless, about a minute: home, beside, saves; `--bytes=DIR`
-  keeps each Save's bytes; on 0d8736275 home and beside fail, deskname).
+  as that name (`ModelStore.called_as_bound`). A file of the person's is kept
+  as its file (SourceFile) whoever wrote it: given or picked on the desktop
+  (`_open_into`'s `called`), and its tab's work a start brings back bound
+  (`restore_fetched(file)` from `Main._home_file_left`, `restore_journal(...,
+  file)`); only the app's own models (its models folder, the examples, the
+  guide's house) are written whole. Up to deskfloor a file headed "Author:
+  Brickworks" (Lighthouse.ldr) was taken for the app's own and written whole
+  into its tab's work, its floor said, and came back with the dot. A tab 0.20.5
+  kept so is the file as opened when it is the same model line for line but for
+  the parts' order between two other lines and the unsaid floor's line
+  (`ModelStore.same_model`), and is read from the file. **Check:** `tools/probe.sh
+  desk_reopen_probe` (headless, about two minutes: home, beside, floor, update,
+  saves, lhsaves, page; `--bytes=DIR` keeps each Save's bytes and the floor
+  case's kept work; on 0d8736275 home and beside fail, deskname; on 1cfc4e189
+  floor and lhsaves fail, and update), and reopen_check.py's case 8.
 - `save dialog on the desktop` (`src/ui/save_to.gd` `SaveTo.ask`; 2026-10-23,
   walk180 found .io and Instructions written straight into ~/Downloads with no
   dialog): on the desktop every File, Export (LDraw, Studio .io, 3D, picture,

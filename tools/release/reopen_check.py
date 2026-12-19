@@ -26,6 +26,11 @@ or an empty Untitled. In homes of their own: 6. Red car.ldr given alone, not
 edited, then a plain start: Red car is back. 7. A Studio
 .io given and changed (the window's first tab, its work in the autosave),
 then Red car.ldr given: the .io's work is still a tab beside Red car.
+8. Lighthouse.ldr, headed "Author: Brickworks", given alone, not edited: its
+autosave is the file byte for byte; a plain start brings it back with no dot,
+and a brick added there is the file with that line put in, every line of the
+file kept in its order (deskfloor: such a file was written whole, its floor
+said and its parts bottom to top, and came back with the dot).
 A tab brought back unchanged (Red car in 5, a tab of its own, and in 6, the
 window's first) has no unsaved dot; one brought back with unsaved changes
 (My first house in 3, the .io in 7) keeps it.
@@ -213,6 +218,16 @@ def tabs_of(home: Home, folder: Path | None) -> list[dict]:
     return out
 
 
+def kept_in_order(lines: list[str], work: list[str]) -> bool:
+    """Whether every one of LINES is in WORK, in their order: the file patched,
+    not written whole (a whole write puts the parts bottom to top)."""
+    at = 0
+    for line in work:
+        if at < len(lines) and line == lines[at]:
+            at += 1
+    return at == len(lines)
+
+
 def wrong_titles(tabs: list[dict]) -> list[str]:
     return [t["title"] for t in tabs if re.fullmatch(r"[0-9a-fA-F ]{20,}", t["title"])
             or re.search(r" \d+$", t["title"]) or (t["title"] == "Untitled" and t["parts"] <= 0)]
@@ -322,6 +337,38 @@ def main(argv: list[str]) -> int:
                                        and t["parts"] == edited and t["dirty"] for t in tabs))
     check("...with Red car beside it", any(t["title"] == "Red car" and t["parts"] == 61 for t in tabs))
     studio.stop(app, relay)
+
+    print("== 8. a home of its own: Lighthouse.ldr, which Brickworks wrote, given alone, not edited; "
+          "a plain start; a brick added there")
+    beacon = Home(out, command, home.port, "home4")
+    light = beacon.model("lighthouse.ldr", "Lighthouse.ldr")
+    original = light.read_bytes()
+    parts = parts_in(light)
+    app, relay = beacon.start(light)
+    beacon.settle(app)
+    session = beacon.session(app)
+    kept = session / "autosave.ldr" if session is not None else Path("/nonexistent")
+    check("its autosave, never edited, is the file byte for byte (%d bytes, the file %d)"
+          % (kept.stat().st_size if kept.is_file() else -1, len(original)),
+          kept.is_file() and kept.read_bytes() == original)
+    beacon.stop(app, relay)
+    app, relay = beacon.start(None)
+    session = beacon.session(app)
+    tabs = tabs_of(beacon, session)
+    print("    its tabs: %s" % tabs)
+    check("Lighthouse is back, called Lighthouse, with its %d parts, bound to its file, with no unsaved dot" % parts,
+          any(t["title"] == "Lighthouse" and t["file"] == "Lighthouse.ldr" and t["parts"] == parts
+              and not t["dirty"] for t in tabs))
+    said = call(relay, "edit_model", {"add": [{"part": "3001", "color": 4, "x": 2000, "y": 0, "z": 2000}]})
+    print("    edit_model: %s" % said[:120])
+    beacon.settle(app)
+    kept = session / "autosave.ldr" if session is not None else Path("/nonexistent")
+    work = kept.read_text(errors="replace").split("\n") if kept.is_file() else []
+    check("...a brick added there: its work is the file with the brick's line put in, every line of the file "
+          "kept as it was, in its order (%d parts)" % parts_in(kept),
+          parts_in(kept) == parts + 1 and kept_in_order(original.decode(errors="replace").split("\n"), work))
+    beacon.stop(app, relay)
+    check("the file itself is not written", light.read_bytes() == original)
     print("\nreopen_check: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
     return 1 if failures else 0
 
