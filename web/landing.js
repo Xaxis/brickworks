@@ -719,25 +719,44 @@ function closeTurn() {
   delete html.dataset.feedTurn;
 }
 
-// A pointer resting on a picture for a moment turns it; leaving puts the
-// picture back. A finger taps 3D. Somebody who asked for less motion is
-// never shown it unasked.
+// A pointer brought to a picture and resting there a moment turns it;
+// leaving puts the picture back. A finger taps 3D. Somebody who asked for
+// less motion is never shown it unasked. A picture that came under a
+// pointer left still, the page scrolled by the wheel under it, is not
+// asked for: the browser tells the page the pointer is over it all the
+// same, and a laptop's visitor reading down the feed was sent three.js and
+// a model's scene (/viewer3d.js, /view3d.css, /m/<id>/scene.json) at every
+// pause (homefix, 12-19). The pointer's place on the screen, which a
+// scroll leaves as it is, says whether it moved.
 const stillPlease = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 let resting = null;
+let restingOn = null;
+let pointerWas = "";
+let pointerMoved = false;
 if (stream && finePointer && !stillPlease) {
-  stream.addEventListener("pointerover", (event) => {
+  addEventListener("pointermove", (event) => {
+    const at = `${event.screenX},${event.screenY}`;
+    pointerMoved = at !== pointerWas;
+    pointerWas = at;
+  }, { capture: true, passive: true });
+  stream.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || !pointerMoved) return;
     const pic = event.target instanceof Element ? event.target.closest(".post.build .post-pic") : null;
-    if (!pic || event.pointerType !== "mouse") return;
-    const post = pic.closest(".post");
-    if (turning?.post === post) return;
+    const post = pic?.closest(".post");
+    if (!post || turning?.post === post || restingOn === post) return;
     clearTimeout(resting);
-    resting = setTimeout(() => turn(post, "hover"), 700);
-  });
+    restingOn = post;
+    resting = setTimeout(() => {
+      restingOn = null;
+      turn(post, "hover");
+    }, 700);
+  }, { passive: true });
   stream.addEventListener("pointerout", (event) => {
     const pic = event.target instanceof Element ? event.target.closest(".post.build .post-pic") : null;
     if (!pic || (event.relatedTarget instanceof Node && pic.contains(event.relatedTarget))) return;
     clearTimeout(resting);
+    restingOn = null;
     if (turning?.post === pic.closest(".post") && turning.how === "hover") closeTurn();
   });
 }
