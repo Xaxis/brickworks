@@ -3510,8 +3510,11 @@ func _opened_from(path: String, result: Dictionary, bytes: PackedByteArray, text
 ## /profile's Your models opened "Harbour boat" as "Boat", its file's first
 ## line, so a later Save wrote a copy beside it (toolsB, 2026-12-18). Its
 ## tab, Save and the account then name it alike. [param placed] its parts.
+##
+## A title that names the file by a rule of now or before is its name already
+## ([method names_file]): "Robin's tower" in Robins tower.ldr stays so.
 func named_as_saved(path: String, name: String, placed: int) -> void:
-	if name.is_empty() or title == name or _known_path != path:
+	if name.is_empty() or names_file(title, name) or _known_path != path:
 		return
 	title = name
 	_kept_name = name

@@ -2736,6 +2736,10 @@ func _on_pick(id: int) -> void:
 	var landed: Variant = await Builder.on_wait(by, open_with_progress.bind(entry.path))
 	var placed: int = landed if landed is int else -1
 	if placed >= 0:
+		# A saved model is called as Open lists it, its file's name, which is
+		# the account's: "Harbour boat", headed "0 Boat", opened as Boat.
+		if not entry.example and entry.path.begins_with(ModelStore.SAVE_DIR):
+			store.named_as_saved(entry.path, entry.path.get_file().get_basename(), placed)
 		opened.emit(placed)
 		offer_moved(not entry.example, entry.path)
 

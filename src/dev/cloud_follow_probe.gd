@@ -47,8 +47,45 @@ var _server: RefCounted
 
 
 func _initialize() -> void:
-	_cases = PackedStringArray(["deleted", "renamed"])
+	_cases = PackedStringArray(["named", "deleted", "renamed"])
 	super._initialize()
+
+
+## The account's name wins over its file's first line (deskwalk026: on a
+## fresh computer "Harbour boat", its file headed "0 Boat", opened as Boat,
+## and its Continue said "Boat is open already").
+func _case_named() -> void:
+	await _stand_in()
+	_kept("Harbour boat", ModelStore.retitled(B_TEXT, "Boat"), 1)
+	_kept("Red kart", ModelStore.retitled(A_TEXT, "Kart"), 1)
+	_kept("Robins tower", ModelStore.retitled(C_TEXT, "Robin's tower"), 1)
+	# The start's own open of the model saved last (Main._open_theirs).
+	_cloud.set("newest", "Harbour boat")
+	_main.set("_theirs_opened", false)
+	var bare: bool = bool(_main.call("car_untouched")) or bool(_main.call("_still_bare"))
+	await _main.call("_open_theirs")
+	await _settled()
+	var store: ModelStore = _main.get("_store")
+	_check("the start opens the account's “Harbour boat” (its file headed 0 Boat) called so: “%s”, the field “%s” (start's plate bare %s)"
+		% [store.title, _bar._name.text, bare],
+		store.is_own_file(MODELS + "Harbour boat.ldr") and store.title == "Harbour boat"
+		and _bar._name.text == "Harbour boat" and not store.has_unsaved_work())
+	_check("...its Save writes Harbour boat.ldr, never a “Boat” beside it",
+		store.save_target(store.title) == MODELS + "Harbour boat.ldr")
+	# File › Open's card, as a person picks it (ModelBar._on_pick).
+	for pair: Array in [["Red kart", "Red kart"], ["Robins tower", "Robin's tower"]]:
+		var entries: Array[ModelStore.Entry] = store.list_saved()
+		var at: int = -1
+		for n: int in entries.size():
+			if entries[n].path == MODELS + str(pair[0]) + ".ldr":
+				at = n
+		_bar.set("_entries", entries)
+		await _bar.call("_on_pick", at)
+		await _settled()
+		store = _main.get("_store")
+		_check("File › Open's “%s” opens called “%s”: “%s”" % [pair[0], pair[1], store.title],
+			at >= 0 and store.is_own_file(MODELS + str(pair[0]) + ".ldr") and store.title == str(pair[1])
+			and not store.has_unsaved_work())
 
 
 ## Main's CloudModels as the stand-in's tab: its connections to Main kept

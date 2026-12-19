@@ -19348,6 +19348,10 @@ func _open_theirs() -> void:
 	var into: ModelDocument = _docs.active().doc
 	var placed: int = await _bar.open_with_progress(path)
 	if placed >= 0:
+		# Called by the account's name, never its file's first line: a fresh
+		# computer's start opened "Harbour boat" (headed "0 Boat") as Boat,
+		# and its Continue said "Boat is open already" (deskwalk026).
+		_name_as_saved(path, placed)
 		_bringing_theirs = true
 		_bar.opened.emit(placed)
 		_bringing_theirs = false
