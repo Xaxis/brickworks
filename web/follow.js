@@ -576,7 +576,8 @@ function latestPart({ groups, view }) {
       img.decoding = "async";
       pic.append(img);
     } else {
-      pic.innerHTML = iconHtml(one.achievements ? "award" : one.challenge ? "build" : Number(one.announcement) > 0 ? "spark" : "comment");
+      pic.innerHTML = iconHtml(one.achievements ? "award" : one.challenge ? "build" : Number(one.announcement) > 0 ? "spark"
+        : one.follows ? "people" : "comment");
     }
     const words = document.createElement("span");
     words.className = "words";

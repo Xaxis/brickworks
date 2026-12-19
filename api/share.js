@@ -364,6 +364,7 @@ import { DRAWN as LOTS_DRAWN, indexOf as lotIndexOf, lotSheet, withGeometry } fr
 import { parseLbm } from "./_lbm.js";
 import { heightOf, promptNow, promptOnPublish, runPrompts } from "./_prompts.js";
 import { claimFounder, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene } from "./_village.js";
+import { responsesMailOf } from "./_notifications.js";
 import { indexOf as searchIndex } from "./_search.js";
 import { challengeLine, enteredIn, withWins } from "./_challenges.js";
 // What a model is based on (docs/SOCIAL.md section 7, item 5).
@@ -4684,6 +4685,9 @@ export async function publishModel(claims, body, request, { test = isTestAccount
     throw new Refusal("listed is true or false");
   }
   const listed = body.listed === true;
+  if (body.responses_mail !== undefined && typeof body.responses_mail !== "boolean") {
+    throw new Refusal("responses_mail is true or false");
+  }
   if (body.wip !== undefined && typeof body.wip !== "boolean") throw new Refusal("wip is true or false");
   const wip = body.wip === true;
   // Whether supabase/wip.sql is here: before it, nothing of work in
@@ -4934,8 +4938,18 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // (api/_prompts.js). Never in the way of the publish.
   const prompt = await promptOnPublish(origin, owner, id, remixedFrom, body.prompt_out === true);
   // A model in the gallery is a public act: a founding builder's number if
-  // one of the first 100 is left (api/_village.js). Never in the way.
-  if (listed && !wip) await claimFounder(owner, prompt?.entered ? "entry" : "model", test);
+  // one of the first 100 is left (api/_village.js). Never in the way. Said
+  // in the answer when this publish put it in the gallery, as the village's
+  // house says it (uxaudit16 #3: the number was claimed and thrown away).
+  const founder = listed && !wip ? await claimFounder(owner, prompt?.entered ? "entry" : "model", test) : null;
+  // The ask at that act (uxaudit16 #1, Share's "Email me once a day when
+  // someone comments, makes their own version or follows me"): its answer
+  // kept with the publish, and what is on said back. Never in the way.
+  const mail = listed && typeof body.responses_mail === "boolean"
+    ? await responsesMailOf(owner, body.responses_mail).catch((trouble) => {
+      console.error(`share: responses mail: ${String(trouble?.message || trouble).slice(0, 120)}`);
+      return null;
+    }) : null;
   // A work in progress, or its finish, is one post in the model's Talk
   // thread, as its designer (api/_wip.js): never in the way of the publish.
   let talk = null;
@@ -4975,6 +4989,7 @@ export async function publishModel(claims, body, request, { test = isTestAccount
     version: n, note, changes: readChanges(changes), said: saidOf(n, changes), first_changed: first,
     version_url: `${origin}/m/${id}/v/${n}`, tested: kept, moves: movesKept.moves, motions: movesKept.motions,
     made_with: madeKept, made_with_shown: shownKept, modelled_by: modelledKept, ...(prompt ? { prompt } : {}), ...links(origin, id),
+    ...(founder && !existing?.listed ? { founder } : {}), ...(mail && mail.ready ? { responses_mail: mail } : {}),
   } };
 }
 

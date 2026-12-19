@@ -277,6 +277,19 @@ try {
     herList.status === 200 && herList.body.following.length === 0);
   const self = await api("/api/people?op=follow", { method: "POST", token: bob.access_token, body: { handle: BOB, on: true } });
   check(`Bob following himself: ${self.status} "${self.body.error}"`, self.status === 409);
+  // The person followed is told, and only they (commfixA, uxaudit16 #2):
+  // "Bob Follows started following you" in her notifications, a group of the
+  // day, linking his page; her count has it. Before supabase/responses_reach.sql
+  // a follow told nobody.
+  // Counted before her list is opened, which marks what it shows seen.
+  const herCount = await api("/api/people?op=feed_count", { token: ada.access_token });
+  const toldHer = await api("/api/people?op=notifications", { token: ada.access_token });
+  const herDay = (toldHer.body.groups || []).find((one) => one.follows);
+  const herRow = herDay?.rows?.find((one) => one.kind === "follow");
+  check(`Ada is told: "${herRow ? herRow.line.replace("{who}", herRow.who) : "nothing"}" in "${herDay?.name}" → ${herRow?.link}`,
+    herRow?.who === "Bob Follows" && herRow.line === "{who} started following you" && herRow.link === `/u/${BOB}`
+    && herDay.name === "New followers today");
+  check(`...and her count had it: ${herCount.body.notifications}`, Number(herCount.body.notifications) >= 1);
 
   // --- 3. Ada's castle, and its version 2, in Bob's feed -------------------
   console.log("Ada shares a castle, then its version 2");
