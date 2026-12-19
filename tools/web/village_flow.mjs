@@ -207,8 +207,11 @@ try {
     await page.waitForFunction(() => document.querySelectorAll("#stream .post").length > 2, null, { timeout: 30000 }).catch(() => {});
     const home = await page.evaluate(() => ({ said: document.querySelector("#village-row [data-village-said]")?.textContent || "",
       pictures: document.querySelectorAll("#village-row img").length, moved: document.querySelectorAll("#stream .post.moved").length }));
-    check(/^Every first build becomes a house/.test(home.said) && home.pictures === 1 && home.moved === 0,
-      `the house's own, home: no count, its picture in the row, no moved-in post (${JSON.stringify(home)})`);
+    // No count of one; the plot the next house takes, by its number (uxaudit16 #7: "Every first build becomes a
+    // house" stood beside a street with nobody's house in it).
+    check(/^Build a house in two minutes and it takes the next plot in the village: plot no\. 2 is waiting\./.test(home.said)
+      && home.pictures === 1 && home.moved === 0,
+      `the house's own, home: no count, plot no. 2 waiting, its picture in the row, no moved-in post (${JSON.stringify(home)})`);
     await page.context().close();
   }
   stand.useVillage("street");

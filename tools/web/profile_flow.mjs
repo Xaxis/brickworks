@@ -439,6 +439,9 @@ async function local() {
     const wanted = kept.map((one) => [one.name, `${one.parts} parts`, `/app?model=${encodeURIComponent(`user://models/${one.name}.ldr`)}`]);
     check(`your page ${width} ${theme}: "${studio.heading}" lists ${JSON.stringify(studio.cards)}`,
       studio.heading === "In your studio" && JSON.stringify(studio.cards) === JSON.stringify(wanted));
+    // Sam's models are in the gallery: no card asking for a first one (uxaudit16 #8; section 6).
+    const act = await page.evaluate(() => ({ said: document.documentElement.dataset.firstAct || "", hidden: document.getElementById("first-act")?.hidden }));
+    check(`your page ${width} ${theme}: with models in the gallery, no first-act card (${act.said})`, act.said === "none" && act.hidden === true);
     await shot(page, `yours_${width}_${theme}.png`, false);
     // Achievements: every track, where you are on it and the way to the next.
     await page.click('#tabs a[data-tab="achievements"]');
@@ -467,6 +470,62 @@ async function local() {
       && challenger.how === "/challenge" && challenger.bar === "0%");
     await shot(page, `achievements_${width}_${theme}.png`, false);
     await context.close();
+  }
+
+  // uxaudit16 #8: 5 people made a profile and none listed a model; after Make my profile the page said "Share a
+  // model from the app (Share, on its bar)" on an empty tab, with no button, no founding mark, no village.
+  console.log("6. A new member makes their profile and is offered their first public act");
+  const SAYS = { "": "Founding builder no. 1 is still open: the first 100 builders to make something public carry the mark on their page for good.",
+    de: "Gründungsmitglied Nr. 1 ist noch frei: Die ersten 100 Bauenden, die etwas öffentlich zeigen, tragen das Zeichen für immer auf ihrer Seite." };
+  for (const width of widths) {
+    for (const theme of themes) {
+      for (const code of width >= 600 && theme === themes[0] ? ["", "de"] : [""]) {
+        const label = `new member ${width} ${theme}${code ? ` /${code}` : ""}`;
+        const phone = width < 600;
+        const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, colorScheme: theme,
+          ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+        // Signed in as somebody with no profile yet (the stand-in's fresh person, aged so no question comes first).
+        await stand.serveSite(context, { web: path.join(root, "web"), api: path.join(root, "api"),
+          state: { fresh: { aged: true, profile: null, follows: new Set() } } });
+        await context.addInitScript(([key, value, access]) => {
+          try {
+            localStorage.setItem(key, value);
+            if (access) sessionStorage.setItem("brickworks.access", access);
+          } catch { /* a browser that keeps nothing */ }
+        }, standSession());
+        const page = await context.newPage();
+        listen(page, label);
+        await page.goto(`${site}${code ? `/${code}` : ""}/profile`, { waitUntil: "load", timeout: 60000 });
+        await until(page, () => document.documentElement.dataset.profile === "ready");
+        const before = await page.evaluate(() => ({ start: !document.getElementById("start").hidden, act: document.documentElement.dataset.firstAct || "" }));
+        check(`${label}: Make your profile first, no first-act card yet (${before.act})`, before.start && before.act === "none");
+        await page.fill("#name", "Nova Reyes");
+        await page.fill("#handle", `nova-${width}-${theme}${code ? `-${code}` : ""}`);
+        await page.click("#save");
+        const shown = await until(page, () => document.getElementById("first-act") && !document.getElementById("first-act").hidden);
+        const card = await page.evaluate(() => {
+          const el = document.getElementById("first-act");
+          return { title: el.querySelector("h2")?.textContent.trim() || "", said: document.getElementById("first-act-said")?.textContent.trim() || "",
+            links: [...el.querySelectorAll("a")].map((a) => a.getAttribute("href")), act: document.documentElement.dataset.firstAct || "",
+            wide: document.documentElement.scrollWidth > innerWidth + 1 };
+        });
+        await shot(page, `first_act_${width}_${theme}${code ? `_${code}` : ""}.png`, false);
+        // The Models tab, empty, offers the same two.
+        await page.click('#tabs a[data-tab="models"]');
+        await until(page, () => document.getElementById("no-models") && !document.getElementById("no-models").hidden);
+        card.empty = await page.evaluate(() => [...document.querySelectorAll("#no-models:not([hidden]) a")].filter((a) => a.offsetWidth)
+          .map((a) => a.getAttribute("href")));
+        // Share a model, then Build your house in the village: the studio's Share and its guide (a copy's
+        // links carry its language into the app: /app?lang=de&share=).
+        const ways = (links) => links.length === 2 && /^\/app\?(lang=[a-z]{2}&)?share\b/.test(links[0])
+          && /^\/app\?(lang=[a-z]{2}&)?tour\b/.test(links[1]);
+        check(`${label}: after Make my profile, "${card.title}": "${card.said}" (${card.act})`, shown && card.act === "founder-1" && card.said === SAYS[code]);
+        check(`${label}: its ways in, ${card.links.join(" and ")}; the empty Models tab's, ${card.empty.join(" and ") || "none"}; nothing sideways`,
+          ways(card.links) && ways(card.empty) && !card.wide);
+        await shot(page, `first_act_models_${width}_${theme}${code ? `_${code}` : ""}.png`, false);
+        await context.close();
+      }
+    }
   }
 }
 
