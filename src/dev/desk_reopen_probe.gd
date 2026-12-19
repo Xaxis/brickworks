@@ -40,6 +40,8 @@
 ##           brought back, the dot stays and the floor chosen stands.
 ##   authorsplit floorrev F2: an author line read apart ("Author:Brickworks",
 ##           a sub-model's own), its floor changed: the dot stays.
+##   gapdirty floorrev's gap: 0.20.5's work of a floor change that new models
+##           also start on, left dotted: back dotted on that floor.
 ## --bytes=DIR writes each Save's bytes there, for a diff between builds, and
 ## the floor case's kept work.
 ##
@@ -49,7 +51,7 @@ extends SceneTree
 
 const WATCHDOG := 1200.0
 const CASES := ["home", "beside", "floor", "update", "saves", "lhsaves", "page", "bundled", "floorpref",
-	"authorsplit"]
+	"authorsplit", "gapdirty"]
 const FOLDER := "user://desk reopen probe"
 ## Lighthouse.ldr's journal as 1cfc4e189 kept it, never edited (0.20.5's
 ## whole write: the floor case's --bytes on that tree).
@@ -497,6 +499,45 @@ func _case_authorsplit() -> void:
 		_check("%s: brought back, the dot stays (%s) and it stands on %s (%s)"
 			% [variant[0], _dot(back), chosen.to_meta(), back.doc.store.model_floor.to_meta()],
 			_dot(back) and back.doc.store.model_floor.same_as(chosen))
+
+
+## floorrev's gap: a Lighthouse tab 0.20.5 kept whole after a floor change to
+## a 48 x 48 green baseplate that "New models start on" also says: the same
+## bytes as its open's own floor, told apart only by its dot (tabs.json's
+## dirty). Left dotted, it comes back dotted on the 48 x 48, never taken for the
+## file; left with no dot, the file as opened (the update's rule). On
+## bf0ef510f the dotted one came back clean, the floor choice gone at the next
+## write.
+func _case_gapdirty() -> void:
+	var path: String = _copy("res://models/lighthouse.ldr", "Lighthouse gap.ldr")
+	var placed: int = await _given(path)
+	var entry: Dictionary = _entry_for(path)
+	var was: ModelFloor = ModelFloor.preferred()
+	var chosen: ModelFloor = ModelFloor.make(ModelFloor.BASEPLATE, 48, 48, 2)
+	ModelFloor.prefer(chosen)
+	var old: String = FileAccess.get_file_as_string(WHOLE_KEPT).replace(
+		ModelFloor.make(ModelFloor.BASEPLATE).to_meta(), chosen.to_meta())
+	var kept: String = _folder.path_join("gap kept.ldr")
+	var out: FileAccess = FileAccess.open(kept, FileAccess.WRITE)
+	out.store_string(old)
+	out.close()
+	_check("Lighthouse gap.ldr given (%d parts); its 0.20.5 work says %s, as new models start"
+		% [placed, chosen.to_meta()], placed > 0 and not entry.is_empty() and old.contains(chosen.to_meta()))
+	for dirty: bool in [true, false]:
+		var said: Dictionary = entry.duplicate()
+		said["journal"] = kept
+		said["dirty"] = dirty
+		var back: DocView = await _back(said)
+		if dirty:
+			_check("left with its dot: brought back with the dot (tab %s, unsaved work %s), on the 48 x 48 (%s)"
+				% [back.dirty, back.doc.store.has_unsaved_work(), back.doc.store.model_floor.to_meta()],
+				back.dirty and back.doc.store.has_unsaved_work() and back.doc.store.model_floor.same_as(chosen))
+			var work: PackedByteArray = await _work_of(back.doc.store)
+			_check("...and its work still says that floor",
+				work.get_string_from_utf8().contains(chosen.to_meta()))
+		else:
+			_check("left with no dot: brought back as the file, no dot (%s)" % _dot(back), not _dot(back))
+	ModelFloor.prefer(was)
 
 
 func _entry_for(path: String) -> Dictionary:

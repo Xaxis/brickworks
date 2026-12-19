@@ -1255,7 +1255,10 @@ func restore() -> int:
 ## person's file the tab was bound to when it was left (Main._home_file_left),
 ## "" for none: its work is kept as that file is, whoever wrote it, and read
 ## from the file itself when it is that file ([method _work_or_file]).
-func restore_fetched(file: String = "") -> int:
+## [param dotted]: the tab said it had unsaved changes when it was left
+## (tabs.json's "dirty"), so an older build's floor line is its own
+## ([method same_model]'s floor_may_go).
+func restore_fetched(file: String = "", dotted: bool = false) -> int:
 	# The start's own open, carried past the save's fetch (open_text_fetched).
 	var by: Builder.Intent = Builder.carry()
 	_saves_said = {}
@@ -1269,7 +1272,7 @@ func restore_fetched(file: String = "") -> int:
 	var text: String = _autosaved()
 	if text.is_empty():
 		return 0
-	var opened: String = _work_or_file(text, read_kept(autosave()).model, file)
+	var opened: String = _work_or_file(text, read_kept(autosave()).model, file, dotted)
 	return _restored(text, await open_text_fetched(by, opened, autosave().get_file(), null, null, "",
 		not file.is_empty()))
 
@@ -1283,15 +1286,15 @@ func restore_fetched(file: String = "") -> int:
 ## asks. How many parts came back, as [method restore_fetched] says it.
 ## [param file]: the person's file the tab is bound to (DocView.disk), "" for
 ## none: the work kept as that file is, whoever wrote it ([method
-## restore_fetched]'s).
-func restore_journal(text: String, said: Dictionary, file: String = "") -> int:
+## restore_fetched]'s); [param dotted] as there.
+func restore_journal(text: String, said: Dictionary, file: String = "", dotted: bool = false) -> int:
 	var by: Builder.Intent = Builder.carry()
 	_saves_said = {}
 	_landed = ""
 	unrestored = ""
 	left_empty = false
 	_left = {"own": false, "said": "", "record": {}, "sum": "", "time": 0, "journal": said}
-	var opened: String = _work_or_file(text, text.to_utf8_buffer(), file)
+	var opened: String = _work_or_file(text, text.to_utf8_buffer(), file, dotted)
 	return _restored(text, await open_text_fetched(by, opened, own_autosave().get_file(), null, null, "",
 		not file.is_empty()))
 
@@ -2872,9 +2875,12 @@ func _as_it_opened() -> bool:
 ## that build wrote it whole, its parts in the world's order and its floor said
 ## on a line of its own, and the first start of the next build put the dot on
 ## it all the same (deskfloor). The same model as the file, line for line but
-## for those two ([method same_model]), is the file as it opened too.
-func opened_again_from(path: String, kept: PackedByteArray) -> bool:
-	if world == null or file_kept_as(path, kept, library).is_empty():
+## for those two ([method same_model]), is the file as it opened too; not the
+## floor line of a tab that said it had unsaved changes ([param dotted],
+## tabs.json's "dirty"): 0.20.5 wrote a floor the person chose the same way as
+## the one its open laid, and only its dot told them apart (floorrev's gap).
+func opened_again_from(path: String, kept: PackedByteArray, dotted: bool = false) -> bool:
+	if world == null or file_kept_as(path, kept, library, dotted).is_empty():
 		return false
 	_opened_whole = world.generation()
 	_opened_parts = _parts_with_awaited()
@@ -2885,9 +2891,11 @@ func opened_again_from(path: String, kept: PackedByteArray) -> bool:
 ## The text an open of the person's file at [param path] reads, when
 ## [param kept], the work a tab kept of it, is that file: its bytes, the text
 ## an open of it reads (a Studio .io's), or the same model an older build
-## wrote whole ([method same_model]). "" when it is not, or there is no such
+## wrote whole ([method same_model]; its floor line taken off only when the tab
+## had no dot, not [param dotted]). "" when it is not, or there is no such
 ## file.
-static func file_kept_as(path: String, kept: PackedByteArray, in_library: PartLibrary) -> String:
+static func file_kept_as(path: String, kept: PackedByteArray, in_library: PartLibrary,
+		dotted: bool = false) -> String:
 	if path.is_empty() or kept.is_empty() or not FileAccess.file_exists(path):
 		return ""
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
@@ -2896,7 +2904,7 @@ static func file_kept_as(path: String, kept: PackedByteArray, in_library: PartLi
 		return LdrModel.text_of(bytes) if bytes == kept else ""
 	var text: String = str(read["text"])
 	var work: String = LdrModel.text_of(kept)
-	if bytes == kept or text == work or same_model(work, text):
+	if bytes == kept or text == work or same_model(work, text, not dotted):
 		return text
 	return ""
 
@@ -2907,10 +2915,11 @@ static func file_kept_as(path: String, kept: PackedByteArray, in_library: PartLi
 ## the file, the work is kept as the file is (SourceFile), so its next write is
 ## the file with what changed: an older build's whole write read in its place
 ## stayed in the world's order, the floor said, at every write from then.
-func _work_or_file(text: String, kept: PackedByteArray, file: String) -> String:
+## [param dotted]: the tab was left with its dot ([method opened_again_from]).
+func _work_or_file(text: String, kept: PackedByteArray, file: String, dotted: bool = false) -> String:
 	if file.is_empty():
 		return text
-	var read: String = file_kept_as(file, kept, library)
+	var read: String = file_kept_as(file, kept, library, dotted)
 	return read if not read.is_empty() else text
 
 
@@ -2921,21 +2930,23 @@ func _work_or_file(text: String, kept: PackedByteArray, file: String) -> String:
 ## the file has none of, the floor an open of it lays and does not say
 ## (ModelFloor.unsaid), and that only in a whole write, whose parts are in
 ## another order: a patch keeps the file's order, so a floor said in one is the
-## person's, even the one "New models start on" says now (floorrev F1). Left
-## open: a 0.20.5 work whose one edit is a floor that is also that setting, at
-## the update's first start. Every other line as the file has it, in its place:
+## person's, even the one "New models start on" says now (floorrev F1). With
+## [param floor_may_go] false (the tab was left with its dot) no floor line is
+## taken off: 0.20.5's whole write of a floor the person chose, also that
+## setting, is the same bytes as its open's own, and only the dot said which.
+## Every other line as the file has it, in its place:
 ## a part moved, turned, painted, added, taken off or put in another step, a
 ## step, a sub-model, a name, a view, a light, a pin or any other line of the
 ## app's changed, and it is not the same model. The order of the parts within
 ## a step is nothing the model keeps: the app's own models are written in the
 ## world's order at every save.
-static func same_model(work: String, file: String) -> bool:
+static func same_model(work: String, file: String, floor_may_go: bool = true) -> bool:
 	var ours: PackedStringArray = work.split("\n")
 	var theirs: PackedStringArray = file.split("\n")
 	# The floor an open of the file lays, by the rule the open itself keeps
 	# (_open_into's foreign: LdrModel's author), never a reading of its own.
 	var floor_off: bool = false
-	if ours.size() == theirs.size() + 1 and not _says_floor(theirs):
+	if floor_may_go and ours.size() == theirs.size() + 1 and not _says_floor(theirs):
 		var parsed: LdrModel = LdrModel.parse(file, "model")
 		var laid: String = ModelFloor.unsaid(parsed == null
 			or parsed.author.strip_edges() != "Brickworks").to_meta()
