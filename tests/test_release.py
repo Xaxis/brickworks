@@ -1560,7 +1560,7 @@ def _mac(kind: str, **changed) -> dict:
              "launcher": {"architectures": ["x86_64", "arm64"], "signature": dict(slices)}}
     if kind == "dmg":
         facts.update({"applications": "/Applications", "volume_icon": True, "layout": True,
-                      "opens": ["ldr", "mpd", "io", "lxf"]})
+                      "opens": ["ldr", "mpd", "io", "lxf"], "links": ["brickworks"]})
     facts.update(changed)
     return {"os": "macos", "kind": kind, "name": "Brickworks-0.1.0-macos-universal." + kind,
             "facts": facts}
@@ -1577,6 +1577,9 @@ def test_the_macos_read_back_passes_a_good_build_and_names_each_fault():
     assert any("Apple silicon and Intel" in w
                for w in failing([_mac("dmg", architectures=["x86_64"]), _mac("zip")]))
     assert any("opens" in w for w in failing([_mac("dmg", opens=["ldr", "mpd", "io"]), _mac("zip")]))
+    # 0.20.5's Info.plist named no brickworks:// links.
+    assert [w for w in failing([_mac("dmg", links=[]), _mac("zip")])] == [
+        "Brickworks-0.1.0-macos-universal.dmg: opens no links"]
     assert any("Applications" in w for w in failing([_mac("dmg", applications=""), _mac("zip")]))
     assert any("0.1.1" in w for w in failing([_mac("dmg"), _mac("zip", version="0.1.1")]))
     assert any("the disk image and the zip" in w for w in failing([_mac("zip")]))

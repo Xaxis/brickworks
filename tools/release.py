@@ -4944,6 +4944,8 @@ def mac_readback(files: list[dict[str, Any]], version: str,
                  and facts.get("layout") is True),
                 ("%s: opens %s" % (name, ", ".join(sorted(facts.get("opens", []))) or "nothing"),
                  sorted(facts.get("opens", [])) == types),
+                ("%s: opens %s" % (name, ", ".join(s + "://" for s in facts.get("links", [])) or "no links"),
+                 facts.get("links") == [LINK_SCHEME]),
             ]
     return said
 
