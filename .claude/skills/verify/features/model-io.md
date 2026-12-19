@@ -2562,7 +2562,22 @@ Whether what you built is still there tomorrow, and still means the same thing.
   tabs: A0a, A0b, A1b, A4 and E0 fail, three surprise copies). Each tab with
   a user:// of its own and the page's copy-in batches (the review's cases,
   W1-W21, clientreview2's X1-X9, X2c and the ...old runs): `tools/probe.sh cloud_tabs_probe`, 0 FAIL;
-  `CLOUD_TABS_CLIENT=old` is its table before (every tab v0.20.5's). A big
+  `CLOUD_TABS_CLIENT=old` is its table before (every tab v0.20.5's). The
+  open tabs of a model deleted or renamed elsewhere (deskcloud, deskwalk026
+  F1/F2): a delete (`CloudModels.deleted_elsewhere`) goes through
+  `Main._deleted_now` for every tab bound to it, shown or not: the dot,
+  KeepByName forgetting it, a line in the bell ("…was deleted or renamed
+  elsewhere. Its tab here still has it, not saved: Save makes it again"),
+  and that Save says "Made “X” again: it was deleted or renamed elsewhere"
+  (`ModelStore.made_again`). A rename (`CloudModels.renamed_elsewhere`, with
+  the bytes the file held) walks every tab with `follow_rename`, the one
+  shown too, so its Save asks nothing; a tab on an older version has the
+  dot, a bell line, and a Save that asks. A rename from a version this
+  computer never had reads as a delete. **Check:** `tools/probe.sh
+  cloud_follow_probe` (Main's own CloudModels answered by cloud_tabs_probe's
+  stand-in), 0 FAIL; red on 61d84787f, the tabs left as they were. A tab
+  brought back at a start and not shown yet is marked then and told when
+  its work is read (`DocView.pending` "lost" / "renamed"). A big
   model's save on the web export: `bench/results/cloudclient-2026-12-17/
   save_frame.mjs` (a relay --live-db, Orthanc saved twice). A save made
   from an older version than the account's is kept beside it as "Name 2",

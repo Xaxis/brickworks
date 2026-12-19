@@ -71,12 +71,15 @@ func _run() -> void:
 	_cloud = CloudModels.new()
 	_cloud.account = _account
 	_cloud.store = _store
-	# As Main takes a new name for the model on the baseplate (_called_now).
-	_cloud.kept_as.connect(func(from: String, to: String) -> void:
+	# As Main takes a new name for the model on the baseplate (_called_now,
+	# _renamed_elsewhere).
+	var follow: Callable = func(from: String, to: String) -> void:
 		_renamed.append([from, to])
 		if _store.title == from:
 			_store.title = to
-			_store.know(_path(to)))
+			_store.know(_path(to))
+	_cloud.kept_as.connect(follow)
+	_cloud.renamed_elsewhere.connect(func(from: String, to: String, _sha: String) -> void: follow.call(from, to))
 	get_root().add_child(_cloud)
 	await _settled()
 	_check("CloudModels is on, off the web: %s" % _cloud.state, _cloud.state == "kept")

@@ -19301,8 +19301,14 @@ msgstr "gardée — les proportions seront mesurées dessus"
 msgid "could not read that picture"
 msgstr "impossible de lire cette image"
 
-msgid "“%s” was deleted elsewhere. Save keeps the one here."
-msgstr "« %s » a été supprimé ailleurs. Enregistrer garde celui d’ici."
+msgid "“%s” was deleted or renamed elsewhere. Its tab here still has it, not saved: Save makes it again"
+msgstr "« %s » a été supprimé ou renommé ailleurs. Son onglet ici l’a encore, non enregistré : Enregistrer le recrée"
+
+msgid "“%s” was renamed “%s” elsewhere. Its tab here has an older version: Save asks before it goes over the renamed one"
+msgstr "« %s » a été renommé « %s » ailleurs. Son onglet ici en a une version plus ancienne : Enregistrer demande avant de remplacer celui renommé"
+
+msgid "Made “%s” again: it was deleted or renamed elsewhere"
+msgstr "« %s » recréé : il avait été supprimé ou renommé ailleurs"
 
 msgid "could not save the booklet"
 msgstr "impossible d'enregistrer le livret"

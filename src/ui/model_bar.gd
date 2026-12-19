@@ -2338,7 +2338,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 			# it "changed on this computer" and refused the next Save.
 			if s == store:
 				model_named.emit(name)
-			_say("Saved “%s” — wrote %s" % [name, SaveTo.said(known.path)])
+			_say("%s — wrote %s" % [_saved_words(name, s), SaveTo.said(known.path)])
 		elif s.model_now() != model:
 			_say(("Not saved: did not write %s: another model was opened" % known.path) if apart
 				else "Saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
@@ -2636,16 +2636,28 @@ func _save_then_new(asked: int = -1) -> void:
 func _say_when_stored(name: String, path: String) -> void:
 	# A joint of a motion whose part is gone, written as it was.
 	var gone: String = " — " + store.motions_gone_words if not store.motions_gone_words.is_empty() else ""
+	var said: String = _saved_words(name, store) + gone
 	if ModelStore.stored(path):
-		_say("Saved “%s”%s" % [name, gone])
+		_say(said)
 		return
 	_status.text = "Saving “%s” in this browser…" % name
 	for _n: int in 240:
 		await get_tree().create_timer(0.5).timeout
 		if ModelStore.stored(path):
 			break
-	_say("Saved “%s”%s" % [name, gone] if ModelStore.stored(path)
+	_say(said if ModelStore.stored(path)
 		else "“%s” is not in this browser's storage yet — keep this tab open" % name)
+
+
+## What a save of [param s]'s model called [param name] says it did:
+## "Saved “Castle”", or, its file deleted elsewhere before it
+## ([member ModelStore.made_again]), that this Save made it again, for the
+## account and every computer signed in to it: a Ctrl+S out of habit brought
+## a model deleted on another computer back with no word (deskwalk026 F1).
+func _saved_words(name: String, s: ModelStore) -> String:
+	if s != null and s.made_again:
+		return tr("Made “%s” again: it was deleted or renamed elsewhere") % name
+	return "Saved “%s”" % name
 
 
 func _on_open() -> void:
