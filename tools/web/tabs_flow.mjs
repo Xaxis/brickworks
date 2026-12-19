@@ -348,8 +348,12 @@ for (const tab of TABS) {
 console.log("\na save in one tab, kept while the others write");
 const [house, kart, tree] = TABS;
 const savedKey = `${USER}/models/${house.name}.ldr`;
-// The tab's unsaved dot, the bar's Save (the lead, 12-06), published as "save".
-await house.page.mouse.click((await controlAt(house.page, "save")).x, (await controlAt(house.page, "save")).y);
+// The tab's unsaved dot, the bar's Save (the lead, 12-06), published as "save". A model the person renamed
+// and changed is kept by its name at a pause since keepA (KeepByName.keepable, 12-18), so its dot may be gone by
+// now: then there is nothing to press, and the check below still asks that it be in the saved models.
+const saveAt = await controlAt(house.page, "save", 20).catch(() => null);
+if (saveAt) await house.page.mouse.click(saveAt.x, saveAt.y);
+else console.log(`        (no Save to press: "${house.name}" has no unsaved dot, kept by its name already)`);
 check(`"${house.name}" saved in its tab reaches the browser's storage`,
   await until(async () => Boolean((await stored(house.page, savedKey))[savedKey]), 120));
 for (const tab of [kart, tree]) {
