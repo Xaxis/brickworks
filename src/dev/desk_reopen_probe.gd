@@ -21,14 +21,24 @@
 ##           keep_reopen_probe opens one): no dot at its open, and its autosave
 ##           and its download say "Red car page" on a title line, so either
 ##           opens again so called (keepA's rule, kept).
-## --bytes=DIR writes each Save's bytes there, for a diff between builds.
+##   floor   Lighthouse.ldr ("0 Author: Brickworks", no FLOOR line: its open
+##           lays the floor) given beside, never edited: its journal is the
+##           file byte for byte, and brought back it has no dot (deskcloud,
+##           deskwalk026's Lighthouse tab); written again once brought back,
+##           still the file, and a part taken off then is the file with that
+##           part's line gone and every other byte as it was (deskfloor).
+##   lhsaves Save of Lighthouse.ldr given, with no edit, then with a part
+##           taken off: the file left byte for byte, then the file with that
+##           part's line gone and every other byte as it was.
+## --bytes=DIR writes each Save's bytes there, for a diff between builds, and
+## the floor case's kept work.
 ##
 ##   tools/probe.sh desk_reopen_probe
 ##   godot --headless --path . --script src/dev/desk_reopen_probe.gd
 extends SceneTree
 
 const WATCHDOG := 600.0
-const CASES := ["home", "beside", "saves", "page"]
+const CASES := ["home", "beside", "floor", "saves", "lhsaves", "page"]
 const FOLDER := "user://desk reopen probe"
 ## How long a change waits before its autosave or journal is written, with room.
 const WRITTEN_S := 4.0
@@ -217,6 +227,84 @@ func _case_beside() -> void:
 		% ("" if differs.is_empty() else ": " + differs), not rewritten.is_empty() and differs.is_empty())
 
 
+## Lighthouse.ldr (models/lighthouse.ldr: "0 Author: Brickworks", no FLOOR
+## line, so its open lays the 32 x 32 its model stands on) given in a tab of
+## its own and never edited: its journal is still the file, and brought back
+## it has no dot (deskwalk026's Lighthouse tab, dotted after the update and
+## after a forced stop: its kept work had the FLOOR line and the parts in
+## another order).
+func _case_floor() -> void:
+	var path: String = _copy("res://models/lighthouse.ldr", "Lighthouse.ldr")
+	var placed: int = await _given(path)
+	var view: DocView = _docs().active()
+	var store: ModelStore = _store()
+	_check("Lighthouse.ldr given opens in a tab of its own, its floor laid (%d parts, “%s”)"
+		% [placed, store.title], placed > 0 and not store.journal.is_empty() and store.title == "Lighthouse")
+	var kept: PackedByteArray = await _work_of(store)
+	_keep_bytes(kept, "floor_kept.ldr")
+	var differs: String = _differs(kept, path)
+	_check("its journal, never edited, is the file byte for byte%s"
+		% ("" if differs.is_empty() else ": " + differs), not kept.is_empty() and differs.is_empty())
+	var entry: Dictionary = {}
+	for said: Variant in (_main.call("_tabs_now") as Dictionary).get("tabs", []):
+		var disk: FileBinding = FileBinding.of_said((said as Dictionary).get("disk"))
+		if disk != null and disk.path == path:
+			entry = said
+	_check("...kept in the window's tabs with no dot (%s)" % {"title": entry.get("title"), "dirty": entry.get("dirty")},
+		not entry.is_empty() and not bool(entry.get("dirty", true)) and not view.dirty)
+	var back: DocView = _main.call("open_document")
+	back.disk = FileBinding.of_said(entry.get("disk"))
+	back.pending = entry.duplicate()
+	var count: int = await _main.call("_load_journal", back, entry)
+	_check("brought back as a start brings it: “%s”, %d parts, no dot (unsaved %s)"
+		% [back.doc.store.title, count, back.doc.store.has_unsaved_work()],
+		count == placed and not back.dirty and not back.doc.store.has_unsaved_work())
+	# Written again once brought back (a closed tab reopened writes it so): the
+	# file still, as the restore kept the file it read, whoever wrote it.
+	var again: ModelStore = back.doc.store
+	again.touch()
+	var rewritten: PackedByteArray = await _work_of(again)
+	differs = _differs(rewritten, path)
+	_check("...its work written again from there is still the file byte for byte%s"
+		% ("" if differs.is_empty() else ": " + differs), not rewritten.is_empty() and differs.is_empty())
+	# And edited from there: the file with the line of the part taken off gone,
+	# every other line as the file has it, never the model written whole.
+	var bricks: Array = (back.doc as ModelDocument).world.bricks().filter(func(brick: BrickWorld.Brick) -> bool:
+		return not again.scenery.has(brick.id))
+	_check("a part taken off the tab brought back", not bricks.is_empty()
+		and (back.doc as ModelDocument).builder.remove_brick_id((bricks[0] as BrickWorld.Brick).id))
+	var edited: PackedByteArray = await _work_of(again)
+	_keep_bytes(edited, "floor_edited_kept.ldr")
+	_check("...its work is the file with that part's line gone, every other line as the file has it (%d bytes, the file %d)"
+		% [edited.size(), FileAccess.get_file_as_bytes(path).size()], _one_part_gone(edited, path))
+
+
+## [param bytes] kept in --bytes=DIR as [param named], for a diff between builds.
+func _keep_bytes(bytes: PackedByteArray, named: String) -> void:
+	if _bytes_to.is_empty():
+		return
+	var out: FileAccess = FileAccess.open(_bytes_to.path_join(named), FileAccess.WRITE)
+	if out != null:
+		out.store_buffer(bytes)
+		out.close()
+
+
+## Whether [param bytes] are the file at [param path] with one part's line
+## taken out and nothing else changed: each other line as it was, in its place.
+static func _one_part_gone(bytes: PackedByteArray, path: String) -> bool:
+	var file: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+	var now: PackedStringArray = bytes.get_string_from_utf8().split("\n")
+	if now.size() != file.size() - 1:
+		return false
+	var at: int = 0
+	while at < now.size() and now[at] == file[at]:
+		at += 1
+	if not file[at].strip_edges().begins_with("1 "):
+		return false
+	file.remove_at(at)
+	return now == file
+
+
 ## Save of [param path]'s model, [param edited] or not: what it wrote to the
 ## file and to the app's own copy, kept under [param tag] for a diff.
 func _save_of(path: String, tag: String) -> void:
@@ -235,9 +323,10 @@ func _save_of(path: String, tag: String) -> void:
 				out.close()
 	_check("%s: Save answers" % tag, _saved == true)
 	_check("%s: the file says no name of the app's (no TITLE line)" % tag, _titles_in(file).is_empty())
-	_check("%s: the app's own copy is called Red car saves on its title line, so File › Open opens it so: %s"
-		% [tag, ModelStore.title_in(app.get_string_from_utf8(), copy.get_file())],
-		ModelStore.title_in(app.get_string_from_utf8(), copy.get_file()) == "Red car saves")
+	var called: String = ModelBar.file_title(path)
+	_check("%s: the app's own copy is called %s on its title line, so File › Open opens it so: %s"
+		% [tag, called, ModelStore.title_in(app.get_string_from_utf8(), copy.get_file())],
+		ModelStore.title_in(app.get_string_from_utf8(), copy.get_file()) == called)
 
 
 func _case_saves() -> void:
@@ -254,6 +343,34 @@ func _case_saves() -> void:
 	await _save_of(path, "edited")
 	_check("edited: the file holds one part fewer",
 		ModelStore.count_in(FileAccess.get_file_as_string(path)) == placed - 1)
+
+
+## Lighthouse.ldr (the app wrote it: "0 Author: Brickworks") given, saved with
+## no edit, then with a part taken off: the file left as it was, then the file
+## with that part's line gone and every other byte as it was (deskfloor; up to
+## it the edited Save wrote the model whole, its floor said on a line of its
+## own).
+func _case_lhsaves() -> void:
+	var path: String = _copy("res://models/lighthouse.ldr", "Lighthouse saves.ldr")
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	var placed: int = await _given(path)
+	_check("Lighthouse saves.ldr given opens (%d parts)" % placed, placed > 0)
+	await _save_of(path, "lh_unedited")
+	_check("lh_unedited: the file left byte for byte", FileAccess.get_file_as_bytes(path) == bytes)
+	var store: ModelStore = _store()
+	var bricks: Array = (_docs().active().doc as ModelDocument).world.bricks().filter(
+		func(brick: BrickWorld.Brick) -> bool: return not store.scenery.has(brick.id))
+	var hand: Builder = (_docs().active().doc as ModelDocument).builder
+	_check("a part taken off", not bricks.is_empty() and hand.remove_brick_id((bricks[0] as BrickWorld.Brick).id))
+	await _frames(4)
+	var original: String = _folder.path_join("Lighthouse saves before.ldr")
+	var out: FileAccess = FileAccess.open(original, FileAccess.WRITE)
+	out.store_buffer(bytes)
+	out.close()
+	await _save_of(path, "lh_edited")
+	_check("lh_edited: the file holds one part fewer (%d bytes, it was %d), every other line as it was"
+		% [FileAccess.get_file_as_bytes(path).size(), bytes.size()],
+		_one_part_gone(FileAccess.get_file_as_bytes(path), original))
 
 
 func _case_page() -> void:
