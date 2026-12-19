@@ -58,12 +58,20 @@ static func choose(choice: String) -> void:
 	_chosen_here = choice
 	if not ShellPrefs.keeps():
 		return
-	if choice == "automatic":
+	# The file holds more than this choice (the window's place, WindowPlace;
+	# the worker pool's size): only the choice, and the launcher's mark that
+	# it was the launcher's, change.
+	var file := ConfigFile.new()
+	file.load(WHERE)
+	for gone: Array in [["rendering", "renderer/rendering_method"], ["brickworks", "graphics/automatic"]]:
+		if file.has_section_key(gone[0], gone[1]):
+			file.erase_section_key(gone[0], gone[1])
+	if choice != "automatic":
+		file.set_value("rendering", "renderer/rendering_method", _METHODS[choice])
+	if file.get_sections() == PackedStringArray() or file.get_sections() == PackedStringArray([""]):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(WHERE))
 		return
-	var file := ConfigFile.new()
 	file.set_value("", "config_version", 5)
-	file.set_value("rendering", "renderer/rendering_method", _METHODS[choice])
 	file.save(WHERE)
 
 

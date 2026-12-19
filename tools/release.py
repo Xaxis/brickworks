@@ -1040,8 +1040,10 @@ def desktop_entry(command: str = "brickworks", icon: str = "brickworks", version
                "X-AppImage-Version=%s\n" % version if version else ""))
 
 
-# The links the app opens: brickworks:// (src/net/app_link.gd).
-LINK_TYPE = "x-scheme-handler/brickworks"
+# The links the app opens: brickworks:// (src/net/app_link.gd), registered
+# by the .desktop entry, the Mac's Info.plist and the Windows installer.
+LINK_SCHEME = "brickworks"
+LINK_TYPE = "x-scheme-handler/" + LINK_SCHEME
 
 
 # The X11 window class Godot gives the app's windows, which StartupWMClass
@@ -1397,6 +1399,11 @@ def declare_types(app: Path) -> None:
         "UTTypeConformsTo": ["public.plain-text"] if kind["text"] else ["public.data"],
         "UTTypeTagSpecification": {"public.filename-extension": [kind["ext"]],
                                    "public.mime-type": [kind["mime"]]}} for kind in MODEL_TYPES]
+    # The site's "Open in the app" links, brickworks://brickworks.diy/m/ID:
+    # Launch Services hands one to the engine as --uri="..." (AppLink.given).
+    plist["CFBundleURLTypes"] = [{"CFBundleURLName": "dev.brickworks.app.link",
+                                  "CFBundleTypeRole": "Viewer",
+                                  "CFBundleURLSchemes": [LINK_SCHEME]}]
     path.write_bytes(plistlib.dumps(plist))
 
 
@@ -2274,6 +2281,8 @@ def inspect_dmg(path: Path) -> dict[str, Any]:
                           for d in plist.get("UTImportedTypeDeclarations", [])
                           if d["UTTypeIdentifier"] in t.get("LSItemContentTypes", [])
                           for ext in d["UTTypeTagSpecification"]["public.filename-extension"]],
+                "links": [scheme for t in plist.get("CFBundleURLTypes", [])
+                          for scheme in t.get("CFBundleURLSchemes", [])],
                 "sealed": read(app + "_CodeSignature/CodeResources") is not None,
                 "stapled": read(app + "CodeResources") is not None,
                 "pck": read(app + "Resources/Brickworks.pck") is not None,
@@ -2524,6 +2533,11 @@ def judge_installer(name: str, facts: dict[str, Any], own: dict[str, Any],
          == '"$INSTDIR\\Uninstall Brickworks.exe" /S'),
         ("opens %s with Brickworks.exe" % (", ".join("." + e for e in opens) or "nothing"),
          opens == exts),
+        ("opens %s:// links with Brickworks.exe: %s" % (
+            LINK_SCHEME, values.get(("Software\\Classes\\" + LINK_SCHEME + "\\shell\\open\\command", ""),
+                                    "not registered")),
+         values.get(("Software\\Classes\\" + LINK_SCHEME + "\\shell\\open\\command", "")) == command
+         and ("Software\\Classes\\" + LINK_SCHEME, "URL Protocol") in values),
         ("a Start menu entry: %s" % ("; ".join(" -> ".join(s) for s in facts["shortcuts"])
                                       or "none"),
          ["$SMPROGRAMS\\Brickworks.lnk", "$INSTDIR\\Brickworks.exe"] in facts["shortcuts"]),
@@ -2622,9 +2636,10 @@ def inspect(out: Path) -> list[dict[str, Any]]:
             say("      signature %s; sealed %s; notarisation ticket %s; pck inside %s; image "
                 "signed %s" % (facts["signature"], facts["sealed"], facts["stapled"], facts["pck"],
                                facts["image_signed"]))
-            say("      Applications -> %s; volume icon %s; window laid out %s; opens %s" % (
+            say("      Applications -> %s; volume icon %s; window laid out %s; opens %s; links %s" % (
                 facts["applications"], facts["volume_icon"], facts["layout"],
-                ", ".join(facts["opens"]) or "nothing"))
+                ", ".join(facts["opens"]) or "nothing",
+                ", ".join(s + "://" for s in facts.get("links", [])) or "none"))
             say_launcher(path.name, facts)
             say_licences(path.name, facts["licences"])
             if facts["version"] != version:
@@ -2635,6 +2650,8 @@ def inspect(out: Path) -> list[dict[str, Any]]:
                 raise Failed("%s: no Applications link or no pck" % path.name)
             if sorted(facts["opens"]) != sorted(kind["ext"] for kind in MODEL_TYPES):
                 raise Failed("%s opens only %s" % (path.name, facts["opens"]))
+            if facts.get("links") != [LINK_SCHEME]:
+                raise Failed("%s opens no %s:// links" % (path.name, LINK_SCHEME))
         elif path.name.endswith("-setup.exe"):
             facts = inspect_installer(path)
             setup = facts["exes"][path.name]

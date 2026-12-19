@@ -319,6 +319,10 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	for button: MenuButton in _menus:
 		bar.menus.add_child(button)
 	_fold_into(bar.more)
+	# The same menus in the Mac's own menu bar, a second into the start.
+	if OS.has_feature("macos") and NativeMenu.has_feature(NativeMenu.FEATURE_GLOBAL_MENU) \
+			and app != null and app.is_inside_tree():
+		app.get_tree().create_timer(1.0).timeout.connect(_mac_menus)
 	var app_menu: PopupMenu = bar.mark.get_popup()
 	_fill(app_menu, app_rows(), {})
 	app_menu.id_pressed.connect(_on_id)
@@ -2382,6 +2386,72 @@ func menu_rows(n: int) -> Array:
 	return MENUS[n][1]
 
 
+## The Mac's menu bar, at the top of the screen where a Mac keeps an app's
+## menus: File, Edit, View, Build and Tools before the system's Window, and
+## Help's rows in the system's Help (beside its search). Each row's key is
+## shown with Cmd. Godot's MenuBar binds these menus to it
+## (prefer_global_menu): a row chosen there runs as the window's does
+## (_on_id), greyed and ticked as it opens (_refresh, on about_to_popup),
+## and a key that a row shows goes on to the window as a key press, the app's
+## own, so nothing runs twice. Quit and About are the app menu's own
+## (Brickworks > Quit Brickworks, About Brickworks: Main, WM_ABOUT). The
+## window keeps its own menus as well.
+var _mac_popups: Array[PopupMenu] = []
+const _MAC_APP_MENU_ROWS: Array[String] = ["quit", "about"]
+
+
+func _mac_menus() -> void:
+	if not _mac_popups.is_empty() or app == null or not app.is_inside_tree():
+		return
+	var menu_bar := MenuBar.new()
+	menu_bar.name = "MacMenuBar"
+	menu_bar.prefer_global_menu = true
+	menu_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for n: int in MENUS.size():
+		var popup := PopupMenu.new()
+		popup.title = tr(str(MENUS[n][0]))
+		if str(MENUS[n][0]) == "Help":
+			popup.system_menu_id = NativeMenu.HELP_MENU_ID
+		_fill(popup, _mac_rows(n))
+		popup.id_pressed.connect(_on_id)
+		popup.about_to_popup.connect(_refresh.bind(popup))
+		menu_bar.add_child(popup)
+		_mac_popups.append(popup)
+	app.add_child(menu_bar)
+	_say_mac_menus.call_deferred()
+
+
+## The window's log says what the Mac's menu bar holds, read back from the
+## system's menus: "the Mac's menu bar: File 21 (Save Command+S), Edit 14,
+## ..., Window 6, Help 9" (release.yml looks for it).
+func _say_mac_menus() -> void:
+	var top: RID = NativeMenu.get_system_menu(NativeMenu.MAIN_MENU_ID)
+	var said: PackedStringArray = []
+	for at: int in NativeMenu.get_item_count(top):
+		var menu: RID = NativeMenu.get_item_submenu(top, at)
+		var words: String = NativeMenu.get_item_text(top, at)
+		if not menu.is_valid() or words.is_empty():
+			continue
+		var line: String = "%s %d" % [words, NativeMenu.get_item_count(menu)]
+		for row: int in NativeMenu.get_item_count(menu):
+			var key: Key = NativeMenu.get_item_accelerator(menu, row)
+			if key != KEY_NONE and said.is_empty():
+				line += " (%s %s)" % [NativeMenu.get_item_text(menu, row).get_slice(KEY_AFTER, 0),
+					OS.get_keycode_string(key)]
+				break
+		said.append(line)
+	print("the Mac's menu bar: %s" % ", ".join(said))
+
+
+## Menu [param n]'s rows without those the Mac's app menu holds.
+func _mac_rows(n: int) -> Array:
+	var rows: Array = []
+	for row: String in menu_rows(n):
+		if not row in _MAC_APP_MENU_ROWS:
+			rows.append(row)
+	return rows
+
+
 ## The menus as a phone's More lists them: Commands.touch_menus.
 static func touch_menus() -> Array:
 	return Commands.touch_menus()
@@ -2437,6 +2507,10 @@ func _fill_again() -> void:
 	for n: int in _folded.size():
 		_folded[n].clear(true)
 		_fill(_folded[n], menu_rows(n))
+	# And the Mac's menu bar.
+	for n: int in _mac_popups.size():
+		_mac_popups[n].clear(true)
+		_fill(_mac_popups[n], _mac_rows(n))
 	# The app's menu too: Beta hub is in it for a tester alone.
 	var app_menu: PopupMenu = bar.mark.get_popup()
 	app_menu.clear(true)

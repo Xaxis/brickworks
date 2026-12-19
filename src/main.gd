@@ -2891,6 +2891,10 @@ func _ready() -> void:
 	# since the main loop began first. One that handed over wrote none, so it
 	# never touches the window's (WindowLog).
 	WindowLog.keep()
+	# Where it was left (WindowPlace), unless that screen is gone.
+	if WindowPlace.kept():
+		WindowPlace.onto_a_screen()
+		print("window: %s" % WindowPlace.said())
 	# From here each step of the start is named in that log before it runs,
 	# and each of the first frames once drawn, so a start that dies says
 	# where (WindowLog.step; winstart: Windows' first double-click died with
@@ -14173,6 +14177,9 @@ func _notification(what: int) -> void:
 	# The window in front last is the one a second start hands its file to.
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		DeskHandoff.in_front()
+	# The Mac's app menu, Brickworks > About Brickworks: the app's own About.
+	if what == NOTIFICATION_WM_ABOUT and _shell != null:
+		_shell.run("about")
 
 
 ## /app?assistant=on (or =off): the assistant turned on, and remembered,
@@ -18542,6 +18549,9 @@ func _exit_tree() -> void:
 	TabSession.release()
 	# Quit as it should: no crash to tell next time.
 	CrashReport.end()
+	# However it quit (its title bar, Alt+F4, Cmd+Q, File > Quit), the next
+	# start opens where this window was left (WindowPlace).
+	WindowPlace.keep()
 	# In Updates, Automatic: an update downloaded goes in as the app quits.
 	if _updater != null:
 		_updater.on_quit()

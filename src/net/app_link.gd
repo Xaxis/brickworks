@@ -29,14 +29,28 @@ static var _arguments: PackedStringArray = PackedStringArray()
 static var _read: bool = false
 
 
-## The link the app was started with, or "".
+## The link the app was started with, or "". A Mac hands a brickworks: link
+## to the engine as an argument of its own, --uri="brickworks://...", quotes
+## and all (Godot's application:openURLs:), where Linux and Windows give the
+## link itself.
 static func given() -> String:
 	if OS.has_feature("web"):
 		return ""
-	for argument: String in OS.get_cmdline_args():
-		if is_link(argument):
-			return argument
+	return given_in(OS.get_cmdline_args())
+
+
+## [method given] of [param arguments]: the first that is a link, or "".
+static func given_in(arguments: PackedStringArray) -> String:
+	for argument: String in arguments:
+		var link: String = argument.trim_prefix(URI_ARGUMENT).trim_prefix("\"").trim_suffix("\"") \
+			if argument.begins_with(URI_ARGUMENT) else argument
+		if is_link(link):
+			return link
 	return ""
+
+
+## How the engine passes a link the system opened the app with on a Mac.
+const URI_ARGUMENT := "--uri="
 
 
 ## Whether [param text] is a brickworks: link or a brickworks.diy address.
