@@ -2577,7 +2577,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   cloud_follow_probe` (Main's own CloudModels answered by cloud_tabs_probe's
   stand-in), 0 FAIL; red on 61d84787f, the tabs left as they were. A tab
   brought back at a start and not shown yet is marked then and told when
-  its work is read (`DocView.pending` "lost" / "renamed"). A big
+  its work is read (`DocView.pending` "lost" / "renamed"). A saved model
+  opened by the start (`Main._open_theirs`) or File › Open's card is called
+  by its file's name, the account's, not its first line ("Harbour boat"
+  headed "0 Boat"; `ModelStore.named_as_saved`, which keeps a title that
+  `names_file` the file): cloud_follow_probe's "named" case. A big
   model's save on the web export: `bench/results/cloudclient-2026-12-17/
   save_frame.mjs` (a relay --live-db, Orthanc saved twice). A save made
   from an older version than the account's is kept beside it as "Name 2",
