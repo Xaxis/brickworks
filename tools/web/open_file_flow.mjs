@@ -111,6 +111,76 @@ const results = [];
 const pass = (what) => console.log(`  ok    ${what}`);
 const fail = (what) => { failures += 1; console.log(`  FAIL  ${what}`); };
 
+// A guest's model is real work: kept in this browser by its own name at the
+// first pause (KeepByName, free_name on a clash) and asked once (KeepAsk;
+// uxaudit15 #3: Brickify's 250-part fox and a dropped model were never kept
+// nor asked). Within 60 s of [after], on a site that has accounts (a site with
+// none has no one to ask): the ask stands, the browser's storage holds
+// models/<tab>.ldr with every part on the plate, and the tab's dot goes once
+// it is kept. Each said with what was read.
+async function keptAndAsked(page, phone, label, after) {
+  const who = await page.evaluate(() => window.brickworksAccount || null).catch(() => null);
+  if (who?.state !== "signed_out") {
+    console.log(`  --    no keep looked for: the account is ${who?.state || "unknown"} here`);
+    return;
+  }
+  const ask = phone ? "phone_keep_ask" : "keep_ask";
+  const read = () => page.evaluate((name) => {
+    const s = window.brickworksState || {};
+    const t = s.tabs || {};
+    const at = Number.isInteger(t.shown) ? t.shown : 0;
+    return { asked: Boolean((window.brickworksControls || {})[name]), bricks: s.bricks, title: (t.titles || [])[at],
+      titles: t.titles, dirty: (t.dirty || [])[at], dirtyAll: t.dirty };
+  }, ask).catch(() => ({}));
+  let now = await read();
+  for (const until = Date.now() + 60000; !(now.asked && now.dirty === false) && Date.now() < until;) {
+    await page.waitForTimeout(1000);
+    now = await read();
+  }
+  // The browser's storage: user:// is IndexedDB /userfs, store FILE_DATA, each
+  // file's contents an Int8Array (gdscript-traps, "Godot web files"); a write
+  // lands there a few seconds after the file closes.
+  const file = async () => page.evaluate((title) => new Promise((resolve) => {
+    const opening = indexedDB.open("/userfs");
+    opening.onerror = () => resolve({ error: "no /userfs" });
+    opening.onsuccess = () => {
+      const db = opening.result;
+      const keys = db.transaction("FILE_DATA").objectStore("FILE_DATA").getAllKeys();
+      keys.onsuccess = () => {
+        const models = keys.result.map(String).filter((k) => /\/models\/[^/]+\.ldr$/.test(k));
+        const key = models.find((k) => k.endsWith(`/models/${title}.ldr`));
+        if (!key) { db.close(); resolve({ models: models.map((k) => k.split("/").pop()) }); return; }
+        const got = db.transaction("FILE_DATA").objectStore("FILE_DATA").get(key);
+        got.onsuccess = () => {
+          const c = got.result && got.result.contents;
+          const bytes = ArrayBuffer.isView(c) ? new Uint8Array(c.buffer, c.byteOffset, c.byteLength) : new Uint8Array(0);
+          const text = new TextDecoder().decode(bytes);
+          const lines = text.split("\n");
+          db.close();
+          resolve({ key, models: models.map((k) => k.split("/").pop()), first: lines[0],
+            title: (lines.find((l) => /^0 !BRICKWORKS TITLE /.test(l)) || "").replace(/^0 !BRICKWORKS TITLE /, ""),
+            parts: lines.filter((l) => /^\s*1\s/.test(l) && /\.dat\s*$/i.test(l.trim())).length,
+            refs: lines.filter((l) => /^\s*1\s/.test(l)).length });
+        };
+      };
+    };
+  }), now.title);
+  let kept = await file();
+  for (let n = 0; n < 10 && !(kept.parts > 0 && kept.parts >= now.bricks); n++) {
+    await page.waitForTimeout(1000);
+    kept = await file();
+  }
+  console.log(`        ${label}: tabs ${JSON.stringify(now.titles)} dirty ${JSON.stringify(now.dirtyAll)}; storage ${JSON.stringify(kept)}`);
+  if (now.asked) pass(`within a minute of ${after}, the keep ask stands (${ask})`);
+  else fail(`60 s after ${after}, no keep ask (${ask}) among the controls`);
+  if (kept.key && kept.parts >= now.bricks && now.bricks > 0) {
+    pass(`kept in this browser by its own name: ${kept.key.split("/").pop()}, ${kept.parts} parts as on the plate (${now.bricks})`);
+  } else fail(`not kept by its name "${now.title}": ${JSON.stringify(kept)} (${now.bricks} on the plate)`);
+  if (now.dirty === false) pass(`its tab "${now.title}" has no unsaved dot after the keep`);
+  else fail(`its tab "${now.title}" still has the unsaved dot (dirty ${JSON.stringify(now.dirtyAll)})`);
+  await page.screenshot({ path: path.join(out, `${label}-keep-ask.png`) }).catch(() => {});
+}
+
 const browser = await launch({ signedOut: true });
 try {
   for (const [width, tall] of sizes) {
@@ -239,24 +309,9 @@ try {
             pass(`${one.go} pressed: ${one.tool === "brickify" ? laid.brickified : `${laid.bricks} parts laid; ${laid.said || laid.counts}`}`);
           } else fail(`${one.go} pressed: nothing laid (${laid?.bricks} parts, ${JSON.stringify(laid?.working || {})})`);
           await page.waitForTimeout(2000);
-          // A guest's result is real work: kept by its own name at the first
-          // pause and asked once (KeepByName, KeepAsk; uxaudit15 #3: the
-          // 250-part fox was never asked). Within 60 s, on a site that has
-          // accounts; a site with none has no one to ask.
-          const who = await page.evaluate(() => window.brickworksAccount || null).catch(() => null);
-          if (who?.state === "signed_out") {
-            const ask = phone ? "phone_keep_ask" : "keep_ask";
-            const until = Date.now() + 60000;
-            let seen = false;
-            while (!seen && Date.now() < until) {
-              await page.waitForTimeout(1000);
-              seen = Boolean(await page.evaluate((name) => (window.brickworksControls || {})[name], ask).catch(() => null));
-            }
-            const named = await page.evaluate(() => (window.brickworksState || {}).tabs || null).catch(() => null);
-            if (seen) pass(`a minute after the result, the keep ask stands (${ask}), the model kept by its name`);
-            else fail(`60 s after the result, no keep ask (${ask}) among the controls (tabs ${JSON.stringify(named)})`);
-            await page.screenshot({ path: path.join(out, `${one.page}-${width}-keep-ask.png`) }).catch(() => {});
-          } else console.log(`  --    no keep ask looked for: the account is ${who?.state || "unknown"} here`);
+          await keptAndAsked(page, phone, `${one.page}-${width}`, "the result");
+        } else if (args.keep && !one.tool && state?.s && shown(state.s)) {
+          await keptAndAsked(page, phone, `${one.page}-${width}`, "the open");
         }
         const handed = state?.handed || {};
         if (handed.written > 0 && !handed.failed && handed.size > 0) pass(`the loader put ${handed.size} bytes in place before the engine started`);

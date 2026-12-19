@@ -65,7 +65,7 @@ func _kept_reopened(what: String) -> String:
 	store = _store()
 	var path: String = store.own_file()
 	var said: String = ModelStore.title_in(FileAccess.get_file_as_string(path), path.get_file()) if not path.is_empty() else ""
-	_check("%s \"%s\" kept by its name: %s, its first line \"%s\"" % [what, was, path.get_file(), said],
+	_check("%s \"%s\" kept by its name: %s, its title as an open reads it \"%s\"" % [what, was, path.get_file(), said],
 		not path.is_empty() and store.title == was and said == was and path.get_file().get_basename() == was)
 	return await _reopened_saved(path, was, what)
 
@@ -102,6 +102,13 @@ func _reopened_saved(path: String, name: String, what: String) -> String:
 	for line: String in FileAccess.get_file_as_string(path).split("\n"):
 		if line.strip_edges().begins_with("1 "):
 			parts += 1
+	# The saved models as File › Open lists them, each with the title an open
+	# gives it, and the tabs as the strip names them.
+	var listed: PackedStringArray = []
+	for file: String in after:
+		if file.ends_with(".ldr") and not file.begins_with("tabs_"):
+			listed.append("%s=%s" % [file, ModelStore.title_in(FileAccess.get_file_as_string(MODELS + file), file)])
+	print("        files: %s; tabs %s" % [", ".join(listed), ", ".join(_titles())])
 	_check("...a part more and a Save: no new file (%s), one file called \"%s\" (%s), with all %d parts"
 		% [added, name, named, parts], added.is_empty() and named == [path.get_file()] and parts == on_plate
 		and on_plate >= 11 and not store.has_unsaved_work())
@@ -120,7 +127,7 @@ func _case_dropped() -> void:
 	await _settled()
 	var renamed: String = MODELS + "Robin's tower.ldr"
 	var said: String = ModelStore.title_in(FileAccess.get_file_as_string(renamed), renamed.get_file())
-	_check("renamed \"Robin's tower\": %s, its first line \"%s\", %s gone" % [why if not why.is_empty() else "renamed",
+	_check("renamed \"Robin's tower\": %s, its title as an open reads it \"%s\", %s gone" % [why if not why.is_empty() else "renamed",
 		said, kept.get_file()], why.is_empty() and said == "Robin's tower" and not FileAccess.file_exists(kept))
 	await _reopened_saved(renamed, "Robin's tower", "the renamed model")
 
