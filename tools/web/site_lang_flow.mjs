@@ -329,19 +329,25 @@ const wordsShape = () => {
   return { file: file?.getAttribute("src") || "", first: Boolean(file) && later[0] === file, inline: Boolean(document.getElementById("site-words")) };
 };
 
-async function wordsSaid(browser, code, width) {
+/// [at] the model's page and [handle] its designer's: the stand-in's, or a
+/// deployment's first listed model and its designer (subjects). The
+/// stand-in's own were asked of every deployment until rel-m504, which had
+/// no such model: its page answered "no model", 8 KB with no words file,
+/// and Share's click waited 30 s for a button that page has not got.
+async function wordsSaid(browser, code, width, at, handle) {
   const context = await newContext(browser, code, width);
   await context.addInitScript(watchFlash, FLASH_KEYS[code]);
   const tab = await context.newPage();
   const label = `${code} words ${width}`;
-  const pages = [["home", ""], ["gallery", "/gallery"], ["set page", "/library/set/10297-1"], ["model page", `/m/${stand.MODEL_ID}`],
-    ["Talk", "/talk"], ["profile", "/u/design-tester"], ["challenge", "/challenge"]];
+  const pages = [["home", ""], ["gallery", "/gallery"], ["set page", "/library/set/10297-1"], ["model page", at],
+    ["Talk", "/talk"], ["profile", `/u/${handle}`], ["challenge", "/challenge"]];
   const flashes = [];
   try {
     for (const [name, where] of pages) {
       const answer = await tab.goto(`${base}/${code}${where}`, { waitUntil: "load" });
       await tab.waitForTimeout(1500);
-      const bytes = Buffer.byteLength(await answer.text());
+      const served = await answer.text();
+      const bytes = Buffer.byteLength(served);
       const english = await tab.evaluate(async (at) => (await (await fetch(at, { headers: { "accept-language": "en" } })).arrayBuffer()).byteLength,
         where || "/");
       const shape = await tab.evaluate(wordsShape);
@@ -354,7 +360,7 @@ async function wordsSaid(browser, code, width) {
         const sheet = await tab.evaluate(() => ({ link: document.getElementById("share-link")?.value || "",
           to: [...document.querySelectorAll("dialog.share-sheet a[data-to]")].map((one) => one.href),
           embed: document.getElementById("share-embed")?.value || "" }));
-        const own = `${base}/m/${stand.MODEL_ID}`;
+        const own = `${base}${at}`;
         const away = [sheet.link, ...sheet.to, sheet.embed].filter((one) => one.includes(`/${code}/`) || one.includes(`%2F${code}%2F`));
         check(sheet.link === own && sheet.to.length >= 5 && sheet.to.every((one) => one.includes(encodeURIComponent(own)) || one.includes(own))
           && sheet.embed.includes(`${own}/embed`) && !away.length,
@@ -397,7 +403,16 @@ async function wordsSaid(browser, code, width) {
             `${label}: ${at || "the home"}'s challenge says "${shown?.text}"${shown?.lang ? ` (${shown.lang})` : ""}`);
         }
       }
-      flashes.push(...(await tab.evaluate(() => window.__flash || [])).map((one) => `${name}: ${one}`));
+      // A script's flash, not the page's own words: the watcher sees the
+      // parser's nodes too, and a name the copy keeps as it is, "Studio" in
+      // /es's "tu propio archivo de Studio" (BrickLink's; toolsB 12-18), read
+      // as the Spanish script word Estudio drawn in English. The page's own
+      // words are "no English left"'s to judge.
+      const drawn = (await tab.evaluate(() => window.__flash || [])).filter((one) => {
+        const said = one.slice(one.indexOf(": ") + 2);
+        return !served.includes(`>${said}<`) && !served.includes(`="${said}"`);
+      });
+      flashes.push(...drawn.map((one) => `${name}: ${one}`));
     }
     check(!flashes.length, `${label}: no script word drawn in English first on ${pages.length} pages, the sign-in and the share sheet`
       + `${flashes.length ? `; ${flashes.length}, first ${flashes.slice(0, 3).join(" | ")}` : ""}`);
@@ -500,7 +515,11 @@ function readable(asked = "") {
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     const parent = node.parentElement;
     if (!parent || parent.closest(SKIP) || english(parent)) continue;
-    const pick = parent.closest("#themes [data-pick]")?.dataset.pick;
+    // A theme's name, on its pill and in the every-theme list a deployment
+    // writes into /library (api/_sets.js themesHtml), its link asking for it.
+    const hub = parent.closest(".set-themes a.pill[href]");
+    const pick = parent.closest("#themes [data-pick]")?.dataset.pick
+      || (hub ? new URL(hub.href).searchParams.get("theme") : "");
     if (pick && pick.replace(/\bLEGO\b(?!®| Group)/g, "LEGO®").replace(/\bLegoland\b|\bLEGOLAND\b(?!®)/g, "LEGOLAND®")
       === node.textContent.trim()) continue;
     // A <noscript>'s inside is its markup as text where scripts run.
@@ -622,7 +641,9 @@ async function lotsSaid(tab, code, where, plate = true) {
 // What a builder wrote on a model's page, and the people and models it
 // names: read as they wrote them, in no language of the site's.
 const THEIRS = "h1, .description, .tags, .shared-by .names, .modelled-by b, .comment-body, .comment-head a, "
-  + ".comment-head b, .build q, .build .by a, .version-note, .versions q, .from a, .line a, .list-card, .based a, .based q";
+  + ".comment-head b, .build q, .build .by a, .version-note, .versions q, .from a, .line a, .list-card, .based a, .based q, "
+  // A remix's thanks line, as its maker wrote it (api/_remix.js, hostdesk 12-13).
+  + ".remix-thanks .said, .node-card .thanks";
 
 /// A model's page in [code] (/de/m/<id>), from its English address [at] as
 /// a browser asking for the language opens it: its words, the parts list's
@@ -661,9 +682,11 @@ async function modelSaid(browser, code, width, at) {
     const lang = code === "en" ? "" : `/${code}`;
     check(said.crumbs[0]?.[0] === script(code, "Gallery") && said.crumbs[0]?.[1] === `${lang}/gallery`,
       `${where}: its crumbs, ${said.crumbs.map(([text, to]) => `"${text}" ${to}`).join(", ")}`);
-    // Its tabs in order (pagekit), its two actions, and Download first in More.
+    // Its tabs in order (pagekit), its two actions, and Download first in More:
+    // Make your own version, the copy of their own in the studio, in place of
+    // Open in the studio since loop2 (api/share.js, 2026-12-11), and Build it.
     const tabs = ["Overview", "Comments", "Parts", "Builds", "Remixes"].map((word) => script(code, word));
-    const actions = ["Build it", "Open in the studio"].map((word) => script(code, word));
+    const actions = ["Make your own version", "Build it"].map((word) => script(code, word));
     check(JSON.stringify(said.tabs.slice(0, tabs.length)) === JSON.stringify(tabs) && actions.every((word) => said.actions.includes(word))
       && said.more[0] === script(code, "Download"),
       `${where}: its tabs ${said.tabs.join(" / ")}; ${said.actions.map((text) => `"${text}"`).join(", ")}; More: ${said.more.join(", ")}`);
@@ -826,9 +849,10 @@ async function onePage(browser, code, one, width) {
     check(new URL(tab.url()).pathname === want, `${where}: opens ${want} (at ${new URL(tab.url()).pathname})`);
     check(await tab.evaluate(() => document.documentElement.lang) === code, `${where}: <html lang="${code}">`);
     const title = await tab.title();
-    const words = (value) => (typeof value === "function" ? value(code) : plain(page(code, value)));
+    const words = (value) => plain(typeof value === "function" ? value(code) : page(code, value));
     // Both sides through plain(): French puts a narrow no-break space before
-    // its colon, which \s reads as a space in the words but not in the title.
+    // its colon, which \s reads as a space in the words but not in the title
+    // (a set's title, said by a function, was not, and failed in French alone).
     check(plain(title) === words(one.title), `${where}: its title says "${title}"`);
     if (one.heading) {
       const heading = (await tab.locator(one.heading).first().innerText()).replace(/\s+/g, " ").trim();
@@ -857,6 +881,17 @@ async function onePage(browser, code, one, width) {
         + `${pills.length} themes in the language, the rest as they are${wrong.length
           ? `, ${wrong.length} not: ${wrong.slice(0, 3).map(([name, said]) => `"${said}" for ${name}`).join(", ")}`
           : worded.length ? `, "${worded[0][1]}"` : ""}`);
+      // And the every-theme list a deployment writes in for crawlers
+      // (api/_sets.js themesHtml; this checkout's web/ served here has none):
+      // each top theme by its name, as the pills say it, read as a name, not
+      // as English left ("Avatar: The Last Airbender", rel-m504).
+      const every = await tab.evaluate(() => [...document.querySelectorAll(".set-themes a.pill[href]")]
+        .map((pill) => [new URL(pill.href).searchParams.get("theme") || "", pill.firstChild?.textContent.trim() || ""]));
+      if (every.length) {
+        const off = every.filter(([name, said]) => said !== want(name));
+        check(!off.length, `${where}: its every-theme list's ${every.length} themes said as the pills say them${off.length
+          ? `, ${off.length} not: ${off.slice(0, 3).map(([name, said]) => `"${said}" for ${name}`).join(", ")}` : ""}`);
+      }
     }
     // The header's Sign in, once web/follow.js has said who is here.
     await tab.waitForFunction(() => document.querySelector(".site-head a[data-account]")?.textContent.trim(), null, { timeout: 15000 });
@@ -880,7 +915,8 @@ async function onePage(browser, code, one, width) {
     if (code !== "en") {
       const left = one.theirs ? await englishIn(tab, one.theirs)
         : (await tab.evaluate(readable)).map((text) => text.replace(NAMES, " ")).filter((text) => ENGLISH.test(text));
-      check(!left.length, `${where}: no English left${left.length ? `: ${left.length}, first "${left[0].slice(0, 120)}"` : ""}`);
+      check(!left.length, `${where}: no English left${left.length ? `: ${left.length}, first `
+        + [...new Set(left)].slice(0, 3).map((text) => `"${text.slice(0, 120)}"`).join(", ") : ""}`);
     }
     // Nothing cut short that the English page shows whole.
     const cuts = await tab.evaluate(cut);
@@ -1475,7 +1511,11 @@ async function embedSaid(browser, code, width, at) {
     const snippet = await tab.evaluate(() => document.getElementById("share-embed")?.value || "");
     const src = /src="([^"]+)"/.exec(snippet)?.[1] || "";
     const title = /title="([^"]+)"/.exec(snippet)?.[1] || "";
-    check(src && new URL(src).pathname === `${lang}${at}/embed` && title === script(code, "A Brickworks model"),
+    // The code opens the model's one address, in no language, since sitewalk
+    // (TEN #4, 2026-12-10): a French member's code had shown every reader
+    // French. The frame is named in the language of the page that gave it,
+    // and opens in each reader's own (web/theme.js), as below.
+    check(src && new URL(src).pathname === `${at}/embed` && title === script(code, "A Brickworks model"),
       `${where}: the embed code opens ${src ? new URL(src).pathname : "nothing"}, its frame named "${title}"`);
     // The frame's page, from here: the code names this deployment.
     const frame = src ? `${base}${new URL(src).pathname}` : `${base}${lang}${at}/embed`;
@@ -1743,7 +1783,10 @@ async function serverSaid(browser, code, width, at) {
     check(rules.lede === script(code, "Brickworks checks its rules on this model as you shared it:")
       && JSON.stringify(rules.rules) === JSON.stringify(wanted),
       `${where}: the challenge's rules, "${rules.lede}" ${rules.rules.map((one) => `"${one}"`).join(", ")}`);
-    await dialog.locator("input[name=way][value=hand]").check();
+    // By hand: chosen where the assistant is on, and else the form's own
+    // hidden answer, nothing of AI said (web/model-page.js, polish6).
+    const hand = dialog.locator("input[name=way][value=hand]");
+    if (await hand.getAttribute("type") === "radio") await hand.check();
     await dialog.locator("button[type=submit]").click();
     await tab.waitForFunction(() => document.documentElement.dataset.challengeRefused, null, { timeout: 10000 });
     const refused = await dialog.evaluate((box) => [...box.querySelectorAll(".status li, [role=status] li")].map((li) => li.textContent.trim()));
@@ -2111,6 +2154,20 @@ async function seventhSaid(browser, code, width, one) {
   }
 }
 
+/// What the flow opens of a model's: the stand-in's watchtower, its designer
+/// and the library's King's Castle; or a deployment's first listed model,
+/// its designer, and the set its first model is of. Asked of it once.
+let subjectsAsked = null;
+const subjects = () => (subjectsAsked ||= (async () => {
+  if (!remote) return { at: `/m/${stand.MODEL_ID}`, handle: "design-tester", set: "omr-6080-1" };
+  const listed = await (await fetch(`${remote}/api/share?op=list&page=1`, { headers })).json().catch(() => ({}));
+  const at = listed.models?.[0] ? `/m/${listed.models[0].id}` : "";
+  const page = at ? await (await fetch(`${remote}${at}`, { headers })).text() : "";
+  const library = await (await fetch(`${remote}/library/set/6080-1`, { headers })).text();
+  return { at, handle: /href="\/u\/([a-z0-9-]{3,24})"/.exec(page)?.[1] || "",
+    set: /href="\/library\/(omr-[A-Za-z0-9_.-]+)"/.exec(library)?.[1] || "" };
+})());
+
 const browser = await launch({ quiet: true, signedOut: true });
 try {
   console.log(`site in four languages on ${base}`);
@@ -2120,8 +2177,12 @@ try {
     }
   }
   if (!only || only.includes("words")) {
+    const subject = await subjects();
     for (const code of langs.filter((one) => one !== "en")) {
-      for (const width of widths) await wordsSaid(browser, code, width);
+      for (const width of widths) {
+        if (subject.at && subject.handle) await wordsSaid(browser, code, width, subject.at, subject.handle);
+        else check(false, `${code} words ${width}: a model and its designer to open: the deployment lists none`);
+      }
     }
     // Kept: the deployment's own caching, or this checkout's web/ served as it caches.
     let server = null;
@@ -2144,11 +2205,7 @@ try {
   }
   if (!only || only.includes("model")) {
     // The stand-in's watchtower, or a deployment's first listed model.
-    let at = `/m/${stand.MODEL_ID}`;
-    if (remote) {
-      const listed = await (await fetch(`${remote}/api/share?op=list&page=1`, { headers })).json().catch(() => ({}));
-      at = listed.models?.[0] ? `/m/${listed.models[0].id}` : "";
-    }
+    const { at } = await subjects();
     for (const code of langs.includes("en") ? langs : ["en", ...langs]) {
       for (const width of widths) {
         if (at) await modelSaid(browser, code, width, at);
@@ -2158,22 +2215,11 @@ try {
     }
   }
   if (!only || only.includes("sitemaps")) await sitemaps(browser);
-  // Where a model's copy leads (languages5): the stand-in's watchtower, its
-  // designer and the library's King's Castle; or a deployment's first
-  // listed model, its designer, and the set its first model is of.
+  // Where a model's copy leads (languages5): its designer, an LDraw set,
+  // the embed, the viewer and the server's words (subjects).
   const leads = ["profile", "ldraw", "embed", "viewer", "server"].filter((name) => !only || only.includes(name));
   if (leads.length) {
-    let at = `/m/${stand.MODEL_ID}`;
-    let handle = "design-tester";
-    let set = "omr-6080-1";
-    if (remote) {
-      const listed = await (await fetch(`${remote}/api/share?op=list&page=1`, { headers })).json().catch(() => ({}));
-      at = listed.models?.[0] ? `/m/${listed.models[0].id}` : "";
-      const page = at ? await (await fetch(`${remote}${at}`, { headers })).text() : "";
-      handle = /href="\/u\/([a-z0-9-]{3,24})"/.exec(page)?.[1] || "";
-      const library = await (await fetch(`${remote}/library/set/6080-1`, { headers })).text();
-      set = /href="\/library\/(omr-[A-Za-z0-9_.-]+)"/.exec(library)?.[1] || "";
-    }
+    const { at, handle, set } = await subjects();
     for (const code of langs.includes("en") ? langs : ["en", ...langs]) {
       for (const width of widths) {
         if (leads.includes("profile")) await (handle ? profileSaid(browser, code, width, handle) : check(false, "a designer to open"));

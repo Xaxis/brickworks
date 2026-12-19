@@ -243,6 +243,89 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="AskPill_disabled"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="AskPill_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="AskPill_hover"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.9490196, 0.8039216, 0.21568628, 0.12156863)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9490196, 0.8039216, 0.21568628, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+shadow_color = Color(0, 0, 0, 0.34901962)
+shadow_size = 2
+shadow_offset = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="AskPill_pressed"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.9490196, 0.8039216, 0.21568628, 0.12156863)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8509804, 0.70980394, 0.16470589, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="AskPill_normal"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.9490196, 0.8039216, 0.21568628, 0.12156863)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9490196, 0.8039216, 0.21568628, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
 [sub_resource type="StyleBoxFlat" id="AxisField"]
 content_margin_left = 9.0
 content_margin_top = 0.0
@@ -4393,6 +4476,29 @@ AppSegment/styles/hover = SubResource("AppSegment_hover")
 AppSegment/styles/hover_pressed = SubResource("AppSegment_pressed")
 AppSegment/styles/normal = SubResource("AppSegment_normal")
 AppSegment/styles/pressed = SubResource("AppSegment_pressed")
+AskPill/base_type = &"Button"
+AskPill/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AskPill/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AskPill/colors/font_focus_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AskPill/colors/font_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AskPill/colors/font_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AskPill/colors/font_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AskPill/colors/icon_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AskPill/colors/icon_focus_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AskPill/colors/icon_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AskPill/colors/icon_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AskPill/colors/icon_normal_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AskPill/colors/icon_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AskPill/constants/h_separation = 6
+AskPill/constants/icon_max_width = 18
+AskPill/font_sizes/font_size = 13
+AskPill/fonts/font = SubResource("font_medium")
+AskPill/styles/disabled = SubResource("AskPill_disabled")
+AskPill/styles/focus = SubResource("AskPill_focus")
+AskPill/styles/hover = SubResource("AskPill_hover")
+AskPill/styles/hover_pressed = SubResource("AskPill_pressed")
+AskPill/styles/normal = SubResource("AskPill_normal")
+AskPill/styles/pressed = SubResource("AskPill_pressed")
 AxisField/base_type = &"PanelContainer"
 AxisField/styles/panel = SubResource("AxisField")
 AxisFieldFocus/base_type = &"PanelContainer"

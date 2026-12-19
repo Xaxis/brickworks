@@ -170,9 +170,12 @@
       const own = !!pick && os === device;
       document.documentElement.dataset.os = pick ? os : "none";
       sayPitch(own ? "offered" : pitch(device, offered));
-      // An installed copy is told of a release only when it is GitHub's
-      // latest; a release for some systems is not ("in_feed": false, publish
-      // --systems): there, an earlier copy is replaced by downloading over it.
+      // Every installed copy is told of a release for every system. One for
+      // some systems ("in_feed": false, publish --systems) is told only to
+      // copies of 0.20.0 and later, which read their own system's entry in
+      // the feed (src/net/updates.gd for_system); one from before reads only
+      // the top and is replaced by downloading over it. Both said folded,
+      // to those who have a copy (uxaudit14 #8).
       const fed = !pick || release.in_feed !== false;
       for (const note of document.querySelectorAll("[data-fed]")) note.hidden = note.dataset.fed !== (fed ? "yes" : "no");
       button.hidden = !pick;
