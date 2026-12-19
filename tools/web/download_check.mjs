@@ -128,7 +128,7 @@ const SYSTEMS = [
     platform: "Linux x86_64", hints: { platform: "Linux", mobile: false }, arch: "x86", system: "linux" },
   { label: "linux-arm", width: WIDE, ua: `Mozilla/5.0 (X11; Linux x86_64) ${CHROME} Safari/537.36`,
     platform: "Linux aarch64", hints: { platform: "Linux", mobile: false }, arch: "arm", system: "", card: "",
-    why: /for Intel and AMD computers, not Arm/ },
+    why: /for Intel and AMD, not Arm/ },
   { label: "chromeos", width: WIDE, ua: `Mozilla/5.0 (X11; CrOS x86_64 16002.44.0) ${CHROME} Safari/537.36`,
     platform: "Linux x86_64", hints: { platform: "Chrome OS", mobile: false }, arch: "x86", system: "", card: "",
     why: /no desktop app for ChromeOS/ },
