@@ -505,19 +505,24 @@ async function local() {
         const shown = await until(page, () => document.getElementById("first-act") && !document.getElementById("first-act").hidden);
         const card = await page.evaluate(() => {
           const el = document.getElementById("first-act");
-          const r = el.getBoundingClientRect();
           return { title: el.querySelector("h2")?.textContent.trim() || "", said: document.getElementById("first-act-said")?.textContent.trim() || "",
             links: [...el.querySelectorAll("a")].map((a) => a.getAttribute("href")), act: document.documentElement.dataset.firstAct || "",
-            top: Math.round(r.top + scrollY), wide: document.documentElement.scrollWidth > innerWidth + 1,
-            empty: [...document.querySelectorAll("#no-models:not([hidden]) a")].map((a) => a.getAttribute("href")) };
+            wide: document.documentElement.scrollWidth > innerWidth + 1 };
         });
+        await shot(page, `first_act_${width}_${theme}${code ? `_${code}` : ""}.png`, false);
+        // The Models tab, empty, offers the same two.
+        await page.click('#tabs a[data-tab="models"]');
+        await until(page, () => document.getElementById("no-models") && !document.getElementById("no-models").hidden);
+        card.empty = await page.evaluate(() => [...document.querySelectorAll("#no-models:not([hidden]) a")].filter((a) => a.offsetWidth)
+          .map((a) => a.getAttribute("href")));
         // Share a model, then Build your house in the village: the studio's Share and its guide (a copy's
-        // links carry its language into the app).
-        const ways = (links) => links.length === 2 && /^\/app\?share\b/.test(links[0]) && /^\/app\?tour\b/.test(links[1]);
+        // links carry its language into the app: /app?lang=de&share=).
+        const ways = (links) => links.length === 2 && /^\/app\?(lang=[a-z]{2}&)?share\b/.test(links[0])
+          && /^\/app\?(lang=[a-z]{2}&)?tour\b/.test(links[1]);
         check(`${label}: after Make my profile, "${card.title}": "${card.said}" (${card.act})`, shown && card.act === "founder-1" && card.said === SAYS[code]);
         check(`${label}: its ways in, ${card.links.join(" and ")}; the empty Models tab's, ${card.empty.join(" and ") || "none"}; nothing sideways`,
           ways(card.links) && ways(card.empty) && !card.wide);
-        await shot(page, `first_act_${width}_${theme}${code ? `_${code}` : ""}.png`, false);
+        await shot(page, `first_act_models_${width}_${theme}${code ? `_${code}` : ""}.png`, false);
         await context.close();
       }
     }
