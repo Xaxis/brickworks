@@ -2265,6 +2265,10 @@ func _say_watch() -> void:
 			mode = "ask"
 		elif account.signed_in() and _watch_for == _watch_key(id) and _watch_owned:
 			mode = "on" if _watch_on else "offer"
+	# The ask at the first public act answered here (commfixA): its line is
+	# the one about mail under the link, never a second offer stacked on it.
+	if mode == "offer" and _mail_told and mail_state in ["on", "off"]:
+		mode = ""
 	watch_state = mode
 	_watch_box.visible = mode != ""
 	_watch_said.text = _watch_trouble if not _watch_trouble.is_empty() else (
@@ -3003,7 +3007,8 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		_mail_from(mail as Dictionary)
 		_mail_for = _mail_key()
 		_mail_told = mail_asked
-	_follow_mail()
+	# Both lines about mail under the link, drawn again with the answer.
+	_follow_watch()
 	_note.text = ""
 	_show_note(true)
 	# What the link now holds: the foot offers Send until either changes.

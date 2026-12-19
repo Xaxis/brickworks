@@ -692,8 +692,10 @@ try {
     + `See the founders' wall at ${JSON.stringify(wall)}`,
     panel.founder >= 1 && panel.status.includes(`You are founding builder no. ${panel.founder}.`) && Boolean(wall));
   if (askHere) {
-    check(`...and the ask's yes kept, said under the link: "${panel.mail?.said}"`, panel.mail?.state === "on"
-      && /^On: once a day we email you at .+ when someone comments, makes their own version or follows you\.$/.test(panel.mail.said || ""));
+    check(`...and the ask's yes kept, said under the link: "${panel.mail?.said}", the one line about mail there `
+      + `(the link's own offer "${panel.watch?.state}")`, panel.mail?.state === "on"
+      && /^On: once a day we email you at .+ when someone comments, makes their own version or follows you\.$/.test(panel.mail.said || "")
+      && panel.watch?.state !== "offer");
   }
   // Signed in, the link said once too (uxaudit14 #7, polishC): the intro ("A link anyone can open, with no
   // account.") gives way to the status line that says it; listed in the gallery, the guidelines' line stays.
