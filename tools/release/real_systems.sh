@@ -147,6 +147,10 @@ if [ -n "$OLD" ]; then
     name=${kind%%:*} old=$OLDDIST/Brickworks-$OLD${kind#*:} new=$DIST/Brickworks-$VERSION${kind#*:}
     (cd "$WT" && python3 tools/update_check.py lay --old "$old" --new "$new" --port=8697 --out="$LAID/laid-$name") \
       || fail "laying the upgrade for $name failed"
+    # The copy that cannot start is OLD under the new name (update_check
+    # broken): one file twice, so a hard link, which tar keeps once.
+    cmp -s "$LAID/laid-$name/files/${old##*/}" "$LAID/laid-$name/files/broken/${new##*/}" \
+      && ln -f "$LAID/laid-$name/files/${old##*/}" "$LAID/laid-$name/files/broken/${new##*/}"
     tar -cf "$LAID/laid-$name.tar" -C "$LAID/laid-$name" --anchored --exclude="./files/${new##*/}" . \
       || fail "packing laid-$name failed"
   done
