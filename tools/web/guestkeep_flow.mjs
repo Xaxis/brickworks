@@ -184,14 +184,16 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 90000 }).catch(() => {});
 }
 // The name a model is saved under, as ModelStore._safe_name makes it: a
-// letter, a digit, a space, - and _ kept, the rest dropped (a copy called
-// "Maroon Side Tank Engine, my version" is the file "Maroon Side Tank Engine
-// my version"), spaces run into one, 60 at most. Its file in the browser's
+// letter, a digit, a space, - and _ kept, and since keepA (12-18) its
+// NAME_MARKS ' ’ & , ! ( ) too, the rest dropped (a copy called "Maroon Side
+// Tank Engine, my version" is that file, comma and all; before keepA it was
+// "Maroon Side Tank Engine my version"), spaces run into one, 60 at most. Its file in the browser's
 // storage, the account's row and what the cloud says it sent are all that
 // file's name, as they always were (CloudModels sends each file by its
 // name); the person sees the model's own, which File › Open lists.
+const NAME_MARKS = "'&,!()" + String.fromCodePoint(0x2019);
 const savedName = (name) => [...name.trim()]
-  .filter((c) => /[A-Za-z0-9 _-]/.test(c) || c.toLowerCase() !== c.toUpperCase())
+  .filter((c) => /[A-Za-z0-9 _-]/.test(c) || NAME_MARKS.includes(c) || c.toLowerCase() !== c.toUpperCase())
   .join("").split(" ").filter(Boolean).join(" ").slice(0, 60).trim();
 
 let copy = "";
